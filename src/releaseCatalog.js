@@ -1326,4 +1326,7 @@ export const RELEASE_CATALOG = [
   { v: "431", t: "Copie de la production vers la bêta : complète", items: [
     ["Copie vers la bêta complète", "Toutes les données de production sont copiées, les échecs sont nommés."],
   ] },
+  { v: "432", t: "Production turbines : annulation et rééquilibrage", items: [
+    ["Turbines : annuler et rééquilibrer", "Annulation des 20 dernières opérations, arbre renvoyé en équilibrage, PO sur les pièces non conformes."],
+  ] },
 ];

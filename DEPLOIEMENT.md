@@ -3285,3 +3285,11 @@ Cause : la copie suivait une liste écrite à la main (`BETA_DOCS`) où manquaie
 - `BetaBanner` (AppChrome.js) : chaque document est copié à part ; message « N copiés, M en échec : noms ».
 - Les photos des machines (Firebase Storage) ne sont pas copiées.
 - Fichiers : src/betaCopy.js, src/betaCopy.test.js, src/components/AppChrome.js.
+
+## V432 — Production turbines : annulation et rééquilibrage
+
+Retour du kit de Jérémie (`ProdTurbines-kit (5).jsx`, parti de la page actuelle : import direct par `npm run import:jeremie`).
+
+- `ProdTurbines.js` (1 149 → 1 183 lignes) : annulation — toutes les écritures passent par `A` (`recWrite`), 20 dernières opérations gardées en mémoire, bouton « Annuler : … » et Ctrl + Z hors champ et hors fenêtre (`undoLast`) ; arbre à l'étape `b3` : « Équilibrage non conforme » → retour à `bp` (`nbReequil`) ; turbine reconditionnée dont seul le contrôle d'équilibrage est NOK → arbre créé à `bp` (`reequil`) ; champ obligatoire selon une fonction (`f.req(r)`) ; n° de PO sur une pièce NC.
+- Mêmes collections du document `planning/prodTurbines` : règles inchangées. Kit régénéré.
+- Fichiers : src/components/ProdTurbines.js.

@@ -349,14 +349,15 @@ function FormDialog({ title, fields, vals, onSave, extra = [], readOnly, onClose
   const [v, setV] = useState(() => { const o = {}; fields.forEach(f => { o[f.k] = vals[f.k] ?? (f.type === "number" ? 0 : ""); }); return o; });
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const val = () => { const o = {}; fields.forEach(f => { let x = v[f.k]; if (f.type === "number") x = Math.max(0, parseInt(x || "0", 10) || 0); o[f.k] = typeof x === "string" ? x.trim() : x; }); return o; };
-  const submit = async e => { e.preventDefault(); const r = val(); const miss = fields.find(f => f.req && (!f.show || f.show(r)) && !r[f.k]); if (miss) { notify("Renseignez le champ « " + miss.l + " ».", true); return; } const ok = await onSave(r); if (ok !== false) onClose(); };
+  const submit = async e => { e.preventDefault(); const r = val(); const isReq = (f, r) => typeof f.req === "function" ? f.req(r) : !!f.req;
+    const miss = fields.find(f => isReq(f, r) && (!f.show || f.show(r)) && !r[f.k]); if (miss) { notify("Renseignez le champ « " + miss.l + " ».", true); return; } const ok = await onSave(r); if (ok !== false) onClose(); };
   const inp = { width: "100%", height: 34, border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, padding: "0 10px", fontSize: FZF.sm, fontFamily: T.font, boxSizing: "border-box" };
   const cur = val();
   return (<div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(10,20,30,.45)", zIndex: 10010, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
     <form role="dialog" aria-label={title} onSubmit={submit} onClick={e => e.stopPropagation()} style={{ background: T.card, color: T.ink900, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, width: "min(460px,100%)", maxHeight: "90vh", overflow: "auto", padding: "16px 18px", fontFamily: T.font }}>
       <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 18, marginBottom: 10 }}>{title}</div>
       {fields.filter(f => !f.show || f.show(cur)).map(f => (<label key={f.k} style={{ display: "block", marginBottom: 10 }}>
-        <span style={{ display: "block", fontSize: FZF.xs, fontWeight: 700, color: T.ink700, marginBottom: 4 }}>{f.l}{f.req ? " *" : ""}</span>
+        <span style={{ display: "block", fontSize: FZF.xs, fontWeight: 700, color: T.ink700, marginBottom: 4 }}>{f.l}{(typeof f.req === "function" ? f.req(cur) : f.req) ? " *" : ""}</span>
         {f.type === "select" ? <select disabled={readOnly} value={v[f.k]} onChange={e => setV({ ...v, [f.k]: e.target.value })} style={inp}>{f.opts.map(([ov, ol]) => <option key={ov} value={ov}>{ol}</option>)}</select>
           : f.type === "order" ? <ol style={{ listStyle: "none", margin: 0, padding: 0, border: "1px solid " + T.line, borderRadius: 8 }}>
             {(v[f.k] || []).map((it, i, arr) => { const mv = d => { const n = arr.slice(); [n[i], n[i + d]] = [n[i + d], n[i]]; setV({ ...v, [f.k]: n }); };
@@ -429,10 +430,35 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   const [tab, setTab] = useState(() => { try { const v = localStorage.getItem("enogia_prodturb_tab"); return TABS.some(t => t[0] === v) ? v : "accueil"; } catch (e) { return "accueil"; } });
   useEffect(() => { try { localStorage.setItem("enogia_prodturb_tab", tab); } catch (e) { /* stockage indisponible */ } }, [tab]);
   const [form, setForm] = useState(null); const [toast, setToast] = useState(null); const tRef = useRef(null); const fileRef = useRef(null);
-  const notify = (msg, err) => { setToast({ msg, err }); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToast(null), err ? 5200 : 3000); };
+  // Annulation : chaque opération (les écritures faites dans la même seconde et demie) garde l'état d'avant, pour pouvoir y revenir.
+  const undoRef = useRef({ stack: [], cur: null, timer: null, replay: false }); const undoFn = useRef(null); const [, setUndoTick] = useState(0);
+  const notify = (msg, err) => { if (!err && undoRef.current.cur && !undoRef.current.replay) undoRef.current.cur.label = msg; setToast({ msg, err }); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToast(null), err ? 5200 : 3000); };
+  // Toutes les écritures passent par A : elles sont enregistrées pour l'annulation (20 dernières opérations, en mémoire).
+  const recWrite = (kind, c, id) => { const u = undoRef.current; if (u.replay) return;
+    if (!u.cur) { u.cur = { label: "", ops: [], seen: {} }; u.stack.push(u.cur); if (u.stack.length > 20) u.stack.shift(); }
+    const key = kind === "params" ? "params" : c + "/" + id, d = doc || {};
+    if (!u.cur.seen[key]) { u.cur.seen[key] = 1;
+      u.cur.ops.push(kind === "params" ? { kind, prev: JSON.parse(JSON.stringify(d.params || { d: {}, l: {} })) } : { kind, c, id, prev: d[c] && d[c][id] ? JSON.parse(JSON.stringify(d[c][id])) : undefined }); }
+    clearTimeout(u.timer); u.timer = setTimeout(() => { u.cur = null; setUndoTick(x => x + 1); }, 1500); setUndoTick(x => x + 1); };
+  const A = { put: (c, id, d) => { recWrite("doc", c, id); return api.put(c, id, d); }, del: (c, id) => { recWrite("doc", c, id); return api.del(c, id); },
+    setParams: p => { recWrite("params"); return api.setParams(p); } };
+  const COLL_UNDO = { turbines: "turbine", arbres: "arbre", pieces: "pièce", roues: "roue", injecteurs: "injecteur" };
+  const undoLabel = g => { if (!g) return ""; if (g.label) return g.label; const o = g.ops[0]; if (!o) return "dernière modification"; if (o.kind === "params") return "modification de la gamme ou de l'équipe";
+    const x = o.prev || ((doc || {})[o.c] || {})[o.id] || {}; return "modification " + (COLL_UNDO[o.c] ? "de " + COLL_UNDO[o.c] + " " : "") + (x.num || [x.designation, x.ref].filter(Boolean).join(" ") || o.id) + (g.ops.length > 1 ? " (" + g.ops.length + " éléments)" : ""); };
+  const undoLast = async () => { const u = undoRef.current; clearTimeout(u.timer); u.cur = null; const g = u.stack.pop(); setUndoTick(x => x + 1); if (!g) return;
+    const label = undoLabel(g); let ok = true; u.replay = true;
+    try { for (const o of [...g.ops].reverse()) { if (o.kind === "params") ok = (await api.setParams(o.prev)) !== false && ok; else if (o.prev === undefined) await api.del(o.c, o.id); else ok = (await api.put(o.c, o.id, o.prev)) !== false && ok; } }
+    finally { u.replay = false; }
+    notify(ok ? "Opération annulée : " + label + "." : "Annulation incomplète : vérifiez les données.", !ok); };
+  undoFn.current = undoLast;
+  // Ctrl+Z (ou Cmd+Z) hors d'un champ de saisie et hors d'une fenêtre ouverte annule aussi la dernière opération.
+  useEffect(() => { const h = e => { if (!(e.ctrlKey || e.metaKey) || e.shiftKey || String(e.key).toLowerCase() !== "z") return;
+      const el = e.target, tag = el && el.tagName; if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (el && el.isContentEditable) || document.querySelector("[role=dialog]")) return;
+      if (!undoRef.current.stack.length) return; e.preventDefault(); undoFn.current && undoFn.current(); };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
   const GCOLL = ["turbines", "arbres", "pieces", "roues", "injecteurs"];
-  const put = async (c, id, data) => { const d = { ...data }; delete d.id; if (GCOLL.includes(c) && !d.gamme) d.gamme = gamme; const ok = await api.put(c, id, d); if (!ok) notify("Enregistrement impossible, réessayez dans un instant.", true); return ok; };
-  const del = (c, id) => api.del(c, id);
+  const put = async (c, id, data) => { const d = { ...data }; delete d.id; if (GCOLL.includes(c) && !d.gamme) d.gamme = gamme; const ok = await A.put(c, id, d); if (!ok) notify("Enregistrement impossible, réessayez dans un instant.", true); return ok; };
+  const del = (c, id) => A.del(c, id);
   // Sauvegarde : export de toutes les données (les deux gammes) dans un fichier JSON, et import d'un tel fichier.
   const COLLS_X = ["turbines", "arbres", "pieces", "roues", "injecteurs"];
   const COLL_L = { turbines: "turbines", arbres: "arbres", pieces: "pièces", roues: "références de roues", injecteurs: "références d'injecteurs" };
@@ -457,13 +483,13 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
       onSave: async v => { const replace = owner && v.mode === "replace";
         if (replace && !window.confirm("Tout remplacer ? Les éléments absents du fichier seront supprimés, dans les deux gammes.")) return false;
         let n = 0, k = 0, ko = 0;
-        for (const c of COLLS_X) { for (const [id, o] of Object.entries(clean[c])) { if (await api.put(c, id, o)) n++; else ko++; }
-          if (replace) for (const id of Object.keys((doc || {})[c] || {})) if (!clean[c][id]) { await api.del(c, id); k++; } }
-        if (params) await api.setParams(params);
+        for (const c of COLLS_X) { for (const [id, o] of Object.entries(clean[c])) { if (await A.put(c, id, o)) n++; else ko++; }
+          if (replace) for (const id of Object.keys((doc || {})[c] || {})) if (!clean[c][id]) { await A.del(c, id); k++; } }
+        if (params) await A.setParams(params);
         const pl = x => x > 1 ? "s" : ""; notify("Import terminé : " + n + " élément" + pl(n) + " enregistré" + pl(n) + (k ? ", " + k + " supprimé" + pl(k) : "") + (ko ? ", " + ko + " en échec" : "") + ".", ko > 0); return true; } }); };
   // Durées et noms d'étapes : ceux du 100 kW à la racine de params (comme avant), ceux du 20 kW dans params.r20.
   const saveParams = p => { const dp = (doc && doc.params) || {};
-    return gamme === "20" ? api.setParams({ ...dp, r20: p }) : api.setParams({ ...p, ...(dp.r20 ? { r20: dp.r20 } : {}), ...(dp.equipe ? { equipe: dp.equipe } : {}) }); };
+    return gamme === "20" ? A.setParams({ ...dp, r20: p }) : A.setParams({ ...p, ...(dp.r20 ? { r20: dp.r20 } : {}), ...(dp.equipe ? { equipe: dp.equipe } : {}) }); };
   // Pièces : vérifie le stock, le décompte (ou le restitue en reculant) puis renvoie la trace des pièces montées.
   const applyStock = async (kind, item, newStep, skip) => {
     if (skip || item.step === newStep) return { conso: item.conso || {} };
@@ -486,7 +512,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   const openBenchOrder = () => setForm({ title: "Ordre de passage au banc", vals: { file: benchQueue.wait.map(t => ({ id: t.id, label: t.num, sub: gammeL(gammeOf(t)) + (t.affaire ? ", " + t.affaire : "") })) },
     fields: [{ k: "file", l: "Turbines étanches en attente (100 kW et 20 kW, banc commun)", type: "order" }],
     onSave: async v => { const d = (doc && doc.turbines) || {}; let ok = true;
-      for (const [i, it] of (v.file || []).entries()) { const t = d[it.id]; if (t && t.rangBanc !== i + 1) ok = (await api.put("turbines", it.id, { ...t, gamme: gammeOf(t), rangBanc: i + 1 })) && ok; }
+      for (const [i, it] of (v.file || []).entries()) { const t = d[it.id]; if (t && t.rangBanc !== i + 1) ok = (await A.put("turbines", it.id, { ...t, gamme: gammeOf(t), rangBanc: i + 1 })) && ok; }
       notify(ok ? "Ordre de passage au banc enregistré" : "Une partie de l'ordre n'a pas pu être enregistrée.", !ok); return ok; } });
   // Table de montage (une par gamme) : carters câblés en attente, dans l'ordre de passage, et turbine déjà sur la table.
   const tableQueue = useMemo(() => { const rk = t => typeof t.rangTable === "number" ? t.rangTable : Infinity;
@@ -563,6 +589,10 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
       if (k === "recoA" && oI <= QAI.q5 && tI > QAI.q5) {
         if (recoAllOk(n, "q5")) { if (!n.arbreId) { const id = newId(); if (!(await put("arbres", id, { num: n.num, ref: n.ref || "", step: "b3", since: iso(today0()) }))) return false;
           n.arbreId = id; notify("Arbre " + n.num + " réintégré au flux des arbres, à « " + M.lbl("b3") + " »"); } }
+        else if (RECO_CHECKS.q5.every(c => c.id === "equ" || ((n.checks || {}).q5 || {})[c.id] === "ok")) {
+          // Seul le contrôle de l'équilibrage est NOK : l'arbre rejoint les arbres à « Préparation envoi équilibrage », pour être rééquilibré.
+          if (!n.arbreId) { const id = newId(); if (!(await put("arbres", id, { num: n.num, ref: n.ref || "", step: "bp", since: iso(today0()) }))) return false;
+            n.arbreId = id; n.reequil = true; notify("Arbre " + n.num + " : équilibrage non conforme, renvoyé aux arbres à « " + M.lbl("bp") + " »"); } }
         else { n.arbreNok = true; notify("Arbre " + n.num + " non conforme : il ne rejoint pas le flux des arbres.", true); }
         n.step = "qaf"; }
       if (k === "recoC") {
@@ -634,14 +664,15 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
         { k: "note", l: "Note", type: "textarea" },
       ],
       onSave: v => saveArbre(a, v, isNew),
-      extra: isNew ? [] : [{ l: "Supprimer", danger: true, fn: async () => { if (!window.confirm("Supprimer l'arbre " + a.num + " ?")) return false; await del("arbres", a.id); } }] });
+      extra: isNew ? [] : [...(a.step === "b3" ? [{ l: "Équilibrage non conforme", fn: async () => { const ok = await saveArbre(a, { step: "bp", nbReequil: (a.nbReequil || 0) + 1 });
+          if (ok) notify("Arbre " + a.num + " renvoyé à « " + M.lbl("bp") + " » pour être rééquilibré"); return ok; } }] : []), { l: "Supprimer", danger: true, fn: async () => { if (!window.confirm("Supprimer l'arbre " + a.num + " ?")) return false; await del("arbres", a.id); } }] });
   };
   const openPiece = (p, statut) => {
     const isNew = !p; p = p || { id: newId(), statut: statut || "appro", designation: "", ref: "", qte: 1, cqEtat: "en attente", since: iso(today0()) };
     setForm({ title: isNew ? "Nouvelle pièce" : (p.designation || "Pièce"), vals: p,
       fields: [
         { k: "designation", l: "Désignation", req: true }, { k: "ref", l: "Référence" }, { k: "qte", l: "Quantité", type: "number" },
-        { k: "po", l: "N° de PO", req: true, show: v => v.statut === "appro" }, { k: "fournisseur", l: "Fournisseur", req: true, show: v => v.statut === "appro" },
+        { k: "po", l: "N° de PO", req: v => v.statut === "appro", show: v => v.statut === "appro" || v.statut === "nc" }, { k: "fournisseur", l: "Fournisseur", req: true, show: v => v.statut === "appro" },
         { k: "turbine", l: "Turbine concernée", list: M.live.map(t => t.num).sort() },
         { k: "statut", l: "Statut", type: "select", opts: [["appro", "Appro : pas encore livrée"], ["cq", "Contrôle qualité"], ["nc", "Non conforme"]] },
         { k: "dateLiv", l: "Date de livraison prévue", type: "date", show: v => v.statut === "appro" },
@@ -952,7 +983,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
           <button type="button" style={btn("")} title="Passer en contrôle qualité" onClick={() => pieceAction(p.id, "recue")}>Reçue</button>)), "Rien en attente de livraison.")}
         {panel("Contrôle qualité", "En cours ou en attente de contrôle", "cq", cq.map(p => pItem(p, (p.ref ? p.ref + " — " : "") + (p.cqEtat === "en cours" ? "contrôle en cours" : "en attente de contrôle"),
           <><button type="button" style={btn("")} onClick={() => pieceAction(p.id, "conforme")}>Conforme</button><button type="button" style={btn("danger")} onClick={() => pieceAction(p.id, "nc")}>NC</button></>)), "Aucune pièce au contrôle.")}
-        {panel("Non-conformités", "Pièces déclarées NC", "nc", nc.map(p => pItem(p, (p.ref ? p.ref + " — " : "") + (p.motif || "motif à préciser"),
+        {panel("Non-conformités", "Pièces déclarées NC", "nc", nc.map(p => pItem(p, (p.ref ? p.ref + " — " : "") + (p.po ? p.po + " — " : "") + (p.motif || "motif à préciser"),
           <button type="button" style={btn("")} title="Retirer de la liste" onClick={() => pieceAction(p.id, "traitee")}>Soldée</button>)), "Aucune pièce NC.")}
       </div>),
       turbines: (
@@ -987,7 +1018,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
             {board("reco", Q_STEPS, null, of("reco"), x => name(x, <>{projL(x)}{x.step === "qd" ? <div>{chip(true, "Dissociée : carter " + x.num + ", arbre " + (x.arbreNum || ""))}</div> : null}</>), cardT("qd"))}
             {sub("Arbres en reconditionnement")}
             {board("recoA", QA_STEPS, null, of("recoA"), x => name(x, <><div style={{ fontSize: FZF.xs, color: T.ink500 }}>{[x.ref, x.origine ? "de la turbine " + x.origine : ""].filter(Boolean).join(", ")}</div>{projL(x)}
-              {x.arbreId ? <div>{chip(true, "Réintégré aux arbres")}</div> : x.arbreNok ? <div>{chip(false, "Non conforme")}</div> : null}</>), cardT("qaf"))}
+              {x.arbreId ? <div>{chip(true, x.reequil ? "Renvoyé en équilibrage" : "Réintégré aux arbres")}</div> : x.arbreNok ? <div>{chip(false, "Non conforme")}</div> : null}</>), cardT("qaf"))}
             {sub("Carters câblés en reconditionnement")}
             {board("recoC", QC_STEPS, null, of("recoC"), x => name(x, <>{projL(x)}
               {x.turbineId ? <div>{chip(true, "Réintégré aux turbines")}</div> : x.step === "q7" ? <div>{chip(false, "À décâbler")}</div> : null}</>), cardT("qcf"))}
@@ -1116,7 +1147,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
                   <label style={{ fontSize: FZF.xs, color: T.ink700, fontWeight: 700 }}>Personnes<br /><input type="number" min={0} step={1} disabled={readOnly} value={eq.n} onChange={e => setEq("n", e.target.value)} style={{ ...inp, width: 90, textAlign: "right", fontVariantNumeric: "tabular-nums" }} /></label>
                   <label style={{ fontSize: FZF.xs, color: T.ink700, fontWeight: 700 }}>Heures par semaine et par personne<br /><input type="number" min={0} step={0.5} disabled={readOnly} value={eq.h} onChange={e => setEq("h", e.target.value)} style={{ ...inp, width: 90, textAlign: "right", fontVariantNumeric: "tabular-nums" }} /></label>
                   {!readOnly && <button type="button" style={btn("")} onClick={async () => { const n = Math.max(0, parseInt(eq.n, 10) || 0), hh = Math.max(0, parseFloat(String(eq.h).replace(",", ".")) || 0);
-                    const dp = (doc && doc.params) || {}; if (await api.setParams({ ...dp, equipe: { n, h: hh } })) { setPd(pd ? { ...pd, eq: undefined } : null); notify("Équipe enregistrée : " + n + " × " + hh + " h = " + (n * hh) + " h par semaine"); } }}>Enregistrer l'équipe</button>}
+                    const dp = (doc && doc.params) || {}; if (await A.setParams({ ...dp, equipe: { n, h: hh } })) { setPd(pd ? { ...pd, eq: undefined } : null); notify("Équipe enregistrée : " + n + " × " + hh + " h = " + (n * hh) + " h par semaine"); } }}>Enregistrer l'équipe</button>}
                 </div>
                 <div style={{ fontSize: FZF.xs, color: T.ink500, marginTop: 6 }}>Capacité : {(parseInt(eq.n, 10) || 0) * (parseFloat(String(eq.h).replace(",", ".")) || 0)} h par semaine.</div>
               </>); })()}
@@ -1144,6 +1175,9 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
           style={{ border: "none", padding: "6px 14px", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 700, background: gamme === g ? T.ink900 : T.card, color: gamme === g ? T.card : T.ink700 }}>Turbines {l}</button>)}
       </div>
       <span style={{ fontSize: FZF.xs, color: T.ink500 }}>Accueil, planning, stocks et gamme sont propres à chaque gamme.</span>
+      {!readOnly && undoRef.current.stack.length > 0 && <button type="button" onClick={undoLast} title="Annuler la dernière opération (Ctrl+Z)"
+        aria-label={"Annuler la dernière opération : " + undoLabel(undoRef.current.stack[undoRef.current.stack.length - 1])}
+        style={{ ...btn(""), marginLeft: "auto", minHeight: 30, maxWidth: 420, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Annuler : {undoLabel(undoRef.current.stack[undoRef.current.stack.length - 1])}</button>}
     </div>
     <div role="tablist" aria-label="Sous-pages Production turbines" style={{ display: "flex", gap: 18, borderBottom: "1px solid " + T.line, marginBottom: 12, overflowX: "auto" }}>
       {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} style={{ border: "none", background: "transparent", padding: "8px 0", marginBottom: -1, borderBottom: "2px solid " + (tab === k ? T.ink900 : "transparent"), color: tab === k ? T.ink900 : T.ink500, fontWeight: tab === k ? 700 : 500, fontSize: FZF.sm, cursor: "pointer", fontFamily: T.font, whiteSpace: "nowrap", minHeight: 32 }}>{l}</button>)}

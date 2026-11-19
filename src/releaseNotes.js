@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v432",
+    date: "2026-11-19",
+    title: "V432 : Production turbines : annulation et rééquilibrage",
+    items: [
+      { t: "Annuler", d: "Dans Turbines › Production, un bouton « Annuler : … » (ou Ctrl + Z) revient sur la dernière opération, jusqu'aux 20 dernières." },
+      { t: "Rééquilibrage", d: "Un arbre dont l'équilibrage n'est pas conforme repart à « Préparation envoi équilibrage », depuis sa fiche ou depuis le contrôle d'une turbine reconditionnée." },
+      { t: "Non-conformités", d: "Le n° de PO peut être saisi sur une pièce non conforme et s'affiche dans la liste." },
+    ],
+  },
+  {
     id: "2026-11-v431",
     date: "2026-11-19",
     title: "V431 : Copie de la production vers la bêta : complète",
