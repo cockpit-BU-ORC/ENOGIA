@@ -1320,4 +1320,7 @@ export const RELEASE_CATALOG = [
   { v: "429", t: "Compétences SAV : chacun ne voit que sa fiche", items: [
     ["Compétences : ma fiche seulement", "Chaque personne ne voit que sa fiche ; le manager voit l'équipe."],
   ] },
+  { v: "430", t: "Pages rechargées seules après une mise à jour du site", items: [
+    ["Rechargement après mise à jour", "Plus d'erreur « Loading chunk failed » après un déploiement."],
+  ] },
 ];

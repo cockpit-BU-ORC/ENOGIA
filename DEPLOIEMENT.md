@@ -3264,3 +3264,13 @@ Demandé : « dans l'onglet Compétences, uniquement les personnes voient leur f
 - `SavSkillsPage.js` : `canManage` (Admin sur SAV ou propriétaire) ; `linkedSelf` = compte relié à une fiche du référentiel (`people[].uid`) et pas propriétaire → vue personnelle (`stateOfView`, fiche miroir `savSkillsMe_<adresse>`) : Fiche seule, auto-évaluation modifiable, pastilles Manager en lecture ; seuls le propriétaire et un responsable non relié à une fiche ont Équipe / Fiche / Référentiel.
 - À savoir : le responsable SAV ne doit pas être relié à une fiche du référentiel s'il doit voir toute l'équipe ; les fiches miroirs sont réécrites quand le responsable ouvre la page.
 - Fichiers : src/components/SavSkillsPage.js.
+
+## V430 — Pages rechargées seules après une mise à jour du site
+
+Signalé : « La page SAV / MES a rencontré une erreur — Loading chunk 918 failed » (bêta).
+
+Cause : la page était ouverte avant le déploiement ; le nouveau déploiement a supprimé l'ancien morceau de code (`918.….chunk.js`) qu'elle allait chercher.
+
+- `src/chunkReload.js` (testé) : `isChunkError`, `reloadOnce` (un rechargement au plus par minute, clé `sessionStorage` `enogia_chunk_reload`), `lazyPage` (remplace `React.lazy` dans App.js, SavPage, DashboardSummary), `initChunkReload` (index.js : autres `import()` non rattrapés).
+- `PageGuard` : recharge sur une erreur de chunk ; si le rechargement vient d'avoir lieu, message « Le site a été mis à jour » + « Recharger la page ».
+- Fichiers : src/chunkReload.js, src/chunkReload.test.js, src/App.js, src/index.js, src/components/PageGuard.js, src/components/SavPage.js, src/components/DashboardSummary.js.

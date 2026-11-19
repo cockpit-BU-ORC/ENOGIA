@@ -31,6 +31,7 @@ import { assignSerialsFlow } from "./assignSerials"; // v317 : pas Series.js (ti
 import { InboxPage } from "./components/InboxPage";
 import { toggleReaction } from "./mentions";
 import { PageGuard } from "./components/PageGuard";
+import { lazyPage } from "./chunkReload";
 import { ArrangeCtx } from "./components/Arrange"; // v235 : cadrans partagés, réglés par le propriétaire
 import { backdropStyle } from "./pageBackdrop"; // v225 : un fond léger par page
 import { useA11yFallback } from "./a11yFallback";
@@ -57,24 +58,24 @@ import { askConfirm as askConfirmRai } from "./confirm";
 import { useListFilters, filterOptions, filterRows } from "./listFilters";
 // v289 (lot G « rapidité ») : les grandes pages ne sont chargées qu'à leur première ouverture (paquet de départ allégé) ;
 // en attendant, un squelette s'affiche dans la zone principale (Suspense).
-const TestsTab = React.lazy(() => import("./components/TestsTab").then(m => ({ default: m.TestsTab })));
-const TurbinesHub = React.lazy(() => import("./components/TurbinesHub").then(m => ({ default: m.TurbinesHub })));
-const SavPage = React.lazy(() => import("./components/SavPage").then(m => ({ default: m.SavPage }))); // v326 : SAV / MES
-const SavPjTab = React.lazy(() => import("./components/SavPage").then(m => ({ default: m.SavPjTab })));
-const Achats = React.lazy(() => import("./components/Achats").then(m => ({ default: m.Achats })));
-const CashInTab = React.lazy(() => import("./components/CashInTab").then(m => ({ default: m.CashInTab })));
-const GanttView = React.lazy(() => import("./components/GanttView").then(m => ({ default: m.GanttView })));
-const PlannerView = React.lazy(() => import("./planner/Planner").then(m => ({ default: m.PlannerView })));
-const CommentsView = React.lazy(() => import("./components/CommentsView").then(m => ({ default: m.CommentsView })));
-const CalendarView = React.lazy(() => import("./components/CalendarView").then(m => ({ default: m.CalendarView })));
-const ManagerPanel = React.lazy(() => import("./components/ManagerPanel").then(m => ({ default: m.ManagerPanel })));
-const ChangesView = React.lazy(() => import("./components/ChangesView").then(m => ({ default: m.ChangesView })));
-const AccessPage = React.lazy(() => import("./components/AccessPage")); // v305 : Régler › Accès
-const WorkshopScreen = React.lazy(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
+const TestsTab = lazyPage(() => import("./components/TestsTab").then(m => ({ default: m.TestsTab })));
+const TurbinesHub = lazyPage(() => import("./components/TurbinesHub").then(m => ({ default: m.TurbinesHub })));
+const SavPage = lazyPage(() => import("./components/SavPage").then(m => ({ default: m.SavPage }))); // v326 : SAV / MES
+const SavPjTab = lazyPage(() => import("./components/SavPage").then(m => ({ default: m.SavPjTab })));
+const Achats = lazyPage(() => import("./components/Achats").then(m => ({ default: m.Achats })));
+const CashInTab = lazyPage(() => import("./components/CashInTab").then(m => ({ default: m.CashInTab })));
+const GanttView = lazyPage(() => import("./components/GanttView").then(m => ({ default: m.GanttView })));
+const PlannerView = lazyPage(() => import("./planner/Planner").then(m => ({ default: m.PlannerView })));
+const CommentsView = lazyPage(() => import("./components/CommentsView").then(m => ({ default: m.CommentsView })));
+const CalendarView = lazyPage(() => import("./components/CalendarView").then(m => ({ default: m.CalendarView })));
+const ManagerPanel = lazyPage(() => import("./components/ManagerPanel").then(m => ({ default: m.ManagerPanel })));
+const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => ({ default: m.ChangesView })));
+const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
+const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-19-v429-competences-fiche-perso";
+const APP_BUILD_VERSION = "2026-11-19-v430-rechargement-apres-deploiement";
 
-const ReleasePopup = React.lazy(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
+const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
 export default function App(){
   // Utilisateur connecté via Google, restreint aux comptes @enogia.com (null tant que non connecté).

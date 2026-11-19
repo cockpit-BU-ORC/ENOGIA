@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v430",
+    date: "2026-11-19",
+    title: "V430 : Pages rechargées seules après une mise à jour du site",
+    items: [
+      { t: "Mise à jour du site", d: "Une page laissée ouverte pendant une mise à jour du site ne s'arrête plus sur « Loading chunk … failed » : elle se recharge seule une fois, sur la même page." },
+    ],
+  },
+  {
     id: "2026-11-v429",
     date: "2026-11-19",
     title: "V429 : Compétences SAV : chacun ne voit que sa fiche",

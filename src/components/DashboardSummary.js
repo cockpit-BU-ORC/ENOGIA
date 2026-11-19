@@ -2,8 +2,9 @@ import React, { useState, useMemo, useEffect } from "react";
 import { T, FZ, btn } from "../theme";
 import { getPjMeta, ETAT_META, GAMME_COLORS, countShippedYTD } from "../pjMeta";
 import { AnimatedNumber } from "./SharedUI";
+import { lazyPage } from "../chunkReload";
 // v289 : camembert chargé à l'ouverture de « Répartitions »
-const MiniPie = React.lazy(() => import("./MiniPie"));
+const MiniPie = lazyPage(() => import("./MiniPie"));
 
 // v176 : retour aux camemberts colorés (demandé), en version basse : anneau de 76 px + légende à côté, 4 valeurs + « Autres ».
 // Bandeau de synthèse en haut de la page : nombre de machines expédiées depuis le 1er janvier +

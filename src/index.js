@@ -4,9 +4,11 @@ import App from './App';
 import { initMotion } from './motion';
 import { initPan } from './pan';
 import { initTips } from './tips';
+import { initChunkReload } from './chunkReload';
 
 initMotion(); // v247 : sortie animée et focus clavier communs à toutes les fenêtres
 initPan(); // v259 : clic droit maintenu = faire défiler, partout
+initChunkReload(); // v430 : page ouverte avant un déploiement = rechargée une fois au lieu d'une erreur
 initTips(); // v286 : bulle maison à la place des bulles du navigateur (souris, clavier, doigt)
 const root = ReactDOM.createRoot(document.getElementById('root'));
 // v321 (revue, point 7) : galerie des pages avec données d'exemple, http://localhost:3000/?demo — en développement seulement
