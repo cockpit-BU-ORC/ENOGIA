@@ -1,9 +1,10 @@
 // v260 : sorti de App.js — bandeau de la version bêta et identité du compte connecté (en-tête).
 import React, { useState, useEffect } from "react";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, getDocs, collection, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { T, FZ, inkOn } from "../theme";
 import { BETA_DOCS } from "../appDocs";
+import { betaCopyPlan, fallbackIds } from "../betaCopy";
 import { NavIcon } from "./SharedUI";
 import { askConfirm } from "../confirm";
 
@@ -14,9 +15,20 @@ export function BetaBanner({canCopy}){
     if(!(await askConfirm({title:"Copier la production vers la bêta ?",message:"Les données actuelles de la bêta seront remplacées. La production n'est pas modifiée.",confirmLabel:"Remplacer la bêta",danger:true})))return;
     setSt("Copie en cours…");let n=0;
     try{
-      // v350 (Vercel async-parallel) : les documents sont copiés en même temps, pas l'un après l'autre
-      const done=await Promise.all(BETA_DOCS.map(async name=>{const snap=await getDoc(doc(db,"planning",name));if(!snap.exists())return 0;await setDoc(doc(db,"planning","beta_"+name),snap.data());return 1;}));n=done.reduce((a,b)=>a+b,0);
-      setSt("✓ "+n+" documents copiés depuis la production");
+      // v431 : on part de la liste réelle des documents (voir betaCopy.js) ; si elle ne peut pas être lue, repli sur la liste connue
+      let data=null,plan;
+      try{const all=await getDocs(collection(db,"planning"));data={};all.forEach(d=>{data[d.id]=d.data();});plan=betaCopyPlan(Object.keys(data));}
+      catch(e){console.warn("liste des documents illisible, copie de la liste connue :",e&&e.message);let rows=[];try{const c=await getDoc(doc(db,"planning","current"));rows=(c.exists()&&c.data().rows)||[];}catch(_){}plan={copy:fallbackIds(BETA_DOCS,rows),remove:[]};}
+      const fails=[];
+      const done=await Promise.all(plan.copy.map(async name=>{try{
+        let d=data?data[name]:null;if(!data){const snap=await getDoc(doc(db,"planning",name));if(!snap.exists())return 0;d=snap.data();}
+        await setDoc(doc(db,"planning","beta_"+name),d);return 1;
+      }catch(e){console.error(name,e);fails.push(name);return 0;}}));
+      n=done.reduce((x,y)=>x+y,0);
+      let rm=0;await Promise.all(plan.remove.map(async id=>{try{await deleteDoc(doc(db,"planning",id));rm++;}catch(e){console.warn("non retiré de la bêta :",id,e&&e.message);}}));
+      if(fails.length){setSt("⚠ "+n+" documents copiés, "+fails.length+" en échec : "+fails.slice(0,6).join(", ")+(fails.length>6?"…":""));return;}
+      setSt("✓ "+n+" documents copiés depuis la production"+(rm?" · "+rm+" ancien"+(rm>1?"s":"")+" retiré"+(rm>1?"s":"")+" de la bêta":""));
+      setTimeout(()=>setSt(""),8000);return;
     }catch(e){console.error(e);setSt("Échec de la copie : "+e.message);}
     setTimeout(()=>setSt(""),8000);
   };

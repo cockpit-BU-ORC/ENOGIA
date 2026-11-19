@@ -1323,4 +1323,7 @@ export const RELEASE_CATALOG = [
   { v: "430", t: "Pages rechargées seules après une mise à jour du site", items: [
     ["Rechargement après mise à jour", "Plus d'erreur « Loading chunk failed » après un déploiement."],
   ] },
+  { v: "431", t: "Copie de la production vers la bêta : complète", items: [
+    ["Copie vers la bêta complète", "Toutes les données de production sont copiées, les échecs sont nommés."],
+  ] },
 ];

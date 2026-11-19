@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v431",
+    date: "2026-11-19",
+    title: "V431 : Copie de la production vers la bêta : complète",
+    items: [
+      { t: "Copie vers la bêta", d: "« Copier la production vers la bêta » prend maintenant toutes les données : brouillon du planificateur, compétences SAV, signatures des fiches de tests, images du livret, copies du Cash in… Les documents en échec sont nommés." },
+    ],
+  },
+  {
     id: "2026-11-v430",
     date: "2026-11-19",
     title: "V430 : Pages rechargées seules après une mise à jour du site",

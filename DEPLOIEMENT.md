@@ -3274,3 +3274,14 @@ Cause : la page était ouverte avant le déploiement ; le nouveau déploiement a
 - `src/chunkReload.js` (testé) : `isChunkError`, `reloadOnce` (un rechargement au plus par minute, clé `sessionStorage` `enogia_chunk_reload`), `lazyPage` (remplace `React.lazy` dans App.js, SavPage, DashboardSummary), `initChunkReload` (index.js : autres `import()` non rattrapés).
 - `PageGuard` : recharge sur une erreur de chunk ; si le rechargement vient d'avoir lieu, message « Le site a été mis à jour » + « Recharger la page ».
 - Fichiers : src/chunkReload.js, src/chunkReload.test.js, src/App.js, src/index.js, src/components/PageGuard.js, src/components/SavPage.js, src/components/DashboardSummary.js.
+
+## V431 — Copie de la production vers la bêta : complète
+
+Signalé : « des fois, quand je copie la production vers la bêta, il n'y a pas toutes les informations qui sont copiées ».
+
+Cause : la copie suivait une liste écrite à la main (`BETA_DOCS`) où manquaient les documents ajoutés depuis — `plan` et `planHistory` (planificateur), `cashinShared`, `cashinProduit`, `savSkills`, `savSkillsCat`, `savSkillsMe_<adresse>`, `testsign_<PJ>` (signatures), `testbook_img_<clé>` (images du livret), `importIndex`, `initialBackup`. Et un seul document en échec arrêtait le message sans dire lequel.
+
+- `src/betaCopy.js` (testé) : `betaCopyPlan(ids)` part de la liste réelle des documents de la collection `planning` — tout document de production est copié, un document de bêta sans équivalent en production est retiré ; jamais copiés : `knownUsers`, `backup_*`, `transports` (le serveur écrit déjà `beta_transports`), `cashinWeekly` (les destinataires recevraient les mails de la bêta). Repli si la liste ne peut pas être lue : `fallbackIds` (noms connus + signatures des PJ du planning).
+- `BetaBanner` (AppChrome.js) : chaque document est copié à part ; message « N copiés, M en échec : noms ».
+- Les photos des machines (Firebase Storage) ne sont pas copiées.
+- Fichiers : src/betaCopy.js, src/betaCopy.test.js, src/components/AppChrome.js.
