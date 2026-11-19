@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v429",
+    date: "2026-11-19",
+    title: "V429 : Compétences SAV : chacun ne voit que sa fiche",
+    items: [
+      { t: "Ma fiche seulement", d: "Dans SAV / MES › Compétences, une personne reliée à une fiche du référentiel ne voit plus que la sienne : pas de vue Équipe, pas de Référentiel, pas les fiches des autres." },
+      { t: "Auto-évaluation", d: "Elle modifie son auto-évaluation ; l'évaluation du manager reste visible mais elle ne peut pas la changer." },
+      { t: "Manager", d: "Le propriétaire et le responsable SAV (Admin sur SAV, non relié à une fiche) voient toujours toute l'équipe et les auto-évaluations." },
+    ],
+  },
+  {
     id: "2026-11-v428",
     date: "2026-11-19",
     title: "V428 : Cash in : plus de mensualités",

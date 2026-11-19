@@ -3256,3 +3256,11 @@ Demandé : « enlève la mensualité du Cash in et des tableaux car c'est trop l
 
 - `public/cashin.html` (`CASHIN_PAGE_VERSION` 428) : `RENT`, `isRent`, `parts` retirés ; `monthly()`, `matrixItems()`, alertes, fenêtres et survol reviennent à un jalon = un paiement. L'effacement de l'ancien champ `mens` à la lecture est gardé.
 - Fichiers : public/cashin.html, src/cashinData.js.
+
+## V429 — Compétences SAV : chacun ne voit que sa fiche
+
+Demandé : « dans l'onglet Compétences, uniquement les personnes voient leur fiche (Arthur PRIGENT ne voit que la sienne), pareil sur la vue Équipe ; la personne modifie son auto-évaluation mais pas celle du manager, qu'elle peut voir ».
+
+- `SavSkillsPage.js` : `canManage` (Admin sur SAV ou propriétaire) ; `linkedSelf` = compte relié à une fiche du référentiel (`people[].uid`) et pas propriétaire → vue personnelle (`stateOfView`, fiche miroir `savSkillsMe_<adresse>`) : Fiche seule, auto-évaluation modifiable, pastilles Manager en lecture ; seuls le propriétaire et un responsable non relié à une fiche ont Équipe / Fiche / Référentiel.
+- À savoir : le responsable SAV ne doit pas être relié à une fiche du référentiel s'il doit voir toute l'équipe ; les fiches miroirs sont réécrites quand le responsable ouvre la page.
+- Fichiers : src/components/SavSkillsPage.js.

@@ -254,9 +254,14 @@ function RefView({ S, cats, api, people, nameOf, onStarter }) {
 }
 
 export default function SavSkillsPage({ me, name, admin, owner, people }) {
-  const isAdmin = !!(admin || owner), email = String(me || "").toLowerCase();
+  const canManage = !!(admin || owner), email = String(me || "").toLowerCase();
   const backend = useMemo(() => (isDemo() ? memoryBackend(DEMO_SEED) : firestoreBackend()), []);
-  const { adminDoc, catDoc, meDoc, selfDocs, api, ready } = useSavSkills(backend, email, isAdmin);
+  const { adminDoc, catDoc, meDoc, selfDocs, api, ready } = useSavSkills(backend, email, canManage);
+  // v429 (demandé : « chaque personne ne voit que sa fiche, même avec des droits sur la page ») : une personne reliée à une fiche du référentiel
+  // ne voit que la sienne (pas d'Équipe ni de Référentiel), modifie son auto-évaluation et voit l'évaluation du manager sans la changer ;
+  // seuls le propriétaire et un responsable non relié à une fiche voient toute l'équipe
+  const linkedSelf = canManage && !owner && Object.values((adminDoc && adminDoc.people) || {}).some(p => p && String(p.uid || "").toLowerCase() === email);
+  const isAdmin = canManage && !linkedSelf;
   const periods = useMemo(() => periodsAround(), []), cur = periods[1];
   const [horizon, setHorizon] = useState(periods[2]);
   const [view, setViewS] = useState(() => { try { const v = localStorage.getItem("enogia_skills_view"); return ["team", "person", "ref"].includes(v) ? v : "team"; } catch (e) { return "team"; } });

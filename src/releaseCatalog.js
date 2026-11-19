@@ -1317,4 +1317,7 @@ export const RELEASE_CATALOG = [
   { v: "428", t: "Cash in : plus de mensualités", items: [
     ["Cash in sans mensualités", "Loyer réparti retiré, chaque jalon compte en une fois."],
   ] },
+  { v: "429", t: "Compétences SAV : chacun ne voit que sa fiche", items: [
+    ["Compétences : ma fiche seulement", "Chaque personne ne voit que sa fiche ; le manager voit l'équipe."],
+  ] },
 ];
