@@ -449,9 +449,9 @@ export function Hl({children,color,style}){
 // v382 (maquette v381-haut-de-page.html, option B « le titre monte dans la barre » choisie) : sur le site, le titre de la page, sa phrase
 // (bulle « i ») et ses sous-pages (right) s'affichent dans la barre du haut (#enogia-bar-title, trait de la couleur de la page dessous) ;
 // sans barre (galerie, tests, impression), l'en-tête reste sur place comme avant.
-function BarHead({title,sub,right,accent}){
+function BarHead({title,sub,right,accent,plain}){ // v452 : plain = titre déjà mis en forme (accueil : « Cockpit » + « BU ORC » au surligneur)
   return <>
-    <h1 title={typeof sub==="string"?sub:undefined} style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(22px,2vw,28px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.15,whiteSpace:"nowrap"}}><Hl color={accent}>{title}</Hl></h1>
+    <h1 title={typeof sub==="string"?sub:undefined} style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(22px,2vw,28px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.15,whiteSpace:"nowrap"}}>{plain?title:<Hl color={accent}>{title}</Hl>}</h1>
     {/* v386 (demandé : « enlève le i à côté des titres ») : plus de bulle ; la phrase reste le nom accessible de l'en-tête */}
     {right&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",minWidth:0,maxWidth:"100%"}}>{right}</div>}
   </>;
@@ -467,7 +467,7 @@ export function BarTools({children}){
 }
 // v385 : dans une page qui porte déjà le titre (Turbines › Production), le titre de la sous-page ne s'affiche pas en double
 export const PageHeadOff=React.createContext(false);
-export function PageHead({kicker,title,sub,right,style,accent,inline}){ // v185 : accent = couleur du trait sous le titre (une par page)
+export function PageHead({kicker,title,sub,right,style,accent,inline,plain}){ // v185 : accent = couleur du trait sous le titre (une par page)
   const off=React.useContext(PageHeadOff);
   const [slot,setSlot]=React.useState(null);
   React.useLayoutEffect(()=>{
@@ -477,12 +477,12 @@ export function PageHead({kicker,title,sub,right,style,accent,inline}){ // v185 
     return undefined;
   },[accent,inline,off]);
   if(off||slot===null)return null;
-  if(slot)return createPortal(<BarHead title={title} sub={sub} right={right} accent={accent}/>,slot);
+  if(slot)return createPortal(<BarHead title={title} sub={sub} right={right} accent={accent} plain={plain}/>,slot);
   // v178 : en-tête plus bas (demandé : « trop de hauteur à chaque fois ») — sur-titre, titre et sous-titre sur une même ligne de base.
   return(<div className="enogia-view-in" style={{display:"flex",alignItems:"flex-end",gap:12,flexWrap:"wrap",marginBottom:12,paddingBottom:6,borderBottom:"3px solid "+T.teal500,...style}}>
     <div style={{minWidth:0,flex:1,display:"flex",alignItems:"baseline",gap:"4px 14px",flexWrap:"wrap"}}>
       {kicker&&<span style={{fontFamily:T.font,fontSize:12,fontWeight:500,color:T.accentInk}}>{kicker}</span>}
-      <h1 style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(32px,3.6vw,44px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.1}}><Hl color={accent}>{title}</Hl></h1>
+      <h1 style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(32px,3.6vw,44px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.1}}>{plain?title:<Hl color={accent}>{title}</Hl>}</h1>
       {sub&&<span style={{fontSize:FZ.sm,color:T.ink500,maxWidth:"75ch"}}>{sub}</span>}
     </div>
     {right}

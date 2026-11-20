@@ -1387,4 +1387,7 @@ export const RELEASE_CATALOG = [
   { v: "451", t: "Messages avec « Annuler »", items: [
     ["Messages avec « Annuler »", "Une action qui se défait propose « Annuler » dans son message."],
   ] },
+  { v: "452", t: "On arrive sur l'accueil", items: [
+    ["On arrive sur l'accueil", "L'ouverture du site mène à l'accueil, qui a le même haut de page que les autres."],
+  ] },
 ];

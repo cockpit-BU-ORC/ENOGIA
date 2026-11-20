@@ -78,7 +78,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-20-v451-briques";
+const APP_BUILD_VERSION = "2026-11-20-v452-accueil-arrivee";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -216,8 +216,10 @@ export default function App(){
   const [initialImporting,setInitialImporting]=useState(false);
   const [lastInitialImport,setLastInitialImport]=useState(null);
   const [lastInitialAdd,setLastInitialAdd]=useState(null);
-  const [view,setView]=useState(()=>{try{const u0=readUrlState();const d0=new Date().toLocaleDateString("sv-SE"),first=localStorage.getItem("enogia_open_day")!==d0;try{localStorage.setItem("enogia_open_day",d0);}catch(e){}if(first&&!u0.pj)return "home"; /* v417 : chaque jour, la première ouverture arrive sur l'accueil (sauf lien vers une fiche) */if(u0.p)return u0.p;const v0=localStorage.getItem("enogia_view"),v=v0==="prodturb"?"turbines":v0;return ["home","table","gantt","calendar","changes","comments","tests","planner","cashin","turbines","prodturb","achats"].includes(v)?v:"home";}catch(e){return "home";}});
-  useEffect(()=>{try{localStorage.setItem("enogia_view",view);}catch(e){}},[view]);
+  // v452 (demandé : « quand j'ouvre Cockpit je dois arriver sur la page d'accueil ») : l'ouverture arrive toujours sur l'accueil, sauf si
+  // l'adresse nomme une page (?p=…, lien d'un e-mail ou lien copié) ou une fiche (?pj=…). La dernière page visitée n'est plus reprise
+  // (ex-V417 : seulement à la première ouverture du jour). Le rechargement d'une page garde la page, puisque l'adresse la porte.
+  const [view,setView]=useState(()=>{try{const u0=readUrlState();return u0.p||(u0.pj?"table":"home");}catch(e){return "home";}});
   // v351 (UI UX Pro Max, règle 9) : après un changement de page, le focus va sur son titre (h1) — les pages chargées à la demande sont attendues
   const viewFocusInit=useRef(true);
   useEffect(()=>{if(viewFocusInit.current){viewFocusInit.current=false;return undefined;}let n=0,t=null;const go=()=>{const h=document.querySelector("#enogia-bar-title h1, #enogia-main h1");if(h){if(!h.hasAttribute("tabindex"))h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}else if(n++<20)t=setTimeout(go,100);};t=setTimeout(go,60);return()=>clearTimeout(t);},[view]);

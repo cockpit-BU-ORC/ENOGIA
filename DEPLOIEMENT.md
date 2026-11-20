@@ -3534,3 +3534,13 @@ Réponse 7a de Gabriel : « d'abord les briques, puis toutes les pages ».
 - **Tableau de couverture** : `npm run check:briques` (`scripts/audit/briques.js`, `--html` → `audit-out/briques.html`). Comptage approximatif sur le code, par page : boutons et en-têtes de tableau écrits à la main ou communs, titres `h1` à la main, états vides, couleurs en dur. Au 20/11 : 353 boutons communs sur 562 (63 %) ; 18 en-têtes communs sur 204 ; pages les plus éloignées de la planche : fiche d'un PJ (31 boutons à la main), Tests (26), Turbines (26), Planificateur (23), Calendrier (14), Manager (12 + 12).
 - **Suite** : poser les briques page par page, en commençant par les plus éloignées, et rendre le tableau à chaque lot. Les pages des kits (Achats, Turbines › Production) se corrigent par les consignes des kits.
 - Fichiers : src/components/SharedUI.js, DemandesPage.js, InboxPage.js, src/demo/Briques.js, demoExtra.js, scripts/audit/briques.js, package.json.
+
+## V452 — On arrive sur l'accueil ; même haut de page que les autres
+
+Demandé : « quand j'ouvre Cockpit je dois arriver sur la home page », « attention à l'espace en haut qui doit être le même que sur les autres pages ».
+
+- `App.js` : à l'ouverture, la page est l'accueil, sauf si l'adresse nomme une page (`?p=…` : lien d'un e-mail, lien copié, rechargement) ou une fiche (`?pj=…`). La dernière page visitée n'est plus reprise ; les clés `localStorage` `enogia_view` et `enogia_open_day` ne sont plus écrites ni lues. Remplace la V417 (accueil seulement à la première ouverture du jour).
+- `HomeView.js` : le nom du site est le titre de la page (`PageHead`), donc dans la barre du haut avec le trait orange ; le titre et la ligne de sous-titre qui étaient dans la page sont retirés (le sous-titre reste la description du titre).
+- `SharedUI.js` : `PageHead plain` (titre déjà mis en forme, sans surligneur ajouté).
+- **Limite** : un favori enregistré sur une adresse qui contient `?p=…` ouvre cette page, pas l'accueil.
+- Fichiers : src/App.js, src/components/HomeView.js, SharedUI.js.

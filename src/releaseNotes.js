@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v452",
+    date: "2026-11-20",
+    title: "V452 : On arrive sur l'accueil",
+    items: [
+      { t: "Accueil", d: "À l'ouverture du site, vous arrivez toujours sur l'accueil. Son titre est dans la barre du haut, comme sur les autres pages : plus d'espace perdu en haut." },
+    ],
+  },
+  {
     id: "2026-11-v451",
     date: "2026-11-20",
     title: "V451 : Messages avec « Annuler »",

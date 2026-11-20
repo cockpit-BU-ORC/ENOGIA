@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useRef } from "react";
 import { T, FZ, R, stageSoft, stripeBg, stripeHues, alertSoft, inkOn } from "../theme";
 import { getPjMeta, chefsOf, ETAT_META, PresenceChip, presenceKind, presenceFirstDate, presenceDates, countShippedYTD, departedNotShipped } from "../pjMeta";
-import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill } from "./SharedUI";
+import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHead } from "./SharedUI";
 import { openMentionsFor, chefAccount, nameFromEmail } from "../mentions";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 import { testerOfEmail, planOf, testersOf } from "../testPlan";
@@ -223,9 +223,9 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
     <div style={{ fontFamily: T.font }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
         <div style={{ flex: 1, minWidth: 260 }}>
-          {/* v183 : nom du site en titre de l'accueil, avec son sous-titre (demandé) */}
-          <h1 style={{ margin: "0 0 2px", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: "clamp(28px,3vw,36px)", letterSpacing: "-.01em", color: T.ink900, lineHeight: 1.1 }}>{SITE_NAME} <Hl color={T.amber500} style={{ whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></h1>
-          <div style={{ fontSize: FZ.sm, color: T.ink500, marginBottom: 14 }}>{SITE_SUB}</div>
+          {/* v452 (demandé : « l'espace en haut doit être le même que sur les autres pages ») : le nom du site est le titre de la page, dans la
+              barre du haut comme partout ; le sous-titre est sa description (plus de titre ni de ligne à part dans la page) */}
+          <PageHead plain title={<>{SITE_NAME} <Hl color={T.amber500} style={{ whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></>} sub={SITE_SUB} accent={T.amber500} />
           {(!role || role === "direction") && <p className="enogia-view-in" style={{ margin: 0, fontFamily: T.fontDisplay, fontWeight: 300, fontSize: "clamp(18px,1.9vw,28px)", lineHeight: 1.25, letterSpacing: "-.015em", color: T.ink900, maxWidth: "none" }}>
             {hello()}{firstName ? " " + firstName : ""}. {num(inProd + " machine" + (inProd > 1 ? "s" : ""), S.production.ring)} avance{inProd > 1 ? "nt" : ""}, {num(late.length, T.amber500)} glisse{late.length > 1 ? "nt" : ""}, {num(next30, S.finProd.ring)} part{next30 > 1 ? "ent" : ""} d'ici un mois.
           </p>}
