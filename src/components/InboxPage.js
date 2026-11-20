@@ -9,7 +9,7 @@ import { getPjMeta, relTime } from "../pjMeta";
 import { gcalUrl } from "../gcal";
 import { splitActions, buildFeed, dayLabel } from "../bellFeed";
 import { isResolvedFor } from "../mentions";
-import { Pill, Btn, PjPlate, EmptyState, NavIcon } from "./SharedUI";
+import { Pill, Btn, PjPlate, EmptyState, NavIcon, notify } from "./SharedUI";
 import { Reactions } from "./Reactions";
 
 const PjBtn = ({ pj, onClick }) => <button type="button" onClick={onClick} aria-label={"Ouvrir la fiche de " + pj} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", flexShrink: 0 }}><PjPlate pj={pj} /></button>;
@@ -57,8 +57,9 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
     }
     setMark(x.key, s);
   };
+  const seenUndo = x => { mark(x, "seen"); notify("Notification vue" + (x.pj ? " : " + x.pj : ""), "ok", { label: "Annuler", onClick: () => mark({ ...x, s: "done" }, null) }); }; // v451 : « Annuler » dans le message
   const allSeen = () => f.feed.filter(x => x.s === "new").forEach(x => mark(x, "seen"));
-  const A = (x, s, label, tone) => <button type="button" onClick={() => mark(x, s)} aria-label={label + " : " + (x.pj || "vidéo")}
+  const A = (x, s, label, tone) => <button type="button" onClick={() => (s === "seen" ? seenUndo(x) : mark(x, s))} aria-label={label + " : " + (x.pj || "vidéo")}
     style={{ ...btn("sec", "sm"), minHeight: 28, padding: "0 8px", fontSize: 12, color: tone || T.ink700, borderColor: tone || T.line }}>{label}</button>;
   const actsOf = x => <>{A(x, "seen", "✓ Vu", T.emerald600)}{A(x, "later", "Plus tard", T.amber600)}</>;
   const head = (pj, who, at, tab) => <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", paddingRight: 150 }} className="e-bell-head">

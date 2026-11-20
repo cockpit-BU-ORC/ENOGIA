@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v451",
+    date: "2026-11-20",
+    title: "V451 : Messages avec « Annuler »",
+    items: [
+      { t: "Messages", d: "Après « Fait » sur une demande ou « Vu » sur une notification, le message en bas à droite propose « Annuler » pendant quelques secondes." },
+    ],
+  },
+  {
     id: "2026-11-v450",
     date: "2026-11-20",
     title: "V450 : Écran de connexion : le cycle ORC",

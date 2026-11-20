@@ -19,6 +19,7 @@ import { MachinesDemoCtx } from "../machinesCtx";
 import { setOwner, setSuperAdmin } from "../roles";
 import { DemandesPage } from "../components/DemandesPage";
 import { KpiQualite } from "../components/KpiQualite";
+import { Briques } from "./Briques";
 import { bilanHtml, colisageHtml } from "../pjDocs";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { setAskState } from "../demandes";
@@ -95,6 +96,7 @@ const DEMO_INI = Object.fromEntries(DEMO_ROWS.map((r, i) => [r.pj, { ...r, arriv
 const Qualite = () => <PjDialogCtx.Provider value={{ testsDoc: DEMO_TESTS }}><KpiQualite rows={DEMO_ROWS.filter(r => r.etat !== "SLOT_LIBRE")} initialByPJ={DEMO_INI} hasInitial onOpenPj={() => {}} /></PjDialogCtx.Provider>;
 
 export const EXTRA_PAGES = [
+  { id: "briques", label: "Planche des briques", Render: Briques, expect: ["Titre de page", "Boutons", "Filtres", "Tableau", "Carte", "État vide", "Fenêtre", "Message"] }, // v451
   { id: "kpi-qualite", label: "Manager · KPI qualité", Render: Qualite, expect: ["Tests réussis du premier coup", "Jalons tenus"] },
   { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },

@@ -3524,3 +3524,13 @@ Maquettes `v451` à `v453` ; schéma de cycle fourni par Gabriel. Demandé : « 
 - Galerie : `login` (à l'arrêt), `login-run` (démarrage).
 - **Non essayé** : la vraie connexion Google (la fenêtre Google ne s'ouvre pas dans la galerie) ; l'arrêt après un abandon ; l'enchaînement « Bienvenue ».
 - Fichiers : src/components/LoginCycle.js, LoginScreen.js, src/theme.js, styles.css, App.js, src/demo/demoExtra.js.
+
+## V451 — Planche des briques communes, message avec « Annuler » (chantier « premium », lot 3)
+
+Réponse 7a de Gabriel : « d'abord les briques, puis toutes les pages ».
+
+- **Planche** : page de galerie `?demo&page=briques` (`src/demo/Briques.js`), faite des composants réels — 1 titre de page (`PageHead`), 2 boutons (`Btn` / `btn()`), 3 filtres (`Segmented`, `ChipGroup`, `Chip`), 4 tableau (`tableTh`, `tableTd`, `SortTh`, `PjPlate`, `Pill`), 5 carte (`Panel`, `stripeBg`), 6 état vide (`EmptyState`), 7 fenêtre (`askConfirm`), 8 message (`notify`). Chaque brique porte sa règle en une phrase. C'est la référence du chantier.
+- **Brique « message »** (`SharedUI.js`) : `notify(message, kind, { label, onClick })` — bouton d'action dans le message, affiché 7 s. Deux premiers usages : « Fait » d'une demande (`DemandesPage.js`) et « Vu » d'une notification (`InboxPage.js`), tous deux avec « Annuler ».
+- **Tableau de couverture** : `npm run check:briques` (`scripts/audit/briques.js`, `--html` → `audit-out/briques.html`). Comptage approximatif sur le code, par page : boutons et en-têtes de tableau écrits à la main ou communs, titres `h1` à la main, états vides, couleurs en dur. Au 20/11 : 353 boutons communs sur 562 (63 %) ; 18 en-têtes communs sur 204 ; pages les plus éloignées de la planche : fiche d'un PJ (31 boutons à la main), Tests (26), Turbines (26), Planificateur (23), Calendrier (14), Manager (12 + 12).
+- **Suite** : poser les briques page par page, en commençant par les plus éloignées, et rendre le tableau à chaque lot. Les pages des kits (Achats, Turbines › Production) se corrigent par les consignes des kits.
+- Fichiers : src/components/SharedUI.js, DemandesPage.js, InboxPage.js, src/demo/Briques.js, demoExtra.js, scripts/audit/briques.js, package.json.

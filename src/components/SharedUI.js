@@ -39,15 +39,17 @@ export function useCloseOnSignal(setOpen){
   useEffect(()=>{const f=()=>setOpen(false);window.addEventListener("enogia:closemenus",f);return()=>window.removeEventListener("enogia:closemenus",f);},[setOpen]);
 }
 // v180 : notifications non bloquantes (remplacent les alert() natifs). notify(message, "error"|"info"|"ok") ; le type est deviné si absent.
-export function notify(message, kind){
+// v451 (chantier « premium », brique « message ») : troisième argument facultatif `action` = { label, onClick } — le message porte un
+// bouton (« Annuler ») et reste 7 s ; le clic lance l'action et ferme le message.
+export function notify(message, kind, action){
   const k=kind||(/erreur|impossible|échec|incorrect|réservée|refus/i.test(String(message))?"error":"info");
-  try{window.dispatchEvent(new CustomEvent("enogia:toast",{detail:{message:String(message),kind:k}}));}catch(e){/* hors navigateur */}
+  try{window.dispatchEvent(new CustomEvent("enogia:toast",{detail:{message:String(message),kind:k,...(action&&action.label&&typeof action.onClick==="function"?{action}:{})}}));}catch(e){/* hors navigateur */}
 }
 export function Toaster(){
   const [list,setList]=useState([]);
   useEffect(()=>{
     let n=0;const timers=[];
-    const on=e=>{const id=++n,t={id,...e.detail};setList(l=>[...l.slice(-3),t]);timers.push(setTimeout(()=>{setList(l=>l.map(x=>x.id===id?{...x,leaving:true}:x));timers.push(setTimeout(()=>setList(l=>l.filter(x=>x.id!==id)),180));},t.kind==="error"?8000:4500));};
+    const on=e=>{const id=++n,t={id,...e.detail};setList(l=>[...l.slice(-3),t]);timers.push(setTimeout(()=>{setList(l=>l.map(x=>x.id===id?{...x,leaving:true}:x));timers.push(setTimeout(()=>setList(l=>l.filter(x=>x.id!==id)),180));},t.kind==="error"?8000:t.action?7000:4500));};
     window.addEventListener("enogia:toast",on);return()=>{window.removeEventListener("enogia:toast",on);timers.forEach(clearTimeout);};
   },[]);
   if(!list.length)return null;
@@ -56,6 +58,7 @@ export function Toaster(){
       <div key={t.id} role={err?"alert":"status"} className={"enogia-toast"+(t.leaving?" is-leaving":"")} style={{display:"flex",alignItems:"flex-start",gap:10,background:T.card,color:T.ink900,border:"1px solid "+T.line,borderLeft:"4px solid "+(err?T.red500:ok?T.emerald500:T.teal500),borderRadius:12,padding:"10px 12px",boxShadow:T.shadowFloat,fontSize:FZ.sm,lineHeight:1.45}}>
         <span aria-hidden="true" style={{color:err?T.red600:ok?T.emerald600:T.teal600,display:"inline-flex",marginTop:1}}><NavIcon name={err?"warning":ok?"check":"inbox"} size={17}/></span>
         <span style={{flex:1,minWidth:0}}>{t.message}</span>
+        {t.action&&<button type="button" onClick={()=>{setList(l=>l.filter(x=>x.id!==t.id));t.action.onClick();}} style={{...btn("sec","sm"),flexShrink:0}}>{t.action.label}</button>}
         <button type="button" onClick={()=>setList(l=>l.filter(x=>x.id!==t.id))} aria-label="Fermer la notification" style={{border:"none",background:"transparent",color:T.ink500,cursor:"pointer",padding:2,minWidth:24,minHeight:24,display:"inline-flex",alignItems:"center",justifyContent:"center"}}><NavIcon name="close" size={14}/></button>
       </div>);})}
   </div>);

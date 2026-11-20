@@ -1384,4 +1384,7 @@ export const RELEASE_CATALOG = [
   { v: "450", t: "Écran de connexion : le cycle ORC", items: [
     ["Écran de connexion", "Un cycle ORC animé qui démarre avec la connexion Google."],
   ] },
+  { v: "451", t: "Messages avec « Annuler »", items: [
+    ["Messages avec « Annuler »", "Une action qui se défait propose « Annuler » dans son message."],
+  ] },
 ];

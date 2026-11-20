@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (405 tests / 71 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (407 tests / 71 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- toute action qui se défait propose « Annuler » dans son message (`notify` avec action) ; après un lot de mise aux briques, rendre le tableau de `npm run check:briques`. (V451)
 - seul l'écran de connexion a une animation continue (cycle ORC) ; partout ailleurs, 150 à 300 ms. (V450)
 - une nouvelle page s'ajoute à `PAGE_MOTIF` ; une plaque de PJ = `PjPlate` (bord à la couleur de l'état), jamais une étiquette écrite à la main. (V449)
 - toute modification de `demandes.js` ou `digest.js` → relancer `node scripts/sync-functions.js` (résumé du matin). (V448)
@@ -110,12 +111,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V451** (chantier « premium », lot 3 ; réponse 7a) : **planche des 8 briques** dans la galerie (`?demo&page=briques`, `src/demo/Briques.js`) = référence ; `notify(message, kind, { label, onClick })` (message avec « Annuler », 7 s) ; **`npm run check:briques`** = tableau de couverture par page (63 % de boutons communs au 20/11). **Règle** : toute action qui se défait propose « Annuler » dans son message ; après un lot de mise aux briques, rendre le tableau de `check:briques`.
 - **V450** (chantier « premium », lot 2 ; schéma fourni par Gabriel) : **écran de connexion** refait — `LoginScreen.js` (connexion à gauche, même fond quadrillé des deux côtés, clair et sombre) + `LoginCycle.js` (cycle ORC animé, chargé à la demande, `cycleTokens()` du thème). Le cycle démarre au clic sur « Continuer avec Google » (`run` 0 / 1 / 2), finit pendant « Bienvenue » ; `LoginTransition` supprimé. Pas de numéros ni de survol des organes (demandé). **Exception validée** : seul cet écran a une animation continue hors des 150–300 ms.
 - **V449** (chantier « premium », lot 1 ; maquettes v450 / v451, réponses 1b, 2b, 4c, 6b, 7a, Bc) : quadrillage de 40 px plus pâle sur **toutes** les pages (`PAGE_MOTIF` complété), **sombre anthracite** (`#1A1C20`, cartes `#22252A`), **plaque de PJ au bord de la couleur de l'état** (`PjPlate` lit `src/pjEtat.js`, alimenté par App), mouvement « net » (260 ms, 16 px, cascade de 35 ms). Le ton général, le menu (Homepage, Opérations, Gestion, Administration) et le texte à 14 px ne changent pas. **Règle** : une nouvelle page s'ajoute à `PAGE_MOTIF` ; une plaque de PJ = `PjPlate`, jamais une étiquette écrite à la main.
 - **V448** (« GO pour le résumé du matin ») : `src/digest.js` (partagé avec le serveur, recopié par `sync-functions.js` avec `demandes.js`), fonctions `resumeMatin` (lun. à ven. 7 h 30) et `resumeMatinDemande*`, document `planning/digest`, `DigestPanel.js` (Réglages › Version et usage). **Règle** : toute modification de `demandes.js` ou `digest.js` → relancer `node scripts/sync-functions.js`. Fonctions et règles à déployer par Gabriel ; aucun mail essayé.
 - **V447** (« GO pour le bilan et la liste de colisage ») : `src/pjDocs.js` (chargé au clic) — « Bilan de fin de PJ » (admins) et « Liste de colisage » dans les actions de la fiche d'un PJ ; `dimsOfGamme` (`raiStatus.js`). Limites : colisage sans les transports ClickUp, bilan sans heures.
 - **V446** (« GO pour la boucle du réel ») : Planificateur › Modèles par gamme — durées constatées sur les machines expédiées (`planner/realDurations.js`, médiane en jours ouvrés) et « Reprendre le constaté ». Non vu à l'écran.
-- **V445** (« GO pour les deux KPI ») : KPI › **Qualité et fiabilité** (`KpiQualite.js`, `src/kpiQuality.js`) — tests réussis du premier coup (`plan.ko1` = premier échec gardé par `setStatus` depuis le 20/11/2026) et jalons tenus à 2 j près du planning initial. **Règle** : un KPI écrit sa règle de calcul sous son bloc.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

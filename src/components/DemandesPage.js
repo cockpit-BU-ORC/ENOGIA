@@ -41,7 +41,7 @@ function Row({ x, side, today, onAsk, onRai, openPj, openRai }) {
       {closed ? <button type="button" onClick={() => set({ st: "", note: "" })} style={btn("ghost", "sm")}>Rouvrir</button>
         : side === "in" ? <>
           {!rai && x.st === "" && <button type="button" onClick={() => set({ st: "pris" })} style={btn("sec", "sm")}>Je m'en occupe</button>}
-          <button type="button" onClick={() => set({ st: "fait" })} style={btn("sec", "sm")}>Fait</button>
+          <button type="button" onClick={() => { set({ st: "fait" }); notify("Demande faite : " + x.pj, "ok", { label: "Annuler", onClick: () => set({ st: x.st || "", note: "" }) }); }} style={btn("sec", "sm")}>Fait</button>
           {!rai && !refusing && <button type="button" onClick={() => setRefusing(true)} style={btn("ghost", "sm")}>Refuser</button>}</>
         : !rai && onAsk ? <>{/* v442 : côté demandeur */}
           <button type="button" onClick={async () => { if (await onAsk(x.pj, x.idx, { nudge: true }) !== false) notify("Relance envoyée : la demande revient dans la cloche de " + (x.toLabel || "la personne"), "ok"); }} style={btn("sec", "sm")}>Relancer</button>
