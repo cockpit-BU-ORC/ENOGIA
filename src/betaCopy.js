@@ -5,7 +5,7 @@
 // production est retiré, pour que la bêta soit le reflet exact de la production.
 // Jamais copiés : comptes connus (communs aux deux versions), sauvegardes, transports (le serveur écrit déjà celui de la bêta),
 // fiche du lundi (ses destinataires recevraient aussi les mails de la bêta).
-const SKIP = id => id === "knownUsers" || id === "transports" || id === "usage" || id === "cashinWeekly" || /^backup_/.test(id);
+const SKIP = id => id === "knownUsers" || id === "transports" || id === "usage" || id === "digest" || id === "cashinWeekly" || /^backup_/.test(id);
 
 export function betaCopyPlan(ids) {
   const all = (ids || []).map(String);

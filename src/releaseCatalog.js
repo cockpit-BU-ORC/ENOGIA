@@ -1375,4 +1375,7 @@ export const RELEASE_CATALOG = [
   { v: "447", t: "Bilan de fin de PJ et liste de colisage", items: [
     ["Bilan de fin de PJ et liste de colisage", "Deux documents d'une page, ouverts depuis la fiche d'un PJ."],
   ] },
+  { v: "448", t: "Résumé du matin par e-mail", items: [
+    ["Résumé du matin", "Un e-mail du lundi au vendredi pour ceux qui ont une demande ouverte."],
+  ] },
 ];

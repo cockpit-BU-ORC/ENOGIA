@@ -1,6 +1,7 @@
 import { PlanSwitch } from "./PlanSwitch";
 import { KpiQualite } from "./KpiQualite";
 import { UsagePanel } from "./UsagePanel";
+import { DigestPanel } from "./DigestPanel";
 import React, { useState, useMemo, useEffect } from "react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 import { T, FZ, stageSoft, btn } from "../theme";
@@ -869,7 +870,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
         <span style={{fontFamily:"monospace",fontSize:FZ.xs,fontWeight:500,color:T.ink700,background:T.ink100,borderRadius:8,padding:"3px 8px"}}>build {buildVersion}</span>
       </div>}
     </>}
-    {me&&tab==="acces"&&<div style={{marginTop:12}}><UsagePanel/></div>}{/* v444 : usage du site */}
+    {me&&tab==="acces"&&<div style={{marginTop:12}}><DigestPanel me={currentUserEmail}/><div style={{height:12}}/><UsagePanel/></div>}{/* v444 : usage du site */}
     {me&&tab==="nouveautes"&&<><TutoVideoSettings profiles={profiles} saveProfiles={saveProfiles}/><ReleaseManager isBeta={!!isBeta} selection={releaseSelection} releases={releases||[]} onSaveSelection={saveReleaseSelection} onPublish={publishRelease} authorName={authorName}/></>}
     {/* v212 : l'onglet Imports est supprimé ; le repère « Planning initial » (ancrer de nouveaux PJ dans l'initial, base des dérives) est en tête des KPI › Synthèse */}
     {superAdmin&&tab==="derives"&&kpiTab==="synthese"&&<div style={{marginBottom:0}}>

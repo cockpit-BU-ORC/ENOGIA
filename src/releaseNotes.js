@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v448",
+    date: "2026-11-20",
+    title: "V448 : Résumé du matin par e-mail",
+    items: [
+      { t: "Résumé du matin", d: "Du lundi au vendredi à 7 h 30, chaque personne qui a une demande ouverte reçoit un e-mail : ses demandes, les retards en tête, puis les débuts de tests et les départs de la semaine. À activer dans Réglages › Version et usage." },
+    ],
+  },
+  {
     id: "2026-11-v447",
     date: "2026-11-20",
     title: "V447 : Bilan de fin de PJ et liste de colisage",

@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUnion, arrayRemove, increment } from "firebase/firestore";
 import { weekKey, usageField, shouldLog } from "./usage";
-import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DOC_PFX } from "./appDocs";
+import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
 import { CASHIN_DOC_REF, CASHIN_LINKS_REF, CASHIN_SHARED_REF, CASHIN_PRODUIT_REF, buildSharedCashin } from "./cashinData";
@@ -192,6 +192,13 @@ export function useTestBook(currentUser, authorName) {
   return { book, bookApi: api };
 }
 // v413 : demandes de transport ClickUp (copie écrite par la fonction clickupTransports ; lecture seule pour le site)
+// v448 : résumé du matin (planning/digest) — { on, ask: { at, to }, sent: { at, ok, message, n } } ; écrit par le propriétaire
+export function useDigest(on) {
+  const [doc, setDoc0] = useState(undefined);
+  useEffect(() => { if (!on) return undefined; return onSnapshot(DIGEST_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("digest (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
+  const save = useCallback(async patch => { try { await setDoc(DIGEST_DOC_REF(), patch, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement du résumé du matin : " + e.message); return false; } }, []);
+  return [doc, save];
+}
 // v444 : usage du site. logUsage ajoute 1 à « poste|page » de la semaine, une fois par page et par jour sur ce poste ; jamais sur
 // localhost (qui écrit dans la base de production) ni dans la galerie. Un échec d'écriture est silencieux : ce n'est qu'une mesure.
 export function logUsage(role, page) {

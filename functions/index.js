@@ -142,6 +142,43 @@ const weeklyOnDemand = pfx => onDocumentWritten({ document: "planning/" + pfx + 
 exports.cashWeeklyDemandeProd = weeklyOnDemand("");
 exports.cashWeeklyDemandeBeta = weeklyOnDemand("beta_");
 
+// ── v448 : résumé du matin ───────────────────────────────────────────────────────────────────────────────────
+// Du lundi au vendredi à 7 h 30 (heure de Paris) si « Résumé du matin » est activé (planning/digest.on, réglé par le propriétaire) :
+// un mail par personne de Personnes et rôles qui a au moins une demande ouverte (commentaire avec échéance, action de RAI), avec
+// les débuts de tests et les départs de la semaine. Calcul : functions/shared/digest.mjs (copie de src/digest.js). Mêmes secrets
+// que la fiche du lundi. « M'envoyer un test » : la page écrit planning/digest.ask = { at, to } ; le test part même sans demande.
+async function sendDigest(pfx, ask) {
+  const P = db.collection("planning"), ref = P.doc(pfx + "digest"), today = parisToday(), user = MAIL_USER.value(), pass = MAIL_PASS.value();
+  const fin = (ok, message, n) => ref.set({ sent: { at: new Date().toISOString(), day: today, ok, message, n: n || 0, ...(ask ? { ask: ask.at } : { auto: today }) } }, { merge: true });
+  try {
+    if (!user || !pass) return await fin(false, "Secrets MAIL_USER / MAIL_PASS absents du serveur.");
+    const D = await import("./shared/digest.mjs");
+    const get = async id => { const s = await P.doc(pfx + id).get(); return s.exists ? s.data() : {}; };
+    const [profiles, com, mach, cur] = await Promise.all([get("profiles"), get("comments"), get("machines"), get("current")]);
+    const ctx = { comments: com.byPj || {}, rai: mach.rai || {}, rows: cur.rows || [], today }, appUrl = APP_URL + (pfx ? "/beta" : "");
+    const all = D.digestPeople(profiles), people = ask ? all.filter(p => p.email === String(ask.to || "").trim().toLowerCase()) : all;
+    if (ask && !people.length) return await fin(false, "Adresse absente de Personnes et rôles.");
+    const nodemailer = require("nodemailer"), tr = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+    let n = 0;
+    for (const p of people) { const d = D.digestFor(p, ctx); if (!d.dem.length && !ask) continue;
+      await tr.sendMail({ from: { name: "Cockpit BU ORC", address: user }, to: p.email, subject: (ask ? "[Test] " : "") + (pfx ? "[Bêta] " : "") + D.digestSubject(d), html: D.digestHtml(d, { appUrl, beta: !!pfx }), text: D.digestText(d, { appUrl }) }); n++; }
+    await fin(true, n ? "Envoyé à " + n + " personne" + (n > 1 ? "s" : "") : "Aucune demande ouverte : rien envoyé", n);
+    logger.info("Résumé du matin", { pfx, n, test: !!ask });
+  } catch (e) { const message = hideSecrets(e && e.message, pass); logger.error("Résumé du matin en erreur", { pfx, message }); await fin(false, message); }
+}
+// production seulement (la bêta s'essaie avec « M'envoyer un test ») ; un seul envoi automatique par jour
+exports.resumeMatin = onSchedule({ schedule: "30 7 * * 1-5", timeZone: "Europe/Paris", secrets: [MAIL_USER, MAIL_PASS] }, async () => {
+  const s = await db.collection("planning").doc("digest").get(), d = s.exists ? s.data() : {};
+  if (d.on && !(d.sent && d.sent.auto === parisToday())) await sendDigest("", null);
+});
+const digestOnDemand = pfx => onDocumentWritten({ document: "planning/" + pfx + "digest", secrets: [MAIL_USER, MAIL_PASS] }, async ev => {
+  const before = ev.data.before && ev.data.before.exists ? ev.data.before.data() : {}, after = ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  const ask = after && after.ask; if (!ask || !ask.at || (before.ask && before.ask.at === ask.at) || (after.sent && after.sent.ask === ask.at)) return;
+  await sendDigest(pfx, ask);
+});
+exports.resumeMatinDemandeProd = digestOnDemand("");
+exports.resumeMatinDemandeBeta = digestOnDemand("beta_");
+
 // ── v413 : demandes de transport ClickUp → planning/transports et planning/beta_transports (accueil du Cockpit), toutes les 15 minutes
 // Secret à créer par Gabriel : firebase functions:secrets:set CLICKUP_TOKEN (jeton personnel ClickUp, lecture de la liste SCCM › LOGISTIQUE V2)
 const CLICKUP_TOKEN = defineSecret("CLICKUP_TOKEN");

@@ -67,7 +67,7 @@ service cloud.firestore {
       allow create: if signedIn() && base(id) == 'savSkillsMe_' + mail() && request.resource.data.keys().hasOnly(['selfeval']);
 
       // Réglages du propriétaire : rôles, dispositions des cadrans, accès Manager, planificateur
-      allow write: if isOwner() && base(id) in ['profiles', 'managerEmails', 'plan', 'planHistory', 'access'];
+      allow write: if isOwner() && base(id) in ['profiles', 'managerEmails', 'plan', 'planHistory', 'access', 'digest'];
 
       // Production turbines : propriétaire et adresses de sa liste « access » (v305 : ou rôle « Modifier » / « Admin » sur Turbines)
       allow write: if base(id) == 'prodTurbines' && (prodTurbAccess(id) || canWrite(id, 'turbines'));

@@ -3485,3 +3485,16 @@ Audit `maquettes-design/v433-audit-complet.html`. « GO pour les restes de l'aud
 - **Limites** : la liste de colisage ne reprend pas les demandes de transport ClickUp (transporteur, incoterm et colis se remplissent à la main) ; le bilan n'a pas les heures passées (le site ne les pointe pas).
 - Galerie : `rep-bilan`, `rep-colisage`.
 - Fichiers : src/pjDocs.js, pjDocs.test.js, raiStatus.js, src/components/RowDetail.js, src/demo/demoExtra.js.
+
+## V448 — Résumé du matin par e-mail
+
+« GO pour le résumé du matin par e-mail ».
+
+- `src/digest.js` (+ test, 4 cas), logique pure partagée avec le serveur : `digestPeople` (comptes @enogia.com de Personnes et rôles, non retirés), `digestFor` (demandes ouvertes de la personne, retards en tête ; semaine de l'atelier : débuts de tests et départs sous 7 jours), `digestSubject`, `digestHtml` (valeurs échappées), `digestText`.
+- `functions/index.js` : `resumeMatin` (lundi à vendredi, 7 h 30, heure de Paris, production seulement, un envoi automatique par jour) et `resumeMatinDemandeProd` / `resumeMatinDemandeBeta` (« M'envoyer un test »). Un mail ne part que pour une personne qui a au moins une demande ouverte ; le test part toujours. Mêmes secrets que la fiche du lundi (`MAIL_USER`, `MAIL_PASS`).
+- `scripts/sync-functions.js` : `demandes` et `digest` recopiés dans `functions/shared` (5 modules).
+- Nouveau document `planning/digest` (`beta_digest`) = `{ on, ask: { at, to }, sent: { at, ok, message, n, auto } }` ; `useDigest` (`useAppData.js`), `components/DigestPanel.js` dans Réglages › Version et usage du site (propriétaire) : case « Envoyer le résumé du matin », « M'envoyer un test », dernier envoi. Non copié vers la bêta.
+- **Limites** : le résumé ne contient pas les machines au banc par testeur ni les PO en retard ; la semaine de l'atelier est la même pour tous (elle n'est pas filtrée par chef de projet).
+- **À faire par Gabriel** : publier `firestore.rules` (`digest`, écrit par le propriétaire) ; `firebase deploy --only functions` ; cocher la case, puis « M'envoyer un test ». Le lien du mail pointe sur l'adresse actuelle du site (`APP_URL` de `functions/index.js`), à changer avec le nom de domaine.
+- Non essayé : aucun mail n'est parti, la fonction n'est pas déployée ; sa syntaxe est vérifiée et le module partagé se charge sous Node.
+- Fichiers : src/digest.js, digest.test.js, appDocs.js, useAppData.js, betaCopy.js, src/components/DigestPanel.js, ManagerPanel.js, functions/index.js, functions/shared/demandes.mjs, digest.mjs, scripts/sync-functions.js, firestore.rules.
