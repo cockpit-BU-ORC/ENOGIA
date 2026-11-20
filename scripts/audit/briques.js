@@ -16,14 +16,15 @@ function measure(files) {
   files.forEach(f => { const p = path.join(ROOT, "src", f); if (!fs.existsSync(p)) return; const s = fs.readFileSync(p, "utf8"); o.lignes += s.split("\n").length;
     s.split("<button").slice(1).forEach(seg => { const head = seg.slice(0, 420);
       if (/all: ?"unset"|border: ?"none", ?background: ?"(transparent|none)"/.test(head)) return; // bouton sans habillage (plaque, lien, icône) : hors compte
-      if (/btn\(|Btn\(|\.\.\.btn\b|\bBTN\b|BTN_P|BTN\(|\bB\("|chipStyle|field\(\)|className="(e-chip|nav|enogia-homelink|pb-|opt)/.test(head)) { o.btnOk++; return; }
+      if (/btn\(|Btn\(|\.\.\.btn\b|\bBTN\b|BTN_P|BTN\(|\bB\("|chipStyle|iconBtn\(|tileBtn\(|linkBtn\(|style=\{tile\}|field\(\)|className="(e-chip|nav|enogia-homelink|pb-|opt)/.test(head)) { o.btnOk++; return; }
       const st = (head.match(/style=\{\{([^}]*)/) || [])[1]; if (st == null) { o.btnOk++; return; }
       // v456 : barre, tuile, ligne ou case cliquable (placée, pleine largeur, en grille) : ce n'est pas un bouton de la planche
       if (/position: ?"absolute"|width: ?"100%"|display: ?"(grid|block|none)"|aspectRatio|flex: ?1\b/.test(st) || !/border/.test(st) || !/(padding|minHeight|height)/.test(st)) return;
       o.btnMain++; });
-    o.btnOk += count(s, /<Btn\b/g) + count(s, /<Chip\b/g) + count(s, /<Segmented\b/g) + count(s, /<OpenIn\b/g);
+    o.btnOk += count(s, /<Btn\b/g) + count(s, /<Chip\b/g) + count(s, /<Segmented\b/g) + count(s, /<OpenIn\b/g) + count(s, /<Tabs\b/g) + count(s, /<IconBtn\b/g) + count(s, /<StepRibbon\b/g);
     // v457 : constantes locales bâties sur l'en-tête commun (const th = { ...tableTh(), … } ou = tableTh())
-    const thConst = new Set(); s.replace(/\b(\w+) *= *(?:\{ *\.\.\.)?tableTh\(/g, (m, n) => { thConst.add(n); return m; });
+    const thConst = new Set(); s.replace(/\b(\w+) *= *(?:\w+ *=> *)?\(?(?:\{ *\.\.\.)?tableTh\(/g, (m, n) => { if (n !== "tableTh") thConst.add(n); return m; });
+    for (let pass = 0; pass < 2; pass++) s.replace(/\b(\w+) *= *(?:\w+ *=> *)?\(?\{ *\.\.\.(\w+)\b/g, (m, n, base) => { if (thConst.has(base)) thConst.add(n); return m; }); // dérivées (thS = { ...th(…) })
     s.split("<th").slice(1).forEach(seg => { if (!/^[ >]/.test(seg)) return; const head = seg.slice(0, 160), m = /style=\{(?:\{ *\.\.\.)?(\w+)/.exec(head);
       if (/tableTh\(/.test(head) || (m && thConst.has(m[1]))) o.thOk++; else o.thMain++; }); o.thOk += count(s, /<SortTh\b/g);
     o.h1 += count(s, /<h1\b/g); o.vide += count(s, /<EmptyState\b|<EmptyNote\b|empty\(/g); o.hex += count(s, /["']#[0-9A-Fa-f]{6}["']/g); });

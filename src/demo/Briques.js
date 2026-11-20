@@ -3,7 +3,7 @@
 // la planche. Le tableau de couverture (npm run check:briques) dit, page par page, où l'on en est.
 import React, { useState } from "react";
 import { T, FZ, stripeBg, stageSoft } from "../theme";
-import { PageHead, Btn, Segmented, ChipGroup, Chip, Panel, EmptyState, Pill, SortTh, useSort, tableTh, tableTd, notify, Toaster } from "../components/SharedUI";
+import { PageHead, Btn, Segmented, ChipGroup, Chip, Panel, EmptyState, Pill, SortTh, useSort, tableTh, tableTd, notify, Toaster, Tabs, tileBtn, linkBtn, IconBtn, StepRibbon } from "../components/SharedUI";
 import { PjPlate } from "../pjMeta";
 import { askConfirm } from "../confirm";
 import { DEMO_ROWS } from "./demoData";
@@ -14,6 +14,7 @@ const GET = { pj: r => r.pj, gamme: r => r.gamme, depart: r => String(r.depart |
 const fd = v => (v ? new Date(v).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) : "—");
 
 export function Briques() {
+  const [tab, setTab] = useState("resume"), [step, setStep] = useState("tests");
   const [seg, setSeg] = useState("open"), [chips, setChips] = useState(["tests"]), [one, setOne] = useState("all"), S = stageSoft();
   const rows = DEMO_ROWS.filter(r => r.etat !== "SLOT_LIBRE").slice(0, 5), { sorted, sort, setSort } = useSort(rows, GET);
   return <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
@@ -46,5 +47,13 @@ export function Briques() {
     <Sec n="8" title="Message" rule="Chaque action répond par un message court, en bas à droite. Quand l'action se défait, le message propose « Annuler » pendant 7 secondes. Une erreur dit quoi faire">
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Btn onClick={() => notify("Demande faite : PJ901", "ok", { label: "Annuler", onClick: () => notify("Demande rouverte") })}>Message avec « Annuler »</Btn>
         <Btn onClick={() => notify("Enregistré", "ok")}>Message simple</Btn><Btn onClick={() => notify("Erreur lors de l'enregistrement : vérifiez votre réseau et réessayez")}>Message d'erreur</Btn></div><Toaster /></Sec>
+    <Sec n="9" title="Onglets" rule="Les rubriques d'une fiche ou d'une fenêtre : texte souligné pour l'onglet ouvert, pastille pour un nombre, rouge quand quelque chose demande attention">
+      <Tabs label="Rubriques" value={tab} onChange={setTab} tabs={[{ id: "resume", label: "Résumé" }, { id: "tests", label: "Tests", badge: "1 NOK", warn: true }, { id: "turbine", label: "Turbine" }, { id: "comments", label: "Commentaires", badge: 3 }]} /></Sec>
+    <Sec n="10" title="Tuile, lien et bouton d'icône" rule="Une tuile est une carte que l'on clique en entier. Un lien discret sert dans une phrase. Un bouton d'une seule icône porte toujours son nom, lu par les lecteurs d'écran et affiché au survol">
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}><button type="button" style={{ ...tileBtn(), minWidth: 220 }}><b style={{ fontWeight: 600 }}>Tests</b><span style={{ fontSize: FZ.xs, color: T.ink700 }}>2 tests sur 7 renseignés</span></button>
+        <button type="button" style={{ ...tileBtn({ soft: true }), minWidth: 260 }}>« Châssis posé, câblage de l'armoire demain » <span style={{ fontSize: FZ.xs, color: T.ink500 }}>Lou Martin, hier</span></button>
+        <button type="button" style={linkBtn()}>Modifier</button><IconBtn icon="close" label="Fermer" soft /><IconBtn icon="edit" label="Changer la date" size={28} /></div></Sec>
+    <Sec n="11" title="Ruban d'étapes" rule="Une barre par étape : faites en clair avec une coche, l'étape en cours à la couleur de l'état, les suivantes en gris. Un clic montre le détail de l'étape">
+      <StepRibbon label="Parcours de la machine" cur={3} focus={step} onFocus={setStep} color={S.tests.solid} steps={[{ id: "pre", label: "Avant production", flex: 3 }, { id: "meca", label: "Montage méca" }, { id: "elec", label: "Montage élec" }, { id: "tests", label: "Tests" }, { id: "pack", label: "Packaging", flex: 1 }, { id: "dep", label: "Départ", flex: 1 }]} /></Sec>
   </div>;
 }

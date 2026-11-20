@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- onglets = `Tabs`, tuile = `tileBtn()`, lien discret = `linkBtn()`, icône seule = `IconBtn`, ruban = `StepRibbon` ; dans une page de kit, en-tête de tableau = le `tableTh` local. (V458)
 - le libellé `t` d'une note de version est le nom de la page concernée : il range le journal des nouveautés. (V453)
 - toute action qui se défait propose « Annuler » dans son message (`notify` avec action) ; après un lot de mise aux briques, rendre le tableau de `npm run check:briques`. (V451)
 - seul l'écran de connexion a une animation continue (cycle ORC) ; partout ailleurs, 150 à 300 ms. (V450)
@@ -112,12 +113,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V458** (« tu dois y toucher », « tu dois faire les en-têtes des kits ») : briques `Tabs`, `tileBtn()`, `linkBtn()`, `IconBtn` / `iconBtn()`, `StepRibbon` (SharedUI, planche 9 à 11) ; fiche d'un PJ à 100 % (`RowDetail.js`, `ProjectModal.js`) ; `tableTh` recopié dans la partie échangée d'`Achats.js` et de `ProdTurbines.js`, consignes des kits complétées, kits régénérés (à renvoyer). Couverture : boutons 89 %, en-têtes 90 %. **Règle** : onglets = `Tabs`, tuile = `tileBtn()`, lien = `linkBtn()`, icône seule = `IconBtn` ; dans une page de kit, en-tête = le `tableTh` local.
 - **V457** (« Oui, continue », briques lot 3) : en-têtes de tableau bâtis sur `tableTh()` (accueil, fiche de tests, Manager) ; boutons et puces communs dans le Manager et l'accueil ; compteur qui reconnaît les constantes `th` bâties sur `tableTh()`. Couverture : boutons 87 %, en-têtes hors kits 75 %. Exceptions assumées : en-têtes de la Liste (mesure des colonnes) et du Planificateur (V208).
 - **V456** (« Oui, continue », briques lot 2) : Calendrier (`Segmented` pour le choix de vue), Gantt, Liste, Turbines et Tests aux boutons et puces communs ; compteur `check:briques` corrigé (ne compte que les vrais boutons, reconnaît `themeBtn`) — couverture réelle 82 % → 85 %. Restent : Planificateur, Manager, en-têtes de tableau (186 à la main).
 - **V455** (« Ok pour les briques », lot 1) : fiche d'un PJ aux boutons communs (`RowDetail.js`, `ProjectModal.js`) ; couverture 63 % → 65 % (fiche 24 % → 59 %). Lots suivants : Tests, Turbines, Planificateur, SAV, Calendrier, Manager, puis les en-têtes de tableau.
 - **V454** (« un pop-up qui ne cache pas le cycle ») : connexion par la **carte Google** du navigateur (`src/googleOneTap.js`, `GOOGLE_CLIENT_ID` dans `firebase.js`, `signInWithCredential`), fenêtre `signInWithPopup` gardée en secours ; écran de connexion inversé (**cycle à gauche, connexion à droite**). L'origine du site doit être dans les « Origines JavaScript autorisées » du client OAuth (à faire par Gabriel, et à refaire au changement de domaine). Aucune connexion réelle essayée.
 - **V453** (maquette v453, « Ok pour le journal ») : fenêtre des nouveautés en **journal** (`ReleasePopup` : lignes groupées par libellé `t`, repère à la couleur de la page, bouton « Voir » via `pageOfLabel` / `onGo`) ; plus de bandeau marine ni d'icône en carré teinté. **Règle** : le libellé `t` d'une note de version est le nom de la page concernée (c'est lui qui range le journal).
-- **V452** (« quand j'ouvre Cockpit je dois arriver sur la home page ») : l'ouverture mène à l'accueil sauf adresse avec `?p=` ou `?pj=` (plus de reprise de la dernière page : `enogia_view` / `enogia_open_day` abandonnées, remplace V417) ; l'accueil met son titre dans la barre du haut par `PageHead plain` (même haut de page que les autres).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

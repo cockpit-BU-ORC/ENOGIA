@@ -3603,3 +3603,15 @@ Demandé : « est-ce que le SSO peut être un pop-up qui ne cache pas le cycle d
 - **Laissés tels quels, avec leur raison** : les 13 en-têtes de la Liste (leur style entre dans la mesure qui décide quelles colonnes tiennent à l'écran : les changer peut masquer des colonnes), les 5 du Planificateur (module aux styles propres, règle V208).
 - Restent : Planificateur (11 boutons), fiche d'un PJ (9, surtout des liens discrets), fiches projet (6), et les pages des kits par leurs consignes.
 - Fichiers : src/components/RoleHome.js, TestFiche.js, ManagerPanel.js, ManagerFiche.js, HomeView.js, scripts/audit/briques.js.
+
+## V458 — Briques, lot 4 : la fiche d'un PJ en entier, les pages des kits (chantier « premium »)
+
+Demandé : « tu dois y toucher » (onglets, tuiles, ruban de la fiche) et « tu dois faire les 124 en-têtes des pages Achats et Turbines › Production, je renverrai les kits ».
+
+- **Cinq briques de plus** dans `SharedUI.js`, ajoutées à la planche (`?demo&page=briques`, sections 9 à 11) : `Tabs` (onglets soulignés, pastille de nombre, rouge si attention), `tileBtn()` (tuile : carte cliquable ; `soft` pour une citation), `linkBtn()` (lien discret), `IconBtn` / `iconBtn()` (bouton d'une icône, toujours nommé), `StepRibbon` (ruban d'étapes).
+- **Fiche d'un PJ** : `RowDetail.js` (onglets, tuiles Tests / Turbine / Achats / Cash, dernier commentaire, « Modifier », croix, ruban) et `ProjectModal.js` (onglets, bascule volet / fenêtre, croix, « Modifier », « Privés », croix de suppression, fil d'un retard). Plus aucun bouton écrit à la main dans ces deux fichiers.
+- **Pages des kits** : `Achats.js` et `ProdTurbines.js` reçoivent, dans leur partie échangée, une copie de la brique `tableTh({ num, sticky, bg })` (mêmes valeurs que celle du site : une page de kit ne peut rien importer de `SharedUI`) ; tous leurs en-têtes passent par elle (103 et 21). Effet visible : en-têtes en graisse 600 et marge de 6 × 8 px, comme ailleurs.
+- **Consignes des kits** (`scripts/prodturb-consignes.md`, `scripts/achats-consignes.md`) : règle « Tableaux » ajoutée. **Kits régénérés** : `kit-jeremie/` et `kit-achats/` — à renvoyer à Jérémie et à Alexis, sinon leur prochaine version reviendrait avec les anciens en-têtes.
+- **Compteur** : reconnaît les nouvelles briques et les constantes dérivées (`thS = { ...th(…) }`).
+- **Couverture** : boutons 446 communs, 53 à la main, soit 89 % (fiche d'un PJ 100 %) ; en-têtes 184 communs, 20 à la main, soit 90 % (Liste 13, Planificateur 5, Tests 2).
+- Fichiers : src/components/SharedUI.js, RowDetail.js, ProjectModal.js, Achats.js, ProdTurbines.js, src/demo/Briques.js, demoExtra.js, scripts/audit/briques.js, scripts/prodturb-consignes.md, scripts/achats-consignes.md.

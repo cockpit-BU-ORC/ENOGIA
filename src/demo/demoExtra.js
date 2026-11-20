@@ -99,7 +99,7 @@ const Qualite = () => <PjDialogCtx.Provider value={{ testsDoc: DEMO_TESTS }}><Kp
 
 export const EXTRA_PAGES = [
   { id: "nouveautes-pop", label: "Nouveautés · fenêtre", Render: () => <ReleasePopup releases={RELEASES.slice(0, 4)} userName="Camille Durand" onClose={() => {}} onGo={() => {}} />, expect: ["quoi de neuf", "C'est compris"] }, // v453
-  { id: "briques", label: "Planche des briques", Render: Briques, expect: ["Titre de page", "Boutons", "Filtres", "Tableau", "Carte", "État vide", "Fenêtre", "Message"] }, // v451
+  { id: "briques", label: "Planche des briques", Render: Briques, expect: ["Titre de page", "Boutons", "Filtres", "Tableau", "Carte", "État vide", "Fenêtre", "Message", "Onglets", "Ruban d'étapes"] }, // v451, v458
   { id: "kpi-qualite", label: "Manager · KPI qualité", Render: Qualite, expect: ["Tests réussis du premier coup", "Jalons tenus"] },
   { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },

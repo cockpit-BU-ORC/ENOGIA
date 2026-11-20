@@ -9,7 +9,7 @@ import { typedMentions } from "../mentions";
 import { dueDefault } from "../demandes";
 import { CommentMarks } from "./CommentMarks";
 import { Reactions } from "./Reactions";
-import { Badge, NavIcon, Select, DelayScopeNote, EmptyState, SuperOnly, NewDelayType, PjPlate } from "./SharedUI";
+import { Badge, NavIcon, Select, DelayScopeNote, EmptyState, SuperOnly, NewDelayType, PjPlate, Tabs, iconBtn, linkBtn, chipStyle } from "./SharedUI";
 import { PHASES } from "../ganttPhases";
 import { useDetailMode } from "../detailMode";
 
@@ -91,8 +91,8 @@ export function ProjectModal({pj,data,df,onClose,comments,addComment,deleteComme
         {r.gamme&&<span style={{fontFamily:T.fontLabel,fontSize:12,fontWeight:500,color:T.ink700,border:"1px solid "+T.line,borderRadius:8,padding:"1px 7px"}}>{r.gamme}</span>}
         {!editingMeta&&meta.nomProjet&&meta.nomProjet!=="—"&&<span style={{fontFamily:T.fontDisplay,fontSize:20,fontWeight:600,letterSpacing:"-.01em",color:T.ink900,minWidth:0,lineHeight:1.15,flex:"1 1 140px",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={meta.nomProjet}>{meta.nomProjet}</span>}
         <span style={{display:"inline-flex",gap:6,alignItems:"center",marginLeft:"auto",flexShrink:0}}>
-          {!embedded&&<button onClick={()=>setDetailMode(detailMode==="popup"?"panel":"popup")} title={detailMode==="popup"?"Afficher les fiches dans un volet à droite":"Afficher les fiches dans une fenêtre centrale"} aria-label={detailMode==="popup"?"Passer en volet latéral":"Passer en pop-up central"} style={{background:T.panel,border:"none",borderRadius:8,height:30,padding:"0 9px",fontSize:FZ.xs,fontWeight:500,cursor:"pointer",color:T.ink700,display:"inline-flex",alignItems:"center",gap:6,fontFamily:T.font}}><NavIcon name={detailMode==="popup"?"sidepanel":"popup"} size={13}/>{detailMode==="popup"?"Volet":"Pop-up"}</button>}
-          <button onClick={onClose} title={inline?"Désélectionner":"Fermer"} aria-label={inline?"Désélectionner":"Fermer"} style={{background:T.panel,border:"none",borderRadius:8,width:30,height:30,fontSize:FZ.md,cursor:"pointer",color:T.ink700,flexShrink:0}}><NavIcon name="close" size={11}/></button>
+          {!embedded&&<button onClick={()=>setDetailMode(detailMode==="popup"?"panel":"popup")} title={detailMode==="popup"?"Afficher les fiches dans un volet à droite":"Afficher les fiches dans une fenêtre centrale"} aria-label={detailMode==="popup"?"Passer en volet latéral":"Passer en pop-up central"} style={btn("sec","sm")}><NavIcon name={detailMode==="popup"?"sidepanel":"popup"} size={13}/>{detailMode==="popup"?"Volet":"Pop-up"}</button>}
+          <button onClick={onClose} title={inline?"Désélectionner":"Fermer"} aria-label={inline?"Désélectionner":"Fermer"} style={iconBtn(30,true)}><NavIcon name="close" size={11}/></button>
         </span>
       </div>
       {editingMeta
@@ -103,7 +103,7 @@ export function ProjectModal({pj,data,df,onClose,comments,addComment,deleteComme
           {orcSupportOf(meta)&&<span title="Chef de projet ORC en soutien du chef de projet EPC">soutien ORC : {orcSupportOf(meta)}</span>}
           <SerieTag pj={pj} size={11}/>
           {presenceKind(r.clientPresence)&&<PresenceChip kind={presenceKind(r.clientPresence)} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} compact tiny/>}
-          {canEditMeta&&savePjMetaOverride&&<button onClick={()=>setEditingMeta(true)} title="Modifier le nom, le pays, le chef de projet, la gamme" style={{background:"transparent",border:"none",padding:"2px 4px",minHeight:24,fontSize:FZ.xs,fontWeight:500,color:T.teal600,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:4,fontFamily:T.font}}><NavIcon name="edit" size={12}/>Modifier</button>}
+          {canEditMeta&&savePjMetaOverride&&<button onClick={()=>setEditingMeta(true)} title="Modifier le nom, le pays, le chef de projet, la gamme" style={{...linkBtn(),display:"inline-flex",alignItems:"center",gap:4}}><NavIcon name="edit" size={12}/>Modifier</button>}
         </div>}
       {(()=>{
         const S=stageSoft(),d=k=>r[k]?new Date(r[k]):null,t0=new Date(today);t0.setHours(0,0,0,0);
@@ -135,15 +135,11 @@ export function ProjectModal({pj,data,df,onClose,comments,addComment,deleteComme
 
       {/* ── Onglets : séparer la vue d'ensemble des commentaires évite d'avoir à
           descendre tout le panneau pour trouver/écrire un commentaire. ── */}
-      <div role="tablist" aria-label="Sections de la fiche" style={{display:"flex",gap:4,marginBottom:14,borderBottom:"1px solid "+T.line}}>
-        {[
-          {key:"apercu",label:"Aperçu",icon:"calendar"},
-          {key:"commentaires",label:"Commentaires",icon:"comments",count:(comments?.[pj]||[]).filter(c=>!c.private).length},
-          ...(pinOk&&delayTypes?[{key:"retards",label:"Retards",icon:"clock",count:(delays?.[pj]||[]).length}]:[]),
-        ].map(t=><button key={t.key} role="tab" aria-selected={tab===t.key} onClick={()=>setTab(t.key)} style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:4,padding:"9px 6px",marginBottom:-1,border:"none",borderBottom:"3px solid "+(tab===t.key?T.teal500:"transparent"),borderRadius:0,cursor:"pointer",background:"transparent",color:tab===t.key?T.ink900:T.ink500,fontSize:FZ.xs,fontWeight:500,transition:"border-color var(--e-dur-menu) ease,color var(--e-dur-menu) ease"}}>
-          <NavIcon name={t.icon} size={12}/>{t.label}{t.count>0&&<span style={{fontSize:FZ.xs,fontWeight:500,color:tab===t.key?T.onFill:T.ink500,background:tab===t.key?T.teal500:T.ink100,borderRadius:999,padding:"1px 6px"}}>{t.count}</span>}
-        </button>)}
-      </div>
+      <Tabs fill label="Sections de la fiche" value={tab} onChange={setTab} style={{marginBottom:14}} tabs={[
+          {id:"apercu",label:"Aperçu",icon:"calendar"},
+          {id:"commentaires",label:"Commentaires",icon:"comments",badge:(comments?.[pj]||[]).filter(c=>!c.private).length},
+          ...(pinOk&&delayTypes?[{id:"retards",label:"Retards",icon:"clock",badge:(delays?.[pj]||[]).length}]:[]),
+        ]}/>{/* v458 : onglets communs */}
 
       {tab==="apercu"&&<>
         {(()=>{const L=(comments?.[pj]||[]).filter(c=>!c.private);const c=L.slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))).pop();return c?(
@@ -309,7 +305,7 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
 
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginBottom:8}}>
       <span style={{fontSize:FZ.xs,fontWeight:500,color:T.ink500}}>{sorted.length} commentaire{sorted.length!==1?"s":""}</span>
-      {nPriv>0&&<button onClick={()=>setShowPrivate(v=>!v)} aria-pressed={showPrivate} style={{border:"1px solid "+(showPrivate?T.amber500:T.line),background:showPrivate?T.amber100:"transparent",color:showPrivate?T.amber600:T.ink500,borderRadius:8,padding:"2px 8px",fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font}}>{showPrivate?"Masquer les privés":"Afficher les privés ("+nPriv+")"}</button>}
+      {nPriv>0&&<button onClick={()=>setShowPrivate(v=>!v)} aria-pressed={showPrivate} style={chipStyle(showPrivate)}>{showPrivate?"Masquer les privés":"Afficher les privés ("+nPriv+")"}</button>}
     </div>
     {/* Refonte "chat" (demandé explicitement : "je vois ça plus comme un chat gmail") — avatar +
         bloc aligné à gauche, même registre que la page Commentaires dédiée. */}
@@ -323,7 +319,7 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
               {c.private&&<span style={{fontSize:FZ.xs,color:T.amber600,background:T.amber100,borderRadius:4,padding:"1px 6px",fontWeight:500,letterSpacing:".01em"}}>Privé</span>}
               {c.groupPjs&&<span title={"Commentaire groupé : "+c.groupPjs.join(", ")} style={{fontSize:FZ.xs,color:T.violet600,background:T.violet100,borderRadius:4,padding:"1px 6px",fontWeight:500}}>groupé ×{c.groupPjs.length}</span>}
               <span style={{fontSize:FZ.xs,color:T.ink300}}>{relTime(c.date)}</span>
-              <SuperOnly><button onClick={()=>{setDeleteTarget(c._idx);setPinInput("");}} title="Supprimer" style={{background:"none",border:"none",color:T.ink100,cursor:"pointer",fontSize:FZ.xs,padding:0,marginLeft:2}}><NavIcon name="close" size={11}/></button></SuperOnly>
+              <SuperOnly><button onClick={()=>{setDeleteTarget(c._idx);setPinInput("");}} title="Supprimer" style={{...iconBtn(24),color:T.ink500,marginLeft:2}}><NavIcon name="close" size={11}/></button></SuperOnly>
             </div>
             <div data-no-i18n="1" style={{background:c.private?T.amber100:T.panel,borderRadius:"4px 12px 12px 12px",padding:"8px 12px",display:"inline-block",maxWidth:"100%",fontSize:FZ.xs,color:T.ink700,whiteSpace:"pre-wrap"}}>{c.text}</div>
             <CommentMarks c={c} pj={pj} idx={c._idx} me={mctx.me} nameOf={e=>((mctx.options||[]).find(o=>o.email===e)||{}).name||undefined} resolveComment={resolveComment}/>
@@ -396,11 +392,11 @@ export function DelayAllocations({pj,delays,delayTypes,setDelayTypes,addDelayAll
             <span style={{fontWeight:600,color:T.ink900,fontSize:FZ.sm}}>{d.type} — {d.days}j</span>
             <div style={{display:"flex",alignItems:"center",gap:8}}>
               <span style={{fontSize:FZ.xs,color:T.ink300}}>{d.author} · {new Date(d.date).toLocaleDateString("fr-FR")}</span>
-              <SuperOnly><button onClick={()=>{setDeleteTarget(d.id);setPinInput("");}} title="Supprimer" style={{background:"none",border:"none",color:T.ink300,cursor:"pointer",fontSize:FZ.sm,padding:0}}><NavIcon name="close" size={11}/></button></SuperOnly>
+              <SuperOnly><button onClick={()=>{setDeleteTarget(d.id);setPinInput("");}} title="Supprimer" style={{...iconBtn(24),color:T.ink500}}><NavIcon name="close" size={11}/></button></SuperOnly>
             </div>
           </div>
           {d.note&&<div style={{fontSize:FZ.sm,color:T.ink500,marginTop:3}}>{d.note}</div>}
-          {addDelayComment&&<button onClick={()=>setOpenThread(openThread===d.id?null:d.id)} style={{marginTop:6,background:"none",border:"none",padding:0,color:T.teal600,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",display:"flex",alignItems:"center",gap:4}}>
+          {addDelayComment&&<button onClick={()=>setOpenThread(openThread===d.id?null:d.id)} style={{...linkBtn(),marginTop:6,display:"flex",alignItems:"center",gap:4}}>
             {(d.comments||[]).length>0?(d.comments.length+" réponse"+(d.comments.length>1?"s":"")):"Répondre"}
           </button>}
           {openThread===d.id&&<DelayThread d={d} pj={pj} authorName={authorName} addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment}/>}
@@ -438,7 +434,7 @@ function DelayThread({d,pj,authorName,addDelayComment,deleteDelayComment}){
           <span style={{fontWeight:500,color:T.teal600,fontSize:FZ.xs}}>{c.author}</span>
           <div style={{display:"flex",alignItems:"center",gap:6}}>
             <span style={{fontSize:FZ.xs,color:T.ink300}}>{new Date(c.date).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span>
-            {deleteDelayComment&&<SuperOnly><button onClick={()=>{setDelTarget(i);setPin("");}} title="Supprimer" style={{background:"none",border:"none",color:T.ink300,cursor:"pointer",fontSize:FZ.xs,padding:0}}><NavIcon name="close" size={11}/></button></SuperOnly>}
+            {deleteDelayComment&&<SuperOnly><button onClick={()=>{setDelTarget(i);setPin("");}} title="Supprimer" style={{...iconBtn(24),color:T.ink500}}><NavIcon name="close" size={11}/></button></SuperOnly>}
           </div>
         </div>
         <div data-no-i18n="1" style={{fontSize:FZ.sm,color:T.ink700,whiteSpace:"pre-wrap",marginTop:2}}>{c.text}</div>

@@ -17,3 +17,5 @@ Tu travailles sur la page **Production turbines** du site interne ENOGIA – BU 
 8. **Garde exportés** `ProdTurbines`, `makeModel`, `moveTurbine`, `EMPTY_PROD`, `T_STEPS`, `A_STEPS` (le site les teste).
 9. **Style du site** : cartes plates (bordure fine `T.line`, rayon 10, pas d'ombre sauf fenêtres et menus), boutons sobres, textes en français, phrases courtes, pas d'emoji, cibles cliquables d'au moins 24 px, `aria-label` sur les boutons-icônes, animations courtes (150–300 ms) seulement si utiles.
 10. **À la fin, rends le fichier COMPLET** (du premier au dernier caractère, repères compris) dans un seul bloc de code ou en téléchargement, et liste en 3 à 5 lignes ce que tu as changé.
+
+**Tableaux** : tout en-tête de tableau passe par `tableTh({ num, sticky, bg })`, défini en tête de la page (c'est la brique « en-tête de tableau » du site : 12 px, graisse 600, gris `T.ink500`, filet dessous). N'écris pas le style d'un `<th>` à la main ; `num: true` aligne à droite une colonne de chiffres, `sticky: true` colle l'en-tête en haut.

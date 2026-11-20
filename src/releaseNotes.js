@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v458",
+    date: "2026-11-20",
+    title: "V458 : Fiche d'un PJ et pages des kits aux briques",
+    items: [
+      { t: "Fiche d'un PJ", d: "Les onglets, les tuiles, le ruban des étapes, les liens et la croix de la fiche reprennent les éléments communs du site." },
+      { t: "Achats / Appro", d: "Les en-têtes des tableaux sont ceux du reste du site." },
+      { t: "Turbines", d: "Les en-têtes des tableaux de la production sont ceux du reste du site." },
+    ],
+  },
+  {
     id: "2026-11-v457",
     date: "2026-11-20",
     title: "V457 : Tableaux et Manager : mêmes en-têtes, mêmes boutons",

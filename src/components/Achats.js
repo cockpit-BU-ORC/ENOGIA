@@ -197,7 +197,11 @@ const BACKDROP = { position: "fixed", inset: 0, zIndex: 10010, background: "rgba
 const btn = primary => ({ minHeight: 30, padding: "0 12px", borderRadius: 8, border: "1px solid " + (primary ? T.ink900 : T.line), background: primary ? T.ink900 : T.card, color: primary ? T.card : T.ink700, fontFamily: T.font, fontSize: FZF.sm, fontWeight: 700, cursor: "pointer" });
 const sbtn = () => ({ ...btn(false), minHeight: 26, padding: "0 8px", fontSize: FZF.xs });
 const field = () => ({ padding: "5px 8px", minHeight: 32, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, boxSizing: "border-box", width: "100%" });
-const th = right => ({ textAlign: right ? "right" : "left", padding: "8px 10px", fontSize: 12, fontWeight: 500, color: T.ink500, borderBottom: "1px solid " + T.line, whiteSpace: "nowrap", position: "sticky", top: 0, background: T.card });
+// Brique « en-tête de tableau » du site (même signature et mêmes valeurs que tableTh de SharedUI, recopiée ici car la page d'un kit
+// n'importe que React, theme, PageHead et NavIcon). Tout en-tête de tableau de cette page passe par elle : tableTh({ num, sticky, bg }).
+const tableTh = (o = {}) => ({ textAlign: o.num ? "right" : o.align || "left", fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap", verticalAlign: "bottom",
+  ...(o.sticky ? { position: "sticky", top: 0, zIndex: 1, background: o.bg || T.surface } : {}) });
+const th = right => tableTh({ num: right, sticky: true, bg: T.card }); // v458 : en-tête commun du site
 const td = () => ({ padding: "6px 10px", borderBottom: "1px solid " + T.line, fontSize: FZF.sm, color: T.ink900, verticalAlign: "middle" });
 const empty = () => ({ ...td(), color: T.ink500, textAlign: "center", padding: 18 });
 const SR = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };

@@ -12,6 +12,11 @@ import { PageHead, NavIcon } from "./SharedUI";
 
 // ===== DÉBUT PAGE (kit Jérémie : tout ce qui suit jusqu’à FIN PAGE est échangé avec son Claude — scripts/prodturb-kit.js / prodturb-import.js) =====
 
+// Brique « en-tête de tableau » du site (même signature et mêmes valeurs que tableTh de SharedUI, recopiée ici car la page d'un kit
+// n'importe que React, theme, PageHead et NavIcon). Tout en-tête de tableau de cette page passe par elle : tableTh({ num, sticky, bg }).
+const tableTh = (o = {}) => ({ textAlign: o.num ? "right" : o.align || "left", fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap", verticalAlign: "bottom",
+  ...(o.sticky ? { position: "sticky", top: 0, zIndex: 1, background: o.bg || T.surface } : {}) });
+
 /* ---------- Gamme de montage (reprise de l'original) ---------- */
 const PHASES = { att: "À lancer", carter: "Montage carter", assy: "Assemblage / finition", tests: "Tests", ok: "Prête", arbre: "Arbre", dispo: "Disponible", stock: "Stock", roue: "Équilibrage des roues", reco: "Contrôle et démontage", recond: "Reconditionnement", fin: "Réintégration" };
 export const T_STEPS = [
@@ -819,7 +824,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
               <div style={{ fontSize: FZF.sm, fontWeight: 700, color: T.ink900, marginBottom: 6 }}>Bloqués en ce moment <span style={{ color: R.now.length ? T.red600 : T.ink500, fontVariantNumeric: "tabular-nums" }}>({R.now.length})</span></div>
               {R.now.length === 0 ? <div style={{ fontSize: FZF.sm, color: T.ink500 }}>Aucune turbine ni aucun arbre au-delà de la durée prévue.</div> :
               <div style={{ overflowX: "auto", maxHeight: 320, overflowY: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>
-                {["Élément", "Étape", "Passé", "Prévu", "Dépassement"].map(h => <th key={h} style={{ textAlign: "left", fontSize: FZF.xs, color: T.ink500, fontWeight: 700, padding: "4px 8px", position: "sticky", top: 0, background: T.card }}>{h}</th>)}</tr></thead><tbody>
+                {["Élément", "Étape", "Passé", "Prévu", "Dépassement"].map(h => <th key={h} style={tableTh({ sticky: true, bg: T.card })}>{h}</th>)}</tr></thead><tbody>
                 {R.now.map(x => <tr key={x.kind + x.it.id}>
                   <td style={tdR}><button type="button" onClick={() => openItem(x.kind, x.it)} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", fontFamily: T.fontMono, fontSize: FZF.sm, color: T.ink900, minHeight: 24, textAlign: "left" }}>{x.it.num}</button>{x.kind === "arbre" ? <span style={{ fontSize: FZF.xs, color: T.ink500 }}> arbre</span> : null}</td>
                   <td style={tdR}>{M.lbl(x.s)}</td>
@@ -915,7 +920,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   const board = (kind, steps, lockId, items, nameCell, cardText) => {
     const groups = []; steps.forEach(s => { const g = groups[groups.length - 1]; if (g && g.ph === s.ph) g.n++; else groups.push({ ph: s.ph, n: 1, first: s.id }); });
     const HEAD1 = 50, full = !!fullBoards[kind], many = items.length > 5;
-    const th = { position: "sticky", top: 0, zIndex: 1, background: T.surface, fontSize: 12, color: T.ink500, fontWeight: 600, padding: "4px 6px", textAlign: "left", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap" };
+    const th = { ...tableTh({ sticky: true }), padding: "4px 6px" }; // v458 : en-tête commun du site (marge serrée de la grille)
     const item = drag && drag.kind === kind ? itemOf(kind, drag.id) : null;
     return (<div>
       <div role="region" tabIndex={0} aria-label={"Tableau " + KLABEL[kind].toLowerCase() + (many && !full ? ", faire défiler pour voir toutes les lignes" : "")}
@@ -1053,7 +1058,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     <b style={{ minWidth: 22, textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{n}</b>
     {!readOnly && <button type="button" aria-label={"Ajouter " + lab} onClick={onPlus} style={{ ...btn(""), minWidth: 28, padding: 0 }}>+</button>}
   </span>);
-  const thS = { fontSize: 12, color: T.ink500, fontWeight: 600, textAlign: "left", padding: "6px 8px", borderBottom: "1px solid " + T.line };
+  const thS = tableTh(); // v458 : en-tête commun du site
   const tdS = { padding: "6px 8px", borderTop: "1px solid " + T.line, fontSize: FZF.sm, verticalAlign: "top" };
   const renderStocks = () => {
     const roues = Object.values(S.roues).sort(byRef), injs = Object.values(S.injecteurs).sort(byRef);

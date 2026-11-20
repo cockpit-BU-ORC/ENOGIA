@@ -557,6 +557,38 @@ export function OpenIn({ label, onClick, style }) {
   return <Btn v="sec" size="sm" onClick={onClick} style={{ alignSelf: "flex-start", gap: 6, ...style }}>{label}<NavIcon name="arrow" size={14} /></Btn>;
 }
 
+// v458 (demandé : « tu dois y toucher » — onglets, tuiles et ruban de la fiche d'un PJ) : cinq briques de plus, sur la planche.
+//  · Tabs : onglets soulignés (role tablist). tabs = [{ id, label, badge?, warn?, icon? }] ; fill = onglets de largeur égale
+export function Tabs({ tabs, value, onChange, label, fill, style }) {
+  return <div role="tablist" aria-label={label} style={{ display: "flex", gap: fill ? 0 : 18, borderBottom: "1px solid " + T.line, overflowX: "auto", ...style }}>
+    {tabs.map(t => { const on = value === t.id; return <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.id)} className="e-hov-ink"
+      style={{ border: "none", background: "transparent", padding: fill ? "8px 6px" : "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink500, borderBottom: "2px solid " + (on ? T.ink900 : "transparent"), marginBottom: -1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, flex: fill ? 1 : "none", flexShrink: 0, whiteSpace: "nowrap", "--e-hov-ink": T.ink900 }}>
+      {t.icon && <NavIcon name={t.icon} size={14} />}{t.label}{t.badge != null && t.badge !== "" && t.badge !== 0 && <span style={{ fontSize: 12, fontWeight: 500, borderRadius: 999, padding: "0 7px", whiteSpace: "nowrap", background: t.warn ? T.red100 : T.surfaceAlt, color: t.warn ? T.red600 : T.ink700 }}>{t.badge}</span>}</button>; })}
+  </div>;
+}
+//  · tileBtn : carte cliquable (tuile). soft = fond discret sans filet (citation, rappel)
+export const tileBtn = (o = {}) => ({ textAlign: "left", border: o.soft ? "none" : "1px solid " + T.line, borderRadius: 12, background: o.soft ? T.surface : T.card, padding: "10px 12px", cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, color: T.ink900, display: "flex", flexDirection: "column", gap: 4, minWidth: 0, width: o.full ? "100%" : undefined, boxSizing: "border-box" });
+//  · linkBtn : lien discret dans un texte (« Modifier », « Voir tout »)
+export const linkBtn = () => ({ border: "none", background: "transparent", color: T.accentInk, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0 });
+//  · iconBtn(size, soft) : le style seul, pour un bouton d'icône déjà écrit (croix de suppression dans une ligne)
+export const iconBtn = (size = 34, soft) => ({ border: "none", background: soft ? T.surface : "transparent", color: T.ink700, borderRadius: 8, width: size, height: size, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: 0 });
+//  · IconBtn : bouton d'une seule icône, toujours nommé (aria-label). size = côté en px (34 par défaut, 28 dans une ligne dense)
+export function IconBtn({ icon, label, title, onClick, size = 34, soft, style, ...rest }) {
+  return <button type="button" onClick={onClick} aria-label={label} title={title || label} className="e-hov" {...rest} style={{ ...iconBtn(size, soft), "--e-hov-bg": T.surfaceAlt, ...style }}><NavIcon name={icon} size={size >= 34 ? 14 : 13} /></button>;
+}
+//  · StepRibbon : ruban d'étapes (une barre par étape, la courante à la couleur donnée). steps = [{ id, label, flex? }] ; cur = rang de
+//    l'étape en cours ; allDone = tout est fait ; focus / onFocus = étape détaillée dessous (facultatif)
+export function StepRibbon({ steps, cur, allDone, focus, onFocus, color, doneColor, label }) {
+  return <ol aria-label={label} style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", gap: 3 }}>
+    {steps.map((s, i) => { const done = allDone || i < cur, isCur = !allDone && i === cur, on = focus === s.id;
+      const body = <><span aria-hidden="true" style={{ display: "block", height: 10, borderRadius: 4, background: isCur ? color : done ? (doneColor || T.emerald100) : T.surfaceAlt, boxShadow: on ? "0 0 0 2px " + T.ink900 : "none" }} />
+        <span style={{ display: "block", marginTop: 3, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: isCur || on ? 500 : 400, color: isCur || on ? T.ink900 : T.ink500 }}>{done ? "✓ " : ""}{s.label}</span></>;
+      return <li key={s.id} style={{ flex: s.flex || 2, minWidth: 0 }}>{onFocus
+        ? <button type="button" onClick={() => onFocus(s.id)} aria-pressed={on} aria-current={isCur ? "step" : undefined} title={"Voir les sous-étapes · " + s.label} style={{ width: "100%", border: "none", background: "transparent", padding: "0 0 2px", cursor: "pointer", textAlign: "left", fontFamily: T.font, minWidth: 0 }}>{body}</button>
+        : <div aria-current={isCur ? "step" : undefined}>{body}</div>}</li>; })}
+  </ol>;
+}
+
 export function Btn({ v = "sec", size = "md", style, className, type = "button", ...rest }) {
   return <button type={type} className={"e-btn e-btn-" + v + (className ? " " + className : "")} style={{ ...btn(v, size), ...style }} {...rest} />;
 }

@@ -1405,4 +1405,7 @@ export const RELEASE_CATALOG = [
   { v: "457", t: "Tableaux et Manager : mêmes en-têtes, mêmes boutons", items: [
     ["Tableaux et Manager aux briques", "Mêmes en-têtes de tableau et mêmes boutons dans l'accueil, les tests et le Manager."],
   ] },
+  { v: "458", t: "Fiche d'un PJ et pages des kits aux briques", items: [
+    ["Fiche d'un PJ et kits aux briques", "Onglets, tuiles et ruban communs dans la fiche ; en-têtes de tableau communs dans Achats et Turbines › Production."],
+  ] },
 ];
