@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v460",
+    date: "2026-11-20",
+    title: "V460 : « Annuler » après un changement d'état, une suppression ou un retard",
+    items: [
+      { t: "Liste", d: "Après un changement d'état, la suppression d'un commentaire, un retard déclaré ou supprimé, le message propose « Annuler » pendant quelques secondes : un clic remet les choses comme avant." },
+    ],
+  },
+  {
     id: "2026-11-v459",
     date: "2026-11-20",
     title: "V459 : Liste : filtres retrouvés et vues enregistrées",

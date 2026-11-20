@@ -1411,4 +1411,7 @@ export const RELEASE_CATALOG = [
   { v: "459", t: "Liste : filtres retrouvés et vues enregistrées", items: [
     ["Liste : filtres et vues", "Filtres gardés d'une visite à l'autre, et vues enregistrées sous un nom."],
   ] },
+  { v: "460", t: "« Annuler » après un changement d'état, une suppression ou un retard", items: [
+    ["« Annuler » sur les actions courantes", "Changement d'état, commentaire supprimé, retard déclaré ou supprimé : un clic pour revenir en arrière."],
+  ] },
 ];

@@ -3628,3 +3628,14 @@ Demandé : « tu dois y toucher » (onglets, tuiles, ruban de la fiche) et « tu
 - Limite : les vues ne suivent pas la personne d'un poste à l'autre.
 - Essayé à l'écran dans la galerie (`?demo&page=liste-vues`) : filtre compté, vue enregistrée, remise à zéro, rappel de la vue.
 - Fichiers : src/listViews.js, listViews.test.js, listFilters.js, App.js, src/components/ListViews.js, src/demo/demoExtra.js.
+
+## V460 — « Annuler » sur les autres actions
+
+« Toute la partie 4 », point 2.
+
+- `App.js` : après l'écriture, `notify(message, "ok", { label: "Annuler", onClick })` dans `setEtatFor` (revient à l'état affiché juste avant, lu dans `dataShownRef`), `deleteComment`, `addDelayAllocation` et `deleteDelayAllocation` (remettent la liste du PJ telle qu'elle était).
+- Pas de message quand l'état choisi est déjà celui affiché.
+- Limite assumée : l'annulation remet la liste du PJ d'avant ; un commentaire ou un retard ajouté par quelqu'un d'autre sur ce même PJ pendant les 7 secondes du message serait perdu.
+- Annuler un changement d'état écrit l'ancien état comme choix manuel du PJ (même s'il venait de la couleur du planning).
+- Aucune clé `localStorage`. Non essayé à l'écran : la galerie n'écrit pas en base, et localhost écrit dans la base de production.
+- Fichiers : src/App.js.

@@ -79,7 +79,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-20-v459-liste-vues";
+const APP_BUILD_VERSION = "2026-11-20-v460-annuler-actions";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -656,6 +656,7 @@ export default function App(){
     const nextAll={...comments,[pj]:next};
     try{
       await setDoc(COMMENTS_DOC_REF(), { byPj:nextAll }, { merge:true });
+      notify("Commentaire supprimé : "+pj,"ok",{label:"Annuler",onClick:()=>setDoc(COMMENTS_DOC_REF(),{byPj:{[pj]:current}},{merge:true}).catch(e=>notify("Erreur lors de l'annulation : "+e.message))}); // v460
       return true;
     }catch(e){
       console.error(e);
@@ -774,6 +775,7 @@ export default function App(){
     const nextAll={...delays,[pj]:[...current,entry]};
     try{
       await setDoc(DELAYS_DOC_REF(), { byPj:nextAll }, { merge:true });
+      notify("Retard déclaré sur "+pj+" : "+entry.days+" j","ok",{label:"Annuler",onClick:()=>setDoc(DELAYS_DOC_REF(),{byPj:{[pj]:current}},{merge:true}).catch(e=>notify("Erreur lors de l'annulation : "+e.message))}); // v460
       return true;
     }catch(e){
       console.error(e);
@@ -810,6 +812,7 @@ export default function App(){
     const nextAll={...delays,[pj]:next};
     try{
       await setDoc(DELAYS_DOC_REF(), { byPj:nextAll }, { merge:true });
+      notify("Retard supprimé : "+pj,"ok",{label:"Annuler",onClick:()=>setDoc(DELAYS_DOC_REF(),{byPj:{[pj]:current}},{merge:true}).catch(e=>notify("Erreur lors de l'annulation : "+e.message))}); // v460
       return true;
     }catch(e){
       console.error(e);
@@ -875,12 +878,14 @@ export default function App(){
   // v146.10 : « Production ENOGIA » (PROD) est remplacée par Montage / Élec / Tests / Packaging ; l'ancien état est converti à l'affichage
   // d'après l'avancement saisi (< 40 % Montage, < 80 % Élec, < 90 % Tests, sinon Packaging).
   const etatChoiceEff=useMemo(()=>{const o={};Object.keys(etatChoice).forEach(k=>{o[k]=normalizeEtat(etatChoice[k],progress[k]);});return o;},[etatChoice,progress]);
+  const dataShownRef=useRef([]);
   const setEtatFor=useCallback(async (pj,etat)=>{
     // v398 : « Expédiée » sans RAI accepté (ou avec réserves) demande une confirmation
     if(etat==="SHIPPED"){const g=raiGate(pj,null,null);if(g&&g.k!=="ok"&&g.k!=="reserve"&&!(await askConfirmRai({title:"Passer "+pj+" en Expédiée sans RAI accepté ?",message:g.label+(g.k==="no"?" : "+g.verdict.signed+" / "+g.verdict.signers+" signatures"+(g.verdict.blocking?", "+g.verdict.blocking+" action(s) bloquante(s) ouverte(s)":""):"")+". Le RAI est le feu vert du départ (Manager › Projets › Machines ORC › Passeport › RAI).",confirmLabel:"Expédiée quand même",danger:true})))return false;}
-    const next={...etatChoice,[pj]:etat};
+    const next={...etatChoice,[pj]:etat},shown=(dataShownRef.current.find(r=>r.pj===pj)||{}).etat||"";
     try{
       await setDoc(OVERRIDES_DOC_REF(), { etatChoice:next }, { merge:true });
+      if(shown&&shown!==etat)notify(pj+" : "+((ETAT_META[etat]||{}).label||etat),"ok",{label:"Annuler",onClick:()=>setDoc(OVERRIDES_DOC_REF(),{etatChoice:{[pj]:shown}},{merge:true}).catch(e=>notify("Erreur lors de l'annulation : "+e.message))}); // v460
       return true;
     }catch(e){
       console.error(e);
@@ -1027,6 +1032,7 @@ export default function App(){
   },[currentUser,profiles,dataWithOverrides,authorName]);
   const myPjList=useMemo(()=>[...myPjSet],[myPjSet]);
   // v440 : demandes ouvertes qu'on me fait (nombre écrit dans le menu) ; nom affiché d'une adresse
+  dataShownRef.current=dataWithOverrides; // v460 : état affiché d'un PJ, pour l'annulation d'un changement d'état
   setPjEtats(dataWithOverrides); // v449 : avant le rendu des pages (les plaques lisent l'état au moment où elles se dessinent)
   const demNameOf=useCallback(e=>((peopleAll||[]).find(o=>o.email===e)||{}).name||e,[peopleAll]);
   const myPole=currentUser?profileOf(profiles,currentUser.email).pole:"";
