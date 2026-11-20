@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v464",
+    date: "2026-11-20",
+    title: "V464 : Cloche : « Vu » et « Plus tard » retirent enfin la ligne",
+    items: [
+      { t: "Cloche", d: "« ✓ Vu » et « Plus tard » retirent bien la ligne pour les demandes à valider, les affectations aux tests, les projets modifiés et la vidéo. Ces deux boutons ne faisaient plus rien depuis que la cloche se charge à la demande." },
+      { t: "Accueil", d: "Dans le menu, « Accueil » est décollé du nom du site." },
+    ],
+  },
+  {
     id: "2026-11-v463",
     date: "2026-11-20",
     title: "V463 : Derniers boutons aux briques communes",

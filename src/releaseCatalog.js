@@ -1423,4 +1423,7 @@ export const RELEASE_CATALOG = [
   { v: "463", t: "Derniers boutons aux briques communes", items: [
     ["Briques : derniers boutons", "23 boutons passés aux briques communes ; 96 % du site."],
   ] },
+  { v: "464", t: "Cloche : « Vu » et « Plus tard » retirent enfin la ligne", items: [
+    ["Cloche réparée", "« Vu » et « Plus tard » retirent la ligne ; « Accueil » décollé du nom du site dans le menu."],
+  ] },
 ];

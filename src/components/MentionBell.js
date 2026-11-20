@@ -76,7 +76,7 @@ export function MentionBell({ comments, me, data, onOpen, canSeePrivate, assignm
     {open && panel && <>
       <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 9998 }} />
       <div role="dialog" aria-label="À traiter" style={{ position: "absolute", right: 0, top: 38, width: 560, maxWidth: "calc(100vw - 24px)", maxHeight: "min(72vh, 680px)", overflowY: "auto", zIndex: 9999, background: T.surface, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, padding: 10 }}>
-        {React.cloneElement(panel, { bell: { local, mark: markKey } })}
+        {typeof panel === "function" ? panel({ local, mark: markKey }) : React.cloneElement(panel, { bell: { local, mark: markKey } })}
       </div>
     </>}
     {open && !panel && <>

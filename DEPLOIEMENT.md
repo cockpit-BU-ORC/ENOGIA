@@ -3674,3 +3674,14 @@ Demandé : « dernier bouton à la main ».
 - Couverture : boutons 96 % (479 communs, 19 à la main), en-têtes 99 %.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : Modifications, Turbines › besoins, Gestion des accès (pas d'erreur). Non regardés un par un : SAV, Manager, Cash in, Tests (signature).
 - Fichiers : src/components/ChangesTable.js, TestsTab.js, TurbinesHub.js, SavPage.js, CommentsView.js, InboxPage.js, ManagerFiche.js, ManagerPanel.js, CashInTab.js, AccessPage.js, RoleHome.js, KpiViews.js.
+
+## V464 — Cloche : « Vu » et « Plus tard » réparés
+
+Demandé : « ça ne marche toujours pas sur les notifications », « logo accueil trop haut ».
+
+- Cause : depuis la V435, le pop-up de la cloche est chargé à la demande, donc enveloppé dans un `React.Suspense`. `MentionBell` donnait ses marques (`bell.local`, `bell.mark`) par `cloneElement` au Suspense, pas à `InboxPage` : « Vu » et « Plus tard » ne faisaient rien, sauf pour les mentions (écrites sur le commentaire). La galerie passait la page sans Suspense, d'où un essai trompeur.
+- `MentionBell.js` : `panel` peut être une fonction qui reçoit les marques ; `App.js` : `panel={bell => <Suspense><InboxPage bell={bell} …/></Suspense>}`.
+- `MentionBell.test.js` (1 cas) : les marques arrivent à la page à travers un Suspense et sont rangées dans `enogia_bell_<adresse>`.
+- `App.js` : 12 px au-dessus de « Accueil » dans le menu.
+- Aucune nouvelle clé `localStorage`. Non vu à l'écran : le menu et la vraie cloche ne sont pas dans la galerie.
+- Fichiers : src/components/MentionBell.js, MentionBell.test.js, src/App.js.

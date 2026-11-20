@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (415 tests / 72 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (416 tests / 73 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- ne jamais passer une prop par `cloneElement` à un élément qui peut être un `Suspense` (page chargée à la demande) : passer une fonction. (V464)
 - un nouveau filtre de la Liste s'ajoute à `CLOSED` ou `OPEN` de `listViews.js`, sinon il n'est ni mémorisé ni dans les vues. (V459)
 - onglets = `Tabs`, tuile = `tileBtn()`, lien discret = `linkBtn()`, icône seule = `IconBtn`, ruban = `StepRibbon` ; dans une page de kit, en-tête de tableau = le `tableTh` local. (V458)
 - le libellé `t` d'une note de version est le nom de la page concernée : il range le journal des nouveautés. (V453)
@@ -114,12 +115,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V464** (« ça ne marche toujours pas sur les notifications ») : la cloche donnait ses marques au `React.Suspense` du pop-up (chargé à la demande depuis V435) et non à `InboxPage` — « Vu » / « Plus tard » ne faisaient rien hors mentions. `panel` de `MentionBell` est une **fonction qui reçoit `bell`** (`MentionBell.test.js`). 12 px au-dessus de « Accueil » dans le menu. **Règle** : ne jamais passer une prop par `cloneElement` à un élément qui peut être un `Suspense` ; une page de galerie se monte comme dans `App.js`.
 - **V463** (« dernier bouton à la main », briques lot 6) : 23 boutons passés à `btn()`, `chipStyle()`, `Segmented`, `tileBtn()`, `iconBtn()`, `linkBtn()` (Modifications, Tests, Turbines, SAV, Commentaires, cloche, Manager, Cash in, Accès, accueil) ; n° de PJ au banc des KPI = `PjPlate`. Couverture : boutons 96 %. **Restent 19, exprès** : 5 dans les kits (au prochain échange) et 14 cases ou choix colorés par donnée (grille SAV, OK / KO de la fiche de tests, niveaux d'accès) — ne pas les compter comme un manque.
 - **V462** : liseré de couleur à gauche des lignes de la **Liste** retiré (la plaque du PJ porte l'état — ne pas le remettre) ; `resolveComment` repart du dernier état connu (`commentsLiveRef`) et n'écrit que le PJ touché (« Tout marquer vu » ne gardait que la dernière ligne) ; **accueil après reconnexion** (sauf lien vers un PJ). Cloche et reconnexion non essayées à l'écran.
 - **V461** (partie 4, point 3 ; briques lot 5) : Planificateur à 100 % des boutons communs (`btn()`, `iconBtn()`, `linkBtn()`, `Segmented` pour Semaine / Mois), en-têtes du Planificateur et de la Liste bâtis sur `tableTh()` (`thBase` garde marges et taille : mesure des colonnes inchangée). Couverture : boutons 92 %, en-têtes 99 % (restent 2 dans Tests).
 - **V460** (partie 4, point 2) : **« Annuler »** dans le message après un changement d'état (`setEtatFor`, état d'avant lu dans `dataShownRef`), la suppression d'un commentaire, un retard déclaré ou supprimé (`App.js`) — l'annulation remet la liste du PJ d'avant. Non essayé à l'écran (écrit en base).
 - **V459** (partie 4, point 1) : **filtres de la Liste mémorisés** (`enogia_list_filters`) et **vues sauvegardées** (`enogia_list_views`, bouton « Vues » : `components/ListViews.js`, modèle `src/listViews.js` — on range le décoché pour les listes fermées). **Règle** : un nouveau filtre de la Liste s'ajoute à `CLOSED` ou `OPEN` de `listViews.js`, sinon il n'est ni mémorisé ni dans les vues.
-- **V458** (« tu dois y toucher », « tu dois faire les en-têtes des kits ») : briques `Tabs`, `tileBtn()`, `linkBtn()`, `IconBtn` / `iconBtn()`, `StepRibbon` (SharedUI, planche 9 à 11) ; fiche d'un PJ à 100 % (`RowDetail.js`, `ProjectModal.js`) ; `tableTh` recopié dans la partie échangée d'`Achats.js` et de `ProdTurbines.js`, consignes des kits complétées, kits régénérés (à renvoyer). Couverture : boutons 89 %, en-têtes 90 %. **Règle** : onglets = `Tabs`, tuile = `tileBtn()`, lien = `linkBtn()`, icône seule = `IconBtn` ; dans une page de kit, en-tête = le `tableTh` local.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
