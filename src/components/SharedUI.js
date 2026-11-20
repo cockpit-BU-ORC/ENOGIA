@@ -308,9 +308,11 @@ export function NavIcon({name,size=18}){
 // ── v140 : un seul style d'état vide (petit pictogramme du même jeu d'icônes + message + action facultative) ─────────────
 // icon : "inbox" (rien pour l'instant) · "search" (aucun résultat pour ces filtres) · "check" (tout est à jour) · "comments"…
 // compact : pour l'intérieur d'une colonne ou d'un cadre ; sinon version « page ».
-export function EmptyState({icon="inbox",title,hint,action,onAction,compact=false,tone}){
+export function EmptyState({icon="inbox",title,hint,action,onAction,compact=false,tone,inline=false}){
   const col=tone==="ok"?T.emerald600:T.ink300;
   const bg=tone==="ok"?T.emerald100:T.surfaceAlt;
+  // v434 (audit, D6) : état vide sur une ligne — un cadre sans contenu ne prend plus une demi-page
+  if(inline)return(<div role="status" style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",fontFamily:T.font,fontSize:FZ.sm,color:T.ink700,minWidth:0}}><span aria-hidden="true" style={{flex:"none",color:col,display:"inline-flex"}}><NavIcon name={icon} size={16}/></span><span style={{minWidth:0}}><span style={{fontWeight:500}}>{title}</span>{hint?<span style={{color:T.ink500}}> — {hint}</span>:null}</span></div>);
   return(<div role="status" style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",gap:compact?4:8,padding:compact?"16px 8px":"40px 16px",fontFamily:T.font}}>
     <span aria-hidden="true" style={{width:compact?32:44,height:compact?32:44,borderRadius:R.md,background:bg,color:col,display:"inline-flex",alignItems:"center",justifyContent:"center",marginBottom:compact?2:4}}><NavIcon name={icon} size={compact?16:22}/></span>
     {title&&<div style={{fontSize:compact?FZ.sm:FZ.md,fontWeight:600,color:T.ink700,lineHeight:1.35}}>{title}</div>}

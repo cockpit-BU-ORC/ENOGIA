@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { WidgetBoard, widgetsFromSpans } from "./WidgetBoard";
 import { T, FZ, btn } from "../theme";
+import { isClosed as savClosed } from "../savModel";
 import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, SHIPPED_SINCE, countShippedYTD, Avatar } from "../pjMeta";
 import { buildFeed, whenTxt } from "../liveFeed"; // v418 : fil « En direct »
 import { AdvanceCtx, exportAdvanceXlsx } from "../advanceCtx"; // v426 : export de l'avancement pour le DAF
@@ -53,6 +54,9 @@ export const HOME_DEFAULTS = {
   atelier: [["charge", 7], ["arrdep", 5], ["montage", 7], ["postes", 5]],
   turbines: [["ptReady", 3], ["ptNoWheel", 3], ["ptPieces", 6], ["ptDates", 12], ["ptRoues", 6], ["ptInj", 6]],
   autre: [["kpis", 12], ["departs", 6], ["parcours", 6], ["transports", 6], ["benchWeek", 6], ["visites", 6], ["shipped", 6], ["etats", 6], ["fermetures", 6]],
+  // v434 (audit, D1) : les rôles Achats et SAV / MES ont leur accueil (ils voyaient l'accueil commun)
+  achats: [["poLate", 6], ["poSoon", 6], ["transports", 12], ["kpis", 12], ["departs", 6], ["parcours", 6]],
+  sav: [["savTickets", 6], ["savInters", 6], ["savAsk", 6], ["shipped", 6], ["transports", 12], ["kpis", 12]],
   daf: [["avExport", 3], ["encaisser", 6], ["cash", 6], ["cashCurve", 12], ["cashLate", 6], ["cashMonth", 6], ["kpis", 12], ["departs", 6]], // v370
   // v417 : vue réservée au propriétaire (« Ma vue »), jamais attribuée à une autre personne
   moi: [["direct", 6], ["journee", 6], ["kpis", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4], ["charge", 4], ["mentions", 6], ["departs", 6]],
@@ -214,7 +218,7 @@ const StatLine = ({ items }) => <div style={{ display: "flex", flexWrap: "wrap",
       <b style={{ fontFamily: T.fontDisplay, fontSize: "clamp(18px,1.5vw,22px)", fontWeight: 600, color: tone || T.ink900, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{value}</b>
       <span style={{ fontSize: FZ.sm, color: T.ink500, whiteSpace: "nowrap" }}>{label}</span></C>; })}
   </div>;
-export function RoleHome({ comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
+export function RoleHome({ savDoc, savDem, achatsDoc, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
   const { Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A } = ui;
   const today = iso(new Date());
   const adv = React.useContext(AdvanceCtx); // v426
@@ -595,6 +599,25 @@ export function RoleHome({ comments, changeLog, transports, produit, scope, role
   W.ptInj = { label: "Injecteurs", span: 6, only: ptOnly, render: () => stockList("ptInj", "Injecteurs", Object.values(pt.S.injecteurs), r => (+r.qte || 0) + (r.variantes || []).reduce((a, v) => a + (+v.qte || 0), 0), r => " · " + (+r.qte || 0) + " vierge" + ((+r.qte || 0) > 1 ? "s" : "")) };
 
   // v235 (demandé : « mettre à dispo plus de cadrans ») : cadrans en lecture seule, utiles à tout le monde
+  // v434 (audit, D1) : widgets du SAV / MES et des Achats — seulement si la personne a accès à la page (document reçu)
+  const line = (k, i, a, b, c, bad) => <div key={k} style={{ display: "flex", gap: 8, minHeight: 28, alignItems: "center", borderTop: i ? "1px solid " + T.line : "none", fontSize: FZ.sm }}><span style={{ flex: "none", fontFamily: T.fontMono, fontSize: FZ.xs, fontWeight: 600 }}>{a}</span><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: T.ink700 }}>{b}</span><span style={{ flex: "none", fontVariantNumeric: "tabular-nums", color: bad ? T.red600 : T.ink500, fontWeight: bad ? 600 : 400 }}>{c}</span></div>;
+  const daysTo = d => Math.round((new Date(dIso(d) + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5);
+  W.savTickets = { label: "Tickets SAV ouverts", span: 6, only: () => !!savDoc, render: z => { const L = Object.entries((savDoc && savDoc.tickets) || {}).filter(([, t]) => t && !savClosed(t)).map(([id, t]) => ({ id, t, age: t.date ? -daysTo(t.date) : 0 })).sort((a, b) => (a.t.prio === "h" ? 0 : 1) - (b.t.prio === "h" ? 0 : 1) || b.age - a.age);
+    return sec("savTickets", "Tickets SAV ouverts", S.depart.ring, <><Head title="Tickets SAV ouverts" sub={L.filter(x => x.t.prio === "h").length + " en priorité haute"} count={L.length} />
+      {L.length === 0 ? empty("check", "Aucun ticket ouvert", "") : L.slice(0, z === "xl" ? 8 : 5).map((x, i) => line(x.id, i, x.t.pj || "—", (x.t.prio === "h" ? "Haute · " : "") + (x.t.det || ""), x.age + " j", x.age > 30))}</>); } };
+  W.savInters = { label: "Interventions à venir", span: 6, only: () => !!savDoc, render: z => { const I = Object.entries((savDoc && savDoc.inters) || {}).filter(([, x]) => x && x.st !== "Annulée"), next = I.filter(([, x]) => dIso(x.a) && dIso(x.b || x.a) >= today).sort((a, b) => dIso(a[1].a).localeCompare(dIso(b[1].a))), todo = I.filter(([, x]) => !dIso(x.a) || x.st === "À planifier").length;
+    return sec("savInters", "Interventions à venir", S.tests.ring, <><Head title="Interventions à venir" sub={todo ? todo + " à planifier" : "sur site"} count={next.length} />
+      {next.length === 0 ? empty("check", "Aucune intervention datée", todo ? todo + " à planifier" : "") : next.slice(0, z === "xl" ? 8 : 5).map(([id, x], i) => line(id, i, x.pj || "—", (x.obj || "") + (x.resp ? " · " + x.resp : ""), fmtD(x.a), false))}</>); } };
+  W.savAsk = { label: "Demandes des chefs de projet", span: 6, only: () => !!savDem, render: () => { const L = Object.entries((savDem && savDem.items) || {}).filter(([, d]) => d && d.st === "attente").sort((a, b) => String(a[1].date || "").localeCompare(String(b[1].date || "")));
+    return sec("savAsk", "Demandes des chefs de projet", T.amber500, <><Head title="Demandes des chefs de projet" sub="en attente de réponse" count={L.length} />
+      {L.length === 0 ? empty("check", "Aucune demande en attente", "") : L.slice(0, 5).map(([id, d], i) => line(id, i, d.pj || "—", (d.obj || "") + (d.by ? " · " + d.by : ""), d.date ? fmtD(d.date) : "", false))}</>); } };
+  const poOpen = () => Object.entries((achatsDoc && achatsDoc.po) || {}).filter(([, p]) => p && !p.annule && p.statut !== "livre" && p.dateLivraison).map(([id, p]) => ({ id, p, d: daysTo(p.dateLivraison) }));
+  W.poLate = { label: "Commandes en retard", span: 6, only: () => !!achatsDoc, render: z => { const L = poOpen().filter(x => x.d < 0).sort((a, b) => a.d - b.d);
+    return sec("poLate", "Commandes en retard", T.red500, <><Head title="Commandes en retard" sub="livraison prévue dépassée" count={L.length} />
+      {L.length === 0 ? empty("check", "Aucune commande en retard", "") : L.slice(0, z === "xl" ? 8 : 5).map((x, i) => line(x.id, i, x.p.numero || "PO", x.p.fournisseur || x.p.nomFournisseur || "", "prévue le " + fmtD(x.p.dateLivraison) + " · " + (-x.d) + " j", true))}</>); } };
+  W.poSoon = { label: "Livraisons attendues", span: 6, only: () => !!achatsDoc, render: z => { const L = poOpen().filter(x => x.d >= 0 && x.d <= 14).sort((a, b) => a.d - b.d);
+    return sec("poSoon", "Livraisons attendues", S.arrivee.ring, <><Head title="Livraisons attendues" sub="14 prochains jours" count={L.length} />
+      {L.length === 0 ? empty("inbox", "Aucune livraison sous 14 jours", "") : L.slice(0, z === "xl" ? 8 : 5).map((x, i) => line(x.id, i, x.p.numero || "PO", x.p.fournisseur || x.p.nomFournisseur || "", fmtD(x.p.dateLivraison) + (x.d === 0 ? " · aujourd'hui" : " · dans " + x.d + " j"), false))}</>); } };
   W.shipped = { label: "Dernières expédiées", span: 6, render: () => { const L = rows.filter(r => r.etat === "SHIPPED" && dIso(r.depart) && dIso(r.depart) <= today).sort((a, b) => dIso(b.depart).localeCompare(dIso(a.depart))).slice(0, 6);
     return sec("shipped", "Dernières expédiées", S.depart.ring, <><Head title="Dernières expédiées" count={L.length} />
       {L.length === 0 ? empty("inbox", "Aucune machine expédiée", "") : L.map((r, i) => <Row key={r.pj} first={i === 0} pj={r.pj} main={nomOf(r) || r.gamme || ""} right={fmtD(r.depart)} />)}</>); } };
@@ -765,6 +788,7 @@ export function RoleHome({ comments, changeLog, transports, produit, scope, role
     ["Production turbines", { ptReady: "turbines prêtes", ptNoWheel: "turbines testées sans roue", ptPieces: "pièces à suivre", ptDates: "dates prévisionnelles des turbines", ptRoues: "stock de roues équilibrées", ptInj: "stock d'injecteurs" }],
     ["Gestion — Turbines et Cash in", { turbines: "pool de turbines", cash: "encaissements à venir", cashCurve: "encaissements cumulés de l'année face à l'initial", cashMonth: "encaissements et factures du mois face à l'initial", cashLate: "factures et paiements en retard", encaisser: "factures émises en attente de paiement, saisie par le DAF", produit: "jalons cash liés à un livrable du Produit" }],
     ["En direct — la journée", { direct: "ce qui vient de se passer : tests, commentaires, publications, transports", journee: "aujourd'hui, demain et après-demain : bancs, arrivées, départs, visites, enlèvements", equipe: "les testeurs avec leur machine au banc et leur semaine", surveiller: "retards sur l'initial et transports en attente, avec leur responsable" }],
+    ["SAV / MES et Achats", { savTickets: "tickets SAV ouverts, les plus urgents d'abord", savInters: "interventions sur site datées et à planifier", savAsk: "demandes d'intervention des chefs de projet en attente", poLate: "commandes dont la livraison prévue est dépassée", poSoon: "livraisons attendues sous 14 jours" }],
     ["Finance — DAF", { avExport: "export Excel de l'avancement global des projets (PJ, nom, avancement)" }],
     ["Logistique — ClickUp", { transports: "demandes de transport ClickUp et leur avancement, un clic ouvre la demande" }],
     ["Échanges — Commentaires", { mentions: "les mentions qui vous attendent" }],

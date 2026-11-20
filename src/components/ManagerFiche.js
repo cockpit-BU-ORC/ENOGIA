@@ -195,7 +195,7 @@ function StatutGlobal({meta,pj,onSave,onNote}){
         <div role="listitem" key={k} style={{display:"grid",gridTemplateColumns:"minmax(110px,150px) auto minmax(70px,90px) minmax(0,1fr)",alignItems:"center",gap:8,padding:"4px 0",borderTop:i?"1px solid "+T.line:"none"}}>
           <Cap>{lab}</Cap>
           <FeuPicker value={lv||null} onChange={v=>gate.ask(pj,meta,k,v)} size={18}/>
-          <span style={{fontSize:FZ.sm,fontWeight:600,color:lv?feuText(lv):T.ink300}}>{lv?feuLabel(lv):"non évalué"}</span>
+          <span style={{fontSize:FZ.sm,fontWeight:600,color:lv?feuText(lv):T.ink300}}>{lv?feuLabel(lv):""}</span>
           <div style={{minWidth:0,marginTop:-4}}>{lv&&(lv!=="green"||notes[k])?<NoteField value={notes[k]} onSave={t=>lv==="red"&&!String(t||"").trim()?false:onNote(k,t)} placeholder={lv==="red"?"Commentaire obligatoire (statut à risque)":"＋ Commentaire"}/>:null}
             {lv==="red"&&redNeeds(meta,k).length>0&&<div role="alert" style={{fontSize:FZ.xs,fontWeight:500,color:T.red600}}>À renseigner : {redNeeds(meta,k).join(" et ")}</div>}</div>
         </div>);})}

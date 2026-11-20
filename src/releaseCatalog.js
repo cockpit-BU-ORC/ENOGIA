@@ -1332,4 +1332,8 @@ export const RELEASE_CATALOG = [
   { v: "433", t: "Audit complet, lot 1 : carte du parc, contrastes, onglets au téléphone", items: [
     ["Audit, lot 1", "Erreur de la carte du parc corrigée, onglets qui défilent au téléphone, cinq textes illisibles corrigés."],
   ] },
+  { v: "434", t: "Audit, lots 2 et 3 : Liste, accueils Achats et SAV", items: [
+    ["Liste plus large", "La Liste se resserre avant de masquer une colonne ; bouton de visite au survol."],
+    ["Accueils Achats et SAV / MES", "Commandes en retard, livraisons attendues, tickets, interventions, demandes."],
+  ] },
 ];

@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v434",
+    date: "2026-11-20",
+    title: "V434 : Audit, lots 2 et 3 : Liste, accueils Achats et SAV",
+    items: [
+      { t: "Liste", d: "Plus de colonnes visibles sur un écran d'ordinateur : la Liste se resserre avant de masquer une colonne. Les dates de tests n'écrivent l'année qu'une fois. Le « ＋ » d'ajout d'une visite client ou NOBO n'apparaît qu'au survol de la ligne." },
+      { t: "Accueils Achats et SAV / MES", d: "Ces deux postes ont leur accueil : commandes en retard et livraisons attendues pour les Achats ; tickets ouverts, interventions à venir et demandes des chefs de projet pour le SAV." },
+      { t: "Accueil", d: "Une liste déroulante « Voir l'accueil de » remplace les onze pastilles. Un cadre sans contenu tient sur une ligne." },
+      { t: "Petits points", d: "Fiche d'un PJ : les cinq dates sur une ligne. SAV : bouton « Étape suivante ». Turbines : le retard n'est plus écrit deux fois. Fiche projet : « non évalué » n'est plus répété sur chaque axe." },
+    ],
+  },
+  {
     id: "2026-11-v433",
     date: "2026-11-20",
     title: "V433 : Audit complet, lot 1 : carte du parc, contrastes, onglets au téléphone",

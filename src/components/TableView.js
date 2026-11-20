@@ -164,10 +164,10 @@ function PresenceCell({r,tight,onChange}){
     const up=b.bottom+6>window.innerHeight-170;setPos({left:Math.max(8,Math.min(b.left,window.innerWidth-W-8)),top:up?undefined:b.bottom+6,bottom:up?window.innerHeight-b.top+6:undefined,W});
   };
   return(<span onClick={e=>e.stopPropagation()} style={{flexShrink:0,display:"inline-flex",marginLeft:4}}>
-    <button onClick={open} title={kind?"Modifier la présence client / NOBO":"Ajouter une présence client / NOBO"} aria-label="Modifier la présence client / NOBO" style={{border:kind?"none":"1px dashed "+T.line,background:"transparent",padding:kind?0:"1px 6px",borderRadius:999,cursor:"pointer",display:"inline-flex",alignItems:"center",color:T.ink300,fontSize: 12,fontWeight:500,fontFamily:T.font,lineHeight:1.4}}>
+    <button onClick={open} title={kind?"Modifier la présence client / NOBO":"Ajouter une présence client / NOBO"} aria-label={kind?"Modifier la présence client / NOBO":"Ajouter une visite client ou NOBO"} className={kind?undefined:"enogia-pres-add"} style={{border:kind?"none":"1px dashed "+T.line,background:"transparent",padding:kind?0:"0 7px",minWidth:kind?undefined:24,minHeight:kind?undefined:24,justifyContent:"center",borderRadius:999,cursor:"pointer",display:"inline-flex",alignItems:"center",color:T.ink300,fontSize: 12,fontWeight:500,fontFamily:T.font,lineHeight:1.4}}>
       {kind
         ?<PresenceChip kind={kind} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} compact tiny short={tight} fontSize={10.5}/>
-        :<span>＋ Client/NOBO</span>}
+        :<span aria-hidden="true">＋</span>}
     </button>
     {pos&&<>
       <div onClick={e=>{e.stopPropagation();setPos(null);}} style={{position:"fixed",inset:0,zIndex:9998}}/>
@@ -299,8 +299,6 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
     setSelMoisArrivee&&setSelMoisArrivee(S(st.mArr,b.mArr));setSelMoisTests&&setSelMoisTests(S(st.mTests,b.mTests));setSelMoisFinProd&&setSelMoisFinProd(S(st.mFin,b.mFin));setSelMoisDepart&&setSelMoisDepart(S(st.mDep,b.mDep));
     setOnlyDrift&&setOnlyDrift(false);setSort({col:null,dir:null});
   };
-  const PX=listW>=1280?16:listW>=1100?10:listW>=900?7:4;
-  const tight=listW<1280;
   const zoomA=useZoomAdvice(); // v245 : mise à l'échelle Windows (150 %…) → conseil de zoom du navigateur
   const FS=listW<900?FZ.xs:FZ.sm; // police des cellules : un cran plus petite quand la liste est très étroite
   useSheetJS();
@@ -309,19 +307,26 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
   // du tableau, pas une estimation). Elles reviennent d'elles-mêmes dès qu'il y a de la place (volet de droite réduit, écran plus large).
   const AUTO_ORDER=["debprod","arrivee","finprod","chef","gamme","pays","commentaires","tests","avancement"];
   const boxRef=React.useRef(null);
-  const fitKey=listW+"|"+data.length+"|"+[...hiddenCols].sort().join(",")+"|"+df+"|"+(userSized?"u":"a");
+  const [fontsOk,setFontsOk]=useState(0); // v434 (audit, A2)
+  React.useEffect(()=>{let on=true;const f=typeof document!=="undefined"&&document.fonts;if(f&&f.ready)f.ready.then(()=>{if(on)setFontsOk(1);});const t=setTimeout(()=>{if(on)setFontsOk(x=>x||2);},1500);return()=>{on=false;clearTimeout(t);};},[]);
+  const fitKey=listW+"|"+data.length+"|"+[...hiddenCols].sort().join(",")+"|"+df+"|"+(userSized?"u":"a")+"|"+fontsOk;
   const [fit,setFit]=useState({key:"",n:0});
   const nAuto=fit.key===fitKey?fit.n:0;
   const autoCols=AUTO_ORDER.filter(id=>!hiddenCols.has(id));
-  const autoHide=new Set(autoCols.slice(0,nAuto));
+  // v434 (audit, A2) : 1er cran = resserrer (au-dessus de 1 280 px), crans suivants = masquer une colonne
+  const wideL=listW>=1280,squeezed=wideL&&nAuto>=1,nHide=wideL?Math.max(0,nAuto-1):nAuto,maxAuto=autoCols.length+(wideL?1:0);
+  const PX=squeezed?10:listW>=1280?16:listW>=1100?10:listW>=900?7:4;
+  const tight=listW<1280||squeezed;
+  const autoHide=new Set(autoCols.slice(0,nHide));
   // mesure après chaque rendu, voulue : setFit n'agit que si la clé (largeur, données, colonnes) a changé
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(()=>{
     const el=boxRef.current;if(!el)return;
-    if(el.scrollWidth>el.clientWidth+1&&nAuto<autoCols.length)setFit({key:fitKey,n:nAuto+1});
+    if(el.scrollWidth>el.clientWidth+1&&nAuto<maxAuto)setFit({key:fitKey,n:nAuto+1});
     else if(fit.key!==fitKey)setFit({key:fitKey,n:nAuto});
   });
   const show=id=>!hiddenCols.has(id)&&!autoHide.has(id);
+  const tStart=r=>{const a=fmtMode(new Date(r.tests),df);return r.testsFin&&df!=="semaine"&&df!=="mois"&&String(r.tests).slice(0,4)===String(r.testsFin).slice(0,4)?a.replace(/\/\d\d$/,""):a;}; // v434 (audit, D3)
   const cw=id=>userSized?(colWidths[id]||DEFAULT_COL_WIDTHS_PCT[id])+"%":undefined;
   // v128 : vrai tableau Excel aux couleurs du site (ExcelJS) ; l'ancien export simple (SheetJS) reste en secours si la bibliothèque
   // ne peut pas se charger (hors ligne, réseau filtré). Il exporte ce qui est affiché : filtres et tri compris.
@@ -395,7 +400,7 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
         </span>}
     </div>}
     {autoHide.size>0&&!phone&&<div role="status" style={{padding:"0 4px 8px",fontSize:FZ.xs,color:T.ink500,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-      <span>{autoHide.size} colonne{autoHide.size>1?"s":""} masquée{autoHide.size>1?"s":""} faute de place ({autoCols.slice(0,nAuto).map(id=>TABLE_COLUMNS.find(c=>c.id===id)?.label||id).join(", ")}).{zoomA?" "+zoomTip(zoomA):""}</span>
+      <span>{autoHide.size} colonne{autoHide.size>1?"s":""} masquée{autoHide.size>1?"s":""} faute de place ({autoCols.slice(0,nHide).map(id=>TABLE_COLUMNS.find(c=>c.id===id)?.label||id).join(", ")}).{zoomA?" "+zoomTip(zoomA):""}</span>
     </div>}
     {rows.length===0&&<EmptyState compact icon="search" title={onlyDrift?"Aucun PJ en dérive avec les filtres actuels.":"Aucun PJ ne correspond aux filtres actuels."} action="Tout afficher" onAction={()=>applyView(baseView())}/>}
     <div ref={boxRef} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:"calc(100dvh - 170px)",minHeight:240,padding:"0 4px"}}>
@@ -473,8 +478,8 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
             {/* Dates qui peuvent passer sur 2 lignes (début → / fin) quand la place manque, pastille de présence à droite : la hauteur de ligne reste fixe. */}
             <div style={{display:"flex",alignItems:"center",gap:6}}>
               {tight
-                ?<span style={{minWidth:0,display:"block"}}><div style={{whiteSpace:"nowrap"}}>{r.tests?fmtMode(new Date(r.tests),df):"—"}</div>{r.testsFin&&<div style={{whiteSpace:"nowrap"}}><span style={{color:T.ink300}}>→</span> {fmtMode(new Date(r.testsFin),df)}</div>}</span>
-                :<span style={{minWidth:0,flexShrink:0,whiteSpace:"nowrap"}}><span style={{whiteSpace:"nowrap"}}>{r.tests?fmtMode(new Date(r.tests),df):"—"}</span>{r.testsFin&&<>{" "}<span style={{color:T.ink300}}>→</span>{" "}<span style={{whiteSpace:"nowrap"}}>{fmtMode(new Date(r.testsFin),df)}</span></>}</span>}
+                ?<span style={{minWidth:0,display:"block"}}><div style={{whiteSpace:"nowrap"}}>{r.tests?tStart(r):"—"}</div>{r.testsFin&&<div style={{whiteSpace:"nowrap"}}><span style={{color:T.ink300}}>→</span> {fmtMode(new Date(r.testsFin),df)}</div>}</span>
+                :<span style={{minWidth:0,flexShrink:0,whiteSpace:"nowrap"}}><span style={{whiteSpace:"nowrap"}}>{r.tests?tStart(r):"—"}</span>{r.testsFin&&<>{" "}<span style={{color:T.ink300}}>→</span>{" "}<span style={{whiteSpace:"nowrap"}}>{fmtMode(new Date(r.testsFin),df)}</span></>}</span>}
               {pinOk&&setClientPresenceFor
                 ?<PresenceCell r={r} tight={tight} onChange={v=>setClientPresenceFor(r.pj,v)}/>
                 :presenceKind(r.clientPresence)&&<span style={{flexShrink:0,display:"inline-flex"}}><PresenceChip kind={presenceKind(r.clientPresence)} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} compact tiny short={tight} fontSize={10.5}/></span>}

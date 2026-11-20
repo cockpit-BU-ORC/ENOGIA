@@ -137,7 +137,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
 
     <div role="tabpanel" style={{ paddingTop: 12, display: "flex", flexDirection: "column", gap: 12 }}>
       {tab === "resume" && <>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(112px,1fr))", gap: 8 }}>
           {dateTile("Arrivée", dmy(r.arrivee))}
           {r.debutProd && dateTile("Début de production", dmy(r.debutProd))}
           {dateTile(r.testsFin ? "Fin des tests" : "Tests", dmy(r.testsFin || r.tests), r.tests && r.testsFin ? "début " + dmy(r.tests) : "")}

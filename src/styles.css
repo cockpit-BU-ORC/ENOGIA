@@ -1077,3 +1077,6 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 @keyframes enogiaFeedNew { from { background-color: var(--e-feed-new, rgba(7,100,119,.16)); } to { background-color: transparent; } }
 .enogia-feed-new { animation: enogiaFeedNew var(--e-dur-long, .3s) ease-out both; }
 @media (prefers-reduced-motion: reduce) { .enogia-feed-new { animation: none; } }
+
+/* v434 (audit, D2) : le « ＋ » d'ajout d'une visite client / NOBO n'apparaît qu'au survol ou au focus de la ligne ; toujours visible au doigt */
+@media (hover: hover) { .enogia-pres-add { opacity: 0; transition: opacity var(--e-dur-micro) ease; } tr:hover .enogia-pres-add, tr:focus-within .enogia-pres-add, .enogia-pres-add:focus-visible { opacity: 1; } }

@@ -80,7 +80,7 @@ function StepFlow({ t, canEdit, onSet, onNotes, me, isAdmin }) {
           {op && <StepNotes notes={SN[i] || []} canEdit={canEdit && !!onNotes} me={me} isAdmin={isAdmin} onAdd={txt => onNotes(addStepNote(t, i, txt, me))} onDel={k => onNotes(delStepNote(t, i, k))} />}</li>; })}
     </ol>
     {canEdit && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-      {!closed && <Btn v="pri" size="sm" style={{ whiteSpace: "normal", height: "auto", minHeight: 28, maxWidth: "100%", textAlign: "left", padding: "6px 12px" }} onClick={() => onSet(cur + 1)}>{cur + 1 >= F.length - 1 ? "Clore le ticket" : "Passer à « " + F[cur + 1] + " »"}</Btn>}
+      {!closed && <Btn v="pri" size="sm" style={{ whiteSpace: "normal", height: "auto", minHeight: 28, maxWidth: "100%", textAlign: "left", padding: "6px 12px" }} onClick={() => onSet(cur + 1)}>{cur + 1 >= F.length - 1 ? "Clore le ticket" : <span style={{ display: "block" }}>Étape suivante<span style={{ display: "block", fontWeight: 400, fontSize: 12, opacity: .8 }}>{F[cur + 1]}</span></span>}</Btn>}
       {cur > 0 && <Btn v="ghost" size="sm" onClick={() => onSet(cur - 1)}>← Revenir à l'étape {cur}</Btn>}
       {closed && <Btn size="sm" onClick={() => onSet(F.length - 2)}>Rouvrir le ticket</Btn>}</div>}
   </div>;

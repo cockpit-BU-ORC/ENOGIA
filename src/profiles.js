@@ -14,8 +14,8 @@ export const ROLES = [
   ["resptest", "Responsable des testeurs", "Les tests de tous les testeurs : au banc, semaine, fiches à signer, résultats ; renseigne l'avancement de chaque test"],
   ["atelier", "Chef d'atelier", "Charge atelier, arrivées et départs, machines en montage, postes de test"],
   ["turbines", "Directeur production turbines", "Turbines prêtes et sans roue, pièces à suivre, dates prévisionnelles, stocks roues et injecteurs"],
-  ["achats", "Achats", "Achats et approvisionnements ; accueil commun en attendant le sien"], // v305 : rôles de la page Accès
-  ["sav", "SAV / MES", "SAV et mises en service ; accueil commun en attendant le sien"],
+  ["achats", "Achats", "Achats et approvisionnements : commandes en retard, livraisons attendues, transports"], // v305 : rôles de la page Accès
+  ["sav", "SAV / MES", "SAV et mises en service : tickets ouverts, interventions à venir, demandes des chefs de projet"],
   ["daf", "DAF", "Encaissements : factures émises à encaisser, saisie des paiements reçus, Cash in"], // v370 (demandé : « crée le rôle DAF »)
   ["autre", "Autres personnes","Chiffres clés, prochains départs, où en sont les machines"],
 ];

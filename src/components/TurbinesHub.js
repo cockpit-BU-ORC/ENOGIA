@@ -391,7 +391,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
           <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-.02em", color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n.date ? fdS(n.date) : "—"}</div>
           {n.date && isOpen && <div style={{ fontSize: 12, color: T.ink500 }}>{n.date.slice(0, 4)}</div>}
           <div title={worst && worst.dispo ? (worst.t ? "Turbine disponible le " : "Prochaine turbine libre le ") + fdS(worst.dispo) + (worst.estimee ? " (estimée)" : "") : undefined} style={{ fontSize: 13, fontWeight: 600, color: relC, marginTop: isOpen ? 8 : 4 }}>{done ? marg : rel}</div>
-          {!done && marg && <div style={{ fontSize: 12, marginTop: 2, color: worst && worst.ecart < 0 ? T.red600 : T.ink500 }}>{marg}</div>}
+          {!done && marg && !(dd != null && dd < 0 && worst && worst.ecart === dd) && <div style={{ fontSize: 12, marginTop: 2, color: worst && worst.ecart < 0 ? T.red600 : T.ink500 }}>{marg}</div>}
         </div>
         <div className="enogia-nd-pcs" style={{ padding: "10px 14px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: isOpen ? "flex-start" : "center" }}>
         {!isOpen ? <button type="button" onClick={() => togC(n.key)} aria-label={"Afficher les pièces de " + n.label}

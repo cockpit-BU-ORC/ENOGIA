@@ -3308,3 +3308,24 @@ Audit `maquettes-design/v433-audit-complet.html` (924 états mesurés dans la ga
 - Galerie : pages Connexion, Cash in · tableau complet, Rapports (CODIR, PV de tests, checklist de debug, RAI, dossier machine) — `src/demo/demoExtra.js`.
 - Mesuré après correction sur 163 états : 0 erreur JavaScript (8 par configuration avant), 0 texte sous le contraste, 6 états qui débordent au téléphone (91 avant ; restent SAV › KPI, Tests › Fréquences, passeport, Turbines › Stock du kit).
 - Fichiers : src/components/SavPage.js, PlanSwitch.js, SharedUI.js, AccessPage.js, SavSkillsPage.js, TableView.js, TestsTab.js, src/planner/Planner.js.
+
+## V434 — Audit, lots 2 et 3
+
+Audit `maquettes-design/v433-audit-complet.html`. « Lots 2 et 3 ».
+
+**Lot 2, Liste** (`TableView.js`, `styles.css`)
+- **A2** : la mesure des colonnes est refaite quand les polices sont chargées (`fontsOk` dans `fitKey`) ; avant de masquer une colonne, la Liste passe en présentation resserrée (`squeezed` : marges de 10 px, dates de tests sur 2 lignes — celle des écrans de moins de 1 280 px). Mesuré dans la galerie : 5 colonnes masquées → 1 (Début prod) à 1 440 et 1 366 px, en clair comme en sombre.
+- **D2** : « ＋ Client/NOBO » remplacé par un « ＋ » de 24 px (`.enogia-pres-add`), montré au survol ou au focus de la ligne, toujours visible au doigt.
+- **D3** : `tStart` — l'année du début des tests n'est pas écrite quand début et fin sont la même année (« 30/11 → 04/12/26 »).
+
+**Lot 3**
+- **D1** `RoleHome.js` : `HOME_DEFAULTS.achats` et `.sav` ; widgets `poLate`, `poSoon` (document Achats), `savTickets`, `savInters`, `savAsk` (documents SAV), proposés seulement si la personne a accès à la page (`only`) ; `HomeView` reçoit `savDoc`, `savDem`, `achatsDoc` d'App (selon `canSav` / `canAchats`).
+- **D5** `HomeView.js` : liste déroulante « Voir l'accueil de » à la place des 11 pastilles.
+- **D6** `SharedUI.js` : `EmptyState inline` (une ligne), utilisé par les widgets de l'accueil.
+- **D7** `ManagerFiche.js` : « non évalué » seulement dans l'en-tête de Statut global.
+- **D8** `RowDetail.js` : tuiles de dates à 112 px mini (5 sur une ligne).
+- **D9** `TurbinesHub.js` : marge de la turbine masquée quand elle répète le retard du besoin.
+- **D10** `SavPage.js` : bouton « Étape suivante », nom de l'étape dessous.
+- Non faits : D4 (titres de page, à vérifier sur le site), D11 (Gestion des accès repliée), D12 (libellé du Calendrier au bord).
+- Le paquet de départ passe de 362 à 368 Ko compressés (`savModel` importé par l'accueil) : à reprendre dans le lot 5.
+- Fichiers : src/components/TableView.js, RoleHome.js, HomeView.js, SharedUI.js, ManagerFiche.js, RowDetail.js, TurbinesHub.js, SavPage.js, src/App.js, src/profiles.js, src/styles.css, src/demo/demoPages.js.
