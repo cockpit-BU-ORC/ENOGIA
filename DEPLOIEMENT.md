@@ -3498,3 +3498,15 @@ Audit `maquettes-design/v433-audit-complet.html`. « GO pour les restes de l'aud
 - **À faire par Gabriel** : publier `firestore.rules` (`digest`, écrit par le propriétaire) ; `firebase deploy --only functions` ; cocher la case, puis « M'envoyer un test ». Le lien du mail pointe sur l'adresse actuelle du site (`APP_URL` de `functions/index.js`), à changer avec le nom de domaine.
 - Non essayé : aucun mail n'est parti, la fonction n'est pas déployée ; sa syntaxe est vérifiée et le module partagé se charge sous Node.
 - Fichiers : src/digest.js, digest.test.js, appDocs.js, useAppData.js, betaCopy.js, src/components/DigestPanel.js, ManagerPanel.js, functions/index.js, functions/shared/demandes.mjs, digest.mjs, scripts/sync-functions.js, firestore.rules.
+
+## V449 — Fond, mode sombre, plaques et mouvement (chantier « premium », lot 1)
+
+Maquettes `v450-questions.html` et `v451-connexion.html` ; réponses de Gabriel : 1b, 2b, 4c, 6b, 7a, Bc. Le ton général et le menu ne changent pas.
+
+- **Fond** (`pageBackdrop.js`) : maille de 40 px (ex-32), traits à 0,13 (ex-0,22), trait marqué à 0,26 (ex-0,45). **Toutes les pages** ont le fond : Demandes, SAV / MES, Achats et Gestion des accès n'avaient ni quadrillage ni motif (`PAGE_MOTIF` complété ; une page nouvelle prend le diagramme T-s).
+- **Sombre anthracite** (`theme.js`) : fond `#1A1C20` (ex-`#111214`), cartes `#22252A`, fond secondaire `#2A2D33`, filets `#33373F`, menu `#121316` ; gris de texte relevés d'un cran. Contraste : 367 vérifications, 0 échec.
+- **Plaque de PJ** (`pjMeta.js`, `src/pjEtat.js`) : bord gauche de 4 px à la couleur de l'état, pour toutes les plaques communes (`PjPlate`), sans que chaque page passe l'état : `App.js` dépose l'état des PJ dans `pjEtat` à chaque rendu. L'état est écrit au survol. `etat={false}` retire le bord.
+- **Mouvement « net »** (`styles.css`, bloc v449) : arrivée d'une page en 260 ms avec 16 px de glissement (ex-240 ms, 8 px), blocs en cascade de 35 ms ; `--e-dur-in` à 260 ms. Toujours `transform` / `opacity`, sous 300 ms, arrêté si l'appareil demande moins de mouvement.
+- Taille du texte inchangée (14 px).
+- **Reste du chantier** : écran de connexion (maquette en cours), planche des 8 briques communes puis passage sur chaque page avec un tableau de couverture.
+- Fichiers : src/pageBackdrop.js, theme.js, pjMeta.js, pjEtat.js, styles.css, App.js, src/demo/demoPages.js.

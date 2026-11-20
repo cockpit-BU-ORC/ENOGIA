@@ -1,5 +1,6 @@
 // v321 (revue, point 7) : les pages de la galerie ?demo et du test des pages — chaque entrée rend une page avec les données d'exemple.
 // Ajouter ici toute nouvelle page (une ligne) : elle est alors vérifiée à chaque série de tests et visible dans la galerie.
+import { setPjEtats } from "../pjEtat";
 import { DEMO_META } from "./demoData"; // v443 (audit, G4)
 import { demandesFor } from "../demandes";
 import React, { useState, useEffect, useMemo } from "react";
@@ -85,6 +86,7 @@ const DEMO_TRANSPORTS = { at: new Date().toISOString(), etat: "ok", items: { // 
   t5: { name: "PJ903 | ENOGIA > Client Sud | 3 colis", url: "https://app.clickup.com", pj: "PJ903", from: "ENOGIA", to: "Client Sud", colis: 3, cond: "Palette", poids: 400, incoterm: "DAP", transporteur: "ALL SOLUTIONS", mode: "truck", modeEst: true, urgent: true, status: "colis livre", statusType: "closed", livSouhaitee: "2026-11-17", livReelle: "2026-11-16" } } };
 // v426 : avancement des machines (export du DAF)
 const DEMO_ADV = { map: {}, rows: DEMO_ROWS.map(r => ({ pj: r.pj, nom: (DEMO_META[r.pj] || {}).nomProjet || "", etat: r.etat, ...orcAdvance(r, {}, {}) })) };
+setPjEtats(DEMO_ROWS); // v449 : plaques au bord de la couleur de l'état, comme dans le site
 const DEMO_DEM = demandesFor({ comments: DEMO_COMMENTS, rai: { PJ901: { actions: [{ id: "a1", t: "Plaque CE absente", bloq: true, pole: "PROD", who: DEMO_ME.email, at: "2026-11-12", done: "", due: "2026-11-17" }] } }, me: DEMO_ME.email, myName: DEMO_ME.name }).inbox; // v441
 const Accueil = () => <AdvanceCtx.Provider value={DEMO_ADV}><HomeView demandes={DEMO_DEM} savDoc={DEMO_SAV} savDem={DEMO_SAV_DEM} achatsDoc={DEMO_MACH_ACHATS} transports={DEMO_TRANSPORTS} pinOk testsDoc={DEMO_TESTS} data={DEMO_ROWS} comments={DEMO_COMMENTS} myEmail={DEMO_ME.email} myName={DEMO_ME.name} people={DEMO_PEOPLE} unseenChanges={[]} lastImport={null} onOpenPj={no} onGo={no}
   profiles={{ byEmail: {} }} owner cash={false} turbineDoc={null} onOpenCash={null} prodDoc={DEMO_PROD} canProdTurb productionExclusions={{}} plan={null} closurePeriods={[]} saveHomeLayout={null} /></AdvanceCtx.Provider>;

@@ -7,6 +7,7 @@ import { myAccess, atLeast } from "./access";
 import { TutoVideoModal, tutoActive, tutoSeen, markTutoSeen } from "./components/TutoVideo";
 import { isEstimatePj } from "./changeDiff";
 import { MentionCtx } from "./mentionContext";
+import { setPjEtats } from "./pjEtat"; // v449 : état de chaque PJ pour la plaque commune
 import { setAskState, demandesFor, isClosedAsk } from "./demandes"; // v440 : page Demandes
 import { setAction as setRaiAction } from "./raiAction";
 import { MentionBell } from "./components/MentionBell";
@@ -77,7 +78,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-20-v448-resume-matin";
+const APP_BUILD_VERSION = "2026-11-20-v449-premium-1";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1022,6 +1023,7 @@ export default function App(){
   },[currentUser,profiles,dataWithOverrides,authorName]);
   const myPjList=useMemo(()=>[...myPjSet],[myPjSet]);
   // v440 : demandes ouvertes qu'on me fait (nombre écrit dans le menu) ; nom affiché d'une adresse
+  setPjEtats(dataWithOverrides); // v449 : avant le rendu des pages (les plaques lisent l'état au moment où elles se dessinent)
   const demNameOf=useCallback(e=>((peopleAll||[]).find(o=>o.email===e)||{}).name||e,[peopleAll]);
   const myPole=currentUser?profileOf(profiles,currentUser.email).pole:"";
   const demInbox=useMemo(()=>currentUser?demandesFor({comments,rai:machinesDoc&&machinesDoc.rai,me:currentUser.email,myName:authorName,pole:myPole}).inbox.filter(x=>!isClosedAsk(x)):[],[comments,machinesDoc,currentUser,authorName,myPole]);

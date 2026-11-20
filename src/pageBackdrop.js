@@ -30,18 +30,20 @@ function rotor() {
 
 const MOTIF = { ts, hs, rotor };
 // Motif de chaque page
-export const PAGE_MOTIF = { home: "ts", table: "hs", gantt: "rotor", calendar: "ts", changes: "hs", comments: "rotor", tests: "hs", planner: "ts", cashin: "ts", turbines: "rotor", manager: "hs", prodturb: "rotor" };
+export const PAGE_MOTIF = { home: "ts", table: "hs", gantt: "rotor", calendar: "ts", changes: "hs", comments: "rotor", tests: "hs", planner: "ts", cashin: "ts", turbines: "rotor", manager: "hs", prodturb: "rotor",
+  demandes: "ts", sav: "rotor", achats: "hs", access: "ts" }; // v449 : les pages ajoutées depuis n'avaient ni motif ni quadrillage
 
 const cache = {};
 const svg = (key, body, w, h, color) => {
   if (!cache[key]) cache[key] = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="${color}" stroke-width="1.2">${body()}</g></svg>`)}")`;
   return cache[key];
 };
-// papier millimétré : maille de 32 px, trait plus marqué tous les 160 px ; k = intensité
-const grid = k => () => { const g = []; for (let i = 0; i < 160; i += 32) g.push(`<path d="M${i},0 V160 M0,${i} H160" opacity="${((i ? 0.22 : 0.45) * k).toFixed(2)}" stroke-width="${i ? 0.6 : 0.8}"/>`); return g.join(""); };
+// papier millimétré ; k = intensité. v449 (maquette v450, réponse 1b : « quadrillage plus large et plus pâle ») : maille de 40 px
+// (ex-32), traits à 0,13 (ex-0,22), trait plus marqué tous les 160 px à 0,26 (ex-0,45)
+const grid = k => () => { const g = []; for (let i = 0; i < 160; i += 40) g.push(`<path d="M${i},0 V160 M0,${i} H160" opacity="${((i ? 0.13 : 0.26) * k).toFixed(2)}" stroke-width="${i ? 0.6 : 0.8}"/>`); return g.join(""); };
 
 export function backdropStyle(view) {
-  const m = PAGE_MOTIF[view]; if (!m) return {};
+  const m = PAGE_MOTIF[view] || "ts"; // v449 : toute page a son fond (une page nouvelle prend le diagramme T-s)
   const color = T.contour || T.line;
   return {
     backgroundImage: [svg(m + color, () => `<g opacity=".55">${MOTIF[m]()}</g>`, W, H, color), svg("grid" + color, grid(1), 160, 160, color)].join(", "),

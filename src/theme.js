@@ -79,12 +79,13 @@ export const THEMES = {
       line:"#DDE2EA", panel:"#F1F3F7", panelDim:"#E7EAF0", contour:"#C7D2DE",
       accent:"#0A9DB5", accentInk:"#076477", accentSoft:"#D3F0F6" },
     dark:{ ...grad("#082440","#0D3B66","#4A6F92"),
-      navy900:"#0B0C0D", navy800:"#C9D6E6", navy700:"#2E5A88", navy600:"#6F93BD",
+      navy900:"#121316", navy800:"#C9D6E6", navy700:"#2E5A88", navy600:"#6F93BD",
       teal600:"#D0DCEB", teal500:"#4A73A3", teal400:"#9DB6D3", teal100:"#262A31",
       // v306 (maquette v306-navigation, choix « 2 » : Graphite — demandé : « le mode sombre est plus bleu que sombre ») : gris neutres sans teinte
-      surface:"#111214", surfaceAlt:"#1F2125", card:"#191A1D",
-      ink900:"#F2F3F5", ink700:"#D3D5DA", ink500:"#A3A7AF", ink300:"#979BA3", ink100:"#2A2C31",
-      line:"#2A2C31", panel:"#1D1F22", panelDim:"#232529", contour:"#3A3D43",
+      // v449 (maquette v450, réponse 2b : « le noir n'est pas trop noir ? ») : anthracite — fond #1A1C20 (ex-#111214), cartes un ton au-dessus
+      surface:"#1A1C20", surfaceAlt:"#2A2D33", card:"#22252A",
+      ink900:"#F2F3F5", ink700:"#D6D8DD", ink500:"#ADB1B9", ink300:"#A0A4AC", ink100:"#33373F",
+      line:"#33373F", panel:"#26292E", panelDim:"#2C2F35", contour:"#474B54",
       accent:"#F4D35E", accentInk:"#F7DE84", accentSoft:"#4A3E22" } }, // v197 (demandé : « garder un seul thème ») : clair d'Ardoise + sombre de Salle de contrôle};
 };
 export const THEME_IDS = Object.keys(THEMES);

@@ -1107,3 +1107,19 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
   .e-dem-row { grid-template-columns: auto minmax(0, 1fr) !important; }
   .e-dem-row .e-dem-acts { grid-column: 1 / -1; justify-content: flex-start !important; }
 }
+
+/* v449 (maquette v450, réponse 4c : « je ne remarque pas de changement ») : mouvement « net » — une page arrive en 260 ms avec 16 px de
+   glissement (ex-240 ms et 8 px) et ses blocs se suivent en cascade de 35 ms ; toujours transform / opacity, toujours sous 300 ms. */
+:root { --e-dur-in: .26s; --e-dur-out: .18s; }
+@keyframes enogiaViewIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.enogia-main > *, .enogia-view-in { animation-duration: .26s; }
+.enogia-main > *:nth-child(2) { animation-delay: .035s; }
+.enogia-main > *:nth-child(3) { animation-delay: .07s; }
+.enogia-main > *:nth-child(4) { animation-delay: .105s; }
+.enogia-main > *:nth-child(n+5) { animation-delay: .14s; }
+.enogia-stagger > *:nth-child(2) { animation-delay: .035s; }
+.enogia-stagger > *:nth-child(3) { animation-delay: .07s; }
+.enogia-stagger > *:nth-child(4) { animation-delay: .105s; }
+.enogia-stagger > *:nth-child(5) { animation-delay: .14s; }
+.enogia-stagger > *:nth-child(n+6) { animation-delay: .175s; }
+@media (prefers-reduced-motion: reduce) { .enogia-main > *, .enogia-stagger > * { animation-delay: 0s !important; } }

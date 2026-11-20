@@ -1378,4 +1378,7 @@ export const RELEASE_CATALOG = [
   { v: "448", t: "Résumé du matin par e-mail", items: [
     ["Résumé du matin", "Un e-mail du lundi au vendredi pour ceux qui ont une demande ouverte."],
   ] },
+  { v: "449", t: "Fond, mode sombre, plaques et mouvement", items: [
+    ["Fond, sombre, plaques, mouvement", "Quadrillage plus pâle, sombre anthracite, plaque à la couleur de l'état, pages qui arrivent plus nettement."],
+  ] },
 ];

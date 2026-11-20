@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v449",
+    date: "2026-11-20",
+    title: "V449 : Fond, mode sombre, plaques et mouvement",
+    items: [
+      { t: "Fond des pages", d: "Le quadrillage est plus large et plus pâle. Toutes les pages l'ont maintenant, avec leur motif." },
+      { t: "Mode sombre", d: "Le fond n'est plus noir mais anthracite, avec les cartes un ton au-dessus." },
+      { t: "Plaques de PJ", d: "Le bord gauche d'une plaque prend la couleur de l'état de la machine, sur toutes les pages." },
+      { t: "Mouvement", d: "Une page arrive plus nettement, et ses blocs se suivent." },
+    ],
+  },
+  {
     id: "2026-11-v448",
     date: "2026-11-20",
     title: "V448 : Résumé du matin par e-mail",
