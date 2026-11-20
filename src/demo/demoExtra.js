@@ -98,6 +98,7 @@ export const EXTRA_PAGES = [
   { id: "kpi-qualite", label: "Manager · KPI qualité", Render: Qualite, expect: ["Tests réussis du premier coup", "Jalons tenus"] },
   { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },
+  { id: "login-run", label: "Connexion · cycle en marche", Render: () => <LoginScreen demoRun={1} />, expect: ["La source chaude arrive"] }, // v450
   { id: "cash-full", label: "Cash in · tableau complet", Render: CashFull, expect: [] },
   { id: "rep-codir", label: "Rapport · CODIR", Render: Codir, expect: [] },
   { id: "rep-pv", label: "Rapport · PV de tests", Render: Pv, expect: [] },

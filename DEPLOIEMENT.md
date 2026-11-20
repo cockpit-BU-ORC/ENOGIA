@@ -3510,3 +3510,17 @@ Maquettes `v450-questions.html` et `v451-connexion.html` ; réponses de Gabriel 
 - Taille du texte inchangée (14 px).
 - **Reste du chantier** : écran de connexion (maquette en cours), planche des 8 briques communes puis passage sur chaque page avec un tableau de couverture.
 - Fichiers : src/pageBackdrop.js, theme.js, pjMeta.js, pjEtat.js, styles.css, App.js, src/demo/demoPages.js.
+
+## V450 — Écran de connexion : le cycle ORC (chantier « premium », lot 2)
+
+Maquettes `v451` à `v453` ; schéma de cycle fourni par Gabriel. Demandé : « dans les 2 fonds avec le fond à gauche aussi », « enlève le survol des composants et les numéros dans les bulles », « le lancement se fait en même temps que la connexion Google ».
+
+- `components/LoginCycle.js` (chargé à la demande) : cycle d'après le schéma — pompe en bas, échangeurs verticaux à serpentin, turbine en haut, encadrés Source chaude / Refroidissement / Énergie électrique, rouge pour le chaud et turquoise pour le froid. Le fluide circule (points serrés en liquide, plus gros en vapeur), les serpentins coulent, bulles dans l'évaporateur, gouttes dans le condenseur, roue de turbine et pompe qui tournent ; température, pression et puissance affichées sur le schéma (valeurs d'illustration). Pas de numéros, pas de survol des organes. Le débit suit légèrement la souris ; un clic sur la turbine la relance.
+- `components/LoginScreen.js` refait : connexion à gauche (logo, nom du site, bouton, liste des cinq étapes du démarrage), cycle à droite, **même fond quadrillé des deux côtés, en clair comme en sombre**. Le cycle est à l'arrêt à l'arrivée ; le clic sur « Continuer avec Google » le démarre ; il s'arrête si la connexion est abandonnée ou refusée.
+- `App.js` : après la connexion, le même écran reste affiché avec « Bienvenue, Prénom » pendant le chargement (le cycle finit son démarrage en accéléré) ; l'écran de transition marine de la V183 (`LoginTransition`) est supprimé.
+- `theme.js` : `cycleTokens()` (couleurs du cycle, clair et sombre). `styles.css` : `.e-login`, `.e-cyc-coil` ; sous 900 px les deux panneaux s'empilent.
+- **Exception assumée** aux règles de mouvement du site (150 à 300 ms, CSS seul) : cet écran a une animation continue pilotée image par image, sans bibliothèque. Elle se met à l'arrêt si l'appareil demande moins de mouvement et quand l'onglet est caché.
+- Remplace l'écran de connexion V179 (panneau marine, carte du monde) et la transition V183.
+- Galerie : `login` (à l'arrêt), `login-run` (démarrage).
+- **Non essayé** : la vraie connexion Google (la fenêtre Google ne s'ouvre pas dans la galerie) ; l'arrêt après un abandon ; l'enchaînement « Bienvenue ».
+- Fichiers : src/components/LoginCycle.js, LoginScreen.js, src/theme.js, styles.css, App.js, src/demo/demoExtra.js.

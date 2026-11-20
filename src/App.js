@@ -43,7 +43,7 @@ import { PjDialogCtx } from "./pjDialogCtx";
 import { listenPlan, savePlan, loadHistory, publishPlan, restorePublication, setDepartDate, clearPendingDeparts } from "./planner/store";
 import { TableView } from "./components/TableView";
 import { ManagerPalette } from "./components/ManagerNav";
-import { LoginScreen, LoginTransition } from "./components/LoginScreen";
+import { LoginScreen } from "./components/LoginScreen";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB, SITE_TITLE } from "./siteName";
 import { DashboardSummary } from "./components/DashboardSummary";
 import { normalizeEtat, buildProgress } from "./prodStages";
@@ -78,7 +78,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-20-v449-premium-1";
+const APP_BUILD_VERSION = "2026-11-20-v450-connexion-cycle";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1185,7 +1185,7 @@ export default function App(){
   // de la première page") plutôt qu'un fond plat à formes décoratives : l'écran de connexion reste
   // monté en dessous, et LoginTransition n'est plus qu'un calque "verre dépoli" (backdrop-filter)
   // superposé par-dessus, qui laisse donc transparaître — flouté — ce qu'il y a vraiment derrière.
-  if(justLoggedIn) return (<><LoginScreen/><LoginTransition name={authorName}/></>);
+  if(justLoggedIn) return <LoginScreen welcome={authorName||" "}/>; // v450 : même écran (le cycle ne repart pas de zéro), avec le mot de bienvenue
 
   return(<MentionCtx.Provider value={mentionCtx}><ChangeMarksContext.Provider value={changeMarks}><div className="enogia-fade-in enogia-shell" style={{fontFamily:T.font,fontSize:FZ.md,background:T.surface,minHeight:"100vh",color:T.ink900,display:"flex"}}>
     <style>{"*{box-sizing:border-box;}"}</style>

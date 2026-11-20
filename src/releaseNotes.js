@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v450",
+    date: "2026-11-20",
+    title: "V450 : Écran de connexion : le cycle ORC",
+    items: [
+      { t: "Connexion", d: "Nouvel écran : la connexion à gauche, un cycle ORC animé à droite. Le cycle démarre quand vous cliquez « Continuer avec Google » et se stabilise quand vous êtes connecté." },
+    ],
+  },
+  {
     id: "2026-11-v449",
     date: "2026-11-20",
     title: "V449 : Fond, mode sombre, plaques et mouvement",

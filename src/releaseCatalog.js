@@ -1381,4 +1381,7 @@ export const RELEASE_CATALOG = [
   { v: "449", t: "Fond, mode sombre, plaques et mouvement", items: [
     ["Fond, sombre, plaques, mouvement", "Quadrillage plus pâle, sombre anthracite, plaque à la couleur de l'état, pages qui arrivent plus nettement."],
   ] },
+  { v: "450", t: "Écran de connexion : le cycle ORC", items: [
+    ["Écran de connexion", "Un cycle ORC animé qui démarre avec la connexion Google."],
+  ] },
 ];
