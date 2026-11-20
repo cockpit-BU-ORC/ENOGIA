@@ -1,6 +1,7 @@
 import { T, setThemeMode, isDarkMode, getThemeId, isPresentation } from "./theme";
 import { ETAT_META, GAMME_COLORS } from "./pjMeta";
 import { buildPlanningWorkbook } from "./exportExcelBuild";
+import { xlPrint } from "./xlPrint";
 
 // ── Export Excel de la liste (v128) : chargement d'ExcelJS à la demande + palette claire du site + téléchargement ──
 // ExcelJS (et non SheetJS, qui ne sait ni colorer ni créer de tableau) est chargé depuis un CDN la première fois seulement.
@@ -40,6 +41,7 @@ export async function exportTurbineNeedsXlsx(lines) {
   const tot = {}; lines.forEach(l => { tot[l.type] = (tot[l.type] || 0) + (+l.nombre || 0); });
   ws.addRow([]); Object.keys(tot).sort().forEach(t => { const r = ws.addRow({ type: "Total " + t, nombre: tot[t] }); r.font = { bold: true }; });
   ws.pageSetup = { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
+  xlPrint(ws, "Besoins turbines");
   const buf = await wb.xlsx.writeBuffer(), blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "Besoins_turbines_" + new Date().toLocaleDateString("fr-FR").replaceAll("/", "-") + ".xlsx";

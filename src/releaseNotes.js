@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v443",
+    date: "2026-11-20",
+    title: "V443 : Audit : Cash in, rapports, exports",
+    items: [
+      { t: "Cash in", d: "Textes plus lisibles (12 px au moins, plus de majuscules), cases à cocher et boutons plus grands. Au téléphone, la page s'ouvre sur « Cash par mois »." },
+      { t: "Exports Excel", d: "Le planning exporté contient la colonne « Début prod ». Les exports s'impriment avec un titre, la date et le numéro de page." },
+      { t: "Rapports", d: "Le RAI et le dossier machine s'impriment en caractères plus gros. Le PowerPoint des chefs de projet n'a plus de texte sous 9 points." },
+      { t: "SAV", d: "Sur tablette et téléphone, les cases du calendrier des disponibilités sont plus larges." },
+    ],
+  },
+  {
     id: "2026-11-v442",
     date: "2026-11-20",
     title: "V442 : Cloche : « Vu » fait disparaître la notification",

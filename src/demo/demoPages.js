@@ -1,5 +1,6 @@
 // v321 (revue, point 7) : les pages de la galerie ?demo et du test des pages — chaque entrée rend une page avec les données d'exemple.
 // Ajouter ici toute nouvelle page (une ligne) : elle est alors vérifiée à chaque série de tests et visible dans la galerie.
+import { DEMO_META } from "./demoData"; // v443 (audit, G4)
 import { demandesFor } from "../demandes";
 import React, { useState, useEffect, useMemo } from "react";
 import { DEMO_BOOK, DEMO_SAV, DEMO_SAV_DEM, DEMO_ROWS, DEMO_COMMENTS, DEMO_PROGRESS, DEMO_TESTS, DEMO_PROD, DEMO_ME, DEMO_PEOPLE, demoApi, DEMO_CASHIN, demoWeeklyCash } from "./demoData";
@@ -70,7 +71,7 @@ const bookApi = { loadImg: async () => null, save: async () => true };
 // v357 : cadrans en widgets — disposition gardée en mémoire (comme ArrangeCtx d'App pour le propriétaire)
 function Tests() { const [sub, setSub] = useState("semaine"), [lays, setLays] = useState({}); return <ArrangeCtx.Provider value={{ layouts: lays, save: (id, v) => setLays(l => ({ ...l, [id]: v })) }}><TestsTab doc={DEMO_TESTS} save={yes} data={DEMO_ROWS} benches={{ "PJ903-1": 2, PJ901: 2 }} certifs={{}} canEdit lead sub={sub} onSub={setSub} me={DEMO_ME.email} signApi={null} book={DEMO_BOOK} bookApi={bookApi} askPjs={new Set(["PJ901"])} myName={DEMO_ME.name} /></ArrangeCtx.Provider>; }
 // v337 : la fiche de tests d'un PJ (6 étapes), ouverte directement
-const TestsFiche = () => <TestDialog r={DEMO_ROWS.find(x => x.pj === "PJ903-2")} onClose={no} doc={DEMO_TESTS} testers={testersOf(DEMO_TESTS)} catalog={catalogOf(DEMO_TESTS)} conflicts={[]} commit={yes} certifs={[]} canEdit lead myTester={null} who={DEMO_ME.name} signApi={null} book={DEMO_BOOK} bookApi={bookApi} askPjs={new Set()} />;
+const TestsFiche = ({ step0 }) => <TestDialog step0={step0} r={DEMO_ROWS.find(x => x.pj === "PJ903-2")} onClose={no} doc={DEMO_TESTS} testers={testersOf(DEMO_TESTS)} catalog={catalogOf(DEMO_TESTS)} conflicts={[]} commit={yes} certifs={[]} canEdit lead myTester={null} who={DEMO_ME.name} signApi={null} book={DEMO_BOOK} bookApi={bookApi} askPjs={new Set()} />;
 // v372 : document de la production en mémoire (attribuer, installer, rouvrir se voient ; jamais écrit en base)
 function Turbines({ tab0 = "orc" }) { const [tab, setTab] = useState(tab0), [doc, setDoc] = useState(DEMO_PROD);
   const api = useMemo(() => ({ ...demoApi, put: async (c, id, data) => { setDoc(d => ({ ...d, [c]: { ...(d[c] || {}), [id]: data } })); return true; }, del: async (c, id) => { setDoc(d => { const x = { ...(d[c] || {}) }; delete x[id]; return { ...d, [c]: x }; }); return true; } }), []);
@@ -83,7 +84,7 @@ const DEMO_TRANSPORTS = { at: new Date().toISOString(), etat: "ok", items: { // 
   t4: { name: "PJ905 | Emballeur > Client Corée | 1 colis", url: "https://app.clickup.com", pj: "PJ905", from: "Emballeur", to: "Client Corée", colis: 1, cond: "ORC sur fond bois", poids: 4850, incoterm: "DAP", transporteur: "HEPPNER", mode: "boat", modeEst: true, status: "colis ramasse", statusType: "done", enlReelle: "2026-11-07", livSouhaitee: "2026-12-20", livPrevue: "2026-12-21" },
   t5: { name: "PJ903 | ENOGIA > Client Sud | 3 colis", url: "https://app.clickup.com", pj: "PJ903", from: "ENOGIA", to: "Client Sud", colis: 3, cond: "Palette", poids: 400, incoterm: "DAP", transporteur: "ALL SOLUTIONS", mode: "truck", modeEst: true, urgent: true, status: "colis livre", statusType: "closed", livSouhaitee: "2026-11-17", livReelle: "2026-11-16" } } };
 // v426 : avancement des machines (export du DAF)
-const DEMO_ADV = { map: {}, rows: DEMO_ROWS.map(r => ({ pj: r.pj, nom: r.nomProjet || "", etat: r.etat, ...orcAdvance(r, {}, {}) })) };
+const DEMO_ADV = { map: {}, rows: DEMO_ROWS.map(r => ({ pj: r.pj, nom: (DEMO_META[r.pj] || {}).nomProjet || "", etat: r.etat, ...orcAdvance(r, {}, {}) })) };
 const DEMO_DEM = demandesFor({ comments: DEMO_COMMENTS, rai: { PJ901: { actions: [{ id: "a1", t: "Plaque CE absente", bloq: true, pole: "PROD", who: DEMO_ME.email, at: "2026-11-12", done: "", due: "2026-11-17" }] } }, me: DEMO_ME.email, myName: DEMO_ME.name }).inbox; // v441
 const Accueil = () => <AdvanceCtx.Provider value={DEMO_ADV}><HomeView demandes={DEMO_DEM} savDoc={DEMO_SAV} savDem={DEMO_SAV_DEM} achatsDoc={DEMO_MACH_ACHATS} transports={DEMO_TRANSPORTS} pinOk testsDoc={DEMO_TESTS} data={DEMO_ROWS} comments={DEMO_COMMENTS} myEmail={DEMO_ME.email} myName={DEMO_ME.name} people={DEMO_PEOPLE} unseenChanges={[]} lastImport={null} onOpenPj={no} onGo={no}
   profiles={{ byEmail: {} }} owner cash={false} turbineDoc={null} onOpenCash={null} prodDoc={DEMO_PROD} canProdTurb productionExclusions={{}} plan={null} closurePeriods={[]} saveHomeLayout={null} /></AdvanceCtx.Provider>;
@@ -210,6 +211,7 @@ export const DEMO_PAGES = [
   { id: "calmonth", label: "Calendrier · mois", Render: () => <Calendrier mode0="month" />, expect: [] },
   { id: "comments", label: "Commentaires", Render: Commentaires, expect: ["Papeterie du Nord", "Répondre"] },
   { id: "tests", label: "Tests", Render: Tests, expect: [] },
+  { id: "tests-fiche-rai", label: "Tests · fiche, étape RAI", Render: () => <TestsFiche step0="rai" />, expect: ["Rapport d'acceptation interne", "feu vert du départ"] }, // v443 : « Ouvrir la RAI » de la page Demandes
   { id: "tests-fiche", label: "Tests · fiche", Render: TestsFiche, expect: ["Qui teste ?", "Configuration ORC", "Checklist de tests", "Signature"] },
   { id: "turb-orc", label: "Turbines · besoins", Render: () => <Turbines tab0="orc" />, expect: ["Turbines prêtes · avec roue", "SAV-12"] },
   { id: "turb-prod", label: "Turbines · production", Render: () => <Turbines tab0="prod" />, expect: ["Turbines", "Charge de l'équipe"] },

@@ -333,7 +333,7 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
   // ne peut pas se charger (hors ligne, réseau filtré). Il exporte ce qui est affiché : filtres et tri compris.
   const exportToExcel=async()=>{
     const clean=v=>!v||v==="—"?"":v;
-    const recs=rows.map(r=>{const meta=getPjMeta(r.pj,r);const pv=progress[r.pj];return{pj:r.pj,serie:meta.numSerie||"",projet:clean(meta.nomProjet),pays:clean(meta.pays),chef:clean(meta.chefProjet),gamme:r.gamme||"",etat:r.etat,etatLabel:ETAT_META[r.etat]?.label||r.etat||"",arrivee:r.arrivee,testsDebut:r.tests,testsFin:r.testsFin,finProd:r.finProd,depart:r.depart,drift:r.drift==null?null:r.drift,avancement:pv!=null&&pv!==""&&!isNaN(Number(pv))?Number(pv):null};});
+    const recs=rows.map(r=>{const meta=getPjMeta(r.pj,r);const pv=progress[r.pj];return{pj:r.pj,serie:meta.numSerie||"",projet:clean(meta.nomProjet),pays:clean(meta.pays),chef:clean(meta.chefProjet),gamme:r.gamme||"",etat:r.etat,etatLabel:ETAT_META[r.etat]?.label||r.etat||"",arrivee:r.arrivee,debutProd:r.debutProd,testsDebut:r.tests,testsFin:r.testsFin,finProd:r.finProd,depart:r.depart,drift:r.drift==null?null:r.drift,avancement:pv!=null&&pv!==""&&!isNaN(Number(pv))?Number(pv):null};});
     try{await exportPlanningXlsx(recs);}catch(e){exportSimple();}
   };
   const exportSimple=()=>{

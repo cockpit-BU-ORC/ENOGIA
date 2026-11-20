@@ -18,6 +18,7 @@ export async function exportAdvanceXlsx(rows) {
   ws.addRow([]); const note = ws.addRow({ pj: "Avancement global = KOM 5 % · Design 20 % · Achats et approvisionnements 20 % · Fabrication et assemblage atelier 25 % · FAT 10 % · Livraison et expédition 15 % · MES 5 % ; chaque phase de 0 à 100 %. Extrait du Cockpit BU ORC le " + new Date().toLocaleDateString("fr-FR") + "." });
   note.font = { italic: true, color: { argb: "FF52607A" } };
   ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
+  (await import("./xlPrint")).xlPrint(ws, "Avancement des projets ORC");
   const buf = await wb.xlsx.writeBuffer(), blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "Avancement_projets_ORC_" + new Date().toLocaleDateString("fr-FR").replaceAll("/", "-") + ".xlsx";

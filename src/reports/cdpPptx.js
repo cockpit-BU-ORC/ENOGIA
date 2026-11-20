@@ -44,11 +44,11 @@ function frame(s, { eyebrow, title, page, total, label, right }) {
   if (title) s.addText(title, { x: 1.0, y: 0.2, w: eyebrow ? 8.6 : 11.3, h: 0.55, fontFace: TFONT, fontSize: 26, bold: true, color: C.white, fit: "shrink", margin: 0, valign: "middle" });
   if (eyebrow) s.addText(eyebrow, { x: W - MX - 3.6, y: 0.3, w: 3.6, h: 0.35, align: "right", fontFace: TFONT, fontSize: 15, color: "BFE6E2", margin: 0, valign: "middle", fit: "shrink" });
   if (right) s.addText(right, { x: W - MX - 4.4, y: 0.3, w: 4.4, h: 0.35, align: "right", fontFace: TFONT, fontSize: 15, color: "BFE6E2", margin: 0, valign: "middle", fit: "shrink" });
-  s.addText("ENOGIA · " + (label || "Revue de projets") + " · Confidentiel", { x: MX, y: H - 0.38, w: 8, h: 0.25, fontFace: FONT, fontSize: 8, color: C.faint, margin: 0 });
+  s.addText("ENOGIA · " + (label || "Revue de projets") + " · Confidentiel", { x: MX, y: H - 0.38, w: 8, h: 0.25, fontFace: FONT, fontSize: 9, color: C.faint, margin: 0 });
   if (page) s.addText(String(page) + " / " + String(total), { x: W - MX - 1.5, y: H - 0.38, w: 1.5, h: 0.25, align: "right", fontFace: FONT, fontSize: 9, color: C.navy, margin: 0 });
 }
 // v368 (passe apple-design) : titres de section en casse normale, sans espacement (plus de majuscules espacées), 11 pt
-const cap = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.24, fontFace: FONT, fontSize: 11, bold: true, color: C.navy, margin: 0 });
+const cap = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.24, fontFace: FONT, fontSize: 10.5, bold: true, color: C.navy, margin: 0 });
 const rule = (s, x, y, w) => s.addShape("line", { x, y, w, h: 0, line: { color: C.hair, width: 1 } });
 const heading = (s, t, x, y, w) => { cap(s, t, x, y, w); rule(s, x, y + 0.26, w); };
 
@@ -59,19 +59,19 @@ function coverSlide(pptx, { title, sub, stats, dateLabel }) {
   img(s, "wave", { x: 0, y: 2.45, w: W, h: 3.5 });
   s.addText("Revue de projets – BU ORC", { x: 1.96, y: 1.0, w: 9.41, h: 0.8, align: "center", fontFace: TFONT, fontSize: 36, bold: true, color: C.white, margin: 0, valign: "middle" });
   s.addText(title, { x: 1.96, y: 1.95, w: 9.41, h: 0.9, align: "center", fontFace: TFONT, fontSize: 32, bold: true, color: C.white, fit: "shrink", margin: 0, valign: "middle" });
-  s.addText(sub + (dateLabel ? "  ·  " + dateLabel : ""), { x: 1.96, y: 2.9, w: 9.41, h: 0.35, align: "center", fontFace: FONT, fontSize: 14, bold: true, color: C.white, margin: 0, valign: "middle" });
-  s.addText(stats.slice(1).map(([v, l], i) => ({ text: (i ? "   ·   " : "") + v + " " + l, options: {} })), { x: 1.0, y: 3.35, w: W - 2, h: 0.35, align: "center", fontFace: FONT, fontSize: 12, color: "CFEFEC", margin: 0, valign: "middle" });
+  s.addText(sub + (dateLabel ? "  ·  " + dateLabel : ""), { x: 1.96, y: 2.9, w: 9.41, h: 0.35, align: "center", fontFace: FONT, fontSize: 15, bold: true, color: C.white, margin: 0, valign: "middle" });
+  s.addText(stats.slice(1).map(([v, l], i) => ({ text: (i ? "   ·   " : "") + v + " " + l, options: {} })), { x: 1.0, y: 3.35, w: W - 2, h: 0.35, align: "center", fontFace: FONT, fontSize: 12.5, color: "CFEFEC", margin: 0, valign: "middle" });
   img(s, "logo", { x: 5.46, y: 5.85, w: 2.41, h: 0.83 });
-  s.addText("Micro-turbomachinery for a more sustainable world", { x: 2.65, y: 6.75, w: 8.04, h: 0.4, align: "center", fontFace: FONT, fontSize: 14, italic: true, color: C.white, margin: 0, valign: "middle" });
+  s.addText("Micro-turbomachinery for a more sustainable world", { x: 2.65, y: 6.75, w: 8.04, h: 0.4, align: "center", fontFace: FONT, fontSize: 15, italic: true, color: C.white, margin: 0, valign: "middle" });
   badges(s);
 }
 
 function dividerSlide(pptx, chef, n) {
   const s = pptx.addSlide(); coverBg(s);
   img(s, "wave", { x: 0, y: 3.2, w: W, h: 3.5, transparency: 40 });
-  s.addText("Chef de projet", { x: 1.96, y: 1.9, w: 9.41, h: 0.35, align: "center", fontFace: FONT, fontSize: 14, color: C.brass, margin: 0 });
+  s.addText("Chef de projet", { x: 1.96, y: 1.9, w: 9.41, h: 0.35, align: "center", fontFace: FONT, fontSize: 15, color: C.brass, margin: 0 });
   s.addText(chef, { x: 1.96, y: 2.3, w: 9.41, h: 0.9, align: "center", fontFace: TFONT, fontSize: 38, bold: true, color: C.white, fit: "shrink", margin: 0, valign: "middle" });
-  s.addText(n + " projet" + (n > 1 ? "s" : ""), { x: 1.96, y: 3.25, w: 9.41, h: 0.4, align: "center", fontFace: FONT, fontSize: 16, color: "CFEFEC", margin: 0 });
+  s.addText(n + " projet" + (n > 1 ? "s" : ""), { x: 1.96, y: 3.25, w: 9.41, h: 0.4, align: "center", fontFace: FONT, fontSize: 15, color: "CFEFEC", margin: 0 });
   img(s, "logo", { x: 5.46, y: 5.85, w: 2.41, h: 0.83 }); badges(s);
 }
 
@@ -94,23 +94,23 @@ function summarySlides(pptx, items, ctx) {
   for (let p = 0; p < pages; p++) {
     const s = pptx.addSlide(); const part = items.slice(p * PER, (p + 1) * PER);
     frame(s, { eyebrow: ctx.chef, title: "Synthèse des projets" + (pages > 1 ? " (" + (p + 1) + "/" + pages + ")" : ""), page: ctx.page(), total: ctx.total, label: ctx.label });
-    const hdr = ["PJ", "Projet", "Pays", "État", "Montant", "Avanc. global", "Départ prévu", "Dérive initial", "Écart MaD ORC", "Statut", "Retard déclaré"].map(t => ({ text: t, options: { bold: true, color: C.white, fontSize: 9.5, fontFace: FONT, fill: { color: C.navy }, align: "left", valign: "middle" } }));
+    const hdr = ["PJ", "Projet", "Pays", "État", "Montant", "Avanc. global", "Départ prévu", "Dérive initial", "Écart MaD ORC", "Statut", "Retard déclaré"].map(t => ({ text: t, options: { bold: true, color: C.white, fontSize: 9, fontFace: FONT, fill: { color: C.navy }, align: "left", valign: "middle" } }));
     const rows = [hdr];
     part.forEach((i, qi) => {
       const band = { color: C.white }; // v346 (audit taste) : plus de lignes zébrées, filets seuls
       const cell = (text, o = {}) => ({ text, options: { fontFace: FONT, fontSize: 10.5, color: C.ink, valign: "middle", fill: band, ...o } });
       rows.push([
-        cell(i.pj, { bold: true, color: C.navy }), cell(clip(i.nom, 28)), cell(i.pays && i.pays !== "—" ? clip(i.pays, 14) : "—", { fontSize: 9.5 }), cell(i.etatLabel, { fontSize: 9.5, color: C.ink2 }),
+        cell(i.pj, { bold: true, color: C.navy }), cell(clip(i.nom, 28)), cell(i.pays && i.pays !== "—" ? clip(i.pays, 14) : "—", { fontSize: 9 }), cell(i.etatLabel, { fontSize: 9, color: C.ink2 }),
         cell(i.montant ? eur(i.montant) : "—", { bold: true, align: "right" }),
         cell(i.global == null ? "—" : i.global + " %", { bold: true }), cell(fd(i.dep)), cell(sg(i.drift), { bold: true, color: dcol(i.drift) }), cell(sg(i.ecart), { bold: true, color: dcol(i.ecart) }),
-        { text: FEU_NAMES.map(([k]) => ({ text: "●", options: { color: FEU[i.feux[k]] || C.hair, fontSize: 13, fontFace: FONT } })), options: { valign: "middle", fill: band } },
+        { text: FEU_NAMES.map(([k]) => ({ text: "●", options: { color: FEU[i.feux[k]] || C.hair, fontSize: 12.5, fontFace: FONT } })), options: { valign: "middle", fill: band } },
         cell(i.totalDelay > 0 ? i.totalDelay + " j" : "—", { color: i.totalDelay > 0 ? C.red : C.mute, bold: i.totalDelay > 0 }),
       ]);
     });
     s.addTable(rows, { x: MX, y: 1.3, w: W - 2 * MX, colW: [0.85, 2.35, 1.0, 1.35, 1.15, 0.85, 1.1, 0.85, 0.85, 0.85, 1.13], rowH: 0.5, border: { type: "solid", pt: 0.5, color: C.hair }, margin: [0.03, 0.08, 0.03, 0.08] });
     const sumM = part.reduce((a, i) => a + (i.montant || 0), 0);
     if (sumM) s.addText("Montant cumulé" + (pages > 1 ? " de cette page" : "") + " (" + part.filter(i => i.montant).length + " projet" + (part.filter(i => i.montant).length > 1 ? "s" : "") + ") : " + eur(sumM), { x: MX, y: 1.3 + 0.5 * (part.length + 1) + 0.08, w: W - 2 * MX, h: 0.28, align: "right", fontFace: FONT, bold: true, fontSize: 10.5, color: C.navy, margin: 0 });
-    s.addText("Statut : ● Planning  ● Cash in  ● Risques  ● Client — vert bon · jaune vigilance · rouge à risque · gris non évalué. MaD ORC = fin contractuelle (hors transport vers le site client) ; écart = départ prévu − MaD ORC.", { x: MX, y: H - 0.75, w: W - 2 * MX, h: 0.3, fontFace: FONT, fontSize: 8.5, color: C.mute, margin: 0 });
+    s.addText("Statut : ● Planning  ● Cash in  ● Risques  ● Client — vert bon · jaune vigilance · rouge à risque · gris non évalué. MaD ORC = fin contractuelle (hors transport vers le site client) ; écart = départ prévu − MaD ORC.", { x: MX, y: H - 0.75, w: W - 2 * MX, h: 0.3, fontFace: FONT, fontSize: 9, color: C.mute, margin: 0 });
   }
 }
 
@@ -118,21 +118,21 @@ function changesSlide(pptx, items, ctx) {
   const ch = items.filter(i => i.change);
   const s = pptx.addSlide();
   frame(s, { eyebrow: ctx.chef, title: "Modifications depuis la dernière mise à jour", page: ctx.page(), total: ctx.total, label: ctx.label });
-  s.addText("Import du " + ctx.lastChange.when + " comparé à la version précédente", { x: MX, y: 1.05, w: 10, h: 0.3, fontFace: FONT, fontSize: 12, color: C.mute, margin: 0 });
+  s.addText("Import du " + ctx.lastChange.when + " comparé à la version précédente", { x: MX, y: 1.05, w: 10, h: 0.3, fontFace: FONT, fontSize: 12.5, color: C.mute, margin: 0 });
   if (!ch.length) { s.addText("Aucun changement sur vos projets lors de la dernière mise à jour.", { x: MX, y: 1.8, w: 10, h: 0.5, fontFace: FONT, fontSize: 18, color: C.green, bold: true, margin: 0 }); return; }
-  const rows = [[{ text: "PJ", options: { bold: true, color: C.white, fontSize: 9.5, fontFace: FONT, fill: { color: C.navy } } }, { text: "Projet", options: { bold: true, color: C.white, fontSize: 9.5, fontFace: FONT, fill: { color: C.navy } } }, { text: "Ce qui a bougé", options: { bold: true, color: C.white, fontSize: 9.5, fontFace: FONT, fill: { color: C.navy } } }]];
+  const rows = [[{ text: "PJ", options: { bold: true, color: C.white, fontSize: 9, fontFace: FONT, fill: { color: C.navy } } }, { text: "Projet", options: { bold: true, color: C.white, fontSize: 9, fontFace: FONT, fill: { color: C.navy } } }, { text: "Ce qui a bougé", options: { bold: true, color: C.white, fontSize: 9, fontFace: FONT, fill: { color: C.navy } } }]];
   ch.slice(0, 11).forEach((i, qi) => {
     const c = i.change; const runs = []; const band = { color: C.white }; // v346 (audit taste) : plus de lignes zébrées, filets seuls
     if (c.isNew) runs.push({ text: "Nouveau PJ dans cette version", options: { color: C.amber, bold: true, fontSize: 10.5 } });
     Object.entries(c.d || {}).forEach(([f, v], k) => {
       runs.push({ text: (k ? "   ·   " : "") + FIELD_LABEL[f] + " " + (v.delta == null ? (v.to ? "défini" : "retiré") : sg(v.delta)), options: { color: v.delta == null ? C.amber : dcol(v.delta), bold: true, fontSize: 10.5 } });
-      runs.push({ text: " (" + fdm(v.from) + " → " + fdm(v.to) + ")", options: { color: C.mute, fontSize: 9.5 } });
+      runs.push({ text: " (" + fdm(v.from) + " → " + fdm(v.to) + ")", options: { color: C.mute, fontSize: 9 } });
     });
-    if (c.hours && c.hours.at) runs.push({ text: "   ·   Heures atelier " + c.hours.at.from + " → " + c.hours.at.to + " h", options: { color: C.ink2, fontSize: 10 } });
+    if (c.hours && c.hours.at) runs.push({ text: "   ·   Heures atelier " + c.hours.at.from + " → " + c.hours.at.to + " h", options: { color: C.ink2, fontSize: 10.5 } });
     rows.push([{ text: i.pj, options: { bold: true, color: C.navy, fontSize: 10.5, fill: band } }, { text: clip(i.nom, 28), options: { fontSize: 10.5, fill: band } }, { text: runs, options: { valign: "middle", fill: band } }]);
   });
   s.addTable(rows, { x: MX, y: 1.5, w: W - 2 * MX, colW: [1.1, 2.7, 8.53], rowH: 0.42, fontFace: FONT, color: C.ink, border: { type: "solid", pt: 0.5, color: C.hair }, margin: [0.03, 0.08, 0.03, 0.08], valign: "middle" });
-  if (ch.length > 11) s.addText("… et " + (ch.length - 11) + " autre(s) PJ : voir l'onglet Modifications de l'application.", { x: MX, y: H - 0.8, w: 10, h: 0.3, fontFace: FONT, fontSize: 10, color: C.mute, margin: 0 });
+  if (ch.length > 11) s.addText("… et " + (ch.length - 11) + " autre(s) PJ : voir l'onglet Modifications de l'application.", { x: MX, y: H - 0.8, w: 10, h: 0.3, fontFace: FONT, fontSize: 10.5, color: C.mute, margin: 0 });
 }
 
 // ══ Diapositives d'un PJ : reproduisent la fiche synthèse du site (mêmes sections, même ordre, mêmes codes couleur) ══
@@ -163,7 +163,7 @@ const needsThird = i => (i.delayList || []).length > 0 || (i.comments || []).len
 const needsFin = i => !!i.fin && (i.fin.base != null || !!i.fin.pen || !!i.fin.livrContr || !!i.fin.livrPrevue || i.fin.certs.length > 0);
 export const slidesForPj = i => 2 + (needsFin(i) ? 1 : 0) + (needsThird(i) ? Math.max(1, commentPages(i).length) : 0) + (needsFull(i) ? 1 : 0);
 
-const sec = (s, t, x, y, w, right, rcol) => { heading(s, t, x, y, w); if (right) s.addText(right, { x: x + w * 0.3, y, w: w * 0.7, h: 0.22, align: "right", fontFace: FONT, fontSize: 8.5, bold: !!rcol, color: rcol || C.faint, margin: 0 }); };
+const sec = (s, t, x, y, w, right, rcol) => { heading(s, t, x, y, w); if (right) s.addText(right, { x: x + w * 0.3, y, w: w * 0.7, h: 0.22, align: "right", fontFace: FONT, fontSize: 9, bold: !!rcol, color: rcol || C.faint, margin: 0 }); };
 const noteBox = (s, x, y, w, h, text, o = {}) => {
   const col = o.color || C.brass;
   s.addShape("rect", { x, y, w, h, fill: { color: o.fill || BRASS_T }, line: { color: o.fill || BRASS_T, width: 0 } });
@@ -179,7 +179,7 @@ const ring = (pptx, s, x, y, d, pct, col, label) => {
 };
 const checkGlyph = (s, x, y, done, col) => {
   s.addShape("roundRect", { x, y, w: 0.16, h: 0.16, fill: { color: done ? C.green : C.white }, line: { color: done ? C.green : col, width: 1.25 }, rectRadius: 0.03 });
-  if (done) s.addText("✓", { x, y, w: 0.16, h: 0.16, align: "center", valign: "middle", fontFace: FONT, fontSize: 8, bold: true, color: C.white, margin: 0 });
+  if (done) s.addText("✓", { x, y, w: 0.16, h: 0.16, align: "center", valign: "middle", fontFace: FONT, fontSize: 9, bold: true, color: C.white, margin: 0 });
 };
 
 function pjHeader(s, i, ctx, k, n) {
@@ -188,12 +188,12 @@ function pjHeader(s, i, ctx, k, n) {
   const ec = hx(i.etatColor || "8A9199");
   s.addShape("roundRect", { x: MX, y: 1.04, w: 1.75, h: 0.25, fill: { color: C.white }, line: { color: ec, width: 1 }, rectRadius: 0.12 });
   s.addShape("ellipse", { x: MX + 0.1, y: 1.11, w: 0.1, h: 0.1, fill: { color: ec }, line: { color: ec, width: 0 } });
-  s.addText(i.etatLabel, { x: MX + 0.26, y: 1.04, w: 1.45, h: 0.25, fontFace: FONT, fontSize: 9.5, bold: true, color: C.navy, margin: 0, valign: "middle", fit: "shrink" });
+  s.addText(i.etatLabel, { x: MX + 0.26, y: 1.04, w: 1.45, h: 0.25, fontFace: FONT, fontSize: 9, bold: true, color: C.navy, margin: 0, valign: "middle", fit: "shrink" });
   const hasChef = i.chef && i.chef !== "Sans chef de projet", hasPays = i.pays && i.pays !== "—";
   s.addText([{ text: hasChef ? i.chef : "", options: { color: C.navy, bold: true } }, { text: hasChef && i.epcChef ? "  (chef EPC : " + i.epcChef + ")" : "", options: { color: C.ink2 } }, { text: (hasChef && hasPays ? "     " : "") + (hasPays ? i.pays : ""), options: { color: C.ink2 } }, { text: "     " + (i.presence ? "Présence aux tests : " + i.presence : "Pas de présence aux tests"), options: { color: C.faint } }, ...(i.fin && i.fin.certs.length ? [{ text: "     Certification machine : " + i.fin.certs.map(c => c.name).join(", "), options: { color: C.navy2, bold: true } }] : [])], { x: MX + 1.95, y: 1.04, w: 7.4, h: 0.25, fontFace: FONT, fontSize: 10.5, margin: 0, valign: "middle", fit: "shrink" });
   const w = worstOf(i.feux);
-  if (w) { s.addShape("roundRect", { x: W - MX - 2.3, y: 1.02, w: 2.3, h: 0.3, fill: { color: LEVEL_T[w] }, line: { color: LEVEL_T[w], width: 0 }, rectRadius: 0.15 }); s.addShape("ellipse", { x: W - MX - 2.2, y: 1.11, w: 0.12, h: 0.12, fill: { color: FEU[w] }, line: { color: FEU[w], width: 0 } }); s.addText("Statut global : " + LEVEL[w], { x: W - MX - 2.02, y: 1.02, w: 1.95, h: 0.3, fontFace: FONT, fontSize: 10, bold: true, color: FEU[w], margin: 0, valign: "middle" }); }
-  if (n > 1) s.addText("Fiche " + k + " / " + n, { x: W - MX - 4.6, y: 1.04, w: 2.2, h: 0.25, align: "right", fontFace: FONT, fontSize: 8.5, color: C.faint, margin: 0, valign: "middle" });
+  if (w) { s.addShape("roundRect", { x: W - MX - 2.3, y: 1.02, w: 2.3, h: 0.3, fill: { color: LEVEL_T[w] }, line: { color: LEVEL_T[w], width: 0 }, rectRadius: 0.15 }); s.addShape("ellipse", { x: W - MX - 2.2, y: 1.11, w: 0.12, h: 0.12, fill: { color: FEU[w] }, line: { color: FEU[w], width: 0 } }); s.addText("Statut global : " + LEVEL[w], { x: W - MX - 2.02, y: 1.02, w: 1.95, h: 0.3, fontFace: FONT, fontSize: 10.5, bold: true, color: FEU[w], margin: 0, valign: "middle" }); }
+  if (n > 1) s.addText("Fiche " + k + " / " + n, { x: W - MX - 4.6, y: 1.04, w: 2.2, h: 0.25, align: "right", fontFace: FONT, fontSize: 9, color: C.faint, margin: 0, valign: "middle" });
 }
 
 // ── 1 : identité, commentaire général, statut global, indicateurs clés, jalons ──
@@ -222,14 +222,14 @@ function pjSlide1(pptx, i, ctx) {
   // v146.12 : zones de commentaire dimensionnées sur le texte réel (jamais de débordement). On cherche le plus grand plafond de lignes
   // [commentaire général, feux, indicateurs] pour lequel la diapositive tient ; au-delà, le texte est abrégé par « … ».
   const SZ_N = NOTE_SZ, SZ_G = GEN_SZ, L = layout1(i);
-  if (L.g.cut || L.f.some(x => x.cut) || L.kk.some(x => x.cut)) s.addText("Textes abrégés ici : repris en entier en fin de fiche", { x: W - MX - 5, y: H - 0.38, w: 3.4, h: 0.25, align: "right", fontFace: FONT, fontSize: 8.5, italic: true, color: C.faint, margin: 0 });
+  if (L.g.cut || L.f.some(x => x.cut) || L.kk.some(x => x.cut)) s.addText("Textes abrégés ici : repris en entier en fin de fiche", { x: W - MX - 5, y: H - 0.38, w: 3.4, h: 0.25, align: "right", fontFace: FONT, fontSize: 9, italic: true, color: C.faint, margin: 0 });
   if (L.g.h) { sec(s, "Commentaire général", MX, y, FW); noteBox(s, MX, y + 0.34, FW, L.g.h, L.g.text, { size: SZ_G }); y += 0.34 + L.g.h + 0.1; }
   // Statut global
   sec(s, "Statut global", MX, y, FW, i.feuxAt ? "évalué le " + fd(i.feuxAt) : "non évalué");
   FEU_NAMES.forEach(([k], q) => {
     const x = MX + q * (cw + 0.15), ty = y + 0.34, lv = i.feux[k] || null;
     tile(s, x, ty, cw, L.tf); capT(s, FEU_LABEL[k], x + 0.12, ty + 0.08, cw - 0.2);
-    s.addText(lv ? LEVEL[lv] : "Non évalué", { x: x + 0.12, y: ty + 0.26, w: cw - 1.0, h: 0.26, fontFace: FONT, fontSize: 13, bold: true, color: lv ? FEU[lv] : C.faint, margin: 0, valign: "middle" });
+    s.addText(lv ? LEVEL[lv] : "Non évalué", { x: x + 0.12, y: ty + 0.26, w: cw - 1.0, h: 0.26, fontFace: FONT, fontSize: 12.5, bold: true, color: lv ? FEU[lv] : C.faint, margin: 0, valign: "middle" });
     ["red", "yellow", "green"].forEach((l, o) => { const ox = x + cw - 0.2 - (2 - o) * 0.22; s.addShape("ellipse", { x: ox - 0.15, y: ty + 0.31, w: 0.16, h: 0.16, fill: { color: lv === l ? FEU[l] : C.white }, line: { color: FEU[l], width: 1.25 } }); });
     if (L.f[q].h) noteBox(s, x + 0.1, ty + 0.56, cw - 0.2, L.nf, L.f[q].text, { size: SZ_N });
   });
@@ -270,16 +270,16 @@ function pjSlide1(pptx, i, ctx) {
     const past = v && v <= todayD, prevV = q > 0 ? dd(i[ms[q - 1][1]]) : null;
     const next = !past && v && (q === 0 || (prevV && prevV <= todayD));
     s.addShape("ellipse", { x: cx - 0.09, y: ly - 0.09, w: 0.18, h: 0.18, fill: { color: past ? C.navy2 : C.white }, line: { color: past ? C.navy2 : next ? C.brass : v ? C.faint : C.hair, width: next ? 2.5 : 1.5 } });
-    if (past) s.addText("✓", { x: cx - 0.09, y: ly - 0.09, w: 0.18, h: 0.18, align: "center", valign: "middle", fontFace: FONT, fontSize: 8, bold: true, color: C.white, margin: 0 });
+    if (past) s.addText("✓", { x: cx - 0.09, y: ly - 0.09, w: 0.18, h: 0.18, align: "center", valign: "middle", fontFace: FONT, fontSize: 9, bold: true, color: C.white, margin: 0 });
     s.addText(lab, { x: cx - colw / 2, y: ly + 0.13, w: colw, h: 0.18, align: "center", fontFace: FONT, fontSize: 9, color: C.mute, margin: 0 });
-    s.addText(fd(i[k]), { x: cx - colw / 2, y: ly + 0.3, w: colw, h: 0.28, align: "center", fontFace: FONT, fontSize: 14, bold: true, color: C.ink, margin: 0 });
+    s.addText(fd(i[k]), { x: cx - colw / 2, y: ly + 0.3, w: colw, h: 0.28, align: "center", fontFace: FONT, fontSize: 15, bold: true, color: C.ink, margin: 0 });
     let sub = "";
     if (k === "tests" && i.testsFin) sub = "→ " + fd(i.testsFin);
-    if (sub) s.addText(sub, { x: cx - colw / 2, y: ly + 0.57, w: colw, h: 0.16, align: "center", fontFace: FONT, fontSize: 8.5, color: C.faint, margin: 0 });
+    if (sub) s.addText(sub, { x: cx - colw / 2, y: ly + 0.57, w: colw, h: 0.16, align: "center", fontFace: FONT, fontSize: 9, color: C.faint, margin: 0 });
     const by = ly + (sub ? 0.74 : 0.6);
     if (delta === 0) s.addText("conforme", { x: cx - colw / 2, y: by, w: colw, h: 0.2, align: "center", fontFace: FONT, fontSize: 9, bold: true, color: C.green, margin: 0 });
     else if (delta != null) {
-      s.addText(fd(iv), { x: cx - 1.0, y: by, w: 0.95, h: 0.2, align: "right", fontFace: FONT, fontSize: 8.5, color: C.faint, strike: "sngStrike", margin: 0 });
+      s.addText(fd(iv), { x: cx - 1.0, y: by, w: 0.95, h: 0.2, align: "right", fontFace: FONT, fontSize: 9, color: C.faint, strike: "sngStrike", margin: 0 });
       s.addShape("roundRect", { x: cx + 0.03, y: by, w: 0.62, h: 0.2, fill: { color: delta > 0 ? RED_T : GREEN_T }, line: { color: delta > 0 ? RED_T : GREEN_T, width: 0 }, rectRadius: 0.1 });
       s.addText(sg(delta), { x: cx + 0.03, y: by, w: 0.62, h: 0.2, align: "center", valign: "middle", fontFace: FONT, fontSize: 9, bold: true, color: delta > 0 ? C.red : C.green, margin: 0 });
     }
@@ -326,7 +326,7 @@ function pjSlide2(pptx, i, ctx) {
     const x = LX + q * fw, late = q === 3 ? i.ecart > 0 : q === 4 ? i.ecart > 0 : false;
     s.addText(lab, { x, y: y + 0.34, w: fw - 0.05, h: 0.17, fontFace: FONT, fontSize: 9, color: C.mute, margin: 0, fit: "shrink" });
     s.addText(v, { x, y: y + 0.52, w: fw - 0.05, h: 0.28, fontFace: FONT, fontSize: 12.5, bold: true, color: late ? C.red : (q === 4 && i.ecart != null ? C.green : C.ink), margin: 0, fit: "shrink" });
-    s.addText(sub, { x, y: y + 0.8, w: fw - 0.05, h: 0.16, fontFace: FONT, fontSize: 8.5, color: C.faint, margin: 0, fit: "shrink" });
+    s.addText(sub, { x, y: y + 0.8, w: fw - 0.05, h: 0.16, fontFace: FONT, fontSize: 9, color: C.faint, margin: 0, fit: "shrink" });
   });
   // Frise T0 → MaD ORC → fin projetée (+ aujourd'hui)
   const t0 = dd(i.t0) || dd(i.arrivee), tf = dd(i.tf), dep = dd(i.dep), today = new Date(new Date().toDateString());
@@ -340,7 +340,7 @@ function pjSlide2(pptx, i, ctx) {
     if (b != null && c != null && c > b) s.addShape("roundRect", { x: bx + bw * b, y: by, w: bw * (c - b), h: 0.09, fill: { color: C.red }, line: { color: C.red, width: 0 }, rectRadius: 0.04 });
     const lab = (p, text, col, above) => { if (p == null) return; const x = bx + bw * p, lw = 0.9, lx = Math.max(LX, Math.min(LX + LW - lw, x - lw / 2));
       s.addShape("rect", { x: x - 0.01, y: above ? by - 0.17 : by - 0.03, w: 0.02, h: above ? 0.26 : 0.2, fill: { color: col }, line: { color: col, width: 0 } });
-      s.addText(text, { x: lx, y: above ? by - 0.37 : by + 0.18, w: lw, h: 0.18, align: x - lw / 2 < LX ? "left" : x + lw / 2 > LX + LW ? "right" : "center", fontFace: FONT, fontSize: 8.5, bold: true, color: col, margin: 0 }); };
+      s.addText(text, { x: lx, y: above ? by - 0.37 : by + 0.18, w: lw, h: 0.18, align: x - lw / 2 < LX ? "left" : x + lw / 2 > LX + LW ? "right" : "center", fontFace: FONT, fontSize: 9, bold: true, color: col, margin: 0 }); };
     lab(a, "T0", TEAL, false); lab(b, "MaD ORC", C.navy2, true); lab(c, i.etat === "SHIPPED" ? "Tf final" : "Fin proj.", i.ecart > 0 ? C.red : C.ink2, false);
     if (t != null) s.addShape("ellipse", { x: bx + bw * t - 0.065, y: by - 0.02, w: 0.13, h: 0.13, fill: { color: C.white }, line: { color: EMBER, width: 2 } });
     y += 1.95;
@@ -360,14 +360,14 @@ function pjSlide2(pptx, i, ctx) {
   s.addShape("roundRect", { x: RX, y: ry + 0.36, w: RW, h: 0.07, fill: { color: C.hair }, line: { color: C.hair, width: 0 }, rectRadius: 0.03 });
   if (cpct > 0) s.addShape("roundRect", { x: RX, y: ry + 0.36, w: Math.max(0.08, RW * cpct / 100), h: 0.07, fill: { color: cpct >= 100 ? C.green : cpct >= 50 ? TEAL : C.amber }, line: { color: C.hair, width: 0 }, rectRadius: 0.03 });
   const th = (t, k) => ({ text: t, options: { fontSize: 9, color: k ? STEP_C[k] : C.mute, align: k ? "center" : "left", fill: { color: C.white }, fontFace: FONT } });
-  const tick = (v, k) => ({ text: v ? "✓" : "", options: { align: "center", fontFace: FONT, fontSize: 10, bold: true, color: C.white, fill: { color: v ? STEP_C[k] : C.white } } });
+  const tick = (v, k) => ({ text: v ? "✓" : "", options: { align: "center", fontFace: FONT, fontSize: 10.5, bold: true, color: C.white, fill: { color: v ? STEP_C[k] : C.white } } });
   const comps = i.comps || [], MAXC = 7;
   const crow = [[th("Composant"), th("Design", "des"), th("PO", "cmd"), th("Réceptionné", "inst")]];
-  comps.slice(0, MAXC).forEach(c => crow.push([{ text: clip(c.label, 30), options: { fontFace: FONT, fontSize: 10, color: C.ink } }, tick(c.des, "des"), tick(c.cmd, "cmd"), tick(c.inst, "inst")]));
-  if (!comps.length) crow.push([{ text: "Aucun composant saisi", options: { fontFace: FONT, fontSize: 9.5, color: C.faint, colspan: 4 } }]);
+  comps.slice(0, MAXC).forEach(c => crow.push([{ text: clip(c.label, 30), options: { fontFace: FONT, fontSize: 10.5, color: C.ink } }, tick(c.des, "des"), tick(c.cmd, "cmd"), tick(c.inst, "inst")]));
+  if (!comps.length) crow.push([{ text: "Aucun composant saisi", options: { fontFace: FONT, fontSize: 9, color: C.faint, colspan: 4 } }]);
   s.addTable(crow, { x: RX, y: ry + 0.52, w: RW, colW: [RW - 2.95, 0.7, 0.7, 1.55], rowH: 0.235, border: { type: "solid", pt: 0.5, color: C.hair }, margin: [0.01, 0.06, 0.01, 0.06], valign: "middle" });
   ry += 0.52 + (crow.length) * 0.235 + 0.08;
-  if (comps.length > MAXC) { s.addText("+ " + (comps.length - MAXC) + " autre(s) composant(s) dans la fiche", { x: RX, y: ry, w: RW, h: 0.18, fontFace: FONT, fontSize: 8.5, color: C.mute, margin: 0 }); ry += 0.2; }
+  if (comps.length > MAXC) { s.addText("+ " + (comps.length - MAXC) + " autre(s) composant(s) dans la fiche", { x: RX, y: ry, w: RW, h: 0.18, fontFace: FONT, fontSize: 9, color: C.mute, margin: 0 }); ry += 0.2; }
   ry += 0.1;
   // Jalons de paiement
   // V146.1 : jalons du Cash in (montants réels) — les retards (rouge) et échéances proches (orange) passent en tête, les payés en dernier
@@ -377,18 +377,18 @@ function pjSlide2(pptx, i, ctx) {
   sec(s, "Jalons de paiement", RX, ry, RW, pay.length ? pay.filter(p => p.done).length + "/" + pay.length + (ppct != null ? " · " + ppct + " %" : "") + (linkedPay ? " · " + eur(paidAmt) : i.montant && ppct != null ? " · " + eur(i.montant * ppct / 100) : "") : "aucun jalon");
   if (pay.length) { s.addShape("roundRect", { x: RX, y: ry + 0.36, w: RW, h: 0.07, fill: { color: C.hair }, line: { color: C.hair, width: 0 }, rectRadius: 0.03 }); if (ppct > 0) s.addShape("roundRect", { x: RX, y: ry + 0.36, w: Math.max(0.08, RW * ppct / 100), h: 0.07, fill: { color: ppct >= 100 ? C.green : TEAL }, line: { color: C.hair, width: 0 }, rectRadius: 0.03 }); }
   let py = ry + 0.52;
-  if (!pay.length) { s.addText("Aucun jalon de paiement saisi.", { x: RX, y: py - 0.08, w: RW, h: 0.24, fontFace: FONT, fontSize: 10, color: C.faint, margin: 0 }); py += 0.2; }
+  if (!pay.length) { s.addText("Aucun jalon de paiement saisi.", { x: RX, y: py - 0.08, w: RW, h: 0.24, fontFace: FONT, fontSize: 10.5, color: C.faint, margin: 0 }); py += 0.2; }
   pay.slice(0, MAXP).forEach((p, q) => {
     const yy = py + q * 0.29;
     const late = !p.done && p.tone === "late", warn = !p.done && p.tone === "warn", fillP = p.done ? GREEN_T : late ? RED_T : warn ? AMBER_T : C.wash, inkP = late ? C.red : warn ? "9A6700" : C.mute;
     s.addShape("rect", { x: RX, y: yy, w: RW, h: 0.26, fill: { color: fillP }, line: { color: fillP, width: 0 } });
     checkGlyph(s, RX + 0.1, yy + 0.05, p.done, late ? C.red : warn ? C.amber : C.faint);
     s.addText(clip(p.label + (p.shared ? " · commun à " + p.sharedN + " mach." : "") + (late && p.retard ? " · " + p.retard + " j de retard" : ""), 40), { x: RX + 0.34, y: yy, w: RW - 2.3, h: 0.26, fontFace: FONT, fontSize: 10.5, bold: true, color: C.ink, margin: 0, valign: "middle", fit: "shrink" });
-    s.addText(p.pct != null && p.pct !== "" ? p.pct + " %" : "", { x: RX + RW - 1.95, y: yy, w: 0.55, h: 0.26, align: "right", fontFace: FONT, fontSize: 9.5, color: C.mute, margin: 0, valign: "middle" });
-    s.addText(p.linked ? eur(p.montant) : i.montant && p.pct ? eur(i.montant * Number(p.pct) / 100) : (p.done && p.doneAt ? fdm(p.doneAt) : ""), { x: RX + RW - 1.35, y: yy, w: 1.3, h: 0.26, align: "right", fontFace: FONT, fontSize: 9.5, bold: true, color: p.done ? C.green : inkP, margin: 0, valign: "middle" });
+    s.addText(p.pct != null && p.pct !== "" ? p.pct + " %" : "", { x: RX + RW - 1.95, y: yy, w: 0.55, h: 0.26, align: "right", fontFace: FONT, fontSize: 9, color: C.mute, margin: 0, valign: "middle" });
+    s.addText(p.linked ? eur(p.montant) : i.montant && p.pct ? eur(i.montant * Number(p.pct) / 100) : (p.done && p.doneAt ? fdm(p.doneAt) : ""), { x: RX + RW - 1.35, y: yy, w: 1.3, h: 0.26, align: "right", fontFace: FONT, fontSize: 9, bold: true, color: p.done ? C.green : inkP, margin: 0, valign: "middle" });
   });
   py += Math.min(pay.length, MAXP) * 0.29;
-  if (pay.length > MAXP) { s.addText("+ " + (pay.length - MAXP) + " autre(s) jalon(s) dans la fiche", { x: RX, y: py, w: RW, h: 0.18, fontFace: FONT, fontSize: 8.5, color: C.mute, margin: 0 }); py += 0.2; }
+  if (pay.length > MAXP) { s.addText("+ " + (pay.length - MAXP) + " autre(s) jalon(s) dans la fiche", { x: RX, y: py, w: RW, h: 0.18, fontFace: FONT, fontSize: 9, color: C.mute, margin: 0 }); py += 0.2; }
   py += 0.14;
   // Depuis la dernière mise à jour
   sec(s, "Depuis la dernière mise à jour", RX, py, RW);
@@ -400,7 +400,7 @@ function pjSlide2(pptx, i, ctx) {
     if (ch.hours && ch.hours.at) runs.push({ text: "Heures atelier " + ch.hours.at.from + " → " + ch.hours.at.to + " h", options: { color: C.ink2, bold: true, breakLine: true } });
     if (ch.hours && ch.hours.au) runs.push({ text: "Heures autom " + ch.hours.au.from + " → " + ch.hours.au.to + " h", options: { color: C.ink2, bold: true, breakLine: true } });
   }
-  s.addText(runs, { x: RX, y: py + 0.34, w: RW, h: Math.max(0.3, H - 0.5 - (py + 0.34)), fontFace: FONT, fontSize: 9.5, margin: 0, valign: "top", fit: "shrink" });
+  s.addText(runs, { x: RX, y: py + 0.34, w: RW, h: Math.max(0.3, H - 0.5 - (py + 0.34)), fontFace: FONT, fontSize: 9, margin: 0, valign: "top", fit: "shrink" });
 }
 
 // ── 3 : finance & contrat — prix de la fiche, livraison, pénalités, certification, fiches du PJ ──
@@ -420,8 +420,8 @@ function pjSlideFin(pptx, i, ctx) {
     const x = LX + q * (tw + 0.12);
     tile(s, x, y + 0.38, tw, 0.95);
     capT(s, lab, x + 0.12, y + 0.47, tw - 0.2);
-    s.addText(v, { x: x + 0.12, y: y + 0.7, w: tw - 0.2, h: 0.32, fontFace: FONT, fontSize: 14, bold: true, color: col, margin: 0, fit: "shrink" });
-    s.addText(sub, { x: x + 0.12, y: y + 1.04, w: tw - 0.2, h: 0.2, fontFace: FONT, fontSize: 8.5, color: C.faint, margin: 0, fit: "shrink" });
+    s.addText(v, { x: x + 0.12, y: y + 0.7, w: tw - 0.2, h: 0.32, fontFace: FONT, fontSize: 15, bold: true, color: col, margin: 0, fit: "shrink" });
+    s.addText(sub, { x: x + 0.12, y: y + 1.04, w: tw - 0.2, h: 0.2, fontFace: FONT, fontSize: 9, color: C.faint, margin: 0, fit: "shrink" });
   });
   y += 1.6;
   // Pénalités
@@ -429,10 +429,10 @@ function pjSlideFin(pptx, i, ctx) {
   if (!pen) s.addText("Aucune condition de pénalité sur cette fiche.", { x: LX, y: y + 0.42, w: LW, h: 0.3, fontFace: FONT, fontSize: 10.5, color: C.faint, margin: 0 });
   else {
     checkGlyph(s, LX, y + 0.43, pen.actif, C.faint);
-    s.addText("Pénalités activées par le client", { x: LX + 0.26, y: y + 0.4, w: 3.2, h: 0.22, fontFace: FONT, fontSize: 10, bold: true, color: pen.actif ? C.green : C.mute, margin: 0, valign: "middle" });
+    s.addText("Pénalités activées par le client", { x: LX + 0.26, y: y + 0.4, w: 3.2, h: 0.22, fontFace: FONT, fontSize: 10.5, bold: true, color: pen.actif ? C.green : C.mute, margin: 0, valign: "middle" });
     const params = [["À partir de", pen.ref || "—"], ["Taux", pen.ratePct != null ? pen.ratePct + " % / sem" : "—"], ["Période de grâce", pen.graceWeeks + " sem."], ["Plafond", pen.cap != null && pen.cap > 0 ? (pen.capType === "eur" ? eur(pen.cap) : pen.cap + " %") + (pen.capEur != null && pen.capType !== "eur" ? " · " + eur(pen.capEur) : "") : "sans plafond"]];
     const pw = LW / 4;
-    params.forEach(([lab, v], q) => { capT(s, lab, LX + q * pw, y + 0.74, pw - 0.1); s.addText(v, { x: LX + q * pw, y: y + 0.94, w: pw - 0.1, h: 0.26, fontFace: FONT, fontSize: 11, bold: true, color: pen.actif ? C.ink : C.faint, margin: 0, fit: "shrink" }); });
+    params.forEach(([lab, v], q) => { capT(s, lab, LX + q * pw, y + 0.74, pw - 0.1); s.addText(v, { x: LX + q * pw, y: y + 0.94, w: pw - 0.1, h: 0.26, fontFace: FONT, fontSize: 10.5, bold: true, color: pen.actif ? C.ink : C.faint, margin: 0, fit: "shrink" }); });
     if (pen.status === "inactive") noteBox(s, LX, y + 1.38, LW, 0.42, "Conditions saisies mais non activées par le client : aucun montant n'est compté.", { color: C.faint, fill: C.wash });
     else if (pen.status === "incomplete") noteBox(s, LX, y + 1.38, LW, 0.42, "À compléter dans la fiche : " + (pen.missing || []).join(", ") + ".", { color: C.amber, fill: "FFF3C9" });
     else {
@@ -445,7 +445,7 @@ function pjSlideFin(pptx, i, ctx) {
         const x = LX + q * (tw + 0.12);
         tile(s, x, y + 1.32, tw, 1.0); capT(s, lab, x + 0.12, y + 1.4, tw - 0.2);
         s.addText(v, { x: x + 0.12, y: y + 1.62, w: tw - 0.2, h: 0.34, fontFace: FONT, fontSize: q === 0 ? 17 : 13, bold: true, color: col2, margin: 0, fit: "shrink" });
-        s.addText(sub, { x: x + 0.12, y: y + 2.0, w: tw - 0.2, h: 0.24, fontFace: FONT, fontSize: 8.5, color: C.faint, margin: 0, fit: "shrink" });
+        s.addText(sub, { x: x + 0.12, y: y + 2.0, w: tw - 0.2, h: 0.24, fontFace: FONT, fontSize: 9, color: C.faint, margin: 0, fit: "shrink" });
       });
     }
   }
@@ -458,7 +458,7 @@ function pjSlideFin(pptx, i, ctx) {
     f.certs.forEach(c => { const w = Math.max(0.8, 0.3 + c.name.length * 0.085); if (cx + w > RX + RW) { cx = RX; cy += 0.38; }
       s.addShape("roundRect", { x: cx, y: cy, w, h: 0.28, fill: { color: c.bg }, line: { color: c.border, width: 1 }, rectRadius: 0.14 });
       s.addShape("ellipse", { x: cx + 0.1, y: cy + 0.09, w: 0.1, h: 0.1, fill: { color: c.bar }, line: { color: c.bar, width: 0 } });
-      s.addText(c.name, { x: cx + 0.25, y: cy, w: w - 0.3, h: 0.28, fontFace: FONT, fontSize: 10, bold: true, color: c.text, margin: 0, valign: "middle", fit: "shrink" }); cx += w + 0.1; });
+      s.addText(c.name, { x: cx + 0.25, y: cy, w: w - 0.3, h: 0.28, fontFace: FONT, fontSize: 10.5, bold: true, color: c.text, margin: 0, valign: "middle", fit: "shrink" }); cx += w + 0.1; });
     ry = cy + 0.38;
   }
   ry += 0.3;
@@ -467,10 +467,10 @@ function pjSlideFin(pptx, i, ctx) {
     sec(s, "Fiches du " + f.sibBase, RX, ry, RW, "prix cumulé " + (price ? eur(price) : "—"));
     const th = (t, al) => ({ text: t, options: { fontSize: 9, color: C.mute, align: al || "left", fill: { color: C.white }, fontFace: FONT } });
     const rows = [[th("Fiche"), th("Prix", "right"), th("Pénalités", "right")]];
-    f.sibs.slice(0, 9).forEach(x => rows.push([{ text: x.pj, options: { fontFace: FONT, fontSize: 10, bold: true, color: x.current ? C.navy : C.ink } },
-      { text: x.base != null ? eur(x.base) : "—", options: { fontFace: FONT, fontSize: 10, align: "right", color: C.ink2 } },
-      { text: x.status === "ok" ? (x.amount > 0 ? eur(x.amount) : "0 €") : x.status === "inactive" ? "non activées" : x.status === "incomplete" ? "à compléter" : "—", options: { fontFace: FONT, fontSize: 10, bold: true, align: "right", color: x.amount > 0 ? C.red : C.mute } }]));
-    rows.push([{ text: "Total " + f.sibBase, options: { fontFace: FONT, fontSize: 10, bold: true, color: C.navy } }, { text: price ? eur(price) : "—", options: { fontFace: FONT, fontSize: 10, bold: true, align: "right", color: C.navy } }, { text: tot > 0 ? eur(tot) : "0 €", options: { fontFace: FONT, fontSize: 10, bold: true, align: "right", color: tot > 0 ? C.red : C.navy } }]);
+    f.sibs.slice(0, 9).forEach(x => rows.push([{ text: x.pj, options: { fontFace: FONT, fontSize: 10.5, bold: true, color: x.current ? C.navy : C.ink } },
+      { text: x.base != null ? eur(x.base) : "—", options: { fontFace: FONT, fontSize: 10.5, align: "right", color: C.ink2 } },
+      { text: x.status === "ok" ? (x.amount > 0 ? eur(x.amount) : "0 €") : x.status === "inactive" ? "non activées" : x.status === "incomplete" ? "à compléter" : "—", options: { fontFace: FONT, fontSize: 10.5, bold: true, align: "right", color: x.amount > 0 ? C.red : C.mute } }]));
+    rows.push([{ text: "Total " + f.sibBase, options: { fontFace: FONT, fontSize: 10.5, bold: true, color: C.navy } }, { text: price ? eur(price) : "—", options: { fontFace: FONT, fontSize: 10.5, bold: true, align: "right", color: C.navy } }, { text: tot > 0 ? eur(tot) : "0 €", options: { fontFace: FONT, fontSize: 10.5, bold: true, align: "right", color: tot > 0 ? C.red : C.navy } }]);
     s.addTable(rows, { x: RX, y: ry + 0.42, w: RW, colW: [RW - 3.0, 1.4, 1.6], rowH: 0.26, border: { type: "solid", pt: 0.5, color: C.hair }, margin: [0.01, 0.06, 0.01, 0.06], valign: "middle" });
   }
 }
@@ -480,9 +480,9 @@ function commentCard(s, c, x, y, w) {
   const h = cmH(c);
   s.addShape("rect", { x, y, w, h, fill: { color: C.wash }, line: { color: C.wash, width: 0 } });
   s.addShape("rect", { x, y, w: 0.05, h, fill: { color: TEAL }, line: { color: TEAL, width: 0 } });
-  s.addText(c.author || "", { x: x + 0.14, y: y + 0.04, w: w * 0.55, h: 0.2, fontFace: FONT, fontSize: 10, bold: true, color: TEAL, margin: 0 });
-  s.addText(c.date ? new Date(c.date).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "", { x: x + w * 0.5, y: y + 0.04, w: w * 0.5 - 0.1, h: 0.2, align: "right", fontFace: FONT, fontSize: 8.5, color: C.faint, margin: 0 });
-  s.addText(clip(c.text, 1000), { x: x + 0.14, y: y + 0.26, w: w - 0.24, h: h - 0.28, fontFace: FONT, fontSize: 10, color: C.ink, margin: 0, valign: "top", fit: "shrink" });
+  s.addText(c.author || "", { x: x + 0.14, y: y + 0.04, w: w * 0.55, h: 0.2, fontFace: FONT, fontSize: 10.5, bold: true, color: TEAL, margin: 0 });
+  s.addText(c.date ? new Date(c.date).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "", { x: x + w * 0.5, y: y + 0.04, w: w * 0.5 - 0.1, h: 0.2, align: "right", fontFace: FONT, fontSize: 9, color: C.faint, margin: 0 });
+  s.addText(clip(c.text, 1000), { x: x + 0.14, y: y + 0.26, w: w - 0.24, h: h - 0.28, fontFace: FONT, fontSize: 10.5, color: C.ink, margin: 0, valign: "top", fit: "shrink" });
   return h;
 }
 function pjSlide3(pptx, i, ctx) {
@@ -499,23 +499,23 @@ function pjSlide3(pptx, i, ctx) {
     s.addShape(pptx.shapes.DONUT, { x: rx0, y: ry0, w: d, h: d, fill: { color: C.hair }, line: { color: C.hair, width: 0 } });
     let ang = 270;
     types.forEach((t, q) => { const sweep = t.days / tot * 360; if (sweep > 0.5) { const e = (ang + Math.min(sweep, 359.5)) % 360; s.addShape(pptx.shapes.BLOCK_ARC, { x: rx0, y: ry0, w: d, h: d, fill: { color: DELAY_PAL[q % DELAY_PAL.length] }, line: { color: DELAY_PAL[q % DELAY_PAL.length], width: 0 }, angleRange: [ang % 360, e], arcThicknessRatio: 0.25 }); } ang += sweep; });
-    s.addText([{ text: i.totalDelay + "j", options: { fontSize: 15, bold: true, color: C.ink, breakLine: true } }, { text: "de retard", options: { fontSize: 7.5, color: C.faint } }], { x: rx0, y: ry0, w: d, h: d, align: "center", valign: "middle", fontFace: FONT, margin: 0 });
+    s.addText([{ text: i.totalDelay + "j", options: { fontSize: 15, bold: true, color: C.ink, breakLine: true } }, { text: "de retard", options: { fontSize: 9, color: C.faint } }], { x: rx0, y: ry0, w: d, h: d, align: "center", valign: "middle", fontFace: FONT, margin: 0 });
     types.slice(0, 5).forEach((t, q) => {
       const yy = ry0 + 0.04 + q * 0.23;
       s.addShape("ellipse", { x: LX + d + 0.2, y: yy + 0.06, w: 0.1, h: 0.1, fill: { color: DELAY_PAL[q % DELAY_PAL.length] }, line: { color: DELAY_PAL[q % DELAY_PAL.length], width: 0 } });
       s.addText(clip(t.type, 28), { x: LX + d + 0.38, y: yy, w: LW - d - 1.6, h: 0.22, fontFace: FONT, fontSize: 10.5, bold: true, color: C.ink, margin: 0, valign: "middle" });
-      s.addText(t.days + " j · " + Math.round(t.days / tot * 100) + " %", { x: LX + LW - 1.2, y: yy, w: 1.2, h: 0.22, align: "right", fontFace: FONT, fontSize: 9.5, color: C.mute, margin: 0, valign: "middle" });
+      s.addText(t.days + " j · " + Math.round(t.days / tot * 100) + " %", { x: LX + LW - 1.2, y: yy, w: 1.2, h: 0.22, align: "right", fontFace: FONT, fontSize: 9, color: C.mute, margin: 0, valign: "middle" });
     });
     let cy = ry0 + d + 0.2; const MAXD = 6;
     (i.delayList || []).slice(0, MAXD).forEach(dl => {
       s.addShape("rect", { x: LX, y: cy, w: LW, h: 0.56, fill: { color: C.wash }, line: { color: C.wash, width: 0 } });
       s.addShape("rect", { x: LX, y: cy, w: 0.05, h: 0.56, fill: { color: C.red }, line: { color: C.red, width: 0 } });
       s.addText(dl.type + " — " + dl.days + " j", { x: LX + 0.14, y: cy + 0.04, w: LW * 0.5, h: 0.2, fontFace: FONT, fontSize: 10.5, bold: true, color: C.ink, margin: 0 });
-      s.addText((dl.author || "") + (dl.date ? " · " + new Date(dl.date).toLocaleDateString("fr-FR") : ""), { x: LX + LW * 0.45, y: cy + 0.04, w: LW * 0.55 - 0.1, h: 0.2, align: "right", fontFace: FONT, fontSize: 8.5, color: C.faint, margin: 0 });
-      s.addText(clip(dl.note, 150), { x: LX + 0.14, y: cy + 0.25, w: LW - 0.24, h: 0.29, fontFace: FONT, fontSize: 9.5, color: C.ink2, margin: 0, valign: "top", fit: "shrink" });
+      s.addText((dl.author || "") + (dl.date ? " · " + new Date(dl.date).toLocaleDateString("fr-FR") : ""), { x: LX + LW * 0.45, y: cy + 0.04, w: LW * 0.55 - 0.1, h: 0.2, align: "right", fontFace: FONT, fontSize: 9, color: C.faint, margin: 0 });
+      s.addText(clip(dl.note, 150), { x: LX + 0.14, y: cy + 0.25, w: LW - 0.24, h: 0.29, fontFace: FONT, fontSize: 9, color: C.ink2, margin: 0, valign: "top", fit: "shrink" });
       cy += 0.62;
     });
-    if ((i.delayList || []).length > MAXD) s.addText("+ " + (i.delayList.length - MAXD) + " autre(s) cause(s) dans la fiche", { x: LX, y: cy, w: LW, h: 0.2, fontFace: FONT, fontSize: 8.5, color: C.mute, margin: 0 });
+    if ((i.delayList || []).length > MAXD) s.addText("+ " + (i.delayList.length - MAXD) + " autre(s) cause(s) dans la fiche", { x: LX, y: cy, w: LW, h: 0.2, fontFace: FONT, fontSize: 9, color: C.mute, margin: 0 });
   }
   // Fil de commentaires (page 1)
   const nc = (i.comments || []).length;
@@ -541,7 +541,7 @@ function pjSlideFull(pptx, i, ctx) {
   const tot = blocks.reduce((q, b) => q + hOf(b), 0); let acc = 0, cut = blocks.length;
   blocks.forEach((b, k) => { if (cut === blocks.length && acc > 0 && acc + hOf(b) / 2 > tot / 2) cut = k; acc += hOf(b); });
   [blocks.slice(0, cut), blocks.slice(cut)].forEach((L, c) => { if (!L.length) return;
-    const runs = L.flatMap(([lab, t], k) => [{ text: lab, options: { bold: true, color: C.navy, fontSize: 10, breakLine: true, paraSpaceBefore: k ? 10 : 0 } }, { text: t, options: { color: C.ink, fontSize: 10.5, breakLine: k < L.length - 1 } }]);
+    const runs = L.flatMap(([lab, t], k) => [{ text: lab, options: { bold: true, color: C.navy, fontSize: 10.5, breakLine: true, paraSpaceBefore: k ? 10 : 0 } }, { text: t, options: { color: C.ink, fontSize: 10.5, breakLine: k < L.length - 1 } }]);
     s.addText(runs, { x: MX + c * (colW + 0.4), y: 1.85, w: colW, h: 5.15, fontFace: FONT, margin: 0, valign: "top", fit: "shrink", lineSpacingMultiple: 1.1 });
   });
 }

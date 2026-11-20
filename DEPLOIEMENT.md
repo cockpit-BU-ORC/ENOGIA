@@ -3423,3 +3423,18 @@ Demandé : « Ce n'est pas clair pour moi : quand j'ai vu une notification elle 
 - Tests : `bellFeed.test.js` mis à la nouvelle règle, un cas de plus dans `demandes.test.js` (378 tests).
 - Pas de nouveau document Firestore, pas de clé `localStorage` (même clé `enogia_bell_<adresse>`).
 - Fichiers : src/bellFeed.js, bellFeed.test.js, mentions.js, demandes.js, demandes.test.js, App.js, src/components/InboxPage.js, DemandesPage.js, TestsTab.js, src/demo/demoExtra.js.
+
+## V443 — Audit : restes (Cash in, rapports, exports, disponibilités SAV)
+
+Audit `maquettes-design/v433-audit-complet.html`. « GO pour les restes de l'audit ».
+
+- **F2 à F5** `public/cashin.html` (bloc CSS v443, `CASHIN_PAGE_VERSION` 428 → 443) : 12 px au moins et casse normale sur les libellés, cases à cocher de 18 px, boutons et flèches à 28 px, cartes « À traiter » sur une colonne sous 640 px avec le montant sous le texte, « ✕ » d'un jalon affiché au survol ou au focus de sa ligne, ouverture sur « Cash par mois » sous 640 px. Les autres actions de ligne restent affichées.
+- **F12** `rai.js`, `dossierMachine.js` : corps à 12,5 px (ex-11), petits textes à 10,5 / 11 px. Le RAI imprimé prend environ une page de plus.
+- **G1** `src/xlPrint.js` : en-tête d'impression (titre, « Extrait du Cockpit BU ORC le … »), pied « Page n / N », ligne d'en-tête répétée — appelé par les exports Planning, Avancement et Besoins turbines. Rien n'est ajouté dans les feuilles.
+- **G2** `exportExcelBuild.js`, `TableView.js` : colonne « Début prod » entre Arrivée et Tests ; test `exportExcelBuild.test.js` (classeur factice : ExcelJS est chargé du réseau).
+- **G3** : vérifié dans le code — les filtres s'arrêtent à la dernière ligne de données ; les lignes en dessous sont les totaux et la note. Rien à corriger.
+- **G4** : vérifié — le site lit le nom du projet dans la fiche du PJ ; seule la galerie lisait un champ inexistant (corrigé dans `demoPages.js`).
+- **G5 / G6** `reports/cdpPptx.js` : 62 corps ramenés sur 9 · 10,5 · 12,5 · 15 (plus rien sous 9 pt ; écart d'un demi-point au plus, sauf 8 → 9). Les titres (18 à 38 pt) ne sont pas touchés. **Rendu non vu** : ouvrir un rapport et regarder si un tableau déborde.
+- **Disponibilités SAV** `SavPage.js` : au doigt (`pointer: coarse`), cases de 40 px et colonne des noms à 150 px.
+- **« Ouvrir la RAI »** vérifié à l'écran : page de galerie `tests-fiche-rai`.
+- Fichiers : public/cashin.html, src/cashinData.js, rai.js, dossierMachine.js, xlPrint.js, exportExcel.js, exportExcelBuild.js (+ test), advanceCtx.js, reports/cdpPptx.js, src/components/SavPage.js, TableView.js, src/demo/demoPages.js.

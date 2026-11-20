@@ -1360,4 +1360,7 @@ export const RELEASE_CATALOG = [
   { v: "442", t: "Cloche : « Vu » fait disparaître la notification", items: [
     ["Cloche : « Vu » suffit", "Une notification vue disparaît ; plus de « Traité » ni de « Masquer »."],
   ] },
+  { v: "443", t: "Audit : Cash in, rapports, exports", items: [
+    ["Audit : Cash in, rapports, exports", "Cash in plus lisible, colonne « Début prod » dans l'export, rapports imprimés en caractères plus gros."],
+  ] },
 ];

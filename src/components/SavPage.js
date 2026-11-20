@@ -463,7 +463,8 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
   const P = n => dispo[n] || {};
   const setP = (n, patch) => onSave({ ...dispo, [n]: { ...P(n), ...patch } });
   const cycle = (n, d) => { const cur = (P(n).days || {})[d], next = !cur ? "nondispo" : cur === "nondispo" || cur === "off" ? "conge" : ""; onSave(setAbsence(dispo, n, d, d, next)); }; // v422 : non dispo, puis congés, puis disponible
-  const CW = 26, LW = 210, busyOf = (n, d) => Object.values(inters || {}).some(i => i && i.a && i.b && i.st !== "Annulée" && i.a <= d && i.b >= d && [i.resp, ...(i.who || [])].includes(n));
+  const coarse = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches; // v443 (audit) : cases de 40 px au doigt
+  const CW = coarse ? 40 : 26, LW = coarse ? 150 : 210, busyOf = (n, d) => Object.values(inters || {}).some(i => i && i.a && i.b && i.st !== "Annulée" && i.a <= d && i.b >= d && [i.resp, ...(i.who || [])].includes(n));
   const tone = { nondispo: [T.amber100, T.amber600, "ND"], off: [T.amber100, T.amber600, "ND"], conge: [T.violet100, T.violet600, "C"] };
   const cnt = d => availTechs(techs, dispo, d).length;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -495,7 +496,7 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
           <div style={{ width: LW, flexShrink: 0, position: "sticky", left: 0, zIndex: 1, background: T.card, padding: "0 12px", display: "flex", alignItems: "center", fontSize: FZ.sm, fontWeight: 600, color: T.ink900, borderRight: "1px solid " + T.line, minHeight: 34 }}>{n}</div>
           {days.map(d => { const k = (p.days || {})[d], why = unavailableWhy(dispo, n, d), wk = !k && !p.exclu && why, busy = busyOf(n, d), tn = tone[k];
             return <button key={d} type="button" disabled={!!p.exclu} onClick={() => cycle(n, d)} title={n + " · " + fdd(d) + " : " + (why || "disponible") + (busy ? " · en intervention" : "")} aria-label={n + ", " + fdd(d) + " : " + (why || "disponible")}
-              style={{ width: CW, flexShrink: 0, minHeight: 34, border: "none", borderLeft: (new Date(d + "T12:00:00").getDay() === 1 ? "2px solid " : "1px solid ") + T.line, padding: 0, cursor: p.exclu ? "default" : "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 600,
+              style={{ width: CW, flexShrink: 0, minHeight: coarse ? 40 : 34, border: "none", borderLeft: (new Date(d + "T12:00:00").getDay() === 1 ? "2px solid " : "1px solid ") + T.line, padding: 0, cursor: p.exclu ? "default" : "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 600,
                 background: tn ? tn[0] : wk ? hatch("color-mix(in srgb, " + T.ink300 + " 30%, transparent)", "transparent") : busy ? T.info100 : "transparent", color: tn ? tn[1] : T.info600 }}>{tn ? tn[2] : busy ? "•" : ""}</button>; })}
         </div>; })}
         <div style={{ display: "flex", background: T.surface }}>
