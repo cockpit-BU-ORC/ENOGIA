@@ -53,6 +53,8 @@ export function setResolved(list, idx, email, on, nowIso, field = "resolved") {
     const marks = on ? [...rest, { email: lc(email), at: nowIso }] : rest;
     const next = { ...c, [field]: marks };
     if (!marks.length) delete next[field];
+    // v442 : rouvrir une ancienne demande « traitée » retire aussi son « vu » (sinon elle resterait hors de la cloche)
+    if (field === "resolved" && !on && Array.isArray(c.seen)) { const sn = c.seen.filter(x => lc(x.email) !== lc(email)); if (sn.length) next.seen = sn; else delete next.seen; }
     // « traité » vaut aussi « vu »
     if (field === "resolved" && on && !isSeenFor(c, email)) next.seen = [...(c.seen || []), { email: lc(email), at: nowIso }];
     return next;

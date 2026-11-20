@@ -1,13 +1,14 @@
 // v315 (revue frontend, point 6) : « À traiter », une boîte par personne ; v324 : affichée seulement dans le pop-up de la cloche.
 // v365 (maquette v364-cloche.html, piste B choisie) : fil par jour — demandes à valider en tête, puis mentions, affectations aux tests,
-// projets modifiés et vidéo groupés par jour. Sur chaque ligne : « Vu » (reste, grisée, hors pastille), « Traité » (sort du fil, section
-// « Traités » repliée), « Plus tard » (revient le lendemain à 8 h) ; actions au survol ou au focus, toujours visibles au doigt ; au doigt,
-// glisser à droite = Traité, à gauche = Plus tard. Les réactions émojis restent. Modèle : src/bellFeed.js.
+// projets modifiés et vidéo groupés par jour. v442 (demandé : « quand j'ai vu une notification elle doit disparaître ») : sur chaque ligne,
+// « Vu » (sort du fil, section « Vues » repliée) et « Plus tard » (revient le lendemain à 8 h) ; plus de « Traité » ni de « Masquer » ;
+// au doigt, glisser à droite = Vu, à gauche = Plus tard. Les réactions émojis restent. Modèle : src/bellFeed.js.
 import React, { useRef, useState } from "react";
 import { T, FZF as FZ, btn } from "../theme";
 import { getPjMeta, relTime } from "../pjMeta";
 import { gcalUrl } from "../gcal";
 import { splitActions, buildFeed, dayLabel } from "../bellFeed";
+import { isResolvedFor } from "../mentions";
 import { Pill, Btn, PjPlate, EmptyState, NavIcon } from "./SharedUI";
 import { Reactions } from "./Reactions";
 
@@ -21,8 +22,8 @@ function FeedRow({ item, seen, children, acts, onSwipe }) {
   const move = e => { const s = st.current; if (!s) return; const x = e.clientX - s.x, y = e.clientY - s.y;
     if (!s.on) { if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) { st.current = null; return; } if (Math.abs(x) < 10) return; s.on = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } }
     setDx(x); };
-  const up = () => { const s = st.current; st.current = null; if (s && s.on && Math.abs(dx) >= SWIPE) onSwipe(dx > 0 ? "done" : "later"); setDx(0); };
-  const hint = dx > 20 ? { bg: T.emerald100, ink: T.emerald600, t: "Traité", side: "flex-start" } : dx < -20 ? { bg: T.amber100, ink: T.amber600, t: "Plus tard", side: "flex-end" } : null;
+  const up = () => { const s = st.current; st.current = null; if (s && s.on && Math.abs(dx) >= SWIPE) onSwipe(dx > 0 ? "seen" : "later"); setDx(0); };
+  const hint = dx > 20 ? { bg: T.emerald100, ink: T.emerald600, t: "Vu", side: "flex-start" } : dx < -20 ? { bg: T.amber100, ink: T.amber600, t: "Plus tard", side: "flex-end" } : null;
   return <div style={{ position: "relative", borderTop: "1px solid " + T.line, overflow: "hidden" }}>
     {hint && <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: hint.bg, color: hint.ink, display: "flex", alignItems: "center", justifyContent: hint.side, padding: "0 16px", fontSize: FZ.sm, fontWeight: 600 }}>{hint.t}</div>}
     <div className="e-bell-row" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} data-key={item.key}
@@ -41,7 +42,7 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
   // v380 : demandes à valider avec Vu / Masquer / Plus tard (sur ce poste ; une demande dont le contenu change revient)
   const AS = splitActions(actions, local), acts = [...AS.open, ...AS.seen], nAct = AS.open.reduce((a, x) => a + (x.n || 1), 0), hidden = [...AS.later, ...AS.done];
   const [showHidden, setShowHidden] = useState(false);
-  const markA = (a, s) => setMark(a.key, s === "seen" && a.s === "seen" ? null : s);
+  const markA = (a, s) => setMark(a.key, s);
   const AA = (a, s, label, tone, title) => <button type="button" onClick={() => markA(a, s)} title={title} aria-label={label + " : " + a.title}
     style={{ ...btn("sec", "sm"), minHeight: 28, padding: "0 8px", fontSize: 12, color: tone || T.ink700, borderColor: tone || T.line }}>{label}</button>;
   const nameOf = pj => { const r = (data || []).find(x => x.pj === pj); return r ? getPjMeta(pj, r).nomProjet || "" : ""; };
@@ -49,19 +50,18 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
   // Vu / Traité d'une mention : enregistrés sur le commentaire (visibles de tous) ; le reste et « Plus tard » : sur ce poste
   const mark = (x, s) => {
     if (x.kind === "mention" && s !== "later" && x.s !== "later" && resolveComment) {
-      if (s === "seen") resolveComment(x.pj, x.idx, me, x.s !== "seen", "seen");
-      else if (s === "done") resolveComment(x.pj, x.idx, me, true, "resolved");
-      else if (s === null) resolveComment(x.pj, x.idx, me, false, "resolved");
+      if (s === "seen") resolveComment(x.pj, x.idx, me, true, "seen");
+      else if (s === null) resolveComment(x.pj, x.idx, me, false, isResolvedFor(x.c, me) ? "resolved" : "seen");
       if (local[x.key]) setMark(x.key, null);
       return;
     }
-    setMark(x.key, s === "seen" && x.s === "seen" ? null : s);
+    setMark(x.key, s);
   };
   const allSeen = () => f.feed.filter(x => x.s === "new").forEach(x => mark(x, "seen"));
   const A = (x, s, label, tone) => <button type="button" onClick={() => mark(x, s)} aria-label={label + " : " + (x.pj || "vidéo")}
     style={{ ...btn("sec", "sm"), minHeight: 28, padding: "0 8px", fontSize: 12, color: tone || T.ink700, borderColor: tone || T.line }}>{label}</button>;
-  const actsOf = x => <>{A(x, "seen", x.s === "seen" ? "Non vu" : "✓ Vu")}{A(x, "done", "Traité", T.emerald600)}{A(x, "later", "Plus tard", T.amber600)}</>;
-  const head = (pj, who, at, tab) => <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", paddingRight: 210 }} className="e-bell-head">
+  const actsOf = x => <>{A(x, "seen", "✓ Vu", T.emerald600)}{A(x, "later", "Plus tard", T.amber600)}</>;
+  const head = (pj, who, at, tab) => <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", paddingRight: 150 }} className="e-bell-head">
     {pj && <PjBtn pj={pj} onClick={() => onOpen(pj, tab)} />}<span style={{ fontSize: FZ.xs, color: T.ink500, minWidth: 0 }}>{who}{at ? " · " + relTime(at) : ""}</span></div>;
   const body = x => {
     if (x.kind === "mention") { const c = x.c; return <>
@@ -95,7 +95,7 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
           <div style={{ flex: "1 1 220px", minWidth: 0 }}><div style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{a.title}</div>{a.detail && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{a.detail}</div>}</div>
           {a.cta && <Btn v={a.primary && a.s !== "seen" ? "pri" : "sec"} size="sm" onClick={a.cta.onClick}>{a.cta.label}</Btn>}
         </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingLeft: 14 }}>{AA(a, "seen", a.s === "seen" ? "Non vu" : "✓ Vu", null, a.s === "seen" ? "Remettre en évidence" : "Garder la demande, grisée, hors du compte rouge")}{AA(a, "done", "Masquer", T.emerald600, "Masquer jusqu'à ce que son contenu change")}{AA(a, "later", "Plus tard", T.amber600, "Revient demain à 8 h")}</div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingLeft: 14 }}>{AA(a, "seen", "✓ Vu", T.emerald600, "Retirer de la liste jusqu'à ce que son contenu change")}{AA(a, "later", "Plus tard", T.amber600, "Revient demain à 8 h")}</div>
         {a.items && a.items.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, paddingLeft: 14 }}>
           {a.items.slice(0, 12).map(x => <span key={x.pj + (x.text || "")} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: T.surface, borderRadius: 8, padding: "3px 8px 3px 4px", fontSize: FZ.xs, color: T.ink700 }}>
             <PjBtn pj={x.pj} onClick={() => onOpen(x.pj, "resume")} />{x.text}
@@ -103,9 +103,9 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
           {a.items.length > 12 && <span style={{ fontSize: FZ.xs, color: T.ink500, alignSelf: "center" }}>et {a.items.length - 12} autres</span>}
         </div>}
       </div>)}
-      {!acts.length && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Toutes les demandes sont masquées ou reportées</div>}
+      {!acts.length && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Toutes les demandes sont vues ou reportées</div>}
       {hidden.length > 0 && <div style={{ borderTop: "1px solid " + T.line, paddingTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
-        <button type="button" aria-expanded={showHidden} onClick={() => setShowHidden(v => !v)} style={{ ...btn("ghost", "sm"), alignSelf: "flex-start", fontWeight: 500 }}>{hidden.length} masquée{hidden.length > 1 ? "s" : ""} ou reportée{hidden.length > 1 ? "s" : ""} · {showHidden ? "Cacher" : "Afficher"}</button>
+        <button type="button" aria-expanded={showHidden} onClick={() => setShowHidden(v => !v)} style={{ ...btn("ghost", "sm"), alignSelf: "flex-start", fontWeight: 500 }}>{hidden.length} vue{hidden.length > 1 ? "s" : ""} ou reportée{hidden.length > 1 ? "s" : ""} · {showHidden ? "Cacher" : "Afficher"}</button>
         {showHidden && hidden.map(a => <div key={a.key} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FZ.xs, color: T.ink500 }}>
           <span style={{ flex: "1 1 200px", minWidth: 0 }}>{a.title}{a.s === "later" ? " · revient demain à 8 h" : ""}</span>
           <button type="button" onClick={() => setMark(a.key, null)} style={{ ...btn("sec", "sm"), minHeight: 28, fontSize: 12 }}>Remettre</button></div>)}
@@ -113,7 +113,7 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
     </section>}
 
     <section aria-label="Notifications" style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
-      <div className="e-bell-swipe" aria-hidden="true" style={{ justifyContent: "space-between", padding: "6px 12px", fontSize: 12, fontWeight: 500, color: T.ink500, background: T.surface }}><span>← glisser : Plus tard</span><span>glisser : Traité →</span></div>
+      <div className="e-bell-swipe" aria-hidden="true" style={{ justifyContent: "space-between", padding: "6px 12px", fontSize: 12, fontWeight: 500, color: T.ink500, background: T.surface }}><span>← glisser : Plus tard</span><span>glisser : Vu →</span></div>
       {f.feed.length === 0 && <div style={{ padding: 12 }}><EmptyState compact icon="check" title="Tout est à jour" hint="Mentions, affectations aux tests et projets modifiés apparaîtront ici." /></div>}
       {f.feed.map(x => { const d = dayLabel(x.at), sep = d !== lastDay; lastDay = d;
         return <React.Fragment key={x.key}>
@@ -126,9 +126,9 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
       </div>}
       {showLater && f.later.map(x => <FeedRow key={x.key} item={x} seen acts={<button type="button" onClick={() => mark(x, null)} style={{ ...btn("sec", "sm"), minHeight: 28, fontSize: 12 }}>Remettre maintenant</button>}>{body(x)}</FeedRow>)}
       {f.done.length > 0 && <details style={{ borderTop: "1px solid " + T.line }}>
-        <summary style={{ cursor: "pointer", padding: "10px 12px", fontSize: FZ.sm, fontWeight: 500, color: T.ink700 }}>Traités ({f.done.length})</summary>
+        <summary style={{ cursor: "pointer", padding: "10px 12px", fontSize: FZ.sm, fontWeight: 500, color: T.ink700 }}>Vues ({f.done.length})</summary>
         {f.done.map(x => <FeedRow key={x.key} item={x} seen acts={x.kind === "mention" && x.c && x.c.reactions && Object.values(x.c.reactions).some(l => (l || []).map(e => String(e).toLowerCase()).includes(String(me).toLowerCase())) ? null
-          : <button type="button" onClick={() => mark(x, null)} style={{ ...btn("sec", "sm"), minHeight: 28, fontSize: 12 }}>Rouvrir</button>}>{body(x)}</FeedRow>)}
+          : <button type="button" onClick={() => mark(x, null)} style={{ ...btn("sec", "sm"), minHeight: 28, fontSize: 12 }}>Remettre</button>}>{body(x)}</FeedRow>)}
       </details>}
     </section>
     {(pjChanges || []).length > 0 && onOpenChanges && <Btn v="ghost" size="sm" onClick={onOpenChanges} style={{ alignSelf: "flex-start" }}>Voir le détail des modifications</Btn>}

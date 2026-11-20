@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v442",
+    date: "2026-11-20",
+    title: "V442 : Cloche : « Vu » fait disparaître la notification",
+    items: [
+      { t: "Cloche", d: "Une notification marquée « Vu » quitte la liste. Il n'y a plus que deux boutons : « Vu » et « Plus tard ». Les notifications vues restent 30 jours dans « Vues », en bas." },
+      { t: "Demandes", d: "Côté demandeur : « Relancer » remet la demande dans la cloche de la personne, « Annuler » la retire. « Ouvrir la RAI » ouvre la RAI de la machine." },
+    ],
+  },
+  {
     id: "2026-11-v441",
     date: "2026-11-20",
     title: "V441 : Demandes : cloche, accueil et fiche d'un PJ",

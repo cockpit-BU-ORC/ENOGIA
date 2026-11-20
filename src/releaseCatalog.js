@@ -1357,4 +1357,7 @@ export const RELEASE_CATALOG = [
   { v: "441", t: "Demandes : cloche, accueil et fiche d'un PJ", items: [
     ["Demandes : cloche, accueil, fiche d'un PJ", "Relance des demandes en retard, widget « Mes demandes », pastille dans la fiche."],
   ] },
+  { v: "442", t: "Cloche : « Vu » fait disparaître la notification", items: [
+    ["Cloche : « Vu » suffit", "Une notification vue disparaît ; plus de « Traité » ni de « Masquer »."],
+  ] },
 ];

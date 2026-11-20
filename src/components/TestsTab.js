@@ -136,7 +136,7 @@ function WeekBoard({ doc, rows, testers, catalog, conflicts, commit, certifs, ca
         <BenchGrid key="grille" rows={withP} allRows={rows} {...{ doc, catalog, testers, conflicts, benches }} on={cur && cur.pj} onPick={setSel} />
       </WidgetArrange>
     </div>
-    {cur && <TestDialog r={cur} onClose={() => setSel(null)} {...{ doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi, book, bookApi, askPjs }} />}
+    {cur && <TestDialog step0={focus && focus.pj === cur.pj ? focus.step : undefined} r={cur} onClose={() => setSel(null)} {...{ doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi, book, bookApi, askPjs }} />}
   </div>);
 }
 
@@ -436,7 +436,7 @@ function BenchGrid({ rows, allRows, doc, catalog, testers, conflicts, on, onPick
 // (Qui teste ?, Présence, Configuration ORC = livret D13, Checklist de debug + D14, Checklist de tests + D12, Signature), étape ouverte à droite,
 // pied avec la progression des étapes. Remplace le pop-up V189 (toutes les étapes l'une sous l'autre). Échap ferme, focus gardé.
 const StepBigCtx = React.createContext(false);
-export function TestDialog({ r, onClose, doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi, book, bookApi, askPjs }) {
+export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi, book, bookApi, askPjs }) {
   const box = useRef(null);
   useEffect(() => {
     const prev = document.activeElement, k = e => { if (e.key === "Escape" && !document.querySelector(".enogia-book-reader, [aria-label^='Checklist de ']")) onClose(); };
@@ -464,7 +464,7 @@ export function TestDialog({ r, onClose, doc, testers, catalog, conflicts, commi
     { id: "sign", t: "Signature", s: signsDone + " / " + assigned.length + " testeur" + (assigned.length > 1 ? "s" : ""), st: assigned.length && signsDone === assigned.length ? "done" : "todo" },
     { id: "rai", t: "RAI", s: rv.label + (rv.signed ? " · " + rv.signed + " / " + rv.signers + " sign." : ""), st: rv.k === "ok" ? "done" : rv.blocking ? "bad" : "todo" },
   ];
-  const [cur, setCur] = useState(() => { const i = steps.findIndex((x, k) => k >= 2 && x.st !== "done"); return i < 0 ? 0 : i; });
+  const [cur, setCur] = useState(() => { const s0 = step0 ? steps.findIndex(x => x.id === step0) : -1; if (s0 >= 0) return s0; /* v442 : ouverture sur une étape (RAI depuis la page Demandes) */ const i = steps.findIndex((x, k) => k >= 2 && x.st !== "done"); return i < 0 ? 0 : i; });
   const id = steps[cur].id, nDone = steps.filter(x => x.st === "done").length;
   const fact = (l, v) => <div style={{ fontSize: 12, color: T.ink500, minWidth: 0 }}>{l}<b style={{ display: "block", fontSize: 13, color: T.ink900, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v}</b></div>;
   return (<div className="enogia-test-overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(8,12,28,.5)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "3dvh 12px", overflowY: "auto" }}>

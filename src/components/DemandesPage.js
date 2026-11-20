@@ -5,13 +5,15 @@ import React, { useMemo, useState } from "react";
 import { T, FZ, btn } from "../theme";
 import { PjPlate } from "../pjMeta";
 import { Pill, Segmented, EmptyState } from "./SharedUI";
+import { askConfirm } from "../confirm";
+import { notify } from "./SharedUI";
 import { demandesFor, groupOpen, lateDays, isClosedAsk, openCount, ASK_LABEL } from "../demandes";
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "");
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
 const FIELD = { minHeight: 30, padding: "0 8px", borderRadius: 8, get border() { return "1px solid " + T.line; }, get background() { return T.card; }, get color() { return T.ink900; }, fontSize: FZ.xs, get fontFamily() { return T.font; }, minWidth: 0 };
 
-function Row({ x, side, today, onAsk, onRai, openPj }) {
+function Row({ x, side, today, onAsk, onRai, openPj, openRai }) {
   const [refusing, setRefusing] = useState(false), [why, setWhy] = useState("");
   const late = isClosedAsk(x) ? 0 : lateDays(x.due, today), closed = isClosedAsk(x), rai = x.src === "rai";
   const set = patch => (rai ? onRai(x.pj, x.aid, patch.st === "fait" ? { done: today } : { done: "" }) : onAsk(x.pj, x.idx, patch));
@@ -28,6 +30,7 @@ function Row({ x, side, today, onAsk, onRai, openPj }) {
         {!closed && x.st === "pris" && <Pill tone="info">Prise</Pill>}
         {!closed && side === "out" && !rai && x.st === "" && <Pill>{x.seen ? "Vue" : "Pas encore vue"}</Pill>}
         {closed && x.note && <span>« {x.note} »</span>}
+        {!closed && x.nudge && <span>relancée le {fd(x.nudge)}</span>}
       </div>
       {refusing && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
         <input value={why} onChange={e => setWhy(e.target.value)} placeholder="Raison du refus" aria-label={"Raison du refus pour " + x.pj} style={{ ...FIELD, flex: "1 1 180px" }} />
@@ -39,7 +42,11 @@ function Row({ x, side, today, onAsk, onRai, openPj }) {
         : side === "in" ? <>
           {!rai && x.st === "" && <button type="button" onClick={() => set({ st: "pris" })} style={btn("sec", "sm")}>Je m'en occupe</button>}
           <button type="button" onClick={() => set({ st: "fait" })} style={btn("sec", "sm")}>Fait</button>
-          {!rai && !refusing && <button type="button" onClick={() => setRefusing(true)} style={btn("ghost", "sm")}>Refuser</button>}</> : null}
+          {!rai && !refusing && <button type="button" onClick={() => setRefusing(true)} style={btn("ghost", "sm")}>Refuser</button>}</>
+        : !rai && onAsk ? <>{/* v442 : côté demandeur */}
+          <button type="button" onClick={async () => { if (await onAsk(x.pj, x.idx, { nudge: true }) !== false) notify("Relance envoyée : la demande revient dans la cloche de " + (x.toLabel || "la personne"), "ok"); }} style={btn("sec", "sm")}>Relancer</button>
+          <button type="button" onClick={async () => { if (await askConfirm({ title: "Annuler cette demande ?", message: "« " + x.text + " » restera un commentaire de " + x.pj + ", sans échéance.", confirmLabel: "Annuler la demande", danger: true })) onAsk(x.pj, x.idx, null); }} style={btn("ghost", "sm")}>Annuler</button></> : null}
+      {rai && openRai && <button type="button" onClick={() => openRai(x.pj)} style={btn("ghost", "sm")}>Ouvrir la RAI</button>}
     </div>
   </div>;
 }
@@ -57,10 +64,10 @@ function Volet({ title, list, side, today, mode, ...acts }) {
   </section>;
 }
 
-export function DemandesPage({ comments, rai, me, myName, pole, nameOf, onAsk, onRai, openPj, today = todayIso() }) {
+export function DemandesPage({ comments, rai, me, myName, pole, nameOf, onAsk, onRai, openPj, openRai, today = todayIso() }) {
   const [mode, setMode] = useState("open");
   const d = useMemo(() => demandesFor({ comments, rai, me, myName, pole, nameOf }), [comments, rai, me, myName, pole, nameOf]);
-  const acts = { onAsk, onRai, openPj, today }, nOpen = openCount(d.inbox) + openCount(d.sent), nDone = d.inbox.filter(isClosedAsk).length + d.sent.filter(isClosedAsk).length;
+  const acts = { onAsk, onRai, openPj, openRai, today }, nOpen = openCount(d.inbox) + openCount(d.sent), nDone = d.inbox.filter(isClosedAsk).length + d.sent.filter(isClosedAsk).length;
   return <div style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 14 }}>
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
       <Segmented label="Demandes affichées" value={mode} onChange={setMode} options={[["open", "Ouvertes · " + nOpen], ["done", "Faites · " + nDone], ["team", "Toute l'équipe · " + openCount(d.team)]]} />

@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (377 tests / 65 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (378 tests / 65 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans la cloche, une ligne vue disparaît (« Vu » et « Plus tard » seulement) : pas d'état intermédiaire grisé, pas de « Traité ». (V442)
 - la page Demandes ne recopie rien : elle lit et écrit dans la source (le commentaire `c.ask` ou l'action de RAI). (V440)
 - tout texte posé sur une couleur de donnée = `inkOn(couleur)` ; tout conteneur d'une piste qui défile porte `minWidth: 0`. (V433)
 - toute page chargée à la demande = `lazyPage`, jamais `React.lazy`. (V430)
@@ -103,12 +104,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V442** (« quand j'ai vu une notification elle doit disparaître ») : cloche à deux boutons, « Vu » (sort du fil, section « Vues ») et « Plus tard » ; plus de « Traité » ni de « Masquer » (`bellFeed.js` lit `seen` et `done` comme vues) — remplace V365 / V380. Demandes : « Relancer » (`ask.nudge`, retire le « vu » du destinataire), « Annuler » (retire `ask`), « Ouvrir la RAI » (`TestDialog step0="rai"`). **Règle** : dans la cloche, une ligne vue disparaît ; pas d'état intermédiaire grisé.
 - **V441** (« Oui, la suite ») : demandes en retard dans la cloche (`demlate` dans `inboxActions`, liste `demInbox` d'`App.js`), widget d'accueil `demandes` (« Mes demandes », en tête des accueils par défaut sauf turbines et DAF, masqué s'il n'y en a pas), pastille « demandes ouvertes » dans la fiche d'un PJ (`raiOf`). Restent : « Relancer » / « Annuler » côté demandeur, « Ouvrir la RAI » depuis la page.
 - **V440** (maquette `v440-demandes.html`, « A et ok pour 3 pour la RAI ») : page **Demandes** (`DemandesPage.js`, vue `demandes`, modèle `src/demandes.js`) — deux volets « On me demande » / « J'ai demandé » ; une demande = un commentaire avec `c.ask` (`to`, `due`, `st`) ou une action de RAI (`due`, `who` ajoutés) ; échéance proposée dans `MentionPicker` ; pôle par compte (`profiles.byEmail[…].pole`, `src/raiPoles.js`). **Règle** : la page Demandes ne recopie rien, elle écrit dans la source (commentaire ou action de RAI). Restent : relance dans la cloche, widget d'accueil, pastille de la fiche d'un PJ.
 - **V439** (audit F11, « PV de tests ») : le PV s'intitule « PV de tests » (`testReport.js` : titre, référence `PV-TESTS-<PJ>`, « Résultats des tests ») — remplace le nom « PV de debug machine » de la V202 ; la checklist de debug garde le sien.
 - **V438** (audit F10, « 43, av. de Boisbaudran ») : pied du PV de tests (`testReport.js`) à l'adresse du site, mention « Siège social : » retirée. **Règle** : une seule adresse dans les documents — 43, avenue de Boisbaudran, 13015 Marseille.
 - **V437** (audit, « Oui, termine ») : au doigt, boutons / listes / champs à 40 px par sélecteur sur le style (`styles.css`, bloc v437) ; accueil au téléphone = 4 widgets puis « Tout afficher » (sauf propriétaire) ; note du Planificateur sous 900 px ; Gestion des accès : sous-pages repliées (`openSubs`) ; Calendrier : libellé de barre calé sur le bord visible. **Audit V433 clos** côté site ; restent hors site : consignes des kits (section H du rapport), décisions F10 / F11 (adresse et nom du PV), essai sur vrai téléphone (section I), `prefs.js`, cases du calendrier des disponibilités SAV au doigt.
-- **V436** (audit, « Oui, lot 4 ») : **téléphone** (< 700 px, `useIsPhone`) — Liste en cartes (TableView), Calendrier toujours en vue Mois et en liste par jour (`phoneCal`, CalendarMonth), passeport en une colonne (`.enogia-pp`), actions de la cloche sous le message, `ManagerRail` retiré, frise des transports sous le texte. `npm run check:audit pl` : 5 débordements, tous dans les pages des kits. Restent : B7, B10, F8, D4, D11, D12.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

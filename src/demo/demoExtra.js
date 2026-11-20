@@ -75,7 +75,7 @@ function Demandes() {
   const [rai, setRai] = React.useState(() => ({ PJ901: { actions: [{ id: "a1", t: "Plaque CE absente", bloq: true, pole: "PROD", by: "Sam Petit", at: dd(-8), done: "", due: dd(-3) },
     { id: "a2", t: "Étiquettes de câbles à refaire côté armoire", pole: "PROD", who: ME, by: "Sam Petit", at: dd(-4), done: "", due: dd(4) }] },
     PJ902: { actions: [{ id: "a1", t: "Notice d'exploitation en anglais manquante", pole: "PRODUIT", by: "Camille Durand", at: dd(-2), done: "", due: dd(5) }] } }));
-  return <DemandesPage comments={com} rai={rai} me={ME} myName="Camille Durand" pole="PROD" nameOf={e => NAMES[e] || e} openPj={() => {}}
+  return <DemandesPage comments={com} rai={rai} me={ME} myName="Camille Durand" pole="PROD" nameOf={e => NAMES[e] || e} openPj={() => {}} openRai={() => {}}
     onAsk={(pj, idx, patch) => setCom(c => ({ ...c, [pj]: setAskState(c[pj], idx, patch, "Camille Durand") }))} onRai={(pj, aid, patch) => setRai(r => ({ ...r, [pj]: setAction(r[pj], aid, patch) }))} />; }
 
 export const EXTRA_PAGES = [

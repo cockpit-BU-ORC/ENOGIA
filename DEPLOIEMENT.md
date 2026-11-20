@@ -3412,3 +3412,14 @@ Suite de la V440 (« Oui, la suite »).
 - Pas de nouveau document Firestore, pas de clé `localStorage`.
 - **Non fait** : boutons « Relancer » et « Annuler » côté demandeur, « Ouvrir la RAI » depuis la page Demandes.
 - Fichiers : src/App.js, src/raiStatus.js, src/components/HomeView.js, RoleHome.js, RowDetail.js, src/demo/demoData.js, demoPages.js.
+
+## V442 — Cloche : « Vu » fait disparaître la notification ; Demandes : relancer, annuler, ouvrir la RAI
+
+Demandé : « Ce n'est pas clair pour moi : quand j'ai vu une notification elle doit disparaître », et les trois points restants de la V441.
+
+- **Cloche** (`bellFeed.js`, `InboxPage.js`) : deux boutons par ligne, « ✓ Vu » et « Plus tard ». « Vu » sort la ligne du fil (section repliée « Vues », 30 jours, bouton « Remettre ») ; « Traité » et, pour les demandes à valider, « Masquer » sont retirés. Les anciennes marques `seen` et `done` se lisent toutes les deux comme vues : rien à migrer. Une mention vue n'est donc plus affichée grisée. Au doigt : glisser à droite = Vu. `mentions.js` : rouvrir une ancienne demande « traitée » retire aussi son « vu ».
+- **Remplace** la règle de la V365 (« Vu » = reste grisée, « Traité » = sort du fil) et le « Masquer » de la V380.
+- **Demandes** (`demandes.js`, `DemandesPage.js`) : côté demandeur, « Relancer » (`{ nudge: true }` : date de relance notée dans `ask.nudge`, « vu » des destinataires retiré pour que la demande revienne dans leur cloche) et « Annuler » (`setAskState(…, null)` retire `ask`, après `askConfirm` ; le commentaire reste). « Ouvrir la RAI » sur une action de RAI : ouvre la fiche de tests du PJ à l'étape RAI (`TestDialog step0`, `testsFocus.step`), pour ceux qui ont accès à Tests.
+- Tests : `bellFeed.test.js` mis à la nouvelle règle, un cas de plus dans `demandes.test.js` (378 tests).
+- Pas de nouveau document Firestore, pas de clé `localStorage` (même clé `enogia_bell_<adresse>`).
+- Fichiers : src/bellFeed.js, bellFeed.test.js, mentions.js, demandes.js, demandes.test.js, App.js, src/components/InboxPage.js, DemandesPage.js, TestsTab.js, src/demo/demoExtra.js.

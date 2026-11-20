@@ -1,6 +1,6 @@
 // v440 (maquette v440-demandes.html, « A et ok pour 3 pour la RAI ») : une demande = un commentaire avec une échéance (c.ask) ou une
 // action du plan d'action d'une RAI. Rien n'est recopié : la page Demandes lit les deux sources et écrit dans la leur.
-//   commentaire : c.ask = { to: [adresses], due: "AAAA-MM-JJ", st: "" | "pris" | "fait" | "refus", by, at, note }
+//   commentaire : c.ask = { to: [adresses], due: "AAAA-MM-JJ", st: "" | "pris" | "fait" | "refus", by, at, note, nudge }
 //   action de RAI : { id, t, bloq, pole, at, by, done, due, who (adresse) }
 // Logique pure, sans React ni Firestore.
 const lc = v => String(v || "").trim().toLowerCase();
@@ -19,8 +19,16 @@ export const ASK_LABEL = { "": "Demandée", pris: "Prise", fait: "Faite", refus:
 export const isClosedAsk = x => x.st === "fait" || x.st === "refus";
 
 // état d'une demande de commentaire après une action de la personne taguée ou du demandeur
+// v442 : patch null = annuler la demande (le commentaire redevient une simple mention) ; { nudge: true } = relancer — la date de relance
+// est notée et les « vu » des destinataires sont retirés, pour que la demande revienne dans leur cloche.
 export function setAskState(list, idx, patch, by, at = new Date().toISOString()) {
-  return (list || []).map((c, i) => (i === idx && c && c.ask ? { ...c, ask: { ...c.ask, ...patch, by: by || "", at } } : c));
+  return (list || []).map((c, i) => {
+    if (i !== idx || !c || !c.ask) return c;
+    if (patch === null) { const { ask, ...rest } = c; return rest; }
+    if (patch.nudge) { const to = (c.ask.to || []).map(lc), keep = L => (L || []).filter(x => !to.includes(lc(x.email))), n = { ...c, ask: { ...c.ask, nudge: at } };
+      ["seen", "resolved"].forEach(k => { const L = keep(c[k]); if (L.length) n[k] = L; else delete n[k]; }); return n; }
+    return { ...c, ask: { ...c.ask, ...patch, by: by || "", at } };
+  });
 }
 
 // Toutes les demandes, à plat. `nameOf(adresse)` donne le nom affiché d'une personne.
@@ -30,7 +38,7 @@ export function allDemandes({ comments, rai, nameOf = e => e }) {
     if (!c || !c.ask || !c.ask.due) return;
     const a = c.ask, to = (a.to || []).map(lc);
     out.push({ key: "c:" + pj + ":" + idx, src: "com", pj, idx, text: c.text || "", from: c.author || "", to, toLabel: to.map(nameOf).join(", "), due: day(a.due), st: a.st || "",
-      seen: Array.isArray(c.seen) && c.seen.length > 0, at: c.date || "", doneAt: isClosedAsk(a) ? a.at || "" : "", note: a.note || "", doneBy: a.by || "", priv: !!c.private });
+      seen: Array.isArray(c.seen) && c.seen.length > 0, at: c.date || "", doneAt: isClosedAsk(a) ? a.at || "" : "", note: a.note || "", doneBy: a.by || "", priv: !!c.private, nudge: a.nudge || "" });
   }));
   Object.entries(rai || {}).forEach(([pj, R]) => ((R && R.actions) || []).forEach(a => {
     if (!a || !a.t) return;

@@ -44,3 +44,11 @@ test("état d'une demande de commentaire", () => {
   expect(next[0].ask).toEqual({ to: ["alex@x.com"], due: "2026-11-18", st: "refus", note: "pas de mon ressort", by: "Alex Moreau", at: "2026-11-20T08:00:00Z" });
   expect(setAskState(comments.PJ901, 1, { st: "fait" }, "x")[1]).toBe(comments.PJ901[1]); // pas une demande : inchangé
 });
+
+test("v442 : annuler une demande, relancer", () => {
+  const L = [{ author: "A", text: "x", mentions: ["b@x.com"], seen: [{ email: "b@x.com", at: "1" }, { email: "c@x.com", at: "2" }], ask: { to: ["b@x.com"], due: "2026-11-18" } }];
+  expect(setAskState(L, 0, null)[0]).toEqual({ author: "A", text: "x", mentions: ["b@x.com"], seen: L[0].seen });
+  const n = setAskState(L, 0, { nudge: true }, "A", "2026-11-20T08:00:00Z")[0];
+  expect(n.seen).toEqual([{ email: "c@x.com", at: "2" }]); // le « vu » du destinataire est retiré : la demande revient dans sa cloche
+  expect(n.ask).toEqual({ to: ["b@x.com"], due: "2026-11-18", nudge: "2026-11-20T08:00:00Z" });
+});

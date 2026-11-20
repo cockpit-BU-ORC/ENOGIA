@@ -18,9 +18,9 @@ const comments = {
 describe("cloche : Vu / Traité / Plus tard (v365)", () => {
   test("mentions : nouvelle, vue (grisée, hors pastille), traitée ou réagie (sortie du fil), privé masqué sans droit", () => {
     const f = buildFeed({ comments, me, canSeePrivate: false, now });
-    expect(f.feed.map(x => x.c.text)).toEqual(["@moi a", "@moi b"]);
-    expect(f.feed.map(x => x.s)).toEqual(["new", "seen"]);
-    expect(f.done.map(x => x.c.text)).toEqual(["@moi c", "@moi réagi"]);
+    expect(f.feed.map(x => x.c.text)).toEqual(["@moi a"]); // v442 : une mention vue sort du fil
+    expect(f.feed.map(x => x.s)).toEqual(["new"]);
+    expect(f.done.map(x => x.c.text).sort()).toEqual(["@moi b", "@moi c", "@moi réagi"]);
     expect(f.red).toBe(1);
     expect(buildFeed({ comments, me, canSeePrivate: true, now }).red).toBe(2);
   });
@@ -41,8 +41,7 @@ describe("cloche : Vu / Traité / Plus tard (v365)", () => {
     expect([f.red, f.info]).toEqual([1, 1]);
     const loc = markLocal(markLocal({}, "a:PJ903:2026-11-16T08:00:00", "seen", now), "c:PJ904:2026-11-15T08:00:00", "done", now);
     f = buildFeed({ me, assignments, pjChanges, local: loc, now });
-    expect([f.red, f.info, f.feed.length, f.done.length]).toEqual([0, 0, 1, 1]);
-    expect(f.feed[0].s).toBe("seen");
+    expect([f.red, f.info, f.feed.length, f.done.length]).toEqual([0, 0, 0, 2]); // v442 : « vu » et l'ancien « traité » sortent tous les deux du fil
   });
   test("utilitaires", () => {
     expect(laterUntil(new Date("2026-11-16T23:30:00"))).toBe(new Date("2026-11-17T08:00:00").toISOString());
@@ -64,7 +63,7 @@ test("v380 : demandes à valider marquées sur ce poste", () => {
   L = markLocal(L, actionKey(po), "seen", now);
   L = markLocal(L, actionKey(turb), "done", now);
   const S = splitActions([po, turb], L, now);
-  expect(S.open).toEqual([]); expect(S.seen.map(a => a.id)).toEqual(["po"]); expect(S.done.map(a => a.id)).toEqual(["turb"]);
+  expect(S.open).toEqual([]); expect(S.seen).toEqual([]); expect(S.done.map(a => a.id)).toEqual(["po", "turb"]); // v442
   expect(actionsRed([po, turb], L, now)).toBe(0);
   const po3 = { ...po, n: 3, title: "3 commandes (PO) en retard", detail: "A · B · C" }; // un PO de plus : la demande revient
   expect(splitActions([po3, turb], L, now).open.map(a => a.id)).toEqual(["po"]);
