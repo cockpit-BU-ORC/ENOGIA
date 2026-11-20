@@ -35,6 +35,7 @@ import { setRaiDoc } from "../raiStatus";
 import { AdvanceCtx } from "../advanceCtx";
 import { orcAdvance } from "../orcAdvance";
 import { RAI_SIGNERS } from "../rai";
+import { EXTRA_PAGES } from "./demoExtra";
 
 const no = () => {}, yes = async () => true;
 const common = { comments: DEMO_COMMENTS, addComment: yes, deleteComment: yes, pinOk: true, delays: [], delayTypes: [], setDelayTypes: no, addDelayAllocation: yes, deleteDelayAllocation: yes, addDelayComment: yes, deleteDelayComment: yes, authorName: DEMO_ME.name, savePjMetaOverride: yes, canEditMeta: true };
@@ -223,4 +224,5 @@ export const DEMO_PAGES = [
   { id: "achats", label: "Achats / Appro", Render: AchatsDemo, expect: [] },
   { id: "hebdo", label: "Manager · point hebdo", Render: () => <Manager tab0="hebdo" />, expect: [] },
   { id: "planner", label: "Planificateur", Render: Planificateur, expect: [] },
+  ...EXTRA_PAGES, // v433 : connexion, Cash in complet, rapports imprimés
 ];

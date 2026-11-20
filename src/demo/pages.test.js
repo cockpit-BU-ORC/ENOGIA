@@ -12,6 +12,7 @@ import { DEMO_META, DEMO_ME, DEMO_PEOPLE } from "./demoData";
 // v346 : la fiche projet atteint la base par CashLinks ; dans le test, aucune base réelle (ni lecture ni écriture)
 jest.mock("../firebase", () => ({ db: {}, auth: {}, provider: {} }));
 jest.mock("firebase/firestore", () => new Proxy({ __esModule: true }, { get: (t, k) => (k in t ? t[k] : () => () => {}) }));
+jest.mock("firebase/auth", () => ({ signInWithPopup: () => Promise.resolve(), signOut: () => Promise.resolve() })); // v433 : écran de connexion dans la galerie
 
 beforeAll(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
