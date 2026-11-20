@@ -38,6 +38,7 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
   const owners = useMemo(() => (ownerEmails || []).map(e => String(e).toLowerCase()), [ownerEmails]);
   const base = useMemo(() => ({ roles: rolesOf(accessDoc), levels: levelsOf(accessDoc) }), [accessDoc]);
   const [sub0, setSub0] = useState("roles");
+  const [openSubs, setOpenSubs] = useState(() => new Set()); // v437 (audit, D11) : sous-pages repliées par défaut
   const sub = subP || sub0, setSub = id => { if (id === "personnes") { if (onPeople) onPeople(); return; } (onSub || setSub0)(id); };
   const [roles, setRoles] = useState(null), [levels, setLevels] = useState(null), [roleOf, setRoleOf] = useState({}), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
   const R = roles || base.roles, L = levels || base.levels;
@@ -145,7 +146,9 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
             <span style={{ flex: "1 1 220px", minWidth: 0 }}><b style={{ display: "block", fontSize: 14, color: T.ink900 }}>{p.l}</b><span style={{ fontSize: 12, color: T.ink500 }}>{p.d}{p.adm ? " · Admin : " + p.adm : ""}</span></span>
             <LevelPicker label={"Accès à " + p.l} value={lv(p.id)} min={p.min} onChange={v => change(p.id, v)} />
           </div>
-          {(p.subs || []).map(([s, sl]) => { const id = p.id + "." + s; return <div key={id} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 40, flexWrap: "wrap", paddingLeft: 22, borderLeft: "2px solid " + T.line, marginLeft: 6, marginBottom: 2 }}>
+          {(p.subs || []).length > 0 && (() => { const diff = p.subs.filter(([x]) => lv(p.id + "." + x) !== lv(p.id)).length, open = openSubs.has(p.id);
+            return <button type="button" aria-expanded={open} onClick={() => setOpenSubs(S => { const n = new Set(S); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} style={{ border: "none", background: "transparent", color: T.accentInk, fontFamily: T.font, fontSize: 12, fontWeight: 500, cursor: "pointer", padding: "2px 0 8px", minHeight: 28 }}>{open ? "Replier les sous-pages" : p.subs.length + " sous-page" + (p.subs.length > 1 ? "s" : "") + (diff ? " · " + diff + " réglée" + (diff > 1 ? "s" : "") + " à part" : " · même niveau")}</button>; })()}
+          {openSubs.has(p.id) && (p.subs || []).map(([s, sl]) => { const id = p.id + "." + s; return <div key={id} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 40, flexWrap: "wrap", paddingLeft: 22, borderLeft: "2px solid " + T.line, marginLeft: 6, marginBottom: 2 }}>
             <span style={{ flex: "1 1 200px", fontSize: 13, color: T.ink700 }}>{sl}</span>
             <LevelPicker label={"Accès à " + p.l + " › " + sl} value={lv(id)} onChange={v => change(id, v)} /></div>; })}
         </div>)}

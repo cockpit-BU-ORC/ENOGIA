@@ -3356,3 +3356,16 @@ Audit `maquettes-design/v433-audit-complet.html`, section B. « Oui, lot 4 ».
 - Mesuré par `npm run check:audit` au téléphone (156 états) : 5 états qui débordent, tous dans les pages des kits (Achats, Turbines › Stock) — 91 avant l'audit.
 - Non faits : B7 (accueil limité à 4 widgets au téléphone), B10 (cibles au doigt sous 40 px), F8 (message du Planificateur sous 900 px).
 - Fichiers : src/components/TableView.js, CalendarMonth.js, CalendarView.js, ManagerPanel.js, RoleHome.js, SavPage.js, ChecklistsView.js, src/styles.css.
+
+## V437 — Audit : derniers points
+
+Audit `maquettes-design/v433-audit-complet.html`. « Oui, termine ».
+
+- **B10** `styles.css` : au doigt (`pointer: coarse`), boutons et listes dont le style écrit une hauteur de 28 à 36 px, et tous les champs, montent à 40 px ; `ReleaseNotes.js` : zone de 40 px autour des cases de Réglages › Nouveautés. Cibles sous 40 px au téléphone : 8 423 → 4 678 sur 156 états ; le reste vient surtout des cases du calendrier des disponibilités SAV (26 px de large, 3 200 à elles seules).
+- **B7** `RoleHome.js` : au téléphone, 4 widgets puis « Tout afficher (N de plus) » — sauf pour le propriétaire, qui règle la disposition.
+- **F8** `Planner.js` : note « se règle sur un ordinateur » sous 900 px.
+- **D11** `AccessPage.js` : sous-pages repliées (`openSubs`), lien « N sous-pages · même niveau / M réglées à part ». Page de 2 117 → 1 415 px.
+- **D12** `CalendarView.js` : marge gauche du libellé d'une barre calée sur le bord visible (`viewL`).
+- **D4** : vérifié dans le code — `App.js` rend `PageHead` pour Liste, Gantt, Calendrier, Tests, Commentaires, Modifications et Cash in ; la galerie ne le montrait pas. Rien à corriger.
+- `npm run check:audit` : ordinateur clair 156 états, 0 erreur, 0 texte sous le contraste, 0 débordement ; téléphone 5 débordements, tous dans les pages des kits.
+- Fichiers : src/styles.css, src/components/ReleaseNotes.js, RoleHome.js, AccessPage.js, CalendarView.js, src/planner/Planner.js.

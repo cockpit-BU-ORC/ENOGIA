@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v437",
+    date: "2026-11-20",
+    title: "V437 : Audit : derniers points",
+    items: [
+      { t: "Tablette et téléphone", d: "Boutons et champs plus hauts au doigt (40 px). Sur l'accueil au téléphone, les quatre premiers widgets puis « Tout afficher »." },
+      { t: "Gestion des accès", d: "Les sous-pages de chaque page sont repliées ; un lien les ouvre et dit si certaines sont réglées à part." },
+      { t: "Calendrier", d: "Le nom d'une barre commencée avant la partie affichée reste lisible au bord de l'écran." },
+    ],
+  },
+  {
     id: "2026-11-v436",
     date: "2026-11-20",
     title: "V436 : Audit, lot 4 : le Cockpit au téléphone",

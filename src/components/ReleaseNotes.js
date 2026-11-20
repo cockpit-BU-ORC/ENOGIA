@@ -271,7 +271,7 @@ export function ReleaseManager({ isBeta, selection, releases, onSaveSelection, o
         <div style={{ padding: "7px 12px", background: T.surface, borderBottom: "1px solid " + T.line, fontSize: FZ.xs, fontWeight: 500, color: T.ink700 }}>{g.t}</div>
         {rows.map(({ it, i, k }) => { const on = sel.has(k), L = lineOf(g, i);
           return (<div key={k} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: 10, padding: "8px 12px", borderTop: "1px solid " + T.line, background: on ? T.teal100 : "transparent", alignItems: "start" }}>
-            <input type="checkbox" style={CB} checked={on} onChange={() => flip(k)} aria-label={"Annoncer : " + it[0]} />
+            <label style={{ display: "grid", placeItems: "center", minWidth: 40, minHeight: 40, margin: "-10px -8px", cursor: "pointer" }}><input type="checkbox" style={CB} checked={on} onChange={() => flip(k)} aria-label={"Annoncer : " + it[0]} /></label>{/* v437 (audit, B10) : zone de 40 px autour de la case */}
             {on ? <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0 }}>
               <input value={L.t} aria-label="Titre de la ligne" onChange={e => setEdit(k, { t: e.target.value })} style={{ ...INP, fontWeight: 600 }} />
               <textarea value={L.d} aria-label="Explication" rows={2} onChange={e => setEdit(k, { d: e.target.value })} style={{ ...INP, resize: "vertical" }} />

@@ -220,6 +220,7 @@ const StatLine = ({ items }) => <div style={{ display: "flex", flexWrap: "wrap",
       <span style={{ fontSize: FZ.sm, color: T.ink500, whiteSpace: "nowrap" }}>{label}</span></C>; })}
   </div>;
 export function RoleHome({ savDoc, savDem, achatsDoc, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
+  const [allW, setAllW] = React.useState(false);
   const { Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A } = ui;
   const today = iso(new Date());
   const adv = React.useContext(AdvanceCtx); // v426
@@ -804,7 +805,9 @@ export function RoleHome({ savDoc, savDem, achatsDoc, comments, changeLog, trans
     THEMES.forEach(([n, m]) => { const list = Object.keys(m).filter(id => widgets[id] && W[id].render("m")).map(id => [id, m[id]]); list.forEach(([id]) => placed.add(id)); if (list.length) g.push([n, list]); });
     const rest = Object.keys(widgets).filter(id => !placed.has(id) && W[id].render("m")); if (rest.length) g.push(["Autres", rest.map(id => [id, ""])]);
     return g; };
+  const few = isPhone() && !onLayout && !allW && items.length > 4; // v437 (audit, B7)
   return (<>{leadSegs && renderLead ? renderLead(leadSegs) : null}
-    <WidgetBoard items={items} widgets={widgets} catalog={gal} canEdit={!!onLayout} onChange={onLayout ? w => onLayout({ ...L, widgets: w }) : undefined}
-      onReset={onLayout && Array.isArray(L.widgets) ? () => onLayout({ ...L, widgets: null }) : undefined} label="Widgets de l'accueil" /></>);
+    <WidgetBoard items={few ? items.slice(0, 4) : items} widgets={widgets} catalog={gal} canEdit={!!onLayout} onChange={onLayout ? w => onLayout({ ...L, widgets: w }) : undefined}
+      onReset={onLayout && Array.isArray(L.widgets) ? () => onLayout({ ...L, widgets: null }) : undefined} label="Widgets de l'accueil" />
+    {few && <button type="button" onClick={() => setAllW(true)} style={{ ...btn("sec", "md"), width: "100%", marginTop: 10, minHeight: 44 }}>Tout afficher ({items.length - 4} de plus)</button>}</>);
 }

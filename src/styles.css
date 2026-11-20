@@ -1090,3 +1090,13 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
   .e-bell-head { padding-right: 0 !important; }
   .e-bell-acts { position: static !important; grid-column: 2; justify-self: start; padding: 0 !important; margin-top: 4px; }
 }
+
+/* v437 (audit, B10) : au doigt, les boutons et champs standard montent à 40 px. On vise les hauteurs écrites par btn() et les champs
+   (28 à 38 px) par leur style, sans toucher aux cases denses dessinées à la main (calendriers, frises, barres). */
+@media (pointer: coarse) {
+  button[style*="min-height: 28px"], button[style*="min-height: 30px"], button[style*="min-height: 32px"], button[style*="min-height: 34px"], button[style*="min-height: 36px"],
+  select[style*="min-height: 28px"], select[style*="min-height: 30px"], select[style*="min-height: 32px"], select[style*="min-height: 34px"],
+  button[style*="height: 28px"], button[style*="height: 30px"], button[style*="height: 32px"] { min-height: 40px !important; }
+  button[style*="width: 28px"][style*="height: 28px"], button[style*="width: 32px"][style*="height: 32px"], button[style*="width: 24px"][style*="height: 24px"] { min-width: 40px !important; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { min-height: 40px !important; }
+}

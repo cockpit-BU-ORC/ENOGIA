@@ -594,6 +594,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
   const empty = !plan || plan.v !== 2;
   if (empty) {
     return (<div className="pg-root"><style>{pgCss()}</style>
+    {typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 900px)").matches && <div role="note" style={{ margin: "0 0 8px", padding: "8px 12px", borderRadius: 8, background: T.amber100, color: T.ink900, fontSize: 13 }}>Le Planificateur se règle sur un ordinateur : sur cet écran, le Gantt et la liste des tâches sont coupés.</div>}{/* v437 (audit, F8) */}
       <div style={{ ...CARD, padding: "24px 28px", maxWidth: 760 }}>
         <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 28, color: T.ink900 }}>Planification</div>
         {plan && plan.v !== 2 && <div style={{ background: T.amber100, color: T.amber600, borderRadius: 12, padding: "8px 14px", margin: "12px 0", fontWeight: 500, fontSize: 13 }}>Le plan enregistré date d'une ancienne version. Recréez-le : le planning actuel n'est pas modifié tant que vous ne publiez pas.</div>}
@@ -618,6 +619,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
         onCap={patch => apply(setCap(plan, patch))} readOnly={ro} onPropose={startProposal} hasLevelNow={hasLevel(plan)} nTooDense={load.tooDense.length} /> : null;
   return (<div className="pg-root">
     <style>{pgCss()}</style>
+    {typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 900px)").matches && <div role="note" style={{ margin: "0 0 8px", padding: "8px 12px", borderRadius: 8, background: T.amber100, color: T.ink900, fontSize: 13 }}>Le Planificateur se règle sur un ordinateur : sur cet écran, le Gantt et la liste des tâches sont coupés.</div>}{/* v437 (audit, F8) */}
     <datalist id="plan-add">{rowsNotInPlan.map(r => <option key={r.pj} value={r.pj} />)}</datalist>
     {/* v283 (audit apple-design, lot 2, maquette validée) : une ligne d'état (titre, statut, légende, Publier) et une seule ligne d'outils ;
         les réglages d'affichage et les outils rares passent dans deux menus ancrés « Affichage » et « Outils ». */}
