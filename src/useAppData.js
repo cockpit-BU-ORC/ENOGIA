@@ -1,8 +1,9 @@
 // v261 : sorti de App.js — lectures Firestore temps réel et enregistrements de quelques documents (turbines, tests, Production
 // turbines, retards, Cash in). Même code qu'avant, regroupé par document ; App.js n'appelle plus que ces crochets.
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUnion, arrayRemove } from "firebase/firestore";
-import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, TRANSPORTS_DOC_REF, DOC_PFX } from "./appDocs";
+import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUnion, arrayRemove, increment } from "firebase/firestore";
+import { weekKey, usageField, shouldLog } from "./usage";
+import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
 import { CASHIN_DOC_REF, CASHIN_LINKS_REF, CASHIN_SHARED_REF, CASHIN_PRODUIT_REF, buildSharedCashin } from "./cashinData";
@@ -191,6 +192,18 @@ export function useTestBook(currentUser, authorName) {
   return { book, bookApi: api };
 }
 // v413 : demandes de transport ClickUp (copie écrite par la fonction clickupTransports ; lecture seule pour le site)
+// v444 : usage du site. logUsage ajoute 1 à « poste|page » de la semaine, une fois par page et par jour sur ce poste ; jamais sur
+// localhost (qui écrit dans la base de production) ni dans la galerie. Un échec d'écriture est silencieux : ce n'est qu'une mesure.
+export function logUsage(role, page) {
+  if (typeof window === "undefined" || !page || /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) || !shouldLog(page, window.sessionStorage)) return;
+  setDoc(USAGE_DOC_REF(), { w: { [weekKey()]: { [usageField(role, page)]: increment(1) } } }, { merge: true }).catch(e => console.warn("usage (écriture) :", e && e.message));
+}
+// lu une fois, à l'ouverture du panneau (propriétaire) : undefined = en cours, null = rien
+export function useUsage(on) {
+  const [doc, setDoc0] = useState(undefined);
+  useEffect(() => { if (!on) return; let live = true; getDoc(USAGE_DOC_REF()).then(s => { if (live) setDoc0(s.exists() ? s.data() : null); }).catch(e => { console.warn("usage (lecture) :", e && e.message); if (live) setDoc0(null); }); return () => { live = false; }; }, [on]);
+  return doc;
+}
 export function useTransports(currentUser) {
   const [doc, setDoc0] = useState(null);
   useEffect(() => { if (!currentUser) return undefined;

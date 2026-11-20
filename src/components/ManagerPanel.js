@@ -1,4 +1,5 @@
 import { PlanSwitch } from "./PlanSwitch";
+import { UsagePanel } from "./UsagePanel";
 import React, { useState, useMemo, useEffect } from "react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 import { T, FZ, stageSoft, btn } from "../theme";
@@ -375,7 +376,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     reglages:[["personnes","Personnes"],...(onAccess?[["acc:roles","Rôles"],["acc:acces","Accès par page"]]:[])],
     // v339 (demandé : « supprimer l'onglet Calendrier de production ; la fermeture de l'atelier doit être dans les Réglages ») : les jours sans
     // production se règlent depuis le Calendrier (clic sur un jour) ; les fermetures passent dans Réglages (admins = cet onglet seulement)
-    site:[...(me?[["nouveautes","Nouveautés"]]:[]),...(cal?[["vacances","Fermetures de l'atelier"]]:[]),...(me?[["acces","Version et ancienne liste admin"]]:[])],
+    site:[...(me?[["nouveautes","Nouveautés"]]:[]),...(cal?[["vacances","Fermetures de l'atelier"]]:[]),...(me?[["acces","Version et usage du site"]]:[])],
   };
   const group=GROUP_OF[tab]||"derives";
   useEffect(()=>{const old={orc:"serie",imports:"derives",sante:"fiche",suivi:"serie",statut:"serie",cash:"derives",turbines:"derives"}[tab];if(old){setTab(old);return;}if(!kpi&&(GROUP_OF[tab]||"derives")==="derives"){setTab("fiche");return;}if((!me&&(GROUP_OF[tab]==="reglages"||GROUP_OF[tab]==="site"))||(!cal&&GROUP_OF[tab]==="calendrier")||(!owner&&GROUP_OF[tab]==="cash"))setTab(me?"derives":"fiche");},[superAdmin,owner,me,tab]); // eslint-disable-line react-hooks/exhaustive-deps -- GROUP_OF est fixe, setTab vient du parent ; v212 : anciens onglets mémorisés → leur nouvelle place // un admin qui arrive sur un onglet Réglages (ancien état mémorisé) est ramené aux KPI
@@ -866,6 +867,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
         <span style={{fontFamily:"monospace",fontSize:FZ.xs,fontWeight:500,color:T.ink700,background:T.ink100,borderRadius:8,padding:"3px 8px"}}>build {buildVersion}</span>
       </div>}
     </>}
+    {me&&tab==="acces"&&<div style={{marginTop:12}}><UsagePanel/></div>}{/* v444 : usage du site */}
     {me&&tab==="nouveautes"&&<><TutoVideoSettings profiles={profiles} saveProfiles={saveProfiles}/><ReleaseManager isBeta={!!isBeta} selection={releaseSelection} releases={releases||[]} onSaveSelection={saveReleaseSelection} onPublish={publishRelease} authorName={authorName}/></>}
     {/* v212 : l'onglet Imports est supprimé ; le repère « Planning initial » (ancrer de nouveaux PJ dans l'initial, base des dérives) est en tête des KPI › Synthèse */}
     {superAdmin&&tab==="derives"&&kpiTab==="synthese"&&<div style={{marginBottom:0}}>

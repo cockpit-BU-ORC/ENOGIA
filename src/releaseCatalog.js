@@ -1363,4 +1363,7 @@ export const RELEASE_CATALOG = [
   { v: "443", t: "Audit : Cash in, rapports, exports", items: [
     ["Audit : Cash in, rapports, exports", "Cash in plus lisible, colonne « Début prod » dans l'export, rapports imprimés en caractères plus gros."],
   ] },
+  { v: "444", t: "Usage du site", items: [
+    ["Usage du site", "Pages ouvertes par poste et par semaine, sans nom, pour savoir ce qui sert."],
+  ] },
 ];

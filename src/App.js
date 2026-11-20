@@ -53,7 +53,7 @@ import { listenChangeLog } from "./changeLog";
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
 import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, MANAGER_EMAILS_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
-import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines } from "./useAppData";
+import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, logUsage } from "./useAppData";
 import { setRaiDoc, raiGate } from "./raiStatus"; // v398 : RAI = feu vert du départ
 import { askConfirm as askConfirmRai } from "./confirm";
 import { useListFilters, filterOptions, filterRows } from "./listFilters";
@@ -77,7 +77,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-20-v443-audit-restes";
+const APP_BUILD_VERSION = "2026-11-20-v444-usage";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1049,6 +1049,8 @@ export default function App(){
   useEffect(()=>{writeUrlState({p:view,s:curSub,pj:calSel||""},urlReady.current);urlReady.current=true;},[view,curSub,calSel]);
   const urlSubsRef=useRef(urlSubs);urlSubsRef.current=urlSubs;
   useEffect(()=>{const h=()=>{const u=readUrlState();if(u.p&&URL_VIEWS.includes(u.p))setView(u.p);const sub=urlSubsRef.current[u.p];if(u.s&&sub)sub[1](u.s);setCalSel(u.pj||null);};window.addEventListener("popstate",h);return()=>window.removeEventListener("popstate",h);},[]);
+  // v444 : mesure de l'usage — poste et page (et sous-page), sans nom
+  useEffect(()=>{if(currentUser&&view)logUsage(profileOf(profiles,currentUser.email).role,view+(curSub?"."+curSub:""));},[currentUser,profiles,view,curSub]);
   const openSav=(sub,pj)=>{setSavSub(sub||"tickets");setSavFocus(pj||null);setCalSel(null);setView("sav");};
   const inboxActions=useMemo(()=>{
     const out=[],todayK=new Date().toISOString().slice(0,10),fr=s=>s?String(s).slice(0,10).split("-").reverse().join("/"):"";
@@ -1097,7 +1099,7 @@ export default function App(){
         ]:[]),
       // v339 : Réglages = Nouveautés, Fermetures de l'atelier (ex-Calendrier de production), Version ; les admins n'y voient que les fermetures
       ...(isOwner||calOk?[{id:"site",l:"Réglages",icon:"settings",on:mgrOn(["nouveautes","acces","vacances","production"]),go:goMgr(isOwner?"nouveautes":"vacances"),
-        subs:[...(isOwner?[{id:"nouveautes",l:"Nouveautés",on:mgrOn(["nouveautes"]),go:goMgr("nouveautes")}]:[]),{id:"vacances",l:"Fermetures de l'atelier",on:mgrOn(["vacances","production"]),go:goMgr("vacances")},...(isOwner?[{id:"acces",l:"Version",on:mgrOn(["acces"]),go:goMgr("acces")}]:[])]}]:[])]},
+        subs:[...(isOwner?[{id:"nouveautes",l:"Nouveautés",on:mgrOn(["nouveautes"]),go:goMgr("nouveautes")}]:[]),{id:"vacances",l:"Fermetures de l'atelier",on:mgrOn(["vacances","production"]),go:goMgr("vacances")},...(isOwner?[{id:"acces",l:"Version et usage",on:mgrOn(["acces"]),go:goMgr("acces")}]:[])]}]:[])]},
   ].filter(g=>g.items.length);
   const activeGrp=(NAV_TREE.find(g=>g.items.some(it=>it.on))||{}).g||"";
   useEffect(()=>{if(activeGrp&&grpClosed.has(activeGrp)){setGrpAnim(a=>({...a,[activeGrp]:(a[activeGrp]||0)+1}));setGrpClosed(s0=>{const n=new Set(s0);n.delete(activeGrp);return n;});}},[activeGrp]); // eslint-disable-line react-hooks/exhaustive-deps

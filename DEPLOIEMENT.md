@@ -3438,3 +3438,16 @@ Audit `maquettes-design/v433-audit-complet.html`. « GO pour les restes de l'aud
 - **Disponibilités SAV** `SavPage.js` : au doigt (`pointer: coarse`), cases de 40 px et colonne des noms à 150 px.
 - **« Ouvrir la RAI »** vérifié à l'écran : page de galerie `tests-fiche-rai`.
 - Fichiers : public/cashin.html, src/cashinData.js, rai.js, dossierMachine.js, xlPrint.js, exportExcel.js, exportExcelBuild.js (+ test), advanceCtx.js, reports/cdpPptx.js, src/components/SavPage.js, TableView.js, src/demo/demoPages.js.
+
+## V444 — Usage du site
+
+« GO pour la mesure de l'usage ».
+
+- **Donnée** : nouveau document `planning/usage` (`beta_usage` en bêta) = `{ w: { "2026-S47": { "poste|page": n } } }`. Une unité = une personne qui ouvre une page (ou une sous-page) dans sa journée. **Aucun nom ni adresse** : seulement le poste réglé dans Personnes et rôles (« auto » sinon).
+- `src/usage.js` (+ test, 4 cas) : `weekKey` (semaine ISO), `usageField`, `shouldLog` (une écriture par page et par jour, clé `sessionStorage` `enogia_usage_<jour>`), `usageTable`.
+- `useAppData.js` : `logUsage` (incrément Firestore, silencieux en cas d'échec, jamais sur localhost) et `useUsage` (lecture à l'ouverture du panneau) ; appelé par un effet d'`App.js` à chaque changement de page ou de sous-page.
+- `components/UsagePanel.js` : tableau des 8 dernières semaines, pages triées par total, répartition par poste — dans Manager › Réglages › « Version et usage du site » (propriétaire).
+- `betaCopy.js` : `usage` n'est pas copié de la production vers la bêta.
+- **À faire par Gabriel** : publier `firestore.rules` (`usage` ajouté aux documents que tout compte ENOGIA peut écrire) ; sans cela, le comptage échoue sans message et le tableau reste vide.
+- Non vu à l'écran : le panneau lit Firestore, la galerie ne l'affiche pas.
+- Fichiers : src/usage.js, usage.test.js, appDocs.js, useAppData.js, App.js, betaCopy.js, src/components/UsagePanel.js, ManagerPanel.js, firestore.rules.

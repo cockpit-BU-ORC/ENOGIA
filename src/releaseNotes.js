@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v444",
+    date: "2026-11-20",
+    title: "V444 : Usage du site",
+    items: [
+      { t: "Usage du site", d: "Le site compte les pages ouvertes, par poste et par semaine, sans enregistrer de nom. Le tableau est dans Réglages › Version et usage (propriétaire)." },
+    ],
+  },
+  {
     id: "2026-11-v443",
     date: "2026-11-20",
     title: "V443 : Audit : Cash in, rapports, exports",
