@@ -3,6 +3,7 @@
 // checklist de debug avec les demandes spécifiques du client (D12), signature au doigt ou à la souris.
 import React, { useEffect, useRef, useState } from "react";
 import { T, FZF as FZ, btn as themeBtn } from "../theme";
+import { chipStyle } from "./SharedUI";
 import { SECTIONS, statusOf } from "../testPlan";
 import { DEBUG_FIELDS } from "../debugChecklist";
 import { BOOK_DOC, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress, testRows, setTestMark, setTestDetail, addAsk, delAsk } from "../testFiche";
@@ -156,7 +157,7 @@ function BookReader({ r, book, bookApi, canMark, io, focus, onClose }) {
   const goId = id => { const i = list.findIndex(x => x.id === id); if (i >= 0) go(i); else { setFlt({ status: "all", chap: "", q: "" }); setCur(Math.max(0, all.findIndex(x => x.id === id))); } setSum(false); };
   const goChap = cid => { setFlt({ status: "all", chap: "", q: "" }); setCur(Math.max(0, all.findIndex(x => x.chap === cid))); setMsg(""); };
   const imgs = s ? s.blocks.filter(b => b.t === "img") : [], txt = s ? s.blocks.filter(b => b.t !== "img") : [];
-  const chip = (v, l, n) => { const on = flt.status === v; return <button key={v} type="button" aria-pressed={on} onClick={() => setF({ status: v })} style={{ minHeight: 30, padding: "0 10px", borderRadius: 999, border: "1px solid " + (on ? T.ink900 : T.line), background: on ? T.ink900 : T.card, color: on ? T.card : T.ink700, fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>{l} <span style={{ opacity: 0.7 }}>{n}</span></button>; };
+  const chip = (v, l, n) => { const on = flt.status === v; return <button key={v} type="button" aria-pressed={on} onClick={() => setF({ status: v })} style={chipStyle(on)}>{l} <span style={{ opacity: 0.7 }}>{n}</span></button>; };
   const stBtn = (v, label, key) => { const on = st === v, ok = v === "ok", c = ok ? T.emerald600 : T.red600, bg = ok ? T.emerald100 : T.red100;
     return <button type="button" onClick={() => mark(v)} aria-pressed={on} style={{ minHeight: 48, padding: "0 18px", borderRadius: 8, border: "1.5px solid " + c, background: on ? c : bg, color: on ? T.onFill : c, fontFamily: T.font, fontSize: 15, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
       {label}<span aria-hidden="true" style={{ fontSize: 12, fontWeight: 500, border: "1px solid currentColor", borderRadius: 4, padding: "0 4px", opacity: 0.8 }}>{key}</span></button>; };

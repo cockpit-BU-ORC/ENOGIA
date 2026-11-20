@@ -1,10 +1,10 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { isPhone, useIsPhone } from "../useIsPhone";
 import { EtatInfoButton } from "./ProdStagesUI";
-import { T, FZF, stagePalette, stripeBg } from "../theme";
+import { T, FZF, stagePalette, stripeBg, btn as themeBtn } from "../theme";
 import { useMarks, NewMark } from "./ChangesNotice";
 import { getPjMeta, presenceDates, PRESENCE_META, MONTHS_FULL, today, ETAT_META, ALL_ETATS, ProjectLabelCell } from "../pjMeta";
-import { DropFilter, pressable } from "./SharedUI";
+import { DropFilter, pressable, Segmented, chipStyle } from "./SharedUI";
 import { toLocalISO, weekStartOf } from "../parsers";
 import { toggleClosedDay, isClosedDay } from "../workDays";
 import { CalendarMonth } from "./CalendarMonth";
@@ -338,19 +338,16 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
 
   return(<div className="enogia-view-in" style={{background:stripeBg(T.teal500,T.surface,4),borderRadius:12,overflow:"hidden",border:"1px solid "+T.line,fontFamily:T.font}}>
     <div className="e-tb" style={{display:"flex",alignItems:"center",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,background:T.surface,flexWrap:"wrap"}}>
-      <div style={{display:phoneCal?"none":"flex",gap:4,background:T.surfaceAlt,borderRadius:8,padding:3}}>
-        <button onClick={()=>setMode("week")} style={{padding:"6px 14px",borderRadius:8,border:"none",background:mode==="week"?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:mode==="week"?T.onInd:T.ink500,transition:"background-color var(--e-dur-menu) ease, color var(--e-dur-menu) ease",fontWeight:600,fontSize:FZF.md,cursor:"pointer",boxShadow:mode==="week"?T.shadowSm:"none"}}>Semaine</button>
-        <button onClick={()=>setMode("day")} style={{padding:"6px 14px",borderRadius:8,border:"none",background:mode==="day"?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:mode==="day"?T.onInd:T.ink500,transition:"background-color var(--e-dur-menu) ease, color var(--e-dur-menu) ease",fontWeight:600,fontSize:FZF.md,cursor:"pointer",boxShadow:mode==="day"?T.shadowSm:"none"}}>Jour</button>
-        <button onClick={()=>setMode("month")} style={{padding:"6px 14px",borderRadius:8,border:"none",background:mode==="month"?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:mode==="month"?T.onInd:T.ink500,transition:"background-color var(--e-dur-menu) ease, color var(--e-dur-menu) ease",fontWeight:600,fontSize:FZF.md,cursor:"pointer",boxShadow:mode==="month"?T.shadowSm:"none"}}>Mois</button>
-      </div>
+      {/* v456 (briques, lot 2) : choix de vue en piste commune */}
+      {!phoneCal&&<Segmented label="Vue du calendrier" size="md" value={mode} onChange={setMode} options={[["week","Semaine"],["day","Jour"],["month","Mois"]]}/>}
       <span style={{fontFamily:T.fontDisplay,fontWeight:300,fontSize:20,letterSpacing:"-.02em",color:T.ink900,minWidth:220,textAlign:"center",fontVariantNumeric:"tabular-nums"}}>
         {mode==="month"?MONTHS_FULL[monthD.getMonth()]+" "+monthD.getFullYear():mode==="week"
           ?"Sem. "+weekNum(weeks[0])+" → "+weekNum(weeks[Math.min(effCount,weeks.length)-1])+", "+weeks[0].getFullYear()
           :days[0].toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" → "+days[Math.min(effCount,days.length)-1].toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"})}
       </span>
       <div style={{display:"flex",gap:4}}>
-        <button onClick={()=>mode==="month"?shiftMonth(-1):pageScroll(-1)} title={mode==="month"?"Mois précédent":"Période précédente"} style={{padding:"5px 10px",borderRadius:8,border:"1px solid "+T.line,background:"transparent",color:T.ink700,fontSize:FZF.md,fontWeight:600,cursor:"pointer"}}>‹</button>
-        <button onClick={()=>mode==="month"?shiftMonth(1):pageScroll(1)} title={mode==="month"?"Mois suivant":"Période suivante"} style={{padding:"5px 10px",borderRadius:8,border:"1px solid "+T.line,background:"transparent",color:T.ink700,fontSize:FZF.md,fontWeight:600,cursor:"pointer"}}>›</button>
+        <button onClick={()=>mode==="month"?shiftMonth(-1):pageScroll(-1)} title={mode==="month"?"Mois précédent":"Période précédente"} aria-label={mode==="month"?"Mois précédent":"Période précédente"} style={themeBtn("sec","sm")}>‹</button>
+        <button onClick={()=>mode==="month"?shiftMonth(1):pageScroll(1)} title={mode==="month"?"Mois suivant":"Période suivante"} aria-label={mode==="month"?"Mois suivant":"Période suivante"} style={themeBtn("sec","sm")}>›</button>
       </div>
       {/* Même filtre État + PJ que le Gantt, au même format et au même emplacement (demandé
           explicitement : "je veux le même format au même emplacement quelque chose de simple et
@@ -360,12 +357,12 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
         {setSelEtats&&<DropFilter label="État" options={ALL_ETATS} selected={selEtats} onChange={setSelEtats} getLabel={o=>ETAT_META[o]?.label||o}/>}
         {setSelEtats&&<EtatInfoButton/>}
         {allPJs&&<DropFilter label="PJ" options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}
-        {mode!=="month"&&<button type="button" onClick={toggleIni} aria-pressed={showIni} title="Afficher le départ prévu au planning initial et l'écart" style={{padding:"5px 10px",borderRadius:8,border:"1px solid "+(showIni?T.teal500:T.line),background:showIni?T.teal100:"transparent",color:showIni?T.teal600:T.ink700,fontSize:FZF.sm,fontWeight:500,cursor:"pointer"}}>Planning initial</button>}
+        {mode!=="month"&&<button type="button" onClick={toggleIni} aria-pressed={showIni} title="Afficher le départ prévu au planning initial et l'écart" style={chipStyle(showIni)}>Planning initial</button>}
         {mode!=="month"&&<div style={{display:"flex",gap:4}}>
-          <button type="button" aria-label="Dézoomer" onClick={zoomOut} disabled={zoomLevel>=maxZoomLevel} style={{padding:"5px 9px",borderRadius:8,border:"1px solid "+T.line,background:"transparent",color:zoomLevel>=maxZoomLevel?T.ink300:T.ink700,fontSize:FZF.md,fontWeight:600,cursor:zoomLevel>=maxZoomLevel?"default":"pointer"}}>−</button>
-          <button type="button" aria-label="Zoomer" onClick={zoomIn} disabled={zoomLevel<=0} style={{padding:"5px 9px",borderRadius:8,border:"1px solid "+T.line,background:"transparent",color:zoomLevel<=0?T.ink300:T.ink700,fontSize:FZF.md,fontWeight:600,cursor:zoomLevel<=0?"default":"pointer"}}>+</button>
+          <button type="button" aria-label="Dézoomer" title={zoomLevel>=maxZoomLevel?"Zoom au plus large":"Dézoomer"} onClick={zoomOut} disabled={zoomLevel>=maxZoomLevel} style={{...themeBtn("sec","sm"),...(zoomLevel>=maxZoomLevel?{opacity:.45,cursor:"not-allowed"}:{})}}>−</button>
+          <button type="button" aria-label="Zoomer" title={zoomLevel<=0?"Zoom au plus serré":"Zoomer"} onClick={zoomIn} disabled={zoomLevel<=0} style={{...themeBtn("sec","sm"),...(zoomLevel<=0?{opacity:.45,cursor:"not-allowed"}:{})}}>+</button>
         </div>}
-        <button onClick={goToday} className="enogia-btn-ind" style={{padding:"5px 11px",borderRadius:8,border:"1.5px solid "+T.teal500,background:"transparent",color:T.teal600,fontSize:FZF.sm,fontWeight:500,cursor:"pointer"}}>Aujourd'hui</button>
+        <button onClick={goToday} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Aujourd'hui</button>
       </div>
     </div>
 

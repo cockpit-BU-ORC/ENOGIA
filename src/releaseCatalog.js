@@ -1399,4 +1399,7 @@ export const RELEASE_CATALOG = [
   { v: "455", t: "Fiche d'un PJ : boutons du site", items: [
     ["Fiche d'un PJ : boutons du site", "Les boutons de la fiche d'un PJ reprennent le bouton commun."],
   ] },
+  { v: "456", t: "Calendrier, Gantt, Liste, Turbines : mêmes boutons", items: [
+    ["Planning et Turbines : mêmes boutons", "Liste, Gantt, Calendrier et Turbines reprennent les boutons et filtres communs."],
+  ] },
 ];

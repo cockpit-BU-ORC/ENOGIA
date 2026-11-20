@@ -16,7 +16,11 @@ function measure(files) {
   files.forEach(f => { const p = path.join(ROOT, "src", f); if (!fs.existsSync(p)) return; const s = fs.readFileSync(p, "utf8"); o.lignes += s.split("\n").length;
     s.split("<button").slice(1).forEach(seg => { const head = seg.slice(0, 420);
       if (/all: ?"unset"|border: ?"none", ?background: ?"(transparent|none)"/.test(head)) return; // bouton sans habillage (plaque, lien, icône) : hors compte
-      if (/btn\(|\bBTN\b|BTN_P|BTN\(|chipStyle|field\(\)|className="(e-chip|nav|enogia-homelink|pb-|opt)/.test(head)) o.btnOk++; else if (/style=\{\{/.test(head)) o.btnMain++; else o.btnOk++; });
+      if (/btn\(|Btn\(|\.\.\.btn\b|\bBTN\b|BTN_P|BTN\(|\bB\("|chipStyle|field\(\)|className="(e-chip|nav|enogia-homelink|pb-|opt)/.test(head)) { o.btnOk++; return; }
+      const st = (head.match(/style=\{\{([^}]*)/) || [])[1]; if (st == null) { o.btnOk++; return; }
+      // v456 : barre, tuile, ligne ou case cliquable (placée, pleine largeur, en grille) : ce n'est pas un bouton de la planche
+      if (/position: ?"absolute"|width: ?"100%"|display: ?"(grid|block|none)"|aspectRatio|flex: ?1\b/.test(st) || !/border/.test(st) || !/(padding|minHeight|height)/.test(st)) return;
+      o.btnMain++; });
     o.btnOk += count(s, /<Btn\b/g) + count(s, /<Chip\b/g) + count(s, /<Segmented\b/g) + count(s, /<OpenIn\b/g);
     s.split("<th").slice(1).forEach(seg => { if (/^ead|^\w/.test(seg) && !/^ /.test(seg)) return; if (/tableTh\(/.test(seg.slice(0, 160))) o.thOk++; else o.thMain++; }); o.thOk += count(s, /<SortTh\b/g);
     o.h1 += count(s, /<h1\b/g); o.vide += count(s, /<EmptyState\b|<EmptyNote\b|empty\(/g); o.hex += count(s, /["']#[0-9A-Fa-f]{6}["']/g); });

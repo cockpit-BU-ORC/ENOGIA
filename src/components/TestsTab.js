@@ -657,7 +657,7 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
 function Checklist({ r, plan, catalog, act, canEdit, canMark, saveTests, who, startEdit }) {
   const [edit, setEdit] = useState(!!startEdit);
   return (<div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-    {canEdit && <button type="button" onClick={() => setEdit(v => !v)} aria-pressed={edit} className="enogia-btn-ind" style={{ alignSelf: "flex-start", border: "1.5px solid " + T.teal500, background: "transparent", color: T.teal600, borderRadius: 8, padding: "4px 10px", minHeight: 28, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>{edit ? "Terminer" : "Modifier la liste des tests"}</button>}
+    {canEdit && <button type="button" onClick={() => setEdit(v => !v)} aria-pressed={edit} className="enogia-btn-ind" style={{ ...themeBtn("sec", "sm"), alignSelf: "flex-start" }}>{edit ? "Terminer" : "Modifier la liste des tests"}</button>}
     {act.map(k => {
       const label = (SECTIONS.find(x => x[0] === k) || [])[1], sel = selectedIds(plan, catalog, k), done = doneIds(plan, k), items = edit ? catalog[k] : catalog[k].filter(t => sel.includes(t.id));
       const nDone = sel.filter(id => done.includes(id)).length;

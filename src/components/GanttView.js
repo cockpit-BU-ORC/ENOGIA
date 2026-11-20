@@ -2,10 +2,10 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { PHASES } from "../ganttPhases";
 import { isPhone } from "../useIsPhone";
 import { EtatInfoButton } from "./ProdStagesUI";
-import { T, FZF, mixHex, stageSoft, stripeBg } from "../theme";
+import { T, FZF, mixHex, stageSoft, stripeBg, btn as themeBtn } from "../theme";
 import { fmt } from "../parsers";
 import { getPjMeta, ETAT_META, ALL_ETATS, MONTHS, today, ProjectLabelCell } from "../pjMeta";
-import { DropFilter, NavIcon, pressable } from "./SharedUI";
+import { DropFilter, NavIcon, pressable, chipStyle } from "./SharedUI";
 import { PjDialog } from "./RowDetail";
 import { gapRanges } from "../workDays";
 import { smooth } from "../scrollMode";
@@ -200,12 +200,12 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
         {setSelEtats&&<EtatInfoButton/>}
         {allPJs&&<DropFilter label="PJ" options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}
         <button type="button" onClick={()=>setGrouped(!grouped)} aria-pressed={grouped} title="Regrouper les lignes par projet"
-          style={{padding:"5px 11px",borderRadius:8,border:"1px solid "+(grouped?T.teal400:T.line),background:grouped?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:grouped?T.onInd:T.ink700,fontSize:FZF.sm,fontWeight:500,cursor:"pointer",transition:"background-color var(--e-dur-menu) ease, color var(--e-dur-menu) ease",display:"inline-flex",alignItems:"center",gap:6}}><NavIcon name="layers" size={15}/>Par projet</button>
+          style={chipStyle(grouped)}><NavIcon name="layers" size={15}/>Par projet</button>
         <div style={{display:"flex",gap:4}}>
-          <button type="button" aria-label="Dézoomer" onClick={zoomOut} disabled={dayW<=ZMIN} style={{padding:"5px 9px",borderRadius:8,border:"1px solid "+T.line,background:"transparent",color:dayW<=ZMIN?T.ink300:T.ink700,fontSize:FZF.md,fontWeight:600,cursor:dayW<=ZMIN?"default":"pointer"}}>−</button>
-          <button type="button" aria-label="Zoomer" onClick={zoomIn} disabled={dayW>=ZMAX} style={{padding:"5px 9px",borderRadius:8,border:"1px solid "+T.line,background:"transparent",color:dayW>=ZMAX?T.ink300:T.ink700,fontSize:FZF.md,fontWeight:600,cursor:dayW>=ZMAX?"default":"pointer"}}>+</button>
+          <button type="button" aria-label="Dézoomer" onClick={zoomOut} disabled={dayW<=ZMIN} style={{...themeBtn("sec","sm"),...(dayW<=ZMIN?{opacity:.45,cursor:"not-allowed"}:{})}}>−</button>
+          <button type="button" aria-label="Zoomer" onClick={zoomIn} disabled={dayW>=ZMAX} style={{...themeBtn("sec","sm"),...(dayW>=ZMAX?{opacity:.45,cursor:"not-allowed"}:{})}}>+</button>
         </div>
-        <button onClick={()=>scrollToDay(dayOf(today))} className="enogia-btn-ind" style={{padding:"5px 11px",borderRadius:8,border:"1.5px solid "+T.teal500,background:"transparent",color:T.teal600,fontSize:FZF.sm,fontWeight:500,cursor:"pointer"}}>Aujourd'hui</button>
+        <button onClick={()=>scrollToDay(dayOf(today))} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Aujourd'hui</button>
       </div>
     </div>
 

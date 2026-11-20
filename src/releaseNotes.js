@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v456",
+    date: "2026-11-20",
+    title: "V456 : Calendrier, Gantt, Liste, Turbines : mêmes boutons",
+    items: [
+      { t: "Planning", d: "La Liste, le Gantt et le Calendrier ont maintenant les mêmes boutons et les mêmes filtres : choix de vue, zoom, « Aujourd'hui », « Par projet », « Planning initial »." },
+      { t: "Turbines", d: "Les boutons de la page Turbines reprennent ceux du reste du site." },
+    ],
+  },
+  {
     id: "2026-11-v455",
     date: "2026-11-20",
     title: "V455 : Fiche d'un PJ : boutons du site",

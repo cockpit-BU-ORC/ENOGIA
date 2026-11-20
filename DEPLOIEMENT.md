@@ -3578,3 +3578,16 @@ Demandé : « est-ce que le SSO peut être un pop-up qui ne cache pas le cycle d
 - **Couverture** (`npm run check:briques`) : fiche d'un PJ 31 → 17 boutons à la main, 10 → 24 communs (24 % → 59 %) ; tout le site 209 → 196 à la main, 63 % → 65 % de boutons communs.
 - Lots suivants : Tests (26 à la main), Turbines (26), Planificateur (23), SAV / MES (15), Calendrier (14), Manager (12 + 12), puis les en-têtes de tableau (186 à la main).
 - Fichiers : src/components/RowDetail.js, ProjectModal.js.
+
+## V456 — Briques, lot 2 : Calendrier, Gantt, Liste, Turbines, Tests (chantier « premium »)
+
+« Oui, continue ». Référence : la planche `?demo&page=briques`.
+
+- `CalendarView.js` : choix de vue Semaine / Jour / Mois en piste commune (`Segmented`), flèches, zoom et « Aujourd'hui » en bouton commun, « Planning initial » en puce (`chipStyle`). Les boutons de zoom désactivés disent pourquoi au survol.
+- `GanttView.js` : « Par projet » en puce, zoom et « Aujourd'hui » en bouton commun.
+- `TableView.js` : « Affichage », « Export Excel », « Colonnes » en bouton commun ; bascules en puce.
+- `TurbinesHub.js` : zoom, import et choix d'option en briques. `TestsTab.js`, `TestFiche.js` : un bouton et une puce.
+- **Compteur corrigé** (`scripts/audit/briques.js`) : il comptait comme « boutons à la main » des barres de planning, des tuiles, des lignes cliquables et des cases de calendrier, et ne reconnaissait pas `themeBtn`. Il ne compte plus qu'un vrai bouton (filet, rayon, hauteur ou marge). **Les 63 % annoncés en V451 étaient donc sous-estimés** : avec le compteur corrigé, le site était à 82 % avant ce lot.
+- **Couverture** après ce lot : 417 boutons communs, 73 à la main, soit 85 %. Calendrier 92 %, Gantt 100 %, Liste 83 %, Turbines 85 %, Tests 91 %.
+- Restent : Planificateur (11 à la main), Manager (9 + 8), fiche d'un PJ (9), Accueil (6), et surtout les en-têtes de tableau (186 à la main contre 18 communs).
+- Fichiers : src/components/CalendarView.js, GanttView.js, TableView.js, TurbinesHub.js, TestsTab.js, TestFiche.js, scripts/audit/briques.js.
