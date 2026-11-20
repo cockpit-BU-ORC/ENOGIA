@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { T, FZF as FZ, stripeBg, stripeHues, stageSoft, inkOn } from "../theme";
+import { T, FZF as FZ, stripeBg, stripeHues, stageSoft, inkOn, btn } from "../theme"; // v455 (briques, lot 1) : boutons communs
 import { SerieTag, getPjMeta, PresenceChip, presenceKind, presenceDates, presenceFirstDate, CountryFlag, MONTHS_FULL, today, ALL_GAMMES, getAllChefs, ALL_PAYS, relTime, Avatar, ETAT_META, chefsOf, EpcTag, orcSupportOf } from "../pjMeta";
 import { ChefsEpcFields, chefsEpcOf } from "./ChefsEpc";
 import { fmt, fmtMode } from "../parsers";
@@ -185,9 +185,9 @@ export function ProjectModal({pj,data,df,onClose,comments,addComment,deleteComme
       {tab==="commentaires"&&<ProjectComments pj={pj} comments={comments?.[pj]||[]} addComment={addComment} deleteComment={deleteComment} pinOk={pinOk} authorName={authorName}/>}
       {tab==="retards"&&pinOk&&delayTypes&&<DelayAllocations pj={pj} delays={delays?.[pj]||[]} delayTypes={delayTypes} setDelayTypes={setDelayTypes} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation} addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName}/>}
       <div style={embedded?{marginTop:12,display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}:{position:"sticky",bottom:-fp,margin:"16px -"+fp+"px -"+fp+"px",padding:"10px "+fp+"px",background:T.card,borderTop:"1px solid "+T.line,display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",zIndex:3}}>
-        <button type="button" onClick={()=>setTab("commentaires")} className="enogia-btn-ind" style={{background:"transparent",border:"1px solid "+T.line,borderRadius:8,minHeight:30,padding:"0 10px",fontSize:FZ.xs,fontWeight:500,cursor:"pointer",color:T.ink700,display:"inline-flex",alignItems:"center",gap:6,fontFamily:T.font}}><NavIcon name="comments" size={13}/>Commenter</button>
-        {pinOk&&delayTypes&&<button type="button" onClick={()=>setTab("retards")} className="enogia-btn-ind" style={{background:"transparent",border:"1px solid "+T.line,borderRadius:8,minHeight:30,padding:"0 10px",fontSize:FZ.xs,fontWeight:500,cursor:"pointer",color:T.ink700,display:"inline-flex",alignItems:"center",gap:6,fontFamily:T.font}}><NavIcon name="clock" size={13}/>Déclarer un retard</button>}
-        {pinOk&&<button type="button" className="enogia-btn-ind" onClick={()=>{try{window.dispatchEvent(new CustomEvent("enogia:openSynthese",{detail:{pj}}));}catch(e){}if(onClose)onClose();}} title="Ouvrir la fiche synthèse de ce PJ (Manager)" style={{marginLeft:"auto",background:T.ink900,border:"none",borderRadius:8,minHeight:30,padding:"0 12px",fontSize:FZ.xs,fontWeight:500,cursor:"pointer",color:T.card,display:"inline-flex",alignItems:"center",gap:6,fontFamily:T.font,whiteSpace:"nowrap"}}><NavIcon name="arrow" size={13}/>Fiche synthèse</button>}
+        <button type="button" onClick={()=>setTab("commentaires")} className="enogia-btn-ind" style={btn("sec","sm")}><NavIcon name="comments" size={13}/>Commenter</button>
+        {pinOk&&delayTypes&&<button type="button" onClick={()=>setTab("retards")} className="enogia-btn-ind" style={btn("sec","sm")}><NavIcon name="clock" size={13}/>Déclarer un retard</button>}
+        {pinOk&&<button type="button" className="enogia-btn-ind" onClick={()=>{try{window.dispatchEvent(new CustomEvent("enogia:openSynthese",{detail:{pj}}));}catch(e){}if(onClose)onClose();}} title="Ouvrir la fiche synthèse de ce PJ (Manager)" style={{...btn("pri","sm"),marginLeft:"auto"}}><NavIcon name="arrow" size={13}/>Fiche synthèse</button>}
       </div>
 
   </>);
@@ -251,8 +251,8 @@ export function EditMetaForm({meta,gamme,onSave,onCancel}){
     </div>
     <ChefsEpcFields value={extra} onChange={setExtra} mainChef={chefProjet}/>
     <div style={{display:"flex",gap:8,marginTop:2}}>
-      <button onClick={submit} disabled={saving} style={{padding:"8px 16px",borderRadius:8,border:"none",background:T.ink900,color:T.card,fontSize:FZ.sm,fontWeight:600,cursor:saving?"default":"pointer",opacity:saving?.6:1}}>{saving?"Enregistrement…":"Enregistrer"}</button>
-      <button onClick={onCancel} style={{padding:"8px 12px",borderRadius:8,border:"none",background:T.panel,color:T.ink700,fontSize:FZ.sm,fontWeight:600,cursor:"pointer"}}>Annuler</button>
+      <button onClick={submit} disabled={saving} style={{...btn("pri","md"),cursor:saving?"default":"pointer",opacity:saving?.6:1}}>{saving?"Enregistrement…":"Enregistrer"}</button>
+      <button onClick={onCancel} style={btn("sec","md")}>Annuler</button>
     </div>
   </div>);
 }
@@ -303,7 +303,7 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
         style={{padding:"8px 12px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,color:T.ink700,resize:"vertical",width:"100%",boxSizing:"border-box",background:T.card}}/>
       <MentionPicker text={text} pjs={[pj]} due={due} onDue={setDue}/>
       <div style={{display:"flex",justifyContent:"flex-end",marginTop:8}}>
-        <button onClick={submit} disabled={!text.trim()} style={{padding:"8px 16px",borderRadius:8,border:"none",background:text.trim()?T.teal500:T.panelDim,color:text.trim()?T.onFill:T.ink300,fontSize:FZ.sm,fontWeight:600,cursor:text.trim()?"pointer":"default"}}>Publier</button>
+        <button onClick={submit} disabled={!text.trim()} title={text.trim()?undefined:"Écrivez d'abord votre commentaire"} style={{...btn("pri","md"),...(text.trim()?{}:{opacity:.45,cursor:"not-allowed"})}}>Publier</button>
       </div>
     </div>
 
@@ -331,8 +331,8 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
             {c.linkedDate&&<div style={{marginTop:5,fontSize:FZ.xs,color:T.ink500,fontWeight:500}}>Lié au {fmt(new Date(c.linkedDate))}</div>}
             {deleteTarget===c._idx&&<div style={{marginTop:8,paddingTop:8,borderTop:"1px solid "+T.line,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
               <span style={{fontSize:FZ.sm,fontWeight:600,color:T.ink900}}>Supprimer ce commentaire ?</span>
-              <button onClick={confirmDelete} style={{padding:"6px 12px",borderRadius:8,border:"none",background:T.redFill,color:T.onFill,fontSize:FZ.sm,fontWeight:600,cursor:"pointer"}}>Confirmer la suppression</button>
-              <button onClick={()=>setDeleteTarget(null)} style={{padding:"6px 12px",borderRadius:8,border:"none",background:T.panel,boxShadow:T.outline,color:T.ink700,fontSize:FZ.sm,cursor:"pointer"}}>Annuler</button>
+              <button onClick={confirmDelete} style={btn("dan","md")}>Confirmer la suppression</button>
+              <button onClick={()=>setDeleteTarget(null)} style={btn("sec","md")}>Annuler</button>
             </div>}
           </div>
         </div>
@@ -386,7 +386,7 @@ export function DelayAllocations({pj,delays,delayTypes,setDelayTypes,addDelayAll
         capricieux." tenait à peine dans l'ancien champ. */}
     <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="Note (optionnel)" rows={2} maxLength={300} style={{width:"100%",padding:"8px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,color:T.ink700,resize:"vertical",boxSizing:"border-box",marginBottom:8,background:T.card}}/>
     <div style={{display:"flex",justifyContent:"flex-end",marginBottom:10}}>
-      <button onClick={submit} style={{padding:"8px 16px",borderRadius:8,border:"none",background:T.ink900,color:T.card,fontSize:FZ.sm,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap"}}>Allouer</button>
+      <button onClick={submit} style={btn("pri","md")}>Allouer</button>
     </div>
     {err&&<div style={{fontSize:FZ.sm,color:T.red500,marginBottom:8}}>{err}</div>}
     {delays.length>0&&<div style={{display:"flex",flexDirection:"column",gap:8,maxHeight:220,overflowY:"auto"}}>
@@ -406,8 +406,8 @@ export function DelayAllocations({pj,delays,delayTypes,setDelayTypes,addDelayAll
           {openThread===d.id&&<DelayThread d={d} pj={pj} authorName={authorName} addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment}/>}
           {deleteTarget===d.id&&<div style={{marginTop:8,paddingTop:8,borderTop:"1px solid "+T.line,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
             <input type="password" value={pinInput} onChange={e=>setPinInput(e.target.value)} placeholder="Code Manager" style={{padding:"6px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,width:120}}/>
-            <button onClick={confirmDelete} style={{padding:"6px 12px",borderRadius:8,border:"none",background:T.redFill,color:T.onFill,fontSize:FZ.sm,fontWeight:600,cursor:"pointer"}}>Confirmer</button>
-            <button onClick={()=>setDeleteTarget(null)} style={{padding:"6px 12px",borderRadius:8,border:"none",background:T.panel,boxShadow:T.outline,color:T.ink700,fontSize:FZ.sm,cursor:"pointer"}}>Annuler</button>
+            <button onClick={confirmDelete} style={btn("dan","md")}>Confirmer</button>
+            <button onClick={()=>setDeleteTarget(null)} style={btn("sec","md")}>Annuler</button>
           </div>}
         </div>
       ))}
@@ -444,15 +444,15 @@ function DelayThread({d,pj,authorName,addDelayComment,deleteDelayComment}){
         <div data-no-i18n="1" style={{fontSize:FZ.sm,color:T.ink700,whiteSpace:"pre-wrap",marginTop:2}}>{c.text}</div>
         {delTarget===i&&<div style={{marginTop:6,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
           <input type="password" value={pin} onChange={e=>setPin(e.target.value)} placeholder="Code Manager" style={{padding:"4px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.xs,fontFamily:T.font,width:110}}/>
-          <button onClick={()=>confirmDelete(i)} style={{padding:"4px 8px",borderRadius:8,border:"none",background:T.redFill,color:T.onFill,fontSize:FZ.xs,fontWeight:500,cursor:"pointer"}}>Confirmer</button>
-          <button onClick={()=>setDelTarget(null)} style={{padding:"4px 8px",borderRadius:8,border:"none",background:T.panelDim,color:T.ink700,fontSize:FZ.xs,cursor:"pointer"}}>Annuler</button>
+          <button onClick={()=>confirmDelete(i)} style={btn("dan","sm")}>Confirmer</button>
+          <button onClick={()=>setDelTarget(null)} style={btn("sec","sm")}>Annuler</button>
         </div>}
       </div>
     ))}
     <div style={{display:"flex",gap:6,alignItems:"flex-start"}}>
       {!authorName&&<input type="text" value={authorInput} onChange={e=>setAuthorInput(e.target.value)} placeholder="Nom" maxLength={40} style={{width:90,padding:"8px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.xs,fontFamily:T.font,color:T.ink700}}/>}
       <input type="text" value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();send();}}} placeholder="Répondre sur ce retard… (Entrée pour envoyer)" maxLength={500} style={{flex:1,padding:"8px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.xs,fontFamily:T.font,color:T.ink700}}/>
-      <button onClick={send} disabled={!text.trim()||!author.trim()} style={{padding:"8px 12px",borderRadius:8,border:"none",background:text.trim()&&author.trim()?T.teal500:T.panelDim,color:text.trim()&&author.trim()?T.onFill:T.ink300,fontSize:FZ.xs,fontWeight:500,cursor:text.trim()&&author.trim()?"pointer":"default"}}>Envoyer</button>
+      <button onClick={send} disabled={!text.trim()||!author.trim()} title={text.trim()&&author.trim()?undefined:"Écrivez d'abord votre message"} style={{...btn("pri","sm"),...(text.trim()&&author.trim()?{}:{opacity:.45,cursor:"not-allowed"})}}>Envoyer</button>
     </div>
   </div>);
 }

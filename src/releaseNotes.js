@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v455",
+    date: "2026-11-20",
+    title: "V455 : Fiche d'un PJ : boutons du site",
+    items: [
+      { t: "Fiche d'un PJ", d: "Les boutons de la fiche (retard, liste de colisage, bilan, commentaires) ont la même forme que partout ailleurs dans le site." },
+    ],
+  },
+  {
     id: "2026-11-v454",
     date: "2026-11-20",
     title: "V454 : Connexion : la carte Google ne cache plus le cycle",

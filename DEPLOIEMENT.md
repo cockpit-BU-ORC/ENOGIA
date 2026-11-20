@@ -3567,3 +3567,14 @@ Demandé : « est-ce que le SSO peut être un pop-up qui ne cache pas le cycle d
 - **Limites** : la carte n'apparaît que si la personne a un compte Google ouvert dans son navigateur ; si elle l'a fermée plusieurs fois, Google la masque un temps. Dans ces cas, le secours prend le relais.
 - **Non essayé** : aucune connexion réelle (ni carte, ni secours) — à vérifier sur la bêta.
 - Fichiers : src/googleOneTap.js, src/firebase.js, src/components/LoginScreen.js, src/styles.css.
+
+## V455 — Briques, lot 1 : la fiche d'un PJ (chantier « premium »)
+
+« Ok pour les briques ». Référence : la planche `?demo&page=briques`.
+
+- `RowDetail.js` : les boutons d'action de la fiche passent par le bouton commun (`btn()` du thème : rayon de 8 px, 14 px, graisse 600) au lieu d'une pilule écrite sur place.
+- `ProjectModal.js` : 16 boutons passés au bouton commun — Enregistrer / Annuler de la fiche, Publier un commentaire, Allouer un retard, Envoyer, les confirmations de suppression (rôle « dan ») et les trois raccourcis du résumé. Les boutons désactivés disent pourquoi au survol (« Écrivez d'abord votre commentaire »).
+- Non touchés, car ce ne sont pas des boutons de la planche : onglets, tuiles (Tests, Turbine, Achats, Cash), ruban des étapes, croix de fermeture, liens discrets.
+- **Couverture** (`npm run check:briques`) : fiche d'un PJ 31 → 17 boutons à la main, 10 → 24 communs (24 % → 59 %) ; tout le site 209 → 196 à la main, 63 % → 65 % de boutons communs.
+- Lots suivants : Tests (26 à la main), Turbines (26), Planificateur (23), SAV / MES (15), Calendrier (14), Manager (12 + 12), puis les en-têtes de tableau (186 à la main).
+- Fichiers : src/components/RowDetail.js, ProjectModal.js.

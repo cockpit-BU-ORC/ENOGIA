@@ -1396,4 +1396,7 @@ export const RELEASE_CATALOG = [
   { v: "454", t: "Connexion : la carte Google ne cache plus le cycle", items: [
     ["Connexion par carte Google", "Une petite carte en haut à droite remplace la grande fenêtre de connexion."],
   ] },
+  { v: "455", t: "Fiche d'un PJ : boutons du site", items: [
+    ["Fiche d'un PJ : boutons du site", "Les boutons de la fiche d'un PJ reprennent le bouton commun."],
+  ] },
 ];
