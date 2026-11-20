@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v457",
+    date: "2026-11-20",
+    title: "V457 : Tableaux et Manager : mêmes en-têtes, mêmes boutons",
+    items: [
+      { t: "Tableaux", d: "Les tableaux de l'accueil, des fiches de tests et du Manager ont les mêmes en-têtes que le reste du site." },
+      { t: "Manager", d: "Les boutons et les filtres du Manager et de l'accueil reprennent ceux du site." },
+    ],
+  },
+  {
     id: "2026-11-v456",
     date: "2026-11-20",
     title: "V456 : Calendrier, Gantt, Liste, Turbines : mêmes boutons",

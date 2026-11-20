@@ -1402,4 +1402,7 @@ export const RELEASE_CATALOG = [
   { v: "456", t: "Calendrier, Gantt, Liste, Turbines : mêmes boutons", items: [
     ["Planning et Turbines : mêmes boutons", "Liste, Gantt, Calendrier et Turbines reprennent les boutons et filtres communs."],
   ] },
+  { v: "457", t: "Tableaux et Manager : mêmes en-têtes, mêmes boutons", items: [
+    ["Tableaux et Manager aux briques", "Mêmes en-têtes de tableau et mêmes boutons dans l'accueil, les tests et le Manager."],
+  ] },
 ];

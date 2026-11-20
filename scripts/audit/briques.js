@@ -22,7 +22,10 @@ function measure(files) {
       if (/position: ?"absolute"|width: ?"100%"|display: ?"(grid|block|none)"|aspectRatio|flex: ?1\b/.test(st) || !/border/.test(st) || !/(padding|minHeight|height)/.test(st)) return;
       o.btnMain++; });
     o.btnOk += count(s, /<Btn\b/g) + count(s, /<Chip\b/g) + count(s, /<Segmented\b/g) + count(s, /<OpenIn\b/g);
-    s.split("<th").slice(1).forEach(seg => { if (/^ead|^\w/.test(seg) && !/^ /.test(seg)) return; if (/tableTh\(/.test(seg.slice(0, 160))) o.thOk++; else o.thMain++; }); o.thOk += count(s, /<SortTh\b/g);
+    // v457 : constantes locales bâties sur l'en-tête commun (const th = { ...tableTh(), … } ou = tableTh())
+    const thConst = new Set(); s.replace(/\b(\w+) *= *(?:\{ *\.\.\.)?tableTh\(/g, (m, n) => { thConst.add(n); return m; });
+    s.split("<th").slice(1).forEach(seg => { if (!/^[ >]/.test(seg)) return; const head = seg.slice(0, 160), m = /style=\{(?:\{ *\.\.\.)?(\w+)/.exec(head);
+      if (/tableTh\(/.test(head) || (m && thConst.has(m[1]))) o.thOk++; else o.thMain++; }); o.thOk += count(s, /<SortTh\b/g);
     o.h1 += count(s, /<h1\b/g); o.vide += count(s, /<EmptyState\b|<EmptyNote\b|empty\(/g); o.hex += count(s, /["']#[0-9A-Fa-f]{6}["']/g); });
   return o;
 }

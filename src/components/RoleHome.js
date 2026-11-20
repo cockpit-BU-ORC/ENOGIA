@@ -6,7 +6,7 @@ import { isClosed as savClosed } from "../savFlow";
 import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, SHIPPED_SINCE, countShippedYTD, Avatar } from "../pjMeta";
 import { buildFeed, whenTxt } from "../liveFeed"; // v418 : fil « En direct »
 import { AdvanceCtx, exportAdvanceXlsx } from "../advanceCtx"; // v426 : export de l'avancement pour le DAF
-import { NavIcon } from "./SharedUI";
+import { NavIcon, tableTh } from "./SharedUI";
 import { planOf, catalogOf, activeSections, progressOf, effRange, isForced, testersOf, findConflicts } from "../testPlan";
 import { turbineStatus } from "../turbines";
 import { blockOn } from "../profiles";
@@ -142,7 +142,7 @@ function TransportTrack({ x, first, wide, when, gap, onOpenPj }) {
   const date = <span style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right" }}>{when}
     {gap && <span style={{ display: "block", color: gap.tone === "late" ? T.amber600 : T.emerald600 }}>{gap.t}</span>}</span>;
   const cells = [["Mode", MODE_LABEL[v.mode] + (x.modeEst ? " (estimé)" : "")], ["Transporteur", x.transporteur || "à choisir"], ["Colis", [x.colis, x.cond].filter(Boolean).join(" · ") || "—"], ["Poids total", weightTxt(x.poids) || "—"], ["Incoterm", x.incoterm || "—"], ["Demandeur", x.demandeur || "—"]];
-  const th = { textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "4px 8px", borderBottom: "1px solid " + T.line }, td = { padding: "6px 8px", borderBottom: "1px solid " + T.line, fontSize: 13, fontVariantNumeric: "tabular-nums" };
+  const th = { ...tableTh(), padding: "4px 8px" }, /* v457 (briques, lot 3) : en-tête commun */ td = { padding: "6px 8px", borderBottom: "1px solid " + T.line, fontSize: 13, fontVariantNumeric: "tabular-nums" };
   return <div style={{ borderTop: first ? "none" : "1px solid " + T.line }}>
     <button type="button" className="enogia-homeline" aria-expanded={open} onClick={() => setOpen(o => !o)} title={(x.name || "") + " · détail"}
       style={{ all: "unset", position: "relative", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "grid", gridTemplateColumns: wide ? "minmax(0, 1fr) 380px 170px" : "minmax(0, 1fr) auto", gap: wide ? 14 : "6px 10px", alignItems: "center", padding: "10px 6px", borderRadius: 8, color: T.ink900, fontFamily: T.font }}>
@@ -335,7 +335,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   // facture initiale et prévue ») — données planning/cashinProduit (copie des jalons cochés « Produit » dans le Cash in)
   W.produit = { label: "Livrables Produit (jalons cash)", span: 12, only: () => !!produit, render: () => { const L = (produit && produit.items) || [], todo = L.filter(x => !x.factReelle), done = L.length - todo.length;
     const late = x => !x.factReelle && x.factPrevue && x.factPrevue < today, shift = x => x.factInit && x.factPrevue && x.factPrevue !== x.factInit;
-    const th = { textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap" };
+    const th = { ...tableTh(), whiteSpace: "nowrap" }; // v457 : en-tête commun
     const td = (num, ink) => ({ padding: "6px 8px", height: 36, borderBottom: "1px solid " + T.line, fontSize: FZ.sm, color: ink || T.ink900, textAlign: num ? "right" : "left", fontVariantNumeric: num ? "tabular-nums" : undefined, whiteSpace: num ? "nowrap" : undefined });
     return sec("produit", "Livrables Produit (jalons cash)", S.tests.ring, <>
       <Head title="Livrables Produit" sub={"jalons cash flagués par les chefs de projet" + (done ? " · " + done + " déjà facturé" + (done > 1 ? "s" : "") : "")} count={todo.length} />
@@ -663,7 +663,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   W.raccourcis = { label: "Raccourcis", span: 4, render: () => sec("raccourcis", "Raccourcis", H.brand, <><Head title="Raccourcis" sub="pages du site" />
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(120px,1fr))", gap: 6, marginTop: 6 }}>
       {[["table", "Liste", "list"], ["gantt", "Gantt", "gantt"], ["calendar", "Calendrier", "calendar"], ["tests", "Tests", "check"], ["comments", "Commentaires", "comments"], ["changes", "Modifications", "changes"]].map(([v, l, ic]) =>
-        <button key={v} type="button" onClick={() => onGo && onGo(v)} style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 36, border: "1px solid " + T.line, background: T.card, borderRadius: 8, padding: "0 10px", cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}><NavIcon name={ic} size={16} />{l}</button>)}
+        <button key={v} type="button" onClick={() => onGo && onGo(v)} style={{ ...btn("sec", "md"), justifyContent: "flex-start" }}><NavIcon name={ic} size={16} />{l}</button>)}
     </div></>) };
 
   // v352 (direction frontend-design, A) : la ligne d'atelier — les sept postes reliés, chaque machine posée sur son poste

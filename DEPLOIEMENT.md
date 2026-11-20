@@ -3591,3 +3591,15 @@ Demandé : « est-ce que le SSO peut être un pop-up qui ne cache pas le cycle d
 - **Couverture** après ce lot : 417 boutons communs, 73 à la main, soit 85 %. Calendrier 92 %, Gantt 100 %, Liste 83 %, Turbines 85 %, Tests 91 %.
 - Restent : Planificateur (11 à la main), Manager (9 + 8), fiche d'un PJ (9), Accueil (6), et surtout les en-têtes de tableau (186 à la main contre 18 communs).
 - Fichiers : src/components/CalendarView.js, GanttView.js, TableView.js, TurbinesHub.js, TestsTab.js, TestFiche.js, scripts/audit/briques.js.
+
+## V457 — Briques, lot 3 : en-têtes de tableau, Manager, Accueil (chantier « premium »)
+
+« Oui, continue ». Référence : la planche `?demo&page=briques`.
+
+- **En-têtes de tableau** : la constante locale part maintenant de `tableTh()` dans `RoleHome.js` (2 tableaux), `TestFiche.js` (3 tableaux, dont un collé en haut) et `ManagerPanel.js` (2 tableaux : heures par PJ, dérives). Effet visible : en-têtes à 12 px en graisse 600 et gris commun, là où ils étaient en 500, parfois en gris foncé ou à 13 px avec espacement des lettres.
+- **Boutons et filtres** : `ManagerPanel.js` (Filtres et bascules en puce, « Aller à… », Ajouter, Retirer), `ManagerFiche.js` (« Mes mentions », « Privés » en puce), `HomeView.js` (« Gérer les accueils par rôle », « Personnaliser »), `RoleHome.js`.
+- **Compteur** (`scripts/audit/briques.js`) : un en-tête dont le style est une constante bâtie sur `tableTh()` est maintenant reconnu comme commun (Tests, fiches projet, KPI et Modifications l'étaient déjà depuis la V313, sans être comptés).
+- **Couverture** : boutons 428 communs, 62 à la main, soit 87 % (85 % avant ce lot). En-têtes : 60 communs et 144 à la main, dont 124 dans les deux pages des kits ; hors kits, 60 communs et 20 à la main, soit 75 %.
+- **Laissés tels quels, avec leur raison** : les 13 en-têtes de la Liste (leur style entre dans la mesure qui décide quelles colonnes tiennent à l'écran : les changer peut masquer des colonnes), les 5 du Planificateur (module aux styles propres, règle V208).
+- Restent : Planificateur (11 boutons), fiche d'un PJ (9, surtout des liens discrets), fiches projet (6), et les pages des kits par leurs consignes.
+- Fichiers : src/components/RoleHome.js, TestFiche.js, ManagerPanel.js, ManagerFiche.js, HomeView.js, scripts/audit/briques.js.

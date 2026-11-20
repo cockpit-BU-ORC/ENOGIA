@@ -3,7 +3,7 @@
 // checklist de debug avec les demandes spécifiques du client (D12), signature au doigt ou à la souris.
 import React, { useEffect, useRef, useState } from "react";
 import { T, FZF as FZ, btn as themeBtn } from "../theme";
-import { chipStyle } from "./SharedUI";
+import { chipStyle, tableTh } from "./SharedUI";
 import { SECTIONS, statusOf } from "../testPlan";
 import { DEBUG_FIELDS } from "../debugChecklist";
 import { BOOK_DOC, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress, testRows, setTestMark, setTestDetail, addAsk, delAsk } from "../testFiche";
@@ -222,7 +222,7 @@ function BookReader({ r, book, bookApi, canMark, io, focus, onClose }) {
 export function VibBlock({ plan, rows, canMark, saveTests, who, canAdmin, model }) {
   const debug = plan.debug || {}, v = debug.vib || {}, pr = vibProgress(debug, rows);
   const save = (id, val) => saveTests({ ...plan, debug: { ...debug, name: debug.name || who, vib: { ...v, [id]: val }, at: new Date().toISOString() } });
-  const th = { textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink700, padding: "8px 12px", borderBottom: "1px solid " + T.line };
+  const th = { ...tableTh(), padding: "8px 12px" }; // v457 : en-tête commun
   const td = { padding: "6px 12px", borderBottom: "1px solid " + T.line, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", color: T.ink900 };
   return <section aria-label="Fréquences turbines et vibrations" style={{ marginTop: 16, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
     <header style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "10px 14px", background: T.surface, borderBottom: "1px solid " + T.line }}>
@@ -249,7 +249,7 @@ function SpeedTable({ plan, rows, model, canMark, saveTests, who, canAdmin }) {
   if (!sps.length) return canAdmin ? <div style={{ padding: "10px 14px", fontSize: 13, color: T.ink500, borderTop: "1px solid " + T.line }}>Aucune vitesse de turbine réglée (Tests › Checklists › Fréquences et vibrations).</div> : null;
   const debug = plan.debug || {}, spd = debug.spd || {}, pr = speedProgress(debug, model), L = FREQ_LOOK();
   const save = (tid, sid, val) => saveTests({ ...plan, debug: { ...debug, name: debug.name || who, spd: { ...spd, [tid]: { ...(spd[tid] || {}), [sid]: val } }, at: new Date().toISOString() } });
-  const th = { textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink700, padding: "8px 12px", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap" };
+  const th = { ...tableTh(), padding: "8px 12px", whiteSpace: "nowrap" }; // v457 : en-tête commun
   return <div style={{ borderTop: "1px solid " + T.line }}>
     <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap", padding: "10px 14px 4px" }}>
       <b style={{ fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600 }}>Fréquences par vitesse (Hz)</b>
@@ -294,7 +294,7 @@ function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTest
   useEffect(() => { const k = e => { if (e.key === "Escape" && !ask) onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose, ask]);
   const tres = plan.tres || {}, label = k => (SECTIONS.find(x => x[0] === k) || [])[1];
   const all = groups.flatMap(g => [...g.rows, ...g.asks].map(x => ({ ...x, k: g.k }))), done = all.filter(x => ["ok", "ko"].includes(statusOf(plan, x.k, x.id))).length, ko = all.filter(x => statusOf(plan, x.k, x.id) === "ko").length;
-  const th = { textAlign: "left", padding: "6px 8px", fontSize: 12, fontWeight: 500, color: T.ink900, background: T.surfaceAlt, borderBottom: "1px solid " + T.line, whiteSpace: "nowrap", position: "sticky", top: 0, zIndex: 1 };
+  const th = { ...tableTh({ sticky: true, bg: T.surfaceAlt }), whiteSpace: "nowrap" }; // v457 : en-tête commun, collé en haut
   const td = { padding: "4px 6px", borderBottom: "1px solid " + T.line, verticalAlign: "top", fontSize: FZ.xs, color: T.ink900 };
   const Cell = ({ k, id, val, lab }) => { const st = statusOf(plan, k, id), on = (val === "ok" && st === "ok") || (val === "nok" && st === "ko"), tone = val === "ok" ? [T.emerald600, T.emerald100] : [T.red600, T.red100];
     return <button type="button" disabled={!canMark} aria-pressed={on} aria-label={lab} onClick={() => saveTests(setTestMark(plan, k, id, val, who))}
