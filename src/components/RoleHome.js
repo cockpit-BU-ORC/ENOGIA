@@ -49,19 +49,19 @@ const etatBar = etat => (ETAT_META[etat] || {}).bar || T.ink300;
 
 // Cadrans par défaut de chaque poste (id, largeur sur 12)
 export const HOME_DEFAULTS = {
-  cdp: [["direct", 6], ["journee", 6], ["pjs", 7], ["jalons", 5], ["raiDue", 6], ["transports", 6], ["todo", 4], ["fat", 4], ["avance", 4]],
-  testeur: [["today", 8], ["sign", 4], ["week", 12], ["arrivees", 6], ["results", 6]],
-  resptest: [["today", 8], ["sign", 4], ["produit", 12], ["week", 12], ["arrivees", 6], ["results", 6], ["postes", 6], ["tests", 6]], // v238 ; v323 : livrables Produit
-  atelier: [["charge", 7], ["arrdep", 5], ["montage", 7], ["postes", 5]],
+  cdp: [["demandes", 6], ["direct", 6], ["journee", 6], ["pjs", 7], ["jalons", 5], ["raiDue", 6], ["transports", 6], ["todo", 4], ["fat", 4], ["avance", 4]],
+  testeur: [["demandes", 6], ["today", 8], ["sign", 4], ["week", 12], ["arrivees", 6], ["results", 6]],
+  resptest: [["demandes", 6], ["today", 8], ["sign", 4], ["produit", 12], ["week", 12], ["arrivees", 6], ["results", 6], ["postes", 6], ["tests", 6]], // v238 ; v323 : livrables Produit
+  atelier: [["demandes", 6], ["charge", 7], ["arrdep", 5], ["montage", 7], ["postes", 5]],
   turbines: [["ptReady", 3], ["ptNoWheel", 3], ["ptPieces", 6], ["ptDates", 12], ["ptRoues", 6], ["ptInj", 6]],
-  autre: [["kpis", 12], ["departs", 6], ["parcours", 6], ["transports", 6], ["benchWeek", 6], ["visites", 6], ["shipped", 6], ["etats", 6], ["fermetures", 6]],
+  autre: [["demandes", 6], ["kpis", 12], ["departs", 6], ["parcours", 6], ["transports", 6], ["benchWeek", 6], ["visites", 6], ["shipped", 6], ["etats", 6], ["fermetures", 6]],
   // v434 (audit, D1) : les rôles Achats et SAV / MES ont leur accueil (ils voyaient l'accueil commun)
-  achats: [["poLate", 6], ["poSoon", 6], ["transports", 12], ["kpis", 12], ["departs", 6], ["parcours", 6]],
-  sav: [["savTickets", 6], ["savInters", 6], ["savAsk", 6], ["shipped", 6], ["transports", 12], ["kpis", 12]],
+  achats: [["demandes", 6], ["poLate", 6], ["poSoon", 6], ["transports", 12], ["kpis", 12], ["departs", 6], ["parcours", 6]],
+  sav: [["demandes", 6], ["savTickets", 6], ["savInters", 6], ["savAsk", 6], ["shipped", 6], ["transports", 12], ["kpis", 12]],
   daf: [["avExport", 3], ["encaisser", 6], ["cash", 6], ["cashCurve", 12], ["cashLate", 6], ["cashMonth", 6], ["kpis", 12], ["departs", 6]], // v370
   // v417 : vue réservée au propriétaire (« Ma vue »), jamais attribuée à une autre personne
-  moi: [["direct", 6], ["journee", 6], ["kpis", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4], ["charge", 4], ["mentions", 6], ["departs", 6]],
-  direction: [["direct", 6], ["journee", 6], ["kpis", 12], ["surveiller", 6], ["equipe", 6], ["cashCurve", 12], ["depQuarter", 6], ["onTime", 6], ["raiDue", 6], ["transports", 6], ["tests", 4], ["turbines", 4], ["cash", 4], ["alertes", 8], ["charge", 4], ["postes", 6], ["departs", 6], ["parcours", 12]],
+  moi: [["demandes", 6], ["direct", 6], ["journee", 6], ["kpis", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4], ["charge", 4], ["mentions", 6], ["departs", 6]],
+  direction: [["demandes", 6], ["direct", 6], ["journee", 6], ["kpis", 12], ["surveiller", 6], ["equipe", 6], ["cashCurve", 12], ["depQuarter", 6], ["onTime", 6], ["raiDue", 6], ["transports", 6], ["tests", 4], ["turbines", 4], ["cash", 4], ["alertes", 8], ["charge", 4], ["postes", 6], ["departs", 6], ["parcours", 12]],
 };
 
 // Phrase d'ouverture selon le poste (lien direct avec le travail de la personne) → [segments], un segment = texte ou { t, c } surligné
@@ -219,7 +219,7 @@ const StatLine = ({ items }) => <div style={{ display: "flex", flexWrap: "wrap",
       <b style={{ fontFamily: T.fontDisplay, fontSize: "clamp(18px,1.5vw,22px)", fontWeight: 600, color: tone || T.ink900, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{value}</b>
       <span style={{ fontSize: FZ.sm, color: T.ink500, whiteSpace: "nowrap" }}>{label}</span></C>; })}
   </div>;
-export function RoleHome({ savDoc, savDem, achatsDoc, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
+export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
   const [allW, setAllW] = React.useState(false);
   const { Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A } = ui;
   const today = iso(new Date());
@@ -292,6 +292,12 @@ export function RoleHome({ savDoc, savDem, achatsDoc, comments, changeLog, trans
     {mentions.length === 0 ? empty("check", "Personne ne vous attend", "Les messages où l'on vous cite apparaîtront ici.") :
       mentions.slice(0, 5).map(({ pj, idx, c }, i) => <Row key={pj + idx} first={i === 0} pj={pj} pill={<Pill tone={A.note}>Mention</Pill>} main={(c.author || "Quelqu'un") + " : « " + String(c.text || "").replace(/\s+/g, " ") + " »"} right={fmtD(c.date)} />)}
     {more("Ouvrir les commentaires", () => onGo && onGo("comments"))}</>) };
+  // v441 : « Mes demandes » — ce qu'on attend de moi (commentaires avec échéance, actions de RAI), par échéance ; masqué quand il n'y en a pas
+  W.demandes = { label: "Mes demandes", span: 6, sizes: ["m", "s", "xl"], only: () => !!(demandes && demandes.length), render: z => { const t = new Date().toLocaleDateString("sv-SE"), n = z === "s" ? 2 : z === "xl" ? 6 : 3;
+    const L = demandes.slice().sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")), nLate = L.filter(x => x.due && x.due < t).length;
+    return sec("demandes", "Mes demandes", H.note, <><Head title="Mes demandes" sub={nLate ? nLate + " en retard" : "ce qu'on attend de vous"} count={L.length} />
+      {L.slice(0, n).map((x, i) => <Row key={x.key} first={i === 0} pj={x.pj} pill={x.due && x.due < t ? <Pill tone="bad">En retard</Pill> : x.src === "rai" ? <Pill>RAI</Pill> : undefined} main={x.text} right={x.due ? fmtD(x.due) : ""} />)}
+      {more(L.length > n ? "Voir les " + L.length + " demandes" : "Ouvrir les demandes", () => onGo && onGo("demandes"))}</>); } };
   // chef de projet
   W.pjs = { label: "Mes PJ", span: 7, render: () => sec("pjs", "Mes PJ", S.production.ring, <>
     <Head title="Mes PJ" sub="par date de départ" count={mine.length} />
@@ -790,6 +796,7 @@ export function RoleHome({ savDoc, savDem, achatsDoc, comments, changeLog, trans
     ["Production turbines", { ptReady: "turbines prêtes", ptNoWheel: "turbines testées sans roue", ptPieces: "pièces à suivre", ptDates: "dates prévisionnelles des turbines", ptRoues: "stock de roues équilibrées", ptInj: "stock d'injecteurs" }],
     ["Gestion — Turbines et Cash in", { turbines: "pool de turbines", cash: "encaissements à venir", cashCurve: "encaissements cumulés de l'année face à l'initial", cashMonth: "encaissements et factures du mois face à l'initial", cashLate: "factures et paiements en retard", encaisser: "factures émises en attente de paiement, saisie par le DAF", produit: "jalons cash liés à un livrable du Produit" }],
     ["En direct — la journée", { direct: "ce qui vient de se passer : tests, commentaires, publications, transports", journee: "aujourd'hui, demain et après-demain : bancs, arrivées, départs, visites, enlèvements", equipe: "les testeurs avec leur machine au banc et leur semaine", surveiller: "retards sur l'initial et transports en attente, avec leur responsable" }],
+    ["Demandes", { demandes: "ce qu'on attend de vous : commentaires avec échéance et actions de RAI, par échéance" }],
     ["SAV / MES et Achats", { savTickets: "tickets SAV ouverts, les plus urgents d'abord", savInters: "interventions sur site datées et à planifier", savAsk: "demandes d'intervention des chefs de projet en attente", poLate: "commandes dont la livraison prévue est dépassée", poSoon: "livraisons attendues sous 14 jours" }],
     ["Finance — DAF", { avExport: "export Excel de l'avancement global des projets (PJ, nom, avancement)" }],
     ["Logistique — ClickUp", { transports: "demandes de transport ClickUp et leur avancement, un clic ouvre la demande" }],

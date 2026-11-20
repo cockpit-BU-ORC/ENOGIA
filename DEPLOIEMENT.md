@@ -3400,3 +3400,15 @@ Maquette `maquettes-design/v440-demandes.html`, présentation A (deux volets) et
 - Pas de nouveau document Firestore, pas de règle à publier, pas de clé `localStorage`.
 - **Non fait** (prévu par la maquette) : relance dans la cloche le lendemain de l'échéance, widget d'accueil « Mes demandes », pastille dans la fiche d'un PJ, boutons « Relancer » et « Annuler » côté demandeur, « Ouvrir la RAI » (la plaque du PJ ouvre sa fiche).
 - Fichiers : src/demandes.js, demandes.test.js, raiAction.js, raiPoles.js, rai.js, profiles.js, urlState.js, styles.css, App.js, src/components/DemandesPage.js, MentionPicker.js, CommentsView.js, ProjectModal.js, ManagerFiche.js, RaiView.js, PeopleRoles.js, src/demo/demoExtra.js.
+
+## V441 — Demandes : cloche, accueil et fiche d'un PJ
+
+Suite de la V440 (« Oui, la suite »).
+
+- `App.js` : `demInbox` (demandes ouvertes qu'on me fait), calculée une fois pour le menu, la cloche et l'accueil. Cloche : ligne `demlate` dans `inboxActions` dès le lendemain de l'échéance (« N demandes en retard », bouton « Ouvrir les demandes ») ; comme les autres demandes à valider, elle se marque Vu / Masquer / Plus tard sur le poste et revient si la liste change.
+- `RoleHome.js` : widget `demandes` (« Mes demandes », tailles s / m / xl = 2 / 3 / 6 lignes, masqué s'il n'y en a pas), en tête des accueils par défaut de tous les postes sauf Production turbines et DAF ; `HomeView` reçoit `demandes`. Un accueil dont la disposition a déjà été réglée par poste peut demander « Ajouter un cadran… ».
+- `RowDetail.js` : pastille « N demande(s) ouverte(s) » (rouge s'il y a un retard) sous le RAI, qui ouvre la page Demandes ; `raiOf(pj)` dans `raiStatus.js`.
+- Galerie : demandes fictives dans l'accueil et la fiche d'un PJ (`demoData.js`, `demoPages.js`).
+- Pas de nouveau document Firestore, pas de clé `localStorage`.
+- **Non fait** : boutons « Relancer » et « Annuler » côté demandeur, « Ouvrir la RAI » depuis la page Demandes.
+- Fichiers : src/App.js, src/raiStatus.js, src/components/HomeView.js, RoleHome.js, RowDetail.js, src/demo/demoData.js, demoPages.js.

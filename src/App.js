@@ -7,7 +7,7 @@ import { myAccess, atLeast } from "./access";
 import { TutoVideoModal, tutoActive, tutoSeen, markTutoSeen } from "./components/TutoVideo";
 import { isEstimatePj } from "./changeDiff";
 import { MentionCtx } from "./mentionContext";
-import { setAskState, demandesFor, openCount } from "./demandes"; // v440 : page Demandes
+import { setAskState, demandesFor, isClosedAsk } from "./demandes"; // v440 : page Demandes
 import { setAction as setRaiAction } from "./raiAction";
 import { MentionBell } from "./components/MentionBell";
 import { testerOfEmail, assignmentsSince, planOf, catalogOf, progressOf, activeSections } from "./testPlan";
@@ -77,7 +77,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-20-v440-demandes";
+const APP_BUILD_VERSION = "2026-11-20-v441-demandes-suite";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1024,7 +1024,8 @@ export default function App(){
   // v440 : demandes ouvertes qu'on me fait (nombre écrit dans le menu) ; nom affiché d'une adresse
   const demNameOf=useCallback(e=>((peopleAll||[]).find(o=>o.email===e)||{}).name||e,[peopleAll]);
   const myPole=currentUser?profileOf(profiles,currentUser.email).pole:"";
-  const demN=useMemo(()=>currentUser?openCount(demandesFor({comments,rai:machinesDoc&&machinesDoc.rai,me:currentUser.email,myName:authorName,pole:myPole}).inbox):0,[comments,machinesDoc,currentUser,authorName,myPole]);
+  const demInbox=useMemo(()=>currentUser?demandesFor({comments,rai:machinesDoc&&machinesDoc.rai,me:currentUser.email,myName:authorName,pole:myPole}).inbox.filter(x=>!isClosedAsk(x)):[],[comments,machinesDoc,currentUser,authorName,myPole]);
+  const demN=demInbox.length;
   const seeAllComments=pinOk||isOwner||(!!currentUser&&profileOf(profiles,currentUser.email).role==="direction");
   // v326 : SAV / MES — niveau sur la page (avant l'activation des accès : rôle « SAV / MES » = Modifier ; direction, admins et chefs de projet = Lecture)
   const myProfRole=currentUser?(profileOf(profiles,currentUser.email).role||""):"";
@@ -1065,8 +1066,10 @@ export default function App(){
       if(late.length)out.push({id:"po",n:late.length,tone:"warn",title:late.length+" commande"+(late.length>1?"s":"")+" (PO) en retard de livraison",detail:late.slice(0,6).map(p=>(p.numero||"PO")+" · prévue le "+fr(p.dateLivraison)).join(" · "),cta:{label:"Ouvrir Achats / Appro",onClick:()=>setView("achats")}});}
     if(canProdTurb&&prodDoc&&subOk("turbines.orc")&&prodModel){try{const lateN=prodModel.buildNeeds(prodDoc,dataWithOverrides,x=>getPjMeta(x.pj,x)).needs.filter(n=>n.late&&n.statut!=="hypo"); /* v383 : pas d'alerte pour une demande SAV hypothétique */
       if(lateN.length)out.push({id:"turb",n:lateN.length,tone:"warn",title:lateN.length+" besoin"+(lateN.length>1?"s":"")+" turbine en retard",detail:"La turbine sera disponible après la date du besoin.",items:lateN.filter(n=>n.pj).map(n=>({pj:n.pj,text:"besoin le "+fr(n.date)})),cta:{label:"Ouvrir Turbines › Besoins",onClick:()=>{setTurbTab("orc");setView("turbines");}}});}catch(e){console.warn(e);}}
+    // v441 : demandes dont l'échéance est dépassée (relance)
+    {const lateD=demInbox.filter(x=>x.due&&x.due<new Date().toLocaleDateString("sv-SE"));if(lateD.length)out.push({id:"demlate",n:lateD.length,tone:"warn",title:lateD.length+" demande"+(lateD.length>1?"s":"")+" en retard",detail:"L'échéance est dépassée : à faire, ou à refuser en donnant la raison.",items:lateD.map(x=>({pj:x.pj,text:x.text+" · pour le "+fr(x.due)})),cta:{label:"Ouvrir les demandes",onClick:()=>setView("demandes")}});}
     return out;
-  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox]); // eslint-disable-line react-hooks/exhaustive-deps
   const NAV_TREE=[
     {g:"",items:[{id:"home",l:"Accueil",icon:"home",on:view==="home",go:()=>setView("home")}]}, // v417 : l'accueil hors des rubriques
     {g:"Opérations",items:[
@@ -1304,7 +1307,7 @@ export default function App(){
                 views={[{id:"table",l:"Liste",icon:"list",key:"1"},{id:"gantt",l:"Gantt",icon:"gantt",key:"2"},{id:"calendar",l:"Calendrier",icon:"calendar",key:"3"}].filter(x=>planViewOk(x.id))}
                 tools={[...(isOwner?[{id:"planner",l:"Planificateur",icon:"edit",hint:"Brouillon, puis « Publier »"}]:[]),...(planViewOk("changes")?[{id:"changes",l:"Modifications",icon:"changes",badge:unseenChanges.length,hint:"Ce qui a changé à chaque publication"}]:[])]}/>:undefined}/>;})()}
             {view==="inbox"&&<Navigate0 go={()=>setView("home")}/>}{/* v324 : plus de page « À traiter » (la cloche ouvre le pop-up) */}
-            {view==="home"&&<HomeView savDoc={canSav?savDoc:null} savDem={canSav?demDoc:null} achatsDoc={canAchats?achatsDoc:null} changeLog={changeLog} parcPjs={Object.keys((savDoc&&savDoc.parc)||{})} transports={transportsDoc} produit={produitDoc} pinOk={pinOk} testsDoc={canSeeTests?testsView:null} data={dataWithOverrides} comments={comments} myEmail={currentUser&&currentUser.email} myName={authorName} people={peopleAll} unseenChanges={unseenChanges} lastImport={lastImport} onOpenPj={setCalSel} onGo={setView} profiles={profiles} owner={isOwner} cash={canCash} turbineDoc={turbineDoc} onOpenCash={canCash?(s=>{if(s==="enc")setCashSub("enc");setView("cashin");}):null} prodDoc={prodDoc} canProdTurb={canProdTurb} productionExclusions={productionExclusions} plan={planDoc&&planDoc.plan} closurePeriods={closurePeriods} saveHomeLayout={isOwner?saveHomeLayout:null}/>}
+            {view==="home"&&<HomeView demandes={comOk?demInbox:null} savDoc={canSav?savDoc:null} savDem={canSav?demDoc:null} achatsDoc={canAchats?achatsDoc:null} changeLog={changeLog} parcPjs={Object.keys((savDoc&&savDoc.parc)||{})} transports={transportsDoc} produit={produitDoc} pinOk={pinOk} testsDoc={canSeeTests?testsView:null} data={dataWithOverrides} comments={comments} myEmail={currentUser&&currentUser.email} myName={authorName} people={peopleAll} unseenChanges={unseenChanges} lastImport={lastImport} onOpenPj={setCalSel} onGo={setView} profiles={profiles} owner={isOwner} cash={canCash} turbineDoc={turbineDoc} onOpenCash={canCash?(s=>{if(s==="enc")setCashSub("enc");setView("cashin");}):null} prodDoc={prodDoc} canProdTurb={canProdTurb} productionExclusions={productionExclusions} plan={planDoc&&planDoc.plan} closurePeriods={closurePeriods} saveHomeLayout={isOwner?saveHomeLayout:null}/>}
             {view==="table"&&<DashboardSummary data={filtered} allData={dataWithOverrides} progress={progressEff} changeLog={changeLog} onOpenChanges={()=>setView("changes")}/>}
             {view==="table"&&<TableView data={filtered} progress={progressEff} df={df} setDf={setDf} onSetDepart={onSetDepart} setEtatFor={setEtatFor} setClientPresenceFor={setClientPresenceFor}
               selEtats={selEtats} setSelEtats={setSelEtats}

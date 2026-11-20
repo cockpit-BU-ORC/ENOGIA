@@ -1354,4 +1354,7 @@ export const RELEASE_CATALOG = [
   { v: "440", t: "Demandes : ce qu'on attend de vous, sur une page", items: [
     ["Demandes", "Une page pour ce qu'on vous demande et ce que vous avez demandé : commentaires avec échéance et actions de RAI."],
   ] },
+  { v: "441", t: "Demandes : cloche, accueil et fiche d'un PJ", items: [
+    ["Demandes : cloche, accueil, fiche d'un PJ", "Relance des demandes en retard, widget « Mes demandes », pastille dans la fiche."],
+  ] },
 ];

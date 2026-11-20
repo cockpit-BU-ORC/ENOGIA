@@ -20,7 +20,8 @@ import { fmtEur } from "../pjProgress";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { useProdModel } from "../prodModel";
 import { AF } from "../autoFocusOk";
-import { useRai, raiGate } from "../raiStatus";
+import { useRai, raiGate, raiOf } from "../raiStatus";
+import { allDemandes, isClosedAsk } from "../demandes";
 import { PjDialogCtx } from "../pjDialogCtx";
 
 export { PjDialogCtx }; // v435 : défini dans ../pjDialogCtx (module léger)
@@ -70,6 +71,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   const pct = shipped ? 100 : autoPct(r.etat) != null ? autoPct(r.etat) : 0;
   const list = (comments && comments[r.pj]) || [], pub = list.filter(c => !c.private);
   const last = pub.slice().sort((a, b) => String(a.date || "").localeCompare(String(b.date || ""))).pop();
+  const dem = allDemandes({ comments: { [r.pj]: list }, rai: { [r.pj]: raiOf(r.pj) } }).filter(x => !isClosedAsk(x)), demLate = dem.filter(x => x.due && x.due < new Date().toLocaleDateString("sv-SE")).length; // v441
   const kind = presenceKind(r.clientPresence);
   const drift = Number(r.drift) || 0, z = r.depart ? new Date(r.depart) : null, zInit = z && drift ? new Date(z.getTime() - drift * 864e5) : null;
   const daysLeft = z ? Math.round((z - day0()) / 864e5) : null;
@@ -155,6 +157,10 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
         {rg && !shipped && <div role="status" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8, fontSize: 13, color: T.ink700 }}>
           <Pill tone={rg.k === "ok" ? "ok" : rg.k === "reserve" ? "warn" : rg.alert ? "bad" : "neutral"}>{rg.label}</Pill>
           <span>{rg.k === "ok" ? "feu vert pour le départ" : rg.k === "reserve" ? "départ possible, réserves à lever" : rg.k === "no" ? rg.verdict.signed + " / " + rg.verdict.signers + " signatures" + (rg.verdict.blocking ? " · " + rg.verdict.blocking + " action" + (rg.verdict.blocking > 1 ? "s" : "") + " bloquante" + (rg.verdict.blocking > 1 ? "s" : "") : "") : "rapport d'acceptation interne à faire avant le départ"}{rg.alert ? " · départ dans " + Math.max(0, rg.left) + " j" : ""}</span>
+        </div>}
+        {dem.length > 0 && <div role="status" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8, fontSize: 13, color: T.ink700 }}>
+          <button type="button" onClick={() => openPage("demandes", r.pj)} style={{ all: "unset", cursor: "pointer", position: "relative" }}><Pill tone={demLate ? "bad" : "info"}>{dem.length} demande{dem.length > 1 ? "s" : ""} ouverte{dem.length > 1 ? "s" : ""}</Pill></button>
+          <span>{demLate ? demLate + " en retard · " : ""}{dem[0].text}{dem.length > 1 ? "…" : ""}</span>
         </div>}
         {(tq || ct || cash || turb || ach) && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 8 }}>
           {tq && <button type="button" onClick={() => (ctx.testsOk ? openPage("tests", r.pj) : setTab("tests"))} title={ctx.testsOk ? "Ouvrir la fiche de tests dans la page Tests" : undefined} style={tile}>

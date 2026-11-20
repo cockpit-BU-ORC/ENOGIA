@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v441",
+    date: "2026-11-20",
+    title: "V441 : Demandes : cloche, accueil et fiche d'un PJ",
+    items: [
+      { t: "Cloche", d: "Une demande dont l'échéance est dépassée revient dans la cloche, avec un lien vers la page Demandes." },
+      { t: "Accueil", d: "Nouveau widget « Mes demandes » : ce qu'on attend de vous, par échéance. Il se masque quand il n'y a rien." },
+      { t: "Fiche d'un PJ", d: "Une pastille indique les demandes ouvertes de la machine et ouvre la page Demandes." },
+    ],
+  },
+  {
     id: "2026-11-v440",
     date: "2026-11-20",
     title: "V440 : Demandes : ce qu'on attend de vous, sur une page",

@@ -48,9 +48,10 @@ const at = (d, h) => day(d) + "T" + String(h).padStart(2, "0") + ":15:00.000Z";
 export const DEMO_COMMENTS = {
   PJ901: [
     { author: "Lou Martin", text: "Châssis posé, câblage de l'armoire demain.", date: at(-2, 9), reactions: { "👍": ["sam.petit@exemple.fr"] } },
-    { author: "Sam Petit", text: "@Camille on peut caler le NOBO lundi ?", date: at(0, 10), mentions: ["camille.durand@exemple.fr"] },
+    { author: "Sam Petit", text: "@Camille on peut caler le NOBO lundi ?", date: at(0, 10), mentions: ["camille.durand@exemple.fr"], ask: { to: ["camille.durand@exemple.fr"], due: day(2), st: "" } }, // v441 : une demande avec échéance
   ],
   "PJ903-1": [{ author: "Lou Martin", text: "Tests jour 3 : débit conforme.", date: at(-1, 15) }],
+  "PJ903-2": [{ author: "Sam Petit", text: "Confirmer l'heure d'enlèvement au transporteur", date: at(-3, 9), mentions: ["camille.durand@exemple.fr"], ask: { to: ["camille.durand@exemple.fr"], due: day(-1), st: "" } }], // v441 : demande en retard (pastille de la fiche)
   PJ906: [{ author: "Sam Petit", text: "Machine livrée, réception signée.", date: at(-20, 11), private: true }],
 };
 export const DEMO_PROGRESS = { PJ901: 40, PJ902: 65, "PJ903-1": 85, "PJ903-2": 95, PJ906: 100 };
