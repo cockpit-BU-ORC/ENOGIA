@@ -17,6 +17,9 @@ import { getPjMeta, presenceKind } from "../pjMeta";
 import { cashinTheme } from "../cashinData";
 import { MachinesDemoCtx } from "../machinesCtx";
 import { setOwner, setSuperAdmin } from "../roles";
+import { DemandesPage } from "../components/DemandesPage";
+import { setAskState } from "../demandes";
+import { setAction } from "../raiAction";
 
 const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const R0 = DEMO_ROWS.find(r => r.pj === "PJ903-2") || DEMO_ROWS[0];
@@ -57,7 +60,26 @@ function Rai() { const c = useContext(MachinesDemoCtx) || {}, d = c.machinesDoc 
 function Dossier() { const c = useContext(MachinesDemoCtx) || {}, d = c.machinesDoc || {}, pj = "PJ902", r = DEMO_ROWS.find(x => x.pj === pj) || R0;
   return <Doc title="Dossier machine" html={safe(() => dossierHtml({ r, meta: getPjMeta(pj, r), rows: passportRows(d, pj, r.gamme), R: (d.rai || {})[pj] || {}, photos: [], std: gammeKey(d, r.gamme) }))} />; }
 
+// v440 : page Demandes — commentaires avec échéance et actions de RAI fictifs, en mémoire (les boutons se voient, rien n'est écrit)
+const dd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
+const ME = "camille.durand@exemple.fr", NAMES = { [ME]: "Camille Durand", "alex.moreau@exemple.fr": "Alex Moreau", "noa.petit@exemple.fr": "Noa Petit" };
+function Demandes() {
+  const [com, setCom] = React.useState(() => ({
+    PJ902: [{ author: "Sam Petit", text: "Confirmer la date de livraison de l'armoire", date: dd(-5), mentions: [ME], ask: { to: [ME], due: dd(-2), st: "" } },
+      { author: "Camille Durand", text: "Valider la note de calcul", date: dd(-1), mentions: ["noa.petit@exemple.fr"], seen: [{ email: "noa.petit@exemple.fr", at: dd(0) }], ask: { to: ["noa.petit@exemple.fr"], due: dd(6), st: "" } }],
+    PJ905: [{ author: "Lou Martin", text: "Envoyer le plan d'implantation révisé au client", date: dd(-3), mentions: [ME], ask: { to: [ME], due: dd(1), st: "pris" } }],
+    PJ901: [{ author: "Sam Petit", text: "Relire la fiche de lancement de fab avant signature", date: dd(-1), mentions: [ME], ask: { to: [ME], due: dd(2), st: "" } },
+      { author: "Camille Durand", text: "Mettre à jour le P&ID après la revue", date: dd(-6), ask: { to: ["alex.moreau@exemple.fr"], due: dd(-1), st: "fait", at: dd(-1), by: "Alex Moreau" } }],
+    PJ903: [{ author: "Camille Durand", text: "Commander le choke manquant", date: dd(-4), mentions: ["alex.moreau@exemple.fr"], ask: { to: ["alex.moreau@exemple.fr"], due: dd(-1), st: "" } }],
+    PJ907: [{ author: "Lou Martin", text: "Réserver le banc 2 pour la FAT client", date: dd(-1), mentions: [ME], ask: { to: [ME], due: dd(12), st: "" } }] }));
+  const [rai, setRai] = React.useState(() => ({ PJ901: { actions: [{ id: "a1", t: "Plaque CE absente", bloq: true, pole: "PROD", by: "Sam Petit", at: dd(-8), done: "", due: dd(-3) },
+    { id: "a2", t: "Étiquettes de câbles à refaire côté armoire", pole: "PROD", who: ME, by: "Sam Petit", at: dd(-4), done: "", due: dd(4) }] },
+    PJ902: { actions: [{ id: "a1", t: "Notice d'exploitation en anglais manquante", pole: "PRODUIT", by: "Camille Durand", at: dd(-2), done: "", due: dd(5) }] } }));
+  return <DemandesPage comments={com} rai={rai} me={ME} myName="Camille Durand" pole="PROD" nameOf={e => NAMES[e] || e} openPj={() => {}}
+    onAsk={(pj, idx, patch) => setCom(c => ({ ...c, [pj]: setAskState(c[pj], idx, patch, "Camille Durand") }))} onRai={(pj, aid, patch) => setRai(r => ({ ...r, [pj]: setAction(r[pj], aid, patch) }))} />; }
+
 export const EXTRA_PAGES = [
+  { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },
   { id: "cash-full", label: "Cash in · tableau complet", Render: CashFull, expect: [] },
   { id: "rep-codir", label: "Rapport · CODIR", Render: Codir, expect: [] },

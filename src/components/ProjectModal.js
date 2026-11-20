@@ -6,6 +6,7 @@ import { fmt, fmtMode } from "../parsers";
 import { MentionPicker, MentionTextarea } from "./MentionPicker";
 import { useMentions } from "../mentionContext";
 import { typedMentions } from "../mentions";
+import { dueDefault } from "../demandes";
 import { CommentMarks } from "./CommentMarks";
 import { Reactions } from "./Reactions";
 import { Badge, NavIcon, Select, DelayScopeNote, EmptyState, SuperOnly, NewDelayType, PjPlate } from "./SharedUI";
@@ -262,6 +263,7 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
   const [text,setText]=useState("");
   const [isPrivate,setIsPrivate]=useState(false);
   const mctx=useMentions();
+  const [due,setDue]=useState(dueDefault); // v440 : échéance de la demande ("" = simple mention)
   const [showPrivate,setShowPrivate]=useState(false); // v151 : privés masqués à l'ouverture d'un PJ, affichés sur demande
   useEffect(()=>{setShowPrivate(false);},[pj]);
   const [err,setErr]=useState("");
@@ -272,8 +274,8 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
     if(!text.trim())return;
     setErr("");
     const tagged=typedMentions(text,mctx.options);
-    const ok=await addComment(pj,author,text,null,isPrivate,tagged.map(o=>o.email));
-    if(ok){setText("");setIsPrivate(false);}
+    const ok=await addComment(pj,author,text,null,isPrivate,tagged.map(o=>o.email),tagged.length&&due?{to:tagged.map(o=>o.email),due}:null);
+    if(ok){setText("");setIsPrivate(false);setDue(dueDefault());}
   };
   const confirmDelete=async ()=>{
     const ok=await deleteComment(pj,deleteTarget,pinInput);
@@ -299,7 +301,7 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
       {err&&<div style={{fontSize:FZ.sm,color:T.red500,marginBottom:6}}>{err}</div>}
       <MentionTextarea value={text} onChange={e=>setText(e.target.value)} placeholder="Ajouter un commentaire…" rows={3} maxLength={1000}
         style={{padding:"8px 12px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,color:T.ink700,resize:"vertical",width:"100%",boxSizing:"border-box",background:T.card}}/>
-      <MentionPicker text={text} pjs={[pj]}/>
+      <MentionPicker text={text} pjs={[pj]} due={due} onDue={setDue}/>
       <div style={{display:"flex",justifyContent:"flex-end",marginTop:8}}>
         <button onClick={submit} disabled={!text.trim()} style={{padding:"8px 16px",borderRadius:8,border:"none",background:text.trim()?T.teal500:T.panelDim,color:text.trim()?T.onFill:T.ink300,fontSize:FZ.sm,fontWeight:600,cursor:text.trim()?"pointer":"default"}}>Publier</button>
       </div>

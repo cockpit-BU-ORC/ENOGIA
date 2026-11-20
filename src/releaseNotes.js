@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v440",
+    date: "2026-11-20",
+    title: "V440 : Demandes : ce qu'on attend de vous, sur une page",
+    items: [
+      { t: "Demandes", d: "Nouvelle page (menu Opérations) : à gauche ce qu'on vous demande, à droite ce que vous avez demandé, par échéance, les retards en tête." },
+      { t: "Commentaires", d: "Quand vous taguez quelqu'un avec @, une échéance est proposée (3 jours ouvrés). « Simple mention, sans échéance » garde le fonctionnement d'avant." },
+      { t: "RAI", d: "Chaque action du plan d'action peut recevoir une échéance et une personne ; elle apparaît dans les Demandes de cette personne, ou de tout le pôle." },
+      { t: "Personnes et rôles", d: "Une liste « Pôle » par personne, pour recevoir les actions de RAI de son pôle." },
+    ],
+  },
+  {
     id: "2026-11-v439",
     date: "2026-11-20",
     title: "V439 : PV de tests : un seul nom",

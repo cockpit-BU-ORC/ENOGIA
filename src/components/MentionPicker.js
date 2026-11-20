@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { T, FZ } from "../theme";
+import { T, FZ, btn } from "../theme";
+import { dueDefault } from "../demandes";
 import { typedMentions, mentionQueryAt, suggestMentions, insertMention, firstNameSpan } from "../mentions";
 import { personTint } from "../pjMeta";
 import { useMentions } from "../mentionContext";
@@ -82,7 +83,7 @@ export function chefsFor(ctx, pjs) {
 }
 
 // Sous la zone de texte : qui est tagué, chef de projet prévenu d'office + case « Prévenir par e-mail ».
-export function MentionPicker({ text, options, pjs }) {
+export function MentionPicker({ text, options, pjs, due, onDue }) { // v440 : due / onDue = échéance de la demande ("" = simple mention)
   const ctx = useMentions();
   const opts = options || ctx.options;
   const chefs = chefsFor(ctx, pjs);
@@ -92,6 +93,12 @@ export function MentionPicker({ text, options, pjs }) {
       {tagged.map(o => <span key={o.email} title={o.email} style={{ border: "1px solid " + T.violet500, background: T.violet100, color: T.violet600, borderRadius: 999, padding: "1px 9px", fontSize: FZ.xs, fontWeight: 500 }}>@ {o.name}</span>)}
       <span style={{ fontSize: FZ.xs, color: T.violet600 }}>{tagged.length > 1 ? "verront" : "verra"} cette demande dans {tagged.length > 1 ? "leur" : "sa"} cloche et pourr{tagged.length > 1 ? "ont" : "a"} la marquer « traitée ».</span>
     </div> : <div style={{ fontSize: FZ.xs, color: T.ink300 }}>Tapez @ pour taguer un collègue.</div>}
+    {tagged.length > 0 && onDue && <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "6px 10px", borderRadius: 8, background: T.accentSoft || T.surfaceAlt, fontSize: FZ.xs, color: T.ink900 }}>
+      {due ? <><label style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>Demande à faire pour le
+        <input type="date" value={due} onChange={e => onDue(e.target.value)} style={{ minHeight: 28, padding: "0 6px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.xs }} /></label>
+        <button type="button" onClick={() => onDue("")} style={{ ...btn("ghost", "sm"), minHeight: 28 }}>Simple mention, sans échéance</button></>
+        : <><span>Simple mention, sans échéance</span><button type="button" onClick={() => onDue(dueDefault())} style={{ ...btn("ghost", "sm"), minHeight: 28 }}>Donner une échéance</button></>}
+    </div>}
     {chefs.map(c => <div key={c.name} style={{ fontSize: FZ.xs, color: c.account ? T.teal600 : T.ink500 }}>
       {c.account
         ? (c.account.email === ctx.me ? "Vous êtes le chef de projet : pas de notification à vous envoyer." : "✓ Chef de projet " + c.name + " prévenu automatiquement.")

@@ -14,6 +14,7 @@ import { CommentMarks } from "./CommentMarks";
 import { Reactions } from "./Reactions";
 import { threadsOf, filterThreads } from "../commentThreads";
 import { askConfirm } from "../confirm";
+import { dueDefault } from "../demandes";
 
 const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } };
@@ -130,13 +131,15 @@ function Thread({ pj, meta, list, seePrivate, pinOk, me, data, myPjs, seeAll, au
   const nameOf = e => ((mctx.options || []).find(o => o.email === e) || {}).name || undefined;
   const pickData = useMemo(() => { if (seeAll) return data || []; const s = new Set(myPjs || []); return (data || []).filter(r => s.has(r.pj)); }, [data, myPjs, seeAll]);
 
+  const [due, setDue] = useState(dueDefault); // v440 : échéance de la demande ("" = simple mention)
   const send = async () => {
     if (!text.trim() || !authorName || busy) return;
     setBusy(true);
     const tagged = typedMentions(text, mctx.options).map(o => o.email);
-    const ok = others.length ? await addCommentMulti([pj, ...others], authorName, text, null, isPrivate, tagged) : await addComment(pj, authorName, text, null, isPrivate, tagged);
+    const ask = tagged.length && due ? { to: tagged, due } : null;
+    const ok = others.length ? await addCommentMulti([pj, ...others], authorName, text, null, isPrivate, tagged, ask) : await addComment(pj, authorName, text, null, isPrivate, tagged, ask);
     setBusy(false);
-    if (ok) { setText(""); setIsPrivate(false); setSendTo(new Set()); setSendOpen(false); }
+    if (ok) { setText(""); setIsPrivate(false); setSendTo(new Set()); setSendOpen(false); setDue(dueDefault()); }
   };
   const reply = c => {
     const o = (mctx.options || []).find(x => lc(x.name) === lc(c.author));
@@ -193,7 +196,7 @@ function Thread({ pj, meta, list, seePrivate, pinOk, me, data, myPjs, seeAll, au
       <MentionTextarea value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
         placeholder="Écrire un commentaire… @ pour citer quelqu'un (Entrée pour envoyer)" aria-label={"Nouveau commentaire sur " + pj} rows={2} maxLength={1000}
         style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, resize: "vertical" }} />
-      <MentionPicker text={text} pjs={[pj, ...others]} />
+      <MentionPicker text={text} pjs={[pj, ...others]} due={due} onDue={setDue} />
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         {pinOk && <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500, cursor: "pointer" }}><input type="checkbox" checked={isPrivate} onChange={e => setIsPrivate(e.target.checked)} /> Privé (direction et admins)</label>}
         <Btn size="sm" aria-expanded={sendOpen} onClick={() => setSendOpen(v => !v)}>{others.length ? "Envoyer à " + (others.length + 1) + " PJ" : "Envoyer à…"}</Btn>

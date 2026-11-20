@@ -3,9 +3,10 @@
 // dossier qualité, inspection visuelle, plan d'actions, validation par service. Les S/N des composants sont ceux du passeport
 // (élément `pass`) : saisis ici, ils y retournent (phase fabrication, source « RAI »).
 // Données : planning/machines.rai[PJ] = { rows: { [id]: { ok: "OK" | "NOK" | "SO", c, loc, sn, by, at } },
-//   actions: [{ id, t, bloq, pole, at, done, nc, by }], signs: { [service]: { by, at, rem } }, at }
+//   actions: [{ id, t, bloq, pole, at, done, nc, by, due, who }] (v440 : échéance et personne, lues par la page Demandes), signs: { [service]: { by, at, rem } }, at }
 
 import { safeImgUrl, STEP_LABEL } from "./photos";
+import { setAction } from "./raiAction";
 
 const it = (id, label, svc, verif, x) => ({ id, label, svc, verif, ...(x || {}) });
 export const RAI_SECTIONS = [
@@ -42,7 +43,7 @@ export const RAI_SECTIONS = [
 // signataires du modèle : service et fonction (les noms sont ceux des comptes qui signent, jamais écrits dans le code)
 export const RAI_SIGNERS = [["SCCM", "Project Manager"], ["CS", "Maintenance Project Manager Engineer"], ["PROD", "Chef d'atelier"], ["PRODUIT", "Chef pôle Produit"],
   ["Perf. industrielle", "Responsable Performance Industrielle"], ["QHSE", "Coordinatrice QHSE"]];
-export const RAI_POLES = ["SCCM", "CS", "PROD", "PRODUIT", "Perf. industrielle", "QHSE", "RPI"];
+export { RAI_POLES } from "./raiPoles";
 
 export const raiItems = () => RAI_SECTIONS.flatMap(s => s.groups.flatMap(([g, L]) => L.map(x => ({ ...x, sec: s.id, group: g }))));
 const has = v => v != null && String(v).trim() !== "";
@@ -78,7 +79,7 @@ export function addAction(R, t, bloq, pole, by, at = new Date().toISOString()) {
   const L = (R && R.actions) || [], id = "a" + (L.reduce((m, a) => Math.max(m, +String(a.id).slice(1) || 0), 0) + 1);
   return { ...(R || {}), actions: [...L, { id, t: String(t || "").trim(), bloq: !!bloq, pole: pole || "", at, by: by || "", done: "", nc: "" }], at };
 }
-export const setAction = (R, id, patch, at = new Date().toISOString()) => ({ ...(R || {}), actions: ((R && R.actions) || []).map(a => (a.id === id ? { ...a, ...patch } : a)), at });
+export { setAction };
 export const delAction = (R, id, at = new Date().toISOString()) => ({ ...(R || {}), actions: ((R && R.actions) || []).filter(a => a.id !== id), at });
 export function sign(R, svc, by, rem, on = true, at = new Date().toISOString()) {
   const signs = { ...((R && R.signs) || {}) };
@@ -106,8 +107,8 @@ export function raiHtml({ R, pass, info, photos }) {
     + '<div class="v">' + x(v.label) + " — " + v.signed + " / " + v.signers + " signatures · " + v.blocking + " action(s) bloquante(s) ouverte(s) · " + v.nok + " NOK</div>"
     + '<h2>1 Informations générales</h2><table class="info"><tr><td>Date</td><td>' + x(fd(info.date)) + "</td><td>Projet</td><td>" + x(info.pj) + "</td></tr><tr><td>Client</td><td>" + x(info.client) + "</td><td>Gamme ORC</td><td>" + x(info.gamme) + "</td></tr><tr><td>Configuration du produit</td><td>" + x(info.config) + "</td><td>N° de série</td><td>" + x(info.sn) + "</td></tr><tr><td>Version software</td><td>" + x(info.software) + "</td><td>Responsable projet</td><td>" + x(info.chef) + "</td></tr></table>"
     + RAI_SECTIONS.map(sec).join("")
-    + "<h2>Plan d'actions</h2><table><thead><tr><th>N°</th><th>Action</th><th>Bloquant</th><th>Pôle</th><th>Créée</th><th>Validée</th><th>NC ClickUp</th></tr></thead><tbody>"
-    + (acts.length ? acts.map((a, i) => "<tr><td>" + (i + 1) + "</td><td>" + x(a.t) + "</td><td>" + (a.bloq ? "Oui" : "Non") + "</td><td>" + x(a.pole) + "</td><td>" + x(fd(a.at)) + "</td><td>" + x(fd(a.done)) + "</td><td>" + x(a.nc) + "</td></tr>").join("") : '<tr><td colspan="7">Aucune action</td></tr>') + "</tbody></table>"
+    + "<h2>Plan d'actions</h2><table><thead><tr><th>N°</th><th>Action</th><th>Bloquant</th><th>Pôle</th><th>Créée</th><th>Échéance</th><th>Validée</th><th>NC ClickUp</th></tr></thead><tbody>"
+    + (acts.length ? acts.map((a, i) => "<tr><td>" + (i + 1) + "</td><td>" + x(a.t) + "</td><td>" + (a.bloq ? "Oui" : "Non") + "</td><td>" + x(a.pole) + "</td><td>" + x(fd(a.at)) + "</td><td>" + x(fd(a.due)) + "</td><td>" + x(fd(a.done)) + "</td><td>" + x(a.nc) + "</td></tr>").join("") : '<tr><td colspan="8">Aucune action</td></tr>') + "</tbody></table>"
     + photoBlock(photos)
     + "<h2>Validation</h2><table><thead><tr><th>Service</th><th>Fonction</th><th>Nom</th><th>Date</th><th>Remarques</th></tr></thead><tbody>"
     + RAI_SIGNERS.map(([s, f]) => { const g = ((R && R.signs) || {})[s] || {}; return "<tr><td>" + x(s) + "</td><td>" + x(f) + "</td><td>" + x(g.by || "") + "</td><td>" + x(fd(g.at)) + "</td><td>" + x(g.rem || "") + "</td></tr>"; }).join("") + "</tbody></table>"

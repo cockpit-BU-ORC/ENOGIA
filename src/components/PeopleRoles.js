@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { T, FZ } from "../theme";
 import { PjPlate, chipStyle } from "./SharedUI";
 import { useMentions } from "../mentionContext";
+import { RAI_POLES } from "../raiPoles";
 import { ROLES, ROLE_BLOCKS, profileOf, setProfile, chefNames, pjsOfProfile, removePerson, parsePeopleList } from "../profiles";
 import { nameFromEmail } from "../mentions";
 import { askConfirm } from "../confirm";
@@ -83,6 +84,10 @@ export function PeopleRoles({ profiles, saveProfiles, data }) {
             <select value={pr.role} onChange={e => save(p.email, { role: e.target.value, name: pr.name || p.name })} aria-label={"Rôle de " + p.name} style={{ ...field(), minWidth: 170 }}>
               <option value="">Automatique</option>
               {ROLES.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
+            </select>
+            <select value={pr.pole} onChange={e => save(p.email, { pole: e.target.value, name: pr.name || p.name })} aria-label={"Pôle de " + p.name} title="Pôle : les actions de RAI de ce pôle apparaissent dans ses Demandes" style={{ ...field(), minWidth: 120 }}>
+              <option value="">Sans pôle</option>
+              {RAI_POLES.map(x => <option key={x} value={x}>{x}</option>)}
             </select>
             <button type="button" onClick={() => setOpen(isOpen ? null : p.email)} aria-expanded={isOpen} style={{ ...field(), cursor: "pointer", fontWeight: 600, color: T.ink700, minWidth: 120 }}>Accueil · {mine.length} PJ {isOpen ? "▴" : "▾"}</button>
             {lc(p.email) !== lc(ctx.me) && <button type="button" onClick={() => remove(p)} aria-label={"Retirer " + p.name} title="Retirer de la liste" style={{ ...field(), cursor: "pointer", color: T.red500, fontWeight: 600, minWidth: 32, padding: "6px 8px" }}>Retirer</button>}

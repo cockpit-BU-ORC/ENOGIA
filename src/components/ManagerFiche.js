@@ -15,6 +15,7 @@ import { CdpDialog } from "./CdpReport";
 import { CompCatalogDialog } from "./CompCatalog";
 import { MentionPicker, MentionTextarea } from "./MentionPicker";
 import { useMentions } from "../mentionContext";
+import { dueDefault } from "../demandes";
 import { typedMentions, mentionsOf, isOpenFor, countOpenFor, nameFromEmail, lc } from "../mentions";
 import { CodirDialog } from "./CodirReport";
 import { CashLinksDialog } from "./CashLinks";
@@ -144,13 +145,13 @@ function Timeline({r,ini,kind}){
 const FIELD={padding:"4px 8px",borderRadius:8,get border(){return "1px solid "+T.line;},get background(){return T.card;},get color(){return T.ink900;},fontSize:FZ.xs,get fontFamily(){return T.font;},minWidth:0};
 const BTN=(on)=>({...btn("pri","sm"),flexShrink:0,...(on?{}:{background:T.ink100,borderColor:T.ink100,color:T.ink500,cursor:"default"})}); // v286 : bouton commun
 function CommentComposer({onAdd,options,me,info,pj}){
-  const [text,setText]=useState("");const [priv,setPriv]=useState(false);const [busy,setBusy]=useState(false);
+  const [text,setText]=useState("");const [priv,setPriv]=useState(false);const [busy,setBusy]=useState(false);const [due,setDue]=useState(dueDefault); // v440
   const ok=text.trim().length>0&&!busy;
   const tagged=typedMentions(text,options);
-  const submit=async()=>{if(!ok)return;setBusy(true);const done=await onAdd(text,priv,tagged.map(o=>o.email));setBusy(false);if(done){setText("");}};
+  const submit=async()=>{if(!ok)return;setBusy(true);const done=await onAdd(text,priv,tagged.map(o=>o.email),tagged.length&&due?{to:tagged.map(o=>o.email),due}:null);setBusy(false);if(done){setText("");setDue(dueDefault());}};
   return(<div style={{marginBottom:8,background:T.card,borderRadius:12,padding:8}}>
     <MentionTextarea options={options} value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))submit();}} rows={2} placeholder="Écrire un commentaire… (utilisez les puces @ pour taguer un manager)" style={{...FIELD,width:"100%",resize:"vertical",boxSizing:"border-box"}}/>
-    <MentionPicker text={text} options={options} pjs={[pj]}/>
+    <MentionPicker text={text} options={options} pjs={[pj]} due={due} onDue={setDue}/>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:6,flexWrap:"wrap"}}>
       <label style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:FZ.xs,color:priv?T.amber600:T.ink500,fontWeight:500,cursor:"pointer"}}><input type="checkbox" checked={priv} onChange={e=>setPriv(e.target.checked)}/>Privé (visible des seuls accès Manager)</label>
       <button onClick={submit} disabled={!ok} style={BTN(ok)}>{busy?"Envoi…":"Publier"}</button>
@@ -1204,7 +1205,7 @@ export function ProjectFileManager({profiles,focus,compCatalog,setCompCatalog,ma
                     <Section title="Fil de commentaires" right={<span style={{display:"inline-flex",alignItems:"center",gap:8}}><button className="e-btn e-btn-sec" type="button" onClick={toggleThread} aria-expanded={threadOpen} style={{...btn("sec","sm")}}>{threadOpen?"Replier":"Ouvrir"}</button><span style={{fontSize:FZ.xs,color:T.ink500}}>{(showPrivate?pjComments:publicComments).length} message{(showPrivate?pjComments:publicComments).length>1?"s":""}</span>{mentionOpts.length>0&&me&&pjComments.some(c=>mentionsOf(c).includes(me))&&<button onClick={()=>setOnlyMine(v=>!v)} style={{border:"1px solid "+(onlyMine||nMine>0?T.violet500:T.line),background:onlyMine?T.violet100:"transparent",color:onlyMine||nMine>0?T.violet600:T.ink500,borderRadius:8,padding:"2px 8px",fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font}}>@ Pour moi{nMine>0?" ("+nMine+" à traiter)":""}</button>}{nPrivate>0&&<button onClick={()=>setShowPrivate(v=>!v)} aria-pressed={showPrivate} title={showPrivate?"Masquer les commentaires privés":"Afficher les commentaires privés (BU ORC uniquement)"} style={{border:"1px solid "+(showPrivate?T.amber500:T.line),background:showPrivate?T.amber100:"transparent",color:showPrivate?T.amber600:T.ink500,borderRadius:8,padding:"2px 8px",fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font}}>{showPrivate?"Masquer les privés":"Afficher les privés ("+nPrivate+")"}</button>}<span style={{fontSize:FZ.xs,color:T.ink300,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>{threadOpen?"Discussion entre managers, propre à ce projet":((showPrivate?pjComments:publicComments).length?(()=>{const c=publicComments[0]||pjComments[0];const t=(c.private?"(privé) ":"")+c.author+" : "+String(c.text||"").replace(/\s+/g," ");return t.length>90?t.slice(0,89)+"…":t;})():"Aucun message pour l'instant")}</span></span>}>
               {threadOpen&&<>
               <div style={{fontSize:FZ.xs,color:T.ink500,marginBottom:2,lineHeight:1.45}}>Écrivez ici pour échanger avec les autres managers : chaque message est daté et signé ; taguez un manager (@) pour qu'il suive une demande précise. <b>Ces messages ne font pas partie de la synthèse ci-dessus</b> ; seuls les derniers messages non privés peuvent être joints au CODIR.</div>
-              {addComment&&<CommentComposer key={r.pj} pj={r.pj} options={mentionOpts} me={me} info={{pj:r.pj,projet:getPjMeta(r.pj,r).nomProjet,author:authorName||"Manager"}} onAdd={(t,pv,mn)=>addComment(r.pj,authorName||"Manager",t,null,pv,mn)}/>}
+              {addComment&&<CommentComposer key={r.pj} pj={r.pj} options={mentionOpts} me={me} info={{pj:r.pj,projet:getPjMeta(r.pj,r).nomProjet,author:authorName||"Manager"}} onAdd={(t,pv,mn,ask)=>addComment(r.pj,authorName||"Manager",t,null,pv,mn,ask)}/>}
               {shownComments.length===0?<div style={{color:T.ink300,fontSize:FZ.sm}}>{onlyMine?"Aucun message ne vous cite.":nPrivate>0&&!showPrivate?"Aucun message public — "+nPrivate+" privé"+(nPrivate>1?"s":"")+" masqué"+(nPrivate>1?"s":"")+".":"Aucun message pour l'instant."}</div>:
                 <div style={{display:"flex",flexDirection:"column",gap:4,maxHeight:230,overflowY:"auto"}}>
                   {shownComments.map(c=>{

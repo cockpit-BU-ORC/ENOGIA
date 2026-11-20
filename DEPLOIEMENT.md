@@ -3385,3 +3385,18 @@ Audit V433, point F11 : le bouton « PV de tests (PDF) » ouvrait un document in
 - `src/testReport.js` : titre « PV de tests », référence du document `PV-TESTS-<PJ>` (ex-`PV-DEBUG-`), section 2 « Résultats des tests », ligne du planning « Tests ». La checklist de debug garde son nom : c'est un autre document.
 - Remplace sur ce point la V202 (« PV de debug machine »).
 - Fichiers : src/testReport.js.
+
+## V440 — Demandes
+
+Maquette `maquettes-design/v440-demandes.html`, présentation A (deux volets) et section 3 (RAI) validées : « A et ok pour 3 pour la RAI ».
+
+- **Principe** : rien n'est recopié. Une demande est soit un commentaire qui porte `ask`, soit une action du plan d'action d'une RAI ; la page lit les deux et écrit dans la source.
+- `src/demandes.js` (+ test, 6 cas) : `allDemandes`, `demandesFor` (volets « On me demande » / « J'ai demandé » / équipe), `groupOpen` (en retard, cette semaine, plus tard), `dueDefault` (3 jours ouvrés), `setAskState`.
+- **Commentaire** : `c.ask = { to: [adresses tapées avec @], due, st: "" | "pris" | "fait" | "refus", by, at, note }`. Le chef de projet prévenu d'office (`withChef`) n'est pas destinataire. `addComment` / `addCommentMulti` reçoivent `ask` en 7e argument ; `setAsk` dans `App.js`. La ligne d'échéance est dans `MentionPicker` (`due`, `onDue`), branchée dans les trois zones de saisie (Commentaires, fiche d'un PJ, fiche projet du Manager).
+- **RAI** : une action gagne `due` et `who` (adresse) ; colonnes « Personne » et « Échéance » dans `RaiView.js`, colonne « Échéance » dans le PDF. `setAction` passe dans `src/raiAction.js` et `RAI_POLES` dans `src/raiPoles.js` (petits modules : `rai.js` reste hors du paquet de départ).
+- **Pôle** : `planning/profiles.byEmail[…].pole`, réglé dans Personnes et rôles. Sans pôle, seules les actions de RAI qui nomment la personne lui apparaissent (la page le dit).
+- `src/components/DemandesPage.js` (`lazyPage`) : filtres Ouvertes / Faites / Toute l'équipe (sans les commentaires privés) ; boutons « Je m'en occupe », « Fait », « Refuser » (raison obligatoire), « Rouvrir ». Vue `demandes` (menu Opérations, avec le nombre de demandes reçues ouvertes ; `URL_VIEWS`), visible avec l'accès Commentaires.
+- Galerie : `?demo&page=demandes`.
+- Pas de nouveau document Firestore, pas de règle à publier, pas de clé `localStorage`.
+- **Non fait** (prévu par la maquette) : relance dans la cloche le lendemain de l'échéance, widget d'accueil « Mes demandes », pastille dans la fiche d'un PJ, boutons « Relancer » et « Annuler » côté demandeur, « Ouvrir la RAI » (la plaque du PJ ouvre sa fiche).
+- Fichiers : src/demandes.js, demandes.test.js, raiAction.js, raiPoles.js, rai.js, profiles.js, urlState.js, styles.css, App.js, src/components/DemandesPage.js, MentionPicker.js, CommentsView.js, ProjectModal.js, ManagerFiche.js, RaiView.js, PeopleRoles.js, src/demo/demoExtra.js.

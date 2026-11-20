@@ -1,7 +1,7 @@
 // v342 (audit Web Interface Guidelines, lot 6) : la page affichée, sa sous-page et la fiche d'un PJ ouverte sont dans
 // l'adresse (?p=gantt, ?p=tests&s=testers, ?p=table&pj=PJ426) — le bouton Précédent du navigateur revient à la page
 // d'avant et un lien copié ouvre la même page. Les autres paramètres (ecran, demo…) sont gardés tels quels.
-export const URL_VIEWS = ["home", "table", "gantt", "calendar", "changes", "comments", "tests", "planner", "cashin", "turbines", "achats", "manager", "access", "sav"];
+export const URL_VIEWS = ["home", "table", "gantt", "calendar", "changes", "comments", "demandes", "tests", "planner", "cashin", "turbines", "achats", "manager", "access", "sav"];
 
 export function readUrlState(search) {
   try {

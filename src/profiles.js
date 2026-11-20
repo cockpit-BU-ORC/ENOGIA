@@ -35,7 +35,7 @@ const lc = v => String(v || "").trim().toLowerCase();
 
 export const profileOf = (doc, email) => {
   const p = doc && doc.byEmail && doc.byEmail[userKey(email)];
-  return { email: lc(email), name: (p && p.name) || "", role: (p && p.role) || "", pjs: Array.isArray(p && p.pjs) ? p.pjs : [], chefs: Array.isArray(p && p.chefs) ? p.chefs : [], blocks: Array.isArray(p && p.blocks) ? p.blocks : null };
+  return { email: lc(email), name: (p && p.name) || "", role: (p && p.role) || "", pjs: Array.isArray(p && p.pjs) ? p.pjs : [], chefs: Array.isArray(p && p.chefs) ? p.chefs : [], blocks: Array.isArray(p && p.blocks) ? p.blocks : null, pole: (p && p.pole) || "" }; // v440 : pôle (actions de RAI de la page Demandes)
 };
 // v238 : personnes retirées de la liste (profil gardé avec removed: true, pour qu'un ancien compte connecté ne revienne pas)
 export const isRemoved = (doc, email) => !!(doc && doc.byEmail && doc.byEmail[userKey(email)] && doc.byEmail[userKey(email)].removed);

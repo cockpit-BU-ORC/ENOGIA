@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { T, FZ, btn } from "../theme";
 import { Pill, tableTh, tableTd } from "./SharedUI";
 import { askConfirm } from "../confirm";
+import { useMentions } from "../mentionContext";
 import { RAI_SECTIONS, RAI_SIGNERS, RAI_POLES, raiSection, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
 
@@ -90,17 +91,20 @@ function ItemsSec({ s, R, P, put, who, writeSn }) {
 }
 
 function ActionsSec({ R, put, who }) {
+  const people = (useMentions().options || []).map(o => [o.email, o.name]); // v440 (déjà triées par nom) : personne et échéance d'une action (page Demandes)
   const L = (R && R.actions) || [], [t, setT] = useState(""), [bloq, setBloq] = useState(false), [pole, setPole] = useState("PROD");
   const add = () => { if (!t.trim()) return; put(addAction(R, t, bloq, pole, who)); setT(""); setBloq(false); };
   return <div>
-    <div style={{ overflowX: "auto" }}><table style={{ borderCollapse: "collapse", width: "100%", minWidth: 820 }}>
-      <thead><tr><th style={tableTh()}>N°</th><th style={tableTh()}>Action</th><th style={tableTh()}>Bloquant</th><th style={tableTh()}>Pôle</th><th style={tableTh()}>Créée</th><th style={tableTh()}>Validée</th><th style={tableTh()}>NC ClickUp</th><th style={tableTh()} /></tr></thead>
-      <tbody>{L.length === 0 && <tr><td colSpan={8} style={{ ...tableTd(), color: T.ink500 }}>Aucune action : un NOK peut en créer une (« ＋ action »)</td></tr>}
+    <div style={{ overflowX: "auto" }}><table style={{ borderCollapse: "collapse", width: "100%", minWidth: 1080 }}>
+      <thead><tr><th style={tableTh()}>N°</th><th style={tableTh()}>Action</th><th style={tableTh()}>Bloquant</th><th style={tableTh()}>Pôle</th><th style={tableTh()}>Personne</th><th style={tableTh()}>Échéance</th><th style={tableTh()}>Créée</th><th style={tableTh()}>Validée</th><th style={tableTh()}>NC ClickUp</th><th style={tableTh()} /></tr></thead>
+      <tbody>{L.length === 0 && <tr><td colSpan={10} style={{ ...tableTd(), color: T.ink500 }}>Aucune action : un NOK peut en créer une (« ＋ action »)</td></tr>}
         {L.map((a, i) => <tr key={a.id}>
           <td style={tableTd({ num: true })}>{i + 1}</td>
           <td style={tableTd()}><Blur value={a.t} onSave={val => put(setAction(R, a.id, { t: val }))} label={"Action " + (i + 1)} /></td>
           <td style={tableTd()}><label style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><input type="checkbox" checked={!!a.bloq} onChange={e => put(setAction(R, a.id, { bloq: e.target.checked }))} />{a.bloq ? <Pill tone="bad">Bloquant</Pill> : <span style={{ fontSize: 12, color: T.ink500 }}>Non</span>}</label></td>
           <td style={tableTd()}><select value={a.pole || ""} onChange={e => put(setAction(R, a.id, { pole: e.target.value }))} aria-label={"Pôle de l'action " + (i + 1)} style={field()}>{RAI_POLES.map(p => <option key={p} value={p}>{p}</option>)}</select></td>
+          <td style={tableTd()}><select value={a.who || ""} onChange={e => put(setAction(R, a.id, { who: e.target.value }))} aria-label={"Personne chargée de l'action " + (i + 1)} style={{ ...field(), maxWidth: 170 }}><option value="">Tout le pôle</option>{people.map(([e, n]) => <option key={e} value={e}>{n}</option>)}</select></td>
+          <td style={tableTd()}><input type="date" value={a.due || ""} onChange={e => put(setAction(R, a.id, { due: e.target.value }))} aria-label={"Échéance de l'action " + (i + 1)} style={field()} />{!a.done && a.due && a.due < today() && <div style={{ fontSize: 12, color: T.red600, fontWeight: 500 }}>en retard</div>}</td>
           <td style={tableTd()}>{fd(a.at)}</td>
           <td style={tableTd()}>{a.done ? <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><Pill tone="ok">✓ {fd(a.done)}</Pill><button type="button" onClick={() => put(setAction(R, a.id, { done: "" }))} style={{ ...btn("ghost", "sm"), minHeight: 26 }}>Rouvrir</button></span>
             : <button type="button" onClick={() => put(setAction(R, a.id, { done: today() }))} style={btn("sec", "sm")}>Valider</button>}</td>

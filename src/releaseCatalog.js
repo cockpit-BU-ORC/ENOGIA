@@ -1351,4 +1351,7 @@ export const RELEASE_CATALOG = [
   { v: "439", t: "PV de tests : un seul nom", items: [
     ["PV de tests : un seul nom", "Le document porte le même nom que son bouton."],
   ] },
+  { v: "440", t: "Demandes : ce qu'on attend de vous, sur une page", items: [
+    ["Demandes", "Une page pour ce qu'on vous demande et ce que vous avez demandé : commentaires avec échéance et actions de RAI."],
+  ] },
 ];

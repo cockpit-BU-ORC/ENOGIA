@@ -1100,3 +1100,10 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
   button[style*="width: 28px"][style*="height: 28px"], button[style*="width: 32px"][style*="height: 32px"], button[style*="width: 24px"][style*="height: 24px"] { min-width: 40px !important; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { min-height: 40px !important; }
 }
+
+/* v440 : page Demandes — un volet sous l'autre et boutons sous le texte sur écran étroit */
+@media (max-width: 760px) {
+  .e-dem-two { grid-template-columns: minmax(0, 1fr) !important; }
+  .e-dem-row { grid-template-columns: auto minmax(0, 1fr) !important; }
+  .e-dem-row .e-dem-acts { grid-column: 1 / -1; justify-content: flex-start !important; }
+}
