@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { T, stageSoft, inkOn, btn } from "../theme";
+import { iconBtn, linkBtn } from "../components/SharedUI"; // v461 : boutons communs
 import { SerieTag } from "../pjMeta";
 import { STEP_KEYS, STEP_LABEL, STEP_IS_MS, STEP_KIND, stepKeysOf, stepLabel, isCustomKey, addCustomStep, addLink, removeLink, updateLink, nodeKey, splitKey, dayNum, isoOfDay, setStep, setWork, stepWork, shiftPj, moveStepTo, startAtKeepLinks, removeStep, removePj, allLinks, orderOf, rulesOf, schedule as scheduleOf, moveStepOrder, setStepMeta, benchOf, PHASES, setBench, setPrio, setArchived } from "./engine";
 import { numberRows, predText, applyPredText } from "./predecessors";
@@ -110,7 +111,7 @@ function LinkEdit({ at, link, from, to, onType, onLag, onDelete, onClose }) {
       <select value={link.type} onChange={e => onType(e.target.value)} style={{ flex: 1, height: 30, border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontSize: 13 }}>{Object.keys(names).map(k => <option key={k} value={k}>{names[k]}</option>)}</select></label>
     <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: T.ink500, marginBottom: 10 }}><span style={{ width: 70 }}>Décalage</span>
       <input className="pg-in" type="number" value={lag} onChange={e => setLag(e.target.value)} onBlur={() => { if (lag !== String(link.lag || 0)) onLag(lag); }} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ width: 70, height: 30, padding: "0 8px", border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.fontMono, fontSize: 13, boxSizing: "border-box" }} /> <span style={{ fontSize: 12 }}>jours ouvrés (négatif = chevauchement)</span></label>
-    <button onClick={onDelete} style={{ border: "1px solid " + T.red500, color: T.red500, background: "transparent", borderRadius: 8, padding: "5px 12px", fontWeight: 500, fontSize: 13, cursor: "pointer" }}>Supprimer le lien</button>
+    <button onClick={onDelete} type="button" style={{ ...btn("dan", "sm") }}>Supprimer le lien</button>
   </div>);
 }
 
@@ -272,7 +273,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
 
   const leftRow = r => {
     if (r.type === "add") return (<div key={"a" + r.p.pj} style={{ display: "flex", height: ADD_H, background: T.card, borderBottom: "1px solid " + T.line, alignItems: "center", paddingLeft: 66 }}>
-      {!readOnly && <button className="pg-btn" onClick={() => addTask(r.p.pj)} aria-label={"Ajouter une tâche à " + r.p.pj} title="Ajouter une tâche" style={{ border: 0, background: "none", padding: "0 4px", height: ADD_H, lineHeight: ADD_H + "px", fontSize: 11, fontWeight: 500, color: T.ink500, cursor: "pointer", fontFamily: T.font }}>＋ tâche</button>}
+      {!readOnly && <button className="pg-btn" onClick={() => addTask(r.p.pj)} aria-label={"Ajouter une tâche à " + r.p.pj} title="Ajouter une tâche" style={{ ...linkBtn(), minHeight: 0, padding: "0 4px", height: ADD_H, lineHeight: ADD_H + "px", fontSize: 11, color: T.ink500 }}>＋ tâche</button>}
     </div>);
     if (r.type === "pj") {
       const p = r.p; const on = sel && sel.pj === p.pj && !sel.step; const open = expanded.has(p.pj);
@@ -287,10 +288,10 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
             {!readOnly && <span role="button" tabIndex={0} {...dnd.dragProps({ t: "pj", pj: p.pj }, { ghost: el => el.closest(".pg-row") })} onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; const q = plan.pjs[idx + (e.key === "ArrowDown" ? 1 : -1)]; if (q) { e.preventDefault(); onReorder(p.pj, q.pj); } }} aria-label={"Déplacer " + p.pj + " pour changer sa priorité (flèches haut / bas)"} title="Glisser pour changer la priorité (ou flèches haut / bas)" style={{ cursor: "grab", color: T.ink300, padding: "0 4px", fontSize: 13, letterSpacing: -2 }}>⋮⋮</span>}
             {/* v230 (demandé : « la priorité à gauche, et masquable comme le S/N ») */}
             {showPrio && <span onClick={e => e.stopPropagation()} style={{ display: "inline-flex", width: 34, flex: "none" }}><EditCell disabled={readOnly} type="number" align="center" value={p.prio != null ? p.prio : ""} onCommit={v => go(setPrio(base, p.pj, v), { pj: p.pj, key: null, want: null })} display={p.prio != null ? "P" + p.prio : "P–"} title={"Priorité des tâches de " + p.pj + " : plus le numéro est grand, plus elles passent en premier (vide = sans priorité)"} style={{ fontSize: 12, fontWeight: 500, color: p.prio != null ? T.teal600 : T.ink300, width: "100%" }} /></span>}
-            <button aria-label={open ? "Replier " + p.pj : "Déplier " + p.pj} aria-expanded={open} onClick={e => { e.stopPropagation(); toggleExp(p.pj); }} className="pg-btn" style={{ width: 20, border: 0, background: "none", color: T.ink500, fontSize: 12, cursor: "pointer", padding: 0 }}>{open ? "▾" : "▸"}</button>
+            <button aria-label={open ? "Replier " + p.pj : "Déplier " + p.pj} aria-expanded={open} onClick={e => { e.stopPropagation(); toggleExp(p.pj); }} className="pg-btn" style={{ ...iconBtn(20), color: T.ink500, fontSize: 12 }}>{open ? "▾" : "▸"}</button>
             <span style={{ fontFamily: T.fontMono, color: T.teal600, fontSize: 13 }}>{p.pj}</span>{showSn && <SerieTag pj={p.pj} size={9.5} />}
             <span style={{ fontSize: 12, color: T.ink500, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, flex: 1 }}>{p.nomProjet || ""}</span>
-            {!readOnly && <Pop width={230} align="right" trigger={(o, t) => <button className="pg-btn pg-more" aria-label={"Actions pour " + p.pj} onClick={e => { e.stopPropagation(); t(); }} style={{ border: 0, background: "none", color: T.ink500, cursor: "pointer", fontSize: 16, lineHeight: 1, padding: "0 6px" }}>⋯</button>}>
+            {!readOnly && <Pop width={230} align="right" trigger={(o, t) => <button className="pg-btn pg-more" aria-label={"Actions pour " + p.pj} onClick={e => { e.stopPropagation(); t(); }} style={{ ...iconBtn(24), color: T.ink500, fontSize: 16, lineHeight: 1 }}>⋯</button>}>
               {close => (<>
                 <MenuItem onClick={() => { close(); addTask(p.pj); }}>＋ Nouvelle tâche (libre)</MenuItem>
                 {missing.map(k => <MenuItem key={k} onClick={() => { close(); go(setStep(base, p.pj, k, { dur: STEP_IS_MS[k] ? 0 : 5 }), { pj: p.pj, key: null, want: null }); toggleExp(p.pj, true); }}>＋ Ajouter l'étape « {STEP_LABEL[k]} »</MenuItem>)}
@@ -326,9 +327,9 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
           {STEP_KIND[k] === "jalon" ? <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>jalon</span>
             : <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", display: "inline-flex", gap: 4, alignItems: "center" }}>
               {/* v292 : la phase d'une tâche ajoutée se lit à la couleur de sa pastille (plus de « Production · » qui écrasait le nom) */}
-              {k === "tests" ? <button type="button" className="pg-btn" disabled={readOnly} title="Banc d'essai (cliquer pour changer)" onClick={e => { e.stopPropagation(); go(setBench(base, cal, p.pj, benchOf(p) === 2 ? 1 : 2), { pj: p.pj, key: null, want: null }); }} style={{ border: "1px solid " + T.line, background: T.surface, color: T.ink700, borderRadius: 8, fontSize: 12, fontWeight: 500, padding: "0 5px", cursor: readOnly ? "default" : "pointer", lineHeight: "16px" }}>Banc {benchOf(p)}</button> : null}
+              {k === "tests" ? <button type="button" className="pg-btn" disabled={readOnly} title="Banc d'essai (cliquer pour changer)" onClick={e => { e.stopPropagation(); go(setBench(base, cal, p.pj, benchOf(p) === 2 ? 1 : 2), { pj: p.pj, key: null, want: null }); }} style={{ ...btn("sec", "sm"), minHeight: 0, background: T.surface, color: T.ink700, fontSize: 12, fontWeight: 500, padding: "0 5px", cursor: readOnly ? "default" : "pointer", lineHeight: "16px" }}>Banc {benchOf(p)}</button> : null}
               {/* v420 (demandé : « je ne dois pas voir la ressource ») : plus de ressource affichée ; une tâche ajoutée garde son menu « Phase » */}
-              {!readOnly && isCustomKey(k) && <Pop width={200} align="left" trigger={(o, t) => <button type="button" className="pg-btn" aria-haspopup="menu" aria-expanded={o} aria-label={"Phase de la tâche " + stepLabel(p, k)} onClick={e => { e.stopPropagation(); t(); }} title="Phase de la tâche" style={{ border: 0, background: "transparent", color: T.ink500, fontSize: 12, padding: "0 3px", cursor: "pointer", lineHeight: "16px" }}>▾</button>}>
+              {!readOnly && isCustomKey(k) && <Pop width={200} align="left" trigger={(o, t) => <button type="button" className="pg-btn" aria-haspopup="menu" aria-expanded={o} aria-label={"Phase de la tâche " + stepLabel(p, k)} onClick={e => { e.stopPropagation(); t(); }} title="Phase de la tâche" style={{ ...iconBtn(16), width: "auto", padding: "0 3px", color: T.ink500, fontSize: 12 }}>▾</button>}>
                 {close => { const st = p.steps[k] || {}, curRes = st.res || (st.phase === "tests" ? "testeur" : "atelier"), info = { pj: p.pj, key: null, want: null };
                   return (<><div style={{ fontSize: 12, fontWeight: 500, color: T.ink500, padding: "2px 12px 4px" }}>Phase</div>
                     {PHASES.map(([v, l]) => <MenuItem key={v} onClick={() => { close(); go(setStepMeta(base, p.pj, k, { phase: v, ...(v === "tests" && curRes === "atelier" ? { res: "testeur" } : {}) }), info); }}>{(st.phase === v ? "✓ " : "") + l}</MenuItem>)}</>); }}
@@ -438,7 +439,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
       onRemove={id => go(removeLink(base, id), null)} labOf={labOf} />}
     {linkFrom && <div role="status" style={{ position: "fixed", left: "50%", top: 84, transform: "translateX(-50%)", zIndex: 10005, background: T.ink900, color: T.card, borderRadius: 12, padding: "8px 14px", fontSize: 13, fontWeight: 500, boxShadow: T.shadowLg, display: "flex", gap: 10, alignItems: "center" }}>
       Cliquez la tâche (ligne ou barre) qui doit suivre « {labOf(linkFrom)} »
-      <button type="button" onClick={() => setLinkFrom(null)} style={{ border: "1px solid " + T.card, background: "transparent", color: T.card, borderRadius: 8, padding: "2px 8px", cursor: "pointer", fontWeight: 600 }}>Annuler</button>
+      <button type="button" onClick={() => setLinkFrom(null)} style={{ ...btn("ghost", "sm"), minHeight: 24, padding: "0 8px", color: T.card, borderColor: T.card }}>Annuler</button>
     </div>}
     {dragging && tip && <div ref={tipRef} style={{ position: "fixed", left: 0, top: 0, zIndex: 10001, background: T.ink900, color: T.card, borderRadius: 8, padding: "3px 8px", fontSize: 12, fontWeight: 500, pointerEvents: "none" }}>{tip}</div>}
   </div>);
@@ -469,7 +470,7 @@ function LinkDialog({ nodeKey_, plan, base, pjs, onClose, onAdd, onRemove, onPic
         </div>
       </div>
       <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-        <button type="button" disabled={!pred && !succ} onClick={ok} style={{ border: "none", borderRadius: 8, padding: "8px 14px", background: pred || succ ? T.ink900 : T.surfaceAlt, color: pred || succ ? T.card : T.ink500, fontWeight: 600, cursor: pred || succ ? "pointer" : "default", minHeight: 34 }}>Créer le lien</button>
+        <button type="button" disabled={!pred && !succ} title={pred || succ ? undefined : "Choisissez d'abord une tâche à lier"} onClick={ok} style={{ ...btn("pri"), ...(pred || succ ? {} : { opacity: .45, cursor: "not-allowed" }) }}>Créer le lien</button>
         <button className="e-btn e-btn-sec" type="button" onClick={onPick} style={{...btn("sec","md")}}>Ou cliquer la tâche suivante dans le Gantt</button>
         <button type="button" onClick={onClose} style={{ marginLeft: "auto", border: "none", background: "transparent", color: T.ink500, cursor: "pointer", minHeight: 34 }}>Fermer</button>
       </div>

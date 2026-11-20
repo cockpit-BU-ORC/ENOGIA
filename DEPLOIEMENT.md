@@ -3639,3 +3639,14 @@ Demandé : « tu dois y toucher » (onglets, tuiles, ruban de la fiche) et « tu
 - Annuler un changement d'état écrit l'ancien état comme choix manuel du PJ (même s'il venait de la couleur du planning).
 - Aucune clé `localStorage`. Non essayé à l'écran : la galerie n'écrit pas en base, et localhost écrit dans la base de production.
 - Fichiers : src/App.js.
+
+## V461 — Briques, lot 5 : Planificateur et en-têtes de la Liste
+
+« Toute la partie 4 », point 3.
+
+- Planificateur : les 11 boutons écrits à la main passent à `btn()`, `iconBtn()`, `linkBtn()` (`Planner.js`, `PlannerGantt.js`, `PlannerLanes.js`) ; Semaine / Mois de la charge = `Segmented` (`PlannerLoad.js`) ; en-têtes des modèles par gamme et de « Nouveau PJ » = `tableTh()`. « Créer le lien » désactivé explique pourquoi (règle V402).
+- Liste : `thBase` part de `tableTh({ sticky: true })` ; marges, taille et retour à la ligne gardés, donc la mesure des colonnes ne change pas (largeurs relues à l'écran dans la galerie).
+- `scripts/audit/briques.js` : une cellule d'en-tête vide (`<th />`) n'est plus comptée.
+- Couverture : boutons 92 % (457 communs, 42 à la main), en-têtes 99 % (201 communs, 2 à la main, dans Tests).
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : Liste et Planificateur (Liste + Gantt). Non ouverts : fenêtres « Créer le lien », modèles par gamme, « Nouveau PJ ».
+- Fichiers : src/planner/Planner.js, PlannerGantt.js, PlannerLanes.js, PlannerLoad.js, src/components/TableView.js, scripts/audit/briques.js.

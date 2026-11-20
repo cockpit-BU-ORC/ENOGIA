@@ -19,6 +19,7 @@ import { PlannerLanes } from "./PlannerLanes";
 import { PlannerChanges } from "./PlannerChanges";
 import { Pop, MenuItem } from "./PlannerMenu";
 import { askConfirm } from "../confirm";
+import { tableTh } from "../components/SharedUI"; // v461 : en-têtes communs
 import { AF } from "../autoFocusOk";
 
 // ── Module « Planification » (super admin) : remplace MS Project pour construire le planning d'ordonnancement ──
@@ -106,7 +107,7 @@ function TemplatesDialog({ plan, rows, started, onClose, onApply }) {
   return (<Modal title="Modèles par gamme" onClose={onClose} width={860}>
     <div style={{ fontSize: 13, color: T.ink500, lineHeight: 1.5, marginBottom: 10 }}>Durée habituelle (jours ouvrés) et travail (heures atelier) de chaque phase, par gamme. « Appliquer » recalcule seulement les PJ de la gamme <b>dont la production n'a pas commencé</b> ; les PJ en cours ne changent pas, les dates imposées restent.</div>
     <div style={{ overflowX: "auto" }}><table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
-      <thead><tr><th style={{ textAlign: "left", padding: "6px 8px", color: T.ink500, fontWeight: 600 }}>Gamme</th>{TPL_STEPS.map(([k, l]) => <th key={k} colSpan={2} style={{ textAlign: "left", padding: "6px 8px", color: T.ink500, fontWeight: 600 }}>{l} <span style={{ fontWeight: 400 }}>(j · h)</span></th>)}{BUF_STEPS.map(([k, l]) => <th key={"b" + k} style={{ textAlign: "left", padding: "6px 8px", color: T.ink500, fontWeight: 600 }} title="Jours ouvrés de marge après la tâche">Buffer {l.toLowerCase()} <span style={{ fontWeight: 400 }}>(j)</span></th>)}<th /></tr></thead>
+      <thead><tr><th style={{ ...tableTh(), borderBottom: "none" }}>Gamme</th>{TPL_STEPS.map(([k, l]) => <th key={k} colSpan={2} style={{ ...tableTh(), borderBottom: "none" }}>{l} <span style={{ fontWeight: 400 }}>(j · h)</span></th>)}{BUF_STEPS.map(([k, l]) => <th key={"b" + k} style={{ ...tableTh(), borderBottom: "none" }} title="Jours ouvrés de marge après la tâche">Buffer {l.toLowerCase()} <span style={{ fontWeight: 400 }}>(j)</span></th>)}<th /></tr></thead>
       <tbody>{gammes.map(g => <React.Fragment key={g}><tr style={{ borderTop: "1px solid " + T.line }}>
         <td style={{ padding: "6px 8px", fontWeight: 600, whiteSpace: "nowrap" }}>{g} <span style={{ fontWeight: 400, color: T.ink500 }}>· {nTodo(g)} / {n(g)} PJ à venir</span></td>
         {TPL_STEPS.map(([k]) => <React.Fragment key={k}>
@@ -162,7 +163,7 @@ function NewPjDialog({ plan, rows, cal, testers, onClose, onApply }) {
     </div>
     {fromRow ? <div style={{ marginTop: 12, fontSize: 13, color: T.emerald600, fontWeight: 500 }}>{fromRow.pj} est dans le planning : ses dates et ses heures sont reprises.</div> : <>
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 14, fontSize: 13 }}>
-        <thead><tr>{["Tâche", "Durée (j ouvrés)", "Heures", "Ressource"].map(h => <th key={h} style={{ textAlign: "left", padding: "6px 6px", color: T.ink500, fontWeight: 600, borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>
+        <thead><tr>{["Tâche", "Durée (j ouvrés)", "Heures", "Ressource"].map(h => <th key={h} style={{ ...tableTh(), padding: "6px 6px" }}>{h}</th>)}</tr></thead>
         <tbody>
           <tr><td style={{ padding: 6, fontWeight: 600 }}>Production</td><td>{num(f.durs.production, v => set({ durs: { ...f.durs, production: v } }), "Durée production")}</td><td>{num(f.works.production, v => set({ works: { ...f.works, production: v } }), "Heures production")}</td><td style={{ color: T.ink500 }}>Atelier</td></tr>
           <tr><td style={{ padding: 6, fontWeight: 600 }}>Tests</td><td>{num(f.durs.tests, v => set({ durs: { ...f.durs, tests: v } }), "Durée tests")}</td><td />
@@ -417,7 +418,7 @@ function BenchDialog({ plan, sched, cal, hide, skip, readOnly, onClose, onApply 
         <div style={{ flex: 1, minWidth: 260, fontSize: 13, color: T.ink700, lineHeight: 1.5 }}>
           <b style={{ color: T.ink900 }}>Allouer automatiquement</b> : chaque machine va sur le banc libre le plus tôt. Si les deux bancs sont pris, ses tests attendent la fin de la machine précédente sur son banc (les dates suivantes se décalent). Annulable avec ↶.
         </div>
-        {!readOnly && <button type="button" style={{ ...tb, background: T.ink900, color: T.card, borderColor: T.ink900, padding: "6px 14px", fontSize: 13 }} onClick={() => onApply(withRule(splitBenchesV(plan, cal)), "Bancs alloués : une seule machine à la fois par banc, chacune sur le banc libre le plus tôt.")}>Allouer automatiquement</button>}
+        {!readOnly && <button type="button" style={{ ...btn("pri", "sm") }} onClick={() => onApply(withRule(splitBenchesV(plan, cal)), "Bancs alloués : une seule machine à la fois par banc, chacune sur le banc libre le plus tôt.")}>Allouer automatiquement</button>}
       </div>
       <div role="status" style={{ marginBottom: 10, padding: "6px 12px", borderRadius: 8, background: conf.length ? T.red100 : T.emerald100, color: conf.length ? T.red500 : T.emerald600, fontSize: 13, fontWeight: 500, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <span style={{ flex: 1, minWidth: 220 }}>{conf.length ? conf.length + " machine" + (conf.length > 1 ? "s" : "") + " sur un banc déjà occupé : " + conf.slice(0, 3).map(c => c.pj + " avec " + c.with + " (banc " + c.b + ")").join(" ; ") + (conf.length > 3 ? "…" : "") + ". Cliquez « Allouer automatiquement »." : rule ? "Aucun conflit : chaque banc teste une machine à la fois, les suivantes attendent leur tour." : "Aucun conflit pour l’instant."}</span>

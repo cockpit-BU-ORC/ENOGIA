@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v461",
+    date: "2026-11-20",
+    title: "V461 : Mêmes boutons et mêmes en-têtes dans le Planificateur et la Liste",
+    items: [
+      { t: "Planificateur", d: "Les boutons du Planificateur et les en-têtes de la Liste sont ceux du reste du site. Le choix Semaine / Mois de la charge atelier prend la forme des autres choix de vue." },
+    ],
+  },
+  {
     id: "2026-11-v460",
     date: "2026-11-20",
     title: "V460 : « Annuler » après un changement d'état, une suppression ou un retard",

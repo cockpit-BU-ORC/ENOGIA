@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { T, inkOn } from "../theme";
+import { iconBtn } from "../components/SharedUI"; // v461
 import { STEP_LABEL, nodeKey, dayNum, isoOfDay, moveStepTo, setStep, orderOf, rulesOf, schedule, benchOf, stepWork, setWork, startAtKeepLinks, startReason } from "./engine";
 import { fmtIso, STEP_COLOR, headerCells } from "./PlannerGantt";
 import { landFrom } from "../pointerDrag";
@@ -196,7 +197,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
           <div style={{ width: LABEL_W, flex: "none", position: "sticky", left: 0, zIndex: 9, background: C.bg, borderRight: "1px solid " + C.line, display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "0 8px 6px 12px", boxSizing: "border-box" }}>
             <span style={{ fontSize: 12, fontWeight: 500, color: C.ink3 }}>Couloirs</span>
             <span style={{ display: "inline-flex", gap: 2 }}>
-              {[["‹", -1, "Plus tôt"], ["›", 1, "Plus tard"]].map(([t, k, a]) => <button key={t} onClick={() => shift(k)} aria-label={a} title={a} style={{ width: 24, height: 22, border: "1px solid " + C.line, background: C.bg, color: C.ink2, borderRadius: 4, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}>{t}</button>)}
+              {[["‹", -1, "Plus tôt"], ["›", 1, "Plus tard"]].map(([t, k, a]) => <button key={t} onClick={() => shift(k)} aria-label={a} title={a} type="button" style={{ ...iconBtn(24), height: 22, border: "1px solid " + C.line, background: C.bg, color: C.ink2, borderRadius: 4, fontSize: 14, lineHeight: 1 }}>{t}</button>)}
             </span>
           </div>
           <div style={{ position: "relative", width: W, flex: "none" }}>

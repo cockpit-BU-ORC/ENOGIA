@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { T, btn } from "../theme";
+import { Segmented } from "../components/SharedUI"; // v461
 import { dayNum, isoOfDay, capDayFn } from "./engine";
 import { Pop, MenuItem } from "./PlannerMenu";
 import { AF } from "../autoFocusOk";
@@ -79,9 +80,7 @@ export function PlannerLoad({ plan, load, cal, tl, scrollX, leftW, standalone, m
         <NumField label="Nombre de personnes" value={cap.people} width={52} onCommit={v => onCap({ people: Math.max(0, Number(v) || 0) })} /> pers. ×
         <NumField label="Heures par personne et par semaine" value={cap.hours} width={58} onCommit={v => onCap({ hours: Math.max(0, Number(v) || 0) })} /> h =
         <b style={{ fontFamily: T.fontMono, color: T.ink900 }}>{Math.round(capW)} h / sem.</b></span>
-      <div role="group" aria-label="Période" style={{ display: "inline-flex", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
-        {[["week", "Semaine"], ["month", "Mois"]].map(([k, l]) => <button key={k} aria-pressed={mode === k} onClick={() => setMode(k)} className="pg-btn" style={{ border: 0, padding: "5px 12px", fontSize: 13, fontWeight: 500, cursor: "pointer", background: mode === k ? T.ink900 : T.card, color: mode === k ? T.card : T.ink700 }}>{l}</button>)}
-      </div>
+      <Segmented label="Période" options={[["week", "Semaine"], ["month", "Mois"]]} value={mode} onChange={setMode} />
       <span style={{ fontSize: 13, fontWeight: 500, color: over.length ? T.red500 : T.emerald600 }}>
         {over.length ? "▲ " + over.length + " " + (mode === "month" ? "mois" : "semaine" + (over.length > 1 ? "s" : "")) + " en surcharge (pic " + Math.round(peak * 100) + " %)" : "✓ Aucune surcharge"}</span>
       <span style={{ fontSize: 12, color: T.ink500 }}>{Math.round(free)} h libres sur la période</span>

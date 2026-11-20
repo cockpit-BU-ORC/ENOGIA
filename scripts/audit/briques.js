@@ -25,7 +25,7 @@ function measure(files) {
     // v457 : constantes locales bâties sur l'en-tête commun (const th = { ...tableTh(), … } ou = tableTh())
     const thConst = new Set(); s.replace(/\b(\w+) *= *(?:\w+ *=> *)?\(?(?:\{ *\.\.\.)?tableTh\(/g, (m, n) => { if (n !== "tableTh") thConst.add(n); return m; });
     for (let pass = 0; pass < 2; pass++) s.replace(/\b(\w+) *= *(?:\w+ *=> *)?\(?\{ *\.\.\.(\w+)\b/g, (m, n, base) => { if (thConst.has(base)) thConst.add(n); return m; }); // dérivées (thS = { ...th(…) })
-    s.split("<th").slice(1).forEach(seg => { if (!/^[ >]/.test(seg)) return; const head = seg.slice(0, 160), m = /style=\{(?:\{ *\.\.\.)?(\w+)/.exec(head);
+    s.split("<th").slice(1).forEach(seg => { if (!/^[ >]/.test(seg) || /^ ?\/>/.test(seg)) return; const head = seg.slice(0, 160), m = /style=\{(?:\{ *\.\.\.)?(\w+)/.exec(head);
       if (/tableTh\(/.test(head) || (m && thConst.has(m[1]))) o.thOk++; else o.thMain++; }); o.thOk += count(s, /<SortTh\b/g);
     o.h1 += count(s, /<h1\b/g); o.vide += count(s, /<EmptyState\b|<EmptyNote\b|empty\(/g); o.hex += count(s, /["']#[0-9A-Fa-f]{6}["']/g); });
   return o;

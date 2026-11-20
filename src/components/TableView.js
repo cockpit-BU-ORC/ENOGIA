@@ -4,7 +4,7 @@ import { useMarks, NewMark } from "./ChangesNotice";
 import { EtatInfoButton } from "./ProdStagesUI";
 import { plannedSnOf, getPjMeta, initials, personTint, PresenceChip, presenceKind, presenceDates, presenceFirstDate, CountryFlag, ETAT_META, ALL_ETATS, ALL_GAMMES, GAMME_COLORS, MONTHS, today, EpcTag } from "../pjMeta";
 import { diffDays, fmtMode } from "../parsers";
-import { HoverPop, useSheetJS, Badge, DropFilter, NavIcon, useCloseOnSignal, EmptyState, pressable, PjPlate, notify, BarTools, chipStyle } from "./SharedUI";
+import { HoverPop, useSheetJS, Badge, DropFilter, NavIcon, useCloseOnSignal, EmptyState, pressable, PjPlate, notify, BarTools, chipStyle, tableTh } from "./SharedUI";
 import { lazyPage } from "../chunkReload";
 import { RowMenu } from "./RowMenu";
 import { EtatPopBody, DriftPopBody, AvPopBody } from "./RowPops";
@@ -369,7 +369,7 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
   const allColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","avancement","commentaires"].filter(id=>id==="pj"||show(id));
   const nextVisible=id=>{const i=visibleColOrder.indexOf(id);return i>=0&&i<visibleColOrder.length-1?visibleColOrder[i+1]:null;};
   // v162 : ni zébrage ni fond de survol global (liseré + teinte d état par ligne)
-  const thBase={padding:(D.cellY+2)+"px "+PX+"px",textAlign:"left",fontWeight:500,color:T.ink500,fontSize:FZ.xs,lineHeight:1.25,whiteSpace:"normal",position:"sticky",top:0,zIndex:10,background:T.surface,borderBottom:"1px solid "+T.line,backgroundClip:"padding-box",overflow:"hidden",verticalAlign:"middle",boxShadow:"1px 0 0 0 "+T.surfaceAlt}; // v146.21 : l'ombre de 1 px recouvre le filet sombre qui apparaissait entre deux en-têtes (arrondis de largeur)
+  const thBase={...tableTh({sticky:true}),padding:(D.cellY+2)+"px "+PX+"px",fontWeight:500,fontSize:FZ.xs,lineHeight:1.25,whiteSpace:"normal",zIndex:10,backgroundClip:"padding-box",overflow:"hidden",verticalAlign:"middle",boxShadow:"1px 0 0 0 "+T.surfaceAlt}; // v146.21 : l'ombre de 1 px recouvre le filet sombre qui apparaissait entre deux en-têtes (arrondis de largeur)
   // Pas de cadre ni de carte ici (demandé explicitement : trop de bordures plus foncées que le
   // crème, ça faisait "bizarre") — aucun fond propre sur ce bloc, ni sur la barre d'outils, ni
   // sur l'en-tête du tableau, ni sur les lignes par défaut : tout reste au même crème que la
