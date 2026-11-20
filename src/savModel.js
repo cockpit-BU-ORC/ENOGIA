@@ -1,22 +1,11 @@
+import { TICKET_TYPES, typeOf, flowOf, isClosed } from "./savFlow";
 // v326 — SAV / MES (demandes D1 à D6, maquette v325-sav-mes.html validée : « Go tout faire »). Le Cockpit devient l'outil du SAV :
 // tickets, interventions, planning des équipes, parc ; pas d'import du fichier Google Sheets. Calculs purs (testés dans savModel.test.js).
 // Données : planning/sav = { tickets: { id: … }, inters: { id: … }, parc: { PJ: … }, techs: [noms] } (écrit par le SAV)
 //           planning/savDemandes = { items: { id: … } } (demandes des chefs de projet sur un jour libre, écrit par tout compte ENOGIA)
 
 // Types de demande et leurs étapes (reprises de l'onglet DB du fichier SAV)
-export const TICKET_TYPES = [
-  ["cur", "Maintenance curative", ["En attente de prise en charge", "Diagnostic", "Échange avec le client", "Planification et préparation d'intervention", "Clôture d'intervention", "Compte rendu client et discussion finale", "Terminé"]],
-  ["prev", "Maintenance préventive", ["En attente de prise en charge", "Mail d'échéance et facture", "Discussion client pour planification", "Planification et préparation d'intervention", "Clôture d'intervention", "Compte rendu préventif", "Terminé"]],
-  ["mes", "Mise en service", ["En attente de prise en charge", "Réception des informations de MES", "Pré-commissioning", "Planification et préparation d'intervention", "Clôture d'intervention", "Documents au client et en interne", "Clôture du projet et passation SAV", "Terminé"]],
-  ["dev", "Devis", ["En attente de prise en charge", "Traitement de la demande", "Réalisation du chiffrage", "Validation du chiffrage", "Chiffrage envoyé", "Chiffrage validé", "Ouverture d'un ticket de maintenance", "Terminé"]],
-  ["qtech", "Question technique", ["En attente de prise en charge", "Traitement", "Réponse envoyée", "Terminé"]],
-  ["qcom", "Question commerciale", ["En attente de prise en charge", "Traitement", "Réponse envoyée", "Terminé"]],
-  ["audit", "Audit machine", ["En attente de prise en charge", "Planification et préparation d'intervention", "Clôture d'intervention", "Rapport envoyé", "Terminé"]],
-  ["diag", "Diagnostic uniquement", ["En attente de prise en charge", "Diagnostic", "Retour au client", "Terminé"]],
-  ["autre", "Autre", ["En attente de prise en charge", "En cours", "Terminé"]],
-];
-export const typeOf = k => TICKET_TYPES.find(t => t[0] === k) || TICKET_TYPES[TICKET_TYPES.length - 1];
-export const flowOf = k => typeOf(k)[2];
+export { TICKET_TYPES, typeOf, flowOf, isClosed }; // v435 : définis dans ./savFlow (module léger, lu par l'accueil)
 export const PRIOS = [["h", "Haute"], ["m", "Moyenne"], ["b", "Basse"]];
 export const ORIGINS = ["Client", "BU ORC", "BU EPC", "BU TUI", "BU Support", "Pôle SAV", "Chef de projet"];
 export const INTER_TYPES = ["Mise en service", "Préliminaire à la MES", "Amélioration MES", "Maintenance préventive", "Maintenance curative", "Diagnostic sur site", "Visite de site", "Audit sur site", "Démantèlement", "Autre"];
@@ -38,7 +27,6 @@ export function nextInterId(inters) {
   const max = Object.keys(inters || {}).reduce((m, k) => { const r = k.match(/^INT-(\d+)$/); return r ? Math.max(m, +r[1]) : m; }, 0);
   return "INT-" + pad(max + 1, 3);
 }
-export const isClosed = t => !!t && (!!t.closedAt || (t.step || 0) >= flowOf(t.type).length - 1);
 export const progressOf = t => { const n = flowOf(t.type).length - 1; return n ? Math.min(1, (t.step || 0) / n) : 1; };
 const dayMs = 864e5;
 const isoD = d => { const x = new Date(d); return isNaN(x) ? "" : x.toISOString().slice(0, 10); };

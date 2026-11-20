@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v435",
+    date: "2026-11-20",
+    title: "V435 : Audit, lot 5 : site plus léger au démarrage",
+    items: [
+      { t: "Démarrage plus léger", d: "Le site charge moins de code à l'ouverture : la fiche d'un PJ et la cloche ne sont téléchargées qu'au moment où on les ouvre (elles sont préparées en arrière-plan deux secondes après la connexion)." },
+    ],
+  },
+  {
     id: "2026-11-v434",
     date: "2026-11-20",
     title: "V434 : Audit, lots 2 et 3 : Liste, accueils Achats et SAV",

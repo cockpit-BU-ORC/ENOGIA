@@ -1336,4 +1336,7 @@ export const RELEASE_CATALOG = [
     ["Liste plus large", "La Liste se resserre avant de masquer une colonne ; bouton de visite au survol."],
     ["Accueils Achats et SAV / MES", "Commandes en retard, livraisons attendues, tickets, interventions, demandes."],
   ] },
+  { v: "435", t: "Audit, lot 5 : site plus léger au démarrage", items: [
+    ["Démarrage plus léger", "Fiche d'un PJ et cloche chargées à la demande."],
+  ] },
 ];

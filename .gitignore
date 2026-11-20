@@ -34,3 +34,6 @@ maquettes-design/
 
 # v294 : dépendances de la Cloud Function Odoo (cd functions && npm install)
 functions/node_modules/
+
+# v435 : captures et mesures de npm run check:audit
+audit-out/

@@ -5,7 +5,7 @@ import { EtatInfoButton } from "./ProdStagesUI";
 import { plannedSnOf, getPjMeta, initials, personTint, PresenceChip, presenceKind, presenceDates, presenceFirstDate, CountryFlag, ETAT_META, ALL_ETATS, ALL_GAMMES, GAMME_COLORS, MONTHS, today, EpcTag } from "../pjMeta";
 import { diffDays, fmtMode } from "../parsers";
 import { HoverPop, useSheetJS, Badge, DropFilter, NavIcon, useCloseOnSignal, EmptyState, pressable, PjPlate, notify, BarTools } from "./SharedUI";
-import { RowDialog } from "./RowDetail";
+import { lazyPage } from "../chunkReload";
 import { RowMenu } from "./RowMenu";
 import { EtatPopBody, DriftPopBody, AvPopBody } from "./RowPops";
 import { EtatSelect, PresenceEditor } from "./EtatControls"; // v289 : sans les graphiques du Manager
@@ -15,6 +15,7 @@ import { useZoomAdvice, zoomTip } from "./ZoomHint";
 import { AF } from "../autoFocusOk";
 import { smooth } from "../scrollMode";
 import { useRai, raiGate } from "../raiStatus";
+const RowDialog = lazyPage(() => import("./RowDetail").then(m => ({ default: m.RowDialog }))); // v435 : fiche chargée au premier clic (préchargée par App)
 
 export const TABLE_COLUMNS=[
   {id:"serie",label:"N° de série (sous le PJ)"},
@@ -510,9 +511,9 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
     </div>
   </div>
   {/* v202 : fiche du PJ en pop-up central (flou derrière, ouverture et fermeture animées) — demandé */}
-  {sel&&data.some(x=>x.pj===sel)&&<RowDialog key={sel} r={data.find(x=>x.pj===sel)} onClose={()=>setSel(null)} comments={comments} addComment={addComment} deleteComment={deleteComment}
+  {sel&&data.some(x=>x.pj===sel)&&<React.Suspense fallback={null}><RowDialog key={sel} r={data.find(x=>x.pj===sel)} onClose={()=>setSel(null)} comments={comments} addComment={addComment} deleteComment={deleteComment}
     pinOk={pinOk} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypes} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation}
-    addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName} savePjMetaOverride={savePjMetaOverride} canEditMeta={canEditMeta}/>}
+    addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName} savePjMetaOverride={savePjMetaOverride} canEditMeta={canEditMeta}/></React.Suspense>}
   {rowMenu&&(()=>{const mr=data.find(x=>x.pj===rowMenu.pj);return <RowMenu pj={rowMenu.pj} x={rowMenu.x} y={rowMenu.y} etat={mr&&mr.etat} canSetEtat={!!(pinOk&&setEtatFor)}
     onOpen={()=>setSel(rowMenu.pj)} onComment={()=>{setSel(rowMenu.pj);focusComment();}} onSetEtat={id=>setEtatFor(rowMenu.pj,id)} onClose={closeRowMenu}/>;})()}
   </div>);

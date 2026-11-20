@@ -8,7 +8,7 @@
 //                ok: { id: "ok" | "nok" }, inj: { roue, injecteur, plugs: [8 booléens] }, comps: { id: valeur | "__nr" },
 //                signs: { rôle: { by, at } }, at, by }
 // Le « standard » de la gamme n'est qu'une référence : il propose une valeur et signale un écart (avertissement), jamais un point à suivre.
-import { achatsOf } from "./pjDossier";
+
 
 export const NR = "__nr"; // composant optionnel « Non requis »
 export const HOLES = 8;   // trous de l'injecteur
@@ -67,15 +67,7 @@ export function launchState(L) {
   return { signed: n, total: SIGN_ROLES.length, launched: n === SIGN_ROLES.length, at: n === SIGN_ROLES.length ? last : "" };
 }
 
-// pièces arrivées (Achats / Appro) : au lancement de la fab, en général ~90 % des lignes sont livrées
-export const READY_PCT = 90;
-export function piecesArrived(achatsDoc, pj, todayIso) {
-  const a = achatsOf(achatsDoc, pj, todayIso);
-  if (!a || !a.lignes) return null;
-  const n = a.counts.livre || 0, t = a.lignes, pct = Math.round(n / t * 100);
-  const waiting = a.pos.filter(p => p.statut !== "livre").map(p => ({ numero: p.numero, livraison: p.livraison, retard: !!p.retard }));
-  return { n, t, pct, ready: pct >= READY_PCT, aCommander: a.counts.apasser || 0, waiting, pos: a.pos, retards: a.retards };
-}
+export { READY_PCT, piecesArrived } from "./pjDossier"; // v435 : déplacés dans pjDossier (chargé au départ), pour ne pas charger la fiche de lancement de fab avec App
 
 // composant suivi par Achats : état de son scope (achatScopes de passport.js)
 export function achatOfComp(c, scopes) {

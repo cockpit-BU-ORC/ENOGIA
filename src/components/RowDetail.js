@@ -5,7 +5,7 @@
 // le dernier commentaire et trois actions (commentaires, retard, fiche projet) qui s'ouvrent dans la fenêtre.
 // Fenêtre centrale floutée (téléphone : monte du bas), entrée 240 ms / sortie 180 ms, Échap / clic à côté / croix pour fermer.
 // v265 : contenu refait d'après la maquette B (onglets) — voir RowDetail plus bas.
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { T, FZF as FZ, inkOn, mixHex, stageSoft } from "../theme";
 import { plannedSnOf, ETAT_EDITS, getPjMeta, ETAT_META, chefsOf, EpcTag, PresenceChip, presenceKind, presenceFirstDate, presenceDates, CountryFlag, relTime, Avatar } from "../pjMeta";
 import { NavIcon, PjPlate, OpenIn, Pill } from "./SharedUI";
@@ -21,9 +21,9 @@ import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { useProdModel } from "../prodModel";
 import { AF } from "../autoFocusOk";
 import { useRai, raiGate } from "../raiStatus";
+import { PjDialogCtx } from "../pjDialogCtx";
 
-// Données de contexte fournies par App (tests, turbines) pour les pastilles, sans les faire passer par chaque vue.
-export const PjDialogCtx = createContext({ testsDoc: null, turbineDoc: null });
+export { PjDialogCtx }; // v435 : défini dans ../pjDialogCtx (module léger)
 
 const dmy = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"); };
 const day0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };

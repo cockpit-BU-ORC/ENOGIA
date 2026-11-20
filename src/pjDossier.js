@@ -39,3 +39,13 @@ export function achatsOf(achatsDoc, pj, todayIso) {
   const pos = [...byPo.values()].map(x => ({ ...x, retard: x.statut !== "livre" && x.livraison && x.livraison < t })).sort((a, b) => String(a.livraison || "9").localeCompare(String(b.livraison || "9")));
   return { fiches: fiches.length, lignes: lines.length, counts, pos, retards: pos.filter(x => x.retard).length };
 }
+
+// pièces arrivées (Achats / Appro) : au lancement de la fab, en général ~90 % des lignes sont livrées
+export const READY_PCT = 90;
+export function piecesArrived(achatsDoc, pj, todayIso) {
+  const a = achatsOf(achatsDoc, pj, todayIso);
+  if (!a || !a.lignes) return null;
+  const n = a.counts.livre || 0, t = a.lignes, pct = Math.round(n / t * 100);
+  const waiting = a.pos.filter(p => p.statut !== "livre").map(p => ({ numero: p.numero, livraison: p.livraison, retard: !!p.retard }));
+  return { n, t, pct, ready: pct >= READY_PCT, aCommander: a.counts.apasser || 0, waiting, pos: a.pos, retards: a.retards };
+}

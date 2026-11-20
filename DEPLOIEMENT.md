@@ -3329,3 +3329,15 @@ Audit `maquettes-design/v433-audit-complet.html`. « Lots 2 et 3 ».
 - Non faits : D4 (titres de page, à vérifier sur le site), D11 (Gestion des accès repliée), D12 (libellé du Calendrier au bord).
 - Le paquet de départ passe de 362 à 368 Ko compressés (`savModel` importé par l'accueil) : à reprendre dans le lot 5.
 - Fichiers : src/components/TableView.js, RoleHome.js, HomeView.js, SharedUI.js, ManagerFiche.js, RowDetail.js, TurbinesHub.js, SavPage.js, src/App.js, src/profiles.js, src/styles.css, src/demo/demoPages.js.
+
+## V435 — Audit, lot 5 : ménage
+
+Audit `maquettes-design/v433-audit-complet.html`, section J. « Oui, lot 5 ».
+
+- **Paquet de départ : 368 → 339 Ko compressés** (362 avant la V434). `PjDialog` (App) et `RowDialog` (Liste) chargés par `lazyPage` + `React.Suspense`, `InboxPage` (cloche) aussi ; tous deux préchargés 2 s après la connexion avec les autres pages. Petits modules : `src/pjDialogCtx.js` (contexte de la fiche, ré-exporté par RowDetail), `src/savFlow.js` (`TICKET_TYPES`, `typeOf`, `flowOf`, `isClosed`, ré-exportés par savModel), `READY_PCT` / `piecesArrived` déplacés dans `src/pjDossier.js` (ré-exportés par launchFab). La cible de 310 Ko n'est pas atteinte : il resterait à charger à la demande les calculs du Cash in de l'accueil (`cashWeekly`, `cashinModel`).
+- **Fichiers supprimés** (plus aucun importeur, restes des imports retirés en V231) : `src/components/CompareFiles.js`, `ImportHistory.js`, `SavedViews.js`, `src/components/parsers.js` (doublon de `src/parsers.js`), `src/readPlanning.js`, `src/importBackups.js` et son test. 34 Ko de source.
+- **CLAUDE.md : 199 → 31 Ko.** Les 198 notes de version antérieures à la V429 sont dans `HISTORIQUE.md`, mot pour mot ; CLAUDE.md garde les choix de design, une section « Règles en vigueur » (44 règles, chacune avec sa version) et les six dernières notes.
+- **Outil d'audit gardé** : `npm run check:audit` (`scripts/audit/run.js`, `crawl.js`) rejoue les mesures sur la galerie (site lancé par `npm start`, Google Chrome) ; résultats dans `audit-out/` (ignoré par git) ; sort en erreur s'il reste une erreur JavaScript, un texte sous le contraste ou un débordement sur ordinateur.
+- Non faits : module `prefs.js` pour les 169 clés `localStorage`, plan d'exemple du Planificateur dans la galerie.
+- Tests : 369 dans 64 suites (le test de `importBackups` est parti avec son fichier).
+- Fichiers : src/App.js, src/pjDialogCtx.js, src/savFlow.js, src/savModel.js, src/pjDossier.js, src/launchFab.js, src/components/RowDetail.js, TableView.js, RoleHome.js, scripts/audit/*, package.json, .gitignore, CLAUDE.md, HISTORIQUE.md.

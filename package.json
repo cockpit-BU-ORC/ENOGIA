@@ -29,7 +29,8 @@
     "import:jeremie": "node scripts/prodturb-import.js",
     "kit:achats": "node scripts/achats-kit.js",
     "import:achats": "node scripts/achats-import.js",
-    "check:pages": "react-scripts test --watchAll=false src/demo"
+    "check:pages": "react-scripts test --watchAll=false src/demo",
+    "check:audit": "node scripts/audit/run.js"
   },
   "eslintConfig": {
     "extends": [
