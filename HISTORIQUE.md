@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V447** (« GO pour le bilan et la liste de colisage ») : `src/pjDocs.js` (chargé au clic) — « Bilan de fin de PJ » (admins) et « Liste de colisage » dans les actions de la fiche d'un PJ ; `dimsOfGamme` (`raiStatus.js`). Limites : colisage sans les transports ClickUp, bilan sans heures.
 - **V446** (« GO pour la boucle du réel ») : Planificateur › Modèles par gamme — durées constatées sur les machines expédiées (`planner/realDurations.js`, médiane en jours ouvrés) et « Reprendre le constaté ». Non vu à l'écran.
 - **V445** (« GO pour les deux KPI ») : KPI › **Qualité et fiabilité** (`KpiQualite.js`, `src/kpiQuality.js`) — tests réussis du premier coup (`plan.ko1` = premier échec gardé par `setStatus` depuis le 20/11/2026) et jalons tenus à 2 j près du planning initial. **Règle** : un KPI écrit sa règle de calcul sous son bloc.
 - **V444** (« GO pour la mesure de l'usage ») : `planning/usage` (poste|page par semaine ISO, sans nom), `src/usage.js`, `logUsage` / `useUsage` (`useAppData.js`), `UsagePanel.js` dans Réglages › Version et usage (propriétaire). **Règle** : la mesure d'usage ne porte jamais de nom ni d'adresse, seulement le poste. `firestore.rules` à publier (document `usage`).

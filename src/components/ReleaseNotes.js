@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { T, FZ, btn } from "../theme";
-import { NavIcon } from "./SharedUI";
+import { T, FZ, btn, stageSoft, stripeHues } from "../theme";
+import { NavIcon, Hl } from "./SharedUI";
 import { RELEASES } from "../releaseNotes";
 import { RELEASE_CATALOG } from "../releaseCatalog";
 
@@ -10,49 +10,45 @@ export { pickUnseen };
 export const mergeReleases = (stored, code = RELEASES) => mergeR(stored, code);
 export const useUnseenReleases = (userKey, isAdmin, releases = RELEASES) => useUnseenR(userKey, isAdmin, releases);
 
-// Icône choisie d'après le titre de la ligne (aucune saisie nécessaire dans l'éditeur).
-const ICONS = [[/frise|« i »/i, "list"], [/couleur|palette|contraste/i, "palette"], [/écran|tv|diapo/i, "screen"], [/alerte|mise à jour|modif|repère/i, "changes"], [/calendrier|date|aujourd/i, "calendar"],
-  [/étape|montage|élec|état|avancement|production/i, "gauge"], [/cash|euro|paiement/i, "euro"], [/menu|bouton|manager|mode sombre/i, "settings"], [/icône|logo/i, "tag"], [/commentaire/i, "comments"]];
-const iconFor = t => { const m = ICONS.find(([re]) => re.test(t || "")); return m ? m[1] : "check"; };
+// v453 (maquette v453-nouveautes.html, « Ok pour le journal ») : la fenêtre des nouveautés en journal — tout sur une page, rangé par page
+// du site (le libellé `t` de chaque ligne), avec la couleur de la page en repère et un bouton « Voir » quand la page s'ouvre. Elle reprend
+// les briques du site (rayon 12, bouton commun, quadrillage pâle, surligneur) ; plus de bandeau marine ni d'icône dans un carré teinté.
+// Page du site et couleur d'un libellé : première règle qui correspond ; sans règle, pas de bouton « Voir » et le repère est gris.
+const PAGE_OF = [[/demande/i, "demandes", "note"], [/commentaire|mention/i, "comments", "note"], [/accueil|cloche|cadran|widget/i, "home", "warn"], [/liste|planning|colonne/i, "table", "brand"], [/gantt/i, "gantt", "tests"],
+  [/calendrier/i, "calendar", "fin"], [/planificateur/i, "planner", "brand"], [/modification/i, "changes", "late"], [/sav|compétence/i, "sav", "dep"], [/achat|appro/i, "achats", "fin"], [/turbine/i, "turbines", "dep"],
+  [/cash/i, "cashin", "fin"], [/test|checklist|rai|pv /i, "tests", "arr"], [/kpi|fiche|projet|manager|personne|réglage|machines orc/i, "manager", "brand"]];
+export function pageOfLabel(t) { const m = PAGE_OF.find(([re]) => re.test(t || "")); return m ? { view: m[1], hue: m[2] } : { view: "", hue: "" }; }
+// lignes des versions non vues, regroupées par libellé (ordre d'apparition gardé)
+export function journalGroups(releases) { const by = new Map();
+  (releases || []).forEach(r => (r.items || []).forEach(i => { if (!i || !i.t) return; if (!by.has(i.t)) by.set(i.t, []); if (i.d && !by.get(i.t).includes(i.d)) by.get(i.t).push(i.d); }));
+  return [...by.entries()].map(([t, lines]) => ({ t, lines, ...pageOfLabel(t) })); }
 
-export function ReleasePopup({ releases, userName, onClose }) {
+export function ReleasePopup({ releases, userName, onClose, onGo, canGo }) {
   const okRef = useRef(null);
   useEffect(() => { if (okRef.current) okRef.current.focus(); }, []);
   useEffect(() => {
-    const onKey = e => { if (e.key === "Escape" || e.key === "Enter") onClose(); };
+    const onKey = e => { if (e.key === "Escape" || (e.key === "Enter" && e.target === okRef.current)) onClose(); };
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  const first = (userName || "").split(/[\s@]/)[0];
-  const dark = T.mode === "dark";
-  const total = releases.reduce((a, r) => a + r.items.length, 0);
-  return (<div className="enogia-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10001, background: "rgba(10,20,34,.58)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-labelledby="rel-title" className="enogia-modal-pop" style={{ background: T.card, color: T.ink900, borderRadius: 22, border: "1px solid " + T.line, boxShadow: "0 30px 80px rgba(8,16,30,.38)", width: "min(600px,100%)", maxHeight: "90dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
-      {/* bandeau */}
-      <div style={{ position: "relative", flexShrink: 0, padding: "26px 30px 24px", color: T.onFill, background: dark ? T.navy700 : T.navy700, overflow: "hidden" }}>
-        <span aria-hidden="true" style={{ position: "absolute", right: -40, top: -50, width: 190, height: 190, borderRadius: "50%", background: "rgba(255,255,255,.09)" }} />
-        <span aria-hidden="true" style={{ position: "absolute", right: 60, bottom: -70, width: 140, height: 140, borderRadius: "50%", background: "rgba(255,255,255,.06)" }} />
-        <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <img src={(process.env.PUBLIC_URL || "") + "/enogia-logo-white.svg"} alt="ENOGIA" style={{ height: 30, width: "auto" }} />
-          <span style={{ background: "rgba(255,255,255,.18)", border: "1px solid rgba(255,255,255,.35)", borderRadius: 999, padding: "3px 12px", fontSize: 12, fontWeight: 500, letterSpacing: ".01em" }}>{total} nouveauté{total > 1 ? "s" : ""}</span>
-        </div>
-        <h2 id="rel-title" style={{ position: "relative", margin: "18px 0 0", fontSize: 28, lineHeight: 1.15, fontWeight: 600, letterSpacing: "-.015em", fontFamily: T.fontDisplay || T.font }}>{first ? "Bonjour " + first + ", le planning évolue" : "Le planning évolue"}</h2>
-        <div style={{ position: "relative", marginTop: 6, fontSize: FZ.sm, opacity: .85 }}>Voici ce qui change depuis votre dernière visite.</div>
+  const first = (userName || "").split(/[\s@]/)[0], groups = journalGroups(releases), total = groups.reduce((a, g) => a + Math.max(1, g.lines.length), 0);
+  const S = stageSoft(), H = stripeHues(), HUE = { note: H.note, warn: H.warn, late: H.late, brand: H.brand, tests: S.tests.solid, fin: S.finProd.solid, dep: S.depart.solid, arr: S.arrivee.solid };
+  const grid = "linear-gradient(" + T.surfaceAlt + " 1px,transparent 1px),linear-gradient(90deg," + T.surfaceAlt + " 1px,transparent 1px)";
+  return (<div className="enogia-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10001, background: "rgba(10,20,34,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+    <div role="dialog" aria-modal="true" aria-labelledby="rel-title" className="enogia-modal-pop" style={{ background: T.card, color: T.ink900, borderRadius: 12, border: "1px solid " + T.line, boxShadow: T.shadowFloat, width: "min(620px,100%)", maxHeight: "90dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
+      <div style={{ flexShrink: 0, padding: "18px 22px 14px", borderBottom: "1px solid " + T.line, backgroundColor: T.card, backgroundImage: grid, backgroundSize: "40px 40px" }}>
+        <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Depuis votre dernière visite · {total} nouveauté{total > 1 ? "s" : ""}</div>
+        <h2 id="rel-title" style={{ margin: "2px 0 0", fontFamily: T.fontDisplay, fontSize: 28, lineHeight: 1.1, fontWeight: 600 }}>{first ? "Bonjour " + first + ", " : ""}<Hl color={T.amber500} style={{ whiteSpace: "nowrap" }}>{first ? "quoi de neuf" : "Quoi de neuf"}</Hl></h2>
       </div>
-      {/* contenu */}
-      <div className="enogia-stagger" style={{ padding: "8px 30px 4px", overflowY: "auto", flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" }}>
-        {/* v244 (demandé : « sans marquer le numéro de la version ») : toutes les lignes à la suite, sans titre de version */}
-        {releases.map((r, ri) => (<div key={r.id}>
-          {r.items.map((i, k) => (<div key={i.t + k} style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "14px 0", borderBottom: (k < r.items.length - 1 || ri < releases.length - 1) ? "1px solid " + T.line : "none" }}>
-            <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", color: dark ? T.teal400 : T.teal600, background: dark ? "rgba(99,185,210,.14)" : T.teal100, border: "1px solid " + (dark ? "rgba(99,185,210,.28)" : T.teal400 + "55") }}><NavIcon name={iconFor(i.t)} size={19} /></span>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: FZ.md, fontWeight: 600, lineHeight: 1.25, overflowWrap: "anywhere" }}>{i.t}</div>
-              {i.d && <div style={{ fontSize: FZ.sm, color: T.ink700, lineHeight: 1.5, marginTop: 3, overflowWrap: "anywhere" }}>{i.d}</div>}
-            </div>
-          </div>))}
-        </div>))}
+      <div className="enogia-stagger" style={{ padding: "2px 22px 8px", overflowY: "auto", flex: "1 1 auto", minHeight: 0 }}>
+        {groups.map(g => { const c = HUE[g.hue] || T.ink300, go = g.view && onGo && (!canGo || canGo(g.view));
+          return <section key={g.t} aria-label={g.t} style={{ marginTop: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 28 }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: c, flexShrink: 0 }} /><h3 style={{ margin: 0, flex: 1, minWidth: 0, fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{g.t}</h3>
+              {go && <button type="button" onClick={() => { onClose(); onGo(g.view); }} aria-label={"Voir " + g.t} style={btn("sec", "sm")}>Voir</button>}</div>
+            {g.lines.map(d => <div key={d} style={{ padding: "8px 0 8px 12px", marginLeft: 4, borderTop: "1px solid " + T.line, boxShadow: "inset 3px 0 0 " + c, fontSize: FZ.sm, color: T.ink700, lineHeight: 1.5, overflowWrap: "anywhere" }}>{d}</div>)}
+          </section>; })}
       </div>
-      <div style={{ display: "flex", flexShrink: 0, alignItems: "center", justifyContent: "flex-end", padding: "14px 30px 24px" }}>
-        <button ref={okRef} onClick={onClose} className="enogia-btn-tap" style={{ border: "none", color: T.onFill, background: dark ? T.teal500 : T.navy700, borderRadius: 12, padding: "11px 28px", fontSize: FZ.sm, fontWeight: 600, letterSpacing: ".01em", cursor: "pointer", fontFamily: T.font, boxShadow: "0 8px 20px rgba(20,60,90,.28)" }}>C'est compris</button>
+      <div style={{ display: "flex", flexShrink: 0, justifyContent: "flex-end", padding: "12px 22px 16px", borderTop: "1px solid " + T.line }}>
+        <button ref={okRef} type="button" onClick={onClose} style={btn("pri", "md")}>C'est compris</button>
       </div>
     </div>
   </div>);

@@ -3544,3 +3544,13 @@ Demandé : « quand j'ouvre Cockpit je dois arriver sur la home page », « atte
 - `SharedUI.js` : `PageHead plain` (titre déjà mis en forme, sans surligneur ajouté).
 - **Limite** : un favori enregistré sur une adresse qui contient `?p=…` ouvre cette page, pas l'accueil.
 - Fichiers : src/App.js, src/components/HomeView.js, SharedUI.js.
+
+## V453 — Nouveautés : le journal (chantier « premium »)
+
+Maquette `v453-nouveautes.html`, version A validée : « Ok pour le journal ».
+
+- `ReleaseNotes.js`, `ReleasePopup` refait : en-tête sur quadrillage pâle (« Depuis votre dernière visite · N nouveautés », « Bonjour Prénom, quoi de neuf » au surligneur), lignes regroupées par libellé (`journalGroups`), repère à la couleur de la page et bouton « Voir » quand le libellé correspond à une page que la personne peut ouvrir (`pageOfLabel`, `onGo`, `canGo`), bouton commun « C'est compris ». Rayon de 12 px, ombre commune, entrée en cascade. Le bandeau marine, les ronds de décor et l'icône dans un carré teinté sont retirés.
+- Entrée ne ferme la fenêtre que si le bouton « C'est compris » a le focus (avant : toujours, ce qui gênait « Voir » au clavier).
+- `App.js` : `onGo` ouvre la page et ferme la fenêtre.
+- Galerie : `?demo&page=nouveautes-pop`.
+- Fichiers : src/components/ReleaseNotes.js, src/App.js, src/demo/demoExtra.js.

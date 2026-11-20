@@ -1390,4 +1390,7 @@ export const RELEASE_CATALOG = [
   { v: "452", t: "On arrive sur l'accueil", items: [
     ["On arrive sur l'accueil", "L'ouverture du site mène à l'accueil, qui a le même haut de page que les autres."],
   ] },
+  { v: "453", t: "Nouveautés : le journal", items: [
+    ["Nouveautés : le journal", "La fenêtre des nouveautés rangée par page, aux couleurs du site."],
+  ] },
 ];
