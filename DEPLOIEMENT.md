@@ -3554,3 +3554,16 @@ Maquette `v453-nouveautes.html`, version A validée : « Ok pour le journal ».
 - `App.js` : `onGo` ouvre la page et ferme la fenêtre.
 - Galerie : `?demo&page=nouveautes-pop`.
 - Fichiers : src/components/ReleaseNotes.js, src/App.js, src/demo/demoExtra.js.
+
+## V454 — Connexion : la carte Google ne cache plus le cycle
+
+Demandé : « est-ce que le SSO peut être un pop-up qui ne cache pas le cycle de Rankine ». Identifiant client Web fourni par Gabriel.
+
+- `src/googleOneTap.js` : connexion par la carte du navigateur (Google Identity Services, « One Tap » / FedCM). Le script `accounts.google.com/gsi/client` n'est chargé qu'au clic sur « Continuer avec Google ». La carte renvoie un jeton d'identité, échangé contre la session Firebase par `signInWithCredential`. Le contrôle du domaine @enogia.com après connexion est inchangé.
+- `firebase.js` : `GOOGLE_CLIENT_ID` (identifiant public, pas un secret).
+- `LoginScreen.js` : le clic demande la carte et démarre le cycle ; sous le bouton, « Choisissez votre compte dans la carte Google, en haut à droite » et un lien « Elle n'apparaît pas : ouvrir la fenêtre de connexion ». Si la carte ne s'affiche pas ou est fermée : message et bouton « Ouvrir la fenêtre de connexion » (l'ancienne fenêtre, gardée en secours).
+- **Disposition inversée** : cycle à gauche, connexion à droite, pour que la carte Google (toujours en haut à droite) s'ouvre au-dessus de la connexion et pas du cycle. Au téléphone, la connexion reste en haut.
+- **À faire par Gabriel, sinon la carte ne s'affiche pas** : dans Google Cloud Console › API et services › Identifiants › ce client Web › « Origines JavaScript autorisées », ajouter `https://cockpit-bu-orc.github.io` (et plus tard le nouveau domaine). Les « domaines autorisés » de Firebase ne suffisent pas pour cette carte.
+- **Limites** : la carte n'apparaît que si la personne a un compte Google ouvert dans son navigateur ; si elle l'a fermée plusieurs fois, Google la masque un temps. Dans ces cas, le secours prend le relais.
+- **Non essayé** : aucune connexion réelle (ni carte, ni secours) — à vérifier sur la bêta.
+- Fichiers : src/googleOneTap.js, src/firebase.js, src/components/LoginScreen.js, src/styles.css.

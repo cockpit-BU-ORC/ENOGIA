@@ -21,6 +21,9 @@ export const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
 export const ALLOWED_EMAIL_DOMAIN = "enogia.com";
 
 export const auth = getAuth(app);
+// v454 : identifiant client Web de Google (console Firebase › Authentication › Google › Configuration du SDK Web), fourni par Gabriel.
+// Ce n'est pas un secret : il identifie le site auprès de Google pour la petite carte de connexion (googleOneTap.js).
+export const GOOGLE_CLIENT_ID = "581496779121-14k88u08706qqh7q78u6asns2vmlaant.apps.googleusercontent.com";
 
 export const googleProvider = new GoogleAuthProvider();
 // "hd" pré-filtre le picker de comptes Google sur le domaine enogia.com

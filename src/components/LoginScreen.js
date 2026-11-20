@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { signInWithPopup, signOut } from "firebase/auth";
-import { auth, googleProvider, ALLOWED_EMAIL_DOMAIN } from "../firebase";
+import { signInWithPopup, signInWithCredential, GoogleAuthProvider, signOut } from "firebase/auth";
+import { auth, googleProvider, ALLOWED_EMAIL_DOMAIN, GOOGLE_CLIENT_ID } from "../firebase";
+import { loadGsi, oneTap, cancelOneTap } from "../googleOneTap";
 import { T, FZ, cycleTokens } from "../theme";
 import { NavIcon, Hl } from "./SharedUI";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
@@ -22,10 +23,12 @@ export function LoginScreen({ welcome, demoRun }){
   const [step,setStep]=useState(-1);
   const C=cycleTokens(),dark=T.mode==="dark",run=welcome?2:demoRun!=null?demoRun:busy?1:0;
   const firstName=String(welcome||"").trim().split(/\s+/)[0]||"";
-  const handleGoogleSignIn=async ()=>{
-    setBusy(true);setError("");
+  // v454 : la carte Google (en haut à droite, au-dessus de ce panneau) ne cache pas le cycle ; la grande fenêtre reste le secours.
+  // tap : "" (rien), "wait" (carte demandée), "gone" (la carte n'a pas pu s'afficher ou a été fermée)
+  const [tap,setTap]=useState("");
+  const finish=async sign=>{
     try{
-      const result=await signInWithPopup(auth,googleProvider);
+      const result=await sign();
       const email=result.user.email||"";
       if(!email.toLowerCase().endsWith("@"+ALLOWED_EMAIL_DOMAIN)){
         await signOut(auth);
@@ -37,13 +40,20 @@ export function LoginScreen({ welcome, demoRun }){
         setError(e&&e.code==="auth/popup-blocked"?"La fenêtre de connexion a été bloquée par le navigateur. Autorisez les fenêtres pour ce site, puis réessayez.":"La connexion n'a pas abouti. Vérifiez votre réseau et réessayez.");
       }
     }
-    setBusy(false);
+    setBusy(false);setTap("");
   };
+  const openWindow=()=>{cancelOneTap();setBusy(true);setError("");setTap("");finish(()=>signInWithPopup(auth,googleProvider));};
+  const handleGoogleSignIn=async ()=>{
+    setBusy(true);setError("");setTap("wait");
+    if(!(await loadGsi())){setTap("gone");setBusy(false);return;}
+    oneTap({clientId:GOOGLE_CLIENT_ID,hd:ALLOWED_EMAIL_DOMAIN,onCredential:jwt=>finish(()=>signInWithCredential(auth,GoogleAuthProvider.credential(jwt))),onGone:()=>{setTap("gone");setBusy(false);}});
+  };
+  const btnS={display:"flex",alignItems:"center",justifyContent:"center",minHeight:40,width:"100%",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontFamily:T.font,fontSize:FZ.sm,fontWeight:600,cursor:"pointer"};
   const grid={backgroundColor:C.pan,backgroundImage:"linear-gradient("+C.grid+" 1px,transparent 1px),linear-gradient(90deg,"+C.grid+" 1px,transparent 1px)",backgroundSize:"40px 40px"};
   const state=run===0?"à l'arrêt":step>=4?"cycle en marche":"démarrage";
   return(
     <div className="enogia-login e-login" style={{fontFamily:T.font,color:T.ink900,...grid}}>
-      <section aria-label="Connexion" style={{minWidth:0,padding:"32px clamp(20px,4vw,44px)",display:"flex",flexDirection:"column",gap:16,borderRight:"1px solid "+T.line}}>
+      <section aria-label="Connexion" style={{minWidth:0,padding:"32px clamp(20px,4vw,44px)",display:"flex",flexDirection:"column",gap:16,borderLeft:"1px solid "+T.line,order:2}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
           <img src={process.env.PUBLIC_URL+"/enogia-logo-color-crop.svg"} alt="ENOGIA" width="105" height="42" style={{height:34,width:"auto",filter:dark?"brightness(0) invert(1)":"none"}}/>
           <span role="status" style={{display:"inline-flex",gap:6,alignItems:"center",fontSize:FZ.xs,fontWeight:500,color:T.ink500}}><span aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:step>=4?T.emerald600:run?T.amber500:T.ink300,transition:"background-color .3s ease"}}/>{state}</span>
@@ -62,6 +72,8 @@ export function LoginScreen({ welcome, demoRun }){
                 :<svg aria-hidden="true" viewBox="0 0 20 20" style={{width:19,height:19,flexShrink:0}}><path fill="#4285F4" d="M19.6 10.23c0-.68-.06-1.36-.18-2H10v3.79h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.23c1.9-1.75 2.99-4.33 2.99-7.31z"/><path fill="#34A853" d="M10 20c2.7 0 4.96-.89 6.62-2.42l-3.23-2.5c-.9.6-2.05.95-3.39.95-2.6 0-4.8-1.76-5.59-4.12H1.07v2.59A10 10 0 0 0 10 20z"/><path fill="#FBBC05" d="M4.41 11.9a6 6 0 0 1 0-3.8V5.51H1.07a10 10 0 0 0 0 8.98l3.34-2.59z"/><path fill="#EA4335" d="M10 3.98c1.47 0 2.79.5 3.83 1.5l2.87-2.87A9.6 9.6 0 0 0 10 0 10 10 0 0 0 1.07 5.51L4.41 8.1C5.2 5.74 7.4 3.98 10 3.98z"/></svg>}
               {busy?"Connexion…":"Continuer avec Google"}
             </button>
+            {tap==="wait"&&<div role="status" style={{marginTop:12,maxWidth:380,fontSize:FZ.sm,color:T.ink700,lineHeight:1.45}}>Choisissez votre compte dans la carte Google, en haut à droite de l'écran. <button type="button" onClick={openWindow} style={{border:"none",background:"transparent",padding:0,color:T.accentInk,fontFamily:T.font,fontSize:FZ.sm,fontWeight:500,cursor:"pointer",textDecoration:"underline"}}>Elle n'apparaît pas : ouvrir la fenêtre de connexion</button></div>}
+            {tap==="gone"&&<div role="status" style={{marginTop:12,maxWidth:380,fontSize:FZ.sm,color:T.ink700,lineHeight:1.45}}>La carte Google ne s'est pas affichée. <button type="button" onClick={openWindow} style={{...btnS,marginTop:8}}>Ouvrir la fenêtre de connexion</button></div>}
             {error&&<div role="alert" style={{marginTop:14,maxWidth:380,background:T.red100,borderLeft:"4px solid "+T.red500,borderRadius:8,padding:"10px 12px",color:T.red600,fontSize:FZ.sm,lineHeight:1.45}}>{error}</div>}
             <div style={{display:"flex",alignItems:"center",gap:6,marginTop:12,fontSize:FZ.xs,color:T.ink500,fontWeight:500}}><NavIcon name="lock" size={14}/>Réservé aux comptes @{ALLOWED_EMAIL_DOMAIN} · la session se ferme chaque soir à minuit</div>
           </div>}

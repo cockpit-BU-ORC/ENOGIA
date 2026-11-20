@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v454",
+    date: "2026-11-20",
+    title: "V454 : Connexion : la carte Google ne cache plus le cycle",
+    items: [
+      { t: "Connexion", d: "La connexion passe par une petite carte Google en haut à droite, au lieu d'une grande fenêtre au milieu de l'écran. Le cycle est à gauche et reste visible." },
+    ],
+  },
+  {
     id: "2026-11-v453",
     date: "2026-11-20",
     title: "V453 : Nouveautés : le journal",

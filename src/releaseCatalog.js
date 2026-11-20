@@ -1393,4 +1393,7 @@ export const RELEASE_CATALOG = [
   { v: "453", t: "Nouveautés : le journal", items: [
     ["Nouveautés : le journal", "La fenêtre des nouveautés rangée par page, aux couleurs du site."],
   ] },
+  { v: "454", t: "Connexion : la carte Google ne cache plus le cycle", items: [
+    ["Connexion par carte Google", "Une petite carte en haut à droite remplace la grande fenêtre de connexion."],
+  ] },
 ];
