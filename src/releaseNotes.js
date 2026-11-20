@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v439",
+    date: "2026-11-20",
+    title: "V439 : PV de tests : un seul nom",
+    items: [
+      { t: "PV de tests", d: "Le document ouvert par « PV de tests (PDF) » s'intitule maintenant « PV de tests », comme son bouton." },
+    ],
+  },
+  {
     id: "2026-11-v438",
     date: "2026-11-20",
     title: "V438 : PV de tests : adresse du site",

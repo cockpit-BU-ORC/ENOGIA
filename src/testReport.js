@@ -32,7 +32,7 @@ export function testReportHtml({ r, meta, plan, catalog, act, testers, signs, ce
   act.forEach(k => selectedIds(plan, catalog, k).forEach(id => { n[statusOf(plan, k, id)]++; }));
   stamps.sort();
   const assigned = plan.assign.map(a => testers.find(t => t.id === a.tid)).filter(Boolean);
-  const docName = "PV-DEBUG-" + r.pj;
+  const docName = "PV-TESTS-" + r.pj;
   // v195 : la personne saisit son nom et sa fonction ; la signature est une image déposée (s.img), à défaut l'ancien tracé (s.paths).
   const visa = s => !s ? "" : (s.img ? `<img src="${esc(s.img)}" alt="Signature" style="max-width:200px;max-height:70px;display:block">` : s.paths ? sigToSvg(s.paths) : "") + `<div class="when">Signé le ${esc(frDT(s.at))}</div>`;
   const sigRow = (role, name, fn, s) => `<tr><td>${esc(role)}</td><td><b>${esc((s && s.name) || name || "")}</b></td><td>${esc((s && s.fn) || fn || "")}</td><td class="visa">${visa(s)}</td></tr>`;
@@ -42,7 +42,7 @@ export function testReportHtml({ r, meta, plan, catalog, act, testers, signs, ce
   // « Template Word CdC » — page 1 : grand bandeau, titre, tableau de suivi du document, sommaire, pied de page société ;
   // pages suivantes : en-tête avec le logo et la référence, titres numérotés, pied de page « Document / Projet / Version ».
   // Plus d'encadré de résultat ni de phrases d'introduction au-dessus des tableaux.
-  const title = "PV de debug machine";
+  const title = "PV de tests"; // v439 (audit F11) : même nom que le bouton
   const foot = `<footer class="pfoot"><table><tr><td><b>Document :</b> ${esc(docName)}</td><td><b>Projet :</b> ${esc(r.pj)}${nom ? " · " + esc(nom) : ""}</td><td><b>Version :</b> A</td></tr></table></footer>`;
   const head = `<header class="phead"><img src="${esc(base)}cdc-logo.png" alt="ENOGIA"><span>${esc(title)} · ${esc(r.pj)}</span></header>`;
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><title>${esc(docName)}${nom ? " – " + esc(nom) : ""}</title>
@@ -93,7 +93,7 @@ table{border-collapse:collapse;width:100%}
 <tbody><tr><td>A</td><td>${esc(frD(new Date().toISOString()))}</td><td>${esc(assigned.map(t => (signs["t:" + t.id] && signs["t:" + t.id].name) || t.name).join(", ") || "—")}</td><td>Création</td><td>Toutes</td></tr></tbody></table>
 <div class="toc"><h3>Sommaire</h3>
 <div><b>1</b><span>Informations de la machine</span></div>
-<div><b>2</b><span>Résultats du debug</span></div>
+<div><b>2</b><span>Résultats des tests</span></div>
 <div><b>3</b><span>Validation</span></div></div>
 </div>
 <div class="cfoot">ENOGIA – 43, avenue de Boisbaudran, 13015 Marseille – www.enogia.com<br>Enogia – S.A. au capital de 628 753,20 € · Siren 514 692 045 RCS Marseille · Siret 514 692 045 00065 – code APE NAF 7490B</div>
@@ -111,7 +111,7 @@ ${head}
 </table>
 <h3>Planning</h3>
 <table class="id">
-<tr><td class="k">Arrivée</td><td>${esc(frD(r.arrivee) || "—")}</td><td class="k">Debug / tests</td><td>${esc(frD(r.tests) || "—")}${r.testsFin ? " → " + esc(frD(r.testsFin)) : ""}</td></tr>
+<tr><td class="k">Arrivée</td><td>${esc(frD(r.arrivee) || "—")}</td><td class="k">Tests</td><td>${esc(frD(r.tests) || "—")}${r.testsFin ? " → " + esc(frD(r.testsFin)) : ""}</td></tr>
 <tr><td class="k">Fin de production</td><td>${esc(frD(r.finProd) || "—")}</td><td class="k">Départ</td><td>${esc(frD(r.depart) || "—")}</td></tr>
 <tr><td class="k">Présence</td><td colspan="3">${esc(kindLabel)}${presence ? " · " + esc(presence) : ""}</td></tr>
 </table>
@@ -128,7 +128,7 @@ ${foot}
 <section class="page last">
 ${head}
 <div class="main">
-<h2><span class="n">2</span>Résultats du debug</h2>
+<h2><span class="n">2</span>Résultats des tests</h2>
 <table class="sum"><tr><td class="k">Réussis</td><td>${n.ok}</td><td class="k">Échecs</td><td>${n.ko}</td><td class="k">En cours</td><td>${n.wip}</td><td class="k">Non réalisés</td><td>${n.todo}</td></tr></table>
 ${sections}
 <h2 style="margin-top:14px"><span class="n">3</span>Validation</h2>

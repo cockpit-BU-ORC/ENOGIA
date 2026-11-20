@@ -3377,3 +3377,11 @@ Audit V433, point F10 : deux adresses différentes dans les documents. Décision
 - `src/testReport.js` : pied du PV — « ENOGIA – 43, avenue de Boisbaudran, 13015 Marseille » à la place de « Siège social : 19 Avenue Paul Héroult 13015 Marseille ». La mention « Siège social : » est retirée (je ne peux pas vérifier où est le siège) ; la ligne légale (capital, Siren, Siret, APE) est inchangée.
 - Reste F11 : le bouton « PV de tests (PDF) » ouvre un document intitulé « PV de debug machine ».
 - Fichiers : src/testReport.js.
+
+## V439 — PV de tests : un seul nom
+
+Audit V433, point F11 : le bouton « PV de tests (PDF) » ouvrait un document intitulé « PV de debug machine ». Décision de Gabriel : « PV de tests ».
+
+- `src/testReport.js` : titre « PV de tests », référence du document `PV-TESTS-<PJ>` (ex-`PV-DEBUG-`), section 2 « Résultats des tests », ligne du planning « Tests ». La checklist de debug garde son nom : c'est un autre document.
+- Remplace sur ce point la V202 (« PV de debug machine »).
+- Fichiers : src/testReport.js.

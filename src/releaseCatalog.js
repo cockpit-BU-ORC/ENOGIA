@@ -1348,4 +1348,7 @@ export const RELEASE_CATALOG = [
   { v: "438", t: "PV de tests : adresse du site", items: [
     ["PV de tests : adresse", "43, avenue de Boisbaudran dans le pied du PV."],
   ] },
+  { v: "439", t: "PV de tests : un seul nom", items: [
+    ["PV de tests : un seul nom", "Le document porte le même nom que son bouton."],
+  ] },
 ];
