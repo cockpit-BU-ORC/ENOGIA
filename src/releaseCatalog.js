@@ -1345,4 +1345,7 @@ export const RELEASE_CATALOG = [
   { v: "437", t: "Audit : derniers points", items: [
     ["Audit : derniers points", "Boutons de 40 px au doigt, accueil court au téléphone, sous-pages des accès repliées."],
   ] },
+  { v: "438", t: "PV de tests : adresse du site", items: [
+    ["PV de tests : adresse", "43, avenue de Boisbaudran dans le pied du PV."],
+  ] },
 ];

@@ -96,7 +96,7 @@ table{border-collapse:collapse;width:100%}
 <div><b>2</b><span>Résultats du debug</span></div>
 <div><b>3</b><span>Validation</span></div></div>
 </div>
-<div class="cfoot">Siège social : 19 Avenue Paul Héroult 13015 Marseille – www.enogia.com<br>Enogia – S.A. au capital de 628 753,20 € · Siren 514 692 045 RCS Marseille · Siret 514 692 045 00065 – code APE NAF 7490B</div>
+<div class="cfoot">ENOGIA – 43, avenue de Boisbaudran, 13015 Marseille – www.enogia.com<br>Enogia – S.A. au capital de 628 753,20 € · Siren 514 692 045 RCS Marseille · Siret 514 692 045 00065 – code APE NAF 7490B</div>
 </section>
 
 <section class="page">

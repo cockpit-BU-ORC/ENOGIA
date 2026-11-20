@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v438",
+    date: "2026-11-20",
+    title: "V438 : PV de tests : adresse du site",
+    items: [
+      { t: "PV de tests", d: "Le pied du PV porte la même adresse que le reste du site : 43, avenue de Boisbaudran, 13015 Marseille." },
+    ],
+  },
+  {
     id: "2026-11-v437",
     date: "2026-11-20",
     title: "V437 : Audit : derniers points",

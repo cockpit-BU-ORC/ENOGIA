@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V432** : **retour du kit de Jérémie** (`ProdTurbines-kit (5).jsx`, import direct) — annulation des 20 dernières opérations (`A` / `recWrite` / `undoLast`, bouton + Ctrl Z), arbre renvoyé en équilibrage (`b3` → `bp`, `nbReequil`, `reequil`), PO sur les pièces NC, `f.req` fonction. Kit régénéré.
 - **V431** (« la copie production → bêta ne prend pas tout ») : `src/betaCopy.js` — `betaCopyPlan` copie tous les documents de `planning` lus par `getDocs` (plus de liste à tenir à jour), retire les restes de la bêta, saute `knownUsers` / `backup_*` / `transports` / `cashinWeekly` ; repli `fallbackIds` ; échecs nommés dans le bandeau.
 - **V430** (signalé : « Loading chunk 918 failed » sur SAV / MES après un déploiement) : `src/chunkReload.js` — `lazyPage` remplace `React.lazy`, `PageGuard` et `initChunkReload` rechargent la page une fois (`enogia_chunk_reload`, 1 min). **Règle** : toute page chargée à la demande = `lazyPage`, jamais `React.lazy`.
 - **V429** (« chaque personne ne voit que sa fiche de compétences, même sur la vue Équipe ; elle modifie son auto-évaluation, pas celle du manager ») : SavSkillsPage `linkedSelf` (compte relié à une fiche, pas propriétaire) → vue personnelle seule ; Équipe / Référentiel au propriétaire et au responsable SAV non relié.

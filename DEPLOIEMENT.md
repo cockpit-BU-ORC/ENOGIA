@@ -3369,3 +3369,11 @@ Audit `maquettes-design/v433-audit-complet.html`. « Oui, termine ».
 - **D4** : vérifié dans le code — `App.js` rend `PageHead` pour Liste, Gantt, Calendrier, Tests, Commentaires, Modifications et Cash in ; la galerie ne le montrait pas. Rien à corriger.
 - `npm run check:audit` : ordinateur clair 156 états, 0 erreur, 0 texte sous le contraste, 0 débordement ; téléphone 5 débordements, tous dans les pages des kits.
 - Fichiers : src/styles.css, src/components/ReleaseNotes.js, RoleHome.js, AccessPage.js, CalendarView.js, src/planner/Planner.js.
+
+## V438 — PV de tests : adresse
+
+Audit V433, point F10 : deux adresses différentes dans les documents. Décision de Gabriel : « 43, av. de Boisbaudran ».
+
+- `src/testReport.js` : pied du PV — « ENOGIA – 43, avenue de Boisbaudran, 13015 Marseille » à la place de « Siège social : 19 Avenue Paul Héroult 13015 Marseille ». La mention « Siège social : » est retirée (je ne peux pas vérifier où est le siège) ; la ligne légale (capital, Siren, Siret, APE) est inchangée.
+- Reste F11 : le bouton « PV de tests (PDF) » ouvre un document intitulé « PV de debug machine ».
+- Fichiers : src/testReport.js.
