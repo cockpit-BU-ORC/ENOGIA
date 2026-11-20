@@ -8,7 +8,7 @@ import { T, FZ, stageSoft, btn } from "../theme";
 import { SerieTag, getPjMeta, initials, GAMME_COLORS, ETAT_META, ALL_ETATS, ALL_GAMMES, MONTHS, today, PjPlate } from "../pjMeta";
 import { fmt, toLocalISO, diffDays, weekStartOf } from "../parsers";
 import { workDaysBetween } from "../workDays";
-import { DropFilter, NavIcon, Select, notify, Segmented, PageHead, tableTh, chipStyle } from "./SharedUI";
+import { DropFilter, NavIcon, Select, notify, Segmented, PageHead, tableTh, chipStyle, iconBtn, linkBtn } from "./SharedUI";
 import { CARD, KpiRow, PieBlock, topSlices, EmptyNote, StatutTab, KpiAvancement, DelayInsights, DelaysTab } from "./ManagerParts";
 import { ProjectFileManager } from "./ManagerFiche";
 import { EtatInfoButton } from "./ProdStagesUI";
@@ -419,7 +419,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
       {/* v382 (option B) : titre, phrase (bulle « i »), sous-pages et boutons dans la barre du haut */}
       <PageHead title={(group==="fiche"||group==="orc")?"Projets":activeEntry.label} accent={(group==="fiche"||group==="orc")?stageSoft().production.solid:group==="calendrier"?stageSoft().finProd.solid:group==="reglages"||group==="site"?T.amber500:T.dv1} sub={PAGE_DESC[activeEntry.id]||""} right={<>{subItems&&<PlanSwitch label={"Sous-pages : "+((group==="fiche"||group==="orc")?"Projets":activeEntry.label)} value={subValue} onGo={onSub} views={subItems.map(([id,l])=>({id,l}))} tools={[]}/>}
         {!phone&&tab==="fiche"&&<button type="button" className="enogia-btn-ind" onClick={()=>setFocusFiche(v=>!v)} aria-pressed={focusFiche} title={focusFiche?"Réafficher le menu complet et la liste des projets":"Replier le menu et la liste pour laisser toute la place à la fiche"}
-        style={{display:"inline-flex",alignItems:"center",gap:6,height:30,padding:"0 10px",borderRadius:8,border:"1.5px solid "+T.teal500,background:focusFiche?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:focusFiche?T.onInd:T.teal600,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font,whiteSpace:"nowrap"}}><NavIcon name="sidepanel" size={15}/>{focusFiche?"Afficher les colonnes":"Fiche plein écran"}</button>}
+        style={{...btn("sec","sm"),minHeight:30,fontSize:FZ.xs,fontWeight:500,borderColor:T.teal500,background:focusFiche?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:focusFiche?T.onInd:T.teal600}}><NavIcon name="sidepanel" size={15}/>{focusFiche?"Afficher les colonnes":"Fiche plein écran"}</button>}
         {showFilters&&<button type="button" onClick={()=>setFiltersOpen(v=>!v)} aria-expanded={filtersOpen} style={chipStyle(!!nFilters)}><NavIcon name="layers" size={14}/>Filtres{nFilters?" · "+nFilters:""}</button>}
         <button type="button" onClick={()=>setPalOpen(true)} aria-label="Aller à… (Ctrl K)" style={{...btn("sec","sm"),gap:8,color:T.ink500,fontWeight:500}}><NavIcon name="search" size={14}/>Aller à…<kbd style={{fontFamily:T.fontMono,fontSize:12,color:T.ink500,border:"1px solid "+T.line,borderRadius:4,padding:"0 4px"}}>Ctrl K</kbd></button>
       </>}/>
@@ -427,7 +427,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
         <DropFilter label="Statut" options={ALL_ETATS} selected={fEtat} onChange={setFEtat} getLabel={o=>ETAT_META[o]?.label||o}/>
         <EtatInfoButton/>
         <DropFilter label="Gamme" options={ALL_GAMMES} selected={fGamme} onChange={setFGamme}/>
-        <button onClick={()=>{setFEtat(new Set(ALL_ETATS));setFGamme(new Set(ALL_GAMMES));}} title="Réinitialiser les filtres" style={{background:"none",border:"none",padding:"0 4px",minHeight:24,fontSize:FZ.xs,color:T.ink300,cursor:"pointer",textDecoration:"underline",fontFamily:T.font}}>Effacer</button>
+        <button onClick={()=>{setFEtat(new Set(ALL_ETATS));setFGamme(new Set(ALL_GAMMES));}} title="Réinitialiser les filtres" style={{...linkBtn(),padding:"0 4px",color:T.ink500,textDecoration:"underline"}}>Effacer</button>
         <span style={{fontSize:FZ.xs,color:T.ink500,fontWeight:500}}>{fk.length} unités</span>
       </div>}
     </header>
@@ -922,7 +922,7 @@ function ManagerAccessManager({managerEmails,setManagerEmails,currentUserEmail})
         {managerEmails.map(email=>(
           <div key={email} style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:T.surface,borderRadius:8,padding:"8px 12px"}}>
             <span style={{fontSize:FZ.sm,color:T.ink700,fontWeight:600}}>{email}{email===currentUserEmail&&<span style={{marginLeft:8,fontSize:FZ.xs,color:T.teal600,background:T.teal100,borderRadius:4,padding:"1px 8px",fontWeight:500}}>vous</span>}</span>
-            <button onClick={()=>removeEmail(email)} title="Retirer" style={{background:"none",border:"none",color:T.ink300,cursor:"pointer",fontSize:FZ.md,padding:0}}><NavIcon name="close" size={11}/></button>
+            <button onClick={()=>removeEmail(email)} type="button" title="Retirer" aria-label={"Retirer "+email} style={{...iconBtn(24),color:T.ink500}}><NavIcon name="close" size={11}/></button>
           </div>
         ))}
         {managerEmails.length===0&&<div style={{color:T.ink300,fontSize:FZ.sm,textAlign:"center",padding:"8px 0"}}>Aucun email pour l'instant</div>}

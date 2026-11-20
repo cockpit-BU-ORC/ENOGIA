@@ -5,6 +5,7 @@
 //     avec leur dérive, machines au banc), puis « À décider » (semaines en surcharge, plus forte dérive).
 import React, { useMemo } from "react";
 import { T, FZF as FZ, inkOn } from "../theme";
+import { PjPlate } from "./SharedUI"; // v463
 import { getPjMeta } from "../pjMeta";
 import { loadWeeks, isoWeek, weekLabel } from "./KpiPilotage";
 
@@ -135,7 +136,7 @@ export function KpiSemaines({ rows, driftRows, closurePeriods, productionExclusi
         {cols.map(c => <div key={c.key} style={{ ...cell(c), borderBottom: "1px solid " + T.line, display: "flex", flexDirection: "column", gap: 6 }}>{c.deps.length ? c.deps.map(r => <Chip key={r.pj} r={r} />) : <span style={{ fontSize: 13, color: T.ink300 }}>—</span>}</div>)}
 
         <div style={rowHead}><b style={{ fontSize: FZ.sm, color: T.ink900 }}>Au banc</b><span style={{ fontSize: 12, color: T.ink500 }}>période de tests</span></div>
-        {cols.map(c => <div key={c.key} style={{ ...cell(c), display: "flex", flexWrap: "wrap", gap: 4, alignContent: "flex-start" }}>{c.bench.length ? c.bench.map(r => <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} title={nom(r)} style={{ border: "1px solid " + T.line, background: T.panel, color: T.ink900, borderRadius: 999, padding: "1px 8px", fontFamily: T.fontMono, fontWeight: 600, fontSize: 12, cursor: "pointer", minHeight: 24 }}>{r.pj}</button>) : <span style={{ fontSize: 13, color: T.ink300 }}>—</span>}</div>)}
+        {cols.map(c => <div key={c.key} style={{ ...cell(c), display: "flex", flexWrap: "wrap", gap: 4, alignContent: "flex-start" }}>{c.bench.length ? c.bench.map(r => <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} title={nom(r)} aria-label={"Ouvrir la fiche de " + r.pj} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}><PjPlate pj={r.pj} /></button>) : <span style={{ fontSize: 13, color: T.ink300 }}>—</span>}</div>)}
       </div>
     </section>
     <section aria-label="À décider" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 12 }}>

@@ -6,7 +6,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { T, FZ } from "../theme";
 import { fmt } from "../parsers";
 import { getPjMeta, Avatar, PjPlate, relTime } from "../pjMeta";
-import { PjChecklist, NavIcon, Segmented, Pill, Btn } from "./SharedUI";
+import { PjChecklist, NavIcon, Segmented, Pill, Btn, chipStyle } from "./SharedUI";
 import { MentionPicker, MentionTextarea } from "./MentionPicker";
 import { useMentions } from "../mentionContext";
 import { typedMentions, firstNameOf, lc } from "../mentions";
@@ -105,7 +105,7 @@ export function CommentsView({ data, comments, addComment, addCommentMulti, dele
     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
       <span style={{ fontSize: FZ.sm, color: T.ink500 }}>{seeAll ? "Toutes les machines, et en premier les fils où l'on vous attend." : "Vos PJ et les fils où l'on vous cite."}</span>
       {pinOk && <button type="button" aria-pressed={hidePrivate} onClick={() => { const v = !hidePrivate; setHidePrivate(v); lsSet("enogia_cmtHidePrivate", v ? "1" : "0"); }} title="Pour un partage d'écran"
-        style={{ marginLeft: "auto", minHeight: 28, padding: "0 10px", borderRadius: 8, border: "1px solid " + (hidePrivate ? T.amber500 : T.line), background: hidePrivate ? T.amber100 : "transparent", color: hidePrivate ? T.amber600 : T.ink500, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>{hidePrivate ? "Privés masqués" : "Masquer les privés"}</button>}
+        style={{ ...chipStyle(false), marginLeft: "auto", ...(hidePrivate ? { borderColor: T.amber500, background: T.amber100, color: T.amber600 } : {}) }}>{hidePrivate ? "Privés masqués" : "Masquer les privés"}</button>}
     </div>
     {narrow ? (showList || !sel ? listCol : thread) :
       <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 340px) minmax(0, 1fr)", gap: 12, height: "calc(100dvh - 210px)", minHeight: 480 }}>{listCol}{thread}</div>}

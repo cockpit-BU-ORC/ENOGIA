@@ -1420,4 +1420,7 @@ export const RELEASE_CATALOG = [
   { v: "462", t: "Liste sans liseré, « Tout marquer vu » réparé, accueil à la reconnexion", items: [
     ["Liste, cloche, reconnexion", "Liseré de la Liste retiré, « Tout marquer vu » réparé, accueil après reconnexion."],
   ] },
+  { v: "463", t: "Derniers boutons aux briques communes", items: [
+    ["Briques : derniers boutons", "23 boutons passés aux briques communes ; 96 % du site."],
+  ] },
 ];

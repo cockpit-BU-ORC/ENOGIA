@@ -8,7 +8,7 @@
 import React, { useMemo, useState } from "react";
 import { T, btn } from "../theme";
 import { PlanSwitch } from "./PlanSwitch";
-import { PageHead } from "./SharedUI";
+import { PageHead, chipStyle } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { profileOf, setProfile, isRemoved } from "../profiles";
@@ -132,7 +132,7 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
   const accesView = <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(220px,280px)", gap: 14, alignItems: "start" }} className="enogia-access-grid">
     <section aria-label="Accès par page" style={card}>
       <div role="group" aria-label="Rôle" style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 10 }}>
-        {R.map(([k, l]) => { const sel = k === aRole; return <button key={k} type="button" aria-pressed={sel} onClick={() => setPrevRole(k)} style={{ border: "1px solid " + (sel ? T.ink900 : T.line), background: sel ? T.ink900 : T.card, color: sel ? T.card : T.ink700, borderRadius: 999, minHeight: 30, padding: "0 12px", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>{l} <span style={{ opacity: .7, fontWeight: 500 }}>{members(k).length}</span></button>; })}
+        {R.map(([k, l]) => { const sel = k === aRole; return <button key={k} type="button" aria-pressed={sel} onClick={() => setPrevRole(k)} style={{ ...chipStyle(sel), minHeight: 30 }}>{l} <span style={{ opacity: .7, fontWeight: 500 }}>{members(k).length}</span></button>; })}
       </div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
         <span style={{ fontSize: 13, color: T.ink500, flex: 1 }}>Accès du rôle <b style={{ color: T.ink900 }}>{roleName(aRole)}</b>. Changer une page change toutes ses sous-pages.</span>

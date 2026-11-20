@@ -3661,3 +3661,16 @@ Demandé : « enlever les couleurs à gauche de la liste car déjà sur les PJ +
 - Non reproduit en bêta : si une notification ne part toujours pas avec « ✓ Vu » seul, dire de quel type elle est (mention, demande à valider, affectation, projet modifié).
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : la Liste sans liseré. Non essayés : la cloche et la reconnexion (écrivent en base / vraie connexion).
 - Fichiers : src/components/TableView.js, src/App.js.
+
+## V463 — Briques, lot 6 : derniers boutons à la main
+
+Demandé : « dernier bouton à la main ».
+
+- 23 boutons convertis : `btn()` (Modifications « Copier la synthèse », Tests « Forcer la validation », SAV « Aujourd'hui », cloche, Manager « Fiche plein écran », Cash in « Mettre à jour les dates »), `chipStyle()` (SAV compétences et régions, Commentaires « Masquer les privés », rôles de la Gestion des accès, composants manquants d'une fiche), `Segmented` (Tests « Façon de signer », Turbines gamme et type de besoin), `tileBtn()` (tuiles de Modifications, « Afficher les pièces », chiffre cliquable de l'accueil), `iconBtn()` / `linkBtn()` (croix et liens du Manager).
+- KPI › Charge : le n° de PJ au banc est une `PjPlate` (règle V449).
+- `CashInTab.js` : le `btn` local est bâti sur le bouton commun (principal en encre, plus en bleu canard).
+- Changements visibles : puces actives en bleu canard au lieu du noir (régions SAV, rôles des accès) ; compétences SAV cochées en puce bleu canard au lieu du vert.
+- Restent 19, laissés exprès : 5 dans les pages de kit (Achats, Production turbines — à faire au prochain échange de kit), et 14 qui ne sont pas des boutons de la planche (cases de grille SAV, croix de la fiche de tests, gros boutons OK / KO, lignes de calendrier, choix colorés par niveau ou par gamme).
+- Couverture : boutons 96 % (479 communs, 19 à la main), en-têtes 99 %.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : Modifications, Turbines › besoins, Gestion des accès (pas d'erreur). Non regardés un par un : SAV, Manager, Cash in, Tests (signature).
+- Fichiers : src/components/ChangesTable.js, TestsTab.js, TurbinesHub.js, SavPage.js, CommentsView.js, InboxPage.js, ManagerFiche.js, ManagerPanel.js, CashInTab.js, AccessPage.js, RoleHome.js, KpiViews.js.

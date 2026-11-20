@@ -5,7 +5,7 @@ import { T, FZF as FZ, D, statusSoft, stripeBg, stripeHues, btn } from "../theme
 import { SerieTag, getPjMeta, PJ_META_OVERRIDES, CountryFlag, Avatar, GAMME_COLORS, ETAT_META, etatInk, PresenceChip, PRESENCE_META, presenceKind, presenceDates, presenceFirstDate, today, PjPlate, orcChefsOf, epcChefOf, EpcTag } from "../pjMeta";
 import { ChefsEpcEditor } from "./ChefsEpc";
 import { fmt, diffDays } from "../parsers";
-import { Badge, NavIcon, EmptyState, SuperOnly, pressable, Pill, tableTh, tableTd, chipStyle } from "./SharedUI";
+import { Badge, NavIcon, EmptyState, SuperOnly, pressable, Pill, tableTh, tableTd, chipStyle, iconBtn } from "./SharedUI";
 import { CARD, EmptyNote, PieBlock, getDelayColors } from "./ManagerParts";
 import { cashSummary, STATUS_LABEL, getCashinDoc } from "../cashinLink";
 import { useCashin } from "../useCashin";
@@ -345,7 +345,7 @@ function FatAsksSection({meta,onSave}){
     {fa.on&&<>{items.map((x,i)=><div key={x.id} style={{display:"grid",gridTemplateColumns:"minmax(160px,1fr) minmax(160px,1.4fr) 32px",gap:6,alignItems:"center"}}>
         <input defaultValue={x.label} key={x.id+x.label} aria-label="Test demandé par le client" onBlur={e=>{const v=e.target.value.trim();if(v&&v!==x.label)save({items:items.map((y,j)=>j===i?{...y,label:v}:y)});}} style={fld}/>
         <input defaultValue={x.hint||""} key={x.id+"h"+(x.hint||"")} placeholder="Précision (facultatif)" aria-label="Précision de la demande" onBlur={e=>{const v=e.target.value.trim();if(v!==(x.hint||""))save({items:items.map((y,j)=>j===i?{...y,hint:v}:y)});}} style={fld}/>
-        <button type="button" aria-label={"Retirer « "+x.label+" »"} onClick={async()=>{if(await askConfirm({title:"Retirer cette demande ?",message:"« "+x.label+" » disparaît de la checklist de tests.",confirmLabel:"Retirer",danger:true}))save({items:items.filter((_,j)=>j!==i)});}} style={{border:"1px solid "+T.line,background:T.card,color:T.red600,borderRadius:8,minWidth:30,minHeight:30,cursor:"pointer"}}>×</button></div>)}
+        <button type="button" aria-label={"Retirer « "+x.label+" »"} onClick={async()=>{if(await askConfirm({title:"Retirer cette demande ?",message:"« "+x.label+" » disparaît de la checklist de tests.",confirmLabel:"Retirer",danger:true}))save({items:items.filter((_,j)=>j!==i)});}} style={{...iconBtn(30),border:"1px solid "+T.line,background:T.card,color:T.red600}}>×</button></div>)}
       <div style={{display:"grid",gridTemplateColumns:"minmax(160px,1fr) minmax(160px,1.4fr) auto",gap:6,alignItems:"center"}}>
         <input value={draft.label} onChange={e=>setDraft(d=>({...d,label:e.target.value}))} placeholder="Test demandé par le client" aria-label="Nouvelle demande du client" style={fld}/>
         <input value={draft.hint} onChange={e=>setDraft(d=>({...d,hint:e.target.value}))} placeholder="Précision (facultatif)" aria-label="Précision de la nouvelle demande" style={fld}/>
@@ -597,7 +597,7 @@ function ComposantsSection({meta,onSave,catalog,setCatalog,pjsToComplete,onApply
     </div>}
     {(missing.length>0||setCatalog)&&<div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginTop:6}}>
       {missing.length>0&&<span style={{fontSize:FZ.xs,fontWeight:500,color:T.ink500}}>De la liste :</span>}
-      {missing.map(c=><button key={c} type="button" onClick={()=>save([...list,{id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),label:c,des:false,cmd:false,inst:false}])} style={{border:"1px dashed "+T.teal500,background:T.teal100,color:T.teal600,borderRadius:999,padding:"1px 9px",fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font}}>＋ {c}</button>)}
+      {missing.map(c=><button key={c} type="button" onClick={()=>save([...list,{id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),label:c,des:false,cmd:false,inst:false}])} style={{...chipStyle(true),borderStyle:"dashed",minHeight:24,padding:"1px 9px"}}>＋ {c}</button>)}
       {setCatalog&&<button className="e-btn e-btn-sec" type="button" onClick={()=>setCatOpen(true)} style={{...btn("sec","sm"),marginLeft:"auto"}}>Gérer la liste des composants</button>}
     </div>}
     {catOpen&&<CompCatalogDialog catalog={catalog} setCatalog={setCatalog} nPj={pjsToComplete?pjsToComplete.total:0} missingCount={pjsToComplete?pjsToComplete.missing:0} onApplyAll={onApplyAll} onClose={()=>setCatOpen(false)}/>}
@@ -775,7 +775,7 @@ function ChefOverview({name,rows,pvOf,onPick,onClose,summary}){
       <span style={{fontSize:FZ.sm,color:T.ink500}}>{rows.length} projet{rows.length>1?"s":""} · {open.length} en cours · <b style={{color:late?T.red500:T.ink700}}>{late} en retard</b>{fats?" · "+fats+" FAT client/NOBO à venir":""}</span>
       <span style={{marginLeft:"auto",display:"inline-flex",gap:6}}>
         {sorted[0]&&<button className="e-btn e-btn-sec" type="button" onClick={()=>onPick(sorted[0].pj)} style={{...btn("sec","sm")}}>Ouvrir la 1re fiche</button>}
-        <button type="button" onClick={onClose} aria-label="Fermer la vue d'ensemble" style={{border:"none",background:T.surface,color:T.ink700,borderRadius:8,width:30,height:30,cursor:"pointer"}}><NavIcon name="close" size={11}/></button>
+        <button type="button" onClick={onClose} aria-label="Fermer la vue d'ensemble" style={iconBtn(30,true)}><NavIcon name="close" size={11}/></button>
       </span>
     </div>
     {summary&&<ProjectSummary rows={rows} pvOf={pvOf} comments={summary.comments} delays={summary.delays} onPick={onPick}/>}
@@ -994,7 +994,7 @@ export function ProjectFileManager({profiles,focus,compCatalog,setCompCatalog,ma
         <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:listMini?0:6,justifyContent:listMini?"center":"flex-end"}}>
           {!listMini&&<span style={{fontFamily:T.font,fontSize:12,fontWeight:500,color:T.accentInk,marginRight:"auto"}}>Projets</span>}
           {listMini&&<button type="button" onClick={()=>setListMini(false)} aria-label="Ouvrir la liste des projets" title="Ouvrir la liste des projets" style={{border:"none",background:"transparent",color:T.ink700,cursor:"pointer",writingMode:"vertical-rl",transform:"rotate(180deg)",fontFamily:T.font,fontSize:FZ.xs,fontWeight:500,padding:"10px 0",minHeight:120,letterSpacing:".04em"}}>Projets · {filteredList.length}</button>}
-          <button type="button" onClick={()=>setListMini(v=>!v)} aria-label={listMini?"Agrandir la liste":"Réduire la liste"} title={listMini?"Agrandir la liste":"Réduire la liste pour laisser plus de place à la fiche"} style={{border:"1px solid "+T.line,background:"transparent",color:T.ink500,borderRadius:8,width:28,height:28,cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center",padding:0}}><span style={{display:"inline-flex",transform:"rotate("+(listMini?"-90deg":"90deg")+")"}}><NavIcon name="chevronDown" size={15}/></span></button>
+          <button type="button" onClick={()=>setListMini(v=>!v)} aria-label={listMini?"Agrandir la liste":"Réduire la liste"} title={listMini?"Agrandir la liste":"Réduire la liste pour laisser plus de place à la fiche"} style={{...iconBtn(28),border:"1px solid "+T.line,color:T.ink500}}><span style={{display:"inline-flex",transform:"rotate("+(listMini?"-90deg":"90deg")+")"}}><NavIcon name="chevronDown" size={15}/></span></button>
         </div>
         {!listMini&&<input type="text" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Rechercher un projet" placeholder="Rechercher un PJ, projet, pays, chef, gamme…" style={{width:"100%",padding:"6px 8px",borderRadius:8,background:T.card,border:"1px solid "+T.line,fontSize:FZ.xs,fontFamily:T.font,color:T.ink700,boxSizing:"border-box"}}/>}
         {!listMini&&<div style={{fontSize:FZ.xs,color:T.ink300,marginTop:4,display:"flex",alignItems:"center",justifyContent:"space-between",gap:6}}><span>{filteredList.length} PJ</span><span style={{display:"inline-flex",gap:10}}><label style={{display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer"}}><input type="checkbox" checked={showShipped} onChange={e=>setShowShipped(e.target.checked)}/>Expédiées</label><label style={{display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer"}}><input type="checkbox" checked={showSlots} onChange={e=>setShowSlots(e.target.checked)}/>Slots libres</label></span></div>}

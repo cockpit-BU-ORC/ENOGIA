@@ -2,7 +2,7 @@
 // affichée dans un cadre ; ce composant fait le pont avec Firestore (planning/cashin) et fournit les couleurs du site.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { onSnapshot, setDoc } from "firebase/firestore";
-import { T, FZ, R } from "../theme";
+import { T, FZ, R, btn as themeBtn } from "../theme";
 import { CashLinksDialog } from "./CashLinks";
 import { PlannedDialog } from "./CashInPlanned";
 import { todayISO, anchorShifts } from "../cashinLink";
@@ -14,7 +14,7 @@ import { Segmented } from "./SharedUI";
 import { useCashin } from "../useCashin";
 import { CASHIN_DOC_REF, CASHIN_PAGE_VERSION, CASHIN_MAX_BYTES, cashinTheme, validateCashin, CASHIN_PRODUIT_REF, produitItems } from "../cashinData";
 
-const btn = (primary) => ({ padding: "6px 12px", borderRadius: 8, border: "1px solid " + (primary ? T.teal600 : T.line), background: primary ? T.teal600 : T.card, color: primary ? T.card : T.ink900, fontSize: FZ.sm, fontWeight: 600, cursor: "pointer" });
+const btn = primary => themeBtn(primary ? "pri" : "sec", "sm"); // v463 : bouton commun
 
 export function CashInTab({ authorName, focus, planRows, sub = "table", onSub, canEdit, canWeekly, me }) {
   // v257 (demandé : « enlever le Cash in du site ») : le format artefact est le seul Cash in.
@@ -132,7 +132,7 @@ function CashInLegacy({ authorName, focus, planRows }) {
     {info.err && banner(T.red100, T.red600, info.err, "alert")}
     {msg && banner(msg.kind === "ok" ? T.emerald100 : T.red100, msg.kind === "ok" ? T.emerald600 : T.red600, <>{msg.text} <button onClick={() => setMsg(null)} style={{ marginLeft: 8, border: "none", background: "none", color: "inherit", textDecoration: "underline", cursor: "pointer", fontWeight: 600 }}>Fermer</button></>, msg.kind === "ok" ? "status" : "alert")}
     {info.loaded && !info.exists && !info.err && banner(T.teal100, T.teal600, <>Aucune donnée Cash in sur ce site pour l'instant</>, "status")}
-    {shifts.length > 0 && banner(T.amber100 || T.surfaceAlt, T.ink900, <>{shifts.length} jalon{shifts.length > 1 ? "s" : ""} lié{shifts.length > 1 ? "s" : ""} au planning ne suive{shifts.length > 1 ? "nt" : ""} plus ses dates : {shifts.slice(0, 3).map(s => s.row.pj + " · " + (s.row.jalon || "jalon") + " " + (s.from ? s.from.slice(8, 10) + "/" + s.from.slice(5, 7) : "—") + " → " + s.to.slice(8, 10) + "/" + s.to.slice(5, 7)).join(" ; ")}{shifts.length > 3 ? "…" : ""} <button onClick={applyShifts} style={{ marginLeft: 8, border: "1px solid " + T.ink900, borderRadius: 8, background: T.ink900, color: T.card, padding: "2px 10px", cursor: "pointer", fontWeight: 600 }}>Mettre à jour les dates</button></>, "status")}
+    {shifts.length > 0 && banner(T.amber100 || T.surfaceAlt, T.ink900, <>{shifts.length} jalon{shifts.length > 1 ? "s" : ""} lié{shifts.length > 1 ? "s" : ""} au planning ne suive{shifts.length > 1 ? "nt" : ""} plus ses dates : {shifts.slice(0, 3).map(s => s.row.pj + " · " + (s.row.jalon || "jalon") + " " + (s.from ? s.from.slice(8, 10) + "/" + s.from.slice(5, 7) : "—") + " → " + s.to.slice(8, 10) + "/" + s.to.slice(5, 7)).join(" ; ")}{shifts.length > 3 ? "…" : ""} <button onClick={applyShifts} style={{ ...btn(true), marginLeft: 8, minHeight: 24 }}>Mettre à jour les dates</button></>, "status")}
     {ancOpen && <CashAnchorsDialog planRows={planRows} authorName={authorName} onClose={() => setAncOpen(false)} />}
     {linksOpen && <CashLinksDialog onClose={() => setLinksOpen(false)} authorName={authorName}/>}
     {planOpen && <PlannedDialog rows={(latest.current.data && latest.current.data.rows) || []} labels={(latest.current.data && latest.current.data.labels) || {}} today={todayISO()} onClose={() => setPlanOpen(false)} onOpenRow={id => { const r = ((latest.current.data && latest.current.data.rows) || []).find(x => x.id === id); setPlanOpen(false); if (r) post({ type: "goto", pj: r.pj }); }} />}

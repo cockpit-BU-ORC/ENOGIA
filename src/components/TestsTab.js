@@ -546,7 +546,7 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
       <span style={{ width: "100%", fontSize: FZ.xs, color: T.ink500 }}>Tests {period(r)}{mine ? " · vous êtes testeur" : ""}</span></>}
       {canEdit && (ended || forced) && <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", background: forced ? T.emerald100 : T.surface, borderRadius: 8, padding: "6px 10px", marginTop: 2 }}>
         <span style={{ fontSize: FZ.xs, color: forced ? T.emerald600 : T.ink700, fontWeight: 500, flex: "1 1 180px" }}>{forced ? (plan.forced.auto ? "Tests faits : machine expédiée" : "Validée manuellement" + (plan.forced.by ? " par " + plan.forced.by : "")) + " le " + fd(dIso(plan.forced.at)) + "." : "Période terminée : vous pouvez valider ces tests sans testeur ni test coché (anciennes machines)."}</span>
-        {!(forced && plan.forced.auto) && <button type="button" onClick={() => saveTests(setForced(plan, !forced, who))} className="enogia-btn-ind" style={{ border: "1.5px solid " + (forced ? T.ink300 : T.emerald600), background: forced ? "transparent" : T.emerald600, color: forced ? T.ink700 : T.card, borderRadius: 8, padding: "4px 10px", minHeight: 28, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>{forced ? "Annuler la validation" : "Forcer la validation"}</button>}
+        {!(forced && plan.forced.auto) && <button type="button" onClick={() => saveTests(setForced(plan, !forced, who))} className="enogia-btn-ind" style={{ ...themeBtn(forced ? "sec" : "pri", "sm"), ...(forced ? {} : { background: T.emerald600, borderColor: T.emerald600 }) }}>{forced ? "Annuler la validation" : "Forcer la validation"}</button>}
       </div>}
     </div>}
     {!panel && <div onClick={onToggle} role="button" aria-expanded={open} tabIndex={0} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}
@@ -756,9 +756,7 @@ function SignForm({ init, onSave, onCancel, busy }) {
       <label style={{ display: "flex", flexDirection: "column", gap: 3, fontFamily: T.fontLabel, fontSize: 12, color: T.ink500 }}>Nom<input value={name} onChange={e => setName(e.target.value)} style={field()} /></label>
       <label style={{ display: "flex", flexDirection: "column", gap: 3, fontFamily: T.fontLabel, fontSize: 12, color: T.ink500 }}>Fonction<input value={fn} onChange={e => setFn(e.target.value)} placeholder="Technicien d'essais" style={field()} /></label>
     </div>
-    <div role="tablist" aria-label="Façon de signer" style={{ display: "inline-flex", alignSelf: "flex-start", background: T.surfaceAlt, borderRadius: 8, padding: 2, gap: 2 }}>
-      {[["pad", "Signer ici"], ["file", "Déposer une image"]].map(([m, l]) => <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setImg(null); }} style={{ border: "none", borderRadius: 8, minHeight: 30, padding: "0 12px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: T.font, background: mode === m ? T.card : "transparent", color: mode === m ? T.ink900 : T.ink500 }}>{l}</button>)}
-    </div>
+    <Segmented label="Façon de signer" options={[["pad", "Signer ici"], ["file", "Déposer une image"]]} value={mode} onChange={m => { setMode(m); setImg(null); }} />
     {mode === "pad" ? <SignPad onChange={setImg} /> : <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: FZ.xs, fontWeight: 500, color: T.teal600, cursor: "pointer", minHeight: 28 }}>
       <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pick} style={{ fontSize: FZ.xs }} aria-label="Image de la signature" />
     </label>}

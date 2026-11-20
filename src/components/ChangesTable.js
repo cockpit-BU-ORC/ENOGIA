@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
-import { T, FZ } from "../theme";
-import { EmptyState, tableTh } from "./SharedUI";
+import { T, FZ, btn } from "../theme";
+import { EmptyState, tableTh, tileBtn } from "./SharedUI";
 import { PjPlate } from "../pjMeta";
 const fmtIso = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(2, 4) : "—";
 
@@ -84,12 +84,12 @@ export function ChangesTable({ summary, refs, refId, setRefId, refLabel, q, onOp
       </select>
       </>}
             <span style={{ flex: 1 }} />
-      <button style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink700, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font, whiteSpace: "nowrap" }} onClick={copy} title="Copie la synthèse en texte, prête à coller dans un mail ou un compte rendu">{copied ? "Copié ✓" : "Copier la synthèse"}</button>
+      <button style={{ ...btn("sec", "sm") }} onClick={copy} title="Copie la synthèse en texte, prête à coller dans un mail ou un compte rendu">{copied ? "Copié ✓" : "Copier la synthèse"}</button>
     </div>
 
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 12 }}>
       {tiles.map(([k, label, n, sub, col]) => (<button key={k} onClick={() => setFilter(filter === k && k !== "all" ? "all" : k)} aria-pressed={filter === k}
-        style={{ textAlign: "left", cursor: "pointer", fontFamily: T.font, background: filter === k ? T.teal100 : T.card, border: "1px solid " + (filter === k ? T.teal500 : T.line), borderRadius: 12, padding: "8px 12px" }}>
+        style={{ ...tileBtn(), display: "block", padding: "8px 12px", ...(filter === k ? { background: T.teal100, borderColor: T.teal500 } : {}) }}>
         <div style={{fontFamily:T.font,fontSize:12,fontWeight:500,color:T.accentInk}}>{label}</div>
         <div style={{ fontSize: FZ.xl, fontWeight: 600, color: n ? col : T.ink300, lineHeight: 1.15 }}>{n}</div>
         <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{sub}</div>

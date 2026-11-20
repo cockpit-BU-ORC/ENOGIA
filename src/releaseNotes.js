@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v463",
+    date: "2026-11-20",
+    title: "V463 : Derniers boutons aux briques communes",
+    items: [
+      { t: "Planche des briques", d: "Les derniers boutons écrits à part (Modifications, Tests, Turbines, SAV, Commentaires, Manager, Cash in, Gestion des accès, accueil) prennent la forme commune : mêmes boutons, mêmes puces, mêmes choix de vue partout." },
+    ],
+  },
+  {
     id: "2026-11-v462",
     date: "2026-11-20",
     title: "V462 : Liste sans liseré, « Tout marquer vu » réparé, accueil à la reconnexion",

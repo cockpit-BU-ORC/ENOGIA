@@ -10,7 +10,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { T, FZF as FZ, btn as themeBtn } from "../theme";
 import { ProdTurbines } from "./ProdTurbines";
 import { usePointerDnD } from "../pointerDrag";
-import { NavIcon, PageHead, PageHeadOff, chipStyle } from "./SharedUI";
+import { NavIcon, PageHead, PageHeadOff, chipStyle, Segmented, tileBtn } from "./SharedUI";
 import { stageSoft } from "../theme";
 import { createPortal } from "react-dom";
 import { allTurbines, monthOf, swapNeedKeys, placeNeedKey, TURB_CFGS, cfgById, machinesOf, proposeAlloc, SAV_STATUTS, needsExport, refsOf, buildNeeds, assignOps, unassignOps, installOps, allocOps, unallocOps, stockTiles, injInfo, maxBouches, autoFill, roueConflict, prodState, workDate, pjOfAffaire, closedNeeds } from "../turbineNeeds";
@@ -395,7 +395,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
         </div>
         <div className="enogia-nd-pcs" style={{ padding: "10px 14px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: isOpen ? "flex-start" : "center" }}>
         {!isOpen ? <button type="button" onClick={() => togC(n.key)} aria-label={"Afficher les pièces de " + n.label}
-            style={{ border: "1px dashed " + T.line, borderRadius: 8, background: "transparent", padding: "6px 12px", minHeight: 44, textAlign: "left", cursor: "pointer", fontFamily: T.font, color: T.ink700, fontSize: 13, display: "flex", flexDirection: "column", gap: 2 }}>
+            style={{ ...tileBtn(), borderStyle: "dashed", borderRadius: 8, background: "transparent", padding: "6px 12px", minHeight: 44, color: T.ink700, fontSize: 13, gap: 2 }}>
             <span style={{ fontWeight: 600, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{G3} / {T3} pièce{T3 > 1 ? "s" : ""} posée{G3 > 1 ? "s" : ""}{n.installees ? " · " + n.installees + " installée" + (n.installees > 1 ? "s" : "") : ""}</span>
             {badI.length > 0 ? <span style={{ color: T.red600, fontWeight: 500 }}>{badI[0].t}{badI.length > 1 ? " (+" + (badI.length - 1) + ")" : ""}</span> : <span style={{ color: T.ink500 }}>Afficher les pièces</span>}
           </button>
@@ -438,9 +438,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
         <div style={{ position: "sticky", top: 0, zIndex: 2, background: T.surface, padding: "10px 12px 6px", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 1px 0 " + T.line }}>
           <b style={{ fontSize: 13, flex: 1 }}>Stock de la production</b>
           <button type="button" className="enogia-nd-drawer" aria-expanded={drawer} onClick={() => setDrawer(v => !v)} style={{ display: "none", alignItems: "center", gap: 4, minHeight: 32, padding: "0 10px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>{drawer ? "Replier" : "Ouvrir"}</button>
-          <div role="group" aria-label="Gamme" style={{ display: "inline-flex", background: T.surfaceAlt, borderRadius: 8, padding: 2, gap: 2 }}>
-            {["100", "20"].map(g => <button key={g} type="button" aria-pressed={gam === g} onClick={() => { setGam(g); setPicked(null); }} style={{ border: "none", borderRadius: 8, minHeight: 26, padding: "0 10px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: T.font, background: gam === g ? T.card : "transparent", color: gam === g ? T.ink900 : T.ink500, boxShadow: gam === g ? "0 1px 2px rgba(0,0,0,.08)" : "none" }}>{g} kW</button>)}
-          </div>
+          <Segmented label="Gamme" options={[["100", "100 kW"], ["20", "20 kW"]]} value={gam} onChange={g => { setGam(g); setPicked(null); }} />
         </div>
         {/* v320 (demandé : « voir en premier les turbines prêtes avec roue, puis prêtes sans roue, puis roues et injecteurs ») : sections repliables */}
         {(() => { const turbTile = (k, sub) => x => { const hasR = !!(x.roue && !x.sansRoue);
@@ -464,10 +462,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
       </aside>
       <section aria-label="Besoins ORC et SAV" style={{ overflowY: "auto", position: "relative" }}>
         <div ref={barRef} className="enogia-nd-glass e-tb" style={{ position: "sticky", top: 0, zIndex: 3, display: "flex", alignItems: "center", gap: "6px 12px", flexWrap: "wrap", padding: "8px 12px", boxShadow: "0 1px 0 " + T.line }}>
-          <div role="group" aria-label="Type de besoin" style={{ display: "inline-flex", background: T.surfaceAlt, borderRadius: 8, padding: 2, gap: 2 }}>
-            {[["all", "Tout", needs.length], ["pj", "ORC", nOrc], ["sav", "SAV", nSav]].map(([k, l, c]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
-              style={{ border: "none", borderRadius: 8, minHeight: 26, padding: "0 10px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: T.font, background: kind === k ? T.card : "transparent", color: kind === k ? T.ink900 : T.ink500, boxShadow: kind === k ? "0 1px 2px rgba(0,0,0,.08)" : "none" }}>{l} <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{c}</span></button>)}
-          </div>
+          <Segmented label="Type de besoin" options={[["all", "Tout", needs.length], ["pj", "ORC", nOrc], ["sav", "SAV", nSav]].map(([k, l, c]) => [k, <>{l} <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{c}</span></>])} value={kind} onChange={setKind} />
           <span aria-label="Légende" style={{ display: "inline-flex", gap: 10, flexWrap: "wrap", fontSize: 12, color: T.ink500 }}>{legend.map(([l, st]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><i aria-hidden="true" style={{ width: 16, height: 12, borderRadius: 4, boxSizing: "border-box", display: "inline-block", ...st }} />{l}</span>)}</span>
           <span style={{ flex: 1 }} />
           {shownD.length > 0 && (() => { const anyOpen = shownD.some(n => !closedC[n.key]); return <button type="button" onClick={() => setAllC(shownD.map(n => n.key), anyOpen)} aria-label={anyOpen ? "Réduire tous les besoins" : "Déplier tous les besoins"} style={{ ...themeBtn("sec", "sm"), display: "inline-flex", alignItems: "center", gap: 6 }}><span className="enogia-nd-chev" data-open={anyOpen ? "1" : "0"} style={{ display: "inline-grid" }}><NavIcon name="chevronDown" size={14} /></span>{anyOpen ? "Tout réduire" : "Tout déplier"}</button>; })()}
