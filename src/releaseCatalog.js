@@ -1369,4 +1369,7 @@ export const RELEASE_CATALOG = [
   { v: "445", t: "KPI : qualité des tests et fiabilité du planning", items: [
     ["KPI : qualité et fiabilité", "Tests réussis du premier coup et jalons tenus par rapport au planning initial."],
   ] },
+  { v: "446", t: "Planificateur : durées constatées dans les modèles", items: [
+    ["Planificateur : durées constatées", "Les modèles par gamme se corrigent d'après les machines expédiées."],
+  ] },
 ];

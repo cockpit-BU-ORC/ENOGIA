@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from "react";
+import { realByGamme } from "./realDurations";
 import { T, btn, inkOn } from "../theme";
 import { guessGamme } from "../parsers";
 import {
@@ -96,6 +97,8 @@ function TemplatesDialog({ plan, rows, started, onClose, onApply }) {
     // v420 : les buffers valent pour tous les PJ de la gamme (même commencés) ; ils ne changent les dates que si « pris en compte »
     (out.pjs || []).filter(x => gammeOfPj(x.pj, rows) === g).forEach(x => BUF_STEPS.forEach(([k]) => { const b = tpl[g] && tpl[g][k] && tpl[g][k].buf; if (x.steps && x.steps[k] && (Number(x.steps[k].buf) || 0) !== (Number(b) || 0)) out = setStep(out, x.pj, k, { buf: Number(b) || 0 }); }));
     return out; };
+  const real = realByGamme(rows); // v446 : durées constatées sur les machines expédiées
+  const takeReal = g => setTpl(t => ({ ...t, [g]: { ...t[g], ...Object.fromEntries(TPL_STEPS.filter(([k]) => real[g] && real[g][k] != null).map(([k]) => [k, { ...(t[g] && t[g][k]), dur: real[g][k] }])) } }));
   const [bufOn, setBufOn] = useState(!!plan.bufOn);
   const save = (all, g) => { let np = { ...plan, templates: tpl, bufOn }; if (all) gammes.forEach(x => { np = applyG(x, np); }); else if (g) np = applyG(g, np); onApply(np); };
   const n = g => (plan.pjs || []).filter(x => gammeOfPj(x.pj, rows) === g).length;
@@ -104,7 +107,7 @@ function TemplatesDialog({ plan, rows, started, onClose, onApply }) {
     <div style={{ fontSize: 13, color: T.ink500, lineHeight: 1.5, marginBottom: 10 }}>Durée habituelle (jours ouvrés) et travail (heures atelier) de chaque phase, par gamme. « Appliquer » recalcule seulement les PJ de la gamme <b>dont la production n'a pas commencé</b> ; les PJ en cours ne changent pas, les dates imposées restent.</div>
     <div style={{ overflowX: "auto" }}><table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
       <thead><tr><th style={{ textAlign: "left", padding: "6px 8px", color: T.ink500, fontWeight: 600 }}>Gamme</th>{TPL_STEPS.map(([k, l]) => <th key={k} colSpan={2} style={{ textAlign: "left", padding: "6px 8px", color: T.ink500, fontWeight: 600 }}>{l} <span style={{ fontWeight: 400 }}>(j · h)</span></th>)}{BUF_STEPS.map(([k, l]) => <th key={"b" + k} style={{ textAlign: "left", padding: "6px 8px", color: T.ink500, fontWeight: 600 }} title="Jours ouvrés de marge après la tâche">Buffer {l.toLowerCase()} <span style={{ fontWeight: 400 }}>(j)</span></th>)}<th /></tr></thead>
-      <tbody>{gammes.map(g => <tr key={g} style={{ borderTop: "1px solid " + T.line }}>
+      <tbody>{gammes.map(g => <React.Fragment key={g}><tr style={{ borderTop: "1px solid " + T.line }}>
         <td style={{ padding: "6px 8px", fontWeight: 600, whiteSpace: "nowrap" }}>{g} <span style={{ fontWeight: 400, color: T.ink500 }}>· {nTodo(g)} / {n(g)} PJ à venir</span></td>
         {TPL_STEPS.map(([k]) => <React.Fragment key={k}>
           <td style={{ padding: "4px 4px" }}><input type="number" min={0} aria-label={g + " " + k + " durée"} value={(tpl[g] && tpl[g][k] && tpl[g][k].dur != null) ? tpl[g][k].dur : ""} onChange={e => set(g, k, "dur", e.target.value)} style={{ ...INP, width: 64 }} /></td>
@@ -112,7 +115,11 @@ function TemplatesDialog({ plan, rows, started, onClose, onApply }) {
         </React.Fragment>)}
         {BUF_STEPS.map(([k]) => <td key={"b" + k} style={{ padding: "4px 4px" }}><input type="number" min={0} aria-label={g + " buffer " + k} value={(tpl[g] && tpl[g][k] && tpl[g][k].buf != null) ? tpl[g][k].buf : ""} placeholder="0" onChange={e => set(g, k, "buf", e.target.value)} style={{ ...INP, width: 56, borderStyle: "dashed" }} /></td>)}
         <td style={{ padding: "4px 4px", whiteSpace: "nowrap" }}><button style={{ ...BTN }} onClick={() => setTpl(t => ({ ...t, [g]: { ...avg(g), ...Object.fromEntries(BUF_STEPS.map(([k]) => [k, { ...avg(g)[k], buf: t[g] && t[g][k] ? t[g][k].buf : null }])) } }))} title="Reprendre la moyenne des PJ de cette gamme dans le plan">Proposer</button> <button style={{ ...BTN }} onClick={() => { save(false, g); }}>Appliquer</button></td>
-      </tr>)}</tbody>
+      </tr>
+        {real[g] && real[g].n > 0 && <tr><td colSpan={10} style={{ padding: "0 8px 8px", fontSize: 12, color: T.ink500 }}>Constaté sur {real[g].n} machine{real[g].n > 1 ? "s" : ""} expédiée{real[g].n > 1 ? "s" : ""} (médiane, jours ouvrés) : {TPL_STEPS.map(([k, l]) => { const v = real[g][k], m = tpl[g] && tpl[g][k] && tpl[g][k].dur; return <span key={k} style={{ marginRight: 12, color: v != null && m != null && v !== m ? T.ink900 : T.ink500, fontWeight: v != null && m != null && v !== m ? 600 : 400 }}>{l} {v == null ? "—" : v + " j"}{v != null && m != null && v !== m ? " (modèle " + m + ")" : ""}</span>; })}
+          {TPL_STEPS.some(([k]) => real[g][k] != null && real[g][k] !== (tpl[g] && tpl[g][k] && tpl[g][k].dur)) && <button style={{ ...BTN }} onClick={() => takeReal(g)} title="Remplacer les durées du modèle par les durées constatées ; rien n'est appliqué aux PJ avant « Appliquer »">Reprendre le constaté</button>}
+          {real[g].n < 3 && <span style={{ marginLeft: 8 }}>peu de machines : à prendre avec prudence</span>}</td></tr>}
+      </React.Fragment>)}</tbody>
     </table></div>
     <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 12, fontSize: 13, color: T.ink700, cursor: "pointer", maxWidth: "75ch" }}><input type="checkbox" checked={bufOn} onChange={e => setBufOn(e.target.checked)} style={{ marginTop: 2 }} />
       <span><b style={{ fontWeight: 600, color: T.ink900 }}>Prendre en compte les buffers dans les dates</b> — décoché, ils sont seulement dessinés en hachuré après la production et les tests ; coché, les tâches s'allongent de leur buffer et les dates suivantes reculent (la charge atelier ne compte pas les jours de buffer).</span></label>

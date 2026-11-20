@@ -3464,3 +3464,13 @@ Audit `maquettes-design/v433-audit-complet.html`. « GO pour les restes de l'aud
 - Galerie : `?demo&page=kpi-qualite`.
 - Pas de nouveau document Firestore (`ko1` est dans `planning/tests`, déjà autorisé), pas de clé `localStorage`.
 - Fichiers : src/kpiQuality.js, kpiQuality.test.js, testPlan.js, src/components/KpiQualite.js, ManagerPanel.js, src/demo/demoExtra.js.
+
+## V446 — Planificateur : durées constatées dans les modèles par gamme
+
+« GO pour la boucle du réel vers le Planificateur ».
+
+- `src/planner/realDurations.js` (+ test, 3 cas) : pour les machines à l'état Expédiée, durée de chaque phase d'après les dates publiées — production (du début de production à la veille des tests), tests (du début à la fin), packing (du lendemain des tests à la fin du packing), en jours ouvrés du lundi au vendredi. **Médiane** par gamme. Les fermetures de l'atelier et les jours sans production ne sont pas retirés.
+- `Planner.js`, fenêtre « Modèles par gamme » : sous chaque gamme, « Constaté sur N machines expédiées : Production x j (modèle y) … » ; bouton « Reprendre le constaté » qui remplace les durées du modèle (les heures et les buffers restent). Rien n'est appliqué aux PJ avant « Appliquer ». Sous 3 machines : « peu de machines : à prendre avec prudence ».
+- **Limite** : les dates sont celles du dernier planning publié, pas un pointage d'atelier. Elles valent le réel si le planning a été tenu à jour jusqu'à l'expédition.
+- Non vu à l'écran : la galerie ouvre le Planificateur sans plan.
+- Fichiers : src/planner/realDurations.js, realDurations.test.js, Planner.js.

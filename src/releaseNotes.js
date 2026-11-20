@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v446",
+    date: "2026-11-20",
+    title: "V446 : Planificateur : durées constatées dans les modèles",
+    items: [
+      { t: "Planificateur", d: "Dans « Modèles par gamme », chaque gamme affiche les durées constatées sur ses machines expédiées. « Reprendre le constaté » les met dans le modèle." },
+    ],
+  },
+  {
     id: "2026-11-v445",
     date: "2026-11-20",
     title: "V445 : KPI : qualité des tests et fiabilité du planning",
