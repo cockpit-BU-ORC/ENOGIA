@@ -3474,3 +3474,14 @@ Audit `maquettes-design/v433-audit-complet.html`. « GO pour les restes de l'aud
 - **Limite** : les dates sont celles du dernier planning publié, pas un pointage d'atelier. Elles valent le réel si le planning a été tenu à jour jusqu'à l'expédition.
 - Non vu à l'écran : la galerie ouvre le Planificateur sans plan.
 - Fichiers : src/planner/realDurations.js, realDurations.test.js, Planner.js.
+
+## V447 — Bilan de fin de PJ et liste de colisage
+
+« GO pour le bilan de fin de PJ et la liste de colisage ».
+
+- `src/pjDocs.js` (+ test, 2 cas), chargé au clic : `bilanHtml` (identité, dates, dérive du départ, retards déclarés et total par cause, jours non expliqués, tests réussis du premier coup, verdict et plan d'actions du RAI, demandes, cadre « À retenir pour les prochains projets ») et `colisageHtml` (identité, départ, destination, tableau de 8 colis dont la machine avec les dimensions et le poids de sa gamme, validation). Valeurs échappées, adresse unique, impression automatique.
+- `RowDetail.js` : boutons « Liste de colisage » (tous) et « Bilan de fin de PJ » (admins) dans les actions de la fiche d'un PJ.
+- `raiStatus.js` : `dimsOfGamme` (dimensions réglées dans la fiche de lancement de fab ; « 20LTV3 » retombe sur « 20LT »).
+- **Limites** : la liste de colisage ne reprend pas les demandes de transport ClickUp (transporteur, incoterm et colis se remplissent à la main) ; le bilan n'a pas les heures passées (le site ne les pointe pas).
+- Galerie : `rep-bilan`, `rep-colisage`.
+- Fichiers : src/pjDocs.js, pjDocs.test.js, raiStatus.js, src/components/RowDetail.js, src/demo/demoExtra.js.

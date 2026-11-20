@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v447",
+    date: "2026-11-20",
+    title: "V447 : Bilan de fin de PJ et liste de colisage",
+    items: [
+      { t: "Fiche d'un PJ", d: "Deux documents à imprimer : « Bilan de fin de PJ » (dates, retards et leurs causes, tests, RAI, demandes) et « Liste de colisage » (la machine en première ligne, puis les colis à remplir)." },
+    ],
+  },
+  {
     id: "2026-11-v446",
     date: "2026-11-20",
     title: "V446 : Planificateur : durées constatées dans les modèles",

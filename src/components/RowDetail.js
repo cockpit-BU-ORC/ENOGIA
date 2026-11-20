@@ -20,7 +20,8 @@ import { fmtEur } from "../pjProgress";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { useProdModel } from "../prodModel";
 import { AF } from "../autoFocusOk";
-import { useRai, raiGate, raiOf } from "../raiStatus";
+import { useRai, raiGate, raiOf, dimsOfGamme } from "../raiStatus";
+import { notify } from "./SharedUI";
 import { allDemandes, isClosedAsk } from "../demandes";
 import { PjDialogCtx } from "../pjDialogCtx";
 
@@ -72,6 +73,12 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   const list = (comments && comments[r.pj]) || [], pub = list.filter(c => !c.private);
   const last = pub.slice().sort((a, b) => String(a.date || "").localeCompare(String(b.date || ""))).pop();
   const dem = allDemandes({ comments: { [r.pj]: list }, rai: { [r.pj]: raiOf(r.pj) } }).filter(x => !isClosedAsk(x)), demLate = dem.filter(x => x.due && x.due < new Date().toLocaleDateString("sv-SE")).length; // v441
+  // v447 : bilan de fin de PJ et liste de colisage (modules chargés au clic)
+  const printDoc = async which => { try { const D = await import("../pjDocs"); let html;
+    if (which === "colis") html = D.colisageHtml({ r, meta, dims: dimsOfGamme(r.gamme) });
+    else { const [{ firstPass }, { raiVerdict }] = await Promise.all([import("../kpiQuality"), import("../rai")]), R = raiOf(r.pj);
+      html = D.bilanHtml({ r, meta, delays: (delays && delays[r.pj]) || [], tests: ctx.testsDoc ? firstPass(ctx.testsDoc, [r]) : null, R, verdict: R ? raiVerdict(R) : null, dem: allDemandes({ comments: { [r.pj]: list }, rai: { [r.pj]: R } }) }); }
+    if (!D.openDoc(html)) notify("Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site"); } catch (e) { console.error(e); notify("Le document n'a pas pu être préparé : " + e.message); } };
   const kind = presenceKind(r.clientPresence);
   const drift = Number(r.drift) || 0, z = r.depart ? new Date(r.depart) : null, zInit = z && drift ? new Date(z.getTime() - drift * 864e5) : null;
   const daysLeft = z ? Math.round((z - day0()) / 864e5) : null;
@@ -259,6 +266,8 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 14, paddingTop: 12, borderTop: "1px solid " + T.line }}>
       {dayAction && <button type="button" onClick={dayAction.onToggle} title={dayAction.hint} style={{ ...btn(false), color: dayAction.off ? T.emerald600 : T.red600 }}><NavIcon name="calendar" size={14} />{dayAction.label}</button>}
       {pinOk && delayTypes && <button type="button" onClick={() => toggle("delays")} aria-expanded={open === "delays"} style={btn(false)}><NavIcon name="clock" size={14} />Déclarer un retard</button>}
+      <button type="button" onClick={() => printDoc("colis")} style={btn(false)}>Liste de colisage</button>
+      {pinOk && <button type="button" onClick={() => printDoc("bilan")} style={btn(false)}>Bilan de fin de PJ</button>}
       {pinOk && <button type="button" onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj: r.pj } })); } catch (e) {} onClose && onClose(); }} style={{ ...btn(true), marginLeft: "auto" }}>Ouvrir la fiche projet</button>}
     </div>
     {open && <div className="enogia-view-in" style={{ marginTop: 12, padding: 12, background: T.surface, borderRadius: 12 }}>

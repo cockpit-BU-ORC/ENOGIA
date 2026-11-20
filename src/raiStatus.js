@@ -9,6 +9,7 @@ const subs = new Set();
 export function setRaiDoc(d) { if (d === doc) return; doc = d; ver++; subs.forEach(f => f()); }
 const subscribe = f => { subs.add(f); return () => subs.delete(f); };
 export const useRai = () => useSyncExternalStore(subscribe, () => ver);
+export const dimsOfGamme = g => { const d = (doc && doc.dims) || {}; return d[g] || d[String(g || "").replace(/V\d+$/i, "")] || null; }; // v447 : dimensions et poids d'une gamme (liste de colisage) ; « 20LTV3 » → « 20LT »
 export const raiOf = pj => (doc && doc.rai && doc.rai[pj]) || null; // v441 : RAI d'un PJ (demandes ouvertes de la fiche)
 
 export const RAI_SOON = 14; // jours avant le départ à partir desquels un RAI non accepté est signalé

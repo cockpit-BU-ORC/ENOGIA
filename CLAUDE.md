@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (393 tests / 69 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (395 tests / 70 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -107,12 +107,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V447** (« GO pour le bilan et la liste de colisage ») : `src/pjDocs.js` (chargé au clic) — « Bilan de fin de PJ » (admins) et « Liste de colisage » dans les actions de la fiche d'un PJ ; `dimsOfGamme` (`raiStatus.js`). Limites : colisage sans les transports ClickUp, bilan sans heures.
 - **V446** (« GO pour la boucle du réel ») : Planificateur › Modèles par gamme — durées constatées sur les machines expédiées (`planner/realDurations.js`, médiane en jours ouvrés) et « Reprendre le constaté ». Non vu à l'écran.
 - **V445** (« GO pour les deux KPI ») : KPI › **Qualité et fiabilité** (`KpiQualite.js`, `src/kpiQuality.js`) — tests réussis du premier coup (`plan.ko1` = premier échec gardé par `setStatus` depuis le 20/11/2026) et jalons tenus à 2 j près du planning initial. **Règle** : un KPI écrit sa règle de calcul sous son bloc.
 - **V444** (« GO pour la mesure de l'usage ») : `planning/usage` (poste|page par semaine ISO, sans nom), `src/usage.js`, `logUsage` / `useUsage` (`useAppData.js`), `UsagePanel.js` dans Réglages › Version et usage (propriétaire). **Règle** : la mesure d'usage ne porte jamais de nom ni d'adresse, seulement le poste. `firestore.rules` à publier (document `usage`).
 - **V443** (« GO pour les restes de l'audit ») : Cash in F2 à F5 (CSS v443 de `cashin.html`, version 443), RAI et dossier machine à 12,5 px, `src/xlPrint.js` (en-tête, pied et titres répétés des exports Excel), colonne « Début prod » dans l'export du planning, PowerPoint sans corps sous 9 pt (rendu non vu), cases des disponibilités SAV à 40 px au doigt. **Règle** : tout nouvel export Excel appelle `xlPrint(ws, titre)`.
 - **V442** (« quand j'ai vu une notification elle doit disparaître ») : cloche à deux boutons, « Vu » (sort du fil, section « Vues ») et « Plus tard » ; plus de « Traité » ni de « Masquer » (`bellFeed.js` lit `seen` et `done` comme vues) — remplace V365 / V380. Demandes : « Relancer » (`ask.nudge`, retire le « vu » du destinataire), « Annuler » (retire `ask`), « Ouvrir la RAI » (`TestDialog step0="rai"`). **Règle** : dans la cloche, une ligne vue disparaît ; pas d'état intermédiaire grisé.
-- **V441** (« Oui, la suite ») : demandes en retard dans la cloche (`demlate` dans `inboxActions`, liste `demInbox` d'`App.js`), widget d'accueil `demandes` (« Mes demandes », en tête des accueils par défaut sauf turbines et DAF, masqué s'il n'y en a pas), pastille « demandes ouvertes » dans la fiche d'un PJ (`raiOf`). Restent : « Relancer » / « Annuler » côté demandeur, « Ouvrir la RAI » depuis la page.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

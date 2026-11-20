@@ -1372,4 +1372,7 @@ export const RELEASE_CATALOG = [
   { v: "446", t: "Planificateur : durées constatées dans les modèles", items: [
     ["Planificateur : durées constatées", "Les modèles par gamme se corrigent d'après les machines expédiées."],
   ] },
+  { v: "447", t: "Bilan de fin de PJ et liste de colisage", items: [
+    ["Bilan de fin de PJ et liste de colisage", "Deux documents d'une page, ouverts depuis la fiche d'un PJ."],
+  ] },
 ];

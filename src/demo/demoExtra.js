@@ -19,6 +19,7 @@ import { MachinesDemoCtx } from "../machinesCtx";
 import { setOwner, setSuperAdmin } from "../roles";
 import { DemandesPage } from "../components/DemandesPage";
 import { KpiQualite } from "../components/KpiQualite";
+import { bilanHtml, colisageHtml } from "../pjDocs";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { setAskState } from "../demandes";
 import { setAction } from "../raiAction";
@@ -62,6 +63,14 @@ function Rai() { const c = useContext(MachinesDemoCtx) || {}, d = c.machinesDoc 
 function Dossier() { const c = useContext(MachinesDemoCtx) || {}, d = c.machinesDoc || {}, pj = "PJ902", r = DEMO_ROWS.find(x => x.pj === pj) || R0;
   return <Doc title="Dossier machine" html={safe(() => dossierHtml({ r, meta: getPjMeta(pj, r), rows: passportRows(d, pj, r.gamme), R: (d.rai || {})[pj] || {}, photos: [], std: gammeKey(d, r.gamme) }))} />; }
 
+// v447 : bilan de fin de PJ et liste de colisage, avec des données fictives
+const strip = h => h.replace(/<script>[\s\S]*$/, "</body></html>"); // pas d'impression automatique dans la galerie
+function Bilan() { const pj = "PJ902", r = { ...(DEMO_ROWS.find(x => x.pj === pj) || R0), drift: 6 };
+  return <Doc title="Bilan de fin de PJ" html={safe(() => strip(bilanHtml({ r, meta: getPjMeta(pj, r), delays: [{ type: "Retard fournisseur", days: 3, note: "Armoire livrée en retard", author: "Camille Durand", date: day(-30) }, { type: "NC interne", days: 1, note: "Reprise du câblage", author: "Lou Martin", date: day(-12) }],
+    tests: { total: 7, ok1: 6, fails: 1, pct: 86 }, verdict: { label: "Acceptée avec réserves", signed: 6, signers: 6, nok: 1, openActs: 1 }, R: { actions: [{ t: "Plaque CE absente", bloq: true, pole: "PROD", due: day(-3), done: day(-1) }, { t: "Notice en anglais manquante", pole: "PRODUIT", due: day(5), done: "" }] }, dem: [{ st: "fait" }, { st: "fait" }, { st: "" }] })))} />; }
+function Colisage() { const pj = "PJ902", r = DEMO_ROWS.find(x => x.pj === pj) || R0;
+  return <Doc title="Liste de colisage" html={safe(() => strip(colisageHtml({ r, meta: getPjMeta(pj, r), dims: { L: "3,0 m", l: "2,2 m", H: "2,4 m", P: "5 600 kg" } })))} />; }
+
 // v440 : page Demandes — commentaires avec échéance et actions de RAI fictifs, en mémoire (les boutons se voient, rien n'est écrit)
 const dd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
 const ME = "camille.durand@exemple.fr", NAMES = { [ME]: "Camille Durand", "alex.moreau@exemple.fr": "Alex Moreau", "noa.petit@exemple.fr": "Noa Petit" };
@@ -95,4 +104,6 @@ export const EXTRA_PAGES = [
   { id: "rep-debug", label: "Rapport · checklist de debug", Render: Debug, expect: [] },
   { id: "rep-rai", label: "Rapport · RAI", Render: Rai, expect: [] },
   { id: "rep-dossier", label: "Rapport · dossier machine", Render: Dossier, expect: [] },
+  { id: "rep-bilan", label: "Rapport · bilan de fin de PJ", Render: Bilan, expect: [] },
+  { id: "rep-colisage", label: "Rapport · liste de colisage", Render: Colisage, expect: [] },
 ];
