@@ -1417,4 +1417,7 @@ export const RELEASE_CATALOG = [
   { v: "461", t: "Mêmes boutons et mêmes en-têtes dans le Planificateur et la Liste", items: [
     ["Briques : Planificateur et Liste", "Derniers boutons et en-têtes passés aux briques communes."],
   ] },
+  { v: "462", t: "Liste sans liseré, « Tout marquer vu » réparé, accueil à la reconnexion", items: [
+    ["Liste, cloche, reconnexion", "Liseré de la Liste retiré, « Tout marquer vu » réparé, accueil après reconnexion."],
+  ] },
 ];

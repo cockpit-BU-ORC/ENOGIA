@@ -3650,3 +3650,14 @@ Demandé : « tu dois y toucher » (onglets, tuiles, ruban de la fiche) et « tu
 - Couverture : boutons 92 % (457 communs, 42 à la main), en-têtes 99 % (201 communs, 2 à la main, dans Tests).
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : Liste et Planificateur (Liste + Gantt). Non ouverts : fenêtres « Créer le lien », modèles par gamme, « Nouveau PJ ».
 - Fichiers : src/planner/Planner.js, PlannerGantt.js, PlannerLanes.js, PlannerLoad.js, src/components/TableView.js, scripts/audit/briques.js.
+
+## V462 — Liste sans liseré, cloche, accueil à la reconnexion
+
+Demandé : « enlever les couleurs à gauche de la liste car déjà sur les PJ + je n'arrive pas à supprimer les notif en bêta + quand je me déconnecte et reconnecte ça ne me met pas sur l'accueil ».
+
+- `TableView.js` : liseré de 4 px à gauche des lignes (et des cartes au téléphone) retiré ; il reste le repère de la ligne ouverte.
+- `App.js`, `resolveComment` : chaque « Vu » repart du dernier état connu (`commentsLiveRef`) et n'écrit que le PJ touché. Avant, plusieurs « Vu » à la suite (« Tout marquer vu ») partaient tous de la même copie : seul le dernier restait, les autres lignes revenaient.
+- `App.js` : à la reconnexion (sans rechargement de la page), retour à l'accueil, sauf lien direct vers un PJ.
+- Non reproduit en bêta : si une notification ne part toujours pas avec « ✓ Vu » seul, dire de quel type elle est (mention, demande à valider, affectation, projet modifié).
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : la Liste sans liseré. Non essayés : la cloche et la reconnexion (écrivent en base / vraie connexion).
+- Fichiers : src/components/TableView.js, src/App.js.

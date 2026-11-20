@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v462",
+    date: "2026-11-20",
+    title: "V462 : Liste sans liseré, « Tout marquer vu » réparé, accueil à la reconnexion",
+    items: [
+      { t: "Liste", d: "Le trait de couleur à gauche de chaque ligne est retiré : la plaque du PJ porte déjà la couleur de l'état." },
+      { t: "Cloche", d: "« Tout marquer vu » retire bien toutes les mentions, et plus seulement la dernière." },
+      { t: "Connexion", d: "Après une déconnexion puis une reconnexion, vous arrivez sur l'accueil." },
+    ],
+  },
+  {
     id: "2026-11-v461",
     date: "2026-11-20",
     title: "V461 : Mêmes boutons et mêmes en-têtes dans le Planificateur et la Liste",

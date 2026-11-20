@@ -79,7 +79,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-20-v461-briques-lot5";
+const APP_BUILD_VERSION = "2026-11-20-v462-liste-lisere-cloche";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -136,6 +136,7 @@ export default function App(){
     if(authChecked)initialAuthResolvedRef.current=true;
     if(loggedIn&&!wasLoggedIn&&!isInitialResolution){
       setJustLoggedIn(true);
+      try{if(!readUrlState().pj)setView("home");}catch(e){} // v462
       const t=setTimeout(()=>setJustLoggedIn(false),2200);
       return ()=>clearTimeout(t);
     }
@@ -609,11 +610,15 @@ export default function App(){
   chefOfRef.current=pj=>{const row=dataRef.current.find(r=>r.pj===pj);const name=row?(getPjMeta(pj,row).chefProjet||""):"";return{name,account:chefAccount(name,peopleAll)};};
   const reactRef=useRef(null);
   const mentionCtx=useMemo(()=>({options:peopleOptions(knownUsers,[],currentUser&&currentUser.email,currentUser&&currentUser.displayName,profiles),me:lcMention(currentUser&&currentUser.email),chefOf:pj=>chefOfRef.current(pj),react:currentUser?((pj,idx,emoji)=>reactRef.current&&reactRef.current(pj,idx,emoji)):null}),[knownUsers,currentUser,profiles]);
+  const commentsLiveRef=useRef(comments);
+  useEffect(()=>{commentsLiveRef.current=comments;},[comments]);
   const resolveComment=useCallback(async (pj,idx,email,on,field)=>{ // v271 : field = "seen" pour « Vu »
-    const nextAll={...comments,[pj]:setCommentResolved(comments[pj]||[],idx,email,on,new Date().toISOString(),field||"resolved")};
-    try{await setDoc(COMMENTS_DOC_REF(),{byPj:nextAll},{merge:true});return true;}
+    // v462 : chaque appel repart de la liste laissée par le précédent — avant, « Tout marquer vu » n'enregistrait que la dernière ligne
+    const list=setCommentResolved(commentsLiveRef.current[pj]||[],idx,email,on,new Date().toISOString(),field||"resolved");
+    commentsLiveRef.current={...commentsLiveRef.current,[pj]:list};
+    try{await setDoc(COMMENTS_DOC_REF(),{byPj:{[pj]:list}},{merge:true});return true;}
     catch(e){console.error(e);notify("Erreur lors de l'enregistrement : "+e.message);return false;}
-  },[comments]);
+  },[]);
 
   // v440 : état d'une demande (prise, faite, refusée, rouverte), écrit sur le commentaire
   const setAsk=useCallback(async (pj,idx,patch)=>{
