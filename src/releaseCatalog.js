@@ -1329,4 +1329,7 @@ export const RELEASE_CATALOG = [
   { v: "432", t: "Production turbines : annulation et rééquilibrage", items: [
     ["Turbines : annuler et rééquilibrer", "Annulation des 20 dernières opérations, arbre renvoyé en équilibrage, PO sur les pièces non conformes."],
   ] },
+  { v: "433", t: "Audit complet, lot 1 : carte du parc, contrastes, onglets au téléphone", items: [
+    ["Audit, lot 1", "Erreur de la carte du parc corrigée, onglets qui défilent au téléphone, cinq textes illisibles corrigés."],
+  ] },
 ];

@@ -825,7 +825,7 @@ function WorldMap({ points, onPick }) {
       mapR.current = m; layerR.current = L.layerGroup().addTo(m); setReady(true);
       setTimeout(() => m.invalidateSize(), 50);
     }).catch(() => { if (on) setErr(true); });
-    return () => { on = false; if (mapR.current) { mapR.current.remove(); mapR.current = null; } };
+    return () => { on = false; if (mapR.current) { try { mapR.current.stop(); mapR.current.off(); } catch (e) { /* rien */ } mapR.current.remove(); mapR.current = null; } }; /* v433 (audit, A1) : arrêter l'animation avant de retirer la carte */
   }, []);
   const groups = useMemo(() => { const g = {}; points.forEach(p => { const c = p.pays || "—"; (g[c] = g[c] || []).push(p); });
     return Object.entries(g).map(([pays, L]) => ({ pays, L, lat: L.reduce((s, p) => s + p.lat, 0) / L.length, lon: L.reduce((s, p) => s + p.lon, 0) / L.length, open: L.reduce((s, p) => s + (p.ouverts || 0), 0) })); }, [points]);

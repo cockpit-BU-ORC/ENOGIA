@@ -17,7 +17,7 @@ import { AF } from "../autoFocusOk";
 
 const tone = l => l === "a" ? { bg: T.accentSoft, ink: T.accentInk } : l === "w" ? { bg: T.emerald100, ink: T.emerald600 } : l === "r" ? { bg: T.info100, ink: T.info600 } : { bg: T.surfaceAlt, ink: T.ink500 };
 const card = { get background() { return T.card; }, borderRadius: 12, padding: "14px 16px", minWidth: 0  }; // v346 : accesseurs (suivent le clair / sombre)
-const h3 = { margin: "0 0 4px", fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, color: T.ink900 };
+const h3 = { margin: "0 0 4px", fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, get color() { return T.ink900; } }; // v433 (audit, C1) : accesseur, sinon le titre garde l'encre du clair en sombre
 const hint = { margin: "0 0 10px", fontSize: 13, get color() { return T.ink500; } }; // v346 : accesseurs (suivent le clair / sombre)
 const initials = (name, email) => { const s = String(name || email || "?").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean); return ((s[0] || "?")[0] + ((s[1] || "")[0] || "")).toUpperCase(); };
 const Avatar = ({ p }) => <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: 999, background: T.surfaceAlt, color: T.ink700, display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 12, flex: "0 0 28px" }}>{initials(p.name, p.email)}</span>;

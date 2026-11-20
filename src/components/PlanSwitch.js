@@ -22,8 +22,8 @@ export function PlanSwitch({ views, tools, value, onGo, label }) {
     e.preventDefault(); onGo(views[j].id);
     requestAnimationFrame(() => { const b = box.current && box.current.querySelectorAll('[role="tab"]')[j]; if (b) b.focus(); });
   };
-  return (<div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-    <div ref={box} role="tablist" aria-label={label} onKeyDown={onKey} className="enogia-seg" style={{ position: "relative", display: "inline-flex", gap: 2, padding: 3, borderRadius: 12, background: T.surfaceAlt, maxWidth: "100%", overflowX: "auto", scrollbarWidth: "none" }}>
+  return (<div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
+    <div ref={box} role="tablist" aria-label={label} onKeyDown={onKey} className="enogia-seg" style={{ position: "relative", display: "inline-flex", gap: 2, padding: 3, borderRadius: 12, background: T.surfaceAlt, minWidth: 0, maxWidth: "100%", overflowX: "auto", scrollbarWidth: "none" }}>
       {thumb && <span aria-hidden="true" className="enogia-seg-thumb" style={{ position: "absolute", top: 3, bottom: 3, left: 0, width: thumb.w, transform: "translateX(" + thumb.x + "px)", borderRadius: 8, background: T.card, boxShadow: "0 1px 3px rgba(0,0,0,.14)" }} />}
       {views.map(v => { const on = v.id === value; return <button key={v.id} type="button" role="tab" aria-selected={on} tabIndex={on || (!views.some(x => x.id === value) && v === views[0]) ? 0 : -1} onClick={() => onGo(v.id)} title={v.key ? v.l + " (touche " + v.key + ")" : v.l}
         style={{ position: "relative", zIndex: 1, border: "none", background: "transparent", borderRadius: 8, minHeight: 32, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 7, cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 600, color: on ? T.ink900 : T.ink500 }}>

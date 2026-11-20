@@ -3293,3 +3293,18 @@ Retour du kit de Jérémie (`ProdTurbines-kit (5).jsx`, parti de la page actuell
 - `ProdTurbines.js` (1 149 → 1 183 lignes) : annulation — toutes les écritures passent par `A` (`recWrite`), 20 dernières opérations gardées en mémoire, bouton « Annuler : … » et Ctrl + Z hors champ et hors fenêtre (`undoLast`) ; arbre à l'étape `b3` : « Équilibrage non conforme » → retour à `bp` (`nbReequil`) ; turbine reconditionnée dont seul le contrôle d'équilibrage est NOK → arbre créé à `bp` (`reequil`) ; champ obligatoire selon une fonction (`f.req(r)`) ; n° de PO sur une pièce NC.
 - Mêmes collections du document `planning/prodTurbines` : règles inchangées. Kit régénéré.
 - Fichiers : src/components/ProdTurbines.js.
+
+## V433 — Audit complet, lot 1
+
+Audit `maquettes-design/v433-audit-complet.html` (924 états mesurés dans la galerie : toutes les pages et sous-pages, clair et sombre, ordinateur, tablette, téléphone). « Oui, lot 1 ».
+
+- **A1** `SavPage.js` : `map.stop()` + `map.off()` avant `map.remove()` — la carte Leaflet était retirée pendant son zoom d'ouverture (`Cannot read properties of undefined (reading '_leaflet_pos')`).
+- **B1** `PlanSwitch.js`, `BarHead` (SharedUI.js) : `minWidth: 0` / `maxWidth: 100%` sur les conteneurs — la piste d'onglets défile dans son cadre au lieu d'élargir la page (page de 715 px pour 390 dans SAV / MES).
+- **C1** `AccessPage.js` : style `h3` en accesseur (règle V346) — titre « Menu de … » à 1,0:1 en sombre.
+- **C2 / E4** `SavSkillsPage.js` : lettre des pastilles en `inkOn(fond)` (1,3:1 en sombre), libellés des radars à 12 px (10 px), sections en `h2` (saut h1 → h3).
+- **C3** `TableView.js` : tiret des valeurs vides en `T.ink500` (1,1:1).
+- **C4** `TestsTab.js` : jour « aujourd'hui » du planning des bancs en `inkOn` (2,1:1 en sombre).
+- **F6** `Planner.js` : n° de PJ des barres des bancs d'essai en `inkOn(couleur)` (1,5:1 en clair).
+- Galerie : pages Connexion, Cash in · tableau complet, Rapports (CODIR, PV de tests, checklist de debug, RAI, dossier machine) — `src/demo/demoExtra.js`.
+- Mesuré après correction sur 163 états : 0 erreur JavaScript (8 par configuration avant), 0 texte sous le contraste, 6 états qui débordent au téléphone (91 avant ; restent SAV › KPI, Tests › Fréquences, passeport, Turbines › Stock du kit).
+- Fichiers : src/components/SavPage.js, PlanSwitch.js, SharedUI.js, AccessPage.js, SavSkillsPage.js, TableView.js, TestsTab.js, src/planner/Planner.js.

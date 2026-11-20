@@ -496,7 +496,7 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
           {show("commentaires")&&<td style={{padding:D.cellY+"px "+PX+"px",whiteSpace:"nowrap"}}>
             {(()=>{const n=(comments?.[r.pj]||[]).length;return n>0?
               <span style={{display:"inline-flex",alignItems:"center",gap:4,color:T.ink500,fontSize:FS,fontWeight:600}}><NavIcon name="comments" size={11}/>{n}</span>
-              :<span style={{color:T.ink100,fontSize:FS}}>—</span>;})()}
+              :<span style={{color:T.ink500,fontSize:FS}}>—</span>;})()}
           </td>}
         </tr>
         </React.Fragment>);

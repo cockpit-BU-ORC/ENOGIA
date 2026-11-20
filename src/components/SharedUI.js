@@ -448,7 +448,7 @@ function BarHead({title,sub,right,accent}){
   return <>
     <h1 title={typeof sub==="string"?sub:undefined} style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(22px,2vw,28px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.15,whiteSpace:"nowrap"}}><Hl color={accent}>{title}</Hl></h1>
     {/* v386 (demandé : « enlève le i à côté des titres ») : plus de bulle ; la phrase reste le nom accessible de l'en-tête */}
-    {right&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",minWidth:0}}>{right}</div>}
+    {right&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",minWidth:0,maxWidth:"100%"}}>{right}</div>}
   </>;
 }
 // v385 (demandé : « faire la chasse aux espaces inutiles ») : les boutons d'outils d'une page (export, colonnes, affichage…) montent dans

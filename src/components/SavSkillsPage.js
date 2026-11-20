@@ -3,7 +3,7 @@
 // (radar, catégories, compétences niveau par niveau : auto-évaluation et manager, objectifs), Référentiel (personnes, comptes reliés,
 // catégories, niveaux, compétences). Responsable SAV (Admin sur SAV) et propriétaire : toute l'équipe ; une personne reliée : sa fiche.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { T, btn } from "../theme";
+import { T, btn, inkOn } from "../theme";
 import { Segmented, Pill, NavIcon, notify, tableTh, tableTd } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
@@ -48,7 +48,7 @@ function Radar({ cats, S, pid, cur, horizon, mini, avgOf, label }) {
     <polygon points={poly(c => current(S, pid, c, cur).v || 0)} fill={T.accentInk} fillOpacity=".16" stroke={T.accentInk} strokeWidth="2" />
     {cats.map((c, i) => { const a = ang(i), co = Math.cos(a), x = cx + co * (R + (mini ? 9 : 14)), y = cy + Math.sin(a) * (R + (mini ? 9 : 14)) + (mini ? 3 : 4);
       const nm = mini && c.name.length > 9 ? c.name.slice(0, 8) + "." : c.name;
-      return <text key={c.id} x={x} y={y} textAnchor={co > 0.3 ? "start" : co < -0.3 ? "end" : "middle"} fontSize={mini ? 10 : 12} fill={T.ink700}>{nm}</text>; })}
+      return <text key={c.id} x={x} y={y} textAnchor={co > 0.3 ? "start" : co < -0.3 ? "end" : "middle"} fontSize={12} fill={T.ink700}>{nm}</text>; })}
   </svg>;
 }
 function Legend({ horizon, avg }) {
@@ -60,7 +60,7 @@ function Legend({ horizon, avg }) {
 function Card({ title, sub, right, children }) {
   return <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "14px 16px" }}>
     {(title || right) && <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-      {title && <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: T.ink900 }}>{title}</h3>}{sub && <span style={{ fontSize: 13, color: T.ink500 }}>{sub}</span>}<span style={{ flex: 1 }} />{right}</div>}
+      {title && <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: T.ink900 }}>{title}</h2>}{sub && <span style={{ fontSize: 13, color: T.ink500 }}>{sub}</span>}<span style={{ flex: 1 }} />{right}</div>}
     {children}
   </section>;
 }
@@ -107,7 +107,7 @@ function TeamView({ S, cats, cur, horizon, periods, open, setOpen, isAdmin, onPe
                       {t != null && t > cu.v && <i aria-hidden="true" style={{ position: "absolute", left: cu.v * 20 + "%", width: (t - cu.v) * 20 + "%", top: top + 11, height: 2, background: T.amber600, opacity: 0.6 }} />}
                       {t != null && <i aria-hidden="true" style={{ position: "absolute", left: "calc(" + t * 20 + "% - 12px)", top: top - 1, width: 24, height: 24, borderRadius: 999, border: "2px solid " + (cu.v >= t ? T.emerald600 : T.amber600), boxSizing: "border-box" }} />}
                       <button type="button" onClick={() => onCell(p.id, c.id)} aria-label={p.name + ", " + c.name + " : " + fmt(cu.v)} title={p.name + " : " + fmt(cu.v)}
-                        style={{ all: "unset", position: "absolute", cursor: "pointer", left: "calc(" + cu.v * 20 + "% - 10px)", top: top + 1, width: 20, height: 20, borderRadius: 999, background: cu.src === "import" ? T.amber600 : T.accentInk, color: T.onFill, fontSize: 11, fontWeight: 600, display: "grid", placeItems: "center" }}>{ini(p.name)}</button>
+                        style={{ all: "unset", position: "absolute", cursor: "pointer", left: "calc(" + cu.v * 20 + "% - 10px)", top: top + 1, width: 20, height: 20, borderRadius: 999, background: cu.src === "import" ? T.amber600 : T.accentInk, color: inkOn(cu.src === "import" ? T.amber600 : T.accentInk), fontSize: 12, fontWeight: 600, display: "grid", placeItems: "center" }}>{ini(p.name)}</button>
                     </React.Fragment>; })}
                 </div></div>; })}</React.Fragment>; })}
         <div style={{ display: "grid", gridTemplateColumns: "minmax(140px, 200px) minmax(0, 1fr)", gap: 12 }}><span /><div style={{ position: "relative", height: 16, margin: "0 14px", fontSize: 11, color: T.ink500 }}>{[0, 1, 2, 3, 4, 5].map(x => <span key={x} style={{ position: "absolute", left: x * 20 + "%", transform: "translateX(-50%)" }}>{x}</span>)}</div></div>
@@ -287,7 +287,7 @@ export default function SavSkillsPage({ me, name, admin, owner, people }) {
   const onStarter = () => Promise.all(STARTER.map(([n, k], i) => api.setCat("c-" + uid(), { name: n, kind: k, order: i + 1, levels: LVL_DEFAULT.map(l => ({ label: l, skills: [] })) })));
   const hzOpts = periods.slice(2);
   if (!ready) return <div style={{ padding: 20, color: T.ink500, fontSize: 14 }}>Lecture des compétences…</div>;
-  if (!isAdmin && !(meDoc && meDoc.view)) return <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 20 }}><h3 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 600 }}>Suivi des compétences pas encore activé</h3><p style={{ margin: 0, fontSize: 14, color: T.ink500 }}>Votre compte n'est pas encore relié à une fiche. Le responsable SAV le relie dans Compétences › Référentiel.</p></section>;
+  if (!isAdmin && !(meDoc && meDoc.view)) return <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 20 }}><h2 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 600 }}>Suivi des compétences pas encore activé</h2><p style={{ margin: 0, fontSize: 14, color: T.ink500 }}>Votre compte n'est pas encore relié à une fiche. Le responsable SAV le relie dans Compétences › Référentiel.</p></section>;
   const v = isAdmin ? view : "person";
   const empty = !S.people.length || !cats.length;
   return <div className="sk-root" style={{ display: "flex", flexDirection: "column", gap: 14, "--sk-card": T.card, "--sk-ink": T.ink900, "--sk-acc": T.accentInk, "--sk-line": T.line }}>
@@ -299,7 +299,7 @@ export default function SavSkillsPage({ me, name, admin, owner, people }) {
         <select value={horizon} onChange={e => setHorizon(e.target.value)} className="sk-in" style={{ minHeight: 34 }}>{hzOpts.map(o => <option key={o}>{o}</option>)}</select></label>}
     </div>
     {v === "ref" ? <RefView S={S} cats={cats} api={api} people={people} nameOf={nameOf} onStarter={onStarter} />
-      : empty ? <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 20 }}><h3 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 600 }}>Rien à afficher pour l'instant</h3>
+      : empty ? <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 20 }}><h2 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 600 }}>Rien à afficher pour l'instant</h2>
           <p style={{ margin: "0 0 12px", fontSize: 14, color: T.ink500 }}>Ajoutez les personnes et les catégories dans le référentiel.</p>{isAdmin && <button type="button" style={btn("pri", "md")} onClick={() => setView("ref")}>Ouvrir le référentiel</button>}</section>
       : v === "team" ? <TeamView S={S} cats={cats} cur={cur} horizon={horizon} periods={periods} open={tableOpen} setOpen={setTableOpen} isAdmin={isAdmin}
           onPerson={id => { setPid(id); setOpenCat(null); setView("person"); }} onCell={(id, c) => { setPid(id); setOpenCat(c); setView("person"); }} onFreeze={onFreeze} />

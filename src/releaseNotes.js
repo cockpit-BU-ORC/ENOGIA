@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v433",
+    date: "2026-11-20",
+    title: "V433 : Audit complet, lot 1 : carte du parc, contrastes, onglets au téléphone",
+    items: [
+      { t: "Carte du parc SAV", d: "Quitter l'onglet Parc ne provoque plus d'erreur." },
+      { t: "Onglets au téléphone", d: "La barre d'onglets du titre (SAV / MES, KPI, Turbines, Réglages, Projets) ne dépasse plus de l'écran : elle défile dans son cadre." },
+      { t: "Lisibilité", d: "Textes devenus lisibles : titre du menu dans la Gestion des accès en sombre, pastilles des Compétences SAV, tiret des valeurs vides de la Liste, date du jour du planning des bancs, n° de PJ des bancs d'essai du Planificateur." },
+    ],
+  },
+  {
     id: "2026-11-v432",
     date: "2026-11-19",
     title: "V432 : Production turbines : annulation et rééquilibrage",
