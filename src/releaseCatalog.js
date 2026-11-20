@@ -1366,4 +1366,7 @@ export const RELEASE_CATALOG = [
   { v: "444", t: "Usage du site", items: [
     ["Usage du site", "Pages ouvertes par poste et par semaine, sans nom, pour savoir ce qui sert."],
   ] },
+  { v: "445", t: "KPI : qualité des tests et fiabilité du planning", items: [
+    ["KPI : qualité et fiabilité", "Tests réussis du premier coup et jalons tenus par rapport au planning initial."],
+  ] },
 ];

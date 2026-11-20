@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v445",
+    date: "2026-11-20",
+    title: "V445 : KPI : qualité des tests et fiabilité du planning",
+    items: [
+      { t: "KPI", d: "Nouvelle sous-page « Qualité et fiabilité » : part des tests réussis du premier coup, par gamme, et part des jalons tenus par rapport au planning initial, par étape." },
+    ],
+  },
+  {
     id: "2026-11-v444",
     date: "2026-11-20",
     title: "V444 : Usage du site",

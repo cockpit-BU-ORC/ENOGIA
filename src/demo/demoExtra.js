@@ -18,6 +18,8 @@ import { cashinTheme } from "../cashinData";
 import { MachinesDemoCtx } from "../machinesCtx";
 import { setOwner, setSuperAdmin } from "../roles";
 import { DemandesPage } from "../components/DemandesPage";
+import { KpiQualite } from "../components/KpiQualite";
+import { PjDialogCtx } from "../pjDialogCtx";
 import { setAskState } from "../demandes";
 import { setAction } from "../raiAction";
 
@@ -78,7 +80,13 @@ function Demandes() {
   return <DemandesPage comments={com} rai={rai} me={ME} myName="Camille Durand" pole="PROD" nameOf={e => NAMES[e] || e} openPj={() => {}} openRai={() => {}}
     onAsk={(pj, idx, patch) => setCom(c => ({ ...c, [pj]: setAskState(c[pj], idx, patch, "Camille Durand") }))} onRai={(pj, aid, patch) => setRai(r => ({ ...r, [pj]: setAction(r[pj], aid, patch) }))} />; }
 
+// v445 : KPI › Qualité et fiabilité — planning initial fictif (dates du planning avancées de 0, 4 ou 8 jours selon la machine)
+const shift = (v, n) => { if (!v) return v; const d = new Date(v); d.setDate(d.getDate() - n); return d.toISOString(); };
+const DEMO_INI = Object.fromEntries(DEMO_ROWS.map((r, i) => [r.pj, { ...r, arrivee: shift(r.arrivee, 0), tests: shift(r.tests, (i % 3) * 4), finProd: shift(r.finProd, (i % 3) * 4), depart: shift(r.depart, (i % 2) * 6) }]));
+const Qualite = () => <PjDialogCtx.Provider value={{ testsDoc: DEMO_TESTS }}><KpiQualite rows={DEMO_ROWS.filter(r => r.etat !== "SLOT_LIBRE")} initialByPJ={DEMO_INI} hasInitial onOpenPj={() => {}} /></PjDialogCtx.Provider>;
+
 export const EXTRA_PAGES = [
+  { id: "kpi-qualite", label: "Manager · KPI qualité", Render: Qualite, expect: ["Tests réussis du premier coup", "Jalons tenus"] },
   { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },
   { id: "cash-full", label: "Cash in · tableau complet", Render: CashFull, expect: [] },

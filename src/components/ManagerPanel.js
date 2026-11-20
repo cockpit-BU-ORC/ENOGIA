@@ -1,4 +1,5 @@
 import { PlanSwitch } from "./PlanSwitch";
+import { KpiQualite } from "./KpiQualite";
 import { UsagePanel } from "./UsagePanel";
 import React, { useState, useMemo, useEffect } from "react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
@@ -369,7 +370,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const [focusFiche,setFocusFiche]=useState(()=>{try{return localStorage.getItem("enogia_manager_focus")==="1";}catch(e){return false;}});
   useEffect(()=>{try{localStorage.setItem("enogia_manager_focus",focusFiche?"1":"0");}catch(e){}},[focusFiche]);
   const SUBS={
-    derives:[["synthese","Synthèse"],["bilan","Bilan mensuel"],["semaines","Semaines"],["derives","Dérives"],["charge","Charge"],["avancement","Avancement"],["explorer","Explorer"]],
+    derives:[["synthese","Synthèse"],["bilan","Bilan mensuel"],["semaines","Semaines"],["derives","Dérives"],["charge","Charge"],["avancement","Avancement"],["qualite","Qualité et fiabilité"],["explorer","Explorer"]],
     fiche:[["fiche","Fiches projet"],["hebdo","Point hebdo"]],
     retards:[["retards","Déclarer"],["retardsKpi","Analyse"]],
     // v320 : Personnes et accès (Rôles, Accès par page = page Accès) ; Réglages du site = Nouveautés, vidéo, version, ancienne liste admin
@@ -849,6 +850,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     </div>}
 
     {kpi&&tab==="derives"&&kpiTab==="avancement"&&kpiDetail&&<KpiAvancement rows={fk} progress={progress}/>}
+    {kpi&&tab==="derives"&&kpiTab==="qualite"&&kpiDetail&&<KpiQualite rows={fk} initialByPJ={initialByPJ} hasInitial={initialData.length>0} onOpenPj={pj=>{setFichePj({pj,n:Date.now()});setTab("fiche");}}/>}{/* v445 */}
     {tab==="retardsKpi"&&<DelayInsights delays={delays} delayTypes={delayTypes}/>}
 
     {tab==="sante"&&<SanteTab rows={fk} onSave={(pj,f)=>savePjMetaOverride&&savePjMetaOverride(pj,f)}/>}

@@ -3451,3 +3451,16 @@ Audit `maquettes-design/v433-audit-complet.html`. « GO pour les restes de l'aud
 - **À faire par Gabriel** : publier `firestore.rules` (`usage` ajouté aux documents que tout compte ENOGIA peut écrire) ; sans cela, le comptage échoue sans message et le tableau reste vide.
 - Non vu à l'écran : le panneau lit Firestore, la galerie ne l'affiche pas.
 - Fichiers : src/usage.js, usage.test.js, appDocs.js, useAppData.js, App.js, betaCopy.js, src/components/UsagePanel.js, ManagerPanel.js, firestore.rules.
+
+## V445 — KPI : qualité des tests et fiabilité du planning
+
+« GO pour les deux KPI ». Skill `kpi-dashboard-design` chargé (règle écrite sous chaque bloc, rouge = mauvais, vert = bon, accès au détail).
+
+- `src/kpiQuality.js` (+ test, 3 cas) :
+  - `firstPass` : tests réussis jamais passés par « échec » / tests terminés, par gamme, et classement des tests qui échouent. Seuils d'affichage : vert à partir de 90 %, rouge sous 75 %.
+  - `planReliability` : jalons passés (arrivée, début des tests, fin de production, départ) à 2 jours près de la date du planning initial / jalons passés ayant une date initiale ; par étape, et plus grands écarts. Vert à partir de 80 %, rouge sous 60 %.
+- `testPlan.js` : `setStatus` garde le premier échec d'un test dans `plan.ko1[partie][test]` (date), et `planOf` le conserve. **Limite** : avant cette version, un test repassé d'« échec » à « réussi » n'a pas laissé de trace ; le taux est donc optimiste pour le passé, et l'écran l'écrit (« gardé depuis le 20/11/2026 »).
+- `components/KpiQualite.js` : sous-page Manager › KPI › « Qualité et fiabilité » (`kpiTab` `qualite`) ; lit les tests par `PjDialogCtx`.
+- Galerie : `?demo&page=kpi-qualite`.
+- Pas de nouveau document Firestore (`ko1` est dans `planning/tests`, déjà autorisé), pas de clé `localStorage`.
+- Fichiers : src/kpiQuality.js, kpiQuality.test.js, testPlan.js, src/components/KpiQualite.js, ManagerPanel.js, src/demo/demoExtra.js.

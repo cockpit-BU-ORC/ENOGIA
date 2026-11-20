@@ -45,7 +45,7 @@ export const testersOf = doc => (doc && Array.isArray(doc.testers) ? doc.testers
 export const ficheAsks = pj => { const m = getPjMeta(pj) || {}, f = m.fatAsks; return f && f.on && Array.isArray(f.items) ? f.items.filter(x => x && x.id && String(x.label || "").trim()).map(x => ({ id: x.id, label: String(x.label).trim(), hint: x.hint || "", by: m.chefProjet || "", fiche: true })) : []; };
 export const planOf = (doc, pj) => {
   const p = doc && doc.plans && doc.plans[pj];
-  return { assign: Array.isArray(p && p.assign) ? p.assign : [], sel: (p && p.sel) || {}, extra: (p && p.extra) || {}, notes: (p && p.notes) || {}, done: (p && p.done) || {}, st: (p && p.st) || {}, stBy: (p && p.stBy) || {}, forced: (p && p.forced) || null, signs: (p && p.signs) || {}, debug: (p && p.debug) || null,
+  return { assign: Array.isArray(p && p.assign) ? p.assign : [], sel: (p && p.sel) || {}, extra: (p && p.extra) || {}, notes: (p && p.notes) || {}, done: (p && p.done) || {}, st: (p && p.st) || {}, stBy: (p && p.stBy) || {}, ...(p && p.ko1 ? { ko1: p.ko1 } : {}), /* v445 : premiers échecs gardés */ forced: (p && p.forced) || null, signs: (p && p.signs) || {}, debug: (p && p.debug) || null,
     // v337 : détail des tests au format de la checklist de debug (tres), demandes spécifiques du client (asks, D12), livret de configuration (book, D13)
     tres: (p && p.tres) || {}, asks: [...ficheAsks(pj), ...(Array.isArray(p && p.asks) ? p.asks.filter(a => a && !a.fiche) : [])], book: (p && p.book) || null }; // v270 : debug (checklist de debug) gardé — sans lui, chaque case cochée écrasait la précédente
 };
@@ -79,7 +79,10 @@ export const statusByOf = (plan, section, id) => (plan.stBy && plan.stBy[section
 export function setStatus(plan, section, id, value, by, at) {
   const st = { ...(plan.st || {}), [section]: { ...((plan.st || {})[section] || {}), [id]: value } };
   const stBy = { ...(plan.stBy || {}), [section]: { ...((plan.stBy || {})[section] || {}), [id]: { by: by || "", at: at || new Date().toISOString() } } };
-  return { ...plan, st, stBy };
+  // v445 : le premier échec d'un test est gardé (KPI « réussis du premier coup »), même si le test repasse ensuite
+  const had = plan.ko1 && plan.ko1[section] && plan.ko1[section][id];
+  const ko1 = value === "ko" && !had ? { ...(plan.ko1 || {}), [section]: { ...((plan.ko1 || {})[section] || {}), [id]: at || new Date().toISOString() } } : plan.ko1;
+  return { ...plan, st, stBy, ...(ko1 ? { ko1 } : {}) };
 }
 export const doneIds = (plan, section) => {
   const ids = new Set([...(plan.done && Array.isArray(plan.done[section]) ? plan.done[section] : []), ...Object.keys((plan.st && plan.st[section]) || {})]);
