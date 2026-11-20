@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { WidgetBoard, widgetsFromSpans } from "./WidgetBoard";
 import { T, FZ, btn } from "../theme";
+import { isPhone } from "../useIsPhone";
 import { isClosed as savClosed } from "../savFlow";
 import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, SHIPPED_SINCE, countShippedYTD, Avatar } from "../pjMeta";
 import { buildFeed, whenTxt } from "../liveFeed"; // v418 : fil « En direct »
@@ -485,7 +486,7 @@ export function RoleHome({ savDoc, savDem, achatsDoc, comments, changeLog, trans
   // v413 (demandé : « l'avancement des demandes de transport ClickUp sur les accueils, et cliquer pour aller sur ClickUp ») — chef de projet : ses PJ
   W.transports = { label: "Demandes de transport", span: 6, sizes: ["m", "xl", "l", "s"], only: () => !!transports, render: z => {
     // v414 : piste C « suivi colis » — une ligne par demande avec sa frise Demande · Consultation · Programmé · En route · Livré ; clic = la demande dans ClickUp
-    const L = transportList(transports, role === "cdp" ? scope : null), wide = z === "xl", n = z === "l" ? 8 : wide ? 6 : 4;
+    const L = transportList(transports, role === "cdp" ? scope : null), wide = z === "xl" && !isPhone(), n = z === "l" ? 8 : z === "xl" ? 6 : 4; /* v436 (audit, B9) : la frise passe sous le texte au téléphone */
     const sub = "ClickUp · " + (role === "cdp" && scope ? "mes PJ" : "toutes") + (L.waiting ? " · " + L.waiting + " en attente d'infos" : "") + (transports.etat === "erreur" ? " · lecture ClickUp en échec" : "");
     const date = x => { const w = whenOf(x, today).replace(" · passé", "") /* v416 : le retard est écrit dessous (gapOf) */; return w.replace(/\d{4}-\d{2}-\d{2}/, d => fmtD(d)); };
     if (z === "s") { const c = f => L.open.filter(f).length, k = x => trackOf(x).k;

@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v436",
+    date: "2026-11-20",
+    title: "V436 : Audit, lot 4 : le Cockpit au téléphone",
+    items: [
+      { t: "Liste au téléphone", d: "Une carte par machine : n° de PJ, projet, état, avancement, départ et écart. Plus de tableau à faire glisser de côté." },
+      { t: "Calendrier au téléphone", d: "Le mois s'affiche en liste, un jour par ligne : les jalons sont écrits en clair avec le n° de PJ entier, puis les machines au banc et en production." },
+      { t: "Passeport, cloche, Manager", d: "Le passeport d'une machine prend toute la largeur. Dans la cloche, « Vu · Traité · Plus tard » passent sous le message. La seconde barre d'onglets du Manager est retirée." },
+    ],
+  },
+  {
     id: "2026-11-v435",
     date: "2026-11-20",
     title: "V435 : Audit, lot 5 : site plus léger au démarrage",

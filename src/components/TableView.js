@@ -404,7 +404,17 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
       <span>{autoHide.size} colonne{autoHide.size>1?"s":""} masquée{autoHide.size>1?"s":""} faute de place ({autoCols.slice(0,nHide).map(id=>TABLE_COLUMNS.find(c=>c.id===id)?.label||id).join(", ")}).{zoomA?" "+zoomTip(zoomA):""}</span>
     </div>}
     {rows.length===0&&<EmptyState compact icon="search" title={onlyDrift?"Aucun PJ en dérive avec les filtres actuels.":"Aucun PJ ne correspond aux filtres actuels."} action="Tout afficher" onAction={()=>applyView(baseView())}/>}
-    <div ref={boxRef} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:"calc(100dvh - 170px)",minHeight:240,padding:"0 4px"}}>
+    {phone&&<ul aria-label="Machines" style={{listStyle:"none",margin:0,padding:"0 4px",display:"grid",gap:8}}>{/* v436 (audit, B5) : une carte par machine au téléphone */}
+      {rows.length===0&&<li><EmptyState compact icon="inbox" title="Aucune machine" hint="Aucune machine ne correspond aux filtres."/></li>}
+      {rows.map(r=>{const meta=getPjMeta(r.pj,r),em=ETAT_META[r.etat]||ETAT_META["NOT ORDERED"],pv=progress[r.pj],done=r.etat==="SHIPPED";
+        return(<li key={r.pj}><button type="button" onClick={()=>setSel(r.pj)} aria-label={"Ouvrir la fiche de "+r.pj} style={{all:"unset",position:"relative",boxSizing:"border-box",width:"100%",cursor:"pointer",display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:"2px 10px",padding:"10px 12px",minHeight:64,borderRadius:12,background:T.card,border:"1px solid "+T.line,borderLeft:"4px solid "+em.bar,fontFamily:T.font}}>
+          <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}><PjPlate pj={r.pj}/><b style={{fontWeight:600,fontSize:FZ.sm,color:T.ink900,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{meta.nomProjet&&meta.nomProjet!=="—"?meta.nomProjet:r.gamme||""}</b></span>
+          <b style={{fontWeight:600,fontSize:FZ.sm,color:done?T.emerald600:T.ink900,textAlign:"right",whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}>{fmtMode(r.depart?new Date(r.depart):null,df)}</b>
+          <span style={{fontSize:FZ.xs,color:T.ink500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{em.label||r.etat}{pv!=null?" · "+pv+" %":""}{r.gamme?" · "+r.gamme:""}</span>
+          <span style={{fontSize:FZ.xs,textAlign:"right",whiteSpace:"nowrap",fontWeight:500,color:r.drift>0?T.red600:r.drift<0?T.emerald600:T.ink500}}>{done?"expédiée":r.drift?((r.drift>0?"+":"")+r.drift+" j"):"à l'heure"}<RaiMark r={r}/></span>
+        </button></li>);})}
+    </ul>}
+    <div ref={boxRef} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:"calc(100dvh - 170px)",minHeight:240,padding:"0 4px",display:phone?"none":undefined}}>
     {/* tableLayout:"auto" (plus "fixed") : les largeurs de colonnes ci-dessous ne sont plus que des
         points de départ — le navigateur élargit automatiquement une colonne si son contenu ne
         rentre pas, au lieu de le tronquer avec "..." ("ajuster automatiquement les colonnes pour

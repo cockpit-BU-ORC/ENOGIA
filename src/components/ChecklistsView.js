@@ -187,7 +187,7 @@ function VibModelView({ doc, commit }) {
       <div style={{ fontSize: 13, color: T.ink500 }}>Étape de la checklist de debug : la fréquence est figée (affichée), le testeur saisit la vibration relevée ; au-dessus de la limite, la ligne passe en rouge.</div></div>
       <button type="button" style={btn(dirty)} disabled={!dirty} onClick={save}>{dirty ? "Enregistrer" : "✓ Enregistré"}</button></div>
     {msg && <div role="status" style={{ fontSize: FZ.sm, fontWeight: 600, color: /échoué/.test(msg) ? T.red600 : T.emerald600 }}>{msg}</div>}
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(160px,1.4fr) minmax(120px,1fr) minmax(120px,1fr) 40px", gap: 6, alignItems: "center" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(90px,1.4fr) minmax(70px,1fr) minmax(70px,1fr) 40px", gap: 6, alignItems: "center" }}>
       {["Point de mesure", "Fréquence figée", "Limite de vibrations", ""].map(h => <div key={h} style={{ fontSize: 12, color: T.ink500 }}>{h}</div>)}
       {rows.map((r, i) => <React.Fragment key={r.id}>
         <input value={r.label} onChange={e => upd(i, { label: e.target.value })} aria-label="Point de mesure" style={field} />

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V430** (signalé : « Loading chunk 918 failed » sur SAV / MES après un déploiement) : `src/chunkReload.js` — `lazyPage` remplace `React.lazy`, `PageGuard` et `initChunkReload` rechargent la page une fois (`enogia_chunk_reload`, 1 min). **Règle** : toute page chargée à la demande = `lazyPage`, jamais `React.lazy`.
 - **V429** (« chaque personne ne voit que sa fiche de compétences, même sur la vue Équipe ; elle modifie son auto-évaluation, pas celle du manager ») : SavSkillsPage `linkedSelf` (compte relié à une fiche, pas propriétaire) → vue personnelle seule ; Équipe / Référentiel au propriétaire et au responsable SAV non relié.
 - **V428** (« enlève la mensualité du Cash in et des tableaux, c'est trop lourd ») : loyer du PJ457 et mensualités retirés de cashin.html (remplace V420 / V427 sur ce point) — un jalon = un paiement.
 - **V427** (« les mensualités cassent tout : seulement le jalon 4 du PJ457, 11 200 € par mois dès le mois après la MES, pendant 2 ans ») : colonne `mens` retirée (champ effacé à la lecture) ; `RENT` / `isRent` / `parts` dans cashin.html = 24 × 11 200 € à partir du mois suivant « Enc. prévu » du 4e jalon du PJ457.

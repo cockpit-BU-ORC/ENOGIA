@@ -1080,3 +1080,13 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 
 /* v434 (audit, D2) : le « ＋ » d'ajout d'une visite client / NOBO n'apparaît qu'au survol ou au focus de la ligne ; toujours visible au doigt */
 @media (hover: hover) { .enogia-pres-add { opacity: 0; transition: opacity var(--e-dur-micro) ease; } tr:hover .enogia-pres-add, tr:focus-within .enogia-pres-add, .enogia-pres-add:focus-visible { opacity: 1; } }
+
+/* v436 (audit, lot 4 : téléphone) */
+@media (max-width: 700px) {
+  /* B4 : passeport — la liste des machines passe au-dessus du livre (il ne lui restait que 102 px) */
+  .enogia-pp { grid-template-columns: minmax(0, 1fr) !important; }
+  .enogia-pp > nav { position: static !important; max-height: 168px !important; border-right: none !important; border-bottom: 1px solid rgba(127,127,127,.25); }
+  /* B6 : cloche — « Vu · Traité · Plus tard » sous le message, le texte garde toute la largeur */
+  .e-bell-head { padding-right: 0 !important; }
+  .e-bell-acts { position: static !important; grid-column: 2; justify-self: start; padding: 0 !important; margin-top: 4px; }
+}

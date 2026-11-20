@@ -733,7 +733,7 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
           <td style={tableTd({ num: true })}>{p.lead}</td><td style={tableTd({ num: true })}>{p.support}</td></tr>; })}</tbody></table></div>}
       <div style={{ fontSize: 12, color: T.ink500 }}>Occupation = jours sur site ÷ {S.workdays} jours ouvrés de la période</div>
     </Panel>
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))", gap: 12 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))", gap: 12 }}>
       <Panel level={2} title="Interventions" right={<span style={{ fontSize: 12, color: T.ink500 }}>{period}</span>}>
         <KRow><KTile l="Sur la période" v={I.count} sub={I.done + " réalisées"} /><KTile l="À venir" v={I.upcoming} /><KTile l="À planifier" v={I.toPlan} tone={I.toPlan ? "bad" : null} sub="sans dates ou sans technicien" />
           <KTile l="Durée moyenne" v={I.avgDays == null ? null : String(I.avgDays).replace(".", ",") + " j"} /><KTile l="Réussite" v={pct(I.success)} sub="parmi les clôtures renseignées" />

@@ -1339,4 +1339,7 @@ export const RELEASE_CATALOG = [
   { v: "435", t: "Audit, lot 5 : site plus léger au démarrage", items: [
     ["Démarrage plus léger", "Fiche d'un PJ et cloche chargées à la demande."],
   ] },
+  { v: "436", t: "Audit, lot 4 : le Cockpit au téléphone", items: [
+    ["Le Cockpit au téléphone", "Liste en cartes, Calendrier en liste, passeport et cloche lisibles."],
+  ] },
 ];

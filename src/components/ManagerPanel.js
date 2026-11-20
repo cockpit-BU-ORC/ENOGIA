@@ -9,7 +9,7 @@ import { DropFilter, NavIcon, Select, notify, Segmented, PageHead } from "./Shar
 import { CARD, KpiRow, PieBlock, topSlices, EmptyNote, StatutTab, KpiAvancement, DelayInsights, DelaysTab } from "./ManagerParts";
 import { ProjectFileManager } from "./ManagerFiche";
 import { EtatInfoButton } from "./ProdStagesUI";
-import { ManagerRail, ManagerPalette, useRailCollapsed } from "./ManagerNav";
+import { ManagerPalette } from "./ManagerNav";
 import { useIsPhone } from "../useIsPhone";
 import { ReleaseManager } from "./ReleaseNotes";
 import { PointHebdo } from "./PointHebdo";
@@ -363,7 +363,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const GROUP_OF={fiche:"fiche",hebdo:"fiche",derives:"derives",serie:"orc",orc:"orc",retards:"retards",retardsKpi:"retards",personnes:"reglages",acces:"site",vacances:"site",production:"site",nouveautes:"site"}; // v320 : Nouveautés et version dans « Réglages du site »
   const superAdmin=isSuperAdmin(),owner=canCash(),me=isOwner(),kpi=me||!!kpiOk,cal=superAdmin||!!calOk; // v305 : KPI (Pilotage) et calendrier de production ouverts par la page Accès // v224 (demandé : « garder l'accès KPI uniquement pour moi comme Personnes et site ») : me = propriétaire seul → KPI, Personnes et site // v210 : « owner » = accès au Cash in (propriétaire ou admin) // v185 : superAdmin = propriétaire ou admin ; owner = propriétaire (Cash in) // v143 : seul le super admin voit l'onglet « Réglages » (changer le site) ; un admin n'a que les onglets d'usage
   // v158 : menu groupé (rail latéral) ; chaque entrée sait où aller. Cash in et Réglages : super admin seulement.
-  const [railMin,setRailMin]=useRailCollapsed(),[palOpen,setPalOpen]=useState(false),phone=useIsPhone();
+  const [palOpen,setPalOpen]=useState(false),phone=useIsPhone();
   // v178 : « fiche plein écran » — menu réduit aux icônes (sous-pages au survol) et liste des projets masquée en fondu.
   const [focusFiche,setFocusFiche]=useState(()=>{try{return localStorage.getItem("enogia_manager_focus")==="1";}catch(e){return false;}});
   useEffect(()=>{try{localStorage.setItem("enogia_manager_focus",focusFiche?"1":"0");}catch(e){}},[focusFiche]);
@@ -406,7 +406,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   useEffect(()=>{if(initialAddFromImport&&initialAddFromImport.rows)setPendingAdd(initialAddFromImport.rows);},[initialAddFromImport]); // v217 : depuis l'alerte « PJ absents de l'initial » après un import
 
   return(<div style={{display:"flex",flexDirection:phone?"column":"row",alignItems:phone?"stretch":"flex-start",gap:phone?10:16,fontFamily:T.font}}>
-    {phone&&<ManagerRail groups={navGroups} activeId={activeEntry.id} activeSub={subValue} onGo={f=>f()} collapsed={railMin||focusFiche} setCollapsed={v=>{if(focusFiche&&!v)setFocusFiche(false);setRailMin(v);}} phone={phone}/>}
+    {/* v436 (audit, B8) : la barre d'onglets du téléphone est retirée — elle doublait les onglets du titre et le menu */}
     {palOpen&&<ManagerPalette groups={navGroups} data={palettePjs} activeKey={activeEntry.id+":"+(activeEntry.subs?subValue:"")} onGo={f=>f()} onOpenPj={pj=>{setFichePj({pj,n:Date.now()});setTab("fiche");}} onClose={()=>setPalOpen(false)}/>}
     <div className="enogia-mgr-main" style={{flex:1,minWidth:0,width:"100%",display:"flex",flexDirection:"column",gap:12,"--mgr-th":T.surface,"--mgr-ink":T.ink500,"--mgr-line":T.line}}>
     {/* ── v196 (maquette validée) : en-tête commun à toutes les sous-pages — titre, une phrase, actions à droite ; sous-pages en onglets ;

@@ -8,6 +8,7 @@ import { presenceDates, PRESENCE_META } from "../pjMeta";
 import { toLocalISO } from "../parsers";
 import { isClosedDay } from "../workDays";
 import { isoWeek } from "../loadWeeks";
+import { useIsPhone } from "../useIsPhone";
 import { getDayStatus, MilestoneGlyph } from "./CalendarView";
 
 const MAX_LINES = 4;
@@ -53,6 +54,7 @@ function Plate({ ev, onOpen, note }) {
 
 export function CalendarMonth({ data, month, closurePeriods, productionExclusions, onSelectPj }) {
   const [open, setOpen] = useState(() => new Set());
+  const phone = useIsPhone();
   const rows = useMemo(() => { const m = new Map(); (data || []).forEach(r => { if (r && r.pj && !m.has(r.pj)) m.set(r.pj, r); }); return [...m.values()]; }, [data]);
   const weeks = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1), last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
@@ -77,6 +79,26 @@ export function CalendarMonth({ data, month, closurePeriods, productionExclusion
   const toggle = k => setOpen(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const legend = [["Arrivée", "Arrivée"], ["Production", "Production"], ["Tests", "Tests"], ["Fin prod", "Fin de prod"], ["Départ", "Départ"]];
   const P = stagePalette();
+
+  // v436 (audit, B2) : au téléphone, la grille de 5 colonnes coupait les n° de PJ (« 90… ») — une ligne par jour, jalons en clair
+  if (phone) return <div style={{ padding: "8px 8px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
+    {cells.filter(c => !c.out).map(c => { const isToday = c.k === todayK, miles = c.evs.filter(x => !x.ev.quiet), quiet = c.evs.filter(x => x.ev.quiet);
+      const grp = k => quiet.filter(x => x.ev.stage === k).map(x => x.ev.pj.replace(/^PJ/, ""));
+      const banc = grp("Tests"), prod = grp("Production");
+      return <section key={c.k} aria-label={c.d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} style={{ background: c.closed ? T.surfaceAlt : T.card, border: "1px solid " + (isToday ? T.red500 : T.line), borderRadius: 8, padding: "8px 10px" }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+          <b style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZF.md, color: isToday ? T.red600 : T.ink900 }}>{c.d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}</b>
+          {c.i === 0 && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>S{isoWeek(c.d)}</span>}
+          {isToday && <span style={{ fontSize: FZF.xs, fontWeight: 500, color: T.red600 }}>aujourd'hui</span>}
+          {c.closed && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{c.closedLabel || "Atelier fermé"}</span>}
+        </div>
+        {miles.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6 }}>{miles.map((x, j) => { const ev = x.ev, vis = ev.kind === "visit" ? PRESENCE_META[ev.who] : null, st = vis ? null : P[ev.stage] || P["Production"];
+          return <button key={ev.pj + ev.kind + (ev.who || "") + j} type="button" onClick={() => onOpen(ev.pj)} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "4px 10px", border: "none", borderRadius: 8, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, textAlign: "left", background: vis ? vis.bg : st.c, color: vis ? vis.ink : st.t }}>
+            {(ev.kind === "Arrivée" || ev.kind === "Départ") && <MilestoneGlyph kind={ev.kind} size={12} onFill />}<b style={{ fontWeight: 600 }}>{ev.pj}</b><span>{vis ? "Visite " + vis.label : LABEL[ev.kind] || ev.kind}{x.note ? " · " + x.note : ""}</span></button>; })}</div>}
+        {(banc.length > 0 || prod.length > 0) && <p style={{ margin: "6px 0 0", fontSize: FZF.xs, color: T.ink500, lineHeight: 1.4 }}>{banc.length > 0 && <>au banc : <span style={{ color: T.ink700 }}>{banc.join(", ")}</span></>}{banc.length > 0 && prod.length > 0 ? " · " : ""}{prod.length > 0 && <>en production : <span style={{ color: T.ink700 }}>{prod.join(", ")}</span></>}</p>}
+        {!c.evs.length && !c.closed && <p style={{ margin: "4px 0 0", fontSize: FZF.xs, color: T.ink500 }}>rien de prévu</p>}
+      </section>; })}
+  </div>;
 
   return <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
     <div role="grid" aria-label={"Mois de " + month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}

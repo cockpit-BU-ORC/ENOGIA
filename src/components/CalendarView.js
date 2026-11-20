@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
-import { isPhone } from "../useIsPhone";
+import { isPhone, useIsPhone } from "../useIsPhone";
 import { EtatInfoButton } from "./ProdStagesUI";
 import { T, FZF, stagePalette, stripeBg } from "../theme";
 import { useMarks, NewMark } from "./ChangesNotice";
@@ -141,7 +141,8 @@ function RowTrack({r,xOf,rowH,showIni,offDates,closedOf,totalW,viewL=0,viewR,sti
     out.push(<div key={"v"+k} title={m.label+" présent aux tests le "+fdShort(d)} style={{position:"absolute",left:x+2,top:Math.max(1,top-19),height:17,display:"flex",alignItems:"center",gap:4,padding:"0 6px",borderRadius:4,background:T.card,border:"1px solid "+T.line,boxShadow:"inset 3px 0 0 "+m.color,fontSize:12,fontWeight:500,color:T.ink900 /* v343 : encre du thème (m.ink, sombre, illisible en mode sombre : 1,8:1) */,whiteSpace:"nowrap",zIndex:2}}>{m.label}<span style={{fontWeight:500,color:T.ink500}}>{fdShort(d)}</span></div>);});
   return out;
 }
-export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusionDays,data,onSelectPj,mode,setMode,anchor,setAnchor,dayAnchor,setDayAnchor,closurePeriods,productionExclusions,zoomLevel:zoomRaw,setZoomLevel,selEtats,setSelEtats,allPJs,selPJs,setSelPJs}){
+export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusionDays,data,onSelectPj,mode:modeAsked,setMode,anchor,setAnchor,dayAnchor,setDayAnchor,closurePeriods,productionExclusions,zoomLevel:zoomRaw,setZoomLevel,selEtats,setSelEtats,allPJs,selPJs,setSelPJs}){
+  const phoneCal=useIsPhone(),mode=phoneCal?"month":modeAsked; // v436 (audit, B3) : mois en liste au téléphone
   const {marks}=useMarks();
   // v213 : un clic sur un jour (vue Jour, admins) ouvre ses options de production
   const [dayMenu,setDayMenu]=useState(null);
@@ -337,7 +338,7 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
 
   return(<div className="enogia-view-in" style={{background:stripeBg(T.teal500,T.surface,4),borderRadius:12,overflow:"hidden",border:"1px solid "+T.line,fontFamily:T.font}}>
     <div className="e-tb" style={{display:"flex",alignItems:"center",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,background:T.surface,flexWrap:"wrap"}}>
-      <div style={{display:"flex",gap:4,background:T.surfaceAlt,borderRadius:8,padding:3}}>
+      <div style={{display:phoneCal?"none":"flex",gap:4,background:T.surfaceAlt,borderRadius:8,padding:3}}>
         <button onClick={()=>setMode("week")} style={{padding:"6px 14px",borderRadius:8,border:"none",background:mode==="week"?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:mode==="week"?T.onInd:T.ink500,transition:"background-color var(--e-dur-menu) ease, color var(--e-dur-menu) ease",fontWeight:600,fontSize:FZF.md,cursor:"pointer",boxShadow:mode==="week"?T.shadowSm:"none"}}>Semaine</button>
         <button onClick={()=>setMode("day")} style={{padding:"6px 14px",borderRadius:8,border:"none",background:mode==="day"?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:mode==="day"?T.onInd:T.ink500,transition:"background-color var(--e-dur-menu) ease, color var(--e-dur-menu) ease",fontWeight:600,fontSize:FZF.md,cursor:"pointer",boxShadow:mode==="day"?T.shadowSm:"none"}}>Jour</button>
         <button onClick={()=>setMode("month")} style={{padding:"6px 14px",borderRadius:8,border:"none",background:mode==="month"?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:mode==="month"?T.onInd:T.ink500,transition:"background-color var(--e-dur-menu) ease, color var(--e-dur-menu) ease",fontWeight:600,fontSize:FZF.md,cursor:"pointer",boxShadow:mode==="month"?T.shadowSm:"none"}}>Mois</button>

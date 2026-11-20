@@ -3341,3 +3341,18 @@ Audit `maquettes-design/v433-audit-complet.html`, section J. « Oui, lot 5 ».
 - Non faits : module `prefs.js` pour les 169 clés `localStorage`, plan d'exemple du Planificateur dans la galerie.
 - Tests : 369 dans 64 suites (le test de `importBackups` est parti avec son fichier).
 - Fichiers : src/App.js, src/pjDialogCtx.js, src/savFlow.js, src/savModel.js, src/pjDossier.js, src/launchFab.js, src/components/RowDetail.js, TableView.js, RoleHome.js, scripts/audit/*, package.json, .gitignore, CLAUDE.md, HISTORIQUE.md.
+
+## V436 — Audit, lot 4 : téléphone
+
+Audit `maquettes-design/v433-audit-complet.html`, section B. « Oui, lot 4 ».
+
+- **B5** `TableView.js` : sous 700 px (`useIsPhone`), une carte par machine (plaque, projet, état · avancement · gamme, départ, écart, `RaiMark`) ; le tableau est masqué.
+- **B2** `CalendarMonth.js` : au téléphone, une section par jour ouvré du mois — jalons en boutons de 40 px (n° de PJ entier, libellé complet), puis « au banc : … · en production : … ».
+- **B3** `CalendarView.js` : au téléphone, le Calendrier est toujours en vue Mois (`phoneCal`) ; les boutons Semaine / Jour / Mois sont masqués.
+- **B4** `styles.css` : `.enogia-pp` en une colonne sous 700 px, liste des machines au-dessus du livre (168 px de haut, défilante).
+- **B6** `styles.css` : `.e-bell-head` sans marge droite et `.e-bell-acts` sous le message sous 700 px.
+- **B8** `ManagerPanel.js` : `ManagerRail` retiré au téléphone.
+- **B9** : frise des transports jamais en trois colonnes au téléphone (`RoleHome.js`), `minmax(min(420px, 100%), 1fr)` dans SAV › KPI, colonnes des fréquences à 70 px mini (`ChecklistsView.js`).
+- Mesuré par `npm run check:audit` au téléphone (156 états) : 5 états qui débordent, tous dans les pages des kits (Achats, Turbines › Stock) — 91 avant l'audit.
+- Non faits : B7 (accueil limité à 4 widgets au téléphone), B10 (cibles au doigt sous 40 px), F8 (message du Planificateur sous 900 px).
+- Fichiers : src/components/TableView.js, CalendarMonth.js, CalendarView.js, ManagerPanel.js, RoleHome.js, SavPage.js, ChecklistsView.js, src/styles.css.
