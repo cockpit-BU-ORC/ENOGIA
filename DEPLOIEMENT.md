@@ -3615,3 +3615,16 @@ Demandé : « tu dois y toucher » (onglets, tuiles, ruban de la fiche) et « tu
 - **Compteur** : reconnaît les nouvelles briques et les constantes dérivées (`thS = { ...th(…) }`).
 - **Couverture** : boutons 446 communs, 53 à la main, soit 89 % (fiche d'un PJ 100 %) ; en-têtes 184 communs, 20 à la main, soit 90 % (Liste 13, Planificateur 5, Tests 2).
 - Fichiers : src/components/SharedUI.js, RowDetail.js, ProjectModal.js, Achats.js, ProdTurbines.js, src/demo/Briques.js, demoExtra.js, scripts/audit/briques.js, scripts/prodturb-consignes.md, scripts/achats-consignes.md.
+
+## V459 — Liste : filtres mémorisés et vues sauvegardées
+
+« Toute la partie 4 », point 1 (manque relevé dans les tendances : personnalisation).
+
+- `src/listViews.js` (+ test, 4 cas) : état des filtres rangé (`snapOf` / `setsOf`). Pour les états, les gammes et les mois, on range ce qui est **décoché** : un état ou une gamme ajoutés plus tard s'affichent d'eux-mêmes. Pour les PJ, projets, pays et chefs, on range le choix fait.
+- `listFilters.js` : `useListFilters` part de ce qui est rangé et le range à chaque changement ; `applyAll` pose tous les filtres d'un coup.
+- `components/ListViews.js` : bouton « Vues » dans la barre du haut de la Liste — nombre de filtres actifs (« Vues · 2 filtres », bouton teinté), liste des filtres actifs en clair, « Réinitialiser les filtres », vues nommées (20 au plus, même nom = remplacée), suppression avec « Annuler », rappel d'une vue avec « Annuler ».
+- Les filtres État et PJ étant partagés avec le Gantt et le Calendrier, ils y sont retrouvés aussi.
+- **Clés `localStorage`** (sur le poste, non partagées) : `enogia_list_filters`, `enogia_list_views`.
+- Limite : les vues ne suivent pas la personne d'un poste à l'autre.
+- Essayé à l'écran dans la galerie (`?demo&page=liste-vues`) : filtre compté, vue enregistrée, remise à zéro, rappel de la vue.
+- Fichiers : src/listViews.js, listViews.test.js, listFilters.js, App.js, src/components/ListViews.js, src/demo/demoExtra.js.

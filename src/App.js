@@ -7,6 +7,7 @@ import { myAccess, atLeast } from "./access";
 import { TutoVideoModal, tutoActive, tutoSeen, markTutoSeen } from "./components/TutoVideo";
 import { isEstimatePj } from "./changeDiff";
 import { MentionCtx } from "./mentionContext";
+import { ListViews } from "./components/ListViews"; // v459 : vues de la Liste
 import { setPjEtats } from "./pjEtat"; // v449 : état de chaque PJ pour la plaque commune
 import { setAskState, demandesFor, isClosedAsk } from "./demandes"; // v440 : page Demandes
 import { setAction as setRaiAction } from "./raiAction";
@@ -78,7 +79,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-20-v458-briques-lot4";
+const APP_BUILD_VERSION = "2026-11-20-v459-liste-vues";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -264,7 +265,8 @@ export default function App(){
   useEffect(()=>{try{window.scrollTo(0,0);const m=document.getElementById("enogia-main");if(m)m.scrollTop=0;}catch(e){}},[view,managerTab]);
   const [managerJump,setManagerJump]=useState(null); // v152 : PJ à ouvrir dans la fiche Manager depuis la cloche @
   // v261 : filtres de la Liste (listFilters.js)
-  const {selEtats,setSelEtats,selGammes,setSelGammes,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,selPJs,setSelPJs,selProjets,setSelProjets,selPays,setSelPays,selChefs,setSelChefs,onlyDrift,setOnlyDrift}=useListFilters();
+  const listF=useListFilters(); // v459 : gardé entier pour le bouton « Vues » de la Liste
+  const {selEtats,setSelEtats,selGammes,setSelGammes,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,selPJs,setSelPJs,selProjets,setSelProjets,selPays,setSelPays,selChefs,setSelChefs,onlyDrift,setOnlyDrift}=listF;
   const [df,setDf]=useState("date");
   const [pinOkL,setPinOk]=useState(false); // droits d'avant : admins du Manager (liste « Accès Manager »)
   const [profiles,setProfiles]=useState({byEmail:{}}); // v188 (lu plus bas) ; v238 : les personnes ajoutées dans Personnes et rôles sont taguables ; v305 : déclaré ici (le rôle donne les accès)
@@ -1359,6 +1361,7 @@ export default function App(){
               onSavePlan={p=>savePlan(p,authorName)} onPublish={async(plan,note,announce)=>{const r=await publishPlan({plan,closurePeriods,productionExclusions,by:authorName,note,announce});/* v224 : un PJ publié depuis le planificateur et absent du planning initial → même bandeau qu’après un import (« Les ancrer dans l’initial ») */if(r&&r.rows&&initialPjsRef.current.size){const fresh=r.rows.filter(x=>x&&x.pj&&x.etat!=="SLOT_LIBRE"&&!isEstimatePj(x.pj)&&!initialPjsRef.current.has(x.pj));setNewVsInitial(fresh.length?{rows:r.rows,pjs:fresh.map(x=>x.pj)}:null);}return r;}} onLoadHistory={loadHistory} onRestorePublication={restorePublication}/>}
             {view==="tests"&&canSeeTests&&<TestsTab doc={testsView} save={saveTests} data={dataWithOverrides} certifs={certifs} canEdit={testsAdmin} lead={isTestLead} sub={testsSub} onSub={setTestsSub} allowSubs={testsAllowed} focusPj={testsFocus} me={currentUser&&currentUser.email} signApi={signApi} book={testBook} bookApi={testBookApi} askPjs={myPjSet} myName={authorName} benches={testBenches}/>}
             {view==="changes"&&<ChangesView entries={changeLog} onOpenPj={jumpToPj}/>}
+            {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}
               onRai={(pj,aid,patch)=>machinesApi&&machinesApi.saveRai(pj,setRaiAction(((machinesDoc&&machinesDoc.rai)||{})[pj],aid,patch))} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}}
               openRai={canSeeTests?(pj=>{setTestsSub("semaine");setTestsFocus({pj,n:Date.now(),step:"rai"});setCalSel(null);setView("tests");}):undefined}/>}

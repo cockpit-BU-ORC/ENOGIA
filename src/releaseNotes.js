@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v459",
+    date: "2026-11-20",
+    title: "V459 : Liste : filtres retrouvés et vues enregistrées",
+    items: [
+      { t: "Liste", d: "Vos filtres sont gardés : vous retrouvez la Liste comme vous l'avez laissée. Le bouton « Vues » dit combien de filtres sont actifs, les remet à zéro et enregistre un affichage sous un nom pour le rappeler d'un clic." },
+    ],
+  },
+  {
     id: "2026-11-v458",
     date: "2026-11-20",
     title: "V458 : Fiche d'un PJ et pages des kits aux briques",

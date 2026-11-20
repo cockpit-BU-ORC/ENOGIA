@@ -1,20 +1,28 @@
 // v261 : sorti de App.js — filtres de la Liste (état, options proposées, calcul de la liste filtrée). Même code qu'avant.
-import { useState } from "react";
-import { getPjMeta, chefsOf, ALL_GAMMES, ALL_ETATS, MONTHS, EXCLUDED_CHEFS } from "./pjMeta";
+import { useState, useEffect, useCallback } from "react";
+import { loadFilters, saveFilters, setsOf, snapOf } from "./listViews";
+import { getPjMeta, chefsOf, MONTHS, EXCLUDED_CHEFS } from "./pjMeta";
 
 export function useListFilters(){
-  const [selEtats,setSelEtats]=useState(new Set(ALL_ETATS.filter(e=>e!=="SLOT_LIBRE"&&e!=="SHIPPED"))); // slots libres et machines expédiées masqués de base (à cocher dans le filtre État)
-  const [selGammes,setSelGammes]=useState(new Set(ALL_GAMMES));
-  const [selMoisArrivee,setSelMoisArrivee]=useState(new Set(MONTHS));
-  const [selMoisTests,setSelMoisTests]=useState(new Set(MONTHS));
-  const [selMoisFinProd,setSelMoisFinProd]=useState(new Set(MONTHS));
-  const [selMoisDepart,setSelMoisDepart]=useState(new Set(MONTHS));
-  const [selPJs,setSelPJs]=useState(null);
-  const [selProjets,setSelProjets]=useState(null);
-  const [selPays,setSelPays]=useState(null);
-  const [selChefs,setSelChefs]=useState(null);
-  const [onlyDrift,setOnlyDrift]=useState(false); // v126 : « En dérive seulement » (départ plus tard que dans le planning initial)
-  return {selEtats,setSelEtats,selGammes,setSelGammes,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,selPJs,setSelPJs,selProjets,setSelProjets,selPays,setSelPays,selChefs,setSelChefs,onlyDrift,setOnlyDrift};
+  // v459 : filtres mémorisés sur le poste (enogia_list_filters) — on retrouve la Liste comme on l'a laissée
+  const [m0]=useState(()=>setsOf(loadFilters()));
+  const [selEtats,setSelEtats]=useState(m0.selEtats); // slots libres et machines expédiées masqués de base (à cocher dans le filtre État)
+  const [selGammes,setSelGammes]=useState(m0.selGammes);
+  const [selMoisArrivee,setSelMoisArrivee]=useState(m0.selMoisArrivee);
+  const [selMoisTests,setSelMoisTests]=useState(m0.selMoisTests);
+  const [selMoisFinProd,setSelMoisFinProd]=useState(m0.selMoisFinProd);
+  const [selMoisDepart,setSelMoisDepart]=useState(m0.selMoisDepart);
+  const [selPJs,setSelPJs]=useState(m0.selPJs);
+  const [selProjets,setSelProjets]=useState(m0.selProjets);
+  const [selPays,setSelPays]=useState(m0.selPays);
+  const [selChefs,setSelChefs]=useState(m0.selChefs);
+  const [onlyDrift,setOnlyDrift]=useState(m0.onlyDrift); // v126 : « En dérive seulement » (départ plus tard que dans le planning initial)
+  const F={selEtats,setSelEtats,selGammes,setSelGammes,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,selPJs,setSelPJs,selProjets,setSelProjets,selPays,setSelPays,selChefs,setSelChefs,onlyDrift,setOnlyDrift};
+  const snap=JSON.stringify(snapOf(F));
+  useEffect(()=>{saveFilters(JSON.parse(snap));},[snap]);
+  // pose d'un coup tous les filtres d'une vue (setsOf)
+  const applyAll=useCallback(v=>{setSelEtats(v.selEtats);setSelGammes(v.selGammes);setSelMoisArrivee(v.selMoisArrivee);setSelMoisTests(v.selMoisTests);setSelMoisFinProd(v.selMoisFinProd);setSelMoisDepart(v.selMoisDepart);setSelPJs(v.selPJs);setSelProjets(v.selProjets);setSelPays(v.selPays);setSelChefs(v.selChefs);setOnlyDrift(v.onlyDrift);},[]);
+  return {...F,applyAll};
 }
 
 // Valeurs proposées dans les filtres (PJ, projets, pays, chefs de projet)

@@ -1408,4 +1408,7 @@ export const RELEASE_CATALOG = [
   { v: "458", t: "Fiche d'un PJ et pages des kits aux briques", items: [
     ["Fiche d'un PJ et kits aux briques", "Onglets, tuiles et ruban communs dans la fiche ; en-têtes de tableau communs dans Achats et Turbines › Production."],
   ] },
+  { v: "459", t: "Liste : filtres retrouvés et vues enregistrées", items: [
+    ["Liste : filtres et vues", "Filtres gardés d'une visite à l'autre, et vues enregistrées sous un nom."],
+  ] },
 ];

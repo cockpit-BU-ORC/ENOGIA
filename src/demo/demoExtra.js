@@ -20,6 +20,9 @@ import { setOwner, setSuperAdmin } from "../roles";
 import { DemandesPage } from "../components/DemandesPage";
 import { KpiQualite } from "../components/KpiQualite";
 import { Briques } from "./Briques";
+import { ListViews } from "../components/ListViews";
+import { useListFilters } from "../listFilters";
+import { activeFilters, snapOf } from "../listViews";
 import { ReleasePopup } from "../components/ReleaseNotes";
 import { RELEASES } from "../releaseNotes";
 import { bilanHtml, colisageHtml } from "../pjDocs";
@@ -97,7 +100,13 @@ const shift = (v, n) => { if (!v) return v; const d = new Date(v); d.setDate(d.g
 const DEMO_INI = Object.fromEntries(DEMO_ROWS.map((r, i) => [r.pj, { ...r, arrivee: shift(r.arrivee, 0), tests: shift(r.tests, (i % 3) * 4), finProd: shift(r.finProd, (i % 3) * 4), depart: shift(r.depart, (i % 2) * 6) }]));
 const Qualite = () => <PjDialogCtx.Provider value={{ testsDoc: DEMO_TESTS }}><KpiQualite rows={DEMO_ROWS.filter(r => r.etat !== "SLOT_LIBRE")} initialByPJ={DEMO_INI} hasInitial onOpenPj={() => {}} /></PjDialogCtx.Provider>;
 
+// v459 : bouton « Vues » de la Liste, avec de vrais filtres en mémoire (rangés sur ce poste, comme dans le site)
+function Vues() { const f = useListFilters(), act = activeFilters(snapOf(f));
+  return <div><ListViews filters={f} apply={f.applyAll} /><Cap>Le bouton « Vues » est dans la barre du haut. Filtres actifs : {act.length ? act.join(", ") : "aucun"}.</Cap>
+    <div style={{ display: "flex", gap: 8 }}><button type="button" onClick={() => f.setOnlyDrift(!f.onlyDrift)} style={{ minHeight: 32 }}>Basculer « en dérive seulement »</button><button type="button" onClick={() => f.setSelPays(f.selPays ? null : new Set(["Italie"]))} style={{ minHeight: 32 }}>Basculer le filtre pays</button></div></div>; }
+
 export const EXTRA_PAGES = [
+  { id: "liste-vues", label: "Liste · vues", Render: Vues, expect: ["Filtres actifs"] }, // v459
   { id: "nouveautes-pop", label: "Nouveautés · fenêtre", Render: () => <ReleasePopup releases={RELEASES.slice(0, 4)} userName="Camille Durand" onClose={() => {}} onGo={() => {}} />, expect: ["quoi de neuf", "C'est compris"] }, // v453
   { id: "briques", label: "Planche des briques", Render: Briques, expect: ["Titre de page", "Boutons", "Filtres", "Tableau", "Carte", "État vide", "Fenêtre", "Message", "Onglets", "Ruban d'étapes"] }, // v451, v458
   { id: "kpi-qualite", label: "Manager · KPI qualité", Render: Qualite, expect: ["Tests réussis du premier coup", "Jalons tenus"] },
