@@ -310,7 +310,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
   // v302 (demandé : « bien séparer les types de stock dans le panneau de gauche ») : une section encadrée par type, titre et pastille de couleur
   // v320 (demandé : « menus déroulants pour gagner de la place ») : chaque section se replie ; état gardé sur ce poste (enogia_nd_fold)
   const Sect = ({ t, n, k, note, children }) => { const open = !fold[t];
-    return <section aria-label={t} style={{ margin: "10px 10px 0", background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
+    return <section aria-label={t} style={{ margin: "10px 10px 0", background: T.card, boxShadow: T.shadowCard, borderRadius: 16, overflow: "hidden" }}>
     <button type="button" aria-expanded={open} onClick={() => flipFold(t)} style={{ display: "flex", alignItems: "center", gap: 7, width: "100%", minHeight: 34, padding: "7px 10px", border: "none", borderBottom: open ? "1px solid " + T.line : "none", background: T.surface, color: T.ink900, cursor: "pointer", fontFamily: T.font, textAlign: "left" }}>
       <span aria-hidden="true" style={{ display: "inline-flex", color: T.ink500, transform: open ? "none" : "rotate(-90deg)", transition: "transform var(--e-dur-micro)" }}><NavIcon name="chevronDown" size={14} /></span>
       <i aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 4, background: k, flexShrink: 0 }} /><b style={{ fontSize: 13, flex: 1 }}>{t}</b><span style={{ fontSize: 12, fontWeight: 500, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{n}</span></button>
@@ -361,7 +361,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
       style={{ width: 32, height: 32, border: "none", borderRadius: 8, background: "transparent", color: T.ink500, cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0, padding: 0 }}><NavIcon name="chevronDown" size={18} /></button>;
     return (
       <article {...(canEdit ? dnd.dropProps("need:" + n.key, p => !!p && p.kind === "need" && p.key !== n.key, p => placeNeed(needs.find(x => x.key === p.key), n)) : {})} className={"enogia-nd-need enogia-nd-row" + (dnd.drag && dnd.drag.kind === "need" && dnd.drag.key === n.key ? " is-lifted" : "")} aria-label={"Besoin n° " + rk + ", " + (n.kind === "sav" ? "SAV " : "ORC ") + n.label}
-        style={{ display: "grid", gridTemplateColumns: "minmax(230px, 280px) 150px minmax(0, 1fr)", borderRadius: 12, minWidth: 0, boxSizing: "border-box", background: T.card, border: "1px solid " + (n.late || badI.length ? T.red600 : T.line), boxShadow: "inset 5px 0 0 " + kindC, overflow: "hidden",
+        style={{ display: "grid", gridTemplateColumns: "minmax(230px, 280px) 150px minmax(0, 1fr)", borderRadius: 16, minWidth: 0, boxSizing: "border-box", background: T.card, border: "none", boxShadow: "inset 5px 0 0 " + kindC + ", " + (n.late || badI.length ? "inset 0 0 0 1.5px " + T.red600 : T.shadowCard), overflow: "hidden",
           outline: dnd.over === "need:" + n.key ? "2px solid " + T.accentInk : "none", outlineOffset: 2 }}>
         <div className="enogia-nd-id" style={{ display: "flex", flexDirection: "column", gap: 6, padding: isOpen ? "12px 10px 12px 18px" : "10px 10px 10px 18px", borderRight: "1px solid " + T.line, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
@@ -433,7 +433,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
   return (<div style={{ display: "flex", flexDirection: "column", gap: 10, "--nd-bg": T.card, "--nd-line": T.line, "--nd-mute": T.ink500, "--nd-ink": T.ink900, "--nd-alt": T.surfaceAlt, "--nd-font": T.font }}>
     {rankPick && <RankPicker n={rankPick.n} at={rankPick.r} list={[...needs].sort((p, q) => rankOf.get(p.key) - rankOf.get(q.key))} rankOf={rankOf} onPlace={m => placeNeed(rankPick.n, m)} onClose={() => setRankPick(null)} />}
     <style>{NEEDS_CSS}</style>
-    <div className="enogia-nd-app" style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden", display: "grid", gridTemplateColumns: "260px minmax(0,1fr)", height: "min(80vh, 940px)" }}>
+    <div className="enogia-nd-app" style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, overflow: "hidden", display: "grid", gridTemplateColumns: "260px minmax(0,1fr)", height: "min(80vh, 940px)" }}>
       <aside className="enogia-nd-stock" data-open={drawer ? "1" : "0"} aria-label="Stock de la production turbines" style={{ background: T.surface, borderRight: "1px solid " + T.line, overflowY: "auto" }}>
         <div style={{ position: "sticky", top: 0, zIndex: 2, background: T.surface, padding: "10px 12px 6px", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 1px 0 " + T.line }}>
           <b style={{ fontSize: 13, flex: 1 }}>Stock de la production</b>
@@ -478,7 +478,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
               {card(n)}</React.Fragment>; })}
           {!shown.length && <div style={{ gridColumn: "1 / -1", padding: 30, textAlign: "center", color: T.ink500, fontSize: FZ.sm }}>{needs.length ? "Tout est installé : les besoins terminés sont dans « Besoins validés »." : "Aucun PJ en cours avec une turbine, ni besoin SAV."}</div>}
         </div>
-        {validL.length > 0 && <details className="enogia-nd-valid" style={{ margin: "0 12px 16px", background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
+        {validL.length > 0 && <details className="enogia-nd-valid" style={{ margin: "0 12px 16px", background: T.card, boxShadow: T.shadowCard, borderRadius: 16, overflow: "hidden" }}>
           <summary style={{ cursor: "pointer", padding: "10px 12px", display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 600, color: T.ink900, minHeight: 44, boxSizing: "border-box" }}>
             <NavIcon name="chevronDown" size={14} />Besoins validés <span style={{ fontWeight: 500, fontSize: 13, color: T.ink500 }}>· {validL.length}, turbines installées</span></summary>
           {(() => { let lm = ""; return validL.map(n => { const d = instOf(n), m = d.slice(0, 7), hd = m !== lm; lm = m;

@@ -340,7 +340,8 @@ function phaseColors() {
 }
 
 /* ---------- Petits éléments communs ---------- */
-const card = () => ({ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "12px 14px", minWidth: 0, boxSizing: "border-box" });
+// V502 (forme de l'accueil) : carte douce — rayon 20, ombre légère, sans contour
+const card = () => ({ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "16px 18px", minWidth: 0, boxSizing: "border-box" });
 const btn = (kind) => ({ border: kind === "primary" ? "1px solid " + T.ink900 : "1px solid " + (kind === "danger" ? T.red500 : T.line), background: kind === "primary" ? T.ink900 : T.card, color: kind === "primary" ? T.card : kind === "danger" ? T.red500 : T.ink700, borderRadius: 8, padding: "4px 10px", minHeight: 28, fontSize: FZF.xs, fontWeight: 700, cursor: "pointer", fontFamily: T.font, whiteSpace: "nowrap" });
 const H2 = ({ children, sub, right }) => (<div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", margin: "4px 0 8px" }}>
   <h2 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: FZF.lg, fontWeight: 600, color: T.ink900 }}>{children}</h2>

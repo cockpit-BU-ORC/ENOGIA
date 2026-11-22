@@ -1538,4 +1538,7 @@ export const RELEASE_CATALOG = [
   { v: "501", t: "Gantt et Calendrier : cartes douces", items: [
     ["Gantt et Calendrier", "Posés dans une carte douce."],
   ] },
+  { v: "502", t: "Passport ORC et Turbines : cartes douces", items: [
+    ["Passport et Turbines", "Cartes douces sur le Passport ORC, les Besoins et la Production turbines."],
+  ] },
 ];

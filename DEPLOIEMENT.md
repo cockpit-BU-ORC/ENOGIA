@@ -4135,3 +4135,13 @@ Demandé : « Calendrier et Gantt » (suite des pages).
 - `GanttView.js`, `CalendarView.js` : le conteneur de la vue passe en carte douce (rayon 20, `T.shadowCard`, sans contour ni liseré `stripeBg`) ; fond intérieur inchangé (`T.surface`), barres, grilles et légendes inchangées. La vue Mois (`CalendarMonth`) est à l'intérieur de la même carte.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : Gantt (clair), Calendrier semaine et mois (sombre). Non vu au téléphone.
 - Fichiers : src/components/GanttView.js, src/components/CalendarView.js.
+
+## V502 — Passport ORC et Turbines : cartes douces
+
+Demandé : « Passport et Turbines » (suite des pages).
+
+- `MachinePassport.js` : le cadre du passeport (liste + livre) en carte douce (rayon 20, `T.shadowCard`, sans contour).
+- `TurbinesHub.js` (Besoins ORC et SAV) : l'appli, les blocs du stock et « Besoins clos » en cartes douces ; chaque carte de besoin garde son liseré de couleur à gauche, perd son contour et prend l'ombre légère, ou un liseré rouge de 1,5 px si elle est en retard ou incomplète ; rayon 16.
+- `ProdTurbines.js` (page du kit de Jérémie) : `card()` = carte douce (rayon 20, ombre, marges 16 / 18) ; rien d'importé. Kit régénéré (`npm run kit:jeremie`) : à renvoyer à Jérémie.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : Besoins (clair), Production (sombre), Passport ORC (sombre). Non vu au téléphone.
+- Fichiers : src/components/MachinePassport.js, TurbinesHub.js, ProdTurbines.js.

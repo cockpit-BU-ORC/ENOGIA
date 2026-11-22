@@ -61,7 +61,7 @@ function PassportView({ data, doc, api, canEdit, authorName, prodDoc, achatsDoc,
   const late = useMemo(() => { const m = new Set(); rows.forEach(r => { try { if (lateAchat(achatsDoc, r.pj)) m.add(r.pj); } catch (e) { /* donnée inattendue : ignorée */ } }); return m; }, [rows, achatsDoc]);
   const r = list.find(x => x.pj === sel) || list[0] || null;
   if (!rows.length) return <div style={{ color: T.ink500 }}>Aucune machine dans le planning.</div>;
-  return <div className="enogia-pp" style={{ display: "grid", gridTemplateColumns: "minmax(190px, 210px) minmax(0, 1fr)", gap: 0, background: T.card, border: "1px solid " + T.line, borderRadius: 12, minHeight: 480 }}>
+  return <div className="enogia-pp" style={{ display: "grid", gridTemplateColumns: "minmax(190px, 210px) minmax(0, 1fr)", gap: 0, background: T.card, boxShadow: T.shadowCard, borderRadius: 20, minHeight: 480 }}>
     <nav aria-label="Machines" style={{ borderRight: "1px solid " + T.line, padding: 8, display: "flex", flexDirection: "column", gap: 2, maxHeight: "calc(100dvh - 160px)", overflow: "auto", position: "sticky", top: 64, alignSelf: "start" }}>
       <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="PJ, client, S/N" aria-label="Rechercher une machine" style={{ ...field(), width: "100%", marginBottom: 4 }} />
       <div style={{ marginBottom: 4 }}><Segmented label="Machines" value={scope} onChange={setScope} options={[["open", "En cours"], ["ship", "Expédiées"], ...(old.length ? [["old", "Avant l'ordo"]] : [])]} /></div>

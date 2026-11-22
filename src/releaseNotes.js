@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v502",
+    date: "2026-11-22",
+    title: "V502 : Passport ORC et Turbines : cartes douces",
+    items: [
+      { t: "Passport ORC", d: "Le passeport est posé dans une carte douce, comme les cadrans de l'accueil." },
+      { t: "Turbines", d: "Besoins ORC et SAV : l'appli, les blocs du stock et les cartes de besoin passent en cartes douces (liseré rouge gardé pour un besoin en retard). Production : toutes les cartes passent en cartes douces." },
+    ],
+  },
+  {
     id: "2026-11-v501",
     date: "2026-11-22",
     title: "V501 : Gantt et Calendrier : cartes douces",
