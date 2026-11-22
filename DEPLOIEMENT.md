@@ -4052,3 +4052,18 @@ Demandé : « go cadran DAF et prendre les données de Cash in, l'état au banc 
 - Vu à l'écran dans la galerie : vue DAF (clair et sombre, tous les cadrans Cash in), « Au banc et cette semaine » avec un testeur au banc (barre test par test, « j 2 / 4 »). Non vu au téléphone.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/RoleHome.js, src/components/HomeView.js, src/demo/demoPages.js, src/demo/demoData.js.
+
+## V495 — Demandes : la forme des cadrans de l'accueil
+
+Demandé : porter la forme de l'accueil sur le reste du site, en commençant par une page ; maquette `maquettes-design/v495-demandes.html` validée (« go »).
+
+- `DemandesPage.js` :
+  - titre de page par `PageHead` (« Demandes », trait or) — la page n'en avait pas (règle V382) ;
+  - `Volet` = carte douce (rayon 20, `T.shadowCard`, court repère de couleur), icône ronde et compteur en tête ; intitulés de groupe suivis d'un filet ;
+  - `DueChip` en tête de ligne : « +N jours » en rouge, date (encre aujourd'hui, orange demain, gris ensuite), horloge sans échéance, ✓ / ✕ pour une demande close ;
+  - visage (`Avatar`) de la personne qui demande ou à qui l'on a demandé ; « Prise », « Vue » en vert, « Pas encore vue » en orange ;
+  - actions : « Fait » en bouton plein arrondi, « Relancer » plein quand la demande est en retard, « Je m'en occupe » / « Ouvrir la RAI » discrets (`e-dem-sec`), « Refuser » / « Annuler » en croix (`IconBtn`, étiquetés) ; lignes sans filet, fond au survol ;
+  - trois pastilles en haut (on me demande, en retard, j'ai demandé).
+- `styles.css` : `e-dem-row` (survol), `e-dem-sec`, `e-dem-grp` ; l'ancienne règle de grille des lignes sur écran étroit est retirée (la ligne passe à la ligne d'elle-même).
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : ordinateur clair, téléphone (375 px) sombre, sans débordement.
+- Fichiers : src/components/DemandesPage.js, src/styles.css.

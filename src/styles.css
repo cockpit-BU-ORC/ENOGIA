@@ -1107,8 +1107,6 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 /* v440 : page Demandes — un volet sous l'autre et boutons sous le texte sur écran étroit */
 @media (max-width: 760px) {
   .e-dem-two { grid-template-columns: minmax(0, 1fr) !important; }
-  .e-dem-row { grid-template-columns: auto minmax(0, 1fr) !important; }
-  .e-dem-row .e-dem-acts { grid-column: 1 / -1; justify-content: flex-start !important; }
 }
 
 /* v449 (maquette v450, réponse 4c : « je ne remarque pas de changement ») : mouvement « net » — une page arrive en 260 ms avec 16 px de
@@ -1176,3 +1174,10 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .e-seg { transform-origin: left center; animation: eSegIn .4s var(--e-ease) backwards; animation-delay: .15s; }
 @keyframes eSegIn { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .e-seg { animation: none; } }
+/* v495 : page Demandes — ligne douce au survol, actions secondaires discrètes, filet après l'intitulé de groupe */
+.e-dem-row { transition: background-color var(--e-dur-menu) ease; }
+.e-dem-row:hover, .e-dem-row:focus-within { background: var(--e-surface-alt, rgba(128,138,150,.10)); }
+.e-dem-sec { opacity: .75; transition: opacity var(--e-dur-menu) ease; }
+.e-dem-row:hover .e-dem-sec, .e-dem-row:focus-within .e-dem-sec, .e-dem-sec:focus-visible { opacity: 1; }
+.e-dem-grp::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .14; }
+@media (hover: none) { .e-dem-sec { opacity: 1; } }

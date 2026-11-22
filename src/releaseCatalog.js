@@ -1516,4 +1516,7 @@ export const RELEASE_CATALOG = [
   { v: "494", t: "Accueil : cadrans DAF vérifiés et retouchés", items: [
     ["Accueil : cadrans DAF", "Avancement des projets, À encaisser, Cash in du mois et Prochains départs retouchés."],
   ] },
+  { v: "495", t: "Demandes : la forme des cadrans de l'accueil", items: [
+    ["Demandes : forme de l'accueil", "Deux cadrans, repère en tête de ligne, visages, « Fait » en bouton plein, pastilles de chiffres."],
+  ] },
 ];

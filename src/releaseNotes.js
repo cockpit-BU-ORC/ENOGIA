@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v495",
+    date: "2026-11-22",
+    title: "V495 : Demandes : la forme des cadrans de l'accueil",
+    items: [
+      { t: "Demandes", d: "La page Demandes prend la forme de l'accueil : deux cadrans « On me demande » et « J'ai demandé », un repère en tête de chaque ligne (jours de retard en rouge, date en noir pour aujourd'hui, en orange pour demain), le visage de la personne, « Fait » en seul bouton plein et « Refuser » / « Annuler » en croix. Trois pastilles en haut : on me demande, en retard, j'ai demandé." },
+    ],
+  },
+  {
     id: "2026-11-v494",
     date: "2026-11-22",
     title: "V494 : Accueil : cadrans DAF vérifiés et retouchés",
