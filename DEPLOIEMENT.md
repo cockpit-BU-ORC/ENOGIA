@@ -4096,3 +4096,15 @@ Demandé : « Tests » (suite des V495-V496).
 - `DemandesPage.js` : retrait du `PageHead` ajouté en V495 — App pose déjà le titre de chaque page (doublon, invisible seulement dans la galerie).
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : vue par semaine (clair), téléphone 375 px (sombre). La galerie n'a pas de résultat de moins de 14 jours : les lignes de « Derniers résultats » ne sont pas vues. Par testeur, Catalogue, Checklists et la fiche de tests ne changent pas.
 - Fichiers : src/components/TestsTab.js, src/components/DemandesPage.js.
+
+## V498 — Achats / Appro : la forme des cadrans de l'accueil
+
+Demandé : « Achats » (suite des V495-V497).
+
+- `Achats.js` (page du kit Achats : rien d'importé en plus de React, theme, PageHead, NavIcon) :
+  - `CARD()` = carte douce (rayon 20, `T.shadowCard`, sans contour, marges 16 / 18) : toutes les cartes de la page suivent ;
+  - `leadTag(k)` (nouveau, local au kit) : étiquette en tête de ligne ; liste des fiches machine — retards (rouge), à configurer (orange) ou nombre de lignes (gris), avec le texte complet pour les lecteurs d'écran ; lignes de 52 px, arrondies ;
+  - vues Cartes et Par scope : ombre au lieu du contour, rayon 14 ; liseré rouge (1,5 px) si la ligne est à configurer ou en retard, liseré encre (2 px) sur le scope choisi.
+- Kit régénéré (`npm run kit:achats`) : à renvoyer au Claude du responsable achats.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Projets › Tableau et Par scope, clair). Les autres sous-pages (Synthèse, PO, Fournisseurs…) suivent `CARD()` sans autre changement.
+- Fichiers : src/components/Achats.js.

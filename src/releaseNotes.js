@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v498",
+    date: "2026-11-22",
+    title: "V498 : Achats / Appro : la forme des cadrans de l'accueil",
+    items: [
+      { t: "Achats / Appro", d: "Les blocs de la page Achats deviennent des cartes douces. Dans la liste des fiches machine, chaque fiche a un repère en tête : le nombre de lignes en retard (rouge), à configurer (orange) ou de lignes (gris). Les cartes des vues Cartes et Par scope perdent leur contour au profit d'une ombre légère, avec un liseré rouge si quelque chose manque." },
+    ],
+  },
+  {
     id: "2026-11-v497",
     date: "2026-11-22",
     title: "V497 : Tests : la forme des cadrans de l'accueil",

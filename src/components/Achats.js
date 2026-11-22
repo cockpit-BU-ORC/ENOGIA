@@ -192,7 +192,10 @@ const TONE = () => ({
 });
 
 /* ---------- Petits composants ---------- */
-const CARD = () => ({ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "12px 14px", boxSizing: "border-box" });
+// V498 (forme de l'accueil) : carte douce — rayon 20, ombre légère, sans contour
+const CARD = () => ({ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "16px 18px", boxSizing: "border-box" });
+// V498 : étiquette en tête de ligne (chiffre + unité), rouge si mauvais, orange si vigilance, gris sinon
+const leadTag = k => ({ width: 58, height: 40, flexShrink: 0, borderRadius: 10, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontFamily: T.fontDisplay, fontSize: 17, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums", background: k === "bad" ? T.red100 : k === "warn" ? T.amber100 : T.surfaceAlt, color: k === "bad" ? T.red600 : k === "warn" ? T.amber600 : T.ink700 });
 const BACKDROP = { position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 };
 const btn = primary => ({ minHeight: 30, padding: "0 12px", borderRadius: 8, border: "1px solid " + (primary ? T.ink900 : T.line), background: primary ? T.ink900 : T.card, color: primary ? T.card : T.ink700, fontFamily: T.font, fontSize: FZF.sm, fontWeight: 700, cursor: "pointer" });
 const sbtn = () => ({ ...btn(false), minHeight: 26, padding: "0 8px", fontSize: FZF.xs });
@@ -1128,8 +1131,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       {n1.map(l => { const s = l.st, bad = l.manque.length > 0, Tag = canEdit ? "button" : "div";
         return (<Tag key={l.id} {...(canEdit ? { type: "button", onClick: () => openLine(l, fiche, null) } : {})}
           aria-label={canEdit ? "Modifier " + (l.famEff || "la ligne") + (l.desEff ? ", " + l.desEff : "") : undefined}
-          style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 12, minHeight: 128, boxSizing: "border-box",
-            border: "1px solid " + (bad ? T.red600 : T.line), background: bad ? T.red100 : T.card, cursor: canEdit ? "pointer" : "default", fontFamily: T.font, color: T.ink900 }}>
+          style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 14, minHeight: 128, boxSizing: "border-box",
+            border: "none", boxShadow: bad ? "inset 0 0 0 1.5px " + T.red600 : T.shadowCard, background: bad ? T.red100 : T.card, cursor: canEdit ? "pointer" : "default", fontFamily: T.font, color: T.ink900 }}>
           <span style={{ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 700, lineHeight: 1.2 }}>{l.famEff || "Sans scope"}</span>
           <span style={{ fontSize: FZF.xs, color: bad ? T.ink700 : T.ink500, lineHeight: 1.35 }}>{l.desEff || (l.refEff ? l.refEff : "Référence non attribuée")}</span>
           <span style={{ flex: 1 }} />
@@ -1253,8 +1256,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))", gap: 10 }}>
         {scopes.map(k => { const L = parScope[k], r = resume(L), refs = refsOf(L), on = sel === k, bad = r.retard > 0 || r.vide > 0;
           return (<button key={k} type="button" aria-expanded={on} aria-controls="achats-scope-detail" onClick={() => { setScSel(on ? "" : k); setScRefOuv({}); }}
-            style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 12, minHeight: 128, boxSizing: "border-box",
-              border: "1px solid " + (on ? T.ink900 : bad ? T.red600 : T.line), background: on ? T.surfaceAlt : T.card, cursor: "pointer", fontFamily: T.font, color: T.ink900 }}>
+            style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 14, minHeight: 128, boxSizing: "border-box",
+              border: "none", boxShadow: on ? "inset 0 0 0 2px " + T.ink900 : bad ? "inset 0 0 0 1.5px " + T.red600 : T.shadowCard, background: on ? T.surfaceAlt : T.card, cursor: "pointer", fontFamily: T.font, color: T.ink900 }}>
             <span style={{ display: "flex", alignItems: "baseline", gap: 8, width: "100%" }}>
               <span style={{ flex: 1, minWidth: 0, fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 700, lineHeight: 1.2 }}>{k}</span>
               <span style={{ fontSize: FZF.xs, fontWeight: 600, color: T.ink500 }}>{nivOf(k)}</span></span>
@@ -1313,20 +1316,21 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
     </div>
 
     {tab === "projets" && <div style={{ display: "grid", gridTemplateColumns: "minmax(210px,260px) minmax(0,1fr)", gap: 12, alignItems: "start" }}>
-      <nav aria-label="Fiches machine" style={{ ...CARD(), padding: 6, maxHeight: "75vh", overflow: "auto" }}>
+      <nav aria-label="Fiches machine" style={{ ...CARD(), padding: 10, maxHeight: "75vh", overflow: "auto" }}>
         <input type="search" placeholder="Rechercher" aria-label="Rechercher une machine ou un projet" value={qFiche} onChange={e => setQFiche(e.target.value)} style={{ ...field(), marginBottom: 6 }} />
         {nDiff > 0 && <div role="note" style={{ background: T.amber100, color: T.amber600, borderRadius: 8, padding: "6px 8px", fontSize: FZF.xs, fontWeight: 700, marginBottom: 6, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <NavIcon name="warning" size={13} />{nDiff} fiche(s) avec une arrivée différente de l'ordo
           <button type="button" aria-pressed={seulDiff} style={{ ...sbtn(), minHeight: 24, marginLeft: "auto" }} onClick={() => setSeulDiff(x => !x)}>{seulDiff ? "Tout voir" : "Voir"}</button></div>}
         {fichesF.map(f => { const L = linesByFiche[f.id] || [], bad = L.filter(l => l.st.k === "late" || l.st.k === "nc").length, cfg = L.filter(l => !l.parentId && l.manque.length).length, on = cur && cur.id === f.id; return (
-          <button key={f.id} type="button" onClick={() => { setFicheSel(f.id); setDeverr(false); }} aria-current={on ? "true" : undefined} style={{ display: "flex", width: "100%", alignItems: "center", gap: 8, border: "none", borderRadius: 8, padding: "6px 8px", minHeight: 36, background: on ? T.surfaceAlt : "transparent", cursor: "pointer", textAlign: "left", fontFamily: T.font, color: T.ink900 }}>
+          <button key={f.id} type="button" onClick={() => { setFicheSel(f.id); setDeverr(false); }} aria-current={on ? "true" : undefined} style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, border: "none", borderRadius: 12, padding: "6px", minHeight: 52, background: on ? T.surfaceAlt : "transparent", cursor: "pointer", textAlign: "left", fontFamily: T.font, color: T.ink900 }}>
+            <span aria-hidden="true" style={leadTag(bad ? "bad" : cfg ? "warn" : "")}>{bad || cfg || L.length || "—"}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>{bad ? "retard" : cfg ? "à conf." : "lignes"}</span></span>
             <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontFamily: T.fontMono, fontSize: FZF.sm }}>{f.machine}</b>
               <span style={{ display: "block", fontSize: FZF.xs, color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[f.modeleEff, "arrivée " + fd(f.dateDebutEff), f.verrou && "verrouillée"].filter(Boolean).join(" · ")}</span>
               {f.horsOrdo && <span style={{ display: "block", fontSize: FZF.xs, color: T.red600, fontWeight: 700 }}>N° machine absent de l'ordo</span>}
               {f.config && f.config.statut !== "finalisee" && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 700 }}>Configuration en brouillon</span>}
               {aPreciser(f).length > 0 && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 700 }}>Options à préciser ({aPreciser(f).length})</span>}
               {f.ecartOrdo !== 0 && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>≠ ordo ({(f.ecartOrdo > 0 ? "+" : "") + f.ecartOrdo} j)</span>}</span>
-            <span style={{ fontSize: FZF.xs, color: bad || cfg ? T.red600 : T.ink500, fontWeight: 700, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{bad ? bad + " en retard" : cfg ? cfg + " à configurer" : L.length ? L.length + " l." : "—"}</span>
+            <span className="sr-only" style={SR}>{bad ? bad + " en retard" : cfg ? cfg + " à configurer" : L.length + " lignes"}</span>
           </button>); })}
         {!fiches.length && <div style={{ padding: 10, color: T.ink500, fontSize: FZF.sm }}>Aucune fiche. Créez une fiche par machine avec « ＋ Fiche machine ».</div>}
         {fiches.length > 0 && !fichesF.length && <div style={{ padding: 10, color: T.ink500, fontSize: FZF.sm }}>Aucune fiche ne correspond.</div>}

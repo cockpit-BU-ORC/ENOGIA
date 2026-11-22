@@ -1525,4 +1525,7 @@ export const RELEASE_CATALOG = [
   { v: "497", t: "Tests : la forme des cadrans de l'accueil", items: [
     ["Tests : forme de l'accueil", "Bancs en cartes douces, date en tête des machines à suivre, ✓ / ✕ des résultats."],
   ] },
+  { v: "498", t: "Achats / Appro : la forme des cadrans de l'accueil", items: [
+    ["Achats : forme de l'accueil", "Cartes douces, repère en tête des fiches machine."],
+  ] },
 ];
