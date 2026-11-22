@@ -3804,3 +3804,13 @@ Proposé à Gabriel, accepté (« Oui, renomme »).
 - Les identifiants des pages ne changent pas : aucun droit ni réglage à refaire.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (page des accès) ; le vrai menu n'a pas été essayé.
 - Fichiers : src/App.js, src/access.js, src/components/AccessPage.js, ManagerPanel.js, UsagePanel.js, src/demo/demoPages.js, MenuIcones.js, MenuVerre.js.
+
+## V475 — Menu : Finance, KPI, quatre icônes
+
+Demandé : « change le logo pour les tests, les turbines, le cash in = finance, juste KPI ».
+
+- Noms : « Cash in » (V474) redevient **« Finance »** ; « KPI et retards » (V474) devient **« KPI »** — menu (`App.js`), liste des pages des accès (`access.js`), recherche du Manager (`ManagerPanel.js`). « Personnes et accès » reste.
+- Icônes (`scripts/gen-icons.js`, `iconPaths.js` régénéré, 60 icônes) : Tests = manomètre (`Gauge`), Turbines = roue à aubes (`Pinwheel`), Finance = pièces (`Coins`, nouvelle clé `navFinance`), KPI = barres (`ChartBar`).
+- Galerie, page « Menu · icônes proposées » (`demo/MenuIcones.js`) : sept candidates numérotées pour chacune de ces quatre entrées, en trait fin et en plein ; la première de chaque ligne est celle du menu. `demo/iconSets.js` régénéré avec ces candidates.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (page des icônes) ; le vrai menu n'a pas été essayé.
+- Fichiers : src/App.js, src/access.js, src/iconPaths.js, scripts/gen-icons.js, src/components/ManagerPanel.js, src/demo/MenuIcones.js, iconSets.js, MenuVerre.js, demoPages.js.

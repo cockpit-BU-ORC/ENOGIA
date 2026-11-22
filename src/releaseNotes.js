@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v475",
+    date: "2026-11-22",
+    title: "V475 : Menu : Finance, KPI et quatre nouvelles icônes",
+    items: [
+      { t: "Menu", d: "L'entrée du Cash in s'appelle de nouveau « Finance », et « KPI et retards » devient « KPI ». Quatre icônes changent : un manomètre pour les Tests, une roue à aubes pour les Turbines, des pièces pour la Finance, des barres pour les KPI." },
+    ],
+  },
+  {
     id: "2026-11-v474",
     date: "2026-11-22",
     title: "V474 : Menu : trois entrées renommées",

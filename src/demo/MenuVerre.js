@@ -8,7 +8,7 @@ import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 
 const TREE = [["", [["home", "Accueil"]]],
   ["Opérations", [["navPlanning", "Planning", ["Liste", "Gantt", "Calendrier", "Modifications"]], ["navTests", "Tests"], ["navTurbines", "Turbines"], ["navSav", "SAV / MES", ["Tickets", "Interventions", "Planning des équipes", "Disponibilités", "Parc", "KPI", "Compétences"]], ["comments", "Commentaires"], ["navDemandes", "Demandes · 3"]]],
-  ["Gestion", [["navProjets", "Projets"], ["passport", "Passport ORC"], ["euro", "Cash in"], ["navPilotage", "KPI et retards"]]],
+  ["Gestion", [["navProjets", "Projets"], ["passport", "Passport ORC"], ["navFinance", "Finance"], ["navPilotage", "KPI"]]],
   ["Administration", [["navAcces", "Personnes et accès"], ["navReglages", "Réglages"]]]];
 
 export function MenuVerre() {

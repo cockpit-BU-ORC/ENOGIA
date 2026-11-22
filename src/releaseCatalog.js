@@ -1456,4 +1456,7 @@ export const RELEASE_CATALOG = [
   { v: "474", t: "Menu : trois entrées renommées", items: [
     ["Noms du menu", "Cash in, KPI et retards, Personnes et accès."],
   ] },
+  { v: "475", t: "Menu : Finance, KPI et quatre nouvelles icônes", items: [
+    ["Menu : Finance et KPI", "Noms Finance et KPI ; nouvelles icônes Tests, Turbines, Finance, KPI."],
+  ] },
 ];

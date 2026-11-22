@@ -390,7 +390,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const goSub=(top,id)=>()=>{if(top==="derives"){setTab("derives");setKpiTab(id);}else setTab(id);};
   const entry=(id,label,icon,hint,extra)=>{const subs=SUBS[id]?SUBS[id].map(([sid,sl])=>({id:sid,label:sl,go:goSub(id,sid)})):null;return{id,label,icon,hint,subs,go:subs?subs[0].go:()=>setTab(id),...(extra||{})};};
   const navGroups=[
-    {label:"KPI et retards",entries:[...(kpi?[entry("derives","KPI","chart","synthèse dérives charge avancement",{lock:true})]:[]),entry("retards","Retards","warning","délais allocation")]},
+    {label:"KPI",entries:[...(kpi?[entry("derives","KPI","chart","synthèse dérives charge avancement",{lock:true})]:[]),entry("retards","Retards","warning","délais allocation")]},
     {label:"Projets",entries:[entry("fiche","Fiches projet","list","pj commentaires dates point hebdo semaine"),entry("orc","Passport ORC","passport","n° de série statut état chef pays présence client nobo",{go:()=>setTab("serie")})]},
     ...(cal||me?[{label:"Réglages",entries:[...(me?[entry("reglages","Personnes et accès","lock","personnes rôles accès",{lock:true})]:[]),entry("site","Réglages","settings","fermetures de l'atelier vacances nouveautés vidéo version",{lock:true,...(me?{}:{go:()=>setTab("vacances")})})]}]:[]),
   ];
