@@ -4067,3 +4067,19 @@ Demandé : porter la forme de l'accueil sur le reste du site, en commençant par
 - `styles.css` : `e-dem-row` (survol), `e-dem-sec`, `e-dem-grp` ; l'ancienne règle de grille des lignes sur écran étroit est retirée (la ligne passe à la ligne d'elle-même).
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : ordinateur clair, téléphone (375 px) sombre, sans débordement.
 - Fichiers : src/components/DemandesPage.js, src/styles.css.
+
+## V496 — SAV / MES : la forme des cadrans de l'accueil
+
+Demandé : « SAV » (suite de la V495 : même forme page par page).
+
+- `src/components/leadChips.js` (nouveau) : `toneOf`, `LeadChip`, `ChipUnit`, `DateChip`, `IconChip` — étiquettes de tête de ligne communes ; `RoleHome.js` les importe (définitions locales retirées).
+- `SharedUI.js` : `Panel` gagne `soft` (carte douce : rayon 20, `T.shadowCard`, sans contour ; marge du titre quand `pad={0}`) et `icon` (icône ronde devant le titre). Sans `soft`, rien ne change ailleurs.
+- `SavPage.js` :
+  - chiffres du haut : tuiles (icône ronde teintée quand le chiffre demande une action, chiffre, libellé) ;
+  - tous les blocs en `Panel soft` (Tickets et Interventions avec icône) ; planning en carte douce ;
+  - Tickets : colonne « Depuis » en tête avec l'âge en jours (rouge priorité haute, orange moyenne, vert si clos), responsable avec son visage, n° de ticket en dernière colonne ;
+  - Interventions : colonne « Dates » en tête (date de début, encre aujourd'hui, orange sous 7 jours, « à planifier » sinon), n° en fin de ligne ;
+  - Planning : demandes des chefs de projet, à planifier, mes demandes avec la date en tête, lignes sans filet (`e-dem-row`).
+- `styles.css` : `tbody tr` reçoit `border-left-width: 0` — la règle de la V165 (liseré de la Liste) donnait un trait sombre de 3 px à gauche des lignes des autres tableaux.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : Tickets, Interventions, Planning (clair), Tickets au téléphone (375 px, sombre). Compétences, Parc, KPI et Disponibilités : cartes douces seulement, non regardées une à une.
+- Fichiers : src/components/leadChips.js, SharedUI.js, SavPage.js, RoleHome.js, src/styles.css.

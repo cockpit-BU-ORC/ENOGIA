@@ -7,6 +7,7 @@ import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, Co
 import { buildFeed, whenTxt } from "../liveFeed"; // v418 : fil « En direct »
 import { AdvanceCtx, exportAdvanceXlsx } from "../advanceCtx"; // v426 : export de l'avancement pour le DAF
 import { NavIcon, tableTh, tileBtn, AnimatedNumber } from "./SharedUI";
+import { toneOf, LeadChip, DateChip, IconChip } from "./leadChips"; // v496 : étiquettes communes
 import { planOf, catalogOf, activeSections, progressOf, effRange, isForced, testersOf, findConflicts } from "../testPlan";
 import { turbineStatus } from "../turbines";
 import { blockOn } from "../profiles";
@@ -176,17 +177,12 @@ const isoWeek = d => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate(
 const feedTone = tone => ({ ok: [T.emerald100, T.emerald600], bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], info: [T.info100, T.info600] }[tone] || [T.surfaceAlt, T.ink700]);
 // fil en direct : un événement arrivé pendant qu'on regarde s'éclaire une fois (300 ms)
 // v489-v490 : étiquette en tête de ligne (écart, compte à rebours) et ligne d'accueil qui la porte
-const toneOf = k => ({ bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], ok: [T.emerald100, T.emerald600], ink: [T.ink900, T.card] }[k] || [T.surfaceAlt, T.ink700]);
-const LeadChip = ({ tone, children, col }) => { const [bg, ink] = toneOf(tone); return <span style={{ width: 58, height: col ? 40 : 34, flexShrink: 0, borderRadius: 10, display: "inline-flex", flexDirection: col ? "column" : "row", alignItems: "center", justifyContent: "center", gap: col ? 1 : 2, background: bg, color: ink, fontFamily: T.fontDisplay, fontSize: 17, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{children}</span>; };
 const LeadRow = ({ lead, pj, main, right, rightTone, onClick, label }) => <button type="button" onClick={onClick} aria-label={label} className="enogia-homeline"
   style={{ all: "unset", position: "relative", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: 4, borderRadius: 10, fontFamily: T.font }}>
   {lead}{pj && <PjPlate pj={pj} />}<span style={{ fontSize: 13, color: T.ink700, minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{main}</span>
   {right}</button>;
 // v492 : étiquette de date (quantième + mois) et mini-frise de l'étape (une case par poste de la ligne d'atelier)
-const DateChip = ({ d, tone }) => { const x = new Date(String(d).slice(0, 10) + "T12:00:00"); if (isNaN(x)) return <LeadChip>—</LeadChip>;
-  return <LeadChip tone={tone} col>{x.getDate()}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>{x.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span></LeadChip>; };
 const StageMini = ({ etat }) => { const k = stationOf(etat), c = etatBar(etat); return <span aria-hidden="true" style={{ display: "flex", gap: 2, width: 64, flexShrink: 0 }}>{LINE_STATIONS.map((st, i) => <i key={st.id} style={{ flex: 1, height: 6, borderRadius: 2, background: i <= k ? c : T.line }} />)}</span>; };
-const IconChip = ({ icon, tone }) => <LeadChip tone={tone}><NavIcon name={icon} size={18} /></LeadChip>;
 function LiveFeed({ events, onOpenPj, max, today }) {
   const seen = React.useRef(null); if (seen.current == null) seen.current = new Set(events.map(e => e.id));
   const fresh = id => !seen.current.has(id);

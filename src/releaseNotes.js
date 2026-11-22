@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v496",
+    date: "2026-11-22",
+    title: "V496 : SAV / MES : la forme des cadrans de l'accueil",
+    items: [
+      { t: "SAV / MES", d: "Le SAV prend la forme de l'accueil : chiffres du haut en tuiles avec icône, blocs en cartes douces, âge du ticket en tête de ligne (rouge en priorité haute, orange en moyenne), date de l'intervention en tête de ligne (orange sous 7 jours), demandes des chefs de projet et interventions à planifier avec leur date en tête. Le trait sombre qui apparaissait à gauche des lignes de certains tableaux a disparu." },
+    ],
+  },
+  {
     id: "2026-11-v495",
     date: "2026-11-22",
     title: "V495 : Demandes : la forme des cadrans de l'accueil",

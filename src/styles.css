@@ -235,7 +235,7 @@ tr:hover .enogia-rowact, tr:focus-within .enogia-rowact, .enogia-rowact[aria-exp
 .enogia-nav-ind .enogia-nav-btn[aria-current="page"]::before { width:4px; top:8px; bottom:8px; }
 .enogia-nav-ind button:focus-visible { outline: 2px solid #F3C35B !important; outline-offset: 2px; }
 /* Lignes de la liste : le liseré d'état apparaît au survol (couleur posée par la ligne) */
-tbody tr { border-left-style: solid; }
+tbody tr { border-left-style: solid; border-left-width: 0; } /* v496 : largeur nulle par défaut — sans elle, les tableaux sans liseré (SAV…) montraient un trait sombre de 3 px */
 /* Mode présentation (téléviseur / projection) : on retire les gestes de souris, qui n'ont pas de sens à l'écran */
 body.enogia-present .enogia-rowact, body.enogia-present .enogia-ui-edit { display:none !important; }
 body.enogia-present tbody td { font-size: 1.08em; }

@@ -1519,4 +1519,7 @@ export const RELEASE_CATALOG = [
   { v: "495", t: "Demandes : la forme des cadrans de l'accueil", items: [
     ["Demandes : forme de l'accueil", "Deux cadrans, repère en tête de ligne, visages, « Fait » en bouton plein, pastilles de chiffres."],
   ] },
+  { v: "496", t: "SAV / MES : la forme des cadrans de l'accueil", items: [
+    ["SAV : forme de l'accueil", "Tuiles, cartes douces, âge du ticket et date d'intervention en tête de ligne."],
+  ] },
 ];

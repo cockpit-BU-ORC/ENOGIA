@@ -543,10 +543,11 @@ export function ChipGroup({ options, value, onChange, label, multi }) {
   </div>;
 }
 
-export function Panel({ title, right, children, pad = 14, style, id, as: Tag = "section", level = 3 }) { // v348 : level = niveau du titre (2 sous le h1 d'une page)
-  const H = "h" + level;
-  return <Tag id={id} aria-label={typeof title === "string" ? title : undefined} style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: pad, display: "flex", flexDirection: "column", gap: 10, minWidth: 0, ...style }}>
-    {(title || right) && <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>{title && <H style={{ margin: 0, fontFamily: T.font, fontSize: FZ.md, fontWeight: 600, color: T.ink900, flex: 1, minWidth: 0 }}>{title}</H>}{right}</div>}
+// v496 : soft = carte douce de l'accueil (rayon 20, ombre légère, sans contour) ; icon = icône ronde devant le titre
+export function Panel({ title, right, children, pad = 14, style, id, as: Tag = "section", level = 3, soft, icon }) { // v348 : level = niveau du titre (2 sous le h1 d'une page)
+  const H = "h" + level, p = soft && pad === 14 ? "18px 20px" : pad;
+  return <Tag id={id} aria-label={typeof title === "string" ? title : undefined} style={{ background: T.card, ...(soft ? { boxShadow: T.shadowCard, borderRadius: 20 } : { border: "1px solid " + T.line, borderRadius: 12 }), padding: p, display: "flex", flexDirection: "column", gap: 10, minWidth: 0, ...style }}>
+    {(title || right) && <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", ...(soft && !pad ? { padding: "16px 20px 4px" } : {}) }}>{icon && <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 999, background: T.ink900, color: T.card, display: "grid", placeItems: "center", flexShrink: 0 }}><NavIcon name={icon} size={16} /></span>}{title && <H style={{ margin: 0, fontFamily: T.font, fontSize: FZ.md, fontWeight: 600, color: T.ink900, flex: 1, minWidth: 0 }}>{title}</H>}{right}</div>}
     {children}
   </Tag>;
 }
