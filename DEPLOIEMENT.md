@@ -3950,3 +3950,14 @@ Demandé : « pousse encore ».
 - À surveiller sur un poste ancien : le flou des halos (90 px) ; à retirer s'il fait ramer la page.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire, clair), reflet au survol compris. Non vu en sombre ni au téléphone.
 - Fichiers : src/components/HomeView.js, RoleHome.js, src/styles.css.
+
+## V487 — Accueil : halos aux coins, reflets retirés, véhicules
+
+Demandé : « enlève le halo qui ne prend pas toute la page (sauf si tu veux le rendre plus léger et qui prend vraiment toute la page, dans les coins) », « le reflet est de trop », « les véhicules des demandes de transport ne sont pas assez beaux ».
+
+- `styles.css` : `e-home-halos` fixé à la fenêtre, quatre halos aux coins (or, accent), opacité 0,13 (ex-0,22), dérive réduite ; règles `e-sheen` retirées.
+- `HomeView.js` : plus de reflet qui suit la souris (`spot` / `unspot` et la couche `--mx` / `--my` de `cardS` retirés) ; quatre halos au lieu de deux.
+- `RoleHome.js` : la carte du prochain départ n'a plus de reflet (le camion qui roule reste) ; `TrackSteps` — le véhicule d'une demande de transport est une pastille ronde de 30 px à la couleur de la demande, avec l'icône pleine en réserve, grise quand il est à l'arrêt.
+- `scripts/gen-icons.js` : graisse pleine pour `truck`, `plane`, `boat` ; `iconPaths.js` régénéré.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair) : en-tête et cadran des transports. Non vu en sombre ni au téléphone.
+- Fichiers : src/components/HomeView.js, RoleHome.js, src/styles.css, scripts/gen-icons.js, src/iconPaths.js.

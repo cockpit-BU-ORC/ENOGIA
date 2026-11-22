@@ -1492,4 +1492,7 @@ export const RELEASE_CATALOG = [
   { v: "486", t: "Accueil : halos, reflets et un camion qui roule", items: [
     ["Accueil : halos et reflets", "Halos qui dérivent, reflet qui suit la souris, camion vers l'étape en cours."],
   ] },
+  { v: "487", t: "Accueil : halos aux quatre coins, reflets retirés, véhicules refaits", items: [
+    ["Accueil : halos et véhicules", "Halos pâles aux quatre coins, reflets retirés, véhicules des transports en pastilles."],
+  ] },
 ];

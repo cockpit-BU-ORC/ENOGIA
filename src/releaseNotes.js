@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v487",
+    date: "2026-11-22",
+    title: "V487 : Accueil : halos aux quatre coins, reflets retirés, véhicules refaits",
+    items: [
+      { t: "Accueil", d: "Les halos sont plus pâles et occupent les quatre coins de la page au lieu du seul en-tête. Les reflets sur les cadrans et sur la carte du prochain départ sont retirés. Dans les demandes de transport, le camion, l'avion et le bateau sont dessinés en plein dans une pastille ronde." },
+    ],
+  },
+  {
     id: "2026-11-v486",
     date: "2026-11-22",
     title: "V486 : Accueil : halos, reflets et un camion qui roule",

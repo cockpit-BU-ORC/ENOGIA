@@ -114,9 +114,9 @@ const MS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 // v414 / v416 : demande de transport en « suivi colis » — frise de 5 points, véhicule (camion / avion / bateau), infos, détail au clic
 function TrackSteps({ x }) {
   const t = trackOf(x), v = vehicleOf(x), col = v.parked ? T.ink500 : T.accentInk;
-  return <span role="img" aria-label={"Avancement : " + TRACK[t.k] + (t.bad ? ", infos demandées au demandeur" : "") + " · " + MODE_LABEL[v.mode] + (x.modeEst ? " (estimé)" : "")} style={{ position: "relative", display: "block", paddingTop: 20, minWidth: 0 }}>
+  return <span role="img" aria-label={"Avancement : " + TRACK[t.k] + (t.bad ? ", infos demandées au demandeur" : "") + " · " + MODE_LABEL[v.mode] + (x.modeEst ? " (estimé)" : "")} style={{ position: "relative", display: "block", paddingTop: 34, minWidth: 0 }}>
     <span className={"enogia-veh" + (v.moving ? " enogia-veh-go" : "")} aria-hidden="true" title={MODE_LABEL[v.mode] + (x.modeEst ? " (estimé d'après la demande)" : "")}
-      style={{ position: "absolute", top: 0, left: v.pos + "%", marginLeft: -11, color: col, display: "inline-grid", lineHeight: 0 }}><NavIcon name={v.mode} size={22} /></span>
+      style={{ position: "absolute", top: 0, left: v.pos + "%", marginLeft: -15, width: 30, height: 30, borderRadius: 999, background: col, color: T.card, display: "inline-grid", placeItems: "center", lineHeight: 0, boxShadow: v.parked ? "none" : "0 4px 10px -4px " + col }}><NavIcon name={v.mode} size={17} fill /></span>
     <span style={{ display: "flex", alignItems: "flex-start" }}>
       {TRACK.map((l, i) => { const done = i < t.k, now = i === t.k, line = i > 0 && i <= t.k ? T.accentInk : T.line, next = t.k === 3 && i === 4;
         const dot = now && t.bad ? { background: T.red600, borderColor: T.red600 } : done || (now && t.k === 4) ? { background: T.accentInk, borderColor: T.accentInk } : now ? { background: T.card, borderColor: T.accentInk, boxShadow: "0 0 0 3px " + T.accentSoft } : { background: T.card, borderColor: T.line };
@@ -314,7 +314,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
           : L.slice(0, 4).map((x, i) => <Row key={x.key} first={i === 0} pj={x.pj} pill={x.due && x.due < t ? <Pill tone="bad">En retard</Pill> : x.src === "rai" ? <Pill>RAI</Pill> : undefined} main={x.text} right={x.due ? fmtD(x.due) : ""} />)}
         {L.length > 0 && more(L.length > 4 ? "Voir les " + L.length + " demandes" : "Ouvrir les demandes", () => onGo && onGo("demandes"))}
       </div>
-      <div className="e-lift e-sheen" style={{ flex: "2 1 320px", minWidth: 0, borderRadius: 20, padding: "20px 22px", background: "radial-gradient(300px 180px at 100% 0, color-mix(in srgb, " + T.amber500 + " 30%, transparent), transparent 70%), radial-gradient(260px 200px at 0 100%, color-mix(in srgb, " + T.accent + " 26%, transparent), transparent 70%), " + T.ink900, color: on, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="e-lift" style={{ flex: "2 1 320px", minWidth: 0, borderRadius: 20, padding: "20px 22px", background: "radial-gradient(300px 180px at 100% 0, color-mix(in srgb, " + T.amber500 + " 30%, transparent), transparent 70%), radial-gradient(260px 200px at 0 100%, color-mix(in srgb, " + T.accent + " 26%, transparent), transparent 70%), " + T.ink900, color: on, display: "flex", flexDirection: "column", gap: 8 }}>
         <span style={{ fontSize: FZ.xs, fontWeight: 500, color: dim }}>Prochain départ</span>
         {!r ? <span style={{ fontSize: FZ.sm, color: dim }}>Aucun départ prévu dans l'année</span> : <>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
