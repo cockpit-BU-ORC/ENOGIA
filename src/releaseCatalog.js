@@ -1510,4 +1510,7 @@ export const RELEASE_CATALOG = [
   { v: "492", t: "Accueil : cadrans des chefs de projet, testeurs et chef d'atelier", items: [
     ["Accueil : cadrans par poste", "Chef de projet, testeur et chef d'atelier sur la même forme que la direction."],
   ] },
+  { v: "493", t: "Accueil : cadrans achats, SAV, DAF, turbines et autres", items: [
+    ["Accueil : derniers cadrans", "Achats, SAV, DAF, turbines et autres personnes sur la forme commune."],
+  ] },
 ];

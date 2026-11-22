@@ -1172,3 +1172,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .e-cell:hover, .e-cell:focus-visible { transform: translateY(-2px); }
 @keyframes eCellIn { from { opacity: 0; transform: scaleY(.4); } }
 @media (prefers-reduced-motion: reduce) { .e-cell { animation: none; transition: none; } .e-cell:hover { transform: none; } }
+/* v493 : les segments des dates prévisionnelles des turbines s'étirent de gauche à droite */
+.e-seg { transform-origin: left center; animation: eSegIn .4s var(--e-ease) backwards; animation-delay: .15s; }
+@keyframes eSegIn { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .e-seg { animation: none; } }

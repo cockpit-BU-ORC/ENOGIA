@@ -4023,3 +4023,18 @@ Demandé : « oui, autres postes ». `HOME_DEFAULTS` n'est pas touché.
 - `HomeView.js` : la ligne commune `Row` (cadrans pas encore repris) n'a plus de filet ; arrondie, 44 px.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : chef de projet et responsable des testeurs en clair, chef d'atelier en sombre. Non vu au téléphone.
 - Fichiers : src/components/RoleHome.js, src/components/HomeView.js.
+
+## V493 — Accueil : derniers cadrans
+
+Demandé : « oui, on finit ». `HOME_DEFAULTS` n'est pas touché.
+
+- `RoleHome.js` :
+  - `line()` (SAV, Achats) devient une `LeadRow` : repère en tête, plaque si l'identifiant est un PJ, n° de commande en mono sinon ; un appui ouvre la page SAV ou Achats.
+  - **SAV** : tickets (âge en jours en tête, orange si priorité haute, rouge au-delà de 30 j), interventions (date en tête, responsable avec visage), demandes des chefs de projet (visage du demandeur).
+  - **Achats** : commandes en retard (« +N j »), livraisons attendues (date en tête).
+  - **DAF** : À encaisser (retard ou date en tête, montant à droite), Retards du Cash in (« +N j », paiement ou facture à émettre, montant), Alertes (« +N j »).
+  - **Turbines** : prêtes (✓), testées sans roue (date d'entrée en stock), pièces (NC / CQ / Appro en tête), dates prévisionnelles (barres de 14 px arrondies qui s'étirent, `e-seg`), roues et injecteurs (quantité en tête, « rupture » à zéro).
+  - **Autres personnes** : dernières expédiées (date verte, écart à droite), visites, au banc cette semaine (date de début, « jusqu'au »), fermetures (date en tête).
+- `styles.css` : `e-seg` / `eSegIn` (400 ms, `transform`, arrêté si l'appareil demande moins de mouvement).
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : SAV (clair), turbines (sombre), achats et autres (liste des cadrans, sans erreur). La galerie n'a pas de données Cash in : les cadrans DAF ne sont pas vus. Non vu au téléphone.
+- Fichiers : src/components/RoleHome.js, src/styles.css.

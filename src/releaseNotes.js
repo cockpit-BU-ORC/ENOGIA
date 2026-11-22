@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v493",
+    date: "2026-11-22",
+    title: "V493 : Accueil : cadrans achats, SAV, DAF, turbines et autres",
+    items: [
+      { t: "Accueil", d: "Les derniers cadrans prennent la forme commune : un repère en tête de ligne (date, âge d'un ticket, jours de retard, état d'une pièce, stock), plus de filets, et chaque ligne ouvre la page concernée (SAV, Achats, Production turbines, Cash in ou la fiche du PJ). Les barres des dates prévisionnelles des turbines sont plus épaisses et s'étirent à l'ouverture." },
+    ],
+  },
+  {
     id: "2026-11-v492",
     date: "2026-11-22",
     title: "V492 : Accueil : cadrans des chefs de projet, testeurs et chef d'atelier",
