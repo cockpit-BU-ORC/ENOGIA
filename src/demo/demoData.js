@@ -1,7 +1,7 @@
 // v321 (revue, point 7 « chaque vérification est refaite à la main ») : données d'exemple de la galerie ?demo et des tests de pages.
 // Entièrement fictives (PJ 9xx, clients et personnes inventés) : jamais de vraies données ici, le dépôt est public.
 const day = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-const row = (pj, gamme, etat, a, p, t, tf, fp, dep, drift = 0) => ({ pj, gamme, etat, arrivee: day(a), debutProd: day(p), tests: day(t), testsFin: day(tf), finProd: day(fp), depart: day(dep), drift, clientPresence: null });
+const row = (pj, gamme, etat, a, p, t, tf, fp, dep, drift = 0) => ({ pj, gamme, etat, arrivee: day(a), debutProd: day(p), tests: day(t), testsFin: day(tf), finProd: day(fp), depart: day(dep), drift, clientPresence: null, heuresAtelier: { "180LTV3": 380, "20LTV3": 170, "100MT": 300, "40LTV3": 220 }[gamme] || 250 }); // v482 : heures d'atelier fictives, pour voir la charge dans la galerie
 
 export const DEMO_ROWS = [
   row("PJ901", "180LTV3", "MONTAGE", -20, -15, 10, 14, 18, 21, 4),

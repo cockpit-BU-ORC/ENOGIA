@@ -1477,4 +1477,7 @@ export const RELEASE_CATALOG = [
   { v: "481", t: "Accueil : des cadrans plus calmes", items: [
     ["Accueil : cadrans allégés", "Fil sans pastilles, initiales neutres, cadrans redondants retirés des accueils par défaut."],
   ] },
+  { v: "482", t: "Accueil : la charge de l'atelier en grand", items: [
+    ["Accueil : charge de l'atelier", "Graphique principal sur huit semaines, taux de charge, capacité en pointillé."],
+  ] },
 ];

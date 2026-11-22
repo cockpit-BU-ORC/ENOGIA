@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v482",
+    date: "2026-11-22",
+    title: "V482 : Accueil : la charge de l'atelier en grand",
+    items: [
+      { t: "Accueil", d: "La charge de l'atelier devient le graphique principal de l'accueil : huit semaines au lieu de quatre, le taux de charge en chiffre, une colonne par semaine, en rouge seulement quand la semaine dépasse la capacité." },
+    ],
+  },
+  {
     id: "2026-11-v481",
     date: "2026-11-22",
     title: "V481 : Accueil : des cadrans plus calmes",

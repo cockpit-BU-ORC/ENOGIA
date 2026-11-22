@@ -52,7 +52,7 @@ export const HOME_DEFAULTS = {
   cdp: [["focus", 12], ["direct", 6], ["journee", 6], ["pjs", 7], ["jalons", 5], ["raiDue", 6], ["transports", 6], ["todo", 4], ["fat", 4], ["avance", 4]],
   testeur: [["focus", 12], ["today", 8], ["sign", 4], ["week", 12], ["arrivees", 6], ["results", 6]],
   resptest: [["focus", 12], ["today", 8], ["sign", 4], ["produit", 12], ["week", 12], ["arrivees", 6], ["results", 6], ["postes", 6], ["tests", 6]], // v238 ; v323 : livrables Produit
-  atelier: [["focus", 12], ["charge", 7], ["arrdep", 5], ["montage", 7], ["postes", 5]],
+  atelier: [["focus", 12], ["charge", 12], ["arrdep", 5], ["montage", 7], ["postes", 5]],
   turbines: [["ptReady", 3], ["ptNoWheel", 3], ["ptPieces", 6], ["ptDates", 12], ["ptRoues", 6], ["ptInj", 6]],
   autre: [["focus", 12], ["kpis", 12], ["departs", 6], ["parcours", 6], ["transports", 6], ["benchWeek", 6], ["visites", 6], ["shipped", 6], ["etats", 6], ["fermetures", 6]],
   // v434 (audit, D1) : les rôles Achats et SAV / MES ont leur accueil (ils voyaient l'accueil commun)
@@ -60,8 +60,8 @@ export const HOME_DEFAULTS = {
   sav: [["focus", 12], ["savTickets", 6], ["savInters", 6], ["savAsk", 6], ["shipped", 6], ["transports", 12], ["kpis", 12]],
   daf: [["avExport", 3], ["encaisser", 6], ["cash", 6], ["cashCurve", 12], ["cashLate", 6], ["cashMonth", 6], ["kpis", 12], ["departs", 6]], // v370
   // v417 : vue réservée au propriétaire (« Ma vue »), jamais attribuée à une autre personne
-  moi: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4], ["charge", 4]],
-  direction: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["surveiller", 6], ["equipe", 6], ["cashCurve", 12], ["depQuarter", 6], ["onTime", 6], ["raiDue", 6], ["transports", 6], ["tests", 4], ["turbines", 4], ["cash", 4], ["alertes", 8], ["charge", 4], ["postes", 6], ["parcours", 12]],
+  moi: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["charge", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4]],
+  direction: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["surveiller", 6], ["equipe", 6], ["cashCurve", 12], ["depQuarter", 6], ["onTime", 6], ["raiDue", 6], ["transports", 6], ["tests", 4], ["turbines", 4], ["cash", 4], ["alertes", 8], ["charge", 12], ["postes", 6], ["parcours", 12]],
 };
 
 // Phrase d'ouverture selon le poste (lien direct avec le travail de la personne) → [segments], un segment = texte ou { t, c } surligné
@@ -172,6 +172,7 @@ const Ring = ({ p, color, label, size = 84 }) => <span aria-hidden="true" style=
   background: "conic-gradient(" + color + " " + Math.round(Math.max(0, Math.min(1, p)) * 360) + "deg, " + T.line + " 0)" }}>
   <span style={{ width: size - 16, height: size - 16, borderRadius: "50%", background: T.card, display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em", color: T.ink900 }}>{label}</span></span>;
 const FEED_IC = { test: "check", assign: "manager", comment: "comments", publish: "gantt", transport: "truck" };
+const isoWeek = d => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 3 - (x.getDay() + 6) % 7); const w1 = new Date(x.getFullYear(), 0, 4, 12); return 1 + Math.round(((x - w1) / 86400000 - 3 + (w1.getDay() + 6) % 7) / 7); };
 const feedTone = tone => ({ ok: [T.emerald100, T.emerald600], bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], info: [T.info100, T.info600] }[tone] || [T.surfaceAlt, T.ink700]);
 // fil en direct : un événement arrivé pendant qu'on regarde s'éclaire une fois (300 ms)
 function LiveFeed({ events, onOpenPj, max }) {
@@ -251,14 +252,15 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   const montage = open.filter(r => ["MONTAGE", "ELEC", "PACKAGING"].includes(r.etat));
   const arrDep = open.flatMap(r => [["arrivee", "Arrivée", S.arrivee], ["depart", "Départ", S.depart]].map(([k, l, tone]) => ({ r, l, tone, d: dIso(r[k]) })).filter(x => x.d && x.d >= today && x.d <= weekEnd)).sort((a, b) => a.d.localeCompare(b.d));
   // Charge atelier sur 4 semaines : planificateur s'il est lu, sinon heures atelier du planning réparties sur les jours ouvrés
-  const charge = useMemo(() => {
+  const charge8 = useMemo(() => {
     let pw = null;
-    if (plan && plan.v === 2) { try { pw = planWeeks(plan, closurePeriods, productionExclusions, 4, new Date(w0 + "T00:00:00")); } catch (e) { pw = null; } }
+    if (plan && plan.v === 2) { try { pw = planWeeks(plan, closurePeriods, productionExclusions, 8, new Date(w0 + "T00:00:00")); } catch (e) { pw = null; } }
     if (pw) return pw.map(w => ({ a: iso(w.a), hours: w.hours, cap: Math.round(w.cap || CAPA_SEMAINE) }));
-    return [0, 1, 2, 3].map(i => { const a = addD(w0, 7 * i), b = addD(a, 4); let h = 0;
+    return [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = addD(w0, 7 * i), b = addD(a, 4); let h = 0;
       rows.forEach(r => { const s = dIso(r.arrivee), e = dIso(r.finProd) || dIso(r.depart), H = Number(r.heuresAtelier) || 0; if (!s || !e || !H || e < a || s > b) return; const tot = workDays(s, e) || 1, ov = workDays(s > a ? s : a, e < b ? e : b); h += H * ov / tot; });
       return { a, hours: Math.round(h), cap: CAPA_SEMAINE }; });
   }, [plan, closurePeriods, productionExclusions, rows, w0]);
+  const charge = useMemo(() => charge8.slice(0, 4), [charge8]);
   // Production turbines
   const prodM = useProdModel(!!prodDoc);
   const pt = useMemo(() => {
@@ -400,20 +402,27 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
     return sec("results", "Derniers résultats", A.red.ring, <><Head title="Derniers résultats" />
       {L.length === 0 ? empty("inbox", "Aucun résultat pour l'instant", "") : L.map(({ r, q }, i) => <Row key={r.pj} first={i === 0} pj={r.pj} pill={<Pill tone={q.ko ? A.red : S.finProd}>{q.ko ? q.ko + " échec" + (q.ko > 1 ? "s" : "") : q.done === q.total ? "Réussi" : "En cours"}</Pill>} main={nomOf(r) || r.gamme || ""} right={progPill(q)} />)}</>); } };
   // chef d'atelier
-  W.charge = { label: "Charge atelier", span: 7, render: () => { const max = Math.max(1, ...charge.map(w => Math.max(w.hours, w.cap)));
-    return sec("charge", "Charge atelier", S.production.ring, <><Head title="Charge atelier" sub={"4 semaines · capacité " + atelierCap(plan) + " h / semaine"} />
-      {/* v331 (unslop) : sans heures prévues, une phrase au lieu de quatre colonnes « 0 h » vides */}
-      {charge.every(w => !w.hours) ? <div style={{ ...grey, padding: "16px 0 8px" }}>Pas d'heures d'atelier prévues sur les 4 prochaines semaines</div> :
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 120, marginTop: 8 }}>
-        {charge.map(w => { const over = w.hours > w.cap; return (<div key={w.a} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end", position: "relative" }}>
-          <span style={{ fontSize: FZ.xs, fontWeight: 500, color: over ? T.red500 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{w.hours} h</span>
-          <div style={{ width: "100%", maxWidth: 52, height: 84, position: "relative" }}>
-            <div title={"capacité " + w.cap + " h"} style={{ position: "absolute", left: -4, right: -4, bottom: Math.round(84 * w.cap / max), borderTop: "1.5px dashed " + T.ink500 }} />
-            <div className="enogia-bar-fill" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: Math.max(3, Math.round(84 * w.hours / max)), background: over ? T.red500 : S.production.solid, borderRadius: 0 }} />
-          </div>
-          <span style={grey}>{fmtD(w.a)}</span>
-        </div>); })}
-      </div>}</>); } };
+  // v482 (direction Unslop : un graphique principal, soigné, une seule teinte) : la charge de l'atelier sur 8 semaines, en grand — le taux
+  // de charge en chiffre, une colonne par semaine à l'encre, rouge seulement au-dessus de la capacité, pointillé = capacité de la semaine
+  W.charge = { label: "Charge atelier", span: 12, render: () => { const C8 = charge8, max = Math.max(1, ...C8.map(w => Math.max(w.hours, w.cap))), HT = 150;
+    const tot = C8.reduce((t, w) => t + w.hours, 0), cap = C8.reduce((t, w) => t + w.cap, 0), over = C8.filter(w => w.hours > w.cap).length, pct = cap ? Math.round(tot / cap * 100) : 0;
+    return sec("charge", "Charge atelier", S.production.ring, <><Head title="Charge de l'atelier" sub={"8 semaines · capacité " + atelierCap(plan) + " h / semaine"} />
+      {/* v331 (unslop) : sans heures prévues, une phrase au lieu de colonnes « 0 h » vides */}
+      {C8.every(w => !w.hours) ? <div style={{ ...grey, padding: "16px 0 8px" }}>Pas d'heures d'atelier prévues sur les 8 prochaines semaines</div> : <>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: T.fontDisplay, fontSize: 32, lineHeight: 1.1, fontWeight: 600, color: pct > 100 ? T.red500 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{pct} %</span>
+          <span style={grey}>{tot.toLocaleString("fr-FR")} h prévues sur {cap.toLocaleString("fr-FR")} h de capacité · {over ? over + " semaine" + (over > 1 ? "s" : "") + " au-dessus de la capacité" : "aucune semaine au-dessus de la capacité"}</span></div>
+        <div role="img" aria-label={"Charge de l'atelier par semaine : " + C8.map(w => "semaine " + isoWeek(w.a) + ", " + w.hours + " heures sur " + w.cap).join(" ; ")} style={{ display: "grid", gridTemplateColumns: "repeat(" + C8.length + ", minmax(0, 1fr))", gap: 12, alignItems: "end", marginTop: 10 }}>
+          {C8.map(w => { const ov = w.hours > w.cap; return (<div key={w.a} title={"Semaine du " + fmtD(w.a) + " : " + w.hours + " h prévues, capacité " + w.cap + " h"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 0 }}>
+            <span style={{ fontSize: FZ.xs, fontWeight: 500, color: ov ? T.red500 : T.ink700, fontVariantNumeric: "tabular-nums" }}>{w.hours || "—"}</span>
+            <div style={{ width: "100%", maxWidth: 72, height: HT, position: "relative" }}>
+              <div style={{ position: "absolute", left: -6, right: -6, bottom: Math.round(HT * w.cap / max), borderTop: "1.5px dashed " + T.ink500 }} />
+              <div className="enogia-bar-fill" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: w.hours ? Math.max(3, Math.round(HT * w.hours / max)) : 0, background: ov ? T.red500 : T.ink900, borderRadius: 0 }} />
+            </div>
+            <span style={grey}>S{isoWeek(w.a)}</span>
+          </div>); })}
+        </div>
+        <div style={{ ...grey, marginTop: 8 }}>Heures d'atelier prévues chaque semaine (planificateur, sinon heures du planning) ; pointillé = capacité de la semaine</div></>}</>); } };
   W.arrdep = { label: "Arrivées et départs", span: 5, render: () => sec("arrdep", "Arrivées et départs", S.depart.ring, <>
     <Head title="Arrivées et départs" sub="cette semaine" count={arrDep.length} />
     {arrDep.length === 0 ? empty("check", "Ni arrivée ni départ cette semaine", "") :

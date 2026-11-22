@@ -3888,3 +3888,15 @@ Direction validée par Gabriel (« Oui, vas-y ») : un seul élément fort par �
 - Reste à faire dans cette direction : un graphique principal (charge de l'atelier), les chiffres clés avec leur comparaison, « Modifier l'accueil » plus simple, les animations des cadrans.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair).
 - Fichiers : src/components/RoleHome.js.
+
+## V482 — Accueil : charge de l'atelier, graphique principal
+
+Direction Unslop validée : un seul graphique soigné, une teinte, le rouge pour ce qui dépasse.
+
+- `RoleHome.js` : `charge8` (8 semaines, planificateur sinon heures du planning) ; `charge` = ses 4 premières semaines, pour les autres cadrans et la phrase d'ouverture. Cadran `charge` en largeur entière : taux de charge, heures prévues sur la capacité, nombre de semaines au-dessus, colonnes à l'encre (rouge au-dessus de la capacité), pointillé de capacité, semaines « S47 », règle de calcul écrite dessous (règle V445). `isoWeek` pour le numéro de semaine.
+- Accueils par défaut : la charge passe juste après les chiffres clés (propriétaire), en largeur entière (direction, atelier).
+- Consigne reçue pendant ce lot : « ne pas se focaliser sur les vues que je ferai de mon côté » — les listes de cadrans par poste ne seront plus modifiées ; Gabriel les compose lui-même.
+- Galerie : heures d'atelier fictives dans `demo/demoData.js`, pour voir le graphique.
+- Chiffres clés : laissés tels quels, chacun porte déjà son explication.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair).
+- Fichiers : src/components/RoleHome.js, src/demo/demoData.js.
