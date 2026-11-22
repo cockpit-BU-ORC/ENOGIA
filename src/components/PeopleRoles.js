@@ -47,7 +47,7 @@ export function PeopleRoles({ profiles, saveProfiles, data }) {
   const counts = [["*", "Toutes", people.length], ...ROLES.map(([id, l]) => [id, l, people.filter(p => profileOf(profiles, p.email).role === id).length]), ["", "Automatique", people.filter(p => !profileOf(profiles, p.email).role).length]].filter(x => x[0] === "*" || x[2] > 0);
 
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    <div style={{ background: T.card, borderRadius: 12, padding: 16, border: "1px solid " + T.line }}>
+    <div style={{ background: T.card, borderRadius: 20, padding: "16px 18px", boxShadow: T.shadowCard }}>
       <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.md, color: T.ink900, marginBottom: 4 }}>Personnes et rôles</div>
       <div style={{ fontSize: FZ.sm, color: T.ink500, lineHeight: 1.5, marginBottom: 12 }}>Le rôle choisit la page d'accueil de la personne. Associez-lui ses PJ un par un, ou tous ceux d'un chef de projet d'un coup (les prochains PJ de ce chef s'ajoutent tout seuls). « Automatique » : direction pour vous, testeur si la personne est dans la liste des testeurs, chef de projet si son nom figure sur des fiches.</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -69,7 +69,7 @@ export function PeopleRoles({ profiles, saveProfiles, data }) {
         {err && <span role="alert" style={{ fontSize: FZ.xs, color: T.red500, fontWeight: 500 }}>{err}</span>}
       </div>
     </div>
-    <div style={{ background: T.card, borderRadius: 12, border: "1px solid " + T.line, overflow: "hidden" }}>
+    <div style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "hidden" }}>
       {shown.length === 0 && rf !== "*" && <div style={{ padding: 16, fontSize: FZ.sm, color: T.ink500 }}>Aucune personne avec ce rôle</div>}
       {shown.length === 0 && rf === "*" && <div style={{ padding: 16, fontSize: FZ.sm, color: T.ink500 }}>Aucune personne. Les comptes apparaissent ici après leur première connexion, ou ajoutez-les par e-mail.</div>}
       {shown.map((p, i) => {
@@ -122,7 +122,7 @@ export function PeopleRoles({ profiles, saveProfiles, data }) {
         </div>);
       })}
     </div>
-    {removed.length > 0 && <div style={{ background: T.card, borderRadius: 12, border: "1px solid " + T.line, overflow: "hidden" }}>
+    {removed.length > 0 && <div style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "hidden" }}>
       <button type="button" onClick={() => setShowRemoved(v => !v)} aria-expanded={showRemoved} style={{ width: "100%", textAlign: "left", border: "none", background: "transparent", padding: "10px 14px", cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink700, minHeight: 36 }}>Personnes retirées ({removed.length}) {showRemoved ? "▴" : "▾"}</button>
       {showRemoved && removed.map(p => <div key={p.email} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", borderTop: "1px solid " + T.line }}>
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: FZ.sm, color: T.ink700 }}>{p.name || nameFromEmail(p.email)}</div><div style={{ fontSize: FZ.xs, color: T.ink500, fontFamily: T.fontMono }}>{p.email}</div></div>

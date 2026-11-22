@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v504",
+    date: "2026-11-22",
+    title: "V504 : Personnes et accès, Réglages : cartes douces",
+    items: [
+      { t: "Personnes et accès", d: "Personnes et rôles et la liste des personnes passent en cartes douces." },
+      { t: "Réglages", d: "Fermetures de l'atelier et les autres blocs des réglages passent en cartes douces, comme le reste du site." },
+    ],
+  },
+  {
     id: "2026-11-v503",
     date: "2026-11-22",
     title: "V503 : Manager : cartes douces",

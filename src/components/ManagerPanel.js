@@ -450,13 +450,13 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     {/* v219 (demandé : « l'imbrication des KPI est un peu brouillonne ») : répartitions et explorateur sur leur propre sous-page */}
     {kpi&&tab==="derives"&&kpiTab==="explorer"&&kpiDetail&&<div style={{display:"flex",flexDirection:"column",gap:12}}>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,380px),1fr))",gap:12}}>
-        {countByPays.length>0&&<div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line}}>
+        {countByPays.length>0&&<div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard}}>
           <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4}}>Répartition par pays</div>
           <div style={{fontSize:FZ.sm,color:T.ink300,marginBottom:10}}>Destinations des machines du portefeuille</div>
           <PieBlock data={topSlices(countByPays.map(x=>({name:x.pays,value:x.n})),8)} unit=" PJ"/>
         </div>}
 
-        <div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line}}>
+        <div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8,marginBottom:10}}>
             <div>
               <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900}}>Explorateur libre</div>
@@ -478,7 +478,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
           </ResponsiveContainer>
         </div>
 
-      <div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line}}>
+      <div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard}}>
         <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:10}}>Départs par mois</div>
         <div style={{display:"flex",gap:4,alignItems:"flex-end",height:84}}>
           {byMonth.map((n,i)=>{const iC=i===today.getMonth();return(<div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
@@ -488,7 +488,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
           </div>);})}
         </div>
       </div>
-      <div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line}}>
+      <div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard}}>
         <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:10}}>Par gamme</div>
         <PieBlock data={topSlices(Object.entries(gammeCounts).map(([g,n])=>({name:g,value:n,color:GAMME_COLORS[g]})),8)} unit=" PJ"/>
       </div>
@@ -497,7 +497,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
 
     {kpi&&tab==="derives"&&kpiTab==="charge"&&kpiDetail&&<div style={{display:"flex",flexDirection:"column",gap:12}}>
       <PlanLoadCard weeks={planWeeks(planDoc&&planDoc.plan,closurePeriods,productionExclusions,12,weekStartOf(today))}/>
-        {fd.length>0&&<div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line,gridColumn:"1 / -1"}}>
+        {fd.length>0&&<div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard,gridColumn:"1 / -1"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:8}}>
             <div>
               <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4}}>Charge prévisionnelle par étape et par mois</div>
@@ -521,7 +521,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
           </ResponsiveContainer>:<div style={{padding:"40px 0",textAlign:"center",color:T.ink300,fontSize:FZ.sm}}>Aucune donnée pour cette période</div>}
         </div>}
 
-        {workloadByPJ.length>0&&<div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line,gridColumn:"1 / -1"}}>
+        {workloadByPJ.length>0&&<div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard,gridColumn:"1 / -1"}}>
           <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4,display:"flex",alignItems:"center",gap:8}}><NavIcon name="gauge" size={17}/>Charge de travail Atelier / Autom</div>
           <div style={{fontSize:FZ.sm,color:T.ink300,marginBottom:14}}>Heures de travail par PJ, issues du planning</div>
 
@@ -602,7 +602,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
       {initialData.length>0&&<>
           <KpiRow items={[[avgDelay==null?"—":(avgDelay>0?"+":"")+avgDelay+"j","Retard moyen départ",avgDelay>0?T.red500:T.emerald600],[lateCount,"PJ en retard",T.red500],[onTimeOrEarlyCount,"PJ à l'heure / en avance",T.emerald600],[onTimeRate==null?"—":onTimeRate+"%","Taux de respect délais",onTimeRate>=70?T.emerald600:onTimeRate>=40?T.amber500:T.red500],[comparable.length,"PJ comparables",T.ink500]]}/>
 
-        <div style={{background:T.card,borderRadius:12,padding:"16px 20px",border:"1px solid "+T.line}}>
+        <div style={{background:T.card,borderRadius:20,padding:"16px 20px",boxShadow:T.shadowCard}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:8,marginBottom:2}}>
             <div>
               <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,display:"flex",alignItems:"center",gap:8}}><NavIcon name="chart" size={19}/>Vue CODIR — Promesse vs Réalité</div>
@@ -625,7 +625,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
             <span style={{fontSize:12,color:T.ink500}}>{comparable.length} machine{comparable.length>1?"s":""} ({STEP_LABELS[kpiStep].toLowerCase()} promis{codirFrom||codirTo?" "+(codirFrom?"de "+mLab(codirFrom):"")+(codirTo?" à "+mLab(codirTo):""):""}) · s'applique à toute la vue CODIR</span>
           </div>
           {/* Résumé compact, prêt à capturer : une ligne par étape */}
-          <div aria-label="PJ tenus à date par étape" style={{maxWidth:980,border:"1px solid "+T.line,borderRadius:12,overflow:"hidden",marginBottom:12,background:T.card}}>
+          <div aria-label="PJ tenus à date par étape" style={{maxWidth:980,boxShadow:T.shadowCard,borderRadius:20,overflow:"hidden",marginBottom:12,background:T.card}}>
             <div style={{display:"flex",alignItems:"baseline",gap:8,padding:"8px 12px",borderBottom:"1px solid "+T.line}}><b style={{fontSize:14,color:T.ink900}}>PJ tenus à date, par étape</b><span style={{fontSize:12,color:T.ink500}}>écart au planning initial ≤ 0 · {codirScope==="all"?"toutes les machines":codirScope==="shipped"?"machines expédiées":"machines en cours"}{codirFrom||codirTo?" · jalons promis "+(codirFrom?"de "+mLab(codirFrom)+" ":"")+(codirTo?"à "+mLab(codirTo):""):""} · {new Date().toLocaleDateString("fr-FR")}</span></div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))"}}>
               {stepSummary.map((x,i)=><div key={x.k} style={{padding:"8px 12px",borderLeft:i?"1px solid "+T.line:"none"}}>
@@ -744,7 +744,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
           </div>
         </div>
 
-        <div style={{background:T.card,borderRadius:12,padding:"14px 16px",border:"1px solid "+T.line}}>
+        <div style={{background:T.card,borderRadius:20,padding:"14px 16px",boxShadow:T.shadowCard}}>
           <div style={{display:"flex",alignItems:"baseline",gap:8,flexWrap:"wrap",marginBottom:8}}><b style={{fontSize:FZ.md,color:T.ink900}}>Jalons par mois</b><span style={{fontSize:12,color:T.ink500}}>12 mois (5 passés, le mois en cours, 6 à venir) · gris : planning initial · couleur : planning actuel</span></div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,300px),1fr))",gap:12}}>
             {monthsBy.map(g=><div key={g.k} style={{background:T.surface,borderRadius:12,padding:"8px 10px"}}>
@@ -764,7 +764,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
         </div>
 
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,380px),1fr))",gap:16}}>
-          {driftByGamme.length>0&&<div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line}}>
+          {driftByGamme.length>0&&<div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard}}>
             <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4}}>Dérive moyenne par gamme</div>
             <div style={{fontSize:FZ.sm,color:T.ink300,marginBottom:10}}>Écart moyen (jours) entre départ initial et révisé, par gamme</div>
             <ResponsiveContainer width="100%" height={Math.max(180,driftByGamme.length*36)}>
@@ -780,7 +780,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
             </ResponsiveContainer>
           </div>}
 
-          {driftByMilestone.some(d=>d.moyenne!=null)&&<div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line}}>
+          {driftByMilestone.some(d=>d.moyenne!=null)&&<div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard}}>
             <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4}}>Dérive moyenne par jalon</div>
             <div style={{fontSize:FZ.sm,color:T.ink300,marginBottom:10}}>Où le retard se creuse le plus dans la chaîne de production</div>
             <ResponsiveContainer width="100%" height={220}>
@@ -796,7 +796,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
             </ResponsiveContainer>
           </div>}
 
-          {comparable.length>0&&<div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line}}>
+          {comparable.length>0&&<div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:8}}>
               <div>
                 <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4}}>Dérive moyenne par mois de départ</div>
@@ -817,7 +817,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
 
         </div>
 
-        {worstDrifts.length>0&&<div style={{background:T.card,borderRadius:12,padding:12,border:"1px solid "+T.line,maxWidth:520}}>
+        {worstDrifts.length>0&&<div style={{background:T.card,borderRadius:20,padding:12,boxShadow:T.shadowCard,maxWidth:520}}>
           <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:8}}>Top 5 dérives — {STEP_LABELS[kpiStep]} (vs planning initial)</div>
           {worstDrifts.map(r=>{const d=r[kpiStep].delta;const c=d>0?T.red500:d<0?T.emerald600:T.ink500;return(
             <div key={r.pj} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",borderBottom:"1px solid "+T.surface}}>
@@ -829,7 +829,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
           );})}
         </div>}
 
-        <div style={{background:T.card,borderRadius:12,padding:0,border:"1px solid "+T.line,overflow:"auto"}}>
+        <div style={{background:T.card,borderRadius:20,padding:0,boxShadow:T.shadowCard,overflow:"auto"}}>
           <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,padding:"16px 16px 0"}}>Détail par PJ — Initial vs Révisé</div>
           <table style={{width:"100%",borderCollapse:"collapse",marginTop:10,tableLayout:"auto"}}>
             <thead><tr style={{borderBottom:"1px solid "+T.line}}>
@@ -908,7 +908,7 @@ function ManagerAccessManager({managerEmails,setManagerEmails,currentUserEmail})
   };
 
   return(<div style={{display:"flex",flexDirection:"column",gap:12}}>
-    <div style={{background:T.card,borderRadius:12,padding:16,border:"1px solid "+T.line}}>
+    <div style={{background:T.card,borderRadius:20,padding:16,boxShadow:T.shadowCard}}>
       <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4}}>Accès automatique à l'espace Manager</div>
       <div style={{fontSize:FZ.sm,color:T.ink500,marginBottom:14,lineHeight:1.5}}>
         Les comptes Google listés ci-dessous entrent directement dans l'espace Manager après connexion, sans avoir besoin du code PIN. Le code PIN reste utilisable en secours pour tout le monde.
@@ -953,7 +953,7 @@ export function ClosurePeriodsManager({closurePeriods,setClosurePeriods}){
     const next=closurePeriods.filter((_,idx)=>idx!==i);
     setClosurePeriods(next);
   };
-  return(<div style={{background:T.card,borderRadius:12,padding:20,border:"1px solid "+T.line,marginTop:16}}>
+  return(<div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard,marginTop:16}}>
     <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4,display:"flex",alignItems:"center",gap:8}}><NavIcon name="sun" size={17}/>Périodes de fermeture (vacances)</div>
     <div style={{fontSize:FZ.sm,color:T.ink500,marginBottom:14}}>
       Les semaines/jours concernés seront grisés dans le Calendrier pour tous les utilisateurs.

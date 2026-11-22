@@ -4155,3 +4155,13 @@ Demandé : « oui, Manager » (suite des pages). Skill `kpi-dashboard-design` ch
 - `ManagerFiche.js` : résumé du projet en carte douce.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : KPI › Synthèse (clair), fiche projet (sombre). Les autres sous-pages (Bilan mensuel, Semaines, Dérives, Charge, Avancement, Qualité, Explorer, Point hebdo, Retards) ne sont pas regardées une à une. Non vu au téléphone.
 - Fichiers : src/components/ManagerParts.js, KpiStory.js, KpiPilotage.js, KpiHead.js, KpiBilan.js, KpiViews.js, ManagerPanel.js, ManagerFiche.js.
+
+## V504 — Personnes et accès, Réglages : cartes douces
+
+Demandé : « oui, on finit » (dernières pages de la série V495-V504).
+
+- `PeopleRoles.js` : Personnes et rôles, liste des personnes et personnes retirées en cartes douces (rayon 20, `T.shadowCard`).
+- `ManagerPanel.js` : les 16 cadres restants à contour (Fermetures de l'atelier, anciennes vues KPI, tableau CODIR « PJ tenus à date ») en cartes douces ; les cadres qui ont déjà une ombre ne changent pas.
+- `AccessPage.js` (Personnes et accès) : déjà sur `CARD` / `Panel` (V503) ; seul l'encadré intérieur de la liste garde son contour.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : Personnes (clair), Fermetures (sombre). Non vu au téléphone.
+- Fichiers : src/components/PeopleRoles.js, src/components/ManagerPanel.js.

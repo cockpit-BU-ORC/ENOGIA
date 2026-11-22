@@ -1544,4 +1544,7 @@ export const RELEASE_CATALOG = [
   { v: "503", t: "Manager : cartes douces", items: [
     ["Manager : cartes douces", "KPI, fiches projet, retards et point hebdo en cartes douces."],
   ] },
+  { v: "504", t: "Personnes et accès, Réglages : cartes douces", items: [
+    ["Personnes et Réglages", "Dernières pages en cartes douces."],
+  ] },
 ];
