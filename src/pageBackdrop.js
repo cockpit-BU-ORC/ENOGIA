@@ -47,10 +47,10 @@ const grid = k => () => { const g = []; for (let i = 0; i < 160; i += 40) g.push
 export function loginBackdrop() {
   const color = T.contour || T.line;
   return {
-    backgroundImage: [svg("rotor" + color, () => `<g stroke-width="1.5">${rotor()}</g>`, W, H, color), svg("ts" + color, () => `<g stroke-width="1.5">${ts()}</g>`, W, H, color), svg("hs" + color, () => `<g stroke-width="1.5">${hs()}</g>`, W, H, color)].join(", "),
+    backgroundImage: [svg("rotor" + color, () => `<g stroke-width="2.4">${rotor()}</g>`, W, H, color), svg("ts" + color, () => `<g stroke-width="2.4">${ts()}</g>`, W, H, color), svg("hs" + color, () => `<g stroke-width="2.4">${hs()}</g>`, W, H, color)].join(", "),
     backgroundRepeat: "no-repeat",
     backgroundPosition: "right top, left 12px bottom 12px, right 12px bottom 12px",
-    backgroundSize: "min(460px, 46%) auto, min(340px, 34%) auto, min(300px, 30%) auto",
+    backgroundSize: "min(560px, 54%) auto, min(360px, 34%) auto, min(340px, 32%) auto",
   };
 }
 

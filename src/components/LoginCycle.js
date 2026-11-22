@@ -10,6 +10,9 @@
 //  · le fluide est fait de traits qui filent (plus de points), chacun à sa vitesse ;
 //  · un cadran au centre de la boucle donne la puissance, de 0 à 100 kW, et l'état du cycle ;
 //  · des impulsions partent de la turbine vers « Énergie électrique » ; une onde part du cadran quand le cycle est stabilisé.
+// v467 (demandé : « revoir les échangeurs et la pompe », « les tuyaux ne sont pas super beaux ») : tuyaux en volume (contour, couleur,
+// reflet) aux angles arrondis, brides aux raccords, échangeurs à calandre et plaques, pompe à volute et roue à aubes, turbine sur son
+// arbre ; les circuits de la source chaude et du refroidissement sont des tubes pleins où file un trait clair (plus de pointillés).
 import React, { useEffect, useRef } from "react";
 import { T, cycleTokens } from "../theme";
 
@@ -21,7 +24,10 @@ const ARC = 273.3, CIRC = 364.4;   // cadran : arc de 270° sur un cercle de ray
 const STATE = ["à l'arrêt", "la source chaude arrive", "le liquide bout", "la turbine accélère", "la puissance monte", "cycle en marche"];
 const fmt = v => v.toFixed(1).replace(".", ",");
 const SPIN = { transformBox: "fill-box", transformOrigin: "center", animation: "enogiaSpin 1s linear infinite" };
-const LOOP = "M356 530 H235 V130 H535 V530 H424";
+// v467 : boucle aux angles arrondis ; trois tronçons pour les dégradés (liquide qui chauffe, détente, vapeur qui refroidit)
+const LOOP = "M356 530 H257 a22 22 0 0 1 -22 -22 V152 a22 22 0 0 1 22 -22 H513 a22 22 0 0 1 22 22 V508 a22 22 0 0 1 -22 22 H424";
+const SEGS = [["M356 530 H257 a22 22 0 0 1 -22 -22 V152 a22 22 0 0 1 22 -22 H345", "url(#lcL)"], ["M435 130 H513", "url(#lcT)"], ["M511 130 H513 a22 22 0 0 1 22 22 V508 a22 22 0 0 1 -22 22 H424", "url(#lcR)"]];
+const HOT_COIL = "M150 245 H245 q-22 16 0 32 q22 16 0 32 q-22 16 0 32 q22 16 0 32 q-22 16 0 32 H190", COLD_COIL = "M605 410 H520 q22 -16 0 -32 q-22 -16 0 -32 q22 -16 0 -32 q-22 -16 0 -32 q22 -16 0 -32 H580", ELEC = "M385 68 V25 H470";
 export const CYCLE_STEPS = ["La source chaude arrive", "Le liquide bout, la pression monte", "La turbine accélère", "La puissance monte", "Cycle stabilisé"];
 
 export function LoginCycle({ run = 0, onStep }) {
@@ -51,8 +57,8 @@ export function LoginCycle({ run = 0, onStep }) {
       if (r.rT) r.rT.textContent = Math.round(s.temp) + " °C"; if (r.rP) r.rP.textContent = fmt(s.press) + " bar"; if (r.kw) r.kw.textContent = Math.round(s.power);
       if (r.mask) r.mask.setAttribute("stroke-dashoffset", (LEN * (1 - s.p)).toFixed(1));
       if (r.glow) r.glow.style.opacity = (Math.min(1, s.p) * (.35 + .25 * Math.min(1, s.flow))).toFixed(2);
-      if (r.heat) { r.heat.setAttribute("y", (430 - 200 * s.heat).toFixed(1)); r.heat.setAttribute("height", (200 * s.heat).toFixed(1)); }
-      if (r.cool) r.cool.setAttribute("height", (200 * s.cool).toFixed(1));
+      if (r.heat) { r.heat.setAttribute("y", (438 - 216 * s.heat).toFixed(1)); r.heat.setAttribute("height", (216 * s.heat).toFixed(1)); }
+      if (r.cool) r.cool.setAttribute("height", (216 * s.cool).toFixed(1));
       if (r.dial) { r.dial.setAttribute("stroke-dasharray", (ARC * Math.min(1, s.power / 100)).toFixed(1) + " " + CIRC); r.dial.style.opacity = s.power > .6 ? 1 : 0; }
       if (r.halo) { r.halo.setAttribute("r", (30 + 10 * Math.min(1.2, s.flow)).toFixed(1)); r.halo.style.opacity = (.32 * Math.min(1, s.flow)).toFixed(2); }
       if (r.dots) r.dots.style.opacity = Math.min(1, s.flow * 1.5).toFixed(2);
@@ -84,7 +90,18 @@ export function LoginCycle({ run = 0, onStep }) {
   const ref = k => n => { R.current[k] = n; };
   const move = e => { const b = e.currentTarget.getBoundingClientRect(); st.current.mouse = .7 + .6 * Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); };
   const fx = { opacity: .18, transition: "opacity .8s ease" }, box = { fill: C.pan, strokeWidth: 1.5 }, lab = { fontFamily: T.font, fontSize: 15, fontWeight: 500, fill: C.txt }, cap = { fontFamily: T.font, fontSize: 14, fontWeight: 600, fill: C.txt, letterSpacing: ".02em" }, bt = { fontFamily: T.font, fontSize: 15, fontWeight: 600 }, val = { fontFamily: T.fontMono, fontSize: 14, fontWeight: 600 };
-  const pipes = w => <g fill="none" strokeWidth={w} strokeLinejoin="round"><path d="M356 530 H235 V130" stroke="url(#lcL)" /><path d="M235 130 H345" stroke={C.hot} /><path d="M435 130 H535" stroke="url(#lcT)" /><path d="M535 130 V530 H424" stroke="url(#lcR)" /></g>;
+  // tuyau en volume : contour, couleur, reflet au centre
+  const tube = (d, stroke, w, key) => <g key={key} fill="none" strokeLinejoin="round"><path d={d} stroke={C.edge} strokeWidth={w + 3} /><path d={d} stroke={stroke} strokeWidth={w} /><path d={d} stroke={C.shine} strokeWidth={w * .24} /></g>;
+  // circuit annexe (source chaude, refroidissement, électricité) : tube plein où file un trait clair
+  const feed = (d, stroke) => <g fill="none" strokeLinejoin="round" strokeLinecap="round"><path d={d} stroke={C.edge} strokeWidth="11" /><path d={d} stroke={stroke} strokeWidth="8" /><path data-coil="1" className="e-cyc-coil" d={d} stroke={C.dot} strokeOpacity=".7" strokeWidth="2.2" /></g>;
+  const flangeH = (x, y) => <rect x={x - 15} y={y - 4} width="30" height="8" rx="2" fill={C.hxs} />;
+  const flangeV = (x, y) => <rect x={x - 4} y={y - 14} width="8" height="28" rx="2" fill={C.hxs} />;
+  // échangeur à plaques : calandre arrondie, plaques, brides haut et bas ; `clip` découpe la charge de chaleur ou de froid
+  const exch = (x, clip) => <g>
+    <clipPath id={clip}><rect x={x} y="222" width="60" height="216" rx="20" /></clipPath>
+    <rect x={x} y="222" width="60" height="216" rx="20" fill={C.hx} stroke={C.hxs} strokeWidth="2" />
+    <g stroke={C.hxs} strokeOpacity=".4" strokeWidth="1.2">{Array.from({ length: 11 }, (_, i) => <path key={i} d={"M" + (x + 9) + " " + (250 + i * 16) + " H" + (x + 51)} />)}</g>
+    {flangeH(x + 30, 218)}{flangeH(x + 30, 442)}</g>;
   return <svg ref={svg} viewBox="0 0 760 650" role="img" aria-label="Cycle ORC : la pompe met le liquide sous pression, l'évaporateur le vaporise, la turbine le détend et produit l'électricité, le condenseur le ramène à l'état liquide"
     onPointerMove={move} onPointerLeave={() => { st.current.mouse = 1; }} style={{ width: "100%", height: "auto", maxHeight: "min(660px, 92dvh)", display: "block" }}>
     <defs>
@@ -96,39 +113,41 @@ export function LoginCycle({ run = 0, onStep }) {
       <linearGradient id="lcD" gradientUnits="userSpaceOnUse" x1="327" y1="0" x2="443" y2="0"><stop offset="0" stopColor={C.cold} /><stop offset="1" stopColor={C.hot} /></linearGradient>
       <filter id="lcG" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7" /></filter>
       {/* la couleur n'apparaît que sur la partie du circuit déjà gagnée par le fluide */}
-      <mask id="lcM" maskUnits="userSpaceOnUse" x="0" y="0" width="760" height="650"><path ref={ref("mask")} d={LOOP} fill="none" stroke="#fff" strokeWidth="34" strokeLinejoin="round" strokeDasharray="1500 1500" strokeDashoffset="1500" /></mask>
+      <mask id="lcM" maskUnits="userSpaceOnUse" x="0" y="0" width="760" height="650"><path ref={ref("mask")} d={LOOP} fill="none" stroke="#fff" strokeWidth="40" strokeLinejoin="round" strokeDasharray="1500 1500" strokeDashoffset="1500" /></mask>
     </defs>
     <path ref={loop} d={LOOP + " Z"} fill="none" stroke="none" />
     {/* tuyauterie à l'arrêt, puis sa couleur et son halo */}
-    <path d={LOOP} fill="none" stroke={C.idle} strokeWidth="12" strokeLinejoin="round" />
-    <g ref={ref("glow")} mask="url(#lcM)" filter="url(#lcG)" style={{ opacity: 0 }}>{pipes(16)}</g>
-    <g mask="url(#lcM)">{pipes(12)}
-      <path d="M225 478 l10 -18 l10 18 Z" fill={C.cold} /><path d="M225 196 l10 -18 l10 18 Z" fill={C.hot} /><path d="M525 168 l10 18 l10 -18 Z" fill={C.lp} /><path d="M525 468 l10 18 l10 -18 Z" fill={C.cold} /></g>
+    {tube(LOOP, C.idle, 12)}
+    <g ref={ref("glow")} mask="url(#lcM)" filter="url(#lcG)" style={{ opacity: 0 }} fill="none">{SEGS.map(([d, c]) => <path key={d} d={d} stroke={c} strokeWidth="18" />)}</g>
+    <g mask="url(#lcM)">{SEGS.map(([d, c]) => tube(d, c, 12, d))}</g>
     <g ref={ref("dots")} style={{ opacity: 0 }} stroke={C.dot} strokeLinecap="round">{Array.from({ length: N }, (_, i) => <line key={i} ref={n => { dots.current[i] = n; }} strokeWidth="4" />)}</g>
     {/* évaporateur et source chaude */}
-    <rect x="205" y="230" width="60" height="200" fill={C.hx} stroke={C.hxs} strokeWidth="1.5" />
-    <rect ref={ref("heat")} x="205" y="430" width="60" height="0" fill={C.hot} opacity=".2" />
-    <g ref={ref("hot")} style={fx}><path data-coil="1" className="e-cyc-coil" d="M150 245 H245 q-22 16 0 32 q22 16 0 32 q-22 16 0 32 q22 16 0 32 q-22 16 0 32 H190" fill="none" stroke="url(#lcH)" strokeWidth="7" strokeLinejoin="round" /><path d="M160 233 l22 12 l-22 12 Z" fill={C.hot} /><path d="M190 393 l-22 12 l22 12 Z" fill={C.cold} /></g>
+    {exch(205, "lcE1")}
+    <rect ref={ref("heat")} x="205" y="430" width="60" height="0" fill={C.hot} opacity=".22" clipPath="url(#lcE1)" />
+    <g ref={ref("hot")} style={fx}>{feed(HOT_COIL, "url(#lcH)")}<path d="M160 233 l22 12 l-22 12 Z" fill={C.hot} /><path d="M190 393 l-22 12 l22 12 Z" fill={C.cold} /></g>
     <g ref={ref("bub")} style={fx} fill={C.dot}>{Array.from({ length: 10 }, (_, i) => { const d = (1.6 + (i % 3) * .45) + "s", b = (-i * .31) + "s";
       return <circle key={i} cx={215 + (i % 4) * 13} cy="420" r="2"><animate attributeName="cy" values="424;236" dur={d} begin={b} repeatCount="indefinite" /><animate attributeName="r" values="1.2;3.6" dur={d} begin={b} repeatCount="indefinite" /><animate attributeName="opacity" values="0;.95;0" dur={d} begin={b} repeatCount="indefinite" /></circle>; })}</g>
-    <rect x="35" y="215" width="125" height="58" {...box} stroke={C.hot} /><text x="97" y="240" textAnchor="middle" style={bt} fill={C.hot}>Source</text><text x="97" y="260" textAnchor="middle" style={bt} fill={C.hot}>chaude</text>
+    <rect x="35" y="215" width="125" height="58" rx="8" {...box} stroke={C.hot} /><text x="97" y="240" textAnchor="middle" style={bt} fill={C.hot}>Source</text><text x="97" y="260" textAnchor="middle" style={bt} fill={C.hot}>chaude</text>
     <text ref={ref("rT")} x="97" y="296" textAnchor="middle" style={val} fill={C.hot}>20 °C</text>
-    {/* turbine et énergie électrique */}
-    <path ref={ref("epath")} d="M385 90 V25 H470" fill="none" stroke="none" />
-    <g ref={ref("elec")} style={fx}><path data-coil="1" className="e-cyc-coil" d="M385 90 V25 H470" fill="none" stroke={C.hot} strokeWidth="7" /><path d="M468 10 l26 15 l-26 15 Z" fill={C.hot} /></g>
+    {/* turbine sur son arbre, et énergie électrique */}
+    <path ref={ref("epath")} d={ELEC} fill="none" stroke="none" />
+    <g ref={ref("elec")} style={fx}>{feed(ELEC, C.hot)}<path d="M468 10 l26 15 l-26 15 Z" fill={C.hot} /></g>
     <g fill={C.dot}>{Array.from({ length: NE }, (_, i) => <circle key={i} ref={n => { sparks.current[i] = n; }} r="4.5" opacity="0" />)}</g>
     <circle ref={ref("halo")} cx="392" cy="130" r="30" fill={C.hot} filter="url(#lcG)" style={{ opacity: 0 }} />
-    <path d="M345 105 L435 70 V190 L345 155 Z" fill={C.hx} stroke={C.hxs} strokeWidth="1.5" onClick={() => { st.current.boost = 1.2; }} style={{ cursor: "pointer" }} />
-    <g ref={ref("rotor")} data-spin="1" style={{ ...SPIN, pointerEvents: "none" }}><circle cx="392" cy="130" r="26" fill="none" /><g fill={C.hxs}><path d="M392 130 L392 106 Q404 108 407 117 Z" /><path d="M392 130 L412.8 118 Q417 129 410 137 Z" /><path d="M392 130 L412.8 142 Q405 152 395 151 Z" /><path d="M392 130 L392 154 Q380 152 377 143 Z" /><path d="M392 130 L371.2 142 Q367 131 374 123 Z" /><path d="M392 130 L371.2 118 Q379 108 389 109 Z" /></g><circle cx="392" cy="130" r="4.5" fill={C.pan} stroke={C.hxs} strokeWidth="1.5" /></g>
-    <rect x="495" y="5" width="200" height="40" {...box} stroke={C.hot} /><text x="595" y="31" textAnchor="middle" style={bt} fill={C.hot}>Énergie électrique</text>
-    <text x="390" y="218" textAnchor="middle" style={cap}>TURBINE</text>
+    <rect x="377" y="58" width="16" height="22" rx="3" fill={C.hx} stroke={C.hxs} strokeWidth="1.5" />
+    <path d="M345 103 L435 68 V192 L345 157 Z" fill={C.hx} stroke={C.hxs} strokeWidth="2" strokeLinejoin="round" onClick={() => { st.current.boost = 1.2; }} style={{ cursor: "pointer" }} />
+    {flangeV(341, 130)}{flangeV(439, 130)}
+    <circle cx="392" cy="130" r="31" fill={C.pan} fillOpacity=".55" stroke={C.hxs} strokeOpacity=".55" strokeWidth="1.5" style={{ pointerEvents: "none" }} />
+    <g ref={ref("rotor")} data-spin="1" style={{ ...SPIN, pointerEvents: "none" }}><circle cx="392" cy="130" r="26" fill="none" /><g fill={C.hxs}><path d="M392 130 L392 106 Q404 108 407 117 Z" /><path d="M392 130 L412.8 118 Q417 129 410 137 Z" /><path d="M392 130 L412.8 142 Q405 152 395 151 Z" /><path d="M392 130 L392 154 Q380 152 377 143 Z" /><path d="M392 130 L371.2 142 Q367 131 374 123 Z" /><path d="M392 130 L371.2 118 Q379 108 389 109 Z" /></g><circle cx="392" cy="130" r="5" fill={C.pan} stroke={C.hxs} strokeWidth="1.5" /></g>
+    <rect x="495" y="5" width="200" height="40" rx="8" {...box} stroke={C.hot} /><text x="595" y="31" textAnchor="middle" style={bt} fill={C.hot}>Énergie électrique</text>
+    <text x="390" y="220" textAnchor="middle" style={cap}>TURBINE</text>
     {/* condenseur et refroidissement */}
-    <rect x="505" y="230" width="60" height="200" fill={C.hx} stroke={C.hxs} strokeWidth="1.5" />
-    <rect ref={ref("cool")} x="505" y="230" width="60" height="0" fill={C.cold} opacity=".22" />
-    <g ref={ref("coldc")} style={fx}><path data-coil="1" className="e-cyc-coil" d="M605 410 H520 q22 -16 0 -32 q-22 -16 0 -32 q22 -16 0 -32 q-22 -16 0 -32 q22 -16 0 -32 H580" fill="none" stroke="url(#lcC)" strokeWidth="7" strokeLinejoin="round" /><path d="M578 233 l22 12 l-22 12 Z" fill={C.warm} /><path d="M612 398 l-22 12 l22 12 Z" fill={C.cold} /></g>
+    {exch(505, "lcE2")}
+    <rect ref={ref("cool")} x="505" y="222" width="60" height="0" fill={C.cold} opacity=".24" clipPath="url(#lcE2)" />
+    <g ref={ref("coldc")} style={fx}>{feed(COLD_COIL, "url(#lcC)")}<path d="M578 233 l22 12 l-22 12 Z" fill={C.warm} /><path d="M612 398 l-22 12 l22 12 Z" fill={C.cold} /></g>
     <g ref={ref("drop")} style={fx} fill={C.dot}>{Array.from({ length: 9 }, (_, i) => { const d = (1.5 + (i % 3) * .4) + "s", b = (-i * .29) + "s";
       return <circle key={i} cx={548 + (i % 3) * 6} cy="240" r="2"><animate attributeName="cy" values="238;424" dur={d} begin={b} repeatCount="indefinite" /><animate attributeName="opacity" values="0;.95;0" dur={d} begin={b} repeatCount="indefinite" /></circle>; })}</g>
-    <rect x="610" y="385" width="140" height="48" {...box} stroke={C.cold} /><text x="680" y="415" textAnchor="middle" style={bt} fill={C.coldInk}>Refroidissement</text>
+    <rect x="610" y="385" width="140" height="48" rx="8" {...box} stroke={C.cold} /><text x="680" y="415" textAnchor="middle" style={bt} fill={C.coldInk}>Refroidissement</text>
     {/* cadran central : la puissance monte de 0 à 100 kW pendant le démarrage */}
     <circle ref={ref("ring")} cx="385" cy="330" r="58" fill="none" stroke={C.cold} strokeWidth="3" style={{ opacity: 0, transformBox: "fill-box", transformOrigin: "center" }} />
     <circle cx="385" cy="330" r="58" fill="none" stroke={C.idle} strokeWidth="9" strokeLinecap="round" strokeDasharray={ARC + " " + CIRC} transform="rotate(135 385 330)" />
@@ -136,11 +155,13 @@ export function LoginCycle({ run = 0, onStep }) {
     <text ref={ref("kw")} x="385" y="341" textAnchor="middle" style={{ fontFamily: T.fontDisplay, fontSize: 40, fontWeight: 600, fill: C.txt, fontVariantNumeric: "tabular-nums" }}>0</text>
     <text x="385" y="362" textAnchor="middle" style={{ fontFamily: T.font, fontSize: 14, fontWeight: 500, fill: C.txt }}>kW</text>
     <text ref={ref("state")} x="385" y="412" textAnchor="middle" style={{ fontFamily: T.font, fontSize: 14, fontWeight: 500, fill: C.txt }}>à l'arrêt</text>
-    {/* pompe */}
-    <circle cx="390" cy="530" r="34" fill={C.hx} stroke={C.hxs} strokeWidth="1.5" />
-    <g ref={ref("imp")} data-spin="1" style={SPIN}><circle cx="390" cy="530" r="30" fill="none" /><path d="M390 530 q18 -5 22 -20 M390 530 q5 18 20 22 M390 530 q-18 5 -22 20 M390 530 q-5 -18 -20 -22" fill="none" stroke={C.hxs} strokeWidth="3" strokeLinecap="round" opacity=".7" /></g>
-    <path d="M408 512 L372 530 L408 548 Z" fill="none" stroke={C.hxs} strokeWidth="2" strokeLinejoin="round" />
-    <text x="390" y="484" textAnchor="middle" style={cap}>POMPE</text>
+    {/* pompe : socle, volute, brides, roue à aubes */}
+    <path d="M366 562 h48 l10 14 h-68 Z" fill={C.hxs} fillOpacity=".55" />
+    <circle cx="390" cy="530" r="36" fill={C.hx} stroke={C.hxs} strokeWidth="2" />
+    <circle cx="390" cy="530" r="27" fill={C.pan} fillOpacity=".55" stroke={C.hxs} strokeOpacity=".55" strokeWidth="1.5" />
+    {flangeV(350, 530)}{flangeV(430, 530)}
+    <g ref={ref("imp")} data-spin="1" style={SPIN}><circle cx="390" cy="530" r="25" fill="none" /><g fill="none" stroke={C.hxs} strokeWidth="3.4" strokeLinecap="round">{[0, 60, 120, 180, 240, 300].map(a => <path key={a} d="M390 530 q11 -11 5 -24" transform={"rotate(" + a + " 390 530)"} />)}</g><circle cx="390" cy="530" r="5" fill={C.pan} stroke={C.hxs} strokeWidth="1.5" /></g>
+    <text x="390" y="482" textAnchor="middle" style={cap}>POMPE</text>
     {/* les quatre états du fluide */}
     <text ref={ref("rP")} x="232" y="60" textAnchor="middle" style={val} fill={C.hot}>1,0 bar</text>
     <text x="232" y="84" textAnchor="middle" style={lab}>Vapeur</text><text x="232" y="104" textAnchor="middle" style={lab}>haute pression</text>

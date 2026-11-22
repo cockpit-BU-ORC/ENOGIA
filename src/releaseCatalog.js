@@ -1432,4 +1432,7 @@ export const RELEASE_CATALOG = [
   { v: "466", t: "Connexion : on voit le cycle démarrer", items: [
     ["Connexion : démarrage du cycle", "Circuit gris à l'arrêt, couleur qui avance, cadran de puissance, fluide en traits, halo."],
   ] },
+  { v: "467", t: "Connexion : échangeurs, pompe et tuyaux redessinés", items: [
+    ["Connexion : cycle redessiné", "Tuyaux en volume, échangeurs à plaques, pompe à roue, fond plus marqué."],
+  ] },
 ];

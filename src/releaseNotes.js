@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v467",
+    date: "2026-11-22",
+    title: "V467 : Connexion : échangeurs, pompe et tuyaux redessinés",
+    items: [
+      { t: "Connexion", d: "Le cycle est redessiné : tuyaux en volume aux angles arrondis, brides aux raccords, échangeurs à plaques, pompe à roue sur son socle, turbine sur son arbre. Les circuits de la source chaude et du refroidissement sont des tubes pleins. Les diagrammes du fond sont plus marqués." },
+    ],
+  },
+  {
     id: "2026-11-v466",
     date: "2026-11-22",
     title: "V466 : Connexion : on voit le cycle démarrer",

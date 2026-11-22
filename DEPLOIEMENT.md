@@ -3710,3 +3710,19 @@ Demandé : « ça manque de fluidité dans le cycle, avec des éléments plus de
 - `theme.js` : `idle` dans `cycleTokens()` (clair et sombre).
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : arrêt, démarrage (plusieurs instants), marche, en clair et en sombre. Non essayé avec une vraie connexion Google ni au téléphone.
 - Fichiers : src/components/LoginCycle.js, src/theme.js.
+
+## V467 — Connexion : éléments du cycle redessinés
+
+Demandé : « tu pourrais revoir les éléments comme les échangeurs et la pompe, les images derrière sont un peu fades, les tuyaux ne sont pas super beaux ».
+
+- `LoginCycle.js` :
+  - tuyaux en volume (`tube` : contour, couleur, reflet), boucle aux angles arrondis (`LOOP`, trois tronçons `SEGS` pour les dégradés) ;
+  - brides aux raccords (`flangeH`, `flangeV`) ;
+  - échangeurs à calandre arrondie et plaques (`exch`), charge de chaleur et de froid découpée à leur forme ;
+  - pompe : socle, volute, roue à six aubes ; turbine : carter, couronne, arbre ;
+  - source chaude, refroidissement et électricité : tubes pleins où file un trait clair (`feed`), plus de pointillés ;
+  - étiquettes aux coins arrondis.
+- `pageBackdrop.js`, `loginBackdrop()` : trait de 2,4 (ex-1,5), rotor plus grand.
+- `theme.js` : `edge` et `shine` dans `cycleTokens()`.
+- L'animation de la V466 ne change pas. Aucune clé `localStorage`. Vu à l'écran dans la galerie : arrêt et marche, clair et sombre. Non vu au téléphone.
+- Fichiers : src/components/LoginCycle.js, src/pageBackdrop.js, src/theme.js.
