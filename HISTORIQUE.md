@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V497** : **Tests** (par semaine) sur la forme de l'accueil — bancs en cartes douces, `DateChip` sur les machines à suivre, `IconChip` ✓ / ✕ sur les résultats, planning des bancs en carte douce ; Demandes : `PageHead` en double retiré (App pose le titre de chaque page de `VIEWS` — ne pas en remettre dans une page).
 - **V496** : **SAV / MES** sur la forme de l'accueil — `Panel soft` / `icon` (SharedUI), tuiles de chiffres, âge du ticket et date d'intervention en tête de ligne ; étiquettes communes dans `src/components/leadChips.js` (`LeadChip`, `DateChip`, `IconChip`, `ChipUnit`, `toneOf`) ; `tbody tr` sans trait gauche par défaut.
 - **V495** : **Demandes** sur la forme de l'accueil (maquette v495 validée) — `PageHead`, `Volet` en carte douce, `DueChip` en tête de ligne, visages, « Fait » plein, croix `IconBtn`, pastilles de chiffres. Suite convenue : même forme page par page (SAV, Achats, Tests, Liste), une maquette d'abord si la page change beaucoup.
 - **V494** : galerie — l'accueil lit un Cash in fictif (`demoWeeklyCash`) et un testeur est au banc (`DEMO_TESTS.plans["PJ903-1"]`) ; cadrans DAF retouchés (Avancement des projets en vrai cadran, « paiement attendu aujourd'hui », anneau « déjà reçu ») ; Prochains départs avec la date en tête.

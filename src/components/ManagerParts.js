@@ -15,7 +15,8 @@ import { chartAnim } from "../scrollMode";
 
 // Accesseurs (et non valeurs figées) : ces objets sont créés une seule fois à l'import, avant que le
 // thème sombre ne soit appliqué — des valeurs fixes resteraient blanches en mode sombre.
-export const CARD={get background(){return T.card;},borderRadius:12,get border(){return "1px solid "+T.line;}};
+// v503 : carte douce de l'accueil (rayon 20, ombre légère, sans contour) — suivie par toutes les pages qui étalent CARD
+export const CARD={get background(){return T.card;},borderRadius:20,border:"none",get boxShadow(){return T.shadowCard;}};
 export const H_TITLE={get fontFamily(){return T.fontDisplay;},fontWeight:600,fontSize:FZ.md,get color(){return T.ink900;}};
 export const H_SUB={fontSize:FZ.xs,get color(){return T.ink300;},marginTop:2};
 
@@ -64,7 +65,7 @@ export function topSlices(list,n,colors){n=Infinity;const all=(list||[]).filter(
 export function KpiRow({items,min=150}){
   return(<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,"+min+"px),1fr))",gap:8}}>
     {items.map(([v,l,c,sub])=>{const tone=c===T.red500||c===T.red600?T.red500:c===T.emerald500||c===T.emerald600?T.emerald600:T.ink900;return(
-      <div key={l} style={{background:T.card,border:"1px solid "+T.line,borderRadius:12,padding:"12px 14px",minWidth:0}}>
+      <div key={l} style={{background:T.card,boxShadow:T.shadowCard,borderRadius:20,padding:"12px 14px",minWidth:0}}>
         <div style={{fontSize: 13,color:T.ink500,fontFamily:T.fontLabel}}>{l}</div>
         <div style={{fontFamily:T.fontDisplay,fontSize:28,fontWeight:600,color:tone,lineHeight:1.15,marginTop:4,fontVariantNumeric:"tabular-nums"}}>{v}</div>
         {sub&&<div style={{fontSize:12,color:T.ink500,marginTop:4}}>{sub}</div>}

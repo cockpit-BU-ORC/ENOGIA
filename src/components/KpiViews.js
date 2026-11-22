@@ -11,7 +11,7 @@ import { loadWeeks, isoWeek, weekLabel } from "./KpiPilotage";
 
 const fdm = v => { if (!v) return "—"; const d = new Date(v); return isNaN(d) ? "—" : String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"); };
 const day0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-const card = () => ({ background: T.card, border: "1px solid " + T.line, borderRadius: 12, minWidth: 0 });
+const card = () => ({ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, minWidth: 0 });
 const useDrift = driftRows => useMemo(() => { const m = {}; (driftRows || []).forEach(d => { m[d.pj] = d.depart && d.depart.delta; }); return m; }, [driftRows]);
 const nom = r => getPjMeta(r.pj, r).nomProjet || "";
 const plural = (n, a, b) => n > 1 ? b : a;

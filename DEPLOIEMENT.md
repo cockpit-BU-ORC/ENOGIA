@@ -4145,3 +4145,13 @@ Demandé : « Passport et Turbines » (suite des pages).
 - `ProdTurbines.js` (page du kit de Jérémie) : `card()` = carte douce (rayon 20, ombre, marges 16 / 18) ; rien d'importé. Kit régénéré (`npm run kit:jeremie`) : à renvoyer à Jérémie.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : Besoins (clair), Production (sombre), Passport ORC (sombre). Non vu au téléphone.
 - Fichiers : src/components/MachinePassport.js, TurbinesHub.js, ProdTurbines.js.
+
+## V503 — Manager : cartes douces
+
+Demandé : « oui, Manager » (suite des pages). Skill `kpi-dashboard-design` chargé (règle de Gabriel) : seuls les cadres changent, aucun indicateur ni calcul.
+
+- `ManagerParts.js` : `CARD` = carte douce (rayon 20, `T.shadowCard`, sans contour) ; toutes les pages qui étalent `CARD` suivent (fiches projet, point hebdo, retards, Feux, Passport S/N, tiroir des retards…).
+- `KpiStory.js` (`card`), `KpiPilotage.js`, `KpiHead.js`, `KpiBilan.js`, `KpiViews.js`, `ManagerPanel.js` : cartes à contour → cartes douces ; les fenêtres et cadres qui ont déjà leur ombre ne changent pas.
+- `ManagerFiche.js` : résumé du projet en carte douce.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : KPI › Synthèse (clair), fiche projet (sombre). Les autres sous-pages (Bilan mensuel, Semaines, Dérives, Charge, Avancement, Qualité, Explorer, Point hebdo, Retards) ne sont pas regardées une à une. Non vu au téléphone.
+- Fichiers : src/components/ManagerParts.js, KpiStory.js, KpiPilotage.js, KpiHead.js, KpiBilan.js, KpiViews.js, ManagerPanel.js, ManagerFiche.js.

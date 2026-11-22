@@ -723,7 +723,7 @@ function ProjectSummary({rows,pvOf,comments,delays,onPick}){
     <div style={{fontFamily:T.fontDisplay,fontSize:28,fontWeight:500,lineHeight:1.1,color:tone||T.ink900,fontVariantNumeric:"tabular-nums"}}>{v}</div>
     {sub&&<div style={{fontSize:FZ.xs,color:T.ink500}}>{sub}</div>}
   </div>);
-  return(<section aria-label="Résumé du projet" style={{border:"1px solid "+T.line,borderRadius:12,padding:"12px 14px",marginBottom:12,background:T.card}}>
+  return(<section aria-label="Résumé du projet" style={{boxShadow:T.shadowCard,borderRadius:20,padding:"14px 16px",marginBottom:12,background:T.card}}>
     <div style={{display:"flex",alignItems:"baseline",gap:10,flexWrap:"wrap",marginBottom:10}}>
       <h3 style={{margin:0,fontSize:FZ.md,fontWeight:600,color:T.ink900}}>Résumé du projet</h3>
       <span style={{fontSize:FZ.sm,color:T.ink500}}>{[m0.nomProjet&&m0.nomProjet!=="—"?m0.nomProjet:null,m0.pays,gammes.join(", "),chefs.length?"Chef"+(chefs.length>1?"s":"")+" : "+chefs.join(", "):null].filter(Boolean).join(" · ")}</span>

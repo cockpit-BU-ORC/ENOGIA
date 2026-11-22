@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v503",
+    date: "2026-11-22",
+    title: "V503 : Manager : cartes douces",
+    items: [
+      { t: "KPI", d: "Les cartes des KPI (question de la page, chiffres, graphiques) passent en cartes douces, comme les cadrans de l'accueil ; les indicateurs ne changent pas." },
+      { t: "Fiches projet", d: "Les cartes du Manager (fiches projet, point hebdo, retards, Passport S/N…) passent en cartes douces." },
+    ],
+  },
+  {
     id: "2026-11-v502",
     date: "2026-11-22",
     title: "V502 : Passport ORC et Turbines : cartes douces",

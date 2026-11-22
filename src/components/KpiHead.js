@@ -56,7 +56,7 @@ export function PeriodPicker({ sel }) {
 }
 export function KpiHead({ question, period, how, items, targets, onSaveTargets, sel }) {
   const [open, setOpen] = useState(false);
-  return (<section aria-label="Question et objectifs de la page" style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "10px 14px", marginBottom: 12, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+  return (<section aria-label="Question et objectifs de la page" style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "10px 14px", marginBottom: 12, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
     <div style={{ flex: "1 1 320px", minWidth: 0 }}>
       <div style={{ fontSize: 16, fontWeight: 600, color: T.ink900 }}>{question}</div>
       <div style={{ fontSize: 13, color: T.ink500, marginTop: 2 }}>{period}{how ? " · " + how : ""}</div>

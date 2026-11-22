@@ -34,7 +34,7 @@ export function KpiBilan({ rows, initialByPJ, profiles, saveProfiles, onOpenPj, 
   const S = stageSoft();
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ fontSize: 13, color: T.ink500, maxWidth: 900 }}>Jalons du planning publié, mois par mois : ce qui a été fait les deux derniers mois, ce qui est prévu ce mois-ci et le suivant. « En retard » = date passée sans que l'état de la machine ait suivi. La note de chaque mois est libre (faits marquants, objectifs).</div>
-    <section aria-label="Départs, tests terminés et arrivées par mois" style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "10px 14px", maxWidth: 980 }}>
+    <section aria-label="Départs, tests terminés et arrivées par mois" style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "10px 14px", maxWidth: 980 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}><b style={{ fontSize: 14, color: T.ink900 }}>Départs, tests terminés et arrivées</b><span style={{ fontSize: 12, color: T.ink500 }}>deux mois passés : réalisé · mois en cours et suivant : prévu au planning</span></div>
       <ResponsiveContainer width="100%" height={190}>
         <BarChart data={chart} barGap={3} margin={{ top: 16, right: 8, left: -22, bottom: 0 }}>

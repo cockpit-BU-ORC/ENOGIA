@@ -19,7 +19,7 @@ function Tip() {
   if (!t) return null;
   return <div role="tooltip" style={{ position: "fixed", left: Math.min(t.x + 14, window.innerWidth - 280), top: t.y + 14, zIndex: 10030, pointerEvents: "none", background: T.ink900, color: T.card, fontSize: 13, borderRadius: 8, padding: "6px 9px", maxWidth: 270, boxShadow: T.shadowLg, fontFamily: T.font }}>{t.s}</div>;
 }
-const card = { get background() { return T.card; }, get border() { return "1px solid " + T.line; }, borderRadius: 12, padding: "12px 14px", minWidth: 0  }; // v346 : accesseurs (suivent le clair / sombre)
+const card = { get background() { return T.card; }, get boxShadow() { return T.shadowCard; }, borderRadius: 20, padding: "14px 16px", minWidth: 0  }; /* v503 : carte douce */ // v346 : accesseurs (suivent le clair / sombre)
 const unitOf = k => { const u = (targetDef(k) || {}).unit; return u === "%" ? " %" : u ? " " + u : ""; };
 
 export function Answer({ q, a, ctx, sel, targets, onSaveTargets, plain }) {

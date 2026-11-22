@@ -1541,4 +1541,7 @@ export const RELEASE_CATALOG = [
   { v: "502", t: "Passport ORC et Turbines : cartes douces", items: [
     ["Passport et Turbines", "Cartes douces sur le Passport ORC, les Besoins et la Production turbines."],
   ] },
+  { v: "503", t: "Manager : cartes douces", items: [
+    ["Manager : cartes douces", "KPI, fiches projet, retards et point hebdo en cartes douces."],
+  ] },
 ];

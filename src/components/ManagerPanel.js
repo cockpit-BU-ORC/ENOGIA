@@ -987,11 +987,11 @@ export function ClosurePeriodsManager({closurePeriods,setClosurePeriods}){
 
 // v219 : charge atelier des 12 prochaines semaines d'après le planificateur (heures planifiées et capacité de chaque semaine)
 function PlanLoadCard({weeks}){
-  if(!weeks)return(<div style={{background:T.card,border:"1px solid "+T.line,borderRadius:12,padding:"12px 14px",fontSize:FZ.sm,color:T.ink500}}>La charge d'après le planificateur s'affiche ici dès qu'un plan existe (onglet Planificateur).</div>);
+  if(!weeks)return(<div style={{background:T.card,boxShadow:T.shadowCard,borderRadius:20,padding:"12px 14px",fontSize:FZ.sm,color:T.ink500}}>La charge d'après le planificateur s'affiche ici dès qu'un plan existe (onglet Planificateur).</div>);
   const H=140,maxH=Math.max(1,...weeks.map(w=>Math.max(w.hours,w.cap)))*1.15;
   const wk=d=>{const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-n);const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil(((x-y)/86400000+1)/7);};
   const over=weeks.filter(w=>w.hours>w.cap+0.5).length;
-  return(<section aria-label="Charge d'après le planificateur" style={{background:T.card,border:"1px solid "+T.line,borderRadius:12,padding:"12px 14px"}}>
+  return(<section aria-label="Charge d'après le planificateur" style={{background:T.card,boxShadow:T.shadowCard,borderRadius:20,padding:"12px 14px"}}>
     <div style={{display:"flex",alignItems:"baseline",gap:8,flexWrap:"wrap",marginBottom:10}}><h3 style={{margin:0,fontSize:FZ.md,fontWeight:600,color:T.ink900}}>Charge atelier — 12 semaines</h3><span style={{fontSize:12,color:T.ink500}}>d'après le planificateur · trait = capacité de la semaine</span><span style={{marginLeft:"auto",fontSize:13,fontWeight:500,color:over?T.red500:T.emerald600}}>{over?over+" semaine"+(over>1?"s":"")+" en surcharge":"aucune surcharge"}</span></div>
     <div role="img" aria-label={weeks.map(w=>"S"+wk(w.a)+" "+w.hours+" h sur "+Math.round(w.cap)).join(", ")} style={{display:"flex",alignItems:"flex-end",gap:6,height:H,borderBottom:"1px solid "+T.line}}>
       {weeks.map(w=>{const h=Math.round(w.hours/maxH*H),c=Math.round(w.cap/maxH*H),o=w.hours>w.cap+0.5;return(<div key={w.key} title={"S"+wk(w.a)+" : "+w.hours+" h / "+Math.round(w.cap)+" h"} style={{flex:1,position:"relative",height:"100%",minWidth:0}}>
