@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v483",
+    date: "2026-11-22",
+    title: "V483 : Accueil : une page mieux construite",
+    items: [
+      { t: "Accueil", d: "La page d'accueil a une ossature claire : en tête, la date, « Bonjour » et la phrase du jour ; puis le bloc principal ; puis les cadrans. Les réglages du propriétaire (voir l'accueil d'un poste, gérer les accueils) montent dans la barre du haut, et la page ne s'étale plus sur les très grands écrans." },
+    ],
+  },
+  {
     id: "2026-11-v482",
     date: "2026-11-22",
     title: "V482 : Accueil : la charge de l'atelier en grand",

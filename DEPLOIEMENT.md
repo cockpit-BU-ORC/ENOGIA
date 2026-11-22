@@ -3900,3 +3900,15 @@ Direction Unslop validée : un seul graphique soigné, une teinte, le rouge pour
 - Chiffres clés : laissés tels quels, chacun porte déjà son explication.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair).
 - Fichiers : src/components/RoleHome.js, src/demo/demoData.js.
+
+## V483 — Accueil : structure de la page
+
+Demandé : « ce qui est important, c'est de faire la page en fond », précisé : « la structure ».
+
+- `HomeView.js` :
+  - en-tête de page pour la direction, la vue du propriétaire et l'accueil sans poste : la date du jour, « Bonjour Prénom » en titre, puis la phrase du jour (machines qui avancent, qui glissent, qui partent) en texte courant. Pour les autres postes, la phrase d'ouverture propre au poste (`roleLead`) reste celle de `RoleHome`.
+  - outils du propriétaire (« Voir l'accueil de », choix du chef de projet ou du testeur, « Gérer les accueils par rôle ») dans la barre du haut par `BarTools` (règle V385) ; la ligne d'outils dans la page disparaît. La note « vue telle que la personne la voit » reste dans la page, quand on regarde un autre poste que le sien.
+  - contenu limité à 1600 px et centré.
+- Ordre de la page : en-tête, bloc principal (V480), cadrans.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil) : ordinateur et téléphone, clair.
+- Fichiers : src/components/HomeView.js.

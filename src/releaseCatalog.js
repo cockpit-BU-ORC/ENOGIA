@@ -1480,4 +1480,7 @@ export const RELEASE_CATALOG = [
   { v: "482", t: "Accueil : la charge de l'atelier en grand", items: [
     ["Accueil : charge de l'atelier", "Graphique principal sur huit semaines, taux de charge, capacité en pointillé."],
   ] },
+  { v: "483", t: "Accueil : une page mieux construite", items: [
+    ["Accueil : structure", "En-tête (date, bonjour, phrase du jour), outils dans la barre du haut, largeur limitée."],
+  ] },
 ];

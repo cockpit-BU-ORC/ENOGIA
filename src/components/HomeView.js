@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useRef } from "react";
 import { T, FZ, R, stageSoft, stripeBg, stripeHues, alertSoft, inkOn, btn } from "../theme";
 import { getPjMeta, chefsOf, ETAT_META, PresenceChip, presenceKind, presenceFirstDate, presenceDates, countShippedYTD, departedNotShipped } from "../pjMeta";
-import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHead, chipStyle } from "./SharedUI";
+import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHead, chipStyle, BarTools } from "./SharedUI";
 import { openMentionsFor, chefAccount, nameFromEmail } from "../mentions";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 import { testerOfEmail, planOf, testersOf } from "../testPlan";
@@ -220,15 +220,21 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   const layouts = (profiles && profiles.homeLayouts) || {};
 
   return (
-    <div style={{ fontFamily: T.font }}>
+    <div style={{ fontFamily: T.font, maxWidth: 1600, margin: "0 auto" }}>
+      {/* v483 (« la structure » de l'accueil d'abord) : une ossature en trois temps — l'en-tête (date, bonjour, la phrase du jour), les outils
+          du propriétaire dans la barre du haut (plus de ligne d'outils dans la page), puis les cadrans ; page limitée à 1600 px de large */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
         <div style={{ flex: 1, minWidth: 260 }}>
           {/* v452 (demandé : « l'espace en haut doit être le même que sur les autres pages ») : le nom du site est le titre de la page, dans la
               barre du haut comme partout ; le sous-titre est sa description (plus de titre ni de ligne à part dans la page) */}
           <PageHead plain title={<>{SITE_NAME} <Hl color={T.amber500} style={{ whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></>} sub={SITE_SUB} accent={T.amber500} />
-          {(!role || role === "direction") && <p className="enogia-view-in" style={{ margin: 0, fontFamily: T.fontDisplay, fontWeight: 300, fontSize: "clamp(18px,1.9vw,28px)", lineHeight: 1.25, letterSpacing: "-.015em", color: T.ink900, maxWidth: "none" }}>
-            {hello()}{firstName ? " " + firstName : ""}. {num(inProd + " machine" + (inProd > 1 ? "s" : ""), S.production.ring)} avance{inProd > 1 ? "nt" : ""}, {num(late.length, T.amber500)} glisse{late.length > 1 ? "nt" : ""}, {num(next30, S.finProd.ring)} part{next30 > 1 ? "ent" : ""} d'ici un mois.
-          </p>}
+          {(!role || role === "direction" || role === "moi") && <header className="enogia-view-in">
+            <div style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink500 }}>{new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</div>
+            <h2 style={{ margin: "2px 0 4px", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: "clamp(22px,2.2vw,30px)", lineHeight: 1.15, color: T.ink900 }}>{hello()}{firstName ? " " + firstName : ""}</h2>
+            <p style={{ margin: 0, fontSize: FZ.md, lineHeight: 1.4, color: T.ink700 }}>
+              {num(inProd + " machine" + (inProd > 1 ? "s" : ""), S.production.ring)} avance{inProd > 1 ? "nt" : ""}, {num(late.length, T.amber500)} glisse{late.length > 1 ? "nt" : ""}, {num(next30, S.finProd.ring)} part{next30 > 1 ? "ent" : ""} d'ici un mois
+            </p>
+          </header>}
         </div>
         {!role && <button type="button" className="enogia-ui-edit" onClick={() => setCustomize(v => !v)} aria-expanded={customize}
           style={chipStyle(customize)}>
@@ -249,15 +255,15 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
 
       {!role && kpiEl}
 
-      {owner && !manage && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, margin: "0 0 14px" }}>
+      {owner && !manage && role !== autoRole && <div style={{ fontSize: FZ.xs, color: T.ink500, margin: "0 0 12px" }}>Vue telle que la personne la voit ; la disposition réglée ici vaut pour tout le poste</div>}
+      {owner && !manage && <BarTools><div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
         {/* v434 (audit, D5) : une liste déroulante à la place de 11 pastilles sur toute la largeur */}
         <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500, fontWeight: 500 }}>Voir l'accueil de
           <select aria-label="Accueil affiché" value={role || ""} onChange={e => setViewAs({ role: e.target.value })} style={{ border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontWeight: 500, fontFamily: T.font }}>{HOME_ROLES.map(([k, l]) => <option key={k} value={k}>{l}{layoutModified(layouts[k]) ? " (modifié)" : ""}</option>)}</select></label>
         {role === "cdp" && chefList.length > 0 && <select aria-label="Chef de projet affiché" value={asChef} onChange={e => setViewAs({ chef: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{chefList.map(c => <option key={c} value={c}>{c}</option>)}</select>}
         {role === "testeur" && testerList.length > 0 && <select aria-label="Testeur affiché" value={asTester ? asTester.id : ""} onChange={e => setViewAs({ tester: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{testerList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
-        {role !== autoRole && <span style={{ fontSize: FZ.xs, color: T.ink500 }}>— vue telle que la personne la voit ; la disposition réglée ici vaut pour tout le poste.</span>}
-        <button type="button" onClick={() => setManage(true)} style={{ ...btn("sec", "sm"), marginLeft: "auto" }}>Gérer les accueils par rôle</button>
-      </div>}
+        <button type="button" onClick={() => setManage(true)} style={{ ...btn("sec", "sm") }}>Gérer les accueils par rôle</button>
+      </div></BarTools>}
       {role && (owner && manage
         ? <HomeRoles roles={HOME_ROLES} role={role} layouts={layouts} onPick={k => setViewAs({ role: k })} onClose={() => setManage(false)} onSave={(k, lay) => saveHomeLayout && saveHomeLayout(k, lay)}
             viewAsEl={<span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: FZ.xs, color: T.ink500 }}>{(role === "cdp" && chefList.length > 0) || (role === "testeur" && testerList.length > 0) ? "Voir comme" : null}{role === "cdp" && chefList.length > 0 && <select aria-label="Chef de projet affiché" value={asChef} onChange={e => setViewAs({ chef: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{chefList.map(c => <option key={c} value={c}>{c}</option>)}</select>}{role === "testeur" && testerList.length > 0 && <select aria-label="Testeur affiché" value={asTester ? asTester.id : ""} onChange={e => setViewAs({ tester: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{testerList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</span>}>
