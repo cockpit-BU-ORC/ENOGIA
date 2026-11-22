@@ -1553,4 +1553,7 @@ export const RELEASE_CATALOG = [
   { v: "506", t: "Menus, bulles et feuilles : la forme de l'accueil", items: [
     ["Menus et feuilles", "Derniers panneaux et feuilles à la forme de l'accueil."],
   ] },
+  { v: "507", t: "Cash in : la forme de l'accueil ; sous-pages vérifiées", items: [
+    ["Cash in : forme de l'accueil", "Cartes douces et polices du site sur le Cash in."],
+  ] },
 ];

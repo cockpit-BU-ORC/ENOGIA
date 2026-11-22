@@ -918,7 +918,7 @@ function CatalogView({ doc, catalog, commit }) {
       {reset ? <span style={{ display: "inline-flex", gap: 6 }}><button onClick={() => { setReset(false); commit({ catalog: DEFAULT_TEST_CATALOG }); }} style={{ ...btn(true), background: T.red500 }}>Rétablir le modèle</button><button onClick={() => setReset(false)} style={btn(true, "ghost")}>Annuler</button></span>
         : <button onClick={() => setReset(true)} style={btn(true, "ghost")}>Rétablir le modèle du fichier</button>}
     </div>
-    {SECTIONS.map(([k, label, hint]) => (<section key={k} aria-label={label} style={{ ...CARD, padding: 0, overflow: "hidden", borderTop: "3px solid " + SEC_BORDER[k]() }}>
+    {SECTIONS.map(([k, label, hint]) => (<section key={k} aria-label={label} style={{ ...CARD, padding: 0, overflow: "hidden", background: "linear-gradient(" + SEC_BORDER[k]() + "," + SEC_BORDER[k]() + ") 20px 0 / 36px 4px no-repeat, " + T.card }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "10px 14px", flexWrap: "wrap" }}>
         <h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900 }}>{label}</h2>
         <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{hint} · {catalog[k].length} test{catalog[k].length > 1 ? "s" : ""}</span>

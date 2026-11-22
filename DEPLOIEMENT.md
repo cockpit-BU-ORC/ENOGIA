@@ -4187,3 +4187,14 @@ Demandé : « oui, les derniers » (après la V505 sur les fenêtres).
 - L'écran atelier (plein écran) et l'aperçu du rapport CODIR restent tels quels.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : menu des vues de la Liste (rayon 16 et contour transparent mesurés). Les autres panneaux ne sont pas ouverts un à un. Non vu au téléphone.
 - Fichiers : src/styles.css.
+
+## V507 — Cash in : la forme de l'accueil ; sous-pages vérifiées
+
+Demandé : « ok pour le 1 + les sous-pages ».
+
+- `public/cashin.html` (règle V256) : polices du site (Funnel Display via Google Fonts pour titres et chiffres, Satoshi via Fontshare pour le texte ; Barlow retirée) ; variable `--shadow` (clair / sombre) ; `.kpi`, `.panel`, `.tablewrap`, `.mxwrap` en cartes douces (rayon 20, ombre, sans contour) ; menu `.pop` en panneau doux (rayon 16) ; alertes en rayon 12 sans contour ; boutons `.btn` en pilule. `CASHIN_PAGE_VERSION` = 507.
+- Sous-pages regardées dans la galerie (cartes douces bien appliquées, rien qui casse) : Manager › KPI (Synthèse, Bilan mensuel, Dérives, Charge), KPI qualité, Point hebdo ; SAV › Parc, KPI, Compétences ; Achats › Synthèse Appro, PO ; Tests › Par testeur, Catalogue.
+- `TestsTab.js` (Catalogue) : le trait de 3 px en haut de chaque section devient le court repère de 36 px de l'accueil.
+- Restent avec un trait pleine largeur : les cartes « à décider » des KPI (`KpiViews`) et les cartes de test de la fiche projet (`ManagerFiche`) — le trait y porte un sens (rouge / orange / vert).
+- Aucune clé `localStorage`. Non vu au téléphone (non demandé).
+- Fichiers : public/cashin.html, src/cashinData.js, src/components/TestsTab.js.

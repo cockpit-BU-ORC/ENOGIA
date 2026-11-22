@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V501** : **Gantt** et **Calendrier** posés dans une carte douce (rayon 20, `T.shadowCard`, sans liseré `stripeBg`).
 - **V500** : **Commentaires** et **Modifications** sur la forme de l'accueil — cartes douces, lignes sans filet ni liseré, tuiles de chiffres avec icône (`ChangesTable`).
 - **V499** : police des titres, chiffres et plaques = **Funnel Display** (Google Fonts, `T.fontDisplay`), à la place de Cabinet Grotesk ; Satoshi reste pour le texte. **Liste** : tableau en carte douce, chiffres en pastilles. Kits régénérés.
 - **V498** : **Achats / Appro** sur la forme de l'accueil — `CARD()` douce, `leadTag` (local au kit) en tête des fiches machine, cartes Cartes / Par scope en ombre ; kit Achats régénéré (à renvoyer).

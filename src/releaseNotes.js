@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v507",
+    date: "2026-11-22",
+    title: "V507 : Cash in : la forme de l'accueil ; sous-pages vérifiées",
+    items: [
+      { t: "Finance", d: "Le Cash in prend la forme du reste du site : chiffres, blocs et tableaux en cartes douces, titres et chiffres en Funnel Display, texte en Satoshi, boutons arrondis." },
+      { t: "Tests", d: "Le Catalogue des tests : chaque section porte le court repère de couleur de l'accueil au lieu du trait pleine largeur." },
+    ],
+  },
+  {
     id: "2026-11-v506",
     date: "2026-11-22",
     title: "V506 : Menus, bulles et feuilles : la forme de l'accueil",
