@@ -198,7 +198,9 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   const depEl = <section key="departs" aria-label="Prochains départs" style={{ ...cardS(S.depart.ring) }}>
         <Head title="Prochains départs" count={departs.length} />
         {departs.length === 0 ? empty("inbox", "Aucun départ prévu", "Aucune machine n'a de date de départ à venir.") :
-          departs.slice(0, 5).map((r, i) => { const n = inDays(r.depart); return <Row key={r.pj} first={i === 0} pj={r.pj} main={<span style={{ color: T.ink500 }}>{nomOf(r)}</span>} presence={presenceOf(r)} right={fmtD(r.depart) + (n != null && n <= 7 ? " · " + relDays(n) : "")} />; })}
+          departs.slice(0, 5).map((r, i) => { const n = inDays(r.depart), x = new Date(String(r.depart).slice(0, 10) + "T12:00:00"), soon = n != null && n <= 7; /* v494 : date en tête */
+            return <Row key={r.pj} first={i === 0} pj={r.pj} pill={isNaN(x) ? null : <span aria-hidden="true" style={{ width: 58, height: 40, flexShrink: 0, borderRadius: 10, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, background: n === 0 ? T.ink900 : soon ? T.amber100 : T.surfaceAlt, color: n === 0 ? T.card : soon ? T.amber600 : T.ink700, fontFamily: T.fontDisplay, fontSize: 17, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{x.getDate()}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>{x.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span></span>}
+              main={<span style={{ color: T.ink700 }}>{nomOf(r)}</span>} presence={presenceOf(r)} right={soon ? relDays(n) : fmtD(r.depart)} rightColor={soon ? T.amber600 : undefined} />; })}
       </section>;
 
   const parcoursEl = (
@@ -308,7 +310,9 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
             <section aria-label="Départs à venir" style={{ ...cardS(S.depart.ring), flex: "2 1 300px" }}>
               <Head title="Départs à venir" count={departs.length} />
               {departs.length === 0 ? empty("inbox", "Aucun départ prévu", "Aucune machine n'a de date de départ à venir.") :
-                departs.slice(0, 5).map((r, i) => { const n = inDays(r.depart); return <Row key={r.pj} first={i === 0} pj={r.pj} main={<span style={{ color: T.ink500 }}>{nomOf(r)}</span>} presence={presenceOf(r)} right={fmtD(r.depart) + (n != null && n <= 7 ? " · " + relDays(n) : "")} />; })}
+                departs.slice(0, 5).map((r, i) => { const n = inDays(r.depart), x = new Date(String(r.depart).slice(0, 10) + "T12:00:00"), soon = n != null && n <= 7; /* v494 : date en tête */
+            return <Row key={r.pj} first={i === 0} pj={r.pj} pill={isNaN(x) ? null : <span aria-hidden="true" style={{ width: 58, height: 40, flexShrink: 0, borderRadius: 10, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, background: n === 0 ? T.ink900 : soon ? T.amber100 : T.surfaceAlt, color: n === 0 ? T.card : soon ? T.amber600 : T.ink700, fontFamily: T.fontDisplay, fontSize: 17, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{x.getDate()}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>{x.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span></span>}
+              main={<span style={{ color: T.ink700 }}>{nomOf(r)}</span>} presence={presenceOf(r)} right={soon ? relDays(n) : fmtD(r.depart)} rightColor={soon ? T.amber600 : undefined} />; })}
               <button type="button" onClick={() => onGo && onGo("calendar")} className="enogia-homelink" style={{ ...link, marginTop: 2 }}>Ouvrir le calendrier <NavIcon name="arrow" size={15} /></button>
             </section>
           )}

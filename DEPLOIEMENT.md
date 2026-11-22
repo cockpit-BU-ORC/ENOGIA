@@ -4038,3 +4038,17 @@ Demandé : « oui, on finit ». `HOME_DEFAULTS` n'est pas touché.
 - `styles.css` : `e-seg` / `eSegIn` (400 ms, `transform`, arrêté si l'appareil demande moins de mouvement).
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : SAV (clair), turbines (sombre), achats et autres (liste des cadrans, sans erreur). La galerie n'a pas de données Cash in : les cadrans DAF ne sont pas vus. Non vu au téléphone.
 - Fichiers : src/components/RoleHome.js, src/styles.css.
+
+## V494 — Accueil : cadrans DAF vérifiés et retouchés
+
+Demandé : « go cadran DAF et prendre les données de Cash in, l'état au banc d'un testeur ».
+
+- Galerie (`src/demo/demoPages.js`, `demoData.js`) : l'accueil lit un Cash in fictif sur l'année (`demoWeeklyCash()`, `setCashinDoc`, `cash` et `onOpenCash` actifs) ; un testeur fictif est affecté au PJ au banc aujourd'hui (`DEMO_TESTS.plans["PJ903-1"]`). Données fictives uniquement.
+- `RoleHome.js` :
+  - **Avancement des projets** (DAF) : en-tête de cadran, anneau de la moyenne, bouton d'export avec icône.
+  - **À encaisser** : « paiement attendu aujourd'hui » (date en tête à l'encre) ou « paiement attendu » au lieu d'une date répétée ; `fd` retiré.
+  - **Cash in du mois** : anneau de la part déjà reçue à côté du montant des encaissements.
+- `HomeView.js` : **Prochains départs** — date en tête (quantième + mois ; orange sous 7 jours, encre le jour même), « dans N j » ou la date à droite.
+- Vu à l'écran dans la galerie : vue DAF (clair et sombre, tous les cadrans Cash in), « Au banc et cette semaine » avec un testeur au banc (barre test par test, « j 2 / 4 »). Non vu au téléphone.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/RoleHome.js, src/components/HomeView.js, src/demo/demoPages.js, src/demo/demoData.js.

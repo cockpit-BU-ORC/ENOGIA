@@ -1513,4 +1513,7 @@ export const RELEASE_CATALOG = [
   { v: "493", t: "Accueil : cadrans achats, SAV, DAF, turbines et autres", items: [
     ["Accueil : derniers cadrans", "Achats, SAV, DAF, turbines et autres personnes sur la forme commune."],
   ] },
+  { v: "494", t: "Accueil : cadrans DAF vérifiés et retouchés", items: [
+    ["Accueil : cadrans DAF", "Avancement des projets, À encaisser, Cash in du mois et Prochains départs retouchés."],
+  ] },
 ];

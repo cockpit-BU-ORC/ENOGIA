@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v494",
+    date: "2026-11-22",
+    title: "V494 : Accueil : cadrans DAF vérifiés et retouchés",
+    items: [
+      { t: "Accueil", d: "Les cadrans du DAF sont retouchés : « Avancement des projets » devient un vrai cadran avec son anneau, « À encaisser » écrit « paiement attendu aujourd'hui », « Cash in du mois » montre la part déjà reçue dans un anneau. « Prochains départs » met la date en tête, comme les autres cadrans." },
+    ],
+  },
+  {
     id: "2026-11-v493",
     date: "2026-11-22",
     title: "V493 : Accueil : cadrans achats, SAV, DAF, turbines et autres",

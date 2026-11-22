@@ -506,12 +506,12 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   // v369 (raccourci de la proposition B) : factures émises en attente de paiement ; un appui ouvre Cash in › Encaissements
   W.encaisser = { label: "À encaisser", span: 4, sizes: ["m", "s", "xl"], only: () => !!cash, render: z => { const d = cashDoc(); if (!d) return null;
     const L = toCollect(d.rows, cashToday()), amt = x => Number(x.r.montant) || 0, tot = L.reduce((a, x) => a + amt(x), 0), lateN = L.filter(x => x.group === "late").length;
-    const go = () => onOpenCash && onOpenCash("enc"), fd = iso => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "—");
+    const go = () => onOpenCash && onOpenCash("enc");
     return sec("encaisser", "À encaisser", S.finProd.ring, <><Head title="À encaisser" sub={L.length ? L.length + " facture" + (L.length > 1 ? "s" : "") + " émise" + (L.length > 1 ? "s" : "") + (lateN ? " · " + lateN + " en retard" : "") : "rien en attente"} />
       <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", color: lateN ? T.red600 : T.ink900, margin: "2px 0 4px" }}>{fmtEur(tot)}</div>
       {z !== "s" && L.slice(0, z === "xl" ? 6 : 3).map(x => <LeadRow key={x.r.id} onClick={go} label={"Saisir l'encaissement de " + x.r.pj} pj={x.r.pj}
-        lead={x.group === "late" ? <LeadChip tone={-x.days > 30 ? "bad" : "warn"}>+{-x.days}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip> : x.due ? <DateChip d={x.due} /> : <IconChip icon="euro" />}
-        main={x.group === "late" ? "paiement en retard" : "prévu le " + fd(x.due)} right={<b style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtEur(amt(x))}</b>} />)}
+        lead={x.group === "late" ? <LeadChip tone={-x.days > 30 ? "bad" : "warn"}>+{-x.days}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip> : x.due ? <DateChip d={x.due} tone={x.due === cashToday() ? "ink" : ""} /> : <IconChip icon="euro" />}
+        main={x.group === "late" ? "paiement en retard" : x.due === cashToday() ? "paiement attendu aujourd'hui" : "paiement attendu"} right={<b style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtEur(amt(x))}</b>} />)}
       {onOpenCash && more("Saisir les encaissements", go)}</>); } };
   // v391 (demandé : « la courbe annuelle du Cash in en widget, et des widgets pour la direction ») — calculs de la fiche du lundi (cashWeekly.js)
   const cashRep = () => { const d = cashDoc(); if (!d) return null; try { return weeklyReport(d, cashToday()); } catch (e) { return null; } };
@@ -529,8 +529,8 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
       return <div key={k} style={{ minWidth: 0 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: T.ink900 }}>{m.label}{k === "cur" ? " (en cours)" : ""}</div>
         <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>Encaissements</div>
-        <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", color: T.ink900, lineHeight: 1.1 }}>{fmtEur(e.act)}</div>
-        <div role="img" aria-label={fmtEur(e.paid) + " déjà reçus sur " + fmtEur(e.act)} style={{ height: 6, borderRadius: 2, background: T.surfaceAlt, overflow: "hidden", margin: "6px 0 4px" }}><i style={{ display: "block", height: "100%", width: pct + "%", background: T.emerald600 }} /></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "2px 0 6px" }}><span role="img" aria-label={pct + " % déjà reçus"} style={{ lineHeight: 0 }}><Ring p={pct / 100} color={T.emerald600} size={56} label={pct + "%"} /></span>
+          <span style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", color: T.ink900, lineHeight: 1.1 }}>{fmtEur(e.act)}</span></div>
         <div style={{ fontSize: 12, color: T.ink500 }}>{fmtEur(e.paid)} reçus · initial {fmtEur(e.init)} · <span style={{ color: gapTone(e.gap), fontWeight: 500 }}>{fmtS(e.gap)}</span></div>
         <div style={{ fontSize: 12, color: T.ink500, marginTop: 10 }}>Factures</div>
         <div style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: T.ink900 }}>{fmtEur(f.act)}</div>
@@ -679,10 +679,11 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   // v426 (demandé : « l'export de l'avancement doit être juste un bouton pour le DAF, sur sa page d'accueil »)
   W.avExport = { label: "Avancement des projets (Excel)", span: 3, sizes: ["s", "m"], only: () => !!(adv && adv.rows && adv.rows.length), render: () => {
     const n = adv.rows.length, avg = Math.round(adv.rows.reduce((s, x) => s + x.pct, 0) / Math.max(1, n));
-    return sec("avExport", "Avancement des projets", S.depart.ring, <div style={{ display: "flex", flexDirection: "column", gap: 8, height: "100%" }}>
-      <span style={{ fontSize: 13, fontWeight: 500, color: T.ink500 }}>Avancement des projets</span>
-      <span style={{ fontSize: 13, color: T.ink700 }}>{n} machine{n > 1 ? "s" : ""} · moyenne {avg} %</span>
-      <button type="button" onClick={() => exportAdvanceXlsx(adv.rows)} style={{ ...btn("pri", "md"), marginTop: "auto", alignSelf: "flex-start" }}>Exporter (Excel)</button>
+    // v494 : en-tête de cadran, anneau de l'avancement moyen, bouton d'export en bas
+    return sec("avExport", "Avancement des projets", S.depart.ring, <div style={{ display: "flex", flexDirection: "column", gap: 10, height: "100%" }}>
+      <Head title="Avancement des projets" sub="export Excel" />
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}><Ring p={avg / 100} color={S.depart.solid} size={64} label={avg + " %"} /><span style={{ fontSize: 13, color: T.ink700 }}>moyenne de {n} machine{n > 1 ? "s" : ""}</span></div>
+      <button type="button" onClick={() => exportAdvanceXlsx(adv.rows)} style={{ ...btn("pri", "md"), marginTop: "auto", alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8 }}><NavIcon name="download" size={16} />Exporter (Excel)</button>
     </div>); } };
   W.alertes = { label: "Alertes", span: 8, render: () => { const bigLate = late.filter(r => r.drift > 10);
     return sec("alertes", "Alertes", A.orange.ring, <><Head title="Alertes" sub="dérives de plus de 10 j" count={bigLate.length} />
