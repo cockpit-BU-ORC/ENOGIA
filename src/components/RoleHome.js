@@ -176,12 +176,17 @@ const isoWeek = d => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate(
 const feedTone = tone => ({ ok: [T.emerald100, T.emerald600], bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], info: [T.info100, T.info600] }[tone] || [T.surfaceAlt, T.ink700]);
 // fil en direct : un événement arrivé pendant qu'on regarde s'éclaire une fois (300 ms)
 // v489-v490 : étiquette en tête de ligne (écart, compte à rebours) et ligne d'accueil qui la porte
-const toneOf = k => ({ bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], ok: [T.emerald100, T.emerald600] }[k] || [T.surfaceAlt, T.ink700]);
-const LeadChip = ({ tone, children }) => { const [bg, ink] = toneOf(tone); return <span style={{ width: 58, height: 34, flexShrink: 0, borderRadius: 10, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, background: bg, color: ink, fontFamily: T.fontDisplay, fontSize: 17, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{children}</span>; };
+const toneOf = k => ({ bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], ok: [T.emerald100, T.emerald600], ink: [T.ink900, T.card] }[k] || [T.surfaceAlt, T.ink700]);
+const LeadChip = ({ tone, children, col }) => { const [bg, ink] = toneOf(tone); return <span style={{ width: 58, height: col ? 40 : 34, flexShrink: 0, borderRadius: 10, display: "inline-flex", flexDirection: col ? "column" : "row", alignItems: "center", justifyContent: "center", gap: col ? 1 : 2, background: bg, color: ink, fontFamily: T.fontDisplay, fontSize: 17, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{children}</span>; };
 const LeadRow = ({ lead, pj, main, right, rightTone, onClick, label }) => <button type="button" onClick={onClick} aria-label={label} className="enogia-homeline"
   style={{ all: "unset", position: "relative", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: 4, borderRadius: 10, fontFamily: T.font }}>
   {lead}{pj && <PjPlate pj={pj} />}<span style={{ fontSize: 13, color: T.ink700, minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{main}</span>
   {right}</button>;
+// v492 : étiquette de date (quantième + mois) et mini-frise de l'étape (une case par poste de la ligne d'atelier)
+const DateChip = ({ d, tone }) => { const x = new Date(String(d).slice(0, 10) + "T12:00:00"); if (isNaN(x)) return <LeadChip>—</LeadChip>;
+  return <LeadChip tone={tone} col>{x.getDate()}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>{x.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span></LeadChip>; };
+const StageMini = ({ etat }) => { const k = stationOf(etat), c = etatBar(etat); return <span aria-hidden="true" style={{ display: "flex", gap: 2, width: 64, flexShrink: 0 }}>{LINE_STATIONS.map((st, i) => <i key={st.id} style={{ flex: 1, height: 6, borderRadius: 2, background: i <= k ? c : T.line }} />)}</span>; };
+const IconChip = ({ icon, tone }) => <LeadChip tone={tone}><NavIcon name={icon} size={18} /></LeadChip>;
 function LiveFeed({ events, onOpenPj, max, today }) {
   const seen = React.useRef(null); if (seen.current == null) seen.current = new Set(events.map(e => e.id));
   const fresh = id => !seen.current.has(id);
@@ -343,35 +348,46 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   // chef de projet
   W.pjs = { label: "Mes PJ", span: 7, render: () => sec("pjs", "Mes PJ", S.production.ring, <>
     <Head title="Mes PJ" sub="par date de départ" count={mine.length} />
+    {/* v492 : date de départ en tête, mini-frise de l'étape, écart à droite */}
     {mine.length === 0 ? empty("inbox", "Aucun PJ associé", "Les PJ vous sont associés dans Manager › Réglages › Personnes et rôles.") :
-      mine.slice(0, 8).map((r, i) => <Row key={r.pj} first={i === 0} pj={r.pj} main={((ETAT_META[r.etat] || {}).label || "") + (nomOf(r) ? " · " + nomOf(r) : "")} presence={presenceOf(r)} right={(r.drift > 0 ? "+" + r.drift + " j · " : "") + fmtD(r.depart)} rightColor={r.drift > 10 ? T.red500 : r.drift > 0 ? T.amber600 : undefined} />)}
+      mine.slice(0, 8).map(r => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<DateChip d={r.depart} tone={r.drift > 10 ? "bad" : r.drift > 0 ? "warn" : ""} />}
+        main={((ETAT_META[r.etat] || {}).label || "") + (nomOf(r) ? " · " + nomOf(r) : "")}
+        right={<>{presenceOf(r)}<StageMini etat={r.etat} /><span style={{ fontSize: 12, fontWeight: 500, minWidth: 40, textAlign: "right", color: r.drift > 10 ? T.red500 : r.drift > 0 ? T.amber600 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{r.drift > 0 ? "+" + r.drift + " j" : "à l'heure"}</span></>} />)}
     {mine.length > 8 && more("Voir les " + mine.length + " PJ dans la liste", () => onGo && onGo("table"))}</>) };
+  const JAL_IC = { "Arrivée": "download", "Début des tests": "navTests", "Fin de production": "check", "Départ": "truck" };
   W.jalons = { label: "Jalons des 3 semaines", span: 5, render: () => { const end21 = addD(today, 21), j = [];
     mine.forEach(r => [["arrivee", "Arrivée"], ["tests", "Début des tests"], ["finProd", "Fin de production"], ["depart", "Départ"]].forEach(([k, l]) => { const d = dIso(r[k]); if (d && d >= today && d <= end21) j.push({ r, l, d }); }));
     j.sort((a, b) => a.d.localeCompare(b.d));
     return sec("jalons", "Jalons des 3 semaines", S.tests.ring, <><Head title="Jalons des 3 semaines" count={j.length} />
-      {j.length === 0 ? empty("check", "Aucun jalon d'ici 3 semaines", "") : j.slice(0, 8).map((x, i) => <Row key={x.r.pj + x.l} first={i === 0} pj={x.r.pj} main={x.l} right={fmtDay(x.d)} />)}</>); } };
+      {j.length === 0 ? empty("check", "Aucun jalon d'ici 3 semaines", "") : j.slice(0, 8).map(x => <LeadRow key={x.r.pj + x.l} pj={x.r.pj} onClick={() => onOpenPj && onOpenPj(x.r.pj)} lead={<DateChip d={x.d} tone={x.d === today ? "ink" : ""} />}
+        main={<span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><NavIcon name={JAL_IC[x.l] || "calendar"} size={14} />{x.l}</span>} right={<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{x.d === today ? "aujourd'hui" : fmtDay(x.d)}</span>} />)}</>); } };
   W.fat = { label: "FAT client / NOBO", span: 4, render: () => { const f = [];
     mine.forEach(r => { const pd = presenceDates(r.clientPresence); [["client", "client"], ["nobo", "NOBO"]].forEach(([k, l]) => { if (pd[k] === undefined) return; const d = dIso(pd[k]); if (!d || d >= today) f.push({ r, l, d }); }); });
     f.sort((a, b) => (a.d || "9").localeCompare(b.d || "9"));
     return sec("fat", "FAT client / NOBO", S.arrivee.ring, <><Head title="FAT client / NOBO" count={f.length} />
-      {f.length === 0 ? empty("check", "Aucune FAT prévue", "") : f.slice(0, 6).map((x, i) => <Row key={x.r.pj + x.l} first={i === 0} pj={x.r.pj} pill={<Pill tone={S.arrivee}>{x.l}</Pill>} main={nomOf(x.r)} right={x.d ? fmtDay(x.d) : "date à fixer"} />)}</>); } };
+      {f.length === 0 ? empty("check", "Aucune FAT prévue", "") : f.slice(0, 6).map(x => <LeadRow key={x.r.pj + x.l} pj={x.r.pj} onClick={() => onOpenPj && onOpenPj(x.r.pj)} lead={x.d ? <DateChip d={x.d} /> : <IconChip icon="calendar" tone="warn" />}
+        main={nomOf(x.r) || ""} right={<Pill tone={S.arrivee}>{x.l}{x.d ? "" : " · date à fixer"}</Pill>} />)}</>); } };
   W.todo = { label: "À traiter", span: 4, render: () => { const lateMine = mine.filter(r => r.drift > 0);
-    const items = [...lateMine.slice(0, 4).map(r => ({ id: "l" + r.pj, pj: r.pj, pill: <Pill tone={r.drift > 10 ? A.red : A.orange}>Retard</Pill>, main: "+" + r.drift + " j sur l'initial : cause à déclarer" })),
-      ...mentions.slice(0, 3).map(({ pj, idx, c }) => ({ id: "m" + pj + idx, pj, pill: <Pill tone={A.note}>@</Pill>, main: (c.author || "Quelqu'un") + " vous a cité" }))];
+    const items = [...lateMine.slice(0, 4).map(r => ({ id: "l" + r.pj, pj: r.pj, lead: <LeadChip tone={r.drift > 10 ? "bad" : "warn"}>+{r.drift}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip>, main: "cause du retard à déclarer" })),
+      ...mentions.slice(0, 3).map(({ pj, idx, c }) => ({ id: "m" + pj + idx, pj, lead: <IconChip icon="at" />, main: (c.author || "Quelqu'un") + " vous a cité" }))];
     return sec("todo", "À traiter", A.orange.ring, <><Head title="À traiter" count={items.length} />
-      {items.length === 0 ? empty("check", "Rien à traiter", "") : items.map((x, i) => <Row key={x.id} first={i === 0} pj={x.pj} pill={x.pill} main={x.main} />)}
+      {items.length === 0 ? empty("check", "Rien à traiter", "") : items.map(x => <LeadRow key={x.id} pj={x.pj} lead={x.lead} main={x.main} onClick={() => onOpenPj && onOpenPj(x.pj)} />)}
       {lateMine.length > 0 && more("Déclarer un retard", () => onGo && onGo("manager"))}</>); } };
-  W.avance = { label: "Avancement moyen", span: 4, render: () => { const L = mine.length, early = mine.filter(r => r.drift < 0).length, lateN = mine.filter(r => r.drift > 0).length;
+  W.avance = { label: "Avancement moyen", span: 4, render: () => { const L = mine.length, early = mine.filter(r => r.drift < 0).length, lateN = mine.filter(r => r.drift > 0).length, onT = L - early - lateN;
     const pv = L ? Math.round(mine.reduce((a, r) => a + (["MONTAGE", "ELEC", "TESTS", "PACKAGING"].indexOf(r.etat) + 1) / 5 * 100, 0) / L) : 0;
+    // v492 : anneau d'avancement, puis une barre à 100 % en avance / à l'heure / en retard
+    const parts = [[early, "en avance", T.emerald600], [onT, "à l'heure", T.ink300], [lateN, "en retard", T.red500]];
     return sec("avance", "Avancement moyen", S.finProd.ring, <><Head title="Avancement" sub="de mes PJ" />
-      <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 300, color: T.ink900, fontVariantNumeric: "tabular-nums", margin: "2px 0 6px" }}>{pv} %</div>{bar(pv, S.finProd.solid)}
-      <div style={{ ...grey, marginTop: 6 }}>{early} en avance, {L - early - lateN} à l'heure, {lateN} en retard sur l'initial.</div></>); } };
+      <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "2px 0 10px" }}><Ring p={pv / 100} color={S.finProd.solid} size={76} label={pv + " %"} /><span style={{ fontSize: 13, color: T.ink700 }}>avancement moyen de {L} PJ, de l'arrivée à l'expédition</span></div>
+      {L > 0 && <div role="img" aria-label={parts.map(([n, l]) => n + " " + l).join(", ")} style={{ display: "flex", gap: 2, height: 10, borderRadius: 5, overflow: "hidden" }}>{parts.filter(([n]) => n).map(([n, l, c]) => <i key={l} style={{ flex: n, background: c }} />)}</div>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", marginTop: 8 }}>{parts.map(([n, l, c]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink500 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: c }} /><b style={{ fontWeight: 600, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b>{l}</span>)}</div></>); } };
   // testeur
   W.today = { label: "Au banc aujourd'hui", span: 8, render: () => sec("today", "Au banc aujourd'hui", S.tests.ring, <>
     <Head title="Au banc aujourd'hui" sub={fmtDay(today)} count={todayT.length} />
+    {/* v492 : le jour de test en tête (« j 2 / 4 »), barre test par test, avancement à droite */}
     {!tView ? empty("check", "Vous n'êtes pas dans la liste des testeurs", "Un administrateur vous ajoute depuis la page Tests.") : todayT.length === 0 ? empty("check", "Pas de test aujourd'hui", "Vos prochaines machines sont dans « Ma semaine ».") :
-      todayT.map((r, i) => { const e = effOf(r), n = workDays(e.from, today), m = workDays(e.from, e.to); return <Row key={r.pj} first={i === 0} pj={r.pj} pill={<Pill tone={S.tests}>{"jour " + n + " / " + m}</Pill>} main={nomOf(r) || r.gamme || "Tests"} presence={presenceOf(r)} right={progPill(prog(r))} />; })}
+      todayT.map(r => { const e = effOf(r), n = workDays(e.from, today), m = workDays(e.from, e.to), q = prog(r); return <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<LeadChip tone={n >= m ? "warn" : "ink"} col>{n}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>/ {m} j</span></LeadChip>}
+        main={nomOf(r) || r.gamme || "Tests"} right={<>{presenceOf(r)}<span aria-hidden="true" style={{ display: "flex", gap: 2, width: 90, flexShrink: 0 }}>{Array.from({ length: Math.max(1, q.total || 1) }, (_, k) => <i key={k} style={{ flex: 1, height: 8, borderRadius: 2, background: k < q.done - (q.ko || 0) ? T.emerald600 : k < q.done ? T.red500 : T.line }} />)}</span><span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{progPill(q)}</span></>} />; })}
     {more("Renseigner mes tests", () => onGo && onGo("tests"))}</>) };
   // v323 (demandé : « les jalons cash flagués Produit par les CdP remontent sur l'accueil du responsable produit : PJ, nom, jalon, montant,
   // facture initiale et prévue ») — données planning/cashinProduit (copie des jalons cochés « Produit » dans le Cash in)
@@ -394,23 +410,26 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
           </tr>)}</tbody></table></div>}</>); } };
   W.sign = { label: "Fiches à signer", span: 4, render: () => sec("sign", "Fiches à signer", S.finProd.ring, <>
     <Head title="Fiches à signer" sub="tests terminés" count={toSign.length} />
-    {toSign.length === 0 ? empty("check", "Rien à signer", "Les fiches de test à signer apparaîtront ici.") : toSign.slice(0, 5).map((r, i) => <Row key={r.pj} first={i === 0} pj={r.pj} main={nomOf(r) || r.gamme || ""} right={progPill(prog(r))} />)}</>) };
+    {toSign.length === 0 ? empty("check", "Rien à signer", "Les fiches de test à signer apparaîtront ici.") : toSign.slice(0, 5).map(r => { const q = prog(r); return <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<IconChip icon="edit" tone={q.ko ? "bad" : "ok"} />} main={nomOf(r) || r.gamme || ""} right={<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{progPill(q)}</span>} />; })}</>) };
   W.week = { label: allT ? "La semaine" : "Ma semaine", span: 12, render: () => { const wkEnd = [0, 6].includes(new Date(today + "T12:00:00").getDay()), wk0 = wkEnd ? addD(w0, 7) : w0; // v358 : le week-end, la semaine qui vient
     const days = DOW.map((l, i) => ({ l, d: addD(wk0, i) })), wkTitle = (allT ? "La semaine" : "Ma semaine") + (wkEnd ? " prochaine" : "");
+    // v492 : même tête de jour que « La journée » (quantième en grand), aujourd'hui sur fond soutenu, plaques de PJ
     return sec("week", wkTitle, S.production.ring, <><Head title={wkTitle} sub={"du " + fmtD(days[0].d) + " au " + fmtD(days[4].d)} />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 6, marginTop: 6 }}>
-        {days.map(({ l, d }) => { const list = tView ? mineT.filter(r => { const e = effOf(r); return e.from <= d && e.to >= d; }) : []; return (
-          <div key={d} style={{ background: d === today ? T.teal100 : T.surface, borderRadius: 8, padding: "6px 6px 8px", minWidth: 0 }}>
-            <div style={{ fontSize: FZ.xs, fontWeight: 500, color: d === today ? T.teal600 : T.ink700 }}>{l} {d.slice(8, 10)}</div>
-            {list.length === 0 ? <div style={{ ...grey, marginTop: 4 }}>—</div> : list.map(r => <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} style={{ display: "block", width: "100%", marginTop: 4, border: "none", borderLeft: "3px solid " + S.tests.solid, background: T.card, borderRadius: "0 8px 8px 0", padding: "3px 6px", textAlign: "left", cursor: "pointer", fontFamily: T.fontMono, fontSize: 12, fontWeight: 600, color: T.ink900, minHeight: 24 }}>{r.pj}</button>)}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 8, marginTop: 6 }}>
+        {days.map(({ l, d }) => { const list = tView ? mineT.filter(r => { const e = effOf(r); return e.from <= d && e.to >= d; }) : [], now = d === today; return (
+          <div key={d} style={{ background: now ? T.surfaceAlt : "transparent", boxShadow: now ? "none" : "inset 0 0 0 1px " + T.line, borderRadius: 14, padding: "10px 10px 12px", minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}><span style={{ fontFamily: T.fontDisplay, fontSize: 24, lineHeight: 1, fontWeight: 600, color: now ? T.ink900 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{+d.slice(8, 10)}</span><span style={{ fontSize: 12, fontWeight: 600, color: now ? T.ink900 : T.ink700 }}>{l}</span></div>
+            {list.length === 0 ? <span style={{ fontSize: 12, color: T.ink500 }}>rien au banc</span> : list.map(r => <button key={r.pj} type="button" className="enogia-homeline" onClick={() => onOpenPj && onOpenPj(r.pj)} aria-label={"Ouvrir " + r.pj}
+              style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, padding: "3px 4px", margin: "0 -4px", borderRadius: 8, minHeight: 28 }}><PjPlate pj={r.pj} /><span style={{ fontSize: 12, color: T.ink500, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.gamme || ""}</span></button>)}
           </div>); })}
       </div></>); } };
   W.arrivees = { label: "Prochaines arrivées au banc", span: 6, render: () => sec("arrivees", "Prochaines arrivées au banc", S.arrivee.ring, <>
     <Head title="Prochaines arrivées au banc" count={nextArr.length} />
-    {nextArr.length === 0 ? empty("check", "Aucune arrivée prévue", "") : nextArr.slice(0, 5).map((r, i) => <Row key={r.pj} first={i === 0} pj={r.pj} main={nomOf(r) || r.gamme || ""} presence={presenceOf(r)} right={fmtDay(tStart(r))} />)}</>) };
+    {nextArr.length === 0 ? empty("check", "Aucune arrivée prévue", "") : nextArr.slice(0, 5).map(r => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<DateChip d={tStart(r)} />} main={nomOf(r) || r.gamme || ""} right={<>{presenceOf(r)}<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{fmtDay(tStart(r))}</span></>} />)}</>) };
   W.results = { label: "Derniers résultats", span: 6, render: () => { const L = (tView ? mineT : open).filter(r => r.tests && tStart(r) <= today).map(r => ({ r, q: prog(r) })).filter(x => x.q.done > 0).sort((a, b) => tEnd(b.r).localeCompare(tEnd(a.r))).slice(0, 5);
     return sec("results", "Derniers résultats", A.red.ring, <><Head title="Derniers résultats" />
-      {L.length === 0 ? empty("inbox", "Aucun résultat pour l'instant", "") : L.map(({ r, q }, i) => <Row key={r.pj} first={i === 0} pj={r.pj} pill={<Pill tone={q.ko ? A.red : S.finProd}>{q.ko ? q.ko + " échec" + (q.ko > 1 ? "s" : "") : q.done === q.total ? "Réussi" : "En cours"}</Pill>} main={nomOf(r) || r.gamme || ""} right={progPill(q)} />)}</>); } };
+      {L.length === 0 ? empty("inbox", "Aucun résultat pour l'instant", "") : L.map(({ r, q }) => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<IconChip icon={q.ko ? "close" : q.done === q.total ? "check" : "clock"} tone={q.ko ? "bad" : q.done === q.total ? "ok" : ""} />}
+        main={nomOf(r) || r.gamme || ""} right={<span style={{ fontSize: 12, whiteSpace: "nowrap", color: q.ko ? T.red600 : T.ink500 }}>{q.ko ? q.ko + " échec" + (q.ko > 1 ? "s" : "") + " · " : q.done === q.total ? "réussi · " : "en cours · "}{q.done} / {q.total}</span>} />)}</>); } };
   // chef d'atelier
   // v482 (direction Unslop : un graphique principal, soigné, une seule teinte) : la charge de l'atelier sur 8 semaines, en grand — le taux
   // de charge en chiffre, une colonne par semaine à l'encre, rouge seulement au-dessus de la capacité, pointillé = capacité de la semaine
@@ -438,17 +457,22 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   W.arrdep = { label: "Arrivées et départs", span: 5, render: () => sec("arrdep", "Arrivées et départs", S.depart.ring, <>
     <Head title="Arrivées et départs" sub="cette semaine" count={arrDep.length} />
     {arrDep.length === 0 ? empty("check", "Ni arrivée ni départ cette semaine", "") :
-      arrDep.map((x, i) => <Row key={x.r.pj + x.l} first={i === 0} pj={x.r.pj} pill={<Pill tone={x.tone}>{x.l}</Pill>} main={nomOf(x.r) || x.r.gamme || ""} presence={presenceOf(x.r)} right={x.d === today ? "aujourd'hui" : fmtDay(x.d)} rightColor={x.d === today ? T.teal600 : undefined} />)}
+      arrDep.map(x => <LeadRow key={x.r.pj + x.l} pj={x.r.pj} onClick={() => onOpenPj && onOpenPj(x.r.pj)} lead={<DateChip d={x.d} tone={x.d === today ? "ink" : ""} />}
+        main={<span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><NavIcon name={x.l === "Départ" ? "truck" : "download"} size={14} />{x.l}{nomOf(x.r) ? " · " + nomOf(x.r) : ""}</span>}
+        right={<>{presenceOf(x.r)}<span style={{ fontSize: 12, color: x.d === today ? T.ink900 : T.ink500, fontWeight: x.d === today ? 600 : 400, whiteSpace: "nowrap" }}>{x.d === today ? "aujourd'hui" : fmtDay(x.d)}</span></>} />)}
     {more("Ouvrir le calendrier", () => onGo && onGo("calendar"))}</>) };
   W.montage = { label: "En montage", span: 7, render: () => sec("montage", "En montage", S.production.ring, <>
     <Head title="En montage" sub="méca, élec, packaging" count={montage.length} />
     {montage.length === 0 ? empty("check", "Aucune machine en montage", "") :
-      montage.slice(0, 8).map((r, i) => <Row key={r.pj} first={i === 0} pj={r.pj} main={((ETAT_META[r.etat] || {}).label || "") + (nomOf(r) ? " · " + nomOf(r) : "")} right={(r.drift > 0 ? "+" + r.drift + " j · " : "") + "fin " + fmtD(r.finProd)} rightColor={r.drift > 10 ? T.red500 : r.drift > 0 ? T.amber600 : undefined} />)}</>) };
+      montage.slice(0, 8).map(r => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<DateChip d={r.finProd} tone={r.drift > 10 ? "bad" : r.drift > 0 ? "warn" : ""} />}
+        main={((ETAT_META[r.etat] || {}).label || "") + (nomOf(r) ? " · " + nomOf(r) : "")}
+        right={<><StageMini etat={r.etat} /><span style={{ fontSize: 12, fontWeight: 500, minWidth: 40, textAlign: "right", color: r.drift > 10 ? T.red500 : r.drift > 0 ? T.amber600 : T.ink500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{r.drift > 0 ? "+" + r.drift + " j" : "à l'heure"}</span></>} />)}</>) };
   W.postes = { label: "Postes de test", span: 5, render: () => sec("postes", "Postes de test", S.tests.ring, <>
     <Head title="Postes de test" sub="machines au banc aujourd'hui" count={nowTest.length} />
     {nowTest.length === 0 ? empty("check", "Aucun poste de test occupé", "") :
-      nowTest.map((r, i) => { const names = testsDoc ? planOf(testsDoc, r.pj).assign.map(a => (testers.find(t => t.id === a.tid) || {}).name).filter(Boolean) : []; return (
-        <Row key={r.pj} first={i === 0} pj={r.pj} pill={<Pill tone={names.length ? S.tests : A.orange}>{names.length ? names.map(n => n.split(" ")[0]).join(", ") : "Sans testeur"}</Pill>} main={nomOf(r) || r.gamme || ""} right={"jusqu'au " + fmtD(r.testsFin || r.tests)} />); })}
+      nowTest.map(r => { const names = testsDoc ? planOf(testsDoc, r.pj).assign.map(a => (testers.find(t => t.id === a.tid) || {}).name).filter(Boolean) : []; return (
+        <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={names.length ? <span style={{ width: 58, display: "inline-flex", justifyContent: "center", flexShrink: 0 }}><Face name={names[0]} size={34} /></span> : <IconChip icon="warning" tone="warn" />}
+          main={(names.length ? names.map(n => n.split(" ")[0]).join(", ") : "sans testeur") + (nomOf(r) ? " · " + nomOf(r) : "")} right={<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>jusqu'au {fmtD(r.testsFin || r.tests)}</span>} />); })}
     {testsDoc && more("Ouvrir les tests", () => onGo && onGo("tests"))}</>) };
   // direction
   W.tests = { label: "Tests (chiffres)", span: 4, render: () => { const w3 = addD(w0, 20);

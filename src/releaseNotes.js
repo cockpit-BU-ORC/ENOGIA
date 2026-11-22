@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v492",
+    date: "2026-11-22",
+    title: "V492 : Accueil : cadrans des chefs de projet, testeurs et chef d'atelier",
+    items: [
+      { t: "Accueil", d: "Les cadrans des chefs de projet, des testeurs et du chef d'atelier prennent la même forme que ceux de la direction : une date ou un repère en tête de ligne (quantième et mois, jour de test, écart), une mini-frise de l'étape pour les machines, une barre test par test, et des lignes sans filet." },
+    ],
+  },
+  {
     id: "2026-11-v491",
     date: "2026-11-22",
     title: "V491 : Accueil : chiffres clés, testeurs et transports refaits",

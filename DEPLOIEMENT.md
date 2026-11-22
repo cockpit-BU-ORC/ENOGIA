@@ -4010,3 +4010,16 @@ Suite des V489-V490 (« lot suivant »). `HOME_DEFAULTS` n'est pas touché.
   - **Demandes de transport** (`TransportTrack`) : chaque demande dans une tuile à contour (rayon 14), fond plus soutenu quand elle est dépliée ; plus de filet entre les lignes.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire, clair et sombre) ; la galerie n'a pas de testeur au banc aujourd'hui : l'état « au banc » du cadran n'est pas vu.
 - Fichiers : src/components/HomeView.js, src/components/RoleHome.js.
+
+## V492 — Accueil : cadrans des autres postes
+
+Demandé : « oui, autres postes ». `HOME_DEFAULTS` n'est pas touché.
+
+- `RoleHome.js` :
+  - briques : `LeadChip` gagne une variante sur deux lignes (`col`) et la teinte encre (`ink`) ; nouvelles `DateChip` (quantième + mois), `StageMini` (une case par poste de `LINE_STATIONS`, à la couleur de l'état), `IconChip`.
+  - **Chef de projet** : Mes PJ (date de départ en tête, mini-frise, écart ou « à l'heure »), Jalons (date en tête, icône par jalon), FAT (date ou « date à fixer »), À traiter (écart ou @ en tête), Avancement (anneau + barre en avance / à l'heure / en retard avec légende chiffrée).
+  - **Testeur** : Au banc aujourd'hui (« N / M j » en tête, barre test par test), Fiches à signer, La semaine (quantième en grand comme « La journée », plaques et gamme), Prochaines arrivées (date en tête), Derniers résultats (✓ / ✕ / en cours en tête).
+  - **Chef d'atelier** : Arrivées et départs (date en tête, icône), En montage (date de fin de production en tête, mini-frise, écart), Postes de test (visage du testeur ou alerte « sans testeur »).
+- `HomeView.js` : la ligne commune `Row` (cadrans pas encore repris) n'a plus de filet ; arrondie, 44 px.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : chef de projet et responsable des testeurs en clair, chef d'atelier en sombre. Non vu au téléphone.
+- Fichiers : src/components/RoleHome.js, src/components/HomeView.js.

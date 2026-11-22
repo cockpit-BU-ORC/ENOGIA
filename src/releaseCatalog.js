@@ -1507,4 +1507,7 @@ export const RELEASE_CATALOG = [
   { v: "491", t: "Accueil : chiffres clés, testeurs et transports refaits", items: [
     ["Accueil : chiffres, testeurs, transports", "Chiffres clés en tuiles, une tuile par testeur et par transport."],
   ] },
+  { v: "492", t: "Accueil : cadrans des chefs de projet, testeurs et chef d'atelier", items: [
+    ["Accueil : cadrans par poste", "Chef de projet, testeur et chef d'atelier sur la même forme que la direction."],
+  ] },
 ];

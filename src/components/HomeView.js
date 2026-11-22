@@ -143,7 +143,7 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
     const Pill = ({ tone, children }) => <SPill bg={tone.bg} ink={tone.ink}>{children}</SPill>;
     const Row = ({ pj, pill, main, right, rightColor, presence, first }) => (
     <button type="button" className="enogia-homeline" onClick={() => live.current.onOpenPj && live.current.onOpenPj(pj)}
-      style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 40, border: "none", borderTop: first ? "none" : "1px solid " + T.line, background: "transparent", padding: "8px 6px", borderRadius: 0, cursor: "pointer", textAlign: "left", fontFamily: T.font, color: T.ink900 }}>
+      style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 44, border: "none", background: "transparent", padding: "6px 6px", borderRadius: 10, cursor: "pointer", textAlign: "left", fontFamily: T.font, color: T.ink900 }}> {/* v492 : ligne douce, sans filet */}
       {pill}
       <PjPlate pj={pj} style={{ minWidth: 58, textAlign: "center", boxShadow: "inset 3px 0 0 " + ((ETAT_META[live.current.etatOf.get(pj)] || {}).bar || T.ink300) }} />
       <span style={{ fontSize: FZ.sm, color: T.ink700, minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{main}</span>
