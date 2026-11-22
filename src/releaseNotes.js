@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v485",
+    date: "2026-11-22",
+    title: "V485 : Accueil : plus affirmé",
+    items: [
+      { t: "Accueil", d: "L'accueil gagne en présence : « Bonjour » en grand, les trois chiffres du jour en pastilles, une icône en tête de chaque cadran, un halo à sa couleur dans le coin, une carte du prochain départ plus riche dont l'étape en cours bat doucement, et une entrée des cadrans plus marquée." },
+    ],
+  },
+  {
     id: "2026-11-v484",
     date: "2026-11-22",
     title: "V484 : Accueil : des cadrans plus doux, qui bougent",

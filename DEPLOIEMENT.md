@@ -3924,3 +3924,17 @@ Demandé : « la structure est un peu vieillotte, les cadrans sont dans le dur e
 - Reste : la forme de chaque cadran un par un (icônes, émojis autorisés), et leurs animations propres.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair). Non vu en sombre ni au téléphone.
 - Fichiers : src/components/HomeView.js, RoleHome.js, src/styles.css.
+
+## V485 — Accueil : plus affirmé
+
+Demandé : « encore trop sage ».
+
+- `HomeView.js` :
+  - en-tête : « Bonjour Prénom » de 30 à 46 px ; la phrase du jour devient trois pastilles (en production, en retard sur l'initial, départs sous 30 jours) avec une icône ronde et un chiffre qui se compte.
+  - `Head` des cadrans : une icône ronde en tête, choisie d'après le titre (`HEAD_IC`, première règle qui correspond).
+  - `cardS` : halo à la couleur du cadran dans le coin haut gauche, en plus du court repère.
+- `RoleHome.js`, bloc principal : carte du prochain départ avec deux halos (or, accent), nombre de jours en 64 px, étape en cours qui bat (`e-home-pulse`).
+- `styles.css` : entrée des cadrans plus marquée (`eHomeIn` : 460 ms, 28 px, léger zoom, 70 ms d'écart), soulèvement de 6 px au survol.
+- Exceptions assumées, pour l'accueil et à la demande de Gabriel : une animation continue hors écran de connexion (l'étape en cours qui bat) et une entrée de plus de 300 ms (règles V450 et V353).
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire et testeur, clair). Non vu en sombre ni au téléphone.
+- Fichiers : src/components/HomeView.js, RoleHome.js, src/styles.css.

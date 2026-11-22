@@ -37,6 +37,8 @@ const BLOCKS = [
 const prefKey = email => "enogia_home_" + String(email || "anon").toLowerCase();
 const loadPrefs = email => { try { return JSON.parse(localStorage.getItem(prefKey(email)) || "{}") || {}; } catch (e) { return {}; } };
 
+// v485 : icône de tête d'un cadran, d'après son titre (la première règle qui correspond)
+const HEAD_IC = [[/demande|attend|traiter/i, "navDemandes"], [/direct/i, "bell"], [/journ|semaine|jalon/i, "calendar"], [/banc|test|fiche|résultat/i, "navTests"], [/surveiller|retard|alerte/i, "warning"], [/RAI/, "check"], [/transport|arrivée|départ/i, "truck"], [/charge|KPI|chiffre/i, "navPilotage"], [/turbine/i, "navTurbines"], [/cash|encaiss|facture/i, "euro"], [/SAV|ticket|intervention/i, "navSav"], [/commande|achat/i, "navAchats"], [/mention/i, "at"], [/PJ|projet|machine|montage|équipe/i, "navProjets"]];
 export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcPjs, transports: transportsAll, produit, data, comments, myEmail, myName, people, unseenChanges, lastImport, onOpenPj, onGo, pinOk, testsDoc, profiles, owner, cash, turbineDoc, onOpenCash, prodDoc, canProdTurb, plan, closurePeriods, productionExclusions, saveHomeLayout }) {
   // v392 (demandé : « les widgets doivent prendre en compte les PJ des chefs de projet ») : sur l'accueil d'un chef de projet, toutes les données
   // (chiffres clés, départs, parcours, widgets, Cash in) sont limitées à ses PJ — en cours et expédiés ; les autres accueils gardent tout le parc.
@@ -117,7 +119,7 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   // v169 (maquette validée) : cartes plates — bordure fine, pas d'ombre (l'ombre est réservée à ce qui flotte), liseré de 4 px conservé.
   const card = { background: T.card, borderRadius: 20, border: "none", boxShadow: T.shadowCard, padding: "18px 20px", minWidth: 0, boxSizing: "border-box" };
   const S = stageSoft(), H = stripeHues(), A = alertSoft();
-  const cardS = color => ({ ...card, background: "linear-gradient(" + color + "," + color + ") 20px 0 / 36px 4px no-repeat, " + T.card, paddingTop: 22 }); // v418 : teinte pâle de l'étape (accueil plus vivant)
+  const cardS = color => ({ ...card, background: "linear-gradient(" + color + "," + color + ") 20px 0 / 36px 4px no-repeat, radial-gradient(280px 150px at 0 0, color-mix(in srgb, " + color + " 14%, transparent), transparent 72%), " + T.card, paddingTop: 22 }); // v418 : teinte pâle de l'étape (accueil plus vivant)
   const grey = { fontSize: FZ.xs, color: T.ink500 };
   const link = { border: "none", background: "transparent", color: T.accentInk /* v285 : 3,2:1 → ≥ 4,5:1 */, fontWeight: 600, fontSize: FZ.sm, cursor: "pointer", padding: "4px 0", minHeight: 24, display: "inline-flex", alignItems: "center", gap: 6, fontFamily: T.font };
   const etatOf = useMemo(() => { const m = new Map(); rows.forEach(r => m.set(r.pj, r.etat)); return m; }, [rows]);
@@ -147,13 +149,14 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
       <span style={{ fontSize: FZ.xs, fontWeight: 500, color: rightColor || T.ink500, flexShrink: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{right}</span>
     </button>
   );
-    const Head = ({ title, sub, count }) => (
-    <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
+    const Head = ({ title, sub, count }) => { const ic = (HEAD_IC.find(([re]) => re.test(String(title))) || [])[1]; return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+      {ic && <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 999, background: T.ink900, color: T.card, display: "inline-grid", placeItems: "center", flexShrink: 0 }}><NavIcon name={ic} size={16} /></span>}
       <h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900 }}>{title}</h2>
       {sub && <span style={greyS()}>{sub}</span>}
       {count > 0 && <span style={{ ...greyS(), marginLeft: "auto", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{count}</span>}
     </div>
-  );
+  ); };
     return { Kpi, Pill, Row, Head };
   }, []);
   // Pastille d'une ligne « À traiter » : teinte pâle + texte foncé de la même teinte.
@@ -164,7 +167,6 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   const empty = (icon, title, hint) => <EmptyState inline icon={icon} title={title} hint={hint} tone="ok" />;
 
   // v178 : surligneur décalé (trait de couleur sous le bas des lettres) au lieu de la seule couleur du chiffre.
-  const num = (v, c) => <Hl color={c + "88"} style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{v}</Hl>;
   const nextDep = departs[0];
   const maxLate = late[0];
   const stageCount = id => open.filter(r => r.etat === id).length;
@@ -216,6 +218,7 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   // v229 : phrase d'ouverture propre au poste (calculée par RoleHome) — mêmes surlignages que la phrase historique
   const LEAD_C = { production: S.production.ring, warn: T.amber500, ok: S.finProd.ring, tests: S.tests.ring, late: T.red500 };
   const leadStyle = { margin: "0 0 16px", fontFamily: T.fontDisplay, fontWeight: 300, fontSize: "clamp(18px,1.9vw,28px)", lineHeight: 1.25, letterSpacing: "-.015em", color: T.ink900, maxWidth: "none" };
+  const num = (v, c) => <Hl color={c + "88"} style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{v}</Hl>;
   const renderLead = segs => <p className="enogia-view-in" style={leadStyle}>{segs.map((x, k) => typeof x === "string" ? <React.Fragment key={k}>{x}</React.Fragment> : <React.Fragment key={k}>{num(x.t, LEAD_C[x.c] || T.amber500)}</React.Fragment>)}</p>;
   const layouts = (profiles && profiles.homeLayouts) || {};
 
@@ -230,10 +233,13 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
           <PageHead plain title={<>{SITE_NAME} <Hl color={T.amber500} style={{ whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></>} sub={SITE_SUB} accent={T.amber500} />
           {(!role || role === "direction" || role === "moi") && <header className="enogia-view-in">
             <div style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink500 }}>{new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</div>
-            <h2 style={{ margin: "2px 0 4px", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: "clamp(22px,2.2vw,30px)", lineHeight: 1.15, color: T.ink900 }}>{hello()}{firstName ? " " + firstName : ""}</h2>
-            <p style={{ margin: 0, fontSize: FZ.md, lineHeight: 1.4, color: T.ink700 }}>
-              {num(inProd + " machine" + (inProd > 1 ? "s" : ""), S.production.ring)} avance{inProd > 1 ? "nt" : ""}, {num(late.length, T.amber500)} glisse{late.length > 1 ? "nt" : ""}, {num(next30, S.finProd.ring)} part{next30 > 1 ? "ent" : ""} d'ici un mois
-            </p>
+            <h2 style={{ margin: "2px 0 0", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: "clamp(30px,3.4vw,46px)", lineHeight: 1.05, letterSpacing: "-.01em", color: T.ink900 }}>{hello()}{firstName ? " " + firstName : ""}</h2>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+              {[[inProd, "en production", "navProjets", T.ink900], [late.length, "en retard sur l'initial", "warning", late.length ? T.red500 : T.ink900], [next30, "départs sous 30 jours", "truck", T.ink900]].map(([n, l, ic, c]) =>
+                <span key={l} className="e-lift" style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "8px 18px 8px 8px", borderRadius: 999, background: T.card, boxShadow: T.shadowCard }}>
+                  <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 999, background: T.ink900, color: T.card, display: "inline-grid", placeItems: "center" }}><NavIcon name={ic} size={18} /></span>
+                  <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}><b style={{ fontFamily: T.fontDisplay, fontSize: 22, fontWeight: 600, color: c, fontVariantNumeric: "tabular-nums" }}><AnimatedNumber value={n} count /></b><span style={{ fontSize: FZ.xs, color: T.ink500 }}>{l}</span></span></span>)}
+            </div>
           </header>}
         </div>
         {!role && <button type="button" className="enogia-ui-edit" onClick={() => setCustomize(v => !v)} aria-expanded={customize}

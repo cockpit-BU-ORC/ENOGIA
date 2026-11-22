@@ -1486,4 +1486,7 @@ export const RELEASE_CATALOG = [
   { v: "484", t: "Accueil : des cadrans plus doux, qui bougent", items: [
     ["Accueil : cadrans adoucis", "Grands arrondis, ombre légère, entrée en cascade, survol, chiffres qui se comptent."],
   ] },
+  { v: "485", t: "Accueil : plus affirmé", items: [
+    ["Accueil : plus affirmé", "Bonjour en grand, chiffres en pastilles, icônes de cadran, halos, entrée plus marquée."],
+  ] },
 ];
