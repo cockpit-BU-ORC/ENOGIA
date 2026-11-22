@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { ICON_PATHS } from "../iconPaths"; // v350 : icônes Phosphor (graisse regular) extraites par scripts/gen-icons.js
+import { ICON_PATHS, ICON_FILL } from "../iconPaths"; // v350 : icônes Phosphor (graisse regular) extraites par scripts/gen-icons.js
 import { createPortal } from "react-dom";
 import { T, FZ, R, btn, contrastOf } from "../theme";
 import { isSuperAdmin } from "../roles";
@@ -302,8 +302,8 @@ export function ImportButton({onImport, busy, label, accent, helpText, warnText,
 
 // ── Icônes de navigation vectorielles (identité "instrument technique", pas d'emoji) ──
 // v177 : icônes Phosphor (phosphoricons.com, demandé par Gabriel) — mêmes noms qu'avant, donc aucun appel à modifier.
-export function NavIcon({name,size=18}){
-  const d=ICON_PATHS[name];
+export function NavIcon({name,size=18,fill}){
+  const d=(fill&&ICON_FILL[name])||ICON_PATHS[name]; // v473 : fill = graisse pleine (page ouverte du menu), si elle existe
   return d?<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} fill="currentColor" viewBox="0 0 256 256" aria-hidden="true" style={{flexShrink:0}}><path d={d}/></svg>:null;
 }
 

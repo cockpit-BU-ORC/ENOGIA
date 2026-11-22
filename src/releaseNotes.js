@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v473",
+    date: "2026-11-22",
+    title: "V473 : Menu : de nouvelles icônes",
+    items: [
+      { t: "Menu", d: "Chaque entrée du menu a une icône qui dit son métier : fiole pour les Tests, hélice pour les Turbines, casque pour le SAV / MES, boussole pour le Pilotage, clé pour les accès. L'icône de la page ouverte est pleine, pour voir d'un coup d'œil où l'on est." },
+    ],
+  },
+  {
     id: "2026-11-v472",
     date: "2026-11-22",
     title: "V472 : Passport ORC : une entrée à part dans Gestion",

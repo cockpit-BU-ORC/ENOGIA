@@ -7,9 +7,9 @@ import { NavIcon, Segmented, Hl } from "../components/SharedUI";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 
 const TREE = [["", [["home", "Accueil"]]],
-  ["Opérations", [["gantt", "Planning", ["Liste", "Gantt", "Calendrier", "Modifications"]], ["check", "Tests"], ["gauge", "Turbines"], ["wrench", "SAV / MES", ["Tickets", "Interventions", "Planning des équipes", "Disponibilités", "Parc", "KPI", "Compétences"]], ["comments", "Commentaires"], ["inbox", "Demandes · 3"]]],
-  ["Gestion", [["manager", "Projets"], ["passport", "Passport ORC"], ["euro", "Finance"], ["chart", "Pilotage"]]],
-  ["Administration", [["lock", "Gestion des accès"], ["settings", "Réglages"]]]];
+  ["Opérations", [["navPlanning", "Planning", ["Liste", "Gantt", "Calendrier", "Modifications"]], ["navTests", "Tests"], ["navTurbines", "Turbines"], ["navSav", "SAV / MES", ["Tickets", "Interventions", "Planning des équipes", "Disponibilités", "Parc", "KPI", "Compétences"]], ["comments", "Commentaires"], ["navDemandes", "Demandes · 3"]]],
+  ["Gestion", [["navProjets", "Projets"], ["passport", "Passport ORC"], ["euro", "Finance"], ["navPilotage", "Pilotage"]]],
+  ["Administration", [["navAcces", "Gestion des accès"], ["navReglages", "Réglages"]]]];
 
 export function MenuVerre() {
   const NAV = navTokens(), [look, setLook] = useState("verre"), [open, setOpen] = useState(true), t = useRef(0);
@@ -39,7 +39,7 @@ export function MenuVerre() {
         {g && <button type="button" className="e-hov" onClick={() => flip(setClosed, g)} aria-expanded={!closed.has(g)} title={(closed.has(g) ? "Déplier" : "Replier") + " « " + g + " »"} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 36, marginTop: 8, padding: "0 10px", border: "none", borderRadius: 8, background: "transparent", cursor: "pointer", fontFamily: T.font, fontSize: 14, fontWeight: 600, color: NAV.industrial ? NAV.group : T.accentInk, textAlign: "left", "--e-hov-bg": NAV.hover }}><span style={{ flex: 1 }}>{g}</span>{chev(!closed.has(g))}</button>}
         <div role="group" aria-label={g || "Accueil"} style={{ display: closed.has(g) ? "none" : "flex", flexDirection: "column", gap: 4, marginTop: g ? 0 : 12 }}>
           {items.map(([icon, l, subs]) => { const on = icon === "home"; return <React.Fragment key={l}>
-            <button type="button" className="enogia-nav-btn e-hov e-hov-ink" aria-current={on ? "page" : undefined} style={item(on)}><NavIcon name={icon} size={19} /><span style={{ flex: 1, textAlign: "left" }}>{l}</span>{subs && <span role="button" tabIndex={0} aria-label={(subsOpen.has(l) ? "Replier" : "Déplier") + " les pages de " + l} aria-expanded={subsOpen.has(l)} onClick={e => { e.stopPropagation(); flip(setSubsOpen, l); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(setSubsOpen, l); } }} style={{ display: "inline-grid", placeItems: "center", width: 28, height: 28, borderRadius: 8 }}>{chev(subsOpen.has(l))}</span>}</button>
+            <button type="button" className="enogia-nav-btn e-hov e-hov-ink" aria-current={on ? "page" : undefined} style={item(on)}><NavIcon name={icon} size={19} fill={on} /><span style={{ flex: 1, textAlign: "left" }}>{l}</span>{subs && <span role="button" tabIndex={0} aria-label={(subsOpen.has(l) ? "Replier" : "Déplier") + " les pages de " + l} aria-expanded={subsOpen.has(l)} onClick={e => { e.stopPropagation(); flip(setSubsOpen, l); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(setSubsOpen, l); } }} style={{ display: "inline-grid", placeItems: "center", width: 28, height: 28, borderRadius: 8 }}>{chev(subsOpen.has(l))}</span>}</button>
             {subs && subsOpen.has(l) && <div style={{ display: "flex", flexDirection: "column", margin: "0 0 4px 30px", paddingLeft: 8, borderLeft: "1px solid " + (NAV.industrial ? "rgba(255,255,255,.16)" : T.line) }}>
               {subs.map(sb => <span key={sb} style={{ padding: "6px 8px", minHeight: 30, fontSize: FZ.sm, fontWeight: 500, color: NAV.ink, whiteSpace: "nowrap" }}>{sb}</span>)}</div>}
           </React.Fragment>; })}</div>

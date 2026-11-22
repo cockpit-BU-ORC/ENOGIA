@@ -1450,4 +1450,7 @@ export const RELEASE_CATALOG = [
   { v: "472", t: "Passport ORC : une entrée à part dans Gestion", items: [
     ["Passport ORC", "Ex-Machines ORC : entrée à part dans Gestion, hors de Projets."],
   ] },
+  { v: "473", t: "Menu : de nouvelles icônes", items: [
+    ["Icônes du menu", "Une image par métier ; icône pleine sur la page ouverte."],
+  ] },
 ];

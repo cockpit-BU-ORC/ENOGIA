@@ -3781,3 +3781,13 @@ Demandé : « mettre la page Machines ORC dans Gestion et renommer en Passport O
 - Galerie : page « Menu · icônes proposées » (`demo/MenuIcones.js`, tracés dans `demo/iconSets.js`) — le jeu actuel et quatre propositions côte à côte. Rien n'est changé dans le vrai menu en attendant le choix.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : Passport ORC et la page d'icônes. Le vrai menu n'a pas été essayé.
 - Fichiers : src/App.js, src/access.js, src/iconPaths.js, scripts/gen-icons.js, src/components/ManagerPanel.js, Series.js, PassportBook.js, PassportFull.js, src/demo/MenuIcones.js, iconSets.js, MenuVerre.js, demoPages.js.
+
+## V473 — Menu : nouvelles icônes (jeu D)
+
+Choisi par Gabriel dans la galerie (« D, plein sur la page »).
+
+- `scripts/gen-icons.js` : icônes propres au menu (`NAV` : `navPlanning` calendrier, `navTests` fiole, `navTurbines` hélice, `navAchats` colis, `navSav` casque, `navDemandes` bloc-notes, `navProjets` dossiers, `navPilotage` boussole, `navAcces` clé, `navReglages` curseurs) et graisse pleine (`FILL`, `ICON_FILL`) pour celles du menu. `iconPaths.js` régénéré (59 icônes, 26 Ko).
+- `SharedUI.js` : `NavIcon` accepte `fill` (graisse pleine si elle existe, sinon le trait).
+- `App.js` : le menu prend ces icônes, pleines sur la page ouverte. Les icônes des autres endroits du site (boutons, états vides, palette de recherche du Manager) ne changent pas.
+- Aucune clé `localStorage`. Vu à l'écran dans la maquette de la galerie (`Menu · verre flottant`) ; le vrai menu n'a pas été essayé.
+- Fichiers : scripts/gen-icons.js, src/iconPaths.js, src/components/SharedUI.js, src/App.js, src/demo/MenuVerre.js.
