@@ -21,14 +21,20 @@ export default function DemoGallery() {
   try { document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch (e) { /* rien */ } // v358 : comme App (cases et listes natives)
   const [, force] = useState(0);
   const P = DEMO_PAGES.find(p => p.id === page) || DEMO_PAGES[0];
+  const step = d => setPage(DEMO_PAGES[(DEMO_PAGES.indexOf(P) + d + DEMO_PAGES.length) % DEMO_PAGES.length].id);
   const ctx = { options: DEMO_PEOPLE, me: DEMO_ME.email, chefOf: () => ({ name: "", account: null }), react: () => {} };
   const width = (WIDTHS.find(x => x[0] === w) || WIDTHS[2])[2];
   const btn = on => ({ minHeight: 28, padding: "0 10px", borderRadius: 8, border: "1px solid " + (on ? T.ink900 : T.line), background: on ? T.ink900 : T.card, color: on ? T.card : T.ink700, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: T.font });
   return (<MentionCtx.Provider value={ctx}>
     <div data-demo-page={P.id} style={{ minHeight: "100vh", background: T.surface, color: T.ink900, fontFamily: T.font }}>
       <div role="toolbar" aria-label="Galerie de démonstration" style={{ position: "sticky", top: 0, zIndex: 50, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", padding: "8px 12px", background: T.card, borderBottom: "1px solid " + T.line }}>
-        <b style={{ fontSize: 13, marginRight: 8 }}>Galerie ?demo</b>
-        {DEMO_PAGES.map(p => <button key={p.id} type="button" aria-pressed={p.id === page} onClick={() => setPage(p.id)} style={btn(p.id === page)}>{p.label}</button>)}
+        {/* v468 (demandé : « réduire la galerie ») : une ligne — liste déroulante des pages et flèches, à la place des 50 boutons */}
+        <b style={{ fontSize: 13, marginRight: 4 }}>Galerie</b>
+        <button type="button" aria-label="Page précédente" onClick={() => step(-1)} style={btn(false)}>◀</button>
+        <select aria-label="Page de la galerie" value={P.id} onChange={e => setPage(e.target.value)} style={{ minHeight: 28, maxWidth: 260, padding: "0 8px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: 13, fontWeight: 600, fontFamily: T.font }}>
+          {DEMO_PAGES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+        <button type="button" aria-label="Page suivante" onClick={() => step(1)} style={btn(false)}>▶</button>
+        <span style={{ fontSize: 12, color: T.ink500 }}>{DEMO_PAGES.indexOf(P) + 1} / {DEMO_PAGES.length}</span>
         <span style={{ flex: 1 }} />
         {WIDTHS.map(([id, l]) => <button key={id} type="button" aria-pressed={w === id} onClick={() => setW(id)} style={btn(w === id)}>{l}</button>)}
         <button type="button" aria-pressed={dark} onClick={() => { setDark(d => !d); force(x => x + 1); }} style={btn(dark)}>{dark ? "Sombre" : "Clair"}</button>

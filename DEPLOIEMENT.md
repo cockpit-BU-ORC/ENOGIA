@@ -3726,3 +3726,12 @@ Demandé : « tu pourrais revoir les éléments comme les échangeurs et la pomp
 - `theme.js` : `edge` et `shine` dans `cycleTokens()`.
 - L'animation de la V466 ne change pas. Aucune clé `localStorage`. Vu à l'écran dans la galerie : arrêt et marche, clair et sombre. Non vu au téléphone.
 - Fichiers : src/components/LoginCycle.js, src/pageBackdrop.js, src/theme.js.
+
+## V468 — Connexion : échangeurs à serpentin, galerie réduite
+
+Demandé : « tu peux réduire la galerie ?demo », « les échangeurs ne sont pas beaux ».
+
+- `LoginCycle.js` : `helix(cx, y0, dir)` trace le serpentin en deux tracés (devant : tube plein avec trait qui file ; derrière : trait pâle) ; `coil` le dessine ; la calandre (`exch`) devient translucide, avec deux fonds, et le tuyau du fluide se voit au travers. Entrées et sorties de la source chaude et du refroidissement en tubes droits (`feed`). Les plaques et le serpentin plat de la V467 sont retirés.
+- `demo/DemoGallery.js` : la barre de la galerie tient sur une ligne — liste déroulante des pages, flèches précédente / suivante, compteur — à la place des 55 boutons. Les adresses `?demo&page=` ne changent pas (`check:pages`, `check:audit`).
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : cycle en marche, clair et sombre. Non vu au téléphone.
+- Fichiers : src/components/LoginCycle.js, src/demo/DemoGallery.js.

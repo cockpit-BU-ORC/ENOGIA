@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v468",
+    date: "2026-11-22",
+    title: "V468 : Connexion : échangeurs à serpentin",
+    items: [
+      { t: "Connexion", d: "Les échangeurs sont redessinés : une calandre translucide laisse voir le tuyau du fluide, et le circuit de la source chaude ou du refroidissement s'enroule autour en serpentin." },
+    ],
+  },
+  {
     id: "2026-11-v467",
     date: "2026-11-22",
     title: "V467 : Connexion : échangeurs, pompe et tuyaux redessinés",

@@ -1435,4 +1435,7 @@ export const RELEASE_CATALOG = [
   { v: "467", t: "Connexion : échangeurs, pompe et tuyaux redessinés", items: [
     ["Connexion : cycle redessiné", "Tuyaux en volume, échangeurs à plaques, pompe à roue, fond plus marqué."],
   ] },
+  { v: "468", t: "Connexion : échangeurs à serpentin", items: [
+    ["Connexion : échangeurs à serpentin", "Calandre translucide, serpentin enroulé autour du tuyau ; galerie de démonstration sur une ligne."],
+  ] },
 ];
