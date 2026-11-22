@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v506",
+    date: "2026-11-22",
+    title: "V506 : Menus, bulles et feuilles : la forme de l'accueil",
+    items: [
+      { t: "Site", d: "Les derniers petits panneaux (menus des vues et d'affichage, clic droit, réactions, bulle de présence, menu des jours du calendrier, aperçus des turbines) ont des coins plus ronds et plus de contour. Les feuilles qui montent du bas (disposer les cadrans, Passport ORC) et le volet des réglages du passeport prennent aussi la nouvelle forme." },
+    ],
+  },
+  {
     id: "2026-11-v505",
     date: "2026-11-22",
     title: "V505 : Fenêtres (pop-ups) : la forme de l'accueil",

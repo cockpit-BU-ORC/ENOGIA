@@ -116,12 +116,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V506** : derniers **menus, bulles et feuilles** à la forme de l'accueil — règle CSS commune (`[role=dialog]` sans `aria-modal` et `[role=menu]` à rayon 12 → 16, sans contour visible), feuilles du bas en coins de 20. Fin de la passe « forme de l'accueil » (V483-V506).
 - **V505** : **fenêtres** à la forme de l'accueil — règle CSS commune (`[role=dialog][aria-modal=true]` à rayon 12 → 20, sans contour visible), `askConfirm` adouci. Une nouvelle fenêtre : rayon 20, `T.shadowLg`, sans contour.
 - **V504** : **Personnes et accès** et **Réglages** en cartes douces — fin de la série « forme de l'accueil » page par page (V495-V504). Règle pour la suite : un nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `background T.card` + `boxShadow T.shadowCard` + rayon 20), repère de tête de ligne = `leadChips.js`.
 - **V503** : **Manager** en cartes douces — `CARD` de `ManagerParts.js` (rayon 20, `T.shadowCard`, sans contour) et cartes des KPI ; indicateurs inchangés.
 - **V502** : **Passport ORC** et **Turbines** (Besoins, Production) en cartes douces ; `card()` du kit de Jérémie mis à jour, kit régénéré (à renvoyer).
 - **V501** : **Gantt** et **Calendrier** posés dans une carte douce (rayon 20, `T.shadowCard`, sans liseré `stripeBg`).
-- **V500** : **Commentaires** et **Modifications** sur la forme de l'accueil — cartes douces, lignes sans filet ni liseré, tuiles de chiffres avec icône (`ChangesTable`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

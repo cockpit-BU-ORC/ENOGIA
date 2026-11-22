@@ -4175,3 +4175,15 @@ Demandé : « oui, les pop-ups ».
 - La fiche d'un PJ (`RowDetail`) et la cloche avaient déjà la forme (rayon 22 / 20, ombre) : inchangées.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : fenêtre Nouveautés (rayon 20 et contour transparent mesurés). Les autres fenêtres ne sont pas ouvertes une à une. Non vu au téléphone.
 - Fichiers : src/styles.css, src/confirm.js.
+
+## V506 — Menus, bulles et feuilles : la forme de l'accueil
+
+Demandé : « oui, les derniers » (après la V505 sur les fenêtres).
+
+- `styles.css` :
+  - règle commune pour les panneaux ouverts sur place (`[role="dialog"]` sans `aria-modal`, `[role="menu"]`) dont le style porte un rayon de 12 px : rayon 16, contour transparent, ombre gardée ; doublée d'une version `#enogia-main …`. Couvre le menu des vues de la Liste, Affichage, la bulle de présence client / NOBO, le menu « Production du jour » du Calendrier, l'aperçu et le choix de priorité des Turbines, le formulaire de Production turbines, le menu du Manager, les réactions et le clic droit.
+  - `.e-wg-sheet` (Disposer les cadrans) et `.pb-sheet` (feuille du Passport ORC) : coins de 20 px ; `.pb-sheet` perd son filet au profit d'une ombre ; `.pp2-sheet` (réglages du passeport) : ombre et coins de 20 px côté page au lieu du filet.
+- La page du kit de Jérémie n'est pas modifiée (la règle CSS s'applique d'elle-même) : rien à renvoyer.
+- L'écran atelier (plein écran) et l'aperçu du rapport CODIR restent tels quels.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : menu des vues de la Liste (rayon 16 et contour transparent mesurés). Les autres panneaux ne sont pas ouverts un à un. Non vu au téléphone.
+- Fichiers : src/styles.css.

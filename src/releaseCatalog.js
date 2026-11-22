@@ -1550,4 +1550,7 @@ export const RELEASE_CATALOG = [
   { v: "505", t: "Fenêtres (pop-ups) : la forme de l'accueil", items: [
     ["Fenêtres douces", "Pop-ups en coins ronds, sans contour."],
   ] },
+  { v: "506", t: "Menus, bulles et feuilles : la forme de l'accueil", items: [
+    ["Menus et feuilles", "Derniers panneaux et feuilles à la forme de l'accueil."],
+  ] },
 ];

@@ -702,7 +702,7 @@ b, strong { font-weight: 600; }
 .e-wg-toast:empty { padding: 0; }
 /* galerie : feuille qui monte du bas et redescend par le même chemin, voile sans flou (v345) */
 .e-wg-veil { position: fixed; inset: 0; z-index: 1050; background: var(--wg-veil); display: flex; align-items: flex-end; justify-content: center; animation: eWgFade var(--e-dur-in) ease backwards; }
-.e-wg-sheet { width: min(1100px, 100%); max-height: 86dvh; display: flex; flex-direction: column; background: var(--wg-surface); color: var(--wg-ink); border-radius: 12px 12px 0 0; box-shadow: var(--wg-shadow); animation: eWgUp var(--e-dur-long) var(--e-ease) backwards; }
+.e-wg-sheet { width: min(1100px, 100%); max-height: 86dvh; display: flex; flex-direction: column; background: var(--wg-surface); color: var(--wg-ink); border-radius: 20px 20px 0 0; box-shadow: var(--wg-shadow); animation: eWgUp var(--e-dur-long) var(--e-ease) backwards; }
 @keyframes eWgUp { from { transform: translateY(40px); opacity: 0; } }
 @keyframes eWgFade { from { opacity: 0; } }
 .e-wg-preview { position: relative; height: 150px; overflow: hidden; border-radius: 12px; pointer-events: none; }
@@ -918,7 +918,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .pp2-tags span button:focus-visible { outline: 2px solid var(--pp-acc); }
 .pp2-tags input { all: unset; flex: 1; min-width: 140px; font-size: 13px; padding: 2px 4px; }
 .pp2-veil { position: fixed; inset: 0; z-index: 1000; background: rgba(10, 14, 22, .32); display: flex; justify-content: flex-end; }
-.pp2-sheet { width: min(460px, 100vw); height: 100dvh; box-sizing: border-box; overflow: auto; background: var(--pp-card); border-left: 1px solid var(--pp-line); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.pp2-sheet { width: min(460px, 100vw); height: 100dvh; box-sizing: border-box; overflow: auto; background: var(--pp-card); border-left: none; box-shadow: -16px 0 40px -20px rgba(0,0,0,.32); border-radius: 20px 0 0 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 .pp2-fl { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--pp-ink7); }
 .pp2-radios { display: grid; gap: 8px; }
 .pp2-radios label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--pp-line); border-radius: 12px; padding: 10px 12px; cursor: pointer; font-weight: 400; }
@@ -985,7 +985,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .pb-open { all: unset; position: relative; box-sizing: border-box; cursor: pointer; margin-top: 12px; width: 100%; min-height: 52px; border-radius: 12px; background: var(--pp-ink); color: var(--pp-card); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 600; transition: transform var(--e-dur-micro) ease; }
 .pb-open:active { transform: scale(.98); }
 .pb-veil { position: absolute; inset: 0; z-index: 300; background: rgba(10, 14, 22, .36); display: flex; align-items: flex-end; }
-.pb-sheet { position: relative; width: 100%; max-height: 82%; overflow: auto; box-sizing: border-box; background: var(--pp-card); border-radius: 12px 12px 0 0; border-top: 1px solid var(--pp-line); padding: 8px 20px 22px; touch-action: none; }
+.pb-sheet { position: relative; width: 100%; max-height: 82%; overflow: auto; box-sizing: border-box; background: var(--pp-card); border-radius: 20px 20px 0 0; border-top: none; box-shadow: 0 -12px 32px -16px rgba(0,0,0,.28); padding: 8px 20px 22px; touch-action: none; }
 .pb-sheet h4 { margin: 0; font-family: "Funnel Display", Satoshi, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
 .pb-grab { width: 40px; height: 5px; border-radius: 999px; background: var(--pp-line); margin: 4px auto 12px; cursor: grab; }
 .pb-opts { display: grid; gap: 8px; }
@@ -1184,3 +1184,6 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 /* v505 : fenêtres (pop-ups) à la forme de l'accueil — rayon 20, sans contour visible ; passe avant la règle #enogia-main des rayons 12 */
 [role="dialog"][aria-modal="true"][style*="border-radius: 12px"],
 #enogia-main [role="dialog"][aria-modal="true"][style*="border-radius: 12px"] { border-radius: 20px !important; border-color: transparent !important; }
+/* v506 : derniers panneaux (menus, bulles, aperçus ouverts sur place) à la forme de l'accueil — rayon 16, ombre gardée, contour transparent */
+[role="dialog"]:not([aria-modal="true"])[style*="border-radius: 12px"], [role="menu"][style*="border-radius: 12px"],
+#enogia-main [role="dialog"]:not([aria-modal="true"])[style*="border-radius: 12px"], #enogia-main [role="menu"][style*="border-radius: 12px"] { border-radius: 16px !important; border-color: transparent !important; }

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V500** : **Commentaires** et **Modifications** sur la forme de l'accueil — cartes douces, lignes sans filet ni liseré, tuiles de chiffres avec icône (`ChangesTable`).
 - **V499** : police des titres, chiffres et plaques = **Funnel Display** (Google Fonts, `T.fontDisplay`), à la place de Cabinet Grotesk ; Satoshi reste pour le texte. **Liste** : tableau en carte douce, chiffres en pastilles. Kits régénérés.
 - **V498** : **Achats / Appro** sur la forme de l'accueil — `CARD()` douce, `leadTag` (local au kit) en tête des fiches machine, cartes Cartes / Par scope en ombre ; kit Achats régénéré (à renvoyer).
 - **V497** : **Tests** (par semaine) sur la forme de l'accueil — bancs en cartes douces, `DateChip` sur les machines à suivre, `IconChip` ✓ / ✕ sur les résultats, planning des bancs en carte douce ; Demandes : `PageHead` en double retiré (App pose le titre de chaque page de `VIEWS` — ne pas en remettre dans une page).
