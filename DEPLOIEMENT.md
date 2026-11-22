@@ -3748,3 +3748,14 @@ Demandé : « les échangeurs sont des échangeurs à plaques de chez SWEP », �
 - `theme.js` : `plate`, `plateLine` dans `cycleTokens()`.
 - Aucun nom de marque à l'écran. Aucune clé `localStorage`. Vu à l'écran dans la galerie : arrêt, étape 2, marche, clair et sombre, téléphone. Non essayé avec une vraie connexion Google.
 - Fichiers : src/components/LoginCycle.js, LoginScreen.js, src/pageBackdrop.js, src/theme.js, src/styles.css.
+
+## V470 — Menu : panneau flottant en verre
+
+Demandé : « j'aime bien la barre effet verre sur le côté, mais elle doit aussi disparaître ».
+
+- Le menu se cachait déjà et revenait au bord gauche (non épinglé, `enogia_nav_pin2`). Seul son aspect change dans ce cas : classe `e-nav-float` (`styles.css`) — décollé de 12 px, rayon 20 px, fond translucide et flou d'arrière-plan, ombre portée ; il sort complètement de l'écran quand il est fermé.
+- `theme.js`, `navTokens()` : `glass` et `glassBd` (clair et sombre). `App.js` passe ces teintes en variables CSS au menu.
+- Épinglé : menu plein, collé à gauche, inchangé. Téléphone : barre du bas, inchangée. Transparence réduite demandée par l'appareil : fond plein, sans flou.
+- Revient sur le choix V182 (« pas de verre ») pour ce seul élément flottant, à la demande de Gabriel.
+- Aucune clé `localStorage` nouvelle. Le menu n'est pas dans la galerie : rendu du verre contrôlé à l'écran sur un panneau simulé, en clair et en sombre ; le vrai menu (ouverture au bord, fermeture, clavier) n'a pas été essayé.
+- Fichiers : src/App.js, src/styles.css, src/theme.js.

@@ -1441,4 +1441,7 @@ export const RELEASE_CATALOG = [
   { v: "469", t: "Connexion : échangeurs à plaques, fond vivant, étapes sous le cycle", items: [
     ["Connexion : plaques, fond, étapes", "Échangeurs à plaques brasées, rotor et diagramme T-s animés, frise des étapes sous le cycle."],
   ] },
+  { v: "470", t: "Menu : un panneau flottant en verre", items: [
+    ["Menu en verre", "Panneau flottant en verre dépoli quand le menu n'est pas épinglé."],
+  ] },
 ];

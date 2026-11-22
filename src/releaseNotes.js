@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v470",
+    date: "2026-11-22",
+    title: "V470 : Menu : un panneau flottant en verre",
+    items: [
+      { t: "Menu", d: "Le menu qui se cache et revient quand la souris touche le bord gauche devient un panneau flottant en verre dépoli, décollé des bords, aux coins arrondis. Épinglé, il reste comme avant." },
+    ],
+  },
+  {
     id: "2026-11-v469",
     date: "2026-11-22",
     title: "V469 : Connexion : échangeurs à plaques, fond vivant, étapes sous le cycle",

@@ -1131,3 +1131,12 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 @media (max-width: 900px) { .e-login { grid-template-columns: minmax(0, 1fr); min-height: 0; align-content: start; } .e-login > section:first-child { border-left: 0 !important; gap: 14px !important; order: 1 !important; } .e-login-cyc { order: 2; padding: 0 8px 24px !important; } }
 @media (prefers-reduced-motion: reduce) { .e-cyc-coil { animation: none; } }
 @media (max-width: 900px) { .e-login-ts { display: none; } } /* v469 : pas de diagramme T-s derrière le cycle sur petit écran */
+/* v470 (demandé : « j'aime bien la barre effet verre sur le côté, mais elle doit aussi disparaître ») : le menu non épinglé — celui qui
+   se cache et revient quand la souris touche le bord gauche — devient un panneau flottant en verre dépoli, décollé des bords.
+   Épinglé, il reste plein et collé à gauche. Sur téléphone, rien ne change (barre du bas). */
+@media (min-width: 701px) {
+  .enogia-nav.e-nav-float { top: 12px !important; left: 12px !important; height: calc(100dvh - 24px) !important; border-radius: 20px; border: 1px solid var(--nav-glass-bd) !important;
+    background: var(--nav-glass) !important; -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); box-shadow: 0 18px 50px rgba(0, 0, 0, .28) !important; }
+  .enogia-nav.e-nav-float[data-open="0"] { transform: translateX(calc(-100% - 20px)) !important; }
+}
+@media (prefers-reduced-transparency: reduce) { .enogia-nav.e-nav-float { background: var(--nav-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
