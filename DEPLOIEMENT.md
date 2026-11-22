@@ -3685,3 +3685,12 @@ Demandé : « ça ne marche toujours pas sur les notifications », « logo accue
 - `App.js` : 12 px au-dessus de « Accueil » dans le menu.
 - Aucune nouvelle clé `localStorage`. Non vu à l'écran : le menu et la vraie cloche ne sont pas dans la galerie.
 - Fichiers : src/components/MentionBell.js, MentionBell.test.js, src/App.js.
+
+## V465 — Écran de connexion : fond habillé
+
+Demandé : « l'écran de connexion est bien mais peut être amélioré dans le fond pour éviter du vide ».
+
+- `pageBackdrop.js` : `loginBackdrop()` — les trois motifs du site (rotor en haut à droite, diagramme T-s en bas à gauche, Mollier en bas à droite), sans texte, à la couleur `T.contour`, tailles en pourcentage du panneau.
+- `LoginScreen.js` : le panneau du cycle reçoit ce fond ; le quadrillage et le cycle ne changent pas.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie, à l'arrêt et en marche, en clair et en sombre. Non vu au téléphone (la page ne déborde pas).
+- Fichiers : src/pageBackdrop.js, src/components/LoginScreen.js.

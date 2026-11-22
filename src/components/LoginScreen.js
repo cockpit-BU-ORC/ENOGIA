@@ -6,6 +6,7 @@ import { T, FZ, cycleTokens } from "../theme";
 import { NavIcon, Hl } from "./SharedUI";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 import { lazyPage } from "../chunkReload";
+import { loginBackdrop } from "../pageBackdrop"; // v465 : motifs du site dans les coins du panneau du cycle
 
 export const ROBOTO="'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"; // v177 : Satoshi (nom de constante conservé)
 
@@ -85,7 +86,7 @@ export function LoginScreen({ welcome, demoRun }){
         </ol>
         <div style={{fontSize:FZ.xs,color:T.ink500}}>ENOGIA · 43, avenue de Boisbaudran, 13015 Marseille</div>
       </section>
-      <section aria-label="Cycle ORC" className="e-login-cyc" style={{minWidth:0,display:"grid",placeItems:"center",padding:"8px clamp(8px,2vw,32px)"}}>
+      <section aria-label="Cycle ORC" className="e-login-cyc" style={{minWidth:0,display:"grid",placeItems:"center",padding:"8px clamp(8px,2vw,32px)",...loginBackdrop()}}>
         <React.Suspense fallback={<div style={{minHeight:320}}/>}><LoginCycle run={run} onStep={setStep}/></React.Suspense>
       </section>
     </div>

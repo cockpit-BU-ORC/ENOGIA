@@ -1426,4 +1426,7 @@ export const RELEASE_CATALOG = [
   { v: "464", t: "Cloche : « Vu » et « Plus tard » retirent enfin la ligne", items: [
     ["Cloche réparée", "« Vu » et « Plus tard » retirent la ligne ; « Accueil » décollé du nom du site dans le menu."],
   ] },
+  { v: "465", t: "Écran de connexion : un fond moins vide", items: [
+    ["Connexion : fond habillé", "Rotor, diagramme T-s et Mollier, pâles, dans les coins du panneau du cycle."],
+  ] },
 ];

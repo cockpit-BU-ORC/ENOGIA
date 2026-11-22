@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v465",
+    date: "2026-11-22",
+    title: "V465 : Écran de connexion : un fond moins vide",
+    items: [
+      { t: "Connexion", d: "Le fond du cycle est habillé : un rotor de turbine, un diagramme T-s et un diagramme de Mollier, très pâles, occupent les coins restés vides." },
+    ],
+  },
+  {
     id: "2026-11-v464",
     date: "2026-11-20",
     title: "V464 : Cloche : « Vu » et « Plus tard » retirent enfin la ligne",
