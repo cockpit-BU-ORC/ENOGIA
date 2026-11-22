@@ -3912,3 +3912,15 @@ Demandé : « ce qui est important, c'est de faire la page en fond », précisé
 - Ordre de la page : en-tête, bloc principal (V480), cadrans.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil) : ordinateur et téléphone, clair.
 - Fichiers : src/components/HomeView.js.
+
+## V484 — Accueil : cadrans adoucis et animés
+
+Demandé : « la structure est un peu vieillotte, les cadrans sont dans le dur et les animations manquent ».
+
+- `HomeView.js` : carte des cadrans — rayon 20 px, plus de trait de contour, ombre légère (`T.shadowCard`), marges internes 18 / 20 px ; le liseré de couleur pleine largeur devient un court repère (36 px) en haut à gauche ; les chiffres clés passent dans une carte du même style (plus de filet épais au-dessus).
+- `RoleHome.js` : bloc principal aux mêmes arrondis ; le nombre de jours du prochain départ et le taux de charge se comptent (`AnimatedNumber`).
+- `styles.css` (`.e-home`) : entrée des cadrans en cascade (260 ms, 45 ms d'écart), soulèvement de 3 px au survol avec une ombre plus profonde ; `transform` / `opacity` seulement ; rien si l'appareil demande moins de mouvement ; pas d'entrée pendant « Modifier l'accueil ».
+- Revient sur deux choix validés, à la demande de Gabriel : le liseré de couleur pleine largeur en haut des cartes (gardé ailleurs dans le site) et les rayons 4 / 8 / 12 (V286) pour les cadrans de l'accueil.
+- Reste : la forme de chaque cadran un par un (icônes, émojis autorisés), et leurs animations propres.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair). Non vu en sombre ni au téléphone.
+- Fichiers : src/components/HomeView.js, RoleHome.js, src/styles.css.

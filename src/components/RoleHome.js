@@ -6,7 +6,7 @@ import { isClosed as savClosed } from "../savFlow";
 import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, SHIPPED_SINCE, countShippedYTD, Avatar } from "../pjMeta";
 import { buildFeed, whenTxt } from "../liveFeed"; // v418 : fil « En direct »
 import { AdvanceCtx, exportAdvanceXlsx } from "../advanceCtx"; // v426 : export de l'avancement pour le DAF
-import { NavIcon, tableTh, tileBtn } from "./SharedUI";
+import { NavIcon, tableTh, tileBtn, AnimatedNumber } from "./SharedUI";
 import { planOf, catalogOf, activeSections, progressOf, effRange, isForced, testersOf, findConflicts } from "../testPlan";
 import { turbineStatus } from "../turbines";
 import { blockOn } from "../profiles";
@@ -307,21 +307,21 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
     const STG = [["Arrivée", "arrivee"], ["Production", null], ["Tests", "tests"], ["Packing", "finProd"], ["Départ", "depart"]];
     const cur = !r ? 0 : today < (dIso(r.arrivee) || "") ? 0 : today < (dIso(r.tests) || "9999") ? 1 : today < (dIso(r.finProd) || "9999") ? 2 : today < (dIso(r.depart) || "9999") ? 3 : 4;
     const on = T.card, dim = "color-mix(in srgb, " + T.card + " 62%, " + T.ink900 + ")", rule = "color-mix(in srgb, " + T.card + " 18%, " + T.ink900 + ")";
-    return <section key="focus" aria-label="À faire et prochaine échéance" style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "stretch" }}>
-      <div style={{ ...cardS(H.note), flex: "3 1 420px", minWidth: 0 }}>
+    return <section key="focus" data-flat="1" aria-label="À faire et prochaine échéance" style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "stretch" }}>
+      <div className="e-lift" style={{ ...cardS(H.note), flex: "3 1 420px", minWidth: 0 }}>
         <Head title={L.length ? L.length + (L.length > 1 ? " choses vous attendent" : " chose vous attend") : "Rien ne vous attend"} sub={nLate ? nLate + " en retard" : L.length ? "les plus urgentes d'abord" : undefined} />
         {L.length === 0 ? empty("check", "Vous êtes à jour", "Les demandes, les fiches à signer et les actions de RAI qui vous concernent apparaîtront ici.")
           : L.slice(0, 4).map((x, i) => <Row key={x.key} first={i === 0} pj={x.pj} pill={x.due && x.due < t ? <Pill tone="bad">En retard</Pill> : x.src === "rai" ? <Pill>RAI</Pill> : undefined} main={x.text} right={x.due ? fmtD(x.due) : ""} />)}
         {L.length > 0 && more(L.length > 4 ? "Voir les " + L.length + " demandes" : "Ouvrir les demandes", () => onGo && onGo("demandes"))}
       </div>
-      <div style={{ flex: "2 1 320px", minWidth: 0, borderRadius: 12, padding: "18px 20px", background: T.ink900, color: on, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="e-lift" style={{ flex: "2 1 320px", minWidth: 0, borderRadius: 20, padding: "20px 22px", background: T.ink900, color: on, display: "flex", flexDirection: "column", gap: 8 }}>
         <span style={{ fontSize: FZ.xs, fontWeight: 500, color: dim }}>Prochain départ</span>
         {!r ? <span style={{ fontSize: FZ.sm, color: dim }}>Aucun départ prévu dans l'année</span> : <>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <button type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} aria-label={"Ouvrir la fiche de " + r.pj} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}><PjPlate pj={r.pj} /></button>
             <span style={{ fontSize: FZ.md, fontWeight: 600, minWidth: 0 }}>{nomOf(r) || r.gamme || ""}</span></div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
-            <span style={{ fontFamily: T.fontDisplay, fontSize: 40, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{days <= 0 ? "Aujourd'hui" : days}</span>
+            <span style={{ fontFamily: T.fontDisplay, fontSize: 40, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{days <= 0 ? "Aujourd'hui" : <AnimatedNumber value={days} count />}</span>
             {days > 0 && <span style={{ fontSize: FZ.sm, color: dim }}>{days > 1 ? "jours" : "jour"} · le {fmtD(r.depart)}{r.gamme ? " · " + r.gamme : ""}</span>}</div>
           <div role="img" aria-label={"Étape en cours : " + STG[cur][0]} style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, marginTop: "auto", paddingTop: 12 }}>
             {STG.map(([l], i) => <div key={l} style={{ minWidth: 0 }}>
@@ -410,7 +410,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
       {/* v331 (unslop) : sans heures prévues, une phrase au lieu de colonnes « 0 h » vides */}
       {C8.every(w => !w.hours) ? <div style={{ ...grey, padding: "16px 0 8px" }}>Pas d'heures d'atelier prévues sur les 8 prochaines semaines</div> : <>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-          <span style={{ fontFamily: T.fontDisplay, fontSize: 32, lineHeight: 1.1, fontWeight: 600, color: pct > 100 ? T.red500 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{pct} %</span>
+          <span style={{ fontFamily: T.fontDisplay, fontSize: 32, lineHeight: 1.1, fontWeight: 600, color: pct > 100 ? T.red500 : T.ink900, fontVariantNumeric: "tabular-nums" }}><AnimatedNumber value={pct} count /> %</span>
           <span style={grey}>{tot.toLocaleString("fr-FR")} h prévues sur {cap.toLocaleString("fr-FR")} h de capacité · {over ? over + " semaine" + (over > 1 ? "s" : "") + " au-dessus de la capacité" : "aucune semaine au-dessus de la capacité"}</span></div>
         <div role="img" aria-label={"Charge de l'atelier par semaine : " + C8.map(w => "semaine " + isoWeek(w.a) + ", " + w.hours + " heures sur " + w.cap).join(" ; ")} style={{ display: "grid", gridTemplateColumns: "repeat(" + C8.length + ", minmax(0, 1fr))", gap: 12, alignItems: "end", marginTop: 10 }}>
           {C8.map(w => { const ov = w.hours > w.cap; return (<div key={w.a} title={"Semaine du " + fmtD(w.a) + " : " + w.hours + " h prévues, capacité " + w.cap + " h"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 0 }}>

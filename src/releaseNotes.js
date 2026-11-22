@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v484",
+    date: "2026-11-22",
+    title: "V484 : Accueil : des cadrans plus doux, qui bougent",
+    items: [
+      { t: "Accueil", d: "Les cadrans changent de forme : grands arrondis, plus de trait de contour ni de liseré sur toute la largeur, une ombre légère et un court repère de couleur. Ils entrent en cascade à l'ouverture, se soulèvent au survol, et les chiffres du prochain départ et de la charge se comptent." },
+    ],
+  },
+  {
     id: "2026-11-v483",
     date: "2026-11-22",
     title: "V483 : Accueil : une page mieux construite",

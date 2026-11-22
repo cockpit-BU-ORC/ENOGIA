@@ -1483,4 +1483,7 @@ export const RELEASE_CATALOG = [
   { v: "483", t: "Accueil : une page mieux construite", items: [
     ["Accueil : structure", "En-tête (date, bonjour, phrase du jour), outils dans la barre du haut, largeur limitée."],
   ] },
+  { v: "484", t: "Accueil : des cadrans plus doux, qui bougent", items: [
+    ["Accueil : cadrans adoucis", "Grands arrondis, ombre légère, entrée en cascade, survol, chiffres qui se comptent."],
+  ] },
 ];

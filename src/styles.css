@@ -1143,3 +1143,14 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
   .enogia-nav.e-nav-float[data-open="0"] { transform: translateX(calc(-100% - 20px)) !important; }
 }
 @media (prefers-reduced-transparency: reduce) { .enogia-nav.e-nav-float { background: var(--nav-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* v484 (accueil : « les cadrans sont dans le dur, les animations manquent ») : les cadrans entrent en cascade, se soulèvent au survol ;
+   transform et opacity seulement, 150 à 300 ms, rien si l'appareil demande moins de mouvement */
+.e-home .e-wg-cell { animation: enogiaViewIn var(--e-dur-in) var(--e-ease) backwards; }
+.e-home .e-wg-cell:nth-child(2) { animation-delay: .045s; } .e-home .e-wg-cell:nth-child(3) { animation-delay: .09s; } .e-home .e-wg-cell:nth-child(4) { animation-delay: .135s; }
+.e-home .e-wg-cell:nth-child(5) { animation-delay: .18s; } .e-home .e-wg-cell:nth-child(6) { animation-delay: .225s; } .e-home .e-wg-cell:nth-child(n+7) { animation-delay: .27s; }
+.e-home .e-wg-body > section:not([data-flat]), .e-home .e-lift { transition: transform var(--e-dur-in) var(--e-ease), box-shadow var(--e-dur-in) ease; }
+@media (hover: hover) {
+  .e-home .e-wg-body > section:not([data-flat]):hover, .e-home .e-lift:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(16, 24, 34, .06), 0 16px 32px -14px rgba(16, 24, 34, .28) !important; }
+}
+.e-wg-edit .e-wg-cell { animation: none; }
+@media (prefers-reduced-motion: reduce) { .e-home .e-wg-cell { animation: none; } .e-home .e-wg-body > section, .e-home .e-lift { transition: none; transform: none !important; } }

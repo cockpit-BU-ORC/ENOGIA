@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useRef } from "react";
-import { T, FZ, R, stageSoft, stripeBg, stripeHues, alertSoft, inkOn, btn } from "../theme";
+import { T, FZ, stageSoft, stripeHues, alertSoft, inkOn, btn } from "../theme";
 import { getPjMeta, chefsOf, ETAT_META, PresenceChip, presenceKind, presenceFirstDate, presenceDates, countShippedYTD, departedNotShipped } from "../pjMeta";
 import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHead, chipStyle, BarTools } from "./SharedUI";
 import { openMentionsFor, chefAccount, nameFromEmail } from "../mentions";
@@ -115,9 +115,9 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   const setPref = (id, v) => { const n = { ...prefs, [id]: v }; setPrefs(n); try { localStorage.setItem(prefKey(myEmail), JSON.stringify(n)); } catch (e) {} };
 
   // v169 (maquette validée) : cartes plates — bordure fine, pas d'ombre (l'ombre est réservée à ce qui flotte), liseré de 4 px conservé.
-  const card = { background: T.card, borderRadius: R.lg, border: "1px solid " + T.line, padding: "14px 16px", minWidth: 0, boxSizing: "border-box" };
+  const card = { background: T.card, borderRadius: 20, border: "none", boxShadow: T.shadowCard, padding: "18px 20px", minWidth: 0, boxSizing: "border-box" };
   const S = stageSoft(), H = stripeHues(), A = alertSoft();
-  const cardS = color => ({ ...card, background: stripeBg(color, T.card, 4), paddingTop: 18 }); // v418 : teinte pâle de l'étape (accueil plus vivant)
+  const cardS = color => ({ ...card, background: "linear-gradient(" + color + "," + color + ") 20px 0 / 36px 4px no-repeat, " + T.card, paddingTop: 22 }); // v418 : teinte pâle de l'étape (accueil plus vivant)
   const grey = { fontSize: FZ.xs, color: T.ink500 };
   const link = { border: "none", background: "transparent", color: T.accentInk /* v285 : 3,2:1 → ≥ 4,5:1 */, fontWeight: 600, fontSize: FZ.sm, cursor: "pointer", padding: "4px 0", minHeight: 24, display: "inline-flex", alignItems: "center", gap: 6, fontFamily: T.font };
   const etatOf = useMemo(() => { const m = new Map(); rows.forEach(r => m.set(r.pj, r.etat)); return m; }, [rows]);
@@ -185,7 +185,7 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
 
   // v224 (demandé : « certains cadrans ne peuvent pas être réduits ou déplacés ») : chiffres clés et départs à venir passent dans la grille des cadrans
   // v250 (critique design) : couleur des chiffres = jugement, comme dans les KPI — vert = bon (livrées), rouge = mauvais (retard), encre sinon
-  const kpiEl = <div key="kpis" aria-label="Chiffres clés" data-span={12} className="enogia-stagger enogia-kpis-ed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: "0 16px", borderTop: "3px solid " + T.teal500, marginBottom: 20 }}>
+  const kpiEl = <div key="kpis" aria-label="Chiffres clés" data-span={12} className="enogia-stagger enogia-kpis-ed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: "0 16px", background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "4px 12px", marginBottom: 20 }}>
         <Kpi color={S.depart.ring} label="Expédiées depuis mai" value={shipped} tone={shipped ? T.emerald600 : T.ink900} sub={shipped28 > 0 ? shipped28 + " sur les 28 derniers jours" : open.length + " encore en cours"} onClick={() => onGo && onGo("table")} hint="Ouvrir la liste" />
         <Kpi color={S.production.ring} label="En production" value={inProd} sub={"sur " + open.length + " projet" + (open.length > 1 ? "s" : "") + " ouvert" + (open.length > 1 ? "s" : "")} onClick={() => onGo && onGo("table")} hint="Ouvrir la liste" />
         <Kpi color={S.tests.ring} label="Départs sous 30 j" value={next30} sub={nextDep ? "prochain " + nextDep.pj + " · " + fmtD(nextDep.depart) : "Aucun départ à venir"} onClick={() => onGo && onGo("calendar")} hint="Ouvrir le calendrier" />
@@ -220,7 +220,7 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   const layouts = (profiles && profiles.homeLayouts) || {};
 
   return (
-    <div style={{ fontFamily: T.font, maxWidth: 1600, margin: "0 auto" }}>
+    <div className="e-home" style={{ fontFamily: T.font, maxWidth: 1600, margin: "0 auto" }}>
       {/* v483 (« la structure » de l'accueil d'abord) : une ossature en trois temps — l'en-tête (date, bonjour, la phrase du jour), les outils
           du propriétaire dans la barre du haut (plus de ligne d'outils dans la page), puis les cadrans ; page limitée à 1600 px de large */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
