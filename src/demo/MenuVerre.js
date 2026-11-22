@@ -7,12 +7,16 @@ import { NavIcon, Segmented, Hl } from "../components/SharedUI";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 
 const TREE = [["", [["home", "Accueil"]]],
-  ["Opérations", [["gantt", "Planning", ["Liste", "Gantt", "Calendrier", "Modifications"]], ["check", "Tests"], ["gauge", "Turbines"], ["wrench", "SAV / MES"], ["comments", "Commentaires"], ["inbox", "Demandes · 3"]]],
+  ["Opérations", [["gantt", "Planning", ["Liste", "Gantt", "Calendrier", "Modifications"]], ["check", "Tests"], ["gauge", "Turbines"], ["wrench", "SAV / MES", ["Tickets", "Interventions", "Planning des équipes", "Disponibilités", "Parc", "KPI", "Compétences"]], ["comments", "Commentaires"], ["inbox", "Demandes · 3"]]],
   ["Gestion", [["manager", "Projets"], ["euro", "Finance"], ["chart", "Pilotage"]]],
   ["Administration", [["lock", "Gestion des accès"], ["settings", "Réglages"]]]];
 
 export function MenuVerre() {
   const NAV = navTokens(), [look, setLook] = useState("verre"), [open, setOpen] = useState(true), t = useRef(0);
+  // comme dans le site : une rubrique se replie au clic sur son titre, les sous-pages d'une entrée au clic sur son chevron
+  const [closed, setClosed] = useState(() => new Set()), [subsOpen, setSubsOpen] = useState(() => new Set(["Planning"]));
+  const flip = (set, k) => set(s0 => { const n = new Set(s0); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const chev = on => <span aria-hidden="true" style={{ display: "inline-flex", opacity: .7, transform: on ? "none" : "rotate(-90deg)", transition: "transform var(--e-dur-menu) var(--e-ease)" }}><NavIcon name="chevronDown" size={14} /></span>;
   const float = look === "verre";
   const item = on => ({ position: "relative", width: "100%", height: 40, borderRadius: 12, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, padding: "0 12px", background: on ? NAV.bgOn : "transparent", color: on ? NAV.inkOn : NAV.ink, fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 500, whiteSpace: "nowrap", "--nav-mark": NAV.mark, "--e-hov-bg": NAV.hover });
   return <>
@@ -32,11 +36,11 @@ export function MenuVerre() {
         <span style={{ display: "block", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 14, letterSpacing: ".02em", color: NAV.industrial ? T.onFill : T.ink900 }}>{SITE_NAME} <Hl color={NAV.industrial ? NAV.mark : T.amber500} style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></span>
         <span style={{ display: "block", fontSize: 12, color: NAV.ink, marginTop: 2 }}>{SITE_SUB}</span></div>
       {TREE.map(([g, items]) => <React.Fragment key={g}>
-        {g && <div style={{ display: "flex", alignItems: "center", minHeight: 36, marginTop: 8, padding: "0 10px", fontSize: 14, fontWeight: 600, color: NAV.industrial ? NAV.group : T.accentInk }}>{g}</div>}
-        <div role="group" aria-label={g || "Accueil"} style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: g ? 0 : 12 }}>
+        {g && <button type="button" className="e-hov" onClick={() => flip(setClosed, g)} aria-expanded={!closed.has(g)} title={(closed.has(g) ? "Déplier" : "Replier") + " « " + g + " »"} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 36, marginTop: 8, padding: "0 10px", border: "none", borderRadius: 8, background: "transparent", cursor: "pointer", fontFamily: T.font, fontSize: 14, fontWeight: 600, color: NAV.industrial ? NAV.group : T.accentInk, textAlign: "left", "--e-hov-bg": NAV.hover }}><span style={{ flex: 1 }}>{g}</span>{chev(!closed.has(g))}</button>}
+        <div role="group" aria-label={g || "Accueil"} style={{ display: closed.has(g) ? "none" : "flex", flexDirection: "column", gap: 4, marginTop: g ? 0 : 12 }}>
           {items.map(([icon, l, subs]) => { const on = icon === "home"; return <React.Fragment key={l}>
-            <button type="button" className="enogia-nav-btn e-hov e-hov-ink" aria-current={on ? "page" : undefined} style={item(on)}><NavIcon name={icon} size={19} /><span style={{ flex: 1, textAlign: "left" }}>{l}</span></button>
-            {subs && <div style={{ display: "flex", flexDirection: "column", margin: "0 0 4px 30px", paddingLeft: 8, borderLeft: "1px solid " + (NAV.industrial ? "rgba(255,255,255,.16)" : T.line) }}>
+            <button type="button" className="enogia-nav-btn e-hov e-hov-ink" aria-current={on ? "page" : undefined} style={item(on)}><NavIcon name={icon} size={19} /><span style={{ flex: 1, textAlign: "left" }}>{l}</span>{subs && <span role="button" tabIndex={0} aria-label={(subsOpen.has(l) ? "Replier" : "Déplier") + " les pages de " + l} aria-expanded={subsOpen.has(l)} onClick={e => { e.stopPropagation(); flip(setSubsOpen, l); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(setSubsOpen, l); } }} style={{ display: "inline-grid", placeItems: "center", width: 28, height: 28, borderRadius: 8 }}>{chev(subsOpen.has(l))}</span>}</button>
+            {subs && subsOpen.has(l) && <div style={{ display: "flex", flexDirection: "column", margin: "0 0 4px 30px", paddingLeft: 8, borderLeft: "1px solid " + (NAV.industrial ? "rgba(255,255,255,.16)" : T.line) }}>
               {subs.map(sb => <span key={sb} style={{ padding: "6px 8px", minHeight: 30, fontSize: FZ.sm, fontWeight: 500, color: NAV.ink, whiteSpace: "nowrap" }}>{sb}</span>)}</div>}
           </React.Fragment>; })}</div>
       </React.Fragment>)}

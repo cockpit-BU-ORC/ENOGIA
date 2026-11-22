@@ -3759,3 +3759,12 @@ Demandé : « j'aime bien la barre effet verre sur le côté, mais elle doit aus
 - Revient sur le choix V182 (« pas de verre ») pour ce seul élément flottant, à la demande de Gabriel.
 - Aucune clé `localStorage` nouvelle. Le menu n'est pas dans la galerie : rendu du verre contrôlé à l'écran sur un panneau simulé, en clair et en sombre ; le vrai menu (ouverture au bord, fermeture, clavier) n'a pas été essayé.
 - Fichiers : src/App.js, src/styles.css, src/theme.js.
+
+## V471 — SAV / MES dans le sous-titre
+
+Demandé : « rajouter SAV / MES dans le sous-titre », « je veux aussi pouvoir réduire les gros menus ».
+
+- `siteName.js` : `SITE_SUB` = « Ordonnancement · Production · Tests · SAV / MES · Projets · Cash in » (menu, accueil, écran de connexion).
+- Réduire les gros menus : c'est déjà possible dans le site depuis la V378 (clic sur le titre d'une rubrique, gardé sur le poste) et la V335 (chevron d'une entrée à sous-pages). La maquette de la galerie (`demo/MenuVerre.js`, page « Menu · verre flottant ») ne le montrait pas : elle le fait maintenant, avec les sous-pages du Planning et du SAV / MES.
+- Aucune clé `localStorage` nouvelle. Vu à l'écran dans la galerie.
+- Fichiers : src/siteName.js, src/demo/MenuVerre.js, src/demo/demoPages.js.

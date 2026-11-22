@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v471",
+    date: "2026-11-22",
+    title: "V471 : SAV / MES dans le sous-titre du site",
+    items: [
+      { t: "Menu", d: "Le sous-titre du site cite maintenant le SAV / MES : « Ordonnancement · Production · Tests · SAV / MES · Projets · Cash in »." },
+    ],
+  },
+  {
     id: "2026-11-v470",
     date: "2026-11-22",
     title: "V470 : Menu : un panneau flottant en verre",

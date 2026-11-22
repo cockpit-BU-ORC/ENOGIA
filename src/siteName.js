@@ -5,5 +5,5 @@
 // v234 (choisi par Gabriel, proposition 3) : « Cockpit ORC » — « Cockpit » en gras, « ORC » au surligneur (Hl)
 export const SITE_NAME = "Cockpit";
 export const SITE_SCOPE = "BU ORC"; // v236 (demandé : plus clair) : « Cockpit BU ORC », « BU ORC » au surligneur
-export const SITE_SUB = "Ordonnancement · Production · Tests · Projets · Cash in";
+export const SITE_SUB = "Ordonnancement · Production · Tests · SAV / MES · Projets · Cash in"; // v471 : SAV / MES ajouté (demandé)
 export const SITE_TITLE = SITE_NAME + " " + SITE_SCOPE;

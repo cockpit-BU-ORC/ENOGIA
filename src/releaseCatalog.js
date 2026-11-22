@@ -1444,4 +1444,7 @@ export const RELEASE_CATALOG = [
   { v: "470", t: "Menu : un panneau flottant en verre", items: [
     ["Menu en verre", "Panneau flottant en verre dépoli quand le menu n'est pas épinglé."],
   ] },
+  { v: "471", t: "SAV / MES dans le sous-titre du site", items: [
+    ["Sous-titre du site", "SAV / MES ajouté au sous-titre (menu, accueil, connexion)."],
+  ] },
 ];
