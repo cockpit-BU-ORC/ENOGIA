@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v466",
+    date: "2026-11-22",
+    title: "V466 : Connexion : on voit le cycle démarrer",
+    items: [
+      { t: "Connexion", d: "À l'arrêt, le circuit est gris. Quand vous vous connectez, la couleur remonte la tuyauterie depuis la pompe, l'évaporateur se charge, la turbine s'emballe et un cadran au centre monte de 0 à 100 kW. Le fluide file en traits, la tuyauterie chaude s'entoure d'un halo et une onde part du cadran quand le cycle est stabilisé." },
+    ],
+  },
+  {
     id: "2026-11-v465",
     date: "2026-11-22",
     title: "V465 : Écran de connexion : un fond moins vide",

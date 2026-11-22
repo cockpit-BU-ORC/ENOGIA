@@ -3694,3 +3694,19 @@ Demandé : « l'écran de connexion est bien mais peut être amélioré dans le 
 - `LoginScreen.js` : le panneau du cycle reçoit ce fond ; le quadrillage et le cycle ne changent pas.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie, à l'arrêt et en marche, en clair et en sombre. Non vu au téléphone (la page ne déborde pas).
 - Fichiers : src/pageBackdrop.js, src/components/LoginScreen.js.
+
+## V466 — Connexion : le démarrage du cycle se voit
+
+Demandé : « ça manque de fluidité dans le cycle, avec des éléments plus design et des animations plus poussées », « quand on se connecte, je dois bien voir que le cycle se lance ».
+
+- `LoginCycle.js` réécrit autour de la même boucle image par image (aucune bibliothèque) :
+  - tuyauterie grise à l'arrêt (`cycleTokens().idle`) ; la couleur est révélée par un masque dont le trait avance depuis la pompe, dans le sens du fluide (`REVEAL` par étape), et se retire à l'arrêt ;
+  - halo flou sous la tuyauterie en couleur et derrière la turbine ;
+  - évaporateur qui se charge en chaleur, condenseur en froid ; le serpentin de refroidissement ne s'allume qu'avec la turbine ;
+  - fluide en traits qui filent (64, chacun à sa vitesse), plus longs quand le débit monte ;
+  - cadran central : puissance de 0 à 100 kW et état du cycle en toutes lettres ;
+  - impulsions de la turbine vers « Énergie électrique » ; onde qui part du cadran à « Cycle stabilisé ».
+- Mouvement réduit : pas d'animation, le cycle passe directement de l'arrêt à l'état stabilisé.
+- `theme.js` : `idle` dans `cycleTokens()` (clair et sombre).
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : arrêt, démarrage (plusieurs instants), marche, en clair et en sombre. Non essayé avec une vraie connexion Google ni au téléphone.
+- Fichiers : src/components/LoginCycle.js, src/theme.js.

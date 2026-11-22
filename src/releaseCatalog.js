@@ -1429,4 +1429,7 @@ export const RELEASE_CATALOG = [
   { v: "465", t: "Écran de connexion : un fond moins vide", items: [
     ["Connexion : fond habillé", "Rotor, diagramme T-s et Mollier, pâles, dans les coins du panneau du cycle."],
   ] },
+  { v: "466", t: "Connexion : on voit le cycle démarrer", items: [
+    ["Connexion : démarrage du cycle", "Circuit gris à l'arrêt, couleur qui avance, cadran de puissance, fluide en traits, halo."],
+  ] },
 ];
