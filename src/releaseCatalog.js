@@ -1447,4 +1447,7 @@ export const RELEASE_CATALOG = [
   { v: "471", t: "SAV / MES dans le sous-titre du site", items: [
     ["Sous-titre du site", "SAV / MES ajouté au sous-titre (menu, accueil, connexion)."],
   ] },
+  { v: "472", t: "Passport ORC : une entrée à part dans Gestion", items: [
+    ["Passport ORC", "Ex-Machines ORC : entrée à part dans Gestion, hors de Projets."],
+  ] },
 ];

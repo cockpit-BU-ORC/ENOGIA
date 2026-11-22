@@ -39,6 +39,7 @@ import { AdvanceCtx } from "../advanceCtx";
 import { orcAdvance } from "../orcAdvance";
 import { RAI_SIGNERS } from "../rai";
 import { EXTRA_PAGES } from "./demoExtra";
+import { MenuIcones } from "./MenuIcones"; // v472 : propositions d'icônes du menu
 import { MenuVerre } from "./MenuVerre"; // v471 : le menu en verre au-dessus de l'accueil
 
 const no = () => {}, yes = async () => true;
@@ -221,7 +222,7 @@ export const DEMO_PAGES = [
   { id: "kpi", label: "Manager · KPI", Render: () => <Manager tab0="derives" />, expect: [] },
   { id: "fiche", label: "Manager · fiche projet", Render: () => <Manager tab0="fiche" />, expect: ["Cette semaine", "Contrat et dates", "Actions de la semaine", "Statut global"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
-  { id: "serie", label: "Machines ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },
+  { id: "serie", label: "Passport ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },
   { id: "fermetures", label: "Réglages · fermetures", Render: () => <Manager tab0="vacances" />, expect: [] },
   { id: "personnes", label: "Personnes", Render: () => <Manager tab0="personnes" />, expect: [] },
   { id: "nouveautes", label: "Réglages · nouveautés", Render: () => <Manager tab0="nouveautes" />, expect: [] },
@@ -232,5 +233,6 @@ export const DEMO_PAGES = [
   { id: "hebdo", label: "Manager · point hebdo", Render: () => <Manager tab0="hebdo" />, expect: [] },
   { id: "planner", label: "Planificateur", Render: Planificateur, expect: [] },
   { id: "menu-verre", label: "Menu · verre flottant", Render: () => <><MenuVerre /><Accueil /></>, expect: ["Nouveau : verre flottant", "Gestion des accès"] }, // v471
+  { id: "menu-icones", label: "Menu · icônes proposées", Render: MenuIcones, expect: ["Actuel", "Passport ORC"] }, // v472
   ...EXTRA_PAGES, // v433 : connexion, Cash in complet, rapports imprimés
 ];

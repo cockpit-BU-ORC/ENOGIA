@@ -177,7 +177,7 @@ export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPr
   return(<div style={{...CARD,padding:0,overflow:"hidden"}}>
     <div style={{padding:"12px 16px",display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",borderBottom:"1px solid "+T.line}}>
       <div style={{flex:"1 1 100%",minWidth:0}}>
-        <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900}}>Machines ORC</div>
+        <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900}}>Passport ORC</div>
         <div style={{fontSize:FZ.xs,color:T.ink300,marginTop:2}}>N° de série, chef de projet, pays, état et présence client / NOBO aux tests de chaque PJ, repris partout dans l'application. Collez une colonne Excel dans une case N° de série pour remplir les lignes suivantes.</div>
       </div>
       <span style={{fontSize:FZ.xs,fontWeight:500,color:filled===rows.length?T.emerald600:T.ink500,background:filled===rows.length?T.emerald100:T.surface,borderRadius:999,padding:"3px 12px"}}>{filled} / {rows.length} renseignés</span>

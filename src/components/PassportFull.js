@@ -278,7 +278,7 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
             <Cell k="Pays" v={meta.pays} src="fiche projet" srcK="fp" />
             <Cell k="Chef de projet" v={info.chef} src="fiche projet" srcK="fp" />
             <Cell k="Gamme" v={r.gamme} src="planning" srcK="plan" />
-            <Cell k="S/N" v={sn} src="Machines ORC" srcK="plan" />
+            <Cell k="S/N" v={sn} src="Passport ORC" srcK="plan" />
             <Cell k="T0 du contrat" v={fd(meta.contratT0)} src="fiche projet" srcK="fp" />
             <Cell k="Certification" v={certifTxt} src="fiche projet" srcK="fp" />
             <Cell k="Échéance contractuelle" v={fd(cd.deadline || cd.mad)} src="fiche projet" srcK="fp" />

@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (418 tests / 73 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (420 tests / 73 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -115,12 +115,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V472** : **« Passport ORC »** (ex-Machines ORC) = entrée à part de la rubrique **Gestion** (`App.js`, icône `passport`), page sans les onglets de Projets (`ManagerPanel.js`) ; droits inchangés (sous-page `serie`). Galerie : **« Menu · icônes proposées »** (`demo/MenuIcones.js`) — choix du jeu d'icônes en attente, vrai menu inchangé.
 - **V471** : sous-titre du site = « Ordonnancement · Production · Tests · **SAV / MES** · Projets · Cash in » (`siteName.js`). Page de galerie **« Menu · verre flottant »** (`demo/MenuVerre.js`, copie d'aspect du menu d'App.js, avant / après, rubriques et sous-pages repliables). Question ouverte : menu en icônes seules quand il est épinglé (retiré en V306 ; ne pas le remettre sans accord).
 - **V470** (« la barre effet verre sur le côté, mais elle doit aussi disparaître ») : le menu **non épinglé** (qui revient au bord gauche) est un **panneau flottant en verre dépoli** (`e-nav-float`, `navTokens().glass`) ; épinglé et téléphone inchangés. Exception assumée à « pas de verre » (V182), pour ce seul élément. Vrai menu non essayé à l'écran (absent de la galerie).
 - **V469** (« échangeurs à plaques de chez SWEP », « fond trop terne », « en bas à droite pas assez clair ») : échangeurs **à plaques brasées** (`exch`, `port` : chevrons, quatre piquages) ; **fond vivant** `LoginBackdrop` (grand rotor qui tourne, diagramme T-s parcouru par un point) ; **frise des étapes sous le cycle** `LoginSteps` (phrase en grand + cinq segments), liste de droite retirée. Ne pas remettre de serpentin dans les échangeurs.
 - **V468** (« les échangeurs ne sont pas beaux », « réduire la galerie ») : échangeurs du cycle de connexion **à serpentin** (`helix`, `coil` : hélice autour du tuyau, calandre translucide) ; **galerie `?demo` sur une ligne** (liste déroulante + flèches, `DemoGallery.js`). Questions ouvertes posées à Gabriel : autre fond pour la connexion, étapes de montée en puissance plus visibles.
 - **V467** (« revoir les échangeurs et la pompe », « tuyaux pas super beaux », « images derrière un peu fades ») : cycle de connexion redessiné — `tube` (contour, couleur, reflet), boucle arrondie `LOOP` / `SEGS`, brides, échangeurs à plaques `exch`, pompe à roue sur socle, circuits annexes en tubes pleins `feed` ; motifs du fond plus marqués (`loginBackdrop`, trait 2,4).
-- **V466** (« je dois bien voir que le cycle se lance ») : `LoginCycle.js` réécrit — circuit gris à l'arrêt, couleur révélée par un masque qui avance depuis la pompe (`REVEAL`), halo, échangeurs qui se chargent, fluide en traits, **cadran central 0 → 100 kW** avec l'état en toutes lettres, impulsions électriques, onde à la stabilisation. Toujours sans bibliothèque ; mouvement réduit = passage direct à l'état stabilisé.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

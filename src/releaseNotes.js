@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v472",
+    date: "2026-11-22",
+    title: "V472 : Passport ORC : une entrée à part dans Gestion",
+    items: [
+      { t: "Passport ORC", d: "La page « Machines ORC » s'appelle maintenant « Passport ORC » et a sa propre entrée dans la rubrique Gestion du menu, avec son icône. Elle n'est plus une sous-page de Projets." },
+    ],
+  },
+  {
     id: "2026-11-v471",
     date: "2026-11-22",
     title: "V471 : SAV / MES dans le sous-titre du site",

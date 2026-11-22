@@ -383,7 +383,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const group=GROUP_OF[tab]||"derives";
   useEffect(()=>{const old={orc:"serie",imports:"derives",sante:"fiche",suivi:"serie",statut:"serie",cash:"derives",turbines:"derives"}[tab];if(old){setTab(old);return;}if(!kpi&&(GROUP_OF[tab]||"derives")==="derives"){setTab("fiche");return;}if((!me&&(GROUP_OF[tab]==="reglages"||GROUP_OF[tab]==="site"))||(!cal&&GROUP_OF[tab]==="calendrier")||(!owner&&GROUP_OF[tab]==="cash"))setTab(me?"derives":"fiche");},[superAdmin,owner,me,tab]); // eslint-disable-line react-hooks/exhaustive-deps -- GROUP_OF est fixe, setTab vient du parent ; v212 : anciens onglets mémorisés → leur nouvelle place // un admin qui arrive sur un onglet Réglages (ancien état mémorisé) est ramené aux KPI
   // v307 : Projets réunit Fiches projet, Point hebdo et Machines ORC (comme le menu)
-  const subItems0=(group==="fiche"||group==="orc")?[["fiche","Fiches projet"],["hebdo","Point hebdo"],["serie","Machines ORC"]]:(SUBS[group]||null);
+  const subItems0=group==="fiche"?[["fiche","Fiches projet"],["hebdo","Point hebdo"]]:group==="orc"?null:(SUBS[group]||null); // v472 : Passport ORC est une page à part
   const subItems=subItems0&&hideTabs&&hideTabs.length?subItems0.filter(([id])=>!hideTabs.includes(id)):subItems0; // v308 : sous-pages masquées par la page Accès
   const subValue=group==="derives"?kpiTab:tab;
   const onSub=id=>{if(String(id).startsWith("acc:")){if(onAccess)onAccess(id.slice(4));return;}if(group==="derives")setKpiTab(id);else setTab(id);};
@@ -391,7 +391,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const entry=(id,label,icon,hint,extra)=>{const subs=SUBS[id]?SUBS[id].map(([sid,sl])=>({id:sid,label:sl,go:goSub(id,sid)})):null;return{id,label,icon,hint,subs,go:subs?subs[0].go:()=>setTab(id),...(extra||{})};};
   const navGroups=[
     {label:"Pilotage",entries:[...(kpi?[entry("derives","KPI","chart","synthèse dérives charge avancement",{lock:true})]:[]),entry("retards","Retards","warning","délais allocation")]},
-    {label:"Projets",entries:[entry("fiche","Fiches projet","list","pj commentaires dates point hebdo semaine"),entry("orc","Machines ORC","gauge","n° de série statut état chef pays présence client nobo",{go:()=>setTab("serie")})]},
+    {label:"Projets",entries:[entry("fiche","Fiches projet","list","pj commentaires dates point hebdo semaine"),entry("orc","Passport ORC","passport","n° de série statut état chef pays présence client nobo",{go:()=>setTab("serie")})]},
     ...(cal||me?[{label:"Réglages",entries:[...(me?[entry("reglages","Gestion des accès","lock","personnes rôles accès",{lock:true})]:[]),entry("site","Réglages","settings","fermetures de l'atelier vacances nouveautés vidéo version",{lock:true,...(me?{}:{go:()=>setTab("vacances")})})]}]:[]),
   ];
   const activeEntry=navGroups.flatMap(g=>g.entries).find(e=>e.id===group)||navGroups[0].entries[0];
@@ -417,7 +417,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     <header className="enogia-mgr-head" style={{display:"flex",flexDirection:"column",gap:8}}>
       {/* v339 (demandé : « mettre les titres sous le bon format ») : même titre que PageHead (surligné, phrase sur la même ligne, trait dessous) */}
       {/* v382 (option B) : titre, phrase (bulle « i »), sous-pages et boutons dans la barre du haut */}
-      <PageHead title={(group==="fiche"||group==="orc")?"Projets":activeEntry.label} accent={(group==="fiche"||group==="orc")?stageSoft().production.solid:group==="calendrier"?stageSoft().finProd.solid:group==="reglages"||group==="site"?T.amber500:T.dv1} sub={PAGE_DESC[activeEntry.id]||""} right={<>{subItems&&<PlanSwitch label={"Sous-pages : "+((group==="fiche"||group==="orc")?"Projets":activeEntry.label)} value={subValue} onGo={onSub} views={subItems.map(([id,l])=>({id,l}))} tools={[]}/>}
+      <PageHead title={group==="fiche"?"Projets":group==="orc"?"Passport ORC":activeEntry.label} accent={(group==="fiche"||group==="orc")?stageSoft().production.solid:group==="calendrier"?stageSoft().finProd.solid:group==="reglages"||group==="site"?T.amber500:T.dv1} sub={PAGE_DESC[activeEntry.id]||""} right={<>{subItems&&<PlanSwitch label={"Sous-pages : "+((group==="fiche"||group==="orc")?"Projets":activeEntry.label)} value={subValue} onGo={onSub} views={subItems.map(([id,l])=>({id,l}))} tools={[]}/>}
         {!phone&&tab==="fiche"&&<button type="button" className="enogia-btn-ind" onClick={()=>setFocusFiche(v=>!v)} aria-pressed={focusFiche} title={focusFiche?"Réafficher le menu complet et la liste des projets":"Replier le menu et la liste pour laisser toute la place à la fiche"}
         style={{...btn("sec","sm"),minHeight:30,fontSize:FZ.xs,fontWeight:500,borderColor:T.teal500,background:focusFiche?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:focusFiche?T.onInd:T.teal600}}><NavIcon name="sidepanel" size={15}/>{focusFiche?"Afficher les colonnes":"Fiche plein écran"}</button>}
         {showFilters&&<button type="button" onClick={()=>setFiltersOpen(v=>!v)} aria-expanded={filtersOpen} style={chipStyle(!!nFilters)}><NavIcon name="layers" size={14}/>Filtres{nFilters?" · "+nFilters:""}</button>}

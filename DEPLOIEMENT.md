@@ -3768,3 +3768,16 @@ Demandé : « rajouter SAV / MES dans le sous-titre », « je veux aussi pouvoir
 - Réduire les gros menus : c'est déjà possible dans le site depuis la V378 (clic sur le titre d'une rubrique, gardé sur le poste) et la V335 (chevron d'une entrée à sous-pages). La maquette de la galerie (`demo/MenuVerre.js`, page « Menu · verre flottant ») ne le montrait pas : elle le fait maintenant, avec les sous-pages du Planning et du SAV / MES.
 - Aucune clé `localStorage` nouvelle. Vu à l'écran dans la galerie.
 - Fichiers : src/siteName.js, src/demo/MenuVerre.js, src/demo/demoPages.js.
+
+## V472 — Passport ORC dans Gestion, propositions d'icônes
+
+Demandé : « mettre la page Machines ORC dans Gestion et renommer en Passport ORC », « les logos ne sont pas ouf, fais-moi des propositions ».
+
+- `App.js` : entrée « Passport ORC » dans Gestion (après Projets), visible si la sous-page `serie` est accordée ; Projets ne garde que Fiches projet et Point hebdo.
+- `ManagerPanel.js` : la page a son propre titre « Passport ORC » et n'affiche plus les onglets de Projets ; la palette de recherche suit.
+- Renommage : `access.js` (Gestion des accès), `Series.js`, `PassportBook.js`, `PassportFull.js` (source « Passport ORC »), galerie.
+- Les droits ne changent pas : c'est toujours la sous-page `serie` de Projets dans la Gestion des accès ; aucune donnée à migrer.
+- Icône `passport` (Phosphor `IdentificationCard`) ajoutée à `scripts/gen-icons.js`, `iconPaths.js` régénéré (49 icônes).
+- Galerie : page « Menu · icônes proposées » (`demo/MenuIcones.js`, tracés dans `demo/iconSets.js`) — le jeu actuel et quatre propositions côte à côte. Rien n'est changé dans le vrai menu en attendant le choix.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : Passport ORC et la page d'icônes. Le vrai menu n'a pas été essayé.
+- Fichiers : src/App.js, src/access.js, src/iconPaths.js, scripts/gen-icons.js, src/components/ManagerPanel.js, Series.js, PassportBook.js, PassportFull.js, src/demo/MenuIcones.js, iconSets.js, MenuVerre.js, demoPages.js.
