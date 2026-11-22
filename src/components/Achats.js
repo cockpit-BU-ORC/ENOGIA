@@ -208,7 +208,7 @@ const th = right => tableTh({ num: right, sticky: true, bg: T.card }); // v458 :
 const td = () => ({ padding: "6px 10px", borderBottom: "1px solid " + T.line, fontSize: FZF.sm, color: T.ink900, verticalAlign: "middle" });
 const empty = () => ({ ...td(), color: T.ink500, textAlign: "center", padding: 18 });
 const SR = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
-const LBL = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 600, color: T.ink700 };
+const LBL = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 600, get color() { return T.ink700; } }; // V509 : accesseur (suit le clair / sombre)
 function Pill({ k, l }) { const t = TONE()[k] || TONE().todo; return <span style={{ display: "inline-block", padding: "1px 8px", borderRadius: 999, background: t.bg, color: t.ink, fontSize: FZF.xs, fontWeight: 700, whiteSpace: "nowrap" }}>{l}</span>; }
 function useEscape(onClose) {
   const ref = useRef(onClose); ref.current = onClose;

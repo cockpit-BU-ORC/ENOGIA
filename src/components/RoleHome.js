@@ -333,7 +333,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
             <span style={{ fontFamily: T.fontDisplay, fontSize: days <= 0 ? 40 : 64, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{days <= 0 ? "Aujourd'hui" : <AnimatedNumber value={days} count />}</span>
             {days > 0 && <span style={{ fontSize: FZ.sm, color: dim }}>{days > 1 ? "jours" : "jour"} · le {fmtD(r.depart)}{r.gamme ? " · " + r.gamme : ""}</span>}</div>
-          <div aria-hidden="true" className="e-truck" style={{ "--tx": ((cur + .5) / 5 * 100) + "%", height: 24, marginTop: "auto", paddingTop: 10 }}><span style={{ display: "inline-block", marginLeft: -12, color: T.amber500 }}><NavIcon name="truck" size={24} /></span></div>
+          <div aria-hidden="true" style={{ overflow: "hidden", marginTop: "auto", paddingTop: 10, paddingLeft: 12, marginLeft: -12 }}>{/* v509 : la bande du camion glisse vers la droite, sans dépasser de la page */}<div className="e-truck" style={{ "--tx": ((cur + .5) / 5 * 100) + "%", height: 24 }}><span style={{ display: "inline-block", marginLeft: -12, color: T.amber500 }}><NavIcon name="truck" size={24} /></span></div></div>
           <div role="img" aria-label={"Étape en cours : " + STG[cur][0]} style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, paddingTop: 2 }}>
             {STG.map(([l], i) => <div key={l} style={{ minWidth: 0 }}>
               <div className={"enogia-bar-fill" + (i === cur ? " e-home-pulse" : "")} style={{ height: 6, borderRadius: 3, background: i < cur ? on : i === cur ? T.amber500 : rule, transformOrigin: "left" }} />

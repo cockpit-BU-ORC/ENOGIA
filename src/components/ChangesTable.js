@@ -10,10 +10,10 @@ const fmtIso = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso
 
 const FIELDS = [["arrivee", "Arrivée"], ["tests", "Tests"], ["testsFin", "Fin tests"], ["finProd", "Fin prod."], ["depart", "Départ"]];
 const fmtDelta = n => (n > 0 ? "+" : n < 0 ? "−" : "±") + Math.abs(n) + " j";
-const TONE = {
-  late: { bg: T.red100, fg: T.red500 },
-  early: { bg: T.emerald100, fg: T.emerald600 },
-  neutral: { bg: T.amber100, fg: T.amber600 },
+const TONE = { // v509 : accesseurs — suivent le clair / sombre (le sombre lisait les valeurs du clair : 2,6:1)
+  get late() { return { bg: T.red100, fg: T.red600 }; },
+  get early() { return { bg: T.emerald100, fg: T.emerald600 }; },
+  get neutral() { return { bg: T.amber100, fg: T.amber600 }; },
 };
 
 // v125 : trait proportionnel à l'écart (milieu = date d'origine ; vers la droite = plus tard, vers la gauche = plus tôt).

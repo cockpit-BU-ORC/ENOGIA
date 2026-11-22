@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v509",
+    date: "2026-11-22",
+    title: "V509 : Audit d'écran : débordement et contrastes corrigés",
+    items: [
+      { t: "Accueil", d: "Le petit camion de la carte « Prochain départ » ne fait plus dépasser la page sur la droite." },
+      { t: "Site", d: "En sombre, quelques textes trop pâles sont corrigés : les initiales des chefs de projet dans la Liste, la légende des écarts des Modifications et les libellés des champs des Achats." },
+    ],
+  },
+  {
     id: "2026-11-v508",
     date: "2026-11-22",
     title: "V508 : Menu en icônes seules, même repère partout",

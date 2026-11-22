@@ -4211,3 +4211,15 @@ Demandé : « mets tout partout pareil », « enlever le sur-titre Gestion », �
 - `CLAUDE.md` : la règle V345 parle du court repère de couleur au lieu du liseré pleine largeur.
 - Non vu à l'écran : le menu en icônes seules (le menu du site n'existe pas dans la galerie) ; à regarder en bêta.
 - Fichiers : src/App.js, src/components/KpiViews.js, ManagerFiche.js, Achats.js, DESIGN.md.
+
+## V509 — Audit d'écran : débordement et contrastes corrigés
+
+Demandé : « lance audit ». `npm run check:audit` sur ordinateur, clair et sombre (47 pages, 300 états ; téléphone non demandé).
+
+- Avant : 5 pages débordaient en largeur (accueils : 1739 px pour 1440) et 17 textes passaient sous le contraste en sombre. Après : **0 erreur, 0 texte sous le contraste, 0 débordement** en clair et en sombre.
+- `RoleHome.js` : la bande du camion de « Prochain départ » (`e-truck`, déplacée par `translateX`) est enfermée dans un cadre `overflow: hidden` ; c'était elle qui élargissait la page.
+- `ChangesTable.js` : `TONE` en accesseurs (le sombre lisait les couleurs du clair : légende « rouge = plus tard » à 2,6:1) ; rouge à l'encre 600.
+- `Achats.js` (kit) : `LBL` en accesseur (libellés des champs à 1,5:1 en sombre). Kit Achats régénéré (à renvoyer).
+- `pjMeta.js` (`personTint`) : initiales des visages à l'encre 600 de leur teinte, dernière teinte en `info` (4,3:1 → ≥ 4,5:1 en sombre).
+- Restent signalés par l'audit, sans être bloquants : des textes de 11 px environ, des cibles de moins de 24 px (souvent des liens dans le texte) et 2 à 3 sauts de niveau de titre — même ordre de grandeur qu'avant la série.
+- Fichiers : src/components/RoleHome.js, ChangesTable.js, Achats.js, src/pjMeta.js.

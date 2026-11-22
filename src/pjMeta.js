@@ -98,7 +98,7 @@ export function getPjMeta(pj,row){
 // (vert=expédiée, ambre/rouge=alerte de dérive) pour qu'un avatar ne soit jamais lu comme un signal
 // d'état. Construit à partir des tokens de thème (donc cohérent clair/sombre), jamais emerald/amber/red.
 export function personTint(name){
-  const tints=[[T.teal500,T.teal100],[T.violet500,T.violet100],[T.ember500,T.ember100],[T.ink700,T.ink100],[T.navy600,T.surfaceAlt]];
+  const tints=[[T.teal600,T.teal100],[T.violet600,T.violet100],[T.ember600,T.ember100],[T.ink700,T.ink100],[T.info600,T.info100]]; // v509 : encres 600 (contraste ≥ 4,5:1 en clair et en sombre)
   let h=0;const s=name||"";
   for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
   return tints[h%tints.length];

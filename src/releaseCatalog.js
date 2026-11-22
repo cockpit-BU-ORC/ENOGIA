@@ -1559,4 +1559,7 @@ export const RELEASE_CATALOG = [
   { v: "508", t: "Menu en icônes seules, même repère partout", items: [
     ["Menu en icônes seules", "Menu épinglé réductible aux icônes ; même repère de couleur partout."],
   ] },
+  { v: "509", t: "Audit d'écran : débordement et contrastes corrigés", items: [
+    ["Audit d'écran", "Débordement de l'accueil et contrastes du sombre corrigés."],
+  ] },
 ];
