@@ -1471,4 +1471,7 @@ export const RELEASE_CATALOG = [
   { v: "479", t: "Cloche : plus légère, et une notification vue ne revient plus", items: [
     ["Cloche compacte", "Deux lignes par notification, détail au clic ; une notification vue ne revient plus."],
   ] },
+  { v: "480", t: "Accueil : un bloc principal en tête", items: [
+    ["Accueil : bloc principal", "Ce qui vous attend et le prochain départ, en tête de l'accueil."],
+  ] },
 ];

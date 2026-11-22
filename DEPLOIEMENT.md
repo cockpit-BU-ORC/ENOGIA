@@ -3862,3 +3862,16 @@ Demandé : « la notif je l'aime bien mais le logo non », « quand j'ouvre il y
 - Icône : `bell` = Phosphor `BellSimple` (`scripts/gen-icons.js`, pleine quand quelque chose attend), bouton rond de 36 px (`MentionBell.js`). Elle reste rouge quand il y a quelque chose à traiter (V240).
 - Vu à l'écran dans la galerie (page Cloche). Non essayé au téléphone ni dans le vrai site.
 - Fichiers : src/components/InboxPage.js, MentionBell.js, src/bellFeed.js, bellFeed.test.js, scripts/gen-icons.js, src/iconPaths.js.
+
+## V480 — Accueil : bloc principal
+
+Demandé : « ok pour la suite » (un bloc principal), « utilise le skill Unslop ».
+
+- `RoleHome.js` : cadran `focus` (« À faire et prochaine échéance », largeur entière).
+  - À gauche : « N choses vous attendent » — les demandes (commentaires avec demande, actions de RAI), en retard d'abord, quatre au plus, lien vers la page Demandes ; « Vous êtes à jour » quand il n'y en a pas.
+  - À droite, seule surface sombre de la page : le prochain départ (plaque de PJ, projet, nombre de jours, date, gamme) et le chemin Arrivée → Production → Tests → Packing → Départ, rempli jusqu'à l'étape en cours d'après les dates du planning.
+- Il remplace « Mes demandes » en tête des accueils par défaut de tous les postes ; « Mes demandes » reste au catalogue des cadrans.
+- Limite : un poste dont la disposition a été réglée à la main (`planning/profiles.homeLayouts`) garde sa disposition ; le bloc est à ajouter par « Modifier l'accueil ».
+- Direction écrite avec Unslop pour la suite (cadrans) : un seul élément fort par écran, chiffres sans décor, un graphique principal ; à valider avant de toucher aux cadrans.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil), clair et sombre. Non vu au téléphone.
+- Fichiers : src/components/RoleHome.js.

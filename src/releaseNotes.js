@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v480",
+    date: "2026-11-22",
+    title: "V480 : Accueil : un bloc principal en tête",
+    items: [
+      { t: "Accueil", d: "L'accueil s'ouvre sur un bloc principal : à gauche ce qui vous attend, les demandes les plus urgentes d'abord ; à droite le prochain départ, avec le nombre de jours, la date et le chemin de la machine de l'arrivée au départ." },
+    ],
+  },
+  {
     id: "2026-11-v479",
     date: "2026-11-22",
     title: "V479 : Cloche : plus légère, et une notification vue ne revient plus",

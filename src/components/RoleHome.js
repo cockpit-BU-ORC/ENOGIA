@@ -49,19 +49,19 @@ const etatBar = etat => (ETAT_META[etat] || {}).bar || T.ink300;
 
 // Cadrans par défaut de chaque poste (id, largeur sur 12)
 export const HOME_DEFAULTS = {
-  cdp: [["demandes", 6], ["direct", 6], ["journee", 6], ["pjs", 7], ["jalons", 5], ["raiDue", 6], ["transports", 6], ["todo", 4], ["fat", 4], ["avance", 4]],
-  testeur: [["demandes", 6], ["today", 8], ["sign", 4], ["week", 12], ["arrivees", 6], ["results", 6]],
-  resptest: [["demandes", 6], ["today", 8], ["sign", 4], ["produit", 12], ["week", 12], ["arrivees", 6], ["results", 6], ["postes", 6], ["tests", 6]], // v238 ; v323 : livrables Produit
-  atelier: [["demandes", 6], ["charge", 7], ["arrdep", 5], ["montage", 7], ["postes", 5]],
+  cdp: [["focus", 12], ["direct", 6], ["journee", 6], ["pjs", 7], ["jalons", 5], ["raiDue", 6], ["transports", 6], ["todo", 4], ["fat", 4], ["avance", 4]],
+  testeur: [["focus", 12], ["today", 8], ["sign", 4], ["week", 12], ["arrivees", 6], ["results", 6]],
+  resptest: [["focus", 12], ["today", 8], ["sign", 4], ["produit", 12], ["week", 12], ["arrivees", 6], ["results", 6], ["postes", 6], ["tests", 6]], // v238 ; v323 : livrables Produit
+  atelier: [["focus", 12], ["charge", 7], ["arrdep", 5], ["montage", 7], ["postes", 5]],
   turbines: [["ptReady", 3], ["ptNoWheel", 3], ["ptPieces", 6], ["ptDates", 12], ["ptRoues", 6], ["ptInj", 6]],
-  autre: [["demandes", 6], ["kpis", 12], ["departs", 6], ["parcours", 6], ["transports", 6], ["benchWeek", 6], ["visites", 6], ["shipped", 6], ["etats", 6], ["fermetures", 6]],
+  autre: [["focus", 12], ["kpis", 12], ["departs", 6], ["parcours", 6], ["transports", 6], ["benchWeek", 6], ["visites", 6], ["shipped", 6], ["etats", 6], ["fermetures", 6]],
   // v434 (audit, D1) : les rôles Achats et SAV / MES ont leur accueil (ils voyaient l'accueil commun)
-  achats: [["demandes", 6], ["poLate", 6], ["poSoon", 6], ["transports", 12], ["kpis", 12], ["departs", 6], ["parcours", 6]],
-  sav: [["demandes", 6], ["savTickets", 6], ["savInters", 6], ["savAsk", 6], ["shipped", 6], ["transports", 12], ["kpis", 12]],
+  achats: [["focus", 12], ["poLate", 6], ["poSoon", 6], ["transports", 12], ["kpis", 12], ["departs", 6], ["parcours", 6]],
+  sav: [["focus", 12], ["savTickets", 6], ["savInters", 6], ["savAsk", 6], ["shipped", 6], ["transports", 12], ["kpis", 12]],
   daf: [["avExport", 3], ["encaisser", 6], ["cash", 6], ["cashCurve", 12], ["cashLate", 6], ["cashMonth", 6], ["kpis", 12], ["departs", 6]], // v370
   // v417 : vue réservée au propriétaire (« Ma vue »), jamais attribuée à une autre personne
-  moi: [["demandes", 6], ["direct", 6], ["journee", 6], ["kpis", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4], ["charge", 4], ["mentions", 6], ["departs", 6]],
-  direction: [["demandes", 6], ["direct", 6], ["journee", 6], ["kpis", 12], ["surveiller", 6], ["equipe", 6], ["cashCurve", 12], ["depQuarter", 6], ["onTime", 6], ["raiDue", 6], ["transports", 6], ["tests", 4], ["turbines", 4], ["cash", 4], ["alertes", 8], ["charge", 4], ["postes", 6], ["departs", 6], ["parcours", 12]],
+  moi: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4], ["charge", 4], ["mentions", 6], ["departs", 6]],
+  direction: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["surveiller", 6], ["equipe", 6], ["cashCurve", 12], ["depQuarter", 6], ["onTime", 6], ["raiDue", 6], ["transports", 6], ["tests", 4], ["turbines", 4], ["cash", 4], ["alertes", 8], ["charge", 4], ["postes", 6], ["departs", 6], ["parcours", 12]],
 };
 
 // Phrase d'ouverture selon le poste (lien direct avec le travail de la personne) → [segments], un segment = texte ou { t, c } surligné
@@ -298,6 +298,38 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
     return sec("demandes", "Mes demandes", H.note, <><Head title="Mes demandes" sub={nLate ? nLate + " en retard" : "ce qu'on attend de vous"} count={L.length} />
       {L.slice(0, n).map((x, i) => <Row key={x.key} first={i === 0} pj={x.pj} pill={x.due && x.due < t ? <Pill tone="bad">En retard</Pill> : x.src === "rai" ? <Pill>RAI</Pill> : undefined} main={x.text} right={x.due ? fmtD(x.due) : ""} />)}
       {more(L.length > n ? "Voir les " + L.length + " demandes" : "Ouvrir les demandes", () => onGo && onGo("demandes"))}</>); } };
+  // v480 (« un bloc principal » en tête de l'accueil, skill Unslop : un seul élément fort par écran, le reste discret) : à gauche ce qu'on
+  // attend de moi (les demandes, les plus en retard d'abord) ; à droite la prochaine échéance — la seule surface sombre de la page — avec
+  // le compte de jours, la date et le chemin de la machine (Arrivée → Départ) rempli jusqu'à son étape.
+  W.focus = { label: "À faire et prochaine échéance", span: 12, render: () => { const t = new Date().toLocaleDateString("sv-SE");
+    const L = (demandes || []).slice().sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")), nLate = L.filter(x => x.due && x.due < t).length;
+    const r = upcoming("depart", 365)[0], days = r ? Math.round((new Date(dIso(r.depart) + "T12:00:00") - new Date(today + "T12:00:00")) / 86400000) : 0;
+    const STG = [["Arrivée", "arrivee"], ["Production", null], ["Tests", "tests"], ["Packing", "finProd"], ["Départ", "depart"]];
+    const cur = !r ? 0 : today < (dIso(r.arrivee) || "") ? 0 : today < (dIso(r.tests) || "9999") ? 1 : today < (dIso(r.finProd) || "9999") ? 2 : today < (dIso(r.depart) || "9999") ? 3 : 4;
+    const on = T.card, dim = "color-mix(in srgb, " + T.card + " 62%, " + T.ink900 + ")", rule = "color-mix(in srgb, " + T.card + " 18%, " + T.ink900 + ")";
+    return <section key="focus" aria-label="À faire et prochaine échéance" style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "stretch" }}>
+      <div style={{ ...cardS(H.note), flex: "3 1 420px", minWidth: 0 }}>
+        <Head title={L.length ? L.length + (L.length > 1 ? " choses vous attendent" : " chose vous attend") : "Rien ne vous attend"} sub={nLate ? nLate + " en retard" : L.length ? "les plus urgentes d'abord" : undefined} />
+        {L.length === 0 ? empty("check", "Vous êtes à jour", "Les demandes, les fiches à signer et les actions de RAI qui vous concernent apparaîtront ici.")
+          : L.slice(0, 4).map((x, i) => <Row key={x.key} first={i === 0} pj={x.pj} pill={x.due && x.due < t ? <Pill tone="bad">En retard</Pill> : x.src === "rai" ? <Pill>RAI</Pill> : undefined} main={x.text} right={x.due ? fmtD(x.due) : ""} />)}
+        {L.length > 0 && more(L.length > 4 ? "Voir les " + L.length + " demandes" : "Ouvrir les demandes", () => onGo && onGo("demandes"))}
+      </div>
+      <div style={{ flex: "2 1 320px", minWidth: 0, borderRadius: 12, padding: "18px 20px", background: T.ink900, color: on, display: "flex", flexDirection: "column", gap: 8 }}>
+        <span style={{ fontSize: FZ.xs, fontWeight: 500, color: dim }}>Prochain départ</span>
+        {!r ? <span style={{ fontSize: FZ.sm, color: dim }}>Aucun départ prévu dans l'année</span> : <>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <button type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} aria-label={"Ouvrir la fiche de " + r.pj} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}><PjPlate pj={r.pj} /></button>
+            <span style={{ fontSize: FZ.md, fontWeight: 600, minWidth: 0 }}>{nomOf(r) || r.gamme || ""}</span></div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
+            <span style={{ fontFamily: T.fontDisplay, fontSize: 40, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{days <= 0 ? "Aujourd'hui" : days}</span>
+            {days > 0 && <span style={{ fontSize: FZ.sm, color: dim }}>{days > 1 ? "jours" : "jour"} · le {fmtD(r.depart)}{r.gamme ? " · " + r.gamme : ""}</span>}</div>
+          <div role="img" aria-label={"Étape en cours : " + STG[cur][0]} style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, marginTop: "auto", paddingTop: 12 }}>
+            {STG.map(([l], i) => <div key={l} style={{ minWidth: 0 }}>
+              <div className="enogia-bar-fill" style={{ height: 6, borderRadius: 3, background: i < cur ? on : i === cur ? T.amber500 : rule, transformOrigin: "left" }} />
+              <div style={{ fontSize: 12, marginTop: 6, color: i === cur ? on : dim, fontWeight: i === cur ? 600 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l}</div></div>)}
+          </div></>}
+      </div>
+    </section>; } };
   // chef de projet
   W.pjs = { label: "Mes PJ", span: 7, render: () => sec("pjs", "Mes PJ", S.production.ring, <>
     <Head title="Mes PJ" sub="par date de départ" count={mine.length} />
