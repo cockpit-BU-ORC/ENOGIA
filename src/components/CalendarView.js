@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { isPhone, useIsPhone } from "../useIsPhone";
 import { EtatInfoButton } from "./ProdStagesUI";
-import { T, FZF, stagePalette, stripeBg, btn as themeBtn } from "../theme";
+import { T, FZF, stagePalette, btn as themeBtn } from "../theme";
 import { useMarks, NewMark } from "./ChangesNotice";
 import { getPjMeta, presenceDates, PRESENCE_META, MONTHS_FULL, today, ETAT_META, ALL_ETATS, ProjectLabelCell } from "../pjMeta";
 import { DropFilter, pressable, Segmented, chipStyle } from "./SharedUI";
@@ -336,7 +336,7 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
   // Page précédente / suivante : défile d'environ une largeur d'écran.
   const pageScroll=dir=>{if(scrollRef.current)scrollRef.current.scrollBy({left:dir*Math.round((viewW-LEFT_W)*0.85),behavior:smooth()});};
 
-  return(<div className="enogia-view-in" style={{background:stripeBg(T.teal500,T.surface,4),borderRadius:12,overflow:"hidden",border:"1px solid "+T.line,fontFamily:T.font}}>
+  return(<div className="enogia-view-in" style={{background:T.surface,borderRadius:20,overflow:"hidden",boxShadow:T.shadowCard,fontFamily:T.font}}>{/* v501 : carte douce de l'accueil */}
     <div className="e-tb" style={{display:"flex",alignItems:"center",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,background:T.surface,flexWrap:"wrap"}}>
       {/* v456 (briques, lot 2) : choix de vue en piste commune */}
       {!phoneCal&&<Segmented label="Vue du calendrier" size="md" value={mode} onChange={setMode} options={[["week","Semaine"],["day","Jour"],["month","Mois"]]}/>}

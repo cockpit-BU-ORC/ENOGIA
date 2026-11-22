@@ -4127,3 +4127,11 @@ Demandé : « on continue sur les pages ».
 - `ChangesTable.js` : les cinq chiffres (PJ modifiés, départs en retard / avancés, heures, ajoutés ou retirés) en tuiles — icône ronde teintée quand le chiffre n'est pas nul, chiffre en Funnel Display, libellé, précision ; tuile choisie cerclée d'encre ; une ligne de cinq dès 520 px.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : Modifications (clair et sombre), Commentaires (sombre). Non vu au téléphone.
 - Fichiers : src/components/CommentsView.js, ChangesView.js, ChangesTable.js.
+
+## V501 — Gantt et Calendrier : cartes douces
+
+Demandé : « Calendrier et Gantt » (suite des pages).
+
+- `GanttView.js`, `CalendarView.js` : le conteneur de la vue passe en carte douce (rayon 20, `T.shadowCard`, sans contour ni liseré `stripeBg`) ; fond intérieur inchangé (`T.surface`), barres, grilles et légendes inchangées. La vue Mois (`CalendarMonth`) est à l'intérieur de la même carte.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : Gantt (clair), Calendrier semaine et mois (sombre). Non vu au téléphone.
+- Fichiers : src/components/GanttView.js, src/components/CalendarView.js.

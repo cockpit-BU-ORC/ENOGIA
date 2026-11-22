@@ -1535,4 +1535,7 @@ export const RELEASE_CATALOG = [
   { v: "500", t: "Commentaires et Modifications : la forme des cadrans de l'accueil", items: [
     ["Commentaires et Modifications", "Cartes douces, lignes sans filet, tuiles avec icône."],
   ] },
+  { v: "501", t: "Gantt et Calendrier : cartes douces", items: [
+    ["Gantt et Calendrier", "Posés dans une carte douce."],
+  ] },
 ];

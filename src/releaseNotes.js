@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v501",
+    date: "2026-11-22",
+    title: "V501 : Gantt et Calendrier : cartes douces",
+    items: [
+      { t: "Planning", d: "Le Gantt et le Calendrier sont posés dans une carte douce, comme les cadrans de l'accueil : coins plus ronds, ombre légère, plus de contour ni de liseré en haut." },
+    ],
+  },
+  {
     id: "2026-11-v500",
     date: "2026-11-22",
     title: "V500 : Commentaires et Modifications : la forme des cadrans de l'accueil",
