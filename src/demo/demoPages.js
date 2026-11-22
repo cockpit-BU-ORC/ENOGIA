@@ -39,6 +39,7 @@ import { AdvanceCtx } from "../advanceCtx";
 import { orcAdvance } from "../orcAdvance";
 import { RAI_SIGNERS } from "../rai";
 import { EXTRA_PAGES } from "./demoExtra";
+import { MenuVerre } from "./MenuVerre"; // v471 : le menu en verre au-dessus de l'accueil
 
 const no = () => {}, yes = async () => true;
 const common = { comments: DEMO_COMMENTS, addComment: yes, deleteComment: yes, pinOk: true, delays: [], delayTypes: [], setDelayTypes: no, addDelayAllocation: yes, deleteDelayAllocation: yes, addDelayComment: yes, deleteDelayComment: yes, authorName: DEMO_ME.name, savePjMetaOverride: yes, canEditMeta: true };
@@ -230,5 +231,6 @@ export const DEMO_PAGES = [
   { id: "achats", label: "Achats / Appro", Render: AchatsDemo, expect: [] },
   { id: "hebdo", label: "Manager · point hebdo", Render: () => <Manager tab0="hebdo" />, expect: [] },
   { id: "planner", label: "Planificateur", Render: Planificateur, expect: [] },
+  { id: "menu-verre", label: "Menu · verre flottant", Render: () => <><MenuVerre /><Accueil /></>, expect: ["Nouveau : verre flottant", "Gestion des accès"] }, // v471
   ...EXTRA_PAGES, // v433 : connexion, Cash in complet, rapports imprimés
 ];
