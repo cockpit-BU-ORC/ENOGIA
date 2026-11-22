@@ -7,8 +7,8 @@ import { ICON_SETS } from "./iconSets";
 
 // [libellé, icône actuelle (NavIcon), icône proposée (Phosphor)]
 const ITEMS = [["Accueil", "home", "House"], ["Planning", "gantt", "CalendarDots"], ["Tests", "check", "Flask"], ["Turbines", "gauge", "Fan"], ["Achats / Appro", "inbox", "Package"], ["SAV / MES", "wrench", "Headset"],
-  ["Commentaires", "comments", "ChatsCircle"], ["Demandes", "inbox", "ClipboardText"], ["Projets", "manager", "Folders"], ["Passport ORC", "passport", "IdentificationCard"], ["Finance", "euro", "CurrencyEur"],
-  ["Pilotage", "chart", "Compass"], ["Gestion des accès", "lock", "Key"], ["Réglages", "settings", "SlidersHorizontal"]];
+  ["Commentaires", "comments", "ChatsCircle"], ["Demandes", "inbox", "ClipboardText"], ["Projets", "manager", "Folders"], ["Passport ORC", "passport", "IdentificationCard"], ["Cash in", "euro", "CurrencyEur"],
+  ["KPI et retards", "chart", "Compass"], ["Personnes et accès", "lock", "Key"], ["Réglages", "settings", "SlidersHorizontal"]];
 const SETS = [["actuel", "Actuel", "Les icônes d'aujourd'hui. Deux entrées partagent la même (Achats et Demandes), et « Tests » n'a qu'une coche."],
   ["regular", "A · Nouveaux pictos, trait fin", "Une image par métier : fiole pour les tests, hélice pour les turbines, casque pour le SAV, boussole pour le pilotage. Même trait qu'aujourd'hui."],
   ["duotone", "B · Nouveaux pictos, deux tons", "Les mêmes, avec un aplat pâle derrière le trait : plus de présence, plus « produit »."],

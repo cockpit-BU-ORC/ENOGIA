@@ -8,8 +8,8 @@ import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 
 const TREE = [["", [["home", "Accueil"]]],
   ["Opérations", [["navPlanning", "Planning", ["Liste", "Gantt", "Calendrier", "Modifications"]], ["navTests", "Tests"], ["navTurbines", "Turbines"], ["navSav", "SAV / MES", ["Tickets", "Interventions", "Planning des équipes", "Disponibilités", "Parc", "KPI", "Compétences"]], ["comments", "Commentaires"], ["navDemandes", "Demandes · 3"]]],
-  ["Gestion", [["navProjets", "Projets"], ["passport", "Passport ORC"], ["euro", "Finance"], ["navPilotage", "Pilotage"]]],
-  ["Administration", [["navAcces", "Gestion des accès"], ["navReglages", "Réglages"]]]];
+  ["Gestion", [["navProjets", "Projets"], ["passport", "Passport ORC"], ["euro", "Cash in"], ["navPilotage", "KPI et retards"]]],
+  ["Administration", [["navAcces", "Personnes et accès"], ["navReglages", "Réglages"]]]];
 
 export function MenuVerre() {
   const NAV = navTokens(), [look, setLook] = useState("verre"), [open, setOpen] = useState(true), t = useRef(0);

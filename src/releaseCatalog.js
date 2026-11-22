@@ -1453,4 +1453,7 @@ export const RELEASE_CATALOG = [
   { v: "473", t: "Menu : de nouvelles icônes", items: [
     ["Icônes du menu", "Une image par métier ; icône pleine sur la page ouverte."],
   ] },
+  { v: "474", t: "Menu : trois entrées renommées", items: [
+    ["Noms du menu", "Cash in, KPI et retards, Personnes et accès."],
+  ] },
 ];

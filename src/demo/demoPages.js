@@ -228,11 +228,11 @@ export const DEMO_PAGES = [
   { id: "nouveautes", label: "Réglages · nouveautés", Render: () => <Manager tab0="nouveautes" />, expect: [] },
   { id: "fiche-pj", label: "Fiche d'un PJ", Render: FichePj, expect: [] },
   { id: "changes", label: "Modifications", Render: Modifs, expect: [] },
-  { id: "access", label: "Gestion des accès", Render: Acces, expect: [] },
+  { id: "access", label: "Personnes et accès", Render: Acces, expect: [] },
   { id: "achats", label: "Achats / Appro", Render: AchatsDemo, expect: [] },
   { id: "hebdo", label: "Manager · point hebdo", Render: () => <Manager tab0="hebdo" />, expect: [] },
   { id: "planner", label: "Planificateur", Render: Planificateur, expect: [] },
-  { id: "menu-verre", label: "Menu · verre flottant", Render: () => <><MenuVerre /><Accueil /></>, expect: ["Nouveau : verre flottant", "Gestion des accès"] }, // v471
+  { id: "menu-verre", label: "Menu · verre flottant", Render: () => <><MenuVerre /><Accueil /></>, expect: ["Nouveau : verre flottant", "Personnes et accès"] }, // v471
   { id: "menu-icones", label: "Menu · icônes proposées", Render: MenuIcones, expect: ["Actuel", "Passport ORC"] }, // v472
   ...EXTRA_PAGES, // v433 : connexion, Cash in complet, rapports imprimés
 ];

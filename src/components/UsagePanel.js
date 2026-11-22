@@ -8,7 +8,7 @@ import { useUsage } from "../useAppData";
 import { roleLabel } from "../profiles";
 
 const PAGE_L = { home: "Accueil", table: "Liste", gantt: "Gantt", calendar: "Calendrier", changes: "Modifications", comments: "Commentaires", demandes: "Demandes", tests: "Tests", planner: "Planificateur",
-  cashin: "Cash in", turbines: "Turbines", achats: "Achats / Appro", manager: "Manager", access: "Gestion des accès", sav: "SAV / MES" };
+  cashin: "Cash in", turbines: "Turbines", achats: "Achats / Appro", manager: "Manager", access: "Personnes et accès", sav: "SAV / MES" };
 const pageL = p => { const [v, s] = String(p).split("."); return (PAGE_L[v] || v) + (s ? " › " + s : ""); };
 
 export function UsagePanel() {

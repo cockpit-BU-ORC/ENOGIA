@@ -3791,3 +3791,16 @@ Choisi par Gabriel dans la galerie (« D, plein sur la page »).
 - `App.js` : le menu prend ces icônes, pleines sur la page ouverte. Les icônes des autres endroits du site (boutons, états vides, palette de recherche du Manager) ne changent pas.
 - Aucune clé `localStorage`. Vu à l'écran dans la maquette de la galerie (`Menu · verre flottant`) ; le vrai menu n'a pas été essayé.
 - Fichiers : scripts/gen-icons.js, src/iconPaths.js, src/components/SharedUI.js, src/App.js, src/demo/MenuVerre.js.
+
+## V474 — Menu : trois entrées renommées
+
+Proposé à Gabriel, accepté (« Oui, renomme »).
+
+- « Finance » → **« Cash in »** : l'entrée ouvrait une page qui s'appelait déjà Cash in.
+- « Pilotage » → **« KPI et retards »** : dit ce que la page contient.
+- « Gestion des accès » → **« Personnes et accès »** : une rubrique du menu s'appelle déjà « Gestion ».
+- Faits partout où le nom apparaît : menu (`App.js`), page et commutateur (`AccessPage.js`), palette de recherche du Manager (`ManagerPanel.js`), liste des pages de la Gestion des accès (`access.js`), mesure d'usage (`UsagePanel.js`), galerie.
+- Non renommés : le cadre « Finance » d'une fiche projet et celui du SAV (ce sont d'autres choses) ; « Passport ORC », « SAV / MES », « Achats / Appro » (laissés tels quels).
+- Les identifiants des pages ne changent pas : aucun droit ni réglage à refaire.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (page des accès) ; le vrai menu n'a pas été essayé.
+- Fichiers : src/App.js, src/access.js, src/components/AccessPage.js, ManagerPanel.js, UsagePanel.js, src/demo/demoPages.js, MenuIcones.js, MenuVerre.js.

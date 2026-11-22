@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v474",
+    date: "2026-11-22",
+    title: "V474 : Menu : trois entrées renommées",
+    items: [
+      { t: "Menu", d: "Trois entrées changent de nom pour dire ce qu'on y trouve : « Finance » devient « Cash in », « Pilotage » devient « KPI et retards », « Gestion des accès » devient « Personnes et accès »." },
+    ],
+  },
+  {
     id: "2026-11-v473",
     date: "2026-11-22",
     title: "V473 : Menu : de nouvelles icônes",

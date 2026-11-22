@@ -29,8 +29,8 @@ export const ACCESS_PAGES = [
     subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"]] },
   { id: "projets", g: "Gestion", l: "Projets", d: "fiches projet, point hebdo, machines", adm: "gérer les états, machines ORC",
     subs: [["fiche", "Fiches projet"], ["hebdo", "Point hebdo"], ["serie", "Passport ORC"]] },
-  { id: "finance", g: "Gestion", l: "Finance", d: "Cash in, montants", adm: "" },
-  { id: "pilotage", g: "Gestion", l: "Pilotage", d: "KPI, retards", adm: "", subs: [["kpi", "KPI"], ["retards", "Retards"]] },
+  { id: "finance", g: "Gestion", l: "Cash in", d: "Encaissements, montants", adm: "" },
+  { id: "pilotage", g: "Gestion", l: "KPI et retards", d: "Indicateurs, retards déclarés", adm: "", subs: [["kpi", "KPI"], ["retards", "Retards"]] },
   { id: "comments", g: "Opérations", l: "Commentaires", d: "fils par PJ", adm: "supprimer un commentaire" },
   { id: "calprod", g: "Administration", l: "Fermetures de l'atelier", d: "fermetures de l'atelier (Réglages) ; les jours sans production se règlent dans le Calendrier", adm: "" },
 ];
