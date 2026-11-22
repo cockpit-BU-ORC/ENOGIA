@@ -3825,3 +3825,19 @@ Choisi par Gabriel dans la galerie : « tests 5, turbines 2, finance : on garde 
 - Non touché : le sur-titre « Gestion » de la page Achats (page de kit).
 - Vu à l'écran dans la maquette du menu de la galerie ; le vrai menu n'a pas été essayé.
 - Fichiers : src/App.js, src/access.js, src/iconPaths.js, scripts/gen-icons.js, src/components/AccessPage.js, src/demo/MenuIcones.js, MenuVerre.js, demoPages.js.
+
+## V477 — Cloche : notifications refaites
+
+Demandé : « change-moi ces notifications avec la cloche, fais un truc plus 2026 ».
+
+- `InboxPage.js` : le rendu est refait, la logique ne change pas (`bellFeed.js`, marques, `resolveComment`).
+  - Un seul fil : les demandes à valider en tête (« À valider »), puis les notifications par jour.
+  - `FeedRow` : pastille ronde à gauche (initiales de l'auteur d'une mention ; icône Tests, Planning, vidéo ou alerte), point rouge tant que ce n'est pas vu, heure à droite ; au survol, l'heure laisse la place à deux icônes (coche = Vu, horloge = Plus tard). Au doigt, on glisse toujours.
+  - Filtres `Segmented` : Tout, À faire (demandes, mentions, affectations), Infos (projets modifiés, vidéo), avec leur compte.
+  - Une ligne marquée vue ou reportée glisse à droite et s'efface (200 ms, `transform` / `opacity`) avant de disparaître ; immédiat si l'appareil demande moins de mouvement.
+  - Phrases dites en clair : « … vous cite », « Vous êtes affecté aux tests », « Le planning a modifié ce projet ».
+  - Pied : reportées, demandes vues, « Vues (n) », en liens discrets.
+- `MentionBell.js` : panneau de 460 px (ex-560), rayon 20 px, verre (`glassPanel()` dans `theme.js`), entrée animée ; le titre devient « Notifications ».
+- `styles.css` : l'heure se cache au survol ; fond plein si l'appareil demande moins de transparence.
+- Aucune clé `localStorage` nouvelle. Vu à l'écran dans la galerie (page Cloche) : clair, sombre, « Vu » sur une ligne. Non essayé au téléphone ni dans le vrai site.
+- Fichiers : src/components/InboxPage.js, MentionBell.js, src/theme.js, src/styles.css, src/demo/demoPages.js.

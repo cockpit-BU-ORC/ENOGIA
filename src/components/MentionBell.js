@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { T, FZ } from "../theme";
+import { T, FZ, glassPanel } from "../theme";
 import { openMentionsFor, nameFromEmail, isSeenFor } from "../mentions";
 import { relTime, getPjMeta } from "../pjMeta";
 import { gcalUrl } from "../gcal";
@@ -75,7 +75,7 @@ export function MentionBell({ comments, me, data, onOpen, canSeePrivate, assignm
     </div>}
     {open && panel && <>
       <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 9998 }} />
-      <div role="dialog" aria-label="À traiter" style={{ position: "absolute", right: 0, top: 38, width: 560, maxWidth: "calc(100vw - 24px)", maxHeight: "min(72vh, 680px)", overflowY: "auto", zIndex: 9999, background: T.surface, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, padding: 10 }}>
+      <div role="dialog" aria-label="Notifications" className="e-bell-pop enogia-pop-in" style={{ position: "absolute", right: 0, top: 40, width: 460, maxWidth: "calc(100vw - 24px)", maxHeight: "min(78dvh, 720px)", overflowY: "auto", zIndex: 9999, borderRadius: 20, boxShadow: T.shadowLg, transformOrigin: "top right", ...glassPanel() }}>
         {typeof panel === "function" ? panel({ local, mark: markKey }) : React.cloneElement(panel, { bell: { local, mark: markKey } })}
       </div>
     </>}

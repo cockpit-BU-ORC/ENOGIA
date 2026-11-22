@@ -208,7 +208,7 @@ export const DEMO_PAGES = [
   { id: "sav-parc", label: "SAV · parc", Render: () => <SavDemo level="w" sub0="parc" />, expect: ["PJ214", "Premium"] },
   { id: "bell", label: "Cloche", Render: Cloche, expect: [] },
   { id: "workshop", label: "Écran atelier", Render: () => <WorkshopScreen data={DEMO_ROWS} productionExclusions={{}} closurePeriods={[]} changeLog={[]} darkMode={false} onClose={no} />, expect: ["Cette semaine"] },
-  { id: "inbox", label: "À traiter", Render: ATraiter, expect: ["Demandes à valider", "PJ902"] },
+  { id: "inbox", label: "Notifications", Render: ATraiter, expect: ["À valider", "PJ902"] },
   { id: "table", label: "Liste", Render: Liste, expect: ["PJ901", "Papeterie du Nord"] },
   { id: "gantt", label: "Gantt", Render: Gantt, expect: ["PJ901"] },
   { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: [] },

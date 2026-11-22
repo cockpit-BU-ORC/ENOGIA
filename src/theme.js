@@ -101,6 +101,11 @@ export function cycleTokens(){
     ? { pan:T.card, grid:T.surfaceAlt, txt:T.ink700, hx:"#1F3A45", hxs:"#3FAFB4", hot:"#F0506A", cold:"#3ED3D8", coldInk:"#3ED3D8", lp:"#B9A19D", warm:"#C77CA3", dot:"#FFFFFF", idle:"#3A3F47", edge:"rgba(0,0,0,.55)", shine:"rgba(255,255,255,.22)", plate:"#2B333A", plateLine:"#5E6E7A" }
     : { pan:T.card, grid:T.surfaceAlt, txt:"#1D4E6F", hx:"#D6ECEC", hxs:"#5BC4C8", hot:"#C8203A", cold:"#2ABFC4", coldInk:"#0B6E73", lp:"#A9908C", warm:"#9A4B7A", dot:"#FFFFFF", idle:"#CBD5DE", edge:"rgba(16,40,60,.30)", shine:"rgba(255,255,255,.45)", plate:"#E4EAEE", plateLine:"#93A7B4" };
 }
+// v477 : panneau flottant en verre (cloche) — assez opaque pour lire un texte dense par-dessus la page
+export function glassPanel(){
+  const dark = T.mode === "dark";
+  return { background: dark ? "rgba(30,33,38,.86)" : "rgba(255,255,255,.86)", border: "1px solid " + (dark ? "rgba(255,255,255,.12)" : "rgba(16,24,40,.10)"), backdropFilter: "blur(22px) saturate(160%)", WebkitBackdropFilter: "blur(22px) saturate(160%)" };
+}
 export function navTokens(){
   // v197 : thème unique — en sombre, menu « Salle de contrôle » (ardoise très sombre, repère or) ; en clair, menu clair.
   if (T.mode === "dark") return { industrial:true, bg:"#0B0C0D", border:"#25272B", ink:"#C7CAD0", inkOn:"#FFFFFF", bgOn:"rgba(244,211,94,.14)", hover:"rgba(255,255,255,.07)", hoverInk:"#FFFFFF", group:"#F4D35E", mark:"#F4D35E", glass:"rgba(13,14,16,.55)", glassBd:"rgba(255,255,255,.14)" };

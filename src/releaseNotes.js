@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v477",
+    date: "2026-11-22",
+    title: "V477 : Cloche : des notifications refaites",
+    items: [
+      { t: "Cloche", d: "Le panneau des notifications est refait : un seul fil, avec ce qui est à valider en tête puis les jours ; une pastille par nature (les initiales de la personne qui vous cite, une icône pour un test ou le planning) ; l'heure à droite ; trois filtres (Tout, À faire, Infos). « Vu » et « Plus tard » sont deux icônes qui apparaissent au survol, et la ligne glisse dehors quand on la marque vue." },
+    ],
+  },
+  {
     id: "2026-11-v476",
     date: "2026-11-22",
     title: "V476 : Menu : rubrique Pilotage, icônes choisies",

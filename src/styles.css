@@ -772,6 +772,9 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 /* v365 : cloche — actions de chaque ligne au survol ou au focus, toujours visibles au doigt ; rappel du glisser au doigt seulement */
 .e-bell-acts { opacity: 0; transition: opacity var(--e-dur-micro) ease; }
 .e-bell-row:hover .e-bell-acts, .e-bell-row:focus-within .e-bell-acts { opacity: 1; }
+.e-bell-row:hover .e-bell-when, .e-bell-row:focus-within .e-bell-when { visibility: hidden; } /* v477 : l'heure laisse la place aux actions */
+@media (hover: none) { .e-bell-when { display: none; } }
+@media (prefers-reduced-transparency: reduce) { .e-bell-pop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--e-card, Canvas) !important; } }
 .e-bell-swipe { display: none; }
 @media (hover: none) { .e-bell-acts { opacity: 1; } }
 @media (pointer: coarse) { .e-bell-swipe { display: flex; } }

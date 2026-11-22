@@ -1462,4 +1462,7 @@ export const RELEASE_CATALOG = [
   { v: "476", t: "Menu : rubrique Pilotage, icônes choisies", items: [
     ["Menu : Pilotage", "Rubrique Gestion renommée Pilotage ; icônes Tests, Turbines, Finance, KPI choisies."],
   ] },
+  { v: "477", t: "Cloche : des notifications refaites", items: [
+    ["Cloche refaite", "Fil unique, pastilles, filtres, actions en icônes, panneau en verre."],
+  ] },
 ];
