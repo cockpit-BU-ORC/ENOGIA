@@ -60,8 +60,8 @@ export const HOME_DEFAULTS = {
   sav: [["focus", 12], ["savTickets", 6], ["savInters", 6], ["savAsk", 6], ["shipped", 6], ["transports", 12], ["kpis", 12]],
   daf: [["avExport", 3], ["encaisser", 6], ["cash", 6], ["cashCurve", 12], ["cashLate", 6], ["cashMonth", 6], ["kpis", 12], ["departs", 6]], // v370
   // v417 : vue réservée au propriétaire (« Ma vue »), jamais attribuée à une autre personne
-  moi: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4], ["charge", 4], ["mentions", 6], ["departs", 6]],
-  direction: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["surveiller", 6], ["equipe", 6], ["cashCurve", 12], ["depQuarter", 6], ["onTime", 6], ["raiDue", 6], ["transports", 6], ["tests", 4], ["turbines", 4], ["cash", 4], ["alertes", 8], ["charge", 4], ["postes", 6], ["departs", 6], ["parcours", 12]],
+  moi: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4], ["charge", 4]],
+  direction: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["surveiller", 6], ["equipe", 6], ["cashCurve", 12], ["depQuarter", 6], ["onTime", 6], ["raiDue", 6], ["transports", 6], ["tests", 4], ["turbines", 4], ["cash", 4], ["alertes", 8], ["charge", 4], ["postes", 6], ["parcours", 12]],
 };
 
 // Phrase d'ouverture selon le poste (lien direct avec le travail de la personne) → [segments], un segment = texte ou { t, c } surligné
@@ -166,9 +166,7 @@ const TransportSummary = ({ s }) => <div style={{ display: "flex", gap: 6, flexW
     <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 26, padding: "0 10px", borderRadius: 999, background: k === "bad" ? T.red100 : T.surfaceAlt, color: k === "bad" ? T.red600 : T.ink700, fontSize: 12, fontWeight: 500 }}>
       {ic && <NavIcon name={ic} size={15} />}<b style={{ fontFamily: T.fontDisplay, fontSize: 13, fontWeight: 600, color: k === "bad" ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b>{l}</span>)}</div>;
 // v418 (maquette v419-accueil-vivant.html, pistes A + C) : visages, jauge, fil en direct
-const FACE = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#B07AA1", "#EDC948", "#9C755F"]; // palette de données (pastilles des personnes)
-const faceOf = name => { let h = 0; String(name || "?").split("").forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return FACE[h % FACE.length]; };
-const Face = ({ name, size = 26 }) => <span title={name} style={{ display: "inline-flex", flexShrink: 0 }}><Avatar name={name || "?"} tint={faceOf(name)} size={size} /></span>;
+const Face = ({ name, size = 26 }) => <span title={name} style={{ display: "inline-flex", flexShrink: 0 }}><Avatar name={name || "?"} tint={T.surfaceAlt} size={size} /></span>;
 // anneau d'avancement (p de 0 à 1) avec un texte au centre
 const Ring = ({ p, color, label, size = 84 }) => <span aria-hidden="true" style={{ width: size, height: size, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center",
   background: "conic-gradient(" + color + " " + Math.round(Math.max(0, Math.min(1, p)) * 360) + "deg, " + T.line + " 0)" }}>
@@ -180,12 +178,12 @@ function LiveFeed({ events, onOpenPj, max }) {
   const seen = React.useRef(null); if (seen.current == null) seen.current = new Set(events.map(e => e.id));
   const fresh = id => !seen.current.has(id);
   React.useEffect(() => { const t = setTimeout(() => { events.forEach(e => seen.current.add(e.id)); }, 400); return () => clearTimeout(t); }, [events]);
-  return <div style={{ display: "flex", flexDirection: "column" }}>{events.slice(0, max).map((e, i) => { const [bg, ink] = feedTone(e.tone);
+  return <div style={{ display: "flex", flexDirection: "column" }}>{events.slice(0, max).map((e, i) => { const [, ink] = feedTone(e.tone), flag = e.tone === "bad" || e.tone === "warn" || e.tone === "late";
     const go = () => { if (e.url) window.open(e.url, "_blank", "noopener"); else if (e.pj && onOpenPj) onOpenPj(e.pj); };
     return <button key={e.id} type="button" onClick={go} className={"enogia-homeline" + (fresh(e.id) ? " enogia-feed-new" : "")} title={e.url ? "Ouvrir dans ClickUp" : e.pj ? "Ouvrir la fiche du " + e.pj : undefined}
-      style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: e.url || e.pj ? "pointer" : "default", display: "grid", gridTemplateColumns: "64px 26px minmax(0, 1fr)", gap: 10, alignItems: "start", padding: "8px 6px", borderTop: i === 0 ? "none" : "1px solid " + T.line, borderRadius: 8, fontFamily: T.font }}>
+      style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: e.url || e.pj ? "pointer" : "default", display: "grid", gridTemplateColumns: "64px 16px minmax(0, 1fr)", gap: 10, alignItems: "start", padding: "8px 6px", borderTop: i === 0 ? "none" : "1px solid " + T.line, borderRadius: 8, fontFamily: T.font }}>
       <time style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums", paddingTop: 3 }}>{whenTxt(e.at)}</time>
-      <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 8, background: bg, color: ink, display: "grid", placeItems: "center" }}><NavIcon name={FEED_IC[e.kind] || "bell"} size={15} /></span>
+      <span aria-hidden="true" style={{ color: flag ? ink : T.ink500, display: "grid", placeItems: "center", paddingTop: 3 }}><NavIcon name={FEED_IC[e.kind] || "bell"} size={15} /></span>
       <span style={{ fontSize: 13, color: T.ink700, minWidth: 0 }}>{e.pj && <span style={{ marginRight: 6 }}><PjPlate pj={e.pj} /></span>}{e.text}{e.by ? <span style={{ color: T.ink500 }}> · {e.by}</span> : null}</span>
     </button>; })}</div>;
 }

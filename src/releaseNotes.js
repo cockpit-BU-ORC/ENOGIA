@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v481",
+    date: "2026-11-22",
+    title: "V481 : Accueil : des cadrans plus calmes",
+    items: [
+      { t: "Accueil", d: "Les cadrans perdent leur décor : le fil « En direct » n'a plus de pastille colorée devant chaque ligne, les initiales des personnes sont sur fond neutre, et les cadrans que le bloc principal dit déjà (prochains départs, mentions) ne sont plus affichés d'office. La couleur reste là où elle signale un retard ou un problème." },
+    ],
+  },
+  {
     id: "2026-11-v480",
     date: "2026-11-22",
     title: "V480 : Accueil : un bloc principal en tête",

@@ -1474,4 +1474,7 @@ export const RELEASE_CATALOG = [
   { v: "480", t: "Accueil : un bloc principal en tête", items: [
     ["Accueil : bloc principal", "Ce qui vous attend et le prochain départ, en tête de l'accueil."],
   ] },
+  { v: "481", t: "Accueil : des cadrans plus calmes", items: [
+    ["Accueil : cadrans allégés", "Fil sans pastilles, initiales neutres, cadrans redondants retirés des accueils par défaut."],
+  ] },
 ];

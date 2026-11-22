@@ -3875,3 +3875,16 @@ Demandé : « ok pour la suite » (un bloc principal), « utilise le skill Unslo
 - Direction écrite avec Unslop pour la suite (cadrans) : un seul élément fort par écran, chiffres sans décor, un graphique principal ; à valider avant de toucher aux cadrans.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil), clair et sombre. Non vu au téléphone.
 - Fichiers : src/components/RoleHome.js.
+
+## V481 — Accueil : cadrans, première passe (Unslop)
+
+Direction validée par Gabriel (« Oui, vas-y ») : un seul élément fort par écran, le reste discret, la couleur seulement quand elle dit quelque chose.
+
+- `RoleHome.js` :
+  - `LiveFeed` (« En direct ») : la pastille teintée devant chaque ligne devient une petite icône grise, colorée seulement pour un échec ou une alerte.
+  - `Face` : initiales sur fond neutre (`T.surfaceAlt`) ; la palette vive `FACE` et `faceOf` sont retirées.
+  - Accueils par défaut : « Mentions » et « Prochains départs » sortent de la vue du propriétaire, « Prochains départs » de celle de la direction (le bloc principal et la cloche les disent déjà). Ils restent au catalogue des cadrans.
+- Revient sur deux choix de la V418 (visages colorés, pastilles du fil), à la demande de Gabriel.
+- Reste à faire dans cette direction : un graphique principal (charge de l'atelier), les chiffres clés avec leur comparaison, « Modifier l'accueil » plus simple, les animations des cadrans.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair).
+- Fichiers : src/components/RoleHome.js.
