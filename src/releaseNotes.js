@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v478",
+    date: "2026-11-22",
+    title: "V478 : Accueil : des cadrans sur fond neutre",
+    items: [
+      { t: "Accueil", d: "Les cadrans de l'accueil n'ont plus de fond coloré. La couleur reste là où elle renseigne : le liseré du haut, les plaques de PJ, les pastilles et les chiffres en retard." },
+    ],
+  },
+  {
     id: "2026-11-v477",
     date: "2026-11-22",
     title: "V477 : Cloche : des notifications refaites",

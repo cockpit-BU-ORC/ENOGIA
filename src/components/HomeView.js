@@ -117,7 +117,7 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   // v169 (maquette validée) : cartes plates — bordure fine, pas d'ombre (l'ombre est réservée à ce qui flotte), liseré de 4 px conservé.
   const card = { background: T.card, borderRadius: R.lg, border: "1px solid " + T.line, padding: "14px 16px", minWidth: 0, boxSizing: "border-box" };
   const S = stageSoft(), H = stripeHues(), A = alertSoft();
-  const cardS = color => ({ ...card, background: stripeBg(color, "color-mix(in srgb, " + color + " 7%, " + T.card + ")", 4), paddingTop: 18 }); // v418 : teinte pâle de l'étape (accueil plus vivant)
+  const cardS = color => ({ ...card, background: stripeBg(color, T.card, 4), paddingTop: 18 }); // v418 : teinte pâle de l'étape (accueil plus vivant)
   const grey = { fontSize: FZ.xs, color: T.ink500 };
   const link = { border: "none", background: "transparent", color: T.accentInk /* v285 : 3,2:1 → ≥ 4,5:1 */, fontWeight: 600, fontSize: FZ.sm, cursor: "pointer", padding: "4px 0", minHeight: 24, display: "inline-flex", alignItems: "center", gap: 6, fontFamily: T.font };
   const etatOf = useMemo(() => { const m = new Map(); rows.forEach(r => m.set(r.pj, r.etat)); return m; }, [rows]);

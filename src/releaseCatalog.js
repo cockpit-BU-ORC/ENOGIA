@@ -1465,4 +1465,7 @@ export const RELEASE_CATALOG = [
   { v: "477", t: "Cloche : des notifications refaites", items: [
     ["Cloche refaite", "Fil unique, pastilles, filtres, actions en icônes, panneau en verre."],
   ] },
+  { v: "478", t: "Accueil : des cadrans sur fond neutre", items: [
+    ["Accueil : fonds neutres", "Cadrans sans teinte de fond ; couleur dans les liserés, plaques et pastilles."],
+  ] },
 ];

@@ -3841,3 +3841,12 @@ Demandé : « change-moi ces notifications avec la cloche, fais un truc plus 202
 - `styles.css` : l'heure se cache au survol ; fond plein si l'appareil demande moins de transparence.
 - Aucune clé `localStorage` nouvelle. Vu à l'écran dans la galerie (page Cloche) : clair, sombre, « Vu » sur une ligne. Non essayé au téléphone ni dans le vrai site.
 - Fichiers : src/components/InboxPage.js, MentionBell.js, src/theme.js, src/styles.css, src/demo/demoPages.js.
+
+## V478 — Accueil : cadrans sur fond neutre
+
+Demandé : « passe à l'accueil », après « les couleurs doivent être plus premium, noir et crème avec des touches de couleur ».
+
+- `HomeView.js`, `cardS` : le fond des cadrans redevient `T.card` ; la teinte pâle à la couleur du cadran (7 %, ajoutée en V418 pour un accueil « plus vivant ») est retirée. Le liseré de couleur en haut de chaque cadran est gardé.
+- Première étape seulement : le contenu et la disposition des cadrans ne changent pas.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair).
+- Fichiers : src/components/HomeView.js.
