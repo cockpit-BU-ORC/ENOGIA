@@ -1310,7 +1310,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   const segBtn = on => ({ ...sbtn(), borderRadius: 0, border: "none", background: on ? T.surfaceAlt : T.card, color: on ? T.ink900 : T.ink500, minHeight: 28, padding: "0 10px" });
 
   return (<div style={{ fontFamily: T.font, color: T.ink900 }}>
-    <PageHead kicker="Gestion" title="Achats / Appro" sub="Nomenclatures par machine et rétro-planning des approvisionnements" right={addBtn ? <button type="button" style={btn(true)} onClick={addBtn[1]}>{addBtn[0]}</button> : null} />
+    <PageHead title="Achats / Appro" sub="Nomenclatures par machine et rétro-planning des approvisionnements" right={addBtn ? <button type="button" style={btn(true)} onClick={addBtn[1]}>{addBtn[0]}</button> : null} />
     <div role="tablist" aria-label="Sous-pages" style={{ display: "flex", gap: 18, borderBottom: "1px solid " + T.line, marginBottom: 14, flexWrap: "wrap" }}>
       {visibleTabs.map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: "none", background: "transparent", padding: "8px 0", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: tab === id ? 700 : 500, color: tab === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (tab === id ? T.ink900 : "transparent"), marginBottom: -1 }}>{l}</button>)}
     </div>

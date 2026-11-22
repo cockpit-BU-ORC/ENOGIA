@@ -39,13 +39,13 @@ colors:
   graphite-gold: "#F4D35E"
 typography:
   display:
-    fontFamily: "'Cabinet Grotesk', 'Satoshi', -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Funnel Display', 'Satoshi', -apple-system, 'Segoe UI', sans-serif"
     fontSize: "clamp(32px, 3.6vw, 44px)"
     fontWeight: 600
     lineHeight: 1.1
     letterSpacing: "-0.02em"
   headline:
-    fontFamily: "'Cabinet Grotesk', 'Satoshi', sans-serif"
+    fontFamily: "'Funnel Display', 'Satoshi', sans-serif"
     fontSize: "20px"
     fontWeight: 600
     lineHeight: 1.25
@@ -65,7 +65,7 @@ typography:
     fontWeight: 500
     lineHeight: 1.35
   figure:
-    fontFamily: "'Cabinet Grotesk', 'Satoshi', sans-serif"
+    fontFamily: "'Funnel Display', 'Satoshi', sans-serif"
     fontSize: "36px"
     fontWeight: 500
     lineHeight: 0.95
@@ -79,6 +79,8 @@ rounded:
   xs: "4px"
   sm: "8px"
   md: "12px"
+  lg: "16px"
+  xl: "20px"
   pill: "999px"
 spacing:
   "1": "4px"
@@ -120,8 +122,9 @@ components:
     height: "34px"
   card:
     backgroundColor: "{colors.card-white}"
-    rounded: "{rounded.md}"
-    padding: "14px 16px"
+    rounded: "{rounded.xl}"
+    padding: "16px 18px"
+    shadow: "0 0 0 1px rgba(16,24,34,.06), 0 1px 2px rgba(16,24,34,.05), 0 6px 16px -8px rgba(16,24,34,.12)"
   pj-plate:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.ink-strong}"
@@ -138,21 +141,23 @@ components:
 
 # Design System: Cockpit BU ORC
 
+> Mis à jour à la main en V508 (22/11/2026) après la passe « forme de l'accueil » (V483-V507) : cartes douces, Funnel Display, halos de fond, menu en verre. Le compagnon `.impeccable/design.json` n'est pas régénéré (Impeccable seulement sur demande).
+
 ## Overview
 
 **Creative North Star: "Le tableau de bord d'atelier"**
 
 Le Cockpit est l'outil de travail quotidien de la BU ORC : on y suit chaque machine de la commande au départ, au bureau comme au pied du banc d'essai, à la souris comme au doigt sur tablette. Tout y est **calme, exact, industriel** : chaque élément a une raison d'être, la donnée prime sur la décoration, et l'écran se lit d'un coup d'œil comme le tableau d'une machine en marche.
 
-La structure est neutre (gris froid en clair, graphite en sombre) et dense par défaut ; la couleur est réservée à deux usages précis : **les étapes de production** (arrivée, production, tests, fin de production, départ, toujours les mêmes teintes partout) et **les signaux** (rouge = retard, ambre = vigilance, vert = conforme, bleu = information). L'identité vit dans les détails : la plaque du n° de PJ, le surligneur sous les titres, les chiffres tabulaires, le liseré de couleur en haut des cartes.
+La structure est neutre (gris froid en clair, graphite en sombre) et dense par défaut ; la couleur est réservée à deux usages précis : **les étapes de production** (arrivée, production, tests, fin de production, départ, toujours les mêmes teintes partout) et **les signaux** (rouge = retard, ambre = vigilance, vert = conforme, bleu = information). L'identité vit dans les détails : la plaque du n° de PJ, le surligneur sous les titres, les chiffres tabulaires, le court repère de couleur en haut des cartes et le repère en tête de ligne (date, écart, compte à rebours).
 
-Rejets confirmés : pas de dégradé décoratif, pas de verre dépoli ni de flou, pas de néomorphisme, pas d'émoji en guise d'icône, pas de majuscules espacées, pas de graisse au-delà de 600.
+Rejets confirmés : pas de dégradé décoratif sur les surfaces (seuls les halos très pâles du fond de page), pas de néomorphisme, pas de reflet qui suit la souris, pas d'émoji en guise d'icône, pas de majuscules espacées, pas de graisse au-delà de 600. Le verre dépoli est réservé au menu flottant et au panneau de la cloche.
 
 **Key Characteristics:**
 - Neutres froids, une seule couleur d'accent, couleurs d'étape et de signal fixes
-- Trois familles de police : Cabinet Grotesk (titres, chiffres), Satoshi (texte), JetBrains Mono (identifiants)
-- Rayons 4 · 8 · 12 et pilule, rien d'autre
-- Plat par défaut, ombre seulement sur ce qui flotte
+- Trois familles de police : Funnel Display (titres, chiffres, plaques), Satoshi (texte), JetBrains Mono (identifiants)
+- Cartes douces (rayon 20, ombre légère, sans contour) ; rayons 4 · 8 · 12 · 16 · 20 et pilule
+- Fond de page : quatre halos très pâles aux coins (or, ardoise), sous le papier millimétré
 - Clair et sombre conçus ensemble, contrastes AA vérifiés
 - Cibles de 44 px au doigt, densité compacte à la souris
 
@@ -186,7 +191,7 @@ Une palette de bureau d'études : neutres froids pour la structure, teintes d'é
 
 ## Typography
 
-**Display Font:** Cabinet Grotesk (repli Satoshi, police système)
+**Display Font:** Funnel Display (Google Fonts depuis la V499 ; repli Satoshi, police système)
 **Body Font:** Satoshi (repli police système)
 **Label/Mono Font:** JetBrains Mono pour les identifiants (n° de PJ, S/N, raccourcis)
 
@@ -213,7 +218,7 @@ Une palette de bureau d'études : neutres froids pour la structure, teintes d'é
 
 ## Layout
 
-Application en pleine largeur : menu latéral masqué qui s'ouvre au bord gauche (ou épinglé à 216 px), barre du haut, puis la page dans `<main>`. Chaque page commence par le même en-tête (titre surligné, phrase, actions à droite, trait de 3 px), puis un sélecteur segmenté de sous-pages.
+Application en pleine largeur : menu latéral en verre qui flotte et s'ouvre au bord gauche (ou épinglé à 216 px, ou à 72 px en « icônes seules »), barre du haut, puis la page dans `<main>`. Chaque page commence par le même en-tête (titre surligné, phrase, actions à droite, trait de 3 px), puis un sélecteur segmenté de sous-pages.
 
 Les cadrans de l'accueil se placent sur une grille de 12 colonnes ; les fiches utilisent des grilles fixes à deux colonnes (ce qu'on écrit à gauche, le contexte à droite) qui ne changent pas de place quand un bloc grandit. Les tableaux remplissent la largeur ; en-tête collé en haut, lignes de 36 px au moins.
 
@@ -221,19 +226,19 @@ Espacements sur une grille de 4 px (4, 8, 12, 16, 20, 24). Densité **automatiqu
 
 ## Elevation & Depth
 
-Le système est **plat par défaut**. La profondeur vient des tons (papier froid → surface relevée → carte blanche ; graphite en sombre) et des filets d'1 px, pas des ombres. Seul ce qui flotte au-dessus de la page porte une ombre : menus, bulles, fenêtres, tiroirs. En sombre, le relief vient d'un filet clair, pas d'ombres noires. Les fenêtres posent un voile sombre derrière elles, sans flou.
+Depuis les V484-V507, les cadres sont des **cartes douces** : carte blanche posée sur le papier froid avec l'ombre « Carte » et sans contour (graphite en sombre, avec un filet clair à la place de l'ombre). Ce qui flotte (menus, bulles, fenêtres, tiroirs) prend l'ombre « Flottante ». En sombre, le relief vient d'un filet clair, pas d'ombres noires. Les fenêtres posent un voile sombre derrière elles, sans flou.
 
 ### Shadow Vocabulary
 - **Plat** (`0 0 0 1px rgba(16,24,34,.07)`) : simple filet des boutons, champs et pastilles.
-- **Carte** (`0 0 0 1px rgba(16,24,34,.06), 0 1px 2px rgba(16,24,34,.05), 0 6px 16px -8px rgba(16,24,34,.12)`) : réservé aux éléments qui doivent se détacher d'un fond identique.
+- **Carte** (`0 0 0 1px rgba(16,24,34,.06), 0 1px 2px rgba(16,24,34,.05), 0 6px 16px -8px rgba(16,24,34,.12)`, jeton `T.shadowCard`) : toutes les cartes et tous les cadrans.
 - **Flottant** (`0 16px 40px rgba(10,20,32,.14), 0 2px 8px rgba(10,20,32,.06)`) : menus, fenêtres, tiroirs.
 
 ### Named Rules
-**The Flat-By-Default Rule.** Une surface au repos est plate. Une bordure ou une ombre, jamais les deux ; l'ombre est réservée à ce qui flotte.
+**The Soft Card Rule.** Un cadre = carte douce : rayon 20, ombre « Carte », pas de contour (`Panel soft`, `CARD`, ou `T.card` + `T.shadowCard`). Une bordure ou une ombre, jamais les deux.
 
 ## Shapes
 
-Trois rayons et une pilule : **4 px** pour les petites plaques, barres et cases ; **8 px** pour les contrôles (boutons, champs, menus) ; **12 px** pour les cadres (cartes, cadrans, fenêtres) ; **pilule** pour les pastilles de statut et les sélecteurs segmentés. Les colonnes de graphiques ont des angles nets. Un liseré coloré de 4 px en haut d'une carte donne son thème (tests, départs, alertes) ; la plaque du n° de PJ porte un liseré de 3 px à gauche, couleur de l'état de la machine.
+Rayons : **4 px** pour les petites plaques, barres et cases ; **8 px** pour les contrôles (boutons, champs) ; **10 à 12 px** pour les étiquettes de tête de ligne et les lignes douces ; **16 px** pour les menus, bulles et tuiles ; **20 px** pour les cartes, cadrans et fenêtres ; **pilule** pour les pastilles, les chiffres d'en-tête et les sélecteurs segmentés. Un court repère de couleur (36 × 4 px, à 20 px du bord) en haut d'une carte donne son thème (tests, départs, alertes) — plus de liseré pleine largeur ; la plaque du n° de PJ porte un liseré de 3 px à gauche, couleur de l'état de la machine.
 
 ## Components
 
@@ -250,11 +255,12 @@ Sobres et nets : l'action se lit, le bouton ne crie pas.
 - **State:** filtres simples en sélecteur segmenté, filtres multiples en puces avec leur nombre.
 
 ### Cards / Containers
-- **Corner Style:** 12 px.
+- **Corner Style:** 20 px.
 - **Background:** carte blanche sur papier froid (graphite-card sur graphite-page en sombre).
-- **Shadow Strategy:** plat (voir Elevation & Depth).
-- **Border:** filet d'1 px, ou liseré de 4 px en haut pour les cadrans thématiques.
-- **Internal Padding:** 12 à 16 px.
+- **Shadow Strategy:** ombre « Carte » (`T.shadowCard`), sans contour.
+- **Repère:** court repère de couleur en haut (36 × 4 px) pour les cadrans thématiques ; icône ronde devant le titre.
+- **Lignes:** sans filet ; ligne arrondie au fond doux au survol ; repère en tête de ligne (`LeadChip`, `DateChip`, `IconChip` de `leadChips.js`).
+- **Internal Padding:** 16 à 20 px.
 
 ### Inputs / Fields
 - **Style:** fond carte, bord field-line (≥ 3:1), 8 px de rayon, libellé visible au-dessus ou nom accessible à la source.
@@ -262,7 +268,7 @@ Sobres et nets : l'action se lit, le bouton ne crie pas.
 - **Error / Disabled:** message sous le champ, en rouge, qui dit la cause ; désactivé en gris, jamais en lecture seule déguisée.
 
 ### Navigation
-- **Style:** menu latéral masqué (ouvert au bord gauche, au bouton ☰ ou Ctrl + B), rubriques Opérations · Gestion · Administration, repère sur la page active (or en sombre) ; sous-pages dépliées sous l'entrée active ; sélecteur segmenté pour les vues d'une page (touches 1 2 3).
+- **Style:** menu latéral en verre flottant (ouvert au bord gauche, au bouton ☰ ou Ctrl + B), épinglable, en noms ou en icônes seules ; rubriques Accueil · Opérations · Pilotage · Administration, repère sur la page active (or en sombre) ; sous-pages dépliées sous l'entrée active ; sélecteur segmenté pour les vues d'une page (touches 1 2 3).
 
 ### Plaque de PJ (signature)
 Le n° de PJ est une plaque signalétique : police d'identifiant, fond relevé, filet, rayon 4 px, liseré gauche couleur de l'état. Elle identifie une machine partout où elle apparaît et ouvre sa fiche.
@@ -278,12 +284,12 @@ Teinte pâle de l'état et texte foncé de la même teinte, contour à l'encre d
 - **Do** doubler chaque statut coloré d'un mot, d'une forme ou d'une hachure.
 - **Do** utiliser les briques communes : bouton `btn()` / `Btn`, `Pill`, `Chip`, `Segmented`, `Panel`, `tableTh` / `tableTd`, `PageHead`, `askConfirm`.
 - **Do** donner 44 px aux cibles au doigt et `touch-action: none` aux éléments à glisser.
-- **Do** garder le liseré des cartes, les lignes alternées du planning des bancs, les camemberts des répartitions et le « Bonsoir Prénom » de l'accueil : choix validés.
+- **Do** garder le court repère de couleur des cartes, les lignes alternées du planning des bancs, les camemberts des répartitions et le « Bonjour Prénom » de l'accueil : choix validés.
 
 ### Don't:
 - **Don't** utiliser de graisse 700 ou plus, de majuscules espacées, ni de point final sur un libellé.
-- **Don't** utiliser de dégradé décoratif, de verre dépoli, de flou derrière les fenêtres, ni d'ombre sur une surface au repos.
-- **Don't** utiliser d'autres rayons que 4, 8, 12 et la pilule.
+- **Don't** utiliser de dégradé décoratif sur une surface, de reflet qui suit la souris, de flou derrière les fenêtres, ni de contour sur une carte.
+- **Don't** utiliser d'autres rayons que 4, 8, 12, 16, 20 et la pilule.
 - **Don't** écrire « #fff » sur un aplat : le texte sur un aplat prend `onFill` ou `inkOn(fond)`.
 - **Don't** utiliser d'émoji comme icône : une seule famille d'icônes, au trait, de la couleur du texte.
 - **Don't** définir un composant à l'intérieur d'un autre composant.

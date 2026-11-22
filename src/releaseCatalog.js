@@ -1556,4 +1556,7 @@ export const RELEASE_CATALOG = [
   { v: "507", t: "Cash in : la forme de l'accueil ; sous-pages vérifiées", items: [
     ["Cash in : forme de l'accueil", "Cartes douces et polices du site sur le Cash in."],
   ] },
+  { v: "508", t: "Menu en icônes seules, même repère partout", items: [
+    ["Menu en icônes seules", "Menu épinglé réductible aux icônes ; même repère de couleur partout."],
+  ] },
 ];

@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v508",
+    date: "2026-11-22",
+    title: "V508 : Menu en icônes seules, même repère partout",
+    items: [
+      { t: "Site", d: "Quand le menu est épinglé, le bouton « Icônes seules » le réduit à ses icônes (le nom de chaque page s'affiche au survol) ; un second appui rend les noms. Le choix est gardé sur le poste." },
+      { t: "KPI", d: "Les cartes « à décider » portent le court repère de couleur, comme toutes les autres cartes." },
+      { t: "Achats / Appro", d: "Le sur-titre « Gestion » au-dessus du titre de la page est retiré." },
+    ],
+  },
+  {
     id: "2026-11-v507",
     date: "2026-11-22",
     title: "V507 : Cash in : la forme de l'accueil ; sous-pages vérifiées",

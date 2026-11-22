@@ -4198,3 +4198,16 @@ Demandé : « ok pour le 1 + les sous-pages ».
 - Restent avec un trait pleine largeur : les cartes « à décider » des KPI (`KpiViews`) et les cartes de test de la fiche projet (`ManagerFiche`) — le trait y porte un sens (rouge / orange / vert).
 - Aucune clé `localStorage`. Non vu au téléphone (non demandé).
 - Fichiers : public/cashin.html, src/cashinData.js, src/components/TestsTab.js.
+
+## V508 — Menu en icônes seules, même repère partout
+
+Demandé : « mets tout partout pareil », « enlever le sur-titre Gestion », « Passport ORC », « mode icône ? », « mets à jour DESIGN.md ».
+
+- `App.js` : mode « icônes seules » du menu épinglé — `navIcons` (clé `localStorage` **`enogia_nav_icons`**), `navCompact = navPin && navIcons && !coarse` (le rendu compact existait déjà : icônes centrées, séparateurs de rubrique, nom en bulle `title`) ; largeur 72 px au lieu de 216 ; bouton « Icônes seules » au-dessus de « Détacher le menu », seulement quand le menu est épinglé et pas au doigt.
+- Même repère partout : `KpiViews.js` (cartes « à décider ») et `ManagerFiche.js` (cartes de test de la fiche projet) prennent le court repère de couleur (36 × 4 px) au lieu du trait pleine largeur ; la fiche projet passe en carte douce.
+- `Achats.js` (kit) : plus de sur-titre « Gestion » ; kit Achats régénéré (à renvoyer).
+- « Passport ORC » : le nom est déjà « Passport ORC » partout dans l'interface (aucun « Passeport ORC ») ; la couverture du livre garde « Passeport machine ».
+- `DESIGN.md` mis à jour à la main (sans Impeccable) : Funnel Display, cartes douces (rayon 20, ombre « Carte », sans contour), rayons 4 · 8 · 12 · 16 · 20, court repère de couleur, repères de tête de ligne, halos de fond, menu en verre (noms ou icônes seules). `.impeccable/design.json` n'est pas régénéré.
+- `CLAUDE.md` : la règle V345 parle du court repère de couleur au lieu du liseré pleine largeur.
+- Non vu à l'écran : le menu en icônes seules (le menu du site n'existe pas dans la galerie) ; à regarder en bêta.
+- Fichiers : src/App.js, src/components/KpiViews.js, ManagerFiche.js, Achats.js, DESIGN.md.

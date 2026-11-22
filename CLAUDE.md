@@ -112,16 +112,16 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - planificateur : ne jamais passer `INP` / `BTN` / `CARD` directement en `style` (toujours `{ ...INP }`). (V208)
 - kits (Production turbines, Achats) : la page n'importe que React, theme, PageHead, NavIcon et utilise `FZF` ; après chaque intégration, régénérer le kit (`npm run kit:jeremie`, `npm run kit:achats`). (V227, V262)
 - dépôt public : jamais de vidéo, de liste de collègues ni de vraies données dans le dépôt ou dans `public/`. (V238, V242)
-- choix validés à ne pas reproposer dans un audit : liseré de couleur en haut des cartes, lignes alternées du planning des bancs, camemberts des répartitions, « Bonjour Prénom », surligneur `Hl`. (V345)
+- choix validés à ne pas reproposer dans un audit : court repère de couleur en haut des cartes (V508, ex-liseré pleine largeur), lignes alternées du planning des bancs, camemberts des répartitions, « Bonjour Prénom », surligneur `Hl`. (V345)
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V508** : menu épinglé en **icônes seules** (`navIcons`, `enogia_nav_icons`, 72 px) ; **court repère de couleur partout** (plus aucun liseré pleine largeur) ; sur-titre « Gestion » retiré des Achats (kit régénéré) ; **DESIGN.md** mis à jour à la main (cartes douces, Funnel Display, rayons 4–20).
 - **V507** : **Cash in** (`public/cashin.html`) à la forme de l'accueil — cartes douces, Funnel Display + Satoshi, `CASHIN_PAGE_VERSION` 507 ; sous-pages Manager, SAV, Achats, Tests regardées ; Catalogue des tests avec le court repère de couleur.
 - **V506** : derniers **menus, bulles et feuilles** à la forme de l'accueil — règle CSS commune (`[role=dialog]` sans `aria-modal` et `[role=menu]` à rayon 12 → 16, sans contour visible), feuilles du bas en coins de 20. Fin de la passe « forme de l'accueil » (V483-V506).
 - **V505** : **fenêtres** à la forme de l'accueil — règle CSS commune (`[role=dialog][aria-modal=true]` à rayon 12 → 20, sans contour visible), `askConfirm` adouci. Une nouvelle fenêtre : rayon 20, `T.shadowLg`, sans contour.
 - **V504** : **Personnes et accès** et **Réglages** en cartes douces — fin de la série « forme de l'accueil » page par page (V495-V504). Règle pour la suite : un nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `background T.card` + `boxShadow T.shadowCard` + rayon 20), repère de tête de ligne = `leadChips.js`.
 - **V503** : **Manager** en cartes douces — `CARD` de `ManagerParts.js` (rayon 20, `T.shadowCard`, sans contour) et cartes des KPI ; indicateurs inchangés.
-- **V502** : **Passport ORC** et **Turbines** (Besoins, Production) en cartes douces ; `card()` du kit de Jérémie mis à jour, kit régénéré (à renvoyer).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

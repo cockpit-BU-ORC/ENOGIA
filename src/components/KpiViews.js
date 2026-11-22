@@ -141,7 +141,7 @@ export function KpiSemaines({ rows, driftRows, closurePeriods, productionExclusi
     </section>
     <section aria-label="À décider" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 12 }}>
       {decide.length === 0 ? <div style={{ ...card(), padding: "12px 16px", fontSize: FZ.sm, color: T.ink700 }}>Rien à arbitrer sur les {N} prochaines semaines : aucune semaine en surcharge.</div>
-        : decide.map(d => <div key={d.key} style={{ ...card(), borderTop: "4px solid " + (d.tone === "red" ? T.red500 : T.amber500), padding: "12px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
+        : decide.map(d => <div key={d.key} style={{ ...card(), background: "linear-gradient(" + (d.tone === "red" ? T.red500 : T.amber500) + "," + (d.tone === "red" ? T.red500 : T.amber500) + ") 20px 0 / 36px 4px no-repeat, " + T.card, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
           <b style={{ fontSize: FZ.md, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{d.title}</b>
           <span style={{ fontSize: FZ.sm, color: T.ink700 }}>{d.text}</span>
           {d.action && <button type="button" onClick={d.action.run} style={{ alignSelf: "flex-start", border: "none", background: "transparent", color: T.teal600, fontWeight: 600, fontSize: FZ.sm, padding: 0, cursor: "pointer", fontFamily: T.font, minHeight: 28 }}>{d.action.label}</button>}
