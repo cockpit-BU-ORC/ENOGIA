@@ -1547,4 +1547,7 @@ export const RELEASE_CATALOG = [
   { v: "504", t: "Personnes et accès, Réglages : cartes douces", items: [
     ["Personnes et Réglages", "Dernières pages en cartes douces."],
   ] },
+  { v: "505", t: "Fenêtres (pop-ups) : la forme de l'accueil", items: [
+    ["Fenêtres douces", "Pop-ups en coins ronds, sans contour."],
+  ] },
 ];

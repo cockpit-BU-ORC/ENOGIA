@@ -4165,3 +4165,13 @@ Demandé : « oui, on finit » (dernières pages de la série V495-V504).
 - `AccessPage.js` (Personnes et accès) : déjà sur `CARD` / `Panel` (V503) ; seul l'encadré intérieur de la liste garde son contour.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : Personnes (clair), Fermetures (sombre). Non vu au téléphone.
 - Fichiers : src/components/PeopleRoles.js, src/components/ManagerPanel.js.
+
+## V505 — Fenêtres (pop-ups) : la forme de l'accueil
+
+Demandé : « oui, les pop-ups ».
+
+- `styles.css` : règle commune pour les fenêtres modales (`[role="dialog"][aria-modal="true"]` dont le style porte un rayon de 12 px) — rayon 20, contour transparent ; doublée d'une version `#enogia-main …` qui passe avant la règle des rayons 12 posée sur la page. Couvre la trentaine de fenêtres du site sans toucher à leurs fichiers ; leur ombre et leur contenu ne changent pas.
+- `confirm.js` (`askConfirm`) : la boîte de confirmation devient douce (rayon 20, sans contour) et s'ouvre avec la même animation que les autres fenêtres (`enogia-modal-pop`).
+- La fiche d'un PJ (`RowDetail`) et la cloche avaient déjà la forme (rayon 22 / 20, ombre) : inchangées.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : fenêtre Nouveautés (rayon 20 et contour transparent mesurés). Les autres fenêtres ne sont pas ouvertes une à une. Non vu au téléphone.
+- Fichiers : src/styles.css, src/confirm.js.

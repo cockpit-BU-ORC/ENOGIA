@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v505",
+    date: "2026-11-22",
+    title: "V505 : Fenêtres (pop-ups) : la forme de l'accueil",
+    items: [
+      { t: "Site", d: "Toutes les fenêtres qui s'ouvrent par-dessus la page (nouveautés, modifications, confirmations, formulaires du SAV, des turbines, des tests, des KPI, des Achats…) ont maintenant des coins plus ronds et plus de contour, comme les cartes de l'accueil." },
+    ],
+  },
+  {
     id: "2026-11-v504",
     date: "2026-11-22",
     title: "V504 : Personnes et accès, Réglages : cartes douces",

@@ -27,7 +27,7 @@ function Box({ title, children, onCancel, actions, width = 440 }) {
   }, [onCancel]);
   return (<div role="dialog" aria-modal="true" aria-labelledby={id} onMouseDown={e => { if (e.target === e.currentTarget) onCancel(); }}
     style={{ position: "fixed", inset: 0, zIndex: 10060, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: T.font }}>
-    <div style={{ background: T.card, color: T.ink900, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, width: "min(" + width + "px,100%)", padding: "18px 20px" }}>
+    <div className="enogia-modal-pop" style={{ background: T.card, color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(" + width + "px,100%)", padding: "20px 22px" }}>{/* v505 : fenêtre douce */}
       <div id={id} style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 16, lineHeight: 1.3, marginBottom: 8 }}>{title}</div>
       {children}
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 16, flexWrap: "wrap" }}>{actions}</div>

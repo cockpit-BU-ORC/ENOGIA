@@ -1181,3 +1181,6 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .e-dem-row:hover .e-dem-sec, .e-dem-row:focus-within .e-dem-sec, .e-dem-sec:focus-visible { opacity: 1; }
 .e-dem-grp::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .14; }
 @media (hover: none) { .e-dem-sec { opacity: 1; } }
+/* v505 : fenêtres (pop-ups) à la forme de l'accueil — rayon 20, sans contour visible ; passe avant la règle #enogia-main des rayons 12 */
+[role="dialog"][aria-modal="true"][style*="border-radius: 12px"],
+#enogia-main [role="dialog"][aria-modal="true"][style*="border-radius: 12px"] { border-radius: 20px !important; border-color: transparent !important; }
