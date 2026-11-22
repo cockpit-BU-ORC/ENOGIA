@@ -7,10 +7,10 @@ import { ICON_SETS } from "./iconSets";
 
 // [entrée du menu, [[icône Phosphor, ce qu'elle montre], …]] ; la première de chaque ligne est celle posée dans le menu
 const ROWS = [
-  ["Tests", [["Gauge", "manomètre"], ["TestTube", "éprouvette"], ["ListChecks", "liste cochée"], ["SealCheck", "sceau validé"], ["Pulse", "mesure"], ["Stethoscope", "diagnostic"], ["Flask", "fiole (avant)"]]],
-  ["Turbines", [["Pinwheel", "roue à aubes"], ["Aperture", "rotor"], ["Windmill", "éolienne"], ["GearFine", "engrenage"], ["Engine", "moteur"], ["Lightning", "éclair"], ["Fan", "hélice (avant)"]]],
-  ["Finance", [["Coins", "pièces"], ["Bank", "banque"], ["Wallet", "portefeuille"], ["HandCoins", "encaissement"], ["PiggyBank", "tirelire"], ["Money", "billet"], ["CurrencyEur", "euro (avant)"]]],
-  ["KPI", [["ChartBar", "barres"], ["ChartLineUp", "courbe qui monte"], ["Target", "cible"], ["Speedometer", "compteur"], ["TrendUp", "tendance"], ["ChartPieSlice", "camembert"], ["Compass", "boussole (avant)"]]]];
+  ["Tests", [["Pulse", "mesure"], ["Gauge", "manomètre"], ["TestTube", "éprouvette"], ["ListChecks", "liste cochée"], ["SealCheck", "sceau validé"], ["Stethoscope", "diagnostic"], ["Flask", "fiole (avant)"]]],
+  ["Turbines", [["Aperture", "rotor"], ["Pinwheel", "roue à aubes"], ["Windmill", "éolienne"], ["GearFine", "engrenage"], ["Engine", "moteur"], ["Lightning", "éclair"], ["Fan", "hélice (avant)"]]],
+  ["Finance", [["CurrencyEur", "euro"], ["Coins", "pièces"], ["Bank", "banque"], ["Wallet", "portefeuille"], ["HandCoins", "encaissement"], ["PiggyBank", "tirelire"], ["Money", "billet"]]],
+  ["KPI", [["ChartPieSlice", "camembert"], ["ChartBar", "barres"], ["ChartLineUp", "courbe qui monte"], ["Target", "cible"], ["Speedometer", "compteur"], ["TrendUp", "tendance"], ["Compass", "boussole (avant)"]]]];
 
 const Ph = ({ name, weight, size = 19 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} fill="currentColor" viewBox="0 0 256 256" aria-hidden="true" style={{ flexShrink: 0 }}>
   {(ICON_SETS[name][weight] || []).map(([tag, p], i) => React.createElement(tag, { key: i, ...p }))}</svg>;

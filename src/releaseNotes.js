@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v476",
+    date: "2026-11-22",
+    title: "V476 : Menu : rubrique Pilotage, icônes choisies",
+    items: [
+      { t: "Menu", d: "La rubrique « Gestion » s'appelle maintenant « Pilotage ». Les icônes choisies sont en place : une courbe de mesure pour les Tests, un rotor pour les Turbines, l'euro pour la Finance, un camembert pour les KPI." },
+    ],
+  },
+  {
     id: "2026-11-v475",
     date: "2026-11-22",
     title: "V475 : Menu : Finance, KPI et quatre nouvelles icônes",

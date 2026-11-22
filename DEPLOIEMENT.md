@@ -3814,3 +3814,14 @@ Demandé : « change le logo pour les tests, les turbines, le cash in = finance,
 - Galerie, page « Menu · icônes proposées » (`demo/MenuIcones.js`) : sept candidates numérotées pour chacune de ces quatre entrées, en trait fin et en plein ; la première de chaque ligne est celle du menu. `demo/iconSets.js` régénéré avec ces candidates.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (page des icônes) ; le vrai menu n'a pas été essayé.
 - Fichiers : src/App.js, src/access.js, src/iconPaths.js, scripts/gen-icons.js, src/components/ManagerPanel.js, src/demo/MenuIcones.js, iconSets.js, MenuVerre.js, demoPages.js.
+
+## V476 — Menu : rubrique Pilotage, icônes choisies
+
+Choisi par Gabriel dans la galerie : « tests 5, turbines 2, finance : on garde l'euro, KPI 6, Pilotage ».
+
+- Rubrique « Gestion » → **« Pilotage »** : menu (`App.js`), groupes de la page des accès (`access.js`, `AccessPage.js`). Le repli des rubriques est gardé par nom sur chaque poste (`enogia_nav_grp_closed`) : une rubrique « Gestion » repliée se retrouve dépliée une fois, sous son nouveau nom.
+- Icônes (`scripts/gen-icons.js`, `iconPaths.js` régénéré, 59 icônes) : Tests = mesure (`Pulse`), Turbines = rotor (`Aperture`), Finance = euro (clé `euro`, `navFinance` retirée), KPI = camembert (`ChartPieSlice`).
+- Galerie : la page « Menu · icônes proposées » met les icônes retenues en premier de chaque ligne.
+- Non touché : le sur-titre « Gestion » de la page Achats (page de kit).
+- Vu à l'écran dans la maquette du menu de la galerie ; le vrai menu n'a pas été essayé.
+- Fichiers : src/App.js, src/access.js, src/iconPaths.js, scripts/gen-icons.js, src/components/AccessPage.js, src/demo/MenuIcones.js, MenuVerre.js, demoPages.js.

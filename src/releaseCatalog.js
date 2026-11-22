@@ -1459,4 +1459,7 @@ export const RELEASE_CATALOG = [
   { v: "475", t: "Menu : Finance, KPI et quatre nouvelles icônes", items: [
     ["Menu : Finance et KPI", "Noms Finance et KPI ; nouvelles icônes Tests, Turbines, Finance, KPI."],
   ] },
+  { v: "476", t: "Menu : rubrique Pilotage, icônes choisies", items: [
+    ["Menu : Pilotage", "Rubrique Gestion renommée Pilotage ; icônes Tests, Turbines, Finance, KPI choisies."],
+  ] },
 ];

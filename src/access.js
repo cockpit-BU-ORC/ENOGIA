@@ -27,10 +27,10 @@ export const ACCESS_PAGES = [
   { id: "achats", g: "Opérations", l: "Achats / Appro", d: "projets, PO, fournisseurs", adm: "réglages, synchronisation Odoo" },
   { id: "sav", g: "Opérations", l: "SAV / MES", d: "tickets, interventions, planning des équipes, parc ; en lecture : demander une intervention", adm: "techniciens de l'équipe, suppressions",
     subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"]] },
-  { id: "projets", g: "Gestion", l: "Projets", d: "fiches projet, point hebdo, machines", adm: "gérer les états, machines ORC",
+  { id: "projets", g: "Pilotage", l: "Projets", d: "fiches projet, point hebdo, machines", adm: "gérer les états, machines ORC",
     subs: [["fiche", "Fiches projet"], ["hebdo", "Point hebdo"], ["serie", "Passport ORC"]] },
-  { id: "finance", g: "Gestion", l: "Finance", d: "Cash in, montants", adm: "" },
-  { id: "pilotage", g: "Gestion", l: "KPI", d: "Indicateurs, retards déclarés", adm: "", subs: [["kpi", "KPI"], ["retards", "Retards"]] },
+  { id: "finance", g: "Pilotage", l: "Finance", d: "Cash in, montants", adm: "" },
+  { id: "pilotage", g: "Pilotage", l: "KPI", d: "Indicateurs, retards déclarés", adm: "", subs: [["kpi", "KPI"], ["retards", "Retards"]] },
   { id: "comments", g: "Opérations", l: "Commentaires", d: "fils par PJ", adm: "supprimer un commentaire" },
   { id: "calprod", g: "Administration", l: "Fermetures de l'atelier", d: "fermetures de l'atelier (Réglages) ; les jours sans production se règlent dans le Calendrier", adm: "" },
 ];
