@@ -12,6 +12,7 @@ import { CARD, H_SUB } from "./ManagerParts";
 import { CertifChip } from "./FicheContrat";
 import { NavIcon, PjPlate, pressable, tableTh, Segmented } from "./SharedUI";
 import { BENCHES, benchOf, nextByBench, packRows, byMonth } from "../benchModel";
+import { DateChip, IconChip } from "./leadChips"; // v497
 import { SECTIONS, DEFAULT_TEST_CATALOG, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
 import { buildIcs, downloadIcs } from "../ics";
 import { usePointerDnD } from "../pointerDrag";
@@ -170,7 +171,7 @@ function BenchCard({ r, plan, act, q, lateD, n, m, testers, catalog, on, onPick 
   const meta = getPjMeta(r.pj, r), todo = q.total - q.done - q.wip;
   const sum = [q.ok && q.ok + " réussi" + (q.ok > 1 ? "s" : ""), q.wip && q.wip + " en cours", q.ko && q.ko + " échec" + (q.ko > 1 ? "s" : ""), todo > 0 && todo + " à faire"].filter(Boolean).join(" · ");
   return (<div {...pressable(() => onPick(r.pj), { "aria-pressed": on === r.pj, "aria-label": r.pj + " au banc — " + q.done + " tests faits sur " + q.total + (lateD ? " — en retard de " + lateD + " jours" : "") })}
-    className="enogia-bench-card" style={{ background: on === r.pj ? T.teal100 : T.card, borderRadius: 12, boxShadow: T.shadowSm + (lateD ? ", inset 0 3px 0 " + T.red500 : ""), padding: "12px 14px", cursor: "pointer", minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+    className="enogia-bench-card" style={{ background: on === r.pj ? T.teal100 : T.surface, borderRadius: 14, boxShadow: lateD ? "inset 0 3px 0 " + T.red500 : "none", padding: "12px 14px", cursor: "pointer", minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
     <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
       <PjPlate pj={r.pj} />
       {r.gamme && <span style={{ fontSize: 13, fontWeight: 600, color: T.ink900, whiteSpace: "nowrap" }}>{r.gamme}</span>}
@@ -209,9 +210,9 @@ function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches }) {
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,340px),1fr))", gap: 12 }}>
       {BENCHES.map(b => { const cur = items.filter(x => x.bench === b), nx = queue[b] || [], late = cur.some(x => x.lateD);
         const st = cur.length ? (late ? "occupé · en retard" : "occupé · fin des tests le " + fdm(cur.map(x => x.end).sort().pop())) : nx[0] ? "libre jusqu'au " + fdm(nx[0].a) : "libre";
-        return (<div key={b} style={{ background: T.surface, border: "1px solid " + T.line, borderRadius: 12, padding: 12, minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        return (<div key={b} style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "16px 18px", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}> {/* v497 : carte douce */}
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <i aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: BENCH_C(b), flexShrink: 0 }} />
+            <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 999, background: BENCH_C(b), color: inkOn(BENCH_C(b)), display: "grid", placeItems: "center", flexShrink: 0 }}><NavIcon name="navTests" size={16} /></span>
             <h3 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: T.ink900 }}>Banc {b}</h3>
             <span style={{ marginLeft: "auto", fontSize: 12, color: late ? T.red600 : T.ink500, fontWeight: late ? 600 : 500, textAlign: "right" }}>{st}</span>
           </div>
@@ -222,11 +223,11 @@ function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches }) {
             <div style={{ fontSize: 12, fontWeight: 500, color: T.ink500, margin: "0 0 2px 2px" }}>À suivre sur le banc {b}</div>
             <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
               {nx.map((x, i) => { const meta = getPjMeta(x.pj, x.r), pd = presenceDates(x.r.clientPresence || null), vis = [pd.client && "client le " + fdm(dIso(pd.client)), pd.nobo && "NOBO le " + fdm(dIso(pd.nobo))].filter(Boolean).join(" · ");
-                return <li key={x.pj} style={{ borderTop: i ? "1px solid " + T.line : "none" }}>
-                  <button type="button" onClick={() => onPick(x.pj)} aria-label={"Ouvrir la fiche de tests de " + x.pj + ", tests le " + fd(x.a)} style={{ all: "unset", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "7px 8px", minHeight: 44, borderRadius: 8, "--e-hov-bg": T.card }} className="e-hov">
-                    <PjPlate pj={x.pj} />
+                return <li key={x.pj}>
+                  <button type="button" onClick={() => onPick(x.pj)} aria-label={"Ouvrir la fiche de tests de " + x.pj + ", tests le " + fd(x.a)} style={{ all: "unset", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "grid", gridTemplateColumns: "auto auto minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "6px 6px", minHeight: 52, borderRadius: 12, "--e-hov-bg": T.surface }} className="e-hov">
+                    <DateChip d={x.a} tone={Math.round((new Date(x.a + "T12:00:00") - today) / DAY) <= 7 ? "warn" : ""} /><PjPlate pj={x.pj} />
                     <span style={{ minWidth: 0, fontSize: 13, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[x.r.gamme, meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""].filter(Boolean).join(" · ")}{vis ? <span style={{ color: T.ink500 }}> · {vis}</span> : null}</span>
-                    <span style={{ textAlign: "right", lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}><b style={{ display: "block", fontSize: 13, fontWeight: 600, color: T.ink900 }}>{fdm(x.a)}</b><span style={{ fontSize: 12, color: T.ink500 }}>{inDays(x.a, today)}</span></span>
+                    <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{inDays(x.a, today)}</span>
                   </button></li>; })}
             </ol></div>}
         </div>); })}
@@ -246,15 +247,15 @@ function ResultsFeed({ rows, doc, catalog, onPick }) {
     }));
   });
   ev.sort((a, b) => new Date(b.at) - new Date(a.at));
-  return (<section aria-label="Derniers résultats" style={{ minWidth: 0, background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "10px 12px" }}>
-    <h2 style={{ margin: "0 0 6px", fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>Derniers résultats</h2>
+  return (<section aria-label="Derniers résultats" style={{ minWidth: 0, background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "16px 18px" }}> {/* v497 : carte douce */}
+    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}><span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 999, background: T.ink900, color: T.card, display: "grid", placeItems: "center", flexShrink: 0 }}><NavIcon name="check" size={16} /></span>
+      <h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900 }}>Derniers résultats</h2><span style={{ marginLeft: "auto", fontSize: 12, color: T.ink500 }}>14 derniers jours</span></div>
     {ev.length === 0 && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Aucun résultat ces 14 derniers jours. Ils apparaissent ici dès qu'un test est marqué réussi ou en échec.</div>}
     <ol className="enogia-stagger" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
-      {ev.slice(0, 7).map((e, i) => <li key={e.pj + e.name + e.at} style={{ borderTop: i ? "1px solid " + T.line : "none" }}>
-        <button type="button" onClick={() => onPick(e.pj)} style={{ all: "unset", boxSizing: "border-box", width: "100%", cursor: "pointer", padding: "6px 0", display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", columnGap: 8, rowGap: 1, alignItems: "baseline", minHeight: 36 }}>
-          <span style={{ fontSize: FZ.xs, fontWeight: 500, color: e.v === "ok" ? T.emerald600 : T.red600 }}>{e.v === "ok" ? "Réussi" : "Échec"}</span>
-          <span style={{ fontSize: FZ.xs, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.name}</span>
-          <span />
+      {ev.slice(0, 7).map(e => <li key={e.pj + e.name + e.at}>
+        <button type="button" onClick={() => onPick(e.pj)} className="e-hov" style={{ all: "unset", position: "relative", boxSizing: "border-box", width: "100%", cursor: "pointer", padding: "6px", borderRadius: 12, display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", columnGap: 10, rowGap: 1, alignItems: "center", minHeight: 48, "--e-hov-bg": T.surface }}>
+          <span style={{ gridRow: "1 / span 2" }}><IconChip icon={e.v === "ok" ? "check" : "close"} tone={e.v === "ok" ? "ok" : "bad"} /></span>
+          <span style={{ fontSize: FZ.sm, fontWeight: 500, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.name}<span style={{ fontWeight: 400, color: e.v === "ok" ? T.emerald600 : T.red600 }}> · {e.v === "ok" ? "réussi" : "échec"}</span></span>
           <span style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}><span style={{ fontFamily: T.fontMono || "monospace" }}>{e.pj}</span>{e.by ? " · " + e.by : ""} · {whenTxt(e.at)}</span>
         </button>
       </li>)}
@@ -354,7 +355,7 @@ function BenchGrid({ rows, allRows, doc, catalog, testers, conflicts, on, onPick
   const m0 = mondayOf(todayIso);
   const wkLab = d => { const k = Math.round((new Date(mondayOf(d) + "T12:00:00") - new Date(m0 + "T12:00:00")) / (7 * DAY)); return "S" + isoWeek(new Date(d + "T12:00:00")) + (COL >= 30 && k === 0 ? " · cette semaine" : ""); };
 
-  return (<section aria-label="Planning des bancs" className="enogia-bga" style={{ background: T.card, borderRadius: 12, boxShadow: T.shadowSm, border: "1px solid " + T.line, overflow: "hidden", minWidth: 0 }}>
+  return (<section aria-label="Planning des bancs" className="enogia-bga" style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "hidden", minWidth: 0 }}>
     <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "12px 14px" }}>
       <h2 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: T.ink900 }}>Planning des bancs</h2>
       <span style={{ fontSize: 13, color: T.ink500 }}>{days[vis[0]] ? "du " + fd(days[vis[0]]) + " au " + fd(days[vis[1]]) : ""}</span>

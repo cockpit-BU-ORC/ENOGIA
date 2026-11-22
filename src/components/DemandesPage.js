@@ -7,7 +7,7 @@
 import React, { useMemo, useState } from "react";
 import { T, FZ, btn } from "../theme";
 import { PjPlate, Avatar } from "../pjMeta";
-import { Pill, Segmented, EmptyState, NavIcon, IconBtn, PageHead } from "./SharedUI";
+import { Pill, Segmented, EmptyState, NavIcon, IconBtn } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { notify } from "./SharedUI";
 import { demandesFor, groupOpen, lateDays, isClosedAsk, openCount, ASK_LABEL } from "../demandes";
@@ -101,7 +101,6 @@ export function DemandesPage({ comments, rai, me, myName, pole, nameOf, onAsk, o
   const acts = { onAsk, onRai, openPj, openRai, today }, nOpen = openCount(d.inbox) + openCount(d.sent), nDone = d.inbox.filter(isClosedAsk).length + d.sent.filter(isClosedAsk).length;
   const nLate = [...d.inbox, ...d.sent].filter(x => !isClosedAsk(x) && lateDays(x.due, today) > 0).length;
   return <div>
-    <PageHead title="Demandes" sub="ce qu'on vous demande et ce que vous avez demandé" accent={T.amber500} />
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
       <Segmented label="Demandes affichées" value={mode} onChange={setMode} options={[["open", "Ouvertes · " + nOpen], ["done", "Faites · " + nDone], ["team", "Toute l'équipe · " + openCount(d.team)]]} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

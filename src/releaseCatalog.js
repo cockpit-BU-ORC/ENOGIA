@@ -1522,4 +1522,7 @@ export const RELEASE_CATALOG = [
   { v: "496", t: "SAV / MES : la forme des cadrans de l'accueil", items: [
     ["SAV : forme de l'accueil", "Tuiles, cartes douces, âge du ticket et date d'intervention en tête de ligne."],
   ] },
+  { v: "497", t: "Tests : la forme des cadrans de l'accueil", items: [
+    ["Tests : forme de l'accueil", "Bancs en cartes douces, date en tête des machines à suivre, ✓ / ✕ des résultats."],
+  ] },
 ];

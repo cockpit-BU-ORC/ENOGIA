@@ -4083,3 +4083,16 @@ Demandé : « SAV » (suite de la V495 : même forme page par page).
 - `styles.css` : `tbody tr` reçoit `border-left-width: 0` — la règle de la V165 (liseré de la Liste) donnait un trait sombre de 3 px à gauche des lignes des autres tableaux.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : Tickets, Interventions, Planning (clair), Tickets au téléphone (375 px, sombre). Compétences, Parc, KPI et Disponibilités : cartes douces seulement, non regardées une à une.
 - Fichiers : src/components/leadChips.js, SharedUI.js, SavPage.js, RoleHome.js, src/styles.css.
+
+## V497 — Tests : la forme des cadrans de l'accueil
+
+Demandé : « Tests » (suite des V495-V496).
+
+- `TestsTab.js` :
+  - **Au banc maintenant** : chaque banc = carte douce (rayon 20, `T.shadowCard`), pastille ronde à la couleur du banc (`inkOn`) ; la carte de la machine au banc est posée en fond doux sans ombre (liseré rouge en haut si en retard) ;
+  - **À suivre sur le banc** : date de début des tests en tête (`DateChip`, orange sous 7 jours), « dans N j » à droite, plus de filet ;
+  - **Derniers résultats** : carte douce avec icône et « 14 derniers jours » ; ✓ vert / ✕ rouge en tête de ligne (`IconChip`), nom du test puis « réussi » / « échec » en texte ;
+  - **Planning des bancs** : carte douce.
+- `DemandesPage.js` : retrait du `PageHead` ajouté en V495 — App pose déjà le titre de chaque page (doublon, invisible seulement dans la galerie).
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : vue par semaine (clair), téléphone 375 px (sombre). La galerie n'a pas de résultat de moins de 14 jours : les lignes de « Derniers résultats » ne sont pas vues. Par testeur, Catalogue, Checklists et la fiche de tests ne changent pas.
+- Fichiers : src/components/TestsTab.js, src/components/DemandesPage.js.
