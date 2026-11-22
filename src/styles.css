@@ -1167,3 +1167,8 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .e-col { transform-origin: center bottom; animation: eColUp .5s var(--e-ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + .2s); }
 @keyframes eColUp { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { .e-col { animation: none; } }
+/* v490 : les cases des départs du trimestre apparaissent l'une après l'autre */
+.e-cell { animation: eCellIn .3s var(--e-ease) backwards; animation-delay: calc(var(--i, 0) * 40ms + .15s); transition: transform var(--e-dur-in) ease; }
+.e-cell:hover, .e-cell:focus-visible { transform: translateY(-2px); }
+@keyframes eCellIn { from { opacity: 0; transform: scaleY(.4); } }
+@media (prefers-reduced-motion: reduce) { .e-cell { animation: none; transition: none; } .e-cell:hover { transform: none; } }

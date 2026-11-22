@@ -1501,4 +1501,7 @@ export const RELEASE_CATALOG = [
   { v: "489", t: "Accueil : quatre cadrans refaits", items: [
     ["Accueil : quatre cadrans refaits", "En direct, La journée, Charge de l'atelier et À surveiller."],
   ] },
+  { v: "490", t: "Accueil : RAI, départs et tests refaits", items: [
+    ["Accueil : RAI, départs, tests", "Comptes à rebours, cases par machine, anneau d'objectif, tuiles des tests."],
+  ] },
 ];

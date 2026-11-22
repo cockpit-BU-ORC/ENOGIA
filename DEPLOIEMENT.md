@@ -3985,3 +3985,17 @@ Demandé : reprendre les cadrans (forme, icônes, animations), « on peut en fai
 - `styles.css` : `e-col` / `eColUp` (500 ms, `transform` seulement, arrêté si l'appareil demande moins de mouvement) — exception de durée assumée pour l'accueil, comme en V485.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire, clair et sombre). Non vu au téléphone ni pour les autres postes.
 - Fichiers : src/components/RoleHome.js, src/styles.css.
+
+## V490 — Accueil : RAI, départs et tests refaits
+
+Suite de la V489 (« lot suivant »). `HOME_DEFAULTS` n'est pas touché.
+
+- `RoleHome.js` :
+  - `LeadChip` / `LeadRow` / `toneOf` (niveau du module) : étiquette en tête de ligne et ligne d'accueil qui la porte ; « À surveiller » (V489) passe dessus.
+  - **RAI avant départ** : « J-N » en tête (rouge ≤ 7 j, orange ≤ 14 j), date et état du RAI à droite.
+  - **Départs du trimestre** : « N / M expédiées » en grand ; une case par machine (verte expédiée, rouge départ passé, contour à venir), cliquable, qui apparaît l'une après l'autre (`e-cell`) ; légende chiffrée ; jours restants dans le trimestre ; prochains départs en compte à rebours.
+  - **Départs à l'heure** : anneau (`Ring`) avec un repère à 80 %, phrase « objectif tenu / sous l'objectif », une case par expédition (verte à l'heure, rouge en retard) ; pires retards en `LeadRow`.
+  - **Tests** : cinq tuiles (icône, chiffre compté, libellé), fond teinté seulement si le chiffre demande une action ; `StatLine` retiré (plus utilisé).
+- `styles.css` : `e-cell` / `eCellIn` (300 ms, `transform` et `opacity`, arrêté si l'appareil demande moins de mouvement).
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire, clair et sombre). Non vu au téléphone ni pour les autres postes.
+- Fichiers : src/components/RoleHome.js, src/styles.css.

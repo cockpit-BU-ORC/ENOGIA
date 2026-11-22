@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v490",
+    date: "2026-11-22",
+    title: "V490 : Accueil : RAI, départs et tests refaits",
+    items: [
+      { t: "Accueil", d: "Quatre autres cadrans sont refaits. RAI avant départ : un compte à rebours en tête de ligne (J-2, J-7…), rouge sous 7 jours. Départs du trimestre : une case par machine, cliquable, légende chiffrée, jours restants, prochains départs en compte à rebours. Départs à l'heure : un anneau avec le repère de l'objectif de 80 % et une case par expédition. Tests : cinq tuiles, teintées seulement quand un chiffre demande d'agir." },
+    ],
+  },
+  {
     id: "2026-11-v489",
     date: "2026-11-22",
     title: "V489 : Accueil : quatre cadrans refaits",
