@@ -4108,3 +4108,12 @@ Demandé : « Achats » (suite des V495-V497).
 - Kit régénéré (`npm run kit:achats`) : à renvoyer au Claude du responsable achats.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Projets › Tableau et Par scope, clair). Les autres sous-pages (Synthèse, PO, Fournisseurs…) suivent `CARD()` sans autre changement.
 - Fichiers : src/components/Achats.js.
+
+## V499 — Liste : forme de l'accueil ; police Funnel Display
+
+Demandé : « Liste et + change la typo de tout le site vers Funnel Display ». Le site n'utilisait pas Space Grotesk : la police des titres était Cabinet Grotesk (V177) ; c'est elle qui est remplacée. Le texte courant reste en Satoshi.
+
+- Police : `theme.js` `fontDisplay` = 'Funnel Display' (titres, chiffres, plaques, tout ce qui lit `T.fontDisplay`) ; `public/index.html` charge Funnel Display (Google Fonts, 400 à 700) et ne charge plus Cabinet Grotesk (Fontshare) ; `styles.css` : les 7 règles du Passport ORC (`.pb-*`) passent à Funnel Display. Kits Production turbines et Achats régénérés (ils recopient `theme.js`).
+- Liste (`TableView.js`) : le tableau est dans une carte douce (rayon 20, `T.shadowCard`) ; lignes et en-tête collé au fond de la carte (`T.card`) ; au téléphone, une carte douce par machine. `DashboardSummary.js` : les chiffres (machines, états, expédiées) en pastilles ; plus de filet sous le bandeau.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : Liste en clair et en sombre ; police vérifiée chargée (`document.fonts`). Non vu au téléphone. DESIGN.md mentionne encore Cabinet Grotesk (à régénérer si besoin, Impeccable seulement sur demande).
+- Fichiers : src/theme.js, public/index.html, src/styles.css, src/components/TableView.js, src/components/DashboardSummary.js.

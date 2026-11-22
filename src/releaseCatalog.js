@@ -1528,4 +1528,8 @@ export const RELEASE_CATALOG = [
   { v: "498", t: "Achats / Appro : la forme des cadrans de l'accueil", items: [
     ["Achats : forme de l'accueil", "Cartes douces, repère en tête des fiches machine."],
   ] },
+  { v: "499", t: "Liste : forme de l'accueil ; police Funnel Display", items: [
+    ["Police Funnel Display", "Titres, chiffres et plaques en Funnel Display."],
+    ["Liste : forme de l'accueil", "Tableau en carte douce, chiffres en pastilles."],
+  ] },
 ];

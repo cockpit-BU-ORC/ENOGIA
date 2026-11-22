@@ -119,7 +119,8 @@ export function navTokens(){
 const SHARED = {
   // Fraunces/Inter abandonnées : Roboto partout (demandé explicitement) ; un seul token « display » et un seul token « corps ».
   // v177 (choix de Gabriel, police A) : Cabinet Grotesk pour les titres et grands chiffres, Satoshi pour le texte.
-  fontDisplay:"'Cabinet Grotesk','Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",
+  // v499 (demandé : « change la typo de tout le site vers Funnel Display ») : Funnel Display (Google Fonts) remplace Cabinet Grotesk pour les titres, chiffres et plaques.
+  fontDisplay:"'Funnel Display','Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",
   font:"'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",
   fontMono:"'JetBrains Mono','SF Mono',Consolas,monospace",
   fontLabel:"'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif", // v286 (lot D, choix B) : étiquettes en Satoshi — IBM Plex Sans (V188) retirée, 3 familles

@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v499",
+    date: "2026-11-22",
+    title: "V499 : Liste : forme de l'accueil ; police Funnel Display",
+    items: [
+      { t: "Site", d: "Les titres, les grands chiffres et les plaques de PJ passent à la police Funnel Display sur tout le site (le texte courant reste en Satoshi)." },
+      { t: "Liste", d: "La Liste prend la forme de l'accueil : le tableau est posé dans une carte douce et les chiffres du haut deviennent des pastilles. Au téléphone, chaque machine est une carte douce." },
+    ],
+  },
+  {
     id: "2026-11-v498",
     date: "2026-11-22",
     title: "V498 : Achats / Appro : la forme des cadrans de l'accueil",

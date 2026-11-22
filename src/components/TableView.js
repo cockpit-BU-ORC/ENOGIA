@@ -369,7 +369,7 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
   const allColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","avancement","commentaires"].filter(id=>id==="pj"||show(id));
   const nextVisible=id=>{const i=visibleColOrder.indexOf(id);return i>=0&&i<visibleColOrder.length-1?visibleColOrder[i+1]:null;};
   // v162 : ni zébrage ni fond de survol global (liseré + teinte d état par ligne)
-  const thBase={...tableTh({sticky:true}),padding:(D.cellY+2)+"px "+PX+"px",fontWeight:500,fontSize:FZ.xs,lineHeight:1.25,whiteSpace:"normal",zIndex:10,backgroundClip:"padding-box",overflow:"hidden",verticalAlign:"middle",boxShadow:"1px 0 0 0 "+T.surfaceAlt}; // v146.21 : l'ombre de 1 px recouvre le filet sombre qui apparaissait entre deux en-têtes (arrondis de largeur)
+  const thBase={...tableTh({sticky:true,bg:T.card}),padding:(D.cellY+2)+"px "+PX+"px",fontWeight:500,fontSize:FZ.xs,lineHeight:1.25,whiteSpace:"normal",zIndex:10,backgroundClip:"padding-box",overflow:"hidden",verticalAlign:"middle",boxShadow:"1px 0 0 0 "+T.surfaceAlt}; // v146.21 : l'ombre de 1 px recouvre le filet sombre qui apparaissait entre deux en-têtes (arrondis de largeur)
   // Pas de cadre ni de carte ici (demandé explicitement : trop de bordures plus foncées que le
   // crème, ça faisait "bizarre") — aucun fond propre sur ce bloc, ni sur la barre d'outils, ni
   // sur l'en-tête du tableau, ni sur les lignes par défaut : tout reste au même crème que la
@@ -407,14 +407,14 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
     {phone&&<ul aria-label="Machines" style={{listStyle:"none",margin:0,padding:"0 4px",display:"grid",gap:8}}>{/* v436 (audit, B5) : une carte par machine au téléphone */}
       {rows.length===0&&<li><EmptyState compact icon="inbox" title="Aucune machine" hint="Aucune machine ne correspond aux filtres."/></li>}
       {rows.map(r=>{const meta=getPjMeta(r.pj,r),em=ETAT_META[r.etat]||ETAT_META["NOT ORDERED"],pv=progress[r.pj],done=r.etat==="SHIPPED";
-        return(<li key={r.pj}><button type="button" onClick={()=>setSel(r.pj)} aria-label={"Ouvrir la fiche de "+r.pj} style={{all:"unset",position:"relative",boxSizing:"border-box",width:"100%",cursor:"pointer",display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:"2px 10px",padding:"10px 12px",minHeight:64,borderRadius:12,background:T.card,border:"1px solid "+T.line,fontFamily:T.font}}>
+        return(<li key={r.pj}><button type="button" onClick={()=>setSel(r.pj)} aria-label={"Ouvrir la fiche de "+r.pj} style={{all:"unset",position:"relative",boxSizing:"border-box",width:"100%",cursor:"pointer",display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:"2px 10px",padding:"12px 14px",minHeight:64,borderRadius:16,background:T.card,boxShadow:T.shadowCard,fontFamily:T.font}}>
           <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}><PjPlate pj={r.pj}/><b style={{fontWeight:600,fontSize:FZ.sm,color:T.ink900,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{meta.nomProjet&&meta.nomProjet!=="—"?meta.nomProjet:r.gamme||""}</b></span>
           <b style={{fontWeight:600,fontSize:FZ.sm,color:done?T.emerald600:T.ink900,textAlign:"right",whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}>{fmtMode(r.depart?new Date(r.depart):null,df)}</b>
           <span style={{fontSize:FZ.xs,color:T.ink500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{em.label||r.etat}{pv!=null?" · "+pv+" %":""}{r.gamme?" · "+r.gamme:""}</span>
           <span style={{fontSize:FZ.xs,textAlign:"right",whiteSpace:"nowrap",fontWeight:500,color:r.drift>0?T.red600:r.drift<0?T.emerald600:T.ink500}}>{done?"expédiée":r.drift?((r.drift>0?"+":"")+r.drift+" j"):"à l'heure"}<RaiMark r={r}/></span>
         </button></li>);})}
     </ul>}
-    <div ref={boxRef} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:"calc(100dvh - 170px)",minHeight:240,padding:"0 4px",display:phone?"none":undefined}}>
+    <div ref={boxRef} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:"calc(100dvh - 170px)",minHeight:240,padding:"4px 8px 8px",background:T.card,borderRadius:20,boxShadow:T.shadowCard,display:phone?"none":undefined}}>{/* v499 : carte douce de l'accueil */}
     {/* tableLayout:"auto" (plus "fixed") : les largeurs de colonnes ci-dessous ne sont plus que des
         points de départ — le navigateur élargit automatiquement une colonne si son contenu ne
         rentre pas, au lieu de le tronquer avec "..." ("ajuster automatiquement les colonnes pour
@@ -460,7 +460,7 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
         const isSel=sel===r.pj;
         // Même fond que la page (T.surface) par défaut, plutôt qu'une carte blanche — demandé
         // explicitement pour que la liste et la page ne fassent plus qu'un seul aplat.
-        const rowBg=isSel?T.teal100:T.surface; // v162 : plus de zébrage ; liseré + teinte 7 % de la couleur d'état au survol
+        const rowBg=isSel?T.teal100:T.card; /* v499 : fond de la carte */ // v162 : plus de zébrage ; liseré + teinte 7 % de la couleur d'état au survol
         const rk=(ETAT_META[r.etat]||ETAT_META["NOT ORDERED"]).bar, tintBg=mixHex(T.surface,rk,T.mode==="dark"?.12:.07);
         const [avTint,avTintBg]=personTint(meta.chefProjet);
         return(<React.Fragment key={i}><tr className="e-hov" data-on={isSel?"1":"0"} aria-expanded={isSel} onClick={()=>setSel(sel===r.pj?null:r.pj)} onContextMenu={e=>{e.preventDefault();setRowMenu({pj:r.pj,x:e.clientX,y:e.clientY});}} style={{height:rowH,borderLeft:"4px solid "+(isSel?T.teal500:"transparent"),cursor:"pointer",background:rowBg,transition:"background var(--e-dur-micro) ease, border-color var(--e-dur-micro) ease","--e-hov-bg":tintBg}}>

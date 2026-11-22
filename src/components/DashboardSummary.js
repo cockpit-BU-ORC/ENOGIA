@@ -79,14 +79,14 @@ export function DashboardSummary({data,allData,progress,changeLog,onOpenChanges}
   // v259 (demandé : « ne pas avoir la légende Autres mais bien tout indiquer ») : toutes les valeurs, légende sur 2 colonnes au-delà de 6.
   const topOf=list=>list;
 
-  return(<div style={{paddingBottom:folded?10:16,marginBottom:folded?12:16,borderBottom:"1px solid "+T.line,fontFamily:T.font}}>
+  return(<div style={{paddingBottom:folded?4:12,marginBottom:folded?8:12,fontFamily:T.font}}>
     {/* Pas de carte ici : le bandeau est posé directement sur le fond de page (direction "Piste A"),
         séparé du reste par un simple filet. L'en-tête reste fixe, avec le contrôle d'affichage ancré à droite. */}
     <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
       {/* v283 (audit apple-design, lot 2) : une ligne de chiffres, les 4 répartitions repliées par défaut derrière « Répartitions » */}
-      <div style={{display:"flex",alignItems:"baseline",gap:"6px 16px",flexWrap:"wrap",minWidth:0}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",minWidth:0}}>
         {[[total,"machine"+(total>1?"s":""),T.ink900],...topEtats.map(x=>[x.value,x.name.toLowerCase(),T.ink900]),[shippedYTD,"expédiée"+(shippedYTD>1?"s":"")+" depuis mai",T.emerald600]].map(([n,l,c],i)=>
-          <span key={i} style={{display:"inline-flex",alignItems:"baseline",gap:6,minWidth:0}}><b style={{fontFamily:T.fontDisplay,fontSize:20,fontWeight:600,color:c,fontVariantNumeric:"tabular-nums"}}><AnimatedNumber count value={n}/></b><span style={{fontSize:FZ.sm,color:T.ink500}}>{l}</span></span>)}
+          <span key={i} style={{display:"inline-flex",alignItems:"center",gap:8,minWidth:0,height:36,padding:"0 14px",borderRadius:999,background:T.card,boxShadow:T.shadowCard}}><b style={{fontFamily:T.fontDisplay,fontSize:18,fontWeight:600,color:c,fontVariantNumeric:"tabular-nums"}}><AnimatedNumber count value={n}/></b><span style={{fontSize:FZ.sm,color:T.ink700}}>{l}</span></span>)}{/* v499 : chiffres en pastilles, comme l'en-tête de l'accueil */}
         {/* v292 (demandé) : plus de « + N départs passés pas encore Expédiée » sur la Liste */}
       </div>
       <button className="e-btn e-btn-sec" onClick={toggleCollapsed} aria-expanded={!collapsed} style={{...btn("sec","md"),marginLeft:"auto",flexShrink:0}}>
