@@ -1504,4 +1504,7 @@ export const RELEASE_CATALOG = [
   { v: "490", t: "Accueil : RAI, départs et tests refaits", items: [
     ["Accueil : RAI, départs, tests", "Comptes à rebours, cases par machine, anneau d'objectif, tuiles des tests."],
   ] },
+  { v: "491", t: "Accueil : chiffres clés, testeurs et transports refaits", items: [
+    ["Accueil : chiffres, testeurs, transports", "Chiffres clés en tuiles, une tuile par testeur et par transport."],
+  ] },
 ];

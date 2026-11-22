@@ -3999,3 +3999,14 @@ Suite de la V489 (« lot suivant »). `HOME_DEFAULTS` n'est pas touché.
 - `styles.css` : `e-cell` / `eCellIn` (300 ms, `transform` et `opacity`, arrêté si l'appareil demande moins de mouvement).
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire, clair et sombre). Non vu au téléphone ni pour les autres postes.
 - Fichiers : src/components/RoleHome.js, src/styles.css.
+
+## V491 — Accueil : chiffres clés, testeurs et transports
+
+Suite des V489-V490 (« lot suivant »). `HOME_DEFAULTS` n'est pas touché.
+
+- `HomeView.js` : `Kpi` devient une tuile (rayon 20, `T.shadowCard`, soulèvement `e-lift`) avec une icône ronde teintée de sa couleur (`icon`, `color`), chiffre compté, libellé, précision ; la rangée `kpiEl` n'est plus une bande mais une grille de tuiles (16 px d'écart).
+- `RoleHome.js` :
+  - **Au banc et cette semaine** : une tuile par testeur ; état en second signe (point or « au banc », gris « arrive le … », vert « libre ») ; au banc, une barre découpée test par test (vert réussi, rouge échec) et « N / M tests · j N / M » ; sinon le nom de la machine qui arrive ou « rien de prévu cette semaine ».
+  - **Demandes de transport** (`TransportTrack`) : chaque demande dans une tuile à contour (rayon 14), fond plus soutenu quand elle est dépliée ; plus de filet entre les lignes.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire, clair et sombre) ; la galerie n'a pas de testeur au banc aujourd'hui : l'état « au banc » du cadran n'est pas vu.
+- Fichiers : src/components/HomeView.js, src/components/RoleHome.js.

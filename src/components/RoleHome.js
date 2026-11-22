@@ -143,12 +143,12 @@ function TransportTrack({ x, first, wide, when, gap, onOpenPj }) {
     {gap && <span style={{ display: "block", color: gap.tone === "late" ? T.amber600 : T.emerald600 }}>{gap.t}</span>}</span>;
   const cells = [["Mode", MODE_LABEL[v.mode] + (x.modeEst ? " (estimé)" : "")], ["Transporteur", x.transporteur || "à choisir"], ["Colis", [x.colis, x.cond].filter(Boolean).join(" · ") || "—"], ["Poids total", weightTxt(x.poids) || "—"], ["Incoterm", x.incoterm || "—"], ["Demandeur", x.demandeur || "—"]];
   const th = { ...tableTh(), padding: "4px 8px" }, /* v457 (briques, lot 3) : en-tête commun */ td = { padding: "6px 8px", borderBottom: "1px solid " + T.line, fontSize: 13, fontVariantNumeric: "tabular-nums" };
-  return <div style={{ borderTop: first ? "none" : "1px solid " + T.line }}>
+  return <div style={{ marginTop: first ? 0 : 6, borderRadius: 14, background: open ? T.surfaceAlt : "transparent", boxShadow: open ? "none" : "inset 0 0 0 1px " + T.line }}> {/* v491 : une tuile par demande */}
     <button type="button" className="enogia-homeline" aria-expanded={open} onClick={() => setOpen(o => !o)} title={(x.name || "") + " · détail"}
-      style={{ all: "unset", position: "relative", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "grid", gridTemplateColumns: wide ? "minmax(0, 1fr) 380px 170px" : "minmax(0, 1fr) auto", gap: wide ? 14 : "6px 10px", alignItems: "center", padding: "10px 6px", borderRadius: 8, color: T.ink900, fontFamily: T.font }}>
+      style={{ all: "unset", position: "relative", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "grid", gridTemplateColumns: wide ? "minmax(0, 1fr) 380px 170px" : "minmax(0, 1fr) auto", gap: wide ? 14 : "6px 10px", alignItems: "center", padding: "10px 12px", borderRadius: 14, color: T.ink900, fontFamily: T.font }}>
       {who}{wide ? <><TrackSteps x={x} />{date}</> : <>{date}<span style={{ gridColumn: "1 / -1" }}><TrackSteps x={x} /></span></>}
     </button>
-    {open && <div className="enogia-cl-in" style={{ padding: "2px 6px 14px" }}>
+    {open && <div className="enogia-cl-in" style={{ padding: "2px 12px 14px" }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>{cells.map(([k, val]) => <div key={k} style={{ borderTop: "1px solid " + T.line, paddingTop: 6 }}><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>{k}</span><b style={{ fontWeight: 500, fontSize: 13 }}>{val}</b></div>)}</div>
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 10 }}><thead><tr><th style={th}><span className="enogia-sr">Étape</span></th><th style={th}>Souhaité</th><th style={th}>Prévu</th><th style={th}>Réel</th></tr></thead>
         <tbody><tr><td style={td}>Enlèvement</td><td style={td}>{TFMT(x.enlSouhaitee)}</td><td style={td}>{TFMT(x.enlPrevue)}</td><td style={td}>{TFMT(x.enlReelle)}</td></tr>
@@ -631,15 +631,17 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
     const L = TS.map(t => { const mine = open.filter(r => r.tests && planOf(testsDoc, r.pj).assign.some(a => a.tid === t.id)), eff = r => effRange(planOf(testsDoc, r.pj).assign.find(a => a.tid === t.id), r);
       const now = mine.find(r => { const e = eff(r); return e.from <= today && e.to >= today; }), next = mine.filter(r => eff(r).from > today && eff(r).from <= wEnd).sort((a, b) => eff(a).from.localeCompare(eff(b).from))[0];
       return { t, now, next, e: now ? eff(now) : next ? eff(next) : null }; }).sort((a, b) => (!!b.now - !!a.now) || (!!b.next - !!a.next));
+    // v491 : une tuile par testeur — au banc : plaque, barre test par test et « jour N / M » ; sinon la prochaine arrivée ou « libre »
     return sec("equipe", "Au banc et cette semaine", S.tests.ring, <><Head title="Au banc et cette semaine" sub={nowTest.length + " machine" + (nowTest.length > 1 ? "s" : "") + " au banc aujourd'hui"} count={L.filter(x => x.now).length} />
-      {L.length === 0 ? empty("manager", "Aucun testeur enregistré", "Les testeurs se règlent dans la page Tests.") : L.slice(0, 6).map(({ t, now, next, e }, i) => { const r = now || next, q = r ? prog(r) : null;
-        return <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40, borderTop: i === 0 ? "none" : "1px solid " + T.line, padding: "6px 2px" }}>
-          <Face name={t.name} /><b style={{ fontWeight: 500, fontSize: 13, width: 110, flexShrink: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</b>
+      {L.length === 0 ? empty("manager", "Aucun testeur enregistré", "Les testeurs se règlent dans la page Tests.") : <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{L.slice(0, 6).map(({ t, now, next, e }) => { const r = now || next, q = r ? prog(r) : null;
+        return <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 48, padding: "6px 10px", borderRadius: 12, background: now ? T.surfaceAlt : "transparent", boxShadow: now ? "none" : "inset 0 0 0 1px " + T.line }}>
+          <Face name={t.name} size={30} /><span style={{ display: "flex", flexDirection: "column", width: 112, flexShrink: 0, minWidth: 0 }}><b style={{ fontWeight: 500, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</b>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: now ? T.ink900 : T.ink500 }}><i aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 99, background: now ? T.amber500 : next ? T.ink300 : T.emerald600 }} />{now ? "au banc" : next ? "arrive le " + fmtD(e.from) : "libre"}</span></span>
           {r ? <><button type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} aria-label={"Ouvrir " + r.pj} style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={r.pj} /></button>
-            {now ? <><span aria-hidden="true" style={{ flex: 1, minWidth: 40, height: 6, borderRadius: 3, background: T.surfaceAlt, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: (q && q.total ? q.done / q.total * 100 : 0) + "%", background: S.tests.ring }} /></span>
-              <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{q ? q.done + " / " + q.total : ""} · j {workDays(e.from, today)} / {workDays(e.from, e.to)}</span></>
-              : <span style={{ fontSize: 12, color: T.ink500, marginLeft: "auto" }}>au banc le {fmtD(e.from)}</span>}</>
-            : <span style={{ fontSize: 12, color: T.ink500 }}>libre cette semaine</span>}</div>; })}</>); } };
+            {now ? <><span aria-hidden="true" style={{ flex: 1, minWidth: 40, display: "flex", gap: 2, height: 8 }}>{Array.from({ length: Math.max(1, (q && q.total) || 1) }, (_, k) => <i key={k} style={{ flex: 1, borderRadius: 2, background: q && k < q.done - (q.ko || 0) ? T.emerald600 : q && k < q.done ? T.red500 : T.card }} />)}</span>
+              <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{q ? q.done + " / " + q.total + " tests" : ""} · j {workDays(e.from, today)} / {workDays(e.from, e.to)}</span></>
+              : <span style={{ fontSize: 12, color: T.ink500, marginLeft: "auto" }}>{nomOf(r) || ""}</span>}</>
+            : <span style={{ fontSize: 12, color: T.ink500, marginLeft: "auto" }}>rien de prévu cette semaine</span>}</div>; })}</div>}</>); } };
   W.surveiller = { label: "À surveiller", span: 6, sizes: ["m", "xl"], render: z => { const lateM = open.filter(r => r.drift > 0).sort((a, b) => b.drift - a.drift);
     const waitT = transportList(transports, role === "cdp" ? scope : null).open.filter(x => stepOf(x.status).tone === "bad");
     const items = [...lateM.map(r => ({ k: "l" + r.pj, who: (chefsOf(getPjMeta(r.pj, r)).filter(c => c && c !== "—")[0]) || "", pj: r.pj, d: r.drift, txt: "sur l'initial · " + ((ETAT_META[r.etat] || {}).label || r.etat), bad: r.drift > 10 })),

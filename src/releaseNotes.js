@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v491",
+    date: "2026-11-22",
+    title: "V491 : Accueil : chiffres clés, testeurs et transports refaits",
+    items: [
+      { t: "Accueil", d: "Les chiffres clés deviennent quatre tuiles séparées, chacune avec son icône. « Au banc et cette semaine » montre une tuile par testeur : au banc, la barre test par test et le jour en cours ; sinon sa prochaine arrivée ou « libre ». Chaque demande de transport est dans sa propre tuile." },
+    ],
+  },
+  {
     id: "2026-11-v490",
     date: "2026-11-22",
     title: "V490 : Accueil : RAI, départs et tests refaits",
