@@ -3961,3 +3961,14 @@ Demandé : « enlève le halo qui ne prend pas toute la page (sauf si tu veux le
 - `scripts/gen-icons.js` : graisse pleine pour `truck`, `plane`, `boat` ; `iconPaths.js` régénéré.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair) : en-tête et cadran des transports. Non vu en sombre ni au téléphone.
 - Fichiers : src/components/HomeView.js, RoleHome.js, src/styles.css, scripts/gen-icons.js, src/iconPaths.js.
+
+## V488 — Fond aux halos sur toutes les pages
+
+Demandé : « le fond est bien (mettre plus léger) et le mettre sur toutes les pages ».
+
+- `pageBackdrop.js` : `halosStyle()` — quatre dégradés ronds aux coins de la fenêtre (or, accent), à 8 % (ex-13 %), peints dans le fond de la coquille du site (`background-attachment: fixed`). Pas de calque, pas de flou, pas d'animation : aucun effet sur l'empilement des fenêtres, et plus de dérive continue.
+- `App.js` : la coquille (`enogia-shell`) prend `halosStyle()` à la place du fond uni ; le papier millimétré et le motif de `<main>` restent par-dessus.
+- `HomeView.js`, `styles.css` : le calque `e-home-halos` de l'accueil et ses règles sont retirés (`eHomeDrift` compris).
+- `DemoGallery.js` : même fond dans la galerie.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair et sombre). Non vu au téléphone ; sur iPhone, le fond fixe peut suivre la page au lieu de la fenêtre.
+- Fichiers : src/pageBackdrop.js, src/App.js, src/components/HomeView.js, src/styles.css, src/demo/DemoGallery.js.

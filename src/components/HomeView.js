@@ -223,8 +223,7 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   const layouts = (profiles && profiles.homeLayouts) || {};
 
   return (
-    <div className="e-home" style={{ fontFamily: T.font, maxWidth: 1600, margin: "0 auto", position: "relative", "--halo-a": T.amber500, "--halo-b": T.accent }}>
-      <div aria-hidden="true" className="e-home-halos"><i /><i /><i /><i /></div>
+    <div className="e-home" style={{ fontFamily: T.font, maxWidth: 1600, margin: "0 auto" }}>
       {/* v483 (« la structure » de l'accueil d'abord) : une ossature en trois temps — l'en-tête (date, bonjour, la phrase du jour), les outils
           du propriétaire dans la barre du haut (plus de ligne d'outils dans la page), puis les cadrans ; page limitée à 1600 px de large */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>

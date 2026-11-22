@@ -1495,4 +1495,7 @@ export const RELEASE_CATALOG = [
   { v: "487", t: "Accueil : halos aux quatre coins, reflets retirés, véhicules refaits", items: [
     ["Accueil : halos et véhicules", "Halos pâles aux quatre coins, reflets retirés, véhicules des transports en pastilles."],
   ] },
+  { v: "488", t: "Fond aux halos, plus léger, sur toutes les pages", items: [
+    ["Fond aux halos partout", "Halos plus pâles aux quatre coins, sur toutes les pages."],
+  ] },
 ];

@@ -4,6 +4,7 @@
 // Les mêmes pages sont rendues par src/demo/pages.test.js (npm run check:pages) à chaque série de tests.
 import React, { Suspense, useState } from "react";
 import { T, setThemeMode } from "../theme";
+import { halosStyle } from "../pageBackdrop";
 import { MentionCtx } from "../mentionContext";
 import { setPjMetaOverrides } from "../pjMeta";
 import { DEMO_PAGES, MachinesDemo } from "./demoPages";
@@ -26,7 +27,7 @@ export default function DemoGallery() {
   const width = (WIDTHS.find(x => x[0] === w) || WIDTHS[2])[2];
   const btn = on => ({ minHeight: 28, padding: "0 10px", borderRadius: 8, border: "1px solid " + (on ? T.ink900 : T.line), background: on ? T.ink900 : T.card, color: on ? T.card : T.ink700, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: T.font });
   return (<MentionCtx.Provider value={ctx}>
-    <div data-demo-page={P.id} style={{ minHeight: "100vh", background: T.surface, color: T.ink900, fontFamily: T.font }}>
+    <div data-demo-page={P.id} style={{ minHeight: "100vh", ...halosStyle(), color: T.ink900, fontFamily: T.font }}>
       <div role="toolbar" aria-label="Galerie de démonstration" style={{ position: "sticky", top: 0, zIndex: 50, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", padding: "8px 12px", background: T.card, borderBottom: "1px solid " + T.line }}>
         {/* v468 (demandé : « réduire la galerie ») : une ligne — liste déroulante des pages et flèches, à la place des 50 boutons */}
         <b style={{ fontSize: 13, marginRight: 4 }}>Galerie</b>
@@ -48,7 +49,7 @@ export default function DemoGallery() {
           <span className="enogia-bar-right" style={{ marginLeft: "auto", fontSize: 13, color: T.ink500 }}>⌕ · cloche · nom</span>
         </div>
       </div>
-      <div style={{ width, maxWidth: "100%", margin: "0 auto", padding: "12px 16px 16px", boxSizing: "border-box", background: T.surface }}>
+      <div style={{ width, maxWidth: "100%", margin: "0 auto", padding: "12px 16px 16px", boxSizing: "border-box" }}>
         <Suspense fallback={<div>Chargement…</div>}><MachinesDemo><P.Render key={P.id + dark} /></MachinesDemo></Suspense>
       </div>
     </div>

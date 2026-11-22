@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v488",
+    date: "2026-11-22",
+    title: "V488 : Fond aux halos, plus léger, sur toutes les pages",
+    items: [
+      { t: "Site", d: "Les halos de couleur aux quatre coins, jusqu'ici réservés à l'accueil, sont plus pâles et forment maintenant le fond de toutes les pages." },
+    ],
+  },
+  {
     id: "2026-11-v487",
     date: "2026-11-22",
     title: "V487 : Accueil : halos aux quatre coins, reflets retirés, véhicules refaits",

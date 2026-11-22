@@ -1158,18 +1158,8 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 }
 .e-wg-edit .e-wg-cell { animation: none; }
 @media (prefers-reduced-motion: reduce) { .e-home-pulse { animation: none !important; } .e-home .e-wg-cell { animation: none; } .e-home .e-wg-body > section, .e-home .e-lift { transition: none; transform: none !important; } }
-/* v486 / v487 (accueil) : quatre halos très pâles aux coins de la fenêtre, qui dérivent à peine (v487 : « enlève le halo qui ne prend pas
-   toute la page », « le reflet est de trop » — plus de reflet sur les cadrans ni sur la carte du prochain départ) ; le camion du prochain
-   départ roule jusqu'à l'étape en cours ; transform et opacity seulement ; tout s'arrête si l'appareil demande moins de mouvement */
-.e-home > *:not(.e-home-halos) { position: relative; z-index: 1; }
-.e-home-halos { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-.e-home-halos i { position: absolute; width: 46vw; height: 46vw; min-width: 420px; min-height: 420px; border-radius: 50%; filter: blur(110px); opacity: .13; animation: eHomeDrift 40s ease-in-out infinite alternate; }
-.e-home-halos i:nth-child(1) { left: -18vw; top: -22vw; background: var(--halo-a); }
-.e-home-halos i:nth-child(2) { right: -18vw; top: -24vw; background: var(--halo-b); animation-delay: -12s; }
-.e-home-halos i:nth-child(3) { left: -20vw; bottom: -26vw; background: var(--halo-b); animation-delay: -24s; }
-.e-home-halos i:nth-child(4) { right: -18vw; bottom: -24vw; background: var(--halo-a); animation-delay: -32s; }
-@keyframes eHomeDrift { to { transform: translate(3vw, 2vw) scale(1.08); } }
+/* v486 (accueil) : le camion du prochain départ roule jusqu à l étape en cours (transform seulement). v488 : les halos de coin sont
+   désormais dans le fond du site (halosStyle, pageBackdrop.js), sans animation ; plus aucun reflet (v487) */
 .e-truck { transform: translateX(var(--tx)); animation: eTruck 1.5s var(--e-ease) .45s backwards; }
 @keyframes eTruck { from { transform: translateX(0); } }
-@media (prefers-reduced-motion: reduce) { .e-home-halos i, .e-truck { animation: none !important; } }
-@media (prefers-reduced-transparency: reduce) { .e-home-halos { display: none; } }
+@media (prefers-reduced-motion: reduce) { .e-truck { animation: none !important; } }

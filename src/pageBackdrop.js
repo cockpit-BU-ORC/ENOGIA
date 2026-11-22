@@ -53,3 +53,10 @@ export function backdropStyle(view) {
     "--enogia-grid": svg("gridT" + color, grid(0.75), 160, 160, color),
   };
 }
+
+// v488 (« le fond est bien, plus léger, sur toutes les pages ») : quatre halos très pâles aux coins de la fenêtre, peints dans le fond
+// de la coquille du site (fixes, sans calque ni animation : aucun effet sur l'empilement des fenêtres)
+export function halosStyle() {
+  const h = (at, c) => "radial-gradient(max(36vw, 380px) max(36vw, 380px) at " + at + ", color-mix(in srgb, " + c + " 8%, transparent), transparent 72%)";
+  return { backgroundColor: T.surface, backgroundImage: [h("0 0", T.amber500), h("100% 0", T.accent), h("0 100%", T.accent), h("100% 100%", T.amber500)].join(", "), backgroundRepeat: "no-repeat", backgroundAttachment: "fixed" };
+}
