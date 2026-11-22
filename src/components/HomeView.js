@@ -39,6 +39,10 @@ const loadPrefs = email => { try { return JSON.parse(localStorage.getItem(prefKe
 
 // v485 : icône de tête d'un cadran, d'après son titre (la première règle qui correspond)
 const HEAD_IC = [[/demande|attend|traiter/i, "navDemandes"], [/direct/i, "bell"], [/journ|semaine|jalon/i, "calendar"], [/banc|test|fiche|résultat/i, "navTests"], [/surveiller|retard|alerte/i, "warning"], [/RAI/, "check"], [/transport|arrivée|départ/i, "truck"], [/charge|KPI|chiffre/i, "navPilotage"], [/turbine/i, "navTurbines"], [/cash|encaiss|facture/i, "euro"], [/SAV|ticket|intervention/i, "navSav"], [/commande|achat/i, "navAchats"], [/mention/i, "at"], [/PJ|projet|machine|montage|équipe/i, "navProjets"]];
+// v486 : le reflet d'un cadran suit la souris (variables --mx / --my posées sur le cadran survolé, remises hors champ à la sortie)
+const SPOT = ".e-wg-body > section, .e-lift";
+const spot = e => { const c = e.target.closest && e.target.closest(SPOT); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); };
+const unspot = e => { const c = e.target.closest && e.target.closest(SPOT); if (c && !c.contains(e.relatedTarget)) { c.style.setProperty("--mx", "-400px"); c.style.setProperty("--my", "-400px"); } };
 export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcPjs, transports: transportsAll, produit, data, comments, myEmail, myName, people, unseenChanges, lastImport, onOpenPj, onGo, pinOk, testsDoc, profiles, owner, cash, turbineDoc, onOpenCash, prodDoc, canProdTurb, plan, closurePeriods, productionExclusions, saveHomeLayout }) {
   // v392 (demandé : « les widgets doivent prendre en compte les PJ des chefs de projet ») : sur l'accueil d'un chef de projet, toutes les données
   // (chiffres clés, départs, parcours, widgets, Cash in) sont limitées à ses PJ — en cours et expédiés ; les autres accueils gardent tout le parc.
@@ -119,7 +123,7 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   // v169 (maquette validée) : cartes plates — bordure fine, pas d'ombre (l'ombre est réservée à ce qui flotte), liseré de 4 px conservé.
   const card = { background: T.card, borderRadius: 20, border: "none", boxShadow: T.shadowCard, padding: "18px 20px", minWidth: 0, boxSizing: "border-box" };
   const S = stageSoft(), H = stripeHues(), A = alertSoft();
-  const cardS = color => ({ ...card, background: "linear-gradient(" + color + "," + color + ") 20px 0 / 36px 4px no-repeat, radial-gradient(280px 150px at 0 0, color-mix(in srgb, " + color + " 14%, transparent), transparent 72%), " + T.card, paddingTop: 22 }); // v418 : teinte pâle de l'étape (accueil plus vivant)
+  const cardS = color => ({ ...card, background: "linear-gradient(" + color + "," + color + ") 20px 0 / 36px 4px no-repeat, radial-gradient(260px circle at var(--mx, -400px) var(--my, -400px), color-mix(in srgb, " + color + " 20%, transparent), transparent 65%), radial-gradient(280px 150px at 0 0, color-mix(in srgb, " + color + " 14%, transparent), transparent 72%), " + T.card, paddingTop: 22 }); // v418 : teinte pâle de l'étape (accueil plus vivant)
   const grey = { fontSize: FZ.xs, color: T.ink500 };
   const link = { border: "none", background: "transparent", color: T.accentInk /* v285 : 3,2:1 → ≥ 4,5:1 */, fontWeight: 600, fontSize: FZ.sm, cursor: "pointer", padding: "4px 0", minHeight: 24, display: "inline-flex", alignItems: "center", gap: 6, fontFamily: T.font };
   const etatOf = useMemo(() => { const m = new Map(); rows.forEach(r => m.set(r.pj, r.etat)); return m; }, [rows]);
@@ -223,7 +227,8 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
   const layouts = (profiles && profiles.homeLayouts) || {};
 
   return (
-    <div className="e-home" style={{ fontFamily: T.font, maxWidth: 1600, margin: "0 auto" }}>
+    <div className="e-home" onPointerMove={spot} onPointerOut={unspot} style={{ fontFamily: T.font, maxWidth: 1600, margin: "0 auto", position: "relative", "--halo-a": T.amber500, "--halo-b": T.accent }}>
+      <div aria-hidden="true" className="e-home-halos"><i /><i /></div>
       {/* v483 (« la structure » de l'accueil d'abord) : une ossature en trois temps — l'en-tête (date, bonjour, la phrase du jour), les outils
           du propriétaire dans la barre du haut (plus de ligne d'outils dans la page), puis les cadrans ; page limitée à 1600 px de large */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>

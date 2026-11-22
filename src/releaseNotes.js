@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v486",
+    date: "2026-11-22",
+    title: "V486 : Accueil : halos, reflets et un camion qui roule",
+    items: [
+      { t: "Accueil", d: "L'accueil prend vie : deux halos de couleur dérivent derrière l'en-tête, un reflet à la couleur du cadran suit la souris, un camion roule jusqu'à l'étape en cours sur la carte du prochain départ, et un reflet balaie cette carte à l'ouverture et au survol." },
+    ],
+  },
+  {
     id: "2026-11-v485",
     date: "2026-11-22",
     title: "V485 : Accueil : plus affirmé",

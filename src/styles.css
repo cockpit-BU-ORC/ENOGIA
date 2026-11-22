@@ -1158,3 +1158,20 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 }
 .e-wg-edit .e-wg-cell { animation: none; }
 @media (prefers-reduced-motion: reduce) { .e-home-pulse { animation: none !important; } .e-home .e-wg-cell { animation: none; } .e-home .e-wg-body > section, .e-home .e-lift { transition: none; transform: none !important; } }
+/* v486 (accueil, « pousse encore ») : halos qui dérivent derrière l'en-tête, camion qui roule jusqu'à l'étape en cours, reflet qui balaie
+   la carte du prochain départ ; transform et opacity seulement ; tout s'arrête si l'appareil demande moins de mouvement */
+.e-home > *:not(.e-home-halos) { position: relative; z-index: 1; }
+.e-home-halos { position: absolute; left: 0; right: 0; top: -40px; height: 460px; overflow: hidden; pointer-events: none; z-index: 0; }
+.e-home-halos i { position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(90px); opacity: .22; animation: eHomeDrift 28s ease-in-out infinite alternate; }
+.e-home-halos i:first-child { left: -140px; top: -300px; background: var(--halo-a); }
+.e-home-halos i:last-child { right: -100px; top: -330px; background: var(--halo-b); animation-duration: 36s; animation-delay: -9s; }
+@keyframes eHomeDrift { to { transform: translate(120px, 60px) scale(1.15); } }
+.e-truck { transform: translateX(var(--tx)); animation: eTruck 1.5s var(--e-ease) .45s backwards; }
+@keyframes eTruck { from { transform: translateX(0); } }
+.e-sheen { position: relative; overflow: hidden; }
+.e-sheen::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .16), transparent); transform: translateX(-120%) skewX(-12deg); animation: eSheen 1.3s var(--e-ease) .9s 1 both; }
+@media (hover: hover) { .e-sheen:hover::after { animation: eSheen2 1.1s var(--e-ease) 1 both; } }
+@keyframes eSheen { to { transform: translateX(320%) skewX(-12deg); } }
+@keyframes eSheen2 { from { transform: translateX(-120%) skewX(-12deg); } to { transform: translateX(320%) skewX(-12deg); } }
+@media (prefers-reduced-motion: reduce) { .e-home-halos i, .e-truck, .e-sheen::after { animation: none !important; } .e-sheen::after { display: none; } }
+@media (prefers-reduced-transparency: reduce) { .e-home-halos { display: none; } }

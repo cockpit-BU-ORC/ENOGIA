@@ -1489,4 +1489,7 @@ export const RELEASE_CATALOG = [
   { v: "485", t: "Accueil : plus affirmé", items: [
     ["Accueil : plus affirmé", "Bonjour en grand, chiffres en pastilles, icônes de cadran, halos, entrée plus marquée."],
   ] },
+  { v: "486", t: "Accueil : halos, reflets et un camion qui roule", items: [
+    ["Accueil : halos et reflets", "Halos qui dérivent, reflet qui suit la souris, camion vers l'étape en cours."],
+  ] },
 ];

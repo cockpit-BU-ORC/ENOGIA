@@ -3938,3 +3938,15 @@ Demandé : « encore trop sage ».
 - Exceptions assumées, pour l'accueil et à la demande de Gabriel : une animation continue hors écran de connexion (l'étape en cours qui bat) et une entrée de plus de 300 ms (règles V450 et V353).
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire et testeur, clair). Non vu en sombre ni au téléphone.
 - Fichiers : src/components/HomeView.js, RoleHome.js, src/styles.css.
+
+## V486 — Accueil : halos, reflets, camion
+
+Demandé : « pousse encore ».
+
+- `HomeView.js` : deux halos (or et accent) derrière l'en-tête (`e-home-halos`), qui dérivent lentement ; `cardS` reçoit une couche de reflet à la couleur du cadran, placée par les variables `--mx` / `--my` que `spot` / `unspot` posent sur le cadran survolé.
+- `RoleHome.js`, carte du prochain départ : un camion roule de l'arrivée jusqu'à l'étape en cours à l'ouverture (`e-truck`) ; un reflet balaie la carte une fois à l'ouverture, puis au survol (`e-sheen`).
+- `styles.css` : `eHomeDrift`, `eTruck`, `eSheen` ; `transform` et `opacity` seulement ; tout s'arrête si l'appareil demande moins de mouvement ; les halos disparaissent si l'appareil demande moins de transparence.
+- Exceptions assumées, pour l'accueil et à la demande de Gabriel : animations continues (halos) et dégradés décoratifs, que les règles du site réservent ailleurs à l'écran de connexion.
+- À surveiller sur un poste ancien : le flou des halos (90 px) ; à retirer s'il fait ramer la page.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire, clair), reflet au survol compris. Non vu en sombre ni au téléphone.
+- Fichiers : src/components/HomeView.js, RoleHome.js, src/styles.css.

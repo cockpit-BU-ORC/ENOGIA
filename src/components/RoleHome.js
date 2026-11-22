@@ -314,7 +314,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
           : L.slice(0, 4).map((x, i) => <Row key={x.key} first={i === 0} pj={x.pj} pill={x.due && x.due < t ? <Pill tone="bad">En retard</Pill> : x.src === "rai" ? <Pill>RAI</Pill> : undefined} main={x.text} right={x.due ? fmtD(x.due) : ""} />)}
         {L.length > 0 && more(L.length > 4 ? "Voir les " + L.length + " demandes" : "Ouvrir les demandes", () => onGo && onGo("demandes"))}
       </div>
-      <div className="e-lift" style={{ flex: "2 1 320px", minWidth: 0, borderRadius: 20, padding: "20px 22px", background: "radial-gradient(300px 180px at 100% 0, color-mix(in srgb, " + T.amber500 + " 30%, transparent), transparent 70%), radial-gradient(260px 200px at 0 100%, color-mix(in srgb, " + T.accent + " 26%, transparent), transparent 70%), " + T.ink900, color: on, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="e-lift e-sheen" style={{ flex: "2 1 320px", minWidth: 0, borderRadius: 20, padding: "20px 22px", background: "radial-gradient(300px 180px at 100% 0, color-mix(in srgb, " + T.amber500 + " 30%, transparent), transparent 70%), radial-gradient(260px 200px at 0 100%, color-mix(in srgb, " + T.accent + " 26%, transparent), transparent 70%), " + T.ink900, color: on, display: "flex", flexDirection: "column", gap: 8 }}>
         <span style={{ fontSize: FZ.xs, fontWeight: 500, color: dim }}>Prochain départ</span>
         {!r ? <span style={{ fontSize: FZ.sm, color: dim }}>Aucun départ prévu dans l'année</span> : <>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -323,7 +323,8 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
             <span style={{ fontFamily: T.fontDisplay, fontSize: days <= 0 ? 40 : 64, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{days <= 0 ? "Aujourd'hui" : <AnimatedNumber value={days} count />}</span>
             {days > 0 && <span style={{ fontSize: FZ.sm, color: dim }}>{days > 1 ? "jours" : "jour"} · le {fmtD(r.depart)}{r.gamme ? " · " + r.gamme : ""}</span>}</div>
-          <div role="img" aria-label={"Étape en cours : " + STG[cur][0]} style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, marginTop: "auto", paddingTop: 12 }}>
+          <div aria-hidden="true" className="e-truck" style={{ "--tx": ((cur + .5) / 5 * 100) + "%", height: 24, marginTop: "auto", paddingTop: 10 }}><span style={{ display: "inline-block", marginLeft: -12, color: T.amber500 }}><NavIcon name="truck" size={24} /></span></div>
+          <div role="img" aria-label={"Étape en cours : " + STG[cur][0]} style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, paddingTop: 2 }}>
             {STG.map(([l], i) => <div key={l} style={{ minWidth: 0 }}>
               <div className={"enogia-bar-fill" + (i === cur ? " e-home-pulse" : "")} style={{ height: 6, borderRadius: 3, background: i < cur ? on : i === cur ? T.amber500 : rule, transformOrigin: "left" }} />
               <div style={{ fontSize: 12, marginTop: 6, color: i === cur ? on : dim, fontWeight: i === cur ? 600 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l}</div></div>)}
