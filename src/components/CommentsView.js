@@ -68,8 +68,8 @@ export function CommentsView({ data, comments, addComment, addCommentMulti, dele
   }, [sel, curLast, seenKey]);
 
   const pick = pj => { setSel(pj); if (narrow) setShowList(false); };
-  const listCol = (<section aria-label="Machines" style={{ display: "flex", flexDirection: "column", minHeight: 0, background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
-    <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 8, borderBottom: "1px solid " + T.line }}>
+  const listCol = (<section aria-label="Machines" style={{ display: "flex", flexDirection: "column", minHeight: 0, background: T.card, boxShadow: T.shadowCard, borderRadius: 20, overflow: "hidden" }}>
+    <div style={{ padding: "14px 14px 8px", display: "flex", flexDirection: "column", gap: 8 }}>
       <Segmented label="Filtrer les fils" value={eff} onChange={setFilter} options={[
         ["at", <span key="a">À répondre <Count n={n.at} bad /></span>],
         ["mine", <span key="m">Mes PJ <Count n={n.mine} /></span>],
@@ -77,10 +77,10 @@ export function CommentsView({ data, comments, addComment, addCommentMulti, dele
       <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un PJ, un client, un texte…" aria-label="Rechercher un fil"
         style={{ width: "100%", boxSizing: "border-box", minHeight: 32, padding: "0 10px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font }} />
     </div>
-    <div style={{ overflowY: "auto", flex: 1 }}>
+    <div style={{ overflowY: "auto", flex: 1, padding: "0 8px 8px", display: "flex", flexDirection: "column", gap: 2 }}>
       {shown.map(t => { const m = metaOf[t.pj] || {}, on = t.pj === sel;
         return <button key={t.pj} type="button" onClick={() => pick(t.pj)} aria-current={on ? "true" : undefined} className="e-hov" data-on={on ? "1" : "0"}
-          style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: "2px 8px", alignItems: "center", width: "100%", textAlign: "left", padding: "10px 12px", border: "none", borderBottom: "1px solid " + T.line, borderLeft: "3px solid " + (on ? T.accent : "transparent"), background: on ? T.surfaceAlt : "transparent", cursor: "pointer", fontFamily: T.font, color: T.ink900, "--e-hov-bg": T.surface }}>
+          style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: "2px 8px", alignItems: "center", width: "100%", textAlign: "left", padding: "10px 12px", border: "none", borderRadius: 12, background: on ? T.surfaceAlt : "transparent", cursor: "pointer", fontFamily: T.font, color: T.ink900, "--e-hov-bg": T.surface }}>
           <PjPlate pj={t.pj} />
           <span style={{ fontSize: FZ.sm, fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.nomProjet || ""}</span>
           <span style={{ fontSize: FZ.xs, color: T.ink500, whiteSpace: "nowrap" }}>{t.last ? relTime(t.last.date) : ""}</span>
@@ -99,7 +99,7 @@ export function CommentsView({ data, comments, addComment, addCommentMulti, dele
   const thread = sel ? <Thread key={sel} pj={sel} meta={metaOf[sel] || {}} list={(comments || {})[sel] || []} seePrivate={seePrivate} pinOk={pinOk} me={me}
     data={data} myPjs={myPjs} seeAll={seeAll} authorName={authorName} addComment={addComment} addCommentMulti={addCommentMulti} deleteComment={deleteComment}
     resolveComment={resolveComment} openPj={openPj} onBack={narrow ? () => setShowList(true) : null} /> :
-    <div style={{ display: "grid", placeItems: "center", color: T.ink500, fontSize: FZ.sm, background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 24 }}>Choisissez une machine.</div>;
+    <div style={{ display: "grid", placeItems: "center", color: T.ink500, fontSize: FZ.sm, background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: 24 }}>Choisissez une machine.</div>;
 
   return (<div style={{ fontFamily: T.font, display: "flex", flexDirection: "column", gap: 10 }}>
     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -150,7 +150,7 @@ function Thread({ pj, meta, list, seePrivate, pinOk, me, data, myPjs, seeAll, au
   const del = async idx => { if (await askConfirm({ title: "Supprimer ce commentaire ?", message: "Il disparaît pour tout le monde.", confirmLabel: "Supprimer", danger: true })) deleteComment(pj, idx); };
 
   let lastDay = "";
-  return (<section aria-label={"Fil de " + pj} style={{ display: "flex", flexDirection: "column", minHeight: 0, background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
+  return (<section aria-label={"Fil de " + pj} style={{ display: "flex", flexDirection: "column", minHeight: 0, background: T.card, boxShadow: T.shadowCard, borderRadius: 20, overflow: "hidden" }}>
     <header style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "10px 14px", borderBottom: "1px solid " + T.line }}>
       {onBack && <Btn size="sm" onClick={onBack} aria-label="Retour à la liste">← Liste</Btn>}
       <PjPlate pj={pj} />

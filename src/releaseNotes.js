@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v500",
+    date: "2026-11-22",
+    title: "V500 : Commentaires et Modifications : la forme des cadrans de l'accueil",
+    items: [
+      { t: "Commentaires", d: "La liste des machines et le fil passent en cartes douces ; les fils de la liste n'ont plus de filet ni de liseré, le fil choisi est sur un fond doux." },
+      { t: "Modifications", d: "Le journal des publications, le résumé et le tableau passent en cartes douces ; les cinq chiffres deviennent des tuiles avec une icône, teintée quand le chiffre compte." },
+    ],
+  },
+  {
     id: "2026-11-v499",
     date: "2026-11-22",
     title: "V499 : Liste : forme de l'accueil ; police Funnel Display",

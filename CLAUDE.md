@@ -115,12 +115,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V500** : **Commentaires** et **Modifications** sur la forme de l'accueil — cartes douces, lignes sans filet ni liseré, tuiles de chiffres avec icône (`ChangesTable`).
 - **V499** : police des titres, chiffres et plaques = **Funnel Display** (Google Fonts, `T.fontDisplay`), à la place de Cabinet Grotesk ; Satoshi reste pour le texte. **Liste** : tableau en carte douce, chiffres en pastilles. Kits régénérés.
 - **V498** : **Achats / Appro** sur la forme de l'accueil — `CARD()` douce, `leadTag` (local au kit) en tête des fiches machine, cartes Cartes / Par scope en ombre ; kit Achats régénéré (à renvoyer).
 - **V497** : **Tests** (par semaine) sur la forme de l'accueil — bancs en cartes douces, `DateChip` sur les machines à suivre, `IconChip` ✓ / ✕ sur les résultats, planning des bancs en carte douce ; Demandes : `PageHead` en double retiré (App pose le titre de chaque page de `VIEWS` — ne pas en remettre dans une page).
 - **V496** : **SAV / MES** sur la forme de l'accueil — `Panel soft` / `icon` (SharedUI), tuiles de chiffres, âge du ticket et date d'intervention en tête de ligne ; étiquettes communes dans `src/components/leadChips.js` (`LeadChip`, `DateChip`, `IconChip`, `ChipUnit`, `toneOf`) ; `tbody tr` sans trait gauche par défaut.
 - **V495** : **Demandes** sur la forme de l'accueil (maquette v495 validée) — `PageHead`, `Volet` en carte douce, `DueChip` en tête de ligne, visages, « Fait » plein, croix `IconBtn`, pastilles de chiffres. Suite convenue : même forme page par page (SAV, Achats, Tests, Liste), une maquette d'abord si la page change beaucoup.
-- **V494** : galerie — l'accueil lit un Cash in fictif (`demoWeeklyCash`) et un testeur est au banc (`DEMO_TESTS.plans["PJ903-1"]`) ; cadrans DAF retouchés (Avancement des projets en vrai cadran, « paiement attendu aujourd'hui », anneau « déjà reçu ») ; Prochains départs avec la date en tête.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V494** : galerie — l'accueil lit un Cash in fictif (`demoWeeklyCash`) et un testeur est au banc (`DEMO_TESTS.plans["PJ903-1"]`) ; cadrans DAF retouchés (Avancement des projets en vrai cadran, « paiement attendu aujourd'hui », anneau « déjà reçu ») ; Prochains départs avec la date en tête.
 - **V493** : accueil — derniers cadrans (achats, SAV, DAF, turbines, autres personnes) sur la forme commune `LeadRow` + repère en tête ; `line()` ouvre la page SAV / Achats ; barres des turbines `e-seg`. Tous les cadrans des vues par défaut sont repris (V489-V493) ; cadrans DAF non vus (pas de Cash in dans la galerie).
 - **V492** : accueil — cadrans **chef de projet**, **testeur** et **chef d'atelier** sur la forme de la direction : `LeadRow` + `DateChip` / `IconChip` / `LeadChip` (`col`, teinte `ink`), `StageMini` (mini-frise de l'étape) ; `Row` de `HomeView.js` sans filet. Restent : achats, SAV, DAF, turbines et cadrans du catalogue hors vues par défaut.
 - **V491** : accueil — **chiffres clés** en quatre tuiles à icône ronde (`Kpi` de `HomeView.js`, `icon`, `color`), **Au banc et cette semaine** en une tuile par testeur (barre test par test, « j N / M »), **Demandes de transport** en tuiles (`TransportTrack`). Restent : cadrans propres aux autres postes (testeur, atelier, chef de projet, achats, SAV, DAF).

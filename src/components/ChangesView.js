@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { T, FZ, stripeBg } from "../theme";
+import { T, FZ } from "../theme";
 import { ChangesTable } from "./ChangesTable";
 
 // ── Onglet « Modifications » : synthèse de ce qui a bougé entre l'ancienne et la nouvelle version du planning ──
@@ -28,7 +28,7 @@ function sentenceOf(e) {
 
 export function ChangesView({ entries, onOpenPj }) {
   const [id, setId] = useState(null); const [q, setQ] = useState("");
-  const card = { background: stripeBg(T.teal500, T.card, 4), border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" };
+  const card = { background: T.card, boxShadow: T.shadowCard, borderRadius: 20, overflow: "hidden" }; // v500 : carte douce de l'accueil
   const title = <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
     <span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500, color: T.accentInk }}>Journal des publications</span>
     <span style={{ fontSize: FZ.sm, color: T.ink500 }}>Ce qui a bougé entre l'ancienne version et la nouvelle, à chaque publication du Planificateur</span>
@@ -45,10 +45,10 @@ export function ChangesView({ entries, onOpenPj }) {
   return (<div>
     {title}
     <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
-      <nav aria-label="Publications" style={{ flex: "1 1 260px", maxWidth: 320, background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "6px 0", position: "sticky", top: 8 }}>
+      <nav aria-label="Publications" style={{ flex: "1 1 260px", maxWidth: 320, background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: 8, position: "sticky", top: 8 }}>
         {entries.map((e, i) => { const on = e === cur, n = e.stats ? e.stats.nPj : 0; return (
           <button key={e.at} type="button" onClick={() => setId(e.at)} aria-current={on ? "true" : undefined}
-            style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", border: "none", padding: "8px 14px", cursor: "pointer", fontFamily: T.font, color: T.ink900, textAlign: "left", background: on ? T.surfaceAlt : "transparent", boxShadow: on ? "inset 3px 0 0 " + T.ember500 : "none", minHeight: 44 }}>
+            style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", border: "none", borderRadius: 12, padding: "8px 10px", cursor: "pointer", fontFamily: T.font, color: T.ink900, textAlign: "left", background: on ? T.surfaceAlt : "transparent", minHeight: 48 }}>
             <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: "50%", flex: "none", background: on ? T.ember500 : i < 3 ? T.ember100 : T.line, boxShadow: on || i < 3 ? "none" : "inset 0 0 0 1px " + T.ink300 }} />
             <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
               <b style={{ fontSize: FZ.sm }}>{fmtDay(e.at)}</b>
@@ -59,7 +59,7 @@ export function ChangesView({ entries, onOpenPj }) {
         {idx === entries.length - 1 && <div style={{ fontSize: FZ.xs, color: T.ink500, padding: "6px 14px" }}>Plus ancienne comparaison conservée (20 dernières versions).</div>}
       </nav>
       <section aria-label="Détail de la publication" style={{ flex: "999 1 620px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "12px 16px" }}>
+        <div style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "16px 20px" }}>
           <div style={{ fontSize: FZ.xs, color: T.ink500, fontFamily: T.fontLabel }}>{srcLabel(cur)} du {fmtAt(cur.at)}{cur.by ? " · " + cur.by : ""} — nouvelle version {nowL}, comparée à la {prev}{cur.note ? " — " + cur.note : ""}</div>
           <h2 style={{ margin: "4px 0 0", fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600, color: T.ink900 }}>{s.head}</h2>
           {s.sub && <p style={{ margin: "4px 0 0", fontSize: FZ.sm, color: T.ink700 }}>{s.sub}</p>}

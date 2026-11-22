@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { T, FZ, btn } from "../theme";
-import { EmptyState, tableTh, tileBtn } from "./SharedUI";
+import { EmptyState, tableTh, tileBtn, NavIcon } from "./SharedUI";
 import { PjPlate } from "../pjMeta";
 const fmtIso = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(2, 4) : "—";
 
@@ -68,11 +68,11 @@ export function ChangesTable({ summary, refs, refId, setRefId, refLabel, q, onOp
     try { navigator.clipboard.writeText(text).then(done, () => fallback(text, done)); } catch (e) { fallback(text, done); }
   };
   const tiles = [
-    ["all", "PJ modifiés", st.nPj, st.nDates + " date" + (st.nDates > 1 ? "s" : "") + " changée" + (st.nDates > 1 ? "s" : ""), T.ink900],
-    ["late", "Départs en retard", st.late, st.late ? "jusqu'à +" + st.maxLate + " j" : "aucun", st.late ? T.red500 : T.emerald600],
-    ["early", "Départs avancés", st.early, st.early ? "jusqu'à −" + st.maxEarly + " j" : "aucun", st.early ? T.emerald600 : T.ink500],
-    ["hours", "Heures modifiées", st.nHours, "PJ concernés", T.ink900],
-    ["new", "Ajoutés ou retirés", st.nNew + st.nRemoved, st.nNew + " ajouté" + (st.nNew > 1 ? "s" : "") + " · " + st.nRemoved + " retiré" + (st.nRemoved > 1 ? "s" : ""), T.ink900],
+    ["all", "PJ modifiés", st.nPj, st.nDates + " date" + (st.nDates > 1 ? "s" : "") + " changée" + (st.nDates > 1 ? "s" : ""), T.ink900, "changes", [T.surfaceAlt, T.ink700]],
+    ["late", "Départs en retard", st.late, st.late ? "jusqu'à +" + st.maxLate + " j" : "aucun", st.late ? T.red500 : T.emerald600, "warning", [T.red100, T.red600]],
+    ["early", "Départs avancés", st.early, st.early ? "jusqu'à −" + st.maxEarly + " j" : "aucun", st.early ? T.emerald600 : T.ink500, "check", [T.emerald100, T.emerald600]],
+    ["hours", "Heures modifiées", st.nHours, "PJ concernés", T.ink900, "clock", [T.surfaceAlt, T.ink700]],
+    ["new", "Ajoutés ou retirés", st.nNew + st.nRemoved, st.nNew + " ajouté" + (st.nNew > 1 ? "s" : "") + " · " + st.nRemoved + " retiré" + (st.nRemoved > 1 ? "s" : ""), T.ink900, "layers", [T.surfaceAlt, T.ink700]],
   ];
   const th = { ...tableTh({ sticky: true, align: "center" }), padding: "8px 8px" }; // v313 : tableau commun
   return (<div style={{ padding: "12px 16px 16px" }}>
@@ -87,11 +87,12 @@ export function ChangesTable({ summary, refs, refId, setRefId, refLabel, q, onOp
       <button style={{ ...btn("sec", "sm") }} onClick={copy} title="Copie la synthèse en texte, prête à coller dans un mail ou un compte rendu">{copied ? "Copié ✓" : "Copier la synthèse"}</button>
     </div>
 
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 12 }}>
-      {tiles.map(([k, label, n, sub, col]) => (<button key={k} onClick={() => setFilter(filter === k && k !== "all" ? "all" : k)} aria-pressed={filter === k}
-        style={{ ...tileBtn(), display: "block", padding: "8px 12px", ...(filter === k ? { background: T.teal100, borderColor: T.teal500 } : {}) }}>
-        <div style={{fontFamily:T.font,fontSize:12,fontWeight:500,color:T.accentInk}}>{label}</div>
-        <div style={{ fontSize: FZ.xl, fontWeight: 600, color: n ? col : T.ink300, lineHeight: 1.15 }}>{n}</div>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(96px,1fr))", gap: 8, marginBottom: 12 }}>
+      {tiles.map(([k, label, n, sub, col, ic, tint]) => (<button key={k} onClick={() => setFilter(filter === k && k !== "all" ? "all" : k)} aria-pressed={filter === k}
+        style={{ ...tileBtn(), display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: "12px 14px", borderRadius: 16, border: "none", background: filter === k ? T.surfaceAlt : T.card, boxShadow: filter === k ? "inset 0 0 0 2px " + T.ink900 : T.shadowCard, textAlign: "left" }}>{/* v500 : tuile de l'accueil */}
+        <span aria-hidden="true" style={{ marginBottom: 6, width: 32, height: 32, borderRadius: 999, display: "grid", placeItems: "center", background: n ? tint[0] : T.surfaceAlt, color: n ? tint[1] : T.ink500 }}><NavIcon name={ic} size={17} /></span>
+        <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.xl, fontWeight: 600, color: n ? col : T.ink300, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>{n}</div>
+        <div style={{ fontSize: 12, fontWeight: 500, color: T.ink700 }}>{label}</div>
         <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{sub}</div>
       </button>))}
     </div>

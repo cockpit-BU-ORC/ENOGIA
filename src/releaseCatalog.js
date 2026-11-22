@@ -1532,4 +1532,7 @@ export const RELEASE_CATALOG = [
     ["Police Funnel Display", "Titres, chiffres et plaques en Funnel Display."],
     ["Liste : forme de l'accueil", "Tableau en carte douce, chiffres en pastilles."],
   ] },
+  { v: "500", t: "Commentaires et Modifications : la forme des cadrans de l'accueil", items: [
+    ["Commentaires et Modifications", "Cartes douces, lignes sans filet, tuiles avec icône."],
+  ] },
 ];

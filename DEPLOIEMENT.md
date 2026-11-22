@@ -4117,3 +4117,13 @@ Demandé : « Liste et + change la typo de tout le site vers Funnel Display ». 
 - Liste (`TableView.js`) : le tableau est dans une carte douce (rayon 20, `T.shadowCard`) ; lignes et en-tête collé au fond de la carte (`T.card`) ; au téléphone, une carte douce par machine. `DashboardSummary.js` : les chiffres (machines, états, expédiées) en pastilles ; plus de filet sous le bandeau.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : Liste en clair et en sombre ; police vérifiée chargée (`document.fonts`). Non vu au téléphone. DESIGN.md mentionne encore Cabinet Grotesk (à régénérer si besoin, Impeccable seulement sur demande).
 - Fichiers : src/theme.js, public/index.html, src/styles.css, src/components/TableView.js, src/components/DashboardSummary.js.
+
+## V500 — Commentaires et Modifications : la forme des cadrans de l'accueil
+
+Demandé : « on continue sur les pages ».
+
+- `CommentsView.js` : colonne des machines et fil = cartes douces (rayon 20, `T.shadowCard`) ; fils de la liste en lignes arrondies sans filet ni liseré gauche, le fil choisi sur `T.surfaceAlt` ; état vide en carte douce.
+- `ChangesView.js` : journal des publications, résumé et carte du tableau en cartes douces (plus de liseré `stripeBg`) ; publication choisie sur fond doux arrondi (plus de liseré orange) ; `stripeBg` n'est plus importé.
+- `ChangesTable.js` : les cinq chiffres (PJ modifiés, départs en retard / avancés, heures, ajoutés ou retirés) en tuiles — icône ronde teintée quand le chiffre n'est pas nul, chiffre en Funnel Display, libellé, précision ; tuile choisie cerclée d'encre ; une ligne de cinq dès 520 px.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie : Modifications (clair et sombre), Commentaires (sombre). Non vu au téléphone.
+- Fichiers : src/components/CommentsView.js, ChangesView.js, ChangesTable.js.
