@@ -175,18 +175,26 @@ const FEED_IC = { test: "check", assign: "manager", comment: "comments", publish
 const isoWeek = d => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 3 - (x.getDay() + 6) % 7); const w1 = new Date(x.getFullYear(), 0, 4, 12); return 1 + Math.round(((x - w1) / 86400000 - 3 + (w1.getDay() + 6) % 7) / 7); };
 const feedTone = tone => ({ ok: [T.emerald100, T.emerald600], bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], info: [T.info100, T.info600] }[tone] || [T.surfaceAlt, T.ink700]);
 // fil en direct : un événement arrivé pendant qu'on regarde s'éclaire une fois (300 ms)
-function LiveFeed({ events, onOpenPj, max }) {
+function LiveFeed({ events, onOpenPj, max, today }) {
   const seen = React.useRef(null); if (seen.current == null) seen.current = new Set(events.map(e => e.id));
   const fresh = id => !seen.current.has(id);
   React.useEffect(() => { const t = setTimeout(() => { events.forEach(e => seen.current.add(e.id)); }, 400); return () => clearTimeout(t); }, [events]);
-  return <div style={{ display: "flex", flexDirection: "column" }}>{events.slice(0, max).map((e, i) => { const [, ink] = feedTone(e.tone), flag = e.tone === "bad" || e.tone === "warn" || e.tone === "late";
+  // v489 : un fil — jours en intertitres, pastille ronde neutre, heure seule à droite
+  const yest = (() => { const d = new Date((today || "2000-01-01") + "T12:00:00"); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+  const dayLab = d => d === today ? "Aujourd'hui" : d === yest ? "Hier" : new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" }).replace(".", "");
+  const hm = at => { const d = new Date(at); return String(at).length > 10 && !isNaN(d) ? d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""; };
+  let last = null;
+  return <div style={{ display: "flex", flexDirection: "column" }}>{events.slice(0, max).map(e => { const [, ink] = feedTone(e.tone), flag = e.tone === "bad" || e.tone === "warn" || e.tone === "late";
     const go = () => { if (e.url) window.open(e.url, "_blank", "noopener"); else if (e.pj && onOpenPj) onOpenPj(e.pj); };
-    return <button key={e.id} type="button" onClick={go} className={"enogia-homeline" + (fresh(e.id) ? " enogia-feed-new" : "")} title={e.url ? "Ouvrir dans ClickUp" : e.pj ? "Ouvrir la fiche du " + e.pj : undefined}
-      style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: e.url || e.pj ? "pointer" : "default", display: "grid", gridTemplateColumns: "64px 16px minmax(0, 1fr)", gap: 10, alignItems: "start", padding: "8px 6px", borderTop: i === 0 ? "none" : "1px solid " + T.line, borderRadius: 8, fontFamily: T.font }}>
-      <time style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums", paddingTop: 3 }}>{whenTxt(e.at)}</time>
-      <span aria-hidden="true" style={{ color: flag ? ink : T.ink500, display: "grid", placeItems: "center", paddingTop: 3 }}><NavIcon name={FEED_IC[e.kind] || "bell"} size={15} /></span>
-      <span style={{ fontSize: 13, color: T.ink700, minWidth: 0 }}>{e.pj && <span style={{ marginRight: 6 }}><PjPlate pj={e.pj} /></span>}{e.text}{e.by ? <span style={{ color: T.ink500 }}> · {e.by}</span> : null}</span>
-    </button>; })}</div>;
+    const day = String(e.at).slice(0, 10), head = today && day !== last; last = day;
+    return <React.Fragment key={e.id}>
+      {head && <div style={{ fontSize: 12, fontWeight: 500, color: T.ink500, padding: "8px 6px 2px", textTransform: "capitalize" }}>{dayLab(day)}</div>}
+      <button type="button" onClick={go} className={"enogia-homeline" + (fresh(e.id) ? " enogia-feed-new" : "")} title={e.url ? "Ouvrir dans ClickUp" : e.pj ? "Ouvrir la fiche du " + e.pj : undefined}
+        style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: e.url || e.pj ? "pointer" : "default", display: "grid", gridTemplateColumns: "28px minmax(0, 1fr) auto", gap: 10, alignItems: "start", padding: "6px", borderRadius: 8, fontFamily: T.font }}>
+        <span aria-hidden="true" style={{ position: "relative", width: 28, height: 28, borderRadius: 999, background: T.surfaceAlt, color: flag ? ink : T.ink700, display: "grid", placeItems: "center" }}><NavIcon name={FEED_IC[e.kind] || "bell"} size={15} /></span>
+        <span style={{ fontSize: 13, lineHeight: 1.45, color: T.ink700, minWidth: 0, paddingTop: 3 }}>{e.pj && <span style={{ marginRight: 6 }}><PjPlate pj={e.pj} /></span>}{e.text}{e.by ? <span style={{ color: T.ink500 }}> · {e.by}</span> : null}</span>
+        <time style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums", paddingTop: 5, whiteSpace: "nowrap" }}>{today ? hm(e.at) : whenTxt(e.at)}</time>
+      </button></React.Fragment>; })}</div>;
 }
 function CashCurve({ r, h = 170 }) {
   const g = curveGeom(r, 560, h), P = l => l.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" "), ns = { vectorEffect: "non-scaling-stroke", fill: "none", strokeLinejoin: "round" };
@@ -405,7 +413,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   // chef d'atelier
   // v482 (direction Unslop : un graphique principal, soigné, une seule teinte) : la charge de l'atelier sur 8 semaines, en grand — le taux
   // de charge en chiffre, une colonne par semaine à l'encre, rouge seulement au-dessus de la capacité, pointillé = capacité de la semaine
-  W.charge = { label: "Charge atelier", span: 12, render: () => { const C8 = charge8, max = Math.max(1, ...C8.map(w => Math.max(w.hours, w.cap))), HT = 150;
+  W.charge = { label: "Charge atelier", span: 12, render: () => { const C8 = charge8, max = Math.max(1, ...C8.map(w => Math.max(w.hours, w.cap))) * 1.15, HT = 150; // v489 : 15 % d'air au-dessus de la plus haute colonne
     const tot = C8.reduce((t, w) => t + w.hours, 0), cap = C8.reduce((t, w) => t + w.cap, 0), over = C8.filter(w => w.hours > w.cap).length, pct = cap ? Math.round(tot / cap * 100) : 0;
     return sec("charge", "Charge atelier", S.production.ring, <><Head title="Charge de l'atelier" sub={"8 semaines · capacité " + atelierCap(plan) + " h / semaine"} />
       {/* v331 (unslop) : sans heures prévues, une phrase au lieu de colonnes « 0 h » vides */}
@@ -413,17 +421,19 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
           <span style={{ fontFamily: T.fontDisplay, fontSize: 32, lineHeight: 1.1, fontWeight: 600, color: pct > 100 ? T.red500 : T.ink900, fontVariantNumeric: "tabular-nums" }}><AnimatedNumber value={pct} count /> %</span>
           <span style={grey}>{tot.toLocaleString("fr-FR")} h prévues sur {cap.toLocaleString("fr-FR")} h de capacité · {over ? over + " semaine" + (over > 1 ? "s" : "") + " au-dessus de la capacité" : "aucune semaine au-dessus de la capacité"}</span></div>
-        <div role="img" aria-label={"Charge de l'atelier par semaine : " + C8.map(w => "semaine " + isoWeek(w.a) + ", " + w.hours + " heures sur " + w.cap).join(" ; ")} style={{ display: "grid", gridTemplateColumns: "repeat(" + C8.length + ", minmax(0, 1fr))", gap: 12, alignItems: "end", marginTop: 10 }}>
-          {C8.map(w => { const ov = w.hours > w.cap; return (<div key={w.a} title={"Semaine du " + fmtD(w.a) + " : " + w.hours + " h prévues, capacité " + w.cap + " h"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 0 }}>
-            <span style={{ fontSize: FZ.xs, fontWeight: 500, color: ov ? T.red500 : T.ink700, fontVariantNumeric: "tabular-nums" }}>{w.hours || "—"}</span>
-            <div style={{ width: "100%", maxWidth: 72, height: HT, position: "relative" }}>
-              <div style={{ position: "absolute", left: -6, right: -6, bottom: Math.round(HT * w.cap / max), borderTop: "1.5px dashed " + T.ink500 }} />
-              <div className="enogia-bar-fill" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: w.hours ? Math.max(3, Math.round(HT * w.hours / max)) : 0, background: ov ? T.red500 : T.ink900, borderRadius: 0 }} />
+        {/* v489 : colonnes arrondies dans leur gouttière, qui montent l'une après l'autre ; la semaine en cours est marquée ; l'écart à la capacité est écrit */}
+        <div role="img" aria-label={"Charge de l'atelier par semaine : " + C8.map(w => "semaine " + isoWeek(w.a) + ", " + w.hours + " heures sur " + w.cap).join(" ; ")} style={{ display: "grid", gridTemplateColumns: "repeat(" + C8.length + ", minmax(0, 1fr))", gap: 12, alignItems: "end", marginTop: 12 }}>
+          {C8.map((w, i) => { const ov = w.hours > w.cap, now = i === 0; return (<div key={w.a} title={"Semaine du " + fmtD(w.a) + " : " + w.hours + " h prévues, capacité " + w.cap + " h"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 0 }}>
+            <span style={{ fontSize: FZ.xs, fontWeight: 500, color: ov ? T.red500 : T.ink700, fontVariantNumeric: "tabular-nums" }}>{w.hours ? w.hours + " h" : "—"}</span>
+            <div style={{ width: "100%", maxWidth: 84, height: HT, position: "relative", borderRadius: 10, background: T.surfaceAlt, overflow: "hidden" }}>
+              <div className="e-col" style={{ "--i": i, position: "absolute", left: 0, right: 0, bottom: 0, height: w.hours ? Math.max(4, Math.round(HT * w.hours / max)) : 0, background: ov ? T.red500 : T.ink900, borderRadius: 10 }} />
+              <div style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(HT * w.cap / max), borderTop: "2px dashed " + (w.hours >= w.cap ? T.card : T.ink500) }} />
             </div>
-            <span style={grey}>S{isoWeek(w.a)}</span>
+            <span style={{ fontSize: FZ.xs, fontWeight: now ? 600 : 400, color: now ? T.ink900 : T.ink500, display: "inline-flex", alignItems: "center", gap: 5 }}>{now && <i aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 99, background: T.amber500 }} />}S{isoWeek(w.a)}</span>
+            <span style={{ fontSize: 12, color: ov ? T.red500 : T.ink500, fontVariantNumeric: "tabular-nums", minHeight: 16 }}>{!w.hours ? "" : ov ? "+" + (w.hours - w.cap) + " h" : Math.round(w.hours / (w.cap || 1) * 100) + " %"}</span>
           </div>); })}
         </div>
-        <div style={{ ...grey, marginTop: 8 }}>Heures d'atelier prévues chaque semaine (planificateur, sinon heures du planning) ; pointillé = capacité de la semaine</div></>}</>); } };
+        <div style={{ ...grey, marginTop: 8 }}>Heures d'atelier prévues chaque semaine (planificateur, sinon heures du planning) ; pointillé = capacité ; sous chaque semaine, le taux de charge ou les heures au-dessus de la capacité ; point or = semaine en cours</div></>}</>); } };
   W.arrdep = { label: "Arrivées et départs", span: 5, render: () => sec("arrdep", "Arrivées et départs", S.depart.ring, <>
     <Head title="Arrivées et départs" sub="cette semaine" count={arrDep.length} />
     {arrDep.length === 0 ? empty("check", "Ni arrivée ni départ cette semaine", "") :
@@ -563,7 +573,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
       <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 500, color: T.emerald600 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 99, background: T.emerald600 }} />à jour</span>
       <span style={{ marginLeft: "auto", fontSize: 12, color: T.ink500 }}>{nToday ? nToday + " aujourd'hui" : "7 derniers jours"}</span></div>
       {feed.length === 0 ? empty("inbox", "Rien de nouveau depuis 7 jours", "Tests, commentaires, publications du planning et transports apparaissent ici dès qu'ils arrivent.")
-        : <LiveFeed events={feed} onOpenPj={onOpenPj} max={z === "l" ? 12 : z === "xl" ? 7 : 6} />}</>); } };
+        : <LiveFeed events={feed} onOpenPj={onOpenPj} today={today} max={z === "l" ? 12 : z === "xl" ? 7 : 6} />}</>); } };
   const nextWork = (d, n) => { let x = d, k = 0; while (k < n) { x = addD(x, 1); const g = new Date(x + "T12:00:00").getDay(); if (g !== 0 && g !== 6) k++; } return x; };
   const dayItems = d => { const out = [];
     open.forEach(r => { const pd = presenceDates(r.clientPresence || null);
@@ -576,14 +586,20 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
     transportList(transports, role === "cdp" ? scope : null).open.forEach(x => { if (x.pj && pickupOf(x) === d) out.push({ k: "x" + x.id, pj: x.pj, l: "enlèvement", tone: { bg: T.info100, ink: T.info600 } });
       else if (x.pj && deliveryOf(x) === d && trackOf(x).k === 3) out.push({ k: "y" + x.id, pj: x.pj, l: "livraison", tone: { bg: T.info100, ink: T.info600 } }); });
     return out; };
+  const DAY_IC = { "au banc": "navTests", "arrivée": "download", "fin de prod": "check", "départ": "truck", "visite client": "flag", "visite NOBO": "flag", "enlèvement": "truck", "livraison": "truck" };
   W.journee = { label: "La journée", span: 6, sizes: ["m", "xl"], render: z => { const days = [today, nextWork(today, 1), nextWork(today, 2)], labs = ["Aujourd'hui", "Demain", new Date(days[2] + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long" })];
     const g = new Date(today + "T12:00:00").getDay(); if (g === 0 || g === 6) labs[1] = new Date(days[1] + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long" });
+    // v489 : le jour en grand chiffre, aujourd'hui sur un fond plus soutenu, une icône par type d'événement
     return sec("journee", "La journée", S.production.ring, <><Head title="La journée" sub="bancs, arrivées, départs, visites et enlèvements" />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>{days.map((d, i) => { const L = dayItems(d), n = z === "xl" ? 6 : 4;
-        return <div key={d} style={{ border: "1px solid " + (i === 0 ? T.accentInk : T.line), boxShadow: i === 0 ? "inset 0 3px 0 " + T.accentInk : "none", borderRadius: 8, padding: 8, display: "flex", flexDirection: "column", gap: 6, minWidth: 0, background: T.card }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: i === 0 ? T.ink900 : T.ink500, textTransform: "capitalize" }}>{labs[i]} <span style={{ fontWeight: 400 }}>{fmtD(d)}</span></span>
-          {L.length === 0 ? <span style={{ fontSize: 12, color: T.ink500 }}>rien de prévu</span> : L.slice(0, n).map(x => <button key={x.k} type="button" onClick={() => onOpenPj && onOpenPj(x.pj)} aria-label={x.l + " " + x.pj}
-            style={{ all: "unset", position: "relative", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2 }}><PjPlate pj={x.pj} /><span style={{ fontSize: 12, color: x.tone.ink || T.ink700 }}>{x.l}</span></button>)}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>{days.map((d, i) => { const L = dayItems(d), n = z === "xl" ? 6 : 4, dd = new Date(d + "T12:00:00");
+        return <div key={d} style={{ borderRadius: 14, padding: "10px 10px 12px", display: "flex", flexDirection: "column", gap: 8, minWidth: 0, background: i === 0 ? T.surfaceAlt : "transparent", boxShadow: i === 0 ? "none" : "inset 0 0 0 1px " + T.line }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+            <span style={{ fontFamily: T.fontDisplay, fontSize: 28, lineHeight: 1, fontWeight: 600, letterSpacing: "-0.02em", color: i === 0 ? T.ink900 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{dd.getDate()}</span>
+            <span style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.2 }}><span style={{ fontSize: 12, fontWeight: 600, color: i === 0 ? T.ink900 : T.ink700, textTransform: "capitalize", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{labs[i]}</span>
+              <span style={{ fontSize: 12, color: T.ink500 }}>{L.length ? L.length + " événement" + (L.length > 1 ? "s" : "") : "rien de prévu"}</span></span></div>
+          {L.slice(0, n).map(x => <button key={x.k} type="button" onClick={() => onOpenPj && onOpenPj(x.pj)} aria-label={x.l + " " + x.pj} className="enogia-homeline"
+            style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 6px", padding: "3px 4px", margin: "0 -4px", borderRadius: 8, minHeight: 24 }}>
+            <PjPlate pj={x.pj} /><span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: x.tone.ink || T.ink700, whiteSpace: "nowrap" }}><NavIcon name={DAY_IC[x.l] || "calendar"} size={13} />{x.l}</span></button>)}
           {L.length > n && <span style={{ fontSize: 12, color: T.ink500 }}>+ {L.length - n} autre{L.length - n > 1 ? "s" : ""}</span>}</div>; })}</div></>); } };
   W.equipe = { label: "Au banc et cette semaine", span: 6, sizes: ["m", "xl"], only: () => !!testsDoc, render: () => { const TS = testersOf(testsDoc), wEnd = addD(w0, 6);
     const L = TS.map(t => { const mine = open.filter(r => r.tests && planOf(testsDoc, r.pj).assign.some(a => a.tid === t.id)), eff = r => effRange(planOf(testsDoc, r.pj).assign.find(a => a.tid === t.id), r);
@@ -600,14 +616,17 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
             : <span style={{ fontSize: 12, color: T.ink500 }}>libre cette semaine</span>}</div>; })}</>); } };
   W.surveiller = { label: "À surveiller", span: 6, sizes: ["m", "xl"], render: z => { const lateM = open.filter(r => r.drift > 0).sort((a, b) => b.drift - a.drift);
     const waitT = transportList(transports, role === "cdp" ? scope : null).open.filter(x => stepOf(x.status).tone === "bad");
-    const items = [...lateM.map(r => ({ k: "l" + r.pj, who: (chefsOf(getPjMeta(r.pj, r)).filter(c => c && c !== "—")[0]) || "", pj: r.pj, txt: "+" + r.drift + " j sur l'initial · " + ((ETAT_META[r.etat] || {}).label || r.etat), bad: r.drift > 10 })),
+    const items = [...lateM.map(r => ({ k: "l" + r.pj, who: (chefsOf(getPjMeta(r.pj, r)).filter(c => c && c !== "—")[0]) || "", pj: r.pj, d: r.drift, txt: "sur l'initial · " + ((ETAT_META[r.etat] || {}).label || r.etat), bad: r.drift > 10 })),
       ...waitT.map(x => ({ k: "x" + x.id, who: x.demandeur || "Logistique", pj: x.pj, txt: "transport : infos demandées", bad: true, url: x.url }))];
+    // v489 : l'écart en tête de ligne, en grand (rouge au-delà de 10 jours, orange sinon) ; la personne à droite
     return sec("surveiller", "À surveiller", T.red600, <><Head title="À surveiller" sub="retards sur l'initial et transports en attente" count={items.length} />
-      {items.length === 0 ? empty("check", "Rien à surveiller", "Aucune machine en retard sur l'initial, aucun transport en attente.") : items.slice(0, z === "xl" ? 8 : 5).map((x, i) =>
+      {items.length === 0 ? empty("check", "Rien à surveiller", "Aucune machine en retard sur l'initial, aucun transport en attente.") : items.slice(0, z === "xl" ? 8 : 5).map(x =>
         <button key={x.k} type="button" onClick={() => (x.url ? window.open(x.url, "_blank", "noopener") : onOpenPj && onOpenPj(x.pj))} className="enogia-homeline"
-          style={{ all: "unset", position: "relative", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, minHeight: 40, borderTop: i === 0 ? "none" : "1px solid " + T.line, padding: "6px 2px", fontFamily: T.font }}>
-          <Face name={x.who || "?"} />{x.pj && <PjPlate pj={x.pj} />}<span style={{ fontSize: 13, color: x.bad ? T.red600 : T.ink700, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.txt}</span>
-          <span style={{ marginLeft: "auto", fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{x.who}</span></button>)}</>); } };
+          style={{ all: "unset", position: "relative", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "4px", borderRadius: 10, fontFamily: T.font }}>
+          <span style={{ width: 58, height: 34, flexShrink: 0, borderRadius: 10, display: "inline-flex", alignItems: "baseline", justifyContent: "center", gap: 2, paddingTop: 6, boxSizing: "border-box", background: x.bad ? T.red100 : T.amber100, color: x.bad ? T.red600 : T.amber600, fontFamily: T.fontDisplay, fontSize: 17, lineHeight: 1.2, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+            {x.d ? <>+{x.d}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></> : <span aria-hidden="true" style={{ alignSelf: "center", marginTop: -6, lineHeight: 0 }}><NavIcon name="truck" size={18} /></span>}</span>
+          {x.pj && <PjPlate pj={x.pj} />}<span style={{ fontSize: 13, color: T.ink700, minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.txt}</span>
+          {x.who && <><span className="enogia-hide-phone" style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{x.who}</span><Face name={x.who} size={24} /></>}</button>)}</>); } };
   // v426 (demandé : « l'export de l'avancement doit être juste un bouton pour le DAF, sur sa page d'accueil »)
   W.avExport = { label: "Avancement des projets (Excel)", span: 3, sizes: ["s", "m"], only: () => !!(adv && adv.rows && adv.rows.length), render: () => {
     const n = adv.rows.length, avg = Math.round(adv.rows.reduce((s, x) => s + x.pct, 0) / Math.max(1, n));

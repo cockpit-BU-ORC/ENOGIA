@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v489",
+    date: "2026-11-22",
+    title: "V489 : Accueil : quatre cadrans refaits",
+    items: [
+      { t: "Accueil", d: "Quatre cadrans sont refaits. En direct : les événements sont rangés par jour, avec une pastille ronde et l'heure à droite. La journée : le jour en grand chiffre, aujourd'hui mis en avant, une icône par type d'événement. Charge de l'atelier : colonnes arrondies qui montent l'une après l'autre, semaine en cours marquée, taux de charge ou heures en trop sous chaque semaine. À surveiller : le retard en tête de ligne, en grand." },
+    ],
+  },
+  {
     id: "2026-11-v488",
     date: "2026-11-22",
     title: "V488 : Fond aux halos, plus léger, sur toutes les pages",

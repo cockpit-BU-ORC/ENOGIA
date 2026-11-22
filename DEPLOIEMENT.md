@@ -3972,3 +3972,16 @@ Demandé : « le fond est bien (mettre plus léger) et le mettre sur toutes les 
 - `DemoGallery.js` : même fond dans la galerie.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair et sombre). Non vu au téléphone ; sur iPhone, le fond fixe peut suivre la page au lieu de la fenêtre.
 - Fichiers : src/pageBackdrop.js, src/App.js, src/components/HomeView.js, src/styles.css, src/demo/DemoGallery.js.
+
+## V489 — Accueil : quatre cadrans refaits
+
+Demandé : reprendre les cadrans (forme, icônes, animations), « on peut en faire plusieurs à la fois ». `HOME_DEFAULTS` n'est pas touché.
+
+- `RoleHome.js` :
+  - **En direct** (`LiveFeed`, reçoit `today`) : intertitres par jour (Aujourd'hui, Hier, puis la date), pastille ronde neutre pour l'icône (colorée seulement si l'événement est une alerte), heure seule à droite ; plus de filets entre les lignes.
+  - **La journée** : en tête de chaque jour, le quantième en grand et le nombre d'événements ; aujourd'hui sur un fond plus soutenu ; une icône par type (`DAY_IC`) ; chaque ligne réagit au survol.
+  - **Charge de l'atelier** : colonnes arrondies dans une gouttière, qui montent l'une après l'autre (`e-col`) ; 15 % d'air au-dessus de la plus haute ; semaine en cours marquée d'un point or ; sous chaque semaine, le taux de charge ou « +N h » au-dessus de la capacité (second signe du rouge).
+  - **À surveiller** : l'écart en tête de ligne dans une étiquette (rouge au-delà de 10 jours, orange sinon, camion pour un transport en attente) ; la personne à droite.
+- `styles.css` : `e-col` / `eColUp` (500 ms, `transform` seulement, arrêté si l'appareil demande moins de mouvement) — exception de durée assumée pour l'accueil, comme en V485.
+- Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, vue du propriétaire, clair et sombre). Non vu au téléphone ni pour les autres postes.
+- Fichiers : src/components/RoleHome.js, src/styles.css.

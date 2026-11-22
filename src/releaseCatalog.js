@@ -1498,4 +1498,7 @@ export const RELEASE_CATALOG = [
   { v: "488", t: "Fond aux halos, plus léger, sur toutes les pages", items: [
     ["Fond aux halos partout", "Halos plus pâles aux quatre coins, sur toutes les pages."],
   ] },
+  { v: "489", t: "Accueil : quatre cadrans refaits", items: [
+    ["Accueil : quatre cadrans refaits", "En direct, La journée, Charge de l'atelier et À surveiller."],
+  ] },
 ];
