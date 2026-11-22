@@ -42,18 +42,6 @@ const svg = (key, body, w, h, color) => {
 // (ex-32), traits à 0,13 (ex-0,22), trait plus marqué tous les 160 px à 0,26 (ex-0,45)
 const grid = k => () => { const g = []; for (let i = 0; i < 160; i += 40) g.push(`<path d="M${i},0 V160 M0,${i} H160" opacity="${((i ? 0.13 : 0.26) * k).toFixed(2)}" stroke-width="${i ? 0.6 : 0.8}"/>`); return g.join(""); };
 
-// v465 (demandé : « l'écran de connexion peut être amélioré dans le fond pour éviter du vide ») : les trois motifs du site, pâles et
-// sans texte, dans les coins du panneau du cycle — rotor en haut à droite, diagramme T-s en bas à gauche, Mollier en bas à droite
-export function loginBackdrop() {
-  const color = T.contour || T.line;
-  return {
-    backgroundImage: [svg("rotor" + color, () => `<g stroke-width="2.4">${rotor()}</g>`, W, H, color), svg("ts" + color, () => `<g stroke-width="2.4">${ts()}</g>`, W, H, color), svg("hs" + color, () => `<g stroke-width="2.4">${hs()}</g>`, W, H, color)].join(", "),
-    backgroundRepeat: "no-repeat",
-    backgroundPosition: "right top, left 12px bottom 12px, right 12px bottom 12px",
-    backgroundSize: "min(560px, 54%) auto, min(360px, 34%) auto, min(340px, 32%) auto",
-  };
-}
-
 export function backdropStyle(view) {
   const m = PAGE_MOTIF[view] || "ts"; // v449 : toute page a son fond (une page nouvelle prend le diagramme T-s)
   const color = T.contour || T.line;

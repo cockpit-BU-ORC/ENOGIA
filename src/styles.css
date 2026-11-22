@@ -1130,3 +1130,4 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .e-login { display: grid; grid-template-columns: minmax(0, 8fr) minmax(340px, 4fr); min-height: 100dvh; } /* v454 : cycle à gauche, connexion à droite (sous la carte Google) */
 @media (max-width: 900px) { .e-login { grid-template-columns: minmax(0, 1fr); min-height: 0; align-content: start; } .e-login > section:first-child { border-left: 0 !important; gap: 14px !important; order: 1 !important; } .e-login-cyc { order: 2; padding: 0 8px 24px !important; } }
 @media (prefers-reduced-motion: reduce) { .e-cyc-coil { animation: none; } }
+@media (max-width: 900px) { .e-login-ts { display: none; } } /* v469 : pas de diagramme T-s derrière le cycle sur petit écran */

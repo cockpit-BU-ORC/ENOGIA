@@ -1438,4 +1438,7 @@ export const RELEASE_CATALOG = [
   { v: "468", t: "Connexion : échangeurs à serpentin", items: [
     ["Connexion : échangeurs à serpentin", "Calandre translucide, serpentin enroulé autour du tuyau ; galerie de démonstration sur une ligne."],
   ] },
+  { v: "469", t: "Connexion : échangeurs à plaques, fond vivant, étapes sous le cycle", items: [
+    ["Connexion : plaques, fond, étapes", "Échangeurs à plaques brasées, rotor et diagramme T-s animés, frise des étapes sous le cycle."],
+  ] },
 ];

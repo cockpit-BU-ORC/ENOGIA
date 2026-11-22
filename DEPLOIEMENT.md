@@ -3735,3 +3735,16 @@ Demandé : « tu peux réduire la galerie ?demo », « les échangeurs ne sont p
 - `demo/DemoGallery.js` : la barre de la galerie tient sur une ligne — liste déroulante des pages, flèches précédente / suivante, compteur — à la place des 55 boutons. Les adresses `?demo&page=` ne changent pas (`check:pages`, `check:audit`).
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie : cycle en marche, clair et sombre. Non vu au téléphone.
 - Fichiers : src/components/LoginCycle.js, src/demo/DemoGallery.js.
+
+## V469 — Connexion : échangeurs à plaques, fond vivant, étapes sous le cycle
+
+Demandé : « les échangeurs sont des échangeurs à plaques de chez SWEP », « pas assez visible le fond (trop terne ou moche) », « en bas à droite, ce n'est pas assez clair par rapport à la connexion au site et à l'animation ».
+
+- `LoginCycle.js` : échangeur à plaques brasées (`exch` : bloc d'inox, plaque à chevrons, cadre ; `port` : quatre piquages aux coins — le fluide du cycle d'un côté, la source ou le refroidissement de l'autre). Le serpentin de la V468, les bulles et les gouttes sont retirés. Les piquages du cycle prennent la couleur avec la tuyauterie. Schéma un peu moins haut pour laisser la place à la frise.
+- `LoginScreen.js` :
+  - `LoginBackdrop` : grand rotor de turbine derrière le cycle, qui tourne lentement et six fois plus vite dès que la turbine démarre ; diagramme T-s en haut à gauche, dont la boucle se colore et qu'un point parcourt quand le cycle tourne. Dessinés dans la page pour pouvoir bouger ; immobiles si l'appareil demande moins de mouvement. Le diagramme T-s est masqué sous 900 px.
+  - `LoginSteps` : frise des cinq étapes sous le cycle — une phrase en grand (« Étape 2 sur 5 · Le liquide bout, la pression monte », puis « Cycle stabilisé, vous êtes connecté ») et cinq segments qui se remplissent. La petite liste en bas à droite est retirée ; le titre et le bouton se centrent dans leur colonne.
+- `pageBackdrop.js` : `loginBackdrop()` (V465) retiré, remplacé par `LoginBackdrop`.
+- `theme.js` : `plate`, `plateLine` dans `cycleTokens()`.
+- Aucun nom de marque à l'écran. Aucune clé `localStorage`. Vu à l'écran dans la galerie : arrêt, étape 2, marche, clair et sombre, téléphone. Non essayé avec une vraie connexion Google.
+- Fichiers : src/components/LoginCycle.js, LoginScreen.js, src/pageBackdrop.js, src/theme.js, src/styles.css.

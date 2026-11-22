@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v469",
+    date: "2026-11-22",
+    title: "V469 : Connexion : échangeurs à plaques, fond vivant, étapes sous le cycle",
+    items: [
+      { t: "Connexion", d: "Les échangeurs sont des échangeurs à plaques brasées, avec leurs chevrons et leurs quatre piquages. Derrière le cycle, un grand rotor de turbine tourne et s'emballe au démarrage, et un point parcourt le diagramme T-s. Les cinq étapes de la montée en puissance s'affichent en grand sous le cycle, à mesure que la connexion avance." },
+    ],
+  },
+  {
     id: "2026-11-v468",
     date: "2026-11-22",
     title: "V468 : Connexion : échangeurs à serpentin",

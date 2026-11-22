@@ -98,8 +98,8 @@ export const THEME_KEY = "enogia_theme3"; // v185 : nouvelle clé pour que le no
 // v450 : couleurs du cycle ORC de l'écran de connexion (d'après le schéma fourni : rouge = chaud, turquoise = froid), clair et sombre
 export function cycleTokens(){
   return T.mode === "dark"
-    ? { pan:T.card, grid:T.surfaceAlt, txt:T.ink700, hx:"#1F3A45", hxs:"#3FAFB4", hot:"#F0506A", cold:"#3ED3D8", coldInk:"#3ED3D8", lp:"#B9A19D", warm:"#C77CA3", dot:"#FFFFFF", idle:"#3A3F47", edge:"rgba(0,0,0,.55)", shine:"rgba(255,255,255,.22)" }
-    : { pan:T.card, grid:T.surfaceAlt, txt:"#1D4E6F", hx:"#D6ECEC", hxs:"#5BC4C8", hot:"#C8203A", cold:"#2ABFC4", coldInk:"#0B6E73", lp:"#A9908C", warm:"#9A4B7A", dot:"#FFFFFF", idle:"#CBD5DE", edge:"rgba(16,40,60,.30)", shine:"rgba(255,255,255,.45)" };
+    ? { pan:T.card, grid:T.surfaceAlt, txt:T.ink700, hx:"#1F3A45", hxs:"#3FAFB4", hot:"#F0506A", cold:"#3ED3D8", coldInk:"#3ED3D8", lp:"#B9A19D", warm:"#C77CA3", dot:"#FFFFFF", idle:"#3A3F47", edge:"rgba(0,0,0,.55)", shine:"rgba(255,255,255,.22)", plate:"#2B333A", plateLine:"#5E6E7A" }
+    : { pan:T.card, grid:T.surfaceAlt, txt:"#1D4E6F", hx:"#D6ECEC", hxs:"#5BC4C8", hot:"#C8203A", cold:"#2ABFC4", coldInk:"#0B6E73", lp:"#A9908C", warm:"#9A4B7A", dot:"#FFFFFF", idle:"#CBD5DE", edge:"rgba(16,40,60,.30)", shine:"rgba(255,255,255,.45)", plate:"#E4EAEE", plateLine:"#93A7B4" };
 }
 export function navTokens(){
   // v197 : thème unique — en sombre, menu « Salle de contrôle » (ardoise très sombre, repère or) ; en clair, menu clair.

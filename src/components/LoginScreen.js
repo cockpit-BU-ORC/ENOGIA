@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { signInWithPopup, signInWithCredential, GoogleAuthProvider, signOut } from "firebase/auth";
 import { auth, googleProvider, ALLOWED_EMAIL_DOMAIN, GOOGLE_CLIENT_ID } from "../firebase";
 import { loadGsi, oneTap, cancelOneTap } from "../googleOneTap";
@@ -6,7 +6,6 @@ import { T, FZ, cycleTokens } from "../theme";
 import { NavIcon, Hl } from "./SharedUI";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 import { lazyPage } from "../chunkReload";
-import { loginBackdrop } from "../pageBackdrop"; // v465 : motifs du site dans les coins du panneau du cycle
 
 export const ROBOTO="'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"; // v177 : Satoshi (nom de constante conservé)
 
@@ -17,6 +16,45 @@ export const ROBOTO="'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-
 // connexion est abandonnée ou refusée, le cycle s'arrête. Remplace l'écran V179 (panneau marine) et l'écran de transition V183.
 const LoginCycle = lazyPage(() => import("./LoginCycle").then(m => ({ default: m.LoginCycle })));
 const STEPS = ["La source chaude arrive", "Le liquide bout, la pression monte", "La turbine accélère", "La puissance monte", "Cycle stabilisé"];
+const SHORT = ["Source chaude", "Ébullition", "Turbine", "Puissance", "Stabilisé"];
+const TS_LOOP = "M95,190 L100,120 L190,120 C205,120 215,100 230,95 L250,190 Z";
+
+// v469 (« le fond est trop terne », idées retenues : le rotor en grand et le diagramme T-s vivant) : derrière le cycle, un grand rotor
+// de turbine qui tourne lentement et s'emballe quand le cycle démarre, et le diagramme T-s où un point parcourt la boucle.
+// Dessinés dans la page (pas en image de fond) pour pouvoir bouger ; à l'arrêt complet si l'appareil demande moins de mouvement.
+function LoginBackdrop({ fast }) {
+  const C = cycleTokens(), rot = useRef(null);
+  const still = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => { const a = rot.current && rot.current.getAnimations ? rot.current.getAnimations() : []; if (a[0]) a[0].playbackRate = fast ? 6 : 1; }, [fast]);
+  const op = T.mode === "dark" ? .32 : .36;
+  return <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+    <svg viewBox="-360 -360 720 720" style={{ position: "absolute", top: "-38%", right: "-26%", width: "min(820px, 80%)", height: "auto", opacity: op }}>
+      <g ref={rot} fill="none" stroke={C.hxs} strokeWidth="2.2" style={{ transformBox: "fill-box", transformOrigin: "center", animation: still ? "none" : "enogiaSpin 120s linear infinite" }}>
+        <circle r="352" /><circle r="330" strokeWidth="3.4" /><circle r="110" strokeWidth="3.4" /><circle r="60" />
+        {Array.from({ length: 24 }, (_, i) => <path key={i} d="M0,110 C-50,180 -80,250 -80,330" transform={"rotate(" + i * 15 + ")"} />)}
+        {Array.from({ length: 8 }, (_, i) => <circle key={"b" + i} cx="0" cy="85" r="7" transform={"rotate(" + i * 45 + ")"} />)}
+      </g></svg>
+    <svg className="e-login-ts" viewBox="20 0 290 240" style={{ position: "absolute", top: 14, left: 14, width: "min(250px, 26%)", height: "auto" }}>
+      <g fill="none" stroke={C.hxs} strokeWidth="2" opacity={op + .15}><path d="M40,220 V20 M40,220 H290" /><path d="M70,215 C110,60 170,40 200,45 C230,52 250,120 270,215" strokeDasharray="5 5" /></g>
+      <path d={TS_LOOP} fill={C.hot} fillOpacity=".08" stroke={fast ? C.hot : C.hxs} strokeWidth="3" strokeLinejoin="round" opacity={fast ? .9 : op + .15} style={{ transition: "stroke .6s ease, opacity .6s ease" }} />
+      {fast && !still && <circle r="6" fill={C.hot}><animateMotion dur="3.6s" repeatCount="indefinite" path={TS_LOOP} /></circle>}
+      <text x="28" y="26" textAnchor="end" style={{ fontFamily: T.font, fontSize: 14, fontWeight: 600, fill: C.txt, opacity: .7 }}>T</text><text x="290" y="238" textAnchor="end" style={{ fontFamily: T.font, fontSize: 14, fontWeight: 600, fill: C.txt, opacity: .7 }}>s</text>
+    </svg></div>;
+}
+
+// v469 (« en bas à droite, ce n'est pas assez clair par rapport à la connexion et à l'animation ») : la frise des cinq étapes passe
+// sous le cycle, là où l'on regarde — une phrase en grand qui dit où l'on en est, et cinq segments qui se remplissent.
+function LoginSteps({ step, run, welcome }) {
+  const n = step, on = run > 0, end = on && n >= 4;
+  const title = !on ? "Connectez-vous : le cycle démarre avec vous" : end ? (welcome ? "Cycle stabilisé, vous êtes connecté" : "Cycle stabilisé") : "Étape " + (Math.max(0, n) + 1) + " sur 5 · " + STEPS[Math.max(0, n)];
+  return <div style={{ position: "relative", width: "min(660px, 100%)" }}>
+    <div role="status" aria-live="polite" style={{ fontFamily: T.fontDisplay, fontSize: "clamp(17px, 1.7vw, 22px)", fontWeight: 600, textAlign: "center", marginBottom: 10, color: T.ink900, minHeight: 28 }}>{title}</div>
+    <ol aria-label="Démarrage du cycle" style={{ listStyle: "none", display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6, margin: 0, padding: 0 }}>
+      {SHORT.map((t, i) => { const done = on && (i < n || end), cur = on && i === n && !end; return <li key={t} aria-current={cur ? "step" : undefined}>
+        <div style={{ height: 8, borderRadius: 4, background: T.surfaceAlt, overflow: "hidden" }}><div style={{ height: "100%", borderRadius: 4, width: done ? "100%" : cur ? "62%" : "0%", background: done ? T.emerald500 : T.amber500, transition: "width 1.1s cubic-bezier(.16,1,.3,1), background-color .4s ease" }} /></div>
+        <div style={{ fontSize: FZ.xs, marginTop: 5, textAlign: "center", color: done || cur ? T.ink900 : T.ink500, fontWeight: cur ? 600 : 500 }}>{done ? "✓ " : ""}{t}</div></li>; })}
+    </ol></div>;
+}
 
 export function LoginScreen({ welcome, demoRun }){
   const [busy,setBusy]=useState(false);
@@ -57,9 +95,9 @@ export function LoginScreen({ welcome, demoRun }){
       <section aria-label="Connexion" style={{minWidth:0,padding:"32px clamp(20px,4vw,44px)",display:"flex",flexDirection:"column",gap:16,borderLeft:"1px solid "+T.line,order:2}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
           <img src={process.env.PUBLIC_URL+"/enogia-logo-color-crop.svg"} alt="ENOGIA" width="105" height="42" style={{height:34,width:"auto",filter:dark?"brightness(0) invert(1)":"none"}}/>
-          <span role="status" style={{display:"inline-flex",gap:6,alignItems:"center",fontSize:FZ.xs,fontWeight:500,color:T.ink500}}><span aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:step>=4?T.emerald600:run?T.amber500:T.ink300,transition:"background-color .3s ease"}}/>{state}</span>
+          <span style={{display:"inline-flex",gap:6,alignItems:"center",fontSize:FZ.xs,fontWeight:500,color:T.ink500}}><span aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:step>=4?T.emerald600:run?T.amber500:T.ink300,transition:"background-color .3s ease"}}/>{state}</span>
         </div>
-        <div style={{marginTop:"clamp(12px,6dvh,56px)"}}>
+        <div style={{marginTop:"auto"}}>
           <h1 style={{margin:0,fontFamily:T.fontDisplay,fontWeight:600,fontSize:"clamp(36px,4.4vw,48px)",lineHeight:1.02,letterSpacing:"-.01em"}}>{SITE_NAME} <Hl style={{whiteSpace:"nowrap"}}>{SITE_SCOPE}</Hl></h1>
           <p style={{margin:"10px 0 0",fontSize:FZ.sm,color:T.ink500}}>{SITE_SUB}</p>
         </div>
@@ -78,16 +116,12 @@ export function LoginScreen({ welcome, demoRun }){
             {error&&<div role="alert" style={{marginTop:14,maxWidth:380,background:T.red100,borderLeft:"4px solid "+T.red500,borderRadius:8,padding:"10px 12px",color:T.red600,fontSize:FZ.sm,lineHeight:1.45}}>{error}</div>}
             <div style={{display:"flex",alignItems:"center",gap:6,marginTop:12,fontSize:FZ.xs,color:T.ink500,fontWeight:500}}><NavIcon name="lock" size={14}/>Réservé aux comptes @{ALLOWED_EMAIL_DOMAIN} · la session se ferme chaque soir à minuit</div>
           </div>}
-        <ol aria-label="Démarrage du cycle" style={{listStyle:"none",margin:"auto 0 0",padding:"10px 12px",maxWidth:380,border:"1px solid "+T.line,borderRadius:12,background:T.card,display:"flex",flexDirection:"column",gap:2}}>
-          {STEPS.map((t,i)=>{const done=i<step||(i===4&&step>=4),cur=i===step&&step<4;return(
-            <li key={t} style={{display:"flex",gap:8,alignItems:"center",minHeight:26,fontSize:FZ.sm,fontWeight:cur?500:400,color:cur?T.ink900:done?T.ink700:T.ink500,transition:"color .26s ease"}}>
-              <span aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",flexShrink:0,boxSizing:"border-box",border:"1.5px solid "+(done?T.emerald600:cur?T.ink900:T.ink300),background:done?T.emerald600:cur?T.amber500:"transparent",transition:"background-color .26s ease, border-color .26s ease"}}/>{t}{done?<span style={{color:T.ink500,fontSize:FZ.xs}}>fait</span>:null}</li>);})}
-          {run===0&&<li style={{fontSize:FZ.xs,color:T.ink500,minHeight:22}}>Le cycle démarre avec votre connexion</li>}
-        </ol>
-        <div style={{fontSize:FZ.xs,color:T.ink500}}>ENOGIA · 43, avenue de Boisbaudran, 13015 Marseille</div>
+        <div style={{fontSize:FZ.xs,color:T.ink500,marginTop:"auto"}}>ENOGIA · 43, avenue de Boisbaudran, 13015 Marseille</div>
       </section>
-      <section aria-label="Cycle ORC" className="e-login-cyc" style={{minWidth:0,display:"grid",placeItems:"center",padding:"8px clamp(8px,2vw,32px)",...loginBackdrop()}}>
-        <React.Suspense fallback={<div style={{minHeight:320}}/>}><LoginCycle run={run} onStep={setStep}/></React.Suspense>
+      <section aria-label="Cycle ORC" className="e-login-cyc" style={{minWidth:0,position:"relative",overflow:"hidden",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:10,padding:"8px clamp(8px,2vw,32px) 20px"}}>
+        <LoginBackdrop fast={run>0&&step>=2}/>
+        <div style={{position:"relative",width:"100%",display:"grid",placeItems:"center"}}><React.Suspense fallback={<div style={{minHeight:320}}/>}><LoginCycle run={run} onStep={setStep}/></React.Suspense></div>
+        <LoginSteps step={step} run={run} welcome={welcome}/>
       </section>
     </div>
   );
