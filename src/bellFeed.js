@@ -68,7 +68,9 @@ export function markLocal(local, key, s, now = new Date()) {
 // PO en retard, besoins turbine, demandes SAV…) ont aussi Vu / Masquer / Plus tard, gardés sur ce poste. La clé suit le contenu de la
 // demande : si la liste change (un nouveau PO en retard, une nouvelle réponse), la demande revient d'elle-même.
 const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-export const actionKey = a => "q:" + a.id + ":" + hash(JSON.stringify([a.n || 1, a.title || "", a.detail || "", (a.items || []).map(x => (x.pj || "") + "|" + (x.text || ""))]));
+// v479 (demandé : « j'ai vu la notif, elle ne doit pas revenir ») : la clé ne suit plus le texte ni le nombre — une demande vue reste vue
+// quand son libellé change (un retard qui grossit) ; elle ne revient que si un nouveau PJ s'y ajoute.
+export const actionKey = a => "q:" + a.id + ":" + hash(JSON.stringify((a.items || []).map(x => x.pj || x.text || "").sort()));
 export function splitActions(actions, local = {}, now = new Date()) {
   const out = { open: [], seen: [], later: [], done: [] };
   (actions || []).forEach(a => { const key = actionKey(a), s = stateOf(local, key, now) || "new"; out[s === "new" ? "open" : s].push({ ...a, key, s }); });

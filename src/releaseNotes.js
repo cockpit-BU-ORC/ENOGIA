@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v479",
+    date: "2026-11-22",
+    title: "V479 : Cloche : plus légère, et une notification vue ne revient plus",
+    items: [
+      { t: "Cloche", d: "Le panneau s'ouvre sur l'essentiel : deux lignes par notification, et le détail quand on clique sur la phrase. Six notifications au plus d'un coup. Une demande marquée « Vu » ne revient plus quand son texte change ; elle ne revient que si un nouveau PJ s'y ajoute. La cloche a une nouvelle icône, pleine quand quelque chose vous attend." },
+    ],
+  },
+  {
     id: "2026-11-v478",
     date: "2026-11-22",
     title: "V478 : Accueil : des cadrans sur fond neutre",

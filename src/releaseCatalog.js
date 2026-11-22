@@ -1468,4 +1468,7 @@ export const RELEASE_CATALOG = [
   { v: "478", t: "Accueil : des cadrans sur fond neutre", items: [
     ["Accueil : fonds neutres", "Cadrans sans teinte de fond ; couleur dans les liserés, plaques et pastilles."],
   ] },
+  { v: "479", t: "Cloche : plus légère, et une notification vue ne revient plus", items: [
+    ["Cloche compacte", "Deux lignes par notification, détail au clic ; une notification vue ne revient plus."],
+  ] },
 ];

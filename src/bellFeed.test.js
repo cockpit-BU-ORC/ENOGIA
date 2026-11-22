@@ -65,8 +65,10 @@ test("v380 : demandes à valider marquées sur ce poste", () => {
   const S = splitActions([po, turb], L, now);
   expect(S.open).toEqual([]); expect(S.seen).toEqual([]); expect(S.done.map(a => a.id)).toEqual(["po", "turb"]); // v442
   expect(actionsRed([po, turb], L, now)).toBe(0);
-  const po3 = { ...po, n: 3, title: "3 commandes (PO) en retard", detail: "A · B · C" }; // un PO de plus : la demande revient
-  expect(splitActions([po3, turb], L, now).open.map(a => a.id)).toEqual(["po"]);
+  const po3 = { ...po, n: 3, title: "3 commandes (PO) en retard", detail: "A · B · C" }; // v479 : le libellé change, la demande vue ne revient pas
+  expect(splitActions([po3, turb], L, now).open).toEqual([]);
+  const turb2 = { ...turb, n: 2, items: [...turb.items, { pj: "PJ2", text: "besoin le 12/11" }] }; // un nouveau PJ : elle revient
+  expect(splitActions([po3, turb2], L, now).open.map(a => a.id)).toEqual(["turb"]);
   L = markLocal(L, actionKey(po3), "later", now);
   expect(splitActions([po3], L, now).later.length).toBe(1);
   expect(splitActions([po3], L, new Date("2026-11-18T09:00:00")).open.length).toBe(1); // revient le lendemain à 8 h

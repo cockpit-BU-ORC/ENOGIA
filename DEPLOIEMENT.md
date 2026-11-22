@@ -3850,3 +3850,15 @@ Demandé : « passe à l'accueil », après « les couleurs doivent être plus p
 - Première étape seulement : le contenu et la disposition des cadrans ne changent pas.
 - Aucune clé `localStorage`. Vu à l'écran dans la galerie (Accueil, clair).
 - Fichiers : src/components/HomeView.js.
+
+## V479 — Cloche : compacte, vue pour de bon, nouvelle icône
+
+Demandé : « la notif je l'aime bien mais le logo non », « quand j'ouvre il y a beaucoup trop d'info », « j'ai vu la notif, elle ne doit pas revenir ».
+
+- `InboxPage.js` : chaque ligne tient en deux lignes (une phrase, un extrait coupé) ; un clic sur la phrase déplie le détail (texte entier, « Répondre », réactions, lien vers les Tests, agenda ; pour une demande à valider : la liste des PJ et le bouton d'action). Six notifications affichées, puis « Afficher les N autres ».
+- `bellFeed.js`, `actionKey` : la clé d'une demande à valider ne suit plus son texte ni son nombre, seulement son identifiant et les PJ concernés. Une demande vue reste vue quand son libellé change (un retard qui grossit) ; elle ne revient que si un nouveau PJ s'y ajoute. Test mis à jour.
+- Conséquence au déploiement : les demandes déjà marquées vues avec l'ancienne clé reparaissent une fois (marques gardées par poste dans `enogia_bell_<adresse>`).
+- « Plus tard » ramène toujours la notification le lendemain à 8 h : c'est son rôle.
+- Icône : `bell` = Phosphor `BellSimple` (`scripts/gen-icons.js`, pleine quand quelque chose attend), bouton rond de 36 px (`MentionBell.js`). Elle reste rouge quand il y a quelque chose à traiter (V240).
+- Vu à l'écran dans la galerie (page Cloche). Non essayé au téléphone ni dans le vrai site.
+- Fichiers : src/components/InboxPage.js, MentionBell.js, src/bellFeed.js, bellFeed.test.js, scripts/gen-icons.js, src/iconPaths.js.

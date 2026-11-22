@@ -66,30 +66,37 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
   // v477 (demandé : « change-moi ces notifications avec la cloche, fais un truc plus 2026 ») : un seul fil — ce qui attend une action
   // en tête, puis les jours ; une pastille par nature (initiales de l'auteur, icône du métier), l'heure à droite, deux actions en
   // icônes au survol, des filtres en haut ; une ligne vue glisse dehors avant de disparaître.
-  const [flt, setFlt] = useState("all"), [gone, setGone] = useState(() => new Set());
+  const [flt, setFlt] = useState("all"), [gone, setGone] = useState(() => new Set()), [openK, setOpenK] = useState(null), [showAll, setShowAll] = useState(false);
   const out = (key, fn) => { if (STILL) { fn(); return; } setGone(g => new Set(g).add(key)); setTimeout(() => { fn(); setGone(g => { const n = new Set(g); n.delete(key); return n; }); }, 200); };
   const quick = (onSeen, onLater, name) => <><IconBtn icon="check" size={30} label={"Vu : " + name} title="Vu : retire la notification" onClick={onSeen} style={{ color: T.emerald600 }} /><IconBtn icon="clock" size={30} label={"Plus tard : " + name} title="Plus tard : revient demain à 8 h" onClick={onLater} style={{ color: T.amber600 }} /></>;
   const actsOf = x => quick(() => out(x.key, () => seenUndo(x)), () => out(x.key, () => mark(x, "later")), x.pj || "vidéo");
   const lead = (bg, ink, inner) => <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 999, background: bg, color: ink, display: "inline-grid", placeItems: "center", fontSize: 13, fontWeight: 600, fontFamily: T.font }}>{inner}</span>;
   const leadOf = x => x.kind === "mention" ? lead(T.teal100, T.teal600, initials(x.c.author)) : x.kind === "assign" ? lead(T.amber100, T.amber600, <NavIcon name="navTests" size={18} />)
     : x.kind === "change" ? lead(T.surfaceAlt, T.ink700, <NavIcon name="navPlanning" size={18} />) : lead(T.accentSoft, T.accentInk, <NavIcon name="play" size={16} />);
-  const head = (pj, who, tab) => <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", paddingRight: 84 }} className="e-bell-head">
-    <span style={{ fontSize: FZ.sm, color: T.ink700, minWidth: 0 }}>{who}</span>{pj && <PjBtn pj={pj} onClick={() => onOpen(pj, tab)} />}</div>;
+  // v479 (« quand j'ouvre il y a beaucoup trop d'info ») : une ligne par notification ; un clic sur la phrase déplie le détail
+  const tog = k => setOpenK(o => o === k ? null : k);
+  const head = (pj, who, tab, k) => <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", paddingRight: 84 }} className="e-bell-head">
+    <button type="button" onClick={() => tog(k)} aria-expanded={openK === k} title={openK === k ? "Replier" : "Voir le détail"} style={{ border: "none", background: "transparent", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, color: T.ink700, minWidth: 0, minHeight: 24 }}>{who}</button>{pj && <PjBtn pj={pj} onClick={() => onOpen(pj, tab)} />}</div>;
   const strong = t => <b style={{ color: T.ink900, fontWeight: 600 }}>{t}</b>;
-  const body = x => {
+  const one = { fontSize: FZ.xs, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", margin: "2px 0 0", paddingRight: 8 };
+  const body = x => { const op = openK === x.key;
     if (x.kind === "mention") { const c = x.c; return <>
-      {head(x.pj, <>{strong(c.author || "Un collègue")} vous cite{nameOf(x.pj) ? " · " + nameOf(x.pj) : ""}</>, "comments")}
-      <div data-no-i18n="1" style={{ fontSize: FZ.sm, color: T.ink900, whiteSpace: "pre-wrap", lineHeight: 1.4, margin: "4px 0 8px" }}>{String(c.text || "").length > 220 ? String(c.text).slice(0, 219) + "…" : c.text}</div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><Btn size="sm" onClick={() => onOpen(x.pj, "comments")}>Répondre</Btn><Reactions c={c} pj={x.pj} idx={x.idx} /></div></>; }
+      {head(x.pj, <>{strong(c.author || "Un collègue")} vous cite</>, "comments", x.key)}
+      {!op ? <div data-no-i18n="1" style={one}>{String(c.text || "").replace(/\s+/g, " ")}</div> : <>
+        <div data-no-i18n="1" style={{ fontSize: FZ.sm, color: T.ink900, whiteSpace: "pre-wrap", lineHeight: 1.4, margin: "4px 0 8px" }}>{c.text}</div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><Btn size="sm" onClick={() => onOpen(x.pj, "comments")}>Répondre</Btn><Reactions c={c} pj={x.pj} idx={x.idx} /></div></>}</>; }
     if (x.kind === "assign") { const a = x.a, r = rowOf(a.pj), from = a.from || String(r.tests || "").slice(0, 10), to = a.to || String(r.testsFin || r.tests || "").slice(0, 10);
-      return <>{head(a.pj, <>{strong("Vous êtes affecté aux tests")}{a.by ? " · par " + a.by : ""}</>, "resume")}
-        <div style={{ fontSize: FZ.sm, color: T.ink700, margin: "4px 0 0", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>{r.gamme ? r.gamme + " · " : ""}{from ? from.slice(8, 10) + "/" + from.slice(5, 7) + (to && to !== from ? " → " + to.slice(8, 10) + "/" + to.slice(5, 7) : "") : "période à fixer"}
-          {onOpenTests && <button type="button" onClick={() => onOpenTests(a.pj)} style={linkBtn()}>Ouvrir dans Tests</button>}
-          {from && <a href={gcalUrl({ title: "Tests FAT " + a.pj + (r.gamme ? " · " + r.gamme : ""), from, to, details: "Tests FAT de la machine " + a.pj + "." })} target="_blank" rel="noopener noreferrer" style={{ fontSize: FZ.xs, fontWeight: 500, color: T.accentInk }}>Ajouter à mon agenda</a>}</div></>; }
-    if (x.kind === "change") { const c = x.ch; return <>{head(c.pj, <>{strong("Le planning a modifié ce projet")}{c.nom || nameOf(c.pj) ? " · " + (c.nom || nameOf(c.pj)) : ""}</>, "resume")}
-      <div style={{ marginTop: 4 }}><Pill tone={c.isNew ? "info" : c.delta > 0 ? "bad" : c.delta < 0 ? "ok" : "neutral"}>{c.isNew ? "nouveau" : c.delta > 0 ? "départ +" + c.delta + " j" : c.delta < 0 ? "départ −" + Math.abs(c.delta) + " j" : "dates modifiées"}</Pill></div></>; }
-    const v = x.video; return <>{head(null, strong(v.title || "Le tour du Cockpit en vidéo"))}
-      <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4, fontSize: FZ.xs, color: T.ink500, flexWrap: "wrap" }}>Disponible jusqu'au {v.until ? new Date(v.until + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "…"}<Btn size="sm" onClick={onOpenVideo}>Regarder</Btn></div></>;
+      const when = from ? from.slice(8, 10) + "/" + from.slice(5, 7) + (to && to !== from ? " → " + to.slice(8, 10) + "/" + to.slice(5, 7) : "") : "période à fixer";
+      return <>{head(a.pj, strong("Vous êtes affecté aux tests"), "resume", x.key)}
+        {!op ? <div style={one}>{when}{a.by ? " · par " + a.by : ""}</div>
+          : <div style={{ fontSize: FZ.sm, color: T.ink700, margin: "4px 0 0", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>{r.gamme ? r.gamme + " · " : ""}{when}{a.by ? " · par " + a.by : ""}
+            {onOpenTests && <button type="button" onClick={() => onOpenTests(a.pj)} style={linkBtn()}>Ouvrir dans Tests</button>}
+            {from && <a href={gcalUrl({ title: "Tests FAT " + a.pj + (r.gamme ? " · " + r.gamme : ""), from, to, details: "Tests FAT de la machine " + a.pj + "." })} target="_blank" rel="noopener noreferrer" style={{ fontSize: FZ.xs, fontWeight: 500, color: T.accentInk }}>Ajouter à mon agenda</a>}</div>}</>; }
+    if (x.kind === "change") { const c = x.ch, what = c.isNew ? "nouveau projet" : c.delta > 0 ? "départ repoussé de " + c.delta + " j" : c.delta < 0 ? "départ avancé de " + Math.abs(c.delta) + " j" : "dates modifiées";
+      return <>{head(c.pj, strong("Planning modifié"), "resume", x.key)}
+        <div style={{ ...one, color: c.delta > 0 ? T.red600 : T.ink500 }}>{what}{c.nom || nameOf(c.pj) ? " · " + (c.nom || nameOf(c.pj)) : ""}</div></>; }
+    const v = x.video; return <>{head(null, strong(v.title || "Le tour du Cockpit en vidéo"), null, x.key)}
+      {!op ? <div style={one}>Vidéo de présentation</div> : <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4, fontSize: FZ.xs, color: T.ink500, flexWrap: "wrap" }}>Disponible jusqu'au {v.until ? new Date(v.until + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "…"}<Btn size="sm" onClick={onOpenVideo}>Regarder</Btn></div>}</>;
   };
   const isTodo = x => x.kind === "mention" || x.kind === "assign";
   const feed = f.feed.filter(x => flt === "all" || (flt === "todo") === isTodo(x)), showActs = flt !== "info";
@@ -111,20 +118,21 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
       {showActs && acts.length > 0 && lab("À valider")}
       {showActs && acts.map(a => <FeedRow key={a.id} item={a} gone={gone.has(a.key)} lead={lead(a.tone === "warn" ? T.amber100 : T.red100, a.tone === "warn" ? T.amber600 : T.red600, <NavIcon name="warning" size={18} />)}
         acts={quick(() => out(a.key, () => markA(a, "seen")), () => out(a.key, () => markA(a, "later")), a.title)} onSwipe={s => markA(a, s)}>
-        <div style={{ paddingRight: 70 }}><div style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{a.title}</div>{a.detail && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{a.detail}</div>}</div>
-        {a.items && a.items.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+        <div style={{ paddingRight: 70 }}><button type="button" onClick={() => tog(a.key)} aria-expanded={openK === a.key} title={openK === a.key ? "Replier" : "Voir le détail"} style={{ border: "none", background: "transparent", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink900, minHeight: 24 }}>{a.title}</button>{a.detail && <div style={openK === a.key ? { fontSize: FZ.xs, color: T.ink500 } : one}>{a.detail}</div>}</div>
+        {openK === a.key && a.items && a.items.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
           {a.items.slice(0, 12).map(x => <span key={x.pj + (x.text || "")} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: T.surface, borderRadius: 8, padding: "3px 8px 3px 4px", fontSize: FZ.xs, color: T.ink700 }}>
             <PjBtn pj={x.pj} onClick={() => onOpen(x.pj, "resume")} />{x.text}
             {x.yes && <button type="button" onClick={x.yes.onClick} title={x.yes.title} aria-label={x.yes.title} style={{ ...btn("sec", "sm"), minHeight: 24, padding: "0 8px", fontSize: FZ.xs, fontWeight: 500, borderColor: T.emerald500, background: T.emerald100, color: T.emerald600 }}>{x.yes.label}</button>}</span>)}
           {a.items.length > 12 && <span style={{ fontSize: FZ.xs, color: T.ink500, alignSelf: "center" }}>et {a.items.length - 12} autres</span>}
         </div>}
-        {a.cta && <div style={{ marginTop: 8 }}><Btn v={a.primary ? "pri" : "sec"} size="sm" onClick={a.cta.onClick}>{a.cta.label}</Btn></div>}
+        {openK === a.key && a.cta && <div style={{ marginTop: 8 }}><Btn v={a.primary ? "pri" : "sec"} size="sm" onClick={a.cta.onClick}>{a.cta.label}</Btn></div>}
       </FeedRow>)}
-      {feed.map(x => { const d = dayLabel(x.at), sep = d !== lastDay; lastDay = d;
+      {(showAll ? feed : feed.slice(0, 6)).map(x => { const d = dayLabel(x.at), sep = d !== lastDay; lastDay = d;
         return <React.Fragment key={x.key}>
           {sep && lab(d)}
           <FeedRow item={x} gone={gone.has(x.key)} lead={leadOf(x)} when={x.at ? relTime(x.at) : ""} acts={actsOf(x)} onSwipe={s => mark(x, s)}>{body(x)}</FeedRow>
         </React.Fragment>; })}
+      {feed.length > 6 && !showAll && <div style={{ padding: "6px 14px 10px" }}><button type="button" onClick={() => setShowAll(true)} style={linkBtn()}>Afficher les {feed.length - 6} autres</button></div>}
     </section>
 
     {(f.later.length > 0 || hidden.length > 0 || f.done.length > 0) && <div style={{ borderTop: "1px solid " + T.line, padding: "8px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
