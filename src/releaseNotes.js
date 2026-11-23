@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v513",
+    date: "2026-11-23",
+    title: "V513 : Apparence réparée, menu en icônes seules, fenêtres à la forme douce",
+    items: [
+      { t: "Site", d: "Le panneau Apparence (mode clair ou sombre, densité, fiche d'un PJ, présentation) s'ouvre de nouveau : il restait caché derrière le menu en verre." },
+      { t: "Site", d: "En menu épinglé et « Icônes seules », le bouton pour détacher le menu ne montre plus que son icône." },
+      { t: "Site", d: "Toutes les fenêtres et tous les menus portent eux-mêmes leur forme douce (coins ronds, sans contour), y compris quelques fenêtres qui gardaient encore l'ancien cadre." },
+    ],
+  },
+  {
     id: "2026-11-v512",
     date: "2026-11-23",
     title: "V512 : Audit : derniers petits textes et zones de clic",

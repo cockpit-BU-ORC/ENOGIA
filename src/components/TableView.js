@@ -172,7 +172,7 @@ function PresenceCell({r,tight,onChange}){
     </button>
     {pos&&<>
       <div onClick={e=>{e.stopPropagation();setPos(null);}} style={{position:"fixed",inset:0,zIndex:9998}}/>
-      <div role="dialog" aria-label={"Présence client / NOBO — "+r.pj} style={{position:"fixed",left:pos.left,top:pos.top,bottom:pos.bottom,maxHeight:"calc(100dvh - 16px)",overflowY:"auto",width:pos.W,zIndex:9999,background:T.card,border:"1px solid "+T.line,borderRadius:12,boxShadow:T.shadowLg||"0 12px 32px rgba(15,23,42,.18)",padding:12,display:"flex",flexDirection:"column",gap:8}}>
+      <div role="dialog" aria-label={"Présence client / NOBO — "+r.pj} style={{position:"fixed",left:pos.left,top:pos.top,bottom:pos.bottom,maxHeight:"calc(100dvh - 16px)",overflowY:"auto",width:pos.W,zIndex:9999,background:T.card,border: "none",borderRadius: 16,boxShadow:T.shadowLg||"0 12px 32px rgba(15,23,42,.18)",padding:12,display:"flex",flexDirection:"column",gap:8}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
           <span style={{fontSize:FZ.sm,fontWeight:600,color:T.ink900}}>Présence aux tests · <span style={{fontFamily:T.fontMono,color:T.teal600}}>{r.pj}</span></span>
           <button onClick={()=>setPos(null)} aria-label="Fermer" style={{border:"none",background:"transparent",cursor:"pointer",color:T.ink500,fontSize:FZ.sm,fontWeight:600,padding:"0 4px",display:"inline-flex"}}><NavIcon name="close" size={14}/></button>

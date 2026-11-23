@@ -89,7 +89,7 @@ function QuickEdit({ at, title, ms, vals, canWork, onStart, onDur, onWork, onPre
   const F = (label, key, type, fn, show = true) => show ? (<label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: T.ink500, marginBottom: 6 }}><span style={{ width: 84 }}>{label}</span>
     <input className="pg-in" type={type} value={v[key]} onChange={e => setV({ ...v, [key]: e.target.value })} onBlur={() => { if (v[key] !== vals[key]) fn(v[key]); }} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
       style={{ flex: 1, minWidth: 0, height: 30, padding: "0 8px", border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.fontMono, fontSize: 13, boxSizing: "border-box" }} /></label>) : null;
-  return (<div ref={box} role="dialog" aria-label={"Modifier " + title} style={{ position: "fixed", left: Math.min(at.x, window.innerWidth - 330), top: Math.min(at.y + 8, window.innerHeight - 270), width: 310, zIndex: 10003, background: T.card, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, padding: 12 }}>
+  return (<div ref={box} role="dialog" aria-label={"Modifier " + title} style={{ position: "fixed", left: Math.min(at.x, window.innerWidth - 330), top: Math.min(at.y + 8, window.innerHeight - 270), width: 310, zIndex: 10003, background: T.card, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 12 }}>
     <div style={{ fontWeight: 600, fontSize: 14, color: T.ink900, marginBottom: 8 }}>{title}</div>
     {F("Début", "start", "date", onStart)}{F("Durée (j)", "dur", "number", onDur, !ms)}{F("Travail (h)", "work", "number", onWork, canWork)}{F("Prédécesseurs", "pred", "text", onPred)}
     <div style={{ fontSize: 12, color: T.ink300 }}>Entrée ou clic ailleurs pour valider · Échap pour fermer</div>
@@ -104,7 +104,7 @@ function LinkEdit({ at, link, from, to, onType, onLag, onDelete, onClose }) {
     document.addEventListener("mousedown", down); document.addEventListener("keydown", esc); return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", esc); };
   }, [onClose]);
   const names = { FS: "Fin → Début (FS)", SS: "Début → Début (SS)", FF: "Fin → Fin (FF)", SF: "Début → Fin (SF)" };
-  return (<div ref={box} role="dialog" aria-label="Modifier le lien" style={{ position: "fixed", left: Math.min(at.x, window.innerWidth - 320), top: Math.min(at.y + 8, window.innerHeight - 220), width: 300, zIndex: 10003, background: T.card, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, padding: 12 }}>
+  return (<div ref={box} role="dialog" aria-label="Modifier le lien" style={{ position: "fixed", left: Math.min(at.x, window.innerWidth - 320), top: Math.min(at.y + 8, window.innerHeight - 220), width: 300, zIndex: 10003, background: T.card, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 12 }}>
     <div style={{ fontWeight: 500, fontSize: 13, color: T.ink900 }}>Lien</div>
     <div style={{ fontSize: 12, color: T.ink500, margin: "2px 0 8px" }}>{from} → {to}</div>
     <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: T.ink500, marginBottom: 6 }}><span style={{ width: 70 }}>Type</span>
@@ -458,7 +458,7 @@ function LinkDialog({ nodeKey_, plan, base, pjs, onClose, onAdd, onRemove, onPic
   const sel = { height: 34, border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontSize: 13, padding: "0 8px", fontFamily: T.font };
   const ok = () => { if (pred) onAdd(pred, nodeKey_, type, lag); if (succ) onAdd(nodeKey_, succ, type, lag); setPred(""); setSucc(""); };
   return (<div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(10,20,30,.45)", zIndex: 10010, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label={"Liens de " + labOf(nodeKey_)} onClick={e => e.stopPropagation()} style={{ background: T.card, color: T.ink900, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, width: "min(560px,100%)", maxHeight: "88dvh", overflow: "auto", padding: "16px 18px", fontFamily: T.font }}>
+    <div role="dialog" aria-modal="true" aria-label={"Liens de " + labOf(nodeKey_)} onClick={e => e.stopPropagation()} style={{ background: T.card, color: T.ink900, border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(560px,100%)", maxHeight: "88dvh", overflow: "auto", padding: "16px 18px", fontFamily: T.font }}>
       <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 20 }}>Liens · {labOf(nodeKey_)}</div>
       <div style={{ fontSize: 13, color: T.ink500, margin: "4px 0 12px" }}>Choisissez la tâche qui doit passer avant, ou celle qui attend la fin de celle-ci. Les dates se recalculent aussitôt.</div>
       <div style={{ display: "grid", gap: 10 }}>

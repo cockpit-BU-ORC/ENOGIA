@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { T, FZ, THEMES, THEME_IDS } from "../theme";
 import { NavIcon, closeAllMenus, useCloseOnSignal } from "./SharedUI";
 import { useDetailMode } from "../detailMode";
@@ -17,11 +18,14 @@ export function ThemePicker({ withLabel, hoverBg, ink, themeId, onPick, density 
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
   }, [open]);
-  const toggle = () => { if (!open) closeAllMenus(); setOpen(v => !v); }; // on ferme d'abord les autres menus
+  // v513 (« Apparence ne marche plus ») : le menu en verre (backdrop-filter) enfermait le panneau, ouvert hors de lui, donc coupé ;
+  // le panneau est rendu dans <body> (portail), placé à droite du bouton
+  const [pos, setPos] = useState({ left: 240, bottom: 14 });
+  const toggle = () => { if (!open) { closeAllMenus(); try { const r = ref.current.getBoundingClientRect(); setPos({ left: Math.min(r.right + 10, window.innerWidth - 272), bottom: Math.max(14, window.innerHeight - r.bottom) }); } catch (e) { /* position par défaut */ } } setOpen(v => !v); }; // on ferme d'abord les autres menus
   return (<div ref={ref} style={{ position: "relative", marginTop: 4, width: withLabel ? "100%" : undefined }}>
     <button onClick={toggle} title="Apparence : thème, mode clair / sombre, densité, présentation" aria-label="Apparence : thème, mode clair ou sombre, densité, présentation" aria-expanded={open} aria-haspopup="dialog" className={withLabel ? "enogia-nav-btn e-hov" : undefined} style={{ width: withLabel ? "100%" : 40, height: 36, borderRadius: 12, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: withLabel ? "flex-start" : "center", gap: 12, padding: withLabel ? "0 12px" : 0, fontFamily: T.font, fontSize: FZ.sm, fontWeight: 500, whiteSpace: "nowrap", background: open ? T.teal100 : "transparent", color: open ? T.teal600 : (ink || T.ink300), "--e-hov-bg": hoverBg }}><NavIcon name="palette" size={18} />{withLabel && <span className="enogia-nav-lab">Apparence</span>}</button>
-    {open && <div aria-hidden="true" onMouseDown={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 10019 }} />}
-    {open && <div role="dialog" aria-label="Affichage" className="enogia-float-in enogia-theme-pop" style={{ position: "fixed", left: withLabel ? 226 : 72, bottom: 14, zIndex: 10020, width: 262, maxHeight: "calc(100dvh - 28px)", overflowY: "auto", background: T.card, color: T.ink900, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, padding: "12px 12px 8px", fontFamily: T.font }}>
+    {open && createPortal(<><div aria-hidden="true" onMouseDown={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 10019 }} />
+    <div role="dialog" aria-label="Affichage" className="enogia-float-in enogia-theme-pop" style={{ position: "fixed", left: pos.left, bottom: pos.bottom, zIndex: 10020, width: 262, maxHeight: "calc(100dvh - 28px)", overflowY: "auto", background: T.card, color: T.ink900, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: "12px 12px 8px", fontFamily: T.font }}>
       {onDarkMode && <>
         <div style={{ fontSize: FZ.sm, fontWeight: 600, marginBottom: 6 }}>Mode</div>
         <div role="radiogroup" aria-label="Mode clair ou sombre" style={{ display: "flex", gap: 4, background: T.surfaceAlt, borderRadius: 12, padding: 4, marginBottom: 12 }}>
@@ -60,6 +64,6 @@ export function ThemePicker({ withLabel, hoverBg, ink, themeId, onPick, density 
         <span style={{ minWidth: 0 }}><span style={{ display: "block", fontSize: FZ.sm, fontWeight: 600 }}>{presentation ? "Quitter le mode présentation" : "Mode présentation"}</span><span style={{ display: "block", fontSize: FZ.xs, color: T.ink500 }}>Contraste maximal, textes plus grands, pour projeter en réunion.</span></span>
       </button>
       <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 10, lineHeight: 1.4 }}>Mémorisé sur ce poste (sauf la présentation, propre à l'onglet). Les rapports (CODIR, chef de projet) gardent la charte Marine.</div>
-    </div>}
+    </div></>, document.body)}
   </div>);
 }

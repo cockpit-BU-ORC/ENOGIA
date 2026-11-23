@@ -46,7 +46,7 @@ function StepDialog({ it, step, plan, cal, onApply, onClose }) {
   const unit = step === "tests" ? "heures d'essai" : "heures atelier";
   // rendu dans <body> : à l’intérieur de la zone qui défile du planificateur, la fenêtre se plaçait hors de l’écran
   return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10005, background: "rgba(8,12,28,.4)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label={"Modifier " + it.pj + " · " + STEP_LABEL[step]} style={{ width: "min(420px,100%)", background: C.bg, color: C.ink, border: "1px solid " + C.line, borderRadius: 12, boxShadow: T.shadowLg, fontFamily: FONT }}>
+    <div role="dialog" aria-modal="true" aria-label={"Modifier " + it.pj + " · " + STEP_LABEL[step]} style={{ width: "min(420px,100%)", background: C.bg, color: C.ink, border: "none", borderRadius: 20, boxShadow: T.shadowLg, fontFamily: FONT }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid " + C.line }}>
         <span style={{ width: 12, height: 12, borderRadius: 4, background: STEP_COLOR[step], flex: "none" }} />
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 16 }}><span style={{ fontFamily: MONO }}>{it.pj}</span> · {STEP_LABEL[step]}</div>

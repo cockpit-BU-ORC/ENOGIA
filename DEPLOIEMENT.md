@@ -4261,3 +4261,14 @@ Demandé : « fais le reste (qui n'est pas bloquant) ».
 - Audit rejoué (pages corrigées, ordinateur clair et sombre) : 0 erreur, 0 contraste, 0 débordement, 0 texte sous 12 px, 0 saut de titre.
 - Aucune clé `localStorage`.
 - Fichiers : src/styles.css, src/components/ManagerFiche.js, src/components/ProdTurbines.js.
+
+## V513 — Apparence réparée, menu en icônes seules, fenêtres à la forme douce
+
+Demandé : « Apparence ne marche plus. Fais le menu des icônes seules. La zone de commentaire à checker en live. 3 check, 4 check. Répare la fragilité technique ».
+
+- **Apparence** (`ThemePicker.js`) : depuis le menu en verre (V470), le flou (`backdrop-filter`) et le `overflow: hidden` du menu enfermaient le panneau, ouvert en `position: fixed` à côté du menu : il était coupé, donc invisible. Le panneau et son voile sont maintenant rendus dans `<body>` (portail), placés à droite du bouton au moment de l'ouverture.
+- **Icônes seules** (`App.js`) : le bouton « Détacher le menu » n'affiche que l'icône (nom pour les lecteurs d'écran) et se centre dans les 72 px.
+- **Fragilité** : les règles CSS V505 / V506 qui devinaient les fenêtres et menus à leur rayon de 12 px sont retirées ; chaque fenêtre (rayon 20) et chaque menu ou bulle (rayon 16) porte sa forme dans son propre style, sans contour — 36 fenêtres et menus dans 35 fichiers, dont 8 qui n'étaient pas couvertes (rôle posé sur le voile : composants, états, feux, contrat, application multiple, photos, liens du Cash in, planificateur), la vidéo d'aide, le clic droit de la Liste, les fenêtres du planificateur. Les fenêtres des Achats, le tiroir des retards et les livres du Passport avaient déjà leur forme (`CARD`, classes `pb-*`).
+- Vérifié dans la galerie : zone de commentaire (64 px au départ, 126 px avec six lignes), plaques de PJ dans le Gantt et le Calendrier (lisibles, sans alourdir), Cash in avec données fictives. Non vu : le menu réel (Apparence, icônes seules), qui n'existe pas dans la galerie.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/ThemePicker.js, src/App.js, src/styles.css, RowMenu.js, TutoVideo.js et les fenêtres de 33 composants (CalendarView, CashAnchors, CashInPlanned, CashLinks, CdpReport, ChangesNotice, ChecklistsView, CompCatalog, DebugChecklist, EtatsDialog, Feux, FicheContrat, InitialAdd, KpiHead, ListViews, ManagerNav, MentionBell, MultiApply, PhotosView, ProdStagesUI, ProdTurbines, Reactions, ReleaseNotes, SavPage, TableView, TestFiche, TestsTab, TurbinesHub, planner/Planner, PlannerGantt, PlannerLanes, PlannerLoad, PlannerMenu).

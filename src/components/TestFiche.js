@@ -309,7 +309,7 @@ function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTest
       <td style={{ ...td, color: T.ink700, whiteSpace: "pre-line", lineHeight: 1.4 }}>{x.hint}</td>
     </tr>; };
   return <div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-    <div role="dialog" aria-modal="true" aria-label={"Checklist de tests " + r.pj} style={{ width: "min(1480px,100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", background: T.card, color: T.ink900, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, fontFamily: T.font }}>
+    <div role="dialog" aria-modal="true" aria-label={"Checklist de tests " + r.pj} style={{ width: "min(1480px,100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", background: T.card, color: T.ink900, border: "none", borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "12px 16px", borderBottom: "1px solid " + T.line }}>
         <div style={{ flex: "1 1 300px" }}><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Checklist de tests · <span style={{ fontFamily: T.fontMono }}>{r.pj}</span></div>
           <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Même format que la checklist de debug : OK ou NOK sur chaque test ; en cas de NOK, le problème, sa cause, le correctif et le temps passé. Enregistré à chaque saisie.</div></div>

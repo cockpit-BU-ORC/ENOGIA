@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- toute fenêtre porte sa forme dans son style (rayon 20, sans contour ; menu ou bulle : rayon 16) ; un panneau ouvert depuis le menu latéral passe par un portail (`createPortal`), sinon le verre du menu le coupe. (V513)
 - tout nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `T.card` + `T.shadowCard` + rayon 20), sans contour ; un repère en tête de ligne vient de `leadChips.js`. (V504)
 - ne jamais passer une prop par `cloneElement` à un élément qui peut être un `Suspense` (page chargée à la demande) : passer une fonction. (V464)
 - un nouveau filtre de la Liste s'ajoute à `CLOSED` ou `OPEN` de `listViews.js`, sinon il n'est ni mémorisé ni dans les vues. (V459)
@@ -116,12 +117,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V513** : **Apparence** réparée (panneau en portail : le menu en verre le coupait) ; bouton « Détacher » en icône seule dans le menu compact ; **fenêtres et menus** portent leur forme dans leur style (rayon 20 / 16, sans contour) — règles CSS V505 / V506 retirées. Une nouvelle fenêtre : rayon 20, sans contour, dans son style ; un panneau ouvert depuis le menu passe par un portail.
 - **V512** : plus aucun texte sous 12 px (`#root small` ≥ 12 px, anneau de la fiche, Production turbines — kit régénéré) ; poignées des besoins de turbines et liens Leaflet à 24 px ; les autres petites cibles sont déjà élargies par `a11yFallback` (`data-hit`).
 - **V511** : **zones de commentaire** qui s'agrandissent (`textarea { field-sizing: content; min-height: 64px; max-height: 60vh }`, `NoteField` 52 / 72 px au départ) ; `PjPlate` à 24 px ; derniers petits textes à 12 px ; audit ordinateur au vert.
 - **V510** : accueil **pleine largeur** (plus de `maxWidth: 1600`) ; `Avatar` en 2 lettres sous 34 px (12 px au moins, `initials2`) ; cibles de 24 px (`th > button`, `[role=tab]`) ; titres h2 dans Production turbines (kit régénéré).
 - **V509** : audit d'écran (`npm run check:audit dl,dd`) au vert — camion de l'accueil enfermé (débordement), `TONE` de `ChangesTable` et `LBL` des Achats en accesseurs, `personTint` en encres 600 ; kit Achats régénéré.
 - **V508** : menu épinglé en **icônes seules** (`navIcons`, `enogia_nav_icons`, 72 px) ; **court repère de couleur partout** (plus aucun liseré pleine largeur) ; sur-titre « Gestion » retiré des Achats (kit régénéré) ; **DESIGN.md** mis à jour à la main (cartes douces, Funnel Display, rayons 4–20).
-- **V507** : **Cash in** (`public/cashin.html`) à la forme de l'accueil — cartes douces, Funnel Display + Satoshi, `CASHIN_PAGE_VERSION` 507 ; sous-pages Manager, SAV, Achats, Tests regardées ; Catalogue des tests avec le court repère de couleur.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

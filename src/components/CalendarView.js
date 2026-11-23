@@ -509,7 +509,7 @@ function DayProdMenu({menu,data,closurePeriods,productionExclusions,setClosurePe
   const W=320,left=Math.max(8,Math.min(menu.x,window.innerWidth-W-8)),top=Math.min(menu.y+4,window.innerHeight-120);
   const btn={border:"1px solid "+T.line,background:T.card,color:T.ink900,borderRadius:8,padding:"7px 10px",fontSize:FZF.sm,fontWeight:500,cursor:"pointer",fontFamily:T.font,minHeight:34,textAlign:"left"};
   return(<><div onClick={onClose} style={{position:"fixed",inset:0,zIndex:1300}}/>
-    <div role="dialog" aria-label={"Production du "+d.toLocaleDateString("fr-FR")} style={{position:"fixed",left,top,width:W,maxHeight:"min(70vh,520px)",overflow:"auto",zIndex:1301,background:T.card,color:T.ink900,border:"1px solid "+T.line,borderRadius:12,boxShadow:T.shadowFloat||T.shadowLg,padding:12,fontFamily:T.font}}>
+    <div role="dialog" aria-label={"Production du "+d.toLocaleDateString("fr-FR")} style={{position:"fixed",left,top,width:W,maxHeight:"min(70vh,520px)",overflow:"auto",zIndex:1301,background:T.card,color:T.ink900,border: "none",borderRadius: 16,boxShadow:T.shadowFloat||T.shadowLg,padding:12,fontFamily:T.font}}>
       <div style={{fontWeight:600,fontSize:FZF.md,marginBottom:2}}>{d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}</div>
       <div style={{fontSize:FZF.xs,color:T.ink500,marginBottom:10}}>{closed?"Atelier fermé ce jour.":"Jour travaillé."} Le Gantt et la charge en tiennent compte.</div>
       {menu.pj&&!closed&&<div style={{border:"1px solid "+T.line,borderRadius:8,padding:10,marginBottom:10}}>

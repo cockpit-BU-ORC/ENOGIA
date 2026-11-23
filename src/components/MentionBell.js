@@ -81,7 +81,7 @@ export function MentionBell({ comments, me, data, onOpen, canSeePrivate, assignm
     </>}
     {open && !panel && <>
       <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 9998 }} />
-      <div role="dialog" aria-label="Notifications" style={{ position: "absolute", right: 0, top: 38, width: 380, maxWidth: "calc(100vw - 24px)", maxHeight: 440, overflowY: "auto", zIndex: 9999, background: T.card, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, padding: 8 }}>
+      <div role="dialog" aria-label="Notifications" style={{ position: "absolute", right: 0, top: 38, width: 380, maxWidth: "calc(100vw - 24px)", maxHeight: 440, overflowY: "auto", zIndex: 9999, background: T.card, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 8 }}>
         <div style={{ padding: "4px 8px 8px", fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{n > 0 ? <>À traiter <span style={{ color: T.red600 }}>({n})</span></> : "Rien à traiter"}{info > 0 && <span style={{ fontWeight: 600, color: T.ink500 }}> · {info} mise{info > 1 ? "s" : ""} à jour</span>}</div>
         {asg.length > 0 && <div style={{ padding: "6px 8px", borderRadius: 8, background: T.surface, marginBottom: 6 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}><b style={{ fontSize: FZ.xs, color: T.ink900 }}>Vous êtes affecté aux tests</b><button onClick={onSeenAssign} style={{ marginLeft: "auto", border: "1px solid " + T.line, background: T.card, color: T.ink700, borderRadius: 8, padding: "2px 9px", minHeight: 24, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>Vu</button></div>

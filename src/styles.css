@@ -153,7 +153,6 @@ details > summary { transition: color var(--e-dur-menu) ease; }
 /* fenêtre : le fond se teinte en douceur */
 .enogia-modal-backdrop, .enogia-panel-backdrop { animation-duration: .22s; }
 
-
 /* ── v146.15 — téléphone et tablette ──────────────────────────────────────────────────────────────────────────
    Tablette (≤ 900 px) : marges réduites. Téléphone (≤ 700 px) : le rail d'icônes passe en barre d'onglets fixe en bas,
    l'en-tête se compacte, les fenêtres prennent toute la largeur et les tableaux/diagrammes défilent horizontalement. */
@@ -1181,12 +1180,8 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .e-dem-row:hover .e-dem-sec, .e-dem-row:focus-within .e-dem-sec, .e-dem-sec:focus-visible { opacity: 1; }
 .e-dem-grp::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .14; }
 @media (hover: none) { .e-dem-sec { opacity: 1; } }
-/* v505 : fenêtres (pop-ups) à la forme de l'accueil — rayon 20, sans contour visible ; passe avant la règle #enogia-main des rayons 12 */
-[role="dialog"][aria-modal="true"][style*="border-radius: 12px"],
-#enogia-main [role="dialog"][aria-modal="true"][style*="border-radius: 12px"] { border-radius: 20px !important; border-color: transparent !important; }
-/* v506 : derniers panneaux (menus, bulles, aperçus ouverts sur place) à la forme de l'accueil — rayon 16, ombre gardée, contour transparent */
-[role="dialog"]:not([aria-modal="true"])[style*="border-radius: 12px"], [role="menu"][style*="border-radius: 12px"],
-#enogia-main [role="dialog"]:not([aria-modal="true"])[style*="border-radius: 12px"], #enogia-main [role="menu"][style*="border-radius: 12px"] { border-radius: 16px !important; border-color: transparent !important; }
+/* v505-v513 : la forme douce des fenêtres (rayon 20) et des menus (rayon 16) est écrite dans le style de chacun (V513) ; plus de règle qui devine le rayon */
+
 /* v510 (audit) : cibles d'au moins 24 px — boutons de tri des en-têtes de tableau et onglets */
 th > button, [role="tab"] { min-height: 24px; min-width: 24px; }
 /* v511 (demandé : « laisser de la place pour les commentaires ; la zone s’agrandit si le commentaire est plus grand ») : toute zone de texte

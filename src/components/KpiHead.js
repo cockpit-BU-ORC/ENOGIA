@@ -23,7 +23,7 @@ export function TargetsDialog({ targets, onSave, onClose }) {
   const [v, setV] = useState(() => ({ ...targets })), [busy, setBusy] = useState(false);
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   return (<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label="Objectifs des KPI" style={{ width: "min(560px,100%)", background: T.card, color: T.ink900, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, padding: "16px 18px", fontFamily: T.font, display: "flex", flexDirection: "column", gap: 10 }}>
+    <div role="dialog" aria-modal="true" aria-label="Objectifs des KPI" style={{ width: "min(560px,100%)", background: T.card, color: T.ink900, border: "none", borderRadius: 20, boxShadow: T.shadowLg, padding: "16px 18px", fontFamily: T.font, display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ fontSize: 20, fontWeight: 600 }}>Objectifs des KPI</div>
       <div style={{ fontSize: 13, color: T.ink500 }}>Chaque objectif s'affiche à côté de la valeur, en vert s'il est tenu, en rouge sinon. Valeurs pour tout le Manager.</div>
       {KPI_TARGETS.map(d => <label key={d.k} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto 120px", gap: 8, alignItems: "center", fontSize: 13 }}>

@@ -1571,4 +1571,7 @@ export const RELEASE_CATALOG = [
   { v: "512", t: "Audit : derniers petits textes et zones de clic", items: [
     ["Audit : derniers points", "Plus de texte sous 12 px ; poignées et liens de la carte agrandis."],
   ] },
+  { v: "513", t: "Apparence réparée, menu en icônes seules, fenêtres à la forme douce", items: [
+    ["Apparence et fenêtres", "Panneau Apparence réparé ; fenêtres et menus à la forme douce dans leur code."],
+  ] },
 ];

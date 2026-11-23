@@ -59,7 +59,7 @@ export function PhotosView({ pj, list, api, who, canEdit }) {
     </div>
     {big && <div role="dialog" aria-modal="true" aria-label={"Photo : " + (big.shot || "photo")} onMouseDown={e => { if (e.target === e.currentTarget) setBig(null); }} onKeyDown={e => { if (e.key === "Escape") setBig(null); }}
       style={{ position: "fixed", inset: 0, zIndex: 10030, background: "rgba(10,14,22,.78)", display: "grid", placeItems: "center", padding: 16 }}>
-      <div style={{ background: T.card, borderRadius: 12, padding: 10, maxWidth: "min(96vw, 1200px)", maxHeight: "94dvh", display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ background: T.card, borderRadius: 20, padding: 10, maxWidth: "min(96vw, 1200px)", maxHeight: "94dvh", display: "flex", flexDirection: "column", gap: 8 }}>
         <img src={big.url} alt={big.shot || "Photo"} style={{ maxWidth: "100%", maxHeight: "80dvh", objectFit: "contain", borderRadius: 8 }} />
         <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 13, color: T.ink700, flexWrap: "wrap" }}>
           <b style={{ color: T.ink900 }}>{big.shot || "Photo"}</b><span>{(big.at || "").slice(0, 10).split("-").reverse().join("/")} · {big.by}</span><span style={{ flex: 1 }} />

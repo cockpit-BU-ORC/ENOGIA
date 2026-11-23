@@ -147,7 +147,7 @@ function WeekCapEditor({ ed, normal, onClose, onSave }) {
   const [v, setV] = useState(String(Math.round(ed.cap)));
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const ok = () => { const n = Number(String(v).replace(",", ".")); if (!(n >= 0)) return; onSave(n); };
-  return (<div role="dialog" aria-label={"Capacité de la " + ed.label.toLowerCase()} style={{ position: "fixed", left: Math.max(8, Math.min(ed.x - 140, window.innerWidth - 300)), top: Math.max(8, ed.y - 196), width: 288, zIndex: 10003, background: T.card, color: T.ink900, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, padding: "12px 14px", fontSize: 13 }}>
+  return (<div role="dialog" aria-label={"Capacité de la " + ed.label.toLowerCase()} style={{ position: "fixed", left: Math.max(8, Math.min(ed.x - 140, window.innerWidth - 300)), top: Math.max(8, ed.y - 196), width: 288, zIndex: 10003, background: T.card, color: T.ink900, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: "12px 14px", fontSize: 13 }}>
     <div style={{ fontWeight: 600, marginBottom: 4 }}>{ed.label}</div>
     <div style={{ color: T.ink500, fontSize: 12, marginBottom: 10 }}>Capacité normale : {normal} h. Saisissez les heures disponibles cette semaine (absences, renfort, fermeture…).</div>
     <label style={{ display: "flex", alignItems: "center", gap: 8 }}>Capacité

@@ -18,7 +18,7 @@ export function ListViews({ filters, apply }) {
   return <BarTools><div ref={box} style={{ position: "relative" }}>
     <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => { if (!open) closeAllMenus(); setOpen(o => !o); }}
       style={{ ...btn("sec", "sm"), ...(act.length ? { background: T.teal100, color: T.teal600, borderColor: T.teal500 } : {}) }}>Vues{act.length ? " · " + act.length + " filtre" + (act.length > 1 ? "s" : "") : ""}</button>
-    {open && <div role="dialog" aria-label="Vues de la Liste" className="enogia-menu" style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 60, width: "min(320px, calc(100vw - 32px))", background: T.card, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowFloat, padding: 12, display: "flex", flexDirection: "column", gap: 8, fontFamily: T.font }}>
+    {open && <div role="dialog" aria-label="Vues de la Liste" className="enogia-menu" style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 60, width: "min(320px, calc(100vw - 32px))", background: T.card, border: "none", borderRadius: 16, boxShadow: T.shadowFloat, padding: 12, display: "flex", flexDirection: "column", gap: 8, fontFamily: T.font }}>
       <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{act.length ? "Filtres actifs : " + act.join(", ") : "Aucun filtre : c'est l'affichage de départ"}</div>
       {act.length > 0 && <button type="button" onClick={() => use(DEFAULT_SNAP)} style={{ ...btn("sec", "sm"), alignSelf: "flex-start" }}>Réinitialiser les filtres</button>}
       <div style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900, marginTop: 4 }}>Mes vues</div>
