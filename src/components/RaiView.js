@@ -18,6 +18,7 @@ import { PhotosView } from "./PhotosView";
 import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
 import { RAI_SECTIONS, RAI_SIGNERS, RAI_POLES, raiSection, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
+import { checkOn, validated } from "../validateFx"; // v524
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -38,7 +39,7 @@ function Blur({ value, onSave, label, placeholder, big, style }) {
 // trois choix d'un point (OK / NOK / S.O.), avec leurs mots selon la pièce
 function Tri({ value, onPick, label, words }) {
   return <span className="rai2-tri" role="radiogroup" aria-label={label}>{[["OK", words[0]], ["NOK", words[1]], ["SO", words[2]]].map(([k, l]) =>
-    <button key={k} type="button" role="radio" aria-checked={value === k} data-k={k} onClick={() => onPick(value === k ? "" : k)}>{l}</button>)}</span>;
+    <button key={k} type="button" role="radio" aria-checked={value === k} data-k={k} onClick={e => { if (k === "OK" && value !== k) checkOn(e.currentTarget); onPick(value === k ? "" : k); }}>{l}</button>)}</span>;
 }
 // anneau d'avancement d'une pièce
 const Ring = ({ d, n, bad }) => <span className="rai2-ring" aria-hidden="true" style={{ "--p": n ? Math.round(d / n * 100) : 0, "--c": bad ? T.red600 : T.emerald600 }} />;
@@ -136,7 +137,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
         <div className="rai2-head"><h3>{cur.l}</h3><span>{HEAD_SUB[kind] || ""}</span></div>
         <div className="rai2-view">
           {cards}
-          {kind === "photos" && (api && api.uploadPhoto ? <PhotosView pj={r.pj} list={photos || []} api={api} who={who} canEdit={canEdit} /> : <p className="rai2-sub">Les photos du projet se prennent depuis le passeport de la machine (Passport ORC)</p>)}
+          {kind === "photos" && (api && api.uploadPhoto ? <PhotosView pj={r.pj} list={photos || []} api={api} who={who} canEdit={canEdit} /> : <p className="rai2-sub">Les photos du projet se prennent depuis le passeport de la machine (Passeport ORC)</p>)}
           {kind === "actions" && <ActionsRoom R={R} put={put} who={who} />}
           {kind === "valid" && <SignRoom R={R} put={put} who={who} canEdit={canEdit} v={v} />}
           {kind === "info" && <InfoRoom info={info} R={R} put={put} />}
@@ -203,7 +204,7 @@ function ActionsRoom({ R, put, who }) {
           <span className="rai2-aa">
             <button type="button" className="rai2-chk" aria-pressed={!!a.bloq} onClick={() => put(setAction(R, a.id, { bloq: !a.bloq }))}>Bloquante</button>
             {a.done ? <button type="button" className="rai2-link" onClick={() => put(setAction(R, a.id, { done: "" }))}>Rouvrir</button>
-              : <button type="button" style={btn("sec", "sm")} onClick={() => put(setAction(R, a.id, { done: today() }))}>Fait</button>}
+              : <button type="button" style={btn("sec", "sm")} onClick={e => { checkOn(e.currentTarget); put(setAction(R, a.id, { done: today() })); }}>Fait</button>}
             <button type="button" className="rai2-link" aria-label={"Supprimer l'action " + (i + 1)} onClick={async () => { if (await askConfirm({ title: "Supprimer cette action ?", message: a.t, confirmLabel: "Supprimer", danger: true })) put(delAction(R, a.id)); }}>Supprimer</button>
           </span></div>
         </div>; })}</div>
@@ -219,7 +220,8 @@ function SignRoom({ R, put, who, canEdit, v }) {
       <span style={{ flex: 1, minWidth: 0 }}><b>{f}</b><small>{g ? "Signé par " + g.by + " le " + fd(g.at) : v.blocking ? "En attente · " + v.blocking + " action" + (v.blocking > 1 ? "s" : "") + " bloquante" + (v.blocking > 1 ? "s" : "") + " ouverte" + (v.blocking > 1 ? "s" : "") : "En attente"}</small>
         {g && <Blur value={g.rem} onSave={val => put(sign(R, s, g.by, val, true, g.at))} label={"Remarque : " + f} placeholder="Remarque (réserves…)" />}</span>
       {!g ? <button type="button" style={btn("pri", "sm")} disabled={v.blocking > 0} title={v.blocking ? "Une action bloquante est encore ouverte" : undefined}
-          onClick={async () => { if (await askConfirm({ title: "Signer en tant que " + f + " ?", message: "La signature porte votre nom (" + (who || "vous") + ") et la date.", confirmLabel: "Signer" })) put(sign(R, s, who, "")); }}>Signer</button>
+          onClick={async e => { const el = e.currentTarget, box = el.closest(".rai2"); if (await askConfirm({ title: "Signer en tant que " + f + " ?", message: "La signature porte votre nom (" + (who || "vous") + ") et la date.", confirmLabel: "Signer" })) { const next = sign(R, s, who, ""), v2 = raiVerdict(next); checkOn(el); put(next);
+            if (v2.k === "ok") validated({ el: box, big: true, text: "RAI acceptée pour départ · " + v2.signed + " / " + v2.signers + " signatures" }); else if (v2.signed === v2.signers) validated({ el: box, word: "AVEC RÉSERVES", text: "RAI signée avec réserves" }); else notify("Signé · " + v2.signed + " / " + v2.signers + " signatures", "ok"); } }}>Signer</button>
         : (g.by === who || canEdit) && <button type="button" className="rai2-link" onClick={async () => { if (await askConfirm({ title: "Retirer la signature ?", message: f + " · signée par " + g.by + " le " + fd(g.at), confirmLabel: "Retirer", danger: true })) put(sign(R, s, "", "", false)); }}>Retirer</button>}
     </article>; })}
     <p className="rai2-sub">Le départ est accepté quand les deux ont signé et qu'aucune action bloquante n'est ouverte ; un point à reprendre ou une action ouverte donne « acceptée avec réserves ».</p></div>;

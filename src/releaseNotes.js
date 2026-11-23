@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v524",
+    date: "2026-11-23",
+    title: "V524 : Animations de validation, rôles à jour dans Personnes, Passeport ORC",
+    items: [
+      { t: "Site", d: "Petites animations de validation : une coche verte sur le bouton quand on coche OK, signe ou marque une action faite ; un tampon « Signé » ou « Lancée » sur le PV de tests, la RAI ou la fiche de lancement de fab quand la dernière signature tombe ; quelques étincelles quand une RAI est acceptée ou qu'une machine passe en Expédiée ; le message dit ce qui reste (« 2 / 3 signatures »)." },
+      { t: "Gestion des accès", d: "La sous-page Personnes propose les rôles de Gestion des accès › Rôles (rôles ajoutés ou renommés compris)." },
+      { t: "Gestion des accès", d: "Ouvrir Personnes et accès ne rouvre plus la fenêtre « ajouter au planning initial »." },
+      { t: "Passeport ORC", d: "« Passport ORC » s'écrit désormais « Passeport ORC » partout." },
+    ],
+  },
+  {
     id: "2026-11-v523",
     date: "2026-11-23",
     title: "V523 : Fiche projet : la page 1 est le point de la semaine",

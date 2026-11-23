@@ -39,7 +39,8 @@ export function PeriodFilter({yearsAvailable,year,setYear,month,setMonth,showMon
     {showMonth&&<div style={{width:128}}><Select compact value={month==null?"":month} onChange={e=>setMonth(e.target.value===""?null:+e.target.value)} options={[{value:"",label:"Tous les mois"},...MONTHS.map((m,i)=>({value:i,label:m}))]}/></div>}
   </div>);
 }
-export function ManagerPanel({onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,managerEmails,setManagerEmails,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
+const initialAddSeen = { n: null }; // v524 : dernière demande « ajouter à l'initial » déjà ouverte
+export function ManagerPanel({accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,managerEmails,setManagerEmails,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
   const [fEtat,setFEtat]=useState(new Set(ALL_ETATS));
   const [kpiStep,setKpiStep]=useState("depart");
   // v275 (demandé : « la répartition par sévérité est-elle seulement sur les machines expédiées ? je dois pouvoir choisir ») : toutes / en cours / expédiées
@@ -383,7 +384,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const group=GROUP_OF[tab]||"derives";
   useEffect(()=>{const old={orc:"serie",imports:"derives",sante:"fiche",suivi:"serie",statut:"serie",cash:"derives",turbines:"derives"}[tab];if(old){setTab(old);return;}if(!kpi&&(GROUP_OF[tab]||"derives")==="derives"){setTab("fiche");return;}if((!me&&(GROUP_OF[tab]==="reglages"||GROUP_OF[tab]==="site"))||(!cal&&GROUP_OF[tab]==="calendrier")||(!owner&&GROUP_OF[tab]==="cash"))setTab(me?"derives":"fiche");},[superAdmin,owner,me,tab]); // eslint-disable-line react-hooks/exhaustive-deps -- GROUP_OF est fixe, setTab vient du parent ; v212 : anciens onglets mémorisés → leur nouvelle place // un admin qui arrive sur un onglet Réglages (ancien état mémorisé) est ramené aux KPI
   // v307 : Projets réunit Fiches projet, Point hebdo et Machines ORC (comme le menu)
-  const subItems0=group==="fiche"?[["fiche","Fiches projet"],["hebdo","Point hebdo"]]:group==="orc"?null:(SUBS[group]||null); // v472 : Passport ORC est une page à part
+  const subItems0=group==="fiche"?[["fiche","Fiches projet"],["hebdo","Point hebdo"]]:group==="orc"?null:(SUBS[group]||null); // v472 : Passeport ORC est une page à part
   const subItems=subItems0&&hideTabs&&hideTabs.length?subItems0.filter(([id])=>!hideTabs.includes(id)):subItems0; // v308 : sous-pages masquées par la page Accès
   const subValue=group==="derives"?kpiTab:tab;
   const onSub=id=>{if(String(id).startsWith("acc:")){if(onAccess)onAccess(id.slice(4));return;}if(group==="derives")setKpiTab(id);else setTab(id);};
@@ -391,7 +392,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const entry=(id,label,icon,hint,extra)=>{const subs=SUBS[id]?SUBS[id].map(([sid,sl])=>({id:sid,label:sl,go:goSub(id,sid)})):null;return{id,label,icon,hint,subs,go:subs?subs[0].go:()=>setTab(id),...(extra||{})};};
   const navGroups=[
     {label:"KPI",entries:[...(kpi?[entry("derives","KPI","chart","synthèse dérives charge avancement",{lock:true})]:[]),entry("retards","Retards","warning","délais allocation")]},
-    {label:"Projets",entries:[entry("fiche","Fiches projet","list","pj commentaires dates point hebdo semaine"),entry("orc","Passport ORC","passport","n° de série statut état chef pays présence client nobo",{go:()=>setTab("serie")})]},
+    {label:"Projets",entries:[entry("fiche","Fiches projet","list","pj commentaires dates point hebdo semaine"),entry("orc","Passeport ORC","passport","n° de série statut état chef pays présence client nobo",{go:()=>setTab("serie")})]},
     ...(cal||me?[{label:"Réglages",entries:[...(me?[entry("reglages","Personnes et accès","lock","personnes rôles accès",{lock:true})]:[]),entry("site","Réglages","settings","fermetures de l'atelier vacances nouveautés vidéo version",{lock:true,...(me?{}:{go:()=>setTab("vacances")})})]}]:[]),
   ];
   const activeEntry=navGroups.flatMap(g=>g.entries).find(e=>e.id===group)||navGroups[0].entries[0];
@@ -406,7 +407,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const nFilters=(fEtat.size<ALL_ETATS.length?1:0)+(fGamme.size<ALL_GAMMES.length?1:0);
   const hasInitial=initialData.length>0;
   const [pendingAdd,setPendingAdd]=useState(null); // lignes du fichier en cours d'examen pour l'ajout à l'initial
-  useEffect(()=>{if(initialAddFromImport&&initialAddFromImport.rows)setPendingAdd(initialAddFromImport.rows);},[initialAddFromImport]); // v217 : depuis l'alerte « PJ absents de l'initial » après un import
+  useEffect(()=>{if(initialAddFromImport&&initialAddFromImport.rows&&initialAddFromImport.n!==initialAddSeen.n){initialAddSeen.n=initialAddFromImport.n;setPendingAdd(initialAddFromImport.rows);}},[initialAddFromImport]); /* v524 (« quand j'ouvre Gestion des accès, ça m'ouvre le pop-up pour ajouter à l'initial ») : une demande ne s'ouvre qu'une fois, pas à chaque affichage du Manager */ // v217 : depuis l'alerte « PJ absents de l'initial » après un import
 
   return(<div style={{display:"flex",flexDirection:phone?"column":"row",alignItems:phone?"stretch":"flex-start",gap:phone?10:16,fontFamily:T.font}}>
     {/* v436 (audit, B8) : la barre d'onglets du téléphone est retirée — elle doublait les onglets du titre et le menu */}
@@ -417,7 +418,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     <header className="enogia-mgr-head" style={{display:"flex",flexDirection:"column",gap:8}}>
       {/* v339 (demandé : « mettre les titres sous le bon format ») : même titre que PageHead (surligné, phrase sur la même ligne, trait dessous) */}
       {/* v382 (option B) : titre, phrase (bulle « i »), sous-pages et boutons dans la barre du haut */}
-      <PageHead title={group==="fiche"?"Projets":group==="orc"?"Passport ORC":activeEntry.label} accent={(group==="fiche"||group==="orc")?stageSoft().production.solid:group==="calendrier"?stageSoft().finProd.solid:group==="reglages"||group==="site"?T.amber500:T.dv1} sub={PAGE_DESC[activeEntry.id]||""} right={<>{subItems&&<PlanSwitch label={"Sous-pages : "+((group==="fiche"||group==="orc")?"Projets":activeEntry.label)} value={subValue} onGo={onSub} views={subItems.map(([id,l])=>({id,l}))} tools={[]}/>}
+      <PageHead title={group==="fiche"?"Projets":group==="orc"?"Passeport ORC":activeEntry.label} accent={(group==="fiche"||group==="orc")?stageSoft().production.solid:group==="calendrier"?stageSoft().finProd.solid:group==="reglages"||group==="site"?T.amber500:T.dv1} sub={PAGE_DESC[activeEntry.id]||""} right={<>{subItems&&<PlanSwitch label={"Sous-pages : "+((group==="fiche"||group==="orc")?"Projets":activeEntry.label)} value={subValue} onGo={onSub} views={subItems.map(([id,l])=>({id,l}))} tools={[]}/>}
         {!phone&&tab==="fiche"&&<button type="button" className="enogia-btn-ind" onClick={()=>setFocusFiche(v=>!v)} aria-pressed={focusFiche} title={focusFiche?"Réafficher le menu complet et la liste des projets":"Replier le menu et la liste pour laisser toute la place à la fiche"}
         style={{...btn("sec","sm"),minHeight:30,fontSize:FZ.xs,fontWeight:500,borderColor:T.teal500,background:focusFiche?(T.mode==="dark"?T.teal600:T.teal500):"transparent",color:focusFiche?T.onInd:T.teal600}}><NavIcon name="sidepanel" size={15}/>{focusFiche?"Afficher les colonnes":"Fiche plein écran"}</button>}
         {showFilters&&<button type="button" onClick={()=>setFiltersOpen(v=>!v)} aria-expanded={filtersOpen} style={chipStyle(!!nFilters)}><NavIcon name="layers" size={14}/>Filtres{nFilters?" · "+nFilters:""}</button>}
@@ -860,7 +861,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     {tab==="fiche"&&<ProjectFileManager profiles={profiles} focus={focusFiche} compCatalog={compCatalog} setCompCatalog={setCompCatalog} managerEmails={managerEmails} currentUserEmail={currentUserEmail} resolveComment={resolveComment} certifs={certifs} setCertifs={setCertifs} openPj={fichePj&&fichePj.pj} openNonce={fichePj&&fichePj.n} lastChange={changeLog&&changeLog[0]} data={data} initialData={initialData} comments={comments} delays={delays} progress={progress} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} deleteComment={deleteComment} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation} delayTypes={delayTypes} setDelayTypes={setDelayTypes} changeLog={changeLog} authorName={authorName} onOpenCash={onOpenCashPage?(pj=>onOpenCashPage(pj)):null}/>}
     {tab==="retards"&&<DelaysTab data={data} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypes} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation} authorName={authorName}/>}
     {me&&tab==="personnes"&&<>
-      <PeopleRoles profiles={profiles} saveProfiles={saveProfiles} data={data}/>
+      <PeopleRoles profiles={profiles} saveProfiles={saveProfiles} data={data} roles={accessRoles}/>
     </>}
     {me&&tab==="acces"&&<>
       <ManagerAccessManager managerEmails={managerEmails} setManagerEmails={setManagerEmails} currentUserEmail={currentUserEmail}/>

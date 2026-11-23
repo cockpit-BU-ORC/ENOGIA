@@ -2,6 +2,8 @@
 // fiches de test par machine (modèle OP022-DP001-A), affectation des testeurs aux périodes de tests, frise des testeurs.
 // Les dates de venue du client / de NOBO se règlent dans la Liste : ici elles sont en lecture seule.
 // Les données vivent dans planning/tests (un seul document).
+import { notify } from "./SharedUI";
+import { validated } from "../validateFx"; // v524 : animations de validation
 import { PlanSwitch } from "./PlanSwitch";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import { glassPanel, T, FZF as FZ, stageSoft, inkOn, mixHex, btn as themeBtn } from "../theme";
@@ -690,7 +692,10 @@ function Signatures({ r, plan, assigned, mine, myTester, canEdit, who, signApi, 
     setBusy(true); setErr("");
     const entry = { name, fn, at: new Date().toISOString(), img };
     const ok = await signApi.save(r.pj, key, entry);
-    if (ok !== false) { await saveTests({ ...plan, signs: { ...signs, [key]: { name, fn, at: entry.at } } }); setForm(null); } else setErr("La signature n'a pas pu être enregistrée.");
+    if (ok !== false) { const ns = { ...signs, [key]: { name, fn, at: entry.at } }; await saveTests({ ...plan, signs: ns }); setForm(null);
+      const n = Object.keys(ns).filter(k => ns[k]).length, tot = Math.max(n, (assigned || []).length);
+      if (n >= tot) validated({ el: document.querySelector(".enogia-test-dialog main"), text: "PV de tests signé · " + n + " / " + tot + " signatures", word: "SIGNÉ" }); else notify("Signature enregistrée · " + n + " / " + tot + " testeurs", "ok"); }
+    else setErr("La signature n'a pas pu être enregistrée.");
     setBusy(false);
   };
   const pdf = async () => {

@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import { T, btn, glassPanel } from "../theme";
 import { Pill, IconBtn, notify } from "./SharedUI";
 import { askConfirm } from "../confirm";
+import { checkOn, validated } from "../validateFx"; // v524
 import { AF } from "../autoFocusOk";
 import { LaunchSheet } from "./PassportFull";
 import { SIGN_ROLES, launchState, signLaunch, offRef, refOf, ELEC_LABEL, DESIGN_FIELDS, prevLaunchOf, copyLaunch, READY_PCT } from "../launchFab";
@@ -89,7 +90,9 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
   const doCopy = async () => { if (!prev) return; if (!canL) { ro(); return; }
     if (!(await askConfirm({ title: "Copier depuis " + prev.pj + " ?", message: "Configuration, composants, turbine, révisions des plans, heures et points d'arrêt de " + prev.pj + " (même gamme) remplacent ceux de cette fiche. Les dates, l'équipe, les contrôles et les signatures ne bougent pas.", confirmLabel: "Copier" }))) return;
     saveL("from", null, cur => copyLaunch(cur, { ...prev.L, pj: prev.pj }, authorName), true); notify("Fiche reprise de " + prev.pj + " : vérifiez les écarts", "ok"); };
-  const sign = role => { const s = (L.signs || {})[role]; saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, !s), true); };
+  const sign = (role, el) => { const s = (L.signs || {})[role]; saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, !s), true);
+    if (s) return; const after = launchState(signLaunch(L, role, authorName, true)); checkOn(el);
+    if (after.launched) validated({ el: el && el.closest(".lfb"), word: "LANCÉE", text: "Fabrication lancée · " + after.signed + " / " + after.total + " signatures" }); else notify("Signé · " + after.signed + " / " + after.total + " signatures", "ok"); };
   const list = (path, arr, item) => saveL(path, null, cur => { const n = JSON.parse(JSON.stringify(cur || {})); const keys = path.split("."); let o = n; keys.slice(0, -1).forEach(k => { o[k] = o[k] || {}; o = o[k]; }); o[keys[keys.length - 1]] = item(arr); n.at = new Date().toISOString(); n.by = authorName || ""; return n; });
   const sheet = only => <LaunchSheet L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={info} ready={ready} comps={comps} scopes={scopes} authorName={authorName} only={only} />;
   const go = k => setEd(k);
@@ -108,7 +111,7 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
         <div className="lfb-sigs">{SIGN_ROLES.map(role => { const s = (L.signs || {})[role];
           return <div key={role} className="lfb-sig" data-done={s ? "1" : undefined}><span className="lfb-av" aria-hidden="true">{role === "Responsable projet" ? "CdP" : role === "Chef d'atelier" ? "AT" : "AC"}</span>
             <span style={{ flex: 1, minWidth: 0 }}><b>{role}</b><small>{s ? s.by + " · " + fd(s.at) : "à signer"}</small></span>
-            <button type="button" className="lfb-link" onClick={() => (canL ? sign(role) : ro())}>{s ? "Retirer" : "Signer"}</button></div>; })}</div>
+            <button type="button" className="lfb-link" onClick={e => (canL ? sign(role, e.currentTarget) : ro())}>{s ? "Retirer" : "Signer"}</button></div>; })}</div>
         <p className="lfb-note">{st.launched ? "La fabrication est lancée." : allOk ? "Tout est vert : les trois signatures lancent la fabrication." : "On peut signer, mais " + (C.length - nOk) + " condition" + (C.length - nOk > 1 ? "s ne sont" : " n'est") + " pas encore remplie" + (C.length - nOk > 1 ? "s" : "") + "."}</p>
       </section>
 

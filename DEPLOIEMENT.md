@@ -4394,3 +4394,17 @@ Demandé : « la fiche projet est bien, mais j'ai peur que ce soit une usine à 
 - Vu dans la galerie : la page 1 et la fenêtre de saisie (la galerie n'enregistre pas la fiche). Non vu : l'enregistrement réel dans la fiche projet.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/WeeklyPoint.js, src/components/ManagerFiche.js, src/demo/demoPages.js.
+
+## V524 — Animations de validation, rôles à jour dans Personnes, Passeport ORC
+
+Demandé : « A B E F » (maquette `v522-animations-validation.html`), « quand j'ouvre Gestion des accès ça m'ouvre le pop-up pour ajouter à l'initial », « les rôles ne se mettent pas à jour sur la sous-page Personnes », « bien mettre Passeport ORC et non Passport ORC ».
+
+- `validateFx.js` (nouveau) : `checkOn(bouton)` (A), `stampOn(élément, mot)` (B), `burstAt(élément)` (E), `validated({ el, text, big, word })` = B ou E + message (F, `notify`) ; éléments posés sur le `<body>` puis retirés ; rien si « réduire les animations ». Styles `.e-vfx-*` dans styles.css.
+- Accroches : RAI (`RaiView` : OK, Fait, Signer ; acceptée = étincelles, signée avec réserves = tampon « AVEC RÉSERVES ») ; fiche de lancement de fab (`LaunchBoard` : signature = coche, dernière = tampon « LANCÉE ») ; PV de tests (`TestsTab` › Signatures : dernière signature = tampon « SIGNÉ ») ; machine passée en Expédiée (`App.setEtatFor`) = étincelles.
+- `ManagerPanel.js` : la demande « ajouter à l'initial » (`initialAddFromImport`) ne s'ouvre qu'une fois (`initialAddSeen.n`), plus à chaque affichage du Manager.
+- `PeopleRoles.js` : liste des rôles reçue de `rolesOf(accessDoc)` (App → `ManagerPanel accessRoles`), au lieu de la liste figée `ROLES`.
+- « Passport ORC » → « Passeport ORC » (menu, en-têtes, sources, galerie, accès) ; les anciennes notes de version ne changent pas.
+- Maquette `v524-icone-onglet.html` (non codée) : quatre icônes d'onglet et la pastille de notifications.
+- Vu dans la galerie : coche sur OK (RAI), tampon à la dernière signature de la RAI. Non vu : la liste des rôles réelle, le PV de tests signé en vrai.
+- Aucune clé `localStorage`.
+- Fichiers : src/validateFx.js, src/components/RaiView.js, src/components/LaunchBoard.js, src/components/TestsTab.js, src/App.js, src/components/ManagerPanel.js, src/components/PeopleRoles.js, src/access.js, src/components/PassportBook.js, src/components/PassportFull.js, src/components/Series.js, src/demo/demoPages.js, src/demo/MenuVerre.js, src/styles.css.

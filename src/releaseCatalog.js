@@ -1604,4 +1604,7 @@ export const RELEASE_CATALOG = [
   { v: "523", t: "Fiche projet : la page 1 est le point de la semaine", items: [
     ["Fiche projet : point de la semaine", "Page 1 synthétique, saisie hebdomadaire en 4 choses, « Rien n'a changé »."],
   ] },
+  { v: "524", t: "Animations de validation, rôles à jour dans Personnes, Passeport ORC", items: [
+    ["Animations, rôles, Passeport", "Animations de validation, rôles à jour dans Personnes, fenêtre de l'initial réparée, Passeport ORC."],
+  ] },
 ];

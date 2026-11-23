@@ -1445,3 +1445,16 @@ textarea.lfb-in { min-height: 72px; }
 @media (prefers-reduced-motion: reduce) { .e-pjmap-halo { animation: none; opacity: .25; } }
 .e-pjmap .leaflet-tile-pane { filter: grayscale(.75) contrast(.92) brightness(1.04); }
 .e-pjmap-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) grayscale(.8) brightness(.85) contrast(.9); }
+
+/* v524 : animations de validation (validateFx.js) — A coche sur le bouton, B tampon, E étincelles ; rien si « réduire les animations » */
+.e-vfx { position: fixed; z-index: 5000; pointer-events: none; display: grid; place-items: center; }
+.e-vfx-check { border-radius: 999px; background: #3B6620; box-shadow: 0 6px 18px -6px rgba(59, 102, 32, .6); animation: eVfxPop 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.e-vfx-check path, .e-vfx-dot path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: eVfxDraw 260ms 90ms cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes eVfxPop { 0% { transform: scale(.4); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(.9); opacity: 0; } }
+@keyframes eVfxDraw { to { stroke-dashoffset: 0; } }
+.e-vfx-stamp span { display: inline-block; padding: 4px 12px; border: 3px solid #3B6620; color: #3B6620; border-radius: 8px; background: rgba(255, 255, 255, .85); font-family: "Funnel Display", Satoshi, sans-serif; font-weight: 600; font-size: 22px; letter-spacing: .02em; animation: eVfxStamp 1.6s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes eVfxStamp { 0% { transform: rotate(-8deg) scale(1.7); opacity: 0; } 18% { transform: rotate(-8deg) scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: rotate(-8deg) scale(1); opacity: 0; } }
+.e-vfx-dot { width: 56px; height: 56px; border-radius: 999px; background: #3B6620; display: grid; place-items: center; animation: eVfxPop 900ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.e-vfx-sp { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-radius: 2px; opacity: 0; animation: eVfxFly 620ms 100ms cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes eVfxFly { 0% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(160deg); } }
+@media (prefers-reduced-motion: reduce) { .e-vfx { display: none; } }

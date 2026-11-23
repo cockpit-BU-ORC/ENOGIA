@@ -3,7 +3,7 @@ import { T, FZ } from "../theme";
 import { PjPlate, chipStyle } from "./SharedUI";
 import { useMentions } from "../mentionContext";
 import { RAI_POLES } from "../raiPoles";
-import { ROLES, ROLE_BLOCKS, profileOf, setProfile, chefNames, pjsOfProfile, removePerson, parsePeopleList } from "../profiles";
+import { ROLES as ROLES0, ROLE_BLOCKS, profileOf, setProfile, chefNames, pjsOfProfile, removePerson, parsePeopleList } from "../profiles";
 import { nameFromEmail } from "../mentions";
 import { askConfirm } from "../confirm";
 
@@ -15,7 +15,9 @@ const lc = v => String(v || "").trim().toLowerCase();
 const chip = chipStyle; // v311 : puce commune
 const field = () => ({ padding: "6px 10px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, minHeight: 32, boxSizing: "border-box" });
 
-export function PeopleRoles({ profiles, saveProfiles, data }) {
+// v524 (« les rôles ne se mettent pas à jour sur la sous-page Personnes ») : la liste des rôles est celle de Gestion des accès › Rôles (ajouts, noms)
+export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
+  const ROLES = Array.isArray(roles) && roles.length ? roles : ROLES0;
   const ctx = useMentions();
   const rows = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE"), [data]);
   const chefs = useMemo(() => chefNames(rows), [rows]);

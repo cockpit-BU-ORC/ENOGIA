@@ -165,7 +165,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <Row k="Contrat de maintenance" v={[r.contrat, r.contratNo, r.contratStatut].filter(Boolean).join(" · ")} src="SAV · parc" srcK="sav" /><Row k="Mise en service" v={fd(r.mes)} src="SAV · parc" srcK="sav" /></Group> }
     : { k: "arr", l: "Arrivée dans l'outil", sub: meta.contratT0 ? "contrat du " + fd(meta.contratT0) : "", node: <Group>
       <Row k="Projet" v={meta.nomProjet !== "—" ? meta.nomProjet : ""} src="fiche projet" srcK="fp" /><Row k="Pays" v={meta.pays} src="fiche projet" srcK="fp" />
-      <Row k="Chef de projet" v={info.chef} src="fiche projet" srcK="fp" /><Row k="Gamme" v={r.gamme} src="planning" srcK="plan" /><Row k="S/N" v={sn} src="Passport ORC" srcK="plan" />
+      <Row k="Chef de projet" v={info.chef} src="fiche projet" srcK="fp" /><Row k="Gamme" v={r.gamme} src="planning" srcK="plan" /><Row k="S/N" v={sn} src="Passeport ORC" srcK="plan" />
       <Row k="T0 du contrat" v={fd(meta.contratT0)} src="fiche projet" srcK="fp" /><Row k="Certification" v={certifTxt} src="fiche projet" srcK="fp" />
       <Row k="Échéance contractuelle" v={fd(cd.deadline || cd.mad)} src="fiche projet" srcK="fp" /><Row k="Arrivée de la machine" v={fd(r.arrivee)} src="planning" srcK="plan" /></Group> },
     { k: "design", l: "Design", sub: "infos client", node: <Group>
