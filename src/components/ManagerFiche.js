@@ -813,7 +813,7 @@ function FicheTabs({r,zones,zone,setZone,saved,worst,onUndo}){
     {worst&&<span style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:FZ.xs,fontWeight:500,color:feuText(worst),whiteSpace:"nowrap"}}><span style={{width:8,height:8,borderRadius:"50%",background:feuColor(worst)}}/>{feuLabel(worst)}</span>}
   </div>);
 }
-export function ProjectFileManager({profiles,focus,compCatalog,setCompCatalog,managerEmails,currentUserEmail,resolveComment,certifs,setCertifs,openPj,openNonce,lastChange,data,initialData,comments,delays,progress,savePjMetaOverride:saveMetaRaw,savePjMetaMulti,addCommentMulti,addComment,deleteComment,addDelayAllocationMulti,deleteDelayAllocation,delayTypes,setDelayTypes,changeLog,authorName,onOpenCash}){
+export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCatalog,managerEmails,currentUserEmail,resolveComment,certifs,setCertifs,openPj,openNonce,lastChange,data,initialData,comments,delays,progress,savePjMetaOverride:saveMetaRaw,savePjMetaMulti,addCommentMulti,addComment,deleteComment,addDelayAllocationMulti,deleteDelayAllocation,delayTypes,setDelayTypes,changeLog,authorName,onOpenCash}){
   // v272 (audit apple-design « enregistrement silencieux ») : chaque enregistrement de la fiche affiche « Enregistré » (ou l’échec) dans la barre d’onglets
   const [saved,setSaved]=useState(null);
   // v288 (lot E, sécurité des actions) : « Annuler » pendant 5 s après chaque enregistrement — remet les valeurs d'avant
@@ -1117,7 +1117,7 @@ export function ProjectFileManager({profiles,focus,compCatalog,setCompCatalog,ma
         {/* ══ Cadre « Pilotage » (v129) : synthèse, commentaire général, statut global, indicateurs ══ */}
         {/* v347 (maquette v346 validée) : « Cette semaine » = tout ce qu'on remplit au point hebdo ; à gauche ce qu'on écrit, à droite le contexte.
             Grille fixe : un bloc qui grandit ne fait plus changer les autres de colonne. */}
-        {zone==="point"&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} canEdit={!!savePjMetaOverride} who={authorName} onSave={patch=>savePjMetaOverride(r.pj,patch)}/>}
+        {zone==="point"&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} canEdit={!!savePjMetaOverride} who={authorName} livrables={livDoc} onSave={patch=>savePjMetaOverride(r.pj,patch)}/>}
         {zone==="week"&&<section data-fiche-zone="week" aria-labelledby="fiche-week-h" className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(300px,1fr)",gap:D.mode==="compact"?8:12,alignItems:"start"}}>
         <h2 id="fiche-week-h" className="enogia-sr">Cette semaine</h2>
         <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>

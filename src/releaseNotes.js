@@ -7,6 +7,18 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v529",
+    date: "2026-11-23",
+    title: "V529 : Fiche projet sur une page, semaine saisie à droite, Livrables produit",
+    items: [
+      { t: "Fiches projet", d: "La page 1 tient sur une page : les 5 feux, le point de la semaine, le suivi des jalons (initial, semaine d'avant, cette semaine, réel, écart), les paiements du Cash in, les composants d'Achats, l'évolution sur 6 semaines et la frise." },
+      { t: "Fiches projet", d: "Un 5e feu « Technique » s'ajoute à Planning, Cash in, Risques et Client." },
+      { t: "Fiches projet", d: "« Remplir la semaine » ouvre un panneau à droite, pré-rempli avec la semaine d'avant ; ce qui change est surligné et chaque semaine validée est gardée." },
+      { t: "Livrables produit", d: "Nouvelle sous-page de Projets : demander un livrable au Produit, suivre la date annoncée (chaque changement est commenté et gardé), cocher « Livré » avec l'écart à la première date annoncée." },
+      { t: "Livrables produit", d: "Les livrables d'un PJ apparaissent dans sa fiche projet." },
+    ],
+  },
+  {
     id: "2026-11-v528",
     date: "2026-11-23",
     title: "V528 : Achats : plusieurs projets par commande Odoo, transport suivi, références à version",

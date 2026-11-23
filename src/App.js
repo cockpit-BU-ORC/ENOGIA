@@ -58,7 +58,7 @@ import { listenChangeLog } from "./changeLog";
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
 import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, MANAGER_EMAILS_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
-import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, logUsage } from "./useAppData";
+import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, logUsage } from "./useAppData";
 import { setRaiDoc, raiGate } from "./raiStatus"; // v398 : RAI = feu vert du départ
 import { askConfirm as askConfirmRai } from "./confirm";
 import { useListFilters, filterOptions, filterRows } from "./listFilters";
@@ -83,7 +83,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-23-v528-kit-achats-projets-transport";
+const APP_BUILD_VERSION = "2026-11-23-v529-fiche-une-page-livrables-produit";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -733,6 +733,7 @@ export default function App(){
   const {achatsDoc,achatsApi}=useAchats(currentUser,authorName);
   // v398 : RAI de chaque machine (planning/machines) — partagé par la Liste, la fiche d'un PJ, l'accueil et le passage à « Expédiée »
   const {machinesDoc,machinesApi}=useMachines(authUid?true:null,authorName);
+  const {livDoc,livApi}=useLivrables(authUid?currentUser:null,authorName); // v529 : livrables demandés au Produit
   useEffect(()=>{if(machinesDoc)setRaiDoc(machinesDoc);},[machinesDoc]);
   const {savDoc,demDoc,savApi,demApi}=useSav(currentUser,authorName); // v326 : SAV / MES
   const canAchatsL=!!(isOwner||(achatsDoc&&Array.isArray(achatsDoc.access)&&achatsDoc.access.map(x=>String(x).toLowerCase()).includes(myMail)));
@@ -1120,8 +1121,8 @@ export default function App(){
         subs:[["tickets","Tickets"],["inters","Interventions"],["planning","Planning des équipes"],["dispo","Disponibilités"],["parc","Parc"],["kpi","KPI"],["competences","Compétences"]].filter(([id])=>savAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="sav"&&savSub===id,go:()=>openSav(id)}))}]:[]),
       ...(comOk?[{id:"comments",l:"Commentaires",icon:"comments",on:view==="comments",go:()=>setView("comments")},{id:"demandes",l:"Demandes"+(demN?" · "+demN:""),icon:"navDemandes",on:view==="demandes",go:()=>setView("demandes")}]:[])]}, // v316 : Commentaires dans Opérations
     {g:"Pilotage",items:[ // v476 : rubrique « Gestion » renommée « Pilotage »
-      ...(projOk?[{id:"projets",l:"Projets",icon:"navProjets",on:mgrOn(["fiche"]),go:goMgr("fiche"),
-        subs:[]}]:[]), // v527 : plus de Point hebdo, Projets = les fiches projet
+      ...(projOk?[{id:"projets",l:"Projets",icon:"navProjets",on:mgrOn(["fiche","livrables"]),go:goMgr("fiche"),
+        subs:[["fiche","Fiches projet"],["livrables","Livrables produit"]].filter(([id])=>!mgrHidden.includes(id)).map(([id,l])=>({id,l,on:mgrOn([id]),go:goMgr(id)}))}]:[]), // v529 : Projets = fiches projet + livrables produit
       // v472 : « Passeport ORC » (ex-Machines ORC, sous-page de Projets) : entrée à part de la rubrique Gestion ; mêmes droits (sous-page « serie »)
       ...(projOk&&!mgrHidden.includes("serie")?[{id:"passport",l:"Passeport ORC",icon:"passport",on:mgrOn(["serie","orc"]),go:goMgr("serie")}]:[]),
       ...(canCash?[{id:"cashin",l:"Finance",icon:"euro",on:view==="cashin",go:()=>{setCashSub("table");setView("cashin");}}]:[]),
@@ -1224,7 +1225,7 @@ export default function App(){
 
   // v518 (« quand je clique sur un bouton dans le passport, ça doit m'ouvrir la page en pop-up (page originelle) ») : les pages et le Manager
   // sont rendus par une fonction ; la même sert à la page affichée et à la fenêtre « page en pop-up » (popPage).
-  const managerEl=(mTab,mSetTab,mJump)=><ManagerPanel accessRoles={rolesOf(accessDoc)} onAccess={isOwner?(id=>{setAccSub(id);setView("access");}):null} hideTabs={mgrHidden} kpiOk={accMe?subOk("pilotage.kpi"):false} calOk={accMe?accAt("calprod","w"):false} planDoc={planDoc} initialAddFromImport={initialAddFromImport} changeLog={changeLog} data={dataWithOverrides} progress={progressEff} setProgress={setProgress} releases={releasesAll} saveReleaseNotes={saveReleaseNotes} releaseSelection={releaseSelection} saveReleaseSelection={saveReleaseSelection} publishRelease={publishRelease} isBeta={IS_BETA} initialData={initialData} lastInitialImport={lastInitialImport} lastInitialAdd={lastInitialAdd} onInitialImport={handleInitialImport} onInitialAdd={handleInitialAdd} initialImporting={initialImporting}
+  const managerEl=(mTab,mSetTab,mJump)=><ManagerPanel livDoc={livDoc} livApi={livApi} myPjs={myPjSet} accessRoles={rolesOf(accessDoc)} onAccess={isOwner?(id=>{setAccSub(id);setView("access");}):null} hideTabs={mgrHidden} kpiOk={accMe?subOk("pilotage.kpi"):false} calOk={accMe?accAt("calprod","w"):false} planDoc={planDoc} initialAddFromImport={initialAddFromImport} changeLog={changeLog} data={dataWithOverrides} progress={progressEff} setProgress={setProgress} releases={releasesAll} saveReleaseNotes={saveReleaseNotes} releaseSelection={releaseSelection} saveReleaseSelection={saveReleaseSelection} publishRelease={publishRelease} isBeta={IS_BETA} initialData={initialData} lastInitialImport={lastInitialImport} lastInitialAdd={lastInitialAdd} onInitialImport={handleInitialImport} onInitialAdd={handleInitialAdd} initialImporting={initialImporting}
               etatChoice={etatChoiceEff} setEtatFor={setEtatFor} saveProgress={saveProgress} savingProgress={savingProgress} progressSaved={progressSaved}
               tab={mTab} setTab={mSetTab} jumpFiche={mJump} clientPresence={clientPresence} setClientPresenceFor={setClientPresenceFor}
               closurePeriods={closurePeriods} setClosurePeriods={setClosurePeriodsAndSave}

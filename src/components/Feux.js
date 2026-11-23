@@ -10,11 +10,11 @@ import { itemsOf, mitText } from "../pjProgress";
 // planning · cash in · risques / problèmes · communication client. Un feu = rouge (à risque),
 // jaune (vigilance) ou vert (bon) ; pas de feu = non renseigné. Stocké par PJ dans
 // planning/pjMetaOverrides (champs feux + feuxAt), donc jamais écrasé par un import MS Project.
-export const FEUX=[["planning","Planning"],["cash","Cash in"],["risques","Risques / Problèmes"],["com","Communication client"]];
+export const FEUX=[["planning","Planning"],["cash","Cash in"],["tech","Technique"],["risques","Risques / Problèmes"],["com","Communication client"]]; // v529 : feu « Technique »
 // Commentaires d'explication saisis dans la fiche synthèse (meta.notes) et repris dans le rapport CODIR :
 // « sem » = actions de la semaine ; les autres clés accompagnent un feu ou un indicateur chiffré.
-export const NOTE_LABELS={gen:"Commentaire général",sem:"Actions de la semaine",mit:"Plans de mitigation",gl:"Avancement global",planning:"Planning",cash:"Cash in",risques:"Risques / Problèmes",com:"Communication client",av:"Avancement",dr:"Dérive du départ",rt:"Retards",ct:"Contrat"};
-export const NOTE_ORDER=["gen","sem","mit","planning","cash","risques","com","gl","av","dr","rt","ct"];
+export const NOTE_LABELS={gen:"Commentaire général",sem:"Actions de la semaine",mit:"Plans de mitigation",gl:"Avancement global",planning:"Planning",cash:"Cash in",tech:"Technique",risques:"Risques / Problèmes",com:"Communication client",av:"Avancement",dr:"Dérive du départ",rt:"Retards",ct:"Contrat"};
+export const NOTE_ORDER=["gen","sem","mit","planning","cash","tech","risques","com","gl","av","dr","rt","ct"];
 export const NOTE_MAX=200;
 export const FEU_LEVELS=[["red","À risque"],["yellow","Vigilance"],["green","Bon"]];
 // v123 : un seul orange pour « Vigilance » (T.amber500, 3,2:1 sur blanc : seuil des éléments graphiques) ;
@@ -127,7 +127,7 @@ export function SanteTab({rows,onSave}){
     return hideEmpty?l.filter(x=>Object.keys(x.f).length>0):l;
   },[rows,hideEmpty]);
   const counts=FEUX.map(([k])=>{const c={red:0,yellow:0,green:0,none:0};rows.forEach(r=>{const l=feuxOf(metaOf(r))[k];c[l||"none"]++;});return c;});
-  const COLS="minmax(150px,1.3fr) 150px repeat(4,minmax(96px,1fr)) minmax(90px,.8fr) 78px";
+  const COLS="minmax(150px,1.3fr) 150px repeat("+FEUX.length+",minmax(96px,1fr)) minmax(90px,.8fr) 78px"; // v529 : autant de colonnes que de feux
   return(<div style={{...CARD,overflow:"hidden"}}>{gate.dialog}
     <div style={{padding:"12px 16px 8px",display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"flex-start"}}>
       <div>

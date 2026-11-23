@@ -4452,3 +4452,18 @@ Kit Achats reçu (`Achats-kit (9).jsx`), intégré par `npm run import:achats`.
 - Kit régénéré (`npm run kit:achats`).
 - Aucune clé `localStorage`.
 - Fichiers : src/components/Achats.js.
+
+## V529 — Fiche projet sur une page, semaine saisie à droite, Livrables produit
+
+Demandé : « B pour la fiche saisie », « ok pour livrables produit (remonter les infos dans les fiches projets) », « rajouter un feu technique », « les composants achetés viendront de la page Achats, le jalon cash du Cash in et le planning de l'ordo », « garder le principe de la maquette 526 pour écrire les évolutions par semaine ».
+
+- `WeeklyPoint.js` réécrit (maquettes v527 + v528 B) : bandeau des 5 feux avec ceux de la semaine d'avant ; 1 le point (mot, décision, production / composants / cash reçu / départ comparés à S-1, actions et risques) ; 2 suivi des jalons (initial · S-1 · S · réel · écart, MaD contractuelle et marge) et jalons de paiement (`paiementsOf`, Cash in) ; 3 composants achetés (`piecesArrived`, Achats, repli sur la fiche) et évolution sur 6 semaines ; 4 livrables produit du PJ ; 5 frise (initial hachuré, prévu par étape, départ, MaD, paiements, aujourd'hui).
+- Saisie : panneau à droite « Semaine N » (`WeekPanel`), pré-rempli avec la semaine d'avant, changements surlignés, données automatiques rappelées ; « Rien n'a changé » reprend la semaine d'avant. Chaque semaine validée est gardée dans la fiche : `weeks["AAAA-SS"] = { at, by, gen, feux, why, decision, prod, comps, cash, dates, same }` (26 semaines au plus) ; `pointAt`, `pointPrev`, `notes`, `feux`, `actions`, `decision` restent écrits comme avant.
+- Feux : `FEUX` passe à 5 (`tech` « Technique », entre Cash in et Risques) ; `NOTE_LABELS` / `NOTE_ORDER` à jour ; tableau Santé à autant de colonnes que de feux.
+- Livrables produit : sous-page Projets › Livrables produit (`LivrablesProduit.js`, `src/livrables.js`) — « Demander un livrable » (fenêtre : PJ, livrable, demande datée automatiquement, deadline, pour qui, précision), tableau triable (dates annoncées, les précédentes barrées, écart à la deadline, case Livré, écart vs 1ʳᵉ annonce), 5 chiffres, panneau d'un livrable (historique, nouvelle date avec commentaire obligatoire, livré, suppression avec Annuler).
+- Nouveau document Firestore `planning/livrables` (`LIVRABLES_DOC_REF`, crochet `useLivrables` dans `useAppData.js`) ; **`firestore.rules` : `livrables` ajouté au travail de tous les jours (tout compte ENOGIA) — à publier dans la console Firebase.**
+- Menu Projets : sous-pages Fiches projet et Livrables produit ; Gestion des accès : sous-page `livrables`.
+- Galerie : page `livrables`, attentes de la fiche mises à jour (420 tests).
+- Pas encore fait : la même page comme page 1 du rapport CdP (PowerPoint).
+- Aucune clé `localStorage`.
+- Fichiers : src/components/WeeklyPoint.js, src/components/LivrablesProduit.js (nouveau), src/livrables.js (nouveau), src/components/Feux.js, src/components/ManagerFiche.js, src/components/ManagerPanel.js, src/App.js, src/access.js, src/appDocs.js, src/useAppData.js, firestore.rules, src/styles.css, src/demo/demoPages.js.

@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUnion, arrayRemove, increment } from "firebase/firestore";
 import { weekKey, usageField, shouldLog } from "./usage";
-import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, DOC_PFX } from "./appDocs";
+import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
 import { CASHIN_DOC_REF, CASHIN_LINKS_REF, CASHIN_SHARED_REF, CASHIN_PRODUIT_REF, buildSharedCashin } from "./cashinData";
@@ -210,6 +210,21 @@ export function useUsage(on) {
   const [doc, setDoc0] = useState(undefined);
   useEffect(() => { if (!on) return; let live = true; getDoc(USAGE_DOC_REF()).then(s => { if (live) setDoc0(s.exists() ? s.data() : null); }).catch(e => { console.warn("usage (lecture) :", e && e.message); if (live) setDoc0(null); }); return () => { live = false; }; }, [on]);
   return doc;
+}
+// v529 : livrables demandés au Produit — planning/livrables { items: { id: livrable } }, un livrable s'écrit en entier (tout compte ENOGIA)
+export function useLivrables(currentUser, authorName) {
+  const [doc, setDoc0] = useState(null);
+  useEffect(() => { if (!currentUser) return undefined;
+    return onSnapshot(LIVRABLES_DOC_REF(), s => setDoc0(s.exists() ? s.data() : { items: {} }), e => { console.warn("livrables (lecture) :", e && e.message); setDoc0(null); }); }, [currentUser]);
+  const api = useMemo(() => {
+    const stamp = () => ({ updatedAt: new Date().toISOString(), updatedBy: authorName || "" });
+    const put = async (id, v) => { const st = stamp();
+      try { await updateDoc(LIVRABLES_DOC_REF(), new FieldPath("items", id), v, "updatedAt", st.updatedAt, "updatedBy", st.updatedBy); return true; }
+      catch (e) { let err = e; if (e && e.code === "not-found") { try { await setDoc(LIVRABLES_DOC_REF(), { items: { [id]: v }, ...st }, { merge: true }); return true; } catch (e2) { err = e2; } }
+        console.error(err); notify("Enregistrement du livrable impossible : " + err.message); return false; } };
+    return { save: l => put(l.id, l), remove: id => put(id, deleteField()) };
+  }, [authorName]);
+  return { livDoc: doc, livApi: api };
 }
 export function useTransports(currentUser) {
   const [doc, setDoc0] = useState(null);

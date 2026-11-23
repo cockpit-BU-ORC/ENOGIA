@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (418 tests / 73 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (420 tests / 73 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une semaine de fiche projet s'enregistre dans weeks[AAAA-SS] (jamais écrasée par une autre semaine) ; une date annoncée d'un livrable produit ne s'efface pas : elle s'ajoute à hist avec un commentaire. (V529)
 - toujours « Passeport ORC », jamais « Passport ». Une validation (signature, RAI acceptée, expédition) passe par validateFx.js (checkOn / validated / burstAt). (V524)
 - seule animation continue permise hors écran de connexion : le halo de la carte des PJ (ePjPulse, demandé), toujours immobile si « réduire les animations ». (V522)
 - une photo liée à un point de RAI porte `ref` = id du point (étape « rai ») ; la RAI se signe à deux (Perf. industrielle, chef d'atelier). (V519)
@@ -120,12 +121,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V529** : **fiche projet sur une page** (5 feux dont Technique, jalons initial / S-1 / S / réel, paiements Cash in, composants Achats, évolution 6 semaines, frise) ; saisie dans un **panneau « Semaine N »** à droite, semaines gardées dans `weeks` ; sous-page **Livrables produit** (`planning/livrables`, règle Firestore à publier).
 - **V528** : **kit Achats** intégré (commande Odoo liée à plusieurs projets, statuts et calendrier du transport, références E12345-01-A).
 - **V527** : Gantt sans l'écart à l'initial au bout des barres ; **Point hebdo supprimé** (menu, Manager, accès, galerie : 418 tests).
 - **V526** : **icône** = logo ENOGIA blanc sur bleu nuit + pastille de la cloche (`favicon.js` lit `public/icon.svg`).
 - **V525** : **trois tailles par widget** (`widths()`) ; **carte des PJ** par pays + liste, isolée du menu ; **icône** cadran bleu nuit ENOGIA + **pastille** de la cloche (`favicon.js`, `setFaviconBadge`).
 - **V524** : **animations de validation** (`validateFx.js` : `checkOn` A, `stampOn` B, `burstAt` E, `validated` + message F) ; rôles de **Personnes** = `rolesOf(accessDoc)` ; revue « ajouter à l'initial » ouverte une seule fois ; **Passeport ORC** (plus « Passport »).
-- **V523** : **fiche projet, page 1 = point de la semaine** (`WeeklyPoint` + `PointDialog` : 4 choses à saisir, « Rien n'a changé », `pointAt` / `pointPrev` / `decision`) ; « Cette semaine » devient « Feux, actions, retards ».
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

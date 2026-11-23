@@ -1619,4 +1619,8 @@ export const RELEASE_CATALOG = [
   { v: "528", t: "Achats : plusieurs projets par commande Odoo, transport suivi, références à version", items: [
     ["Achats", "Projets multiples par commande Odoo, transport suivi, références à version."],
   ] },
+  { v: "529", t: "Fiche projet sur une page, semaine saisie à droite, Livrables produit", items: [
+    ["Fiches projet", "Page 1 sur une page, 5 feux, semaine saisie dans un panneau, historique des semaines."],
+    ["Livrables produit", "Demandes au Produit, dates annoncées avec historique, livré et écart."],
+  ] },
 ];

@@ -1463,3 +1463,7 @@ textarea.lfb-in { min-height: 72px; }
 .e-pjmap-bub img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
 .e-pjmap-bub b { position: relative; font-family: "Funnel Display", Satoshi, sans-serif; font-size: 15px; font-weight: 600; color: #101828; text-shadow: 0 0 4px #fff, 0 0 2px #fff; }
 .e-pjmap-pt .e-pjmap-halo { width: 100%; height: 100%; background: #F9A620; }
+
+/* v529 : fiche projet, page 1 (point de la semaine) */
+@media (max-width: 1100px){.enogia-wp2{grid-template-columns:1fr !important}}
+@media (max-width: 760px){.enogia-wp-feux{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.enogia-wp-kpis{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}

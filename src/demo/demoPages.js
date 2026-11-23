@@ -46,6 +46,15 @@ import { MenuIcones } from "./MenuIcones"; // v472 : propositions d'icônes du m
 import { MenuVerre } from "./MenuVerre"; // v471 : le menu en verre au-dessus de l'accueil
 
 const no = () => {}, yes = async () => true;
+// v529 : livrables demandés au Produit (données fictives, dates relatives à aujourd'hui)
+const dIso = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
+const DEMO_LIV = { items: Object.fromEntries([
+  { id: "l1", pj: "PJ901", nom: "Table d'échange Modbus", par: "Camille Durand", pour: "Pôle Produit", demandeAt: dIso(-19), deadline: dIso(2), hist: [{ d: dIso(-3), at: dIso(-18), by: "Pôle Produit" }, { d: dIso(2), at: dIso(-9), by: "Pôle Produit", why: "priorité donnée au PJ905" }, { d: dIso(5), at: dIso(-2), by: "Pôle Produit", why: "attente des registres du banc 2" }], livre: false },
+  { id: "l2", pj: "PJ902", nom: "P&ID rév. C", par: "Lou Martin", pour: "Pôle Produit", demandeAt: dIso(-11), deadline: dIso(9), hist: [{ d: dIso(6), at: dIso(-10), by: "Pôle Produit" }], livre: false },
+  { id: "l3", pj: "PJ906", nom: "Manuel utilisateur (FR)", par: "Sam Petit", pour: "Pôle Produit", demandeAt: dIso(-5), deadline: dIso(17), hist: [], livre: false },
+  { id: "l4", pj: "PJ901", nom: "Plan de l'ORC", par: "Camille Durand", pour: "Pôle Produit", demandeAt: dIso(-39), deadline: dIso(-18), hist: [{ d: dIso(-18), at: dIso(-37), by: "Pôle Produit" }], livre: true, livreAt: dIso(-18) },
+  { id: "l5", pj: "PJ905", nom: "Certificat de conformité", par: "Camille Durand", pour: "Pôle Produit", demandeAt: dIso(-34), deadline: dIso(-8), hist: [{ d: dIso(-15), at: dIso(-30), by: "Pôle Produit" }, { d: dIso(-11), at: dIso(-16), by: "Pôle Produit", why: "relecture qualité" }], livre: true, livreAt: dIso(-11) },
+].map(l => [l.id, l])) };
 const common = { comments: DEMO_COMMENTS, addComment: yes, deleteComment: yes, pinOk: true, delays: [], delayTypes: [], setDelayTypes: no, addDelayAllocation: yes, deleteDelayAllocation: yes, addDelayComment: yes, deleteDelayComment: yes, authorName: DEMO_ME.name, savePjMetaOverride: yes, canEditMeta: true };
 
 function Liste() {
@@ -192,7 +201,7 @@ export function MachinesDemo({ children }) { const [d, setD] = useState(DEMO_MAC
   return <MachinesDemoCtx.Provider value={{ machinesDoc: d, machinesApi: api, prodDoc: DEMO_MACH_PROD, achatsDoc: DEMO_MACH_ACHATS, testsDoc: DEMO_TESTS, savDoc: DEMO_SAV }}>{children}</MachinesDemoCtx.Provider>; }
 // v398 : RAI fictifs (PJ902 accepté, PJ901 en cours avec une action bloquante) — Liste, fiche d’un PJ, accueil
 setRaiDoc({ rai: { PJ902: { rows: { "c-evap": { ok: "OK" } }, signs: Object.fromEntries(RAI_SIGNERS.map(([sv]) => [sv, { by: "Sam Petit", at: "2026-11-10" }])) }, PJ901: { rows: { "v-ce": { ok: "NOK" } }, actions: [{ id: "a1", t: "Plaque CE absente", bloq: true, pole: "PROD", at: "2026-11-12", done: "" }], signs: {} } } });
-function Manager({ tab0 }) { const [tab, setTab] = useState(tab0); return <AsOwner><ManagerPanel tab={tab} setTab={setTab} kpiOk calOk data={DEMO_ROWS} initialData={DEMO_ROWS} progress={DEMO_PROGRESS} setProgress={no} changeLog={[]} profiles={{ byEmail: {} }} saveProfiles={yes}
+function Manager({ tab0 }) { const [tab, setTab] = useState(tab0); return <AsOwner><ManagerPanel livDoc={DEMO_LIV} livApi={{ save: yes, remove: yes }} tab={tab} setTab={setTab} kpiOk calOk data={DEMO_ROWS} initialData={DEMO_ROWS} progress={DEMO_PROGRESS} setProgress={no} changeLog={[]} profiles={{ byEmail: {} }} saveProfiles={yes}
   comments={DEMO_COMMENTS} delays={[]} delayTypes={[]} setDelayTypes={no} addDelayAllocationMulti={yes} deleteDelayAllocation={yes} managerEmails={[]} setManagerEmails={no} currentUserEmail={DEMO_ME.email} authorName={DEMO_ME.name}
   savePjMetaOverride={yes} savePjMetaMulti={yes} addCommentMulti={yes} addComment={yes} resolveComment={yes} deleteComment={yes} closurePeriods={[]} setClosurePeriods={no} productionExclusions={{}} setProductionExclusionDays={no}
   customEtats={[]} setCustomEtats={no} etatEdits={{}} setEtatEdits={no} clientPresence={{}} setClientPresenceFor={no} setEtatFor={no} certifs={[]} setCertifs={no} releases={[]} releaseSelection={null} /></AsOwner>; }
@@ -227,7 +236,8 @@ export const DEMO_PAGES = [
   { id: "turb-orc", label: "Turbines · besoins", Render: () => <Turbines tab0="orc" />, expect: ["Turbines prêtes · avec roue", "SAV-12"] },
   { id: "turb-prod", label: "Turbines · production", Render: () => <Turbines tab0="prod" />, expect: ["Turbines", "Charge de l'équipe"] },
   { id: "kpi", label: "Manager · KPI", Render: () => <Manager tab0="derives" />, expect: [] },
-  { id: "fiche", label: "Manager · fiche projet", Render: () => <Manager tab0="fiche" />, expect: ["Point de la semaine", "Contrat et dates", "Qualité du point", "Jalons"] },
+  { id: "fiche", label: "Manager · fiche projet", Render: () => <Manager tab0="fiche" />, expect: ["Point de la semaine", "Contrat et dates", "Suivi des jalons", "Évolution sur 6 semaines", "Livrables produit"] },
+  { id: "livrables", label: "Manager · livrables produit", Render: () => <Manager tab0="livrables" />, expect: ["Demander un livrable", "Table d'échange Modbus", "Écart moyen", "2 reports"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
   { id: "serie", label: "Passeport ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },
   { id: "fermetures", label: "Réglages · fermetures", Render: () => <Manager tab0="vacances" />, expect: [] },
