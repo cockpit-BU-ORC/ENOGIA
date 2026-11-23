@@ -7,7 +7,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { T } from "../theme";
-import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf } from "../pjMeta";
+import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META } from "../pjMeta";
+import { LeadChip } from "./leadChips";
 import { Pill, notify, NavIcon } from "./SharedUI";
 import { btn } from "../theme";
 import { AF } from "../autoFocusOk";
@@ -92,8 +93,8 @@ function Insert({ title, badge, onClose, tabs, tab, setTab, children, vars }) {
 }
 
 // v413 : pages d'une machine sortie avant l'ordo (pas d'achats, de fiche de lancement de fab, de tests, de RAI ni de départ)
-const LEGACY_PAGES = ["cover", "arr", "design", "fab", "sav", "hist"];
-export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, achatsDoc, testsDoc, savDoc, certifs }) {
+const LEGACY_PAGES = ["dossier", "arr", "design", "fab", "sav", "hist"];
+export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, achatsDoc, testsDoc, savDoc, certifs, picker }) {
   const meta = getPjMeta(r.pj, r), gk = gammeKey(doc, r.gamme), pj = r.pj;
   const chefs = [...new Set([...chefsOf(meta), ...orcChefsOf(meta)])].filter(c => c && c !== "—");
   const me = String(authorName || "").trim().toLowerCase(), canL = !!(canEdit || (!!me && chefs.some(c => String(c).trim().toLowerCase() === me)));
@@ -152,18 +153,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const stOf = k => { const i = PASS_PHASES.findIndex(p => p[0] === k); return i < 0 ? "" : i < curPhI ? "done" : i === curPhI ? "now" : ""; };
   // ── les pages
   const pages = [
-    { k: "cover", l: "Couverture", node: <div className="pb-cover-in">
-      <div className="pb-run"><b>Passeport machine</b><span>ENOGIA · BU ORC</span></div>
-      <h2 className="pb-title">{pj}</h2>
-      <div className="pb-id">{[nom, pays, r.gamme, sn ? "S/N " + sn : ""].filter(Boolean).join(" · ")}</div>
-      {legacy ? <div className="pb-facts"><div><span>Phase</span><b>En service</b></div><div><span>Mise en service</span><b>{fd(r.mes) || (sav.mesDate ? sav.mesDate.v : "—")}</b></div>
-        <div><span>Contrat SAV</span><b>{r.contrat || "—"}</b></div><div><span>À traiter</span><b>{todo.length || "rien"}</b></div></div>
-      : <div className="pb-facts"><div><span>Phase</span><b>{(PASS_PHASES.find(p => p[0] === curPh) || ["", ""])[1]}</b></div><div><span>Départ prévu</span><b>{fd(r.depart) || "—"}</b></div>
-        <div><span>Pièces arrivées</span><b>{ready ? ready.pct + " %" : "—"}</b></div><div><span>À traiter</span><b>{todo.length || "rien"}</b></div></div>}
-      {legacy && <p className="pp2-sub" style={{ marginTop: 10 }}>Machine sortie avant l'ordo : identité reprise du parc SAV, sans planning ni tests</p>}
-      {todo.length > 0 && <div className="pb-todo">{todo.map((x, i) => <button key={i} type="button" className="pb-todoi" onClick={() => go(x.go)}>{x.t} ›</button>)}</div>}
-      <p className="pb-hint">Glissez vers la gauche pour tourner la page, ou ← →</p>
-    </div> },
+    { k: "dossier", l: "Dossier", node: null },
     legacy ? { k: "arr", l: "Identité de la machine", sub: "parc SAV · avant l'ordo", node: <Group>
       <Row k="Projet" v={nom} src="SAV · parc" srcK="sav" /><Row k="Pays" v={pays} src="SAV · parc" srcK="sav" /><Row k="Ville du site" v={r.ville} src="SAV · parc" srcK="sav" />
       <Row k="Gamme" v={r.gamme} src="SAV · parc" srcK="sav" /><Row k="S/N" v={sn} src="SAV · parc" srcK="sav" /><Row k="Application" v={r.application} src="SAV · parc" srcK="sav" />
@@ -240,6 +230,64 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     rai: (() => { const t = RAI_SECTIONS.reduce((m, sec) => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI"); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 }); return { ...t, l: "contrôles du RAI" }; })(),
   };
   pages.forEach(p => { if (STAT[p.k]) p.stat = STAT[p.k]; });
+  // v517 (maquette v517-passport.html validée) : page 1 = le dossier de la machine — identité, six phases (ce qui est connu), à traiter, dernières modifications
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  const daysTo = iso => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return isNaN(d) ? null : Math.round((d - today) / 864e5); };
+  const dDep = r.depart ? daysTo(r.depart) : null;
+  const sum = (...xs) => xs.filter(Boolean).reduce((m, x) => ({ d: m.d + x.d, n: m.n + x.n }), { d: 0, n: 0 });
+  const PH6 = [
+    { k: "design", l: "Design", go: "design", st: STAT.design, of: ["arr", "design"] },
+    { k: "appro", l: "Appro", go: "appro", st: STAT.appro, of: ["appro"] },
+    { k: "fab", l: "Fabrication", go: "fab", st: sum(STAT.fab, STAT.launch), of: ["fab"] },
+    { k: "tests", l: "Tests", go: "tests", st: sum(STAT.tests, STAT.rai), of: ["tests", "rai"] },
+    { k: "mes", l: "MES", go: "sav", st: { d: cntV([fd(livr), sav.mesDate && sav.mesDate.v]), n: 2 }, of: ["depart"] },
+    { k: "sav", l: "SAV", go: "sav", st: null, txt: sav.ticketsOpen ? sav.ticketsOpen.v + " ticket(s) ouvert(s)" : sav.lastInter ? "dernière intervention " + sav.lastInter.v : "", of: ["sav"] },
+  ];
+  const ph6Now = legacy ? 5 : curPh === "sav" ? (sav.mesDate ? 5 : 4) : Math.max(0, PH6.findIndex(p => p.of.includes(curPh)));
+  const em = !legacy && ETAT_META[r.etat];
+  const todoD = [];
+  if (achats && achats.retards) todoD.push({ tone: "bad", c: achats.retards, t: "Commande" + (achats.retards > 1 ? "s" : "") + " en retard", sub: "Achats / Appro", a: "Voir", on: () => go("appro") });
+  if (achats && achats.counts.apasser) todoD.push({ tone: "warn", c: achats.counts.apasser, t: "Ligne" + (achats.counts.apasser > 1 ? "s" : "") + " à commander", sub: "Achats / Appro", a: "Voir", on: () => go("appro") });
+  [["Roue", inj.roue, std.roue], ["Injecteur", inj.injecteur, std.injecteur]].forEach(([l, v, ref]) => { if (offRef(v, ref)) todoD.push({ tone: "bad", c: "écart", t: l + " " + v + " monté, référence " + (gk || "de la gamme") + " : " + ref, sub: FAB + " · Turbine", a: "Voir", on: () => go("fab") }); });
+  comps.filter(c => c.kind !== "achat").forEach(c => { const v = cv[c.id], ref = refOf(c, gk); if (offRef(v, ref)) todoD.push({ tone: "bad", c: "écart", t: c.label + " : " + v + ", référence " + (gk || "de la gamme") + " : " + ref, sub: FAB + " · Composants", a: "Voir", on: () => go("fab") }); });
+  Object.values(tests).forEach(x => { if (x && x.bad) todoD.push({ tone: "bad", c: "test", t: x.badT, sub: "Fiche de tests", a: "Voir", on: () => go("tests") }); });
+  if (!legacy && rv.k !== "ok" && dDep != null && dDep >= 0 && dDep <= 30) todoD.push({ tone: dDep <= 7 ? "bad" : "warn", c: "J-" + dDep, t: "Départ le " + fd(r.depart) + ", RAI : " + rv.label.toLowerCase(), sub: "Feu vert du départ", a: "RAI", on: () => setIns("rai") });
+  else if (rv.blocking && !legacy) todoD.push({ tone: "bad", c: "RAI", t: "RAI : " + rv.label, sub: "Rapport d'acceptation interne", a: "Ouvrir", on: () => setIns("rai") });
+  if (sav.ticketsOpen) todoD.push({ tone: "bad", c: "SAV", t: sav.ticketsOpen.badT || "Tickets SAV ouverts", sub: "SAV / MES", a: "Voir", on: () => go("sav") });
+  if (!legacy && !has(design.software) && ["tests", "rai", "depart"].includes(curPh)) todoD.push({ tone: "", c: "vide", t: "Version software inconnue", sub: "À renseigner au banc", a: "Renseigner", on: edit("Version software", "design.software", [], { sub: "Tests · CdP" }) });
+  if (!legacy && !st.launched && ["appro", "fab"].includes(curPh)) todoD.push({ tone: "", c: st.signed + "/" + st.total, t: FAB + " pas encore lancée", sub: "Signatures", a: "Ouvrir", on: () => { setFabTab("val"); setIns("launch"); } });
+  const lab = Object.fromEntries(elementsOf(doc).map(e => [e.id, e.label]));
+  const hist = [...(L.at ? [{ at: L.at, by: L.by, el: "*", to: FAB + " modifiée" }] : []), ...(P0.hist || [])].slice(0, 6);
+  const dossier = <div className="pb-dos">
+    <div className="pb-dos-id">
+      <div className="pb-dos-run">Passport machine{legacy ? " · machine sortie avant l'ordo (parc SAV)" : ""}</div>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}><span className="pb-dos-pj">{pj}</span>
+        {em && <span className="pb-dos-etat" style={{ boxShadow: "inset 4px 0 0 " + em.bar }}>{em.label}</span>}</div>
+      <dl className="pb-dos-meta">
+        {[["Client", nom], ["Pays", pays], ["Gamme", r.gamme], ["S/N", sn], legacy ? ["Contrat SAV", r.contrat] : ["Chef de projet", info.chef],
+          legacy ? ["Mise en service", fd(r.mes)] : ["Départ prévu", r.depart ? fd(r.depart) + (dDep != null && dDep >= 0 && r.etat !== "SHIPPED" ? " · dans " + dDep + " j" : "") : ""]].map(([k, v]) =>
+          <div key={k}><dt>{k}</dt><dd data-empty={has(v) ? undefined : "1"}>{has(v) ? v : "—"}</dd></div>)}
+      </dl>
+    </div>
+    <div className="pb-dos-acts">
+      {!legacy && <button type="button" style={btn(rv.blocking ? "pri" : "sec", "sm")} onClick={() => setIns("rai")}>RAI : {rv.label} ›</button>}
+      {!legacy && <button type="button" style={btn("sec", "sm")} onClick={() => setIns("launch")}>{FAB}</button>}
+      {!legacy && <button type="button" style={btn("sec", "sm")} onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj } })); } catch (e) { /* rien */ } }}>Fiche projet</button>}
+    </div>
+    <div className="pb-dos-ph" role="list" aria-label="Phases de la machine">{PH6.map((p, i) => { const on = i === ph6Now, done = i < ph6Now, x = p.st;
+      return <button key={p.k} type="button" role="listitem" className="pb-ph" data-on={on ? "1" : undefined} onClick={() => go(p.go)} aria-label={p.l + (on ? ", phase en cours" : done ? ", terminée" : "") + (x && x.n ? ", " + x.d + " sur " + x.n + " connus" : "") + ". Ouvrir la page"}>
+        <b>{p.l}</b><small>{[x && x.n ? x.d + " / " + x.n + " connus" : p.txt, on ? "en cours" : done ? "terminée" : ""].filter(Boolean).join(" · ") || "—"}</small>
+        <span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + (x && x.n ? x.d / x.n : 0) + ")" }} /></span></button>; })}</div>
+    <section className="pb-dos-blk" aria-labelledby="pb-dos-todo"><h4 id="pb-dos-todo"><NavIcon name="warning" size={16} />À traiter<span>{todoD.length || "rien"}</span></h4>
+      <div className="pb-dos-list">{todoD.length ? todoD.map((x, i) => <div key={i} className="pb-dos-row"><LeadChip tone={x.tone}><span style={{ fontSize: String(x.c).length > 4 ? 13 : 15 }}>{x.c}</span></LeadChip>
+        <span style={{ flex: 1, minWidth: 0 }}>{x.t}<small>{x.sub}</small></span><button type="button" className="pb-dos-go" onClick={x.on}>{x.a} ›</button></div>)
+        : <p className="pp2-sub" style={{ margin: 0 }}>Rien à traiter pour cette machine</p>}</div></section>
+    <section className="pb-dos-blk" aria-labelledby="pb-dos-hist"><h4 id="pb-dos-hist"><NavIcon name="clock" size={16} />Dernières modifications{hist.length > 0 && <button type="button" className="pb-dos-go" style={{ marginLeft: "auto" }} onClick={() => go("hist")}>Tout l'historique ›</button>}</h4>
+      <ol className="pb-dos-tl">{hist.length ? hist.map((h, i) => <li key={i}><time>{fd(h.at).slice(0, 5)}</time><i aria-hidden="true" />
+        <span>{h.el === "*" ? h.to : <><b>{lab[h.el] || h.el}</b> {h.from ? h.from + " → " : ""}{h.to || "effacé"}</>}{h.by ? " · " + h.by : ""}</span></li>)
+        : <li><span className="pp2-sub">Rien d'écrit pour l'instant : chaque modification s'ajoute ici, avec son auteur</span></li>}</ol></section>
+  </div>;
+  pages[0].node = dossier;
   const N = pages.length;
   // ── tourner les pages (positions en pages ; 0 = couverture)
   const bookRef = useRef(null), pageRefs = useRef([]), pos = useRef(0), anim = useRef(0), drag = useRef(null);
@@ -264,6 +312,11 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const go = k => { const i = keys.split(",").indexOf(k); if (i >= 0) goI(i, 0); };
   useEffect(() => { paint(); }, [paint, keys]);
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
+  // v517 (« les pages doivent prendre toute la largeur et la hauteur, sans défilement ») : le livre va jusqu'au bas de la fenêtre
+  const frameRef = useRef(null);
+  useEffect(() => { const fit = () => { const el = frameRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; const h = Math.max(460, window.innerHeight - top - 16); el.style.height = h + "px";
+    const over = document.documentElement.scrollHeight - window.innerHeight; if (over > 0 && h > 460) el.style.height = Math.max(460, h - over) + "px"; }; // ce qui reste sous le livre (marges de la page) est retiré
+    fit(); const t = setTimeout(fit, 300); window.addEventListener("resize", fit); return () => { clearTimeout(t); window.removeEventListener("resize", fit); }; }, []);
   useEffect(() => { pos.current = 0; setCur(0); paint(); setIns(null); setSheet(null); }, [pj]); // eslint-disable-line react-hooks/exhaustive-deps
   const W = () => (bookRef.current ? bookRef.current.clientWidth : 800);
   const onDown = e => { if (e.button !== 0 || ins || sheet) return; drag.current = { x0: e.clientX, y0: e.clientY, p0: pos.current, on: false, h: [[e.clientX, e.timeStamp]], id: e.pointerId }; };
@@ -285,23 +338,25 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const onKey = e => { if (ins || sheet || e.target.closest("input,textarea,select")) return; if (e.key === "ArrowRight") { e.preventDefault(); goI(Math.round(pos.current) + 1, 0); } if (e.key === "ArrowLeft") { e.preventDefault(); goI(Math.round(pos.current) - 1, 0); } };
   const pdfDossier = () => { const w = window.open("", "_blank"); if (!w) return; w.document.open(); w.document.write(dossierHtml({ r, meta, rows, R, photos, std: gk })); w.document.close(); };
   const vars = { "--pp-ink": T.ink900, "--pp-ink7": T.ink700, "--pp-ink5": T.ink500, "--pp-line": T.line, "--pp-card": T.card, "--pp-alt": T.surfaceAlt, "--pp-surf": T.surface,
-    "--pp-field": T.fieldLine, "--pp-acc": T.accentInk, "--pp-ok": T.emerald600, "--pp-okbg": T.emerald100, "--pp-bad": T.red600, "--pp-warn": T.amber600, "--pp-on": T.onFill, "--pp-font": T.font };
+    "--pp-field": T.fieldLine, "--pp-acc": T.accentInk, "--pp-ok": T.emerald600, "--pp-okbg": T.emerald100, "--pp-bad": T.red600, "--pp-warn": T.amber600, "--pp-on": T.onFill, "--pp-font": T.font, "--pp-shadow": T.shadowCard, "--pp-amb": T.amber500 };
   return <section aria-label={"Passeport de " + pj} className="pp2 pb" style={vars}>
     <div className="pb-bar e-tb">
-      <b className="pb-bt">{pj}</b>
-      <span className="pb-navg"><button type="button" className="pb-nav" onClick={() => goI(cur - 1, 0)} disabled={cur === 0} aria-label="Page précédente">‹</button>
-        <span className="pb-pg" aria-live="polite">{cur + 1} / {N}</span>
-        <button type="button" className="pb-nav" onClick={() => goI(cur + 1, 0)} disabled={cur === N - 1} aria-label="Page suivante">›</button></span>
+      {picker || <b className="pb-bt">{pj}</b>}
       {!canL && <Pill tone="neutral">Lecture seule</Pill>}<span style={{ flex: 1 }} />
-      <button type="button" onClick={pdfDossier} style={btn("sec", "sm")}>Dossier machine (PDF)</button>
+      <button type="button" onClick={pdfDossier} style={btn("pri", "sm")}>Dossier machine (PDF)</button>
     </div>
-    <nav className="pb-chips" aria-label="Pages du passeport">{pages.map((p, i) => <button key={p.k} type="button" className="pb-chip" aria-current={cur === i ? "true" : undefined} onClick={() => goI(i, 0)}>
-      <span className="pb-dot" data-st={i === 0 ? "done" : stOf(p.k)} aria-hidden="true" />{p.l}</button>)}</nav>
-    <div className="pb-frame">
+    <div className="pb-bar">
+      <nav className="pb-chips" aria-label="Pages du passeport">{pages.map((p, i) => <button key={p.k} type="button" className="pb-chip" aria-current={cur === i ? "true" : undefined} onClick={() => goI(i, 0)}>
+        {i > 0 && <span className="pb-dot" data-st={stOf(p.k)} aria-hidden="true" />}{p.l}</button>)}</nav>
+      <span className="pb-navg"><button type="button" className="pb-nav" onClick={() => goI(cur - 1, 0)} disabled={cur === 0} aria-label="Page précédente" title={cur === 0 ? "Première page" : undefined}>‹</button>
+        <span className="pb-pg" aria-live="polite">{cur + 1} / {N}</span>
+        <button type="button" className="pb-nav" onClick={() => goI(cur + 1, 0)} disabled={cur === N - 1} aria-label="Page suivante" title={cur === N - 1 ? "Dernière page" : undefined}>›</button></span>
+    </div>
+    <div className="pb-frame" ref={frameRef}>
       <div ref={bookRef} className="pb-book" tabIndex={0} aria-roledescription="livre" aria-label="Passeport, une page par phase : glisser à gauche ou à droite, ou flèches du clavier"
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey}>
-        {pages.map((p, i) => <article key={p.k} ref={el => { pageRefs.current[i] = el; }} className={"pb-page" + (p.k === "cover" ? " pb-cover" : "")} aria-roledescription="page" aria-label={p.l + ", page " + (i + 1) + " sur " + N}>
-          {p.k === "cover" ? <div className="pb-pin pb-pin-cover">{p.node}<div className="pb-foot">{i + 1} / {N}</div></div>
+        {pages.map((p, i) => <article key={p.k} ref={el => { pageRefs.current[i] = el; }} className={"pb-page" + (p.k === "dossier" ? " pb-page-dos" : "")} aria-roledescription="page" aria-label={p.l + ", page " + (i + 1) + " sur " + N}>
+          {p.k === "dossier" ? <div className="pb-pin pb-pin-dos">{p.node}<div className="pb-foot"><span>{pj}{nom ? " · " + nom : ""}</span><span>page {i + 1} / {N}</span></div></div>
             : <div className="pb-pin">
               <aside className="pb-aside">
                 <span className="pb-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
@@ -309,7 +364,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
                 {stOf(p.k) && <Pill tone={stOf(p.k) === "done" ? "ok" : "accent"}>{stOf(p.k) === "done" ? "terminée" : "en cours"}</Pill>}
                 {p.stat && p.stat.n > 0 && <div className="pb-astat"><b>{p.stat.d} / {p.stat.n}</b><span>{p.stat.l}</span><span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + p.stat.d / p.stat.n + ")" }} /></span></div>}
                 {p.aside}
-                <div className="pb-ahint">{pj} · page {i + 1} / {N}</div>
+                <div className="pb-ahint">{pj}{nom ? " · " + nom : ""} · page {i + 1} / {N}</div>
               </aside>
               <div className="pb-main">{p.node}</div>
             </div>}

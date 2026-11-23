@@ -1583,4 +1583,7 @@ export const RELEASE_CATALOG = [
   { v: "516", t: "Phrase du jour pour tout le monde, véhicules redessinés", items: [
     ["Phrase du jour, véhicules", "Phrase du jour pour tous, véhicules redessinés, plus de menu en icônes seules."],
   ] },
+  { v: "517", t: "Passport ORC : la machine choisie en haut, page 1 = le dossier", items: [
+    ["Passport ORC : dossier", "Machine choisie en haut, page 1 = le dossier (phases, à traiter, modifications), chapitres en tuiles sur toute la page."],
+  ] },
 ];

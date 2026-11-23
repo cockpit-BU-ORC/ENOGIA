@@ -3,8 +3,10 @@
 // seule page qui se lit de haut en bas, avec la fiche de lancement de fab) · S/N et états · Réglages du passeport (PassportSettings.js :
 // composants, références turbine, dimensions et poids par gamme, choix électriques) — remplace « Standards par gamme ».
 import React, { useContext, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MachinesDemoCtx } from "../machinesCtx";
-import { T, FZ, btn } from "../theme";
+import { T, FZ, btn, glassPanel } from "../theme";
+import { AF } from "../autoFocusOk";
 import { getPjMeta, PjPlate } from "../pjMeta";
 import { Segmented, useSheetJS } from "./SharedUI";
 import { PageGuard } from "./PageGuard";
@@ -49,33 +51,60 @@ function lateAchat(achatsDoc, pj) {
   if (!ids.size) return false; const po = achatsDoc.po || {};
   return Object.values(achatsDoc.lignes || {}).some(l => { const p = l && ids.has(l.projetId) && l.poId && po[l.poId]; return p && !p.annule && p.statut !== "livre" && p.dateLivraison && String(p.dateLivraison).slice(0, 10) < t; });
 }
+// v517 (maquette v517-passport.html validée : « Go » ; « liste des machines à gauche qui doit disparaître pour laisser la place au passport ») :
+// la machine se choisit en haut — ‹ › machine précédente / suivante, liste cherchable (PJ, client, S/N), En cours / Expédiées / Avant l'ordo.
+function MachinePick({ r, list, all, scope, setScope, hasOld, onPick, late }) {
+  const [open, setOpen] = useState(false), [q, setQ] = useState(""), [pos, setPos] = useState(null), btnRef = useRef(null);
+  const label = x => x.legacy ? x.pj + " " + x.nomProjet + " " + (x.sn || []).join(" ") : x.pj + " " + (getPjMeta(x.pj, x).nomProjet || "") + " " + (getPjMeta(x.pj, x).numSerie || "");
+  const nomOf = x => { const n = x.legacy ? x.nomProjet : getPjMeta(x.pj, x).nomProjet; return n && n !== "—" ? n : ""; };
+  const shown = (q ? all : list).filter(x => !q || label(x).toLowerCase().includes(q.toLowerCase()));
+  const i = list.findIndex(x => x.pj === r.pj), step = d => { const n = list.length; if (!n) return; onPick(list[((i < 0 ? 0 : i + d) % n + n) % n].pj); };
+  const show = () => { const b = btnRef.current && btnRef.current.getBoundingClientRect(); setPos(b ? { left: b.left, top: b.bottom + 6, width: Math.max(380, b.width) } : null); setQ(""); setOpen(true); };
+  const pick = pj => { setOpen(false); onPick(pj); };
+  const nom = nomOf(r);
+  return <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0, flex: "1 1 640px" }}>
+    <button type="button" className="pb-nav" onClick={() => step(-1)} disabled={list.length < 2} aria-label="Machine précédente" title={list.length < 2 ? "Une seule machine dans ce filtre" : undefined}>‹</button>
+    <button ref={btnRef} type="button" className="pb-combo" aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? setOpen(false) : show())} aria-label={"Machine : " + r.pj + (nom ? " " + nom : "") + ". Choisir une autre machine"}>
+      <PjPlate pj={r.pj} etat={r.legacy ? false : r.etat} />
+      <span style={{ fontWeight: 500, color: T.ink900, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nom || "—"}</span>
+      <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{r.legacy ? "parc SAV" : PH_LABEL[phaseOfEtat(r.etat)]}</span>
+      <span aria-hidden="true" style={{ marginLeft: "auto", color: T.ink500, fontSize: 12, whiteSpace: "nowrap" }}>▾ chercher</span>
+    </button>
+    <button type="button" className="pb-nav" onClick={() => step(1)} disabled={list.length < 2} aria-label="Machine suivante" title={list.length < 2 ? "Une seule machine dans ce filtre" : undefined}>›</button>
+    <Segmented label="Machines" value={scope} onChange={setScope} options={[["open", "En cours · " + all.filter(x => !x.legacy && x.etat !== "SHIPPED").length], ["ship", "Expédiées"], ...(hasOld ? [["old", "Avant l'ordo"]] : [])]} />
+    {open && pos && createPortal(<div style={{ position: "fixed", inset: 0, zIndex: 900 }} onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}
+      onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } }}>
+      <div role="dialog" aria-modal="true" aria-label="Choisir une machine" style={{ position: "fixed", left: Math.max(8, Math.min(pos.left, window.innerWidth - pos.width - 8)), top: pos.top, width: Math.min(pos.width, window.innerWidth - 16), maxHeight: "min(60dvh, 520px)", display: "flex", flexDirection: "column", ...glassPanel(), border: "none", borderRadius: 16, padding: 8, boxSizing: "border-box", fontFamily: T.font, color: T.ink900 }}>
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} autoFocus={AF} placeholder="PJ, client, S/N" aria-label="Rechercher une machine"
+          onKeyDown={e => { if (e.key === "Enter" && shown[0]) pick(shown[0].pj); }} style={{ ...field(), width: "100%", minHeight: 36, marginBottom: 6 }} />
+        <div role="listbox" aria-label="Machines" style={{ overflow: "auto", minHeight: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+          {shown.map(x => <button key={x.pj} type="button" role="option" aria-selected={x.pj === r.pj} className="e-hov" onClick={() => pick(x.pj)}
+            style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", borderRadius: 8, padding: "6px 8px", background: x.pj === r.pj ? T.surfaceAlt : "transparent", "--e-hov-bg": T.surfaceAlt, display: "flex", alignItems: "center", gap: 8, minHeight: 40 }}>
+            <PjPlate pj={x.pj} etat={x.legacy ? false : x.etat} />
+            <span style={{ fontSize: 13, color: T.ink900, minWidth: 0, flex: 1 }}>{nomOf(x)}</span>
+            {late.has(x.pj) && <span style={{ fontSize: 12, color: T.red600, whiteSpace: "nowrap" }}>achat en retard</span>}
+            <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{x.legacy ? "parc SAV" : PH_LABEL[phaseOfEtat(x.etat)]}</span>
+          </button>)}
+          {!shown.length && <span style={{ fontSize: 13, color: T.ink500, padding: 8 }}>Aucune machine</span>}
+        </div>
+      </div>
+    </div>, document.body)}
+  </div>;
+}
+
 function PassportView({ data, doc, api, canEdit, authorName, prodDoc, achatsDoc, testsDoc, savDoc, certifs }) {
   // v413 : + machines du parc SAV sorties avant l'ordo (legacy : pas d'infos d'ordo ni de tests)
   const old = useMemo(() => legacyRows(data, savDoc && savDoc.parc), [data, savDoc]);
-  const rows = useMemo(() => [...(data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE" && !/X{2,}/i.test(r.pj)), ...old], [data, old]);
-  const [q, setQ] = useState(""), [scope, setScope] = useState("open"), [sel, setSel] = useState(null);
-  const label = r => r.legacy ? r.pj + " " + r.nomProjet + " " + r.sn.join(" ") : r.pj + " " + (getPjMeta(r.pj, r).nomProjet || "") + " " + (getPjMeta(r.pj, r).numSerie || "");
-  const inScope = r => (scope === "old" ? !!r.legacy : scope === "open" ? r.etat !== "SHIPPED" : r.etat === "SHIPPED" && !r.legacy);
-  const list = rows.filter(r => (inScope(r) || !!q) && (!q || label(r).toLowerCase().includes(q.toLowerCase())))
-    .sort((a, b) => String(a.pj).localeCompare(String(b.pj), "fr", { numeric: true }));
+  const rows = useMemo(() => [...(data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE" && !/X{2,}/i.test(r.pj)), ...old]
+    .sort((a, b) => String(a.pj).localeCompare(String(b.pj), "fr", { numeric: true })), [data, old]);
+  const [scope, setScope] = useState("open"), [sel, setSel] = useState(null);
+  const inScope = r => (scope === "old" ? !!r.legacy : scope === "open" ? r.etat !== "SHIPPED" && !r.legacy : r.etat === "SHIPPED" && !r.legacy);
+  const list = rows.filter(inScope);
   const late = useMemo(() => { const m = new Set(); rows.forEach(r => { try { if (lateAchat(achatsDoc, r.pj)) m.add(r.pj); } catch (e) { /* donnée inattendue : ignorée */ } }); return m; }, [rows, achatsDoc]);
-  const r = list.find(x => x.pj === sel) || list[0] || null;
-  if (!rows.length) return <div style={{ color: T.ink500 }}>Aucune machine dans le planning.</div>;
-  return <div className="enogia-pp" style={{ display: "grid", gridTemplateColumns: "minmax(190px, 210px) minmax(0, 1fr)", gap: 0, background: T.card, boxShadow: T.shadowCard, borderRadius: 20, minHeight: 480 }}>
-    <nav aria-label="Machines" style={{ borderRight: "1px solid " + T.line, padding: 8, display: "flex", flexDirection: "column", gap: 2, maxHeight: "calc(100dvh - 160px)", overflow: "auto", position: "sticky", top: 64, alignSelf: "start" }}>
-      <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="PJ, client, S/N" aria-label="Rechercher une machine" style={{ ...field(), width: "100%", marginBottom: 4 }} />
-      <div style={{ marginBottom: 4 }}><Segmented label="Machines" value={scope} onChange={setScope} options={[["open", "En cours"], ["ship", "Expédiées"], ...(old.length ? [["old", "Avant l'ordo"]] : [])]} /></div>
-      {list.map(x => { const on = r && x.pj === r.pj;
-        return <button key={x.pj} type="button" onClick={() => { setSel(x.pj); try { window.scrollTo({ top: 0 }); } catch (e) { /* rien */ } }} aria-current={on ? "true" : undefined} title={(x.legacy ? x.nomProjet : getPjMeta(x.pj, x).nomProjet) || undefined}
-          style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", borderRadius: 8, padding: "6px", background: on ? T.surfaceAlt : "transparent", display: "flex", alignItems: "center", gap: 8, minHeight: 40 }}>
-          <PjPlate pj={x.pj} />
-          {late.has(x.pj) && <span aria-label="achat en retard" style={{ width: 8, height: 8, borderRadius: 999, background: T.red600, flexShrink: 0 }} />}
-          <span style={{ marginLeft: "auto", fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{x.legacy ? "parc SAV" : PH_LABEL[phaseOfEtat(x.etat)]}</span>
-        </button>; })}
-      {!list.length && <span style={{ fontSize: 13, color: T.ink500, padding: 8 }}>Aucune machine</span>}
-    </nav>
-    {r && <div style={{ minWidth: 0 }}><PageGuard key={r.pj} name={"Passeport " + r.pj}><PassportBook data={data} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} r={r} doc={doc} api={api} canEdit={canEdit} authorName={authorName} certifs={certifs} /></PageGuard></div>}
-  </div>;
+  const r = rows.find(x => x.pj === sel) || list[0] || rows[0] || null;
+  if (!r) return <div style={{ color: T.ink500 }}>Aucune machine dans le planning.</div>;
+  const picker = <MachinePick r={r} list={list} all={rows} scope={scope} setScope={v => { setScope(v); setSel(null); }} hasOld={old.length > 0} onPick={setSel} late={late} />;
+  return <PageGuard key={r.pj} name={"Passeport " + r.pj}><PassportBook data={data} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} r={r} doc={doc} api={api} canEdit={canEdit} authorName={authorName} certifs={certifs} picker={picker} /></PageGuard>;
 }
 
 // Import du « Tableau configuration machines » (export Excel, onglets Tableau et Référence) : aperçu, puis enregistrement.

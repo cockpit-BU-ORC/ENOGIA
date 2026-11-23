@@ -4307,3 +4307,14 @@ Demandé : « supprime le menu seulement avec des logos », « j'aimais bien la 
 - Vu dans la galerie (accueil du propriétaire, transports).
 - Clé `localStorage` abandonnée : `enogia_nav_icons`.
 - Fichiers : src/App.js, src/components/RoleHome.js, src/components/HomeView.js.
+
+## V517 — Passport ORC : la machine choisie en haut, page 1 = le dossier
+
+Maquette `maquettes-design/v517-passport.html` validée (« Go »). Demandé : « liste des machines à gauche qui doit disparaître pour laisser la place au passport », garder le livre à tourner « en plus de la première page », « bien faire attention que les pages / tableaux prennent toute la largeur et longueur d'une page en évitant le défilement ».
+
+- `MachinePassport.js` : `PassportView` sans la colonne de gauche ; `MachinePick` (bouton plaque + client + phase, liste en verre dans un portail avec recherche PJ / client / S/N, Entrée = première machine, Échap ; ‹ › dans le filtre ; `Segmented` En cours · N / Expédiées / Avant l'ordo) passé au livre par la prop `picker`.
+- `PassportBook.js` : la couverture devient la page « Dossier » (`pb-dos`) — identité (PJ, état, client, pays, gamme, S/N, chef de projet, départ dans N j), actions (RAI, fiche de lancement de fab, fiche projet via `enogia:openSynthese`), six phases (Design, Appro, Fabrication, Tests, MES, SAV : informations connues reprises des compteurs des pages, phase en cours en noir, clic = page), « À traiter » (repères `LeadChip` : commandes en retard, lignes à commander, écarts roue / injecteur / composants à la référence de la gamme, tests en échec, J-N avant un départ sans RAI acceptée, tickets SAV, version software vide au banc, fiche de lancement de fab non lancée), « Dernières modifications » (6 dernières de l'historique) ; chapitres ‹ n / N › à droite des pastilles ; PDF en bouton principal ; hauteur du livre calculée jusqu'au bas de la fenêtre.
+- `styles.css` : pages en carte douce (rayon 20, sans contour), lignes des chapitres en tuiles (libellé + source au-dessus, valeur entière dessous) sur autant de colonnes que la largeur le permet, dossier en grille ; règle téléphone de l'ancienne liste retirée.
+- Vu dans la galerie (clair et sombre, sélecteur, Dossier, Design, Fabrication).
+- Aucune clé `localStorage`.
+- Fichiers : src/components/MachinePassport.js, src/components/PassportBook.js, src/styles.css.

@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v517",
+    date: "2026-11-23",
+    title: "V517 : Passport ORC : la machine choisie en haut, page 1 = le dossier",
+    items: [
+      { t: "Passport ORC", d: "La liste des machines à gauche disparaît : la machine se choisit en haut (liste à chercher par PJ, client ou S/N, ‹ › machine précédente ou suivante, En cours / Expédiées / Avant l'ordo). Le passeport prend toute la largeur." },
+      { t: "Passport ORC", d: "Page 1 = le dossier de la machine : identité, RAI, fiche de lancement de fab et fiche projet, les six phases (ce qui est connu, la phase en cours en noir), ce qu'il reste à traiter (écarts à la référence, départ proche sans RAI, commandes en retard…) et les dernières modifications." },
+      { t: "Passport ORC", d: "Les pages se tournent toujours une par une ; chaque chapitre range ses informations en tuiles sur toute la largeur, sans valeur coupée, et le livre tient dans la hauteur de l'écran." },
+    ],
+  },
+  {
     id: "2026-11-v516",
     date: "2026-11-23",
     title: "V516 : Phrase du jour pour tout le monde, véhicules redessinés",

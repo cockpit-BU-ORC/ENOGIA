@@ -117,12 +117,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V517** : **Passport ORC** — machine choisie **en haut** (`MachinePick`, plus de liste à gauche), page 1 = **Dossier** (identité, 6 phases, « À traiter » en `LeadChip`, dernières modifications), chapitres en tuiles pleine largeur, livre à la hauteur de l'écran (11 pages gardées).
 - **V516** : **phrase du jour** pour tous les postes (`roleLead` direction / moi) à la place du grand « Bonjour » et des pastilles ; **véhicules** redessinés (`TransportGlyph`, silhouettes Material) ; **menu en icônes seules retiré** (ne pas le remettre).
 - **V515** : **verre un peu partout** — menu épinglé plus transparent (`--nav-glass-pin`), barre du haut, fenêtres et menus (`glassPanel()` dans leur style) ; transports embellis (véhicule à reflet, icônes du résumé).
 - **V514** : pastille **RAI cliquable** (Liste et fiche → `openPage("rai", pj)`) ; **menu épinglé en verre** (`e-nav-pinned`) et « Icônes seules » toujours proposé ; **fiche d'un PJ en verre** (`glassPanel`, voile léger flouté) ; ligne choisie de la Liste en fond doux.
 - **V513** : **Apparence** réparée (panneau en portail : le menu en verre le coupait) ; bouton « Détacher » en icône seule dans le menu compact ; **fenêtres et menus** portent leur forme dans leur style (rayon 20 / 16, sans contour) — règles CSS V505 / V506 retirées. Une nouvelle fenêtre : rayon 20, sans contour, dans son style ; un panneau ouvert depuis le menu passe par un portail.
 - **V512** : plus aucun texte sous 12 px (`#root small` ≥ 12 px, anneau de la fiche, Production turbines — kit régénéré) ; poignées des besoins de turbines et liens Leaflet à 24 px ; les autres petites cibles sont déjà élargies par `a11yFallback` (`data-hit`).
-- **V511** : **zones de commentaire** qui s'agrandissent (`textarea { field-sizing: content; min-height: 64px; max-height: 60vh }`, `NoteField` 52 / 72 px au départ) ; `PjPlate` à 24 px ; derniers petits textes à 12 px ; audit ordinateur au vert.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
