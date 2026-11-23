@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (420 tests / 73 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (418 tests / 73 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -120,12 +120,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V527** : Gantt sans l'écart à l'initial au bout des barres ; **Point hebdo supprimé** (menu, Manager, accès, galerie : 418 tests).
 - **V526** : **icône** = logo ENOGIA blanc sur bleu nuit + pastille de la cloche (`favicon.js` lit `public/icon.svg`).
 - **V525** : **trois tailles par widget** (`widths()`) ; **carte des PJ** par pays + liste, isolée du menu ; **icône** cadran bleu nuit ENOGIA + **pastille** de la cloche (`favicon.js`, `setFaviconBadge`).
 - **V524** : **animations de validation** (`validateFx.js` : `checkOn` A, `stampOn` B, `burstAt` E, `validated` + message F) ; rôles de **Personnes** = `rolesOf(accessDoc)` ; revue « ajouter à l'initial » ouverte une seule fois ; **Passeport ORC** (plus « Passport »).
 - **V523** : **fiche projet, page 1 = point de la semaine** (`WeeklyPoint` + `PointDialog` : 4 choses à saisir, « Rien n'a changé », `pointAt` / `pointPrev` / `decision`) ; « Cette semaine » devient « Feux, actions, retards ».
 - **V522** : **planificateur** (`NewPjsDialog` multi-ORC placé dans l'ordo, `PlannerInspector` à droite du Gantt, en-tête et barre en pilules) ; widget **Carte des PJ** (`PjWorldMap`, `leafletLoad.js`, halo `ePjPulse` demandé).
-- **V521** : **galerie « Ajouter des widgets » fluide** (`WidgetBoard` : catalogue calculé une fois, aperçus `Preview` mémorisés et dessinés à l'approche de l'écran ; `hasBody` dans RoleHome).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

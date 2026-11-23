@@ -4431,3 +4431,13 @@ Demandé : « la couleur c'est mieux mais le logo non : prendre le logo ENOGIA a
 - Vu : l'icône rendue en 192 px. Non vu : la pastille dans un vrai onglet.
 - Aucune clé `localStorage`.
 - Fichiers : public/icon.svg, public/logo192.png, public/logo512.png, public/favicon.ico, src/favicon.js.
+
+## V527 — Gantt sans l'écart à l'initial, Point hebdo retiré
+
+Demandé : « enlever les jours vs l'initial dans le Gantt », « supprimer Point hebdo qui ne sert à rien ».
+
+- `GanttView.js` : plus d'étiquette « +N j » au bout des barres, plus de losange ni de pointillé du départ initial (« dates prévisionnelles » reste) ; le détail au survol garde l'écart.
+- Point hebdo : `PointHebdo.js` supprimé ; retiré du menu (Projets sans sous-pages), du Manager (un ancien lien « hebdo » ouvre les fiches projet), de Gestion des accès (`access.js`) et de la galerie (418 tests au lieu de 420).
+- Maquette `v527-fiche-une-page.html` (non codée) : fiche projet sur une page, qui sert aussi de page 1 du rapport CdP — bandeau des données fixes et feux, point de la semaine, suivi des jalons (initial / S-1 / S / réel / écart) et des paiements, composants achetés, évolution sur 6 semaines, frise.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/GanttView.js, src/components/PointHebdo.js (supprimé), src/components/ManagerPanel.js, src/App.js, src/access.js, src/demo/demoPages.js.

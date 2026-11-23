@@ -237,7 +237,6 @@ export const DEMO_PAGES = [
   { id: "changes", label: "Modifications", Render: Modifs, expect: [] },
   { id: "access", label: "Personnes et accès", Render: Acces, expect: [] },
   { id: "achats", label: "Achats / Appro", Render: AchatsDemo, expect: [] },
-  { id: "hebdo", label: "Manager · point hebdo", Render: () => <Manager tab0="hebdo" />, expect: [] },
   { id: "planner", label: "Planificateur", Render: Planificateur, expect: [] },
   { id: "menu-verre", label: "Menu · verre flottant", Render: () => <><MenuVerre /><Accueil /></>, expect: ["Nouveau : verre flottant", "Personnes et accès"] }, // v471
   { id: "menu-icones", label: "Menu · icônes proposées", Render: MenuIcones, expect: ["camembert", "Finance"] }, // v472

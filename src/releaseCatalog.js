@@ -1613,4 +1613,7 @@ export const RELEASE_CATALOG = [
   { v: "526", t: "Icône d'onglet : le logo ENOGIA sur bleu nuit, avec la pastille", items: [
     ["Icône ENOGIA", "Logo ENOGIA sur bleu nuit, pastille de notifications."],
   ] },
+  { v: "527", t: "Gantt sans l'écart à l'initial, Point hebdo retiré", items: [
+    ["Gantt et Projets", "Plus d'écart à l'initial sur le Gantt ; Point hebdo retiré."],
+  ] },
 ];

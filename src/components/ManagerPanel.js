@@ -15,7 +15,6 @@ import { EtatInfoButton } from "./ProdStagesUI";
 import { ManagerPalette } from "./ManagerNav";
 import { useIsPhone } from "../useIsPhone";
 import { ReleaseManager } from "./ReleaseNotes";
-import { PointHebdo } from "./PointHebdo";
 import { InitialAddReview } from "./InitialAdd";
 import { SanteTab } from "./Feux";
 import { SerieTab } from "./Series";
@@ -52,6 +51,7 @@ export function ManagerPanel({accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,
   const [kpiDetail,setKpiDetail]=useState(false); // v290 (lot F) : détail replié par défaut ; v358 : sur tous les sous-onglets (il redisait le récit du haut)
   useEffect(()=>{setKpiDetail(false);},[kpiTab]);
   useEffect(()=>{if(kpiTab==="retards")setKpiTab("synthese");},[kpiTab]); // v217 : l'analyse des retards est passée dans Retards › Analyse
+  useEffect(()=>{if(tab==="hebdo"&&setTab)setTab("fiche");},[tab]); // eslint-disable-line react-hooks/exhaustive-deps -- v527 : l'ancien Point hebdo renvoie aux fiches projet
   const [fichePj,setFichePj]=useState(null); // v134 : PJ à ouvrir dans la fiche depuis le Point hebdo
   useEffect(()=>{if(jumpFiche&&jumpFiche.pj)setFichePj(jumpFiche);},[jumpFiche]);
   const [chargeYear,setChargeYear]=useState(null);
@@ -373,7 +373,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   useEffect(()=>{try{localStorage.setItem("enogia_manager_focus",focusFiche?"1":"0");}catch(e){}},[focusFiche]);
   const SUBS={
     derives:[["synthese","Synthèse"],["bilan","Bilan mensuel"],["semaines","Semaines"],["derives","Dérives"],["charge","Charge"],["avancement","Avancement"],["qualite","Qualité et fiabilité"],["explorer","Explorer"]],
-    fiche:[["fiche","Fiches projet"],["hebdo","Point hebdo"]],
+    fiche:[["fiche","Fiches projet"]],
     retards:[["retards","Déclarer"],["retardsKpi","Analyse"]],
     // v320 : Personnes et accès (Rôles, Accès par page = page Accès) ; Réglages du site = Nouveautés, vidéo, version, ancienne liste admin
     reglages:[["personnes","Personnes"],...(onAccess?[["acc:roles","Rôles"],["acc:acces","Accès par page"]]:[])],
@@ -384,7 +384,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const group=GROUP_OF[tab]||"derives";
   useEffect(()=>{const old={orc:"serie",imports:"derives",sante:"fiche",suivi:"serie",statut:"serie",cash:"derives",turbines:"derives"}[tab];if(old){setTab(old);return;}if(!kpi&&(GROUP_OF[tab]||"derives")==="derives"){setTab("fiche");return;}if((!me&&(GROUP_OF[tab]==="reglages"||GROUP_OF[tab]==="site"))||(!cal&&GROUP_OF[tab]==="calendrier")||(!owner&&GROUP_OF[tab]==="cash"))setTab(me?"derives":"fiche");},[superAdmin,owner,me,tab]); // eslint-disable-line react-hooks/exhaustive-deps -- GROUP_OF est fixe, setTab vient du parent ; v212 : anciens onglets mémorisés → leur nouvelle place // un admin qui arrive sur un onglet Réglages (ancien état mémorisé) est ramené aux KPI
   // v307 : Projets réunit Fiches projet, Point hebdo et Machines ORC (comme le menu)
-  const subItems0=group==="fiche"?[["fiche","Fiches projet"],["hebdo","Point hebdo"]]:group==="orc"?null:(SUBS[group]||null); // v472 : Passeport ORC est une page à part
+  const subItems0=group==="fiche"?null:group==="orc"?null:(SUBS[group]||null); // v472 : Passeport ORC est une page à part
   const subItems=subItems0&&hideTabs&&hideTabs.length?subItems0.filter(([id])=>!hideTabs.includes(id)):subItems0; // v308 : sous-pages masquées par la page Accès
   const subValue=group==="derives"?kpiTab:tab;
   const onSub=id=>{if(String(id).startsWith("acc:")){if(onAccess)onAccess(id.slice(4));return;}if(group==="derives")setKpiTab(id);else setTab(id);};
@@ -857,7 +857,6 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
 
     {tab==="sante"&&<SanteTab rows={fk} onSave={(pj,f)=>savePjMetaOverride&&savePjMetaOverride(pj,f)}/>}
     {tab==="statut"&&<StatutTab rows={fd} etatChoice={etatChoice} setEtatFor={setEtatFor} clientPresence={clientPresence} setClientPresenceFor={setClientPresenceFor} customEtats={customEtats||[]} setCustomEtats={superAdmin?setCustomEtats:null} etatEdits={etatEdits||{}} setEtatEdits={superAdmin?setEtatEdits:null} data={data}/>}
-    {tab==="hebdo"&&<PointHebdo data={data} savePjMetaOverride={savePjMetaOverride} onOpenPj={pj=>{setFichePj({pj,n:Date.now()});setTab("fiche");}}/>}
     {tab==="fiche"&&<ProjectFileManager profiles={profiles} focus={focusFiche} compCatalog={compCatalog} setCompCatalog={setCompCatalog} managerEmails={managerEmails} currentUserEmail={currentUserEmail} resolveComment={resolveComment} certifs={certifs} setCertifs={setCertifs} openPj={fichePj&&fichePj.pj} openNonce={fichePj&&fichePj.n} lastChange={changeLog&&changeLog[0]} data={data} initialData={initialData} comments={comments} delays={delays} progress={progress} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} deleteComment={deleteComment} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation} delayTypes={delayTypes} setDelayTypes={setDelayTypes} changeLog={changeLog} authorName={authorName} onOpenCash={onOpenCashPage?(pj=>onOpenCashPage(pj)):null}/>}
     {tab==="retards"&&<DelaysTab data={data} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypes} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation} authorName={authorName}/>}
     {me&&tab==="personnes"&&<>

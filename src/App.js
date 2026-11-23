@@ -83,7 +83,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-23-v526-icone-logo-enogia";
+const APP_BUILD_VERSION = "2026-11-23-v527-gantt-sans-initial-point-hebdo";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1120,8 +1120,8 @@ export default function App(){
         subs:[["tickets","Tickets"],["inters","Interventions"],["planning","Planning des équipes"],["dispo","Disponibilités"],["parc","Parc"],["kpi","KPI"],["competences","Compétences"]].filter(([id])=>savAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="sav"&&savSub===id,go:()=>openSav(id)}))}]:[]),
       ...(comOk?[{id:"comments",l:"Commentaires",icon:"comments",on:view==="comments",go:()=>setView("comments")},{id:"demandes",l:"Demandes"+(demN?" · "+demN:""),icon:"navDemandes",on:view==="demandes",go:()=>setView("demandes")}]:[])]}, // v316 : Commentaires dans Opérations
     {g:"Pilotage",items:[ // v476 : rubrique « Gestion » renommée « Pilotage »
-      ...(projOk?[{id:"projets",l:"Projets",icon:"navProjets",on:mgrOn(["fiche","hebdo"]),go:goMgr(["fiche","hebdo"].find(t=>!mgrHidden.includes(t))||"fiche"),
-        subs:[["fiche","Fiches projet"],["hebdo","Point hebdo"]].filter(([id])=>!mgrHidden.includes(id)).map(([id,l])=>({id,l,on:mgrOn([id]),go:goMgr(id)}))}]:[]),
+      ...(projOk?[{id:"projets",l:"Projets",icon:"navProjets",on:mgrOn(["fiche"]),go:goMgr("fiche"),
+        subs:[]}]:[]), // v527 : plus de Point hebdo, Projets = les fiches projet
       // v472 : « Passeport ORC » (ex-Machines ORC, sous-page de Projets) : entrée à part de la rubrique Gestion ; mêmes droits (sous-page « serie »)
       ...(projOk&&!mgrHidden.includes("serie")?[{id:"passport",l:"Passeport ORC",icon:"passport",on:mgrOn(["serie","orc"]),go:goMgr("serie")}]:[]),
       ...(canCash?[{id:"cashin",l:"Finance",icon:"euro",on:view==="cashin",go:()=>{setCashSub("table");setView("cashin");}}]:[]),

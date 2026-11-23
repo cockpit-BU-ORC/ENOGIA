@@ -286,7 +286,6 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
               const cuts=[[p0,tst||tE||dep,S.production.solid,"Production"],[tst,tE||dep,S.tests.solid,"Tests"],[tE||tst,packEnd,S.finProd.solid,"Packaging"],[packEnd,end,waitCol,"Attente du départ"]].filter(([x,y])=>x&&y&&y>x);
               const total=Math.max(1,end-p0);
               const dg=(d,col,lab,warn)=>{if(!d)return null;const x=xOf(d);return <div key={lab} title={lab} style={{position:"absolute",left:x-6,top:"50%",marginTop:-10,width:12,height:12,background:col,transform:"rotate(45deg)",zIndex:4,boxShadow:"0 0 0 1.5px "+(warn?T.red600:T.card)}}/>;};
-              const ini=r.drift?bpct(r.arrivee,new Date(new Date(r.depart).getTime()-r.drift*86400000)):null;
               const lvl=r.drift==null?null:r.drift>10?"late":r.drift>3?"warn":"ok";
               const pill=lvl==="late"?{bg:T.red100,fg:T.red600}:lvl==="warn"?{bg:T.amber100,fg:T.amber600}:lvl==="ok"?{bg:T.emerald100,fg:T.emerald600}:null;
               const txt=r.drift==null?null:r.drift===0?"à l'heure":(r.drift>0?"+":"−")+Math.abs(r.drift)+" j";
@@ -301,14 +300,8 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
                 {/* v213 : jours non travaillés (fermeture de l'atelier, ou pas de production pour ce PJ) : la barre est coupée */}
                 {!prevision&&gapRanges(r.arrivee,r.depart,closurePeriods,(productionExclusions||{})[r.pj]).filter(g=>g.kind==="closed"||(fin?new Date(g.to+"T12:00:00")<=fin:true)).map(g=>{const x0=xOf(new Date(g.from+"T00:00:00")),x1=xOf(new Date(g.to+"T00:00:00"))+dayW;return <div key={g.from} title={(g.kind==="closed"?"Atelier fermé":"Pas de production")+" : "+g.from.split("-").reverse().join("/")+(g.to!==g.from?" → "+g.to.split("-").reverse().join("/"):"")}
                   style={{position:"absolute",left:x0,width:Math.max(2,x1-x0),top:"50%",transform:"translateY(-50%)",marginTop:-4,height:22,zIndex:2,background:T.surface,backgroundImage:"repeating-linear-gradient(135deg,"+T.line+" 0 2px,transparent 2px 5px)",borderLeft:"1px solid "+T.line,borderRight:"1px solid "+T.line,boxSizing:"border-box"}}/>;})}
-                {/* v251 (maquette A) : le départ prévu au planning initial = losange gris ; un pointillé de la couleur de l'écart le relie
-                    au départ actuel (glissement), au lieu de toute la barre initiale en pointillés */}
-                {ini&&(()=>{const xi=ini.left+ini.width,xd=dep?xOf(dep):mb.left+mb.width,a=Math.min(xi,xd),w=Math.abs(xd-xi),col=lvl==="late"?T.red500:lvl==="warn"?T.amber600:T.emerald600;return <>
-                  {w>2&&<div aria-hidden="true" style={{position:"absolute",left:a,width:w,top:"50%",marginTop:12,height:0,borderTop:"2px dotted "+col,zIndex:2}}/>}
-                  <div title={"Départ prévu au planning initial : "+fmt(new Date(new Date(r.depart).getTime()-r.drift*86400000))} style={{position:"absolute",left:xi-5,top:"50%",marginTop:7,width:10,height:10,boxSizing:"border-box",background:T.card,border:"2px solid "+T.ink500,transform:"rotate(45deg)",zIndex:3}}/>
-                </>;})()}
-                {(txt||prevision)&&<span style={{position:"absolute",left:mb.left+mb.width+8,top:"50%",transform:"translateY(-50%)",marginTop:-4,zIndex:4,whiteSpace:"nowrap",fontSize:FZF.xs,fontWeight:500,padding:"1px 8px",borderRadius:999,fontVariantNumeric:"tabular-nums",
-                  background:prevision?"transparent":pill?pill.bg:"transparent",color:prevision?T.ink500:pill?pill.fg:T.ink500}}>{prevision?"dates prévisionnelles":txt}</span>}
+                {prevision&&<span style={{position:"absolute",left:mb.left+mb.width+8,top:"50%",transform:"translateY(-50%)",marginTop:-4,zIndex:4,whiteSpace:"nowrap",fontSize:FZF.xs,fontWeight:500,padding:"1px 8px",borderRadius:999,fontVariantNumeric:"tabular-nums",
+                  background:prevision?"transparent":pill?pill.bg:"transparent",color:prevision?T.ink500:pill?pill.fg:T.ink500}}>{prevision?"dates prévisionnelles":txt}</span>} {/* v527 (« enlever les jours vs l'initial dans le Gantt ») : plus d'écart ni de losange de l'initial au bout des barres */}
               </>;})()}
           </div>);
         })}

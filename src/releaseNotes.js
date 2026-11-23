@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v527",
+    date: "2026-11-23",
+    title: "V527 : Gantt sans l'écart à l'initial, Point hebdo retiré",
+    items: [
+      { t: "Gantt", d: "Les barres n'affichent plus l'écart en jours au planning initial (ni le losange du départ initial)." },
+      { t: "Projets", d: "La sous-page Point hebdo est retirée : Projets ouvre directement les fiches projet." },
+    ],
+  },
+  {
     id: "2026-11-v526",
     date: "2026-11-23",
     title: "V526 : Icône d'onglet : le logo ENOGIA sur bleu nuit, avec la pastille",

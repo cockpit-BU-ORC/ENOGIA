@@ -28,7 +28,7 @@ export const ACCESS_PAGES = [
   { id: "sav", g: "Opérations", l: "SAV / MES", d: "tickets, interventions, planning des équipes, parc ; en lecture : demander une intervention", adm: "techniciens de l'équipe, suppressions",
     subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"]] },
   { id: "projets", g: "Pilotage", l: "Projets", d: "fiches projet, point hebdo, machines", adm: "gérer les états, machines ORC",
-    subs: [["fiche", "Fiches projet"], ["hebdo", "Point hebdo"], ["serie", "Passeport ORC"]] },
+    subs: [["fiche", "Fiches projet"], ["serie", "Passeport ORC"]] }, // v527 : plus de Point hebdo
   { id: "finance", g: "Pilotage", l: "Finance", d: "Cash in, montants", adm: "" },
   { id: "pilotage", g: "Pilotage", l: "KPI", d: "Indicateurs, retards déclarés", adm: "", subs: [["kpi", "KPI"], ["retards", "Retards"]] },
   { id: "comments", g: "Opérations", l: "Commentaires", d: "fils par PJ", adm: "supprimer un commentaire" },
