@@ -1187,3 +1187,5 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 /* v506 : derniers panneaux (menus, bulles, aperçus ouverts sur place) à la forme de l'accueil — rayon 16, ombre gardée, contour transparent */
 [role="dialog"]:not([aria-modal="true"])[style*="border-radius: 12px"], [role="menu"][style*="border-radius: 12px"],
 #enogia-main [role="dialog"]:not([aria-modal="true"])[style*="border-radius: 12px"], #enogia-main [role="menu"][style*="border-radius: 12px"] { border-radius: 16px !important; border-color: transparent !important; }
+/* v510 (audit) : cibles d'au moins 24 px — boutons de tri des en-têtes de tableau et onglets */
+th > button, [role="tab"] { min-height: 24px; min-width: 24px; }

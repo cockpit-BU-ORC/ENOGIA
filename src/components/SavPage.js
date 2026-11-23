@@ -615,7 +615,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
             {days.map(d => { const L = loadOf[d] || { free: 1, team: 0 }, waits = pendOn(d).length, past = d < t0, we = isWE(d), full = L.team > 0 && L.free - waits <= 0;
               return <div key={d} style={{ ...cellLine(d), background: dayBg(d), padding: "0 2px 3px", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
                 {!past && !we && !full && <button type="button" onClick={() => onRequest(d)} title={"Demander une intervention le " + fdd(d)} aria-label={"Demander une intervention le " + fdd(d)}
-                  style={{ width: "100%", minHeight: 22, borderRadius: 4, border: "1px dashed " + T.emerald500, background: "transparent", color: T.emerald600, fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: T.font, padding: 0, lineHeight: 1 }}>+</button>}
+                  style={{ width: "100%", minHeight: 24, borderRadius: 4, border: "1px dashed " + T.emerald500, background: "transparent", color: T.emerald600, fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: T.font, padding: 0, lineHeight: 1 }}>+</button>}
                 {!past && !we && full && WD[idxOf[d]] >= 34 && <span style={{ fontSize: 12, color: T.ink500, textAlign: "center", lineHeight: "22px" }}>complet</span>}
               </div>; })}
             {pendBars.map(p => { const sp = span(p.from, p.to); if (!sp) return null; const named = canEdit || isMine(p), pos = pxOf(sp[0], sp[1]);

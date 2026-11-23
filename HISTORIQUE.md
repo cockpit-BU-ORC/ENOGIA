@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V504** : **Personnes et accès** et **Réglages** en cartes douces — fin de la série « forme de l'accueil » page par page (V495-V504). Règle pour la suite : un nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `background T.card` + `boxShadow T.shadowCard` + rayon 20), repère de tête de ligne = `leadChips.js`.
 - **V503** : **Manager** en cartes douces — `CARD` de `ManagerParts.js` (rayon 20, `T.shadowCard`, sans contour) et cartes des KPI ; indicateurs inchangés.
 - **V502** : **Passport ORC** et **Turbines** (Besoins, Production) en cartes douces ; `card()` du kit de Jérémie mis à jour, kit régénéré (à renvoyer).
 - **V501** : **Gantt** et **Calendrier** posés dans une carte douce (rayon 20, `T.shadowCard`, sans liseré `stripeBg`).

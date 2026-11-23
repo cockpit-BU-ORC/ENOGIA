@@ -60,7 +60,7 @@ function Card({ title, sub, table, children }) {
   const [tab, setTab] = useState(false);
   return (<section aria-label={title} style={card}>
     <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><h2 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: T.ink900 }}>{title}</h2><span style={{ flex: 1 }} />
-      {table && <button type="button" onClick={() => setTab(v => !v)} style={{ border: "none", background: "transparent", color: T.ink500, fontWeight: 500, fontSize: 12, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2, fontFamily: T.font }}>{tab ? "Voir le graphique" : "Voir en tableau"}</button>}</div>
+      {table && <button type="button" onClick={() => setTab(v => !v)} style={{ border: "none", background: "transparent", color: T.ink500, fontWeight: 500, fontSize: 12, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2, fontFamily: T.font, minHeight: 24, padding: "0 4px" }}>{tab ? "Voir le graphique" : "Voir en tableau"}</button>}</div>
     {sub && <div style={{ fontSize: 13, color: T.ink500, margin: "1px 0 8px" }}>{sub}</div>}
     {tab && table ? <Table {...table} /> : children}
   </section>);

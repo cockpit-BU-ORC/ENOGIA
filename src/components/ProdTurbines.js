@@ -795,7 +795,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
 
   /* ---- rendu ---- */
   const kpi = (title, big, body) => (<section aria-label={title} style={{ ...card(), display: "flex", flexDirection: "column", gap: 6 }}>
-    <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><h3 style={{ margin: 0, fontSize: FZF.sm, fontWeight: 700, color: T.ink700, flex: 1 }}>{title}</h3>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><h2 style={{ margin: 0, fontSize: FZF.sm, fontWeight: 700, color: T.ink700, flex: 1 }}>{title}</h2>
       <span style={{ fontFamily: T.fontDisplay, fontSize: 30, fontWeight: 300, lineHeight: 1, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{big}</span></div>
     {body}
   </section>);

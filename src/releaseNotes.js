@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v510",
+    date: "2026-11-23",
+    title: "V510 : Accueil sur toute la largeur ; suite de l'audit",
+    items: [
+      { t: "Accueil", d: "Les cadrans de l'accueil occupent toute la largeur de la page, même sur un grand écran (plus de limite à 1600 px)." },
+      { t: "Site", d: "Les petits visages affichent deux lettres lisibles au lieu de trois lettres minuscules ; les boutons de tri des tableaux, les onglets et quelques petits boutons ont une zone de clic d'au moins 24 px." },
+    ],
+  },
+  {
     id: "2026-11-v509",
     date: "2026-11-22",
     title: "V509 : Audit d'écran : débordement et contrastes corrigés",

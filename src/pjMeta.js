@@ -110,6 +110,8 @@ export function initials(name){
   const prenom=parts[0],nom=parts[parts.length-1];
   return(prenom[0]+nom.slice(0,2)).toUpperCase();
 }
+// v510 : deux lettres (prénom + nom) pour les petits visages
+export function initials2(name){ const i=initials(name); return i==="—"?i:i.slice(0,2); }
 // Horodatage relatif ("il y a 2h", "hier"...) — utilisé par tous les fils de commentaires.
 export function relTime(iso){
   const d=new Date(iso);
@@ -129,8 +131,8 @@ export function relTime(iso){
 export function Avatar({name,tint,size}){
   const s=size||30;
   return(
-    <div style={{width:s,height:s,borderRadius:"50%",background:tint||T.teal500,color:inkOn(tint||T.teal500) /* v285 : blanc sur ambre = 2:1 */,display:"flex",alignItems:"center",justifyContent:"center",fontSize:Math.max(9,s*0.37),fontWeight:600,flexShrink:0,fontFamily:T.font}}>
-      {initials(name)}
+    <div style={{width:s,height:s,borderRadius:"50%",background:tint||T.teal500,color:inkOn(tint||T.teal500) /* v285 : blanc sur ambre = 2:1 */,display:"flex",alignItems:"center",justifyContent:"center",fontSize:Math.max(12,s*0.37),fontWeight:600,flexShrink:0,fontFamily:T.font,letterSpacing:s<34?"-0.02em":undefined}}>
+      {s<34?initials2(name):initials(name)}{/* v510 : 2 lettres sous 34 px, police de 12 px au moins */}
     </div>
   );
 }

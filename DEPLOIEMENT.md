@@ -4223,3 +4223,16 @@ Demandé : « lance audit ». `npm run check:audit` sur ordinateur, clair et som
 - `pjMeta.js` (`personTint`) : initiales des visages à l'encre 600 de leur teinte, dernière teinte en `info` (4,3:1 → ≥ 4,5:1 en sombre).
 - Restent signalés par l'audit, sans être bloquants : des textes de 11 px environ, des cibles de moins de 24 px (souvent des liens dans le texte) et 2 à 3 sauts de niveau de titre — même ordre de grandeur qu'avant la série.
 - Fichiers : src/components/RoleHome.js, ChangesTable.js, Achats.js, src/pjMeta.js.
+
+## V510 — Accueil sur toute la largeur ; suite de l'audit
+
+Demandé : « fais les modifs » (points signalés par l'audit V509) et « mets bien les widgets sur toute la largeur de la page d'accueil ».
+
+- `HomeView.js` : plus de `maxWidth: 1600` sur l'accueil ; les cadrans suivent la largeur de la page.
+- `pjMeta.js` : `Avatar` — deux lettres (`initials2`) sous 34 px, police de 12 px au moins (les initiales en 9 px étaient la plus grosse part des « textes sous 12 px »).
+- Cibles d'au moins 24 px : `styles.css` (`th > button` — tri des tableaux —, `[role="tab"]`), bouton « + » du planning SAV (22 → 24 px), lien « Voir en tableau » des KPI.
+- `ProdTurbines.js` (kit) : titres des cadrans en `h2` (saut h1 → h3 signalé) ; kit de Jérémie régénéré (à renvoyer).
+- Audit rejoué (ordinateur, clair et sombre) : 0 erreur, 0 contraste, 0 débordement, 0 saut de titre ; textes sous 12 px 97 → 30 (clair) et 81 → 21 (sombre), petites cibles 1526 → 334 et 1471 → 283.
+- Restent signalés par l'audit, sans être bloquants : des plaques de PJ cliquables de 17 à 21 px de haut posées dans des lignes elles-mêmes cliquables, quelques champs de commentaire de 23 px, les liens de la carte du parc (Leaflet) et des textes d'axe de graphiques en 11 px.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/HomeView.js, src/pjMeta.js, src/styles.css, src/components/SavPage.js, KpiStory.js, ProdTurbines.js.

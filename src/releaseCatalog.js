@@ -1562,4 +1562,7 @@ export const RELEASE_CATALOG = [
   { v: "509", t: "Audit d'écran : débordement et contrastes corrigés", items: [
     ["Audit d'écran", "Débordement de l'accueil et contrastes du sombre corrigés."],
   ] },
+  { v: "510", t: "Accueil sur toute la largeur ; suite de l'audit", items: [
+    ["Accueil pleine largeur", "Cadrans sur toute la largeur ; visages et zones de clic plus lisibles."],
+  ] },
 ];
