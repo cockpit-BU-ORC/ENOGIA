@@ -4358,3 +4358,15 @@ Demandé : « pour les tests, les pop-up sont trop petits par rapport à la chec
 - Vu dans la galerie : fiche de lancement de fab (page et fenêtre « Quoi ? »), PDF de la RAI. Non vu : la cloche réelle, la fenêtre de tests sur le vrai site.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/LaunchBoard.js, src/components/RaiPop.js, src/components/PassportBook.js, src/components/PassportFull.js, src/components/RaiView.js, src/components/TestsTab.js, src/components/TestFiche.js, src/components/DebugChecklist.js, src/launchFab.js, src/launchFab.test.js, src/rai.js, src/App.js, src/demo/demoPages.js, src/styles.css.
+
+## V521 — Ajouter des widgets ne fige plus la page
+
+Demandé : « quand je veux ajouter des widgets, la page se fige et rien ne se passe ».
+
+- Cause : la galerie dessinait d'un coup les ~70 aperçus (graphiques compris), recalculait le catalogue à chaque rendu de la page et redessinait tous les aperçus à chaque « Choisir ».
+- `WidgetBoard.js` : catalogue construit une fois à l'ouverture (`gallery` garde la liste) ; `Preview` (React.memo) dessine un aperçu quand il approche de l'écran (IntersectionObserver, marge 200 px) et ne le redessine plus ; un aperçu en erreur reste vide au lieu d'arrêter la galerie.
+- `RoleHome.js` : `hasBody(id)` — un widget en erreur n'empêche plus de construire le catalogue.
+- Vu dans la galerie (`home-widgets`) : ouverture en 0,1 s (7 aperçus dessinés sur 63), deux « Choisir » en 0,1 s, « Ajouter 2 widgets » ajoute bien les deux (message avec « Annuler »).
+- Maquette `maquettes-design/v521-pilotage-saisie.html` (non codée) : comment le chef de projet met à jour son point de la semaine dans le pilotage.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/WidgetBoard.js, src/components/RoleHome.js.

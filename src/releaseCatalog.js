@@ -1595,4 +1595,7 @@ export const RELEASE_CATALOG = [
   { v: "520", t: "Fiche de lancement de fab sur une page, RAI hors des tests, rappels photo, PDF de la RAI refait", items: [
     ["Lancement de fab, RAI, photos", "Fiche de lancement de fab sur une page, RAI hors des tests, rappels photo, PDF de la RAI refait."],
   ] },
+  { v: "521", t: "Ajouter des widgets ne fige plus la page", items: [
+    ["Galerie des widgets fluide", "Ajouter des widgets ne fige plus la page."],
+  ] },
 ];

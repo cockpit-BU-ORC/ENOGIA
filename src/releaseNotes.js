@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v521",
+    date: "2026-11-23",
+    title: "V521 : Ajouter des widgets ne fige plus la page",
+    items: [
+      { t: "Accueil", d: "« Ajouter des widgets » s'ouvre tout de suite et « Choisir » répond sans attendre : les aperçus se dessinent au fur et à mesure qu'on fait défiler la galerie." },
+    ],
+  },
+  {
     id: "2026-11-v520",
     date: "2026-11-23",
     title: "V520 : Fiche de lancement de fab sur une page, RAI hors des tests, rappels photo, PDF de la RAI refait",

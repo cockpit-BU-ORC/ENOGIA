@@ -922,9 +922,10 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   const items = Array.isArray(L.widgets) ? L.widgets : widgetsFromSpans(ids, id => spans[id] || 4, sizesOf);
   const SMALL_DESC = { jour: "la date et le n° de semaine", nextDep: "compte à rebours du prochain départ", nProd: "machines en montage, tests ou packaging", nDep30: "départs des 30 prochains jours", nLate: "machines en retard sur le planning initial", nBanc: "machines au banc aujourd'hui", nShipped: "machines expédiées depuis mai" };
   // v358 : le catalogue dessine chaque widget pour savoir s'il a un contenu — il n'est construit qu'à l'ouverture de la galerie
+  const hasBody = id => { try { return !!W[id].render("m"); } catch (e) { return false; } }; // v521 : un widget en erreur ne bloque plus la galerie
   const gal = () => { const g = [["Chiffres et repères", Object.keys(SMALL_DESC).filter(id => widgets[id]).map(id => [id, SMALL_DESC[id]])]]; const placed = new Set(Object.keys(SMALL_DESC));
-    THEMES.forEach(([n, m]) => { const list = Object.keys(m).filter(id => widgets[id] && W[id].render("m")).map(id => [id, m[id]]); list.forEach(([id]) => placed.add(id)); if (list.length) g.push([n, list]); });
-    const rest = Object.keys(widgets).filter(id => !placed.has(id) && W[id].render("m")); if (rest.length) g.push(["Autres", rest.map(id => [id, ""])]);
+    THEMES.forEach(([n, m]) => { const list = Object.keys(m).filter(id => widgets[id] && hasBody(id)).map(id => [id, m[id]]); list.forEach(([id]) => placed.add(id)); if (list.length) g.push([n, list]); });
+    const rest = Object.keys(widgets).filter(id => !placed.has(id) && hasBody(id)); if (rest.length) g.push(["Autres", rest.map(id => [id, ""])]);
     return g; };
   const few = isPhone() && !onLayout && !allW && items.length > 4; // v437 (audit, B7)
   return (<>{leadSegs && renderLead ? renderLead(leadSegs) : null}

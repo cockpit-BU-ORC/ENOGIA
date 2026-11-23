@@ -121,7 +121,7 @@ export function WidgetBoard({ items, widgets, onChange, onReset, canEdit, catalo
   return (<div className="e-wg-root" style={{ "--wg-card": T.card, "--wg-surface": T.surface, "--wg-line": T.line, "--wg-dot": T.fieldLine || T.ink300, "--wg-ink": T.ink900, "--wg-accent": T.accentInk || T.ink900, "--wg-veil": "rgba(10,14,20,.45)", "--wg-shadow": T.shadowLg }}>
     {canEdit && <div className="e-tb" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 10 }}>
       {edit && onReset && <button type="button" onClick={reset} style={{ ...btn("ghost", "md") }}>Réinitialiser</button>}
-      {edit && <button type="button" onClick={() => setGallery(true)} style={{ ...btn("sec", "md") }}>＋ Ajouter des widgets</button>}
+      {edit && <button type="button" onClick={() => { let c = []; try { c = typeof catalog === "function" ? catalog() : catalog; } catch (e) { console.warn("catalogue des widgets :", e); } setGallery(c || []); }} style={{ ...btn("sec", "md") }}>＋ Ajouter des widgets</button>}
       <button type="button" onClick={() => { setEdit(v => !v); setHeld(null); }} aria-pressed={edit} style={{ ...btn(edit ? "pri" : "sec", "md") }}>{edit ? "Terminé" : editLabel}</button>
     </div>}
     <div ref={grid} className={"e-wg" + (edit ? " e-wg-edit" : "")} role="list" aria-label={label} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
@@ -139,7 +139,7 @@ export function WidgetBoard({ items, widgets, onChange, onReset, canEdit, catalo
       {list.length === 0 && <div style={{ gridColumn: "1 / -1", color: T.ink500, fontSize: FZ.sm, padding: 24, textAlign: "center" }}>{canEdit ? "Aucun widget : « Modifier l'accueil » puis « Ajouter un widget »." : "Aucun widget sur cet accueil."}</div>}
     </div>
     <span role="status" aria-live="polite" className={"e-wg-toast" + (msg ? " on" : "")}>{msg}{msg && undo && <button type="button" className="e-wg-undo" onClick={undoNow}>Annuler</button>}</span>
-    {gallery && <Gallery catalog={typeof catalog === "function" ? catalog() : catalog} widgets={widgets} used={used} onAdd={add} onClose={() => setGallery(false)} />}
+    {gallery && <Gallery catalog={gallery} widgets={widgets} used={used} onAdd={add} onClose={() => setGallery(false)} />}
   </div>);
 }
 
@@ -159,6 +159,16 @@ function Stack({ els, widgets, edit, onOut }) {
   </>);
 }
 
+// v521 (« quand je veux ajouter des widgets, la page se fige et rien ne se passe ») : la galerie dessinait d'un coup les ~70 aperçus
+// (graphiques compris) et les redessinait à chaque « Choisir ». Un aperçu se dessine quand il approche de l'écran, une seule fois
+// (React.memo : le choisir ne le redessine pas) ; une erreur dans un widget n'arrête plus la galerie.
+const Preview = React.memo(function Preview({ w, z }) {
+  const ref = useRef(null), [seen, setSeen] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => { if (seen || !ref.current) return undefined; const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { setSeen(true); io.disconnect(); } }, { rootMargin: "200px" });
+    io.observe(ref.current); return () => io.disconnect(); }, [seen]);
+  let body = null; if (seen) { try { body = w.render(z); } catch (e) { body = null; } }
+  return <div ref={ref} className={"e-wg-preview e-wg-pv-" + z} aria-hidden="true"><div className="e-wg-body">{body}</div></div>;
+});
 function Gallery({ catalog, widgets, used, onAdd, onClose }) {
   const [pick, setPick] = useState({}), [chosen, setChosen] = useState([]), [q, setQ] = useState(""), ref = useRef(null);
   // v364 : choix multiple — « Choisir » sur chaque widget, puis « Ajouter N widgets » en une fois
@@ -180,7 +190,7 @@ function Gallery({ catalog, widgets, used, onAdd, onClose }) {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))", gap: 12 }}>
               {L.map(([id, d]) => { const w = widgets[id], S = widths(w.sizes), z = pick[id] || S[0];
                 return (<div key={id} style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-                  <div className={"e-wg-preview e-wg-pv-" + z} aria-hidden="true"><div className="e-wg-body">{w.render(z)}</div></div>
+                  <Preview w={w} z={z} />
                   <div><div style={{ fontWeight: 600, fontSize: 13 }}>{w.label}</div><div style={{ fontSize: 12, color: T.ink500 }}>{d}</div></div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     {S.length > 1 && <span role="group" aria-label="Taille" style={{ display: "inline-flex", background: T.surfaceAlt, borderRadius: 999, padding: 2 }}>
