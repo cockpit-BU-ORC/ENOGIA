@@ -680,7 +680,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
                   {monthTicks.map((mt,i)=>{const dv=dayOfYear(mt);const x=xOf(dv);if(x<labelW||x>chartW-2)return null;return(
                     <g key={i}>
                       <line x1={x} x2={x} y1={topPad-6} y2={chartH-bottomPad} stroke={T.line} strokeWidth={1} strokeDasharray="3 3"/>
-                      <text x={x} y={topPad-12} fontSize={11} fontWeight={700} fill={T.ink300} textAnchor="middle">{MONTHS[mt.getMonth()]}</text>
+                      <text x={x} y={topPad-12} fontSize={12} fontWeight={700} fill={T.ink300} textAnchor="middle">{MONTHS[mt.getMonth()]}</text>
                     </g>
                   );})}
                   {/* lignes alternées pour la lisibilité */}
@@ -694,11 +694,11 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
                     const dIni=new Date(yearStart);dIni.setDate(dIni.getDate()+p.initial);
                     const dRev=new Date(yearStart);dRev.setDate(dRev.getDate()+p.revise);
                     return(<g key={p.pj}>
-                      <text x={6} y={y+4} fontSize={11} fontWeight={700} fill={T.teal600}>{p.pj}</text>
+                      <text x={6} y={y+4} fontSize={12} fontWeight={700} fill={T.teal600}>{p.pj}</text>
                       <line x1={Math.min(x1,x2)} x2={Math.max(x1,x2)} y1={y} y2={y} stroke={dotColor} strokeWidth={2.5} strokeOpacity={0.35}/>
                       <circle cx={x1} cy={y} r={4} fill={T.card} stroke={T.ink300} strokeWidth={2}/>
                       <circle cx={x2} cy={y} r={4.5} fill={dotColor}/>
-                      <text x={x2+8} y={y+4} fontSize={10} fontWeight={700} fill={dotColor} textAnchor="start">{p.delta===0?"=":(p.delta>0?"+":"")+p.delta+"j"}</text>
+                      <text x={x2+8} y={y+4} fontSize={12} fontWeight={700} fill={dotColor} textAnchor="start">{p.delta===0?"=":(p.delta>0?"+":"")+p.delta+"j"}</text>
                     </g>);
                   })}
                 </svg>

@@ -88,7 +88,7 @@ export function CalendarMonth({ data, month, closurePeriods, productionExclusion
       return <section key={c.k} aria-label={c.d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} style={{ background: c.closed ? T.surfaceAlt : T.card, border: "1px solid " + (isToday ? T.red500 : T.line), borderRadius: 8, padding: "8px 10px" }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
           <b style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZF.md, color: isToday ? T.red600 : T.ink900 }}>{c.d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}</b>
-          {c.i === 0 && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>S{isoWeek(c.d)}</span>}
+          {c.i === 0 && <span style={{ fontSize: FZF.xs, color: T.ink700 }}>S{isoWeek(c.d)}</span>}
           {isToday && <span style={{ fontSize: FZF.xs, fontWeight: 500, color: T.red600 }}>aujourd'hui</span>}
           {c.closed && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{c.closedLabel || "Atelier fermé"}</span>}
         </div>
@@ -110,7 +110,7 @@ export function CalendarMonth({ data, month, closurePeriods, productionExclusion
           style={{ background: c.closed ? T.surfaceAlt : c.out ? T.surface : isToday ? T.red500 + "12" : T.card, boxShadow: isToday ? "inset 0 3px 0 " + T.red500 : "none", minHeight: 128, padding: "6px 8px", display: "flex", flexDirection: "column", gap: 3, minWidth: 0, opacity: c.out ? 0.6 : 1 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZF.md, color: isToday ? T.red600 : c.out ? T.ink500 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{c.d.getDate()}{c.d.getDate() === 1 || (c.out && c.i === 0) ? " " + c.d.toLocaleDateString("fr-FR", { month: "short" }) : ""}</span>
-            {c.i === 0 && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>S{isoWeek(c.d)}</span>}
+            {c.i === 0 && <span style={{ fontSize: FZF.xs, color: T.ink700 }}>S{isoWeek(c.d)}</span>}
           </div>
           {c.closed && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{c.closedLabel || "Atelier fermé"}</span>}
           {shown.map((x, j) => <Plate key={x.ev.pj + x.ev.kind + (x.ev.who || "") + j} ev={x.ev} note={x.note} onOpen={onOpen} />)}

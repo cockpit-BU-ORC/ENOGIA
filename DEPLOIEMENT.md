@@ -4236,3 +4236,16 @@ Demandé : « fais les modifs » (points signalés par l'audit V509) et « mets 
 - Restent signalés par l'audit, sans être bloquants : des plaques de PJ cliquables de 17 à 21 px de haut posées dans des lignes elles-mêmes cliquables, quelques champs de commentaire de 23 px, les liens de la carte du parc (Leaflet) et des textes d'axe de graphiques en 11 px.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/HomeView.js, src/pjMeta.js, src/styles.css, src/components/SavPage.js, KpiStory.js, ProdTurbines.js.
+
+## V511 — Zones de commentaire qui s'agrandissent ; fin de l'audit
+
+Demandé : « fais les modifs (je veux aussi laisser de la place pour les commentaires — la zone de commentaire doit s'agrandir si le commentaire est plus grand) ».
+
+- `styles.css` : toute `textarea` du site a `field-sizing: content` (elle grandit avec son texte), au moins 64 px (trois lignes) et au plus 60 vh, puis défile.
+- `ManagerFiche.js` (`NoteField`, commentaires de la fiche projet et du point hebdo) : 52 px au départ (72 px pour le commentaire général), la hauteur automatique existante continue de suivre le texte (vérifié : 72 → 139 px avec sept lignes).
+- `pjMeta.js` (`PjPlate`) : 24 px de haut (marges 5 px au lieu de 3) — cible de clic suffisante partout où la plaque ouvre la fiche.
+- Textes de 10–11 px passés à 12 px : étiquettes du graphique des retards (`ManagerPanel`), légende des compétences SAV (`SavSkillsPage`).
+- `CalendarMonth.js` : n° de semaine à l'encre 700 (4,4:1 → ≥ 4,5:1, apparu avec les plaques plus hautes).
+- Audit (ordinateur) : clair — 0 erreur, 0 contraste, 0 débordement, 0 saut de titre, 18 textes sous 12 px, 256 petites cibles ; sombre — 0 / 0 / 0 / 0, 9 textes, 218 cibles. Restent : les cases des jours du calendrier mensuel, les liens de la carte du parc (Leaflet, bibliothèque externe), quelques textes de graphiques.
+- Aucune clé `localStorage`.
+- Fichiers : src/styles.css, src/components/ManagerFiche.js, src/pjMeta.js, src/components/ManagerPanel.js, SavSkillsPage.js, CalendarMonth.js.

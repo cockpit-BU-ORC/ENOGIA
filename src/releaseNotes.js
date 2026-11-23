@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v511",
+    date: "2026-11-23",
+    title: "V511 : Zones de commentaire qui s'agrandissent ; fin de l'audit",
+    items: [
+      { t: "Site", d: "Les zones de commentaire laissent de la place pour écrire (trois lignes au départ) et s'agrandissent avec le texte, sans barre de défilement, jusqu'à 60 % de la hauteur de l'écran." },
+      { t: "Site", d: "Les plaques de PJ sont un peu plus hautes (24 px), plus faciles à cliquer ; quelques petits textes de graphiques passent à 12 px." },
+    ],
+  },
+  {
     id: "2026-11-v510",
     date: "2026-11-23",
     title: "V510 : Accueil sur toute la largeur ; suite de l'audit",

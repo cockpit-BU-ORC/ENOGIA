@@ -105,7 +105,7 @@ function NoteField({value,onSave,placeholder,max=NOTE_MAX,big,label}){
     <textarea ref={ref} value={v} maxLength={max} rows={1} aria-label={label||String(placeholder||"Commentaire de synthèse").replace(/^＋\s*/,"")} placeholder={placeholder||"＋ Commentaire de synthèse"}
       onFocus={()=>setFoc(true)} onBlur={()=>{setFoc(false);commit();}} onChange={e=>setV(e.target.value)}
       onKeyDown={e=>{if(e.key==="Escape"){setV(value||"");e.currentTarget.blur();}else if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))e.currentTarget.blur();}}
-      style={{width:"100%",boxSizing:"border-box",resize:"none",fontFamily:T.font,fontSize:big?FZ.sm:FZ.xs,lineHeight:1.4,color:T.ink700,background:foc?T.card:T.accent+(filled?"1c":"0d"),
+      style={{width:"100%",boxSizing:"border-box",resize:"none",minHeight:big?72:52 /* v511 : place pour écrire, puis s’agrandit avec le texte */,fontFamily:T.font,fontSize:big?FZ.sm:FZ.xs,lineHeight:1.4,color:T.ink700,background:foc?T.card:T.accent+(filled?"1c":"0d"),
         border:"1px "+(filled||foc?"solid":"dashed")+" "+(foc?T.teal500:filled?"transparent":T.accent+"88"),borderLeft:filled&&!foc?"3px solid "+T.accent:undefined,borderRadius:8,padding:big?"5px 10px":"2px 8px",outline:"none",display:"block"}}/>
     {(foc||st)&&<div style={{fontSize:FZ.xs,color:T.ink300,textAlign:"right",marginTop:2}}>{st||v.length+"/"+max+" · Échap pour annuler"}</div>}
   </div>);

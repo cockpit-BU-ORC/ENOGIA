@@ -1565,4 +1565,7 @@ export const RELEASE_CATALOG = [
   { v: "510", t: "Accueil sur toute la largeur ; suite de l'audit", items: [
     ["Accueil pleine largeur", "Cadrans sur toute la largeur ; visages et zones de clic plus lisibles."],
   ] },
+  { v: "511", t: "Zones de commentaire qui s'agrandissent ; fin de l'audit", items: [
+    ["Commentaires qui s'agrandissent", "Trois lignes au départ, puis la zone suit le texte."],
+  ] },
 ];

@@ -110,7 +110,7 @@ function TeamView({ S, cats, cur, horizon, periods, open, setOpen, isAdmin, onPe
                         style={{ all: "unset", position: "absolute", cursor: "pointer", left: "calc(" + cu.v * 20 + "% - 10px)", top: top + 1, width: 20, height: 20, borderRadius: 999, background: cu.src === "import" ? T.amber600 : T.accentInk, color: inkOn(cu.src === "import" ? T.amber600 : T.accentInk), fontSize: 12, fontWeight: 600, display: "grid", placeItems: "center" }}>{ini(p.name)}</button>
                     </React.Fragment>; })}
                 </div></div>; })}</React.Fragment>; })}
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(140px, 200px) minmax(0, 1fr)", gap: 12 }}><span /><div style={{ position: "relative", height: 16, margin: "0 14px", fontSize: 11, color: T.ink500 }}>{[0, 1, 2, 3, 4, 5].map(x => <span key={x} style={{ position: "absolute", left: x * 20 + "%", transform: "translateX(-50%)" }}>{x}</span>)}</div></div>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(140px, 200px) minmax(0, 1fr)", gap: 12 }}><span /><div style={{ position: "relative", height: 16, margin: "0 14px", fontSize: 12, color: T.ink500 }}>{[0, 1, 2, 3, 4, 5].map(x => <span key={x} style={{ position: "absolute", left: x * 20 + "%", transform: "translateX(-50%)" }}>{x}</span>)}</div></div>
       </div>
     </Card>
     <div><button type="button" style={btn("ghost", "sm")} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Masquer le tableau détaillé" : "Afficher le tableau détaillé"}</button></div>

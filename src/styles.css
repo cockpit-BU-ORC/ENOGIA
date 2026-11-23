@@ -1189,3 +1189,6 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 #enogia-main [role="dialog"]:not([aria-modal="true"])[style*="border-radius: 12px"], #enogia-main [role="menu"][style*="border-radius: 12px"] { border-radius: 16px !important; border-color: transparent !important; }
 /* v510 (audit) : cibles d'au moins 24 px — boutons de tri des en-têtes de tableau et onglets */
 th > button, [role="tab"] { min-height: 24px; min-width: 24px; }
+/* v511 (demandé : « laisser de la place pour les commentaires ; la zone s’agrandit si le commentaire est plus grand ») : toute zone de texte
+   a au moins trois lignes et grandit avec son contenu (field-sizing ; les navigateurs qui ne le connaissent pas gardent la poignée) */
+textarea { field-sizing: content; min-height: 64px; max-height: 60vh; overflow-y: auto; }
