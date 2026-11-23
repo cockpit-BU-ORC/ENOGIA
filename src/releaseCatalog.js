@@ -1610,4 +1610,7 @@ export const RELEASE_CATALOG = [
   { v: "525", t: "Trois tailles pour chaque widget, carte des PJ plus claire, nouvelle icône avec pastille", items: [
     ["Widgets, carte, icône", "Trois tailles par widget, carte par pays, icône bleu nuit avec pastille."],
   ] },
+  { v: "526", t: "Icône d'onglet : le logo ENOGIA sur bleu nuit, avec la pastille", items: [
+    ["Icône ENOGIA", "Logo ENOGIA sur bleu nuit, pastille de notifications."],
+  ] },
 ];

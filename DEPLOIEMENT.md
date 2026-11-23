@@ -4420,3 +4420,14 @@ Demandé : « chaque widget peut être petit, moyen ou large », « la carte du 
 - Vu dans la galerie : carte des PJ en Large (5 pays, liste à droite) ; icône rendue en 192 px. Non vu : la pastille dans un vrai onglet.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/WidgetBoard.js, src/components/PjWorldMap.js, src/components/RoleHome.js, src/favicon.js, src/components/MentionBell.js, src/styles.css, public/icon.svg, public/logo192.png, public/logo512.png, public/favicon.ico, public/index.html, public/manifest.json.
+
+## V526 — Icône d'onglet : le logo ENOGIA sur bleu nuit, avec la pastille
+
+Demandé : « la couleur c'est mieux mais le logo non : prendre le logo ENOGIA avec le système de pastille de notifications ».
+
+- `public/icon.svg` : le « e » ENOGIA de l'icône d'avant (V525-1), en blanc, sur le bleu nuit de la V525 (#0A2E45 → #03131F) avec un liseré clair très fin ; `logo192.png`, `logo512.png`, `favicon.ico` régénérés.
+- `favicon.js` : lit `public/icon.svg` une fois et y pose la pastille rouge (nombre de la cloche) ; sans rien à voir, l'icône de base.
+- Maquette `v526-fiche-hebdo.html` (non codée) : fiche projet = données fixes à gauche, suivi semaine par semaine à droite.
+- Vu : l'icône rendue en 192 px. Non vu : la pastille dans un vrai onglet.
+- Aucune clé `localStorage`.
+- Fichiers : public/icon.svg, public/logo192.png, public/logo512.png, public/favicon.ico, src/favicon.js.

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V520** : **fiche de lancement de fab sur une page** (`LaunchBoard` : 9 conditions, 3 signatures `SIGN_ROLES`, blocs + `EditPop`, « Copier depuis » `copyLaunch`) ; **RAI hors des Tests** (`RaiPop`, `openRai`) ; **rappels photo** dans la cloche ; **PDF de la RAI** refait ; fenêtres de tests à 96 dvh.
 - **V519** : **RAI en état des lieux** (`RaiView` : pièces, cartes à photo `ref` = id du point, « Livré ? » `liv`, inspection attendu / constat, pile de documents + « Relancer », actions @personne + échéance → Demandes) ; **validation à deux** (`RAI_SIGNERS` = Perf. industrielle + chef d'atelier).
 - **V518** : **pages liées du passport en pop-up** (`openPop` dans `PjDialogCtx`, `PagePop`, `pagesFor(view)` / `managerEl()` dans App) ; **menu sans défilement** (`.enogia-nav-top` logo + Accueil fixes, `.enogia-nav-mid` qui se tasse), Accueil en titre.
 - **V517** : **Passport ORC** — machine choisie **en haut** (`MachinePick`, plus de liste à gauche), page 1 = **Dossier** (identité, 6 phases, « À traiter » en `LeadChip`, dernières modifications), chapitres en tuiles pleine largeur, livre à la hauteur de l'écran (11 pages gardées).
