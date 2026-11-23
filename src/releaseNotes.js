@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v523",
+    date: "2026-11-23",
+    title: "V523 : Fiche projet : la page 1 est le point de la semaine",
+    items: [
+      { t: "Projets", d: "La fiche projet s'ouvre sur « Point de la semaine » : le mot du chef de projet et la décision demandée, l'étape, le départ et sa dérive, la production, les composants, le cash, les feux comparés à la semaine dernière, les jalons, les actions, ce qui a bougé et la qualité du point. Chaque bloc mène à son onglet." },
+      { t: "Projets", d: "« Mettre à jour mon point » : 4 choses à dire (le mot, qui repart de celui de la semaine dernière ; les feux, un rouge demande une explication ; les actions à cocher ou ajouter ; une décision à demander). « Rien n'a changé cette semaine » valide en un clic. Si le départ a glissé sans cause déclarée, la fenêtre le signale." },
+    ],
+  },
+  {
     id: "2026-11-v522",
     date: "2026-11-23",
     title: "V522 : Planificateur plus clair, Nouveaux PJ multi-ORC, carte des PJ",

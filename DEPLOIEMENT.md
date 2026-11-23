@@ -4383,3 +4383,14 @@ Demandé : « GO pour le planificateur » (prototype `v523-planificateur.html`, 
 - Vu dans la galerie : planificateur (en-tête, barre, PJ repliés, informations de PJ901), « Nouveaux PJ » avec 2 ORC de gammes différentes derrière PJ904 puis ajout au brouillon ; carte des PJ ajoutée à l'accueil (7 points).
 - Aucune clé `localStorage`.
 - Fichiers : src/planner/NewPjs.js, src/planner/PlannerInspector.js, src/planner/Planner.js, src/components/PjWorldMap.js, src/leafletLoad.js, src/components/SavPage.js, src/components/RoleHome.js, src/styles.css.
+
+## V523 — Fiche projet : la page 1 est le point de la semaine
+
+Demandé : « la fiche projet est bien, mais j'ai peur que ce soit une usine à gaz pour tout remplir et mettre à jour » → conseils (saisir seulement ce qui change, une fois par semaine) ; « ok pour la fiche projet, fais-moi cette nouvelle page en fonction de tes conseils » (maquettes `v522-fiche-projet.html`, `v521-pilotage-saisie.html`).
+
+- `WeeklyPoint.js` (nouveau) : page 1 — état du point (à jour / à faire, `pointUpToDate` : semaine ISO de `pointAt`), mot (`notes.gen`) et décision (`decision { t, due }`), 5 tuiles cliquables (étape, départ + dérive vs initial, production, composants `compPct`, cash `payPct` + RAI `raiGate`), feux avec ceux de la semaine d'avant (`pointPrev`), jalons initial → prévu, actions ouvertes avec repère J-N / retard, ce qui a bougé (dérive, retards déclarés), qualité du point (6 contrôles). `PointDialog` : mot (« Repartir de ce texte »), feux (rouge = explication obligatoire, écrite dans `notes[axe]`), actions (cocher = `done` / `doneAt`, ajouter avec échéance `due`), décision ; « Rien n'a changé » = `pointAt` seulement ; à la première mise à jour d'une nouvelle semaine, le point d'avant passe dans `pointPrev`.
+- `ManagerFiche.js` : onglet « Point de la semaine » en premier et ouvert par défaut ; « Cette semaine » devient « Feux, actions, retards ».
+- Galerie : `fiche` attend « Point de la semaine », « Qualité du point », « Jalons ».
+- Vu dans la galerie : la page 1 et la fenêtre de saisie (la galerie n'enregistre pas la fiche). Non vu : l'enregistrement réel dans la fiche projet.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/WeeklyPoint.js, src/components/ManagerFiche.js, src/demo/demoPages.js.

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V517** : **Passport ORC** — machine choisie **en haut** (`MachinePick`, plus de liste à gauche), page 1 = **Dossier** (identité, 6 phases, « À traiter » en `LeadChip`, dernières modifications), chapitres en tuiles pleine largeur, livre à la hauteur de l'écran (11 pages gardées).
 - **V516** : **phrase du jour** pour tous les postes (`roleLead` direction / moi) à la place du grand « Bonjour » et des pastilles ; **véhicules** redessinés (`TransportGlyph`, silhouettes Material) ; **menu en icônes seules retiré** (ne pas le remettre).
 - **V515** : **verre un peu partout** — menu épinglé plus transparent (`--nav-glass-pin`), barre du haut, fenêtres et menus (`glassPanel()` dans leur style) ; transports embellis (véhicule à reflet, icônes du résumé).
 - **V514** : pastille **RAI cliquable** (Liste et fiche → `openPage("rai", pj)`) ; **menu épinglé en verre** (`e-nav-pinned`) et « Icônes seules » toujours proposé ; **fiche d'un PJ en verre** (`glassPanel`, voile léger flouté) ; ligne choisie de la Liste en fond doux.

@@ -1601,4 +1601,7 @@ export const RELEASE_CATALOG = [
   { v: "522", t: "Planificateur plus clair, Nouveaux PJ multi-ORC, carte des PJ", items: [
     ["Planificateur et carte", "Nouveaux PJ multi-ORC placés dans l'ordo, informations de la tâche, barre calme ; carte des PJ sur l'accueil."],
   ] },
+  { v: "523", t: "Fiche projet : la page 1 est le point de la semaine", items: [
+    ["Fiche projet : point de la semaine", "Page 1 synthétique, saisie hebdomadaire en 4 choses, « Rien n'a changé »."],
+  ] },
 ];

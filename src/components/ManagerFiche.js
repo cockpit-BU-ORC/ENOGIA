@@ -1,4 +1,5 @@
 import React, { useContext, useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
+import { WeeklyPoint } from "./WeeklyPoint"; // v523 : page 1 = le point de la semaine
 import { AdvanceCtx } from "../advanceCtx"; // v423
 import { smooth } from "../scrollMode";
 import { T, FZF as FZ, D, statusSoft, stripeBg, stripeHues, btn } from "../theme";
@@ -825,7 +826,7 @@ export function ProjectFileManager({profiles,focus,compCatalog,setCompCatalog,ma
     setSaved({ok:ok!==false,n:Date.now(),undo:ok!==false?{pj,prev}:null});return ok;
   }):saveMetaRaw;
   const undoSave=async()=>{const u=saved&&saved.undo;if(!u||!saveMetaRaw)return;setSaved(null);const ok=await saveMetaRaw(u.pj,u.prev);setSaved({ok:ok!==false,n:Date.now(),undone:true});};
-  const [zone,setZone]=useState("week"); // v347 : la fiche s'ouvre sur « Cette semaine »
+  const [zone,setZone]=useState("point"); // v523 : la fiche s'ouvre sur « Point de la semaine » (v347 : « Cette semaine »)
   const [search,setSearch]=useState("");
   // v164 : colonne de gauche redimensionnable (glisser la poignée) et réductible en mini-liste (n° de PJ + état), mémorisées sur ce poste
   const [listW,setListW]=useState(()=>{try{const v=parseInt(localStorage.getItem("enogia_mlist_w"),10);return v>=220&&v<=640?v:340;}catch(e){return 340;}});
@@ -1082,7 +1083,7 @@ export function ProjectFileManager({profiles,focus,compCatalog,setCompCatalog,ma
         <div className="enogia-mcard-in" style={{padding:"0 16px 16px",display:"flex",flexDirection:"column",gap:12,flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden"}}>
 
         {/* v272 (audit apple-design « fiche de 2 600 px sans repère ») : onglets collés en haut, translucides ; clic = défilement doux jusqu’à la zone, l’onglet suit le défilement */}
-        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} zones={[["week","Cette semaine"],["planning","Contrat et dates"],...(savePjMetaOverride?[["finance","Finance"]]:[]),["machine","Machine"]]}/>
+        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} zones={[["point","Point de la semaine"],["week","Feux, actions, retards"],["planning","Contrat et dates"],...(savePjMetaOverride?[["finance","Finance"]]:[]),["machine","Machine"]]}/>
         {/* ── En-tête : identité, avancement, message clé ── */}
         <div style={{padding:"12px 0 4px"}}>
           <div style={{display:"flex",gap:20,flexWrap:"wrap",alignItems:"center",justifyContent:"space-between"}}>
@@ -1116,6 +1117,7 @@ export function ProjectFileManager({profiles,focus,compCatalog,setCompCatalog,ma
         {/* ══ Cadre « Pilotage » (v129) : synthèse, commentaire général, statut global, indicateurs ══ */}
         {/* v347 (maquette v346 validée) : « Cette semaine » = tout ce qu'on remplit au point hebdo ; à gauche ce qu'on écrit, à droite le contexte.
             Grille fixe : un bloc qui grandit ne fait plus changer les autres de colonne. */}
+        {zone==="point"&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} canEdit={!!savePjMetaOverride} who={authorName} onSave={patch=>savePjMetaOverride(r.pj,patch)}/>}
         {zone==="week"&&<section data-fiche-zone="week" aria-labelledby="fiche-week-h" className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(300px,1fr)",gap:D.mode==="compact"?8:12,alignItems:"start"}}>
         <h2 id="fiche-week-h" className="enogia-sr">Cette semaine</h2>
         <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>
