@@ -1192,3 +1192,8 @@ textarea { field-sizing: content; min-height: 64px; max-height: 60vh; overflow-y
 .leaflet-control-attribution a { display: inline-block; min-height: 24px; line-height: 24px; }
 /* v512 (audit) : <small> jamais sous 12 px (le navigateur le réduit à 83 %) */
 #root small { font-size: max(12px, .833em); }
+/* v514 (« épingler non en verre à changer ») : épinglé, le menu reste en verre, posé à 12 px du bord dans sa colonne */
+@media (min-width: 701px) {
+  .enogia-nav.e-nav-float.e-nav-pinned { top: 12px !important; margin: 12px 0 0 12px; box-shadow: 0 10px 32px -12px rgba(0, 0, 0, .25) !important; }
+}
+@media (max-width: 700px) { .e-nav-col { width: 0 !important; } }

@@ -4272,3 +4272,14 @@ Demandé : « Apparence ne marche plus. Fais le menu des icônes seules. La zone
 - Vérifié dans la galerie : zone de commentaire (64 px au départ, 126 px avec six lignes), plaques de PJ dans le Gantt et le Calendrier (lisibles, sans alourdir), Cash in avec données fictives. Non vu : le menu réel (Apparence, icônes seules), qui n'existe pas dans la galerie.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/ThemePicker.js, src/App.js, src/styles.css, RowMenu.js, TutoVideo.js et les fenêtres de 33 composants (CalendarView, CashAnchors, CashInPlanned, CashLinks, CdpReport, ChangesNotice, ChecklistsView, CompCatalog, DebugChecklist, EtatsDialog, Feux, FicheContrat, InitialAdd, KpiHead, ListViews, ManagerNav, MentionBell, MultiApply, PhotosView, ProdStagesUI, ProdTurbines, Reactions, ReleaseNotes, SavPage, TableView, TestFiche, TestsTab, TurbinesHub, planner/Planner, PlannerGantt, PlannerLanes, PlannerLoad, PlannerMenu).
+
+## V514 — RAI cliquable, menu épinglé en verre, fiche d'un PJ en verre
+
+Demandé : « la RAI : je dois pouvoir cliquer sur le logo depuis la Liste ou le pop-up fiche », « il y a un menu avec seulement des icônes ? je ne le vois pas ; épinglé non en verre, à changer », « quand je clique sur le projet de la Liste, le fond change de couleur ; le pop-up doit être en verre aussi ».
+
+- RAI : `App.js` — `openPage("rai", pj)` ouvre Tests › Par semaine avec la fiche de tests du PJ à l'étape RAI (`setTestsFocus({ pj, step: "rai" })`) ; `TableView.js` — `RaiMark` devient un bouton (lit `PjDialogCtx`, ne déclenche pas l'ouverture de la ligne) quand la page Tests est permise ; `RowDetail.js` — la pastille RAI de la fiche est un bouton « … › ». Sans accès à Tests, la pastille reste un repère.
+- Menu : `App.js` — la classe `e-nav-float` (verre) s'applique aussi au menu épinglé (`e-nav-pinned` : posé à 12 px du bord, colonne de 240 px, 96 px en icônes seules) ; `navCompact = navIcons` (épinglé ou flottant, souris ou doigt) ; le bouton « Icônes seules » est toujours affiché (sauf la barre du bas du téléphone).
+- Fiche d'un PJ (`RowDetail.js`) : fenêtre en verre (`glassPanel()`), voile à 14 % flouté (4 px) au lieu de 42 % ; `TableView.js` : ligne choisie sur `T.surfaceAlt` (le bleu se voyait à travers le voile).
+- Vérifié dans la galerie : fiche d'un PJ en verre, pastille RAI cliquable de la fiche. Non vu : le menu réel (épinglé en verre, icônes seules) et la pastille RAI de la Liste dans le site (la galerie n'a pas la page Tests).
+- Clé `localStorage` inchangée (`enogia_nav_icons`, V508).
+- Fichiers : src/App.js, src/components/TableView.js, RowDetail.js, src/styles.css.

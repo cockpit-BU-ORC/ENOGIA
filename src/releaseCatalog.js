@@ -1574,4 +1574,7 @@ export const RELEASE_CATALOG = [
   { v: "513", t: "Apparence réparée, menu en icônes seules, fenêtres à la forme douce", items: [
     ["Apparence et fenêtres", "Panneau Apparence réparé ; fenêtres et menus à la forme douce dans leur code."],
   ] },
+  { v: "514", t: "RAI cliquable, menu épinglé en verre, fiche d'un PJ en verre", items: [
+    ["RAI cliquable, verre", "Pastille RAI qui ouvre la RAI ; menu épinglé et fiche d'un PJ en verre."],
+  ] },
 ];

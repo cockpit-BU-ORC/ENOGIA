@@ -6,6 +6,7 @@ import { plannedSnOf, getPjMeta, initials, personTint, PresenceChip, presenceKin
 import { diffDays, fmtMode } from "../parsers";
 import { HoverPop, useSheetJS, Badge, DropFilter, NavIcon, useCloseOnSignal, EmptyState, pressable, PjPlate, notify, BarTools, chipStyle, tableTh } from "./SharedUI";
 import { lazyPage } from "../chunkReload";
+import { PjDialogCtx } from "../pjDialogCtx"; // v514 : pastille RAI cliquable
 import { RowMenu } from "./RowMenu";
 import { EtatPopBody, DriftPopBody, AvPopBody } from "./RowPops";
 import { EtatSelect, PresenceEditor } from "./EtatControls"; // v289 : sans les graphiques du Manager
@@ -185,10 +186,13 @@ function PresenceCell({r,tight,onChange}){
 
 // v312 : départ modifiable dans la Liste (admins) — crayon au survol de la cellule, champ date, Entrée ou sortie du champ = enregistrer, Échap = annuler.
 // v398 : le RAI, feu vert du départ — affiché quand il est accepté, ou quand le départ approche sans RAI accepté
-function RaiMark({r}){const g=raiGate(r.pj,r.depart,r.etat);if(!g||r.etat==="SHIPPED")return null;
+function RaiMark({r}){const ctx=React.useContext(PjDialogCtx),g=raiGate(r.pj,r.depart,r.etat);if(!g||r.etat==="SHIPPED")return null;
   if(!(g.k==="ok"||g.k==="reserve"||g.alert))return null;
   const c=g.k==="ok"?T.emerald600:g.k==="reserve"?T.amber600:T.red600;
-  return <span title={g.label+(g.alert?" — départ dans "+Math.max(0,g.left)+" j":"")} style={{marginLeft:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px solid "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap"}}>{g.k==="ok"?"RAI ✓":g.k==="reserve"?"RAI ~":"RAI !"}</span>;}
+  const lab=g.k==="ok"?"RAI ✓":g.k==="reserve"?"RAI ~":"RAI !",go=ctx&&ctx.testsOk&&ctx.openPage?(e=>{e.stopPropagation();ctx.openPage("rai",r.pj);}):null; // v514 : clic = la RAI du PJ dans la page Tests
+  const st={marginLeft:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px solid "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap",background:"transparent",fontFamily:"inherit",lineHeight:"inherit"};
+  const tip=g.label+(g.alert?" — départ dans "+Math.max(0,g.left)+" j":"");
+  return go?<button type="button" onClick={go} title={tip+" · ouvrir la RAI"} aria-label={"Ouvrir la RAI de "+r.pj+" : "+g.label} className="e-hov" style={{...st,cursor:"pointer","--e-hov-bg":T.surfaceAlt}}>{lab}</button>:<span title={tip} style={st}>{lab}</span>;}
 function DepartEdit({r,onSet,children}){
   const [ed,setEd]=useState(false),[v,setV]=useState("");
   const iso=r.depart?String(r.depart).slice(0,10):"";
@@ -460,7 +464,7 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
         const isSel=sel===r.pj;
         // Même fond que la page (T.surface) par défaut, plutôt qu'une carte blanche — demandé
         // explicitement pour que la liste et la page ne fassent plus qu'un seul aplat.
-        const rowBg=isSel?T.teal100:T.card; /* v499 : fond de la carte */ // v162 : plus de zébrage ; liseré + teinte 7 % de la couleur d'état au survol
+        const rowBg=isSel?T.surfaceAlt:T.card; /* v514 : ligne choisie en fond doux (le bleu se voyait à travers le voile de la fiche) */ /* v499 : fond de la carte */ // v162 : plus de zébrage ; liseré + teinte 7 % de la couleur d'état au survol
         const rk=(ETAT_META[r.etat]||ETAT_META["NOT ORDERED"]).bar, tintBg=mixHex(T.surface,rk,T.mode==="dark"?.12:.07);
         const [avTint,avTintBg]=personTint(meta.chefProjet);
         return(<React.Fragment key={i}><tr className="e-hov" data-on={isSel?"1":"0"} aria-expanded={isSel} onClick={()=>setSel(sel===r.pj?null:r.pj)} onContextMenu={e=>{e.preventDefault();setRowMenu({pj:r.pj,x:e.clientX,y:e.clientY});}} style={{height:rowH,borderLeft:"4px solid "+(isSel?T.teal500:"transparent"),cursor:"pointer",background:rowBg,transition:"background var(--e-dur-micro) ease, border-color var(--e-dur-micro) ease","--e-hov-bg":tintBg}}>

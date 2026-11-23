@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v514",
+    date: "2026-11-23",
+    title: "V514 : RAI cliquable, menu épinglé en verre, fiche d'un PJ en verre",
+    items: [
+      { t: "Planning", d: "La pastille RAI de la Liste et celle de la fiche d'un PJ s'ouvrent d'un clic : la page Tests s'affiche sur la RAI de la machine. La ligne choisie dans la Liste garde un fond discret." },
+      { t: "Site", d: "Le menu épinglé est lui aussi en verre, posé à 12 px du bord. Le bouton « Icônes seules » est toujours proposé en bas du menu, épinglé ou non." },
+      { t: "Site", d: "La fiche d'un PJ s'ouvre en verre, sur un voile léger : la page derrière ne s'assombrit plus." },
+    ],
+  },
+  {
     id: "2026-11-v513",
     date: "2026-11-23",
     title: "V513 : Apparence réparée, menu en icônes seules, fenêtres à la forme douce",
