@@ -4467,3 +4467,13 @@ Demandé : « B pour la fiche saisie », « ok pour livrables produit (remonter 
 - Pas encore fait : la même page comme page 1 du rapport CdP (PowerPoint).
 - Aucune clé `localStorage`.
 - Fichiers : src/components/WeeklyPoint.js, src/components/LivrablesProduit.js (nouveau), src/livrables.js (nouveau), src/components/Feux.js, src/components/ManagerFiche.js, src/components/ManagerPanel.js, src/App.js, src/access.js, src/appDocs.js, src/useAppData.js, firestore.rules, src/styles.css, src/demo/demoPages.js.
+
+## V530 — Icône d'onglet : la flamme ENOGIA sur bleu nuit
+
+Demandé : « mettre bien le nouveau logo aussi pour Chrome (le bleu foncé avec la flamme d'ENOGIA) ».
+
+- `public/icon.svg` : les deux feuilles du logo ENOGIA (chemins repris de `enogia-logo-color-crop.svg`, dégradé turquoise → bleu éclairci en haut pour rester lisible sur le fond) sur le bleu nuit de la V525 (#0A2E45 → #03131F).
+- `logo192.png`, `logo512.png`, `favicon.ico` régénérés depuis `icon.svg` ; `favicon.js` inchangé (la pastille de la cloche se pose toujours dessus).
+- Maquette `v530-fiche-compacte.html` (non codée) : fiche projet sur un écran — un seul en-tête (5 feux, départ et écarts), 3 onglets (Synthèse, Historique, Projet), « ce qui a bougé depuis S-1 » calculé, modules repliables et masquables (Jalons avec ruban, Composants, Paiements, Livrables), densité compacte.
+- Aucune clé `localStorage`.
+- Fichiers : public/icon.svg, public/logo192.png, public/logo512.png, public/favicon.ico.

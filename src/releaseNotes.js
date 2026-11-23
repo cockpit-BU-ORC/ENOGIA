@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v530",
+    date: "2026-11-23",
+    title: "V530 : Icône d'onglet : la flamme ENOGIA sur bleu nuit",
+    items: [
+      { t: "Site", d: "L'icône de l'onglet et de l'écran d'accueil est la flamme ENOGIA sur le bleu nuit ; la pastille rouge de la cloche reste." },
+    ],
+  },
+  {
     id: "2026-11-v529",
     date: "2026-11-23",
     title: "V529 : Fiche projet sur une page, semaine saisie à droite, Livrables produit",

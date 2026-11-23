@@ -1623,4 +1623,7 @@ export const RELEASE_CATALOG = [
     ["Fiches projet", "Page 1 sur une page, 5 feux, semaine saisie dans un panneau, historique des semaines."],
     ["Livrables produit", "Demandes au Produit, dates annoncées avec historique, livré et écart."],
   ] },
+  { v: "530", t: "Icône d'onglet : la flamme ENOGIA sur bleu nuit", items: [
+    ["Site", "Icône : flamme ENOGIA sur bleu nuit, avec la pastille de la cloche."],
+  ] },
 ];
