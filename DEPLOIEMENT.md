@@ -4408,3 +4408,15 @@ Demandé : « A B E F » (maquette `v522-animations-validation.html`), « quand 
 - Vu dans la galerie : coche sur OK (RAI), tampon à la dernière signature de la RAI. Non vu : la liste des rôles réelle, le PV de tests signé en vrai.
 - Aucune clé `localStorage`.
 - Fichiers : src/validateFx.js, src/components/RaiView.js, src/components/LaunchBoard.js, src/components/TestsTab.js, src/App.js, src/components/ManagerPanel.js, src/components/PeopleRoles.js, src/access.js, src/components/PassportBook.js, src/components/PassportFull.js, src/components/Series.js, src/demo/demoPages.js, src/demo/MenuVerre.js, src/styles.css.
+
+## V525 — Trois tailles pour chaque widget, carte des PJ plus claire, nouvelle icône avec pastille
+
+Demandé : « chaque widget peut être petit, moyen ou large », « la carte du monde ne me convient pas en widget, on ne voit rien et ce n'est pas clair, et elle est par-dessus le panneau de gauche », « pour l'icône je veux garder la pastille de notification et une couleur bien sombre bleu premium, proche d'ENOGIA ».
+
+- `WidgetBoard.js` : `widths()` propose toujours Petit, Moyen et Large (la taille préférée du widget reste la première).
+- `PjWorldMap.js` : une bulle par pays (drapeau, nombre de machines, halo), info-bulle avec les PJ et leurs départs ; en Large, la liste des pays avec les plaques des PJ (clic = fiche) ; en Petit, la liste seule ; carte isolée (`isolation: isolate`) : les calques Leaflet ne passent plus au-dessus du menu. `RoleHome` : widget `carte` en Large par défaut.
+- `favicon.js` (nouveau) : `iconSvg(n)` (cadran turquoise ENOGIA #0096A8 → #3FD0C9 sur bleu nuit #0A2E45 → #03131F, tiré du pétrole du logo) et `setFaviconBadge(n)` ; `MentionBell` met à jour la pastille avec le nombre de la cloche. `public/icon.svg`, `logo192.png`, `logo512.png`, `favicon.ico` régénérés (Chrome sans fenêtre) ; couleur du site `#03131F` (index.html, manifest.json).
+- Maquette `v525-fiche-jour.html` (non codée) : quatre pistes pour la fiche projet au jour le jour.
+- Vu dans la galerie : carte des PJ en Large (5 pays, liste à droite) ; icône rendue en 192 px. Non vu : la pastille dans un vrai onglet.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/WidgetBoard.js, src/components/PjWorldMap.js, src/components/RoleHome.js, src/favicon.js, src/components/MentionBell.js, src/styles.css, public/icon.svg, public/logo192.png, public/logo512.png, public/favicon.ico, public/index.html, public/manifest.json.

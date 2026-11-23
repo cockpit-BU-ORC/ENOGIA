@@ -16,7 +16,8 @@ import { askConfirm } from "../confirm";
 // Pleine hauteur) sont lues comme la largeur correspondante.
 export const WG_SIZES = { s: "Petit", m: "Moyen", xl: "Large" };
 const WIDE = { s: "s", m: "m", l: "m", xl: "xl", xxl: "xl", auto: "xl" };
-const widths = sizes => [...new Set((sizes || ["m"]).map(z => WIDE[z] || "m"))];
+// v525 (« chaque widget peut être petit, moyen ou large ») : les trois tailles toujours proposées ; la taille préférée du widget reste la première
+const widths = sizes => { const L = [...new Set((sizes || ["m"]).map(z => WIDE[z] || "m"))]; ["s", "m", "xl"].forEach(z => { if (!L.includes(z)) L.push(z); }); return L; };
 const UNIT = 49, GAP = 14; // une ligne de grille et l'écart : une tuile occupe n lignes, n = ce qu'il faut à son contenu (2 au moins)
 const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 const keyOf = it => (it.stack ? "p:" + it.stack[0] : "w:" + it.t); // stable : un widget n'est jamais deux fois sur l'accueil

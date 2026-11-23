@@ -350,9 +350,9 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
       </div>
     </section>; } };
   // v522 (« une carte du monde avec les PJ des chefs de projet qui clignote, léger ») : les machines en cours sur la carte ; le CdP voit les siennes
-  W.carte = { label: "Carte des PJ", span: 6, sizes: ["m", "l", "xl"], render: z => sec("carte", "Carte des PJ", S.production.ring, <>
+  W.carte = { label: "Carte des PJ", span: 8, sizes: ["xl", "m", "s"], render: z => sec("carte", "Carte des PJ", S.production.ring, <>
     <Head title="Carte des PJ" sub={role === "cdp" ? "mes machines en cours" : "les machines en cours, par pays"} count={(role === "cdp" ? mine : open).length} />
-    <PjWorldMap rows={open} mine={role === "cdp" ? new Set(myPjs) : null} onOpenPj={onOpenPj} height={z === "m" ? 240 : 360} /></>) };
+    <PjWorldMap rows={open} mine={role === "cdp" ? new Set(myPjs) : null} onOpenPj={onOpenPj} size={z} /></>) };
   // chef de projet
   W.pjs = { label: "Mes PJ", span: 7, render: () => sec("pjs", "Mes PJ", S.production.ring, <>
     <Head title="Mes PJ" sub="par date de départ" count={mine.length} />

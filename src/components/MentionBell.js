@@ -7,6 +7,7 @@ import { NavIcon } from "./SharedUI";
 import { Reactions } from "./Reactions";
 import { useMentions } from "../mentionContext";
 import { buildFeed, markLocal, actionsRed } from "../bellFeed";
+import { setFaviconBadge } from "../favicon"; // v525 : pastille de l'icône d'onglet
 
 // v152 — Cloche de l'en-tête : les demandes où l'on est cité (@) et qu'on n'a pas encore marquées « traitées », tous PJ confondus.
 // v188 : + les nouvelles affectations aux tests (assignments = [{ pj, at, by, from, to }]), « Vu » les retire, lien Google Agenda.
@@ -52,6 +53,7 @@ export function MentionBell({ comments, me, data, onOpen, canSeePrivate, assignm
   }, [unseen.map(x => x.pj + x.idx + x.c.date).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setOpen(false); }, [closeKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!open) return undefined; const k = e => { if (e.key === "Escape") setOpen(false); }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [open]);
+  useEffect(() => { setFaviconBadge(me ? red : 0); }, [me, red]); // v525 : le nombre de la cloche sur l'icône de l'onglet
   if (!me) return null;
   const asg = asg0, chg = chg0, n = red;
   const rowOf = pj => (data || []).find(x => x.pj === pj);

@@ -1,45 +1,57 @@
-// v522 (demandé : « rajouter en widget une carte du monde avec les PJ des chefs de projet qui clignote (léger) ») : les machines en cours sur
-// une carte (fond OpenStreetMap France adouci, inversé en mode sombre ; Leaflet chargé à la demande). Un point par PJ, à la couleur de son état, avec un
-// halo qui respire doucement (2,4 s ; immobile si « réduire les animations ») ; plusieurs PJ d'un même pays s'écartent en cercle.
-// Clic sur un point = la fiche du PJ. Le chef de projet voit ses PJ ; les autres postes voient tous les PJ, avec le chef de projet.
+// v522 (demandé : « un widget carte du monde avec les PJ des chefs de projet qui clignote (léger) ») ; v525 (« on ne voit rien, ce n'est pas
+// clair, et elle passe par-dessus le panneau de gauche ») : une bulle par pays (drapeau + nombre de machines, halo léger) au lieu d'un point
+// par PJ, et à côté la liste des pays avec leurs PJ (plaques cliquables) ; en petit, la liste seule. La carte est isolée (isolation) :
+// ses calques Leaflet ne passent plus au-dessus du menu. Fond OpenStreetMap France adouci, inversé en mode sombre.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { T } from "../theme";
-import { getPjMeta, ETAT_META, chefsOf } from "../pjMeta";
+import { getPjMeta, PjPlate, CountryFlag, COUNTRY_ISO } from "../pjMeta";
 import { loadLeaflet, COUNTRY_CENTER } from "../leafletLoad";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "");
 
-export function PjWorldMap({ rows, mine, onOpenPj, height = 260 }) {
+export function PjWorldMap({ rows, mine, onOpenPj, size = "m" }) {
   const el = useRef(null), mapR = useRef(null), layR = useRef(null), [ready, setReady] = useState(false), [err, setErr] = useState(false);
-  const dark = T.mode === "dark";
-  // un point par PJ : centre du pays, écarté en cercle quand plusieurs PJ partagent le pays
-  const pts = useMemo(() => {
+  const dark = T.mode === "dark", withMap = size !== "s";
+  const groups = useMemo(() => {
     const L = (rows || []).filter(r => r && r.pj && r.etat !== "SHIPPED" && r.etat !== "SLOT_LIBRE" && (!mine || mine.has(r.pj)));
-    const byC = {}; L.forEach(r => { const m = getPjMeta(r.pj, r), c = COUNTRY_CENTER[String(m.pays || "").trim()]; if (c) (byC[m.pays] = byC[m.pays] || []).push({ r, m, c }); });
-    const out = []; Object.values(byC).forEach(G => G.forEach((x, i) => { const n = G.length, a = (i / n) * 2 * Math.PI, d = n > 1 ? 1.4 + n * 0.15 : 0;
-      out.push({ ...x, lat: x.c[0] + d * Math.sin(a), lon: x.c[1] + d * Math.cos(a) * 1.3 }); }));
-    return { out, missing: L.length - out.length };
+    const g = {}; L.forEach(r => { const m = getPjMeta(r.pj, r), p = String(m.pays || "").trim() || "—"; (g[p] = g[p] || []).push(r); });
+    return Object.entries(g).map(([pays, rs]) => ({ pays, rs: rs.sort((a, b) => String(a.depart || "9").localeCompare(String(b.depart || "9"))), c: COUNTRY_CENTER[pays] || null }))
+      .sort((a, b) => b.rs.length - a.rs.length || a.pays.localeCompare(b.pays));
   }, [rows, mine]);
-  useEffect(() => { let on = true;
+  useEffect(() => { if (!withMap) return undefined; let on = true;
     loadLeaflet().then(L => { if (!on || !el.current || mapR.current) return;
-      const m = L.map(el.current, { center: [30, 10], zoom: 1.5, minZoom: 1, maxZoom: 8, zoomSnap: 0.5, scrollWheelZoom: false, attributionControl: true, worldCopyJump: true });
-      L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, attribution: "© OpenStreetMap France · © contributeurs OpenStreetMap" }).addTo(m); // même fond que la carte du parc SAV ; adouci (et inversé en sombre) par styles.css
+      const m = L.map(el.current, { center: [30, 10], zoom: 1.5, minZoom: 1, maxZoom: 6, zoomSnap: 0.5, scrollWheelZoom: false, attributionControl: true, worldCopyJump: true });
+      L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, attribution: "© OpenStreetMap France" }).addTo(m);
       mapR.current = m; layR.current = L.layerGroup().addTo(m); setReady(true); setTimeout(() => { try { m.invalidateSize(); } catch (e) { /* rien */ } }, 60);
     }).catch(() => { if (on) setErr(true); });
     return () => { on = false; if (mapR.current) { try { mapR.current.stop(); mapR.current.off(); mapR.current.remove(); } catch (e) { /* rien */ } mapR.current = null; } };
-  }, [dark]);
+  }, [dark, withMap]);
   useEffect(() => { const m = mapR.current, lay = layR.current, L = window.L; if (!ready || !m || !lay || !L) return; lay.clearLayers();
-    pts.out.forEach(({ r, m: meta, lat, lon }) => { const em = ETAT_META[r.etat] || ETAT_META["NOT ORDERED"], col = em ? em.bar : T.accentInk;
-      const icon = L.divIcon({ className: "e-pjmap-pt", iconSize: [18, 18], iconAnchor: [9, 9], html: '<span class="e-pjmap-halo" style="background:' + esc(col) + '"></span><span class="e-pjmap-dot" style="background:' + esc(col) + '"></span>' });
-      const chef = chefsOf(meta).filter(c => c && c !== "—").join(", ");
-      const mk = L.marker([lat, lon], { icon, keyboard: true, title: r.pj + (meta.nomProjet && meta.nomProjet !== "—" ? " · " + meta.nomProjet : "") }).addTo(lay);
-      mk.bindTooltip("<b>" + esc(r.pj) + "</b> " + esc(meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : "") + "<br>" + esc(em ? em.label : "") + (chef ? " · " + esc(chef) : "") + (meta.pays ? " · " + esc(meta.pays) : ""), { direction: "top", offset: [0, -8] });
-      mk.on("click", () => onOpenPj && onOpenPj(r.pj)); });
-    if (pts.out.length) { try { m.fitBounds(L.latLngBounds(pts.out.map(p => [p.lat, p.lon])).pad(0.5), { maxZoom: 4 }); } catch (e) { /* rien */ } }
-  }, [ready, pts, onOpenPj]);
-  return <div style={{ position: "relative" }}>
-    <div ref={el} className={"e-pjmap" + (dark ? " e-pjmap-dark" : "")} role="img" aria-label={"Carte : " + pts.out.length + " machine" + (pts.out.length > 1 ? "s" : "") + " en cours"} style={{ height, borderRadius: 14, overflow: "hidden", background: dark ? "#1b1f24" : "#eef1f4" }} />
-    {err && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 13, color: T.ink500 }}>Carte indisponible (pas de connexion à la bibliothèque)</div>}
-    {pts.missing > 0 && <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>{pts.missing} PJ sans pays connu, pas sur la carte</div>}
+    const pts = groups.filter(g => g.c);
+    pts.forEach(g => { const n = g.rs.length, s = Math.min(44, 26 + n * 4), iso = COUNTRY_ISO[g.pays];
+      const icon = L.divIcon({ className: "e-pjmap-pt", iconSize: [s, s], iconAnchor: [s / 2, s / 2],
+        html: '<span class="e-pjmap-halo"></span><span class="e-pjmap-bub" style="width:' + s + "px;height:" + s + 'px">' + (iso ? '<img alt="" src="https://flagcdn.com/' + esc(iso) + '.svg">' : "") + "<b>" + n + "</b></span>" });
+      const mk = L.marker(g.c, { icon, keyboard: true, title: g.pays + " : " + n + " machine" + (n > 1 ? "s" : "") }).addTo(lay);
+      mk.bindTooltip("<b>" + esc(g.pays) + "</b><br>" + g.rs.map(r => esc(r.pj) + (r.depart ? " · départ " + esc(fd(r.depart)) : "")).join("<br>"), { direction: "top", offset: [0, -s / 2] });
+      mk.on("click", () => onOpenPj && n === 1 && onOpenPj(g.rs[0].pj)); });
+    if (pts.length) { try { m.fitBounds(L.latLngBounds(pts.map(g => g.c)).pad(0.35), { maxZoom: 4 }); } catch (e) { /* rien */ } }
+  }, [ready, groups, onOpenPj]);
+  const list = <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, overflow: "auto", maxHeight: size === "xl" ? 320 : 240 }}>
+    {groups.slice(0, size === "s" ? 4 : 12).map(g => <div key={g.pays} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 8, alignItems: "center", padding: "6px 4px", borderBottom: "1px solid " + T.line }}>
+      <CountryFlag pays={g.pays} size={16} /><span style={{ minWidth: 0 }}><b style={{ fontWeight: 600, fontSize: 13 }}>{g.pays}</b>
+        <span style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 3 }}>{g.rs.slice(0, 4).map(r => <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} aria-label={"Ouvrir " + r.pj} style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={r.pj} etat={r.etat} /></button>)}
+          {g.rs.length > 4 && <span style={{ fontSize: 12, color: T.ink500, alignSelf: "center" }}>+{g.rs.length - 4}</span>}</span></span>
+      <b style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{g.rs.length}</b></div>)}
+    {!groups.length && <span style={{ fontSize: 13, color: T.ink500 }}>Aucune machine en cours</span>}
+    {size === "s" && groups.length > 4 && <span style={{ fontSize: 12, color: T.ink500, paddingTop: 4 }}>et {groups.length - 4} autre{groups.length > 5 ? "s" : ""} pays</span>}
+  </div>;
+  if (!withMap) return list;
+  return <div style={{ display: "grid", gridTemplateColumns: size === "xl" ? "minmax(0,1.6fr) minmax(240px,1fr)" : "minmax(0,1fr)", gap: 12 }}>
+    <div style={{ position: "relative", isolation: "isolate", zIndex: 0 }}>
+      <div ref={el} className={"e-pjmap" + (dark ? " e-pjmap-dark" : "")} role="img" aria-label={"Carte : machines en cours dans " + groups.length + " pays"} style={{ height: size === "xl" ? 320 : 220, borderRadius: 14, overflow: "hidden", background: dark ? "#1b1f24" : "#eef1f4" }} />
+      {err && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 13, color: T.ink500 }}>Carte indisponible (pas de connexion à la bibliothèque)</div>}
+    </div>
+    {size === "xl" ? list : <div style={{ fontSize: 12, color: T.ink500 }}>{groups.map(g => g.pays + " " + g.rs.length).join(" · ")}</div>}
   </div>;
 }

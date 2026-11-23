@@ -1607,4 +1607,7 @@ export const RELEASE_CATALOG = [
   { v: "524", t: "Animations de validation, rôles à jour dans Personnes, Passeport ORC", items: [
     ["Animations, rôles, Passeport", "Animations de validation, rôles à jour dans Personnes, fenêtre de l'initial réparée, Passeport ORC."],
   ] },
+  { v: "525", t: "Trois tailles pour chaque widget, carte des PJ plus claire, nouvelle icône avec pastille", items: [
+    ["Widgets, carte, icône", "Trois tailles par widget, carte par pays, icône bleu nuit avec pastille."],
+  ] },
 ];

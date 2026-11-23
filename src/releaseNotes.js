@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v525",
+    date: "2026-11-23",
+    title: "V525 : Trois tailles pour chaque widget, carte des PJ plus claire, nouvelle icône avec pastille",
+    items: [
+      { t: "Accueil", d: "Chaque widget peut être petit, moyen ou large (bouton de taille en « Modifier l'accueil »)." },
+      { t: "Accueil", d: "La carte des PJ montre une bulle par pays (drapeau et nombre de machines) et, en large, la liste des pays avec leurs PJ à ouvrir ; en petit, la liste seule. Elle ne passe plus par-dessus le menu de gauche." },
+      { t: "Site", d: "Nouvelle icône d'onglet : un cadran turquoise ENOGIA sur un bleu nuit ; une pastille rouge y affiche le nombre de choses qui vous attendent dans la cloche." },
+    ],
+  },
+  {
     id: "2026-11-v524",
     date: "2026-11-23",
     title: "V524 : Animations de validation, rôles à jour dans Personnes, Passeport ORC",
