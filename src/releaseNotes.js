@@ -7,6 +7,18 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v519",
+    date: "2026-11-23",
+    title: "V519 : La RAI comme un état des lieux : photos, documents, actions taguées, validation à deux",
+    items: [
+      { t: "RAI", d: "La RAI se parcourt pièce par pièce (Skid, Bypass, Électricité, Auxiliaires, puis l'inspection visuelle, les dossiers, les photos, le plan d'action et la validation), sans tableau : seule la pièce ouverte défile." },
+      { t: "RAI", d: "Identification : une carte par composant, avec la photo de la plaque à côté du S/N déjà repris du passeport, OK / NOK / S.O. et « Livré avec la machine ? » pour l'armoire et les auxiliaires." },
+      { t: "RAI", d: "Inspection visuelle : le point attendu à côté de la photo du constat, puis Conforme ou À reprendre ; « Créer l'action » envoie le point à l'atelier avec une échéance." },
+      { t: "RAI", d: "Documentation et dossier qualité : une pile de documents (reçu, manquant, sans objet, lien) ; « Relancer » crée l'action pour le service qui doit le fournir." },
+      { t: "RAI", d: "Plan d'action : taguez une personne (@) avec une échéance ; elle est prévenue et retrouve l'action dans ses demandes. La validation se fait maintenant à deux : Performance industrielle et chef d'atelier." },
+    ],
+  },
+  {
     id: "2026-11-v518",
     date: "2026-11-23",
     title: "V518 : Passport : les pages liées s'ouvrent en pop-up ; menu sans défilement",

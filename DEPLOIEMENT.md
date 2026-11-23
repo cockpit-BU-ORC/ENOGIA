@@ -4331,3 +4331,16 @@ Demandé : « bien faire les liens dans le passport entre toutes les pages (turb
 - Vu : le Dossier dans la galerie, le menu sur le site local. Non vu : la fenêtre ouverte depuis le passport sur le vrai site.
 - Aucune clé `localStorage`.
 - Fichiers : src/App.js, src/components/PagePop.js, src/components/PassportBook.js, src/styles.css.
+
+## V519 — La RAI comme un état des lieux
+
+Maquette `maquettes-design/v519-rai-etat-des-lieux.html` validée (« La RAI d'abord »). Demandé : « le défilement dans la RAI est pénible, de même que le remplissage ; rendre ça plus ludique avec des images ou les photos à côté des S/N », « à chaque étape nous devons prendre des photos du skid, de l'armoire électrique (si livrée, pour chaque composant on pourrait dire oui ou non) », « les tableaux de documentation ou dossier qualité ne sont pas motivants à remplir », « dans le plan d'action on doit pouvoir taguer des personnes (alerte, tâche dans leur to-do avec une deadline) », « la validation doit être entre le responsable perfo indus et le responsable de l'atelier », « l'inspection visuelle doit être liée à des photos comme dans un état des lieux d'appartement ».
+
+- `RaiView.js` réécrit : pièces à gauche (anneau d'avancement, NOK / manquants / bloquantes), vue de la pièce à droite (seule elle défile). Identification : cartes avec photo de la plaque (`photos[PJ]` avec `ref` = id du point, étape « rai »), S/N (passeport ou RAI), « Livré avec la machine ? » (`rows[id].liv`, « Non » met S.O.) pour Électricité et Auxiliaires. Inspection : attendu (point, consigne, service) + photo du constat, Conforme / À reprendre / S.O., remarque et « Créer l'action » (atelier, échéance J+7, `src` = point). Documents : cartes reçu / manquant / S.O., lien (« Ouvrir » si adresse web), « Relancer » = action pour le pôle du service. Photos du projet : `PhotosView` dans une pièce. Plan d'action : ajout avec @personne + échéance + bloquante (« Ajouter et prévenir » ; la personne la voit dans Demandes et la cloche via `demandes.js`), lignes triées (bloquantes, échéance), repère `LeadChip` J-N / retard. Validation : deux cartes de signature, « Signer » bloqué tant qu'une action bloquante est ouverte.
+- `rai.js` : `RAI_SIGNERS` = Perf. industrielle + PROD (chef d'atelier) ; `setRow` garde `liv`. Les anciennes signatures des autres services restent dans les données mais ne comptent plus.
+- `PassportBook.js`, `PassportFull.js`, `TestsTab.js` : la RAI reçoit `api` (photos) ; la RAI du passeport prend toute la fenêtre (`.pb-pop:has(.rai2)`), les photos ne sont plus affichées en dessous (pièce « Photos du projet »).
+- `styles.css` : `.rai2-*`.
+- `rai.test.js` : deux signataires.
+- Vu dans la galerie (clair et sombre : identification, inspection, documentation, plan d'action tagué, validation). Non vu : l'envoi d'une vraie photo vers Firebase Storage (même fonction que les photos du passeport).
+- Aucune clé `localStorage`.
+- Fichiers : src/components/RaiView.js, src/rai.js, src/rai.test.js, src/components/PassportBook.js, src/components/PassportFull.js, src/components/TestsTab.js, src/styles.css.

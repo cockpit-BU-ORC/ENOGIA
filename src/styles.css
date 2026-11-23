@@ -1279,3 +1279,101 @@ textarea { field-sizing: content; min-height: 64px; max-height: 60vh; overflow-y
 @media (hover: hover) { .pb-link:hover { background: var(--pp-alt); } }
 .pb-dos-links { grid-column: 1 / -1; }
 .pb-aside .pb-links { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--pp-line); }
+
+/* v519 (maquette v519-rai-etat-des-lieux.html) : la RAI comme un état des lieux — pièces à gauche, cartes à photo, pile de documents,
+   plan d'action tagué, validation à deux ; la page tient dans sa fenêtre (seule la pièce ouverte défile) */
+.rai2 { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 460px; color: var(--r-ink); }
+.rai2-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rai2-prog { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--r-ink7); font-variant-numeric: tabular-nums; }
+.rai2-bar { width: 140px; height: 8px; border-radius: 4px; background: var(--r-alt); overflow: hidden; } .rai2-bar i { display: block; height: 100%; background: var(--r-ok); transform-origin: left; transition: transform var(--e-dur-in) ease; }
+.rai2-sub { font-size: 13px; color: var(--r-ink5); }
+.rai2-ref { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--r-ink5); }
+.rai2-msg { font-size: 13px; color: var(--r-bad); }
+.rai2-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 14px; }
+.rai2-rooms { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: auto; scrollbar-width: thin; padding: 10px; border-radius: 20px; background: var(--r-card); box-shadow: var(--r-shadow); }
+.rai2-rh { margin: 8px 8px 2px; font-size: 12px; color: var(--r-ink5); } .rai2-rh:first-child { margin-top: 2px; }
+.rai2-room { all: unset; position: relative; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; min-height: 40px; transition: background var(--e-dur-micro) ease; }
+.rai2-room b { display: block; font-size: 13px; font-weight: 500; } .rai2-room small { display: block; font-size: 12px; color: var(--r-ink5); }
+@media (hover: hover) { .rai2-room:not([aria-current]):hover { background: var(--r-surf); } }
+.rai2-room[aria-current] { background: var(--r-ink); color: var(--r-card); } .rai2-room[aria-current] small { color: color-mix(in srgb, var(--r-card) 72%, transparent); }
+.rai2-room:focus-visible, .rai2-tri button:focus-visible, .rai2-link:focus-visible, .rai2-yn button:focus-visible, .rai2-chk:focus-visible, .rai2-ph a:focus-visible, .rai2-ph-empty:focus-visible { outline: 2px solid var(--r-acc); outline-offset: 2px; }
+.rai2-ring { flex-shrink: 0; width: 26px; height: 26px; border-radius: 999px; background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--r-alt) 0); display: grid; place-items: center; }
+.rai2-ring::after { content: ""; width: 18px; height: 18px; border-radius: 999px; background: var(--r-card); }
+.rai2-room[aria-current] .rai2-ring::after { background: var(--r-ink); }
+.rai2-main { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.rai2-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; } .rai2-head h3 { margin: 0; font-family: "Funnel Display", Satoshi, sans-serif; font-size: 24px; font-weight: 600; } .rai2-head span { font-size: 13px; color: var(--r-ink5); }
+.rai2-view { flex: 1; min-height: 0; overflow: auto; padding: 2px 2px 8px; }
+.rai2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; align-content: start; }
+.rai2-grid-wide { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); } .rai2-grid-docs { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.rai2-cd, .rai2-ic, .rai2-dc, .rai2-kv, .rai2-sig { background: var(--r-card); border-radius: 20px; box-shadow: var(--r-shadow); padding: 12px; }
+.rai2-cd { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: start; }
+.rai2-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .rai2-body h4, .rai2-ic h4, .rai2-dc h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.rai2-body > small, .rai2-dc small, .rai2-kv small { font-size: 12px; color: var(--r-ink5); }
+.rai2-in { box-sizing: border-box; width: 100%; min-height: 32px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; background: var(--r-surf); color: var(--r-ink); font: inherit; font-size: 13px; }
+.rai2-in:hover { border-color: var(--r-field); } .rai2-in:focus { outline: none; border-color: var(--r-acc); background: var(--r-card); }
+.rai2-in-big { font-family: "Funnel Display", Satoshi, sans-serif; font-size: 17px; font-weight: 600; min-height: 36px; }
+.rai2-in-date { width: auto; }
+.rai2-ph { position: relative; width: 104px; height: 104px; border-radius: 14px; overflow: hidden; background: var(--r-surf); display: block; }
+.rai2-ph-wide { width: 100%; height: 132px; }
+.rai2-ph img { display: block; width: 100%; height: 100%; object-fit: cover; } .rai2-ph a { display: block; height: 100%; cursor: zoom-in; }
+.rai2-ph-empty { all: unset; position: relative; box-sizing: border-box; cursor: pointer; width: 104px; height: 104px; border-radius: 14px; border: 2px dashed var(--r-field); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; font-size: 12px; color: var(--r-ink5); padding: 6px; line-height: 1.25; }
+.rai2-ph-empty.rai2-ph-wide { width: 100%; height: 132px; font-size: 13px; }
+.rai2-ph-empty span { font-size: 20px; color: var(--r-ink7); }
+@media (hover: hover) { .rai2-ph-empty:hover { border-color: var(--r-acc); color: var(--r-ink7); } }
+.rai2-ph-n { position: absolute; left: 6px; bottom: 6px; padding: 1px 7px; border-radius: 999px; background: rgba(16, 24, 40, .72); color: #fff; font-size: 12px; font-weight: 600; }
+.rai2-ph-add { all: unset; position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; cursor: pointer; background: rgba(16, 24, 40, .72); color: #fff; font-size: 14px; }
+.rai2-tri { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.rai2-tri button { all: unset; position: relative; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 64px; min-height: 34px; padding: 0 10px; border-radius: 10px; background: var(--r-surf); text-align: center; font-size: 13px; font-weight: 600; color: var(--r-ink7); display: inline-flex; align-items: center; justify-content: center; transition: background var(--e-dur-micro) ease, transform var(--e-dur-micro) ease; }
+.rai2-tri button:active { transform: scale(.97); }
+@media (hover: hover) { .rai2-tri button[aria-checked="false"]:hover { background: var(--r-alt); } }
+.rai2-tri button[aria-checked="true"][data-k="OK"] { background: var(--r-ok); color: var(--r-on); }
+.rai2-tri button[aria-checked="true"][data-k="NOK"] { background: var(--r-bad); color: var(--r-on); }
+.rai2-tri button[aria-checked="true"][data-k="SO"] { background: var(--r-ink7); color: var(--r-on); }
+.rai2-yn { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--r-ink5); margin-top: 2px; } .rai2-yn b { font-weight: 500; color: var(--r-ink7); margin-right: 2px; }
+.rai2-yn button { all: unset; position: relative; cursor: pointer; min-height: 24px; padding: 0 10px; border-radius: 999px; background: var(--r-surf); font-weight: 600; color: var(--r-ink7); display: inline-flex; align-items: center; }
+.rai2-yn button[aria-checked="true"] { background: var(--r-ink); color: var(--r-card); }
+.rai2-nok { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 12px; background: var(--r-badbg); margin-top: 4px; }
+.rai2-nok small { font-size: 12px; color: var(--r-bad); font-weight: 500; }
+.rai2-link { all: unset; position: relative; cursor: pointer; align-self: flex-start; min-height: 24px; padding: 2px 6px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--r-acc); text-decoration: none; display: inline-flex; align-items: center; }
+@media (hover: hover) { .rai2-link:hover { background: var(--r-surf); } }
+.rai2-ic { display: flex; flex-direction: column; gap: 8px; } .rai2-ic[data-k="NOK"] { box-shadow: inset 0 0 0 2px var(--r-bad), var(--r-shadow); }
+.rai2-ih { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; } .rai2-ih h4 { flex: 1 1 160px; } .rai2-ih h4 small { display: block; font-size: 12px; font-weight: 400; color: var(--r-ink5); margin-top: 2px; }
+.rai2-ih .rai2-tri { margin-top: 0; flex: 0 1 300px; }
+.rai2-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rai2-pair figure { margin: 0; min-width: 0; } .rai2-pair figcaption { font-size: 12px; color: var(--r-ink5); margin-top: 4px; }
+.rai2-attendu { height: 132px; box-sizing: border-box; border-radius: 14px; background: var(--r-surf); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; overflow: hidden; }
+.rai2-attendu b { font-size: 12px; color: var(--r-ink5); font-weight: 500; } .rai2-attendu small { margin-top: auto; font-size: 12px; color: var(--r-ink5); }
+.rai2-dc { display: flex; flex-direction: column; gap: 8px; } .rai2-dc[data-st="ok"] { box-shadow: inset 0 0 0 2px var(--r-okbg), var(--r-shadow); }
+.rai2-dc[data-st="miss"] { background: repeating-linear-gradient(135deg, var(--r-card) 0 10px, var(--r-surf) 10px 20px); }
+.rai2-dch { display: flex; gap: 10px; align-items: flex-start; }
+.rai2-doc { flex-shrink: 0; width: 30px; height: 38px; border-radius: 5px; background: var(--r-alt); position: relative; } .rai2-dc[data-st="ok"] .rai2-doc { background: var(--r-okbg); }
+.rai2-doc::after { content: ""; position: absolute; right: 0; top: 0; width: 10px; height: 10px; background: linear-gradient(225deg, var(--r-card) 50%, var(--r-field) 50%); }
+.rai2-loc { display: flex; gap: 6px; align-items: center; }
+.rai2-kv { display: flex; flex-direction: column; gap: 4px; } .rai2-kv b { font-size: 14px; font-weight: 500; }
+.rai2-acts { display: flex; flex-direction: column; gap: 10px; }
+.rai2-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px; border-radius: 20px; background: var(--r-card); box-shadow: var(--r-shadow); }
+.rai2-tag { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 4px 0 10px; border-radius: 999px; background: var(--r-alt); color: var(--r-acc); font-weight: 600; font-size: 13px; }
+.rai2-tag select { border: none; background: transparent; color: var(--r-ink); font: inherit; font-weight: 500; min-height: 30px; max-width: 170px; cursor: pointer; }
+.rai2-date { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--r-ink5); } .rai2-date input { border: none; border-radius: 8px; background: var(--r-surf); min-height: 32px; padding: 0 6px; font: inherit; color: var(--r-ink); }
+.rai2-chk { all: unset; position: relative; cursor: pointer; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--r-surf); font-size: 13px; font-weight: 600; color: var(--r-ink7); display: inline-flex; align-items: center; }
+.rai2-chk[aria-pressed="true"] { background: var(--r-badbg); color: var(--r-bad); }
+.rai2-list { display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 20px; background: var(--r-card); box-shadow: var(--r-shadow); }
+.rai2-ar { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 6px 12px; align-items: start; padding: 8px 6px; border-radius: 12px; }
+.rai2-ar + .rai2-ar { border-top: 1px solid var(--r-line); }
+.rai2-ctl { grid-column: 2; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rai2-aa { margin-left: auto; }
+.rai2-ar[data-done] .rai2-at input { color: var(--r-ink5); text-decoration: line-through; }
+.rai2-at { min-width: 0; display: flex; flex-direction: column; gap: 2px; } .rai2-at small { font-size: 12px; color: var(--r-ink5); padding-left: 8px; }
+.rai2-aa { display: inline-flex; gap: 6px; align-items: center; }
+.rai2-signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; align-content: start; }
+.rai2-sig { display: flex; gap: 12px; align-items: flex-start; } .rai2-sig[data-done] { background: var(--r-okbg); }
+.rai2-sig b { display: block; font-size: 14px; font-weight: 600; } .rai2-sig small { display: block; font-size: 12px; color: var(--r-ink5); margin: 2px 0 6px; }
+.rai2-av { flex-shrink: 0; width: 38px; height: 38px; border-radius: 999px; background: var(--r-ink); color: var(--r-card); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+.rai2-signs > p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 900px) { .rai2-wrap { grid-template-columns: minmax(0, 1fr); } .rai2-rooms { flex-direction: row; overflow-x: auto; } .rai2-rh { display: none; } .rai2-room { flex-shrink: 0; }
+  .rai2-grid-wide { grid-template-columns: minmax(0, 1fr); } }
+/* v519 : la RAI prend toute la fenêtre, seule la pièce ouverte défile */
+.pb-pop:has(.rai2) { width: min(1600px, 100%); height: min(94dvh, 100%); }
+.pb-pop:has(.rai2) .pb-ibody { padding: 14px 18px 16px; overflow: hidden; display: flex; flex-direction: column; }
+.pb-pop .rai2 { flex: 1; min-height: 0; }
+.rai2 .rai2-in { background: var(--r-surf) !important; color: var(--r-ink) !important; } .rai2 .rai2-in:focus { background: var(--r-card) !important; }
+.rai2 .rai2-tag select, .rai2 .rai2-date input { color: var(--r-ink) !important; background-color: transparent !important; } .rai2 .rai2-date input { background-color: var(--r-surf) !important; }

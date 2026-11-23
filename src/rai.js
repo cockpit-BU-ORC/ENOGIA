@@ -41,8 +41,8 @@ export const RAI_SECTIONS = [
   ] },
 ];
 // signataires du modèle : service et fonction (les noms sont ceux des comptes qui signent, jamais écrits dans le code)
-export const RAI_SIGNERS = [["SCCM", "Project Manager"], ["CS", "Maintenance Project Manager Engineer"], ["PROD", "Chef d'atelier"], ["PRODUIT", "Chef pôle Produit"],
-  ["Perf. industrielle", "Responsable Performance Industrielle"], ["QHSE", "Coordinatrice QHSE"]];
+// v519 (« le système de validation doit être entre le responsable perfo indus et le responsable de l'atelier ») : deux signatures (avant : six services)
+export const RAI_SIGNERS = [["Perf. industrielle", "Responsable Performance industrielle"], ["PROD", "Chef d'atelier"]];
 export { RAI_POLES } from "./raiPoles";
 
 export const raiItems = () => RAI_SECTIONS.flatMap(s => s.groups.flatMap(([g, L]) => L.map(x => ({ ...x, sec: s.id, group: g }))));
@@ -72,7 +72,7 @@ export function compSn(R, pass, x) {
 export function setRow(R, id, patch, by, at = new Date().toISOString()) {
   const rows = { ...((R && R.rows) || {}) }, cur = { ...(rows[id] || {}) };
   Object.entries(patch).forEach(([k, v]) => { if (v == null || v === "") delete cur[k]; else cur[k] = v; });
-  if (Object.keys(cur).some(k => ["ok", "c", "loc", "sn"].includes(k))) rows[id] = { ...cur, by: by || "", at }; else delete rows[id];
+  if (Object.keys(cur).some(k => ["ok", "c", "loc", "sn", "liv"].includes(k))) rows[id] = { ...cur, by: by || "", at }; else delete rows[id];
   return { ...(R || {}), rows, at };
 }
 export function addAction(R, t, bloq, pole, by, at = new Date().toISOString()) {

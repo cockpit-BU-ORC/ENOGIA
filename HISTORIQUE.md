@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V513** : **Apparence** réparée (panneau en portail : le menu en verre le coupait) ; bouton « Détacher » en icône seule dans le menu compact ; **fenêtres et menus** portent leur forme dans leur style (rayon 20 / 16, sans contour) — règles CSS V505 / V506 retirées. Une nouvelle fenêtre : rayon 20, sans contour, dans son style ; un panneau ouvert depuis le menu passe par un portail.
 - **V512** : plus aucun texte sous 12 px (`#root small` ≥ 12 px, anneau de la fiche, Production turbines — kit régénéré) ; poignées des besoins de turbines et liens Leaflet à 24 px ; les autres petites cibles sont déjà élargies par `a11yFallback` (`data-hit`).
 - **V511** : **zones de commentaire** qui s'agrandissent (`textarea { field-sizing: content; min-height: 64px; max-height: 60vh }`, `NoteField` 52 / 72 px au départ) ; `PjPlate` à 24 px ; derniers petits textes à 12 px ; audit ordinateur au vert.
 - **V510** : accueil **pleine largeur** (plus de `maxWidth: 1600`) ; `Avatar` en 2 lettres sous 34 px (12 px au moins, `initials2`) ; cibles de 24 px (`th > button`, `[role=tab]`) ; titres h2 dans Production turbines (kit régénéré).

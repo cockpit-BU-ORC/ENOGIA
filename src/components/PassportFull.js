@@ -322,7 +322,7 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
           </Grid>
         </Section>
         <Section id="rai" title="RAI" sub={"rapport d'acceptation interne · " + rv.label}>
-          <RaiView photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} />
+          <RaiView api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} />
         </Section>
         <Section id="depart" title="Départ" sub={r.depart ? "prévu le " + fd(r.depart) : ""}>
           <Grid>

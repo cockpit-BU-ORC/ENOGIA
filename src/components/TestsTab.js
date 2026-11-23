@@ -489,7 +489,7 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
           <StepBigCtx.Provider value={true}>
             {(id === "who" || id === "pres" || id === "debug" || id === "sign") && <FatSheet panel bare only={id} r={r} {...{ doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi }} open onToggle={() => {}} />}
             {id === "rai" && <><StepHead title="Rapport d'acceptation interne" lead="La conclusion de la fabrication et des tests avant le départ : composants, documentation, dossier qualité, inspection visuelle, plan d'actions et signatures. C'est le feu vert du départ." />
-              {mach.machinesDoc ? <RaiView r={r} meta={meta} doc={mDoc} P={((mDoc.pass || {})[r.pj]) || {}} R={rai} photos={((mDoc.photos || {})[r.pj]) || []} saveRai={next => mach.machinesApi.saveRai(r.pj, next)} savePass={next => mach.machinesApi.savePass(r.pj, next)} canEdit={canEdit} who={who} />
+              {mach.machinesDoc ? <RaiView api={mach.machinesApi} r={r} meta={meta} doc={mDoc} P={((mDoc.pass || {})[r.pj]) || {}} R={rai} photos={((mDoc.photos || {})[r.pj]) || []} saveRai={next => mach.machinesApi.saveRai(r.pj, next)} savePass={next => mach.machinesApi.savePass(r.pj, next)} canEdit={canEdit} who={who} />
                 : <div style={{ color: T.ink500, fontSize: FZ.sm }}>Chargement du RAI…</div>}</>}
             {id === "book" && <><StepHead title="Configuration de l'ORC" lead="Le livret de configuration de cette machine, une étape à la fois : OK ou Problème, avec un commentaire si besoin." />
               <BookStep r={r} plan={plan} book={book || { chapters: [] }} bookApi={bookApi} canMark={canMark} saveTests={saveTests} who={who} canAdmin={canEdit} meta={meta} /></>}

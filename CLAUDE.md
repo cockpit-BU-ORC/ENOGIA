@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une photo liée à un point de RAI porte `ref` = id du point (étape « rai ») ; la RAI se signe à deux (Perf. industrielle, chef d'atelier). (V519)
 - toute fenêtre porte sa forme dans son style (rayon 20, sans contour ; menu ou bulle : rayon 16) ; un panneau ouvert depuis le menu latéral passe par un portail (`createPortal`), sinon le verre du menu le coupe. (V513)
 - tout nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `T.card` + `T.shadowCard` + rayon 20), sans contour ; un repère en tête de ligne vient de `leadChips.js`. (V504)
 - ne jamais passer une prop par `cloneElement` à un élément qui peut être un `Suspense` (page chargée à la demande) : passer une fonction. (V464)
@@ -117,12 +118,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V519** : **RAI en état des lieux** (`RaiView` : pièces, cartes à photo `ref` = id du point, « Livré ? » `liv`, inspection attendu / constat, pile de documents + « Relancer », actions @personne + échéance → Demandes) ; **validation à deux** (`RAI_SIGNERS` = Perf. industrielle + chef d'atelier).
 - **V518** : **pages liées du passport en pop-up** (`openPop` dans `PjDialogCtx`, `PagePop`, `pagesFor(view)` / `managerEl()` dans App) ; **menu sans défilement** (`.enogia-nav-top` logo + Accueil fixes, `.enogia-nav-mid` qui se tasse), Accueil en titre.
 - **V517** : **Passport ORC** — machine choisie **en haut** (`MachinePick`, plus de liste à gauche), page 1 = **Dossier** (identité, 6 phases, « À traiter » en `LeadChip`, dernières modifications), chapitres en tuiles pleine largeur, livre à la hauteur de l'écran (11 pages gardées).
 - **V516** : **phrase du jour** pour tous les postes (`roleLead` direction / moi) à la place du grand « Bonjour » et des pastilles ; **véhicules** redessinés (`TransportGlyph`, silhouettes Material) ; **menu en icônes seules retiré** (ne pas le remettre).
 - **V515** : **verre un peu partout** — menu épinglé plus transparent (`--nav-glass-pin`), barre du haut, fenêtres et menus (`glassPanel()` dans leur style) ; transports embellis (véhicule à reflet, icônes du résumé).
 - **V514** : pastille **RAI cliquable** (Liste et fiche → `openPage("rai", pj)`) ; **menu épinglé en verre** (`e-nav-pinned`) et « Icônes seules » toujours proposé ; **fiche d'un PJ en verre** (`glassPanel`, voile léger flouté) ; ligne choisie de la Liste en fond doux.
-- **V513** : **Apparence** réparée (panneau en portail : le menu en verre le coupait) ; bouton « Détacher » en icône seule dans le menu compact ; **fenêtres et menus** portent leur forme dans leur style (rayon 20 / 16, sans contour) — règles CSS V505 / V506 retirées. Une nouvelle fenêtre : rayon 20, sans contour, dans son style ; un panneau ouvert depuis le menu passe par un portail.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

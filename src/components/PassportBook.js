@@ -21,7 +21,6 @@ import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveR
 import { raiVerdict, RAI_SECTIONS, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
 import { RaiView } from "./RaiView";
-import { PhotosView } from "./PhotosView";
 import { dossierHtml } from "../dossierMachine";
 import { LaunchSheet, Src, History } from "./PassportFull";
 import { NR, HOLES, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, plugCount, refOf, offRef, setLaunch, launchState,
@@ -386,9 +385,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {ins === "launch" && <Insert title={FAB + " · " + pj} badge={st.launched ? <Pill tone="ok">Lancée</Pill> : <Pill tone="warn">{st.signed} / {st.total} signatures</Pill>} onClose={() => setIns(null)} tabs={FAB_TABS} tab={fabTab} setTab={setFabTab} vars={vars}>
         <LaunchSheet L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={info} ready={ready} comps={comps} scopes={scopes} authorName={authorName} only={fabTab} /></Insert>}
       {ins === "rai" && <Insert title={"RAI · " + pj} badge={<Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : "neutral"}>{rv.label}</Pill>} onClose={() => setIns(null)} vars={vars}>
-        <RaiView photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} />
-        <h4 className="pb-h4" style={{ marginTop: 20 }}>Photos</h4>
-        <PhotosView pj={pj} list={photos} api={api} who={authorName} canEdit={canEdit} /></Insert>}
+        <RaiView api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} />
+        </Insert>}
     </div>
   </section>;
 }

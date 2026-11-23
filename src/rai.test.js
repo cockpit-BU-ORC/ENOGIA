@@ -1,8 +1,8 @@
 import { RAI_SECTIONS, RAI_SIGNERS, raiItems, raiSection, raiVerdict, compSn, setRow, addAction, setAction, sign, raiHtml } from "./rai";
 
-test("v394 : modèle du RAI repris du fichier Excel (4 sections cochées, 6 signataires, identifiants uniques)", () => {
+test("v394 : modèle du RAI repris du fichier Excel (4 sections cochées, 2 signataires depuis la V519 : Perf. industrielle et chef d'atelier, identifiants uniques)", () => {
   expect(RAI_SECTIONS.map(s => s.id)).toEqual(["comps", "docs", "qual", "visu"]);
-  expect(RAI_SIGNERS.length).toBe(6);
+  expect(RAI_SIGNERS.map(s => s[0])).toEqual(["Perf. industrielle", "PROD"]);
   const ids = raiItems().map(x => x.id);
   expect(new Set(ids).size).toBe(ids.length);
   expect(raiItems().length).toBe(21 + 9 + 9 + 26);

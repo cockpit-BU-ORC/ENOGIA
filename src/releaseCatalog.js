@@ -1589,4 +1589,7 @@ export const RELEASE_CATALOG = [
   { v: "518", t: "Passport : les pages liées s'ouvrent en pop-up ; menu sans défilement", items: [
     ["Liens du passport, menu fixe", "Pages liées du passport en pop-up, menu de gauche sans défilement, Accueil en titre."],
   ] },
+  { v: "519", t: "La RAI comme un état des lieux : photos, documents, actions taguées, validation à deux", items: [
+    ["RAI : état des lieux", "Pièces, cartes à photo, pile de documents, actions taguées, validation à deux."],
+  ] },
 ];
