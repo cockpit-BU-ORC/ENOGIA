@@ -1616,4 +1616,7 @@ export const RELEASE_CATALOG = [
   { v: "527", t: "Gantt sans l'écart à l'initial, Point hebdo retiré", items: [
     ["Gantt et Projets", "Plus d'écart à l'initial sur le Gantt ; Point hebdo retiré."],
   ] },
+  { v: "528", t: "Achats : plusieurs projets par commande Odoo, transport suivi, références à version", items: [
+    ["Achats", "Projets multiples par commande Odoo, transport suivi, références à version."],
+  ] },
 ];

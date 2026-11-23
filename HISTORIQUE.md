@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V522** : **planificateur** (`NewPjsDialog` multi-ORC placé dans l'ordo, `PlannerInspector` à droite du Gantt, en-tête et barre en pilules) ; widget **Carte des PJ** (`PjWorldMap`, `leafletLoad.js`, halo `ePjPulse` demandé).
 - **V521** : **galerie « Ajouter des widgets » fluide** (`WidgetBoard` : catalogue calculé une fois, aperçus `Preview` mémorisés et dessinés à l'approche de l'écran ; `hasBody` dans RoleHome).
 - **V520** : **fiche de lancement de fab sur une page** (`LaunchBoard` : 9 conditions, 3 signatures `SIGN_ROLES`, blocs + `EditPop`, « Copier depuis » `copyLaunch`) ; **RAI hors des Tests** (`RaiPop`, `openRai`) ; **rappels photo** dans la cloche ; **PDF de la RAI** refait ; fenêtres de tests à 96 dvh.
 - **V519** : **RAI en état des lieux** (`RaiView` : pièces, cartes à photo `ref` = id du point, « Livré ? » `liv`, inspection attendu / constat, pile de documents + « Relancer », actions @personne + échéance → Demandes) ; **validation à deux** (`RAI_SIGNERS` = Perf. industrielle + chef d'atelier).

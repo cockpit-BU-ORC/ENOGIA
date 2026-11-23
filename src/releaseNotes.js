@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v528",
+    date: "2026-11-23",
+    title: "V528 : Achats : plusieurs projets par commande Odoo, transport suivi, références à version",
+    items: [
+      { t: "Achats", d: "Une commande Odoo liée à plusieurs projets est retrouvée dans chacun d'eux." },
+      { t: "Achats", d: "Le transport a ses statuts (à planifier, planifié, livré) et son calendrier." },
+      { t: "Achats", d: "Les références d'article suivent la forme E12345-01-A (version et option vérifiées à la saisie)." },
+    ],
+  },
+  {
     id: "2026-11-v527",
     date: "2026-11-23",
     title: "V527 : Gantt sans l'écart à l'initial, Point hebdo retiré",

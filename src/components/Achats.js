@@ -23,7 +23,11 @@ import { PageHead, NavIcon } from "./SharedUI";
                 famille = scope de l'article d'achat (nom d'un scope de params.scopes)
                 scopes (machine ORC) = { [scope]: { actif, decalJ } } : actif = ligne vide créée dans chaque nouvelle fiche si la nomenclature
                 n'a aucun composant dans ce scope ; decalJ = arrivée souhaitée du scope par rapport à l'arrivée machine (− avant, + après)
-                ref = code article : clé fonctionnelle, unique, non modifiable après création
+                ref = code article : E12345, ou E12345-01 pour une option (01 à 99) ; sans la version. Non modifiable après création.
+                DEV #14 : version = lettre(s) de version (A, B, C… ; vide = pas de version), non modifiable après création (nouvelle version = nouvel article).
+                Clé de l'article (calculée, non enregistrée) = ref + « - » + version (E12345-01-A), ou ref seule sans version : unique.
+                C'est cette clé qui sert partout : nomenclatures (enfants.ref), lignes des fiches (ref), modèle des fiches, PO (réf Odoo).
+                Dans la page, a.ref vaut la clé ; la réf enregistrée est a.refArt (recopiée dans ref à l'écriture).
                 delaiJ = LT article : remplace le LT fournisseur s'il vaut plus de 1 (vide, 0 ou 1 = LT du fournisseur)
                 type "orc" : proposé comme modèle dans les fiches ; actif = false : masqué des listes, gardé pour l'historique
                 enfants = nomenclature de l'article : [{ ref, qte, option }] (ancien format { composantId, qte } encore lu)
@@ -52,8 +56,15 @@ import { PageHead, NavIcon } from "./SharedUI";
                 livreSansPo = true : ligne livrée sans PO (régularisation, propriétaire de la page seulement) ; livreSansPoLe = date AAAA-MM-JJ.
                 Verrouille la ligne comme un PO ; affecter un PO l'efface.
                 (anciens champs encore lus s'ils existent : po, statut, datePrevue, dateRecue)
+                DEV #13, transport (onglet Transport) : transportNonGere = true : Enogia ne gère pas le transport de ce composant sur cette fiche
+                (le LT transport du fournisseur ne s'applique plus à cette ligne ; fournisseur et autres fiches inchangés) ;
+                transportStatut = "aplanifier" | "planifie" | "livre" (vide = à planifier, ou livré si la PO est reçue) ;
+                transportDate = date de livraison prévue (planifié) ou réelle (livré), AAAA-MM-JJ ; transportNote = transporteur, n° de suivi.
    po           { [id]: { numero, ligne, ref, designation, qte, dateCommande, dateLivraison, statut, projet, fournisseur, fournisseurOdooId,
-                          source, odooId, qteRecue, annule, majOdoo } }
+                          source, odooId, qteRecue, annule, majOdoo, projets } }
+                DEV #13 : projets = liste des n° de projet de la ligne (Odoo : étiquettes Many2many, ex. ["PJ0472", "PJ0461"]) ;
+                projet = les mêmes n° joints par « , » (texte, gardé pour compatibilité). Une PO peut porter plusieurs projets.
+                La page lit projets, sinon découpe projet (virgule, point-virgule) : anciennes lignes et saisies acceptées.
                 fournisseur = nom du fournisseur de la commande (Odoo : partner_id de purchase.order ; saisie : nom tapé) ; relié à un fournisseur
                 de la page par son nom ou son nomOdoo (sans tenir compte des accents, espaces ni majuscules). Sans fournisseur (anciennes lignes) :
                 fournisseur de l'article de même réf. fournisseurOdooId = id du partenaire Odoo (écrit par le serveur seulement).
@@ -80,11 +91,15 @@ import { PageHead, NavIcon } from "./SharedUI";
    - se déclenche la nuit si params.odoo.auto, et quand params.odooDemande devient plus récent que odooSync.fin ;
    - lit dans Odoo (domaine params.odoo.domaine, base, login ; protocole "jsonrpc" Odoo 14 à 18 ou "json2" Odoo 19+) :
        purchase.order.line [id, order_id, sequence, product_id, name, product_qty, qty_received, date_planned, state, <champProjet>]
+       DEV #13 : <champProjet> est maintenant un Many2many (étiquettes de projet PJ0472, PJ0461…) : la valeur lue est une liste d'id ;
+       le serveur prend le modèle lié dans fields_get(<champProjet>).relation puis lit display_name de ces id (un seul appel groupé par passage).
+       Un ancien champ texte (char) reste accepté : sa valeur est découpée sur la virgule.
        purchase.order      [name, date_approve, date_order, state, partner_id] ; product.product [default_code]
-     filtre : commandes non annulées depuis params.odoo.depuis ; si seulementFiches, n° de projet présent dans projets.*.projet ;
+     filtre : commandes non annulées depuis params.odoo.depuis ; si seulementFiches, au moins un des projets de la ligne présent dans projets.*.projet ;
    - écrit chaque ligne dans po["o" + id] : numero = order.name ; ligne = rang de la ligne dans la commande (tri sequence puis id) ;
      ref = default_code ; designation = name ; qte = product_qty ; qteRecue = qty_received ; dateCommande = date_approve sinon date_order (AAAA-MM-JJ) ;
-     dateLivraison = date_planned (AAAA-MM-JJ) ; projet = valeur du champ champProjet ;
+     dateLivraison = date_planned (AAAA-MM-JJ) ; projets = noms des étiquettes du champ champProjet, normalisés (majuscules, sans espace :
+     « pj 0472 » → « PJ0472 »), sans doublon ; projet = projets joints par « , » (vide si aucun) ;
      fournisseur = nom du partner_id de la commande (texte, vide si absent) ; fournisseurOdooId = id du partner_id ; source = "odoo" ; odooId = id ; majOdoo = date ISO ;
      statut : brouillon ou à approuver → "apasser" ; demande de prix envoyée → "envoyee" ; commande confirmée → "attente" ; qteRecue ≥ qte → "livre" ;
    - ligne annulée ou disparue d'Odoo : annule = true si elle est affectée à une ligne de nomenclature (poId), sinon suppression ;
@@ -126,6 +141,26 @@ const projOf = m => String(m || "").trim().replace(/-\d+$/, "");
 const uniq = a => [...new Set(a.filter(Boolean))];
 const isActif = a => !!a && a.actif !== false;
 const fdt = s => { if (!s) return "—"; const d = new Date(s); return isNaN(d) ? "—" : fd(iso(d)) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+// DEV #13 : n° de projet des PO (Odoo Many2many) : « PJ0472, PJ0461 » ou liste projets ; normalisés pour les filtres (PJ0472, PJ903-1)
+const normProjet = s => { const t = String(s == null ? "" : s).trim(), m = t.match(/^PJ\s*-?\s*(\d+)(\s*-\s*\d+)?$/i); return m ? "PJ" + m[1] + (m[2] ? "-" + m[2].replace(/[\s-]/g, "") : "") : up(t); };
+const projetsOfPo = p => { if (!p) return []; const a = Array.isArray(p.projets) && p.projets.length ? p.projets : String(p.projet == null ? "" : p.projet).split(/[,;|\n]+/);
+  return uniq(a.map(x => normProjet(x && typeof x === "object" ? x.name || x.display_name || "" : x))); };
+// PO d'un projet : une de ses étiquettes est le n° de projet, ou un n° de machine de ce projet (PJ903-1 pour PJ903)
+const poDeProjet = (p, pr) => { const v = normProjet(pr); return !!v && projetsOfPo(p).some(t => t === v || t.startsWith(v + "-")); };
+// DEV #13 : transport — statuts suivis à la main dans l'onglet Transport
+const TR_ST = [["aplanifier", "Transport à planifier"], ["planifie", "Transport planifié"], ["livre", "Livré"]];
+const TR_LABEL = Object.fromEntries(TR_ST);
+const lundiOf = s => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
+const semaineOf = s => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const j4 = new Date(d.getFullYear(), 0, 4, 12);
+  return 1 + Math.round((daysBetween(iso(j4), iso(d)) - 3 + (j4.getDay() + 6) % 7) / 7); };
+// DEV #14 : article E12345-01-A = réf E12345, option 01 (01 à 99, facultative), version A (facultative). Clé = réf + version.
+const cleArt = (ref, version) => { const r = String(ref == null ? "" : ref).trim(), v = up(version); return r && v ? r + "-" + v : r; };
+// Réf saisie avec sa version (E12345-01-A, E12345-B) : séparée en réf et version ; une réf sans chiffre avant le tiret n'est pas coupée
+const splitRef = s => { const t = String(s == null ? "" : s).trim(), m = t.match(/^(.*\d)-([A-Za-z]{1,2})$/); return m ? { ref: m[1], version: up(m[2]) } : { ref: t, version: "" }; };
+const versionErr = v => (v && !/^[A-Z]{1,2}$/.test(v) ? "Version : une ou deux lettres (A, B, C…), ou vide." : "");
+const optionErr = ref => { const m = String(ref == null ? "" : ref).match(/^E\d+-(\d+)$/i); return m && !/^(0[1-9]|[1-9]\d)$/.test(m[1]) ? "Option : deux chiffres, de 01 à 99 (E12345-01)." : ""; };
+const optionOf = ref => { const m = String(ref == null ? "" : ref).match(/-(\d{2})$/); return m ? m[1] : ""; };
+const artNorm = (v, id) => { const refArt = String(v.ref == null ? "" : v.ref).trim(), version = up(v.version), cle = cleArt(refArt, version); return { ...v, id, refArt, version, cle, ref: cle }; };
 const PROTOCOLES = [["jsonrpc", "JSON-RPC (Odoo 14 à 18)"], ["json2", "API JSON-2 (Odoo 19 et plus)"]];
 
 /* ---------- Lecture des tableaux collés depuis Excel ou des fichiers CSV ---------- */
@@ -163,7 +198,8 @@ export function lineState(line, row, params, todayIso, ext) {
   const mf = num(row && row.marge), marge = x.sansMarge ? 0 : mf != null ? mf : (num(params && params.marge) || 0);
   const cible = besoin ? addDays(besoin, -marge) : "";
   const la = num(x.ltArticle), ltSrc = la != null && la > 1 ? "article" : "fournisseur";
-  const lt = ltSrc === "article" ? la : num(x.four && x.four.ltJ), ltT = num(x.four && x.four.ltTransportJ);
+  // DEV #13 : transport non géré par Enogia sur cette ligne (transportNonGere) : pas de LT transport
+  const lt = ltSrc === "article" ? la : num(x.four && x.four.ltJ), ltT = l.transportNonGere ? 0 : num(x.four && x.four.ltTransportJ);
   const auPlusTard = cible && lt != null ? addDays(addWorkDays(cible, -(ltT || 0)), -lt) : "";
   const p = x.poLine || null;
   const statut = p ? (p.statut || "envoyee") : l.statut === "nc" ? "nc" : l.livreSansPo ? "livre" : (LEGACY_ST[l.statut] || "apasser");
@@ -377,14 +413,14 @@ function ImportDialog({ title, intro, cols, exemple, fichier, analyze, onClose }
 function PoPicker({ line, po, affects, fours, fourOfPo, onPick, onClear, onUnassign, canEdit, owner, onRegul, onClose }) {
   const projDef = (line.fiche && line.fiche.projet) || projOf(line.pj), refDef = line.refEff || "", fourDef = line.four ? line.four.id : "";
   const [q, setQ] = useState(""); const inRef = useRef(null);
-  const [f, setF] = useState({ proj: !!projDef, projV: projDef, ref: !!refDef, refV: refDef, four: !!fourDef, fourV: fourDef, plein: true });
+  const [f, setF] = useState({ proj: !!projDef, projV: normProjet(projDef), ref: !!refDef, refV: refDef, four: !!fourDef, fourV: fourDef, plein: true });
   const setK = (k, x) => setF(o => ({ ...o, [k]: x }));
   useEscape(onClose);
   useEffect(() => { if (inRef.current) inRef.current.focus(); }, []);
   const s = low(q), maQte = num(line.qte) || 0, pv = low(f.projV), rv = low(f.refV);
   const pleinOf = p => { const pq = num(p.qte), a = affects[p.id]; return pq != null && pq > 0 && !!a && a.qte >= pq; };
   const tests = [
-    f.proj && pv ? p => low(p.projet) === pv || low(p.projet).startsWith(pv + "-") : null,
+    f.proj && pv ? p => poDeProjet(p, f.projV) : null,   // DEV #13 : une PO peut porter plusieurs projets (Odoo Many2many)
     f.ref && rv ? p => low(p.ref).includes(rv) : null,
     f.four && f.fourV ? p => fourOfPo(p).id === f.fourV : null,
     f.plein ? p => !pleinOf(p) : null,
@@ -394,7 +430,7 @@ function PoPicker({ line, po, affects, fours, fourOfPo, onPick, onClear, onUnass
     .sort((a, b) => (b.id === line.poId) - (a.id === line.poId) || cmpNat(a.numero, b.numero) || cmpNat(a.ligne, b.ligne))),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tests dépend de f (listé)
     [po, s, f, affects, line.poId]);
-  const shown = res.slice(0, 60), projets = uniq([projDef, ...po.map(p => p.projet)]).sort(cmpNat);
+  const shown = res.slice(0, 60), projets = uniq([normProjet(projDef), ...po.flatMap(projetsOfPo)]).sort(cmpNat);
   const chip = (k, label, ctl) => (<div style={{ display: "flex", alignItems: "center", gap: 6, border: "1px solid " + (f[k] ? T.ink700 : T.line), borderRadius: 8, padding: "2px 8px", background: f[k] ? T.surfaceAlt : T.card, minHeight: 32 }}>
     <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FZF.sm, fontWeight: 600, color: f[k] ? T.ink900 : T.ink500, cursor: "pointer", minHeight: 24 }}>
       <input type="checkbox" checked={!!f[k]} onChange={e => setK(k, e.target.checked)} style={{ width: 16, height: 16, margin: 0 }} />{label}</label>{ctl}</div>);
@@ -415,7 +451,7 @@ function PoPicker({ line, po, affects, fours, fourOfPo, onPick, onClear, onUnass
           <input ref={inRef} type="search" value={q} onChange={e => setQ(e.target.value)} style={{ ...field(), fontFamily: T.fontMono }} /></label>
         <span style={{ fontSize: FZF.sm, color: T.ink500, fontVariantNumeric: "tabular-nums", minHeight: 32, display: "flex", alignItems: "center" }}>{actif ? res.length + " ligne(s) sur " + po.length : ""}</span>
         <span style={{ flex: 1 }} />
-        <button type="button" style={sbtn()} onClick={() => setF({ proj: !!projDef, projV: projDef, ref: !!refDef, refV: refDef, four: !!fourDef, fourV: fourDef, plein: true })}>Filtres par défaut</button>
+        <button type="button" style={sbtn()} onClick={() => setF({ proj: !!projDef, projV: normProjet(projDef), ref: !!refDef, refV: refDef, four: !!fourDef, fourV: fourDef, plein: true })}>Filtres par défaut</button>
       </div>
       {f.four && f.fourV && <div style={{ fontSize: FZF.xs, color: T.ink500, marginBottom: 6 }}>Fournisseur d'une ligne de PO : celui de la commande (Odoo ou saisie), sinon celui de l'article de même code. Un fournisseur « non relié » est exclu : ajoutez son nom Odoo dans l'onglet Fournisseurs.</div>}
       {!actif ? <div style={{ color: T.ink500, fontSize: FZF.sm, padding: "8px 0" }}>Activez un filtre ou saisissez un n° de PO pour voir les lignes.</div>
@@ -433,7 +469,7 @@ function PoPicker({ line, po, affects, fours, fourOfPo, onPick, onClear, onUnass
                   <td style={tdx()}>{p.designation || "—"}</td><td style={tdx({ color: plein ? T.ink500 : T.ink700 })}>{(() => { const fo = fourOfPo(p); return <>{fo.nom || "—"}{fo.src === "article" && <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.ink500 }}>(article)</span>}{!fo.relie && <span style={{ marginLeft: 6, fontSize: FZF.xs, fontWeight: 700, color: plein ? T.ink500 : T.amber600 }}>non relié</span>}</>; })()}</td><td style={tdx({ textAlign: "right" })}>{pq == null ? "—" : pq}</td>
                   <td style={tdx({ textAlign: "right", whiteSpace: "nowrap", fontWeight: 700, color: plein ? T.ink500 : depasse ? T.amber600 : T.ink700 })}>{a.qte} / {pq == null ? "—" : pq}</td>
                   <td style={tdx({ whiteSpace: "nowrap" })}>{fd(p.dateLivraison)}</td><td style={tdx({ whiteSpace: "nowrap", color: T.ink700 })}>{ST_LABEL[p.statut] || "—"}</td>
-                  <td style={tdx({ fontFamily: T.fontMono, color: T.ink700 })}>{p.projet || "—"}</td>
+                  <td style={tdx({ fontFamily: T.fontMono, color: T.ink700 })}>{projetsOfPo(p).join(", ") || "—"}</td>
                   <td style={tdx({ whiteSpace: "nowrap", textAlign: "right" })}>{cur ? <span style={{ fontSize: FZF.xs, color: T.ink500, fontWeight: 700 }}>Affectée ici</span>
                     : plein ? <span style={{ fontSize: FZF.xs, fontWeight: 700 }}>Complète</span>
                       : <>{depasse && <span style={{ fontSize: FZF.xs, color: T.amber600, fontWeight: 700, marginRight: 6 }}>dépassera</span>}<button type="button" style={sbtn()} onClick={e => { e.stopPropagation(); onPick(p.id); }}>Choisir</button></>}</td>
@@ -479,7 +515,7 @@ function OdooReglages({ odoo, sync, texte, demandeEnCours, onSave, onSync }) {
       {inp("base", "Base de données *", { fontFamily: T.fontMono })}
       {inp("login", "Identifiant du compte technique *", null, "Compte Odoo dédié, en lecture seule sur les achats.")}
       <label style={LBL}>Version de l'API<select value={v.protocole || "jsonrpc"} onChange={e => set("protocole", e.target.value)} style={field()}>{PROTOCOLES.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select></label>
-      {inp("champProjet", "Champ Odoo du n° de projet", { fontFamily: T.fontMono }, "Nom technique, à demander à l'administrateur Odoo.")}
+      {inp("champProjet", "Champ Odoo des projets", { fontFamily: T.fontMono }, "Nom technique du champ Many2many des étiquettes de projet (PJ0472, PJ0461…), à demander à l'administrateur Odoo. Une PO peut porter plusieurs projets.")}
       <label style={LBL}>Commandes depuis<input type="date" value={v.depuis || ""} onChange={e => set("depuis", e.target.value)} style={field()} /><span style={{ fontWeight: 400, color: T.ink500 }}>Vide : toutes les commandes.</span></label>
     </div>
     <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>{chk("seulementFiches", "Seulement les projets ayant une fiche machine")}{chk("auto", "Synchronisation automatique chaque nuit")}</div>
@@ -495,10 +531,78 @@ function OdooReglages({ odoo, sync, texte, demandeEnCours, onSave, onSync }) {
   </div>);
 }
 
-const TABS = [["projets", "Projets"], ["synthese", "Synthèse Appro"], ["po", "PO"], ["fournisseurs", "Fournisseurs"], ["articles", "Articles"], ["nomenclatures", "Nomenclatures"], ["configuration", "Configuration"], ["reglages", "Réglages"]];
+// DEV #13 : calendrier des transports (vue jours ou semaines). Une ligne par composant :
+//   barre = transport, de la date de pick-up possible (livraison de la PO chez le fournisseur) à l'arrivée au plus tôt (+ LT transport, jours ouvrés) ;
+//   trait ambre = pick-up au plus tard pour tenir la livraison attendue ; trait foncé = livraison attendue (date de besoin de la fiche) ;
+//   rond vert = livraison prévue saisie (transport planifié ou livré) ; sans PO : cadre pointillé du pick-up au plus tard à la livraison attendue.
+function TransportCalendrier({ items, tIso, echelle, onOpen }) {
+  const box = useRef(null);
+  const dates = [tIso, ...items.flatMap(t => [t.dispo, t.auPlusTot, t.puMax, t.attendue, t.prevue])].filter(Boolean).sort();
+  const d0 = lundiOf(addDays(dates[0], -3)), d1 = addDays(lundiOf(addDays(dates[dates.length - 1], 10)), 6), nj = daysBetween(d0, d1) + 1;
+  const jours = echelle === "jours", px = jours ? 30 : 9, W = nj * px, LW = 240, RH = 54, HH = 46, x = s => daysBetween(d0, s) * px, c = s => x(s) + px / 2;
+  const liste = Array.from({ length: nj }, (_, i) => addDays(d0, i)), lundis = liste.filter((s, i) => i % 7 === 0);
+  // à l'ouverture et au changement d'échelle : aujourd'hui en vue, une semaine avant à gauche
+  useEffect(() => { const el = box.current; if (el) el.scrollLeft = Math.max(0, x(tIso) - 7 * px); }, [echelle, d0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dm = s => (s ? s.slice(8, 10) + "/" + s.slice(5, 7) : "");
+  const nomMois = s => new Date(s + "T12:00:00").toLocaleDateString("fr-FR", { month: "short" });
+  const lab = (left, top, txt, color, avant, gras) => <span style={{ position: "absolute", left, top, transform: avant ? "translateX(-100%)" : "none", padding: "0 4px", fontSize: FZF.xs, lineHeight: "14px", color, fontWeight: gras ? 700 : 500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", pointerEvents: "none" }}>{txt}</span>;
+  const Tag = onOpen ? "button" : "div";
+  return (<div ref={box} style={{ overflowX: "auto", border: "1px solid " + T.line, borderRadius: 12 }}>
+    <div style={{ position: "relative", width: LW + W, minWidth: "100%" }}>
+      {/* week-ends (vue jours) et lundis, sur toute la hauteur */}
+      <div aria-hidden="true" style={{ position: "absolute", left: LW, top: 0, width: W, height: HH + items.length * RH, pointerEvents: "none" }}>
+        {jours && liste.filter(s => { const k = new Date(s + "T12:00:00").getDay(); return k === 0 || k === 6; }).map(s => <span key={s} style={{ position: "absolute", left: x(s), top: 0, bottom: 0, width: px, background: T.surfaceAlt }} />)}
+        {lundis.map(s => <span key={s} style={{ position: "absolute", left: x(s), top: 0, bottom: 0, borderLeft: "1px solid " + T.line }} />)}
+        <span title={"Aujourd'hui " + fd(tIso)} style={{ position: "absolute", left: c(tIso), top: 0, bottom: 0, borderLeft: "1px dashed " + T.ink500 }} />
+      </div>
+      <div style={{ display: "flex", height: HH, position: "sticky", top: 0, zIndex: 3, background: T.card, borderBottom: "1px solid " + T.line }}>
+        <div style={{ width: LW, flex: "0 0 " + LW + "px", position: "sticky", left: 0, zIndex: 4, background: T.card, borderRight: "1px solid " + T.line, padding: "0 8px", display: "flex", alignItems: "flex-end", paddingBottom: 6, boxSizing: "border-box", fontSize: 12, fontWeight: 600, color: T.ink500 }}>Composant</div>
+        <div style={{ position: "relative", width: W, flex: "0 0 " + W + "px", fontVariantNumeric: "tabular-nums" }}>
+          {lundis.map(s => <span key={s} style={{ position: "absolute", left: x(s) + 4, top: 4, fontSize: FZF.xs, fontWeight: 600, color: T.ink700, whiteSpace: "nowrap" }}>S{semaineOf(s)}{jours ? " · " + nomMois(s) : ""}</span>)}
+          {jours ? liste.map(s => { const d = new Date(s + "T12:00:00"), we = d.getDay() === 0 || d.getDay() === 6, auj = s === tIso;
+            return <span key={s} style={{ position: "absolute", left: x(s), width: px, top: 22, textAlign: "center", fontSize: FZF.xs, lineHeight: "11px", color: auj ? T.ink900 : we ? T.ink300 : T.ink500, fontWeight: auj ? 700 : 500 }}>
+              {"DLMMJVS"[d.getDay()]}<br />{d.getDate()}</span>; })
+            : lundis.map(s => <span key={s} style={{ position: "absolute", left: x(s) + 4, top: 24, fontSize: FZF.xs, color: T.ink500, whiteSpace: "nowrap" }}>{dm(s)}</span>)}
+        </div>
+      </div>
+      {items.map(t => { const tone = TONE()[t.k] || TONE().todo, l = t.l, bar = !!(t.dispo && t.auPlusTot);
+        const fin = bar ? Math.max(c(t.auPlusTot), c(t.dispo) + 2) : 0;
+        return (<div key={t.id} style={{ display: "flex", height: RH, borderTop: "1px solid " + T.line, position: "relative" }}>
+          <div style={{ width: LW, flex: "0 0 " + LW + "px", position: "sticky", left: 0, zIndex: 2, background: T.card, borderRight: "1px solid " + T.line, boxSizing: "border-box", display: "flex" }}>
+            <Tag {...(onOpen ? { type: "button", onClick: () => onOpen(t), "aria-label": "Transport de " + (l.refEff || l.famEff) + ", machine " + t.machine } : {})}
+              style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", padding: "0 8px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start", textAlign: "left", cursor: onOpen ? "pointer" : "default", fontFamily: T.font, color: T.ink900 }}>
+              <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FZF.xs, fontWeight: 700 }}><span style={{ fontFamily: T.fontMono }}>{l.refEff || l.famEff || "—"}</span> {l.desEff}</span>
+              <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FZF.xs, color: T.ink500 }}>
+                <span style={{ fontFamily: T.fontMono }}>{t.machine}</span>{" · " + l.four.nom + (l.poNum ? " · PO " + l.poNum : " · sans PO")}</span>
+              <span style={{ fontSize: FZF.xs, fontWeight: 700, color: tone.ink, whiteSpace: "nowrap" }}>{t.info}</span>
+            </Tag>
+          </div>
+          <div style={{ position: "relative", width: W, flex: "0 0 " + W + "px" }}>
+            {bar ? <>
+              <div title={"Transport : pick-up possible " + fd(t.dispo) + ", arrivée au plus tôt " + fd(t.auPlusTot) + " (" + t.lt + " j ouvrés)"}
+                style={{ position: "absolute", top: 9, height: 14, left: c(t.dispo), width: fin - c(t.dispo), boxSizing: "border-box", background: tone.bg, border: "1px solid " + tone.ink, borderRadius: 4 }} />
+              {lab(c(t.dispo), 9, dm(t.dispo), T.ink700, true)}{lab(fin, 9, dm(t.auPlusTot), T.ink900, false, true)}
+            </> : t.puMax && t.attendue ? <>
+              <div title={"Sans PO : pick-up au plus tard " + fd(t.puMax) + " pour une livraison le " + fd(t.attendue)}
+                style={{ position: "absolute", top: 9, height: 14, left: c(t.puMax), width: Math.max(2, c(t.attendue) - c(t.puMax)), boxSizing: "border-box", border: "1px dashed " + T.ink500, borderRadius: 4 }} />
+              {lab(c(t.puMax), 9, "PO à venir", T.ink500, true)}
+            </> : null}
+            {t.prevue && t.statut !== "aplanifier" && <span title={(t.statut === "livre" ? "Livré le " : "Livraison prévue le ") + fd(t.prevue)} style={{ position: "absolute", left: c(t.prevue) - 6, top: 10, width: 12, height: 12, borderRadius: 999, boxSizing: "border-box", background: t.statut === "livre" ? T.ink500 : T.emerald600, border: "2px solid " + T.card, zIndex: 1 }} />}
+            {t.puMax && <><span title={"Pick-up au plus tard " + fd(t.puMax) + " pour tenir le " + fd(t.attendue)} style={{ position: "absolute", left: c(t.puMax) - 1, top: 27, height: 22, width: 2, background: T.amber600 }} />
+              {lab(c(t.puMax), 33, "Pick-up ≤ " + dm(t.puMax), T.amber600, true, true)}</>}
+            {t.attendue && <><span title={"Livraison attendue (fiche) " + fd(t.attendue)} style={{ position: "absolute", left: c(t.attendue) - 1, top: 5, height: 44, width: 2, background: T.ink900 }} />
+              {lab(c(t.attendue), 33, "Attendue " + dm(t.attendue), T.ink900, false, true)}</>}
+          </div>
+        </div>); })}
+    </div>
+  </div>);
+}
+
+const TABS = [["projets", "Projets"], ["synthese", "Synthèse Appro"], ["transport", "Transport"], ["po", "PO"], ["fournisseurs", "Fournisseurs"], ["articles", "Articles"], ["nomenclatures", "Nomenclatures"], ["configuration", "Configuration"], ["reglages", "Réglages"]];
 const PAGE = 25;
 const COLS_ART = [
   { k: "ref", l: "REF", req: true, alias: ["ref", "refenogia", "reference", "code", "codearticle", "article"] },
+  { k: "version", l: "VERSION", alias: ["version", "indice", "rev", "revision"] },   // DEV #14
   { k: "designation", l: "DESIGNATION", alias: ["designation", "libelle", "description"] },
   { k: "type", l: "TYPE", alias: ["type", "typearticle"] },
   { k: "famille", l: "SCOPE", alias: ["scope", "famille", "family"] },
@@ -522,7 +626,8 @@ const COLS_NOM = [
 export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab }) {
   const regulOk = !!(owner || admin); // v400 : « Livré sans PO » réservé au propriétaire et aux admins de la page (rôle du responsable achats)
   const S = useMemo(() => { const d = doc || {}, o = { ...EMPTY_ACHATS, ...d, params: { ...EMPTY_ACHATS.params, ...(d.params || {}) }, access: Array.isArray(d.access) ? d.access : [] };
-    ["composants", "lignes", "fournisseurs", "projets", "po"].forEach(c => { o[c] = Object.fromEntries(Object.entries(d[c] || {}).map(([k, v]) => [k, { ...v, id: k }])); }); return o; }, [doc]);
+    // DEV #14 : un article porte sa clé (réf + version) dans ref ; sa réf enregistrée est dans refArt
+    ["composants", "lignes", "fournisseurs", "projets", "po"].forEach(c => { o[c] = Object.fromEntries(Object.entries(d[c] || {}).map(([k, v]) => [k, c === "composants" ? artNorm(v || {}, k) : { ...v, id: k }])); }); return o; }, [doc]);
   const byPj = useMemo(() => { const m = {}; (rows || []).forEach(r => { if (r && r.pj) m[r.pj] = r; }); return m; }, [rows]);
   const tIso = iso(today0());
   const pref = (k, ok, def) => { try { const v = localStorage.getItem(k); return ok.includes(v) ? v : def; } catch (e) { return def; } };
@@ -538,13 +643,18 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   useEffect(() => { try { localStorage.setItem("enogia_achats_tab", tab); localStorage.setItem("enogia_achats_vue", vue); localStorage.setItem("enogia_achats_n2", n2Vis ? "oui" : "non"); localStorage.setItem("enogia_achats_synth", synF); localStorage.setItem("enogia_achats_scn2", scN2 ? "oui" : "non"); } catch (e) { /* stockage indisponible */ } }, [tab, vue, n2Vis, synF, scN2]);
   const [cfg, setCfg] = useState(null);
   const [seulDiff, setSeulDiff] = useState(false), [deverr, setDeverr] = useState(false);
-  const [ficheSel, setFicheSel] = useState(null), [qFiche, setQFiche] = useState(""), [qFour, setQFour] = useState(""), [qPo, setQPo] = useState(""), [poLimit, setPoLimit] = useState(PAGE);
+  const [ficheSel, setFicheSel] = useState(null), [qFiche, setQFiche] = useState(""), [qFour, setQFour] = useState(""), [qPo, setQPo] = useState(""), [poLimit, setPoLimit] = useState(PAGE), [poProj, setPoProj] = useState("");
+  // DEV #13 : onglet Transport — vue (liste, calendrier), échelle du calendrier, filtre de statut, recherche, composants sans PO, transports non gérés
+  const [trVue, setTrVue] = useState(() => pref("enogia_achats_trvue", ["liste", "calendrier"], "liste")), [trEch, setTrEch] = useState(() => pref("enogia_achats_trech", ["jours", "semaines"], "jours"));
+  const [trF, setTrF] = useState("encours"), [trQ, setTrQ] = useState(""), [trSansPo, setTrSansPo] = useState(false), [trNonGere, setTrNonGere] = useState(false);
+  useEffect(() => { try { localStorage.setItem("enogia_achats_trvue", trVue); localStorage.setItem("enogia_achats_trech", trEch); } catch (e) { /* stockage indisponible */ } }, [trVue, trEch]);
   const [typeArt, setTypeArt] = useState("tous"), [delScope, setDelScope] = useState(null), [newScope, setNewScope] = useState(""), [newNiv, setNewNiv] = useState("N1"), [scopeErr, setScopeErr] = useState("");
   const [qArt, setQArt] = useState(""), [artLimit, setArtLimit] = useState(50), [voirInactifs, setVoirInactifs] = useState(false);
   const [nomSel, setNomSel] = useState(null), [qNom, setQNom] = useState(""), [nomAdd, setNomAdd] = useState({ ref: "", qte: 1 }), [nomErr, setNomErr] = useState(""), [nomDel, setNomDel] = useState(false);
   const [form, setForm] = useState(null), [pick, setPick] = useState(null), [imp, setImp] = useState(null), [toast, setToast] = useState(null); const tRef = useRef(null);
   const notify = (msg, err) => { setToast({ msg, err }); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToast(null), err ? 5200 : 3000); };
-  const write = async (c, id, data) => { const d = { ...data }; delete d.id; return api.put(c, id, d); };
+  // DEV #14 : un article s'enregistre avec sa réf sans version (refArt) ; la clé calculée n'est pas enregistrée
+  const write = async (c, id, data) => { const d = { ...data }; delete d.id; if (c === "composants") { if (d.refArt != null) d.ref = d.refArt; delete d.refArt; delete d.cle; d.version = up(d.version); } return api.put(c, id, d); };
   const put = async (c, id, data) => { const ok = await write(c, id, data); notify(ok ? "Enregistré." : "Enregistrement impossible, réessayez dans un instant.", !ok); return ok; };
   const del = async (c, id) => { const ok = await api.del(c, id); notify(ok ? "Supprimé." : "Suppression impossible, réessayez dans un instant.", !ok); return ok; };
 
@@ -576,7 +686,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
     kidsOf(mArt).filter(k => !k.option).forEach(k => n1.push({ k, optKey: "" }));
     groupsOf(mArt).forEach(g => { const v = c[g.nom] || ""; groups.push({ key: g.nom, nom: g.nom, parent: null, items: g.items, multi: g.multi, val: v });
       const it = g.items.find(i => low(i.ref) === low(v)); if (it) n1.push({ k: it, optKey: g.nom }); });
-    n1.forEach(x => { if (x.k.art) groupsOf(x.k.art).forEach(g => { const key = x.k.art.ref + " › " + g.nom; groups.push({ key, nom: g.nom, parent: x.k.art, items: g.items, multi: g.multi, val: c[key] || "" }); }); });
+    // DEV #13 : un groupe n'est compté qu'une fois, même si son N1 apparaît deux fois dans le modèle (sinon lignes créées en double)
+    n1.forEach(x => { if (x.k.art) groupsOf(x.k.art).forEach(g => { const key = x.k.art.ref + " › " + g.nom; if (!groups.some(y => y.key === key)) groups.push({ key, nom: g.nom, parent: x.k.art, items: g.items, multi: g.multi, val: c[key] || "" }); }); });
     return { n1, groups, manquants: groups.filter(g => (g.multi || R.includes(g.key)) && !g.items.some(i => i.art && low(i.ref) === low(g.val))) }; };
   const artOf = l => (l.ref && artByRef[low(l.ref)]) || (!l.ref && l.composantId && S.composants[l.composantId]) || null;
   const actifs = useMemo(() => arts.filter(isActif).sort((a, b) => cmpNat(a.ref, b.ref)), [arts]);
@@ -668,8 +779,36 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       if (g.multi && !g.items.some(i => i.art && low(i.ref) === low((choix || {})[key])) && await write("lignes", newId(), videOf(fiche, { ...g, key }, qteParent, { parentId, lieuLiv: lieu || "" }))) n++; }
     return n; };
   const addN1 = async (fiche, art, qte, optKey, choix) => { const id = newId(); if (!(await write("lignes", id, lineFrom(fiche, art, qte, { optKey: optKey || "" })))) return 0; return 1 + await addKids(fiche, id, art, qte, "", choix, true); };
-  // Fiche « Options à préciser » : configuration finalisée mais groupes « choisir 1 » encore sans choix
-  const aPreciser = f => { if (!f || !f.config || f.config.statut !== "finalisee") return []; const m = artByRef[low(f.modele)]; return m ? planOf(m, f.config.choix, f.config.retires).manquants : []; };
+  // DEV #13 : options lues dans les lignes de la fiche (une seule vérité : la configuration et ses lignes vont ensemble)
+  // Lignes d'un groupe : celles issues du groupe (optKey) ou ajoutées à la main avec une réf du groupe, au bon niveau (N1, ou sous le N1 parent).
+  // null : le N1 parent du groupe n'est pas dans la fiche.
+  const parDe = (L, g) => (g.parent ? L.find(l => !l.parentId && low(l.refEff) === low(g.parent.ref)) || null : null);
+  const lignesDuGroupe = (L, g, mArt, par0) => { const par = par0 !== undefined ? par0 : parDe(L, g); if (g.parent && !par) return null;
+    const refs = g.items.map(i => low(i.ref)), std = new Set(kidsOf(g.parent || mArt).filter(k => !k.option).map(k => low(k.ref)));
+    return L.filter(l => (g.parent ? l.parentId === par.id : !l.parentId) && (l.optKey === g.key || (!l.optKey && l.refEff && refs.includes(low(l.refEff)) && !std.has(low(l.refEff))))); };
+  // Choix effectifs : ceux de la configuration, corrigés par les lignes (un composant du groupe présent dans la fiche vaut choix)
+  const choixEffOf = (f, L0) => { const m = f && artByRef[low(f.modele)], c = { ...((f && f.config && f.config.choix) || {}) }; if (!m) return c; const L = L0 || linesByFiche[f.id] || [];
+    for (let pass = 0; pass < 3; pass++) planOf(m, c, []).groups.forEach(g => { const G = lignesDuGroupe(L, g, m) || [], dit = c[g.key];
+      if (dit && G.some(l => low(l.refEff) === low(dit))) return;
+      const it = g.items.find(i => i.art && G.some(l => low(l.refEff) === low(i.ref))); if (it) c[g.key] = it.ref; });
+    return c; };
+  // État des options d'une fiche finalisée : manquants = options à préciser (une ligne vide chacune) ;
+  // aRanger = groupes dont les lignes ne suivent pas la configuration (doublon, ligne vide en trop ou absente, choix sans ligne)
+  const optEtatOf = f => { if (!f || !f.config || f.config.statut !== "finalisee") return null; const m = artByRef[low(f.modele)]; if (!m || !hasOptions(m)) return null;
+    const L = linesByFiche[f.id] || [], c = choixEffOf(f, L), P = planOf(m, c, f.config.retires || []), aRanger = [], manquants = [];
+    P.groups.forEach(g => { const G = lignesDuGroupe(L, g, m); if (!G) return; const pleines = G.filter(l => l.refEff), vides = G.filter(l => !l.refEff);
+      const cible = g.items.find(i => i.art && low(i.ref) === low(g.val)), manq = !cible && !pleines.length && (g.multi || (f.config.retires || []).includes(g.key));
+      if (manq) manquants.push(g);
+      const ok = cible ? pleines.length === 1 && !vides.length : pleines.length ? !vides.length : manq ? vides.length === 1 : !vides.length;
+      if (!ok) aRanger.push(g); });
+    const orphelines = L.filter(l => l.optKey && !l.refEff && !P.groups.some(g => g.key === l.optKey));
+    return { manquants, aRanger, orphelines, choix: c, n: P.groups.length }; };
+  const optEtats = useMemo(() => Object.fromEntries(fiches.map(f => [f.id, optEtatOf(f)])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- optEtatOf dépend de artByRef, linesByFiche, S (listés)
+    [fiches, linesByFiche, artByRef, S]);
+  // Fiche « Options à préciser » : configuration finalisée et options sans choix (chacune a sa ligne vide, en alerte)
+  const aPreciser = f => ((f && optEtats[f.id]) || { manquants: [] }).manquants;
+  const nbARanger = f => { const e = f && optEtats[f.id]; return e ? e.aRanger.length + e.orphelines.length : 0; };
   const scopesManquants = (modele, fams) => { const c = cfgOf(artByRef[low(modele)]); return scopeList.filter(s => c[s].actif && !fams.has(s)); };
   const addStd = async (fiche, modele, fams) => { let n = 0; for (const s of scopesManquants(modele, fams)) if (await write("lignes", newId(), lineFrom(fiche, null, 1, { famille: s }))) n++; return n; };
   const famsN1 = L => new Set(L.filter(l => !l.parentId).map(l => String(l.famEff || "").toUpperCase()));
@@ -746,46 +885,62 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
         notify("Fiche créée avec " + n + " ligne(s)."); setFicheSel(v.id); setForm(null);
       } });
   };
-  // Configuration machine : en brouillon, crée la nomenclature (standard + options retenues + scopes vides) ;
-  // fiche déjà créée, remplace seulement les lignes des groupes dont le choix a changé (refusé si un PO y est attribué).
-  const appliquerConfig = async (fiche, choix) => {
-    const raw = S.projets[fiche.id], brouillon = !raw.config || raw.config.statut !== "finalisee", mArt = artByRef[low(fiche.modele)], avant0 = (raw.config && raw.config.choix) || {};
+  // Configuration machine (DEV #13 : rapprochement, sans doublon) : chaque groupe d'options est comparé aux lignes de la fiche.
+  //   choix fait : une seule ligne avec la réf choisie (une ligne déjà là, même ajoutée à la main, est reprise ; doublons et ancienne réf retirés) ;
+  //   option à préciser (« choisir 1 » sans choix, ou choix retiré) : une seule ligne vide ; option facultative non retenue : aucune ligne.
+  //   En brouillon, les composants standard du modèle et les scopes actifs sont ajoutés s'ils manquent. Refusé si une ligne à retirer a un PO.
+  //   Appliquer deux fois de suite ne change rien : « Appliquer » remet aussi en ordre une fiche abîmée.
+  const appliquerConfig = async (fiche, choix0) => {
+    const raw = S.projets[fiche.id], mArt = artByRef[low(fiche.modele)];
+    if (!raw || !mArt) return "Modèle machine introuvable dans les articles : impossible d'appliquer la configuration.";
+    const brouillon = !raw.config || raw.config.statut !== "finalisee", L = linesByFiche[fiche.id] || [];
+    const choix = Object.fromEntries(Object.entries(choix0 || {}).filter(([, v]) => v)), avant = choixEffOf(fiche, L);
     // v400 : un choix retiré (facultatif décoché compris) reste « à préciser » jusqu'à un nouveau choix
-    const retires = [...new Set([...((raw.config && raw.config.retires) || []), ...Object.keys(avant0).filter(k => avant0[k] && !(choix || {})[k])])].filter(k => !(choix || {})[k]);
-    const P = planOf(mArt, choix, retires);
-    const fi = { id: fiche.id, machine: fiche.machine }, L = linesByFiche[fiche.id] || [];
-    let n = 0, s = 0;
-    if (brouillon) {
-      const fams = famsN1(L);
-      for (const x of P.n1) { if (!x.k.art || x.k.art.id === (mArt && mArt.id)) continue; n += await addN1(fi, x.k.art, x.k.qte, x.optKey, choix); if (x.k.art.famille) fams.add(up(x.k.art.famille)); }
-      for (const g of P.manquants.filter(g => !g.parent)) { const v = videOf(fi, g, 1); if (await write("lignes", newId(), v)) n++; if (v.famille) fams.add(v.famille); }
-      n += await addStd(fi, fiche.modele, fams);
-    } else {
-      const lock = l => l.poVerrou || L.some(k => k.parentId === l.id && k.poVerrou), changes = [], avant = (raw.config && raw.config.choix) || {};
-      for (const g of P.groups) {
-        const par = g.parent ? L.find(l => !l.parentId && low(l.refEff) === low(g.parent.ref)) : null;
-        if (g.parent && !par) continue;
-        const cur = L.filter(l => l.optKey === g.key && (g.parent ? l.parentId === par.id : !l.parentId)), cible = g.items.find(i => i.art && low(i.ref) === low(g.val)) || null;
-        // DEV #12 : choix retiré (« Retirer le choix ») ou option facultative décochée : la ligne retenue est enlevée, l'option redevient à définir
-        const retire = !cible && !!avant[g.key] && cur.some(l => l.refEff);
-        // sans choix : une ligne déjà là (vide ou complétée à la main) est gardée ; groupe « choisir 1 » sans ligne : ligne vide à préciser
-        if (!cible && !retire && (cur.length || !g.multi)) continue;
-        if (cible && cur.length === 1 && low(cur[0].refEff) === low(cible.ref)) continue;
-        if (cur.some(lock)) return "Option « " + g.nom + " » : un PO est attribué à sa ligne (ou elle est livrée sans PO). Retirez-le d'abord pour changer ou retirer cette option.";
-        changes.push({ g, par, cur, cible });
+    const retires = [...new Set([...((raw.config && raw.config.retires) || []), ...Object.keys(avant).filter(k => avant[k] && !choix[k])])].filter(k => !choix[k]);
+    const P = planOf(mArt, choix, retires), fi = { id: fiche.id, machine: fiche.machine };
+    const lock = l => l.poVerrou || L.some(k => k.parentId === l.id && k.poVerrou), parLock = l => (lock(l) ? 1 : 0);
+    const aSuppr = new Set(), racines = new Set(), ops = [], nouveaux = new Set(); const cpt = { n: 0 };   // compteur partagé par les opérations (objet : pas de variable modifiée dans une boucle)
+    const retirer = l => { if (aSuppr.has(l.id)) return; aSuppr.add(l.id); racines.add(l.id); L.filter(k => k.parentId === l.id).forEach(k => aSuppr.add(k.id)); };
+    const refus = g => "Option « " + g.nom + " »" + (g.parent ? " de " + g.parent.ref : "") + " : un PO est attribué à une ligne à retirer (ou elle est livrée sans PO). Retirez-le d'abord.";
+    // 1. composants standard du modèle (brouillon) : ajoutés seulement s'ils ne sont pas déjà dans la fiche
+    if (brouillon) for (const x of P.n1.filter(x => !x.optKey)) { if (!x.k.art || x.k.art.id === mArt.id) continue;
+      if (L.some(l => !l.parentId && !l.optKey && low(l.refEff) === low(x.k.ref)) || nouveaux.has(low(x.k.ref))) continue;
+      nouveaux.add(low(x.k.ref)); ops.push(async () => { cpt.n += await addN1(fi, x.k.art, x.k.qte, "", choix); }); }
+    // 2. groupes d'options (modèle, puis N1)
+    for (const g of P.groups) {
+      if (g.parent && nouveaux.has(low(g.parent.ref))) continue;   // N1 ajouté ici : ses options sont faites avec lui
+      const par = g.parent ? L.find(l => !l.parentId && !aSuppr.has(l.id) && low(l.refEff) === low(g.parent.ref)) || null : null;
+      if (g.parent && !par) continue;
+      const G = (lignesDuGroupe(L, g, mArt, par) || []).filter(l => !aSuppr.has(l.id)), qteP = g.parent ? (num(par.qte) || 1) : 1;
+      const cible = g.items.find(i => i.art && low(i.ref) === low(g.val)) || null;
+      if (cible) {
+        const garde = G.filter(l => low(l.refEff) === low(cible.ref)).sort((a, b) => parLock(b) - parLock(a))[0] || null, autres = G.filter(l => l !== garde);
+        if (autres.some(lock)) return refus(g);
+        autres.forEach(retirer);
+        if (garde && garde.optKey !== g.key) ops.push(async () => { await write("lignes", garde.id, { ...S.lignes[garde.id], optKey: g.key }); });
+        if (!garde && !g.parent) { nouveaux.add(low(cible.ref)); ops.push(async () => { cpt.n += await addN1(fi, cible.art, cible.qte, g.key, choix); }); }
+        if (!garde && g.parent) ops.push(async () => { if (await write("lignes", newId(), lineFrom(fi, cible.art, cible.qte * qteP, { parentId: par.id, optKey: g.key }))) cpt.n++; });
+        continue;
       }
-      const supprimes = new Set();
-      for (const { g, par, cur, cible } of changes) {
-        if (par && supprimes.has(par.id)) continue;
-        for (const l of cur) { for (const k of L.filter(k => k.parentId === l.id)) { await api.del("lignes", k.id); supprimes.add(k.id); } await api.del("lignes", l.id); supprimes.add(l.id); s++; }
-        if (cible && !g.parent) n += await addN1(fi, cible.art, cible.qte, g.key, choix);
-        if (cible && g.parent && await write("lignes", newId(), lineFrom(fi, cible.art, cible.qte * (num(par.qte) || 1), { parentId: par.id, optKey: g.key }))) n++;
-        if (!cible && g.multi && await write("lignes", newId(), videOf(fi, g, g.parent ? (num(par.qte) || 1) : 1, g.parent ? { parentId: par.id } : {}))) n++;
-      }
+      let pleines = G.filter(l => l.refEff); const vides = G.filter(l => !l.refEff).sort((a, b) => parLock(b) - parLock(a));
+      if (avant[g.key]) { if (pleines.some(lock)) return refus(g); pleines.forEach(retirer); pleines = []; }   // choix retiré
+      const manq = !pleines.length && (g.multi || retires.includes(g.key));
+      // réf saisie à la main hors de la liste du groupe : l'option est précisée, la ligne est gardée
+      if (manq) { vides.slice(1).filter(l => !lock(l)).forEach(retirer);
+        if (!vides.length) ops.push(async () => { if (await write("lignes", newId(), videOf(fi, g, qteP, g.parent ? { parentId: par.id } : {}))) cpt.n++; }); }
+      else vides.filter(l => !lock(l)).forEach(retirer);
     }
-    const choixOk = Object.fromEntries(P.groups.filter(g => g.val).map(g => [g.key, g.val]));   // les choix d'options qui ne s'appliquent plus (N1 retiré) sont effacés
-    const ok = await write("projets", fiche.id, { ...raw, config: { statut: "finalisee", choix: choixOk, retires: retires.filter(k => P.groups.some(g => g.key === k)) } }), reste = P.manquants.length ? " " + P.manquants.length + " option(s) à préciser." : "";
-    notify(!ok ? "Enregistrement impossible, réessayez dans un instant." : (brouillon ? "Nomenclature créée : " + n + " ligne(s)." : n || s ? "Options appliquées : " + s + " ligne(s) retirée(s), " + n + " ajoutée(s)." : "Aucun changement.") + reste, !ok);
+    // 3. lignes vides d'une option qui n'existe plus (N1 retiré, nomenclature changée)
+    L.filter(l => l.optKey && !l.refEff && !aSuppr.has(l.id) && !lock(l) && !P.groups.some(g => g.key === l.optKey)).forEach(retirer);
+    // exécution : suppressions, puis ajouts, puis scopes actifs manquants (brouillon)
+    for (const id of aSuppr) await api.del("lignes", id);
+    for (const op of ops) await op();
+    if (brouillon) { const fams = new Set([...L.filter(l => !l.parentId && !aSuppr.has(l.id)).map(l => up(l.famEff)),
+      ...P.n1.map(x => x.k.art && up(x.k.art.famille)), ...P.groups.filter(g => !g.parent).flatMap(g => g.items.map(i => i.art && up(i.art.famille)))].filter(Boolean));
+      cpt.n += await addStd(fi, fiche.modele, fams); }
+    const choixOk = Object.fromEntries(P.groups.filter(g => g.val && g.items.some(i => i.art && low(i.ref) === low(g.val))).map(g => [g.key, g.val]));   // les choix qui ne s'appliquent plus (N1 retiré) sont effacés
+    const ok = await write("projets", fiche.id, { ...raw, config: { statut: "finalisee", choix: choixOk, retires: retires.filter(k => P.groups.some(g => g.key === k)) } }), s = racines.size, reste = P.manquants.length ? " " + P.manquants.length + " option(s) à préciser." : " Options précisées.";
+    notify(!ok ? "Enregistrement impossible, réessayez dans un instant." : (brouillon ? "Nomenclature créée : " + cpt.n + " ligne(s)." : cpt.n || s ? "Options appliquées : " + s + " ligne(s) retirée(s), " + cpt.n + " ajoutée(s)." : "Aucun changement.") + reste, !ok);
     return ok;
   };
   const saveFiche = (f, patch) => put("projets", f.id, { ...S.projets[f.id], ...patch });
@@ -855,7 +1010,9 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
     const fr = S.projets[fiche.id];
     if (ok && raw.optKey && fr && fr.config && fr.config.choix) { const ref0 = l.refEff, choix = { ...fr.config.choix };
       delete choix[raw.optKey]; if (!raw.parentId) Object.keys(choix).forEach(k => { if (low(k).startsWith(low(ref0) + " › ")) delete choix[k]; });
-      await write("projets", fiche.id, { ...fr, config: { ...fr.config, choix } }); }
+      // DEV #13 : l'option retirée reste « à préciser » (facultative comprise), sa ligne vide reste visible
+      const retires = uniq([...(fr.config.retires || []), raw.optKey]);
+      await write("projets", fiche.id, { ...fr, config: { ...fr.config, choix, retires } }); }
     notify(ok ? "Article retiré : le scope " + (famille || "") + " reste, à compléter." : "Enregistrement impossible, réessayez dans un instant.", !ok); if (ok) setForm(null);
   };
   // Décalage propre à une ligne : modifiable même si la ligne ou la fiche est verrouillée (planification, pas configuration)
@@ -872,13 +1029,18 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   /* ---- article ---- */
   const openComp = (c, copy) => {
     const isNew = !c, src = c ? S.composants[c.id] : copy;
-    const raw = c ? { ...src } : { id: newId(), ref: "", designation: copy ? copy.designation || "" : "", type: copy && isOrc(copy) ? "orc" : "achat", famille: copy ? up(copy.famille) : "", fournisseurId: copy ? copy.fournisseurId || "" : "",
+    const vSuiv = copy && copy._nv ? (() => { const vs = arts.filter(x => low(x.refArt) === low(copy.refArt)).map(x => x.version).filter(x => /^[A-Z]$/.test(x)).sort();
+      const m = vs[vs.length - 1]; return !m ? "A" : m === "Z" ? "" : String.fromCharCode(m.charCodeAt(0) + 1); })() : "";
+    const raw = c ? { ...src, ref: src.refArt, _cle: src.cle } : { id: newId(), ref: copy && copy._nv ? copy.refArt : "", version: vSuiv, designation: copy ? copy.designation || "" : "", type: copy && isOrc(copy) ? "orc" : "achat", famille: copy ? up(copy.famille) : "", fournisseurId: copy ? copy.fournisseurId || "" : "",
       delaiJ: copy ? copy.delaiJ : "", familleOrc: copy ? copy.familleOrc || "" : "", actif: true, scopes: copy && copy.scopes ? copy.scopes : null, enfants: copy ? kidsOf(copy).map(e => ({ ref: e.ref, qte: e.qte })) : [], note: "" };
-    const used = isNew ? 0 : Object.values(S.lignes).filter(l => (l.ref && low(l.ref) === low(raw.ref)) || l.composantId === raw.id).length;
+    const used = isNew ? 0 : Object.values(S.lignes).filter(l => (l.ref && low(l.ref) === low(raw._cle)) || l.composantId === raw.id).length;
     const nk = kidsOf(raw).length, ORC = v => v.type === "orc", ACH = v => v.type !== "orc";
-    setForm({ title: copy ? "Copie de " + copy.ref : isNew ? "Nouvel article" : "Article " + (raw.ref || raw.designation),
+    setForm({ title: copy ? (copy._nv ? "Nouvelle version de " + copy.refArt : "Copie de " + copy.ref) : isNew ? "Nouvel article" : "Article " + (raw._cle || raw.designation),
       vals: { ...raw, type: isOrc(raw) ? "orc" : "achat", actif: raw.actif === false ? "non" : "oui", scopes: cfgOf({ ...raw, type: "orc" }) },
-      fields: [{ k: "ref", l: "Réf Enogia", req: true, mono: true, ro: !isNew, hint: isNew ? "Code article : unique, non modifiable ensuite." : "Code article, non modifiable." },
+      fields: [{ k: "ref", l: "Réf Enogia", req: true, mono: true, ro: !isNew, warn: v => (isNew ? optionErr(splitRef(v.ref).ref) : ""),
+          hint: isNew ? "E12345, ou E12345-01 pour une option (01 à 99), sans la version. Non modifiable ensuite." : "Non modifiable." },
+        { k: "version", l: "Version", mono: true, ro: !isNew, warn: v => (isNew ? versionErr(up(v.version)) : ""), hint: isNew ? "A, B, C… ; vide s'il n'y a pas de version. Non modifiable ensuite : une nouvelle version est un nouvel article." : "Non modifiable : « Nouvelle version » crée l'article suivant." },
+        { k: "_cle", l: "Clé (réf + version)", type: "static", val: v => { const s = splitRef(v.ref), k = cleArt(s.ref, up(v.version) || s.version); return k ? <span style={{ fontFamily: T.fontMono, fontWeight: 700 }}>{k}</span> : "—"; } },
         { k: "type", l: "Type d'article", type: "select", opts: [["achat", "Achat"], ["orc", "Machine ORC"]], hint: v => (ORC(v) ? "Machine produite par Enogia : modèle des fiches machine." : "Composant acheté, placé dans un scope.") },
         { k: "familleOrc", l: "Famille ORC", mono: true, show: ORC, suggest: uniq(arts.filter(isOrc).map(a => up(a.familleOrc))).sort(cmpNat),
           hint: "Début de la gamme de l'ordo (180LT pour 180LTV3, 180MT…). À la création d'une fiche, seuls les modèles de la famille de la machine sont proposés." },
@@ -891,15 +1053,18 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           hint: "Créé par défaut : une ligne vide est créée dans chaque nouvelle fiche si la nomenclature n'a aucun composant dans ce scope. Arrivée : jours par rapport à l'arrivée machine (−5 = 5 jours avant)." },
         { k: "_nom", l: "Nomenclature", type: "static", val: () => (nk ? nk + " composant(s)" + (groupsOf(raw).length ? ", dont " + groupsOf(raw).length + " groupe(s) d'options" : "") + (copy ? ", copiée avec l'article" : "") + ". Modifiable dans l'onglet Nomenclatures." : "Aucune. À définir dans l'onglet Nomenclatures.") },
         { k: "note", l: "Note", type: "textarea" }],
-      extra: isNew ? null : [["Dupliquer", v => openComp(null, { ...src, designation: v.designation, type: v.type, familleOrc: v.familleOrc, famille: v.famille, fournisseurId: v.fournisseurId, delaiJ: v.delaiJ, scopes: v.scopes })]],
+      extra: isNew ? null : [["Nouvelle version", v => openComp(null, { ...src, _nv: true, designation: v.designation, type: v.type, familleOrc: v.familleOrc, famille: v.famille, fournisseurId: v.fournisseurId, delaiJ: v.delaiJ, scopes: v.scopes })],
+        ["Dupliquer", v => openComp(null, { ...src, designation: v.designation, type: v.type, familleOrc: v.familleOrc, famille: v.famille, fournisseurId: v.fournisseurId, delaiJ: v.delaiJ, scopes: v.scopes })]],
       deleteLabel: used ? "Supprimer (utilisé sur " + used + " ligne(s), préférez Inactif)" : "Supprimer",
       onDelete: isNew ? null : async () => { if (await del("composants", raw.id)) setForm(null); },
-      onSave: async v => { const ref = String(v.ref).trim();
-        if (arts.some(x => x.id !== v.id && low(x.ref) === low(ref))) return "La référence " + ref + " existe déjà.";
+      onSave: async v => { const s0 = isNew ? splitRef(v.ref) : { ref: String(v.ref).trim(), version: "" }, ref = s0.ref, version = isNew ? up(String(v.version || "").trim()) || s0.version : up(v.version);
+        if (isNew && (optionErr(ref) || versionErr(version))) return optionErr(ref) || versionErr(version);
+        const cle = cleArt(ref, version);
+        if (arts.some(x => x.id !== v.id && low(x.cle) === low(cle))) return "L'article " + cle + " existe déjà.";
         const orc = v.type === "orc";
         const sc = orc ? Object.fromEntries(scopesN1.map(s => { const x = (v.scopes || {})[s] || {}; return [s, { actif: !!x.actif, decalJ: Math.round(num(x.decalJ) || 0) }]; })) : null;
-        const d = { ...v, ref, type: orc ? "orc" : "achat", familleOrc: orc ? up(v.familleOrc).replace(/\s+/g, "") : "", famille: orc ? "" : up(v.famille), fournisseurId: orc ? "" : v.fournisseurId || "", delaiJ: orc || num(v.delaiJ) == null ? "" : Math.max(0, num(v.delaiJ)), actif: v.actif !== "non", scopes: sc };
-        delete d._nom; delete d.orc;
+        const d = { ...v, ref, version, type: orc ? "orc" : "achat", familleOrc: orc ? up(v.familleOrc).replace(/\s+/g, "") : "", famille: orc ? "" : up(v.famille), fournisseurId: orc ? "" : v.fournisseurId || "", delaiJ: orc || num(v.delaiJ) == null ? "" : Math.max(0, num(v.delaiJ)), actif: v.actif !== "non", scopes: sc };
+        delete d._nom; delete d.orc; delete d._cle; delete d._nv; delete d.refArt; delete d.cle;
         if (await put("composants", v.id, d)) setForm(null); } });
   };
 
@@ -935,7 +1100,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       fields: [{ k: "nom", l: "Nom", req: true, wide: true },
         { k: "nomOdoo", l: "Nom dans Odoo", wide: true, suggest: nomsPo, hint: v => { const n = poList.filter(p => p.fournisseur && [v.nom, v.nomOdoo].some(x => normH(x) && normH(x) === normH(p.fournisseur))).length;
           return "À remplir si le nom des PO diffère du nom ci-dessus. Liste : noms de PO pas encore reliés. " + n + " ligne(s) de PO reliée(s)."; } },
-        { k: "ltJ", l: "LT fournisseur (jours)", type: "number", hint: "Remplacé par le LT de l'article s'il est défini." }, { k: "ltTransportJ", l: "LT transport (jours ouvrés)", type: "number", hint: "Toujours appliqué (transport géré par Enogia), en jours ouvrés : ajouté à la date de livraison des PO (date chez le fournisseur) et retiré pour la commande au plus tard." },
+        { k: "ltJ", l: "LT fournisseur (jours)", type: "number", hint: "Remplacé par le LT de l'article s'il est défini." }, { k: "ltTransportJ", l: "LT transport (jours ouvrés)", type: "number", hint: "Transport géré par Enogia, en jours ouvrés : ajouté à la date de livraison des PO (date chez le fournisseur) et retiré pour la commande au plus tard. Suivi dans l'onglet Transport ; une ligne peut y être marquée « non gérée »." },
         { k: "note", l: "Note", type: "textarea" }],
       deleteLabel: used ? "Supprimer (utilisé sur " + used + " ligne(s))" : "Supprimer",
       onDelete: isNew ? null : async () => { if (await del("fournisseurs", raw.id)) setForm(null); },
@@ -955,7 +1120,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       fields: [{ k: "numero", l: "N° PO", req: true, mono: true, ro: !isNew }, { k: "ligne", l: "N° ligne", req: true, mono: true, ro: !isNew, hint: isNew ? "N° de PO et de ligne ne se modifient plus ensuite." : undefined },
         { k: "ref", l: "Référence", mono: true, suggest: refSugg }, { k: "designation", l: "Désignation" }, { k: "qte", l: "Quantité", type: "number" },
         { k: "statut", l: "Statut PO", type: "select", opts: STATUTS }, { k: "dateCommande", l: "Date de commande", type: "date" }, { k: "dateLivraison", l: "Date de livraison", type: "date" },
-        { k: "projet", l: "N° projet", suggest: fiches.flatMap(x => [x.projet, x.machine]) },
+        { k: "projet", l: "N° projet(s)", suggest: fiches.flatMap(x => [x.projet, x.machine]), hint: "Plusieurs projets séparés par une virgule : PJ0472, PJ0461." },
         { k: "fournisseur", l: "Fournisseur", suggest: Object.values(S.fournisseurs).map(f => f.nom).sort(cmpNat), hint: v => { const fo = fourOfPo(v);
           return fromOdoo ? (fo.src === "po" ? (fo.relie ? "Relié à « " + fo.nom + " »." : "Pas relié : ajoutez ce nom Odoo à un fournisseur.") : "Pas de fournisseur dans Odoo pour cette ligne.")
             : fo.src === "po" ? (fo.relie ? "Fournisseur de la page." : "Inconnu : choisissez un nom de la liste.") : fo.src === "article" ? "Vide : celui de l'article (" + fo.nom + ")." : ""; } },
@@ -966,7 +1131,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
         if (await del("po", raw.id)) setForm(null); },
       onSave: async v => { const numero = String(v.numero).trim(), ligne = String(v.ligne).trim(), id = isNew ? poKey(numero, ligne) : v.id;
         if (isNew && S.po[id]) return "La ligne " + ligne + " du PO " + numero + " existe déjà.";
-        if (await put("po", id, { ...v, numero, ligne, fournisseur: String(v.fournisseur || "").trim() })) setForm(null); } });
+        const projets = projetsOfPo({ projet: v.projet });   // DEV #13 : même format que les PO venues d'Odoo
+        if (await put("po", id, { ...v, numero, ligne, fournisseur: String(v.fournisseur || "").trim(), projets, projet: projets.join(", ") })) setForm(null); } });
   };
 
   /* ---- nomenclatures du catalogue ---- */
@@ -986,7 +1152,10 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
     const err = [], seen = {}, newFours = {}, fourByName = {}, famInc = new Set();
     Object.values(S.fournisseurs).forEach(f => { fourByName[low(f.nom)] = f; });
     rows.forEach(r => {
-      const ref = r.ref; if (!ref) { err.push("Ligne " + r._ligne + " : référence vide, ignorée."); return; }
+      if (!r.ref) { err.push("Ligne " + r._ligne + " : référence vide, ignorée."); return; }
+      // DEV #14 : version dans sa colonne, sinon lue à la fin de la réf (E12345-01-A) ; clé = réf + version
+      const sp = r.version ? { ref: String(r.ref).trim(), version: up(r.version) } : splitRef(r.ref), ref = cleArt(sp.ref, sp.version);
+      if (versionErr(sp.version) || optionErr(sp.ref)) { err.push("Ligne " + r._ligne + " : " + (versionErr(sp.version) || optionErr(sp.ref)) + " Ligne ignorée."); return; }
       const ty = normH(r.type), typ = !ty ? null : ["orc", "machineorc", "machine"].includes(ty) ? "orc" : ["achat", "achats", "buy"].includes(ty) ? "achat" : undefined;
       if (typ === undefined) err.push("Ligne " + r._ligne + " : TYPE « " + r.type + " » illisible (Achat ou ORC), ignoré.");
       const key = low(ref), lt = r.lt == null ? null : parseNum(r.lt), orc = r.orc == null ? null : parseBool(r.orc), act = r.actif == null ? null : parseBool(r.actif);
@@ -996,7 +1165,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       if (act === undefined) err.push("Ligne " + r._ligne + " : ACTIF « " + r.actif + " » illisible (T/F, oui/non), ignoré.");
       let fid = "";
       if (r.fournisseur) { const f = fourByName[low(r.fournisseur)]; if (f) fid = f.id; else { const k = low(r.fournisseur); newFours[k] = newFours[k] || { id: newId(), nom: r.fournisseur.trim() }; fid = newFours[k].id; } }
-      const d = seen[key] ? seen[key] : artByRef[key] ? { ...artByRef[key] } : { id: newId(), ref: ref.trim(), designation: "", type: "achat", famille: "", fournisseurId: "", delaiJ: "", actif: true, enfants: [], note: "" };
+      const d = seen[key] ? seen[key] : artByRef[key] ? { ...artByRef[key] } : { id: newId(), ref: sp.ref, version: sp.version, designation: "", type: "achat", famille: "", fournisseurId: "", delaiJ: "", actif: true, enfants: [], note: "" };
       if (r.designation) d.designation = r.designation;
       if (r.famille) { d.famille = up(r.famille); if (!scopeList.includes(d.famille)) famInc.add(d.famille); }
       if (fid) d.fournisseurId = fid;
@@ -1047,11 +1216,48 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   };
   const IMPORTS = {
     articles: { title: "Importer des articles", cols: COLS_ART, fichier: "trame-articles.csv", analyze: analyzeArticles,
-      exemple: [["ART-001", "Exemple de désignation", "Achat", "SKID", "Fournisseur exemple", "60", "", "T", ""], ["ORC-EXEMPLE", "Machine ORC exemple", "ORC", "", "", "", "", "T", "180LT"]],
-      intro: "Crée les références nouvelles et met à jour les existantes (même REF). TYPE : Achat ou ORC. Fournisseur reconnu par son nom, créé s'il n'existe pas. ACTIF : T/F ou oui/non (ancienne colonne ORC encore acceptée). FAMILLE ORC : pour les machines ORC (180LT, 180MT…), début de la gamme de l'ordo." },
+      exemple: [["E12345-01", "A", "Exemple de désignation", "Achat", "SKID", "Fournisseur exemple", "60", "", "T", ""], ["ORC-EXEMPLE", "", "Machine ORC exemple", "ORC", "", "", "", "", "T", "180LT"]],
+      intro: "Crée les articles nouveaux et met à jour les existants (même REF et même VERSION). REF : E12345, ou E12345-01 pour une option. VERSION : A, B… ou vide ; une REF écrite E12345-01-A est aussi comprise. TYPE : Achat ou ORC. Fournisseur reconnu par son nom, créé s'il n'existe pas. ACTIF : T/F ou oui/non (ancienne colonne ORC encore acceptée). FAMILLE ORC : pour les machines ORC (180LT, 180MT…), début de la gamme de l'ordo." },
     nomenclatures: { title: "Importer des nomenclatures", cols: COLS_NOM, fichier: "trame-nomenclatures.csv", analyze: analyzeNomenclatures,
       exemple: [["ORC-EXEMPLE", "SKID-EXEMPLE", "1", ""], ["ORC-EXEMPLE", "POMPE-A", "1", "POMPE CYCLE"], ["ORC-EXEMPLE", "POMPE-B", "1", "POMPE CYCLE"]],
       intro: "Une ligne par composant. OPTION (facultative) : même nom de groupe = alternatives, un seul composant retenu à la configuration de la machine ; vide = composant standard. Chaque composé présent dans le fichier voit sa nomenclature remplacée en entier. Composés et composants doivent exister dans les articles." },
+  };
+
+  /* ---- transport (DEV #13) : composants dont Enogia organise le transport (fournisseur avec un LT transport) ---- */
+  // Par ligne de fiche : pick-up possible = date de livraison de la PO (chez le fournisseur) ; arrivée au plus tôt = pick-up + LT transport (jours ouvrés) ;
+  // livraison attendue = date de besoin de la ligne (fiche) ; pick-up au plus tard = livraison attendue − LT transport (jours ouvrés).
+  // Statut suivi à la main (transportStatut) ; sans statut : « Livré » si la PO est reçue (ou ligne livrée sans PO), sinon « à planifier ».
+  const transports = useMemo(() => allLines.filter(l => l.fiche && l.four && (num(l.four.ltTransportJ) || 0) > 0).map(l => {
+    const lt = num(l.four.ltTransportJ), p = l.poLine, dispo = p ? isoOf(p.dateLivraison) : "", auPlusTot = dispo ? addWorkDays(dispo, lt) : "";
+    const attendue = l.st.besoin || "", puMax = attendue ? addWorkDays(attendue, -lt) : "", cible = l.st.cible || attendue;
+    const saisi = TR_LABEL[l.transportStatut] ? l.transportStatut : "", recu = l.st.k === "done", statut = saisi || (recu ? "livre" : "aplanifier");
+    const prevue = statut !== "aplanifier" ? (isoOf(l.transportDate) || auPlusTot) : auPlusTot, ecart = prevue && attendue ? daysBetween(attendue, prevue) : null;
+    const pu = dispo ? daysBetween(tIso, dispo) : null, puM = puMax ? daysBetween(tIso, puMax) : null;
+    let k = "todo", info = TR_LABEL[statut];
+    if (statut === "livre") { k = "done"; info = saisi ? "Livré" : "Livré (PO reçue)"; }
+    else if (ecart != null && ecart > 0) { k = "late"; info = "Arrivée après la date attendue (+" + ecart + " j)"; }
+    else if (statut === "aplanifier" && !dispo) { k = puM != null && puM < 0 ? "late" : "todo"; info = puM != null && puM < 0 ? "Sans PO, pick-up au plus tard dépassé" : "PO pas encore passée"; }
+    else if (statut === "aplanifier" && (pu <= 7 || (puM != null && puM <= 7))) { k = "soon"; info = pu <= 0 ? "Pick-up possible, à organiser" : "Pick-up possible sous " + pu + " j"; }
+    else if (statut === "planifie" && prevue > cible) { k = "soon"; info = "Planifié, dans la marge"; }
+    else if (statut === "planifie") k = "ok";
+    return { id: l.id, l, lt, dispo, auPlusTot, attendue, puMax, cible, statut, saisi, prevue, ecart, k, info, gere: !l.transportNonGere, machine: l.fiche.machine, projet: l.fiche.projet };
+  }), [allLines, tIso]);
+  const saveTransport = async (id, patch) => { const raw = S.lignes[id]; if (!raw) return false; return put("lignes", id, { ...raw, ...patch }); };
+  const setTrStatut = (t, v) => saveTransport(t.id, { transportStatut: v, transportDate: v === "aplanifier" ? "" : (isoOf(S.lignes[t.id] && S.lignes[t.id].transportDate) || (v === "livre" ? tIso : t.auPlusTot || "")) });
+  const openTransport = t => { const raw = S.lignes[t.id]; if (!raw) return; const l = t.l;
+    setForm({ title: "Transport · " + (l.refEff || l.famEff || "ligne") + " · " + t.machine, lecture: !canEdit,
+      note: l.four.nom + (l.poNum ? ", PO " + l.poNum + (l.poLig ? " ligne " + l.poLig : "") : ", pas encore de PO") + ". Statut suivi à la main ; il ne change pas le statut de la PO.",
+      vals: { transportStatut: t.statut, transportDate: t.statut === "aplanifier" ? "" : t.prevue, transportNote: raw.transportNote || "", gere: t.gere ? "oui" : "non" },
+      derive: (n, o, k) => (k === "transportStatut" && n.transportStatut !== "aplanifier" && !n.transportDate ? { ...n, transportDate: n.transportStatut === "livre" ? tIso : t.auPlusTot || "" } : n),
+      fields: [
+        { k: "_dates", l: "Dates", type: "static", wide: true, val: () => (t.dispo ? "Pick-up possible " + fd(t.dispo) + ", arrivée au plus tôt " + fd(t.auPlusTot) : "Pas de date de PO") + " (LT transport " + t.lt + " j ouvrés). Pick-up au plus tard " + fd(t.puMax) + " pour la livraison attendue du " + fd(t.attendue) + "." },
+        { k: "transportStatut", l: "Statut transport", type: "select", opts: TR_ST },
+        { k: "transportDate", l: "Date de livraison", type: "date", show: v => v.transportStatut !== "aplanifier", hint: v => (v.transportStatut === "livre" ? "Date de livraison chez Enogia." : "Date prévue avec le transporteur.") },
+        { k: "gere", l: "Transport de ce composant", type: "select", opts: [["oui", "Géré par Enogia"], ["non", "Non géré par Enogia"]], hint: "Non géré : pour cette ligne de cette fiche seulement. Le LT transport ne s'y applique plus ; le fournisseur et les autres fiches ne changent pas." },
+        { k: "transportNote", l: "Note (transporteur, n° de suivi)", type: "textarea" },
+      ],
+      onSave: async v => { if (v.transportStatut !== "aplanifier" && !v.transportDate) return "Saisissez la date de livraison.";
+        if (await saveTransport(t.id, { transportStatut: v.transportStatut, transportDate: v.transportStatut === "aplanifier" ? "" : v.transportDate, transportNote: v.transportNote || "", transportNonGere: v.gere === "non" })) setForm(null); } });
   };
 
   /* ---- affichage ---- */
@@ -1107,7 +1313,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             </td>
             <td style={{ ...td(), whiteSpace: "nowrap" }}>{fd(s.besoin)}{l.dateBesoin && <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.ink500 }}>fixée</span>}</td>
             <td style={{ ...td(), textAlign: "right", color: T.ink700, whiteSpace: "nowrap" }} title={s.lt == null ? undefined : "LT " + s.ltSrc}>{s.lt == null ? "—" : <>{s.ltSrc === "article" && <span style={{ fontSize: FZF.xs, color: T.ink500, marginRight: 4 }}>art.</span>}{s.lt} j</>}</td>
-            <td style={{ ...td(), textAlign: "right", color: T.ink700 }}>{s.ltT == null ? "—" : s.ltT + " j"}</td>
+            <td style={{ ...td(), textAlign: "right", color: T.ink700 }}>{l.transportNonGere ? <span style={{ fontSize: FZF.xs, color: T.ink500 }} title="Transport non géré par Enogia sur ce composant (onglet Transport)">non géré</span> : s.ltT == null ? "—" : s.ltT + " j"}</td>
             {dateCell(s.cible)}
             {dateCell(s.auPlusTard, s.statut === "apasser" ? (s.k === "late" ? T.red600 : s.k === "soon" ? T.amber600 : null) : T.ink500)}
             <td style={{ ...td(), fontFamily: T.fontMono, color: l.poAnnule ? T.red600 : T.ink700, whiteSpace: "nowrap" }}>{l.poNum || (l.regul ? <span style={{ fontFamily: T.font, fontSize: FZF.xs, fontWeight: 700 }}>Sans PO</span> : "—")}{l.poAnnule && <span style={{ fontFamily: T.font, fontSize: FZF.xs, fontWeight: 700, marginLeft: 6 }}>annulé</span>}</td>
@@ -1328,7 +1534,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
               <span style={{ display: "block", fontSize: FZF.xs, color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[f.modeleEff, "arrivée " + fd(f.dateDebutEff), f.verrou && "verrouillée"].filter(Boolean).join(" · ")}</span>
               {f.horsOrdo && <span style={{ display: "block", fontSize: FZF.xs, color: T.red600, fontWeight: 700 }}>N° machine absent de l'ordo</span>}
               {f.config && f.config.statut !== "finalisee" && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 700 }}>Configuration en brouillon</span>}
-              {aPreciser(f).length > 0 && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 700 }}>Options à préciser ({aPreciser(f).length})</span>}
+              {(() => { const e = optEtats[f.id]; if (!e) return null; const m = e.manquants.length, r = nbARanger(f); // DEV #13 : statut des options
+                return <span style={{ display: "block", fontSize: FZF.xs, color: m || r ? T.amber600 : T.emerald600, fontWeight: 700 }}>{m ? "Options à préciser (" + m + ")" : r ? "Options à remettre en ordre" : "Options précisées"}</span>; })()}
               {f.ecartOrdo !== 0 && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>≠ ordo ({(f.ecartOrdo > 0 ? "+" : "") + f.ecartOrdo} j)</span>}</span>
             <span className="sr-only" style={SR}>{bad ? bad + " en retard" : cfg ? cfg + " à configurer" : L.length + " lignes"}</span>
           </button>); })}
@@ -1388,6 +1595,12 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           {aPreciser(cur).length > 0 && (() => { const m = aPreciser(cur); return (<div role="note" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", background: T.amber100, color: T.amber600, borderRadius: 8, padding: "8px 10px", fontSize: FZF.sm, fontWeight: 600, margin: "6px 0" }}>
             <NavIcon name="warning" size={14} />Options à préciser : version de la machine pas encore connue. {m.length} option(s) sans choix : {m.map(g => g.nom + (g.parent ? " (" + g.parent.ref + ")" : "")).join(", ")}. Leurs lignes restent en alerte.
             {canEdit && !cur.verrou && <button type="button" style={btn(true)} onClick={() => setCfg(cur.id)}>Préciser les options</button>}</div>); })()}
+          {nbARanger(cur) > 0 && <div role="note" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", background: T.amber100, color: T.amber600, borderRadius: 8, padding: "8px 10px", fontSize: FZF.sm, fontWeight: 600, margin: "6px 0" }}>
+            <NavIcon name="warning" size={14} />Lignes d'options à remettre en ordre ({nbARanger(cur)}) : doublon, ligne vide en trop ou option choisie sans ligne. Les choix de la configuration ne changent pas.
+            {canEdit && !cur.verrou && <button type="button" style={btn(true)} onClick={async () => { const r = await appliquerConfig(cur, choixEffOf(cur)); if (typeof r === "string") notify(r, true); }}>Remettre en ordre</button>}
+            {cur.verrou && <span style={{ fontWeight: 400 }}>Déverrouillez la configuration pour les remettre en ordre.</span>}</div>}
+          {optEtats[cur.id] && !aPreciser(cur).length && !nbARanger(cur) && <div role="status" style={{ display: "flex", alignItems: "center", gap: 6, color: T.emerald600, fontSize: FZF.sm, fontWeight: 600, margin: "4px 0" }}>
+            <NavIcon name="check" size={14} />Options précisées : aucune option à définir.</div>}
           {canEdit && !cur.verrou && !brouillon && missStd.length > 0 && <div role="note" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", background: T.surfaceAlt, borderRadius: 8, padding: "6px 10px", fontSize: FZF.sm, color: T.ink700, margin: "6px 0" }}>
             Scopes actifs du modèle absents : {missStd.join(", ")}.<button type="button" style={sbtn()} onClick={() => completeStd(cur)}>Les ajouter</button></div>}
           <div style={{ fontSize: FZF.sm, color: T.ink700, margin: "2px 0 10px", fontVariantNumeric: "tabular-nums" }}>
@@ -1465,8 +1678,84 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
         {scopes.length > 0 && !detail.length && <section style={{ ...CARD(), color: T.ink500, fontSize: FZF.sm, textAlign: "center" }}>{synF === "commander" ? "Aucune commande à passer" : synF === "livrer" ? "Aucune livraison attendue" : "Aucune ligne"}{synScope ? " pour " + synScope : ""}.</section>}
       </div>); })()}
 
+    {tab === "transport" && (() => {
+      // DEV #13 : transports à organiser, en liste ou en calendrier
+      const q = low(trQ), nonGeres = transports.filter(t => !t.gere);
+      const base = transports.filter(t => (trNonGere ? !t.gere : t.gere) && (trSansPo || t.dispo || t.statut !== "aplanifier")
+        && (!q || [t.machine, t.projet, t.l.refEff, t.l.desEff, t.l.four.nom, t.l.poNum].some(x => low(x).includes(q))));
+      const garde = t => trF === "tous" || (trF === "encours" ? t.statut !== "livre" : t.statut === trF);
+      const ech = t => t.dispo || t.puMax || "9999";
+      const list = base.filter(garde).sort((a, b) => ech(a).localeCompare(ech(b)) || cmpNat(a.machine, b.machine) || cmpNat(a.l.refEff, b.l.refEff));
+      const nb = s => base.filter(t => t.statut === s).length, nbAlerte = base.filter(t => t.statut === "aplanifier" && (t.k === "soon" || t.k === "late")).length;
+      const sansPo = transports.filter(t => t.gere && !t.dispo && t.statut === "aplanifier").length;
+      const dc = (s, col, gras) => <td style={{ ...td(), whiteSpace: "nowrap", color: col || T.ink900, fontWeight: gras ? 700 : 400 }}>{fd(s)}</td>;
+      return (<section aria-label="Transport" style={CARD()}>
+        <div style={{ fontSize: FZF.sm, color: T.ink700, marginBottom: 10 }}>Composants dont Enogia organise le transport (fournisseur avec un LT transport). Pick-up possible = date de livraison de la PO chez le fournisseur ; arrivée au plus tôt = pick-up + LT transport en jours ouvrés ; pick-up au plus tard = livraison attendue (date de besoin de la fiche) − LT transport.</div>
+        <div style={toolbar}>
+          <input type="search" placeholder="Machine, projet, réf, fournisseur, PO" aria-label="Rechercher dans les transports" value={trQ} onChange={e => setTrQ(e.target.value)} style={{ ...field(), width: 280 }} />
+          <div role="group" aria-label="Statut des transports affichés" style={{ display: "inline-flex", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
+            {[["encours", "En cours"], ["aplanifier", "À planifier"], ["planifie", "Planifiés"], ["livre", "Livrés"], ["tous", "Tous"]].map(([k, lb], i) => <button key={k} type="button" aria-pressed={trF === k} style={{ ...segBtn(trF === k), borderLeft: i ? "1px solid " + T.line : "none" }} onClick={() => setTrF(k)}>{lb}</button>)}
+          </div>
+          <div role="group" aria-label="Affichage des transports" style={{ display: "inline-flex", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
+            <button type="button" aria-pressed={trVue === "liste"} style={segBtn(trVue === "liste")} onClick={() => setTrVue("liste")}>Liste</button>
+            <button type="button" aria-pressed={trVue === "calendrier"} style={{ ...segBtn(trVue === "calendrier"), borderLeft: "1px solid " + T.line }} onClick={() => setTrVue("calendrier")}>Calendrier</button>
+          </div>
+          {trVue === "calendrier" && <div role="group" aria-label="Échelle du calendrier" style={{ display: "inline-flex", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
+            <button type="button" aria-pressed={trEch === "jours"} style={segBtn(trEch === "jours")} onClick={() => setTrEch("jours")}>Jours</button>
+            <button type="button" aria-pressed={trEch === "semaines"} style={{ ...segBtn(trEch === "semaines"), borderLeft: "1px solid " + T.line }} onClick={() => setTrEch("semaines")}>Semaines</button>
+          </div>}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", fontSize: FZF.sm, color: T.ink700, marginBottom: 10, fontVariantNumeric: "tabular-nums" }}>
+          <span>{nb("aplanifier")} à planifier{nbAlerte ? <>, dont <b style={{ color: T.amber600 }}>{nbAlerte} à organiser sous 7 j ou en retard</b></> : null} · {nb("planifie")} planifié(s) · {nb("livre")} livré(s)</span>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 24, cursor: "pointer" }}><input type="checkbox" checked={trSansPo} onChange={e => setTrSansPo(e.target.checked)} style={{ width: 16, height: 16, margin: 0 }} />Composants sans PO ({sansPo})</label>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 24, cursor: "pointer" }}><input type="checkbox" checked={trNonGere} onChange={e => setTrNonGere(e.target.checked)} style={{ width: 16, height: 16, margin: 0 }} />Voir seulement les transports non gérés ({nonGeres.length})</label>
+        </div>
+        {trNonGere && <div role="note" style={{ background: T.surfaceAlt, color: T.ink700, borderRadius: 8, padding: "6px 10px", fontSize: FZF.sm, marginBottom: 10 }}>Composants pour lesquels Enogia ne gère pas le transport sur cette fiche : le LT transport ne s'y applique pas. « Gérer » les remet dans le suivi.</div>}
+        {!list.length ? <div style={{ color: T.ink500, fontSize: FZF.sm, padding: 18, textAlign: "center" }}>{!transports.length ? "Aucun transport à suivre : renseignez le LT transport des fournisseurs dont Enogia organise le transport (onglet Fournisseurs)." : trNonGere ? "Aucun transport non géré." : "Aucun transport avec ces filtres." + (sansPo && !trSansPo ? " Cochez « Composants sans PO » pour voir ceux dont la PO n'est pas encore passée." : "")}</div>
+          : trVue === "calendrier" ? <>
+            <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FZF.xs, color: T.ink700, marginBottom: 8, alignItems: "center" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 22, height: 10, borderRadius: 4, background: T.surfaceAlt, border: "1px solid " + T.ink700 }} />Transport : pick-up possible → arrivée au plus tôt</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 2, height: 12, background: T.amber600 }} />Pick-up au plus tard</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 2, height: 12, background: T.ink900 }} />Livraison attendue (fiche)</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 999, background: T.emerald600 }} />Livraison prévue (planifié)</span>
+              <span>Couleur de la barre : rouge = arrivée après la date attendue, ambre = à organiser sous 7 j, vert = planifié, gris = à venir ou livré.</span>
+            </div>
+            <TransportCalendrier items={list} tIso={tIso} echelle={trEch} onOpen={openTransport} /></>
+          : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+            <thead><tr><th style={th()}>Machine</th><th style={th()}>Composant</th><th style={th()}>Fournisseur</th><th style={th()}>PO</th><th style={th()}>Pick-up possible</th><th style={th(true)}>LT transp.</th>
+              <th style={th()}>Arrivée au plus tôt</th><th style={th()}>Pick-up au plus tard</th><th style={th()}>Livraison attendue</th><th style={th()}>Statut transport</th><th style={th()}>Livraison prévue</th><th style={th()}><span style={SR}>Actions</span></th></tr></thead>
+            <tbody>{list.map(t => { const l = t.l, tone = TONE()[t.k] || TONE().todo, late = t.k === "late"; return (
+              <tr key={t.id} style={{ height: 36 }}>
+                <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, whiteSpace: "nowrap" }}>{t.machine}</td>
+                <td style={{ ...td(), minWidth: 160 }}><span style={{ fontFamily: T.fontMono, fontWeight: 700 }}>{l.refEff || "—"}</span>{l.parentId ? <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.ink500 }}>N2</span> : null}
+                  <span style={{ display: "block", fontSize: FZF.xs, color: T.ink700 }}>{l.desEff || l.famEff || "—"}</span></td>
+                <td style={{ ...td(), color: T.ink700 }}>{l.four.nom}</td>
+                <td style={{ ...td(), fontFamily: T.fontMono, whiteSpace: "nowrap", color: T.ink700 }}>{l.poNum ? l.poNum + (l.poLig ? " / " + l.poLig : "") : <span style={{ fontFamily: T.font, fontSize: FZF.xs, color: T.ink500 }}>sans PO</span>}</td>
+                {dc(t.dispo, null, true)}
+                <td style={{ ...td(), textAlign: "right", color: T.ink700, whiteSpace: "nowrap" }}>{t.lt} j ouvrés</td>
+                {dc(t.auPlusTot, late && t.statut === "aplanifier" ? T.red600 : T.ink900, true)}
+                {dc(t.puMax, t.statut === "aplanifier" && t.puMax && t.puMax < tIso ? T.red600 : T.amber600, true)}
+                {dc(t.attendue, null, true)}
+                <td style={{ ...td(), whiteSpace: "nowrap" }}>
+                  {canEdit && t.gere ? <select value={t.statut} aria-label={"Statut du transport de " + (l.refEff || l.famEff) + ", " + t.machine} onChange={e => setTrStatut(t, e.target.value)} style={{ ...field(), width: "auto", minHeight: 28, padding: "2px 6px" }}>{TR_ST.map(([v, lb]) => <option key={v} value={v}>{lb}</option>)}</select>
+                    : <span style={{ color: T.ink700 }}>{TR_LABEL[t.statut]}</span>}
+                  {t.info !== TR_LABEL[t.statut] && <span style={{ display: "block", marginTop: 2 }}><Pill k={t.k} l={t.info} /></span>}</td>
+                <td style={{ ...td(), whiteSpace: "nowrap" }}>{t.statut === "aplanifier" ? <span style={{ color: T.ink500 }}>—</span>
+                  : canEdit ? <input type="date" key={t.id + ":" + t.prevue} defaultValue={t.prevue} aria-label={"Date de livraison du transport de " + (l.refEff || l.famEff)} onBlur={e => { const v = e.target.value; if (v && v !== isoOf(S.lignes[t.id] && S.lignes[t.id].transportDate)) saveTransport(t.id, { transportDate: v }); }}
+                    onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ ...field(), width: 150, color: tone.ink === T.red600 ? T.red600 : T.ink900 }} />
+                    : <span>{fd(t.prevue)}</span>}
+                  {t.ecart != null && t.statut !== "livre" && <span style={{ display: "block", fontSize: FZF.xs, fontWeight: 700, color: t.ecart > 0 ? T.red600 : t.prevue > t.cible ? T.amber600 : T.emerald600 }}>{t.ecart > 0 ? t.ecart + " j après l'attendue" : t.ecart === 0 ? "le jour attendu" : -t.ecart + " j avant l'attendue"}</span>}</td>
+                <td style={{ ...td(), whiteSpace: "nowrap", textAlign: "right" }}>
+                  {canEdit && !t.gere ? <button type="button" style={sbtn()} onClick={() => saveTransport(t.id, { transportNonGere: false })}>Gérer</button>
+                    : <button type="button" style={sbtn()} onClick={() => openTransport(t)}>{canEdit ? "Modifier" : "Détail"}</button>}</td>
+              </tr>); })}</tbody>
+          </table></div>}
+      </section>); })()}
+
     {tab === "po" && (() => { const s = low(qPo);
-      const list = poList.filter(p => !s || low(p.numero).includes(s) || low(fourOfPo(p).nom).includes(s) || low(p.fournisseur).includes(s)).sort((a, b) => cmpNat(a.numero, b.numero) || String(a.dateLivraison || "9").localeCompare(String(b.dateLivraison || "9")) || cmpNat(a.ligne, b.ligne));
+      // DEV #13 : recherche aussi sur les projets de la PO ; filtre par projet (une PO à plusieurs projets apparaît sous chacun)
+      const projPo = uniq(poList.flatMap(projetsOfPo)).sort(cmpNat);
+      const list = poList.filter(p => (!poProj || poDeProjet(p, poProj)) && (!s || low(p.numero).includes(s) || low(fourOfPo(p).nom).includes(s) || low(p.fournisseur).includes(s) || projetsOfPo(p).some(t => low(t).includes(s)))).sort((a, b) => cmpNat(a.numero, b.numero) || String(a.dateLivraison || "9").localeCompare(String(b.dateLivraison || "9")) || cmpNat(a.ligne, b.ligne));
       const shown = list.slice(0, poLimit);
       return (<section aria-label="PO" style={CARD()}>
         <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", background: sync.etat === "erreur" && !demandeEnCours ? T.red100 : T.surfaceAlt, borderRadius: 8, padding: "6px 10px", marginBottom: 10, fontSize: FZF.sm, color: sync.etat === "erreur" && !demandeEnCours ? T.red600 : T.ink700, fontVariantNumeric: "tabular-nums" }}>
@@ -1475,7 +1764,9 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           {canEdit && odooPret && <button type="button" style={sbtn()} disabled={demandeEnCours || sync.etat === "en_cours"} onClick={demanderSync}>Synchroniser maintenant</button>}
         </div>
         <div style={toolbar}>
-          <input type="search" placeholder="N° de PO ou fournisseur" aria-label="Filtrer par n° de PO ou fournisseur" value={qPo} onChange={e => { setQPo(e.target.value); setPoLimit(PAGE); }} style={{ ...field(), width: 220, fontFamily: T.fontMono }} />
+          <input type="search" placeholder="N° de PO, fournisseur ou projet" aria-label="Filtrer par n° de PO, fournisseur ou projet" value={qPo} onChange={e => { setQPo(e.target.value); setPoLimit(PAGE); }} style={{ ...field(), width: 240, fontFamily: T.fontMono }} />
+          <select value={poProj} aria-label="Projet" onChange={e => { setPoProj(e.target.value); setPoLimit(PAGE); }} style={{ ...field(), width: "auto", fontFamily: T.fontMono }}>
+            <option value="">Tous les projets</option>{projPo.map(x => <option key={x} value={x}>{x}</option>)}</select>
           <span style={{ fontSize: FZF.sm, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{list.length ? shown.length + " ligne(s) affichée(s) sur " + list.length : ""}</span>
         </div>
         <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
@@ -1490,12 +1781,12 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
               <td style={c({ textAlign: "right" })}>{pq == null ? "—" : pq}</td>
               <td style={c({ whiteSpace: "nowrap" }, T.ink700)}>{fd(p.dateCommande)}</td><td style={c({ whiteSpace: "nowrap" }, lateLiv ? T.red600 : null)}>{fd(p.dateLivraison)}</td>
               <td style={c({ whiteSpace: "nowrap", fontWeight: p.annule ? 700 : 400 }, p.annule ? T.red600 : p.statut === "livre" ? T.ink500 : T.ink700)}>{p.annule ? "Annulée dans Odoo" : ST_LABEL[p.statut] || "—"}</td>
-              <td style={c({ fontFamily: T.fontMono }, T.ink700)}>{p.projet || "—"}</td>
+              <td style={c({ fontFamily: T.fontMono }, T.ink700)}>{projetsOfPo(p).join(", ") || "—"}</td>
               <td style={c({ fontSize: FZF.xs }, T.ink500)}>{p.source === "odoo" ? "Odoo" : "Saisie"}</td>
               <td style={c({ textAlign: "right", whiteSpace: "nowrap", fontWeight: a ? 700 : 400 }, a && pq != null && a.qte > pq ? T.amber600 : T.ink700)} title={a ? a.lines.map(x => x.machine + " " + x.ref + " × " + x.qte).join(", ") : undefined}>
                 {a ? a.qte + " / " + (pq == null ? "—" : pq) : "—"}{plein && <span style={{ marginLeft: 6, fontSize: FZF.xs }}>complète</span>}</td>
             </tr>); })}
-            {!list.length && <tr><td colSpan={12} style={empty()}>{poList.length ? "Aucun PO ne correspond à cette recherche." : odooPret ? "Aucune ligne de PO. Lancez une synchronisation Odoo." : "Aucune ligne de PO. Configurez Odoo dans Réglages, ou ajoutez-les avec « ＋ Ligne de PO »."}</td></tr>}</tbody>
+            {!list.length && <tr><td colSpan={12} style={empty()}>{poList.length ? "Aucun PO ne correspond à cette recherche ou à ce projet." : odooPret ? "Aucune ligne de PO. Lancez une synchronisation Odoo." : "Aucune ligne de PO. Configurez Odoo dans Réglages, ou ajoutez-les avec « ＋ Ligne de PO »."}</td></tr>}</tbody>
         </table></div>
         {list.length > shown.length && <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
           <button type="button" style={btn(false)} onClick={() => setPoLimit(n => n + PAGE)}>Afficher {Math.min(PAGE, list.length - shown.length)} de plus</button>
@@ -1530,7 +1821,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       </section>); })()}
 
     {tab === "articles" && (() => { const s = low(qArt);
-      const list = arts.filter(a => (voirInactifs || isActif(a)) && (!s || low(a.ref).includes(s) || low(a.designation).includes(s) || low(a.familleOrc).includes(s)))
+      const list = arts.filter(a => (voirInactifs || isActif(a)) && (!s || low(a.ref).includes(s) || low(a.refArt).includes(s) || low(a.designation).includes(s) || low(a.familleOrc).includes(s)))
         .filter(a => typeArt === "tous" || (typeArt === "orc") === isOrc(a))
         .sort((a, b) => (isOrc(b) ? 1 : 0) - (isOrc(a) ? 1 : 0) || scIdx(a.famille) - scIdx(b.famille) || cmpNat(a.famille, b.famille) || cmpNat(a.ref, b.ref));
       const shown = list.slice(0, artLimit), nIn = arts.filter(a => !isActif(a)).length;
@@ -1546,10 +1837,13 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           {canEdit && <button type="button" style={btn(false)} onClick={() => setImp("articles")}>Importer depuis Excel</button>}
         </div>
         <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
-          <thead><tr><th style={th()}>Réf Enogia</th><th style={th()}>Désignation</th><th style={th()}>Type</th><th style={th()}>Famille ORC</th><th style={th()}>Scope</th><th style={th()}>Fournisseur</th><th style={th(true)}>LT article</th><th style={th()}>Actif</th><th style={th(true)}>Nomenclature</th></tr></thead>
+          <thead><tr><th style={th()}>Réf Enogia</th><th style={th()}>Option</th><th style={th()}>Version</th><th style={th()}>Clé (réf + version)</th><th style={th()}>Désignation</th><th style={th()}>Type</th><th style={th()}>Famille ORC</th><th style={th()}>Scope</th><th style={th()}>Fournisseur</th><th style={th(true)}>LT article</th><th style={th()}>Actif</th><th style={th(true)}>Nomenclature</th></tr></thead>
           <tbody>{shown.map(c => { const off = !isActif(c), k = kidsOf(c).length; return (
             <tr key={c.id} onClick={canEdit ? () => openComp(c) : undefined} style={{ cursor: canEdit ? "pointer" : "default", height: 36 }}>
-              <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, color: off ? T.ink500 : T.ink900 }}>{c.ref || "—"}</td><td style={{ ...td(), color: off ? T.ink500 : T.ink900 }}>{c.designation}</td>
+              <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, whiteSpace: "nowrap", color: off ? T.ink500 : T.ink900 }}>{c.refArt || "—"}</td>
+              <td style={{ ...td(), fontFamily: T.fontMono, color: T.ink700 }}>{optionOf(c.refArt) || "—"}</td>
+              <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: c.version ? 700 : 400, color: c.version ? (off ? T.ink500 : T.ink900) : T.ink500 }}>{c.version || "—"}</td>
+              <td style={{ ...td(), fontFamily: T.fontMono, whiteSpace: "nowrap", color: off ? T.ink500 : T.ink700 }}>{c.cle || "—"}</td><td style={{ ...td(), color: off ? T.ink500 : T.ink900 }}>{c.designation}</td>
               <td style={{ ...td(), whiteSpace: "nowrap", color: isOrc(c) ? T.ink900 : T.ink700, fontWeight: isOrc(c) ? 700 : 400 }}>{isOrc(c) ? "Machine ORC" : "Achat"}</td>
               <td style={{ ...td(), whiteSpace: "nowrap", fontFamily: c.familleOrc ? T.fontMono : T.font, color: isOrc(c) && !c.familleOrc ? T.amber600 : T.ink700, fontWeight: isOrc(c) && !c.familleOrc ? 700 : 400 }}>{!isOrc(c) ? "—" : c.familleOrc || "À renseigner"}</td>
               <td style={{ ...td(), color: T.ink700 }}>{isOrc(c) ? "—" : c.famille || "—"}</td><td style={{ ...td(), color: T.ink700 }}>{isOrc(c) ? "—" : (S.fournisseurs[c.fournisseurId] || {}).nom || "—"}</td>
@@ -1557,7 +1851,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
               <td style={{ ...td(), color: off ? T.ink500 : T.ink700 }}>{off ? "Non" : "Oui"}</td>
               <td style={{ ...td(), textAlign: "right", color: T.ink700 }}>{k ? k + " comp." : "—"}</td>
             </tr>); })}
-            {!list.length && <tr><td colSpan={9} style={empty()}>{arts.length ? "Aucun article ne correspond." : "Aucun article. Ajoutez-les avec « ＋ Article » ou importez-les depuis Excel."}</td></tr>}</tbody>
+            {!list.length && <tr><td colSpan={12} style={empty()}>{arts.length ? "Aucun article ne correspond." : "Aucun article. Ajoutez-les avec « ＋ Article » ou importez-les depuis Excel."}</td></tr>}</tbody>
         </table></div>
         {list.length > shown.length && <div style={{ marginTop: 10 }}><button type="button" style={btn(false)} onClick={() => setArtLimit(n => n + 50)}>Afficher {Math.min(50, list.length - shown.length)} de plus</button></div>}
       </section>); })()}
@@ -1690,9 +1984,9 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
     </section>}
 
     {form && <FormDialog key={form.vals.id || form.title} {...form} onClose={() => setForm(null)} />}
-    {cfg && ficheById[cfg] && (() => { const f = ficheById[cfg], mArt = artByRef[low(f.modele)], br = !f.config || f.config.statut !== "finalisee";
+    {cfg && ficheById[cfg] && (() => { const f = ficheById[cfg], mArt = artByRef[low(f.modele)], br = !f.config || f.config.statut !== "finalisee", ch0 = choixEffOf(f); // DEV #13 : choix lus aussi dans les lignes
       return <ConfigDialog key={cfg} titre={"Configuration machine · " + f.machine} sousTitre={"Modèle " + (f.modele || "—") + (br ? ", brouillon : nomenclature pas encore créée." : ", nomenclature déjà créée.")}
-        plan={c => planOf(mArt, c, [...new Set([...((f.config && f.config.retires) || []), ...Object.keys((f.config && f.config.choix) || {}).filter(k => !c[k])])])} initial={(f.config && f.config.choix) || {}} brouillon={br} onClose={() => setCfg(null)}
+        plan={c => planOf(mArt, c, [...new Set([...((f.config && f.config.retires) || []), ...Object.keys(ch0).filter(k => ch0[k] && !c[k])])])} initial={ch0} brouillon={br} onClose={() => setCfg(null)}
         onDraft={async c => { const ok = await write("projets", f.id, { ...S.projets[f.id], config: { statut: "brouillon", choix: c } }); notify(ok ? "Brouillon enregistré." : "Enregistrement impossible, réessayez dans un instant.", !ok); if (ok) setCfg(null); }}
         onApply={async c => { const r = await appliquerConfig(f, c); if (typeof r === "string") return r; if (r) setCfg(null); }} />; })()}
     {imp && <ImportDialog {...IMPORTS[imp]} onClose={() => setImp(null)} />}

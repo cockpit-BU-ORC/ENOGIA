@@ -4441,3 +4441,14 @@ Demandé : « enlever les jours vs l'initial dans le Gantt », « supprimer Poin
 - Maquette `v527-fiche-une-page.html` (non codée) : fiche projet sur une page, qui sert aussi de page 1 du rapport CdP — bandeau des données fixes et feux, point de la semaine, suivi des jalons (initial / S-1 / S / réel / écart) et des paiements, composants achetés, évolution sur 6 semaines, frise.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/GanttView.js, src/components/PointHebdo.js (supprimé), src/components/ManagerPanel.js, src/App.js, src/access.js, src/demo/demoPages.js.
+
+## V528 — Achats : plusieurs projets par commande Odoo, transport suivi, références à version
+
+Kit Achats reçu (`Achats-kit (9).jsx`), intégré par `npm run import:achats`.
+
+- DEV #13 : champ projet Odoo en Many2many (`normProjet`, `poDeProjet`) — une commande liée à plusieurs projets apparaît dans chacun ; statuts de transport `TR_ST` (à planifier / planifié / livré), `transportNonGere`, calendrier du transport. `functions/odoo.js` lit déjà le champ tel quel : rien à redéployer côté serveur.
+- DEV #14 : références d'article E12345-01-A (`versionErr`, `optionErr`).
+- Compteur des opérations de nomenclature passé en objet (`cpt.n`) : 0 avertissement `no-loop-func`.
+- Kit régénéré (`npm run kit:achats`).
+- Aucune clé `localStorage`.
+- Fichiers : src/components/Achats.js.
