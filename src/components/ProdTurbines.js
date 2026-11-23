@@ -378,7 +378,7 @@ function FormDialog({ title, fields, vals, onSave, extra = [], readOnly, onClose
           : f.type === "textarea" ? <textarea disabled={readOnly} value={v[f.k]} onChange={e => setV({ ...v, [f.k]: e.target.value })} style={{ ...inp, height: 70, padding: 8, resize: "vertical" }} />
           : <><input disabled={readOnly} type={f.type || "text"} min={f.type === "number" ? 0 : undefined} value={v[f.k]} list={f.list ? "pt-dl-" + f.k : undefined} onChange={e => setV({ ...v, [f.k]: e.target.value })} style={inp} />
             {f.list && <datalist id={"pt-dl-" + f.k}>{f.list.map(o => <option key={o} value={o} />)}</datalist>}</>}
-        {f.hint && <span style={{ display: "block", fontSize: 11.5, color: T.ink500, marginTop: 3 }}>{f.hint}</span>}
+        {f.hint && <span style={{ display: "block", fontSize: 12, color: T.ink500, marginTop: 3 }}>{f.hint}</span>}
       </label>))}
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12, flexWrap: "wrap" }}>
         {!readOnly && extra.map((x, i) => <button key={i} type="button" style={btn(x.danger ? "danger" : "")} onClick={async () => { const ok = await x.fn(val()); if (ok !== false) onClose(); }}>{x.l}</button>)}
@@ -946,7 +946,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
                   background: hot ? (st === "blocked" ? P.missing.bg : pc.bg) : st === "blocked" ? "repeating-linear-gradient(135deg," + T.surfaceAlt + " 0 4px,transparent 4px 8px)" : j < idx ? T.surface : "transparent", outline: hot ? "2px solid " + (st === "blocked" ? P.missing.c : pc.c) : "none", outlineOffset: -2 }}>
                   {isCur && <button type="button" aria-label={KLABEL[kind] + " " + itemName(kind, x) + " : " + M.lbl(c.id) + ". Glisser sur la ligne pour changer d'étape, cliquer pour la fiche."} onPointerDown={e => onCardDown(e, kind, x.id)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openItem(kind, x); } }}
                     style={{ width: "100%", textAlign: "left", border: "1px solid " + pc.c, borderLeft: "4px solid " + pc.c, background: pc.bg, color: pc.ink, borderRadius: 8, padding: "4px 6px", cursor: readOnly ? "pointer" : "grab", fontFamily: T.font, touchAction: "none", opacity: dragging ? 0.45 : 1 }}>
-                    <b style={{ display: "block", fontFamily: T.fontMono, fontSize: 12 }}>{itemName(kind, x)}</b><span style={{ fontSize: 11 }}>{cardText(x, c)}</span>
+                    <b style={{ display: "block", fontFamily: T.fontMono, fontSize: 12 }}>{itemName(kind, x)}</b><span style={{ fontSize: 12 }}>{cardText(x, c)}</span>
                   </button>}
                 </td>); })}
             </tr>); })}
@@ -981,7 +981,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     const arbres = Object.values(S.arbres).filter(a => !M.used.has(a.id) && !a.livree).sort((a, b) => (AI[b.step] ?? 0) - (AI[a.step] ?? 0) || sortNum(a, b));
     const mounted = Object.values(S.arbres).filter(a => M.used.has(a.id));
     const nAvail = M.availableArbres().length;
-    const chip = (ok, txt, soft) => <span style={{ display: "inline-block", marginTop: 3, fontSize: 11, fontWeight: 700, borderRadius: 999, padding: "0 7px", background: ok ? P.dispo.bg : P.missing.bg, color: ok ? P.dispo.ink : P.missing.ink, opacity: soft ? 0.8 : 1 }}>{txt}</span>;
+    const chip = (ok, txt, soft) => <span style={{ display: "inline-block", marginTop: 3, fontSize: 12, fontWeight: 700, borderRadius: 999, padding: "0 7px", background: ok ? P.dispo.bg : P.missing.bg, color: ok ? P.dispo.ink : P.missing.ink, opacity: soft ? 0.8 : 1 }}>{txt}</span>;
     const blocks = {
       pieces: (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: 12, alignItems: "start" }}>

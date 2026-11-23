@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V506** : derniers **menus, bulles et feuilles** à la forme de l'accueil — règle CSS commune (`[role=dialog]` sans `aria-modal` et `[role=menu]` à rayon 12 → 16, sans contour visible), feuilles du bas en coins de 20. Fin de la passe « forme de l'accueil » (V483-V506).
 - **V505** : **fenêtres** à la forme de l'accueil — règle CSS commune (`[role=dialog][aria-modal=true]` à rayon 12 → 20, sans contour visible), `askConfirm` adouci. Une nouvelle fenêtre : rayon 20, `T.shadowLg`, sans contour.
 - **V504** : **Personnes et accès** et **Réglages** en cartes douces — fin de la série « forme de l'accueil » page par page (V495-V504). Règle pour la suite : un nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `background T.card` + `boxShadow T.shadowCard` + rayon 20), repère de tête de ligne = `leadChips.js`.
 - **V503** : **Manager** en cartes douces — `CARD` de `ManagerParts.js` (rayon 20, `T.shadowCard`, sans contour) et cartes des KPI ; indicateurs inchangés.

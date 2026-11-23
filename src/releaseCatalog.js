@@ -1568,4 +1568,7 @@ export const RELEASE_CATALOG = [
   { v: "511", t: "Zones de commentaire qui s'agrandissent ; fin de l'audit", items: [
     ["Commentaires qui s'agrandissent", "Trois lignes au départ, puis la zone suit le texte."],
   ] },
+  { v: "512", t: "Audit : derniers petits textes et zones de clic", items: [
+    ["Audit : derniers points", "Plus de texte sous 12 px ; poignées et liens de la carte agrandis."],
+  ] },
 ];

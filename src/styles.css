@@ -1192,3 +1192,8 @@ th > button, [role="tab"] { min-height: 24px; min-width: 24px; }
 /* v511 (demandé : « laisser de la place pour les commentaires ; la zone s’agrandit si le commentaire est plus grand ») : toute zone de texte
    a au moins trois lignes et grandit avec son contenu (field-sizing ; les navigateurs qui ne le connaissent pas gardent la poignée) */
 textarea { field-sizing: content; min-height: 64px; max-height: 60vh; overflow-y: auto; }
+/* v512 (audit) : poignée de glisser des besoins de turbines et liens de la carte du parc à 24 px au moins */
+.enogia-nd-grip { min-width: 24px !important; }
+.leaflet-control-attribution a { display: inline-block; min-height: 24px; line-height: 24px; }
+/* v512 (audit) : <small> jamais sous 12 px (le navigateur le réduit à 83 %) */
+#root small { font-size: max(12px, .833em); }

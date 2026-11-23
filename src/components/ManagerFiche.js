@@ -87,7 +87,7 @@ function Donut({v,size=42}){
   return(<svg width={size} height={size} viewBox={"0 0 "+size+" "+size} style={{flexShrink:0}}>
     <circle cx={m} cy={m} r={r} fill="none" stroke={T.surfaceAlt} strokeWidth="6"/>
     {v>0&&<circle className="enogia-ring" cx={m} cy={m} r={r} fill="none" stroke={col} strokeWidth="6" strokeLinecap="round" strokeDasharray={(c*Math.min(100,v)/100)+" "+c} transform={"rotate(-90 "+m+" "+m+")"}/>}
-    <text x={m} y={m} textAnchor="middle" dominantBaseline="central" fontFamily={T.font} fontSize={size*.27} fontWeight="600" fill={T.ink900}>{v}%</text>
+    <text x={m} y={m} textAnchor="middle" dominantBaseline="central" fontFamily={T.font} fontSize={Math.max(12,size*.27)} fontWeight="600" fill={T.ink900}>{v}%</text>
   </svg>);
 }
 

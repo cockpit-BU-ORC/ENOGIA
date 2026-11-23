@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v512",
+    date: "2026-11-23",
+    title: "V512 : Audit : derniers petits textes et zones de clic",
+    items: [
+      { t: "Site", d: "Plus aucun texte sous 12 px : petites mentions de Production turbines, pourcentage au centre des anneaux de la fiche projet. Les poignées pour glisser les besoins de turbines et les liens de la carte du parc ont une zone de clic de 24 px." },
+    ],
+  },
+  {
     id: "2026-11-v511",
     date: "2026-11-23",
     title: "V511 : Zones de commentaire qui s'agrandissent ; fin de l'audit",

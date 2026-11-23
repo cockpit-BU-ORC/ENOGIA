@@ -4249,3 +4249,15 @@ Demandé : « fais les modifs (je veux aussi laisser de la place pour les commen
 - Audit (ordinateur) : clair — 0 erreur, 0 contraste, 0 débordement, 0 saut de titre, 18 textes sous 12 px, 256 petites cibles ; sombre — 0 / 0 / 0 / 0, 9 textes, 218 cibles. Restent : les cases des jours du calendrier mensuel, les liens de la carte du parc (Leaflet, bibliothèque externe), quelques textes de graphiques.
 - Aucune clé `localStorage`.
 - Fichiers : src/styles.css, src/components/ManagerFiche.js, src/pjMeta.js, src/components/ManagerPanel.js, SavSkillsPage.js, CalendarMonth.js.
+
+## V512 — Audit : derniers petits textes et zones de clic
+
+Demandé : « fais le reste (qui n'est pas bloquant) ».
+
+- `styles.css` : `#root small` jamais sous 12 px (le navigateur réduit `<small>` à 83 % : 10,8 px dans Production turbines) ; poignée de glisser des besoins de turbines (`.enogia-nd-grip`) à 24 px de large ; liens de la carte du parc (attribution Leaflet) à 24 px de haut.
+- `ManagerFiche.js` : pourcentage au centre de l'anneau d'avancement au moins 12 px (11,3 px avant).
+- `ProdTurbines.js` (kit) : aides des champs et pastilles en 12 px (11 / 11,5 px avant) ; kit de Jérémie régénéré (à renvoyer).
+- Les autres « petites cibles » que liste l'audit sont des boutons déjà élargis à l'usage par `a11yFallback` (zone de clic invisible de 5 px tout autour, `data-hit`) : l'audit mesure la boîte visible, pas cette zone. Restent hors de cette règle : rien de bloquant.
+- Audit rejoué (pages corrigées, ordinateur clair et sombre) : 0 erreur, 0 contraste, 0 débordement, 0 texte sous 12 px, 0 saut de titre.
+- Aucune clé `localStorage`.
+- Fichiers : src/styles.css, src/components/ManagerFiche.js, src/components/ProdTurbines.js.
