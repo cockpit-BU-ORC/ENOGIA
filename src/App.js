@@ -79,7 +79,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-23-v515-verre-partout-transports";
+const APP_BUILD_VERSION = "2026-11-23-v516-phrase-vehicules-sans-icones";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1176,8 +1176,6 @@ export default function App(){
   const [navPin,setNavPin0]=useState(()=>{try{return localStorage.getItem("enogia_nav_pin2")==="1";}catch(e){return false;}});
   const setNavPin=v=>{setNavPin0(v);try{localStorage.setItem("enogia_nav_pin2",v?"1":"0");}catch(e){}};
   // v508 (demandé : « mode icône ») : menu épinglé en icônes seules (72 px), noms au survol ; enogia_nav_icons
-  const [navIcons,setNavIcons0]=useState(()=>{try{return localStorage.getItem("enogia_nav_icons")==="1";}catch(e){return false;}});
-  const setNavIcons=v=>{setNavIcons0(v);try{localStorage.setItem("enogia_nav_icons",v?"1":"0");}catch(e){}};
   const navOpen=navPin||navPeek;
   useEffect(()=>{const f=e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()==="b"&&loggedIn&&!navPin){e.preventDefault();clearTimeout(navPeekT.current);setNavPeek(v=>!v);}};window.addEventListener("keydown",f);return()=>window.removeEventListener("keydown",f);},[loggedIn,navPin]);
   useEffect(()=>{const f=e=>{if(e.ctrlKey||e.metaKey||e.altKey||!["table","gantt","calendar","changes"].includes(view))return;const t=e.target,tag=t&&t.tagName;if(t&&(t.isContentEditable||/^(INPUT|SELECT|TEXTAREA)$/.test(tag)))return;if(document.querySelector('[aria-modal="true"]'))return;const v={"1":"table","2":"gantt","3":"calendar"}[e.key];if(v&&v!==view){e.preventDefault();setView(v);}};window.addEventListener("keydown",f);return()=>window.removeEventListener("keydown",f);},[view]); // v306 : touches 1, 2, 3 = Liste, Gantt, Calendrier
@@ -1194,7 +1192,7 @@ export default function App(){
   const [grpAnim,setGrpAnim]=useState({});
   const togGrp=g=>{setGrpAnim(a=>({...a,[g]:(a[g]||0)+1}));setGrpClosed(s0=>{const n=new Set(s0);if(n.has(g))n.delete(g);else n.add(g);return n;});};
   const navOverlay=!navPin;
-  const navCompact=navIcons; // v508 ; v514 (« je ne le vois pas ») : icônes seules, que le menu soit épinglé ou flottant
+  const navCompact=false; // v516 (« supprime le menu seulement avec des logos ») : plus de mode icônes seules
   const [navPal,setNavPal]=useState(false);
   useEffect(()=>{const f=e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()==="k"&&view!=="manager"&&loggedIn){e.preventDefault();setNavPal(o=>!o);}};window.addEventListener("keydown",f);return()=>window.removeEventListener("keydown",f);},[view,loggedIn]);
   const palettePjs=useMemo(()=>dataWithOverrides.filter(r=>r&&r.pj).map(r=>({pj:r.pj,etat:r.etat,nomProjet:getPjMeta(r.pj,r).nomProjet||""})),[dataWithOverrides]);
@@ -1222,7 +1220,7 @@ export default function App(){
     {/* v333 (audit tablette) : au doigt, toucher à côté du menu ouvert le referme */}
     {coarse&&navPeek&&!navPin&&<div aria-hidden="true" onClick={()=>setNavPeek(false)} style={{position:"fixed",inset:0,zIndex:29}}/>}
     {!navPin&&!navPeek&&<span aria-hidden="true" style={{position:"fixed",left:0,top:"50%",transform:"translateY(-50%)",width:4,height:56,borderRadius:"0 4px 4px 0",background:NAV.mark==="currentColor"?T.accent:NAV.mark,opacity:.55,zIndex:29,pointerEvents:"none"}}/>}
-    <div className="e-nav-col" style={{width:navPin?(navCompact?96:240):0,flexShrink:0,position:"relative",zIndex:30,transition:"width var(--e-dur-in) var(--e-ease)"}}>{/* v514 : menu épinglé en verre, à 12 px du bord */}
+    <div className="e-nav-col" style={{width:navPin?240:0,flexShrink:0,position:"relative",zIndex:30,transition:"width var(--e-dur-in) var(--e-ease)"}}>{/* v514 : menu épinglé en verre, à 12 px du bord */}
     <nav className={"enogia-nav e-nav-float"+(NAV.industrial?" enogia-nav-ind":"")+(navPin?" e-nav-pinned":"")} data-open={navOpen?"1":"0"} aria-label="Pages" onMouseEnter={()=>clearTimeout(navPeekT.current)} onMouseLeave={()=>{clearTimeout(navHoverT.current);if(navPeek)closePeek(700);}} onKeyDown={e=>{if(e.key==="Escape"&&navPeek)setNavPeek(false);}} style={{"--nav-glass":NAV.glass||NAV.bg,"--nav-glass-bd":NAV.glassBd||NAV.border,"--nav-solid":NAV.bg,"--nav-glass-pin":T.mode==="dark"?"rgba(16,18,22,.42)":"rgba(255,255,255,.34)",width:navCompact?72:216,boxShadow:navOverlay&&navPeek?"12px 0 40px rgba(0,0,0,.35)":"none",transform:navOpen?"none":"translateX(-100%)",visibility:navOpen?"visible":"hidden",transition:"transform var(--e-dur-in) var(--e-ease), box-shadow var(--e-dur-in) ease, visibility var(--e-dur-micro) linear "+(navOpen?"0s":".22s"),flexShrink:0,background:NAV.bg,borderRight:"1px solid "+NAV.border,display:"flex",flexDirection:"column",alignItems:navCompact?"center":"stretch",padding:navCompact?"16px 0":"16px 10px",gap:4,position:navPin?"sticky":"fixed",top:0,left:0,zIndex:30,height:"100dvh",overflowY:"auto",overflowX:"hidden",scrollbarWidth:"none"}}>
       {/* v179 (demandé : « le logo en haut à gauche pour avoir le début de la page au même niveau ») : le logo ouvre le menu, en blanc sur le marine. */}
       <button type="button" onClick={()=>setView("home")} aria-label={SITE_TITLE+" — accueil"} title="Accueil" style={{border:"none",background:"transparent",cursor:"pointer",padding:navCompact?"2px 0 10px":"2px 10px 12px",display:"flex",justifyContent:navCompact?"center":"flex-start",alignItems:"center",minHeight:44}}>
@@ -1259,7 +1257,6 @@ export default function App(){
       <div style={{flex:1}}/>
       <button className="enogia-nav-btn e-hov" onClick={()=>setScreenOpen(true)} title="Écran atelier : diaporama plein écran pour un téléviseur" aria-label="Écran atelier" style={{width:navCompact?40:"100%",height:36,borderRadius:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:"transparent",color:NAV.ink,fontFamily:T.font,fontSize:FZ.sm,fontWeight:500,whiteSpace:"nowrap","--e-hov-bg":NAV.hover}}><NavIcon name="screen" size={18}/>{!navCompact&&<span className="enogia-nav-lab">Écran atelier</span>}</button>
       <div style={{display:"flex",justifyContent:navCompact?"center":"flex-start"}}><ThemePicker withLabel={!navCompact} hoverBg={NAV.hover} ink={NAV.industrial?NAV.ink:undefined} darkMode={darkMode} darkPref={darkPref} onDarkMode={setDarkMode} themeId={themeId} onPick={setThemeId} density={density} onDensity={setDensityState} presentation={presentation} onPresentation={setPresentation}/></div>
-      {<button type="button" className="enogia-nav-btn e-hov enogia-hide-phone" onClick={()=>setNavIcons(!navIcons)} aria-pressed={navIcons} title={navIcons?"Afficher les noms des pages":"Réduire le menu aux icônes"} aria-label={navIcons?"Afficher les noms des pages":"Réduire le menu aux icônes"} style={{width:navCompact?40:"100%",height:32,marginTop:4,borderRadius:8,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:"transparent",color:NAV.ink,fontFamily:T.font,fontSize:FZ.xs,fontWeight:500,whiteSpace:"nowrap","--e-hov-bg":NAV.hover}}><NavIcon name="sidepanel" size={16}/>{!navCompact&&<span className="enogia-nav-lab">Icônes seules</span>}</button>}
       <button type="button" className="enogia-nav-toggle" onClick={()=>{setNavPin(!navPin);setNavPeek(false);}} aria-pressed={navPin} title={navPin?"Masquer le menu au bord gauche":"Garder le menu ouvert"} style={{width:navCompact?40:"100%",alignSelf:navCompact?"center":undefined,minHeight:32,marginTop:4,border:"1px solid "+(navPin?NAV.mark==="currentColor"?T.accent:NAV.mark:(NAV.industrial?"rgba(255,255,255,.18)":T.line)),background:navPin?(NAV.industrial?"rgba(244,211,94,.14)":T.accentSoft):(NAV.industrial?"transparent":T.card),borderRadius:8,display:"flex",justifyContent:"center",alignItems:"center",gap:8,color:navPin?NAV.inkOn:NAV.ink,cursor:"pointer",fontFamily:T.font,fontSize:FZ.xs,fontWeight:500}}><NavIcon name="pin" size={14}/>{navCompact?<span className="enogia-sr">Détacher le menu</span>:navPin?"Détacher le menu":"Épingler le menu"}</button>
     </nav>
     </div>

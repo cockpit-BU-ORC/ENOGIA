@@ -4296,3 +4296,14 @@ Demandé : « les logos et emojis transport méritent une petite beauté », « 
 - Vérifié dans la galerie : fenêtre Nouveautés en verre, transports de l'accueil. Non vu : le menu réel épinglé, la barre du haut réelle.
 - Aucune clé `localStorage`.
 - Fichiers : src/App.js, src/styles.css, src/components/RoleHome.js, src/demo/demoPages.js, src/confirm.js et 30 composants (fenêtres).
+
+## V516 — Phrase du jour pour tout le monde, véhicules redessinés
+
+Demandé : « supprime le menu seulement avec des logos », « j'aimais bien la phrase sur la page d'accueil, elle peut revenir pour tout le monde », « les emojis camions, bateau et avion ne sont pas très beaux ».
+
+- `App.js` : mode « icônes seules » retiré (état, bouton, clé `enogia_nav_icons` plus lue) ; colonne du menu épinglé à 240 px.
+- `RoleHome.js` : `roleLead` donne une phrase à la direction et au propriétaire (avant : `null`) et salue tous les autres postes — machines en production, départs d'ici un mois, machines en retard sur l'initial (`lateN`) ; `TransportGlyph` : silhouettes pleines du camion, de l'avion et du bateau (dessins Material, licence Apache 2.0) à la place des icônes Phosphor.
+- `HomeView.js` : l'en-tête de la direction et du propriétaire garde la date ; le grand « Bonjour » et les trois pastilles laissent la place à la phrase (qui les reprend).
+- Vu dans la galerie (accueil du propriétaire, transports).
+- Clé `localStorage` abandonnée : `enogia_nav_icons`.
+- Fichiers : src/App.js, src/components/RoleHome.js, src/components/HomeView.js.

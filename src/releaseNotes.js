@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v516",
+    date: "2026-11-23",
+    title: "V516 : Phrase du jour pour tout le monde, véhicules redessinés",
+    items: [
+      { t: "Accueil", d: "La phrase du jour revient pour tout le monde, sous la date : « Bonjour Camille. 4 machines sont en production, 4 partent d'ici un mois et 2 sont en retard sur l'initial. »" },
+      { t: "Accueil", d: "Demandes de transport : le camion, l'avion et le bateau ont de nouveaux dessins, pleins et nets." },
+      { t: "Site", d: "Le menu en icônes seules est retiré." },
+    ],
+  },
+  {
     id: "2026-11-v515",
     date: "2026-11-23",
     title: "V515 : Le verre un peu partout ; transports embellis",

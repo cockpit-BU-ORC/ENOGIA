@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V510** : accueil **pleine largeur** (plus de `maxWidth: 1600`) ; `Avatar` en 2 lettres sous 34 px (12 px au moins, `initials2`) ; cibles de 24 px (`th > button`, `[role=tab]`) ; titres h2 dans Production turbines (kit régénéré).
 - **V509** : audit d'écran (`npm run check:audit dl,dd`) au vert — camion de l'accueil enfermé (débordement), `TONE` de `ChangesTable` et `LBL` des Achats en accesseurs, `personTint` en encres 600 ; kit Achats régénéré.
 - **V508** : menu épinglé en **icônes seules** (`navIcons`, `enogia_nav_icons`, 72 px) ; **court repère de couleur partout** (plus aucun liseré pleine largeur) ; sur-titre « Gestion » retiré des Achats (kit régénéré) ; **DESIGN.md** mis à jour à la main (cartes douces, Funnel Display, rayons 4–20).
 - **V507** : **Cash in** (`public/cashin.html`) à la forme de l'accueil — cartes douces, Funnel Display + Satoshi, `CASHIN_PAGE_VERSION` 507 ; sous-pages Manager, SAV, Achats, Tests regardées ; Catalogue des tests avec le court repère de couleur.

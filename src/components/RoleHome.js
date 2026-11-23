@@ -96,14 +96,14 @@ export function roleLead(role, d) {
     return [d.hello + ". ", { t: s(d.pt.ready.length, "turbine prête", "turbines prêtes"), c: "ok" }, ", " + d.pt.noWheel.length + " testée" + (d.pt.noWheel.length > 1 ? "s" : "") + " sans roue",
       d.pt.next ? " ; prochaine prête le " + d.pt.next : "", d.pt.missing.length ? [" — ", { t: s(d.pt.missing.length, "arbre manquant", "arbres manquants"), c: "late" }, " (" + d.pt.missing.map(t => t.num).join(", ") + ")."] : "."].flat();
   }
-  if (role === "direction" || role === "moi") return null; // phrase historique de l'accueil
   if (role === "daf") { // v370 : factures émises en attente de paiement (Cash in)
     const cd = getCashinDoc(); if (!cd) return [d.hello + ". Le Cash in n'est pas encore chargé sur ce poste."];
     const L = toCollect(cd.rows, cashToday()), late = L.filter(x => x.group === "late").length, week = L.filter(x => x.group === "week").length;
     if (!L.length) return [d.hello + ". ", { t: "Aucune facture", c: "ok" }, " en attente de paiement."];
     return [d.hello + ". ", { t: s(L.length, "facture émise", "factures émises"), c: "production" }, " en attente de paiement" + (late || week ? ", dont " : "."), ...(late ? [{ t: late + " en retard", c: "late" }] : []), ...(late && week ? [" et "] : []), ...(week ? [{ t: week + " prévue" + (week > 1 ? "s" : "") + " cette semaine", c: "warn" }] : []), ...(late || week ? ["."] : [])];
   }
-  return ["Bonjour. ", { t: s(d.inProd, "machine", "machines"), c: "production" }, " " + (d.inProd > 1 ? "sont" : "est") + " en production et ", { t: d.next30 + " " + (d.next30 > 1 ? "partent" : "part"), c: "ok" }, " d'ici un mois."];
+  // v516 (« la phrase de l'accueil peut revenir pour tout le monde ») : direction, propriétaire et autres postes
+  return [d.hello + ". ", { t: s(d.inProd, "machine", "machines"), c: "production" }, " " + (d.inProd > 1 ? "sont" : "est") + " en production, ", { t: d.next30 + " " + (d.next30 > 1 ? "partent" : "part"), c: "ok" }, " d'ici un mois" + (d.lateN ? " et " : "."), ...(d.lateN ? [{ t: d.lateN + " " + (d.lateN > 1 ? "sont" : "est") + " en retard sur l'initial", c: "warn" }, "."] : [])];
 }
 
 // v350 (audit de performance) : défini hors du composant (sinon recréé et remonté à chaque rendu)
@@ -113,11 +113,18 @@ const Stat = ({ label, value, tone, onClick }) => <button type="button" onClick=
 // du thème ; trait plein = initial (gris) et encaissé (vert), tirets = prévu, pointillés gris = si les retards sont payés ; mois écrits dessous.
 const MS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 // v414 / v416 : demande de transport en « suivi colis » — frise de 5 points, véhicule (camion / avion / bateau), infos, détail au clic
+// v516 (« les camions, bateaux et avions ne sont pas très beaux ») : silhouettes pleines, nettes et reconnaissables (dessins Material, licence Apache 2.0)
+const GLYPH = {
+  truck: "M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z",
+  plane: "M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z",
+  boat: "M20 21c-1.39 0-2.78-.47-4-1.32-2.44 1.71-5.56 1.71-8 0C6.78 20.53 5.39 21 4 21H2v2h2c1.38 0 2.74-.35 4-.99 2.52 1.29 5.48 1.29 8 0 1.26.65 2.62.99 4 .99h2v-2h-2zM3.95 19H4c1.6 0 3.02-.88 4-2 .98 1.12 2.4 2 4 2s3.02-.88 4-2c.98 1.12 2.4 2 4 2h.05l1.89-6.68c.08-.26.06-.54-.06-.78s-.34-.42-.6-.5L20 10.62V6c0-1.1-.9-2-2-2h-3V1H9v3H6c-1.1 0-2 .9-2 2v4.62l-1.29.42c-.26.08-.48.26-.6.5s-.15.52-.06.78L3.95 19zM6 6h12v3.97L12 8 6 9.97V6z",
+};
+const TransportGlyph = ({ mode, size = 18 }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{ display: "block" }}><path d={GLYPH[mode] || GLYPH.truck} /></svg>;
 function TrackSteps({ x }) {
   const t = trackOf(x), v = vehicleOf(x), col = v.parked ? T.ink500 : T.accentInk;
   return <span role="img" aria-label={"Avancement : " + TRACK[t.k] + (t.bad ? ", infos demandées au demandeur" : "") + " · " + MODE_LABEL[v.mode] + (x.modeEst ? " (estimé)" : "")} style={{ position: "relative", display: "block", paddingTop: 34, minWidth: 0 }}>
     <span className={"enogia-veh" + (v.moving ? " enogia-veh-go" : "")} aria-hidden="true" title={MODE_LABEL[v.mode] + (x.modeEst ? " (estimé d'après la demande)" : "")}
-      style={{ position: "absolute", top: 0, left: v.pos + "%", marginLeft: -15, width: 30, height: 30, borderRadius: 999, background: "radial-gradient(circle at 32% 28%, color-mix(in srgb, " + col + " 62%, white), " + col + " 72%)", color: inkOn(col), display: "inline-grid", placeItems: "center", lineHeight: 0, boxShadow: "0 0 0 3px " + T.card + (v.parked ? "" : ", 0 6px 14px -6px " + col) }}><NavIcon name={v.mode} size={16} fill /></span>
+      style={{ position: "absolute", top: 0, left: v.pos + "%", marginLeft: -15, width: 30, height: 30, borderRadius: 999, background: "radial-gradient(circle at 32% 28%, color-mix(in srgb, " + col + " 62%, white), " + col + " 72%)", color: inkOn(col), display: "inline-grid", placeItems: "center", lineHeight: 0, boxShadow: "0 0 0 3px " + T.card + (v.parked ? "" : ", 0 6px 14px -6px " + col) }}><TransportGlyph mode={v.mode} size={17} /></span>
     <span style={{ display: "flex", alignItems: "flex-start" }}>
       {TRACK.map((l, i) => { const done = i < t.k, now = i === t.k, line = i > 0 && i <= t.k ? T.accentInk : T.line, next = t.k === 3 && i === 4;
         const dot = now && t.bad ? { background: T.red600, borderColor: T.red600 } : done || (now && t.k === 4) ? { background: T.accentInk, borderColor: T.accentInk } : now ? { background: T.card, borderColor: T.accentInk, boxShadow: "0 0 0 3px " + T.accentSoft } : { background: T.card, borderColor: T.line };
@@ -289,7 +296,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   // phrase d'ouverture (remontée à l'accueil)
   const next30 = open.filter(r => { const d = dIso(r.depart); return d && d >= today && d <= addD(today, 30); }).length;
   const inProd = open.filter(r => ["MONTAGE", "ELEC", "TESTS", "PACKAGING"].includes(r.etat)).length;
-  const leadSegs = roleLead(role, { hello: hello || "Bonjour", today, mine, myTester, todayT, toSign, nextT: nextArr[0] && tStart(nextArr[0]), charge, montage, arrN: arrDep.filter(x => x.l === "Arrivée").length, depN: arrDep.filter(x => x.l === "Départ").length, pt, inProd, next30 });
+  const leadSegs = roleLead(role, { hello: hello || "Bonjour", today, mine, myTester, todayT, toSign, nextT: nextArr[0] && tStart(nextArr[0]), charge, montage, lateN: (late || []).length, arrN: arrDep.filter(x => x.l === "Arrivée").length, depN: arrDep.filter(x => x.l === "Départ").length, pt, inProd, next30 });
 
   /* ── catalogue des cadrans ── */
   const sec = (id, label, color, body) => <section key={id} aria-label={label} style={cardS(color)}>{body}</section>;

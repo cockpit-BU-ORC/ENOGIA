@@ -1580,4 +1580,7 @@ export const RELEASE_CATALOG = [
   { v: "515", t: "Le verre un peu partout ; transports embellis", items: [
     ["Verre partout", "Menu épinglé, barre du haut, fenêtres et menus en verre ; transports embellis."],
   ] },
+  { v: "516", t: "Phrase du jour pour tout le monde, véhicules redessinés", items: [
+    ["Phrase du jour, véhicules", "Phrase du jour pour tous, véhicules redessinés, plus de menu en icônes seules."],
+  ] },
 ];

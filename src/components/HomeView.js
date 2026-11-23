@@ -237,13 +237,6 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, changeLog, parcP
           <PageHead plain title={<>{SITE_NAME} <Hl color={T.amber500} style={{ whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></>} sub={SITE_SUB} accent={T.amber500} />
           {(!role || role === "direction" || role === "moi") && <header className="enogia-view-in">
             <div style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink500 }}>{new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</div>
-            <h2 style={{ margin: "2px 0 0", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: "clamp(30px,3.4vw,46px)", lineHeight: 1.05, letterSpacing: "-.01em", color: T.ink900 }}>{hello()}{firstName ? " " + firstName : ""}</h2>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
-              {[[inProd, "en production", "navProjets", T.ink900], [late.length, "en retard sur l'initial", "warning", late.length ? T.red500 : T.ink900], [next30, "départs sous 30 jours", "truck", T.ink900]].map(([n, l, ic, c]) =>
-                <span key={l} className="e-lift" style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "8px 18px 8px 8px", borderRadius: 999, background: T.card, boxShadow: T.shadowCard }}>
-                  <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 999, background: T.ink900, color: T.card, display: "inline-grid", placeItems: "center" }}><NavIcon name={ic} size={18} /></span>
-                  <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}><b style={{ fontFamily: T.fontDisplay, fontSize: 22, fontWeight: 600, color: c, fontVariantNumeric: "tabular-nums" }}><AnimatedNumber value={n} count /></b><span style={{ fontSize: FZ.xs, color: T.ink500 }}>{l}</span></span></span>)}
-            </div>
           </header>}
         </div>
         {!role && <button type="button" className="enogia-ui-edit" onClick={() => setCustomize(v => !v)} aria-expanded={customize}
