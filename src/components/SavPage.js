@@ -11,6 +11,7 @@ import { getPjMeta, Avatar } from "../pjMeta";
 import { toneOf, LeadChip, ChipUnit, DateChip, IconChip } from "./leadChips"; // v496
 import { PlanSwitch } from "./PlanSwitch";
 import { NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle } from "./SharedUI";
+import { loadLeaflet } from "../leafletLoad";
 import { stageSoft } from "../theme";
 import { askConfirm } from "../confirm";
 import { smooth } from "../scrollMode";
@@ -797,16 +798,6 @@ function ParcView({ rows, metaOf, parc, tickets, canEdit, onEdit, onOpenPj, four
 // couleurs prises dans la palette claire du thème (buildPalette). Google Maps lui-même demande une clé d'API Google (compte Google Cloud).
 // Vue large (zoom < 5) = une bulle par pays (clic = zoom sur le pays) ; plus près = un point par site avec son n° ; survol = fiche ;
 // Ctrl + molette = zoom (la molette seule fait défiler la page) ; liste des sites de la zone affichée à droite, clic = centrer + filtrer.
-let leafP = null;
-function loadLeaflet() {
-  if (window.L && window.L.map) return Promise.resolve(window.L);
-  if (leafP) return leafP;
-  leafP = new Promise((ok, ko) => {
-    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(css);
-    const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"; sc.onload = () => ok(window.L); sc.onerror = e => { leafP = null; ko(e); }; document.head.appendChild(sc);
-  });
-  return leafP;
-}
 const MAP_REGIONS = [["monde", "Monde", [[-50, -150], [70, 170]]], ["europe", "Europe", [[35, -11], [61, 32]]], ["ameriques", "Amériques", [[-55, -125], [60, -35]]], ["afrique", "Afrique et Moyen-Orient", [[-35, -18], [38, 60]]], ["asie", "Asie et Océanie", [[-45, 62], [55, 178]]]];
 const inBox = (p, b) => p.lat >= b[0][0] && p.lat <= b[1][0] && p.lon >= b[0][1] && p.lon <= b[1][1];
 const escH = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

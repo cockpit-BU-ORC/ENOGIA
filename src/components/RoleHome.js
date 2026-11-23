@@ -18,6 +18,7 @@ import { weeklyReport, curveGeom, fmtS } from "../cashWeekly";
 import { useRai, raiGate } from "../raiStatus";
 import { fmtEur } from "../pjProgress";
 import { transportList, CLICKUP_LIST_URL, trackOf, whenOf, TRACK, MODE_LABEL, vehicleOf, gapOf, metaOf, weightTxt, summaryOf, pickupOf, deliveryOf, stepOf } from "../transports"; // v413 : demandes de transport ClickUp
+import { PjWorldMap } from "./PjWorldMap"; // v522 : carte des PJ (Leaflet chargé à la demande)
 import { useProdModel } from "../prodModel"; // v324 : makeModel chargé à la demande
 import { planWeeks, atelierCap, CAPA_DEFAUT } from "../loadWeeks"; // v289 : sans les graphiques du Manager
 
@@ -348,6 +349,10 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
           </div></>}
       </div>
     </section>; } };
+  // v522 (« une carte du monde avec les PJ des chefs de projet qui clignote, léger ») : les machines en cours sur la carte ; le CdP voit les siennes
+  W.carte = { label: "Carte des PJ", span: 6, sizes: ["m", "l", "xl"], render: z => sec("carte", "Carte des PJ", S.production.ring, <>
+    <Head title="Carte des PJ" sub={role === "cdp" ? "mes machines en cours" : "les machines en cours, par pays"} count={(role === "cdp" ? mine : open).length} />
+    <PjWorldMap rows={open} mine={role === "cdp" ? new Set(myPjs) : null} onOpenPj={onOpenPj} height={z === "m" ? 240 : 360} /></>) };
   // chef de projet
   W.pjs = { label: "Mes PJ", span: 7, render: () => sec("pjs", "Mes PJ", S.production.ring, <>
     <Head title="Mes PJ" sub="par date de départ" count={mine.length} />
@@ -904,7 +909,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   // la page du site d'où viennent ses données, avec une phrase qui dit ce qu'il montre.
   const THEMES = [
     ["Vue d'ensemble — Liste et Gantt", { ligne: "les sept postes de l'atelier, chaque machine sur son poste", suiveuses: "une fiche suiveuse par machine en cours, étapes et départ", depBoard: "compte à rebours des départs des 60 jours", ecarts: "machines en avance, à l'heure ou en retard sur l'initial", parChef: "machines en cours par chef de projet", parPays: "machines en cours par pays", parGamme: "machines en cours par gamme", finProd: "fins de production des 30 jours", arrivees30: "arrivées à l'atelier des 45 jours", kpis: "les grands chiffres du portefeuille", raiDue: "départs des 3 semaines sans RAI accepté", depQuarter: "départs du trimestre : expédiés, prévus, initial", onTime: "part des départs tenus sur 90 jours", departs: "les 5 prochains départs", parcours: "combien de machines à chaque étape", alertes: "les dérives fortes et les retards à déclarer", etats: "nombre de machines dans chaque état", depMois: "départs prévus sur les 6 prochains mois", shipped: "les dernières machines parties", raccourcis: "boutons vers les pages du site" }],
-    ["Projets — Fiches projet", { pjs: "les PJ d'un chef de projet, triés par départ", jalons: "arrivées, tests et départs des 3 semaines", todo: "retards à déclarer et mentions", fat: "FAT client et NOBO à venir (mes PJ)", visites: "visites client et NOBO à venir, toutes machines", avance: "avancement moyen et PJ en avance / en retard" }],
+    ["Projets — Fiches projet", { carte: "les machines en cours sur une carte du monde, un point par PJ", pjs: "les PJ d'un chef de projet, triés par départ", jalons: "arrivées, tests et départs des 3 semaines", todo: "retards à déclarer et mentions", fat: "FAT client et NOBO à venir (mes PJ)", visites: "visites client et NOBO à venir, toutes machines", avance: "avancement moyen et PJ en avance / en retard" }],
     ["Tests — page Tests", { tests: "machines au banc et tests des 3 semaines", today: "machines au banc aujourd'hui (jour N / M)", sign: "fiches de test à signer", week: "la semaine de tests d'un testeur", arrivees: "machines qui arrivent au banc", results: "réussis et échecs des 14 derniers jours", postes: "occupation des postes de test", benchWeek: "toutes les machines au banc cette semaine" }],
     ["Atelier — Planificateur et Calendrier", { charge: "heures atelier sur 4 semaines face à la capacité", arrdep: "arrivées et départs de la semaine", montage: "machines en montage méca / élec", fermetures: "fermetures de l’atelier à venir" }],
     ["Production turbines", { ptReady: "turbines prêtes", ptNoWheel: "turbines testées sans roue", ptPieces: "pièces à suivre", ptDates: "dates prévisionnelles des turbines", ptRoues: "stock de roues équilibrées", ptInj: "stock d'injecteurs" }],

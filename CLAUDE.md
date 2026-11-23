@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- seule animation continue permise hors écran de connexion : le halo de la carte des PJ (ePjPulse, demandé), toujours immobile si « réduire les animations ». (V522)
 - une photo liée à un point de RAI porte `ref` = id du point (étape « rai ») ; la RAI se signe à deux (Perf. industrielle, chef d'atelier). (V519)
 - toute fenêtre porte sa forme dans son style (rayon 20, sans contour ; menu ou bulle : rayon 16) ; un panneau ouvert depuis le menu latéral passe par un portail (`createPortal`), sinon le verre du menu le coupe. (V513)
 - tout nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `T.card` + `T.shadowCard` + rayon 20), sans contour ; un repère en tête de ligne vient de `leadChips.js`. (V504)
@@ -118,12 +119,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V522** : **planificateur** (`NewPjsDialog` multi-ORC placé dans l'ordo, `PlannerInspector` à droite du Gantt, en-tête et barre en pilules) ; widget **Carte des PJ** (`PjWorldMap`, `leafletLoad.js`, halo `ePjPulse` demandé).
 - **V521** : **galerie « Ajouter des widgets » fluide** (`WidgetBoard` : catalogue calculé une fois, aperçus `Preview` mémorisés et dessinés à l'approche de l'écran ; `hasBody` dans RoleHome).
 - **V520** : **fiche de lancement de fab sur une page** (`LaunchBoard` : 9 conditions, 3 signatures `SIGN_ROLES`, blocs + `EditPop`, « Copier depuis » `copyLaunch`) ; **RAI hors des Tests** (`RaiPop`, `openRai`) ; **rappels photo** dans la cloche ; **PDF de la RAI** refait ; fenêtres de tests à 96 dvh.
 - **V519** : **RAI en état des lieux** (`RaiView` : pièces, cartes à photo `ref` = id du point, « Livré ? » `liv`, inspection attendu / constat, pile de documents + « Relancer », actions @personne + échéance → Demandes) ; **validation à deux** (`RAI_SIGNERS` = Perf. industrielle + chef d'atelier).
 - **V518** : **pages liées du passport en pop-up** (`openPop` dans `PjDialogCtx`, `PagePop`, `pagesFor(view)` / `managerEl()` dans App) ; **menu sans défilement** (`.enogia-nav-top` logo + Accueil fixes, `.enogia-nav-mid` qui se tasse), Accueil en titre.
 - **V517** : **Passport ORC** — machine choisie **en haut** (`MachinePick`, plus de liste à gauche), page 1 = **Dossier** (identité, 6 phases, « À traiter » en `LeadChip`, dernières modifications), chapitres en tuiles pleine largeur, livre à la hauteur de l'écran (11 pages gardées).
-- **V516** : **phrase du jour** pour tous les postes (`roleLead` direction / moi) à la place du grand « Bonjour » et des pastilles ; **véhicules** redessinés (`TransportGlyph`, silhouettes Material) ; **menu en icônes seules retiré** (ne pas le remettre).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

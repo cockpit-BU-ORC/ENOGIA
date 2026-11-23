@@ -4370,3 +4370,16 @@ Demandé : « quand je veux ajouter des widgets, la page se fige et rien ne se p
 - Maquette `maquettes-design/v521-pilotage-saisie.html` (non codée) : comment le chef de projet met à jour son point de la semaine dans le pilotage.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/WidgetBoard.js, src/components/RoleHome.js.
+
+## V522 — Planificateur plus clair, Nouveaux PJ multi-ORC, carte des PJ
+
+Demandé : « GO pour le planificateur » (prototype `v523-planificateur.html`, unslop + apple-design ; « la demande de PJ est top », maquette `v522-planificateur.html`), « rajouter en widget une carte du monde avec les PJ des chefs de projet qui clignote (léger) ».
+
+- `src/planner/NewPjs.js` (nouveau) : `NewPjsDialog` — projet + machines (`codes` = PJxxx ou PJxxx-1, -2…), gamme (durées et heures de `plan.templates`), banc ; placement « derrière le dernier PJ » (fin de production la plus tardive + 1 jour ouvré), « après un PJ choisi », « à une date » ; « à la suite » (chaque machine arrive après la fin de production de la précédente) ou « en même temps » ; aperçu calculé par `schedule` (arrivée, production, tests, départ) et nombre de PJ dont le départ bouge ; un PJ du planning (une machine) reprend ses dates (`addPj`). Remplace `NewPjDialog`.
+- `src/planner/PlannerInspector.js` (nouveau) : informations de la tâche sélectionnée à droite du Gantt — dates calculées, durée (`setStep`), travail (`setWork`), « commencer au plus tôt le » (`snet`), liens entrants et sortants (type et décalage modifiables, retirer : `updateLink`, `removeLink`), ressource et banc, « ＋ Tâche ».
+- `Planner.js` : en-tête (titre, état du brouillon cliquable → changements, Annuler / Rétablir, Voir les changements, Publier) ; barre : vues Gantt / Couloirs / Liste, « Tout déplier », « ＋ Nouveaux PJ » direct, « Tâche… » dans Outils ; PJ repliés par défaut au-delà de 3 PJ ; styles `pgCss` en pilules (unslop / apple-design).
+- `PjWorldMap.js` (nouveau) + `leafletLoad.js` (chargeur Leaflet partagé avec la page SAV, centres des pays `COUNTRY_CENTER`) : widget `carte` de l'accueil (catalogue « Projets — Fiches projet ») ; fond OpenStreetMap France adouci, inversé en sombre ; halo `ePjPulse` 2,4 s (seule animation continue hors écran de connexion, demandée ; immobile si « réduire les animations »).
+- Maquette `v522-animations-validation.html` (non codée) : six animations de validation à choisir.
+- Vu dans la galerie : planificateur (en-tête, barre, PJ repliés, informations de PJ901), « Nouveaux PJ » avec 2 ORC de gammes différentes derrière PJ904 puis ajout au brouillon ; carte des PJ ajoutée à l'accueil (7 points).
+- Aucune clé `localStorage`.
+- Fichiers : src/planner/NewPjs.js, src/planner/PlannerInspector.js, src/planner/Planner.js, src/components/PjWorldMap.js, src/leafletLoad.js, src/components/SavPage.js, src/components/RoleHome.js, src/styles.css.

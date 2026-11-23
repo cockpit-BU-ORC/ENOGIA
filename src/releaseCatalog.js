@@ -1598,4 +1598,7 @@ export const RELEASE_CATALOG = [
   { v: "521", t: "Ajouter des widgets ne fige plus la page", items: [
     ["Galerie des widgets fluide", "Ajouter des widgets ne fige plus la page."],
   ] },
+  { v: "522", t: "Planificateur plus clair, Nouveaux PJ multi-ORC, carte des PJ", items: [
+    ["Planificateur et carte", "Nouveaux PJ multi-ORC placés dans l'ordo, informations de la tâche, barre calme ; carte des PJ sur l'accueil."],
+  ] },
 ];

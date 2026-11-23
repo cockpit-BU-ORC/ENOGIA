@@ -4,7 +4,7 @@ import { T, btn, inkOn } from "../theme";
 import { guessGamme } from "../parsers";
 import {
   STEPS, splitKey, makeCalendar, schedule, planToRows, diffRows, initPlanFromRows,
-  addPj, initBlankPlan, setStep, rulesOf, summarizeChanges, diffPlans, DEFAULT_CAP, releasePins, setCap, setRules, loadModel, levelPlan, fitDurations, hasLevel, clearLevel, sortPjsByStart, capWeek, fillMissingHours, refreshPlanFromRows, setCapWeek, newPjPlan, addPhaseTask, splitBenches, stepKeysOf, stepLabel, PHASES,
+  initBlankPlan, setStep, rulesOf, summarizeChanges, diffPlans, DEFAULT_CAP, releasePins, setCap, setRules, loadModel, levelPlan, fitDurations, hasLevel, clearLevel, sortPjsByStart, capWeek, fillMissingHours, refreshPlanFromRows, setCapWeek, addPhaseTask, splitBenches, stepKeysOf, stepLabel, PHASES,
 } from "./engine";
 import { PlannerGantt, fmtIso, makeTimeline, leftWidthWith, STEP_COLOR, ZOOM_PX, PX_MIN, PX_MAX } from "./PlannerGantt";
 import { LABEL_W as LANE_LABEL_W } from "./PlannerLanes";
@@ -18,6 +18,8 @@ import { PlannerLoad } from "./PlannerLoad";
 import { PlannerLanes } from "./PlannerLanes";
 import { PlannerChanges } from "./PlannerChanges";
 import { Pop, MenuItem } from "./PlannerMenu";
+import { NewPjsDialog } from "./NewPjs";
+import { PlannerInspector } from "./PlannerInspector";
 import { askConfirm } from "../confirm";
 import { tableTh } from "../components/SharedUI"; // v461 : en-têtes communs
 import { AF } from "../autoFocusOk";
@@ -58,6 +60,27 @@ const pgCss = () => `
 .pg-root .pg-tb:disabled{opacity:.45;cursor:default}
 .pg-root .pg-tb[aria-pressed=true]{background:${T.ink900};color:${T.card};border-color:${T.ink900}}
 .pg-root .pg-split:hover,.pg-root .pg-split:focus-visible{background:linear-gradient(90deg,transparent 3px,${T.teal500} 3px,${T.teal500} 6px,transparent 6px);outline:none}
+/* v523 (unslop + apple-design) : barre calme — pilules sans contour, une ombre douce, poids 500 ; l'état pressé = encre pleine ;
+   en-tête : titre, état du brouillon ; à droite du Gantt, les informations de la tâche */
+.pg-root .pg-tb{border:none;box-shadow:${T.shadowCard};border-radius:999px;padding:0 12px;min-height:32px;font-size:13px;font-weight:500;color:${T.ink700};transition:transform 100ms ease-out,background 120ms}
+.pg-root .pg-tb:active:not(:disabled){transform:scale(.97)}
+.pg-root .pg-tb[aria-pressed=true]{background:${T.ink900};color:${T.card}}
+.pg-root .pg-tb:hover:not(:disabled):not([aria-pressed=true]){background:${T.surfaceAlt}}
+.pg-root .pg-ic{width:32px;padding:0;display:inline-grid;place-items:center;font-size:15px}
+.pg-root [role=group]{background:${T.card};border-radius:999px;padding:3px;box-shadow:${T.shadowCard};gap:2px}
+.pg-root [role=group] > .pg-tb{border-radius:999px!important;box-shadow:none;background:transparent;min-height:26px;margin-left:0!important}
+.pg-root [role=group] > .pg-tb[aria-pressed=true]{background:${T.ink900};color:${T.card}}
+.pg-root .pg-head{gap:12px;margin-bottom:10px}
+.pg-root .pg-title{margin:0;font-family:${T.fontDisplay};font-weight:600;font-size:22px;letter-spacing:-.01em;color:${T.ink900}}
+.pg-root .pg-draft{border:none;cursor:pointer;height:26px;padding:0 10px;border-radius:999px;font:inherit;font-size:12px;font-weight:600;background:${T.emerald100};color:${T.emerald600}}
+.pg-root .pg-draft[data-on]{background:${T.amber100};color:${T.amber600}}
+.pg-root .pg-draft:focus-visible{outline:2px solid ${T.accentInk};outline-offset:2px}
+.pg-ins{position:sticky;top:8px;max-height:calc(100dvh - 120px);overflow:auto;background:${T.card};border-radius:16px;box-shadow:${T.shadowCard};padding:14px;display:flex;flex-direction:column;gap:12px;font-size:13px;color:${T.ink900}}
+.pg-ins-h{margin:0;font-family:${T.fontDisplay};font-weight:600;font-size:18px;letter-spacing:-.01em}
+.pg-ins-g{display:flex;flex-direction:column;gap:6px}.pg-ins-g > b{font-size:12px;color:${T.ink500};font-weight:500}
+.pg-ins-in{height:32px;border-radius:9px;border:1px solid ${T.fieldLine};background:${T.card};color:${T.ink900};padding:0 8px;font:inherit;font-size:13px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums}
+.pg-ins-in:focus{outline:none;border-color:${T.accentInk}}
+@media (prefers-reduced-motion: reduce){.pg-root .pg-tb{transition:none}}
 `;
 
 // v287 (audit par skill) : fenêtre commune du planificateur déclarée comme les autres fenêtres du site — aria-modal sur le fond
@@ -135,57 +158,6 @@ function TemplatesDialog({ plan, rows, started, onClose, onApply }) {
 // ── v211 (demandé : « comment rajouter des tâches ? pourquoi je ne peux pas rajouter de PJ ? un nouveau PJ garde des tâches
 // initiales associées à la production, aux tests ou au packing, avec une ressource atelier ou testeur ») ───────────────────
 const RES_OPTS = (testers, phase) => [...(phase === "tests" ? [] : [["atelier", "Atelier"]]), ["testeur", "Testeur (à désigner)"], ...testers.map(t => [t.id, t.name])];
-function NewPjDialog({ plan, rows, cal, testers, onClose, onApply }) {
-  const known = (rows || []).filter(r => r && r.pj && !plan.pjs.some(p => p.pj === r.pj));
-  const gammes = [...new Set([...(rows || []).map(r => r && r.gamme).filter(Boolean), ...Object.keys(plan.templates || {})])].sort();
-  const [f, setF] = useState({ pj: "", nomProjet: "", gamme: "", start: "", banc: 1, tester: "testeur", durs: { production: 15, tests: 3, finProd: 5 }, works: { production: "", finProd: "" } });
-  const [extra, setExtra] = useState([]); const [err, setErr] = useState("");
-  const set = patch => setF(x => ({ ...x, ...patch }));
-  const fromRow = known.find(r => String(r.pj).toUpperCase() === f.pj.trim().toUpperCase());
-  const pickGamme = g => { const t = (plan.templates || {})[g]; set({ gamme: g, ...(t ? { durs: { production: (t.production && t.production.dur) || 15, tests: (t.tests && t.tests.dur) || 3, finProd: (t.finProd && t.finProd.dur) || 5 }, works: { production: t.production && t.production.work != null ? t.production.work : "", finProd: t.finProd && t.finProd.work != null ? t.finProd.work : "" } } : {}) }); };
-  const ok = () => {
-    const code = f.pj.trim().toUpperCase(); if (!code) { setErr("Saisissez le n° du PJ."); return; } if (plan.pjs.some(p => p.pj === code)) { setErr(code + " est déjà dans le plan."); return; }
-    if (fromRow) { onApply(addPj(plan, fromRow.pj, fromRow, cal), fromRow.pj); onClose(); return; }
-    if (!f.start) { setErr("Choisissez la date d'arrivée."); return; }
-    const W = { production: f.works.production === "" ? null : Number(f.works.production), finProd: f.works.finProd === "" ? null : Number(f.works.finProd) };
-    onApply(newPjPlan(plan, cal, { pj: code, nomProjet: f.nomProjet.trim() || null, gamme: f.gamme || null, start: f.start, banc: f.banc, tester: f.tester, durs: f.durs, works: { production: W.production == null ? undefined : W.production, finProd: W.finProd == null ? undefined : W.finProd }, extra }), code); onClose();
-  };
-  const L = { display: "flex", flexDirection: "column", gap: 4, fontSize: 13, fontWeight: 500, color: T.ink700 };
-  const num = (v, on, label) => <input type="number" min={0} value={v} onChange={e => on(e.target.value)} aria-label={label} className="pg-in" style={{ ...INP, width: 70 }} />;
-  return (<Modal title="Nouveau PJ" onClose={onClose} width={760}>
-    <div style={{ fontSize: 13, color: T.ink500, lineHeight: 1.5, marginBottom: 12 }}>Un PJ du planning reprend ses dates. Un nouveau PJ reçoit ses tâches : Arrivée → Production → Tests → Packing → Départ, enchaînées, avec leurs ressources ; les durées viennent du modèle de sa gamme.</div>
-    <datalist id="np-known">{known.map(r => <option key={r.pj} value={r.pj}>{r.nomProjet || ""}</option>)}</datalist>
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10 }}>
-      <label style={L}>N° du PJ<input list="np-known" value={f.pj} onChange={e => { set({ pj: e.target.value }); setErr(""); }} placeholder="PJ512" className="pg-in" style={{ ...INP, fontFamily: T.fontMono }} /></label>
-      {!fromRow && <label style={L}>Projet<input value={f.nomProjet} onChange={e => set({ nomProjet: e.target.value })} placeholder="Client / site" className="pg-in" style={{ ...INP }} /></label>}
-      {!fromRow && <label style={L}>Gamme<select value={f.gamme} onChange={e => pickGamme(e.target.value)} className="pg-in" style={{ ...INP }}><option value="">—</option>{gammes.map(g => <option key={g} value={g}>{g}</option>)}</select></label>}
-      {!fromRow && <label style={L}>Arrivée<input type="date" value={f.start} onChange={e => { set({ start: e.target.value }); setErr(""); }} className="pg-in" style={{ ...INP }} /></label>}
-    </div>
-    {fromRow ? <div style={{ marginTop: 12, fontSize: 13, color: T.emerald600, fontWeight: 500 }}>{fromRow.pj} est dans le planning : ses dates et ses heures sont reprises.</div> : <>
-      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 14, fontSize: 13 }}>
-        <thead><tr>{["Tâche", "Durée (j ouvrés)", "Heures", "Ressource"].map(h => <th key={h} style={{ ...tableTh(), padding: "6px 6px" }}>{h}</th>)}</tr></thead>
-        <tbody>
-          <tr><td style={{ padding: 6, fontWeight: 600 }}>Production</td><td>{num(f.durs.production, v => set({ durs: { ...f.durs, production: v } }), "Durée production")}</td><td>{num(f.works.production, v => set({ works: { ...f.works, production: v } }), "Heures production")}</td><td style={{ color: T.ink500 }}>Atelier</td></tr>
-          <tr><td style={{ padding: 6, fontWeight: 600 }}>Tests</td><td>{num(f.durs.tests, v => set({ durs: { ...f.durs, tests: v } }), "Durée tests")}</td><td />
-            <td style={{ display: "flex", gap: 6, padding: "4px 0" }}><select value={f.banc} onChange={e => set({ banc: Number(e.target.value) })} aria-label="Banc" className="pg-in" style={{ ...INP }}><option value={1}>Banc 1</option><option value={2}>Banc 2</option></select>
-              <select value={f.tester} onChange={e => set({ tester: e.target.value })} aria-label="Testeur" className="pg-in" style={{ ...INP }}>{RES_OPTS(testers, "tests").map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td></tr>
-          <tr><td style={{ padding: 6, fontWeight: 600 }}>Packing</td><td>{num(f.durs.finProd, v => set({ durs: { ...f.durs, finProd: v } }), "Durée packing")}</td><td>{num(f.works.finProd, v => set({ works: { ...f.works, finProd: v } }), "Heures packing")}</td><td style={{ color: T.ink500 }}>Atelier</td></tr>
-          {extra.map((x, i) => <tr key={i}>
-            <td style={{ padding: "4px 0", display: "flex", gap: 6 }}><input value={x.name} onChange={e => setExtra(l => l.map((y, j) => j === i ? { ...y, name: e.target.value } : y))} placeholder="Nom de la tâche" aria-label="Nom de la tâche" className="pg-in" style={{ ...INP, flex: 1 }} />
-              <select value={x.phase} onChange={e => setExtra(l => l.map((y, j) => j === i ? { ...y, phase: e.target.value, res: e.target.value === "tests" ? "testeur" : "atelier" } : y))} aria-label="Phase" className="pg-in" style={{ ...INP }}>{PHASES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td>
-            <td>{num(x.dur, v => setExtra(l => l.map((y, j) => j === i ? { ...y, dur: v } : y)), "Durée")}</td>
-            <td>{num(x.work, v => setExtra(l => l.map((y, j) => j === i ? { ...y, work: v } : y)), "Heures")}</td>
-            <td style={{ display: "flex", gap: 6, padding: "4px 0" }}><select value={x.res} onChange={e => setExtra(l => l.map((y, j) => j === i ? { ...y, res: e.target.value } : y))} aria-label="Ressource" className="pg-in" style={{ ...INP }}>{RES_OPTS(testers, x.phase).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-              <button type="button" onClick={() => setExtra(l => l.filter((_, j) => j !== i))} aria-label="Retirer cette tâche" style={{ ...BTN, padding: "4px 8px" }}>×</button></td>
-          </tr>)}
-        </tbody>
-      </table>
-      <button type="button" onClick={() => setExtra(l => [...l, { name: "", phase: "production", dur: 2, work: "", res: "atelier" }])} style={{ ...BTN, marginTop: 8 }}>＋ Tâche supplémentaire</button>
-    </>}
-    {err && <div role="alert" style={{ color: T.red500, fontWeight: 500, fontSize: 13, marginTop: 10 }}>{err}</div>}
-    <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}><button style={{ ...BTN }} onClick={onClose}>Annuler</button><button style={{ ...BTN_P }} onClick={ok}>Ajouter le PJ</button></div>
-  </Modal>);
-}
 function TaskDialog({ plan, pj, after, testers, onClose, onApply }) {
   const p = plan.pjs.find(x => x.pj === pj); const keys = p ? stepKeysOf(p) : [];
   const [f, setF] = useState({ name: "", phase: "production", dur: 2, work: "", res: "atelier", after: after && keys.includes(after) ? after : (keys.includes("production") ? "production" : keys[keys.length - 1] || "") });
@@ -490,7 +462,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     if (onPendingApplied) onPendingApplied(keys).catch(e => console.warn(e));
   }, [plan, pendingDeparts]); // eslint-disable-line react-hooks/exhaustive-deps
   // premier affichage : tout déplié si le plan est petit
-  useEffect(() => { if (plan && plan.v === 2 && !expInit.current) { expInit.current = true; if (plan.pjs.length <= 12) setExp(new Set(plan.pjs.map(p => p.pj))); } }, [plan]);
+  useEffect(() => { if (plan && plan.v === 2 && !expInit.current) { expInit.current = true; if (plan.pjs.length <= 3) setExp( /* v523 : une ligne par PJ (les tâches s'ouvrent ▸) */ new Set(plan.pjs.map(p => p.pj))); } }, [plan]);
 
   const live = preview || (proposal && proposal.plan) || plan;
   const sched = useMemo(() => live && live.v === 2 ? schedule(live, cal) : { nodes: {}, cycle: null }, [live, cal]);
@@ -631,32 +603,29 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     <datalist id="plan-add">{rowsNotInPlan.map(r => <option key={r.pj} value={r.pj} />)}</datalist>
     {/* v283 (audit apple-design, lot 2, maquette validée) : une ligne d'état (titre, statut, légende, Publier) et une seule ligne d'outils ;
         les réglages d'affichage et les outils rares passent dans deux menus ancrés « Affichage » et « Outils ». */}
-    <div className="pg-bar1">
-      <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 14, color: T.ink900, marginRight: 4 }}>Planification</div>
-      <span style={{ fontSize: 12, color: T.ink500 }}>{plan.pjs.length} PJ · {nLinks} lien{nLinks > 1 ? "s" : ""}</span>
-      {nEst + nNoH > 0 && <span title="La charge vient des heures atelier du planning. Sans heures, un PJ reprend le modèle de sa gamme ou la moyenne des PJ de la même gamme." style={{ fontSize: 12, color: T.amber600 }}>{nEst ? nEst + " PJ aux heures estimées" : ""}{nEst && nNoH ? " · " : ""}{nNoH ? nNoH + " PJ sans heures (hors charge)" : ""}</span>}
-      <span role="button" tabIndex={0} onClick={() => { setRefId("pub"); setUi({ view: "changes" }); }} onKeyDown={e => { if (e.key === "Enter") { setRefId("pub"); setUi({ view: "changes" }); } }} title="Voir la synthèse des modifications" style={{ cursor: "pointer", borderRadius: 999, padding: "1px 8px", fontSize: 12, fontWeight: 500, background: changes.length ? T.amber100 : T.emerald100, color: changes.length ? T.amber600 : T.emerald600 }}>{changes.length ? changes.length + " modification" + (changes.length > 1 ? "s" : "") + " non publiée" + (changes.length > 1 ? "s" : "") : "À jour avec le planning actuel"}</span>
+    {/* v523 (prototype v523-planificateur.html, « GO », unslop + apple-design) : en-tête = où en est le brouillon et la seule action qui engage (Publier) */}
+    <div className="pg-bar1 pg-head">
+      <h2 className="pg-title">Planificateur</h2>
+      <button type="button" className="pg-draft" data-on={changes.length ? "1" : undefined} onClick={() => { setRefId("pub"); setUi({ view: "changes" }); }} title="Voir les changements du brouillon">{changes.length ? "Brouillon · " + changes.length + " changement" + (changes.length > 1 ? "s" : "") + " non publié" + (changes.length > 1 ? "s" : "") : "À jour avec le planning publié"}</button>
+      <span style={{ fontSize: 12, color: T.ink500 }}>{plan.pjs.length} PJ · {nLinks} lien{nLinks > 1 ? "s" : ""}{nEst + nNoH > 0 ? " · " + (nEst ? nEst + " aux heures estimées" : "") + (nEst && nNoH ? ", " : "") + (nNoH ? nNoH + " sans heures" : "") : ""}</span>
       <span style={{ fontSize: 12, color: T.ink500 }} aria-live="polite">{saveSt}</span>
       <span style={{ flex: 1 }} />
-      <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", fontSize: 12, color: T.ink500, alignItems: "center" }}>
-        {[["arrivee", "Arrivée", 1], ["production", "Production"], ["tests", "Tests"], ["finProd", "Packing"], ["depart", "Départ", 1]].map(([k, l, ms]) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><span style={{ width: ms ? 9 : 16, height: 9, background: STEP_COLOR[k], transform: ms ? "rotate(45deg)" : "none", borderRadius: 4, display: "inline-block" }} />{l}</span>)}
-        <span><span style={{ color: T.ink500 }}>→</span> lien</span>
-      </span>
-      {!ui.lock && <button className="pg-tb" style={{...btn("pri","sm")}} onClick={() => setDlg("publish")}>Publier</button>}
+      {!ui.lock && <>
+        <button className="pg-tb pg-ic" disabled={!undo.length} onClick={doUndo} aria-label="Annuler la dernière modification" title={undo.length ? "Annuler (Ctrl + Z)" : "Rien à annuler"}>↶</button>
+        <button className="pg-tb pg-ic" disabled={!redo.length} onClick={doRedo} aria-label="Rétablir" title={redo.length ? "Rétablir (Ctrl + Y)" : "Rien à rétablir"}>↷</button>
+        <button className="pg-tb" onClick={() => { setRefId("pub"); setUi({ view: "changes" }); }}>Voir les changements</button>
+        <button className="pg-tb" style={{ ...btn("pri", "sm") }} onClick={() => setDlg("publish")}>Publier</button>
+      </>}
       {ui.lock && <button className="pg-tb" aria-pressed onClick={() => setUi({ lock: false })} title="Quitter la lecture seule">Lecture seule · quitter</button>}
     </div>
-    <div className="pg-bar1" role="toolbar" aria-label="Outils du planificateur" style={{ marginBottom: 6, flexWrap: "wrap", rowGap: 4 }}>
-      {!ui.lock && <>
-        <button className="pg-tb" disabled={!undo.length} onClick={doUndo} aria-label="Annuler la dernière modification" title="Annuler (Ctrl + Z)">↶</button>
-        <button className="pg-tb" disabled={!redo.length} onClick={doRedo} aria-label="Rétablir" title="Rétablir">↷</button>
-        <span aria-hidden="true" style={{ width: 1, height: 18, background: T.line, margin: "0 2px", flexShrink: 0 }} />
-      </>}
+    <div className="pg-bar1" role="toolbar" aria-label="Outils du planificateur" style={{ marginBottom: 8, flexWrap: "wrap", rowGap: 6 }}>
       <div role="group" aria-label="Vue" style={{ display: "inline-flex" }}>
-        {[["list", "Liste"], ["both", "Liste + Gantt"], ["gantt", "Gantt"], ["lanes", "Couloirs"], ["changes", "Modifications"]].map(([k, l], i, arr) => <button key={k} className="pg-tb" aria-pressed={ui.view === k} onClick={() => setUi({ view: k })} style={{ borderRadius: i === 0 ? "6px 0 0 6px" : i === arr.length - 1 ? "0 8px 8px 0" : 0, marginLeft: i ? -1 : 0 }}>{l}{k === "changes" && nTouched > 0 && <span style={{ marginLeft: 6, background: ui.view === k ? "rgba(255,255,255,.25)" : T.amber100, color: ui.view === k ? T.onFill : T.amber600, borderRadius: 999, padding: "0 7px", fontSize: 12 }}>{nTouched}</span>}</button>)}
+        {[["both", "Gantt"], ["lanes", "Couloirs"], ["list", "Liste"]].map(([k, l], i, arr) => <button key={k} className="pg-tb" aria-pressed={ui.view === k} onClick={() => setUi({ view: k })} style={{ borderRadius: i === 0 ? "6px 0 0 6px" : i === arr.length - 1 ? "0 8px 8px 0" : 0, marginLeft: i ? -1 : 0 }}>{l}{k === "changes" && nTouched > 0 && <span style={{ marginLeft: 6, background: ui.view === k ? "rgba(255,255,255,.25)" : T.amber100, color: ui.view === k ? T.onFill : T.amber600, borderRadius: 999, padding: "0 7px", fontSize: 12 }}>{nTouched}</span>}</button>)}
       </div>
       <button className="pg-tb" onClick={() => setDlg("bench")} title="Attribuer les 2 bancs d'essai (une seule machine par banc à la fois)">Bancs d'essai{conflicts.length ? <span style={{ color: T.red500 }}> ⚠ {conflicts.length}</span> : null}</button>
       <span aria-hidden="true" style={{ width: 1, height: 18, background: T.line, margin: "0 2px", flexShrink: 0 }} />
       <button className="pg-tb" disabled={noT} onClick={goToday}>Aujourd'hui</button>
+      <button className="pg-tb" disabled={noT} onClick={() => setExp(x => x.size ? new Set() : new Set(plan.pjs.map(p => p.pj)))}>{exp.size ? "Tout replier" : "Tout déplier"}</button>
       <div role="group" aria-label="Zoom" style={{ display: "inline-flex", gap: 0 }}>
         <button className="pg-tb" disabled={noT || tl.px <= PX_MIN} onClick={() => zoomFn.current(1 / 1.4)} aria-label="Dézoomer" title="Dézoomer (Ctrl + molette)" style={{ borderRadius: "6px 0 0 6px" }}>−</button>
         {[["day", "Jour"], ["week", "Sem."], ["month", "Mois"]].map(([k, l]) => <button key={k} className="pg-tb" disabled={noT} aria-pressed={(!ui.px && ui.zoom === k) || ui.px === ZOOM_PX[k]} onClick={() => setUi({ zoom: k, px: null })} style={{ borderRadius: 0, marginLeft: -1 }}>{l}</button>)}
@@ -687,6 +656,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
       {!ui.lock && <Pop width={300} align="left" trigger={(o, t) => <button className="pg-tb" aria-haspopup="menu" aria-expanded={o} onClick={t}>Outils ▾</button>}>
         {close => (<>
           <MenuItem onClick={async () => { close(); if (await askConfirm({ title: "Reprendre toutes les dates du planning actuel ?", message: (rows || []).length + " PJ. Le plan en cours est remplacé ; la capacité et les modèles par gamme sont gardés. Annuler (Ctrl+Z) reste possible.", confirmLabel: "Reprendre les dates" })) { const np = refreshPlanFromRows(plan, rows || [], cal); setSel(null); apply(np); setNotice({ tone: "warn", text: "Plan recréé depuis le planning actuel : " + np.pjs.length + " PJ, dates reprises telles quelles." }); } }}>Reprendre les dates du planning<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Recrée le plan avec les dates actuelles (capacité et modèles gardés)</div></MenuItem>
+          <MenuItem disabled={!selPj} onClick={() => { close(); setTaskPj(null); setDlg("task"); }}>Tâche{selPj ? " dans " + selPj.pj : ""}…<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>{selPj ? "Ajoutée au PJ sélectionné" : "Sélectionnez d'abord un PJ"}</div></MenuItem>
           <MenuItem onClick={() => { close(); setDlg("templates"); }}>Modèles par gamme…<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Durées et heures habituelles par gamme</div></MenuItem>
           <MenuItem onClick={() => { close(); setDlg("history"); }}>Historique des publications</MenuItem>
           <div style={{ borderTop: "1px solid " + T.line, margin: "6px 0" }} />
@@ -704,12 +674,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
         </Pop>}
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ…" aria-label="Rechercher un PJ" className="pg-in" style={{ ...INP, width: 140, flexShrink: 0 }} />
       <span style={{ flex: 1 }} />
-      {!ui.lock && <Pop width={240} align="right" trigger={(o, t) => <button className="pg-tb" aria-haspopup="menu" aria-expanded={o} disabled={!!proposal} onClick={t}>＋ Ajouter ▾</button>}>
-        {close => (<>
-          <MenuItem onClick={() => { close(); setDlg("newpj"); }}>Nouveau PJ<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Avec ses tâches et ses ressources</div></MenuItem>
-          <MenuItem disabled={!selPj} onClick={() => { close(); setTaskPj(null); setDlg("task"); }}>Tâche{selPj ? " à " + selPj.pj : ""}<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>{selPj ? "Ajoutée au PJ sélectionné" : "Sélectionnez d'abord un PJ"}</div></MenuItem>
-        </>)}
-      </Pop>}
+      {!ui.lock && <button className="pg-tb" style={{ ...btn("pri", "sm") }} disabled={!!proposal} title={proposal ? "Terminez d'abord l'aperçu en cours" : undefined} onClick={() => setDlg("newpj")}>＋ Nouveaux PJ</button>}
     </div>
 
     {load && load.tooDense.length > 0 && !proposal && !ui.lock && <Banner tone="warn">
@@ -735,15 +700,15 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     {ui.view === "changes" && chg && <div style={{ ...CARD, overflow: "hidden" }}>
       <PlannerChanges summary={chg.summary} planDiff={chg.planDiff || []} hasDetail={!!chg.planDiff} refs={chg.refs} refId={chg.id} setRefId={setRefId} refLabel={chg.label} loadingRefs={hist === null} q={q} onOpenPj={openPj} />
     </div>}
-    {ui.view !== "changes" && (ui.view !== "lanes" || ui.lanesTable) && <div style={{ ...CARD, overflow: "clip" }}>
+    {ui.view !== "changes" && (ui.view !== "lanes" || ui.lanesTable) && <div style={{ display: "grid", gridTemplateColumns: selPj && ui.view !== "lanes" ? "minmax(0,1fr) 300px" : "minmax(0,1fr)", gap: 10, alignItems: "start" }}><div style={{ ...CARD, overflow: "clip", minWidth: 0 }}>
       <PlannerGantt listW={listW} onListW={w => setUi({ listW: w })} testers={testers} onInfo={t => setNotice({ tone: "ok", text: t })} rowH={ui.rowH || 32} onAddTask={pj => { setSel({ pj, step: null }); setTaskPj(pj); setDlg("task"); }} plan={live} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} tl={tl} pjs={pjsShown} sel={selPj} setSel={setSel} expanded={exp} toggleExp={toggleExp}
         showLinks={ui.links} view={ui.view} readOnly={ro} onPreview={setPreview} onCommit={onCommit} onError={onError} onReorder={reorder} scrollRef={gref} onScrollX={setScrollX} showPrio={!ui.hidePrio} showSn={!ui.hideSn} maxH={ui.loadHide ? 150 : ui.loadFold !== false ? 200 : ui.loadSmall ? 260 : 360} />
       {ui.view !== "lanes" && loadEl}
-    </div>}
+    </div>{selPj && ui.view !== "lanes" && <PlannerInspector plan={plan} sched={sched} sel={selPj} readOnly={ro} apply={apply} onClose={() => setSel(null)} onAddTask={pj => { setTaskPj(pj); setDlg("task"); }} />}</div>}
     {ui.view !== "changes" && <div style={{ fontSize: 12, color: T.ink500, marginTop: 4, lineHeight: 1.5 }}>
       Ctrl + molette pour zoomer · tirez d'un rond à une autre tâche pour la lier · cliquez une date, une durée, un travail ou un prédécesseur pour la modifier (Entrée valide, Échap annule) · glissez une barre pour la déplacer, sa poignée pour changer la durée · glissez ⋮⋮ pour changer la priorité d'un PJ · prédécesseurs : numéros de ligne, <b>2 ; 7SS+3j</b> (FS par défaut, SS, FF, SF, décalage en jours ouvrés).
     </div>}
-    {dlg === "newpj" && <NewPjDialog plan={plan} rows={rows} cal={cal} testers={testers || []} onClose={() => setDlg(null)} onApply={(np, pj) => { apply(np); setSel({ pj, step: null }); toggleExp(pj, true); setNotice({ tone: "ok", text: pj + " ajouté au plan avec ses tâches." }); }} />}
+    {dlg === "newpj" && <NewPjsDialog plan={plan} rows={rows} cal={cal} onClose={() => setDlg(null)} onApply={(np, pj, codes) => { apply(np); setSel({ pj, step: null }); (codes || [pj]).forEach(c => toggleExp(c, true)); setNotice({ tone: "ok", text: (codes && codes.length > 1 ? codes.join(", ") + " ajoutés" : pj + " ajouté") + " au plan avec leurs tâches." }); }} />}
     {dlg === "task" && (selPj || taskPj) && <TaskDialog plan={plan} pj={taskPj || selPj.pj} after={selPj && selPj.pj === (taskPj || selPj.pj) ? selPj.step : null} testers={testers || []} onClose={() => { setDlg(null); setTaskPj(null); }} onApply={(np, key) => { const pj = taskPj || selPj.pj; apply(np); toggleExp(pj, true); setSel({ pj, step: key ? key.split("|").pop() : null }); setTaskPj(null); }} />}
     {dlg === "level" && <LevelDialog plan={plan} onClose={() => setDlg(null)} onGo={o => { setDlg(null); startProposal("level", o); }} />}
     {dlg === "bench" && <BenchDialog plan={plan} sched={sched} cal={cal} hide={slotSet} skip={benchSkip} readOnly={ro} onClose={() => setDlg(null)} onApply={(np, msg) => { apply(np); if (msg) setNotice({ tone: "ok", text: msg }); }} />}

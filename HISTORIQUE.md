@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V516** : **phrase du jour** pour tous les postes (`roleLead` direction / moi) à la place du grand « Bonjour » et des pastilles ; **véhicules** redessinés (`TransportGlyph`, silhouettes Material) ; **menu en icônes seules retiré** (ne pas le remettre).
 - **V515** : **verre un peu partout** — menu épinglé plus transparent (`--nav-glass-pin`), barre du haut, fenêtres et menus (`glassPanel()` dans leur style) ; transports embellis (véhicule à reflet, icônes du résumé).
 - **V514** : pastille **RAI cliquable** (Liste et fiche → `openPage("rai", pj)`) ; **menu épinglé en verre** (`e-nav-pinned`) et « Icônes seules » toujours proposé ; **fiche d'un PJ en verre** (`glassPanel`, voile léger flouté) ; ligne choisie de la Liste en fond doux.
 - **V513** : **Apparence** réparée (panneau en portail : le menu en verre le coupait) ; bouton « Détacher » en icône seule dans le menu compact ; **fenêtres et menus** portent leur forme dans leur style (rayon 20 / 16, sans contour) — règles CSS V505 / V506 retirées. Une nouvelle fenêtre : rayon 20, sans contour, dans son style ; un panneau ouvert depuis le menu passe par un portail.

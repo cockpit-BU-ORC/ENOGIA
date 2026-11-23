@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v522",
+    date: "2026-11-23",
+    title: "V522 : Planificateur plus clair, Nouveaux PJ multi-ORC, carte des PJ",
+    items: [
+      { t: "Planificateur", d: "« ＋ Nouveaux PJ » : un projet et autant d'ORC que voulu, chacun avec sa gamme et son banc ; placés derrière le dernier PJ de l'ordo, après un PJ choisi ou à une date, à la suite ou en même temps. Les dates de chaque machine et les départs qui bougent se voient avant d'ajouter." },
+      { t: "Planificateur", d: "En-tête plus clair : l'état du brouillon (« 3 changements non publiés », un clic pour les voir), Annuler / Rétablir et Publier. Barre d'outils en pilules : Gantt, Couloirs, Liste, zoom, Tout déplier. Les PJ s'affichent sur une ligne, les tâches s'ouvrent au clic." },
+      { t: "Planificateur", d: "Les informations de la tâche choisie s'ouvrent à droite du Gantt, comme dans MS Project : dates, durée, travail, « commencer au plus tôt le », liens (FS / SS / FF / SF et décalage) et ressource." },
+      { t: "Accueil", d: "Nouveau widget « Carte des PJ » : les machines en cours sur une carte du monde, un point par PJ à la couleur de son état, qui respire doucement ; un clic ouvre la fiche. Le chef de projet y voit ses PJ." },
+    ],
+  },
+  {
     id: "2026-11-v521",
     date: "2026-11-23",
     title: "V521 : Ajouter des widgets ne fige plus la page",
