@@ -1,6 +1,7 @@
 // v321 (revue, point 7) : les pages de la galerie ?demo et du test des pages — chaque entrée rend une page avec les données d'exemple.
 // Ajouter ici toute nouvelle page (une ligne) : elle est alors vérifiée à chaque série de tests et visible dans la galerie.
 import { setPjEtats } from "../pjEtat";
+import { notify } from "../components/SharedUI"; // v515 : la galerie dit où mène un bouton
 import { DEMO_META } from "./demoData"; // v443 (audit, G4)
 import { demandesFor } from "../demandes";
 import React, { useState, useEffect, useMemo } from "react";
@@ -115,7 +116,7 @@ const DEMO_CHANGES = (() => { const after = DEMO_ROWS.map((r, i) => (i < 3 ? { .
 const Modifs = () => <ChangesView entries={DEMO_CHANGES} onOpenPj={no} />;
 function Acces() { const [sub, setSub] = useState("people"); return <AccessPage profiles={{ byEmail: {} }} saveProfiles={yes} accessDoc={{ on: false, roles: [], levels: {} }} saveAccess={yes} people={DEMO_PEOPLE} ownerEmails={[DEMO_ME.email]} sub={sub} onSub={setSub} onPeople={no} />; }
 // la fiche d'un PJ (pop-up commun à la Liste, au Gantt, au Calendrier et à l'accueil)
-function FichePj() { const [pj, setPj] = useState("PJ903-2"); return <PjDialogCtx.Provider value={{ testsDoc: DEMO_TESTS, turbineDoc: null, prodDoc: DEMO_PROD, rows: DEMO_ROWS, setDepart: yes, savDoc: DEMO_SAV, demDoc: DEMO_SAV_DEM, openPage: no, testsOk: true }}>
+function FichePj() { const [pj, setPj] = useState("PJ903-2"); return <PjDialogCtx.Provider value={{ testsDoc: DEMO_TESTS, turbineDoc: null, prodDoc: DEMO_PROD, rows: DEMO_ROWS, setDepart: yes, savDoc: DEMO_SAV, demDoc: DEMO_SAV_DEM, openPage: (v, x) => notify("Galerie : dans le site, ce bouton ouvre « " + (v === "rai" ? "la RAI de " + x : v) + " »", "info"), /* v515 : la galerie dit où mène le bouton */ testsOk: true }}>
   {pj ? <PjDialog pj={pj} data={DEMO_ROWS} df="date" onClose={() => setPj(null)} {...common} resolveComment={yes} /> : <button type="button" onClick={() => setPj("PJ903-2")}>Rouvrir la fiche</button>}</PjDialogCtx.Provider>; }
 // v419 : une fiche machine, un fournisseur à 5 j ouvrés de transport, une PO à temps et une en retard (vue Gantt : commande puis transport)
 const DEMO_ACHATS_G = { fournisseurs: { fr1: { id: "fr1", nom: "Fournisseur A", ltJ: 30, ltTransportJ: 5 } },

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { T, FZ, THEMES, THEME_IDS } from "../theme";
+import { glassPanel, T, FZ, THEMES, THEME_IDS } from "../theme";
 import { NavIcon, closeAllMenus, useCloseOnSignal } from "./SharedUI";
 import { useDetailMode } from "../detailMode";
 
@@ -25,7 +25,7 @@ export function ThemePicker({ withLabel, hoverBg, ink, themeId, onPick, density 
   return (<div ref={ref} style={{ position: "relative", marginTop: 4, width: withLabel ? "100%" : undefined }}>
     <button onClick={toggle} title="Apparence : thème, mode clair / sombre, densité, présentation" aria-label="Apparence : thème, mode clair ou sombre, densité, présentation" aria-expanded={open} aria-haspopup="dialog" className={withLabel ? "enogia-nav-btn e-hov" : undefined} style={{ width: withLabel ? "100%" : 40, height: 36, borderRadius: 12, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: withLabel ? "flex-start" : "center", gap: 12, padding: withLabel ? "0 12px" : 0, fontFamily: T.font, fontSize: FZ.sm, fontWeight: 500, whiteSpace: "nowrap", background: open ? T.teal100 : "transparent", color: open ? T.teal600 : (ink || T.ink300), "--e-hov-bg": hoverBg }}><NavIcon name="palette" size={18} />{withLabel && <span className="enogia-nav-lab">Apparence</span>}</button>
     {open && createPortal(<><div aria-hidden="true" onMouseDown={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 10019 }} />
-    <div role="dialog" aria-label="Affichage" className="enogia-float-in enogia-theme-pop" style={{ position: "fixed", left: pos.left, bottom: pos.bottom, zIndex: 10020, width: 262, maxHeight: "calc(100dvh - 28px)", overflowY: "auto", background: T.card, color: T.ink900, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: "12px 12px 8px", fontFamily: T.font }}>
+    <div role="dialog" aria-label="Affichage" className="enogia-float-in enogia-theme-pop" style={{ position: "fixed", left: pos.left, bottom: pos.bottom, zIndex: 10020, width: 262, maxHeight: "calc(100dvh - 28px)", overflowY: "auto", ...glassPanel(), border: "none", color: T.ink900, borderRadius: 16, boxShadow: T.shadowLg, padding: "12px 12px 8px", fontFamily: T.font }}>
       {onDarkMode && <>
         <div style={{ fontSize: FZ.sm, fontWeight: 600, marginBottom: 6 }}>Mode</div>
         <div role="radiogroup" aria-label="Mode clair ou sombre" style={{ display: "flex", gap: 4, background: T.surfaceAlt, borderRadius: 12, padding: 4, marginBottom: 12 }}>

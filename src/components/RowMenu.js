@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { T, FZ } from "../theme";
+import { glassPanel, T, FZ } from "../theme";
 import { ETAT_META, ASSIGNABLE_ETATS } from "../pjMeta";
 import { NavIcon } from "./SharedUI";
 
@@ -42,7 +42,7 @@ export function RowMenu({ pj, x, y, canSetEtat, etat, onOpen, onComment, onSetEt
   return createPortal(
     <div ref={ref} role="menu" aria-label={"Actions " + pj} className="enogia-menu"
       onContextMenu={e => e.preventDefault()}
-      style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 3000, minWidth: 220, maxWidth: 280, padding: 6, background: T.card, borderRadius: 16, boxShadow: "0 0 0 1px " + T.line + ", 0 12px 32px -8px rgba(16,24,40,.28)", fontFamily: T.font }}>
+      style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 3000, minWidth: 220, maxWidth: 280, padding: 6, ...glassPanel(), border: "none", borderRadius: 16, boxShadow: "0 0 0 1px " + T.line + ", 0 12px 32px -8px rgba(16,24,40,.28)", fontFamily: T.font }}>
       <div style={{ padding: "6px 12px 8px", fontSize: FZ.xs, fontWeight: 500, color: T.ink500, letterSpacing: ".04em" }}>{pj}</div>
       {item("sidepanel", "Ouvrir la fiche", () => { onOpen(); onClose(); })}
       {item("comments", "Commenter", () => { onComment(); onClose(); })}

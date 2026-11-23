@@ -7,7 +7,7 @@
 // Plus : « Importer des données (JSON) » (propriétaire et liste d’accès de la production, v268) pour reprendre les données de l'outil Claude de Jérémie, avec aperçu avant écriture.
 import { PlanSwitch } from "./PlanSwitch";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { T, FZF as FZ, btn as themeBtn } from "../theme";
+import { glassPanel, T, FZF as FZ, btn as themeBtn } from "../theme";
 import { ProdTurbines } from "./ProdTurbines";
 import { usePointerDnD } from "../pointerDrag";
 import { NavIcon, PageHead, PageHeadOff, chipStyle, Segmented, tileBtn } from "./SharedUI";
@@ -45,7 +45,7 @@ function SavDialog({ doc, init, rows, sav, onSave, onDelete, onClose }) {
   const unknown = alloc.filter(x => !x).length;
   const ok = v.label.trim() && v.pj;
   return (<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label={init && init.id ? "Demande de turbines " + (init.label || "") : "Nouvelle demande de turbines SAV"} style={{ background: T.card, color: T.ink900, border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(640px,100%)", maxHeight: "calc(100dvh - 32px)", overflowY: "auto", padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
+    <div role="dialog" aria-modal="true" aria-label={init && init.id ? "Demande de turbines " + (init.label || "") : "Nouvelle demande de turbines SAV"} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(640px,100%)", maxHeight: "calc(100dvh - 32px)", overflowY: "auto", padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>{init && init.id ? "Demande de turbines · " + (init.label || "SAV") : "Nouvelle demande de turbines SAV"}</div>
       <div role="radiogroup" aria-label="Statut de la demande" style={{ display: "flex", gap: 6 }}>{seg(v.statut === "hypo", () => set({ statut: "hypo" }), "Hypothétique", T.amber600)}{seg(v.statut === "conf", () => set({ statut: "conf" }), "Confirmée", T.emerald600)}</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
@@ -99,7 +99,7 @@ function ChoicePop({ anchor, title, options, value, onPick, onClose, extra }) {
     window.addEventListener("keydown", k); document.addEventListener("pointerdown", d); const b = ref.current && ref.current.querySelector("button"); if (b) b.focus({ preventScroll: true });
     return () => { window.removeEventListener("keydown", k); document.removeEventListener("pointerdown", d); }; }, [anchor, onClose]);
   const r = anchor ? anchor.getBoundingClientRect() : { left: 0, bottom: 0 };
-  return createPortal(<div ref={ref} role="dialog" aria-label={title} className="enogia-bell-peek" style={{ position: "fixed", left: Math.max(8, Math.min(r.left, window.innerWidth - 300)), top: Math.min(r.bottom + 6, window.innerHeight - 220), width: 288, zIndex: 10020, background: T.card, color: T.ink900, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 10, transformOrigin: "top left", fontFamily: T.font }}>
+  return createPortal(<div ref={ref} role="dialog" aria-label={title} className="enogia-bell-peek" style={{ position: "fixed", left: Math.max(8, Math.min(r.left, window.innerWidth - 300)), top: Math.min(r.bottom + 6, window.innerHeight - 220), width: 288, zIndex: 10020, ...glassPanel(), border: "none", color: T.ink900, borderRadius: 16, boxShadow: T.shadowLg, padding: 10, transformOrigin: "top left", fontFamily: T.font }}>
     <div style={{ fontSize: 12, color: T.ink500, fontWeight: 500, marginBottom: 6 }}>{title}</div>
     <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
       {options.map(o => <button key={o.v} type="button" aria-pressed={o.v === value} onClick={() => onPick(o.v)} style={chipStyle(o.v === value)}>
@@ -172,7 +172,7 @@ function RankPicker({ n, at: anchor, list, rankOf, onPlace, onClose }) {
     const k = e => { if (e.key === "Escape") onClose(); }, c = e => { if (el && !el.contains(e.target) && !e.target.closest(".enogia-nd-rk")) onClose(); };
     window.addEventListener("keydown", k); document.addEventListener("pointerdown", c); return () => { window.removeEventListener("keydown", k); document.removeEventListener("pointerdown", c); }; }, [onClose]);
   const W = 300, H = Math.min(420, 70 + list.length * 40), left = at.right + 8 + W <= window.innerWidth - 8 ? at.right + 8 : Math.max(8, at.left - 8 - W), top = Math.max(8, Math.min(at.top - 10, window.innerHeight - H - 8));
-  return <div ref={ref} role="dialog" aria-label={"Ordre de priorité · placer " + n.label} className="enogia-nd-pick" style={{ position: "fixed", left, top, zIndex: 9000, width: W, maxHeight: H, overflowY: "auto", background: T.card, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 8, fontFamily: T.font }}>
+  return <div ref={ref} role="dialog" aria-label={"Ordre de priorité · placer " + n.label} className="enogia-nd-pick" style={{ position: "fixed", left, top, zIndex: 9000, width: W, maxHeight: H, overflowY: "auto", ...glassPanel(), border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 8, fontFamily: T.font }}>
     <div style={{ fontSize: 14, fontWeight: 600, color: T.ink900, padding: "2px 6px 2px" }}>Ordre de priorité</div>
     <div style={{ fontSize: 12, color: T.ink500, padding: "0 6px 6px" }}>Touchez une ligne pour y placer {n.label}</div>
     {list.map(m => { const rk = rankOf.get(m.key), cur = m.key === n.key;
@@ -512,7 +512,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
           </div></div>} />; })()}
     {sav && <SavDialog doc={doc} rows={rows} sav={savDoc} init={sav.id ? sav : null} onSave={saveSav} onDelete={sav.id ? delSav : null} onClose={() => setSav(null)} />}
     {closedDlg && <div onMouseDown={e => { if (e.target === e.currentTarget) setClosedDlg(false); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div role="dialog" aria-modal="true" aria-label="Besoins clos" onKeyDown={e => { if (e.key === "Escape") setClosedDlg(false); }} style={{ background: T.card, color: T.ink900, border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(520px,100%)", maxHeight: "80dvh", overflowY: "auto", padding: "16px 18px", fontFamily: T.font, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div role="dialog" aria-modal="true" aria-label="Besoins clos" onKeyDown={e => { if (e.key === "Escape") setClosedDlg(false); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(520px,100%)", maxHeight: "80dvh", overflowY: "auto", padding: "16px 18px", fontFamily: T.font, display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Besoins clos ({closedL.length})</div>
         <div style={{ fontSize: 12, color: T.ink500 }}>Retirés de la liste (turbines installées). Pour une demande SAV, indiquez ici l'ORC de chaque turbine après l'intervention, sans la rouvrir. « Rouvrir » la remet dans la liste, avec ses turbines et pièces.</div>
         {closedL.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun besoin clos</div> : closedL.map(c => <div key={c.key} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, borderTop: "1px solid " + T.line, flexWrap: "wrap" }}>
@@ -570,7 +570,7 @@ function ImportDialog({ doc, api, onClose }) {
   const count = (c, dup) => (plan || []).filter(x => x.c === c && x.dup === dup).length;
   const LBL = { turbines: "Turbines", arbres: "Arbres", pieces: "Pièces", roues: "Roues", injecteurs: "Injecteurs" };
   return (<div onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label="Importer des données de production" style={{ background: T.card, color: T.ink900, border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(560px,100%)", padding: "16px 18px", fontFamily: T.font }}>
+    <div role="dialog" aria-modal="true" aria-label="Importer des données de production" style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(560px,100%)", padding: "16px 18px", fontFamily: T.font }}>
       <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Importer des données (JSON)</div>
       <div style={{ fontSize: FZ.xs, color: T.ink500, margin: "4px 0 12px", lineHeight: 1.5 }}>Fichier exporté de l'outil Claude de Jérémie. Seuls les éléments nouveaux sont ajoutés : rien de ce qui existe déjà n'est modifié ni supprimé. Vous voyez le détail avant d'importer.</div>
       {!done && <>

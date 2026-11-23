@@ -1,7 +1,7 @@
 // v158 — Navigation de l'espace Manager : rail latéral groupé (réductible, sous-onglets en accordéon) + palette « Aller à… » (Ctrl K).
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
-import { T, FZ } from "../theme";
+import { glassPanel, T, FZ } from "../theme";
 import { NavIcon } from "./SharedUI";
 
 const LS_PIN = "enogia_manager_rail_pin", LS_RECENT = "enogia_manager_recent";
@@ -32,7 +32,7 @@ export function ManagerRail({ groups, activeId, activeSub, onGo, collapsed, setC
   useEffect(() => { if (!collapsed) setFly(null); }, [collapsed]);
   const flyout = fly && typeof document !== "undefined" ? createPortal(
     <div role="menu" aria-label={fly.e.label} className="enogia-flyout" onMouseEnter={() => clearTimeout(flyT.current)} onMouseLeave={closeFly}
-      style={{ position: "fixed", top: Math.max(8, fly.top - 6), left: fly.left, zIndex: 10040, minWidth: 200, background: T.card, border: "none", borderRadius: 16, boxShadow: T.shadowFloat, padding: 6, fontFamily: T.font }}>
+      style={{ position: "fixed", top: Math.max(8, fly.top - 6), left: fly.left, zIndex: 10040, minWidth: 200, ...glassPanel(), border: "none", borderRadius: 16, boxShadow: T.shadowFloat, padding: 6, fontFamily: T.font }}>
       {/* v185 : le nom de la page est lui-même le lien (plus de bouton « Ouvrir ») ; les sous-pages suivent dessous. */}
       <button type="button" role="menuitem" onClick={() => { onGo(fly.e.go); setFly(null); }} aria-current={fly.e.id === activeId && !fly.e.subs ? "page" : undefined}
         style={{ display: "block", width: "100%", textAlign: "left", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: FZ.sm, fontFamily: T.font, padding: "7px 10px", minHeight: 32, borderRadius: 8, cursor: "pointer" }}
@@ -122,7 +122,7 @@ export function ManagerPalette({ groups, data, onGo, onOpenPj, onClose, activeKe
   };
   let n = -1;
   return (<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(8,12,28,.45)", display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "min(14vh,110px) 16px 16px", animation: "enogiaFadeIn .18s ease" }}>
-    <div role="dialog" aria-modal="true" aria-label="Aller à…" onKeyDown={keyDown} style={{ width: "min(560px,100%)", background: T.card, border: "none", borderRadius: 20, boxShadow: "0 24px 70px rgba(0,0,0,.35)", overflow: "hidden", animation: "enogiaPop .24s var(--e-ease)", fontFamily: T.font }}>
+    <div role="dialog" aria-modal="true" aria-label="Aller à…" onKeyDown={keyDown} style={{ width: "min(560px,100%)", ...glassPanel(), border: "none", borderRadius: 20, boxShadow: "0 24px 70px rgba(0,0,0,.35)", overflow: "hidden", animation: "enogiaPop .24s var(--e-ease)", fontFamily: T.font }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 16px", borderBottom: "1px solid " + T.line, color: T.ink500 }}>
         <NavIcon name="search" size={17} />
         <input ref={ref} value={q} onChange={e => setQ(e.target.value)} placeholder="Aller à… (ex. dérives, cash, accès, PJ2003)" aria-label="Rechercher une destination" autoComplete="off"

@@ -2,7 +2,7 @@
 // fil des 6 étapes, livret de configuration en double page (D13), fréquences turbines et vibrations (D14), checklist de tests au format de la
 // checklist de debug avec les demandes spécifiques du client (D12), signature au doigt ou à la souris.
 import React, { useEffect, useRef, useState } from "react";
-import { T, FZF as FZ, btn as themeBtn } from "../theme";
+import { glassPanel, T, FZF as FZ, btn as themeBtn } from "../theme";
 import { chipStyle, tableTh } from "./SharedUI";
 import { SECTIONS, statusOf } from "../testPlan";
 import { DEBUG_FIELDS } from "../debugChecklist";
@@ -163,7 +163,7 @@ function BookReader({ r, book, bookApi, canMark, io, focus, onClose }) {
       {label}<span aria-hidden="true" style={{ fontSize: 12, fontWeight: 500, border: "1px solid currentColor", borderRadius: 4, padding: "0 4px", opacity: 0.8 }}>{key}</span></button>; };
   const crumb = s ? [s.chapTitle, ...s.path.slice(1, -1)].filter((x, i, a) => x && a.indexOf(x) === i).join(" › ") : "";
   return <div role="dialog" aria-modal="true" aria-label={"Livret de configuration " + r.pj} className="enogia-book-reader" style={{ position: "fixed", inset: 0, zIndex: 10020, background: T.surface, display: "flex", flexDirection: "column", fontFamily: T.font }}>
-    <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 20px", borderBottom: "1px solid " + T.line, background: T.card, flexWrap: "wrap" }}>
+    <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 20px", borderBottom: "1px solid " + T.line, ...glassPanel(), border: "none", flexWrap: "wrap" }}>
       <button type="button" onClick={() => setSum(v => !v)} aria-expanded={sum} style={B(sum ? "pri" : "sec", "md")}>Sommaire</button>
       <div style={{ minWidth: 0 }}><div style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{book.title || BOOK_DOC.title} · {r.pj}</div>
         <div style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{pr.valid} / {pr.total} validées · <span style={{ color: T.emerald600 }}>{pr.ok} OK</span> · <span style={{ color: pr.pb ? T.red600 : T.ink500, fontWeight: pr.pb ? 600 : 400 }}>{pr.pb} problème{pr.pb > 1 ? "s" : ""}</span></div></div>
@@ -309,7 +309,7 @@ function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTest
       <td style={{ ...td, color: T.ink700, whiteSpace: "pre-line", lineHeight: 1.4 }}>{x.hint}</td>
     </tr>; };
   return <div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-    <div role="dialog" aria-modal="true" aria-label={"Checklist de tests " + r.pj} style={{ width: "min(1480px,100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", background: T.card, color: T.ink900, border: "none", borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font }}>
+    <div role="dialog" aria-modal="true" aria-label={"Checklist de tests " + r.pj} style={{ width: "min(1480px,100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "12px 16px", borderBottom: "1px solid " + T.line }}>
         <div style={{ flex: "1 1 300px" }}><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Checklist de tests · <span style={{ fontFamily: T.fontMono }}>{r.pj}</span></div>
           <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Même format que la checklist de debug : OK ou NOK sur chaque test ; en cas de NOK, le problème, sa cause, le correctif et le temps passé. Enregistré à chaque saisie.</div></div>

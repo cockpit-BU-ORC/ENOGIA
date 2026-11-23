@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { WidgetBoard, widgetsFromSpans } from "./WidgetBoard";
-import { T, FZ, btn } from "../theme";
+import { T, FZ, btn, inkOn } from "../theme";
 import { isPhone } from "../useIsPhone";
 import { isClosed as savClosed } from "../savFlow";
 import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, SHIPPED_SINCE, countShippedYTD, Avatar } from "../pjMeta";
@@ -117,7 +117,7 @@ function TrackSteps({ x }) {
   const t = trackOf(x), v = vehicleOf(x), col = v.parked ? T.ink500 : T.accentInk;
   return <span role="img" aria-label={"Avancement : " + TRACK[t.k] + (t.bad ? ", infos demandées au demandeur" : "") + " · " + MODE_LABEL[v.mode] + (x.modeEst ? " (estimé)" : "")} style={{ position: "relative", display: "block", paddingTop: 34, minWidth: 0 }}>
     <span className={"enogia-veh" + (v.moving ? " enogia-veh-go" : "")} aria-hidden="true" title={MODE_LABEL[v.mode] + (x.modeEst ? " (estimé d'après la demande)" : "")}
-      style={{ position: "absolute", top: 0, left: v.pos + "%", marginLeft: -15, width: 30, height: 30, borderRadius: 999, background: col, color: T.card, display: "inline-grid", placeItems: "center", lineHeight: 0, boxShadow: v.parked ? "none" : "0 4px 10px -4px " + col }}><NavIcon name={v.mode} size={17} fill /></span>
+      style={{ position: "absolute", top: 0, left: v.pos + "%", marginLeft: -15, width: 30, height: 30, borderRadius: 999, background: "radial-gradient(circle at 32% 28%, color-mix(in srgb, " + col + " 62%, white), " + col + " 72%)", color: inkOn(col), display: "inline-grid", placeItems: "center", lineHeight: 0, boxShadow: "0 0 0 3px " + T.card + (v.parked ? "" : ", 0 6px 14px -6px " + col) }}><NavIcon name={v.mode} size={16} fill /></span>
     <span style={{ display: "flex", alignItems: "flex-start" }}>
       {TRACK.map((l, i) => { const done = i < t.k, now = i === t.k, line = i > 0 && i <= t.k ? T.accentInk : T.line, next = t.k === 3 && i === 4;
         const dot = now && t.bad ? { background: T.red600, borderColor: T.red600 } : done || (now && t.k === 4) ? { background: T.accentInk, borderColor: T.accentInk } : now ? { background: T.card, borderColor: T.accentInk, boxShadow: "0 0 0 3px " + T.accentSoft } : { background: T.card, borderColor: T.line };
@@ -163,9 +163,9 @@ function TransportTrack({ x, first, wide, when, gap, onOpenPj }) {
 const TransportCounts = ({ items }) => <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "2px 10px", alignItems: "baseline", marginTop: 4 }}>
   {items.map(([v, l, c]) => <React.Fragment key={l}><b style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: c, fontVariantNumeric: "tabular-nums" }}>{v}</b><span style={{ fontSize: 13, color: T.ink500 }}>{l}</span></React.Fragment>)}</div>;
 const TransportSummary = ({ s }) => <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "2px 0 6px" }}>
-  {[[s.route, "en route", null, "truck"], [s.prog, "programmé" + (s.prog > 1 ? "s" : "")], [s.consult, "en consultation"], [s.infos, "infos demandées", "bad"], [s.horsUE, "hors UE"]].filter(([n, , k]) => k !== "bad" || n > 0).map(([n, l, k, ic]) =>
-    <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 26, padding: "0 10px", borderRadius: 999, background: k === "bad" ? T.red100 : T.surfaceAlt, color: k === "bad" ? T.red600 : T.ink700, fontSize: 12, fontWeight: 500 }}>
-      {ic && <NavIcon name={ic} size={15} />}<b style={{ fontFamily: T.fontDisplay, fontSize: 13, fontWeight: 600, color: k === "bad" ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b>{l}</span>)}</div>;
+  {[[s.route, "en route", null, "truck"], [s.prog, "programmé" + (s.prog > 1 ? "s" : ""), null, "calendar"], [s.consult, "en consultation", null, "clock"], [s.infos, "infos demandées", "bad", "warning"], [s.horsUE, "hors UE", null, "flag"]].filter(([n, , k]) => k !== "bad" || n > 0).map(([n, l, k, ic]) =>
+    <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 28, padding: "0 10px 0 3px", borderRadius: 999, background: k === "bad" ? T.red100 : T.surfaceAlt, color: k === "bad" ? T.red600 : T.ink700, fontSize: 12, fontWeight: 500 }}>
+      {ic && <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 999, display: "inline-grid", placeItems: "center", background: k === "bad" ? T.red600 : T.card, color: k === "bad" ? T.card : T.ink700, boxShadow: k === "bad" ? "none" : T.shadowCard }}><NavIcon name={ic} size={13} fill={k !== "bad"} /></span>}<b style={{ fontFamily: T.fontDisplay, fontSize: 13, fontWeight: 600, color: k === "bad" ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b>{l}</span>)}</div>;
 // v418 (maquette v419-accueil-vivant.html, pistes A + C) : visages, jauge, fil en direct
 const Face = ({ name, size = 26 }) => <span title={name} style={{ display: "inline-flex", flexShrink: 0 }}><Avatar name={name || "?"} tint={T.surfaceAlt} size={size} /></span>;
 // anneau d'avancement (p de 0 à 1) avec un texte au centre

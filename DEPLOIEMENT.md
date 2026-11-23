@@ -4283,3 +4283,16 @@ Demandé : « la RAI : je dois pouvoir cliquer sur le logo depuis la Liste ou le
 - Vérifié dans la galerie : fiche d'un PJ en verre, pastille RAI cliquable de la fiche. Non vu : le menu réel (épinglé en verre, icônes seules) et la pastille RAI de la Liste dans le site (la galerie n'a pas la page Tests).
 - Clé `localStorage` inchangée (`enogia_nav_icons`, V508).
 - Fichiers : src/App.js, src/components/TableView.js, RowDetail.js, src/styles.css.
+
+## V515 — Le verre un peu partout ; transports embellis
+
+Demandé : « les logos et emojis transport méritent une petite beauté », « épingler le menu de gauche n'est pas en verre ! je le souhaite en verre », « quand je clique sur RAI dans le pop-up ça ne s'ouvre pas », « le modèle verre doit être un peu partout ».
+
+- Menu épinglé (`App.js`, `styles.css`) : le verre posé en V514 était trop opaque (52 %) pour se voir sur le fond ; épinglé, il passe à 34 % (42 % en sombre) avec un reflet doux en haut et un flou plus fort (`--nav-glass-pin`, `.e-nav-pinned`).
+- Barre du haut (`App.js`) : fond à 62 % flouté (18 px) au lieu du fond plein.
+- Fenêtres, menus et bulles : leur style lit `glassPanel()` (fond à 86 %, flou 22 px) au lieu de `T.card` — 33 fenêtres dans 31 fichiers (pas les kits, le Passport, l'écran atelier ni l'aperçu CODIR) ; `askConfirm` compris.
+- Transports (`RoleHome.js`) : véhicule en pastille à reflet radial, liseré clair de 3 px, icône pleine ; résumé (`TransportSummary`) avec une icône ronde par état (camion, calendrier, horloge, alerte, drapeau).
+- RAI dans la fiche d'un PJ : le bouton ouvre la page Tests dans le site ; dans la galerie, il ne mène nulle part (pas de navigation) — la galerie l'indique maintenant par un message (`demoPages.js`).
+- Vérifié dans la galerie : fenêtre Nouveautés en verre, transports de l'accueil. Non vu : le menu réel épinglé, la barre du haut réelle.
+- Aucune clé `localStorage`.
+- Fichiers : src/App.js, src/styles.css, src/components/RoleHome.js, src/demo/demoPages.js, src/confirm.js et 30 composants (fenêtres).

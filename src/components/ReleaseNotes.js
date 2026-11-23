@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { T, FZ, btn, stageSoft, stripeHues } from "../theme";
+import { glassPanel, T, FZ, btn, stageSoft, stripeHues } from "../theme";
 import { NavIcon, Hl } from "./SharedUI";
 import { RELEASES } from "../releaseNotes";
 import { RELEASE_CATALOG } from "../releaseCatalog";
@@ -34,7 +34,7 @@ export function ReleasePopup({ releases, userName, onClose, onGo, canGo }) {
   const S = stageSoft(), H = stripeHues(), HUE = { note: H.note, warn: H.warn, late: H.late, brand: H.brand, tests: S.tests.solid, fin: S.finProd.solid, dep: S.depart.solid, arr: S.arrivee.solid };
   const grid = "linear-gradient(" + T.surfaceAlt + " 1px,transparent 1px),linear-gradient(90deg," + T.surfaceAlt + " 1px,transparent 1px)";
   return (<div className="enogia-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10001, background: "rgba(10,20,34,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-labelledby="rel-title" className="enogia-modal-pop" style={{ background: T.card, color: T.ink900, borderRadius: 20, border: "none", boxShadow: T.shadowFloat, width: "min(620px,100%)", maxHeight: "90dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
+    <div role="dialog" aria-modal="true" aria-labelledby="rel-title" className="enogia-modal-pop" style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowFloat, width: "min(620px,100%)", maxHeight: "90dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
       <div style={{ flexShrink: 0, padding: "18px 22px 14px", borderBottom: "1px solid " + T.line, backgroundColor: T.card, backgroundImage: grid, backgroundSize: "40px 40px" }}>
         <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Depuis votre dernière visite · {total} nouveauté{total > 1 ? "s" : ""}</div>
         <h2 id="rel-title" style={{ margin: "2px 0 0", fontFamily: T.fontDisplay, fontSize: 28, lineHeight: 1.1, fontWeight: 600 }}>{first ? "Bonjour " + first + ", " : ""}<Hl color={T.amber500} style={{ whiteSpace: "nowrap" }}>{first ? "quoi de neuf" : "Quoi de neuf"}</Hl></h2>

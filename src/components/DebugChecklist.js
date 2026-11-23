@@ -2,7 +2,7 @@
 // début des phases de tests ; le testeur la remplit et la signe ; exportée sous le même format ») : étape « Checklist de debug » de la
 // fiche de tests d'un PJ (résumé + fenêtre de saisie ligne par ligne) et export PDF (v272, à la forme du modèle PI105-047-XX0003).
 import React, { useEffect, useState } from "react";
-import { T, FZF as FZ } from "../theme";
+import { glassPanel, T, FZF as FZ } from "../theme";
 import { DEBUG_FIELDS, DEBUG_DOC, debugProgress, setDebugRow, debugSections } from "../debugChecklist";
 import { openDebugPdf } from "../debugPdf"; // v272 : export PDF seulement (le Word de la V264 est retiré)
 import { vibRows, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress } from "../testFiche";
@@ -69,7 +69,7 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
       style={{ width: 40, minHeight: 28, borderRadius: 8, border: "1px solid " + (on ? tone[0] : T.line), background: on ? tone[1] : T.card, color: on ? tone[0] : T.ink300, fontWeight: 500, fontSize: FZ.xs, cursor: canMark ? "pointer" : "default", fontFamily: T.font }}>{on ? (val === "na" ? "S.O." : "X") : v}</button>; };
   const OK = [T.emerald600, T.emerald100], NOK = [T.red600, T.red100], NA = [T.ink700, T.surfaceAlt];
   return (<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-    <div role="dialog" aria-modal="true" aria-label={"Checklist de debug " + r.pj} style={{ width: "min(1480px,100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", background: T.card, color: T.ink900, border: "none", borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font }}>
+    <div role="dialog" aria-modal="true" aria-label={"Checklist de debug " + r.pj} style={{ width: "min(1480px,100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "12px 16px", borderBottom: "1px solid " + T.line }}>
         <div style={{ flex: "1 1 260px" }}>
           <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>{DEBUG_DOC.subtitle} · <span style={{ fontFamily: T.fontMono }}>{r.pj}</span></div>

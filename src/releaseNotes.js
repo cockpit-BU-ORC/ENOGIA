@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v515",
+    date: "2026-11-23",
+    title: "V515 : Le verre un peu partout ; transports embellis",
+    items: [
+      { t: "Site", d: "Le menu épinglé est vraiment en verre (plus transparent, avec un reflet doux) ; la barre du haut, les fenêtres, les menus et les bulles sont aussi en verre." },
+      { t: "Accueil", d: "Demandes de transport : le véhicule est une pastille avec un léger reflet et un liseré clair ; chaque chiffre du résumé (en route, programmés, en consultation, infos demandées, hors UE) a son icône." },
+    ],
+  },
+  {
     id: "2026-11-v514",
     date: "2026-11-23",
     title: "V514 : RAI cliquable, menu épinglé en verre, fiche d'un PJ en verre",

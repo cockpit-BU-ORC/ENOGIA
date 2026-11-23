@@ -5,7 +5,7 @@
 // explication (affichée dans la fiche du PJ) ; « Rétablir » revient au nom et à la couleur d'origine. Ils ne se suppriment pas.
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { T, FZF as FZ } from "../theme";
+import { glassPanel, T, FZF as FZ } from "../theme";
 import { ETAT_META, ASSIGNABLE_ETATS, ALL_ETATS, isCustomEtat, etatColors, etatOrig } from "../pjMeta";
 import { askConfirm } from "../confirm";
 
@@ -38,7 +38,7 @@ export function EtatsDialog({ onClose, customEtats, setCustomEtats, etatEdits = 
 
   return createPortal(<div role="dialog" aria-modal="true" aria-label="États des machines" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
     style={{ position: "fixed", inset: 0, zIndex: 20010, background: "rgba(10,16,28,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-    <div style={{ background: T.card, color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, border: "none", width: "min(680px,100%)", maxHeight: "90dvh", overflow: "auto", padding: 20, fontFamily: T.font }}>
+    <div style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(680px,100%)", maxHeight: "90dvh", overflow: "auto", padding: 20, fontFamily: T.font }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
         <div style={{ flex: 1, fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.md }}>États des machines</div>
         <button onClick={onClose} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink700, borderRadius: 999, padding: "4px 12px", fontSize: FZ.xs, fontWeight: 500, cursor: "pointer" }}>Fermer</button>

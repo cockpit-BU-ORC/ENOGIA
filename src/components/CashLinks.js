@@ -3,7 +3,7 @@
 // Écrit dans planning/cashinLinks (beta_cashinLinks en bêta) : { links: { "PJ405-Y34": ["PJ405", "PJ406"], "row:<id jalon>": ["PJ406"] } }.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { setDoc } from "firebase/firestore";
-import { T, FZF as FZ, statusSoft } from "../theme";
+import { glassPanel, T, FZF as FZ, statusSoft } from "../theme";
 import { CASHIN_LINKS_REF } from "../cashinData";
 import { allCashGroups, getCashinDoc, getCashinLinks, getOrdoPjs, getOrdoName, setCashinLinks, targetsOf, toggleLink, normPj, rowKey, rowTargetsOf } from "../cashinLink";
 import { fmtEur } from "../pjProgress";
@@ -122,7 +122,7 @@ export function CashLinksDialog({ onClose, authorName, focusPj }) {
 
   return (<div role="dialog" aria-modal="true" aria-label="Liaisons Cash in et ordo" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
     style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(14,23,38,.45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "5vh 12px", overflowY: "auto" }}>
-    <div style={{ width: "min(940px,100%)", background: T.card, color: T.ink900, borderRadius: 20, boxShadow: T.shadowCard || "0 10px 40px rgba(0,0,0,.25)", padding: 16, fontFamily: T.font }}>
+    <div style={{ width: "min(940px,100%)", ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowCard || "0 10px 40px rgba(0,0,0,.25)", padding: 16, fontFamily: T.font }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
         <div style={{ fontSize: FZ.lg, fontWeight: 600, flex: 1 }}>{focusPj ? "Lier un PJ du Cash in à " + focusPj : "Liaisons Cash in ↔ ordo"}</div>
         <button style={btn(false)} onClick={onClose}>Fermer</button>
