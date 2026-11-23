@@ -178,7 +178,7 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <LRow label="Risques identifiés et plans de mitigation" ok={okN("risk", "risques")}>{txt("risk", "Risques identifiés et plans de mitigation", true)}</LRow>
       <LRow label="Autre">{txt("logAutre", "Autre (logistique)", true)}</LRow>
       </>}{show("val") && <>{!only && sub("Validation du lancement")}
-      <p className="pp2-sub" style={{ margin: "0 0 8px" }}>Chaque rôle signe depuis son compte ; la fiche est lancée quand les quatre ont signé.</p>
+      <p className="pp2-sub" style={{ margin: "0 0 8px" }}>Chaque rôle signe depuis son compte ; la fiche est lancée quand tous ont signé.</p>
       <div className="pp2-sigs">{SIGN_ROLES.map(role => { const s = (L.signs || {})[role];
         return <div key={role} className="pp2-sig" data-done={s ? "1" : undefined}><b>{role}</b>
           {s ? <><span className="pp2-sub">{s.by} · {fd(s.at)}</span><button type="button" style={btn("ghost", "sm")} onClick={() => saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, false), true)}>Retirer</button></>

@@ -12,7 +12,10 @@
 
 export const NR = "__nr"; // composant optionnel « Non requis »
 export const HOLES = 8;   // trous de l'injecteur
-export const SIGN_ROLES = ["Responsable projet", "Responsable production", "Qualité ou RPI", "Chef BE"];
+// v520 (maquette v520-lancement-fab.html : « j'aime bien le lancement de fab, faisons un test ») : trois signatures — chef de projet, chef d'atelier,
+// Achats / Appro. Une fiche déjà signée par les quatre rôles d'avant (LEGACY_SIGN_ROLES) reste lancée.
+export const SIGN_ROLES = ["Responsable projet", "Chef d'atelier", "Achats / Appro"];
+export const LEGACY_SIGN_ROLES = ["Responsable projet", "Responsable production", "Qualité ou RPI", "Chef BE"];
 export const ELEC_DEFAULT = { neutre: ["TT", "TN-S", "TN-C", "IT"], freq: ["50 Hz", "60 Hz"], tension: ["400 V", "415 V", "480 V", "690 V"] };
 export const ELEC_LABEL = { neutre: "Régime de neutre", freq: "Fréquence", tension: "Tension" };
 export const DESIGN_FIELDS = [
@@ -62,9 +65,24 @@ export function setLaunch(L, path, v, by, at = new Date().toISOString()) {
 export function togglePlug(L, i, by, at) { const p = plugsOf(L); p[i] = !p[i]; return setLaunch(L, "inj.plugs", p, by, at); }
 export function signLaunch(L, role, by, on = true, at = new Date().toISOString()) { return setLaunch(L, "signs." + role, on ? { by: by || "", at } : null, by, at); }
 export function launchState(L) {
-  const signs = (L && L.signs) || {}, n = SIGN_ROLES.filter(r => signs[r]).length;
-  const last = SIGN_ROLES.map(r => signs[r] && signs[r].at).filter(Boolean).sort().pop() || "";
-  return { signed: n, total: SIGN_ROLES.length, launched: n === SIGN_ROLES.length, at: n === SIGN_ROLES.length ? last : "" };
+  const signs = (L && L.signs) || {}, old = LEGACY_SIGN_ROLES.every(r => signs[r]), roles = old && !SIGN_ROLES.every(r => signs[r]) ? LEGACY_SIGN_ROLES : SIGN_ROLES;
+  const n = roles.filter(r => signs[r]).length, last = roles.map(r => signs[r] && signs[r].at).filter(Boolean).sort().pop() || "";
+  return { signed: n, total: roles.length, launched: n === roles.length, at: n === roles.length ? last : "" };
+}
+// v520 : la machine précédente de la même gamme qui a une fiche (la plus récente) — « Copier depuis » et écarts à la série
+export function prevLaunchOf(doc, rows, pj, gamme) {
+  const g = String(gamme || "").trim(); if (!g) return null;
+  const same = new Set((rows || []).filter(r => r && r.pj && r.pj !== pj && String(r.gamme || "").trim() === g).map(r => r.pj));
+  const L = Object.entries((doc && doc.launch) || {}).filter(([k, v]) => same.has(k) && v && (v.design || v.elec || v.comps || v.inj)).sort((a, b) => String(b[1].at || "").localeCompare(String(a[1].at || "")));
+  return L.length ? { pj: L[0][0], L: L[0][1] } : null;
+}
+// ce qu'on reprend d'une machine de la même gamme (pas les dates, les signatures, l'équipe ni les contrôles)
+export function copyLaunch(L, src, by, at = new Date().toISOString()) {
+  const keep = ["design", "elec", "comps", "inj", "docs", "holds", "hours"], out = { ...(L || {}) };
+  keep.forEach(k => { if (src && src[k] != null) out[k] = JSON.parse(JSON.stringify(src[k])); });
+  out.txt = { ...((L && L.txt) || {}), ...(src && src.txt && src.txt.config ? { config: src.txt.config } : {}) };
+  out.from = { pj: src && src.pj, at }; out.at = at; out.by = by || "";
+  return out;
 }
 
 export { READY_PCT, piecesArrived } from "./pjDossier"; // v435 : déplacés dans pjDossier (chargé au départ), pour ne pas charger la fiche de lancement de fab avec App

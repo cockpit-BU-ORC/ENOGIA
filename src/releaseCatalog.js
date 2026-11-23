@@ -1592,4 +1592,7 @@ export const RELEASE_CATALOG = [
   { v: "519", t: "La RAI comme un état des lieux : photos, documents, actions taguées, validation à deux", items: [
     ["RAI : état des lieux", "Pièces, cartes à photo, pile de documents, actions taguées, validation à deux."],
   ] },
+  { v: "520", t: "Fiche de lancement de fab sur une page, RAI hors des tests, rappels photo, PDF de la RAI refait", items: [
+    ["Lancement de fab, RAI, photos", "Fiche de lancement de fab sur une page, RAI hors des tests, rappels photo, PDF de la RAI refait."],
+  ] },
 ];

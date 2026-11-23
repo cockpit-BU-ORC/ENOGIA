@@ -41,6 +41,7 @@ import { useA11yFallback } from "./a11yFallback";
 import { readUrlState, urlSub, writeUrlState, URL_VIEWS } from "./urlState";
 import { ManagerAccessNotice, PIN, NavIcon, Hl, EmptyState, LoadingSkeleton, PageHead, notify, Toaster } from "./components/SharedUI";
 import { PagePop } from "./components/PagePop";
+import { PHOTO_STEPS, photoProgress } from "./photos";
 import { PjDialogCtx } from "./pjDialogCtx";
 import { listenPlan, savePlan, loadHistory, publishPlan, restorePublication, setDepartDate, clearPendingDeparts } from "./planner/store";
 import { TableView } from "./components/TableView";
@@ -65,6 +66,7 @@ import { useListFilters, filterOptions, filterRows } from "./listFilters";
 const TestsTab = lazyPage(() => import("./components/TestsTab").then(m => ({ default: m.TestsTab })));
 const TurbinesHub = lazyPage(() => import("./components/TurbinesHub").then(m => ({ default: m.TurbinesHub })));
 const PjDialog = lazyPage(() => import("./components/RowDetail").then(m => ({ default: m.PjDialog }))); // v435 (audit, lot 5) : fiche d'un PJ et cloche hors du paquet de départ
+const RaiPop = lazyPage(() => import("./components/RaiPop").then(m => ({ default: m.RaiPop }))); // v520 : la RAI dans sa fenêtre (plus dans Tests)
 const InboxPage = lazyPage(() => import("./components/InboxPage").then(m => ({ default: m.InboxPage })));
 const DemandesPage = lazyPage(() => import("./components/DemandesPage").then(m => ({ default: m.DemandesPage }))); // v440
 const SavPage = lazyPage(() => import("./components/SavPage").then(m => ({ default: m.SavPage }))); // v326 : SAV / MES
@@ -80,7 +82,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-23-v519-rai-etat-des-lieux";
+const APP_BUILD_VERSION = "2026-11-23-v520-lancement-fab-rai-photos";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1069,7 +1071,8 @@ export default function App(){
   useEffect(()=>{const h=()=>{const u=readUrlState();if(u.p&&URL_VIEWS.includes(u.p))setView(u.p);const sub=urlSubsRef.current[u.p];if(u.s&&sub)sub[1](u.s);setCalSel(u.pj||null);};window.addEventListener("popstate",h);return()=>window.removeEventListener("popstate",h);},[]);
   // v444 : mesure de l'usage — poste et page (et sous-page), sans nom
   useEffect(()=>{if(currentUser&&view)logUsage(profileOf(profiles,currentUser.email).role,view+(curSub?"."+curSub:""));},[currentUser,profiles,view,curSub]);
-  const [popPage,setPopPage]=useState(null); // v518 : page ouverte en pop-up depuis le Passport
+  const [popPage,setPopPage]=useState(null),[raiPj,setRaiPj]=useState(null); // v520 : RAI ouverte en fenêtre
+  const openRai=(pj,room)=>{if(pj)setRaiPj({pj,room});}; // v518 : page ouverte en pop-up depuis le Passport
   const openSav=(sub,pj)=>{setSavSub(sub||"tickets");setSavFocus(pj||null);setCalSel(null);setView("sav");};
   const inboxActions=useMemo(()=>{
     const out=[],todayK=new Date().toISOString().slice(0,10),fr=s=>s?String(s).slice(0,10).split("-").reverse().join("/"):"";
@@ -1089,8 +1092,17 @@ export default function App(){
       if(lateN.length)out.push({id:"turb",n:lateN.length,tone:"warn",title:lateN.length+" besoin"+(lateN.length>1?"s":"")+" turbine en retard",detail:"La turbine sera disponible après la date du besoin.",items:lateN.filter(n=>n.pj).map(n=>({pj:n.pj,text:"besoin le "+fr(n.date)})),cta:{label:"Ouvrir Turbines › Besoins",onClick:()=>{setTurbTab("orc");setView("turbines");}}});}catch(e){console.warn(e);}}
     // v441 : demandes dont l'échéance est dépassée (relance)
     {const lateD=demInbox.filter(x=>x.due&&x.due<new Date().toLocaleDateString("sv-SE"));if(lateD.length)out.push({id:"demlate",n:lateD.length,tone:"warn",title:lateD.length+" demande"+(lateD.length>1?"s":"")+" en retard",detail:"L'échéance est dépassée : à faire, ou à refuser en donnant la raison.",items:lateD.map(x=>({pj:x.pj,text:x.text+" · pour le "+fr(x.due)})),cta:{label:"Ouvrir les demandes",onClick:()=>setView("demandes")}});}
+    // v520 (« je devrais avoir des notifications pour me rappeler de prendre des photos à certaines étapes : arrivée machine, montage méca ou élec ») :
+    // machine arrivée ou à l'étape méca / élec / tests / packaging sans ses photos attendues — pour le propriétaire, les admins, le chef d'atelier et le CdP du PJ
+    if(machinesDoc){const role=(profileOf(profiles,(currentUser&&currentUser.email)||"")||{}).role,all=isOwner||canEditMeta||role==="atelier",ph=machinesDoc.photos||{};
+      const STEP_OF={MONTAGE:"meca",ELEC:"elec",TESTS:"tests",PACKAGING:"pack"},lab=Object.fromEntries(PHOTO_STEPS.map(x=>[x.id,x]));
+      const items=[];dataWithOverrides.forEach(r=>{if(!r||!r.pj||r.etat==="SHIPPED"||r.etat==="SLOT_LIBRE"||(!all&&!myPjSet.has(r.pj)))return;const L=ph[r.pj]||[];
+        const steps=[...(r.arrivee&&String(r.arrivee).slice(0,10)<=todayK?["recep"]:[]),...(STEP_OF[r.etat]?[STEP_OF[r.etat]]:[])];
+        steps.forEach(st=>{const p=photoProgress(L,st);if(p.expected&&p.done<p.expected){const miss=lab[st].shots.filter(sh=>!L.some(x=>x.step===st&&x.shot===sh));
+          items.push({pj:r.pj,text:lab[st].label+" : "+p.done+" / "+p.expected+" photos · manque "+miss.slice(0,2).join(", ")+(miss.length>2?"…":""),yes:{label:"Photos",title:"Prendre les photos de "+r.pj,onClick:()=>openRai(r.pj,"photos")}});}});});
+      if(items.length)out.push({id:"photos",n:items.length,tone:"warn",title:items.length+" étape"+(items.length>1?"s":"")+" sans toutes ses photos",detail:"À l'arrivée de la machine et à chaque passage d'étape (méca, élec, tests, packaging) : la trace de l'avancement, reprise dans la RAI.",items});}
     return out;
-  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox,machinesDoc,myPjSet,profiles]); // eslint-disable-line react-hooks/exhaustive-deps
   const NAV_TREE=[
     {g:"",items:[{id:"home",l:"Accueil",icon:"home",on:view==="home",go:()=>setView("home")}]}, // v417 : l'accueil hors des rubriques
     {g:"Opérations",items:[
@@ -1171,7 +1183,7 @@ export default function App(){
   const pjCtxTests=canSeeTests?testsView:null,pjCtx=useMemo(()=>({setDepart:onSetDepart,testsDoc:pjCtxTests,turbineDoc,prodDoc:canProdTurb&&subOk("turbines.orc")?prodDoc:null,achatsDoc:canAchats?achatsDoc:null,rows:dataWithOverrides,savDoc:canSav?savDoc:null,demDoc:canSav?demDoc:null,SavTab:canSav?SavPjTab:null,openSav,
     testsOk:canSeeTests&&testsAllowed.includes("semaine"),
     openPop:(v,pj)=>openPop(v,pj),
-    openPage:(v,sub)=>{if(v==="rai"){setTestsSub("semaine");setTestsFocus({pj:sub,n:Date.now(),step:"rai"});setCalSel(null);setView("tests");return;} /* v514 : la pastille RAI ouvre la RAI du PJ */if(v==="turbines"&&sub)setTurbTab(sub);if(v==="tests"){setTestsSub("semaine");if(sub)setTestsFocus({pj:sub,n:Date.now()});}setCalSel(null);setView(v);}}),[pjCtxTests,turbineDoc,canProdTurb,prodDoc,canAchats,achatsDoc,dataWithOverrides,accMe,canSeeTests,pinOk,authorName,canSav,savDoc,demDoc]); // eslint-disable-line react-hooks/exhaustive-deps -- v309 : turbine et achats dans la fiche d'un PJ // v203 : pastilles de la fiche d'un PJ // v196 : entrées du Manager affichées dans ce menu (fournies par ManagerPanel)
+    openPage:(v,sub)=>{if(v==="rai"){openRai(sub);return;} /* v514 : la pastille RAI ouvre la RAI du PJ */if(v==="turbines"&&sub)setTurbTab(sub);if(v==="tests"){setTestsSub("semaine");if(sub)setTestsFocus({pj:sub,n:Date.now()});}setCalSel(null);setView(v);}}),[pjCtxTests,turbineDoc,canProdTurb,prodDoc,canAchats,achatsDoc,dataWithOverrides,accMe,canSeeTests,pinOk,authorName,canSav,savDoc,demDoc]); // eslint-disable-line react-hooks/exhaustive-deps -- v309 : turbine et achats dans la fiche d'un PJ // v203 : pastilles de la fiche d'un PJ // v196 : entrées du Manager affichées dans ce menu (fournies par ManagerPanel)
   const closePeek=delay=>{clearTimeout(navPeekT.current);navPeekT.current=setTimeout(()=>setNavPeek(false),delay||0);};
   // v306 (maquette v306-navigation, choix « 1 ») : menu masqué comme la barre des tâches Windows — caché, il glisse par-dessus la page
   // quand la souris touche le bord gauche (zone de 8 px), quand on clique ☰ ou avec Ctrl + B ; il se cache 0,35 s après qu'on l'a quitté.
@@ -1268,15 +1280,15 @@ export default function App(){
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}
               onRai={(pj,aid,patch)=>machinesApi&&machinesApi.saveRai(pj,setRaiAction(((machinesDoc&&machinesDoc.rai)||{})[pj],aid,patch))} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}}
-              openRai={canSeeTests?(pj=>{setTestsSub("semaine");setTestsFocus({pj,n:Date.now(),step:"rai"});setCalSel(null);setView("tests");}):undefined}/>}
+              openRai={openRai}/>}
             {view==="comments"&&<CommentsView data={dataWithOverrides} comments={comments} addComment={addComment} deleteComment={deleteComment}
               pinOk={pinOk} seeAll={seeAllComments} myPjs={myPjList} addCommentMulti={addCommentMulti} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} authorName={authorName} resolveComment={resolveComment}/>}
   </>);
   const POP_TITLE={table:"Planning",gantt:"Gantt",calendar:"Calendrier",achats:"Achats / Appro",turbines:"Turbines",tests:"Tests",sav:"SAV / MES",fiche:"Fiche projet",cashin:"Cash in",demandes:"Demandes",comments:"Commentaires"};
   const popOk=v=>({table:true,gantt:true,calendar:true,achats:canAchats,turbines:canProdTurb,tests:canSeeTests,sav:canSav,fiche:mgrOk,cashin:canCash,demandes:comOk,comments:true})[v];
   const openPop=(v,pj)=>{const n=Date.now();
-    if(v==="rai"){setTestsSub("semaine");setTestsFocus({pj,n,step:"rai"});v="tests";}
-    else if(v==="tests"){setTestsSub("semaine");if(pj)setTestsFocus({pj,n});}
+    if(v==="rai"){openRai(pj);return;}
+    if(v==="tests"){setTestsSub("semaine");if(pj)setTestsFocus({pj,n});}
     else if(v==="sav"){setSavSub("tickets");setSavFocus(pj||null);}
     else if(v==="turbines")setTurbTab("orc");
     else if(v==="table"&&pj)setTableJumpPj(pj);
@@ -1404,6 +1416,7 @@ export default function App(){
         )}
       </>
     )}
+    {raiPj&&<React.Suspense fallback={null}><RaiPop pj={raiPj.pj} room={raiPj.room} rows={dataWithOverrides} machinesDoc={machinesDoc} machinesApi={machinesApi} canEdit={isSuperAdmin()} who={authorName} onClose={()=>setRaiPj(null)}/></React.Suspense>}
     {popPage&&<PagePop title={POP_TITLE[popPage.v]||""} pj={popPage.pj} onClose={()=>setPopPage(null)} onFull={()=>{const v=popPage.v;setPopPage(null);if(v==="fiche"){setManagerJump({pj:popPage.pj,n:Date.now()});setManagerTab("fiche");setView("manager");}else setView(v);}}>
       <React.Suspense fallback={<LoadingSkeleton/>}>{popPage.v==="fiche"?managerEl("fiche",()=>{},{pj:popPage.pj,n:popPage.n}):pagesFor(popPage.v)}</React.Suspense></PagePop>}
     {/* v203 : fiche unique d'un PJ (même pop-up que la Liste et le Gantt) */}

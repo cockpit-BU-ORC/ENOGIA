@@ -28,11 +28,6 @@ import { openTestReport } from "../testReport";
 import { makeCalendar } from "../planner/engine";
 import { WidgetArrange } from "./WidgetBoard"; // v357 : cadrans en widgets
 import { smooth } from "../scrollMode";
-import { useContext } from "react";
-import { MachinesDemoCtx } from "../machinesCtx";
-import { useMachines } from "../useAppData";
-import { RaiView } from "./RaiView";
-import { raiVerdict } from "../rai";
 
 const field = () => ({ padding: "5px 9px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, minWidth: 0 });
 // v291 (lot H) : branché sur le bouton commun (theme.js) — principal encre, secondaire bordé, désactivé gris
@@ -453,9 +448,6 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
   const saveTests = p => commit({ plans: { ...(doc.plans || {}), [r.pj]: { ...p, asks: (p.asks || []).filter(a => !a.fiche) } } });
   const dsec = debugSections(doc.debugModel), dpr = debugProgress(plan.debug, dsec), vRows = vibRows(doc.vibModel), vpr = vibProgress(plan.debug, vRows), spr = speedProgress(plan.debug, doc.vibModel);
   const bpr = manualProgress(book, plan.book && plan.book.rows), hasBook = bookStepsOf(book).length > 0;
-  // v401 : le RAI (rapport d'acceptation interne) conclut la fiche de tests — même RAI que dans le passeport de la machine
-  const mdemo = useContext(MachinesDemoCtx), mlive = useMachines(mdemo ? null : true, who), mach = mdemo || mlive;
-  const mDoc = mach.machinesDoc || {}, rai = (mDoc.rai || {})[r.pj] || null, rv = raiVerdict(rai);
   const steps = [
     { id: "who", t: "Qui teste ?", s: assigned.length ? assigned.map(t => t.name).join(", ") : "à affecter", st: assigned.length ? "done" : "todo" },
     { id: "pres", t: "Présence", s: kind === "both" ? "client et NOBO" : kind === "client" ? "client" + (pd.client ? " le " + fdm(dIso(pd.client)) : "") : kind === "nobo" ? "NOBO" + (pd.nobo ? " le " + fdm(dIso(pd.nobo)) : "") : "tests internes seuls", st: "done" },
@@ -463,13 +455,12 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
     { id: "debug", t: "Checklist de debug", s: dpr.done + " / " + dpr.total + (dpr.nok ? " · " + dpr.nok + " NOK" : "") + (vpr.over ? " · vibrations hautes" : "") + (spr.out ? " · fréquences hors plage" : ""), st: dpr.nok || vpr.over || spr.out ? "bad" : dpr.signed ? "done" : "todo" },
     { id: "tests", t: "Checklist de tests", s: q.done + " / " + q.total + (q.ko ? " · " + q.ko + " NOK" : "") + (plan.asks.length ? " · " + plan.asks.length + " demande" + (plan.asks.length > 1 ? "s" : "") + " client" : ""), st: q.ko ? "bad" : q.total && q.done === q.total ? "done" : "todo" },
     { id: "sign", t: "Signature", s: signsDone + " / " + assigned.length + " testeur" + (assigned.length > 1 ? "s" : ""), st: assigned.length && signsDone === assigned.length ? "done" : "todo" },
-    { id: "rai", t: "RAI", s: rv.label + (rv.signed ? " · " + rv.signed + " / " + rv.signers + " sign." : ""), st: rv.k === "ok" ? "done" : rv.blocking ? "bad" : "todo" },
   ];
   const [cur, setCur] = useState(() => { const s0 = step0 ? steps.findIndex(x => x.id === step0) : -1; if (s0 >= 0) return s0; /* v442 : ouverture sur une étape (RAI depuis la page Demandes) */ const i = steps.findIndex((x, k) => k >= 2 && x.st !== "done"); return i < 0 ? 0 : i; });
   const id = steps[cur].id, nDone = steps.filter(x => x.st === "done").length;
   const fact = (l, v) => <div style={{ fontSize: 12, color: T.ink500, minWidth: 0 }}>{l}<b style={{ display: "block", fontSize: 13, color: T.ink900, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v}</b></div>;
-  return (<div className="enogia-test-overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(8,12,28,.5)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "3dvh 12px", overflowY: "auto" }}>
-    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={"Tests de " + r.pj} className="enogia-test-dialog" style={{ width: "min(1200px,100%)", ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, outline: "none", display: "grid", gridTemplateRows: "auto minmax(0,1fr) auto", maxHeight: "94dvh", overflow: "hidden" }}>
+  return (<div className="enogia-test-overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(8,12,28,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "2dvh 12px", overflowY: "auto" }}>
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={"Tests de " + r.pj} className="enogia-test-dialog" style={{ width: "min(1680px,100%)", ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, outline: "none", display: "grid", gridTemplateRows: "auto minmax(0,1fr) auto", height: "96dvh", overflow: "hidden" }} /* v520 (« pop-up trop petit pour la checklist ; problème de défilement ») : hauteur fixe = la zone centrale défile, plus large */>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
         <PjPlate pj={r.pj} size="lg" />
         <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.lg, color: T.ink900, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""}</span>
@@ -488,9 +479,6 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
         <main style={{ overflowY: "auto", padding: "20px 24px 28px", minWidth: 0 }}>
           <StepBigCtx.Provider value={true}>
             {(id === "who" || id === "pres" || id === "debug" || id === "sign") && <FatSheet panel bare only={id} r={r} {...{ doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi }} open onToggle={() => {}} />}
-            {id === "rai" && <><StepHead title="Rapport d'acceptation interne" lead="La conclusion de la fabrication et des tests avant le départ : composants, documentation, dossier qualité, inspection visuelle, plan d'actions et signatures. C'est le feu vert du départ." />
-              {mach.machinesDoc ? <RaiView api={mach.machinesApi} r={r} meta={meta} doc={mDoc} P={((mDoc.pass || {})[r.pj]) || {}} R={rai} photos={((mDoc.photos || {})[r.pj]) || []} saveRai={next => mach.machinesApi.saveRai(r.pj, next)} savePass={next => mach.machinesApi.savePass(r.pj, next)} canEdit={canEdit} who={who} />
-                : <div style={{ color: T.ink500, fontSize: FZ.sm }}>Chargement du RAI…</div>}</>}
             {id === "book" && <><StepHead title="Configuration de l'ORC" lead="Le livret de configuration de cette machine, une étape à la fois : OK ou Problème, avec un commentaire si besoin." />
               <BookStep r={r} plan={plan} book={book || { chapters: [] }} bookApi={bookApi} canMark={canMark} saveTests={saveTests} who={who} canAdmin={canEdit} meta={meta} /></>}
             {id === "tests" && <><StepHead title="Checklist de tests" lead="Les tests FAT de la machine, dans le même tableau que la checklist de debug : OK ou NOK, problème, causalité, correctif et temps passé. Le chef de projet ajoute les demandes spécifiques du client dans le FAT interne." />

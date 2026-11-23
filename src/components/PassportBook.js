@@ -22,7 +22,8 @@ import { raiVerdict, RAI_SECTIONS, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
 import { RaiView } from "./RaiView";
 import { dossierHtml } from "../dossierMachine";
-import { LaunchSheet, Src, History } from "./PassportFull";
+import { Src, History } from "./PassportFull";
+import { LaunchBoard } from "./LaunchBoard";
 import { NR, HOLES, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, plugCount, refOf, offRef, setLaunch, launchState,
   piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
 
@@ -30,7 +31,6 @@ const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7
 const has = v => v != null && String(v).trim() !== "";
 const FAB = "Fiche de lancement de fab";
 const ACH_LABEL = Object.fromEntries(ACHAT_ST);
-const FAB_TABS = [["gen", "Informations générales"], ["desc", "Description"], ["fab", "Données de fabrication"], ["tur", "Turbine"], ["comp", "Composants"], ["qual", "Qualité"], ["log", "Logistique"], ["val", "Validation"]];
 const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
 // une ligne de liste groupée : valeur à droite, chevron si modifiable ; l'appui réagit tout de suite
@@ -134,7 +134,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     delais: [r.arrivee && "arrivée " + fd(r.arrivee), r.tests && "tests " + fd(r.tests), r.depart && "départ " + fd(r.depart)].filter(Boolean).join(" · "),
     planning: [r.arrivee && "arrivée " + fd(r.arrivee), r.debutProd && "production " + fd(r.debutProd), r.tests && "tests " + fd(r.tests) + (r.testsFin ? " → " + fd(r.testsFin) : ""), r.depart && "départ " + fd(r.depart)].filter(Boolean).join(" · ") };
   const curPh = phaseOfEtat(r.etat), curPhI = PASS_PHASES.findIndex(p => p[0] === curPh);
-  const [sheet, setSheet] = useState(null), [ins, setIns] = useState(null), [fabTab, setFabTab] = useState("gen");
+  const [sheet, setSheet] = useState(null), [ins, setIns] = useState(null), setFabTab = () => {}; // v520 : la fiche de lancement de fab est une page (LaunchBoard), plus des onglets
   const edit = (title, path, opts, extra) => () => { if (!canL) { ro(); return; } const val = path.split(".").reduce((o, k) => (o || {})[k], L); setSheet({ title, sub: (extra && extra.sub) || FAB, value: val || "", opts, refV: extra && extra.refV, nr: extra && extra.nr, free: extra && extra.free, onPick: v => saveL(path, v) }); };
   // avancement des rubriques de la fiche de lancement de fab (page 5)
   const okL = L.ok || {}, txL = L.txt || {}, cnt = a => a.filter(Boolean).length, chooseC = comps.filter(c => c.kind !== "achat");
@@ -347,7 +347,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const onKey = e => { if (ins || sheet || e.target.closest("input,textarea,select")) return; if (e.key === "ArrowRight") { e.preventDefault(); goI(Math.round(pos.current) + 1, 0); } if (e.key === "ArrowLeft") { e.preventDefault(); goI(Math.round(pos.current) - 1, 0); } };
   const pdfDossier = () => { const w = window.open("", "_blank"); if (!w) return; w.document.open(); w.document.write(dossierHtml({ r, meta, rows, R, photos, std: gk })); w.document.close(); };
   const vars = { "--pp-ink": T.ink900, "--pp-ink7": T.ink700, "--pp-ink5": T.ink500, "--pp-line": T.line, "--pp-card": T.card, "--pp-alt": T.surfaceAlt, "--pp-surf": T.surface,
-    "--pp-field": T.fieldLine, "--pp-acc": T.accentInk, "--pp-ok": T.emerald600, "--pp-okbg": T.emerald100, "--pp-bad": T.red600, "--pp-warn": T.amber600, "--pp-on": T.onFill, "--pp-font": T.font, "--pp-shadow": T.shadowCard, "--pp-amb": T.amber500 };
+    "--pp-field": T.fieldLine, "--pp-acc": T.accentInk, "--pp-ok": T.emerald600, "--pp-okbg": T.emerald100, "--pp-bad": T.red600, "--pp-warn": T.amber600, "--pp-on": T.onFill, "--pp-font": T.font, "--pp-shadow": T.shadowCard, "--pp-amb": T.amber500, "--pp-warnbg": T.amber100 };
   return <section aria-label={"Passeport de " + pj} className="pp2 pb" style={vars}>
     <div className="pb-bar e-tb">
       {picker || <b className="pb-bt">{pj}</b>}
@@ -382,8 +382,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {cur > 0 && <button type="button" className="pb-edge" data-side="l" onClick={() => goI(cur - 1, 0)} aria-label={"Page précédente : " + pages[cur - 1].l}><span aria-hidden="true">‹</span></button>}
       {cur < N - 1 && <button type="button" className="pb-edge" data-side="r" onClick={() => goI(cur + 1, 0)} aria-label={"Page suivante : " + pages[cur + 1].l}><span aria-hidden="true">›</span></button>}
       {sheet && <Sheet s={sheet} onClose={() => setSheet(null)} />}
-      {ins === "launch" && <Insert title={FAB + " · " + pj} badge={st.launched ? <Pill tone="ok">Lancée</Pill> : <Pill tone="warn">{st.signed} / {st.total} signatures</Pill>} onClose={() => setIns(null)} tabs={FAB_TABS} tab={fabTab} setTab={setFabTab} vars={vars}>
-        <LaunchSheet L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={info} ready={ready} comps={comps} scopes={scopes} authorName={authorName} only={fabTab} /></Insert>}
+      {ins === "launch" && <Insert title={FAB + " · " + pj} badge={st.launched ? <Pill tone="ok">Lancée</Pill> : <Pill tone="warn">{st.signed} / {st.total} signatures</Pill>} onClose={() => setIns(null)} vars={vars}>
+        <LaunchBoard vars={vars} L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={{ ...info, client: nom }} ready={ready} comps={comps} scopes={scopes} authorName={authorName} r={r} meta={meta} turb={turb} rows={data || [r]} std={std} certifTxt={certifTxt} cd={cd} pop={pjCtx && pjCtx.openPop ? v => pjCtx.openPop(v, pj) : null} /></Insert>}
       {ins === "rai" && <Insert title={"RAI · " + pj} badge={<Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : "neutral"}>{rv.label}</Pill>} onClose={() => setIns(null)} vars={vars}>
         <RaiView api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} />
         </Insert>}

@@ -9,12 +9,15 @@ test("v404 : bouchages de l'injecteur sur 8 trous", () => {
   let L = togglePlug({}, 0, "A"); L = togglePlug(L, 4, "A"); expect(plugCount(L)).toBe(2);
   L = togglePlug(L, 0, "A"); expect(plugCount(L)).toBe(1); expect(L.inj.plugs.length).toBe(8);
 });
-test("v404 : lancée quand les quatre rôles ont signé", () => {
-  let L = {}; SIGN_ROLES.slice(0, 3).forEach((r, i) => { L = signLaunch(L, r, "X", true, "2026-11-1" + i + "T08:00:00Z"); });
+test("v404 : lancée quand tous les rôles ont signé (trois depuis la V520)", () => {
+  let L = {}; SIGN_ROLES.slice(0, 2).forEach((r, i) => { L = signLaunch(L, r, "X", true, "2026-11-1" + i + "T08:00:00Z"); });
   expect(launchState(L).launched).toBe(false);
-  L = signLaunch(L, SIGN_ROLES[3], "Y", true, "2026-11-15T08:00:00Z");
-  expect(launchState(L)).toMatchObject({ launched: true, signed: 4, at: "2026-11-15T08:00:00Z" });
-  L = signLaunch(L, SIGN_ROLES[0], "X", false); expect(launchState(L).signed).toBe(3);
+  L = signLaunch(L, SIGN_ROLES[2], "Y", true, "2026-11-15T08:00:00Z");
+  expect(launchState(L)).toMatchObject({ launched: true, signed: 3, at: "2026-11-15T08:00:00Z" });
+  L = signLaunch(L, SIGN_ROLES[0], "X", false); expect(launchState(L).signed).toBe(2);
+  // v520 : une fiche signée par les quatre rôles d'avant reste lancée
+  let O = {}; ["Responsable projet", "Responsable production", "Qualité ou RPI", "Chef BE"].forEach(r => { O = signLaunch(O, r, "Z", true, "2026-10-01T08:00:00Z"); });
+  expect(launchState(O)).toMatchObject({ launched: true, signed: 4, total: 4 });
 });
 test("v404 : la référence n'est qu'un avertissement ; pas de référence pour un composant acheté ni pour « Non requis »", () => {
   expect(offRef("W0400", "W0400")).toBe(false); expect(offRef("Inovance MD520", "Inovance")).toBe(false); expect(offRef("W0250", "W0400")).toBe(true);

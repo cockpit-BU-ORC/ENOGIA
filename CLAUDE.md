@@ -118,12 +118,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V520** : **fiche de lancement de fab sur une page** (`LaunchBoard` : 9 conditions, 3 signatures `SIGN_ROLES`, blocs + `EditPop`, « Copier depuis » `copyLaunch`) ; **RAI hors des Tests** (`RaiPop`, `openRai`) ; **rappels photo** dans la cloche ; **PDF de la RAI** refait ; fenêtres de tests à 96 dvh.
 - **V519** : **RAI en état des lieux** (`RaiView` : pièces, cartes à photo `ref` = id du point, « Livré ? » `liv`, inspection attendu / constat, pile de documents + « Relancer », actions @personne + échéance → Demandes) ; **validation à deux** (`RAI_SIGNERS` = Perf. industrielle + chef d'atelier).
 - **V518** : **pages liées du passport en pop-up** (`openPop` dans `PjDialogCtx`, `PagePop`, `pagesFor(view)` / `managerEl()` dans App) ; **menu sans défilement** (`.enogia-nav-top` logo + Accueil fixes, `.enogia-nav-mid` qui se tasse), Accueil en titre.
 - **V517** : **Passport ORC** — machine choisie **en haut** (`MachinePick`, plus de liste à gauche), page 1 = **Dossier** (identité, 6 phases, « À traiter » en `LeadChip`, dernières modifications), chapitres en tuiles pleine largeur, livre à la hauteur de l'écran (11 pages gardées).
 - **V516** : **phrase du jour** pour tous les postes (`roleLead` direction / moi) à la place du grand « Bonjour » et des pastilles ; **véhicules** redessinés (`TransportGlyph`, silhouettes Material) ; **menu en icônes seules retiré** (ne pas le remettre).
 - **V515** : **verre un peu partout** — menu épinglé plus transparent (`--nav-glass-pin`), barre du haut, fenêtres et menus (`glassPanel()` dans leur style) ; transports embellis (véhicule à reflet, icônes du résumé).
-- **V514** : pastille **RAI cliquable** (Liste et fiche → `openPage("rai", pj)`) ; **menu épinglé en verre** (`e-nav-pinned`) et « Icônes seules » toujours proposé ; **fiche d'un PJ en verre** (`glassPanel`, voile léger flouté) ; ligne choisie de la Liste en fond doux.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -87,30 +87,62 @@ export function sign(R, svc, by, rem, on = true, at = new Date().toISOString()) 
   return { ...(R || {}), signs, at };
 }
 
-// v395 : photos de la machine dans le PDF (vignettes par étape ; adresses vérifiées, légendes échappées)
+// v520 (« il faut vraiment bosser le rapport PDF qui n'est pas beau et trop ligne à ligne ») : PDF de la RAI comme un état des lieux.
+// Page 1 : le verdict, l'identité de la machine, l'avancement de chaque partie, les actions ouvertes et les deux signatures.
+// Puis : les composants en cartes (S/N + photo de la plaque), l'inspection en cartes (photo du constat, « à reprendre » d'abord),
+// les documents en liste à deux colonnes (reçu / manquant), le plan d'action, les photos du projet par étape.
+// Chaque valeur est échappée (règle V354) ; seules les adresses Firebase Storage (ou locales de la galerie) entrent (safeImgUrl).
+const x = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const photoBlock = photos => { const L = (photos || []).filter(p => safeImgUrl(p.turl || p.url)); if (!L.length) return "";
   const steps = [...new Set(L.map(p => p.step))];
-  return "<h2>Photos</h2>" + steps.map(st => '<div style="margin:6px 0 2px;font-weight:600">' + x(STEP_LABEL[st] || st) + '</div><div style="display:flex;flex-wrap:wrap;gap:6px">'
-    + L.filter(p => p.step === st).map(p => '<figure style="margin:0;width:150px"><img src="' + x(safeImgUrl(p.turl || p.url)) + '" alt="" style="width:150px;height:110px;object-fit:cover;border:1px solid #BFBFBF"><figcaption style="font-size:10.5px;color:#5F6979">' + x(p.shot || "Photo") + " · " + x(p.by || "") + "</figcaption></figure>").join("") + "</div>").join(""); };
-// ── PDF imprimable (même principe que le PV de debug : fenêtre + impression) ; chaque valeur est échappée (règle V354)
-const x = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  return '<section class="brk"><h2>Photos</h2>' + steps.map(st => '<h3>' + x(STEP_LABEL[st] || st) + '</h3><div class="phs">'
+    + L.filter(p => p.step === st).map(p => '<figure><img src="' + x(safeImgUrl(p.turl || p.url)) + '" alt=""><figcaption>' + x(p.shot || "Photo") + (p.by ? " · " + x(p.by) : "") + "</figcaption></figure>").join("") + "</div>").join("") + "</section>"; };
 export function raiHtml({ R, pass, info, photos }) {
   const rows = (R && R.rows) || {}, v = raiVerdict(R), fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
-  const okCell = o => '<td class="ok ' + (o === "OK" ? "g" : o === "NOK" ? "r" : "") + '">' + x(o || "—") + "</td>";
-  const sec = s => '<h2>' + x(s.title) + '</h2><table><thead><tr><th>' + (s.kind === "sn" ? "Composant" : s.kind === "visu" ? "Désignation · point de vérification" : "Catégorie · nom") + "</th><th>" + (s.kind === "sn" ? "N° de série et référence" : s.kind === "doc" ? "Emplacement réseau" : "Commentaire") + "</th><th>Service</th><th>Vérificateur</th><th>Validation</th></tr></thead><tbody>"
-    + s.groups.map(([g, L]) => (g ? '<tr class="g"><td colspan="5">' + x(g) + "</td></tr>" : "") + L.map(it2 => { const r = rows[it2.id] || {};
-      const mid = s.kind === "sn" ? compSn(R, pass, it2).v : s.kind === "doc" ? r.loc : r.c;
-      return "<tr><td>" + x(it2.label) + "</td><td>" + x(mid || "") + (s.kind !== "visu" && r.c ? '<div class="c">' + x(r.c) + "</div>" : "") + "</td><td>" + x(it2.svc) + "</td><td>" + x(it2.verif) + "</td>" + okCell(r.ok) + "</tr>"; }).join("")).join("") + "</tbody></table>";
-  const acts = (R && R.actions) || [];
-  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>' + x(info.ref) + "</title><style>@page{size:A4;margin:14mm}body{font:12.5px/1.45 Roboto,Arial,sans-serif;color:#18202E}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px;border-bottom:2px solid #18202E;padding-bottom:3px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #BFBFBF;padding:4px 6px;text-align:left;vertical-align:top}th{background:#E7E9EE;font-weight:600}tr.g td{background:#F3F4F6;font-weight:600}td.ok{text-align:center;font-weight:600;width:62px}td.ok.g{color:#1D7350}td.ok.r{color:#B3322E}.c{color:#5F6979}.v{border:2px solid " + (v.k === "ok" ? "#1D7350" : v.k === "reserve" ? "#8A5A00" : "#B3322E") + ";padding:8px 10px;margin:10px 0;font-weight:600}.info td:nth-child(odd){background:#F3F4F6;font-weight:600;width:18%}</style></head><body>"
-    + "<h1>Rapport d'acceptation interne</h1><div>" + x(info.ref) + "</div>"
-    + '<div class="v">' + x(v.label) + " — " + v.signed + " / " + v.signers + " signatures · " + v.blocking + " action(s) bloquante(s) ouverte(s) · " + v.nok + " NOK</div>"
-    + '<h2>1 Informations générales</h2><table class="info"><tr><td>Date</td><td>' + x(fd(info.date)) + "</td><td>Projet</td><td>" + x(info.pj) + "</td></tr><tr><td>Client</td><td>" + x(info.client) + "</td><td>Gamme ORC</td><td>" + x(info.gamme) + "</td></tr><tr><td>Configuration du produit</td><td>" + x(info.config) + "</td><td>N° de série</td><td>" + x(info.sn) + "</td></tr><tr><td>Version software</td><td>" + x(info.software) + "</td><td>Responsable projet</td><td>" + x(info.chef) + "</td></tr></table>"
-    + RAI_SECTIONS.map(sec).join("")
-    + "<h2>Plan d'actions</h2><table><thead><tr><th>N°</th><th>Action</th><th>Bloquant</th><th>Pôle</th><th>Créée</th><th>Échéance</th><th>Validée</th><th>NC ClickUp</th></tr></thead><tbody>"
-    + (acts.length ? acts.map((a, i) => "<tr><td>" + (i + 1) + "</td><td>" + x(a.t) + "</td><td>" + (a.bloq ? "Oui" : "Non") + "</td><td>" + x(a.pole) + "</td><td>" + x(fd(a.at)) + "</td><td>" + x(fd(a.due)) + "</td><td>" + x(fd(a.done)) + "</td><td>" + x(a.nc) + "</td></tr>").join("") : '<tr><td colspan="8">Aucune action</td></tr>') + "</tbody></table>"
+  const P = (photos || []).filter(p => safeImgUrl(p.turl || p.url)), shot = id => { const L = P.filter(p => p.ref === id); return L.length ? L[L.length - 1] : null; };
+  const st = (o, words) => '<span class="st ' + (o === "OK" ? "ok" : o === "NOK" ? "bad" : o === "SO" ? "so" : "todo") + '">' + x(o === "OK" ? words[0] : o === "NOK" ? words[1] : o === "SO" ? "S.O." : "à faire") + "</span>";
+  const sec = id => RAI_SECTIONS.find(s => s.id === id), all = id => sec(id).groups.flatMap(([g, L]) => L.map(it2 => ({ ...it2, group: g })));
+  const tone = v.k === "ok" ? "ok" : v.k === "reserve" ? "warn" : "bad", acts = (R && R.actions) || [], open = acts.filter(a => !a.done);
+  const bar = s => { const r = raiSection(R, s); return '<div class="prog"><b>' + x(s.title) + "</b><span>" + r.done + " / " + r.total + (r.nok ? ' · <em>' + r.nok + (s.kind === "doc" ? " manquant" : " NOK") + (r.nok > 1 ? "s" : "") + "</em>" : "") + '</span><i><u style="width:' + (r.total ? Math.round(r.done / r.total * 100) : 0) + '%"></u></i></div>'; };
+  const img = p => p ? '<img src="' + x(safeImgUrl(p.turl || p.url)) + '" alt="">' : '<div class="noph">pas de photo</div>';
+  const card = (it2, mid, words, ph) => { const r = rows[it2.id] || {};
+    return '<div class="card ' + (r.ok === "NOK" ? "nok" : "") + '">' + (ph !== false ? '<div class="ph">' + img(shot(it2.id)) + "</div>" : "") + '<div class="cb"><div class="ct">' + x(it2.label) + "</div>"
+      + (mid ? '<div class="cv">' + x(mid) + "</div>" : "") + (r.c ? '<div class="cc">' + x(r.c) + "</div>" : "") + (r.liv ? '<div class="cs">Livré avec la machine : ' + x(r.liv) + "</div>" : "")
+      + '<div class="cs">' + st(r.ok, words) + (r.by ? " " + x(r.by) + " · " + x(fd(r.at)) : "") + "</div></div></div>"; };
+  const byGroup = (id, fn) => sec(id).groups.map(([g, L]) => (g ? "<h3>" + x(g) + "</h3>" : "") + '<div class="cards">' + [...L].sort((a, b) => ((rows[b.id] || {}).ok === "NOK") - ((rows[a.id] || {}).ok === "NOK")).map(fn).join("") + "</div>").join("");
+  const docs = id => '<div class="docs">' + all(id).map(it2 => { const r = rows[it2.id] || {}; return '<div class="doc"><span>' + x(it2.label) + (r.loc ? "<small>" + x(r.loc) + "</small>" : "") + "</span>" + st(r.ok, ["Reçu", "Manquant"]) + "</div>"; }).join("") + "</div>";
+  const head = '<header class="phead"><img src="' + x(info.base || (typeof window !== "undefined" ? window.location.origin + (process.env.PUBLIC_URL || "") + "/" : "")) + 'enogia-logo-color-crop.svg" alt="ENOGIA"><span>Rapport d\'acceptation interne · ' + x(info.pj) + "</span></header>";
+  const foot = '<footer class="pfoot"><span><b>Document :</b> ' + x(info.ref) + "</span><span><b>Projet :</b> " + x(info.pj) + (info.client ? " · " + x(info.client) : "") + "</span><span><b>Version :</b> A</span></footer>";
+  const css = "@page{size:A4;margin:12mm 12mm 16mm}*{box-sizing:border-box}body{font:10pt/1.4 Roboto,Arial,sans-serif;color:#18202E;margin:0}"
+    + ".phead{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1D2C4E;padding-bottom:6px;margin-bottom:12px}.phead img{height:22px}.phead span{font-size:9pt;color:#5F6979}"
+    + ".pfoot{position:fixed;bottom:-10mm;left:0;right:0;display:flex;justify-content:space-between;font-size:8pt;color:#5F6979;border-top:1px solid #D5DBE4;padding-top:3px}"
+    + "h1{font-size:22pt;margin:0;color:#1D2C4E;font-weight:600}h2{font-size:13pt;color:#1D2C4E;margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid #1D2C4E}h3{font-size:10.5pt;margin:12px 0 6px;color:#344054}"
+    + ".ref{color:#5F6979;margin:2px 0 12px}.verdict{display:flex;gap:14px;align-items:center;border-radius:10px;padding:12px 16px;margin-bottom:12px}.verdict b{font-size:16pt}.verdict span{font-size:9.5pt}"
+    + ".v-ok{background:#E6F0DF;color:#2D5418}.v-warn{background:#FDF0D5;color:#7A4D00}.v-bad{background:#FEE6DF;color:#8F2611}"
+    + ".id{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 14px;margin-bottom:12px}.id div{border-top:1px solid #D5DBE4;padding-top:4px}.id small{display:block;color:#5F6979;font-size:8.5pt}.id b{font-weight:500}"
+    + ".progs{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.prog{display:grid;grid-template-columns:1fr auto;gap:2px 8px}.prog i{grid-column:1/-1;height:6px;border-radius:3px;background:#E9EDF3;overflow:hidden;display:block}.prog u{display:block;height:100%;background:#3B6620}.prog em{color:#A82F15;font-style:normal;font-weight:600}"
+    + ".sigs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sig{border:1px solid #D5DBE4;border-radius:10px;padding:10px 12px;min-height:64px}.sig.done{background:#F2F7EE;border-color:#B9D3A7}.sig small{display:block;color:#5F6979}.sig b{display:block}"
+    + ".cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.card{display:flex;gap:8px;border:1px solid #D5DBE4;border-radius:10px;padding:7px;break-inside:avoid}.card.nok{border-color:#E9A48F;background:#FFF6F3}"
+    + ".ph{flex:none;width:62px;height:62px;border-radius:6px;overflow:hidden;background:#F3F5F8}.ph img{width:100%;height:100%;object-fit:cover}.noph{font-size:7.5pt;color:#8A93A3;text-align:center;padding-top:22px}"
+    + ".cb{min-width:0}.ct{font-weight:600;font-size:9.5pt}.cv{font-size:10pt;font-weight:500}.cc{font-size:8.5pt;color:#8F2611}.cs{font-size:8pt;color:#5F6979;margin-top:2px}"
+    + ".st{display:inline-block;padding:1px 7px;border-radius:999px;font-size:8pt;font-weight:600}.st.ok{background:#E6F0DF;color:#2D5418}.st.bad{background:#FEE6DF;color:#8F2611}.st.so{background:#E9EDF3;color:#344054}.st.todo{background:#F3F5F8;color:#8A93A3}"
+    + ".docs{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}.doc{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #E9EDF3;break-inside:avoid}.doc small{display:block;font-size:8pt;color:#5F6979}"
+    + ".act{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #E9EDF3;break-inside:avoid}.act .lc{border-radius:8px;text-align:center;font-weight:600;padding:5px 0;background:#F3F5F8}.act .lc.b{background:#FEE6DF;color:#8F2611}.act .lc.d{background:#E6F0DF;color:#2D5418}.act small{display:block;color:#5F6979;font-size:8.5pt}"
+    + ".phs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.phs figure{margin:0;break-inside:avoid}.phs img{width:100%;height:110px;object-fit:cover;border-radius:6px}.phs figcaption{font-size:8pt;color:#5F6979}"
+    + ".brk{break-before:page}.none{color:#5F6979}";
+  const signs = (R && R.signs) || {};
+  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><title>' + x(info.ref) + "</title>"
+    + '<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap" rel="stylesheet"><style>' + css + "</style></head><body>" + head + foot
+    + "<h1>Rapport d'acceptation interne</h1><div class=\"ref\">" + x(info.ref) + (info.date ? " · ouvert le " + x(fd(info.date)) : "") + "</div>"
+    + '<div class="verdict v-' + tone + '"><b>' + x(v.label) + "</b><span>" + v.signed + " / " + v.signers + " signatures · " + v.blocking + " action(s) bloquante(s) ouverte(s) · " + v.nok + " point(s) NOK · " + v.todo + " contrôle(s) à faire</span></div>"
+    + '<div class="id">' + [["Projet", info.pj], ["Client", info.client], ["Gamme ORC", info.gamme], ["N° de série", info.sn], ["Configuration", info.config], ["Version software", info.software], ["Responsable projet", info.chef], ["Date", fd(info.date)]].map(([k, val]) => "<div><small>" + x(k) + "</small><b>" + x(val || "—") + "</b></div>").join("") + "</div>"
+    + "<h2>Où en est la RAI</h2><div class=\"progs\">" + RAI_SECTIONS.map(bar).join("") + "</div>"
+    + "<h2>Actions ouvertes</h2>" + (open.length ? open.map(a => '<div class="act"><span class="lc' + (a.bloq ? " b" : "") + '">' + (a.bloq ? "bloq." : "—") + "</span><span>" + x(a.t) + "<small>" + x([a.pole, a.who, a.due && "pour le " + fd(a.due)].filter(Boolean).join(" · ")) + "</small></span><span></span></div>").join("") : '<p class="none">Aucune action ouverte</p>')
+    + "<h2>Validation du départ</h2><div class=\"sigs\">" + RAI_SIGNERS.map(([s, f]) => { const g = signs[s]; return '<div class="sig' + (g ? " done" : "") + '"><small>' + x(f) + "</small><b>" + (g ? x(g.by) + " · " + x(fd(g.at)) : "à signer") + "</b>" + (g && g.rem ? "<small>" + x(g.rem) + "</small>" : "") + "</div>"; }).join("") + "</div>"
+    + '<section class="brk"><h2>1 Identification des composants</h2>' + byGroup("comps", it2 => card(it2, compSn(R, pass, it2).v || "S/N non relevé", ["OK", "NOK"])) + "</section>"
+    + '<section class="brk"><h2>2 Inspection visuelle</h2>' + byGroup("visu", it2 => card(it2, it2.hint || "", ["Conforme", "À reprendre"])) + "</section>"
+    + '<section class="brk"><h2>3 Documentation</h2>' + docs("docs") + "<h2>4 Dossier qualité</h2>" + docs("qual")
+    + "<h2>5 Plan d'action</h2>" + (acts.length ? acts.map(a => '<div class="act"><span class="lc' + (a.done ? " d" : a.bloq ? " b" : "") + '">' + (a.done ? "fait" : a.bloq ? "bloq." : "ouv.") + "</span><span>" + x(a.t) + "<small>" + x([a.pole, a.who, a.due && "pour le " + fd(a.due), a.done && "faite le " + fd(a.done), a.nc && "NC " + a.nc].filter(Boolean).join(" · ")) + "</small></span><span>" + x(fd(a.at)) + "</span></div>").join("") : '<p class="none">Aucune action</p>') + "</section>"
     + photoBlock(photos)
-    + "<h2>Validation</h2><table><thead><tr><th>Service</th><th>Fonction</th><th>Nom</th><th>Date</th><th>Remarques</th></tr></thead><tbody>"
-    + RAI_SIGNERS.map(([s, f]) => { const g = ((R && R.signs) || {})[s] || {}; return "<tr><td>" + x(s) + "</td><td>" + x(f) + "</td><td>" + x(g.by || "") + "</td><td>" + x(fd(g.at)) + "</td><td>" + x(g.rem || "") + "</td></tr>"; }).join("") + "</tbody></table>"
-    + "<script>window.onload=function(){setTimeout(function(){window.print()},300)}" + ["</", "script>"].join("") + "</body></html>";
+    + "<script>window.onload=function(){setTimeout(function(){window.print()},400)}" + ["</", "script>"].join("") + "</body></html>";
 }

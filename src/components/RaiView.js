@@ -43,15 +43,15 @@ function Tri({ value, onPick, label, words }) {
 // anneau d'avancement d'une pièce
 const Ring = ({ d, n, bad }) => <span className="rai2-ring" aria-hidden="true" style={{ "--p": n ? Math.round(d / n * 100) : 0, "--c": bad ? T.red600 : T.emerald600 }} />;
 
-export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api }) {
-  const [room, setRoom] = useState("sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
+export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0 }) {
+  const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
   const fileRef = useRef(null), target = useRef(null);
   const v = raiVerdict(R), rows = (R && R.rows) || {}, acts = (R && R.actions) || [];
   const info = { ref: (R && R.ref) || r.pj + "-741-RA001-A", date: (R && R.created) || "", pj: r.pj, client: meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : "", gamme: r.gamme || "",
     config: (R && R.config) || "", sn: meta.numSerie || "", software: (((P || {}).real || {}).software || {}).v || "", chef: meta.chefProjet || "" };
   const put = next => saveRai({ ...next, created: (R && R.created) || today() });
   const tone = v.k === "ok" ? "ok" : v.k === "reserve" ? "warn" : "bad";
-  const pdf = () => { const w = window.open("", "_blank"); if (!w) { setMsg("Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site"); return; } w.document.open(); w.document.write(raiHtml({ R: R || {}, pass: P || {}, info, photos: photos || [] })); w.document.close(); };
+  const pdf = () => { const w = window.open("", "_blank"); if (!w) { setMsg("Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site"); return; } w.document.open(); w.document.write(raiHtml({ R: R || {}, pass: P || {}, info: { ...info, base: window.location.origin + (process.env.PUBLIC_URL || "") + "/" }, photos: photos || [] })); w.document.close(); };
   const writeSn = (x, val) => (x.el && canEdit ? savePass(setReal(doc, r.pj, x.el, val, "fab", "RAI", who)) : put(setRow(R, x.id, { sn: val }, who)));
   // photos d'un point (plaque d'un composant, constat d'une inspection)
   const shotsOf = id => (photos || []).filter(p => p.ref === id);

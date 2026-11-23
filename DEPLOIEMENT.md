@@ -4344,3 +4344,17 @@ Maquette `maquettes-design/v519-rai-etat-des-lieux.html` validée (« La RAI d'a
 - Vu dans la galerie (clair et sombre : identification, inspection, documentation, plan d'action tagué, validation). Non vu : l'envoi d'une vraie photo vers Firebase Storage (même fonction que les photos du passeport).
 - Aucune clé `localStorage`.
 - Fichiers : src/components/RaiView.js, src/rai.js, src/rai.test.js, src/components/PassportBook.js, src/components/PassportFull.js, src/components/TestsTab.js, src/styles.css.
+
+## V520 — Fiche de lancement de fab sur une page, RAI hors des tests, rappels photo, PDF de la RAI
+
+Demandé : « pour les tests, les pop-up sont trop petits par rapport à la checklist ; problème de défilement », « la RAI ne doit pas être dans les tests », « des notifications pour me rappeler de prendre des photos à certaines étapes (arrivée machine, montage méca ou élec) », « bosser le rapport PDF, pas beau et trop ligne à ligne », « j'aime bien le lancement de fab : faisons un test pour voir à quoi ça ressemble en vrai (avec toutes les pages, sous-pages ou pop-up où on peut marquer les infos) » (maquette `v520-lancement-fab.html`).
+
+- `LaunchBoard.js` (nouveau) : la fiche de lancement de fab dans le passeport — 9 conditions (configuration figée `cfgOk`, révisions BOM / P&ID / schéma `docs`, pièces ≥ 90 % `piecesArrived`, turbine allouée, créneau du planning, équipe `team`, exigences client `txt.client`, points d'arrêt `holds`, retours lus `rexOk`), 3 signatures, six blocs et leurs fenêtres de saisie (`EditPop` : reprennent les rubriques de `LaunchSheet` + nouveaux champs `txt.config`, `diffs`, `hours`, `docs`, `holds`, `team`, `txt.client`). Écarts à la série calculés (références de la gamme, machine précédente `prevLaunchOf`) ; retours = actions et NOK des RAI des machines de la même gamme ; « Copier depuis PJxxx » (`copyLaunch`).
+- `launchFab.js` : `SIGN_ROLES` = Responsable projet, Chef d'atelier, Achats / Appro ; une fiche signée par les quatre rôles d'avant (`LEGACY_SIGN_ROLES`) reste lancée ; `prevLaunchOf`, `copyLaunch`.
+- `TestsTab.js`, `TestFiche.js`, `DebugChecklist.js` : fenêtres à 96 dvh (hauteur fixe : la zone centrale défile) et 1 680 px ; étape RAI retirée.
+- `RaiPop.js` (nouveau, chargé à la demande) + `App.js` : `openRai(pj, pièce)` pour la pastille RAI, la fiche d'un PJ, les Demandes et `openPop("rai")` ; rappels photo dans la cloche (`inboxActions`, id `photos` : arrivée passée → « Réception du skid », état MONTAGE / ELEC / TESTS / PACKAGING → l'étape ; pour le propriétaire, les admins, le chef d'atelier et le CdP du PJ).
+- `rai.js` : `raiHtml` refait (synthèse, cartes avec photo `ref`, documents en deux colonnes, plan d'action, photos par étape ; logo du site).
+- Galerie : `tests-fiche-rai` → `rai-pop`.
+- Vu dans la galerie : fiche de lancement de fab (page et fenêtre « Quoi ? »), PDF de la RAI. Non vu : la cloche réelle, la fenêtre de tests sur le vrai site.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/LaunchBoard.js, src/components/RaiPop.js, src/components/PassportBook.js, src/components/PassportFull.js, src/components/RaiView.js, src/components/TestsTab.js, src/components/TestFiche.js, src/components/DebugChecklist.js, src/launchFab.js, src/launchFab.test.js, src/rai.js, src/App.js, src/demo/demoPages.js, src/styles.css.

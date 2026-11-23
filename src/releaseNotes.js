@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v520",
+    date: "2026-11-23",
+    title: "V520 : Fiche de lancement de fab sur une page, RAI hors des tests, rappels photo, PDF de la RAI refait",
+    items: [
+      { t: "Passport ORC", d: "La fiche de lancement de fab tient sur une page : « Peut-on lancer ? » (9 conditions calculées et 3 signatures : chef de projet, chef d'atelier, Achats / Appro), puis Quoi, Quand, Avec quoi, Comment, Qualité et Qui ; chaque bloc s'ouvre pour être rempli. « Copier depuis » reprend la dernière machine de la même gamme et la fiche montre ce qui change par rapport à elle." },
+      { t: "Tests", d: "La fiche de tests et les checklists s'ouvrent en plus grand et la zone centrale défile normalement. La RAI n'est plus dans les tests." },
+      { t: "RAI", d: "La RAI s'ouvre dans sa propre fenêtre depuis la Liste, la fiche d'un PJ, les Demandes et le passeport. Son PDF est refait : la synthèse en première page, puis des cartes avec photos, les documents, le plan d'action et les photos du projet." },
+      { t: "Cloche", d: "Rappel des photos à prendre : à l'arrivée de la machine et à chaque étape (méca, élec, tests, packaging), tant que les photos attendues manquent ; « Photos » ouvre directement la bonne pièce de la RAI." },
+    ],
+  },
+  {
     id: "2026-11-v519",
     date: "2026-11-23",
     title: "V519 : La RAI comme un état des lieux : photos, documents, actions taguées, validation à deux",
