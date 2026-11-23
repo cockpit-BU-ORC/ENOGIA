@@ -4318,3 +4318,16 @@ Maquette `maquettes-design/v517-passport.html` validée (« Go »). Demandé : �
 - Vu dans la galerie (clair et sombre, sélecteur, Dossier, Design, Fabrication).
 - Aucune clé `localStorage`.
 - Fichiers : src/components/MachinePassport.js, src/components/PassportBook.js, src/styles.css.
+
+## V518 — Passport : les pages liées s'ouvrent en pop-up ; menu sans défilement
+
+Demandé : « bien faire les liens dans le passport entre toutes les pages (turbines, achats, plannings, fiche projets, SAV etc.) ; quand je clique sur un bouton dans le passport ça doit m'ouvrir la page en pop-up (page originelle) », « je ne veux pas que le panel de gauche ait des défilements (je dois toujours voir le logo et l'accueil) ; mettre le nom Accueil en gras comme un titre ».
+
+- `App.js` : les pages sont rendues par `pagesFor(view)` et le Manager par `managerEl(onglet, setter, saut)` ; la même fonction sert à la page affichée et à la fenêtre `PagePop` (état `popPage`, `openPop(v, pj)` dans `PjDialogCtx` : place le PJ — tests / RAI, SAV, turbines, ligne de la Liste, Cash in — puis ouvre ; « Ouvrir la page » y va pour de bon ; fiche projet = Manager › Fiche projet dans la fenêtre). Menu : logo et Accueil dans `.enogia-nav-top`, rubriques dans `.enogia-nav-mid` (se tassent, défilement sans barre en dernier recours), Accueil en Funnel Display 17 px.
+- `PagePop.js` (nouveau) : grande fenêtre en verre (rayon 20, `aria-modal`), × / Échap / clic à côté.
+- `PassportBook.js` : liens « ↗ » dans la colonne de chaque chapitre et une ligne de liens sur le Dossier ; « Fiche projet ↗ » s'ouvre en pop-up. Dans la galerie, un lien affiche un message (pas de navigation).
+- `styles.css` : `.pb-links`, `.pb-link`, menu `.enogia-nav-top` / `.enogia-nav-mid`, hauteurs tassées sous 860 et 720 px de haut.
+- Le rapport du lundi « [CASH IN BU ORC] - Semaine NN » ne change pas dans le code : il s'arrête en décochant « Envoi automatique chaque lundi à 7 h » (Cash in › Fiche du lundi).
+- Vu : le Dossier dans la galerie, le menu sur le site local. Non vu : la fenêtre ouverte depuis le passport sur le vrai site.
+- Aucune clé `localStorage`.
+- Fichiers : src/App.js, src/components/PagePop.js, src/components/PassportBook.js, src/styles.css.

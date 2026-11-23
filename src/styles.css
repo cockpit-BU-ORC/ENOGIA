@@ -1222,7 +1222,7 @@ textarea { field-sizing: content; min-height: 64px; max-height: 60vh; overflow-y
 /* page 1 : le dossier */
 .pb-pin-dos { display: flex; flex-direction: column; align-items: stretch; height: 100%; box-sizing: border-box; padding: 22px 80px 12px; }
 .pb-pin-dos .pb-foot { display: flex; justify-content: space-between; text-align: left; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--pp-line); }
-.pb-dos { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 16px 24px; }
+.pb-dos { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); gap: 14px 24px; }
 .pb-dos-run { font-size: 12px; color: var(--pp-ink5); margin-bottom: 6px; }
 .pb-dos-pj { font-family: "Funnel Display", Satoshi, sans-serif; font-size: 46px; line-height: 1; font-weight: 600; letter-spacing: -0.02em; color: var(--pp-ink); }
 .pb-dos-etat { font-family: "Funnel Display", Satoshi, sans-serif; font-size: 14px; font-weight: 600; padding: 5px 10px 5px 12px; border-radius: 4px; background: var(--pp-alt); color: var(--pp-ink); }
@@ -1258,3 +1258,24 @@ textarea { field-sizing: content; min-height: 64px; max-height: 60vh; overflow-y
 @media (max-width: 700px) { .pb-group { grid-template-columns: minmax(0, 1fr); } .pb-dos-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pb-dos-pj { font-size: 36px; } }
 .pb-edge { width: 56px; } .pb-edge[data-side="l"] { left: 4px; } .pb-edge[data-side="r"] { right: 4px; }
 @media (max-height: 860px) and (min-width: 1001px) { .pb-pin-dos { padding-top: 14px; } .pb-dos { gap: 10px 24px; } .pb-dos-pj { font-size: 34px; } .pb-dos-meta { margin-top: 8px; gap: 6px 18px; } .pb-ph { padding: 8px 12px; } }
+
+/* v518 (« je ne veux pas que le panel de gauche ait des défilements : je dois toujours voir le logo et l'accueil ») : logo et Accueil fixes,
+   rubriques au milieu (elles se tassent quand l'écran est bas ; défilement sans barre seulement en dernier recours), réglages en bas */
+@media (min-width: 701px) {
+  .enogia-nav { overflow: hidden !important; }
+  .enogia-nav > * { flex-shrink: 0; }
+  .enogia-nav-top { flex: 0 0 auto; display: flex; flex-direction: column; }
+  .enogia-nav > .enogia-nav-mid { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; }
+  .enogia-nav-mid::-webkit-scrollbar { display: none; }
+}
+@media (min-width: 701px) and (max-height: 860px) { .enogia-nav .enogia-nav-btn { height: 34px !important; } .enogia-nav .enogia-nav-grp { min-height: 30px !important; margin-top: 4px !important; } }
+@media (min-width: 701px) and (max-height: 720px) { .enogia-nav .enogia-nav-btn { height: 30px !important; } .enogia-nav .enogia-nav-sub { min-height: 26px !important; padding: 3px 8px !important; } }
+@media (max-width: 700px) { .enogia-nav-top, .enogia-nav-mid { display: contents; } }
+/* v518 : liens du passport vers les pages d'origine (ouvertes en pop-up) */
+.pb-links { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.pb-link { all: unset; position: relative; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--pp-surf); color: var(--pp-ink); font-size: 13px; font-weight: 500; transition: background var(--e-dur-micro) ease, transform var(--e-dur-micro) ease; }
+.pb-link span { color: var(--pp-ink5); }
+.pb-link:active { transform: scale(.97); } .pb-link:focus-visible { outline: 2px solid var(--pp-acc); outline-offset: 2px; }
+@media (hover: hover) { .pb-link:hover { background: var(--pp-alt); } }
+.pb-dos-links { grid-column: 1 / -1; }
+.pb-aside .pb-links { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--pp-line); }

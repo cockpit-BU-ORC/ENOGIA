@@ -40,6 +40,7 @@ import { backdropStyle, halosStyle } from "./pageBackdrop"; // v225 : un fond l�
 import { useA11yFallback } from "./a11yFallback";
 import { readUrlState, urlSub, writeUrlState, URL_VIEWS } from "./urlState";
 import { ManagerAccessNotice, PIN, NavIcon, Hl, EmptyState, LoadingSkeleton, PageHead, notify, Toaster } from "./components/SharedUI";
+import { PagePop } from "./components/PagePop";
 import { PjDialogCtx } from "./pjDialogCtx";
 import { listenPlan, savePlan, loadHistory, publishPlan, restorePublication, setDepartDate, clearPendingDeparts } from "./planner/store";
 import { TableView } from "./components/TableView";
@@ -79,7 +80,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-23-v517-passport-dossier";
+const APP_BUILD_VERSION = "2026-11-23-v518-passport-liens-menu-fixe";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1068,6 +1069,7 @@ export default function App(){
   useEffect(()=>{const h=()=>{const u=readUrlState();if(u.p&&URL_VIEWS.includes(u.p))setView(u.p);const sub=urlSubsRef.current[u.p];if(u.s&&sub)sub[1](u.s);setCalSel(u.pj||null);};window.addEventListener("popstate",h);return()=>window.removeEventListener("popstate",h);},[]);
   // v444 : mesure de l'usage — poste et page (et sous-page), sans nom
   useEffect(()=>{if(currentUser&&view)logUsage(profileOf(profiles,currentUser.email).role,view+(curSub?"."+curSub:""));},[currentUser,profiles,view,curSub]);
+  const [popPage,setPopPage]=useState(null); // v518 : page ouverte en pop-up depuis le Passport
   const openSav=(sub,pj)=>{setSavSub(sub||"tickets");setSavFocus(pj||null);setCalSel(null);setView("sav");};
   const inboxActions=useMemo(()=>{
     const out=[],todayK=new Date().toISOString().slice(0,10),fr=s=>s?String(s).slice(0,10).split("-").reverse().join("/"):"";
@@ -1168,6 +1170,7 @@ export default function App(){
     rows.sort((a,b)=>a.pj.localeCompare(b.pj,"fr",{numeric:true}));return {map,rows};},[dataWithOverrides,testsView,achatsDoc,savDoc]);
   const pjCtxTests=canSeeTests?testsView:null,pjCtx=useMemo(()=>({setDepart:onSetDepart,testsDoc:pjCtxTests,turbineDoc,prodDoc:canProdTurb&&subOk("turbines.orc")?prodDoc:null,achatsDoc:canAchats?achatsDoc:null,rows:dataWithOverrides,savDoc:canSav?savDoc:null,demDoc:canSav?demDoc:null,SavTab:canSav?SavPjTab:null,openSav,
     testsOk:canSeeTests&&testsAllowed.includes("semaine"),
+    openPop:(v,pj)=>openPop(v,pj),
     openPage:(v,sub)=>{if(v==="rai"){setTestsSub("semaine");setTestsFocus({pj:sub,n:Date.now(),step:"rai"});setCalSel(null);setView("tests");return;} /* v514 : la pastille RAI ouvre la RAI du PJ */if(v==="turbines"&&sub)setTurbTab(sub);if(v==="tests"){setTestsSub("semaine");if(sub)setTestsFocus({pj:sub,n:Date.now()});}setCalSel(null);setView(v);}}),[pjCtxTests,turbineDoc,canProdTurb,prodDoc,canAchats,achatsDoc,dataWithOverrides,accMe,canSeeTests,pinOk,authorName,canSav,savDoc,demDoc]); // eslint-disable-line react-hooks/exhaustive-deps -- v309 : turbine et achats dans la fiche d'un PJ // v203 : pastilles de la fiche d'un PJ // v196 : entrées du Manager affichées dans ce menu (fournies par ManagerPanel)
   const closePeek=delay=>{clearTimeout(navPeekT.current);navPeekT.current=setTimeout(()=>setNavPeek(false),delay||0);};
   // v306 (maquette v306-navigation, choix « 1 ») : menu masqué comme la barre des tâches Windows — caché, il glisse par-dessus la page
@@ -1205,129 +1208,16 @@ export default function App(){
   // superposé par-dessus, qui laisse donc transparaître — flouté — ce qu'il y a vraiment derrière.
   if(justLoggedIn) return <LoginScreen welcome={authorName||" "}/>; // v450 : même écran (le cycle ne repart pas de zéro), avec le mot de bienvenue
 
-  return(<MentionCtx.Provider value={mentionCtx}><ChangeMarksContext.Provider value={changeMarks}><div className="enogia-fade-in enogia-shell" style={{fontFamily:T.font,fontSize:FZ.md,...halosStyle(),minHeight:"100vh",color:T.ink900,display:"flex"}}>
-    <style>{"*{box-sizing:border-box;}"}</style>
-    <Toaster/>
-    {presentation&&<button onClick={()=>setPresentation(false)} title="Quitter le mode présentation (Échap)" className="enogia-btn-tap" style={{position:"fixed",right:16,bottom:16,zIndex:10010,border:"none",borderRadius:999,padding:"8px 16px",background:T.ink900,color:T.surface,fontFamily:T.font,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",boxShadow:T.shadowFloat}}>Mode présentation · Quitter (Échap)</button>}
-    {screenOpen&&<React.Suspense fallback={null}><WorkshopScreen data={dataWithOverrides} productionExclusions={productionExclusions} closurePeriods={closurePeriods} changeLog={changeLog} darkMode={darkMode} onClose={()=>setScreenOpen(false)}/></React.Suspense>}
-    {loggedIn&&!justLoggedIn&&!screenOpen&&overridesLoaded&&unseenReleases.length>0&&<React.Suspense fallback={null}><ReleasePopup releases={unseenReleases} userName={authorName} onClose={markReleasesSeen} onGo={v=>{setCalSel(null);setView(v);}} canGo={v=>v==="home"||v==="manager"?(v==="home"||mgrOk):VIEWS.some(x=>x.id===v)||(v==="sav"&&canSav)}/></React.Suspense>}
-    {loggedIn&&!justLoggedIn&&!screenOpen&&tutoOn&&(tutoOpen||(overridesLoaded&&unseenReleases.length===0&&currentUser&&tutoClosedId!==((tutoCfg&&tutoCfg.id)||"x")&&!tutoSeen(tutoCfg,currentUser.email)))&&<TutoVideoModal cfg={tutoCfg} onClose={closeTuto}/>}
-    {noticeOpen&&!screenOpen&&overridesLoaded&&!unseenReleases.length&&unseenChanges.length>0&&<ChangesPopup entries={unseenChanges} userName={authorName} onLater={closeNoticeLater} onRead={()=>{markChangesSeen();setNoticeOpen(false);}} onOpen={()=>{setNoticeOpen(false);setView("changes");}}/>}
-
-    {/* ── Rail de navigation : icônes de vue + accès Manager + mode sombre ── */}
-    <a href="#enogia-main" className="enogia-skip" onClick={e=>{e.preventDefault();const m=document.getElementById("enogia-main");if(m){m.focus();m.scrollIntoView&&m.scrollIntoView({block:"start"});}}}>Aller au contenu</a>
-    {!navPin&&<div aria-hidden="true" onMouseEnter={()=>{clearTimeout(navPeekT.current);navPeekT.current=setTimeout(()=>setNavPeek(true),150);}} onMouseLeave={()=>{if(!navPeek)clearTimeout(navPeekT.current);}} style={{position:"fixed",left:0,top:0,bottom:0,width:8,zIndex:29}}/>}
-    {/* v333 (audit tablette) : au doigt, toucher à côté du menu ouvert le referme */}
-    {coarse&&navPeek&&!navPin&&<div aria-hidden="true" onClick={()=>setNavPeek(false)} style={{position:"fixed",inset:0,zIndex:29}}/>}
-    {!navPin&&!navPeek&&<span aria-hidden="true" style={{position:"fixed",left:0,top:"50%",transform:"translateY(-50%)",width:4,height:56,borderRadius:"0 4px 4px 0",background:NAV.mark==="currentColor"?T.accent:NAV.mark,opacity:.55,zIndex:29,pointerEvents:"none"}}/>}
-    <div className="e-nav-col" style={{width:navPin?240:0,flexShrink:0,position:"relative",zIndex:30,transition:"width var(--e-dur-in) var(--e-ease)"}}>{/* v514 : menu épinglé en verre, à 12 px du bord */}
-    <nav className={"enogia-nav e-nav-float"+(NAV.industrial?" enogia-nav-ind":"")+(navPin?" e-nav-pinned":"")} data-open={navOpen?"1":"0"} aria-label="Pages" onMouseEnter={()=>clearTimeout(navPeekT.current)} onMouseLeave={()=>{clearTimeout(navHoverT.current);if(navPeek)closePeek(700);}} onKeyDown={e=>{if(e.key==="Escape"&&navPeek)setNavPeek(false);}} style={{"--nav-glass":NAV.glass||NAV.bg,"--nav-glass-bd":NAV.glassBd||NAV.border,"--nav-solid":NAV.bg,"--nav-glass-pin":T.mode==="dark"?"rgba(16,18,22,.42)":"rgba(255,255,255,.34)",width:navCompact?72:216,boxShadow:navOverlay&&navPeek?"12px 0 40px rgba(0,0,0,.35)":"none",transform:navOpen?"none":"translateX(-100%)",visibility:navOpen?"visible":"hidden",transition:"transform var(--e-dur-in) var(--e-ease), box-shadow var(--e-dur-in) ease, visibility var(--e-dur-micro) linear "+(navOpen?"0s":".22s"),flexShrink:0,background:NAV.bg,borderRight:"1px solid "+NAV.border,display:"flex",flexDirection:"column",alignItems:navCompact?"center":"stretch",padding:navCompact?"16px 0":"16px 10px",gap:4,position:navPin?"sticky":"fixed",top:0,left:0,zIndex:30,height:"100dvh",overflowY:"auto",overflowX:"hidden",scrollbarWidth:"none"}}>
-      {/* v179 (demandé : « le logo en haut à gauche pour avoir le début de la page au même niveau ») : le logo ouvre le menu, en blanc sur le marine. */}
-      <button type="button" onClick={()=>setView("home")} aria-label={SITE_TITLE+" — accueil"} title="Accueil" style={{border:"none",background:"transparent",cursor:"pointer",padding:navCompact?"2px 0 10px":"2px 10px 12px",display:"flex",justifyContent:navCompact?"center":"flex-start",alignItems:"center",minHeight:44}}>
-        <span style={{display:"flex",flexDirection:"column",alignItems:navCompact?"center":"flex-start",gap:6,minWidth:0}}>
-        <img src={process.env.PUBLIC_URL+"/enogia-logo-color-crop.svg"} alt="" aria-hidden="true" width="105" height="42" style={{height:navCompact?24:34,width:"auto",maxWidth:navCompact?44:170,objectFit:"contain",objectPosition:"left center",filter:NAV.industrial||darkMode?"brightness(0) invert(1)":"none"}}/>
-        {!navCompact&&<span style={{textAlign:"left",lineHeight:1.25}}><span style={{display:"block",fontFamily:T.fontDisplay,fontWeight:600,fontSize:14,letterSpacing:".02em",color:NAV.industrial?T.onFill:T.ink900}}>{SITE_NAME} <Hl color={NAV.industrial?NAV.mark:T.amber500} style={{fontWeight:600,whiteSpace:"nowrap"}}>{SITE_SCOPE}</Hl></span><span style={{display:"block",fontSize:12,color:NAV.ink,marginTop:2,whiteSpace:"normal"}}>{SITE_SUB}</span></span>}
-        </span>
-      </button>
-      {NAV_TREE.map(({g,items})=>{const closed=!!g&&grpClosed.has(g),badges=items.reduce((t,it)=>t+(it.badge||0),0);return <React.Fragment key={g}>
-        {!navCompact&&!!g&&<button type="button" className="enogia-nav-grp e-hov" onClick={()=>togGrp(g)} aria-expanded={!closed} aria-controls={"enogia-grp-"+g} title={(closed?"Déplier":"Replier")+" « "+g+" »"}
-          style={{display:"flex",alignItems:"center",gap:8,width:"100%",minHeight:36,marginTop:8,padding:"0 10px",border:"none",borderRadius:8,background:"transparent",cursor:"pointer",fontFamily:T.font,fontSize:14,fontWeight:600,color:NAV.industrial?NAV.group:T.accentInk,textAlign:"left",whiteSpace:"nowrap","--e-hov-bg":NAV.hover}}>
-          <span style={{flex:1}}>{g}</span>{closed&&badges>0&&<span aria-label={badges+" nouveauté"+(badges>1?"s":"")} style={{minWidth:18,height:18,padding:"0 5px",borderRadius:999,background:T.red600,color:T.onFill,fontSize:12,fontWeight:600,lineHeight:"18px",textAlign:"center"}}>{badges}</span>}
-          <span aria-hidden="true" style={{display:"inline-flex",opacity:.7,transform:closed?"rotate(-90deg)":"none",transition:"transform var(--e-dur-menu) var(--e-ease)"}}><NavIcon name="chevronDown" size={14}/></span></button>}
-        {navCompact&&!!g&&<div className="enogia-nav-grp" style={{width:18,height:1,background:NAV.industrial?"rgba(255,255,255,.18)":T.line,margin:"4px 0"}}/>}
-        <div id={"enogia-grp-"+g} key={g+"-"+(grpAnim[g]||0)} role="group" aria-label={g||"Accueil"} className={(closed?"enogia-grp-closed":"")+(grpAnim[g]?" enogia-cl-in":"")} style={{display:"flex",flexDirection:"column",gap:4,marginTop:g?0:12}}>
-        {items.map(it=>{const on=it.on,hasSubs=it.subs&&it.subs.length>1,showSubs=(on||subsOpen.has(it.id))&&hasSubs;return(<React.Fragment key={it.id}>
-          <div style={{position:"relative"}}>
-          <button className="enogia-nav-btn e-hov e-hov-ink" data-on={on?"1":"0"} onClick={()=>{if(coarse&&!on&&hasSubs&&!subsOpen.has(it.id)){togSubs(it.id);return;}it.go();try{window.scrollTo({top:0});}catch(e){}if(!hasSubs)setNavPeek(false);}} /* v381 : une entrée à sous-pages garde le menu ouvert : ses sous-pages se déplient sous elle */ title={it.l} aria-label={it.badge?it.l+", "+it.badge+" nouvelle"+(it.badge>1?"s":"")+" mise"+(it.badge>1?"s":"")+" à jour":it.l} aria-current={on?"page":undefined}
-            style={{position:"relative",width:navCompact?40:"100%",height:40,borderRadius:navCompact?12:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:on?NAV.bgOn:"transparent",color:on?NAV.inkOn:NAV.ink,fontFamily:T.font,fontSize:FZ.sm,fontWeight:on?600:500,whiteSpace:"nowrap",transition:"background var(--e-dur-menu) ease, color var(--e-dur-menu) ease","--nav-mark":NAV.mark,"--e-hov-bg":NAV.hover,"--e-hov-ink":NAV.hoverInk}}
-            aria-expanded={hasSubs?!!showSubs:undefined}>
-            <NavIcon name={it.icon} size={19} fill={on}/>{!navCompact&&<span className="enogia-nav-lab" style={{flex:1,textAlign:"left"}}>{it.l}</span>}{hasSubs&&!navCompact&&<span aria-hidden="true" style={{width:28,flexShrink:0}}/>}{it.id==="planning"&&<ChangesBadge n={unseenChanges.length}/>}</button>
-          {hasSubs&&!navCompact&&!on&&<button type="button" onClick={e=>{e.stopPropagation();togSubs(it.id);}} aria-label={(showSubs?"Replier":"Déplier")+" les pages de "+it.l} aria-expanded={!!showSubs} title={(showSubs?"Replier":"Déplier")+" les sous-pages"}
-            style={{position:"absolute",right:4,top:6,width:28,height:28,borderRadius:8,border:"none",background:"transparent",color:on?NAV.inkOn:NAV.ink,display:"inline-grid",placeItems:"center",cursor:"pointer",opacity:.75}}>
-            <span style={{display:"inline-flex",transform:showSubs?"rotate(0deg)":"rotate(-90deg)",transition:"transform var(--e-dur-menu) var(--e-ease)"}}><NavIcon name="chevronDown" size={13}/></span></button>}
-          {hasSubs&&!navCompact&&on&&<span aria-hidden="true" style={{position:"absolute",right:12,top:13,display:"inline-flex",opacity:.6,color:NAV.inkOn,pointerEvents:"none"}}><NavIcon name="chevronDown" size={13}/></span>}
-          </div>
-          {showSubs&&<div role="group" aria-label={"Pages de "+it.l} className="enogia-nav-subs enogia-cl-in" style={{display:"flex",flexDirection:"column",margin:"0 0 4px 30px",paddingLeft:8,borderLeft:"1px solid "+(NAV.industrial?"rgba(255,255,255,.16)":T.line)}}>
-            {it.subs.map(sb=><button key={sb.id} type="button" className="enogia-nav-sub" onClick={()=>{sb.go();try{window.scrollTo({top:0});}catch(e){}setNavPeek(false);}} aria-current={sb.on?"page":undefined}
-              style={{border:"none",background:"transparent",textAlign:"left",cursor:"pointer",padding:"6px 8px",minHeight:30,borderRadius:8,fontFamily:T.font,fontSize:FZ.sm,fontWeight:sb.on?600:500,color:sb.on?NAV.inkOn:NAV.ink,whiteSpace:"nowrap"}}>{sb.l}</button>)}
-          </div>}
-        </React.Fragment>);})}
-        </div>
-      </React.Fragment>;})}
-      <div style={{flex:1}}/>
-      <button className="enogia-nav-btn e-hov" onClick={()=>setScreenOpen(true)} title="Écran atelier : diaporama plein écran pour un téléviseur" aria-label="Écran atelier" style={{width:navCompact?40:"100%",height:36,borderRadius:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:"transparent",color:NAV.ink,fontFamily:T.font,fontSize:FZ.sm,fontWeight:500,whiteSpace:"nowrap","--e-hov-bg":NAV.hover}}><NavIcon name="screen" size={18}/>{!navCompact&&<span className="enogia-nav-lab">Écran atelier</span>}</button>
-      <div style={{display:"flex",justifyContent:navCompact?"center":"flex-start"}}><ThemePicker withLabel={!navCompact} hoverBg={NAV.hover} ink={NAV.industrial?NAV.ink:undefined} darkMode={darkMode} darkPref={darkPref} onDarkMode={setDarkMode} themeId={themeId} onPick={setThemeId} density={density} onDensity={setDensityState} presentation={presentation} onPresentation={setPresentation}/></div>
-      <button type="button" className="enogia-nav-toggle" onClick={()=>{setNavPin(!navPin);setNavPeek(false);}} aria-pressed={navPin} title={navPin?"Masquer le menu au bord gauche":"Garder le menu ouvert"} style={{width:navCompact?40:"100%",alignSelf:navCompact?"center":undefined,minHeight:32,marginTop:4,border:"1px solid "+(navPin?NAV.mark==="currentColor"?T.accent:NAV.mark:(NAV.industrial?"rgba(255,255,255,.18)":T.line)),background:navPin?(NAV.industrial?"rgba(244,211,94,.14)":T.accentSoft):(NAV.industrial?"transparent":T.card),borderRadius:8,display:"flex",justifyContent:"center",alignItems:"center",gap:8,color:navPin?NAV.inkOn:NAV.ink,cursor:"pointer",fontFamily:T.font,fontSize:FZ.xs,fontWeight:500}}><NavIcon name="pin" size={14}/>{navCompact?<span className="enogia-sr">Détacher le menu</span>:navPin?"Détacher le menu":"Épingler le menu"}</button>
-    </nav>
-    </div>
-    {navPal&&<ManagerPalette groups={navGroups} data={palettePjs} activeKey={view+":"} storageKey="enogia_nav_recent" onGo={f=>f()} onOpenPj={pj=>setCalSel(pj)} onClose={()=>setNavPal(false)}/>}
-
-    {/* ── Colonne principale ── */}
-    <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",minHeight:"100vh"}}>
-      {IS_BETA&&<BetaBanner canCopy={isOwner}/>}
-
-      {/* Barre de marque — fine, claire, sans dégradé : l'identité tient au logo + à la typo, pas à un bloc de couleur */}
-      {/* v179 : le logo passe en haut du menu (même ligne de départ que la page) ; la barre ne garde que les outils, sans fond ni filet. */}
-      <div role="banner" id="enogia-bar" className={"enogia-bar"+(hdrHidden?" is-hidden":"")} style={{flexShrink:0,minHeight:56,display:"flex",alignItems:"center",gap:12,padding:"8px 28px",background:T.mode==="dark"?"rgba(18,20,24,.62)":"rgba(243,245,248,.62)",backdropFilter:"blur(18px) saturate(160%)",WebkitBackdropFilter:"blur(18px) saturate(160%)",borderBottom:"3px solid var(--page-accent, transparent)",flexWrap:"wrap",position:"sticky",top:0,zIndex:25}} /* v515 : barre du haut en verre */>
-        {!navPin&&<button type="button" onClick={()=>{clearTimeout(navPeekT.current);setNavPeek(v=>!v);}} aria-label="Menu (Ctrl + B)" title="Menu (Ctrl + B)" aria-expanded={navPeek} style={{border:"none",background:"transparent",width:34,height:34,borderRadius:8,display:"inline-grid",placeItems:"center",color:T.ink700,cursor:"pointer",marginLeft:-10}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>}
-        <div id="enogia-bar-title" style={{display:"flex",alignItems:"center",gap:"6px 12px",flexWrap:"wrap",minWidth:0,flex:"1 1 auto"}}/>{/* v382 : titre de la page (PageHead) */}
-        <div id="enogia-bar-tools" style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}/>{/* v385 : outils de la page (BarTools) */}
-        <div className="enogia-bar-right" aria-hidden={hdrHidden?"true":undefined} style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",opacity:hdrHidden?0:1,transform:hdrHidden?"translateY(-6px)":"none",visibility:hdrHidden?"hidden":"visible",transition:"opacity var(--e-dur-in) ease, transform var(--e-dur-in) var(--e-ease), visibility var(--e-dur-micro) linear "+(hdrHidden?".25s":"0s")}}>
-          {pinOk&&<div className="enogia-bar-meta" style={{display:"flex",alignItems:"baseline",gap:10,fontSize:FZ.xs}}>
-            {/* v233 (demandé : « supprimer ») : plus de « N unités · Mis à jour le … · N PJ modifiés » dans la barre */}
-            {savedAt&&<span role="status" aria-live="polite" style={{color:T.emerald600||T.ink500,fontSize:FZ.xs,fontFamily:T.font,textAlign:"right"}}>✓ Enregistré à {String(savedAt.getHours()).padStart(2,"0")+":"+String(savedAt.getMinutes()).padStart(2,"0")}</span>}
-          </div>}
-          {currentUser&&<div className="enogia-hide-phone" style={{width:1,height:22,background:T.line}}/>}
-          {currentUser&&<button onClick={()=>setNavPal(true)} title="Aller à… (Ctrl K)" aria-label="Aller à… (Ctrl K)" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:32,height:32,padding:0,border:"1px solid transparent",borderRadius:8,cursor:"pointer",background:"transparent",color:T.ink500}} onMouseEnter={e=>{e.currentTarget.style.background=T.surfaceAlt;e.currentTarget.style.color=T.ink900;}} onMouseLeave={e=>{e.currentTarget.style.background="transparent";e.currentTarget.style.color=T.ink500;}}><NavIcon name="search" size={18}/></button>}
-          {currentUser&&<MentionBell closeKey={view+"|"+(calSel||"")} panel={bell=><React.Suspense fallback={null}><InboxPage popup bell={bell} me={mentionCtx.me} comments={comments} data={dataWithOverrides} resolveComment={resolveComment} canSeePrivate={pinOk} onOpen={(pj,tab)=>{setCalDay(null);setCalTab(tab||"resume");setCalSel(pj);}} actions={inboxActions} assignments={myNewAssign} onSeenAssign={seeAssign} onOpenTests={pj=>{setTestsSub("semaine");if(pj)setTestsFocus({pj,n:Date.now()});setView("tests");}} video={tutoOn?tutoCfg:null} onOpenVideo={()=>setTutoOpen(true)} pjChanges={myPjChanges} onSeenPjChanges={seePjChanges} onOpenChanges={()=>setView("changes")}/></React.Suspense>} extra={inboxActions.reduce((a,x)=>a+(x.n||1),0)} actions={inboxActions} pjChanges={myPjChanges} onSeenPjChanges={seePjChanges} onOpenChanges={()=>setView("changes")} video={tutoOn?tutoCfg:null} onOpenVideo={()=>setTutoOpen(true)} assignments={myNewAssign} onSeenAssign={seeAssign} onOpenTests={()=>setView("tests")} comments={comments} me={mentionCtx.me} data={dataWithOverrides} resolveComment={resolveComment} canSeePrivate={pinOk} onOpen={(pj,tab)=>{setCalDay(null);setCalTab(tab||"resume");setCalSel(pj);}}/>} {/* v270 (demandé : « quand on clique sur une notification de commentaire, ouvrir la fiche pop-up à l’endroit des commentaires ») */}
-          {currentUser&&<UserChip user={currentUser} onSignOut={()=>signOut(auth)} role={isOwner?"Super admin":accMe?null:pinOk?"Admin":null}/>}
-        </div>
-      </div>
-
-      <PjDialogCtx.Provider value={pjCtx}><ProdDocCtx.Provider value={prodDoc}><AdvanceCtx.Provider value={advance}>
-      <main id="enogia-main" tabIndex={-1} className="enogia-main" style={{padding:D.main,paddingTop:12,flex:1,outline:"none",...backdropStyle(view)}}><ArrangeCtx.Provider value={arrangeCtx}><React.Suspense fallback={<LoadingSkeleton/>}>
-        {newVsInitial&&pinOk&&<div role="status" style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:12,padding:"10px 14px",borderRadius:12,background:T.teal100,color:T.teal600,fontFamily:T.font,fontSize:FZ.sm,fontWeight:600}}>
-          <NavIcon name="pin" size={16}/>
-          <span style={{flex:"1 1 320px"}}>{newVsInitial.pjs.length} PJ de cet import {newVsInitial.pjs.length>1?"ne sont pas":"n'est pas"} dans le planning initial : {newVsInitial.pjs.slice(0,6).join(", ")}{newVsInitial.pjs.length>6?"…":""}. Sans initial, leur dérive ne se calcule pas.</span>
-          <button type="button" onClick={()=>{setInitialAddFromImport({rows:newVsInitial.rows,n:Date.now()});setNewVsInitial(null);setManagerTab(isOwner?"derives":"fiche");setView("manager");}} style={{border:"none",borderRadius:8,padding:"6px 12px",background:T.ink900,color:T.card,fontWeight:600,cursor:"pointer",fontFamily:T.font,minHeight:32}}>Les ancrer dans l'initial…</button>
-          <button type="button" onClick={()=>setNewVsInitial(null)} style={{border:"1px solid "+T.line,borderRadius:8,padding:"6px 12px",background:T.card,color:T.ink700,fontWeight:600,cursor:"pointer",fontFamily:T.font,minHeight:32}}>Plus tard</button>
-        </div>}
-        {(syncLost||offline)&&<div role="alert" style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:12,padding:"10px 14px",borderRadius:12,background:T.amber100,borderLeft:"4px solid "+T.amber500,color:T.ink900,fontSize:FZ.sm,fontFamily:T.font}}>
-          <NavIcon name="warning" size={18}/>
-          <span style={{flex:1,minWidth:200}}>{offline?"Vous êtes hors ligne : les données affichées ne se mettent plus à jour.":"La connexion aux données a été interrompue : les informations affichées peuvent être anciennes."}</span>
-          <button type="button" onClick={()=>window.location.reload()} className="enogia-btn-ind" style={{border:"1.5px solid "+T.teal500,background:"transparent",color:T.teal600,borderRadius:8,padding:"5px 12px",fontWeight:500,fontSize:FZ.xs,cursor:"pointer",fontFamily:T.font}}>Recharger</button>
-        </div>}
-
-
-    {loading?<div style={{position:"relative"}}><LoadingSkeleton variant={view==="home"?"home":undefined}/></div>:
-    data.length===0?(
-      <div className="enogia-float-in" style={{background:T.card,borderRadius:R.lg,boxShadow:T.shadowCard}}>
-        <EmptyState icon="inbox" title="Aucune donnée pour l'instant" hint={pinOk?"Le planning se construit dans le Planificateur (Tests › Planificateur), puis « Publier ».":"Le planning sera visible dès qu'un administrateur l'aura importé."}/>
-      </div>
-    ):(
-      <>
-        {view==="manager"?(mgrOk?
-          <div>
-            <ManagerPanel onAccess={isOwner?(id=>{setAccSub(id);setView("access");}):null} hideTabs={mgrHidden} kpiOk={accMe?subOk("pilotage.kpi"):false} calOk={accMe?accAt("calprod","w"):false} planDoc={planDoc} initialAddFromImport={initialAddFromImport} changeLog={changeLog} data={dataWithOverrides} progress={progressEff} setProgress={setProgress} releases={releasesAll} saveReleaseNotes={saveReleaseNotes} releaseSelection={releaseSelection} saveReleaseSelection={saveReleaseSelection} publishRelease={publishRelease} isBeta={IS_BETA} initialData={initialData} lastInitialImport={lastInitialImport} lastInitialAdd={lastInitialAdd} onInitialImport={handleInitialImport} onInitialAdd={handleInitialAdd} initialImporting={initialImporting}
+  // v518 (« quand je clique sur un bouton dans le passport, ça doit m'ouvrir la page en pop-up (page originelle) ») : les pages et le Manager
+  // sont rendus par une fonction ; la même sert à la page affichée et à la fenêtre « page en pop-up » (popPage).
+  const managerEl=(mTab,mSetTab,mJump)=><ManagerPanel onAccess={isOwner?(id=>{setAccSub(id);setView("access");}):null} hideTabs={mgrHidden} kpiOk={accMe?subOk("pilotage.kpi"):false} calOk={accMe?accAt("calprod","w"):false} planDoc={planDoc} initialAddFromImport={initialAddFromImport} changeLog={changeLog} data={dataWithOverrides} progress={progressEff} setProgress={setProgress} releases={releasesAll} saveReleaseNotes={saveReleaseNotes} releaseSelection={releaseSelection} saveReleaseSelection={saveReleaseSelection} publishRelease={publishRelease} isBeta={IS_BETA} initialData={initialData} lastInitialImport={lastInitialImport} lastInitialAdd={lastInitialAdd} onInitialImport={handleInitialImport} onInitialAdd={handleInitialAdd} initialImporting={initialImporting}
               etatChoice={etatChoiceEff} setEtatFor={setEtatFor} saveProgress={saveProgress} savingProgress={savingProgress} progressSaved={progressSaved}
-              tab={managerTab} setTab={setManagerTab} jumpFiche={managerJump} clientPresence={clientPresence} setClientPresenceFor={setClientPresenceFor}
+              tab={mTab} setTab={mSetTab} jumpFiche={mJump} clientPresence={clientPresence} setClientPresenceFor={setClientPresenceFor}
               closurePeriods={closurePeriods} setClosurePeriods={setClosurePeriodsAndSave}
               productionExclusions={productionExclusions} setProductionExclusionDays={setProductionExclusionDays} customEtats={customEtats} setCustomEtats={setCustomEtatsAndSave} etatEdits={etatEdits} setEtatEdits={setEtatEditsAndSave} certifs={certifs} setCertifs={setCertifsAndSave} compCatalog={compCatalog} setCompCatalog={setCompCatalogAndSave}
               comments={comments} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={(pj,id)=>deleteDelayAllocation(pj,id,PIN)}
-              turbineDoc={turbineDoc} saveTurbines={saveTurbines} onOpenCashPage={canCash?(pj=>{setCashFocusApp({pj,n:Date.now()});setView("cashin");}):null} managerEmails={managerEmails} setManagerEmails={setManagerEmailsAndSave} currentUserEmail={currentUser?.email} authorName={authorName} buildVersion={canEditMeta?APP_BUILD_VERSION:null} profiles={profiles} saveProfiles={saveProfiles} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} resolveComment={resolveComment} deleteComment={(pj,idx)=>deleteComment(pj,idx,PIN)}/>
-          </div>
-          :<ManagerAccessNotice email={currentUser?.email}/>)
-        :(
-          <div key={view} className="enogia-float-in">
-            {/* allData (non filtré) pour le compteur "expédiées depuis le 1er janvier" : il ne doit
-                jamais varier selon les filtres actifs sur la liste, demandé explicitement — seules
-                les 4 répartitions en camembert, elles, continuent de suivre les filtres. */}
-            {view!=="home"&&view!=="turbines"&&view!=="achats"&&(()=>{const v=VIEWS.find(x=>x.id===view);if(!v)return null; /* v262 : Production turbines et Achats / Appro ont leur propre en-tête (pages des kits) */
-              const subs={planner:"Brouillon réservé à vous : déplacez, liez et forcez les PJ ; rien ne change pour les autres avant « Publier »",table:filtered.length+" machine"+(filtered.length>1?"s":"")+" affichée"+(filtered.length>1?"s":"")+" · "+((typeof window!=="undefined"&&window.matchMedia&&window.matchMedia("(hover: none)").matches)?"touchez":"survolez")+" un état ou un écart pour le détail",gantt:"Chaque machine, étape par étape · Ctrl + molette pour zoomer",calendar:"Arrivées, tests, fins de production et départs",changes:"Ce qui a changé à chaque mise à jour du planning",comments:"Les échanges, machine par machine",demandes:"Ce qu'on vous demande et ce que vous avez demandé, sur tous les PJ",tests:"Plans d'essais et affectations des testeurs",cashin:"Encaissements et facturation des PJ",turbines:"Pool de turbines et attributions"};
-              /* v183 : plus de sur-titre ; v185 : une couleur de trait par page (demandé) */const SS=stageSoft(),HH=stripeHues(),acc={table:SS.production.solid,gantt:SS.tests.solid,calendar:SS.finProd.solid,changes:T.ember500,comments:HH.note,demandes:HH.note,tests:SS.arrivee.solid,planner:SS.production.solid,cashin:SS.finProd.solid,turbines:SS.depart.solid}[view];const inPlan=PLANNING_VIEWS.includes(view),PV=["table","gantt","calendar"].includes(view);
-              return <PageHead title={PV?"Planning":v.l} sub={subs[view]} accent={acc} right={inPlan?<PlanSwitch label="Vue du planning" value={view} onGo={setView}
-                views={[{id:"table",l:"Liste",icon:"list",key:"1"},{id:"gantt",l:"Gantt",icon:"gantt",key:"2"},{id:"calendar",l:"Calendrier",icon:"calendar",key:"3"}].filter(x=>planViewOk(x.id))}
-                tools={[...(isOwner?[{id:"planner",l:"Planificateur",icon:"edit",hint:"Brouillon, puis « Publier »"}]:[]),...(planViewOk("changes")?[{id:"changes",l:"Modifications",icon:"changes",badge:unseenChanges.length,hint:"Ce qui a changé à chaque publication"}]:[])]}/>:undefined}/>;})()}
+              turbineDoc={turbineDoc} saveTurbines={saveTurbines} onOpenCashPage={canCash?(pj=>{setCashFocusApp({pj,n:Date.now()});setView("cashin");}):null} managerEmails={managerEmails} setManagerEmails={setManagerEmailsAndSave} currentUserEmail={currentUser?.email} authorName={authorName} buildVersion={canEditMeta?APP_BUILD_VERSION:null} profiles={profiles} saveProfiles={saveProfiles} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} resolveComment={resolveComment} deleteComment={(pj,idx)=>deleteComment(pj,idx,PIN)}/>;
+  const pagesFor=view=>(<>
             {view==="inbox"&&<Navigate0 go={()=>setView("home")}/>}{/* v324 : plus de page « À traiter » (la cloche ouvre le pop-up) */}
             {view==="home"&&<HomeView demandes={comOk?demInbox:null} savDoc={canSav?savDoc:null} savDem={canSav?demDoc:null} achatsDoc={canAchats?achatsDoc:null} changeLog={changeLog} parcPjs={Object.keys((savDoc&&savDoc.parc)||{})} transports={transportsDoc} produit={produitDoc} pinOk={pinOk} testsDoc={canSeeTests?testsView:null} data={dataWithOverrides} comments={comments} myEmail={currentUser&&currentUser.email} myName={authorName} people={peopleAll} unseenChanges={unseenChanges} lastImport={lastImport} onOpenPj={setCalSel} onGo={setView} profiles={profiles} owner={isOwner} cash={canCash} turbineDoc={turbineDoc} onOpenCash={canCash?(s=>{if(s==="enc")setCashSub("enc");setView("cashin");}):null} prodDoc={prodDoc} canProdTurb={canProdTurb} productionExclusions={productionExclusions} plan={planDoc&&planDoc.plan} closurePeriods={closurePeriods} saveHomeLayout={isOwner?saveHomeLayout:null}/>}
             {view==="table"&&<DashboardSummary data={filtered} allData={dataWithOverrides} progress={progressEff} changeLog={changeLog} onOpenChanges={()=>setView("changes")}/>}
@@ -1381,10 +1271,141 @@ export default function App(){
               openRai={canSeeTests?(pj=>{setTestsSub("semaine");setTestsFocus({pj,n:Date.now(),step:"rai"});setCalSel(null);setView("tests");}):undefined}/>}
             {view==="comments"&&<CommentsView data={dataWithOverrides} comments={comments} addComment={addComment} deleteComment={deleteComment}
               pinOk={pinOk} seeAll={seeAllComments} myPjs={myPjList} addCommentMulti={addCommentMulti} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} authorName={authorName} resolveComment={resolveComment}/>}
+  </>);
+  const POP_TITLE={table:"Planning",gantt:"Gantt",calendar:"Calendrier",achats:"Achats / Appro",turbines:"Turbines",tests:"Tests",sav:"SAV / MES",fiche:"Fiche projet",cashin:"Cash in",demandes:"Demandes",comments:"Commentaires"};
+  const popOk=v=>({table:true,gantt:true,calendar:true,achats:canAchats,turbines:canProdTurb,tests:canSeeTests,sav:canSav,fiche:mgrOk,cashin:canCash,demandes:comOk,comments:true})[v];
+  const openPop=(v,pj)=>{const n=Date.now();
+    if(v==="rai"){setTestsSub("semaine");setTestsFocus({pj,n,step:"rai"});v="tests";}
+    else if(v==="tests"){setTestsSub("semaine");if(pj)setTestsFocus({pj,n});}
+    else if(v==="sav"){setSavSub("tickets");setSavFocus(pj||null);}
+    else if(v==="turbines")setTurbTab("orc");
+    else if(v==="table"&&pj)setTableJumpPj(pj);
+    else if(v==="cashin"&&pj)setCashFocusApp({pj,n});
+    if(!popOk(v)){notify("Cette page ne vous est pas ouverte","info");return;}
+    setPopPage({v,pj,n});};
+  return(<MentionCtx.Provider value={mentionCtx}><ChangeMarksContext.Provider value={changeMarks}><div className="enogia-fade-in enogia-shell" style={{fontFamily:T.font,fontSize:FZ.md,...halosStyle(),minHeight:"100vh",color:T.ink900,display:"flex"}}>
+    <style>{"*{box-sizing:border-box;}"}</style>
+    <Toaster/>
+    {presentation&&<button onClick={()=>setPresentation(false)} title="Quitter le mode présentation (Échap)" className="enogia-btn-tap" style={{position:"fixed",right:16,bottom:16,zIndex:10010,border:"none",borderRadius:999,padding:"8px 16px",background:T.ink900,color:T.surface,fontFamily:T.font,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",boxShadow:T.shadowFloat}}>Mode présentation · Quitter (Échap)</button>}
+    {screenOpen&&<React.Suspense fallback={null}><WorkshopScreen data={dataWithOverrides} productionExclusions={productionExclusions} closurePeriods={closurePeriods} changeLog={changeLog} darkMode={darkMode} onClose={()=>setScreenOpen(false)}/></React.Suspense>}
+    {loggedIn&&!justLoggedIn&&!screenOpen&&overridesLoaded&&unseenReleases.length>0&&<React.Suspense fallback={null}><ReleasePopup releases={unseenReleases} userName={authorName} onClose={markReleasesSeen} onGo={v=>{setCalSel(null);setView(v);}} canGo={v=>v==="home"||v==="manager"?(v==="home"||mgrOk):VIEWS.some(x=>x.id===v)||(v==="sav"&&canSav)}/></React.Suspense>}
+    {loggedIn&&!justLoggedIn&&!screenOpen&&tutoOn&&(tutoOpen||(overridesLoaded&&unseenReleases.length===0&&currentUser&&tutoClosedId!==((tutoCfg&&tutoCfg.id)||"x")&&!tutoSeen(tutoCfg,currentUser.email)))&&<TutoVideoModal cfg={tutoCfg} onClose={closeTuto}/>}
+    {noticeOpen&&!screenOpen&&overridesLoaded&&!unseenReleases.length&&unseenChanges.length>0&&<ChangesPopup entries={unseenChanges} userName={authorName} onLater={closeNoticeLater} onRead={()=>{markChangesSeen();setNoticeOpen(false);}} onOpen={()=>{setNoticeOpen(false);setView("changes");}}/>}
+
+    {/* ── Rail de navigation : icônes de vue + accès Manager + mode sombre ── */}
+    <a href="#enogia-main" className="enogia-skip" onClick={e=>{e.preventDefault();const m=document.getElementById("enogia-main");if(m){m.focus();m.scrollIntoView&&m.scrollIntoView({block:"start"});}}}>Aller au contenu</a>
+    {!navPin&&<div aria-hidden="true" onMouseEnter={()=>{clearTimeout(navPeekT.current);navPeekT.current=setTimeout(()=>setNavPeek(true),150);}} onMouseLeave={()=>{if(!navPeek)clearTimeout(navPeekT.current);}} style={{position:"fixed",left:0,top:0,bottom:0,width:8,zIndex:29}}/>}
+    {/* v333 (audit tablette) : au doigt, toucher à côté du menu ouvert le referme */}
+    {coarse&&navPeek&&!navPin&&<div aria-hidden="true" onClick={()=>setNavPeek(false)} style={{position:"fixed",inset:0,zIndex:29}}/>}
+    {!navPin&&!navPeek&&<span aria-hidden="true" style={{position:"fixed",left:0,top:"50%",transform:"translateY(-50%)",width:4,height:56,borderRadius:"0 4px 4px 0",background:NAV.mark==="currentColor"?T.accent:NAV.mark,opacity:.55,zIndex:29,pointerEvents:"none"}}/>}
+    <div className="e-nav-col" style={{width:navPin?240:0,flexShrink:0,position:"relative",zIndex:30,transition:"width var(--e-dur-in) var(--e-ease)"}}>{/* v514 : menu épinglé en verre, à 12 px du bord */}
+    <nav className={"enogia-nav e-nav-float"+(NAV.industrial?" enogia-nav-ind":"")+(navPin?" e-nav-pinned":"")} data-open={navOpen?"1":"0"} aria-label="Pages" onMouseEnter={()=>clearTimeout(navPeekT.current)} onMouseLeave={()=>{clearTimeout(navHoverT.current);if(navPeek)closePeek(700);}} onKeyDown={e=>{if(e.key==="Escape"&&navPeek)setNavPeek(false);}} style={{"--nav-glass":NAV.glass||NAV.bg,"--nav-glass-bd":NAV.glassBd||NAV.border,"--nav-solid":NAV.bg,"--nav-glass-pin":T.mode==="dark"?"rgba(16,18,22,.42)":"rgba(255,255,255,.34)",width:navCompact?72:216,boxShadow:navOverlay&&navPeek?"12px 0 40px rgba(0,0,0,.35)":"none",transform:navOpen?"none":"translateX(-100%)",visibility:navOpen?"visible":"hidden",transition:"transform var(--e-dur-in) var(--e-ease), box-shadow var(--e-dur-in) ease, visibility var(--e-dur-micro) linear "+(navOpen?"0s":".22s"),flexShrink:0,background:NAV.bg,borderRight:"1px solid "+NAV.border,display:"flex",flexDirection:"column",alignItems:navCompact?"center":"stretch",padding:navCompact?"16px 0":"16px 10px",gap:4,position:navPin?"sticky":"fixed",top:0,left:0,zIndex:30,height:"100dvh",overflowY:"auto",overflowX:"hidden",scrollbarWidth:"none"}}>
+      {/* v179 (demandé : « le logo en haut à gauche pour avoir le début de la page au même niveau ») : le logo ouvre le menu, en blanc sur le marine. */}
+      <button type="button" onClick={()=>setView("home")} aria-label={SITE_TITLE+" — accueil"} title="Accueil" style={{border:"none",background:"transparent",cursor:"pointer",padding:navCompact?"2px 0 10px":"2px 10px 12px",display:"flex",justifyContent:navCompact?"center":"flex-start",alignItems:"center",minHeight:44}}>
+        <span style={{display:"flex",flexDirection:"column",alignItems:navCompact?"center":"flex-start",gap:6,minWidth:0}}>
+        <img src={process.env.PUBLIC_URL+"/enogia-logo-color-crop.svg"} alt="" aria-hidden="true" width="105" height="42" style={{height:navCompact?24:34,width:"auto",maxWidth:navCompact?44:170,objectFit:"contain",objectPosition:"left center",filter:NAV.industrial||darkMode?"brightness(0) invert(1)":"none"}}/>
+        {!navCompact&&<span style={{textAlign:"left",lineHeight:1.25}}><span style={{display:"block",fontFamily:T.fontDisplay,fontWeight:600,fontSize:14,letterSpacing:".02em",color:NAV.industrial?T.onFill:T.ink900}}>{SITE_NAME} <Hl color={NAV.industrial?NAV.mark:T.amber500} style={{fontWeight:600,whiteSpace:"nowrap"}}>{SITE_SCOPE}</Hl></span><span style={{display:"block",fontSize:12,color:NAV.ink,marginTop:2,whiteSpace:"normal"}}>{SITE_SUB}</span></span>}
+        </span>
+      </button>
+      {[NAV_TREE.filter(x=>!x.g),NAV_TREE.filter(x=>x.g)].map((part,pi)=><div key={pi} className={pi?"enogia-nav-mid":"enogia-nav-top"}>{part.map(({g,items})=>{const closed=!!g&&grpClosed.has(g),badges=items.reduce((t,it)=>t+(it.badge||0),0);return <React.Fragment key={g}>
+        {!navCompact&&!!g&&<button type="button" className="enogia-nav-grp e-hov" onClick={()=>togGrp(g)} aria-expanded={!closed} aria-controls={"enogia-grp-"+g} title={(closed?"Déplier":"Replier")+" « "+g+" »"}
+          style={{display:"flex",alignItems:"center",gap:8,width:"100%",minHeight:36,marginTop:8,padding:"0 10px",border:"none",borderRadius:8,background:"transparent",cursor:"pointer",fontFamily:T.font,fontSize:14,fontWeight:600,color:NAV.industrial?NAV.group:T.accentInk,textAlign:"left",whiteSpace:"nowrap","--e-hov-bg":NAV.hover}}>
+          <span style={{flex:1}}>{g}</span>{closed&&badges>0&&<span aria-label={badges+" nouveauté"+(badges>1?"s":"")} style={{minWidth:18,height:18,padding:"0 5px",borderRadius:999,background:T.red600,color:T.onFill,fontSize:12,fontWeight:600,lineHeight:"18px",textAlign:"center"}}>{badges}</span>}
+          <span aria-hidden="true" style={{display:"inline-flex",opacity:.7,transform:closed?"rotate(-90deg)":"none",transition:"transform var(--e-dur-menu) var(--e-ease)"}}><NavIcon name="chevronDown" size={14}/></span></button>}
+        {navCompact&&!!g&&<div className="enogia-nav-grp" style={{width:18,height:1,background:NAV.industrial?"rgba(255,255,255,.18)":T.line,margin:"4px 0"}}/>}
+        <div id={"enogia-grp-"+g} key={g+"-"+(grpAnim[g]||0)} role="group" aria-label={g||"Accueil"} className={(closed?"enogia-grp-closed":"")+(grpAnim[g]?" enogia-cl-in":"")} style={{display:"flex",flexDirection:"column",gap:4,marginTop:g?0:12}}>
+        {items.map(it=>{const on=it.on,hasSubs=it.subs&&it.subs.length>1,showSubs=(on||subsOpen.has(it.id))&&hasSubs;return(<React.Fragment key={it.id}>
+          <div style={{position:"relative"}}>
+          <button className="enogia-nav-btn e-hov e-hov-ink" data-on={on?"1":"0"} onClick={()=>{if(coarse&&!on&&hasSubs&&!subsOpen.has(it.id)){togSubs(it.id);return;}it.go();try{window.scrollTo({top:0});}catch(e){}if(!hasSubs)setNavPeek(false);}} /* v381 : une entrée à sous-pages garde le menu ouvert : ses sous-pages se déplient sous elle */ title={it.l} aria-label={it.badge?it.l+", "+it.badge+" nouvelle"+(it.badge>1?"s":"")+" mise"+(it.badge>1?"s":"")+" à jour":it.l} aria-current={on?"page":undefined}
+            style={{position:"relative",width:navCompact?40:"100%",height:40,borderRadius:navCompact?12:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:on?NAV.bgOn:"transparent",color:on?NAV.inkOn:NAV.ink,fontFamily:it.id==="home"?T.fontDisplay:T.font,fontSize:it.id==="home"?17:FZ.sm,fontWeight:on||it.id==="home"?600:500,whiteSpace:"nowrap",transition:"background var(--e-dur-menu) ease, color var(--e-dur-menu) ease","--nav-mark":NAV.mark,"--e-hov-bg":NAV.hover,"--e-hov-ink":NAV.hoverInk}}
+            aria-expanded={hasSubs?!!showSubs:undefined}>
+            <NavIcon name={it.icon} size={19} fill={on}/>{!navCompact&&<span className="enogia-nav-lab" style={{flex:1,textAlign:"left"}}>{it.l}</span>}{hasSubs&&!navCompact&&<span aria-hidden="true" style={{width:28,flexShrink:0}}/>}{it.id==="planning"&&<ChangesBadge n={unseenChanges.length}/>}</button>
+          {hasSubs&&!navCompact&&!on&&<button type="button" onClick={e=>{e.stopPropagation();togSubs(it.id);}} aria-label={(showSubs?"Replier":"Déplier")+" les pages de "+it.l} aria-expanded={!!showSubs} title={(showSubs?"Replier":"Déplier")+" les sous-pages"}
+            style={{position:"absolute",right:4,top:6,width:28,height:28,borderRadius:8,border:"none",background:"transparent",color:on?NAV.inkOn:NAV.ink,display:"inline-grid",placeItems:"center",cursor:"pointer",opacity:.75}}>
+            <span style={{display:"inline-flex",transform:showSubs?"rotate(0deg)":"rotate(-90deg)",transition:"transform var(--e-dur-menu) var(--e-ease)"}}><NavIcon name="chevronDown" size={13}/></span></button>}
+          {hasSubs&&!navCompact&&on&&<span aria-hidden="true" style={{position:"absolute",right:12,top:13,display:"inline-flex",opacity:.6,color:NAV.inkOn,pointerEvents:"none"}}><NavIcon name="chevronDown" size={13}/></span>}
+          </div>
+          {showSubs&&<div role="group" aria-label={"Pages de "+it.l} className="enogia-nav-subs enogia-cl-in" style={{display:"flex",flexDirection:"column",margin:"0 0 4px 30px",paddingLeft:8,borderLeft:"1px solid "+(NAV.industrial?"rgba(255,255,255,.16)":T.line)}}>
+            {it.subs.map(sb=><button key={sb.id} type="button" className="enogia-nav-sub" onClick={()=>{sb.go();try{window.scrollTo({top:0});}catch(e){}setNavPeek(false);}} aria-current={sb.on?"page":undefined}
+              style={{border:"none",background:"transparent",textAlign:"left",cursor:"pointer",padding:"6px 8px",minHeight:30,borderRadius:8,fontFamily:T.font,fontSize:FZ.sm,fontWeight:sb.on?600:500,color:sb.on?NAV.inkOn:NAV.ink,whiteSpace:"nowrap"}}>{sb.l}</button>)}
+          </div>}
+        </React.Fragment>);})}
+        </div>
+      </React.Fragment>;})}</div>)}
+      <button className="enogia-nav-btn e-hov" onClick={()=>setScreenOpen(true)} title="Écran atelier : diaporama plein écran pour un téléviseur" aria-label="Écran atelier" style={{width:navCompact?40:"100%",height:36,borderRadius:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:"transparent",color:NAV.ink,fontFamily:T.font,fontSize:FZ.sm,fontWeight:500,whiteSpace:"nowrap","--e-hov-bg":NAV.hover}}><NavIcon name="screen" size={18}/>{!navCompact&&<span className="enogia-nav-lab">Écran atelier</span>}</button>
+      <div style={{display:"flex",justifyContent:navCompact?"center":"flex-start"}}><ThemePicker withLabel={!navCompact} hoverBg={NAV.hover} ink={NAV.industrial?NAV.ink:undefined} darkMode={darkMode} darkPref={darkPref} onDarkMode={setDarkMode} themeId={themeId} onPick={setThemeId} density={density} onDensity={setDensityState} presentation={presentation} onPresentation={setPresentation}/></div>
+      <button type="button" className="enogia-nav-toggle" onClick={()=>{setNavPin(!navPin);setNavPeek(false);}} aria-pressed={navPin} title={navPin?"Masquer le menu au bord gauche":"Garder le menu ouvert"} style={{width:navCompact?40:"100%",alignSelf:navCompact?"center":undefined,minHeight:32,marginTop:4,border:"1px solid "+(navPin?NAV.mark==="currentColor"?T.accent:NAV.mark:(NAV.industrial?"rgba(255,255,255,.18)":T.line)),background:navPin?(NAV.industrial?"rgba(244,211,94,.14)":T.accentSoft):(NAV.industrial?"transparent":T.card),borderRadius:8,display:"flex",justifyContent:"center",alignItems:"center",gap:8,color:navPin?NAV.inkOn:NAV.ink,cursor:"pointer",fontFamily:T.font,fontSize:FZ.xs,fontWeight:500}}><NavIcon name="pin" size={14}/>{navCompact?<span className="enogia-sr">Détacher le menu</span>:navPin?"Détacher le menu":"Épingler le menu"}</button>
+    </nav>
+    </div>
+    {navPal&&<ManagerPalette groups={navGroups} data={palettePjs} activeKey={view+":"} storageKey="enogia_nav_recent" onGo={f=>f()} onOpenPj={pj=>setCalSel(pj)} onClose={()=>setNavPal(false)}/>}
+
+    {/* ── Colonne principale ── */}
+    <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",minHeight:"100vh"}}>
+      {IS_BETA&&<BetaBanner canCopy={isOwner}/>}
+
+      {/* Barre de marque — fine, claire, sans dégradé : l'identité tient au logo + à la typo, pas à un bloc de couleur */}
+      {/* v179 : le logo passe en haut du menu (même ligne de départ que la page) ; la barre ne garde que les outils, sans fond ni filet. */}
+      <div role="banner" id="enogia-bar" className={"enogia-bar"+(hdrHidden?" is-hidden":"")} style={{flexShrink:0,minHeight:56,display:"flex",alignItems:"center",gap:12,padding:"8px 28px",background:T.mode==="dark"?"rgba(18,20,24,.62)":"rgba(243,245,248,.62)",backdropFilter:"blur(18px) saturate(160%)",WebkitBackdropFilter:"blur(18px) saturate(160%)",borderBottom:"3px solid var(--page-accent, transparent)",flexWrap:"wrap",position:"sticky",top:0,zIndex:25}} /* v515 : barre du haut en verre */>
+        {!navPin&&<button type="button" onClick={()=>{clearTimeout(navPeekT.current);setNavPeek(v=>!v);}} aria-label="Menu (Ctrl + B)" title="Menu (Ctrl + B)" aria-expanded={navPeek} style={{border:"none",background:"transparent",width:34,height:34,borderRadius:8,display:"inline-grid",placeItems:"center",color:T.ink700,cursor:"pointer",marginLeft:-10}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>}
+        <div id="enogia-bar-title" style={{display:"flex",alignItems:"center",gap:"6px 12px",flexWrap:"wrap",minWidth:0,flex:"1 1 auto"}}/>{/* v382 : titre de la page (PageHead) */}
+        <div id="enogia-bar-tools" style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}/>{/* v385 : outils de la page (BarTools) */}
+        <div className="enogia-bar-right" aria-hidden={hdrHidden?"true":undefined} style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",opacity:hdrHidden?0:1,transform:hdrHidden?"translateY(-6px)":"none",visibility:hdrHidden?"hidden":"visible",transition:"opacity var(--e-dur-in) ease, transform var(--e-dur-in) var(--e-ease), visibility var(--e-dur-micro) linear "+(hdrHidden?".25s":"0s")}}>
+          {pinOk&&<div className="enogia-bar-meta" style={{display:"flex",alignItems:"baseline",gap:10,fontSize:FZ.xs}}>
+            {/* v233 (demandé : « supprimer ») : plus de « N unités · Mis à jour le … · N PJ modifiés » dans la barre */}
+            {savedAt&&<span role="status" aria-live="polite" style={{color:T.emerald600||T.ink500,fontSize:FZ.xs,fontFamily:T.font,textAlign:"right"}}>✓ Enregistré à {String(savedAt.getHours()).padStart(2,"0")+":"+String(savedAt.getMinutes()).padStart(2,"0")}</span>}
+          </div>}
+          {currentUser&&<div className="enogia-hide-phone" style={{width:1,height:22,background:T.line}}/>}
+          {currentUser&&<button onClick={()=>setNavPal(true)} title="Aller à… (Ctrl K)" aria-label="Aller à… (Ctrl K)" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:32,height:32,padding:0,border:"1px solid transparent",borderRadius:8,cursor:"pointer",background:"transparent",color:T.ink500}} onMouseEnter={e=>{e.currentTarget.style.background=T.surfaceAlt;e.currentTarget.style.color=T.ink900;}} onMouseLeave={e=>{e.currentTarget.style.background="transparent";e.currentTarget.style.color=T.ink500;}}><NavIcon name="search" size={18}/></button>}
+          {currentUser&&<MentionBell closeKey={view+"|"+(calSel||"")} panel={bell=><React.Suspense fallback={null}><InboxPage popup bell={bell} me={mentionCtx.me} comments={comments} data={dataWithOverrides} resolveComment={resolveComment} canSeePrivate={pinOk} onOpen={(pj,tab)=>{setCalDay(null);setCalTab(tab||"resume");setCalSel(pj);}} actions={inboxActions} assignments={myNewAssign} onSeenAssign={seeAssign} onOpenTests={pj=>{setTestsSub("semaine");if(pj)setTestsFocus({pj,n:Date.now()});setView("tests");}} video={tutoOn?tutoCfg:null} onOpenVideo={()=>setTutoOpen(true)} pjChanges={myPjChanges} onSeenPjChanges={seePjChanges} onOpenChanges={()=>setView("changes")}/></React.Suspense>} extra={inboxActions.reduce((a,x)=>a+(x.n||1),0)} actions={inboxActions} pjChanges={myPjChanges} onSeenPjChanges={seePjChanges} onOpenChanges={()=>setView("changes")} video={tutoOn?tutoCfg:null} onOpenVideo={()=>setTutoOpen(true)} assignments={myNewAssign} onSeenAssign={seeAssign} onOpenTests={()=>setView("tests")} comments={comments} me={mentionCtx.me} data={dataWithOverrides} resolveComment={resolveComment} canSeePrivate={pinOk} onOpen={(pj,tab)=>{setCalDay(null);setCalTab(tab||"resume");setCalSel(pj);}}/>} {/* v270 (demandé : « quand on clique sur une notification de commentaire, ouvrir la fiche pop-up à l’endroit des commentaires ») */}
+          {currentUser&&<UserChip user={currentUser} onSignOut={()=>signOut(auth)} role={isOwner?"Super admin":accMe?null:pinOk?"Admin":null}/>}
+        </div>
+      </div>
+
+      <PjDialogCtx.Provider value={pjCtx}><ProdDocCtx.Provider value={prodDoc}><AdvanceCtx.Provider value={advance}>
+      <main id="enogia-main" tabIndex={-1} className="enogia-main" style={{padding:D.main,paddingTop:12,flex:1,outline:"none",...backdropStyle(view)}}><ArrangeCtx.Provider value={arrangeCtx}><React.Suspense fallback={<LoadingSkeleton/>}>
+        {newVsInitial&&pinOk&&<div role="status" style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:12,padding:"10px 14px",borderRadius:12,background:T.teal100,color:T.teal600,fontFamily:T.font,fontSize:FZ.sm,fontWeight:600}}>
+          <NavIcon name="pin" size={16}/>
+          <span style={{flex:"1 1 320px"}}>{newVsInitial.pjs.length} PJ de cet import {newVsInitial.pjs.length>1?"ne sont pas":"n'est pas"} dans le planning initial : {newVsInitial.pjs.slice(0,6).join(", ")}{newVsInitial.pjs.length>6?"…":""}. Sans initial, leur dérive ne se calcule pas.</span>
+          <button type="button" onClick={()=>{setInitialAddFromImport({rows:newVsInitial.rows,n:Date.now()});setNewVsInitial(null);setManagerTab(isOwner?"derives":"fiche");setView("manager");}} style={{border:"none",borderRadius:8,padding:"6px 12px",background:T.ink900,color:T.card,fontWeight:600,cursor:"pointer",fontFamily:T.font,minHeight:32}}>Les ancrer dans l'initial…</button>
+          <button type="button" onClick={()=>setNewVsInitial(null)} style={{border:"1px solid "+T.line,borderRadius:8,padding:"6px 12px",background:T.card,color:T.ink700,fontWeight:600,cursor:"pointer",fontFamily:T.font,minHeight:32}}>Plus tard</button>
+        </div>}
+        {(syncLost||offline)&&<div role="alert" style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:12,padding:"10px 14px",borderRadius:12,background:T.amber100,borderLeft:"4px solid "+T.amber500,color:T.ink900,fontSize:FZ.sm,fontFamily:T.font}}>
+          <NavIcon name="warning" size={18}/>
+          <span style={{flex:1,minWidth:200}}>{offline?"Vous êtes hors ligne : les données affichées ne se mettent plus à jour.":"La connexion aux données a été interrompue : les informations affichées peuvent être anciennes."}</span>
+          <button type="button" onClick={()=>window.location.reload()} className="enogia-btn-ind" style={{border:"1.5px solid "+T.teal500,background:"transparent",color:T.teal600,borderRadius:8,padding:"5px 12px",fontWeight:500,fontSize:FZ.xs,cursor:"pointer",fontFamily:T.font}}>Recharger</button>
+        </div>}
+
+
+    {loading?<div style={{position:"relative"}}><LoadingSkeleton variant={view==="home"?"home":undefined}/></div>:
+    data.length===0?(
+      <div className="enogia-float-in" style={{background:T.card,borderRadius:R.lg,boxShadow:T.shadowCard}}>
+        <EmptyState icon="inbox" title="Aucune donnée pour l'instant" hint={pinOk?"Le planning se construit dans le Planificateur (Tests › Planificateur), puis « Publier ».":"Le planning sera visible dès qu'un administrateur l'aura importé."}/>
+      </div>
+    ):(
+      <>
+        {view==="manager"?(mgrOk?
+          <div>
+            {managerEl(managerTab,setManagerTab,managerJump)}
+          </div>
+          :<ManagerAccessNotice email={currentUser?.email}/>)
+        :(
+          <div key={view} className="enogia-float-in">
+            {/* allData (non filtré) pour le compteur "expédiées depuis le 1er janvier" : il ne doit
+                jamais varier selon les filtres actifs sur la liste, demandé explicitement — seules
+                les 4 répartitions en camembert, elles, continuent de suivre les filtres. */}
+            {view!=="home"&&view!=="turbines"&&view!=="achats"&&(()=>{const v=VIEWS.find(x=>x.id===view);if(!v)return null; /* v262 : Production turbines et Achats / Appro ont leur propre en-tête (pages des kits) */
+              const subs={planner:"Brouillon réservé à vous : déplacez, liez et forcez les PJ ; rien ne change pour les autres avant « Publier »",table:filtered.length+" machine"+(filtered.length>1?"s":"")+" affichée"+(filtered.length>1?"s":"")+" · "+((typeof window!=="undefined"&&window.matchMedia&&window.matchMedia("(hover: none)").matches)?"touchez":"survolez")+" un état ou un écart pour le détail",gantt:"Chaque machine, étape par étape · Ctrl + molette pour zoomer",calendar:"Arrivées, tests, fins de production et départs",changes:"Ce qui a changé à chaque mise à jour du planning",comments:"Les échanges, machine par machine",demandes:"Ce qu'on vous demande et ce que vous avez demandé, sur tous les PJ",tests:"Plans d'essais et affectations des testeurs",cashin:"Encaissements et facturation des PJ",turbines:"Pool de turbines et attributions"};
+              /* v183 : plus de sur-titre ; v185 : une couleur de trait par page (demandé) */const SS=stageSoft(),HH=stripeHues(),acc={table:SS.production.solid,gantt:SS.tests.solid,calendar:SS.finProd.solid,changes:T.ember500,comments:HH.note,demandes:HH.note,tests:SS.arrivee.solid,planner:SS.production.solid,cashin:SS.finProd.solid,turbines:SS.depart.solid}[view];const inPlan=PLANNING_VIEWS.includes(view),PV=["table","gantt","calendar"].includes(view);
+              return <PageHead title={PV?"Planning":v.l} sub={subs[view]} accent={acc} right={inPlan?<PlanSwitch label="Vue du planning" value={view} onGo={setView}
+                views={[{id:"table",l:"Liste",icon:"list",key:"1"},{id:"gantt",l:"Gantt",icon:"gantt",key:"2"},{id:"calendar",l:"Calendrier",icon:"calendar",key:"3"}].filter(x=>planViewOk(x.id))}
+                tools={[...(isOwner?[{id:"planner",l:"Planificateur",icon:"edit",hint:"Brouillon, puis « Publier »"}]:[]),...(planViewOk("changes")?[{id:"changes",l:"Modifications",icon:"changes",badge:unseenChanges.length,hint:"Ce qui a changé à chaque publication"}]:[])]}/>:undefined}/>;})()}
+            {pagesFor(view)}
           </div>
         )}
       </>
     )}
+    {popPage&&<PagePop title={POP_TITLE[popPage.v]||""} pj={popPage.pj} onClose={()=>setPopPage(null)} onFull={()=>{const v=popPage.v;setPopPage(null);if(v==="fiche"){setManagerJump({pj:popPage.pj,n:Date.now()});setManagerTab("fiche");setView("manager");}else setView(v);}}>
+      <React.Suspense fallback={<LoadingSkeleton/>}>{popPage.v==="fiche"?managerEl("fiche",()=>{},{pj:popPage.pj,n:popPage.n}):pagesFor(popPage.v)}</React.Suspense></PagePop>}
     {/* v203 : fiche unique d'un PJ (même pop-up que la Liste et le Gantt) */}
     {calSel&&<React.Suspense fallback={null}><PjDialog dayAction={calDay&&canEditMeta?(()=>{const off=((productionExclusions||{})[calSel]||[]).includes(calDay),lab=calDay.slice(8,10)+"/"+calDay.slice(5,7);return{off,label:off?"Rétablir la production le "+lab:"Pas de production le "+lab,hint:"Pour "+calSel+" seulement — le Gantt, la charge et le planificateur en tiennent compte",onToggle:()=>setProductionExclusionDays({[calSel]:[calDay]},!off)};})():null} pj={calSel} initialTab={calTab} resolveComment={resolveComment} data={dataWithOverrides} df={df} onClose={()=>{setCalSel(null);setCalDay(null);setCalTab("resume");}} comments={comments} addComment={addComment} deleteComment={deleteComment}
       pinOk={pinOk} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation}

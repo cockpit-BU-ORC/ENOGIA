@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v518",
+    date: "2026-11-23",
+    title: "V518 : Passport : les pages liées s'ouvrent en pop-up ; menu sans défilement",
+    items: [
+      { t: "Passport ORC", d: "Chaque page du passeport a ses liens (Planning, Fiche projet, Achats / Appro, Turbines, Tests, RAI, SAV / MES, Cash in) : la page d'origine s'ouvre dans une grande fenêtre, sur le PJ, et « Ouvrir la page » y va pour de bon." },
+      { t: "Site", d: "Le menu de gauche ne défile plus : le logo et « Accueil » restent toujours visibles en haut, les rubriques se tassent quand l'écran est bas. « Accueil » s'écrit en titre." },
+    ],
+  },
+  {
     id: "2026-11-v517",
     date: "2026-11-23",
     title: "V517 : Passport ORC : la machine choisie en haut, page 1 = le dossier",

@@ -4,7 +4,8 @@
 // avec ‹ › ou ← →. Une page longue défile vers le bas à l'intérieur. Lignes groupées : un appui ouvre une feuille par le bas (choix à toucher,
 // on la tire vers le bas pour fermer). La fiche de lancement de fab (page 5) et le RAI (avec ses photos et ses valeurs pré-remplies par Achats,
 // Turbines et la fiche du CdP) sont des feuillets qui s'ouvrent depuis leur page.
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { PjDialogCtx } from "../pjDialogCtx";
 import { createPortal } from "react-dom";
 import { T } from "../theme";
 import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META } from "../pjMeta";
@@ -98,6 +99,11 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const meta = getPjMeta(r.pj, r), gk = gammeKey(doc, r.gamme), pj = r.pj;
   const chefs = [...new Set([...chefsOf(meta), ...orcChefsOf(meta)])].filter(c => c && c !== "—");
   const me = String(authorName || "").trim().toLowerCase(), canL = !!(canEdit || (!!me && chefs.some(c => String(c).trim().toLowerCase() === me)));
+  // v518 (« bien faire les liens dans le passport entre toutes les pages ; un bouton doit m'ouvrir la page originelle en pop-up »)
+  const pjCtx = useContext(PjDialogCtx);
+  const POP_L = { table: "Planning", fiche: "Fiche projet", achats: "Achats / Appro", turbines: "Turbines", tests: "Tests", rai: "RAI (page Tests)", sav: "SAV / MES", cashin: "Cash in" };
+  const pop = v => () => { if (pjCtx && pjCtx.openPop) pjCtx.openPop(v, pj); else notify("Dans le site, « " + POP_L[v] + " » s'ouvre ici en pop-up, sur le " + pj, "info"); };
+  const popLinks = list => <div className="pb-links" role="group" aria-label="Pages liées">{list.map(v => <button key={v} type="button" className="pb-link" onClick={pop(v)}>{POP_L[v]}<span aria-hidden="true">↗</span></button>)}</div>;
   const ro = useCallback(() => notify("Lecture seule : le passeport se remplit par le chef de projet du PJ ou un admin", "info"), []);
   const L = launchOf(doc, pj), Lr = useRef(L); useEffect(() => { Lr.current = L; }, [L]);
   const saveL = async (path, v, whole, anyone) => {
@@ -230,6 +236,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     rai: (() => { const t = RAI_SECTIONS.reduce((m, sec) => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI"); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 }); return { ...t, l: "contrôles du RAI" }; })(),
   };
   pages.forEach(p => { if (STAT[p.k]) p.stat = STAT[p.k]; });
+  const LINKS = legacy ? { arr: ["sav"], design: [], fab: ["turbines"], sav: ["sav"] }
+    : { arr: ["fiche", "table"], design: ["fiche"], appro: ["achats"], launch: ["achats", "turbines"], fab: ["turbines", "achats", "table"], tests: ["tests", "table"], rai: ["rai"], depart: ["table", "fiche"], sav: ["sav"], hist: [] };
+  pages.forEach(p => { const l = LINKS[p.k]; if (l && l.length) p.aside = popLinks(l); });
   // v517 (maquette v517-passport.html validée) : page 1 = le dossier de la machine — identité, six phases (ce qui est connu), à traiter, dernières modifications
   const today = new Date(); today.setHours(12, 0, 0, 0);
   const daysTo = iso => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return isNaN(d) ? null : Math.round((d - today) / 864e5); };
@@ -272,8 +281,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     <div className="pb-dos-acts">
       {!legacy && <button type="button" style={btn(rv.blocking ? "pri" : "sec", "sm")} onClick={() => setIns("rai")}>RAI : {rv.label} ›</button>}
       {!legacy && <button type="button" style={btn("sec", "sm")} onClick={() => setIns("launch")}>{FAB}</button>}
-      {!legacy && <button type="button" style={btn("sec", "sm")} onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj } })); } catch (e) { /* rien */ } }}>Fiche projet</button>}
+      {!legacy && <button type="button" style={btn("sec", "sm")} onClick={pop("fiche")}>Fiche projet ↗</button>}
     </div>
+    <div className="pb-dos-links">{legacy ? popLinks(["sav"]) : popLinks(["table", "achats", "turbines", "tests", "sav", "cashin"])}</div>
     <div className="pb-dos-ph" role="list" aria-label="Phases de la machine">{PH6.map((p, i) => { const on = i === ph6Now, done = i < ph6Now, x = p.st;
       return <button key={p.k} type="button" role="listitem" className="pb-ph" data-on={on ? "1" : undefined} onClick={() => go(p.go)} aria-label={p.l + (on ? ", phase en cours" : done ? ", terminée" : "") + (x && x.n ? ", " + x.d + " sur " + x.n + " connus" : "") + ". Ouvrir la page"}>
         <b>{p.l}</b><small>{[x && x.n ? x.d + " / " + x.n + " connus" : p.txt, on ? "en cours" : done ? "terminée" : ""].filter(Boolean).join(" · ") || "—"}</small>

@@ -1586,4 +1586,7 @@ export const RELEASE_CATALOG = [
   { v: "517", t: "Passport ORC : la machine choisie en haut, page 1 = le dossier", items: [
     ["Passport ORC : dossier", "Machine choisie en haut, page 1 = le dossier (phases, à traiter, modifications), chapitres en tuiles sur toute la page."],
   ] },
+  { v: "518", t: "Passport : les pages liées s'ouvrent en pop-up ; menu sans défilement", items: [
+    ["Liens du passport, menu fixe", "Pages liées du passport en pop-up, menu de gauche sans défilement, Accueil en titre."],
+  ] },
 ];
