@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (461 tests / 82 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (463 tests / 82 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -128,12 +128,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V563** : galerie — page « Accueil · vitrine » (vidéo des nouveautés).
 - **V562** : accueil — **rôles supprimés ou renommés** pris en compte (`removed`), **accueil personnel** (`homeMe_<adresse>`) limité aux widgets du poste.
 - **V561** : accueil des **rôles créés** (ex. Chef de projet EPC, `homeBase`) ; **icônes de l'application installée** régénérées (nouveaux noms, maskable).
 - **V560** : carte des PJ **plus fine** et cadre **au format de la carte** (2,59 : 1).
 - **V559** : **carte des PJ dessinée dans le site** (Graphite, sans Leaflet) — visite des continents, PJ en étiquettes à côté des pays, routes depuis Marseille.
 - **V558** : icône d'onglet — chiffre **or royal** `#F4D35E` cerné de noir.
-- **V557** : **ampoule de retour** dans le coin de chaque page (souris dans le coin ; Ça ne va pas / Bug / Idée → `planning/retours`), liste dans Manager › Réglages › Retours et dans la cloche.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

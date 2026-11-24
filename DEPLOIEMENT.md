@@ -4826,3 +4826,12 @@ Demandé : « les rôles ne sont pas mis à jour dans la home page (j'ai toujour
 - **Règles Firestore à déployer** (`homeMe_`).
 - Aucune clé `localStorage`.
 - Fichiers : src/access.js, src/components/AccessPage.js, src/components/HomeView.js, src/components/RoleHome.js, src/useAppData.js, src/appDocs.js, firestore.rules, src/homeBase.test.js, src/demo/demoPages.js.
+
+## V563 — Galerie : accueil vitrine
+
+Pour la vidéo des nouveautés (`brag-output/`, hors dépôt).
+
+- `src/demo/demoPages.js` : page « Accueil · vitrine » (`home-vitrine`) — accueil du propriétaire en mémoire avec Prochain départ, Carte des PJ, Fiches suiveuses et Demandes de transport (données fictives), personnalisable avec « Modifier l'accueil ».
+- Rien ne change pour les utilisateurs ; aucune note de Nouveautés.
+- Aucune clé `localStorage`.
+- Fichiers : src/demo/demoPages.js.

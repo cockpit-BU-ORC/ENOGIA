@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v563",
+    date: "2026-11-24",
+    title: "V563 : Galerie : accueil vitrine",
+    off: true, // rien pour les utilisateurs (galerie seulement)
+    items: [],
+  },
+  {
     id: "2026-11-v562",
     date: "2026-11-24",
     title: "V562 : Accueil : rôles à jour et accueil personnel",

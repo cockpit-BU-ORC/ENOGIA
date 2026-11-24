@@ -1730,4 +1730,7 @@ export const RELEASE_CATALOG = [
   { v: "562", t: "Accueil : rôles à jour et accueil personnel", items: [
     ["Accueil", "Accueil personnel (planning/homeMe_<adresse>), catalogue limité aux widgets du poste ; rôles supprimés ou renommés pris en compte."],
   ] },
+  { v: "563", t: "Galerie : accueil vitrine", items: [
+    ["Galerie", "Page « Accueil · vitrine » : prochain départ, carte des PJ, fiches suiveuses et transports."],
+  ] },
 ];
