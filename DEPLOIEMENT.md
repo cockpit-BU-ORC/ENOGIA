@@ -4686,3 +4686,13 @@ Demandé : « Multi ORC : OK » (maquette `v545-pages.html`, partie 4).
 - `ManagerFiche.js` : avec « Tout le projet », les onglets portent « PJ461 · tout le projet » (plus « PJ461-1 ») ; nouvel onglet **Machines** (plaque, étape, départ, écart sur l'initial, S/N, point commun ou séparé ; clic = la fiche de la machine) ; dans Fiche projet, un bandeau dit quelle machine est affichée et renvoie vers Machines. Le Point et l'Historique restaient communs (V534) : « Remplir la semaine » écrit pour toutes les machines en point commun.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/ManagerFiche.js.
+
+## V549 — Rapports : PowerPoint du chef de projet et PDF CODIR redessinés
+
+Demandé : « code les 2 pages » (maquette `v545-rapports.html` ; « plus de liberté, tu peux sortir du thème ENOGIA » ; « une page par projet (multi-ORC compris), PDF de qualité premium CODIR »).
+
+- `reports/cdpPptx.js` : `weekSlide` réécrit — papier chaud, bandeau bleu nuit (semaine, CdP, projet et pays, plaques des machines, état global), voyants teintés à gauche, au centre le mot de la semaine, actions et risques puis la décision attendue (signal orange), à droite les chiffres en grand (départ et écart, production avec barre, composants, cash), en bas le rail des jalons avec aujourd'hui et le départ initial ; les blocs vides disparaissent ; police Segoe UI (présente sur les PC) ; texte modifiable. Exemple fictif : `maquettes-design/v549-exemple-rapport-cdp.pptx` (non versionné).
+- `components/CdpReport.js` : aperçu de la page 1 au même dessin.
+- `components/CodirReport.js` : les PJ choisis sont regroupés par projet (`projectsOf`, base du PJ) ; synthèse (`SummaryPage2`) : 4 chiffres, projets par niveau de risque (une ligne par projet), « À décider aujourd'hui » repris des décisions des fiches (reformulables avant l'export) ; une page par projet (`ProjectPage`) : bandeau (CdP, pays, verdict, départ et écart), situation (mot de la semaine), décision attendue, risques et actions, 4 chiffres, voyants, une ligne par machine sur le même calendrier (8 au plus). Page de garde et page de contact inchangées. Anciennes pages retirées.
+- Aucune clé `localStorage`.
+- Fichiers : src/reports/cdpPptx.js, src/components/CdpReport.js, src/components/CodirReport.js.

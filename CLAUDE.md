@@ -126,12 +126,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V549** : **PowerPoint CdP** (page Point de la semaine redessinée, aperçu assorti) et **PDF CODIR** (synthèse par projet, une page par projet multi-ORC compris).
 - **V548** : fiche **« Tout le projet »** multi-ORC (titre du projet, onglet Machines, repère de la machine affichée en Fiche projet).
 - **V547** : **Passeport › Configurations** (`passportConfigs.js`, `PassportConfigs`) — tous les PJ, colonnes par famille, écarts à la gamme, répartition, export Excel.
 - **V546** : chiffre rouge animé sur l'onglet, **client / NOBO en initiales rondes** (NOBO jaune), carte CARTO claire à épingles chiffrées sans visite, Finance sans double titre.
 - **V545** : Gantt zoom Mois et jours sans production dans la barre, **calendrier Agenda**, Passeport « Synthèse » et **saisie en fenêtre centrale** (pictogrammes, sources courtes), SKID ORC à livrer (historique replié), objectifs qui + plusieurs PJ, pastille d'onglet, RAI ! animé, colisage au premier plan, Finance en 3 colonnes.
 - **V544** : **kit Production atelier** (`npm run kit:production` / `import:production`) — page `prodatelier` développée par une autre personne ; import strict + build et tests avec retour arrière, écritures filtrées (`safeItem`), planning gelé, `PageGuard`, règle Firestore à liste d'accès.
-- **V543** : **import du tableur CoTech** (`importPatch`, fichier hors dépôt, bouton propriétaire), personne d'une action modifiable ; cadran Achats **« ORC à faire livrer à l'atelier »** (`livAtelier.js`, « Pris en compte » dans `achats.livAtelier`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

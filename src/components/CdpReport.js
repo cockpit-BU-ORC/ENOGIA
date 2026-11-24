@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useContext } from "react";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { weekReport, groupOf } from "./WeeklyPoint";
 import { createPortal } from "react-dom";
-import { glassPanel, T, FZ, inkOn } from "../theme";
+import { glassPanel, T, FZ } from "../theme";
 import { getPjMeta, orcChefsOf, epcChefOf, ETAT_META, PRESENCE_META, presenceKind, presenceDateText, GAMME_COLORS, etatColors } from "../pjMeta";
 import { penaltyCalc, livrPrevueOf, ficheBase, siblingsOf, pjBase } from "../penalties";
 import { diffDays } from "../parsers";
@@ -92,31 +92,42 @@ export function infoOf(r, { initialByPj, delays, comments, progress, change, row
   };
 }
 
-// v535 (demandé : « utile d'avoir une preview avant de télécharger ») : vignette 16:9 de la page 1 d'un projet, mêmes données que weekSlide
-const LVC = { green: () => T.emerald600, yellow: () => T.amber500, red: () => T.red600 }, LVT = { green: "bon", yellow: "vigilance", red: "à risque" };
+// v535 (demandé : « utile d'avoir une preview avant de télécharger ») : vignette 16:9 de la page 1 d'un projet, mêmes données que weekSlide.
+// v549 : au dessin du nouveau PowerPoint (maquette v545-rapports.html) — couleurs du rapport, pas du thème du site (le fichier est imprimé tel quel)
+const LVT = { green: "bon", yellow: "vigilance", red: "à risque" };
+const RP = { paper: "#FBFAF7", ink: "#0E1726", mute: "#6B7686", navy: "#0B2545", sig: "#FF6B2C", sig1: "#FFF1E9", sigT: "#B4441A", tint: { green: ["#E2F3EA", "#1F8A5B"], yellow: ["#FDF3DC", "#8A5A00"], red: ["#FCE7EA", "#D7263D"] } };
 const PF = [["planning", "Planning"], ["cash", "Cash in"], ["tech", "Technique"], ["risques", "Risques"], ["com", "Client"]];
 const dS = v => (v ? String(v).slice(8, 10) + "/" + String(v).slice(5, 7) : "—");
 const sgn = d => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d) + " j";
 function SlidePreview({ i }) {
   const k = i && i.week; if (!k) return <div style={{ aspectRatio: "16 / 9", borderRadius: 10, background: T.surface, display: "grid", placeItems: "center", color: T.ink500, fontSize: FZ.sm }}>Pas d'aperçu pour ce projet</div>;
-  const box = { background: T.card, border: "1px solid " + T.line, borderRadius: 6, padding: "5px 7px", minWidth: 0, overflow: "hidden" };
-  const h = t => <b style={{ display: "block", fontSize: 8.5, fontWeight: 600, color: T.navy700, marginBottom: 3 }}>{t}</b>;
-  const kp = (l, v, sub, bad) => <div style={{ background: T.surface, borderRadius: 5, padding: "4px 6px", minWidth: 0 }}><span style={{ display: "block", fontSize: 7, color: T.ink500 }}>{l}</span><b style={{ display: "block", fontSize: 13, fontWeight: 600, lineHeight: 1.2 }}>{v}</b><span style={{ display: "block", fontSize: 7, fontWeight: 600, color: bad ? T.red600 : T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</span></div>;
-  return <div aria-label="Aperçu de la page 1" style={{ aspectRatio: "16 / 9", borderRadius: 10, background: T.card, boxShadow: T.shadowCard, overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: T.font, color: T.ink900 }}>
-    <div style={{ background: T.navy900, color: inkOn(T.navy900), padding: "6px 10px", display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ fontSize: 12, fontWeight: 600 }}>{(k.multi ? k.base : i.pj) + " · " + (i.nom || "")}</b><span style={{ flex: 1 }} /><span style={{ fontSize: 8, opacity: .8 }}>Point de la semaine {k.week}</span></div>
-    <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "24% minmax(0,1fr)", gap: 6, padding: 6 }}>
-      <div style={{ background: T.navy900, color: inkOn(T.navy900), borderRadius: 6, padding: 6, display: "flex", flexDirection: "column", gap: 4 }}><b style={{ fontSize: 9, fontWeight: 600 }}>Voyants</b>
-        {PF.map(([key, l]) => { const v = k.feux[key]; return <div key={key} style={{ display: "grid", gridTemplateColumns: "8px minmax(0,1fr)", gap: 5, alignItems: "center", borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 3 }}>
-          <i style={{ width: 7, height: 7, borderRadius: 9, background: v ? LVC[v]() : "rgba(255,255,255,.3)" }} /><span style={{ minWidth: 0 }}><b style={{ display: "block", fontSize: 8, fontWeight: 600 }}>{l}</b><small style={{ display: "block", fontSize: 6.5, opacity: .75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(k.notes[key] || "").trim() || (v ? LVT[v] : "non renseigné")}</small></span></div>; })}</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 4 }}>{kp(k.multi ? "Prochain départ" : "Départ", dS(k.nextDep), k.drift != null ? (k.drift ? sgn(k.drift) + " vs initial" : "conforme") : "", k.drift > 0)}{kp("Production", k.prod != null ? k.prod + " %" : "—", "")}{kp("Composants", k.comps ? k.comps.n + " / " + k.comps.t : "—", k.comps && k.comps.late ? k.comps.late + " en retard" : "", k.comps && k.comps.late)}{kp("Cash reçu", k.cash != null ? k.cash + " %" : "—", "")}</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 4, flex: 1, minHeight: 0 }}>
-          <div style={box}>{h("Le mot")}<span style={{ fontSize: 7.5, lineHeight: 1.35 }}>{k.gen || "Pas de mot cette semaine"}</span>{k.decision && k.decision.t && <span style={{ display: "block", marginTop: 3, background: T.amber100, borderRadius: 4, padding: "2px 4px", fontSize: 7 }}><b>Décision</b> · {k.decision.t}</span>}</div>
-          <div style={box}>{h("Actions · " + k.actions.length)}{k.actions.slice(0, 5).map((a, n) => <span key={n} style={{ display: "block", fontSize: 7, padding: "1px 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.due ? dS(a.due) + " · " : ""}{a.text}</span>)}</div>
-          <div style={box}>{h("Risques · " + k.risks.length)}{k.risks.slice(0, 4).map((m, n) => <span key={n} style={{ display: "block", fontSize: 7, padding: "1px 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.risk}{m.measure ? " → " + m.measure : ""}</span>)}</div></div>
-        <div style={{ ...box, flex: "0 0 26%" }}>{h("Jalons et ce qui a bougé")}<span style={{ fontSize: 7, color: T.ink500 }}>{k.machines.map(m => m.pj + " départ " + dS(m.depart)).join(" · ")}{k.changes.length ? " · " + k.changes.slice(0, 3).map(c => c.t + " (" + c.v + ")").join(" · ") : ""}</span></div>
+  const lv = PF.map(([key]) => k.feux[key]).filter(Boolean), worst = lv.includes("red") ? "red" : lv.includes("yellow") ? "yellow" : lv.length ? "green" : null;
+  const lab = t => <span style={{ display: "block", fontSize: 7, color: RP.mute, marginBottom: 2 }}>{t}</span>;
+  const big = (l, v, sub, c) => <div style={{ minWidth: 0 }}>{lab(l)}<b style={{ display: "block", fontSize: 15, fontWeight: 600, lineHeight: 1.1, color: RP.ink }}>{v}</b>{sub && <span style={{ display: "block", fontSize: 6.5, fontWeight: 600, color: c || RP.mute }}>{sub}</span>}</div>;
+  return <div aria-label="Aperçu de la page 1" style={{ aspectRatio: "16 / 9", borderRadius: 8, background: RP.paper, boxShadow: T.shadowCard, overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: "'Segoe UI', " + T.font, color: RP.ink }}>
+    <div style={{ background: RP.navy, color: "#fff", padding: "7px 12px", display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", fontSize: 6.5, opacity: .7 }}>Point de la semaine {k.week}{k.pointBy ? " · " + k.pointBy : ""}</span>
+        <b style={{ display: "block", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(i.nom || (k.multi ? k.base : i.pj)) + (i.pays && i.pays !== "—" ? " · " + i.pays : "")}</b></div>
+      {worst && <b style={{ fontSize: 11, fontWeight: 600, color: worst === "red" ? "#FF8A8A" : worst === "yellow" ? "#FFC14D" : "#7FD6A8" }}>{{ red: "À risque", yellow: "Vigilance", green: "Dans les temps" }[worst]}</b>}</div>
+    <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "22% minmax(0,1fr) 20%", gap: 8, padding: "7px 12px" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>{lab("Voyants")}
+        {PF.map(([key, l]) => { const v = k.feux[key], [bg, ink] = RP.tint[v] || ["#EEF1F5", RP.mute]; return <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4, background: bg, borderRadius: 4, padding: "3px 5px" }}>
+          <b style={{ fontSize: 7.5, fontWeight: 600 }}>{l}</b><span style={{ fontSize: 6.5, fontWeight: 600, color: ink }}>{v ? LVT[v] : "—"}</span></div>; })}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+        {k.gen && <div>{lab("Le mot de la semaine")}<span style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 8, lineHeight: 1.35 }}>{k.gen}</span></div>}
+        {k.actions.length > 0 && <div>{lab("Actions ouvertes · " + k.actions.length)}{k.actions.slice(0, 3).map((a, n) => <span key={n} style={{ display: "block", fontSize: 7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.due ? dS(a.due) + " · " : ""}{a.text}</span>)}</div>}
+        {k.risks.length > 0 && <div>{lab("Risques · " + k.risks.length)}{k.risks.slice(0, 2).map((m, n) => <span key={n} style={{ display: "block", fontSize: 7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.risk}{m.measure ? " → " + m.measure : ""}</span>)}</div>}
+        {k.decision && k.decision.t && <div style={{ marginTop: "auto", background: RP.sig1, borderLeft: "3px solid " + RP.sig, padding: "3px 6px" }}><b style={{ display: "block", fontSize: 6.5, fontWeight: 600, color: RP.sigT }}>Décision attendue{k.decision.due ? " · avant le " + dS(k.decision.due) : ""}</b><b style={{ display: "block", fontSize: 8, fontWeight: 600 }}>{k.decision.t}</b></div>}
       </div>
-    </div></div>;
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
+        {big(k.multi ? "Prochain départ" : "Départ", dS(k.nextDep), k.drift != null ? (k.drift ? sgn(k.drift) + " sur l'initial" : "conforme à l'initial") : "", k.drift > 0 ? "#D7263D" : null)}
+        {big("Production", k.prod != null ? k.prod + " %" : "—")}
+        {big("Composants reçus", k.comps ? k.comps.n + " / " + k.comps.t : "—", k.comps && k.comps.late ? k.comps.late + " en retard" : "", "#D7263D")}
+        {big("Cash reçu", k.cash != null ? k.cash + " %" : "—")}
+      </div>
+    </div>
+    <div style={{ padding: "0 12px 8px" }}><div style={{ height: 3, borderRadius: 2, background: "#E3E6EB" }} /><span style={{ display: "block", marginTop: 3, fontSize: 6.5, color: RP.mute }}>{k.machines.map(m => m.pj + " départ " + dS(m.depart)).join(" · ")}</span></div>
+  </div>;
 }
 export function CdpDialog({ data, initialData, delays, comments, progress, changeLog, initialChef, certifs, livrables, onClose }) {
   const pctx = useContext(PjDialogCtx) || {};

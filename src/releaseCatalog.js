@@ -1687,4 +1687,7 @@ export const RELEASE_CATALOG = [
   { v: "548", t: "Fiche projet multi-ORC : une vraie fiche « Tout le projet »", items: [
     ["Fiches projet", "Fiche « Tout le projet » : titre du projet, onglet Machines, repère sur la machine dont la fiche projet est affichée."],
   ] },
+  { v: "549", t: "Rapports : PowerPoint du chef de projet et PDF CODIR redessinés", items: [
+    ["Fiches projet", "Rapport CdP (page Point de la semaine) et PDF CODIR (une page par projet) redessinés."],
+  ] },
 ];

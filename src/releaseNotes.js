@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v549",
+    date: "2026-11-24",
+    title: "V549 : Rapports : PowerPoint du chef de projet et PDF CODIR redessinés",
+    items: [
+      { t: "Fiches projet", d: "Le rapport PowerPoint s'ouvre sur un « Point de la semaine » plus lisible : voyants, chiffres en grand, décision attendue en orange, jalons sur un rail." },
+      { t: "Fiches projet", d: "Le PDF CODIR fait une page par projet, machines comprises, après une synthèse du portefeuille avec ce qu'il faut décider." },
+    ],
+  },
+  {
     id: "2026-11-v548",
     date: "2026-11-24",
     title: "V548 : Fiche projet multi-ORC : une vraie fiche « Tout le projet »",

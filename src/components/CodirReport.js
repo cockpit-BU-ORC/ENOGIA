@@ -1,12 +1,12 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { T } from "../theme";
-import { getPjMeta, SerieTag, CountryFlag, ETAT_META, PRESENCE_META, presenceKind, presenceDateText, today } from "../pjMeta";
+import { getPjMeta, SerieTag, CountryFlag, ETAT_META, today } from "../pjMeta";
 import { diffDays } from "../parsers";
 import { NavIcon } from "./SharedUI";
-import { compPct, payPct, manualGlobal, montantOf, fmtEur, itemsOf, sortedItems } from "../pjProgress";
-import { FEUX, FEU_LEVELS, feuxOf, worstFeu } from "./Feux";
-import { penaltyCalc } from "../penalties";
+import { payPct, montantOf, fmtEur, itemsOf, sortedItems } from "../pjProgress";
+import { FEUX, feuxOf, worstFeu } from "./Feux";
+import { penaltyCalc, pjBase } from "../penalties";
 
 // ── Rapport CODIR : page de garde, synthèse du portefeuille, puis une page éditoriale par PJ ────────────────
 // Exporté en PDF par l'impression du navigateur (texte vectoriel, rien n'est envoyé ailleurs). Le papier est
@@ -20,17 +20,13 @@ const C={ink:"#1F2A30",ink2:"#404040",mute:"#5F6B73",faint:"#68757D",hair:"#CFE3
 const FC={red:C.red,yellow:C.amber,green:C.green};
 // v290 : couleurs de TEXTE (les couleurs de la marque, en texte, tombaient sous 4,5:1 : vert 3,4, ambre 2,3, bleu-vert 4,0)
 const TX={red:"#B3322E",green:"#1D7350",amber:"#8A5A00",yellow:"#8A5A00",brass:"#146B63"};
-const TINT={red:"#FBE9E7",yellow:"#FFF3C9",green:"#E3F4EC"};
-const LEV={red:"À risque",yellow:"Vigilance",green:"Bon"};
-const MSS=[["arrivee","Arrivée"],["tests","Tests"],["finProd","Fin de production"],["depart","Départ"]];
 const MONTHS=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 const PAGE_W=1123;                       // 297 mm à 96 dpi — sert au calcul de l'échelle de l'aperçu
-const FIRST_ROWS=7,NEXT_ROWS=15;         // lignes du tableau de synthèse : 1re page / suivantes
+const FIRST_ROWS=9,NEXT_ROWS=18;         // v550 : lignes (projets) du tableau de synthèse : 1re page / suivantes
 
 const dOf=v=>v?new Date(v):null;
 const fd=d=>d?d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear():"—";
 const fdm=d=>d?d.getDate()+" "+MONTHS[d.getMonth()]:"—";
-const sg=d=>d==null?"—":d===0?"=":(d>0?"+":"−")+Math.abs(d)+" j";
 const plural=(n,a,b)=>n>1?b:a;
 // Pénalités d'une fiche, prêtes à afficher : { txt, color, sub, amount } (amount = montant compté dans les totaux)
 function penView(pen){
@@ -42,12 +38,6 @@ function penView(pen){
     sub:pen.amount>0?pen.lateDays+" j de retard · "+(pen.provisional?"à ce jour":"prévision")+(pen.capped?" · plafond":""):late?pen.lateDays+" j (franchise)":"dans les temps",amount:pen.amount||0};
 }
 
-// ── Petites briques ───────────────────────────────────────────────────────────────────────────────────────────
-function Orb({lv,size=18}){
-  if(!lv)return <span style={{width:size,height:size,borderRadius:"50%",border:"1.5px dashed "+C.faint,boxSizing:"border-box",display:"inline-block",flexShrink:0}}/>;
-  const h=Math.round(size*.28);
-  return <span style={{width:size,height:size,borderRadius:"50%",background:FC[lv],display:"inline-block",flexShrink:0,margin:h,boxShadow:"0 0 0 "+h+"px "+TINT[lv]}}/>;
-}
 
 // ── Données d'un PJ pour le rapport ───────────────────────────────────────────────────────────────────────────
 function pjInfo(r,{initialByPj,comments,delays,progress}){
@@ -70,26 +60,6 @@ const severity=i=>{const v=Object.values(i.feux);return v.filter(l=>l==="red").l
 
 // ── Cadre de page ────────────────────────────────────────────────────────────────────────────────────────────
 const Page=({children,bg})=><div className="codir-page" style={{width:"297mm",height:"210mm",background:bg||"#fff",display:"flex",flexDirection:"column",overflow:"hidden",boxSizing:"border-box",fontFamily:F_BODY,color:C.ink,margin:"0 auto 18px",boxShadow:"0 2px 14px rgba(15,25,50,.18)",position:"relative"}}>{children}</div>;
-function Masthead({eyebrow,title,sub,right}){
-  return(<>
-    <div style={{height:"13mm",flexShrink:0,display:"flex",alignItems:"center",gap:"4mm",padding:"0 12mm",background:C.navy+" url("+RPT("banner.jpg")+") center/cover no-repeat",color:"#fff"}}>
-      <img src={RPT("feather.png")} alt="" style={{height:"7mm",width:"auto"}}/>
-      <div style={{flex:1,minWidth:0,fontFamily:F_DISPLAY,fontSize:14,fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{eyebrow}</div>
-      {right}
-      <img src={RPT("logo.png")} alt="ENOGIA" style={{height:"6.5mm",width:"auto",marginLeft:"3mm"}}/>
-    </div>
-    <div style={{padding:"4.5mm 12mm 0",flexShrink:0,minWidth:0}}>
-      <div style={{fontFamily:F_DISPLAY,fontSize:24,fontWeight:500,color:C.navy,lineHeight:1.1,letterSpacing:"-.01em",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{title}</div>
-      {sub&&<div style={{fontSize:11,color:C.mute,marginTop:5,display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>{sub}</div>}
-    </div>
-  </>);
-}
-function Footer({label,page,total,dark}){
-  const c=dark?"rgba(255,255,255,.55)":C.faint;
-  return(<div style={{height:"9mm",padding:"0 12mm",display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:9.5,color:c,flexShrink:0}}>
-    <span style={{fontWeight:600}}>ENOGIA · {label}</span><span>Confidentiel · <b style={{color:dark?"#fff":C.navy}}>{String(page).padStart(2,"0")}</b> / {String(total).padStart(2,"0")}</span>
-  </div>);
-}
 
 // ── Page de garde ────────────────────────────────────────────────────────────────────────────────────────────
 function CoverPage({label,all,page,total}){
@@ -132,84 +102,6 @@ function ContactPage(){
   </Page>);
 }
 
-// ── v290 (lot F, maquette validée : « Go ») — patron des KPI : la réponse d'abord, ce qu'il faut décider, puis les preuves ──
-// Échelle de texte : 36 (chiffre phare, n° de PJ) · 24 (réponse, titres) · 14 (sous-titres) · 11 (texte) · 9,5 (étiquettes) ;
-// casse normale ; textes colorés en teinte foncée (txt), pastilles et barres aux couleurs de la marque.
-function summarySentence(all){
-  const risk=all.filter(i=>i.worst==="red").length,late=all.filter(i=>i.ecart>0).length;
-  const soon=all.filter(i=>i.dep&&diffDays(today,i.dep)>=0&&diffDays(today,i.dep)<=30),soonLate=soon.filter(i=>(i.drift||0)>0||(i.ecart||0)>0).length;
-  const n=all.length;
-  return(<>Sur {n} {plural(n,"projet","projets")}, {risk?<span style={{color:TX.red,fontWeight:600}}>{risk} {plural(risk,"est à risque","sont à risque")}</span>:<span style={{color:TX.green,fontWeight:600}}>aucun n'est à risque</span>}
-    {late?<> et <span style={{color:TX.red,fontWeight:600}}>{late} {plural(late,"part","partent")} après la date contractuelle</span></>:<> et aucun ne part après la date contractuelle</>}.
-    {soon.length>0&&<> <b style={{color:C.navy}}>{soon.length} {plural(soon.length,"machine doit","machines doivent")} partir d'ici 30 jours</b>{soonLate?", dont "+soonLate+" avec retard":""}.</>}</>);
-}
-// « À décider aujourd'hui » : au plus 3 sujets — projets à risque au plus gros écart, puis la première cause de retard du portefeuille
-function decisions(all){
-  const out=[];
-  const firstSentence=t=>{const s=String(t||"").trim().split(/(?<=[.!?])\s/)[0];return s.length>140?s.slice(0,139)+"…":s;};
-  all.filter(i=>i.worst==="red").sort((a,b)=>Math.max(b.ecart||0,b.drift||0)-Math.max(a.ecart||0,a.drift||0)).slice(0,2).forEach(i=>{
-    const parts=[];if(i.ecart>0)parts.push("+"+i.ecart+" j sur la MaD ORC");else if(i.drift>0)parts.push("+"+i.drift+" j sur le planning initial");
-    if(i.types[0])parts.push(i.types[0][0].toLowerCase());
-    const mit=sortedItems(itemsOf(i.meta,"mitigations")).find(x=>!x.done),gen=(i.notes.gen||"").trim();
-    const ask=mit?firstSentence(mit.text):gen?firstSentence(gen):"décision à prendre";
-    out.push({who:i.r.pj+" · "+(i.meta.nomProjet||""),text:(parts.length?parts.join(", ")+" — ":"")+ask});
-  });
-  const ty={};all.forEach(i=>i.types.forEach(([t,d])=>{if(!ty[t])ty[t]={d:0,n:0};ty[t].d+=d;ty[t].n++;}));
-  const top=Object.entries(ty).sort((a,b)=>b[1].d-a[1].d)[0];
-  if(top&&top[1].n>1)out.push({who:"Portefeuille",text:top[0]+" sur "+top[1].n+" PJ ("+top[1].d+" j de retard cumulés) : quelle réponse ?"});
-  return out.slice(0,3);
-}
-function SummaryPage({chunk,idx,label,page,total,all,decEdits,onDecEdit}){
-  const first=idx===0;
-  const risk=all.filter(i=>i.worst==="red").length,late=all.filter(i=>i.ecart>0).length;
-  const soon=all.filter(i=>i.dep&&diffDays(today,i.dep)>=0&&diffDays(today,i.dep)<=30).length;
-  const tot=all.reduce((t,i)=>t+(montantOf(i.meta)||0),0),enc=all.reduce((t,i)=>t+(montantOf(i.meta)||0)*(payPct(i.meta,i.r.pj)||0)/100,0);
-  const tp=all.reduce((t,i)=>t+i.pen.amount,0);
-  const dec=first?decisions(all):[];
-  const kpi=(v,l,c,n)=><div style={{flex:1,paddingLeft:n?16:0,borderLeft:n?"1px solid "+C.hair:"none"}}><div style={{fontFamily:F_DISPLAY,fontSize:36,fontWeight:500,color:c||C.navy,lineHeight:1,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{v}</div><div style={{fontSize:11,color:C.ink2,marginTop:4}}>{l}</div></div>;
-  const COLS="88px minmax(140px,1.6fr) 84px 92px 76px 96px 168px";
-  const th={fontSize:9.5,fontWeight:500,color:C.mute};
-  return(<Page>
-    <Masthead eyebrow={label} title={first?"Synthèse du portefeuille":"Synthèse du portefeuille (suite)"} sub={<span>{all.length} {plural(all.length,"projet","projets")} · classés du plus au moins critique</span>}/>
-    <div style={{flex:1,minHeight:0,padding:"5mm 12mm 0",display:"flex",flexDirection:"column",gap:"4.5mm"}}>
-      {first&&<>
-        <div style={{fontFamily:F_DISPLAY,fontSize:24,fontWeight:500,lineHeight:1.25,color:C.ink,letterSpacing:"-.01em",maxWidth:"250mm"}}>{summarySentence(all)}</div>
-        {dec.length>0&&<div style={{border:"1px solid "+C.hair,borderLeft:"4px solid "+C.red,borderRadius:6,padding:"8px 14px"}}>
-          <div style={{fontSize:14,fontWeight:500,color:TX.red}}>À décider aujourd'hui</div>
-          <ol style={{margin:"4px 0 0",paddingLeft:18}}>{dec.map((d,n)=><li key={n} style={{fontSize:11,lineHeight:1.5,color:C.ink,margin:"2px 0"}}>
-            <b style={{color:C.navy}}>{d.who}</b> — <span contentEditable suppressContentEditableWarning title="Cliquez pour reformuler avant l'export" onBlur={e=>onDecEdit&&onDecEdit(n,e.currentTarget.innerText)} style={{outline:"none"}}>{decEdits&&decEdits[n]!=null?decEdits[n]:d.text}</span></li>)}</ol>
-        </div>}
-        <div style={{display:"flex"}}>
-          {kpi(risk,"à risque (un feu rouge)",risk?TX.red:TX.green,0)}
-          {kpi(late,"au-delà de la MaD ORC contractuelle",late?TX.red:TX.green,1)}
-          {kpi(soon,"départs dans les 30 jours",null,1)}
-          {tot>0?kpi(Math.round(enc/tot*100)+" %","des contrats encaissés · pénalités "+(tp>0?fmtEur(tp):"0 €"),null,1):kpi(tp>0?fmtEur(tp):"0 €","de pénalités comptées",tp>0?TX.red:null,1)}
-        </div>
-      </>}
-      <div style={{flex:1,minHeight:0}}>
-        <div style={{display:"grid",gridTemplateColumns:COLS,gap:8,alignItems:"end",padding:"0 6px 5px",borderBottom:"1px solid #9DB7B4"}}>
-          <span style={th}>PJ</span><span style={th}>Projet</span><span style={{...th,textAlign:"right"}}>Départ</span><span style={{...th,textAlign:"right"}}>Écart au contrat</span><span style={{...th,textAlign:"right"}}>Production</span><span style={{...th,textAlign:"right"}}>Pénalités</span><span style={{...th,whiteSpace:"nowrap"}}>Planning · Cash · Risques · Client</span>
-        </div>
-        {chunk.map(i=>{const em=ETAT_META[i.r.etat]||ETAT_META["NOT ORDERED"];return(
-          <div key={i.r.pj} style={{display:"grid",gridTemplateColumns:COLS,gap:8,alignItems:"center",padding:"5px 6px",fontSize:11,borderBottom:"1px solid #E1ECEB"}}>
-            <span style={{fontWeight:600,color:C.navy}}>{i.r.pj}{i.meta.numSerie&&<div style={{fontSize:9.5,fontWeight:400,color:C.mute,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>S/N {i.meta.numSerie}</div>}</span>
-            <span style={{minWidth:0}}><div style={{fontWeight:500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{i.meta.nomProjet}</div><div style={{fontSize:9.5,color:C.mute,display:"flex",alignItems:"center",gap:5}}><span style={{width:7,height:7,borderRadius:"50%",background:em.text}}/>{em.label}{i.meta.pays&&i.meta.pays!=="—"?" · "+i.meta.pays:""}</div></span>
-            <span style={{textAlign:"right",fontVariantNumeric:"tabular-nums",color:C.ink2}}>{i.dep?fdm(i.dep)+" "+String(i.dep.getFullYear()).slice(2):"—"}</span>
-            <span style={{textAlign:"right",fontWeight:600,fontVariantNumeric:"tabular-nums",color:i.ecart==null?C.mute:i.ecart>0?TX.red:TX.green}}>{i.ecart==null?"—":i.ecart===0?"=":sg(i.ecart)}</span>
-            <span style={{textAlign:"right",fontVariantNumeric:"tabular-nums"}}>{i.pv} %</span>
-            <span style={{textAlign:"right",fontVariantNumeric:"tabular-nums",fontWeight:i.pen.amount>0?600:400,color:i.pen.amount>0?TX.red:C.mute,whiteSpace:"nowrap"}}>{i.pen.txt}</span>
-            <span style={{display:"flex",gap:2}}>{FEUX.map(([k])=><Orb key={k} lv={i.feux[k]||null} size={10}/>)}</span>
-          </div>);})}
-        <div style={{display:"flex",gap:14,fontSize:9.5,color:C.mute,alignItems:"center",marginTop:8,flexWrap:"wrap"}}>
-          {FEU_LEVELS.map(([lv])=><span key={lv} style={{display:"inline-flex",alignItems:"center",gap:4}}><Orb lv={lv} size={7}/>{LEV[lv]}</span>)}
-          <span style={{display:"inline-flex",alignItems:"center",gap:4}}><Orb lv={null} size={9}/>Non évalué</span>
-          <span style={{marginLeft:"auto"}}>Écart = départ prévu − MaD ORC contractuelle (fin hors transport)</span>
-        </div>
-      </div>
-    </div>
-    <Footer label={label} page={page} total={total}/>
-  </Page>);
-}
 
 // ── Page d'un PJ : une phrase, puis où en est-on · ce qui coince · ce qu'on fait, et le contrat sur une ligne ──
 function pjSentence(i){
@@ -221,72 +113,109 @@ function pjSentence(i){
     {i.types[0]?<> Cause principale : {i.types[0][0].toLowerCase()} ({i.types[0][1]} j).</>:null}
     {i.types[1]?<> Puis : {i.types[1][0].toLowerCase()} ({i.types[1][1]} j).</>:null}</>);
 }
-function PjPage({i,label,page,total}){
-  const r=i.r,m=i.meta;
-  const kind=presenceKind(r.clientPresence);
-  const em=ETAT_META[r.etat]||ETAT_META["NOT ORDERED"];
-  const stat=(d,idx)=>{if(!d)return"none";if(d<=today)return"done";const prev=idx>0?dOf(r[MSS[idx-1][0]]):null;return(!prev||prev<=today)?"now":"next";};
-  const wl=i.worst;
-  const gen=(i.notes.gen||"").trim();
-  const acts=sortedItems(itemsOf(m,"actions")),mits=sortedItems(itemsOf(m,"mitigations"));
-  const todo=[...mits.filter(x=>!x.done).map(x=>({...x,mit:true})),...acts.filter(x=>!x.done)].slice(0,5),doneL=[...mits,...acts].filter(x=>x.done).slice(0,1);
-  const colH=t=><div style={{fontSize:14,fontWeight:500,color:C.navy,margin:"0 0 6px",paddingBottom:4,borderBottom:"1px solid "+C.hair}}>{t}</div>;
-  const line=(k,kc,children)=><div style={{display:"flex",gap:6,fontSize:11,lineHeight:1.45,margin:"3px 0"}}><span style={{flexShrink:0,width:10,fontWeight:600,color:kc}}>{k}</span><span style={{minWidth:0}}>{children}</span></div>;
-  const reds=FEUX.filter(([k])=>i.feux[k]==="red").map(([,l])=>l.toLowerCase()),yel=FEUX.filter(([k])=>i.feux[k]==="yellow").map(([,l])=>l.toLowerCase());
-  const cp=compPct(m),pp=payPct(m,r.pj),mt=montantOf(m);
-  const strip=[["Contrat",mt?fmtEur(mt):"—",mt?C.navy:C.mute],["Encaissé",pp==null?"—":pp+" %",pp==null?C.mute:C.navy],["MaD ORC contractuelle",i.tf?fd(i.tf):"—",i.tf?C.navy:C.mute],[r.etat==="SHIPPED"?"Départ":"Fin projetée",i.dep?fd(i.dep):"—",i.ecart>0?TX.red:C.navy],["Pénalités",i.pen.txt,i.pen.amount>0?TX.red:C.mute]];
-  return(<Page>
-    <Masthead eyebrow={label} title={<span style={{display:"inline-flex",alignItems:"baseline",gap:14}}><span style={{fontSize:36,fontWeight:600,letterSpacing:"-.02em",whiteSpace:"nowrap"}}>{r.pj}</span><span style={{fontSize:14,fontWeight:500,color:C.ink2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{[m.nomProjet,r.gamme,m.numSerie?"S/N "+m.numSerie:null,m.chefProjet&&m.chefProjet!=="—"?"chef de projet : "+m.chefProjet:null].filter(Boolean).join(" · ")}</span></span>}
-      sub={<><span style={{display:"inline-flex",alignItems:"center",gap:6,color:C.ink2}}><span style={{width:7,height:7,borderRadius:"50%",background:em.text}}/>{em.label}</span>{m.pays&&m.pays!=="—"&&<span style={{display:"inline-flex",alignItems:"center",gap:6}}><CountryFlag pays={m.pays} size={12}/>{m.pays}</span>}</>}
-      right={wl?<span style={{display:"inline-flex",alignItems:"center",gap:4,background:TINT[wl],color:TX[wl==="yellow"?"amber":wl],borderRadius:999,padding:"3px 12px 3px 5px",fontSize:11,fontWeight:600}}><Orb lv={wl} size={7}/>&nbsp;{LEV[wl]}</span>:null}/>
-    <div style={{flex:1,minHeight:0,padding:"4mm 12mm 0",display:"flex",flexDirection:"column",gap:"4.5mm"}}>
-      <div style={{fontFamily:F_DISPLAY,fontSize:24,fontWeight:500,lineHeight:1.25,color:C.ink,letterSpacing:"-.01em"}}>{pjSentence(i)}</div>
-      <div style={{flex:1,minHeight:0,overflow:"hidden",display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"9mm"}}>
-        <div style={{minWidth:0}}>
-          {colH("Où en est-on")}
-          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
-            {MSS.map(([k,lab],n)=>{const d=dOf(r[k]),iv=i.ini?dOf(i.ini[k]):null,dl=d&&iv?diffDays(iv,d):null,st=stat(d,n);
-              const mk=st==="done"?{background:C.navy2}:st==="now"?{background:"#fff",border:"3px solid "+C.brass}:{background:"#fff",border:"2px "+(st==="none"?"dashed ":"solid ")+C.faint};
-              return(<div key={k} style={{textAlign:"center"}}>
-                <div style={{width:14,height:14,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto 4px",...mk}}/>
-                <div style={{fontSize:9.5,color:C.mute}}>{lab}</div>
-                <div style={{fontSize:11,color:C.ink,whiteSpace:"nowrap"}}>{fdm(d)}{k==="tests"&&r.testsFin?" → "+fdm(dOf(r.testsFin)):""}</div>
-                {dl!=null&&dl!==0&&<div style={{fontSize:9.5,fontWeight:600,color:dl>0?TX.red:TX.green}}>{sg(dl)}</div>}
-              </div>);})}
-          </div>
-          <div style={{marginTop:10}}>
-            {line(i.pv>=100?"✓":"•",i.pv>=100?TX.green:C.mute,<>Production chez ENOGIA : {i.pv} %</>)}
-            {kind&&line("•",C.mute,<>Présence aux tests : {PRESENCE_META[kind].label}{presenceDateText(r.clientPresence)?" · "+presenceDateText(r.clientPresence):""}</>)}
-            {cp!=null&&line(cp>=100?"✓":"•",cp>=100?TX.green:C.mute,<>Composants majeurs : {cp} % réceptionnés</>)}
-            {manualGlobal(m)!=null&&line("•",C.mute,<>Avancement global du projet : {manualGlobal(m)} %</>)}
-          </div>
-        </div>
-        <div style={{minWidth:0}}>
-          {colH("Ce qui coince")}
-          {i.types.length===0&&reds.length===0&&yel.length===0&&<div style={{fontSize:11,color:C.mute}}>Aucun point signalé sur ce projet.</div>}
-          {i.types.length>0&&<div style={{display:"grid",gridTemplateColumns:"1fr 70px 32px",gap:"6px 10px",alignItems:"center",fontSize:11}}>
-            {i.types.slice(0,4).map(([t,d])=><React.Fragment key={t}><span style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{t}</span><div style={{height:5,borderRadius:3,background:C.hair,overflow:"hidden"}}><div style={{width:d/i.types[0][1]*100+"%",height:"100%",background:C.red}}/></div><b style={{textAlign:"right",fontVariantNumeric:"tabular-nums"}}>{d} j</b></React.Fragment>)}
-          </div>}
-          {i.types.length>4&&<div style={{fontSize:9.5,color:C.mute,marginTop:2}}>+ {i.types.length-4} autre{i.types.length-4>1?"s":""} {plural(i.types.length-4,"cause","causes")}</div>}
-          <div style={{marginTop:8}}>
-            {reds.length>0&&line("!",TX.red,<>À risque : {reds.join(", ")}</>)}
-            {yel.length>0&&line("!",TX.amber,<>En vigilance : {yel.join(", ")}</>)}
-            {!Object.keys(i.feux).length&&line("•",C.mute,<>Feux non évalués</>)}
-          </div>
-        </div>
-        <div style={{minWidth:0}}>
-          {colH("Ce qu'on fait")}
-          {todo.length===0&&doneL.length===0&&!gen&&<div style={{fontSize:11,color:C.mute}}>Aucune action ni mitigation saisie.</div>}
-          {todo.map(x=>line("•",x.mit?TX.red:TX.brass,<><span style={{display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{x.mit?"Mitigation : ":""}{x.text}</span>{x.deadline&&<span style={{color:x.deadline<new Date().toISOString().slice(0,10)?TX.red:C.mute,fontWeight:x.deadline<new Date().toISOString().slice(0,10)?600:400}}> — avant le {fdm(dOf(x.deadline))}</span>}</>))}
-          {doneL.map(x=>line("✓",TX.green,<><span style={{color:C.mute,textDecoration:"line-through"}}>{x.text}</span>{x.doneAt&&<span style={{color:TX.green}}> clôturé le {fdm(dOf(x.doneAt))}</span>}</>))}
-          {gen&&<div style={{marginTop:10,borderLeft:"3px solid "+C.brass,paddingLeft:10,fontSize:11,lineHeight:1.45,color:C.ink,whiteSpace:"pre-wrap",display:"-webkit-box",WebkitLineClamp:4,WebkitBoxOrient:"vertical",overflow:"hidden"}}>« {gen} » <span style={{color:C.mute}}>— commentaire général</span></div>}
-        </div>
-      </div>
-      <div style={{display:"flex",borderTop:"1px solid "+C.hair,paddingTop:"3mm",flexShrink:0}}>
-        {strip.map(([l,v,c],n)=><div key={l} style={{flex:1,minWidth:0,paddingLeft:n?12:0,borderLeft:n?"1px solid "+C.hair:"none"}}><div style={{fontSize:9.5,color:C.mute}}>{l}</div><div style={{fontFamily:F_DISPLAY,fontSize:14,fontWeight:500,color:c,marginTop:2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{v}</div>{l==="Pénalités"&&i.pen.amount>0&&<div style={{fontSize:9.5,color:C.mute,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{i.pen.sub}</div>}</div>)}
+
+// ── v550 (maquette v545-rapports.html validée : « code les 2 pages » ; « une page par projet (multi-ORC compris), pdf de qualité premium CODIR
+// entreprise industrielle ») : papier blanc, encre bleu nuit, une seule couleur de signal (orange) pour ce qui demande une décision ;
+// la synthèse liste les PROJETS (une ligne par projet, machines comptées), chaque projet a UNE page avec une ligne par machine.
+const Q = { ink: "#0E1726", ink2: "#3A4658", mute: "#6B7686", hair: "#E3E6EB", navy: "#0B2545", sig: "#FF6B2C", sig1: "#FFF1E9", sigT: "#B4441A", gold: "#FFC14D",
+  red: "#D7263D", red1: "#FCE7EA", amb: "#E8A317", amb1: "#FDF3DC", ambT: "#8A5A00", grn: "#1F8A5B", grn1: "#E2F3EA" };
+const QF = "'Funnel Display','Segoe UI',sans-serif", QB = "Satoshi,'Segoe UI',sans-serif";
+const LVC = { red: [Q.red1, Q.red], yellow: [Q.amb1, Q.ambT], green: [Q.grn1, Q.grn] };
+const VERD = { red: "À risque", yellow: "Vigilance", green: "Dans les temps" };
+const worstOf = lv => (lv.includes("red") ? "red" : lv.includes("yellow") ? "yellow" : lv.includes("green") ? "green" : null);
+// un projet = les machines qui partagent la base du PJ (PJ461-1…-5) ; une machine seule est son propre projet
+function projectsOf(chosen, all) {
+  const m = new Map();
+  chosen.forEach(i => { const b = pjBase(i.r.pj); if (!m.has(b)) m.set(b, { base: b, items: all.filter(x => pjBase(x.r.pj) === b) }); });
+  return [...m.values()].map(p => { const its = p.items.length ? p.items : chosen.filter(x => pjBase(x.r.pj) === p.base), lead = its[0];
+    const deps = its.map(x => x.dep).filter(Boolean).sort((a, b) => b - a), drifts = its.map(x => x.drift).filter(x => x != null), ecarts = its.map(x => x.ecart).filter(x => x != null);
+    const mt = its.reduce((t, x) => t + (montantOf(x.meta) || 0), 0), enc = its.reduce((t, x) => t + (montantOf(x.meta) || 0) * (payPct(x.meta, x.r.pj) || 0) / 100, 0);
+    return { ...p, items: its, lead, worst: worstOf(its.map(x => x.worst).filter(Boolean)), dep: deps[0] || null, drift: drifts.length ? Math.max(...drifts) : null, ecart: ecarts.length ? Math.max(...ecarts) : null,
+      pv: Math.round(its.reduce((t, x) => t + (x.pv || 0), 0) / Math.max(1, its.length)), mt, enc, feux: Object.fromEntries(FEUX.map(([k]) => [k, worstOf(its.map(x => x.feux[k]).filter(Boolean))])) };
+  }).sort((a, b) => ({ red: 0, yellow: 1, green: 2 }[a.worst] ?? 3) - ({ red: 0, yellow: 1, green: 2 }[b.worst] ?? 3) || Math.max(b.ecart || 0, b.drift || 0) - Math.max(a.ecart || 0, a.drift || 0));
+}
+const Dot = ({ lv, s = 10 }) => <span style={{ display: "inline-block", width: s, height: s, borderRadius: "50%", background: lv ? LVC[lv][1] : Q.hair, verticalAlign: "middle" }} />;
+const Big = ({ l, v, sub, c }) => <div style={{ minWidth: 0 }}><div style={{ fontSize: 10.5, color: Q.mute }}>{l}</div><div style={{ fontFamily: QF, fontSize: 30, fontWeight: 600, color: c || Q.ink, lineHeight: 1.1, letterSpacing: "-.02em", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{v}</div>{sub && <div style={{ fontSize: 10.5, color: Q.mute }}>{sub}</div>}</div>;
+const PageFoot = ({ left, page, total }) => <div style={{ flexShrink: 0, display: "flex", justifyContent: "space-between", padding: "3mm 12mm 4mm", borderTop: "1px solid " + Q.hair, fontSize: 9.5, color: Q.mute }}><span>{left}</span><span>ENOGIA · document interne · {page} / {total}</span></div>;
+const decOf = p => { const d = p.items.map(x => x.meta.decision).find(d => d && d.t); return d || null; };
+
+function SummaryPage2({ projects, label, page, total, decEdits, onDecEdit, chunk, first }) {
+  const machines = projects.reduce((t, p) => t + p.items.length, 0), risk = projects.filter(p => p.worst === "red").length;
+  const soon = projects.flatMap(p => p.items).filter(i => i.dep && diffDays(today, i.dep) >= 0 && diffDays(today, i.dep) <= 30), soonOk = soon.filter(i => !((i.drift || 0) > 0 || (i.ecart || 0) > 0)).length;
+  const mt = projects.reduce((t, p) => t + p.mt, 0), enc = projects.reduce((t, p) => t + p.enc, 0);
+  const dec = first ? projects.map(p => ({ p, d: decOf(p) })).filter(x => x.d).slice(0, 4) : [];
+  return (<Page>
+    <div style={{ flex: 1, minHeight: 0, padding: "10mm 12mm 0", display: "flex", flexDirection: "column", gap: "6mm", fontFamily: QB, color: Q.ink }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 16, borderBottom: "2px solid " + Q.ink, paddingBottom: "3mm" }}>
+        <div style={{ fontFamily: QF, fontSize: 28, fontWeight: 600, letterSpacing: "-.02em" }}>Comité de direction · BU ORC</div><div style={{ color: Q.mute, fontSize: 13 }}>{label.replace(/^CODIR du /, "")}</div>
+        <div style={{ marginLeft: "auto", fontSize: 11, fontWeight: 600, color: Q.mute }}>Synthèse du portefeuille{first ? "" : " (suite)"}</div></div>
+      {first && <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "8mm" }}>
+        <Big l="Projets suivis" v={projects.length} sub={machines + " machine" + (machines > 1 ? "s" : "")} />
+        <Big l="À risque" v={risk} c={risk ? Q.red : Q.grn} sub={risk ? "au moins un feu rouge" : "aucun feu rouge"} />
+        <Big l="Départs sous 30 jours" v={soon.length} sub={soonOk + " dans les temps"} />
+        <Big l="Encaissé" v={mt > 0 ? Math.round(enc / mt * 100) + " %" : "—"} sub={mt > 0 ? fmtEur(enc) + " sur " + fmtEur(mt) : "montants non renseignés"} /></div>}
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: first && dec.length ? "1.45fr 1fr" : "1fr", gap: "8mm", alignItems: "start" }}>
+        <div><div style={{ fontSize: 10.5, color: Q.mute, marginBottom: 4 }}>Projets par niveau de risque</div>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}><thead><tr style={{ textAlign: "left", fontSize: 10, color: Q.mute }}>
+            <th style={{ padding: "4px 4px 5px", fontWeight: 500 }}>Projet</th><th style={{ fontWeight: 500, textAlign: "right" }}>Machines</th><th style={{ fontWeight: 500, textAlign: "right" }}>Départ</th><th style={{ fontWeight: 500, textAlign: "right" }}>Écart</th><th style={{ fontWeight: 500, paddingLeft: 12 }}>Voyants</th></tr></thead>
+            <tbody>{chunk.map(p => { const e = Math.max(p.ecart || 0, p.drift || 0); return <tr key={p.base} style={{ borderTop: "1px solid " + Q.hair }}>
+              <td style={{ padding: "7px 4px" }}><Dot lv={p.worst} s={9} /> <b style={{ fontWeight: 600 }}>{p.lead.meta.nomProjet || p.base}</b><span style={{ color: Q.mute }}>{p.lead.meta.pays && p.lead.meta.pays !== "—" ? " · " + p.lead.meta.pays : ""} · {p.base}</span></td>
+              <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{p.items.length}</td>
+              <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{p.dep ? fdm(p.dep) : "—"}</td>
+              <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: e > 3 ? 600 : 400, color: e > 3 ? Q.red : Q.ink2 }}>{e ? "+" + e + " j" : "="}</td>
+              <td style={{ paddingLeft: 12, whiteSpace: "nowrap" }}>{FEUX.map(([k]) => <span key={k} style={{ marginRight: 3 }}><Dot lv={p.feux[k]} s={9} /></span>)}</td></tr>; })}</tbody></table>
+          <div style={{ fontSize: 9.5, color: Q.mute, marginTop: 6 }}>Voyants : {FEUX.map(([, l]) => l.toLowerCase()).join(" · ")} · écart = départ prévu sur le planning initial ou la MaD contractuelle (le plus grand)</div></div>
+        {first && dec.length > 0 && <div style={{ background: Q.sig1, borderRadius: 16, padding: "5mm 6mm" }}><div style={{ fontSize: 12, fontWeight: 600, color: Q.sigT }}>À décider aujourd'hui</div>
+          <ol style={{ margin: "3mm 0 0", paddingLeft: 18 }}>{dec.map(({ p, d }, n) => <li key={p.base} style={{ fontSize: 13.5, lineHeight: 1.45, margin: "0 0 2.5mm", fontWeight: 500 }}><b style={{ fontWeight: 600 }}>{p.lead.meta.nomProjet || p.base}</b> : <span contentEditable suppressContentEditableWarning title="Cliquez pour reformuler avant l'export" onBlur={e => onDecEdit && onDecEdit(n, e.currentTarget.innerText)} style={{ outline: "none" }}>{decEdits && decEdits[n] != null ? decEdits[n] : d.t}</span>{d.due ? <span style={{ color: Q.mute, fontWeight: 400 }}> · avant le {fdm(dOf(d.due))}</span> : null}</li>)}</ol></div>}
       </div>
     </div>
-    <Footer label={label} page={page} total={total}/>
+    <PageFoot left={label} page={page} total={total} />
+  </Page>);
+}
+
+function ProjectPage({ p, label, page, total }) {
+  const m = p.lead.meta, its = p.items, e = Math.max(p.ecart || 0, p.drift || 0), d = decOf(p);
+  const situ = (m.notes && m.notes.gen) || "";
+  const acts = its.flatMap(x => sortedItems(itemsOf(x.meta, "mitigations")).filter(y => !y.done).map(y => ({ ...y, mit: true }))).concat(its.flatMap(x => sortedItems(itemsOf(x.meta, "actions")).filter(y => !y.done))).slice(0, 4);
+  const dates = its.flatMap(x => [x.r.arrivee, x.r.depart].filter(Boolean).map(dOf)), lo = dates.length ? Math.min(...dates) : null, hi = dates.length ? Math.max(...dates) : null;
+  const pos = v => (lo != null && hi > lo ? Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)) : 0);
+  return (<Page>
+    <div style={{ background: Q.navy, color: "#fff", padding: "6mm 12mm", display: "flex", alignItems: "center", gap: "5mm", flexShrink: 0, fontFamily: QB }}>
+      <div style={{ width: 6, alignSelf: "stretch", borderRadius: 3, background: p.worst ? (p.worst === "red" ? "#FF8A8A" : p.worst === "yellow" ? Q.gold : "#7FD6A8") : "#5A6487" }} />
+      <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 11.5, opacity: .75 }}>{[m.chefProjet ? "CdP " + m.chefProjet : null, m.pays && m.pays !== "—" ? m.pays : null, p.base].filter(Boolean).join(" · ")}</div>
+        <div style={{ fontFamily: QF, fontSize: 30, fontWeight: 600, letterSpacing: "-.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(m.nomProjet || p.base) + (its.length > 1 ? " — " + its.length + " ORC " + (p.lead.r.gamme || "") : " — " + (p.lead.r.gamme || ""))}</div></div>
+      <div style={{ textAlign: "right" }}>{p.worst && <div style={{ fontFamily: QF, fontSize: 22, fontWeight: 600, color: p.worst === "red" ? "#FF8A8A" : p.worst === "yellow" ? Q.gold : "#7FD6A8" }}>{VERD[p.worst]}</div>}
+        <div style={{ fontSize: 11.5, opacity: .75 }}>{p.dep ? "départ " + fdm(p.dep) : "départ non daté"}{e ? " · +" + e + " j" : ""}</div></div>
+    </div>
+    <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: "9mm", padding: "6mm 12mm 0", fontFamily: QB, color: Q.ink }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "4mm", minWidth: 0 }}>
+        <div><div style={{ fontSize: 10.5, color: Q.mute }}>Situation</div><div style={{ marginTop: 2, fontSize: 15, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 5, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{situ || pjSentence(p.lead)}</div></div>
+        {d && <div style={{ background: Q.sig1, borderLeft: "5px solid " + Q.sig, borderRadius: "0 14px 14px 0", padding: "3.5mm 5mm" }}><div style={{ fontSize: 10.5, fontWeight: 600, color: Q.sigT }}>Décision attendue du comité{d.due ? " · avant le " + fdm(dOf(d.due)) : ""}</div><div style={{ fontFamily: QF, fontSize: 17, fontWeight: 600, marginTop: 2 }}>{d.t}</div></div>}
+        {acts.length > 0 && <div><div style={{ fontSize: 10.5, color: Q.mute, marginBottom: 3 }}>Risques et actions</div>
+          {acts.map((x, n) => <div key={n} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 10, alignItems: "center", fontSize: 12.5, padding: "2px 0" }}>
+            <span style={{ fontSize: 10, fontWeight: 600, borderRadius: 999, padding: "2px 9px", background: x.mit ? (x.level === "low" ? "#EEF1F5" : x.level === "high" ? Q.red1 : Q.amb1) : "#EEF1F5", color: x.mit ? (x.level === "low" ? Q.ink2 : x.level === "high" ? Q.red : Q.ambT) : Q.ink2 }}>{x.mit ? ({ high: "élevé", low: "faible" }[x.level] || "moyen") : "action"}</span>
+            <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.text}{x.scope ? <span style={{ color: Q.mute }}> · {x.scope}</span> : null}</span>
+            <span style={{ fontSize: 10.5, color: x.deadline && x.deadline < new Date().toISOString().slice(0, 10) ? Q.red : Q.mute }}>{x.deadline ? fdm(dOf(x.deadline)) : ""}</span></div>)}</div>}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5mm", alignContent: "start" }}>
+        <Big l="Avancement" v={p.pv + " %"} sub={its.length > 1 ? "moyenne des " + its.length + " machines" : null} />
+        <Big l="Écart au départ" v={e ? "+" + e + " j" : "="} c={e > 3 ? Q.red : null} sub={p.ecart > 0 ? "après la MaD contractuelle" : p.drift > 0 ? "sur le planning initial" : "dans les temps"} />
+        <Big l="Prix du projet" v={p.mt ? fmtEur(p.mt) : "—"} />
+        <Big l="Encaissé" v={p.mt ? fmtEur(p.enc) : "—"} sub={p.mt ? Math.round(p.enc / p.mt * 100) + " %" : null} />
+        <div style={{ gridColumn: "1 / -1" }}><div style={{ fontSize: 10.5, color: Q.mute, marginBottom: 4 }}>Voyants</div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{FEUX.map(([k, l]) => { const lv = p.feux[k], [bg, fg] = lv ? LVC[lv] : ["#EEF1F5", Q.mute]; return <span key={k} style={{ fontSize: 11, fontWeight: 600, borderRadius: 999, padding: "3px 11px", background: bg, color: fg }}>{l}{lv ? "" : " · non évalué"}</span>; })}</div></div>
+      </div>
+    </div>
+    <div style={{ padding: "4mm 12mm 3mm", flexShrink: 0, fontFamily: QB }}><div style={{ fontSize: 10.5, color: Q.mute, marginBottom: 4 }}>{its.length > 1 ? "Les machines" : "La machine"}{lo ? " · " + fdm(new Date(lo)) + " → " + fdm(new Date(hi)) : ""}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "100px minmax(0,1fr) 120px 64px", gap: "5px 12px", alignItems: "center", fontSize: 12 }}>
+        {its.slice(0, 8).map(x => { const em = ETAT_META[x.r.etat] || ETAT_META["NOT ORDERED"], a = x.r.arrivee ? pos(dOf(x.r.arrivee)) : 0, b = x.r.depart ? pos(dOf(x.r.depart)) : 0, late = (x.ecart || 0) > 0 || (x.drift || 0) > 3;
+          return <React.Fragment key={x.r.pj}><b style={{ fontFamily: "'JetBrains Mono',Consolas,monospace", fontSize: 11.5 }}>{x.r.pj}</b>
+            <div style={{ position: "relative", height: 12, background: Q.hair, borderRadius: 6 }}><i style={{ position: "absolute", left: a + "%", width: Math.max(2, b - a) * (x.pv || 0) / 100 + "%", top: 0, bottom: 0, background: em.text, borderRadius: 6 }} /><i style={{ position: "absolute", left: a + "%", width: Math.max(2, b - a) + "%", top: 0, bottom: 0, borderRadius: 6, boxShadow: "inset 0 0 0 1px " + em.text }} /></div>
+            <span style={{ color: late ? Q.red : Q.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{em.label}</span>
+            <span style={{ fontVariantNumeric: "tabular-nums", textAlign: "right", color: late ? Q.red : Q.ink, fontWeight: late ? 600 : 400 }}>{x.dep ? fdm(x.dep) : "—"}</span></React.Fragment>; })}
+        {its.length > 8 && <span style={{ gridColumn: "1 / -1", fontSize: 10.5, color: Q.mute }}>+ {its.length - 8} autres machines</span>}
+      </div></div>
+    <PageFoot left={label + " · " + (m.nomProjet || p.base)} page={page} total={total} />
   </Page>);
 }
 
@@ -338,8 +267,9 @@ export function CodirDialog({data,initialData,comments,delays,progress,initialPj
   const toggle=pj=>setSel(s=>{const n=new Set(s);n.has(pj)?n.delete(pj):n.add(pj);return n;});
   const setBy=f=>setSel(new Set(infosAll.filter(f).map(i=>i.r.pj)));
   const label="CODIR du "+new Date(meeting+"T12:00:00").toLocaleDateString("fr-FR",{day:"2-digit",month:"long",year:"numeric"});
-  const chunks=[];if(chosen.length){chunks.push(chosen.slice(0,FIRST_ROWS));for(let k=FIRST_ROWS;k<chosen.length;k+=NEXT_ROWS)chunks.push(chosen.slice(k,k+NEXT_ROWS));}
-  const nCov=withCover&&chosen.length?1:0;const nSum=withSummary?chunks.length:0;const total=nCov+nSum+chosen.length+nCov;
+  const projects=useMemo(()=>projectsOf(chosen,infosAll),[chosen,infosAll]); // v550 : un projet = une page (multi-ORC compris)
+  const chunks=[];if(projects.length){chunks.push(projects.slice(0,FIRST_ROWS));for(let k=FIRST_ROWS;k<projects.length;k+=NEXT_ROWS)chunks.push(projects.slice(k,k+NEXT_ROWS));}
+  const nCov=withCover&&chosen.length?1:0;const nSum=withSummary?chunks.length:0;const total=nCov+nSum+projects.length+nCov;
   const chip=(on)=>({border:"1px solid "+(on?T.teal500:T.line),background:on?T.teal100:"transparent",color:on?T.teal600:T.ink500,borderRadius:8,padding:"3px 9px",fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:T.font});
   return createPortal(
     <div id="codir-root" role="dialog" aria-modal="true" aria-label="Rapport CODIR" style={{position:"fixed",inset:0,zIndex:10050,background:T.surface,display:"flex",flexDirection:"column",fontFamily:T.font}}>
@@ -348,7 +278,7 @@ export function CodirDialog({data,initialData,comments,delays,progress,initialPj
         <label style={{display:"inline-flex",alignItems:"center",gap:7,fontSize:11,color:T.ink500,fontWeight:600}}>Date du CODIR<input type="date" value={meeting} onChange={e=>e.target.value&&setMeeting(e.target.value)} style={{padding:"4px 8px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontFamily:T.font,fontSize:11,colorScheme:T.mode==="dark"?"dark":"light"}}/></label>
         <label style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,color:T.ink500,fontWeight:600,cursor:"pointer"}}><input type="checkbox" checked={withCover} onChange={e=>setWithCover(e.target.checked)}/>Page de garde</label>
         <label style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,color:T.ink500,fontWeight:600,cursor:"pointer"}}><input type="checkbox" checked={withSummary} onChange={e=>setWithSummary(e.target.checked)}/>Page de synthèse</label>
-        <span style={{marginLeft:"auto",fontSize:11,color:T.ink500}}>{chosen.length} projet{chosen.length>1?"s":""} · {total} page{total>1?"s":""}</span>
+        <span style={{marginLeft:"auto",fontSize:11,color:T.ink500}}>{projects.length} projet{projects.length>1?"s":""} ({chosen.length} machine{chosen.length>1?"s":""}) · {total} page{total>1?"s":""}</span>
         <button disabled={total===0} onClick={()=>window.print()} style={{border:"none",borderRadius:8,padding:"8px 16px",fontWeight:600,fontSize:14,fontFamily:T.font,color:"#fff",cursor:total?"pointer":"default",background:total?T.navy700:T.ink100}}>Exporter en PDF</button>
         <button onClick={onClose} style={{border:"1px solid "+T.line,borderRadius:8,padding:"7px 14px",fontWeight:600,fontSize:14,fontFamily:T.font,background:"transparent",color:T.ink700,cursor:"pointer"}}>Fermer</button>
       </div>
@@ -381,8 +311,8 @@ export function CodirDialog({data,initialData,comments,delays,progress,initialPj
           {total===0?<div className="codir-noprint" style={{textAlign:"center",color:T.ink300,marginTop:80,fontSize:14}}>Sélectionnez au moins un projet à gauche.</div>:
           <div className="codir-pages" style={{zoom:scale,width:PAGE_W,margin:"0 auto"}}>
             {nCov>0&&<CoverPage label={label} all={chosen} page={1} total={total}/>}
-            {withSummary&&chunks.map((ch,n)=><SummaryPage key={"s"+n} chunk={ch} idx={n} label={label} page={nCov+n+1} total={total} all={chosen} decEdits={decEdits} onDecEdit={(k,t)=>setDecEdits(e=>({...e,[k]:t}))}/>)}
-            {chosen.map((i,n)=><PjPage key={i.r.pj} i={i} label={label} page={nCov+nSum+n+1} total={total}/>)}
+            {withSummary&&chunks.map((ch,n)=><SummaryPage2 key={"s"+n} chunk={ch} first={n===0} projects={projects} label={label} page={nCov+n+1} total={total} decEdits={decEdits} onDecEdit={(k,t)=>setDecEdits(e=>({...e,[k]:t}))}/>)}
+            {projects.map((p,n)=><ProjectPage key={p.base} p={p} label={label} page={nCov+nSum+n+1} total={total}/>)}
             {nCov>0&&<ContactPage/>}
           </div>}
         </div>
