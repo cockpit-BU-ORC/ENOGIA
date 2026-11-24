@@ -1,8 +1,8 @@
 // v310 (maquette v310-calendrier, « vue Mois » validée : « tant qu'il y a de la production, laisser le jalon production tous les jours ») :
 // le mois sur une page, lundi → vendredi. Par jour : les jalons (arrivée, début des tests, fin de production, départ, visites client / NOBO)
-// en plaques pleines, puis les jours de tests et de production en plaques discrètes (liseré de la couleur de l'étape) ; 4 lignes au plus,
+// en plaques pleines, puis (v537) la production et les tests en barres continues par PJ ;
 // « + N autres » déplie le jour. Un événement du week-end est rangé le vendredi (« sam. » / « dim. »). Clic sur une plaque = fiche du PJ.
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { T, FZF, stagePalette } from "../theme";
 import { presenceDates, PRESENCE_META } from "../pjMeta";
 import { toLocalISO } from "../parsers";
@@ -11,7 +11,6 @@ import { isoWeek } from "../loadWeeks";
 import { useIsPhone } from "../useIsPhone";
 import { getDayStatus, MilestoneGlyph } from "./CalendarView";
 
-const MAX_LINES = 4;
 const DAY_NAMES = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
 const RANK = { "Départ": 0, "Arrivée": 1, "Fin prod": 2, visit: 3, "Début tests": 4, "Tests": 5, "Production": 6 };
 const LABEL = { "Départ": "Départ", "Arrivée": "Arrivée", "Fin prod": "Fin de prod", "Début tests": "Début tests", "Tests": "Au banc", "Production": "Production" };
@@ -53,7 +52,6 @@ function Plate({ ev, onOpen, note }) {
 }
 
 export function CalendarMonth({ data, month, closurePeriods, productionExclusions, onSelectPj }) {
-  const [open, setOpen] = useState(() => new Set());
   const phone = useIsPhone();
   const rows = useMemo(() => { const m = new Map(); (data || []).forEach(r => { if (r && r.pj && !m.has(r.pj)) m.set(r.pj, r); }); return [...m.values()]; }, [data]);
   const weeks = useMemo(() => {
@@ -76,7 +74,6 @@ export function CalendarMonth({ data, month, closurePeriods, productionExclusion
     const cp = closed && (closurePeriods || []).find(p => p && p.start && toLocalISO(new Date(p.start)) <= k && k <= toLocalISO(new Date(p.end || p.start)));
     return { d, k, i, evs, closed, closedLabel: cp && cp.label, out: d.getMonth() !== month.getMonth() };
   })), [weeks, rows, closurePeriods, productionExclusions, month]);
-  const toggle = k => setOpen(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const legend = [["Arrivée", "Arrivée"], ["Production", "Production"], ["Tests", "Tests"], ["Fin prod", "Fin de prod"], ["Départ", "Départ"]];
   const P = stagePalette();
 
@@ -100,29 +97,49 @@ export function CalendarMonth({ data, month, closurePeriods, productionExclusion
       </section>; })}
   </div>;
 
+  // v537 (maquette v535 « Calendrier A · barres continues ») : par semaine, les jalons du jour (arrivée, début des tests, fin de prod, départ,
+  // visites) dans la case du jour ; la production et les tests deviennent une barre continue par PJ sur les jours concernés (plus de
+  // « Production » répété chaque jour). Clic sur une barre ou un jalon = fiche du PJ.
+  const LANES_MAX = 8;
+  const byWeek = weeks.map((w, wi) => {
+    const days5 = cells.slice(wi * 5, wi * 5 + 5), runs = [], seen = new Map();
+    days5.forEach((c, di) => c.evs.filter(x => x.ev.quiet).forEach(x => { const k = x.ev.pj + "|" + x.ev.stage; if (!seen.has(k)) seen.set(k, []); seen.get(k).push(di); }));
+    seen.forEach((ds, k) => { const [pj, stage] = k.split("|"); let a = ds[0], b = ds[0];
+      for (let i = 1; i <= ds.length; i++) { if (i < ds.length && ds[i] === b + 1) { b = ds[i]; continue; } runs.push({ pj, stage, a, b }); if (i < ds.length) { a = ds[i]; b = ds[i]; } } });
+    runs.sort((x, y) => String(x.pj).localeCompare(String(y.pj), "fr", { numeric: true }) || x.a - y.a);
+    // une ligne par PJ (ses étapes de la semaine se suivent sur la même ligne)
+    const lanes = []; runs.forEach(r => { let L = lanes.find(l => l.pj === r.pj && l.runs.every(x => x.b < r.a || x.a > r.b)); if (!L) { L = { pj: r.pj, runs: [] }; lanes.push(L); } L.runs.push(r); });
+    return { w, days5, lanes };
+  });
+  const barStyle = stage => { const s = P[stage] || P["Production"]; return { background: stage === "Tests" ? s.c + "3D" : s.c + "26", color: T.ink900, boxShadow: "inset 3px 0 0 " + s.c }; };
   return <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-    <div role="grid" aria-label={"Mois de " + month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
-      style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 1, background: T.line, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
-      {DAY_NAMES.map(n => <div key={n} role="columnheader" style={{ background: T.card, padding: "8px 10px", fontSize: FZF.xs, fontWeight: 500, color: T.ink500 }}>{n}</div>)}
-      {cells.map(c => {
-        const isToday = c.k === todayK, all = open.has(c.k), shown = all ? c.evs : c.evs.slice(0, MAX_LINES), more = c.evs.length - shown.length;
-        return <div key={c.k} role="gridcell" aria-label={c.d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + (c.evs.length ? ", " + c.evs.length + " événement" + (c.evs.length > 1 ? "s" : "") : "")}
-          style={{ background: c.closed ? T.surfaceAlt : c.out ? T.surface : isToday ? T.red500 + "12" : T.card, boxShadow: isToday ? "inset 0 3px 0 " + T.red500 : "none", minHeight: 128, padding: "6px 8px", display: "flex", flexDirection: "column", gap: 3, minWidth: 0, opacity: c.out ? 0.6 : 1 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZF.md, color: isToday ? T.red600 : c.out ? T.ink500 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{c.d.getDate()}{c.d.getDate() === 1 || (c.out && c.i === 0) ? " " + c.d.toLocaleDateString("fr-FR", { month: "short" }) : ""}</span>
-            {c.i === 0 && <span style={{ fontSize: FZF.xs, color: T.ink700 }}>S{isoWeek(c.d)}</span>}
-          </div>
-          {c.closed && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{c.closedLabel || "Atelier fermé"}</span>}
-          {shown.map((x, j) => <Plate key={x.ev.pj + x.ev.kind + (x.ev.who || "") + j} ev={x.ev} note={x.note} onOpen={onOpen} />)}
-          {(more > 0 || (all && c.evs.length > MAX_LINES)) && <button type="button" onClick={() => toggle(c.k)} aria-expanded={all}
-            style={{ alignSelf: "flex-start", border: "none", background: "transparent", color: T.accentInk || T.ink700, fontFamily: T.font, fontSize: FZF.xs, fontWeight: 500, padding: "2px 0", cursor: "pointer" }}>{all ? "Réduire" : "+ " + more + " autre" + (more > 1 ? "s" : "")}</button>}
-        </div>;
-      })}
+    <div role="grid" aria-label={"Mois de " + month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })} style={{ border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden", background: T.line, display: "flex", flexDirection: "column", gap: 1 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 1 }}>{DAY_NAMES.map(n => <div key={n} role="columnheader" style={{ background: T.card, padding: "8px 10px", fontSize: FZF.xs, fontWeight: 500, color: T.ink500 }}>{n}</div>)}</div>
+      {byWeek.map(({ w, days5, lanes }) => { const shown = lanes.slice(0, LANES_MAX), hidden = lanes.length - shown.length;
+        return <div key={toLocalISO(w)} role="row" style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", columnGap: 1, background: T.line }}>
+          {days5.map(c => { const isToday = c.k === todayK, miles = c.evs.filter(x => !x.ev.quiet);
+            return <div key={c.k} role="gridcell" aria-label={c.d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + (miles.length ? ", " + miles.length + " jalon" + (miles.length > 1 ? "s" : "") : "")}
+              style={{ gridRow: 1, background: c.closed ? T.surfaceAlt : c.out ? T.surface : isToday ? T.red500 + "12" : T.card, boxShadow: isToday ? "inset 0 3px 0 " + T.red500 : "none", padding: "6px 8px 4px", display: "flex", flexDirection: "column", gap: 3, minWidth: 0, minHeight: 56, opacity: c.out ? 0.6 : 1 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZF.md, color: isToday ? T.red600 : c.out ? T.ink500 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{c.d.getDate()}{c.d.getDate() === 1 || (c.out && c.i === 0) ? " " + c.d.toLocaleDateString("fr-FR", { month: "short" }) : ""}{isToday && <small style={{ fontFamily: T.font, fontSize: FZF.xs, fontWeight: 500, marginLeft: 6 }}>aujourd'hui</small>}</span>
+                {c.i === 0 && <span style={{ fontSize: FZF.xs, color: T.ink700 }}>S{isoWeek(c.d)}</span>}</div>
+              {c.closed && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{c.closedLabel || "Atelier fermé"}</span>}
+              {miles.map((x, j) => <Plate key={x.ev.pj + x.ev.kind + (x.ev.who || "") + j} ev={x.ev} note={x.note} onOpen={onOpen} />)}
+            </div>; })}
+          {shown.map((L, li) => <React.Fragment key={L.pj + li}>
+            {days5.map((c, di) => <div key={di} aria-hidden="true" style={{ gridRow: li + 2, gridColumn: di + 1, background: c.closed ? T.surfaceAlt : c.out ? T.surface : c.k === todayK ? T.red500 + "12" : T.card, opacity: c.out ? 0.6 : 1, minHeight: 28 }} />)}
+            {L.runs.map(rn => <button key={rn.stage + rn.a} type="button" onClick={() => onOpen(rn.pj)} title={rn.pj + " · " + (rn.stage === "Tests" ? "au banc" : "production") + " — ouvrir la fiche"}
+              style={{ gridRow: li + 2, gridColumn: (rn.a + 1) + " / " + (rn.b + 2), zIndex: 1, margin: "3px 4px", minHeight: 22, border: "none", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, padding: "0 8px", fontFamily: T.font, fontSize: FZF.xs, textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", ...barStyle(rn.stage) }}>
+              <b style={{ fontFamily: T.fontDisplay, fontWeight: 600 }}>{rn.pj}</b><span style={{ overflow: "hidden", textOverflow: "ellipsis", color: T.ink700 }}>{rn.stage === "Tests" ? "Au banc" : "Production"}</span></button>)}
+          </React.Fragment>)}
+          {hidden > 0 && <div style={{ gridRow: shown.length + 2, gridColumn: "1 / 6", background: T.card, padding: "2px 10px 6px", fontSize: FZF.xs, color: T.ink500 }}>+ {hidden} autre{hidden > 1 ? "s" : ""} PJ en production cette semaine</div>}
+          {!lanes.length && <div aria-hidden="true" style={{ gridRow: 2, gridColumn: "1 / 6", background: T.card, minHeight: 8 }} />}
+        </div>; })}
     </div>
     <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FZF.xs, color: T.ink700, alignItems: "center" }}>
-      {legend.map(([k, l]) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{k === "Arrivée" || k === "Départ" ? <MilestoneGlyph kind={k} size={12} /> : <i style={{ width: 12, height: 12, borderRadius: 4, background: k === "Production" || k === "Tests" ? T.surfaceAlt : P[k].c, boxShadow: k === "Production" || k === "Tests" ? "inset 3px 0 0 " + P[k].c : "none", border: "1px solid " + T.line }} />}{l}<b className="enogia-cm-short" style={{ fontWeight: 600 }}>({k === "Tests" ? "B, T" : SHORT[l] || l[0]})</b></span>)}
-      {["client", "nobo"].map(w => <span key={w} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 4, background: PRESENCE_META[w].bg, boxShadow: "inset 3px 0 0 " + PRESENCE_META[w].color }} />Visite {PRESENCE_META[w].label}<b className="enogia-cm-short" style={{ fontWeight: 600 }}>({w === "nobo" ? "N" : "C"})</b></span>)}
-      <span style={{ color: T.ink500 }}>Plaques pleines = jalons ; plaques claires = chaque jour de production ou de tests. Week-end rangé le vendredi.</span>
+      {legend.map(([k, l]) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{k === "Arrivée" || k === "Départ" ? <MilestoneGlyph kind={k} size={12} /> : <i style={{ width: k === "Production" || k === "Tests" ? 22 : 12, height: 12, borderRadius: 4, ...(k === "Production" || k === "Tests" ? barStyle(k) : { background: P[k].c }) }} />}{k === "Tests" ? "Au banc" : l}</span>)}
+      {["client", "nobo"].map(w => <span key={w} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 4, background: PRESENCE_META[w].bg, boxShadow: "inset 3px 0 0 " + PRESENCE_META[w].color }} />Visite {PRESENCE_META[w].label}</span>)}
+      <span style={{ color: T.ink500 }}>Barres = production ou banc, sur les jours concernés ; plaques = jalons du jour. Week-end rangé le vendredi.</span>
     </div>
   </div>;
 }

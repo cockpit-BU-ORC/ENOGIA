@@ -4545,3 +4545,12 @@ Demandé : « Toutes, reco incluse » (maquette `v535-fiche-projet.html`).
 - `styles.css` : `enogiaRail` (remplissage du rail), fil des semaines sur petit écran.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/WeeklyPoint.js, src/components/ManagerFiche.js, src/styles.css.
+
+## V537 — Gantt en couloirs nets, calendrier du mois en barres continues
+
+Demandé : « Toutes, reco incluse » (maquette `v535-gantt-calendrier.html`, pistes Gantt A et Calendrier A).
+
+- `GanttView.js` : lignes de 52 px ; colonne « Projet · départ · écart » (`PjPlate`, nom du projet, date de départ, pastille d'écart vert / orange / rouge) ; étape écrite dans la barre quand elle a la place (`inkOn`) ; planning initial en pointillé au-dessus (arrivée → départ initial) ; un seul repère, le losange du départ avec sa date ; losange d'arrivée retiré ; aujourd'hui = trait atténué + « auj. jj/mm » ; zoom Trimestre / Semestre / Année (`fitDays`) à la place de − / + (Ctrl + molette reste) ; bande des semaines et traits des semaines seulement à partir de 12 px par jour ; légende : production, tests, packaging, planning initial, départ.
+- `CalendarMonth.js` (vue mois, ordinateur) : par semaine, les jalons dans la case du jour, puis une ligne par PJ avec des barres continues (production, au banc) sur les jours concernés ; 8 lignes au plus, « + N autres PJ » ; plus de « Production » répété ni de « + N autres » par jour. Le téléphone garde sa vue par jour.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/GanttView.js, src/components/CalendarMonth.js.

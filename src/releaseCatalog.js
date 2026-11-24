@@ -1651,4 +1651,7 @@ export const RELEASE_CATALOG = [
   { v: "536", t: "Fiche projet : rail des jalons, Historique en fil des semaines, modification sur place", items: [
     ["Fiches projet", "Rail des jalons, Historique en fil des semaines, modification sur place."],
   ] },
+  { v: "537", t: "Gantt en couloirs nets, calendrier du mois en barres continues", items: [
+    ["Gantt et Calendrier", "Gantt en couloirs nets avec zoom par période ; calendrier du mois en barres continues."],
+  ] },
 ];

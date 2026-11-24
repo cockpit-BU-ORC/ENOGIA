@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v537",
+    date: "2026-11-24",
+    title: "V537 : Gantt en couloirs nets, calendrier du mois en barres continues",
+    items: [
+      { t: "Gantt", d: "Une ligne de 52 px par PJ : plaque, nom du projet, départ et écart en pastille ; l'étape est écrite dans la barre, le planning initial en pointillé au-dessus, un seul repère : le départ daté." },
+      { t: "Gantt", d: "Zoom par période : Trimestre, Semestre, Année ; les mois sont lisibles, les semaines n'apparaissent qu'en zoomant ; légende réduite à 5 repères." },
+      { t: "Calendrier", d: "Vue mois : la production et le banc sont des barres continues par PJ sur les jours concernés ; seuls les jalons du jour sont écrits dans les cases." },
+    ],
+  },
+  {
     id: "2026-11-v536",
     date: "2026-11-24",
     title: "V536 : Fiche projet : rail des jalons, Historique en fil des semaines, modification sur place",

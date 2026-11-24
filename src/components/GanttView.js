@@ -2,9 +2,9 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { PHASES } from "../ganttPhases";
 import { isPhone } from "../useIsPhone";
 import { EtatInfoButton } from "./ProdStagesUI";
-import { T, FZF, mixHex, stageSoft, btn as themeBtn } from "../theme";
+import { T, FZF, mixHex, stageSoft, btn as themeBtn, inkOn } from "../theme";
 import { fmt } from "../parsers";
-import { getPjMeta, ETAT_META, ALL_ETATS, MONTHS, today, ProjectLabelCell } from "../pjMeta";
+import { getPjMeta, ETAT_META, ALL_ETATS, MONTHS, today, PjPlate } from "../pjMeta";
 import { DropFilter, NavIcon, pressable, chipStyle } from "./SharedUI";
 import { PjDialog } from "./RowDetail";
 import { gapRanges } from "../workDays";
@@ -70,8 +70,6 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
   const anchorDayRef=React.useRef(null); // {day, off} : jour qui doit rester sous le même repère (off px du bord gauche de la frise)
   const captureAnchor=(off=0)=>{if(scrollRef.current)anchorDayRef.current={day:(scrollRef.current.scrollLeft+off)/dayW,off};};
   const clampZ=w=>Math.round(Math.max(ZMIN,Math.min(ZMAX,w))*10)/10;
-  const zoomOut=()=>{captureAnchor();setDayW(w=>clampZ(w/1.28));};
-  const zoomIn=()=>{captureAnchor();setDayW(w=>clampZ(w*1.28));};
   // v146.13 : colonne Projet calée sur le texte réel (nom complet visible), comme dans le Calendrier.
   const colW=useMemo(()=>{
     let ctx=null;try{ctx=document.createElement("canvas").getContext("2d");}catch(e){}
@@ -82,21 +80,25 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
       const l2=15+17+ms(m.nomProjet||"","500 "+FZF.xs+"px "+T.font);
       w=Math.max(w,l1,l2);});
     if(isPhone())return 124; // téléphone : PJ + pastille seulement, la frise garde la place
-    return Math.min(380,Math.max(240,Math.ceil(w+16*2+6)));
+    return Math.min(400,Math.max(280,Math.ceil(w+16*2+70))); // v537 : + la pastille d'écart
   },[data]);
   const endPad=Math.round((typeof window!=="undefined"?window.innerWidth:1400)/2);
-  const rowH=44; // v283 (audit apple-design, lot 2) : 2 lignes d'étiquette (PJ + gamme, client), n° de série au survol — 60 px avant
+  const rowH=52; // v537 : couloirs de 52 px · v283 (audit apple-design, lot 2) : 2 lignes d'étiquette (PJ + gamme, client), n° de série au survol — 60 px avant
   // En-tête à 3 bandes — mois, puis numéro de semaine ("SXX", demandé explicitement : "rajouter les
   // SXX (numéro de semaine) dans la page gantt"), puis le repère jour existant — plutôt que de
   // remplacer ce dernier, pour ne pas perdre le détail jour tout en ajoutant le numéro de semaine.
   // v251 (maquette A « Gantt épuré » de Claude Design, choisie par Gabriel) : en-tête sur deux bandes seulement — le mois en gras,
   // puis la semaine et la date de son lundi sur une seule ligne (« S45 · 2 ») ; l'ancienne bande des jours est fusionnée.
-  const MONTH_BAND_H=26, WEEK_NUM_BAND_H=22;
+  const MONTH_BAND_H=30, WEEK_NUM_BAND_H=dayW>=12?20:0; // v537 : les semaines n'apparaissent qu'au zoom
   const HEADER_H=MONTH_BAND_H+WEEK_NUM_BAND_H;
   // Même formule que CalendarView (weekNum) — numéro ISO-like de semaine à partir du 1er janvier.
   const weekNum=d=>{const j=new Date(d.getFullYear(),0,1);return Math.ceil(((d-j)/86400000+j.getDay()+1)/7);};
   const scrollRef=React.useRef(null);
   const topScrollRef=React.useRef(null);
+  // v537 (maquette v535 « Gantt A · couloirs nets ») : zoom par période — la frise visible couvre un trimestre, un semestre ou un an
+  const fitDays=n=>{const w=(scrollRef.current?scrollRef.current.clientWidth:1200)-colW;captureAnchor();setDayW(clampZ(w/n));};
+  const span=dayW>0&&scrollRef.current?Math.round((scrollRef.current.clientWidth-colW)/dayW):182;
+  const per=span<=120?"q":span<=260?"s":"y";
   const dayOf=d=>Math.round((d-yearStart)/86400000);
   const xOf=d=>dayOf(d)*dayW;
 
@@ -192,7 +194,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
     <div className="e-tb" style={{display:"flex",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,alignItems:"center",flexWrap:"wrap",background:T.surface}}>
       <span style={{fontSize:FZF.md,fontWeight:600,color:T.ink700,fontVariantNumeric:"tabular-nums"}}>{multiYear?yearStart.getFullYear()+" – "+yearEnd.getFullYear():yearStart.getFullYear()}</span>
       {/* Plus petite + italique (demandé explicitement) : une note d'usage secondaire, pas un titre. */}
-      <span style={{fontSize:FZF.sm,color:T.ink500}}>Molette pour défiler · Ctrl + molette pour zoomer · cliquez une ligne pour la fiche projet</span>
+      <div role="group" aria-label="Période affichée" style={{display:"inline-flex",background:T.surfaceAlt,borderRadius:8,padding:2,gap:2}}>{[["q","Trimestre",91],["s","Semestre",182],["y","Année",365]].map(([k,l,n])=><button key={k} type="button" aria-pressed={per===k} onClick={()=>fitDays(n)} style={{border:"none",borderRadius:7,minHeight:28,padding:"0 12px",cursor:"pointer",fontFamily:T.font,fontSize:FZF.sm,fontWeight:per===k?600:500,background:per===k?T.card:"transparent",color:per===k?T.ink900:T.ink500}}>{l}</button>)}</div>
       {/* Filtres État + PJ (demandé explicitement : "système de filtre pour enlever certain PJ ou
           certain état") — même état que la liste (App.js), donc filtrer ici filtre aussi la liste. */}
       <div style={{display:"flex",gap:8,marginLeft:"auto",alignItems:"center",flexWrap:"wrap"}}>
@@ -201,24 +203,16 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
         {allPJs&&<DropFilter label="PJ" options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}
         <button type="button" onClick={()=>setGrouped(!grouped)} aria-pressed={grouped} title="Regrouper les lignes par projet"
           style={chipStyle(grouped)}><NavIcon name="layers" size={15}/>Par projet</button>
-        <div style={{display:"flex",gap:4}}>
-          <button type="button" aria-label="Dézoomer" onClick={zoomOut} disabled={dayW<=ZMIN} style={{...themeBtn("sec","sm"),...(dayW<=ZMIN?{opacity:.45,cursor:"not-allowed"}:{})}}>−</button>
-          <button type="button" aria-label="Zoomer" onClick={zoomIn} disabled={dayW>=ZMAX} style={{...themeBtn("sec","sm"),...(dayW>=ZMAX?{opacity:.45,cursor:"not-allowed"}:{})}}>+</button>
-        </div>
         <button onClick={()=>scrollToDay(dayOf(today))} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Aujourd'hui</button>
       </div>
     </div>
 
     {/* v184 : légende de la maquette validée — v283 : remontée sous la barre d'outils (toujours visible) */}
     <div style={{padding:"6px 18px",borderBottom:"1px solid "+T.line,display:"flex",gap:"6px 18px",flexWrap:"wrap",alignItems:"center",background:T.surface,fontSize:FZF.sm,color:T.ink700}}>
-      {[["Production",stageSoft().production.solid],["Tests",stageSoft().tests.solid],["Packaging",stageSoft().finProd.solid],["Attente du départ","repeating-linear-gradient(135deg,"+T.ink300+" 0 2px,transparent 2px 6px)"]].map(([l,c])=><span key={l} style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:10,borderRadius:4,background:c}}/>{l}</span>)}
-      <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:10,height:10,background:stageSoft().arrivee.solid,transform:"rotate(45deg)"}}/>Arrivée</span>
+      {[["Production",stageSoft().production.solid],["Tests",stageSoft().tests.solid],["Packaging",stageSoft().finProd.solid]].map(([l,c])=><span key={l} style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:10,borderRadius:4,background:c}}/>{l}</span>)}
+      <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:0,borderTop:"3px dotted "+T.ink300}}/>Planning initial</span>
       <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:10,height:10,background:stageSoft().depart?stageSoft().depart.solid:stageSoft().finProd.solid,transform:"rotate(45deg)"}}/>Départ</span>
-      <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:10,height:10,boxSizing:"border-box",border:"2px solid "+T.ink500,transform:"rotate(45deg)"}}/>Départ initial</span>
-      <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:0,borderTop:"2px dotted "+T.red500}}/>Glissement</span>
-      <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:2,height:12,background:T.red500}}/>Aujourd'hui</span>
-      <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:10,borderRadius:4,border:"1.5px dashed "+T.ink300,boxSizing:"border-box"}}/>Dates prévisionnelles</span>
-      <span style={{marginLeft:"auto",color:T.ink500}}>Écart : <b style={{color:T.emerald600}}>à l'heure</b> · <b style={{color:T.amber600}}>4 à 10 j</b> · <b style={{color:T.red600}}>plus de 10 j</b></span>
+      <span style={{marginLeft:"auto",color:T.ink500}}>Ctrl + molette pour zoomer · un clic ouvre la fiche</span>
     </div>
     <div ref={topScrollRef} onScroll={syncFromTop} style={{overflowX:"auto",overflowY:"hidden",height:16}}>
       <div style={{width:colW+totalDays*dayW+endPad,height:1}}/>
@@ -226,15 +220,17 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
 
     <div ref={scrollRef} onScroll={syncFromBottom} style={{display:"flex",overflowX:"auto",overflowY:"auto",maxHeight:"calc(100dvh - 300px)",position:"relative"}}>
       <div style={{width:colW,height:ganttH,flexShrink:0,position:"sticky",left:0,zIndex:8,background:T.surface,borderRight:"1px solid "+T.line,boxShadow:"2px 0 6px rgba(15,40,60,.04)"}}>
-        <div className="enogia-lblcell" style={{height:HEADER_H,padding:"0 16px",display:"flex",alignItems:"center",fontFamily:T.font,fontSize:12,fontWeight:500,color:T.accentInk,borderBottom:"1px solid "+T.line,background:T.surface,position:"sticky",top:0,zIndex:9}}>Machine</div>
+        <div className="enogia-lblcell" style={{height:HEADER_H,padding:"0 16px",display:"flex",alignItems:"center",fontFamily:T.font,fontSize:FZF.xs,fontWeight:500,color:T.ink500,borderBottom:"1px solid "+T.line,background:T.surface,position:"sticky",top:0,zIndex:9}}>Projet · départ · écart</div>
         {items.map((it,ri)=>{
           if(it.g)return(<div key={"g"+ri} className="enogia-lblcell" style={{height:GROUP_H,boxSizing:"border-box",padding:"0 16px",display:"flex",alignItems:"center",gap:8,background:T.surfaceAlt,borderBottom:"1px solid "+T.line,fontSize:FZF.sm,fontWeight:500,color:T.ink700,overflow:"hidden"}}>
             <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{it.g}</span><span style={{fontWeight:600,color:T.ink500,flexShrink:0}}>{it.n}</span></div>);
           const r=it.r;
           const meta=getPjMeta(r.pj,r);
           const isSel=sel===r.pj;
-          return(<div key={ri} className="enogia-lblcell e-hov" data-on={isSel?"1":"0"} {...pressable(()=>setSel(isSel?null:r.pj),{"aria-pressed":isSel})} title={meta.numSerie?"S/N "+meta.numSerie:undefined} style={{height:rowH,boxSizing:"border-box",padding:"3px 16px",display:"flex",flexDirection:"column",justifyContent:"center",gap:1,borderBottom:"1px solid "+T.surfaceAlt,borderLeft:"3px solid "+(isSel?T.teal500:"transparent"),background:isSel?T.surfaceAlt:"transparent",cursor:"pointer",transition:"background var(--e-dur-micro) ease, border-color var(--e-dur-micro) ease","--e-hov-bg":T.surfaceAlt}}>
-            <ProjectLabelCell pj={r.pj} r={r} meta={meta} noSn/>
+          return(<div key={ri} className="enogia-lblcell e-hov" data-on={isSel?"1":"0"} {...pressable(()=>setSel(isSel?null:r.pj),{"aria-pressed":isSel})} title={meta.numSerie?"S/N "+meta.numSerie:undefined} style={{height:rowH,boxSizing:"border-box",padding:"3px 14px 3px 16px",display:"flex",flexDirection:"column",justifyContent:"center",gap:1,borderBottom:"1px solid "+T.surfaceAlt,borderLeft:"3px solid "+(isSel?T.teal500:"transparent"),background:isSel?T.surfaceAlt:"transparent",cursor:"pointer",transition:"background var(--e-dur-micro) ease, border-color var(--e-dur-micro) ease","--e-hov-bg":T.surfaceAlt}}>
+            {(()=>{const dl=r.drift==null?null:r.drift>10?"late":r.drift>3?"warn":"ok",bg=dl==="late"?T.red100:dl==="warn"?T.amber100:dl==="ok"?T.emerald100:null,fg=dl==="late"?T.red600:dl==="warn"?T.amber600:T.emerald600;
+              return <span style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}><PjPlate pj={r.pj}/><span style={{minWidth:0,flex:1}}><b style={{display:"block",fontSize:FZF.sm,fontWeight:600,color:T.ink900,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{meta.nomProjet&&meta.nomProjet!=="—"?meta.nomProjet:r.gamme}</b><small style={{fontSize:FZF.xs,color:T.ink500,whiteSpace:"nowrap"}}>{r.depart?"départ "+fmt(new Date(r.depart)).slice(0,5):"sans date de départ"}</small></span>
+                {bg&&<span title="Écart du départ sur le planning initial" style={{flexShrink:0,height:20,padding:"0 7px",borderRadius:999,display:"inline-flex",alignItems:"center",fontSize:FZF.xs,fontWeight:600,background:bg,color:fg,fontVariantNumeric:"tabular-nums"}}>{r.drift===0?"0 j":(r.drift>0?"+":"−")+Math.abs(r.drift)+" j"}</span>}</span>;})()}
           </div>);
         })}
       </div>
@@ -255,7 +251,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
           })}
           {/* Bande "SXX" (demandé explicitement), une fois par semaine, séparée du repère jour
               ci-dessous plutôt que de le remplacer. */}
-          {weekMarks.map((wm,wi)=>(
+          {WEEK_NUM_BAND_H>0&&weekMarks.map((wm,wi)=>(
             <div key={wi} title={"Semaine "+weekNum(wm)+" — lundi "+fmt(wm)} style={{position:"absolute",left:xOf(wm),top:MONTH_BAND_H,height:WEEK_NUM_BAND_H,width:dayW*7,display:"flex",alignItems:"center",justifyContent:"center",gap:3,fontSize:FZF.xs,whiteSpace:"nowrap",overflow:"hidden",borderLeft:"1px solid "+T.surfaceAlt,fontVariantNumeric:"tabular-nums"}}><b style={{color:T.ink500}}>S{weekNum(wm)}</b>{dayW*7>=46&&<span style={{color:T.ink300}}>· {wm.getDate()}</span>}</div>
           ))}
         </div>
@@ -271,7 +267,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
           const mb=bpct(r.debutProd&&r.arrivee&&r.debutProd>r.arrivee?r.debutProd:r.arrivee,wEnd);
           const isSel=sel===r.pj;
           return(<div key={ri} onClick={()=>setSel(isSel?null:r.pj)} onMouseMove={e=>setTip({r,x:e.clientX,y:e.clientY})} onMouseLeave={()=>setTip(null)} style={{height:rowH,boxSizing:"border-box",position:"relative",borderBottom:"1px solid "+T.surfaceAlt,background:isSel?T.surfaceAlt:"transparent",cursor:"pointer"}}>
-            {weekMarks.map((wm,wi)=><div key={wi} style={{position:"absolute",left:xOf(wm),top:0,bottom:0,width:1,background:T.surfaceAlt}}/>)}
+            {WEEK_NUM_BAND_H>0&&weekMarks.map((wm,wi)=><div key={wi} style={{position:"absolute",left:xOf(wm),top:0,bottom:0,width:1,background:T.surfaceAlt}}/>)}
             {months.map((ms,mi)=><div key={mi} style={{position:"absolute",left:xOf(ms),top:0,bottom:0,width:1,background:T.line}}/>)}
             {/* v184 (maquette validée, « le Gantt est illisible ») : une barre par machine découpée par étape —
                 production (arrivée → tests), tests (tests → fin prod), fin de prod (fin prod → départ) —, l'écart écrit en clair
@@ -285,18 +281,21 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
               const packEnd=fin&&tE&&fin>tE?fin:end,waitCol="repeating-linear-gradient(135deg,"+T.ink300+" 0 2px,transparent 2px 6px)";
               const cuts=[[p0,tst||tE||dep,S.production.solid,"Production"],[tst,tE||dep,S.tests.solid,"Tests"],[tE||tst,packEnd,S.finProd.solid,"Packaging"],[packEnd,end,waitCol,"Attente du départ"]].filter(([x,y])=>x&&y&&y>x);
               const total=Math.max(1,end-p0);
-              const dg=(d,col,lab,warn)=>{if(!d)return null;const x=xOf(d);return <div key={lab} title={lab} style={{position:"absolute",left:x-6,top:"50%",marginTop:-10,width:12,height:12,background:col,transform:"rotate(45deg)",zIndex:4,boxShadow:"0 0 0 1.5px "+(warn?T.red600:T.card)}}/>;};
+              const dg=(d,col,lab,warn)=>{if(!d)return null;const x=xOf(d);return <div key={lab} title={lab} style={{position:"absolute",left:x-6,top:"50%",marginTop:-4,width:12,height:12,background:col,transform:"rotate(45deg)",zIndex:4,boxShadow:"0 0 0 1.5px "+(warn?T.red600:T.card)}}/>;};
               const lvl=r.drift==null?null:r.drift>10?"late":r.drift>3?"warn":"ok";
               const pill=lvl==="late"?{bg:T.red100,fg:T.red600}:lvl==="warn"?{bg:T.amber100,fg:T.amber600}:lvl==="ok"?{bg:T.emerald100,fg:T.emerald600}:null;
               const txt=r.drift==null?null:r.drift===0?"à l'heure":(r.drift>0?"+":"−")+Math.abs(r.drift)+" j";
               return <>
                 <div className="enogia-bar-fill" role="img" aria-label={r.pj+" : "+(prevision?"dates prévisionnelles":cuts.map(c=>c[3]).join(", "))+(txt?" ; écart "+txt:"")}
-                  style={{position:"absolute",left:mb.left,width:mb.width,top:"50%",transform:"translateY(-50%)",marginTop:-4,height:18,display:"flex",borderRadius:4,overflow:"hidden",zIndex:1,animationDelay:Math.min(ri,14)*30+"ms",
+                  style={{position:"absolute",left:mb.left,width:mb.width,top:"50%",transform:"translateY(-50%)",marginTop:2,height:18,display:"flex",borderRadius:4,overflow:"hidden",zIndex:1,animationDelay:Math.min(ri,14)*30+"ms",
                     border:prevision?"1.5px dashed "+T.ink300:"none",background:prevision?"transparent":T.ink100,boxSizing:"border-box"}}>
-                  {!prevision&&cuts.map(([x,y,col,lab],k)=><div key={k} title={lab} style={{flex:"0 0 "+((y-x)/total*100)+"%",background:col}}/>)}
+                  {!prevision&&cuts.map(([x,y,col,lab],k)=>{const wpx=(y-x)/total*mb.width,lbl=k===0&&ETAT_META[r.etat]&&!["TESTS","PACKAGING","SHIPPED"].includes(r.etat)?ETAT_META[r.etat].label:lab;
+                    return <div key={k} title={lab} style={{flex:"0 0 "+((y-x)/total*100)+"%",background:col,display:"flex",alignItems:"center",overflow:"hidden"}}>{wpx>=74&&!/^repeating/.test(col)&&<span style={{padding:"0 7px",fontSize:11,fontWeight:600,color:inkOn(col),whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{lbl}</span>}</div>;})}
                 </div>
-                {dg(arr,S.arrivee.solid,"Arrivée le "+fmt(arr))}
+                {/* v537 : le planning initial en pointillé fin au-dessus de la barre (arrivée → départ initial) */}
+                {r.drift!=null&&dep&&arr&&(()=>{const iD=new Date(dep.getTime()-r.drift*864e5),x0=xOf(arr),x1=xOf(iD);return x1>x0?<div aria-hidden="true" title={"Départ initial le "+fmt(iD)} style={{position:"absolute",left:x0,width:x1-x0,top:9,height:0,borderTop:"3px dotted "+T.ink300}}/>:null;})()}
                 {dg(dep,S.depart?S.depart.solid:S.finProd.solid,"Départ le "+fmt(dep)+(early?" : avant la fin des tests / du packaging ("+fmt(end)+")":""),early)}
+                {dep&&<span style={{position:"absolute",left:xOf(dep)+10,top:"50%",marginTop:-3,fontSize:11,fontWeight:600,color:r.drift>3?T.red600:T.ink700,whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}>{fmt(dep).slice(0,5)}</span>}
                 {/* v213 : jours non travaillés (fermeture de l'atelier, ou pas de production pour ce PJ) : la barre est coupée */}
                 {!prevision&&gapRanges(r.arrivee,r.depart,closurePeriods,(productionExclusions||{})[r.pj]).filter(g=>g.kind==="closed"||(fin?new Date(g.to+"T12:00:00")<=fin:true)).map(g=>{const x0=xOf(new Date(g.from+"T00:00:00")),x1=xOf(new Date(g.to+"T00:00:00"))+dayW;return <div key={g.from} title={(g.kind==="closed"?"Atelier fermé":"Pas de production")+" : "+g.from.split("-").reverse().join("/")+(g.to!==g.from?" → "+g.to.split("-").reverse().join("/"):"")}
                   style={{position:"absolute",left:x0,width:Math.max(2,x1-x0),top:"50%",transform:"translateY(-50%)",marginTop:-4,height:22,zIndex:2,background:T.surface,backgroundImage:"repeating-linear-gradient(135deg,"+T.line+" 0 2px,transparent 2px 5px)",borderLeft:"1px solid "+T.line,borderRight:"1px solid "+T.line,boxSizing:"border-box"}}/>;})}
@@ -308,9 +307,9 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
 
         {/* ligne "aujourd'hui" — hauteur explicite (ganttH-HEADER_H) plutôt que bottom:0, pour être
             sûr qu'elle descend exactement jusqu'à la dernière ligne quel que soit le nombre de PJ. */}
-        <div style={{position:"absolute",left:xOf(today)-1,top:HEADER_H,height:ganttH-HEADER_H,width:2,background:T.red500,zIndex:3,pointerEvents:"none"}}/>
+        <div style={{position:"absolute",left:xOf(today)-1,top:HEADER_H,height:ganttH-HEADER_H,width:2,background:T.red500,opacity:.6,zIndex:3,pointerEvents:"none"}}/>
         {/* v142 : repère « aujourd'hui » net : trait plein + pastille datée posée sur le bord de l'en-tête. */}
-        <div style={{position:"absolute",left:xOf(today),top:HEADER_H-10,transform:"translateX(-50%)",zIndex:9,pointerEvents:"none",background:T.redFill,color:T.onFill,fontSize:FZF.xs,fontWeight:500,padding:"2px 8px",borderRadius:999,whiteSpace:"nowrap",boxShadow:T.shadowFlat}}>Aujourd'hui · {fmt(today)}</div>
+        <div style={{position:"absolute",left:xOf(today),top:HEADER_H-10,transform:"translateX(-50%)",zIndex:9,pointerEvents:"none",background:T.redFill,color:T.onFill,fontSize:FZF.xs,fontWeight:600,padding:"1px 7px",borderRadius:6,whiteSpace:"nowrap",boxShadow:T.shadowFlat}}>auj. {fmt(today).slice(0,5)}</div>
       </div>
       {/* Marge de fin : sans elle, « aujourd'hui » ne peut pas être centré quand il est proche de la fin de la plage. */}
       <div style={{width:endPad,height:1,flexShrink:0}}/>
