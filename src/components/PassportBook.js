@@ -9,7 +9,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { PjDialogCtx } from "../pjDialogCtx";
 import { createPortal } from "react-dom";
 import { T } from "../theme";
-import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META } from "../pjMeta";
+import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META, CountryFlag } from "../pjMeta";
 import { LeadChip } from "./leadChips";
 import { Pill, notify, NavIcon } from "./SharedUI";
 import { btn } from "../theme";
@@ -30,6 +30,7 @@ import { NR, HOLES, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, di
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
 const has = v => v != null && String(v).trim() !== "";
+const addD = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); if (isNaN(d)) return null; d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }; // v541
 const FAB = "Fiche de lancement de fab";
 const ACH_LABEL = Object.fromEntries(ACHAT_ST);
 const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
@@ -243,16 +244,6 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const today = new Date(); today.setHours(12, 0, 0, 0);
   const daysTo = iso => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return isNaN(d) ? null : Math.round((d - today) / 864e5); };
   const dDep = r.depart ? daysTo(r.depart) : null;
-  const sum = (...xs) => xs.filter(Boolean).reduce((m, x) => ({ d: m.d + x.d, n: m.n + x.n }), { d: 0, n: 0 });
-  const PH6 = [
-    { k: "design", l: "Design", go: "design", st: STAT.design, of: ["arr", "design"] },
-    { k: "appro", l: "Appro", go: "appro", st: STAT.appro, of: ["appro"] },
-    { k: "fab", l: "Fabrication", go: "fab", st: sum(STAT.fab, STAT.launch), of: ["fab"] },
-    { k: "tests", l: "Tests", go: "tests", st: sum(STAT.tests, STAT.rai), of: ["tests", "rai"] },
-    { k: "mes", l: "MES", go: "sav", st: { d: cntV([fd(livr), sav.mesDate && sav.mesDate.v]) + MES_DOCS.filter(([k]) => mesDocState((P0.mesDocs || {})[k]) === 2).length, n: 2 + MES_DOCS.length }, of: ["depart"] },
-    { k: "sav", l: "SAV", go: "sav", st: null, txt: sav.ticketsOpen ? sav.ticketsOpen.v + " ticket(s) ouvert(s)" : sav.lastInter ? "dernière intervention " + sav.lastInter.v : "", of: ["sav"] },
-  ];
-  const ph6Now = legacy ? 5 : curPh === "sav" ? (sav.mesDate ? 5 : 4) : Math.max(0, PH6.findIndex(p => p.of.includes(curPh)));
   const em = !legacy && ETAT_META[r.etat];
   const todoD = [];
   if (achats && achats.retards) todoD.push({ tone: "bad", c: achats.retards, t: "Commande" + (achats.retards > 1 ? "s" : "") + " en retard", sub: "Achats / Appro", a: "Voir", on: () => go("appro") });
@@ -266,38 +257,70 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   // v535 : documents de MES / pré-MES à envoyer au client ou attendus signés (à partir des tests)
   if (!legacy && ["tests", "rai", "depart", "sav"].includes(curPh)) MES_DOCS.forEach(([k, l]) => { const s0 = mesDocState((P0.mesDocs || {})[k]); if (s0 < 2) todoD.push({ tone: s0 === 1 ? "warn" : "", c: s0 === 1 ? "client" : "MES", t: l + (s0 === 1 ? " : attendu signé du client" : " : à envoyer au client"), sub: "Passeport · MES et SAV", a: "Voir", on: () => go("sav") }); });
   if (!legacy && !has(design.software) && ["tests", "rai", "depart"].includes(curPh)) todoD.push({ tone: "", c: "vide", t: "Version software inconnue", sub: "À renseigner au banc", a: "Renseigner", on: edit("Version software", "design.software", [], { sub: "Tests · CdP" }) });
-  if (!legacy && !st.launched && ["appro", "fab"].includes(curPh)) todoD.push({ tone: "", c: st.signed + "/" + st.total, t: FAB + " pas encore lancée", sub: "Signatures", a: "Ouvrir", on: () => { setFabTab("val"); setIns("launch"); } });
-  const lab = Object.fromEntries(elementsOf(doc).map(e => [e.id, e.label]));
-  const hist = [...(L.at ? [{ at: L.at, by: L.by, el: "*", to: FAB + " modifiée" }] : []), ...(P0.hist || [])].slice(0, 6);
-  const dossier = <div className="pb-dos">
-    <div className="pb-dos-id">
-      <div className="pb-dos-run">Passport machine{legacy ? " · machine sortie avant l'ordo (parc SAV)" : ""}</div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}><span className="pb-dos-pj">{pj}</span>
-        {em && <span className="pb-dos-etat" style={{ boxShadow: "inset 4px 0 0 " + em.bar }}>{em.label}</span>}</div>
-      <dl className="pb-dos-meta">
-        {[["Client", nom], ["Pays", pays], ["Gamme", r.gamme], ["S/N", sn], legacy ? ["Contrat SAV", r.contrat] : ["Chef de projet", info.chef],
-          legacy ? ["Mise en service", fd(r.mes)] : ["Départ prévu", r.depart ? fd(r.depart) + (dDep != null && dDep >= 0 && r.etat !== "SHIPPED" ? " · dans " + dDep + " j" : "") : ""]].map(([k, v]) =>
-          <div key={k}><dt>{k}</dt><dd data-empty={has(v) ? undefined : "1"}>{has(v) ? v : "—"}</dd></div>)}
-      </dl>
+  const fabDue = r.arrivee ? addD(r.arrivee, -14) : null, dFab = fabDue ? daysTo(fabDue) : null;
+  if (!legacy && !st.launched && dFab != null && dFab <= 7 && !["tests", "rai", "depart", "sav"].includes(curPh)) todoD.push({ tone: dFab < 0 ? "bad" : "warn", c: dFab < 0 ? "J+" + -dFab : "J-" + dFab, t: FAB + " à remplir avant le " + fd(fabDue) + " (arrivée le " + fd(r.arrivee) + ")", sub: "2 semaines avant l'arrivée de l'ORC", a: "Ouvrir", on: () => setIns("launch") });
+  else if (!legacy && !st.launched && ["appro", "fab"].includes(curPh)) todoD.push({ tone: "", c: st.signed + "/" + st.total, t: FAB + " pas encore lancée", sub: "Signatures", a: "Ouvrir", on: () => { setFabTab("val"); setIns("launch"); } });
+  // v541 (maquette v540-passeport.html validée, « doucement sur les emoji » ; « les images des machines du site ENOGIA à la place du schéma ») :
+  // page 1 = le résumé — bandeau (drapeau, pays, machine de sa gamme, état, chiffres), frise de la vie de la machine, ce qu'il reste à
+  // faire, fiche de lancement de fab à J-14 avec les photos du skid, dates clés. Icônes au lieu d'émojis.
+  const T0 = !legacy && has(meta.contratT0) ? meta.contratT0 : null, skidPh = photos.filter(p => p.step === "skid" || p.step === "arrivee");
+  const past = iso => !!iso && daysTo(iso) != null && daysTo(iso) < 0, shipped = r.etat === "SHIPPED";
+  const fdS = iso => (iso ? fd(iso).slice(0, 5) : "");
+  const MS = legacy ? [] : [
+    { k: "cmd", l: "Commande", ic: "edit", d: T0, sub: T0 ? fdS(T0) : "", done: past(T0), go: () => go("arr") },
+    { k: "fab", l: FAB, ic: "list", d: fabDue, sub: st.launched ? "lancée le " + fdS(st.at) : fabDue ? "J-14 · " + fdS(fabDue) : "", done: st.launched, late: !st.launched && dFab != null && dFab < 0, go: () => setIns("launch") },
+    { k: "arr", l: "Arrivée du skid", ic: "truck", d: r.arrivee, sub: r.arrivee ? fdS(r.arrivee) + (skidPh.length ? " · " + skidPh.length + " photo" + (skidPh.length > 1 ? "s" : "") : "") : "", done: past(r.arrivee) || shipped, go: () => go("arr") },
+    { k: "prod", l: "Production", ic: "wrench", d: r.debutProd, sub: r.debutProd ? fdS(r.debutProd) + (r.finProd ? " → " + fdS(r.finProd) : "") : "", done: past(r.finProd || r.tests) || shipped, go: () => go("fab") },
+    { k: "tests", l: "Tests au banc", ic: "gauge", d: r.tests, sub: r.tests ? fdS(r.tests) + (r.testsFin ? " → " + fdS(r.testsFin) : "") : "", done: past(r.testsFin || r.depart) || shipped, go: () => go("tests") },
+    { k: "dep", l: "Départ", ic: "boat", d: r.depart, sub: r.depart ? fdS(r.depart) + (r.drift > 0 ? " (+" + r.drift + " j)" : "") : "", done: shipped, late: r.drift > 3, go: () => go("depart") },
+    { k: "mes", l: "Mise en service", ic: "flag", d: null, sub: sav.mesDate ? sav.mesDate.v : "", done: !!sav.mesDate, go: () => go("sav") },
+  ];
+  const msLast = MS.reduce((m, x, i) => (x.done ? i : m), -1); MS.forEach((x, i) => { if (i < msLast && x.k !== "fab") x.done = true; }); // une étape passée sans date est faite
+  const msNow = MS.findIndex(m => !m.done), msPct = MS.length > 1 ? (msNow < 0 ? 1 : msNow / (MS.length - 1)) : 0;
+  const gNum = Number((String(r.gamme || "").match(/\d+/) || [0])[0]), img = gNum >= 500 ? "1mw" : gNum >= 140 ? "180" : gNum >= 70 ? "100" : gNum >= 30 ? "40" : gNum > 0 ? "10" : "";
+  const KEYD = legacy ? [] : [["gauge", "Début des tests", fd(r.tests)], ["check", "Fin des tests", fd(r.testsFin)], ["boat", "Départ", fd(r.depart)], ["truck", "Livraison sur site", fd(livr)], ["flag", "Mise en service", sav.mesDate && sav.mesDate.v]].filter(x => has(x[2]));
+  const lieu = [pays, legacy ? r.ville : meta.ville].filter(x => has(x) && x !== "—").join(" · ");
+  const dossier = <div className="pb-dos2">
+    <div className="pb-hero">
+      <div className="pb-hero-l">
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><span className="pb-hero-plate">{pj}</span>
+          {has(r.gamme) && <span className="pb-hero-tag">Gamme {r.gamme}{sn ? " · S/N " + sn : ""}</span>}{legacy && <span className="pb-hero-tag">parc SAV · avant l'ordo</span>}</div>
+        <h3 className="pb-hero-h">{has(pays) && <CountryFlag pays={pays} size={30} />}<span>{lieu || "Pays à renseigner"}</span></h3>
+        <div className="pb-hero-sub">{[has(nom) && "Client : " + nom, has(info.chef) && "CdP : " + info.chef].filter(Boolean).join(" · ")}</div>
+        {em && <div className="pb-hero-st"><span className="pb-hero-etat" style={{ boxShadow: "inset 4px 0 0 " + em.bar }}>{em.label}</span>{msNow >= 0 && <span>prochaine étape : {MS[msNow].l.toLowerCase()}{MS[msNow].sub ? " · " + MS[msNow].sub : ""}</span>}</div>}
+        <dl className="pb-hero-facts">
+          {(legacy ? [["Mise en service", fd(r.mes)], ["Contrat SAV", r.contrat]] : [["Départ prévu", fd(r.depart)], ["Écart / initial", r.drift == null ? "" : (r.drift > 0 ? "+" : "") + r.drift + " j"], ["À traiter", String(todoD.length)], ["Jours avant départ", dDep != null && dDep >= 0 && !shipped ? String(dDep) : ""]]).map(([k, v]) =>
+            <div key={k}><dt>{k}</dt><dd data-bad={k === "Écart / initial" && r.drift > 3 ? "1" : undefined}>{has(v) ? v : "—"}</dd></div>)}
+        </dl>
+        {!legacy && <div className="pb-hero-acts">
+          <button type="button" className="pb-hero-btn" data-pri={rv.blocking ? "1" : undefined} onClick={() => setIns("rai")}>RAI : {rv.label}</button>
+          <button type="button" className="pb-hero-btn" onClick={() => setIns("launch")}>{FAB}</button>
+          <button type="button" className="pb-hero-btn" onClick={pop("fiche")}>Fiche projet ↗</button>
+        </div>}
+      </div>
+      <div className="pb-hero-r">{img ? <img src={process.env.PUBLIC_URL + "/img/orc/orc-" + img + ".png"} alt={"Machine ORC de la gamme " + r.gamme} /> : null}</div>
     </div>
-    <div className="pb-dos-acts">
-      {!legacy && <button type="button" style={btn(rv.blocking ? "pri" : "sec", "sm")} onClick={() => setIns("rai")}>RAI : {rv.label} ›</button>}
-      {!legacy && <button type="button" style={btn("sec", "sm")} onClick={() => setIns("launch")}>{FAB}</button>}
-      {!legacy && <button type="button" style={btn("sec", "sm")} onClick={pop("fiche")}>Fiche projet ↗</button>}
+    {MS.length > 0 && <section className="pb-frise" aria-label="La vie de la machine"><div className="pb-frise-rail" aria-hidden="true"><i style={{ transform: "scaleX(" + msPct + ")" }} /></div>
+      {MS.map((m, i) => { const now = i === msNow; return <button key={m.k} type="button" className="pb-ms" data-st={m.done ? "done" : now ? "now" : undefined} data-late={m.late ? "1" : undefined} onClick={m.go} aria-label={m.l + (m.done ? ", fait" : now ? ", en cours" : "") + (m.late ? ", en retard" : "") + (m.sub ? ", " + m.sub : "") + ". Ouvrir"}>
+        <span className="pb-ms-dot"><NavIcon name={m.done ? "check" : m.ic} size={18} /></span><b>{m.l}</b><small>{m.sub || "—"}</small></button>; })}</section>}
+    <div className="pb-dos2-cols">
+      <section className="pb-dos-blk pb-soft" aria-labelledby="pb-dos-todo"><h4 id="pb-dos-todo"><NavIcon name="warning" size={16} />Ce qu'il reste à faire<span>{todoD.length || "rien"}</span></h4>
+        <div className="pb-dos-list">{todoD.length ? todoD.map((x, i) => <div key={i} className="pb-dos-row"><LeadChip tone={x.tone}><span style={{ fontSize: String(x.c).length > 4 ? 13 : 15 }}>{x.c}</span></LeadChip>
+          <span style={{ flex: 1, minWidth: 0 }}>{x.t}<small>{x.sub}</small></span><button type="button" className="pb-dos-go" onClick={x.on}>{x.a} ›</button></div>)
+          : <p className="pp2-sub" style={{ margin: 0 }}>Rien à traiter pour cette machine</p>}</div></section>
+      <div className="pb-dos2-side">
+        {!legacy && <section className="pb-fabcard" aria-label={FAB}>
+          <div className="pb-fab-cnt">{st.launched ? <NavIcon name="check" size={30} /> : dFab == null ? "J-14" : dFab >= 0 ? "J-" + dFab : "J+" + -dFab}<small>{st.launched ? "lancée" : dFab == null ? "avant l'arrivée" : dFab >= 0 ? "avant l'échéance" : "de retard"}</small></div>
+          <div style={{ minWidth: 0 }}><b>{FAB}</b><div className="pb-fab-txt">{st.launched ? "Lancée le " + fd(st.at) + ". " : "À remplir 2 semaines avant l'arrivée de l'ORC" + (fabDue ? ", soit le " + fd(fabDue) : "") + ". "}Puis à compléter avec les photos à la livraison du skid</div>
+            <div className="pb-fab-ph">{skidPh.slice(0, 3).map(p => { const u = safeImgUrl(p.turl || p.url); return u ? <img key={p.id} src={u} alt={p.shot || "photo du skid"} /> : null; })}
+              <button type="button" className="pb-dos-go" onClick={() => setIns("launch")}>{skidPh.length ? skidPh.length + " photo" + (skidPh.length > 1 ? "s" : "") + " ›" : "Ouvrir la fiche ›"}</button></div></div>
+        </section>}
+        <section className="pb-dos-blk pb-soft" aria-labelledby="pb-dos-dates"><h4 id="pb-dos-dates"><NavIcon name="calendar" size={16} />Dates clés</h4>
+          {KEYD.length ? <ul className="pb-keyd">{KEYD.map(([ic, l, v]) => <li key={l}><NavIcon name={ic} size={16} /><span>{l}{l === "Départ" && r.drift > 0 ? <em> +{r.drift} j / initial</em> : null}</span><b>{v}</b></li>)}</ul>
+            : <p className="pp2-sub" style={{ margin: 0 }}>Pas encore de date au planning</p>}
+          <div className="pb-dos-links">{legacy ? popLinks(["sav"]) : popLinks(["table", "achats", "turbines", "tests", "sav", "cashin"])}</div></section>
+      </div>
     </div>
-    <div className="pb-dos-links">{legacy ? popLinks(["sav"]) : popLinks(["table", "achats", "turbines", "tests", "sav", "cashin"])}</div>
-    <div className="pb-dos-ph" role="list" aria-label="Phases de la machine">{PH6.map((p, i) => { const on = i === ph6Now, done = i < ph6Now, x = p.st;
-      return <button key={p.k} type="button" role="listitem" className="pb-ph" data-on={on ? "1" : undefined} onClick={() => go(p.go)} aria-label={p.l + (on ? ", phase en cours" : done ? ", terminée" : "") + (x && x.n ? ", " + x.d + " sur " + x.n + " connus" : "") + ". Ouvrir la page"}>
-        <b>{p.l}</b><small>{[x && x.n ? x.d + " / " + x.n + " connus" : p.txt, on ? "en cours" : done ? "terminée" : ""].filter(Boolean).join(" · ") || "—"}</small>
-        <span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + (x && x.n ? x.d / x.n : 0) + ")" }} /></span></button>; })}</div>
-    <section className="pb-dos-blk" aria-labelledby="pb-dos-todo"><h4 id="pb-dos-todo"><NavIcon name="warning" size={16} />À traiter<span>{todoD.length || "rien"}</span></h4>
-      <div className="pb-dos-list">{todoD.length ? todoD.map((x, i) => <div key={i} className="pb-dos-row"><LeadChip tone={x.tone}><span style={{ fontSize: String(x.c).length > 4 ? 13 : 15 }}>{x.c}</span></LeadChip>
-        <span style={{ flex: 1, minWidth: 0 }}>{x.t}<small>{x.sub}</small></span><button type="button" className="pb-dos-go" onClick={x.on}>{x.a} ›</button></div>)
-        : <p className="pp2-sub" style={{ margin: 0 }}>Rien à traiter pour cette machine</p>}</div></section>
-    <section className="pb-dos-blk" aria-labelledby="pb-dos-hist"><h4 id="pb-dos-hist"><NavIcon name="clock" size={16} />Dernières modifications{hist.length > 0 && <button type="button" className="pb-dos-go" style={{ marginLeft: "auto" }} onClick={() => go("hist")}>Tout l'historique ›</button>}</h4>
-      <ol className="pb-dos-tl">{hist.length ? hist.map((h, i) => <li key={i}><time>{fd(h.at).slice(0, 5)}</time><i aria-hidden="true" />
-        <span>{h.el === "*" ? h.to : <><b>{lab[h.el] || h.el}</b> {h.from ? h.from + " → " : ""}{h.to || "effacé"}</>}{h.by ? " · " + h.by : ""}</span></li>)
-        : <li><span className="pp2-sub">Rien d'écrit pour l'instant : chaque modification s'ajoute ici, avec son auteur</span></li>}</ol></section>
   </div>;
   pages[0].node = dossier;
   const N = pages.length;
@@ -350,7 +373,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const onKey = e => { if (ins || sheet || e.target.closest("input,textarea,select")) return; if (e.key === "ArrowRight") { e.preventDefault(); goI(Math.round(pos.current) + 1, 0); } if (e.key === "ArrowLeft") { e.preventDefault(); goI(Math.round(pos.current) - 1, 0); } };
   const pdfDossier = () => { const w = window.open("", "_blank"); if (!w) return; w.document.open(); w.document.write(dossierHtml({ r, meta, rows, R, photos, std: gk })); w.document.close(); };
   const vars = { "--pp-ink": T.ink900, "--pp-ink7": T.ink700, "--pp-ink5": T.ink500, "--pp-line": T.line, "--pp-card": T.card, "--pp-alt": T.surfaceAlt, "--pp-surf": T.surface,
-    "--pp-field": T.fieldLine, "--pp-acc": T.accentInk, "--pp-ok": T.emerald600, "--pp-okbg": T.emerald100, "--pp-bad": T.red600, "--pp-warn": T.amber600, "--pp-on": T.onFill, "--pp-font": T.font, "--pp-shadow": T.shadowCard, "--pp-amb": T.amber500, "--pp-warnbg": T.amber100 };
+    "--pp-field": T.fieldLine, "--pp-acc": T.accentInk, "--pp-ok": T.emerald600, "--pp-okbg": T.emerald100, "--pp-bad": T.red600, "--pp-warn": T.amber600, "--pp-on": T.onFill, "--pp-font": T.font, "--pp-shadow": T.shadowCard, "--pp-amb": T.amber500, "--pp-warnbg": T.amber100, "--pp-navy": T.navy900, "--pp-red": T.red500 };
   return <section aria-label={"Passeport de " + pj} className="pp2 pb" style={vars}>
     <div className="pb-bar e-tb">
       {picker || <b className="pb-bt">{pj}</b>}

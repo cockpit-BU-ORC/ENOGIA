@@ -18,6 +18,7 @@ import { weeklyReport, curveGeom, fmtS } from "../cashWeekly";
 import { useRai, raiGate } from "../raiStatus";
 import { fmtEur } from "../pjProgress";
 import { transportList, CLICKUP_LIST_URL, trackOf, whenOf, TRACK, MODE_LABEL, vehicleOf, gapOf, metaOf, weightTxt, summaryOf, pickupOf, deliveryOf, stepOf } from "../transports"; // v413 : demandes de transport ClickUp
+import { AtelierGoalsBody } from "./AtelierGoals"; // v541 : objectifs de la semaine de l'atelier
 import { PjWorldMap } from "./PjWorldMap"; // v522 : carte des PJ (Leaflet chargé à la demande)
 import { useProdModel } from "../prodModel"; // v324 : makeModel chargé à la demande
 import { planWeeks, atelierCap, CAPA_DEFAUT } from "../loadWeeks"; // v289 : sans les graphiques du Manager
@@ -303,6 +304,9 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   const sec = (id, label, color, body) => <section key={id} aria-label={label} className="enogia-wcard" style={{ ...cardS(color), animationDelay: Math.min(secN++, 6) * 70 + "ms" }}>{body}</section>;
   const W = {};
   W.kpis = { label: "Chiffres clés", span: 12, render: () => kpiEl };
+  // v541 : écrits et cochés par le chef d'atelier (ou le propriétaire), lus par tous ceux qui ajoutent le cadran ; passent sur l'écran atelier
+  W.objectifs = { label: "Objectifs de la semaine", span: 6, sizes: ["m", "s", "xl"], render: z => sec("objectifs", "Objectifs de la semaine", S.production.ring, <><Head title="Objectifs de la semaine" sub="l'atelier, affichés sur l'écran atelier" />
+    <AtelierGoalsBody z={z} canEdit={!!owner || role === "atelier"} /></>) };
   W.departs = { label: "Prochains départs", span: 6, render: () => depEl };
   W.parcours = { label: "Où en sont les machines", span: 6, render: () => parcoursEl };
   W.mentions = { label: "Mentions", span: 4, render: () => sec("mentions", "Mentions", H.note, <>

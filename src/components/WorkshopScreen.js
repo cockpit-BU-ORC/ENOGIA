@@ -7,6 +7,7 @@ import { getPjMeta, CountryFlag, GAMME_COLORS } from "../pjMeta";
 import { getDayStatus, getWeekStatus, stageFill } from "./CalendarView";
 import { isEstimatePj } from "../changeDiff";
 import { toLocalISO } from "../parsers";
+import { useAtelierGoals, goalsOf, weekKey } from "../atelierGoals"; // v541
 
 const SLIDE_MS = 15000;
 const DAY = 864e5;
@@ -59,6 +60,7 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
   const [now, setNow] = useState(() => new Date());
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [goalsDoc] = useAtelierGoals(true), aGoals = goalsOf(goalsDoc, weekKey(now)); // v541 : objectifs écrits par le chef d'atelier
   const [scale, setScale] = useState(() => Math.max(.7, Math.min(2, window.innerWidth / 1920)));
   const rootRef = useRef(null);
   // v339 (« l'écran atelier ne marche plus ») : onClose change à chaque rendu d'App ; l'effet du plein écran se relançait alors, sortait du
@@ -88,6 +90,8 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
     const byDepart = (a, b) => String(a.r.depart || "9").localeCompare(String(b.r.depart || "9"));
     // 0 · v339 (demandé : « rajouter une slide objectifs de la semaine et du mois ») : jalons du planning publié dans la semaine et le mois
     // (départs, fins de production, débuts et fins de tests) avec ce qui est déjà fait d'après l'état de la machine.
+    // v541 (maquette v540-objectifs-atelier.html) : les objectifs écrits par le chef d'atelier, en première diapositive
+    if (aGoals.length) out.push({ id: "agoals", title: "Nos objectifs · semaine " + isoWeek(monday), sub: aGoals.filter(x => x.done).length + " sur " + aGoals.length + " atteints", list: aGoals });
     const realG = live.filter(r => !isEstimatePj(r.pj));
     const AFTER = { depart: ["SHIPPED"], finProd: ["TESTS", "PACKAGING", "SHIPPED"], tests: ["TESTS", "PACKAGING", "SHIPPED"], testsFin: ["PACKAGING", "SHIPPED"] };
     const goals = (from, to) => [["depart", "Départs"], ["finProd", "Fins de production"], ["tests", "Débuts de tests"], ["testsFin", "Fins de tests"]].map(([k, lab]) => {
@@ -130,7 +134,7 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
     const nextMonth = ms.toLocaleDateString("fr-FR", { month: "long" });
     out.push({ id: "stats", title: "Les chiffres clés", sub: "Depuis le " + fmtD(since) + "/" + since.getFullYear() + " · et le mois prochain (" + nextMonth + ")", made: made.length, gammes, pays, months, nextMonth, toBuild: toBuild.length, toBuildG: count(toBuild, r => r.gamme), arrivals: real.filter(r => inM(r.arrivee)).length, departs: dep.length, departsP: count(dep, paysOf) });
     return out;
-  }, [live, today.getTime(), productionExclusions, closed]); // eslint-disable-line
+  }, [live, today.getTime(), productionExclusions, closed, aGoals]); // eslint-disable-line
 
   const n = slides.length, cur = slides[idx % n];
   useEffect(() => { if (paused) return; const t = setTimeout(() => setIdx(i => (i + 1) % n), SLIDE_MS); return () => clearTimeout(t); }, [idx, paused, n]);
@@ -161,7 +165,13 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
   </div>); };
 
   let body = null;
-  if (cur.id === "goals") {
+  if (cur.id === "agoals") {
+    body = (<div style={{ display: "flex", flexDirection: "column", gap: u(4) }}>{cur.list.map((g, i) => <div key={g.id || i} style={{ display: "flex", alignItems: "center", gap: u(22), padding: u(18) + " 0", borderBottom: "1px solid " + T.line, fontSize: u(38) }}>
+      <span style={{ width: u(64), height: u(64), flex: "none", borderRadius: u(16), display: "grid", placeItems: "center", fontWeight: 600, background: g.done ? T.emerald600 : T.surfaceAlt, color: g.done ? T.onFill : T.ink900 }}>{g.done ? "✓" : i + 1}</span>
+      <span style={{ flex: 1, minWidth: 0, color: g.done ? T.ink500 : T.ink900, textDecoration: g.done ? "line-through" : "none" }}>{g.t}</span>
+      {g.pj && <span style={{ fontFamily: T.fontMono, fontSize: u(30), padding: u(4) + " " + u(14), borderRadius: u(10), background: T.card, boxShadow: "inset 0 0 0 2px " + T.amber500 }}>PJ {g.pj}</span>}
+      {g.due && <span style={{ color: T.ink500, fontSize: u(28) }}>{["", "lundi", "mardi", "mercredi", "jeudi", "vendredi"][g.due] || ""}</span>}</div>)}</div>);
+  } else if (cur.id === "goals") {
     body = (<div style={{ display: "flex", gap: u(28), height: "100%" }}><Col title={cur.wkLabel} items={cur.week} /><div style={{ width: 1, background: T.line, flexShrink: 0 }} /><Col title={cur.moLabel} items={cur.month} /></div>);
   } else if (cur.id === "week") {
     const rows = cur.rows, n = Math.max(1, rows.length), f = Math.min(1, Math.max(.42, 9.5 / n)), COLS = "minmax(0,2.4fr) repeat(5,minmax(0,1fr))";

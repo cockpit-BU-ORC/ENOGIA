@@ -4589,3 +4589,13 @@ Demandé : retours du 24/11 (TURBINES, PANEL GAUCHE, ACCÈS et RÔLES, FINANCE, 
 - Maquettes (non versionnées) : `v540-menu.html`, `v540-passeport.html`, `v540-objectifs-atelier.html`, `v540-cotech.html`.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/TurbinesHub.js, src/components/PlanSwitch.js, src/access.js, src/App.js, src/needsView.test.js, src/raiPoles.js, src/components/PeopleRoles.js, src/components/CashInTab.js, public/cashin.html, src/cashinData.js, src/components/TutoVideo.js, src/components/DigestPanel.js, src/components/ManagerPanel.js.
+
+## V541 — Menu en icônes, objectifs de la semaine de l'atelier, Passeport ORC page 1 résumé
+
+Demandé : « Menu : A », « Objectifs : OK », Passeport « pas mal mais doucement sur les emoji ; les images des machines du site ENOGIA à la place du schéma » (maquettes `v540-menu.html`, `v540-objectifs-atelier.html`, `v540-passeport.html`).
+
+- `App.js` : pied du menu = une rangée d'icônes (Écran atelier, clair / sombre en un clic, Apparence, épingle), en colonne quand le menu est replié ; `ThemePicker.js` : bouton icône de 36 px.
+- `src/atelierGoals.js` (nouveau) : `planning/atelierGoals` = `{ w: { "AAAA-Wss": [{ id, t, pj, due, done }] } }`, 5 objectifs au plus, `useAtelierGoals`, `weekKey`. `components/AtelierGoals.js` : cadran (ajouter, cocher, retirer avec « Annuler », reprendre ceux non atteints de la semaine passée). `RoleHome.js` : cadran `objectifs` (à ajouter à la disposition du rôle atelier depuis « Ajouter un cadran… »). `WorkshopScreen.js` : diapositive « Nos objectifs · semaine N » en tête. `firestore.rules` : écriture par le rôle atelier et les admins — **à déployer** (`firebase deploy --only firestore:rules`).
+- `PassportBook.js` : page 1 refaite — bandeau (plaque, gamme, drapeau, pays, client, CdP, état, prochaine étape, 4 chiffres, actions) avec l'image de la machine de la gamme (`public/img/orc/orc-10|40|100|180|1mw.png`, reprises de enogia.com), frise de 7 jalons (commande, fiche de lancement de fab à J-14, arrivée du skid, production, tests, départ, MES ; icônes, clic = la page), « Ce qu'il reste à faire » (nouvelle ligne : fiche de lancement de fab à remplir 2 semaines avant l'arrivée), carte J-14 avec photos du skid, dates clés. Le bandeau des 6 phases et « Dernières modifications » quittent la page 1 (Historique reste en dernière page). `styles.css` : `pb-hero`, `pb-frise`, `pb-ms`, `pb-fabcard`, `pb-keyd`.
+- Aucune clé `localStorage`.
+- Fichiers : src/App.js, src/components/ThemePicker.js, src/atelierGoals.js, src/components/AtelierGoals.js, src/components/RoleHome.js, src/components/WorkshopScreen.js, firestore.rules, src/components/PassportBook.js, src/styles.css, public/img/orc/.

@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v541",
+    date: "2026-11-24",
+    title: "V541 : Menu en icônes, objectifs de la semaine de l'atelier, Passeport ORC page 1 résumé",
+    items: [
+      { t: "Passeport ORC", d: "La page 1 résume la machine : pays et drapeau, photo de la machine de sa gamme, frise de sa vie, ce qu'il reste à faire, dates clés ; la fiche de lancement de fab est rappelée 2 semaines avant l'arrivée." },
+      { t: "Accueil", d: "Nouveau cadran « Objectifs de la semaine » : le chef d'atelier les écrit et les coche, ils passent sur l'écran atelier." },
+      { t: "Menu", d: "Écran atelier, clair / sombre, Apparence et épingle en une rangée d'icônes en bas du menu." },
+    ],
+  },
+  {
     id: "2026-11-v540",
     date: "2026-11-24",
     title: "V540 : Turbines en pastilles, pôles et tri des personnes, Finance, une vidéo par rôle",
