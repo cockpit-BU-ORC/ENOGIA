@@ -123,12 +123,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V536** : fiche projet — **rail des jalons** (`Rail`) à la place de la frise, **Historique** en fil des semaines (lecture seule, retards à droite), modification des blocs sur place, fenêtre de la semaine en deux colonnes.
 - **V535** : rapport CdP avec **aperçu** et textes nettoyés (`safeDeck`) ; bannière « Remplir la semaine » et fenêtre pleine hauteur ; Historique sans formulaires ; **liste de colisage** du CdP ORC en Excel (`ColisageDialog`), Bilan retiré ; **documents pré-MES / MES** dans le passeport (`MesDocs`) ; 4 maquettes en attente.
 - **V534** : **fiche projet multi-ORC** (point commun, `scope` par élément, `pointSolo`), onglets Point / Historique / Fiche projet (lecture + « Modifier »), **page 1 du rapport CdP** = le point (`weekSlide`, annexes à cocher) ; **CR turbines** de la semaine (`turbineCr.js`, photos `crSnaps`).
 - **V533** : **turbines** — allocation en retard hachurée rouge / bleu, urgence en couleur (rouge, orange ≤ 30 j, vert), besoin complet et prêt non compté en retard, filtre 20 / 100 kW ; **icône** flamme blanche.
 - **V532** : **fiche projet compacte** (maquette v530) — en-tête unique avec les 5 voyants et le départ, onglets Synthèse / Historique / Projet, « ce qui a bougé depuis S-1 » calculé, modules repliables et masquables (`enogia_fiche_mods`).
 - **V531** : **livrables** demandés par projet (PJ482 = toutes ses machines, option une seule), nom du projet, sans « pour qui », détail en pop-up ; **semaine en pop-up** avec **voyants** (ex-feux) Bon / Vigilance / À risque et commentaire à chaque changement.
-- **V530** : **icône** = flamme ENOGIA sur bleu nuit (+ pastille de la cloche) ; maquette v530 de la fiche projet compacte en attente du « go ».
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

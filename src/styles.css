@@ -1473,3 +1473,7 @@ textarea.lfb-in { min-height: 72px; }
 
 /* v535 : fenêtre du rapport, une colonne sur petit écran */
 @media (max-width: 860px){.enogia-cdp-grid{grid-template-columns:1fr !important}}
+
+/* v536 : remplissage du rail des jalons */
+@keyframes enogiaRail{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (max-width: 900px){.enogia-wkfeed{grid-template-columns:70px minmax(0,1fr) !important}.enogia-wkfeed>div:last-child{grid-column:2}}

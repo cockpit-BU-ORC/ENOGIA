@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v536",
+    date: "2026-11-24",
+    title: "V536 : Fiche projet : rail des jalons, Historique en fil des semaines, modification sur place",
+    items: [
+      { t: "Fiches projet", d: "Le Point montre les jalons sur un rail (commande → livraison) : date prévue, date initiale, écart et l'étape en cours ; pour un projet à plusieurs machines, les mêmes jalons machine par machine." },
+      { t: "Fiches projet", d: "L'Historique se lit : le fil des semaines (voyants, mot, décisions, voyants qui ont changé, actions faites et ajoutées), l'évolution, les retards et ce qui a été clos." },
+      { t: "Fiches projet", d: "Dans Fiche projet, « Modifier » ouvre le bloc en tête, encadré, avec « Fermer »." },
+      { t: "Fiches projet", d: "La fenêtre de la semaine met à gauche ce qui a bougé et les voyants, à droite le mot, les actions, les risques et la décision." },
+    ],
+  },
+  {
     id: "2026-11-v535",
     date: "2026-11-24",
     title: "V535 : Rapport avec aperçu, liste de colisage du CdP, documents MES, semaine plus visible",

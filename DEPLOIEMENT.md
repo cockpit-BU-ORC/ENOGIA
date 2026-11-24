@@ -4535,3 +4535,13 @@ Demandé : « le rapport PowerPoint ne s'ouvre pas après téléchargement, util
 - Maquettes (non codées) : `v535-fiche-projet.html` (une vue par onglet, rail de jalons, Historique en lecture, bloc ouvert en édition, fenêtre pleine hauteur), `v535-gantt-calendrier.html` (audit + 2 pistes chacun), `v535-fiche-pj-roles.html` (CdP ORC, CdP EPC et autres, responsable atelier), `v535-widgets.html` (carte en visite automatique, transport dessiné et animé, animations).
 - Aucune nouvelle clé `localStorage`. 423 tests.
 - Fichiers : src/reports/cdpPptx.js, src/reports/cdpWeek.test.js, src/components/CdpReport.js, src/components/WeeklyPoint.js, src/components/ManagerFiche.js, src/components/ColisageDialog.js, src/components/RowDetail.js, src/components/MesDocs.js, src/components/PassportBook.js, src/components/TurbinesHub.js, src/styles.css.
+
+## V536 — Fiche projet : rail des jalons, Historique en fil des semaines, modification sur place
+
+Demandé : « Toutes, reco incluse » (maquette `v535-fiche-projet.html`).
+
+- `WeeklyPoint.js` : `Rail` (8 jalons : commande T0, arrivée, début prod., tests, fin des tests, départ, MaD contractuelle avec marge, livraison contractuelle ; prévu / initial / écart ; le jalon en cours suit le dernier jalon passé ; tableau par machine pour un projet multi-ORC) à la place de la frise ; `FicheHistory` réécrite (fil des semaines lu depuis `weeks`, voyants changés avec leur commentaire, actions faites / ajoutées dans la semaine, évolution, colonne de droite `aside` + « Actions et risques clos » sur 30 jours) ; fenêtre de la semaine : colonne gauche (déjà à jour + voyants) collée, colonne droite (mot, actions, risques, décision).
+- `ManagerFiche.js` : les retards passent dans la colonne de droite de l'Historique ; dans Fiche projet le bloc modifié s'ouvre en tête avec un liseré et « Fermer », la carte lue correspondante se masque ; « Équipe et client » ouvre l'éditeur des chefs.
+- `styles.css` : `enogiaRail` (remplissage du rail), fil des semaines sur petit écran.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/WeeklyPoint.js, src/components/ManagerFiche.js, src/styles.css.

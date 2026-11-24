@@ -66,8 +66,6 @@ function Frame({title,sub,right,children,style,id}){
     {children}
   </section>);
 }
-// v347 : bloc de « Cette semaine » (fond de zone, sans titre de zone)
-const Blk=({children})=><div style={{background:T.surface,borderRadius:12,padding:D.mode==="compact"?"8px 10px":"10px 12px",minWidth:0,display:"flex",flexDirection:"column",gap:8}}>{children}</div>;
 // v146.29 : une zone = plusieurs colonnes verticales côte à côte (3 ou 4 sections), qui s'empilent sur écran étroit
 // v274 (demandé : « des cadrans disproportionnés et beaucoup de blancs ») : colonnes qui se remplissent (multicolonne, type maçonnerie) —
 // chaque bloc garde sa hauteur naturelle et se range sous le précédent, plus de ligne à la hauteur du bloc le plus haut.
@@ -615,7 +613,7 @@ function ChefOverview({name,rows,pvOf,onPick,onClose,summary}){
 function FicheRead({r,meta,proj,kind,certifs,editBlk,setEditBlk,onSolo,onPick}){
   const cd=contractDatesOf(meta),base=ficheBase(meta),pen=meta.penalite||null,pays=paiementsOf(meta,r.pj).filter(p=>!p.epc),cert=(Array.isArray(meta.certifs)?meta.certifs:[]).map(id=>((certifs||[]).find(c=>c.id===id)||{name:id}).name);
   const fdl=v=>v?fmt(new Date(v)):"—",kv=(l,v)=>[<span key={l+"l"} style={{color:T.ink500}}>{l}</span>,<b key={l+"v"} style={{fontWeight:500,color:T.ink900,minWidth:0}}>{v==null||v===""?"—":v}</b>];
-  const box=(id,title,rows)=><section style={{background:T.card,borderRadius:20,boxShadow:T.shadowCard,padding:"14px 16px",display:"flex",flexDirection:"column",gap:10,minWidth:0}}>
+  const box=(id,title,rows)=>editBlk===id?null:<section style={{background:T.card,borderRadius:20,boxShadow:T.shadowCard,padding:"14px 16px",display:"flex",flexDirection:"column",gap:10,minWidth:0}}>
     <h3 style={{margin:0,fontSize:14,fontWeight:600,display:"flex",alignItems:"baseline",gap:8}}>{title}<span style={{flex:1}}/>{setEditBlk&&<button type="button" aria-expanded={editBlk===id} onClick={()=>setEditBlk(editBlk===id?null:id)} style={{border:"none",background:"transparent",color:T.accentInk,fontWeight:600,fontSize:FZ.sm,cursor:"pointer",minHeight:24,fontFamily:T.font,padding:0}}>{editBlk===id?"Fermer":"Modifier"}</button>}</h3>
     <div style={{display:"grid",gridTemplateColumns:"140px minmax(0,1fr)",gap:"6px 12px",fontSize:FZ.sm}}>{rows.flatMap(([l,v])=>kv(l,v))}</div></section>;
   return(<div style={{display:"flex",flexDirection:"column",gap:12}}>
@@ -628,7 +626,6 @@ function FicheRead({r,meta,proj,kind,certifs,editBlk,setEditBlk,onSolo,onPick}){
       {box("machine","Machine",[["Gamme",r.gamme],["N° de série",meta.numSerie],["Turbine",meta.turbCfg||null],["Roue · injecteur",[meta.turbRoue,meta.turbInj].filter(Boolean).join(" · ")||null],["Demandes FAT",meta.fatAsks&&meta.fatAsks.length?meta.fatAsks.length+" demande(s)":"aucune"]])}
       {proj&&proj.all.length>1?<MachinesTable proj={proj} r={r} onPick={onPick} onSolo={onSolo}/>:<div/>}
     </div>
-    {editBlk&&<span style={{fontSize:FZ.xs,color:T.ink500}}>Modification ouverte ci-dessous · « Fermer » la replie</span>}
   </div>);
 }
 function FicheTabs({r,zones,zone,setZone,saved,worst,onUndo}){
@@ -935,12 +932,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         {/* v347 (maquette v346 validée) : « Cette semaine » = tout ce qu'on remplit au point hebdo ; à gauche ce qu'on écrit, à droite le contexte.
             Grille fixe : un bloc qui grandit ne fait plus changer les autres de colonne. */}
         {zone==="point"&&proj&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} livrables={livDoc} proj={proj} canEdit={!!savePjMetaOverride} onFill={f=>setWeekOpen(f||true)} onPick={pj=>{setProjView(false);if(pj!==r.pj)pick(pj);}}/>}
-        {zone==="suivi"&&<FicheHistory r={r} meta={meta} kpi={kpi} livrables={livDoc}/>}
-        {zone==="suivi"&&<section data-fiche-zone="week" aria-labelledby="fiche-week-h" className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:D.mode==="compact"?8:12,alignItems:"start"}}>
-        <h2 id="fiche-week-h" className="enogia-sr">Actions, risques et retards</h2>
-        <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>
-          {savePjMetaOverride&&<Blk>
-        {/* ── Retards ── */}
+        {zone==="suivi"&&<FicheHistory r={r} meta={meta} kpi={kpi} livrables={livDoc} aside={savePjMetaOverride?<div style={{background:T.card,borderRadius:20,boxShadow:T.shadowCard,padding:"14px 16px",minWidth:0}}>
             <Section title={"Retards"+(pjDelays.length?" ("+pjDelays.length+")":"")} right={totalDelayDays>0&&<span style={{fontSize:FZ.xs,fontWeight:500,color:T.red500,background:T.red100,borderRadius:8,padding:"2px 8px"}}>{totalDelayDays} j</span>}>
             <Section>
               {addDelayAllocationMulti&&!delayForm&&<button type="button" onClick={()=>setDelayForm(true)} style={{...btn("sec","sm"),alignSelf:"flex-start",marginBottom:8}}>＋ Déclarer un retard</button>}
@@ -964,15 +956,11 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
               </>}
             </Section>
             </Section>
-
-          </Blk>}
-        </div>
-        </section>}
+        </div>:null}/>}
         {/* v275 (demandé : « trop de zones sans information ; pour Planning, la frise à droite ») : à gauche le contrat, à droite la frise
             des jalons et la dernière mise à jour ; dessous, sur toute la largeur, les dates de fin et de livraison */}
         {zone==="projet"&&savePjMetaOverride&&todo.length>0&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",fontSize:FZ.sm,color:T.amber600,background:T.amber100,borderRadius:12,padding:"8px 12px"}}><b style={{fontWeight:600}}>À compléter</b>{todo.map(([,t])=><span key={t}>· {t}</span>)}</div>}
-        {zone==="projet"&&<FicheRead r={r} meta={meta} proj={proj} kind={kind} certifs={certifs} editBlk={editBlk} setEditBlk={savePjMetaOverride?setEditBlk:null} onSolo={savePjMetaOverride?setSolo:null} onPick={pj=>{setProjView(false);if(pj!==r.pj)pick(pj);}}/>}
-        {zone==="projet"&&editBlk==="contrat"&&<Frame id="planning" title="Contrat et dates" sub="Contrat, dates de fin et de livraison, jalons">
+        {zone==="projet"&&editBlk==="contrat"&&<Frame id="planning" style={{boxShadow:"0 0 0 2px "+T.accentInk+", "+T.shadowCard}} right={<button type="button" onClick={()=>setEditBlk(null)} style={btn("sec","sm")}>Fermer</button>} title="Contrat et dates" sub="Contrat, dates de fin et de livraison, jalons">
         <div className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.3fr) minmax(300px,1fr)",gap:16,alignItems:"start"}}>
           <div style={{minWidth:0}}>
             {savePjMetaOverride?<ContratSection r={r} meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onNote={saveNote}/>:null}
@@ -987,7 +975,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         {savePjMetaOverride&&<Section title="Dates de fin et de livraison" right={<span style={{fontSize:FZ.xs,color:T.ink500}}>contractuelle · prévisionnelle · effectuée</span>}><DatesTable r={r} meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)}/></Section>}
         </Frame>}
         {/* ── Finance : prix de la fiche, pénalités, composants et paiements ── */}
-        {savePjMetaOverride&&zone==="projet"&&editBlk==="finance"&&<Frame id="finance" title="Finance" sub="Prix de la fiche, pénalités, composants et paiements">
+        {savePjMetaOverride&&zone==="projet"&&editBlk==="finance"&&<Frame id="finance" style={{boxShadow:"0 0 0 2px "+T.accentInk+", "+T.shadowCard}} right={<button type="button" onClick={()=>setEditBlk(null)} style={btn("sec","sm")}>Fermer</button>} title="Finance" sub="Prix de la fiche, pénalités, composants et paiements">
         <Cols min={260}>
 <Col>
         {savePjMetaMulti?<FicheContratPanel key={"p"+r.pj} part="contrat" r={r} meta={meta} rows={data} getMeta={getPjMeta} today={today} save={f=>savePjMetaOverride(r.pj,f)} saveMulti={savePjMetaMulti}/>:null}
@@ -1005,7 +993,8 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         </Cols>
         </Frame>}
         {/* v277 (audit apple-design) : Finance sur toute la largeur (3 colonnes) ; Machine à côté de Suivi, de hauteur voisine */}
-        {zone==="projet"&&(editBlk==="machine"||editBlk==="equipe")&&<Frame id="machine" title="Machine" sub="Numéro de série, certification, tests, turbine">
+        {zone==="projet"&&editBlk==="equipe"&&savePjMetaOverride&&<Frame id="equipe" style={{boxShadow:"0 0 0 2px "+T.accentInk+", "+T.shadowCard}} right={<button type="button" onClick={()=>setEditBlk(null)} style={btn("sec","sm")}>Fermer</button>} title="Équipe et client" sub="Chefs de projet, EPC"><ChefsEpcEditor meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onCancel={()=>setEditBlk(null)}/></Frame>}
+        {zone==="projet"&&editBlk==="machine"&&<Frame id="machine" style={{boxShadow:"0 0 0 2px "+T.accentInk+", "+T.shadowCard}} right={<button type="button" onClick={()=>setEditBlk(null)} style={btn("sec","sm")}>Fermer</button>} title="Machine" sub="Numéro de série, certification, tests, turbine">
           <div style={{display:"flex",alignItems:"center",gap:14,flexWrap:"wrap",fontSize:FZ.xs,color:T.ink500}}>
             <span style={{display:"inline-flex",alignItems:"center",gap:6}}>S/N <SerieTag pj={r.pj} size={12} style={{padding:"1px 8px",lineHeight:"18px",borderRadius:8}}/></span>
             <span style={{display:"inline-flex",alignItems:"center",gap:6}}><CertifTag r={r} meta={meta} rows={data} getMeta={getPjMeta} save={savePjMetaOverride&&savePjMetaMulti?(f=>savePjMetaOverride(r.pj,f)):null} saveMulti={savePjMetaMulti} certifs={certifs||[]} setCertifs={setCertifs||(async()=>false)}/></span>
@@ -1014,6 +1003,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
           {savePjMetaOverride&&<TurbineSection r={r} meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)}/>}
           {savePjMetaOverride&&<FatAsksSection meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)}/>}
         </Frame>}
+        {zone==="projet"&&<FicheRead r={r} meta={meta} proj={proj} kind={kind} certifs={certifs} editBlk={editBlk} setEditBlk={savePjMetaOverride?setEditBlk:null} onSolo={savePjMetaOverride?setSolo:null} onPick={pj=>{setProjView(false);if(pj!==r.pj)pick(pj);}}/>}
         </div>
         </div>
       </div>}

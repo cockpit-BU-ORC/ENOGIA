@@ -1648,4 +1648,7 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Documents pré-MES et MES : envoyé, reçu signé, emplacement."],
     ["Fiches projet", "Semaine plus visible, fenêtre pleine hauteur, Historique sans formulaires."],
   ] },
+  { v: "536", t: "Fiche projet : rail des jalons, Historique en fil des semaines, modification sur place", items: [
+    ["Fiches projet", "Rail des jalons, Historique en fil des semaines, modification sur place."],
+  ] },
 ];
