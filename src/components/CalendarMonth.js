@@ -143,3 +143,32 @@ export function CalendarMonth({ data, month, closurePeriods, productionExclusion
     </div>
   </div>;
 }
+
+// v545 (maquette v535-gantt-calendrier.html, Calendrier B recommandé pour le jour : « je ne vois pas d'amélioration sur semaines et jours ») :
+// agenda de 4 semaines à partir de `from` — par jour, le nombre de PJ en production (petite jauge) puis les événements (arrivée, début des
+// tests, fin de production, départ, visites) ; les jours ouvrés sans événement se regroupent sur une ligne ; le week-end n'apparaît que s'il a
+// un événement.
+const DOW = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+export function CalendarAgenda({ data, from, closurePeriods, productionExclusions, onSelectPj }) {
+  const rows = useMemo(() => { const m = new Map(); (data || []).forEach(r => { if (r && r.pj && !m.has(r.pj)) m.set(r.pj, r); }); return [...m.values()]; }, [data]);
+  const todayK = toLocalISO(new Date());
+  const days = useMemo(() => { const out = []; for (let i = 0; i < 28; i++) { const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i), closed = isClosedDay(closurePeriods, toLocalISO(d));
+    const ev = dayEvents(rows, d, productionExclusions, closed), we = d.getDay() === 0 || d.getDay() === 6;
+    out.push({ d, k: toLocalISO(d), we, closed, prod: ev.filter(e => e.kind === "Production").length, events: ev.filter(e => !e.quiet) }); } return out; }, [rows, from, closurePeriods, productionExclusions]);
+  const maxP = Math.max(1, ...days.map(x => x.prod));
+  const blocks = []; days.forEach(x => { if (x.events.length) { blocks.push({ day: x }); return; } if (x.we) return; const last = blocks[blocks.length - 1];
+    if (last && last.quiet) last.quiet.push(x); else blocks.push({ quiet: [x] }); });
+  const fdS = d => DOW[d.getDay()] + " " + d.getDate() + (d.getDate() === 1 || d === days[0].d ? " " + d.toLocaleDateString("fr-FR", { month: "short" }) : "");
+  const gauge = n => <span title={n + " PJ en production"} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZF.xs, color: T.ink500, fontVariantNumeric: "tabular-nums", minWidth: 110 }}>
+    <span aria-hidden="true" style={{ width: 60, height: 6, borderRadius: 3, background: T.surfaceAlt, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: (n / maxP * 100) + "%", background: stagePalette()["Production"].c }} /></span>{n} en prod.</span>;
+  return <div role="list" aria-label="Agenda des 4 semaines" style={{ display: "flex", flexDirection: "column", gap: 6, padding: "8px 2px" }}>
+    {blocks.map((b, i) => b.quiet
+      ? <div key={"q" + i} role="listitem" style={{ display: "flex", alignItems: "center", gap: 12, padding: "6px 14px", borderRadius: 12, color: T.ink500, fontSize: FZF.sm, background: "transparent" }}>
+          <span style={{ minWidth: 150 }}>{b.quiet.length > 1 ? fdS(b.quiet[0].d) + " → " + fdS(b.quiet[b.quiet.length - 1].d) : fdS(b.quiet[0].d)}{b.quiet.some(x => x.k === todayK) ? " · aujourd'hui" : ""}</span>
+          <span style={{ flex: 1 }}>{b.quiet.every(x => x.closed) ? "atelier fermé" : "aucun événement"}</span>{gauge(Math.max(...b.quiet.map(x => x.prod)))}</div>
+      : <div key={b.day.k} role="listitem" style={{ display: "grid", gridTemplateColumns: "150px minmax(0,1fr) auto", gap: 12, alignItems: "start", padding: "10px 14px", borderRadius: 16, background: T.card, boxShadow: b.day.k === todayK ? "inset 3px 0 0 " + T.red500 + ", " + T.shadowCard : T.shadowCard }}>
+          <div><b style={{ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 600, color: b.day.k === todayK ? T.red600 : T.ink900 }}>{fdS(b.day.d)}</b>{b.day.k === todayK && <div style={{ fontSize: FZF.xs, color: T.red600 }}>aujourd'hui</div>}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 6 }}>{b.day.events.map((ev, j) => <Plate key={ev.pj + ev.kind + j} ev={ev} onOpen={onSelectPj || (() => {})} />)}</div>
+          {gauge(b.day.prod)}</div>)}
+  </div>;
+}

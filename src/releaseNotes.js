@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v545",
+    date: "2026-11-24",
+    title: "V545 : Gantt au jour près, calendrier en agenda, Passeport en fenêtres centrales, SKID ORC à livrer, corrections",
+    items: [
+      { t: "Calendrier", d: "Nouvelle vue Agenda : les événements des 4 semaines jour par jour, avec le nombre de machines en production ; le Gantt gagne un zoom Mois au jour près." },
+      { t: "Passeport ORC", d: "La page 1 s'appelle Synthèse ; les choix (tension, roue…) s'ouvrent au centre de l'écran ; la source de chaque information est écrite en petit." },
+      { t: "Accueil", d: "SKID ORC à faire livrer : la prise en compte replie la ligne en historique ; objectifs de la semaine avec « qui » et plusieurs PJ." },
+    ],
+  },
+  {
     id: "2026-11-v544",
     date: "2026-11-24",
     title: "V544 : Kit « Production atelier » : une page développée par une autre personne, sans risque pour le site",

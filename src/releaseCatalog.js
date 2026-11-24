@@ -1675,4 +1675,7 @@ export const RELEASE_CATALOG = [
   { v: "544", t: "Kit « Production atelier » : une page développée par une autre personne, sans risque pour le site", items: [
     ["Production atelier", "Page Production atelier développée par kit, avec import strict et garde-fous."],
   ] },
+  { v: "545", t: "Gantt au jour près, calendrier en agenda, Passeport en fenêtres centrales, SKID ORC à livrer, corrections", items: [
+    ["Calendrier", "Agenda, zoom Mois du Gantt, jours sans production dans la barre, Passeport (Synthèse, fenêtres centrales, sources courtes), SKID ORC, objectifs, corrections."],
+  ] },
 ];

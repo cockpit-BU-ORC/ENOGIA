@@ -24,6 +24,7 @@ import { SavPage } from "../components/SavPage";
 import { WorkshopScreen } from "../components/WorkshopScreen";
 import { CotechPage } from "../components/CotechPage"; // v542
 import { ProdAtelier } from "../components/ProdAtelier"; // v544
+import { CodirDialog } from "../components/CodirReport"; // v545
 import { safeItem, frozenRows } from "../prodAtelierSafe";
 import { userKey } from "../mentions";
 import { ManagerPanel } from "../components/ManagerPanel";
@@ -262,6 +263,7 @@ export const DEMO_PAGES = [
   { id: "gantt", label: "Gantt", Render: Gantt, expect: ["PJ901"] },
   { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: [] },
   { id: "calmonth", label: "Calendrier · mois", Render: () => <Calendrier mode0="month" />, expect: [] },
+  { id: "calagenda", label: "Calendrier · agenda", Render: () => <Calendrier mode0="agenda" />, expect: [] },
   { id: "comments", label: "Commentaires", Render: Commentaires, expect: ["Papeterie du Nord", "Répondre"] },
   { id: "tests", label: "Tests", Render: Tests, expect: [] },
   { id: "rai-pop", label: "RAI · fenêtre", Render: RaiDemo, expect: ["Identification (S/N)", "Plan d'action"] }, // v520 : la RAI n'est plus dans Tests, elle s'ouvre dans sa fenêtre // v443 : « Ouvrir la RAI » de la page Demandes
@@ -272,6 +274,7 @@ export const DEMO_PAGES = [
   { id: "fiche", label: "Manager · fiche projet", Render: () => <Manager tab0="fiche" />, expect: ["Point de la semaine", "Le mot de la semaine", "Risques et mitigations", "Ce qui a bougé", "Livrables produit", "Fiche projet"] },
   { id: "livrables", label: "Manager · livrables produit", Render: () => <Manager tab0="livrables" />, expect: ["Demander un livrable", "Table d'échange Modbus", "Écart moyen", "2 reports"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
+  { id: "codir", label: "Rapport CODIR", Render: () => <CodirDialog data={DEMO_ROWS} initialData={DEMO_ROWS} comments={DEMO_COMMENTS} delays={[]} progress={DEMO_PROGRESS} onClose={() => notify("Dans le site : ferme le rapport", "info")} />, expect: [] },
   { id: "prodatelier", label: "Production atelier", Render: () => <ProdAtelierDemo />, expect: ["Production atelier", "Tâches"] },
   { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Joint de bride condenseur"] },
   { id: "serie", label: "Passeport ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },

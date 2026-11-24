@@ -26,3 +26,8 @@ export function useAtelierGoals(on = true) {
   return [doc0, saveWeek];
 }
 export const goalsOf = (d, k) => ((d && d.w && d.w[k]) || []).filter(x => x && x.t);
+// v545 (« rajouter qui (équipe ou personne) et pouvoir choisir plusieurs PJ à la fois ») : who (texte libre) et pjs (liste) ;
+// un ancien objectif à un seul PJ (pj) est relu comme pjs = [pj]
+export const pjsOf = g => (Array.isArray(g && g.pjs) ? g.pjs : g && g.pj ? [g.pj] : []).filter(Boolean);
+export const parsePjs = txt => [...new Set(String(txt || "").split(/[\s,;]+/).map(x => x.replace(/^PJ/i, "").trim()).filter(x => /^\d{2,4}(-\d+)?$/.test(x)))];
+export const GOAL_TEAMS = ["Méca", "Élec", "Tests", "Packaging", "Logistique", "Tout l'atelier"];

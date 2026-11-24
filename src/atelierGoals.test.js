@@ -1,7 +1,7 @@
 // v541 : semaine ISO des objectifs de l'atelier
 jest.mock("./firebase", () => ({ db: {} }));
 jest.mock("./components/SharedUI", () => ({ notify: () => {} }));
-import { weekKey, prevWeekKey, goalsOf } from "./atelierGoals";
+import { weekKey, prevWeekKey, goalsOf, pjsOf, parsePjs } from "./atelierGoals";
 
 describe("objectifs de l'atelier (v541)", () => {
   test("semaine ISO, y compris autour du nouvel an", () => {
@@ -14,4 +14,10 @@ describe("objectifs de l'atelier (v541)", () => {
     expect(goalsOf({ w: { "2026-W48": [{ t: "A" }, { t: "" }, null] } }, "2026-W48")).toEqual([{ t: "A" }]);
     expect(goalsOf(undefined, "2026-W48")).toEqual([]);
   });
+});
+
+test("plusieurs PJ par objectif (v545)", () => {
+  expect(parsePjs("512, PJ518 518 461-2 x")).toEqual(["512", "518", "461-2"]);
+  expect(pjsOf({ pj: "512" })).toEqual(["512"]);
+  expect(pjsOf({ pjs: ["1", "2"], pj: "9" })).toEqual(["1", "2"]);
 });

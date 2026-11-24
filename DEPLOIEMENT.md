@@ -4637,3 +4637,22 @@ Demandé : « Fais un kit pour qu'une autre personne avec son propre Claude dév
 - Tests : `src/prodAtelier.test.js` (règles de la page, garde-fous, contrôle de l'import). Galerie : page « Production atelier ».
 - Aucune clé `localStorage`.
 - Fichiers : src/components/ProdAtelier.js, src/prodAtelierSafe.js, src/prodAtelier.test.js, src/useAppData.js, src/appDocs.js, firestore.rules, src/App.js, src/pageBackdrop.js, src/demo/demoPages.js, scripts/prodatelier-kit.js, scripts/prodatelier-import.js, scripts/prodatelier-consignes.md, scripts/prodatelier-marche-a-suivre.md, package.json, .gitignore.
+
+## V545 — Gantt au jour près, calendrier en agenda, Passeport en fenêtres centrales, SKID ORC à livrer, corrections
+
+Demandé : retours du 24/11 (pastille de l'onglet, widgets, Finance, Passeport, Liste, Gantt, Calendrier, fiches projet, CODIR).
+
+- `favicon.js` : toutes les icônes d'onglet retirées puis une neuve posée à chaque changement (Chrome gardait `favicon.ico`) ; pastille de l'application installée (`navigator.setAppBadge`).
+- `CashInTab.js` : sous-titre sans « Cash in » (le titre de la page Cash in avait disparu en V540 ; la bêta n'était peut-être pas redéployée).
+- `ColisageDialog.js` : couche 2100 (au-dessus de la fiche d'un PJ, 2000).
+- `App.js` : bandeau de chiffres (`DashboardSummary`) retiré de la Liste. `TableView.js` : « RAI ! » avec un halo qui revient (`e-rai-alert`, transform / opacity, immobile si « réduire les animations »).
+- Accueil : cadran « SKID ORC à faire livrer à l'atelier » — l'arrivée passée au planning retire la ligne (`livAtelier.js`), la prise en compte replie la ligne en historique avec une coche animée (`e-liv-done`). Objectifs de la semaine : `who` (équipe ou personne, liste proposée) et `pjs` (plusieurs PJ, « 512, 518 ») ; `pjsOf` lit les anciens objectifs à un PJ ; écran atelier mis à jour.
+- `GanttView.js` : jours sans production dessinés dans la barre (à sa hauteur, sous le texte, seulement pendant la production) ; écart sur l'initial en petit texte (rouge au-delà de 10 j) ; zoom « Mois » avec la bande des jours et les week-ends grisés ; « Aujourd'hui » centre le repère dessiné (le calcul tombait à côté au zoom Mois).
+- Calendrier : vue « Agenda » (`CalendarAgenda`, maquette v535 Calendrier B) — 4 semaines, événements par jour, jauge des PJ en production, jours sans événement regroupés ; ‹ › par semaine. Galerie : « Calendrier · agenda ».
+- Passeport : page 1 « Synthèse » (ex-Dossier) ; saisie en fenêtre centrale dans un portail avec pictogramme au trait (`Picto`, `pictoOf`) au lieu de la feuille par le bas ; source = point de couleur + un mot (`SRC_SHORT`), détail en infobulle ; pictogramme en tête de chaque page.
+- Fiche projet : cadre Finance en modification en trois colonnes qui remplissent la largeur (`enogia-fin3`) ; `Cols` / `Col` retirés.
+- CODIR : l'aperçu prend le focus et défile lui-même si la molette ou le clavier ne le font pas. Galerie : « Rapport CODIR ».
+- CoTech : sujets et actions du tableur importés dans la base de production (bouton d'import, à la demande de Gabriel).
+- Maquettes (non versionnées) : `v545-rapports.html` (PowerPoint CdP, PDF CODIR), `v545-pages.html` (configurations des PJ, client / NOBO, carte, fiche multi-ORC).
+- Aucune clé `localStorage`.
+- Fichiers : src/favicon.js, src/components/CashInTab.js, src/components/ColisageDialog.js, src/App.js, src/components/TableView.js, src/styles.css, src/livAtelier.js, src/livAtelier.test.js, src/components/LivAtelierCard.js, src/components/RoleHome.js, src/atelierGoals.js, src/atelierGoals.test.js, src/components/AtelierGoals.js, src/components/WorkshopScreen.js, src/workshopScreen.test.js, src/components/GanttView.js, src/components/CalendarMonth.js, src/components/CalendarView.js, src/components/PassportBook.js, src/components/ManagerFiche.js, src/components/CodirReport.js, src/demo/demoPages.js.

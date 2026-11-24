@@ -21,7 +21,7 @@ export function CashInTab({ authorName, focus, planRows, sub = "table", onSub, c
   // v369 : sous-page « Encaissements » (saisie des paiements reçus par le DAF) à côté du tableau complet
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     {/* v540 (demandé : « changer le nom à l'intérieur de la page pour avoir le même nom », « supprimer le titre dans le tableau ») : le titre de la page = Finance, comme le menu */}
-    <PageHead title="Finance" accent={stageSoft().finProd.solid} sub="Cash in des projets : jalons, encaissements, fiche du lundi" right={onSub ? <Segmented label="Vue de la finance" value={sub} onChange={onSub} options={[["table", "Tableau complet"], ["enc", "Encaissements"], ...(canWeekly ? [["lundi", "Fiche du lundi"]] : [])]} /> : null} />
+    <PageHead title="Finance" accent={stageSoft().finProd.solid} sub="Jalons, encaissements et fiche du lundi" right={onSub ? <Segmented label="Vue de la finance" value={sub} onChange={onSub} options={[["table", "Tableau complet"], ["enc", "Encaissements"], ...(canWeekly ? [["lundi", "Fiche du lundi"]] : [])]} /> : null} />
     {sub === "lundi" && canWeekly ? <CashInWeekly me={me} canEdit={canWeekly} appUrl={window.location.origin + window.location.pathname + "?p=cashin"} /> : sub === "enc" ? <CashInEncaissements authorName={authorName} canEdit={canEdit} /> : <CashInLegacy authorName={authorName} focus={focus} planRows={planRows} />}
   </div>);
 }

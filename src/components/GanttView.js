@@ -90,7 +90,8 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
   // v251 (maquette A « Gantt épuré » de Claude Design, choisie par Gabriel) : en-tête sur deux bandes seulement — le mois en gras,
   // puis la semaine et la date de son lundi sur une seule ligne (« S45 · 2 ») ; l'ancienne bande des jours est fusionnée.
   const MONTH_BAND_H=30, WEEK_NUM_BAND_H=dayW>=12?20:0; // v537 : les semaines n'apparaissent qu'au zoom
-  const HEADER_H=MONTH_BAND_H+WEEK_NUM_BAND_H;
+  const DAY_BAND_H=dayW>=22?20:0; // v545 (« où sont les améliorations jours et semaines ? ») : zoom Mois = une colonne par jour
+  const HEADER_H=MONTH_BAND_H+WEEK_NUM_BAND_H+DAY_BAND_H;
   // Même formule que CalendarView (weekNum) — numéro ISO-like de semaine à partir du 1er janvier.
   const weekNum=d=>{const j=new Date(d.getFullYear(),0,1);return Math.ceil(((d-j)/86400000+j.getDay()+1)/7);};
   const scrollRef=React.useRef(null);
@@ -98,7 +99,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
   // v537 (maquette v535 « Gantt A · couloirs nets ») : zoom par période — la frise visible couvre un trimestre, un semestre ou un an
   const fitDays=n=>{const w=(scrollRef.current?scrollRef.current.clientWidth:1200)-colW;captureAnchor();setDayW(clampZ(w/n));};
   const span=dayW>0&&scrollRef.current?Math.round((scrollRef.current.clientWidth-colW)/dayW):182;
-  const per=span<=120?"q":span<=260?"s":"y";
+  const per=span<=50?"m":span<=120?"q":span<=260?"s":"y";
   const dayOf=d=>Math.round((d-yearStart)/86400000);
   const xOf=d=>dayOf(d)*dayW;
 
@@ -148,13 +149,18 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
 
   const scrollToDay=dIdx=>{
     if(scrollRef.current){
-      const target=centerTarget(dIdx*dayW+dayW/2);
-      scrollRef.current.scrollTo({left:target,behavior:smooth()});
-      if(topScrollRef.current)topScrollRef.current.scrollTo({left:target,behavior:smooth()});
+      const target=centerTarget(dIdx*dayW+dayW/2),far=Math.abs(target-scrollRef.current.scrollLeft)>scrollRef.current.clientWidth*2,bh=far?"auto":smooth(); // v545 : saut direct de loin (le défilement doux était interrompu au zoom Mois)
+      scrollRef.current.scrollTo({left:target,behavior:bh});
+      if(topScrollRef.current)topScrollRef.current.scrollTo({left:target,behavior:bh});
     }
   };
 
-  const scrollTodayRef=useRef(null);scrollTodayRef.current=()=>scrollToDay(dayOf(today));
+  // v545 : « Aujourd'hui » centre le repère tel qu'il est dessiné (au zoom Mois, le calcul par la largeur des jours tombait à côté)
+  const todayMarkRef=useRef(null);
+  const scrollToToday=()=>{const el=scrollRef.current,m=todayMarkRef.current;if(!el||!m){scrollToDay(dayOf(today));return;}
+    const r=m.getBoundingClientRect(),b=el.getBoundingClientRect(),target=Math.max(0,el.scrollLeft+(r.left+r.width/2)-(b.left+colW+(el.clientWidth-colW)/2));
+    el.scrollTo({left:target,behavior:"auto"});if(topScrollRef.current)topScrollRef.current.scrollTo({left:target,behavior:"auto"});};
+  const scrollTodayRef=useRef(null);scrollTodayRef.current=scrollToToday;
   useEffect(()=>{const h=()=>scrollTodayRef.current&&scrollTodayRef.current();window.addEventListener("enogia:today",h);return()=>window.removeEventListener("enogia:today",h);},[]);
 
   // graduations : un repère par début de semaine (lundi)
@@ -194,7 +200,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
     <div className="e-tb" style={{display:"flex",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,alignItems:"center",flexWrap:"wrap",background:T.surface}}>
       <span style={{fontSize:FZF.md,fontWeight:600,color:T.ink700,fontVariantNumeric:"tabular-nums"}}>{multiYear?yearStart.getFullYear()+" – "+yearEnd.getFullYear():yearStart.getFullYear()}</span>
       {/* Plus petite + italique (demandé explicitement) : une note d'usage secondaire, pas un titre. */}
-      <div role="group" aria-label="Période affichée" style={{display:"inline-flex",background:T.surfaceAlt,borderRadius:8,padding:2,gap:2}}>{[["q","Trimestre",91],["s","Semestre",182],["y","Année",365]].map(([k,l,n])=><button key={k} type="button" aria-pressed={per===k} onClick={()=>fitDays(n)} style={{border:"none",borderRadius:7,minHeight:28,padding:"0 12px",cursor:"pointer",fontFamily:T.font,fontSize:FZF.sm,fontWeight:per===k?600:500,background:per===k?T.card:"transparent",color:per===k?T.ink900:T.ink500}}>{l}</button>)}</div>
+      <div role="group" aria-label="Période affichée" style={{display:"inline-flex",background:T.surfaceAlt,borderRadius:8,padding:2,gap:2}}>{[["m","Mois",35],["q","Trimestre",91],["s","Semestre",182],["y","Année",365]].map(([k,l,n])=><button key={k} type="button" aria-pressed={per===k} onClick={()=>fitDays(n)} style={{border:"none",borderRadius:7,minHeight:28,padding:"0 12px",cursor:"pointer",fontFamily:T.font,fontSize:FZF.sm,fontWeight:per===k?600:500,background:per===k?T.card:"transparent",color:per===k?T.ink900:T.ink500}}>{l}</button>)}</div>
       {/* Filtres État + PJ (demandé explicitement : "système de filtre pour enlever certain PJ ou
           certain état") — même état que la liste (App.js), donc filtrer ici filtre aussi la liste. */}
       <div style={{display:"flex",gap:8,marginLeft:"auto",alignItems:"center",flexWrap:"wrap"}}>
@@ -203,7 +209,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
         {allPJs&&<DropFilter label="PJ" options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}
         <button type="button" onClick={()=>setGrouped(!grouped)} aria-pressed={grouped} title="Regrouper les lignes par projet"
           style={chipStyle(grouped)}><NavIcon name="layers" size={15}/>Par projet</button>
-        <button onClick={()=>scrollToDay(dayOf(today))} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Aujourd'hui</button>
+        <button onClick={scrollToToday} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Aujourd'hui</button>
       </div>
     </div>
 
@@ -230,7 +236,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
           return(<div key={ri} className="enogia-lblcell e-hov" data-on={isSel?"1":"0"} {...pressable(()=>setSel(isSel?null:r.pj),{"aria-pressed":isSel})} title={meta.numSerie?"S/N "+meta.numSerie:undefined} style={{height:rowH,boxSizing:"border-box",padding:"3px 14px 3px 16px",display:"flex",flexDirection:"column",justifyContent:"center",gap:1,borderBottom:"1px solid "+T.surfaceAlt,borderLeft:"3px solid "+(isSel?T.teal500:"transparent"),background:isSel?T.surfaceAlt:"transparent",cursor:"pointer",transition:"background var(--e-dur-micro) ease, border-color var(--e-dur-micro) ease","--e-hov-bg":T.surfaceAlt}}>
             {(()=>{const dl=r.drift==null?null:r.drift>10?"late":r.drift>3?"warn":"ok",bg=dl==="late"?T.red100:dl==="warn"?T.amber100:dl==="ok"?T.emerald100:null,fg=dl==="late"?T.red600:dl==="warn"?T.amber600:T.emerald600;
               return <span style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}><PjPlate pj={r.pj}/><span style={{minWidth:0,flex:1}}><b style={{display:"block",fontSize:FZF.sm,fontWeight:600,color:T.ink900,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{meta.nomProjet&&meta.nomProjet!=="—"?meta.nomProjet:r.gamme}</b><small style={{fontSize:FZF.xs,color:T.ink500,whiteSpace:"nowrap"}}>{r.depart?"départ "+fmt(new Date(r.depart)).slice(0,5):"sans date de départ"}</small></span>
-                {bg&&<span title="Écart du départ sur le planning initial" style={{flexShrink:0,height:20,padding:"0 7px",borderRadius:999,display:"inline-flex",alignItems:"center",fontSize:FZF.xs,fontWeight:600,background:bg,color:fg,fontVariantNumeric:"tabular-nums"}}>{r.drift===0?"0 j":(r.drift>0?"+":"−")+Math.abs(r.drift)+" j"}</span>}</span>;})()}
+                {bg&&r.drift!==0&&<span title="Écart du départ sur le planning initial" style={{flexShrink:0,fontSize:11,fontWeight:500,color:dl==="late"?fg:T.ink500,fontVariantNumeric:"tabular-nums"}}>{(r.drift>0?"+":"−")+Math.abs(r.drift)+" j"}</span>}</span>;})()} {/* v545 (« je ne veux pas en gros le retard par rapport à l'initial ») : petit texte, rouge au-delà de 10 j */}
           </div>);
         })}
       </div>
@@ -254,6 +260,8 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
           {WEEK_NUM_BAND_H>0&&weekMarks.map((wm,wi)=>(
             <div key={wi} title={"Semaine "+weekNum(wm)+" — lundi "+fmt(wm)} style={{position:"absolute",left:xOf(wm),top:MONTH_BAND_H,height:WEEK_NUM_BAND_H,width:dayW*7,display:"flex",alignItems:"center",justifyContent:"center",gap:3,fontSize:FZF.xs,whiteSpace:"nowrap",overflow:"hidden",borderLeft:"1px solid "+T.surfaceAlt,fontVariantNumeric:"tabular-nums"}}><b style={{color:T.ink500}}>S{weekNum(wm)}</b>{dayW*7>=46&&<span style={{color:T.ink300}}>· {wm.getDate()}</span>}</div>
           ))}
+          {DAY_BAND_H>0&&weekMarks.flatMap(wm=>[0,1,2,3,4,5,6].map(k=>{const d=new Date(wm.getFullYear(),wm.getMonth(),wm.getDate()+k),we=k>4,isT=d.toDateString()===today.toDateString();
+            return <div key={wm.getTime()+"-"+k} style={{position:"absolute",left:xOf(d),top:MONTH_BAND_H+WEEK_NUM_BAND_H,height:DAY_BAND_H,width:dayW,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap",overflow:"hidden",color:isT?T.red600:we?T.ink300:T.ink500,fontWeight:isT?600:500,background:we?T.surfaceAlt:"transparent"}}>{dayW>=34?["L","M","M","J","V","S","D"][k]+" ":""}{d.getDate()}</div>;}))}
         </div>
 
         {/* lignes de fond + grille */}
@@ -268,6 +276,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
           const isSel=sel===r.pj;
           return(<div key={ri} onClick={()=>setSel(isSel?null:r.pj)} onMouseMove={e=>setTip({r,x:e.clientX,y:e.clientY})} onMouseLeave={()=>setTip(null)} style={{height:rowH,boxSizing:"border-box",position:"relative",borderBottom:"1px solid "+T.surfaceAlt,background:isSel?T.surfaceAlt:"transparent",cursor:"pointer"}}>
             {WEEK_NUM_BAND_H>0&&weekMarks.map((wm,wi)=><div key={wi} style={{position:"absolute",left:xOf(wm),top:0,bottom:0,width:1,background:T.surfaceAlt}}/>)}
+            {DAY_BAND_H>0&&weekMarks.map((wm,wi)=><div key={"we"+wi} aria-hidden="true" style={{position:"absolute",left:xOf(new Date(wm.getFullYear(),wm.getMonth(),wm.getDate()+5)),top:0,bottom:0,width:dayW*2,background:T.surfaceAlt,opacity:.6}}/>)}
             {months.map((ms,mi)=><div key={mi} style={{position:"absolute",left:xOf(ms),top:0,bottom:0,width:1,background:T.line}}/>)}
             {/* v184 (maquette validée, « le Gantt est illisible ») : une barre par machine découpée par étape —
                 production (arrivée → tests), tests (tests → fin prod), fin de prod (fin prod → départ) —, l'écart écrit en clair
@@ -290,15 +299,19 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
                   style={{position:"absolute",left:mb.left,width:mb.width,top:"50%",transform:"translateY(-50%)",marginTop:2,height:18,display:"flex",borderRadius:4,overflow:"hidden",zIndex:1,animationDelay:Math.min(ri,14)*30+"ms",
                     border:prevision?"1.5px dashed "+T.ink300:"none",background:prevision?"transparent":T.ink100,boxSizing:"border-box"}}>
                   {!prevision&&cuts.map(([x,y,col,lab],k)=>{const wpx=(y-x)/total*mb.width,lbl=k===0&&ETAT_META[r.etat]&&!["TESTS","PACKAGING","SHIPPED"].includes(r.etat)?ETAT_META[r.etat].label:lab;
-                    return <div key={k} title={lab} style={{flex:"0 0 "+((y-x)/total*100)+"%",background:col,display:"flex",alignItems:"center",overflow:"hidden"}}>{wpx>=74&&!/^repeating/.test(col)&&<span style={{padding:"0 7px",fontSize:11,fontWeight:600,color:inkOn(col),whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{lbl}</span>}</div>;})}
+                    return <div key={k} title={lab} style={{flex:"0 0 "+((y-x)/total*100)+"%",background:col,display:"flex",alignItems:"center",overflow:"hidden"}}>{wpx>=74&&!/^repeating/.test(col)&&<span style={{position:"relative",zIndex:2,padding:"0 7px",fontSize:11,fontWeight:600,color:inkOn(col),whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{lbl}</span>}</div>;})}
+                  {/* v213 : jours non travaillés (fermeture de l'atelier, ou pas de production pour ce PJ) : la barre est coupée.
+                      v545 (« c'est buggé sur les temps de non production ») : dessinés dans la barre, à sa hauteur, sous le texte, et
+                      seulement entre le début de la production et la fin du packaging */}
+                  {!prevision&&p0&&gapRanges(r.arrivee,r.depart,closurePeriods,(productionExclusions||{})[r.pj]).filter(g=>new Date(g.to+"T12:00:00")>=p0&&new Date(g.from+"T00:00:00")<=(packEnd||end)).map(g=>{
+                    const a=Math.max(xOf(new Date(g.from+"T00:00:00")),xOf(p0)),b=Math.min(xOf(new Date(g.to+"T00:00:00"))+dayW,xOf(packEnd||end));if(b<=a)return null;
+                    return <div key={g.from} title={(g.kind==="closed"?"Atelier fermé":"Pas de production")+" : "+g.from.split("-").reverse().join("/")+(g.to!==g.from?" → "+g.to.split("-").reverse().join("/"):"")}
+                      style={{position:"absolute",left:a-mb.left,width:Math.max(2,b-a),top:0,bottom:0,zIndex:1,background:T.surface,backgroundImage:"repeating-linear-gradient(135deg,"+T.ink300+" 0 1.5px,transparent 1.5px 5px)",opacity:.85}}/>;})}
                 </div>
                 {/* v537 : le planning initial en pointillé fin au-dessus de la barre (arrivée → départ initial) */}
                 {r.drift!=null&&dep&&arr&&(()=>{const iD=new Date(dep.getTime()-r.drift*864e5),x0=xOf(arr),x1=xOf(iD);return x1>x0?<div aria-hidden="true" title={"Départ initial le "+fmt(iD)} style={{position:"absolute",left:x0,width:x1-x0,top:9,height:0,borderTop:"3px dotted "+T.ink300}}/>:null;})()}
                 {dg(dep,S.depart?S.depart.solid:S.finProd.solid,"Départ le "+fmt(dep)+(early?" : avant la fin des tests / du packaging ("+fmt(end)+")":""),early)}
                 {dep&&<span style={{position:"absolute",left:xOf(dep)+10,top:"50%",marginTop:-3,fontSize:11,fontWeight:600,color:r.drift>3?T.red600:T.ink700,whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}>{fmt(dep).slice(0,5)}</span>}
-                {/* v213 : jours non travaillés (fermeture de l'atelier, ou pas de production pour ce PJ) : la barre est coupée */}
-                {!prevision&&gapRanges(r.arrivee,r.depart,closurePeriods,(productionExclusions||{})[r.pj]).filter(g=>g.kind==="closed"||(fin?new Date(g.to+"T12:00:00")<=fin:true)).map(g=>{const x0=xOf(new Date(g.from+"T00:00:00")),x1=xOf(new Date(g.to+"T00:00:00"))+dayW;return <div key={g.from} title={(g.kind==="closed"?"Atelier fermé":"Pas de production")+" : "+g.from.split("-").reverse().join("/")+(g.to!==g.from?" → "+g.to.split("-").reverse().join("/"):"")}
-                  style={{position:"absolute",left:x0,width:Math.max(2,x1-x0),top:"50%",transform:"translateY(-50%)",marginTop:-4,height:22,zIndex:2,background:T.surface,backgroundImage:"repeating-linear-gradient(135deg,"+T.line+" 0 2px,transparent 2px 5px)",borderLeft:"1px solid "+T.line,borderRight:"1px solid "+T.line,boxSizing:"border-box"}}/>;})}
                 {prevision&&<span style={{position:"absolute",left:mb.left+mb.width+8,top:"50%",transform:"translateY(-50%)",marginTop:-4,zIndex:4,whiteSpace:"nowrap",fontSize:FZF.xs,fontWeight:500,padding:"1px 8px",borderRadius:999,fontVariantNumeric:"tabular-nums",
                   background:prevision?"transparent":pill?pill.bg:"transparent",color:prevision?T.ink500:pill?pill.fg:T.ink500}}>{prevision?"dates prévisionnelles":txt}</span>} {/* v527 (« enlever les jours vs l'initial dans le Gantt ») : plus d'écart ni de losange de l'initial au bout des barres */}
               </>;})()}
@@ -309,7 +322,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
             sûr qu'elle descend exactement jusqu'à la dernière ligne quel que soit le nombre de PJ. */}
         <div style={{position:"absolute",left:xOf(today)-1,top:HEADER_H,height:ganttH-HEADER_H,width:2,background:T.red500,opacity:.6,zIndex:3,pointerEvents:"none"}}/>
         {/* v142 : repère « aujourd'hui » net : trait plein + pastille datée posée sur le bord de l'en-tête. */}
-        <div style={{position:"absolute",left:xOf(today),top:HEADER_H-10,transform:"translateX(-50%)",zIndex:9,pointerEvents:"none",background:T.redFill,color:T.onFill,fontSize:FZF.xs,fontWeight:600,padding:"1px 7px",borderRadius:6,whiteSpace:"nowrap",boxShadow:T.shadowFlat}}>auj. {fmt(today).slice(0,5)}</div>
+        <div ref={todayMarkRef} style={{position:"absolute",left:xOf(today),top:HEADER_H-10,transform:"translateX(-50%)",zIndex:9,pointerEvents:"none",background:T.redFill,color:T.onFill,fontSize:FZF.xs,fontWeight:600,padding:"1px 7px",borderRadius:6,whiteSpace:"nowrap",boxShadow:T.shadowFlat}}>auj. {fmt(today).slice(0,5)}</div>
       </div>
       {/* Marge de fin : sans elle, « aujourd'hui » ne peut pas être centré quand il est proche de la fin de la plage. */}
       <div style={{width:endPad,height:1,flexShrink:0}}/>

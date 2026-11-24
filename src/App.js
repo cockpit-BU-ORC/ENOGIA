@@ -49,7 +49,7 @@ import { TableView } from "./components/TableView";
 import { ManagerPalette } from "./components/ManagerNav";
 import { LoginScreen } from "./components/LoginScreen";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB, SITE_TITLE } from "./siteName";
-import { DashboardSummary } from "./components/DashboardSummary";
+
 import { normalizeEtat, buildProgress } from "./prodStages";
 import { useUnseenReleases, mergeReleases } from "./releaseSeen"; // v324 : textes des Nouveautés chargés à la demande
 import { ChangesPopup, ChangesBadge, useUnseenChanges, useChangeMarks, ChangeMarksContext } from "./components/ChangesNotice";
@@ -88,7 +88,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-24-v544-kit-production-atelier";
+const APP_BUILD_VERSION = "2026-11-24-v545-corrections-gantt-agenda-passeport";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1251,7 +1251,7 @@ export default function App(){
   const pagesFor=view=>(<>
             {view==="inbox"&&<Navigate0 go={()=>setView("home")}/>}{/* v324 : plus de page « À traiter » (la cloche ouvre le pop-up) */}
             {view==="home"&&<HomeView demandes={comOk?demInbox:null} savDoc={canSav?savDoc:null} savDem={canSav?demDoc:null} achatsDoc={canAchats?achatsDoc:null} achatsApi={canAchats&&achEdit?achatsApi:null} changeLog={changeLog} parcPjs={Object.keys((savDoc&&savDoc.parc)||{})} transports={transportsDoc} produit={produitDoc} pinOk={pinOk} testsDoc={canSeeTests?testsView:null} data={dataWithOverrides} comments={comments} myEmail={currentUser&&currentUser.email} myName={authorName} people={peopleAll} unseenChanges={unseenChanges} lastImport={lastImport} onOpenPj={setCalSel} onGo={setView} profiles={profiles} owner={isOwner} cash={canCash} turbineDoc={turbineDoc} onOpenCash={canCash?(s=>{if(s==="enc")setCashSub("enc");setView("cashin");}):null} prodDoc={prodDoc} canProdTurb={canProdTurb} productionExclusions={productionExclusions} plan={planDoc&&planDoc.plan} closurePeriods={closurePeriods} saveHomeLayout={isOwner?saveHomeLayout:null}/>}
-            {view==="table"&&<DashboardSummary data={filtered} allData={dataWithOverrides} progress={progressEff} changeLog={changeLog} onOpenChanges={()=>setView("changes")}/>}
+            {/* v545 (demandé : « enlever » le bandeau de chiffres de la Liste) : DashboardSummary retiré de la Liste */}
             {view==="table"&&<TableView data={filtered} progress={progressEff} df={df} setDf={setDf} onSetDepart={onSetDepart} setEtatFor={setEtatFor} setClientPresenceFor={setClientPresenceFor}
               selEtats={selEtats} setSelEtats={setSelEtats}
               selGammes={selGammes} setSelGammes={setSelGammes}

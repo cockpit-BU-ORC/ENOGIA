@@ -1544,3 +1544,27 @@ textarea.lfb-in { min-height: 72px; }
 @media (prefers-reduced-motion: reduce) { .pb-ms[data-st="now"] .pb-ms-dot, .pb-hero-r img { animation: none; } }
 @media (max-width: 1000px) { .pb-hero, .pb-dos2-cols { grid-template-columns: minmax(0, 1fr); } .pb-hero-r img { max-height: 160px; } .pb-frise { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; } .pb-frise-rail { display: none; } .pb-hero-facts { grid-template-columns: repeat(2, minmax(0, auto)); } }
 @media (max-height: 860px) and (min-width: 1001px) { .pb-hero-l { padding: 12px 18px; } .pb-hero-h { font-size: 28px; } .pb-hero-r img { max-height: 140px; } .pb-hero-facts dd { font-size: 17px; } }
+
+/* v545 : « RAI ! » de la Liste — un halo à la couleur du repère qui revient toutes les 2,4 s (transform / opacity), immobile si « réduire les animations » */
+.e-rai-alert { position: relative; }
+.e-rai-alert::after { content: ""; position: absolute; inset: -1px; border-radius: 5px; box-shadow: 0 0 0 2px currentColor; opacity: 0; pointer-events: none; animation: eRaiHalo 2.4s ease-out infinite; }
+@keyframes eRaiHalo { 0% { transform: scale(1); opacity: .55; } 60% { transform: scale(1.35, 1.7); opacity: 0; } 100% { transform: scale(1.35, 1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .e-rai-alert::after { animation: none; } }
+/* v545 : skid pris en compte — la ligne arrive repliée, la coche apparaît (transform / opacity, 300 ms) */
+.e-liv-done.is-new { animation: eLivIn var(--e-dur-slow, 300ms) cubic-bezier(.16, 1, .3, 1) both; }
+.e-liv-done.is-new .e-liv-check { animation: eLivCheck 300ms cubic-bezier(.34, 1.56, .64, 1) 120ms both; }
+@keyframes eLivIn { from { opacity: 0; transform: translateY(-10px) scaleY(1.6); } to { opacity: 1; transform: none; } }
+@keyframes eLivCheck { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .e-liv-done.is-new, .e-liv-done.is-new .e-liv-check { animation: none; } }
+
+/* v545 : saisie du passeport en fenêtre centrale, sources discrètes, pictogrammes au trait */
+.pb-veil2 { position: fixed; inset: 0; z-index: 2200; background: rgba(8, 12, 28, .34); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pb-sheet2 { width: min(480px, 100%); max-height: 86dvh; overflow: auto; box-sizing: border-box; background: var(--pp-card); color: var(--pp-ink); border-radius: 20px; box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); padding: 18px 20px 20px; font-family: var(--pp-font); }
+.pb-sheet2 h4 { margin: 0; font-family: "Funnel Display", Satoshi, sans-serif; font-size: 20px; font-weight: 600; }
+.pb-picto { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--pp-warnbg); color: var(--pp-warn); }
+.pb-x { all: unset; position: relative; cursor: pointer; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 22px; color: var(--pp-ink5); }
+.pb-x:hover { background: var(--pp-alt); } .pb-x:focus-visible { outline: 2px solid var(--pp-acc); outline-offset: 2px; }
+.pb-src { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: var(--pp-ink5); margin-left: 8px; white-space: nowrap; }
+.pb-src i { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
+.pb-apicto { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--pp-alt); color: var(--pp-ink7); margin-bottom: 10px; }
+@media (max-width: 1100px) { .enogia-fin3 { grid-template-columns: minmax(0,1fr) !important; } }

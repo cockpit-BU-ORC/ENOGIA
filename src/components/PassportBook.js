@@ -40,27 +40,34 @@ function Row({ k, v, src, srcK, bad, warn, onEdit, onGo }) {
   const act = onEdit || onGo;
   return <button type="button" className="pb-row" data-ro={act ? undefined : "1"} onClick={act || undefined} tabIndex={act ? 0 : -1}
     aria-label={k + " : " + (has(v) ? v : "à renseigner") + (onEdit ? ". Modifier" : onGo ? ". Ouvrir" : "")}>
-    <span className="pb-k">{k}{src && <small><Src k={srcK}>{src}</Src></small>}</span>
+    <span className="pb-k">{k}{src && <small className="pb-src" title={"Source : " + src}><i aria-hidden="true" style={{ background: srcDot(srcK) }} />{SRC_SHORT[srcK] || src}</small>}</span>
     <span className="pb-v" data-empty={has(v) ? undefined : "1"} style={bad ? { color: T.red600 } : undefined}>{has(v) ? v : (onEdit ? "À renseigner" : "—")}{warn && <small className="pp2-warn">{warn}</small>}</span>
     <span className="pb-chev" aria-hidden="true">{act ? "›" : ""}</span>
   </button>;
 }
 function Group({ children }) { return <div className="pb-group">{children}</div>; }
+// v545 (« limiter les noms des labels pour savoir d'où vient l'info ; quand c'est trop gros on a l'impression que l'info est manquante ») :
+// la source = un point de couleur et un mot (Fiche projet, Planning…) en petit gris ; le détail reste en infobulle
+const SRC_SHORT = { fp: "Fiche projet", plan: "Planning", tur: "Turbines", ach: "Achats", fl: "Fab", cdp: "CdP", ts: "Tests", sav: "SAV" };
+const srcDot = k => ({ fp: T.amber500, fl: T.emerald600, ach: T.info600, tur: T.violet600, ts: T.info500, sav: T.ink500, cdp: T.ink500, plan: T.ink300 })[k] || T.ink300;
+// v545 (« les pages paraissent vides ; une image pour faire le lien, ex. tension : un éclair — pas un truc enfantin ») : pictogramme au trait
+// selon le champ, dans la fenêtre de saisie et en tête des pages
+const PICTO = { volt: "M13 2 4 14h7l-1 8 9-12h-7l1-8z", freq: "M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0", neutre: "M12 3v6M8 9h8M9 13h6M10.5 17h3", turb: "M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 3a9 9 0 0 1 8 5M21 12a9 9 0 0 1-5 8M12 21a9 9 0 0 1-8-5M3 12a9 9 0 0 1 5-8",
+  comp: "M4 7h16v10H4zM8 7V4h8v3M9 12h6", soft: "M4 5h16v11H4zM9 20h6M12 16v4", dim: "M3 17 17 3M3 17h5M3 17v-5M17 3h-5M17 3v5", gen: "M4 4h16v16H4zM8 9h8M8 13h8M8 17h5" };
+const pictoOf = t => { const x = String(t || "").toLowerCase(); return /tension|volt/.test(x) ? "volt" : /fréq|freq|hz/.test(x) ? "freq" : /neutre|terre|régime/.test(x) ? "neutre" : /roue|injecteur|turbine|bouch/.test(x) ? "turb" : /software|logiciel|version/.test(x) ? "soft" : /dimension|poids/.test(x) ? "dim" : x ? "comp" : "gen"; };
+export function Picto({ k, size = 22 }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PICTO[k] || PICTO.gen} /></svg>; }
 
-// feuille par le bas : choix à toucher (ou champ libre), on la tire vers le bas pour fermer (elle suit le doigt, l'élan compte)
-function Sheet({ s, onClose }) {
-  const ref = useRef(null), drag = useRef(null), [t, setT] = useState(s.value && s.value !== NR ? s.value : "");
+// v545 (« quand je clique sur un bouton genre Tension, l'overlay est au-dessus du panneau de gauche : favoriser les pop-up centrales ») :
+// fenêtre centrée sur un fond voilé, rendue dans <body> (portail), avec le pictogramme du champ ; Échap ou clic à côté pour fermer
+function Sheet({ s, onClose, vars }) {
+  const [t, setT] = useState(s.value && s.value !== NR ? s.value : "");
   const pick = v => { s.onPick(v); onClose(); };
-  const down = e => { if (e.target.closest("button,input")) return; drag.current = { y0: e.clientY, h: [[e.clientY, e.timeStamp]] }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } };
-  const move = e => { const d = drag.current; if (!d) return; const dy = e.clientY - d.y0; ref.current.style.transform = "translateY(" + (dy < 0 ? dy * 0.25 : dy) + "px)"; d.h.push([e.clientY, e.timeStamp]); if (d.h.length > 5) d.h.shift(); };
-  const up = () => { const d = drag.current; if (!d) return; drag.current = null; const a = d.h[0], b = d.h[d.h.length - 1], dy = b[0] - d.y0, v = (b[0] - a[0]) / Math.max(1, b[1] - a[1]) * 1000;
-    if (dy > ref.current.offsetHeight * 0.3 || v > 700) onClose(); else { ref.current.style.transition = "transform var(--e-dur-in) cubic-bezier(.16,1,.3,1)"; ref.current.style.transform = ""; setTimeout(() => { if (ref.current) ref.current.style.transition = ""; }, 260); } };
   const opts = sortOpts([...(s.opts || []), ...(s.refV ? [s.refV] : [])]); // v415 : par grandeur puis alphabet
-  return <div className="pb-veil" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} className="pb-sheet" role="dialog" aria-modal="true" aria-labelledby="pb-sh-t" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-      onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
-      <div className="pb-grab" aria-hidden="true" />
-      <h4 id="pb-sh-t">{s.title}</h4>{s.sub && <div className="pp2-sub" style={{ marginBottom: 12 }}>{s.sub}</div>}
+  return createPortal(<div className="pp2 pb pb-veil2" style={vars} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="pb-sheet2 enogia-modal-pop" role="dialog" aria-modal="true" aria-labelledby="pb-sh-t" onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}><span className="pb-picto"><Picto k={pictoOf(s.title)} size={24} /></span>
+        <div style={{ flex: 1, minWidth: 0 }}><h4 id="pb-sh-t">{s.title}</h4>{s.sub && <div className="pp2-sub">{s.sub}</div>}</div>
+        <button type="button" onClick={onClose} aria-label="Fermer" className="pb-x">×</button></div>
       {opts.length ? <div className="pb-opts" role="group" aria-label={s.title}>
         {opts.map((o, i) => <button key={o} type="button" className="pb-opt" aria-pressed={s.value === o} autoFocus={i === 0 ? AF : undefined} onClick={() => pick(s.value === o ? "" : o)}>
           <span>{o}{o === s.refV && <small> référence de la gamme</small>}</span><span className="pb-ck" aria-hidden="true">✓</span></button>)}
@@ -70,7 +77,7 @@ function Sheet({ s, onClose }) {
         <input className="pp2-in" style={{ flex: 1, minHeight: 44 }} autoFocus={opts.length ? undefined : AF} value={t} placeholder={opts.length ? "Autre valeur" : "Valeur"} aria-label={s.title} onChange={e => setT(e.target.value)} onKeyDown={e => { if (e.key === "Enter") pick(t.trim()); }} />
         <button type="button" className="pb-opt" style={{ width: "auto" }} onClick={() => pick(t.trim())}>Enregistrer</button></div>}
     </div>
-  </div>;
+  </div>, document.body);
 }
 
 // feuillet qui s'ouvre (fiche de lancement de fab, RAI) : prend toute la place du livre, « ‹ Passeport » le referme
@@ -160,7 +167,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const stOf = k => { const i = PASS_PHASES.findIndex(p => p[0] === k); return i < 0 ? "" : i < curPhI ? "done" : i === curPhI ? "now" : ""; };
   // ── les pages
   const pages = [
-    { k: "dossier", l: "Dossier", node: null },
+    { k: "dossier", l: "Synthèse", node: null }, // v545 (« ne plus mettre Dossier mais un nom plus conforme à l'utilisation »)
     legacy ? { k: "arr", l: "Identité de la machine", sub: "parc SAV · avant l'ordo", node: <Group>
       <Row k="Projet" v={nom} src="SAV · parc" srcK="sav" /><Row k="Pays" v={pays} src="SAV · parc" srcK="sav" /><Row k="Ville du site" v={r.ville} src="SAV · parc" srcK="sav" />
       <Row k="Gamme" v={r.gamme} src="SAV · parc" srcK="sav" /><Row k="S/N" v={sn} src="SAV · parc" srcK="sav" /><Row k="Application" v={r.application} src="SAV · parc" srcK="sav" />
@@ -394,6 +401,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
           {p.k === "dossier" ? <div className="pb-pin pb-pin-dos">{p.node}<div className="pb-foot"><span>{pj}{nom ? " · " + nom : ""}</span><span>page {i + 1} / {N}</span></div></div>
             : <div className="pb-pin">
               <aside className="pb-aside">
+                <span className="pb-apicto" aria-hidden="true"><Picto k={({ arr: "gen", design: "volt", appro: "comp", launch: "gen", fab: "turb", tests: "freq", rai: "neutre", depart: "dim", sav: "soft", hist: "gen" })[p.k] || "gen"} size={30} /></span>
                 <span className="pb-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="pb-h3">{p.l}</h3>{p.sub && <div className="pb-asub">{p.sub}</div>}
                 {stOf(p.k) && <Pill tone={stOf(p.k) === "done" ? "ok" : "accent"}>{stOf(p.k) === "done" ? "terminée" : "en cours"}</Pill>}
@@ -407,7 +415,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       </div>
       {cur > 0 && <button type="button" className="pb-edge" data-side="l" onClick={() => goI(cur - 1, 0)} aria-label={"Page précédente : " + pages[cur - 1].l}><span aria-hidden="true">‹</span></button>}
       {cur < N - 1 && <button type="button" className="pb-edge" data-side="r" onClick={() => goI(cur + 1, 0)} aria-label={"Page suivante : " + pages[cur + 1].l}><span aria-hidden="true">›</span></button>}
-      {sheet && <Sheet s={sheet} onClose={() => setSheet(null)} />}
+      {sheet && <Sheet s={sheet} vars={vars} onClose={() => setSheet(null)} />}
       {ins === "launch" && <Insert title={FAB + " · " + pj} badge={st.launched ? <Pill tone="ok">Lancée</Pill> : <Pill tone="warn">{st.signed} / {st.total} signatures</Pill>} onClose={() => setIns(null)} vars={vars}>
         <LaunchBoard vars={vars} L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={{ ...info, client: nom }} ready={ready} comps={comps} scopes={scopes} authorName={authorName} r={r} meta={meta} turb={turb} rows={data || [r]} std={std} certifTxt={certifTxt} cd={cd} pop={pjCtx && pjCtx.openPop ? v => pjCtx.openPop(v, pj) : null} /></Insert>}
       {ins === "rai" && <Insert title={"RAI · " + pj} badge={<Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : "neutral"}>{rv.label}</Pill>} onClose={() => setIns(null)} vars={vars}>

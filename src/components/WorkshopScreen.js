@@ -7,7 +7,7 @@ import { getPjMeta, CountryFlag, GAMME_COLORS } from "../pjMeta";
 import { getDayStatus, getWeekStatus, stageFill } from "./CalendarView";
 import { isEstimatePj } from "../changeDiff";
 import { toLocalISO } from "../parsers";
-import { useAtelierGoals, goalsOf, weekKey } from "../atelierGoals"; // v541
+import { useAtelierGoals, goalsOf, weekKey, pjsOf } from "../atelierGoals"; // v541
 
 const SLIDE_MS = 15000;
 const DAY = 864e5;
@@ -169,7 +169,8 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
     body = (<div style={{ display: "flex", flexDirection: "column", gap: u(4) }}>{cur.list.map((g, i) => <div key={g.id || i} style={{ display: "flex", alignItems: "center", gap: u(22), padding: u(18) + " 0", borderBottom: "1px solid " + T.line, fontSize: u(38) }}>
       <span style={{ width: u(64), height: u(64), flex: "none", borderRadius: u(16), display: "grid", placeItems: "center", fontWeight: 600, background: g.done ? T.emerald600 : T.surfaceAlt, color: g.done ? T.onFill : T.ink900 }}>{g.done ? "✓" : i + 1}</span>
       <span style={{ flex: 1, minWidth: 0, color: g.done ? T.ink500 : T.ink900, textDecoration: g.done ? "line-through" : "none" }}>{g.t}</span>
-      {g.pj && <span style={{ fontFamily: T.fontMono, fontSize: u(30), padding: u(4) + " " + u(14), borderRadius: u(10), background: T.card, boxShadow: "inset 0 0 0 2px " + T.amber500 }}>PJ {g.pj}</span>}
+      {g.who && <span style={{ fontSize: u(26), color: T.ink700, background: T.surfaceAlt, borderRadius: u(999), padding: u(4) + " " + u(16) }}>{g.who}</span>}
+      {pjsOf(g).map(x => <span key={x} style={{ fontFamily: T.fontMono, fontSize: u(28), padding: u(4) + " " + u(12), borderRadius: u(10), background: T.card, boxShadow: "inset 0 0 0 2px " + T.amber500 }}>PJ{x}</span>)}
       {g.due && <span style={{ color: T.ink500, fontSize: u(28) }}>{["", "lundi", "mardi", "mercredi", "jeudi", "vendredi"][g.due] || ""}</span>}</div>)}</div>);
   } else if (cur.id === "goals") {
     body = (<div style={{ display: "flex", gap: u(28), height: "100%" }}><Col title={cur.wkLabel} items={cur.week} /><div style={{ width: 1, background: T.line, flexShrink: 0 }} /><Col title={cur.moLabel} items={cur.month} /></div>);

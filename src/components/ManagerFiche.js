@@ -69,8 +69,6 @@ function Frame({title,sub,right,children,style,id}){
 // v146.29 : une zone = plusieurs colonnes verticales côte à côte (3 ou 4 sections), qui s'empilent sur écran étroit
 // v274 (demandé : « des cadrans disproportionnés et beaucoup de blancs ») : colonnes qui se remplissent (multicolonne, type maçonnerie) —
 // chaque bloc garde sa hauteur naturelle et se range sous le précédent, plus de ligne à la hauteur du bloc le plus haut.
-const Cols=({children,min=320})=><div className="enogia-cols" style={{columnWidth:min,columnGap:D.mode==="compact"?10:16,minWidth:0,"--cols-gap":(D.mode==="compact"?8:12)+"px"}}>{children}</div>;
-const Col=({children})=><div className="enogia-col" style={{display:"contents"}}>{children}</div>;
 
 function ProgressBar({value,height=8,color}){
   const c=color||(value>=100?T.emerald500:value>=50?T.teal500:T.amber500);
@@ -976,21 +974,22 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         </Frame>}
         {/* ── Finance : prix de la fiche, pénalités, composants et paiements ── */}
         {savePjMetaOverride&&zone==="projet"&&editBlk==="finance"&&<Frame id="finance" style={{boxShadow:"0 0 0 2px "+T.accentInk+", "+T.shadowCard}} right={<button type="button" onClick={()=>setEditBlk(null)} style={btn("sec","sm")}>Fermer</button>} title="Finance" sub="Prix de la fiche, pénalités, composants et paiements">
-        <Cols min={260}>
-<Col>
+        {/* v545 (« les modules ne sont pas bons en terme d'espace : toute la page est libre et tout est serré ») : trois colonnes qui remplissent la largeur */}
+        <div className="enogia-fin3" style={{display:"grid",gridTemplateColumns:"minmax(280px,1fr) minmax(360px,1.3fr) minmax(320px,1.2fr)",gap:20,alignItems:"start"}}>
+<div style={{minWidth:0,display:"flex",flexDirection:"column",gap:12}}>
         {savePjMetaMulti?<FicheContratPanel key={"p"+r.pj} part="contrat" r={r} meta={meta} rows={data} getMeta={getPjMeta} today={today} save={f=>savePjMetaOverride(r.pj,f)} saveMulti={savePjMetaMulti}/>:null}
-</Col>
-<Col>
+</div>
+<div style={{minWidth:0,display:"flex",flexDirection:"column",gap:12}}>
         {/* ── Gros composants (désigné / commandé / réceptionné (reçu à ENOGIA ou installé)) ── */}
         {savePjMetaOverride&&<ComposantsSection meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} catalog={compList} setCatalog={setCompCatalog} pjsToComplete={compTodo} onApplyAll={applyCompAll}/>}
 
-</Col>
-<Col>
+</div>
+<div style={{minWidth:0,display:"flex",flexDirection:"column",gap:12}}>
         {/* ── Jalons de paiement ── */}
         {savePjMetaOverride&&<PaiementsSection meta={meta} pj={r.pj} onOpenCash={onOpenCash} authorName={authorName} onSave={f=>savePjMetaOverride(r.pj,f)}/>}
 
-</Col>
-        </Cols>
+</div>
+        </div>
         </Frame>}
         {/* v277 (audit apple-design) : Finance sur toute la largeur (3 colonnes) ; Machine à côté de Suivi, de hauteur voisine */}
         {zone==="projet"&&editBlk==="equipe"&&savePjMetaOverride&&<Frame id="equipe" style={{boxShadow:"0 0 0 2px "+T.accentInk+", "+T.shadowCard}} right={<button type="button" onClick={()=>setEditBlk(null)} style={btn("sec","sm")}>Fermer</button>} title="Équipe et client" sub="Chefs de projet, EPC"><ChefsEpcEditor meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onCancel={()=>setEditBlk(null)}/></Frame>}

@@ -192,7 +192,8 @@ function RaiMark({r}){const ctx=React.useContext(PjDialogCtx),g=raiGate(r.pj,r.d
   const lab=g.k==="ok"?"RAI ✓":g.k==="reserve"?"RAI ~":"RAI !",go=ctx&&ctx.testsOk&&ctx.openPage?(e=>{e.stopPropagation();ctx.openPage("rai",r.pj);}):null; // v514 : clic = la RAI du PJ dans la page Tests
   const st={marginLeft:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px solid "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap",background:"transparent",fontFamily:"inherit",lineHeight:"inherit"};
   const tip=g.label+(g.alert?" — départ dans "+Math.max(0,g.left)+" j":"");
-  return go?<button type="button" onClick={go} title={tip+" · ouvrir la RAI"} aria-label={"Ouvrir la RAI de "+r.pj+" : "+g.label} className="e-hov" style={{...st,cursor:"pointer","--e-hov-bg":T.surfaceAlt}}>{lab}</button>:<span title={tip} style={st}>{lab}</span>;}
+  const al=g.k!=="ok"&&g.k!=="reserve"?" e-rai-alert":""; // v545 (« le logo RAI! doit être animé pour le voir et revoir ») : halo qui revient
+  return go?<button type="button" onClick={go} title={tip+" · ouvrir la RAI"} aria-label={"Ouvrir la RAI de "+r.pj+" : "+g.label} className={"e-hov"+al} style={{...st,cursor:"pointer","--e-hov-bg":T.surfaceAlt}}>{lab}</button>:<span title={tip} className={al.trim()||undefined} style={st}>{lab}</span>;}
 function DepartEdit({r,onSet,children}){
   const [ed,setEd]=useState(false),[v,setV]=useState("");
   const iso=r.depart?String(r.depart).slice(0,10):"";

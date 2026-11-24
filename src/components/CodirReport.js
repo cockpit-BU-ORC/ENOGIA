@@ -325,6 +325,14 @@ export function CodirDialog({data,initialData,comments,delays,progress,initialPj
     const upd=()=>setScale(Math.max(.3,Math.min(1,(el.clientWidth-40)/PAGE_W)));
     upd();const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(upd):null;ro&&ro.observe(el);return()=>ro&&ro.disconnect();
   },[]);
+  // v545 (« je n'arrive pas à défiler dans le preview ») : si la molette ou le clavier ne font pas défiler l'aperçu, il défile lui-même
+  useEffect(()=>{
+    const el=prevRef.current;if(!el)return undefined;
+    const wheel=e=>{if(e.ctrlKey||e.metaKey)return;const t0=el.scrollTop,dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?el.clientHeight:1);requestAnimationFrame(()=>{if(el.scrollTop===t0)el.scrollTop=t0+dy;});};
+    const key=e=>{const k={PageDown:el.clientHeight*.9,PageUp:-el.clientHeight*.9,ArrowDown:60,ArrowUp:-60,Home:-1e9,End:1e9}[e.key];if(k==null||e.target.closest("input,textarea,select"))return;const t0=el.scrollTop;requestAnimationFrame(()=>{if(el.scrollTop===t0)el.scrollTop=t0+k;});};
+    el.addEventListener("wheel",wheel,{passive:true});el.addEventListener("keydown",key);setTimeout(()=>{try{el.focus({preventScroll:true});}catch(x){}},50);
+    return()=>{el.removeEventListener("wheel",wheel);el.removeEventListener("keydown",key);};
+  },[]);
   const chosen=useMemo(()=>infosAll.filter(i=>sel.has(i.r.pj)).sort((a,b)=>severity(b)-severity(a)||a.r.pj.localeCompare(b.r.pj)),[infosAll,sel]);
   const listed=useMemo(()=>{const s=q.trim().toLowerCase();return infosAll.filter(i=>!s||i.r.pj.toLowerCase().includes(s)||(i.meta.nomProjet||"").toLowerCase().includes(s)||(i.meta.pays||"").toLowerCase().includes(s));},[infosAll,q]);
   const toggle=pj=>setSel(s=>{const n=new Set(s);n.has(pj)?n.delete(pj):n.add(pj);return n;});
@@ -369,7 +377,7 @@ export function CodirDialog({data,initialData,comments,delays,progress,initialPj
               </label>);})}
           </div>
         </div>
-        <div ref={prevRef} className="codir-preview" style={{flex:1,minWidth:0,overflow:"auto",padding:"20px 20px 40px",background:T.mode==="dark"?"#161C24":"#E9EBEF"}}>
+        <div ref={prevRef} className="codir-preview" tabIndex={0} aria-label="Aperçu du rapport (molette ou touches Page suivante / précédente)" style={{flex:1,minWidth:0,minHeight:0,outline:"none",overflow:"auto",padding:"20px 20px 40px",background:T.mode==="dark"?"#161C24":"#E9EBEF"}}>
           {total===0?<div className="codir-noprint" style={{textAlign:"center",color:T.ink300,marginTop:80,fontSize:14}}>Sélectionnez au moins un projet à gauche.</div>:
           <div className="codir-pages" style={{zoom:scale,width:PAGE_W,margin:"0 auto"}}>
             {nCov>0&&<CoverPage label={label} all={chosen} page={1} total={total}/>}

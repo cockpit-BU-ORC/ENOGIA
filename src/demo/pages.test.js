@@ -34,7 +34,7 @@ describe.each([false, true])("pages en %s", dark => {
     const el = document.createElement("div"); document.body.appendChild(el);
     const root = createRoot(el);
     act(() => { root.render(<MentionCtx.Provider value={ctx}><P.Render /></MentionCtx.Provider>); });
-    const t = el.textContent;
+    const t = el.textContent || document.body.textContent; // v545 : une page rendue dans un portail (rapport CODIR) se lit dans <body>
     expect(t.length).toBeGreaterThan(20);
     P.expect.forEach(x => expect(t).toContain(x));
     act(() => root.unmount()); el.remove(); spy.mockRestore();

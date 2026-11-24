@@ -7,7 +7,7 @@ import { getPjMeta, presenceDates, PRESENCE_META, MONTHS_FULL, today, ETAT_META,
 import { DropFilter, pressable, Segmented, chipStyle } from "./SharedUI";
 import { toLocalISO, weekStartOf } from "../parsers";
 import { toggleClosedDay, isClosedDay } from "../workDays";
-import { CalendarMonth } from "./CalendarMonth";
+import { CalendarMonth, CalendarAgenda } from "./CalendarMonth";
 import { smooth } from "../scrollMode";
 
 export function getWeekStatus(r,weekStart,weekEnd){
@@ -149,6 +149,10 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
   // v310 : vue Mois (CalendarMonth) — mois affiché, 1er du mois
   const [monthD,setMonthD]=useState(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);});
   const shiftMonth=n=>setMonthD(m=>new Date(m.getFullYear(),m.getMonth()+n,1));
+  // v545 : vue Agenda (Calendrier B de la maquette v535) — 4 semaines à partir du lundi affiché
+  const monOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
+  const [agD,setAgD]=useState(()=>monOf(new Date()));
+  const shiftAg=n=>setAgD(m=>new Date(m.getFullYear(),m.getMonth(),m.getDate()+7*n));
   const [showIni,setShowIni]=useState(()=>{try{return localStorage.getItem("enogia_cal_ini")==="1";}catch(e){return false;}});
   const toggleIni=()=>setShowIni(v=>{try{localStorage.setItem("enogia_cal_ini",v?"0":"1");}catch(e){}return !v;});
   useEffect(()=>{if(!dayMenu)return undefined;const k=e=>{if(e.key==="Escape")setDayMenu(null);};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[dayMenu]);
@@ -301,7 +305,7 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
     if(mode==="week"){const w=weekStartOf(today);w.setDate(w.getDate()-7*(PAST_W+1));setAnchor(w);pendScroll.current=PAST_W;}
     else{const d=new Date(today);d.setHours(0,0,0,0);d.setDate(d.getDate()-7-PAST_D);setDayAnchor(d);pendScroll.current=PAST_D;}
   };
-  const goToday=()=>{if(mode==="month"){const d=new Date();setMonthD(new Date(d.getFullYear(),d.getMonth(),1));return;}centerOnToday();};
+  const goToday=()=>{if(mode==="agenda"){setAgD(monOf(new Date()));return;}if(mode==="month"){const d=new Date();setMonthD(new Date(d.getFullYear(),d.getMonth(),1));return;}centerOnToday();};
   const goTodayRef=useRef(goToday);goTodayRef.current=goToday;
   useEffect(()=>{const h=()=>goTodayRef.current();window.addEventListener("enogia:today",h);return()=>window.removeEventListener("enogia:today",h);},[]);
   useEffect(()=>{if(viewMeasured)centerOnToday();
@@ -339,15 +343,15 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
   return(<div className="enogia-view-in" style={{background:T.surface,borderRadius:20,overflow:"hidden",boxShadow:T.shadowCard,fontFamily:T.font}}>{/* v501 : carte douce de l'accueil */}
     <div className="e-tb" style={{display:"flex",alignItems:"center",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,background:T.surface,flexWrap:"wrap"}}>
       {/* v456 (briques, lot 2) : choix de vue en piste commune */}
-      {!phoneCal&&<Segmented label="Vue du calendrier" size="md" value={mode} onChange={setMode} options={[["week","Semaine"],["day","Jour"],["month","Mois"]]}/>}
+      {!phoneCal&&<Segmented label="Vue du calendrier" size="md" value={mode} onChange={setMode} options={[["agenda","Agenda"],["day","Jour"],["week","Semaine"],["month","Mois"]]}/>}
       <span style={{fontFamily:T.fontDisplay,fontWeight:300,fontSize:20,letterSpacing:"-.02em",color:T.ink900,minWidth:220,textAlign:"center",fontVariantNumeric:"tabular-nums"}}>
-        {mode==="month"?MONTHS_FULL[monthD.getMonth()]+" "+monthD.getFullYear():mode==="week"
+        {mode==="agenda"?agD.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" → "+new Date(agD.getFullYear(),agD.getMonth(),agD.getDate()+27).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}):mode==="month"?MONTHS_FULL[monthD.getMonth()]+" "+monthD.getFullYear():mode==="week"
           ?"Sem. "+weekNum(weeks[0])+" → "+weekNum(weeks[Math.min(effCount,weeks.length)-1])+", "+weeks[0].getFullYear()
           :days[0].toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" → "+days[Math.min(effCount,days.length)-1].toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"})}
       </span>
       <div style={{display:"flex",gap:4}}>
-        <button onClick={()=>mode==="month"?shiftMonth(-1):pageScroll(-1)} title={mode==="month"?"Mois précédent":"Période précédente"} aria-label={mode==="month"?"Mois précédent":"Période précédente"} style={themeBtn("sec","sm")}>‹</button>
-        <button onClick={()=>mode==="month"?shiftMonth(1):pageScroll(1)} title={mode==="month"?"Mois suivant":"Période suivante"} aria-label={mode==="month"?"Mois suivant":"Période suivante"} style={themeBtn("sec","sm")}>›</button>
+        <button onClick={()=>mode==="agenda"?shiftAg(-1):mode==="month"?shiftMonth(-1):pageScroll(-1)} title={mode==="month"?"Mois précédent":"Période précédente"} aria-label={mode==="month"?"Mois précédent":"Période précédente"} style={themeBtn("sec","sm")}>‹</button>
+        <button onClick={()=>mode==="agenda"?shiftAg(1):mode==="month"?shiftMonth(1):pageScroll(1)} title={mode==="month"?"Mois suivant":"Période suivante"} aria-label={mode==="month"?"Mois suivant":"Période suivante"} style={themeBtn("sec","sm")}>›</button>
       </div>
       {/* Même filtre État + PJ que le Gantt, au même format et au même emplacement (demandé
           explicitement : "je veux le même format au même emplacement quelque chose de simple et
@@ -366,7 +370,7 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
       </div>
     </div>
 
-    {mode==="month"?<CalendarMonth data={data} month={monthD} closurePeriods={closurePeriods} productionExclusions={productionExclusions} onSelectPj={onSelectPj}/>:<div ref={scrollRef} onScroll={onGridScroll}
+    {mode==="agenda"?<CalendarAgenda data={data} from={agD} closurePeriods={closurePeriods} productionExclusions={productionExclusions} onSelectPj={onSelectPj}/>:mode==="month"?<CalendarMonth data={data} month={monthD} closurePeriods={closurePeriods} productionExclusions={productionExclusions} onSelectPj={onSelectPj}/>:<div ref={scrollRef} onScroll={onGridScroll}
       style={{overflowX:"auto",overflowY:"auto",maxHeight:"calc(100dvh - 260px)"}}>
       <div style={{display:"grid",width:"max-content",minWidth:"100%",gridTemplateRows:MONTH_H+"px "+(mode==="day"?WEEK_BAND_H+"px ":"")+"auto"+(pjs.length?" repeat("+pjs.length+","+ROW_PX+"px)":""),gridTemplateColumns:LEFT_W+"px "+(mode==="week"
         ?"repeat("+cols.length+","+colPx+"px)"
