@@ -1,4 +1,6 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useContext } from "react";
+import { PjDialogCtx } from "../pjDialogCtx";
+import { weekReport, groupOf } from "./WeeklyPoint";
 import { createPortal } from "react-dom";
 import { glassPanel, T, FZ } from "../theme";
 import { getPjMeta, orcChefsOf, epcChefOf, ETAT_META, PRESENCE_META, presenceKind, presenceDateText, GAMME_COLORS, etatColors } from "../pjMeta";
@@ -90,11 +92,26 @@ export function infoOf(r, { initialByPj, delays, comments, progress, change, row
   };
 }
 
-export function CdpDialog({ data, initialData, delays, comments, progress, changeLog, initialChef, certifs, onClose }) {
+export function CdpDialog({ data, initialData, delays, comments, progress, changeLog, initialChef, certifs, livrables, onClose }) {
+  const pctx = useContext(PjDialogCtx) || {};
   const last = (changeLog && changeLog[0]) || null;
   const initialByPj = useMemo(() => { const m = {}; (initialData || []).forEach(x => { m[x.pj] = x; }); return m; }, [initialData]);
   const chgByPj = useMemo(() => { const m = {}; ((last && last.pjs) || []).forEach(p => { m[p.pj] = p; }); return m; }, [last]);
-  const infos = useMemo(() => data.filter(r => r.etat !== "SLOT_LIBRE").map(r => infoOf(r, { initialByPj, delays, comments, progress, change: chgByPj[r.pj], rows: data, certifs })), [data, initialByPj, delays, comments, progress, chgByPj, certifs]);
+  const [annex, setAnnex] = useState(() => { try { return localStorage.getItem("enogia_cdp_annex") === "1"; } catch (e) { return false; } });
+  const setAnnexP = v => { setAnnex(v); try { localStorage.setItem("enogia_cdp_annex", v ? "1" : "0"); } catch (e) { /* stockage indisponible */ } };
+  const infos = useMemo(() => {
+    const pv = x => (progress && progress[x.pj] != null ? progress[x.pj] : x.etat === "SHIPPED" ? 100 : 0), done = new Set();
+    return data.filter(r => r.etat !== "SLOT_LIBRE").map(r => {
+      const i = infoOf(r, { initialByPj, delays, comments, progress, change: chgByPj[r.pj], rows: data, certifs });
+      try {
+        const rows = groupOf(data, r, getPjMeta), key = rows.map(x => x.pj).sort().join("|"), proj = { all: rows, rows, base: rows.length > 1 ? String(r.pj).split("-")[0] : r.pj, projet: rows.length > 1, getMeta: (pj, row) => getPjMeta(pj, row), iniOf: x => initialByPj[x.pj] || null, kpiOf: x => ({ pv: pv(x) }) };
+        i.week = weekReport(pctx.achatsDoc || null, proj, r, getPjMeta(r.pj, r), { pv: pv(r) }, livrables || null);
+        i.weekSkip = rows.length > 1 && done.has(key); done.add(key);
+      } catch (e) { console.warn("point de la semaine (rapport) :", e); }
+      i.annex = annex;
+      return i;
+    });
+  }, [data, initialByPj, delays, comments, progress, chgByPj, certifs, annex, livrables, pctx.achatsDoc]);
   const chefs = useMemo(() => { const m = {}; infos.forEach(i => { m[i.chef] = (m[i.chef] || 0) + 1; }); return Object.keys(m).sort((a, b) => a === NONE ? 1 : b === NONE ? -1 : a.localeCompare(b)).map(c => [c, m[c]]); }, [infos]);
   const [chef, setChef] = useState(initialChef || "__all");
   // v320 : « Inclure les PJ déjà expédiés » gardé sur ce poste (enogia_cdp_shipped)
@@ -148,8 +165,9 @@ export function CdpDialog({ data, initialData, delays, comments, progress, chang
           </label>
           <label style={row}><input type="checkbox" checked={withChanges} onChange={e => setWithChanges(e.target.checked)} disabled={!last} />Inclure les modifications de la dernière mise à jour{!last && <span style={{ color: T.ink300 }}> (aucun import enregistré)</span>}</label>
           <label style={row}><input type="checkbox" checked={withShipped} onChange={e => setWithShipped(e.target.checked)} />Inclure les PJ déjà expédiés</label>
+          <label style={row}><input type="checkbox" checked={annex} onChange={e => setAnnexP(e.target.checked)} />Ajouter les annexes de chaque machine (fiche complète, finance, retards et commentaires)</label>
           <div style={{ fontSize: FZ.xs, color: T.ink500, lineHeight: 1.5, background: T.surface, border: "1px solid " + T.line, borderRadius: 8, padding: "8px 12px" }}>
-            Contenu : garde, synthèse des projets, modifications depuis la dernière mise à jour, puis pour chaque PJ la fiche projet complète sur 2 à 4 diapositives (statut global et commentaires, certification, prix de la fiche, livraison et pénalités, indicateurs, jalons, contrat & MaD ORC, major components, jalons de paiement, actions de la semaine, plans de mitigation, retards, fil de commentaires). Les commentaires privés ne sont pas repris.
+            Contenu : garde, synthèse des projets, modifications depuis la dernière mise à jour, puis pour chaque projet le point de la semaine sur une page (comme l'onglet Point de la fiche ; une page pour un projet multi-ORC à point commun){annex ? ", puis en annexe la fiche complète de chaque machine (2 à 4 diapositives)" : ""}. Les commentaires privés ne sont pas repris.
           </div>
           <div style={{ fontSize: FZ.sm, color: T.ink700, fontWeight: 600 }}>{n} projet{n > 1 ? "s" : ""} · {nSlides} diapositive{nSlides > 1 ? "s" : ""}</div>
           {err && <div style={{ fontSize: FZ.xs, color: T.red500, background: T.red100, borderRadius: 8, padding: "8px 8px" }}>{err}</div>}

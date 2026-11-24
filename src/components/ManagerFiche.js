@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
-import { WeeklyPoint, VoyantsBand, FicheHistory, WeekFill, pointUpToDate, weekLabel } from "./WeeklyPoint"; // v523 : page 1 = le point de la semaine ; v532 : fiche compacte (maquette v530)
+import { WeeklyPoint, FicheHistory, WeekFill, groupOf, MachinesTable } from "./WeeklyPoint"; // v523 : page 1 = le point de la semaine ; v532 : fiche compacte (maquette v530)
 import { smooth } from "../scrollMode";
-import { T, FZF as FZ, D, statusSoft, btn } from "../theme";
+import { T, FZF as FZ, D, statusSoft, btn, inkOn } from "../theme";
 import { SerieTag, getPjMeta, PJ_META_OVERRIDES, CountryFlag, Avatar, GAMME_COLORS, ETAT_META, etatInk, PresenceChip, PRESENCE_META, presenceKind, presenceDates, presenceFirstDate, today, PjPlate, orcChefsOf, epcChefOf, EpcTag } from "../pjMeta";
 import { ChefsEpcEditor } from "./ChefsEpc";
 import { fmt, diffDays } from "../parsers";
@@ -24,7 +24,7 @@ import { ITEM_STATUS, itemStatus, statusPatch, mitText, mitParts, COMP_STEPS, it
 import { FicheContratPanel, CertifTag } from "./FicheContrat";
 import { CommentMarks } from "./CommentMarks";
 import { Reactions } from "./Reactions";
-import { livrPrevueOf, contractDatesOf, contractPatch } from "../penalties";
+import { livrPrevueOf, contractDatesOf, contractPatch, siblingsOf, pjBase, ficheBase } from "../penalties";
 import { ProdDocCtx, TURB_CFGS, pjCfg, stockTiles, injInfo, maxBouches } from "../turbineNeeds";
 import { feuxOf, worstFeu, feuColor, feuText, feuLabel, NOTE_MAX } from "./Feux";
 import { askConfirm } from "../confirm";
@@ -719,6 +719,26 @@ function ChefOverview({name,rows,pvOf,onPick,onClose,summary}){
 
 // v272 : barre d’onglets de la fiche — matière translucide (le contenu défile dessous), onglet actif = zone visible (IntersectionObserver),
 // clic = défilement doux (instantané si « réduire les animations »), « Enregistré » ou l’échec affiché à droite.
+// v534 (maquette v533) : l'onglet Fiche projet se lit d'abord ; « Modifier » ouvre le bloc d'édition dessous (contrat et dates, finance, machine)
+function FicheRead({r,meta,proj,kind,certifs,editBlk,setEditBlk,onSolo,onPick}){
+  const cd=contractDatesOf(meta),base=ficheBase(meta),pen=meta.penalite||null,pays=paiementsOf(meta,r.pj).filter(p=>!p.epc),cert=(Array.isArray(meta.certifs)?meta.certifs:[]).map(id=>((certifs||[]).find(c=>c.id===id)||{name:id}).name);
+  const fdl=v=>v?fmt(new Date(v)):"—",kv=(l,v)=>[<span key={l+"l"} style={{color:T.ink500}}>{l}</span>,<b key={l+"v"} style={{fontWeight:500,color:T.ink900,minWidth:0}}>{v==null||v===""?"—":v}</b>];
+  const box=(id,title,rows)=><section style={{background:T.card,borderRadius:20,boxShadow:T.shadowCard,padding:"14px 16px",display:"flex",flexDirection:"column",gap:10,minWidth:0}}>
+    <h3 style={{margin:0,fontSize:14,fontWeight:600,display:"flex",alignItems:"baseline",gap:8}}>{title}<span style={{flex:1}}/>{setEditBlk&&<button type="button" aria-expanded={editBlk===id} onClick={()=>setEditBlk(editBlk===id?null:id)} style={{border:"none",background:"transparent",color:T.accentInk,fontWeight:600,fontSize:FZ.sm,cursor:"pointer",minHeight:24,fontFamily:T.font,padding:0}}>{editBlk===id?"Fermer":"Modifier"}</button>}</h3>
+    <div style={{display:"grid",gridTemplateColumns:"140px minmax(0,1fr)",gap:"6px 12px",fontSize:FZ.sm}}>{rows.flatMap(([l,v])=>kv(l,v))}</div></section>;
+  return(<div style={{display:"flex",flexDirection:"column",gap:12}}>
+    <div className="enogia-g3" style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:12,alignItems:"stretch"}}>
+      {box("contrat","Contrat",[["Début (T0)",fdl(meta.contratT0)],["MaD contractuelle",fdl(cd.mad)],["Livraison site",cd.transport?"avec transport · "+fdl(cd.livr):"sans transport"],["Montant",montantOf(meta)!=null?fmtEur(montantOf(meta)):null],["Pénalités",pen&&pen.ratePct!=null?pen.ratePct+" % / sem."+(pen.cap!=null?", plafond "+pen.cap+(pen.capType==="eur"?" €":" %"):""):"non définies"]])}
+      {box("equipe","Équipe et client",[["Chef de projet",orcChefsOf(meta).join(", ")],["Chef EPC",epcChefOf(meta)],["Client",meta.nomProjet],["Pays",meta.pays&&meta.pays!=="—"?meta.pays:null],["Certification",cert.join(", ")||null],["Présence aux tests",kind?PRESENCE_META[kind].label:"aucune"]])}
+      {box("finance","Finance",[["Prix de la fiche",base!=null?fmtEur(base):null],["Paiements",pays.length?pays.length+" jalon"+(pays.length>1?"s":"")+(pays.some(p=>p.linked)?" · Cash in":""):"aucun"],["Cash reçu",payPct(meta,r.pj)!=null?payPct(meta,r.pj)+" %":null],["Composants","suivis dans Achats"]])}
+    </div>
+    <div className="enogia-g3" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,2fr)",gap:12,alignItems:"stretch"}}>
+      {box("machine","Machine",[["Gamme",r.gamme],["N° de série",meta.numSerie],["Turbine",meta.turbCfg||null],["Roue · injecteur",[meta.turbRoue,meta.turbInj].filter(Boolean).join(" · ")||null],["Demandes FAT",meta.fatAsks&&meta.fatAsks.length?meta.fatAsks.length+" demande(s)":"aucune"]])}
+      {proj&&proj.all.length>1?<MachinesTable proj={proj} r={r} onPick={onPick} onSolo={onSolo}/>:<div/>}
+    </div>
+    {editBlk&&<span style={{fontSize:FZ.xs,color:T.ink500}}>Modification ouverte ci-dessous · « Fermer » la replie</span>}
+  </div>);
+}
 function FicheTabs({r,zones,zone,setZone,saved,worst,onUndo}){
   const ref=React.useRef(null);
   // v347 (maquette v346) : un onglet = une vue ; on revient en haut de la fiche
@@ -749,7 +769,9 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
   const undoSave=async()=>{const u=saved&&saved.undo;if(!u||!saveMetaRaw)return;setSaved(null);const ok=await saveMetaRaw(u.pj,u.prev);setSaved({ok:ok!==false,n:Date.now(),undone:true});};
   const [zone,setZone0]=useState("point"); // v523 : la fiche s'ouvre sur « Point de la semaine » (v347 : « Cette semaine »)
   const setZone=z=>setZone0({week:"suivi",planning:"projet",finance:"projet",machine:"projet"}[z]||z); // v532 : 3 onglets (Synthèse, Historique, Projet)
-  const [weekOpen,setWeekOpen]=useState(false); // v532 : fenêtre de la semaine ouverte depuis l'en-tête
+  const [weekOpen,setWeekOpen]=useState(false); // v532 : fenêtre de la semaine ; v534 : true ou la partie à ouvrir (« actions », « risques »)
+  const [projView,setProjView]=useState(true); // v534 : multi-ORC, la fiche s'ouvre sur le projet entier
+  const [editBlk,setEditBlk]=useState(null); // v534 : onglet Fiche projet en lecture, « Modifier » ouvre le bloc
   const [search,setSearch]=useState("");
   // v164 : colonne de gauche redimensionnable (glisser la poignée) et réductible en mini-liste (n° de PJ + état), mémorisées sur ce poste
   const [listW,setListW]=useState(()=>{try{const v=parseInt(localStorage.getItem("enogia_mlist_w"),10);return v>=220&&v<=640?v:340;}catch(e){return 340;}});
@@ -889,6 +911,14 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[r,ini,progress]);
+  // v534 (demandé : « regrouper tous les projets qui peuvent l'être et laisser le CdP dire si c'est un PJ en particulier ») : PJ482-1, -2, -3
+  // forment un projet ; le point est commun aux machines qui ne sont pas en « point séparé » (meta.pointSolo)
+  const proj=useMemo(()=>{if(!r)return null;const all=siblingsOf(data,r.pj),rows=groupOf(data,r,getPjMeta);
+    return{all:all.length?all:[r],rows,base:pjBase(r.pj),projet:rows.length>1&&projView,getMeta:(pj,row)=>getPjMeta(pj,row),iniOf:x=>initialByPj[x.pj]||null,kpiOf:x=>({pv:pvOf(x)})};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[r,data,initialByPj,projView,progress,meta]);
+  const saveMulti=async patches=>{const ks=Object.keys(patches);if(ks.length===1||!savePjMetaMulti)return savePjMetaOverride(ks[0],patches[ks[0]]);return savePjMetaMulti(patches);};
+  const setSolo=(pj,on)=>{const row=data.find(x=>x.pj===pj);if(row)savePjMetaOverride(pj,{pointSolo:!!on});};
 
   // v347 : ce qui manque dans la fiche, chaque ligne ouvre la bonne vue
   const todo=!r||!meta?[]:[!meta.contratT0&&["planning","Contrat : date T0 à saisir"],savePjMetaMulti&&!meta.penalite&&["finance","Finance : pénalités non définies"],(!meta.turbRoue||!meta.turbInj)&&["machine","Machine : turbine à compléter"],!meta.numSerie&&["machine","Machine : S/N à fixer"]].filter(Boolean);
@@ -908,7 +938,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
 
   return(<div style={{display:"flex",gap:12,alignItems:"flex-start",flexWrap:"wrap",justifyContent:"flex-start"}}>
     {multiOpen&&savePjMetaMulti&&<MultiApplyDialog data={data} currentPj={r&&r.pj} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addDelayAllocationMulti={addDelayAllocationMulti} delayTypes={delayTypes} authorName={authorName} onClose={()=>setMultiOpen(false)}/>}
-    {cdpOpen&&<CdpDialog certifs={certifs} data={data} initialData={initialData} delays={delays} comments={comments} progress={progress} changeLog={changeLog} initialChef={meta&&orcChefsOf(meta)[0]&&orcChefsOf(meta)[0]!=="—"?orcChefsOf(meta)[0]:undefined} onClose={()=>setCdpOpen(false)}/>}
+    {cdpOpen&&<CdpDialog livrables={livDoc} certifs={certifs} data={data} initialData={initialData} delays={delays} comments={comments} progress={progress} changeLog={changeLog} initialChef={meta&&orcChefsOf(meta)[0]&&orcChefsOf(meta)[0]!=="—"?orcChefsOf(meta)[0]:undefined} onClose={()=>setCdpOpen(false)}/>}
     {codirOpen&&isSuperAdmin()&&<CodirDialog data={data} initialData={initialData} comments={comments} delays={delays} progress={progress} initialPj={r&&r.pj} onClose={()=>setCodirOpen(false)}/>}
     {/* ── Liste : avancement, état et compteurs visibles sans ouvrir la fiche ── */}
     <div className="enogia-mlist" aria-hidden={focus?"true":undefined} style={{...CARD,width:focus?0:listMini?44:listW,opacity:focus?0:1,pointerEvents:focus?"none":"auto",visibility:focus?"hidden":"visible",padding:focus?0:CARD.padding,borderWidth:focus?0:undefined,marginRight:focus?-12:0,transition:"opacity var(--e-dur-in) ease, visibility var(--e-dur-micro) linear "+(focus?".22s":"0s"),flexShrink:0,maxHeight:"calc(100dvh - 200px)",minHeight:300,display:"flex",flexDirection:"column",overflow:"hidden"}}>
@@ -1001,7 +1031,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         {/* v532 (maquette v530) : un seul en-tête pour les 3 onglets — identité, étape, rapports, semaine, puis les 5 voyants et le départ */}
         <header style={{padding:"12px 0 4px",display:"flex",flexDirection:"column",gap:10}}>
           <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
-            <PjPlate pj={r.pj} size="lg"/>
+            <PjPlate pj={proj&&proj.projet?proj.base:r.pj} size="lg"/>
             <b style={{fontFamily:T.fontDisplay,fontSize:FZ.xl,fontWeight:600,letterSpacing:"-.01em",lineHeight:1.1,color:T.ink900,minWidth:0}}>{meta.nomProjet||r.pj}</b>
             <Badge etat={r.etat}/>
             <span style={{display:"inline-flex",alignItems:"center",gap:12,flexWrap:"wrap",fontSize:FZ.sm,color:T.ink500}}>
@@ -1015,23 +1045,30 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
             </span>
             <span style={{flex:1}}/>
             <span style={{display:"inline-flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
-              {savePjMetaOverride&&<button type="button" onClick={()=>setWeekOpen(true)} style={btn(pointUpToDate(meta)?"sec":"pri","sm")}>{pointUpToDate(meta)?"Modifier la "+weekLabel():"Remplir la "+weekLabel()}</button>}
               <button className="e-btn e-btn-sec" onClick={()=>setCdpOpen(true)} title="Rapport PowerPoint du chef de projet" style={{...btn("sec","sm")}}><NavIcon name="chart" size={13}/>Rapport</button>
               {isSuperAdmin()&&<button className="e-btn e-btn-sec" onClick={()=>setCodirOpen(true)} title="Synthèse CODIR (PDF)" style={{...btn("sec","sm")}}>CODIR</button>}
               {savePjMetaMulti&&<button className="e-btn e-btn-sec" onClick={()=>setMultiOpen(true)} title="Ajouter une action, un plan de mitigation, un commentaire ou un voyant à plusieurs projets en une fois" style={{...btn("sec","sm")}}>Sur plusieurs projets…</button>}
             </span>
           </div>
           {chefEdit&&<ChefsEpcEditor meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onCancel={()=>setChefEdit(false)}/>}
-          <VoyantsBand r={r} meta={meta} ini={ini} kpi={kpi} onOpen={savePjMetaOverride?()=>setWeekOpen(true):null}/>
+          {proj&&proj.all.length>1&&<div role="group" aria-label="Machines du projet" style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
+            {proj.rows.length>1&&<button type="button" aria-pressed={proj.projet} onClick={()=>setProjView(true)} style={{all:"unset",position:"relative",boxSizing:"border-box",cursor:"pointer",borderRadius:12,padding:"6px 12px",minWidth:130,background:proj.projet?T.navy900:T.surface,color:proj.projet?inkOn(T.navy900):T.ink900}}>
+              <b style={{display:"block",fontWeight:600,fontSize:FZ.sm}}>Tout le projet</b><small style={{fontSize:FZ.xs,opacity:.75}}>{proj.rows.length} machines · point commun</small></button>}
+            {proj.all.map(x=>{const on=!proj.projet&&x.pj===r.pj,mm=getPjMeta(x.pj,x),em=ETAT_META[x.etat]||{},w=worstFeu(feuxOf(mm));
+              return <button key={x.pj} type="button" aria-pressed={on} onClick={()=>{setProjView(false);if(x.pj!==r.pj)pick(x.pj);}} style={{all:"unset",position:"relative",boxSizing:"border-box",cursor:"pointer",borderRadius:12,padding:"6px 12px",minWidth:130,background:on?T.navy900:T.surface,color:on?inkOn(T.navy900):T.ink900}}>
+                <b style={{display:"flex",alignItems:"center",gap:6,fontWeight:600,fontSize:FZ.sm}}><span aria-hidden="true" style={{width:9,height:9,borderRadius:"50%",background:w?feuColor(w):T.line}}/>{x.pj}{mm.pointSolo&&<small style={{fontWeight:500,opacity:.75}}>· point séparé</small>}</b>
+                <small style={{fontSize:FZ.xs,opacity:.75}}>{em.label||x.etat} · départ {x.depart?fmt(new Date(x.depart)).slice(0,5):"—"}</small></button>;})}
+            <span style={{fontSize:FZ.xs,color:T.ink500,marginLeft:4}}>{proj.rows.length>1?"Le point se fait pour le projet ; chaque information peut viser une machine":"Cette machine a son propre point"}</span>
+          </div>}
         </header>
-        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} zones={[["point","Synthèse"],["suivi","Historique"],["projet","Projet"]]}/>
-        {weekOpen&&savePjMetaOverride&&<WeekFill r={r} meta={meta} kpi={kpi} pjDelays={pjDelays} livrables={livDoc} who={authorName} onSave={patch=>savePjMetaOverride(r.pj,patch)} onClose={()=>setWeekOpen(false)} onDelays={()=>{setWeekOpen(false);setZone("suivi");}}/>}
+        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} zones={[["point","Point"],["suivi","Historique"],["projet","Fiche projet"]]}/>
+        {weekOpen&&savePjMetaOverride&&proj&&<WeekFill r={r} meta={meta} kpi={kpi} pjDelays={pjDelays} livrables={livDoc} who={authorName} proj={proj} focus={typeof weekOpen==="string"?weekOpen:null} onSaveMulti={saveMulti} onClose={()=>setWeekOpen(false)} onDelays={()=>{setWeekOpen(false);setZone("suivi");}}/>}
         {/* ══ v146.28 : une zone par domaine, pleine largeur, empilées : Pilotage, Planning, Machine (v272), Finance, Suivi ══ */}
         <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>
         {/* ══ Cadre « Pilotage » (v129) : synthèse, commentaire général, statut global, indicateurs ══ */}
         {/* v347 (maquette v346 validée) : « Cette semaine » = tout ce qu'on remplit au point hebdo ; à gauche ce qu'on écrit, à droite le contexte.
             Grille fixe : un bloc qui grandit ne fait plus changer les autres de colonne. */}
-        {zone==="point"&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} livrables={livDoc}/>}
+        {zone==="point"&&proj&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} livrables={livDoc} proj={proj} canEdit={!!savePjMetaOverride} onFill={f=>setWeekOpen(f||true)} onPick={pj=>{setProjView(false);if(pj!==r.pj)pick(pj);}}/>}
         {zone==="suivi"&&<FicheHistory r={r} meta={meta} kpi={kpi} livrables={livDoc}/>}
         {zone==="suivi"&&<section data-fiche-zone="week" aria-labelledby="fiche-week-h" className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(300px,1fr)",gap:D.mode==="compact"?8:12,alignItems:"start"}}>
         <h2 id="fiche-week-h" className="enogia-sr">Actions, risques et retards</h2>
@@ -1104,7 +1141,8 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         {/* v275 (demandé : « trop de zones sans information ; pour Planning, la frise à droite ») : à gauche le contrat, à droite la frise
             des jalons et la dernière mise à jour ; dessous, sur toute la largeur, les dates de fin et de livraison */}
         {zone==="projet"&&savePjMetaOverride&&todo.length>0&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",fontSize:FZ.sm,color:T.amber600,background:T.amber100,borderRadius:12,padding:"8px 12px"}}><b style={{fontWeight:600}}>À compléter</b>{todo.map(([,t])=><span key={t}>· {t}</span>)}</div>}
-        {zone==="projet"&&<Frame id="planning" title="Contrat et dates" sub="Contrat, dates de fin et de livraison, jalons">
+        {zone==="projet"&&<FicheRead r={r} meta={meta} proj={proj} kind={kind} certifs={certifs} editBlk={editBlk} setEditBlk={savePjMetaOverride?setEditBlk:null} onSolo={savePjMetaOverride?setSolo:null} onPick={pj=>{setProjView(false);if(pj!==r.pj)pick(pj);}}/>}
+        {zone==="projet"&&editBlk==="contrat"&&<Frame id="planning" title="Contrat et dates" sub="Contrat, dates de fin et de livraison, jalons">
         <div className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.3fr) minmax(300px,1fr)",gap:16,alignItems:"start"}}>
           <div style={{minWidth:0}}>
             {savePjMetaOverride?<ContratSection r={r} meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onNote={saveNote}/>:null}
@@ -1119,7 +1157,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         {savePjMetaOverride&&<Section title="Dates de fin et de livraison" right={<span style={{fontSize:FZ.xs,color:T.ink500}}>contractuelle · prévisionnelle · effectuée</span>}><DatesTable r={r} meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)}/></Section>}
         </Frame>}
         {/* ── Finance : prix de la fiche, pénalités, composants et paiements ── */}
-        {savePjMetaOverride&&zone==="projet"&&<Frame id="finance" title="Finance" sub="Prix de la fiche, pénalités, composants et paiements">
+        {savePjMetaOverride&&zone==="projet"&&editBlk==="finance"&&<Frame id="finance" title="Finance" sub="Prix de la fiche, pénalités, composants et paiements">
         <Cols min={260}>
 <Col>
         {savePjMetaMulti?<FicheContratPanel key={"p"+r.pj} part="contrat" r={r} meta={meta} rows={data} getMeta={getPjMeta} today={today} save={f=>savePjMetaOverride(r.pj,f)} saveMulti={savePjMetaMulti}/>:null}
@@ -1137,7 +1175,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         </Cols>
         </Frame>}
         {/* v277 (audit apple-design) : Finance sur toute la largeur (3 colonnes) ; Machine à côté de Suivi, de hauteur voisine */}
-        {zone==="projet"&&<Frame id="machine" title="Machine" sub="Numéro de série, certification, tests, turbine">
+        {zone==="projet"&&(editBlk==="machine"||editBlk==="equipe")&&<Frame id="machine" title="Machine" sub="Numéro de série, certification, tests, turbine">
           <div style={{display:"flex",alignItems:"center",gap:14,flexWrap:"wrap",fontSize:FZ.xs,color:T.ink500}}>
             <span style={{display:"inline-flex",alignItems:"center",gap:6}}>S/N <SerieTag pj={r.pj} size={12} style={{padding:"1px 8px",lineHeight:"18px",borderRadius:8}}/></span>
             <span style={{display:"inline-flex",alignItems:"center",gap:6}}><CertifTag r={r} meta={meta} rows={data} getMeta={getPjMeta} save={savePjMetaOverride&&savePjMetaMulti?(f=>savePjMetaOverride(r.pj,f)):null} saveMulti={savePjMetaMulti} certifs={certifs||[]} setCertifs={setCertifs||(async()=>false)}/></span>

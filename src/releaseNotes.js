@@ -7,6 +7,19 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v534",
+    date: "2026-11-24",
+    title: "V534 : Fiche projet multi-ORC et page 1 du rapport ; CR turbines de la semaine",
+    items: [
+      { t: "Fiches projet", d: "Un projet à plusieurs machines (PJ482-1, -2, -3) s'ouvre en entier : le point de la semaine se fait une fois et vaut pour toutes ses machines ; chaque action, risque ou voyant peut viser une seule machine, et une machine peut avoir son propre point." },
+      { t: "Fiches projet", d: "L'onglet Point montre le projet en un coup d'œil : les 5 voyants, 4 chiffres comparés à la semaine d'avant et la frise avec le départ de chaque machine, puis le mot, les actions, les risques et mitigations, ce qui a bougé, les composants, les paiements, les livrables et les machines." },
+      { t: "Fiches projet", d: "La fenêtre de la semaine se remplit en 5 parties (voyants, mot, actions, risques et mitigations, décision) et rappelle ce qui a bougé sans saisie." },
+      { t: "Fiches projet", d: "L'onglet Fiche projet se lit d'abord (contrat, équipe et client, finance, machine, machines du projet) ; « Modifier » ouvre le bloc." },
+      { t: "Rapport chef de projet", d: "La page 1 de chaque projet reprend l'onglet Point ; la fiche complète de chaque machine devient une annexe à cocher." },
+      { t: "Turbines", d: "« CR de la semaine » : un PDF de 2 pages qui compare la page à la semaine d'avant (changements, retards, à venir sous 30 jours, tendance, stock)." },
+    ],
+  },
+  {
     id: "2026-11-v533",
     date: "2026-11-24",
     title: "V533 : Turbines : retard hachuré, urgence en couleur, filtre 20 / 100 kW ; flamme blanche",

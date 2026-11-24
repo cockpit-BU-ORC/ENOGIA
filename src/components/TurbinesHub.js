@@ -15,6 +15,7 @@ import { stageSoft } from "../theme";
 import { createPortal } from "react-dom";
 import { allTurbines, monthOf, swapNeedKeys, placeNeedKey, TURB_CFGS, cfgById, machinesOf, proposeAlloc, SAV_STATUTS, needsExport, refsOf, buildNeeds, assignOps, unassignOps, installOps, allocOps, unallocOps, stockTiles, injInfo, maxBouches, autoFill, roueConflict, prodState, workDate, pjOfAffaire, closedNeeds } from "../turbineNeeds";
 import { getPjMeta, CountryFlag } from "../pjMeta";
+import { crSnapshot, crHtml, crWeekKey, CR_KEEP } from "../turbineCr";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
 
@@ -233,6 +234,21 @@ const Sub = ({ t, n, children }) => <div style={{ display: "flex", flexDirection
 function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) {
   const [tick, setTick] = useState(0); // la fiche PJ (pjMetaOverrides) change sans changer rows : recalcul après une modification ici
   const { needs, free } = useMemo(() => buildNeeds(doc, rows, r => getPjMeta(r.pj, r)), [doc, rows, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // v534 (maquette v533-cr-turbines.html) : la première ouverture de la semaine par une personne qui peut modifier enregistre la photo de la page
+  // (planning/prodTurbines.crSnaps["AAAA-SS"], 12 semaines) ; le CR de la semaine la compare à celle de la semaine d'avant
+  const snapDone = useRef("");
+  useEffect(() => {
+    if (!canEdit || !doc || !rows || !rows.length) return;
+    const wk = crWeekKey(new Date().toLocaleDateString("sv-SE")), S = doc.crSnaps || {};
+    if (S[wk] || snapDone.current === wk) return; snapDone.current = wk;
+    (async () => { if (!(await api.put("crSnaps", wk, crSnapshot(needs, free)))) return;
+      const old = Object.keys(S).sort().slice(0, Math.max(0, Object.keys(S).length + 1 - CR_KEEP)); for (const k of old) await api.del("crSnaps", k); })();
+  }, [canEdit, doc, rows, needs, free, api]);
+  const openCr = () => {
+    const live = crSnapshot(needs, free), S = (doc && doc.crSnaps) || {}, hist = Object.values(S).filter(x => x && x.week), prev = hist.filter(x => x.week < live.week).sort((a, b) => b.week.localeCompare(a.week))[0] || null;
+    const w = window.open("", "_blank"); if (!w) { setMsg({ t: "Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site", bad: true }); return; }
+    w.document.open(); w.document.write(crHtml(live, prev, hist, { logo: window.location.origin + (process.env.PUBLIC_URL || "") + "/enogia-logo-color-crop.svg" })); w.document.close();
+  };
   const dnd = usePointerDnD();
   const docRef = useRef(doc); docRef.current = doc;
   const [gam, setGam] = useState("100"), [msg, setMsg] = useState(null), [sav, setSav] = useState(null), [busy, setBusy] = useState(false), [pop, setPop] = useState(null), [picked, setPicked] = useState(null), [landed, setLanded] = useState(null), [drawer, setDrawer] = useState(false), [closedDlg, setClosedDlg] = useState(false);
@@ -478,6 +494,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
           {shownD.length > 0 && (() => { const anyOpen = shownD.some(n => !closedC[n.key]); return <button type="button" onClick={() => setAllC(shownD.map(n => n.key), anyOpen)} aria-label={anyOpen ? "Réduire tous les besoins" : "Déplier tous les besoins"} style={{ ...themeBtn("sec", "sm"), display: "inline-flex", alignItems: "center", gap: 6 }}><span className="enogia-nd-chev" data-open={anyOpen ? "1" : "0"} style={{ display: "inline-grid" }}><NavIcon name="chevronDown" size={14} /></span>{anyOpen ? "Tout réduire" : "Tout déplier"}</button>; })()}
           {canEdit && <button type="button" disabled={busy} onClick={auto} title="Propose une affectation du stock (par date de besoin, pièces prévues), annulable" style={{ ...themeBtn("sec", "sm") }}>Remplir automatiquement</button>}
           <button type="button" onClick={async () => { try { const { exportTurbineNeedsXlsx } = await import("../exportExcel"); await exportTurbineNeedsXlsx(needsExport(needs)); setMsg({ t: "Extract des besoins téléchargé (" + needs.length + " ligne" + (needs.length > 1 ? "s" : "") + ")." }); } catch (e) { setMsg({ t: "Export impossible : " + (e && e.message), bad: true }); } }} title="Type de turbine, nombre, date, SAV ou Prod ORC, roue et injecteur de chaque besoin ouvert" style={{ ...themeBtn("sec", "sm") }}>Exporter les besoins (Excel)</button>
+          <button type="button" onClick={openCr} title="Compte rendu de la semaine (PDF) : changements depuis la semaine d'avant, retards, à venir, tendance" style={{ ...themeBtn("sec", "sm") }}>CR de la semaine</button>
           {closedL.length > 0 && <button type="button" onClick={() => setClosedDlg(true)} style={{ ...themeBtn("ghost", "sm") }}>Besoins clos ({closedL.length})</button>}
           {canEdit && <button type="button" onClick={() => setSav({})} style={{ ...themeBtn("pri", "sm") }}>＋ Demande de turbines SAV</button>}
         </div>

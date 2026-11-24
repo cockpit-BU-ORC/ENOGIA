@@ -161,7 +161,9 @@ export function commentPages(i) {
 }
 const needsThird = i => (i.delayList || []).length > 0 || (i.comments || []).length > 0;
 const needsFin = i => !!i.fin && (i.fin.base != null || !!i.fin.pen || !!i.fin.livrContr || !!i.fin.livrPrevue || i.fin.certs.length > 0);
-export const slidesForPj = i => 2 + (needsFin(i) ? 1 : 0) + (needsThird(i) ? Math.max(1, commentPages(i).length) : 0) + (needsFull(i) ? 1 : 0);
+const annexCount = i => 2 + (needsFin(i) ? 1 : 0) + (needsThird(i) ? Math.max(1, commentPages(i).length) : 0) + (needsFull(i) ? 1 : 0);
+// v534 : page 1 = point de la semaine (une seule pour un projet multi-ORC à point commun), puis les annexes si elles sont demandées
+export const slidesForPj = i => (i.week && !i.weekSkip ? 1 : 0) + (!i.week || i.annex ? annexCount(i) : 0);
 
 const sec = (s, t, x, y, w, right, rcol) => { heading(s, t, x, y, w); if (right) s.addText(right, { x: x + w * 0.3, y, w: w * 0.7, h: 0.22, align: "right", fontFace: FONT, fontSize: 9, bold: !!rcol, color: rcol || C.faint, margin: 0 }); };
 const noteBox = (s, x, y, w, h, text, o = {}) => {
@@ -216,7 +218,7 @@ function layout1(i) {
 const ctCut = i => !!note(i, "ct") && fitNote("Commentaire : " + note(i, "ct"), 7.0 - 0.2, 9, 3).cut;
 const needsFull = i => { const L = layout1(i); return L.g.cut || L.f.some(x => x.cut) || L.kk.some(x => x.cut) || ctCut(i); };
 function pjSlide1(pptx, i, ctx) {
-  const s = pptx.addSlide(); const n = slidesForPj(i); pjHeader(s, i, ctx, 1, n);
+  const s = pptx.addSlide(); const n = annexCount(i); pjHeader(s, i, ctx, 1, n);
   let y = 1.42; const FW = 12.33;
   const cw = (FW - 3 * 0.15) / 4;
   // v146.12 : zones de commentaire dimensionnées sur le texte réel (jamais de débordement). On cherche le plus grand plafond de lignes
@@ -315,7 +317,7 @@ const listRight = (items, at) => { const o = items.filter(t => !t.done).length, 
 
 const SZ_C2 = 9;
 function pjSlide2(pptx, i, ctx) {
-  const s = pptx.addSlide(); const n = slidesForPj(i); pjHeader(s, i, ctx, 2, n);
+  const s = pptx.addSlide(); const n = annexCount(i); pjHeader(s, i, ctx, 2, n);
   const LX = MX, LW = 7.0, RX = 7.75, RW = W - MX - RX;
   // Contrat & roadmap
   let y = 1.42;
@@ -406,7 +408,7 @@ function pjSlide2(pptx, i, ctx) {
 // ── 3 : finance & contrat — prix de la fiche, livraison, pénalités, certification, fiches du PJ ──
 function pjSlideFin(pptx, i, ctx) {
   const f = i.fin, pen = f.pen;
-  const s = pptx.addSlide(); pjHeader(s, i, ctx, 3, slidesForPj(i));
+  const s = pptx.addSlide(); pjHeader(s, i, ctx, 3, annexCount(i));
   const LX = MX, LW = 7.4, RX = MX + 7.85, RW = W - MX - RX; let y = 1.42;
   // Prix, contrat, livraison
   sec(s, "Prix de la fiche & livraison contractuelle", LX, y, LW);
@@ -486,7 +488,7 @@ function commentCard(s, c, x, y, w) {
   return h;
 }
 function pjSlide3(pptx, i, ctx) {
-  const pages = commentPages(i); const n = slidesForPj(i);
+  const pages = commentPages(i); const n = annexCount(i);
   const k3 = needsFin(i) ? 4 : 3;
   const s = pptx.addSlide(); pjHeader(s, i, ctx, k3, n);
   const LX = MX, LW = 5.95, RX = MX + 6.35, RW = W - MX - RX; const y0 = 1.42;
@@ -532,7 +534,7 @@ function pjSlide3(pptx, i, ctx) {
 }
 // v368 : textes de la fiche qui ne tenaient pas sur leur diapositive, en entier (rien n'est abrégé dans le rapport sans être repris ici)
 function pjSlideFull(pptx, i, ctx) {
-  const n = slidesForPj(i), s = pptx.addSlide(); pjHeader(s, i, ctx, n, n);
+  const n = annexCount(i), s = pptx.addSlide(); pjHeader(s, i, ctx, n, n);
   sec(s, "Textes complets de la fiche", MX, 1.42, 12.33, "repris en entier");
   const blocks = [["Commentaire général", note(i, "gen")], ...FEU_NAMES.map(([k]) => ["Statut · " + FEU_LABEL[k] + (i.feux[k] ? " (" + LEVEL[i.feux[k]].toLowerCase() + ")" : ""), note(i, k)]),
     ...[["gl", "Avancement global"], ["av", "Avancement production"], ["dr", "Dérive du départ"], ["rt", "Retards déclarés"]].map(([k, l]) => ["Indicateur · " + l, note(i, k)]), ["Contrat & roadmap", note(i, "ct")]].filter(b => b[1]);
@@ -545,7 +547,89 @@ function pjSlideFull(pptx, i, ctx) {
     s.addText(runs, { x: MX + c * (colW + 0.4), y: 1.85, w: colW, h: 5.15, fontFace: FONT, margin: 0, valign: "top", fit: "shrink", lineSpacingMultiple: 1.1 });
   });
 }
-const pjSlides = (pptx, i, ctx) => { pjSlide1(pptx, i, ctx); pjSlide2(pptx, i, ctx); if (needsFin(i)) pjSlideFin(pptx, i, ctx); if (needsThird(i)) pjSlide3(pptx, i, ctx); if (needsFull(i)) pjSlideFull(pptx, i, ctx); };
+
+// ── v534 (maquette v533, « Go les deux ») : page 1 de chaque projet = le point de la semaine, la même lecture que l'onglet Point de la fiche :
+// les 5 voyants (fond nuit, changements depuis S-1), 4 chiffres, le mot et la décision, les actions, les risques et mitigations, la frise des jalons,
+// ce qui a bougé. Un projet multi-ORC (point commun) n'a qu'une page 1 ; les anciennes diapositives deviennent des annexes (case à cocher).
+const WK_FEUX = [["planning", "Planning"], ["cash", "Cash in"], ["tech", "Technique"], ["risques", "Risques"], ["com", "Client"]];
+const LV_TXT = { green: "bon", yellow: "vigilance", red: "à risque" };
+const RISK_TXT = { high: "élevé", mid: "moyen", low: "faible" };
+const dShort = v => { if (!v) return "—"; const s = String(v).slice(0, 10); return s.slice(8, 10) + "/" + s.slice(5, 7); };
+const dNum = v => (v ? new Date(String(v).slice(0, 10) + "T12:00:00").getTime() : null);
+function weekSlide(pptx, i, ctx) {
+  const k = i.week, s = pptx.addSlide();
+  frame(s, { title: (k.multi ? k.base : i.pj) + "  ·  " + clip(i.nom || "", 44), right: "Point de la semaine " + k.week + (k.pointBy ? "  ·  " + k.pointBy : ""), page: ctx.page(), total: ctx.total, label: ctx.label });
+  const top = 1.12, X0 = MX, VW = 2.75, RX = X0 + VW + 0.18, RW = W - MX - RX;
+  // voyants
+  s.addShape("roundRect", { x: X0, y: top, w: VW, h: 5.82, fill: { color: "0B1130" }, line: { color: "0B1130", width: 0 }, rectRadius: 0.12 });
+  s.addText("Voyants", { x: X0 + 0.18, y: top + 0.12, w: 1.4, h: 0.3, fontFace: FONT, fontSize: 12, bold: true, color: C.white, margin: 0 });
+  if (k.prevWeek) s.addText("depuis S" + k.prevWeek, { x: X0 + 1.2, y: top + 0.14, w: 1.4, h: 0.28, fontFace: FONT, fontSize: 9, color: "AEB8D6", margin: 0, align: "right" });
+  WK_FEUX.forEach(([key, lab], n) => {
+    const y = top + 0.55 + n * 1.04, v = k.feux[key], pv = k.prevFeux[key], col = v ? FEU[v] : "5A6487";
+    s.addShape("line", { x: X0 + 0.18, y: y - 0.06, w: VW - 0.36, h: 0, line: { color: "26305A", width: 0.75 } });
+    s.addShape("ellipse", { x: X0 + 0.2, y: y + 0.07, w: 0.17, h: 0.17, fill: { color: col }, line: { color: col, width: 0 } });
+    s.addText(lab, { x: X0 + 0.48, y, w: VW - 0.7, h: 0.3, fontFace: FONT, fontSize: 11.5, bold: true, color: C.white, margin: 0, valign: "middle" });
+    const why = (k.notes[key] || "").trim();
+    s.addText(clip(why || (v ? LV_TXT[v] : "non renseigné"), 70), { x: X0 + 0.48, y: y + 0.3, w: VW - 0.66, h: 0.36, fontFace: FONT, fontSize: 8.5, color: "C9D1EA", margin: 0, valign: "top", fit: "shrink" });
+    if (k.prevWeek && (v || null) !== (pv || null)) s.addText((pv ? LV_TXT[pv] : "—") + " → " + (v ? LV_TXT[v] : "—"), { x: X0 + 0.48, y: y + 0.66, w: VW - 0.66, h: 0.22, fontFace: FONT, fontSize: 8.5, bold: true, color: "FFD27A", margin: 0 });
+  });
+  // 4 chiffres
+  const kw = (RW - 3 * 0.12) / 4, ky = top, kh = 0.98;
+  const tileK = (n, lab, val, sub, bad) => { const x = RX + n * (kw + 0.12); tile(s, x, ky, kw, kh); capT(s, lab, x + 0.14, ky + 0.1, kw - 0.28);
+    s.addText(val, { x: x + 0.14, y: ky + 0.3, w: kw - 0.28, h: 0.4, fontFace: TFONT, fontSize: 22, bold: true, color: C.ink, margin: 0, valign: "middle" });
+    s.addText(sub || "", { x: x + 0.14, y: ky + 0.7, w: kw - 0.28, h: 0.2, fontFace: FONT, fontSize: 8.5, bold: true, color: bad === true ? C.red : bad === false ? C.green : C.mute, margin: 0, fit: "shrink" }); };
+  tileK(0, k.multi ? "Prochain départ · " + k.nextPj : "Départ", dShort(k.nextDep), [k.drift != null ? (k.drift ? sg(k.drift) + " vs initial" : "conforme à l'initial") : "pas d'initial", k.dPrev ? sg(k.dPrev) + " vs S" + k.prevWeek : ""].filter(Boolean).join(" · "), k.drift > 0 || k.dPrev > 0 ? true : k.drift != null ? false : null);
+  tileK(1, k.multi ? "Production · moyenne" : "Production", k.prod != null ? k.prod + " %" : "—", k.prevProd != null && k.prod != null ? (k.prod === k.prevProd ? "= S" + k.prevWeek : sg(k.prod - k.prevProd).replace(" j", " pts") + " vs S" + k.prevWeek) : "avancement", k.prevProd != null && k.prod > k.prevProd ? false : null);
+  tileK(2, "Composants reçus", k.comps ? k.comps.n + " / " + k.comps.t : "—", k.comps ? (k.comps.late ? k.comps.late + " en retard" : "aucun retard") : "Achats non lié", k.comps ? k.comps.late > 0 : null);
+  tileK(3, "Cash reçu", k.cash != null ? k.cash + " %" : "—", "Cash in", null);
+  // le mot, les actions, les risques
+  const by = ky + kh + 0.16, bh = 2.42, bw = (RW - 2 * 0.15) / 3;
+  const bx = n => RX + n * (bw + 0.15);
+  [["Le mot de la semaine"], ["Actions · " + k.actions.length + " ouverte" + (k.actions.length > 1 ? "s" : "")], ["Risques et mitigations · " + k.risks.length]].forEach(([t], n) => { s.addShape("roundRect", { x: bx(n), y: by, w: bw, h: bh, fill: { color: C.white }, line: { color: C.hair, width: 0.75 }, rectRadius: 0.08 }); cap(s, t, bx(n) + 0.14, by + 0.1, bw - 0.28); });
+  const gen = fitNote(k.gen || "Pas de mot cette semaine", bw - 0.3, 10.5, k.decision && k.decision.t ? 6 : 9);
+  s.addText(gen.text, { x: bx(0) + 0.14, y: by + 0.4, w: bw - 0.28, h: Math.min(1.55, gen.h + 0.05), fontFace: FONT, fontSize: 10.5, color: k.gen ? C.ink : C.mute, margin: 0, valign: "top" });
+  if (k.decision && k.decision.t) { s.addShape("roundRect", { x: bx(0) + 0.12, y: by + bh - 0.62, w: bw - 0.24, h: 0.5, fill: { color: AMBER_T }, line: { color: AMBER_T, width: 0 }, rectRadius: 0.06 });
+    s.addText([{ text: "Décision demandée" + (k.decision.due ? " · avant le " + dShort(k.decision.due) : "") + "\n", options: { bold: true, color: "8A5700", fontSize: 8.5 } }, { text: clip(k.decision.t, 90), options: { color: C.ink, fontSize: 9 } }], { x: bx(0) + 0.2, y: by + bh - 0.6, w: bw - 0.4, h: 0.46, fontFace: FONT, margin: 0, valign: "middle" }); }
+  const today = new Date().toISOString().slice(0, 10);
+  const chipRow = (n, j, chip, chipC, chipT, text, sub, scope) => { const y = by + 0.42 + j * 0.39, x = bx(n);
+    s.addShape("roundRect", { x: x + 0.14, y: y + 0.02, w: 0.56, h: 0.27, fill: { color: chipT }, line: { color: chipT, width: 0 }, rectRadius: 0.05 });
+    s.addText(chip, { x: x + 0.14, y: y + 0.02, w: 0.56, h: 0.27, align: "center", fontFace: FONT, fontSize: 8, bold: true, color: chipC, margin: 0, valign: "middle" });
+    s.addText([{ text: clip(text, 56), options: { color: C.ink, fontSize: 9 } }, ...(sub ? [{ text: "\n" + clip(sub, 60), options: { color: C.mute, fontSize: 7.5 } }] : [])], { x: x + 0.78, y, w: bw - 0.92 - (scope ? 0.6 : 0), h: 0.36, fontFace: FONT, margin: 0, valign: "middle", fit: "shrink" });
+    if (scope) s.addText(scope, { x: x + bw - 0.72, y: y + 0.04, w: 0.6, h: 0.22, align: "right", fontFace: FONT, fontSize: 7.5, bold: true, color: C.mute, margin: 0 }); };
+  if (!k.actions.length) s.addText("Aucune action ouverte", { x: bx(1) + 0.14, y: by + 0.45, w: bw - 0.28, h: 0.25, fontFace: FONT, fontSize: 9.5, color: C.mute, margin: 0 });
+  k.actions.slice(0, 5).forEach((a, j) => { const d = a.due ? Math.round((dNum(a.due) - dNum(today)) / 864e5) : null;
+    chipRow(1, j, d == null ? "—" : d < 0 ? sg(d) : "J-" + d, d != null && d < 0 ? C.red : d != null && d <= 7 ? "8A5700" : C.ink2, d != null && d < 0 ? RED_T : d != null && d <= 7 ? AMBER_T : C.wash, a.text, "", k.multi ? (a.scope || "projet") : ""); });
+  if (!k.risks.length) s.addText("Aucun risque ouvert", { x: bx(2) + 0.14, y: by + 0.45, w: bw - 0.28, h: 0.25, fontFace: FONT, fontSize: 9.5, color: C.mute, margin: 0 });
+  [...k.risks].sort((a, b) => ["high", "mid", "low"].indexOf(a.level) - ["high", "mid", "low"].indexOf(b.level)).slice(0, 5).forEach((m, j) => chipRow(2, j, RISK_TXT[m.level] || "moyen", m.level === "high" ? C.red : m.level === "low" ? C.ink2 : "8A5700", m.level === "high" ? RED_T : m.level === "low" ? C.wash : AMBER_T, m.risk, m.measure ? "→ " + m.measure : "mitigation à définir", k.multi ? (m.scope || "projet") : ""));
+  // la frise des jalons, et ce qui a bougé
+  const fy = by + bh + 0.16, fh = H - 0.5 - fy, cw2 = 3.3, fw = RW - cw2 - 0.15;
+  s.addShape("roundRect", { x: RX, y: fy, w: fw, h: fh, fill: { color: C.white }, line: { color: C.hair, width: 0.75 }, rectRadius: 0.08 }); cap(s, "Jalons", RX + 0.14, fy + 0.08, 2);
+  s.addText("initial en pointillé · prévu en couleur · aujourd'hui en rouge", { x: RX + 1.0, y: fy + 0.1, w: fw - 1.2, h: 0.2, fontFace: FONT, fontSize: 8, color: C.mute, margin: 0, align: "right" });
+  const pts = [k.ini && k.ini.arrivee, k.ini && k.ini.depart, ...k.rows.flatMap(x => [x.arrivee, x.depart]), k.mad, today, ...k.pays.map(p => p.d)].filter(Boolean).map(dNum).sort((a, b) => a - b);
+  if (pts.length >= 2) {
+    const lo = pts[0] - 10 * 864e5, hi = pts[pts.length - 1] + 14 * 864e5, LX = RX + 0.55, LW = fw - 0.75, xx = v => LX + (dNum(v) - lo) / (hi - lo) * LW;
+    for (let d = new Date(lo); d.getTime() <= hi; d.setMonth(d.getMonth() + 1, 1)) { const t = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); if (t < lo) continue; const x = LX + (t - lo) / (hi - lo) * LW;
+      s.addShape("line", { x, y: fy + 0.36, w: 0, h: fh - 0.5, line: { color: "E3ECEB", width: 0.5 } }); s.addText(MONTHS[new Date(t).getMonth()], { x: x + 0.03, y: fy + 0.34, w: 0.6, h: 0.16, fontFace: FONT, fontSize: 7, color: C.mute, margin: 0 }); }
+    let y = fy + 0.58;
+    if (k.ini && k.ini.arrivee && k.ini.depart) { s.addText("initial", { x: RX + 0.08, y: y - 0.04, w: 0.45, h: 0.16, fontFace: FONT, fontSize: 7, color: C.mute, margin: 0 }); s.addShape("line", { x: xx(k.ini.arrivee), y: y + 0.04, w: Math.max(0.02, xx(k.ini.depart) - xx(k.ini.arrivee)), h: 0, line: { color: "8A9199", width: 2.5, dashType: "dash" } }); y += 0.22; }
+    k.rows.forEach(x => { s.addText(k.multi ? String(x.pj).replace(/^[^-]*/, "") : "prévu", { x: RX + 0.08, y: y - 0.04, w: 0.45, h: 0.16, fontFace: FONT, fontSize: 7, color: C.mute, margin: 0 });
+      if (x.arrivee && (x.tests || x.depart)) s.addShape("rect", { x: xx(x.arrivee), y: y - 0.03, w: Math.max(0.03, xx(x.tests || x.depart) - xx(x.arrivee)), h: 0.13, fill: { color: "0D3B66" }, line: { color: "0D3B66", width: 0 } });
+      if (x.tests && x.depart) s.addShape("rect", { x: xx(x.tests), y: y - 0.03, w: Math.max(0.03, xx(x.depart) - xx(x.tests)), h: 0.13, fill: { color: "F4D35E" }, line: { color: "F4D35E", width: 0 } });
+      if (x.depart) { s.addShape("diamond", { x: xx(x.depart) - 0.07, y: y + 0.16, w: 0.14, h: 0.14, fill: { color: "104911" }, line: { color: "104911", width: 0 } }); s.addText(dShort(x.depart), { x: xx(x.depart) - 0.3, y: y + 0.3, w: 0.6, h: 0.15, align: "center", fontFace: FONT, fontSize: 7, bold: true, color: C.ink, margin: 0 }); }
+      y += 0.5; });
+    if (k.mad) { s.addShape("diamond", { x: xx(k.mad) - 0.07, y: y - 0.34, w: 0.14, h: 0.14, fill: { color: C.navy }, line: { color: C.navy, width: 0 } }); s.addText("MaD " + dShort(k.mad), { x: xx(k.mad) - 0.4, y: y - 0.2, w: 0.8, h: 0.15, align: "center", fontFace: FONT, fontSize: 7, color: C.navy, margin: 0 }); }
+    k.pays.forEach(p => { if (!p.d) return; s.addText((p.pct != null ? Math.round(p.pct) + " %" : "€"), { x: xx(p.d) - 0.22, y: fy + fh - 0.24, w: 0.44, h: 0.16, align: "center", fontFace: FONT, fontSize: 7, bold: true, color: p.done ? C.green : C.mute, margin: 0 }); });
+    const tx = xx(today); if (tx >= LX && tx <= LX + LW) s.addShape("line", { x: tx, y: fy + 0.36, w: 0, h: fh - 0.6, line: { color: C.red, width: 1.25 } });
+  }
+  const cx = RX + fw + 0.15;
+  s.addShape("roundRect", { x: cx, y: fy, w: cw2, h: fh, fill: { color: C.wash }, line: { color: C.wash, width: 0 }, rectRadius: 0.08 });
+  cap(s, k.prevWeek ? "Ce qui a bougé depuis S" + k.prevWeek : "Ce qui demande attention", cx + 0.14, fy + 0.08, cw2 - 0.28);
+  if (!k.changes.length) s.addText("Rien n'a bougé dans l'ordo, les achats, le cash ni les livrables", { x: cx + 0.14, y: fy + 0.42, w: cw2 - 0.28, h: 0.4, fontFace: FONT, fontSize: 8.5, color: C.mute, margin: 0 });
+  k.changes.slice(0, 5).forEach((c, j) => { const y = fy + 0.42 + j * 0.3; s.addText(clip(c.t, 46), { x: cx + 0.14, y, w: cw2 - 0.85, h: 0.26, fontFace: FONT, fontSize: 8.5, color: C.ink, margin: 0, valign: "middle", fit: "shrink" });
+    s.addText(c.v, { x: cx + cw2 - 0.7, y, w: 0.56, h: 0.26, align: "right", fontFace: FONT, fontSize: 8.5, bold: true, color: c.bad ? C.red : C.green, margin: 0, valign: "middle" }); });
+  if (k.multi && k.machines.length > 1) s.addText(k.machines.map(m => m.pj + " " + m.etat.toLowerCase() + " · départ " + dShort(m.depart)).join("     "), { x: RX, y: H - 0.62, w: RW, h: 0.18, fontFace: FONT, fontSize: 8, color: C.ink2, margin: 0 });
+}
+const pjSlides = (pptx, i, ctx) => { if (i.week && !i.weekSkip) weekSlide(pptx, i, ctx); if (i.week && !i.annex) return; pjSlide1(pptx, i, ctx); pjSlide2(pptx, i, ctx); if (needsFin(i)) pjSlideFin(pptx, i, ctx); if (needsThird(i)) pjSlide3(pptx, i, ctx); if (needsFull(i)) pjSlideFull(pptx, i, ctx); };
 
 // groups = [{chef, items}] ; une seule entrée pour un rapport individuel.
 export function buildCdpDeck(PptxGenJS, { groups, dateLabel, lastChange, title, assets }) {

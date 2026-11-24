@@ -1637,4 +1637,9 @@ export const RELEASE_CATALOG = [
     ["Turbines", "Retard hachuré, urgence en couleur, besoin prêt non compté en retard, filtre 20 / 100 kW."],
     ["Site", "Icône : flamme blanche sur bleu nuit."],
   ] },
+  { v: "534", t: "Fiche projet multi-ORC et page 1 du rapport ; CR turbines de la semaine", items: [
+    ["Fiches projet", "Projet multi-ORC, point en un coup d'œil, semaine en 5 parties, fiche projet en lecture."],
+    ["Rapport chef de projet", "Page 1 = point de la semaine, annexes à cocher."],
+    ["Turbines", "CR de la semaine en PDF, comparé à la semaine d'avant."],
+  ] },
 ];

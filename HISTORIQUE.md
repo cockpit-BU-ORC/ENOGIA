@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V528** : **kit Achats** intégré (commande Odoo liée à plusieurs projets, statuts et calendrier du transport, références E12345-01-A).
 - **V527** : Gantt sans l'écart à l'initial au bout des barres ; **Point hebdo supprimé** (menu, Manager, accès, galerie : 418 tests).
 - **V526** : **icône** = logo ENOGIA blanc sur bleu nuit + pastille de la cloche (`favicon.js` lit `public/icon.svg`).
 - **V525** : **trois tailles par widget** (`widths()`) ; **carte des PJ** par pays + liste, isolée du menu ; **icône** cadran bleu nuit ENOGIA + **pastille** de la cloche (`favicon.js`, `setFaviconBadge`).

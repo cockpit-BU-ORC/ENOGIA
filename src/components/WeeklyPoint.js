@@ -1,39 +1,44 @@
-// v532 : fiche compacte (maquette v530), voir plus bas « fiche sur un écran ». Historique :
-// v529 (maquettes v527-fiche-une-page.html + v528-fiche-saisie.html option B validées : « B pour la fiche saisie ») : page 1 de la fiche
-// projet = le point de la semaine, sur une page, qui sert aussi de page 1 du rapport CdP.
-//   bandeau des 5 feux (avec ceux de la semaine d'avant) · 1 le point (mot, décision, 4 chiffres comparés à S-1, actions et risques)
-//   · 2 suivi des jalons (initial · prévu S-1 · prévu S · réel · écart, depuis l'ordo) et paiements (Cash in) · 3 composants achetés
-//   (Achats) et évolution sur 6 semaines · 4 livrables produit · 5 frise.
-// La saisie se fait une fois par semaine dans un panneau à droite « Semaine N » (la page reste visible) : pré-rempli avec la semaine
-// d'avant, ce qui change est surligné, ce qui vient d'Achats, du Cash in et de l'ordo est rappelé sans saisie.
-// Données (fiche projet, savePjMetaOverride) : weeks { "AAAA-SS": { at, by, gen, feux, why, decision, prod, comps, cash, dates, same } }
-//   (une photo par semaine, 26 au plus : l'historique des semaines est gardé), et comme avant notes.gen, feux + notes[axe], actions,
-//   decision { t, due }, pointAt, pointBy, pointPrev (compatibilité V523).
+// v534 (maquette v533-fiche-projet.html, « Go les deux ») : la fiche projet, élément central du partage d'informations des chefs de projet.
+//   Point : barre de la semaine (ce qui est fait) · le projet en un coup d'œil (les 5 voyants sur fond nuit, 4 chiffres comparés à S-1, la
+//   frise avec le départ de chaque machine) · le mot, les actions, les risques et mitigations (trois cadrans égaux) · ce qui a bougé,
+//   composants, paiements, livrables (quatre petits cadrans égaux) · les machines du projet.
+//   Multi-ORC : PJ482-1, -2, -3 forment un projet ; le point se fait une fois pour le projet et s'écrit dans chaque machine (sauf celles
+//   marquées « point séparé », meta.pointSolo) ; une action, un risque ou un voyant peut viser une seule machine (item.scope = le PJ).
+//   La même lecture fait la page 1 du rapport chef de projet (cdpPptx.js, weekSlide).
+// Données (fiche projet) : weeks { "AAAA-SS": { at, by, gen, feux, why, feuxScope, decision, prod, comps, cash, dates, same } } (26 semaines),
+//   notes.gen, feux + notes[axe] + feuxScope, actions [{ id, text, due, done, doneAt, createdAt, scope }], mitigations [{ id, risk, measure,
+//   level, scope, done, doneAt, createdAt }], decision { t, due }, pointAt, pointBy, pointPrev (compatibilité V523), pointSolo.
 import React, { useContext, useState } from "react";
 import { createPortal } from "react-dom";
-import { T, btn, glassPanel, stageSoft } from "../theme";
-import { itemsOf, compPct, payPct, paiementsOf, fmtEur, composantsOf } from "../pjProgress";
-import { FEUX, feuxOf, openMitigations } from "./Feux";
-import { piecesArrived, ACHAT_ST } from "../pjDossier";
-import { contractDatesOf } from "../penalties";
+import { T, btn, glassPanel, stageSoft, inkOn } from "../theme";
+import { ETAT_META } from "../pjMeta";
+import { itemsOf, compPct, payPct, paiementsOf, fmtEur, mitParts } from "../pjProgress";
+import { FEUX, feuxOf, worstFeu } from "./Feux";
+import { piecesArrived } from "../pjDossier";
+import { contractDatesOf, siblingsOf, pjBase } from "../penalties";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { useCashin } from "../useCashin";
-import { LeadChip, ChipUnit } from "./leadChips";
 import { AF } from "../autoFocusOk";
 import { notify } from "./SharedUI";
 import { useUnsavedGuard } from "../unsavedGuard";
-import { livrablesOfPj, livEcart, annonceOf, reportsOf, histOf } from "../livrables";
+import { livrablesOfPj, annonceOf, histOf } from "../livrables";
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
 // semaine ISO « AAAA-SS » (deux chiffres : les clés se trient)
 export const weekKey = iso => { if (!iso) return ""; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + "-" + String(Math.ceil(((t - y) / 864e5 + 1) / 7)).padStart(2, "0"); };
 const wkNum = k => "S" + Number(String(k).slice(5));
+export const weekLabel = () => wkNum(weekKey(todayIso()));
 const addDays = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
 const days = (a, b) => Math.round((new Date(String(b).slice(0, 10) + "T12:00:00") - new Date(String(a).slice(0, 10) + "T12:00:00")) / 864e5);
+const sgn = (d, u = " j") => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d) + u;
 const FEU_C = { green: () => T.emerald600, yellow: () => T.amber500, red: () => T.red600 };
 const uid = () => "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
 const KEEP = 26;
+export const LV = [["green", "Bon"], ["yellow", "Vigilance"], ["red", "À risque"]];
+export const lvName = v => (LV.find(x => x[0] === v) || [0, "non renseigné"])[1];
+export const RISK_LV = [["high", "élevé"], ["mid", "moyen"], ["low", "faible"]];
+const riskName = v => (RISK_LV.find(x => x[0] === v) || RISK_LV[1])[1];
 export const pointUpToDate = meta => !!(meta && meta.pointAt && weekKey(meta.pointAt) === weekKey(todayIso()));
 const weeksOf = meta => (meta && meta.weeks && typeof meta.weeks === "object" ? meta.weeks : {});
 // la semaine enregistrée la plus récente avant `key` (repli : le pointPrev de la V523)
@@ -50,313 +55,345 @@ export function autoOf(r, meta, kpi, pieces) {
 }
 const compTxt = c => (!c ? "—" : c.t != null ? c.n + " / " + c.t : c.pct + " %");
 const compVal = c => (!c ? null : c.t != null ? c.n : c.pct);
+const piecesOf = (achatsDoc, pj) => { try { return achatsDoc ? piecesArrived(achatsDoc, pj, todayIso()) : null; } catch (e) { return null; } };
+// les machines qui partagent le point : le projet (PJ482-1, -2…) sans celles marquées « point séparé » ; une machine en point séparé est seule
+export function groupOf(rows, r, getMeta) {
+  const sib = siblingsOf(rows, r.pj), solo = x => !!((getMeta(x.pj, x) || {}).pointSolo);
+  if (sib.length < 2 || solo(r)) return [r];
+  const g = sib.filter(x => !solo(x)); return g.length ? g : [r];
+}
+export const projBase = pj => pjBase(pj);
+const itemFor = pj => x => !x.scope || x.scope === pj;
 
-const card = () => ({ background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8, minWidth: 0 });
-const th = { textAlign: "left", fontSize: 12, fontWeight: 500, color: "var(--wp-mut)", padding: "4px 6px", whiteSpace: "nowrap" };
-const td = { padding: "6px 6px", fontSize: 13, borderTop: "1px solid var(--wp-line)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
-function H({ n, children, sub, go, onGo }) {
-  return <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
-    {n && <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 999, background: T.ink900, color: T.card, display: "grid", placeItems: "center", fontSize: 11, flex: "none" }}>{n}</span>}
-    {children}{sub && <small style={{ fontWeight: 500, fontSize: 12, color: T.ink500 }}>{sub}</small>}
-    {go && <button type="button" onClick={onGo} style={{ marginLeft: "auto", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: 12.5, cursor: "pointer", minHeight: 24, font: "inherit" }}>{go} ›</button>}</h3>;
+// tout ce que la fiche calcule pour une machine
+export function ficheData(achatsDoc, r, meta, kpi, livrables) {
+  const t0 = todayIso(), cur = weekKey(t0), W = weeksOf(meta), prev = prevWeek(meta, cur), pieces = piecesOf(achatsDoc, r.pj);
+  const auto = autoOf(r, meta, kpi, pieces), pays = paiementsOf(meta, r.pj).filter(p => !p.epc), mad = contractDatesOf(meta).mad || null;
+  return { t0, cur, W, prev, pieces, auto, pays, mad, liv: livrablesOfPj(livrables, r.pj), pd: (prev && prev.dates) || {} };
 }
-function Dot({ v, size = 10 }) { return <i aria-hidden="true" style={{ display: "inline-block", width: size, height: size, borderRadius: 999, background: v ? FEU_C[v]() : T.line, flex: "none" }} />; }
-function Row({ chip, tone, t, s }) {
-  return <div style={{ display: "grid", gridTemplateColumns: "58px minmax(0,1fr)", gap: 10, alignItems: "center", padding: "5px 0", borderBottom: "1px solid " + T.line }}>
-    <LeadChip tone={tone}>{chip}</LeadChip><span style={{ minWidth: 0, fontSize: 13 }}>{t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span></div>;
+// ce qui a bougé depuis la semaine d'avant, sans saisie : ordo, production, Achats, Cash in, Produit
+function changesOf(F, r, tag) {
+  const { prev, pd, auto, pieces, liv, t0 } = F, out = [], wk0 = addDays(t0, -7), who = tag ? " " + r.pj : "";
+  if (prev) {
+    [["depart", "Départ"], ["tests", "Tests"]].forEach(([k, l]) => { const a = pd[k], b = r[k]; if (a && b && a !== b) { const d = days(a, b); out.push(["Ordo", l + who + " " + fd(a) + " → " + fd(b), sgn(d), d > 0 ? "bad" : "ok"]); } });
+    if (!tag && prev.prod != null && auto.prod != null && auto.prod !== prev.prod) out.push(["Production", "Avancement " + prev.prod + " % → " + auto.prod + " %", sgn(auto.prod - prev.prod, " pts"), auto.prod > prev.prod ? "ok" : "bad"]);
+    const c0 = compVal(prev.comps), c1 = compVal(auto.comps); if (!tag && c0 != null && c1 != null && c0 !== c1) out.push(["Achats", "Composants reçus " + compTxt(prev.comps) + " → " + compTxt(auto.comps), sgn(c1 - c0, ""), c1 > c0 ? "ok" : "bad"]);
+    if (!tag && prev.cash != null && auto.cash != null && auto.cash !== prev.cash) out.push(["Cash in", "Cash reçu " + prev.cash + " % → " + auto.cash + " %", sgn(auto.cash - prev.cash, " pts"), auto.cash > prev.cash ? "ok" : "bad"]);
+  }
+  (pieces ? pieces.pos.filter(p => p.retard) : []).slice(0, 2).forEach(p => out.push(["Achats", "PO " + p.numero + " attendu le " + fd(p.livraison), "+" + days(p.livraison, t0) + " j", "bad"]));
+  liv.filter(l => !l.livre).forEach(l => { const h = histOf(l), lh = h[h.length - 1]; if (h.length > 1 && String(lh.at || "").slice(0, 10) >= wk0) out.push(["Produit", l.nom + " annoncé au " + fd(lh.d), sgn(days(h[h.length - 2].d, lh.d)), days(h[h.length - 2].d, lh.d) > 0 ? "bad" : "ok"]); });
+  return out;
 }
-function Ecart({ d, txt }) {
-  if (txt) return <span style={{ color: T.ink500 }}>{txt}</span>;
+// la vue du projet entier ou d'une machine : chiffres, frise, changements
+function viewData(ctx, proj, r, meta, kpi, livrables) {
+  const rows = proj.projet ? proj.rows : [r];
+  const per = rows.map(x => { const m = x.pj === r.pj ? meta : proj.getMeta(x.pj, x), k = x.pj === r.pj ? kpi : proj.kpiOf(x); return { r: x, m, k, F: ficheData(ctx.achatsDoc, x, m, k, livrables) }; });
+  const lead = per.find(p => p.r.pj === r.pj) || per[0], F = lead.F;
+  const open = per.filter(p => p.r.etat !== "SHIPPED"), nxt = (open.length ? open : per).filter(p => p.r.depart).sort((a, b) => String(a.r.depart).localeCompare(String(b.r.depart)))[0] || lead;
+  const prods = per.map(p => p.F.auto.prod).filter(v => v != null), prod = prods.length ? Math.round(prods.reduce((a, b) => a + b, 0) / prods.length) : null;
+  const prevProds = per.map(p => p.F.prev && p.F.prev.prod).filter(v => v != null), prevProd = prevProds.length === prods.length && prevProds.length ? Math.round(prevProds.reduce((a, b) => a + b, 0) / prevProds.length) : null;
+  // composants : une fiche Achats commune à toutes les machines ne se compte qu'une fois
+  const seen = new Set(), pcs = []; per.forEach(p => { const pc = p.F.pieces; if (!pc) return; const sig = pc.n + "/" + pc.t + "/" + pc.pos.map(x => x.numero).join(","); if (seen.has(sig)) return; seen.add(sig); pcs.push(pc); });
+  const pieces = pcs.length ? { n: pcs.reduce((a, p) => a + p.n, 0), t: pcs.reduce((a, p) => a + p.t, 0), pos: pcs.flatMap(p => p.pos), aCommander: pcs.reduce((a, p) => a + (p.aCommander || 0), 0) } : null;
+  const livMap = new Map(); per.forEach(p => p.F.liv.forEach(l => livMap.set(l.id, l)));
+  const ch = per.flatMap((p, i) => changesOf(i === 0 ? p.F : { ...p.F, liv: [], pieces: null }, p.r, rows.length > 1 && i > 0));
+  if (rows.length > 1) { const seenC = new Set(); for (let i = ch.length - 1; i >= 0; i--) { const k = ch[i][1]; if (seenC.has(k)) ch.splice(i, 1); else seenC.add(k); } }
+  return { per, lead, F, nxt, prod, prevProd, pieces, liv: [...livMap.values()], ch, pays: F.pays, cash: F.auto.cash, mad: F.mad };
+}
+
+const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10, minWidth: 0 });
+const th = { textAlign: "left", fontSize: 12, fontWeight: 500, color: "var(--wp-mut)", padding: "4px 8px", whiteSpace: "nowrap", borderBottom: "1px solid var(--wp-line)" };
+const td = { padding: "7px 8px", fontSize: 13, borderBottom: "1px solid var(--wp-line)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
+function H({ children, sub, act, onAct }) {
+  return <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
+    {children}{sub && <small style={{ fontWeight: 500, fontSize: 12, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</small>}
+    {act && <button type="button" onClick={onAct} style={{ marginLeft: "auto", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: 12.5, cursor: "pointer", minHeight: 24, font: "inherit", padding: 0, whiteSpace: "nowrap" }}>{act}</button>}</h3>;
+}
+function Dot({ v, size = 10, ring }) { return <i aria-hidden="true" style={{ display: "inline-block", width: size, height: size, borderRadius: 999, background: v ? FEU_C[v]() : T.line, flex: "none", boxShadow: ring ? "0 0 0 3px " + ring : "none" }} />; }
+function Ecart({ d }) {
   if (d == null) return <span style={{ color: T.ink500 }}>—</span>;
-  if (d === 0) return <span style={{ color: T.emerald600, fontWeight: 600 }}>✓</span>;
-  return <span style={{ color: d > 0 ? T.red600 : T.emerald600, fontWeight: 600 }}>{d > 0 ? "+" : "−"}{Math.abs(d)} j</span>;
+  if (d === 0) return <span style={{ color: T.emerald600, fontWeight: 600 }}>0 j</span>;
+  return <span style={{ color: d > 0 ? T.red600 : T.emerald600, fontWeight: 600 }}>{sgn(d)}</span>;
 }
+const CHIP = { bad: () => [T.red100, T.red600], warn: () => [T.amber100, T.amber600], ok: () => [T.emerald100, T.emerald600], "": () => [T.surface, T.ink700] };
+function Item({ chip, tone, t, s, tag }) {
+  const [bg, fg] = (CHIP[tone || ""] || CHIP[""])();
+  return <div style={{ display: "grid", gridTemplateColumns: "54px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid " + T.line }}>
+    <span style={{ height: 28, borderRadius: 8, display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 12, background: bg, color: fg, whiteSpace: "nowrap" }}>{chip}</span>
+    <span style={{ minWidth: 0, fontSize: 13 }}>{t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span>
+    {tag ? <span style={{ fontSize: 11.5, fontWeight: 600, color: T.ink700, background: T.surfaceAlt, borderRadius: 999, padding: "1px 8px", whiteSpace: "nowrap" }}>{tag}</span> : <span />}</div>;
+}
+const dueChip = (due, t0) => { const d = due ? days(t0, due) : null; return d == null ? ["—", ""] : d < 0 ? [sgn(d), "bad"] : d <= 7 ? ["J-" + d, "warn"] : ["J-" + d, ""]; };
 
-// ── la frise : initial hachuré, prévu par étape, départ, MaD, paiements, aujourd'hui ──────────────
-function Frise({ r, ini, mad, pays, t0 }) {
-  const S = stageSoft(), pts = [ini && ini.arrivee, ini && ini.depart, r.arrivee, r.tests, r.depart, mad, t0, ...pays.map(p => p.doneAt || p.encPrevue || p.factPrevue)].filter(Boolean).sort();
+// ── la frise : initial hachuré, prévu par étape, départ de chaque machine, MaD, paiements, aujourd'hui ─────────────────────
+function Frise({ rows, ini, mad, pays, t0, multi }) {
+  const S = stageSoft(), deps = rows.map(x => x.depart).filter(Boolean);
+  const pts = [ini && ini.arrivee, ini && ini.depart, ...rows.map(x => x.arrivee), ...deps, mad, t0, ...pays.map(p => p.doneAt || p.encPrevue || p.factPrevue)].filter(Boolean).sort();
   if (pts.length < 2) return <span style={{ fontSize: 13, color: T.ink500 }}>Pas encore de dates pour tracer la frise</span>;
   const lo = addDays(pts[0], -10), hi = addDays(pts[pts.length - 1], 14), span = Math.max(1, days(lo, hi)), x = d => (days(lo, d) / span * 100) + "%";
   const w = (a, b) => Math.max(0.6, days(a, b) / span * 100) + "%";
   const months = []; for (let d = lo.slice(0, 8) + "01"; d <= hi; d = addDays(d, 32).slice(0, 8) + "01") if (d >= lo) months.push(d);
-  const lane = (label, kids) => <div style={{ display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", alignItems: "center", gap: 8, minHeight: 24 }}>
-    <span style={{ fontSize: 12, color: T.ink500 }}>{label}</span><div style={{ position: "relative", height: 16 }}>{kids}</div></div>;
-  const bar = (a, b, bg, k, title) => a && b && b >= a ? <span key={k} title={title} style={{ position: "absolute", left: x(a), width: w(a, b), top: 3, height: 10, borderRadius: 4, background: bg }} /> : null;
-  const mark = (d, label, col, k) => d ? <span key={k} style={{ position: "absolute", left: x(d), top: -2, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center" }}>
-    <i aria-hidden="true" style={{ width: 9, height: 9, transform: "rotate(45deg)", background: col, borderRadius: 2 }} /><small style={{ fontSize: 11, color: T.ink700, whiteSpace: "nowrap", marginTop: 1 }}>{label}</small></span> : null;
-  const sR = S.production, sT = S.tests, sD = S.depart;
-  return <div role="img" aria-label={"Frise du projet : départ prévu le " + fd(r.depart) + (ini && ini.depart ? ", initial le " + fd(ini.depart) : "") + (mad ? ", MaD contractuelle le " + fd(mad) : "")} style={{ position: "relative", display: "flex", flexDirection: "column", gap: 6, paddingTop: 4 }}>
-    <div style={{ display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", gap: 8 }}><span /><div style={{ position: "relative", height: 14 }}>{months.map(m => <small key={m} style={{ position: "absolute", left: x(m), fontSize: 11, color: T.ink500 }}>{new Date(m + "T12:00:00").toLocaleDateString("fr-FR", { month: "short" })}</small>)}</div></div>
-    {lane("Initial", [bar(ini && ini.arrivee, ini && ini.tests, "repeating-linear-gradient(135deg," + T.ink300 + " 0 3px,transparent 3px 6px)", "a", "production initiale"), bar(ini && ini.tests, ini && ini.depart, "repeating-linear-gradient(135deg," + T.ink500 + " 0 3px,transparent 3px 6px)", "b", "tests initiaux")])}
-    {lane("Prévu", [bar(r.arrivee, r.tests || r.depart, sR.solid, "a", "production"), bar(r.tests, r.depart, sT.solid, "b", "tests")])}
-    {lane("Jalons", [mark(r.depart, "Départ " + fd(r.depart), sD.solid, "d"), mad && mad !== r.depart ? mark(mad, "MaD " + fd(mad), T.navy700 || T.ink700, "m") : null])}
-    {pays.length > 0 && lane("Paiements", pays.map((p, i) => { const d = p.doneAt || p.encPrevue || p.factPrevue; return d ? <span key={i} title={p.label + (p.done ? " · reçu" : "")} style={{ position: "absolute", left: x(d), top: 1, transform: "translateX(-50%)", fontSize: 11, fontWeight: 600, padding: "0 5px", borderRadius: 999, background: p.done ? T.emerald100 : T.surfaceAlt, color: p.done ? T.emerald600 : T.ink700, whiteSpace: "nowrap" }}>{p.pct != null ? Math.round(p.pct) + " %" : "€"}</span> : null; }))}
-    <span aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: "calc(80px + (100% - 80px) * " + (days(lo, t0) / span) + ")", width: 2, background: T.red600, opacity: .7 }} />
+  const bar = (a, b, bg, k, h = 12, top = 0) => a && b && b >= a ? <span key={k} style={{ position: "absolute", left: x(a), width: w(a, b), top, height: h, borderRadius: 4, background: bg }} /> : null;
+  const lane = (key, label, h, kids) => <div key={key} style={{ display: "grid", gridTemplateColumns: "56px minmax(0,1fr)", alignItems: "center", gap: 8, minHeight: h }}>
+    <span style={{ fontSize: 11.5, color: T.ink500 }}>{label}</span><div style={{ position: "relative", height: h }}>{kids}</div></div>;
+  const tx = days(lo, t0) / span, sfx = pj => String(pj).replace(/^[^-]*/, "") || pj;
+  return <div role="img" aria-label={"Frise du projet : " + rows.map(m => (multi ? m.pj + " " : "") + "départ le " + fd(m.depart)).join(", ") + (mad ? " ; MaD le " + fd(mad) : "")} style={{ position: "relative", display: "flex", flexDirection: "column", gap: 6 }}>
+    {lane("m", "", 16, months.map(m => <small key={m} style={{ position: "absolute", left: x(m), fontSize: 11, color: T.ink500, borderLeft: "1px solid " + T.line, paddingLeft: 4, height: 16 }}>{new Date(m + "T12:00:00").toLocaleDateString("fr-FR", { month: "short" })}</small>))}
+    {pays.length > 0 && lane("p", "Paiements", 18, pays.map((p, i) => { const d = p.doneAt || p.encPrevue || p.factPrevue; return d ? <span key={i} title={p.label + (p.done ? " · reçu" : "")} style={{ position: "absolute", left: x(d), top: 0, transform: "translateX(-50%)", fontSize: 11, fontWeight: 600, padding: "0 6px", borderRadius: 999, background: p.done ? T.emerald100 : T.surfaceAlt, color: p.done ? T.emerald600 : T.ink700, whiteSpace: "nowrap" }}>{p.pct != null ? Math.round(p.pct) + " %" : "€"}</span> : null; }))}
+    {lane("i", "Initial", 10, [bar(ini && ini.arrivee, ini && ini.depart, "repeating-linear-gradient(135deg," + T.ink300 + " 0 3px,transparent 3px 6px)", "i", 8, 1)])}
+    {rows.map(m => lane("r" + m.pj, multi ? sfx(m.pj) : "Prévu", 14, [bar(m.arrivee, m.tests || m.depart, S.production.solid, "p"), bar(m.tests, m.depart, S.tests.solid, "t")]))}
+    {lane("j", "Jalons", 32, [...rows.map(m => m.depart ? <span key={m.pj} style={{ position: "absolute", left: x(m.depart), top: 0, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <i aria-hidden="true" style={{ width: 9, height: 9, transform: "rotate(45deg)", background: S.depart.solid, borderRadius: 2, opacity: m.etat === "SHIPPED" ? .5 : 1 }} /><small style={{ fontSize: 11, color: T.ink700, whiteSpace: "nowrap", marginTop: 2, fontWeight: 600 }}>{fd(m.depart)}</small>
+      <small style={{ fontSize: 10.5, color: T.ink500, whiteSpace: "nowrap" }}>{multi ? sfx(m.pj) : "départ"}</small></span> : null),
+      mad ? <span key="mad" style={{ position: "absolute", left: x(mad), top: 0, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center" }}><i aria-hidden="true" style={{ width: 9, height: 9, transform: "rotate(45deg)", background: T.navy700, borderRadius: 2 }} /><small style={{ fontSize: 11, color: T.ink700, fontWeight: 600, marginTop: 2 }}>{fd(mad)}</small><small style={{ fontSize: 10.5, color: T.ink500 }}>MaD</small></span> : null])}
+    {tx >= 0 && tx <= 1 && <span aria-hidden="true" style={{ position: "absolute", top: 14, bottom: 30, left: "calc(64px + (100% - 64px) * " + tx + ")", width: 2, background: T.red600, opacity: .75 }} />}
   </div>;
 }
 
-// ── v532 (maquette v530-fiche-compacte.html, « Go v530 ») : fiche sur un écran ─────────────────────
-// En-tête commun aux 3 onglets : les 5 voyants (avec S-1) et le départ (écart à l'initial, à S-1, marge sur la MaD) — VoyantsBand.
-// Synthèse : « Cette semaine » (mot, décision, ce qui a bougé depuis S-1, calculé sans saisie) + « À traiter » ; puis des modules
-// repliés sur une ligne (Jalons avec la frise, Composants, Paiements, Livrables) : chiffre clé + repère ; un module en alerte s'ouvre
-// seul ; « Masquer » le retire (rétablissable). Ouvert / masqué gardé par personne (localStorage enogia_fiche_mods).
-// Historique : évolution des semaines et le mot de chaque semaine (FicheHistory).
-const MODS_KEY = "enogia_fiche_mods";
-const readMods = () => { try { const v = JSON.parse(localStorage.getItem(MODS_KEY) || "{}"); return { open: v.open || {}, hidden: Array.isArray(v.hidden) ? v.hidden : [] }; } catch (e) { return { open: {}, hidden: [] }; } };
-const writeMods = v => { try { localStorage.setItem(MODS_KEY, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } };
-
-// tout ce que la fiche calcule pour la semaine en cours
-export function ficheData(achatsDoc, r, meta, kpi, livrables) {
-  const t0 = todayIso(), cur = weekKey(t0), W = weeksOf(meta), prev = prevWeek(meta, cur);
-  let pieces = null; try { pieces = achatsDoc ? piecesArrived(achatsDoc, r.pj, t0) : null; } catch (e) { pieces = null; }
-  const auto = autoOf(r, meta, kpi, pieces), pays = paiementsOf(meta, r.pj).filter(p => !p.epc), mad = contractDatesOf(meta).mad || null;
-  return { t0, cur, W, prev, pieces, auto, pays, mad, liv: livrablesOfPj(livrables, r.pj), pd: (prev && prev.dates) || {} };
-}
-
-// ── en-tête : les 5 voyants et le départ ────────────────────────────────────────────────────────
-export function VoyantsBand({ r, meta, ini, kpi, onOpen }) {
-  const t0 = todayIso(), prev = prevWeek(meta, weekKey(t0)), feux = feuxOf(meta), notes = meta.notes || {}, pf = (prev && prev.feux) || {};
-  const pd = (prev && prev.dates) || {}, mad = contractDatesOf(meta).mad || null, drift = kpi && kpi.driftDepart;
-  const dS = pd.depart && r.depart ? days(pd.depart, r.depart) : null, marge = mad && r.depart ? days(r.depart, mad) : null;
-  return <div className="enogia-wp-feux" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr)) minmax(0,1.35fr)", gap: 6 }}>
-    {FEUX.map(([k, l]) => { const v = feux[k], pv = pf[k], moved = prev && (v || null) !== (pv || null);
-      return <button key={k} type="button" onClick={onOpen} title={onOpen ? "Modifier dans la semaine" : undefined} className="e-hov" style={{ "--e-hov-bg": v === "red" ? T.red100 : T.surfaceAlt, all: "unset", position: "relative", boxSizing: "border-box", cursor: onOpen ? "pointer" : "default", borderRadius: 12, padding: "7px 10px", background: v === "red" ? T.red100 : T.surface, minWidth: 0 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Dot v={v} />{l}</span>
-        <small style={{ display: "block", fontSize: 11.5, color: moved ? T.amber600 : T.ink500, fontWeight: moved ? 600 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {v === "red" && notes[k] ? String(notes[k]) : moved ? wkNum(prev.key) + " " + lvName(pv).toLowerCase() + " → " + lvName(v).toLowerCase() : lvName(v) + (prev ? " · " + wkNum(prev.key) + " " + lvName(pv).toLowerCase() : "")}</small></button>; })}
-    <div style={{ borderRadius: 12, background: T.surface, padding: "6px 12px", display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", columnGap: 12, alignItems: "baseline", minWidth: 0 }}>
-      <b style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fd(r.depart)}</b>
-      <span style={{ fontSize: 12, fontWeight: 600, color: drift > 0 ? T.red600 : T.emerald600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ini && ini.depart ? (drift ? (drift > 0 ? "+" : "−") + Math.abs(drift) + " j vs initial" : "conforme à l'initial") : "pas d'initial"}</span>
-      <span style={{ fontSize: 11.5, color: T.ink500 }}>départ prévu</span>
-      <span style={{ fontSize: 11.5, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[dS ? (dS > 0 ? "+" : "−") + Math.abs(dS) + " j vs " + wkNum(prev.key) : null, marge != null ? (marge >= 0 ? "marge " + marge + " j sur la MaD" : "MaD dépassée de " + -marge + " j") : null].filter(Boolean).join(" · ") || " "}</span>
-    </div>
+// ── barre de la semaine : ce qui est fait ───────────────────────────────────────────────────────
+function WeekBar({ meta, onFill, canEdit, nMoved, group }) {
+  const t0 = todayIso(), cur = weekKey(t0), w = weeksOf(meta)[cur], f = feuxOf(meta);
+  const steps = [["Voyants", !!w && FEUX.every(([k]) => f[k])], ["Mot", !!w && !!String(w.gen || "").trim()], ["Actions", !!w], ["Risques", !!w], ["Décision", !!(meta.decision && meta.decision.t)]];
+  return <div style={{ ...card(), flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "10px 14px", borderRadius: 16 }}>
+    <b style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600 }}>Semaine {Number(cur.slice(5))}</b>
+    <span style={{ fontSize: 12.5, color: T.ink500 }}>{w ? "validée le " + fd(w.at) + (w.by ? " par " + w.by : "") : "à remplir"}{group > 1 ? " · pour les " + group + " machines" : ""}</span>
+    <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{steps.map(([l, ok], i) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 5, height: 26, padding: "0 10px", borderRadius: 999, fontSize: 12, fontWeight: 500, background: ok ? T.emerald100 : i === 4 ? T.surface : T.amber100, color: ok ? T.emerald600 : i === 4 ? T.ink700 : T.amber600 }}>{ok ? "✓ " : ""}{l}{i === 4 && !ok ? " (facultatif)" : ""}</span>)}</span>
+    <span style={{ flex: 1 }} />{nMoved > 0 && <small style={{ fontSize: 12, color: T.ink500 }}>{nMoved} changement{nMoved > 1 ? "s" : ""} repéré{nMoved > 1 ? "s" : ""} sans saisie</small>}
+    {canEdit && <button type="button" onClick={() => onFill()} style={btn(w ? "sec" : "pri", "sm")}>{w ? "Modifier la semaine " : "Remplir la semaine "}{Number(cur.slice(5))}</button>}
   </div>;
 }
 
-// ce qui a bougé depuis la semaine d'avant, sans saisie : ordo, production, Achats, Cash in, Produit
-function changesOf(F, r) {
-  const { prev, pd, auto, pieces, liv, t0 } = F, out = [], wk0 = addDays(t0, -7);
-  if (prev) {
-    [["depart", "Départ"], ["tests", "Tests"], ["arrivee", "Arrivée"]].forEach(([k, l]) => { const a = pd[k], b = r[k]; if (a && b && a !== b) { const d = days(a, b); out.push(["Ordo", l + " " + fd(a) + " → " + fd(b), (d > 0 ? "+" : "−") + Math.abs(d) + " j", d > 0 ? "bad" : "ok"]); } });
-    if (prev.prod != null && auto.prod != null && auto.prod !== prev.prod) out.push(["Production", "Avancement " + prev.prod + " % → " + auto.prod + " %", (auto.prod > prev.prod ? "+" : "−") + Math.abs(auto.prod - prev.prod) + " pts", auto.prod > prev.prod ? "ok" : "bad"]);
-    const c0 = compVal(prev.comps), c1 = compVal(auto.comps); if (c0 != null && c1 != null && c0 !== c1) out.push(["Achats", "Composants reçus " + compTxt(prev.comps) + " → " + compTxt(auto.comps), (c1 > c0 ? "+" : "−") + Math.abs(c1 - c0), c1 > c0 ? "ok" : "bad"]);
-    if (prev.cash != null && auto.cash != null && auto.cash !== prev.cash) out.push(["Cash in", "Cash reçu " + prev.cash + " % → " + auto.cash + " %", (auto.cash > prev.cash ? "+" : "−") + Math.abs(auto.cash - prev.cash) + " pts", auto.cash > prev.cash ? "ok" : "bad"]);
-  }
-  (pieces ? pieces.pos.filter(p => p.retard) : []).slice(0, 2).forEach(p => out.push(["Achats", "PO " + p.numero + " attendu le " + fd(p.livraison) + ", toujours pas livré", "+" + days(p.livraison, t0) + " j", "bad"]));
-  liv.filter(l => !l.livre).forEach(l => { const h = histOf(l); const lastH = h[h.length - 1]; if (h.length > 1 && String(lastH.at || "").slice(0, 10) >= wk0) { const d = days(h[h.length - 2].d, lastH.d); out.push(["Produit", l.nom + " annoncé au " + fd(lastH.d), (d > 0 ? "+" : "−") + Math.abs(d) + " j", d > 0 ? "bad" : "ok"]); } });
-  return out;
-}
-
-function Mod({ id, title, sum, pill, tone, src, open, onToggle, onHide, children }) {
-  const P = { bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], ok: [T.emerald100, T.emerald600], neu: [T.surfaceAlt, T.ink700] }[tone || "neu"];
-  return <div style={{ background: T.card, borderRadius: 16, boxShadow: T.shadowCard, overflow: "hidden" }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 6, paddingRight: 8 }}>
-      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={"fm-" + id} className="e-hov" style={{ "--e-hov-bg": T.surface, all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "16px 150px minmax(0,1fr) auto", gap: 12, alignItems: "center", padding: "10px 6px 10px 14px", minHeight: 44 }}>
-        <span aria-hidden="true" style={{ color: T.ink300, transition: "transform var(--e-dur-micro)", transform: open ? "rotate(90deg)" : "none", display: "inline-block" }}>▸</span>
-        <b style={{ fontWeight: 600, fontSize: 13.5 }}>{title}</b>
-        <span style={{ fontSize: 13, color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sum}{src && <small style={{ color: T.ink300, fontSize: 11.5 }}> · {src}</small>}</span>
-        {pill ? <span style={{ display: "inline-flex", alignItems: "center", height: 22, padding: "0 9px", borderRadius: 999, fontSize: 11.5, fontWeight: 600, background: P[0], color: P[1], whiteSpace: "nowrap" }}>{pill}</span> : <span />}
-      </button>
-      <button type="button" onClick={onHide} title={"Masquer « " + title + " » dans toutes les fiches (rétablissable en bas)"} className="e-hov" style={{ "--e-hov-bg": T.surface, all: "unset", position: "relative", cursor: "pointer", fontSize: 11.5, color: T.ink500, padding: "4px 8px", borderRadius: 6, minHeight: 24 }}>Masquer</button>
-    </div>
-    {open && <div id={"fm-" + id} style={{ padding: "0 14px 12px 44px", minWidth: 0, overflowX: "auto" }}>{children}</div>}
-  </div>;
-}
-
-// ── Synthèse ────────────────────────────────────────────────────────────────────────────────────
-export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables }) {
-  useCashin(); // paiements du Cash in : la synthèse se met à jour quand ils arrivent
+// ── Point ───────────────────────────────────────────────────────────────────────────────────────
+export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables, proj, onFill, canEdit, onPick }) {
+  useCashin(); // paiements du Cash in : la fiche se met à jour quand ils arrivent
   const ctx = useContext(PjDialogCtx) || {};
-  const F = ficheData(ctx.achatsDoc, r, meta, kpi, livrables), { t0, cur, prev, pd, pieces, pays, mad, liv } = F;
-  const [M, setM] = useState(readMods);
-  const notes = meta.notes || {}, upd = pointUpToDate(meta), shipped = r.etat === "SHIPPED";
-  const acts = itemsOf(meta, "actions"), openA = acts.filter(a => !a.done), mits = openMitigations(meta), ch = changesOf(F, r);
-  // jalons
-  const real = (k, d) => (!d ? null : k === "depart" ? (shipped ? d : null) : d <= t0 ? d : null);
-  const J = [["arrivee", "Arrivée"], ["debutProd", "Début production"], ["tests", "Tests"], ["depart", "Départ"]].map(([k, l]) => {
-    const i = ini ? ini[k] || null : null, s = r[k] || null, re = real(k, s), ref = re || s;
-    return { k, l, i, p: pd[k] || null, s, re, d: i && ref ? days(i, ref) : null }; }).filter(j => j.i || j.s);
-  const drift = kpi && kpi.driftDepart, lateAch = pieces ? pieces.pos.filter(p => p.retard) : [], nextPay = pays.find(p => !p.done), latePay = pays.filter(p => p.k === "late");
-  const livWait = liv.filter(l => !l.livre), livLate = livWait.filter(l => { const g = l.deadline && (annonceOf(l) || t0) > l.deadline; return g; });
-  const mods = [
-    { id: "jal", title: "Jalons", alert: drift > 0, tone: drift > 0 ? "bad" : "ok", pill: ini && ini.depart ? (drift ? (drift > 0 ? "+" : "−") + Math.abs(drift) + " j vs initial" : "conforme") : null,
-      sum: J.filter(j => j.k !== "arrivee" && j.s).map(j => j.l.replace("Début production", "Prod.") + " " + fd(j.s)).concat(mad ? ["MaD " + fd(mad)] : []).join(" · "),
-      body: <><Frise r={r} ini={ini} mad={mad} pays={pays} t0={t0} />
-        <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8 }}><thead><tr><th scope="col" style={th}>Jalon</th><th scope="col" style={th}>Initial</th><th scope="col" style={th}>{prev ? wkNum(prev.key) : "S-1"}</th><th scope="col" style={th}>{wkNum(cur)}</th><th scope="col" style={th}>Réel</th><th scope="col" style={{ ...th, textAlign: "right" }}>Écart</th></tr></thead>
-          <tbody>{J.map(j => <tr key={j.k}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>{j.l}</th><td style={td}>{fd(j.i)}</td><td style={{ ...td, color: T.ink500 }}>{fd(j.p)}</td>
-            <td style={{ ...td, fontWeight: j.p && j.s && j.p !== j.s ? 600 : 400, color: j.p && j.s && j.p !== j.s ? T.amber600 : T.ink900 }}>{fd(j.s)}</td><td style={td}>{fd(j.re)}</td><td style={{ ...td, textAlign: "right" }}><Ecart d={j.d} /></td></tr>)}
-            {mad && <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>MaD contractuelle</th><td style={td}>{fd(mad)}</td><td style={{ ...td, color: T.ink500 }}>{fd(mad)}</td><td style={td}>{fd(mad)}</td><td style={td}>—</td>
-              <td style={{ ...td, textAlign: "right" }}>{r.depart ? (days(r.depart, mad) >= 0 ? <Ecart txt={"marge " + days(r.depart, mad) + " j"} /> : <Ecart d={-days(r.depart, mad)} />) : "—"}</td></tr>}</tbody></table></> },
-    { id: "comp", title: "Composants", alert: lateAch.length > 0, src: pieces ? "Achats" : "fiche",
-      tone: lateAch.length ? "bad" : pieces && pieces.n === pieces.t ? "ok" : "neu", pill: lateAch.length ? lateAch.length + " en retard" : pieces && pieces.t && pieces.n === pieces.t ? "tout reçu" : null,
-      sum: pieces ? pieces.n + " / " + pieces.t + " reçus" + (lateAch[0] ? " · PO " + lateAch[0].numero + " attendu le " + fd(lateAch[0].livraison) : pieces.aCommander ? " · " + pieces.aCommander + " ligne(s) à commander" : "") : (F.auto.comps ? compTxt(F.auto.comps) + " des étapes cochées" : "pas de commande liée dans Achats"),
-      body: pieces ? (pieces.pos.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>PO</th><th scope="col" style={{ ...th, textAlign: "right" }}>Lignes</th><th scope="col" style={th}>Prévu</th><th scope="col" style={th}>État</th></tr></thead>
-        <tbody>{[...lateAch, ...pieces.pos.filter(p => !p.retard)].slice(0, 8).map(p => <tr key={p.numero}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left", fontFamily: T.fontMono }}>{p.numero}</th><td style={{ ...td, textAlign: "right" }}>{p.lignes}</td><td style={td}>{fd(p.livraison)}</td>
-          <td style={{ ...td, color: p.retard ? T.red600 : p.statut === "livre" ? T.emerald600 : T.ink700, fontWeight: p.retard ? 600 : 400 }}>{p.retard ? "en retard · " + days(p.livraison, t0) + " j" : (ACHAT_ST.find(s => s[0] === p.statut) || [0, p.statut])[1]}</td></tr>)}
-          {pieces.pos.length > 8 && <tr><td colSpan={4} style={{ ...td, color: T.ink500 }}>+ {pieces.pos.length - 8} autre(s) commande(s) dans Achats</td></tr>}</tbody></table>
-        : <span style={{ fontSize: 13, color: T.ink500 }}>Aucune commande passée</span>)
-        : <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{composantsOf(meta).map(c => <span key={c.id} style={{ fontSize: 12, padding: "3px 9px", borderRadius: 999, background: c.inst ? T.emerald100 : T.surface, color: c.inst ? T.emerald600 : T.ink700 }}>{c.inst ? "✓ " : c.cmd ? "PO · " : ""}{c.label}</span>)}</div> },
-    { id: "pay", title: "Paiements", alert: latePay.length > 0, src: "Cash in", tone: latePay.length ? "bad" : pays.length ? "ok" : "neu", pill: latePay.length ? latePay.length + " en retard" : pays.length ? "à jour" : null,
-      sum: pays.length ? (F.auto.cash != null ? F.auto.cash + " % reçu" : "") + (nextPay ? " · prochain : " + nextPay.label + (nextPay.montant ? " " + fmtEur(nextPay.montant) : "") + (nextPay.factPrevue || nextPay.encPrevue ? ", le " + fd(nextPay.factPrevue || nextPay.encPrevue) : "") : " · tout est encaissé") : "pas de jalon de paiement lié dans le Cash in",
-      body: pays.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>Jalon</th><th scope="col" style={{ ...th, textAlign: "right" }}>Montant</th><th scope="col" style={th}>État</th></tr></thead>
-        <tbody>{pays.map(p => { const st = p.done ? ["reçu " + fd(p.doneAt), T.emerald600] : p.k === "late" ? ["en retard" + (p.retard ? " · " + p.retard + " j" : ""), T.red600] : p.k === "invoiced" ? ["facturé", T.ink700] : ["à facturer " + fd(p.factPrevue || p.encPrevue), T.ink500];
-          return <tr key={p.id}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left", whiteSpace: "normal" }}>{p.label}{p.pct != null ? <small style={{ color: T.ink500, fontWeight: 400 }}> · {Math.round(p.pct)} %</small> : null}</th>
-            <td style={{ ...td, textAlign: "right" }}>{p.montant ? fmtEur(p.montant) : "—"}</td><td style={{ ...td, color: st[1], fontWeight: p.done || p.k === "late" ? 600 : 400 }}>{st[0]}</td></tr>; })}</tbody></table> : null },
-    { id: "liv", title: "Livrables produit", alert: livLate.length > 0, src: "Produit", tone: livLate.length ? "bad" : livWait.length ? "neu" : "ok", pill: livLate.length ? livLate.length + " en retard" : liv.length && !livWait.length ? "tout livré" : null,
-      sum: liv.length ? livWait.length + " en attente" + (livWait[0] ? " · " + livWait[0].nom + (annonceOf(livWait[0]) ? " annoncé le " + fd(annonceOf(livWait[0])) : " pas encore annoncé") + " (deadline " + fd(livWait[0].deadline) + ")" : "") : "aucun livrable demandé au Produit",
-      body: liv.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>Livrable</th><th scope="col" style={th}>Deadline</th><th scope="col" style={th}>Annoncé</th><th scope="col" style={th}>État</th><th scope="col" style={{ ...th, textAlign: "right" }}>Écart</th></tr></thead>
-        <tbody>{liv.map(l => { const late = !l.livre && l.deadline && l.deadline < t0;
-          return <tr key={l.id}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left", whiteSpace: "normal" }}>{l.nom}</th><td style={td}>{fd(l.deadline)}</td><td style={td}>{annonceOf(l) ? fd(annonceOf(l)) : "pas annoncée"}{reportsOf(l) ? <small style={{ color: T.ink500 }}> · {reportsOf(l)} report{reportsOf(l) > 1 ? "s" : ""}</small> : null}</td>
-            <td style={{ ...td, color: l.livre ? T.emerald600 : late ? T.red600 : T.ink700, fontWeight: l.livre || late ? 600 : 400 }}>{l.livre ? "livré " + fd(l.livreAt) : late ? "en retard" : "en attente"}</td><td style={{ ...td, textAlign: "right" }}><Ecart d={livEcart(l)} /></td></tr>; })}</tbody></table> : null },
-  ];
-  const isOpen = m => (M.open[m.id] != null ? M.open[m.id] : m.alert);
-  const upd2 = f => setM(s => { const n = f(s); writeMods(n); return n; });
-  const shown = mods.filter(m => !M.hidden.includes(m.id)), hidden = mods.filter(m => M.hidden.includes(m.id));
-  return <section aria-labelledby="wp-h" style={{ display: "flex", flexDirection: "column", gap: 10, "--wp-mut": T.ink500, "--wp-line": T.line }}>
-    <h2 id="wp-h" className="enogia-sr">Synthèse</h2>
-    <div className="enogia-wp2" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 10, alignItems: "start" }}>
-      <div style={card()}><H sub={upd ? wkNum(cur) + " · point du " + fd(meta.pointAt) + (meta.pointBy ? " par " + meta.pointBy : "") : wkNum(cur) + " à remplir" + (meta.pointAt ? " · dernier point le " + fd(meta.pointAt) : "")}>Cette semaine</H>
-        <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.55 }}>{String(notes.gen || "").trim() || <span style={{ color: T.ink500 }}>Pas encore de mot : « Remplir la semaine » en haut de la fiche</span>}</p>
-        {meta.decision && meta.decision.t && <div style={{ background: T.amber100, borderRadius: 12, padding: "8px 11px", fontSize: 13 }}><b style={{ display: "block", fontSize: 12, fontWeight: 600, color: T.amber600 }}>Décision demandée{meta.decision.due ? " · avant le " + fd(meta.decision.due) : ""}</b>{meta.decision.t}</div>}
-        <div style={{ display: "flex", flexDirection: "column" }}><span style={{ fontSize: 12, color: T.ink500, paddingBottom: 4 }}>{prev ? "Ce qui a bougé depuis " + wkNum(prev.key) + ", sans saisie" : "Ce qui demande attention, sans saisie"}</span>
-          {ch.length ? ch.slice(0, 6).map((c, i) => <div key={i} style={{ display: "grid", gridTemplateColumns: "70px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "6px 0", borderTop: "1px solid " + T.line }}>
-            <span style={{ fontSize: 11.5, color: T.ink500 }}>{c[0]}</span><span style={{ fontSize: 13, minWidth: 0 }}>{c[1]}</span><b style={{ fontWeight: 600, fontSize: 13, color: c[3] === "bad" ? T.red600 : T.emerald600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{c[2]}</b></div>)
-            : <span style={{ fontSize: 13, color: T.ink500, borderTop: "1px solid " + T.line, paddingTop: 6 }}>{prev ? "Rien n'a bougé dans l'ordo, les achats, le cash ni les livrables" : "Les écarts s'afficheront dès la deuxième semaine enregistrée"}</span>}</div></div>
-      <div style={card()}><H sub={openA.length + " action" + (openA.length > 1 ? "s" : "") + " · " + mits.length + " risque" + (mits.length > 1 ? "s" : "")} go="Tout voir" onGo={() => setZone("suivi")}>À traiter</H>
-        {openA.slice(0, 4).map(a => { const dd = a.due ? days(t0, a.due) : null; return <Row key={a.id} tone={dd != null && dd < 0 ? "bad" : dd != null && dd <= 7 ? "warn" : ""} chip={dd == null ? "—" : dd < 0 ? <>{-dd} j<ChipUnit>retard</ChipUnit></> : "J-" + dd} t={a.text} s={a.createdAt ? "depuis le " + fd(a.createdAt) : ""} />; })}
-        {mits.slice(0, 2).map(m => <Row key={m.id} tone="warn" chip="risque" t={m.risk || m.text} s={m.measure ? "mitigation : " + m.measure : ""} />)}
-        {(pjDelays || []).slice(0, 1).map(d => <Row key={d.id} tone="bad" chip={d.days + " j"} t={"Retard · " + d.type} s={d.note || "déclaré le " + new Date(d.date).toLocaleDateString("fr-FR")} />)}
-        {!openA.length && !mits.length && !(pjDelays || []).length && <span style={{ fontSize: 13, color: T.ink500 }}>Rien à traiter</span>}
-        <button type="button" onClick={() => setZone("suivi")} style={{ alignSelf: "flex-start", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: 12.5, cursor: "pointer", minHeight: 24, font: "inherit", padding: 0 }}>＋ Action, risque ou retard</button></div>
+  const V = viewData(ctx, proj, r, meta, kpi, livrables), F = V.F, prev = F.prev;
+  const t0 = F.t0, multi = proj.projet && proj.rows.length > 1, scopeOk = multi ? () => true : itemFor(r.pj);
+  const feux = feuxOf(meta), notes = meta.notes || {}, pf = (prev && prev.feux) || {};
+  const acts = itemsOf(meta, "actions").filter(a => !a.done && scopeOk(a)), mits = itemsOf(meta, "mitigations").filter(x => !x.done && scopeOk(x));
+  const nIni = V.nxt.r.pj === r.pj ? ini : proj.iniOf(V.nxt.r), drift = nIni && nIni.depart && V.nxt.r.depart ? days(nIni.depart, V.nxt.r.depart) : null;
+  const pdN = V.nxt.F.pd.depart, dS = pdN && V.nxt.r.depart ? days(pdN, V.nxt.r.depart) : null, pw = prev ? wkNum(prev.key) : "S-1";
+  const navy = T.navy900, onN = inkOn(navy);
+  const lateAch = V.pieces ? V.pieces.pos.filter(p => p.retard) : [], waitAch = V.pieces ? V.pieces.pos.filter(p => !p.retard && p.statut !== "livre") : [];
+  const nextPay = V.pays.find(p => !p.done), latePay = V.pays.filter(p => p.k === "late");
+  const livWait = V.liv.filter(l => !l.livre), livLate = livWait.filter(l => l.deadline && (annonceOf(l) || t0) > l.deadline);
+  const kpiBox = (l, v, sub, subTone, pct, col) => <div style={{ borderRadius: 14, background: T.surface, padding: "10px 12px", minWidth: 0 }}>
+    <span style={{ display: "block", fontSize: 12, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l}</span>
+    <b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 26, fontWeight: 600, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>{v}</b>
+    <small style={{ fontSize: 12, fontWeight: 600, color: subTone === "bad" ? T.red600 : subTone === "ok" ? T.emerald600 : T.ink500, display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</small>
+    {pct != null && <span style={{ display: "block", height: 6, borderRadius: 3, background: T.surfaceAlt, marginTop: 6, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: Math.max(0, Math.min(100, pct)) + "%", background: col }} /></span>}</div>;
+  const mini = (title, src, big, unit, bar, rows, foot) => <div style={{ ...card(), gap: 8 }}><H sub={src}>{title}</H>
+    {big != null && <b style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{big}<small style={{ fontFamily: T.font, fontSize: 13, fontWeight: 500, color: T.ink500, marginLeft: 6 }}>{unit}</small></b>}
+    {bar && <span style={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", background: T.surfaceAlt, gap: 2 }}>{bar.filter(b => b[0] > 0).map((b, i) => <i key={i} style={{ display: "block", height: "100%", width: b[0] + "%", background: b[1] }} />)}</span>}
+    <div style={{ display: "flex", flexDirection: "column" }}>{rows.length ? rows.map((x, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderTop: "1px solid " + T.line, fontSize: 12.5 }}>
+      <span style={{ minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={x[0]}>{x[0]}</span><b style={{ fontWeight: 600, whiteSpace: "nowrap", color: x[2] === "bad" ? T.red600 : x[2] === "ok" ? T.emerald600 : T.ink500 }}>{x[1]}</b></div>)
+      : <span style={{ fontSize: 12.5, color: T.ink500, borderTop: "1px solid " + T.line, paddingTop: 6 }}>Rien à signaler</span>}</div>
+    <small style={{ marginTop: "auto", fontSize: 11.5, color: T.ink500 }}>{foot}</small></div>;
+  const tagOf = x => (multi ? (x.scope ? x.scope : "projet") : null);
+  return <section aria-labelledby="wp-h" className="enogia-wp" style={{ display: "flex", flexDirection: "column", gap: 12, "--wp-mut": T.ink500, "--wp-line": T.line }}>
+    <h2 id="wp-h" className="enogia-sr">Point de la semaine</h2>
+    <WeekBar meta={meta} onFill={onFill} canEdit={canEdit} nMoved={V.ch.length} group={proj.rows.length} />
+    {/* le projet en un coup d'œil */}
+    <div className="enogia-glance" style={{ ...card(), padding: 0, overflow: "hidden", display: "grid", gridTemplateColumns: "250px minmax(0,1fr)", gap: 0 }}>
+      <div style={{ background: navy, color: onN, padding: 16, display: "flex", flexDirection: "column", gap: 2 }}>
+        <b style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Voyants <small style={{ fontWeight: 500, opacity: .7, fontSize: 12 }}>{prev ? "depuis " + pw : "cette semaine"}</small></b>
+        {FEUX.map(([k, l]) => { const v = feux[k], pv = pf[k], moved = prev && (v || null) !== (pv || null);
+          return <button key={k} type="button" onClick={canEdit ? () => onFill() : undefined} disabled={!canEdit} title={canEdit ? "Modifier dans la semaine" : "Lecture seule"} style={{ all: "unset", position: "relative", cursor: canEdit ? "pointer" : "default", display: "grid", gridTemplateColumns: "14px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid rgba(255,255,255,.1)" }}>
+            <Dot v={v} ring="rgba(255,255,255,.12)" /><span style={{ minWidth: 0 }}><b style={{ fontWeight: 600, fontSize: 13, display: "block" }}>{l}</b>
+              <small style={{ display: "block", fontSize: 12, opacity: .78, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{String(notes[k] || "").trim() || lvName(v)}</small></span>
+            {moved ? <small style={{ fontSize: 11.5, fontWeight: 600, color: "#FFD27A", whiteSpace: "nowrap" }}>{lvName(pv).toLowerCase()} → {lvName(v).toLowerCase()}</small> : <span />}</button>; })}
+      </div>
+      <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
+        <div className="enogia-kpi4" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 10 }}>
+          {kpiBox(multi ? "Prochain départ · " + V.nxt.r.pj : "Départ", fd(V.nxt.r.depart), [drift != null ? (drift ? sgn(drift) + " vs initial" : "conforme à l'initial") : "pas d'initial", dS ? sgn(dS) + " vs " + pw : null].filter(Boolean).join(" · "), drift > 0 || dS > 0 ? "bad" : drift != null ? "ok" : "")}
+          {kpiBox(multi ? "Production · moyenne" : "Production", V.prod != null ? V.prod + " %" : "—", V.prevProd != null && V.prod != null ? (V.prod === V.prevProd ? "= " + pw : sgn(V.prod - V.prevProd, " pts") + " vs " + pw) : "avancement", V.prevProd != null && V.prod > V.prevProd ? "ok" : "", V.prod, stageSoft().production.solid)}
+          {kpiBox("Composants reçus", V.pieces ? V.pieces.n + " / " + V.pieces.t : compTxt(F.auto.comps), lateAch.length ? lateAch.length + " en retard" : V.pieces ? "aucun retard" : "Achats non lié", lateAch.length ? "bad" : V.pieces ? "ok" : "", V.pieces && V.pieces.t ? V.pieces.n / V.pieces.t * 100 : null, stageSoft().finProd.solid)}
+          {kpiBox("Cash reçu", V.cash != null ? V.cash + " %" : "—", latePay.length ? latePay.length + " paiement(s) en retard" : nextPay ? "prochain : " + (nextPay.montant ? fmtEur(nextPay.montant) : nextPay.label) : V.pays.length ? "tout est encaissé" : "Cash in non lié", latePay.length ? "bad" : "", V.cash, T.emerald600)}
+        </div>
+        <Frise rows={V.per.map(p => p.r)} ini={nIni} mad={V.mad} pays={V.pays} t0={t0} multi={multi} />
+      </div>
     </div>
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      {shown.map(m => <Mod key={m.id} {...m} open={isOpen(m)} onToggle={() => upd2(s => ({ ...s, open: { ...s.open, [m.id]: !isOpen(m) } }))} onHide={() => { upd2(s => ({ ...s, hidden: [...s.hidden, m.id] })); notify("« " + m.title + " » masqué dans les fiches", "ok", { label: "Annuler", onClick: () => upd2(s => ({ ...s, hidden: s.hidden.filter(x => x !== m.id) })) }); }}>{m.body}</Mod>)}
-      {hidden.length > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 12, color: T.ink500, padding: "2px 4px" }}>Modules masqués :
-        {hidden.map(m => <button key={m.id} type="button" onClick={() => upd2(s => ({ ...s, hidden: s.hidden.filter(x => x !== m.id) }))} style={{ ...btn("sec", "sm"), minHeight: 26 }}>{m.title} ↺</button>)}</div>}
+    {/* le mot, les actions, les risques */}
+    <div className="enogia-g3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 12, alignItems: "stretch" }}>
+      <div style={card()}><H sub={meta.pointAt ? wkNum(weekKey(meta.pointAt)) + (meta.pointBy ? " · " + meta.pointBy : "") : "pas encore de point"}>Le mot de la semaine</H>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55 }}>{String(notes.gen || "").trim() || <span style={{ color: T.ink500 }}>Pas encore de mot cette semaine</span>}</p>
+        {meta.decision && meta.decision.t && <div style={{ background: T.amber100, borderRadius: 12, padding: "9px 12px", fontSize: 13 }}><b style={{ display: "block", fontSize: 12, fontWeight: 600, color: T.amber600 }}>Décision demandée{meta.decision.due ? " · avant le " + fd(meta.decision.due) : ""}</b>{meta.decision.t}</div>}
+        {prev && prev.gen && <small style={{ fontSize: 12, color: T.ink500, borderLeft: "3px solid " + T.surfaceAlt, paddingLeft: 9, marginTop: "auto" }}>{pw} : « {String(prev.gen).slice(0, 160)} »</small>}</div>
+      <div style={card()}><H sub={acts.length + " ouverte" + (acts.length > 1 ? "s" : "") + (acts.some(a => a.due && a.due < t0) ? " · " + acts.filter(a => a.due && a.due < t0).length + " en retard" : "")} act={canEdit ? "＋ Action" : null} onAct={() => onFill("actions")}>Actions</H>
+        {acts.length ? [...acts].sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9"))).slice(0, 5).map(a => { const [c, tn] = dueChip(a.due, t0); return <Item key={a.id} chip={c} tone={tn} t={a.text} s={a.who || (a.createdAt ? "depuis le " + fd(a.createdAt) : "")} tag={tagOf(a)} />; })
+          : <span style={{ fontSize: 13, color: T.ink500 }}>Aucune action ouverte</span>}
+        {acts.length > 5 && <button type="button" onClick={() => setZone("suivi")} style={{ alignSelf: "flex-start", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: 12.5, cursor: "pointer", padding: 0, minHeight: 24, font: "inherit" }}>{acts.length - 5} autre(s) dans Historique</button>}</div>
+      <div style={card()}><H sub={mits.length + " ouvert" + (mits.length > 1 ? "s" : "")} act={canEdit ? "＋ Risque" : null} onAct={() => onFill("risques")}>Risques et mitigations</H>
+        {mits.length ? [...mits].sort((a, b) => ["high", "mid", "low"].indexOf(a.level || "mid") - ["high", "mid", "low"].indexOf(b.level || "mid")).slice(0, 5).map(m => { const p = mitParts(m); return <Item key={m.id} chip={riskName(m.level)} tone={m.level === "high" ? "bad" : m.level === "low" ? "" : "warn"} t={p.risk || "Risque"} s={p.measure ? "→ " + p.measure : "mitigation à définir"} tag={tagOf(m)} />; })
+          : <span style={{ fontSize: 13, color: T.ink500 }}>Aucun risque ouvert</span>}
+        {(pjDelays || []).length > 0 && <small style={{ fontSize: 12, color: T.ink500, marginTop: "auto" }}>{pjDelays.length} retard{pjDelays.length > 1 ? "s" : ""} déclaré{pjDelays.length > 1 ? "s" : ""} · {pjDelays.reduce((a, d) => a + (d.days || 0), 0)} j (Historique)</small>}</div>
     </div>
+    {/* ce qui a bougé et les sources */}
+    <div className="enogia-g4" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 12, alignItems: "stretch" }}>
+      {mini("Ce qui a bougé", prev ? "depuis " + pw + ", sans saisie" : "sans saisie", null, null, null, V.ch.slice(0, 5).map(c => [c[1], c[2], c[3]]), "ordo · production · Achats · Cash in · Produit")}
+      {mini("Composants", "Achats", V.pieces ? V.pieces.n : null, V.pieces ? "/ " + V.pieces.t + " reçus" : "", V.pieces && V.pieces.t ? [[V.pieces.n / V.pieces.t * 100, stageSoft().finProd.solid], [lateAch.length / V.pieces.t * 100, T.red600]] : null,
+        [...lateAch.map(p => ["PO " + p.numero + " · prévu " + fd(p.livraison), "+" + days(p.livraison, t0) + " j", "bad"]), ...waitAch.map(p => ["PO " + p.numero, fd(p.livraison), ""])].slice(0, 3),
+        V.pieces ? lateAch.length + " en retard · " + waitAch.length + " attendue(s)" : "pas de commande liée dans Achats")}
+      {mini("Paiements", "Cash in", V.cash != null ? V.cash + " %" : null, "reçu", V.cash != null ? [[V.cash, T.emerald600]] : null,
+        V.pays.filter(p => !p.done).slice(0, 3).map(p => [p.label + (p.pct != null ? " · " + Math.round(p.pct) + " %" : ""), p.k === "late" ? "en retard" : fd(p.factPrevue || p.encPrevue), p.k === "late" ? "bad" : ""]),
+        latePay.length ? latePay.length + " en retard" : V.pays.length ? "aucun retard de paiement" : "pas de jalon lié dans le Cash in")}
+      {mini("Livrables produit", "Produit", V.liv.length ? livWait.length : null, "en attente", V.liv.length ? [[(V.liv.length - livWait.length) / V.liv.length * 100, T.emerald600], [livLate.length / V.liv.length * 100, T.red600]] : null,
+        livWait.slice(0, 3).map(l => { const g = l.deadline && annonceOf(l) ? days(l.deadline, annonceOf(l)) : null; return [l.nom, g == null ? (annonceOf(l) ? fd(annonceOf(l)) : "pas annoncé") : g > 0 ? "+" + g + " j" : "à l'heure", g > 0 ? "bad" : g != null ? "ok" : ""]; }),
+        V.liv.length ? (V.liv.length - livWait.length) + " livré(s)" + (livWait[0] && livWait[0].deadline ? " · deadline la plus proche " + fd(livWait[0].deadline) : "") : "aucun livrable demandé au Produit")}
+    </div>
+    {proj.all.length > 1 && <MachinesTable proj={proj} r={r} onPick={onPick} />}
   </section>;
 }
 
-// ── Historique : évolution des semaines et le mot de chaque semaine ───────────────────────────────
+// les machines du projet : étape, production, tests, départ, écart, voyant, point commun ou séparé
+export function MachinesTable({ proj, r, onPick, onSolo }) {
+  return <div style={{ ...card(), "--wp-mut": T.ink500, "--wp-line": T.line }}><H sub={proj.all.length + " machines · un clic ouvre la fiche d'une machine"}>Les machines du projet</H>
+    <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>Machine</th><th scope="col" style={th}>Étape</th><th scope="col" style={{ ...th, textAlign: "right" }}>Production</th><th scope="col" style={th}>Tests</th><th scope="col" style={th}>Départ</th><th scope="col" style={{ ...th, textAlign: "right" }}>Écart initial</th><th scope="col" style={th}>Voyant</th><th scope="col" style={th}>Point</th></tr></thead>
+      <tbody>{proj.all.map(x => { const m = proj.getMeta(x.pj, x), em = ETAT_META[x.etat] || {}, i = proj.iniOf(x), d = i && i.depart && x.depart ? days(i.depart, x.depart) : null, w = worstFeu(feuxOf(m)), solo = !!m.pointSolo;
+        return <tr key={x.pj} style={{ background: x.pj === r.pj && !proj.projet ? T.surface : "transparent" }}>
+          <th scope="row" style={{ ...td, textAlign: "left" }}><button type="button" onClick={() => onPick && onPick(x.pj)} style={{ all: "unset", position: "relative", cursor: "pointer", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 13, padding: "2px 8px 2px 10px", borderRadius: 5, boxShadow: "inset 3px 0 0 " + (em.bar || T.ink300) + ", 0 0 0 1px " + T.line }}>{x.pj}</button></th>
+          <td style={td}><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: em.bar || T.ink300 }} />{em.label || x.etat}</span></td>
+          <td style={{ ...td, textAlign: "right" }}>{Math.round((proj.kpiOf(x) || {}).pv || 0)} %</td><td style={td}>{fd(x.tests)}</td><td style={td}>{fd(x.depart)}</td><td style={{ ...td, textAlign: "right" }}><Ecart d={d} /></td>
+          <td style={td}><Dot v={w} /><span className="enogia-sr">{lvName(w)}</span></td>
+          <td style={td}>{onSolo ? <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 12.5 }}><input type="checkbox" checked={solo} onChange={e => onSolo(x.pj, e.target.checked)} />point séparé</label> : <span style={{ fontSize: 12.5, color: solo ? T.amber600 : T.ink500 }}>{solo ? "séparé" : "commun"}</span>}</td></tr>; })}</tbody></table></div>
+    {!onSolo && <small style={{ fontSize: 12, color: T.ink500 }}>Point commun : la semaine se remplit une fois pour ces machines. « Point séparé » se règle dans l'onglet Fiche projet</small>}</div>;
+}
+
+// ── Historique : évolution des semaines et le point de chaque semaine ───────────────────────────────
 export function FicheHistory({ r, meta, kpi, livrables }) {
   const ctx = useContext(PjDialogCtx) || {};
   const F = ficheData(ctx.achatsDoc, r, meta, kpi, livrables), { t0, cur, W, auto } = F, feux = feuxOf(meta), notes = meta.notes || {};
   const wks = []; for (let i = 7; i >= 0; i--) wks.push(weekKey(addDays(t0, -7 * i)));
   const snap = k => (k === cur ? { ...(W[k] || { feux, gen: notes.gen }), ...auto } : W[k] || null);
   const words = Object.keys(W).sort().reverse();
-  return <div style={{ display: "flex", flexDirection: "column", gap: 10, "--wp-mut": T.ink500, "--wp-line": T.line }}>
+  const row = (l, f) => <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>{l}</th>{wks.map((k, i) => <td key={k} style={{ ...td, textAlign: "center" }}>{f(snap(k), i)}</td>)}</tr>;
+  return <div className="enogia-g3" style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) minmax(0,1fr)", gap: 12, "--wp-mut": T.ink500, "--wp-line": T.line, alignItems: "start" }}>
     <div style={card()}><H sub="une colonne par semaine enregistrée">Évolution</H>
       <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}><span className="enogia-sr">Indicateur</span></th>{wks.map(k => <th key={k} scope="col" style={{ ...th, textAlign: "center", color: k === cur ? T.ink900 : "var(--wp-mut)", fontWeight: k === cur ? 600 : 500 }}>{wkNum(k)}</th>)}</tr></thead>
-        <tbody>{FEUX.map(([f, l]) => <tr key={f}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>{l}</th>{wks.map(k => { const s = snap(k), v = s && s.feux ? s.feux[f] : null; return <td key={k} style={{ ...td, textAlign: "center" }}>{s ? <><Dot v={v} /><span className="enogia-sr">{lvName(v)}</span></> : <span style={{ color: T.ink300 }}>·</span>}</td>; })}</tr>)}
-          <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Production</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s && s.prod != null ? s.prod + " %" : "—"}</td>; })}</tr>
-          <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Composants</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s ? compTxt(s.comps) : "—"}</td>; })}</tr>
-          <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Cash reçu</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s && s.cash != null ? s.cash + " %" : "—"}</td>; })}</tr>
-          <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Départ prévu</th>{wks.map((k, i) => { const s = snap(k), d = s && s.dates ? s.dates.depart : null, p = i ? snap(wks[i - 1]) : null, pdp = p && p.dates ? p.dates.depart : null;
-            return <td key={k} style={{ ...td, textAlign: "center", color: d && pdp && d > pdp ? T.red600 : T.ink900, fontWeight: d && pdp && d !== pdp ? 600 : 400 }}>{fd(d)}</td>; })}</tr></tbody></table></div>
+        <tbody>{FEUX.map(([f, l]) => <React.Fragment key={f}>{row(l, s => (s ? <><Dot v={s.feux ? s.feux[f] : null} /><span className="enogia-sr">{lvName(s.feux ? s.feux[f] : null)}</span></> : <span style={{ color: T.ink300 }}>·</span>))}</React.Fragment>)}
+          {row("Production", s => (s && s.prod != null ? s.prod + " %" : "—"))}{row("Composants", s => (s ? compTxt(s.comps) : "—"))}{row("Cash reçu", s => (s && s.cash != null ? s.cash + " %" : "—"))}
+          {row("Départ prévu", (s, i) => { const d = s && s.dates ? s.dates.depart : null, p = i ? snap(wks[i - 1]) : null, pdp = p && p.dates ? p.dates.depart : null; return <span style={{ color: d && pdp && d > pdp ? T.red600 : T.ink900, fontWeight: d && pdp && d !== pdp ? 600 : 400 }}>{fd(d)}</span>; })}</tbody></table></div>
       <small style={{ fontSize: 12, color: T.ink500 }}>{W[cur] ? "" : wkNum(cur) + " : valeurs du moment, enregistrées en validant la semaine · "}une semaine sans point reste vide</small></div>
-    <div style={card()}><H sub="du plus récent au plus ancien">Les points de la semaine</H>
-      {words.length ? words.slice(0, 12).map(k => { const w = W[k] || {}; return <div key={k} style={{ display: "grid", gridTemplateColumns: "48px minmax(0,1fr) auto", gap: 10, padding: "7px 0", borderTop: "1px solid " + T.line, alignItems: "baseline" }}>
-        <b style={{ fontWeight: 600, fontSize: 12.5 }}>{wkNum(k)}</b><span style={{ fontSize: 13, color: w.same ? T.ink500 : T.ink900 }}>{w.same ? "Rien n'a changé" : String(w.gen || "").trim() || "—"}{w.decision && w.decision.t ? <small style={{ display: "block", color: T.amber600 }}>Décision demandée : {w.decision.t}</small> : null}</span>
-        <small style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{fd(w.at)}{w.by ? " · " + w.by : ""}</small></div>; })
+    <div style={card()}><H sub="du plus récent au plus ancien">Le point de chaque semaine</H>
+      {words.length ? words.slice(0, 10).map(k => { const w = W[k] || {}; return <div key={k} style={{ display: "grid", gridTemplateColumns: "40px minmax(0,1fr)", gap: 10, padding: "7px 0", borderTop: "1px solid " + T.line }}>
+        <b style={{ fontWeight: 600, fontSize: 12.5 }}>{wkNum(k)}</b><span style={{ fontSize: 13, color: w.same ? T.ink500 : T.ink900 }}>{w.same ? "Rien n'a changé" : String(w.gen || "").trim() || "—"}
+          {w.decision && w.decision.t ? <small style={{ display: "block", color: T.amber600 }}>Décision : {w.decision.t}</small> : null}<small style={{ display: "block", color: T.ink500 }}>{fd(w.at)}{w.by ? " · " + w.by : ""}</small></span></div>; })
         : <span style={{ fontSize: 13, color: T.ink500 }}>Aucune semaine enregistrée pour l'instant</span>}</div>
   </div>;
 }
 
-// la fenêtre de la semaine, ouverte depuis l'en-tête de la fiche
-export function WeekFill({ r, meta, kpi, pjDelays, livrables, onSave, onClose, onDelays, who }) {
+// ── la fenêtre de la semaine : pour tout le projet, chaque élément peut viser une machine ──────────────
+export function WeekFill({ r, meta, kpi, pjDelays, livrables, proj, focus, onSaveMulti, onClose, onDelays, who }) {
   const ctx = useContext(PjDialogCtx) || {};
-  const F = ficheData(ctx.achatsDoc, r, meta, kpi, livrables);
-  return <WeekPanel who={who} r={r} meta={meta} cur={F.cur} prev={F.prev} auto={F.auto} pieces={F.pieces} drift={kpi && kpi.driftDepart} hasDelay={(pjDelays || []).length > 0} onSave={onSave} onClose={onClose} onDelays={onDelays} />;
+  const V = viewData(ctx, { ...proj, projet: true }, r, meta, kpi, livrables);
+  return <WeekPanel who={who} r={r} meta={meta} proj={proj} V={V} focus={focus} drift={kpi && kpi.driftDepart} hasDelay={(pjDelays || []).length > 0} onSaveMulti={onSaveMulti} onClose={onClose} onDelays={onDelays} />;
 }
-export const weekLabel = () => wkNum(weekKey(todayIso()));
-
-// ── la fenêtre « Semaine N » ───────────────────────────────────────────────────────────────────
-// v531 (demandé : « c'est un pop-up que je veux, avec un design plus joli dans le choix des feux ; laisser un espace commentaire pour
-// la modification des feux ; change le nom, je n'aime pas feux ») : pop-up centré (plus de panneau à droite), deux colonnes —
-// à gauche les 5 voyants (Bon / Vigilance / À risque, rappel de S-1, un commentaire sous chacun : demandé dès que le voyant change,
-// obligatoire s'il passe à risque), à droite le mot, la décision et les actions.
-const LV = [["green", "Bon"], ["yellow", "Vigilance"], ["red", "À risque"]];
-const LV_BG = { green: () => T.emerald100, yellow: () => T.amber100, red: () => T.red100 }, LV_INK = { green: () => T.emerald600, yellow: () => T.amber600, red: () => T.red600 };
-const lvName = v => (LV.find(x => x[0] === v) || [0, "non renseigné"])[1];
 function LevelPick({ label, value, prev, onPick }) {
-  return <span role="radiogroup" aria-label={"Voyant " + label} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 4, background: T.surface, borderRadius: 12, padding: 3 }}>
+  const BG = { green: T.emerald100, yellow: T.amber100, red: T.red100 }, INK = { green: T.emerald600, yellow: T.amber600, red: T.red600 };
+  return <span role="radiogroup" aria-label={"Voyant " + label} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 3, background: T.surface, borderRadius: 11, padding: 3 }}>
     {LV.map(([v, l]) => { const on = value === v; return <button key={v} type="button" role="radio" aria-checked={on} onClick={() => onPick(on ? undefined : v)} className="e-hov" title={prev === v ? "Niveau de la semaine d'avant" : undefined}
-      style={{ "--e-hov-bg": on ? LV_BG[v]() : T.card, all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", minHeight: 34, borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: on ? 600 : 500,
-        background: on ? LV_BG[v]() : "transparent", color: on ? LV_INK[v]() : T.ink700, boxShadow: on ? "inset 0 0 0 1.5px " + FEU_C[v]() : "none", transition: "background var(--e-dur-micro), box-shadow var(--e-dur-micro)" }}>
-      <i aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 999, background: FEU_C[v](), opacity: on ? 1 : .55 }} />{l}
-      {prev === v && !on && <small aria-hidden="true" style={{ position: "absolute", top: 2, right: 6, fontSize: 9.5, color: T.ink500, fontWeight: 500 }}>S-1</small>}</button>; })}</span>;
+      style={{ "--e-hov-bg": on ? BG[v] : T.card, all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", minHeight: 32, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: on ? 600 : 500,
+        background: on ? BG[v] : "transparent", color: on ? INK[v] : T.ink700, boxShadow: on ? "inset 0 0 0 1.5px " + FEU_C[v]() : "none", transition: "background var(--e-dur-micro), box-shadow var(--e-dur-micro)" }}>
+      <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: FEU_C[v](), opacity: on ? 1 : .55 }} />{l}
+      {prev === v && !on && <small aria-hidden="true" style={{ position: "absolute", top: 1, right: 5, fontSize: 9.5, color: T.ink500, fontWeight: 500 }}>S-1</small>}</button>; })}</span>;
 }
-
-function WeekPanel({ r, meta, cur, prev, auto, pieces, drift, hasDelay, onSave, onClose, onDelays, who }) {
-  const notes = meta.notes || {}, t0 = todayIso(), W = weeksOf(meta), base = W[cur] || null;
-  const p = prev || {}, pf = p.feux || {}, pw = p.why || {};
-  // pré-remplie : la semaine déjà commencée, sinon la semaine d'avant (sinon l'état actuel de la fiche)
+function ScopeSel({ value, onChange, rows, label }) {
+  if (rows.length < 2) return null;
+  return <select value={value || ""} onChange={e => onChange(e.target.value)} aria-label={"Concerne · " + label} style={{ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: value ? T.accentInk : T.ink700, font: "inherit", fontSize: 12, fontWeight: 600, minHeight: 30, padding: "0 6px", maxWidth: 120 }}>
+    <option value="">projet</option>{rows.map(x => <option key={x.pj} value={x.pj}>{x.pj}</option>)}</select>;
+}
+function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onClose, onDelays, who }) {
+  const notes = meta.notes || {}, t0 = todayIso(), cur = weekKey(t0), W = weeksOf(meta), base = W[cur] || null, prev = V.F.prev;
+  const p = prev || {}, pf = p.feux || {}, pw = p.why || {}, rows = proj.rows;
+  // les listes du projet : union des machines qui partagent le point (la machine ouverte d'abord)
+  const merged = key => { const m = new Map(); [meta, ...rows.filter(x => x.pj !== r.pj).map(x => proj.getMeta(x.pj, x))].forEach(mt => itemsOf(mt, key).forEach(it => { if (!m.has(it.id)) m.set(it.id, it); })); return [...m.values()]; };
   const g0 = base ? base.gen : p.gen != null ? p.gen : notes.gen || "";
   const f0 = base ? base.feux || {} : prev ? { ...pf } : { ...feuxOf(meta) };
   const w0 = Object.fromEntries(FEUX.map(([k]) => [k, (base && base.why ? base.why[k] : pw[k]) || notes[k] || ""]));
-  const [gen, setGen] = useState(g0 || ""), [feux, setFeux] = useState(f0), [why, setWhy] = useState(w0);
-  const [acts, setActs] = useState(itemsOf(meta, "actions")), [nt, setNt] = useState(""), [ndue, setNdue] = useState("");
+  const s0 = (base && base.feuxScope) || meta.feuxScope || {};
+  const [gen, setGen] = useState(g0 || ""), [feux, setFeux] = useState(f0), [why, setWhy] = useState(w0), [fsc, setFsc] = useState(s0);
+  const [a0] = useState(() => merged("actions")), [m0] = useState(() => merged("mitigations"));
+  const [acts, setActs] = useState(a0), [mits, setMits] = useState(m0);
+  const [nt, setNt] = useState(""), [ndue, setNdue] = useState(""), [nsc, setNsc] = useState("");
+  const [nr, setNr] = useState(""), [nm, setNm] = useState(""), [nlv, setNlv] = useState("mid"), [nrs, setNrs] = useState("");
   const [dec, setDec] = useState((meta.decision && meta.decision.t) || ""), [decDue, setDecDue] = useState((meta.decision && meta.decision.due) || "");
   const [busy, setBusy] = useState(false);
-  const dirty = gen !== (g0 || "") || JSON.stringify(feux) !== JSON.stringify(f0) || JSON.stringify(why) !== JSON.stringify(w0) || JSON.stringify(acts) !== JSON.stringify(itemsOf(meta, "actions")) || dec !== ((meta.decision && meta.decision.t) || "");
+  const dirty = gen !== (g0 || "") || JSON.stringify(feux) !== JSON.stringify(f0) || JSON.stringify(why) !== JSON.stringify(w0) || JSON.stringify(acts) !== JSON.stringify(a0) || JSON.stringify(mits) !== JSON.stringify(m0) || dec !== ((meta.decision && meta.decision.t) || "");
   useUnsavedGuard(dirty);
   const moved = k => (feux[k] || null) !== (f0[k] || null);
   const needWhy = k => feux[k] === "red" && !String(why[k] || "").trim();
   const missing = FEUX.filter(([k]) => needWhy(k)).map(([, l]) => l);
-  const chg = (a, b) => (prev ? a !== b : false);
-  const by = (who || "").trim() || meta.pointBy || "";
-  const keepWeeks = add => { const all = { ...W, ...add }, ks = Object.keys(all).sort().slice(-KEEP); return Object.fromEntries(ks.map(k => [k, all[k]])); };
   const pick = (k, v) => { setFeux(f => ({ ...f, [k]: v })); if ((v || null) !== (f0[k] || null) && why[k] === w0[k]) setWhy(w => ({ ...w, [k]: "" })); if ((v || null) === (f0[k] || null)) setWhy(w => ({ ...w, [k]: w0[k] })); };
+  const by = (who || "").trim() || meta.pointBy || "";
   const save = async same => {
     if (!same && missing.length) { notify("Expliquez le voyant à risque : " + missing.join(", "), "warn"); return; }
     const g = same ? (p.gen != null ? p.gen : notes.gen || "") : gen.trim(), f = same ? (prev ? { ...pf } : feuxOf(meta)) : feux, wy = same ? { ...pw } : why;
     const d = same ? (meta.decision || null) : dec.trim() ? { t: dec.trim(), due: decDue || null } : null;
-    const snapW = { at: t0, by, gen: g, feux: f, why: wy, decision: d, ...auto, ...(same ? { same: true } : {}) };
-    const patch = { weeks: keepWeeks({ [cur]: snapW }), notes: { ...notes, gen: g, ...Object.fromEntries(FEUX.map(([k]) => [k, wy[k] || ""])) }, notesAt: new Date().toISOString(), feux: f, feuxAt: t0,
-      ...(same ? {} : { actions: acts, semAt: t0 }), decision: d, pointAt: t0, pointBy: by,
-      ...(meta.pointAt && weekKey(meta.pointAt) !== cur ? { pointPrev: { gen: notes.gen || "", feux: feuxOf(meta), at: meta.pointAt } } : {}) };
-    setBusy(true); const ok = await onSave(patch); setBusy(false); if (ok === false) return;
-    notify(same ? wkNum(cur) + " validée : rien n'a changé" : wkNum(cur) + " enregistrée", "ok"); onClose(); };
-  const inp = { borderRadius: 10, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, padding: "8px 10px", font: "inherit", fontSize: 14, boxSizing: "border-box", width: "100%" };
-  const mark = on => (on ? { boxShadow: "0 0 0 2px " + T.amber100, borderColor: T.amber500 } : null);
+    const patches = {};
+    V.per.forEach(({ m: mt, F, r: x }) => {
+      const Wx = weeksOf(mt), snapW = { at: t0, by, gen: g, feux: f, why: wy, feuxScope: fsc, decision: d, ...F.auto, ...(same ? { same: true } : {}) };
+      const all = { ...Wx, [cur]: snapW }, ks = Object.keys(all).sort().slice(-KEEP);
+      patches[x.pj] = { weeks: Object.fromEntries(ks.map(k => [k, all[k]])), notes: { ...(mt.notes || {}), gen: g, ...Object.fromEntries(FEUX.map(([k]) => [k, wy[k] || ""])) }, notesAt: new Date().toISOString(),
+        feux: f, feuxScope: fsc, feuxAt: t0, ...(same ? {} : { actions: acts, mitigations: mits, semAt: t0, mitAt: t0 }), decision: d, pointAt: t0, pointBy: by,
+        ...(mt.pointAt && weekKey(mt.pointAt) !== cur ? { pointPrev: { gen: (mt.notes || {}).gen || "", feux: feuxOf(mt), at: mt.pointAt } } : {}) };
+    });
+    setBusy(true); const ok = await onSaveMulti(patches); setBusy(false); if (ok === false) return;
+    notify((same ? "Semaine " + Number(cur.slice(5)) + " validée : rien n'a changé" : "Semaine " + Number(cur.slice(5)) + " enregistrée") + (rows.length > 1 ? " pour " + rows.length + " machines" : ""), "ok"); onClose(); };
+  const inp = { borderRadius: 10, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, padding: "7px 10px", font: "inherit", fontSize: 13.5, boxSizing: "border-box", width: "100%", minHeight: 34 };
+  const box = { background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8, minWidth: 0 };
+  const h = (n, t, s) => <h4 style={{ margin: 0, fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "baseline", gap: 8 }}><span style={{ color: T.ink500, fontWeight: 500 }}>{n}</span>{t}{s && <small style={{ fontWeight: 500, fontSize: 12, color: T.ink500 }}>{s}</small>}</h4>;
   const tag = t => <span style={{ fontSize: 11.5, fontWeight: 600, color: T.amber600, background: T.amber100, borderRadius: 999, padding: "1px 8px", whiteSpace: "nowrap" }}>{t}</span>;
-  const sec = { background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8, minWidth: 0 };
-  const h = (t, s) => <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "baseline", gap: 8 }}>{t}{s && <small style={{ fontWeight: 500, fontSize: 12, color: T.ink500 }}>{s}</small>}</h3>;
-  const addAct = () => { if (!nt.trim()) return; setActs(L => [...L, { id: uid(), text: nt.trim(), createdAt: t0, done: false, doneAt: null, due: ndue || null }]); setNt(""); setNdue(""); };
+  const addAct = () => { if (!nt.trim()) return; setActs(L => [...L, { id: uid(), text: nt.trim(), createdAt: t0, done: false, doneAt: null, due: ndue || null, scope: nsc || "" }]); setNt(""); setNdue(""); };
+  const addRisk = () => { if (!nr.trim()) return; setMits(L => [...L, { id: uid(), risk: nr.trim(), measure: nm.trim(), text: nr.trim() + (nm.trim() ? " → " + nm.trim() : ""), level: nlv, scope: nrs || "", createdAt: t0, done: false, doneAt: null }]); setNr(""); setNm(""); };
   const pv = prev ? wkNum(prev.key) : "S-1";
+  const rowsShown = (L, f) => L.filter(x => !x.done || x.doneAt === t0).map(f);
   return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget && !dirty) onClose(); }} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
     style={{ position: "fixed", inset: 0, zIndex: 1200, background: "rgba(8,12,28,.32)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-    <div role="dialog" aria-modal="true" aria-label={wkNum(cur) + " · " + r.pj} style={{ ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(980px, 100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: T.font, color: T.ink900, fontSize: 13 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "16px 20px 10px" }}><span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 21, fontWeight: 600 }}>Semaine {Number(String(cur).slice(5))} · {r.pj}</b>
+    <div role="dialog" aria-modal="true" aria-label={"Semaine " + Number(cur.slice(5)) + " · " + (rows.length > 1 ? proj.base : r.pj)} style={{ ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(1120px, 100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: T.font, color: T.ink900, fontSize: 13 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "16px 20px 10px" }}><span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 21, fontWeight: 600 }}>Semaine {Number(cur.slice(5))} · {rows.length > 1 ? proj.base + " (" + rows.length + " machines)" : r.pj}</b>
         <span style={{ color: T.ink500, fontSize: 12.5 }}>{base ? "déjà enregistrée le " + fd(base.at) + " · modifiable" : prev ? "pré-remplie avec la " + pv + " : changez seulement ce qui a bougé" : "première semaine enregistrée"}</span></span>
         <button type="button" onClick={onClose} style={btn("sec", "sm")}>Fermer</button></div>
-      <div className="enogia-wk-grid" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "2px 20px 14px", display: "grid", gridTemplateColumns: "minmax(0,1.05fr) minmax(0,1fr)", gap: 12, alignItems: "start" }}>
-        <div style={sec}>{h("Voyants", "le niveau de chaque axe cette semaine")}
+      <div className="enogia-wk-grid" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "2px 20px 14px", display: "grid", gridTemplateColumns: "minmax(0,5fr) minmax(0,7fr)", gap: 12, alignItems: "start" }}>
+        <div style={{ gridColumn: "1 / -1", background: T.surface, borderRadius: 12, padding: "9px 12px", fontSize: 12.5, color: T.ink700, lineHeight: 1.6 }}><b style={{ fontWeight: 600 }}>Déjà à jour, sans saisie</b> — {V.ch.length ? V.ch.slice(0, 6).map(c => c[1] + " (" + c[2] + ")").join(" · ") : "rien n'a bougé dans l'ordo, les achats, le cash ni les livrables"}{V.prod != null ? " · production " + V.prod + " %" : ""}{V.cash != null ? " · cash " + V.cash + " %" : ""}</div>
+        <div style={box}>{h("1", "Voyants", "un commentaire à chaque changement")}
           {FEUX.map(([k, l]) => { const m = moved(k), bad = needWhy(k);
-            return <div key={k} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "8px 0", borderTop: "1px solid " + T.line }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 8 }}><b style={{ fontWeight: 600, fontSize: 13.5 }}>{l}</b>
-                {prev && <small style={{ fontSize: 12, color: T.ink500 }}>{pv} : {lvName(pf[k])}</small>}<span style={{ flex: 1 }} />{m && prev && tag(lvName(pf[k]) + " → " + lvName(feux[k]))}</span>
+            return <div key={k} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "7px 0", borderTop: "1px solid " + T.line }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 8 }}><b style={{ fontWeight: 600 }}>{l}</b>{prev && <small style={{ fontSize: 12, color: T.ink500 }}>{pv} : {lvName(pf[k]).toLowerCase()}</small>}<span style={{ flex: 1 }} />{m && prev && tag(lvName(pf[k]).toLowerCase() + " → " + lvName(feux[k]).toLowerCase())}</span>
               <LevelPick label={l} value={feux[k]} prev={pf[k]} onPick={v => pick(k, v)} />
-              <input value={why[k] || ""} onChange={e => setWhy(w => ({ ...w, [k]: e.target.value }))} maxLength={200} aria-label={"Commentaire " + l}
-                placeholder={feux[k] === "red" ? "Pourquoi à risque, et la mitigation (obligatoire)" : m ? "Pourquoi ce changement" : "Commentaire (facultatif)"}
-                style={{ ...inp, fontSize: 13, minHeight: 34, padding: "6px 10px", background: T.surface, border: "1px solid " + (bad ? T.red600 : m ? T.amber500 : "transparent") }} />
+              {(m || feux[k] === "red" || feux[k] === "yellow" || String(why[k] || "").trim()) && <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <input value={why[k] || ""} onChange={e => setWhy(w => ({ ...w, [k]: e.target.value }))} maxLength={200} aria-label={"Commentaire " + l} placeholder={feux[k] === "red" ? "Pourquoi à risque, et la mitigation (obligatoire)" : m ? "Pourquoi ce changement" : "Commentaire"}
+                  style={{ ...inp, background: T.surface, border: "1px solid " + (bad ? T.red600 : m ? T.amber500 : "transparent") }} />
+                <ScopeSel value={fsc[k]} onChange={v => setFsc(s => ({ ...s, [k]: v }))} rows={rows} label={l} /></span>}
             </div>; })}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
-          <label style={sec}>{h("Mon mot", "2 à 3 lignes, lu en revue")}
-            <textarea autoFocus={AF} value={gen} onChange={e => setGen(e.target.value)} maxLength={400} style={{ ...inp, minHeight: 92, lineHeight: 1.5, ...mark(chg(gen.trim(), String(p.gen || "").trim())) }} placeholder="Où en est le projet, ce qui bloque, ce qui vient" /></label>
-          <div style={sec}>{h("Décision à demander", "facultatif")}
+          <label style={box}>{h("2", "Mon mot", "2 à 3 lignes, lu en revue et dans le rapport")}
+            <textarea autoFocus={AF && !focus} value={gen} onChange={e => setGen(e.target.value)} maxLength={400} style={{ ...inp, minHeight: 84, lineHeight: 1.5, ...(prev && gen.trim() !== String(p.gen || "").trim() ? { borderColor: T.amber500, boxShadow: "0 0 0 2px " + T.amber100 } : {}) }} placeholder="Où en est le projet, ce qui bloque, ce qui vient" /></label>
+          <div style={box}>{h("3", "Actions", "cocher ce qui est fait, ajouter")}
+            {rowsShown(acts, a => <div key={a.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto auto", gap: 8, alignItems: "center", padding: "5px 0", borderTop: "1px solid " + T.line }}>
+              <input type="checkbox" checked={!!a.done} aria-label={"Fait : " + a.text} onChange={e => setActs(L => L.map(x => (x.id === a.id ? { ...x, done: e.target.checked, doneAt: e.target.checked ? t0 : null, status: e.target.checked ? "done" : "todo" } : x)))} />
+              <span style={{ textDecoration: a.done ? "line-through" : "none", color: a.done ? T.ink500 : T.ink900, minWidth: 0 }}>{a.text}</span>
+              <span style={{ fontSize: 12, color: a.due && a.due < t0 && !a.done ? T.red600 : T.ink500 }}>{a.due ? fd(a.due) : ""}</span>
+              {rows.length > 1 ? <ScopeSel value={a.scope} onChange={v => setActs(L => L.map(x => (x.id === a.id ? { ...x, scope: v } : x)))} rows={rows} label={a.text} /> : <span />}</div>)}
+            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><input autoFocus={AF && focus === "actions"} value={nt} onChange={e => setNt(e.target.value)} placeholder="Nouvelle action" aria-label="Nouvelle action" style={{ ...inp, flex: "1 1 200px", width: "auto" }} onKeyDown={e => { if (e.key === "Enter") addAct(); }} />
+              <input type="date" value={ndue} onChange={e => setNdue(e.target.value)} aria-label="Échéance de la nouvelle action" style={{ ...inp, width: 140 }} />
+              <ScopeSel value={nsc} onChange={setNsc} rows={rows} label="nouvelle action" />
+              <button type="button" disabled={!nt.trim()} title={!nt.trim() ? "Écrivez d'abord l'action" : undefined} onClick={addAct} style={btn("sec", "sm")}>Ajouter</button></div></div>
+          <div style={box}>{h("4", "Risques et mitigations", "le niveau, le risque, ce qu'on fait")}
+            {rowsShown(mits, m => { const pp = mitParts(m); return <div key={m.id} style={{ display: "grid", gridTemplateColumns: "22px 92px minmax(0,1fr) auto", gap: 8, alignItems: "center", padding: "5px 0", borderTop: "1px solid " + T.line }}>
+              <input type="checkbox" checked={!!m.done} aria-label={"Clos : " + pp.risk} onChange={e => setMits(L => L.map(x => (x.id === m.id ? { ...x, done: e.target.checked, doneAt: e.target.checked ? t0 : null } : x)))} />
+              <select value={m.level || "mid"} onChange={e => setMits(L => L.map(x => (x.id === m.id ? { ...x, level: e.target.value } : x)))} aria-label={"Niveau du risque " + pp.risk} style={{ ...inp, minHeight: 30, padding: "0 6px", fontSize: 12.5 }}>{RISK_LV.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <span style={{ minWidth: 0, textDecoration: m.done ? "line-through" : "none", color: m.done ? T.ink500 : T.ink900 }}>{pp.risk}{pp.measure && <small style={{ display: "block", color: T.ink500 }}>→ {pp.measure}</small>}</span>
+              {rows.length > 1 ? <ScopeSel value={m.scope} onChange={v => setMits(L => L.map(x => (x.id === m.id ? { ...x, scope: v } : x)))} rows={rows} label={pp.risk} /> : <span />}</div>; })}
+            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <select value={nlv} onChange={e => setNlv(e.target.value)} aria-label="Niveau du nouveau risque" style={{ ...inp, width: 92, padding: "0 6px" }}>{RISK_LV.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <input autoFocus={AF && focus === "risques"} value={nr} onChange={e => setNr(e.target.value)} placeholder="Nouveau risque" aria-label="Nouveau risque" style={{ ...inp, flex: "1 1 150px", width: "auto" }} />
+              <input value={nm} onChange={e => setNm(e.target.value)} placeholder="Mitigation" aria-label="Mitigation du nouveau risque" style={{ ...inp, flex: "1 1 150px", width: "auto" }} onKeyDown={e => { if (e.key === "Enter") addRisk(); }} />
+              <ScopeSel value={nrs} onChange={setNrs} rows={rows} label="nouveau risque" />
+              <button type="button" disabled={!nr.trim()} title={!nr.trim() ? "Écrivez d'abord le risque" : undefined} onClick={addRisk} style={btn("sec", "sm")}>Ajouter</button></div></div>
+          <div style={box}>{h("5", "Décision à demander", "facultatif")}
             <div style={{ display: "flex", gap: 6 }}><input value={dec} onChange={e => setDec(e.target.value)} placeholder="ex. valider le transport express" aria-label="Décision demandée" style={{ ...inp, flex: 1 }} />
               <input type="date" value={decDue} onChange={e => setDecDue(e.target.value)} aria-label="Décision avant le" style={{ ...inp, width: 150 }} /></div></div>
-          <div style={sec}>{h("Mes actions", "cochez ce qui est fait")}
-            {acts.filter(a => !a.done || a.doneAt === t0).map(a => <label key={a.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 8, alignItems: "center", padding: "5px 0", borderBottom: "1px solid " + T.line, cursor: "pointer" }}>
-              <input type="checkbox" checked={!!a.done} onChange={e => setActs(L => L.map(x => (x.id === a.id ? { ...x, done: e.target.checked, doneAt: e.target.checked ? t0 : null, status: e.target.checked ? "done" : "todo" } : x)))} />
-              <span style={{ textDecoration: a.done ? "line-through" : "none", color: a.done ? T.ink500 : T.ink900 }}>{a.text}</span>
-              <span style={{ fontSize: 12, color: a.due && a.due < t0 && !a.done ? T.red600 : T.ink500 }}>{a.due ? fd(a.due) : ""}</span></label>)}
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}><input value={nt} onChange={e => setNt(e.target.value)} placeholder="Nouvelle action" aria-label="Nouvelle action" style={{ ...inp, flex: 1 }} onKeyDown={e => { if (e.key === "Enter") addAct(); }} />
-              <input type="date" value={ndue} onChange={e => setNdue(e.target.value)} aria-label="Échéance de la nouvelle action" style={{ ...inp, width: 142 }} />
-              <button type="button" disabled={!nt.trim()} title={!nt.trim() ? "Écrivez d'abord l'action" : undefined} onClick={addAct} style={btn("sec", "sm")}>Ajouter</button></div></div>
-          <div style={{ borderRadius: 12, background: T.surface, padding: "9px 11px", fontSize: 12.5, color: T.ink700, lineHeight: 1.5 }}><b style={{ fontWeight: 600 }}>Déjà à jour, sans saisie</b> : production {auto.prod != null ? auto.prod + " %" : "—"} · composants {compTxt(auto.comps)} ({pieces ? "Achats" : "fiche"}) · cash reçu {auto.cash != null ? auto.cash + " %" : "—"} (Cash in) · départ {fd(r.depart)} et jalons (ordo)</div>
           {drift > 0 && !hasDelay && <div style={{ borderRadius: 12, background: T.amber100, color: T.amber600, padding: "9px 11px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <b style={{ fontWeight: 600 }}>Départ à +{drift} j de l'initial sans cause déclarée</b><span style={{ flex: 1 }} /><button type="button" style={btn("sec", "sm")} onClick={onDelays}>Déclarer la cause</button></div>}
         </div>
@@ -364,6 +401,25 @@ function WeekPanel({ r, meta, cur, prev, auto, pieces, drift, hasDelay, onSave, 
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 20px 16px", borderTop: "1px solid " + T.line, flexWrap: "wrap" }}>
         <button type="button" disabled={busy || !prev} title={!prev ? "Pas de semaine précédente à reprendre" : undefined} style={btn("sec", "md")} onClick={() => save(true)}>Rien n'a changé</button>
         <span style={{ flex: 1 }} />{missing.length > 0 && <small style={{ color: T.red600, fontWeight: 600 }}>À expliquer : {missing.join(", ")}</small>}
-        <button type="button" disabled={busy} style={btn("pri", "md")} onClick={() => save(false)}>Valider la semaine {Number(String(cur).slice(5))}</button></div>
+        <small style={{ color: T.ink500 }}>le rapport sera à jour</small>
+        <button type="button" disabled={busy} style={btn("pri", "md")} onClick={() => save(false)}>Valider la semaine {Number(cur.slice(5))}</button></div>
     </div></div>, document.body);
+}
+
+// pour le rapport chef de projet (page 1) : la même lecture que l'onglet Point
+export function weekReport(achatsDoc, proj, r, meta, kpi, livrables) {
+  const V = viewData({ achatsDoc }, proj, r, meta, kpi, livrables), prev = V.F.prev, multi = proj.projet && proj.rows.length > 1;
+  const nIni = proj.iniOf(V.nxt.r), drift = nIni && nIni.depart && V.nxt.r.depart ? days(nIni.depart, V.nxt.r.depart) : null;
+  const open = k => itemsOf(meta, k).filter(x => !x.done);
+  const lateAch = V.pieces ? V.pieces.pos.filter(p => p.retard).length : 0;
+  return { week: Number(V.F.cur.slice(5)), prevWeek: prev ? Number(prev.key.slice(5)) : null, feux: feuxOf(meta), prevFeux: (prev && prev.feux) || {}, notes: meta.notes || {}, gen: (meta.notes || {}).gen || "", decision: meta.decision || null,
+    pointAt: meta.pointAt || null, pointBy: meta.pointBy || "", multi, base: proj.base,
+    machines: V.per.map(p => ({ pj: p.r.pj, etat: (ETAT_META[p.r.etat] || {}).label || p.r.etat, depart: p.r.depart || null, tests: p.r.tests || null, pv: Math.round((p.k && p.k.pv) || 0), feu: worstFeu(feuxOf(p.m)) })),
+    nextDep: V.nxt.r.depart || null, nextPj: V.nxt.r.pj, drift, dPrev: V.nxt.F.pd.depart && V.nxt.r.depart ? days(V.nxt.F.pd.depart, V.nxt.r.depart) : null,
+    prod: V.prod, prevProd: V.prevProd, comps: V.pieces ? { n: V.pieces.n, t: V.pieces.t, late: lateAch } : null, cash: V.cash,
+    actions: open("actions").sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9"))).map(a => ({ text: a.text, due: a.due || null, scope: a.scope || "" })),
+    risks: open("mitigations").map(m => { const pp = mitParts(m); return { risk: pp.risk, measure: pp.measure, level: m.level || "mid", scope: m.scope || "" }; }),
+    changes: V.ch.slice(0, 5).map(c => ({ src: c[0], t: c[1], v: c[2], bad: c[3] === "bad" })),
+    ini: nIni ? { arrivee: nIni.arrivee || null, depart: nIni.depart || null } : null, mad: V.mad, rows: V.per.map(p => ({ pj: p.r.pj, arrivee: p.r.arrivee || null, tests: p.r.tests || null, depart: p.r.depart || null })),
+    pays: V.pays.map(p => ({ d: p.doneAt || p.encPrevue || p.factPrevue || null, pct: p.pct, done: !!p.done })) };
 }

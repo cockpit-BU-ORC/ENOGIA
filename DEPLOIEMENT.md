@@ -4509,3 +4509,15 @@ Demandé : « allocation en retard sur la date de besoin : hachurée rouge et bl
 - Maquettes (non codées) : `v533-fiche-projet.html` (fiche projet et page 1 du rapport) et `v533-cr-turbines.html` (CR hebdomadaire des turbines en PDF).
 - Clé `localStorage` : `enogia_nd_gamme`.
 - Fichiers : src/turbineNeeds.js, src/components/TurbinesHub.js, public/icon.svg, public/logo192.png, public/logo512.png, public/favicon.ico.
+
+## V534 — Fiche projet multi-ORC et page 1 du rapport ; CR turbines de la semaine
+
+Demandé : « Go les deux » (maquettes `v533-fiche-projet.html` et `v533-cr-turbines.html`).
+
+- `WeeklyPoint.js` réécrit : `groupOf` (machines d'un projet qui partagent le point, sans celles en `pointSolo`), `viewData` (projet entier ou machine : prochain départ, production moyenne, composants Achats sans doublon, cash, livrables, ce qui a bougé), `WeeklyPoint` (barre de la semaine, coup d'œil : voyants sur fond `T.navy900`, 4 chiffres, `Frise` par machine ; mot, actions, risques ; 4 petits cadrans ; `MachinesTable`), `FicheHistory`, `WeekFill` / `WeekPanel` (5 parties ; actions et mitigations fusionnées sur les machines du projet ; `scope` par élément ; `feuxScope` ; écrit dans chaque machine par `savePjMetaMulti`), `weekReport` (données de la page 1 du rapport). Risques : `level` élevé / moyen / faible.
+- `ManagerFiche.js` : rangée « Tout le projet / PJ482-1 / … » dans l'en-tête, onglets Point / Historique / Fiche projet, `FicheRead` (lecture, « Modifier » par bloc ouvre l'éditeur existant), case « point séparé » par machine (`meta.pointSolo`).
+- `cdpPptx.js` : `weekSlide` (voyants, 4 chiffres, mot et décision, actions, risques, frise, ce qui a bougé) ; `slidesForPj` = page 1 + annexes si cochées (`annexCount`). `CdpReport.js` : calcule le point de chaque projet (`weekReport`), une seule page 1 par projet à point commun, case « Ajouter les annexes » (clé `localStorage` `enogia_cdp_annex`). Test `src/reports/cdpWeek.test.js`.
+- Turbines : `src/turbineCr.js` (`crSnapshot`, `crChanges`, `crHtml`) ; la première ouverture de la semaine par une personne qui peut modifier enregistre la photo dans `planning/prodTurbines.crSnaps["AAAA-SS"]` (12 semaines) ; bouton « CR de la semaine » (PDF à imprimer, valeurs échappées). Test `src/turbineCr.test.js`. L'envoi automatique par e-mail du lundi demandera une fonction serveur (non faite).
+- Clés `localStorage` : `enogia_cdp_annex`.
+- 422 tests.
+- Fichiers : src/components/WeeklyPoint.js, src/components/ManagerFiche.js, src/reports/cdpPptx.js, src/components/CdpReport.js, src/reports/cdpWeek.test.js, src/turbineCr.js, src/turbineCr.test.js, src/components/TurbinesHub.js, src/demo/demoPages.js.
