@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V546** : chiffre rouge animé sur l'onglet, **client / NOBO en initiales rondes** (NOBO jaune), carte CARTO claire à épingles chiffrées sans visite, Finance sans double titre.
 - **V545** : Gantt zoom Mois et jours sans production dans la barre, **calendrier Agenda**, Passeport « Synthèse » et **saisie en fenêtre centrale** (pictogrammes, sources courtes), SKID ORC à livrer (historique replié), objectifs qui + plusieurs PJ, pastille d'onglet, RAI ! animé, colisage au premier plan, Finance en 3 colonnes.
 - **V544** : **kit Production atelier** (`npm run kit:production` / `import:production`) — page `prodatelier` développée par une autre personne ; import strict + build et tests avec retour arrière, écritures filtrées (`safeItem`), planning gelé, `PageGuard`, règle Firestore à liste d'accès.
 - **V543** : **import du tableur CoTech** (`importPatch`, fichier hors dépôt, bouton propriétaire), personne d'une action modifiable ; cadran Achats **« ORC à faire livrer à l'atelier »** (`livAtelier.js`, « Pris en compte » dans `achats.livAtelier`).

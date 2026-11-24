@@ -4721,3 +4721,11 @@ Demandé : « l'import des actions c'est nimp, c'est interverti entre le quoi et
 - Pour réparer les actions déjà importées à l'envers : réimporter le même fichier Excel.
 - Aucune clé `localStorage`.
 - Fichiers : src/cotechSheet.js, src/cotechSheet.test.js, src/cotech.js, src/cotech.test.js, src/components/CotechPage.js, src/favicon.js, public/icon.svg.
+
+## V552 — Icône d'onglet : pastille blanche, nombre noir
+
+Demandé : « je ne souhaite pas avoir la pastille en rouge mais plutôt blanc noir ».
+
+- `favicon.js` : pastille blanche (#FFFFFF) cerclée du bleu nuit du fond, nombre bleu nuit très sombre (#03131F) ; même forme et même place qu'en V551.
+- Aucune clé `localStorage`.
+- Fichiers : src/favicon.js.

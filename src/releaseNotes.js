@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v552",
+    date: "2026-11-24",
+    title: "V552 : Icône d'onglet : pastille blanche, nombre noir",
+    items: [
+      { t: "Site", d: "La pastille de l'icône de l'onglet est blanche, le nombre en noir." },
+    ],
+  },
+  {
     id: "2026-11-v551",
     date: "2026-11-24",
     title: "V551 : CoTech : import Excel par titres de colonnes, types Quick win / Deep stuff ; icône d'onglet comme Gmail",

@@ -1696,4 +1696,7 @@ export const RELEASE_CATALOG = [
   { v: "551", t: "CoTech : import Excel par titres de colonnes, types Quick win / Deep stuff ; icône d'onglet comme Gmail", items: [
     ["CoTech", "Import Excel par titres de colonnes (qui / quoi), types Quick win / Deep stuff ; icône d'onglet à pastille ronde."],
   ] },
+  { v: "552", t: "Icône d'onglet : pastille blanche, nombre noir", items: [
+    ["Site", "Pastille de l'icône d'onglet en blanc et noir."],
+  ] },
 ];
