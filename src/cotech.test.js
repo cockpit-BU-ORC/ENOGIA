@@ -56,3 +56,11 @@ test("v551 : un nouvel import corrige le quoi / qui des actions venues du tableu
   expect(r.patch.topics.t1).toEqual({ type: "Quick win" });
   expect(r.n.fixed).toBe(2);
 });
+
+test("v555 : une action à plusieurs porteurs apparaît dans « mes actions » de chacun", () => {
+  const { withWhos, whosOf, mineOf } = require("./cotech");
+  const a = withWhos({ id: "a1", status: "afaire" }, [{ email: "A@x.fr", name: "Alix" }, { email: "b@x.fr", name: "Béa" }]);
+  expect(a).toMatchObject({ who: "a@x.fr", whoName: "Alix, Béa", whos: ["a@x.fr", "b@x.fr"] });
+  expect(mineOf({ actions: { a1: a } }, "B@x.fr").length).toBe(1);
+  expect(whosOf({ who: "c@x.fr" })).toEqual(["c@x.fr"]);
+});

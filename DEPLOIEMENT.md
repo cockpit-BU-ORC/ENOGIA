@@ -4745,3 +4745,13 @@ Demandé : « sans le rond mais faire un liseré noir (contour) avec un chiffre 
 - `favicon.js` : plus de pastille ; le nombre seul, aligné en bas à droite, blanc avec un contour noir (stroke 48 sur 512, `paint-order: stroke`), taille selon le nombre de chiffres (« 99+ » au-delà) ; respiration gardée quand le nombre augmente.
 - Aucune clé `localStorage`.
 - Fichiers : src/favicon.js.
+
+## V555 — CoTech : plusieurs porteurs par action, statuts en couleur
+
+Demandé : « on peut attribuer une tâche du CoTech à plusieurs personnes (que la liste des managers) » ; « ça manque d'animation et de couleur pour les GO, NO GO ou pour les statuts ».
+
+- `cotech.js` : `whos` (adresses des porteurs) ; `whosOf`, `withWhos` (garde `who` = premier porteur et `whoName` = noms séparés par des virgules pour les données d'avant et les écrans), `isMine` ; `mineOf` (Mes actions, rappels de la cloche) suit tous les porteurs. Statut « Refusé » affiché « NO GO ».
+- `CotechPage.js` : `WhoPicker` (puces à cocher) dans « Confier l'action » et la fiche d'une action ; choix parmi les managers du CoTech (profil `cotech` « m » ou « v » ; tout le monde si aucun n'est réglé) ; « Sans personne », droits de mise à jour et « Mes actions » suivent les porteurs. `StPill` : pastille pleine (GO / Fait vert, NO GO / Bloqué rouge, Renvoyé / En cours orange, À présenter bleu, sinon neutre) avec icône (coche, croix, horloge, alerte) et entrée animée à chaque changement (`.e-st-pop`, `--e-dur-in`, immobile si « réduire les animations »).
+- Maquette (non versionnée) : `maquettes-design/v555-pastille-onglet.html` — 4 propositions pour la pastille d'onglet (point or, capsule or, flamme qui s'allume, liseré or).
+- Aucune clé `localStorage`.
+- Fichiers : src/cotech.js, src/cotech.test.js, src/components/CotechPage.js, src/styles.css.

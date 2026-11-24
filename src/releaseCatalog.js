@@ -1705,4 +1705,7 @@ export const RELEASE_CATALOG = [
   { v: "554", t: "Icône d'onglet : chiffre blanc cerné de noir, sans pastille", items: [
     ["Site", "Icône d'onglet : chiffre blanc à contour noir, sans pastille."],
   ] },
+  { v: "555", t: "CoTech : plusieurs porteurs par action, statuts en couleur", items: [
+    ["CoTech", "Plusieurs porteurs par action (managers) ; statuts GO / NO GO / actions en couleur, animés."],
+  ] },
 ];

@@ -3,8 +3,8 @@
 // actions confiées à une personne qui met à jour statut, date (la première reste) et commentaire. Données : src/cotech.js, useCotech.
 import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { T, FZ, btn, glassPanel, stageSoft } from "../theme";
-import { PageHead, Tabs, Pill, ChipGroup, Segmented, NavIcon, notify, tableTh, tableTd, linkBtn } from "./SharedUI";
+import { T, FZ, btn, glassPanel, stageSoft, inkOn } from "../theme";
+import { PageHead, Tabs, Pill, Chip, ChipGroup, Segmented, NavIcon, notify, tableTh, tableTd, linkBtn } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
 import { useUnsavedGuard } from "../unsavedGuard";
@@ -12,7 +12,7 @@ import { useCotech } from "../useAppData";
 import { profileOf } from "../profiles";
 import { poleName } from "../raiPoles";
 import { TOPIC_TYPES, TOPIC_ST, ACT_ST, PRIOS, nextTopicRef, nextActionRef, newId, sessionsOf, sessionLabel, nextSession, proposeSession,
-  topicsOf, actionsOf, actionFlags, editAction, isOpenAct, importPatch } from "../cotech";
+  topicsOf, actionsOf, actionFlags, editAction, isOpenAct, importPatch, whosOf, withWhos, isMine } from "../cotech";
 
 const today = () => new Date().toLocaleDateString("sv-SE");
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
@@ -59,17 +59,34 @@ function ProposeDialog({ me, myName, pole, onSave, onClose }) {
   </Dialog>;
 }
 
+// v555 (demandé : « ça manque d'animation et de couleur pour les GO, NO GO ou pour les statuts ») : statut = pastille pleine
+// (GO, Fait : vert ; NO GO, Bloqué : rouge ; Renvoyé, En cours : orange ; À présenter : bleu), icône en second signe, entrée
+// animée à chaque changement (key = statut ; immobile si « réduire les animations »).
+const ST_ICON = { go: "check", fait: "check", refuse: "close", bloque: "warning", renvoye: "clock", encours: "clock" };
+function StPill({ st, map, size }) {
+  const [l, tone] = map[st] || Object.values(map)[0], bg = { ok: T.emerald500, bad: T.redFill, warn: T.amber500, accent: T.info500 }[tone];
+  return <span key={st} className="e-st-pop" style={{ display: "inline-flex" }}>{bg
+    ? <Pill size={size} bg={bg} ink={inkOn(bg)} style={{ fontWeight: 600 }}>{ST_ICON[st] && <NavIcon name={ST_ICON[st]} size={12} />}{l}</Pill>
+    : <Pill size={size} tone="neutral">{l}</Pill>}</span>;
+}
+// Choix de plusieurs porteurs parmi les managers du CoTech
+function WhoPicker({ people, value, onChange, label }) {
+  const set = new Set(value || []);
+  return <div role="group" aria-label={label} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{people.map(p => <Chip key={p.email} on={set.has(p.email)}
+    onClick={() => { const n = new Set(set); if (n.has(p.email)) n.delete(p.email); else n.add(p.email); onChange([...n]); }}>{p.name}</Chip>)}</div>;
+}
+
 // ── Un sujet : détail ; les valideurs règlent priorité, statut, séance et ajoutent des actions
 function TopicDialog({ topic, doc, canVal, people, me, myName, onSave, onClose }) {
   const sess = sessionsOf(doc), acts = actionsOf(doc).filter(a => a.topic === topic.id);
-  const [na, setNa] = useState({ t: "", who: "", due: "" });
+  const [na, setNa] = useState({ t: "", whos: [], due: "" });
   const put = patch => onSave("topics", { ...topic, ...patch, ...(patch.status === "go" && !topic.ref ? { ref: nextTopicRef(doc) } : {}) });
-  const addAct = async () => { const p = people.find(x => x.email === na.who); if (!na.t.trim() || !p) return;
-    const a = { id: newId("a"), ref: nextActionRef(doc), topic: topic.id, session: topic.session || "", t: na.t.trim(), who: p.email, whoName: p.name, due: na.due, due0: na.due, status: "afaire", at: new Date().toISOString(), by: myName || me, hist: [] };
-    if (await onSave("actions", a)) { setNa({ t: "", who: "", due: "" }); notify("Action " + a.ref + " confiée à " + p.name); } };
+  const addAct = async () => { const ps = people.filter(x => na.whos.includes(x.email)); if (!na.t.trim() || !ps.length) return;
+    const a = withWhos({ id: newId("a"), ref: nextActionRef(doc), topic: topic.id, session: topic.session || "", t: na.t.trim(), due: na.due, due0: na.due, status: "afaire", at: new Date().toISOString(), by: myName || me, hist: [] }, ps);
+    if (await onSave("actions", a)) { setNa({ t: "", whos: [], due: "" }); notify("Action " + a.ref + " confiée à " + a.whoName); } };
   const row = (k, v) => v ? <div><div style={{ fontSize: FZ.xs, color: T.ink500 }}>{k}</div><div style={{ fontSize: FZ.sm, whiteSpace: "pre-wrap" }}>{v}</div></div> : null;
   return <Dialog title={(topic.ref || "Sujet") + " · " + topic.t} onClose={onClose} width={780}>
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><Pill tone={(TOPIC_ST[topic.status] || TOPIC_ST.avalider)[1]}>{(TOPIC_ST[topic.status] || TOPIC_ST.avalider)[0]}</Pill>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><StPill st={topic.status} map={TOPIC_ST} size="md" />
       {topic.prio && <Pill tone={topic.prio === "P1" ? "bad" : topic.prio === "P2" ? "warn" : "neutral"}>{topic.prio}</Pill>}<span style={{ fontSize: FZ.xs, color: T.ink500 }}>{topic.type} · {topic.gamme || "toutes gammes"} · proposé par {topic.byName}{topic.pole ? " (" + poleName(topic.pole) + ")" : ""} le {fd(topic.at)}</span></div>
     {row("Description", topic.desc)}{row("Timing / machine pour application", topic.timing)}{row("Base documentaire", topic.docs)}{row("Actions préparatoires", topic.prep)}
     {canVal && <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 12, padding: 12, borderRadius: 12, background: T.surface }}>
@@ -80,13 +97,13 @@ function TopicDialog({ topic, doc, canVal, people, me, myName, onSave, onClose }
     <div><h3 style={{ margin: "4px 0 6px", fontSize: FZ.md, fontWeight: 600 }}>Actions ({acts.length})</h3>
       {acts.length ? acts.map(a => <div key={a.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "6px 0", borderBottom: "1px solid " + T.line, fontSize: FZ.sm }}>
         <span style={{ fontFamily: T.fontMono, fontSize: FZ.xs, color: T.ink500 }}>{a.ref}</span><span style={{ flex: 1, minWidth: 0 }}>{a.t}</span><span style={{ color: T.ink700 }}>{a.whoName}</span>
-        <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{a.due ? fd(a.due) : "sans date"}</span><Pill tone={(ACT_ST[a.status] || ACT_ST.afaire)[1]}>{(ACT_ST[a.status] || ACT_ST.afaire)[0]}</Pill></div>)
+        <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{a.due ? fd(a.due) : "sans date"}</span><StPill st={a.status} map={ACT_ST} /></div>)
         : <p style={{ margin: 0, fontSize: FZ.sm, color: T.ink500 }}>Pas encore d'action sur ce sujet</p>}
-      {canVal && <form onSubmit={e => { e.preventDefault(); addAct(); }} style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) minmax(0,1fr) 150px auto", gap: 8, marginTop: 10, alignItems: "end" }}>
+      {canVal && <form onSubmit={e => { e.preventDefault(); addAct(); }} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 150px auto", gap: 8, marginTop: 10, alignItems: "end" }}>
         <label style={lab()}>Quoi<input value={na.t} onChange={e => setNa({ ...na, t: e.target.value })} style={inp()} /></label>
-        <label style={lab()}>Qui<select value={na.who} onChange={e => setNa({ ...na, who: e.target.value })} style={inp()}><option value="">choisir</option>{people.map(p => <option key={p.email} value={p.email}>{p.name}{p.pole ? " · " + poleName(p.pole) : ""}</option>)}</select></label>
         <label style={lab()}>Échéance<input type="date" value={na.due} onChange={e => setNa({ ...na, due: e.target.value })} style={inp()} /></label>
-        <button type="submit" disabled={!na.t.trim() || !na.who} title={!na.t.trim() || !na.who ? "Écrivez l'action et choisissez la personne" : undefined} style={btn("pri", "sm")}>Confier l'action</button>
+        <button type="submit" disabled={!na.t.trim() || !na.whos.length} title={!na.t.trim() || !na.whos.length ? "Écrivez l'action et choisissez au moins une personne" : undefined} style={btn("pri", "sm")}>Confier l'action</button>
+        <div style={{ gridColumn: "1 / -1", display: "flex", flexDirection: "column", gap: 4 }}><span style={{ fontSize: FZ.xs, color: T.ink500 }}>Qui (un ou plusieurs managers)</span><WhoPicker label="Porteurs de la nouvelle action" people={people} value={na.whos} onChange={v => setNa({ ...na, whos: v })} /></div>
       </form>}
     </div>
   </Dialog>;
@@ -94,16 +111,17 @@ function TopicDialog({ topic, doc, canVal, people, me, myName, onSave, onClose }
 
 // ── Une action : son porteur (ou un valideur) change statut, date et écrit un commentaire ; la première date reste
 function ActionDialog({ a, topic, canEdit, canVal, people, me, myName, onSave, onClose }) {
-  const [st, setSt] = useState(a.status), [due, setDue] = useState(a.due || ""), [note, setNote] = useState(""), [err, setErr] = useState(""), [who, setWho] = useState(a.who || "");
-  const dirty = st !== a.status || due !== (a.due || "") || !!note.trim() || who !== (a.who || ""); useUnsavedGuard(dirty);
-  const save = async () => { const p = people.find(x => x.email === who), whoP = who !== (a.who || "") && p ? { who: p.email, whoName: p.name } : {};
-    const r = editAction({ ...a, ...whoP }, { ...(st !== a.status ? { status: st } : {}), ...(due !== (a.due || "") ? { due } : {}), note: note || (whoP.who ? "confiée à " + p.name + (a.who ? "" : " (tableur : " + a.whoName + ")") : "") }, myName || me, new Date().toISOString());
+  const [st, setSt] = useState(a.status), [due, setDue] = useState(a.due || ""), [note, setNote] = useState(""), [err, setErr] = useState(""), [whos, setWhos] = useState(whosOf(a));
+  const whoChanged = whos.slice().sort().join(",") !== whosOf(a).slice().sort().join(",");
+  const dirty = st !== a.status || due !== (a.due || "") || !!note.trim() || whoChanged; useUnsavedGuard(dirty);
+  const save = async () => { const ps = whos.map(e => people.find(x => x.email === e) || { email: e, name: e }), base = whoChanged && ps.length ? withWhos(a, ps) : a;
+    const r = editAction(base, { ...(st !== a.status ? { status: st } : {}), ...(due !== (a.due || "") ? { due } : {}), note: note || (whoChanged && ps.length ? "confiée à " + base.whoName + (whosOf(a).length ? "" : " (tableur : " + a.whoName + ")") : "") }, myName || me, new Date().toISOString());
     if (r.error) { setErr(r.error); return; } if (await onSave("actions", r.action)) { notify("Action " + a.ref + " mise à jour"); onClose(); } };
   return <Dialog title={a.ref + " · " + a.t} onClose={onClose} dirty={dirty} width={620} foot={canEdit ? <>
     <button type="button" onClick={onClose} style={btn("sec", "sm")}>Annuler</button>
     <button type="button" onClick={save} disabled={!dirty} title={dirty ? undefined : "Rien n'a changé"} style={btn("pri", "sm")}>Enregistrer</button></> : null}>
-    <div style={{ fontSize: FZ.sm, color: T.ink700 }}>{topic ? (topic.ref || "Sujet") + " · " + topic.t : "Sujet retiré"}{(a.topics || []).length > 1 ? " (" + a.topics.join(", ") + ")" : ""} · confiée à <b>{a.whoName}</b>{!a.who ? " (personne à choisir)" : ""}</div>
-    {canVal && <label style={lab()}>Confiée à<select value={who} onChange={e => setWho(e.target.value)} style={inp()}><option value="">{a.who ? "choisir" : "à choisir · tableur : " + a.whoName}</option>{people.map(p => <option key={p.email} value={p.email}>{p.name}{p.pole ? " · " + poleName(p.pole) : ""}</option>)}</select></label>}
+    <div style={{ fontSize: FZ.sm, color: T.ink700 }}>{topic ? (topic.ref || "Sujet") + " · " + topic.t : "Sujet retiré"}{(a.topics || []).length > 1 ? " (" + a.topics.join(", ") + ")" : ""} · confiée à <b>{a.whoName}</b>{!whosOf(a).length ? " (personne à choisir)" : ""}</div>
+    {canVal && <div style={{ display: "flex", flexDirection: "column", gap: 4 }}><span style={{ fontSize: FZ.xs, color: T.ink500 }}>Confiée à (un ou plusieurs managers){!whosOf(a).length && a.whoName ? " · tableur : " + a.whoName : ""}</span><WhoPicker label="Porteurs de l'action" people={people.concat(whos.filter(e => !people.some(p => p.email === e)).map(e => ({ email: e, name: e })))} value={whos} onChange={setWhos} /></div>}
     {canEdit ? <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
       <label style={lab()}>Statut<select value={st} onChange={e => setSt(e.target.value)} style={inp()}>{Object.entries(ACT_ST).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label style={lab()}>Échéance{a.due0 && a.due0 !== due ? <span style={{ fontWeight: 400 }}>date initiale : {fd(a.due0)}</span> : null}<input type="date" value={due} onChange={e => { setDue(e.target.value); setErr(""); }} style={inp()} /></label>
@@ -120,12 +138,14 @@ function ActionDialog({ a, topic, canEdit, canVal, people, me, myName, onSave, o
 export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
   const live = useCotech(!store), [doc, save, remove, merge] = store || live; // store = données de la galerie (jamais la vraie base)
   const prof = profileOf(profiles, me || "") || {}, canVal = !!isOwner || prof.cotech === "v", canProp = canVal || prof.cotech === "m";
-  const people = useMemo(() => Object.values((profiles && profiles.byEmail) || {}).filter(p => p && p.email && !p.removed).map(p => ({ email: lc(p.email), name: p.name || p.email, pole: p.pole || "" })).sort((a, b) => a.name.localeCompare(b.name, "fr")), [profiles]);
+  const people = useMemo(() => Object.values((profiles && profiles.byEmail) || {}).filter(p => p && p.email && !p.removed).map(p => ({ email: lc(p.email), name: p.name || p.email, pole: p.pole || "", cotech: p.cotech || "" })).sort((a, b) => a.name.localeCompare(b.name, "fr")), [profiles]);
+  // v555 : porteurs choisis parmi les managers du CoTech (proposent « m » ou valident « v » dans Personnes et rôles) ; tout le monde si aucun n'est réglé
+  const managers = useMemo(() => { const m = people.filter(p => p.cotech === "m" || p.cotech === "v"); return m.length ? m : people; }, [people]);
   const [tab, setTab] = useState("sujets"), [stF, setStF] = useState("*"), [who, setWho] = useState("me"), [dlg, setDlg] = useState(null);
   const t0 = today();
   if (doc === undefined) return <div style={{ padding: 24, color: T.ink500 }}>Chargement de la CoTech…</div>;
   const topics = topicsOf(doc), acts = actionsOf(doc), sess = sessionsOf(doc), nx = nextSession(doc, t0), sessOf = id => sess.find(x => x.id === id);
-  const toVal = topics.filter(t => t.status === "avalider"), mine = acts.filter(a => isOpenAct(a) && lc(a.who) === lc(me)), mineBad = mine.filter(a => actionFlags(a, t0).length);
+  const toVal = topics.filter(t => t.status === "avalider"), mine = acts.filter(a => isOpenAct(a) && isMine(a, me)), mineBad = mine.filter(a => actionFlags(a, t0).length);
   const tabs = [{ id: "sujets", label: "Sujets", badge: topics.filter(t => t.status !== "avalider").length || null }, ...(canVal ? [{ id: "valider", label: "À valider", badge: toVal.length || null, warn: toVal.length > 0 }] : []),
     { id: "seances", label: "Séances" }, { id: "actions", label: "Actions", badge: mineBad.length || null, warn: mineBad.length > 0 }];
   const importFile = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -141,7 +161,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
   const decide = async (t, status) => { const ok = await save("topics", { ...t, status, ...(status === "go" && !t.ref ? { ref: nextTopicRef(doc) } : {}) });
     if (ok) notify(t.t + " : " + TOPIC_ST[status][0].toLowerCase(), "info", { label: "Annuler", onClick: () => save("topics", t) }); };
   const shownT = topics.filter(t => t.status !== "avalider" && (stF === "*" || t.status === stF));
-  const noWho = acts.filter(a => !a.who && isOpenAct(a)), shownA = who === "me" ? mine : who === "none" ? noWho : acts;
+  const noWho = acts.filter(a => !whosOf(a).length && isOpenAct(a)), shownA = who === "me" ? mine : who === "none" ? noWho : acts;
   const th = tableTh(), td = tableTd();
   const sessCard = x => { const on = nx && x.id === nx.id, n = topics.filter(t => t.session === x.id).length, na = acts.filter(a => a.session === x.id).length;
     return <div key={x.id} style={{ flex: "1 1 150px", minWidth: 0, borderRadius: 16, padding: "10px 14px", background: on ? T.violet100 : T.surface, boxShadow: on ? "inset 0 0 0 2px " + T.violet600 : "none" }}>
@@ -166,7 +186,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
           <td style={td}><button type="button" onClick={e => { e.stopPropagation(); setDlg({ k: "topic", id: t.id }); }} style={{ ...linkBtn(), color: T.ink900, fontSize: FZ.sm, fontWeight: 600, textAlign: "left" }}>{t.t}</button><div style={{ fontSize: FZ.xs, color: T.ink500, maxWidth: 420, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.desc}</div></td>
           <td style={td}>{t.type}</td><td style={td}>{t.gamme || "—"}</td><td style={td}>{t.byName}{t.pole ? <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{poleName(t.pole)}</div> : null}</td>
           <td style={td}>{t.prio ? <Pill tone={t.prio === "P1" ? "bad" : t.prio === "P2" ? "warn" : "neutral"}>{t.prio}</Pill> : "—"}</td>
-          <td style={td}><Pill tone={TOPIC_ST[t.status][1]}>{TOPIC_ST[t.status][0]}</Pill></td><td style={td}>{sessionLabel(sessOf(t.session))}</td>
+          <td style={td}><StPill st={t.status} map={TOPIC_ST} /></td><td style={td}>{sessionLabel(sessOf(t.session))}</td>
           <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{n.length ? open + " ouverte" + (open > 1 ? "s" : "") + " / " + n.length : "—"}</td></tr>; })}</tbody></table></div>
         : <p style={{ color: T.ink500, fontSize: FZ.sm }}>Aucun sujet{stF !== "*" ? " avec ce statut" : " validé pour l'instant"}{canProp ? " : « Proposer un sujet » en haut à droite" : ""}</p>}</>}
 
@@ -203,13 +223,13 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
             <td style={td}><button type="button" onClick={e => { e.stopPropagation(); setDlg({ k: "act", id: a.id }); }} style={{ ...linkBtn(), color: T.ink900, fontSize: FZ.sm, textAlign: "left" }}>{a.t}</button><div style={{ fontSize: FZ.xs, color: T.ink500 }}>{t ? (t.ref || "") + " · " + t.t : ""}{sessOf(a.session) ? " · CoTech " + sessionLabel(sessOf(a.session)) : ""}</div></td>
             <td style={td}>{a.whoName}</td>
             <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{a.due ? fd(a.due) : "—"}{a.due0 && a.due0 !== a.due ? <div style={{ fontSize: FZ.xs, color: T.ink500 }}>initiale {fd(a.due0)}</div> : null}</td>
-            <td style={td}><Pill tone={(ACT_ST[a.status] || ACT_ST.afaire)[1]}>{(ACT_ST[a.status] || ACT_ST.afaire)[0]}</Pill></td>
+            <td style={td}><StPill st={a.status} map={ACT_ST} /></td>
             <td style={td}>{fl.length ? fl.map(x => <Pill key={x} tone="bad" style={{ marginRight: 4 }}>{x}</Pill>) : "—"}</td>
             <td style={{ ...td, fontSize: FZ.xs, color: T.ink700, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{last && last.t ? last.t : "—"}</td></tr>; })}</tbody></table></div>
         : <p style={{ color: T.ink500, fontSize: FZ.sm }}>{who === "me" ? "Aucune action ouverte à votre nom" : "Aucune action pour l'instant"}</p>}</>}
 
     {dlg && dlg.k === "prop" && <ProposeDialog me={me} myName={myName} pole={myPole || prof.pole} onSave={save} onClose={() => setDlg(null)} />}
-    {dlg && dlg.k === "topic" && topics.find(t => t.id === dlg.id) && <TopicDialog topic={topics.find(t => t.id === dlg.id)} doc={doc} canVal={canVal} people={people} me={me} myName={myName} onSave={save} onClose={() => setDlg(null)} />}
-    {dlg && dlg.k === "act" && acts.find(a => a.id === dlg.id) && (() => { const a = acts.find(x => x.id === dlg.id); return <ActionDialog a={a} topic={topics.find(t => t.id === a.topic)} canVal={canVal} people={people} canEdit={canVal || lc(a.who) === lc(me)} me={me} myName={myName} onSave={save} onClose={() => setDlg(null)} />; })()}
+    {dlg && dlg.k === "topic" && topics.find(t => t.id === dlg.id) && <TopicDialog topic={topics.find(t => t.id === dlg.id)} doc={doc} canVal={canVal} people={managers} me={me} myName={myName} onSave={save} onClose={() => setDlg(null)} />}
+    {dlg && dlg.k === "act" && acts.find(a => a.id === dlg.id) && (() => { const a = acts.find(x => x.id === dlg.id); return <ActionDialog a={a} topic={topics.find(t => t.id === a.topic)} canVal={canVal} people={managers} canEdit={canVal || isMine(a, me)} me={me} myName={myName} onSave={save} onClose={() => setDlg(null)} />; })()}
   </div>;
 }

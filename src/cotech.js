@@ -9,7 +9,7 @@
 // actions ; le porteur d'une action change son statut, sa date (la première date, due0, est gardée) et écrit un commentaire.
 export const TOPIC_TYPES = ["Quick win", "Deep stuff"]; // v551 (demandé : « dans le type il doit y avoir quick win ou deep stuff »)
 export const typeOf = v => (/deep/i.test(String(v || "")) ? "Deep stuff" : "Quick win");
-export const TOPIC_ST = { avalider: ["À valider", "neutral"], apresenter: ["À présenter", "accent"], go: ["GO", "ok"], renvoye: ["Renvoyé", "warn"], refuse: ["Refusé", "bad"], clos: ["Clos", "neutral"] };
+export const TOPIC_ST = { avalider: ["À valider", "neutral"], apresenter: ["À présenter", "accent"], go: ["GO", "ok"], renvoye: ["Renvoyé", "warn"], refuse: ["NO GO", "bad"], clos: ["Clos", "neutral"] };
 export const ACT_ST = { afaire: ["À faire", "neutral"], encours: ["En cours", "warn"], fait: ["Fait", "ok"], bloque: ["Bloqué", "bad"] };
 export const PRIOS = ["P1", "P2", "P3", "P4", "P5"];
 export const STALE_DAYS = 10; // une action ouverte sans mise à jour depuis 10 jours est signalée
@@ -44,7 +44,12 @@ export function actionFlags(a, today) {
   return f;
 }
 const lc = s => String(s || "").trim().toLowerCase();
-export const mineOf = (doc, me) => actionsOf(doc).filter(a => isOpenAct(a) && lc(a.who) === lc(me));
+// v555 (demandé : « attribuer une tâche du CoTech à plusieurs personnes ») : whos = adresses des porteurs ; who / whoName gardés
+// (premier porteur / noms séparés par des virgules) pour les écrans et les données d'avant.
+export const whosOf = a => (Array.isArray(a && a.whos) && a.whos.length ? a.whos.map(lc) : a && a.who ? [lc(a.who)] : []);
+export const withWhos = (a, ps) => ({ ...a, whos: ps.map(p => lc(p.email)), who: ps[0] ? lc(ps[0].email) : "", whoName: ps.length ? ps.map(p => p.name).join(", ") : a.whoName || "" });
+export const isMine = (a, me) => !!me && whosOf(a).includes(lc(me));
+export const mineOf = (doc, me) => actionsOf(doc).filter(a => isOpenAct(a) && isMine(a, me));
 // rappels : mes actions qui clochent ; 3 jours avant une séance, toutes mes actions ouvertes ; pour un valideur, les sujets à valider
 export function cotechAlerts(doc, me, today, validator) {
   const mine = mineOf(doc, me), nx = nextSession(doc, today), dn = nx ? daysSince(today, nx.date) : null, soon = dn != null && dn >= 0 && dn <= 3; // dn = jours avant la séance

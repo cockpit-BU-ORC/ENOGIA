@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v555",
+    date: "2026-11-24",
+    title: "V555 : CoTech : plusieurs porteurs par action, statuts en couleur",
+    items: [
+      { t: "CoTech", d: "Une action peut être confiée à plusieurs managers ; chacun la retrouve dans « Mes actions » et peut la mettre à jour." },
+      { t: "CoTech", d: "GO, NO GO et les statuts des actions s'affichent en couleur avec une icône, et s'animent quand ils changent." },
+    ],
+  },
+  {
     id: "2026-11-v554",
     date: "2026-11-24",
     title: "V554 : Icône d'onglet : chiffre blanc cerné de noir, sans pastille",

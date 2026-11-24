@@ -1569,3 +1569,6 @@ textarea.lfb-in { min-height: 72px; }
 .pb-apicto { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--pp-alt); color: var(--pp-ink7); margin-bottom: 10px; }
 @media (max-width: 1100px) { .enogia-fin3 { grid-template-columns: minmax(0,1fr) !important; } }
 .e-pjmap-pin { display: grid; place-items: center; border-radius: 999px; background: var(--e-pin, #0B2545); color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 4px 10px rgba(0,0,0,.25); font: 600 13px Satoshi, system-ui, sans-serif; font-variant-numeric: tabular-nums; } /* v546 : épingle chiffrée de la carte des PJ */
+
+/* v555 : statut CoTech — petite entrée quand il change (jetons de durée ; immobile si « réduire les animations ») */
+.e-st-pop { animation: enogiaPopIn var(--e-dur-in) var(--e-ease) both; }

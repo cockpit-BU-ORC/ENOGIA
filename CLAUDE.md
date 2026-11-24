@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (454 tests / 81 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (455 tests / 81 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -127,12 +127,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V555** : CoTech — **plusieurs porteurs** par action (`whos`, `WhoPicker`, managers seulement), statuts **en couleur et animés** (`StPill`) ; maquette de 4 pastilles d'onglet.
 - **V554** : icône d'onglet — **chiffre blanc cerné de noir** en bas à droite, sans pastille.
 - **V553** : pastille de l'icône d'onglet **en bas à droite**.
 - **V552** : pastille de l'icône d'onglet **blanche, nombre noir** (ex-rouge V551).
 - **V551** : CoTech — import Excel par **titres de colonnes** (`headerMap`), réimport qui corrige qui / quoi des actions du tableur, types **Quick win / Deep stuff** ; icône d'onglet **à pastille ronde** (Gmail).
 - **V550** : **planificateur enchaîné** (`chainPins` / `autoBench` / `normalizePlan` : seule l'arrivée est imposée, banc automatique sauf choix manuel) + **aperçu avant publication** (`PublishPreview`) ; CoTech importée depuis Excel (`cotechSheet.js`) ; nom du projet dans Configurations.
-- **V549** : **PowerPoint CdP** (page Point de la semaine redessinée, aperçu assorti) et **PDF CODIR** (synthèse par projet, une page par projet multi-ORC compris).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
