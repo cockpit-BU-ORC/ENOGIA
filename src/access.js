@@ -61,7 +61,9 @@ export const DEFAULT_LEVELS = {
 
 export const accessOn = doc => !!(doc && doc.on === true);
 // v370 : un rôle intégré ajouté après l'enregistrement de la liste (ex. « DAF ») y est rajouté à la fin, pour qu'il apparaisse dans Gestion des accès
-export const rolesOf = doc => { if (!(doc && Array.isArray(doc.roles) && doc.roles.length)) return DEFAULT_ROLES; const L = doc.roles.map(r => [r.id, r.name]), have = new Set(L.map(r => r[0])); return [...L, ...DEFAULT_ROLES.filter(r => !have.has(r[0]))]; };
+// v562 (« les rôles ne sont pas mis à jour dans la home page, j'ai toujours un chef d'atelier ») : un rôle intégré supprimé dans Personnes et
+// accès est retenu dans removed et n'est plus rajouté à la lecture.
+export const rolesOf = doc => { if (!(doc && Array.isArray(doc.roles) && doc.roles.length)) return DEFAULT_ROLES; const L = doc.roles.map(r => [r.id, r.name]), have = new Set(L.map(r => r[0])), gone = new Set(Array.isArray(doc.removed) ? doc.removed : []); return [...L, ...DEFAULT_ROLES.filter(r => !have.has(r[0]) && !gone.has(r[0]))]; };
 export const roleOrDefault = role => role || "autre";
 const valid = v => (LEVELS.includes(v) ? v : null);
 // Niveau d'une page ou d'une sous-page (« page.sous-page ») pour un rôle.

@@ -1727,4 +1727,7 @@ export const RELEASE_CATALOG = [
     ["Accueil", "Rôles créés dans Personnes et accès : accueil propre, parti du rôle intégré le plus proche."],
     ["Site", "Icônes de l'application installée régénérées (nouveaux noms, version maskable)."],
   ] },
+  { v: "562", t: "Accueil : rôles à jour et accueil personnel", items: [
+    ["Accueil", "Accueil personnel (planning/homeMe_<adresse>), catalogue limité aux widgets du poste ; rôles supprimés ou renommés pris en compte."],
+  ] },
 ];

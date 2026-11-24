@@ -74,7 +74,7 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
   const persist = async nextOn => {
     setBusy(true); let ok = true;
     if (peopleChanged.length) { let next = profiles || {}; peopleChanged.forEach(e => { next = setProfile(next, e, { role: roleOf[e] === "autre" ? "" : roleOf[e] }); }); ok = await saveProfiles(next); }
-    if (ok) ok = await saveAccess({ on: nextOn, roles: R.map(([id, name]) => ({ id, name })), levels: L });
+    if (ok) ok = await saveAccess({ on: nextOn, roles: R.map(([id, name]) => ({ id, name })), removed: BUILTIN_ROLE_IDS.filter(id => id !== "autre" && !R.some(r => r[0] === id)), levels: L }); // v562 : rôles intégrés supprimés
     setBusy(false); return ok;
   };
   const save = async () => { if (await persist(on)) { cancel(); setMsg("✓ Enregistré" + (on ? " : chacun voit son nouveau menu à sa prochaine ouverture." : ". Les accès ne s'appliqueront qu'après « Activer ».")); } };

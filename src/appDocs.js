@@ -30,6 +30,7 @@ export const SAV_DEM_DOC_REF=()=>doc(db,"planning",DOC_PFX+"savDemandes"); // v3
 export const LIVRABLES_DOC_REF=()=>doc(db,"planning",DOC_PFX+"livrables"); // v529 : livrables demandés au Produit (Projets › Livrables produit)
 export const MACHINES_DOC_REF=()=>doc(db,"planning",DOC_PFX+"machines"); // v393 : passeport machine (éléments, standards par gamme, configuration et réel par PJ)
 export const PRODAT_DOC_REF=()=>doc(db,"planning",DOC_PFX+"prodAtelier"); // v544 : page Production atelier (kit)
+export const HOME_ME_REF=email=>doc(db,"planning",DOC_PFX+"homeMe_"+String(email||"").trim().toLowerCase()); // v562 : accueil personnel (disposition d'une personne)
 export const RETOURS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"retours"); // v557 : retours sur les pages (ampoule)
 export const COTECH_DOC_REF=()=>doc(db,"planning",DOC_PFX+"cotech"); // v542 : CoTech (séances, sujets, actions)
 export const DIGEST_DOC_REF=()=>doc(db,"planning",DOC_PFX+"digest"); // v448 : résumé du matin (on, ask, sent)

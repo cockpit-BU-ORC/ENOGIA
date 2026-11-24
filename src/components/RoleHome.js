@@ -238,7 +238,7 @@ function CashCurve({ r, h = 170 }) {
   </div>;
 }
 const gapTone = v => (Math.abs(v) < 1000 ? T.ink500 : v < 0 ? T.red600 : T.emerald600);
-export function RoleHome({ demandes, savDoc, savDem, achatsDoc, achatsApi, myName, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
+export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsApi, myName, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
   const [allW, setAllW] = React.useState(false);
   const { Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A } = ui;
   const today = iso(new Date());
@@ -935,7 +935,7 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, achatsApi, myNam
   ];
   // v355 : widgets à tailles fixes (WidgetBoard). Tailles permises : chiffres = Petit / Moyen ; cadrans larges = Bandeau ; autres = Moyen, Grand, Bandeau.
   const sizesOf = id => (W[id] && W[id].sizes) || ((spans[id] || 4) >= 9 ? ["xl", "m"] : (spans[id] || 4) <= 3 ? ["s", "m", "xl"] : ["m", "s", "xl"]);
-  const widgets = {}; Object.keys(W).forEach(id => { if (avail(id)) widgets[id] = { label: W[id].label, sizes: sizesOf(id), render: z => W[id].render(z) }; });
+  const widgets = {}; Object.keys(W).forEach(id => { if (avail(id) && (!allowed || allowed.has(id) || (Array.isArray(L.widgets) && L.widgets.some(w => w.t === id)))) widgets[id] = { label: W[id].label, sizes: sizesOf(id), render: z => W[id].render(z) }; });
   const items = Array.isArray(L.widgets) ? L.widgets : widgetsFromSpans(ids, id => spans[id] || 4, sizesOf);
   const SMALL_DESC = { jour: "la date et le n° de semaine", nextDep: "compte à rebours du prochain départ", nProd: "machines en montage, tests ou packaging", nDep30: "départs des 30 prochains jours", nLate: "machines en retard sur le planning initial", nBanc: "machines au banc aujourd'hui", nShipped: "machines expédiées depuis mai" };
   // v358 : le catalogue dessine chaque widget pour savoir s'il a un contenu — il n'est construit qu'à l'ouverture de la galerie

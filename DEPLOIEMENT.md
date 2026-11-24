@@ -4814,3 +4814,15 @@ Demandé : « Accueil par rôle dans la home page ne reprend pas les nouveaux r�
 - Galerie : rôle « Chef de projet EPC » dans « Accueil · gestion par rôle ».
 - Aucune clé `localStorage`.
 - Fichiers : src/profiles.js, src/components/HomeView.js, src/components/HomeRoles.js, src/App.js, src/homeBase.test.js, src/demo/demoPages.js, public/manifest.json, public/index.html, public/favicon.ico, public/app-icon-*-v561.png.
+
+## V562 — Accueil : rôles à jour et accueil personnel
+
+Demandé : « les rôles ne sont pas mis à jour dans la home page (j'ai toujours un chef d'atelier) » et « laisser aux gens la possibilité de faire leur propre home page, mais avec seulement les widgets liés à leur rôle ».
+
+- `access.js` : `rolesOf` ne rajoute plus un rôle intégré supprimé (liste `removed` du document `planning/access`, écrite par `AccessPage` à l'enregistrement : rôles intégrés absents de la liste). Avant, « Chef d'atelier » supprimé revenait à la lecture (mécanisme de la V370 pour les rôles intégrés ajoutés après coup).
+- `HomeView.js` : la liste « Voir l'accueil de » / « Gérer les accueils par rôle » suit `rolesOf(accessDoc)` (noms renommés, rôles supprimés absents, rôles créés) ; sans document d'accès, les rôles intégrés.
+- Accueil personnel : chaque personne (hors propriétaire) modifie son accueil avec « Modifier l'accueil » ; enregistré dans `planning/homeMe_<adresse>` (`HOME_ME_REF`, `useHomeMine`, règle Firestore : chacun écrit seulement le sien) ; « Rétablir » revient à l'accueil du poste. Le catalogue « Ajouter des widgets » se limite aux widgets du poste (`allowed` = accueil par défaut du rôle de base + widgets ajoutés par le propriétaire à l'accueil du poste). Le propriétaire règle toujours l'accueil de chaque poste.
+- Galerie : « Accueil · resp. produit » utilise un accueil personnel en mémoire (`mineStore`), sans base.
+- **Règles Firestore à déployer** (`homeMe_`).
+- Aucune clé `localStorage`.
+- Fichiers : src/access.js, src/components/AccessPage.js, src/components/HomeView.js, src/components/RoleHome.js, src/useAppData.js, src/appDocs.js, firestore.rules, src/homeBase.test.js, src/demo/demoPages.js.

@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUnion, arrayRemove, increment } from "firebase/firestore";
 import { weekKey, usageField, shouldLog } from "./usage";
-import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, PRODAT_DOC_REF, DOC_PFX } from "./appDocs";
+import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { safeItem } from "./prodAtelierSafe"; // v544
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
@@ -227,6 +227,13 @@ export function useCotech(on) {
   const remove = useCallback(async (kind, id) => { try { await setDoc(COTECH_DOC_REF(), { [kind]: { [id]: deleteField() } }, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de la suppression : " + e.message); return false; } }, []);
   const merge = useCallback(async patch => { try { await setDoc(COTECH_DOC_REF(), patch, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'import CoTech : " + e.message); return false; } }, []); // v543
   return [doc, save, remove, merge];
+}
+// v562 : accueil personnel — { layout } dans planning/homeMe_<adresse> ; save(null) revient à l'accueil du poste
+export function useHomeMine(email) {
+  const [doc, setDoc0] = useState(undefined);
+  useEffect(() => { if (!email) { setDoc0(undefined); return undefined; } return onSnapshot(HOME_ME_REF(email), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("accueil personnel (lecture) :", e && e.message); setDoc0({}); }); }, [email]);
+  const save = useCallback(async layout => { if (!email) return false; try { await setDoc(HOME_ME_REF(email), { layout: layout || null, at: new Date().toISOString() }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement de votre accueil : " + e.message); return false; } }, [email]);
+  return [doc, save];
 }
 // v557 : retours sur les pages (ampoule) — items { id: { type, t, page, pageT, screen, role, by, byName, at, done } } ; send ajoute, save met à jour
 export function useRetours(on) {

@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (460 tests / 82 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (461 tests / 82 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -56,6 +56,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- chacun peut régler son propre accueil (planning/homeMe_<adresse>), avec seulement les widgets de son poste ; un rôle intégré supprimé dans Personnes et accès reste supprimé (removed). (V562)
 - planificateur : seule l'arrivée d'un PJ porte une date imposée, toute modification du brouillon passe par normalizePlan (enchaînement + banc automatique) et la publication montre l'aperçu des impacts. (V550)
 - une page confiée à une autre personne par kit n'écrit que dans son document par une api filtrée (safeItem), reçoit le planning gelé, tourne dans un PageGuard, et son retour passe par un import strict qui lance build et tests et remet l'ancienne page en cas d'échec. (V544)
 - les notes de version (Nouveautés) restent courtes : 1 à 3 phrases utiles à l'utilisateur, le détail va dans DEPLOIEMENT.md ; Gabriel choisit ce qui est publié. (V540)
@@ -127,12 +128,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V562** : accueil — **rôles supprimés ou renommés** pris en compte (`removed`), **accueil personnel** (`homeMe_<adresse>`) limité aux widgets du poste.
 - **V561** : accueil des **rôles créés** (ex. Chef de projet EPC, `homeBase`) ; **icônes de l'application installée** régénérées (nouveaux noms, maskable).
 - **V560** : carte des PJ **plus fine** et cadre **au format de la carte** (2,59 : 1).
 - **V559** : **carte des PJ dessinée dans le site** (Graphite, sans Leaflet) — visite des continents, PJ en étiquettes à côté des pays, routes depuis Marseille.
 - **V558** : icône d'onglet — chiffre **or royal** `#F4D35E` cerné de noir.
 - **V557** : **ampoule de retour** dans le coin de chaque page (souris dans le coin ; Ça ne va pas / Bug / Idée → `planning/retours`), liste dans Manager › Réglages › Retours et dans la cloche.
-- **V556** : icône d'onglet — **la flamme s'anime** à chaque nouvelle alerte, chiffre **bleu ciel cerné de noir**.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

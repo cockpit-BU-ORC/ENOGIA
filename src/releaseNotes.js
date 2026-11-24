@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v562",
+    date: "2026-11-24",
+    title: "V562 : Accueil : rôles à jour et accueil personnel",
+    items: [
+      { t: "Accueil", d: "Chacun peut maintenant modifier son propre accueil (« Modifier l'accueil »), avec les widgets de son poste." },
+      { t: "Accueil", d: "La liste des accueils par rôle suit Personnes et accès : rôles renommés sous leur nom, rôles supprimés absents." },
+    ],
+  },
+  {
     id: "2026-11-v561",
     date: "2026-11-24",
     title: "V561 : Accueil : rôles créés (ex. Chef de projet EPC) ; icônes de l'application installée",

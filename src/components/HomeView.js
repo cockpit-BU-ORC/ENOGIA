@@ -5,7 +5,8 @@ import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHe
 import { openMentionsFor, chefAccount, nameFromEmail } from "../mentions";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 import { testerOfEmail, planOf, testersOf } from "../testPlan";
-import { RoleHome } from "./RoleHome";
+import { RoleHome, HOME_DEFAULTS } from "./RoleHome";
+import { useHomeMine } from "../useAppData"; // v562
 import { HomeRoles, layoutModified } from "./HomeRoles";
 import { profileOf, effectiveRole, pjsOfProfile, ROLES, homeBase, roleLabel } from "../profiles";
 
@@ -39,7 +40,7 @@ const loadPrefs = email => { try { return JSON.parse(localStorage.getItem(prefKe
 
 // v485 : icône de tête d'un cadran, d'après son titre (la première règle qui correspond)
 const HEAD_IC = [[/demande|attend|traiter/i, "navDemandes"], [/direct/i, "bell"], [/journ|semaine|jalon/i, "calendar"], [/banc|test|fiche|résultat/i, "navTests"], [/surveiller|retard|alerte/i, "warning"], [/RAI/, "check"], [/transport|arrivée|départ/i, "truck"], [/charge|KPI|chiffre/i, "navPilotage"], [/turbine/i, "navTurbines"], [/cash|encaiss|facture/i, "euro"], [/SAV|ticket|intervention/i, "navSav"], [/commande|achat/i, "navAchats"], [/mention/i, "at"], [/PJ|projet|machine|montage|équipe/i, "navProjets"]];
-export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, changeLog, parcPjs, transports: transportsAll, produit, data, comments, myEmail, myName, people, unseenChanges, lastImport, onOpenPj, onGo, pinOk, testsDoc, profiles, owner, cash, turbineDoc, onOpenCash, prodDoc, canProdTurb, plan, closurePeriods, productionExclusions, saveHomeLayout, accessRoles }) {
+export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, changeLog, parcPjs, transports: transportsAll, produit, data, comments, myEmail, myName, people, unseenChanges, lastImport, onOpenPj, onGo, pinOk, testsDoc, profiles, owner, cash, turbineDoc, onOpenCash, prodDoc, canProdTurb, plan, closurePeriods, productionExclusions, saveHomeLayout, accessRoles, mineStore }) {
   // v392 (demandé : « les widgets doivent prendre en compte les PJ des chefs de projet ») : sur l'accueil d'un chef de projet, toutes les données
   // (chiffres clés, départs, parcours, widgets, Cash in) sont limitées à ses PJ — en cours et expédiés ; les autres accueils gardent tout le parc.
   const rowsAll = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE"), [data]);
@@ -73,11 +74,18 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
   // l'accueil de n'importe quel poste, et la personne vue (chef de projet, testeur) ; les autres gardent l'accueil de leur poste.
   const [viewAs, setViewAsS] = useState(() => { try { return JSON.parse(localStorage.getItem("enogia_home_viewas") || "null") || {}; } catch (e) { return {}; } });
   const setViewAs = v => { const n = { ...viewAs, ...v }; setViewAsS(n); try { localStorage.setItem("enogia_home_viewas", JSON.stringify(n)); } catch (e) { /* stockage indisponible */ } };
-  const role = owner && viewAs.role ? viewAs.role : autoRole, hrole = homeBase(role); // hrole : contenu de l'accueil ; role : disposition
+  const role = owner && viewAs.role ? viewAs.role : autoRole, hrole = homeBase(role);
+  // v562 (« laisser aux gens la possibilité de faire leur propre accueil, avec seulement les widgets liés à leur rôle ») : chacun modifie
+  // son accueil (document planning/homeMe_<adresse>) ; le catalogue se limite aux widgets de son poste (accueil par défaut + ceux ajoutés par le propriétaire).
+  const mineLive = useHomeMine(!mineStore && !owner && myEmail ? myEmail : null), [mineDoc, saveMine] = mineStore || mineLive; // mineStore : galerie, sans base
+  const myLayout = mineDoc && mineDoc.layout && Array.isArray(mineDoc.layout.widgets) ? mineDoc.layout : null;
+  const roleAllowed = useMemo(() => { const lay = (profiles && profiles.homeLayouts && profiles.homeLayouts[role]) || {};
+    return new Set([...(HOME_DEFAULTS[hrole] || HOME_DEFAULTS.autre).map(x => x[0]), ...(Array.isArray(lay.widgets) ? lay.widgets.map(w => w.t) : []), ...(Array.isArray(lay.extra) ? lay.extra : [])]); }, [profiles, role, hrole]); // hrole : contenu de l'accueil ; role : disposition
   // v417 : « Ma vue » (propriétaire seul) en tête des accueils ; demandes de transport limitées aux PJ de l'ordo et du parc SAV
   // v561 : rôles créés dans Personnes et accès (ex. Chef de projet EPC) ajoutés avant « Autres personnes » ; leur accueil part du rôle le plus proche
-  const custom = (accessRoles || []).filter(([id]) => id && !ROLES.some(r => r[0] === id)).map(([id, name]) => [id, name, "Rôle créé dans Personnes et accès · accueil de départ : " + roleLabel(homeBase(id))]);
-  const ALL_ROLES = [...ROLES.filter(r => r[0] !== "autre"), ...custom, ...ROLES.filter(r => r[0] === "autre")];
+  // v562 : la liste suit la page Accès (rôles renommés sous leur nom, rôles supprimés absents) ; sans elle, les rôles intégrés
+  const ACC = accessRoles && accessRoles.length ? accessRoles.map(([id, name]) => { const b = ROLES.find(r => r[0] === id); return [id, name || (b && b[1]) || id, b ? b[2] : "Rôle créé dans Personnes et accès · accueil de départ : " + roleLabel(homeBase(id))]; }) : ROLES;
+  const ALL_ROLES = [...ACC.filter(r => r[0] !== "autre"), ...ACC.filter(r => r[0] === "autre")];
   const HOME_ROLES = owner ? [["moi", "Ma vue", "Votre accueil à vous, réglé avec « Modifier l'accueil »"], ...ALL_ROLES] : ALL_ROLES;
   const transports = useMemo(() => { if (!transportsAll) return transportsAll; const base = p => String(p || "").toUpperCase().replace(/-\d+[A-Z]*$/, "");
     const known = new Set([...(data || []).map(r => base(r && r.pj)), ...(parcPjs || []).map(base)].filter(Boolean));
@@ -280,7 +288,8 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
           </HomeRoles>
         : <RoleHome demandes={demandes} savDoc={savDoc} savDem={savDem} achatsDoc={achatsDoc} achatsApi={achatsApi} myName={fullName} comments={comments} changeLog={changeLog} transports={transports} produit={produit} key={role} kpiEl={kpiEl} depEl={depEl} parcoursEl={parcoursEl} role={hrole} profile={profile} rows={rows} open={open} late={late} mentions={mentions} myPjs={homePjs} scope={scope} testsDoc={testsDoc} myTester={homeTester} turbineDoc={turbineDoc} owner={owner} cash={cash} onOpenPj={onOpenPj} onGo={onGo} onOpenCash={onOpenCash}
         prodDoc={canProdTurb ? prodDoc : null} plan={plan} closurePeriods={closurePeriods} productionExclusions={productionExclusions} hello={hello() + (homeName ? " " + homeName : "")} renderLead={renderLead}
-        layout={layouts[role] || {}} onLayout={owner && saveHomeLayout ? lay => saveHomeLayout(role, lay) : undefined}
+        layout={owner ? (layouts[role] || {}) : (myLayout || layouts[role] || {})} allowed={owner ? null : roleAllowed}
+        onLayout={owner ? (saveHomeLayout ? lay => saveHomeLayout(role, lay) : undefined) : (myEmail ? lay => saveMine(lay && Array.isArray(lay.widgets) ? { widgets: lay.widgets } : null) : undefined)}
         ui={{ Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A }} />)}
 
 
