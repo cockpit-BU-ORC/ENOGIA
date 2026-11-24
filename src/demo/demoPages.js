@@ -22,6 +22,7 @@ import { HomeView } from "../components/HomeView";
 import { MentionBell } from "../components/MentionBell";
 import { SavPage } from "../components/SavPage";
 import { WorkshopScreen } from "../components/WorkshopScreen";
+import { CotechPage } from "../components/CotechPage"; // v542
 import { userKey } from "../mentions";
 import { ManagerPanel } from "../components/ManagerPanel";
 import { PlannerView } from "../planner/Planner";
@@ -209,6 +210,27 @@ function Manager({ tab0 }) { const [tab, setTab] = useState(tab0); return <AsOwn
   customEtats={[]} setCustomEtats={no} etatEdits={{}} setEtatEdits={no} clientPresence={{}} setClientPresenceFor={no} setEtatFor={no} certifs={[]} setCertifs={no} releases={[]} releaseSelection={null} /></AsOwner>; }
 const Planificateur = () => <AsOwner><PlannerView planLoaded planDoc={null} rows={DEMO_ROWS} closurePeriods={[]} productionExclusions={{}} authorName={DEMO_ME.name} onSavePlan={yes} onPublish={yes} onLoadHistory={async () => []} onRestorePublication={yes} testers={testersOf(DEMO_TESTS)} pendingDeparts={{}} onPendingApplied={no} /></AsOwner>;
 
+// v542 : CoTech en mémoire (sujets, séances, actions fictifs ; rien n'est écrit en base)
+const COTECH_DEMO = () => ({
+  sessions: { s1: { id: "s1", n: 1, date: dIso(-26) }, s2: { id: "s2", n: 2, date: dIso(-12) }, s3: { id: "s3", n: 3, date: dIso(2) }, s4: { id: "s4", n: 4, date: dIso(16) } },
+  topics: {
+    t1: { id: "t1", ref: "CT_001", t: "Joint de bride condenseur", type: "Quick win", gamme: "180 LT", desc: "Fuites constatées en MES sur deux machines : proposer un autre joint", by: "lou.martin@exemple.fr", byName: "Lou Martin", pole: "SAV/MES", at: dIso(-30) + "T09:00:00Z", status: "go", prio: "P1", session: "s1" },
+    t2: { id: "t2", ref: "CT_002", t: "Uniformiser les capteurs de pression", type: "Standardisation", gamme: "ALL", desc: "Une seule référence pour toutes les gammes", by: "sam.petit@exemple.fr", byName: "Sam Petit", pole: "ACHATS", at: dIso(-20) + "T09:00:00Z", status: "go", prio: "P2", session: "s3" },
+    t3: { id: "t3", ref: "", t: "Gaine du câble génératrice", type: "Quick win", gamme: "40 LT", desc: "Usure au passage du châssis", by: "lou.martin@exemple.fr", byName: "Lou Martin", pole: "PROD", at: dIso(-2) + "T09:00:00Z", status: "avalider", prio: "", session: "" },
+  },
+  actions: {
+    a1: { id: "a1", ref: "ACT-001", topic: "t1", session: "s1", t: "Tester le nouveau joint au banc", who: "camille.durand@exemple.fr", whoName: "Camille Durand", due: dIso(-5), due0: dIso(-12), status: "encours", at: dIso(-26) + "T10:00:00Z", by: "Camille Durand", hist: [{ at: dIso(-12) + "T10:00:00Z", by: "Camille Durand", t: "Joint reçu en retard", due: dIso(-5) }] },
+    a2: { id: "a2", ref: "ACT-002", topic: "t2", session: "s2", t: "Chiffrer le delta de coût", who: "sam.petit@exemple.fr", whoName: "Sam Petit", due: dIso(9), due0: dIso(9), status: "afaire", at: dIso(-12) + "T10:00:00Z", by: "Camille Durand", hist: [] },
+    a3: { id: "a3", ref: "ACT-003", topic: "t1", session: "s2", t: "Mettre à jour la nomenclature", who: "camille.durand@exemple.fr", whoName: "Camille Durand", due: "", due0: "", status: "afaire", at: dIso(-12) + "T10:00:00Z", by: "Camille Durand", hist: [] },
+  },
+});
+function CotechDemo() {
+  const [doc, setDoc] = useState(COTECH_DEMO);
+  const save = async (kind, item) => { setDoc(d => ({ ...d, [kind]: { ...(d[kind] || {}), [item.id]: item } })); return true; };
+  const remove = async (kind, id) => { setDoc(d => { const m = { ...(d[kind] || {}) }; delete m[id]; return { ...d, [kind]: m }; }); return true; };
+  const profiles = { byEmail: Object.fromEntries(DEMO_PEOPLE.map(p => [p.email.replace(/[.#$[\]/]/g, "_"), { ...p, pole: p.email === DEMO_ME.email ? "PERF INDUS" : "PROD", cotech: p.email === DEMO_ME.email ? "v" : "m" }])) };
+  return <CotechPage me={DEMO_ME.email} myName={DEMO_ME.name} myPole="PERF INDUS" profiles={profiles} isOwner store={[doc, save, remove]} />;
+}
 export const DEMO_PAGES = [
   { id: "home", label: "Accueil", Render: Accueil, expect: [] },
   { id: "home-widgets", label: "Accueil · widgets", Render: AccueilWidgets, expect: ["Modifier l'accueil", "Prochain départ", "En retard sur l'initial", "Ligne d'atelier", "Tableau des départs"] },
@@ -241,6 +263,7 @@ export const DEMO_PAGES = [
   { id: "fiche", label: "Manager · fiche projet", Render: () => <Manager tab0="fiche" />, expect: ["Point de la semaine", "Le mot de la semaine", "Risques et mitigations", "Ce qui a bougé", "Livrables produit", "Fiche projet"] },
   { id: "livrables", label: "Manager · livrables produit", Render: () => <Manager tab0="livrables" />, expect: ["Demander un livrable", "Table d'échange Modbus", "Écart moyen", "2 reports"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
+  { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Joint de bride condenseur"] },
   { id: "serie", label: "Passeport ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },
   { id: "fermetures", label: "Réglages · fermetures", Render: () => <Manager tab0="vacances" />, expect: [] },
   { id: "personnes", label: "Personnes", Render: () => <Manager tab0="personnes" />, expect: [] },

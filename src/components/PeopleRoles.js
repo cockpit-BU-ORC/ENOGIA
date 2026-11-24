@@ -97,6 +97,10 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
               <option value="">Sans pôle</option>
               {RAI_POLES.map(x => <option key={x} value={x}>{x}</option>)}
             </select>
+            {/* v542 (maquette v540-cotech.html) : qui propose des sujets de CoTech (manager) et qui les valide */}
+            <select value={pr.cotech || ""} onChange={e => save(p.email, { cotech: e.target.value, name: pr.name || p.name })} aria-label={"CoTech pour " + p.name} title="CoTech : un manager propose des sujets ; un valideur les valide, les priorise et les place sur une séance" style={{ ...field(), minWidth: 120 }}>
+              <option value="">CoTech : non</option><option value="m">CoTech : propose</option><option value="v">CoTech : valide</option>
+            </select>
             <button type="button" onClick={() => setOpen(isOpen ? null : p.email)} aria-expanded={isOpen} style={{ ...field(), cursor: "pointer", fontWeight: 600, color: T.ink700, minWidth: 120 }}>Accueil · {mine.length} PJ {isOpen ? "▴" : "▾"}</button>
             {lc(p.email) !== lc(ctx.me) && <button type="button" onClick={() => remove(p)} aria-label={"Retirer " + p.name} title="Retirer de la liste" style={{ ...field(), cursor: "pointer", color: T.red500, fontWeight: 600, minWidth: 32, padding: "6px 8px" }}>Retirer</button>}
           </div>

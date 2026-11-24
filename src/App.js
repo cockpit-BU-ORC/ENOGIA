@@ -58,7 +58,8 @@ import { listenChangeLog } from "./changeLog";
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
 import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, MANAGER_EMAILS_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
-import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, logUsage } from "./useAppData";
+import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, logUsage } from "./useAppData";
+import { cotechAlerts } from "./cotech"; // v542
 import { setRaiDoc, raiGate } from "./raiStatus"; // v398 : RAI = feu vert du départ
 import { askConfirm as askConfirmRai } from "./confirm";
 import { useListFilters, filterOptions, filterRows } from "./listFilters";
@@ -69,6 +70,7 @@ const TurbinesHub = lazyPage(() => import("./components/TurbinesHub").then(m => 
 const PjDialog = lazyPage(() => import("./components/RowDetail").then(m => ({ default: m.PjDialog }))); // v435 (audit, lot 5) : fiche d'un PJ et cloche hors du paquet de départ
 const RaiPop = lazyPage(() => import("./components/RaiPop").then(m => ({ default: m.RaiPop }))); // v520 : la RAI dans sa fenêtre (plus dans Tests)
 const InboxPage = lazyPage(() => import("./components/InboxPage").then(m => ({ default: m.InboxPage })));
+const CotechPage = lazyPage(() => import("./components/CotechPage").then(m => ({ default: m.CotechPage }))); // v542
 const DemandesPage = lazyPage(() => import("./components/DemandesPage").then(m => ({ default: m.DemandesPage }))); // v440
 const SavPage = lazyPage(() => import("./components/SavPage").then(m => ({ default: m.SavPage }))); // v326 : SAV / MES
 const SavPjTab = lazyPage(() => import("./components/SavPage").then(m => ({ default: m.SavPjTab })));
@@ -83,7 +85,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-24-v541-menu-icones-objectifs-passeport";
+const APP_BUILD_VERSION = "2026-11-24-v542-cotech";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1077,6 +1079,10 @@ export default function App(){
   const [popPage,setPopPage]=useState(null),[raiPj,setRaiPj]=useState(null); // v520 : RAI ouverte en fenêtre
   const openRai=(pj,room)=>{if(pj)setRaiPj({pj,room});}; // v518 : page ouverte en pop-up depuis le Passport
   const openSav=(sub,pj)=>{setSavSub(sub||"tickets");setSavFocus(pj||null);setCalSel(null);setView("sav");};
+  // v542 : CoTech — mes actions qui clochent (en retard, sans date, pas à jour depuis 10 j ; toutes les ouvertes 3 jours avant la séance), sujets à valider
+  const [cotechDoc]=useCotech(!!currentUser);
+  const cotechAl=useMemo(()=>{const pr=profileOf(profiles,(currentUser&&currentUser.email)||"")||{};return currentUser&&cotechDoc?cotechAlerts(cotechDoc,currentUser.email,new Date().toLocaleDateString("sv-SE"),isOwner||pr.cotech==="v"):null;},[cotechDoc,currentUser,profiles,isOwner]);
+  const cotechN=cotechAl?cotechAl.actions.length+cotechAl.toValidate.length:0;
   const inboxActions=useMemo(()=>{
     const out=[],todayK=new Date().toISOString().slice(0,10),fr=s=>s?String(s).slice(0,10).split("-").reverse().join("/"):"";
     if(canEditMeta&&savePjMetaOverride){const due=serialsDue(snPlan);if(due.length)out.push({id:"sn",n:due.length,primary:true,title:due.length+" machine"+(due.length>1?"s arrivées":" arrivée")+" sans S/N",detail:"S/N prévus d'après l'ordo (année d'arrivée · n° dans l'année · gamme). Une fois attribués, ils ne bougent plus.",
@@ -1094,6 +1100,8 @@ export default function App(){
     if(canProdTurb&&prodDoc&&subOk("turbines.orc")&&prodModel){try{const lateN=prodModel.buildNeeds(prodDoc,dataWithOverrides,x=>getPjMeta(x.pj,x)).needs.filter(n=>n.late&&n.statut!=="hypo"); /* v383 : pas d'alerte pour une demande SAV hypothétique */
       if(lateN.length)out.push({id:"turb",n:lateN.length,tone:"warn",title:lateN.length+" besoin"+(lateN.length>1?"s":"")+" turbine en retard",detail:"La turbine sera disponible après la date du besoin.",items:lateN.filter(n=>n.pj).map(n=>({pj:n.pj,text:"besoin le "+fr(n.date)})),cta:{label:"Ouvrir Turbines › Besoins",onClick:()=>{setTurbTab("orc");setView("turbines");}}});}catch(e){console.warn(e);}}
     // v441 : demandes dont l'échéance est dépassée (relance)
+    if(cotechAl&&cotechAl.actions.length)out.push({id:"cotech",n:cotechAl.actions.length,tone:"warn",title:cotechAl.actions.length+" action"+(cotechAl.actions.length>1?"s":"")+" CoTech à mettre à jour",detail:cotechAl.beforeSession?"La séance N°"+cotechAl.beforeSession.n+" approche : mettez à jour statut, date et commentaire.":"En retard, sans date ou pas mise à jour depuis 10 jours.",items:cotechAl.actions.map(a=>({text:a.ref+" · "+a.t+(a.due?" · pour le "+fr(a.due):" · sans date")})),cta:{label:"Ouvrir la CoTech",onClick:()=>setView("cotech")}});
+    if(cotechAl&&cotechAl.toValidate.length)out.push({id:"cotechval",n:cotechAl.toValidate.length,tone:"warn",title:cotechAl.toValidate.length+" sujet"+(cotechAl.toValidate.length>1?"s":"")+" CoTech à valider",detail:"Valider, prioriser et placer sur une séance.",items:cotechAl.toValidate.map(t=>({text:t.t+" · "+t.byName})),cta:{label:"Ouvrir la CoTech",onClick:()=>setView("cotech")}});
     {const lateD=demInbox.filter(x=>x.due&&x.due<new Date().toLocaleDateString("sv-SE"));if(lateD.length)out.push({id:"demlate",n:lateD.length,tone:"warn",title:lateD.length+" demande"+(lateD.length>1?"s":"")+" en retard",detail:"L'échéance est dépassée : à faire, ou à refuser en donnant la raison.",items:lateD.map(x=>({pj:x.pj,text:x.text+" · pour le "+fr(x.due)})),cta:{label:"Ouvrir les demandes",onClick:()=>setView("demandes")}});}
     // v520 (« je devrais avoir des notifications pour me rappeler de prendre des photos à certaines étapes : arrivée machine, montage méca ou élec ») :
     // machine arrivée ou à l'étape méca / élec / tests / packaging sans ses photos attendues — pour le propriétaire, les admins, le chef d'atelier et le CdP du PJ
@@ -1105,7 +1113,7 @@ export default function App(){
           items.push({pj:r.pj,text:lab[st].label+" : "+p.done+" / "+p.expected+" photos · manque "+miss.slice(0,2).join(", ")+(miss.length>2?"…":""),yes:{label:"Photos",title:"Prendre les photos de "+r.pj,onClick:()=>openRai(r.pj,"photos")}});}});});
       if(items.length)out.push({id:"photos",n:items.length,tone:"warn",title:items.length+" étape"+(items.length>1?"s":"")+" sans toutes ses photos",detail:"À l'arrivée de la machine et à chaque passage d'étape (méca, élec, tests, packaging) : la trace de l'avancement, reprise dans la RAI.",items});}
     return out;
-  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox,machinesDoc,myPjSet,profiles]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox,machinesDoc,myPjSet,profiles,cotechAl]); // eslint-disable-line react-hooks/exhaustive-deps
   const NAV_TREE=[
     {g:"",items:[{id:"home",l:"Accueil",icon:"home",on:view==="home",go:()=>setView("home")}]}, // v417 : l'accueil hors des rubriques
     {g:"Opérations",items:[
@@ -1126,6 +1134,7 @@ export default function App(){
       // v472 : « Passeport ORC » (ex-Machines ORC, sous-page de Projets) : entrée à part de la rubrique Gestion ; mêmes droits (sous-page « serie »)
       ...(projOk&&!mgrHidden.includes("serie")?[{id:"passport",l:"Passeport ORC",icon:"passport",on:mgrOn(["serie","orc"]),go:goMgr("serie")}]:[]),
       ...(canCash?[{id:"cashin",l:"Finance",icon:"euro",on:view==="cashin",go:()=>{setCashSub("table");setView("cashin");}}]:[]),
+      {id:"cotech",l:"CoTech"+(cotechN?" · "+cotechN:""),icon:"wrench",on:view==="cotech",go:()=>setView("cotech")}, // v542 : CoTech (nombre = mes actions à mettre à jour + sujets à valider)
       ...(pilOk?[{id:"pilotage",l:"KPI",icon:"navPilotage",on:mgrOn(["derives","retards","retardsKpi"]),go:goMgr((isOwner||accMe)&&!mgrHidden.includes("derives")?"derives":"retards"),
         subs:[...(isOwner||accMe?[["derives","KPI"]]:[]),["retards","Retards"]].filter(([id])=>!mgrHidden.includes(id)).map(([id,l])=>({id,l,on:mgrOn(id==="retards"?["retards","retardsKpi"]:[id]),go:goMgr(id)}))}]:[])]},
     {g:"Administration",items:[
@@ -1281,6 +1290,7 @@ export default function App(){
             {view==="tests"&&canSeeTests&&<TestsTab doc={testsView} save={saveTests} data={dataWithOverrides} certifs={certifs} canEdit={testsAdmin} lead={isTestLead} sub={testsSub} onSub={setTestsSub} allowSubs={testsAllowed} focusPj={testsFocus} me={currentUser&&currentUser.email} signApi={signApi} book={testBook} bookApi={testBookApi} askPjs={myPjSet} myName={authorName} benches={testBenches}/>}
             {view==="changes"&&<ChangesView entries={changeLog} onOpenPj={jumpToPj}/>}
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
+            {view==="cotech"&&currentUser&&<CotechPage me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}
               onRai={(pj,aid,patch)=>machinesApi&&machinesApi.saveRai(pj,setRaiAction(((machinesDoc&&machinesDoc.rai)||{})[pj],aid,patch))} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}}
               openRai={openRai}/>}

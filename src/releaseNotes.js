@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v542",
+    date: "2026-11-24",
+    title: "V542 : CoTech : sujets, validation, séances et actions dans le Cockpit",
+    items: [
+      { t: "CoTech", d: "Nouvelle page CoTech (Pilotage) : les managers proposent un sujet, les valideurs le priorisent et le placent sur une séance, puis confient des actions." },
+      { t: "CoTech", d: "Chacun met à jour ses actions (statut, date, commentaire) ; la cloche rappelle celles en retard, sans date ou pas à jour, et toutes 3 jours avant la séance." },
+    ],
+  },
+  {
     id: "2026-11-v541",
     date: "2026-11-24",
     title: "V541 : Menu en icônes, objectifs de la semaine de l'atelier, Passeport ORC page 1 résumé",

@@ -1,0 +1,39 @@
+import { nextTopicRef, nextActionRef, proposeSession, actionFlags, cotechAlerts, editAction, sessionLabel } from "./cotech";
+
+describe("CoTech (v542)", () => {
+  const doc = {
+    sessions: { s1: { id: "s1", n: 1, date: "2026-10-29" }, s2: { id: "s2", n: 2, date: "2026-11-26" } },
+    topics: { a: { ref: "CT_009", status: "go" }, b: { ref: "CT_012", status: "avalider" } },
+    actions: { x: { ref: "ACT-002", who: "a@x.fr", due: "2026-11-01", status: "encours", at: "2026-11-20" }, y: { ref: "ACT-010", who: "A@x.fr", status: "afaire", at: "2026-11-01" }, z: { ref: "ACT-003", who: "a@x.fr", status: "fait" } },
+  };
+  test("numéros suivants", () => {
+    expect(nextTopicRef(doc)).toBe("CT_013");
+    expect(nextActionRef(doc)).toBe("ACT-011");
+    expect(nextTopicRef({})).toBe("CT_001");
+  });
+  test("séance suivante 14 jours après la dernière", () => {
+    expect(proposeSession(doc, "2026-11-24")).toEqual({ n: 3, date: "2026-12-10" });
+    expect(proposeSession({}, "2026-11-24")).toEqual({ n: 1, date: "2026-11-24" });
+    expect(sessionLabel({ n: 2, date: "2026-11-26" })).toBe("N°2 · 26/11");
+  });
+  test("drapeaux d'une action", () => {
+    expect(actionFlags(doc.actions.x, "2026-11-24")).toEqual(["en retard"]);
+    expect(actionFlags(doc.actions.y, "2026-11-24")).toEqual(["sans date", "pas à jour"]);
+    expect(actionFlags(doc.actions.z, "2026-11-24")).toEqual([]);
+  });
+  test("rappels : 3 jours avant la séance, toutes mes actions ouvertes ; valideur : sujets à valider", () => {
+    const r = cotechAlerts(doc, "a@x.fr", "2026-11-24", true);
+    expect(r.beforeSession.n).toBe(2);
+    expect(r.actions.map(a => a.ref).sort()).toEqual(["ACT-002", "ACT-010"]);
+    expect(r.toValidate.map(t => t.ref)).toEqual(["CT_012"]);
+    expect(cotechAlerts(doc, "b@x.fr", "2026-11-10", false)).toEqual({ actions: [], beforeSession: null, toValidate: [] });
+  });
+  test("changer la date garde la première et demande un commentaire", () => {
+    const a = { due: "2026-11-10", status: "afaire" };
+    expect(editAction(a, { due: "2026-11-20" }, "moi", "2026-11-24").error).toBeTruthy();
+    const r = editAction(a, { due: "2026-11-20", note: "pièce en retard" }, "moi", "2026-11-24").action;
+    expect(r.due).toBe("2026-11-20"); expect(r.due0).toBe("2026-11-10"); expect(r.hist[0]).toMatchObject({ by: "moi", t: "pièce en retard", due: "2026-11-20" });
+    expect(editAction(r, { due: "2026-12-01", note: "x" }, "moi", "2026-11-25").action.due0).toBe("2026-11-10");
+    expect(editAction({ status: "afaire" }, { due: "2026-11-20" }, "moi", "2026-11-24").action.due).toBe("2026-11-20"); // première date : pas de commentaire
+  });
+});

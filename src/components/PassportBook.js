@@ -263,7 +263,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   // v541 (maquette v540-passeport.html validée, « doucement sur les emoji » ; « les images des machines du site ENOGIA à la place du schéma ») :
   // page 1 = le résumé — bandeau (drapeau, pays, machine de sa gamme, état, chiffres), frise de la vie de la machine, ce qu'il reste à
   // faire, fiche de lancement de fab à J-14 avec les photos du skid, dates clés. Icônes au lieu d'émojis.
-  const T0 = !legacy && has(meta.contratT0) ? meta.contratT0 : null, skidPh = photos.filter(p => p.step === "skid" || p.step === "arrivee");
+  const T0 = !legacy && has(meta.contratT0) ? meta.contratT0 : null, skidPh = photos.filter(p => p.step === "recep"); // photos « Réception du skid » (src/photos.js)
   const past = iso => !!iso && daysTo(iso) != null && daysTo(iso) < 0, shipped = r.etat === "SHIPPED";
   const fdS = iso => (iso ? fd(iso).slice(0, 5) : "");
   const MS = legacy ? [] : [

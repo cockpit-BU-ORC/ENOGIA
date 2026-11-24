@@ -1666,4 +1666,7 @@ export const RELEASE_CATALOG = [
   { v: "541", t: "Menu en icônes, objectifs de la semaine de l'atelier, Passeport ORC page 1 résumé", items: [
     ["Passeport ORC", "Page 1 résumé (photo de la machine, frise, à faire, J-14 de la fiche de lancement de fab) ; objectifs de l'atelier ; menu en icônes."],
   ] },
+  { v: "542", t: "CoTech : sujets, validation, séances et actions dans le Cockpit", items: [
+    ["CoTech", "Page CoTech : sujets, validation, séances tous les 15 jours, actions suivies, rappels dans la cloche, cadran « Mes actions CoTech »."],
+  ] },
 ];

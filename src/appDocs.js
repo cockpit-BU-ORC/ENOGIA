@@ -29,6 +29,7 @@ export const SAV_DOC_REF=()=>doc(db,"planning",DOC_PFX+"sav"); // v326 : SAV / M
 export const SAV_DEM_DOC_REF=()=>doc(db,"planning",DOC_PFX+"savDemandes"); // v326 : demandes d'intervention des chefs de projet // v262 : Achats / Appro (responsable achats + propriétaire)
 export const LIVRABLES_DOC_REF=()=>doc(db,"planning",DOC_PFX+"livrables"); // v529 : livrables demandés au Produit (Projets › Livrables produit)
 export const MACHINES_DOC_REF=()=>doc(db,"planning",DOC_PFX+"machines"); // v393 : passeport machine (éléments, standards par gamme, configuration et réel par PJ)
+export const COTECH_DOC_REF=()=>doc(db,"planning",DOC_PFX+"cotech"); // v542 : CoTech (séances, sujets, actions)
 export const DIGEST_DOC_REF=()=>doc(db,"planning",DOC_PFX+"digest"); // v448 : résumé du matin (on, ask, sent)
 export const USAGE_DOC_REF=()=>doc(db,"planning",DOC_PFX+"usage"); // v444 : usage du site (pages ouvertes par poste et par semaine, sans nom)
 export const TRANSPORTS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"transports"); // v413 : demandes de transport ClickUp (écrit par la fonction clickupTransports)

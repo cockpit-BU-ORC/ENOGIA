@@ -18,7 +18,8 @@ import { weeklyReport, curveGeom, fmtS } from "../cashWeekly";
 import { useRai, raiGate } from "../raiStatus";
 import { fmtEur } from "../pjProgress";
 import { transportList, CLICKUP_LIST_URL, trackOf, whenOf, TRACK, MODE_LABEL, vehicleOf, gapOf, metaOf, weightTxt, summaryOf, pickupOf, deliveryOf, stepOf } from "../transports"; // v413 : demandes de transport ClickUp
-import { AtelierGoalsBody } from "./AtelierGoals"; // v541 : objectifs de la semaine de l'atelier
+import { AtelierGoalsBody } from "./AtelierGoals";
+import { CotechMine } from "./CotechMine"; // v542 // v541 : objectifs de la semaine de l'atelier
 import { PjWorldMap } from "./PjWorldMap"; // v522 : carte des PJ (Leaflet chargé à la demande)
 import { useProdModel } from "../prodModel"; // v324 : makeModel chargé à la demande
 import { planWeeks, atelierCap, CAPA_DEFAUT } from "../loadWeeks"; // v289 : sans les graphiques du Manager
@@ -305,6 +306,9 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   const W = {};
   W.kpis = { label: "Chiffres clés", span: 12, render: () => kpiEl };
   // v541 : écrits et cochés par le chef d'atelier (ou le propriétaire), lus par tous ceux qui ajoutent le cadran ; passent sur l'écran atelier
+  // v542 : mes actions CoTech (à ajouter aux dispositions par rôle depuis « Ajouter un cadran… »)
+  W.cotech = { label: "Mes actions CoTech", span: 6, sizes: ["m", "s", "xl"], render: z => sec("cotech", "Mes actions CoTech", H.note, <><Head title="Mes actions CoTech" sub="statut, date et commentaire à tenir à jour" />
+    <CotechMine me={profile && profile.email} z={z} onOpen={() => onGo && onGo("cotech")} /></>) };
   W.objectifs = { label: "Objectifs de la semaine", span: 6, sizes: ["m", "s", "xl"], render: z => sec("objectifs", "Objectifs de la semaine", S.production.ring, <><Head title="Objectifs de la semaine" sub="l'atelier, affichés sur l'écran atelier" />
     <AtelierGoalsBody z={z} canEdit={!!owner || role === "atelier"} /></>) };
   W.departs = { label: "Prochains départs", span: 6, render: () => depEl };

@@ -167,7 +167,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
         {st && st.steps.some(x => x.endsWith("*")) && <div style={{ fontSize: 12, color: T.ink500, marginTop: 4, lineHeight: 1.4 }}>{STEP_NOTE}</div>}
       </div>; })()}
     {/* v538 (maquette v535-fiche-pj-roles.html, « Toutes, reco incluse ») : 3 chiffres, puis le bloc propre au rôle ; le détail se déplie */}
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8, marginTop: 12 }}>{big3.map(([l, v, sub, tone]) => <div key={l} style={{ background: T.surface, borderRadius: 12, padding: "9px 12px", minWidth: 0 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8, marginTop: 12 }}>{big3.map(([l, v, sub, tone], i) => <div key={i + l} style={{ background: T.surface, borderRadius: 12, padding: "9px 12px", minWidth: 0 }}>
       <span style={{ display: "block", fontSize: 12, color: T.ink500 }}>{l}</span><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 19, fontWeight: 600, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v}</b>
       <small style={{ display: "block", fontSize: 12, fontWeight: 600, color: tone === "bad" ? T.red600 : tone === "ok" ? T.emerald600 : T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub || " "}</small></div>)}</div>
     {view === "cdp" && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>

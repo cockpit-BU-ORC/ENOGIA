@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (425 tests / 76 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (432 tests / 77 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -124,12 +124,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V542** : **CoTech** (`cotech.js`, `CotechPage`) — sujets proposés par les managers, validés / priorisés / placés sur une séance, actions suivies (date initiale gardée, commentaire au changement de date), rappels dans la cloche, cadran « Mes actions CoTech ».
 - **V541** : **menu** en rangée d'icônes (écran, sombre, apparence, épingle), **objectifs de la semaine** de l'atelier (`atelierGoals.js`, cadran + diapo), **Passeport page 1 = résumé** (image de la gamme, frise, J-14 de la fiche de lancement de fab).
 - **V540** : **turbines** en pastilles (prêtes bleu / à attribuer rouge, « Besoins Prod et SAV », sans import JSON), **pôles** et tri des personnes, Finance sans double titre, **une vidéo par rôle** (`tutoFor`), résumé du matin retiré.
 - **V539** : **widgets** — carte en visite automatique des régions, transports dessinés et animés (`Vehicle`, `TrackSteps`), arrivée des widgets en cascade.
 - **V538** : **fiche d'un PJ selon le rôle** (`ctx.myRole` : CdP ORC « À traiter » + voyants ; EPC et autres « Où en est la machine » ; atelier jours de production), détail repliable.
 - **V537** : **Gantt A** (couloirs de 52 px, plaque + départ + écart, étape dans la barre, initial en pointillé, zoom Trimestre / Semestre / Année) ; **calendrier du mois** en barres continues par PJ.
-- **V536** : fiche projet — **rail des jalons** (`Rail`) à la place de la frise, **Historique** en fil des semaines (lecture seule, retards à droite), modification des blocs sur place, fenêtre de la semaine en deux colonnes.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
