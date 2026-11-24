@@ -62,7 +62,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - un projet multi-ORC fait un seul point de la semaine (groupOf, savePjMetaMulti) ; un élément qui vise une machine porte scope = son PJ ; la page 1 du rapport CdP se calcule par weekReport, comme l'onglet Point. (V534)
 - une semaine de fiche projet s'enregistre dans weeks[AAAA-SS] (jamais écrasée par une autre semaine) ; une date annoncée d'un livrable produit ne s'efface pas : elle s'ajoute à hist avec un commentaire. (V529)
 - toujours « Passeport ORC », jamais « Passport ». Une validation (signature, RAI acceptée, expédition) passe par validateFx.js (checkOn / validated / burstAt). (V524)
-- animations continues permises hors écran de connexion : le halo de la carte des PJ (ePjPulse), la visite des régions de la carte, les véhicules en route du widget transports (V539) et le halo de « RAI ! » dans la Liste (V545) ; toutes immobiles si « réduire les animations ». (V522, V539)
+- animations continues permises hors écran de connexion : le halo de la carte des PJ (ePjPulse), les véhicules en route du widget transports (V539 ; la visite des régions de la carte est retirée en V546) et le halo de « RAI ! » dans la Liste (V545) ; toutes immobiles si « réduire les animations ». (V522, V539)
 - une photo liée à un point de RAI porte `ref` = id du point (étape « rai ») ; la RAI se signe à deux (Perf. industrielle, chef d'atelier). (V519)
 - toute fenêtre porte sa forme dans son style (rayon 20, sans contour ; menu ou bulle : rayon 16) ; un panneau ouvert depuis le menu latéral passe par un portail (`createPortal`), sinon le verre du menu le coupe. (V513)
 - tout nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `T.card` + `T.shadowCard` + rayon 20), sans contour ; un repère en tête de ligne vient de `leadChips.js`. (V504)
@@ -126,12 +126,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V546** : chiffre rouge animé sur l'onglet, **client / NOBO en initiales rondes** (NOBO jaune), carte CARTO claire à épingles chiffrées sans visite, Finance sans double titre.
 - **V545** : Gantt zoom Mois et jours sans production dans la barre, **calendrier Agenda**, Passeport « Synthèse » et **saisie en fenêtre centrale** (pictogrammes, sources courtes), SKID ORC à livrer (historique replié), objectifs qui + plusieurs PJ, pastille d'onglet, RAI ! animé, colisage au premier plan, Finance en 3 colonnes.
 - **V544** : **kit Production atelier** (`npm run kit:production` / `import:production`) — page `prodatelier` développée par une autre personne ; import strict + build et tests avec retour arrière, écritures filtrées (`safeItem`), planning gelé, `PageGuard`, règle Firestore à liste d'accès.
 - **V543** : **import du tableur CoTech** (`importPatch`, fichier hors dépôt, bouton propriétaire), personne d'une action modifiable ; cadran Achats **« ORC à faire livrer à l'atelier »** (`livAtelier.js`, « Pris en compte » dans `achats.livAtelier`).
 - **V542** : **CoTech** (`cotech.js`, `CotechPage`) — sujets proposés par les managers, validés / priorisés / placés sur une séance, actions suivies (date initiale gardée, commentaire au changement de date), rappels dans la cloche, cadran « Mes actions CoTech ».
 - **V541** : **menu** en rangée d'icônes (écran, sombre, apparence, épingle), **objectifs de la semaine** de l'atelier (`atelierGoals.js`, cadran + diapo), **Passeport page 1 = résumé** (image de la gamme, frise, J-14 de la fiche de lancement de fab).
-- **V540** : **turbines** en pastilles (prêtes bleu / à attribuer rouge, « Besoins Prod et SAV », sans import JSON), **pôles** et tri des personnes, Finance sans double titre, **une vidéo par rôle** (`tutoFor`), résumé du matin retiré.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

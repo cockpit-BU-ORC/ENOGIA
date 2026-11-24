@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V540** : **turbines** en pastilles (prêtes bleu / à attribuer rouge, « Besoins Prod et SAV », sans import JSON), **pôles** et tri des personnes, Finance sans double titre, **une vidéo par rôle** (`tutoFor`), résumé du matin retiré.
 - **V539** : **widgets** — carte en visite automatique des régions, transports dessinés et animés (`Vehicle`, `TrackSteps`), arrivée des widgets en cascade.
 - **V538** : **fiche d'un PJ selon le rôle** (`ctx.myRole` : CdP ORC « À traiter » + voyants ; EPC et autres « Où en est la machine » ; atelier jours de production), détail repliable.
 - **V537** : **Gantt A** (couloirs de 52 px, plaque + départ + écart, étape dans la barre, initial en pointillé, zoom Trimestre / Semestre / Année) ; **calendrier du mois** en barres continues par PJ.

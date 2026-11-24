@@ -4,7 +4,7 @@
 // ses calques Leaflet ne passent plus au-dessus du menu. Fond OpenStreetMap France adouci, inversé en mode sombre.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { T, inkOn } from "../theme";
-import { getPjMeta, PjPlate, CountryFlag, COUNTRY_ISO } from "../pjMeta";
+import { getPjMeta, PjPlate, CountryFlag } from "../pjMeta";
 import { loadLeaflet, COUNTRY_CENTER } from "../leafletLoad";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -28,28 +28,31 @@ export function PjWorldMap({ rows, mine, onOpenPj, size = "m" }) {
       .sort((a, b) => b.rs.length - a.rs.length || a.pays.localeCompare(b.pays));
   }, [rows, mine]);
   const regs = useMemo(() => REGIONS.map(([id, label]) => ({ id, label, gs: groups.filter(g => g.c && regionOf(g.c) === id) })).filter(x => x.gs.length), [groups]);
-  const cur = regs.length > 1 ? regs[reg % regs.length] : null;
-  useEffect(() => { if (!ready || !withMap || regs.length < 2 || paused || reduced()) return undefined; const t = setInterval(() => setReg(i => (i + 1) % regs.length), 6000); return () => clearInterval(t); }, [ready, withMap, regs.length, paused]);
+  // v546 (maquette v545-pages.html, carte A : « une carte claire, mais qu'on puisse reconnaître les pays ») : plus de visite automatique
+  const TOUR = false, cur = TOUR && regs.length > 1 ? regs[reg % regs.length] : null;
+  useEffect(() => { if (!TOUR || !ready || !withMap || regs.length < 2 || paused || reduced()) return undefined; const t = setInterval(() => setReg(i => (i + 1) % regs.length), 6000); return () => clearInterval(t); }, [ready, withMap, regs.length, paused, TOUR]);
   useEffect(() => { const m = mapR.current, L = window.L; if (!ready || !m || !L || !cur) return;
     try { m.flyToBounds(L.latLngBounds(cur.gs.map(g => g.c)).pad(cur.gs.length > 1 ? 0.45 : 0.1), { maxZoom: cur.gs.length > 1 ? 5 : 4, duration: reduced() ? 0 : 1.2 }); } catch (e) { /* rien */ } }, [ready, cur]);
   useEffect(() => { if (!withMap) return undefined; let on = true;
     loadLeaflet().then(L => { if (!on || !el.current || mapR.current) return;
       const m = L.map(el.current, { center: [30, 10], zoom: 1.5, minZoom: 1, maxZoom: 6, zoomSnap: 0.5, scrollWheelZoom: false, attributionControl: true, worldCopyJump: true });
-      L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, attribution: "© OpenStreetMap France" }).addTo(m);
+      // v546 : fond clair (sombre en mode sombre) avec les noms et frontières des pays, sans relief ni rues
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/" + (dark ? "dark_all" : "light_all") + "/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 19, attribution: "© OpenStreetMap · © CARTO" }).addTo(m);
       mapR.current = m; layR.current = L.layerGroup().addTo(m); setReady(true); setTimeout(() => { try { m.invalidateSize(); } catch (e) { /* rien */ } }, 60);
     }).catch(() => { if (on) setErr(true); });
     return () => { on = false; if (mapR.current) { try { mapR.current.stop(); mapR.current.off(); mapR.current.remove(); } catch (e) { /* rien */ } mapR.current = null; } };
   }, [dark, withMap]);
   useEffect(() => { const m = mapR.current, lay = layR.current, L = window.L; if (!ready || !m || !lay || !L) return; lay.clearLayers();
     const pts = groups.filter(g => g.c);
-    pts.forEach(g => { const n = g.rs.length, s = Math.min(44, 26 + n * 4), iso = COUNTRY_ISO[g.pays];
+    pts.forEach(g => { const n = g.rs.length, s = Math.min(40, 24 + n * 3);
+      // v546 : une épingle par pays = le nombre de PJ, sans drapeau ni halo
       const icon = L.divIcon({ className: "e-pjmap-pt", iconSize: [s, s], iconAnchor: [s / 2, s / 2],
-        html: '<span class="e-pjmap-halo"></span><span class="e-pjmap-bub" style="width:' + s + "px;height:" + s + 'px">' + (iso ? '<img alt="" src="https://flagcdn.com/' + esc(iso) + '.svg">' : "") + "<b>" + n + "</b></span>" });
+        html: '<span class="e-pjmap-pin" style="width:' + s + "px;height:" + s + 'px"><b>' + n + "</b></span>" });
       const mk = L.marker(g.c, { icon, keyboard: true, title: g.pays + " : " + n + " machine" + (n > 1 ? "s" : "") }).addTo(lay);
       mk.bindTooltip("<b>" + esc(g.pays) + "</b><br>" + g.rs.map(r => esc(r.pj) + (r.depart ? " · départ " + esc(fd(r.depart)) : "")).join("<br>"), { direction: "top", offset: [0, -s / 2] });
       mk.on("click", () => onOpenPj && n === 1 && onOpenPj(g.rs[0].pj)); });
-    if (pts.length && regs.length < 2) { try { m.fitBounds(L.latLngBounds(pts.map(g => g.c)).pad(0.35), { maxZoom: 4 }); } catch (e) { /* rien */ } }
-  }, [ready, groups, onOpenPj, regs.length]);
+    if (pts.length) { try { m.fitBounds(L.latLngBounds(pts.map(g => g.c)).pad(0.35), { maxZoom: 4 }); } catch (e) { /* rien */ } }
+  }, [ready, groups, onOpenPj]);
   const list = <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, overflow: "auto", maxHeight: size === "xl" ? 320 : 240 }}>
     {groups.slice(0, size === "s" ? 4 : 12).map(g => <div key={g.pays} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 8, alignItems: "center", padding: "6px 4px", borderBottom: "1px solid " + T.line }}>
       <CountryFlag pays={g.pays} size={16} /><span style={{ minWidth: 0 }}><b style={{ fontWeight: 600, fontSize: 13 }}>{g.pays}</b>

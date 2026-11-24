@@ -1678,4 +1678,7 @@ export const RELEASE_CATALOG = [
   { v: "545", t: "Gantt au jour près, calendrier en agenda, Passeport en fenêtres centrales, SKID ORC à livrer, corrections", items: [
     ["Calendrier", "Agenda, zoom Mois du Gantt, jours sans production dans la barre, Passeport (Synthèse, fenêtres centrales, sources courtes), SKID ORC, objectifs, corrections."],
   ] },
+  { v: "546", t: "Chiffre rouge sur l'onglet, client et NOBO en initiales, carte claire, Finance sans double titre", items: [
+    ["Liste", "Initiales client / NOBO, carte claire à épingles chiffrées, chiffre rouge animé sur l'onglet, Finance sans « Cash in »."],
+  ] },
 ];

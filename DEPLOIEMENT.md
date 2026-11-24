@@ -4656,3 +4656,14 @@ Demandé : retours du 24/11 (pastille de l'onglet, widgets, Finance, Passeport, 
 - Maquettes (non versionnées) : `v545-rapports.html` (PowerPoint CdP, PDF CODIR), `v545-pages.html` (configurations des PJ, client / NOBO, carte, fiche multi-ORC).
 - Aucune clé `localStorage`.
 - Fichiers : src/favicon.js, src/components/CashInTab.js, src/components/ColisageDialog.js, src/App.js, src/components/TableView.js, src/styles.css, src/livAtelier.js, src/livAtelier.test.js, src/components/LivAtelierCard.js, src/components/RoleHome.js, src/atelierGoals.js, src/atelierGoals.test.js, src/components/AtelierGoals.js, src/components/WorkshopScreen.js, src/workshopScreen.test.js, src/components/GanttView.js, src/components/CalendarMonth.js, src/components/CalendarView.js, src/components/PassportBook.js, src/components/ManagerFiche.js, src/components/CodirReport.js, src/demo/demoPages.js.
+
+## V546 — Chiffre rouge sur l'onglet, client et NOBO en initiales, carte claire, Finance sans double titre
+
+Demandé : « la pastille de l'onglet n'est pas lisible : uniquement le chiffre en rouge, animé » ; « Client NOBO : B (initiales rondes), NOBO d'une autre couleur, le rouge est réservé aux urgences (jaune) » ; « carte claire mais qu'on puisse reconnaître les pays » ; « toujours la présence de CASH IN ».
+
+- `favicon.js` : le chiffre seul, rouge cerné de blanc, en grand sur le logo ; deux pulsations quand il augmente (immobile si « réduire les animations »).
+- `pjMeta.js` : `PresenceChip` en initiales rondes qui se chevauchent (C bleu acier, N jaune `#E8B023`, texte `inkOn`), date la plus proche à côté ; NOBO passe du rouge au jaune (`PRESENCE_META`) ; `ShieldIcon` retiré.
+- `PjWorldMap.js` : fond CARTO clair (sombre en mode sombre) avec noms et frontières des pays ; épingle = nombre de PJ (`e-pjmap-pin`), sans drapeau ni halo ; plus de visite automatique (maquette A).
+- `App.js` : la page Finance n'a plus l'en-tête générique « Cash in » en plus du sien.
+- Aucune clé `localStorage`.
+- Fichiers : src/favicon.js, src/pjMeta.js, src/components/PjWorldMap.js, src/App.js, src/styles.css.

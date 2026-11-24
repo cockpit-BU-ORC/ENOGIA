@@ -209,8 +209,8 @@ export const PRESENCE_KINDS=["client","nobo","both"];
 // (moyen), « bg » = fond pastel de la pastille, « ink » = texte foncé lisible sur le pastel (clair ou sombre).
 export const PRESENCE_META={
   client:{key:"client",label:"Client",short:"Client",color:"#457B9D",bg:"#DCE8F0",ink:"#1F4A63"}, // v192 : bleu acier
-  nobo:{key:"nobo",label:"NOBO",short:"NOBO",color:"#C1121F",bg:"#F6D9DB",ink:"#8A0F18"}, // v192 : rouge organisme
-  both:{key:"both",label:"Client + NOBO",short:"Les deux",color:"#457B9D",color2:"#C1121F",bg:"#DCE8F0",bg2:"#F6D9DB",ink:"#1F4A63"},
+  nobo:{key:"nobo",label:"NOBO",short:"NOBO",color:"#E8B023",bg:"#FBF0D2",ink:"#6B4A00"}, // v192 ; v546 (« le rouge est réservé aux urgences ») : jaune
+  both:{key:"both",label:"Client + NOBO",short:"Les deux",color:"#457B9D",color2:"#E8B023",bg:"#DCE8F0",bg2:"#FBF0D2",ink:"#1F4A63"},
 };
 // Anciennes saisies (« present:true » sans « who », faites avant ce choix) = les deux, comme
 // l'ancien libellé « Client/NOBO présent » — aucune donnée n'est perdue ni réécrite.
@@ -249,22 +249,18 @@ export function presenceRing(kind){
   const m=PRESENCE_META[kind];
   return m.color2?"inset 4px 0 0 "+m.color+", inset -4px 0 0 "+m.color2:"inset 0 0 0 2px "+m.color;
 }
-// v192 (option 1 validée) : étiquette d'atelier — fond de carte, filet, liseré coloré à gauche (bleu acier = client,
-// rouge = NOBO), icône (personne / bouclier), libellé et date ; « Client + NOBO » = deux étiquettes côte à côte.
-function ShieldIcon({size,color}){
-  return <svg width={size} height={size} viewBox="0 0 256 256" fill={color||"currentColor"} aria-hidden="true" style={{flexShrink:0}}><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.27,47,25.53a8,8,0,0,0,4.2,0c1-.26,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></svg>;
-}
+// v546 (maquette v545-pages.html, option B validée : « initiales rondes ») : C (client, bleu acier) et N (NOBO, jaune) en pastilles rondes
+// qui se chevauchent, la date la plus proche à côté (sauf compact / tiny) ; le détail au survol
 export function PresenceChip({kind,date,dates,compact,fontSize,tiny,short}){
   if(!kind)return null;
-  const fs=fontSize||(compact?11:12);
-  const parts=kind==="both"?["client","nobo"]:[kind];
+  const parts=kind==="both"?["client","nobo"]:[kind],sz=tiny?18:compact?20:fontSize?Math.max(18,fontSize+10):24;
   const dOf=k=>{const d=(dates&&dates[k])||date;return d?fdmIso(d):"";};
   const title="Présence "+PRESENCE_META[kind].label+" aux tests"+parts.map(k=>dOf(k)?" — "+PRESENCE_META[k].label+" le "+dOf(k):"").join("");
-  return(<span title={title} style={{display:"inline-flex",alignItems:"center",gap:4,flexShrink:0}}>
-    {parts.map(k=>{const m=PRESENCE_META[k],d=!compact&&!tiny?dOf(k):"";return(
-      <span key={k} style={{display:"inline-flex",alignItems:"center",gap:4,background:T.card,color:T.ink900,border:"1px solid "+T.ink300,borderLeft:"4px solid "+m.color,borderRadius:4,padding:"0 6px 0 4px",fontFamily:T.fontLabel,fontSize:fs,fontWeight:600,lineHeight:(fs+6)+"px",whiteSpace:"nowrap"}}>
-        {!short&&(k==="nobo"?<ShieldIcon size={fs+1} color={m.color}/>:<PersonIcon size={fs+1} color={m.color}/>)}{short?(k==="client"?"C":"N"):m.short}{d?" "+d:""}
-      </span>);})}
+  const d0=!compact&&!tiny&&!short?parts.map(dOf).filter(Boolean)[0]:"";
+  return(<span title={title} aria-label={title} style={{display:"inline-flex",alignItems:"center",gap:6,flexShrink:0}}>
+    <span style={{display:"inline-flex"}}>{parts.map((k,i)=>{const m=PRESENCE_META[k];return(
+      <span key={k} aria-hidden="true" style={{width:sz,height:sz,borderRadius:"50%",display:"inline-grid",placeItems:"center",marginLeft:i?-Math.round(sz/4):0,background:m.color,color:inkOn(m.color),fontFamily:T.fontLabel||T.font,fontSize:Math.round(sz*.48),fontWeight:600,lineHeight:1,boxShadow:"0 0 0 2px "+T.card}}>{k==="client"?"C":"N"}</span>);})}</span>
+    {d0&&<span style={{fontSize:fontSize||12,color:T.ink500,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{d0}</span>}
   </span>);
 }
 // SVG vectoriel (plus la miniature PNG h20, qui devenait floue en l'agrandissant) — demandé

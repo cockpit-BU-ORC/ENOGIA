@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v546",
+    date: "2026-11-24",
+    title: "V546 : Chiffre rouge sur l'onglet, client et NOBO en initiales, carte claire, Finance sans double titre",
+    items: [
+      { t: "Liste", d: "Présence client et NOBO en initiales rondes (C bleu, N jaune) avec la date ; le rouge reste réservé aux urgences." },
+      { t: "Accueil", d: "Carte des PJ sur un fond clair qui garde les pays, une épingle chiffrée par pays ; le nombre de la cloche s'affiche en rouge sur l'onglet." },
+    ],
+  },
+  {
     id: "2026-11-v545",
     date: "2026-11-24",
     title: "V545 : Gantt au jour près, calendrier en agenda, Passeport en fenêtres centrales, SKID ORC à livrer, corrections",
