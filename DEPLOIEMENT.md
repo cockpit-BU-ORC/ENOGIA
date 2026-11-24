@@ -4755,3 +4755,11 @@ Demandé : « on peut attribuer une tâche du CoTech à plusieurs personnes (que
 - Maquette (non versionnée) : `maquettes-design/v555-pastille-onglet.html` — 4 propositions pour la pastille d'onglet (point or, capsule or, flamme qui s'allume, liseré or).
 - Aucune clé `localStorage`.
 - Fichiers : src/cotech.js, src/cotech.test.js, src/components/CotechPage.js, src/styles.css.
+
+## V556 — Icône d'onglet : la flamme s'anime, chiffre bleu ciel cerné de noir
+
+Demandé : « chiffre cerné C mais tu as une idée de la couleur pour que ça ressorte bien ? » (maquette `maquettes-design/v556-icone-animee.html`, variante C).
+
+- `favicon.js` : chiffre bleu ciel `#48CAE4` (couleur Montage élec ; pas d'or, demandé) cerné de noir, en bas à droite ; quand le nombre augmente, animation de 1,1 s image par image (toutes les 40 ms) : la flamme vacille ~0,7 s (rotation, étirement), puis le chiffre apparaît en rebondissant. Une seule fois, immobile ensuite ; aucune animation si « réduire les animations ».
+- Aucune clé `localStorage`.
+- Fichiers : src/favicon.js.

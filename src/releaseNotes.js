@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v556",
+    date: "2026-11-24",
+    title: "V556 : Icône d'onglet : la flamme s'anime, chiffre bleu ciel cerné de noir",
+    items: [
+      { t: "Site", d: "Quand une alerte arrive, la flamme de l'icône d'onglet vacille puis le nombre apparaît, en bleu ciel cerné de noir." },
+    ],
+  },
+  {
     id: "2026-11-v555",
     date: "2026-11-24",
     title: "V555 : CoTech : plusieurs porteurs par action, statuts en couleur",

@@ -1708,4 +1708,7 @@ export const RELEASE_CATALOG = [
   { v: "555", t: "CoTech : plusieurs porteurs par action, statuts en couleur", items: [
     ["CoTech", "Plusieurs porteurs par action (managers) ; statuts GO / NO GO / actions en couleur, animés."],
   ] },
+  { v: "556", t: "Icône d'onglet : la flamme s'anime, chiffre bleu ciel cerné de noir", items: [
+    ["Site", "Icône d'onglet : flamme animée à chaque nouvelle alerte, chiffre bleu ciel cerné de noir."],
+  ] },
 ];
