@@ -4774,3 +4774,11 @@ Demandé : « un petit emoji ampoule en overlay sur chaque page pour faire un re
 - Galerie : page « Retours (ampoule) ».
 - Aucune clé `localStorage`.
 - Fichiers : src/components/FeedbackBulb.js, src/components/RetoursPanel.js, src/App.js, src/appDocs.js, src/useAppData.js, src/components/ManagerPanel.js, src/styles.css, src/demo/demoPages.js, firestore.rules.
+
+## V558 — Icône d'onglet : chiffre or royal
+
+Demandé : « Pastille couleur OR mais propose des tons différents », puis « partir sur le Or royal » (maquette `maquettes-design/v558-tons-or.html`).
+
+- `favicon.js` : chiffre `#F4D35E` (or royal, repère du menu) cerné de noir ; animation de la flamme inchangée.
+- Aucune clé `localStorage`.
+- Fichiers : src/favicon.js.

@@ -10,7 +10,7 @@ let base = null, loading = null, last = -1, timer = null;
 // droite, blanc cerné de noir, en grand pour rester lisible à 16 px.
 // v556 (maquette C choisie, « chiffre cerné », couleur qui ressort, « ne pas utiliser l'or ») : chiffre bleu ciel cerné de noir ; quand le nombre
 // augmente, la flamme vacille ~0,7 s comme un brûleur qui s'allume, puis le chiffre apparaît en rebondissant (une seule fois).
-const INK = "#48CAE4"; // pas d'or (demandé) : bleu ciel de la palette, qui ressort sur le bleu nuit
+const INK = "#F4D35E"; // v558 (« partir sur le Or royal », maquette v558-tons-or.html) : or royal du menu, cerné de noir
 const badge = (n, k = 1, op = 1) => { const t = n > 99 ? "99+" : String(n), fs = t.length > 2 ? 200 : t.length > 1 ? 280 : 340, x = 512 - 16, y = 512 - 24;
   return '<g opacity="' + op.toFixed(2) + '" transform="translate(420 400) scale(' + k.toFixed(3) + ') translate(-420 -400)"><text x="' + x + '" y="' + y + '" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="' + fs
     + '" fill="' + INK + '" stroke="#000000" stroke-width="48" stroke-linejoin="round" paint-order="stroke">' + t + '</text></g>'; };

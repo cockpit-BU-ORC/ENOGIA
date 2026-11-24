@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v558",
+    date: "2026-11-24",
+    title: "V558 : Icône d'onglet : chiffre or royal",
+    items: [
+      { t: "Site", d: "Le nombre sur l'icône de l'onglet passe en or, cerné de noir." },
+    ],
+  },
+  {
     id: "2026-11-v557",
     date: "2026-11-24",
     title: "V557 : Ampoule de retour sur chaque page",

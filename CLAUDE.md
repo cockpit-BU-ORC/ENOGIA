@@ -127,12 +127,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V558** : icône d'onglet — chiffre **or royal** `#F4D35E` cerné de noir.
 - **V557** : **ampoule de retour** dans le coin de chaque page (souris dans le coin ; Ça ne va pas / Bug / Idée → `planning/retours`), liste dans Manager › Réglages › Retours et dans la cloche.
 - **V556** : icône d'onglet — **la flamme s'anime** à chaque nouvelle alerte, chiffre **bleu ciel cerné de noir**.
 - **V555** : CoTech — **plusieurs porteurs** par action (`whos`, `WhoPicker`, managers seulement), statuts **en couleur et animés** (`StPill`) ; maquette de 4 pastilles d'onglet.
 - **V554** : icône d'onglet — **chiffre blanc cerné de noir** en bas à droite, sans pastille.
 - **V553** : pastille de l'icône d'onglet **en bas à droite**.
-- **V552** : pastille de l'icône d'onglet **blanche, nombre noir** (ex-rouge V551).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
