@@ -121,12 +121,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V531** : **livrables** demandés par projet (PJ482 = toutes ses machines, option une seule), nom du projet, sans « pour qui », détail en pop-up ; **semaine en pop-up** avec **voyants** (ex-feux) Bon / Vigilance / À risque et commentaire à chaque changement.
 - **V530** : **icône** = flamme ENOGIA sur bleu nuit (+ pastille de la cloche) ; maquette v530 de la fiche projet compacte en attente du « go ».
 - **V529** : **fiche projet sur une page** (5 feux dont Technique, jalons initial / S-1 / S / réel, paiements Cash in, composants Achats, évolution 6 semaines, frise) ; saisie dans un **panneau « Semaine N »** à droite, semaines gardées dans `weeks` ; sous-page **Livrables produit** (`planning/livrables`, règle Firestore à publier).
 - **V528** : **kit Achats** intégré (commande Odoo liée à plusieurs projets, statuts et calendrier du transport, références E12345-01-A).
 - **V527** : Gantt sans l'écart à l'initial au bout des barres ; **Point hebdo supprimé** (menu, Manager, accès, galerie : 418 tests).
 - **V526** : **icône** = logo ENOGIA blanc sur bleu nuit + pastille de la cloche (`favicon.js` lit `public/icon.svg`).
-- **V525** : **trois tailles par widget** (`widths()`) ; **carte des PJ** par pays + liste, isolée du menu ; **icône** cadran bleu nuit ENOGIA + **pastille** de la cloche (`favicon.js`, `setFaviconBadge`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

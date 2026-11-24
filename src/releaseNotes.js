@@ -7,6 +7,18 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v531",
+    date: "2026-11-24",
+    title: "V531 : Livrables par projet, semaine en pop-up, voyants",
+    items: [
+      { t: "Livrables produit", d: "Une demande porte sur le projet (PJ482 = PJ482-1, -2, -3) ; « Uniquement pour une machine » la limite à un seul PJ." },
+      { t: "Livrables produit", d: "Le nom du projet s'affiche à côté du PJ ; plus de champ « pour qui » (c'est toujours le pôle Produit)." },
+      { t: "Livrables produit", d: "Le détail d'un livrable s'ouvre dans une fenêtre au centre." },
+      { t: "Fiches projet", d: "La semaine se remplit dans une fenêtre au centre : à gauche les 5 voyants (Bon, Vigilance, À risque) avec un commentaire sous chacun, à droite le mot, la décision et les actions." },
+      { t: "Fiches projet", d: "Les « feux » s'appellent désormais « voyants »." },
+    ],
+  },
+  {
     id: "2026-11-v530",
     date: "2026-11-23",
     title: "V530 : Icône d'onglet : la flamme ENOGIA sur bleu nuit",

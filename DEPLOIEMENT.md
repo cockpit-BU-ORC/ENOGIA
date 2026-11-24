@@ -4477,3 +4477,13 @@ Demandé : « mettre bien le nouveau logo aussi pour Chrome (le bleu foncé avec
 - Maquette `v530-fiche-compacte.html` (non codée) : fiche projet sur un écran — un seul en-tête (5 feux, départ et écarts), 3 onglets (Synthèse, Historique, Projet), « ce qui a bougé depuis S-1 » calculé, modules repliables et masquables (Jalons avec ruban, Composants, Paiements, Livrables), densité compacte.
 - Aucune clé `localStorage`.
 - Fichiers : public/icon.svg, public/logo192.png, public/logo512.png, public/favicon.ico.
+
+## V531 — Livrables par projet, semaine en pop-up, voyants
+
+Demandé : « PJ482-1, PJ482-2 et PJ482-3 = PJ482 (cocher une option si c'est uniquement sur 1 PJ) », « c'est toujours pour le pôle Produit, on peut supprimer la case », « je préfère un pop-up que le panneau à droite », « rajouter le nom du PJ », « pareil pour la fiche projet, un pop-up avec un design plus joli dans le choix des feux ; un espace commentaire pour la modification des feux ; change le nom, je n'aime pas feux ».
+
+- `src/livrables.js` : `pjBase` (PJ482-2 → PJ482), `livFor` ; une demande enregistre `pj` = le projet, ou la machine avec `seul: true`. Les fiches projet de chaque machine reprennent les demandes du projet.
+- `LivrablesProduit.js` : liste des projets regroupés (« · 3 machines »), case « Uniquement pour une machine » + choix de la machine ; champ « Pour qui » retiré ; colonne Projet = plaque + nom du projet (`pjNameOf`) ; recherche sur le nom ; détail d'un livrable en fenêtre centrée ; « Mes PJ » reconnaît les demandes au niveau du projet.
+- `WeeklyPoint.js` : `WeekPanel` devient une fenêtre centrée en deux colonnes ; choix du niveau `LevelPick` (Bon / Vigilance / À risque, teinte douce et liseré du niveau, repère S-1) ; un champ commentaire sous chaque voyant — demandé dès que le niveau change (le commentaire de la semaine d'avant est alors vidé), obligatoire à risque. Libellés « feux » → « voyants » dans la fiche (onglet « Voyants, actions, retards »).
+- Aucune clé `localStorage`.
+- Fichiers : src/livrables.js, src/components/LivrablesProduit.js, src/components/WeeklyPoint.js, src/components/ManagerFiche.js, src/styles.css.

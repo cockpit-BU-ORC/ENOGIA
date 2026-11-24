@@ -1626,4 +1626,8 @@ export const RELEASE_CATALOG = [
   { v: "530", t: "Icône d'onglet : la flamme ENOGIA sur bleu nuit", items: [
     ["Site", "Icône : flamme ENOGIA sur bleu nuit, avec la pastille de la cloche."],
   ] },
+  { v: "531", t: "Livrables par projet, semaine en pop-up, voyants", items: [
+    ["Livrables produit", "Demande par projet, option une seule machine, nom du projet, fenêtre au centre."],
+    ["Fiches projet", "Semaine en pop-up, voyants avec commentaire à chaque changement."],
+  ] },
 ];

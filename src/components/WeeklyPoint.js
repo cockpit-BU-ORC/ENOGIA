@@ -30,7 +30,7 @@ export const weekKey = iso => { if (!iso) return ""; const d = new Date(String(i
 const wkNum = k => "S" + Number(String(k).slice(5));
 const addDays = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
 const days = (a, b) => Math.round((new Date(String(b).slice(0, 10) + "T12:00:00") - new Date(String(a).slice(0, 10) + "T12:00:00")) / 864e5);
-const FEU_C = { green: () => T.emerald600, yellow: () => T.amber500, red: () => T.red600 }, FEU_L = { green: "vert", yellow: "orange", red: "rouge" };
+const FEU_C = { green: () => T.emerald600, yellow: () => T.amber500, red: () => T.red600 };
 const uid = () => "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
 const KEEP = 26;
 export const pointUpToDate = meta => !!(meta && meta.pointAt && weekKey(meta.pointAt) === weekKey(todayIso()));
@@ -140,7 +140,7 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, onSave, canE
     <div style={{ ...card(), padding: "10px 12px" }}><div className="enogia-wp-feux" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr))", gap: 8 }}>{FEUX.map(([k, l]) => { const v = feux[k], pv = pf[k];
       return <button key={k} type="button" onClick={() => setZone("week")} className="e-hov" style={{ "--e-hov-bg": T.surfaceAlt, all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", borderRadius: 12, padding: "7px 10px", background: v === "red" ? T.red100 : T.surface, minWidth: 0 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600 }}><Dot v={v} />{l}</span>
-        <small style={{ display: "block", fontSize: 11.5, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v ? FEU_L[v] : "non renseigné"}{prev ? " · " + wkNum(prev.key) + " " + (pv ? FEU_L[pv] : "—") : ""}</small></button>; })}</div></div>
+        <small style={{ display: "block", fontSize: 11.5, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lvName(v)}{prev ? " · " + wkNum(prev.key) + " " + (pv ? lvName(pv).toLowerCase() : "—") : ""}</small></button>; })}</div></div>
     {/* 1 · le point */}
     <div className="enogia-wp2" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.15fr) minmax(0,1fr)", gap: 10 }}>
       <div style={card()}><H n="1" sub={upd ? "validé le " + fd(meta.pointAt) : "à faire cette semaine"}>Le point de la semaine</H>
@@ -153,7 +153,7 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, onSave, canE
           {tile("Cash reçu", auto.cash != null ? auto.cash + " %" : "—", <Delta v={dCash} unit=" pts" />)}
           {tile("Départ", fd(r.depart), <Delta v={dDep} unit=" j" good="down" />)}
         </div></div>
-      <div style={card()}><H sub={openA.length + " action" + (openA.length > 1 ? "s" : "") + " · " + mits.length + " risque" + (mits.length > 1 ? "s" : "")} go="Feux, actions, retards" onGo={() => setZone("week")}>Actions et risques</H>
+      <div style={card()}><H sub={openA.length + " action" + (openA.length > 1 ? "s" : "") + " · " + mits.length + " risque" + (mits.length > 1 ? "s" : "")} go="Voyants, actions, retards" onGo={() => setZone("week")}>Actions et risques</H>
         {openA.slice(0, 4).map(a => { const dd = a.due ? days(t0, a.due) : null; return <Row key={a.id} tone={dd != null && dd < 0 ? "bad" : dd != null && dd <= 7 ? "warn" : ""} chip={dd == null ? "—" : dd < 0 ? <>{-dd} j<ChipUnit>retard</ChipUnit></> : "J-" + dd} t={a.text} s={a.createdAt ? "depuis le " + fd(a.createdAt) : ""} />; })}
         {mits.slice(0, 3).map(m => <Row key={m.id} tone="warn" chip="risque" t={m.risk || m.text} s={m.measure ? "mitigation : " + m.measure : ""} />)}
         {(pjDelays || []).slice(0, 2).map(d => <Row key={d.id} tone="bad" chip={d.days + " j"} t={d.type} s={d.note || "retard déclaré"} />)}
@@ -190,7 +190,7 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, onSave, canE
         {pieces && pieces.pos.length > 7 && <small style={{ fontSize: 12, color: T.ink500 }}>{pieces.pos.length - 7} autre(s) commande(s) dans Achats</small>}</div>
       <div style={card()}><H sub="une colonne par point enregistré">Évolution sur 6 semaines</H>
         <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}><span className="enogia-sr">Indicateur</span></th>{wks.map(k => <th key={k} scope="col" style={{ ...th, textAlign: "center", color: k === cur ? T.ink900 : "var(--wp-mut)", fontWeight: k === cur ? 600 : 500 }}>{wkNum(k)}</th>)}</tr></thead>
-          <tbody>{FEUX.map(([f, l]) => <tr key={f}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>{l}</th>{wks.map(k => { const s = snap(k), v = s && s.feux ? s.feux[f] : null; return <td key={k} style={{ ...td, textAlign: "center" }}>{s ? <><Dot v={v} /><span className="enogia-sr">{v ? FEU_L[v] : "non renseigné"}</span></> : <span style={{ color: T.ink300 }}>·</span>}</td>; })}</tr>)}
+          <tbody>{FEUX.map(([f, l]) => <tr key={f}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>{l}</th>{wks.map(k => { const s = snap(k), v = s && s.feux ? s.feux[f] : null; return <td key={k} style={{ ...td, textAlign: "center" }}>{s ? <><Dot v={v} /><span className="enogia-sr">{lvName(v)}</span></> : <span style={{ color: T.ink300 }}>·</span>}</td>; })}</tr>)}
             <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Production</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s && s.prod != null ? s.prod + " %" : "—"}</td>; })}</tr>
             <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Composants</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s ? compTxt(s.comps) : "—"}</td>; })}</tr>
             <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Départ prévu</th>{wks.map((k, i) => { const s = snap(k), d = s && s.dates ? s.dates.depart : null, p = i ? snap(wks[i - 1]) : null, pdp = p && p.dates ? p.dates.depart : null;
@@ -210,7 +210,23 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, onSave, canE
   </section>;
 }
 
-// ── le panneau « Semaine N » (option B) ─────────────────────────────────────────────────────────
+// ── la fenêtre « Semaine N » ───────────────────────────────────────────────────────────────────
+// v531 (demandé : « c'est un pop-up que je veux, avec un design plus joli dans le choix des feux ; laisser un espace commentaire pour
+// la modification des feux ; change le nom, je n'aime pas feux ») : pop-up centré (plus de panneau à droite), deux colonnes —
+// à gauche les 5 voyants (Bon / Vigilance / À risque, rappel de S-1, un commentaire sous chacun : demandé dès que le voyant change,
+// obligatoire s'il passe à risque), à droite le mot, la décision et les actions.
+const LV = [["green", "Bon"], ["yellow", "Vigilance"], ["red", "À risque"]];
+const LV_BG = { green: () => T.emerald100, yellow: () => T.amber100, red: () => T.red100 }, LV_INK = { green: () => T.emerald600, yellow: () => T.amber600, red: () => T.red600 };
+const lvName = v => (LV.find(x => x[0] === v) || [0, "non renseigné"])[1];
+function LevelPick({ label, value, prev, onPick }) {
+  return <span role="radiogroup" aria-label={"Voyant " + label} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 4, background: T.surface, borderRadius: 12, padding: 3 }}>
+    {LV.map(([v, l]) => { const on = value === v; return <button key={v} type="button" role="radio" aria-checked={on} onClick={() => onPick(on ? undefined : v)} className="e-hov" title={prev === v ? "Niveau de la semaine d'avant" : undefined}
+      style={{ "--e-hov-bg": on ? LV_BG[v]() : T.card, all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", minHeight: 34, borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12.5, fontWeight: on ? 600 : 500,
+        background: on ? LV_BG[v]() : "transparent", color: on ? LV_INK[v]() : T.ink700, boxShadow: on ? "inset 0 0 0 1.5px " + FEU_C[v]() : "none", transition: "background var(--e-dur-micro), box-shadow var(--e-dur-micro)" }}>
+      <i aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 999, background: FEU_C[v](), opacity: on ? 1 : .55 }} />{l}
+      {prev === v && !on && <small aria-hidden="true" style={{ position: "absolute", top: 2, right: 6, fontSize: 9.5, color: T.ink500, fontWeight: 500 }}>S-1</small>}</button>; })}</span>;
+}
+
 function WeekPanel({ r, meta, cur, prev, auto, pieces, drift, hasDelay, onSave, onClose, onDelays, who }) {
   const notes = meta.notes || {}, t0 = todayIso(), W = weeksOf(meta), base = W[cur] || null;
   const p = prev || {}, pf = p.feux || {}, pw = p.why || {};
@@ -224,12 +240,15 @@ function WeekPanel({ r, meta, cur, prev, auto, pieces, drift, hasDelay, onSave, 
   const [busy, setBusy] = useState(false);
   const dirty = gen !== (g0 || "") || JSON.stringify(feux) !== JSON.stringify(f0) || JSON.stringify(why) !== JSON.stringify(w0) || JSON.stringify(acts) !== JSON.stringify(itemsOf(meta, "actions")) || dec !== ((meta.decision && meta.decision.t) || "");
   useUnsavedGuard(dirty);
-  const redMissing = FEUX.filter(([k]) => feux[k] === "red" && !String(why[k] || "").trim()).map(([, l]) => l);
+  const moved = k => (feux[k] || null) !== (f0[k] || null);
+  const needWhy = k => feux[k] === "red" && !String(why[k] || "").trim();
+  const missing = FEUX.filter(([k]) => needWhy(k)).map(([, l]) => l);
   const chg = (a, b) => (prev ? a !== b : false);
   const by = (who || "").trim() || meta.pointBy || "";
   const keepWeeks = add => { const all = { ...W, ...add }, ks = Object.keys(all).sort().slice(-KEEP); return Object.fromEntries(ks.map(k => [k, all[k]])); };
+  const pick = (k, v) => { setFeux(f => ({ ...f, [k]: v })); if ((v || null) !== (f0[k] || null) && why[k] === w0[k]) setWhy(w => ({ ...w, [k]: "" })); if ((v || null) === (f0[k] || null)) setWhy(w => ({ ...w, [k]: w0[k] })); };
   const save = async same => {
-    if (!same && redMissing.length) { notify("Expliquez le feu rouge : " + redMissing.join(", "), "warn"); return; }
+    if (!same && missing.length) { notify("Expliquez le voyant à risque : " + missing.join(", "), "warn"); return; }
     const g = same ? (p.gen != null ? p.gen : notes.gen || "") : gen.trim(), f = same ? (prev ? { ...pf } : feuxOf(meta)) : feux, wy = same ? { ...pw } : why;
     const d = same ? (meta.decision || null) : dec.trim() ? { t: dec.trim(), due: decDue || null } : null;
     const snapW = { at: t0, by, gen: g, feux: f, why: wy, decision: d, ...auto, ...(same ? { same: true } : {}) };
@@ -239,45 +258,52 @@ function WeekPanel({ r, meta, cur, prev, auto, pieces, drift, hasDelay, onSave, 
     setBusy(true); const ok = await onSave(patch); setBusy(false); if (ok === false) return;
     notify(same ? wkNum(cur) + " validée : rien n'a changé" : wkNum(cur) + " enregistrée", "ok"); onClose(); };
   const inp = { borderRadius: 10, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, padding: "8px 10px", font: "inherit", fontSize: 14, boxSizing: "border-box", width: "100%" };
-  const mark = on => (on ? { boxShadow: "0 0 0 2px " + T.amber500, borderColor: T.amber500 } : null);
-  const tag = t => <span style={{ fontSize: 11.5, fontWeight: 600, color: T.amber600, background: T.amber100, borderRadius: 999, padding: "1px 8px" }}>{t}</span>;
-  const lab = (t, extra) => <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 600, color: T.ink700 }}>{t}{extra}</span>;
+  const mark = on => (on ? { boxShadow: "0 0 0 2px " + T.amber100, borderColor: T.amber500 } : null);
+  const tag = t => <span style={{ fontSize: 11.5, fontWeight: 600, color: T.amber600, background: T.amber100, borderRadius: 999, padding: "1px 8px", whiteSpace: "nowrap" }}>{t}</span>;
+  const sec = { background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8, minWidth: 0 };
+  const h = (t, s) => <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "baseline", gap: 8 }}>{t}{s && <small style={{ fontWeight: 500, fontSize: 12, color: T.ink500 }}>{s}</small>}</h3>;
   const addAct = () => { if (!nt.trim()) return; setActs(L => [...L, { id: uid(), text: nt.trim(), createdAt: t0, done: false, doneAt: null, due: ndue || null }]); setNt(""); setNdue(""); };
-  const pv = prev ? wkNum(prev.key) : "";
-  return createPortal(<div role="dialog" aria-modal="true" aria-label={wkNum(cur) + " · " + r.pj} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
-    className="enogia-wp-panel" style={{ ...glassPanel(), position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1200, width: "min(460px, 100vw)", border: "none", borderRadius: "20px 0 0 20px", boxShadow: T.shadowLg, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: T.font, color: T.ink900, fontSize: 13 }}>
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "16px 18px 6px" }}><span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600 }}>{wkNum(cur)} · {r.pj}</b>
-      <span style={{ color: T.ink500, fontSize: 12.5 }}>{base ? "déjà enregistrée le " + fd(base.at) + " · modifiable" : prev ? "pré-remplie avec la " + pv + " · ce qui change est surligné" : "première semaine enregistrée"}</span></span>
-      <button type="button" onClick={onClose} style={btn("sec", "sm")}>Fermer</button></div>
-    <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "6px 18px 12px", display: "flex", flexDirection: "column", gap: 12 }}>
-      <label style={{ display: "flex", flexDirection: "column", gap: 5 }}>{lab("Mon mot", chg(gen.trim(), String(p.gen || "").trim()) ? tag("modifié") : null)}
-        <textarea autoFocus={AF} value={gen} onChange={e => setGen(e.target.value)} maxLength={400} style={{ ...inp, minHeight: 84, ...mark(chg(gen.trim(), String(p.gen || "").trim())) }} placeholder="Où en est le projet, ce qui bloque, ce qui vient" /></label>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{lab("Mes 5 feux", <small style={{ fontWeight: 500, color: T.ink500 }}>un rouge demande une explication</small>)}
-        {FEUX.map(([k, l]) => { const c = chg(feux[k] || null, pf[k] || null); return <div key={k} style={{ display: "grid", gridTemplateColumns: "108px minmax(0,1fr)", gap: 8, alignItems: "start" }}>
-          <span style={{ fontSize: 13, fontWeight: 500, paddingTop: 5 }}>{l}</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0 }}>
-            <span role="radiogroup" aria-label={"Feu " + l} style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>{["green", "yellow", "red"].map(v => <button key={v} type="button" role="radio" aria-checked={feux[k] === v} onClick={() => setFeux(f => ({ ...f, [k]: f[k] === v ? undefined : v }))}
-              style={{ minWidth: 62, minHeight: 28, border: "none", borderRadius: 8, cursor: "pointer", font: "inherit", fontSize: 12, fontWeight: 600, background: feux[k] === v ? FEU_C[v]() : T.surface, color: feux[k] === v ? T.onFill : T.ink700 }}>{FEU_L[v]}</button>)}
-              {c && tag(pv + " " + (pf[k] ? FEU_L[pf[k]] : "—") + " → " + (feux[k] ? FEU_L[feux[k]] : "—"))}</span>
-            {feux[k] === "red" && <textarea value={why[k]} onChange={e => setWhy(w => ({ ...w, [k]: e.target.value }))} aria-label={"Pourquoi " + l + " est rouge"} placeholder="Pourquoi, et la mitigation" style={{ ...inp, minHeight: 52, fontSize: 13, borderColor: String(why[k] || "").trim() ? T.fieldLine : T.red600 }} />}
-          </div></div>; })}</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>{lab("Décision à demander", <small style={{ fontWeight: 500, color: T.ink500 }}>facultatif</small>)}
-        <div style={{ display: "flex", gap: 6 }}><input value={dec} onChange={e => setDec(e.target.value)} placeholder="ex. valider le transport express" aria-label="Décision demandée" style={{ ...inp, flex: 1, ...mark(chg(dec.trim(), String((p.decision && p.decision.t) || (meta.decision && meta.decision.t) || "").trim())) }} />
-          <input type="date" value={decDue} onChange={e => setDecDue(e.target.value)} aria-label="Décision avant le" style={{ ...inp, width: 150 }} /></div></div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>{lab("Mes actions", <small style={{ fontWeight: 500, color: T.ink500 }}>cochez ce qui est fait</small>)}
-        {acts.filter(a => !a.done || a.doneAt === t0).map(a => <label key={a.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 8, alignItems: "center", padding: "5px 0", borderBottom: "1px solid " + T.line, cursor: "pointer" }}>
-          <input type="checkbox" checked={!!a.done} onChange={e => setActs(L => L.map(x => (x.id === a.id ? { ...x, done: e.target.checked, doneAt: e.target.checked ? t0 : null, status: e.target.checked ? "done" : "todo" } : x)))} />
-          <span style={{ textDecoration: a.done ? "line-through" : "none", color: a.done ? T.ink500 : T.ink900 }}>{a.text}</span>
-          <span style={{ fontSize: 12, color: a.due && a.due < t0 && !a.done ? T.red600 : T.ink500 }}>{a.due ? fd(a.due) : ""}</span></label>)}
-        <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}><input value={nt} onChange={e => setNt(e.target.value)} placeholder="Nouvelle action" aria-label="Nouvelle action" style={{ ...inp, flex: 1 }} onKeyDown={e => { if (e.key === "Enter") addAct(); }} />
-          <input type="date" value={ndue} onChange={e => setNdue(e.target.value)} aria-label="Échéance de la nouvelle action" style={{ ...inp, width: 142 }} />
-          <button type="button" disabled={!nt.trim()} title={!nt.trim() ? "Écrivez d'abord l'action" : undefined} onClick={addAct} style={btn("sec", "sm")}>Ajouter</button></div></div>
-      <div style={{ borderRadius: 12, background: T.surface, padding: "9px 11px", fontSize: 12.5, color: T.ink700, lineHeight: 1.5 }}><b style={{ fontWeight: 600 }}>Déjà à jour, sans saisie</b> : production {auto.prod != null ? auto.prod + " %" : "—"} (avancement) · composants {compTxt(auto.comps)} ({pieces ? "Achats" : "fiche"}) · cash reçu {auto.cash != null ? auto.cash + " %" : "—"} (Cash in) · départ {fd(r.depart)} et jalons (ordo)</div>
-      {drift > 0 && !hasDelay && <div style={{ borderRadius: 12, background: T.amber100, color: T.amber600, padding: "9px 11px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <b style={{ fontWeight: 600 }}>Départ à +{drift} j de l'initial sans cause déclarée</b><span style={{ flex: 1 }} /><button type="button" style={btn("sec", "sm")} onClick={onDelays}>Déclarer la cause</button></div>}
-    </div>
-    <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 18px 16px", borderTop: "1px solid " + T.line, flexWrap: "wrap" }}>
-      <button type="button" disabled={busy || !prev} title={!prev ? "Pas de semaine précédente à reprendre" : undefined} style={btn("sec", "md")} onClick={() => save(true)}>Rien n'a changé</button>
-      <span style={{ flex: 1 }} /><button type="button" disabled={busy} style={btn("pri", "md")} onClick={() => save(false)}>Valider la {wkNum(cur)}</button></div>
-  </div>, document.body);
+  const pv = prev ? wkNum(prev.key) : "S-1";
+  return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget && !dirty) onClose(); }} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
+    style={{ position: "fixed", inset: 0, zIndex: 1200, background: "rgba(8,12,28,.32)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
+    <div role="dialog" aria-modal="true" aria-label={wkNum(cur) + " · " + r.pj} style={{ ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(980px, 100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: T.font, color: T.ink900, fontSize: 13 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "16px 20px 10px" }}><span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 21, fontWeight: 600 }}>Semaine {Number(String(cur).slice(5))} · {r.pj}</b>
+        <span style={{ color: T.ink500, fontSize: 12.5 }}>{base ? "déjà enregistrée le " + fd(base.at) + " · modifiable" : prev ? "pré-remplie avec la " + pv + " : changez seulement ce qui a bougé" : "première semaine enregistrée"}</span></span>
+        <button type="button" onClick={onClose} style={btn("sec", "sm")}>Fermer</button></div>
+      <div className="enogia-wk-grid" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "2px 20px 14px", display: "grid", gridTemplateColumns: "minmax(0,1.05fr) minmax(0,1fr)", gap: 12, alignItems: "start" }}>
+        <div style={sec}>{h("Voyants", "le niveau de chaque axe cette semaine")}
+          {FEUX.map(([k, l]) => { const m = moved(k), bad = needWhy(k);
+            return <div key={k} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "8px 0", borderTop: "1px solid " + T.line }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 8 }}><b style={{ fontWeight: 600, fontSize: 13.5 }}>{l}</b>
+                {prev && <small style={{ fontSize: 12, color: T.ink500 }}>{pv} : {lvName(pf[k])}</small>}<span style={{ flex: 1 }} />{m && prev && tag(lvName(pf[k]) + " → " + lvName(feux[k]))}</span>
+              <LevelPick label={l} value={feux[k]} prev={pf[k]} onPick={v => pick(k, v)} />
+              <input value={why[k] || ""} onChange={e => setWhy(w => ({ ...w, [k]: e.target.value }))} maxLength={200} aria-label={"Commentaire " + l}
+                placeholder={feux[k] === "red" ? "Pourquoi à risque, et la mitigation (obligatoire)" : m ? "Pourquoi ce changement" : "Commentaire (facultatif)"}
+                style={{ ...inp, fontSize: 13, minHeight: 34, padding: "6px 10px", background: T.surface, border: "1px solid " + (bad ? T.red600 : m ? T.amber500 : "transparent") }} />
+            </div>; })}
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+          <label style={sec}>{h("Mon mot", "2 à 3 lignes, lu en revue")}
+            <textarea autoFocus={AF} value={gen} onChange={e => setGen(e.target.value)} maxLength={400} style={{ ...inp, minHeight: 92, lineHeight: 1.5, ...mark(chg(gen.trim(), String(p.gen || "").trim())) }} placeholder="Où en est le projet, ce qui bloque, ce qui vient" /></label>
+          <div style={sec}>{h("Décision à demander", "facultatif")}
+            <div style={{ display: "flex", gap: 6 }}><input value={dec} onChange={e => setDec(e.target.value)} placeholder="ex. valider le transport express" aria-label="Décision demandée" style={{ ...inp, flex: 1 }} />
+              <input type="date" value={decDue} onChange={e => setDecDue(e.target.value)} aria-label="Décision avant le" style={{ ...inp, width: 150 }} /></div></div>
+          <div style={sec}>{h("Mes actions", "cochez ce qui est fait")}
+            {acts.filter(a => !a.done || a.doneAt === t0).map(a => <label key={a.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto", gap: 8, alignItems: "center", padding: "5px 0", borderBottom: "1px solid " + T.line, cursor: "pointer" }}>
+              <input type="checkbox" checked={!!a.done} onChange={e => setActs(L => L.map(x => (x.id === a.id ? { ...x, done: e.target.checked, doneAt: e.target.checked ? t0 : null, status: e.target.checked ? "done" : "todo" } : x)))} />
+              <span style={{ textDecoration: a.done ? "line-through" : "none", color: a.done ? T.ink500 : T.ink900 }}>{a.text}</span>
+              <span style={{ fontSize: 12, color: a.due && a.due < t0 && !a.done ? T.red600 : T.ink500 }}>{a.due ? fd(a.due) : ""}</span></label>)}
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}><input value={nt} onChange={e => setNt(e.target.value)} placeholder="Nouvelle action" aria-label="Nouvelle action" style={{ ...inp, flex: 1 }} onKeyDown={e => { if (e.key === "Enter") addAct(); }} />
+              <input type="date" value={ndue} onChange={e => setNdue(e.target.value)} aria-label="Échéance de la nouvelle action" style={{ ...inp, width: 142 }} />
+              <button type="button" disabled={!nt.trim()} title={!nt.trim() ? "Écrivez d'abord l'action" : undefined} onClick={addAct} style={btn("sec", "sm")}>Ajouter</button></div></div>
+          <div style={{ borderRadius: 12, background: T.surface, padding: "9px 11px", fontSize: 12.5, color: T.ink700, lineHeight: 1.5 }}><b style={{ fontWeight: 600 }}>Déjà à jour, sans saisie</b> : production {auto.prod != null ? auto.prod + " %" : "—"} · composants {compTxt(auto.comps)} ({pieces ? "Achats" : "fiche"}) · cash reçu {auto.cash != null ? auto.cash + " %" : "—"} (Cash in) · départ {fd(r.depart)} et jalons (ordo)</div>
+          {drift > 0 && !hasDelay && <div style={{ borderRadius: 12, background: T.amber100, color: T.amber600, padding: "9px 11px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <b style={{ fontWeight: 600 }}>Départ à +{drift} j de l'initial sans cause déclarée</b><span style={{ flex: 1 }} /><button type="button" style={btn("sec", "sm")} onClick={onDelays}>Déclarer la cause</button></div>}
+        </div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 20px 16px", borderTop: "1px solid " + T.line, flexWrap: "wrap" }}>
+        <button type="button" disabled={busy || !prev} title={!prev ? "Pas de semaine précédente à reprendre" : undefined} style={btn("sec", "md")} onClick={() => save(true)}>Rien n'a changé</button>
+        <span style={{ flex: 1 }} />{missing.length > 0 && <small style={{ color: T.red600, fontWeight: 600 }}>À expliquer : {missing.join(", ")}</small>}
+        <button type="button" disabled={busy} style={btn("pri", "md")} onClick={() => save(false)}>Valider la semaine {Number(String(cur).slice(5))}</button></div>
+    </div></div>, document.body);
 }

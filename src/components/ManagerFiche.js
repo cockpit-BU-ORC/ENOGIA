@@ -1083,7 +1083,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         <div className="enogia-mcard-in" style={{padding:"0 16px 16px",display:"flex",flexDirection:"column",gap:12,flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden"}}>
 
         {/* v272 (audit apple-design « fiche de 2 600 px sans repère ») : onglets collés en haut, translucides ; clic = défilement doux jusqu’à la zone, l’onglet suit le défilement */}
-        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} zones={[["point","Point de la semaine"],["week","Feux, actions, retards"],["planning","Contrat et dates"],...(savePjMetaOverride?[["finance","Finance"]]:[]),["machine","Machine"]]}/>
+        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} zones={[["point","Point de la semaine"],["week","Voyants, actions, retards"],["planning","Contrat et dates"],...(savePjMetaOverride?[["finance","Finance"]]:[]),["machine","Machine"]]}/>
         {/* ── En-tête : identité, avancement, message clé ── */}
         <div style={{padding:"12px 0 4px"}}>
           <div style={{display:"flex",gap:20,flexWrap:"wrap",alignItems:"center",justifyContent:"space-between"}}>

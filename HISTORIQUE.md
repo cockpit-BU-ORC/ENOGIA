@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V525** : **trois tailles par widget** (`widths()`) ; **carte des PJ** par pays + liste, isolée du menu ; **icône** cadran bleu nuit ENOGIA + **pastille** de la cloche (`favicon.js`, `setFaviconBadge`).
 - **V524** : **animations de validation** (`validateFx.js` : `checkOn` A, `stampOn` B, `burstAt` E, `validated` + message F) ; rôles de **Personnes** = `rolesOf(accessDoc)` ; revue « ajouter à l'initial » ouverte une seule fois ; **Passeport ORC** (plus « Passport »).
 - **V523** : **fiche projet, page 1 = point de la semaine** (`WeeklyPoint` + `PointDialog` : 4 choses à saisir, « Rien n'a changé », `pointAt` / `pointPrev` / `decision`) ; « Cette semaine » devient « Feux, actions, retards ».
 - **V522** : **planificateur** (`NewPjsDialog` multi-ORC placé dans l'ordo, `PlannerInspector` à droite du Gantt, en-tête et barre en pilules) ; widget **Carte des PJ** (`PjWorldMap`, `leafletLoad.js`, halo `ePjPulse` demandé).
