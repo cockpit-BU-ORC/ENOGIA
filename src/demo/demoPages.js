@@ -24,6 +24,7 @@ import { SavPage } from "../components/SavPage";
 import { WorkshopScreen } from "../components/WorkshopScreen";
 import { CotechPage } from "../components/CotechPage"; // v542
 import RetoursPanel from "../components/RetoursPanel";
+import { PjWorldMap } from "../components/PjWorldMap"; // v559
 import FeedbackBulb from "../components/FeedbackBulb";
 import { ProdAtelier } from "../components/ProdAtelier"; // v544
 import { CodirDialog } from "../components/CodirReport"; // v545
@@ -287,6 +288,7 @@ export const DEMO_PAGES = [
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
   { id: "codir", label: "Rapport CODIR", Render: () => <CodirDialog data={DEMO_ROWS} initialData={DEMO_ROWS} comments={DEMO_COMMENTS} delays={[]} progress={DEMO_PROGRESS} onClose={() => notify("Dans le site : ferme le rapport", "info")} />, expect: [] },
   { id: "prodatelier", label: "Production atelier", Render: () => <ProdAtelierDemo />, expect: ["Production atelier", "Tâches"] },
+  { id: "carte", label: "Carte des PJ", Render: () => <div style={{ display: "grid", gap: 24, padding: 16 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="xl" /><div style={{ maxWidth: 560 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="m" /></div></div>, expect: ["Monde", "France"] },
   { id: "retours", label: "Retours (ampoule)", Render: () => <RetoursDemo />, expect: ["Retours sur les pages", "Trop de colonnes"] },
   { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Joint de bride condenseur"] },
   { id: "serie", label: "Passeport ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },

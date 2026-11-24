@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V553** : pastille de l'icône d'onglet **en bas à droite**.
 - **V552** : pastille de l'icône d'onglet **blanche, nombre noir** (ex-rouge V551).
 - **V551** : CoTech — import Excel par **titres de colonnes** (`headerMap`), réimport qui corrige qui / quoi des actions du tableur, types **Quick win / Deep stuff** ; icône d'onglet **à pastille ronde** (Gmail).
 - **V550** : **planificateur enchaîné** (`chainPins` / `autoBench` / `normalizePlan` : seule l'arrivée est imposée, banc automatique sauf choix manuel) + **aperçu avant publication** (`PublishPreview`) ; CoTech importée depuis Excel (`cotechSheet.js`) ; nom du projet dans Configurations.

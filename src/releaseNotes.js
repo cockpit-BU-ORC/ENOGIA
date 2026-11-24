@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v559",
+    date: "2026-11-24",
+    title: "V559 : Carte des PJ : carte dessinée dans le site, visite des continents",
+    items: [
+      { t: "Accueil", d: "La carte des PJ s'affiche toujours (plus rien à charger sur internet) : elle visite seule chaque continent et affiche les PJ à côté de leur pays." },
+    ],
+  },
+  {
     id: "2026-11-v558",
     date: "2026-11-24",
     title: "V558 : Icône d'onglet : chiffre or royal",

@@ -4782,3 +4782,15 @@ Demandé : « Pastille couleur OR mais propose des tons différents », puis « 
 - `favicon.js` : chiffre `#F4D35E` (or royal, repère du menu) cerné de noir ; animation de la flamme inchangée.
 - Aucune clé `localStorage`.
 - Fichiers : src/favicon.js.
+
+## V559 — Carte des PJ dessinée dans le site
+
+Demandé : « Widget carte ne marche pas, tu as une autre idée pour avoir une carte du monde basique ? », puis maquettes v558 / v559 (`maquettes-design/v559-carte-continents.html`), choix « Graphite + mes options ».
+
+- `PjWorldMap.js` réécrit : plus de Leaflet ni de fonds CARTO (bloqués selon le réseau) ; carte SVG en projection équirectangulaire, données `src/worldMapData.js` (pays Natural Earth 1:110m, domaine public, via world-atlas 2.0.2 ; 85 ko, import dynamique). Palette `MAP_GRAPHITE` (theme.js) : océan noir, terres sans machine en points, pays qui ont des machines en blanc, ombre des terres, noms des pays, routes depuis Marseille (pointillés animés), épingles blanches à halo.
+- Visite automatique : Monde puis chaque continent qui a des machines (6 s par arrêt, vol de 1,3 s) ; chaque arrêt cadre le continent entier (`BOX`, hors Russie et Groenland), les pays sans machine s'effacent ; onglets Monde / continents avec nombre et barre de temps ; pause au survol, « Reprendre la visite » ; immobile si « réduire les animations ».
+- Étiquettes des PJ à côté des pays, en deux colonnes sur les bords (jamais de chevauchement ; « + N pays » si ça ne tient pas) ; plaque = ouvre la fiche. Taille « s » : la liste, comme avant.
+- `leafletLoad.js` reste pour la carte du parc SAV ; `COUNTRY_CENTER` sert aussi à la nouvelle carte.
+- Galerie : page « Carte des PJ ».
+- Aucune clé `localStorage`.
+- Fichiers : src/components/PjWorldMap.js, src/worldMapData.js, src/theme.js, src/styles.css, src/demo/demoPages.js.

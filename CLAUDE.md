@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (457 tests / 81 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (459 tests / 81 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -63,7 +63,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - un projet multi-ORC fait un seul point de la semaine (groupOf, savePjMetaMulti) ; un élément qui vise une machine porte scope = son PJ ; la page 1 du rapport CdP se calcule par weekReport, comme l'onglet Point. (V534)
 - une semaine de fiche projet s'enregistre dans weeks[AAAA-SS] (jamais écrasée par une autre semaine) ; une date annoncée d'un livrable produit ne s'efface pas : elle s'ajoute à hist avec un commentaire. (V529)
 - toujours « Passeport ORC », jamais « Passport ». Une validation (signature, RAI acceptée, expédition) passe par validateFx.js (checkOn / validated / burstAt). (V524)
-- animations continues permises hors écran de connexion : le halo de la carte des PJ (ePjPulse), les véhicules en route du widget transports (V539 ; la visite des régions de la carte est retirée en V546) et le halo de « RAI ! » dans la Liste (V545) ; toutes immobiles si « réduire les animations ». (V522, V539)
+- animations continues permises hors écran de connexion : le halo de la carte des PJ (ePjPulse), les véhicules en route du widget transports (V539 ; la visite des régions de la carte est retirée en V546) et le halo de « RAI ! » dans la Liste (V545), les routes et le halo des épingles de la carte des PJ (V559) ; toutes immobiles si « réduire les animations ». (V522, V539)
 - une photo liée à un point de RAI porte `ref` = id du point (étape « rai ») ; la RAI se signe à deux (Perf. industrielle, chef d'atelier). (V519)
 - toute fenêtre porte sa forme dans son style (rayon 20, sans contour ; menu ou bulle : rayon 16) ; un panneau ouvert depuis le menu latéral passe par un portail (`createPortal`), sinon le verre du menu le coupe. (V513)
 - tout nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `T.card` + `T.shadowCard` + rayon 20), sans contour ; un repère en tête de ligne vient de `leadChips.js`. (V504)
@@ -127,12 +127,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V559** : **carte des PJ dessinée dans le site** (Graphite, sans Leaflet) — visite des continents, PJ en étiquettes à côté des pays, routes depuis Marseille.
 - **V558** : icône d'onglet — chiffre **or royal** `#F4D35E` cerné de noir.
 - **V557** : **ampoule de retour** dans le coin de chaque page (souris dans le coin ; Ça ne va pas / Bug / Idée → `planning/retours`), liste dans Manager › Réglages › Retours et dans la cloche.
 - **V556** : icône d'onglet — **la flamme s'anime** à chaque nouvelle alerte, chiffre **bleu ciel cerné de noir**.
 - **V555** : CoTech — **plusieurs porteurs** par action (`whos`, `WhoPicker`, managers seulement), statuts **en couleur et animés** (`StPill`) ; maquette de 4 pastilles d'onglet.
 - **V554** : icône d'onglet — **chiffre blanc cerné de noir** en bas à droite, sans pastille.
-- **V553** : pastille de l'icône d'onglet **en bas à droite**.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

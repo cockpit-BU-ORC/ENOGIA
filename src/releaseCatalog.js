@@ -1717,4 +1717,7 @@ export const RELEASE_CATALOG = [
   { v: "558", t: "Icône d'onglet : chiffre or royal", items: [
     ["Site", "Icône d'onglet : chiffre or royal cerné de noir."],
   ] },
+  { v: "559", t: "Carte des PJ : carte dessinée dans le site, visite des continents", items: [
+    ["Accueil", "Carte des PJ dessinée dans le site (palette Graphite), visite automatique des continents, PJ en étiquettes à côté des pays."],
+  ] },
 ];
