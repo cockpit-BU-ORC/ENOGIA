@@ -13,7 +13,7 @@ import { usePointerDnD } from "../pointerDrag";
 import { NavIcon, PageHead, PageHeadOff, chipStyle, Segmented, tileBtn } from "./SharedUI";
 import { stageSoft } from "../theme";
 import { createPortal } from "react-dom";
-import { allTurbines, monthOf, swapNeedKeys, placeNeedKey, TURB_CFGS, cfgById, machinesOf, proposeAlloc, SAV_STATUTS, needsExport, refsOf, buildNeeds, assignOps, unassignOps, installOps, allocOps, unallocOps, stockTiles, injInfo, maxBouches, autoFill, roueConflict, prodState, workDate, pjOfAffaire, closedNeeds } from "../turbineNeeds";
+import { monthOf, swapNeedKeys, placeNeedKey, TURB_CFGS, cfgById, machinesOf, proposeAlloc, SAV_STATUTS, needsExport, refsOf, buildNeeds, assignOps, unassignOps, installOps, allocOps, unallocOps, stockTiles, injInfo, maxBouches, autoFill, roueConflict, prodState, workDate, pjOfAffaire, closedNeeds } from "../turbineNeeds";
 import { getPjMeta, CountryFlag } from "../pjMeta";
 import { crSnapshot, crHtml, crWeekKey, CR_KEEP } from "../turbineCr";
 import { askConfirm } from "../confirm";
@@ -485,7 +485,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
           </>; })()}
         <p style={{ fontSize: 12, color: T.ink500, padding: "10px 12px 14px", margin: 0, lineHeight: 1.45 }}>{picked ? "Pièce choisie : touchez un logement (Échap pour annuler)." : "Glissez une pièce sur un logement en pointillé, ou touchez-la puis touchez le logement. Une turbine sans roue s'alloue aussi : la roue reste à poser."}</p>
       </aside>
-      <section aria-label="Besoins ORC et SAV" style={{ overflowY: "auto", position: "relative" }}>
+      <section aria-label="Besoins Prod et SAV" style={{ overflowY: "auto", position: "relative" }}>
         <div ref={barRef} className="enogia-nd-glass e-tb" style={{ position: "sticky", top: 0, zIndex: 3, display: "flex", alignItems: "center", gap: "6px 12px", flexWrap: "wrap", padding: "8px 12px", boxShadow: "0 1px 0 " + T.line }}>
           <Segmented label="Turbine" options={[["all", "Toutes"], ["100", "100 kW"], ["20", "20 kW"]]} value={needG} onChange={pickNeedG} />
           <Segmented label="Type de besoin" options={[["all", "Tout", needs.length], ["pj", "ORC", nOrc], ["sav", "SAV", nSav]].map(([k, l, c]) => [k, <>{l} <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{c}</span></>])} value={kind} onChange={setKind} />
@@ -582,67 +582,26 @@ export function importPlan(parsed, doc, gamme) {
   });
   return plan;
 }
-function ImportDialog({ doc, api, onClose }) {
-  const [plan, setPlan] = useState(null), [params, setParams] = useState(null), [useParams, setUseParams] = useState(false), [gamme, setGamme] = useState("100"), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [done, setDone] = useState(null), [raw, setRaw] = useState(null);
-  useEffect(() => { const k = e => { if (e.key === "Escape" && !busy) onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose, busy]);
-  useEffect(() => { if (raw) setPlan(importPlan(raw, doc, gamme)); }, [raw, doc, gamme]);
-  const pick = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; const fr = new FileReader(); fr.onload = () => { try { const p = parseProdJson(String(fr.result)); setRaw(p); setParams(p.params); setErr(""); } catch (x) { setRaw(null); setPlan(null); setErr("Fichier illisible : " + x.message); } }; fr.readAsText(f); };
-  const go = async () => {
-    setBusy(true); let n = 0, ko = 0;
-    for (const it of plan.filter(x => !x.dup)) { const ok = await api.put(it.c, it.id, it.data); if (ok) n++; else ko++; }
-    if (useParams && params) { const ok = await api.setParams(gamme === "20" ? { ...((doc && doc.params) || {}), r20: params } : { ...params, ...(((doc && doc.params) || {}).r20 ? { r20: doc.params.r20 } : {}) }); if (!ok) ko++; }
-    setBusy(false); setDone({ n, ko });
-  };
-  const btn = p => themeBtn(p ? "pri" : "sec", "md"); // v292 : bouton commun
-  const count = (c, dup) => (plan || []).filter(x => x.c === c && x.dup === dup).length;
-  const LBL = { turbines: "Turbines", arbres: "Arbres", pieces: "Pièces", roues: "Roues", injecteurs: "Injecteurs" };
-  return (<div onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label="Importer des données de production" style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(560px,100%)", padding: "16px 18px", fontFamily: T.font }}>
-      <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Importer des données (JSON)</div>
-      <div style={{ fontSize: FZ.xs, color: T.ink500, margin: "4px 0 12px", lineHeight: 1.5 }}>Fichier exporté de l'outil Claude de Jérémie. Seuls les éléments nouveaux sont ajoutés : rien de ce qui existe déjà n'est modifié ni supprimé. Vous voyez le détail avant d'importer.</div>
-      {!done && <>
-        <input type="file" accept=".json,application/json" onChange={pick} aria-label="Fichier JSON" style={{ fontSize: FZ.sm }} />
-        {err && <div role="alert" style={{ color: T.red600, fontWeight: 600, fontSize: FZ.sm, marginTop: 10 }}>{err}</div>}
-        {plan && <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-          <label style={{ fontSize: FZ.sm, color: T.ink700, display: "flex", gap: 8, alignItems: "center" }}>Gamme des éléments sans gamme
-            <select value={gamme} onChange={e => setGamme(e.target.value)} style={{ minHeight: 30, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900 }}><option value="100">100 kW</option><option value="20">20 kW</option></select></label>
-          <table style={{ borderCollapse: "collapse", fontSize: FZ.sm, fontVariantNumeric: "tabular-nums" }}><tbody>
-            {COLLS.map(c => <tr key={c}><td style={{ padding: "3px 12px 3px 0", color: T.ink700 }}>{LBL[c]}</td><td style={{ padding: "3px 12px", fontWeight: 600 }}>{count(c, false)} à ajouter</td><td style={{ padding: "3px 0", color: T.ink500 }}>{count(c, true) ? count(c, true) + " déjà présent" + (count(c, true) > 1 ? "s" : "") + ", ignoré" + (count(c, true) > 1 ? "s" : "") : ""}</td></tr>)}
-          </tbody></table>
-          {params && <label style={{ fontSize: FZ.sm, color: T.ink700, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={useParams} onChange={e => setUseParams(e.target.checked)} />Reprendre aussi ses durées et noms d'étapes (remplace ceux de la gamme {gamme} kW)</label>}
-        </div>}
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
-          <button type="button" style={btn(false)} disabled={busy} onClick={onClose}>Annuler</button>
-          <button type="button" style={btn(true)} disabled={busy || !plan || !plan.some(x => !x.dup)} onClick={go}>{busy ? "Import…" : "Importer " + (plan ? plan.filter(x => !x.dup).length : 0) + " élément" + (plan && plan.filter(x => !x.dup).length > 1 ? "s" : "")}</button>
-        </div>
-      </>}
-      {done && <div><div style={{ fontSize: FZ.sm, fontWeight: 600, color: done.ko ? T.red600 : T.emerald600 }}>{done.n} élément{done.n > 1 ? "s" : ""} importé{done.n > 1 ? "s" : ""}{done.ko ? " · " + done.ko + " en erreur" : ""}.</div><div style={{ textAlign: "right", marginTop: 12 }}><button type="button" style={btn(true)} onClick={onClose}>Fermer</button></div></div>}
-    </div>
-  </div>);
-}
 
-const TABS = [["prod", "Production"], ["orc", "Besoins ORC et SAV"]]; // identifiants gardés (clé enogia_turbines_tab)
+const TABS = [["prod", "Production"], ["orc", "Besoins Prod et SAV"]]; // v540 : « Besoins Prod et SAV » ; // identifiants gardés (clé enogia_turbines_tab)
 export function TurbinesHub({ doc, api, rows, canEdit, owner, savePjMeta, tab: tabP, onTab, allowTabs, authorName, savDoc }) {
   const [tab0, setTab0] = useState(() => { try { const v = localStorage.getItem("enogia_turbines_tab"); return TABS.some(t => t[0] === v) ? v : "prod"; } catch (e) { return "prod"; } });
   const tab = tabP || tab0, setTab = onTab || setTab0; // v307 : sous-page choisie aussi depuis le menu (App)
   useEffect(() => { try { localStorage.setItem("enogia_turbines_tab", tab); } catch (e) { /* stockage indisponible */ } }, [tab]);
-  const [imp, setImp] = useState(false);
   const pjs = useMemo(() => (rows || []).filter(r => r && r.pj && r.etat !== "SHIPPED" && r.etat !== "SLOT_LIBRE").map(r => r.pj + (getPjMeta(r.pj, r).nomProjet ? " - " + getPjMeta(r.pj, r).nomProjet : "")), [rows]);
   const top = useRef(null);
   // v300 (demandé : « changer le design pour passer de la page Production à la page Besoins ») : deux grands boutons avec leurs chiffres
-  const counts = useMemo(() => { const tb = allTurbines(doc).filter(x => !x.livree && !x.besoin), { needs } = buildNeeds(doc, rows, r => getPjMeta(r.pj, r)), sl = needs.flatMap(n => n.slots.filter(x => !x.extra));
+  // v540 (demandé : « la somme des turbines prêtes, 100 kW et 20 kW, sauf si elles sont déjà allouées ») : prêtes = turbines libres (ni besoin ni affaire) disponibles
+  const counts = useMemo(() => { const { needs, free } = buildNeeds(doc, rows, r => getPjMeta(r.pj, r)), tb = free.filter(x => !x.livree), sl = needs.flatMap(n => n.slots.filter(x => !x.extra));
     return { fab: tb.filter(x => !x.dispo).length, ready: tb.filter(x => x.dispo).length, todo: sl.filter(x => !x.t).length, late: sl.filter(x => !x.installee && x.ecart != null && x.ecart < 0).length }; }, [doc, rows]);
   return (<div ref={top}>
     {/* v307 (même sélecteur sur toutes les pages) : remplace les deux grands boutons de la V300 ; les chiffres passent en pastilles */}
     {/* v385 (demandé : « il manque le titre sur l'espace Turbines ») : titre, sous-pages, chiffres et import dans la barre du haut */}
     <PageHead title="Turbines" accent={stageSoft().tests.solid} sub="Production des turbines et besoins des ORC et du SAV" right={<>
-      <PlanSwitch label="Turbines" value={tab} onGo={setTab} tools={[]} views={[{ id: "prod", l: "Production", badge: counts.ready ? counts.ready + " prêtes" : null },
-        { id: "orc", l: "Besoins ORC et SAV", badge: counts.todo ? counts.todo + " à attribuer" : null, badgeBad: counts.late > 0 }].filter(v => !allowTabs || allowTabs.includes(v.id))} />
+      <PlanSwitch label="Turbines" value={tab} onGo={setTab} tools={[]} views={[{ id: "prod", l: "Production", badge: counts.ready || null, badgeDot: "info", badgeTitle: counts.ready + " turbine" + (counts.ready > 1 ? "s" : "") + " prête" + (counts.ready > 1 ? "s" : "") + ", libre" + (counts.ready > 1 ? "s" : "") + " (100 et 20 kW)" },
+        { id: "orc", l: "Besoins Prod et SAV", badge: counts.todo || null, badgeDot: "bad", badgeTitle: counts.todo + " turbine" + (counts.todo > 1 ? "s" : "") + " à attribuer" }].filter(v => !allowTabs || allowTabs.includes(v.id))} />
       <span style={{ fontSize: 12, color: T.ink500 }}>{tab === "prod" ? counts.fab + " en fabrication · " + counts.ready + " prêtes, libres" : counts.todo + " à attribuer" + (counts.late ? " · " + counts.late + " en retard" : "")}</span>
-      {/* v268 (demandé : « mettre à disposition le bouton importer à Jérémie ») : toute personne qui peut modifier la production (propriétaire + liste d’accès) */}
-      {canEdit && tab === "prod" && <button type="button" onClick={() => setImp(true)} style={themeBtn("sec", "sm")}>Importer des données (JSON)</button>}
     </>} />
     {tab === "prod" ? <PageHeadOff.Provider value={true}><ProdTurbines doc={doc} api={api} canEdit={canEdit} owner={owner} pjs={pjs} /></PageHeadOff.Provider> : <NeedsView doc={doc} api={api} rows={rows} canEdit={canEdit} savePjMeta={savePjMeta} authorName={authorName} savDoc={savDoc} />}
-    {imp && <ImportDialog doc={doc} api={api} onClose={() => setImp(false)} />}
   </div>);
 }

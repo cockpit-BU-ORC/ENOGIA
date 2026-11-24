@@ -1660,4 +1660,7 @@ export const RELEASE_CATALOG = [
   { v: "539", t: "Widgets : carte en visite des régions, transports dessinés et animés, arrivée en cascade", items: [
     ["Accueil", "Carte en visite des régions, transports dessinés et animés, widgets en cascade."],
   ] },
+  { v: "540", t: "Turbines en pastilles, pôles et tri des personnes, Finance, une vidéo par rôle", items: [
+    ["Turbines", "Pastilles prêtes / à attribuer, « Besoins Prod et SAV », import JSON retiré ; pôles et tri des personnes ; Finance ; vidéo par rôle ; résumé du matin retiré."],
+  ] },
 ];

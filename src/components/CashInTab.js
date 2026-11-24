@@ -2,7 +2,7 @@
 // affichée dans un cadre ; ce composant fait le pont avec Firestore (planning/cashin) et fournit les couleurs du site.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { onSnapshot, setDoc } from "firebase/firestore";
-import { T, FZ, R, btn as themeBtn } from "../theme";
+import { T, FZ, R, btn as themeBtn, stageSoft } from "../theme";
 import { CashLinksDialog } from "./CashLinks";
 import { PlannedDialog } from "./CashInPlanned";
 import { todayISO, anchorShifts } from "../cashinLink";
@@ -10,7 +10,7 @@ import { applyEdit } from "../cashinModel";
 import { CashAnchorsDialog } from "./CashAnchors";
 import { CashInEncaissements } from "./CashInEncaissements";
 import { CashInWeekly } from "./CashInWeekly";
-import { Segmented } from "./SharedUI";
+import { Segmented, PageHead } from "./SharedUI";
 import { useCashin } from "../useCashin";
 import { CASHIN_DOC_REF, CASHIN_PAGE_VERSION, CASHIN_MAX_BYTES, cashinTheme, validateCashin, CASHIN_PRODUIT_REF, produitItems } from "../cashinData";
 
@@ -20,7 +20,8 @@ export function CashInTab({ authorName, focus, planRows, sub = "table", onSub, c
   // v257 (demandé : « enlever le Cash in du site ») : le format artefact est le seul Cash in.
   // v369 : sous-page « Encaissements » (saisie des paiements reçus par le DAF) à côté du tableau complet
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    {onSub && <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><Segmented label="Vue du Cash in" value={sub} onChange={onSub} options={[["table", "Tableau complet"], ["enc", "Encaissements"], ...(canWeekly ? [["lundi", "Fiche du lundi"]] : [])]} /></div>}
+    {/* v540 (demandé : « changer le nom à l'intérieur de la page pour avoir le même nom », « supprimer le titre dans le tableau ») : le titre de la page = Finance, comme le menu */}
+    <PageHead title="Finance" accent={stageSoft().finProd.solid} sub="Cash in des projets : jalons, encaissements, fiche du lundi" right={onSub ? <Segmented label="Vue de la finance" value={sub} onChange={onSub} options={[["table", "Tableau complet"], ["enc", "Encaissements"], ...(canWeekly ? [["lundi", "Fiche du lundi"]] : [])]} /> : null} />
     {sub === "lundi" && canWeekly ? <CashInWeekly me={me} canEdit={canWeekly} appUrl={window.location.origin + window.location.pathname + "?p=cashin"} /> : sub === "enc" ? <CashInEncaissements authorName={authorName} canEdit={canEdit} /> : <CashInLegacy authorName={authorName} focus={focus} planRows={planRows} />}
   </div>);
 }
@@ -136,6 +137,6 @@ function CashInLegacy({ authorName, focus, planRows }) {
     {ancOpen && <CashAnchorsDialog planRows={planRows} authorName={authorName} onClose={() => setAncOpen(false)} />}
     {linksOpen && <CashLinksDialog onClose={() => setLinksOpen(false)} authorName={authorName}/>}
     {planOpen && <PlannedDialog rows={(latest.current.data && latest.current.data.rows) || []} labels={(latest.current.data && latest.current.data.labels) || {}} today={todayISO()} onClose={() => setPlanOpen(false)} onOpenRow={id => { const r = ((latest.current.data && latest.current.data.rows) || []).find(x => x.id === id); setPlanOpen(false); if (r) post({ type: "goto", pj: r.pj }); }} />}
-    <iframe ref={frameRef} title="Cash in PJ" src={base} style={{ width: "100%", height: "calc(100dvh - 210px)", minHeight: 560, border: "1px solid " + T.line, borderRadius: 12, background: T.surface }}/>
+    <iframe ref={frameRef} title="Finance · tableau complet" src={base} style={{ width: "100%", height: "calc(100dvh - 210px)", minHeight: 560, border: "1px solid " + T.line, borderRadius: 12, background: T.surface }}/>
   </div>);
 }

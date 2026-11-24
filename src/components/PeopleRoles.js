@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { T, FZ } from "../theme";
 import { PjPlate, chipStyle } from "./SharedUI";
 import { useMentions } from "../mentionContext";
-import { RAI_POLES } from "../raiPoles";
+import { RAI_POLES, poleName } from "../raiPoles";
 import { ROLES as ROLES0, ROLE_BLOCKS, profileOf, setProfile, chefNames, pjsOfProfile, removePerson, parsePeopleList } from "../profiles";
 import { nameFromEmail } from "../mentions";
 import { askConfirm } from "../confirm";
@@ -23,6 +23,7 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
   const chefs = useMemo(() => chefNames(rows), [rows]);
   const [q, setQ] = useState(""), [newEmail, setNewEmail] = useState(""), [open, setOpen] = useState(null), [err, setErr] = useState("");
   const [bulk, setBulk] = useState(null), [bulkMsg, setBulkMsg] = useState(""), [showRemoved, setShowRemoved] = useState(false);
+  const [sortBy, setSortBy] = useState("nom"); // v540 (demandé : « classer les rôles par ordre alphabétique ») : tri par nom, rôle ou pôle
   const [rf, setRf] = useState("*"); // v283 : filtre par rôle (« * » = toutes, « » = automatique)
   const removed = useMemo(() => Object.values((profiles && profiles.byEmail) || {}).filter(p => p && p.email && p.removed).sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, "fr")), [profiles]);
   const people = useMemo(() => {
@@ -31,7 +32,11 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
     Object.values((profiles && profiles.byEmail) || {}).forEach(p => { if (p && p.email && !p.removed && !m.has(lc(p.email))) m.set(lc(p.email), { email: lc(p.email), name: p.name || nameFromEmail(p.email) }); });
     return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
   }, [ctx.options, profiles]);
-  const shown = people.filter(p => (!q.trim() || (p.name + " " + p.email).toLowerCase().includes(q.trim().toLowerCase())) && (rf === "*" || (profileOf(profiles, p.email).role || "") === rf));
+  const roleLabel = id => ((ROLES.find(x => x[0] === id) || [0, "Automatique"])[1]);
+  const shown = people.filter(p => (!q.trim() || (p.name + " " + p.email).toLowerCase().includes(q.trim().toLowerCase())) && (rf === "*" || (profileOf(profiles, p.email).role || "") === rf))
+    .sort((a, b) => { const pa = profileOf(profiles, a.email), pb = profileOf(profiles, b.email), k = x => (sortBy === "role" ? roleLabel(x.role) : sortBy === "pole" ? poleName(x.pole) || "~" : "");
+      return (sortBy === "nom" ? 0 : k(pa).localeCompare(k(pb), "fr")) || a.name.localeCompare(b.name, "fr"); });
+  const ROLES_AZ = [...ROLES].sort((a, b) => a[1].localeCompare(b[1], "fr"));
   const save = (email, patch) => saveProfiles(setProfile(profiles, email, patch));
   const add = () => {
     const v = lc(newEmail);
@@ -65,6 +70,7 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
           </div>
         </div>}
         {bulkMsg && <span role="status" style={{ fontSize: FZ.xs, color: T.ink700, fontWeight: 500 }}>{bulkMsg}</span>}
+        <div role="group" aria-label="Trier" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ fontSize: FZ.xs, color: T.ink500 }}>Trier par</span>{[["nom", "Nom"], ["role", "Rôle"], ["pole", "Pôle"]].map(([k, l]) => <button key={k} type="button" aria-pressed={sortBy === k} onClick={() => setSortBy(k)} style={{ ...chip(sortBy === k), minHeight: 30 }}>{l}</button>)}</div>
         <div role="group" aria-label="Filtrer par rôle" style={{ display: "flex", gap: 6, flexWrap: "wrap", width: "100%" }}>
           {counts.map(([id, l, n]) => <button key={id || "auto"} type="button" aria-pressed={rf === id} onClick={() => setRf(id)} style={{ ...chip(rf === id), minHeight: 30 }}>{l} <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{n}</span></button>)}
         </div>
@@ -85,9 +91,9 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
             </div>
             <select value={pr.role} onChange={e => save(p.email, { role: e.target.value, name: pr.name || p.name })} aria-label={"Rôle de " + p.name} style={{ ...field(), minWidth: 170 }}>
               <option value="">Automatique</option>
-              {ROLES.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
+              {ROLES_AZ.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
             </select>
-            <select value={pr.pole} onChange={e => save(p.email, { pole: e.target.value, name: pr.name || p.name })} aria-label={"Pôle de " + p.name} title="Pôle : les actions de RAI de ce pôle apparaissent dans ses Demandes" style={{ ...field(), minWidth: 120 }}>
+            <select value={poleName(pr.pole)} onChange={e => save(p.email, { pole: e.target.value, name: pr.name || p.name })} aria-label={"Pôle de " + p.name} title="Pôle : les actions de RAI de ce pôle apparaissent dans ses Demandes" style={{ ...field(), minWidth: 120 }}>
               <option value="">Sans pôle</option>
               {RAI_POLES.map(x => <option key={x} value={x}>{x}</option>)}
             </select>

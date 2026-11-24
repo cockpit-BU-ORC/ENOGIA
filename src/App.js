@@ -4,7 +4,7 @@ import { setResolved as setCommentResolved, peopleOptions, userKey, chefAccount,
 import { profileOf, pjsOfProfile } from "./profiles";
 import { PlanSwitch } from "./components/PlanSwitch";
 import { myAccess, atLeast , rolesOf } from "./access";
-import { TutoVideoModal, tutoActive, tutoSeen, markTutoSeen } from "./components/TutoVideo";
+import { TutoVideoModal, tutoActive, tutoSeen, markTutoSeen, tutoFor } from "./components/TutoVideo";
 import { isEstimatePj } from "./changeDiff";
 import { MentionCtx } from "./mentionContext";
 import { ListViews } from "./components/ListViews"; // v459 : vues de la Liste
@@ -83,7 +83,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-24-v539-widgets-carte-transports-animations";
+const APP_BUILD_VERSION = "2026-11-24-v540-turbines-pastilles-roles-finance-videos";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -692,7 +692,7 @@ export default function App(){
   const arrangeCtx=useMemo(()=>({layouts:(profiles&&profiles.pageLayouts)||{},save:isOwner?savePageLayout:null}),[profiles,isOwner,savePageLayout]);
   const saveHomeLayout=useCallback((role,lay)=>{setProfiles(p=>{const next={...p,homeLayouts:{...((p&&p.homeLayouts)||{}),[role]:lay}};setDoc(PROFILES_DOC_REF(),{homeLayouts:next.homeLayouts,updatedAt:new Date().toISOString(),updatedBy:authorName||""},{merge:true}).catch(e=>{console.error(e);notify("Erreur lors de l'enregistrement de la disposition : "+e.message);});return next;});},[authorName]);
   // v242 : vidéo de présentation (profiles.tutoVideo) — proposée une fois à la connexion ; v243 : revue depuis la cloche (sans compteur) jusqu'à la date de fin
-  const tutoCfg=profiles&&profiles.tutoVideo,tutoOn=tutoActive(tutoCfg);
+  const tutoCfg=tutoFor(profiles,(profileOf(profiles,currentUser&&currentUser.email)||{}).role),tutoOn=tutoActive(tutoCfg); // v540 : une vidéo par rôle
   const [tutoOpen,setTutoOpen]=useState(false);
   // v252 (retour : « la vidéo de la première connexion ne pouvait pas se fermer ») : ouverte d'elle-même, tutoOpen valait déjà false ;
   // « Fermer » ne changeait donc aucun état et la page ne se redessinait pas. tutoClosedId retient la vidéo fermée dans cette session.
@@ -1114,7 +1114,7 @@ export default function App(){
       ...(canSeeTests?[{id:"tests",l:"Tests",icon:"navTests",on:view==="tests",go:()=>{setTestsSub(testsAllowed[0]||"semaine");setView("tests");},
         subs:[["semaine","Par semaine"],["testers","Par testeur"],["catalog","Catalogue"],["checklists","Checklists"]].filter(([id])=>testsAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="tests"&&testsSub===id,go:()=>{setTestsSub(id);setView("tests");}}))}]:[]),
       ...(canProdTurb?[{id:"turbines",l:"Turbines",icon:"navTurbines",on:view==="turbines",go:()=>{setTurbTab(turbAllowed[0]||"prod");setView("turbines");},
-        subs:[["prod","Production"],["orc","Besoins ORC et SAV"]].filter(([id])=>turbAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="turbines"&&turbTab===id,go:()=>{setTurbTab(id);setView("turbines");}}))}]:[]),
+        subs:[["prod","Production"],["orc","Besoins Prod et SAV"]].filter(([id])=>turbAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="turbines"&&turbTab===id,go:()=>{setTurbTab(id);setView("turbines");}}))}]:[]),
       ...(canAchats?[{id:"achats",l:"Achats / Appro",icon:"navAchats",on:view==="achats",go:()=>{setAchTab("projets");setView("achats");},
         subs:[["projets","Projets"],["synthese","Synthèse Appro"],["po","PO"],["fournisseurs","Fournisseurs"],["articles","Articles"],["nomenclatures","Nomenclatures"],["configuration","Configuration"],["reglages","Réglages"]].filter(([id])=>id!=="reglages"||achEdit||isOwner).map(([id,l])=>({id,l,on:view==="achats"&&achTab===id,go:()=>{setAchTab(id);setView("achats");}}))}]:[]),
       ...(canSav&&savAllowed.length?[{id:"sav",l:"SAV / MES",icon:"navSav",on:view==="sav",go:()=>openSav(savAllowed[0]),
@@ -1349,7 +1349,7 @@ export default function App(){
       </React.Fragment>;})}</div>)}
       <button className="enogia-nav-btn e-hov" onClick={()=>setScreenOpen(true)} title="Écran atelier : diaporama plein écran pour un téléviseur" aria-label="Écran atelier" style={{width:navCompact?40:"100%",height:36,borderRadius:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:"transparent",color:NAV.ink,fontFamily:T.font,fontSize:FZ.sm,fontWeight:500,whiteSpace:"nowrap","--e-hov-bg":NAV.hover}}><NavIcon name="screen" size={18}/>{!navCompact&&<span className="enogia-nav-lab">Écran atelier</span>}</button>
       <div style={{display:"flex",justifyContent:navCompact?"center":"flex-start"}}><ThemePicker withLabel={!navCompact} hoverBg={NAV.hover} ink={NAV.industrial?NAV.ink:undefined} darkMode={darkMode} darkPref={darkPref} onDarkMode={setDarkMode} themeId={themeId} onPick={setThemeId} density={density} onDensity={setDensityState} presentation={presentation} onPresentation={setPresentation}/></div>
-      <button type="button" className="enogia-nav-toggle" onClick={()=>{setNavPin(!navPin);setNavPeek(false);}} aria-pressed={navPin} title={navPin?"Masquer le menu au bord gauche":"Garder le menu ouvert"} style={{width:navCompact?40:"100%",alignSelf:navCompact?"center":undefined,minHeight:32,marginTop:4,border:"1px solid "+(navPin?NAV.mark==="currentColor"?T.accent:NAV.mark:(NAV.industrial?"rgba(255,255,255,.18)":T.line)),background:navPin?(NAV.industrial?"rgba(244,211,94,.14)":T.accentSoft):(NAV.industrial?"transparent":T.card),borderRadius:8,display:"flex",justifyContent:"center",alignItems:"center",gap:8,color:navPin?NAV.inkOn:NAV.ink,cursor:"pointer",fontFamily:T.font,fontSize:FZ.xs,fontWeight:500}}><NavIcon name="pin" size={14}/>{navCompact?<span className="enogia-sr">Détacher le menu</span>:navPin?"Détacher le menu":"Épingler le menu"}</button>
+      <button type="button" className="enogia-nav-toggle" onClick={()=>{setNavPin(!navPin);setNavPeek(false);}} aria-pressed={navPin} title={navPin?"Détacher le menu (il se masque au bord gauche)":"Épingler le menu (le garder ouvert)"} style={{width:36,alignSelf:navCompact?"center":"flex-start",minHeight:32,marginTop:4,border:"1px solid "+(navPin?NAV.mark==="currentColor"?T.accent:NAV.mark:(NAV.industrial?"rgba(255,255,255,.18)":T.line)),background:navPin?(NAV.industrial?"rgba(244,211,94,.14)":T.accentSoft):(NAV.industrial?"transparent":T.card),borderRadius:8,display:"flex",justifyContent:"center",alignItems:"center",gap:8,color:navPin?NAV.inkOn:NAV.ink,cursor:"pointer",fontFamily:T.font,fontSize:FZ.xs,fontWeight:500}}><NavIcon name="pin" size={16}/><span className="enogia-sr">{navPin?"Détacher le menu":"Épingler le menu"}</span></button>
     </nav>
     </div>
     {navPal&&<ManagerPalette groups={navGroups} data={palettePjs} activeKey={view+":"} storageKey="enogia_nav_recent" onGo={f=>f()} onOpenPj={pj=>setCalSel(pj)} onClose={()=>setNavPal(false)}/>}

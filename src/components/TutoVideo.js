@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { glassPanel, T, FZ } from "../theme";
 import { NavIcon } from "./SharedUI";
+import { ROLES } from "../profiles";
 
 // v242 (demandé : « intégrer cette vidéo à l'ouverture des prochaines connexions et la laisser disponible pendant 1 semaine ») :
 // vidéo de présentation réglée par le propriétaire (planning/profiles.tutoVideo = { id, url, until, title }).
@@ -9,6 +10,9 @@ import { NavIcon } from "./SharedUI";
 // La vidéo n'est pas dans le dépôt (public) : lien Google Drive (partagé avec ENOGIA), YouTube non répertorié ou fichier .mp4.
 const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 export const tutoActive = (cfg, today = iso(new Date())) => !!(cfg && cfg.url && cfg.until && today <= cfg.until);
+// v540 (demandé : « plusieurs vidéos proposées au démarrage suivant les rôles, 1 vidéo par rôle ») : profiles.tutoVideos[rôle] ; à défaut,
+// la vidéo pour tout le monde (profiles.tutoVideo). Rôle = celui de Personnes et rôles, « autre » s'il n'est pas réglé.
+export const tutoFor = (profiles, role) => { const p = profiles || {}, r = (p.tutoVideos || {})[role || "autre"]; return tutoActive(r) ? r : p.tutoVideo; };
 const seenKey = (cfg, email) => "enogia_tuto_seen_" + ((cfg && cfg.id) || "") + "_" + String(email || "").toLowerCase();
 export const tutoSeen = (cfg, email) => { try { return !!localStorage.getItem(seenKey(cfg, email)); } catch (e) { return true; } };
 export const markTutoSeen = (cfg, email) => { try { localStorage.setItem(seenKey(cfg, email), new Date().toISOString()); } catch (e) { /* stockage indisponible */ } };
@@ -54,21 +58,30 @@ export function TutoVideoButton({ onOpen }) {
 }
 
 // Manager › Réglages › Nouveautés (propriétaire) : lien, date de fin, titre ; « Publier » change l'identifiant → elle se rouvre pour tous
+const ROLES_AZ = [...ROLES].sort((a, b) => a[1].localeCompare(b[1], "fr"));
 export function TutoVideoSettings({ profiles, saveProfiles }) {
-  const cur = (profiles && profiles.tutoVideo) || {};
+  const [target, setTarget] = useState("*"), byRole = (profiles && profiles.tutoVideos) || {};
+  const cur = (target === "*" ? profiles && profiles.tutoVideo : byRole[target]) || {};
   const week = iso(new Date(Date.now() + 7 * 864e5));
   const [url, setUrl] = useState(cur.url || ""), [until, setUntil] = useState(cur.until || week), [title, setTitle] = useState(cur.title || "Le tour du Cockpit en vidéo"), [msg, setMsg] = useState("");
+  const pick = t => { const c = (t === "*" ? profiles && profiles.tutoVideo : byRole[t]) || {}; setTarget(t); setUrl(c.url || ""); setUntil(c.until || week); setTitle(c.title || "Le tour du Cockpit en vidéo"); setMsg(""); };
+  const put = (next, v) => { if (target === "*") { if (v) next.tutoVideo = v; else delete next.tutoVideo; return next; } const m = { ...byRole }; if (v) m[target] = v; else delete m[target]; next.tutoVideos = m; return next; };
   const field = { padding: "6px 10px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, minHeight: 32, boxSizing: "border-box" };
   const save = async fresh => {
     if (!videoEmbed(url)) { setMsg("Collez d'abord le lien de la vidéo."); return; }
-    const next = { ...(profiles || {}), tutoVideo: { id: fresh || !cur.id ? "v" + Date.now().toString(36) : cur.id, url: url.trim(), until, title: title.trim() } };
+    const next = put({ ...(profiles || {}) }, { id: fresh || !cur.id ? "v" + Date.now().toString(36) : cur.id, url: url.trim(), until, title: title.trim() });
     const ok = await saveProfiles(next); setMsg(ok === false ? "L'enregistrement a échoué." : fresh ? "Publiée : elle s'ouvrira à la prochaine connexion de chacun, jusqu'au " + fmt(until) + "." : "Enregistré.");
   };
-  const stop = async () => { const next = { ...(profiles || {}) }; delete next.tutoVideo; const ok = await saveProfiles(next); setMsg(ok === false ? "L'enregistrement a échoué." : "Vidéo retirée."); setUrl(""); };
+  const stop = async () => { const next = put({ ...(profiles || {}) }, null); const ok = await saveProfiles(next); setMsg(ok === false ? "L'enregistrement a échoué." : "Vidéo retirée."); setUrl(""); };
   const on = tutoActive(cur);
   return (<div style={{ background: T.card, borderRadius: 12, padding: 16, border: "1px solid " + T.line, marginBottom: 12 }}>
-    <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.md, color: T.ink900, marginBottom: 4 }}>Vidéo de présentation</div>
-    <div style={{ fontSize: FZ.sm, color: T.ink500, lineHeight: 1.5, marginBottom: 12 }}>Proposée une seule fois à chaque personne à sa prochaine connexion, puis disponible dans la cloche (sans compter comme une notification) jusqu'à la date de fin. Lien Google Drive (partagé avec ENOGIA), YouTube non répertorié ou fichier .mp4 : la vidéo contient de vraies données, elle ne doit pas être publique.{on ? " En ce moment : en ligne jusqu'au " + fmt(cur.until) + "." : ""}</div>
+    <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.md, color: T.ink900, marginBottom: 4 }}>Vidéos de présentation</div>
+    <div role="group" aria-label="Vidéo pour" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+      {[["*", "Tout le monde"], ...ROLES_AZ].map(([id, l]) => { const v = id === "*" ? profiles && profiles.tutoVideo : byRole[id], live = tutoActive(v);
+        return <button key={id} type="button" aria-pressed={target === id} onClick={() => pick(id)} title={live ? "Vidéo en ligne jusqu'au " + fmt(v.until) : "Pas de vidéo"} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 30, padding: "0 10px", borderRadius: 999, border: "1px solid " + (target === id ? T.navy900 : T.line), background: target === id ? T.navy900 : T.card, color: target === id ? T.onFill : T.ink900, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>
+          {live && <NavIcon name="play" size={12} />}{l}</button>; })}
+    </div>
+    <div style={{ fontSize: FZ.sm, color: T.ink500, lineHeight: 1.5, marginBottom: 12 }}>Une vidéo par rôle (celui de Personnes et rôles) ; sans vidéo pour son rôle, chacun voit celle de « Tout le monde ». Proposée une seule fois à chaque personne à sa prochaine connexion, puis disponible dans la cloche (sans compter comme une notification) jusqu'à la date de fin. Lien Google Drive (partagé avec ENOGIA), YouTube non répertorié ou fichier .mp4 : la vidéo contient de vraies données, elle ne doit pas être publique.{on ? " En ce moment : en ligne jusqu'au " + fmt(cur.until) + "." : ""}</div>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
       <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: FZ.xs, fontWeight: 500, color: T.ink500, flex: "2 1 320px" }}>Lien de la vidéo<input value={url} onChange={e => { setUrl(e.target.value); setMsg(""); }} placeholder="https://drive.google.com/file/d/…/view" style={field} /></label>
       <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: FZ.xs, fontWeight: 500, color: T.ink500, flex: "1 1 200px" }}>Titre<input value={title} onChange={e => setTitle(e.target.value)} style={field} /></label>

@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- les notes de version (Nouveautés) restent courtes : 1 à 3 phrases utiles à l'utilisateur, le détail va dans DEPLOIEMENT.md ; Gabriel choisit ce qui est publié. (V540)
 - tout texte d'un PowerPoint passe par safeDeck (cleanText) ; la liste de colisage n'est modifiée que par le CdP ORC du PJ (ou le propriétaire) et s'exporte au format de la checklist interne départ, sans signatures. (V535)
 - un projet multi-ORC fait un seul point de la semaine (groupOf, savePjMetaMulti) ; un élément qui vise une machine porte scope = son PJ ; la page 1 du rapport CdP se calcule par weekReport, comme l'onglet Point. (V534)
 - une semaine de fiche projet s'enregistre dans weeks[AAAA-SS] (jamais écrasée par une autre semaine) ; une date annoncée d'un livrable produit ne s'efface pas : elle s'ajoute à hist avec un commentaire. (V529)
@@ -123,12 +124,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V540** : **turbines** en pastilles (prêtes bleu / à attribuer rouge, « Besoins Prod et SAV », sans import JSON), **pôles** et tri des personnes, Finance sans double titre, **une vidéo par rôle** (`tutoFor`), résumé du matin retiré.
 - **V539** : **widgets** — carte en visite automatique des régions, transports dessinés et animés (`Vehicle`, `TrackSteps`), arrivée des widgets en cascade.
 - **V538** : **fiche d'un PJ selon le rôle** (`ctx.myRole` : CdP ORC « À traiter » + voyants ; EPC et autres « Où en est la machine » ; atelier jours de production), détail repliable.
 - **V537** : **Gantt A** (couloirs de 52 px, plaque + départ + écart, étape dans la barre, initial en pointillé, zoom Trimestre / Semestre / Année) ; **calendrier du mois** en barres continues par PJ.
 - **V536** : fiche projet — **rail des jalons** (`Rail`) à la place de la frise, **Historique** en fil des semaines (lecture seule, retards à droite), modification des blocs sur place, fenêtre de la semaine en deux colonnes.
 - **V535** : rapport CdP avec **aperçu** et textes nettoyés (`safeDeck`) ; bannière « Remplir la semaine » et fenêtre pleine hauteur ; Historique sans formulaires ; **liste de colisage** du CdP ORC en Excel (`ColisageDialog`), Bilan retiré ; **documents pré-MES / MES** dans le passeport (`MesDocs`) ; 4 maquettes en attente.
-- **V534** : **fiche projet multi-ORC** (point commun, `scope` par élément, `pointSolo`), onglets Point / Historique / Fiche projet (lecture + « Modifier »), **page 1 du rapport CdP** = le point (`weekSlide`, annexes à cocher) ; **CR turbines** de la semaine (`turbineCr.js`, photos `crSnaps`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

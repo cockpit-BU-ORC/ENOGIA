@@ -23,7 +23,7 @@ export const ACCESS_PAGES = [
   { id: "tests", g: "Opérations", l: "Tests", d: "bancs, testeurs, fiches", adm: "affecter les testeurs, catalogue, checklists",
     subs: [["semaine", "Par semaine"], ["testers", "Par testeur"], ["catalog", "Catalogue"], ["checklists", "Checklists"]] },
   { id: "turbines", g: "Opérations", l: "Turbines", d: "production et besoins", adm: "import de données, gammes et durées",
-    subs: [["prod", "Production"], ["orc", "Besoins ORC et SAV"]] },
+    subs: [["prod", "Production"], ["orc", "Besoins Prod et SAV"]] },
   { id: "achats", g: "Opérations", l: "Achats / Appro", d: "projets, PO, fournisseurs", adm: "réglages, synchronisation Odoo" },
   { id: "sav", g: "Opérations", l: "SAV / MES", d: "tickets, interventions, planning des équipes, parc ; en lecture : demander une intervention", adm: "techniciens de l'équipe, suppressions",
     subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"]] },

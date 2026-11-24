@@ -4575,3 +4575,17 @@ Demandé : « Toutes, reco incluse » (maquette `v535-widgets.html`).
 - Règle des animations continues élargie (CLAUDE.md, V522 → V539).
 - Aucune clé `localStorage`.
 - Fichiers : src/components/PjWorldMap.js, src/components/RoleHome.js, src/styles.css.
+
+## V540 — Turbines en pastilles, pôles et tri des personnes, Finance, une vidéo par rôle
+
+Demandé : retours du 24/11 (TURBINES, PANEL GAUCHE, ACCÈS et RÔLES, FINANCE, RÉGLAGES).
+
+- `TurbinesHub.js` : onglet « Besoins Prod et SAV » ; compte des prêtes = turbines libres de `buildNeeds` (`free`, disponibles, non livrées) ; pastilles rondes (`badgeDot` info / bad) ; bouton et fenêtre « Importer des données (JSON) » retirés. `PlanSwitch.js` : `badgeDot`, `badgeTitle`. Menu (`access.js`, `App.js`) renommé.
+- Menu : l'épingle n'est plus qu'une icône (36 px, texte en infobulle et pour les lecteurs d'écran).
+- `raiPoles.js` : nouveaux pôles + `POLE_ALIAS` / `poleName` (anciens pôles relus sous leur nouveau nom) ; `PeopleRoles.js` : tri Nom / Rôle / Pôle, rôles en ordre alphabétique.
+- Finance : `PageHead` « Finance » (même nom que le menu), plus de titre dans le tableau (`public/cashin.html`, `CASHIN_PAGE_VERSION` 540).
+- `TutoVideo.js` : `profiles.tutoVideos[rôle]` + `tutoFor` (repli sur la vidéo « Tout le monde ») ; réglage par rôle dans Réglages › Nouveautés.
+- `DigestPanel.js` : réglage du résumé du matin retiré ; s'il est encore actif, un seul bouton « Arrêter l'envoi ». La fonction serveur reste déployée tant que vous ne la retirez pas.
+- Maquettes (non versionnées) : `v540-menu.html`, `v540-passeport.html`, `v540-objectifs-atelier.html`, `v540-cotech.html`.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/TurbinesHub.js, src/components/PlanSwitch.js, src/access.js, src/App.js, src/needsView.test.js, src/raiPoles.js, src/components/PeopleRoles.js, src/components/CashInTab.js, public/cashin.html, src/cashinData.js, src/components/TutoVideo.js, src/components/DigestPanel.js, src/components/ManagerPanel.js.
