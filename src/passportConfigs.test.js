@@ -1,0 +1,29 @@
+import { configColumns, configRows, distribution } from "./passportConfigs";
+
+describe("Configurations des PJ (v547)", () => {
+  const doc = {
+    standards: { "180MT": { roue: "R-MT11", injecteur: "INJ-7" } },
+    components: [{ id: "ech", label: "Échangeur", refs: { "180MT": "Alfa" } }, { id: "po", label: "Achat", kind: "achat" }],
+    launch: {
+      PJ1: { elec: { tension: "400 V" }, inj: { roue: "R-MT11", injecteur: "INJ-7", plugs: [true, true] }, comps: { ech: "Alfa 12" } },
+      PJ2: { elec: { tension: "415 V" }, inj: { roue: "R-MT9" }, comps: { ech: "Kelvion" } },
+    },
+  };
+  const rows = [{ pj: "PJ1", gamme: "180MTV3", etat: "MONTAGE" }, { pj: "PJ2", gamme: "180MTV3", etat: "TESTS" }, { pj: "PJ3", gamme: "180MTV3", etat: "NOT ORDERED" }, { pj: "S", etat: "SLOT_LIBRE" }];
+  test("colonnes : électrique, turbine, composants (hors achats), logiciel", () => {
+    const ks = configColumns(doc).map(c => c.k);
+    expect(ks).toContain("e_tension"); expect(ks).toContain("c_ech"); expect(ks).not.toContain("c_po");
+  });
+  test("écarts à la référence de la gamme", () => {
+    const L = configRows(rows, doc);
+    expect(L.map(x => x.r.pj)).toEqual(["PJ1", "PJ2", "PJ3"]);
+    expect(L[0].offs).toBe(0);
+    expect(L[1].cells.roue.off).toBe(false); expect(L[1].cells.c_ech.off).toBe(true); expect(L[1].offs).toBe(1); // pas de référence turbine par gamme (V415)
+    expect(L[0].cells.plugs.v).toBe("2 / 8");
+    expect(L[2].filled).toBe(0);
+  });
+  test("répartition", () => {
+    const d = distribution(configRows(rows, doc), "e_tension");
+    expect(d.values).toEqual([["400 V", 1], ["415 V", 1]]); expect(d.empty).toBe(1);
+  });
+});

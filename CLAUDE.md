@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (445 tests / 79 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (448 tests / 80 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -126,12 +126,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V547** : **Passeport › Configurations** (`passportConfigs.js`, `PassportConfigs`) — tous les PJ, colonnes par famille, écarts à la gamme, répartition, export Excel.
 - **V546** : chiffre rouge animé sur l'onglet, **client / NOBO en initiales rondes** (NOBO jaune), carte CARTO claire à épingles chiffrées sans visite, Finance sans double titre.
 - **V545** : Gantt zoom Mois et jours sans production dans la barre, **calendrier Agenda**, Passeport « Synthèse » et **saisie en fenêtre centrale** (pictogrammes, sources courtes), SKID ORC à livrer (historique replié), objectifs qui + plusieurs PJ, pastille d'onglet, RAI ! animé, colisage au premier plan, Finance en 3 colonnes.
 - **V544** : **kit Production atelier** (`npm run kit:production` / `import:production`) — page `prodatelier` développée par une autre personne ; import strict + build et tests avec retour arrière, écritures filtrées (`safeItem`), planning gelé, `PageGuard`, règle Firestore à liste d'accès.
 - **V543** : **import du tableur CoTech** (`importPatch`, fichier hors dépôt, bouton propriétaire), personne d'une action modifiable ; cadran Achats **« ORC à faire livrer à l'atelier »** (`livAtelier.js`, « Pris en compte » dans `achats.livAtelier`).
 - **V542** : **CoTech** (`cotech.js`, `CotechPage`) — sujets proposés par les managers, validés / priorisés / placés sur une séance, actions suivies (date initiale gardée, commentaire au changement de date), rappels dans la cloche, cadran « Mes actions CoTech ».
-- **V541** : **menu** en rangée d'icônes (écran, sombre, apparence, épingle), **objectifs de la semaine** de l'atelier (`atelierGoals.js`, cadran + diapo), **Passeport page 1 = résumé** (image de la gamme, frise, J-14 de la fiche de lancement de fab).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

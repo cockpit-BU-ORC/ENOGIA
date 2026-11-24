@@ -4667,3 +4667,14 @@ Demandé : « la pastille de l'onglet n'est pas lisible : uniquement le chiffre 
 - `App.js` : la page Finance n'a plus l'en-tête générique « Cash in » en plus du sien.
 - Aucune clé `localStorage`.
 - Fichiers : src/favicon.js, src/pjMeta.js, src/components/PjWorldMap.js, src/App.js, src/styles.css.
+
+## V547 — Passeport ORC : configurations de tous les PJ sur une page
+
+Demandé : « Page configuration : OK » (maquette `v545-pages.html`, option A + bandeau B).
+
+- `src/passportConfigs.js` (nouveau, testé) : `configColumns` (Électrique : tension, fréquence, neutre ; Turbine : roue, injecteur, bouchés ; Composants : ceux de la fiche de lancement de fab hors achats ; Logiciel et fiche : software, état de la fiche), `configRows` (valeur, référence de la gamme, écart `offRef`), `distribution`.
+- `components/PassportConfigs.js` (nouveau) : filtres gamme / état / écarts seulement, bandeau de répartition (tension, roue, premiers composants), table à en-têtes groupés et première colonne collés, « ≠ » surligné sur un écart (référence en infobulle), « ? » pour une fiche non remplie, export Excel (`xlPrint`, écarts surlignés avec note) ; clic = le passeport du PJ.
+- `MachinePassport.js` : onglet « Configurations » ; `PassportView` reçoit `pick0` (PJ ouvert depuis Configurations).
+- Aucune nouvelle donnée : tout est lu dans `planning/machines` (fiches de lancement de fab, réglages du passeport).
+- Clé `localStorage` : `enogia_mach_sub` accepte « conf ».
+- Fichiers : src/passportConfigs.js, src/passportConfigs.test.js, src/components/PassportConfigs.js, src/components/MachinePassport.js.

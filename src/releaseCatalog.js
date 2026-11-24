@@ -1681,4 +1681,7 @@ export const RELEASE_CATALOG = [
   { v: "546", t: "Chiffre rouge sur l'onglet, client et NOBO en initiales, carte claire, Finance sans double titre", items: [
     ["Liste", "Initiales client / NOBO, carte claire à épingles chiffrées, chiffre rouge animé sur l'onglet, Finance sans « Cash in »."],
   ] },
+  { v: "547", t: "Passeport ORC : configurations de tous les PJ sur une page", items: [
+    ["Passeport ORC", "Onglet Configurations : tous les PJ, écarts à la gamme, répartition, export Excel."],
+  ] },
 ];

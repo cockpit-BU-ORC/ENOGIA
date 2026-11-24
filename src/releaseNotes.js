@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v547",
+    date: "2026-11-24",
+    title: "V547 : Passeport ORC : configurations de tous les PJ sur une page",
+    items: [
+      { t: "Passeport ORC", d: "Nouvel onglet Configurations : ce qui est installé sur chaque PJ (électrique, turbine, composants, logiciel), les écarts à la gamme surlignés, export Excel." },
+    ],
+  },
+  {
     id: "2026-11-v546",
     date: "2026-11-24",
     title: "V546 : Chiffre rouge sur l'onglet, client et NOBO en initiales, carte claire, Finance sans double titre",

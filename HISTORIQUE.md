@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V541** : **menu** en rangée d'icônes (écran, sombre, apparence, épingle), **objectifs de la semaine** de l'atelier (`atelierGoals.js`, cadran + diapo), **Passeport page 1 = résumé** (image de la gamme, frise, J-14 de la fiche de lancement de fab).
 - **V540** : **turbines** en pastilles (prêtes bleu / à attribuer rouge, « Besoins Prod et SAV », sans import JSON), **pôles** et tri des personnes, Finance sans double titre, **une vidéo par rôle** (`tutoFor`), résumé du matin retiré.
 - **V539** : **widgets** — carte en visite automatique des régions, transports dessinés et animés (`Vehicle`, `TrackSteps`), arrivée des widgets en cascade.
 - **V538** : **fiche d'un PJ selon le rôle** (`ctx.myRole` : CdP ORC « À traiter » + voyants ; EPC et autres « Où en est la machine » ; atelier jours de production), détail repliable.
