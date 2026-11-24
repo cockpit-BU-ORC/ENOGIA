@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v554",
+    date: "2026-11-24",
+    title: "V554 : Icône d'onglet : chiffre blanc cerné de noir, sans pastille",
+    items: [
+      { t: "Site", d: "Sur l'icône de l'onglet, le nombre s'affiche en blanc cerné de noir, en bas à droite, sans pastille." },
+    ],
+  },
+  {
     id: "2026-11-v553",
     date: "2026-11-24",
     title: "V553 : Icône d'onglet : pastille en bas à droite",

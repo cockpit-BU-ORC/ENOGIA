@@ -4737,3 +4737,11 @@ Demandé : « mettre la pastille du logo en bas à droite ».
 - `favicon.js` : centre de la pastille en bas à droite (362, 362 sur 512) ; couleurs de la V552 (blanche, nombre noir).
 - Aucune clé `localStorage`.
 - Fichiers : src/favicon.js.
+
+## V554 — Icône d'onglet : chiffre blanc cerné de noir, sans pastille
+
+Demandé : « sans le rond mais faire un liseré noir (contour) avec un chiffre en blanc ».
+
+- `favicon.js` : plus de pastille ; le nombre seul, aligné en bas à droite, blanc avec un contour noir (stroke 48 sur 512, `paint-order: stroke`), taille selon le nombre de chiffres (« 99+ » au-delà) ; respiration gardée quand le nombre augmente.
+- Aucune clé `localStorage`.
+- Fichiers : src/favicon.js.
