@@ -1672,4 +1672,7 @@ export const RELEASE_CATALOG = [
   { v: "543", t: "CoTech : import du tableur ; Achats : ORC à faire livrer à l'atelier", items: [
     ["CoTech", "Import du tableur CoTech (propriétaire), personne d'une action modifiable ; cadran Achats « ORC à faire livrer à l'atelier »."],
   ] },
+  { v: "544", t: "Kit « Production atelier » : une page développée par une autre personne, sans risque pour le site", items: [
+    ["Production atelier", "Page Production atelier développée par kit, avec import strict et garde-fous."],
+  ] },
 ];

@@ -58,7 +58,8 @@ import { listenChangeLog } from "./changeLog";
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
 import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, MANAGER_EMAILS_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
-import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, logUsage } from "./useAppData";
+import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, logUsage } from "./useAppData";
+import { frozenRows } from "./prodAtelierSafe"; // v544
 import { cotechAlerts } from "./cotech"; // v542
 import { setRaiDoc, raiGate } from "./raiStatus"; // v398 : RAI = feu vert du départ
 import { askConfirm as askConfirmRai } from "./confirm";
@@ -70,6 +71,8 @@ const TurbinesHub = lazyPage(() => import("./components/TurbinesHub").then(m => 
 const PjDialog = lazyPage(() => import("./components/RowDetail").then(m => ({ default: m.PjDialog }))); // v435 (audit, lot 5) : fiche d'un PJ et cloche hors du paquet de départ
 const RaiPop = lazyPage(() => import("./components/RaiPop").then(m => ({ default: m.RaiPop }))); // v520 : la RAI dans sa fenêtre (plus dans Tests)
 const InboxPage = lazyPage(() => import("./components/InboxPage").then(m => ({ default: m.InboxPage })));
+const ProdAtelierPage = lazyPage(() => import("./components/ProdAtelier").then(m => ({ default: m.ProdAtelier }))); // v544 : page du kit Production
+const ProdAtelierAccess = lazyPage(() => import("./components/ProdAtelier").then(m => ({ default: m.ProdAtelierAccess })));
 const CotechPage = lazyPage(() => import("./components/CotechPage").then(m => ({ default: m.CotechPage }))); // v542
 const DemandesPage = lazyPage(() => import("./components/DemandesPage").then(m => ({ default: m.DemandesPage }))); // v440
 const SavPage = lazyPage(() => import("./components/SavPage").then(m => ({ default: m.SavPage }))); // v326 : SAV / MES
@@ -85,7 +88,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-24-v543-cotech-import-livraisons-atelier";
+const APP_BUILD_VERSION = "2026-11-24-v544-kit-production-atelier";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -733,6 +736,9 @@ export default function App(){
   const subOk=id=>!accMe||atLeast(accMe[id]||"n","r");
   const canProdTurb=accMe?accAt("turbines","r"):canProdTurbL;
   const {achatsDoc,achatsApi}=useAchats(currentUser,authorName);
+  // v544 : page « Production atelier » (kit) — propriétaire et adresses de sa liste d'accès
+  const {prodAtDoc,prodAtApi}=useProdAtelier(currentUser,authorName);
+  const canProdAt=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.access)&&prodAtDoc.access.includes(String(currentUser.email||"").toLowerCase())));
   // v398 : RAI de chaque machine (planning/machines) — partagé par la Liste, la fiche d'un PJ, l'accueil et le passage à « Expédiée »
   const {machinesDoc,machinesApi}=useMachines(authUid?true:null,authorName);
   const {livDoc,livApi}=useLivrables(authUid?currentUser:null,authorName); // v529 : livrables demandés au Produit
@@ -1121,6 +1127,7 @@ export default function App(){
         subs:[["table","Liste"],["gantt","Gantt"],["calendar","Calendrier"],...(isOwner?[["planner","Planificateur"]]:[]),["changes","Modifications"]].filter(([id])=>planViewOk(id)).map(([id,l])=>({id,l,on:view===id,go:()=>setView(id)}))}]:[]),
       ...(canSeeTests?[{id:"tests",l:"Tests",icon:"navTests",on:view==="tests",go:()=>{setTestsSub(testsAllowed[0]||"semaine");setView("tests");},
         subs:[["semaine","Par semaine"],["testers","Par testeur"],["catalog","Catalogue"],["checklists","Checklists"]].filter(([id])=>testsAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="tests"&&testsSub===id,go:()=>{setTestsSub(id);setView("tests");}}))}]:[]),
+      ...(canProdAt?[{id:"prodatelier",l:"Production atelier",icon:"factory",on:view==="prodatelier",go:()=>setView("prodatelier")}]:[]), // v544 : page du kit Production
       ...(canProdTurb?[{id:"turbines",l:"Turbines",icon:"navTurbines",on:view==="turbines",go:()=>{setTurbTab(turbAllowed[0]||"prod");setView("turbines");},
         subs:[["prod","Production"],["orc","Besoins Prod et SAV"]].filter(([id])=>turbAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="turbines"&&turbTab===id,go:()=>{setTurbTab(id);setView("turbines");}}))}]:[]),
       ...(canAchats?[{id:"achats",l:"Achats / Appro",icon:"navAchats",on:view==="achats",go:()=>{setAchTab("projets");setView("achats");},
@@ -1290,6 +1297,7 @@ export default function App(){
             {view==="tests"&&canSeeTests&&<TestsTab doc={testsView} save={saveTests} data={dataWithOverrides} certifs={certifs} canEdit={testsAdmin} lead={isTestLead} sub={testsSub} onSub={setTestsSub} allowSubs={testsAllowed} focusPj={testsFocus} me={currentUser&&currentUser.email} signApi={signApi} book={testBook} bookApi={testBookApi} askPjs={myPjSet} myName={authorName} benches={testBenches}/>}
             {view==="changes"&&<ChangesView entries={changeLog} onOpenPj={jumpToPj}/>}
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
+            {view==="prodatelier"&&canProdAt&&<>{isOwner&&<ProdAtelierAccess doc={prodAtDoc} setAccess={prodAtApi.setAccess}/>}<PageGuard name="Production atelier"><ProdAtelierPage doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={canProdAt} owner={isOwner} me={authorName}/></PageGuard></>}
             {view==="cotech"&&currentUser&&<CotechPage me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}
               onRai={(pj,aid,patch)=>machinesApi&&machinesApi.saveRai(pj,setRaiAction(((machinesDoc&&machinesDoc.rai)||{})[pj],aid,patch))} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}}

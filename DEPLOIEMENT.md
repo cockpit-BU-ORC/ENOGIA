@@ -4623,3 +4623,17 @@ Demandé : « Oui importe les sujets et actions (je me chargerai de mettre les r
 - Achats : `src/livAtelier.js` (testé) — machines pas encore à l'atelier (état avant Montage méca) dont l'arrivée au planning tombe dans les 6 semaines ou est dépassée ; `planning/achats.livAtelier[pj] = { date, at, by }` ; si la date d'arrivée change, la prise en compte est redemandée. `components/LivAtelierCard.js` + cadran `livAtelier` de `RoleHome.js` (à ajouter à la disposition du rôle Achats) ; `achatsApi` passé par App et HomeView aux personnes qui peuvent modifier Achats ; « Annuler » dans le message.
 - Aucune clé `localStorage`.
 - Fichiers : src/cotech.js, src/cotech.test.js, src/useAppData.js, src/components/CotechPage.js, src/livAtelier.js, src/livAtelier.test.js, src/components/LivAtelierCard.js, src/components/RoleHome.js, src/components/HomeView.js, src/App.js.
+
+## V544 — Kit « Production atelier »
+
+Demandé : « Fais un kit pour qu'une autre personne avec son propre Claude développe une grosse partie production. Je dois lui envoyer le kit et que ça le bloque pour rien casser sur le site ».
+
+- `components/ProdAtelier.js` (nouveau) : page entre les repères DÉBUT PAGE / FIN PAGE (échangée par kit) — onglets À l'atelier, Arrivées (6 semaines), Tâches (collection `taches`, suppression annulable) ; exports `ProdAtelier`, `atelierRows`, `ATELIER_ETATS`. Après FIN PAGE, partie du site seulement : `ProdAtelierAccess` (liste d'accès, propriétaire).
+- `src/prodAtelierSafe.js` (nouveau) : `safeItem` (collection et identifiant simples, JSON pur, 50 ko et 8 niveaux au plus, `access` / `updatedAt` / `updatedBy` refusés) et `frozenRows` (planning en copie gelée, champs utiles seulement).
+- `useAppData.js` : `useProdAtelier` (chaque écriture filtrée, élément remplacé en entier) ; `appDocs.js` : `PRODAT_DOC_REF` ; `firestore.rules` : `prodAtelier` écrit par le propriétaire et les adresses de sa liste, la liste ne change que par le propriétaire — **à déployer**.
+- `App.js` : menu Opérations › Production atelier (propriétaire + liste d'accès), page dans un `PageGuard`, `api` réduite à put / del / setParams.
+- Kit : `npm run kit:production` → `kit-production/` (ignoré par git) : `ProdAtelier-kit.jsx` (thème, en-tête, icônes, garde-fous et planning gelé recopiés, données fictives), `Consignes-pour-Claude.md` (`scripts/prodatelier-consignes.md`), `Marche-a-suivre.md` (`scripts/prodatelier-marche-a-suivre.md`).
+- Import : `npm run import:production -- "<fichier>" [--dry] [--force]` (`scripts/prodatelier-import.js`) — refuse import / require / export default, accès au navigateur et au stockage, appels extérieurs et adresses http, HTML injecté, eval, accès à la base, autre chose que `api.put/del/setParams`, clés réservées, écriture dans `rows` ou `doc`, exports retirés, page de plus de 400 ko, kit périmé ; puis build et tests de la page, ancienne page remise si l'un échoue (vérifié avec un retour volontairement cassé).
+- Tests : `src/prodAtelier.test.js` (règles de la page, garde-fous, contrôle de l'import). Galerie : page « Production atelier ».
+- Aucune clé `localStorage`.
+- Fichiers : src/components/ProdAtelier.js, src/prodAtelierSafe.js, src/prodAtelier.test.js, src/useAppData.js, src/appDocs.js, firestore.rules, src/App.js, src/pageBackdrop.js, src/demo/demoPages.js, scripts/prodatelier-kit.js, scripts/prodatelier-import.js, scripts/prodatelier-consignes.md, scripts/prodatelier-marche-a-suivre.md, package.json, .gitignore.

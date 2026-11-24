@@ -30,7 +30,7 @@ function rotor() {
 
 const MOTIF = { ts, hs, rotor };
 // Motif de chaque page
-export const PAGE_MOTIF = { cotech: "rotor", home: "ts", table: "hs", gantt: "rotor", calendar: "ts", changes: "hs", comments: "rotor", tests: "hs", planner: "ts", cashin: "ts", turbines: "rotor", manager: "hs", prodturb: "rotor",
+export const PAGE_MOTIF = { prodatelier: "hs", cotech: "rotor", home: "ts", table: "hs", gantt: "rotor", calendar: "ts", changes: "hs", comments: "rotor", tests: "hs", planner: "ts", cashin: "ts", turbines: "rotor", manager: "hs", prodturb: "rotor",
   demandes: "ts", sav: "rotor", achats: "hs", access: "ts" }; // v449 : les pages ajoutées depuis n'avaient ni motif ni quadrillage
 
 const cache = {};

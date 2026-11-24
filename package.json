@@ -31,7 +31,9 @@
     "import:achats": "node scripts/achats-import.js",
     "check:pages": "react-scripts test --watchAll=false src/demo",
     "check:audit": "node scripts/audit/run.js",
-    "check:briques": "node scripts/audit/briques.js"
+    "check:briques": "node scripts/audit/briques.js",
+    "kit:production": "node scripts/prodatelier-kit.js",
+    "import:production": "node scripts/prodatelier-import.js"
   },
   "eslintConfig": {
     "extends": [

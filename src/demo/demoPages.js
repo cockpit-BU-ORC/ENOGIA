@@ -23,6 +23,8 @@ import { MentionBell } from "../components/MentionBell";
 import { SavPage } from "../components/SavPage";
 import { WorkshopScreen } from "../components/WorkshopScreen";
 import { CotechPage } from "../components/CotechPage"; // v542
+import { ProdAtelier } from "../components/ProdAtelier"; // v544
+import { safeItem, frozenRows } from "../prodAtelierSafe";
 import { userKey } from "../mentions";
 import { ManagerPanel } from "../components/ManagerPanel";
 import { PlannerView } from "../planner/Planner";
@@ -224,6 +226,13 @@ const COTECH_DEMO = () => ({
     a3: { id: "a3", ref: "ACT-003", topic: "t1", session: "s2", t: "Mettre à jour la nomenclature", who: "camille.durand@exemple.fr", whoName: "Camille Durand", due: "", due0: "", status: "afaire", at: dIso(-12) + "T10:00:00Z", by: "Camille Durand", hist: [] },
   },
 });
+// v544 : page du kit Production en mémoire (mêmes garde-fous que le site)
+function ProdAtelierDemo() {
+  const [doc, setDoc] = useState({ taches: { t1: { t: "Préparer le châssis", pj: "PJ901", done: false, at: dIso(-1) + "T08:00:00.000Z" } } });
+  const api = { put: async (c, id, data) => { const r = safeItem(c, id, data); if (r.error) { notify(r.error); return false; } setDoc(o => ({ ...o, [c]: { ...(o[c] || {}), [id]: r.value } })); return true; },
+    del: async (c, id) => { setDoc(o => { const m = { ...(o[c] || {}) }; delete m[id]; return { ...o, [c]: m }; }); return true; }, setParams: async () => true };
+  return <ProdAtelier doc={doc} api={api} rows={frozenRows(DEMO_ROWS, r => getPjMeta(r.pj, r))} canEdit owner me={DEMO_ME.name} />;
+}
 function CotechDemo() {
   const [doc, setDoc] = useState(COTECH_DEMO);
   const save = async (kind, item) => { setDoc(d => ({ ...d, [kind]: { ...(d[kind] || {}), [item.id]: item } })); return true; };
@@ -263,6 +272,7 @@ export const DEMO_PAGES = [
   { id: "fiche", label: "Manager · fiche projet", Render: () => <Manager tab0="fiche" />, expect: ["Point de la semaine", "Le mot de la semaine", "Risques et mitigations", "Ce qui a bougé", "Livrables produit", "Fiche projet"] },
   { id: "livrables", label: "Manager · livrables produit", Render: () => <Manager tab0="livrables" />, expect: ["Demander un livrable", "Table d'échange Modbus", "Écart moyen", "2 reports"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
+  { id: "prodatelier", label: "Production atelier", Render: () => <ProdAtelierDemo />, expect: ["Production atelier", "Tâches"] },
   { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Joint de bride condenseur"] },
   { id: "serie", label: "Passeport ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },
   { id: "fermetures", label: "Réglages · fermetures", Render: () => <Manager tab0="vacances" />, expect: [] },

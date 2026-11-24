@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v544",
+    date: "2026-11-24",
+    title: "V544 : Kit « Production atelier » : une page développée par une autre personne, sans risque pour le site",
+    items: [
+      { t: "Production atelier", d: "Nouvelle page Production atelier (machines à l'atelier, arrivées, tâches), ouverte aux personnes choisies par Gabriel." },
+    ],
+  },
+  {
     id: "2026-11-v543",
     date: "2026-11-24",
     title: "V543 : CoTech : import du tableur ; Achats : ORC à faire livrer à l'atelier",

@@ -3,8 +3,9 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUnion, arrayRemove, increment } from "firebase/firestore";
 import { weekKey, usageField, shouldLog } from "./usage";
-import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, DOC_PFX } from "./appDocs";
+import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, PRODAT_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
+import { safeItem } from "./prodAtelierSafe"; // v544
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
 import { CASHIN_DOC_REF, CASHIN_LINKS_REF, CASHIN_SHARED_REF, CASHIN_PRODUIT_REF, buildSharedCashin } from "./cashinData";
 import { useCashin } from "./useCashin";
@@ -198,6 +199,25 @@ export function useDigest(on) {
   useEffect(() => { if (!on) return undefined; return onSnapshot(DIGEST_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("digest (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
   const save = useCallback(async patch => { try { await setDoc(DIGEST_DOC_REF(), patch, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement du résumé du matin : " + e.message); return false; } }, []);
   return [doc, save];
+}
+// v544 : page « Production atelier » (développée par kit) — chaque écriture passe par safeItem (src/prodAtelierSafe.js) et ne touche
+// que planning/prodAtelier ; un élément est remplacé en entier (updateDoc sur son chemin). La liste d'accès n'est réglée que par le site.
+export function useProdAtelier(currentUser, authorName) {
+  const [doc, setDoc0] = useState(null);
+  useEffect(() => { if (!currentUser) return undefined; return onSnapshot(PRODAT_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("prodAtelier (lecture) :", e && e.message); setDoc0({}); }); }, [currentUser]);
+  const api = useMemo(() => {
+    const R = PRODAT_DOC_REF, stamp = () => ({ updatedAt: new Date().toISOString(), updatedBy: authorName || "" });
+    const fail = e => { console.error(e); notify("Erreur lors de l'enregistrement (Production atelier) : " + e.message); return false; };
+    const write = async (path, value) => { try { await updateDoc(R(), new FieldPath(...path), value, "updatedAt", stamp().updatedAt, "updatedBy", stamp().updatedBy); return true; }
+      catch (e) { if (e && e.code === "not-found") { try { await setDoc(R(), path.length === 2 ? { [path[0]]: { [path[1]]: value }, ...stamp() } : { [path[0]]: value, ...stamp() }, { merge: true }); return true; } catch (x) { return fail(x); } } return fail(e); } };
+    return {
+      put: async (c, id, data) => { const r = safeItem(c, id, data); if (r.error) { notify(r.error); return false; } return write([c, String(id)], r.value); },
+      del: async (c, id) => { const r = safeItem(c, id, null); if (r.error) { notify(r.error); return false; } return write([c, String(id)], deleteField()); },
+      setParams: async p => { const r = safeItem("params", null, p); if (r.error) { notify(r.error); return false; } return write(["params"], r.value); },
+      setAccess: async list => write(["access"], (list || []).map(x => String(x).trim().toLowerCase()).filter(Boolean)),
+    };
+  }, [authorName]);
+  return { prodAtDoc: doc, prodAtApi: api };
 }
 // v542 : CoTech (src/cotech.js) — save(kind, item) écrit un sujet, une action ou une séance ; remove(kind, id) l'efface
 export function useCotech(on) {

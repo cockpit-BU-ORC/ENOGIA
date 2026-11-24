@@ -26,6 +26,7 @@ yarn-error.log*
 kit-jeremie/
 # v262 : kit Achats / Appro pour le responsable achats (régénéré par npm run kit:achats)
 kit-achats/
+kit-production/
 
 # /brag-slim : vidéos de lancement (contiennent de vraies données, jamais dans le dépôt public)
 brag-output*/
