@@ -4709,3 +4709,15 @@ Demandé : « Planificateur : quand je mets à jour la tâche de production ça 
 - Note : la CoTech de production contient bien les 21 sujets et 23 actions ; sur la bêta, il faut d'abord « Copier la production vers la bêta » ou importer le fichier Excel.
 - Aucune clé `localStorage`.
 - Fichiers : src/planner/engine.js, src/planner/Planner.js, src/planner/PublishPreview.js, src/planner/bench.test.js, src/cotechSheet.js, src/cotechSheet.test.js, src/components/CotechPage.js, src/components/PassportConfigs.js.
+
+## V551 — CoTech : import Excel par titres de colonnes, types Quick win / Deep stuff ; icône d'onglet comme Gmail
+
+Demandé : « l'import des actions c'est nimp, c'est interverti entre le quoi et le qui » ; « dans le type il doit y avoir quick win ou deep stuff » ; « la notification sur l'icône n'est pas belle du tout, la mettre comme Gmail (l'icône de base plus grand) ».
+
+- `cotechSheet.js` : `headerMap` — la ligne de titres (au moins 3 titres reconnus avant la première ligne CT_ / ACT-) donne la colonne de chaque champ (qui, quoi, échéance, statut, commentaire, CoTech, sujet ; pour les sujets : priorité, type, statut, sujet, gamme, porteur…) ; l'ordre du tableur ne sert qu'à défaut ; type ramené à Quick win / Deep stuff.
+- `cotech.js` : `TOPIC_TYPES` = Quick win, Deep stuff ; `typeOf` ; `importPatch` corrige aussi les éléments déjà là : une action venue du tableur (`by` = « Tableur CoTech ») reprend son texte et son porteur du fichier, un sujet son type ; personne choisie, statut et historique gardés (`n.fixed`).
+- `CotechPage.js` : message de confirmation et d'import avec les corrections.
+- `favicon.js` : pastille ronde rouge en haut à droite (nombre blanc, « 99+ » au-delà), cerclée du bleu nuit du fond ; respiration plus douce. `public/icon.svg` : flamme agrandie.
+- Pour réparer les actions déjà importées à l'envers : réimporter le même fichier Excel.
+- Aucune clé `localStorage`.
+- Fichiers : src/cotechSheet.js, src/cotechSheet.test.js, src/cotech.js, src/cotech.test.js, src/components/CotechPage.js, src/favicon.js, public/icon.svg.

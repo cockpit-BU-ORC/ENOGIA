@@ -7,7 +7,8 @@
 // }
 // Un manager (profil cotech « m ») propose ; un valideur (« v », ou le propriétaire) valide, priorise, place sur une séance et crée les
 // actions ; le porteur d'une action change son statut, sa date (la première date, due0, est gardée) et écrit un commentaire.
-export const TOPIC_TYPES = ["Quick win", "Deep stuff", "Standardisation", "Amélioration", "Sécurité", "Coût", "Autre"];
+export const TOPIC_TYPES = ["Quick win", "Deep stuff"]; // v551 (demandé : « dans le type il doit y avoir quick win ou deep stuff »)
+export const typeOf = v => (/deep/i.test(String(v || "")) ? "Deep stuff" : "Quick win");
 export const TOPIC_ST = { avalider: ["À valider", "neutral"], apresenter: ["À présenter", "accent"], go: ["GO", "ok"], renvoye: ["Renvoyé", "warn"], refuse: ["Refusé", "bad"], clos: ["Clos", "neutral"] };
 export const ACT_ST = { afaire: ["À faire", "neutral"], encours: ["En cours", "warn"], fait: ["Fait", "ok"], bloque: ["Bloqué", "bad"] };
 export const PRIOS = ["P1", "P2", "P3", "P4", "P5"];
@@ -62,11 +63,19 @@ export function editAction(a, patch, by, at) {
 
 // v543 (demandé : « importe les sujets et actions » du tableur) : fichier { kind: "cotech-import", sessions, topics, actions } ;
 // seuls les éléments absents sont ajoutés (un élément déjà là, peut-être modifié depuis, n'est jamais écrasé).
+// v551 (« l'import des actions c'est interverti entre le quoi et le qui ») : une action déjà importée du tableur reprend son texte
+// (quoi) et son porteur (qui) du fichier ; un sujet reprend son type. Le reste (personne choisie, statut, historique) est gardé.
 export function importPatch(doc, file) {
   if (!file || file.kind !== "cotech-import") return { error: "Ce fichier n'est pas un import CoTech" };
-  const patch = {}, n = {};
+  const patch = {}, n = { fixed: 0 };
   ["sessions", "topics", "actions"].forEach(k => { const have = (doc && doc[k]) || {}, add = {};
-    Object.values(file[k] || {}).forEach(x => { if (x && typeof x.id === "string" && x.id && !have[x.id]) add[x.id] = JSON.parse(JSON.stringify(x)); });
-    n[k] = Object.keys(add).length; if (n[k]) patch[k] = add; });
+    Object.values(file[k] || {}).forEach(x => { if (!x || typeof x.id !== "string" || !x.id) return;
+      const o = have[x.id];
+      if (!o) { add[x.id] = JSON.parse(JSON.stringify(k === "topics" && x.type ? { ...x, type: typeOf(x.type) } : x)); return; }
+      const fix = {};
+      if (k === "actions" && o.by === "Tableur CoTech") { if (x.t && x.t !== o.t) fix.t = x.t; if (x.whoName !== undefined && x.whoName !== o.whoName) fix.whoName = x.whoName; }
+      if (k === "topics" && x.type && typeOf(x.type) !== o.type) fix.type = typeOf(x.type);
+      if (Object.keys(fix).length) { patch[k] = { ...(patch[k] || {}), [x.id]: fix }; n.fixed++; } });
+    n[k] = Object.keys(add).length; if (n[k]) patch[k] = { ...(patch[k] || {}), ...add }; });
   return { patch, n };
 }

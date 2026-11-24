@@ -4,9 +4,11 @@
 // v546 (« la pastille n'est pas lisible : uniquement le chiffre en rouge, animé ? ») : plus de rond, le chiffre seul en grand, rouge,
 // cerné de blanc pour rester lisible sur le logo ; quand le nombre augmente, il pulse deux fois (immobile si « réduire les animations »).
 let base = null, loading = null, last = -1, timer = null;
-const badge = (n, k = 1) => { const t = n > 99 ? "99" : String(n), fs = (t.length > 1 ? 250 : 330) * k;
-  return '<text x="' + (t.length > 1 ? 330 : 380) + '" y="' + (250 + (k - 1) * 60) + '" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="' + Math.round(fs)
-    + '" fill="#E11D2A" stroke="#fff" stroke-width="44" stroke-linejoin="round" paint-order="stroke">' + t + "</text>"; };
+// v551 (« pas belle du tout, la mettre comme Gmail, l'icône de base plus grand ») : logo en grand, pastille ronde rouge en haut à
+// droite, nombre blanc, cerclée de la couleur du fond pour la détacher du logo ; k = respiration quand le nombre augmente.
+const badge = (n, k = 1) => { const t = n > 99 ? "99+" : String(n), r = 150 * k, cx = 512 - 150, cy = 150, fs = (t.length > 2 ? 150 : t.length > 1 ? 190 : 230) * k;
+  return '<circle cx="' + cx + '" cy="' + cy + '" r="' + Math.round(r + 22) + '" fill="#03131F"/><circle cx="' + cx + '" cy="' + cy + '" r="' + Math.round(r) + '" fill="#E11D2A"/>'
+    + '<text x="' + cx + '" y="' + cy + '" dy=".35em" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="' + Math.round(fs) + '" fill="#fff">' + t + "</text>"; };
 // v545 : Chrome gardait favicon.ico (déclaré aussi) et ne relit pas une icône modifiée sur place ; on retire toutes les icônes d'onglet
 // et on en pose une neuve à chaque changement. En plus, la pastille de l'application installée (navigator.setAppBadge).
 const draw = (n, k) => {
@@ -21,7 +23,7 @@ const draw = (n, k) => {
 const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return true; } };
 const apply = (n, grew) => {
   clearInterval(timer); draw(n, 1);
-  if (grew && n && base && !calm()) { const K = [1.18, 1, 1.18, 1]; let i = 0; timer = setInterval(() => { draw(n, K[i++]); if (i >= K.length) clearInterval(timer); }, 160); }
+  if (grew && n && base && !calm()) { const K = [1.12, 1, 1.12, 1]; let i = 0; timer = setInterval(() => { draw(n, K[i++]); if (i >= K.length) clearInterval(timer); }, 160); }
   try { if (typeof navigator !== "undefined" && navigator.setAppBadge) { if (n) navigator.setAppBadge(n).catch(() => {}); else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } } catch (e) { /* non pris en charge */ }
 };
 export function setFaviconBadge(n) {

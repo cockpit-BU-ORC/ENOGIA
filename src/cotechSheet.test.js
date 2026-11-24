@@ -19,3 +19,12 @@ test("échéances et cellules", () => {
   expect(cellText({ richText: [{ text: "a" }, { text: "b" }] })).toBe("ab");
   expect(cellText(new Date("2026-11-06T00:00:00Z"))).toBe("2026-11-06");
 });
+
+test("v551 : colonnes lues par leur titre (quoi avant qui), type Quick win / Deep stuff", () => {
+  const f = sheetsToImport([
+    { name: "Actions", rows: [["N°", "CoTech", "Sujet", "Quoi", "Qui", "Échéance", "Statut"], ["ACT-002", "N°1 29/10", "CT_012", "Redesign carter", "Pôle produit", "", "À faire"]] },
+    { name: "Sujets", rows: [["N°", "Priorité", "Type", "Statut", "Sujet"], ["CT_003", "P3", "Deep Stuff", "GO", "Chokes"]] },
+  ], "2026-11-24");
+  expect(f.actions["a_ACT-002"]).toMatchObject({ t: "Redesign carter", whoName: "Pôle produit" });
+  expect(f.topics.t_CT_003.type).toBe("Deep stuff");
+});

@@ -131,10 +131,10 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
   const importFile = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
     let j = null; try { j = /\.xlsx$/i.test(f.name) ? await (await import("../cotechSheet")).readCotechXlsx(f) : JSON.parse(await f.text()); } catch (x) { notify("Fichier illisible : " + x.message); return; } // v550 : Excel (.xlsx) ou JSON
     const r = importPatch(doc, j); if (r.error) { notify(r.error); return; }
-    const tot = r.n.sessions + r.n.topics + r.n.actions; if (!tot) { notify("Rien à importer : tout est déjà dans la CoTech"); return; }
-    if (!(await askConfirm({ title: "Importer le tableur CoTech ?", message: r.n.topics + " sujets, " + r.n.actions + " actions et " + r.n.sessions + " séances seront ajoutés. Ce qui existe déjà n'est pas modifié.", confirmLabel: "Importer" }))) return;
+    const tot = r.n.sessions + r.n.topics + r.n.actions + r.n.fixed; if (!tot) { notify("Rien à importer : tout est déjà dans la CoTech"); return; }
+    if (!(await askConfirm({ title: "Importer le tableur CoTech ?", message: r.n.topics + " sujets, " + r.n.actions + " actions et " + r.n.sessions + " séances seront ajoutés" + (r.n.fixed ? " ; " + r.n.fixed + " élément" + (r.n.fixed > 1 ? "s" : "") + " déjà importé" + (r.n.fixed > 1 ? "s" : "") + " repren" + (r.n.fixed > 1 ? "nent" : "d") + " le texte, le porteur ou le type du fichier" : "") + ". La personne choisie, le statut et l'historique des actions ne changent pas.", confirmLabel: "Importer" }))) return;
     if (!merge) { notify("Import indisponible ici"); return; }
-    if (await merge(r.patch)) notify("Import fait : " + r.n.topics + " sujets, " + r.n.actions + " actions. Choisissez maintenant la personne de chaque action"); };
+    if (await merge(r.patch)) notify("Import fait : " + r.n.topics + " sujets, " + r.n.actions + " actions" + (r.n.fixed ? ", " + r.n.fixed + " corrigés" : "") + ". Choisissez maintenant la personne de chaque action"); };
   const addSession = async () => { const p = proposeSession(doc, t0); await save("sessions", { id: newId("s"), ...p }); notify("Séance N°" + p.n + " ajoutée le " + fd(p.date)); };
   const delSession = async x => { if (topics.some(t => t.session === x.id)) { notify("Retirez d'abord les sujets placés sur cette séance"); return; }
     if (await remove("sessions", x.id)) notify("Séance N°" + x.n + " retirée", "info", { label: "Annuler", onClick: () => save("sessions", x) }); };

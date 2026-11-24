@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v551",
+    date: "2026-11-24",
+    title: "V551 : CoTech : import Excel par titres de colonnes, types Quick win / Deep stuff ; icône d'onglet comme Gmail",
+    items: [
+      { t: "CoTech", d: "L'import Excel reconnaît les colonnes par leur titre (Qui, Quoi, Échéance…) ; réimporter le fichier corrige le texte et le porteur des actions déjà importées." },
+      { t: "CoTech", d: "Le type d'un sujet est Quick win ou Deep stuff." },
+      { t: "Site", d: "Icône de l'onglet : logo en grand et pastille ronde rouge avec le nombre, comme Gmail." },
+    ],
+  },
+  {
     id: "2026-11-v550",
     date: "2026-11-24",
     title: "V550 : Planificateur : tâches enchaînées, banc automatique, aperçu avant publication ; CoTech depuis Excel",

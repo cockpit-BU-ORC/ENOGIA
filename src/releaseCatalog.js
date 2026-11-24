@@ -1693,4 +1693,7 @@ export const RELEASE_CATALOG = [
   { v: "550", t: "Planificateur : tâches enchaînées, banc automatique, aperçu avant publication ; CoTech depuis Excel", items: [
     ["Planificateur", "Tâches enchaînées, banc automatique et aperçu des impacts avant publication ; CoTech importée depuis Excel ; noms de projet dans Configurations."],
   ] },
+  { v: "551", t: "CoTech : import Excel par titres de colonnes, types Quick win / Deep stuff ; icône d'onglet comme Gmail", items: [
+    ["CoTech", "Import Excel par titres de colonnes (qui / quoi), types Quick win / Deep stuff ; icône d'onglet à pastille ronde."],
+  ] },
 ];

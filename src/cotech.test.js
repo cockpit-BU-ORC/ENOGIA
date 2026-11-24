@@ -42,8 +42,17 @@ describe("import du tableur CoTech (v543)", () => {
   test("n'ajoute que ce qui manque, refuse un autre fichier", () => {
     const doc = { topics: { t1: { id: "t1", t: "modifié" } } };
     const r = importPatch(doc, { kind: "cotech-import", topics: { t1: { id: "t1", t: "ancien" }, t2: { id: "t2", t: "B" } }, actions: { a1: { id: "a1" } }, sessions: {} });
-    expect(r.n).toEqual({ sessions: 0, topics: 1, actions: 1 });
+    expect(r.n).toEqual({ sessions: 0, topics: 1, actions: 1, fixed: 0 });
     expect(r.patch.topics).toEqual({ t2: { id: "t2", t: "B" } });
     expect(importPatch(doc, { topics: {} }).error).toBeTruthy();
   });
+});
+
+test("v551 : un nouvel import corrige le quoi / qui des actions venues du tableur, sans toucher au reste", () => {
+  const doc = { actions: { a1: { id: "a1", by: "Tableur CoTech", t: "Achats", whoName: "Stock carter", who: "x@y", status: "encours" }, a2: { id: "a2", by: "Gab", t: "A", whoName: "B" } }, topics: { t1: { id: "t1", type: "Coût" } } };
+  const r = importPatch(doc, { kind: "cotech-import", actions: { a1: { id: "a1", t: "Stock carter", whoName: "Achats" }, a2: { id: "a2", t: "Z", whoName: "Y" } }, topics: { t1: { id: "t1", type: "Quick win" } }, sessions: {} });
+  expect(r.patch.actions.a1).toEqual({ t: "Stock carter", whoName: "Achats" });
+  expect(r.patch.actions.a2).toBeUndefined();
+  expect(r.patch.topics.t1).toEqual({ type: "Quick win" });
+  expect(r.n.fixed).toBe(2);
 });

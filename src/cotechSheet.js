@@ -41,26 +41,46 @@ export function dueOf(s, today) {
   m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : "";
 }
 
+// v551 (« c'est interverti entre le quoi et le qui ») : les colonnes sont reconnues par leur titre ; l'ordre du tableur ne sert qu'à défaut.
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+const T_KEYS = [["prio", /^prio/], ["type", /^type/], ["st", /^(statut|etat|decision)/], ["gamme", /^gamme/], ["porteur", /^(porteur|qui|responsable|pilote)/], ["timing", /^(timing|quand|application)/],
+  ["desc", /^(desc|contexte|probleme|detail)/], ["docs", /^doc/], ["prep", /^(prep|attendu|a preparer)/], ["ct", /(cotech|seance|reunion)/], ["t", /^(sujet|titre|intitule|nom)/]];
+const A_KEYS = [["ct", /(cotech|seance|reunion)/], ["tref", /^(sujet|ct|lie|ref)/], ["qui", /^(qui|porteur|responsable|pilote)/], ["quoi", /^(quoi|action|tache|descr)/],
+  ["ech", /^(echeance|date|delai|deadline|pour le)/], ["st", /^(statut|etat|avancement)/], ["com", /^(comment|remarque|note)/]];
+const T_POS = { prio: 1, type: 2, st: 3, t: 4, gamme: 5, porteur: 6, timing: 7, desc: 8, docs: 9, prep: 10, ct: 11 };
+const A_POS = { ct: 1, tref: 2, qui: 3, quoi: 4, ech: 5, st: 6, com: 7 };
+// Ligne de titres : la dernière ligne avant les données dont au moins 3 cellules sont reconnues
+function headerMap(rows, keys) {
+  let best = null;
+  for (const r of rows) {
+    if (/^(CT|ACT)[_-]?\d+$/i.test(String(r[0] || "").trim())) break;
+    const m = {}; r.forEach((c, i) => { if (i === 0) return; const h = norm(c); if (!h) return; const k = keys.find(([key, re]) => m[key] === undefined && re.test(h)); if (k) m[k[0]] = i; });
+    if (Object.keys(m).length >= 3) best = m;
+  }
+  return best;
+}
+
 // sheets = [{ name, rows: [[cellule, …], …] }] (valeurs déjà converties en texte) → fichier d'import
 export function sheetsToImport(sheets, today = new Date().toLocaleDateString("sv-SE")) {
   const out = { kind: "cotech-import", from: "fichier Excel", sessions: {}, topics: {}, actions: {} };
   const addSess = s => { const n = sessNum(s); if (n == null) return ""; const id = "s_" + n, date = sessDate(s, today);
     if (!out.sessions[id] || (!out.sessions[id].date && date)) out.sessions[id] = { id, n, date }; return id; };
   const atOf = (s, h) => { const n = sessNum(s), x = n != null && out.sessions["s_" + n]; return ((x && x.date) || today) + "T" + h + ":00:00.000Z"; };
-  (sheets || []).forEach(sh => (sh.rows || []).forEach(raw => {
-    const r = raw.map(x => String(x == null ? "" : x).trim()), ref = r[0];
+  (sheets || []).forEach(sh => { const rows = (sh.rows || []).map(raw => raw.map(x => String(x == null ? "" : x).trim()));
+    const TM = { ...T_POS, ...(headerMap(rows, T_KEYS) || {}) }, AM = { ...A_POS, ...(headerMap(rows, A_KEYS) || {}) };
+    rows.forEach(r => { const ref = r[0];
     if (/^CT[_-]?\d+$/i.test(ref)) {
-      const [, prio, type, st, t, gamme, porteur, timing, desc, docs, prep, ct] = r; if (!t) return;
+      const g = k => r[TM[k]] || "", prio = g("prio"), type = g("type"), st = g("st"), t = g("t"), gamme = g("gamme"), porteur = g("porteur"), timing = g("timing"), desc = g("desc"), docs = g("docs"), prep = g("prep"), ct = g("ct"); if (!t) return;
       const session = addSess(ct);
-      out.topics["t_" + ref] = { id: "t_" + ref, ref, t, type: type || "", gamme: gamme || "", desc: desc || "", timing: timing || "", docs: docs || "", prep: prep || "",
+      out.topics["t_" + ref] = { id: "t_" + ref, ref, t, type: /deep/i.test(type) ? "Deep stuff" : "Quick win", gamme: gamme || "", desc: desc || "", timing: timing || "", docs: docs || "", prep: prep || "",
         by: "", byName: porteur || "", pole: "", at: atOf(ct, "09"), status: TST[String(st || "").toLowerCase()] || "avalider", prio: prio || "", session };
     } else if (/^ACT[_-]?\d+$/i.test(ref)) {
-      const [, ct, tref, qui, quoi, ech, st, com] = r; if (!quoi) return;
+      const g = k => r[AM[k]] || "", ct = g("ct"), tref = g("tref"), qui = g("qui"), quoi = g("quoi"), ech = g("ech"), st = g("st"), com = g("com"); if (!quoi) return;
       const refs = String(tref || "").split(/[,;]\s*/).map(x => x.trim()).filter(Boolean), due = dueOf(ech, today), session = addSess(ct);
       out.actions["a_" + ref] = { id: "a_" + ref, ref, topic: refs[0] ? "t_" + refs[0] : "", topics: refs, session, t: quoi, who: "", whoName: qui || "", due, due0: due,
         status: AST[String(st || "").toLowerCase()] || "afaire", at: atOf(ct, "12"), by: "Tableur CoTech", hist: com ? [{ at: today + "T08:00:00.000Z", by: "Tableur CoTech", t: com }] : [] };
     }
-  }));
+  }); });
   return out;
 }
 

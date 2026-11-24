@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V545** : Gantt zoom Mois et jours sans production dans la barre, **calendrier Agenda**, Passeport « Synthèse » et **saisie en fenêtre centrale** (pictogrammes, sources courtes), SKID ORC à livrer (historique replié), objectifs qui + plusieurs PJ, pastille d'onglet, RAI ! animé, colisage au premier plan, Finance en 3 colonnes.
 - **V544** : **kit Production atelier** (`npm run kit:production` / `import:production`) — page `prodatelier` développée par une autre personne ; import strict + build et tests avec retour arrière, écritures filtrées (`safeItem`), planning gelé, `PageGuard`, règle Firestore à liste d'accès.
 - **V543** : **import du tableur CoTech** (`importPatch`, fichier hors dépôt, bouton propriétaire), personne d'une action modifiable ; cadran Achats **« ORC à faire livrer à l'atelier »** (`livAtelier.js`, « Pris en compte » dans `achats.livAtelier`).
 - **V542** : **CoTech** (`cotech.js`, `CotechPage`) — sujets proposés par les managers, validés / priorisés / placés sur une séance, actions suivies (date initiale gardée, commentaire au changement de date), rappels dans la cloche, cadran « Mes actions CoTech ».
