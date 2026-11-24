@@ -5,15 +5,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { T, FZF as FZ, btn } from "../theme";
 import { HOME_DEFAULTS } from "./RoleHome";
+import { homeBase } from "../profiles"; // v561
 import { askConfirm } from "../confirm";
 
 export const layoutModified = l => !!l && (Array.isArray(l.widgets) || (Array.isArray(l.extra) && l.extra.length > 0) || (Array.isArray(l.hidden) && l.hidden.length > 0));
-export const layoutCount = (l, role) => (l && Array.isArray(l.widgets) ? l.widgets.length : (HOME_DEFAULTS[role] || HOME_DEFAULTS.autre).length);
+export const layoutCount = (l, role) => (l && Array.isArray(l.widgets) ? l.widgets.length : (HOME_DEFAULTS[homeBase(role)] || HOME_DEFAULTS.autre).length);
 // disposition à recopier : celle du rôle source, ou ses widgets par défaut (taille déduite de la largeur d'origine, ramenée ensuite à une taille permise)
 export function copyLayout(l, role) {
   if (l && Array.isArray(l.widgets)) return { widgets: l.widgets.map(w => ({ ...w })) };
   if (layoutModified(l)) return { ...l };
-  return { widgets: (HOME_DEFAULTS[role] || HOME_DEFAULTS.autre).map(([t, sp]) => ({ t, z: sp >= 9 ? "xl" : sp <= 3 ? "s" : "m" })) };
+  return { widgets: (HOME_DEFAULTS[homeBase(role)] || HOME_DEFAULTS.autre).map(([t, sp]) => ({ t, z: sp >= 9 ? "xl" : sp <= 3 ? "s" : "m" })) };
 }
 
 export function HomeRoles({ roles, role, onPick, layouts, onSave, viewAsEl, onClose, children }) {

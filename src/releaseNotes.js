@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v561",
+    date: "2026-11-24",
+    title: "V561 : Accueil : rôles créés (ex. Chef de projet EPC) ; icônes de l'application installée",
+    items: [
+      { t: "Accueil", d: "Les rôles créés dans Personnes et accès (par exemple Chef de projet EPC) ont leur accueil, réglable à part dans « Gérer les accueils par rôle »." },
+      { t: "Site", d: "L'application installée depuis Chrome reprend le logo actuel." },
+    ],
+  },
+  {
     id: "2026-11-v560",
     date: "2026-11-24",
     title: "V560 : Carte des PJ : plus fine et au format de la carte",

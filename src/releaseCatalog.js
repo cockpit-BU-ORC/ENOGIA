@@ -1723,4 +1723,8 @@ export const RELEASE_CATALOG = [
   { v: "560", t: "Carte des PJ : plus fine et au format de la carte", items: [
     ["Accueil", "Carte des PJ affinée (épingles, noms, routes, étiquettes) ; cadre au format de la carte."],
   ] },
+  { v: "561", t: "Accueil : rôles créés (ex. Chef de projet EPC) ; icônes de l'application installée", items: [
+    ["Accueil", "Rôles créés dans Personnes et accès : accueil propre, parti du rôle intégré le plus proche."],
+    ["Site", "Icônes de l'application installée régénérées (nouveaux noms, version maskable)."],
+  ] },
 ];

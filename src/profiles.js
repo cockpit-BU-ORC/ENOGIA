@@ -29,6 +29,22 @@ export const ROLE_BLOCKS = {
   turbines: [["ptReady", "Turbines prêtes"], ["ptNoWheel", "Testées sans roue"], ["ptPieces", "Pièces à suivre"], ["ptDates", "Dates prévisionnelles"], ["ptRoues", "Roues équilibrées"], ["ptInj", "Injecteurs"]],
   autre: [["kpis", "Chiffres clés"], ["departs", "Prochains départs"], ["parcours", "Où en sont les machines"]],
 };
+// v561 (« l'accueil par rôle ne reprend pas les nouveaux rôles comme chef de projet EPC ») : un rôle créé dans Personnes et accès
+// (identifiant tiré de son nom, ex. « chefdeprojetepc ») part de l'accueil du rôle intégré le plus proche ; sa disposition reste la sienne.
+const BUILTIN = new Set(ROLES.map(r => r[0]));
+export function homeBase(role) {
+  const r = String(role || ""); if (!r || r === "moi" || BUILTIN.has(r)) return r;
+  if (/chef.*projet|projet|cdp|epc/.test(r)) return "cdp";
+  if (/resp.*test/.test(r)) return "resptest";
+  if (/test|banc/.test(r)) return "testeur";
+  if (/atelier|montage|prod/.test(r)) return "atelier";
+  if (/turbin/.test(r)) return "turbines";
+  if (/achat|appro/.test(r)) return "achats";
+  if (/sav|mes|service/.test(r)) return "sav";
+  if (/daf|financ|compta/.test(r)) return "daf";
+  if (/direc|dg|ceo/.test(r)) return "direction";
+  return "autre";
+}
 export const blockOn = (profile, id) => !profile || !Array.isArray(profile.blocks) || profile.blocks.includes(id);
 export const roleLabel = id => (ROLES.find(r => r[0] === id) || [])[1] || "Automatique";
 const lc = v => String(v || "").trim().toLowerCase();

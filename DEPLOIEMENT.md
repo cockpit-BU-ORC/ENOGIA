@@ -4803,3 +4803,14 @@ Demandé : « le widget carte manque de clarté et de classe, c'est trop gras ; 
 - `theme.js` : `MAP_GRAPHITE.pj` gris perle `#D9DADE`, points `#3E3F44`.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/PjWorldMap.js, src/theme.js, src/styles.css.
+
+## V561 — Accueil des rôles créés ; icônes de l'application installée
+
+Demandé : « Accueil par rôle dans la home page ne reprend pas les nouveaux rôles comme chef de projet EPC » et « le logo ne se met pas à jour quand on installe l'extension bureau via Chrome ».
+
+- `profiles.js` : `homeBase(rôle)` — un rôle créé dans Personnes et accès (identifiant tiré de son nom) part de l'accueil du rôle intégré le plus proche (chef de projet / EPC → cdp, test → testeur, SAV / MES → sav, achats, turbines, atelier, DAF, direction ; sinon « autre »).
+- `HomeView.js` : nouvelle prop `accessRoles` (`rolesOf(accessDoc)`, App.js) ; les rôles créés s'ajoutent à « Voir l'accueil de » et à « Gérer les accueils par rôle » (avant « Autres personnes ») ; le contenu suit `hrole = homeBase(role)` (Voir comme un chef de projet, PJ du chef…), la disposition reste propre au rôle (`homeLayouts[rôle]`). `HomeRoles.js` : nombre de cadrans et copie partent aussi du rôle de base. Test `src/homeBase.test.js`.
+- Application installée (PWA) : `logo192.png` / `logo512.png` (ancienne flamme) remplacés par `app-icon-192-v561.png`, `app-icon-512-v561.png` et `app-icon-maskable-512-v561.png` (rendus depuis `icon.svg`, flamme agrandie de la V551) ; `favicon.ico` régénéré ; `manifest.json` : nouvelles icônes, `id: "./"` (même identité qu'avant), fond `#03131F`. Les nouveaux noms font voir le changement à Chrome : l'application déjà installée se met à jour à son prochain lancement (Chrome peut demander de confirmer) ; sinon la désinstaller et la réinstaller.
+- Galerie : rôle « Chef de projet EPC » dans « Accueil · gestion par rôle ».
+- Aucune clé `localStorage`.
+- Fichiers : src/profiles.js, src/components/HomeView.js, src/components/HomeRoles.js, src/App.js, src/homeBase.test.js, src/demo/demoPages.js, public/manifest.json, public/index.html, public/favicon.ico, public/app-icon-*-v561.png.

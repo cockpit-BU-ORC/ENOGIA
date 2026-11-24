@@ -7,7 +7,7 @@ import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 import { testerOfEmail, planOf, testersOf } from "../testPlan";
 import { RoleHome } from "./RoleHome";
 import { HomeRoles, layoutModified } from "./HomeRoles";
-import { profileOf, effectiveRole, pjsOfProfile, ROLES } from "../profiles";
+import { profileOf, effectiveRole, pjsOfProfile, ROLES, homeBase, roleLabel } from "../profiles";
 
 // v173 — direction « Éditorial industriel » : sur-titre d'atelier en mono, grande phrase légère, chiffres géants sous un filet marine,
 //   n° de PJ en plaques, parcours en blocs pleins étiquetés.
@@ -39,7 +39,7 @@ const loadPrefs = email => { try { return JSON.parse(localStorage.getItem(prefKe
 
 // v485 : icône de tête d'un cadran, d'après son titre (la première règle qui correspond)
 const HEAD_IC = [[/demande|attend|traiter/i, "navDemandes"], [/direct/i, "bell"], [/journ|semaine|jalon/i, "calendar"], [/banc|test|fiche|résultat/i, "navTests"], [/surveiller|retard|alerte/i, "warning"], [/RAI/, "check"], [/transport|arrivée|départ/i, "truck"], [/charge|KPI|chiffre/i, "navPilotage"], [/turbine/i, "navTurbines"], [/cash|encaiss|facture/i, "euro"], [/SAV|ticket|intervention/i, "navSav"], [/commande|achat/i, "navAchats"], [/mention/i, "at"], [/PJ|projet|machine|montage|équipe/i, "navProjets"]];
-export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, changeLog, parcPjs, transports: transportsAll, produit, data, comments, myEmail, myName, people, unseenChanges, lastImport, onOpenPj, onGo, pinOk, testsDoc, profiles, owner, cash, turbineDoc, onOpenCash, prodDoc, canProdTurb, plan, closurePeriods, productionExclusions, saveHomeLayout }) {
+export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, changeLog, parcPjs, transports: transportsAll, produit, data, comments, myEmail, myName, people, unseenChanges, lastImport, onOpenPj, onGo, pinOk, testsDoc, profiles, owner, cash, turbineDoc, onOpenCash, prodDoc, canProdTurb, plan, closurePeriods, productionExclusions, saveHomeLayout, accessRoles }) {
   // v392 (demandé : « les widgets doivent prendre en compte les PJ des chefs de projet ») : sur l'accueil d'un chef de projet, toutes les données
   // (chiffres clés, départs, parcours, widgets, Cash in) sont limitées à ses PJ — en cours et expédiés ; les autres accueils gardent tout le parc.
   const rowsAll = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE"), [data]);
@@ -73,9 +73,12 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
   // l'accueil de n'importe quel poste, et la personne vue (chef de projet, testeur) ; les autres gardent l'accueil de leur poste.
   const [viewAs, setViewAsS] = useState(() => { try { return JSON.parse(localStorage.getItem("enogia_home_viewas") || "null") || {}; } catch (e) { return {}; } });
   const setViewAs = v => { const n = { ...viewAs, ...v }; setViewAsS(n); try { localStorage.setItem("enogia_home_viewas", JSON.stringify(n)); } catch (e) { /* stockage indisponible */ } };
-  const role = owner && viewAs.role ? viewAs.role : autoRole;
+  const role = owner && viewAs.role ? viewAs.role : autoRole, hrole = homeBase(role); // hrole : contenu de l'accueil ; role : disposition
   // v417 : « Ma vue » (propriétaire seul) en tête des accueils ; demandes de transport limitées aux PJ de l'ordo et du parc SAV
-  const HOME_ROLES = owner ? [["moi", "Ma vue", "Votre accueil à vous, réglé avec « Modifier l'accueil »"], ...ROLES] : ROLES;
+  // v561 : rôles créés dans Personnes et accès (ex. Chef de projet EPC) ajoutés avant « Autres personnes » ; leur accueil part du rôle le plus proche
+  const custom = (accessRoles || []).filter(([id]) => id && !ROLES.some(r => r[0] === id)).map(([id, name]) => [id, name, "Rôle créé dans Personnes et accès · accueil de départ : " + roleLabel(homeBase(id))]);
+  const ALL_ROLES = [...ROLES.filter(r => r[0] !== "autre"), ...custom, ...ROLES.filter(r => r[0] === "autre")];
+  const HOME_ROLES = owner ? [["moi", "Ma vue", "Votre accueil à vous, réglé avec « Modifier l'accueil »"], ...ALL_ROLES] : ALL_ROLES;
   const transports = useMemo(() => { if (!transportsAll) return transportsAll; const base = p => String(p || "").toUpperCase().replace(/-\d+[A-Z]*$/, "");
     const known = new Set([...(data || []).map(r => base(r && r.pj)), ...(parcPjs || []).map(base)].filter(Boolean));
     return { ...transportsAll, items: Object.fromEntries(Object.entries(transportsAll.items || {}).filter(([, x]) => x && x.pj && known.has(base(x.pj)))) }; }, [transportsAll, data, parcPjs]);
@@ -84,11 +87,11 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
   const setManage = v => { setManageS(v); try { localStorage.setItem("enogia_home_manage", v ? "1" : "0"); } catch (e) { /* stockage indisponible */ } };
   const chefList = useMemo(() => owner ? [...new Set(openAll.flatMap(r => chefsOf(getPjMeta(r.pj, r))).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")) : [], [owner, openAll]);
   const testerList = useMemo(() => owner && testsDoc ? testersOf(testsDoc) : [], [owner, testsDoc]);
-  const asChef = owner && role === "cdp" ? (chefList.includes(viewAs.chef) ? viewAs.chef : chefList[0] || "") : "";
-  const asTester = owner && role === "testeur" ? (testerList.find(t => t.id === viewAs.tester) || testerList[0] || null) : null;
+  const asChef = owner && hrole === "cdp" ? (chefList.includes(viewAs.chef) ? viewAs.chef : chefList[0] || "") : "";
+  const asTester = owner && hrole === "testeur" ? (testerList.find(t => t.id === viewAs.tester) || testerList[0] || null) : null;
   // PJ de l'accueil « chef de projet » : ceux du chef affiché (propriétaire) ou les miens (fiche, profil, chef du PJ), expédiés compris
   const scope = useMemo(() => {
-    if (role !== "cdp") return null;
+    if (hrole !== "cdp") return null;
     return new Set(rowsAll.filter(r => (asChef ? chefsOf(getPjMeta(r.pj, r)).includes(asChef) : myPjs.includes(r.pj) || (!!fullName && isMine(r)))).map(r => r.pj));
   }, [role, rowsAll, asChef, myPjs, fullName, myEmail]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => (scope ? rowsAll.filter(r => scope.has(r.pj)) : rowsAll), [rowsAll, scope]);
@@ -103,7 +106,7 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
   const STAGE_IDS = ["MONTAGE", "ELEC", "TESTS", "PACKAGING"];
   const inProd = open.filter(r => STAGE_IDS.includes(r.etat)).length;
   const homePjs = asChef ? open.filter(r => chefsOf(getPjMeta(r.pj, r)).includes(asChef)).map(r => r.pj) : myPjs;
-  const homeTester = owner && role === "testeur" ? asTester : myTester;
+  const homeTester = owner && hrole === "testeur" ? asTester : myTester;
   const homeName = asChef ? asChef.split(" ")[0] : asTester ? String(asTester.name || "").split(" ")[0] : firstName;
   const nChanged = (unseenChanges || []).reduce((n, e) => n + ((e.stats && e.stats.nPj) || 0), 0);
   const nNew = (unseenChanges || []).reduce((n, e) => n + ((e.stats && e.stats.nNew) || 0), 0);
@@ -263,19 +266,19 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
         {/* v434 (audit, D5) : une liste déroulante à la place de 11 pastilles sur toute la largeur */}
         <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500, fontWeight: 500 }}>Voir l'accueil de
           <select aria-label="Accueil affiché" value={role || ""} onChange={e => setViewAs({ role: e.target.value })} style={{ border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontWeight: 500, fontFamily: T.font }}>{HOME_ROLES.map(([k, l]) => <option key={k} value={k}>{l}{layoutModified(layouts[k]) ? " (modifié)" : ""}</option>)}</select></label>
-        {role === "cdp" && chefList.length > 0 && <select aria-label="Chef de projet affiché" value={asChef} onChange={e => setViewAs({ chef: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{chefList.map(c => <option key={c} value={c}>{c}</option>)}</select>}
-        {role === "testeur" && testerList.length > 0 && <select aria-label="Testeur affiché" value={asTester ? asTester.id : ""} onChange={e => setViewAs({ tester: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{testerList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
+        {hrole === "cdp" && chefList.length > 0 && <select aria-label="Chef de projet affiché" value={asChef} onChange={e => setViewAs({ chef: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{chefList.map(c => <option key={c} value={c}>{c}</option>)}</select>}
+        {hrole === "testeur" && testerList.length > 0 && <select aria-label="Testeur affiché" value={asTester ? asTester.id : ""} onChange={e => setViewAs({ tester: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{testerList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
         <button type="button" onClick={() => setManage(true)} style={{ ...btn("sec", "sm") }}>Gérer les accueils par rôle</button>
       </div></BarTools>}
       {role && (owner && manage
         ? <HomeRoles roles={HOME_ROLES} role={role} layouts={layouts} onPick={k => setViewAs({ role: k })} onClose={() => setManage(false)} onSave={(k, lay) => saveHomeLayout && saveHomeLayout(k, lay)}
-            viewAsEl={<span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: FZ.xs, color: T.ink500 }}>{(role === "cdp" && chefList.length > 0) || (role === "testeur" && testerList.length > 0) ? "Voir comme" : null}{role === "cdp" && chefList.length > 0 && <select aria-label="Chef de projet affiché" value={asChef} onChange={e => setViewAs({ chef: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{chefList.map(c => <option key={c} value={c}>{c}</option>)}</select>}{role === "testeur" && testerList.length > 0 && <select aria-label="Testeur affiché" value={asTester ? asTester.id : ""} onChange={e => setViewAs({ tester: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{testerList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</span>}>
-            <RoleHome demandes={demandes} savDoc={savDoc} savDem={savDem} achatsDoc={achatsDoc} achatsApi={achatsApi} myName={fullName} comments={comments} changeLog={changeLog} transports={transports} produit={produit} key={role} kpiEl={kpiEl} depEl={depEl} parcoursEl={parcoursEl} role={role} profile={profile} rows={rows} open={open} late={late} mentions={mentions} myPjs={homePjs} scope={scope} testsDoc={testsDoc} myTester={homeTester} turbineDoc={turbineDoc} owner={owner} cash={cash} onOpenPj={onOpenPj} onGo={onGo} onOpenCash={onOpenCash}
+            viewAsEl={<span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: FZ.xs, color: T.ink500 }}>{(hrole === "cdp" && chefList.length > 0) || (hrole === "testeur" && testerList.length > 0) ? "Voir comme" : null}{hrole === "cdp" && chefList.length > 0 && <select aria-label="Chef de projet affiché" value={asChef} onChange={e => setViewAs({ chef: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{chefList.map(c => <option key={c} value={c}>{c}</option>)}</select>}{hrole === "testeur" && testerList.length > 0 && <select aria-label="Testeur affiché" value={asTester ? asTester.id : ""} onChange={e => setViewAs({ tester: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{testerList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</span>}>
+            <RoleHome demandes={demandes} savDoc={savDoc} savDem={savDem} achatsDoc={achatsDoc} achatsApi={achatsApi} myName={fullName} comments={comments} changeLog={changeLog} transports={transports} produit={produit} key={role} kpiEl={kpiEl} depEl={depEl} parcoursEl={parcoursEl} role={hrole} profile={profile} rows={rows} open={open} late={late} mentions={mentions} myPjs={homePjs} scope={scope} testsDoc={testsDoc} myTester={homeTester} turbineDoc={turbineDoc} owner={owner} cash={cash} onOpenPj={onOpenPj} onGo={onGo} onOpenCash={onOpenCash}
         prodDoc={canProdTurb ? prodDoc : null} plan={plan} closurePeriods={closurePeriods} productionExclusions={productionExclusions} hello={hello() + (homeName ? " " + homeName : "")} renderLead={renderLead}
         layout={layouts[role] || {}} onLayout={owner && saveHomeLayout ? lay => saveHomeLayout(role, lay) : undefined}
         ui={{ Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A }} />
           </HomeRoles>
-        : <RoleHome demandes={demandes} savDoc={savDoc} savDem={savDem} achatsDoc={achatsDoc} achatsApi={achatsApi} myName={fullName} comments={comments} changeLog={changeLog} transports={transports} produit={produit} key={role} kpiEl={kpiEl} depEl={depEl} parcoursEl={parcoursEl} role={role} profile={profile} rows={rows} open={open} late={late} mentions={mentions} myPjs={homePjs} scope={scope} testsDoc={testsDoc} myTester={homeTester} turbineDoc={turbineDoc} owner={owner} cash={cash} onOpenPj={onOpenPj} onGo={onGo} onOpenCash={onOpenCash}
+        : <RoleHome demandes={demandes} savDoc={savDoc} savDem={savDem} achatsDoc={achatsDoc} achatsApi={achatsApi} myName={fullName} comments={comments} changeLog={changeLog} transports={transports} produit={produit} key={role} kpiEl={kpiEl} depEl={depEl} parcoursEl={parcoursEl} role={hrole} profile={profile} rows={rows} open={open} late={late} mentions={mentions} myPjs={homePjs} scope={scope} testsDoc={testsDoc} myTester={homeTester} turbineDoc={turbineDoc} owner={owner} cash={cash} onOpenPj={onOpenPj} onGo={onGo} onOpenCash={onOpenCash}
         prodDoc={canProdTurb ? prodDoc : null} plan={plan} closurePeriods={closurePeriods} productionExclusions={productionExclusions} hello={hello() + (homeName ? " " + homeName : "")} renderLead={renderLead}
         layout={layouts[role] || {}} onLayout={owner && saveHomeLayout ? lay => saveHomeLayout(role, lay) : undefined}
         ui={{ Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A }} />)}
