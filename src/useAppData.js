@@ -205,7 +205,8 @@ export function useCotech(on) {
   useEffect(() => { if (!on) return undefined; return onSnapshot(COTECH_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("cotech (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
   const save = useCallback(async (kind, item) => { try { await setDoc(COTECH_DOC_REF(), { [kind]: { [item.id]: item } }, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement CoTech : " + e.message); return false; } }, []);
   const remove = useCallback(async (kind, id) => { try { await setDoc(COTECH_DOC_REF(), { [kind]: { [id]: deleteField() } }, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de la suppression : " + e.message); return false; } }, []);
-  return [doc, save, remove];
+  const merge = useCallback(async patch => { try { await setDoc(COTECH_DOC_REF(), patch, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'import CoTech : " + e.message); return false; } }, []); // v543
+  return [doc, save, remove, merge];
 }
 // v444 : usage du site. logUsage ajoute 1 à « poste|page » de la semaine, une fois par page et par jour sur ce poste ; jamais sur
 // localhost (qui écrit dans la base de production) ni dans la galerie. Un échec d'écriture est silencieux : ce n'est qu'une mesure.

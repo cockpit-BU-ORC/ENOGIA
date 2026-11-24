@@ -1,4 +1,4 @@
-import { nextTopicRef, nextActionRef, proposeSession, actionFlags, cotechAlerts, editAction, sessionLabel } from "./cotech";
+import { importPatch, nextTopicRef, nextActionRef, proposeSession, actionFlags, cotechAlerts, editAction, sessionLabel } from "./cotech";
 
 describe("CoTech (v542)", () => {
   const doc = {
@@ -35,5 +35,15 @@ describe("CoTech (v542)", () => {
     expect(r.due).toBe("2026-11-20"); expect(r.due0).toBe("2026-11-10"); expect(r.hist[0]).toMatchObject({ by: "moi", t: "pièce en retard", due: "2026-11-20" });
     expect(editAction(r, { due: "2026-12-01", note: "x" }, "moi", "2026-11-25").action.due0).toBe("2026-11-10");
     expect(editAction({ status: "afaire" }, { due: "2026-11-20" }, "moi", "2026-11-24").action.due).toBe("2026-11-20"); // première date : pas de commentaire
+  });
+});
+
+describe("import du tableur CoTech (v543)", () => {
+  test("n'ajoute que ce qui manque, refuse un autre fichier", () => {
+    const doc = { topics: { t1: { id: "t1", t: "modifié" } } };
+    const r = importPatch(doc, { kind: "cotech-import", topics: { t1: { id: "t1", t: "ancien" }, t2: { id: "t2", t: "B" } }, actions: { a1: { id: "a1" } }, sessions: {} });
+    expect(r.n).toEqual({ sessions: 0, topics: 1, actions: 1 });
+    expect(r.patch.topics).toEqual({ t2: { id: "t2", t: "B" } });
+    expect(importPatch(doc, { topics: {} }).error).toBeTruthy();
   });
 });

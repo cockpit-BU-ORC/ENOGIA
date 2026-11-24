@@ -19,7 +19,8 @@ import { useRai, raiGate } from "../raiStatus";
 import { fmtEur } from "../pjProgress";
 import { transportList, CLICKUP_LIST_URL, trackOf, whenOf, TRACK, MODE_LABEL, vehicleOf, gapOf, metaOf, weightTxt, summaryOf, pickupOf, deliveryOf, stepOf } from "../transports"; // v413 : demandes de transport ClickUp
 import { AtelierGoalsBody } from "./AtelierGoals";
-import { CotechMine } from "./CotechMine"; // v542 // v541 : objectifs de la semaine de l'atelier
+import { CotechMine } from "./CotechMine"; // v542
+import { LivAtelierBody } from "./LivAtelierCard"; // v543 // v541 : objectifs de la semaine de l'atelier
 import { PjWorldMap } from "./PjWorldMap"; // v522 : carte des PJ (Leaflet chargé à la demande)
 import { useProdModel } from "../prodModel"; // v324 : makeModel chargé à la demande
 import { planWeeks, atelierCap, CAPA_DEFAUT } from "../loadWeeks"; // v289 : sans les graphiques du Manager
@@ -237,7 +238,7 @@ function CashCurve({ r, h = 170 }) {
   </div>;
 }
 const gapTone = v => (Math.abs(v) < 1000 ? T.ink500 : v < 0 ? T.red600 : T.emerald600);
-export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
+export function RoleHome({ demandes, savDoc, savDem, achatsDoc, achatsApi, myName, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
   const [allW, setAllW] = React.useState(false);
   const { Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A } = ui;
   const today = iso(new Date());
@@ -750,6 +751,9 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   W.poLate = { label: "Commandes en retard", span: 6, only: () => !!achatsDoc, render: z => { const L = poOpen().filter(x => x.d < 0).sort((a, b) => a.d - b.d);
     return sec("poLate", "Commandes en retard", T.red500, <><Head title="Commandes en retard" sub="livraison prévue dépassée" count={L.length} />
       {L.length === 0 ? empty("check", "Aucune commande en retard", "") : L.slice(0, z === "xl" ? 8 : 5).map(x => line(x.id, <LeadChip tone={-x.d > 10 ? "bad" : "warn"}>+{-x.d}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip>, x.p.numero || "PO", x.p.fournisseur || x.p.nomFournisseur || "", "prévue le " + fmtD(x.p.dateLivraison), false, goAch))}</>); } };
+  // v543 : ORC à faire livrer à l'atelier d'après l'ordo, avec « Pris en compte » (src/livAtelier.js)
+  W.livAtelier = { label: "ORC à faire livrer à l'atelier", span: 6, sizes: ["m", "s", "xl"], only: () => !!achatsDoc, render: z => sec("livAtelier", "ORC à faire livrer à l'atelier", S.arrivee.ring, <><Head title="ORC à faire livrer à l'atelier" sub="arrivées à l'atelier au planning, 6 prochaines semaines" />
+    <LivAtelierBody rows={rows} achatsDoc={achatsDoc} achatsApi={achatsApi} who={myName} z={z} onOpenPj={onOpenPj} onGo={onGo} /></>) };
   W.poSoon = { label: "Livraisons attendues", span: 6, only: () => !!achatsDoc, render: z => { const L = poOpen().filter(x => x.d >= 0 && x.d <= 14).sort((a, b) => a.d - b.d);
     return sec("poSoon", "Livraisons attendues", S.arrivee.ring, <><Head title="Livraisons attendues" sub="14 prochains jours" count={L.length} />
       {L.length === 0 ? empty("inbox", "Aucune livraison sous 14 jours", "") : L.slice(0, z === "xl" ? 8 : 5).map(x => line(x.id, <DateChip d={x.p.dateLivraison} tone={x.d === 0 ? "ink" : ""} />, x.p.numero || "PO", x.p.fournisseur || x.p.nomFournisseur || "", x.d === 0 ? "aujourd'hui" : "dans " + x.d + " j", false, goAch))}</>); } };

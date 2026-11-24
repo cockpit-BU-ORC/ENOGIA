@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v543",
+    date: "2026-11-24",
+    title: "V543 : CoTech : import du tableur ; Achats : ORC à faire livrer à l'atelier",
+    items: [
+      { t: "Accueil", d: "Nouveau cadran Achats « ORC à faire livrer à l'atelier » : les arrivées à l'atelier des 6 prochaines semaines, d'après le planning, avec un bouton « Pris en compte »." },
+      { t: "CoTech", d: "Les sujets et actions du tableur sont repris ; chaque action importée attend sa personne (filtre « Sans personne »)." },
+    ],
+  },
+  {
     id: "2026-11-v542",
     date: "2026-11-24",
     title: "V542 : CoTech : sujets, validation, séances et actions dans le Cockpit",

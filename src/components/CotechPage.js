@@ -12,7 +12,7 @@ import { useCotech } from "../useAppData";
 import { profileOf } from "../profiles";
 import { poleName } from "../raiPoles";
 import { TOPIC_TYPES, TOPIC_ST, ACT_ST, PRIOS, nextTopicRef, nextActionRef, newId, sessionsOf, sessionLabel, nextSession, proposeSession,
-  topicsOf, actionsOf, actionFlags, editAction, isOpenAct } from "../cotech";
+  topicsOf, actionsOf, actionFlags, editAction, isOpenAct, importPatch } from "../cotech";
 
 const today = () => new Date().toLocaleDateString("sv-SE");
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
@@ -93,15 +93,17 @@ function TopicDialog({ topic, doc, canVal, people, me, myName, onSave, onClose }
 }
 
 // ── Une action : son porteur (ou un valideur) change statut, date et écrit un commentaire ; la première date reste
-function ActionDialog({ a, topic, canEdit, me, myName, onSave, onClose }) {
-  const [st, setSt] = useState(a.status), [due, setDue] = useState(a.due || ""), [note, setNote] = useState(""), [err, setErr] = useState("");
-  const dirty = st !== a.status || due !== (a.due || "") || !!note.trim(); useUnsavedGuard(dirty);
-  const save = async () => { const r = editAction(a, { ...(st !== a.status ? { status: st } : {}), ...(due !== (a.due || "") ? { due } : {}), note }, myName || me, new Date().toISOString());
+function ActionDialog({ a, topic, canEdit, canVal, people, me, myName, onSave, onClose }) {
+  const [st, setSt] = useState(a.status), [due, setDue] = useState(a.due || ""), [note, setNote] = useState(""), [err, setErr] = useState(""), [who, setWho] = useState(a.who || "");
+  const dirty = st !== a.status || due !== (a.due || "") || !!note.trim() || who !== (a.who || ""); useUnsavedGuard(dirty);
+  const save = async () => { const p = people.find(x => x.email === who), whoP = who !== (a.who || "") && p ? { who: p.email, whoName: p.name } : {};
+    const r = editAction({ ...a, ...whoP }, { ...(st !== a.status ? { status: st } : {}), ...(due !== (a.due || "") ? { due } : {}), note: note || (whoP.who ? "confiée à " + p.name + (a.who ? "" : " (tableur : " + a.whoName + ")") : "") }, myName || me, new Date().toISOString());
     if (r.error) { setErr(r.error); return; } if (await onSave("actions", r.action)) { notify("Action " + a.ref + " mise à jour"); onClose(); } };
   return <Dialog title={a.ref + " · " + a.t} onClose={onClose} dirty={dirty} width={620} foot={canEdit ? <>
     <button type="button" onClick={onClose} style={btn("sec", "sm")}>Annuler</button>
     <button type="button" onClick={save} disabled={!dirty} title={dirty ? undefined : "Rien n'a changé"} style={btn("pri", "sm")}>Enregistrer</button></> : null}>
-    <div style={{ fontSize: FZ.sm, color: T.ink700 }}>{topic ? (topic.ref || "Sujet") + " · " + topic.t : "Sujet retiré"} · confiée à <b>{a.whoName}</b></div>
+    <div style={{ fontSize: FZ.sm, color: T.ink700 }}>{topic ? (topic.ref || "Sujet") + " · " + topic.t : "Sujet retiré"}{(a.topics || []).length > 1 ? " (" + a.topics.join(", ") + ")" : ""} · confiée à <b>{a.whoName}</b>{!a.who ? " (personne à choisir)" : ""}</div>
+    {canVal && <label style={lab()}>Confiée à<select value={who} onChange={e => setWho(e.target.value)} style={inp()}><option value="">{a.who ? "choisir" : "à choisir · tableur : " + a.whoName}</option>{people.map(p => <option key={p.email} value={p.email}>{p.name}{p.pole ? " · " + poleName(p.pole) : ""}</option>)}</select></label>}
     {canEdit ? <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
       <label style={lab()}>Statut<select value={st} onChange={e => setSt(e.target.value)} style={inp()}>{Object.entries(ACT_ST).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label style={lab()}>Échéance{a.due0 && a.due0 !== due ? <span style={{ fontWeight: 400 }}>date initiale : {fd(a.due0)}</span> : null}<input type="date" value={due} onChange={e => { setDue(e.target.value); setErr(""); }} style={inp()} /></label>
@@ -116,7 +118,7 @@ function ActionDialog({ a, topic, canEdit, me, myName, onSave, onClose }) {
 }
 
 export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
-  const live = useCotech(!store), [doc, save, remove] = store || live; // store = données de la galerie (jamais la vraie base)
+  const live = useCotech(!store), [doc, save, remove, merge] = store || live; // store = données de la galerie (jamais la vraie base)
   const prof = profileOf(profiles, me || "") || {}, canVal = !!isOwner || prof.cotech === "v", canProp = canVal || prof.cotech === "m";
   const people = useMemo(() => Object.values((profiles && profiles.byEmail) || {}).filter(p => p && p.email && !p.removed).map(p => ({ email: lc(p.email), name: p.name || p.email, pole: p.pole || "" })).sort((a, b) => a.name.localeCompare(b.name, "fr")), [profiles]);
   const [tab, setTab] = useState("sujets"), [stF, setStF] = useState("*"), [who, setWho] = useState("me"), [dlg, setDlg] = useState(null);
@@ -126,13 +128,20 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
   const toVal = topics.filter(t => t.status === "avalider"), mine = acts.filter(a => isOpenAct(a) && lc(a.who) === lc(me)), mineBad = mine.filter(a => actionFlags(a, t0).length);
   const tabs = [{ id: "sujets", label: "Sujets", badge: topics.filter(t => t.status !== "avalider").length || null }, ...(canVal ? [{ id: "valider", label: "À valider", badge: toVal.length || null, warn: toVal.length > 0 }] : []),
     { id: "seances", label: "Séances" }, { id: "actions", label: "Actions", badge: mineBad.length || null, warn: mineBad.length > 0 }];
+  const importFile = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    let j = null; try { j = JSON.parse(await f.text()); } catch (x) { notify("Fichier illisible : " + x.message); return; }
+    const r = importPatch(doc, j); if (r.error) { notify(r.error); return; }
+    const tot = r.n.sessions + r.n.topics + r.n.actions; if (!tot) { notify("Rien à importer : tout est déjà dans la CoTech"); return; }
+    if (!(await askConfirm({ title: "Importer le tableur CoTech ?", message: r.n.topics + " sujets, " + r.n.actions + " actions et " + r.n.sessions + " séances seront ajoutés. Ce qui existe déjà n'est pas modifié.", confirmLabel: "Importer" }))) return;
+    if (!merge) { notify("Import indisponible ici"); return; }
+    if (await merge(r.patch)) notify("Import fait : " + r.n.topics + " sujets, " + r.n.actions + " actions. Choisissez maintenant la personne de chaque action"); };
   const addSession = async () => { const p = proposeSession(doc, t0); await save("sessions", { id: newId("s"), ...p }); notify("Séance N°" + p.n + " ajoutée le " + fd(p.date)); };
   const delSession = async x => { if (topics.some(t => t.session === x.id)) { notify("Retirez d'abord les sujets placés sur cette séance"); return; }
     if (await remove("sessions", x.id)) notify("Séance N°" + x.n + " retirée", "info", { label: "Annuler", onClick: () => save("sessions", x) }); };
   const decide = async (t, status) => { const ok = await save("topics", { ...t, status, ...(status === "go" && !t.ref ? { ref: nextTopicRef(doc) } : {}) });
     if (ok) notify(t.t + " : " + TOPIC_ST[status][0].toLowerCase(), "info", { label: "Annuler", onClick: () => save("topics", t) }); };
   const shownT = topics.filter(t => t.status !== "avalider" && (stF === "*" || t.status === stF));
-  const shownA = who === "me" ? mine : acts;
+  const noWho = acts.filter(a => !a.who && isOpenAct(a)), shownA = who === "me" ? mine : who === "none" ? noWho : acts;
   const th = tableTh(), td = tableTd();
   const sessCard = x => { const on = nx && x.id === nx.id, n = topics.filter(t => t.session === x.id).length, na = acts.filter(a => a.session === x.id).length;
     return <div key={x.id} style={{ flex: "1 1 150px", minWidth: 0, borderRadius: 16, padding: "10px 14px", background: on ? T.violet100 : T.surface, boxShadow: on ? "inset 0 0 0 2px " + T.violet600 : "none" }}>
@@ -171,7 +180,8 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
     </div>)}</div> : <p style={{ color: T.ink500, fontSize: FZ.sm }}>Aucun sujet à valider</p>)}
 
     {tab === "seances" && <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {canVal && <div><button type="button" onClick={addSession} style={btn("sec", "sm")}>Ajouter la séance suivante ({fd(proposeSession(doc, t0).date)})</button></div>}
+      {canVal && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><button type="button" onClick={addSession} style={btn("sec", "sm")}>Ajouter la séance suivante ({fd(proposeSession(doc, t0).date)})</button>
+        {isOwner && <label style={{ ...btn("sec", "sm"), cursor: "pointer", position: "relative" }}>Importer le tableur (fichier JSON)<input type="file" accept=".json,application/json" onChange={importFile} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} /></label>}</div>}
       {[...sess].reverse().map(x => { const ts = topics.filter(t => t.session === x.id), as = acts.filter(a => a.session === x.id); return <section key={x.id} aria-label={"Séance N°" + x.n} style={{ padding: "12px 16px", borderRadius: 20, background: T.card, boxShadow: T.shadowCard }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><h3 style={{ margin: 0, fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.lg }}>N°{x.n}</h3>
           {canVal ? <input type="date" aria-label={"Date de la séance N°" + x.n} value={x.date} onChange={e => e.target.value && save("sessions", { ...x, date: e.target.value })} style={{ ...inp(), width: 160 }} /> : <span>{fd(x.date)}</span>}
@@ -184,7 +194,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
     </div>}
 
     {tab === "actions" && <>
-      <Segmented label="Quelles actions" value={who} onChange={setWho} options={[["me", "Mes actions · " + mine.length], ["all", "Toutes · " + acts.length]]} />
+      <Segmented label="Quelles actions" value={who} onChange={setWho} options={[["me", "Mes actions · " + mine.length], ["all", "Toutes · " + acts.length], ...(canVal && noWho.length ? [["none", "Sans personne · " + noWho.length]] : [])]} />
       {shownA.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>
         {["ID", "Quoi", "Qui", "Échéance", "Statut", "À surveiller", "Dernier mot"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
         <tbody>{shownA.map(a => { const t = topics.find(x => x.id === a.topic), fl = actionFlags(a, t0), last = (a.hist || [])[(a.hist || []).length - 1];
@@ -200,6 +210,6 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
 
     {dlg && dlg.k === "prop" && <ProposeDialog me={me} myName={myName} pole={myPole || prof.pole} onSave={save} onClose={() => setDlg(null)} />}
     {dlg && dlg.k === "topic" && topics.find(t => t.id === dlg.id) && <TopicDialog topic={topics.find(t => t.id === dlg.id)} doc={doc} canVal={canVal} people={people} me={me} myName={myName} onSave={save} onClose={() => setDlg(null)} />}
-    {dlg && dlg.k === "act" && acts.find(a => a.id === dlg.id) && (() => { const a = acts.find(x => x.id === dlg.id); return <ActionDialog a={a} topic={topics.find(t => t.id === a.topic)} canEdit={canVal || lc(a.who) === lc(me)} me={me} myName={myName} onSave={save} onClose={() => setDlg(null)} />; })()}
+    {dlg && dlg.k === "act" && acts.find(a => a.id === dlg.id) && (() => { const a = acts.find(x => x.id === dlg.id); return <ActionDialog a={a} topic={topics.find(t => t.id === a.topic)} canVal={canVal} people={people} canEdit={canVal || lc(a.who) === lc(me)} me={me} myName={myName} onSave={save} onClose={() => setDlg(null)} />; })()}
   </div>;
 }

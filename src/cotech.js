@@ -7,10 +7,10 @@
 // }
 // Un manager (profil cotech « m ») propose ; un valideur (« v », ou le propriétaire) valide, priorise, place sur une séance et crée les
 // actions ; le porteur d'une action change son statut, sa date (la première date, due0, est gardée) et écrit un commentaire.
-export const TOPIC_TYPES = ["Quick win", "Standardisation", "Amélioration", "Sécurité", "Coût", "Autre"];
-export const TOPIC_ST = { avalider: ["À valider", "neutral"], go: ["GO", "ok"], renvoye: ["Renvoyé", "warn"], refuse: ["Refusé", "bad"], clos: ["Clos", "neutral"] };
+export const TOPIC_TYPES = ["Quick win", "Deep stuff", "Standardisation", "Amélioration", "Sécurité", "Coût", "Autre"];
+export const TOPIC_ST = { avalider: ["À valider", "neutral"], apresenter: ["À présenter", "accent"], go: ["GO", "ok"], renvoye: ["Renvoyé", "warn"], refuse: ["Refusé", "bad"], clos: ["Clos", "neutral"] };
 export const ACT_ST = { afaire: ["À faire", "neutral"], encours: ["En cours", "warn"], fait: ["Fait", "ok"], bloque: ["Bloqué", "bad"] };
-export const PRIOS = ["P1", "P2", "P3"];
+export const PRIOS = ["P1", "P2", "P3", "P4", "P5"];
 export const STALE_DAYS = 10; // une action ouverte sans mise à jour depuis 10 jours est signalée
 
 const pad = (n, w) => String(n).padStart(w, "0");
@@ -58,4 +58,15 @@ export function editAction(a, patch, by, at) {
   if (dueChanged && !a.due0 && a.due) next.due0 = a.due;
   if (patch.note || dueChanged || patch.status) next.hist = [...(a.hist || []), { at, by, t: String(patch.note || "").trim(), ...(dueChanged ? { due: patch.due } : {}), ...(patch.status ? { status: patch.status } : {}) }];
   return { action: next };
+}
+
+// v543 (demandé : « importe les sujets et actions » du tableur) : fichier { kind: "cotech-import", sessions, topics, actions } ;
+// seuls les éléments absents sont ajoutés (un élément déjà là, peut-être modifié depuis, n'est jamais écrasé).
+export function importPatch(doc, file) {
+  if (!file || file.kind !== "cotech-import") return { error: "Ce fichier n'est pas un import CoTech" };
+  const patch = {}, n = {};
+  ["sessions", "topics", "actions"].forEach(k => { const have = (doc && doc[k]) || {}, add = {};
+    Object.values(file[k] || {}).forEach(x => { if (x && typeof x.id === "string" && x.id && !have[x.id]) add[x.id] = JSON.parse(JSON.stringify(x)); });
+    n[k] = Object.keys(add).length; if (n[k]) patch[k] = add; });
+  return { patch, n };
 }

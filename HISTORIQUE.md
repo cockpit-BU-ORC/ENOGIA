@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V537** : **Gantt A** (couloirs de 52 px, plaque + départ + écart, étape dans la barre, initial en pointillé, zoom Trimestre / Semestre / Année) ; **calendrier du mois** en barres continues par PJ.
 - **V536** : fiche projet — **rail des jalons** (`Rail`) à la place de la frise, **Historique** en fil des semaines (lecture seule, retards à droite), modification des blocs sur place, fenêtre de la semaine en deux colonnes.
 - **V535** : rapport CdP avec **aperçu** et textes nettoyés (`safeDeck`) ; bannière « Remplir la semaine » et fenêtre pleine hauteur ; Historique sans formulaires ; **liste de colisage** du CdP ORC en Excel (`ColisageDialog`), Bilan retiré ; **documents pré-MES / MES** dans le passeport (`MesDocs`) ; 4 maquettes en attente.
 - **V534** : **fiche projet multi-ORC** (point commun, `scope` par élément, `pointSolo`), onglets Point / Historique / Fiche projet (lecture + « Modifier »), **page 1 du rapport CdP** = le point (`weekSlide`, annexes à cocher) ; **CR turbines** de la semaine (`turbineCr.js`, photos `crSnaps`).

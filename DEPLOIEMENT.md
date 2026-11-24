@@ -4613,3 +4613,13 @@ Demandé : « Cotech : OK » (maquette `v540-cotech.html`, colonnes reprises des
 - Pas d'import du tableur : à faire après accord.
 - Aucune clé `localStorage`.
 - Fichiers : src/cotech.js, src/cotech.test.js, src/useAppData.js, src/appDocs.js, firestore.rules, src/components/CotechPage.js, src/components/CotechMine.js, src/components/RoleHome.js, src/components/PeopleRoles.js, src/profiles.js, src/App.js, src/pageBackdrop.js, src/demo/demoPages.js, src/components/PassportBook.js, src/components/RowDetail.js.
+
+## V543 — CoTech : import du tableur ; Achats : ORC à faire livrer à l'atelier
+
+Demandé : « Oui importe les sujets et actions (je me chargerai de mettre les responsables) » ; « un widget pour les achats pour leur dire qu'ils doivent faire livrer des ORC à l'atelier en fonction de l'ordo, avec un bouton pris en compte ».
+
+- CoTech : `cotech.js` — statut « À présenter », type « Deep stuff », priorités P1 à P5, `importPatch` (n'ajoute que les éléments absents, jamais d'écrasement ; testé) ; `useCotech` renvoie aussi `merge`. `CotechPage.js` : bouton propriétaire « Importer le tableur (fichier JSON) » (onglet Séances, confirmation), choix de la personne d'une action par un valideur (« Confiée à », noté dans l'historique avec le nom du tableur), filtre « Sans personne ».
+- Le fichier d'import est fait hors du dépôt (`maquettes-design/cotech-import.json`, dossier ignoré, vraies données) par `maquettes-design/cotech-import-build.js` : 21 sujets (CT_001 à CT_021), 23 actions (ACT-001 à ACT-023), séances N°1 (29/10) et N°2 (12/11) ; échéances « W46 » → vendredi de la semaine ; commentaires → historique ; une action sur « CT_013, CT_014 » est rattachée au premier.
+- Achats : `src/livAtelier.js` (testé) — machines pas encore à l'atelier (état avant Montage méca) dont l'arrivée au planning tombe dans les 6 semaines ou est dépassée ; `planning/achats.livAtelier[pj] = { date, at, by }` ; si la date d'arrivée change, la prise en compte est redemandée. `components/LivAtelierCard.js` + cadran `livAtelier` de `RoleHome.js` (à ajouter à la disposition du rôle Achats) ; `achatsApi` passé par App et HomeView aux personnes qui peuvent modifier Achats ; « Annuler » dans le message.
+- Aucune clé `localStorage`.
+- Fichiers : src/cotech.js, src/cotech.test.js, src/useAppData.js, src/components/CotechPage.js, src/livAtelier.js, src/livAtelier.test.js, src/components/LivAtelierCard.js, src/components/RoleHome.js, src/components/HomeView.js, src/App.js.

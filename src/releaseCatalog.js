@@ -1669,4 +1669,7 @@ export const RELEASE_CATALOG = [
   { v: "542", t: "CoTech : sujets, validation, séances et actions dans le Cockpit", items: [
     ["CoTech", "Page CoTech : sujets, validation, séances tous les 15 jours, actions suivies, rappels dans la cloche, cadran « Mes actions CoTech »."],
   ] },
+  { v: "543", t: "CoTech : import du tableur ; Achats : ORC à faire livrer à l'atelier", items: [
+    ["CoTech", "Import du tableur CoTech (propriétaire), personne d'une action modifiable ; cadran Achats « ORC à faire livrer à l'atelier »."],
+  ] },
 ];
