@@ -1630,4 +1630,7 @@ export const RELEASE_CATALOG = [
     ["Livrables produit", "Demande par projet, option une seule machine, nom du projet, fenêtre au centre."],
     ["Fiches projet", "Semaine en pop-up, voyants avec commentaire à chaque changement."],
   ] },
+  { v: "532", t: "Fiche projet compacte : un en-tête, trois onglets, modules repliables", items: [
+    ["Fiches projet", "Fiche compacte : en-tête unique, 3 onglets, ce qui a bougé, modules repliables et masquables."],
+  ] },
 ];

@@ -1,8 +1,7 @@
-import React, { useContext, useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
-import { WeeklyPoint } from "./WeeklyPoint"; // v523 : page 1 = le point de la semaine
-import { AdvanceCtx } from "../advanceCtx"; // v423
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
+import { WeeklyPoint, VoyantsBand, FicheHistory, WeekFill, pointUpToDate, weekLabel } from "./WeeklyPoint"; // v523 : page 1 = le point de la semaine ; v532 : fiche compacte (maquette v530)
 import { smooth } from "../scrollMode";
-import { T, FZF as FZ, D, statusSoft, stripeBg, stripeHues, btn } from "../theme";
+import { T, FZF as FZ, D, statusSoft, btn } from "../theme";
 import { SerieTag, getPjMeta, PJ_META_OVERRIDES, CountryFlag, Avatar, GAMME_COLORS, ETAT_META, etatInk, PresenceChip, PRESENCE_META, presenceKind, presenceDates, presenceFirstDate, today, PjPlate, orcChefsOf, epcChefOf, EpcTag } from "../pjMeta";
 import { ChefsEpcEditor } from "./ChefsEpc";
 import { fmt, diffDays } from "../parsers";
@@ -27,7 +26,7 @@ import { CommentMarks } from "./CommentMarks";
 import { Reactions } from "./Reactions";
 import { livrPrevueOf, contractDatesOf, contractPatch } from "../penalties";
 import { ProdDocCtx, TURB_CFGS, pjCfg, stockTiles, injInfo, maxBouches } from "../turbineNeeds";
-import { FEUX, FeuPicker, feuxOf, worstFeu, feuColor, feuText, feuLabel, NOTE_MAX, useRedGate, redNeeds } from "./Feux";
+import { feuxOf, worstFeu, feuColor, feuText, feuLabel, NOTE_MAX } from "./Feux";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
 
@@ -77,19 +76,10 @@ const Blk=({children})=><div style={{background:T.surface,borderRadius:12,paddin
 // chaque bloc garde sa hauteur naturelle et se range sous le précédent, plus de ligne à la hauteur du bloc le plus haut.
 const Cols=({children,min=320})=><div className="enogia-cols" style={{columnWidth:min,columnGap:D.mode==="compact"?10:16,minWidth:0,"--cols-gap":(D.mode==="compact"?8:12)+"px"}}>{children}</div>;
 const Col=({children})=><div className="enogia-col" style={{display:"contents"}}>{children}</div>;
-const Big=({children,color})=><div style={{fontFamily:T.font,fontSize:FZ.lg,fontWeight:500,letterSpacing:"-.02em",lineHeight:1,color:color||T.ink900,whiteSpace:"nowrap"}}>{children}</div>;
 
 function ProgressBar({value,height=8,color}){
   const c=color||(value>=100?T.emerald500:value>=50?T.teal500:T.amber500);
   return(<div style={{background:T.surfaceAlt,borderRadius:999,height,overflow:"hidden",width:"100%"}}><div className="enogia-bar-fill" style={{width:Math.max(0,Math.min(100,value))+"%",height:"100%",background:c,borderRadius:999}}/></div>);
-}
-function Donut({v,size=42}){
-  const r=(size-8)/2,c=2*Math.PI*r,m=size/2,col=v>=100?T.emerald500:T.teal500;
-  return(<svg width={size} height={size} viewBox={"0 0 "+size+" "+size} style={{flexShrink:0}}>
-    <circle cx={m} cy={m} r={r} fill="none" stroke={T.surfaceAlt} strokeWidth="6"/>
-    {v>0&&<circle className="enogia-ring" cx={m} cy={m} r={r} fill="none" stroke={col} strokeWidth="6" strokeLinecap="round" strokeDasharray={(c*Math.min(100,v)/100)+" "+c} transform={"rotate(-90 "+m+" "+m+")"}/>}
-    <text x={m} y={m} textAnchor="middle" dominantBaseline="central" fontFamily={T.font} fontSize={Math.max(12,size*.27)} fontWeight="600" fill={T.ink900}>{v}%</text>
-  </svg>);
 }
 
 // Zone de commentaire : enregistrée à la sortie du champ (ou Ctrl/Cmd+Entrée), Échap annule.
@@ -180,59 +170,6 @@ function DelayComposer({types,onAdd,onNewType}){
   </div>);
 }
 const TrashBtn=({onClick,title})=><SuperOnly><button type="button" onClick={onClick} title={title} aria-label={title} className="e-hov-ink" style={{border:"none",background:"transparent",color:T.ink300,cursor:"pointer",fontSize:FZ.md,lineHeight:1,padding:"0 3px","--e-hov-ink":T.red500}}><NavIcon name="close" size={11}/></button></SuperOnly>;
-
-// ── Statut global : 4 feux de confiance (planning / cash / risques / communication client) ──────────
-// v124 : seuls les axes évalués ont leur carte (avec commentaire) ; les axes « Non évalué » sont repliés sur une seule ligne
-// qui garde le sélecteur de feu, donc rien n'est perdu et l'évaluation reste à un clic.
-function StatutGlobal({meta,pj,onSave,onNote}){
-  const gate=useRedGate((_pj,patch)=>onSave(patch)); // rouge = commentaire obligatoire (+ plan de mitigation pour le Planning)
-  const f=feuxOf(meta);
-  const w=worstFeu(f);
-  const notes=meta.notes||{};
-  // v276 : sur toute la largeur de la zone (column-span) — le commentaire de chaque axe tient sur une ligne
-  return(<Section style={{columnSpan:"all",WebkitColumnSpan:"all"}} title="Statut global" right={<span style={{fontSize:FZ.xs,color:T.ink300,whiteSpace:"nowrap"}}>{gate.dialog}{meta.feuxAt?"évalué le "+fmt(new Date(meta.feuxAt)):"non évalué"}{w?" · pire niveau : "+feuLabel(w).toLowerCase():""}</span>}>
-    {/* v276 (audit apple-design : « cadrans trop hauts ») : une ligne par axe — axe, feu, niveau, commentaire sur une ligne qui s'agrandit au besoin */}
-    <div role="list" aria-label="Axes du statut global" style={{display:"flex",flexDirection:"column"}}>
-      {FEUX.map(([k,lab],i)=>{const lv=f[k];return(
-        <div role="listitem" key={k} style={{display:"grid",gridTemplateColumns:"minmax(110px,150px) auto minmax(70px,90px) minmax(0,1fr)",alignItems:"center",gap:8,padding:"4px 0",borderTop:i?"1px solid "+T.line:"none"}}>
-          <Cap>{lab}</Cap>
-          <FeuPicker value={lv||null} onChange={v=>gate.ask(pj,meta,k,v)} size={18}/>
-          <span style={{fontSize:FZ.sm,fontWeight:600,color:lv?feuText(lv):T.ink300}}>{lv?feuLabel(lv):""}</span>
-          <div style={{minWidth:0,marginTop:-4}}>{lv&&(lv!=="green"||notes[k])?<NoteField value={notes[k]} onSave={t=>lv==="red"&&!String(t||"").trim()?false:onNote(k,t)} placeholder={lv==="red"?"Commentaire obligatoire (statut à risque)":"＋ Commentaire"}/>:null}
-            {lv==="red"&&redNeeds(meta,k).length>0&&<div role="alert" style={{fontSize:FZ.xs,fontWeight:500,color:T.red600}}>À renseigner : {redNeeds(meta,k).join(" et ")}</div>}</div>
-        </div>);})}
-    </div>
-  </Section>);
-}
-
-// ── v124 : synthèse de tête de fiche — trois chiffres pour répondre à « où en est ce PJ ? » avant de lire le détail ──
-// Départ (date + écart au planning initial), prochain jalon, ce qui reste à traiter (actions + mitigations ouvertes).
-function Synthese({r,ini,meta}){
-  useCashin();
-  const pays=paiementsOf(meta,r.pj),cs=cashSummary(pays); // V146.1 : tuile « Prochain paiement » seulement quand le Cash in est lié
-  const dp=dOf(r.depart),di=ini?dOf(ini.depart):null;
-  const drift=di&&dp?diffDays(di,dp):null;
-  const nxt=MS.map(([k,l])=>[l,dOf(r[k])]).find(([,d])=>d&&d>today);
-  const nA=itemsOf(meta,"actions").filter(x=>!x.done).length,nM=itemsOf(meta,"mitigations").filter(x=>!x.done).length;
-  const tile=(label,main,sub,col,soft,wide)=>(<div style={{gridColumn:wide?"1 / -1":undefined,background:soft?stripeBg(soft.ring,soft.bg,3):stripeBg(stripeHues().brand,T.card,3),border:soft?"1px solid "+soft.ring:"none",borderRadius:8,padding:"9px 8px 6px",minWidth:0}}>
-    <Cap style={soft?{color:soft.ink}:undefined}>{label}</Cap>
-    <div style={{fontSize:FZ.md,fontWeight:600,letterSpacing:"-.01em",lineHeight:"22px",marginTop:1,color:soft?soft.ink:(col||T.ink900),whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{main}</div>
-    <div style={{fontSize:FZ.xs,color:soft?soft.ink:T.ink500,marginTop:1,lineHeight:1.3}}>{sub}</div>
-  </div>);
-  const SS=statusSoft();
-  let payTile=null;
-  if(cs){
-    if(cs.lateN>0)payTile=tile("Prochain paiement",fmtEur(cs.late),"en retard · "+cs.lateN+" jalon"+(cs.lateN>1?"s":"")+(cs.next&&cs.next.k!=="late"?" · puis "+cs.next.due.kind+" "+fmt(new Date(cs.next.due.date+"T00:00:00")):""),null,SS.late,false);
-    else if(cs.next){const dd=cs.next.due.days;payTile=tile("Prochain paiement",fmtEur(cs.next.montant),cs.next.due.kind+" "+fmt(new Date(cs.next.due.date+"T00:00:00"))+" · "+(dd<0?Math.abs(dd)+" j de retard":dd===0?"aujourd'hui":"dans "+dd+" j"),null,cs.next.tone==="warn"||dd<=15?SS.warn:null,false);}
-    else payTile=tile("Prochain paiement",cs.allEpc?"EPC":"Soldé",cs.allEpc?"pas de suivi de paiement":"tous les jalons sont encaissés",null,cs.allEpc?null:SS.paid,false);
-  }
-  return(<div role="group" aria-label="Synthèse du projet" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:6}}> {/* v272 : bande de chiffres sous l’en-tête */}
-    {tile("Départ",dp?fmtLong(dp):"—",drift==null?"pas de planning initial":drift===0?"conforme au planning initial":Math.abs(drift)+" j "+(drift>0?"de retard":"d'avance")+" sur l'initial",drift>0?T.red500:drift<0?T.emerald600:null)}
-    {tile("Prochain jalon",nxt?fmt(nxt[1]):"Aucun",nxt?nxt[0]+" · dans "+diffDays(today,nxt[1])+" j":"tous les jalons sont passés")}
-    {tile("À traiter",nA+nM,nA+nM===0?"rien d'ouvert":nA+" action"+(nA>1?"s":"")+" · "+nM+" mitigation"+(nM>1?"s":""),nA+nM>0?T.amber600:null)}
-    {payTile}
-  </div>);
-}
 
 // ── Contrat & échéances (T0 / Tfin contractuels) ────────────────────────────────────────────────
 // Demandé : pouvoir saisir, pour chaque PJ, les dates contractuelles (T0 = début, Tfin = fin) — par
@@ -687,22 +624,6 @@ function PaiementsManual({meta,onSave,extra}){
   </Section>);
 }
 
-// v423 (demandé : « pour l'avancement global ORC, voici les règles ») : avancement calculé (orcAdvance) — KOM 5, Design 20, Achats 20,
-// Fabrication 25, FAT 10, Livraison 15, MES 5 — plus de saisie à la main ; le détail des phases s'affiche au survol et sous le chiffre
-function GlobalTile({pj}){
-  const ctx=useContext(AdvanceCtx),a=ctx&&ctx.map&&ctx.map[pj];
-  if(!a)return <div style={{fontSize:FZ.xs,color:T.ink500}}>—</div>;
-  return(<div style={{display:"flex",alignItems:"center",gap:10}} title={a.phases.map(p=>p.label+" ("+p.w+" %) : "+Math.round(p.done*100)+" % · "+p.how).join("\n")}>
-    <Donut v={a.pct}/>
-    <div style={{minWidth:0,display:"flex",flexDirection:"column",gap:3}}>
-      <span style={{fontSize:FZ.xs,color:T.ink500}}>signature → mise en service</span>
-      <span aria-label={"Phases : "+a.phases.map(p=>p.label+" "+Math.round(p.done*100)+" %").join(", ")} style={{display:"flex",gap:2}}>{a.phases.map(p=><i key={p.k} title={p.label+" : "+Math.round(p.done*100)+" %"} style={{display:"block",width:Math.max(6,p.w*1.1),height:6,borderRadius:2,background:p.done>=1?T.emerald600:p.done>0?"color-mix(in srgb, "+T.emerald600+" "+Math.round(25+p.done*60)+"%, "+T.surfaceAlt+")":T.surfaceAlt}}/>)}</span>
-    </div>
-  </div>);
-}
-
-// v190 — vue d'ensemble d'un chef de projet : tous ses PJ en cartes (étape, gamme, pays, écart, avancement, prochain jalon).
-// v224 (demandé : « faire un résumé sur les fiches globales des projets multiples ») : en tête de la fiche commune d'un PJ
 // à plusieurs machines (PJ461-1, -2…) — projet, chiffres clés, répartition des états, jalons du premier au dernier, derniers messages.
 function ProjectSummary({rows,pvOf,comments,delays,onPick}){
   const t0=new Date(today);t0.setHours(0,0,0,0);
@@ -826,7 +747,9 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
     setSaved({ok:ok!==false,n:Date.now(),undo:ok!==false?{pj,prev}:null});return ok;
   }):saveMetaRaw;
   const undoSave=async()=>{const u=saved&&saved.undo;if(!u||!saveMetaRaw)return;setSaved(null);const ok=await saveMetaRaw(u.pj,u.prev);setSaved({ok:ok!==false,n:Date.now(),undone:true});};
-  const [zone,setZone]=useState("point"); // v523 : la fiche s'ouvre sur « Point de la semaine » (v347 : « Cette semaine »)
+  const [zone,setZone0]=useState("point"); // v523 : la fiche s'ouvre sur « Point de la semaine » (v347 : « Cette semaine »)
+  const setZone=z=>setZone0({week:"suivi",planning:"projet",finance:"projet",machine:"projet"}[z]||z); // v532 : 3 onglets (Synthèse, Historique, Projet)
+  const [weekOpen,setWeekOpen]=useState(false); // v532 : fenêtre de la semaine ouverte depuis l'en-tête
   const [search,setSearch]=useState("");
   // v164 : colonne de gauche redimensionnable (glisser la poignée) et réductible en mini-liste (n° de PJ + état), mémorisées sur ce poste
   const [listW,setListW]=useState(()=>{try{const v=parseInt(localStorage.getItem("enogia_mlist_w"),10);return v>=220&&v<=640?v:340;}catch(e){return 340;}});
@@ -849,7 +772,6 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
   useEffect(()=>{try{localStorage.setItem("enogia_mlist_group",groupBy);}catch(e){}},[groupBy]);
   const [folded,setFolded]=useState(()=>new Set()),[chefView,setChefView]=useState(null);
   const toggleFold=k=>setFolded(f=>{const n=new Set(f);if(n.has(k))n.delete(k);else n.add(k);return n;});
-  const [showLegend,setShowLegend]=useState(false); // v123 : la légende des commentaires est repliée de base
   const [selPj,setSelPj]=useState((data.find(x=>x.etat!=="SLOT_LIBRE"&&x.etat!=="SHIPPED")||data.find(x=>x.etat!=="SLOT_LIBRE")||data[0]||{}).pj||null);
   useEffect(()=>{setChefEdit(false);},[selPj]); // eslint-disable-line
   const [showPrivate,setShowPrivate]=useState(false),[onlyMine,setOnlyMine]=useState(false); // v151 : les commentaires privés sont masqués à l'ouverture d'un PJ, affichés sur demande
@@ -979,7 +901,6 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
     catch(e){return false;}
     finally{setTimeout(()=>{if(pendingNotes.current[r.pj]===next)delete pendingNotes.current[r.pj];},1200);}
   };
-  const notes=(meta&&meta.notes)||{};
 
   const worst=meta?worstFeu(feuxOf(meta)):null;
   const kind=r?presenceKind(r.clientPresence):null;
@@ -1070,12 +991,6 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
       {/* v146.15 : les rapports se lancent depuis une barre AU-DESSUS de la fiche, pas dedans (lecture de la synthèse) */}
       {clusterView&&!chefView&&<ChefOverview name={clusterView.label} rows={clusterView.rows} pvOf={pvOf} onPick={pick} onClose={()=>setClusterView(null)} summary={{comments,delays}}/>}
       {chefView&&<ChefOverview name={chefView} rows={(groups.find(g=>g.head===chefView)||{rows:data.filter(x=>x.etat!=="SLOT_LIBRE"&&x.etat!=="SHIPPED"&&(orcChefsOf(getPjMeta(x.pj,x)).includes(chefView)||(!chefOfRow(x)&&chefView==="Sans chef de projet")))}).rows} pvOf={pvOf} onPick={pick} onClose={()=>setChefView(null)}/>}
-      {!chefView&&!clusterView&&r&&<div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",gap:8,flexWrap:"wrap",marginBottom:8}}>
-        <span style={{fontSize:FZ.xs,color:T.ink300,marginRight:"auto"}}>Rapports pour {r.pj}</span>
-        {savePjMetaMulti&&<button className="e-btn e-btn-sec" onClick={()=>setMultiOpen(true)} title="Ajouter une action, un plan de mitigation, un commentaire ou un statut à plusieurs projets en une fois" style={{...btn("sec","sm")}}>＋ Sur plusieurs projets…</button>}
-        <button className="e-btn e-btn-sec" onClick={()=>setCdpOpen(true)} title="Générer le rapport PowerPoint du chef de projet" style={{...btn("sec","sm")}}><NavIcon name="chart" size={13}/>Rapport chef de projet</button>
-        {isSuperAdmin()&&<button className="e-btn e-btn-pri" onClick={()=>setCodirOpen(true)} title="Générer la synthèse CODIR (PDF)" style={{...btn("pri","sm")}}><NavIcon name="chart" size={13}/>Rapport CODIR</button>}
-      </div>}
       {(chefView||clusterView)?null:!r?<div style={{...CARD,padding:28,textAlign:"center",color:T.ink300}}>Sélectionnez un PJ dans la liste.</div>:
       <div key={r.pj} className="enogia-view-in enogia-mcard" style={{...CARD,overflow:"hidden",display:"flex",flexDirection:"column",height:"calc(100dvh - 244px)",minHeight:420}}>
         <div style={{height:4,flexShrink:0,background:T.navy800,position:"relative"}}><span style={{position:"absolute",left:26,top:0,bottom:0,width:56,background:T.accent}}/></div>
@@ -1083,67 +998,44 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         <div className="enogia-mcard-in" style={{padding:"0 16px 16px",display:"flex",flexDirection:"column",gap:12,flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden"}}>
 
         {/* v272 (audit apple-design « fiche de 2 600 px sans repère ») : onglets collés en haut, translucides ; clic = défilement doux jusqu’à la zone, l’onglet suit le défilement */}
-        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} zones={[["point","Point de la semaine"],["week","Voyants, actions, retards"],["planning","Contrat et dates"],...(savePjMetaOverride?[["finance","Finance"]]:[]),["machine","Machine"]]}/>
-        {/* ── En-tête : identité, avancement, message clé ── */}
-        <div style={{padding:"12px 0 4px"}}>
-          <div style={{display:"flex",gap:20,flexWrap:"wrap",alignItems:"center",justifyContent:"space-between"}}>
-            <div style={{minWidth:0,flex:"1 1 300px"}}>
-              <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-                <span style={{fontSize:FZ.xl,fontWeight:600,letterSpacing:"-.02em",lineHeight:1,color:T.ink900,whiteSpace:"nowrap",flexShrink:0}}><PjPlate pj={r.pj} size="lg"/></span>
-                {r.gamme&&<span style={{display:"inline-flex",alignItems:"center",gap:8,fontSize:FZ.md,fontWeight:500,letterSpacing:"-.01em",lineHeight:1,color:T.ink700,whiteSpace:"nowrap"}}><span style={{width:9,height:9,borderRadius:"50%",background:gc,flexShrink:0}}/>{r.gamme}</span>}
-              </div>
-              <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:4,fontSize:FZ.sm,fontWeight:500,color:T.ink500}}>
-                <span>{meta.nomProjet}</span>
-                {orcChefsOf(meta).map(c=><span key={c} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:FZ.xs,fontWeight:400}}><Avatar name={c} size={16}/>{c}</span>)}
-                {epcChefOf(meta)&&<span title="Projet EPC : chef de projet côté EPC" style={{fontSize:FZ.xs,fontWeight:400}}>chef EPC : {epcChefOf(meta)}</span>}
-                <EpcTag meta={meta}/>
-                {isSuperAdmin()&&savePjMetaOverride&&<button type="button" onClick={()=>setChefEdit(v=>!v)} aria-expanded={chefEdit} style={{border:"none",background:"transparent",color:T.teal600,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",minHeight:24,fontFamily:T.font}}>Chefs / EPC</button>}
-              </div>
-              {chefEdit&&<ChefsEpcEditor meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onCancel={()=>setChefEdit(false)}/>}
-              <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginTop:5,fontSize:FZ.xs,color:T.ink500}}>
-                <Badge etat={r.etat}/>
-                {meta.pays&&meta.pays!=="—"&&<span style={{display:"inline-flex",alignItems:"center",gap:6}}><CountryFlag pays={meta.pays} size={13}/>{meta.pays}</span>}
-              </div>
-            </div>
-            <div style={{display:"inline-flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
-              {worst&&<span style={{display:"inline-flex",alignItems:"center",gap:8,background:feuColor(worst)+"22",color:feuText(worst),borderRadius:999,padding:"4px 12px 4px 8px",fontSize:FZ.xs,fontWeight:500}}><span style={{width:9,height:9,borderRadius:"50%",background:feuColor(worst)}}/>Statut global : {feuLabel(worst)}</span>}
-            </div>
+        {/* v532 (maquette v530) : un seul en-tête pour les 3 onglets — identité, étape, rapports, semaine, puis les 5 voyants et le départ */}
+        <header style={{padding:"12px 0 4px",display:"flex",flexDirection:"column",gap:10}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+            <PjPlate pj={r.pj} size="lg"/>
+            <b style={{fontFamily:T.fontDisplay,fontSize:FZ.xl,fontWeight:600,letterSpacing:"-.01em",lineHeight:1.1,color:T.ink900,minWidth:0}}>{meta.nomProjet||r.pj}</b>
+            <Badge etat={r.etat}/>
+            <span style={{display:"inline-flex",alignItems:"center",gap:12,flexWrap:"wrap",fontSize:FZ.sm,color:T.ink500}}>
+              {r.gamme&&<span style={{display:"inline-flex",alignItems:"center",gap:6,color:T.ink900,fontWeight:500}}><span style={{width:8,height:8,borderRadius:"50%",background:gc}}/>{r.gamme}</span>}
+              <span style={{display:"inline-flex",alignItems:"center",gap:6}}>S/N <SerieTag pj={r.pj} size={12} style={{padding:"1px 8px",lineHeight:"18px",borderRadius:8}}/></span>
+              {orcChefsOf(meta).map(c=><span key={c} style={{display:"inline-flex",alignItems:"center",gap:6}}><Avatar name={c} size={16}/>{c}</span>)}
+              {epcChefOf(meta)&&<span title="Projet EPC : chef de projet côté EPC">chef EPC : {epcChefOf(meta)}</span>}
+              <EpcTag meta={meta}/>
+              {meta.pays&&meta.pays!=="—"&&<span style={{display:"inline-flex",alignItems:"center",gap:6}}><CountryFlag pays={meta.pays} size={13}/>{meta.pays}</span>}
+              {isSuperAdmin()&&savePjMetaOverride&&<button type="button" onClick={()=>setChefEdit(v=>!v)} aria-expanded={chefEdit} style={{border:"none",background:"transparent",color:T.accentInk,fontSize:FZ.xs,fontWeight:600,cursor:"pointer",minHeight:24,fontFamily:T.font,padding:0}}>Chefs / EPC</button>}
+            </span>
+            <span style={{flex:1}}/>
+            <span style={{display:"inline-flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+              {savePjMetaOverride&&<button type="button" onClick={()=>setWeekOpen(true)} style={btn(pointUpToDate(meta)?"sec":"pri","sm")}>{pointUpToDate(meta)?"Modifier la "+weekLabel():"Remplir la "+weekLabel()}</button>}
+              <button className="e-btn e-btn-sec" onClick={()=>setCdpOpen(true)} title="Rapport PowerPoint du chef de projet" style={{...btn("sec","sm")}}><NavIcon name="chart" size={13}/>Rapport</button>
+              {isSuperAdmin()&&<button className="e-btn e-btn-sec" onClick={()=>setCodirOpen(true)} title="Synthèse CODIR (PDF)" style={{...btn("sec","sm")}}>CODIR</button>}
+              {savePjMetaMulti&&<button className="e-btn e-btn-sec" onClick={()=>setMultiOpen(true)} title="Ajouter une action, un plan de mitigation, un commentaire ou un voyant à plusieurs projets en une fois" style={{...btn("sec","sm")}}>Sur plusieurs projets…</button>}
+            </span>
           </div>
-        </div>
-
-        <Synthese r={r} ini={ini} meta={meta}/>
+          {chefEdit&&<ChefsEpcEditor meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onCancel={()=>setChefEdit(false)}/>}
+          <VoyantsBand r={r} meta={meta} ini={ini} kpi={kpi} onOpen={savePjMetaOverride?()=>setWeekOpen(true):null}/>
+        </header>
+        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} zones={[["point","Synthèse"],["suivi","Historique"],["projet","Projet"]]}/>
+        {weekOpen&&savePjMetaOverride&&<WeekFill r={r} meta={meta} kpi={kpi} pjDelays={pjDelays} livrables={livDoc} who={authorName} onSave={patch=>savePjMetaOverride(r.pj,patch)} onClose={()=>setWeekOpen(false)} onDelays={()=>{setWeekOpen(false);setZone("suivi");}}/>}
         {/* ══ v146.28 : une zone par domaine, pleine largeur, empilées : Pilotage, Planning, Machine (v272), Finance, Suivi ══ */}
         <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>
         {/* ══ Cadre « Pilotage » (v129) : synthèse, commentaire général, statut global, indicateurs ══ */}
         {/* v347 (maquette v346 validée) : « Cette semaine » = tout ce qu'on remplit au point hebdo ; à gauche ce qu'on écrit, à droite le contexte.
             Grille fixe : un bloc qui grandit ne fait plus changer les autres de colonne. */}
-        {zone==="point"&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} canEdit={!!savePjMetaOverride} who={authorName} livrables={livDoc} onSave={patch=>savePjMetaOverride(r.pj,patch)}/>}
-        {zone==="week"&&<section data-fiche-zone="week" aria-labelledby="fiche-week-h" className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(300px,1fr)",gap:D.mode==="compact"?8:12,alignItems:"start"}}>
-        <h2 id="fiche-week-h" className="enogia-sr">Cette semaine</h2>
+        {zone==="point"&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} livrables={livDoc}/>}
+        {zone==="suivi"&&<FicheHistory r={r} meta={meta} kpi={kpi} livrables={livDoc}/>}
+        {zone==="suivi"&&<section data-fiche-zone="week" aria-labelledby="fiche-week-h" className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(300px,1fr)",gap:D.mode==="compact"?8:12,alignItems:"start"}}>
+        <h2 id="fiche-week-h" className="enogia-sr">Actions, risques et retards</h2>
         <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>
-          {savePjMetaOverride&&<Blk>
-        {/* v178 : en-tête aligné sur « Statut global » et « Indicateurs clés » (les trois colonnes commencent au même niveau). */}
-
-        {/* ── Légende : les deux types de commentaires (v123 : repliée, un clic sur « ? » l'affiche) ── */}
-        {savePjMetaOverride&&<div style={{marginTop:-6}}>
-          <button type="button" onClick={()=>setShowLegend(v=>!v)} aria-expanded={showLegend} style={{border:"none",background:"transparent",padding:"4px 0",minHeight:24,cursor:"pointer",color:T.ink500,fontSize:FZ.xs,fontFamily:T.font,display:"inline-flex",alignItems:"center",gap:6}}>
-            <span aria-hidden="true" style={{width:16,height:16,borderRadius:"50%",border:"1.5px solid "+T.ink500,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:FZ.xs,fontWeight:500}}>?</span>{showLegend?"Masquer la légende des commentaires":"Légende des commentaires"}
-          </button>
-          {showLegend&&<div style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"center",fontSize:FZ.xs,color:T.ink500,marginTop:4}}>
-            <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span style={{width:14,height:10,borderRadius:4,background:T.accent+"14",border:"1px dashed "+T.accent+"99",borderLeft:"3px solid "+T.accent}}/><b style={{color:T.ink700}}>Commentaire de synthèse</b> : cadres laiton, repris dans le rapport CdP (CODIR : commentaire général seul)</span>
-            <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span style={{width:14,height:10,borderRadius:4,background:T.card,borderLeft:"3px solid "+T.teal500}}/><b style={{color:T.ink700}}>Fil de commentaires</b> : discussion en bas de fiche, hors synthèse (repris dans le rapport CdP)</span>
-          </div>}
-        </div>}
-
-        {/* ── Commentaire général : le seul commentaire repris dans le CODIR ── */}
-        {savePjMetaOverride&&<Section title="Commentaire général" right={<span style={{fontSize:FZ.xs,color:T.ink300,whiteSpace:"nowrap"}}>repris dans le CODIR et le rapport chef de projet</span>}>
-          <NoteField big label="Commentaire général" max={400} value={notes.gen} onSave={t=>saveNote("gen",t)} placeholder="＋ Commentaire général sur le projet (synthèse en 2-3 lignes)"/>
-        </Section>}
-
-        {/* ── Statut global : 4 feux + explication de chacun ── */}
-        {savePjMetaOverride?<StatutGlobal meta={meta} pj={r.pj} onSave={f=>savePjMetaOverride(r.pj,f)} onNote={saveNote}/>:null}
-
-          </Blk>}
           {savePjMetaOverride&&<Blk>
         {/* ── Actions de la semaine ── */}
         {savePjMetaOverride&&<ActionsSection meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onGroup={groupPatch}/>}
@@ -1156,27 +1048,6 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
           </Blk>}
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>
-          {savePjMetaOverride&&todo.length>0&&<Blk><Section title="À compléter dans la fiche">
-            <div style={{display:"flex",flexDirection:"column",gap:2}}>{todo.map(([z,t])=><button key={t} type="button" onClick={()=>setZone(z)} className="e-hov" style={{"--e-hov":T.surfaceAlt,border:"none",background:"transparent",textAlign:"left",padding:"6px 8px",minHeight:32,borderRadius:8,cursor:"pointer",fontFamily:T.font,fontSize:FZ.sm,color:T.ink700,display:"flex",alignItems:"center",gap:8}}><span aria-hidden="true" style={{width:6,height:6,borderRadius:"50%",background:T.amber500,flexShrink:0}}/>{t}<span aria-hidden="true" style={{marginLeft:"auto",color:T.ink500}}>›</span></button>)}</div>
-          </Section></Blk>}
-          <Blk>
-        {/* ── Indicateurs clés + explication de chacun ── */}
-        <Section style={{columnSpan:"all",WebkitColumnSpan:"all"}} title="Indicateurs clés" right={<span style={{fontSize:FZ.xs,color:T.ink300,whiteSpace:"nowrap"}}>{kpi.toDepart==null?"":(kpi.toDepart>=0?"J-"+kpi.toDepart+" avant départ":"départ dépassé de "+Math.abs(kpi.toDepart)+" j")}{kpi.atelier!=null?" · séjour atelier "+kpi.atelier+" j":""}{kpi.tests!=null?" · fenêtre tests "+kpi.tests+" j":""}</span>}>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:8,alignItems:"stretch"}}> {/* v276 : une seule rangée sur toute la largeur */}
-            {[
-              ["gl","Avancement global",<GlobalTile pj={r.pj}/>,null],
-              ["av","Avancement production",<div style={{display:"flex",alignItems:"center",gap:8}}><Donut v={kpi.pv}/><span style={{fontSize:FZ.xs,color:T.ink300,lineHeight:1.35}}>{r.etat==="SHIPPED"?"expédié":"production chez ENOGIA"}</span></div>,null],
-              ["dr","Dérive du départ",<Big color={kpi.driftDepart>0?T.red500:kpi.driftDepart<0?T.emerald600:T.ink900}>{ini?signed(kpi.driftDepart):"—"}</Big>,ini?(kpi.driftDepart===0?"conforme au planning initial":"initial : "+fmtLong(dOf(ini.depart))):"pas de planning initial"],
-              ["rt","Retards déclarés",<Big color={totalDelayDays>0?T.red500:T.ink900}>{totalDelayDays>0?totalDelayDays+" j":"0"}</Big>,totalDelayDays>0?pjDelays.length+" cause"+(pjDelays.length>1?"s":"")+" consignée"+(pjDelays.length>1?"s":""):"aucun retard consigné"],
-            ].map(([k,lab,val,sub])=>
-              <div key={k} className="enogia-pilot-card" style={{background:T.card,borderRadius:8,padding:"6px 8px",minWidth:0,display:"flex",flexDirection:"column"}}>
-                <Cap style={{marginBottom:4}}>{lab}</Cap>{val}
-                {sub&&<div style={{fontSize:FZ.xs,color:T.ink300,marginTop:3}}>{sub}</div>}
-                {savePjMetaOverride&&<NoteField label={"Commentaire : "+lab} value={notes[k]} onSave={t=>saveNote(k,t)} placeholder="＋ Commentaire de synthèse"/>}
-              </div>)}
-          </div>
-        </Section>
-          </Blk>
           {savePjMetaOverride&&<Blk>
         {/* ── Retards ── */}
             <Section title={"Retards"+(pjDelays.length?" ("+pjDelays.length+")":"")} right={totalDelayDays>0&&<span style={{fontSize:FZ.xs,fontWeight:500,color:T.red500,background:T.red100,borderRadius:8,padding:"2px 8px"}}>{totalDelayDays} j</span>}>
@@ -1232,7 +1103,8 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         </section>}
         {/* v275 (demandé : « trop de zones sans information ; pour Planning, la frise à droite ») : à gauche le contrat, à droite la frise
             des jalons et la dernière mise à jour ; dessous, sur toute la largeur, les dates de fin et de livraison */}
-        {zone==="planning"&&<Frame id="planning" title="Contrat et dates" sub="Contrat, dates de fin et de livraison, jalons">
+        {zone==="projet"&&savePjMetaOverride&&todo.length>0&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",fontSize:FZ.sm,color:T.amber600,background:T.amber100,borderRadius:12,padding:"8px 12px"}}><b style={{fontWeight:600}}>À compléter</b>{todo.map(([,t])=><span key={t}>· {t}</span>)}</div>}
+        {zone==="projet"&&<Frame id="planning" title="Contrat et dates" sub="Contrat, dates de fin et de livraison, jalons">
         <div className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.3fr) minmax(300px,1fr)",gap:16,alignItems:"start"}}>
           <div style={{minWidth:0}}>
             {savePjMetaOverride?<ContratSection r={r} meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onNote={saveNote}/>:null}
@@ -1247,7 +1119,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         {savePjMetaOverride&&<Section title="Dates de fin et de livraison" right={<span style={{fontSize:FZ.xs,color:T.ink500}}>contractuelle · prévisionnelle · effectuée</span>}><DatesTable r={r} meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)}/></Section>}
         </Frame>}
         {/* ── Finance : prix de la fiche, pénalités, composants et paiements ── */}
-        {savePjMetaOverride&&zone==="finance"&&<Frame id="finance" title="Finance" sub="Prix de la fiche, pénalités, composants et paiements">
+        {savePjMetaOverride&&zone==="projet"&&<Frame id="finance" title="Finance" sub="Prix de la fiche, pénalités, composants et paiements">
         <Cols min={260}>
 <Col>
         {savePjMetaMulti?<FicheContratPanel key={"p"+r.pj} part="contrat" r={r} meta={meta} rows={data} getMeta={getPjMeta} today={today} save={f=>savePjMetaOverride(r.pj,f)} saveMulti={savePjMetaMulti}/>:null}
@@ -1265,7 +1137,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         </Cols>
         </Frame>}
         {/* v277 (audit apple-design) : Finance sur toute la largeur (3 colonnes) ; Machine à côté de Suivi, de hauteur voisine */}
-        {zone==="machine"&&<Frame id="machine" title="Machine" sub="Numéro de série, certification, tests, turbine">
+        {zone==="projet"&&<Frame id="machine" title="Machine" sub="Numéro de série, certification, tests, turbine">
           <div style={{display:"flex",alignItems:"center",gap:14,flexWrap:"wrap",fontSize:FZ.xs,color:T.ink500}}>
             <span style={{display:"inline-flex",alignItems:"center",gap:6}}>S/N <SerieTag pj={r.pj} size={12} style={{padding:"1px 8px",lineHeight:"18px",borderRadius:8}}/></span>
             <span style={{display:"inline-flex",alignItems:"center",gap:6}}><CertifTag r={r} meta={meta} rows={data} getMeta={getPjMeta} save={savePjMetaOverride&&savePjMetaMulti?(f=>savePjMetaOverride(r.pj,f)):null} saveMulti={savePjMetaMulti} certifs={certifs||[]} setCertifs={setCertifs||(async()=>false)}/></span>

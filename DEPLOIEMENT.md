@@ -4487,3 +4487,14 @@ Demandé : « PJ482-1, PJ482-2 et PJ482-3 = PJ482 (cocher une option si c'est un
 - `WeeklyPoint.js` : `WeekPanel` devient une fenêtre centrée en deux colonnes ; choix du niveau `LevelPick` (Bon / Vigilance / À risque, teinte douce et liseré du niveau, repère S-1) ; un champ commentaire sous chaque voyant — demandé dès que le niveau change (le commentaire de la semaine d'avant est alors vidé), obligatoire à risque. Libellés « feux » → « voyants » dans la fiche (onglet « Voyants, actions, retards »).
 - Aucune clé `localStorage`.
 - Fichiers : src/livrables.js, src/components/LivrablesProduit.js, src/components/WeeklyPoint.js, src/components/ManagerFiche.js, src/styles.css.
+
+## V532 — Fiche projet compacte : un en-tête, trois onglets, modules repliables
+
+Demandé : « Go v530 » (maquette `v530-fiche-compacte.html`).
+
+- `ManagerFiche.js` : en-tête unique (plaque, nom du projet, étape, gamme, S/N, chefs, pays, Chefs / EPC ; « Remplir / Modifier la SNN », Rapport, CODIR, Sur plusieurs projets) avec `VoyantsBand` (5 voyants + S-1, départ, écart à l'initial, à S-1, marge sur la MaD) ; la barre « Rapports pour… » et les tuiles Départ / Prochain jalon / À traiter disparaissent. Onglets : Synthèse (`point`), Historique (`suivi`), Projet (`projet`) ; les anciens identifiants (`week`, `planning`, `finance`, `machine`) mènent au bon onglet. Retirés : légende des commentaires, commentaire général et statut global (saisis dans la fenêtre de la semaine), « Indicateurs clés », « À compléter » (devenu une ligne en tête de Projet). Code mort retiré (`Synthese`, `StatutGlobal`, `GlobalTile`, `Big`, `Donut`).
+- `WeeklyPoint.js` : `ficheData`, `VoyantsBand`, `WeeklyPoint` (Synthèse : Cette semaine + « ce qui a bougé depuis S-1 » calculé par `changesOf` — ordo, production, Achats, Cash in, PO en retard, livrables repoussés — ; À traiter ; modules `Mod` Jalons (frise + tableau), Composants, Paiements, Livrables), `FicheHistory` (évolution sur 8 semaines, le mot de chaque semaine), `WeekFill` (fenêtre de la semaine ouverte depuis l'en-tête).
+- Clé `localStorage` : `enogia_fiche_mods` = { open: { id: bool }, hidden: [id] } — modules ouverts / masqués, par personne (sans choix : un module en alerte est ouvert).
+- Pas encore fait : l'onglet Projet garde les éditeurs existants (la maquette les montrait en lecture avec « Modifier ») ; la page 1 du rapport CdP.
+- Galerie : attentes de la fiche mises à jour.
+- Fichiers : src/components/ManagerFiche.js, src/components/WeeklyPoint.js, src/demo/demoPages.js.

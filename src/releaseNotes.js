@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v532",
+    date: "2026-11-24",
+    title: "V532 : Fiche projet compacte : un en-tête, trois onglets, modules repliables",
+    items: [
+      { t: "Fiches projet", d: "Un seul en-tête pour toute la fiche : identité, étape, les 5 voyants comparés à la semaine d'avant, le départ et ses écarts, et les boutons Remplir la semaine et Rapport." },
+      { t: "Fiches projet", d: "Trois onglets au lieu de cinq : Synthèse, Historique (évolution, points de chaque semaine, actions, risques, retards, fil de commentaires) et Projet (contrat, finance, machine)." },
+      { t: "Fiches projet", d: "La Synthèse montre le mot et la décision de la semaine, ce qui a bougé depuis la semaine d'avant (ordo, production, Achats, Cash in, Produit) et ce qu'il reste à traiter." },
+      { t: "Fiches projet", d: "Jalons, Composants, Paiements et Livrables sont des modules repliés sur une ligne : un module en alerte s'ouvre seul, « Masquer » le retire." },
+    ],
+  },
+  {
     id: "2026-11-v531",
     date: "2026-11-24",
     title: "V531 : Livrables par projet, semaine en pop-up, voyants",

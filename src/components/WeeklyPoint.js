@@ -1,3 +1,4 @@
+// v532 : fiche compacte (maquette v530), voir plus bas « fiche sur un écran ». Historique :
 // v529 (maquettes v527-fiche-une-page.html + v528-fiche-saisie.html option B validées : « B pour la fiche saisie ») : page 1 de la fiche
 // projet = le point de la semaine, sur une page, qui sert aussi de page 1 du rapport CdP.
 //   bandeau des 5 feux (avec ceux de la semaine d'avant) · 1 le point (mot, décision, 4 chiffres comparés à S-1, actions et risques)
@@ -11,17 +12,17 @@
 import React, { useContext, useState } from "react";
 import { createPortal } from "react-dom";
 import { T, btn, glassPanel, stageSoft } from "../theme";
-import { ETAT_META } from "../pjMeta";
 import { itemsOf, compPct, payPct, paiementsOf, fmtEur, composantsOf } from "../pjProgress";
 import { FEUX, feuxOf, openMitigations } from "./Feux";
 import { piecesArrived, ACHAT_ST } from "../pjDossier";
 import { contractDatesOf } from "../penalties";
 import { PjDialogCtx } from "../pjDialogCtx";
+import { useCashin } from "../useCashin";
 import { LeadChip, ChipUnit } from "./leadChips";
 import { AF } from "../autoFocusOk";
 import { notify } from "./SharedUI";
 import { useUnsavedGuard } from "../unsavedGuard";
-import { livrablesOfPj, livEcart, annonceOf, reportsOf } from "../livrables";
+import { livrablesOfPj, livEcart, annonceOf, reportsOf, histOf } from "../livrables";
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
@@ -60,12 +61,6 @@ function H({ n, children, sub, go, onGo }) {
     {go && <button type="button" onClick={onGo} style={{ marginLeft: "auto", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: 12.5, cursor: "pointer", minHeight: 24, font: "inherit" }}>{go} ›</button>}</h3>;
 }
 function Dot({ v, size = 10 }) { return <i aria-hidden="true" style={{ display: "inline-block", width: size, height: size, borderRadius: 999, background: v ? FEU_C[v]() : T.line, flex: "none" }} />; }
-function Delta({ v, unit = "", good = "up" }) {
-  if (v == null) return <small style={{ fontSize: 12, color: T.ink500 }}>pas de S-1</small>;
-  if (v === 0) return <small style={{ fontSize: 12, color: T.ink500 }}>= S-1</small>;
-  const ok = good === "up" ? v > 0 : v < 0;
-  return <small style={{ fontSize: 12, fontWeight: 600, color: ok ? T.emerald600 : T.red600 }}>{v > 0 ? "+" : "−"}{Math.abs(v)}{unit} vs S-1</small>;
-}
 function Row({ chip, tone, t, s }) {
   return <div style={{ display: "grid", gridTemplateColumns: "58px minmax(0,1fr)", gap: 10, alignItems: "center", padding: "5px 0", borderBottom: "1px solid " + T.line }}>
     <LeadChip tone={tone}>{chip}</LeadChip><span style={{ minWidth: 0, fontSize: 13 }}>{t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span></div>;
@@ -100,115 +95,180 @@ function Frise({ r, ini, mad, pays, t0 }) {
   </div>;
 }
 
-// ── la page 1 ───────────────────────────────────────────────────────────────────────────────────
-export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, onSave, canEdit, who, livrables }) {
+// ── v532 (maquette v530-fiche-compacte.html, « Go v530 ») : fiche sur un écran ─────────────────────
+// En-tête commun aux 3 onglets : les 5 voyants (avec S-1) et le départ (écart à l'initial, à S-1, marge sur la MaD) — VoyantsBand.
+// Synthèse : « Cette semaine » (mot, décision, ce qui a bougé depuis S-1, calculé sans saisie) + « À traiter » ; puis des modules
+// repliés sur une ligne (Jalons avec la frise, Composants, Paiements, Livrables) : chiffre clé + repère ; un module en alerte s'ouvre
+// seul ; « Masquer » le retire (rétablissable). Ouvert / masqué gardé par personne (localStorage enogia_fiche_mods).
+// Historique : évolution des semaines et le mot de chaque semaine (FicheHistory).
+const MODS_KEY = "enogia_fiche_mods";
+const readMods = () => { try { const v = JSON.parse(localStorage.getItem(MODS_KEY) || "{}"); return { open: v.open || {}, hidden: Array.isArray(v.hidden) ? v.hidden : [] }; } catch (e) { return { open: {}, hidden: [] }; } };
+const writeMods = v => { try { localStorage.setItem(MODS_KEY, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } };
+
+// tout ce que la fiche calcule pour la semaine en cours
+export function ficheData(achatsDoc, r, meta, kpi, livrables) {
+  const t0 = todayIso(), cur = weekKey(t0), W = weeksOf(meta), prev = prevWeek(meta, cur);
+  let pieces = null; try { pieces = achatsDoc ? piecesArrived(achatsDoc, r.pj, t0) : null; } catch (e) { pieces = null; }
+  const auto = autoOf(r, meta, kpi, pieces), pays = paiementsOf(meta, r.pj).filter(p => !p.epc), mad = contractDatesOf(meta).mad || null;
+  return { t0, cur, W, prev, pieces, auto, pays, mad, liv: livrablesOfPj(livrables, r.pj), pd: (prev && prev.dates) || {} };
+}
+
+// ── en-tête : les 5 voyants et le départ ────────────────────────────────────────────────────────
+export function VoyantsBand({ r, meta, ini, kpi, onOpen }) {
+  const t0 = todayIso(), prev = prevWeek(meta, weekKey(t0)), feux = feuxOf(meta), notes = meta.notes || {}, pf = (prev && prev.feux) || {};
+  const pd = (prev && prev.dates) || {}, mad = contractDatesOf(meta).mad || null, drift = kpi && kpi.driftDepart;
+  const dS = pd.depart && r.depart ? days(pd.depart, r.depart) : null, marge = mad && r.depart ? days(r.depart, mad) : null;
+  return <div className="enogia-wp-feux" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr)) minmax(0,1.35fr)", gap: 6 }}>
+    {FEUX.map(([k, l]) => { const v = feux[k], pv = pf[k], moved = prev && (v || null) !== (pv || null);
+      return <button key={k} type="button" onClick={onOpen} title={onOpen ? "Modifier dans la semaine" : undefined} className="e-hov" style={{ "--e-hov-bg": v === "red" ? T.red100 : T.surfaceAlt, all: "unset", position: "relative", boxSizing: "border-box", cursor: onOpen ? "pointer" : "default", borderRadius: 12, padding: "7px 10px", background: v === "red" ? T.red100 : T.surface, minWidth: 0 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Dot v={v} />{l}</span>
+        <small style={{ display: "block", fontSize: 11.5, color: moved ? T.amber600 : T.ink500, fontWeight: moved ? 600 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {v === "red" && notes[k] ? String(notes[k]) : moved ? wkNum(prev.key) + " " + lvName(pv).toLowerCase() + " → " + lvName(v).toLowerCase() : lvName(v) + (prev ? " · " + wkNum(prev.key) + " " + lvName(pv).toLowerCase() : "")}</small></button>; })}
+    <div style={{ borderRadius: 12, background: T.surface, padding: "6px 12px", display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", columnGap: 12, alignItems: "baseline", minWidth: 0 }}>
+      <b style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fd(r.depart)}</b>
+      <span style={{ fontSize: 12, fontWeight: 600, color: drift > 0 ? T.red600 : T.emerald600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ini && ini.depart ? (drift ? (drift > 0 ? "+" : "−") + Math.abs(drift) + " j vs initial" : "conforme à l'initial") : "pas d'initial"}</span>
+      <span style={{ fontSize: 11.5, color: T.ink500 }}>départ prévu</span>
+      <span style={{ fontSize: 11.5, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[dS ? (dS > 0 ? "+" : "−") + Math.abs(dS) + " j vs " + wkNum(prev.key) : null, marge != null ? (marge >= 0 ? "marge " + marge + " j sur la MaD" : "MaD dépassée de " + -marge + " j") : null].filter(Boolean).join(" · ") || " "}</span>
+    </div>
+  </div>;
+}
+
+// ce qui a bougé depuis la semaine d'avant, sans saisie : ordo, production, Achats, Cash in, Produit
+function changesOf(F, r) {
+  const { prev, pd, auto, pieces, liv, t0 } = F, out = [], wk0 = addDays(t0, -7);
+  if (prev) {
+    [["depart", "Départ"], ["tests", "Tests"], ["arrivee", "Arrivée"]].forEach(([k, l]) => { const a = pd[k], b = r[k]; if (a && b && a !== b) { const d = days(a, b); out.push(["Ordo", l + " " + fd(a) + " → " + fd(b), (d > 0 ? "+" : "−") + Math.abs(d) + " j", d > 0 ? "bad" : "ok"]); } });
+    if (prev.prod != null && auto.prod != null && auto.prod !== prev.prod) out.push(["Production", "Avancement " + prev.prod + " % → " + auto.prod + " %", (auto.prod > prev.prod ? "+" : "−") + Math.abs(auto.prod - prev.prod) + " pts", auto.prod > prev.prod ? "ok" : "bad"]);
+    const c0 = compVal(prev.comps), c1 = compVal(auto.comps); if (c0 != null && c1 != null && c0 !== c1) out.push(["Achats", "Composants reçus " + compTxt(prev.comps) + " → " + compTxt(auto.comps), (c1 > c0 ? "+" : "−") + Math.abs(c1 - c0), c1 > c0 ? "ok" : "bad"]);
+    if (prev.cash != null && auto.cash != null && auto.cash !== prev.cash) out.push(["Cash in", "Cash reçu " + prev.cash + " % → " + auto.cash + " %", (auto.cash > prev.cash ? "+" : "−") + Math.abs(auto.cash - prev.cash) + " pts", auto.cash > prev.cash ? "ok" : "bad"]);
+  }
+  (pieces ? pieces.pos.filter(p => p.retard) : []).slice(0, 2).forEach(p => out.push(["Achats", "PO " + p.numero + " attendu le " + fd(p.livraison) + ", toujours pas livré", "+" + days(p.livraison, t0) + " j", "bad"]));
+  liv.filter(l => !l.livre).forEach(l => { const h = histOf(l); const lastH = h[h.length - 1]; if (h.length > 1 && String(lastH.at || "").slice(0, 10) >= wk0) { const d = days(h[h.length - 2].d, lastH.d); out.push(["Produit", l.nom + " annoncé au " + fd(lastH.d), (d > 0 ? "+" : "−") + Math.abs(d) + " j", d > 0 ? "bad" : "ok"]); } });
+  return out;
+}
+
+function Mod({ id, title, sum, pill, tone, src, open, onToggle, onHide, children }) {
+  const P = { bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], ok: [T.emerald100, T.emerald600], neu: [T.surfaceAlt, T.ink700] }[tone || "neu"];
+  return <div style={{ background: T.card, borderRadius: 16, boxShadow: T.shadowCard, overflow: "hidden" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 6, paddingRight: 8 }}>
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={"fm-" + id} className="e-hov" style={{ "--e-hov-bg": T.surface, all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "16px 150px minmax(0,1fr) auto", gap: 12, alignItems: "center", padding: "10px 6px 10px 14px", minHeight: 44 }}>
+        <span aria-hidden="true" style={{ color: T.ink300, transition: "transform var(--e-dur-micro)", transform: open ? "rotate(90deg)" : "none", display: "inline-block" }}>▸</span>
+        <b style={{ fontWeight: 600, fontSize: 13.5 }}>{title}</b>
+        <span style={{ fontSize: 13, color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sum}{src && <small style={{ color: T.ink300, fontSize: 11.5 }}> · {src}</small>}</span>
+        {pill ? <span style={{ display: "inline-flex", alignItems: "center", height: 22, padding: "0 9px", borderRadius: 999, fontSize: 11.5, fontWeight: 600, background: P[0], color: P[1], whiteSpace: "nowrap" }}>{pill}</span> : <span />}
+      </button>
+      <button type="button" onClick={onHide} title={"Masquer « " + title + " » dans toutes les fiches (rétablissable en bas)"} className="e-hov" style={{ "--e-hov-bg": T.surface, all: "unset", position: "relative", cursor: "pointer", fontSize: 11.5, color: T.ink500, padding: "4px 8px", borderRadius: 6, minHeight: 24 }}>Masquer</button>
+    </div>
+    {open && <div id={"fm-" + id} style={{ padding: "0 14px 12px 44px", minWidth: 0, overflowX: "auto" }}>{children}</div>}
+  </div>;
+}
+
+// ── Synthèse ────────────────────────────────────────────────────────────────────────────────────
+export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables }) {
+  useCashin(); // paiements du Cash in : la synthèse se met à jour quand ils arrivent
   const ctx = useContext(PjDialogCtx) || {};
-  const [open, setOpen] = useState(false);
-  const t0 = todayIso(), cur = weekKey(t0), W = weeksOf(meta), prev = prevWeek(meta, cur), upd = pointUpToDate(meta);
-  const notes = meta.notes || {}, feux = feuxOf(meta), pf = (prev && prev.feux) || {};
-  const acts = itemsOf(meta, "actions"), openA = acts.filter(a => !a.done), mits = openMitigations(meta);
-  const pieces = (() => { try { return ctx.achatsDoc ? piecesArrived(ctx.achatsDoc, r.pj, t0) : null; } catch (e) { return null; } })();
-  const auto = autoOf(r, meta, kpi, pieces), pays = paiementsOf(meta, r.pj).filter(p => !p.epc), cd = contractDatesOf(meta), mad = cd.mad || null;
-  const em = ETAT_META[r.etat], shipped = r.etat === "SHIPPED", liv = livrablesOfPj(livrables, r.pj);
-  const pd = (prev && prev.dates) || {};
-  // 1 · quatre chiffres comparés à S-1
-  const dProd = prev && prev.prod != null && auto.prod != null ? auto.prod - prev.prod : null;
-  const dComp = prev && compVal(prev.comps) != null && compVal(auto.comps) != null ? compVal(auto.comps) - compVal(prev.comps) : null;
-  const dCash = prev && prev.cash != null && auto.cash != null ? auto.cash - prev.cash : null;
-  const dDep = pd.depart && r.depart ? days(pd.depart, r.depart) : null;
-  const tile = (l, v, delta) => <div style={{ background: T.surface, borderRadius: 12, padding: "8px 10px", minWidth: 0 }}><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>{l}</span>
-    <b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 22, fontWeight: 600, lineHeight: 1.2, fontVariantNumeric: "tabular-nums" }}>{v}</b>{delta}</div>;
-  // 2 · jalons
+  const F = ficheData(ctx.achatsDoc, r, meta, kpi, livrables), { t0, cur, prev, pd, pieces, pays, mad, liv } = F;
+  const [M, setM] = useState(readMods);
+  const notes = meta.notes || {}, upd = pointUpToDate(meta), shipped = r.etat === "SHIPPED";
+  const acts = itemsOf(meta, "actions"), openA = acts.filter(a => !a.done), mits = openMitigations(meta), ch = changesOf(F, r);
+  // jalons
   const real = (k, d) => (!d ? null : k === "depart" ? (shipped ? d : null) : d <= t0 ? d : null);
   const J = [["arrivee", "Arrivée"], ["debutProd", "Début production"], ["tests", "Tests"], ["depart", "Départ"]].map(([k, l]) => {
     const i = ini ? ini[k] || null : null, s = r[k] || null, re = real(k, s), ref = re || s;
-    return { k, l, i, p: pd[k] || null, s, re, d: i && ref ? days(i, ref) : null };
-  });
-  // 3 · évolution sur 6 semaines (la semaine en cours : valeurs du moment si elle n'est pas encore enregistrée)
-  const wks = []; for (let i = 5; i >= 0; i--) wks.push(weekKey(addDays(t0, -7 * i)));
-  const snap = k => (k === cur ? { ...(W[k] || { feux, gen: notes.gen }), ...auto, live: !W[k] } : W[k] || null);
-  const lateAch = pieces ? pieces.pos.filter(p => p.retard) : [];
-  return <section aria-labelledby="wp-h" style={{ display: "flex", flexDirection: "column", gap: 10, "--wp-mut": T.ink500, "--wp-line": T.line }}>
-    <h2 id="wp-h" className="enogia-sr">Point de la semaine</h2>
-    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-      <span style={{ display: "inline-flex", alignItems: "center", height: 28, padding: "0 12px", borderRadius: 999, fontSize: 12, fontWeight: 600, background: upd ? T.emerald100 : T.amber100, color: upd ? T.emerald600 : T.amber600 }}>{upd ? wkNum(cur) + " validée le " + fd(meta.pointAt) + (meta.pointBy ? " · " + meta.pointBy : "") : wkNum(cur) + " à remplir"}</span>
-      {prev && <small style={{ fontSize: 12, color: T.ink500 }}>comparée à {wkNum(prev.key)}</small>}
-      <span style={{ flex: 1 }} />
-      {canEdit && <button type="button" style={btn(upd ? "sec" : "pri", "sm")} onClick={() => setOpen(true)}>{upd ? "Modifier la " + wkNum(cur) : "Remplir la " + wkNum(cur)}</button>}
-    </div>
-    {/* bandeau : les 5 feux et ceux de S-1 */}
-    <div style={{ ...card(), padding: "10px 12px" }}><div className="enogia-wp-feux" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr))", gap: 8 }}>{FEUX.map(([k, l]) => { const v = feux[k], pv = pf[k];
-      return <button key={k} type="button" onClick={() => setZone("week")} className="e-hov" style={{ "--e-hov-bg": T.surfaceAlt, all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", borderRadius: 12, padding: "7px 10px", background: v === "red" ? T.red100 : T.surface, minWidth: 0 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600 }}><Dot v={v} />{l}</span>
-        <small style={{ display: "block", fontSize: 11.5, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lvName(v)}{prev ? " · " + wkNum(prev.key) + " " + (pv ? lvName(pv).toLowerCase() : "—") : ""}</small></button>; })}</div></div>
-    {/* 1 · le point */}
-    <div className="enogia-wp2" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.15fr) minmax(0,1fr)", gap: 10 }}>
-      <div style={card()}><H n="1" sub={upd ? "validé le " + fd(meta.pointAt) : "à faire cette semaine"}>Le point de la semaine</H>
-        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>{String(notes.gen || "").trim() || <span style={{ color: T.ink500 }}>Pas encore de mot cette semaine</span>}</p>
-        {prev && prev.gen && <small style={{ fontSize: 12, color: T.ink500 }}>{wkNum(prev.key)} : « {String(prev.gen).slice(0, 160)} »</small>}
-        {meta.decision && meta.decision.t && <div style={{ background: T.amber100, color: T.ink900, borderRadius: 12, padding: "8px 10px", fontSize: 13 }}><b style={{ display: "block", fontSize: 12, color: T.amber600 }}>Décision demandée{meta.decision.due ? " · avant le " + fd(meta.decision.due) : ""}</b>{meta.decision.t}</div>}
-        <div className="enogia-wp-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 8, marginTop: "auto" }}>
-          {tile("Production", auto.prod != null ? auto.prod + " %" : "—", <Delta v={dProd} unit=" pts" />)}
-          {tile("Composants", compTxt(auto.comps), <Delta v={dComp} />)}
-          {tile("Cash reçu", auto.cash != null ? auto.cash + " %" : "—", <Delta v={dCash} unit=" pts" />)}
-          {tile("Départ", fd(r.depart), <Delta v={dDep} unit=" j" good="down" />)}
-        </div></div>
-      <div style={card()}><H sub={openA.length + " action" + (openA.length > 1 ? "s" : "") + " · " + mits.length + " risque" + (mits.length > 1 ? "s" : "")} go="Voyants, actions, retards" onGo={() => setZone("week")}>Actions et risques</H>
-        {openA.slice(0, 4).map(a => { const dd = a.due ? days(t0, a.due) : null; return <Row key={a.id} tone={dd != null && dd < 0 ? "bad" : dd != null && dd <= 7 ? "warn" : ""} chip={dd == null ? "—" : dd < 0 ? <>{-dd} j<ChipUnit>retard</ChipUnit></> : "J-" + dd} t={a.text} s={a.createdAt ? "depuis le " + fd(a.createdAt) : ""} />; })}
-        {mits.slice(0, 3).map(m => <Row key={m.id} tone="warn" chip="risque" t={m.risk || m.text} s={m.measure ? "mitigation : " + m.measure : ""} />)}
-        {(pjDelays || []).slice(0, 2).map(d => <Row key={d.id} tone="bad" chip={d.days + " j"} t={d.type} s={d.note || "retard déclaré"} />)}
-        {!openA.length && !mits.length && !(pjDelays || []).length && <span style={{ fontSize: 13, color: T.ink500 }}>Aucune action ouverte ni risque</span>}
-        <small style={{ fontSize: 12, color: T.ink500, marginTop: "auto" }}>Étape : {em ? em.label : "—"}{kpi && kpi.toDepart != null && !shipped ? " · départ dans " + kpi.toDepart + " j" : ""}</small></div>
-    </div>
-    {/* 2 · jalons et paiements */}
-    <div className="enogia-wp2" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.15fr) minmax(0,1fr)", gap: 10 }}>
-      <div style={card()}><H n="2" sub={"initial · " + (prev ? wkNum(prev.key) : "S-1") + " · " + wkNum(cur) + " · réel"} go="Contrat et dates" onGo={() => setZone("planning")}>Suivi des jalons</H>
-        <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>Jalon</th><th scope="col" style={th}>Initial</th><th scope="col" style={th}>{prev ? wkNum(prev.key) : "S-1"}</th><th scope="col" style={th}>{wkNum(cur)}</th><th scope="col" style={th}>Réel</th><th scope="col" style={{ ...th, textAlign: "right" }}>Écart</th></tr></thead>
-          <tbody>{J.map(j => <tr key={j.k}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>{j.l}</th><td style={td}>{fd(j.i)}</td>
-            <td style={{ ...td, color: T.ink500 }}>{fd(j.p)}</td><td style={{ ...td, fontWeight: j.p && j.s && j.p !== j.s ? 600 : 400, color: j.p && j.s && j.p !== j.s ? T.amber600 : T.ink900 }}>{fd(j.s)}</td>
-            <td style={td}>{fd(j.re)}</td><td style={{ ...td, textAlign: "right" }}><Ecart d={j.d} /></td></tr>)}
+    return { k, l, i, p: pd[k] || null, s, re, d: i && ref ? days(i, ref) : null }; }).filter(j => j.i || j.s);
+  const drift = kpi && kpi.driftDepart, lateAch = pieces ? pieces.pos.filter(p => p.retard) : [], nextPay = pays.find(p => !p.done), latePay = pays.filter(p => p.k === "late");
+  const livWait = liv.filter(l => !l.livre), livLate = livWait.filter(l => { const g = l.deadline && (annonceOf(l) || t0) > l.deadline; return g; });
+  const mods = [
+    { id: "jal", title: "Jalons", alert: drift > 0, tone: drift > 0 ? "bad" : "ok", pill: ini && ini.depart ? (drift ? (drift > 0 ? "+" : "−") + Math.abs(drift) + " j vs initial" : "conforme") : null,
+      sum: J.filter(j => j.k !== "arrivee" && j.s).map(j => j.l.replace("Début production", "Prod.") + " " + fd(j.s)).concat(mad ? ["MaD " + fd(mad)] : []).join(" · "),
+      body: <><Frise r={r} ini={ini} mad={mad} pays={pays} t0={t0} />
+        <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8 }}><thead><tr><th scope="col" style={th}>Jalon</th><th scope="col" style={th}>Initial</th><th scope="col" style={th}>{prev ? wkNum(prev.key) : "S-1"}</th><th scope="col" style={th}>{wkNum(cur)}</th><th scope="col" style={th}>Réel</th><th scope="col" style={{ ...th, textAlign: "right" }}>Écart</th></tr></thead>
+          <tbody>{J.map(j => <tr key={j.k}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>{j.l}</th><td style={td}>{fd(j.i)}</td><td style={{ ...td, color: T.ink500 }}>{fd(j.p)}</td>
+            <td style={{ ...td, fontWeight: j.p && j.s && j.p !== j.s ? 600 : 400, color: j.p && j.s && j.p !== j.s ? T.amber600 : T.ink900 }}>{fd(j.s)}</td><td style={td}>{fd(j.re)}</td><td style={{ ...td, textAlign: "right" }}><Ecart d={j.d} /></td></tr>)}
             {mad && <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>MaD contractuelle</th><td style={td}>{fd(mad)}</td><td style={{ ...td, color: T.ink500 }}>{fd(mad)}</td><td style={td}>{fd(mad)}</td><td style={td}>—</td>
-              <td style={{ ...td, textAlign: "right" }}>{r.depart ? <Ecart txt={days(r.depart, mad) >= 0 ? "marge " + days(r.depart, mad) + " j" : null} d={days(r.depart, mad) < 0 ? -days(r.depart, mad) : null} /> : "—"}</td></tr>}
-          </tbody></table></div>
-        <small style={{ fontSize: 12, color: T.ink500 }}>Dates de l'ordo ; la colonne {prev ? wkNum(prev.key) : "S-1"} est celle enregistrée au point d'avant. Écart = réel (sinon prévu) − initial</small></div>
-      <div style={card()}><H sub="source : Cash in" go="Finance" onGo={() => setZone("finance")}>Jalons de paiement</H>
-        {pays.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>Jalon</th><th scope="col" style={{ ...th, textAlign: "right" }}>Montant</th><th scope="col" style={th}>État</th></tr></thead>
-          <tbody>{pays.slice(0, 6).map(p => { const st = p.done ? ["reçu " + fd(p.doneAt), T.emerald600] : p.k === "late" ? ["en retard" + (p.retard ? " · " + p.retard + " j" : ""), T.red600] : p.k === "invoiced" ? ["facturé", T.ink700] : ["à facturer " + fd(p.factPrevue || p.encPrevue), T.ink500];
-            return <tr key={p.id}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left", whiteSpace: "normal" }}>{p.label}{p.pct != null ? <small style={{ color: T.ink500, fontWeight: 400 }}> · {Math.round(p.pct)} %</small> : null}</th>
-              <td style={{ ...td, textAlign: "right" }}>{p.montant ? fmtEur(p.montant) : "—"}</td><td style={{ ...td, color: st[1], fontWeight: p.done || p.k === "late" ? 600 : 400 }}>{st[0]}</td></tr>; })}</tbody></table>
-          : <span style={{ fontSize: 13, color: T.ink500 }}>Pas de jalon de paiement lié dans le Cash in</span>}
-        <small style={{ fontSize: 12, color: T.ink500, marginTop: "auto" }}>Cash reçu = part des montants encaissés (hors EPC)</small></div>
-    </div>
-    {/* 3 · composants et évolution */}
-    <div className="enogia-wp2" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.15fr)", gap: 10 }}>
-      <div style={card()}><H n="3" sub={pieces ? pieces.n + " / " + pieces.t + " reçus · source Achats" : "source : fiche (Achats non lié)"}>Composants achetés</H>
-        {pieces ? (pieces.pos.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>PO</th><th scope="col" style={{ ...th, textAlign: "right" }}>Lignes</th><th scope="col" style={th}>Prévu</th><th scope="col" style={th}>État</th></tr></thead>
-          <tbody>{[...lateAch, ...pieces.pos.filter(p => !p.retard)].slice(0, 7).map(p => <tr key={p.numero}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left", fontFamily: T.fontMono }}>{p.numero}</th><td style={{ ...td, textAlign: "right" }}>{p.lignes}</td><td style={td}>{fd(p.livraison)}</td>
-            <td style={{ ...td, color: p.retard ? T.red600 : p.statut === "livre" ? T.emerald600 : T.ink700, fontWeight: p.retard ? 600 : 400 }}>{p.retard ? "en retard · " + days(p.livraison, t0) + " j" : (ACHAT_ST.find(s => s[0] === p.statut) || [0, p.statut])[1]}</td></tr>)}</tbody></table>
-          : <span style={{ fontSize: 13, color: T.ink500 }}>Aucune commande passée{pieces.aCommander ? " · " + pieces.aCommander + " ligne(s) à commander" : ""}</span>)
-          : <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{composantsOf(meta).map(c => <span key={c.id} style={{ fontSize: 12, padding: "3px 9px", borderRadius: 999, background: c.inst ? T.emerald100 : T.surface, color: c.inst ? T.emerald600 : T.ink700 }}>{c.inst ? "✓ " : c.cmd ? "PO · " : ""}{c.label}</span>)}</div>}
-        {pieces && pieces.pos.length > 7 && <small style={{ fontSize: 12, color: T.ink500 }}>{pieces.pos.length - 7} autre(s) commande(s) dans Achats</small>}</div>
-      <div style={card()}><H sub="une colonne par point enregistré">Évolution sur 6 semaines</H>
-        <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}><span className="enogia-sr">Indicateur</span></th>{wks.map(k => <th key={k} scope="col" style={{ ...th, textAlign: "center", color: k === cur ? T.ink900 : "var(--wp-mut)", fontWeight: k === cur ? 600 : 500 }}>{wkNum(k)}</th>)}</tr></thead>
-          <tbody>{FEUX.map(([f, l]) => <tr key={f}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>{l}</th>{wks.map(k => { const s = snap(k), v = s && s.feux ? s.feux[f] : null; return <td key={k} style={{ ...td, textAlign: "center" }}>{s ? <><Dot v={v} /><span className="enogia-sr">{lvName(v)}</span></> : <span style={{ color: T.ink300 }}>·</span>}</td>; })}</tr>)}
-            <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Production</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s && s.prod != null ? s.prod + " %" : "—"}</td>; })}</tr>
-            <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Composants</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s ? compTxt(s.comps) : "—"}</td>; })}</tr>
-            <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Départ prévu</th>{wks.map((k, i) => { const s = snap(k), d = s && s.dates ? s.dates.depart : null, p = i ? snap(wks[i - 1]) : null, pdp = p && p.dates ? p.dates.depart : null;
-              return <td key={k} style={{ ...td, textAlign: "center", color: d && pdp && d > pdp ? T.red600 : T.ink900, fontWeight: d && pdp && d !== pdp ? 600 : 400 }}>{fd(d)}</td>; })}</tr>
-          </tbody></table></div>
-        <small style={{ fontSize: 12, color: T.ink500 }}>{W[cur] ? "" : wkNum(cur) + " : valeurs du moment, enregistrées en validant la semaine · "}un point manquant reste vide</small></div>
-    </div>
-    {/* 4 · livrables produit */}
-    {liv.length > 0 && <div style={card()}><H n="4" sub={liv.filter(l => !l.livre).length + " en attente · source : Livrables produit"}>Livrables produit</H>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>Livrable</th><th scope="col" style={th}>Deadline</th><th scope="col" style={th}>Annoncé</th><th scope="col" style={th}>État</th><th scope="col" style={{ ...th, textAlign: "right" }}>Écart</th></tr></thead>
-        <tbody>{liv.slice(0, 6).map(l => { const e = livEcart(l), late = !l.livre && l.deadline && l.deadline < t0;
+              <td style={{ ...td, textAlign: "right" }}>{r.depart ? (days(r.depart, mad) >= 0 ? <Ecart txt={"marge " + days(r.depart, mad) + " j"} /> : <Ecart d={-days(r.depart, mad)} />) : "—"}</td></tr>}</tbody></table></> },
+    { id: "comp", title: "Composants", alert: lateAch.length > 0, src: pieces ? "Achats" : "fiche",
+      tone: lateAch.length ? "bad" : pieces && pieces.n === pieces.t ? "ok" : "neu", pill: lateAch.length ? lateAch.length + " en retard" : pieces && pieces.t && pieces.n === pieces.t ? "tout reçu" : null,
+      sum: pieces ? pieces.n + " / " + pieces.t + " reçus" + (lateAch[0] ? " · PO " + lateAch[0].numero + " attendu le " + fd(lateAch[0].livraison) : pieces.aCommander ? " · " + pieces.aCommander + " ligne(s) à commander" : "") : (F.auto.comps ? compTxt(F.auto.comps) + " des étapes cochées" : "pas de commande liée dans Achats"),
+      body: pieces ? (pieces.pos.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>PO</th><th scope="col" style={{ ...th, textAlign: "right" }}>Lignes</th><th scope="col" style={th}>Prévu</th><th scope="col" style={th}>État</th></tr></thead>
+        <tbody>{[...lateAch, ...pieces.pos.filter(p => !p.retard)].slice(0, 8).map(p => <tr key={p.numero}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left", fontFamily: T.fontMono }}>{p.numero}</th><td style={{ ...td, textAlign: "right" }}>{p.lignes}</td><td style={td}>{fd(p.livraison)}</td>
+          <td style={{ ...td, color: p.retard ? T.red600 : p.statut === "livre" ? T.emerald600 : T.ink700, fontWeight: p.retard ? 600 : 400 }}>{p.retard ? "en retard · " + days(p.livraison, t0) + " j" : (ACHAT_ST.find(s => s[0] === p.statut) || [0, p.statut])[1]}</td></tr>)}
+          {pieces.pos.length > 8 && <tr><td colSpan={4} style={{ ...td, color: T.ink500 }}>+ {pieces.pos.length - 8} autre(s) commande(s) dans Achats</td></tr>}</tbody></table>
+        : <span style={{ fontSize: 13, color: T.ink500 }}>Aucune commande passée</span>)
+        : <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{composantsOf(meta).map(c => <span key={c.id} style={{ fontSize: 12, padding: "3px 9px", borderRadius: 999, background: c.inst ? T.emerald100 : T.surface, color: c.inst ? T.emerald600 : T.ink700 }}>{c.inst ? "✓ " : c.cmd ? "PO · " : ""}{c.label}</span>)}</div> },
+    { id: "pay", title: "Paiements", alert: latePay.length > 0, src: "Cash in", tone: latePay.length ? "bad" : pays.length ? "ok" : "neu", pill: latePay.length ? latePay.length + " en retard" : pays.length ? "à jour" : null,
+      sum: pays.length ? (F.auto.cash != null ? F.auto.cash + " % reçu" : "") + (nextPay ? " · prochain : " + nextPay.label + (nextPay.montant ? " " + fmtEur(nextPay.montant) : "") + (nextPay.factPrevue || nextPay.encPrevue ? ", le " + fd(nextPay.factPrevue || nextPay.encPrevue) : "") : " · tout est encaissé") : "pas de jalon de paiement lié dans le Cash in",
+      body: pays.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>Jalon</th><th scope="col" style={{ ...th, textAlign: "right" }}>Montant</th><th scope="col" style={th}>État</th></tr></thead>
+        <tbody>{pays.map(p => { const st = p.done ? ["reçu " + fd(p.doneAt), T.emerald600] : p.k === "late" ? ["en retard" + (p.retard ? " · " + p.retard + " j" : ""), T.red600] : p.k === "invoiced" ? ["facturé", T.ink700] : ["à facturer " + fd(p.factPrevue || p.encPrevue), T.ink500];
+          return <tr key={p.id}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left", whiteSpace: "normal" }}>{p.label}{p.pct != null ? <small style={{ color: T.ink500, fontWeight: 400 }}> · {Math.round(p.pct)} %</small> : null}</th>
+            <td style={{ ...td, textAlign: "right" }}>{p.montant ? fmtEur(p.montant) : "—"}</td><td style={{ ...td, color: st[1], fontWeight: p.done || p.k === "late" ? 600 : 400 }}>{st[0]}</td></tr>; })}</tbody></table> : null },
+    { id: "liv", title: "Livrables produit", alert: livLate.length > 0, src: "Produit", tone: livLate.length ? "bad" : livWait.length ? "neu" : "ok", pill: livLate.length ? livLate.length + " en retard" : liv.length && !livWait.length ? "tout livré" : null,
+      sum: liv.length ? livWait.length + " en attente" + (livWait[0] ? " · " + livWait[0].nom + (annonceOf(livWait[0]) ? " annoncé le " + fd(annonceOf(livWait[0])) : " pas encore annoncé") + " (deadline " + fd(livWait[0].deadline) + ")" : "") : "aucun livrable demandé au Produit",
+      body: liv.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>Livrable</th><th scope="col" style={th}>Deadline</th><th scope="col" style={th}>Annoncé</th><th scope="col" style={th}>État</th><th scope="col" style={{ ...th, textAlign: "right" }}>Écart</th></tr></thead>
+        <tbody>{liv.map(l => { const late = !l.livre && l.deadline && l.deadline < t0;
           return <tr key={l.id}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left", whiteSpace: "normal" }}>{l.nom}</th><td style={td}>{fd(l.deadline)}</td><td style={td}>{annonceOf(l) ? fd(annonceOf(l)) : "pas annoncée"}{reportsOf(l) ? <small style={{ color: T.ink500 }}> · {reportsOf(l)} report{reportsOf(l) > 1 ? "s" : ""}</small> : null}</td>
-            <td style={{ ...td, color: l.livre ? T.emerald600 : late ? T.red600 : T.ink700, fontWeight: l.livre || late ? 600 : 400 }}>{l.livre ? "livré " + fd(l.livreAt) : late ? "en retard" : "en attente"}</td><td style={{ ...td, textAlign: "right" }}><Ecart d={e} /></td></tr>; })}</tbody></table></div>}
-    {/* 5 · frise */}
-    <div style={card()}><H n={liv.length > 0 ? "5" : "4"} sub="initial hachuré · prévu en couleur · paiements · aujourd'hui en rouge">Frise du projet</H><Frise r={r} ini={ini} mad={mad} pays={pays} t0={t0} /></div>
-    {open && <WeekPanel who={who} r={r} meta={meta} cur={cur} prev={prev} auto={auto} pieces={pieces} drift={kpi && kpi.driftDepart} hasDelay={(pjDelays || []).length > 0} onSave={onSave} onClose={() => setOpen(false)} onDelays={() => { setOpen(false); setZone("week"); }} />}
+            <td style={{ ...td, color: l.livre ? T.emerald600 : late ? T.red600 : T.ink700, fontWeight: l.livre || late ? 600 : 400 }}>{l.livre ? "livré " + fd(l.livreAt) : late ? "en retard" : "en attente"}</td><td style={{ ...td, textAlign: "right" }}><Ecart d={livEcart(l)} /></td></tr>; })}</tbody></table> : null },
+  ];
+  const isOpen = m => (M.open[m.id] != null ? M.open[m.id] : m.alert);
+  const upd2 = f => setM(s => { const n = f(s); writeMods(n); return n; });
+  const shown = mods.filter(m => !M.hidden.includes(m.id)), hidden = mods.filter(m => M.hidden.includes(m.id));
+  return <section aria-labelledby="wp-h" style={{ display: "flex", flexDirection: "column", gap: 10, "--wp-mut": T.ink500, "--wp-line": T.line }}>
+    <h2 id="wp-h" className="enogia-sr">Synthèse</h2>
+    <div className="enogia-wp2" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 10, alignItems: "start" }}>
+      <div style={card()}><H sub={upd ? wkNum(cur) + " · point du " + fd(meta.pointAt) + (meta.pointBy ? " par " + meta.pointBy : "") : wkNum(cur) + " à remplir" + (meta.pointAt ? " · dernier point le " + fd(meta.pointAt) : "")}>Cette semaine</H>
+        <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.55 }}>{String(notes.gen || "").trim() || <span style={{ color: T.ink500 }}>Pas encore de mot : « Remplir la semaine » en haut de la fiche</span>}</p>
+        {meta.decision && meta.decision.t && <div style={{ background: T.amber100, borderRadius: 12, padding: "8px 11px", fontSize: 13 }}><b style={{ display: "block", fontSize: 12, fontWeight: 600, color: T.amber600 }}>Décision demandée{meta.decision.due ? " · avant le " + fd(meta.decision.due) : ""}</b>{meta.decision.t}</div>}
+        <div style={{ display: "flex", flexDirection: "column" }}><span style={{ fontSize: 12, color: T.ink500, paddingBottom: 4 }}>{prev ? "Ce qui a bougé depuis " + wkNum(prev.key) + ", sans saisie" : "Ce qui demande attention, sans saisie"}</span>
+          {ch.length ? ch.slice(0, 6).map((c, i) => <div key={i} style={{ display: "grid", gridTemplateColumns: "70px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "6px 0", borderTop: "1px solid " + T.line }}>
+            <span style={{ fontSize: 11.5, color: T.ink500 }}>{c[0]}</span><span style={{ fontSize: 13, minWidth: 0 }}>{c[1]}</span><b style={{ fontWeight: 600, fontSize: 13, color: c[3] === "bad" ? T.red600 : T.emerald600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{c[2]}</b></div>)
+            : <span style={{ fontSize: 13, color: T.ink500, borderTop: "1px solid " + T.line, paddingTop: 6 }}>{prev ? "Rien n'a bougé dans l'ordo, les achats, le cash ni les livrables" : "Les écarts s'afficheront dès la deuxième semaine enregistrée"}</span>}</div></div>
+      <div style={card()}><H sub={openA.length + " action" + (openA.length > 1 ? "s" : "") + " · " + mits.length + " risque" + (mits.length > 1 ? "s" : "")} go="Tout voir" onGo={() => setZone("suivi")}>À traiter</H>
+        {openA.slice(0, 4).map(a => { const dd = a.due ? days(t0, a.due) : null; return <Row key={a.id} tone={dd != null && dd < 0 ? "bad" : dd != null && dd <= 7 ? "warn" : ""} chip={dd == null ? "—" : dd < 0 ? <>{-dd} j<ChipUnit>retard</ChipUnit></> : "J-" + dd} t={a.text} s={a.createdAt ? "depuis le " + fd(a.createdAt) : ""} />; })}
+        {mits.slice(0, 2).map(m => <Row key={m.id} tone="warn" chip="risque" t={m.risk || m.text} s={m.measure ? "mitigation : " + m.measure : ""} />)}
+        {(pjDelays || []).slice(0, 1).map(d => <Row key={d.id} tone="bad" chip={d.days + " j"} t={"Retard · " + d.type} s={d.note || "déclaré le " + new Date(d.date).toLocaleDateString("fr-FR")} />)}
+        {!openA.length && !mits.length && !(pjDelays || []).length && <span style={{ fontSize: 13, color: T.ink500 }}>Rien à traiter</span>}
+        <button type="button" onClick={() => setZone("suivi")} style={{ alignSelf: "flex-start", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: 12.5, cursor: "pointer", minHeight: 24, font: "inherit", padding: 0 }}>＋ Action, risque ou retard</button></div>
+    </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      {shown.map(m => <Mod key={m.id} {...m} open={isOpen(m)} onToggle={() => upd2(s => ({ ...s, open: { ...s.open, [m.id]: !isOpen(m) } }))} onHide={() => { upd2(s => ({ ...s, hidden: [...s.hidden, m.id] })); notify("« " + m.title + " » masqué dans les fiches", "ok", { label: "Annuler", onClick: () => upd2(s => ({ ...s, hidden: s.hidden.filter(x => x !== m.id) })) }); }}>{m.body}</Mod>)}
+      {hidden.length > 0 && <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 12, color: T.ink500, padding: "2px 4px" }}>Modules masqués :
+        {hidden.map(m => <button key={m.id} type="button" onClick={() => upd2(s => ({ ...s, hidden: s.hidden.filter(x => x !== m.id) }))} style={{ ...btn("sec", "sm"), minHeight: 26 }}>{m.title} ↺</button>)}</div>}
+    </div>
   </section>;
 }
+
+// ── Historique : évolution des semaines et le mot de chaque semaine ───────────────────────────────
+export function FicheHistory({ r, meta, kpi, livrables }) {
+  const ctx = useContext(PjDialogCtx) || {};
+  const F = ficheData(ctx.achatsDoc, r, meta, kpi, livrables), { t0, cur, W, auto } = F, feux = feuxOf(meta), notes = meta.notes || {};
+  const wks = []; for (let i = 7; i >= 0; i--) wks.push(weekKey(addDays(t0, -7 * i)));
+  const snap = k => (k === cur ? { ...(W[k] || { feux, gen: notes.gen }), ...auto } : W[k] || null);
+  const words = Object.keys(W).sort().reverse();
+  return <div style={{ display: "flex", flexDirection: "column", gap: 10, "--wp-mut": T.ink500, "--wp-line": T.line }}>
+    <div style={card()}><H sub="une colonne par semaine enregistrée">Évolution</H>
+      <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}><span className="enogia-sr">Indicateur</span></th>{wks.map(k => <th key={k} scope="col" style={{ ...th, textAlign: "center", color: k === cur ? T.ink900 : "var(--wp-mut)", fontWeight: k === cur ? 600 : 500 }}>{wkNum(k)}</th>)}</tr></thead>
+        <tbody>{FEUX.map(([f, l]) => <tr key={f}><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>{l}</th>{wks.map(k => { const s = snap(k), v = s && s.feux ? s.feux[f] : null; return <td key={k} style={{ ...td, textAlign: "center" }}>{s ? <><Dot v={v} /><span className="enogia-sr">{lvName(v)}</span></> : <span style={{ color: T.ink300 }}>·</span>}</td>; })}</tr>)}
+          <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Production</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s && s.prod != null ? s.prod + " %" : "—"}</td>; })}</tr>
+          <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Composants</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s ? compTxt(s.comps) : "—"}</td>; })}</tr>
+          <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Cash reçu</th>{wks.map(k => { const s = snap(k); return <td key={k} style={{ ...td, textAlign: "center" }}>{s && s.cash != null ? s.cash + " %" : "—"}</td>; })}</tr>
+          <tr><th scope="row" style={{ ...td, fontWeight: 500, textAlign: "left" }}>Départ prévu</th>{wks.map((k, i) => { const s = snap(k), d = s && s.dates ? s.dates.depart : null, p = i ? snap(wks[i - 1]) : null, pdp = p && p.dates ? p.dates.depart : null;
+            return <td key={k} style={{ ...td, textAlign: "center", color: d && pdp && d > pdp ? T.red600 : T.ink900, fontWeight: d && pdp && d !== pdp ? 600 : 400 }}>{fd(d)}</td>; })}</tr></tbody></table></div>
+      <small style={{ fontSize: 12, color: T.ink500 }}>{W[cur] ? "" : wkNum(cur) + " : valeurs du moment, enregistrées en validant la semaine · "}une semaine sans point reste vide</small></div>
+    <div style={card()}><H sub="du plus récent au plus ancien">Les points de la semaine</H>
+      {words.length ? words.slice(0, 12).map(k => { const w = W[k] || {}; return <div key={k} style={{ display: "grid", gridTemplateColumns: "48px minmax(0,1fr) auto", gap: 10, padding: "7px 0", borderTop: "1px solid " + T.line, alignItems: "baseline" }}>
+        <b style={{ fontWeight: 600, fontSize: 12.5 }}>{wkNum(k)}</b><span style={{ fontSize: 13, color: w.same ? T.ink500 : T.ink900 }}>{w.same ? "Rien n'a changé" : String(w.gen || "").trim() || "—"}{w.decision && w.decision.t ? <small style={{ display: "block", color: T.amber600 }}>Décision demandée : {w.decision.t}</small> : null}</span>
+        <small style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{fd(w.at)}{w.by ? " · " + w.by : ""}</small></div>; })
+        : <span style={{ fontSize: 13, color: T.ink500 }}>Aucune semaine enregistrée pour l'instant</span>}</div>
+  </div>;
+}
+
+// la fenêtre de la semaine, ouverte depuis l'en-tête de la fiche
+export function WeekFill({ r, meta, kpi, pjDelays, livrables, onSave, onClose, onDelays, who }) {
+  const ctx = useContext(PjDialogCtx) || {};
+  const F = ficheData(ctx.achatsDoc, r, meta, kpi, livrables);
+  return <WeekPanel who={who} r={r} meta={meta} cur={F.cur} prev={F.prev} auto={F.auto} pieces={F.pieces} drift={kpi && kpi.driftDepart} hasDelay={(pjDelays || []).length > 0} onSave={onSave} onClose={onClose} onDelays={onDelays} />;
+}
+export const weekLabel = () => wkNum(weekKey(todayIso()));
 
 // ── la fenêtre « Semaine N » ───────────────────────────────────────────────────────────────────
 // v531 (demandé : « c'est un pop-up que je veux, avec un design plus joli dans le choix des feux ; laisser un espace commentaire pour
