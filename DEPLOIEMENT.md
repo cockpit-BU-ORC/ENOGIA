@@ -4678,3 +4678,11 @@ Demandé : « Page configuration : OK » (maquette `v545-pages.html`, option A +
 - Aucune nouvelle donnée : tout est lu dans `planning/machines` (fiches de lancement de fab, réglages du passeport).
 - Clé `localStorage` : `enogia_mach_sub` accepte « conf ».
 - Fichiers : src/passportConfigs.js, src/passportConfigs.test.js, src/components/PassportConfigs.js, src/components/MachinePassport.js.
+
+## V548 — Fiche projet multi-ORC : une vraie fiche « Tout le projet »
+
+Demandé : « Multi ORC : OK » (maquette `v545-pages.html`, partie 4).
+
+- `ManagerFiche.js` : avec « Tout le projet », les onglets portent « PJ461 · tout le projet » (plus « PJ461-1 ») ; nouvel onglet **Machines** (plaque, étape, départ, écart sur l'initial, S/N, point commun ou séparé ; clic = la fiche de la machine) ; dans Fiche projet, un bandeau dit quelle machine est affichée et renvoie vers Machines. Le Point et l'Historique restaient communs (V534) : « Remplir la semaine » écrit pour toutes les machines en point commun.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/ManagerFiche.js.

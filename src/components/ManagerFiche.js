@@ -626,12 +626,12 @@ function FicheRead({r,meta,proj,kind,certifs,editBlk,setEditBlk,onSolo,onPick}){
     </div>
   </div>);
 }
-function FicheTabs({r,zones,zone,setZone,saved,worst,onUndo}){
+function FicheTabs({r,zones,zone,setZone,saved,worst,onUndo,label}){
   const ref=React.useRef(null);
   // v347 (maquette v346) : un onglet = une vue ; on revient en haut de la fiche
   const go=id=>{setZone(id);const root=ref.current&&ref.current.closest(".enogia-mcard-in");if(root)root.scrollTop=0;};
   return(<div ref={ref} className="enogia-fiche-tabs" style={{position:"sticky",top:0,zIndex:9,margin:"0 -16px",padding:"0 16px",display:"flex",alignItems:"center",gap:16,boxShadow:"0 1px 0 "+T.line,"--fiche-bg":T.card}}>
-    <span style={{fontFamily:T.fontMono,fontWeight:600,fontSize:FZ.sm,color:T.ink900,whiteSpace:"nowrap"}}>{r.pj}</span>
+    <span style={{fontFamily:T.fontMono,fontWeight:600,fontSize:FZ.sm,color:T.ink900,whiteSpace:"nowrap"}}>{label||r.pj}</span>
     <div role="tablist" aria-label="Vues de la fiche" style={{display:"flex",gap:16,overflowX:"auto",minWidth:0}}>
       {zones.map(([id,l])=><button key={id} type="button" role="tab" aria-selected={zone===id} onClick={()=>go(id)} style={{border:"none",background:"transparent",padding:"10px 0",minHeight:40,cursor:"pointer",fontFamily:T.font,fontSize:FZ.sm,fontWeight:zone===id?600:500,color:zone===id?T.ink900:T.ink500,borderBottom:"2px solid "+(zone===id?T.ink900:"transparent"),whiteSpace:"nowrap",transition:"color var(--e-dur-micro), border-color var(--e-dur-micro)"}}>{l}</button>)}
     </div>
@@ -658,6 +658,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
   const setZone=z=>setZone0({week:"suivi",planning:"projet",finance:"projet",machine:"projet"}[z]||z); // v532 : 3 onglets (Synthèse, Historique, Projet)
   const [weekOpen,setWeekOpen]=useState(false); // v532 : fenêtre de la semaine ; v534 : true ou la partie à ouvrir (« actions », « risques »)
   const [projView,setProjView]=useState(true); // v534 : multi-ORC, la fiche s'ouvre sur le projet entier
+  useEffect(()=>{if(!projView&&zone==="machines")setZone("point");},[projView]); // eslint-disable-line react-hooks/exhaustive-deps
   const [editBlk,setEditBlk]=useState(null);
   const [delayForm,setDelayForm]=useState(false); // v535 : « Déclarer un retard » ouvre le formulaire // v534 : onglet Fiche projet en lecture, « Modifier » ouvre le bloc
   const [search,setSearch]=useState("");
@@ -922,7 +923,23 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
             <span style={{fontSize:FZ.xs,color:T.ink500,marginLeft:4}}>{proj.rows.length>1?"Le point se fait pour le projet ; chaque information peut viser une machine":"Cette machine a son propre point"}</span>
           </div>}
         </header>
-        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} zones={[["point","Point"],["suivi","Historique"],["projet","Fiche projet"]]}/>
+        <FicheTabs r={r} zone={zone} setZone={setZone} saved={saved} onUndo={undoSave} worst={worst} label={proj&&proj.projet?proj.base+" · tout le projet":null} zones={proj&&proj.projet?[["point","Point"],["suivi","Historique"],["machines","Machines"],["projet","Fiche projet"]]:[["point","Point"],["suivi","Historique"],["projet","Fiche projet"]]}/>
+        {/* v548 (maquette v545-pages.html, « Multi ORC : OK ») : la fiche « Tout le projet » — un onglet Machines (étape, départ, écart, S/N ; clic = la machine) */}
+        {zone==="machines"&&proj&&proj.projet&&<div style={{background:T.card,borderRadius:20,boxShadow:T.shadowCard,padding:"14px 16px",overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr>{["Machine","Étape","Départ","Écart / initial","S/N","Point"].map(h=><th key={h} style={tableTh()}>{h}</th>)}</tr></thead>
+          <tbody>{proj.all.map(x=>{const mm=getPjMeta(x.pj,x),em=ETAT_META[x.etat]||{},i=proj.iniOf(x),d=i&&i.depart&&x.depart?Math.round((new Date(x.depart)-new Date(i.depart))/864e5):null;
+            return <tr key={x.pj} className="e-hov" onClick={()=>{setProjView(false);pick(x.pj);}} style={{cursor:"pointer"}}>
+              <td style={tableTd()}><button type="button" onClick={e=>{e.stopPropagation();setProjView(false);pick(x.pj);}} aria-label={"Ouvrir la fiche de "+x.pj} style={{all:"unset",position:"relative",cursor:"pointer"}}><PjPlate pj={x.pj} etat={x.etat}/></button></td>
+              <td style={{...tableTd(),color:etatInk(x.etat)}}>{em.label||x.etat}</td>
+              <td style={{...tableTd(),fontVariantNumeric:"tabular-nums"}}>{x.depart?fmt(new Date(x.depart)):"—"}</td>
+              <td style={{...tableTd(),fontVariantNumeric:"tabular-nums",color:d>3?T.red600:T.ink700,fontWeight:d>3?600:400}}>{d==null?"—":d===0?"0 j":(d>0?"+":"−")+Math.abs(d)+" j"}</td>
+              <td style={{...tableTd(),fontFamily:T.fontMono}}>{mm.numSerie||"—"}</td>
+              <td style={tableTd()}>{mm.pointSolo?"point séparé":"point commun"}</td></tr>;})}</tbody></table>
+          <p style={{margin:"8px 0 0",fontSize:FZ.xs,color:T.ink500}}>Un clic ouvre la fiche de la machine · le Point et l'Historique de « Tout le projet » sont communs aux machines en point commun</p>
+        </div>}
+        {zone==="projet"&&proj&&proj.projet&&savePjMetaOverride&&<div role="note" style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",fontSize:FZ.sm,color:T.ink700,background:T.info100,borderRadius:12,padding:"8px 12px"}}>
+          Fiche projet affichée : <b style={{fontFamily:T.fontMono}}>{r.pj}</b> · ce que vous modifiez ici vaut pour cette machine ; les conditions du contrat se copient sur les autres avec « Copier les conditions »
+          <button type="button" onClick={()=>setZone("machines")} style={{...btn("sec","sm"),marginLeft:"auto"}}>Voir les machines</button></div>}
         {weekOpen&&savePjMetaOverride&&proj&&<WeekFill r={r} meta={meta} kpi={kpi} pjDelays={pjDelays} livrables={livDoc} who={authorName} proj={proj} focus={typeof weekOpen==="string"?weekOpen:null} onSaveMulti={saveMulti} onClose={()=>setWeekOpen(false)} onDelays={()=>{setWeekOpen(false);setZone("suivi");}}/>}
         {/* ══ v146.28 : une zone par domaine, pleine largeur, empilées : Pilotage, Planning, Machine (v272), Finance, Suivi ══ */}
         <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>

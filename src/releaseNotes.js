@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v548",
+    date: "2026-11-24",
+    title: "V548 : Fiche projet multi-ORC : une vraie fiche « Tout le projet »",
+    items: [
+      { t: "Fiches projet", d: "Projet à plusieurs machines : « Tout le projet » a son point de la semaine commun et un onglet Machines (étape, départ, écart, S/N)." },
+    ],
+  },
+  {
     id: "2026-11-v547",
     date: "2026-11-24",
     title: "V547 : Passeport ORC : configurations de tous les PJ sur une page",

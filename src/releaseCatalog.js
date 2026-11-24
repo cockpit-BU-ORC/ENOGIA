@@ -1684,4 +1684,7 @@ export const RELEASE_CATALOG = [
   { v: "547", t: "Passeport ORC : configurations de tous les PJ sur une page", items: [
     ["Passeport ORC", "Onglet Configurations : tous les PJ, écarts à la gamme, répartition, export Excel."],
   ] },
+  { v: "548", t: "Fiche projet multi-ORC : une vraie fiche « Tout le projet »", items: [
+    ["Fiches projet", "Fiche « Tout le projet » : titre du projet, onglet Machines, repère sur la machine dont la fiche projet est affichée."],
+  ] },
 ];
