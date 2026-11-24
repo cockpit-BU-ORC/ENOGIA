@@ -1477,3 +1477,16 @@ textarea.lfb-in { min-height: 72px; }
 /* v536 : remplissage du rail des jalons */
 @keyframes enogiaRail{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (max-width: 900px){.enogia-wkfeed{grid-template-columns:70px minmax(0,1fr) !important}.enogia-wkfeed>div:last-child{grid-column:2}}
+
+/* v539 : véhicules des transports — le camion roule, le cargo tangue, l'avion plane ; arrêtés tant que la demande n'est pas en route */
+.enogia-veh2{display:block;transition:left var(--e-dur-slow,300ms) ease-out}
+.enogia-veh2-truck.is-moving{animation:enogiaBob 1.6s ease-in-out infinite}
+.enogia-veh2-boat.is-moving{animation:enogiaWave 2.4s ease-in-out infinite}
+.enogia-veh2-plane.is-moving{animation:enogiaFly 3s ease-in-out infinite}
+@keyframes enogiaBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes enogiaWave{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-2px) rotate(2deg)}}
+@keyframes enogiaFly{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+/* v539 : les widgets de l'accueil arrivent en glissant, en cascade */
+.enogia-wcard{animation:enogiaWIn 420ms cubic-bezier(.16,1,.3,1) both}
+@keyframes enogiaWIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.enogia-veh2,.enogia-wcard{animation:none!important}}

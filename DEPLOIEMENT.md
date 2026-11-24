@@ -4564,3 +4564,14 @@ Demandé : « Toutes, reco incluse » (maquette `v535-fiche-pj-roles.html`).
 - Galerie : `?role=cdp|autre|atelier` sur la page « Fiche d'un PJ ».
 - Aucune clé `localStorage`.
 - Fichiers : src/components/RowDetail.js, src/App.js, src/demo/demoPages.js.
+
+## V539 — Widgets : carte en visite des régions, transports dessinés et animés, arrivée en cascade
+
+Demandé : « Toutes, reco incluse » (maquette `v535-widgets.html`).
+
+- `PjWorldMap.js` : `REGIONS` / `regionOf` ; visite automatique des régions qui ont des machines (`flyToBounds`, 6 s, vol de 1,2 s), surimpression (région, nombre de PJ, pays), points des régions (clic = la région, la visite s'arrête ; « reprendre »), arrêt au survol, aucune visite si « réduire les animations » ; carte plus haute (260 / 340 px) ; couleurs par jetons.
+- `RoleHome.js` : `TrackSteps` réécrit — piste teintée par mode (`MODE_TONE`), trajet en pointillé, part parcourue, départ et arrivée, `Vehicle` (camion, cargo, avion dessinés), 5 étapes dessous ; ancien glyphe retiré ; `sec` ajoute `enogia-wcard` (arrivée en cascade, 70 ms d'écart).
+- `styles.css` : `enogia-veh2-*` (roule, tangue, plane, seulement en route), `enogia-wcard` / `enogiaWIn`, arrêt si `prefers-reduced-motion`.
+- Règle des animations continues élargie (CLAUDE.md, V522 → V539).
+- Aucune clé `localStorage`.
+- Fichiers : src/components/PjWorldMap.js, src/components/RoleHome.js, src/styles.css.

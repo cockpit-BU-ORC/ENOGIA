@@ -1657,4 +1657,7 @@ export const RELEASE_CATALOG = [
   { v: "538", t: "Fiche d'un PJ selon le rôle : CdP ORC, CdP EPC et autres, responsable atelier", items: [
     ["Fiche d'un PJ", "Contenu selon le rôle (CdP ORC, CdP EPC et autres, responsable atelier), détail repliable."],
   ] },
+  { v: "539", t: "Widgets : carte en visite des régions, transports dessinés et animés, arrivée en cascade", items: [
+    ["Accueil", "Carte en visite des régions, transports dessinés et animés, widgets en cascade."],
+  ] },
 ];

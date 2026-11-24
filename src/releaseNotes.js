@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v539",
+    date: "2026-11-24",
+    title: "V539 : Widgets : carte en visite des régions, transports dessinés et animés, arrivée en cascade",
+    items: [
+      { t: "Accueil", d: "La carte des PJ passe seule d'une région à l'autre (Europe, Afrique et Moyen-Orient, Asie, Amériques), zoomée sur les machines, avec le nom de la région et ses pays ; les points en bas choisissent une région et arrêtent la visite." },
+      { t: "Accueil", d: "Demandes de transport : une piste teintée par mode avec le camion, le cargo ou l'avion dessiné à sa place sur le trajet ; il bouge quand la demande est en route." },
+      { t: "Accueil", d: "Les widgets arrivent en glissant, l'un après l'autre ; tout reste immobile si « réduire les animations » est activé." },
+    ],
+  },
+  {
     id: "2026-11-v538",
     date: "2026-11-24",
     title: "V538 : Fiche d'un PJ selon le rôle : CdP ORC, CdP EPC et autres, responsable atelier",

@@ -59,7 +59,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - un projet multi-ORC fait un seul point de la semaine (groupOf, savePjMetaMulti) ; un élément qui vise une machine porte scope = son PJ ; la page 1 du rapport CdP se calcule par weekReport, comme l'onglet Point. (V534)
 - une semaine de fiche projet s'enregistre dans weeks[AAAA-SS] (jamais écrasée par une autre semaine) ; une date annoncée d'un livrable produit ne s'efface pas : elle s'ajoute à hist avec un commentaire. (V529)
 - toujours « Passeport ORC », jamais « Passport ». Une validation (signature, RAI acceptée, expédition) passe par validateFx.js (checkOn / validated / burstAt). (V524)
-- seule animation continue permise hors écran de connexion : le halo de la carte des PJ (ePjPulse, demandé), toujours immobile si « réduire les animations ». (V522)
+- animations continues permises hors écran de connexion : le halo de la carte des PJ (ePjPulse), la visite des régions de la carte et les véhicules en route du widget transports (V539) ; toutes immobiles si « réduire les animations ». (V522, V539)
 - une photo liée à un point de RAI porte `ref` = id du point (étape « rai ») ; la RAI se signe à deux (Perf. industrielle, chef d'atelier). (V519)
 - toute fenêtre porte sa forme dans son style (rayon 20, sans contour ; menu ou bulle : rayon 16) ; un panneau ouvert depuis le menu latéral passe par un portail (`createPortal`), sinon le verre du menu le coupe. (V513)
 - tout nouveau bloc = carte douce (`Panel soft`, `CARD`, ou `T.card` + `T.shadowCard` + rayon 20), sans contour ; un repère en tête de ligne vient de `leadChips.js`. (V504)
@@ -123,12 +123,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V539** : **widgets** — carte en visite automatique des régions, transports dessinés et animés (`Vehicle`, `TrackSteps`), arrivée des widgets en cascade.
 - **V538** : **fiche d'un PJ selon le rôle** (`ctx.myRole` : CdP ORC « À traiter » + voyants ; EPC et autres « Où en est la machine » ; atelier jours de production), détail repliable.
 - **V537** : **Gantt A** (couloirs de 52 px, plaque + départ + écart, étape dans la barre, initial en pointillé, zoom Trimestre / Semestre / Année) ; **calendrier du mois** en barres continues par PJ.
 - **V536** : fiche projet — **rail des jalons** (`Rail`) à la place de la frise, **Historique** en fil des semaines (lecture seule, retards à droite), modification des blocs sur place, fenêtre de la semaine en deux colonnes.
 - **V535** : rapport CdP avec **aperçu** et textes nettoyés (`safeDeck`) ; bannière « Remplir la semaine » et fenêtre pleine hauteur ; Historique sans formulaires ; **liste de colisage** du CdP ORC en Excel (`ColisageDialog`), Bilan retiré ; **documents pré-MES / MES** dans le passeport (`MesDocs`) ; 4 maquettes en attente.
 - **V534** : **fiche projet multi-ORC** (point commun, `scope` par élément, `pointSolo`), onglets Point / Historique / Fiche projet (lecture + « Modifier »), **page 1 du rapport CdP** = le point (`weekSlide`, annexes à cocher) ; **CR turbines** de la semaine (`turbineCr.js`, photos `crSnaps`).
-- **V533** : **turbines** — allocation en retard hachurée rouge / bleu, urgence en couleur (rouge, orange ≤ 30 j, vert), besoin complet et prêt non compté en retard, filtre 20 / 100 kW ; **icône** flamme blanche.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

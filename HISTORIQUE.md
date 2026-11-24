@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V533** : **turbines** — allocation en retard hachurée rouge / bleu, urgence en couleur (rouge, orange ≤ 30 j, vert), besoin complet et prêt non compté en retard, filtre 20 / 100 kW ; **icône** flamme blanche.
 - **V532** : **fiche projet compacte** (maquette v530) — en-tête unique avec les 5 voyants et le départ, onglets Synthèse / Historique / Projet, « ce qui a bougé depuis S-1 » calculé, modules repliables et masquables (`enogia_fiche_mods`).
 - **V531** : **livrables** demandés par projet (PJ482 = toutes ses machines, option une seule), nom du projet, sans « pour qui », détail en pop-up ; **semaine en pop-up** avec **voyants** (ex-feux) Bon / Vigilance / À risque et commentaire à chaque changement.
 - **V530** : **icône** = flamme ENOGIA sur bleu nuit (+ pastille de la cloche) ; maquette v530 de la fiche projet compacte en attente du « go ».

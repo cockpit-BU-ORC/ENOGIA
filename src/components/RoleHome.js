@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { WidgetBoard, widgetsFromSpans } from "./WidgetBoard";
-import { T, FZ, btn, inkOn } from "../theme";
+import { T, FZ, btn } from "../theme";
 import { isPhone } from "../useIsPhone";
 import { isClosed as savClosed } from "../savFlow";
 import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, SHIPPED_SINCE, countShippedYTD, Avatar } from "../pjMeta";
@@ -113,27 +113,26 @@ const Stat = ({ label, value, tone, onClick }) => <button type="button" onClick=
 // v391 (demandé : « rajouter en widget la courbe annuelle du Cash in ») : la courbe de la fiche du lundi (cashWeekly.curveGeom), aux couleurs
 // du thème ; trait plein = initial (gris) et encaissé (vert), tirets = prévu, pointillés gris = si les retards sont payés ; mois écrits dessous.
 const MS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
-// v414 / v416 : demande de transport en « suivi colis » — frise de 5 points, véhicule (camion / avion / bateau), infos, détail au clic
-// v516 (« les camions, bateaux et avions ne sont pas très beaux ») : silhouettes pleines, nettes et reconnaissables (dessins Material, licence Apache 2.0)
-const GLYPH = {
-  truck: "M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z",
-  plane: "M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z",
-  boat: "M20 21c-1.39 0-2.78-.47-4-1.32-2.44 1.71-5.56 1.71-8 0C6.78 20.53 5.39 21 4 21H2v2h2c1.38 0 2.74-.35 4-.99 2.52 1.29 5.48 1.29 8 0 1.26.65 2.62.99 4 .99h2v-2h-2zM3.95 19H4c1.6 0 3.02-.88 4-2 .98 1.12 2.4 2 4 2s3.02-.88 4-2c.98 1.12 2.4 2 4 2h.05l1.89-6.68c.08-.26.06-.54-.06-.78s-.34-.42-.6-.5L20 10.62V6c0-1.1-.9-2-2-2h-3V1H9v3H6c-1.1 0-2 .9-2 2v4.62l-1.29.42c-.26.08-.48.26-.6.5s-.15.52-.06.78L3.95 19zM6 6h12v3.97L12 8 6 9.97V6z",
-};
-const TransportGlyph = ({ mode, size = 18 }) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" style={{ display: "block" }}><path d={GLYPH[mode] || GLYPH.truck} /></svg>;
+// v539 (maquette v535-widgets.html, « Toutes, reco incluse » ; « le widget transport manque de design et de beauté sur les véhicules et les
+// animations, va plus loin ») : une piste par demande, teintée par mode (route, mer, air), trajet en pointillé, part parcourue en couleur,
+// le véhicule dessiné à sa place (camion qui roule, cargo qui tangue, avion qui plane), départ et arrivée aux deux bouts, les 5 étapes dessous.
+const MODE_TONE = { truck: () => [T.amber100, T.amber600], boat: () => [T.info100, T.info600], plane: () => [T.violet100, T.violet600] };
+function Vehicle({ mode, color }) {
+  if (mode === "boat") return <svg viewBox="0 0 44 34" width="44" height="34" aria-hidden="true"><path d="M3 21h38l-6 9H9z" fill={color} /><rect x="9" y="12" width="7" height="9" rx="1" fill={color} opacity=".55" /><rect x="17" y="14" width="7" height="7" rx="1" fill={color} opacity=".8" /><rect x="25" y="12" width="7" height="9" rx="1" fill={color} opacity=".55" /><rect x="31" y="6" width="4" height="7" rx="1" fill={color} /><path d="M2 31c3 0 3-2 6-2s3 2 6 2 3-2 6-2 3 2 6 2 3-2 6-2 3 2 6 2" stroke={color} strokeWidth="1.4" fill="none" opacity=".45" /></svg>;
+  if (mode === "plane") return <svg viewBox="0 0 44 34" width="44" height="34" aria-hidden="true"><path d="M4 19l31-7c4-1 5 2 1 4L8 23z" fill={color} /><path d="M17 15l7-11h5l-4 10zM19 21l5 10h5l-6-11z" fill={color} opacity=".7" /><path d="M5 19l-2-7h4l4 6z" fill={color} opacity=".7" /></svg>;
+  return <svg viewBox="0 0 44 34" width="44" height="34" aria-hidden="true"><rect x="2" y="9" width="24" height="15" rx="3" fill={color} /><path d="M26 13h8l6 6v5H26z" fill={color} opacity=".8" /><rect x="29" y="15" width="5" height="4" rx="1" fill={T.onFill} opacity=".85" /><circle cx="10" cy="26" r="4" fill={T.ink900} /><circle cx="33" cy="26" r="4" fill={T.ink900} /><circle cx="10" cy="26" r="1.6" fill={T.onFill} /><circle cx="33" cy="26" r="1.6" fill={T.onFill} /></svg>;
+}
 function TrackSteps({ x }) {
-  const t = trackOf(x), v = vehicleOf(x), col = v.parked ? T.ink500 : T.accentInk;
-  return <span role="img" aria-label={"Avancement : " + TRACK[t.k] + (t.bad ? ", infos demandées au demandeur" : "") + " · " + MODE_LABEL[v.mode] + (x.modeEst ? " (estimé)" : "")} style={{ position: "relative", display: "block", paddingTop: 34, minWidth: 0 }}>
-    <span className={"enogia-veh" + (v.moving ? " enogia-veh-go" : "")} aria-hidden="true" title={MODE_LABEL[v.mode] + (x.modeEst ? " (estimé d'après la demande)" : "")}
-      style={{ position: "absolute", top: 0, left: v.pos + "%", marginLeft: -15, width: 30, height: 30, borderRadius: 999, background: "radial-gradient(circle at 32% 28%, color-mix(in srgb, " + col + " 62%, white), " + col + " 72%)", color: inkOn(col), display: "inline-grid", placeItems: "center", lineHeight: 0, boxShadow: "0 0 0 3px " + T.card + (v.parked ? "" : ", 0 6px 14px -6px " + col) }}><TransportGlyph mode={v.mode} size={17} /></span>
-    <span style={{ display: "flex", alignItems: "flex-start" }}>
-      {TRACK.map((l, i) => { const done = i < t.k, now = i === t.k, line = i > 0 && i <= t.k ? T.accentInk : T.line, next = t.k === 3 && i === 4;
-        const dot = now && t.bad ? { background: T.red600, borderColor: T.red600 } : done || (now && t.k === 4) ? { background: T.accentInk, borderColor: T.accentInk } : now ? { background: T.card, borderColor: T.accentInk, boxShadow: "0 0 0 3px " + T.accentSoft } : { background: T.card, borderColor: T.line };
-        return <span key={l} aria-hidden="true" style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, position: "relative" }}>
-          {i > 0 && <i style={{ position: "absolute", top: 5, right: "50%", width: "100%", height: 2, background: next ? "repeating-linear-gradient(90deg," + T.accentInk + " 0 4px,transparent 4px 8px)" : line }} />}
-          <i style={{ position: "relative", width: 12, height: 12, borderRadius: 999, border: "2px solid", boxSizing: "border-box", ...dot }} />
-          <small style={{ fontSize: 11, lineHeight: 1.2, color: now ? T.ink900 : T.ink500, fontWeight: now ? 600 : 400, whiteSpace: "nowrap" }}>{l}</small></span>; })}
+  const t = trackOf(x), v = vehicleOf(x), [bg, ink] = (MODE_TONE[v.mode] || MODE_TONE.truck)(), col = t.bad ? T.red600 : ink;
+  return <span role="img" aria-label={"Avancement : " + TRACK[t.k] + (t.bad ? ", infos demandées au demandeur" : "") + " · " + MODE_LABEL[v.mode] + (x.modeEst ? " (estimé)" : "")} style={{ display: "block", minWidth: 0 }}>
+    <span style={{ position: "relative", display: "block", height: 52, borderRadius: 12, background: bg, overflow: "hidden" }}>
+      <span aria-hidden="true" style={{ position: "absolute", left: 30, right: 30, top: 32, borderTop: "2px dashed " + T.ink300, opacity: .7 }} />
+      <span aria-hidden="true" style={{ position: "absolute", left: 30, width: "calc((100% - 60px) * " + (v.pos / 100) + ")", top: 31, height: 4, borderRadius: 2, background: col, transformOrigin: "left", animation: "enogiaRail var(--e-dur-slow, 300ms) ease-out both" }} />
+      <span aria-hidden="true" style={{ position: "absolute", left: 10, top: 23, width: 20, height: 20, borderRadius: 99, background: T.card, boxShadow: "0 0 0 2px " + col, display: "grid", placeItems: "center" }}><i style={{ width: 6, height: 6, borderRadius: 99, background: col }} /></span>
+      <span aria-hidden="true" style={{ position: "absolute", right: 10, top: 23, width: 20, height: 20, borderRadius: 99, background: t.k === 4 ? col : T.card, boxShadow: "0 0 0 2px " + (t.k === 4 ? col : T.ink300) }} />
+      <span className={"enogia-veh2 enogia-veh2-" + v.mode + (v.moving ? " is-moving" : "")} title={MODE_LABEL[v.mode] + (x.modeEst ? " (estimé d'après la demande)" : "")} style={{ position: "absolute", left: "calc(30px + (100% - 60px) * " + (v.pos / 100) + ")", top: 6, marginLeft: -22, color: col }}><Vehicle mode={v.mode} color={col} /></span>
     </span>
+    <span aria-hidden="true" style={{ display: "flex", marginTop: 5 }}>{TRACK.map((l, i) => <small key={l} style={{ flex: 1, textAlign: i === 0 ? "left" : i === TRACK.length - 1 ? "right" : "center", fontSize: 11, lineHeight: 1.2, color: i === t.k ? (t.bad ? T.red600 : T.ink900) : i < t.k ? T.ink700 : T.ink500, fontWeight: i === t.k ? 600 : 400, whiteSpace: "nowrap" }}>{i < t.k ? "✓ " : ""}{l}</small>)}</span>
   </span>;
 }
 const TAG = (bg, ink) => ({ display: "inline-flex", alignItems: "center", gap: 4, height: 20, padding: "0 7px", borderRadius: 999, fontSize: 12, fontWeight: 500, background: bg, color: ink, whiteSpace: "nowrap" });
@@ -300,7 +299,8 @@ export function RoleHome({ demandes, savDoc, savDem, achatsDoc, comments, change
   const leadSegs = roleLead(role, { hello: hello || "Bonjour", today, mine, myTester, todayT, toSign, nextT: nextArr[0] && tStart(nextArr[0]), charge, montage, lateN: (late || []).length, arrN: arrDep.filter(x => x.l === "Arrivée").length, depN: arrDep.filter(x => x.l === "Départ").length, pt, inProd, next30 });
 
   /* ── catalogue des cadrans ── */
-  const sec = (id, label, color, body) => <section key={id} aria-label={label} style={cardS(color)}>{body}</section>;
+  let secN = 0; // v539 : les widgets arrivent en cascade (70 ms d'écart, 6 au plus)
+  const sec = (id, label, color, body) => <section key={id} aria-label={label} className="enogia-wcard" style={{ ...cardS(color), animationDelay: Math.min(secN++, 6) * 70 + "ms" }}>{body}</section>;
   const W = {};
   W.kpis = { label: "Chiffres clés", span: 12, render: () => kpiEl };
   W.departs = { label: "Prochains départs", span: 6, render: () => depEl };
