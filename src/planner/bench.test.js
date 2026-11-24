@@ -35,3 +35,30 @@ test("priorité : le plus grand numéro passe en tête, archivage réversible", 
   expect(!!a.pjs.find(x => x.pj === "PJ470").archived).toBe(true);
   expect(E.setArchived(a, "PJ470", false).pjs.find(x => x.pj === "PJ470").archived).toBeUndefined();
 });
+
+test("v550 : tâches enchaînées — mêmes dates, puis tout suit l'arrivée et la production, durées inchangées", () => {
+  const cal = E.makeCalendar({});
+  const p0 = E.initPlanFromRows(rows, cal), c = E.chainPins(p0, cal);
+  const d = (pl, pj) => E.pjDates(E.schedule(pl, cal), pj);
+  rows.forEach(r => expect(d(c, r.pj)).toEqual(d(p0, r.pj)));
+  const before = d(c, "PJ472"), s0 = E.schedule(c, cal).nodes["PJ472|tests"];
+  // arrivée + 5 jours ouvrés : tout se décale, la durée des tests ne change pas
+  const arr = E.schedule(c, cal).nodes["PJ472|arrivee"].start;
+  const m = E.normalizePlan(E.setStep(c, "PJ472", "arrivee", { snet: cal.addWork(arr, 5) }), cal);
+  const s1 = E.schedule(m, cal).nodes["PJ472|tests"];
+  expect(s1.s - s0.s).toBe(5); expect(s1.dur).toBe(s0.dur);
+  expect(d(m, "PJ472").depart > before.depart).toBe(true);
+  // production plus longue : les tests suivent
+  const pr = E.schedule(c, cal).nodes["PJ473|production"];
+  const m2 = E.normalizePlan(E.setStep(c, "PJ473", "production", { dur: pr.dur + 3 }), cal);
+  expect(E.schedule(m2, cal).nodes["PJ473|tests"].s - E.schedule(c, cal).nodes["PJ473|tests"].s).toBe(3);
+});
+
+test("v550 : banc choisi automatiquement, sauf si on le fixe à la main", () => {
+  const cal = E.makeCalendar({});
+  let p = E.chainPins(E.initPlanFromRows(rows, cal), cal);
+  p = { ...p, pjs: p.pjs.map(x => x.steps.tests ? { ...x, steps: { ...x.steps, tests: { ...x.steps.tests, banc: 1 } } } : x) };
+  const a = E.normalizePlan(p, cal);
+  expect(E.benchConflicts(a, E.schedule(a, cal)).length).toBeLessThan(E.benchConflicts(p, E.schedule(p, cal)).length);
+  expect(E.normalizePlan({ ...p, autoBanc: false }, cal).pjs.map(E.benchOf)).toEqual(p.pjs.map(E.benchOf));
+});

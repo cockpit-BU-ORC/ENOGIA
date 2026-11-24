@@ -8,7 +8,7 @@ import {
 } from "./engine";
 import { PlannerGantt, fmtIso, makeTimeline, leftWidthWith, STEP_COLOR, ZOOM_PX, PX_MIN, PX_MAX } from "./PlannerGantt";
 import { LABEL_W as LANE_LABEL_W } from "./PlannerLanes";
-import { benchOrderByStart, setBench, benchMoveUp, benchConflicts, splitBenches as splitBenchesV, isEstimatePj, startAtKeepLinks, applyPendingDeparts } from "./engine";
+import { benchOrderByStart, setBench, benchMoveUp, benchConflicts, splitBenches as splitBenchesV, isEstimatePj, startAtKeepLinks, applyPendingDeparts, normalizePlan } from "./engine";
 import { getPjMeta } from "../pjMeta";
 import { contractLate } from "../penalties";
 import { getCashinDoc, anchoredBill, diffDays } from "../cashinLink";
@@ -17,6 +17,7 @@ import { landFrom } from "../pointerDrag";
 import { PlannerLoad } from "./PlannerLoad";
 import { PlannerLanes } from "./PlannerLanes";
 import { PlannerChanges } from "./PlannerChanges";
+import { PublishPreview } from "./PublishPreview"; // v550
 import { Pop, MenuItem } from "./PlannerMenu";
 import { NewPjsDialog } from "./NewPjs";
 import { PlannerInspector } from "./PlannerInspector";
@@ -219,10 +220,11 @@ function PublishDialog({ plan, sched, rows, pubRows, changes, onClose, onPublish
   const unschedL = Object.values(sched.nodes).filter(n => n.s === null && !isEstimatePj(n.pj)), unscheduled = unschedL.length; // v258 : un PJXX (estimation) n’est jamais publié
   const FL = { arrivee: "Arrivée", tests: "Tests", testsFin: "Fin tests", finProd: "Fin prod.", depart: "Départ", heuresAtelier: "Heures atelier", heuresAutom: "Heures autom", new: "Nouveau PJ" };
   const go = async () => { setBusy(true); setErr(""); try { const r = await onPublish(note.trim(), new Set(changes.filter(c => ann.has(keyOf(c))).map(keyOf))); setDone(r); } catch (e) { setErr(e.message || String(e)); } setBusy(false); };
-  return (<Modal title="Publier dans le planning actuel" onClose={onClose} width={760}>
+  return (<Modal title="Aperçu avant publication" onClose={onClose} width={820}>
     {done ? <div style={{ fontSize: 14, color: T.emerald600, fontWeight: 600 }}>✓ Publié : {done.nChanges} changement(s) appliqués, {done.nAnnounced || 0} annoncé(s) aux utilisateurs. Tous les écrans utilisent maintenant ces dates.<div style={{ marginTop: 12, textAlign: "right" }}><button style={{ ...BTN_P }} onClick={onClose}>Fermer</button></div></div> : <>
       <div style={{ fontSize: 14, color: T.ink500, lineHeight: 1.55 }}>{changes.length === 0 ? "Le planning actuel est déjà identique au plan : rien à publier." : <>Ces changements remplaceront les dates du planning actuel (calendrier, Gantt, liste, KPI, rapport CODIR). Le planning <b>initial</b> n'est pas modifié. Une copie de l'état actuel est gardée pour pouvoir annuler. <b>Cochez ce que vous annoncez</b> aux utilisateurs (page Modifications, cloche) : le reste est publié sans être annoncé.</>}</div>
       {unscheduled > 0 && <div style={{ color: T.amber600, fontSize: 13, marginTop: 6 }}>⚠ {unscheduled} étape(s) du plan n'ont pas de date (ni date imposée ni prédécesseur) : les dates correspondantes seront vides — {unschedL.slice(0, 6).map(n => n.pj + " · " + stepLabel(plan.pjs.find(x => x.pj === n.pj), n.step)).join(", ")}{unscheduled > 6 ? "…" : ""}.</div>}
+      <PublishPreview rows={rows} pubRows={pubRows} changes={changes} />
       {changes.length > 0 && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 10, fontSize: 13, color: T.ink500 }}>
         <span>{nAnn} sur {changes.length} annoncé{nAnn > 1 ? "s" : ""}</span>
         <button type="button" style={{ ...BTN, minHeight: 26, padding: "0 10px" }} onClick={() => flip(changes.map(keyOf), true)}>Tout annoncer</button>
@@ -390,14 +392,15 @@ function BenchDialog({ plan, sched, cal, hide, skip, readOnly, onClose, onApply 
         <div style={{ flex: 1, minWidth: 260, fontSize: 13, color: T.ink700, lineHeight: 1.5 }}>
           <b style={{ color: T.ink900 }}>Allouer automatiquement</b> : chaque machine va sur le banc libre le plus tôt. Si les deux bancs sont pris, ses tests attendent la fin de la machine précédente sur son banc (les dates suivantes se décalent). Annulable avec ↶.
         </div>
-        {!readOnly && <button type="button" style={{ ...btn("pri", "sm") }} onClick={() => onApply(withRule(splitBenchesV(plan, cal)), "Bancs alloués : une seule machine à la fois par banc, chacune sur le banc libre le plus tôt.")}>Allouer automatiquement</button>}
+        {!readOnly && <button type="button" style={{ ...btn("pri", "sm") }} onClick={() => onApply({ ...withRule(splitBenchesV(plan, cal)), autoBanc: true }, "Bancs alloués : une seule machine à la fois par banc, chacune sur le banc libre le plus tôt. Ils restent choisis automatiquement à chaque modification.")}>Allouer automatiquement</button>}
+        {!readOnly && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 500, color: T.ink700, cursor: "pointer" }} title="Coché : à chaque modification du brouillon, chaque machine va sur le banc libre le plus tôt"><input type="checkbox" checked={plan.autoBanc !== false} onChange={e => onApply({ ...plan, autoBanc: e.target.checked }, e.target.checked ? "Banc choisi automatiquement à chaque modification." : "Banc choisi à la main : il ne change plus tout seul.")} />Choisir le banc automatiquement</label>}
       </div>
       <div role="status" style={{ marginBottom: 10, padding: "6px 12px", borderRadius: 8, background: conf.length ? T.red100 : T.emerald100, color: conf.length ? T.red500 : T.emerald600, fontSize: 13, fontWeight: 500, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <span style={{ flex: 1, minWidth: 220 }}>{conf.length ? conf.length + " machine" + (conf.length > 1 ? "s" : "") + " sur un banc déjà occupé : " + conf.slice(0, 3).map(c => c.pj + " avec " + c.with + " (banc " + c.b + ")").join(" ; ") + (conf.length > 3 ? "…" : "") + ". Cliquez « Allouer automatiquement »." : rule ? "Aucun conflit : chaque banc teste une machine à la fois, les suivantes attendent leur tour." : "Aucun conflit pour l’instant."}</span>
         {!readOnly && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 500, color: T.ink700, cursor: "pointer" }} title="Coché : une machine qui arrive sur un banc occupé attend la fin de la précédente (ses dates se décalent). Décoché : rien ne l’empêche."><input type="checkbox" checked={rule} onChange={e => onApply(e.target.checked ? withRule(plan) : setRules(plan, { banc: false }), e.target.checked ? "Une machine à la fois par banc : les suivantes attendent leur tour." : "Plusieurs machines peuvent de nouveau se trouver sur le même banc.")} />Une machine à la fois par banc</label>}
       </div>
       <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink700, marginBottom: 8, cursor: "pointer" }}><input type="checkbox" checked={past} onChange={e => setPast(e.target.checked)} />Afficher les tests terminés</label>
-      <BenchTimeline items={shown} lo={lo} hi={hi} cal={cal} bad={bad} today={t0} readOnly={readOnly} onDrop={(pj, b, iso) => { let np = plan; const msg = []; if (b) { np = setBench(np, cal, pj, b); msg.push(pj + " passe sur le banc " + b); }
+      <BenchTimeline items={shown} lo={lo} hi={hi} cal={cal} bad={bad} today={t0} readOnly={readOnly} onDrop={(pj, b, iso) => { let np = plan; const msg = []; if (b) { np = { ...setBench(np, cal, pj, b), autoBanc: false }; msg.push(pj + " passe sur le banc " + b + " (banc choisi à la main : l'allocation automatique est coupée)"); }
         if (iso) { const r = startAtKeepLinks(np, cal, pj, "tests", iso); np = r.plan; msg.push(r.blocked ? "début des tests au plus tôt possible (" + r.blocked + ")" : "tests à partir du " + fmtIso(iso)); }
         onApply(np, msg.join(" ; ").replace(/^./, c => c.toUpperCase()) + "."); }} />
       {[1, 2].map(b => { const L = shown.filter(x => x.b === b); return (<section key={b} aria-label={"Banc " + b} style={{ borderTop: "1px solid " + T.line, padding: "8px 0" }}>
@@ -409,7 +412,7 @@ function BenchDialog({ plan, sched, cal, hide, skip, readOnly, onClose, onApply 
           <span style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtIso(x.n.start)} → {fmtIso(x.n.finish)}</span>
           <span style={{ width: 44, textAlign: "right", color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{x.n.dur} j</span>
           <span style={{ width: 150, fontSize: 12, fontWeight: 500, color: c ? T.red500 : T.ink300 }}>{c ? "chevauche " + c.with : ""}</span>
-          {!readOnly && rule && <button type="button" style={tb} disabled={i === 0} onClick={() => onApply(benchMoveUp(plan, x.p.pj), x.p.pj + " passe avant " + L[i - 1].p.pj + " sur le banc " + b + ".")} title="Faire passer ce PJ avant le précédent sur ce banc">Passer avant</button>}
+          {!readOnly && rule && <button type="button" style={tb} disabled={i === 0} onClick={() => onApply({ ...benchMoveUp(plan, x.p.pj), autoBanc: false }, x.p.pj + " passe avant " + L[i - 1].p.pj + " sur le banc " + b + " (allocation automatique coupée).")} title="Faire passer ce PJ avant le précédent sur ce banc">Passer avant</button>}
           {!readOnly && <button type="button" style={tb} onClick={() => onApply(setBench(plan, cal, x.p.pj, b === 1 ? 2 : 1), x.p.pj + " passe sur le banc " + (b === 1 ? 2 : 1) + ".")}>→ Banc {b === 1 ? 2 : 1}</button>}
         </div>); })}
       </section>); })}
@@ -464,7 +467,10 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
   // premier affichage : tout déplié si le plan est petit
   useEffect(() => { if (plan && plan.v === 2 && !expInit.current) { expInit.current = true; if (plan.pjs.length <= 3) setExp( /* v523 : une ligne par PJ (les tâches s'ouvrent ▸) */ new Set(plan.pjs.map(p => p.pj))); } }, [plan]);
 
-  const live = preview || (proposal && proposal.plan) || plan;
+  // v550 : tâches enchaînées (seule l'arrivée a une date imposée) et banc automatique, une fois au chargement puis à chaque modification
+  useEffect(() => { if (plan && plan.v === 2 && !plan.chained) setPlanState(normalizePlan(plan, cal)); }, [plan, cal]);
+  const live0 = preview || (proposal && proposal.plan) || plan;
+  const live = useMemo(() => live0 && live0.v === 2 && live0 !== plan ? normalizePlan(live0, cal) : live0, [live0, plan, cal]);
   const sched = useMemo(() => live && live.v === 2 ? schedule(live, cal) : { nodes: {}, cycle: null }, [live, cal]);
   const load = useMemo(() => live && live.v === 2 ? loadModel(live, sched, cal) : null, [live, sched, cal]);
   const tl = useMemo(() => makeTimeline(sched, ui.px || ui.zoom), [sched, ui.zoom, ui.px]);
@@ -502,11 +508,12 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     return n;
   }, [plan, cal]);
 
-  const apply = useCallback(np => {
+  const apply = useCallback(np0 => {
+    const np = np0 && np0.v === 2 ? normalizePlan(np0, cal) : np0;
     if (!np || np === plan) return;
     if (proposal) { setNotice({ tone: "warn", text: "Une proposition est en cours : appliquez-la ou annulez-la d'abord." }); return; }
     setUndo(u => [...u.slice(-49), plan]); setRedo([]); setPlanState(np); setPreview(null);
-  }, [plan, proposal]);
+  }, [plan, proposal, cal]);
   const doUndo = () => { if (!undo.length) return; setRedo(r => [...r, plan]); setPlanState(undo[undo.length - 1]); setUndo(u => u.slice(0, -1)); };
   const doRedo = () => { if (!redo.length) return; setUndo(u => [...u, plan]); setPlanState(redo[redo.length - 1]); setRedo(r => r.slice(0, -1)); };
   const undoRef = useRef(null); undoRef.current = { doUndo, doRedo, ro: ui.lock };
@@ -518,7 +525,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
   const onCommit = useCallback((np, info) => {
-    const before = schedule(plan, cal), after = schedule(np, cal);
+    const before = schedule(plan, cal), after = schedule(normalizePlan(np, cal), cal);
     if (after.cycle) { setPreview(null); setNotice({ tone: "bad", text: "Impossible : cette modification créerait une boucle de liens." }); return; }
     apply(np);
     const parts = [];
@@ -545,7 +552,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     const lm = loadModel(np, schedule(np, cal), cal);
     setProposal({ plan: np, title, cmp, over: lm.overWeeks, peak: lm.peak, same: JSON.stringify(np) === JSON.stringify(plan) });
   };
-  const acceptProposal = () => { const np = proposal.plan; setProposal(null); setUndo(u => [...u.slice(-49), plan]); setRedo([]); setPlanState(np); setPreview(null); };
+  const acceptProposal = () => { const np = normalizePlan(proposal.plan, cal); setProposal(null); setUndo(u => [...u.slice(-49), plan]); setRedo([]); setPlanState(np); setPreview(null); };
   const reorder = useCallback((pj, over) => { if (!plan) return; const np = moveTo(plan, pj, over); if (np !== plan) onCommit(np, { pj, key: null, want: null }); }, [plan, onCommit]);
 
   // v221 (demandé : « pouvoir cacher les PJ en slot libre dans le planificateur ») : masqués par défaut (case « Slots libres »)
@@ -614,7 +621,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
         <button className="pg-tb pg-ic" disabled={!undo.length} onClick={doUndo} aria-label="Annuler la dernière modification" title={undo.length ? "Annuler (Ctrl + Z)" : "Rien à annuler"}>↶</button>
         <button className="pg-tb pg-ic" disabled={!redo.length} onClick={doRedo} aria-label="Rétablir" title={redo.length ? "Rétablir (Ctrl + Y)" : "Rien à rétablir"}>↷</button>
         <button className="pg-tb" onClick={() => { setRefId("pub"); setUi({ view: "changes" }); }}>Voir les changements</button>
-        <button className="pg-tb" style={{ ...btn("pri", "sm") }} onClick={() => setDlg("publish")}>Publier</button>
+        <button className="pg-tb" style={{ ...btn("pri", "sm") }} onClick={() => setDlg("publish")} title="Voir les impacts sur le planning actuel avant de publier">Voir et publier</button>
       </>}
       {ui.lock && <button className="pg-tb" aria-pressed onClick={() => setUi({ lock: false })} title="Quitter la lecture seule">Lecture seule · quitter</button>}
     </div>

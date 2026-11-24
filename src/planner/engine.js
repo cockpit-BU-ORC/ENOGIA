@@ -783,3 +783,46 @@ export function setArchived(plan, pj, on) {
   const np = clonePlan(plan); const p = np.pjs.find(x => x.pj === pj); if (!p) return plan;
   if (on) p.archived = new Date().toISOString().slice(0, 10); else delete p.archived; return np;
 }
+
+// ── v550 (demandé : « quand je mets à jour la tâche de production ça doit aussi agir sur la tâche de tests, en live ; le choix
+// du banc doit se faire automatiquement ; quand je change la date d'arrivée, tout doit se mettre à jour mais les durées ne
+// changent jamais ») ─────────────────────────────────────────────────────────────────────────────────────────────────────
+// Tâches enchaînées : seule la première tâche d'un PJ (l'arrivée) garde une date imposée ; chaque autre date imposée devient
+// l'écart (décalage du lien) avec la tâche d'avant du même PJ, calculé pour que les dates restent EXACTEMENT les mêmes.
+// Ensuite tout suit : déplacer l'arrivée ou la production déplace les tests, le packing et le départ, durées inchangées.
+// Une date imposée un jour non ouvré (ancien planning) est gardée telle quelle : la convertir changerait la date.
+const reqOf = (l, p, n, L) => l.type === "SS" ? p.s + L : l.type === "FF" ? p.f + L - (n.ms ? 0 : n.dur - 1) : l.type === "SF" ? p.s + L - (n.ms ? 0 : n.dur - 1) : p.f + ((!p.ms && !n.ms) ? 1 : 0) + L;
+export function chainPins(plan, cal) {
+  if (!plan || plan.v !== 2) return plan;
+  const s = schedule(plan, cal), np = clonePlan(plan); np.chained = true;
+  np.pjs.forEach(p => {
+    const ks = stepKeysOf(p);
+    ks.forEach((k, i) => {
+      const st = p.steps[k]; if (i === 0 || !st || !st.snet) return;
+      const key = nodeKey(p.pj, k), n = s.nodes[key]; if (!n || n.s === null) return;
+      if (cal.dateOf(cal.idxOnOrAfter(st.snet)) !== st.snet) return; // jour non ouvré : gardé
+      let l = np.links.find(x => x.to === key && !x.seq && splitKey(x.from).pj === p.pj);
+      if (!l) { l = { id: "c_" + p.pj + "_" + k, from: nodeKey(p.pj, ks[i - 1]), to: key, type: "FS", lag: 0 }; if (np.links.some(x => x.id === l.id)) l.id += "_" + i; np.links.push(l); }
+      const pn = s.nodes[l.from]; if (!pn || pn.s === null) return;
+      const lag = n.s - reqOf(l, pn, n, 0);
+      np.links = np.links.map(x => x.id === l.id ? { ...x, lag } : x);
+      p.steps[k] = { ...st, snet: null };
+    });
+  });
+  return np;
+}
+// Bancs choisis automatiquement (plan.autoBanc, oui par défaut) : chaque machine sur le banc libre le plus tôt ; avec la règle
+// « une machine à la fois par banc », l'ordre de passage suit les débuts.
+export function autoBench(plan, cal) {
+  if (!plan || plan.v !== 2 || plan.autoBanc === false) return plan;
+  let np = splitBenches(plan, cal);
+  if (rulesOf(np).banc) np = benchOrderByStart(np, cal);
+  const same = np.pjs.every((p, i) => !p.steps.tests || (plan.pjs[i] && plan.pjs[i].steps.tests && benchOf(p) === benchOf(plan.pjs[i])));
+  return same && JSON.stringify(np.order) === JSON.stringify(plan.order) ? plan : np;
+}
+// Les deux, après chaque modification du brouillon
+export function normalizePlan(plan, cal) {
+  if (!plan || plan.v !== 2) return plan;
+  const hasPin = plan.pjs.some(p => stepKeysOf(p).some((k, i) => i > 0 && p.steps[k] && p.steps[k].snet));
+  return autoBench(!plan.chained || hasPin ? chainPins(plan, cal) : plan, cal);
+}

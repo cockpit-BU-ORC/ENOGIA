@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (448 tests / 80 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (452 tests / 81 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -56,6 +56,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- planificateur : seule l'arrivée d'un PJ porte une date imposée, toute modification du brouillon passe par normalizePlan (enchaînement + banc automatique) et la publication montre l'aperçu des impacts. (V550)
 - une page confiée à une autre personne par kit n'écrit que dans son document par une api filtrée (safeItem), reçoit le planning gelé, tourne dans un PageGuard, et son retour passe par un import strict qui lance build et tests et remet l'ancienne page en cas d'échec. (V544)
 - les notes de version (Nouveautés) restent courtes : 1 à 3 phrases utiles à l'utilisateur, le détail va dans DEPLOIEMENT.md ; Gabriel choisit ce qui est publié. (V540)
 - tout texte d'un PowerPoint passe par safeDeck (cleanText) ; la liste de colisage n'est modifiée que par le CdP ORC du PJ (ou le propriétaire) et s'exporte au format de la checklist interne départ, sans signatures. (V535)
@@ -126,12 +127,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V550** : **planificateur enchaîné** (`chainPins` / `autoBench` / `normalizePlan` : seule l'arrivée est imposée, banc automatique sauf choix manuel) + **aperçu avant publication** (`PublishPreview`) ; CoTech importée depuis Excel (`cotechSheet.js`) ; nom du projet dans Configurations.
 - **V549** : **PowerPoint CdP** (page Point de la semaine redessinée, aperçu assorti) et **PDF CODIR** (synthèse par projet, une page par projet multi-ORC compris).
 - **V548** : fiche **« Tout le projet »** multi-ORC (titre du projet, onglet Machines, repère de la machine affichée en Fiche projet).
 - **V547** : **Passeport › Configurations** (`passportConfigs.js`, `PassportConfigs`) — tous les PJ, colonnes par famille, écarts à la gamme, répartition, export Excel.
 - **V546** : chiffre rouge animé sur l'onglet, **client / NOBO en initiales rondes** (NOBO jaune), carte CARTO claire à épingles chiffrées sans visite, Finance sans double titre.
 - **V545** : Gantt zoom Mois et jours sans production dans la barre, **calendrier Agenda**, Passeport « Synthèse » et **saisie en fenêtre centrale** (pictogrammes, sources courtes), SKID ORC à livrer (historique replié), objectifs qui + plusieurs PJ, pastille d'onglet, RAI ! animé, colisage au premier plan, Finance en 3 colonnes.
-- **V544** : **kit Production atelier** (`npm run kit:production` / `import:production`) — page `prodatelier` développée par une autre personne ; import strict + build et tests avec retour arrière, écritures filtrées (`safeItem`), planning gelé, `PageGuard`, règle Firestore à liste d'accès.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

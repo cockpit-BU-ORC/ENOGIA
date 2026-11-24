@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v550",
+    date: "2026-11-24",
+    title: "V550 : Planificateur : tâches enchaînées, banc automatique, aperçu avant publication ; CoTech depuis Excel",
+    items: [
+      { t: "Planificateur", d: "Les tâches s'enchaînent : changer l'arrivée ou la production déplace aussitôt les tests, le packing et le départ, sans changer les durées ; le banc est choisi automatiquement." },
+      { t: "Planificateur", d: "« Voir et publier » montre l'aperçu des impacts : pour chaque PJ, le planning actuel et le brouillon, et l'écart du départ." },
+      { t: "CoTech", d: "Bouton « Importer le tableur (Excel) » en haut de la page : ajoute les sujets et actions qui n'y sont pas encore." },
+      { t: "Passeport ORC", d: "Configurations : le nom du projet s'affiche à côté du PJ, aussi dans l'export Excel." },
+    ],
+  },
+  {
     id: "2026-11-v549",
     date: "2026-11-24",
     title: "V549 : Rapports : PowerPoint du chef de projet et PDF CODIR redessinés",

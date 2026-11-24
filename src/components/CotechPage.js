@@ -129,7 +129,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
   const tabs = [{ id: "sujets", label: "Sujets", badge: topics.filter(t => t.status !== "avalider").length || null }, ...(canVal ? [{ id: "valider", label: "À valider", badge: toVal.length || null, warn: toVal.length > 0 }] : []),
     { id: "seances", label: "Séances" }, { id: "actions", label: "Actions", badge: mineBad.length || null, warn: mineBad.length > 0 }];
   const importFile = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
-    let j = null; try { j = JSON.parse(await f.text()); } catch (x) { notify("Fichier illisible : " + x.message); return; }
+    let j = null; try { j = /\.xlsx$/i.test(f.name) ? await (await import("../cotechSheet")).readCotechXlsx(f) : JSON.parse(await f.text()); } catch (x) { notify("Fichier illisible : " + x.message); return; } // v550 : Excel (.xlsx) ou JSON
     const r = importPatch(doc, j); if (r.error) { notify(r.error); return; }
     const tot = r.n.sessions + r.n.topics + r.n.actions; if (!tot) { notify("Rien à importer : tout est déjà dans la CoTech"); return; }
     if (!(await askConfirm({ title: "Importer le tableur CoTech ?", message: r.n.topics + " sujets, " + r.n.actions + " actions et " + r.n.sessions + " séances seront ajoutés. Ce qui existe déjà n'est pas modifié.", confirmLabel: "Importer" }))) return;
@@ -149,7 +149,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
       <div style={{ fontSize: FZ.xs, color: T.ink700 }}>{n} sujet{n > 1 ? "s" : ""} · {na} action{na > 1 ? "s" : ""}</div></div>; };
   return <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
     <PageHead title="CoTech" accent={stageSoft().tests.solid} sub={"Sujets techniques, décisions et actions · réunion tous les 15 jours" + (nx ? " · prochaine le " + fd(nx.date) : "")}
-      right={canProp ? <button type="button" onClick={() => setDlg({ k: "prop" })} style={btn("pri", "sm")}><NavIcon name="edit" size={14} />Proposer un sujet</button> : null} />
+      right={<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{isOwner && <label style={{ ...btn("sec", "sm"), cursor: "pointer", position: "relative" }}>Importer le tableur (Excel)<input type="file" accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Fichier Excel du tableur CoTech" onChange={importFile} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} /></label>}{canProp && <button type="button" onClick={() => setDlg({ k: "prop" })} style={btn("pri", "sm")}><NavIcon name="edit" size={14} />Proposer un sujet</button>}</div>} />
     {(mineBad.length > 0 || (canVal && toVal.length > 0)) && <div role="status" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", padding: "10px 14px", borderRadius: 16, background: T.amber100, color: T.ink900, fontSize: FZ.sm }}>
       <NavIcon name="bell" size={16} />{[mineBad.length && mineBad.length + " de vos actions à mettre à jour", canVal && toVal.length && toVal.length + " sujet" + (toVal.length > 1 ? "s" : "") + " à valider"].filter(Boolean).join(" · ")}
       <button type="button" onClick={() => setTab(mineBad.length ? "actions" : "valider")} style={{ ...linkBtn(), marginLeft: "auto" }}>Voir</button></div>}
@@ -181,7 +181,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
 
     {tab === "seances" && <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {canVal && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><button type="button" onClick={addSession} style={btn("sec", "sm")}>Ajouter la séance suivante ({fd(proposeSession(doc, t0).date)})</button>
-        {isOwner && <label style={{ ...btn("sec", "sm"), cursor: "pointer", position: "relative" }}>Importer le tableur (fichier JSON)<input type="file" accept=".json,application/json" onChange={importFile} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} /></label>}</div>}
+</div>}
       {[...sess].reverse().map(x => { const ts = topics.filter(t => t.session === x.id), as = acts.filter(a => a.session === x.id); return <section key={x.id} aria-label={"Séance N°" + x.n} style={{ padding: "12px 16px", borderRadius: 20, background: T.card, boxShadow: T.shadowCard }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><h3 style={{ margin: 0, fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.lg }}>N°{x.n}</h3>
           {canVal ? <input type="date" aria-label={"Date de la séance N°" + x.n} value={x.date} onChange={e => e.target.value && save("sessions", { ...x, date: e.target.value })} style={{ ...inp(), width: 160 }} /> : <span>{fd(x.date)}</span>}

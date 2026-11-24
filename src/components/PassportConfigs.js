@@ -4,19 +4,20 @@
 // écarts seulement ; export Excel. Clic sur une ligne = le passeport du PJ.
 import React, { useMemo, useState } from "react";
 import { T, FZ, btn } from "../theme";
-import { PjPlate } from "../pjMeta";
+import { PjPlate, getPjMeta } from "../pjMeta";
 import { Segmented, Chip, tableTh, tableTd, notify } from "./SharedUI";
 import { sortOpts } from "../launchFab";
 import { configColumns, configRows, distribution } from "../passportConfigs";
 
 const has = v => v != null && String(v).trim() !== "";
+const nomOf = r => { const n = getPjMeta(r.pj, r).nomProjet; return n && n !== "—" ? n : ""; }; // v550 : nom du projet à côté du PJ
 export async function exportConfigsXlsx(cols, list) {
   const [{ loadExcel }, { xlPrint }] = await Promise.all([import("../exportExcel"), import("../xlPrint")]);
   const ExcelJS = await loadExcel(), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Configurations");
-  ws.columns = [{ header: "PJ", width: 12 }, { header: "Gamme", width: 12 }, ...cols.map(c => ({ header: c.l, width: Math.max(12, c.l.length + 2) }))];
+  ws.columns = [{ header: "PJ", width: 12 }, { header: "Projet", width: 24 }, { header: "Gamme", width: 12 }, ...cols.map(c => ({ header: c.l, width: Math.max(12, c.l.length + 2) }))];
   ws.getRow(1).font = { bold: true };
-  list.forEach(x => { const row = ws.addRow([x.r.pj, x.r.gamme || "", ...cols.map(c => x.cells[c.k].v || "")]);
-    cols.forEach((c, i) => { if (x.cells[c.k].off) { const cell = row.getCell(i + 3); cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDF0D2" } }; cell.note = "Référence de la gamme : " + x.cells[c.k].ref; } }); });
+  list.forEach(x => { const row = ws.addRow([x.r.pj, nomOf(x.r), x.r.gamme || "", ...cols.map(c => x.cells[c.k].v || "")]);
+    cols.forEach((c, i) => { if (x.cells[c.k].off) { const cell = row.getCell(i + 4); cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDF0D2" } }; cell.note = "Référence de la gamme : " + x.cells[c.k].ref; } }); });
   xlPrint(ws, "Configurations des PJ");
   const buf = await wb.xlsx.writeBuffer(), blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Configurations_PJ_" + new Date().toLocaleDateString("sv-SE") + ".xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -53,10 +54,11 @@ export function PassportConfigs({ data, doc, onOpen }) {
       {list.length ? <table style={{ borderCollapse: "separate", borderSpacing: 0, minWidth: "100%" }}>
         <thead>
           <tr><th style={{ ...th, position: "sticky", top: 0, left: 0, zIndex: 3, background: T.card, borderBottom: "none" }} />{fams.map(f => <th key={f.l} colSpan={f.n} style={{ ...th, position: "sticky", top: 0, zIndex: 2, background: T.card, color: T.ink700, borderBottom: "none", paddingBottom: 0 }}>{f.l}</th>)}</tr>
-          <tr><th style={{ ...th, position: "sticky", top: 24, left: 0, zIndex: 3, background: T.card }}>PJ</th>{cols.map(c => <th key={c.k} style={{ ...th, position: "sticky", top: 24, zIndex: 2, background: T.card, whiteSpace: "nowrap" }}>{c.l}</th>)}</tr>
+          <tr><th style={{ ...th, position: "sticky", top: 24, left: 0, zIndex: 3, background: T.card }}>PJ · projet</th>{cols.map(c => <th key={c.k} style={{ ...th, position: "sticky", top: 24, zIndex: 2, background: T.card, whiteSpace: "nowrap" }}>{c.l}</th>)}</tr>
         </thead>
         <tbody>{list.map(x => <tr key={x.r.pj} className="e-hov" onClick={() => onOpen && onOpen(x.r.pj)} style={{ cursor: onOpen ? "pointer" : undefined }}>
-          <td style={{ ...td, position: "sticky", left: 0, background: T.card, zIndex: 1 }}><button type="button" onClick={e => { e.stopPropagation(); onOpen && onOpen(x.r.pj); }} aria-label={"Ouvrir le passeport du " + x.r.pj} style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.etat} /></button></td>
+          <td style={{ ...td, position: "sticky", left: 0, background: T.card, zIndex: 1 }}><button type="button" onClick={e => { e.stopPropagation(); onOpen && onOpen(x.r.pj); }} aria-label={"Ouvrir le passeport du " + x.r.pj} style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.etat} /></button>
+            {nomOf(x.r) && <span title={nomOf(x.r)} style={{ display: "inline-block", verticalAlign: "middle", marginLeft: 8, maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}</td>
           {cols.map(c => { const v = x.cells[c.k]; return <td key={c.k} title={v.off ? "Référence de la gamme " + x.gk + " : " + v.ref : undefined} style={{ ...td, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: has(v.v) ? T.ink900 : T.ink300 }}>
             {v.off ? <span style={{ background: T.amber100, color: T.amber600, borderRadius: 6, padding: "1px 6px", fontWeight: 600 }}>≠ {v.v}</span> : has(v.v) ? v.v : x.filled ? "—" : "?"}</td>; })}
         </tr>)}</tbody></table>

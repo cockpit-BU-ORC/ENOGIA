@@ -1690,4 +1690,7 @@ export const RELEASE_CATALOG = [
   { v: "549", t: "Rapports : PowerPoint du chef de projet et PDF CODIR redessinés", items: [
     ["Fiches projet", "Rapport CdP (page Point de la semaine) et PDF CODIR (une page par projet) redessinés."],
   ] },
+  { v: "550", t: "Planificateur : tâches enchaînées, banc automatique, aperçu avant publication ; CoTech depuis Excel", items: [
+    ["Planificateur", "Tâches enchaînées, banc automatique et aperçu des impacts avant publication ; CoTech importée depuis Excel ; noms de projet dans Configurations."],
+  ] },
 ];
