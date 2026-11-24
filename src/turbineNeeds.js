@@ -198,11 +198,16 @@ export function buildNeeds(doc, rows, metaOf, today = new Date()) {
         if (k >= 0) { const x = pool.splice(k, 1)[0]; sl.dispo = x.dispo ? isoDay(today) : x.end || null; sl.estNum = x.num || ""; }
         sl.estimee = true; }
       sl.ecart = sl.dispo && n.date ? Math.round((new Date(n.date + "T00:00:00") - new Date(sl.dispo + "T00:00:00")) / 864e5) : null;
+      // v533 (demandé : « si les turbines sont allouées et prêtes, ainsi que les roues et injecteurs, avant le besoin, le KPI n'est pas dépassé ») :
+      // un emplacement complet (turbine prête ou sortie du stock + roue + injecteur) n'est plus en retard ; il attend seulement d'être installé
+      sl.prete = !!(sl.t && (sl.t.dispo || sl.t.livree) && sl.roueOk && sl.inj && !sl.extra);
+      if (sl.prete && sl.ecart != null && sl.ecart < 0) sl.ecart = 0;
     });
     const live = n.slots.filter(sl => !sl.extra && !sl.installee);
     n.installees = n.slots.filter(sl => !sl.extra && sl.installee).length;
     n.dispo = live.some(sl => !sl.dispo) ? null : live.reduce((m, sl) => (!m || sl.dispo > m ? sl.dispo : m), null);
     n.late = live.some(sl => sl.ecart != null && sl.ecart < 0);
+    n.allReady = live.length > 0 && live.every(sl => sl.prete); // v533 : tout est prêt, reste à installer
   });
   free.sort((a, b) => (b.ready - a.ready) || (b.sansRoue - a.sansRoue) || String(a.end || "9").localeCompare(String(b.end || "9")) || a.num.localeCompare(b.num));
   return { needs, free };

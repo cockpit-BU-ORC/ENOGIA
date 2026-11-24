@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V527** : Gantt sans l'écart à l'initial au bout des barres ; **Point hebdo supprimé** (menu, Manager, accès, galerie : 418 tests).
 - **V526** : **icône** = logo ENOGIA blanc sur bleu nuit + pastille de la cloche (`favicon.js` lit `public/icon.svg`).
 - **V525** : **trois tailles par widget** (`widths()`) ; **carte des PJ** par pays + liste, isolée du menu ; **icône** cadran bleu nuit ENOGIA + **pastille** de la cloche (`favicon.js`, `setFaviconBadge`).
 - **V524** : **animations de validation** (`validateFx.js` : `checkOn` A, `stampOn` B, `burstAt` E, `validated` + message F) ; rôles de **Personnes** = `rolesOf(accessDoc)` ; revue « ajouter à l'initial » ouverte une seule fois ; **Passeport ORC** (plus « Passport »).

@@ -121,12 +121,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V533** : **turbines** — allocation en retard hachurée rouge / bleu, urgence en couleur (rouge, orange ≤ 30 j, vert), besoin complet et prêt non compté en retard, filtre 20 / 100 kW ; **icône** flamme blanche.
 - **V532** : **fiche projet compacte** (maquette v530) — en-tête unique avec les 5 voyants et le départ, onglets Synthèse / Historique / Projet, « ce qui a bougé depuis S-1 » calculé, modules repliables et masquables (`enogia_fiche_mods`).
 - **V531** : **livrables** demandés par projet (PJ482 = toutes ses machines, option une seule), nom du projet, sans « pour qui », détail en pop-up ; **semaine en pop-up** avec **voyants** (ex-feux) Bon / Vigilance / À risque et commentaire à chaque changement.
 - **V530** : **icône** = flamme ENOGIA sur bleu nuit (+ pastille de la cloche) ; maquette v530 de la fiche projet compacte en attente du « go ».
 - **V529** : **fiche projet sur une page** (5 feux dont Technique, jalons initial / S-1 / S / réel, paiements Cash in, composants Achats, évolution 6 semaines, frise) ; saisie dans un **panneau « Semaine N »** à droite, semaines gardées dans `weeks` ; sous-page **Livrables produit** (`planning/livrables`, règle Firestore à publier).
 - **V528** : **kit Achats** intégré (commande Odoo liée à plusieurs projets, statuts et calendrier du transport, références E12345-01-A).
-- **V527** : Gantt sans l'écart à l'initial au bout des barres ; **Point hebdo supprimé** (menu, Manager, accès, galerie : 418 tests).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

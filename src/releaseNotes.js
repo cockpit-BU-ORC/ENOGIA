@@ -7,6 +7,18 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v533",
+    date: "2026-11-24",
+    title: "V533 : Turbines : retard hachuré, urgence en couleur, filtre 20 / 100 kW ; flamme blanche",
+    items: [
+      { t: "Turbines", d: "Une turbine allouée qui sera prête après la date de besoin est hachurée rouge et bleu." },
+      { t: "Turbines", d: "La date de chaque besoin prend la couleur de son urgence : rouge en retard, orange pour bientôt (30 jours ou moins), vert dans les temps." },
+      { t: "Turbines", d: "Un besoin dont les turbines, roues et injecteurs sont tous prêts n'est plus compté en retard : il reste à installer." },
+      { t: "Turbines", d: "Filtre Toutes / 100 kW / 20 kW sur la liste des besoins." },
+      { t: "Site", d: "L'icône de l'onglet passe à la flamme ENOGIA blanche sur bleu nuit." },
+    ],
+  },
+  {
     id: "2026-11-v532",
     date: "2026-11-24",
     title: "V532 : Fiche projet compacte : un en-tête, trois onglets, modules repliables",

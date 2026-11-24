@@ -4498,3 +4498,14 @@ Demandé : « Go v530 » (maquette `v530-fiche-compacte.html`).
 - Pas encore fait : l'onglet Projet garde les éditeurs existants (la maquette les montrait en lecture avec « Modifier ») ; la page 1 du rapport CdP.
 - Galerie : attentes de la fiche mises à jour.
 - Fichiers : src/components/ManagerFiche.js, src/components/WeeklyPoint.js, src/demo/demoPages.js.
+
+## V533 — Turbines : retard hachuré, urgence en couleur, filtre 20 / 100 kW ; flamme blanche
+
+Demandé : « allocation en retard sur la date de besoin : hachurée rouge et bleu », « filtre 20 kW / 100 kW / global », « si turbines, roues et injecteurs sont alloués et prêts avant le besoin, le KPI n'est pas dépassé », « rouge en retard, orange bientôt, vert c'est bon », « le logo dans Chrome doit avoir sa flamme blanche ».
+
+- `turbineNeeds.js` (`buildNeeds`) : `sl.prete` (turbine prête ou sortie du stock + roue + injecteur) → écart ramené à 0, plus de retard ; `n.allReady` quand tous les emplacements restants sont prêts.
+- `TurbinesHub.js` : tonalité `late` (hachures `T.red100` / `T.info100`, bord rouge) pour une turbine allouée dont la fin est après le besoin, détail « N j après le besoin », légende « allouée en retard » ; colonne de date teintée selon l'urgence (`SOON_D` = 30 j : En retard / Bientôt / Dans les temps / Prêt / Installé) ; « prêt, à installer » ; filtre Toutes / 100 kW / 20 kW (clé `localStorage` `enogia_nd_gamme`).
+- `public/icon.svg` : flamme blanche ; `logo192.png`, `logo512.png`, `favicon.ico` régénérés.
+- Maquettes (non codées) : `v533-fiche-projet.html` (fiche projet et page 1 du rapport) et `v533-cr-turbines.html` (CR hebdomadaire des turbines en PDF).
+- Clé `localStorage` : `enogia_nd_gamme`.
+- Fichiers : src/turbineNeeds.js, src/components/TurbinesHub.js, public/icon.svg, public/logo192.png, public/logo512.png, public/favicon.ico.

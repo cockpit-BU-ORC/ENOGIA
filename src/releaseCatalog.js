@@ -1633,4 +1633,8 @@ export const RELEASE_CATALOG = [
   { v: "532", t: "Fiche projet compacte : un en-tête, trois onglets, modules repliables", items: [
     ["Fiches projet", "Fiche compacte : en-tête unique, 3 onglets, ce qui a bougé, modules repliables et masquables."],
   ] },
+  { v: "533", t: "Turbines : retard hachuré, urgence en couleur, filtre 20 / 100 kW ; flamme blanche", items: [
+    ["Turbines", "Retard hachuré, urgence en couleur, besoin prêt non compté en retard, filtre 20 / 100 kW."],
+    ["Site", "Icône : flamme blanche sur bleu nuit."],
+  ] },
 ];

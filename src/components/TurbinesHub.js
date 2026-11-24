@@ -115,6 +115,7 @@ function ChoicePop({ anchor, title, options, value, onPick, onClose, extra }) {
 // correspond passe en vert, les autres s'effacent ; la pièce atterrit dans son logement. Toucher une tuile puis un logement = même chose
 // (clavier, tablette). Clic sur un logement vide sans pièce choisie = choisir la référence prévue. « Remplir automatiquement » propose
 // une affectation du stock (annulable). Anneau d'avancement par PJ, barre « % des pièces attribuées ». × = retour au stock.
+const SOON_D = 30; // v533 : un besoin à 30 jours ou moins, pas encore prêt = « bientôt » (orange)
 const fdS = s => (s ? String(s).slice(8, 10) + "/" + String(s).slice(5, 7) : "—");
 const U2 = v => String(v || "").trim().toUpperCase();
 const NEEDS_CSS = `
@@ -184,7 +185,9 @@ function RankPicker({ n, at: anchor, list, rankOf, onPlace, onClose }) {
   </div>;
 }
 // Couleurs des 4 états d'un logement (jetons du thème, clair et sombre)
+// v533 (demandé : « une turbine allouée en retard sur la date de besoin : couleur particulière, hachurée rouge et bleu ») : late
 const TONES = () => ({
+  late: { bg: "repeating-linear-gradient(135deg," + T.red100 + " 0 7px," + T.info100 + " 7px 14px)", bd: T.red600, ink: T.red600 },
   roue: { bg: T.accentSoft, bd: T.accentInk, ink: T.accentInk }, inj: { bg: T.violet100, bd: T.violet600, ink: T.violet600 },
   turbine: { bg: T.info100, bd: T.info600, ink: T.info600 }, inst: { bg: T.emerald100, bd: T.emerald600, ink: T.emerald600 }, bad: { bg: T.red100, bd: T.red600, ink: T.red600 },
 });
@@ -293,14 +296,17 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
   const setAllC = (keys, closed) => setClosedC(o => { const nx = { ...o }; keys.forEach(k => { nx[k] = closed; }); return saveClosed(nx); });
   const [kind, setKind0] = useState(() => { try { const v = localStorage.getItem("enogia_nd_kind"); return v === "pj" || v === "sav" ? v : "all"; } catch (e) { return "all"; } });
   const setKind = k => { setKind0(k); try { localStorage.setItem("enogia_nd_kind", k); } catch (e) { /* stockage indisponible */ } };
+  const [needG, setNeedG] = useState(() => { try { return localStorage.getItem("enogia_nd_gamme") || "all"; } catch (e) { return "all"; } });
+  const pickNeedG = g => { setNeedG(g); try { localStorage.setItem("enogia_nd_gamme", g); } catch (e) { /* rien */ } };
   const nOrc = needs.filter(n => n.kind === "pj").length, nSav = needs.length - nOrc;
   const allDone = n => n.slots.filter(x => !x.extra).every(x => x.installee);
   // v366 (maquette v366-bancs-turbines.html validée) : un besoin validé (turbines installées, besoin complet, sans retard ni problème) quitte le fil
   // et passe dans « Besoins validés » (repliable, par mois d'installation) ; la case « À compléter » (V361) est retirée
   const isValid = n => allDone(n) && n.complete && !n.late && !n.issues.some(i => i.bad && !/à attribuer$/.test(i.t));
   const instOf = n => n.slots.filter(x => !x.extra).map(x => String(x.installee || "")).sort().pop() || "";
-  const shown = needs.filter(n => (kind === "all" || n.kind === kind) && !isValid(n));
-  const validL = needs.filter(n => (kind === "all" || n.kind === kind) && isValid(n)).sort((a, b) => instOf(b).localeCompare(instOf(a)));
+  const gOk = n => needG === "all" || n.cfg.g === needG; // v533 : filtre 20 kW / 100 kW / toutes
+  const shown = needs.filter(n => (kind === "all" || n.kind === kind) && gOk(n) && !isValid(n));
+  const validL = needs.filter(n => (kind === "all" || n.kind === kind) && gOk(n) && isValid(n)).sort((a, b) => instOf(b).localeCompare(instOf(a)));
   // « Rouvrir » un besoin validé : annule l'installation de ses turbines, il revient dans la liste (confirmé, comme « Clore »)
   const reopen = async n => { if (!(await askConfirm({ title: "Rouvrir le besoin " + n.label + " ?", message: "L'installation de ses turbines est annulée : le besoin revient dans la liste, avec ses pièces.", confirmLabel: "Rouvrir" }))) return;
     const writes = n.slots.filter(x => x.installee && x.t).flatMap(x => (installOps(doc, x.t, false).writes || [])); if (writes.length) run({ writes, msg: n.label + " rouvert" }); };
@@ -342,7 +348,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
     run(installOps(doc, x.t, !x.installee)); };
   const pill = { display: "inline-flex", alignItems: "center", borderRadius: 999, padding: "1px 7px", fontSize: 12, fontWeight: 500, whiteSpace: "nowrap" };
   const legend = [["à attribuer", { border: "1.5px dashed " + T.ink300 }], ["roue", { background: TN.roue.bg, border: "1.5px solid " + TN.roue.bd }], ["injecteur", { background: TN.inj.bg, border: "1.5px solid " + TN.inj.bd }],
-    ["turbine allouée", { background: TN.turbine.bg, border: "1.5px solid " + TN.turbine.bd }], ["installée (roue et injecteur verrouillés)", { background: TN.inst.bg, border: "1.5px solid " + TN.inst.bd }], ["refusé", { background: TN.bad.bg, border: "1.5px solid " + TN.bad.bd }]];
+    ["turbine allouée", { background: TN.turbine.bg, border: "1.5px solid " + TN.turbine.bd }], ["allouée en retard", { background: TN.late.bg, border: "1.5px solid " + TN.late.bd }], ["installée (roue et injecteur verrouillés)", { background: TN.inst.bg, border: "1.5px solid " + TN.inst.bd }], ["refusé", { background: TN.bad.bg, border: "1.5px solid " + TN.bad.bd }]];
   const card = n => {
     const T3 = n.want * 3, G3 = n.slots.filter(x => !x.extra).reduce((q, x) => q + !!x.t + !!x.roueOk + !!x.inj, 0), badI = n.issues.filter(i => i.bad && !/à attribuer$/.test(i.t) && !/après le besoin/.test(i.t));
     const meta = n.kind === "pj" ? getPjMeta(n.pj, n.r) : null, done = allDone(n), rk = rankOf.get(n.key);
@@ -352,7 +358,10 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
     const dd = n.date ? Math.round((new Date(n.date + "T12:00:00") - new Date(new Date().toISOString().slice(0, 10) + "T12:00:00")) / 864e5) : null;
     const rel = dd == null ? "sans date" : dd < 0 ? "dépassé de " + -dd + " j" : dd === 0 ? "aujourd'hui" : "dans " + dd + " j";
     const marg = done ? "installée" + (n.want > 1 ? "s" : "") : worst ? (worst.ecart < 0 ? "turbine : " + -worst.ecart + " j de retard" : worst.ecart === 0 ? "juste à temps" : "marge " + worst.ecart + " j") : "";
-    const relC = done ? T.emerald600 : (dd != null && dd < 0) || (worst && worst.ecart < 0) ? T.red600 : worst && worst.ecart < 5 ? T.amber600 : T.emerald600;
+    // v533 (demandé : « rouge en retard, orange c'est pour bientôt, vert c'est bon ») : bientôt = besoin dans 30 j au plus, pas encore prêt
+    const urg = done || n.allReady ? "ok" : n.late || (dd != null && dd < 0) ? "bad" : (dd != null && dd <= SOON_D) || (worst && worst.ecart < 5) ? "soon" : "ok";
+    const relC = urg === "bad" ? T.red600 : urg === "soon" ? T.amber600 : T.emerald600, relBg = urg === "bad" ? T.red100 : urg === "soon" ? T.amber100 : T.emerald100;
+    const urgTxt = urg === "bad" ? "En retard" : urg === "soon" ? "Bientôt" : done ? "Installé" : n.allReady ? "Prêt" : "Dans les temps";
     const gam = n.cfg.l + (n.r && n.r.gamme ? " · " + n.r.gamme : "");
     const segs = n.slots.filter(x => !x.extra).flatMap(x => [[!!x.t, x.installee], [!!x.roueOk, x.installee], [!!x.inj, x.installee]]);
     const tag = (txt, bg, fg, extra) => <span style={{ display: "inline-block", borderRadius: 4, padding: "0 6px", fontSize: 12, fontWeight: 600, lineHeight: "20px", background: bg, color: fg, whiteSpace: "nowrap", ...extra }}>{txt}</span>;
@@ -386,12 +395,12 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
             {segs.map(([on, inst], i) => <i key={i} style={{ flex: 1, height: 6, borderRadius: 2, background: inst ? T.emerald600 : on ? T.info600 : T.line }} />)}
           </div>
         </div>
-        <div className="enogia-nd-dt" style={{ padding: isOpen ? "12px 14px" : "10px 14px", borderRight: "1px solid " + T.line, lineHeight: 1.15, minWidth: 0 }}>
-          {isOpen && <div style={{ fontSize: 12, color: T.ink500, marginBottom: 4 }}>Besoin le</div>}
+        <div className="enogia-nd-dt" style={{ padding: isOpen ? "12px 14px" : "10px 14px", borderRight: "1px solid " + T.line, lineHeight: 1.15, minWidth: 0, background: relBg, boxShadow: "inset 0 3px 0 " + relC }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: relC, marginBottom: 4 }}>{urgTxt}{isOpen ? <span style={{ fontWeight: 500, color: T.ink500 }}> · besoin le</span> : null}</div>
           <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-.02em", color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n.date ? fdS(n.date) : "—"}</div>
           {n.date && isOpen && <div style={{ fontSize: 12, color: T.ink500 }}>{n.date.slice(0, 4)}</div>}
-          <div title={worst && worst.dispo ? (worst.t ? "Turbine disponible le " : "Prochaine turbine libre le ") + fdS(worst.dispo) + (worst.estimee ? " (estimée)" : "") : undefined} style={{ fontSize: 13, fontWeight: 600, color: relC, marginTop: isOpen ? 8 : 4 }}>{done ? marg : rel}</div>
-          {!done && marg && !(dd != null && dd < 0 && worst && worst.ecart === dd) && <div style={{ fontSize: 12, marginTop: 2, color: worst && worst.ecart < 0 ? T.red600 : T.ink500 }}>{marg}</div>}
+          <div title={worst && worst.dispo ? (worst.t ? "Turbine disponible le " : "Prochaine turbine libre le ") + fdS(worst.dispo) + (worst.estimee ? " (estimée)" : "") : undefined} style={{ fontSize: 13, fontWeight: 600, color: relC, marginTop: isOpen ? 8 : 4 }}>{done ? marg : n.allReady ? "prêt, à installer" + (dd != null && dd < 0 ? " · besoin dépassé de " + -dd + " j" : "") : rel}</div>
+          {!done && !n.allReady && marg && !(dd != null && dd < 0 && worst && worst.ecart === dd) && <div style={{ fontSize: 12, marginTop: 2, color: worst && worst.ecart < 0 ? T.red600 : T.ink500 }}>{marg}</div>}
         </div>
         <div className="enogia-nd-pcs" style={{ padding: "10px 14px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: isOpen ? "flex-start" : "center" }}>
         {!isOpen ? <button type="button" onClick={() => togC(n.key)} aria-label={"Afficher les pièces de " + n.label}
@@ -404,14 +413,14 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
               <div aria-hidden="true" style={{ display: "grid", gridTemplateColumns: (n.kind === "sav" ? "72px" : "24px") + " repeat(3, minmax(0, 1fr)) 32px", gap: 4, fontSize: 12, color: T.ink500, padding: "2px 0 0" }}><span>{n.kind === "sav" ? "ORC" : ""}</span><span>Turbine {n.cfg.g} kW</span><span>Roue</span><span>Injecteur</span><span /></div>
               {n.slots.map(x => {
                 const rr = x.roue ? x.roue.ref : x.roueMontee, roueBad = !!(n.roue && rr && U2(rr) !== U2(n.roue)), injBad = !!(n.inj && x.inj && U2(x.inj.ref) !== U2(n.inj));
-                const full = !!(x.t && x.roueOk && x.inj), tT = x.installee ? TN.inst : TN.turbine;
-                const tDet = x.installee ? "installée le " + fdS(x.installee) : x.t ? (x.t.livree ? "sortie du stock" : x.t.sansRoue || (x.t.dispo && !x.t.roue) ? "sans roue" : x.t.dispo ? "prête" : x.t.end ? "fin " + fdS(x.t.end) : "sans date") : "";
+                const full = !!(x.t && x.roueOk && x.inj), lateT = !!(x.t && !x.installee && x.ecart != null && x.ecart < 0), tT = x.installee ? TN.inst : lateT ? TN.late : TN.turbine;
+                const tDet = x.installee ? "installée le " + fdS(x.installee) : x.t ? (x.t.livree ? "sortie du stock" : x.t.sansRoue || (x.t.dispo && !x.t.roue) ? "sans roue" : x.t.dispo ? "prête" : x.t.end ? "fin " + fdS(x.t.end) + (lateT ? " · " + -x.ecart + " j après le besoin" : "") : "sans date") : "";
                 const injDet = x.inj ? (x.inj.bouches == null ? (n.injB ? "vierge · " + n.injB + " à boucher" : "vierge") : x.inj.bouches + " bouchage" + (x.inj.bouches > 1 ? "s" : "") + (n.injB != null && +x.inj.bouches !== n.injB ? " (prévu " + n.injB + ")" : "")) : "";
                 return <div key={x.i} style={{ display: "grid", gridTemplateColumns: (n.kind === "sav" ? "72px" : "24px") + " repeat(3, minmax(0, 1fr)) 32px", gap: 4, alignItems: "center" }}>
                     {n.kind === "sav" ? <span title={x.machine ? "Turbine pour " + x.machine : "ORC à préciser après l'intervention (« modifier »)"} style={{ fontSize: 12, fontWeight: 600, fontFamily: T.fontMono, color: x.machine ? T.ink700 : T.amber600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.machine || "à préciser"}</span>
                       : <span aria-hidden="true" style={{ fontSize: 13, fontWeight: 500, color: T.ink500, textAlign: "center" }}>{n.want > 1 || x.extra ? x.i + 1 : ""}</span>}
                     <Sock ctx={ctx} n={n} s={x} kind="turbine" label={"Turbine " + n.cfg.g + " kW"} want={x.estNum} hint={x.estNum ? "prochaine libre" : ""} empty={x.estNum ? "" : "à glisser"} tone={x.t ? tT : null}>
-                      {x.t && <Piece tone={tT} icon={x.installee ? IC.lock : IC.ok} label={x.installee ? "Turbine installée" : "Turbine allouée"} val={x.t.num || "sans n°"} mono detail={tDet} x={!x.installee && xBtn("Retirer " + (x.t.num || "la turbine"), () => outTurbine(x.t))} />}</Sock>
+                      {x.t && <Piece tone={tT} icon={x.installee ? IC.lock : IC.ok} label={x.installee ? "Turbine installée" : lateT ? "Turbine allouée, en retard sur le besoin" : "Turbine allouée"} val={x.t.num || "sans n°"} mono detail={tDet} x={!x.installee && xBtn("Retirer " + (x.t.num || "la turbine"), () => outTurbine(x.t))} />}</Sock>
                     <Sock ctx={ctx} n={n} s={x} kind="roue" label={x.t && !x.roueOk ? "Roue à poser" : "Roue"} want={n.roue} hint={n.roue ? "prévue" : ""} tone={x.roueOk ? (roueBad ? TN.bad : TN.roue) : null}>
                       {x.roueOk && <Piece tone={roueBad ? TN.bad : TN.roue} icon={roueBad ? null : IC.ok} label="Roue" val={rr} detail={roueBad ? "prévue " + n.roue : x.roue ? "prise dans le stock" : "montée sur la turbine"} x={x.roue && !x.installee && xBtn("Remettre la roue " + rr + " en stock", () => outAlloc(x.roue))} />}</Sock>
                     <Sock ctx={ctx} n={n} s={x} kind="inj" label="Injecteur" want={injTxt(n)} hint={n.inj ? (n.injB ? n.injB + " bouchage" + (n.injB > 1 ? "s" : "") + " prévu" + (n.injB > 1 ? "s" : "") : "vierge prévu") : ""} tone={x.inj ? (injBad ? TN.bad : TN.inj) : null}>
@@ -462,6 +471,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
       </aside>
       <section aria-label="Besoins ORC et SAV" style={{ overflowY: "auto", position: "relative" }}>
         <div ref={barRef} className="enogia-nd-glass e-tb" style={{ position: "sticky", top: 0, zIndex: 3, display: "flex", alignItems: "center", gap: "6px 12px", flexWrap: "wrap", padding: "8px 12px", boxShadow: "0 1px 0 " + T.line }}>
+          <Segmented label="Turbine" options={[["all", "Toutes"], ["100", "100 kW"], ["20", "20 kW"]]} value={needG} onChange={pickNeedG} />
           <Segmented label="Type de besoin" options={[["all", "Tout", needs.length], ["pj", "ORC", nOrc], ["sav", "SAV", nSav]].map(([k, l, c]) => [k, <>{l} <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{c}</span></>])} value={kind} onChange={setKind} />
           <span aria-label="Légende" style={{ display: "inline-flex", gap: 10, flexWrap: "wrap", fontSize: 12, color: T.ink500 }}>{legend.map(([l, st]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><i aria-hidden="true" style={{ width: 16, height: 12, borderRadius: 4, boxSizing: "border-box", display: "inline-block", ...st }} />{l}</span>)}</span>
           <span style={{ flex: 1 }} />
