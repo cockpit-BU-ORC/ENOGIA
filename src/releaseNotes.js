@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v560",
+    date: "2026-11-24",
+    title: "V560 : Carte des PJ : plus fine et au format de la carte",
+    items: [
+      { t: "Accueil", d: "La carte des PJ est plus légère (épingles, noms et routes plus fins) et le cadre suit le format de la carte : le monde entier tient sans bandes ni coupe." },
+    ],
+  },
+  {
     id: "2026-11-v559",
     date: "2026-11-24",
     title: "V559 : Carte des PJ : carte dessinée dans le site, visite des continents",

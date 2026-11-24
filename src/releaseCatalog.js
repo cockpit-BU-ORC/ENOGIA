@@ -1720,4 +1720,7 @@ export const RELEASE_CATALOG = [
   { v: "559", t: "Carte des PJ : carte dessinée dans le site, visite des continents", items: [
     ["Accueil", "Carte des PJ dessinée dans le site (palette Graphite), visite automatique des continents, PJ en étiquettes à côté des pays."],
   ] },
+  { v: "560", t: "Carte des PJ : plus fine et au format de la carte", items: [
+    ["Accueil", "Carte des PJ affinée (épingles, noms, routes, étiquettes) ; cadre au format de la carte."],
+  ] },
 ];

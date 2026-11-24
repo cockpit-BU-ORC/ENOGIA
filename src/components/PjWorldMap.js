@@ -46,11 +46,11 @@ export function PjWorldMap({ rows, mine, onOpenPj, size = "m" }) {
   // étiquettes à côté des pays de la région : à gauche ou à droite selon la place du pays, empilées sans chevauchement
   // deux colonnes collées aux bords (gauche / droite selon la place du pays), empilées de haut en bas : jamais de chevauchement ;
   // ce qui ne tient pas est compté dans « + N pays » (layout renvoie aussi more)
-  const layout = (r, v) => { if (!r || !v || !box.w) return []; const sw = box.w, sh = box.h, LW = big ? 200 : 160, max = big ? 3 : 1;
+  const layout = (r, v) => { if (!r || !v || !box.w) return []; const sw = box.w, sh = box.h, LW = big ? 176 : 150, max = big ? 3 : 1;
     const pos = r.gs.map(g => ({ g, x: (g.x - v[0]) / v[2] * sw, y: (g.y - v[1]) / v[3] * sh })).filter(o => o.x > 0 && o.x < sw && o.y > 0 && o.y < sh).sort((a, b) => b.g.rs.length - a.g.rs.length);
     const mx = pos.reduce((t, o) => t + o.x, 0) / Math.max(1, pos.length), col = { l: 6, r: 6 }, out = [];
     pos.map(o => ({ ...o, side: pos.length > 1 ? (o.x < mx ? "l" : "r") : (o.x > sw * 0.55 ? "l" : "r") })).sort((a, b) => a.y - b.y).forEach(o => {
-      const n = Math.min(max, o.g.rs.length), h = 30 + n * 26 + (o.g.rs.length > max ? 16 : 0), top = Math.max(col[o.side], Math.min(sh - h - 6, o.y - h / 2));
+      const n = Math.min(max, o.g.rs.length), h = 26 + n * 25 + (o.g.rs.length > max ? 15 : 0), top = Math.max(col[o.side], Math.min(sh - h - 6, o.y - h / 2));
       if (top + h > sh - 6 || top < col[o.side]) return; col[o.side] = top + h + 6;
       out.push({ g: o.g, x: o.x, y: o.y, left: o.side === "r" ? sw - LW - 8 : 8, top, w: LW, h, side: o.side, max }); });
     out.more = pos.length - out.length; return out; };
@@ -73,7 +73,7 @@ export function PjWorldMap({ rows, mine, onOpenPj, size = "m" }) {
   if (!withMap) return list;
   const total = placed.reduce((s, g) => s + g.rs.length, 0), pick = i => { setPaused(true); setReg(i); };
   const tabBtn = (i, label, n) => { const on = reg === i; return <button key={label} type="button" aria-pressed={on} onClick={() => pick(i)} className="e-hov"
-    style={{ position: "relative", overflow: "hidden", border: "none", cursor: "pointer", borderRadius: 999, padding: "5px 11px", fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, background: on ? T.ink900 : T.surfaceAlt, color: on ? T.card : T.ink700 }}>
+    style={{ position: "relative", overflow: "hidden", border: "none", cursor: "pointer", borderRadius: 999, padding: "3px 10px", fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, background: on ? T.ink900 : T.surfaceAlt, color: on ? T.card : T.ink700 }}>
     {label}{n != null ? " · " + n : ""}{on && i >= 0 && !paused && !reduced() && <i key={reg} className="e-map-prog" aria-hidden="true" />}</button>; };
   const [mx, my] = P ? P(MARSEILLE[0], MARSEILLE[1]) : [0, 0];
   return <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
@@ -82,29 +82,29 @@ export function PjWorldMap({ rows, mine, onOpenPj, size = "m" }) {
       {paused && regs.length > 1 && !reduced() && <button type="button" onClick={() => setPaused(false)} style={{ border: "none", background: "transparent", cursor: "pointer", color: T.ink500, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, textDecoration: "underline" }}>Reprendre la visite</button>}
     </div>
     <div ref={stageR} onMouseEnter={() => setPaused(true)} className="e-map" role="img" aria-label={"Carte : " + total + " machines en cours dans " + placed.length + " pays" + (cr ? ", vue " + cr.label : "")}
-      style={{ position: "relative", height: big ? 360 : 260, borderRadius: 14, overflow: "hidden", background: G.sea, isolation: "isolate" }}>
+      style={{ position: "relative", width: "100%", aspectRatio: "2.59 / 1", borderRadius: 12, overflow: "hidden", background: G.sea, isolation: "isolate" }}>
       {err && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 13, color: G.mut }}>Carte indisponible</div>}
       {M && <svg ref={svgR} viewBox={"0 0 " + M.W + " " + M.H} preserveAspectRatio="xMidYMid slice" className={cr ? "zoom" : ""} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" }} aria-hidden="true">
-        <defs><pattern id="e-map-dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.05" fill={G.dot} /></pattern></defs>
-        <g className="e-map-lands">{M.C.map(([d], i) => <path key={i} d={d} className={pjIdx.has(i) ? "pj" : ""} fill={pjIdx.has(i) ? G.pj : "url(#e-map-dots)"} stroke={pjIdx.has(i) ? G.edge : "none"} strokeWidth=".6" vectorEffect="non-scaling-stroke" />)}</g>
+        <defs><pattern id="e-map-dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill={G.dot} /></pattern></defs>
+        <g className="e-map-lands">{M.C.map(([d], i) => <path key={i} d={d} className={pjIdx.has(i) ? "pj" : ""} fill={pjIdx.has(i) ? G.pj : "url(#e-map-dots)"} stroke={pjIdx.has(i) ? G.edge : "none"} strokeWidth=".5" vectorEffect="non-scaling-stroke" />)}</g>
         <path className="e-map-routes" d={placed.filter(g => g.pays !== "France").map(g => "M" + mx.toFixed(1) + " " + my.toFixed(1) + "Q" + ((mx + g.x) / 2).toFixed(1) + " " + (Math.min(my, g.y) - Math.abs(g.x - mx) * 0.22).toFixed(1) + " " + g.x.toFixed(1) + " " + g.y.toFixed(1)).join("")}
-          fill="none" stroke={G.route} strokeWidth="1.3" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" opacity=".7" />
-        <g data-px={mx.toFixed(1)} data-py={my.toFixed(1)}><circle r="5" fill={G.pin} stroke={G.sea} strokeWidth="2" /></g>
+          fill="none" stroke={G.route} strokeWidth=".8" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" opacity=".4" />
+        <g data-px={mx.toFixed(1)} data-py={my.toFixed(1)}><circle r="3.5" fill={G.pin} stroke={G.sea} strokeWidth="1.5" /></g>
         {placed.map(g => <g key={g.pays} data-px={g.x.toFixed(1)} data-py={g.y.toFixed(1)} style={{ cursor: g.rs.length === 1 && onOpenPj ? "pointer" : "default" }} onClick={() => g.rs.length === 1 && onOpenPj && onOpenPj(g.rs[0].pj)}>
           <title>{g.pays + " : " + g.rs.map(r => r.pj).join(", ")}</title>
-          <circle className="e-map-halo" r="13" fill={G.pin} /><circle r="10" fill={G.pin} stroke={G.pinInk} strokeWidth="1.5" />
-          <text dy=".35em" textAnchor="middle" fontSize="10" fontWeight="600" fill={G.pinInk} fontFamily={T.font}>{g.rs.length}</text>
-          {!cr && <text y="24" textAnchor="middle" fontSize="10" fontWeight="500" fill={G.ink} stroke={G.sea} strokeWidth="3" paintOrder="stroke" fontFamily={T.font}>{g.pays}</text>}</g>)}
+          <circle className="e-map-halo" r="9" fill={G.pin} /><circle r="7" fill={G.pin} stroke={G.sea} strokeWidth="1" />
+          <text dy=".35em" textAnchor="middle" fontSize="8.5" fontWeight="600" fill={G.pinInk} fontFamily={T.font}>{g.rs.length}</text>
+          {!cr && <text y="18" textAnchor="middle" fontSize="9" fontWeight="400" fill={G.mut} stroke={G.sea} strokeWidth="2.5" paintOrder="stroke" fontFamily={T.font}>{g.pays}</text>}</g>)}
       </svg>}
       {labels.length > 0 && <svg aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
-        {labels.map(l => { const ex = l.side === "r" ? l.left : l.left + l.w, ey = l.top + 14; return <path key={l.g.pays} d={"M" + l.x + " " + l.y + "L" + (l.side === "r" ? ex - 10 : ex + 10) + " " + ey + "L" + ex + " " + ey} stroke={G.ink} strokeWidth="1" fill="none" opacity=".55" />; })}</svg>}
-      {labels.map(l => <div key={l.g.pays} className="e-map-lb" style={{ position: "absolute", left: l.left, top: l.top, width: l.w, background: T.card, color: T.ink900, borderRadius: 12, padding: "6px 8px", boxShadow: T.shadowLg }}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{l.g.pays}<span style={{ color: T.ink500, fontWeight: 500 }}>{l.g.rs.length} PJ</span></div>
+        {labels.map(l => { const ex = l.side === "r" ? l.left : l.left + l.w, ey = l.top + 12; return <path key={l.g.pays} d={"M" + l.x + " " + l.y + "L" + (l.side === "r" ? ex - 10 : ex + 10) + " " + ey + "L" + ex + " " + ey} stroke={G.ink} strokeWidth=".75" fill="none" opacity=".35" />; })}</svg>}
+      {labels.map(l => <div key={l.g.pays} className="e-map-lb" style={{ position: "absolute", left: l.left, top: l.top, width: l.w, boxSizing: "border-box", background: T.card, color: T.ink900, borderRadius: 10, padding: "5px 8px", boxShadow: T.shadowCard }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{l.g.pays}<span style={{ color: T.ink500, fontWeight: 400 }}>{l.g.rs.length} PJ</span></div>
         {l.g.rs.slice(0, l.max).map(r => <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} aria-label={"Ouvrir " + r.pj} className="e-hov"
-          style={{ all: "unset", position: "relative", display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "2px 0", fontSize: 12, color: T.ink500 }}><PjPlate pj={r.pj} />{r.depart ? "départ " + fd(r.depart) : ""}</button>)}
+          style={{ all: "unset", position: "relative", display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "1px 0", fontSize: 11, color: T.ink500 }}><PjPlate pj={r.pj} />{r.depart ? "départ " + fd(r.depart) : ""}</button>)}
         {l.g.rs.length > l.max && <div style={{ fontSize: 12, color: T.ink500 }}>et {l.g.rs.length - l.max} autre{l.g.rs.length - l.max > 1 ? "s" : ""}</div>}
       </div>)}
-      {labels.more > 0 && <div style={{ position: "absolute", left: "50%", bottom: 8, transform: "translateX(-50%)", background: T.card, color: T.ink700, borderRadius: 999, padding: "3px 10px", fontSize: 12, fontWeight: 500 }}>+ {labels.more} pays (liste sous la carte)</div>}
+      {labels.more > 0 && <div style={{ position: "absolute", left: "50%", bottom: 8, transform: "translateX(-50%)", background: T.card, color: T.ink700, borderRadius: 999, padding: "2px 9px", fontSize: 11, fontWeight: 400 }}>+ {labels.more} pays (liste sous la carte)</div>}
     </div>
     <div style={{ fontSize: 12, color: T.ink500 }}>{cr ? cr.label + " · " + cr.n + " machine" + (cr.n > 1 ? "s" : "") + " · " + cr.gs.map(g => g.pays).join(", ") : placed.length + " pays · " + groups.map(g => g.pays + " " + g.rs.length).join(" · ")}</div>
   </div>;

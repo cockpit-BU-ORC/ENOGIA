@@ -1582,7 +1582,7 @@ textarea.lfb-in { min-height: 72px; }
 @media print { .e-fb-btn { display: none; } }
 
 /* v559 : carte des PJ dessinée dans le site (PjWorldMap, palette Graphite) */
-.e-map-lands { filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+.e-map-lands { filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
 .e-map-lands path { transition: opacity var(--e-dur-long, 400ms) var(--e-ease); }
 .e-map .zoom .e-map-lands path:not(.pj) { opacity: .45; }
 .e-map-routes { animation: eMapDash 1.6s linear infinite; }

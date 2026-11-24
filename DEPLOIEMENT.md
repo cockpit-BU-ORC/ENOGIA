@@ -4794,3 +4794,12 @@ Demandé : « Widget carte ne marche pas, tu as une autre idée pour avoir une c
 - Galerie : page « Carte des PJ ».
 - Aucune clé `localStorage`.
 - Fichiers : src/components/PjWorldMap.js, src/worldMapData.js, src/theme.js, src/styles.css, src/demo/demoPages.js.
+
+## V560 — Carte des PJ : plus fine et au format de la carte
+
+Demandé : « le widget carte manque de clarté et de classe, c'est trop gras ; permettre d'avoir un widget à la taille de la map ou réduire pour avoir une map bien cadrée ».
+
+- `PjWorldMap.js` : cadre `aspect-ratio: 2.59 / 1` (format de la carte : la hauteur suit la largeur, le monde entier tient) au lieu d'une hauteur fixe ; épingles 7 px (halo 9), chiffre 8,5 px, siège 3,5 px, noms 9 px gris, routes 0,8 px plus pâles, points des terres plus petits, ombre plus légère ; étiquettes plus compactes (176 / 150 px, ombre de carte, titres 12 px en 500) ; onglets plus petits.
+- `theme.js` : `MAP_GRAPHITE.pj` gris perle `#D9DADE`, points `#3E3F44`.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/PjWorldMap.js, src/theme.js, src/styles.css.

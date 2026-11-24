@@ -148,7 +148,8 @@ export function buildPalette(themeId, dark){
 // v140 : une seule grille. Rayons 4 / 8 / 12 / 16 (+ pastille 999) ; espacements en multiples de 4 (2 et 6 tolérés pour les micro-ajustements).
 // v557 : verre jaune de l'ampoule de retour (FeedbackBulb) — couleur d'illustration, sans texte posé dessus
 // v559 : carte des PJ « Graphite » (choisie sur maquette v559-carte-continents.html) — carte sombre dans les deux modes
-export const MAP_GRAPHITE = { sea: "#0B0B0C", land: "#2A2B2E", dot: "#4A4B50", edge: "#0B0B0C", pj: "#F2F2F2", pin: "#FFFFFF", pinInk: "#0B0B0C", ink: "#F2F2F2", mut: "#A1A1A8", route: "#FFFFFF", glass: "#1B1C1F" };
+// v560 (« trop gras ») : pays à machines gris perle, points plus discrets
+export const MAP_GRAPHITE = { sea: "#0B0B0C", land: "#2A2B2E", dot: "#3E3F44", edge: "#0B0B0C", pj: "#D9DADE", pin: "#FFFFFF", pinInk: "#0B0B0C", ink: "#F2F2F2", mut: "#A1A1A8", route: "#FFFFFF", glass: "#1B1C1F" };
 export const BULB_GLASS = "#FFE27A", BULB_EDGE = "#C99A06";
 export const R = { xs: 4, sm: 8, md: 12, lg: 12, pill: 999 }; // v286 (rayons B) : 4 · 8 · 12 · pilule (lg = md)
 export const SP = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24 };
