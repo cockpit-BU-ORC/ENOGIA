@@ -23,6 +23,8 @@ import { MentionBell } from "../components/MentionBell";
 import { SavPage } from "../components/SavPage";
 import { WorkshopScreen } from "../components/WorkshopScreen";
 import { CotechPage } from "../components/CotechPage"; // v542
+import RetoursPanel from "../components/RetoursPanel";
+import FeedbackBulb from "../components/FeedbackBulb";
 import { ProdAtelier } from "../components/ProdAtelier"; // v544
 import { CodirDialog } from "../components/CodirReport"; // v545
 import { safeItem, frozenRows } from "../prodAtelierSafe";
@@ -241,6 +243,15 @@ function CotechDemo() {
   const profiles = { byEmail: Object.fromEntries(DEMO_PEOPLE.map(p => [p.email.replace(/[.#$[\]/]/g, "_"), { ...p, pole: p.email === DEMO_ME.email ? "PERF INDUS" : "PROD", cotech: p.email === DEMO_ME.email ? "v" : "m" }])) };
   return <CotechPage me={DEMO_ME.email} myName={DEMO_ME.name} myPole="PERF INDUS" profiles={profiles} isOwner store={[doc, save, remove]} />;
 }
+const RETOURS_DEMO = { items: {
+  r1: { id: "r1", type: "bug", t: "Le Gantt ne défile plus au doigt sur la tablette", pageT: "Gantt", byName: "Lou Martin", role: "testeur", screen: "tablette", at: "2026-11-24T09:12:00.000Z", done: false },
+  r2: { id: "r2", type: "ko", t: "Trop de colonnes, je ne trouve pas la date de départ", pageT: "Liste", byName: "Sam Petit", role: "cdp", screen: "ordinateur", at: "2026-11-23T16:40:00.000Z", done: false },
+  r3: { id: "r3", type: "idee", t: "Pouvoir filtrer les tests par banc", pageT: "Tests", byName: "Lou Martin", role: "testeur", screen: "ordinateur", at: "2026-11-22T11:05:00.000Z", done: true } } };
+function RetoursDemo() {
+  const [doc, setDoc] = useState(RETOURS_DEMO);
+  const save = async r => { setDoc(d => ({ items: { ...d.items, [r.id]: r } })); return true; };
+  return <><RetoursPanel store={[doc, save]} /><FeedbackBulb view="retours" onSend={async r => save({ ...r, id: "r" + Date.now(), byName: "Vous", at: new Date().toISOString(), done: false })} /></>;
+}
 export const DEMO_PAGES = [
   { id: "home", label: "Accueil", Render: Accueil, expect: [] },
   { id: "home-widgets", label: "Accueil · widgets", Render: AccueilWidgets, expect: ["Modifier l'accueil", "Prochain départ", "En retard sur l'initial", "Ligne d'atelier", "Tableau des départs"] },
@@ -276,6 +287,7 @@ export const DEMO_PAGES = [
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
   { id: "codir", label: "Rapport CODIR", Render: () => <CodirDialog data={DEMO_ROWS} initialData={DEMO_ROWS} comments={DEMO_COMMENTS} delays={[]} progress={DEMO_PROGRESS} onClose={() => notify("Dans le site : ferme le rapport", "info")} />, expect: [] },
   { id: "prodatelier", label: "Production atelier", Render: () => <ProdAtelierDemo />, expect: ["Production atelier", "Tâches"] },
+  { id: "retours", label: "Retours (ampoule)", Render: () => <RetoursDemo />, expect: ["Retours sur les pages", "Trop de colonnes"] },
   { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Joint de bride condenseur"] },
   { id: "serie", label: "Passeport ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },
   { id: "fermetures", label: "Réglages · fermetures", Render: () => <Manager tab0="vacances" />, expect: [] },

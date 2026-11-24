@@ -9,6 +9,7 @@ import { SerieTag, getPjMeta, initials, GAMME_COLORS, ETAT_META, ALL_ETATS, ALL_
 import { fmt, toLocalISO, diffDays, weekStartOf } from "../parsers";
 import { workDaysBetween } from "../workDays";
 import { DropFilter, NavIcon, Select, notify, Segmented, PageHead, tableTh, chipStyle, iconBtn, linkBtn } from "./SharedUI";
+import RetoursPanel from "./RetoursPanel"; // v557
 import { CARD, KpiRow, PieBlock, topSlices, EmptyNote, StatutTab, KpiAvancement, DelayInsights, DelaysTab } from "./ManagerParts";
 import { ProjectFileManager } from "./ManagerFiche";
 import { LivrablesProduit } from "./LivrablesProduit"; // v529
@@ -365,7 +366,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   // supprimer Imports ; fusionner Accès Manager et Personnes et rôles ») :
   // v217 (demandé : « bien regrouper les pages entre elles si elles ont un rapport ») : Pilotage (KPI, Retards), Projets (Fiches projet,
   // Machines ORC), Réglages (Personnes et accès, Calendrier de production, Nouveautés). Cash in et Turbines sont des pages du site.
-  const GROUP_OF={fiche:"fiche",hebdo:"fiche",livrables:"fiche",derives:"derives",serie:"orc",orc:"orc",retards:"retards",retardsKpi:"retards",personnes:"reglages",acces:"site",vacances:"site",production:"site",nouveautes:"site"}; // v320 : Nouveautés et version dans « Réglages du site »
+  const GROUP_OF={fiche:"fiche",hebdo:"fiche",livrables:"fiche",derives:"derives",serie:"orc",orc:"orc",retards:"retards",retardsKpi:"retards",personnes:"reglages",acces:"site",vacances:"site",production:"site",nouveautes:"site",retours:"site"}; // v320 : Nouveautés et version dans « Réglages du site »
   const superAdmin=isSuperAdmin(),owner=canCash(),me=isOwner(),kpi=me||!!kpiOk,cal=superAdmin||!!calOk; // v305 : KPI (Pilotage) et calendrier de production ouverts par la page Accès // v224 (demandé : « garder l'accès KPI uniquement pour moi comme Personnes et site ») : me = propriétaire seul → KPI, Personnes et site // v210 : « owner » = accès au Cash in (propriétaire ou admin) // v185 : superAdmin = propriétaire ou admin ; owner = propriétaire (Cash in) // v143 : seul le super admin voit l'onglet « Réglages » (changer le site) ; un admin n'a que les onglets d'usage
   // v158 : menu groupé (rail latéral) ; chaque entrée sait où aller. Cash in et Réglages : super admin seulement.
   const [palOpen,setPalOpen]=useState(false),phone=useIsPhone();
@@ -380,7 +381,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     reglages:[["personnes","Personnes"],...(onAccess?[["acc:roles","Rôles"],["acc:acces","Accès par page"]]:[])],
     // v339 (demandé : « supprimer l'onglet Calendrier de production ; la fermeture de l'atelier doit être dans les Réglages ») : les jours sans
     // production se règlent depuis le Calendrier (clic sur un jour) ; les fermetures passent dans Réglages (admins = cet onglet seulement)
-    site:[...(me?[["nouveautes","Nouveautés"]]:[]),...(cal?[["vacances","Fermetures de l'atelier"]]:[]),...(me?[["acces","Version et usage du site"]]:[])],
+    site:[...(me?[["nouveautes","Nouveautés"],["retours","Retours"]]:[]),...(cal?[["vacances","Fermetures de l'atelier"]]:[]),...(me?[["acces","Version et usage du site"]]:[])],
   };
   const group=GROUP_OF[tab]||"derives";
   useEffect(()=>{const old={orc:"serie",imports:"derives",sante:"fiche",suivi:"serie",statut:"serie",cash:"derives",turbines:"derives"}[tab];if(old){setTab(old);return;}if(!kpi&&(GROUP_OF[tab]||"derives")==="derives"){setTab("fiche");return;}if((!me&&(GROUP_OF[tab]==="reglages"||GROUP_OF[tab]==="site"))||(!cal&&GROUP_OF[tab]==="calendrier")||(!owner&&GROUP_OF[tab]==="cash"))setTab(me?"derives":"fiche");},[superAdmin,owner,me,tab]); // eslint-disable-line react-hooks/exhaustive-deps -- GROUP_OF est fixe, setTab vient du parent ; v212 : anciens onglets mémorisés → leur nouvelle place // un admin qui arrive sur un onglet Réglages (ancien état mémorisé) est ramené aux KPI
@@ -873,6 +874,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
       </div>}
     </>}
     {me&&tab==="acces"&&<div style={{marginTop:12}}><DigestPanel/><div style={{height:12}}/><UsagePanel/></div>}{/* v444 : usage du site */}
+    {me&&tab==="retours"&&<RetoursPanel/>}{/* v557 : retours envoyés par l'ampoule */}
     {me&&tab==="nouveautes"&&<><TutoVideoSettings profiles={profiles} saveProfiles={saveProfiles}/><ReleaseManager isBeta={!!isBeta} selection={releaseSelection} releases={releases||[]} onSaveSelection={saveReleaseSelection} onPublish={publishRelease} authorName={authorName}/></>}
     {/* v212 : l'onglet Imports est supprimé ; le repère « Planning initial » (ancrer de nouveaux PJ dans l'initial, base des dérives) est en tête des KPI › Synthèse */}
     {superAdmin&&tab==="derives"&&kpiTab==="synthese"&&<div style={{marginBottom:0}}>

@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v557",
+    date: "2026-11-24",
+    title: "V557 : Ampoule de retour sur chaque page",
+    items: [
+      { t: "Site", d: "Approchez la souris du coin en bas à droite : une petite ampoule permet d'envoyer un retour sur la page (ça ne va pas, bug ou idée)." },
+    ],
+  },
+  {
     id: "2026-11-v556",
     date: "2026-11-24",
     title: "V556 : Icône d'onglet : la flamme s'anime, chiffre bleu ciel cerné de noir",

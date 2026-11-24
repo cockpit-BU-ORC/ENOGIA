@@ -4763,3 +4763,14 @@ Demandé : « chiffre cerné C mais tu as une idée de la couleur pour que ça r
 - `favicon.js` : chiffre bleu ciel `#48CAE4` (couleur Montage élec ; pas d'or, demandé) cerné de noir, en bas à droite ; quand le nombre augmente, animation de 1,1 s image par image (toutes les 40 ms) : la flamme vacille ~0,7 s (rotation, étirement), puis le chiffre apparaît en rebondissant. Une seule fois, immobile ensuite ; aucune animation si « réduire les animations ».
 - Aucune clé `localStorage`.
 - Fichiers : src/favicon.js.
+
+## V557 — Ampoule de retour sur chaque page
+
+Demandé : « un petit emoji ampoule en overlay sur chaque page pour faire un retour (ça va pas, bug, je souhaite améliorer) » ; maquette `maquettes-design/v557-ampoule-retour.html`, variante C (« dans le coin »), en couleur sans or.
+
+- `FeedbackBulb.js` : ampoule jaune (verre `BULB_GLASS`, culot `T.ink700`) fixée en bas à droite, invisible tant que la souris n'est pas dans le coin (160 × 130 px, écoute `mousemove` passive : rien ne bloque les clics de la page) ; visible au clavier (focus) et, au doigt, toujours là à 50 %. Fenêtre « Un retour sur cette page » : Ça ne va pas / Bug / Idée + une phrase ; envoyé avec la page (vue et titre h1), le poste, la personne, l'heure et le type d'écran.
+- Données : nouveau document `planning/retours` (`RETOURS_DOC_REF`, `useRetours`), règle Firestore : écriture par tout compte connecté — **à déployer** (`firestore.rules`).
+- `RetoursPanel.js` : Manager › Réglages › **Retours** (propriétaire) — filtres À traiter / Traités / Tous, bouton « Traité » avec « Annuler ». Cloche du propriétaire : « N retours sur les pages à lire ».
+- Galerie : page « Retours (ampoule) ».
+- Aucune clé `localStorage`.
+- Fichiers : src/components/FeedbackBulb.js, src/components/RetoursPanel.js, src/App.js, src/appDocs.js, src/useAppData.js, src/components/ManagerPanel.js, src/styles.css, src/demo/demoPages.js, firestore.rules.

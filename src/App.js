@@ -58,7 +58,8 @@ import { listenChangeLog } from "./changeLog";
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
 import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, MANAGER_EMAILS_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
-import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, logUsage } from "./useAppData";
+import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useRetours, logUsage } from "./useAppData";
+import FeedbackBulb from "./components/FeedbackBulb"; // v557 : ampoule de retour (jaune, dans le coin)
 import { frozenRows } from "./prodAtelierSafe"; // v544
 import { cotechAlerts } from "./cotech"; // v542
 import { setRaiDoc, raiGate } from "./raiStatus"; // v398 : RAI = feu vert du départ
@@ -88,7 +89,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-24-v556-flamme-animee";
+const APP_BUILD_VERSION = "2026-11-24-v557-ampoule-retour";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1087,6 +1088,11 @@ export default function App(){
   const openSav=(sub,pj)=>{setSavSub(sub||"tickets");setSavFocus(pj||null);setCalSel(null);setView("sav");};
   // v542 : CoTech — mes actions qui clochent (en retard, sans date, pas à jour depuis 10 j ; toutes les ouvertes 3 jours avant la séance), sujets à valider
   const [cotechDoc]=useCotech(!!currentUser);
+  // v557 : retours sur les pages (ampoule) ; le propriétaire lit la liste (cloche, Manager › Réglages › Retours)
+  const [retoursDoc,saveRetour]=useRetours(!!currentUser&&isOwner);
+  const retoursOpen=useMemo(()=>Object.values((retoursDoc&&retoursDoc.items)||{}).filter(r=>r&&r.id&&!r.done).sort((a,b)=>String(b.at).localeCompare(String(a.at))),[retoursDoc]);
+  const sendRetour=useCallback(r=>{const em=String((currentUser&&currentUser.email)||"").toLowerCase(),at=new Date().toISOString();
+    return saveRetour({...r,id:"r_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),by:em,byName:authorName,role:(profileOf(profiles,em)||{}).role||"",at,done:false});},[saveRetour,currentUser,authorName,profiles]);
   const cotechAl=useMemo(()=>{const pr=profileOf(profiles,(currentUser&&currentUser.email)||"")||{};return currentUser&&cotechDoc?cotechAlerts(cotechDoc,currentUser.email,new Date().toLocaleDateString("sv-SE"),isOwner||pr.cotech==="v"):null;},[cotechDoc,currentUser,profiles,isOwner]);
   const cotechN=cotechAl?cotechAl.actions.length+cotechAl.toValidate.length:0;
   const inboxActions=useMemo(()=>{
@@ -1107,6 +1113,7 @@ export default function App(){
       if(lateN.length)out.push({id:"turb",n:lateN.length,tone:"warn",title:lateN.length+" besoin"+(lateN.length>1?"s":"")+" turbine en retard",detail:"La turbine sera disponible après la date du besoin.",items:lateN.filter(n=>n.pj).map(n=>({pj:n.pj,text:"besoin le "+fr(n.date)})),cta:{label:"Ouvrir Turbines › Besoins",onClick:()=>{setTurbTab("orc");setView("turbines");}}});}catch(e){console.warn(e);}}
     // v441 : demandes dont l'échéance est dépassée (relance)
     if(cotechAl&&cotechAl.actions.length)out.push({id:"cotech",n:cotechAl.actions.length,tone:"warn",title:cotechAl.actions.length+" action"+(cotechAl.actions.length>1?"s":"")+" CoTech à mettre à jour",detail:cotechAl.beforeSession?"La séance N°"+cotechAl.beforeSession.n+" approche : mettez à jour statut, date et commentaire.":"En retard, sans date ou pas mise à jour depuis 10 jours.",items:cotechAl.actions.map(a=>({text:a.ref+" · "+a.t+(a.due?" · pour le "+fr(a.due):" · sans date")})),cta:{label:"Ouvrir la CoTech",onClick:()=>setView("cotech")}});
+    if(isOwner&&retoursOpen.length)out.push({id:"retours",n:retoursOpen.length,tone:"warn",title:retoursOpen.length+" retour"+(retoursOpen.length>1?"s":"")+" sur les pages à lire",detail:"Envoyés avec l'ampoule en bas à droite des pages.",items:retoursOpen.slice(0,6).map(r=>({text:({ko:"Ça ne va pas",bug:"Bug",idee:"Idée"}[r.type]||"Retour")+" · "+(r.pageT||r.page||"")+" · "+r.t})),cta:{label:"Lire les retours",onClick:()=>{setManagerTab("retours");setView("manager");}}}); // v557
     if(cotechAl&&cotechAl.toValidate.length)out.push({id:"cotechval",n:cotechAl.toValidate.length,tone:"warn",title:cotechAl.toValidate.length+" sujet"+(cotechAl.toValidate.length>1?"s":"")+" CoTech à valider",detail:"Valider, prioriser et placer sur une séance.",items:cotechAl.toValidate.map(t=>({text:t.t+" · "+t.byName})),cta:{label:"Ouvrir la CoTech",onClick:()=>setView("cotech")}});
     {const lateD=demInbox.filter(x=>x.due&&x.due<new Date().toLocaleDateString("sv-SE"));if(lateD.length)out.push({id:"demlate",n:lateD.length,tone:"warn",title:lateD.length+" demande"+(lateD.length>1?"s":"")+" en retard",detail:"L'échéance est dépassée : à faire, ou à refuser en donnant la raison.",items:lateD.map(x=>({pj:x.pj,text:x.text+" · pour le "+fr(x.due)})),cta:{label:"Ouvrir les demandes",onClick:()=>setView("demandes")}});}
     // v520 (« je devrais avoir des notifications pour me rappeler de prendre des photos à certaines étapes : arrivée machine, montage méca ou élec ») :
@@ -1119,7 +1126,7 @@ export default function App(){
           items.push({pj:r.pj,text:lab[st].label+" : "+p.done+" / "+p.expected+" photos · manque "+miss.slice(0,2).join(", ")+(miss.length>2?"…":""),yes:{label:"Photos",title:"Prendre les photos de "+r.pj,onClick:()=>openRai(r.pj,"photos")}});}});});
       if(items.length)out.push({id:"photos",n:items.length,tone:"warn",title:items.length+" étape"+(items.length>1?"s":"")+" sans toutes ses photos",detail:"À l'arrivée de la machine et à chaque passage d'étape (méca, élec, tests, packaging) : la trace de l'avancement, reprise dans la RAI.",items});}
     return out;
-  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox,machinesDoc,myPjSet,profiles,cotechAl]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox,machinesDoc,myPjSet,profiles,cotechAl,retoursOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const NAV_TREE=[
     {g:"",items:[{id:"home",l:"Accueil",icon:"home",on:view==="home",go:()=>setView("home")}]}, // v417 : l'accueil hors des rubriques
     {g:"Opérations",items:[
@@ -1449,6 +1456,7 @@ export default function App(){
       pinOk={pinOk} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation}
       addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName} savePjMetaOverride={savePjMetaOverride} canEditMeta={canEditMeta}/></React.Suspense>}
       </React.Suspense></ArrangeCtx.Provider></main>
+      {currentUser&&<FeedbackBulb view={view} onSend={sendRetour}/>}
       </AdvanceCtx.Provider></ProdDocCtx.Provider></PjDialogCtx.Provider>
     </div>
   </div></ChangeMarksContext.Provider></MentionCtx.Provider>);

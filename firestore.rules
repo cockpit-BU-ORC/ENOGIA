@@ -71,6 +71,8 @@ service cloud.firestore {
 
       // v544 : page Production atelier (kit) — propriétaire et adresses de sa liste « access » ; la liste elle-même : propriétaire seul
       allow write: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]) && request.resource.data.get('access', []) == resource.data.get('access', [])));
+      // v557 : retours sur les pages (ampoule) — tout compte ENOGIA en ajoute ; « traité » : propriétaire (contrôle dans la page)
+      allow write: if signedIn() && base(id) == 'retours';
       // v542 : CoTech — sujets proposés par les managers, actions mises à jour par leur porteur (contrôles dans la page)
       allow write: if signedIn() && base(id) == 'cotech';
       // v541 : objectifs de la semaine de l'atelier (chef d'atelier, propriétaire, admins)

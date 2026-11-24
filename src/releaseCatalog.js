@@ -1711,4 +1711,7 @@ export const RELEASE_CATALOG = [
   { v: "556", t: "Icône d'onglet : la flamme s'anime, chiffre bleu ciel cerné de noir", items: [
     ["Site", "Icône d'onglet : flamme animée à chaque nouvelle alerte, chiffre bleu ciel cerné de noir."],
   ] },
+  { v: "557", t: "Ampoule de retour sur chaque page", items: [
+    ["Site", "Ampoule de retour dans le coin de chaque page ; liste des retours dans Manager › Réglages › Retours et dans la cloche."],
+  ] },
 ];

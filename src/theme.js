@@ -146,6 +146,8 @@ export function buildPalette(themeId, dark){
 // xl  = grands chiffres                              xxl, hero = très grands chiffres
 // Toute nouvelle taille doit être prise dans cette liste (FZ.xs, FZ.sm…) plutôt qu'écrite en dur.
 // v140 : une seule grille. Rayons 4 / 8 / 12 / 16 (+ pastille 999) ; espacements en multiples de 4 (2 et 6 tolérés pour les micro-ajustements).
+// v557 : verre jaune de l'ampoule de retour (FeedbackBulb) — couleur d'illustration, sans texte posé dessus
+export const BULB_GLASS = "#FFE27A", BULB_EDGE = "#C99A06";
 export const R = { xs: 4, sm: 8, md: 12, lg: 12, pill: 999 }; // v286 (rayons B) : 4 · 8 · 12 · pilule (lg = md)
 export const SP = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24 };
 // Mélange de deux couleurs #RRGGBB (t = part de b) → couleur opaque (zébrage, survol : une teinte opaque reste lisible sous une colonne collante).
