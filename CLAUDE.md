@@ -127,12 +127,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V553** : pastille de l'icône d'onglet **en bas à droite**.
 - **V552** : pastille de l'icône d'onglet **blanche, nombre noir** (ex-rouge V551).
 - **V551** : CoTech — import Excel par **titres de colonnes** (`headerMap`), réimport qui corrige qui / quoi des actions du tableur, types **Quick win / Deep stuff** ; icône d'onglet **à pastille ronde** (Gmail).
 - **V550** : **planificateur enchaîné** (`chainPins` / `autoBench` / `normalizePlan` : seule l'arrivée est imposée, banc automatique sauf choix manuel) + **aperçu avant publication** (`PublishPreview`) ; CoTech importée depuis Excel (`cotechSheet.js`) ; nom du projet dans Configurations.
 - **V549** : **PowerPoint CdP** (page Point de la semaine redessinée, aperçu assorti) et **PDF CODIR** (synthèse par projet, une page par projet multi-ORC compris).
 - **V548** : fiche **« Tout le projet »** multi-ORC (titre du projet, onglet Machines, repère de la machine affichée en Fiche projet).
-- **V547** : **Passeport › Configurations** (`passportConfigs.js`, `PassportConfigs`) — tous les PJ, colonnes par famille, écarts à la gamme, répartition, export Excel.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

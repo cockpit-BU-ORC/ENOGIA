@@ -6,7 +6,8 @@
 let base = null, loading = null, last = -1, timer = null;
 // v551 (« pas belle du tout, la mettre comme Gmail, l'icône de base plus grand ») : logo en grand, pastille ronde rouge en haut à
 // droite, nombre blanc, (v552 : « pas en rouge mais plutôt blanc noir » : pastille blanche, nombre noir) cerclée de la couleur du fond pour la détacher du logo ; k = respiration quand le nombre augmente.
-const badge = (n, k = 1) => { const t = n > 99 ? "99+" : String(n), r = 150 * k, cx = 512 - 150, cy = 150, fs = (t.length > 2 ? 150 : t.length > 1 ? 190 : 230) * k;
+const badge = (n, k = 1) => { const t = n > 99 ? "99+" : String(n), r = 150 * k, cx = 512 - 150, cy = 512 - 150, // v553 : en bas à droite
+  fs = (t.length > 2 ? 150 : t.length > 1 ? 190 : 230) * k;
   return '<circle cx="' + cx + '" cy="' + cy + '" r="' + Math.round(r + 22) + '" fill="#03131F"/><circle cx="' + cx + '" cy="' + cy + '" r="' + Math.round(r) + '" fill="#FFFFFF"/>'
     + '<text x="' + cx + '" y="' + cy + '" dy=".35em" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="' + Math.round(fs) + '" fill="#03131F">' + t + "</text>"; };
 // v545 : Chrome gardait favicon.ico (déclaré aussi) et ne relit pas une icône modifiée sur place ; on retire toutes les icônes d'onglet

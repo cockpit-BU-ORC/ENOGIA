@@ -1699,4 +1699,7 @@ export const RELEASE_CATALOG = [
   { v: "552", t: "Icône d'onglet : pastille blanche, nombre noir", items: [
     ["Site", "Pastille de l'icône d'onglet en blanc et noir."],
   ] },
+  { v: "553", t: "Icône d'onglet : pastille en bas à droite", items: [
+    ["Site", "Pastille de l'icône d'onglet en bas à droite."],
+  ] },
 ];

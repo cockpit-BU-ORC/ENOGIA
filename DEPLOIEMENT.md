@@ -4729,3 +4729,11 @@ Demandé : « je ne souhaite pas avoir la pastille en rouge mais plutôt blanc n
 - `favicon.js` : pastille blanche (#FFFFFF) cerclée du bleu nuit du fond, nombre bleu nuit très sombre (#03131F) ; même forme et même place qu'en V551.
 - Aucune clé `localStorage`.
 - Fichiers : src/favicon.js.
+
+## V553 — Icône d'onglet : pastille en bas à droite
+
+Demandé : « mettre la pastille du logo en bas à droite ».
+
+- `favicon.js` : centre de la pastille en bas à droite (362, 362 sur 512) ; couleurs de la V552 (blanche, nombre noir).
+- Aucune clé `localStorage`.
+- Fichiers : src/favicon.js.
