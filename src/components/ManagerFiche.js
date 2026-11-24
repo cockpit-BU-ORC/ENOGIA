@@ -13,17 +13,14 @@ import { isSuperAdmin } from "../roles";
 import { profileOf, pjsOfProfile } from "../profiles";
 import { CdpDialog } from "./CdpReport";
 import { CompCatalogDialog } from "./CompCatalog";
-import { MentionPicker, MentionTextarea } from "./MentionPicker";
-import { useMentions } from "../mentionContext";
-import { dueDefault } from "../demandes";
-import { typedMentions, mentionsOf, isOpenFor, countOpenFor, nameFromEmail, lc } from "../mentions";
+import { countOpenFor, nameFromEmail, lc } from "../mentions";
 import { CodirDialog } from "./CodirReport";
 import { CashLinksDialog } from "./CashLinks";
 import { MultiApplyDialog } from "./MultiApply";
-import { ITEM_STATUS, itemStatus, statusPatch, mitText, mitParts, COMP_STEPS, itemsOf, sortedItems, composantsOf, getDefaultComposants, paiementsOf, compPct, payPct, montantOf, fmtEur } from "../pjProgress";
+import { COMP_STEPS, composantsOf, getDefaultComposants, paiementsOf, compPct, payPct, montantOf, fmtEur } from "../pjProgress";
 import { FicheContratPanel, CertifTag } from "./FicheContrat";
-import { CommentMarks } from "./CommentMarks";
-import { Reactions } from "./Reactions";
+
+
 import { livrPrevueOf, contractDatesOf, contractPatch, siblingsOf, pjBase, ficheBase } from "../penalties";
 import { ProdDocCtx, TURB_CFGS, pjCfg, stockTiles, injInfo, maxBouches } from "../turbineNeeds";
 import { feuxOf, worstFeu, feuColor, feuText, feuLabel, NOTE_MAX } from "./Feux";
@@ -135,20 +132,6 @@ function Timeline({r,ini,kind}){
 // Getters : les couleurs suivent le thème (clair / sombre) à chaque rendu au lieu d'être figées à l'import.
 const FIELD={padding:"4px 8px",borderRadius:8,get border(){return "1px solid "+T.line;},get background(){return T.card;},get color(){return T.ink900;},fontSize:FZ.xs,get fontFamily(){return T.font;},minWidth:0};
 const BTN=(on)=>({...btn("pri","sm"),flexShrink:0,...(on?{}:{background:T.ink100,borderColor:T.ink100,color:T.ink500,cursor:"default"})}); // v286 : bouton commun
-function CommentComposer({onAdd,options,me,info,pj}){
-  const [text,setText]=useState("");const [priv,setPriv]=useState(false);const [busy,setBusy]=useState(false);const [due,setDue]=useState(dueDefault); // v440
-  const ok=text.trim().length>0&&!busy;
-  const tagged=typedMentions(text,options);
-  const submit=async()=>{if(!ok)return;setBusy(true);const done=await onAdd(text,priv,tagged.map(o=>o.email),tagged.length&&due?{to:tagged.map(o=>o.email),due}:null);setBusy(false);if(done){setText("");setDue(dueDefault());}};
-  return(<div style={{marginBottom:8,background:T.card,borderRadius:12,padding:8}}>
-    <MentionTextarea options={options} value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))submit();}} rows={2} placeholder="Écrire un commentaire… (utilisez les puces @ pour taguer un manager)" style={{...FIELD,width:"100%",resize:"vertical",boxSizing:"border-box"}}/>
-    <MentionPicker text={text} options={options} pjs={[pj]} due={due} onDue={setDue}/>
-    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:6,flexWrap:"wrap"}}>
-      <label style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:FZ.xs,color:priv?T.amber600:T.ink500,fontWeight:500,cursor:"pointer"}}><input type="checkbox" checked={priv} onChange={e=>setPriv(e.target.checked)}/>Privé (visible des seuls accès Manager)</label>
-      <button onClick={submit} disabled={!ok} style={BTN(ok)}>{busy?"Envoi…":"Publier"}</button>
-    </div>
-  </div>);
-}
 function DelayComposer({types,onAdd,onNewType}){
   const [type,setType]=useState((types&&types[0])||"");const [days,setDays]=useState("");const [note,setNote]=useState("");const [busy,setBusy]=useState(false);
   const [creating,setCreating]=useState(false);const [newType,setNewType]=useState(""); // v146.14 : créer une cause de retard sans quitter la fiche
@@ -379,102 +362,11 @@ function ContratSection({r,meta,onSave,onNote}){
 }
 
 
-// ── Actions de la semaine / Plans de mitigation : listes de puces, clôturables avec une date ───────────────────
-// Chaque puce se coche pour être clôturée (date du jour par défaut, modifiable). Les puces clôturées passent en bas,
-// barrées. Stockage : meta.actions / meta.mitigations (corrections de fiche, jamais écrasées par un import).
-const isoWeek=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/86400000+1)/7);};
 export const todayIso=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 // Date de saisie d'une puce (JJ/MM/AA, avec l'heure en infobulle). Les puces reprises de l'ancien texte libre (id « l0 », « l1 »…)
 // n'ont pas de vraie date de saisie : on n'affiche rien plutôt qu'une date approximative.
 export const enteredOn=x=>{if(!x||!x.createdAt||/^l\d+$/.test(x.id))return null;const d=new Date(x.createdAt);if(isNaN(d))return null;
   return{short:d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"2-digit"}),full:d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"})+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})};};
-// v146.19 — Chaque ligne est structurée : action = [action · état · date] ; mitigation = [risque · ce qu'on fait pour l'éviter · état · date].
-const ST_COLOR={get todo(){return T.ink500;},get doing(){return T.info500;},get blocked(){return T.red500;},get done(){return T.emerald600;}};
-const Lab=({label,children,grow=180})=><label style={{display:"flex",flexDirection:"column",gap:2,flex:"1 1 "+grow+"px",minWidth:0}}><span style={{fontSize:FZ.xs,fontWeight:500,color:T.ink500}}>{label}</span>{children}</label>;
-const StatusSelect=({value,onChange,label})=><select value={value} onChange={e=>onChange(e.target.value)} aria-label={label} style={{...FIELD,fontWeight:600,padding:"3px 6px",color:ST_COLOR[value],border:"1.5px solid "+ST_COLOR[value]}}>{ITEM_STATUS.map(([k,l])=><option key={k} value={k} style={{background:T.card,color:T.ink900}}>{l}</option>)}</select>;
-function ItemsSection({title,kind,meta,field,atKey,color,showWeek,onSave,onGroup}){
-  const mit=kind==="mitigations";
-  const src=itemsOf(meta,field);const key=JSON.stringify(src);
-  const [items,setItems]=useState(src);
-  const [a,setA]=useState(""),[b,setB]=useState(""),[nd,setNd]=useState(""),[ns,setNs]=useState("todo"); // a = action ou risque, b = mesure
-  useEffect(()=>{setItems(src);},[key]); // eslint-disable-line
-  const save=next=>{setItems(next);onSave({[field]:next,[atKey]:new Date().toISOString()});};
-  const patch=(id,f)=>{
-    save(items.map(x=>x.id===id?{...x,...f}:x));
-    // une ligne saisie sur plusieurs projets peut être clôturée / rouverte d'un coup sur les autres
-    const x=items.find(i=>i.id===id);
-    if(onGroup&&x&&x.groupId&&Array.isArray(x.groupPjs)&&x.groupPjs.length>1&&("done" in f))askConfirm({title:"Appliquer aussi aux autres projets ?",message:"Cette ligne a été saisie sur "+x.groupPjs.length+" projets ("+x.groupPjs.join(", ")+").",confirmLabel:"Appliquer aux "+x.groupPjs.length+" projets",cancelLabel:"Seulement celui-ci"}).then(ok=>{if(ok)onGroup(x,field,atKey,f);});
-  };
-  const canAdd=!!a.trim()&&(!mit||!!b.trim())&&!!nd;
-  const firstRef=useRef(null),dateRef=useRef(null);
-  const enter=e=>{if(e.key!=="Enter")return;e.preventDefault();if(canAdd)add();else if(a.trim()&&!nd&&dateRef.current)dateRef.current.focus();};
-  const add=()=>{
-    if(!canAdd)return;
-    const base={id:"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),createdAt:new Date().toISOString(),deadline:nd,...statusPatch(null,ns,todayIso())};
-    save([...items,mit?{...base,risk:a.trim(),measure:b.trim(),text:mitText(a,b)}:{...base,text:a.trim()}]);
-    setA("");setB("");setNd("");setNs("todo");
-    if(firstRef.current)firstRef.current.focus();
-  };
-  const at=meta[atKey]?new Date(meta[atKey]):null;
-  const open=items.filter(x=>!x.done).length,closed=items.length-open;
-  // v277 (audit apple-design : « Suivi trop long ») : les deux premières lignes ouvertes, le reste (dont les clôturées) derrière « Afficher tout »
-  const [all,setAll]=useState(false);
-  // v367 (demandé : « réduire les actions quand c'est clôturé ») : les lignes ouvertes en entier (deux, puis « Afficher tout ») ; les clôturées à part,
-  // repliées, une ligne compacte chacune (texte grisé, date de clôture, « Rouvrir »)
-  const [showClosed,setShowClosed]=useState(false);
-  const full=sortedItems(items),openL=full.filter(x=>!x.done),closedL=full.filter(x=>x.done),list=all?openL:openL.slice(0,2),hidden=openL.length-list.length;
-  const inp=(val,onCommit,ph,x)=><input defaultValue={val} key={x.id+"|"+val} placeholder={ph} onBlur={e=>{const t=e.target.value.trim();if(t&&t!==val)onCommit(t);else if(!t)e.target.value=val;}} style={{...FIELD,width:"100%",boxSizing:"border-box",fontWeight:x.done?400:600,color:x.done?T.ink300:T.ink900,textDecoration:x.done?"line-through":"none"}}/>;
-  const dateIn=(val,onCh,ex)=><input type="date" value={val||""} onChange={e=>onCh(e.target.value)} style={{...FIELD,colorScheme:T.mode==="dark"?"dark":"light",...ex}}/>;
-  return(<Section title={title} right={<span style={{fontSize:FZ.xs,color:T.ink300,whiteSpace:"normal",textAlign:"right"}}>{items.length?open+" ouverte"+(open>1?"s":"")+" · "+closed+" clôturée"+(closed>1?"s":""):"aucune"}{at?" · maj "+fmt(at)+(showWeek?" · S"+isoWeek(at):""):""}</span>}>
-    {list.map(x=>{
-      const st=itemStatus(x),p=mit?mitParts(x):null,late=!x.done&&!!x.deadline&&x.deadline<todayIso(),none=!x.done&&!x.deadline;
-      return(<div key={x.id} style={{display:"flex",flexDirection:"column",gap:5,padding:"6px 8px",borderRadius:8,background:x.done?"transparent":color+"12",borderLeft:"3px solid "+(x.done?T.line:color),marginBottom:4}}>
-        <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-          {mit?<>
-            <Lab label="Risque">{inp(p.risk,t=>patch(x.id,{risk:t,text:mitText(t,p.measure)}),"Quel risque ?",x)}</Lab>
-            <Lab label="Ce qu'on fait pour l'éviter">{inp(p.measure,t=>patch(x.id,{measure:t,text:mitText(p.risk,t)}),"Mesure, responsable…",x)}</Lab>
-          </>:<Lab label="Action" grow={260}>{inp(x.text,t=>patch(x.id,{text:t}),"Qui fait quoi ?",x)}</Lab>}
-        </div>
-        <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"4px 12px"}}>
-          <label style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:FZ.xs,fontWeight:500,color:T.ink500}}>État<StatusSelect value={st} label={"État : "+(mit?p.risk:x.text)} onChange={v=>patch(x.id,statusPatch(x,v,todayIso()))}/></label>
-          <label style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:FZ.xs,fontWeight:500,color:late||none?T.red600:T.ink500}} title={none?"Pas d'échéance : à renseigner":late?"Échéance dépassée":"Échéance"}>{late?"En retard · ":"Date"}{dateIn(x.deadline,v=>v&&patch(x.id,{deadline:v}),{width:128,border:"1px solid "+(late||none?T.red500:T.line)})}</label>
-          {x.done&&<label style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:FZ.xs,fontWeight:500,color:T.emerald600}}>clôturée le{dateIn(x.doneAt,v=>v&&patch(x.id,{doneAt:v}),{width:128,fontWeight:600})}</label>}
-          {x.groupId&&Array.isArray(x.groupPjs)&&x.groupPjs.length>1&&<span title={"Saisie commune à "+x.groupPjs.join(", ")} style={{fontSize:FZ.xs,fontWeight:500,color:T.ink500,border:"1px solid "+T.line,borderRadius:999,padding:"0 7px",whiteSpace:"nowrap"}}>× {x.groupPjs.length} PJ</span>}
-          {enteredOn(x)&&<i title={"Saisie le "+enteredOn(x).full} style={{fontSize:FZ.xs,fontStyle:"italic",fontWeight:400,color:T.ink500,whiteSpace:"nowrap"}}>saisie {enteredOn(x).short}</i>}
-          <span style={{marginLeft:"auto"}}><TrashBtn title="Supprimer cette ligne" onClick={async()=>{if(await askConfirm({title:"Supprimer cette ligne ?",message:"« "+String((mit?x.risk:x.text)||"").slice(0,80)+" » disparaît de la fiche.",confirmLabel:"Supprimer la ligne",danger:true}))save(items.filter(i=>i.id!==x.id));}}/></span>
-        </div>
-      </div>);
-    })}
-    {(hidden>0||(all&&openL.length>2))&&<button type="button" onClick={()=>setAll(v=>!v)} aria-expanded={all} style={{border:"none",background:"transparent",padding:"2px 0",minHeight:24,color:T.ink700,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font,textDecoration:"underline",textUnderlineOffset:2,marginBottom:4}}>{all?"Réduire":"Afficher les "+hidden+" autre"+(hidden>1?"s":"")+" ouverte"+(hidden>1?"s":"")}</button>}
-    {closedL.length>0&&<div style={{marginBottom:4,borderTop:openL.length?"1px solid "+T.line:"none",paddingTop:openL.length?4:0}}>
-      <button type="button" onClick={()=>setShowClosed(v=>!v)} aria-expanded={showClosed} style={{display:"inline-flex",alignItems:"center",gap:6,border:"none",background:"transparent",padding:"2px 0",minHeight:28,color:T.ink500,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font}}>
-        <span aria-hidden="true" style={{display:"inline-flex",transform:showClosed?"none":"rotate(-90deg)",transition:"transform var(--e-dur-menu) ease"}}><NavIcon name="chevronDown" size={12}/></span>Clôturée{closedL.length>1?"s":""} ({closedL.length})</button>
-      {showClosed&&closedL.map(x=>{const p=mit?mitParts(x):null,txt=mit?(p.risk+(p.measure?" — "+p.measure:"")):x.text;
-        return <div key={x.id} className="enogia-cl-in" style={{display:"grid",gridTemplateColumns:"14px minmax(0,1fr) auto auto",gap:8,alignItems:"center",minHeight:30,padding:"2px 4px 2px 6px",borderRadius:8}}>
-          <span aria-hidden="true" style={{color:T.emerald600,fontSize:12,fontWeight:600}}>✓</span>
-          <span title={txt} style={{fontSize:FZ.xs,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{txt}</span>
-          <span style={{fontSize:12,color:T.ink500,whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}>{x.doneAt?"le "+fmt(new Date(x.doneAt+(String(x.doneAt).length<=10?"T12:00:00":""))):""}</span>
-          <button type="button" onClick={()=>patch(x.id,statusPatch(x,"todo",todayIso()))} aria-label={"Rouvrir : "+txt} style={{border:"none",background:"transparent",padding:"0 4px",minHeight:28,color:T.accentInk||T.ink700,fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:T.font}}>Rouvrir</button>
-        </div>;})}
-    </div>}
-    <div style={{display:"flex",flexDirection:"column",gap:6,marginTop:items.length?6:0,padding:"8px 10px",border:"1px dashed "+T.line,borderRadius:8}}>
-      <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-        {mit?<>
-          <Lab label="Risque"><input ref={firstRef} value={a} onChange={e=>setA(e.target.value)} onKeyDown={enter} placeholder="Quel risque ?" style={FIELD}/></Lab>
-          <Lab label="Ce qu'on fait pour l'éviter"><input value={b} onChange={e=>setB(e.target.value)} onKeyDown={enter} placeholder="Mesure, responsable…" style={FIELD}/></Lab>
-        </>:<Lab label="Action" grow={260}><input ref={firstRef} value={a} onChange={e=>setA(e.target.value)} onKeyDown={enter} placeholder="Qui fait quoi ?" style={FIELD}/></Lab>}
-      </div>
-      <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"4px 12px"}}>
-        <label style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:FZ.xs,fontWeight:500,color:T.ink500}}>État<StatusSelect value={ns} onChange={setNs} label="État de la nouvelle ligne"/></label>
-        <label style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:FZ.xs,fontWeight:500,color:T.ink500}}>Date<input ref={dateRef} type="date" value={nd||""} onChange={e=>setNd(e.target.value)} onKeyDown={enter} aria-label="Échéance de la nouvelle ligne" style={{...FIELD,colorScheme:T.mode==="dark"?"dark":"light",width:128,border:"1px solid "+(a.trim()&&!nd?T.red500:T.line)}}/></label>
-        <span style={{fontSize:FZ.xs,color:T.ink500}}>Entrée pour ajouter</span>
-        <button onClick={add} disabled={!canAdd} title={!canAdd?(mit?"Renseignez le risque, la mesure et la date":"Renseignez l'action et la date"):undefined} style={{...BTN(canAdd),marginLeft:"auto"}}>Ajouter</button>
-      </div>
-    </div>
-  </Section>);
-}
-const ActionsSection=({meta,onSave,onGroup})=><ItemsSection kind="actions" onGroup={onGroup} title="Actions de la semaine" meta={meta} field="actions" atKey="semAt" color={T.accent} showWeek onSave={onSave}/>;
-const MitigationSection=({meta,onSave,onGroup})=><ItemsSection kind="mitigations" onGroup={onGroup} title="Plans de mitigation" meta={meta} field="mitigations" atKey="mitAt" color={T.red500} onSave={onSave}/>;
 
 // ── Depuis la dernière mise à jour : ce qui a bougé pour ce PJ entre les deux dernières versions du planning ──
 function LastChange({entry,pj}){
@@ -771,7 +663,8 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
   const setZone=z=>setZone0({week:"suivi",planning:"projet",finance:"projet",machine:"projet"}[z]||z); // v532 : 3 onglets (Synthèse, Historique, Projet)
   const [weekOpen,setWeekOpen]=useState(false); // v532 : fenêtre de la semaine ; v534 : true ou la partie à ouvrir (« actions », « risques »)
   const [projView,setProjView]=useState(true); // v534 : multi-ORC, la fiche s'ouvre sur le projet entier
-  const [editBlk,setEditBlk]=useState(null); // v534 : onglet Fiche projet en lecture, « Modifier » ouvre le bloc
+  const [editBlk,setEditBlk]=useState(null);
+  const [delayForm,setDelayForm]=useState(false); // v535 : « Déclarer un retard » ouvre le formulaire // v534 : onglet Fiche projet en lecture, « Modifier » ouvre le bloc
   const [search,setSearch]=useState("");
   // v164 : colonne de gauche redimensionnable (glisser la poignée) et réductible en mini-liste (n° de PJ + état), mémorisées sur ce poste
   const [listW,setListW]=useState(()=>{try{const v=parseInt(localStorage.getItem("enogia_mlist_w"),10);return v>=220&&v<=640?v:340;}catch(e){return 340;}});
@@ -796,12 +689,8 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
   const toggleFold=k=>setFolded(f=>{const n=new Set(f);if(n.has(k))n.delete(k);else n.add(k);return n;});
   const [selPj,setSelPj]=useState((data.find(x=>x.etat!=="SLOT_LIBRE"&&x.etat!=="SHIPPED")||data.find(x=>x.etat!=="SLOT_LIBRE")||data[0]||{}).pj||null);
   useEffect(()=>{setChefEdit(false);},[selPj]); // eslint-disable-line
-  const [showPrivate,setShowPrivate]=useState(false),[onlyMine,setOnlyMine]=useState(false); // v151 : les commentaires privés sont masqués à l'ouverture d'un PJ, affichés sur demande
   const [multiOpen,setMultiOpen]=useState(false); // v146.18 : saisie sur plusieurs projets
   const [cdpOpen,setCdpOpen]=useState(false),[codirOpen,setCodirOpen]=useState(false); // v146.14 : rapports générés depuis la fiche projet (CODIR : super admin seulement)
-  // v138 : le fil de commentaires est replié par défaut (une ligne : dernier message) ; le choix est gardé sur ce poste
-  const [threadOpen,setThreadOpen]=useState(()=>{try{return localStorage.getItem("enogia_ficheThread")==="1";}catch(e){return false;}});
-  const toggleThread=()=>setThreadOpen(v=>{const n=!v;try{localStorage.setItem("enogia_ficheThread",n?"1":"0");}catch(e){}return n;});
   // v134 : ouverture d'un PJ demandée depuis le Point hebdo
   useEffect(()=>{if(openPj)setSelPj(openPj);},[openPj,openNonce]); // eslint-disable-line
   const pendingNotes=useRef({});   // dernières notes envoyées (évite d'écraser une note par une autre si deux sauvegardes se suivent)
@@ -847,22 +736,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
     return()=>clearTimeout(t);
   },[selPj,groupBy,clusterOn]); // eslint-disable-line
   const meta=r?getPjMeta(r.pj,r):null;
-  // v146.18 : applique la clôture / réouverture d'une ligne commune aux autres projets du même envoi (même groupId)
-  const groupPatch=(x,field,atKey,f)=>{
-    if(!savePjMetaMulti)return;
-    const patches={},now=new Date().toISOString();
-    x.groupPjs.filter(pj=>pj!==(r&&r.pj)).forEach(pj=>{
-      const row=data.find(d=>d.pj===pj);if(!row)return;
-      const list=itemsOf(getPjMeta(pj,row),field);
-      if(list.some(i=>i.groupId===x.groupId))patches[pj]={[field]:list.map(i=>i.groupId===x.groupId?{...i,...f}:i),[atKey]:now};
-    });
-    savePjMetaMulti(patches);
-  };
   const ini=r?initialByPj[r.pj]:null;
-  const pjComments=useMemo(()=>{
-    if(!r)return[];
-    return (comments?.[r.pj]||[]).map((c,i)=>({...c,_idx:i})).sort((a,b)=>new Date(b.date)-new Date(a.date));
-  },[comments,r]);
   const pjDelays=useMemo(()=>{
     if(!r)return[];
     return [...(delays?.[r.pj]||[])].sort((a,b)=>new Date(b.date)-new Date(a.date));
@@ -872,9 +746,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
     const m={};pjDelays.forEach(d=>{m[d.type]=(m[d.type]||0)+(d.days||0);});
     return Object.entries(m).sort((a,b)=>b[1]-a[1]);
   },[pjDelays]);
-  const nPrivate=pjComments.filter(c=>c.private).length;
   const me=lc(currentUserEmail);
-  const mentionOpts=useMentions().options; // v153 : tous les comptes déjà connectés au site (App)
   // v150 : liste générale des composants (gérée par les admins) et PJ en cours dont la liste est à compléter
   const compList=getDefaultComposants();
   const compTodo=useMemo(()=>{const act=data.filter(x=>x.etat!=="SHIPPED"&&x.etat!=="SLOT_LIBRE");const miss=act.filter(x=>{const l=composantsOf(getPjMeta(x.pj,x));return Array.isArray(getPjMeta(x.pj,x).composants)&&compList.some(c=>!l.some(y=>y.label.toLowerCase()===c.toLowerCase()));});return{total:act.length,missing:miss.length};},[data,compList]); // eslint-disable-line
@@ -889,12 +761,6 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
     const n=Object.keys(patches).length;if(!n)return 0;
     return (await savePjMetaMulti(patches))?n:false;
   };
-  const nameOf=e=>{const o=mentionOpts.find(x=>x.email===lc(e));return o?o.name:nameFromEmail(e);};
-  const nMine=countOpenFor(pjComments,me);
-  const publicComments=pjComments.filter(c=>!c.private);
-  const shownComments=onlyMine?pjComments.filter(c=>mentionsOf(c).includes(me)):showPrivate?pjComments:publicComments;
-  // v151 : chaque PJ s'ouvre avec les privés masqués
-  useEffect(()=>{setShowPrivate(false);setOnlyMine(false);},[selPj]);
 
   // Chiffres clés calculés à partir des jalons
   const kpi=useMemo(()=>{
@@ -1070,26 +936,15 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
             Grille fixe : un bloc qui grandit ne fait plus changer les autres de colonne. */}
         {zone==="point"&&proj&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} livrables={livDoc} proj={proj} canEdit={!!savePjMetaOverride} onFill={f=>setWeekOpen(f||true)} onPick={pj=>{setProjView(false);if(pj!==r.pj)pick(pj);}}/>}
         {zone==="suivi"&&<FicheHistory r={r} meta={meta} kpi={kpi} livrables={livDoc}/>}
-        {zone==="suivi"&&<section data-fiche-zone="week" aria-labelledby="fiche-week-h" className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.25fr) minmax(300px,1fr)",gap:D.mode==="compact"?8:12,alignItems:"start"}}>
+        {zone==="suivi"&&<section data-fiche-zone="week" aria-labelledby="fiche-week-h" className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:D.mode==="compact"?8:12,alignItems:"start"}}>
         <h2 id="fiche-week-h" className="enogia-sr">Actions, risques et retards</h2>
-        <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>
-          {savePjMetaOverride&&<Blk>
-        {/* ── Actions de la semaine ── */}
-        {savePjMetaOverride&&<ActionsSection meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onGroup={groupPatch}/>}
-
-          </Blk>}
-          {savePjMetaOverride&&<Blk>
-        {/* ── Plans de mitigation ── */}
-        {savePjMetaOverride&&<MitigationSection meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onGroup={groupPatch}/>}
-
-          </Blk>}
-        </div>
         <div style={{display:"flex",flexDirection:"column",gap:D.mode==="compact"?8:12,minWidth:0}}>
           {savePjMetaOverride&&<Blk>
         {/* ── Retards ── */}
             <Section title={"Retards"+(pjDelays.length?" ("+pjDelays.length+")":"")} right={totalDelayDays>0&&<span style={{fontSize:FZ.xs,fontWeight:500,color:T.red500,background:T.red100,borderRadius:8,padding:"2px 8px"}}>{totalDelayDays} j</span>}>
             <Section>
-              {addDelayAllocationMulti&&<DelayComposer key={r.pj} types={delayTypes} onNewType={setDelayTypes} onAdd={(t,d,n)=>addDelayAllocationMulti([r.pj],t,d,n,authorName)}/>}
+              {addDelayAllocationMulti&&!delayForm&&<button type="button" onClick={()=>setDelayForm(true)} style={{...btn("sec","sm"),alignSelf:"flex-start",marginBottom:8}}>＋ Déclarer un retard</button>}
+              {addDelayAllocationMulti&&delayForm&&<DelayComposer key={r.pj} types={delayTypes} onNewType={setDelayTypes} onAdd={(t,d,n)=>{setDelayForm(false);return addDelayAllocationMulti([r.pj],t,d,n,authorName);}}/>}
               {pjDelays.length===0?<div style={{color:T.ink300,fontSize:FZ.sm}}>Aucune cause de retard enregistrée</div>:<>
                 <div style={{marginBottom:6}}>
                   <PieBlock size={64} unit="j" sub="de retard" data={byType.map(([type,days])=>{const dc=getDelayColors();const ix=(delayTypes||[]).indexOf(type);return{name:type,value:days,color:dc[(ix<0?(delayTypes||[]).length:ix)%dc.length]};})}/>
@@ -1110,31 +965,6 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
             </Section>
             </Section>
 
-          </Blk>}
-          {savePjMetaOverride&&<Blk>
-                    <Section title="Fil de commentaires" right={<span style={{display:"inline-flex",alignItems:"center",gap:8}}><button className="e-btn e-btn-sec" type="button" onClick={toggleThread} aria-expanded={threadOpen} style={{...btn("sec","sm")}}>{threadOpen?"Replier":"Ouvrir"}</button><span style={{fontSize:FZ.xs,color:T.ink500}}>{(showPrivate?pjComments:publicComments).length} message{(showPrivate?pjComments:publicComments).length>1?"s":""}</span>{mentionOpts.length>0&&me&&pjComments.some(c=>mentionsOf(c).includes(me))&&<button onClick={()=>setOnlyMine(v=>!v)} style={{...chipStyle(onlyMine),...(nMine>0&&!onlyMine?{borderColor:T.violet500,color:T.violet600}:{})}}>@ Pour moi{nMine>0?" ("+nMine+" à traiter)":""}</button>}{nPrivate>0&&<button onClick={()=>setShowPrivate(v=>!v)} aria-pressed={showPrivate} title={showPrivate?"Masquer les commentaires privés":"Afficher les commentaires privés (BU ORC uniquement)"} style={chipStyle(showPrivate)}>{showPrivate?"Masquer les privés":"Afficher les privés ("+nPrivate+")"}</button>}<span style={{fontSize:FZ.xs,color:T.ink300,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>{threadOpen?"Discussion entre managers, propre à ce projet":((showPrivate?pjComments:publicComments).length?(()=>{const c=publicComments[0]||pjComments[0];const t=(c.private?"(privé) ":"")+c.author+" : "+String(c.text||"").replace(/\s+/g," ");return t.length>90?t.slice(0,89)+"…":t;})():"Aucun message pour l'instant")}</span></span>}>
-              {threadOpen&&<>
-              <div style={{fontSize:FZ.xs,color:T.ink500,marginBottom:2,lineHeight:1.45}}>Écrivez ici pour échanger avec les autres managers : chaque message est daté et signé ; taguez un manager (@) pour qu'il suive une demande précise. <b>Ces messages ne font pas partie de la synthèse ci-dessus</b> ; seuls les derniers messages non privés peuvent être joints au CODIR.</div>
-              {addComment&&<CommentComposer key={r.pj} pj={r.pj} options={mentionOpts} me={me} info={{pj:r.pj,projet:getPjMeta(r.pj,r).nomProjet,author:authorName||"Manager"}} onAdd={(t,pv,mn,ask)=>addComment(r.pj,authorName||"Manager",t,null,pv,mn,ask)}/>}
-              {shownComments.length===0?<div style={{color:T.ink300,fontSize:FZ.sm}}>{onlyMine?"Aucun message ne vous cite.":nPrivate>0&&!showPrivate?"Aucun message public — "+nPrivate+" privé"+(nPrivate>1?"s":"")+" masqué"+(nPrivate>1?"s":"")+".":"Aucun message pour l'instant."}</div>:
-                <div style={{display:"flex",flexDirection:"column",gap:4,maxHeight:230,overflowY:"auto"}}>
-                  {shownComments.map(c=>{
-                    const others=c.groupPjs?c.groupPjs.filter(p=>p!==r.pj):[];
-                    const mine=isOpenFor(c,me),mn=mentionsOf(c);
-                    return(<div key={c._idx} style={{background:c.private?T.amber100:mine?T.violet100:T.card,borderRadius:8,padding:"4px 8px",borderLeft:"3px solid "+(c.private?T.amber500:mn.length?T.violet500:T.teal500)}}>
-                      <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
-                        <span style={{fontWeight:500,color:T.teal600,fontSize:FZ.xs,display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>{c.author}{c.private&&<span style={{fontSize:FZ.xs,color:T.amber600,background:T.amber100,borderRadius:4,padding:"1px 6px",fontWeight:500}}>Privé</span>}{others.length>0&&<span style={{fontSize:FZ.xs,color:T.violet600,background:T.violet100,borderRadius:4,padding:"1px 6px",fontWeight:500}}>aussi : {others.join(", ")}</span>}</span>
-                        <span style={{fontSize:FZ.xs,color:T.ink300,display:"inline-flex",alignItems:"center",gap:4}}>{new Date(c.date).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}{deleteComment&&<TrashBtn title="Supprimer ce commentaire" onClick={async()=>{if(await askConfirm({title:"Supprimer ce commentaire ?",message:"Il disparaît pour tout le monde.",confirmLabel:"Supprimer le commentaire",danger:true}))deleteComment(r.pj,c._idx);}}/>}</span>
-                      </div>
-                      <div data-no-i18n="1" style={{fontSize:FZ.xs,color:T.ink700,whiteSpace:"pre-wrap",marginTop:2}}>{c.text}</div>
-                      {mn.length>0&&<CommentMarks c={c} nameOf={nameOf}/>}
-                      <Reactions c={c} pj={r.pj} idx={c._idx}/>
-                      {c.linkedDate&&<div style={{marginTop:4,fontSize:FZ.xs,color:T.ink500,fontWeight:500}}>Lié au {fmt(new Date(c.linkedDate))}</div>}
-                    </div>);
-                  })}
-                </div>}
-              </>}
-            </Section>
           </Blk>}
         </div>
         </section>}

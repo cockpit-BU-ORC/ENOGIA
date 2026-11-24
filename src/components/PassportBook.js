@@ -4,6 +4,7 @@
 // avec ‹ › ou ← →. Une page longue défile vers le bas à l'intérieur. Lignes groupées : un appui ouvre une feuille par le bas (choix à toucher,
 // on la tire vers le bas pour fermer). La fiche de lancement de fab (page 5) et le RAI (avec ses photos et ses valeurs pré-remplies par Achats,
 // Turbines et la fiche du CdP) sont des feuillets qui s'ouvrent depuis leur page.
+import { MesDocs, MES_DOCS, mesDocState } from "./MesDocs"; // v535
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { createPortal } from "react-dom";
@@ -216,11 +217,11 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     { k: "depart", l: "Départ", sub: r.depart ? "prévu le " + fd(r.depart) : "", node: <Group>
       <Row k="Départ prévu" v={fd(r.depart)} src="planning" srcK="plan" /><Row k="Feu vert du départ (RAI)" v={rv.label} bad={rv.blocking} src="RAI" srcK="ts" onGo={() => go("rai")} />
       <Row k="Livraison sur site" v={fd(livr)} src={"fiche projet" + (meta.transportJ ? " · transport " + meta.transportJ + " j" : "")} srcK="fp" /></Group> },
-    { k: "sav", l: "MES et SAV", sub: "après la livraison", node: <Group>
+    { k: "sav", l: "MES et SAV", sub: "après la livraison", node: <><MesDocs P={P0} canEdit={!!canEdit} who={authorName} onSave={next => api.savePass(pj, next)} /><Group>
       <Row k="Mise en service" v={sav.mesDate ? sav.mesDate.v : ""} src={sav.mesDate ? sav.mesDate.src : "SAV / MES"} srcK="sav" />
       <Row k="Dernière intervention" v={sav.lastInter ? sav.lastInter.v : ""} src={sav.lastInter ? sav.lastInter.src : "SAV / MES"} srcK="sav" />
       <Row k="Tickets ouverts" v={sav.ticketsOpen ? sav.ticketsOpen.v : "0"} bad={!!sav.ticketsOpen} src="SAV / MES" srcK="sav" />
-      {Object.entries(sav).filter(([, x]) => x && x.sav).map(([k, x]) => <Row key={k} k={"Pièce changée : " + (((elementsOf(doc).find(e => e.id === k)) || {}).label || k)} v={x.v} src={x.src} srcK="sav" />)}</Group> },
+      {Object.entries(sav).filter(([, x]) => x && x.sav).map(([k, x]) => <Row key={k} k={"Pièce changée : " + (((elementsOf(doc).find(e => e.id === k)) || {}).label || k)} v={x.v} src={x.src} srcK="sav" />)}</Group></> },
     { k: "hist", l: "Historique", node: <History P={P0} doc={doc} L={L} /> },
   ].filter(p => !legacy || LEGACY_PAGES.includes(p.k));
   const cntV = a => a.filter(has).length;
@@ -248,7 +249,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     { k: "appro", l: "Appro", go: "appro", st: STAT.appro, of: ["appro"] },
     { k: "fab", l: "Fabrication", go: "fab", st: sum(STAT.fab, STAT.launch), of: ["fab"] },
     { k: "tests", l: "Tests", go: "tests", st: sum(STAT.tests, STAT.rai), of: ["tests", "rai"] },
-    { k: "mes", l: "MES", go: "sav", st: { d: cntV([fd(livr), sav.mesDate && sav.mesDate.v]), n: 2 }, of: ["depart"] },
+    { k: "mes", l: "MES", go: "sav", st: { d: cntV([fd(livr), sav.mesDate && sav.mesDate.v]) + MES_DOCS.filter(([k]) => mesDocState((P0.mesDocs || {})[k]) === 2).length, n: 2 + MES_DOCS.length }, of: ["depart"] },
     { k: "sav", l: "SAV", go: "sav", st: null, txt: sav.ticketsOpen ? sav.ticketsOpen.v + " ticket(s) ouvert(s)" : sav.lastInter ? "dernière intervention " + sav.lastInter.v : "", of: ["sav"] },
   ];
   const ph6Now = legacy ? 5 : curPh === "sav" ? (sav.mesDate ? 5 : 4) : Math.max(0, PH6.findIndex(p => p.of.includes(curPh)));
@@ -262,6 +263,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   if (!legacy && rv.k !== "ok" && dDep != null && dDep >= 0 && dDep <= 30) todoD.push({ tone: dDep <= 7 ? "bad" : "warn", c: "J-" + dDep, t: "Départ le " + fd(r.depart) + ", RAI : " + rv.label.toLowerCase(), sub: "Feu vert du départ", a: "RAI", on: () => setIns("rai") });
   else if (rv.blocking && !legacy) todoD.push({ tone: "bad", c: "RAI", t: "RAI : " + rv.label, sub: "Rapport d'acceptation interne", a: "Ouvrir", on: () => setIns("rai") });
   if (sav.ticketsOpen) todoD.push({ tone: "bad", c: "SAV", t: sav.ticketsOpen.badT || "Tickets SAV ouverts", sub: "SAV / MES", a: "Voir", on: () => go("sav") });
+  // v535 : documents de MES / pré-MES à envoyer au client ou attendus signés (à partir des tests)
+  if (!legacy && ["tests", "rai", "depart", "sav"].includes(curPh)) MES_DOCS.forEach(([k, l]) => { const s0 = mesDocState((P0.mesDocs || {})[k]); if (s0 < 2) todoD.push({ tone: s0 === 1 ? "warn" : "", c: s0 === 1 ? "client" : "MES", t: l + (s0 === 1 ? " : attendu signé du client" : " : à envoyer au client"), sub: "Passeport · MES et SAV", a: "Voir", on: () => go("sav") }); });
   if (!legacy && !has(design.software) && ["tests", "rai", "depart"].includes(curPh)) todoD.push({ tone: "", c: "vide", t: "Version software inconnue", sub: "À renseigner au banc", a: "Renseigner", on: edit("Version software", "design.software", [], { sub: "Tests · CdP" }) });
   if (!legacy && !st.launched && ["appro", "fab"].includes(curPh)) todoD.push({ tone: "", c: st.signed + "/" + st.total, t: FAB + " pas encore lancée", sub: "Signatures", a: "Ouvrir", on: () => { setFabTab("val"); setIns("launch"); } });
   const lab = Object.fromEntries(elementsOf(doc).map(e => [e.id, e.label]));

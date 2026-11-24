@@ -376,7 +376,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
     const marg = done ? "installée" + (n.want > 1 ? "s" : "") : worst ? (worst.ecart < 0 ? "turbine : " + -worst.ecart + " j de retard" : worst.ecart === 0 ? "juste à temps" : "marge " + worst.ecart + " j") : "";
     // v533 (demandé : « rouge en retard, orange c'est pour bientôt, vert c'est bon ») : bientôt = besoin dans 30 j au plus, pas encore prêt
     const urg = done || n.allReady ? "ok" : n.late || (dd != null && dd < 0) ? "bad" : (dd != null && dd <= SOON_D) || (worst && worst.ecart < 5) ? "soon" : "ok";
-    const relC = urg === "bad" ? T.red600 : urg === "soon" ? T.amber600 : T.emerald600, relBg = urg === "bad" ? T.red100 : urg === "soon" ? T.amber100 : T.emerald100;
+    const relC = urg === "bad" ? T.red600 : urg === "soon" ? T.amber600 : T.emerald600; // v535 (demandé : « pas toute la case en couleur, uniquement le texte en dessous ») : plus de fond teinté
     const urgTxt = urg === "bad" ? "En retard" : urg === "soon" ? "Bientôt" : done ? "Installé" : n.allReady ? "Prêt" : "Dans les temps";
     const gam = n.cfg.l + (n.r && n.r.gamme ? " · " + n.r.gamme : "");
     const segs = n.slots.filter(x => !x.extra).flatMap(x => [[!!x.t, x.installee], [!!x.roueOk, x.installee], [!!x.inj, x.installee]]);
@@ -411,11 +411,11 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
             {segs.map(([on, inst], i) => <i key={i} style={{ flex: 1, height: 6, borderRadius: 2, background: inst ? T.emerald600 : on ? T.info600 : T.line }} />)}
           </div>
         </div>
-        <div className="enogia-nd-dt" style={{ padding: isOpen ? "12px 14px" : "10px 14px", borderRight: "1px solid " + T.line, lineHeight: 1.15, minWidth: 0, background: relBg, boxShadow: "inset 0 3px 0 " + relC }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: relC, marginBottom: 4 }}>{urgTxt}{isOpen ? <span style={{ fontWeight: 500, color: T.ink500 }}> · besoin le</span> : null}</div>
+        <div className="enogia-nd-dt" style={{ padding: isOpen ? "12px 14px" : "10px 14px", borderRight: "1px solid " + T.line, lineHeight: 1.15, minWidth: 0 }}>
+          {isOpen && <div style={{ fontSize: 12, color: T.ink500, marginBottom: 4 }}>Besoin le</div>}
           <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-.02em", color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n.date ? fdS(n.date) : "—"}</div>
           {n.date && isOpen && <div style={{ fontSize: 12, color: T.ink500 }}>{n.date.slice(0, 4)}</div>}
-          <div title={worst && worst.dispo ? (worst.t ? "Turbine disponible le " : "Prochaine turbine libre le ") + fdS(worst.dispo) + (worst.estimee ? " (estimée)" : "") : undefined} style={{ fontSize: 13, fontWeight: 600, color: relC, marginTop: isOpen ? 8 : 4 }}>{done ? marg : n.allReady ? "prêt, à installer" + (dd != null && dd < 0 ? " · besoin dépassé de " + -dd + " j" : "") : rel}</div>
+          <div title={worst && worst.dispo ? (worst.t ? "Turbine disponible le " : "Prochaine turbine libre le ") + fdS(worst.dispo) + (worst.estimee ? " (estimée)" : "") : undefined} style={{ fontSize: 13, fontWeight: 600, color: relC, marginTop: isOpen ? 8 : 4 }}><span>{urgTxt}</span> · {done ? marg : n.allReady ? "prêt, à installer" + (dd != null && dd < 0 ? " · besoin dépassé de " + -dd + " j" : "") : rel}</div>
           {!done && !n.allReady && marg && !(dd != null && dd < 0 && worst && worst.ecart === dd) && <div style={{ fontSize: 12, marginTop: 2, color: worst && worst.ecart < 0 ? T.red600 : T.ink500 }}>{marg}</div>}
         </div>
         <div className="enogia-nd-pcs" style={{ padding: "10px 14px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: isOpen ? "flex-start" : "center" }}>

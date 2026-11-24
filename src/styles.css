@@ -1470,3 +1470,6 @@ textarea.lfb-in { min-height: 72px; }
 
 /* v531 : fenêtre de la semaine, une colonne sur petit écran */
 @media (max-width: 820px){.enogia-wk-grid{grid-template-columns:1fr !important}}
+
+/* v535 : fenêtre du rapport, une colonne sur petit écran */
+@media (max-width: 860px){.enogia-cdp-grid{grid-template-columns:1fr !important}}

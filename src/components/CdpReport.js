@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useContext } from "react";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { weekReport, groupOf } from "./WeeklyPoint";
 import { createPortal } from "react-dom";
-import { glassPanel, T, FZ } from "../theme";
+import { glassPanel, T, FZ, inkOn } from "../theme";
 import { getPjMeta, orcChefsOf, epcChefOf, ETAT_META, PRESENCE_META, presenceKind, presenceDateText, GAMME_COLORS, etatColors } from "../pjMeta";
 import { penaltyCalc, livrPrevueOf, ficheBase, siblingsOf, pjBase } from "../penalties";
 import { diffDays } from "../parsers";
@@ -92,6 +92,32 @@ export function infoOf(r, { initialByPj, delays, comments, progress, change, row
   };
 }
 
+// v535 (demandé : « utile d'avoir une preview avant de télécharger ») : vignette 16:9 de la page 1 d'un projet, mêmes données que weekSlide
+const LVC = { green: () => T.emerald600, yellow: () => T.amber500, red: () => T.red600 }, LVT = { green: "bon", yellow: "vigilance", red: "à risque" };
+const PF = [["planning", "Planning"], ["cash", "Cash in"], ["tech", "Technique"], ["risques", "Risques"], ["com", "Client"]];
+const dS = v => (v ? String(v).slice(8, 10) + "/" + String(v).slice(5, 7) : "—");
+const sgn = d => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d) + " j";
+function SlidePreview({ i }) {
+  const k = i && i.week; if (!k) return <div style={{ aspectRatio: "16 / 9", borderRadius: 10, background: T.surface, display: "grid", placeItems: "center", color: T.ink500, fontSize: FZ.sm }}>Pas d'aperçu pour ce projet</div>;
+  const box = { background: T.card, border: "1px solid " + T.line, borderRadius: 6, padding: "5px 7px", minWidth: 0, overflow: "hidden" };
+  const h = t => <b style={{ display: "block", fontSize: 8.5, fontWeight: 600, color: T.navy700, marginBottom: 3 }}>{t}</b>;
+  const kp = (l, v, sub, bad) => <div style={{ background: T.surface, borderRadius: 5, padding: "4px 6px", minWidth: 0 }}><span style={{ display: "block", fontSize: 7, color: T.ink500 }}>{l}</span><b style={{ display: "block", fontSize: 13, fontWeight: 600, lineHeight: 1.2 }}>{v}</b><span style={{ display: "block", fontSize: 7, fontWeight: 600, color: bad ? T.red600 : T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</span></div>;
+  return <div aria-label="Aperçu de la page 1" style={{ aspectRatio: "16 / 9", borderRadius: 10, background: T.card, boxShadow: T.shadowCard, overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: T.font, color: T.ink900 }}>
+    <div style={{ background: T.navy900, color: inkOn(T.navy900), padding: "6px 10px", display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ fontSize: 12, fontWeight: 600 }}>{(k.multi ? k.base : i.pj) + " · " + (i.nom || "")}</b><span style={{ flex: 1 }} /><span style={{ fontSize: 8, opacity: .8 }}>Point de la semaine {k.week}</span></div>
+    <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "24% minmax(0,1fr)", gap: 6, padding: 6 }}>
+      <div style={{ background: T.navy900, color: inkOn(T.navy900), borderRadius: 6, padding: 6, display: "flex", flexDirection: "column", gap: 4 }}><b style={{ fontSize: 9, fontWeight: 600 }}>Voyants</b>
+        {PF.map(([key, l]) => { const v = k.feux[key]; return <div key={key} style={{ display: "grid", gridTemplateColumns: "8px minmax(0,1fr)", gap: 5, alignItems: "center", borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 3 }}>
+          <i style={{ width: 7, height: 7, borderRadius: 9, background: v ? LVC[v]() : "rgba(255,255,255,.3)" }} /><span style={{ minWidth: 0 }}><b style={{ display: "block", fontSize: 8, fontWeight: 600 }}>{l}</b><small style={{ display: "block", fontSize: 6.5, opacity: .75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{(k.notes[key] || "").trim() || (v ? LVT[v] : "non renseigné")}</small></span></div>; })}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 4 }}>{kp(k.multi ? "Prochain départ" : "Départ", dS(k.nextDep), k.drift != null ? (k.drift ? sgn(k.drift) + " vs initial" : "conforme") : "", k.drift > 0)}{kp("Production", k.prod != null ? k.prod + " %" : "—", "")}{kp("Composants", k.comps ? k.comps.n + " / " + k.comps.t : "—", k.comps && k.comps.late ? k.comps.late + " en retard" : "", k.comps && k.comps.late)}{kp("Cash reçu", k.cash != null ? k.cash + " %" : "—", "")}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 4, flex: 1, minHeight: 0 }}>
+          <div style={box}>{h("Le mot")}<span style={{ fontSize: 7.5, lineHeight: 1.35 }}>{k.gen || "Pas de mot cette semaine"}</span>{k.decision && k.decision.t && <span style={{ display: "block", marginTop: 3, background: T.amber100, borderRadius: 4, padding: "2px 4px", fontSize: 7 }}><b>Décision</b> · {k.decision.t}</span>}</div>
+          <div style={box}>{h("Actions · " + k.actions.length)}{k.actions.slice(0, 5).map((a, n) => <span key={n} style={{ display: "block", fontSize: 7, padding: "1px 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.due ? dS(a.due) + " · " : ""}{a.text}</span>)}</div>
+          <div style={box}>{h("Risques · " + k.risks.length)}{k.risks.slice(0, 4).map((m, n) => <span key={n} style={{ display: "block", fontSize: 7, padding: "1px 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.risk}{m.measure ? " → " + m.measure : ""}</span>)}</div></div>
+        <div style={{ ...box, flex: "0 0 26%" }}>{h("Jalons et ce qui a bougé")}<span style={{ fontSize: 7, color: T.ink500 }}>{k.machines.map(m => m.pj + " départ " + dS(m.depart)).join(" · ")}{k.changes.length ? " · " + k.changes.slice(0, 3).map(c => c.t + " (" + c.v + ")").join(" · ") : ""}</span></div>
+      </div>
+    </div></div>;
+}
 export function CdpDialog({ data, initialData, delays, comments, progress, changeLog, initialChef, certifs, livrables, onClose }) {
   const pctx = useContext(PjDialogCtx) || {};
   const last = (changeLog && changeLog[0]) || null;
@@ -132,6 +158,9 @@ export function CdpDialog({ data, initialData, delays, comments, progress, chang
     return Object.keys(m).sort((a, b) => a === NONE ? 1 : b === NONE ? -1 : a.localeCompare(b)).map(c => ({ chef: c, items: m[c].sort((a, b) => sevScore(b) - sevScore(a) || a.pj.localeCompare(b.pj)) }));
   }, [infos, chef, withShipped]);
   const n = groups.reduce((a, g) => a + g.items.length, 0);
+  const previewList = useMemo(() => groups.flatMap(g => g.items).filter(i => i.week && !i.weekSkip), [groups]);
+  const [pv, setPv] = useState("");
+  useEffect(() => { if (previewList.length && !previewList.some(i => i.pj === pv)) setPv(previewList[0].pj); }, [previewList, pv]);
   const lastChange = last && withChanges ? { when: new Date(last.at).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }), indice: last.indice || "" } : null;
   const nSlides = groups.length ? 2 + groups.reduce((a, g) => a + (groups.length > 1 ? 1 : 0) + Math.max(1, Math.ceil(g.items.length / 9)) + (lastChange ? 1 : 0) + g.items.reduce((m, i) => m + slidesForPj(i), 0), 0) : 0;
 
@@ -151,12 +180,20 @@ export function CdpDialog({ data, initialData, delays, comments, progress, chang
   const row = { display: "flex", alignItems: "center", gap: 8, fontSize: FZ.sm, color: T.ink700, cursor: "pointer" };
   return createPortal(
     <div onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10050, background: "rgba(10,18,32,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: T.font }}>
-      <div role="dialog" aria-modal="true" aria-label="Rapport chef de projet" style={{ width: "min(520px,100%)", maxHeight: "90dvh", overflow: "auto", ...glassPanel(), border: "none", borderRadius: 20, boxShadow: "0 20px 60px rgba(0,0,0,.35)" }}>
+      <div role="dialog" aria-modal="true" aria-label="Rapport chef de projet" style={{ width: "min(1080px,100%)", maxHeight: "94dvh", overflow: "auto", ...glassPanel(), border: "none", borderRadius: 20, boxShadow: "0 20px 60px rgba(0,0,0,.35)" }}>
         <div style={{ padding: "16px 20px", borderBottom: "1px solid " + T.line, display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ color: T.teal600, display: "inline-flex" }}><NavIcon name="chart" size={18} /></span>
           <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.md, color: T.ink900 }}>Rapport chef de projet (PowerPoint)</div>
         </div>
-        <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ padding: 20, display: "grid", gridTemplateColumns: "minmax(0,1.45fr) minmax(280px,1fr)", gap: 20, alignItems: "start" }} className="enogia-cdp-grid">
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FZ.xs, fontWeight: 600, color: T.ink500 }}>Aperçu de la page 1
+              <select value={pv} onChange={e => setPv(e.target.value)} style={{ flex: 1, padding: "6px 8px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm }}>
+                {previewList.map(i => <option key={i.pj} value={i.pj}>{(i.week && i.week.multi ? i.week.base : i.pj) + " · " + (i.nom || "")}</option>)}</select></label>
+            <SlidePreview i={previewList.find(i => i.pj === pv) || previewList[0]} />
+            <span style={{ fontSize: FZ.xs, color: T.ink500 }}>La diapositive reprend ces informations sur le gabarit ENOGIA ; vérifiez-les avant de télécharger</span>
+          </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
           <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: FZ.xs, fontWeight: 600, color: T.ink500 }}>Chef de projet
             <select data-testid="cdp-chef" value={chef} onChange={e => setChef(e.target.value)} style={{ padding: "8px 8px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm, colorScheme: T.mode === "dark" ? "dark" : "light" }}>
               <option value="__all">Tous les chefs de projet (un chapitre chacun)</option>
@@ -171,6 +208,7 @@ export function CdpDialog({ data, initialData, delays, comments, progress, chang
           </div>
           <div style={{ fontSize: FZ.sm, color: T.ink700, fontWeight: 600 }}>{n} projet{n > 1 ? "s" : ""} · {nSlides} diapositive{nSlides > 1 ? "s" : ""}</div>
           {err && <div style={{ fontSize: FZ.xs, color: T.red500, background: T.red100, borderRadius: 8, padding: "8px 8px" }}>{err}</div>}
+        </div>
         </div>
         <div style={{ padding: "12px 20px", borderTop: "1px solid " + T.line, display: "flex", justifyContent: "flex-end", gap: 8 }}>
           <button onClick={onClose} disabled={busy} style={{ border: "1px solid " + T.line, borderRadius: 8, padding: "8px 12px", fontWeight: 600, fontSize: FZ.sm, fontFamily: T.font, background: "transparent", color: T.ink700, cursor: "pointer" }}>Fermer</button>

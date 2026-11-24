@@ -154,12 +154,13 @@ function Frise({ rows, ini, mad, pays, t0, multi }) {
 function WeekBar({ meta, onFill, canEdit, nMoved, group }) {
   const t0 = todayIso(), cur = weekKey(t0), w = weeksOf(meta)[cur], f = feuxOf(meta);
   const steps = [["Voyants", !!w && FEUX.every(([k]) => f[k])], ["Mot", !!w && !!String(w.gen || "").trim()], ["Actions", !!w], ["Risques", !!w], ["Décision", !!(meta.decision && meta.decision.t)]];
-  return <div style={{ ...card(), flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "10px 14px", borderRadius: 16 }}>
-    <b style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600 }}>Semaine {Number(cur.slice(5))}</b>
+  // v535 (demandé : « le bouton remplir la semaine doit être plus visible ») : tant que la semaine n'est pas validée, la barre est teintée et le bouton grand
+  return <div style={{ ...card(), flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap", padding: w ? "10px 14px" : "14px 16px", borderRadius: 16, background: w ? T.card : T.amber100, boxShadow: w ? T.shadowCard : "inset 0 0 0 1.5px " + T.amber500 }}>
+    <b style={{ fontFamily: T.fontDisplay, fontSize: w ? 16 : 20, fontWeight: 600 }}>Semaine {Number(cur.slice(5))}</b>
     <span style={{ fontSize: 12.5, color: T.ink500 }}>{w ? "validée le " + fd(w.at) + (w.by ? " par " + w.by : "") : "à remplir"}{group > 1 ? " · pour les " + group + " machines" : ""}</span>
     <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{steps.map(([l, ok], i) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 5, height: 26, padding: "0 10px", borderRadius: 999, fontSize: 12, fontWeight: 500, background: ok ? T.emerald100 : i === 4 ? T.surface : T.amber100, color: ok ? T.emerald600 : i === 4 ? T.ink700 : T.amber600 }}>{ok ? "✓ " : ""}{l}{i === 4 && !ok ? " (facultatif)" : ""}</span>)}</span>
     <span style={{ flex: 1 }} />{nMoved > 0 && <small style={{ fontSize: 12, color: T.ink500 }}>{nMoved} changement{nMoved > 1 ? "s" : ""} repéré{nMoved > 1 ? "s" : ""} sans saisie</small>}
-    {canEdit && <button type="button" onClick={() => onFill()} style={btn(w ? "sec" : "pri", "sm")}>{w ? "Modifier la semaine " : "Remplir la semaine "}{Number(cur.slice(5))}</button>}
+    {canEdit && <button type="button" onClick={() => onFill()} style={{ ...btn(w ? "sec" : "pri", w ? "sm" : "md"), ...(w ? {} : { minHeight: 44, padding: "0 22px", fontSize: 15 }) }}>{w ? "Modifier la semaine " : "Remplir la semaine "}{Number(cur.slice(5))}</button>}
   </div>;
 }
 
@@ -349,7 +350,7 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
   const rowsShown = (L, f) => L.filter(x => !x.done || x.doneAt === t0).map(f);
   return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget && !dirty) onClose(); }} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
     style={{ position: "fixed", inset: 0, zIndex: 1200, background: "rgba(8,12,28,.32)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-    <div role="dialog" aria-modal="true" aria-label={"Semaine " + Number(cur.slice(5)) + " · " + (rows.length > 1 ? proj.base : r.pj)} style={{ ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(1120px, 100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: T.font, color: T.ink900, fontSize: 13 }}>
+    <div role="dialog" aria-modal="true" aria-label={"Semaine " + Number(cur.slice(5)) + " · " + (rows.length > 1 ? proj.base : r.pj)} style={{ ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(1320px, 100%)", height: "calc(100dvh - 24px)", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: T.font, color: T.ink900, fontSize: 13 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "16px 20px 10px" }}><span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 21, fontWeight: 600 }}>Semaine {Number(cur.slice(5))} · {rows.length > 1 ? proj.base + " (" + rows.length + " machines)" : r.pj}</b>
         <span style={{ color: T.ink500, fontSize: 12.5 }}>{base ? "déjà enregistrée le " + fd(base.at) + " · modifiable" : prev ? "pré-remplie avec la " + pv + " : changez seulement ce qui a bougé" : "première semaine enregistrée"}</span></span>
         <button type="button" onClick={onClose} style={btn("sec", "sm")}>Fermer</button></div>

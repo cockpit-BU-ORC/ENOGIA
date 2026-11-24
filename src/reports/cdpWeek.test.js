@@ -15,3 +15,10 @@ test("page 1 point de la semaine, une seule par projet à point commun", () => {
   expect(calls.filter(c => c === "Voyants").length).toBe(1);
   expect(calls.join("|")).toContain("Transport express");
 });
+test("v535 : les textes sont nettoyés (caractères de contrôle, emoji coupé)", () => {
+  const { cleanText } = require("./cdpPptx");
+  expect(cleanText("a\u000bb\u0003c")).toBe("a b c");
+  expect(cleanText("ok \uD83D")).toBe("ok ");
+  expect(cleanText("👍 bien")).toBe("👍 bien");
+  expect(cleanText(null)).toBe("");
+});

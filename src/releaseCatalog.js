@@ -1642,4 +1642,10 @@ export const RELEASE_CATALOG = [
     ["Rapport chef de projet", "Page 1 = point de la semaine, annexes à cocher."],
     ["Turbines", "CR de la semaine en PDF, comparé à la semaine d'avant."],
   ] },
+  { v: "535", t: "Rapport avec aperçu, liste de colisage du CdP, documents MES, semaine plus visible", items: [
+    ["Rapport chef de projet", "Aperçu avant téléchargement, textes nettoyés."],
+    ["Fiche d'un PJ", "Liste de colisage du CdP ORC en Excel ; Bilan de fin de PJ retiré."],
+    ["Passeport ORC", "Documents pré-MES et MES : envoyé, reçu signé, emplacement."],
+    ["Fiches projet", "Semaine plus visible, fenêtre pleine hauteur, Historique sans formulaires."],
+  ] },
 ];

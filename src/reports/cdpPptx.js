@@ -631,10 +631,28 @@ function weekSlide(pptx, i, ctx) {
 }
 const pjSlides = (pptx, i, ctx) => { if (i.week && !i.weekSkip) weekSlide(pptx, i, ctx); if (i.week && !i.annex) return; pjSlide1(pptx, i, ctx); pjSlide2(pptx, i, ctx); if (needsFin(i)) pjSlideFin(pptx, i, ctx); if (needsThird(i)) pjSlide3(pptx, i, ctx); if (needsFull(i)) pjSlideFull(pptx, i, ctx); };
 
+// v535 (demandé : « le rapport PowerPoint est buggé et ne s'ouvre pas après téléchargement ») : PowerPoint refuse un fichier dont un texte
+// contient un caractère interdit en XML (tabulation verticale d'une cellule Excel, caractère de contrôle collé) ou un emoji coupé en deux par
+// clip(), ou dont une forme a une taille négative ou NaN. Chaque diapositive passe donc ses textes et ses cotes par ce filtre.
+// eslint-disable-next-line no-control-regex -- on retire justement les caractères de contrôle
+export const cleanText = t => (t == null ? "" : String(t)).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, " ")
+  .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, "").replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "$1");
+const fixBox = o => { if (!o) return o; const r = { ...o }; ["x", "y", "w", "h"].forEach(k => { if (k in r && typeof r[k] === "number") { if (!isFinite(r[k])) r[k] = 0; if ((k === "w" || k === "h") && r[k] < 0) r[k] = 0; } }); return r; };
+const cleanCell = c => (typeof c === "string" ? cleanText(c) : c && typeof c === "object" ? { ...c, text: Array.isArray(c.text) ? c.text.map(x => ({ ...x, text: cleanText(x.text) })) : cleanText(c.text) } : cleanText(c));
+export function safeDeck(pptx) {
+  const add = pptx.addSlide.bind(pptx);
+  pptx.addSlide = (...a) => { const s = add(...a), t = s.addText.bind(s), sh = s.addShape.bind(s), tb = s.addTable ? s.addTable.bind(s) : null, im = s.addImage ? s.addImage.bind(s) : null;
+    s.addText = (x, o) => t(Array.isArray(x) ? x.map(r => ({ ...r, text: cleanText(r.text) })) : cleanText(x), fixBox(o));
+    s.addShape = (k, o) => sh(k, fixBox(o));
+    if (tb) s.addTable = (rows, o) => tb((rows || []).map(row => (row || []).map(cleanCell)), fixBox(o));
+    if (im) s.addImage = o => (o && (o.data || o.path) ? im(fixBox(o)) : undefined);
+    return s; };
+  return pptx;
+}
 // groups = [{chef, items}] ; une seule entrée pour un rapport individuel.
 export function buildCdpDeck(PptxGenJS, { groups, dateLabel, lastChange, title, assets }) {
   A = assets || {};
-  const pptx = new PptxGenJS();
+  const pptx = safeDeck(new PptxGenJS());
   pptx.layout = "LAYOUT_WIDE"; pptx.author = "ENOGIA"; pptx.title = title || "Revue de projets";
   const all = groups.flatMap(g => g.items);
   const single = groups.length === 1;

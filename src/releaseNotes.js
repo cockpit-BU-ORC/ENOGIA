@@ -7,6 +7,19 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v535",
+    date: "2026-11-24",
+    title: "V535 : Rapport avec aperçu, liste de colisage du CdP, documents MES, semaine plus visible",
+    items: [
+      { t: "Rapport chef de projet", d: "La fenêtre du rapport montre un aperçu de la page 1 avant le téléchargement ; les textes sont nettoyés pour que le fichier s'ouvre dans PowerPoint." },
+      { t: "Fiches projet", d: "Tant que la semaine n'est pas validée, une bannière orange avec un grand bouton « Remplir la semaine » ; la fenêtre de la semaine prend toute la hauteur." },
+      { t: "Fiches projet", d: "L'onglet Historique n'a plus de formulaires d'actions ni de fil de commentaires ; « Déclarer un retard » ouvre le formulaire." },
+      { t: "Fiche d'un PJ", d: "« Bilan de fin de PJ » est retiré ; la liste de colisage s'édite (le chef de projet ORC ajoute les équipements) et s'exporte au format de la checklist interne départ." },
+      { t: "Passeport ORC", d: "Suivi des documents de pré-MES et de MES : envoyé au client (date), reçu rempli et signé (date et emplacement sur le réseau)." },
+      { t: "Turbines", d: "Seul le texte sous la date du besoin prend la couleur de l'urgence." },
+    ],
+  },
+  {
     id: "2026-11-v534",
     date: "2026-11-24",
     title: "V534 : Fiche projet multi-ORC et page 1 du rapport ; CR turbines de la semaine",

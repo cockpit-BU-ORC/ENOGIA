@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (422 tests / 75 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (423 tests / 75 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -55,6 +55,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- tout texte d'un PowerPoint passe par safeDeck (cleanText) ; la liste de colisage n'est modifiée que par le CdP ORC du PJ (ou le propriétaire) et s'exporte au format de la checklist interne départ, sans signatures. (V535)
 - un projet multi-ORC fait un seul point de la semaine (groupOf, savePjMetaMulti) ; un élément qui vise une machine porte scope = son PJ ; la page 1 du rapport CdP se calcule par weekReport, comme l'onglet Point. (V534)
 - une semaine de fiche projet s'enregistre dans weeks[AAAA-SS] (jamais écrasée par une autre semaine) ; une date annoncée d'un livrable produit ne s'efface pas : elle s'ajoute à hist avec un commentaire. (V529)
 - toujours « Passeport ORC », jamais « Passport ». Une validation (signature, RAI acceptée, expédition) passe par validateFx.js (checkOn / validated / burstAt). (V524)
@@ -122,12 +123,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V535** : rapport CdP avec **aperçu** et textes nettoyés (`safeDeck`) ; bannière « Remplir la semaine » et fenêtre pleine hauteur ; Historique sans formulaires ; **liste de colisage** du CdP ORC en Excel (`ColisageDialog`), Bilan retiré ; **documents pré-MES / MES** dans le passeport (`MesDocs`) ; 4 maquettes en attente.
 - **V534** : **fiche projet multi-ORC** (point commun, `scope` par élément, `pointSolo`), onglets Point / Historique / Fiche projet (lecture + « Modifier »), **page 1 du rapport CdP** = le point (`weekSlide`, annexes à cocher) ; **CR turbines** de la semaine (`turbineCr.js`, photos `crSnaps`).
 - **V533** : **turbines** — allocation en retard hachurée rouge / bleu, urgence en couleur (rouge, orange ≤ 30 j, vert), besoin complet et prêt non compté en retard, filtre 20 / 100 kW ; **icône** flamme blanche.
 - **V532** : **fiche projet compacte** (maquette v530) — en-tête unique avec les 5 voyants et le départ, onglets Synthèse / Historique / Projet, « ce qui a bougé depuis S-1 » calculé, modules repliables et masquables (`enogia_fiche_mods`).
 - **V531** : **livrables** demandés par projet (PJ482 = toutes ses machines, option une seule), nom du projet, sans « pour qui », détail en pop-up ; **semaine en pop-up** avec **voyants** (ex-feux) Bon / Vigilance / À risque et commentaire à chaque changement.
 - **V530** : **icône** = flamme ENOGIA sur bleu nuit (+ pastille de la cloche) ; maquette v530 de la fiche projet compacte en attente du « go ».
-- **V529** : **fiche projet sur une page** (5 feux dont Technique, jalons initial / S-1 / S / réel, paiements Cash in, composants Achats, évolution 6 semaines, frise) ; saisie dans un **panneau « Semaine N »** à droite, semaines gardées dans `weeks` ; sous-page **Livrables produit** (`planning/livrables`, règle Firestore à publier).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

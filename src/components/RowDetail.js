@@ -7,7 +7,7 @@
 // v265 : contenu refait d'après la maquette B (onglets) — voir RowDetail plus bas.
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { glassPanel, T, FZF as FZ, inkOn, mixHex, stageSoft, btn as themeBtn } from "../theme";
-import { plannedSnOf, ETAT_EDITS, getPjMeta, ETAT_META, chefsOf, EpcTag, PresenceChip, presenceKind, presenceFirstDate, presenceDates, CountryFlag, relTime, Avatar } from "../pjMeta";
+import { plannedSnOf, ETAT_EDITS, getPjMeta, ETAT_META, chefsOf, orcChefsOf, EpcTag, PresenceChip, presenceKind, presenceFirstDate, presenceDates, CountryFlag, relTime, Avatar } from "../pjMeta";
 import { NavIcon, PjPlate, OpenIn, Pill, Tabs, tileBtn, linkBtn, IconBtn, StepRibbon } from "./SharedUI";
 import { ProjectComments, DelayAllocations, EditMetaForm } from "./ProjectModal";
 import { STAGES, STEP_NOTE, autoPct } from "../prodStages";
@@ -15,13 +15,13 @@ import { planOf, catalogOf, activeSections, progressOf, SECTIONS, selectedIds, s
 import { debugProgress, debugSections } from "../debugChecklist";
 import { contractLate, livrPrevueOf } from "../penalties";
 import { linkedPayments, cashSummary } from "../cashinLink";
-import { canCash } from "../roles";
+import { canCash, isOwner } from "../roles";
+import { ColisageDialog } from "./ColisageDialog";
 import { fmtEur } from "../pjProgress";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { useProdModel } from "../prodModel";
 import { AF } from "../autoFocusOk";
-import { useRai, raiGate, raiOf, dimsOfGamme } from "../raiStatus";
-import { notify } from "./SharedUI";
+import { useRai, raiGate, raiOf } from "../raiStatus";
 import { allDemandes, isClosedAsk } from "../demandes";
 import { PjDialogCtx } from "../pjDialogCtx";
 
@@ -73,12 +73,10 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   const list = (comments && comments[r.pj]) || [], pub = list.filter(c => !c.private);
   const last = pub.slice().sort((a, b) => String(a.date || "").localeCompare(String(b.date || ""))).pop();
   const dem = allDemandes({ comments: { [r.pj]: list }, rai: { [r.pj]: raiOf(r.pj) } }).filter(x => !isClosedAsk(x)), demLate = dem.filter(x => x.due && x.due < new Date().toLocaleDateString("sv-SE")).length; // v441
-  // v447 : bilan de fin de PJ et liste de colisage (modules chargés au clic)
-  const printDoc = async which => { try { const D = await import("../pjDocs"); let html;
-    if (which === "colis") html = D.colisageHtml({ r, meta, dims: dimsOfGamme(r.gamme) });
-    else { const [{ firstPass }, { raiVerdict }] = await Promise.all([import("../kpiQuality"), import("../rai")]), R = raiOf(r.pj);
-      html = D.bilanHtml({ r, meta, delays: (delays && delays[r.pj]) || [], tests: ctx.testsDoc ? firstPass(ctx.testsDoc, [r]) : null, R, verdict: R ? raiVerdict(R) : null, dem: allDemandes({ comments: { [r.pj]: list }, rai: { [r.pj]: R } }) }); }
-    if (!D.openDoc(html)) notify("Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site"); } catch (e) { console.error(e); notify("Le document n'a pas pu être préparé : " + e.message); } };
+  // v447 : documents imprimables ; v535 : « Bilan de fin de PJ » retiré, la liste de colisage s'édite (ColisageDialog)
+  // v535 : liste de colisage éditable par le chef de projet ORC (et le propriétaire), export au format de la checklist interne départ
+  const [colisOpen, setColisOpen] = useState(false);
+  const colisEdit = !!savePjMetaOverride && (isOwner() || orcChefsOf(meta).some(c => String(c).trim().toLowerCase() === String(authorName || "").trim().toLowerCase()));
   const kind = presenceKind(r.clientPresence);
   const drift = Number(r.drift) || 0, z = r.depart ? new Date(r.depart) : null, zInit = z && drift ? new Date(z.getTime() - drift * 864e5) : null;
   const daysLeft = z ? Math.round((z - day0()) / 864e5) : null;
@@ -256,10 +254,10 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 14, paddingTop: 12, borderTop: "1px solid " + T.line }}>
       {dayAction && <button type="button" onClick={dayAction.onToggle} title={dayAction.hint} style={{ ...btn(false), color: dayAction.off ? T.emerald600 : T.red600 }}><NavIcon name="calendar" size={14} />{dayAction.label}</button>}
       {pinOk && delayTypes && <button type="button" onClick={() => toggle("delays")} aria-expanded={open === "delays"} style={btn(false)}><NavIcon name="clock" size={14} />Déclarer un retard</button>}
-      <button type="button" onClick={() => printDoc("colis")} style={btn(false)}>Liste de colisage</button>
-      {pinOk && <button type="button" onClick={() => printDoc("bilan")} style={btn(false)}>Bilan de fin de PJ</button>}
+      <button type="button" onClick={() => setColisOpen(true)} style={btn(false)}>Liste de colisage</button>
       {pinOk && <button type="button" onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj: r.pj } })); } catch (e) {} onClose && onClose(); }} style={{ ...btn(true), marginLeft: "auto" }}>Ouvrir la fiche projet</button>}
     </div>
+    {colisOpen && <ColisageDialog r={r} meta={meta} canEdit={colisEdit} onSave={p => savePjMetaOverride(r.pj, p)} onClose={() => setColisOpen(false)} />}
     {open && <div className="enogia-view-in" style={{ marginTop: 12, padding: 12, background: T.surface, borderRadius: 12 }}>
       {open === "delays" && <DelayAllocations pj={r.pj} delays={(delays && delays[r.pj]) || []} delayTypes={delayTypes} setDelayTypes={setDelayTypes} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation} addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName} />}
       {open === "edit" && <EditMetaForm meta={meta} gamme={r.gamme} onCancel={() => setOpen(null)} onSave={async f => { const ok = await savePjMetaOverride(r.pj, f); if (ok) setOpen(null); }} />}
