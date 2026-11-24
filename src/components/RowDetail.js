@@ -15,7 +15,8 @@ import { planOf, catalogOf, activeSections, progressOf, SECTIONS, selectedIds, s
 import { debugProgress, debugSections } from "../debugChecklist";
 import { contractLate, livrPrevueOf } from "../penalties";
 import { linkedPayments, cashSummary } from "../cashinLink";
-import { canCash, isOwner } from "../roles";
+import { canCash, isOwner, isSuperAdmin } from "../roles";
+import { FEUX } from "./Feux";
 import { ColisageDialog } from "./ColisageDialog";
 import { fmtEur } from "../pjProgress";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
@@ -59,14 +60,28 @@ const MEANING = {
 // Cash in seulement ; pas d'appro ni de turbines pour l'instant.
 const STATUS_TXT = { paid: "Payé", invoiced: "Facture émise", tobill: "À facturer", warn: "À surveiller", late: "En retard", future: "À venir", epc: "EPC" };
 
+// v538 : blocs de la fiche selon le rôle
+const LVL = { green: "bon", yellow: "vigilance", red: "à risque" };
+function RoleSec({ title, sub, children }) {
+  return <section style={{ borderTop: "1px solid " + T.line, padding: "10px 0", display: "flex", flexDirection: "column", gap: 8 }}>
+    <h4 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: T.ink700, display: "flex", gap: 8, alignItems: "baseline" }}>{title}{sub && <small style={{ fontWeight: 500, color: T.ink500 }}>{sub}</small>}</h4>{children}</section>;
+}
+function RoleLine({ chip, tone, t, s, act, onAct }) {
+  const bg = tone === "bad" ? T.red100 : tone === "warn" ? T.amber100 : tone === "ok" ? T.emerald100 : T.surface, fg = tone === "bad" ? T.red600 : tone === "warn" ? T.amber600 : tone === "ok" ? T.emerald600 : T.ink700;
+  return <div style={{ display: "grid", gridTemplateColumns: "60px minmax(0,1fr) auto", gap: 10, alignItems: "center" }}>
+    <span style={{ height: 26, borderRadius: 7, display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 12, background: bg, color: fg, whiteSpace: "nowrap", padding: "0 4px" }}>{chip}</span>
+    <span style={{ minWidth: 0, fontSize: 13 }}>{t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span>
+    {act ? <button type="button" onClick={onAct} style={{ ...themeBtn("sec", "sm") }}>{act}</button> : <span />}</div>;
+}
 export function RowDetail({ resolveComment, initialTab, r, onClose, comments, addComment, deleteComment, pinOk, delays, delayTypes, setDelayTypes, addDelayAllocation, deleteDelayAllocation, addDelayComment, deleteDelayComment, authorName, savePjMetaOverride, canEditMeta, dayAction }) {
   const ctx = useContext(PjDialogCtx);
+  const [showAll, setShowAll] = useState(!!initialTab && initialTab !== "resume"); // v538 : le détail (onglets) se déplie
   const [tab, setTab] = useState(initialTab || "resume"), [open, setOpen] = useState(null), [focus0, setFocus] = useState(null); // v270 : initialTab (notification d’échange → Commentaires) // open : "delays" | "edit"
   const meta = getPjMeta(r.pj, r), shipped = r.etat === "SHIPPED";
   useRai(); const rg = raiGate(r.pj, r.depart, r.etat); // v398 : RAI = feu vert du départ
   const cur = Math.max(0, RIBBON.findIndex(s => s.etats.includes(r.etat)));
   const em = ETAT_META[r.etat] || ETAT_META["NOT ORDERED"], bar = em.bar;
-  const focus = focus0 || RIBBON[cur].id; // v270 (demandé : « les sous-étapes doivent être toujours visibles ») : l’étape en cours par défaut
+  const focus = focus0 || RIBBON[cur].id, showSteps = !!focus0; // v538 : sous-étapes au clic (toujours pour l'atelier, voir plus bas) // v270 (demandé : « les sous-étapes doivent être toujours visibles ») : l’étape en cours par défaut
   const [title0, meaning0, next] = MEANING[r.etat] || [em.label, "", ""];
   const ed = ETAT_EDITS[r.etat]; const title = (ed && ed.label) || title0, meaning = (ed && ed.desc) || meaning0;
   const pct = shipped ? 100 : autoPct(r.etat) != null ? autoPct(r.etat) : 0;
@@ -106,6 +121,29 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   const doneBg = mixHex(T.card, ETAT_META.SHIPPED.bar, T.mode === "dark" ? .3 : .28);
   const TABS = [["resume", "Résumé", ""], ...(plan ? [["tests", "Tests", nokAll ? nokAll + " NOK" : "", true]] : []), ...(turb ? [["turbine", "Turbine", turb.issues.length ? turb.issues.length + " à voir" : "", true]] : []), ...(ach ? [["achats", "Achats", ach.retards ? ach.retards + " en retard" : "", true]] : []), ...(cash ? [["cash", "Cash", cash.lateN ? cash.lateN + " en retard" : "", true]] : []), ...(ctx.savDoc && ctx.SavTab ? [["sav", "SAV", "", true]] : []), ["comments", "Commentaires", pub.length ? String(pub.length) : ""]];
   const tile = tileBtn(); // v458 : tuile commune
+  // v538 : qui regarde ? CdP ORC (propriétaire, admins, chefs de projet, direction) · responsable atelier · les autres (EPC…) en lecture
+  const meName = String(authorName || "").trim().toLowerCase(), role = (ctx && ctx.myRole) || "";
+  const view = role === "atelier" ? "atl" : (ctx && ctx.isOwnerMe) || isSuperAdmin() || role === "cdp" || role === "direction" || orcChefsOf(meta).some(c => String(c).trim().toLowerCase() === meName) ? "cdp" : "info";
+  const t0iso = new Date().toLocaleDateString("sv-SE"), dIn = v => (v ? Math.round((new Date(String(v).slice(0, 10) + "T12:00:00") - new Date(t0iso + "T12:00:00")) / 864e5) : null);
+  const nextMs = [["Début des tests", r.tests], ["Fin des tests", r.testsFin], ["Départ", r.depart]].find(([, d]) => d && String(d).slice(0, 10) >= t0iso);
+  const big3 = view === "atl"
+    ? [[nextMs ? nextMs[0] : "Prochain jalon", nextMs ? dmy(nextMs[1]) : "—", nextMs ? (dIn(nextMs[1]) === 0 ? "aujourd'hui" : "dans " + dIn(nextMs[1]) + " j") : ""], ["Avancement", pct + " %", title], ["Départ", dmy(r.depart), drift ? (drift > 0 ? "+" : "−") + Math.abs(drift) + " j sur l'initial" : "", drift > 0 ? "bad" : ""]]
+    : [["Départ", shipped ? "parti" : dmy(r.depart), shipped ? dmy(r.depart) : drift ? (drift > 0 ? "+" : "−") + Math.abs(drift) + " j vs initial" : "conforme à l'initial", drift > 0 ? "bad" : "ok"],
+      ["Tests", !tq || !tq.total ? (r.tests ? "le " + dmy(r.tests) : "—") : tq.ko ? tq.ko + " échec" + (tq.ko > 1 ? "s" : "") : tq.done === tq.total ? "réussis" : "en cours", tq && tq.total ? tq.done + " / " + tq.total + " renseignés" : "pas encore planifiés", tq && tq.ko ? "bad" : tq && tq.total && tq.done === tq.total ? "ok" : ""],
+      ["RAI", rg ? rg.label : "—", rg ? (rg.k === "ok" ? "feu vert du départ" : rg.k === "reserve" ? "réserves à lever" : rg.verdict ? rg.verdict.signed + " / " + rg.verdict.signers + " signatures" : "") : "", rg ? (rg.k === "ok" ? "ok" : rg.alert ? "bad" : "") : ""]];
+  const todo = [];
+  dem.slice(0, 2).forEach(x => todo.push({ c: x.due && x.due < t0iso ? "retard" : "demande", tone: x.due && x.due < t0iso ? "bad" : "warn", t: x.text, s: x.who ? "pour " + x.who : "Demandes", a: "Voir", on: () => openPage("demandes", r.pj) }));
+  if (rg && rg.k !== "ok" && !shipped && daysLeft != null && daysLeft <= 30) todo.push({ c: "J-" + Math.max(0, daysLeft), tone: daysLeft <= 7 ? "bad" : "warn", t: "RAI : " + rg.label.toLowerCase(), s: "feu vert du départ", a: "Ouvrir", on: () => openPage("rai", r.pj) });
+  if (ach && ach.retards) todo.push({ c: "achats", tone: "bad", t: ach.retards + " commande" + (ach.retards > 1 ? "s" : "") + " en retard", s: "Achats / Appro", a: "Voir", on: () => { setShowAll(true); setTab("achats"); } });
+  if (turb && turb.issues.length) todo.push({ c: "turbine", tone: "bad", t: turb.issues[0], s: "Turbines", a: "Voir", on: () => { setShowAll(true); setTab("turbine"); } });
+  if (tq && tq.ko) todo.push({ c: "tests", tone: "bad", t: tq.ko + " test" + (tq.ko > 1 ? "s" : "") + " en échec", s: "Fiche de tests", a: "Voir", on: () => { setShowAll(true); setTab("tests"); } });
+  const whereIs = [
+    { c: tq && tq.total && tq.done === tq.total && !tq.ko ? "fait" : tq && tq.total ? "en cours" : dmy(r.tests), tone: tq && tq.total && tq.done === tq.total && !tq.ko ? "ok" : tq && tq.ko ? "bad" : "", t: "Tests au banc", s: tq && tq.total ? tq.done + " test" + (tq.done > 1 ? "s" : "") + " sur " + tq.total + (tq.ko ? " · " + tq.ko + " échec(s)" : "") : r.tests ? "prévus le " + dmy(r.tests) : "pas encore planifiés" },
+    ...(rg ? [{ c: rg.k === "ok" ? "fait" : "à faire", tone: rg.k === "ok" ? "ok" : "", t: "RAI", s: rg.label }] : []),
+    { c: shipped ? "fait" : "en cours", tone: shipped ? "ok" : "warn", t: title, s: meaning ? String(meaning).replace(/\.$/, "") : "" },
+    { c: shipped ? "parti" : dmy(r.depart), tone: shipped ? "ok" : "", t: "Départ de l'usine", s: livr ? "livraison sur site prévue le " + dmy(livr) : "" }];
+  const canNoProd = !!(ctx && ctx.noProd) && (role === "atelier" || canEditMeta), noProd = canNoProd ? ctx.noProd.list(r.pj) : [];
+  const nextDays = (() => { const out = []; const d = new Date(t0iso + "T12:00:00"); while (out.length < 5) { if (d.getDay() !== 0 && d.getDay() !== 6) out.push(d.toLocaleDateString("sv-SE")); d.setDate(d.getDate() + 1); } return out; })();
   const meter = (p, c) => <span aria-hidden="true" style={{ display: "block", height: 6, borderRadius: 4, background: T.surfaceAlt, overflow: "hidden", marginTop: "auto" }}><span style={{ display: "block", height: "100%", width: Math.max(0, Math.min(100, p)) + "%", background: c }} /></span>;
   const dateTile = (label, value, sub, bad) => <div key={label} style={{ background: T.surface, borderRadius: 12, padding: "8px 12px", minWidth: 0 }}><div style={{ fontFamily: T.fontLabel, fontSize: 12, color: T.ink500 }}>{label}</div><div style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{value || "—"}</div>{sub && <div style={{ fontSize: 12, color: bad ? T.red600 : T.ink500 }}>{sub}</div>}</div>;
 
@@ -119,7 +157,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
     <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 6, lineHeight: 1.45 }}>{meaning}{next ? " Étape suivante : " + next + "." : ""}</div>
     {/* Parcours : une barre par étape ; v269 (demandé : « on ne voit plus les sous-étapes quand on clique dessus ») : clic = ses sous-étapes */}
     <div style={{ marginTop: 12 }}><StepRibbon label="Parcours de la machine" steps={RIBBON.map(x => ({ id: x.id, label: x.label, flex: x.id === "PRE" ? 3 : x.id === "SHIPPED" || x.id === "PACKAGING" ? 1 : 2 }))} cur={cur} allDone={shipped} focus={focus} onFocus={setFocus} color={bar} doneColor={doneBg} /></div>
-    {(() => { const fi = RIBBON.findIndex(x => x.id === focus), fs0 = RIBBON[fi], st = STAGES.find(x => x.id === focus), state = shipped || fi < cur ? "done" : fi === cur ? "cur" : "todo", col = (ETAT_META[fs0.color] || {}).bar || bar;
+    {(showSteps || view === "atl") && (() => { const fi = RIBBON.findIndex(x => x.id === focus), fs0 = RIBBON[fi], st = STAGES.find(x => x.id === focus), state = shipped || fi < cur ? "done" : fi === cur ? "cur" : "todo", col = (ETAT_META[fs0.color] || {}).bar || bar;
       return <div className="enogia-view-in" style={{ marginTop: 8, background: T.surface, borderRadius: 12, padding: "10px 12px", borderLeft: "3px solid " + col }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ fontSize: FZ.sm, color: T.ink900 }}>{st ? "Sous-étapes · " + fs0.label : fs0.label}</b><span style={{ fontSize: 12, color: T.ink500 }}>{state === "done" ? "étape terminée" : state === "cur" ? "étape en cours" : "à venir"}</span>
           </div>
@@ -128,7 +166,28 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
           : <div style={{ fontSize: FZ.xs, color: T.ink700, lineHeight: 1.5, marginTop: 4 }}>{focus === "PRE" ? "Design de l’ORC, commande, fabrication et montage chez les fournisseurs (armoire et skid) ou stockage externe." : MEANING.SHIPPED[1]}</div>}
         {st && st.steps.some(x => x.endsWith("*")) && <div style={{ fontSize: 12, color: T.ink500, marginTop: 4, lineHeight: 1.4 }}>{STEP_NOTE}</div>}
       </div>; })()}
-    {/* Onglets */}
+    {/* v538 (maquette v535-fiche-pj-roles.html, « Toutes, reco incluse ») : 3 chiffres, puis le bloc propre au rôle ; le détail se déplie */}
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8, marginTop: 12 }}>{big3.map(([l, v, sub, tone]) => <div key={l} style={{ background: T.surface, borderRadius: 12, padding: "9px 12px", minWidth: 0 }}>
+      <span style={{ display: "block", fontSize: 12, color: T.ink500 }}>{l}</span><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 19, fontWeight: 600, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v}</b>
+      <small style={{ display: "block", fontSize: 12, fontWeight: 600, color: tone === "bad" ? T.red600 : tone === "ok" ? T.emerald600 : T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub || " "}</small></div>)}</div>
+    {view === "cdp" && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
+      <RoleSec title="À traiter" sub={todo.length ? String(todo.length) : "rien en attente"}>{todo.slice(0, 4).map((x, i) => <RoleLine key={i} chip={x.c} tone={x.tone} t={x.t} s={x.s} act={x.a} onAct={x.on} />)}</RoleSec>
+      <RoleSec title="Voyants" sub={meta.pointAt ? "semaine du " + dmy(meta.pointAt) : "pas encore de point de la semaine"}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{FEUX.map(([k, l]) => { const v = (meta.feux || {})[k]; return <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 26, padding: "0 10px", borderRadius: 999, fontSize: 12, fontWeight: v && v !== "green" ? 600 : 500, background: v === "red" ? T.red100 : v === "yellow" ? T.amber100 : T.surface, color: v === "red" ? T.red600 : v === "yellow" ? T.amber600 : T.ink700 }}>
+          <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 99, background: v === "red" ? T.red600 : v === "yellow" ? T.amber500 : v === "green" ? T.emerald600 : T.line }} />{l} · {LVL[v] || "—"}</span>; })}</div></RoleSec>
+      {(meta.notes || {}).gen || last ? <RoleSec title={(meta.notes || {}).gen ? "Le mot de la semaine" : "Dernier commentaire"}><div style={{ background: T.surface, borderRadius: 12, padding: "9px 12px", fontSize: 13, lineHeight: 1.5 }}>{(meta.notes || {}).gen || String(last.text || "").replace(/\s+/g, " ").slice(0, 220)}{!(meta.notes || {}).gen && last && <span style={{ color: T.ink500 }}> — {last.author}</span>}</div></RoleSec> : null}
+    </div>}
+    {view === "info" && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
+      <RoleSec title="Où en est la machine">{whereIs.map((x, i) => <RoleLine key={i} chip={x.c} tone={x.tone} t={x.t} s={x.s} />)}</RoleSec>
+      {chefsOf(meta).length > 0 && <RoleSec title="Contact"><span style={{ fontSize: 13 }}>Chef de projet ORC : <b>{orcChefsOf(meta).join(", ") || chefsOf(meta)[0]}</b> <span style={{ color: T.ink500 }}>· pour toute question sur la machine</span></span></RoleSec>}
+    </div>}
+    {view === "atl" && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
+      {canNoProd && <RoleSec title="Jours de production" sub="un clic = pas de production ce jour-là pour ce PJ">
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{nextDays.map(d => { const off = noProd.includes(d); return <button key={d} type="button" aria-pressed={off} onClick={() => ctx.noProd.set(r.pj, d, !off)} title={off ? "Rétablir la production ce jour-là" : "Pas de production ce jour-là"}
+          style={{ border: "none", borderRadius: 9, minHeight: 32, padding: "0 12px", cursor: "pointer", fontFamily: T.font, fontSize: 12.5, fontWeight: off ? 600 : 500, background: off ? T.red100 : T.surface, color: off ? T.red600 : T.ink700, textDecoration: off ? "line-through" : "none" }}>{new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}</button>; })}</div></RoleSec>}
+    </div>}
+    {!showAll && <button type="button" onClick={() => setShowAll(true)} style={{ ...linkBtn(), marginTop: 10, alignSelf: "flex-start" }}>{view === "cdp" ? "Tout le détail : tests, turbine, cash, commentaires ›" : "Plus de détails ›"}</button>}
+    {showAll && <>{/* Onglets */}
     <Tabs label={"Fiche de " + r.pj} value={tab} onChange={setTab} tabs={TABS.map(([id, label, badge, warn]) => ({ id, label, badge, warn }))} style={{ marginTop: 14 }} />
 
     <div role="tabpanel" style={{ paddingTop: 12, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -248,14 +307,17 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
       </div>}
 
       {tab === "comments" && <ProjectComments pj={r.pj} comments={list} addComment={addComment} deleteComment={deleteComment} pinOk={pinOk} authorName={authorName} resolveComment={resolveComment} />}
-    </div>
+    </div></>}
 
     {/* Actions */}
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 14, paddingTop: 12, borderTop: "1px solid " + T.line }}>
       {dayAction && <button type="button" onClick={dayAction.onToggle} title={dayAction.hint} style={{ ...btn(false), color: dayAction.off ? T.emerald600 : T.red600 }}><NavIcon name="calendar" size={14} />{dayAction.label}</button>}
-      {pinOk && delayTypes && <button type="button" onClick={() => toggle("delays")} aria-expanded={open === "delays"} style={btn(false)}><NavIcon name="clock" size={14} />Déclarer un retard</button>}
+      {view === "atl" && canNoProd && <button type="button" onClick={() => ctx.noProd.set(r.pj, t0iso, !noProd.includes(t0iso))} style={{ ...btn(false), background: noProd.includes(t0iso) ? T.emerald100 : T.red100, color: noProd.includes(t0iso) ? T.emerald600 : T.red600 }}>{noProd.includes(t0iso) ? "Rétablir la production aujourd'hui" : "Pas de production aujourd'hui"}</button>}
+      {view !== "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} style={btn(false)}>{view === "atl" ? "Signaler un problème" : "Commenter"}</button>}
+      {view === "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} style={btn(false)}>Poser une question au CdP</button>}
+      {view === "cdp" && pinOk && delayTypes && <button type="button" onClick={() => toggle("delays")} aria-expanded={open === "delays"} style={btn(false)}><NavIcon name="clock" size={14} />Déclarer un retard</button>}
       <button type="button" onClick={() => setColisOpen(true)} style={btn(false)}>Liste de colisage</button>
-      {pinOk && <button type="button" onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj: r.pj } })); } catch (e) {} onClose && onClose(); }} style={{ ...btn(true), marginLeft: "auto" }}>Ouvrir la fiche projet</button>}
+      {view === "cdp" && pinOk && <button type="button" onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj: r.pj } })); } catch (e) {} onClose && onClose(); }} style={{ ...btn(true), marginLeft: "auto" }}>Ouvrir la fiche projet</button>}
     </div>
     {colisOpen && <ColisageDialog r={r} meta={meta} canEdit={colisEdit} onSave={p => savePjMetaOverride(r.pj, p)} onClose={() => setColisOpen(false)} />}
     {open && <div className="enogia-view-in" style={{ marginTop: 12, padding: 12, background: T.surface, borderRadius: 12 }}>

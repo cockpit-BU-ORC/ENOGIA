@@ -4554,3 +4554,13 @@ Demandé : « Toutes, reco incluse » (maquette `v535-gantt-calendrier.html`, pi
 - `CalendarMonth.js` (vue mois, ordinateur) : par semaine, les jalons dans la case du jour, puis une ligne par PJ avec des barres continues (production, au banc) sur les jours concernés ; 8 lignes au plus, « + N autres PJ » ; plus de « Production » répété ni de « + N autres » par jour. Le téléphone garde sa vue par jour.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/GanttView.js, src/components/CalendarMonth.js.
+
+## V538 — Fiche d'un PJ selon le rôle
+
+Demandé : « Toutes, reco incluse » (maquette `v535-fiche-pj-roles.html`).
+
+- `RowDetail.js` : vue choisie par le rôle (`ctx.myRole`) — `cdp` (propriétaire, admins, rôles chef de projet et direction, chef ORC du PJ), `atl` (rôle atelier), `info` (les autres) ; en-tête commun + 3 chiffres (`big3`) ; `RoleSec` / `RoleLine` ; CdP : « À traiter » (`todo`), voyants, mot de la semaine ou dernier commentaire ; autres : « Où en est la machine » (`whereIs`) et contact ; atelier : jours de production (`ctx.noProd`) et « Pas de production aujourd'hui » ; les onglets (Résumé, Tests, Turbine, Achats, Cash, Commentaires) passent sous « Tout le détail » (`showAll`) ; sous-étapes affichées au clic sur le ruban (toujours pour l'atelier) ; actions selon la vue.
+- `App.js` : `PjDialogCtx` reçoit `myRole`, `isOwnerMe` et `noProd` (liste et bascule des jours sans production, `setProductionExclusionDays`).
+- Galerie : `?role=cdp|autre|atelier` sur la page « Fiche d'un PJ ».
+- Aucune clé `localStorage`.
+- Fichiers : src/components/RowDetail.js, src/App.js, src/demo/demoPages.js.

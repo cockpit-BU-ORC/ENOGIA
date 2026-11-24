@@ -1654,4 +1654,7 @@ export const RELEASE_CATALOG = [
   { v: "537", t: "Gantt en couloirs nets, calendrier du mois en barres continues", items: [
     ["Gantt et Calendrier", "Gantt en couloirs nets avec zoom par période ; calendrier du mois en barres continues."],
   ] },
+  { v: "538", t: "Fiche d'un PJ selon le rôle : CdP ORC, CdP EPC et autres, responsable atelier", items: [
+    ["Fiche d'un PJ", "Contenu selon le rôle (CdP ORC, CdP EPC et autres, responsable atelier), détail repliable."],
+  ] },
 ];

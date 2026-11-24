@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V532** : **fiche projet compacte** (maquette v530) — en-tête unique avec les 5 voyants et le départ, onglets Synthèse / Historique / Projet, « ce qui a bougé depuis S-1 » calculé, modules repliables et masquables (`enogia_fiche_mods`).
 - **V531** : **livrables** demandés par projet (PJ482 = toutes ses machines, option une seule), nom du projet, sans « pour qui », détail en pop-up ; **semaine en pop-up** avec **voyants** (ex-feux) Bon / Vigilance / À risque et commentaire à chaque changement.
 - **V530** : **icône** = flamme ENOGIA sur bleu nuit (+ pastille de la cloche) ; maquette v530 de la fiche projet compacte en attente du « go ».
 - **V529** : **fiche projet sur une page** (5 feux dont Technique, jalons initial / S-1 / S / réel, paiements Cash in, composants Achats, évolution 6 semaines, frise) ; saisie dans un **panneau « Semaine N »** à droite, semaines gardées dans `weeks` ; sous-page **Livrables produit** (`planning/livrables`, règle Firestore à publier).

@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v538",
+    date: "2026-11-24",
+    title: "V538 : Fiche d'un PJ selon le rôle : CdP ORC, CdP EPC et autres, responsable atelier",
+    items: [
+      { t: "Fiche d'un PJ", d: "En tête pour tous : l'étape, l'anneau, le ruban des étapes et 3 chiffres ; les sous-étapes s'affichent en cliquant sur le ruban." },
+      { t: "Fiche d'un PJ", d: "CdP ORC : « À traiter » (demandes, RAI, achats, turbine, tests) avec le bouton qui règle la chose, les voyants et le mot de la semaine ; tout le détail se déplie." },
+      { t: "Fiche d'un PJ", d: "CdP EPC et autres : « Où en est la machine » (tests, RAI, étape, départ et livraison) et le contact, sans rien à modifier ; « Poser une question au CdP »." },
+      { t: "Fiche d'un PJ", d: "Responsable atelier : prochain jalon, avancement, sous-étapes, jours de production des 5 prochains jours à barrer et « Pas de production aujourd'hui »." },
+    ],
+  },
+  {
     id: "2026-11-v537",
     date: "2026-11-24",
     title: "V537 : Gantt en couloirs nets, calendrier du mois en barres continues",
