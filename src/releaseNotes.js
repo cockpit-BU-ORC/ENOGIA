@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v568",
+    date: "2026-11-25",
+    title: "V568 : Sécurité : règles Firestore durcies",
+    items: [
+      { t: "Sécurité", d: "Les documents partagés ne peuvent plus être vidés ni supprimés, et une signature ne se change que par son auteur." },
+    ],
+  },
+  {
     id: "2026-11-v567",
     date: "2026-11-25",
     title: "V567 : Accueil : chacun garde la main sur le sien",

@@ -81,9 +81,10 @@ export function addAction(R, t, bloq, pole, by, at = new Date().toISOString()) {
 }
 export { setAction };
 export const delAction = (R, id, at = new Date().toISOString()) => ({ ...(R || {}), actions: ((R && R.actions) || []).filter(a => a.id !== id), at });
-export function sign(R, svc, by, rem, on = true, at = new Date().toISOString()) {
+// v568 : email = adresse du signataire (règle Firestore : seul l'auteur, ou un admin, change ou retire sa signature)
+export function sign(R, svc, by, rem, on = true, at = new Date().toISOString(), email = "") {
   const signs = { ...((R && R.signs) || {}) };
-  if (on) signs[svc] = { by: by || "", at, rem: String(rem || "").trim() }; else delete signs[svc];
+  if (on) signs[svc] = { by: by || "", at, rem: String(rem || "").trim(), ...(email ? { email } : {}) }; else delete signs[svc];
   return { ...(R || {}), signs, at };
 }
 

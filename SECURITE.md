@@ -31,3 +31,15 @@ Toute autre collection est refusée.
 - **Double authentification** sur le compte Google propriétaire et sur GitHub.
 - **Firestore › Reprise après sinistre / sauvegardes planifiées** : une sauvegarde quotidienne, gardée 7 jours.
 - **Facturation › Budgets et alertes** : une alerte à un petit montant, pour repérer un abus.
+
+## V568 — règles durcies (audit sécurité)
+1. **Documents partagés** (commentaires, tests, signatures de tests, retards, états, fiches PJ, comptes connus, usage, livrables, retours, CoTech, demandes SAV) : tout compte ENOGIA crée et modifie, mais ne peut plus **supprimer** le document ni en **retirer une clé** (ni un PJ de `byPj`). Le propriétaire garde tout.
+2. **Lecture réservée** : `retours` (propriétaire), `prodAtelier` (propriétaire + sa liste « access »), `cashinProduit` (admins, Finance, postes Responsable des testeurs et Direction).
+3. **Signatures** de la RAI et de la fiche de lancement de fab : chaque signature porte l'adresse de son auteur ; seul lui la pose, la modifie ou la retire (admins et propriétaire : tout). Les signatures posées avant la V568 n'ont pas d'adresse : seul un admin peut les retirer.
+
+À tester dans le **Terrain de jeu des règles** avant de publier (compte `quelquun@enogia.com`, e-mail vérifié, sauf mention) :
+- `delete` sur `planning/comments` → **refusé** ; avec `gabriel.vincent@enogia.com` → **autorisé** ;
+- `update` sur `planning/comments` avec des données `{ byPj: {} }` (document existant non vide) → **refusé** ;
+- `get` sur `planning/retours` → **refusé** ; avec le propriétaire → **autorisé** ;
+- `get` sur `planning/current` → **autorisé** (rien ne change pour le reste).
+Si une page affiche « Missing or insufficient permissions » après publication : recoller la version précédente de `firestore.rules` et envoyer le message à Claude.

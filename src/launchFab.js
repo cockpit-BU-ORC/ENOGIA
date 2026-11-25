@@ -63,7 +63,7 @@ export function setLaunch(L, path, v, by, at = new Date().toISOString()) {
   return out;
 }
 export function togglePlug(L, i, by, at) { const p = plugsOf(L); p[i] = !p[i]; return setLaunch(L, "inj.plugs", p, by, at); }
-export function signLaunch(L, role, by, on = true, at = new Date().toISOString()) { return setLaunch(L, "signs." + role, on ? { by: by || "", at } : null, by, at); }
+export function signLaunch(L, role, by, on = true, at = new Date().toISOString(), email = "") { return setLaunch(L, "signs." + role, on ? { by: by || "", at, ...(email ? { email } : {}) } : null, by, at); } // v568 : email du signataire
 export function launchState(L) {
   const signs = (L && L.signs) || {}, old = LEGACY_SIGN_ROLES.every(r => signs[r]), roles = old && !SIGN_ROLES.every(r => signs[r]) ? LEGACY_SIGN_ROLES : SIGN_ROLES;
   const n = roles.filter(r => signs[r]).length, last = roles.map(r => signs[r] && signs[r].at).filter(Boolean).sort().pop() || "";

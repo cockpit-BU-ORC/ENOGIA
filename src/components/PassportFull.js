@@ -8,6 +8,7 @@ import { T, btn } from "../theme";
 import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf } from "../pjMeta";
 import { Pill, NavIcon, notify } from "./SharedUI";
 import { AF } from "../autoFocusOk";
+import { myMail } from "../myMail"; // v568
 import { smooth } from "../scrollMode";
 import { contractDatesOf, livrPrevueOf } from "../penalties";
 import { useProdModel } from "../prodModel";
@@ -182,7 +183,7 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <div className="pp2-sigs">{SIGN_ROLES.map(role => { const s = (L.signs || {})[role];
         return <div key={role} className="pp2-sig" data-done={s ? "1" : undefined}><b>{role}</b>
           {s ? <><span className="pp2-sub">{s.by} · {fd(s.at)}</span><button type="button" style={btn("ghost", "sm")} onClick={() => saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, false), true)}>Retirer</button></>
-            : <button type="button" style={btn("sec", "sm")} onClick={() => saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, true), true)}>Signer</button>}</div>; })}</div>
+            : <button type="button" style={btn("sec", "sm")} onClick={() => saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, true, undefined, myMail()), true)}>Signer</button>}</div>; })}</div>
       </>}
       <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center", flexWrap: "wrap" }}><span className="pp2-sub">Enregistré à chaque modification</span><span style={{ flex: 1 }} /><button type="button" onClick={pdf} style={btn("sec", "sm")}>Exporter la fiche (PDF)</button></div>
     </div>}

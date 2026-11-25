@@ -14,6 +14,7 @@ import { Pill, IconBtn, notify } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { checkOn, validated } from "../validateFx"; // v524
 import { AF } from "../autoFocusOk";
+import { myMail } from "../myMail"; // v568
 import { LaunchSheet } from "./PassportFull";
 import { SIGN_ROLES, launchState, signLaunch, offRef, refOf, ELEC_LABEL, DESIGN_FIELDS, prevLaunchOf, copyLaunch, READY_PCT } from "../launchFab";
 
@@ -90,7 +91,7 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
   const doCopy = async () => { if (!prev) return; if (!canL) { ro(); return; }
     if (!(await askConfirm({ title: "Copier depuis " + prev.pj + " ?", message: "Configuration, composants, turbine, révisions des plans, heures et points d'arrêt de " + prev.pj + " (même gamme) remplacent ceux de cette fiche. Les dates, l'équipe, les contrôles et les signatures ne bougent pas.", confirmLabel: "Copier" }))) return;
     saveL("from", null, cur => copyLaunch(cur, { ...prev.L, pj: prev.pj }, authorName), true); notify("Fiche reprise de " + prev.pj + " : vérifiez les écarts", "ok"); };
-  const sign = (role, el) => { const s = (L.signs || {})[role]; saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, !s), true);
+  const sign = (role, el) => { const s = (L.signs || {})[role]; saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, !s, undefined, myMail()), true);
     if (s) return; const after = launchState(signLaunch(L, role, authorName, true)); checkOn(el);
     if (after.launched) validated({ el: el && el.closest(".lfb"), word: "LANCÉE", text: "Fabrication lancée · " + after.signed + " / " + after.total + " signatures" }); else notify("Signé · " + after.signed + " / " + after.total + " signatures", "ok"); };
   const list = (path, arr, item) => saveL(path, null, cur => { const n = JSON.parse(JSON.stringify(cur || {})); const keys = path.split("."); let o = n; keys.slice(0, -1).forEach(k => { o[k] = o[k] || {}; o = o[k]; }); o[keys[keys.length - 1]] = item(arr); n.at = new Date().toISOString(); n.by = authorName || ""; return n; });

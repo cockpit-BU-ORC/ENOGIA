@@ -36,6 +36,38 @@ service cloud.firestore {
       return isOwner() || (signedIn() && !accOn(id) && exists(ref)
         && get(ref).data.get('emails', []).toSet().hasAny([mail(), request.auth.token.email]));
     }
+    // v568 (audit sécurité, point 1) : documents partagés du travail de tous les jours — chacun ajoute et modifie, personne ne vide
+    // ni ne supprime le document (le site n'écrit qu'en fusion ou par champ). Une clé du document ou un PJ de byPj ne disparaît pas ;
+    // le propriétaire garde tout (copie production → bêta, reprise).
+    function shared(id) {
+      return base(id) in ['comments', 'tests', 'delays', 'overrides', 'pjMetaOverrides', 'pjMetaSync', 'knownUsers', 'usage', 'livrables', 'retours', 'cotech', 'savDemandes']
+        || base(id).matches('^testsign_.*');
+    }
+    function keepsAll() {
+      return request.resource.data.keys().hasAll(resource.data.keys())
+        && (!('byPj' in resource.data) || request.resource.data.get('byPj', {}).keys().hasAll(resource.data.byPj.keys()));
+    }
+    // v568 (point 3) : une signature (RAI, fiche de lancement de fab) porte l'adresse de son auteur ; seul lui la pose, la modifie ou la
+    // retire (les admins et le propriétaire passent par la règle d'écriture complète de « machines »). Une signature sans adresse
+    // (posée avant la V568) ne se change que par un admin.
+    function sigOk(o, n) {
+      return o == n || (o == null ? n.get('email', '') == mail() : (o.get('email', '') == mail() && (n == null || n.get('email', '') == mail())));
+    }
+    function sOf(m, k) { return m == null ? null : m.get('signs', {}).get(k, null); }
+    function raiSignsOk(o, n) { return sigOk(sOf(o, 'Perf. industrielle'), sOf(n, 'Perf. industrielle')) && sigOk(sOf(o, 'PROD'), sOf(n, 'PROD')); }
+    function launchSignsOk(o, n) {
+      return sigOk(sOf(o, 'Responsable projet'), sOf(n, 'Responsable projet')) && sigOk(sOf(o, "Chef d'atelier"), sOf(n, "Chef d'atelier"))
+        && sigOk(sOf(o, 'Achats / Appro'), sOf(n, 'Achats / Appro')) && sigOk(sOf(o, 'Responsable production'), sOf(n, 'Responsable production'))
+        && sigOk(sOf(o, 'Qualité ou RPI'), sOf(n, 'Qualité ou RPI')) && sigOk(sOf(o, 'Chef BE'), sOf(n, 'Chef BE'));
+    }
+    // un seul PJ modifié par écriture dans « rai » / « launch » — celui que le site écrit dans « lastPj » — et ses signatures respectées
+    function pjSignsOk(f) {
+      let o = resource == null ? {} : resource.data.get(f, {});
+      let n = request.resource.data.get(f, {});
+      let pj = request.resource.data.get('lastPj', '');
+      return n.diff(o).affectedKeys().size() == 0
+        || (n.diff(o).affectedKeys().hasOnly([pj]) && (f == 'rai' ? raiSignsOk(o.get(pj, null), n.get(pj, null)) : launchSignsOk(o.get(pj, null), n.get(pj, null))));
+    }
     function prodTurbAccess(id) {
       return isOwner() || (signedIn() && !accOn(id) && exists(/databases/$(database)/documents/planning/$(id))
         && get(/databases/$(database)/documents/planning/$(id)).data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]));
@@ -58,7 +90,12 @@ service cloud.firestore {
       allow write: if base(id) == 'cashinProduit' && (isAdmin(id) || canWrite(id, 'finance'));
 
       // Tout le reste se lit dès qu'on est connecté avec un compte ENOGIA
-      allow read: if signedIn() && !(base(id) in ['cashin', 'cashinLinks', 'cashinShared', 'cashinWeekly', 'savSkills']) && !base(id).matches('^savSkillsMe_.*');
+      allow read: if signedIn() && !(base(id) in ['cashin', 'cashinLinks', 'cashinShared', 'cashinWeekly', 'savSkills', 'retours', 'prodAtelier', 'cashinProduit']) && !base(id).matches('^savSkillsMe_.*');
+      // v568 (audit sécurité, point 2) : retours (ampoule) lus par le propriétaire seul ; Production atelier par le propriétaire et sa liste
+      // « access » ; jalons Produit (montants) par les admins, la Finance et les postes Responsable des testeurs et Direction
+      allow read: if base(id) == 'retours' && isOwner();
+      allow read: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email])));
+      allow read: if base(id) == 'cashinProduit' && (isAdmin(id) || canRead(id, 'finance') || (signedIn() && myRole(id) in ['resptest', 'direction']));
       // v405 : compétences SAV — évaluations lues et écrites par le responsable SAV (Admin sur SAV) et le propriétaire ; chaque personne lit
       // sa fiche (savSkillsMe_<son adresse>) et n'y écrit que son auto-évaluation ; les catégories (savSkillsCat) se lisent par tous
       allow read, write: if (base(id) == 'savSkills' || base(id) == 'savSkillsCat' || base(id).matches('^savSkillsMe_.*')) && (isOwner() || lvl(id, 'sav') == 'a');
@@ -73,10 +110,7 @@ service cloud.firestore {
       allow write: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]) && request.resource.data.get('access', []) == resource.data.get('access', [])));
       // v562 : accueil personnel — chacun écrit seulement le sien
       allow write: if signedIn() && base(id) == 'homeMe_' + mail();
-      // v557 : retours sur les pages (ampoule) — tout compte ENOGIA en ajoute ; « traité » : propriétaire (contrôle dans la page)
-      allow write: if signedIn() && base(id) == 'retours';
-      // v542 : CoTech — sujets proposés par les managers, actions mises à jour par leur porteur (contrôles dans la page)
-      allow write: if signedIn() && base(id) == 'cotech';
+      // v557 : retours sur les pages (ampoule) ; v542 : CoTech — écritures par la règle « documents partagés » plus bas (v568)
       // v541 : objectifs de la semaine de l'atelier (chef d'atelier, propriétaire, admins)
       allow write: if base(id) == 'atelierGoals' && (isAdmin(id) || myRole(id) == 'atelier');
 
@@ -93,13 +127,15 @@ service cloud.firestore {
       // v394 : RAI (rapport d'acceptation interne) rempli et signé par tout compte ENOGIA : champ « rai » seulement
       // v404 : et la fiche de lancement de fab (champ « launch », remplie par le CdP du PJ)
       // v395 : et les photos des étapes clés (champ « photos » : liste des fichiers déposés dans Firebase Storage)
-      allow update: if signedIn() && base(id) == 'machines' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rai', 'photos', 'launch', 'updatedAt', 'updatedBy']);
-      allow create: if signedIn() && base(id) == 'machines' && request.resource.data.keys().hasOnly(['rai', 'photos', 'launch', 'updatedAt', 'updatedBy']);
+      // v568 (point 3) : et sans toucher aux signatures des autres (pjSignsOk)
+      allow update: if signedIn() && base(id) == 'machines' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rai', 'photos', 'launch', 'lastPj', 'updatedAt', 'updatedBy'])
+        && pjSignsOk('rai') && pjSignsOk('launch');
+      allow create: if signedIn() && base(id) == 'machines' && request.resource.data.keys().hasOnly(['rai', 'photos', 'launch', 'lastPj', 'updatedAt', 'updatedBy'])
+        && pjSignsOk('rai') && pjSignsOk('launch');
 
       // v326 : SAV / MES — équipe SAV (rôle « SAV / MES » avant l'activation des accès, puis niveau Modifier / Admin sur la page SAV)
       allow write: if base(id) == 'sav' && (isOwner() || canWrite(id, 'sav') || (signedIn() && !accOn(id) && myRole(id) == 'sav'));
-      // v326 : demandes d'intervention des chefs de projet (et réponses du SAV) : tout compte ENOGIA
-      allow write: if signedIn() && base(id) == 'savDemandes';
+      // v326 : demandes d'intervention des chefs de projet (et réponses du SAV) : règle « documents partagés » plus bas (v568)
 
       // Planning publié, planning initial, journal, sauvegardes, types de retard, pool de turbines : admins
       // (v305 : ou rôle « Admin » sur Planning ou Projets, comme les admins du site)
@@ -109,9 +145,11 @@ service cloud.firestore {
 
       // v337 (D13) : livret de configuration des tests (manuel découpé) et ses images — importé par un administrateur
       allow write: if (base(id) == 'testbook' || base(id).matches('^testbook_img_.*')) && (isOwner() || isAdmin(id) || lvl(id, 'tests') == 'a');
-      // Travail de tous les jours (commentaires, tests, signatures, retards, états, fiches PJ, comptes connus) : tout compte ENOGIA
-      allow write: if signedIn() && (base(id) in ['comments', 'tests', 'delays', 'overrides', 'pjMetaOverrides', 'pjMetaSync', 'knownUsers', 'usage', 'livrables']
-        || base(id).matches('^testsign_.*'));
+      // Travail de tous les jours (commentaires, tests, signatures, retards, états, fiches PJ, comptes connus, livrables, retours, CoTech,
+      // demandes SAV) : tout compte ENOGIA crée et modifie ; v568 : sans vider ni supprimer le document (propriétaire : tout)
+      allow create: if signedIn() && shared(id);
+      allow update: if signedIn() && shared(id) && (isOwner() || keepsAll());
+      allow delete: if isOwner() && shared(id);
     }
 
     // Toute autre collection : refusée

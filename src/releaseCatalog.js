@@ -1745,4 +1745,7 @@ export const RELEASE_CATALOG = [
   { v: "567", t: "Accueil : chacun garde la main sur le sien", items: [
     ["Accueil", "Ligne sous les widgets : accueil du poste ou accueil personnel, retour à l'accueil du poste avec « Annuler »."],
   ] },
+  { v: "568", t: "Sécurité : règles Firestore durcies", items: [
+    ["Sécurité", "Règles Firestore : documents partagés sans suppression ni retrait de clé, lectures réservées (retours, Production atelier, jalons Produit), signatures RAI et fiche de lancement de fab protégées (adresse du signataire)."],
+  ] },
 ];

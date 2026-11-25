@@ -56,6 +56,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une signature (RAI, fiche de lancement de fab) porte l'adresse de son signataire (email) et l'écriture porte lastPj ; un document partagé ne se vide ni ne se supprime (règle shared / keepsAll). (V568)
 - chacun peut régler son propre accueil (planning/homeMe_<adresse>), avec seulement les widgets de son poste ; un rôle intégré supprimé dans Personnes et accès reste supprimé (removed). (V562)
 - planificateur : seule l'arrivée d'un PJ porte une date imposée, toute modification du brouillon passe par normalizePlan (enchaînement + banc automatique) et la publication montre l'aperçu des impacts. (V550)
 - une page confiée à une autre personne par kit n'écrit que dans son document par une api filtrée (safeItem), reçoit le planning gelé, tourne dans un PageGuard, et son retour passe par un import strict qui lance build et tests et remet l'ancienne page en cas d'échec. (V544)
@@ -128,12 +129,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V568** : sécurité — **règles Firestore durcies** : documents partagés sans suppression, lectures réservées (retours, Production atelier, jalons Produit), signatures RAI / lancement de fab protégées (`email`, `lastPj`) ; à tester dans le Terrain de jeu puis publier.
 - **V567** : accueil — **chacun garde la main** sur l'accueil préconfiguré de son poste (ligne « Accueil prévu pour votre poste » / « Revenir à l'accueil du poste »).
 - **V566** : Achats — **fournisseur Odoo** (`partner_id` de `purchase.order`) lu par la fonction serveur et écrit sur chaque PO (fonction à déployer).
 - **V565** : accueil — **widgets Cash in alignés** (`weeklyReport` partout, encaissé depuis janvier, retards paiements / factures séparés), règle sous chaque cadran.
 - **V564** : cloche — **pastille toujours rouge** (`T.redFill`), cloche neutre.
 - **V563** : galerie — page « Accueil · vitrine » (vidéo des nouveautés).
-- **V562** : accueil — **rôles supprimés ou renommés** pris en compte (`removed`), **accueil personnel** (`homeMe_<adresse>`) limité aux widgets du poste.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

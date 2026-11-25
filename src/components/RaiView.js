@@ -19,6 +19,7 @@ import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
 import { RAI_SECTIONS, RAI_SIGNERS, RAI_POLES, raiSection, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
 import { checkOn, validated } from "../validateFx"; // v524
+import { myMail } from "../myMail"; // v568
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -218,9 +219,9 @@ function SignRoom({ R, put, who, canEdit, v }) {
     return <article key={s} className="rai2-sig" data-done={g ? "1" : undefined}>
       <span className="rai2-av" aria-hidden="true">{s === "PROD" ? "CA" : "PI"}</span>
       <span style={{ flex: 1, minWidth: 0 }}><b>{f}</b><small>{g ? "Signé par " + g.by + " le " + fd(g.at) : v.blocking ? "En attente · " + v.blocking + " action" + (v.blocking > 1 ? "s" : "") + " bloquante" + (v.blocking > 1 ? "s" : "") + " ouverte" + (v.blocking > 1 ? "s" : "") : "En attente"}</small>
-        {g && <Blur value={g.rem} onSave={val => put(sign(R, s, g.by, val, true, g.at))} label={"Remarque : " + f} placeholder="Remarque (réserves…)" />}</span>
+        {g && <Blur value={g.rem} onSave={val => put(sign(R, s, g.by, val, true, g.at, g.email || ""))} label={"Remarque : " + f} placeholder="Remarque (réserves…)" />}</span>
       {!g ? <button type="button" style={btn("pri", "sm")} disabled={v.blocking > 0} title={v.blocking ? "Une action bloquante est encore ouverte" : undefined}
-          onClick={async e => { const el = e.currentTarget, box = el.closest(".rai2"); if (await askConfirm({ title: "Signer en tant que " + f + " ?", message: "La signature porte votre nom (" + (who || "vous") + ") et la date.", confirmLabel: "Signer" })) { const next = sign(R, s, who, ""), v2 = raiVerdict(next); checkOn(el); put(next);
+          onClick={async e => { const el = e.currentTarget, box = el.closest(".rai2"); if (await askConfirm({ title: "Signer en tant que " + f + " ?", message: "La signature porte votre nom (" + (who || "vous") + ") et la date.", confirmLabel: "Signer" })) { const next = sign(R, s, who, "", true, undefined, myMail()), v2 = raiVerdict(next); checkOn(el); put(next);
             if (v2.k === "ok") validated({ el: box, big: true, text: "RAI acceptée pour départ · " + v2.signed + " / " + v2.signers + " signatures" }); else if (v2.signed === v2.signers) validated({ el: box, word: "AVEC RÉSERVES", text: "RAI signée avec réserves" }); else notify("Signé · " + v2.signed + " / " + v2.signers + " signatures", "ok"); } }}>Signer</button>
         : (g.by === who || canEdit) && <button type="button" className="rai2-link" onClick={async () => { if (await askConfirm({ title: "Retirer la signature ?", message: f + " · signée par " + g.by + " le " + fd(g.at), confirmLabel: "Retirer", danger: true })) put(sign(R, s, "", "", false)); }}>Retirer</button>}
     </article>; })}

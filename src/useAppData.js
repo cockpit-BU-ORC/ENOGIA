@@ -118,7 +118,7 @@ export function useMachines(on, authorName) {
       catch (e) { if (e && e.code === "not-found") { try { await setDoc(MACHINES_DOC_REF(), { ...mergeObj, ...stamp() }, { merge: true }); return true; } catch (e2) { return fail(e2); } } return fail(e); } };
     return {
       savePass: (pj, P) => write([[new FieldPath("pass", pj), P]], { pass: { [pj]: P } }),
-      saveRai: (pj, R) => write([[new FieldPath("rai", pj), R]], { rai: { [pj]: R } }), // v394 : RAI (tout compte ENOGIA, champ « rai » seulement)
+      saveRai: (pj, R) => write([[new FieldPath("rai", pj), R], ["lastPj", pj]], { rai: { [pj]: R }, lastPj: pj }), // v568 : lastPj = PJ modifié (règle des signatures) // v394 : RAI (tout compte ENOGIA, champ « rai » seulement)
       // v395 : photos — fichier et vignette dans Firebase Storage (chargé à la demande), puis ajout atomique à la liste du PJ
       uploadPhoto: async (pj, full, thumb, meta) => {
         try {
@@ -143,7 +143,7 @@ export function useMachines(on, authorName) {
       },
       saveStandards: S => write([["standards", S]], { standards: S }),
       // v404 : fiche de lancement de fab (CdP du PJ et admins ; champ « launch » ouvert à tout compte ENOGIA) et réglages du passeport (admins)
-      saveLaunch: (pj, L) => write([[new FieldPath("launch", pj), L]], { launch: { [pj]: L } }),
+      saveLaunch: (pj, L) => write([[new FieldPath("launch", pj), L], ["lastPj", pj]], { launch: { [pj]: L }, lastPj: pj }),
       saveComponents: L => write([["components", L]], { components: L }),
       saveDims: D => write([["dims", D]], { dims: D }),
       saveElecLists: E => write([["elecLists", E]], { elecLists: E }),

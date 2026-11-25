@@ -4879,3 +4879,14 @@ Le mécanisme existe depuis la V562 (accueil personnel `planning/homeMe_<adresse
 - Rappel : la règle Firestore `homeMe_` (V562) doit être déployée pour que l'enregistrement marche en ligne.
 - Aucune clé `localStorage`.
 - Fichiers : src/components/HomeView.js, src/demo/demoPages.js.
+
+## V568 — Sécurité : règles Firestore durcies (audit, points 1 à 3)
+
+Demandé : « Oui, points 1 à 3 » (audit des règles Firestore).
+
+1. **Documents partagés** (`comments`, `tests`, `testsign_*`, `delays`, `overrides`, `pjMetaOverrides`, `pjMetaSync`, `knownUsers`, `usage`, `livrables`, `retours`, `cotech`, `savDemandes`) : création et modification par tout compte ENOGIA ; plus de suppression (propriétaire seul) ni de clé retirée, ni de PJ retiré de `byPj` (`shared`, `keepsAll`). Le site n'écrit qu'en fusion ou par champ : rien ne change pour les utilisateurs.
+2. **Lectures réservées** : `retours` (propriétaire), `prodAtelier` (propriétaire + liste `access`), `cashinProduit` (admins, Finance, rôles `resptest` et `direction`). `achats`, `prodTurbines` et `sav` restent lisibles par tous : leurs données servent ailleurs (pastille turbine, achats de la fiche PJ, parc SAV des transports) — les fermer demande une copie réduite, à faire à part.
+3. **Signatures** RAI (`Perf. industrielle`, `PROD`) et fiche de lancement de fab (rôles actuels et anciens) : `email` du signataire écrit dans chaque signature (`src/myMail.js`, `sign`, `signLaunch`) ; le site écrit `lastPj` avec chaque écriture de `rai` / `launch` ; règle `pjSignsOk` : un seul PJ modifié, et une signature ne se pose, ne change ou ne s'enlève que par son auteur (admins et propriétaire : règle d'écriture complète). Signatures d'avant la V568 (sans adresse) : retirées par un admin seulement.
+- Pas d'émulateur sur le poste (Java absent) : règles relues, non exécutées. **À tester dans le Terrain de jeu des règles puis à publier par Gabriel** (`SECURITE.md`, section V568).
+- Aucune clé `localStorage`.
+- Fichiers : firestore.rules, SECURITE.md, src/myMail.js, src/rai.js, src/launchFab.js, src/useAppData.js, src/components/RaiView.js, LaunchBoard.js, PassportFull.js.
