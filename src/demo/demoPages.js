@@ -267,7 +267,10 @@ function ProdAtelierDemo() {
     const s1 = orcM.newSession({ model: ref.MODELS.demo40, steps, projet: "PJ901-1", serie: "2026-101-040", comps: { turbines: "ok", pompes: "ok" }, startComps: ref.START_COMPS });
     s1.id = 1; s1.op = "Camille Durand"; s1.steps[0].items[0] = { ...s1.steps[0].items[0], actions: [true], opDone: true, opDate: "20/11/2026", veDone: true, veDate: "20/11/2026" };
     const s2 = orcM.newSession({ model: ref.MODELS.demo40, steps, projet: "PJ903-2", serie: "2026-099-040", comps: { turbines: "ok", pompes: "missing" }, startComps: ref.START_COMPS });
-    s2.id = 2; s2.started = dIso(-12) + "T07:30:00.000Z"; s2.steps.forEach(st => st.items.forEach(it => { it.actions = it.actions.map(() => true); it.opDone = true; it.veDone = true; })); s2.completed = dIso(-5) + "T16:00:00.000Z";
+    s2.id = 2; s2.started = dIso(-12) + "T07:30:00.000Z"; s2.steps.forEach(st => st.items.forEach((it, i) => { it.actions = it.actions.map(() => true); it.opDone = true; it.veDone = true; it.firstPassResult = i ? "pass" : "fail"; it.ncReason = i ? "ok" : "defaut_assemblage"; it.actionTimers = { item: { started: dIso(-12) + "T08:00:00.000Z", stopped: dIso(-11) + "T09:00:00.000Z", seconds: 5400 + i * 1200 } }; })); s2.completed = dIso(-5) + "T16:00:00.000Z";
+    s2.op = "Lou Martin"; s2.steps[0].reworks = [{ id: "rw1", type: "serrage", seconds: 2400, startedAt: dIso(-11) + "T10:00:00.000Z", endedAt: dIso(-11) + "T10:40:00.000Z", by: "Lou Martin" }];
+    s2.steps[0].requests = [{ id: "rq1", kind: "nc", type: "assemblage", desc: "Bride mal orientée (démo)", status: "closed", date: dIso(-11) + "T10:00:00.000Z", by: "Lou Martin", si: 0 }];
+    s1.started = dIso(-3) + "T07:30:00.000Z"; s1.steps[0].items[0].actionTimers = { item: { started: dIso(-3) + "T08:00:00.000Z", stopped: dIso(-3) + "T09:10:00.000Z", seconds: 4200 } };
     const t0 = new Date(Date.now() - 40 * 60000).toISOString();
     return { config: { reference: ref }, sessions: { 1: s1, 2: s2 },
       stock: { a1: { id: "a1", ref: "J125", designation: "Joint plat DN125", qty: 4, seuil: 2, unit: "pcs", prix: 3.5, emplacement: "A1-2", fournisseur: "Fournisseur A" },
@@ -275,7 +278,12 @@ function ProdAtelierDemo() {
         a3: { id: "a3", ref: "TT150", designation: "Sonde TT BSPP 1/2 L150", qty: 8, seuil: 2, parMachine: 2, unit: "pcs", emplacement: "B1-1", fournisseur: "Fournisseur B" },
         a4: { id: "a4", ref: "LOC", designation: "Loctite 272 (flacon)", qty: null, unit: "pcs" } },
       machineFlow: { 2: { flow: "test", at: dIso(-5) + "T16:00:00.000Z" } },
-      andon: { an1: { id: "an1", color: "orange", reason: "Besoin d'aide technique", sessionId: 1, sn: "2026-101-040", stepName: "Turbine", si: 0, createdAt: t0, ackAt: null, resolvedAt: null, escalatedAt: null } },
+      // v579 : dates prévues, arrêt résolu, remplacement et coûts fictifs pour le tableau de bord
+      dashboard: { 2: { plannedStart: dIso(-12), plannedEnd: dIso(-7), sessionId: 2 }, 1: { plannedStart: dIso(-3), plannedEnd: dIso(4), sessionId: 1 } },
+      replacements: { rp1: { id: "rp1", sessionId: 2, pj: "PJ903-2", stepName: "Turbine", designation: "Joint plat DN125", ref: "J125", qty: 2, unit: 3.5, total: 7, reason: "Casse / détérioration au montage", by: "lou.martin@exemple.fr", at: dIso(-11) + "T11:00:00.000Z" } },
+      planConfig: { costs: { rate: 30, crew: 2, machineCrew: {}, stepCrew: {} } },
+      andon: { an1: { id: "an1", color: "orange", reason: "Besoin d'aide technique", sessionId: 1, sn: "2026-101-040", stepName: "Turbine", si: 0, createdAt: t0, ackAt: null, resolvedAt: null, escalatedAt: null },
+        an2: { id: "an2", color: "red", reason: "Arrêt : Pièce non conforme", sessionId: 2, sn: "2026-099-040", stepName: "Turbine", si: 0, createdAt: dIso(-9) + "T09:00:00.000Z", ackAt: dIso(-9) + "T09:06:00.000Z", resolvedAt: dIso(-9) + "T11:30:00.000Z", escalatedAt: null } },
       manquants: { m1: { id: "m1", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", comp: "Volutes", declaredAt: dIso(-4) + "T08:00:00.000Z", receivedAt: null, source: "manuel" } },
       notifications: { n1: { to: ["camille.durand@exemple.fr"], kind: "andon", title: "🚨 Andon ORANGE — aide · 2026-101-040", body: "ENO 40 (démo) · Turbine — Besoin d'aide technique", by: "Sam Petit", photos: 0, sessionId: 1, si: 0, createdAt: t0, readBy: [] } } }; });
   const orcRef = React.useRef(orc); orcRef.current = orc;

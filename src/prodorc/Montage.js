@@ -17,7 +17,7 @@ const muted = { fontSize: 12, color: T.ink500 };
 const NC = [["", "— Statut VE —"], ["ok", "Conforme"], ["erreur_gamme", "NC — Erreur gamme"], ["defaut_assemblage", "NC — Défaut d'assemblage"], ["piece_manquante", "NC — Pièce manquante"], ["autre", "NC — Autre / à qualifier"]];
 const RW_TYPES = [["chassis", "Modification châssis"], ["serrage", "Reprise de serrage"], ["ecrous", "Écrous à modifier / remplacer"], ["percage", "Perçage de trous"], ["taraudage", "Reprise de taraudage"],
   ["soudure", "Soudure / meulage"], ["remontage", "Démontage / remontage"], ["piece", "Pièce non conforme à reprendre"], ["autre", "Autre"]];
-const rwLabel = k => (RW_TYPES.find(x => x[0] === k) || ["", "Autre"])[1];
+export const rwLabel = k => (RW_TYPES.find(x => x[0] === k) || ["", "Autre"])[1];
 
 // ═════ Accueil : gamme, nouveau montage, suivi
 export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOpen, onDelete, canDelete, ui, onCond, flowMap, onFlow }) {

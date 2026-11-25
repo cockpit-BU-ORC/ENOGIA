@@ -1778,4 +1778,7 @@ export const RELEASE_CATALOG = [
   { v: "578", t: "Production ORC : caisses atelier (lot 3b)", items: [
     ["Production ORC", "Lot 3b : caisses atelier — rapprochement nomenclature ↔ stock (réf. ENOGIA, emplacement, réf. fournisseur, nom tolérant), liens confirmés, salve et toutes gammes, caisses physiques (PJ, lignes remplies), commandes et CSV."],
   ] },
+  { v: "579", t: "Production ORC : tableau de bord et correction des temps (lot 4a)", items: [
+    ["Production ORC", "Lot 4a : tableau de bord (Synthèse, Machines, Qualité, Temps, Flux et andon, Stock, Coûts), export CSV du mois, dates prévues et commentaires par machine, correction des temps (écarts, temps imposé, reprises, correction rapide), équipes et renforts pour les coûts."],
+  ] },
 ];
