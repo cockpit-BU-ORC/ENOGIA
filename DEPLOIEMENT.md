@@ -4843,3 +4843,14 @@ Demandé : « la pastille de notification dans le cockpit (niveau de la cloche) 
 - `MentionBell.js` : pastille en rouge plein `T.redFill` avec le chiffre en `T.onFill` (blanc), en clair comme en sombre (avant : `T.red600`, saumon pâle en sombre), aussi pour les simples mises à jour (avant : grise) ; la cloche reste de la couleur du texte (`T.ink700`), non remplie (avant : rouge et pleine quand il y avait des mentions).
 - Aucune clé `localStorage`.
 - Fichiers : src/components/MentionBell.js.
+
+## V565 — Accueil : les widgets Cash in comptent pareil
+
+Demandé : « pour le cash, j'ai des widgets mais ils donnent tous des chiffres différents ».
+
+Causes : le widget « Cash in » utilisait `cashOverview` (encaissé de toutes les années, payés forcés compris, montant prévu au lieu du montant reçu, « en retard » = paiements seuls), la courbe, le mois et les retards `weeklyReport` (année en cours, hors payés forcés), et la courbe affichait `lateCash` (paiements attendus non reçus, factures non émises comprises) ; « Retards du Cash in » additionnait paiements et factures à émettre sans le dire ; le grand chiffre de « Cash in du mois » (reçu + attendu) était libellé « Encaissements ».
+
+- `RoleHome.js` : « Cash in » lit `weeklyReport` comme les autres — encaissé depuis janvier (`ytd.paid`), facturé en attente (= total d'« À encaisser », `toCollect`), paiements en retard (`late.enc`), factures à émettre en retard (`late.bill`), attendu sous 30 j ; titre « Cash in 2026 ». Courbe : « paiements en retard » = `late.enc`. Retards : sous-titre avec les deux montants (paiements, factures). Mois : « Encaissements prévus dans le mois », « dont … déjà reçus (61 %) », « Factures du mois (émises + à émettre) ». À encaisser et Retards disent combien de lignes ne sont pas montrées.
+- Règle de calcul écrite sous chaque widget (`cashRule`, règle V445).
+- Aucune clé `localStorage`.
+- Fichiers : src/components/RoleHome.js.

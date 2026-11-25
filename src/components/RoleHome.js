@@ -514,10 +514,16 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
       <div style={grid}><Stat label="critiques" value={nCrit} tone={nCrit ? T.red500 : undefined} /><Stat label="en retard" value={nLateT} tone={nLateT ? T.amber600 : undefined} /></div></>); } };
   // v392 : sur l'accueil d'un chef de projet, le Cash in ne compte que ses PJ (jalon « PJ401/PJ402 » : compté s'il touche l'un d'eux)
   const cashDoc = () => { const d = getCashinDoc(); if (!d || !scope) return d; const hit = pj => String(pj || "").split(/[^A-Za-z0-9]+/).some(p => scope.has(p)); return { ...d, rows: (d.rows || []).filter(x => hit(x.pj)) }; };
-  W.cash = { label: "Cash in", span: 4, only: () => !!cash, render: () => { const c = cashOverview(cashDoc(), today); return sec("cash", "Cash in", S.finProd.ring, <>
-    <Head title="Cash in" sub={c ? "hors EPC" : ""} />
-    {!c ? <div style={{ ...grey, margin: "4px 0 6px" }}>Données du Cash in pas encore chargées : ouvrez une fois l'onglet Cash in, ou importez le fichier.</div> : <>
-      <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))" }}><Stat label="encaissé" value={fmtEur(c.paid)} /><Stat label="facturé, en attente" value={fmtEur(c.invoiced)} /><Stat label="en retard de paiement" value={fmtEur(c.late)} tone={c.late ? T.red500 : undefined} /><Stat label="à facturer" value={fmtEur(c.toBill)} tone={c.toBill ? T.amber600 : undefined} /><Stat label="attendu sous 30 j" value={fmtEur(c.next30)} /></div>
+  // v565 (« pour le cash, j'ai des widgets mais ils donnent tous des chiffres différents ») : les cinq widgets Cash in comptent pareil —
+  // même moteur (weeklyReport, comme la fiche du lundi), hors EPC et hors « payé forcé », encaissé = depuis le 1er janvier ; les retards
+  // séparent paiements et factures à émettre ; en attente = factures émises non payées (À encaisser). La règle est écrite sous chaque cadran.
+  const cashRep = () => { const d = cashDoc(); if (!d) return null; try { return weeklyReport(d, cashToday()); } catch (e) { return null; } };
+  const cashRule = txt => <div style={{ fontSize: 12, color: T.ink500, marginTop: 8, lineHeight: 1.4 }}>{txt}</div>;
+  W.cash = { label: "Cash in", span: 4, only: () => !!cash, render: () => { const d = cashDoc(), c = cashOverview(d, today), r = cashRep(), wait = d ? toCollect(d.rows, cashToday()).reduce((a, x) => a + (Number(x.r.montant) || 0), 0) : 0; return sec("cash", "Cash in", S.finProd.ring, <>
+    <Head title={"Cash in" + (r ? " " + r.year : "")} sub={c ? "hors EPC" : ""} />
+    {!c || !r ? <div style={{ ...grey, margin: "4px 0 6px" }}>Données du Cash in pas encore chargées : ouvrez une fois l'onglet Cash in, ou importez le fichier.</div> : <>
+      <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))" }}><Stat label="encaissé depuis janvier" value={fmtEur(r.ytd.paid)} /><Stat label="facturé, en attente" value={fmtEur(wait)} /><Stat label="paiements en retard" value={fmtEur(r.late.enc)} tone={r.late.enc ? T.red500 : undefined} /><Stat label="factures à émettre en retard" value={fmtEur(r.late.bill)} tone={r.late.bill ? T.amber600 : undefined} /><Stat label="attendu sous 30 j" value={fmtEur(c.next30)} /></div>
+      {cashRule("Encaissé : paiements reçus depuis le 1er janvier. En attente : factures émises non payées. En retard : échéance de paiement ou de facture dépassée. Hors EPC.")}
     </>}
     {onOpenCash && more("Ouvrir le Cash in", onOpenCash)}</>); } };
   // v369 (raccourci de la proposition B) : factures émises en attente de paiement ; un appui ouvre Cash in › Encaissements
@@ -529,38 +535,43 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
       {z !== "s" && L.slice(0, z === "xl" ? 6 : 3).map(x => <LeadRow key={x.r.id} onClick={go} label={"Saisir l'encaissement de " + x.r.pj} pj={x.r.pj}
         lead={x.group === "late" ? <LeadChip tone={-x.days > 30 ? "bad" : "warn"}>+{-x.days}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip> : x.due ? <DateChip d={x.due} tone={x.due === cashToday() ? "ink" : ""} /> : <IconChip icon="euro" />}
         main={x.group === "late" ? "paiement en retard" : x.due === cashToday() ? "paiement attendu aujourd'hui" : "paiement attendu"} right={<b style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtEur(amt(x))}</b>} />)}
+      {z !== "s" && L.length > (z === "xl" ? 6 : 3) && <div style={{ fontSize: 12, color: T.ink500, marginTop: 4 }}>et {L.length - (z === "xl" ? 6 : 3)} autre{L.length - (z === "xl" ? 6 : 3) > 1 ? "s" : ""} facture{L.length - (z === "xl" ? 6 : 3) > 1 ? "s" : ""}</div>}
+      {cashRule("Factures émises et pas encore payées, hors EPC : le même total que « facturé, en attente ».")}
       {onOpenCash && more("Saisir les encaissements", go)}</>); } };
-  // v391 (demandé : « la courbe annuelle du Cash in en widget, et des widgets pour la direction ») — calculs de la fiche du lundi (cashWeekly.js)
-  const cashRep = () => { const d = cashDoc(); if (!d) return null; try { return weeklyReport(d, cashToday()); } catch (e) { return null; } };
+  // v391 (demandé : « la courbe annuelle du Cash in en widget, et des widgets pour la direction ») — calculs de la fiche du lundi (cashWeekly.js) ; cashRep est défini plus haut (v565)
   W.cashCurve = { label: "Cash in de l'année", span: 12, sizes: ["xl", "m"], only: () => !!cash, render: z => { const r = cashRep(); if (!r) return null;
     return sec("cashCurve", "Cash in de l'année", S.finProd.ring, <><Head title={"Cash in " + r.year} sub="cumul face à l'initial, hors EPC" />
       <div style={{ display: "grid", gridTemplateColumns: z === "xl" ? "repeat(3, minmax(0,1fr))" : "repeat(2, minmax(0,1fr))", gap: 8, margin: "2px 0 10px" }}>
         <Stat label={"encaissé · " + fmtS(r.ytd.gap) + " sur l'initial"} value={fmtEur(r.ytd.paid)} tone={gapTone(r.ytd.gap) === T.ink500 ? undefined : gapTone(r.ytd.gap)} />
         <Stat label={"prévu fin d'année · initial " + fmtEur(r.yearEnd.init)} value={fmtEur(r.yearEnd.forecast)} />
-        {z === "xl" && <Stat label="en retard de paiement" value={fmtEur(r.yearEnd.lateCash)} tone={r.yearEnd.lateCash ? T.red600 : undefined} />}
+        {z === "xl" && <Stat label="paiements en retard" value={fmtEur(r.late.enc)} tone={r.late.enc ? T.red600 : undefined} />}
       </div>
       <CashCurve r={r} h={z === "xl" ? 190 : 140} />
+      {cashRule("Encaissé : paiements reçus depuis le 1er janvier. Prévu fin d'année : encaissé + paiements attendus d'ici le 31 décembre. Hors EPC.")}
       {onOpenCash && more("Ouvrir le Cash in", () => onOpenCash())}</>); } };
   W.cashMonth = { label: "Cash in du mois", span: 6, sizes: ["m", "xl"], only: () => !!cash, render: z => { const r = cashRep(); if (!r) return null;
     const col = (m, k) => { const e = m.enc, f = m.fact, pct = e.act ? Math.min(100, Math.round(e.paid / e.act * 100)) : 0;
       return <div key={k} style={{ minWidth: 0 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: T.ink900 }}>{m.label}{k === "cur" ? " (en cours)" : ""}</div>
-        <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>Encaissements</div>
+        <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>Encaissements prévus dans le mois</div>
         <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "2px 0 6px" }}><span role="img" aria-label={pct + " % déjà reçus"} style={{ lineHeight: 0 }}><Ring p={pct / 100} color={T.emerald600} size={56} label={pct + "%"} /></span>
           <span style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", color: T.ink900, lineHeight: 1.1 }}>{fmtEur(e.act)}</span></div>
-        <div style={{ fontSize: 12, color: T.ink500 }}>{fmtEur(e.paid)} reçus · initial {fmtEur(e.init)} · <span style={{ color: gapTone(e.gap), fontWeight: 500 }}>{fmtS(e.gap)}</span></div>
-        <div style={{ fontSize: 12, color: T.ink500, marginTop: 10 }}>Factures</div>
+        <div style={{ fontSize: 12, color: T.ink500 }}>dont {fmtEur(e.paid)} déjà reçus ({pct} %) · initial {fmtEur(e.init)} · <span style={{ color: gapTone(e.gap), fontWeight: 500 }}>{fmtS(e.gap)}</span></div>
+        <div style={{ fontSize: 12, color: T.ink500, marginTop: 10 }}>Factures du mois (émises + à émettre)</div>
         <div style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: T.ink900 }}>{fmtEur(f.act)}</div>
         <div style={{ fontSize: 12, color: T.ink500 }}>{fmtEur(f.done)} émises · initial {fmtEur(f.init)} · <span style={{ color: gapTone(f.gap), fontWeight: 500 }}>{fmtS(f.gap)}</span></div>
       </div>; };
     return sec("cashMonth", "Cash in du mois", S.finProd.ring, <><Head title="Cash in du mois" sub="encaissements et factures face à l'initial" />
       <div style={{ display: "grid", gridTemplateColumns: z === "xl" ? "repeat(2, minmax(0,1fr))" : "minmax(0,1fr)", gap: 18 }}>{col(r.cur, "cur")}{z === "xl" && col(r.next, "next")}</div>
+      {cashRule("Encaissements prévus = déjà reçus dans le mois + attendus dans le mois. Factures = émises + à émettre dans le mois. Hors EPC.")}
       {onOpenCash && more("Ouvrir le Cash in", () => onOpenCash())}</>); } };
   W.cashLate = { label: "Retards de paiement", span: 6, sizes: ["m", "xl"], only: () => !!cash, render: z => { const r = cashRep(); if (!r) return null; const L = r.late.items;
-    return sec("cashLate", "Retards de paiement", A.orange.ring, <><Head title="Retards du Cash in" sub={L.length ? r.late.encN + " paiement" + (r.late.encN > 1 ? "s" : "") + " · " + r.late.billN + " facture" + (r.late.billN > 1 ? "s" : "") + " à émettre" : "aucun retard"} />
+    return sec("cashLate", "Retards de paiement", A.orange.ring, <><Head title="Retards du Cash in" sub={L.length ? r.late.encN + " paiement" + (r.late.encN > 1 ? "s" : "") + " (" + fmtEur(r.late.enc) + ") · " + r.late.billN + " facture" + (r.late.billN > 1 ? "s" : "") + " à émettre (" + fmtEur(r.late.bill) + ")" : "aucun retard"} />
       <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", color: r.late.total ? T.red600 : T.ink900, margin: "2px 0 4px" }}>{fmtEur(r.late.total)}</div>
       {L.length === 0 ? empty("check", "Aucun retard", "Factures et paiements sont à l'heure.") : L.slice(0, z === "xl" ? 6 : 4).map(x => <LeadRow key={x.id + x.kind} pj={x.pj} onClick={() => onOpenCash && onOpenCash()} lead={<LeadChip tone={x.days > 30 ? "bad" : "warn"}>+{x.days}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip>}
         main={(x.kind === "paiement" ? "paiement · " : "facture à émettre · ") + x.jalon + (x.client ? " · " + x.client : "")} right={<b style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtEur(x.montant)}</b>} />)}
+      {L.length > (z === "xl" ? 6 : 4) && <div style={{ fontSize: 12, color: T.ink500, marginTop: 4 }}>et {L.length - (z === "xl" ? 6 : 4)} autre{L.length - (z === "xl" ? 6 : 4) > 1 ? "s" : ""}</div>}
+      {cashRule("Paiements en retard + factures à émettre en retard (échéance dépassée), hors EPC : les deux montants du widget Cash in.")}
       {onOpenCash && more("Ouvrir le Cash in", () => onOpenCash())}</>); } };
   W.depQuarter = { label: "Départs du trimestre", span: 6, sizes: ["m", "s", "xl"], render: z => {
     const y = +today.slice(0, 4), q = Math.floor((+today.slice(5, 7) - 1) / 3), from = y + "-" + String(q * 3 + 1).padStart(2, "0") + "-01", to = (q === 3 ? (y + 1) + "-01" : y + "-" + String(q * 3 + 4).padStart(2, "0")) + "-01";

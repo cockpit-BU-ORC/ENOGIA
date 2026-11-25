@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V559** : **carte des PJ dessinée dans le site** (Graphite, sans Leaflet) — visite des continents, PJ en étiquettes à côté des pays, routes depuis Marseille.
 - **V558** : icône d'onglet — chiffre **or royal** `#F4D35E` cerné de noir.
 - **V557** : **ampoule de retour** dans le coin de chaque page (souris dans le coin ; Ça ne va pas / Bug / Idée → `planning/retours`), liste dans Manager › Réglages › Retours et dans la cloche.
 - **V556** : icône d'onglet — **la flamme s'anime** à chaque nouvelle alerte, chiffre **bleu ciel cerné de noir**.

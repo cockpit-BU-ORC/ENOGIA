@@ -1736,4 +1736,7 @@ export const RELEASE_CATALOG = [
   { v: "564", t: "Cloche : pastille toujours rouge", items: [
     ["Site", "Cloche : pastille rouge plein dans tous les cas (mentions et mises à jour), cloche neutre."],
   ] },
+  { v: "565", t: "Accueil : les widgets Cash in comptent pareil", items: [
+    ["Accueil", "Widgets Cash in alignés (même moteur, même périmètre, mêmes libellés), règle de calcul sous chaque cadran."],
+  ] },
 ];

@@ -128,12 +128,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V565** : accueil — **widgets Cash in alignés** (`weeklyReport` partout, encaissé depuis janvier, retards paiements / factures séparés), règle sous chaque cadran.
 - **V564** : cloche — **pastille toujours rouge** (`T.redFill`), cloche neutre.
 - **V563** : galerie — page « Accueil · vitrine » (vidéo des nouveautés).
 - **V562** : accueil — **rôles supprimés ou renommés** pris en compte (`removed`), **accueil personnel** (`homeMe_<adresse>`) limité aux widgets du poste.
 - **V561** : accueil des **rôles créés** (ex. Chef de projet EPC, `homeBase`) ; **icônes de l'application installée** régénérées (nouveaux noms, maskable).
 - **V560** : carte des PJ **plus fine** et cadre **au format de la carte** (2,59 : 1).
-- **V559** : **carte des PJ dessinée dans le site** (Graphite, sans Leaflet) — visite des continents, PJ en étiquettes à côté des pays, routes depuis Marseille.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

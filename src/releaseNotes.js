@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v565",
+    date: "2026-11-25",
+    title: "V565 : Accueil : les widgets Cash in comptent pareil",
+    items: [
+      { t: "Accueil", d: "Les widgets Cash in donnent les mêmes chiffres : encaissé depuis janvier, paiements et factures en retard séparés, et la règle de calcul sous chaque widget." },
+    ],
+  },
+  {
     id: "2026-11-v564",
     date: "2026-11-25",
     title: "V564 : Cloche : pastille toujours rouge",
