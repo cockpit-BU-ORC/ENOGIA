@@ -50,6 +50,12 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
   const openSession = (id, si) => { setTab("montages"); setOpenReq({ id, si, n: Date.now() }); };
   const ref0 = orc && orc.config && orc.config.reference, bellFor = ((ref0 && ref0.NOTIF_TO) || []).concat(terrain.cfg.L1, terrain.cfg.L2).map(x => String(x).toLowerCase()).includes(String(meMail || "").toLowerCase());
   const openAndons = terrain.andonList.filter(a => !a.resolvedAt).length;
+  // v587 : badge « en cours » de l'en-tête (sessionBadge de l'origine) — montage ouvert sur cet appareil, technicien ; toucher = le rouvrir
+  const [activeId, setActiveId] = useState(() => (ui && ui.lsGet && ui.lsGet("enogia_orc_active")) || "");
+  const activeS = activeId ? terrain.sessionsAll.find(x => String(x.id) === String(activeId)) : null;
+  const badge = activeS && !activeS.completed ? <button type="button" onClick={() => openSession(activeS.id)} title="Rouvrir le montage en cours sur cet appareil"
+    style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 999, minHeight: 36, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}>
+    <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 8, background: T.emerald600 }} />En cours : <b style={{ fontFamily: T.fontMono, fontWeight: 600 }}>{(activeS.projet && activeS.projet !== "–" ? activeS.projet : activeS.serie) || "montage"}</b>{activeS.op && activeS.op !== "–" ? " · " + activeS.op : ""}</button> : null;
   // v580 : planning de production — éditeurs = PLAN_EDITORS de la référence et le propriétaire ; écran TV en plein écran
   const canPlan = !!(owner || isPlanEditor(ref0, meMail)), [tv, setTv] = useState(false);
   const corrAll = (orc && orc.timeCorrections) || {};
@@ -70,11 +76,11 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
   const add = () => { if (!t.trim()) return; api.put("taches", "t" + Date.now().toString(36), { t: t.trim(), pj, done: false, at: new Date().toISOString(), by: me || "" }); setT(""); setPj(""); };
   const TABS = [["montages", "Montage · " + enCours.length], ["atelier", "À l'atelier · " + inShop.length], ["arrivees", "Arrivées · " + coming.length], ["terrain", "Terrain" + (openAndons ? " · " + openAndons : "")], ["stock", "Stock" + (alertStock ? " · " + alertStock : "")], ["caisses", "Caisses"], ["planning", "Planning"], ["pilotage", "Pilotage"], ["vsm", "VSM"], ["atelier3d", "Atelier 3D"], ["taches", "Tâches · " + taches.filter(x => !x.done).length], ["portage", "Modules"]];
   return (<div style={{ display: "flex", flexDirection: "column", gap: 14, fontFamily: T.font, color: T.ink900 }}>
-    <PageHead title="Production ORC" sub="Montage des machines, atelier, stock et pilotage de la production" right={orc && (bellFor || terrain.notifs.length > 0) ? <NotifBell list={terrain.notifs} me={meMail} onRead={terrain.markRead} onReadAll={() => terrain.notifs.forEach(terrain.markRead)} onOpen={n => openSession(n.sessionId, n.si)} /> : null} />
+    <PageHead title="Production ORC" sub="Montage des machines, atelier, stock et pilotage de la production" right={orc && (badge || bellFor || terrain.notifs.length > 0) ? <span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>{badge}{(bellFor || terrain.notifs.length > 0) && <NotifBell list={terrain.notifs} me={meMail} onRead={terrain.markRead} onReadAll={() => terrain.notifs.forEach(terrain.markRead)} onOpen={n => openSession(n.sessionId, n.si)} />}</span> : null} />
     <div role="tablist" aria-label="Production ORC" style={{ display: "flex", gap: 18, borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
       {TABS.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: "none", background: "transparent", padding: "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: tab === id ? 600 : 500, color: tab === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (tab === id ? T.ink900 : "transparent") }}>{l}</button>)}
     </div>
-    {tab === "montages" && (orc ? <MontageSection orc={orc} orcApi={orcApi} ui={ui} meMail={meMail} canFix={canFix} me={me} terrain={terrain} openReq={openReq} />
+    {tab === "montages" && (orc ? <MontageSection orc={orc} orcApi={orcApi} ui={ui} meMail={meMail} canFix={canFix} me={me} terrain={terrain} openReq={openReq} onActive={setActiveId} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement des montages…</p></div>)}
     {tab === "terrain" && (orc ? <TerrainTab ref0={ref0} sessions={terrain.sessionsAll} terrain={terrain} stepsOf={terrain.stepsOf} modelNameOf={terrain.modelNameOf} canManage={terrain.canManage} canEditDates={canFix} onOpenSession={openSession} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}

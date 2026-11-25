@@ -113,7 +113,7 @@ export function MachineQr({ session, modelName, ui, onClose }) {
 
 export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exempt, photoOf, addPhoto, me, header, snHist, orcApi }) {
   const steps = useMemo(() => M.stepsOf(ref0, M.modelIdOf(ref0, session)), [ref0, session]);
-  const [open, setOpen] = useState({}), [lube, setLube] = useState(false), [rwForm, setRwForm] = useState(null), [big, setBig] = useState(null), [, tick] = useState(0), [scan, setScan] = useState(null), [qr, setQr] = useState(false);
+  const [open, setOpen] = useState({}), [lube, setLube] = useState(false), [rwForm, setRwForm] = useState(null), [big, setBig] = useState(null), [, tick] = useState(0), [scan, setScan] = useState(null), [qr, setQr] = useState(false), [open3d, setOpen3d] = useState(() => ui.lsGet("enogia_orc_3d") === "1");
   const cur = Math.min(session.currentStep || 0, Math.max(0, steps.length - 1)), step = steps[cur], ss = session.steps[cur];
   useEffect(() => { if (!lube) return undefined; const t = setTimeout(() => setLube(false), 4000); return () => clearTimeout(t); }, [lube]);
   const hasLive = (ss && (ss.reworks || []).some(r => !r.endedAt && !r.paused)) || false;
@@ -153,6 +153,11 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
           style={{ minWidth: 40, minHeight: 40, borderRadius: 999, border: i === cur ? "2px solid " + T.ink900 : "1px solid " + T.line, cursor: "pointer", fontFamily: T.font, fontWeight: 600, fontVariantNumeric: "tabular-nums",
             background: st === "complete" ? T.emerald600 : st === "started" ? T.amber100 : T.card, color: st === "complete" ? T.onFill : T.ink900 }}>{i + 1}</button>; })}</nav>
     </div>
+    {/* v587 : vue 3D ouverte → deux colonnes sur un écran assez large (tablette paysage, ordinateur), 3D à gauche qui reste visible, étapes à droite ;
+        une seule colonne sinon (3D au-dessus), comme la checklist de l'origine */}
+    <div style={{ display: "grid", gridTemplateColumns: orcApi && open3d ? "repeat(auto-fit, minmax(min(100%, 440px), 1fr))" : "minmax(0, 1fr)", gap: 12, alignItems: "start" }}>
+    {orcApi && <div style={open3d ? { position: "sticky", top: 8, minWidth: 0 } : { minWidth: 0 }}><Step3D ref0={ref0} session={session} step={step} si={cur} modelId={M.modelIdOf(ref0, session)} orcApi={orcApi} ui={ui} open={open3d} onOpenChange={setOpen3d} height={open3d ? 520 : 420} /></div>}
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     {/* en-tête de l'étape */}
     <section aria-label={"Étape " + (cur + 1)} style={{ ...card(), display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={muted}>Étape {cur + 1} / {steps.length}</div>
@@ -178,7 +183,6 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
       {memo && <details><summary style={{ cursor: "pointer", fontSize: FZF.sm, minHeight: 32 }}>Mémo technicien — {step.memoTitle || "Plan"}</summary><button type="button" onClick={() => setBig(memo)} style={{ all: "unset", position: "relative", cursor: "zoom-in" }}><img src={memo} alt={step.memoTitle || "Plan"} style={{ maxWidth: "100%", borderRadius: 12, marginTop: 8 }} /></button></details>}
       {header /* v576 : barres du terrain (requêtes, andon, manquants, remplacement) */}
     </section>
-    {orcApi && <Step3D ref0={ref0} session={session} step={step} si={cur} modelId={M.modelIdOf(ref0, session)} orcApi={orcApi} ui={ui} />}
     {/* sous-étapes */}
     {step.items.map((item, ii) => { const it = ss.items[ii] || M.blankItem(item), isOpen = !!open[item.id], tm = M.itemTimerState(it);
       return <section key={item.id} aria-label={item.label} style={{ ...card(), padding: 0, overflow: "hidden", boxShadow: T.shadowCard, borderLeft: "4px solid " + (it.veDone ? T.emerald600 : it.opDone ? T.info500 : "transparent") }}>
@@ -247,6 +251,7 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
       {cur > 0 ? <button type="button" onClick={() => go(cur - 1)} style={btn("sec", true)}><NavIcon name="caretLeft" size={16} />Précédent</button> : <button type="button" onClick={onHome} style={btn("sec", true)}>Accueil</button>}
       <button type="button" onClick={() => go(cur + 1)} style={btn("pri", true)}>{cur === steps.length - 1 ? "Rapport final" : "Suivant"}<NavIcon name="caretRight" size={16} /></button>
     </div>
+    </div></div>
     {/* rappel de graissage (4 s, se ferme au toucher) */}
     {lube && <button type="button" onClick={() => setLube(false)} aria-label="Fermer le rappel" style={{ position: "fixed", inset: 0, zIndex: 60, border: "none", background: "rgba(0,0,0,.35)", display: "grid", placeItems: "center", cursor: "pointer" }}>
       <span role="alert" style={{ background: T.card, color: T.ink900, borderRadius: 20, padding: "22px 28px", boxShadow: T.shadowCard, textAlign: "center", fontFamily: T.font }}><b style={{ display: "block", fontSize: FZF.lg }}>Petit rappel</b><span style={{ fontSize: FZF.md }}>N'oubliez pas de graisser</span></span></button>}

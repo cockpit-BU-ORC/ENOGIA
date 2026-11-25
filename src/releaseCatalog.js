@@ -1802,4 +1802,7 @@ export const RELEASE_CATALOG = [
   { v: "586", t: "Retrait de l'ancienne page Production atelier", items: [
     ["Production ORC", "Retrait de l'ancienne page Production atelier (V544), remplacée par Production ORC ; ses garde-fous restent en service."],
   ] },
+  { v: "587", t: "Production ORC : checklist en deux colonnes et montage en cours dans l'en-tête", items: [
+    ["Production ORC", "Checklist en deux colonnes quand la vue 3D est ouverte (3D à gauche qui reste visible), badge « En cours » du montage ouvert sur l'appareil dans l'en-tête."],
+  ] },
 ];

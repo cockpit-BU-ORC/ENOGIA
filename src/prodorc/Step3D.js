@@ -11,8 +11,9 @@ const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowC
 const btn = () => ({ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 12, minHeight: 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, position: "relative" });
 const OPEN = "enogia_orc_3d";
 
-export function Step3D({ ref0, session, step, si, modelId, orcApi, ui }) {
-  const [open, setOpen0] = useState(() => ui.lsGet(OPEN) === "1"), [file, setFile] = useState(null), [state, setState] = useState("idle"), [saving, setSaving] = useState(false);
+// v587 : open / onOpenChange fournis par la checklist (deux colonnes quand la vue 3D est ouverte), sinon état interne
+export function Step3D({ ref0, session, step, si, modelId, orcApi, ui, open: openP, onOpenChange, height }) {
+  const [open0, setOpenI] = useState(() => ui.lsGet(OPEN) === "1"), open = openP != null ? openP : open0, setOpen0 = v => { setOpenI(v); if (onOpenChange) onOpenChange(v); }, [file, setFile] = useState(null), [state, setState] = useState("idle"), [saving, setSaving] = useState(false);
   const setOpen = v => { setOpen0(v); ui.lsSet(OPEN, v ? "1" : ""); };
   const sid = session.id, ss = session.steps[si];
   useEffect(() => { if (!open) return undefined; let on = true; setState("load"); setFile(null);
@@ -40,7 +41,7 @@ export function Step3D({ ref0, session, step, si, modelId, orcApi, ui }) {
       {hi && <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: FZF.sm, marginBottom: 6 }}><span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: T.red500 }} />Pièce suivante en rouge : <b style={{ fontWeight: 600 }}>{hi.label}</b>{arrows.length > 0 && <span style={{ color: T.ink500 }}> · la flèche montre le sens du flux</span>}</div>}
       {state === "load" && <p style={{ margin: 0, fontSize: FZF.sm, color: T.ink500 }}>Chargement du modèle 3D…</p>}
       {state === "none" && <p style={{ margin: 0, fontSize: FZF.sm, color: T.ink500 }}>Aucun modèle 3D pour cette étape : chargez un fichier .obj, il servira aussi aux prochains montages de la gamme</p>}
-      {state === "ok" && file && Viewer && <React.Suspense fallback={<p style={{ margin: 0, fontSize: FZF.sm, color: T.ink500 }}>Préparation de la vue 3D…</p>}><Viewer name={file.name} text={file.text} colorOf={colorOf} hi={hi} arrows={arrows} /></React.Suspense>}
+      {state === "ok" && file && Viewer && <React.Suspense fallback={<p style={{ margin: 0, fontSize: FZF.sm, color: T.ink500 }}>Préparation de la vue 3D…</p>}><Viewer name={file.name} text={file.text} colorOf={colorOf} hi={hi} arrows={arrows} height={height || 420} /></React.Suspense>}
     </div>}
   </section>;
 }

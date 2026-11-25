@@ -132,12 +132,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V587** : Production ORC — checklist en **deux colonnes** (3D à gauche) quand la vue 3D est ouverte, badge **« En cours »** du montage ouvert dans l'en-tête.
 - **V586** : retrait de l'ancienne page **Production atelier** (`ProdAtelier.js`, scripts `prodatelier-*`) ; garde-fous `prodAtelierSafe` et document `planning/prodAtelier` gardés pour Production ORC.
 - **V585** : Production ORC — **lot 6 kit** (`npm run kit:orc` / `import:orc`, `scripts/orc-kit-lib.js`) : page + fichiers en un artifact réversible, import strict par l'arbre du code, données fictives `demoData.js`.
 - **V584** : Production ORC — **lot 5c atelier 3D** (`public/orc-atelier.html` via `scripts/orc-atelier-build.js`, `Atelier.js`, `prodOrcAtelier.js`) : atelier en U en direct, checklist et photos depuis la scène, écran TV.
 - **V583** : Production ORC — **lot 5b 3D** (`view3dModel`, `Step3D`, `prodOrcViewer`, three.js 0.169.0 à la demande) : vue 3D de l'étape, pièce suivante, flèches ORC, cycle Lub, import des modèles et mémos d'origine.
 - **V582** : Production ORC — **lot 5a** : QR code machine (`MachineQr`, lien ?s=) et lecture du n° de série (`serialModel`, `prodOrcSerial`, tesseract.js 6.0.1 à la demande).
-- **V581** : Production ORC — **lot 4c VSM** (`vsmModel`, `Vsm`) : chaîne de valeur (lead time, ratio VA, goulots, frise), valeurs enregistrées, export SVG.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

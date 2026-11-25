@@ -5120,3 +5120,13 @@ Demandé : « Retire l'ancienne page Production atelier ».
 - Gardés (servent à Production ORC) : `src/prodAtelierSafe.js` (`safeItem`, `frozenRows`), `useProdAtelier` (document `planning/prodAtelier` : tâches, accès, correcteurs), la règle Firestore `prodAtelier`, la vue `prodatelier`. Les tests des garde-fous et de `atelierRows` passent dans `src/prodAtelierSafe.test.js` (`atelierRows` vient de `ProdOrc.js`).
 - `kit:production` / `import:production` lancent le kit Production ORC (V585). Le dossier local `kit-production/` (hors dépôt) peut être supprimé à la main.
 - Fichiers : src/prodAtelierSafe.test.js, CLAUDE.md ; fichiers supprimés ci-dessus.
+
+## V587 — Production ORC : checklist en deux colonnes et montage en cours dans l'en-tête
+
+Demandé (réponses de Gabriel) : garder le style du Cockpit ; checklist en deux colonnes sur tablette paysage comme l'app d'origine ; badge « session en cours » dans l'en-tête ; accès des techniciens plus tard ; personnes clés de la référence confirmées.
+
+- `src/prodorc/Montage.js` : quand la vue 3D est ouverte, la checklist passe en grille deux colonnes dès que la place le permet (deux fois 440 px : tablette paysage, ordinateur) — 3D à gauche, collée en haut pendant le défilement, hauteur 520 px ; étapes, sous-étapes, n° de série et navigation à droite ; une seule colonne sinon (tablette portrait, téléphone). L'ouverture de la 3D est retenue sur l'appareil.
+- `src/prodorc/Step3D.js` : état ouvert / fermé et hauteur fournis par la checklist (sinon état interne).
+- `src/prodorc/MontageSection.js` + `src/components/ProdOrc.js` : badge « En cours : PJ · technicien » dans l'en-tête de la page (sessionBadge de l'origine), montage ouvert sur cet appareil et pas terminé ; le toucher rouvre la checklist depuis n'importe quel onglet. Le badge « EN LIGNE » de l'origine n'est pas repris (le Cockpit signale déjà la perte de connexion).
+- Vérifié dans la galerie : deux colonnes sur ordinateur, une colonne en tablette portrait, téléphone sans débordement, badge qui rouvre le montage depuis l'onglet VSM.
+- Fichiers : src/prodorc/Montage.js, Step3D.js, MontageSection.js, src/components/ProdOrc.js.

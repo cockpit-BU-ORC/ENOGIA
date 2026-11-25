@@ -13,7 +13,9 @@ import { snHistory } from "./serialModel"; // v582 : numéros déjà saisis (lec
 
 const ACTIVE = "enogia_orc_active", MODEL = "enogia_orc_model"; // mémoire de l'appareil (comme activeSessionId de l'origine)
 
-export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, openReq }) {
+export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, openReq, onActive }) {
+  // v587 : le montage ouvert sur cet appareil est aussi annoncé à la page (badge « en cours » de l'en-tête, sessionBadge de l'origine)
+  const setActive = useCallback(v => { ui.lsSet(ACTIVE, v); if (onActive) onActive(v); }, [ui, onActive]);
   // v583 : images des mémos techniciens (orc_config/assets, ex. plan des flexibles du cycle Lub) jointes à la référence
   const ref0 = useMemo(() => { const r = orc && orc.config && orc.config.reference, a = orc && orc.config && orc.config.assets; return r && a ? { ...r, assets: { ...(r.assets || {}), ...a } } : r; }, [orc]);
   const sessions = useMemo(() => Object.values((orc && orc.sessions) || {}).filter(s => s && s.id != null && Array.isArray(s.steps)).sort((a, b) => String(b.started || "").localeCompare(String(a.started || ""))), [orc]);
@@ -23,11 +25,11 @@ export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, o
   const timer = useRef(null), pending = useRef(null);
   const flush = useCallback(() => { clearTimeout(timer.current); const s = pending.current; pending.current = null; if (s) return orcApi.put("sessions", String(s.id), s); return Promise.resolve(true); }, [orcApi]);
   useEffect(() => () => { flush(); }, [flush]);
-  const change = s => { setCur(s); pending.current = s; clearTimeout(timer.current); timer.current = setTimeout(flush, 600); ui.lsSet(ACTIVE, String(s.id)); };
+  const change = s => { setCur(s); pending.current = s; clearTimeout(timer.current); timer.current = setTimeout(flush, 600); setActive(String(s.id)); };
   // dispense des mesures ohmiques : seulement la liste OHM_EXEMPT_EMAILS de la référence (comme l'origine), pas les correcteurs
   const exempt = !!((ref0 && Array.isArray(ref0.OHM_EXEMPT_EMAILS) && ref0.OHM_EXEMPT_EMAILS.map(x => String(x).toLowerCase()).includes(String(meMail || "").toLowerCase())));
   const open = useCallback((id, si) => { const s = sessions.find(x => String(x.id) === String(id)); if (!s || !ref0) return false;
-    const a = M.alignSession(s, M.stepsOf(ref0, M.modelIdOf(ref0, s))); if (si != null) a.currentStep = si; setCur(a); setScreen("check"); ui.lsSet(ACTIVE, String(a.id)); return true; }, [sessions, ref0, ui]);
+    const a = M.alignSession(s, M.stepsOf(ref0, M.modelIdOf(ref0, s))); if (si != null) a.currentStep = si; setCur(a); setScreen("check"); setActive(String(a.id)); return true; }, [sessions, ref0, setActive]);
   // reprise automatique du montage en cours sur cet appareil (comme l'origine après un rechargement)
   const resumed = useRef(false);
   useEffect(() => { if (resumed.current || !ref0 || !sessions.length) return; resumed.current = true; const id = ui.lsGet(ACTIVE); const s = id && sessions.find(x => String(x.id) === id); if (s && !s.completed) open(s.id); }, [ref0, sessions, ui, open]);
@@ -35,8 +37,8 @@ export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, o
   const lastReq = useRef(null);
   useEffect(() => { if (!openReq || lastReq.current === openReq.n || !ref0) return; lastReq.current = openReq.n; flush(); if (!open(openReq.id, openReq.si)) ui.notify("Checklist introuvable (supprimée ?)", "warn"); }, [openReq, ref0, open, flush, ui]);
   const start = o => { const s = M.newSession({ ...o, user: meMail }); change(s); setScreen("check"); flush(); if (terrain) terrain.onSessionStart(s); };
-  const home = async () => { await flush(); setScreen("home"); setCur(null); ui.lsSet(ACTIVE, ""); };
-  const report = async () => { const s = M.finishSession(cur); setCur(s); pending.current = s; await flush(); ui.lsSet(ACTIVE, ""); setScreen("report"); };
+  const home = async () => { await flush(); setScreen("home"); setCur(null); setActive(""); };
+  const report = async () => { const s = M.finishSession(cur); setCur(s); pending.current = s; await flush(); setActive(""); setScreen("report"); };
   const del = async s => { if (!(await ui.confirm({ title: "Supprimer définitivement cette checklist ?", message: (s.serie || "") + " — " + (s.projet || "") + ". Le montage et ses modèles 3D d'étape sont effacés ; cette suppression ne peut pas être annulée.", confirmLabel: "Supprimer", danger: true }))) return;
     await orcApi.del("sessions", String(s.id));
     for (let i = 0; i < (s.steps || []).length; i++) { const base = s.id + "_" + i, m = await orcApi.get("stepModels", base); if (m) { for (let c = 0; c < (m.totalChunks || 0); c++) await orcApi.del("stepModelChunks", base + "_" + c); await orcApi.del("stepModels", base); } }
