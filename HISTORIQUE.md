@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V558** : icône d'onglet — chiffre **or royal** `#F4D35E` cerné de noir.
 - **V557** : **ampoule de retour** dans le coin de chaque page (souris dans le coin ; Ça ne va pas / Bug / Idée → `planning/retours`), liste dans Manager › Réglages › Retours et dans la cloche.
 - **V556** : icône d'onglet — **la flamme s'anime** à chaque nouvelle alerte, chiffre **bleu ciel cerné de noir**.
 - **V555** : CoTech — **plusieurs porteurs** par action (`whos`, `WhoPicker`, managers seulement), statuts **en couleur et animés** (`StPill`) ; maquette de 4 pastilles d'onglet.

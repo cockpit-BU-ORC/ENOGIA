@@ -1733,4 +1733,7 @@ export const RELEASE_CATALOG = [
   { v: "563", t: "Galerie : accueil vitrine", items: [
     ["Galerie", "Page « Accueil · vitrine » : prochain départ, carte des PJ, fiches suiveuses et transports."],
   ] },
+  { v: "564", t: "Cloche : pastille toujours rouge", items: [
+    ["Site", "Cloche : pastille rouge plein dans tous les cas (mentions et mises à jour), cloche neutre."],
+  ] },
 ];

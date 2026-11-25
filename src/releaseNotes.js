@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v564",
+    date: "2026-11-25",
+    title: "V564 : Cloche : pastille toujours rouge",
+    items: [
+      { t: "Site", d: "La pastille de la cloche est toujours rouge, chiffre en blanc ; la cloche garde sa couleur." },
+    ],
+  },
+  {
     id: "2026-11-v563",
     date: "2026-11-24",
     title: "V563 : Galerie : accueil vitrine",

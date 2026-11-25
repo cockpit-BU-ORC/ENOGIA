@@ -4835,3 +4835,11 @@ Pour la vidéo des nouveautés (`brag-output/`, hors dépôt).
 - Rien ne change pour les utilisateurs ; aucune note de Nouveautés.
 - Aucune clé `localStorage`.
 - Fichiers : src/demo/demoPages.js.
+
+## V564 — Cloche : pastille toujours rouge
+
+Demandé : « la pastille de notification dans le cockpit (niveau de la cloche) doit rester rouge (uniquement la pastille) ».
+
+- `MentionBell.js` : pastille en rouge plein `T.redFill` avec le chiffre en `T.onFill` (blanc), en clair comme en sombre (avant : `T.red600`, saumon pâle en sombre), aussi pour les simples mises à jour (avant : grise) ; la cloche reste de la couleur du texte (`T.ink700`), non remplie (avant : rouge et pleine quand il y avait des mentions).
+- Aucune clé `localStorage`.
+- Fichiers : src/components/MentionBell.js.
