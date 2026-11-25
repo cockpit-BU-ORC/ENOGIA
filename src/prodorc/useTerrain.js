@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as X from "./terrainModel";
 import * as M from "./model";
+import { binEmptyPatch } from "./stockModel"; // v577
 
 export function useTerrain({ orc, orcApi, ui, meMail }) {
   const ref0 = orc && orc.config && orc.config.reference;
@@ -64,5 +65,6 @@ export function useTerrain({ orc, orcApi, ui, meMail }) {
     onSessionStart: async s => { for (const a of X.kitDeduct(stockList, s)) await put("stock", a); for (const m of X.manqFromStart(s, who)) await put("manquants", m); },
     markRead: async n => { const me = String(meMail || "").toLowerCase(); if ((n.readBy || []).includes(me)) return; const { id, ...doc } = n; await orcApi.put("notifications", id, { ...doc, readBy: [...(n.readBy || []), me] }); },
     moveStock,
+    binEmpty: async id => { const a = stockList.find(x => x.id === id); if (a) await put("stock", binEmptyPatch(a, who)); }, // v577 : bac vide → à commander
   };
 }

@@ -60,6 +60,9 @@ const ORC_DEMO_REF = { MODELS: { demo40: { id: "demo40", name: "ENO 40 (démo)",
   START_COMPS: [["turbines", "", "Turbines"], ["pompes", "", "Pompes"]],
   // v576 : terrain fictif (adresses d'exemple)
   NOTIF_TO: ["camille.durand@exemple.fr"], ANDON_L1: ["camille.durand@exemple.fr"], ANDON_L2: ["sam.petit@exemple.fr"], ANDON_DELAY_MIN: { red: 5, orange: 15 },
+  // v577 : logistique fictive
+  COND_CHECKLIST: [{ group: "Machine et mécanique", items: [{ text: "Brides et connexions protégées", note: "Capuchons" }, { text: "Fixations de transport installées", note: "" }] }, { group: "Documentation", items: [{ text: "Liste de colisage jointe", note: "" }] }],
+  STOCK_SEED: [["Vis CHC M8x30 (démo)", "DEMO-V8", 4], ["Joint torique (démo)", "DEMO-JT", 2]],
   ANDON_REASONS: { red: ["Problème qualité bloquant", "Sécurité", "Autre"], orange: ["Manque pièce", "Besoin d'aide technique", "Autre"] },
   STEPS_DEMO: [
     { id: "turbine", name: "Turbine", snComponents: ["Génératrice", "Capteur de vibration"], items: [
@@ -265,7 +268,11 @@ function ProdAtelierDemo() {
     s2.id = 2; s2.started = dIso(-12) + "T07:30:00.000Z"; s2.steps.forEach(st => st.items.forEach(it => { it.actions = it.actions.map(() => true); it.opDone = true; it.veDone = true; })); s2.completed = dIso(-5) + "T16:00:00.000Z";
     const t0 = new Date(Date.now() - 40 * 60000).toISOString();
     return { config: { reference: ref }, sessions: { 1: s1, 2: s2 },
-      stock: { a1: { id: "a1", ref: "J125", designation: "Joint plat DN125", qty: 4, seuil: 2, unit: "pcs", prix: 3.5 } },
+      stock: { a1: { id: "a1", ref: "J125", designation: "Joint plat DN125", qty: 4, seuil: 2, unit: "pcs", prix: 3.5, emplacement: "A1-2", fournisseur: "Fournisseur A" },
+        a2: { id: "a2", ref: "V20", designation: "Vis M20x90", qty: 10, seuil: 32, seuilMax: 64, moq: 50, unit: "pcs", emplacement: "A2-1", fournisseur: "Fournisseur A", refFournisseur: "FA-2090", parMachine: 16 },
+        a3: { id: "a3", ref: "TT150", designation: "Sonde TT BSPP 1/2 L150", qty: 8, seuil: 2, parMachine: 2, unit: "pcs", emplacement: "B1-1", fournisseur: "Fournisseur B" },
+        a4: { id: "a4", ref: "LOC", designation: "Loctite 272 (flacon)", qty: null, unit: "pcs" } },
+      machineFlow: { 2: { flow: "test", at: dIso(-5) + "T16:00:00.000Z" } },
       andon: { an1: { id: "an1", color: "orange", reason: "Besoin d'aide technique", sessionId: 1, sn: "2026-101-040", stepName: "Turbine", si: 0, createdAt: t0, ackAt: null, resolvedAt: null, escalatedAt: null } },
       manquants: { m1: { id: "m1", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", comp: "Volutes", declaredAt: dIso(-4) + "T08:00:00.000Z", receivedAt: null, source: "manuel" } },
       notifications: { n1: { to: ["camille.durand@exemple.fr"], kind: "andon", title: "🚨 Andon ORANGE — aide · 2026-101-040", body: "ENO 40 (démo) · Turbine — Besoin d'aide technique", by: "Sam Petit", photos: 0, sessionId: 1, si: 0, createdAt: t0, readBy: [] } } }; });

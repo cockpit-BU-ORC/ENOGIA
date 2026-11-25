@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V571** : fonctions serveur — **firebase-admin 14.5.0, firebase-functions 7.4.0** (épinglés, `npm audit` : 0 faille) ; à déployer puis tester Odoo et les mails.
 - **V570** : fonctions serveur — **nodemailer 10.4.1** (épinglé ; plus d'alerte), test d'un mail sans réseau ; à déployer puis « M'envoyer un test ».
 - **V569** : sécurité — **connexion Odoo réservée au propriétaire** (page + règle), **domaine Odoo exact** côté serveur (`ODOO_ALLOWED_HOSTS`), liens ClickUp vérifiés ; fonctions et règles à déployer.
 - **V568** : sécurité — **règles Firestore durcies** : documents partagés sans suppression, lectures réservées (retours, Production atelier, jalons Produit), signatures RAI / lancement de fab protégées (`email`, `lastPj`) ; à tester dans le Terrain de jeu puis publier.

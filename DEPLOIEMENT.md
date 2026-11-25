@@ -5001,3 +5001,16 @@ Code d'origine relu (requêtes terrain, notifications, jours ouvrés, e-Andon, i
 - Galerie (fictif) : vérifié — Terrain, prise en charge, ouverture du montage, manque pièce → andon orange auto + article à commander, NC bloquante → andon rouge, 5 notifications, ouverture depuis la cloche, remplacement (prix proposé, surcoût), téléphone sans débordement.
 - Reste pour les lots suivants : QR machine (lot 5), sections Arrêts / Remplacements / Manquants du tableau de bord (lot 4), écrans Stock (lot 3).
 - Fichiers : src/prodorc/terrainModel.js (+ test), Terrain.js, useTerrain.js, MontageSection.js, Montage.js, src/components/ProdOrc.js, src/demo/demoPages.js.
+
+## V577 — Production ORC : stock, bacs QR et conditionnement (lot 3a)
+
+Demandé : « Oui, lot 3 ». Le lot 3 est coupé en deux : 3a (stock, bacs, flux, conditionnement), 3b (caisses atelier : rapprochement nomenclature ↔ stock, salves).
+
+- `src/prodorc/stockModel.js` : familles (`guessCat`), quantités à commander (`toOrder`, seuil MAX / MOQ), couverture en machines, filtres et tri de la liste, vue « À commander » par fournisseur (`orderGroups`, `orderText`, `orderedPatch`), fiche article (`articleFromForm`, `dupArticle`, `seedArticles`), bac (`binKeyApply`, `binEmptyPatch`, `binMessage`), flux machine (`flowOf`, `flowDoc`), conditionnement (`condBlank`, `condSummary`). Tests `stockModel.test.js` (3).
+- `src/prodorc/Stock.js` : onglet Stock — 6 filtres d'état, familles, recherche, Liste (tri par colonne, 120 lignes puis +200), À commander (copier la commande, marquer commandé, réceptionner), Kanban (5 colonnes, sortie / entrée / inventaire / commandé), bac (pavé numérique, raccourcis, « 1 machine », machine destinataire, bac vide → à commander, 4 derniers mouvements), fiche article (créer, modifier, dupliquer, supprimer avec « Annuler »), « Créer les articles de base » depuis `STOCK_SEED` (référence, hors dépôt).
+- `src/prodorc/Cond.js` : ordre de conditionnement (identification, inventaire, emballage, transport, contrôles `COND_CHECKLIST`, validations) ; l'origine ne l'enregistrait pas : brouillon gardé sur l'appareil (`enogia_orc_cond`). ⚠ Recoupe la liste de colisage du Cockpit (V535) : à arbitrer.
+- Flux après checklist (`orc_machineFlow`) : pastille et bouton « → Conditionnement / → Expédiée » dans l'historique (checklists sans étape de livraison).
+- `src/prodOrcHost.js` : `qrDataUrl` (qrcode 1.5.4, chargé à la demande), `printBinLabels` (gabarit de l'origine, valeurs échappées), `scanQR` (caméra, BarcodeDetector), `copy`, `link` (?p=prodatelier&stk=…), `takeParam` (lien d'étiquette ouvert : onglet Stock + bac). Dépendance ajoutée : `qrcode@1.5.4` (exacte).
+- Vérifié dans la galerie (fictif) : filtres, entrée de 60 au pavé (à commander → en stock), vues, flux, conditionnement, téléphone sans débordement.
+- Clé `localStorage` : `enogia_orc_cond`.
+- Fichiers : src/prodorc/stockModel.js (+ test), Stock.js, Cond.js, Montage.js, MontageSection.js, useTerrain.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/demo/demoPages.js, package.json, package-lock.json.

@@ -7,6 +7,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as M from "./model";
 import { MontageHome, Checklist, Report } from "./Montage";
 import { TerrainBars } from "./Terrain";
+import { Conditionnement } from "./Cond"; // v577
+import { flowDoc } from "./stockModel"; // v577 : flux après checklist (banc d'essai → conditionnement → expédiée)
 
 const ACTIVE = "enogia_orc_active", MODEL = "enogia_orc_model"; // mémoire de l'appareil (comme activeSessionId de l'origine)
 
@@ -48,6 +50,8 @@ export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, o
   if (screen === "check" && cur) { const steps = M.stepsOf(ref0, M.modelIdOf(ref0, cur)), si = Math.min(cur.currentStep || 0, Math.max(0, steps.length - 1));
     const header = terrain && steps[si] ? <TerrainBars ref0={ref0} session={cur} steps={steps} si={si} terrain={{ ...terrain, ...terrain.makeActions(cur, change), viewPhoto }} ui={ui} canClose={canFix} /> : null;
     return <><Checklist ref0={ref0} session={cur} onChange={change} onReport={report} onHome={home} ui={ui} exempt={exempt} photoOf={photoOf} addPhoto={addPhoto} me={meMail} header={header} />{viewer}</>; }
+  if (screen === "cond") return <Conditionnement ref0={ref0} ui={ui} me={me} onBack={() => setScreen("home")} />;
   if (screen === "report" && cur) return <Report ref0={ref0} session={cur} onHome={home} onBack={() => setScreen("check")} ui={ui} />;
-  return <MontageHome ref0={ref0} sessions={sessions} modelId={modelId} setModelId={setModelId} onStart={start} onOpen={open} onDelete={del} canDelete={canFix} ui={ui} me={me} />;
+  return <MontageHome ref0={ref0} sessions={sessions} modelId={modelId} setModelId={setModelId} onStart={start} onOpen={open} onDelete={del} canDelete={canFix} ui={ui} me={me} onCond={() => setScreen("cond")}
+    flowMap={(orc && orc.machineFlow) || {}} onFlow={(s, next) => orcApi.put("machineFlow", String(s.id), flowDoc(((orc && orc.machineFlow) || {})[String(s.id)], next))} />;
 }

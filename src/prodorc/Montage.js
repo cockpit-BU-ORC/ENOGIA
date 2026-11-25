@@ -20,7 +20,7 @@ const RW_TYPES = [["chassis", "Modification châssis"], ["serrage", "Reprise de 
 const rwLabel = k => (RW_TYPES.find(x => x[0] === k) || ["", "Autre"])[1];
 
 // ═════ Accueil : gamme, nouveau montage, suivi
-export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOpen, onDelete, canDelete, ui }) {
+export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOpen, onDelete, canDelete, ui, onCond, flowMap, onFlow }) {
   const models = M.modelsOf(ref0), model = (ref0 && ref0.MODELS && ref0.MODELS[modelId]) || null;
   const startComps = (ref0 && ref0.START_COMPS) || [];
   const [pick, setPick] = useState(!model), [projet, setProjet] = useState(""), [serie, setSerie] = useState(""), [d1, setD1] = useState(""), [d2, setD2] = useState(""), [comps, setComps] = useState({});
@@ -46,6 +46,8 @@ export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOp
           <b style={{ fontSize: FZF.md }}>{m.name}</b><span style={{ fontSize: 12, opacity: .85 }}>{m.ref}</span><span style={{ fontSize: 12, opacity: .85 }}>{m.desc}</span><span style={{ fontSize: 12, fontWeight: 600 }}>{m.power} · {M.stepsOf(ref0, m.id).length} étapes</span></button>
           : <div key={m.id} style={{ ...card(), boxShadow: "none", border: "1px dashed " + T.line, color: T.ink500, fontSize: FZF.sm }}><b>{m.name}</b><div style={{ fontSize: 12 }}>Prochainement disponible</div></div>)}
       </div>
+      {onCond && <button type="button" onClick={onCond} style={{ ...btn(), minHeight: 72, flexDirection: "column", alignItems: "flex-start", textAlign: "left", padding: "10px 14px", gap: 2 }}>
+        <b style={{ fontSize: FZF.md }}>Ordre de conditionnement</b><span style={{ fontSize: 12, color: T.ink500 }}>Fiche de préparation au départ machine ORC · identification, inventaire, emballage, transport, validation</span></button>}
       {model && <button type="button" onClick={() => setPick(false)} style={{ ...btn(), alignSelf: "flex-start" }}>Retour</button>}
     </section>
     : <section aria-label="Nouveau montage" style={{ ...card(), display: "flex", flexDirection: "column", gap: 12 }}>
@@ -83,6 +85,8 @@ export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOp
               <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 600, fontSize: FZF.sm }}>{hs || hp ? (hs ? s.serie : "Sans n° série") + " — " + (hp ? s.projet : "Sans n° projet") : "Montage sans référence"}</div>
                 <div style={muted}>Démarré le {s.date}{tab === "histo" && s.completed ? " · terminé le " + new Date(s.completed).toLocaleDateString("fr-FR") : ""}{s.op ? " · OP : " + s.op : ""}{tab !== "histo" ? " · " + p.done + "/" + p.total + " points · " + p.pct + " %" : ""}</div>
                 {tab !== "histo" && <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: T.surface, marginTop: 6 }}><div style={{ width: p.pct + "%", height: "100%", borderRadius: 3, background: T.amber500 }} /></div>}</div>
+              {tab === "histo" && onFlow && !(s.steps || []).some(st => st.id === "livr") && (() => { const f = ((flowMap || {})[String(s.id)] || {}).flow || "test", L = { test: "Banc d'essai", cond: "Conditionnement", shipped: "Expédiée" }, nx = { test: "cond", cond: "shipped" }[f];
+                return <><span style={{ fontSize: 12, fontWeight: 600, background: T.surface, borderRadius: 999, padding: "4px 10px" }}>{L[f]}</span>{nx && <button type="button" onClick={() => onFlow(s, nx)} style={btn()}>→ {L[nx]}</button>}</>; })()}
               <button type="button" onClick={() => onOpen(s.id)} style={btn()}>{tab === "histo" ? "Consulter" : "Reprendre"}</button>
               {canDelete && <button type="button" onClick={() => onDelete(s)} aria-label={"Supprimer le montage " + (s.serie || s.id)} title="Supprimer" style={{ ...btn(), color: T.red600 }}><NavIcon name="trash" size={15} /></button>}
             </div>; })}

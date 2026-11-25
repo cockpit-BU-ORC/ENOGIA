@@ -1772,4 +1772,7 @@ export const RELEASE_CATALOG = [
   { v: "576", t: "Production ORC : le terrain (lot 2)", items: [
     ["Production ORC", "Lot 2 : terrain porté de la Checklist Montage — requêtes NC / manque pièce (photos, notification), e-Andon (escalade), manquants composants (jours ouvrés, bloquants), remplacements, cloche, onglet Terrain."],
   ] },
+  { v: "577", t: "Production ORC : stock, bacs QR et conditionnement (lot 3a)", items: [
+    ["Production ORC", "Lot 3a : stock (3 vues, fiche article, bac au pavé, bac vide, commandes copiées ou marquées), étiquettes QR et scan, flux machine après checklist, ordre de conditionnement."],
+  ] },
 ];
