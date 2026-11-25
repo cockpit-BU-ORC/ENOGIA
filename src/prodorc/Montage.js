@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { T, FZF } from "../theme";
 import { NavIcon } from "../components/SharedUI";
 import * as M from "./model";
+import { Step3D } from "./Step3D"; // v583 : vue 3D de l'étape
 
 // ── Styles (jetons du thème ; cibles ≥ 44 px pour la tablette d'atelier)
 const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px" });
@@ -110,7 +111,7 @@ export function MachineQr({ session, modelName, ui, onClose }) {
         <button type="button" onClick={() => ui.printMachineLabel({ model: modelName, serie: session.serie || "", projet: session.projet || "", url })} style={btn("pri")}><NavIcon name="printer" size={15} />Imprimer l'étiquette</button></div></div></div>;
 }
 
-export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exempt, photoOf, addPhoto, me, header, snHist }) {
+export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exempt, photoOf, addPhoto, me, header, snHist, orcApi }) {
   const steps = useMemo(() => M.stepsOf(ref0, M.modelIdOf(ref0, session)), [ref0, session]);
   const [open, setOpen] = useState({}), [lube, setLube] = useState(false), [rwForm, setRwForm] = useState(null), [big, setBig] = useState(null), [, tick] = useState(0), [scan, setScan] = useState(null), [qr, setQr] = useState(false);
   const cur = Math.min(session.currentStep || 0, Math.max(0, steps.length - 1)), step = steps[cur], ss = session.steps[cur];
@@ -177,6 +178,7 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
       {memo && <details><summary style={{ cursor: "pointer", fontSize: FZF.sm, minHeight: 32 }}>Mémo technicien — {step.memoTitle || "Plan"}</summary><button type="button" onClick={() => setBig(memo)} style={{ all: "unset", position: "relative", cursor: "zoom-in" }}><img src={memo} alt={step.memoTitle || "Plan"} style={{ maxWidth: "100%", borderRadius: 12, marginTop: 8 }} /></button></details>}
       {header /* v576 : barres du terrain (requêtes, andon, manquants, remplacement) */}
     </section>
+    {orcApi && <Step3D ref0={ref0} session={session} step={step} si={cur} modelId={M.modelIdOf(ref0, session)} orcApi={orcApi} ui={ui} />}
     {/* sous-étapes */}
     {step.items.map((item, ii) => { const it = ss.items[ii] || M.blankItem(item), isOpen = !!open[item.id], tm = M.itemTimerState(it);
       return <section key={item.id} aria-label={item.label} style={{ ...card(), padding: 0, overflow: "hidden", boxShadow: T.shadowCard, borderLeft: "4px solid " + (it.veDone ? T.emerald600 : it.opDone ? T.info500 : "transparent") }}>

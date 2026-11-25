@@ -5,14 +5,14 @@
 
 // Collections de l'app d'origine (INV_COLLS de son « Inventaire des données » + machineModelFiles, lue par son code) ;
 // qa* = Qualité fournisseur (hors v1) : importées et gardées telles quelles pour ne rien perdre.
-export const ORC_COLLS = ["sessions", "photos", "stepModels", "stepModelChunks", "machineModelFiles", "timeCorrections", "dashboard", "notifications",
+export const ORC_COLLS = ["sessions", "photos", "stepModels", "stepModelChunks", "machineModelFiles", "machineModelFileChunks", "timeCorrections", "dashboard", "notifications",
   "andon", "stock", "machineFlow", "planning", "planConfig", "caisses", "manquants", "replacements", "qaDossiers", "qaPhotos", "qaAccess", "qaConfig",
   "qaPlanPages", "config"];
 // lues en direct dès que la page est ouverte (petites) ; les autres (photos, modèles 3D, qualité) se lisent à la demande
 export const ORC_LIVE = ["sessions", "timeCorrections", "dashboard", "notifications", "andon", "stock", "machineFlow", "planning", "planConfig", "caisses",
   "manquants", "replacements", "stepModels", "config"];
 export const ORC_LABEL = { sessions: "Montages (sessions)", photos: "Photos", stepModels: "Modèles 3D (index)", stepModelChunks: "Modèles 3D (morceaux)",
-  machineModelFiles: "Fichiers de modèles machine", timeCorrections: "Corrections de temps", dashboard: "Tableau de bord", notifications: "Notifications",
+  machineModelFiles: "Fichiers de modèles machine", machineModelFileChunks: "Fichiers de modèles machine (morceaux)", timeCorrections: "Corrections de temps", dashboard: "Tableau de bord", notifications: "Notifications",
   andon: "Andon", stock: "Stock", machineFlow: "Flux machines", planning: "Planning de production", planConfig: "Réglages du planning",
   caisses: "Caisses atelier", manquants: "Manquants", replacements: "Remplacements", qaDossiers: "Qualité : dossiers", qaPhotos: "Qualité : photos",
   qaAccess: "Qualité : lien contrôleur", qaConfig: "Qualité : réglages", qaPlanPages: "Qualité : plans", config: "Données de référence" };

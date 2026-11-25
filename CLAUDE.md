@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (490 tests / 92 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (492 tests / 93 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -129,12 +129,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V583** : Production ORC — **lot 5b 3D** (`view3dModel`, `Step3D`, `prodOrcViewer`, three.js 0.169.0 à la demande) : vue 3D de l'étape, pièce suivante, flèches ORC, cycle Lub, import des modèles et mémos d'origine.
 - **V582** : Production ORC — **lot 5a** : QR code machine (`MachineQr`, lien ?s=) et lecture du n° de série (`serialModel`, `prodOrcSerial`, tesseract.js 6.0.1 à la demande).
 - **V581** : Production ORC — **lot 4c VSM** (`vsmModel`, `Vsm`) : chaîne de valeur (lead time, ratio VA, goulots, frise), valeurs enregistrées, export SVG.
 - **V580** : Production ORC — **lot 4b Planning** (`planModel`, `Planning`) : planning de production (glisser, binômes, charge), compétences en étoile, planification automatique, écran TV, respect du planning dans le Pilotage.
 - **V579** : Production ORC — **lot 4a Pilotage** (`dashModel`, `Dashboard`, `TimeCorr`) : tableau de bord (KPI du mois, à traiter, Gantt, qualité, temps, andon, stock, coûts), correction des temps.
 - **V578** : Production ORC — **lot 3b caisses atelier** (`caisseModel`, `Caisses`) : rapprochement nomenclature ↔ stock, salves, toutes gammes, remplissage, commandes, CSV.
-- **V577** : Production ORC — **lot 3a** stock (`stockModel`, `Stock`), bacs QR (`qrcode` 1.5.4, scan caméra), flux machine, conditionnement (`Cond`, brouillon sur l'appareil).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

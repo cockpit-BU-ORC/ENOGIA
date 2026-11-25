@@ -73,4 +73,6 @@ export async function printMachineLabel({ model, serie, projet, url }) {
 }
 // v582 : lecture du n° de série (caméra, code-barres, OCR local), composant chargé à la demande (à rendre dans un Suspense)
 const SerialScan = lazyPage(() => import("./prodOrcSerial"));
-export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv, cellAt, fullscreen, download, printMachineLabel, SerialScan };
+// v583 : vue 3D d'une étape (three.js), chargée à la demande (à rendre dans un Suspense)
+const Viewer3D = lazyPage(() => import("./prodOrcViewer"));
+export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv, cellAt, fullscreen, download, printMachineLabel, SerialScan, Viewer3D };

@@ -91,6 +91,10 @@ const ORC_DEMO_REF = { MODELS: { demo40: { id: "demo40", name: "ENO 40 (démo)",
 
 const no = () => {}, yes = async () => true;
 // v529 : livrables demandés au Produit (données fictives, dates relatives à aujourd'hui)
+// v583 : modèle 3D fictif (trois blocs nommés) pour la vue 3D de la galerie
+const demoObj = () => { let t = "", v = 0; [["demo.010", 0, 0, 0, 400, 300, 300], ["demo.008", 450, 0, 0, 200, 200, 600], ["demo.099", 0, 350, 0, 40, 40, 40]].forEach(([n, x, y, z, a, b, c]) => {
+  t += "o " + n + "\n"; [[0, 0, 0], [a, 0, 0], [a, b, 0], [0, b, 0], [0, 0, c], [a, 0, c], [a, b, c], [0, b, c]].forEach(q => { t += "v " + (x + q[0]) + " " + (y + q[1]) + " " + (z + q[2]) + "\n"; });
+  [[1, 2, 3, 4], [5, 8, 7, 6], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 8, 4], [4, 8, 5, 1]].forEach(f => { t += "f " + f.map(i => i + v).join(" ") + "\n"; }); v += 8; }); return t; };
 const dIso = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
 const DEMO_LIV = { items: Object.fromEntries([
   { id: "l1", pj: "PJ901", nom: "Table d'échange Modbus", par: "Camille Durand", pour: "Pôle Produit", demandeAt: dIso(-19), deadline: dIso(2), hist: [{ d: dIso(-3), at: dIso(-18), by: "Pôle Produit" }, { d: dIso(2), at: dIso(-9), by: "Pôle Produit", why: "priorité donnée au PJ905" }, { d: dIso(5), at: dIso(-2), by: "Pôle Produit", why: "attente des registres du banc 2" }], livre: false },
@@ -299,6 +303,7 @@ function ProdAtelierDemo() {
       planConfig: { costs: { rate: 30, crew: 2, machineCrew: {}, stepCrew: {} },
         team: { v: 2, capH: 7, techs: ["Camille Durand", "Lou Martin", "Sam Petit"], skills: { "Camille Durand": { meca: 4, elec: 2, fluide: 3 }, "Lou Martin": { meca: 3, plomb: 2 }, "Sam Petit": { elec: 3, meca: 1, engins: 2 } }, stepSkill: {} } },
       // v580 : planning de production fictif (montage PJ901-1)
+      stepModels: { "1_0": { sessionId: 1, stepIndex: 0, name: "demo_turbine.obj", ext: "obj", totalChunks: 1, version: "d1" } }, stepModelChunks: { "1_0_vd1_0": { text: demoObj() } },
       planning: { pl1: { id: "pl1", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", model: "ENO 40 (démo)", si: 0, stepName: "Turbine", itemId: "t1", label: "Génératrice", std: 4200, techs: ["Camille Durand"], tech: "Camille Durand", date: dIso(-3) },
         pl2: { id: "pl2", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", model: "ENO 40 (démo)", si: 0, stepName: "Turbine", itemId: "t2", label: "Injecteurs", std: 3600, techs: ["Camille Durand", "Lou Martin"], tech: "Camille Durand", date: dIso(-1) },
         pl3: { id: "pl3", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", model: "ENO 40 (démo)", si: 1, stepName: "Instrumentation", itemId: null, label: "Étape entière", std: 5400, techs: ["Sam Petit"], tech: "Sam Petit", date: dIso(0) } },

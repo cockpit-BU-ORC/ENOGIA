@@ -5073,3 +5073,16 @@ Demandé : « Oui, lot 5 » (découpé en 5a / 5b / 5c). Code d'origine relu : Q
 - Les étiquettes déjà collées par l'app d'origine pointent vers l'ancienne adresse : à réimprimer depuis le Cockpit.
 - Vérifié dans la galerie : QR affiché, photo d'un numéro lue (« TB-2026-0415 ») puis enregistrée dans la checklist ; caméra non testable dans l'aperçu (bloquée).
 - Fichiers : src/prodorc/serialModel.js (+ test), src/prodOrcSerial.js, src/prodOrcHost.js, src/prodorc/Montage.js, src/prodorc/MontageSection.js, src/components/ProdOrc.js, package.json, package-lock.json.
+
+## V583 — Production ORC : vue 3D des étapes (lot 5b)
+
+Demandé : « Oui, lot 5b ». Code d'origine relu : viewer THREE.JS (index.html l. 2415-3635 : scène, gestes, enregistrement en morceaux, modèles permanents de gamme, pièces par sous-étape, flèches du cycle ORC, cycle Lub, couleurs, lecture OBJ, restauration).
+
+- `src/prodorc/view3dModel.js` (logique pure) : `parseObj` (objets nommés, n° de pièce, faces triangulées, boîtes), `smoothNormalsCrease`, `fileKind` / `zoomK` / `farPart`, `baseColor` (turbines, boucle chaude, cycle ORC, cycle Lub ; listes de pièces de la référence), `highlightFor` (pièce de la 1re sous-étape non validée OP), `arrowsFor` (pompe, filtre, clapet), `LUB_RULES`, `saveModel` / `fetchModel` (morceaux de 700 Ko versionnés, manifeste écrit en dernier, fichier incomplet refusé). Tests `view3dModel.test.js` (2).
+- `src/prodorc/Step3D.js` : bloc « Vue 3D de l'étape » de la checklist (replié par défaut, retenu sur l'appareil) — fichier du montage, sinon de la gamme ; « Charger un fichier .obj » l'enregistre pour les deux ; légende de la pièce suivante.
+- `src/prodOrcViewer.js` (service du Cockpit, chargé à la demande, `three` 0.169.0 dans son propre paquet) : scène, lumières, grille (sauf cycle Lub), glisser = tourner, clic droit = déplacer, molette = zoom vers le pointeur, deux doigts = zoom, double clic = cadrer la pièce, boutons vue de départ / filaire / rotation auto / face / dessus / iso.
+- Fichiers intégrés à la page d'origine (absents de sa sauvegarde) : `scripts/orc-extract-assets.js` les extrait hors dépôt (modèle `Cycle_Lub_180_eclate.obj`, `assets.json` avec le plan des flexibles) ; la partie propriétaire de la page les importe (modèle permanent d'une étape de gamme, images des mémos dans `orc_config/assets`). Le modèle de l'étape 3 du cycle ORC (`orc_etape3_data.js`) reste à fournir : il s'importera de la même façon.
+- Écarts voulus : GLB refusé (l'origine n'en montrait qu'une forme de remplacement) ; le modèle de la gamme n'est plus recopié dans chaque montage (fichiers de plusieurs Mo) ; plus de purge automatique au démarrage.
+- Données : `orc_stepModels` / `orc_stepModelChunks`, `orc_machineModelFiles` / `orc_machineModelFileChunks` (nouvelle collection connue de `prodOrcSafe`), `orc_config/assets`. La sauvegarde de l'origine ne contient pas les modèles de gamme : à recharger une fois.
+- Vérifié dans la galerie (modèle fictif) : rendu, rotation, zoom, chargement d'un .obj ; three.js hors du paquet principal.
+- Fichiers : src/prodorc/view3dModel.js (+ test), Step3D.js, Montage.js, MontageSection.js, src/prodOrcViewer.js, src/prodOrcHost.js, src/prodOrcSafe.js, src/components/ProdOrc.js, src/demo/demoPages.js, scripts/orc-extract-assets.js, package.json, package-lock.json.

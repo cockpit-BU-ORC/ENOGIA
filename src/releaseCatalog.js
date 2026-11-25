@@ -1790,4 +1790,7 @@ export const RELEASE_CATALOG = [
   { v: "582", t: "Production ORC : QR code machine et lecture du n° de série (lot 5a)", items: [
     ["Production ORC", "Lot 5a : QR code machine (étiquette imprimée, lien direct ?s=), lecture du n° de série (code-barres / QR en direct, OCR local sur la tablette, photo, correction d'après l'historique du composant)."],
   ] },
+  { v: "583", t: "Production ORC : vue 3D des étapes (lot 5b)", items: [
+    ["Production ORC", "Lot 5b : vue 3D des étapes — fichiers OBJ en morceaux versionnés (montage et gamme), couleurs par type de fichier, pièce suivante en rouge, flèches du cycle ORC, règles du cycle Lub, gestes souris et tactiles, import des modèles et images intégrés à l'app d'origine."],
+  ] },
 ];

@@ -8,6 +8,8 @@ import { T, FZF } from "../theme";
 import { PageHead, NavIcon } from "./SharedUI";
 import { ORC_LABEL, readOrcExport, planOrcImport, referenceDoc } from "../prodOrcSafe";
 import { askConfirm } from "../confirm";
+import { saveModel, machineKey } from "../prodorc/view3dModel"; // v583 : modèles 3D permanents d'une gamme
+import { stepsOf } from "../prodorc/model";
 import { MontageSection } from "../prodorc/MontageSection"; // v575 : lot 1 (montage)
 import { useTerrain } from "../prodorc/useTerrain"; // v576 : lot 2 (terrain)
 import { TerrainTab, NotifBell } from "../prodorc/Terrain";
@@ -136,6 +138,30 @@ function MailList({ label, hint, list, onSet }) {
     <p style={{ margin: 0, fontSize: 12, color: T.ink500 }}>{hint}</p>
   </div>);
 }
+// v583 : fichiers intégrés à la page d'origine (modèle 3D du cycle Lub, images des mémos) — extraits hors dépôt par
+// `node scripts/orc-extract-assets.js <index.html>` puis importés ici : un .obj devient le modèle permanent d'une étape de gamme,
+// assets.json remplit orc_config/assets (une image par clé memoImg)
+function Orc3dImport({ orcApi }) {
+  const [ref, setRef] = useState(null), [g, setG] = useState(""), [si, setSi] = useState(""), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), objRef = useRef(null), assRef = useRef(null);
+  useEffect(() => { let on = true; orcApi.get("config", "reference").then(r => { if (on) setRef(r || {}); }, () => on && setRef({})); return () => { on = false; }; }, [orcApi]);
+  const models = Object.entries((ref && ref.MODELS) || {}).filter(([id]) => stepsOf(ref, id).length), steps = g ? stepsOf(ref, g) : [];
+  const onObj = async f => { if (!f || !g || si === "") return; if (!/\.obj$/i.test(f.name)) { setMsg("Choisissez un fichier .obj"); return; } setBusy(true); setMsg("Envoi de " + f.name + "…");
+    const r = await saveModel(orcApi, "machine", machineKey(g, +si), { name: f.name, ext: "obj", modelId: g, stepIndex: +si }, await f.text()); setBusy(false);
+    setMsg(r.error ? "Échec : " + r.error : f.name + " est le modèle 3D de « " + (steps[+si] || {}).name + " » pour " + ((ref.MODELS[g] || {}).name || g)); if (objRef.current) objRef.current.value = ""; };
+  const onAssets = async f => { if (!f) return; let j; try { j = JSON.parse(await f.text()); } catch (e) { setMsg("Fichier d'images illisible"); return; }
+    const ok = j && typeof j === "object" && Object.values(j).every(v => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(v)); if (!ok) { setMsg("assets.json doit contenir des images (data:image/…)"); return; }
+    setMsg((await orcApi.put("config", "assets", j)) ? Object.keys(j).length + " image(s) de mémo importée(s)" : "Images non enregistrées (1 Mo au plus)"); if (assRef.current) assRef.current.value = ""; };
+  return <div style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid " + T.line, paddingTop: 12 }}>
+    <div style={{ fontSize: FZF.sm, fontWeight: 600 }}>Modèles 3D et images des mémos</div>
+    <p style={{ margin: 0, fontSize: 12, color: T.ink500 }}>Le modèle 3D du cycle Lub et le plan des flexibles étaient intégrés à la page d'origine (ils ne sont pas dans sa sauvegarde). Extrayez-les avec « node scripts/orc-extract-assets.js chemin/index.html », puis importez-les ici. Un modèle importé sert à tous les montages de la gamme</p>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: FZF.sm }}>
+      <select aria-label="Gamme" value={g} onChange={e => { setG(e.target.value); setSi(""); }} style={inpP()}><option value="">Gamme…</option>{models.map(([id, m]) => <option key={id} value={id}>{m.name || id}</option>)}</select>
+      <select aria-label="Étape" value={si} disabled={!g} onChange={e => setSi(e.target.value)} style={inpP()}><option value="">Étape…</option>{steps.map((s, i) => <option key={s.id} value={i}>{i + 1}. {s.name}</option>)}</select>
+      <label style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>Modèle .obj<input ref={objRef} type="file" accept=".obj" disabled={!g || si === "" || busy} onChange={e => onObj(e.target.files && e.target.files[0])} /></label></div>
+    <label style={{ fontSize: FZF.sm, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>Images des mémos (assets.json)<input ref={assRef} type="file" accept=".json,application/json" onChange={e => onAssets(e.target.files && e.target.files[0])} /></label>
+    {msg && <div role="status" style={{ fontSize: FZF.sm, color: T.ink700 }}>{msg}</div>}</div>;
+}
+
 export function ProdOrcAdmin({ doc, setAccess, setCorrecteurs, orcApi }) {
   const access = doc && Array.isArray(doc.access) ? doc.access : [], corr = doc && Array.isArray(doc.correcteurs) ? doc.correcteurs : [];
   const [plan, setPlan] = useState(null), [err, setErr] = useState(""), [busy, setBusy] = useState(""), [done, setDone] = useState(null);
@@ -160,6 +186,7 @@ export function ProdOrcAdmin({ doc, setAccess, setCorrecteurs, orcApi }) {
     <summary style={{ cursor: "pointer", fontSize: FZF.sm, fontWeight: 600, minHeight: 28 }}>Réglages de la page (vous seul) · accès {access.length} · correcteurs {corr.length}</summary>
     <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 10 }}>
       <MailList label="Accès à la page" hint="Ces personnes voient Production ORC dans le menu, lisent et enregistrent les montages" list={access} onSet={setAccess} />
+      <Orc3dImport orcApi={orcApi} />
       <MailList label="Correcteurs des temps" hint="Seules ces personnes corrigent les temps enregistrés (chrono oublié…). Elles doivent aussi avoir accès à la page" list={corr} onSet={setCorrecteurs} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid " + T.line, paddingTop: 12 }}>
         <div style={{ fontSize: FZF.sm, fontWeight: 600 }}>Importer les données de la Checklist Montage</div>

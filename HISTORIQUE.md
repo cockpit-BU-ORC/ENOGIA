@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V577** : Production ORC — **lot 3a** stock (`stockModel`, `Stock`), bacs QR (`qrcode` 1.5.4, scan caméra), flux machine, conditionnement (`Cond`, brouillon sur l'appareil).
 - **V576** : Production ORC — **lot 2 Terrain** (`terrainModel`, `Terrain`, `useTerrain`) : requêtes NC / manque pièce, e-Andon avec escalade, manquants, remplacements, cloche, onglet Terrain.
 - **V575** : Production ORC — **lot 1 Montage** (`src/prodorc/` : model, Montage, MontageSection ; services `ORC_UI`) : checklists par gamme, OP / VE, Ohm obligatoires, chrono, reprises, rapport.
 - **V574** : Production ORC — **socle** (ex-Production atelier) : collections `orc_*` mêmes identifiants (`prodOrcSafe`), `useProdOrc`, accès + correcteurs des temps, import de la sauvegarde Checklist Montage avec aperçu ; portage des modules par lots (inventaire.md).
