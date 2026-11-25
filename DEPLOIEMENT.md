@@ -4962,7 +4962,7 @@ Demandé : « Oui, corrige tout » (constats de `/code-review ultra`, tranche 2,
 
 Demandé : intégrer l'app « Checklist Montage » du responsable production au Cockpit comme un kit React complet, sans perte ni doublon ; une seule page « Production ORC » (avec Production atelier) ; accès : propriétaire + responsable production ; correction des temps : lui seul ; 3D et lecture du n° de série dès la v1 ; Google Sheets abandonné ; qualité fournisseur plus tard.
 
-Check-list du portage : `docs/production-orc-inventaire.md` (sans nom ni donnée réelle). Données de référence (étapes des 4 gammes : 47 étapes, 194 points, 559 actions ; nomenclatures, listes) extraites du code d'origine par évaluation (`reference.json`, jamais dans le dépôt), importées en base dans `orc_config/reference`.
+Check-list du portage : `maquettes-design/production-orc/inventaire.md (hors dépôt)` (sans nom ni donnée réelle). Données de référence (étapes des 4 gammes : 47 étapes, 194 points, 559 actions ; nomenclatures, listes) extraites du code d'origine par évaluation (`reference.json`, jamais dans le dépôt), importées en base dans `orc_config/reference`.
 
 - `src/prodOrcSafe.js` : 22 collections (`ORC_COLLS`, dont qualité gardée telle quelle), `orcCollName` (orc_ / beta_orc_), `safeOrc` (identifiant Firestore valide, JSON pur, < 1 Mo), `readOrcExport` (refuse une sauvegarde sans images), `planOrcImport` (aperçu nouveaux / remplacés / identiques, mêmes identifiants : relancer = 0 écriture), `referenceDoc`. Tests `prodOrcSafe.test.js`.
 - `useAppData.js` `useProdOrc(on)` : collections `ORC_LIVE` lues en direct seulement page ouverte ; `get` / `list` à la demande (photos, modèles 3D) ; `importDocs` par lots de 400 (un par un si le lot dépasse 9 Mo).
@@ -4976,7 +4976,7 @@ Check-list du portage : `docs/production-orc-inventaire.md` (sans nom ni donnée
 
 Demandé : « Lot 1 et commit » (portage de la Checklist Montage en kit React).
 
-Code d'origine relu ligne à ligne (session, historique, rendu d'étape, photos, chrono, graissage, rapport, ergonomie, reprises, vérificateur) ; check-list : `docs/production-orc-inventaire.md` (21 cases cochées).
+Code d'origine relu ligne à ligne (session, historique, rendu d'étape, photos, chrono, graissage, rapport, ergonomie, reprises, vérificateur) ; check-list : `maquettes-design/production-orc/inventaire.md (hors dépôt)` (21 cases cochées).
 
 - `src/prodorc/model.js` : logique pure, mêmes règles que l'origine — `newSession` (OF, composants manquants → manque pièce), `alignSession` (étapes ajoutées / scindées sans perte), `calcProgress`, `actionInfo`, mesures ohmiques obligatoires (`missingOhm`, `ohmBlock` ; dispense = liste `OHM_EXEMPT_EMAILS` de la référence), chrono de sous-étape (début / pause / reprise / fin à la dernière action), `validateOP` / `validateVE` / annulations, `veState` / `veValidateAll`, reprises NVA (`rwStart` met en pause les chronos de l'étape, `rwEnd` les relance), rappel de graissage (`actionTriggersLube`). Tests `model.test.js` (4).
 - `src/prodorc/Montage.js` : écrans `MontageHome` (gamme, nouveau montage, composants disponible / manquant, suivi en cours / historique par gamme, suppression réservée au correcteur), `Checklist` (progression, étapes, OP / VE de l'étape, reprise, tout vérifier, sous-étapes, actions ≥ 40 px, Ω, champs, validations, statut NC, photos NC, n° de série, commentaire, rappel de graissage 4 s), `Report`.
@@ -4986,4 +4986,4 @@ Code d'origine relu ligne à ligne (session, historique, rendu d'étape, photos,
 - Galerie : gamme FICTIVE « ENO 40 (démo) » (aucune vraie étape dans le dépôt). Vérifié : reprise d'un montage, chrono, validation OP, blocage Ohm (retour à l'étape 2), graissage, reprise NVA, tout vérifier, rapport, tablette sans débordement.
 - Reste pour les lots suivants : viewer 3D et mémo image (lot 5), scan du n° de série (lot 5), barres requêtes / andon / manquants (lot 2), flux machine et conditionnement (lot 3).
 - Clés `localStorage` : `enogia_orc_active`, `enogia_orc_model`.
-- Fichiers : src/prodorc/model.js (+ test), Montage.js, MontageSection.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/App.js, src/demo/demoPages.js, scripts/gen-icons.js, src/iconPaths.js, docs/production-orc-inventaire.md.
+- Fichiers : src/prodorc/model.js (+ test), Montage.js, MontageSection.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/App.js, src/demo/demoPages.js, scripts/gen-icons.js, src/iconPaths.js, maquettes-design/production-orc/inventaire.md (hors dépôt).

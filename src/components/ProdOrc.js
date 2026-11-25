@@ -1,5 +1,5 @@
 // v574 — Page « Production ORC » : réunit Production atelier (v544) et l'app « Checklist Montage » du responsable production, portée en
-// kit React par lots (docs/production-orc-inventaire.md = check-list du portage). La partie entre DÉBUT PAGE / FIN PAGE est
+// kit React par lots (maquettes-design/production-orc/inventaire.md (hors dépôt) = check-list du portage). La partie entre DÉBUT PAGE / FIN PAGE est
 // la page du kit : elle reçoit `rows` (planning gelé), `doc` / `api` (document planning/prodAtelier : tâches, réglages), `orc` (collections
 // orc_* lues en direct) et `orcApi` (put / del / get / list, filtrés par src/prodOrcSafe.js), `canEdit`, `canFix` (correcteur des temps),
 // `owner`, `me`. Après FIN PAGE : la partie du site (accès, correcteurs, import des données d'origine), réservée au propriétaire.
