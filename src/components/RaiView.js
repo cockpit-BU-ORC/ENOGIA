@@ -19,6 +19,7 @@ import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
 import { RAI_SECTIONS, RAI_SIGNERS, RAI_POLES, raiSection, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
 import { checkOn, validated } from "../validateFx"; // v524
+import { poleName } from "../raiPoles"; // v573
 import { myMail } from "../myMail"; // v568
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -27,7 +28,8 @@ const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7
 const daysTo = iso => Math.round((new Date(String(iso).slice(0, 10) + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5);
 const SEC = id => RAI_SECTIONS.find(s => s.id === id);
 const LIV_GROUPS = ["Électricité", "Auxiliaires"]; // composants qui peuvent partir à part : « Livré avec la machine ? »
-const poleOf = svc => { const L = String(svc || "").split("/").map(s => s.trim().toUpperCase()); return RAI_POLES.find(p => L.includes(p.toUpperCase())) || (L.includes("PRODUCTION") ? "PROD" : "SCCM"); };
+// v573 (revue) : anciens noms (RPI, SCCM…) lus sous leur nom actuel ; repli « OP » (SCCM n'existe plus depuis la v540)
+const poleOf = svc => { const L = String(svc || "").split("/").map(s => poleName(s.trim()).toUpperCase()); return RAI_POLES.find(p => L.includes(p.toUpperCase())) || (L.includes("PRODUCTION") ? "PROD" : "OP"); };
 const isUrl = s => /^https?:\/\//i.test(String(s || "").trim());
 
 // champ qui s'enregistre en sortant (Entrée), Échap annule

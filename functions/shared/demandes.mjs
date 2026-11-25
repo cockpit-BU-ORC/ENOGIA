@@ -4,6 +4,7 @@
 //   commentaire : c.ask = { to: [adresses], due: "AAAA-MM-JJ", st: "" | "pris" | "fait" | "refus", by, at, note, nudge }
 //   action de RAI : { id, t, bloq, pole, at, by, done, due, who (adresse) }
 // Logique pure, sans React ni Firestore.
+import { poleName } from "./raiPoles.mjs"; // v573
 const lc = v => String(v || "").trim().toLowerCase();
 const day = v => String(v || "").slice(0, 10);
 const DAY = 86400000;
@@ -61,8 +62,10 @@ export function groupOpen(list, today) {
 // (auteur du commentaire ou de l'action, reconnu par son nom affiché, comme partout dans le site).
 export function demandesFor({ comments, rai, me, myName, pole, nameOf }) {
   const all = allDemandes({ comments, rai, nameOf }), m = lc(me), n = lc(myName);
-  const inbox = all.filter(x => x.to.includes(m) || (x.src === "rai" && !x.to.length && pole && x.pole === pole));
+  // v573 (revue) : pôles comparés sous leur nom actuel (v540 : SCCM / CS → OP, Perf. industrielle → PERF INDUS…)
+  const inbox = all.filter(x => x.to.includes(m) || (x.src === "rai" && !x.to.length && pole && poleName(x.pole) === poleName(pole)));
   const sent = all.filter(x => n && lc(x.from) === n && !x.to.includes(m));
   return { inbox, sent, team: all.filter(x => !x.priv) };
 }
 export const openCount = list => (list || []).filter(x => !isClosedAsk(x)).length;
+

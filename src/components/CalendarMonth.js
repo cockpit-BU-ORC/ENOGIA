@@ -1,8 +1,8 @@
 // v310 (maquette v310-calendrier, « vue Mois » validée : « tant qu'il y a de la production, laisser le jalon production tous les jours ») :
 // le mois sur une page, lundi → vendredi. Par jour : les jalons (arrivée, début des tests, fin de production, départ, visites client / NOBO)
 // en plaques pleines, puis (v537) la production et les tests en barres continues par PJ ;
-// « + N autres » déplie le jour. Un événement du week-end est rangé le vendredi (« sam. » / « dim. »). Clic sur une plaque = fiche du PJ.
-import React, { useMemo } from "react";
+// « + N autres » déplie la semaine (v573). Un événement du week-end est rangé le vendredi (« sam. » / « dim. »). Clic sur une plaque = fiche du PJ.
+import React, { useMemo, useState } from "react";
 import { T, FZF, stagePalette } from "../theme";
 import { presenceDates, PRESENCE_META } from "../pjMeta";
 import { toLocalISO } from "../parsers";
@@ -52,6 +52,9 @@ function Plate({ ev, onOpen, note }) {
 }
 
 export function CalendarMonth({ data, month, closurePeriods, productionExclusions, onSelectPj }) {
+  // v573 : semaines dépliées (« + N autres PJ »)
+  const [openW, setOpenW] = useState(() => new Set());
+  const toggleW = k => setOpenW(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const phone = useIsPhone();
   const rows = useMemo(() => { const m = new Map(); (data || []).forEach(r => { if (r && r.pj && !m.has(r.pj)) m.set(r.pj, r); }); return [...m.values()]; }, [data]);
   const weeks = useMemo(() => {
@@ -100,6 +103,7 @@ export function CalendarMonth({ data, month, closurePeriods, productionExclusion
   // v537 (maquette v535 « Calendrier A · barres continues ») : par semaine, les jalons du jour (arrivée, début des tests, fin de prod, départ,
   // visites) dans la case du jour ; la production et les tests deviennent une barre continue par PJ sur les jours concernés (plus de
   // « Production » répété chaque jour). Clic sur une barre ou un jalon = fiche du PJ.
+  // v573 (revue) : au-delà de 8 lignes, « + N autres PJ » est un bouton qui déplie la semaine (sinon ces PJ n'étaient ni visibles ni ouvrables)
   const LANES_MAX = 8;
   const byWeek = weeks.map((w, wi) => {
     const days5 = cells.slice(wi * 5, wi * 5 + 5), runs = [], seen = new Map();
@@ -115,7 +119,7 @@ export function CalendarMonth({ data, month, closurePeriods, productionExclusion
   return <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
     <div role="grid" aria-label={"Mois de " + month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })} style={{ border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden", background: T.line, display: "flex", flexDirection: "column", gap: 1 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 1 }}>{DAY_NAMES.map(n => <div key={n} role="columnheader" style={{ background: T.card, padding: "8px 10px", fontSize: FZF.xs, fontWeight: 500, color: T.ink500 }}>{n}</div>)}</div>
-      {byWeek.map(({ w, days5, lanes }) => { const shown = lanes.slice(0, LANES_MAX), hidden = lanes.length - shown.length;
+      {byWeek.map(({ w, days5, lanes }) => { const wk = toLocalISO(w), all = openW.has(wk), shown = all ? lanes : lanes.slice(0, LANES_MAX), hidden = new Set(lanes.slice(LANES_MAX).map(l => l.pj)).size;
         return <div key={toLocalISO(w)} role="row" style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", columnGap: 1, background: T.line }}>
           {days5.map(c => { const isToday = c.k === todayK, miles = c.evs.filter(x => !x.ev.quiet);
             return <div key={c.k} role="gridcell" aria-label={c.d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + (miles.length ? ", " + miles.length + " jalon" + (miles.length > 1 ? "s" : "") : "")}
@@ -132,7 +136,8 @@ export function CalendarMonth({ data, month, closurePeriods, productionExclusion
               style={{ gridRow: li + 2, gridColumn: (rn.a + 1) + " / " + (rn.b + 2), zIndex: 1, margin: "3px 4px", minHeight: 22, border: "none", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, padding: "0 8px", fontFamily: T.font, fontSize: FZF.xs, textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", ...barStyle(rn.stage) }}>
               <b style={{ fontFamily: T.fontDisplay, fontWeight: 600 }}>{rn.pj}</b><span style={{ overflow: "hidden", textOverflow: "ellipsis", color: T.ink700 }}>{rn.stage === "Tests" ? "Au banc" : "Production"}</span></button>)}
           </React.Fragment>)}
-          {hidden > 0 && <div style={{ gridRow: shown.length + 2, gridColumn: "1 / 6", background: T.card, padding: "2px 10px 6px", fontSize: FZF.xs, color: T.ink500 }}>+ {hidden} autre{hidden > 1 ? "s" : ""} PJ en production cette semaine</div>}
+          {lanes.length > LANES_MAX && <div style={{ gridRow: shown.length + 2, gridColumn: "1 / 6", background: T.card, padding: "2px 6px 6px" }}><button type="button" onClick={() => toggleW(wk)} aria-expanded={all}
+            style={{ border: "none", background: "transparent", color: T.accentInk, font: "inherit", fontSize: FZF.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: "0 4px" }}>{all ? "Réduire" : "+ " + hidden + " autre" + (hidden > 1 ? "s" : "") + " PJ en production cette semaine"}</button></div>}
           {!lanes.length && <div aria-hidden="true" style={{ gridRow: 2, gridColumn: "1 / 6", background: T.card, minHeight: 8 }} />}
         </div>; })}
     </div>

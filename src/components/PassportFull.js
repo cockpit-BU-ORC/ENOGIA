@@ -19,7 +19,7 @@ import { raiVerdict } from "../rai";
 import { RaiView } from "./RaiView";
 import { PhotosView } from "./PhotosView";
 import { dossierHtml } from "../dossierMachine";
-import { NR, HOLES, SIGN_ROLES, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, plugsOf, plugCount, refOf, offRef,
+import { NR, HOLES, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, plugsOf, plugCount, refOf, offRef,
   setLaunch, signLaunch, sortOpts, launchState, piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, launchHtml } from "../launchFab";
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
@@ -180,7 +180,7 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <LRow label="Autre">{txt("logAutre", "Autre (logistique)", true)}</LRow>
       </>}{show("val") && <>{!only && sub("Validation du lancement")}
       <p className="pp2-sub" style={{ margin: "0 0 8px" }}>Chaque rôle signe depuis son compte ; la fiche est lancée quand tous ont signé.</p>
-      <div className="pp2-sigs">{SIGN_ROLES.map(role => { const s = (L.signs || {})[role];
+      <div className="pp2-sigs">{signRolesOf(L).map(role => { const s = (L.signs || {})[role];
         return <div key={role} className="pp2-sig" data-done={s ? "1" : undefined}><b>{role}</b>
           {s ? <><span className="pp2-sub">{s.by} · {fd(s.at)}</span><button type="button" style={btn("ghost", "sm")} onClick={() => saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, false), true)}>Retirer</button></>
             : <button type="button" style={btn("sec", "sm")} onClick={() => saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, true, undefined, myMail()), true)}>Signer</button>}</div>; })}</div>

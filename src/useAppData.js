@@ -223,8 +223,9 @@ export function useProdAtelier(currentUser, authorName) {
 export function useCotech(on) {
   const [doc, setDoc0] = useState(undefined);
   useEffect(() => { if (!on) return undefined; return onSnapshot(COTECH_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("cotech (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
-  const save = useCallback(async (kind, item) => { try { await setDoc(COTECH_DOC_REF(), { [kind]: { [item.id]: item } }, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement CoTech : " + e.message); return false; } }, []);
-  const remove = useCallback(async (kind, id) => { try { await setDoc(COTECH_DOC_REF(), { [kind]: { [id]: deleteField() } }, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de la suppression : " + e.message); return false; } }, []);
+  // v573 : lastId = élément modifié (la règle Firestore vérifie les droits de celui-là : sujet proposé par soi, action dont on est porteur)
+  const save = useCallback(async (kind, item) => { try { await setDoc(COTECH_DOC_REF(), { [kind]: { [item.id]: item }, lastId: item.id }, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement CoTech : " + e.message); return false; } }, []);
+  const remove = useCallback(async (kind, id) => { try { await setDoc(COTECH_DOC_REF(), { [kind]: { [id]: deleteField() }, lastId: id }, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de la suppression : " + e.message); return false; } }, []);
   const merge = useCallback(async patch => { try { await setDoc(COTECH_DOC_REF(), patch, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'import CoTech : " + e.message); return false; } }, []); // v543
   return [doc, save, remove, merge];
 }

@@ -22,6 +22,8 @@ import { AF } from "../autoFocusOk";
 import { notify } from "./SharedUI";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { livrablesOfPj, annonceOf, histOf } from "../livrables";
+// v573 (revue) : l'échéance d'une action s'écrit « due » ici, « deadline » dans l'ancienne liste et « Sur plusieurs projets… » — on lit les deux
+const dueOf = a => (a && (a.due || a.deadline)) || null;
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
@@ -231,8 +233,8 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables, p
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55 }}>{String(notes.gen || "").trim() || <span style={{ color: T.ink500 }}>Pas encore de mot cette semaine</span>}</p>
         {meta.decision && meta.decision.t && <div style={{ background: T.amber100, borderRadius: 12, padding: "9px 12px", fontSize: 13 }}><b style={{ display: "block", fontSize: 12, fontWeight: 600, color: T.amber600 }}>Décision demandée{meta.decision.due ? " · avant le " + fd(meta.decision.due) : ""}</b>{meta.decision.t}</div>}
         {prev && prev.gen && <small style={{ fontSize: 12, color: T.ink500, borderLeft: "3px solid " + T.surfaceAlt, paddingLeft: 9, marginTop: "auto" }}>{pw} : « {String(prev.gen).slice(0, 160)} »</small>}</div>
-      <div style={card()}><H sub={acts.length + " ouverte" + (acts.length > 1 ? "s" : "") + (acts.some(a => a.due && a.due < t0) ? " · " + acts.filter(a => a.due && a.due < t0).length + " en retard" : "")} act={canEdit ? "＋ Action" : null} onAct={() => onFill("actions")}>Actions</H>
-        {acts.length ? [...acts].sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9"))).slice(0, 5).map(a => { const [c, tn] = dueChip(a.due, t0); return <Item key={a.id} chip={c} tone={tn} t={a.text} s={a.who || (a.createdAt ? "depuis le " + fd(a.createdAt) : "")} tag={tagOf(a)} />; })
+      <div style={card()}><H sub={acts.length + " ouverte" + (acts.length > 1 ? "s" : "") + (acts.some(a => dueOf(a) && dueOf(a) < t0) ? " · " + acts.filter(a => dueOf(a) && dueOf(a) < t0).length + " en retard" : "")} act={canEdit ? "＋ Action" : null} onAct={() => onFill("actions")}>Actions</H>
+        {acts.length ? [...acts].sort((a, b) => String(dueOf(a) || "9").localeCompare(String(dueOf(b) || "9"))).slice(0, 5).map(a => { const [c, tn] = dueChip(dueOf(a), t0); return <Item key={a.id} chip={c} tone={tn} t={a.text} s={a.who || (a.createdAt ? "depuis le " + fd(a.createdAt) : "")} tag={tagOf(a)} />; })
           : <span style={{ fontSize: 13, color: T.ink500 }}>Aucune action ouverte</span>}
         {acts.length > 5 && <button type="button" onClick={() => setZone("suivi")} style={{ alignSelf: "flex-start", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: 12.5, cursor: "pointer", padding: 0, minHeight: 24, font: "inherit" }}>{acts.length - 5} autre(s) dans Historique</button>}</div>
       <div style={card()}><H sub={mits.length + " ouvert" + (mits.length > 1 ? "s" : "")} act={canEdit ? "＋ Risque" : null} onAct={() => onFill("risques")}>Risques et mitigations</H>
@@ -336,8 +338,10 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
   // les listes du projet : union des machines qui partagent le point (la machine ouverte d'abord)
   const merged = key => { const m = new Map(); [meta, ...rows.filter(x => x.pj !== r.pj).map(x => proj.getMeta(x.pj, x))].forEach(mt => itemsOf(mt, key).forEach(it => { if (!m.has(it.id)) m.set(it.id, it); })); return [...m.values()]; };
   const g0 = base ? base.gen : p.gen != null ? p.gen : notes.gen || "";
-  const f0 = base ? base.feux || {} : prev ? { ...pf } : { ...feuxOf(meta) };
-  const w0 = Object.fromEntries(FEUX.map(([k]) => [k, (base && base.why ? base.why[k] : pw[k]) || notes[k] || ""]));
+  // v573 (revue) : les feux et leurs commentaires partent des valeurs ACTUELLES (un feu changé depuis le dernier point, par Santé ou « Sur
+  // plusieurs projets… », n'est plus remis à l'ancienne valeur) ; le point précédent sert seulement de comparaison (repère S-1)
+  const f0 = { ...feuxOf(meta) };
+  const w0 = Object.fromEntries(FEUX.map(([k]) => [k, notes[k] || (base && base.why ? base.why[k] : pw[k]) || ""]));
   const s0 = (base && base.feuxScope) || meta.feuxScope || {};
   const [gen, setGen] = useState(g0 || ""), [feux, setFeux] = useState(f0), [why, setWhy] = useState(w0), [fsc, setFsc] = useState(s0);
   const [a0] = useState(() => merged("actions")), [m0] = useState(() => merged("mitigations"));
@@ -355,7 +359,9 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
   const by = (who || "").trim() || meta.pointBy || "";
   const save = async same => {
     if (!same && missing.length) { notify("Expliquez le voyant à risque : " + missing.join(", "), "warn"); return; }
-    const g = same ? (p.gen != null ? p.gen : notes.gen || "") : gen.trim(), f = same ? (prev ? { ...pf } : feuxOf(meta)) : feux, wy = same ? { ...pw } : why;
+    // v573 (revue, règle v146.12) : un feu Planning rouge demande un plan de mitigation ouvert (celui ajouté dans cette fenêtre compte)
+    if ((same ? f0.planning : feux.planning) === "red" && !mits.some(x => !x.done)) { notify("Feu Planning à risque : ajoutez un plan de mitigation (risque et mesure) avant d'enregistrer", "warn"); return; }
+    const g = same ? (p.gen != null ? p.gen : notes.gen || "") : gen.trim(), f = same ? { ...feuxOf(meta) } : feux, wy = same ? { ...w0 } : why;
     const d = same ? (meta.decision || null) : dec.trim() ? { t: dec.trim(), due: decDue || null } : null;
     const patches = {};
     V.per.forEach(({ m: mt, F, r: x }) => {
@@ -404,7 +410,7 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
             {rowsShown(acts, a => <div key={a.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto auto", gap: 8, alignItems: "center", padding: "5px 0", borderTop: "1px solid " + T.line }}>
               <input type="checkbox" checked={!!a.done} aria-label={"Fait : " + a.text} onChange={e => setActs(L => L.map(x => (x.id === a.id ? { ...x, done: e.target.checked, doneAt: e.target.checked ? t0 : null, status: e.target.checked ? "done" : "todo" } : x)))} />
               <span style={{ textDecoration: a.done ? "line-through" : "none", color: a.done ? T.ink500 : T.ink900, minWidth: 0 }}>{a.text}</span>
-              <span style={{ fontSize: 12, color: a.due && a.due < t0 && !a.done ? T.red600 : T.ink500 }}>{a.due ? fd(a.due) : ""}</span>
+              <span style={{ fontSize: 12, color: dueOf(a) && dueOf(a) < t0 && !a.done ? T.red600 : T.ink500 }}>{dueOf(a) ? fd(dueOf(a)) : ""}</span>
               {rows.length > 1 ? <ScopeSel value={a.scope} onChange={v => setActs(L => L.map(x => (x.id === a.id ? { ...x, scope: v } : x)))} rows={rows} label={a.text} /> : <span />}</div>)}
             <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><input autoFocus={AF && focus === "actions"} value={nt} onChange={e => setNt(e.target.value)} placeholder="Nouvelle action" aria-label="Nouvelle action" style={{ ...inp, flex: "1 1 200px", width: "auto" }} onKeyDown={e => { if (e.key === "Enter") addAct(); }} />
               <input type="date" value={ndue} onChange={e => setNdue(e.target.value)} aria-label="Échéance de la nouvelle action" style={{ ...inp, width: 140 }} />
@@ -448,7 +454,7 @@ export function weekReport(achatsDoc, proj, r, meta, kpi, livrables) {
     machines: V.per.map(p => ({ pj: p.r.pj, etat: (ETAT_META[p.r.etat] || {}).label || p.r.etat, depart: p.r.depart || null, tests: p.r.tests || null, pv: Math.round((p.k && p.k.pv) || 0), feu: worstFeu(feuxOf(p.m)) })),
     nextDep: V.nxt.r.depart || null, nextPj: V.nxt.r.pj, drift, dPrev: V.nxt.F.pd.depart && V.nxt.r.depart ? days(V.nxt.F.pd.depart, V.nxt.r.depart) : null,
     prod: V.prod, prevProd: V.prevProd, comps: V.pieces ? { n: V.pieces.n, t: V.pieces.t, late: lateAch } : null, cash: V.cash,
-    actions: open("actions").sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9"))).map(a => ({ text: a.text, due: a.due || null, scope: a.scope || "" })),
+    actions: open("actions").sort((a, b) => String(dueOf(a) || "9").localeCompare(String(dueOf(b) || "9"))).map(a => ({ text: a.text, due: dueOf(a), scope: a.scope || "" })),
     risks: open("mitigations").map(m => { const pp = mitParts(m); return { risk: pp.risk, measure: pp.measure, level: m.level || "mid", scope: m.scope || "" }; }),
     changes: V.ch.slice(0, 5).map(c => ({ src: c[0], t: c[1], v: c[2], bad: c[3] === "bad" })),
     ini: nIni ? { arrivee: nIni.arrivee || null, depart: nIni.depart || null } : null, mad: V.mad, rows: V.per.map(p => ({ pj: p.r.pj, arrivee: p.r.arrivee || null, tests: p.r.tests || null, depart: p.r.depart || null })),

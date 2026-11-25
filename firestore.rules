@@ -40,7 +40,7 @@ service cloud.firestore {
     // ni ne supprime le document (le site n'écrit qu'en fusion ou par champ). Une clé du document ou un PJ de byPj ne disparaît pas ;
     // le propriétaire garde tout (copie production → bêta, reprise).
     function shared(id) {
-      return base(id) in ['comments', 'tests', 'delays', 'overrides', 'pjMetaOverrides', 'pjMetaSync', 'knownUsers', 'usage', 'livrables', 'retours', 'cotech', 'savDemandes']
+      return base(id) in ['comments', 'tests', 'delays', 'overrides', 'pjMetaOverrides', 'pjMetaSync', 'knownUsers', 'usage', 'livrables', 'retours', 'savDemandes']
         || base(id).matches('^testsign_.*');
     }
     function keepsAll() {
@@ -70,6 +70,37 @@ service cloud.firestore {
     }
     function odooConn(d) { let o = d.get('params', {}).get('odoo', {}); return [o.get('domaine', ''), o.get('base', ''), o.get('login', ''), o.get('protocole', '')]; }
     function odooConnSame() { return odooConn(request.resource.data) == (resource == null ? ['', '', '', ''] : odooConn(resource.data)); }
+    // v573 (revue) : CoTech — valideurs (profil cotech = 'v') et propriétaire : tout (sans vider le document) ; les autres : leur sujet
+    // proposé (statut « à valider », sans priorité ni séance ; ensuite sans toucher au statut, à la priorité, à la séance ni au n°) et les
+    // actions dont ils sont porteurs (sans changer porteurs, sujet, n° ni date d'origine). Un seul élément par écriture (lastId).
+    function myCotech(id) {
+      let p = /databases/$(database)/documents/planning/$(pfx(id) + 'profiles');
+      return exists(p) ? get(p).data.get('byEmail', {}).get(mail().replace('[.#$\\[\\]/]', '_'), {}).get('cotech', '') : '';
+    }
+    function cotechVal(id) { return isOwner() || myCotech(id) == 'v'; }
+    function topicOk(o, n) {
+      return n != null && (o == null
+        ? n.get('by', '') == mail() && n.get('status', '') == 'avalider' && n.get('prio', '') == '' && n.get('session', '') == ''
+        : o.get('by', '') == mail() && n.get('by', '') == o.get('by', '') && n.get('status', '') == o.get('status', '') && n.get('prio', '') == o.get('prio', '')
+          && n.get('session', '') == o.get('session', '') && n.get('ref', '') == o.get('ref', ''));
+    }
+    function actOk(o, n) {
+      return o != null && n != null && o.get('whos', [o.get('who', '')]).hasAny([mail()]) && n.get('whos', []) == o.get('whos', [])
+        && n.get('topic', '') == o.get('topic', '') && n.get('ref', '') == o.get('ref', '') && n.get('due0', '') == o.get('due0', '');
+    }
+    function cotechItemOk() {
+      let o = resource == null ? {} : resource.data;
+      let n = request.resource.data;
+      let k = n.get('lastId', '');
+      let ot = o.get('topics', {});
+      let nt = n.get('topics', {});
+      let oa = o.get('actions', {});
+      let na = n.get('actions', {});
+      return n.diff(o).affectedKeys().hasOnly(['topics', 'actions', 'lastId'])
+        && nt.diff(ot).affectedKeys().hasOnly([k]) && na.diff(oa).affectedKeys().hasOnly([k])
+        && (nt.diff(ot).affectedKeys().size() == 0 || topicOk(ot.get(k, null), nt.get(k, null)))
+        && (na.diff(oa).affectedKeys().size() == 0 || actOk(oa.get(k, null), na.get(k, null)));
+    }
     function prodTurbAccess(id) {
       return isOwner() || (signedIn() && !accOn(id) && exists(/databases/$(database)/documents/planning/$(id))
         && get(/databases/$(database)/documents/planning/$(id)).data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]));
@@ -112,7 +143,11 @@ service cloud.firestore {
       allow write: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]) && request.resource.data.get('access', []) == resource.data.get('access', [])));
       // v562 : accueil personnel — chacun écrit seulement le sien
       allow write: if signedIn() && base(id) == 'homeMe_' + mail();
-      // v557 : retours sur les pages (ampoule) ; v542 : CoTech — écritures par la règle « documents partagés » plus bas (v568)
+      // v557 : retours sur les pages (ampoule) — règle « documents partagés » plus bas (v568)
+      // v542 : CoTech ; v573 (revue) : droits vérifiés ici (cotechVal, cotechItemOk), plus seulement dans la page
+      allow create: if signedIn() && base(id) == 'cotech' && (cotechVal(id) || cotechItemOk());
+      allow update: if signedIn() && base(id) == 'cotech' && ((cotechVal(id) && (isOwner() || request.resource.data.keys().hasAll(resource.data.keys()))) || cotechItemOk());
+      allow delete: if isOwner() && base(id) == 'cotech';
       // v541 : objectifs de la semaine de l'atelier (chef d'atelier, propriétaire, admins)
       allow write: if base(id) == 'atelierGoals' && (isAdmin(id) || myRole(id) == 'atelier');
 

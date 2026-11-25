@@ -4938,3 +4938,22 @@ Audit `npm run check:audit` (54 pages × 5 configurations) : 0 erreur JavaScript
 - Non traité ici : cibles sous 24 px, textes sous 12 px, sauts de titre (déjà présents, à faire par lots).
 - Aucune clé `localStorage`.
 - Fichiers : src/styles.css, src/components/PlanSwitch.js, CotechPage.js, WeeklyPoint.js, RoleHome.js, Achats.js.
+
+## V573 — Revue de code, tranche 2 (V497 → V542) : 10 correctifs
+
+Demandé : « Oui, corrige tout » (constats de `/code-review ultra`, tranche 2, et de la revue de `.claude/settings.json`).
+
+1. **Point hebdo — feux écrasés** (`WeeklyPoint.js` `WeekPanel`) : feux et commentaires partent des valeurs actuelles (`feuxOf(meta)`, `meta.notes`) ; le point précédent ne sert plus que de repère S-1. « Rien n'a changé » garde les feux actuels.
+2. **Échéances** : `dueOf = a.due || a.deadline` dans le point, la fenêtre et le rapport CdP (`weekReport`) ; `MultiApply` écrit aussi `due`.
+3. **Planning rouge** : la fenêtre de la semaine exige un plan de mitigation ouvert (règle v146.12 ; celui ajouté dans la fenêtre compte).
+4. **Fiche de lancement de fab** (`LaunchBoard`) : chacun signe son rôle depuis son compte ; retirer = l'auteur (adresse ou nom), le chef de projet ou un admin.
+5. **Anciennes fiches** : `signRolesOf(L)` (launchFab.js) — PDF, tableau de lancement et passeport affichent les quatre rôles d'avant quand la fiche a été lancée ainsi.
+6. **Pôles RAI** : `demandesFor` compare `poleName(x.pole) === poleName(pole)` ; `poleOf` (RaiView) lit les anciens noms et se replie sur « OP ». `raiPoles` ajouté à `scripts/sync-functions.js` (résumé du matin) et recopié.
+7. **CoTech** (`firestore.rules`) : valideurs (`cotech = 'v'`) et propriétaire : tout, sans vider le document ; les autres : leur sujet proposé (« à valider », sans priorité ni séance, puis sans toucher statut / priorité / séance / n°) et les actions dont ils sont porteurs (sans changer porteurs, sujet, n°, date d'origine). Un élément par écriture : `useCotech` écrit `lastId`.
+8. **Accès** : `MGR_SUB.livrables = "projets.livrables"` (masquer « Livrables produit » a un effet) ; entrée morte `hebdo` retirée.
+9. **`openPop`** : le contexte de la fiche PJ le lit par `openPopRef` (déclaré après les retours anticipés de l'écran de bienvenue).
+10. **Calendrier mois** : « + N autres PJ » est un bouton qui déplie la semaine (N = PJ distincts).
+- `.claude/settings.json` (non commité) : interdits durcis — `git add -f/--force`, push par `git -C/-c`, déploiements sans espace avant `*` (`npm run deploy*`, `yarn run`, `pnpm`, `npx *gh-pages*`, `firebase * deploy*`…), plus de `git * push` (bloquait un message de commit contenant « push »).
+- Tests : `src/review573.test.js` (pôle renommé, rôles de signature d'avant).
+- **À déployer par Gabriel** : site, règles Firestore (avec V568 / V569), fonctions (résumé du matin : `raiPoles`).
+- Fichiers : firestore.rules, scripts/sync-functions.js, functions/shared/*.mjs, src/App.js, src/demandes.js, src/launchFab.js, src/useAppData.js, src/components/WeeklyPoint.js, MultiApply.js, LaunchBoard.js, PassportFull.js, RaiView.js, CalendarMonth.js, src/review573.test.js.

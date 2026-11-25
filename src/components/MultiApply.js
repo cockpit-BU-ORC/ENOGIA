@@ -18,7 +18,7 @@ export function buildMultiPatch(kind, pjs, metaOf, f, now = new Date().toISOStri
   pjs.forEach(pj => {
     const meta = metaOf(pj) || {};
     const st = statusPatch(null, f.status || "todo", now.slice(0, 10));
-    if (kind === "actions") out[pj] = { actions: [...itemsOf(meta, "actions"), { id: newItemId(), text: f.text.trim(), createdAt: now, deadline: f.deadline, ...st, ...grp }], semAt: now };
+    if (kind === "actions") out[pj] = { actions: [...itemsOf(meta, "actions"), { id: newItemId(), text: f.text.trim(), createdAt: now, due: f.deadline, deadline: f.deadline, ...st, ...grp }], semAt: now }; // v573 : « due » lu par le point hebdo
     else if (kind === "mitigations") out[pj] = { mitigations: [...itemsOf(meta, "mitigations"), { id: newItemId(), risk: f.risk.trim(), measure: f.measure.trim(), text: mitText(f.risk, f.measure), createdAt: now, deadline: f.deadline, ...st, ...grp }], mitAt: now };
     else if (kind === "statut") {
       const p = { ...patchFeu(meta, f.axis, f.level) };

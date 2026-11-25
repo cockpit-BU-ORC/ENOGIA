@@ -16,7 +16,7 @@ import { checkOn, validated } from "../validateFx"; // v524
 import { AF } from "../autoFocusOk";
 import { myMail } from "../myMail"; // v568
 import { LaunchSheet } from "./PassportFull";
-import { SIGN_ROLES, launchState, signLaunch, offRef, refOf, ELEC_LABEL, DESIGN_FIELDS, prevLaunchOf, copyLaunch, READY_PCT } from "../launchFab";
+import { signRolesOf, launchState, signLaunch, offRef, refOf, ELEC_LABEL, DESIGN_FIELDS, prevLaunchOf, copyLaunch, READY_PCT } from "../launchFab";
 
 const has = v => v != null && String(v).trim() !== "";
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
@@ -109,10 +109,10 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
     <div className="lfb-grid">
       <section className="lfb-box lfb-go" aria-labelledby="lfb-go"><h3 id="lfb-go">Peut-on lancer ?<span className="lfb-q">{C.length} conditions</span></h3>
         <div className="lfb-conds">{C.map((c, i) => <Cond key={i} {...c} onGo={() => go(c.k)} />)}</div>
-        <div className="lfb-sigs">{SIGN_ROLES.map(role => { const s = (L.signs || {})[role];
-          return <div key={role} className="lfb-sig" data-done={s ? "1" : undefined}><span className="lfb-av" aria-hidden="true">{role === "Responsable projet" ? "CdP" : role === "Chef d'atelier" ? "AT" : "AC"}</span>
+        <div className="lfb-sigs">{signRolesOf(L).map(role => { const s = (L.signs || {})[role];
+          return <div key={role} className="lfb-sig" data-done={s ? "1" : undefined}><span className="lfb-av" aria-hidden="true">{{ "Responsable projet": "CdP", "Chef d'atelier": "AT", "Achats / Appro": "AC", "Responsable production": "RP", "Qualité ou RPI": "Q", "Chef BE": "BE" }[role] || role.slice(0, 2)}</span>
             <span style={{ flex: 1, minWidth: 0 }}><b>{role}</b><small>{s ? s.by + " · " + fd(s.at) : "à signer"}</small></span>
-            <button type="button" className="lfb-link" onClick={e => (canL ? sign(role, e.currentTarget) : ro())}>{s ? "Retirer" : "Signer"}</button></div>; })}</div>
+            <button type="button" className="lfb-link" onClick={e => (!s || canL || (s.email && s.email === myMail()) || s.by === authorName ? sign(role, e.currentTarget) : notify("Seul " + s.by + " (ou le chef de projet, un admin) peut retirer cette signature", "warn"))}>{s ? "Retirer" : "Signer"}</button></div>; })}</div>
         <p className="lfb-note">{st.launched ? "La fabrication est lancée." : allOk ? "Tout est vert : les trois signatures lancent la fabrication." : "On peut signer, mais " + (C.length - nOk) + " condition" + (C.length - nOk > 1 ? "s ne sont" : " n'est") + " pas encore remplie" + (C.length - nOk > 1 ? "s" : "") + "."}</p>
       </section>
 

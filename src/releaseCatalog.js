@@ -1760,4 +1760,7 @@ export const RELEASE_CATALOG = [
   { v: "572", t: "Pages : contrastes et affichage sur téléphone", items: [
     ["Pages", "Audit des pages : 0 contraste insuffisant (pastilles d'onglets Turbines en sombre, GO de la CoTech) ; grilles empilées sur téléphone (fiche projet, point hebdo, historique, CoTech à valider), Synthèse Appro à la largeur de l'écran, équipe des testeurs qui passe à la ligne."],
   ] },
+  { v: "573", t: "Revue de code : point hebdo, signatures, pôles, CoTech", items: [
+    ["Revue de code", "Tranche 2 (V497 → V542) : feux actuels et échéances (due / deadline) dans le point hebdo, mitigation exigée pour un Planning rouge, signatures de lancement par rôle et anciens rôles affichés, pôles RAI comparés sous leur nom actuel, droits CoTech dans les règles, accès « Livrables produit », openPop par référence, « + N autres » du calendrier."],
+  ] },
 ];

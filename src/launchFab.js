@@ -64,8 +64,10 @@ export function setLaunch(L, path, v, by, at = new Date().toISOString()) {
 }
 export function togglePlug(L, i, by, at) { const p = plugsOf(L); p[i] = !p[i]; return setLaunch(L, "inj.plugs", p, by, at); }
 export function signLaunch(L, role, by, on = true, at = new Date().toISOString(), email = "") { return setLaunch(L, "signs." + role, on ? { by: by || "", at, ...(email ? { email } : {}) } : null, by, at); } // v568 : email du signataire
+// v573 (revue) : rôles réellement utilisés par la fiche — les quatre d'avant si elle a été lancée ainsi (affichés tels quels : PDF, panneaux)
+export function signRolesOf(L) { const signs = (L && L.signs) || {}; return LEGACY_SIGN_ROLES.every(r => signs[r]) && !SIGN_ROLES.every(r => signs[r]) ? LEGACY_SIGN_ROLES : SIGN_ROLES; }
 export function launchState(L) {
-  const signs = (L && L.signs) || {}, old = LEGACY_SIGN_ROLES.every(r => signs[r]), roles = old && !SIGN_ROLES.every(r => signs[r]) ? LEGACY_SIGN_ROLES : SIGN_ROLES;
+  const signs = (L && L.signs) || {}, roles = signRolesOf(L);
   const n = roles.filter(r => signs[r]).length, last = roles.map(r => signs[r] && signs[r].at).filter(Boolean).sort().pop() || "";
   return { signed: n, total: roles.length, launched: n === roles.length, at: n === roles.length ? last : "" };
 }
@@ -120,7 +122,7 @@ export function launchHtml({ pj, gamme, info, L, comps, dims, ready }) {
   h += sec("Composants installés" + (ready ? " · pièces arrivées " + ready.pct + " %" : "")) + comps.map(c => row(c.label, c.v, "c-" + c.id)).join("");
   h += sec("Qualité et contrôles") + QUALITY.map(([id, l]) => row(l, t[id] || "", id)).join("");
   h += sec("Logistique et organisation") + row("Planning", info.planning || "") + row("Ressources", t.res || "", "res") + row("Risques identifiés et plans de mitigation", t.risk || "", "risk") + row("Autre", t.logAutre || "");
-  h += sec("Validation du lancement") + SIGN_ROLES.map(r => row("Signature " + r, L.signs && L.signs[r] ? L.signs[r].by + " · " + String(L.signs[r].at).slice(0, 10) : "")).join("");
+  h += sec("Validation du lancement") + signRolesOf(L).map(r => row("Signature " + r, L.signs && L.signs[r] ? L.signs[r].by + " · " + String(L.signs[r].at).slice(0, 10) : "")).join("");
   return h + "</table></body></html>";
 }
 

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V567** : accueil — **chacun garde la main** sur l'accueil préconfiguré de son poste (ligne « Accueil prévu pour votre poste » / « Revenir à l'accueil du poste »).
 - **V566** : Achats — **fournisseur Odoo** (`partner_id` de `purchase.order`) lu par la fonction serveur et écrit sur chaque PO (fonction à déployer).
 - **V565** : accueil — **widgets Cash in alignés** (`weeklyReport` partout, encaissé depuis janvier, retards paiements / factures séparés), règle sous chaque cadran.
 - **V564** : cloche — **pastille toujours rouge** (`T.redFill`), cloche neutre.
