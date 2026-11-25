@@ -4987,3 +4987,17 @@ Code d'origine relu ligne à ligne (session, historique, rendu d'étape, photos,
 - Reste pour les lots suivants : viewer 3D et mémo image (lot 5), scan du n° de série (lot 5), barres requêtes / andon / manquants (lot 2), flux machine et conditionnement (lot 3).
 - Clés `localStorage` : `enogia_orc_active`, `enogia_orc_model`.
 - Fichiers : src/prodorc/model.js (+ test), Montage.js, MontageSection.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/App.js, src/demo/demoPages.js, scripts/gen-icons.js, src/iconPaths.js, maquettes-design/production-orc/inventaire.md (hors dépôt).
+
+## V576 — Production ORC : le terrain (lot 2)
+
+Demandé : « Go lot 2 » (portage de la Checklist Montage en kit React).
+
+Code d'origine relu (requêtes terrain, notifications, jours ouvrés, e-Andon, i40OnRequest, prélèvement du kit, mouvements de stock, manquants, arrêts, remplacements, crochet du démarrage).
+
+- `src/prodorc/terrainModel.js` (nommé ainsi : sous Windows `terrain.js` et `Terrain.js` sont le même fichier) : `buildRequest`, `requestNotif`, `stockOnRequest` (article marqué manquant ou créé « à référencer »), `kitDeduct`, `stockMove` (réappro → andons liés résolus), `newAndon` / `andonNotif` / `andonToEscalate` / `andonColorFor` / `andonReactToday`, jours ouvrés et fériés français (`workDaysBetween`, `workHoursBetween`, heures d'atelier 7 h 30 – 16 h 30), manquants (`MANQ_NEED`, `manqNeed`, `manqCalc`), `arretList`, `buildReplacement`, `artPrice`. Tests `terrainModel.test.js` (4).
+- `src/prodorc/useTerrain.js` : listes en direct (andon, manquants, stock, remplacements, notifications de la personne) et écritures ; mêmes enchaînements que l'origine : manque pièce « rupture » → stock marqué + andon orange automatique ; NC bloquante → andon rouge ; andon → notification au 1er niveau, escalade au 2e après le délai (vérifiée toutes les 30 s page ouverte) ; démarrage → prélèvement du kit + manquants d'ouverture.
+- `src/prodorc/Terrain.js` : `TerrainBars` (dans l'en-tête de l'étape : requêtes + formulaire avec 3 photos, andon orange / rouge + formulaire, manquants + déclaration, pièce remplacée + formulaire avec surcoût et sortie de stock), `NotifBell` (cloche, non lues, tout marquer lu, ouverture du montage à l'étape), `TerrainTab` (machines en cours, andon ouverts, réaction moyenne du jour, articles à commander, prise en charge / résolution pour les niveaux 1 et 2, suivi des manquants avec dates corrigibles par le correcteur).
+- Page : onglet « Terrain » (nombre d'andons ouverts), cloche dans l'en-tête (destinataires NOTIF_TO et niveaux d'andon), ouverture d'un montage depuis une alerte ou une notification.
+- Galerie (fictif) : vérifié — Terrain, prise en charge, ouverture du montage, manque pièce → andon orange auto + article à commander, NC bloquante → andon rouge, 5 notifications, ouverture depuis la cloche, remplacement (prix proposé, surcoût), téléphone sans débordement.
+- Reste pour les lots suivants : QR machine (lot 5), sections Arrêts / Remplacements / Manquants du tableau de bord (lot 4), écrans Stock (lot 3).
+- Fichiers : src/prodorc/terrainModel.js (+ test), Terrain.js, useTerrain.js, MontageSection.js, Montage.js, src/components/ProdOrc.js, src/demo/demoPages.js.

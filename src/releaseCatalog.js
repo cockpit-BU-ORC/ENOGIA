@@ -1769,4 +1769,7 @@ export const RELEASE_CATALOG = [
   { v: "575", t: "Production ORC : le montage (lot 1)", items: [
     ["Production ORC", "Lot 1 : montage porté de la Checklist Montage — accueil (gamme, composants, suivi), checklist (actions, couples, Ohm obligatoires, champs, OP / VE, NC, photos, chrono, reprises NVA, tout vérifier, graissage), rapport."],
   ] },
+  { v: "576", t: "Production ORC : le terrain (lot 2)", items: [
+    ["Production ORC", "Lot 2 : terrain porté de la Checklist Montage — requêtes NC / manque pièce (photos, notification), e-Andon (escalade), manquants composants (jours ouvrés, bloquants), remplacements, cloche, onglet Terrain."],
+  ] },
 ];

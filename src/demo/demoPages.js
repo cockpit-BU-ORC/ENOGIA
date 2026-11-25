@@ -58,6 +58,9 @@ import { MenuVerre } from "./MenuVerre"; // v471 : le menu en verre au-dessus de
 const ORC_DEMO_REF = { MODELS: { demo40: { id: "demo40", name: "ENO 40 (démo)", ref: "Gamme fictive", desc: "Gamme de démonstration de la galerie", power: "40 kW", available: true, getSteps: { fn: "() => STEPS_DEMO" } },
   soon: { id: "soon", name: "Prochainement", ref: "—", desc: "", power: "—", available: false, getSteps: { fn: "() => []" } } },
   START_COMPS: [["turbines", "", "Turbines"], ["pompes", "", "Pompes"]],
+  // v576 : terrain fictif (adresses d'exemple)
+  NOTIF_TO: ["camille.durand@exemple.fr"], ANDON_L1: ["camille.durand@exemple.fr"], ANDON_L2: ["sam.petit@exemple.fr"], ANDON_DELAY_MIN: { red: 5, orange: 15 },
+  ANDON_REASONS: { red: ["Problème qualité bloquant", "Sécurité", "Autre"], orange: ["Manque pièce", "Besoin d'aide technique", "Autre"] },
   STEPS_DEMO: [
     { id: "turbine", name: "Turbine", snComponents: ["Génératrice", "Capteur de vibration"], items: [
       { id: "t1", label: "Génératrice", actions: [{ txt: "Enregistrer le numéro de série", torque: null, qty: 1 }] },
@@ -260,7 +263,12 @@ function ProdAtelierDemo() {
     s1.id = 1; s1.op = "Camille Durand"; s1.steps[0].items[0] = { ...s1.steps[0].items[0], actions: [true], opDone: true, opDate: "20/11/2026", veDone: true, veDate: "20/11/2026" };
     const s2 = orcM.newSession({ model: ref.MODELS.demo40, steps, projet: "PJ903-2", serie: "2026-099-040", comps: { turbines: "ok", pompes: "missing" }, startComps: ref.START_COMPS });
     s2.id = 2; s2.started = dIso(-12) + "T07:30:00.000Z"; s2.steps.forEach(st => st.items.forEach(it => { it.actions = it.actions.map(() => true); it.opDone = true; it.veDone = true; })); s2.completed = dIso(-5) + "T16:00:00.000Z";
-    return { config: { reference: ref }, sessions: { 1: s1, 2: s2 } }; });
+    const t0 = new Date(Date.now() - 40 * 60000).toISOString();
+    return { config: { reference: ref }, sessions: { 1: s1, 2: s2 },
+      stock: { a1: { id: "a1", ref: "J125", designation: "Joint plat DN125", qty: 4, seuil: 2, unit: "pcs", prix: 3.5 } },
+      andon: { an1: { id: "an1", color: "orange", reason: "Besoin d'aide technique", sessionId: 1, sn: "2026-101-040", stepName: "Turbine", si: 0, createdAt: t0, ackAt: null, resolvedAt: null, escalatedAt: null } },
+      manquants: { m1: { id: "m1", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", comp: "Volutes", declaredAt: dIso(-4) + "T08:00:00.000Z", receivedAt: null, source: "manuel" } },
+      notifications: { n1: { to: ["camille.durand@exemple.fr"], kind: "andon", title: "🚨 Andon ORANGE — aide · 2026-101-040", body: "ENO 40 (démo) · Turbine — Besoin d'aide technique", by: "Sam Petit", photos: 0, sessionId: 1, si: 0, createdAt: t0, readBy: [] } } }; });
   const orcRef = React.useRef(orc); orcRef.current = orc;
   const orcApi = { put: async (c, id, v) => { setOrc(o => ({ ...o, [c]: { ...(o[c] || {}), [id]: v } })); return true; }, del: async (c, id) => { setOrc(o => { const m = { ...(o[c] || {}) }; delete m[id]; return { ...o, [c]: m }; }); return true; },
     get: async (c, id) => (orcRef.current[c] || {})[id] || null, list: async c => orcRef.current[c] || {} };

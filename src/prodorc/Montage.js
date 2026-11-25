@@ -92,7 +92,7 @@ export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOp
 }
 
 // ═════ Checklist d'un montage, étape par étape
-export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exempt, photoOf, addPhoto, me }) {
+export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exempt, photoOf, addPhoto, me, header }) {
   const steps = useMemo(() => M.stepsOf(ref0, M.modelIdOf(ref0, session)), [ref0, session]);
   const [open, setOpen] = useState({}), [lube, setLube] = useState(false), [rwForm, setRwForm] = useState(null), [big, setBig] = useState(null), [, tick] = useState(0);
   const cur = Math.min(session.currentStep || 0, Math.max(0, steps.length - 1)), step = steps[cur], ss = session.steps[cur];
@@ -153,6 +153,7 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
         : <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><button type="button" onClick={veAll} disabled={!ve.ready.length} title={ve.ready.length ? undefined : "Aucune sous-étape prête : l'OP doit d'abord valider"} style={btn()}>Tout vérifier (VE){ve.ready.length ? " — " + ve.ready.length + " prête" + (ve.ready.length > 1 ? "s" : "") : ""}</button>
           <span style={muted}>{ve.done.length}/{ve.total} vérifiée{ve.done.length > 1 ? "s" : ""}{ve.notOp.length ? " · " + ve.notOp.length + " en attente de l'OP" : ""}{ve.nc.length ? " · " + ve.nc.length + " avec NC (à traiter une par une)" : ""}</span></div>}
       {memo && <details><summary style={{ cursor: "pointer", fontSize: FZF.sm, minHeight: 32 }}>Mémo technicien — {step.memoTitle || "Plan"}</summary><button type="button" onClick={() => setBig(memo)} style={{ all: "unset", position: "relative", cursor: "zoom-in" }}><img src={memo} alt={step.memoTitle || "Plan"} style={{ maxWidth: "100%", borderRadius: 12, marginTop: 8 }} /></button></details>}
+      {header /* v576 : barres du terrain (requêtes, andon, manquants, remplacement) */}
     </section>
     {/* sous-étapes */}
     {step.items.map((item, ii) => { const it = ss.items[ii] || M.blankItem(item), isOpen = !!open[item.id], tm = M.itemTimerState(it);
