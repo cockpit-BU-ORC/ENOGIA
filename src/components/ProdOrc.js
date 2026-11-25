@@ -1,0 +1,153 @@
+// v574 — Page « Production ORC » : réunit Production atelier (v544) et l'app « Checklist Montage » du responsable production, portée en
+// kit React par lots (maquettes-design/production-orc/inventaire.md = check-list du portage). La partie entre DÉBUT PAGE / FIN PAGE est
+// la page du kit : elle reçoit `rows` (planning gelé), `doc` / `api` (document planning/prodAtelier : tâches, réglages), `orc` (collections
+// orc_* lues en direct) et `orcApi` (put / del / get / list, filtrés par src/prodOrcSafe.js), `canEdit`, `canFix` (correcteur des temps),
+// `owner`, `me`. Après FIN PAGE : la partie du site (accès, correcteurs, import des données d'origine), réservée au propriétaire.
+import React, { useEffect, useMemo, useRef, useState } from "react"; // eslint-disable-line no-unused-vars -- la page du kit peut se servir de chacun
+import { T, FZF } from "../theme";
+import { PageHead, NavIcon } from "./SharedUI";
+import { ORC_LABEL, readOrcExport, planOrcImport, referenceDoc } from "../prodOrcSafe";
+import { askConfirm } from "../confirm";
+
+// ===== DÉBUT PAGE (kit Production ORC) =====
+export const ATELIER_ETATS = ["MONTAGE", "ELEC", "TESTS", "PACKAGING"];
+export const ETAT_LABEL = { MONTAGE: "Montage méca", ELEC: "Montage élec", TESTS: "Tests", PACKAGING: "Packaging" };
+const fdP = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
+const daysP = (a, b) => Math.round((new Date(String(a).slice(0, 10) + "T12:00:00") - new Date(String(b).slice(0, 10) + "T12:00:00")) / 864e5);
+export function atelierRows(rows, today) {
+  const L = rows || [];
+  return {
+    inShop: L.filter(r => ATELIER_ETATS.includes(r.etat)).slice().sort((a, b) => String(a.depart || "9").localeCompare(String(b.depart || "9"))),
+    coming: L.filter(r => !ATELIER_ETATS.includes(r.etat) && r.etat !== "SHIPPED" && r.arrivee && daysP(r.arrivee, today) <= 42).slice().sort((a, b) => String(a.arrivee).localeCompare(String(b.arrivee))),
+  };
+}
+const cardP = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px" });
+const btnP = (pri) => ({ border: pri ? "none" : "1px solid " + T.line, background: pri ? T.navy900 : T.card, color: pri ? T.onFill : T.ink900, borderRadius: 10, minHeight: 32, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer" });
+const inpP = () => ({ border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 32, padding: "0 8px", boxSizing: "border-box" });
+const thP = { textAlign: "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line };
+const tdP = { padding: "8px", borderBottom: "1px solid " + T.line, fontVariantNumeric: "tabular-nums" };
+// gamme lisible depuis l'identifiant de l'app d'origine (eno180ltv3 → ENO 180 LTV3)
+const gammeOf = (id, ref) => { const m = ref && ref.MODELS && ref.MODELS[id]; return m ? m.name : String(id || "—").replace(/^eno(\d+)([a-z]+)(\d*)$/i, (x, n, a, b) => "ENO " + n + " " + (a + b).toUpperCase()); };
+// modules de l'app d'origine en cours de portage (lots 1 à 5) : affichés pour que rien ne soit oublié
+const MODULES = [["Montage", "Checklists par gamme, étapes, couples, mesures, n° de série, photos, chrono, reprises, rapport"], ["Terrain", "Non-conformités, manques de stock, notifications, andon et arrêts, manquants, remplacements"],
+  ["Logistique", "Stock (liste, à commander, kanban), bacs QR, caisses atelier, conditionnement"], ["Pilotage", "Tableau de bord (KPI, temps, coûts, fournisseurs), planning de production et écran TV, compétences, correction des temps, VSM"],
+  ["3D", "Modèles des étapes, cycle ORC, cycle Lub, atelier en 3D et écran TV, lecture du n° de série sur photo"]];
+
+export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFix }) {
+  const [tab, setTab] = useState("montages"), [t, setT] = useState(""), [pj, setPj] = useState(""), [undo, setUndo] = useState(null);
+  const today = new Date().toLocaleDateString("sv-SE");
+  const { inShop, coming } = useMemo(() => atelierRows(rows, today), [rows, today]);
+  const taches = Object.entries((doc && doc.taches) || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.done - b.done) || String(a.at || "").localeCompare(String(b.at || "")));
+  const ref = orc && orc.config && orc.config.reference;
+  const sessions = useMemo(() => Object.entries((orc && orc.sessions) || {}).map(([id, s]) => ({ id, ...s })).sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))), [orc]);
+  const enCours = sessions.filter(s => !s.completed);
+  const add = () => { if (!t.trim()) return; api.put("taches", "t" + Date.now().toString(36), { t: t.trim(), pj, done: false, at: new Date().toISOString(), by: me || "" }); setT(""); setPj(""); };
+  const TABS = [["montages", "Montages · " + enCours.length], ["atelier", "À l'atelier · " + inShop.length], ["arrivees", "Arrivées · " + coming.length], ["taches", "Tâches · " + taches.filter(x => !x.done).length], ["portage", "Modules"]];
+  return (<div style={{ display: "flex", flexDirection: "column", gap: 14, fontFamily: T.font, color: T.ink900 }}>
+    <PageHead title="Production ORC" sub="Montage des machines, atelier, stock et pilotage de la production" />
+    <div role="tablist" aria-label="Production ORC" style={{ display: "flex", gap: 18, borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
+      {TABS.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: "none", background: "transparent", padding: "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: tab === id ? 600 : 500, color: tab === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (tab === id ? T.ink900 : "transparent") }}>{l}</button>)}
+    </div>
+    {tab === "montages" && <div style={cardP()}>
+      {!orc ? <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement des montages…</p>
+        : sessions.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["Projet", "N° de série", "Gamme", "Début", "Opérateur", "État"].map(h => <th key={h} style={thP}>{h}</th>)}</tr></thead>
+          <tbody>{sessions.map(s => <tr key={s.id}>{[<b key="p" style={{ fontFamily: T.fontMono }}>{s.projet && s.projet !== "–" ? s.projet : "—"}</b>, s.serie && s.serie !== "–" ? s.serie : "—", gammeOf(s.modelId, ref), fdP(s.date), s.op || "—", s.completed ? "Terminé" : "En cours"].map((v, i) => <td key={i} style={tdP}>{v}</td>)}</tr>)}</tbody></table></div>
+        : <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Aucun montage enregistré pour l'instant{owner ? " : importez la sauvegarde de la Checklist Montage (Réglages de la page, plus bas)" : ""}</p>}
+    </div>}
+    {tab === "atelier" && <div style={cardP()}>
+      {inShop.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["PJ", "Client", "Gamme", "Étape", "Tests", "Départ"].map(h => <th key={h} style={thP}>{h}</th>)}</tr></thead>
+        <tbody>{inShop.map(r => <tr key={r.pj}>{[<b key="p" style={{ fontFamily: T.fontMono }}>{r.pj}</b>, r.nomProjet || "—", r.gamme || "—", ETAT_LABEL[r.etat] || r.etat, fdP(r.tests), fdP(r.depart)].map((v, i) => <td key={i} style={tdP}>{v}</td>)}</tr>)}</tbody></table></div>
+        : <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Aucune machine à l'atelier</p>}
+    </div>}
+    {tab === "arrivees" && <div style={cardP()}>
+      {coming.length ? coming.map(r => { const d = daysP(r.arrivee, today); return <div key={r.pj} style={{ display: "flex", gap: 12, alignItems: "center", minHeight: 40, borderTop: "1px solid " + T.line, fontSize: FZF.sm, flexWrap: "wrap" }}>
+        <b style={{ fontFamily: T.fontMono, width: 80 }}>{r.pj}</b><span style={{ flex: 1, minWidth: 0 }}>{r.nomProjet || "—"} · {r.gamme || "—"}</span>
+        <span style={{ color: d < 0 ? T.red600 : T.ink700, fontWeight: d < 0 ? 600 : 400 }}>{fdP(r.arrivee)} · {d < 0 ? "dépassée de " + -d + " j" : d === 0 ? "aujourd'hui" : "dans " + d + " j"}</span></div>; })
+        : <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Aucune arrivée dans les 6 prochaines semaines</p>}
+    </div>}
+    {tab === "taches" && <div style={cardP()}>
+      {canEdit && <form onSubmit={e => { e.preventDefault(); add(); }} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+        <input aria-label="Nouvelle tâche" value={t} onChange={e => setT(e.target.value)} placeholder="Nouvelle tâche" style={{ ...inpP(), flex: "1 1 240px" }} />
+        <select aria-label="PJ concerné" value={pj} onChange={e => setPj(e.target.value)} style={inpP()}><option value="">PJ (facultatif)</option>{(rows || []).map(r => <option key={r.pj} value={r.pj}>{r.pj}</option>)}</select>
+        <button type="submit" disabled={!t.trim()} title={t.trim() ? undefined : "Écrivez d'abord la tâche"} style={btnP(true)}>Ajouter</button></form>}
+      {taches.length ? taches.map(x => <div key={x.id} style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 38, borderTop: "1px solid " + T.line, fontSize: FZF.sm }}>
+        <input type="checkbox" aria-label={"Fait : " + x.t} checked={!!x.done} disabled={!canEdit} onChange={() => api.put("taches", x.id, { ...x, id: undefined, done: !x.done })} />
+        <span style={{ flex: 1, color: x.done ? T.ink500 : T.ink900, textDecoration: x.done ? "line-through" : "none" }}>{x.t}</span>
+        {x.pj && <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink700 }}>{x.pj}</span>}
+        {canEdit && <button type="button" onClick={() => { api.del("taches", x.id); setUndo(x); }} aria-label={"Retirer : " + x.t} title="Retirer" style={{ ...btnP(false), minHeight: 28, padding: "0 8px" }}><NavIcon name="close" size={14} /></button>}</div>)
+        : <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Aucune tâche</p>}
+      {undo && <div role="status" style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 8, fontSize: FZF.sm, color: T.ink700 }}>Tâche retirée : {undo.t}
+        <button type="button" onClick={() => { const { id, ...rest } = undo; api.put("taches", id, rest); setUndo(null); }} style={btnP(false)}>Annuler</button></div>}
+    </div>}
+    {tab === "portage" && <div style={{ ...cardP(), display: "flex", flexDirection: "column", gap: 10 }}>
+      <p style={{ margin: 0, fontSize: FZF.sm, color: T.ink700 }}>Les modules de la Checklist Montage arrivent ici lot par lot. Leurs données sont déjà dans le Cockpit dès l'import : rien n'est perdu en attendant</p>
+      {MODULES.map(([n, d]) => <div key={n} style={{ display: "flex", gap: 12, alignItems: "baseline", borderTop: "1px solid " + T.line, paddingTop: 8, fontSize: FZF.sm }}><b style={{ width: 90, flexShrink: 0 }}>{n}</b><span style={{ color: T.ink700 }}>{d}</span></div>)}
+      {canFix && <p style={{ margin: 0, fontSize: 12, color: T.ink500 }}>Vous êtes correcteur des temps</p>}
+    </div>}
+  </div>);
+}
+// ===== FIN PAGE =====
+
+// ── Partie du site (jamais dans le kit), réservée au propriétaire : accès, correcteurs des temps, import des données d'origine
+const listOk = a => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(a);
+function MailList({ label, hint, list, onSet }) {
+  const [v, setV] = useState("");
+  const add = () => { const a = v.trim().toLowerCase(); if (!listOk(a) || list.includes(a)) return; onSet([...list, a]); setV(""); };
+  return (<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+    <div style={{ fontSize: FZF.sm, fontWeight: 600 }}>{label} · {list.length}</div>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      {list.map(a => <span key={a} style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 13, background: T.surface, borderRadius: 999, padding: "2px 4px 2px 10px" }}>{a}
+        <button type="button" onClick={() => onSet(list.filter(x => x !== a))} aria-label={"Retirer " + a} style={{ border: "none", background: "transparent", cursor: "pointer", color: T.ink500, minWidth: 24, minHeight: 24 }}><NavIcon name="close" size={12} /></button></span>)}
+      <input aria-label={label + " : adresse à ajouter"} value={v} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === "Enter") add(); }} placeholder="prenom.nom@enogia.com" style={{ ...inpP(), minWidth: 220 }} />
+      <button type="button" onClick={add} disabled={!listOk(v.trim().toLowerCase())} title={listOk(v.trim().toLowerCase()) ? undefined : "Saisissez une adresse complète"} style={btnP(false)}>Ajouter</button>
+    </div>
+    <p style={{ margin: 0, fontSize: 12, color: T.ink500 }}>{hint}</p>
+  </div>);
+}
+export function ProdOrcAdmin({ doc, setAccess, setCorrecteurs, orcApi }) {
+  const access = doc && Array.isArray(doc.access) ? doc.access : [], corr = doc && Array.isArray(doc.correcteurs) ? doc.correcteurs : [];
+  const [plan, setPlan] = useState(null), [err, setErr] = useState(""), [busy, setBusy] = useState(""), [done, setDone] = useState(null);
+  const fileRef = useRef(null), refRef = useRef(null);
+  // sauvegarde complète de la Checklist Montage → aperçu (rien n'est écrit)
+  const onFile = async f => { setErr(""); setDone(null); setPlan(null); if (!f) return;
+    setBusy("Lecture du fichier…"); const r = readOrcExport(await f.text());
+    if (r.error) { setErr(r.error); setBusy(""); return; }
+    const existing = {}; for (const c of Object.keys(r.exp.collections || {})) { setBusy("Comparaison avec le Cockpit : " + (ORC_LABEL[c] || c) + "…"); existing[c] = await orcApi.list(c); }
+    setPlan({ name: f.name, ...planOrcImport(r.exp, existing) }); setBusy(""); };
+  const run = async () => { if (!plan || !plan.toWrite) return;
+    if (!(await askConfirm({ title: "Importer " + plan.toWrite + " document" + (plan.toWrite > 1 ? "s" : "") + " ?", message: "Les documents gardent leur identifiant d'origine : un document déjà présent est remplacé par celui du fichier, aucun doublon n'est créé. Les documents identiques ne sont pas réécrits.", confirmLabel: "Importer" }))) return;
+    const out = [];
+    for (const r of plan.rows) { if (!r.write.length) continue; setBusy("Import : " + (ORC_LABEL[r.c] || r.c) + " (0 / " + r.write.length + ")");
+      const n = await orcApi.importDocs(r.c, r.write, k => setBusy("Import : " + (ORC_LABEL[r.c] || r.c) + " (" + k + " / " + r.write.length + ")")); out.push([r.c, n]); }
+    setBusy(""); setDone(out); setPlan(null); if (fileRef.current) fileRef.current.value = ""; };
+  // données de référence (étapes des gammes…) extraites du code d'origine
+  const onRef = async f => { setErr(""); if (!f) return; let j; try { j = JSON.parse(await f.text()); } catch (e) { setErr("Fichier de référence illisible"); return; }
+    const r = referenceDoc(j); if (r.error) { setErr(r.error); return; }
+    if (await orcApi.put("config", "reference", r.value)) setDone([["config", 1]]); if (refRef.current) refRef.current.value = ""; };
+  return (<details style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "10px 16px", fontFamily: T.font, color: T.ink900 }}>
+    <summary style={{ cursor: "pointer", fontSize: FZF.sm, fontWeight: 600, minHeight: 28 }}>Réglages de la page (vous seul) · accès {access.length} · correcteurs {corr.length}</summary>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 10 }}>
+      <MailList label="Accès à la page" hint="Ces personnes voient Production ORC dans le menu, lisent et enregistrent les montages" list={access} onSet={setAccess} />
+      <MailList label="Correcteurs des temps" hint="Seules ces personnes corrigent les temps enregistrés (chrono oublié…). Elles doivent aussi avoir accès à la page" list={corr} onSet={setCorrecteurs} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid " + T.line, paddingTop: 12 }}>
+        <div style={{ fontSize: FZF.sm, fontWeight: 600 }}>Importer les données de la Checklist Montage</div>
+        <p style={{ margin: 0, fontSize: 12, color: T.ink500 }}>1. Dans la Checklist Montage, l'administrateur ouvre « Inventaire des données » puis « Sauvegarde complète ». 2. Choisissez ce fichier ici : un aperçu compte ce qui sera ajouté ou remplacé, rien n'est écrit avant « Importer ». 3. Relancer l'import du même fichier ne crée aucun doublon</p>
+        <label style={{ fontSize: FZF.sm, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>Sauvegarde complète (.json)
+          <input ref={fileRef} type="file" accept=".json,application/json" onChange={e => onFile(e.target.files && e.target.files[0])} /></label>
+        <label style={{ fontSize: FZF.sm, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>Données de référence (reference.json)
+          <input ref={refRef} type="file" accept=".json,application/json" onChange={e => onRef(e.target.files && e.target.files[0])} /></label>
+        {busy && <div role="status" style={{ fontSize: FZF.sm, color: T.ink700 }}>{busy}</div>}
+        {err && <div role="alert" style={{ fontSize: FZF.sm, color: T.red600, fontWeight: 500 }}>{err}</div>}
+        {plan && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["Collection", "Documents", "Nouveaux", "Remplacés", "Identiques", "Taille"].map(h => <th key={h} style={thP}>{h}</th>)}</tr></thead>
+            <tbody>{plan.rows.map(r => <tr key={r.c}>{[ORC_LABEL[r.c] || r.c, r.n, r.add, r.change, r.same, Math.round(r.bytes / 1000) + " ko"].map((v, i) => <td key={i} style={{ ...tdP, textAlign: i ? "right" : "left" }}>{v}</td>)}</tr>)}</tbody></table></div>
+          {(plan.unknown.length > 0 || plan.refused.length > 0) && <div role="alert" style={{ fontSize: FZF.sm, color: T.amber600 }}>{plan.unknown.length ? "Collections inconnues, non importées : " + plan.unknown.join(", ") + ". " : ""}{plan.refused.length ? plan.refused.length + " document(s) refusé(s) : " + plan.refused.slice(0, 3).map(x => x.c + "/" + x.id + " (" + x.why + ")").join(" ; ") : ""}</div>}
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <button type="button" onClick={run} disabled={!plan.toWrite || !!busy} title={plan.toWrite ? undefined : "Tout est déjà à jour : rien à écrire"} style={btnP(true)}>Importer {plan.toWrite} document{plan.toWrite > 1 ? "s" : ""}</button>
+            <span style={{ fontSize: 12, color: T.ink500 }}>{plan.name} · {plan.total} documents lus</span></div>
+        </div>}
+        {done && <div role="status" style={{ fontSize: FZF.sm, color: T.emerald600, fontWeight: 500 }}>Import terminé : {done.map(([c, n]) => (ORC_LABEL[c] || c) + " " + n).join(" · ")}. Rechargez le fichier pour vérifier : tout doit être « identique »</div>}
+      </div>
+    </div>
+  </details>);
+}

@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (465 tests / 83 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (468 tests / 84 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -129,12 +129,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V574** : Production ORC — **socle** (ex-Production atelier) : collections `orc_*` mêmes identifiants (`prodOrcSafe`), `useProdOrc`, accès + correcteurs des temps, import de la sauvegarde Checklist Montage avec aperçu ; portage des modules par lots (inventaire.md).
 - **V573** : revue de code, tranche 2 — point hebdo (feux actuels, `dueOf`, mitigation), signatures de lancement par rôle (`signRolesOf`), pôles RAI (`poleName`), droits CoTech dans les règles (`lastId`), `MGR_SUB.livrables`, `openPopRef`, calendrier « + N autres » dépliable.
 - **V572** : pages — **audit des pages** : contrastes corrigés (pastilles d'onglets, GO CoTech), `enogia-g3` empile sur téléphone, Synthèse Appro à la largeur de l'écran, `.enogia-sr` sans débordement.
 - **V571** : fonctions serveur — **firebase-admin 14.5.0, firebase-functions 7.4.0** (épinglés, `npm audit` : 0 faille) ; à déployer puis tester Odoo et les mails.
 - **V570** : fonctions serveur — **nodemailer 10.4.1** (épinglé ; plus d'alerte), test d'un mail sans réseau ; à déployer puis « M'envoyer un test ».
 - **V569** : sécurité — **connexion Odoo réservée au propriétaire** (page + règle), **domaine Odoo exact** côté serveur (`ODOO_ALLOWED_HOSTS`), liens ClickUp vérifiés ; fonctions et règles à déployer.
-- **V568** : sécurité — **règles Firestore durcies** : documents partagés sans suppression, lectures réservées (retours, Production atelier, jalons Produit), signatures RAI / lancement de fab protégées (`email`, `lastPj`) ; à tester dans le Terrain de jeu puis publier.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -4957,3 +4957,17 @@ Demandé : « Oui, corrige tout » (constats de `/code-review ultra`, tranche 2,
 - Tests : `src/review573.test.js` (pôle renommé, rôles de signature d'avant).
 - **À déployer par Gabriel** : site, règles Firestore (avec V568 / V569), fonctions (résumé du matin : `raiPoles`).
 - Fichiers : firestore.rules, scripts/sync-functions.js, functions/shared/*.mjs, src/App.js, src/demandes.js, src/launchFab.js, src/useAppData.js, src/components/WeeklyPoint.js, MultiApply.js, LaunchBoard.js, PassportFull.js, RaiView.js, CalendarMonth.js, src/review573.test.js.
+
+## V574 — Production ORC : socle (lot 0)
+
+Demandé : intégrer l'app « Checklist Montage » du responsable production au Cockpit comme un kit React complet, sans perte ni doublon ; une seule page « Production ORC » (avec Production atelier) ; accès : propriétaire + responsable production ; correction des temps : lui seul ; 3D et lecture du n° de série dès la v1 ; Google Sheets abandonné ; qualité fournisseur plus tard.
+
+Check-list du portage : `maquettes-design/production-orc/inventaire.md` (dossier ignoré : contient des données internes). Données de référence (étapes des 4 gammes : 47 étapes, 194 points, 559 actions ; nomenclatures, listes) extraites du code d'origine par évaluation (`reference.json`, jamais dans le dépôt), importées en base dans `orc_config/reference`.
+
+- `src/prodOrcSafe.js` : 22 collections (`ORC_COLLS`, dont qualité gardée telle quelle), `orcCollName` (orc_ / beta_orc_), `safeOrc` (identifiant Firestore valide, JSON pur, < 1 Mo), `readOrcExport` (refuse une sauvegarde sans images), `planOrcImport` (aperçu nouveaux / remplacés / identiques, mêmes identifiants : relancer = 0 écriture), `referenceDoc`. Tests `prodOrcSafe.test.js`.
+- `useAppData.js` `useProdOrc(on)` : collections `ORC_LIVE` lues en direct seulement page ouverte ; `get` / `list` à la demande (photos, modèles 3D) ; `importDocs` par lots de 400 (un par un si le lot dépasse 9 Mo).
+- `src/components/ProdOrc.js` : page du kit (marqueurs DÉBUT / FIN PAGE) — onglets Montages (sessions importées), À l'atelier, Arrivées, Tâches (repris de Production atelier, mêmes données planning/prodAtelier), Modules (ce qui reste à porter). Après FIN PAGE : `ProdOrcAdmin` (propriétaire) — accès, correcteurs des temps, import de la sauvegarde complète (aperçu puis « Importer »), import des données de référence.
+- Menu : « Production ORC » (même adresse `prodatelier`). `planning/prodAtelier.correcteurs` (réservé, comme `access`).
+- `firestore.rules` : collections `(beta_)orc_*` — lecture / écriture propriétaire + `access` ; `orc_timeCorrections` : propriétaire + `correcteurs` ; la liste `correcteurs` ne se modifie que par le propriétaire.
+- **À faire par Gabriel** : déployer règles + site ; ajouter l'adresse du responsable production dans Accès et Correcteurs ; lui demander la « Sauvegarde complète » ; importer `maquettes-design/production-orc/reference.json` puis la sauvegarde.
+- Fichiers : src/prodOrcSafe.js (+ test), src/useAppData.js, src/components/ProdOrc.js, src/App.js, src/prodAtelierSafe.js, src/demo/demoPages.js, firestore.rules.

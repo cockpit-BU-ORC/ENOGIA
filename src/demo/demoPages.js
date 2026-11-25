@@ -27,7 +27,7 @@ import RetoursPanel from "../components/RetoursPanel";
 import { DEFAULT_ROLES } from "../access"; // v562
 import { PjWorldMap } from "../components/PjWorldMap"; // v559
 import FeedbackBulb from "../components/FeedbackBulb";
-import { ProdAtelier } from "../components/ProdAtelier"; // v544
+import { ProdOrc } from "../components/ProdOrc"; // v574 : Production ORC (ex-Production atelier)
 import { CodirDialog } from "../components/CodirReport"; // v545
 import { safeItem, frozenRows } from "../prodAtelierSafe";
 import { userKey } from "../mentions";
@@ -241,7 +241,13 @@ function ProdAtelierDemo() {
   const [doc, setDoc] = useState({ taches: { t1: { t: "Préparer le châssis", pj: "PJ901", done: false, at: dIso(-1) + "T08:00:00.000Z" } } });
   const api = { put: async (c, id, data) => { const r = safeItem(c, id, data); if (r.error) { notify(r.error); return false; } setDoc(o => ({ ...o, [c]: { ...(o[c] || {}), [id]: r.value } })); return true; },
     del: async (c, id) => { setDoc(o => { const m = { ...(o[c] || {}) }; delete m[id]; return { ...o, [c]: m }; }); return true; }, setParams: async () => true };
-  return <ProdAtelier doc={doc} api={api} rows={frozenRows(DEMO_ROWS, r => getPjMeta(r.pj, r))} canEdit owner me={DEMO_ME.name} />;
+  // v574 : montages fictifs (aucune donnée réelle dans le dépôt public) ; orcApi local, rien n'est écrit en base
+  const [orc, setOrc] = useState({ config: {}, sessions: {
+    s1: { projet: "PJ901-1", serie: "2026-101-180", modelId: "eno180ltv3", date: dIso(-3) + "T07:30:00.000Z", op: "Camille Durand", completed: false },
+    s2: { projet: "PJ903-2", serie: "2026-099-100", modelId: "eno100ltv3", date: dIso(-12) + "T07:30:00.000Z", op: "Sam Petit", completed: true } } });
+  const orcApi = { put: async (c, id, v) => { setOrc(o => ({ ...o, [c]: { ...(o[c] || {}), [id]: v } })); return true; }, del: async (c, id) => { setOrc(o => { const m = { ...(o[c] || {}) }; delete m[id]; return { ...o, [c]: m }; }); return true; },
+    get: async (c, id) => (orc[c] || {})[id] || null, list: async c => orc[c] || {} };
+  return <ProdOrc doc={doc} api={api} rows={frozenRows(DEMO_ROWS, r => getPjMeta(r.pj, r))} canEdit owner me={DEMO_ME.name} orc={orc} orcApi={orcApi} canFix />;
 }
 function CotechDemo() {
   const [doc, setDoc] = useState(COTECH_DEMO);
@@ -294,7 +300,7 @@ export const DEMO_PAGES = [
   { id: "livrables", label: "Manager · livrables produit", Render: () => <Manager tab0="livrables" />, expect: ["Demander un livrable", "Table d'échange Modbus", "Écart moyen", "2 reports"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
   { id: "codir", label: "Rapport CODIR", Render: () => <CodirDialog data={DEMO_ROWS} initialData={DEMO_ROWS} comments={DEMO_COMMENTS} delays={[]} progress={DEMO_PROGRESS} onClose={() => notify("Dans le site : ferme le rapport", "info")} />, expect: [] },
-  { id: "prodatelier", label: "Production atelier", Render: () => <ProdAtelierDemo />, expect: ["Production atelier", "Tâches"] },
+  { id: "prodatelier", label: "Production ORC", Render: () => <ProdAtelierDemo />, expect: ["Production ORC", "Montages", "PJ901-1"] },
   { id: "carte", label: "Carte des PJ", Render: () => <div style={{ display: "grid", gap: 24, padding: 16 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="xl" /><div style={{ maxWidth: 560 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="m" /></div></div>, expect: ["Monde", "France"] },
   { id: "retours", label: "Retours (ampoule)", Render: () => <RetoursDemo />, expect: ["Retours sur les pages", "Trop de colonnes"] },
   { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Joint de bride condenseur"] },

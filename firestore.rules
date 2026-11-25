@@ -140,7 +140,7 @@ service cloud.firestore {
       allow write: if isOwner() && base(id) in ['profiles', 'managerEmails', 'plan', 'planHistory', 'access', 'digest'];
 
       // v544 : page Production atelier (kit) — propriétaire et adresses de sa liste « access » ; la liste elle-même : propriétaire seul
-      allow write: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]) && request.resource.data.get('access', []) == resource.data.get('access', [])));
+      allow write: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]) && request.resource.data.get('access', []) == resource.data.get('access', []) && request.resource.data.get('correcteurs', []) == resource.data.get('correcteurs', [])));
       // v562 : accueil personnel — chacun écrit seulement le sien
       allow write: if signedIn() && base(id) == 'homeMe_' + mail();
       // v557 : retours sur les pages (ampoule) — règle « documents partagés » plus bas (v568)
@@ -188,6 +188,18 @@ service cloud.firestore {
       allow create: if signedIn() && shared(id);
       allow update: if signedIn() && shared(id) && (isOwner() || keepsAll());
       allow delete: if isOwner() && shared(id);
+    }
+
+    // v574 : Production ORC — une collection par collection de l'app d'origine (orc_<nom>, beta_orc_<nom> en bêta).
+    // Lecture et écriture : le propriétaire et la liste « access » de planning/(beta_)prodAtelier (réglée par le propriétaire) ;
+    // les corrections de temps ne s'écrivent que par la liste « correcteurs » du même document (ou le propriétaire).
+    function orcAcc(c) { return /databases/$(database)/documents/planning/$((c.matches('^beta_.*') ? 'beta_' : '') + 'prodAtelier'); }
+    function orcIn(c, k) { return exists(orcAcc(c)) && get(orcAcc(c)).data.get(k, []).toSet().hasAny([mail(), request.auth.token.email]); }
+    function orcOk(c) { return isOwner() || (signedIn() && orcIn(c, 'access')); }
+    match /{c}/{id} {
+      allow read: if c.matches('^(beta_)?orc_[A-Za-z]+$') && orcOk(c);
+      allow write: if c.matches('^(beta_)?orc_[A-Za-z]+$') && !c.matches('^(beta_)?orc_timeCorrections$') && orcOk(c);
+      allow write: if c.matches('^(beta_)?orc_timeCorrections$') && (isOwner() || (signedIn() && orcIn(c, 'correcteurs')));
     }
 
     // Toute autre collection : refusée

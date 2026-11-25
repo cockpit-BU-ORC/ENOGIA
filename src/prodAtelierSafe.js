@@ -2,7 +2,7 @@
 // Toute écriture de la page passe par ici avant Firestore : nom de collection et d'identifiant simples, données JSON pures
 // (pas de fonction, de date d'objet ni de référence circulaire), taille bornée, clés réservées au site refusées.
 // La page n'écrit que dans planning/prodAtelier ; le planning lui est donné en lecture seule (copie gelée).
-export const RESERVED = ["access", "updatedAt", "updatedBy"]; // réglés par le site seulement
+export const RESERVED = ["access", "correcteurs", "updatedAt", "updatedBy"]; // v574 : correcteurs (Production ORC) // réglés par le site seulement
 export const MAX_ITEM = 50000; // caractères JSON par élément
 const COLL = /^[a-z][A-Za-z0-9]{0,30}$/, ID = /^[A-Za-z0-9_-]{1,60}$/;
 

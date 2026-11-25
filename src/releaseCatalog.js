@@ -1763,4 +1763,7 @@ export const RELEASE_CATALOG = [
   { v: "573", t: "Revue de code : point hebdo, signatures, pôles, CoTech", items: [
     ["Revue de code", "Tranche 2 (V497 → V542) : feux actuels et échéances (due / deadline) dans le point hebdo, mitigation exigée pour un Planning rouge, signatures de lancement par rôle et anciens rôles affichés, pôles RAI comparés sous leur nom actuel, droits CoTech dans les règles, accès « Livrables produit », openPop par référence, « + N autres » du calendrier."],
   ] },
+  { v: "574", t: "Production ORC : socle de la page (lot 0)", items: [
+    ["Production ORC", "Lot 0 : page Production ORC (ex-Production atelier), collections orc_* avec mêmes identifiants, accès et correcteurs des temps, import de la sauvegarde de la Checklist Montage avec aperçu."],
+  ] },
 ];
