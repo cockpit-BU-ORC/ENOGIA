@@ -65,6 +65,20 @@ const ORC_DEMO_REF = { MODELS: { demo40: { id: "demo40", name: "ENO 40 (démo)",
   STOCK_SEED: [["Vis CHC M8x30 (démo)", "DEMO-V8", 4], ["Joint torique (démo)", "DEMO-JT", 2]],
   // v578 : nomenclature de caisse fictive
   CAISSE_BOM: { demo40: { nom: "Caisse atelier (démo)", ver: "A", lines: [["Cooling", "", "Joint plat DN125", "J125", "", "", 2, "A1-2"], ["Châssis", "", "Vis M20 x 90", "", "", "", 16, ""], ["Instrumentation", "", "Sonde TT BSPP 1/2 L150", "", "", "", 2, "B1-1"], ["Armoire", "", "Armoire électrique", "", "", "", 1, "Livré machine"], ["Raccords", "", "Coude femelle 1/2", "", "", "", 4, ""]] } },
+  // v581 : cartographie fictive (VSM)
+  VSM_PAR: ["prod_orc", "prod_turb"], VSM_IFLOWS: [{ from: "commercial", to: "produit", lbl: "Specs client" }, { from: "achat", to: "ordo", lbl: "Délais confirmés" }],
+  VSM_STEPS: [{ id: "client", name: "Client", type: "ext", tc: 0, ta: 0, op: 0, qual: 100, va: false, info: "Commande (démo)" },
+    { id: "commercial", name: "Service Commercial", type: "int", tc: 120, ta: 1440, op: 2, qual: 95, va: false, info: "Revue de contrat (démo)" },
+    { id: "produit", name: "Pôle Produit", type: "int", tc: 480, ta: 2880, op: 3, qual: 90, va: true, info: "Conception (démo)" },
+    { id: "ordo", name: "Pôle Ordo.", type: "int", tc: 90, ta: 1440, op: 1, qual: 95, va: false, info: "Planning de production (démo)" },
+    { id: "achat", name: "Pôle Achat", type: "int", tc: 120, ta: 2880, op: 2, qual: 92, va: false, info: "Commandes (démo)" },
+    { id: "prod_orc", name: "Production ORC", type: "sup", tc: 2880, ta: 7200, op: 4, qual: 85, va: true, info: "Châssis chez le sous-traitant (démo)" },
+    { id: "prod_turb", name: "Production Turbines", type: "sup", tc: 1440, ta: 4320, op: 3, qual: 88, va: true, info: "Turbines (démo)" },
+    { id: "reception", name: "Réception", type: "int", tc: 180, ta: 1440, op: 1, qual: 90, va: false, info: "Contrôle réception (démo)" },
+    { id: "montage", name: "Montage", type: "int", tc: 2400, ta: 480, op: 4, qual: 92, va: true, info: "Assemblage (démo)" },
+    { id: "controle", name: "Contrôle / Banc", type: "int", tc: 480, ta: 480, op: 2, qual: 96, va: true, info: "Banc d'essai (démo)" },
+    { id: "expedition", name: "Expédition", type: "int", tc: 240, ta: 1440, op: 1, qual: 99, va: false, info: "Transport (démo)" },
+    { id: "clie2", name: "Client", type: "ext", tc: 0, ta: 0, op: 0, qual: 100, va: false, info: "Mise en service (démo)" }],
   DEFAULT_TECHS: ["Camille Durand", "Lou Martin", "Sam Petit"], PLAN_EDITORS: ["camille.durand@exemple.fr"], // v580 : équipe fictive
   ANDON_REASONS: { red: ["Problème qualité bloquant", "Sécurité", "Autre"], orange: ["Manque pièce", "Besoin d'aide technique", "Autre"] },
   STEPS_DEMO: [

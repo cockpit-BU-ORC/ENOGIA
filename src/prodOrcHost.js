@@ -62,4 +62,6 @@ const takeParam = k => { try { const u = new URL(window.location.href), v = u.se
 // v580 : case du planning sous le pointeur (glisser une tâche, attribut data-cell) ; plein écran pour l écran TV
 const cellAt = (x, y) => { const el = document.elementFromPoint(x, y), c = el && el.closest("[data-cell]"); return c ? c.getAttribute("data-cell") : null; };
 const fullscreen = on => { try { if (on) { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* plein écran refusé */ } };
-export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv, cellAt, fullscreen };
+// v581 : téléchargement d un fichier texte (export SVG de la VSM)
+const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type || "text/plain" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv, cellAt, fullscreen, download };

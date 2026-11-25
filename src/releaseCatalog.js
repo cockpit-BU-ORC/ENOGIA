@@ -1784,4 +1784,7 @@ export const RELEASE_CATALOG = [
   { v: "580", t: "Production ORC : planning de production, écran TV, compétences (lot 4b)", items: [
     ["Production ORC", "Lot 4b : planning de production (réservoir des tâches, glisser au pointeur, binômes, charge par jour, état lu dans la checklist), équipe et capacité, matrice de compétences, planification automatique avec annulation, écran TV, respect du planning dans le Pilotage."],
   ] },
+  { v: "581", t: "Production ORC : cartographie de la chaîne de valeur (lot 4c)", items: [
+    ["Production ORC", "Lot 4c : VSM — étapes en série et productions sous-traitées en parallèle, flux d'information, goulots, frise du lead time, indicateurs, analyse triée, valeurs enregistrées, export SVG."],
+  ] },
 ];

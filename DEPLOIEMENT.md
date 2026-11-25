@@ -5050,3 +5050,14 @@ Demandé : « Oui, lot 4b ». Code d'origine relu : planning (index.html l. 6491
 - Données : tâches `orc_planning/<id>`, équipe / compétences / capacité / dernière planif auto `orc_planConfig/team` — mêmes champs que l'origine. Noms de l'équipe et éditeurs : référence importée (jamais dans le dépôt). Le propriétaire est aussi éditeur.
 - Vérifié dans la galerie (équipe fictive) : placement au toucher, glisser d'un technicien à un autre (alerte de niveau), retrait, planification automatique appliquée, écran TV et Échap, matrice de compétences, chiffre du Pilotage, téléphone sans débordement.
 - Fichiers : src/prodorc/planModel.js (+ test), Planning.js, Dashboard.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/demo/demoPages.js, scripts/gen-icons.js, src/iconPaths.js.
+
+## V581 — Production ORC : cartographie de la chaîne de valeur (lot 4c)
+
+Demandé : « Oui, lot 4c ». Code d'origine relu : écran et module VSM (index.html l. 5544-5935).
+
+- `src/prodorc/vsmModel.js` (logique pure) : `vsmSteps` (étapes de la référence VSM_STEPS + valeurs enregistrées), `vsmKpis` (lead time = série + plus longue branche parallèle, temps VA / NVA, ratio, qualité moyenne, attentes), `vsmScores` (cycle 50 %, attente 30 %, non-qualité 20 % ; goulot > 0,6, à surveiller > 0,35), `setStepPatch`, `vsmLayout` (mesures de l'origine), `vsmTimeline`, `vsmFmt`. Test `vsmModel.test.js`.
+- `src/prodorc/Vsm.js` : onglet VSM — panneau Données (édition par étape, valeurs de départ avec « Annuler »), Indicateurs, Analyse ; dessin SVG en couleurs du thème (boîtes VA / goulot / sous-traitant, flux d'information, OMT et fiche de conditionnement vers les sous-traitants, frise), détail au survol ou au focus, toucher une étape = la modifier, export SVG.
+- Écarts voulus : les valeurs saisies sont enregistrées dans `orc_planConfig/vsm` ({ steps: { id: { tc, ta, op, qual, va } } }) — l'origine les perdait au rechargement ; l'analyse est triée du plus fort au plus faible (l'origine oubliait la clé de tri). Édition réservée aux éditeurs du planning et aux correcteurs.
+- `src/prodOrcHost.js` : service `download` (export SVG). Galerie : cartographie fictive.
+- Vérifié dans la galerie : dessin complet (branches parallèles, flux d'information), modification d'une attente (lead time 18,5 j → 24,4 j, ratio 29 % → 22 %), analyse triée, téléphone sans débordement. Export SVG non lancé (téléchargement).
+- Fichiers : src/prodorc/vsmModel.js (+ test), Vsm.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/demo/demoPages.js.
