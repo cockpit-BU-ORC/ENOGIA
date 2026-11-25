@@ -64,6 +64,7 @@ import { frozenRows } from "./prodAtelierSafe"; // v544
 import { cotechAlerts } from "./cotech"; // v542
 import { setRaiDoc, raiGate } from "./raiStatus"; // v398 : RAI = feu vert du départ
 import { askConfirm as askConfirmRai } from "./confirm";
+import { ORC_UI } from "./prodOrcHost"; // v575 : services du navigateur pour la page Production ORC
 import { useListFilters, filterOptions, filterRows } from "./listFilters";
 // v289 (lot G « rapidité ») : les grandes pages ne sont chargées qu'à leur première ouverture (paquet de départ allégé) ;
 // en attendant, un squelette s'affiche dans la zone principale (Suspense).
@@ -90,7 +91,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-25-v574-production-orc-socle";
+const APP_BUILD_VERSION = "2026-11-25-v575-production-orc-montage";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1309,7 +1310,7 @@ export default function App(){
             {view==="tests"&&canSeeTests&&<TestsTab doc={testsView} save={saveTests} data={dataWithOverrides} certifs={certifs} canEdit={testsAdmin} lead={isTestLead} sub={testsSub} onSub={setTestsSub} allowSubs={testsAllowed} focusPj={testsFocus} me={currentUser&&currentUser.email} signApi={signApi} book={testBook} bookApi={testBookApi} askPjs={myPjSet} myName={authorName} benches={testBenches}/>}
             {view==="changes"&&<ChangesView entries={changeLog} onOpenPj={jumpToPj}/>}
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
-            {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={canProdAt} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix}/></PageGuard>{isOwner&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
+            {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={canProdAt} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix} ui={ORC_UI} meMail={(currentUser&&currentUser.email)||""}/></PageGuard>{isOwner&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
             {view==="cotech"&&currentUser&&<CotechPage me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}
               onRai={(pj,aid,patch)=>machinesApi&&machinesApi.saveRai(pj,setRaiAction(((machinesDoc&&machinesDoc.rai)||{})[pj],aid,patch))} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}}

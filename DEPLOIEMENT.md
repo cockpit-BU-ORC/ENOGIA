@@ -4971,3 +4971,19 @@ Check-list du portage : `docs/production-orc-inventaire.md` (sans nom ni donnée
 - `firestore.rules` : collections `(beta_)orc_*` — lecture / écriture propriétaire + `access` ; `orc_timeCorrections` : propriétaire + `correcteurs` ; la liste `correcteurs` ne se modifie que par le propriétaire.
 - **À faire par Gabriel** : déployer règles + site ; ajouter l'adresse du responsable production dans Accès et Correcteurs ; lui demander la « Sauvegarde complète » ; importer `maquettes-design/production-orc/reference.json` puis la sauvegarde.
 - Fichiers : src/prodOrcSafe.js (+ test), src/useAppData.js, src/components/ProdOrc.js, src/App.js, src/prodAtelierSafe.js, src/demo/demoPages.js, firestore.rules.
+
+## V575 — Production ORC : le montage (lot 1)
+
+Demandé : « Lot 1 et commit » (portage de la Checklist Montage en kit React).
+
+Code d'origine relu ligne à ligne (session, historique, rendu d'étape, photos, chrono, graissage, rapport, ergonomie, reprises, vérificateur) ; check-list : `docs/production-orc-inventaire.md` (21 cases cochées).
+
+- `src/prodorc/model.js` : logique pure, mêmes règles que l'origine — `newSession` (OF, composants manquants → manque pièce), `alignSession` (étapes ajoutées / scindées sans perte), `calcProgress`, `actionInfo`, mesures ohmiques obligatoires (`missingOhm`, `ohmBlock` ; dispense = liste `OHM_EXEMPT_EMAILS` de la référence), chrono de sous-étape (début / pause / reprise / fin à la dernière action), `validateOP` / `validateVE` / annulations, `veState` / `veValidateAll`, reprises NVA (`rwStart` met en pause les chronos de l'étape, `rwEnd` les relance), rappel de graissage (`actionTriggersLube`). Tests `model.test.js` (4).
+- `src/prodorc/Montage.js` : écrans `MontageHome` (gamme, nouveau montage, composants disponible / manquant, suivi en cours / historique par gamme, suppression réservée au correcteur), `Checklist` (progression, étapes, OP / VE de l'étape, reprise, tout vérifier, sous-étapes, actions ≥ 40 px, Ω, champs, validations, statut NC, photos NC, n° de série, commentaire, rappel de graissage 4 s), `Report`.
+- `src/prodorc/MontageSection.js` : enregistrement dans `orc_sessions` (600 ms après la saisie, tout de suite en quittant), reprise du montage en cours sur l'appareil (`enogia_orc_active`, gamme : `enogia_orc_model`), photos dans `orc_photos` (même forme que l'origine), suppression du montage et de ses modèles 3D d'étape.
+- `src/prodOrcHost.js` (`ORC_UI`) : services du Cockpit pour le kit — confirm, notify, print, mémoire de l'appareil, compression des photos (1 280 px, JPEG 0,62 comme l'origine).
+- Icônes ajoutées (`gen-icons.js`) : caretRight, caretLeft, checkCircle, circle, undo, plus, image, printer.
+- Galerie : gamme FICTIVE « ENO 40 (démo) » (aucune vraie étape dans le dépôt). Vérifié : reprise d'un montage, chrono, validation OP, blocage Ohm (retour à l'étape 2), graissage, reprise NVA, tout vérifier, rapport, tablette sans débordement.
+- Reste pour les lots suivants : viewer 3D et mémo image (lot 5), scan du n° de série (lot 5), barres requêtes / andon / manquants (lot 2), flux machine et conditionnement (lot 3).
+- Clés `localStorage` : `enogia_orc_active`, `enogia_orc_model`.
+- Fichiers : src/prodorc/model.js (+ test), Montage.js, MontageSection.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/App.js, src/demo/demoPages.js, scripts/gen-icons.js, src/iconPaths.js, docs/production-orc-inventaire.md.

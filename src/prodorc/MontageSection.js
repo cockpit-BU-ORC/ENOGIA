@@ -1,0 +1,43 @@
+// v575 — Production ORC, lot 1 : onglet « Montage » — accueil (gamme, nouveau montage, suivi), checklist, rapport.
+// Le montage ouvert est la référence pendant qu'on y travaille (copie locale) ; chaque changement est enregistré dans orc_sessions
+// (même identifiant que l'origine) après 600 ms sans saisie, et tout de suite en quittant la checklist. Fichier du kit.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as M from "./model";
+import { MontageHome, Checklist, Report } from "./Montage";
+
+const ACTIVE = "enogia_orc_active", MODEL = "enogia_orc_model"; // mémoire de l'appareil (comme activeSessionId de l'origine)
+
+export function MontageSection({ orc, orcApi, ui, meMail, canFix, me }) {
+  const ref0 = orc && orc.config && orc.config.reference;
+  const sessions = useMemo(() => Object.values((orc && orc.sessions) || {}).filter(s => s && s.id != null && Array.isArray(s.steps)).sort((a, b) => String(b.started || "").localeCompare(String(a.started || ""))), [orc]);
+  const [modelId, setModelId0] = useState(() => ui.lsGet(MODEL) || "");
+  const setModelId = id => { setModelId0(id); ui.lsSet(MODEL, id); };
+  const [screen, setScreen] = useState("home"), [cur, setCur] = useState(null);
+  const timer = useRef(null), pending = useRef(null);
+  const flush = useCallback(() => { clearTimeout(timer.current); const s = pending.current; pending.current = null; if (s) return orcApi.put("sessions", String(s.id), s); return Promise.resolve(true); }, [orcApi]);
+  useEffect(() => () => { flush(); }, [flush]);
+  const change = s => { setCur(s); pending.current = s; clearTimeout(timer.current); timer.current = setTimeout(flush, 600); ui.lsSet(ACTIVE, String(s.id)); };
+  // dispense des mesures ohmiques : seulement la liste OHM_EXEMPT_EMAILS de la référence (comme l'origine), pas les correcteurs
+  const exempt = !!((ref0 && Array.isArray(ref0.OHM_EXEMPT_EMAILS) && ref0.OHM_EXEMPT_EMAILS.map(x => String(x).toLowerCase()).includes(String(meMail || "").toLowerCase())));
+  const open = useCallback(id => { const s = sessions.find(x => String(x.id) === String(id)); if (!s || !ref0) return;
+    const a = M.alignSession(s, M.stepsOf(ref0, M.modelIdOf(ref0, s))); setCur(a); setScreen("check"); ui.lsSet(ACTIVE, String(a.id)); }, [sessions, ref0, ui]);
+  // reprise automatique du montage en cours sur cet appareil (comme l'origine après un rechargement)
+  const resumed = useRef(false);
+  useEffect(() => { if (resumed.current || !ref0 || !sessions.length) return; resumed.current = true; const id = ui.lsGet(ACTIVE); const s = id && sessions.find(x => String(x.id) === id); if (s && !s.completed) open(s.id); }, [ref0, sessions, ui, open]);
+  const start = o => { const s = M.newSession({ ...o, user: meMail }); change(s); setScreen("check"); flush(); };
+  const home = async () => { await flush(); setScreen("home"); setCur(null); ui.lsSet(ACTIVE, ""); };
+  const report = async () => { const s = M.finishSession(cur); setCur(s); pending.current = s; await flush(); ui.lsSet(ACTIVE, ""); setScreen("report"); };
+  const del = async s => { if (!(await ui.confirm({ title: "Supprimer définitivement cette checklist ?", message: (s.serie || "") + " — " + (s.projet || "") + ". Le montage et ses modèles 3D d'étape sont effacés ; cette suppression ne peut pas être annulée.", confirmLabel: "Supprimer", danger: true }))) return;
+    await orcApi.del("sessions", String(s.id));
+    for (let i = 0; i < (s.steps || []).length; i++) { const base = s.id + "_" + i, m = await orcApi.get("stepModels", base); if (m) { for (let c = 0; c < (m.totalChunks || 0); c++) await orcApi.del("stepModelChunks", base + "_" + c); await orcApi.del("stepModels", base); } }
+    ui.notify("Montage supprimé", "ok"); };
+  // photos NC : compressées par le Cockpit, rangées dans orc_photos (même forme que l'origine : { data, sessionId, createdAt })
+  const cache = useRef({});
+  const photoOf = useCallback(async id => { if (cache.current[id]) return cache.current[id]; const d = await orcApi.get("photos", id); if (d && d.data) cache.current[id] = d.data; return (d && d.data) || null; }, [orcApi]);
+  const addPhoto = async (s, si, ii, file) => { let data; try { data = await ui.compressImage(file); } catch (e) { ui.notify("Photo illisible, réessayez", "error"); return null; }
+    const id = "p" + Date.now().toString(36); cache.current[id] = data; if (!(await orcApi.put("photos", id, { data, sessionId: s.id, createdAt: new Date().toISOString() }))) return null;
+    const s2 = M.clone(s); const it = s2.steps[si].items[ii]; it.photos = [...(it.photos || []), id]; return s2; };
+  if (screen === "check" && cur) return <Checklist ref0={ref0} session={cur} onChange={change} onReport={report} onHome={home} ui={ui} exempt={exempt} photoOf={photoOf} addPhoto={addPhoto} me={meMail} />;
+  if (screen === "report" && cur) return <Report ref0={ref0} session={cur} onHome={home} onBack={() => setScreen("check")} ui={ui} />;
+  return <MontageHome ref0={ref0} sessions={sessions} modelId={modelId} setModelId={setModelId} onStart={start} onOpen={open} onDelete={del} canDelete={canFix} ui={ui} me={me} />;
+}

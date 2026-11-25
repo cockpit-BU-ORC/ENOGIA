@@ -28,6 +28,8 @@ import { DEFAULT_ROLES } from "../access"; // v562
 import { PjWorldMap } from "../components/PjWorldMap"; // v559
 import FeedbackBulb from "../components/FeedbackBulb";
 import { ProdOrc } from "../components/ProdOrc"; // v574 : Production ORC (ex-Production atelier)
+import * as orcM from "../prodorc/model"; // v575
+import { ORC_UI } from "../prodOrcHost"; // v575
 import { CodirDialog } from "../components/CodirReport"; // v545
 import { safeItem, frozenRows } from "../prodAtelierSafe";
 import { userKey } from "../mentions";
@@ -52,6 +54,17 @@ import { RAI_SIGNERS } from "../rai";
 import { EXTRA_PAGES } from "./demoExtra";
 import { MenuIcones } from "./MenuIcones"; // v472 : propositions d'icônes du menu
 import { MenuVerre } from "./MenuVerre"; // v471 : le menu en verre au-dessus de l'accueil
+// v575 : gamme FICTIVE pour la galerie (les vraies étapes sont en base, jamais dans le dépôt)
+const ORC_DEMO_REF = { MODELS: { demo40: { id: "demo40", name: "ENO 40 (démo)", ref: "Gamme fictive", desc: "Gamme de démonstration de la galerie", power: "40 kW", available: true, getSteps: { fn: "() => STEPS_DEMO" } },
+  soon: { id: "soon", name: "Prochainement", ref: "—", desc: "", power: "—", available: false, getSteps: { fn: "() => []" } } },
+  START_COMPS: [["turbines", "", "Turbines"], ["pompes", "", "Pompes"]],
+  STEPS_DEMO: [
+    { id: "turbine", name: "Turbine", snComponents: ["Génératrice", "Capteur de vibration"], items: [
+      { id: "t1", label: "Génératrice", actions: [{ txt: "Enregistrer le numéro de série", torque: null, qty: 1 }] },
+      { id: "t2", label: "Injecteurs", actions: [{ txt: "Fixer les injecteurs", torque: "7,5 Nm", info: "6 vis M6x40" }, { txt: "Vérifier les injecteurs", torque: null, qty: 1 }], fields: [{ key: "nb", label: "Nb d'injecteurs bouchés", placeholder: "0", numeric: true }] }] },
+    { id: "instrORC", name: "Instrumentation", items: [
+      { id: "i1", label: "Sondes TT", requireOhm: true, actions: [{ txt: "Mesure & montage TT-01" }, { txt: "Mesure & montage TT-02" }] }] },
+    { id: "cycleORC", name: "Cycle ORC", items: [{ id: "c1", label: "Volutes", actions: [{ txt: "Serrer les brides DN125", torque: "76 Nm", qty: "16× M20x90" }] }] }] };
 
 const no = () => {}, yes = async () => true;
 // v529 : livrables demandés au Produit (données fictives, dates relatives à aujourd'hui)
@@ -241,13 +254,18 @@ function ProdAtelierDemo() {
   const [doc, setDoc] = useState({ taches: { t1: { t: "Préparer le châssis", pj: "PJ901", done: false, at: dIso(-1) + "T08:00:00.000Z" } } });
   const api = { put: async (c, id, data) => { const r = safeItem(c, id, data); if (r.error) { notify(r.error); return false; } setDoc(o => ({ ...o, [c]: { ...(o[c] || {}), [id]: r.value } })); return true; },
     del: async (c, id) => { setDoc(o => { const m = { ...(o[c] || {}) }; delete m[id]; return { ...o, [c]: m }; }); return true; }, setParams: async () => true };
-  // v574 : montages fictifs (aucune donnée réelle dans le dépôt public) ; orcApi local, rien n'est écrit en base
-  const [orc, setOrc] = useState({ config: {}, sessions: {
-    s1: { projet: "PJ901-1", serie: "2026-101-180", modelId: "eno180ltv3", date: dIso(-3) + "T07:30:00.000Z", op: "Camille Durand", completed: false },
-    s2: { projet: "PJ903-2", serie: "2026-099-100", modelId: "eno100ltv3", date: dIso(-12) + "T07:30:00.000Z", op: "Sam Petit", completed: true } } });
+  // v574 / v575 : gamme et montages FICTIFS (aucune donnée réelle dans le dépôt public) ; orcApi et services locaux, rien n'est écrit en base
+  const [orc, setOrc] = useState(() => { const ref = ORC_DEMO_REF, steps = ref.STEPS_DEMO;
+    const s1 = orcM.newSession({ model: ref.MODELS.demo40, steps, projet: "PJ901-1", serie: "2026-101-040", comps: { turbines: "ok", pompes: "ok" }, startComps: ref.START_COMPS });
+    s1.id = 1; s1.op = "Camille Durand"; s1.steps[0].items[0] = { ...s1.steps[0].items[0], actions: [true], opDone: true, opDate: "20/11/2026", veDone: true, veDate: "20/11/2026" };
+    const s2 = orcM.newSession({ model: ref.MODELS.demo40, steps, projet: "PJ903-2", serie: "2026-099-040", comps: { turbines: "ok", pompes: "missing" }, startComps: ref.START_COMPS });
+    s2.id = 2; s2.started = dIso(-12) + "T07:30:00.000Z"; s2.steps.forEach(st => st.items.forEach(it => { it.actions = it.actions.map(() => true); it.opDone = true; it.veDone = true; })); s2.completed = dIso(-5) + "T16:00:00.000Z";
+    return { config: { reference: ref }, sessions: { 1: s1, 2: s2 } }; });
+  const orcRef = React.useRef(orc); orcRef.current = orc;
   const orcApi = { put: async (c, id, v) => { setOrc(o => ({ ...o, [c]: { ...(o[c] || {}), [id]: v } })); return true; }, del: async (c, id) => { setOrc(o => { const m = { ...(o[c] || {}) }; delete m[id]; return { ...o, [c]: m }; }); return true; },
-    get: async (c, id) => (orc[c] || {})[id] || null, list: async c => orc[c] || {} };
-  return <ProdOrc doc={doc} api={api} rows={frozenRows(DEMO_ROWS, r => getPjMeta(r.pj, r))} canEdit owner me={DEMO_ME.name} orc={orc} orcApi={orcApi} canFix />;
+    get: async (c, id) => (orcRef.current[c] || {})[id] || null, list: async c => orcRef.current[c] || {} };
+  const mem = React.useRef({}), ui = { ...ORC_UI, print: () => notify("Impression (galerie)", "info"), lsGet: k => mem.current[k] || "", lsSet: (k, v) => { mem.current[k] = v; } };
+  return <ProdOrc doc={doc} api={api} rows={frozenRows(DEMO_ROWS, r => getPjMeta(r.pj, r))} canEdit owner me={DEMO_ME.name} orc={orc} orcApi={orcApi} canFix ui={ui} meMail={DEMO_ME.email} />;
 }
 function CotechDemo() {
   const [doc, setDoc] = useState(COTECH_DEMO);
@@ -300,7 +318,7 @@ export const DEMO_PAGES = [
   { id: "livrables", label: "Manager · livrables produit", Render: () => <Manager tab0="livrables" />, expect: ["Demander un livrable", "Table d'échange Modbus", "Écart moyen", "2 reports"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
   { id: "codir", label: "Rapport CODIR", Render: () => <CodirDialog data={DEMO_ROWS} initialData={DEMO_ROWS} comments={DEMO_COMMENTS} delays={[]} progress={DEMO_PROGRESS} onClose={() => notify("Dans le site : ferme le rapport", "info")} />, expect: [] },
-  { id: "prodatelier", label: "Production ORC", Render: () => <ProdAtelierDemo />, expect: ["Production ORC", "Montages", "PJ901-1"] },
+  { id: "prodatelier", label: "Production ORC", Render: () => <ProdAtelierDemo />, expect: ["Production ORC", "Montage", "PJ901-1"] },
   { id: "carte", label: "Carte des PJ", Render: () => <div style={{ display: "grid", gap: 24, padding: 16 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="xl" /><div style={{ maxWidth: 560 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="m" /></div></div>, expect: ["Monde", "France"] },
   { id: "retours", label: "Retours (ampoule)", Render: () => <RetoursDemo />, expect: ["Retours sur les pages", "Trop de colonnes"] },
   { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Joint de bride condenseur"] },

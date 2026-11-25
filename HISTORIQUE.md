@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V569** : sécurité — **connexion Odoo réservée au propriétaire** (page + règle), **domaine Odoo exact** côté serveur (`ODOO_ALLOWED_HOSTS`), liens ClickUp vérifiés ; fonctions et règles à déployer.
 - **V568** : sécurité — **règles Firestore durcies** : documents partagés sans suppression, lectures réservées (retours, Production atelier, jalons Produit), signatures RAI / lancement de fab protégées (`email`, `lastPj`) ; à tester dans le Terrain de jeu puis publier.
 - **V567** : accueil — **chacun garde la main** sur l'accueil préconfiguré de son poste (ligne « Accueil prévu pour votre poste » / « Revenir à l'accueil du poste »).
 - **V566** : Achats — **fournisseur Odoo** (`partner_id` de `purchase.order`) lu par la fonction serveur et écrit sur chaque PO (fonction à déployer).

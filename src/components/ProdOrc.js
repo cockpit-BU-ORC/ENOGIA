@@ -8,6 +8,7 @@ import { T, FZF } from "../theme";
 import { PageHead, NavIcon } from "./SharedUI";
 import { ORC_LABEL, readOrcExport, planOrcImport, referenceDoc } from "../prodOrcSafe";
 import { askConfirm } from "../confirm";
+import { MontageSection } from "../prodorc/MontageSection"; // v575 : lot 1 (montage)
 
 // ===== DÉBUT PAGE (kit Production ORC) =====
 export const ATELIER_ETATS = ["MONTAGE", "ELEC", "TESTS", "PACKAGING"];
@@ -26,34 +27,27 @@ const btnP = (pri) => ({ border: pri ? "none" : "1px solid " + T.line, backgroun
 const inpP = () => ({ border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 32, padding: "0 8px", boxSizing: "border-box" });
 const thP = { textAlign: "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line };
 const tdP = { padding: "8px", borderBottom: "1px solid " + T.line, fontVariantNumeric: "tabular-nums" };
-// gamme lisible depuis l'identifiant de l'app d'origine (eno180ltv3 → ENO 180 LTV3)
-const gammeOf = (id, ref) => { const m = ref && ref.MODELS && ref.MODELS[id]; return m ? m.name : String(id || "—").replace(/^eno(\d+)([a-z]+)(\d*)$/i, (x, n, a, b) => "ENO " + n + " " + (a + b).toUpperCase()); };
-// modules de l'app d'origine en cours de portage (lots 1 à 5) : affichés pour que rien ne soit oublié
-const MODULES = [["Montage", "Checklists par gamme, étapes, couples, mesures, n° de série, photos, chrono, reprises, rapport"], ["Terrain", "Non-conformités, manques de stock, notifications, andon et arrêts, manquants, remplacements"],
+// modules de l'app d'origine en cours de portage (lots 2 à 5 ; le montage est porté en v575) : affichés pour que rien ne soit oublié
+const MODULES = [["Terrain", "Non-conformités, manques de stock, notifications, andon et arrêts, manquants, remplacements"],
   ["Logistique", "Stock (liste, à commander, kanban), bacs QR, caisses atelier, conditionnement"], ["Pilotage", "Tableau de bord (KPI, temps, coûts, fournisseurs), planning de production et écran TV, compétences, correction des temps, VSM"],
   ["3D", "Modèles des étapes, cycle ORC, cycle Lub, atelier en 3D et écran TV, lecture du n° de série sur photo"]];
 
-export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFix }) {
+export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFix, ui, meMail }) {
   const [tab, setTab] = useState("montages"), [t, setT] = useState(""), [pj, setPj] = useState(""), [undo, setUndo] = useState(null);
   const today = new Date().toLocaleDateString("sv-SE");
   const { inShop, coming } = useMemo(() => atelierRows(rows, today), [rows, today]);
   const taches = Object.entries((doc && doc.taches) || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.done - b.done) || String(a.at || "").localeCompare(String(b.at || "")));
-  const ref = orc && orc.config && orc.config.reference;
-  const sessions = useMemo(() => Object.entries((orc && orc.sessions) || {}).map(([id, s]) => ({ id, ...s })).sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))), [orc]);
-  const enCours = sessions.filter(s => !s.completed);
+  // montages en cours = au moins une sous-étape pas encore validée OP (comme le suivi de l'origine)
+  const enCours = useMemo(() => Object.values((orc && orc.sessions) || {}).filter(s => s && Array.isArray(s.steps) && s.steps.some(st => (st.items || []).some(it => !it.opDone))), [orc]);
   const add = () => { if (!t.trim()) return; api.put("taches", "t" + Date.now().toString(36), { t: t.trim(), pj, done: false, at: new Date().toISOString(), by: me || "" }); setT(""); setPj(""); };
-  const TABS = [["montages", "Montages · " + enCours.length], ["atelier", "À l'atelier · " + inShop.length], ["arrivees", "Arrivées · " + coming.length], ["taches", "Tâches · " + taches.filter(x => !x.done).length], ["portage", "Modules"]];
+  const TABS = [["montages", "Montage · " + enCours.length], ["atelier", "À l'atelier · " + inShop.length], ["arrivees", "Arrivées · " + coming.length], ["taches", "Tâches · " + taches.filter(x => !x.done).length], ["portage", "Modules"]];
   return (<div style={{ display: "flex", flexDirection: "column", gap: 14, fontFamily: T.font, color: T.ink900 }}>
     <PageHead title="Production ORC" sub="Montage des machines, atelier, stock et pilotage de la production" />
     <div role="tablist" aria-label="Production ORC" style={{ display: "flex", gap: 18, borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
       {TABS.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: "none", background: "transparent", padding: "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: tab === id ? 600 : 500, color: tab === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (tab === id ? T.ink900 : "transparent") }}>{l}</button>)}
     </div>
-    {tab === "montages" && <div style={cardP()}>
-      {!orc ? <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement des montages…</p>
-        : sessions.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["Projet", "N° de série", "Gamme", "Début", "Opérateur", "État"].map(h => <th key={h} style={thP}>{h}</th>)}</tr></thead>
-          <tbody>{sessions.map(s => <tr key={s.id}>{[<b key="p" style={{ fontFamily: T.fontMono }}>{s.projet && s.projet !== "–" ? s.projet : "—"}</b>, s.serie && s.serie !== "–" ? s.serie : "—", gammeOf(s.modelId, ref), fdP(s.date), s.op || "—", s.completed ? "Terminé" : "En cours"].map((v, i) => <td key={i} style={tdP}>{v}</td>)}</tr>)}</tbody></table></div>
-        : <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Aucun montage enregistré pour l'instant{owner ? " : importez la sauvegarde de la Checklist Montage (Réglages de la page, plus bas)" : ""}</p>}
-    </div>}
+    {tab === "montages" && (orc ? <MontageSection orc={orc} orcApi={orcApi} ui={ui} meMail={meMail} canFix={canFix} me={me} />
+      : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement des montages…</p></div>)}
     {tab === "atelier" && <div style={cardP()}>
       {inShop.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["PJ", "Client", "Gamme", "Étape", "Tests", "Départ"].map(h => <th key={h} style={thP}>{h}</th>)}</tr></thead>
         <tbody>{inShop.map(r => <tr key={r.pj}>{[<b key="p" style={{ fontFamily: T.fontMono }}>{r.pj}</b>, r.nomProjet || "—", r.gamme || "—", ETAT_LABEL[r.etat] || r.etat, fdP(r.tests), fdP(r.depart)].map((v, i) => <td key={i} style={tdP}>{v}</td>)}</tr>)}</tbody></table></div>

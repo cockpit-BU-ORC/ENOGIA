@@ -1766,4 +1766,7 @@ export const RELEASE_CATALOG = [
   { v: "574", t: "Production ORC : socle de la page (lot 0)", items: [
     ["Production ORC", "Lot 0 : page Production ORC (ex-Production atelier), collections orc_* avec mêmes identifiants, accès et correcteurs des temps, import de la sauvegarde de la Checklist Montage avec aperçu."],
   ] },
+  { v: "575", t: "Production ORC : le montage (lot 1)", items: [
+    ["Production ORC", "Lot 1 : montage porté de la Checklist Montage — accueil (gamme, composants, suivi), checklist (actions, couples, Ohm obligatoires, champs, OP / VE, NC, photos, chrono, reprises NVA, tout vérifier, graissage), rapport."],
+  ] },
 ];
