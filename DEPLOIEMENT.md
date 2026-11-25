@@ -5014,3 +5014,14 @@ Demandé : « Oui, lot 3 ». Le lot 3 est coupé en deux : 3a (stock, bacs, flux
 - Vérifié dans la galerie (fictif) : filtres, entrée de 60 au pavé (à commander → en stock), vues, flux, conditionnement, téléphone sans débordement.
 - Clé `localStorage` : `enogia_orc_cond`.
 - Fichiers : src/prodorc/stockModel.js (+ test), Stock.js, Cond.js, Montage.js, MontageSection.js, useTerrain.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/demo/demoPages.js, package.json, package-lock.json.
+
+## V578 — Production ORC : caisses atelier (lot 3b)
+
+Demandé : « Oui, lot 3b ». Code d'origine relu (l. 7179-7451 : rapprochement, réglages, salve, toutes gammes, caisses physiques, liens, commandes, CSV, dessin de caisse).
+
+- `src/prodorc/caisseModel.js` : `nameTok` / `nameScore` / `nameCompat` (accents, Té/Te, Ø, dimensions, genres M/F, mots de type de pièce), `bomMatchInfo` (ordre de l'origine : lien manuel ou « non suivi », livré avec la machine, réf. ENOGIA, emplacement, réf. fournisseur, nom ≥ 0,55 ; « à confirmer » sous 0,85), `gcfgOf` (liens remis à zéro quand l'indice de nomenclature change), `caisseCompute` (stock réservé caisse après caisse), `caisseComputeMix` (stock partagé, priorité alternée ou par gamme), `cdat` (cases remises à zéro au changement d'indice), `caisseToggle` (cocher = sortie de stock, décocher = retour), commandes (`ordersBySupplier`, `caisseOrderText`, `caisseCsvRows`). Tests `caisseModel.test.js` (3).
+- `src/prodorc/Caisses.js` : onglet Caisses — gamme ou toutes gammes, salve (− / +, 1 à 50), indicateurs, caisses dessinées (vue isométrique de l'origine en couleurs du thème, remplie / dispo), À commander (copier, marquer commandé, CSV), Nomenclature et liens (par sous-ensemble, origine du lien, couverture en caisses, confirmer, confirmer tout, changer, ne pas suivre, lien automatique), détail d'une caisse (N° de PJ, anneaux, filtres À remplir / Manquants / Remplies / Tout, tri par emplacement, tout remplir par sous-ensemble).
+- Données : réglages `orc_planConfig/caisses` ({ gamme: { n, links, ver } }), caisses `orc_caisses/<gamme>_<n°>` (mêmes identifiants que l'origine).
+- `src/prodOrcHost.js` : `downloadCsv` (« ; », BOM UTF-8).
+- Vérifié dans la galerie (nomenclature fictive) : 10 caisses, 3 références à commander, liens, détail d'une caisse, remplissage (stock 4 → 2), téléphone sans débordement.
+- Fichiers : src/prodorc/caisseModel.js (+ test), Caisses.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/demo/demoPages.js.

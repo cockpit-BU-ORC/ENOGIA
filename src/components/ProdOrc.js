@@ -12,6 +12,7 @@ import { MontageSection } from "../prodorc/MontageSection"; // v575 : lot 1 (mon
 import { useTerrain } from "../prodorc/useTerrain"; // v576 : lot 2 (terrain)
 import { TerrainTab, NotifBell } from "../prodorc/Terrain";
 import { StockTab } from "../prodorc/Stock"; // v577 : lot 3a (logistique)
+import { CaissesTab } from "../prodorc/Caisses"; // v578 : lot 3b (caisses atelier)
 
 // ===== DÉBUT PAGE (kit Production ORC) =====
 export const ATELIER_ETATS = ["MONTAGE", "ELEC", "TESTS", "PACKAGING"];
@@ -30,8 +31,8 @@ const btnP = (pri) => ({ border: pri ? "none" : "1px solid " + T.line, backgroun
 const inpP = () => ({ border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 32, padding: "0 8px", boxSizing: "border-box" });
 const thP = { textAlign: "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line };
 const tdP = { padding: "8px", borderBottom: "1px solid " + T.line, fontVariantNumeric: "tabular-nums" };
-// modules de l'app d'origine en cours de portage (lots 3 à 5 ; montage porté en v575, terrain en v576) : affichés pour que rien ne soit oublié
-const MODULES = [["Logistique", "Caisses atelier (nomenclature reliée au stock, salves de machines)"], ["Pilotage", "Tableau de bord (KPI, temps, coûts, fournisseurs), planning de production et écran TV, compétences, correction des temps, VSM"],
+// modules de l'app d'origine en cours de portage (lots 4 et 5 ; montage v575, terrain v576, logistique v577-v578) : affichés pour que rien ne soit oublié
+const MODULES = [["Pilotage", "Tableau de bord (KPI, temps, coûts, fournisseurs), planning de production et écran TV, compétences, correction des temps, VSM"],
   ["3D", "Modèles des étapes, cycle ORC, cycle Lub, atelier en 3D et écran TV, lecture du n° de série sur photo"]];
 
 export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFix, ui, meMail }) {
@@ -52,7 +53,7 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
   // montages en cours = au moins une sous-étape pas encore validée OP (comme le suivi de l'origine)
   const enCours = useMemo(() => Object.values((orc && orc.sessions) || {}).filter(s => s && Array.isArray(s.steps) && s.steps.some(st => (st.items || []).some(it => !it.opDone))), [orc]);
   const add = () => { if (!t.trim()) return; api.put("taches", "t" + Date.now().toString(36), { t: t.trim(), pj, done: false, at: new Date().toISOString(), by: me || "" }); setT(""); setPj(""); };
-  const TABS = [["montages", "Montage · " + enCours.length], ["atelier", "À l'atelier · " + inShop.length], ["arrivees", "Arrivées · " + coming.length], ["terrain", "Terrain" + (openAndons ? " · " + openAndons : "")], ["stock", "Stock" + (alertStock ? " · " + alertStock : "")], ["taches", "Tâches · " + taches.filter(x => !x.done).length], ["portage", "Modules"]];
+  const TABS = [["montages", "Montage · " + enCours.length], ["atelier", "À l'atelier · " + inShop.length], ["arrivees", "Arrivées · " + coming.length], ["terrain", "Terrain" + (openAndons ? " · " + openAndons : "")], ["stock", "Stock" + (alertStock ? " · " + alertStock : "")], ["caisses", "Caisses"], ["taches", "Tâches · " + taches.filter(x => !x.done).length], ["portage", "Modules"]];
   return (<div style={{ display: "flex", flexDirection: "column", gap: 14, fontFamily: T.font, color: T.ink900 }}>
     <PageHead title="Production ORC" sub="Montage des machines, atelier, stock et pilotage de la production" right={orc && (bellFor || terrain.notifs.length > 0) ? <NotifBell list={terrain.notifs} me={meMail} onRead={terrain.markRead} onReadAll={() => terrain.notifs.forEach(terrain.markRead)} onOpen={n => openSession(n.sessionId, n.si)} /> : null} />
     <div role="tablist" aria-label="Production ORC" style={{ display: "flex", gap: 18, borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
@@ -63,6 +64,8 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
     {tab === "terrain" && (orc ? <TerrainTab ref0={ref0} sessions={terrain.sessionsAll} terrain={terrain} stepsOf={terrain.stepsOf} modelNameOf={terrain.modelNameOf} canManage={terrain.canManage} canEditDates={canFix} onOpenSession={openSession} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
     {tab === "stock" && (orc ? <StockTab terrain={terrain} orcApi={orcApi} ui={ui} ref0={ref0} machines={machinesOut} bin={bin} setBin={setBin} />
+      : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
+    {tab === "caisses" && (orc ? <CaissesTab ref0={ref0} terrain={terrain} orc={orc} orcApi={orcApi} ui={ui} sessions={terrain.sessionsAll} me={meMail} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
     {tab === "atelier" && <div style={cardP()}>
       {inShop.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["PJ", "Client", "Gamme", "Étape", "Tests", "Départ"].map(h => <th key={h} style={thP}>{h}</th>)}</tr></thead>

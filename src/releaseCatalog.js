@@ -1775,4 +1775,7 @@ export const RELEASE_CATALOG = [
   { v: "577", t: "Production ORC : stock, bacs QR et conditionnement (lot 3a)", items: [
     ["Production ORC", "Lot 3a : stock (3 vues, fiche article, bac au pavé, bac vide, commandes copiées ou marquées), étiquettes QR et scan, flux machine après checklist, ordre de conditionnement."],
   ] },
+  { v: "578", t: "Production ORC : caisses atelier (lot 3b)", items: [
+    ["Production ORC", "Lot 3b : caisses atelier — rapprochement nomenclature ↔ stock (réf. ENOGIA, emplacement, réf. fournisseur, nom tolérant), liens confirmés, salve et toutes gammes, caisses physiques (PJ, lignes remplies), commandes et CSV."],
+  ] },
 ];

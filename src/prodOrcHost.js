@@ -51,7 +51,12 @@ export function scanQR() {
       loop(); }).catch(() => { notify("Caméra indisponible : autorisez l'accès à la caméra ou utilisez l'appareil photo de la tablette", "warn"); stop(null); });
   });
 }
+// v578 : export CSV (séparateur « ; », BOM UTF-8 pour Excel, chaque valeur entre guillemets) — caisseCsv de l'origine (l. 7451)
+export function downloadCsv(name, rows) {
+  const csv = "﻿" + rows.map(r => r.map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(";")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 const copy = text => navigator.clipboard.writeText(text).then(() => true, () => false);
 // paramètre d'adresse lu une fois puis retiré (lien d'étiquette ouvert depuis la caméra de la tablette)
 const takeParam = k => { try { const u = new URL(window.location.href), v = u.searchParams.get(k); if (v != null) { u.searchParams.delete(k); window.history.replaceState(null, "", u.toString()); } return v; } catch (e) { return null; } };
-export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam };
+export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv };

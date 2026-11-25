@@ -63,6 +63,8 @@ const ORC_DEMO_REF = { MODELS: { demo40: { id: "demo40", name: "ENO 40 (démo)",
   // v577 : logistique fictive
   COND_CHECKLIST: [{ group: "Machine et mécanique", items: [{ text: "Brides et connexions protégées", note: "Capuchons" }, { text: "Fixations de transport installées", note: "" }] }, { group: "Documentation", items: [{ text: "Liste de colisage jointe", note: "" }] }],
   STOCK_SEED: [["Vis CHC M8x30 (démo)", "DEMO-V8", 4], ["Joint torique (démo)", "DEMO-JT", 2]],
+  // v578 : nomenclature de caisse fictive
+  CAISSE_BOM: { demo40: { nom: "Caisse atelier (démo)", ver: "A", lines: [["Cooling", "", "Joint plat DN125", "J125", "", "", 2, "A1-2"], ["Châssis", "", "Vis M20 x 90", "", "", "", 16, ""], ["Instrumentation", "", "Sonde TT BSPP 1/2 L150", "", "", "", 2, "B1-1"], ["Armoire", "", "Armoire électrique", "", "", "", 1, "Livré machine"], ["Raccords", "", "Coude femelle 1/2", "", "", "", 4, ""]] } },
   ANDON_REASONS: { red: ["Problème qualité bloquant", "Sécurité", "Autre"], orange: ["Manque pièce", "Besoin d'aide technique", "Autre"] },
   STEPS_DEMO: [
     { id: "turbine", name: "Turbine", snComponents: ["Génératrice", "Capteur de vibration"], items: [

@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (479 tests / 87 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (482 tests / 88 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -129,12 +129,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V578** : Production ORC — **lot 3b caisses atelier** (`caisseModel`, `Caisses`) : rapprochement nomenclature ↔ stock, salves, toutes gammes, remplissage, commandes, CSV.
 - **V577** : Production ORC — **lot 3a** stock (`stockModel`, `Stock`), bacs QR (`qrcode` 1.5.4, scan caméra), flux machine, conditionnement (`Cond`, brouillon sur l'appareil).
 - **V576** : Production ORC — **lot 2 Terrain** (`terrainModel`, `Terrain`, `useTerrain`) : requêtes NC / manque pièce, e-Andon avec escalade, manquants, remplacements, cloche, onglet Terrain.
 - **V575** : Production ORC — **lot 1 Montage** (`src/prodorc/` : model, Montage, MontageSection ; services `ORC_UI`) : checklists par gamme, OP / VE, Ohm obligatoires, chrono, reprises, rapport.
 - **V574** : Production ORC — **socle** (ex-Production atelier) : collections `orc_*` mêmes identifiants (`prodOrcSafe`), `useProdOrc`, accès + correcteurs des temps, import de la sauvegarde Checklist Montage avec aperçu ; portage des modules par lots (inventaire.md).
 - **V573** : revue de code, tranche 2 — point hebdo (feux actuels, `dueOf`, mitigation), signatures de lancement par rôle (`signRolesOf`), pôles RAI (`poleName`), droits CoTech dans les règles (`lastId`), `MGR_SUB.livrables`, `openPopRef`, calendrier « + N autres » dépliable.
-- **V572** : pages — **audit des pages** : contrastes corrigés (pastilles d'onglets, GO CoTech), `enogia-g3` empile sur téléphone, Synthèse Appro à la largeur de l'écran, `.enogia-sr` sans débordement.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
