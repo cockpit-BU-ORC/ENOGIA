@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V561** : accueil des **rôles créés** (ex. Chef de projet EPC, `homeBase`) ; **icônes de l'application installée** régénérées (nouveaux noms, maskable).
 - **V560** : carte des PJ **plus fine** et cadre **au format de la carte** (2,59 : 1).
 - **V559** : **carte des PJ dessinée dans le site** (Graphite, sans Leaflet) — visite des continents, PJ en étiquettes à côté des pays, routes depuis Marseille.
 - **V558** : icône d'onglet — chiffre **or royal** `#F4D35E` cerné de noir.

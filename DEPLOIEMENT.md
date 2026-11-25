@@ -4867,3 +4867,15 @@ Cause : la fonction serveur ne demandait pas `partner_id` à Odoo (lecture de `p
 - **À déployer par Gabriel : la fonction serveur** (`firebase deploy --only functions`), puis lancer une synchronisation Odoo.
 - Aucune clé `localStorage`.
 - Fichiers : functions/odoo.js, functions/convert.js, functions/test/convert.test.js.
+
+## V567 — Accueil : chacun garde la main sur le sien
+
+Demandé : « les utilisateurs peuvent modifier leur accueil même si je fais préconfigurer une home page. Leur laisser la main (uniquement par rapport à leurs rôles) ».
+
+Le mécanisme existe depuis la V562 (accueil personnel `planning/homeMe_<adresse>`, catalogue limité aux widgets du poste) et a été vérifié dans la galerie avec un accueil de poste préconfiguré : « Modifier l'accueil » s'affiche, le catalogue ne propose que les widgets du poste, l'ajout donne un accueil personnel qui prime sur celui du poste.
+
+- `HomeView.js` : sous les widgets (personnes autres que le propriétaire), une ligne dit « Accueil prévu pour votre poste : « Modifier l'accueil » pour l'adapter » ou « Votre accueil personnel » avec **Revenir à l'accueil du poste** (message avec « Annuler »).
+- Galerie « Accueil · resp. produit » : accueil du poste préconfiguré (`homeLayouts.resptest`) pour montrer le cas.
+- Rappel : la règle Firestore `homeMe_` (V562) doit être déployée pour que l'enregistrement marche en ligne.
+- Aucune clé `localStorage`.
+- Fichiers : src/components/HomeView.js, src/demo/demoPages.js.

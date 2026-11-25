@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v567",
+    date: "2026-11-25",
+    title: "V567 : Accueil : chacun garde la main sur le sien",
+    items: [
+      { t: "Accueil", d: "L'accueil prévu pour votre poste se modifie avec « Modifier l'accueil », parmi les widgets de votre poste. « Revenir à l'accueil du poste » le remet à tout moment." },
+    ],
+  },
+  {
     id: "2026-11-v566",
     date: "2026-11-25",
     title: "V566 : Achats : le fournisseur des commandes Odoo remonte",

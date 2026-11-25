@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useRef } from "react";
 import { T, FZ, stageSoft, stripeHues, alertSoft, inkOn, btn } from "../theme";
 import { getPjMeta, chefsOf, ETAT_META, PresenceChip, presenceKind, presenceFirstDate, presenceDates, countShippedYTD, departedNotShipped } from "../pjMeta";
-import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHead, chipStyle, BarTools } from "./SharedUI";
+import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHead, chipStyle, BarTools, linkBtn, notify } from "./SharedUI";
 import { openMentionsFor, chefAccount, nameFromEmail } from "../mentions";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 import { testerOfEmail, planOf, testersOf } from "../testPlan";
@@ -291,6 +291,13 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
         layout={owner ? (layouts[role] || {}) : (myLayout || layouts[role] || {})} allowed={owner ? null : roleAllowed}
         onLayout={owner ? (saveHomeLayout ? lay => saveHomeLayout(role, lay) : undefined) : (myEmail ? lay => saveMine(lay && Array.isArray(lay.widgets) ? { widgets: lay.widgets } : null) : undefined)}
         ui={{ Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A }} />)}
+      {/* v567 (« les utilisateurs peuvent modifier leur accueil même si je le préconfigure : leur laisser la main, uniquement par rapport à leur rôle ») :
+          la personne sait si elle voit l'accueil de son poste ou le sien, et peut revenir à celui du poste (« Annuler » pendant 7 s) */}
+      {role && !owner && myEmail && saveMine && <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        {myLayout ? <>Votre accueil personnel, composé avec les widgets de votre poste
+          <button type="button" style={linkBtn()} onClick={async () => { const prev = myLayout; if (await saveMine(null)) notify("Accueil du poste rétabli", "ok", { label: "Annuler", onClick: () => saveMine(prev) }); }}>Revenir à l'accueil du poste</button></>
+          : <>Accueil prévu pour votre poste : « Modifier l'accueil » pour l'adapter, avec les widgets de votre poste</>}
+      </div>}
 
 
       {!role && (showTodo || showSide) && (

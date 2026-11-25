@@ -1742,4 +1742,7 @@ export const RELEASE_CATALOG = [
   { v: "566", t: "Achats : le fournisseur des commandes Odoo remonte", items: [
     ["Achats / Appro", "Synchronisation Odoo : fournisseur (partner_id de purchase.order) lu et écrit sur chaque ligne de PO."],
   ] },
+  { v: "567", t: "Accueil : chacun garde la main sur le sien", items: [
+    ["Accueil", "Ligne sous les widgets : accueil du poste ou accueil personnel, retour à l'accueil du poste avec « Annuler »."],
+  ] },
 ];
