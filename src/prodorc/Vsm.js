@@ -68,7 +68,7 @@ export function VsmTab({ ref0, orc, orcApi, ui, canEdit }) {
   const upd = (id, key, val) => { const next = V.setStepPatch(cur, id, key, val); setDraft(next); clearTimeout(timer.current); timer.current = setTimeout(async () => { await orcApi.put("planConfig", "vsm", next); setDraft(null); }, 500); };
   const reset = async () => { if (!(await ui.confirm({ title: "Revenir aux valeurs de départ ?", message: "Les temps, effectifs et qualités saisis sont remplacés par ceux de la cartographie d'origine", confirmLabel: "Revenir" }))) return; const old = cur; await orcApi.put("planConfig", "vsm", { steps: {} });
     ui.notify("Valeurs de départ rétablies", "ok", { label: "Annuler", onClick: () => orcApi.put("planConfig", "vsm", old) }); };
-  const exportSvg = () => { const el = svgRef.current; if (!el) return; ui.download("vsm_enogia.svg", '<?xml version="1.0" encoding="UTF-8"?>\n' + el.outerHTML, "image/svg+xml"); };
+  const exportSvg = () => { if (svgRef.current) ui.downloadSvg(svgRef.current, "vsm_enogia.svg"); }; // v585 : le dessin est lu par le Cockpit (pas de HTML lu dans le kit)
   if (!view.length) return <div style={card()}><p style={{ margin: 0, ...muted }}>La cartographie arrive avec l'import des données de référence (étapes du flux)</p></div>;
   const pick = id => { setSel(s => s === id ? null : id); setTab("data"); };
   return <div style={{ display: "flex", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>

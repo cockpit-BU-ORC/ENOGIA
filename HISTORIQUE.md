@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V579** : Production ORC — **lot 4a Pilotage** (`dashModel`, `Dashboard`, `TimeCorr`) : tableau de bord (KPI du mois, à traiter, Gantt, qualité, temps, andon, stock, coûts), correction des temps.
 - **V578** : Production ORC — **lot 3b caisses atelier** (`caisseModel`, `Caisses`) : rapprochement nomenclature ↔ stock, salves, toutes gammes, remplissage, commandes, CSV.
 - **V577** : Production ORC — **lot 3a** stock (`stockModel`, `Stock`), bacs QR (`qrcode` 1.5.4, scan caméra), flux machine, conditionnement (`Cond`, brouillon sur l'appareil).
 - **V576** : Production ORC — **lot 2 Terrain** (`terrainModel`, `Terrain`, `useTerrain`) : requêtes NC / manque pièce, e-Andon avec escalade, manquants, remplacements, cloche, onglet Terrain.

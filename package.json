@@ -35,8 +35,10 @@
     "check:pages": "react-scripts test --watchAll=false src/demo",
     "check:audit": "node scripts/audit/run.js",
     "check:briques": "node scripts/audit/briques.js",
-    "kit:production": "node scripts/prodatelier-kit.js",
-    "import:production": "node scripts/prodatelier-import.js"
+    "kit:production": "node scripts/orc-kit.js",
+    "import:production": "node scripts/orc-import.js",
+    "kit:orc": "node scripts/orc-kit.js",
+    "import:orc": "node scripts/orc-import.js"
   },
   "eslintConfig": {
     "extends": [

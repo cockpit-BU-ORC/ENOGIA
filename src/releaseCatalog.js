@@ -1796,4 +1796,7 @@ export const RELEASE_CATALOG = [
   { v: "584", t: "Production ORC : atelier 3D en direct et écran TV (lot 5c)", items: [
     ["Production ORC", "Lot 5c : atelier 3D en direct (machines par zone et niveau de construction, andons, stock, fil d'activité), ouverture de la checklist et des photos depuis la scène, écran TV avec visite guidée."],
   ] },
+  { v: "585", t: "Production ORC : kit pour le responsable production (lot 6)", items: [
+    ["Production ORC", "Lot 6 : kit Production ORC (page et ses fichiers en un seul artifact, données fictives, aperçu), import strict multi-fichiers (contrôle par l'arbre du code, build et tests, retour arrière), consignes et marche à suivre."],
+  ] },
 ];

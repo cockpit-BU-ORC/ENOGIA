@@ -97,13 +97,13 @@ export function arrowsFor(step, ss, fileName) { const k = fileKind(fileName), it
 export const CHUNK = 700000, MAX_CHUNKS = 12;
 export const STORES = { session: ["stepModels", "stepModelChunks"], machine: ["machineModelFiles", "machineModelFileChunks"] };
 export function chunksOf(text) { const n = Math.ceil(String(text).length / CHUNK); if (n > MAX_CHUNKS) return null; const out = []; for (let i = 0; i < n; i++) out.push(text.slice(i * CHUNK, (i + 1) * CHUNK)); return out; }
-export async function saveModel(api, kind, baseId, meta, text) { const [mc, cc] = STORES[kind], parts = chunksOf(text); if (!parts) return { error: "Fichier trop volumineux (8 Mo au plus)" };
+export async function saveModel(orcApi, kind, baseId, meta, text) { const [mc, cc] = STORES[kind], parts = chunksOf(text); if (!parts) return { error: "Fichier trop volumineux (8 Mo au plus)" };
   const version = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
-  for (let i = 0; i < parts.length; i++) if (!(await api.put(cc, baseId + "_v" + version + "_" + i, { text: parts[i] }))) return { error: "Morceau " + (i + 1) + " non enregistré" };
-  if (!(await api.put(mc, baseId, { ...meta, totalChunks: parts.length, version, updated: new Date().toISOString() }))) return { error: "Manifeste non enregistré" };
+  for (let i = 0; i < parts.length; i++) if (!(await orcApi.put(cc, baseId + "_v" + version + "_" + i, { text: parts[i] }))) return { error: "Morceau " + (i + 1) + " non enregistré" };
+  if (!(await orcApi.put(mc, baseId, { ...meta, totalChunks: parts.length, version, updated: new Date().toISOString() }))) return { error: "Manifeste non enregistré" };
   return { ok: true, version }; }
-export async function fetchModel(api, kind, baseId) { const [mc, cc] = STORES[kind], m = await api.get(mc, baseId); if (!m || !m.totalChunks) return null;
-  const pre = m.version ? baseId + "_v" + m.version : baseId, texts = await Promise.all(Array.from({ length: m.totalChunks }, (_, i) => api.get(cc, pre + "_" + i).then(d => (d && typeof d.text === "string" ? d.text : null))));
+export async function fetchModel(orcApi, kind, baseId) { const [mc, cc] = STORES[kind], m = await orcApi.get(mc, baseId); if (!m || !m.totalChunks) return null;
+  const pre = m.version ? baseId + "_v" + m.version : baseId, texts = await Promise.all(Array.from({ length: m.totalChunks }, (_, i) => orcApi.get(cc, pre + "_" + i).then(d => (d && typeof d.text === "string" ? d.text : null))));
   if (texts.some(t => t === null)) return null; // morceau manquant : on n'affiche pas un fichier incomplet
   return { name: m.name, ext: m.ext || "obj", text: texts.join("") }; }
 export const sessionKey = (sid, si) => sid + "_" + si, machineKey = (modelId, si) => modelId + "_" + si;
