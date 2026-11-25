@@ -1781,4 +1781,7 @@ export const RELEASE_CATALOG = [
   { v: "579", t: "Production ORC : tableau de bord et correction des temps (lot 4a)", items: [
     ["Production ORC", "Lot 4a : tableau de bord (Synthèse, Machines, Qualité, Temps, Flux et andon, Stock, Coûts), export CSV du mois, dates prévues et commentaires par machine, correction des temps (écarts, temps imposé, reprises, correction rapide), équipes et renforts pour les coûts."],
   ] },
+  { v: "580", t: "Production ORC : planning de production, écran TV, compétences (lot 4b)", items: [
+    ["Production ORC", "Lot 4b : planning de production (réservoir des tâches, glisser au pointeur, binômes, charge par jour, état lu dans la checklist), équipe et capacité, matrice de compétences, planification automatique avec annulation, écran TV, respect du planning dans le Pilotage."],
+  ] },
 ];

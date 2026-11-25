@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V574** : Production ORC — **socle** (ex-Production atelier) : collections `orc_*` mêmes identifiants (`prodOrcSafe`), `useProdOrc`, accès + correcteurs des temps, import de la sauvegarde Checklist Montage avec aperçu ; portage des modules par lots (inventaire.md).
 - **V573** : revue de code, tranche 2 — point hebdo (feux actuels, `dueOf`, mitigation), signatures de lancement par rôle (`signRolesOf`), pôles RAI (`poleName`), droits CoTech dans les règles (`lastId`), `MGR_SUB.livrables`, `openPopRef`, calendrier « + N autres » dépliable.
 - **V572** : pages — **audit des pages** : contrastes corrigés (pastilles d'onglets, GO CoTech), `enogia-g3` empile sur téléphone, Synthèse Appro à la largeur de l'écran, `.enogia-sr` sans débordement.
 - **V571** : fonctions serveur — **firebase-admin 14.5.0, firebase-functions 7.4.0** (épinglés, `npm audit` : 0 faille) ; à déployer puis tester Odoo et les mails.

@@ -65,6 +65,7 @@ const ORC_DEMO_REF = { MODELS: { demo40: { id: "demo40", name: "ENO 40 (démo)",
   STOCK_SEED: [["Vis CHC M8x30 (démo)", "DEMO-V8", 4], ["Joint torique (démo)", "DEMO-JT", 2]],
   // v578 : nomenclature de caisse fictive
   CAISSE_BOM: { demo40: { nom: "Caisse atelier (démo)", ver: "A", lines: [["Cooling", "", "Joint plat DN125", "J125", "", "", 2, "A1-2"], ["Châssis", "", "Vis M20 x 90", "", "", "", 16, ""], ["Instrumentation", "", "Sonde TT BSPP 1/2 L150", "", "", "", 2, "B1-1"], ["Armoire", "", "Armoire électrique", "", "", "", 1, "Livré machine"], ["Raccords", "", "Coude femelle 1/2", "", "", "", 4, ""]] } },
+  DEFAULT_TECHS: ["Camille Durand", "Lou Martin", "Sam Petit"], PLAN_EDITORS: ["camille.durand@exemple.fr"], // v580 : équipe fictive
   ANDON_REASONS: { red: ["Problème qualité bloquant", "Sécurité", "Autre"], orange: ["Manque pièce", "Besoin d'aide technique", "Autre"] },
   STEPS_DEMO: [
     { id: "turbine", name: "Turbine", snComponents: ["Génératrice", "Capteur de vibration"], items: [
@@ -281,7 +282,12 @@ function ProdAtelierDemo() {
       // v579 : dates prévues, arrêt résolu, remplacement et coûts fictifs pour le tableau de bord
       dashboard: { 2: { plannedStart: dIso(-12), plannedEnd: dIso(-7), sessionId: 2 }, 1: { plannedStart: dIso(-3), plannedEnd: dIso(4), sessionId: 1 } },
       replacements: { rp1: { id: "rp1", sessionId: 2, pj: "PJ903-2", stepName: "Turbine", designation: "Joint plat DN125", ref: "J125", qty: 2, unit: 3.5, total: 7, reason: "Casse / détérioration au montage", by: "lou.martin@exemple.fr", at: dIso(-11) + "T11:00:00.000Z" } },
-      planConfig: { costs: { rate: 30, crew: 2, machineCrew: {}, stepCrew: {} } },
+      planConfig: { costs: { rate: 30, crew: 2, machineCrew: {}, stepCrew: {} },
+        team: { v: 2, capH: 7, techs: ["Camille Durand", "Lou Martin", "Sam Petit"], skills: { "Camille Durand": { meca: 4, elec: 2, fluide: 3 }, "Lou Martin": { meca: 3, plomb: 2 }, "Sam Petit": { elec: 3, meca: 1, engins: 2 } }, stepSkill: {} } },
+      // v580 : planning de production fictif (montage PJ901-1)
+      planning: { pl1: { id: "pl1", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", model: "ENO 40 (démo)", si: 0, stepName: "Turbine", itemId: "t1", label: "Génératrice", std: 4200, techs: ["Camille Durand"], tech: "Camille Durand", date: dIso(-3) },
+        pl2: { id: "pl2", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", model: "ENO 40 (démo)", si: 0, stepName: "Turbine", itemId: "t2", label: "Injecteurs", std: 3600, techs: ["Camille Durand", "Lou Martin"], tech: "Camille Durand", date: dIso(-1) },
+        pl3: { id: "pl3", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", model: "ENO 40 (démo)", si: 1, stepName: "Instrumentation", itemId: null, label: "Étape entière", std: 5400, techs: ["Sam Petit"], tech: "Sam Petit", date: dIso(0) } },
       andon: { an1: { id: "an1", color: "orange", reason: "Besoin d'aide technique", sessionId: 1, sn: "2026-101-040", stepName: "Turbine", si: 0, createdAt: t0, ackAt: null, resolvedAt: null, escalatedAt: null },
         an2: { id: "an2", color: "red", reason: "Arrêt : Pièce non conforme", sessionId: 2, sn: "2026-099-040", stepName: "Turbine", si: 0, createdAt: dIso(-9) + "T09:00:00.000Z", ackAt: dIso(-9) + "T09:06:00.000Z", resolvedAt: dIso(-9) + "T11:30:00.000Z", escalatedAt: null } },
       manquants: { m1: { id: "m1", sessionId: 1, pj: "PJ901-1", sn: "2026-101-040", comp: "Volutes", declaredAt: dIso(-4) + "T08:00:00.000Z", receivedAt: null, source: "manuel" } },

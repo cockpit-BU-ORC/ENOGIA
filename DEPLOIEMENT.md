@@ -5038,3 +5038,15 @@ Demandé : « Oui, lot 4 » (découpé en 4a / 4b / 4c). Code d'origine relu : r
 - `src/prodorc/Montage.js` : `rwLabel` exporté. Galerie : dates prévues, arrêt, remplacement, chronos et reprise fictifs.
 - Vérifié dans la galerie : 8 sous-onglets, correction d'une ligne (1 h 30 → 1 h 00, total 5 h 50) et retour au chrono, téléphone sans débordement.
 - Fichiers : src/prodorc/dashModel.js (+ test), Dashboard.js, TimeCorr.js, Montage.js, src/components/ProdOrc.js, src/demo/demoPages.js.
+
+## V580 — Production ORC : planning de production, écran TV, compétences (lot 4b)
+
+Demandé : « Oui, lot 4b ». Code d'origine relu : planning (index.html l. 6491-6656), écran TV (6658-6680), compétences et planification automatique (7485-7586).
+
+- `src/prodorc/planModel.js` (logique pure) : semaine (`mondayOf`, `weekKeys`, `lastDays`), équipe (`teamOf` : équipe par défaut de la référence quand le document n'est pas à la version 2, `sortTechs` par nom de famille), éditeurs (`isPlanEditor` = PLAN_EDITORS de la référence), compétences (`skillsOf`, `defaultStepSkill`, `skillOfStep`, `skillLvl`, `polyvalence`), tâches (`taskStatus` lu dans la checklist, `planBacklog`, `dropTask` avec binômes, `removeTech`, `techLoad`), `planRespect`, `doneToday`, planification automatique (`autoPlanCompute` : ordre des étapes, compétence ≥ Autonome, capacité par jour, priorité par date de fin ; `autoTasks`, `undoAutoIds`). Tests `planModel.test.js` (3).
+- `src/prodorc/Planning.js` : onglet Planning — semaine, respect du jour et 7 jours, réservoir par PJ / étape / sous-étape (filtre), grille technicien × jour (charge, surcharge, fériés, aujourd'hui), glisser au pointeur collé au doigt ou toucher puis toucher, binôme, retrait avec « Annuler », équipe et capacité, compétences (cartes en étoile, matrice avec couverture de l'équipe, étape → compétence), planification automatique (aperçu par technicien, tâches non planifiées et pourquoi) et son annulation, écran TV (plein écran, horloge, tâche en cours et chrono, andons, réalisées aujourd'hui, Échap pour quitter).
+- `src/prodorc/Dashboard.js` : « Respect du planning » (Synthèse, Flux et andon), tableau par technicien, tâches planifiées en retard dans « À traiter ».
+- `src/prodOrcHost.js` : services `cellAt` (case sous le pointeur) et `fullscreen` (la page du kit ne touche pas au navigateur). Icône `users` (UsersThree).
+- Données : tâches `orc_planning/<id>`, équipe / compétences / capacité / dernière planif auto `orc_planConfig/team` — mêmes champs que l'origine. Noms de l'équipe et éditeurs : référence importée (jamais dans le dépôt). Le propriétaire est aussi éditeur.
+- Vérifié dans la galerie (équipe fictive) : placement au toucher, glisser d'un technicien à un autre (alerte de niveau), retrait, planification automatique appliquée, écran TV et Échap, matrice de compétences, chiffre du Pilotage, téléphone sans débordement.
+- Fichiers : src/prodorc/planModel.js (+ test), Planning.js, Dashboard.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/demo/demoPages.js, scripts/gen-icons.js, src/iconPaths.js.

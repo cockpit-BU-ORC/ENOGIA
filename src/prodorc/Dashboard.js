@@ -9,6 +9,7 @@ import * as D from "./dashModel";
 import { stepsOf, modelIdOf, modelNameOf, hm } from "./model";
 import { ncTypesOf, stockCausesOf, stockStatus, fmtH, fmtWd, ATELIER_H } from "./terrainModel";
 import { TimeCorr } from "./TimeCorr";
+import * as PL from "./planModel"; // v580 : respect du planning de production
 
 const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px", minWidth: 0 });
 const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
@@ -47,7 +48,7 @@ const Empty = ({ children }) => <p style={{ margin: 0, color: T.ink500, fontSize
 const SUBS = [["syn", "Synthèse"], ["mach", "Machines"], ["qual", "Qualité"], ["temps", "Temps"], ["flux", "Flux et andon"], ["stock", "Stock"], ["couts", "Coûts"], ["four", "Fournisseurs"]];
 const ANDON_LBL = { red: "arrêt", orange: "besoin d'aide", blue: "attente VE", green: "en production", idle: "en attente" };
 
-export function Dashboard({ ref0, orc, orcApi, terrain, ui, meMail, canFix, onOpenSession, onStock, rwLabel }) {
+export function Dashboard({ ref0, orc, orcApi, terrain, ui, meMail, canFix, onOpenSession, onStock, onPlanning, rwLabel }) {
   const [sub, setSub] = useState("syn"), [ym, setYm] = useState({ y: null, m: null }), [fix, setFix] = useState(null), [crewOpen, setCrewOpen] = useState(false);
   const sessions = terrain.sessionsAll, corr = useMemo(() => (orc && orc.timeCorrections) || {}, [orc]), dash = useMemo(() => (orc && orc.dashboard) || {}, [orc]);
   const cost = useMemo(() => D.costCfgOf(orc && orc.planConfig && orc.planConfig.costs), [orc]);
@@ -56,7 +57,13 @@ export function Dashboard({ ref0, orc, orcApi, terrain, ui, meMail, canFix, onOp
   const by = useMemo(() => D.byYearMonth(sessions), [sessions]), P = D.pickPeriod(by, ym.y, ym.m), list = useMemo(() => (P.y ? by[P.y][P.m] : []) || [], [by, P.y, P.m]);
   const k = useMemo(() => D.monthKpis(list, ctx), [list, ctx]), T0 = useMemo(() => D.todoList(ctx), [ctx]);
   const nva = useMemo(() => D.nvaStats(list, ctx), [list, ctx]), arr = useMemo(() => D.arretStats(list, ctx), [list, ctx]);
-  const act = a => { if (a.k === "open") onOpenSession(a.id, a.si); else if (a.k === "stock") onStock(); else if (a.k === "corr") { const s = sessions.find(x => String(x.id) === String(a.id)); if (s) setFix({ s, focus: a }); } };
+  const plan = useMemo(() => { const tasks = Object.entries((orc && orc.planning) || {}).map(([id, v]) => ({ ...v, id })), byId = Object.fromEntries(sessions.map(x => [String(x.id), x])), days = PL.lastDays(7), team = PL.teamOf(orc && orc.planConfig && orc.planConfig.team, ref0);
+    const lateN = tasks.filter(t => PL.taskStatus(t, byId, corr).st === "late").length;
+    const perTech = team.techs.map(tc => { const r = PL.planRespect(tasks, days, byId, corr, tc), ts = tasks.filter(x => PL.hasTech(x, tc) && days.includes(x.date)).map(x => ({ x, s: PL.taskStatus(x, byId, corr) })).filter(o => o.s.st === "done");
+      return { tc, r, real: ts.reduce((a, o) => a + (o.s.real || 0), 0), prev: ts.reduce((a, o) => a + PL.taskStd(o.x), 0) }; });
+    return { r: PL.planRespect(tasks, days, byId, corr), lateN, perTech }; }, [orc, sessions, corr, ref0]);
+  const todoAll = plan.lateN ? [...T0.todo, { lvl: "o", kind: "plan", txt: plan.lateN + " tâche" + (plan.lateN > 1 ? "s" : "") + " planifiée" + (plan.lateN > 1 ? "s" : "") + " en retard", meta: "", act: { k: "planning" } }] : T0.todo;
+  const act = a => { if (a.k === "planning") { onPlanning && onPlanning(); return; } if (a.k === "open") onOpenSession(a.id, a.si); else if (a.k === "stock") onStock(); else if (a.k === "corr") { const s = sessions.find(x => String(x.id) === String(a.id)); if (s) setFix({ s, focus: a }); } };
   const putDash = (s, field, v) => orcApi.put("dashboard", String(s.id), { ...(dash[String(s.id)] || {}), [field]: v, sessionId: s.id });
   const saveCost = next => orcApi.put("planConfig", "costs", D.costDoc(next));
   const monthName = P.m != null ? D.MOIS[+P.m] + " " + P.y : "";
@@ -68,7 +75,7 @@ export function Dashboard({ ref0, orc, orcApi, terrain, ui, meMail, canFix, onOp
       <div role="tablist" aria-label="Mois" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>{P.months.map(m => <button key={m} type="button" role="tab" aria-selected={m === P.m} onClick={() => setYm({ y: P.y, m })} style={{ ...btn(m === P.m ? "pri" : "sec"), minHeight: 32 }}>{D.MOIS[+m]} <span style={{ opacity: .75 }}>{by[P.y][m].length}</span></button>)}</div>
       <span style={{ flex: 1 }} /><button type="button" onClick={() => ui.downloadCsv("enogia_kpi_" + D.MOIS[+P.m] + "_" + P.y + ".csv", D.exportRows(list, ref0))} style={btn()}><NavIcon name="download" size={14} />Exporter le mois (CSV)</button></div>
     <div role="tablist" aria-label="Tableau de bord" style={{ display: "flex", gap: 16, borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
-      {SUBS.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={sub === id} onClick={() => setSub(id)} style={{ border: "none", background: "transparent", padding: "6px 0", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: sub === id ? 600 : 500, color: sub === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (sub === id ? T.ink900 : "transparent") }}>{l}{id === "syn" && T0.todo.length ? " · " + T0.todo.length : ""}</button>)}</div>
+      {SUBS.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={sub === id} onClick={() => setSub(id)} style={{ border: "none", background: "transparent", padding: "6px 0", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: sub === id ? 600 : 500, color: sub === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (sub === id ? T.ink900 : "transparent") }}>{l}{id === "syn" && todoAll.length ? " · " + todoAll.length : ""}</button>)}</div>
 
     {sub === "syn" && <>
       <Grid>
@@ -79,14 +86,14 @@ export function Dashboard({ ref0, orc, orcApi, terrain, ui, meMail, canFix, onOp
         <Kpi label="À commander" value={T0.alerts.length} sub={T0.rupt.length ? T0.rupt.length + " en rupture" : "aucune rupture"} lvl={T0.alerts.length ? "warn" : "ok"} />
         <Kpi label="Arrêts de production" value={arr.L.length ? fmtH(arr.tot) : "0"} sub={(arr.open.length ? arr.open.length + " en cours · " : "") + arr.L.length + " arrêt" + (arr.L.length > 1 ? "s" : "") + " ce mois"} lvl={arr.L.length ? "bad" : "ok"} />
         <Kpi label="NVA reprises" value={nva.pct == null ? "—" : String(nva.pct).replace(".", ",") + " %"} sub={nva.n + " reprise" + (nva.n > 1 ? "s" : "") + " · " + hm(nva.nva)} lvl={D.levelLow(nva.pct, 5, 10)} />
-        <Kpi label="Respect du planning" value="—" sub="avec le planning de production (lot suivant)" /></Grid>
-      <Rule>Mois choisi = montages démarrés ce mois. 1er passage : sous-étapes validées VE du premier coup et sans NC déclarée (bon ≥ 80 %, à surveiller ≥ 60 %). Livrées à temps : montages terminés au plus tard le jour de fin prévu, parmi ceux qui ont une date de fin. NVA : temps de reprise / (montage chronométré + reprises), bon ≤ 5 %, à surveiller ≤ 10 %.</Rule>
-      <Block title="À traiter maintenant" sub={T0.todo.length ? T0.todo.length + " point(s)" : ""} rule="Toutes périodes : andons ouverts (rouges d'abord), NC ouvertes, reprises en cours, chronos restés en marche (plus de 10 h ou lancés un jour passé), composants manquants, ruptures et articles sous le seuil, sous-étapes laissées dans les étapes précédentes, sous-étapes à plus de 130 % du temps standard, dates de fin dépassées">
-        {T0.todo.length ? <div style={{ display: "flex", flexDirection: "column" }}>{T0.todo.slice(0, 12).map((x, i) => <div key={i} style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44, borderTop: i ? "1px solid " + T.line : "none", fontSize: FZF.sm }}>
+        <Kpi label="Respect du planning" value={pc(plan.r.pct)} sub={plan.r.ok + "/" + plan.r.plan + " tâches · 7 jours"} lvl={D.level(plan.r.pct, 90, 70)} /></Grid>
+      <Rule>Mois choisi = montages démarrés ce mois. 1er passage : sous-étapes validées VE du premier coup et sans NC déclarée (bon ≥ 80 %, à surveiller ≥ 60 %). Livrées à temps : montages terminés au plus tard le jour de fin prévu, parmi ceux qui ont une date de fin. NVA : temps de reprise / (montage chronométré + reprises), bon ≤ 5 %, à surveiller ≤ 10 %. Respect du planning : tâches prévues ces 7 derniers jours ouvrés réalisées au plus tard le jour prévu (bon ≥ 90 %, à surveiller ≥ 70 %).</Rule>
+      <Block title="À traiter maintenant" sub={todoAll.length ? todoAll.length + " point(s)" : ""} rule="Toutes périodes : andons ouverts (rouges d'abord), NC ouvertes, reprises en cours, chronos restés en marche (plus de 10 h ou lancés un jour passé), composants manquants, ruptures et articles sous le seuil, sous-étapes laissées dans les étapes précédentes, sous-étapes à plus de 130 % du temps standard, dates de fin dépassées, tâches planifiées en retard">
+        {todoAll.length ? <div style={{ display: "flex", flexDirection: "column" }}>{todoAll.slice(0, 12).map((x, i) => <div key={i} style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44, borderTop: i ? "1px solid " + T.line : "none", fontSize: FZF.sm }}>
           <span aria-label={x.lvl === "r" ? "urgent" : "à suivre"} style={{ width: 8, height: 8, borderRadius: x.lvl === "r" ? 2 : 8, background: x.lvl === "r" ? T.red600 : T.amber500, flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>{x.txt}{x.meta && <div style={muted}>{x.meta}</div>}</div>
-          <button type="button" onClick={() => act(x.act)} style={btn()}>{x.act.k === "corr" ? "Corriger" : x.act.k === "stock" ? "Stock" : "Ouvrir"}</button></div>)}
-          {T0.todo.length > 12 && <p style={{ ...muted, margin: "6px 0 0" }}>+ {T0.todo.length - 12} autre(s)</p>}</div> : <Empty>Rien d'urgent : aucune alerte, aucune NC ouverte, aucun retard</Empty>}</Block>
+          <button type="button" onClick={() => act(x.act)} style={btn()}>{x.act.k === "corr" ? "Corriger" : x.act.k === "stock" ? "Stock" : x.act.k === "planning" ? "Planning" : "Ouvrir"}</button></div>)}
+          {todoAll.length > 12 && <p style={{ ...muted, margin: "6px 0 0" }}>+ {todoAll.length - 12} autre(s)</p>}</div> : <Empty>Rien d'urgent : aucune alerte, aucune NC ouverte, aucun retard</Empty>}</Block>
       <Block title="Machines en cours" sub="touchez une ligne pour ouvrir la checklist" rule="Étape = la plus avancée où l'équipe a travaillé (validation OP ou chrono lancé) ; étapes 1 à 5 = montage méca, à partir de 6 = montage élec ; checklist terminée = banc d'essai puis conditionnement selon le flux">
         {T0.live.length ? <div style={{ display: "flex", flexDirection: "column" }}>{T0.live.map(m => <button key={m.id} type="button" onClick={() => onOpenSession(m.id)} style={{ all: "unset", position: "relative", cursor: "pointer", display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.6fr) minmax(36px,1fr) 44px", gap: 10, alignItems: "center", minHeight: 44, borderTop: "1px solid " + T.line, fontSize: FZF.sm }} className="e-hov">
           <span><b style={{ fontFamily: T.fontMono }}>{m.sn}</b><span style={{ ...muted, display: "block" }}>{m.model}</span></span>
@@ -100,7 +107,7 @@ export function Dashboard({ ref0, orc, orcApi, terrain, ui, meMail, canFix, onOp
 
     {sub === "qual" && <Quality list={list} k={k} nva={nva} ref0={ref0} rwLabel={rwLabel} />}
     {sub === "temps" && <Times list={list} ctx={ctx} arr={arr} />}
-    {sub === "flux" && <Flux list={list} ctx={ctx} k={k} live={T0.live} />}
+    {sub === "flux" && <Flux list={list} ctx={ctx} k={k} live={T0.live} plan={plan} />}
     {sub === "stock" && <StockPane k={k} T0={T0} ctx={ctx} terrain={terrain} canFix={canFix} onStock={onStock} />}
     {sub === "couts" && <Costs list={list} ctx={ctx} canFix={canFix} saveCost={saveCost} crewOpen={crewOpen} setCrewOpen={setCrewOpen} orcApi={orcApi} ui={ui} rwLabel={rwLabel} />}
     {sub === "four" && <Block title="Fournisseurs" rule="Score sur 100 : acceptés au 1er passage 35 %, défauts par inspection 25 %, défauts repris 25 %, réception conforme 15 %">
@@ -186,7 +193,7 @@ function Times({ list, ctx, arr }) { const lead = useMemo(() => D.leadByModel(li
       <Table head={["Technicien", "Machines", "Qualité OP", "Qualité VE", "1er passage", "NC"]} right={[1, 2, 3, 4, 5]}>{ops.map(o => <tr key={o.name}><td style={{ ...td, fontWeight: 600 }}>{o.name}</td><td style={tdR}>{o.sessions}</td><td style={tdR}>{o.opPct} %</td><td style={tdR}>{o.vePct} %</td><td style={tdR}>{pc(o.fpPct)}</td><td style={{ ...tdR, color: o.nc ? T.red600 : T.ink900 }}>{o.nc}</td></tr>)}</Table></Block>}</>;
 }
 
-function Flux({ list, ctx, k, live }) { const s = useMemo(() => D.i40Stats(list, ctx), [list, ctx]), late = live.filter(m => m.late);
+function Flux({ list, ctx, k, live, plan }) { const s = useMemo(() => D.i40Stats(list, ctx), [list, ctx]), late = live.filter(m => m.late);
   return <>
     <Grid><Kpi label="Planification" value={pc(k.kpiPlanif)} sub="démarrées et livrées dans les temps" lvl={D.level(k.kpiPlanif, 80, 60)} />
       <Kpi label="Livrées à temps" value={pc(k.kpiRetard)} sub={k.onTime + "/" + k.nEnd + " machines"} lvl={D.level(k.kpiRetard, 80, 60)} />
@@ -194,8 +201,13 @@ function Flux({ list, ctx, k, live }) { const s = useMemo(() => D.i40Stats(list,
       <Kpi label="Réaction moyenne" value={s.react == null ? "—" : s.react + " min"} sub="appel → prise en charge" />
       <Kpi label="Résolution moyenne" value={s.solve == null ? "—" : s.solve + " min"} sub="appel → résolu" />
       <Kpi label="Lead time moyen" value={s.lead == null ? "—" : s.lead + " h"} sub="démarrage → checklist terminée" />
-      <Kpi label="En retard maintenant" value={late.length} sub="sous-étape > 130 % du standard" lvl={late.length ? "warn" : "ok"} /></Grid>
+      <Kpi label="En retard maintenant" value={late.length} sub="sous-étape > 130 % du standard" lvl={late.length ? "warn" : "ok"} />
+      <Kpi label="Respect du planning" value={pc(plan.r.pct)} sub={plan.r.ok + "/" + plan.r.plan + " tâches à l'heure · 7 jours"} lvl={D.level(plan.r.pct, 90, 70)} /></Grid>
     <Rule>Planification = (montages démarrés au plus tard le jour prévu + terminés au plus tard le jour de fin prévu) / (2 × montages ayant les deux dates), bon ≥ 80 %. Andon : appels des machines du mois</Rule>
+    {plan.perTech.length > 0 && <Block title="Respect du planning par technicien" sub="7 derniers jours ouvrés" rule="Tâches à l'heure = réalisées au plus tard le jour prévu ; temps réel / prévu sur les tâches réalisées (chronos corrigés / temps standard), rouge au-delà de 110 %">
+      <Table head={["Technicien", "Respect", "Tâches à l'heure", "Temps réel / prévu"]} right={[1, 2, 3]} min={480}>{plan.perTech.map(o => <tr key={o.tc}><td style={{ ...td, fontWeight: 600 }}>{o.tc}</td>
+        <td style={{ ...tdR, fontWeight: 600, color: LVL_COL()[D.level(o.r.pct, 90, 70)] }}>{pc(o.r.pct)}</td><td style={tdR}>{o.r.ok}/{o.r.plan}</td>
+        <td style={tdR}>{o.prev ? <>{hm(o.real)} / {hm(o.prev)} <span style={{ color: o.real > o.prev * 1.1 ? T.red600 : T.emerald600 }}>({Math.round(o.real / o.prev * 100)} %)</span></> : "—"}</td></tr>)}</Table></Block>}
     <Block title="Pareto des causes d'arrêt et d'appel" rule="Nombre d'appels andon par motif, machines du mois">{s.pareto.length ? <Rank rows={s.pareto} fmt={v => v} col={T.amber600} /> : <Empty>Aucun appel andon ce mois-ci</Empty>}</Block>
     {late.length > 0 && <Block title="Machines en retard">{late.map(m => <div key={m.id} style={{ fontSize: FZF.sm, minHeight: 28 }}><b style={{ fontFamily: T.fontMono }}>{m.sn}</b> — {m.lateTxt}</div>)}</Block>}
     <Block title="Temps standard par sous-étape" rule="Médiane des chronos terminés (corrigés) d'une même sous-étape d'une gamme, dès deux relevés ; les 12 plus longs">

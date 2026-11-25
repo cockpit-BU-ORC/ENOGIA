@@ -59,4 +59,7 @@ export function downloadCsv(name, rows) {
 const copy = text => navigator.clipboard.writeText(text).then(() => true, () => false);
 // paramètre d'adresse lu une fois puis retiré (lien d'étiquette ouvert depuis la caméra de la tablette)
 const takeParam = k => { try { const u = new URL(window.location.href), v = u.searchParams.get(k); if (v != null) { u.searchParams.delete(k); window.history.replaceState(null, "", u.toString()); } return v; } catch (e) { return null; } };
-export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv };
+// v580 : case du planning sous le pointeur (glisser une tâche, attribut data-cell) ; plein écran pour l écran TV
+const cellAt = (x, y) => { const el = document.elementFromPoint(x, y), c = el && el.closest("[data-cell]"); return c ? c.getAttribute("data-cell") : null; };
+const fullscreen = on => { try { if (on) { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* plein écran refusé */ } };
+export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv, cellAt, fullscreen };
