@@ -41,3 +41,5 @@ audit-out/
 
 # v569 : domaine Odoo autorisé (fonctions serveur), propre au poste
 functions/.env
+# journal de la commande firebase (peut contenir des détails de compte)
+firebase-debug.log
