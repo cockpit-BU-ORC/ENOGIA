@@ -1632,7 +1632,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       const detail = scopes.filter(s => !synScope || s === synScope).map(s => [s, parScope[s].filter(keep).sort((a, b) => (retard(b) - retard(a)) || echeance(a).localeCompare(echeance(b)) || cmpNat(a.fiche.machine, b.fiche.machine))]).filter(([, L]) => L.length);
       const nb = (v, r, col) => (v ? <>{v}{r ? <b style={{ color: T.red600, marginLeft: 6 }}>dont {r} en retard</b> : null}</> : <span style={{ color: T.ink500 }}>—</span>);
       const segS = on => ({ ...segBtn(on) });
-      return (<div style={{ display: "grid", gap: 12 }}>
+      return (<div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>{/* v572 : colonne à la largeur de la page (tablette : 979 px pour 768) */}
         <section aria-label="Résumé par scope" style={CARD()}>
           <div style={toolbar}>
             <input type="search" placeholder="Machine, projet, réf, fournisseur, PO" aria-label="Rechercher dans la synthèse" value={synQ} onChange={e => setSynQ(e.target.value)} style={{ ...field(), width: 300 }} />

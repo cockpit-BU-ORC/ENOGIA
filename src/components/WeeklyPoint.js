@@ -105,7 +105,7 @@ const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowC
 const th = { textAlign: "left", fontSize: 12, fontWeight: 500, color: "var(--wp-mut)", padding: "4px 8px", whiteSpace: "nowrap", borderBottom: "1px solid var(--wp-line)" };
 const td = { padding: "7px 8px", fontSize: 13, borderBottom: "1px solid var(--wp-line)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
 function H({ children, sub, act, onAct }) {
-  return <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
+  return <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 8, minWidth: 0 }}>{/* v572 : passe à la ligne sur téléphone (débordait de 28 px) */}
     {children}{sub && <small style={{ fontWeight: 500, fontSize: 12, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</small>}
     {act && <button type="button" onClick={onAct} style={{ marginLeft: "auto", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: 12.5, cursor: "pointer", minHeight: 24, font: "inherit", padding: 0, whiteSpace: "nowrap" }}>{act}</button>}</h3>;
 }

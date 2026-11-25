@@ -4925,3 +4925,16 @@ Demandé : « Passe à la mise à jour de firebase-admin et firebase-functions �
 - Vérifié sans déployer : les 10 fonctions se chargent, en 2e génération, région europe-west1, mêmes horaires, mêmes documents déclencheurs, mêmes secrets ; 20 tests des fonctions.
 - **À faire par Gabriel** : déployer les fonctions (`firebase deploy --only functions`), puis lancer une synchronisation Odoo et « M'envoyer un test ».
 - Fichiers : functions/package.json, functions/package-lock.json.
+
+## V572 — Pages : contrastes et débordements (audit des pages)
+
+Demandé : « Passe à l'audit des pages », puis « Oui, corrige ».
+
+Audit `npm run check:audit` (54 pages × 5 configurations) : 0 erreur JavaScript. Corrigé :
+- **Contraste** : pastille de chiffre des onglets (`PlanSwitch`, Turbines) — texte `inkOn(fond)` (sombre : 1,9:1 avant) ; statut « GO » / « Fait » de la CoTech sur `T.emerald600` (4,4:1 avant).
+- **Débordements téléphone** : la classe `enogia-g3` n'avait aucune règle CSS — elle empile maintenant la grille sous 700 px (`styles.css`) : fiche projet, point hebdo, historique, et la ligne « À valider » de la CoTech (classe ajoutée). Titres du point hebdo qui passent à la ligne (`WeeklyPoint` `H`). Ligne d'un testeur (cadran équipe de l'accueil) qui passe à la ligne. `.enogia-sr` (texte pour lecteur d'écran) reçoit `left: 0` : posé dans un tableau qui défile, il élargissait la page.
+- **Tablette** : Achats › Synthèse Appro — colonne de la grille à la largeur de l'écran (`minmax(0, 1fr)`, 979 px pour 768 avant ; règle aussi l'accueil Achats au téléphone).
+- Après correction : 0 contraste insuffisant, 0 débordement sur ordinateur et tablette ; téléphone : restent la page Production turbines › Stock (kit de Jérémie, tableaux à mettre dans une zone qui défile), Production atelier (kit, 429 px), Achats › Nomenclatures (5 px mesurés, la page ne défile pas) et la maquette « Menu · verre flottant » de la galerie.
+- Non traité ici : cibles sous 24 px, textes sous 12 px, sauts de titre (déjà présents, à faire par lots).
+- Aucune clé `localStorage`.
+- Fichiers : src/styles.css, src/components/PlanSwitch.js, CotechPage.js, WeeklyPoint.js, RoleHome.js, Achats.js.

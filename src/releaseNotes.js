@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v572",
+    date: "2026-11-25",
+    title: "V572 : Pages : contrastes et affichage sur téléphone",
+    items: [
+      { t: "Fiches projet", d: "Les fiches projet, le point hebdo, la CoTech et les achats s'affichent sans déborder sur téléphone et tablette." },
+    ],
+  },
+  {
     id: "2026-11-v571",
     date: "2026-11-25",
     title: "V571 : Sécurité : firebase-admin et firebase-functions mis à jour (fonctions serveur)",

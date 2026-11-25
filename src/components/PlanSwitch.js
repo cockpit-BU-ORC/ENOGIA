@@ -1,7 +1,7 @@
 // v306 (maquette v306-navigation, piste A validée) : sélecteur segmenté des vues d'une page (Liste · Gantt · Calendrier),
 // pastille qui glisse sous la vue active, flèches gauche / droite au clavier ; les outils (Planificateur, Modifications) à part, à droite.
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { T, FZF as FZ } from "../theme";
+import { T, FZF as FZ, inkOn } from "../theme"; // v572 : texte de la pastille selon son fond (sombre : 1,9:1 avant)
 import { NavIcon } from "./SharedUI";
 
 export function PlanSwitch({ views, tools, value, onGo, label }) {
@@ -27,7 +27,7 @@ export function PlanSwitch({ views, tools, value, onGo, label }) {
       {thumb && <span aria-hidden="true" className="enogia-seg-thumb" style={{ position: "absolute", top: 3, bottom: 3, left: 0, width: thumb.w, transform: "translateX(" + thumb.x + "px)", borderRadius: 8, background: T.card, boxShadow: "0 1px 3px rgba(0,0,0,.14)" }} />}
       {views.map(v => { const on = v.id === value; return <button key={v.id} type="button" role="tab" aria-selected={on} tabIndex={on || (!views.some(x => x.id === value) && v === views[0]) ? 0 : -1} onClick={() => onGo(v.id)} title={v.key ? v.l + " (touche " + v.key + ")" : v.l}
         style={{ position: "relative", zIndex: 1, border: "none", background: "transparent", borderRadius: 8, minHeight: 32, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 7, cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 600, color: on ? T.ink900 : T.ink500 }}>
-        {v.icon && <NavIcon name={v.icon} size={16} />}{v.l}{v.badge ? (v.badgeDot ? <span title={v.badgeTitle} aria-label={v.badgeTitle} style={{ minWidth: 20, height: 20, padding: "0 6px", boxSizing: "border-box", borderRadius: 999, display: "inline-grid", placeItems: "center", fontSize: 11.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", background: v.badgeDot === "bad" ? T.red600 : T.info600, color: T.onFill }}>{v.badge}</span> /* v540 : pastille ronde (bleu = prêtes, rouge = à attribuer) */
+        {v.icon && <NavIcon name={v.icon} size={16} />}{v.l}{v.badge ? (v.badgeDot ? <span title={v.badgeTitle} aria-label={v.badgeTitle} style={{ minWidth: 20, height: 20, padding: "0 6px", boxSizing: "border-box", borderRadius: 999, display: "inline-grid", placeItems: "center", fontSize: 11.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", background: v.badgeDot === "bad" ? T.red600 : T.info600, color: inkOn(v.badgeDot === "bad" ? T.red600 : T.info600) }}>{v.badge}</span> /* v540 : pastille ronde (bleu = prêtes, rouge = à attribuer) */
           : <span style={{ fontSize: 12, fontWeight: 500, borderRadius: 999, padding: "0 6px", background: v.badgeBad ? T.red100 : T.card, color: v.badgeBad ? T.red600 : T.ink700, boxShadow: v.badgeBad ? "none" : "inset 0 0 0 1px " + T.line }}>{v.badge}</span>) : null}</button>; })}
     </div>
     {tools.map(t => { const on = t.id === value; return <button key={t.id} type="button" onClick={() => onGo(t.id)} aria-pressed={on} title={t.hint || t.l}

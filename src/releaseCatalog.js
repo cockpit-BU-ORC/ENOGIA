@@ -1757,4 +1757,7 @@ export const RELEASE_CATALOG = [
   { v: "571", t: "Sécurité : firebase-admin et firebase-functions mis à jour (fonctions serveur)", items: [
     ["Sécurité", "Fonctions serveur : firebase-admin 13.10.0 → 14.5.0, firebase-functions 6.6.0 → 7.4.0 ; npm audit : 0 faille."],
   ] },
+  { v: "572", t: "Pages : contrastes et affichage sur téléphone", items: [
+    ["Pages", "Audit des pages : 0 contraste insuffisant (pastilles d'onglets Turbines en sombre, GO de la CoTech) ; grilles empilées sur téléphone (fiche projet, point hebdo, historique, CoTech à valider), Synthèse Appro à la largeur de l'écran, équipe des testeurs qui passe à la ligne."],
+  ] },
 ];

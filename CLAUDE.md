@@ -129,12 +129,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V572** : pages — **audit des pages** : contrastes corrigés (pastilles d'onglets, GO CoTech), `enogia-g3` empile sur téléphone, Synthèse Appro à la largeur de l'écran, `.enogia-sr` sans débordement.
 - **V571** : fonctions serveur — **firebase-admin 14.5.0, firebase-functions 7.4.0** (épinglés, `npm audit` : 0 faille) ; à déployer puis tester Odoo et les mails.
 - **V570** : fonctions serveur — **nodemailer 10.4.1** (épinglé ; plus d'alerte), test d'un mail sans réseau ; à déployer puis « M'envoyer un test ».
 - **V569** : sécurité — **connexion Odoo réservée au propriétaire** (page + règle), **domaine Odoo exact** côté serveur (`ODOO_ALLOWED_HOSTS`), liens ClickUp vérifiés ; fonctions et règles à déployer.
 - **V568** : sécurité — **règles Firestore durcies** : documents partagés sans suppression, lectures réservées (retours, Production atelier, jalons Produit), signatures RAI / lancement de fab protégées (`email`, `lastPj`) ; à tester dans le Terrain de jeu puis publier.
 - **V567** : accueil — **chacun garde la main** sur l'accueil préconfiguré de son poste (ligne « Accueil prévu pour votre poste » / « Revenir à l'accueil du poste »).
-- **V566** : Achats — **fournisseur Odoo** (`partner_id` de `purchase.order`) lu par la fonction serveur et écrit sur chaque PO (fonction à déployer).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

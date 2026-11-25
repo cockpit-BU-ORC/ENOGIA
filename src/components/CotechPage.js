@@ -64,7 +64,7 @@ function ProposeDialog({ me, myName, pole, onSave, onClose }) {
 // animée à chaque changement (key = statut ; immobile si « réduire les animations »).
 const ST_ICON = { go: "check", fait: "check", refuse: "close", bloque: "warning", renvoye: "clock", encours: "clock" };
 function StPill({ st, map, size }) {
-  const [l, tone] = map[st] || Object.values(map)[0], bg = { ok: T.emerald500, bad: T.redFill, warn: T.amber500, accent: T.info500 }[tone];
+  const [l, tone] = map[st] || Object.values(map)[0], bg = { ok: T.emerald600, bad: T.redFill, warn: T.amber500, accent: T.info500 }[tone];
   return <span key={st} className="e-st-pop" style={{ display: "inline-flex" }}>{bg
     ? <Pill size={size} bg={bg} ink={inkOn(bg)} style={{ fontWeight: 600 }}>{ST_ICON[st] && <NavIcon name={ST_ICON[st]} size={12} />}{l}</Pill>
     : <Pill size={size} tone="neutral">{l}</Pill>}</span>;
@@ -190,7 +190,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
           <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{n.length ? open + " ouverte" + (open > 1 ? "s" : "") + " / " + n.length : "—"}</td></tr>; })}</tbody></table></div>
         : <p style={{ color: T.ink500, fontSize: FZ.sm }}>Aucun sujet{stF !== "*" ? " avec ce statut" : " validé pour l'instant"}{canProp ? " : « Proposer un sujet » en haut à droite" : ""}</p>}</>}
 
-    {tab === "valider" && canVal && (toVal.length ? <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{toVal.map(t => <div key={t.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 110px 170px auto", gap: 10, alignItems: "center", padding: "12px 14px", borderRadius: 16, background: T.card, boxShadow: T.shadowCard }}>
+    {tab === "valider" && canVal && (toVal.length ? <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{toVal.map(t => <div key={t.id} className="enogia-g3" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 110px 170px auto", gap: 10, alignItems: "center", padding: "12px 14px", borderRadius: 16, background: T.card, boxShadow: T.shadowCard }}>
       <div style={{ minWidth: 0 }}><button type="button" onClick={() => setDlg({ k: "topic", id: t.id })} style={{ ...linkBtn(), color: T.ink900, fontSize: FZ.sm, fontWeight: 600, textAlign: "left" }}>{t.t}</button>
         <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{t.type} · {t.gamme || "toutes gammes"} · {t.byName}{t.pole ? " (" + poleName(t.pole) + ")" : ""} · le {fd(t.at)}</div><div style={{ fontSize: FZ.xs, color: T.ink700, marginTop: 2 }}>{t.desc}</div></div>
       <select aria-label={"Priorité de " + t.t} value={t.prio || ""} onChange={e => save("topics", { ...t, prio: e.target.value })} style={inp()}><option value="">priorité</option>{PRIOS.map(x => <option key={x}>{x}</option>)}</select>
