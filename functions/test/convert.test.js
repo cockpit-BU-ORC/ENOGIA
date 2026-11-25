@@ -85,3 +85,18 @@ test("v413 : une ligne de PO supprimée par un admin ne revient pas", () => {
   const r = plan({ po: {}, lignes: {}, params: { poIgnores: { o101: { at: now } } } }, b, "2026-01-01");
   assert.ok(!r.set.o101 && r.set.o100);
 });
+
+test("v566 : le fournisseur (partner_id de purchase.order) remonte sur chaque ligne et se met à jour", () => {
+  const ord = [{ id: 1, name: "P00010", date_approve: false, date_order: "2026-10-01 09:00:00", state: "purchase", partner_id: [42, "Fournisseur A"] },
+    { id: 2, name: "P00011", date_approve: false, date_order: "2026-10-01 09:00:00", state: "purchase", partner_id: false }];
+  const lin = [{ id: 10, order_id: [1, "P00010"], sequence: 1, product_id: false, name: "Pompe", product_qty: 1, qty_received: 0, date_planned: false },
+    { id: 20, order_id: [2, "P00011"], sequence: 1, product_id: false, name: "Vanne", product_qty: 1, qty_received: 0, date_planned: false }];
+  const built = buildPo(ord, lin, [], { now });
+  assert.strictEqual(built.po.o10.fournisseur, "Fournisseur A");
+  assert.strictEqual(built.po.o10.fournisseurOdooId, 42);
+  assert.strictEqual(built.po.o20.fournisseur, "");
+  // une ligne déjà synchronisée sans fournisseur est mise à jour
+  const doc = { po: { o10: { ...built.po.o10, fournisseur: "", fournisseurOdooId: null } } };
+  const p = plan(doc, built, "");
+  assert.ok(p.set.o10 && p.set.o10.fournisseur === "Fournisseur A");
+});

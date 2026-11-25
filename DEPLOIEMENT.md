@@ -4854,3 +4854,16 @@ Causes : le widget « Cash in » utilisait `cashOverview` (encaissé de toutes l
 - Règle de calcul écrite sous chaque widget (`cashRule`, règle V445).
 - Aucune clé `localStorage`.
 - Fichiers : src/components/RoleHome.js.
+
+## V566 — Achats : le fournisseur des commandes Odoo remonte
+
+Demandé : « avec la clé API Odoo on n'arrive pas à récupérer le nom du fournisseur : champ partner_id, modèle purchase.order ».
+
+Cause : la fonction serveur ne demandait pas `partner_id` à Odoo (lecture de `purchase.order` limitée à name, date_approve, date_order, state) et la conversion ne remplissait pas `fournisseur`, pourtant prévu par le contrat en tête de `Achats.js`.
+
+- `functions/odoo.js` : `partner_id` lu avec chaque commande.
+- `functions/convert.js` : `fournisseur` = nom du `partner_id` (many2one, vide si absent), `fournisseurOdooId` = son id ; ces deux champs comptent dans la comparaison, donc les lignes déjà synchronisées sans fournisseur sont mises à jour au prochain passage. Test ajouté (`functions/test/convert.test.js`, 17 tests).
+- La page Achats affichait déjà `fournisseur` et le relie à une fiche fournisseur par son « Nom dans Odoo » : rien à changer côté site.
+- **À déployer par Gabriel : la fonction serveur** (`firebase deploy --only functions`), puis lancer une synchronisation Odoo.
+- Aucune clé `localStorage`.
+- Fichiers : functions/odoo.js, functions/convert.js, functions/test/convert.test.js.

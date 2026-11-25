@@ -21,7 +21,7 @@ function statutOf(orderState, qte, qteRecue) {
 
 /**
  * Construit les PO à partir des lectures Odoo.
- * orders : purchase.order [{ id, name, date_approve, date_order, state }]
+ * orders : purchase.order [{ id, name, date_approve, date_order, state, partner_id }] (partner_id = fournisseur, many2one, v566)
  * lines : purchase.order.line [{ id, order_id, sequence, product_id, name, product_qty, qty_received, date_planned, [champProjet] }]
  * products : product.product [{ id, default_code }]
  * opts : { champProjet, projetsFiches (Set des n° de projet des fiches, ou null = pas de filtre), now (ISO) }
@@ -47,7 +47,7 @@ function buildPo(orders, lines, products, opts) {
       numero: ord.name || "", ligne: String(rank.get(l.id) || ""),
       ref: codeById.get(m2oId(l.product_id)) || "", designation: String(l.name || "").split("\n")[0].trim(),
       qte, qteRecue, dateCommande: dayOf(ord.date_approve) || dayOf(ord.date_order), dateLivraison: dayOf(l.date_planned),
-      statut: statutOf(ord.state, qte, qteRecue), projet, source: "odoo", odooId: l.id, annule: false, majOdoo: now,
+      statut: statutOf(ord.state, qte, qteRecue), projet, fournisseur: ord.partner_id ? String(m2oName(ord.partner_id) || "").trim() : "", fournisseurOdooId: m2oId(ord.partner_id), source: "odoo", odooId: l.id, annule: false, majOdoo: now,
     };
     if (o.projetsFiches && !o.projetsFiches.has(projet)) outOfScope.add(id);
     po[id] = rec;
@@ -67,7 +67,7 @@ function plan(doc, built, depuis) {
   const assigned = new Set(Object.values(lignes).map(l => l && l.poId).filter(Boolean));
   const set = {}, del = [], stats = { nb: 0, ajoutees: 0, maj: 0, annulees: 0 };
   const ignored = (doc && doc.params && doc.params.poIgnores) || {}; // v413 : lignes de PO supprimées par un admin de la page, jamais remises
-  const same = (a, b) => { const k = ["numero", "ligne", "ref", "designation", "qte", "qteRecue", "dateCommande", "dateLivraison", "statut", "projet", "annule"]; return k.every(x => (a[x] ?? "") === (b[x] ?? "")); };
+  const same = (a, b) => { const k = ["numero", "ligne", "ref", "designation", "qte", "qteRecue", "dateCommande", "dateLivraison", "statut", "projet", "fournisseur", "fournisseurOdooId", "annule"]; /* v566 : fournisseur synchronisé */ return k.every(x => (a[x] ?? "") === (b[x] ?? "")); };
   const retire = (id, old) => {
     if (!old || old.source !== "odoo") return;
     if (assigned.has(id)) { if (!old.annule) { set[id] = { ...old, annule: true }; stats.annulees++; } }

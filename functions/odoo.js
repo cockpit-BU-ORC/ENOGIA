@@ -78,7 +78,8 @@ async function readPurchases(cfg) {
     else throw new Error("Champ projet « " + champ + " » introuvable sur les lignes ni sur les commandes d'achat.");
   }
   const domain = cfg.depuis ? [["date_order", ">=", cfg.depuis + " 00:00:00"]] : [];
-  const orders = await c.searchRead("purchase.order", domain, ["name", "date_approve", "date_order", "state", ...(champSur === "commande" ? [champ] : [])]) || [];
+  // v566 (« on n'arrive pas à récupérer le nom du fournisseur : champ partner_id, modèle purchase.order ») : le fournisseur est lu avec la commande
+  const orders = await c.searchRead("purchase.order", domain, ["name", "date_approve", "date_order", "state", "partner_id", ...(champSur === "commande" ? [champ] : [])]) || [];
   const lineFields = ["order_id", "sequence", "product_id", "name", "product_qty", "qty_received", "date_planned", ...(champSur === "ligne" ? [champ] : [])];
   const lines = [];
   for (const ids of chunks(orders.map(o => o.id), CHUNK)) lines.push(...(await c.searchRead("purchase.order.line", [["order_id", "in", ids], ["display_type", "=", false]], lineFields) || []));

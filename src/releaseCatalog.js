@@ -1739,4 +1739,7 @@ export const RELEASE_CATALOG = [
   { v: "565", t: "Accueil : les widgets Cash in comptent pareil", items: [
     ["Accueil", "Widgets Cash in alignés (même moteur, même périmètre, mêmes libellés), règle de calcul sous chaque cadran."],
   ] },
+  { v: "566", t: "Achats : le fournisseur des commandes Odoo remonte", items: [
+    ["Achats / Appro", "Synchronisation Odoo : fournisseur (partner_id de purchase.order) lu et écrit sur chaque ligne de PO."],
+  ] },
 ];
