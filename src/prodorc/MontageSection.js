@@ -8,7 +8,8 @@ import * as M from "./model";
 import { MontageHome, Checklist, Report } from "./Montage";
 import { TerrainBars } from "./Terrain";
 import { Conditionnement } from "./Cond"; // v577
-import { flowDoc } from "./stockModel"; // v577 : flux après checklist (banc d'essai → conditionnement → expédiée)
+import { flowDoc } from "./stockModel";
+import { snHistory } from "./serialModel"; // v582 : numéros déjà saisis (lecture du n° de série) // v577 : flux après checklist (banc d'essai → conditionnement → expédiée)
 
 const ACTIVE = "enogia_orc_active", MODEL = "enogia_orc_model"; // mémoire de l'appareil (comme activeSessionId de l'origine)
 
@@ -49,7 +50,7 @@ export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, o
   const viewer = big && <button type="button" onClick={() => setBig(null)} aria-label="Fermer la photo" style={{ position: "fixed", inset: 0, zIndex: 70, border: "none", background: "rgba(0,0,0,.8)", display: "grid", placeItems: "center", cursor: "zoom-out", padding: 16 }}><img src={big} alt="" style={{ maxWidth: "100%", maxHeight: "90dvh", borderRadius: 12 }} /></button>;
   if (screen === "check" && cur) { const steps = M.stepsOf(ref0, M.modelIdOf(ref0, cur)), si = Math.min(cur.currentStep || 0, Math.max(0, steps.length - 1));
     const header = terrain && steps[si] ? <TerrainBars ref0={ref0} session={cur} steps={steps} si={si} terrain={{ ...terrain, ...terrain.makeActions(cur, change), viewPhoto }} ui={ui} canClose={canFix} /> : null;
-    return <><Checklist ref0={ref0} session={cur} onChange={change} onReport={report} onHome={home} ui={ui} exempt={exempt} photoOf={photoOf} addPhoto={addPhoto} me={meMail} header={header} />{viewer}</>; }
+    return <><Checklist ref0={ref0} session={cur} onChange={change} onReport={report} onHome={home} ui={ui} exempt={exempt} photoOf={photoOf} addPhoto={addPhoto} me={meMail} header={header} snHist={k => snHistory(sessions, k)} />{viewer}</>; }
   if (screen === "cond") return <Conditionnement ref0={ref0} ui={ui} me={me} onBack={() => setScreen("home")} />;
   if (screen === "report" && cur) return <Report ref0={ref0} session={cur} onHome={home} onBack={() => setScreen("check")} ui={ui} />;
   return <MontageHome ref0={ref0} sessions={sessions} modelId={modelId} setModelId={setModelId} onStart={start} onOpen={open} onDelete={del} canDelete={canFix} ui={ui} me={me} onCond={() => setScreen("cond")}

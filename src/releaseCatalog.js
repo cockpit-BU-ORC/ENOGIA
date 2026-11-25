@@ -1787,4 +1787,7 @@ export const RELEASE_CATALOG = [
   { v: "581", t: "Production ORC : cartographie de la chaîne de valeur (lot 4c)", items: [
     ["Production ORC", "Lot 4c : VSM — étapes en série et productions sous-traitées en parallèle, flux d'information, goulots, frise du lead time, indicateurs, analyse triée, valeurs enregistrées, export SVG."],
   ] },
+  { v: "582", t: "Production ORC : QR code machine et lecture du n° de série (lot 5a)", items: [
+    ["Production ORC", "Lot 5a : QR code machine (étiquette imprimée, lien direct ?s=), lecture du n° de série (code-barres / QR en direct, OCR local sur la tablette, photo, correction d'après l'historique du composant)."],
+  ] },
 ];

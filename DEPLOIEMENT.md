@@ -5061,3 +5061,15 @@ Demandé : « Oui, lot 4c ». Code d'origine relu : écran et module VSM (index.
 - `src/prodOrcHost.js` : service `download` (export SVG). Galerie : cartographie fictive.
 - Vérifié dans la galerie : dessin complet (branches parallèles, flux d'information), modification d'une attente (lead time 18,5 j → 24,4 j, ratio 29 % → 22 %), analyse triée, téléphone sans débordement. Export SVG non lancé (téléchargement).
 - Fichiers : src/prodorc/vsmModel.js (+ test), Vsm.js, src/prodOrcHost.js, src/components/ProdOrc.js, src/demo/demoPages.js.
+
+## V582 — Production ORC : QR code machine et lecture du n° de série (lot 5a)
+
+Demandé : « Oui, lot 5 » (découpé en 5a / 5b / 5c). Code d'origine relu : QR machine (index.html l. 6117-6138), lecture du n° de série (6955-7090).
+
+- `src/prodorc/serialModel.js` (logique pure) : `snHistory` (numéros déjà saisis pour un composant), `snCandidates` (après S/N, SERIAL, N° SÉRIE d'abord, puis lignes et mots), `snFixWithHistory` (O/0, I/1, S/5, B/8… d'après le gabarit), `lev`, `snSimilar`, `snClean`. Test `serialModel.test.js`.
+- `src/prodOrcSerial.js` (service du Cockpit, chargé à la demande) : caméra arrière (zoom, mise au point continue), code-barres / QR / Data Matrix lus en direct (BarcodeDetector), cadre « Ligne » ou « Zone large », OCR local (`tesseract.js` 6.0.1, paquet séparé ; contraste local contre les reflets, 3 passes), photo de la galerie, choix et assemblage des morceaux, numéros déjà vus. Le moteur et la langue sont téléchargés du CDN de tesseract.js à la première lecture ; aucune image ne quitte la tablette. La lecture renforcée Google de l'origine passait par la feuille Google Sheets, abandonnée : non reprise.
+- `src/prodorc/Montage.js` : bouton caméra à côté de chaque n° de série ; bouton « QR machine » (`MachineQr` : QR, copier le lien, imprimer l'étiquette). `src/prodorc/MontageSection.js` : historique des numéros. `src/components/ProdOrc.js` : lien `?p=prodatelier&s=<id>` → la checklist s'ouvre.
+- `src/prodOrcHost.js` : `printMachineLabel` (gabarit de l'origine, valeurs échappées), `SerialScan` (lazyPage).
+- Les étiquettes déjà collées par l'app d'origine pointent vers l'ancienne adresse : à réimprimer depuis le Cockpit.
+- Vérifié dans la galerie : QR affiché, photo d'un numéro lue (« TB-2026-0415 ») puis enregistrée dans la checklist ; caméra non testable dans l'aperçu (bloquée).
+- Fichiers : src/prodorc/serialModel.js (+ test), src/prodOrcSerial.js, src/prodOrcHost.js, src/prodorc/Montage.js, src/prodorc/MontageSection.js, src/components/ProdOrc.js, package.json, package-lock.json.

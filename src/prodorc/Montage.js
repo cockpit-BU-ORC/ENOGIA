@@ -96,9 +96,23 @@ export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOp
 }
 
 // ═════ Checklist d'un montage, étape par étape
-export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exempt, photoOf, addPhoto, me, header }) {
+// v582 : étiquette QR de la machine (lien direct vers sa checklist), imprimée par le Cockpit
+export function MachineQr({ session, modelName, ui, onClose }) {
+  const [img, setImg] = useState(""), url = ui.link({ s: session.id });
+  useEffect(() => { let on = true; ui.qrDataUrl(url, 240).then(d => { if (on) setImg(d); }, () => {}); return () => { on = false; }; }, [ui, url]);
+  return <div role="dialog" aria-modal="true" aria-label="QR code machine" style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.35)", display: "grid", placeItems: "center", padding: 16 }}>
+    <div style={{ ...card(), width: "min(420px,100%)", textAlign: "center", display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
+      <b style={{ fontSize: FZF.md }}>QR code machine</b><span style={muted}>{[modelName, session.serie, session.projet].filter(x => x && x !== "–").join(" · ")}</span>
+      {img ? <img src={img} alt={"QR code vers la checklist " + (session.serie || "")} width="220" height="220" style={{ background: "#fff", padding: 8, borderRadius: 12 }} /> : <span style={muted}>Préparation du QR code…</span>}
+      <p style={{ ...muted, margin: 0 }}>Collez l'étiquette sur le skid : en la scannant, la checklist de cette machine s'ouvre directement</p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}><button type="button" onClick={onClose} style={btn()}>Fermer</button>
+        <button type="button" onClick={() => ui.copy(url).then(ok => ui.notify(ok ? "Lien copié" : "Copie impossible", ok ? "ok" : "warn"))} style={btn()}>Copier le lien</button>
+        <button type="button" onClick={() => ui.printMachineLabel({ model: modelName, serie: session.serie || "", projet: session.projet || "", url })} style={btn("pri")}><NavIcon name="printer" size={15} />Imprimer l'étiquette</button></div></div></div>;
+}
+
+export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exempt, photoOf, addPhoto, me, header, snHist }) {
   const steps = useMemo(() => M.stepsOf(ref0, M.modelIdOf(ref0, session)), [ref0, session]);
-  const [open, setOpen] = useState({}), [lube, setLube] = useState(false), [rwForm, setRwForm] = useState(null), [big, setBig] = useState(null), [, tick] = useState(0);
+  const [open, setOpen] = useState({}), [lube, setLube] = useState(false), [rwForm, setRwForm] = useState(null), [big, setBig] = useState(null), [, tick] = useState(0), [scan, setScan] = useState(null), [qr, setQr] = useState(false);
   const cur = Math.min(session.currentStep || 0, Math.max(0, steps.length - 1)), step = steps[cur], ss = session.steps[cur];
   useEffect(() => { if (!lube) return undefined; const t = setTimeout(() => setLube(false), 4000); return () => clearTimeout(t); }, [lube]);
   const hasLive = (ss && (ss.reworks || []).some(r => !r.endedAt && !r.paused)) || false;
@@ -125,9 +139,13 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
   const rwLive = (ss.reworks || []).find(r => !r.endedAt), rwDone = (ss.reworks || []).filter(r => r.endedAt), rwTot = rwDone.reduce((a, r) => a + M.rwSec(r), 0);
   const memo = step.memoImg && ref0 && ref0.assets && ref0.assets[step.memoImg];
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    {qr && <MachineQr session={session} modelName={M.modelNameOf(ref0, session)} ui={ui} onClose={() => setQr(false)} />}
+    {scan && ui.SerialScan && <React.Suspense fallback={null}><ui.SerialScan comp={scan.comp} hist={snHist ? snHist(scan.k) : []} onClose={() => setScan(null)}
+      onAccept={v => { up(M.setSn(session, cur, scan.k, v)); setScan(null); ui.notify("N° de série enregistré : " + v, "ok"); }} /></React.Suspense>}
     {/* progression + étapes */}
     <div style={card()}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: FZF.sm, flexWrap: "wrap" }}><span>Étape {cur + 1}/{steps.length} — {step.name}</span><b style={{ fontVariantNumeric: "tabular-nums" }}>{prog.pct} %</b></div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: FZF.sm, flexWrap: "wrap" }}><span>Étape {cur + 1}/{steps.length} — {step.name}</span><span style={{ flex: 1 }} />
+        {ui.printMachineLabel && <button type="button" onClick={() => setQr(true)} style={{ ...btn(), minHeight: 36 }}>QR machine</button>}<b style={{ fontVariantNumeric: "tabular-nums" }}>{prog.pct} %</b></div>
       <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: T.surface, margin: "6px 0 10px" }}><div style={{ width: prog.pct + "%", height: "100%", borderRadius: 4, background: T.amber500 }} /></div>
       <nav aria-label="Étapes" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{steps.map((s, i) => { const st = M.stepStatus(session.steps[i]);
         return <button key={s.id} type="button" onClick={() => go(i)} aria-current={i === cur ? "step" : undefined} title={s.name + (st === "complete" ? " · vérifiée" : st === "started" ? " · commencée" : "")}
@@ -217,7 +235,8 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
       <div style={{ fontSize: FZF.sm, fontWeight: 600, marginBottom: 8 }}>Numéros de série</div>
       <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["Composant", "N° série (SN)", "OP", "VE"].map(h => <th key={h} style={{ textAlign: "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>
         <tbody>{step.snComponents.map(comp => { const k = M.snKey(comp), sd = ss.snData || {}; return <tr key={k}><td style={{ padding: 8 }}>{comp}</td>
-          <td style={{ padding: 8 }}><input aria-label={"N° de série : " + comp} value={sd[k] || ""} onChange={e => up(M.setSn(session, cur, k, e.target.value))} placeholder="SN…" autoComplete="off" spellCheck={false} style={inp()} /></td>
+          <td style={{ padding: 8 }}><div style={{ display: "flex", gap: 6 }}><input aria-label={"N° de série : " + comp} value={sd[k] || ""} onChange={e => up(M.setSn(session, cur, k, e.target.value))} placeholder="SN…" autoComplete="off" spellCheck={false} style={{ ...inp(), flex: 1, minWidth: 120 }} />
+            {ui.SerialScan && <button type="button" onClick={() => setScan({ comp, k })} aria-label={"Lire le n° de série de " + comp + " à la caméra"} title="Lire à la caméra" style={{ ...btn(), padding: "0 10px" }}><NavIcon name="image" size={16} /></button>}</div></td>
           <td style={{ padding: 8 }}><input aria-label={"OP : " + comp} value={sd[k + "_op"] || ""} onChange={e => up(M.setSn(session, cur, k + "_op", e.target.value))} placeholder="OP" style={{ ...inp(), width: 80 }} /></td>
           <td style={{ padding: 8 }}><input aria-label={"VE : " + comp} value={sd[k + "_ve"] || ""} onChange={e => up(M.setSn(session, cur, k + "_ve", e.target.value))} placeholder="VE" style={{ ...inp(), width: 80 }} /></td></tr>; })}</tbody></table></div>
     </section>}

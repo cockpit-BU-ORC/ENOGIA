@@ -55,6 +55,8 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
   // v577 : bac ouvert (lien d'étiquette ?stk=…) ; machines en montage proposées pour une sortie de stock
   const [bin, setBin] = useState(null);
   useEffect(() => { const id = ui && ui.takeParam && ui.takeParam("stk"); if (id) { setTab("stock"); setBin({ id }); } }, [ui]);
+  // v582 : QR code d'une machine (?p=prodatelier&s=<id du montage>) → sa checklist s'ouvre (openSessionFromUrl de l'origine)
+  useEffect(() => { const sid = ui && ui.takeParam && ui.takeParam("s"); if (sid) openSession(sid); }, [ui]); // eslint-disable-line react-hooks/exhaustive-deps
   const machinesOut = useMemo(() => Object.values((orc && orc.sessions) || {}).filter(s => s && Array.isArray(s.steps) && s.steps.some(st => (st.items || []).some(it => !it.opDone))).map(s => (s.projet && s.projet !== "–" ? s.projet : "") || (s.serie && s.serie !== "–" ? s.serie : "")).filter(Boolean), [orc]);
   const alertStock = terrain.stockList.filter(a => a.qty == null ? false : a.manque || a.qty <= 0 || (!a.commande && (a.forceOrder || a.qty <= (a.seuil || 0)))).length;
   const today = new Date().toLocaleDateString("sv-SE");

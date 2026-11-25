@@ -5,6 +5,7 @@
 // lecture d'un QR à la caméra (BarcodeDetector, l. 6364), copie dans le presse-papiers, liens directs (?p=prodatelier&stk=…).
 import { askConfirm } from "./confirm";
 import { notify } from "./components/SharedUI";
+import { lazyPage } from "./chunkReload";
 
 export function compressImage(file, maxDim = 1280, q = 0.62) {
   return new Promise((res, rej) => {
@@ -64,4 +65,12 @@ const cellAt = (x, y) => { const el = document.elementFromPoint(x, y), c = el &&
 const fullscreen = on => { try { if (on) { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* plein écran refusé */ } };
 // v581 : téléchargement d un fichier texte (export SVG de la VSM)
 const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type || "text/plain" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
-export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv, cellAt, fullscreen, download };
+// v582 : étiquette QR d une machine (à coller sur le skid : en la scannant, la checklist de la machine s ouvre) — gabarit de l origine (l. 6129)
+export async function printMachineLabel({ model, serie, projet, url }) {
+  const img = await qrDataUrl(url, 260); const w = window.open("", "_blank", "width=420,height=560"); if (!w) { notify("Autorisez les fenêtres pop-up pour imprimer l étiquette", "warn"); return; }
+  w.document.write("<html><head><meta charset=\"utf-8\"><title>Étiquette " + esc(serie) + "</title></head><body style=\"font-family:Arial;text-align:center;padding:20px\"><div style=\"border:2px solid #06303f;border-radius:10px;padding:16px;display:inline-block\"><div style=\"font-size:22px;font-weight:700;color:#06303f\">ENOGIA</div><div style=\"font-size:15px;margin:4px 0 10px\">" + esc(model) + "</div><img src=\"" + img + "\" width=\"240\" height=\"240\" alt=\"\"><div style=\"font-size:20px;font-weight:700;margin-top:8px\">" + esc(serie) + "</div><div style=\"font-size:14px\">Projet " + esc(projet) + "</div></div><script>setTimeout(function(){print()},300)" + END_SCRIPT + "</body></html>");
+  w.document.close();
+}
+// v582 : lecture du n° de série (caméra, code-barres, OCR local), composant chargé à la demande (à rendre dans un Suspense)
+const SerialScan = lazyPage(() => import("./prodOrcSerial"));
+export const ORC_UI = { confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv, cellAt, fullscreen, download, printMachineLabel, SerialScan };
