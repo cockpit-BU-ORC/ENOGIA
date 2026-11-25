@@ -4962,7 +4962,7 @@ Demandé : « Oui, corrige tout » (constats de `/code-review ultra`, tranche 2,
 
 Demandé : intégrer l'app « Checklist Montage » du responsable production au Cockpit comme un kit React complet, sans perte ni doublon ; une seule page « Production ORC » (avec Production atelier) ; accès : propriétaire + responsable production ; correction des temps : lui seul ; 3D et lecture du n° de série dès la v1 ; Google Sheets abandonné ; qualité fournisseur plus tard.
 
-Check-list du portage : `maquettes-design/production-orc/inventaire.md` (dossier ignoré : contient des données internes). Données de référence (étapes des 4 gammes : 47 étapes, 194 points, 559 actions ; nomenclatures, listes) extraites du code d'origine par évaluation (`reference.json`, jamais dans le dépôt), importées en base dans `orc_config/reference`.
+Check-list du portage : `docs/production-orc-inventaire.md` (sans nom ni donnée réelle). Données de référence (étapes des 4 gammes : 47 étapes, 194 points, 559 actions ; nomenclatures, listes) extraites du code d'origine par évaluation (`reference.json`, jamais dans le dépôt), importées en base dans `orc_config/reference`.
 
 - `src/prodOrcSafe.js` : 22 collections (`ORC_COLLS`, dont qualité gardée telle quelle), `orcCollName` (orc_ / beta_orc_), `safeOrc` (identifiant Firestore valide, JSON pur, < 1 Mo), `readOrcExport` (refuse une sauvegarde sans images), `planOrcImport` (aperçu nouveaux / remplacés / identiques, mêmes identifiants : relancer = 0 écriture), `referenceDoc`. Tests `prodOrcSafe.test.js`.
 - `useAppData.js` `useProdOrc(on)` : collections `ORC_LIVE` lues en direct seulement page ouverte ; `get` / `list` à la demande (photos, modèles 3D) ; `importDocs` par lots de 400 (un par un si le lot dépasse 9 Mo).
