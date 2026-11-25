@@ -1799,4 +1799,7 @@ export const RELEASE_CATALOG = [
   { v: "585", t: "Production ORC : kit pour le responsable production (lot 6)", items: [
     ["Production ORC", "Lot 6 : kit Production ORC (page et ses fichiers en un seul artifact, données fictives, aperçu), import strict multi-fichiers (contrôle par l'arbre du code, build et tests, retour arrière), consignes et marche à suivre."],
   ] },
+  { v: "586", t: "Retrait de l'ancienne page Production atelier", items: [
+    ["Production ORC", "Retrait de l'ancienne page Production atelier (V544), remplacée par Production ORC ; ses garde-fous restent en service."],
+  ] },
 ];

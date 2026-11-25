@@ -5111,3 +5111,12 @@ Demandé : « Oui, lot 6 » (scripts du kit et consignes pour Claude).
 - Test `src/orcKit.test.js` : aller-retour exact de chaque fichier, fichiers du site acceptés par l'import, cas refusés.
 - Vérifié : kit fabriqué (23 fichiers, 480 Ko), syntaxe, aperçu rendu sans erreur sur tous les onglets, import à blanc « Aucun changement », 8 retours piégés refusés, un vrai import (écriture, build, tests) puis retour à l'état d'avant.
 - Fichiers : scripts/orc-kit-lib.js, orc-kit.js, orc-import.js, orc-consignes.md, orc-marche-a-suivre.md, src/prodorc/demoData.js, src/demo/demoPages.js, src/prodorc/Vsm.js, src/prodorc/view3dModel.js, src/prodOrcHost.js, src/orcKit.test.js, package.json, .gitignore.
+
+## V586 — Retrait de l'ancienne page Production atelier
+
+Demandé : « Retire l'ancienne page Production atelier ».
+
+- Supprimés : `src/components/ProdAtelier.js` (plus affichée depuis la V574), `scripts/prodatelier-kit.js`, `scripts/prodatelier-import.js`, `scripts/prodatelier-consignes.md`, `scripts/prodatelier-marche-a-suivre.md`, `src/prodAtelier.test.js`.
+- Gardés (servent à Production ORC) : `src/prodAtelierSafe.js` (`safeItem`, `frozenRows`), `useProdAtelier` (document `planning/prodAtelier` : tâches, accès, correcteurs), la règle Firestore `prodAtelier`, la vue `prodatelier`. Les tests des garde-fous et de `atelierRows` passent dans `src/prodAtelierSafe.test.js` (`atelierRows` vient de `ProdOrc.js`).
+- `kit:production` / `import:production` lancent le kit Production ORC (V585). Le dossier local `kit-production/` (hors dépôt) peut être supprimé à la main.
+- Fichiers : src/prodAtelierSafe.test.js, CLAUDE.md ; fichiers supprimés ci-dessus.
