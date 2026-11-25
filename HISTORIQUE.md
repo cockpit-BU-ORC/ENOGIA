@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V565** : accueil — **widgets Cash in alignés** (`weeklyReport` partout, encaissé depuis janvier, retards paiements / factures séparés), règle sous chaque cadran.
 - **V564** : cloche — **pastille toujours rouge** (`T.redFill`), cloche neutre.
 - **V563** : galerie — page « Accueil · vitrine » (vidéo des nouveautés).
 - **V562** : accueil — **rôles supprimés ou renommés** pris en compte (`removed`), **accueil personnel** (`homeMe_<adresse>`) limité aux widgets du poste.

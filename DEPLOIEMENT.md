@@ -4915,3 +4915,13 @@ Demandé : « Passe à la mise à jour de nodemailer » (audit des fonctions ser
 - Reste : 9 alertes « moderate » sur firebase-admin / firebase-functions (mises à jour majeures, à faire à part).
 - **À faire par Gabriel** : déployer les fonctions, puis « M'envoyer un test » (fiche du lundi et résumé du matin).
 - Fichiers : functions/package.json, functions/package-lock.json, functions/test/mail.test.js.
+
+## V571 — Sécurité : firebase-admin 14.5.0 et firebase-functions 7.4.0 (fonctions serveur)
+
+Demandé : « Passe à la mise à jour de firebase-admin et firebase-functions ».
+
+- firebase-admin 13.10.0 → **14.5.0** (23/09/2026 ; la 14.5.1 du 12/11 est trop récente) et firebase-functions 6.6.0 → **7.4.0** (15/09/2026), versions épinglées. `npm audit --omit=dev` : **0 faille** (avant : 9 « moderate » via google-gax / uuid).
+- Compatibilité : firebase-admin 14 demande Node 22 (runtime des fonctions : 22) ; firebase-functions 7 retire l'API v1 et `functions.config()`, que le code n'utilise pas (tout en v2 : `v2/scheduler`, `v2/firestore`, `params`, `logger`).
+- Vérifié sans déployer : les 10 fonctions se chargent, en 2e génération, région europe-west1, mêmes horaires, mêmes documents déclencheurs, mêmes secrets ; 20 tests des fonctions.
+- **À faire par Gabriel** : déployer les fonctions (`firebase deploy --only functions`), puis lancer une synchronisation Odoo et « M'envoyer un test ».
+- Fichiers : functions/package.json, functions/package-lock.json.

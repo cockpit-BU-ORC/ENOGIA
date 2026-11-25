@@ -1754,4 +1754,7 @@ export const RELEASE_CATALOG = [
   { v: "570", t: "Sécurité : nodemailer mis à jour (fonctions serveur)", items: [
     ["Sécurité", "Fonctions serveur : nodemailer 6.10.1 → 10.4.1 (toutes les alertes de sécurité corrigées)."],
   ] },
+  { v: "571", t: "Sécurité : firebase-admin et firebase-functions mis à jour (fonctions serveur)", items: [
+    ["Sécurité", "Fonctions serveur : firebase-admin 13.10.0 → 14.5.0, firebase-functions 6.6.0 → 7.4.0 ; npm audit : 0 faille."],
+  ] },
 ];
