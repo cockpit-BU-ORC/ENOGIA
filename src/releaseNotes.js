@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v570",
+    date: "2026-11-25",
+    title: "V570 : Sécurité : nodemailer mis à jour (fonctions serveur)",
+    items: [
+      { t: "Sécurité", d: "La bibliothèque d'envoi des mails du serveur est mise à jour." },
+    ],
+  },
+  {
     id: "2026-11-v569",
     date: "2026-11-25",
     title: "V569 : Sécurité : fonctions serveur (Odoo, ClickUp)",

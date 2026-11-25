@@ -4904,3 +4904,14 @@ Demandé : « Oui, corrige » (audit des fonctions serveur).
 2. nodemailer (vulnérabilités « high », exposition faible : adresses filtrées @enogia.com) et firebase-admin / firebase-functions (« moderate ») : mises à jour majeures à faire à part, avec un test d'envoi.
 - Tests des fonctions : 18. Aucune clé `localStorage`.
 - Fichiers : firestore.rules, src/components/Achats.js, functions/odoo.js, functions/clickup.js, functions/test/odoo.test.js, functions/test/clickup.test.js, functions/LISEZMOI.md.
+
+## V570 — Sécurité : nodemailer 6.10.1 → 10.4.1 (fonctions serveur)
+
+Demandé : « Passe à la mise à jour de nodemailer » (audit des fonctions serveur, point 2).
+
+- `npm audit` signalait 22 failles sur nodemailer 6.10.1 (dont 6 « high »), toutes corrigées à partir de la 10.1.4. Version **10.4.1 épinglée** (`--save-exact`) : publiée le 10/11/2026, plus de deux semaines (la 10.6.1, du 20/11, est trop récente). Plus aucune alerte nodemailer.
+- Changements cassants 7 → 10 relus : SES retiré, code d'erreur `ENOAUTH`, certificats TLS vérifiés pour le contenu distant, Node 20 minimum (runtime 22) — aucun ne touche notre usage (SMTP Gmail 465, pièces jointes en mémoire, `require`).
+- Test ajouté `functions/test/mail.test.js` (sans réseau : mail de la fiche du lundi avec courbe `cid` et PDF joint, transport Gmail) ; 20 tests des fonctions.
+- Reste : 9 alertes « moderate » sur firebase-admin / firebase-functions (mises à jour majeures, à faire à part).
+- **À faire par Gabriel** : déployer les fonctions, puis « M'envoyer un test » (fiche du lundi et résumé du matin).
+- Fichiers : functions/package.json, functions/package-lock.json, functions/test/mail.test.js.

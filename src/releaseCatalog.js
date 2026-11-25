@@ -1751,4 +1751,7 @@ export const RELEASE_CATALOG = [
   { v: "569", t: "Sécurité : fonctions serveur (Odoo, ClickUp)", items: [
     ["Sécurité", "Connexion Odoo réservée au propriétaire (page + règle Firestore), domaine Odoo exact côté serveur (ODOO_ALLOWED_HOSTS), liens ClickUp vérifiés."],
   ] },
+  { v: "570", t: "Sécurité : nodemailer mis à jour (fonctions serveur)", items: [
+    ["Sécurité", "Fonctions serveur : nodemailer 6.10.1 → 10.4.1 (toutes les alertes de sécurité corrigées)."],
+  ] },
 ];
