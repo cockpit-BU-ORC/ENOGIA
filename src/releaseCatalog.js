@@ -1793,4 +1793,7 @@ export const RELEASE_CATALOG = [
   { v: "583", t: "Production ORC : vue 3D des étapes (lot 5b)", items: [
     ["Production ORC", "Lot 5b : vue 3D des étapes — fichiers OBJ en morceaux versionnés (montage et gamme), couleurs par type de fichier, pièce suivante en rouge, flèches du cycle ORC, règles du cycle Lub, gestes souris et tactiles, import des modèles et images intégrés à l'app d'origine."],
   ] },
+  { v: "584", t: "Production ORC : atelier 3D en direct et écran TV (lot 5c)", items: [
+    ["Production ORC", "Lot 5c : atelier 3D en direct (machines par zone et niveau de construction, andons, stock, fil d'activité), ouverture de la checklist et des photos depuis la scène, écran TV avec visite guidée."],
+  ] },
 ];

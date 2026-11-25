@@ -113,19 +113,20 @@ export function lateInfo(s, std, steps, now = Date.now()) {
 // machines en cours : étape réellement atteinte, zone (z1 méca étapes 1-5, z2 élec, z3 banc, z4 conditionnement), sous-étapes laissées avant, retard
 export const ZONE_LBL = { z1: "Montage méca", z2: "Montage élec", z3: "Banc d'essai", z4: "Conditionnement" };
 export function machinesLive(ctx, now = Date.now()) { const { ref, sessions, corr, andon, flow } = ctx, std = stdTimes(sessions, corr), out = [];
-  sessions.forEach(s => { const steps = stepsOf(ref, modelIdOf(ref, s)), p = calcProgress(s).pct; let zone, step = null, stepName, behind = 0;
+  sessions.forEach(s => { const steps = stepsOf(ref, modelIdOf(ref, s)), p = calcProgress(s).pct; let zone, step = null, stepName, behind = 0, level = null; // v584 : level = niveau de construction de la machine dans l'atelier 3D (3 à 12)
     const isPost = x => /^(cond|livr)$/.test((x || {}).id || ""), newFlow = (s.steps || []).some(x => isPost(x));
     if (p < 100) { const act = it => it.opDone || (it.actionTimers && it.actionTimers.item && it.actionTimers.item.started);
       const first = (s.steps || []).findIndex(st => (st.items || []).some(it => !it.opDone)); let reach = -1; (s.steps || []).forEach((st, i) => { if ((st.items || []).some(act)) reach = i; });
       let si = first < 0 ? steps.length - 1 : first; if (reach > si) { const rs = s.steps[reach]; si = (rs.items || []).every(it => it.opDone) ? Math.min(reach + 1, steps.length - 1) : reach; }
       (s.steps || []).forEach((st, i) => { if (i < si) behind += (st.items || []).filter(it => !it.opDone).length; });
       const sd = steps[si] || {};
-      if (isPost(sd)) { const ss = s.steps[si] || { items: [] }, started = sd.id === "livr" || (ss.items || []).some(act); step = si + 1; zone = started ? "z4" : "z3"; stepName = started ? sd.name : "Banc d'essai"; }
-      else { step = si + 1; stepName = sd.name || ""; zone = step <= 5 ? "z1" : "z2"; } }
+      if (isPost(sd)) { const ss = s.steps[si] || { items: [] }, started = sd.id === "livr" || (ss.items || []).some(act); step = si + 1; zone = started ? "z4" : "z3"; level = started ? 12 : 11; stepName = started ? sd.name : "Banc d'essai"; }
+      else { step = si + 1; stepName = sd.name || ""; zone = step <= 5 ? "z1" : "z2"; const montN = steps.filter(x => !isPost(x)).length || steps.length;
+        level = zone === "z1" ? Math.max(3, step) : Math.min(10, 6 + Math.round((step - 6) * 4 / Math.max(1, montN - 6))); } }
     else if (newFlow) return;
-    else { const f = flowOf(s, flow); if (f === "shipped") return; zone = f === "cond" ? "z4" : "z3"; stepName = f === "cond" ? "Conditionnement" : "Banc d'essai"; }
+    else { const f = flowOf(s, flow); if (f === "shipped") return; zone = f === "cond" ? "z4" : "z3"; level = f === "cond" ? 12 : 11; stepName = f === "cond" ? "Conditionnement" : "Banc d'essai"; }
     const li = p < 100 ? lateInfo(s, std, steps, now) : { late: false };
-    out.push({ id: s.id, s, behind, sn: pjOf(s), model: modelNameOf(ref, s), zone, step, stepName, pct: p, op: s.op || "", andon: andonColorFor(s, andon), late: li.late, lateTxt: li.late ? li.item + " : " + li.el + " min (standard " + li.ref + " min)" : "", started: s.started }); });
+    out.push({ id: s.id, s, behind, level, nph: (s.steps || []).reduce((a, st) => a + (st.items || []).reduce((b, it) => b + ((it.photos || []).length), 0) + (st.requests || []).reduce((b, r) => b + ((r.photos || []).length), 0), 0), sn: pjOf(s), model: modelNameOf(ref, s), zone, step, stepName, pct: p, op: s.op || "", andon: andonColorFor(s, andon), late: li.late, lateTxt: li.late ? li.item + " : " + li.el + " min (standard " + li.ref + " min)" : "", started: s.started }); });
   return out.sort((a, b) => String(a.started).localeCompare(String(b.started))); }
 
 // ── « À traiter maintenant » (toutes périodes) : niveau r (rouge) / o (orange), texte, détail, action { k, id, si }

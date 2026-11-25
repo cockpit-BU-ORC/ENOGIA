@@ -5086,3 +5086,15 @@ Demandé : « Oui, lot 5b ». Code d'origine relu : viewer THREE.JS (index.html 
 - Données : `orc_stepModels` / `orc_stepModelChunks`, `orc_machineModelFiles` / `orc_machineModelFileChunks` (nouvelle collection connue de `prodOrcSafe`), `orc_config/assets`. La sauvegarde de l'origine ne contient pas les modèles de gamme : à recharger une fois.
 - Vérifié dans la galerie (modèle fictif) : rendu, rotation, zoom, chargement d'un .obj ; three.js hors du paquet principal.
 - Fichiers : src/prodorc/view3dModel.js (+ test), Step3D.js, Montage.js, MontageSection.js, src/prodOrcViewer.js, src/prodOrcHost.js, src/prodOrcSafe.js, src/components/ProdOrc.js, src/demo/demoPages.js, scripts/orc-extract-assets.js, package.json, package-lock.json.
+
+## V584 — Production ORC : atelier 3D en direct et écran TV (lot 5c)
+
+Demandé : « Oui, lot 5c ». Code d'origine relu : `atelier.html` (scène three.js de l'atelier en U, zones, machines, andons, personnes animées, visite guidée, mode TV, état reçu par messages) et, dans index.html, i40State (l. 6027), photos des machines (l. 8422).
+
+- `public/orc-atelier.html` : la page d'origine, fabriquée par `scripts/orc-atelier-build.js` (à relancer si la page d'origine change). Le dépôt étant public, le script retire les prénoms des techniciens (« Technicien 1 » à 6), les n° de PJ réels (PJ9xx fictifs) et les consignes de montage détaillées des textes d'exemple ; les noms d'étapes arrivent de la page. Corrigé au passage : messages limités à la même origine et au cadre parent, valeurs reçues échappées avant d'être écrites dans le HTML, boutons « Ouvrir la checklist » / « Photos » du panneau (ils appelaient des fonctions hors de portée et ne marchaient pas), scène en pause si « réduire les animations ». three.js r128 reste chargé depuis cdnjs par la page (comme l'origine).
+- `src/prodorc/Atelier.js` : `atelierState` (machines en cours par zone avec niveau de construction, andons ouverts, alertes stock, fil des 8 derniers andons, noms d'étapes), `machinePhotoRefs`, `MachinePhotos` (photos NC et requêtes par étape, agrandissement), onglet `AtelierTab` (cadre + « Écran TV »). Test `Atelier.test.js`.
+- `src/prodorc/dashModel.js` : `machinesLive` donne aussi le niveau de construction (`level`) et le nombre de photos (`nph`).
+- `src/prodOrcAtelier.js` (service du Cockpit, chargé à la demande) : cadre vers la page, envoi de l'état à chaque changement, demandes reçues filtrées (origine, cadre, identifiants recopiés en texte), écran TV plein écran avec Échap / « Quitter ».
+- Nouvelle règle : l'atelier 3D est une scène animée en continu (personnes, andons qui clignotent) ; elle est immobile si « réduire les animations ».
+- Vérifié dans la galerie : « En direct », fil des andons, zone Banc d'essai avec sa machine, Photos et Ouvrir la checklist depuis la scène, écran TV puis Échap.
+- Fichiers : public/orc-atelier.html, scripts/orc-atelier-build.js, src/prodorc/Atelier.js (+ test), src/prodorc/dashModel.js, src/prodOrcAtelier.js, src/prodOrcHost.js, src/prodOrcViewer.js, src/components/ProdOrc.js.

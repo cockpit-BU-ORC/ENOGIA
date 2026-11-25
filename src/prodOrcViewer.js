@@ -27,7 +27,7 @@ export default function Viewer3D({ name, text, colorOf, hi, arrows, height = 420
     loop();
     const size = () => { const w = wrap.current ? wrap.current.clientWidth : 600; if (!w) return; renderer.setSize(w, height, false); camera.aspect = w / height; camera.updateProjectionMatrix(); };
     size(); const ro = new ResizeObserver(size); ro.observe(wrap.current);
-    const down = e => { canvas.setPointerCapture(e.pointerId); st.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); st.right = e.button === 2; st.last = { x: e.clientX, y: e.clientY }; if (st.ptrs.size === 2) { const [a, b] = [...st.ptrs.values()]; st.pinch = Math.hypot(a.x - b.x, a.y - b.y); } };
+    const down = e => { try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* pointeur déjà relâché */ } st.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); st.right = e.button === 2; st.last = { x: e.clientX, y: e.clientY }; if (st.ptrs.size === 2) { const [a, b] = [...st.ptrs.values()]; st.pinch = Math.hypot(a.x - b.x, a.y - b.y); } };
     const move = e => { if (!st.ptrs.has(e.pointerId)) return; st.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (st.ptrs.size === 2) { const [a, b] = [...st.ptrs.values()], dd = Math.hypot(a.x - b.x, a.y - b.y); if (st.pinch) st.zoom = Math.max(0.5, Math.min(50000, st.zoom - (dd - st.pinch) * Math.max(0.15, st.zoom * 0.004))); st.pinch = dd; return; }
       const dx = e.clientX - st.last.x, dy = e.clientY - st.last.y; st.last = { x: e.clientX, y: e.clientY };
