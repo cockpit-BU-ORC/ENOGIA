@@ -68,6 +68,8 @@ service cloud.firestore {
       return n.diff(o).affectedKeys().size() == 0
         || (n.diff(o).affectedKeys().hasOnly([pj]) && (f == 'rai' ? raiSignsOk(o.get(pj, null), n.get(pj, null)) : launchSignsOk(o.get(pj, null), n.get(pj, null))));
     }
+    function odooConn(d) { let o = d.get('params', {}).get('odoo', {}); return [o.get('domaine', ''), o.get('base', ''), o.get('login', ''), o.get('protocole', '')]; }
+    function odooConnSame() { return odooConn(request.resource.data) == (resource == null ? ['', '', '', ''] : odooConn(resource.data)); }
     function prodTurbAccess(id) {
       return isOwner() || (signedIn() && !accOn(id) && exists(/databases/$(database)/documents/planning/$(id))
         && get(/databases/$(database)/documents/planning/$(id)).data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]));
@@ -120,7 +122,8 @@ service cloud.firestore {
       allow update: if base(id) == 'prodTurbines' && (canWrite(id, 'sav') || (signedIn() && !accOn(id) && myRole(id) == 'sav'))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['besoins', 'updatedAt', 'updatedBy']);
       // v262 : Achats / Appro, même principe (liste « access » du document planning/achats ; v305 : ou rôle sur Achats)
-      allow write: if base(id) == 'achats' && (prodTurbAccess(id) || canWrite(id, 'achats'));
+      // v569 (audit sécurité) : la connexion Odoo (domaine, base, identifiant, protocole) ne change que par le propriétaire — la clé API part vers ce domaine
+      allow write: if base(id) == 'achats' && (prodTurbAccess(id) || canWrite(id, 'achats')) && (isOwner() || odooConnSame());
 
       // v393 : passeport machine (Manager › Projets › Machines ORC) : admins, ou Modifier / Admin sur Projets
       allow write: if base(id) == 'machines' && (isAdmin(id) || canWrite(id, 'projets'));

@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-11-v569",
+    date: "2026-11-25",
+    title: "V569 : Sécurité : fonctions serveur (Odoo, ClickUp)",
+    items: [
+      { t: "Achats / Appro", d: "La connexion Odoo (domaine, base, identifiant) ne se modifie plus que par le propriétaire." },
+    ],
+  },
+  {
     id: "2026-11-v568",
     date: "2026-11-25",
     title: "V568 : Sécurité : règles Firestore durcies",

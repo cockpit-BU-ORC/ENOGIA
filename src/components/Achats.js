@@ -495,7 +495,8 @@ function PoPicker({ line, po, affects, fours, fourOfPo, onPick, onClear, onUnass
 }
 
 // Réglages de la connexion Odoo : tout sauf la clé API, qui reste côté serveur
-function OdooReglages({ odoo, sync, texte, demandeEnCours, onSave, onSync }) {
+// v569 (audit sécurité) : domaine, base, identifiant et version de l'API = propriétaire seul (la clé API part vers ce domaine) ; règle Firestore assortie
+function OdooReglages({ odoo, sync, texte, demandeEnCours, onSave, onSync, canConn }) {
   const [v, setV] = useState(() => ({ domaine: "", base: "", login: "", protocole: "jsonrpc", champProjet: "", depuis: "", seulementFiches: true, auto: true, ...odoo }));
   const [err, setErr] = useState("");
   const set = (k, x) => { setV(o => ({ ...o, [k]: x })); setErr(""); };
@@ -503,9 +504,11 @@ function OdooReglages({ odoo, sync, texte, demandeEnCours, onSave, onSync }) {
     const domaine = String(v.domaine || "").trim().replace(/^[a-z]+:\/\//i, "").replace(/\/+$/, "");
     if (!domaine || !String(v.base || "").trim() || !String(v.login || "").trim()) { setErr("Domaine, base de données et identifiant sont obligatoires."); return; }
     if (/[\s/]/.test(domaine)) { setErr("Domaine seul, sans chemin ni espace (par exemple enogia.odoo.com)."); return; }
-    onSave({ ...v, domaine, base: String(v.base).trim(), login: String(v.login).trim(), champProjet: String(v.champProjet || "").trim() });
+    const keep = canConn ? {} : { domaine: (odoo && odoo.domaine) || "", base: (odoo && odoo.base) || "", login: (odoo && odoo.login) || "", protocole: odoo && odoo.protocole };
+    onSave({ ...v, domaine, base: String(v.base).trim(), login: String(v.login).trim(), champProjet: String(v.champProjet || "").trim(), ...keep });
   };
-  const inp = (k, l, extra, hint) => <label style={LBL}>{l}<input value={v[k] || ""} onChange={e => set(k, e.target.value)} style={{ ...field(), ...(extra || {}) }} />{hint && <span style={{ fontWeight: 400, color: T.ink500 }}>{hint}</span>}</label>;
+  const CONN = ["domaine", "base", "login"], ro = k => !canConn && CONN.includes(k);
+  const inp = (k, l, extra, hint) => <label style={LBL}>{l}<input value={v[k] || ""} readOnly={ro(k)} aria-readonly={ro(k) || undefined} onChange={e => set(k, e.target.value)} style={{ ...field(), ...(extra || {}), ...(ro(k) ? { background: T.panelDim, color: T.ink700 } : {}) }} />{hint && <span style={{ fontWeight: 400, color: T.ink500 }}>{hint}</span>}</label>;
   const chk = (k, l) => <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FZF.sm, color: T.ink700, minHeight: 28, cursor: "pointer" }}><input type="checkbox" checked={!!v[k]} onChange={e => set(k, e.target.checked)} style={{ width: 16, height: 16 }} />{l}</label>;
   const pret = !!(odoo && odoo.domaine && odoo.base && odoo.login);
   return (<div style={{ display: "grid", gap: 10 }}>
@@ -514,10 +517,11 @@ function OdooReglages({ odoo, sync, texte, demandeEnCours, onSave, onSync }) {
       {inp("domaine", "Domaine Odoo *", { fontFamily: T.fontMono }, "Par exemple enogia.odoo.com. Connexion toujours chiffrée.")}
       {inp("base", "Base de données *", { fontFamily: T.fontMono })}
       {inp("login", "Identifiant du compte technique *", null, "Compte Odoo dédié, en lecture seule sur les achats.")}
-      <label style={LBL}>Version de l'API<select value={v.protocole || "jsonrpc"} onChange={e => set("protocole", e.target.value)} style={field()}>{PROTOCOLES.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select></label>
+      <label style={LBL}>Version de l'API<select value={v.protocole || "jsonrpc"} disabled={!canConn} onChange={e => set("protocole", e.target.value)} style={field()}>{PROTOCOLES.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select></label>
       {inp("champProjet", "Champ Odoo des projets", { fontFamily: T.fontMono }, "Nom technique du champ Many2many des étiquettes de projet (PJ0472, PJ0461…), à demander à l'administrateur Odoo. Une PO peut porter plusieurs projets.")}
       <label style={LBL}>Commandes depuis<input type="date" value={v.depuis || ""} onChange={e => set("depuis", e.target.value)} style={field()} /><span style={{ fontWeight: 400, color: T.ink500 }}>Vide : toutes les commandes.</span></label>
     </div>
+    {!canConn && <div style={{ fontSize: FZF.sm, color: T.ink500 }}>Domaine, base, identifiant et version de l'API : réglés par le propriétaire seul (la clé API du serveur part vers ce domaine)</div>}
     <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>{chk("seulementFiches", "Seulement les projets ayant une fiche machine")}{chk("auto", "Synchronisation automatique chaque nuit")}</div>
     <div role="note" style={{ borderRadius: 8, padding: "8px 10px", fontSize: FZF.sm, background: sync.cle ? T.emerald100 : T.amber100, color: sync.cle ? T.emerald600 : T.amber600 }}>
       <b>Clé API : {sync.cle ? "enregistrée sur le serveur." : "pas encore enregistrée sur le serveur."}</b> Elle ne se saisit jamais dans cette page : tout ce qui est enregistré ici est lisible par les utilisateurs de la page. Gabriel la range dans le coffre de secrets du serveur, seul endroit d'où Odoo est appelé.
@@ -1973,7 +1977,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
         <input key={"m" + S.params.marge} type="number" min={0} defaultValue={S.params.marge} onBlur={e => { const n = Math.max(0, Number(e.target.value) || 0); if (n !== S.params.marge) api.setParams({ ...S.params, marge: n }).then(ok => notify(ok ? "Marge enregistrée." : "Enregistrement impossible.", !ok)); }} style={field()} />
         <span style={{ fontWeight: 400, color: T.ink500 }}>Chaque fiche machine a sa propre marge ; celle-ci sert de valeur de départ et pour les fiches sans marge.</span></label>
       <div style={{ borderTop: "1px solid " + T.line, paddingTop: 14 }}>
-        <OdooReglages key={JSON.stringify(odoo)} odoo={odoo} sync={sync} texte={syncTexte()} demandeEnCours={demandeEnCours} onSync={demanderSync}
+        <OdooReglages key={JSON.stringify(odoo)} canConn={!!owner} odoo={odoo} sync={sync} texte={syncTexte()} demandeEnCours={demandeEnCours} onSync={demanderSync}
           onSave={async cfg => { const ok = await api.setParams({ ...S.params, odoo: cfg }); notify(ok ? "Connexion Odoo enregistrée." : "Enregistrement impossible.", !ok); }} />
       </div>
       {owner && <div style={{ borderTop: "1px solid " + T.line, paddingTop: 14 }}>

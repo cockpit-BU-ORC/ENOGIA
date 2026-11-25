@@ -57,7 +57,7 @@ function toItem(t) {
   const st = t.status || {}, rt = routeOf(t.name), n = Number(fieldVal(t, F.colis));
   const proj = fieldVal(t, F.projet);
   return {
-    name: cut(t.name, 140), url: t.url || ("https://app.clickup.com/t/" + t.id),
+    name: cut(t.name, 140), url: /^https:\/\/app\.clickup\.com\//.test(String(t.url || "")) ? t.url : "https://app.clickup.com/t/" + encodeURIComponent(String(t.id || "")), // v569 : lien ClickUp seulement
     pj: pjOf(proj) || pjOf(rt.ref) || pjOf(t.name), ref: cut(proj || rt.ref, 40), from: rt.from, to: rt.to,
     status: String(st.status || ""), statusType: String(st.type || ""), order: Number(st.orderindex) || 0,
     urgent: String(fieldVal(t, F.type) || "").toLowerCase() === "urgent",

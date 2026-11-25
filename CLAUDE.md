@@ -129,12 +129,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V569** : sécurité — **connexion Odoo réservée au propriétaire** (page + règle), **domaine Odoo exact** côté serveur (`ODOO_ALLOWED_HOSTS`), liens ClickUp vérifiés ; fonctions et règles à déployer.
 - **V568** : sécurité — **règles Firestore durcies** : documents partagés sans suppression, lectures réservées (retours, Production atelier, jalons Produit), signatures RAI / lancement de fab protégées (`email`, `lastPj`) ; à tester dans le Terrain de jeu puis publier.
 - **V567** : accueil — **chacun garde la main** sur l'accueil préconfiguré de son poste (ligne « Accueil prévu pour votre poste » / « Revenir à l'accueil du poste »).
 - **V566** : Achats — **fournisseur Odoo** (`partner_id` de `purchase.order`) lu par la fonction serveur et écrit sur chaque PO (fonction à déployer).
 - **V565** : accueil — **widgets Cash in alignés** (`weeklyReport` partout, encaissé depuis janvier, retards paiements / factures séparés), règle sous chaque cadran.
 - **V564** : cloche — **pastille toujours rouge** (`T.redFill`), cloche neutre.
-- **V563** : galerie — page « Accueil · vitrine » (vidéo des nouveautés).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

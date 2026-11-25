@@ -16,6 +16,13 @@ test("v354 : domaine Odoo limité à *.odoo.com et aux domaines autorisés", () 
   assert.throws(() => host("enogia.odoo.com:8443"), /invalide/);
   process.env.ODOO_ALLOWED_HOSTS = "erp.enogia.com";
   assert.strictEqual(host("erp.enogia.com"), "https://erp.enogia.com");
+  // v569 : domaine épinglé = domaines exacts seulement
+  assert.throws(() => host("enogia.odoo.com"), /non autorisé/);
+  assert.throws(() => host("x.erp.enogia.com"), /non autorisé/);
+  process.env.ODOO_ALLOWED_HOSTS = "https://enogia.odoo.com/";
+  assert.strictEqual(host("enogia.odoo.com"), "https://enogia.odoo.com");
+  assert.throws(() => host("attaquant.odoo.com"), /non autorisé/);
+  assert.throws(() => host("dev.enogia.odoo.com"), /non autorisé/);
   delete process.env.ODOO_ALLOWED_HOSTS;
   delete process.env.ODOO_ALLOW_LOCAL;
   assert.throws(() => host("http://localhost:8069"), /invalide|non autorisé/);

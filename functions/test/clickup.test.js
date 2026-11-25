@@ -53,3 +53,9 @@ test("v418 : date de clôture et heure exacte de mise à jour lues", () => {
   assert.strictEqual(it.closed, "2026-11-10");
   assert.strictEqual(it.updatedAt, "2026-11-10T09:30:00.000Z");
 });
+
+test("v569 : lien gardé seulement s'il mène à app.clickup.com", () => {
+  assert.strictEqual(toItem({ id: "a1", name: "PJ1 | A > B", url: "https://app.clickup.com/t/a1" }).url, "https://app.clickup.com/t/a1");
+  assert.strictEqual(toItem({ id: "a2", name: "PJ1 | A > B", url: "javascript:alert(1)" }).url, "https://app.clickup.com/t/a2");
+  assert.strictEqual(toItem({ id: "a3", name: "PJ1 | A > B", url: "https://app.clickup.com.attaquant.exemple/x" }).url, "https://app.clickup.com/t/a3");
+});

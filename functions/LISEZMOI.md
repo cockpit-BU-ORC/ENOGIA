@@ -80,11 +80,13 @@ Pour savoir ce que la fonction lit et écrit exactement, voir le contrat en têt
 
 ## Domaines Odoo autorisés (v354)
 
-Par sécurité, la fonction n'envoie la clé API qu'à un domaine `*.odoo.com`. Si l'Odoo d'ENOGIA est sur un autre domaine (par exemple `erp.enogia.com`), créer le fichier `functions/.env` avec la ligne :
+**V569 : renseigner le domaine exact d'ENOGIA (recommandé).** Créer le fichier `functions/.env` avec la ligne (votre domaine à la place) :
 
 ```
-ODOO_ALLOWED_HOSTS=erp.enogia.com
+ODOO_ALLOWED_HOSTS=enogia.odoo.com
 ```
+
+La clé API ne part alors que vers ce domaine exact (ni un autre `*.odoo.com`, ni un sous-domaine). Sans ce fichier, la fonction accepte n'importe quel `*.odoo.com` : n'importe qui peut ouvrir une instance Odoo.sh sous ce nom. Depuis la V569, seul le propriétaire peut aussi changer le domaine dans la page (règle Firestore).
 
 puis redéployer les fonctions (`firebase deploy --only functions`). Plusieurs domaines : séparés par des virgules.
 

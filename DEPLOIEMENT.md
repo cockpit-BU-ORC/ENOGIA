@@ -4890,3 +4890,17 @@ Demandé : « Oui, points 1 à 3 » (audit des règles Firestore).
 - Pas d'émulateur sur le poste (Java absent) : règles relues, non exécutées. **À tester dans le Terrain de jeu des règles puis à publier par Gabriel** (`SECURITE.md`, section V568).
 - Aucune clé `localStorage`.
 - Fichiers : firestore.rules, SECURITE.md, src/myMail.js, src/rai.js, src/launchFab.js, src/useAppData.js, src/components/RaiView.js, LaunchBoard.js, PassportFull.js.
+
+## V569 — Sécurité : fonctions serveur (audit, points 1 et 3)
+
+Demandé : « Oui, corrige » (audit des fonctions serveur).
+
+1. **Domaine Odoo** : la clé API partait vers le domaine de `planning/achats.params.odoo`, modifiable par l'équipe Achats, filtré seulement sur `*.odoo.com` (n'importe qui peut ouvrir une instance Odoo.sh sous ce nom).
+   - Règle Firestore : domaine, base, identifiant et protocole ne changent que par le propriétaire (`odooConn`, `odooConnSame`).
+   - Page Achats › Réglages : ces champs en lecture seule pour les autres (`OdooReglages canConn`), avec une phrase d'explication ; les autres réglages (champ projet, depuis, fiches, nuit) restent modifiables.
+   - `functions/odoo.js` : si `ODOO_ALLOWED_HOSTS` est renseigné (`functions/.env`), seuls ses domaines **exacts** sont acceptés ; sinon `*.odoo.com` comme avant. Tests ajoutés.
+   - **À faire par Gabriel** : créer `functions/.env` avec `ODOO_ALLOWED_HOSTS=<domaine exact>` (ex. `enogia.odoo.com`), puis déployer fonctions et règles.
+3. **ClickUp** : le lien d'une demande de transport n'est gardé que s'il mène à `https://app.clickup.com/` (sinon lien recalculé depuis l'id). Test ajouté.
+2. nodemailer (vulnérabilités « high », exposition faible : adresses filtrées @enogia.com) et firebase-admin / firebase-functions (« moderate ») : mises à jour majeures à faire à part, avec un test d'envoi.
+- Tests des fonctions : 18. Aucune clé `localStorage`.
+- Fichiers : firestore.rules, src/components/Achats.js, functions/odoo.js, functions/clickup.js, functions/test/odoo.test.js, functions/test/clickup.test.js, functions/LISEZMOI.md.

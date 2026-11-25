@@ -1748,4 +1748,7 @@ export const RELEASE_CATALOG = [
   { v: "568", t: "Sécurité : règles Firestore durcies", items: [
     ["Sécurité", "Règles Firestore : documents partagés sans suppression ni retrait de clé, lectures réservées (retours, Production atelier, jalons Produit), signatures RAI et fiche de lancement de fab protégées (adresse du signataire)."],
   ] },
+  { v: "569", t: "Sécurité : fonctions serveur (Odoo, ClickUp)", items: [
+    ["Sécurité", "Connexion Odoo réservée au propriétaire (page + règle Firestore), domaine Odoo exact côté serveur (ODOO_ALLOWED_HOSTS), liens ClickUp vérifiés."],
+  ] },
 ];

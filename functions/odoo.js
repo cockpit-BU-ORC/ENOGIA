@@ -23,13 +23,16 @@ async function post(url, body, headers, key) {
 // v354 (revue de sécurité) : le domaine vient de Firestore (planning/achats.params.odoo, modifiable par l'équipe Achats) ; sans contrôle,
 // la clé API partait vers n'importe quel serveur. Seuls *.odoo.com et les domaines listés dans la variable d'environnement
 // ODOO_ALLOWED_HOSTS (functions/.env, ex. « erp.enogia.com ») sont acceptés ; http://localhost seulement pour les tests (ODOO_ALLOW_LOCAL=1).
-const allowedHosts = () => ["odoo.com", ...String(process.env.ODOO_ALLOWED_HOSTS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean)];
+// v569 (audit) : n'importe qui peut ouvrir une instance sous *.odoo.com (Odoo.sh, avec son propre code) ; dès que ODOO_ALLOWED_HOSTS est
+// renseigné, seuls ses domaines EXACTS sont acceptés (plus de *.odoo.com ni de sous-domaine). Sans lui : *.odoo.com, comme avant.
+const pinned = () => String(process.env.ODOO_ALLOWED_HOSTS || "").split(",").map(s => s.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "")).filter(Boolean);
 function host(domaine) {
   const raw = String(domaine || "").trim();
   if (process.env.ODOO_ALLOW_LOCAL === "1" && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(raw)) return raw;
   const d = raw.replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase();
   if (!d || !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(d)) throw new Error("Domaine Odoo invalide (attendu : par exemple enogia.odoo.com).");
-  if (!allowedHosts().some(a => d === a || d.endsWith("." + a))) throw new Error("Domaine Odoo non autorisé : " + d + " (seuls *.odoo.com et les domaines de ODOO_ALLOWED_HOSTS sont acceptés).");
+  const P = pinned();
+  if (P.length ? !P.includes(d) : !(d === "odoo.com" || d.endsWith(".odoo.com"))) throw new Error("Domaine Odoo non autorisé : " + d + (P.length ? " (seuls les domaines de ODOO_ALLOWED_HOSTS sont acceptés)." : " (seuls *.odoo.com sont acceptés sans ODOO_ALLOWED_HOSTS)."));
   return "https://" + d;
 }
 
