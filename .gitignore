@@ -38,3 +38,6 @@ functions/node_modules/
 
 # v435 : captures et mesures de npm run check:audit
 audit-out/
+
+# v569 : domaine Odoo autorisé (fonctions serveur), propre au poste
+functions/.env
