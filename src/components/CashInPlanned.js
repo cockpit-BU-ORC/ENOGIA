@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { glassPanel, T, FZF as FZ } from "../theme";
-import { NavIcon, tableTh, tableTd } from "./SharedUI";
+import { NavIcon, tableTd } from "./SharedUI";
 import { plannedUntil } from "../cashinModel";
 import { fmtEur } from "../pjProgress";
 
@@ -20,11 +20,11 @@ export function PlannedDialog({ rows, labels, today, onClose, onOpenRow }) {
   const all = useMemo(() => plannedUntil(rows, UNTIL), [rows]);
   const list = all.filter(x => show === "all" || x.kind === show);
   const sum = k => all.filter(x => x.kind === k).reduce((a, x) => a + x.montant, 0);
-  const fc = useColFilters(list, { pj: x => x.r.pj + (labels[x.r.pj] ? " · " + labels[x.r.pj] : ""), jalon: x => x.r.jalon || "Jalon sans nom", type: x => (x.kind === "facture" ? "Facturation" : "Encaissement") }); // v593
+  const fc = useColFilters(list, { pj: x => x.r.pj + (labels[x.r.pj] ? " · " + labels[x.r.pj] : ""), jalon: x => x.r.jalon || "Jalon sans nom", type: x => (x.kind === "facture" ? "Facturation" : "Encaissement") }, { sortBy: { date: x => x.date, montant: x => x.montant } }); // v593
   const byMonth = [];
   fc.rows.forEach(x => { const m = x.date < today ? "retard" : x.date.slice(0, 7); let g = byMonth.find(b => b.m === m); if (!g) { g = { m, items: [] }; byMonth.push(g); } g.items.push(x); });
   byMonth.sort((a, b) => (a.m === "retard" ? -1 : b.m === "retard" ? 1 : a.m.localeCompare(b.m)));
-  const th = tableTh(), td = { ...tableTd(), padding: "0 8px" }; // v313 : tableau commun
+  const td = { ...tableTd(), padding: "0 8px" }; // v313 : tableau commun
   const tab = (id, l) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)} style={{ ...btn(show === id) }}>{l}</button>;
   return (<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(8,12,28,.45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "5vh 12px", overflowY: "auto" }}>
     <div role="dialog" aria-modal="true" aria-label={"Facturations et encaissements prévus jusqu'au " + fd(UNTIL)} style={{ width: "min(920px,100%)", ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font }}>
@@ -44,7 +44,7 @@ export function PlannedDialog({ rows, labels, today, onClose, onOpenRow }) {
         <FilterChips fc={fc} labels={{ pj: "PJ", jalon: "Jalon", type: "Type" }} />
         {list.length === 0 ? <div style={{ padding: "16px 0", fontSize: FZ.sm, color: T.ink500 }}>Rien de prévu d'ici la fin de l'année.</div> :
           <table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
-            <thead><tr><th style={th}>Date prévue</th><FilterTh label="PJ" col="pj" fc={fc} /><FilterTh label="Jalon" col="jalon" fc={fc} /><FilterTh label="Type" col="type" fc={fc} /><th style={{ ...th, textAlign: "right" }}>Montant</th></tr></thead>
+            <thead><tr><FilterTh label="Date prévue" col="date" fc={fc} nofilter /><FilterTh label="PJ" col="pj" fc={fc} /><FilterTh label="Jalon" col="jalon" fc={fc} /><FilterTh label="Type" col="type" fc={fc} /><FilterTh label="Montant" col="montant" fc={fc} nofilter num /></tr></thead>
             {byMonth.map(g => { const tot = g.items.reduce((a, x) => a + x.montant, 0); return (<tbody key={g.m}>
               <tr><td colSpan={5} style={{ padding: "10px 8px 4px", fontSize: FZ.xs, fontWeight: 500, color: g.m === "retard" ? T.red500 : T.ink900 }}>{g.m === "retard" ? "Déjà en retard" : MOIS[Number(g.m.slice(5, 7)) - 1] + " " + g.m.slice(0, 4)} <span style={{ color: T.ink500, fontWeight: 600 }}>· {fmtEur(tot)}</span></td></tr>
               {g.items.map((x, i) => <tr key={x.r.id + x.kind + i} className="enogia-kpi-row" tabIndex={0} onClick={() => onOpenRow(x.r.id)} onKeyDown={e => { if (e.key === "Enter") onOpenRow(x.r.id); }} style={{ cursor: "pointer" }} aria-label={"Ouvrir le jalon " + x.r.pj + " " + (x.r.jalon || "")}>

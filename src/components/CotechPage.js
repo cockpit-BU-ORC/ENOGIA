@@ -27,6 +27,7 @@ const lc = s => String(s || "").trim().toLowerCase();
 const nowIso = () => new Date().toISOString();
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: T.ink900, font: "inherit", fontSize: 13, padding: "6px 8px", minHeight: 34, width: "100%", boxSizing: "border-box" });
 const lab = () => ({ display: "flex", flexDirection: "column", gap: 4, fontSize: FZ.xs, fontWeight: 500, color: T.ink500, minWidth: 0 });
+const ST_SORT = ["renvoye", "apresenter", "avalider", "go", "refuse", "clos"]; // v595 : tri par statut, sujets renvoyés en tête
 const prioTone = p => (p === "P1" ? "bad" : p === "P2" ? "warn" : "neutral");
 const pptx = () => import("../reports/cotechPptx");
 
@@ -130,7 +131,7 @@ function TopicForm({ topic, me, myName, pole, onSave, onClose }) {
 function TopicDialog({ topic, doc, canVal, canEdit, people, me, myName, onSave, onMove, onEdit, onClose }) {
   const sess = sessionsOf(doc), acts = actionsOf(doc).filter(a => a.topic === topic.id), by = myName || me;
   const [na, setNa] = useState({ t: "", whos: [], due: "" }), [busy, setBusy] = useState(false);
-  const put = patch => onSave("topics", { ...(patch.status && patch.status !== topic.status ? withHist(topic, { at: nowIso(), by, kind: "statut", status: patch.status }) : topic), ...patch, ...(patch.status === "go" && !topic.ref ? { ref: nextTopicRef(doc) } : {}) });
+  const put = patch => onSave("topics", { ...(patch.status && patch.status !== topic.status ? withHist(topic, { at: nowIso(), by, kind: "statut", status: patch.status }) : topic), ...patch, ...(patch.status && patch.status !== "avalider" && !topic.ref ? { ref: nextTopicRef(doc) } : {}) });
   const addAct = async () => { const ps = people.filter(x => na.whos.includes(x.email)); if (!na.t.trim() || !ps.length) return;
     const a = withWhos({ id: newId("a"), ref: nextActionRef(doc), topic: topic.id, session: topic.session || "", t: na.t.trim(), due: na.due, due0: na.due, status: "afaire", at: nowIso(), by, hist: [] }, ps);
     if (await onSave("actions", a)) { setNa({ t: "", whos: [], due: "" }); notify("✅ Action " + a.ref + " confiée à " + a.whoName); } };
@@ -210,15 +211,16 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
   const people = useMemo(() => Object.values((profiles && profiles.byEmail) || {}).filter(p => p && p.email && !p.removed).map(p => ({ email: lc(p.email), name: p.name || p.email, pole: p.pole || "", cotech: p.cotech || "" })).sort((a, b) => a.name.localeCompare(b.name, "fr")), [profiles]);
   // v555 : porteurs choisis parmi les managers du CoTech (proposent « m » ou valident « v » dans Personnes et rôles) ; tout le monde si aucun n'est réglé
   const managers = useMemo(() => { const m = people.filter(p => p.cotech === "m" || p.cotech === "v"); return m.length ? m : people; }, [people]);
-  const [tab, setTab] = useState("sujets"), [who, setWho] = useState("me"), [dlg, setDlg] = useState(null), [q, setQ] = useState(""), [openT, setOpenT] = useState({}), [exp, setExp] = useState({}), [kf, setKf] = useState(""), [busy, setBusy] = useState("");
+  const [tab, setTab] = useState("sujets"), [who, setWho] = useState("me"), [dlg, setDlg] = useState(null), [q, setQ] = useState(""), [openT, setOpenT] = useState({}), [exp, setExp] = useState({}), [kf, setKf] = useState(""), [busy, setBusy] = useState(""), [view, setView] = useState("seance");
   const dnd = usePointerDnD();
   const t0 = today(), D = doc || {};
   const topics = topicsOf(D), acts = actionsOf(D), sess = sessionsOf(D), nx = nextSession(D, t0), sessOf = id => sess.find(x => x.id === id);
   const listed = topics.filter(t => t.status !== "avalider" && (!q || (t.t + " " + (t.ref || "") + " " + (t.question || "") + " " + (t.desc || "")).toLowerCase().includes(q.toLowerCase())));
-  const fcT = useColFilters(listed, { ref: t => t.ref, type: t => t.type, gamme: t => t.gamme, porteur: t => t.byName, prio: t => t.prio, statut: t => (TOPIC_ST[t.status] || [t.status])[0], seance: t => sessionLabel(sessOf(t.session)) });
+  const fcT = useColFilters(listed, { ref: t => t.ref, type: t => t.type, gamme: t => t.gamme, porteur: t => t.byName, prio: t => t.prio, statut: t => (TOPIC_ST[t.status] || [t.status])[0], seance: t => sessionLabel(sessOf(t.session)) },
+    { sortBy: { sujet: t => t.t, prio: t => (t.prio ? Number(String(t.prio).slice(1)) : null), statut: t => ST_SORT.indexOf(t.status), seance: t => (sessOf(t.session) || {}).date || null, ordre: t => (t.order == null ? null : t.order), actions: t => topicActs(doc || {}, t.id, t0).open.length } }); // v595 : tri au clic (statut : renvoyés en tête)
   const mine = acts.filter(a => isOpenAct(a) && isMine(a, me)), noWho = acts.filter(a => !whosOf(a).length && isOpenAct(a));
   const baseA = (who === "me" ? mine : who === "none" ? noWho : acts).filter(a => !kf || (kf === "open" ? isOpenAct(a) : kf === "late" ? isOpenAct(a) && a.due && a.due < t0 : kf === "stale" ? actionFlags(a, t0).includes("pas à jour") : a.status === "fait"));
-  const fcA = useColFilters(baseA, { qui: a => (a.whoName ? a.whoName.split(/,\s*/) : []), statut: a => (ACT_ST[a.status] || [a.status])[0], flag: a => actionFlags(a, t0), sujet: a => { const t = topics.find(x => x.id === a.topic); return t ? t.ref || t.t : ""; }, seance: a => sessionLabel(sessOf(a.session)) });
+  const fcA = useColFilters(baseA, { qui: a => (a.whoName ? a.whoName.split(/,\s*/) : []), statut: a => (ACT_ST[a.status] || [a.status])[0], flag: a => actionFlags(a, t0), sujet: a => { const t = topics.find(x => x.id === a.topic); return t ? t.ref || t.t : ""; }, seance: a => sessionLabel(sessOf(a.session)) }, { sortBy: { id: a => a.ref, quoi: a => a.t, due: a => a.due || null, last: a => { const h = (a.hist || [])[(a.hist || []).length - 1]; return h && h.t ? h.t : null; }, statut: a => ["bloque", "afaire", "encours", "fait"].indexOf(a.status), seance: a => (sessOf(a.session) || {}).date || null } });
   if (doc === undefined) return <div style={{ padding: 24, color: T.ink500 }}>Chargement de la CoTech…</div>;
   const toVal = topics.filter(t => t.status === "avalider"), mineBad = mine.filter(a => actionFlags(a, t0).length);
   const tabs = [{ id: "sujets", label: "Sujets", badge: topics.filter(t => t.status !== "avalider").length || null }, ...(canVal ? [{ id: "valider", label: "À valider", badge: toVal.length || null, warn: toVal.length > 0 }] : []),
@@ -235,7 +237,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
   const addSession = async () => { const p = proposeSession(doc, t0); await save("sessions", { id: newId("s"), ...p }); notify("✅ Séance N°" + p.n + " ajoutée le " + fd(p.date)); };
   const delSession = async x => { if (topics.some(t => t.session === x.id)) { notify("Retirez d'abord les sujets placés sur cette séance"); return; }
     if (await remove("sessions", x.id)) notify("Séance N°" + x.n + " retirée", "info", { label: "Annuler", onClick: () => save("sessions", x) }); };
-  const decide = async (t, status) => { const ok = await save("topics", { ...withHist(t, { at: nowIso(), by, kind: "statut", status }), status, ...(status === "go" && !t.ref ? { ref: nextTopicRef(doc) } : {}) });
+  const decide = async (t, status) => { const ok = await save("topics", { ...withHist(t, { at: nowIso(), by, kind: "statut", status }), status, ...(status !== "avalider" && !t.ref ? { ref: nextTopicRef(doc) } : {}) });
     if (ok) notify(TOPIC_EMO[status] + " " + t.t + " : " + TOPIC_ST[status][0].toLowerCase(), "info", { label: "Annuler", onClick: () => save("topics", t) }); };
   // déplacer un sujet (glisser, flèches du clavier, choix de la séance) : l'ancien état de chaque sujet touché revient avec « Annuler »
   const move = async (t, sid, idx) => { const out = moveTopic(doc, t, sid, idx, by, nowIso()), prev = out.map(x => ({ ...((doc.topics || {})[x.id] || x), order: ((doc.topics || {})[x.id] || {}).order == null ? null : doc.topics[x.id].order }));
@@ -243,13 +245,16 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
     const from = t.session || "", to = sid || "";
     notify(from === to ? "Ordre de passage changé" : to && from ? "🔁 " + (t.ref || t.t) + " renvoyé au CoTech " + sessionLabel(sessOf(to)) : to ? (t.ref || t.t) + " placé sur le CoTech " + sessionLabel(sessOf(to)) : (t.ref || t.t) + " retiré de la séance", "info",
       { label: "Annuler", onClick: async () => { for (const x of prev) await save("topics", x); } }); };
+  const slideOf = async t => { try { const n = await (await pptx()).downloadTopic(doc, t.id); notify("📥 Slide téléchargée : " + n); } catch (e) { notify("PowerPoint impossible : " + e.message); } };
   const exportSession = async x => { setBusy(x.id); try { const n = await (await pptx()).downloadSession(doc, x.id); notify("📥 PowerPoint téléchargé : " + n); } catch (e) { notify("PowerPoint impossible : " + e.message); } setBusy(""); };
   const th = tableTh(), td = tableTd();
 
   // ── Sujets rangés par séance : à venir (la prochaine d'abord), à placer, puis passées (repliées)
-  const rows = fcT.rows, groups = [...sess.filter(x => x.date >= t0).map(x => ({ id: x.id, s: x, up: true })), { id: "", s: null, up: true }, ...sess.filter(x => x.date < t0).reverse().map(x => ({ id: x.id, s: x, up: false }))]
-    .map(g => ({ ...g, list: rows.filter(t => (t.session || "") === g.id).sort((a, b) => (a.order == null ? 1e9 : a.order) - (b.order == null ? 1e9 : b.order) || String(a.prio || "P9").localeCompare(String(b.prio || "P9"))) }))
+  const flat = view === "liste", canDrag = canVal && !flat && !fcT.sorted; // v595 : vue liste (toutes séances) ; glisser seulement par séance, sans tri
+  const rows = fcT.rows, groups = flat ? [{ id: "*", s: null, up: true, flat: true, list: rows }] : [...sess.filter(x => x.date >= t0).map(x => ({ id: x.id, s: x, up: true })), { id: "", s: null, up: true }, ...sess.filter(x => x.date < t0).reverse().map(x => ({ id: x.id, s: x, up: false }))]
+    .map(g => ({ ...g, list: rows.filter(t => (t.session || "") === g.id).sort((a, b) => (fcT.sorted ? 0 : (a.order == null ? 1e9 : a.order) - (b.order == null ? 1e9 : b.order) || String(a.prio || "P9").localeCompare(String(b.prio || "P9")))) }))
     .filter(g => g.list.length || (g.up && canVal && !fcT.active && !q));
+  if (flat && !rows.length) groups.length = 0;
   const isOpenG = g => (exp[g.id || "_"] != null ? exp[g.id || "_"] : g.up);
   const cols = 10, payloadOf = t => ({ kind: "topic", id: t.id });
   const dropRow = (t, gid, i) => dnd.dropProps("r:" + t.id, p => p && p.kind === "topic" && p.id !== t.id, p => { const x = topics.find(z => z.id === p.id); if (x) move(x, gid, i); });
@@ -274,9 +279,9 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
       </div></td></tr>; };
   const topicRow = (t, g, i) => { const rv = lastRenvoi(t), ra = openT[t.id] ? topicActs(doc, t.id, t0).all : null, ov = dnd.over === "r:" + t.id;
     return <React.Fragment key={t.id}><tr {...dropRow(t, g.id, i)} className="e-hov" onClick={() => setDlg({ k: "topic", id: t.id })} style={{ cursor: "pointer", boxShadow: ov ? "inset 0 2px 0 " + T.teal500 : "none" }}>
-      <td style={{ ...td, width: 30, padding: "0 2px" }}>{canVal && <button type="button" {...dnd.dragProps(payloadOf(t), { ghost: el => { const r = el.closest("tr"); return (r && r.cells[3]) || r; } })} onClick={e => e.stopPropagation()} onKeyDown={e => keyMove(e, t, g, i)}
+      <td style={{ ...td, width: 30, padding: "0 2px" }}>{canDrag && <button type="button" {...dnd.dragProps(payloadOf(t), { ghost: el => { const r = el.closest("tr"); return (r && r.cells[3]) || r; } })} onClick={e => e.stopPropagation()} onKeyDown={e => keyMove(e, t, g, i)}
         aria-label={"Déplacer " + t.t + " (glisser, ou flèches haut et bas)"} title="Glisser pour changer l'ordre ou la séance" style={{ border: "none", background: "transparent", color: T.ink500, cursor: "grab", minWidth: 24, minHeight: 32, padding: 0, font: "inherit", fontSize: 14, position: "relative" }}>⋮⋮</button>}</td>
-      <td style={{ ...td, fontVariantNumeric: "tabular-nums", color: T.ink500, width: 28 }}>{g.id ? i + 1 : ""}</td>
+      <td style={{ ...td, fontVariantNumeric: "tabular-nums", color: T.ink500, width: 28 }}>{g.flat ? sessionLabel(sessOf(t.session)) : g.id ? (t.order == null ? i + 1 : t.order + 1) : ""}</td>
       <td style={{ ...td, fontFamily: T.fontMono, fontSize: FZ.xs }}>{t.ref || "—"}</td>
       <td style={{ ...td, whiteSpace: "normal", minWidth: 260 }}><button type="button" onClick={e => { e.stopPropagation(); setDlg({ k: "topic", id: t.id }); }} style={{ ...linkBtn(), color: T.ink900, fontSize: FZ.sm, fontWeight: 600, textAlign: "left" }}>{t.t}</button>
         {rv && <Pill tone="warn" style={{ marginLeft: 6 }}>🔁 renvoyé du {sessOf(rv.from) ? "N°" + sessOf(rv.from).n : "CoTech"}</Pill>}
@@ -306,12 +311,13 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
       <div className="e-tb" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
         <input type="search" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un sujet" placeholder="Chercher un sujet" style={{ ...inp(), width: 240 }} />
         <FilterChips fc={fcT} labels={{ ref: "N°", type: "Type", gamme: "Gamme", porteur: "Porteur", prio: "Priorité", statut: "Statut", seance: "Séance" }} />
-        {canVal && <span style={{ fontSize: FZ.xs, color: T.ink500, marginLeft: "auto" }}>⋮⋮ glisser : ordre de passage, ou vers une autre séance (renvoi gardé dans l'historique)</span>}</div>
+        <span style={{ marginLeft: "auto" }} /><Segmented label="Affichage des sujets" value={view} onChange={setView} options={[["seance", "Par séance"], ["liste", "Liste"]]} /></div>
+      <p style={{ margin: 0, fontSize: FZ.xs, color: T.ink500 }}>Un clic sur le nom d'une colonne trie (Statut : renvoyés en tête).{canVal ? (canDrag ? " ⋮⋮ glisser : ordre de passage, ou vers une autre séance (renvoi gardé dans l'historique)." : " Glisser-déposer : vue par séance, sans tri.") : ""}{fcT.sorted ? <> <button type="button" onClick={() => fcT.setSort(fcT.sort.col)} style={{ ...linkBtn(), position: "relative" }}>{fcT.sort.dir === "asc" ? "Inverser le tri" : "Revenir à l'ordre de passage"}</button></> : null}</p>
       {groups.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>
-        <th style={th}><span className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Déplacer</span></th><th style={th}>Ordre</th>
-        <FilterTh label="N°" col="ref" fc={fcT} /><th style={th}>Sujet</th><FilterTh label="Type" col="type" fc={fcT} /><FilterTh label="Gamme" col="gamme" fc={fcT} /><FilterTh label="Porteur" col="porteur" fc={fcT} />
-        <FilterTh label="Priorité" col="prio" fc={fcT} /><FilterTh label="Statut" col="statut" fc={fcT} /><th style={th}>Actions</th></tr></thead>
-        {groups.map(g => <tbody key={g.id || "_"}>{groupHead(g)}{isOpenG(g) && (g.list.length ? g.list.map((t, i) => topicRow(t, g, i))
+        <th style={th}><span className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Déplacer</span></th>{flat ? <FilterTh label="Séance" col="seance" fc={fcT} /> : <FilterTh label="Ordre" col="ordre" fc={fcT} nofilter />}
+        <FilterTh label="N°" col="ref" fc={fcT} /><FilterTh label="Sujet" col="sujet" fc={fcT} nofilter /><FilterTh label="Type" col="type" fc={fcT} /><FilterTh label="Gamme" col="gamme" fc={fcT} /><FilterTh label="Porteur" col="porteur" fc={fcT} />
+        <FilterTh label="Priorité" col="prio" fc={fcT} /><FilterTh label="Statut" col="statut" fc={fcT} /><FilterTh label="Actions" col="actions" fc={fcT} nofilter /></tr></thead>
+        {groups.map(g => <tbody key={g.id || "_"}>{!g.flat && groupHead(g)}{(g.flat || isOpenG(g)) && (g.list.length ? g.list.map((t, i) => topicRow(t, g, i))
           : <tr><td colSpan={cols} style={{ ...td, color: T.ink500 }}>📭 Ordre du jour vide{canVal ? " : glissez un sujet ici" : ""}</td></tr>)}</tbody>)}
       </table></div>
         : <p style={{ color: T.ink500, fontSize: FZ.sm }}>📭 Aucun sujet{fcT.active || q ? " avec ces filtres" : " validé pour l'instant"}{canProp && !fcT.active && !q ? " : « Proposer un sujet » en haut à droite" : ""}</p>}</>}
@@ -322,7 +328,8 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
         {t.question && <div style={{ fontSize: FZ.xs, color: T.teal600, fontWeight: 600, marginTop: 2 }}>{t.question}</div>}<div style={{ fontSize: FZ.xs, color: T.ink700, marginTop: 2 }}>{t.desc}</div></div>
       <select aria-label={"Priorité de " + t.t} value={t.prio || ""} onChange={e => save("topics", { ...t, prio: e.target.value })} style={inp()}><option value="">priorité</option>{PRIOS.map(x => <option key={x}>{x}</option>)}</select>
       <select aria-label={"Séance de " + t.t} value={t.session || ""} onChange={e => move(t, e.target.value, null)} style={inp()}><option value="">séance à placer</option>{sess.filter(x => x.date >= t0).map(x => <option key={x.id} value={x.id}>{sessionLabel(x)}</option>)}</select>
-      <div style={{ display: "flex", gap: 6 }}><button type="button" onClick={() => decide(t, "go")} disabled={!t.prio} title={t.prio ? undefined : "Fixez d'abord la priorité"} style={btn("pri", "sm")}>Valider</button>
+      <div style={{ display: "flex", gap: 6 }}><button type="button" onClick={() => decide(t, "apresenter")} disabled={!t.prio} title={t.prio ? "Accepté à l'ordre du jour : la décision (GO, NO GO, renvoyé) se prend en séance" : "Fixez d'abord la priorité"} style={btn("pri", "sm")}>Valider</button>
+        <button type="button" onClick={() => slideOf(t)} title="La slide du sujet, pour préparer la décision" style={btn("sec", "sm")}>Slide</button>
         <button type="button" onClick={() => decide(t, "renvoye")} style={btn("sec", "sm")}>Renvoyer</button><button type="button" onClick={() => decide(t, "refuse")} style={btn("sec", "sm")}>Refuser</button></div>
     </div>)}</div> : <p style={{ color: T.ink500, fontSize: FZ.sm }}>🎉 Aucun sujet à valider</p>)}
 
@@ -350,8 +357,8 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
       <p style={{ margin: 0, fontSize: FZ.xs, color: T.ink500 }}>En retard = ouverte et échéance passée ; pas à jour = ouverte, sans commentaire ni changement depuis 10 jours ; faites ce mois-ci = passées à « Fait » ce mois. Un clic sur un chiffre filtre le tableau.</p>
       <FilterChips fc={fcA} labels={{ qui: "Qui", statut: "Statut", flag: "À surveiller", sujet: "Sujet", seance: "Séance" }} />
       {fcA.rows.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>
-        <th style={th}>ID</th><th style={th}>Quoi</th><FilterTh label="Sujet" col="sujet" fc={fcA} /><FilterTh label="Qui" col="qui" fc={fcA} /><th style={th}>Échéance</th>
-        <FilterTh label="Statut" col="statut" fc={fcA} /><FilterTh label="À surveiller" col="flag" fc={fcA} /><FilterTh label="Séance" col="seance" fc={fcA} /><th style={th}>Dernier mot</th></tr></thead>
+        <FilterTh label="ID" col="id" fc={fcA} nofilter /><FilterTh label="Quoi" col="quoi" fc={fcA} nofilter /><FilterTh label="Sujet" col="sujet" fc={fcA} /><FilterTh label="Qui" col="qui" fc={fcA} /><FilterTh label="Échéance" col="due" fc={fcA} nofilter />
+        <FilterTh label="Statut" col="statut" fc={fcA} /><FilterTh label="À surveiller" col="flag" fc={fcA} /><FilterTh label="Séance" col="seance" fc={fcA} /><FilterTh label="Dernier mot" col="last" fc={fcA} nofilter /></tr></thead>
         <tbody>{fcA.rows.map(a => { const t = topics.find(x => x.id === a.topic), fl = actionFlags(a, t0), last = (a.hist || [])[(a.hist || []).length - 1];
           return <tr key={a.id} className="e-hov" onClick={() => setDlg({ k: "act", id: a.id })} style={{ cursor: "pointer" }}>
             <td style={{ ...td, fontFamily: T.fontMono, fontSize: FZ.xs }}>{a.ref}</td>

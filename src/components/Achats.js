@@ -16,20 +16,33 @@ import { PageHead, NavIcon } from "./SharedUI";
 // tableau (valeurs de la colonne ouverte, cases à cocher, puis filtres actifs). fc.rows = lignes filtrées ; une valeur liste compte pour chacune.
 const CF_EMPTY = "—";
 const cfVals = (g, r) => { const v = g(r), L = (Array.isArray(v) ? v : [v]).map(x => (x == null || x === "" ? CF_EMPTY : String(x))); return L.length ? L : [CF_EMPTY]; };
-function useColF(rows, getters) {
-  const [f, setF] = useState({}), [open, setOpen] = useState(null), [q, setQ] = useState("");
+function useColF(rows, getters, sortBy) {
+  const [f, setF] = useState({}), [open, setOpen] = useState(null), [q, setQ] = useState(""), [sort, setSortS] = useState({ col: null, dir: null });
   const keep = (r, skip) => Object.keys(f).every(k => k === skip || !getters[k] || cfVals(getters[k], r).some(v => f[k].includes(v)));
   const options = col => { const g = getters[col], n = new Map(); if (!g) return [];
     rows.filter(r => keep(r, col)).forEach(r => cfVals(g, r).forEach(v => n.set(v, (n.get(v) || 0) + 1))); (f[col] || []).forEach(v => { if (!n.has(v)) n.set(v, 0); });
     return [...n.entries()].sort((a, b) => (a[0] === CF_EMPTY) - (b[0] === CF_EMPTY) || a[0].localeCompare(b[0], "fr", { numeric: true })); };
   const setCol = (col, vals) => setF(o => { const x = { ...o }; if (vals && vals.length) x[col] = vals; else delete x[col]; return x; });
-  return { rows: rows.filter(r => keep(r)), f, options, setCol, clear: () => setF({}), active: Object.keys(f).length, open, setOpen: c => { setOpen(c); setQ(""); }, q, setQ };
+  // v595 (demandé : « on doit pouvoir trier en cliquant sur le nom de la colonne ») : tri au clic — croissant, décroissant, ordre d'origine ; vides en bas
+  const keyOf = col => { const g = (sortBy && sortBy[col]) || getters[col]; return g ? r => { const v = g(r); return Array.isArray(v) ? v.join(", ") : v; } : null; };
+  const kf = sort.col && sort.dir ? keyOf(sort.col) : null, emptyV = v => v == null || v === "";
+  const cmp = (a, b) => (emptyV(a) || emptyV(b) ? emptyV(a) - emptyV(b) : typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), "fr", { numeric: true, sensitivity: "base" }));
+  const filt = rows.filter(r => keep(r)), out = kf ? filt.map((r, i) => [r, kf(r), i]).sort((a, b) => { const c = cmp(a[1], b[1]); return (emptyV(a[1]) || emptyV(b[1]) ? c : sort.dir === "desc" ? -c : c) || a[2] - b[2]; }).map(x => x[0]) : filt;
+  const setSort = col => setSortS(s => (s.col !== col ? { col, dir: "asc" } : s.dir === "asc" ? { col, dir: "desc" } : { col: null, dir: null }));
+  return { rows: out, f, options, setCol, clear: () => setF({}), active: Object.keys(f).length, open, setOpen: c => { setOpen(c); setQ(""); }, q, setQ, sort, setSort, canSort: col => !!keyOf(col) };
 }
-function FTh({ label, col, fc, style }) {
+// bouton ⏷ d'une colonne (dans un en-tête : FTh ; ailleurs, avec son libellé : FBtn)
+function FBtn({ label, col, fc, bare }) {
   const n = (fc.f[col] || []).length, on = fc.open === col;
-  return <th style={style}><span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{label}
-    <button type="button" onClick={() => fc.setOpen(on ? null : col)} aria-expanded={on} aria-label={"Filtrer la colonne " + label + (n ? " (" + n + " choisi" + (n > 1 ? "s" : "") + ")" : "")} title={"Filtrer : " + label}
-      style={{ border: "none", borderRadius: 6, minWidth: 24, minHeight: 24, padding: "0 4px", cursor: "pointer", font: "inherit", fontSize: 12, background: n || on ? T.teal100 : "transparent", color: n || on ? T.teal600 : T.ink500, position: "relative" }}>⏷{n ? " " + n : ""}</button></span></th>;
+  return <button type="button" onClick={() => fc.setOpen(on ? null : col)} aria-expanded={on} aria-label={"Filtrer la colonne " + label + (n ? " (" + n + " choisi" + (n > 1 ? "s" : "") + ")" : "")} title={"Filtrer : " + label}
+    style={{ border: "none", borderRadius: 6, minWidth: 24, minHeight: 24, padding: "0 4px", cursor: "pointer", font: "inherit", fontSize: 12, background: n || on ? T.teal100 : "transparent", color: n || on ? T.teal600 : T.ink500, position: "relative" }}>{bare ? "" : label + " "}⏷{n ? " " + n : ""}</button>;
+}
+function FTh({ label, col, fc, style, nofilter }) {
+  const on = fc.canSort(col) && fc.sort.col === col && fc.sort.dir;
+  return <th style={style} aria-sort={fc.canSort(col) ? (on ? (fc.sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined}><span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+    {fc.canSort(col) ? <button type="button" onClick={() => fc.setSort(col)} title={"Trier par « " + label + " » (encore un clic : l'autre sens)"} style={{ border: "none", background: "transparent", padding: 0, font: "inherit", color: on ? T.ink900 : "inherit", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, minHeight: 24, position: "relative" }}>
+      {label}<span aria-hidden="true" style={{ fontSize: 12, opacity: on ? 1 : 0.45 }}>{on ? (fc.sort.dir === "asc" ? "↑" : "↓") : "↕"}</span></button> : label}
+    {!nofilter && <FBtn label={label} col={col} fc={fc} bare />}</span></th>;
 }
 function FBar({ fc, labels }) {
   if (!fc.active && !fc.open) return null;
@@ -52,7 +65,7 @@ function FBar({ fc, labels }) {
 }
 // le même filtre sans crochet dans le code appelant (tableau rendu dans une fonction ou une condition) :
 //   <WithColF rows={lignes} getters={{ … }}>{fc => <>…<FBar fc={fc} labels={…} /><table>… fc.rows …</table></>}</WithColF>
-function WithColF({ rows, getters, children }) { const fc = useColF(rows, getters); return children(fc); }
+function WithColF({ rows, getters, sortBy, children }) { const fc = useColF(rows, getters, sortBy); return children(fc); }
 
 
 /* ---------- Modèle de données ----------
@@ -1707,8 +1720,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 6 }}>
             <span style={{ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 600, color: T.ink900 }}>{s}</span>
             <span style={{ fontSize: FZF.sm, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{L.length} ligne(s)</span></div>
-          <WithColF rows={L} getters={{ machine: l => l.fiche.machine, four: l => (l.four ? l.four.nom : ""), statut: l => l.st.l }}>{fc => <><FBar fc={fc} labels={{machine: "Machine", four: "Fournisseur", statut: "Statut appro"}} /><div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
-            <thead><tr><FTh label="Machine" col="machine" fc={fc} style={th()} /><th style={th()}>Réf Enogia</th><th style={th()}>Désignation</th><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th(true)}>Qté</th><th style={th()}>Cde au plus tard</th><th style={th()}>Liv. cible</th><th style={th()}>PO</th><th style={th()}>Liv. prévue</th><FTh label="Statut appro" col="statut" fc={fc} style={th()} /></tr></thead>
+          <WithColF rows={L} sortBy={{ ref: l => l.refEff, cde: l => l.st.auPlusTard, cible: l => l.st.cible, prevue: l => l.st.prevue }} getters={{ machine: l => l.fiche.machine, four: l => (l.four ? l.four.nom : ""), statut: l => l.st.l }}>{fc => <><FBar fc={fc} labels={{machine: "Machine", four: "Fournisseur", statut: "Statut appro"}} /><div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+            <thead><tr><FTh label="Machine" col="machine" fc={fc} style={th()} /><FTh label="Réf Enogia" col="ref" fc={fc} style={th()} nofilter /><th style={th()}>Désignation</th><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th(true)}>Qté</th><FTh label="Cde au plus tard" col="cde" fc={fc} style={th()} nofilter /><FTh label="Liv. cible" col="cible" fc={fc} style={th()} nofilter /><th style={th()}>PO</th><FTh label="Liv. prévue" col="prevue" fc={fc} style={th()} nofilter /><FTh label="Statut appro" col="statut" fc={fc} style={th()} /></tr></thead>
             <tbody>{fc.rows.map(l => { const s2 = l.st, go = canEdit ? () => { setFicheSel(l.fiche.id); setTab("projets"); openLine(l, l.fiche, l.parent); } : undefined; return (
               <tr key={l.id} onClick={go} style={{ cursor: go ? "pointer" : "default", height: 36 }}>
                 <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, whiteSpace: "nowrap" }}>{l.fiche.machine}</td>
@@ -1770,9 +1783,9 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
               <span>Couleur de la barre : rouge = arrivée après la date attendue, ambre = à organiser sous 7 j, vert = planifié, gris = à venir ou livré.</span>
             </div>
             <TransportCalendrier items={list} tIso={tIso} echelle={trEch} onOpen={openTransport} /></>
-          : <WithColF rows={list} getters={{ machine: t => t.machine, four: t => t.l.four.nom, statut: t => TR_LABEL[t.statut] }}>{fc => <><FBar fc={fc} labels={{machine: "Machine", four: "Fournisseur", statut: "Statut transport"}} /><div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
-            <thead><tr><FTh label="Machine" col="machine" fc={fc} style={th()} /><th style={th()}>Composant</th><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th()}>PO</th><th style={th()}>Pick-up possible</th><th style={th(true)}>LT transp.</th>
-              <th style={th()}>Arrivée au plus tôt</th><th style={th()}>Pick-up au plus tard</th><th style={th()}>Livraison attendue</th><FTh label="Statut transport" col="statut" fc={fc} style={th()} /><th style={th()}>Livraison prévue</th><th style={th()}><span style={SR}>Actions</span></th></tr></thead>
+          : <WithColF rows={list} sortBy={{ dispo: t => t.dispo, tot: t => t.auPlusTot, pu: t => t.puMax, att: t => t.attendue }} getters={{ machine: t => t.machine, four: t => t.l.four.nom, statut: t => TR_LABEL[t.statut] }}>{fc => <><FBar fc={fc} labels={{machine: "Machine", four: "Fournisseur", statut: "Statut transport"}} /><div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+            <thead><tr><FTh label="Machine" col="machine" fc={fc} style={th()} /><th style={th()}>Composant</th><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th()}>PO</th><FTh label="Pick-up possible" col="dispo" fc={fc} style={th()} nofilter /><th style={th(true)}>LT transp.</th>
+              <FTh label="Arrivée au plus tôt" col="tot" fc={fc} style={th()} nofilter /><FTh label="Pick-up au plus tard" col="pu" fc={fc} style={th()} nofilter /><FTh label="Livraison attendue" col="att" fc={fc} style={th()} nofilter /><FTh label="Statut transport" col="statut" fc={fc} style={th()} /><th style={th()}>Livraison prévue</th><th style={th()}><span style={SR}>Actions</span></th></tr></thead>
             <tbody>{fc.rows.map(t => { const l = t.l, tone = TONE()[t.k] || TONE().todo, late = t.k === "late"; return (
               <tr key={t.id} style={{ height: 36 }}>
                 <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, whiteSpace: "nowrap" }}>{t.machine}</td>
@@ -1818,8 +1831,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <option value="">Tous les projets</option>{projPo.map(x => <option key={x} value={x}>{x}</option>)}</select>
           <span style={{ fontSize: FZF.sm, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{list.length ? shown.length + " ligne(s) affichée(s) sur " + list.length : ""}</span>
         </div>
-        <WithColF rows={list} getters={{ four: p => fourOfPo(p).nom, statut: p => (p.annule ? "Annulée dans Odoo" : ST_LABEL[p.statut]), projet: p => projetsOfPo(p), source: p => (p.source === "odoo" ? "Odoo" : "Saisie") }}>{fc => <><FBar fc={fc} labels={{four: "Fournisseur", statut: "Statut PO", projet: "Projet", source: "Source"}} /><div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
-          <thead><tr><th style={th()}>N° PO</th><th style={th()}>Ligne</th><th style={th()}>Référence</th><th style={th()}>Désignation</th><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th(true)}>Qté</th><th style={th()}>Commande</th><th style={th()}>Livraison</th><FTh label="Statut PO" col="statut" fc={fc} style={th()} /><FTh label="Projet" col="projet" fc={fc} style={th()} /><FTh label="Source" col="source" fc={fc} style={th()} /><th style={th(true)}>Affectée / qté</th></tr></thead>
+        <WithColF rows={list} sortBy={{ num: p => p.numero, cde: p => p.dateCommande, liv: p => p.dateLivraison }} getters={{ four: p => fourOfPo(p).nom, statut: p => (p.annule ? "Annulée dans Odoo" : ST_LABEL[p.statut]), projet: p => projetsOfPo(p), source: p => (p.source === "odoo" ? "Odoo" : "Saisie") }}>{fc => <><FBar fc={fc} labels={{four: "Fournisseur", statut: "Statut PO", projet: "Projet", source: "Source"}} /><div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+          <thead><tr><FTh label="N° PO" col="num" fc={fc} style={th()} nofilter /><th style={th()}>Ligne</th><th style={th()}>Référence</th><th style={th()}>Désignation</th><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th(true)}>Qté</th><FTh label="Commande" col="cde" fc={fc} style={th()} nofilter /><FTh label="Livraison" col="liv" fc={fc} style={th()} nofilter /><FTh label="Statut PO" col="statut" fc={fc} style={th()} /><FTh label="Projet" col="projet" fc={fc} style={th()} /><FTh label="Source" col="source" fc={fc} style={th()} /><th style={th(true)}>Affectée / qté</th></tr></thead>
           <tbody>{fc.rows.slice(0, poLimit).map(p => { const lateLiv = p.statut !== "livre" && p.dateLivraison && p.dateLivraison < tIso, a = affects[p.id], pq = num(p.qte), plein = poPlein(p);
             const c = (x, col) => ({ ...td(), ...x, color: plein ? T.ink500 : col || T.ink900 }); return (
             <tr key={p.id} onClick={canEdit ? () => openPo(p) : undefined} style={{ cursor: canEdit ? "pointer" : "default", height: 36, background: plein ? T.surfaceAlt : "transparent" }}>
@@ -1885,8 +1898,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <span style={{ flex: 1 }} />
           {canEdit && <button type="button" style={btn(false)} onClick={() => setImp("articles")}>Importer depuis Excel</button>}
         </div>
-        <WithColF rows={list} getters={{ type: c => (isOrc(c) ? "Machine ORC" : "Achat"), fam: c => (isOrc(c) ? c.familleOrc : ""), scope: c => (isOrc(c) ? "" : c.famille), four: c => (isOrc(c) ? "" : (S.fournisseurs[c.fournisseurId] || {}).nom), actif: c => (isActif(c) ? "Oui" : "Non") }}>{fc => <><FBar fc={fc} labels={{type: "Type", fam: "Famille ORC", scope: "Scope", four: "Fournisseur", actif: "Actif"}} /><div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
-          <thead><tr><th style={th()}>Réf Enogia</th><th style={th()}>Option</th><th style={th()}>Version</th><th style={th()}>Clé (réf + version)</th><th style={th()}>Désignation</th><FTh label="Type" col="type" fc={fc} style={th()} /><FTh label="Famille ORC" col="fam" fc={fc} style={th()} /><FTh label="Scope" col="scope" fc={fc} style={th()} /><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th(true)}>LT article</th><FTh label="Actif" col="actif" fc={fc} style={th()} /><th style={th(true)}>Nomenclature</th></tr></thead>
+        <WithColF rows={list} sortBy={{ ref: c => c.refArt, des: c => c.designation }} getters={{ type: c => (isOrc(c) ? "Machine ORC" : "Achat"), fam: c => (isOrc(c) ? c.familleOrc : ""), scope: c => (isOrc(c) ? "" : c.famille), four: c => (isOrc(c) ? "" : (S.fournisseurs[c.fournisseurId] || {}).nom), actif: c => (isActif(c) ? "Oui" : "Non") }}>{fc => <><FBar fc={fc} labels={{type: "Type", fam: "Famille ORC", scope: "Scope", four: "Fournisseur", actif: "Actif"}} /><div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+          <thead><tr><FTh label="Réf Enogia" col="ref" fc={fc} style={th()} nofilter /><th style={th()}>Option</th><th style={th()}>Version</th><th style={th()}>Clé (réf + version)</th><FTh label="Désignation" col="des" fc={fc} style={th()} nofilter /><FTh label="Type" col="type" fc={fc} style={th()} /><FTh label="Famille ORC" col="fam" fc={fc} style={th()} /><FTh label="Scope" col="scope" fc={fc} style={th()} /><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th(true)}>LT article</th><FTh label="Actif" col="actif" fc={fc} style={th()} /><th style={th(true)}>Nomenclature</th></tr></thead>
           <tbody>{fc.rows.slice(0, artLimit).map(c => { const off = !isActif(c), k = kidsOf(c).length; return (
             <tr key={c.id} onClick={canEdit ? () => openComp(c) : undefined} style={{ cursor: canEdit ? "pointer" : "default", height: 36 }}>
               <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, whiteSpace: "nowrap", color: off ? T.ink500 : T.ink900 }}>{c.refArt || "—"}</td>

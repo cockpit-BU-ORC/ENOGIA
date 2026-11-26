@@ -4,6 +4,10 @@
 //   <FilterChips fc={fc} labels={{ statut: "Statut" }} />   filtres actifs en puces (× pour retirer), « Tout effacer »
 //   fc.rows = lignes filtrées. Les valeurs proposées tiennent compte des autres filtres (on ne propose pas une valeur qui ne donnerait rien).
 // Une valeur vide s'affiche « — ». Une valeur liste (plusieurs porteurs) compte pour chacune de ses valeurs.
+// v595 (demandé : « dans tout le Cockpit on doit pouvoir trier en cliquant sur le nom de la colonne ») : le tri est dans le même crochet —
+//   useColFilters(rows, getters, { sortBy: { col: r => valeur de tri }, sort: { col, dir } })  ; fc.rows = lignes filtrées PUIS triées ;
+//   le libellé de chaque FilterTh trie (un clic : croissant, deux : décroissant, trois : ordre d'origine) ; <FilterTh nofilter … /> = tri seul.
+//   Une colonne trie avec sortBy[col] (nombres, dates AAAA-MM-JJ) ou, à défaut, avec sa valeur de filtre.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { T, FZ, btn } from "../theme";
@@ -12,8 +16,12 @@ import { tableTh, Chip, linkBtn } from "./SharedUI";
 const EMPTY = "—";
 const valsOf = (g, r) => { const v = g(r); const L = Array.isArray(v) ? v : [v]; const out = L.map(x => (x == null || x === "" ? EMPTY : String(x))); return out.length ? out : [EMPTY]; };
 
-export function useColFilters(rows, getters) {
+const cmpVal = (a, b) => { const na = a == null || a === "", nb = b == null || b === ""; if (na || nb) return na - nb;
+  return typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), "fr", { numeric: true, sensitivity: "base" }); };
+export function useColFilters(rows, getters, opts = {}) {
   const [f, setF] = useState({}); // { col: [valeurs] }
+  const [sort, setSortS] = useState(opts.sort || { col: null, dir: null });
+  const sortKey = col => { const g = (opts.sortBy && opts.sortBy[col]) || getters[col]; return g ? r => { const v = g(r); return Array.isArray(v) ? v.join(", ") : v; } : null; };
   const keep = (r, skip) => Object.entries(f).every(([k, set]) => k === skip || !set || !set.length || !getters[k] || valsOf(getters[k], r).some(v => set.includes(v)));
   const filtered = rows.filter(r => keep(r));
   const options = col => { const g = getters[col]; if (!g) return []; const n = new Map();
@@ -21,7 +29,10 @@ export function useColFilters(rows, getters) {
     (f[col] || []).forEach(v => { if (!n.has(v)) n.set(v, 0); });
     return [...n.entries()].sort((a, b) => (a[0] === EMPTY) - (b[0] === EMPTY) || a[0].localeCompare(b[0], "fr", { numeric: true })); };
   const setCol = (col, vals) => setF(o => { const n = { ...o }; if (vals && vals.length) n[col] = vals; else delete n[col]; return n; });
-  return { rows: filtered, f, options, setCol, clear: () => setF({}), active: Object.keys(f).length };
+  const key = sort.col && sort.dir ? sortKey(sort.col) : null;
+  const out = key ? filtered.map((r, i) => [r, key(r), i]).sort((a, b) => { const c = cmpVal(a[1], b[1]); const n = a[1] == null || a[1] === "" || b[1] == null || b[1] === ""; return (n ? c : sort.dir === "desc" ? -c : c) || a[2] - b[2]; }).map(x => x[0]) : filtered;
+  const setSort = col => setSortS(s => (s.col !== col ? { col, dir: "asc" } : s.dir === "asc" ? { col, dir: "desc" } : { col: null, dir: null }));
+  return { rows: out, f, options, setCol, clear: () => setF({}), active: Object.keys(f).length, sort, setSort, canSort: col => !!sortKey(col), sorted: !!key };
 }
 
 function Pop({ anchor, onClose, children, label }) {
@@ -36,7 +47,8 @@ function Pop({ anchor, onClose, children, label }) {
 }
 
 // sort / onSort / sortCol (facultatifs) : le libellé trie aussi la colonne, comme SortTh (useSort)
-export function FilterTh({ label, col, fc, num, style, children, sort, onSort, sortCol, title }) {
+export function FilterTh({ label, col, fc, num, style, children, sort: sort0, onSort: onSort0, sortCol, title, nofilter }) {
+  const own = !onSort0 && fc.canSort && fc.canSort(sortCol || col), onSort = onSort0 || (own ? fc.setSort : null), sort = onSort0 ? sort0 : own ? fc.sort : null;
   const sc = sortCol || col, sOn = onSort && sort && sort.col === sc && sort.dir;
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), bRef = useRef(null);
   const sel = fc.f[col] || [], on = sel.length > 0;
@@ -48,9 +60,9 @@ export function FilterTh({ label, col, fc, num, style, children, sort, onSort, s
       ? <button type="button" onClick={() => onSort(sc)} title={title || "Trier par « " + label + " » (encore un clic : l'autre sens)"} className="e-hov-ink" style={{ border: "none", background: "transparent", padding: 0, font: "inherit", color: sOn ? T.ink900 : "inherit", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, minHeight: 24, position: "relative" }}>
         {label}<span aria-hidden="true" style={{ fontSize: 12, opacity: sOn ? 1 : 0.45 }}>{sOn ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}</span></button>
       : label)}
-      <button ref={bRef} type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={"Filtrer la colonne " + label + (on ? " (" + sel.length + " choisi" + (sel.length > 1 ? "s" : "") + ")" : "")} title={"Filtrer : " + label}
+      {!nofilter && <button ref={bRef} type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={"Filtrer la colonne " + label + (on ? " (" + sel.length + " choisi" + (sel.length > 1 ? "s" : "") + ")" : "")} title={"Filtrer : " + label}
         className="e-hov-ink" style={{ border: "none", background: on ? T.accentSoft : "transparent", color: on ? T.accentInk : T.ink500, borderRadius: 6, minWidth: 24, minHeight: 24, padding: "0 4px", cursor: "pointer", font: "inherit", fontSize: 12, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, position: "relative" }}>
-        <span aria-hidden="true">⏷</span>{on ? <span style={{ fontVariantNumeric: "tabular-nums" }}>{sel.length}</span> : null}</button></span>
+        <span aria-hidden="true">⏷</span>{on ? <span style={{ fontVariantNumeric: "tabular-nums" }}>{sel.length}</span> : null}</button>}</span>
     {open && <Pop anchor={bRef.current} onClose={() => { setOpen(false); setQ(""); }} label={"Filtre " + label}>
       {opts.length > 6 && <input type="search" value={q} onChange={e => setQ(e.target.value)} aria-label={"Chercher une valeur de " + label} placeholder="Chercher"
         style={{ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: T.ink900, font: "inherit", fontSize: 13, padding: "5px 8px", minHeight: 32 }} />}
@@ -78,4 +90,4 @@ export function FilterChips({ fc, labels }) {
 
 // v593 : même chose sans crochet dans le composant appelant (gros composants, rendus conditionnels) :
 //   <WithColFilters rows={L} getters={{ gamme: r => r.gamme }}>{fc => <table>… fc.rows …</table>}</WithColFilters>
-export function WithColFilters({ rows, getters, children }) { const fc = useColFilters(rows, getters); return children(fc); }
+export function WithColFilters({ rows, getters, sortBy, children }) { const fc = useColFilters(rows, getters, { sortBy }); return children(fc); }

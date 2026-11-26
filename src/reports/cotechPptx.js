@@ -12,7 +12,7 @@ const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7
 const clip = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length <= n) return t; const c = t.slice(0, n - 1), sp = c.lastIndexOf(" "); return (sp > n * 0.6 ? c.slice(0, sp) : c) + "…"; };
 const dur = t => (/deep/i.test(t.type || "") ? 10 : 4);
 const bloc = t => (/deep/i.test(t.type || "") ? "Sujet de fond" : "Quick win");
-const decision = t => ({ go: "GO", refuse: "NO GO", renvoye: "RENVOYÉ", clos: "Clos" }[t.status] || "");
+const decision = t => ({ go: "GO", refuse: "NO GO", renvoye: "RENVOYÉ", clos: "Clos" }[t.status] || "À décider"); // v595 : la slide sert de support à la décision
 
 function foot(s, sess, page) {
   s.addShape("line", { x: MX, y: H - 0.42, w: W - 2 * MX, h: 0, line: { color: C.hair, width: 0.75 } });

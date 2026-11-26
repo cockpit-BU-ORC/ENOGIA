@@ -63,7 +63,7 @@ export function ChangesTable({ summary, refs, refId, setRefId, refLabel, q, onOp
   }), [summary, filter, needle]);
   // Filtre « Ajoutés ou retirés » : les PJ retirés n'ont plus de ligne dans le planning, on les ajoute à la liste pour ce filtre
   const gone = useMemo(() => filter !== "new" ? [] : (removed || []).filter(r => !needle || r.pj.toLowerCase().includes(needle) || (r.nomProjet || "").toLowerCase().includes(needle)), [removed, filter, needle]);
-  const fc = useColFilters(list, { pj: p => p.pj + (p.nomProjet ? " · " + p.nomProjet : ""), dep: p => (p.d && p.d.depart ? (p.group === 0 ? "Départ retardé" : p.group === 2 ? "Départ avancé" : "Départ modifié") : "Départ inchangé") }); // v593
+  const fc = useColFilters(list, { pj: p => p.pj + (p.nomProjet ? " · " + p.nomProjet : ""), dep: p => (p.d && p.d.depart ? (p.group === 0 ? "Départ retardé" : p.group === 2 ? "Départ avancé" : "Départ modifié") : "Départ inchangé") }, { sortBy: { pj: p => p.pj, dep: p => (p.d && p.d.depart && p.d.depart.from && p.d.depart.to ? (new Date(p.d.depart.to) - new Date(p.d.depart.from)) / 864e5 : null) } }); // v593, v595 : tri
   const copy = () => {
     const text = changesText({ refLabel, summary });
     const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };

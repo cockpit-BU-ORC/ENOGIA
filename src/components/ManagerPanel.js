@@ -534,10 +534,10 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,380px),1fr))",gap:16}}>
             <div style={{background:T.surface,borderRadius:12,padding:12,overflow:"auto",maxHeight:380}}>
               <div style={{fontSize:FZ.sm,fontWeight:600,color:T.ink900,marginBottom:8}}>Détail par PJ</div>
-              <WithColFilters rows={workloadByPJ} getters={{pj:r=>r.pj,gamme:r=>r.gamme}}>{fc=><>{/* v593 : filtres de colonne */}<FilterChips fc={fc} labels={{pj:"N° PJ",gamme:"Gamme"}}/>
+              <WithColFilters rows={workloadByPJ} getters={{pj:r=>r.pj,gamme:r=>r.gamme}} sortBy={{at:r=>r.heuresAtelier,au:r=>r.heuresAutom}}>{fc=><>{/* v593 : filtres de colonne */}<FilterChips fc={fc} labels={{pj:"N° PJ",gamme:"Gamme"}}/>
               <table style={{width:"100%",borderCollapse:"collapse",fontSize:FZ.sm}}>
                 <thead><tr style={{borderBottom:"1px solid "+T.line,position:"sticky",top:0,background:T.surface}}>
-                  <FilterTh label="N° PJ" col="pj" fc={fc}/><FilterTh label="Gamme" col="gamme" fc={fc}/>{["Atelier","Autom"].map(h=><th key={h} style={tableTh({num:true})}>{h}</th>)}
+                  <FilterTh label="N° PJ" col="pj" fc={fc}/><FilterTh label="Gamme" col="gamme" fc={fc}/><FilterTh label="Atelier" col="at" fc={fc} nofilter num/><FilterTh label="Autom" col="au" fc={fc} nofilter num/>
                 </tr></thead>
                 <tbody>{fc.rows.map(r=>(
                   <tr key={r.pj} style={{borderBottom:"1px solid "+T.surfaceAlt}}>

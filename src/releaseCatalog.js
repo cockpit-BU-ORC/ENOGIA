@@ -1828,4 +1828,8 @@ export const RELEASE_CATALOG = [
     ["Production turbines", "Filtres étape, projet, type au-dessus de chaque tableau."],
     ["Production ORC", "Filtres de colonne : à l'atelier, composants manquants, stock."],
   ] },
+  { v: "595", t: "CoTech : slide avant la décision ; tri au clic sur les colonnes", items: [
+    ["CoTech", "Validation = À présenter (décision en séance, slide support) ; bouton Slide dans À valider ; vue Liste ; tri des sujets et des actions."],
+    ["Interface", "Tri au clic sur les colonnes de tous les tableaux filtrables, y compris Achats, Production turbines et Production ORC."],
+  ] },
 ];
