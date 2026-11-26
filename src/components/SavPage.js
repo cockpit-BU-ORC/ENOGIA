@@ -17,7 +17,7 @@ import { askConfirm } from "../confirm";
 import { smooth } from "../scrollMode";
 import { TICKET_TYPES, typeOf, flowOf, PRIOS, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
   nextTicketId, nextInterId, isClosed, ticketAge, interCost, interTeam, interDays, planBars, dayLoad, workDaysFrom, mondayOf,
-  acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote } from "../savModel";
+  acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange } from "../savModel";
 import { machinesOf } from "../turbineNeeds";
 import { elementsOf } from "../passport";
 import { lazyPage } from "../chunkReload";
@@ -161,7 +161,7 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
   // v424 (demandé : « une demande de 5 jours dont les 2 derniers sont complets ne peut pas être validée : refus automatique avec l'explication ») :
   // chaque jour ouvré demandé doit avoir au moins une personne libre (ni complet, ni réservation fermée)
   const checkDem = (date, n) => demandeCheck({ inters, techs, demandes, dispo: D.dispo || {}, resa: resaOf(D), date, n, today: todayIso() });
-  const [ticketDlg, setTicketDlg] = useState(null), [interDlg, setInterDlg] = useState(null), [parcDlg, setParcDlg] = useState(null), [demDlg, setDemDlg] = useState(null), [teamDlg, setTeamDlg] = useState(false), [typesDlg, setTypesDlg] = useState(false);
+  const [ticketDlg, setTicketDlg] = useState(null), [interDlg, setInterDlg] = useState(null), [parcDlg, setParcDlg] = useState(null), [demDlg, setDemDlg] = useState(null), [chgDlg, setChgDlg] = useState(null), [teamDlg, setTeamDlg] = useState(false), [typesDlg, setTypesDlg] = useState(false);
 
   const saveTicket = async (id, t) => { const nid = id || nextTicketId(tickets); if (await api.put("tickets", nid, t)) setTicketDlg(null); return nid; };
   // v425 : la même personne ne peut pas être sur 2 interventions en même temps
@@ -206,7 +206,12 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
         else await demApi.put("items", id, { ...d, st: "ko", answeredBy: myName || "", answeredAt: new Date().toISOString(), ...(note ? { note } : {}) });
       }}
       onDelete={async (id, d) => { if (await askConfirm({ title: "Supprimer la demande de " + (d.by || "—") + " (" + d.pj + ") ?", message: "Elle disparaît pour tout le monde" + (d.st === "ok" ? ". Le ticket et l'intervention créés à l'acceptation restent." : "."), confirmLabel: "Supprimer", danger: true })) demApi.del("items", id); }}
-      onCancel={async id => { if (await askConfirm({ title: "Retirer cette demande ?", message: "Le responsable SAV ne la verra plus.", confirmLabel: "Retirer la demande" })) demApi.del("items", id); }} />}
+      onCancel={async id => { if (await askConfirm({ title: "Retirer cette demande ?", message: "Le responsable SAV ne la verra plus.", confirmLabel: "Retirer la demande" })) demApi.del("items", id); }}
+      onChangeDates={d => setChgDlg(d)}
+      onCancelChange={async d => { const { chg, ...rest } = d; if (await demApi.put("items", d.id, (({ id, ...x }) => x)({ ...rest, ...(d.chgHist ? { chgHist: d.chgHist } : {}) }))) notify("Demande de changement retirée", "ok"); }}
+      onAnswerChange={async (d, ok, note) => { const r = answerChange(d, d.iid ? inters[d.iid] : null, ok, myName, note);
+        if (r.inter && !(await api.put("inters", d.iid, r.inter))) return; const { id, ...dem } = r.dem;
+        if (await demApi.put("items", d.id, dem)) notify(ok ? "Nouvelles dates appliquées à l'intervention " + (d.iid || "") + (r.inter && inters[d.iid] && inters[d.iid].st === "Planifiée" ? " (à revalider avec le client)" : "") : "Changement de date refusé", "ok"); }} />}
     {sub === "competences" && skills && <React.Suspense fallback={<div style={{ color: T.ink500, padding: 20 }}>Chargement des compétences…</div>}><SavSkills {...skills} /></React.Suspense>}
     {sub === "dispo" && canEdit && <DispoView techs={techs} dispo={D.dispo || {}} inters={inters} resa={resaOf(D)} onResa={r => api.setField("resa", r)} onSave={d => api.setField("dispo", d)} onTeam={() => setTeamDlg(true)} />}
     {sub === "parc" && <ParcView {...{ rows, metaOf, parc: D.parc, tickets, canEdit, onOpenPj }} fournTypes={fournTypesOf(D)} onTypes={() => setTypesDlg(true)} onEdit={(pj, p) => setParcDlg({ pj, p })} />}
@@ -219,6 +224,11 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
       onDelete={async id => { if (await askConfirm({ title: "Supprimer l'intervention " + id + " ?", message: "Elle disparaît du planning et du ticket.", confirmLabel: "Supprimer", danger: true })) { await api.del("inters", id); setInterDlg(null); } }} />}
     {parcDlg && <ParcDialog {...parcDlg} canEdit={canEdit} fournTypes={fournTypesOf(D)} onClose={() => setParcDlg(null)} onSave={async (pj, p) => { if (await api.put("parc", pj, p)) setParcDlg(null); }}
       onDelete={isAdmin ? async pj => { if (await askConfirm({ title: "Supprimer " + pj + " du parc ?", message: "Les informations saisies (contrat, lieu, fournitures…) sont effacées. Une machine expédiée du planning reste dans la liste, sans ces informations.", confirmLabel: "Supprimer", danger: true })) { await api.del("parc", pj); setParcDlg(null); } } : null} />}
+    {chgDlg && <ChangeDialog d={chgDlg} inter={chgDlg.iid ? inters[chgDlg.iid] : null} check={checkDem} strict={!canEdit} onClose={() => setChgDlg(null)}
+      onSave={async v => { const d = chgDlg, { id, ...cur } = d;
+        // en attente : la demande elle-même change ; acceptée : demande de changement au responsable SAV
+        const next = d.st === "attente" ? { ...cur, date: v.date, days: v.days, ...(v.note ? { noteCdp: v.note } : {}) } : (({ id: _i, ...x }) => x)(askChange(d, v, myName));
+        if (await demApi.put("items", id, next)) { setChgDlg(null); notify(d.st === "attente" ? "Demande modifiée" : "Changement de date demandé au responsable SAV", "ok"); } }} />}
     {demDlg && <DemandeDialog init={demDlg} pjs={[...new Set([...(myPjs || []).filter(p => pjList.includes(p)), ...pjList])]} nomOf={nomOf} onClose={() => setDemDlg(null)} check={checkDem} strict={!canEdit}
       onSave={async d => { const id = "d" + Date.now().toString(36), known = pjList.includes(d.pj); if (await demApi.put("items", id, { ...d, ...(known ? {} : { newPj: true }), by: myName || "", byEmail: me || "", at: new Date().toISOString(), st: "attente" })) setDemDlg(null); }} />}
     {teamDlg && <TeamDialog techs={techs} onClose={() => setTeamDlg(false)} onSave={async L => { if (await api.setField("techs", L)) setTeamDlg(false); }} />}
@@ -514,7 +524,7 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
     </Panel>
   </div>;
 }
-function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, me, myPjs, onOpenInter, onTeam, onRequest, onAnswer, onCancel, onDelete, onMove, dispo, onDispo }) {
+function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, me, myPjs, onOpenInter, onTeam, onRequest, onAnswer, onCancel, onDelete, onMove, dispo, onDispo, onChangeDates, onCancelChange, onAnswerChange }) {
   const t0 = todayIso();
   const [z, setZ0] = useState(() => { try { const v = localStorage.getItem("enogia_sav_zoom"); return v != null && ZOOMS[+v] ? +v : 3; } catch (e) { return 3; } });
   const setZ = n => { const v = Math.max(0, Math.min(ZOOMS.length - 1, n)); setZ0(v); try { localStorage.setItem("enogia_sav_zoom", String(v)); } catch (e) { /* stockage indisponible */ } };
@@ -533,7 +543,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
   const bars = planBars(inters, techs), clash = clashSet(inters), load = dayLoad(inters, techs, days), loadOf = {}; /* v425 : conflits de personnes */ load.forEach(x => { loadOf[x.d] = x; });
   const dems = Object.entries(demandes).map(([id, d]) => ({ id, ...d })).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const isMine = d => d.byEmail && me && d.byEmail.toLowerCase() === me.toLowerCase();
-  const pend = dems.filter(d => d.st === "attente"), mine = dems.filter(isMine);
+  const pend = dems.filter(d => d.st === "attente"), mine = dems.filter(isMine), chgs = dems.filter(changeOf); // v589 : changements de date demandés
   const toPlan = Object.entries(inters).filter(([, i]) => i && i.st !== "Annulée" && (!i.a || !i.b || !i.resp || i.st === "À planifier") && !["Réalisée", "Validée", "Non validée"].includes(i.st));
   const [notes, setNotes] = useState({});
   const dnd = usePointerDnD();
@@ -641,7 +651,12 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
       {legend}
     </div>
     {canEdit ? <>
-      <Panel soft icon="comments" level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>Demandes des chefs de projet {pend.length > 0 && <Pill tone="warn">{pend.length}</Pill>}</span>}>
+      <Panel soft icon="comments" level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>Demandes des chefs de projet {pend.length + chgs.length > 0 && <Pill tone="warn">{pend.length + chgs.length}</Pill>}</span>}>
+        {chgs.map(d => { const c = changeOf(d), I = d.iid ? inters[d.iid] : null; return <div key={"c" + d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12, background: T.amber100 }}>
+          <DateChip d={c.date} tone="warn" /><PjPlate pj={d.pj} /><span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm, color: T.ink900 }}><b style={{ fontWeight: 600 }}>Changement de date demandé</b> · {d.obj || "—"}
+            <div style={{ fontSize: 12, color: T.ink700 }}>{d.iid ? d.iid + " · " : ""}{I && I.a ? "actuellement du " + fd(I.a) + " au " + fd(I.b) : "à partir du " + fdd(d.date)} → à partir du {fdd(c.date)} · {c.days} j · par {c.by || d.by || "—"}{c.note ? " · « " + c.note + " »" : ""}</div></span>
+          <input value={notes["c" + d.id] || ""} onChange={e => setNotes(n => ({ ...n, ["c" + d.id]: e.target.value }))} placeholder="Réponse (facultative)" aria-label={"Réponse au changement de date " + d.pj} style={{ ...inp(), width: 200 }} />
+          <Btn size="sm" onClick={() => onAnswerChange(d, false, notes["c" + d.id])}>Refuser</Btn><Btn v="pri" size="sm" onClick={() => onAnswerChange(d, true, notes["c" + d.id])}>Accepter les nouvelles dates</Btn></div>; })}
         {dems.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucune demande pour l'instant</div> : dems.slice(0, 12).map(d => <div key={d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12 }}>
           <DateChip d={d.date} tone={d.st === "attente" ? "warn" : ""} /><PjPlate pj={d.pj} />{d.newPj && <Pill tone="warn">nouveau PJ</Pill>}<span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm, color: T.ink900 }}>{d.obj || "—"}<div style={{ fontSize: 12, color: T.ink500 }}>{nomOf(d.pj)} · demandé par {d.by || "—"} · à partir du {fdd(d.date)} · {d.days || 1} j</div></span>
           {d.st === "attente" ? <>
@@ -660,10 +675,38 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
       {mine.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Vous n'avez pas encore fait de demande. Cliquez sur « + » dans la ligne Demandes du planning.</div> : mine.map(d => <div key={d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12 }}>
         <DateChip d={d.date} tone={d.st === "ok" ? "ok" : d.st === "ko" ? "bad" : "warn"} /><PjPlate pj={d.pj} />{d.newPj && <Pill tone="warn">nouveau PJ</Pill>}<span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm }}>{d.obj || "—"}<div style={{ fontSize: 12, color: T.ink500 }}>à partir du {fdd(d.date)} · {d.days || 1} j{d.note ? " · « " + d.note + " »" : ""}</div></span>
         <Pill tone={d.st === "ok" ? "ok" : d.st === "ko" ? "bad" : "warn"}>{DEM_STATUS[d.st] || d.st}</Pill>
+        {/* v589 : après acceptation, l'intervention telle qu'elle est planifiée, et la demande de changement de date */}
+        {d.st === "ok" && <MyInter d={d} I={d.iid ? inters[d.iid] : null} />}
+        {changeOf(d) ? <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><Pill tone="warn">nouvelle date demandée : {fdd(changeOf(d).date)} · {changeOf(d).days} j</Pill><Btn size="sm" onClick={() => onCancelChange(d)}>Annuler ce changement</Btn></span>
+          : d.st !== "ko" && <Btn size="sm" onClick={() => onChangeDates(d)}>{d.st === "attente" ? "Modifier les dates" : "Demander une autre date"}</Btn>}
+        {d.chg && d.chg.st !== "attente" && <span style={{ flexBasis: "100%", fontSize: 12, color: d.chg.st === "ok" ? T.emerald600 : T.red600 }}>Dernier changement de date {d.chg.st === "ok" ? "accepté" : "refusé"}{d.chg.answeredBy ? " par " + d.chg.answeredBy : ""}{d.chg.answer ? " · « " + d.chg.answer + " »" : ""}</span>}
         {d.st === "attente" && <Btn size="sm" onClick={() => onCancel(d.id)}>Retirer</Btn>}</div>)}
       {!(myPjs && myPjs.length) && <div style={{ fontSize: 12, color: T.ink500 }}>Aucun PJ ne vous est associé : la demande proposera tous les PJ</div>}
     </Panel>}
   </div>;
+}
+// v589 : l'intervention créée par une demande acceptée, vue par le chef de projet (dates actuelles, état, technicien)
+function MyInter({ d, I }) {
+  if (!I) return <span style={{ fontSize: 12, color: T.ink500 }}>{d.iid ? "intervention " + d.iid + " supprimée" : ""}</span>;
+  return <span style={{ fontSize: 12, color: T.ink700, display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><span style={{ fontFamily: T.fontMono, fontWeight: 600 }}>{d.iid}</span>
+    {I.a ? "du " + fd(I.a) + " au " + fd(I.b) : "dates à fixer"} · {I.st === "Planifiée" ? "dates validées avec le client" : I.st || "à planifier"}{I.resp ? " · " + I.resp : ""}</span>;
+}
+// v589 : modifier les dates d'une demande en attente, ou demander une autre date pour une demande acceptée
+function ChangeDialog({ d, inter, check, strict, onClose, onSave }) {
+  const [date, setDate] = useState(d.date || ""), [days, setDays] = useState(d.days || 1), [note, setNote] = useState(""), ok = d.st === "ok";
+  const c = date ? check(date, Math.max(1, +days || 1)) : null, blocked = strict && c && (c.full.length > 0 || c.lock.length > 0);
+  return <Modal title={(ok ? "Demander une autre date · " : "Modifier la demande · ") + d.pj} onClose={onClose} width={520}>
+    <div style={{ fontSize: FZ.sm, color: T.ink700 }}>{d.obj || "—"}{ok && inter && inter.a ? <div style={{ fontSize: 12, color: T.ink500 }}>Intervention {d.iid} actuellement du {fd(inter.a)} au {fd(inter.b)}{inter.st === "Planifiée" ? ", dates validées avec le client" : ""}</div> : null}</div>
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+      <Field l="À partir du"><input type="date" value={date} onChange={e => setDate(e.target.value)} style={inp()} /></Field>
+      <Field l="Nombre de jours ouvrés"><input type="number" min="1" max="30" value={days} onChange={e => setDays(e.target.value)} style={inp()} /></Field>
+      <Field l={ok ? "Pourquoi (pour le responsable SAV)" : "Commentaire (facultatif)"} span><textarea value={note} onChange={e => setNote(e.target.value)} rows={2} maxLength={300} style={{ ...inp(), padding: 8, resize: "vertical" }} /></Field></div>
+    {blocked && <div role="alert" style={{ fontSize: 13, color: T.red600, background: T.red100, borderRadius: 8, padding: "8px 10px" }}><b style={{ fontWeight: 600 }}>Pas de ressource disponible sur ces dates</b> : choisissez d'autres jours</div>}
+    {ok && <div style={{ fontSize: 12, color: T.ink500 }}>Le responsable SAV accepte ou refuse ; s'il accepte, l'intervention prend ces dates{inter && inter.st === "Planifiée" ? " et repasse « à planifier » (à revalider avec le client)" : ""}</div>}
+    <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><Btn size="sm" onClick={onClose}>Annuler</Btn>
+      <Btn v="pri" size="sm" disabled={!date || blocked || (ok && !note.trim()) || (date === d.date && +days === +(d.days || 1))} title={!date ? "Choisissez une date" : blocked ? "Pas de ressource disponible" : ok && !note.trim() ? "Indiquez pourquoi la date change" : date === d.date && +days === +(d.days || 1) ? "Les dates n'ont pas changé" : undefined}
+        onClick={() => onSave({ date, days: Math.max(1, +days || 1), note })}>{ok ? "Envoyer la demande" : "Enregistrer"}</Btn></div>
+  </Modal>;
 }
 function DemandeDialog({ init, pjs, nomOf, onClose, onSave, check, strict }) {
   const [d, setD] = useState(init); const set = (k, v) => setD(x => ({ ...x, [k]: v }));

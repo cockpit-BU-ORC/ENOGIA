@@ -64,6 +64,17 @@ export function dayLoad(inters, techs, days) {
 // Demandes des chefs de projet : un ou plusieurs jours à partir d'un jour libre
 export const DEM_STATUS = { attente: "En attente du responsable SAV", ok: "Acceptée", ko: "Refusée" };
 export function demandeDays(dem) { return workDaysFrom(dem.date, Math.max(1, Number(dem.days) || 1)); }
+// v589 (demandé : « quand un CdP a fait une demande de MES, il doit toujours la retrouver et pouvoir demander une mise à jour de date même après
+// validation du chef ») : demande acceptée → d.chg = { date, days, note, by, at, st: "attente" } ; le responsable SAV accepte (l'intervention
+// prend les nouvelles dates et repasse « À planifier » si elle était validée avec le client) ou refuse (st « ko », réponse gardée).
+export const changeOf = d => (d && d.chg && d.chg.st === "attente" ? d.chg : null);
+export function askChange(d, { date, days, note }, by) { return { ...d, chg: { date, days: Math.max(1, Number(days) || 1), note: String(note || "").trim(), by: by || "", at: new Date().toISOString(), st: "attente" }, chgHist: [...(d.chgHist || []), ...(d.chg && d.chg.st !== "attente" ? [d.chg] : [])] }; }
+export function answerChange(d, inter, ok, by, note) {
+  const c = d.chg, at = new Date().toISOString(), done = { ...c, st: ok ? "ok" : "ko", answeredBy: by || "", answeredAt: at, ...(note ? { answer: note } : {}) };
+  if (!ok) return { dem: { ...d, chg: done } };
+  const L = demandeDays(c), next = inter ? { ...inter, a: L[0], b: L[L.length - 1], ...(inter.st === "Planifiée" ? { st: "À planifier" } : {}) } : null;
+  return { dem: { ...d, date: c.date, days: c.days, chg: done }, inter: next };
+}
 // Acceptation : l'intervention créée (à affecter à un technicien) et le ticket qui la porte
 export function acceptDemande(dem, doc, today = new Date()) {
   const tickets = (doc && doc.tickets) || {}, inters = (doc && doc.inters) || {};

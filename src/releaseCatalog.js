@@ -1808,4 +1808,7 @@ export const RELEASE_CATALOG = [
   { v: "588", t: "Livrables produit : date de demande choisie et livrables à demander", items: [
     ["Livrables produit", "Date de demande choisie et corrigeable, livrables notés « à demander » (onglet dédié, deadline facultative jusqu'à la demande)."],
   ] },
+  { v: "589", t: "SAV / MES : congés modifiables et changement de date d'une demande acceptée", items: [
+    ["SAV / MES", "Correction : congés et jours non dispo retirés pour de bon ; demandes des CdP : intervention et dates réelles visibles, modification d'une demande en attente, demande d'une autre date après acceptation (acceptée ou refusée par le responsable SAV)."],
+  ] },
 ];

@@ -5144,3 +5144,18 @@ Demandé : « que la date de demande ne soit pas automatique… pour ajouter ceu
 - Test `src/livrablesAsk.test.js`.
 - Vérifié dans la galerie : livrable noté à demander (onglet « À demander · 1 »), puis passé « Demandé le 26/11/2026 » avec deadline exigée à ce moment.
 - Fichiers : src/livrables.js, src/components/LivrablesProduit.js, src/demo/demoPages.js, src/livrablesAsk.test.js.
+
+## V589 — SAV / MES : congés modifiables et changement de date d'une demande acceptée
+
+Demandé : « BUG : le responsable SAV ne peut pas changer les congés sur la dispo des équipes » ; « quand un CdP a fait une demande de MES, il doit toujours la retrouver et pouvoir faire une demande de mise à jour de date même après validation du chef ».
+
+- **Bug des congés** (`src/useAppData.js`, `setField` des documents SAV) : l'écriture fusionnait le champ avec l'existant (`setDoc` merge) ; un jour remis « disponible » (clé retirée de `dispo.<nom>.days`) restait en base et le congé revenait. Le champ est maintenant remplacé (`updateDoc`, création si le document n'existe pas). Concerne aussi `resa`, `techs`, `fournTypes` (remplacements voulus). Touchait tout le monde, pas seulement le responsable SAV.
+- **Demandes de MES** (`src/savModel.js` : `changeOf`, `askChange`, `answerChange` ; `src/components/SavPage.js`) :
+  - « Mes demandes » (vue chef de projet) : une demande acceptée montre son intervention (n°, dates actuelles, dates validées ou non avec le client, technicien) ; dernier changement de date accepté / refusé avec la réponse ;
+  - demande en attente : « Modifier les dates » (vérifie qu'il reste des ressources) ;
+  - demande acceptée : « Demander une autre date » (date, nombre de jours ouvrés, pourquoi — obligatoire) → `chg` en attente, « Annuler ce changement » possible ;
+  - responsable SAV : changements de date en tête de « Demandes des chefs de projet » (dates actuelles → demandées, motif), « Accepter les nouvelles dates » (l'intervention prend les dates ; si elle était « Planifiée », elle repasse « À planifier » pour revalidation client) ou « Refuser » avec réponse.
+- Galerie : SAV avec demandes et interventions en mémoire, une demande acceptée (INT-086) et un changement de date en attente (INT-084).
+- Test `src/savChange.test.js`.
+- Vérifié dans la galerie : CdP demande une autre date (affichée en attente), responsable SAV accepte (INT-084 déplacée du 27/11 au 04/12 → 08/12, « à confirmer avec le client »).
+- Fichiers : src/useAppData.js, src/savModel.js, src/components/SavPage.js, src/demo/demoData.js, src/demo/demoPages.js, src/savChange.test.js.

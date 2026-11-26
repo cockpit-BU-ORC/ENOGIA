@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (494 tests / 96 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (495 tests / 97 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -132,12 +132,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V589** : SAV / MES — **bug des congés** (`setField` remplace le champ au lieu de fusionner), **changement de date** d'une demande de MES acceptée (`askChange` / `answerChange`).
 - **V588** : Livrables produit — **date de demande choisie** (corrigeable) et livrables **« à demander »** (onglet, deadline facultative jusqu'à la demande).
 - **V587** : Production ORC — checklist en **deux colonnes** (3D à gauche) quand la vue 3D est ouverte, badge **« En cours »** du montage ouvert dans l'en-tête.
 - **V586** : retrait de l'ancienne page **Production atelier** (`ProdAtelier.js`, scripts `prodatelier-*`) ; garde-fous `prodAtelierSafe` et document `planning/prodAtelier` gardés pour Production ORC.
 - **V585** : Production ORC — **lot 6 kit** (`npm run kit:orc` / `import:orc`, `scripts/orc-kit-lib.js`) : page + fichiers en un artifact réversible, import strict par l'arbre du code, données fictives `demoData.js`.
 - **V584** : Production ORC — **lot 5c atelier 3D** (`public/orc-atelier.html` via `scripts/orc-atelier-build.js`, `Atelier.js`, `prodOrcAtelier.js`) : atelier en U en direct, checklist et photos depuis la scène, écran TV.
-- **V583** : Production ORC — **lot 5b 3D** (`view3dModel`, `Step3D`, `prodOrcViewer`, three.js 0.169.0 à la demande) : vue 3D de l'étape, pièce suivante, flèches ORC, cycle Lub, import des modèles et mémos d'origine.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

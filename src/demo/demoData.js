@@ -90,11 +90,15 @@ export const DEMO_SAV = {
   },
   inters: {
     "INT-084": { tk: "TC-26-41", pj: "PJ906", obj: "Diagnostic vibrations et équilibrage turbine", type: "Maintenance curative", resp: "Lou Martin", who: ["Ezra Klein"], a: dd(1), b: dd(3), st: "Planifiée", prep: ["Planning d'intervention", "Ordre de mission"], clo: [], costs: { heberg: 300, repas: 180 } },
+    "INT-086": { tk: "TC-26-44", pj: "PJ902", obj: "Mise en service avec le client", type: "Mise en service", resp: "Sam Petit", who: [], a: dd(10), b: dd(12), st: "Planifiée", prep: [], clo: [], costs: {} },
     "INT-085": { tk: "TC-26-42", pj: "PJ903-2", obj: "Pré-commissioning et essais à froid", type: "Préliminaire à la MES", resp: "", who: [], st: "À planifier", prep: [], clo: [], costs: {} },
   },
   parc: { PJ214: { nom: "Ancien site biomasse", pays: "Allemagne", gamme: "20LTV2", contrat: "Premium", contratNo: "MP214-001", contratStatut: "En cours", mes: "2022-10-20", application: "Biomasse", preventive: dd(60) } },
 };
-export const DEMO_SAV_DEM = { items: { d1: { pj: "PJ901", obj: "Réglage de la régulation avec le client", date: dd(7), days: 2, by: "Camille Durand", byEmail: "camille.durand@exemple.fr", at: new Date().toISOString(), st: "attente" } } };
+export const DEMO_SAV_DEM = { items: { d1: { pj: "PJ901", obj: "Réglage de la régulation avec le client", date: dd(7), days: 2, by: "Camille Durand", byEmail: "camille.durand@exemple.fr", at: new Date().toISOString(), st: "attente" },
+  // v589 : demande acceptée (intervention INT-086 planifiée) pour essayer « Demander une autre date »
+  d2: { pj: "PJ902", obj: "Mise en service avec le client", date: dd(10), days: 3, by: "Camille Durand", byEmail: "camille.durand@exemple.fr", at: new Date().toISOString(), st: "ok", answeredBy: "Resp. SAV (démo)", tid: "TC-26-44", iid: "INT-086" },
+  d3: { pj: "PJ906", obj: "Diagnostic vibrations", date: dd(1), days: 3, by: "Sam Petit", byEmail: "sam.petit@exemple.fr", at: new Date().toISOString(), st: "ok", tid: "TC-26-41", iid: "INT-084", chg: { date: dd(8), days: 3, note: "Client indisponible cette semaine (démo)", by: "Sam Petit", at: new Date().toISOString(), st: "attente" } } } };
 
 // v369 : Cash in fictif pour la page Encaissements (factures émises, payées ou non)
 export const DEMO_CASHIN = { labels: { PJ902: "Verrerie Alpes", PJ905: "Fonderie Est", PJ909: "Papeterie du Nord", PJ901: "Chimie Rhône", PJ898: "Brasserie Loire" }, rows: [
