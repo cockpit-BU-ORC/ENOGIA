@@ -1,5 +1,6 @@
 import { PlanSwitch } from "./PlanSwitch";
 import { KpiQualite } from "./KpiQualite";
+import { WithColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { UsagePanel } from "./UsagePanel";
 import { DigestPanel } from "./DigestPanel";
 import React, { useState, useMemo, useEffect } from "react";
@@ -533,11 +534,12 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,380px),1fr))",gap:16}}>
             <div style={{background:T.surface,borderRadius:12,padding:12,overflow:"auto",maxHeight:380}}>
               <div style={{fontSize:FZ.sm,fontWeight:600,color:T.ink900,marginBottom:8}}>Détail par PJ</div>
+              <WithColFilters rows={workloadByPJ} getters={{pj:r=>r.pj,gamme:r=>r.gamme}}>{fc=><>{/* v593 : filtres de colonne */}<FilterChips fc={fc} labels={{pj:"N° PJ",gamme:"Gamme"}}/>
               <table style={{width:"100%",borderCollapse:"collapse",fontSize:FZ.sm}}>
                 <thead><tr style={{borderBottom:"1px solid "+T.line,position:"sticky",top:0,background:T.surface}}>
-                  {["N° PJ","Gamme","Atelier","Autom"].map(h=><th key={h} style={tableTh({num:!(h==="N° PJ"||h==="Gamme")})}>{h}</th>)}
+                  <FilterTh label="N° PJ" col="pj" fc={fc}/><FilterTh label="Gamme" col="gamme" fc={fc}/>{["Atelier","Autom"].map(h=><th key={h} style={tableTh({num:true})}>{h}</th>)}
                 </tr></thead>
-                <tbody>{workloadByPJ.map(r=>(
+                <tbody>{fc.rows.map(r=>(
                   <tr key={r.pj} style={{borderBottom:"1px solid "+T.surfaceAlt}}>
                     <td style={{padding:"8px 8px",fontWeight:600,color:T.teal600}}>{r.pj} <SerieTag pj={r.pj}/></td>
                     <td style={{padding:"8px 8px",color:T.ink500}}>{r.gamme}</td>
@@ -545,7 +547,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
                     <td style={{padding:"8px 8px",textAlign:"right",fontWeight:600,color:T.ink700,fontVariantNumeric:"tabular-nums"}}>{r.heuresAutom} h</td>
                   </tr>
                 ))}</tbody>
-              </table>
+              </table></>}</WithColFilters>
             </div>
 
             {workloadByPJ.length>0&&<>
@@ -834,11 +836,12 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
 
         <div style={{background:T.card,borderRadius:20,padding:0,boxShadow:T.shadowCard,overflow:"auto"}}>
           <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,padding:"16px 16px 0"}}>Détail par PJ — Initial vs Révisé</div>
+          <WithColFilters rows={driftRows} getters={{pj:r=>r.pj,gamme:r=>r.gamme}}>{fc=><><div style={{padding:fc.active?"8px 16px 0":0}}><FilterChips fc={fc} labels={{pj:"N° PJ",gamme:"Gamme"}}/></div>
           <table style={{width:"100%",borderCollapse:"collapse",marginTop:10,tableLayout:"auto"}}>
             <thead><tr style={{borderBottom:"1px solid "+T.line}}>
-              {["N° PJ","Gamme","Arrivée","Δ","Tests","Δ","Fin prod","Δ","Départ","Δ"].map((h,i)=><th key={i} style={{...tableTh(),padding:"8px 12px",whiteSpace:"nowrap"}}>{h}</th>)}
+              {["N° PJ","Gamme","Arrivée","Δ","Tests","Δ","Fin prod","Δ","Départ","Δ"].map((h,i)=>i<2?<FilterTh key={i} label={h} col={i?"gamme":"pj"} fc={fc} style={{padding:"8px 12px"}}/>:<th key={i} style={{...tableTh(),padding:"8px 12px",whiteSpace:"nowrap"}}>{h}</th>)}
             </tr></thead>
-            <tbody>{driftRows.map((r,i)=>(
+            <tbody>{fc.rows.map((r,i)=>(
               <tr key={i} style={{borderBottom:"1px solid "+T.surface,background:r.hasInitial?T.card:T.surface}}>
                 <td style={{padding:"8px 12px",fontWeight:600,color:T.teal600,fontSize:FZ.md,whiteSpace:"nowrap"}}>{r.pj} <SerieTag pj={r.pj} size={11}/></td>
                 <td style={{padding:"8px 12px",color:T.ink500,fontSize:FZ.md,whiteSpace:"nowrap"}}>{r.gamme}</td>
@@ -848,7 +851,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
                 </React.Fragment>);})}
               </tr>
             ))}</tbody>
-          </table>
+          </table></>}</WithColFilters>
         </div>
       </>}
     </div>}

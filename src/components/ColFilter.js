@@ -32,17 +32,22 @@ function Pop({ anchor, onClose, children, label }) {
     document.addEventListener("pointerdown", down, true); document.addEventListener("keydown", key, true);
     return () => { document.removeEventListener("pointerdown", down, true); document.removeEventListener("keydown", key, true); }; }, [anchor, onClose]);
   if (!pos) return null;
-  return createPortal(<div ref={ref} role="dialog" aria-label={label} className="enogia-modal-pop" style={{ background: T.card, border: "none", position: "fixed", left: pos.left, top: pos.top, width: pos.w, zIndex: 1400, borderRadius: 16, boxShadow: T.shadowLg, padding: 10, display: "flex", flexDirection: "column", gap: 8, fontFamily: T.font, color: T.ink900, maxHeight: "min(380px, 70dvh)" }}>{children}</div>, document.body);
+  return createPortal(<div ref={ref} role="dialog" aria-label={label} className="enogia-modal-pop" style={{ background: T.card, border: "none", position: "fixed", left: pos.left, top: pos.top, width: pos.w, zIndex: 10040, borderRadius: 16, boxShadow: T.shadowLg, padding: 10, display: "flex", flexDirection: "column", gap: 8, fontFamily: T.font, color: T.ink900, maxHeight: "min(380px, 70dvh)" }}>{children}</div>, document.body);
 }
 
-export function FilterTh({ label, col, fc, num, style, children }) {
+// sort / onSort / sortCol (facultatifs) : le libellé trie aussi la colonne, comme SortTh (useSort)
+export function FilterTh({ label, col, fc, num, style, children, sort, onSort, sortCol, title }) {
+  const sc = sortCol || col, sOn = onSort && sort && sort.col === sc && sort.dir;
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), bRef = useRef(null);
   const sel = fc.f[col] || [], on = sel.length > 0;
   const opts = useMemo(() => (open ? fc.options(col) : []), [open, fc, col]);
   const shown = opts.filter(([v]) => !q || v.toLowerCase().includes(q.toLowerCase()));
   const flip = v => fc.setCol(col, sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v]);
-  return <th style={{ ...tableTh({ num }), ...style }}>
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{children || label}
+  return <th aria-sort={onSort ? (sOn ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined} style={{ ...tableTh({ num }), ...style }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, justifyContent: num ? "flex-end" : "flex-start" }}>{children || (onSort
+      ? <button type="button" onClick={() => onSort(sc)} title={title || "Trier par « " + label + " » (encore un clic : l'autre sens)"} className="e-hov-ink" style={{ border: "none", background: "transparent", padding: 0, font: "inherit", color: sOn ? T.ink900 : "inherit", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, minHeight: 24, position: "relative" }}>
+        {label}<span aria-hidden="true" style={{ fontSize: 12, opacity: sOn ? 1 : 0.45 }}>{sOn ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}</span></button>
+      : label)}
       <button ref={bRef} type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={"Filtrer la colonne " + label + (on ? " (" + sel.length + " choisi" + (sel.length > 1 ? "s" : "") + ")" : "")} title={"Filtrer : " + label}
         className="e-hov-ink" style={{ border: "none", background: on ? T.accentSoft : "transparent", color: on ? T.accentInk : T.ink500, borderRadius: 6, minWidth: 24, minHeight: 24, padding: "0 4px", cursor: "pointer", font: "inherit", fontSize: 12, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, position: "relative" }}>
         <span aria-hidden="true">⏷</span>{on ? <span style={{ fontVariantNumeric: "tabular-nums" }}>{sel.length}</span> : null}</button></span>
@@ -70,3 +75,7 @@ export function FilterChips({ fc, labels }) {
     <button type="button" onClick={fc.clear} style={{ ...linkBtn(), fontSize: FZ.xs }}>Tout effacer</button>
   </div>;
 }
+
+// v593 : même chose sans crochet dans le composant appelant (gros composants, rendus conditionnels) :
+//   <WithColFilters rows={L} getters={{ gamme: r => r.gamme }}>{fc => <table>… fc.rows …</table>}</WithColFilters>
+export function WithColFilters({ rows, getters, children }) { const fc = useColFilters(rows, getters); return children(fc); }

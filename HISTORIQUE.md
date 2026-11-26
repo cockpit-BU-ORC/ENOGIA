@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V587** : Production ORC — checklist en **deux colonnes** (3D à gauche) quand la vue 3D est ouverte, badge **« En cours »** du montage ouvert dans l'en-tête.
 - **V586** : retrait de l'ancienne page **Production atelier** (`ProdAtelier.js`, scripts `prodatelier-*`) ; garde-fous `prodAtelierSafe` et document `planning/prodAtelier` gardés pour Production ORC.
 - **V585** : Production ORC — **lot 6 kit** (`npm run kit:orc` / `import:orc`, `scripts/orc-kit-lib.js`) : page + fichiers en un artifact réversible, import strict par l'arbre du code, données fictives `demoData.js`.
 - **V584** : Production ORC — **lot 5c atelier 3D** (`public/orc-atelier.html` via `scripts/orc-atelier-build.js`, `Atelier.js`, `prodOrcAtelier.js`) : atelier en U en direct, checklist et photos depuis la scène, écran TV.

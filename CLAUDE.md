@@ -134,12 +134,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V593** : **filtres de colonne** (`ColFilter` : `FilterTh` triable, `WithColFilters`) sur SAV / MES, Livrables, Modifications, Passeport ORC (S/N), Cash in prévu, tableaux du Manager ; pages de kit hors champ.
 - **V592** : **émojis de niveau A** sur tout le site (titre de page, pastilles de statut, messages de réussite, états vides) — règle et listes dans `src/emoji.js`, appliquées par `PageHead`, `Pill`, `EmptyState`, `Toaster`.
 - **V591** : CoTech — sujets **par séance** (ordre de passage, glisser, renvois tracés dans `hist`), fiche **au format de la slide** (`SlideCard`, `TopicForm`), **PowerPoint** séance / sujet (`reports/cotechPptx.js`), filtre de colonne commun **`ColFilter.js`** (`useColFilters`, `FilterTh`, `FilterChips`).
 - **V590** : Achats — **projets des PO Odoo** (`x_project_ids` Many2many) lus par le nom des étiquettes, PJ0424 → PJ424 (`functions/odoo.js`, `functions/convert.js`).
 - **V589** : SAV / MES — **bug des congés** (`setField` remplace le champ au lieu de fusionner), **changement de date** d'une demande de MES acceptée (`askChange` / `answerChange`).
 - **V588** : Livrables produit — **date de demande choisie** (corrigeable) et livrables **« à demander »** (onglet, deadline facultative jusqu'à la demande).
-- **V587** : Production ORC — checklist en **deux colonnes** (3D à gauche) quand la vue 3D est ouverte, badge **« En cours »** du montage ouvert dans l'en-tête.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

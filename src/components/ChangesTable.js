@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { T, FZ, btn } from "../theme";
+import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { EmptyState, tableTh, tileBtn, NavIcon } from "./SharedUI";
 import { PjPlate } from "../pjMeta";
 const fmtIso = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(2, 4) : "—";
@@ -62,6 +63,7 @@ export function ChangesTable({ summary, refs, refId, setRefId, refLabel, q, onOp
   }), [summary, filter, needle]);
   // Filtre « Ajoutés ou retirés » : les PJ retirés n'ont plus de ligne dans le planning, on les ajoute à la liste pour ce filtre
   const gone = useMemo(() => filter !== "new" ? [] : (removed || []).filter(r => !needle || r.pj.toLowerCase().includes(needle) || (r.nomProjet || "").toLowerCase().includes(needle)), [removed, filter, needle]);
+  const fc = useColFilters(list, { pj: p => p.pj + (p.nomProjet ? " · " + p.nomProjet : ""), dep: p => (p.d && p.d.depart ? (p.group === 0 ? "Départ retardé" : p.group === 2 ? "Départ avancé" : "Départ modifié") : "Départ inchangé") }); // v593
   const copy = () => {
     const text = changesText({ refLabel, summary });
     const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
@@ -102,17 +104,18 @@ export function ChangesTable({ summary, refs, refId, setRefId, refLabel, q, onOp
       <button onClick={() => setFilter("all")} style={{ border: "none", background: "transparent", color: T.teal600, fontWeight: 500, fontSize: FZ.xs, cursor: "pointer", fontFamily: T.font, padding: "2px 4px", minHeight: 24 }}>Tout afficher</button>
     </div>}
 
+    <div style={{ marginBottom: fc.active ? 8 : 0 }}><FilterChips fc={fc} labels={{ pj: "PJ", dep: "Départ" }} /></div>
     {summary.pjs.length === 0 && !(removed && removed.length) ? <div style={{ background: T.emerald100, borderRadius: 12 }}><EmptyState compact tone="ok" icon="check" title="Aucune date ni heure n'a changé entre ces deux versions." /></div>
-      : list.length === 0 && gone.length === 0 ? <EmptyState compact icon="search" title="Aucun PJ ne correspond à ce filtre." />
+      : fc.rows.length === 0 && gone.length === 0 && !fc.active ? <EmptyState compact icon="search" title="Aucun PJ ne correspond à ce filtre." />
       : <div style={{ border: bare ? "none" : "1px solid " + T.line, borderTop: "1px solid " + T.line, borderRadius: bare ? 0 : 12, overflow: "auto", maxHeight: 520 }}>{/* v282 : sans cadre dans une carte (bare) */}
         <table style={{ width: "100%", minWidth: 860, borderCollapse: "collapse", fontSize: FZ.sm }}>
           <thead><tr>
-            <th style={{ ...th, textAlign: "left", paddingLeft: 12 }}>PJ</th>
-            {FIELDS.map(([f, l]) => <th key={f} style={{ ...th, color: f === "depart" ? T.ink900 : T.ink500 }}>{l}</th>)}
+            <FilterTh label="PJ" col="pj" fc={fc} style={{ ...th, textAlign: "left", paddingLeft: 12 }} />
+            {FIELDS.map(([f, l]) => (f === "depart" ? <FilterTh key={f} label={l} col="dep" fc={fc} style={{ ...th, color: T.ink900 }} /> : <th key={f} style={{ ...th, color: T.ink500 }}>{l}</th>))}
             <th style={th}>Heures</th><th style={th} />
           </tr></thead>
           <tbody>
-            {list.map(p => (<tr key={p.pj} onClick={() => onOpenPj(p.pj)} style={{ cursor: "pointer", borderTop: "1px solid " + T.line }}>
+            {fc.rows.map(p => (<tr key={p.pj} onClick={() => onOpenPj(p.pj)} style={{ cursor: "pointer", borderTop: "1px solid " + T.line }}>
               <td style={{ padding: "8px 8px 8px 12px", minWidth: 190 }}>
                 <div style={{ fontFamily: T.fontMono, fontWeight: 600, color: T.teal600 }}>{p.pj}{p.isNew && <span style={{ marginLeft: 6, fontFamily: T.font, fontSize: FZ.xs, background: T.amber100, color: T.amber600, borderRadius: 4, padding: "1px 6px" }}>ajouté</span>}</div>
                 {p.nomProjet && <div style={{ fontSize: FZ.xs, color: T.ink500, maxWidth: 240, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.nomProjet}</div>}

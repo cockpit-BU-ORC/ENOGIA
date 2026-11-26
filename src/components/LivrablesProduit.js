@@ -6,10 +6,11 @@
 // (historique dans la fenêtre du livrable, clic sur la ligne ; v531 : pop-up plutôt que panneau à droite). « Livré » : case à cocher, avec l'écart entre la livraison et la 1ʳᵉ date annoncée.
 // Données : planning/livrables (src/livrables.js, crochet useLivrables). Les fiches projet reprennent les livrables de leur PJ.
 import React, { useMemo, useState } from "react";
+import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { createPortal } from "react-dom";
 import { T, btn, glassPanel } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
-import { tableTh, tableTd, SortTh, useSort, Segmented, notify } from "./SharedUI";
+import { tableTd, SortTh, useSort, Segmented, notify } from "./SharedUI";
 import { KpiRow } from "./ManagerParts";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
@@ -148,7 +149,8 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
   const S = livStats(all, t0), sel = all.find(l => l.id === selId) || null;
   const L = useMemo(() => all.filter(l => (st === "all" || (st === "done" ? l.livre : st === "todo" ? !l.livre && !isAsked(l) : !l.livre && isAsked(l))) && (scope === "all" || !myPjs || myPjs.has(l.pj) || [...myPjs].some(p => pjBase(p) === l.pj))
     && (!q.trim() || (l.pj + " " + pjNameOf(rows, l.pj) + " " + l.nom + " " + (l.par || "")).toLowerCase().includes(q.trim().toLowerCase()))), [all, st, scope, q, myPjs, rows]);
-  const { sorted, sort, setSort } = useSort(L, { pj: l => l.pj, nom: l => l.nom, dem: l => l.demandeAt || "", dl: l => l.deadline, ann: l => annonceOf(l), gap: l => deadlineGap(l), ec: l => livEcart(l) }, { col: "dl", dir: "asc" });
+  const fc = useColFilters(L, { pj: l => l.pj, nom: l => l.nom, livre: l => (l.livre ? "Livré" : "Non livré") }); // v593 : filtres de colonne
+  const { sorted, sort, setSort } = useSort(fc.rows, { pj: l => l.pj, nom: l => l.nom, dem: l => l.demandeAt || "", dl: l => l.deadline, ann: l => annonceOf(l), gap: l => deadlineGap(l), ec: l => livEcart(l) }, { col: "dl", dir: "asc" });
   const save = l => (api ? api.save(l) : false);
   const del = async l => { if (!(await askConfirm({ title: "Supprimer la demande", message: "« " + l.nom + " » (" + l.pj + ") sera retirée de la liste.", confirmLabel: "Supprimer", danger: true }))) return;
     setSelId(null); if (await api.remove(l.id)) notify("Demande supprimée", "ok", { label: "Annuler", onClick: () => api.save(l) }); };
@@ -166,11 +168,12 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
       [S.moved, "Dates repoussées", null, "ces 7 derniers jours"], [S.doneM, "Livrés ce mois", null, S.doneM ? "dont " + S.onTime + " à l'heure" : "aucun pour l'instant"],
       [S.avg == null ? "—" : (S.avg > 0 ? "+" : "") + String(S.avg).replace(".", ",") + " j", "Écart moyen", S.avg > 0 ? T.red600 : S.avg != null ? T.emerald600 : null, "livré vs 1ʳᵉ date annoncée"]]} />
     <small style={{ fontSize: 12, color: T.ink500, marginTop: -6 }}>En retard = date annoncée (ou deadline dépassée) après la deadline · écart moyen sur les livrables livrés ayant une date annoncée</small>
+    <FilterChips fc={fc} labels={{ pj: "Projet", nom: "Livrable", livre: "Livré" }} />
     <div style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "6px 8px", overflowX: "auto", minWidth: 0 }}>
       {sorted.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>
-        <SortTh label="Projet" col="pj" sort={sort} onSort={setSort} /><SortTh label="Livrable" col="nom" sort={sort} onSort={setSort} /><SortTh label="Demandé le" col="dem" sort={sort} onSort={setSort} />
+        <FilterTh label="Projet" col="pj" fc={fc} sort={sort} onSort={setSort} /><FilterTh label="Livrable" col="nom" fc={fc} sort={sort} onSort={setSort} /><SortTh label="Demandé le" col="dem" sort={sort} onSort={setSort} />
         <SortTh label="Deadline" col="dl" sort={sort} onSort={setSort} /><SortTh label="Date annoncée par le Produit" col="ann" sort={sort} onSort={setSort} /><SortTh label="Écart deadline" col="gap" sort={sort} onSort={setSort} num />
-        <th style={tableTh({ align: "center" })}>Livré</th><SortTh label="Écart vs 1ʳᵉ annonce" col="ec" sort={sort} onSort={setSort} num /></tr></thead>
+        <FilterTh label="Livré" col="livre" fc={fc} style={{ textAlign: "center" }} /><SortTh label="Écart vs 1ʳᵉ annonce" col="ec" sort={sort} onSort={setSort} num /></tr></thead>
         <tbody>{sorted.map(l => { const g = deadlineGap(l); return <tr key={l.id} className="e-hov" style={{ "--e-hov-bg": T.surfaceAlt, cursor: "pointer" }} onClick={e => { if (!e.target.closest("input,button")) setSelId(l.id); }}>
           <td style={td({ wrap: true })}><PjCell l={l} rows={rows} /></td>
           <td style={td({ wrap: true, ink: T.ink900 })}><button type="button" onClick={() => setSelId(l.id)} style={{ all: "unset", position: "relative", cursor: "pointer", fontWeight: 600 }}>{l.nom}</button>{l.par && <small style={{ display: "block", color: T.ink500 }}>{l.par}</small>}</td>

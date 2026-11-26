@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { T, FZ } from "../theme";
-import { getPjMeta, CountryFlag } from "../pjMeta";
+import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
+import { getPjMeta, CountryFlag, ETAT_META } from "../pjMeta";
 import { CARD, EtatSelect, PresenceEditor } from "./ManagerParts";
 import { EtatsDialog } from "./EtatsDialog";
 import { EmptyState, Pill } from "./SharedUI";
@@ -157,12 +158,16 @@ function ImportPanel({rows,save,onClose,onDone}){
   </div>);
 }
 
+const SERIE_FILT={"Gamme":"gamme","Chef de projet":"chef","Pays":"pays","État":"etat","N° de série":"sn"};
 export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPresence,setClientPresenceFor,customEtats,setCustomEtats,etatEdits,setEtatEdits}){
   const [etatsOpen,setEtatsOpen]=useState(false);
   const [q,setQ]=useState("");const [onlyMissing,setOnlyMissing]=useState(false);const [msg,setMsg]=useState("");const [imp,setImp]=useState(false);
   const rows=data.map(r=>({r,meta:getPjMeta(r.pj,r)}));   // relu à chaque rendu : les N° saisis arrivent par les corrections de fiche (hors `data`)
   const filled=rows.filter(x=>x.meta.numSerie).length;
-  const shown=(()=>{const s=q.trim().toLowerCase();return rows.filter(({r,meta})=>(!onlyMissing||!meta.numSerie)&&(!s||r.pj.toLowerCase().includes(s)||(meta.nomProjet||"").toLowerCase().includes(s)||(meta.numSerie||"").toLowerCase().includes(s)||(meta.pays||"").toLowerCase().includes(s)||(r.gamme||"").toLowerCase().includes(s)));})();
+  const base=(()=>{const s=q.trim().toLowerCase();return rows.filter(({r,meta})=>(!onlyMissing||!meta.numSerie)&&(!s||r.pj.toLowerCase().includes(s)||(meta.nomProjet||"").toLowerCase().includes(s)||(meta.numSerie||"").toLowerCase().includes(s)||(meta.pays||"").toLowerCase().includes(s)||(r.gamme||"").toLowerCase().includes(s)));})();
+  // v593 : filtres de colonne (gamme, chef de projet, pays, état, S/N renseigné)
+  const fc=useColFilters(base,{gamme:({r})=>r.gamme,chef:({meta})=>meta.chefProjet,pays:({meta})=>meta.pays,etat:({r})=>{const k=(etatChoice&&etatChoice[r.pj])||"A_DEFINIR";return (ETAT_META[k]&&ETAT_META[k].label)||k;},sn:({meta})=>meta.numSerie?"Renseigné":"Manquant"});
+  const shown=fc.rows;
   const save=async(pj,val)=>savePjMetaOverride?savePjMetaOverride(pj,{numSerie:val}):false;
   const snPlan=planSerials(data,r=>getPjMeta(r.pj,r)),due=serialsDue(snPlan); // v315 : S/N prévus d'après l'ordo
   const assignDue=async()=>{const n=await assignSerialsFlow(due,savePjMetaOverride);if(n){setMsg(n+" S/N attribué"+(n>1?"s":"")+".");setTimeout(()=>setMsg(""),4000);}};
@@ -190,9 +195,10 @@ export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPr
     </div>
     {imp&&<ImportPanel rows={rows} save={save} onClose={()=>setImp(false)} onDone={(ok,fail)=>{setMsg(ok+" N° de série enregistré"+(ok>1?"s":"")+(fail?" · "+fail+" échec"+(fail>1?"s":""):"")+".");setTimeout(()=>setMsg(""),5000);}}/>}
     {msg&&<div style={{padding:"6px 16px",fontSize:FZ.xs,fontWeight:500,color:T.teal600,background:T.teal100}}>{msg}</div>}
+    {fc.active>0&&<div style={{padding:"8px 16px 0"}}><FilterChips fc={fc} labels={{gamme:"Gamme",chef:"Chef de projet",pays:"Pays",etat:"État",sn:"N° de série"}}/></div>}
     <div style={{overflow:"auto",maxHeight:"calc(100dvh - 290px)"}}>
       <table className="enogia-serie-table" style={{width:"100%",borderCollapse:"collapse"}}>
-        <thead><tr>{["N° PJ","Projet","Gamme","Chef de projet","Pays","État",...(setClientPresenceFor?["Présence aux tests"]:[]),"N° de série"].map(h=><th key={h} style={{position:"sticky",top:0,zIndex:2,background:T.surface,boxShadow:"0 1px 0 "+T.line,textAlign:"left",padding:"8px 12px",fontSize:FZ.xs,fontWeight:500,color:T.ink500}}>{h}</th>)}</tr></thead>
+        <thead><tr>{["N° PJ","Projet","Gamme","Chef de projet","Pays","État",...(setClientPresenceFor?["Présence aux tests"]:[]),"N° de série"].map(h=>{const st={position:"sticky",top:0,zIndex:2,background:T.surface,boxShadow:"0 1px 0 "+T.line,textAlign:"left",padding:"8px 12px",fontSize:FZ.xs,fontWeight:500,color:T.ink500};const c=SERIE_FILT[h];return c?<FilterTh key={h} label={h} col={c} fc={fc} style={st}/>:<th key={h} style={st}>{h}</th>;})}</tr></thead>
         <tbody>
           {shown.map(({r,meta})=><Row key={r.pj} r={r} meta={meta} planned={!meta.numSerie?snPlan.get(r.pj):null} value={meta.numSerie} onSave={save} onPasteMany={pasteMany} saveMeta={savePjMetaOverride} etat={etatChoice&&etatChoice[r.pj]} setEtat={setEtatFor} presence={clientPresence&&clientPresence[r.pj]} setPresence={setClientPresenceFor}/>)}
           {shown.length===0&&<tr><td colSpan={8}><EmptyState compact icon="search" title="Aucun PJ."/></td></tr>}

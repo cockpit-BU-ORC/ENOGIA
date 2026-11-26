@@ -5194,3 +5194,13 @@ Demandé : « mettre aussi des emoji sur toutes les autres pages mais pas trop p
 - `CotechPage.js` : titre sans émoji écrit à la main (il vient de `pageEmo`).
 - Test : `src/emoji.test.js`.
 - Fichiers : src/emoji.js, src/components/SharedUI.js, src/components/CotechPage.js, src/emoji.test.js.
+
+## V593 — Filtres de colonne sur les tableaux
+
+Demandé : « mets les filtres de colonne sur les autres tableaux » (suite de la V591, règle « tout tableau de données propose le filtre par colonne »).
+
+- `src/components/ColFilter.js` : `FilterTh` trie aussi (`sort`, `onSort`, `sortCol`, comme `SortTh`, `aria-sort`) ; `WithColFilters` (le crochet dans un petit composant, pour les gros composants) ; menu des valeurs au-dessus des fenêtres (z-index 10040).
+- SAV / MES (`SavPage.js`) : `SortHead` accepte `fc` / `filt` — tickets (PJ, type, priorité, avancement, responsable), interventions (PJ, objectif, type, équipe, statut), parc (lieu, ORC, fournitures, application, contrat) ; tri et filtres ensemble.
+- Livrables produit : projet, livrable, livré. Modifications (`ChangesTable.js`) : PJ, départ (retardé, avancé, modifié, inchangé). Passeport ORC › S/N et états (`Series.js`) : gamme, chef de projet, pays, état, S/N renseigné ou manquant. Cash in › prévu (`CashInPlanned.js`) : PJ, jalon, type. Manager (`ManagerPanel.js`) : charge par PJ et initial vs révisé (PJ, gamme).
+- Hors champ : les pages de kit (Achats / Appro, Production turbines, Production ORC) n'importent que React, theme, PageHead, NavIcon ; à faire par leur kit. La Liste garde ses filtres (`listViews.js`). Les tableaux de saisie, les matrices (compétences, usage) et les documents imprimés n'ont pas de filtre.
+- Fichiers : src/components/ColFilter.js, SavPage.js, LivrablesProduit.js, ChangesTable.js, Series.js, CashInPlanned.js, ManagerPanel.js.

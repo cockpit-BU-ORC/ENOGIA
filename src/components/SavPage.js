@@ -4,6 +4,7 @@
 // sur un jour libre, dans une vue du planning sur UNE seule ligne (demandé : « la vue chef de projet doit être une seule ligne »).
 // Coûts des interventions visibles seulement si canCost (équipe SAV, direction, propriétaire).
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { mapPoints, parseSavHistory, historyPlan } from "../savImport";
 import { usePointerDnD } from "../pointerDrag";
 import { glassPanel, T, FZ, btn, buildPalette, getThemeId } from "../theme";
@@ -42,7 +43,13 @@ const PRIO_N = { h: 0, m: 1, b: 2 };
 const T_SORT = { id: t => t.id, pj: t => t.pj || "", type: t => typeOf(t.type)[1], prio: t => PRIO_N[t.prio] ?? 1, step: t => (t.step || 0) / Math.max(1, flowOf(t.type).length - 1), resp: t => t.resp || null, age: t => ticketAge(t) };
 const I_SORT = { id: i => i.id, pj: i => i.pj || "", obj: i => i.obj || null, type: i => i.type || null, team: i => i.resp || null, date: i => i.a || null, prep: i => (i.prep || []).length, clo: i => (i.clo || []).length, st: i => INTER_STATUS.indexOf(i.st), cost: i => interCost(i) };
 const P_SORT = { pj: p => p.pj, pays: p => p.info.ville || p.pays || null, orc: p => p.gammes.join(", ") || null, fourn: p => fournLabel(p.info.fourn) || null, mes: p => p.info.mes || p.depart || null, app: p => p.info.application || null, ctr: p => (p.info.contrat && p.info.contrat !== "Sans contrat" ? p.info.contrat : null), prev: p => p.info.preventive || null, open: p => p.ouverts };
-const SortHead = ({ cols, sort, onSort }) => <thead><tr>{cols.map(([c, l, n]) => <SortTh key={c} col={c} label={l} num={n} sort={sort} onSort={onSort} title={"Trier par « " + l + " » (encore un clic : l'autre sens)"} />)}</tr></thead>;
+// v593 (demandé : « mets les filtres de colonne sur les autres tableaux ») : fc / filt = colonnes qui ont aussi un filtre (ColFilter)
+const SortHead = ({ cols, sort, onSort, fc, filt }) => <thead><tr>{cols.map(([c, l, n]) => (fc && filt && filt[c]
+  ? <FilterTh key={c} col={c} label={l} num={n} fc={fc} sort={sort} onSort={onSort} />
+  : <SortTh key={c} col={c} label={l} num={n} sort={sort} onSort={onSort} title={"Trier par « " + l + " » (encore un clic : l'autre sens)"} />))}</tr></thead>;
+const T_FILT = { pj: t => t.pj, type: t => typeOf(t.type)[1], prio: t => (PRIOS.find(p => p[0] === t.prio) || PRIOS[1])[1], step: t => flowOf(t.type)[t.step || 0], resp: t => t.resp };
+const I_FILT = { pj: i => i.pj, obj: i => i.obj, type: i => i.type, team: i => i.resp, st: i => i.st };
+const P_FILT = { pays: p => p.pays, orc: p => p.gammes, fourn: p => (Array.isArray(p.info.fourn) ? p.info.fourn : []).map(f => f.type), app: p => p.info.application, ctr: p => p.info.contrat || "Sans contrat" };
 // v496 : tuile de l'accueil — icône ronde teintée quand le chiffre demande une action, chiffre, libellé
 function Kpi({ l, v, tone, icon }) { const [bg, ink] = v && tone ? toneOf(tone) : [T.surfaceAlt, T.ink700];
   return <div style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "14px 16px", minWidth: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "2px 12px", alignItems: "center" }}>
@@ -242,15 +249,15 @@ function TicketsView({ tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit,
   const L = all.filter(t => (filt === "all" || (filt === "open" && !isClosed(t)) || (filt === "mine" && !isClosed(t) && t.resp && t.resp === myName)))
     .filter(t => !q || (t.id + " " + (t.pj || "") + " " + nomOf(t.pj) + " " + (t.det || "")).toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (isClosed(a) - isClosed(b)) || ({ h: 0, m: 1, b: 2 }[a.prio] - { h: 0, m: 1, b: 2 }[b.prio]) || String(b.date || "").localeCompare(String(a.date || "")));
-  const { sorted, sort, setSort } = useSort(L, T_SORT);
+  const fc = useColFilters(L, T_FILT), { sorted, sort, setSort } = useSort(fc.rows, T_SORT);
   const cur = L.find(t => t.id === sel) || L[0] || null;
   return <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(300px, 400px)", gap: 12, alignItems: "start" }} className="enogia-sav-split">
     <Panel soft icon="inbox" level={2} title="Tickets" pad={0} right={<div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "10px 12px 0 0" }}>
       <Segmented label="Filtrer les tickets" value={filt} onChange={setFilt} options={[["open", "Ouverts"], ["mine", "Les miens"], ["all", "Tous"]]} />
       <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un ticket…" aria-label="Rechercher un ticket" style={{ ...inp(), width: 220 }} /></div>}>
       {L.length === 0 ? <EmptyState icon="inbox" compact title={all.length ? "Aucun ticket avec ce filtre" : "Aucun ticket pour l'instant"} hint={canEdit && !all.length ? "« ＋ Nouveau ticket » pour enregistrer la première demande." : ""} /> :
-      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
-        <SortHead sort={sort} onSort={setSort} cols={[["age", "Depuis"], ["pj", "PJ"], ["type", "Type"], ["prio", "Priorité"], ["step", "Avancement"], ["resp", "Responsable"], ["id", "Ticket"]]} />
+      <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pj: "PJ", type: "Type", prio: "Priorité", step: "Avancement", resp: "Responsable" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <SortHead fc={fc} filt={T_FILT} sort={sort} onSort={setSort} cols={[["age", "Depuis"], ["pj", "PJ"], ["type", "Type"], ["prio", "Priorité"], ["step", "Avancement"], ["resp", "Responsable"], ["id", "Ticket"]]} />
         <tbody>{sorted.map(t => <tr key={t.id} onClick={() => setSel(t.id)} className="e-hov" data-on={cur && cur.id === t.id ? "1" : "0"} style={{ cursor: "pointer", background: cur && cur.id === t.id ? T.surfaceAlt : "transparent", "--e-hov-bg": T.surface }}>
           <td style={tableTd()}>{ticketAge(t) == null ? <LeadChip>—</LeadChip> : <LeadChip tone={isClosed(t) ? "ok" : t.prio === "h" ? "bad" : t.prio === "m" ? "warn" : ""} col>{ticketAge(t)}<ChipUnit>jour{ticketAge(t) > 1 ? "s" : ""}</ChipUnit></LeadChip>}</td>
           <td style={tableTd()}><PjPlate pj={t.pj} /> <span style={{ color: T.ink700 }}>{nomOf(t.pj)}</span>{t.orig === "Chef de projet" && <div style={{ marginTop: 4 }}><Pill tone="warn">demande CdP</Pill></div>}</td>
@@ -343,11 +350,11 @@ function IntersView({ inters, canCost, nomOf, onOpen }) {
   const [filt, setFilt] = useState("open"), today = todayIso();
   const L = Object.entries(inters).map(([id, i]) => ({ id, ...i })).filter(i => filt === "all" || (filt === "open" ? !["Réalisée", "Validée", "Non validée", "Annulée"].includes(i.st) : ["Réalisée", "Validée", "Non validée"].includes(i.st)))
     .sort((a, b) => String(a.a || "9").localeCompare(String(b.a || "9")) || a.id.localeCompare(b.id));
-  const { sorted, sort, setSort } = useSort(L, I_SORT);
+  const fc = useColFilters(L, I_FILT), { sorted, sort, setSort } = useSort(fc.rows, I_SORT);
   return <Panel soft icon="calendar" level={2} title="Interventions" pad={0} right={<div style={{ padding: "10px 12px 0 0" }}><Segmented label="Filtrer les interventions" value={filt} onChange={setFilt} options={[["open", "À venir"], ["done", "Réalisées"], ["all", "Toutes"]]} /></div>}>
     {L.length === 0 ? <EmptyState icon="calendar" compact title="Aucune intervention avec ce filtre" /> :
-    <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
-      <SortHead sort={sort} onSort={setSort} cols={[["date", "Dates"], ["pj", "PJ"], ["obj", "Objectif"], ["type", "Type"], ["team", "Équipe"], ["prep", "Préparation"], ["clo", "Clôture"], ["st", "Statut"], ["id", "N°"], ...(canCost ? [["cost", "Coût", true]] : [])]} />
+    <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pj: "PJ", obj: "Objectif", type: "Type", team: "Équipe", st: "Statut" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <SortHead fc={fc} filt={I_FILT} sort={sort} onSort={setSort} cols={[["date", "Dates"], ["pj", "PJ"], ["obj", "Objectif"], ["type", "Type"], ["team", "Équipe"], ["prep", "Préparation"], ["clo", "Clôture"], ["st", "Statut"], ["id", "N°"], ...(canCost ? [["cost", "Coût", true]] : [])]} />
       <tbody>{sorted.map(i => { const done = ["Réalisée", "Validée", "Non validée"].includes(i.st);
         return <tr key={i.id} onClick={() => onOpen(i.id)} className="e-hov" style={{ cursor: "pointer", "--e-hov-bg": T.surface }}>
           <td style={tableTd()}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{i.a ? <DateChip d={i.a} tone={done ? "" : i.a === today ? "ink" : i.a > today && i.a <= addDaysIso(today, 7) ? "warn" : ""} /> : <IconChip icon="calendar" tone="warn" />}<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{i.a ? "→ " + fd(i.b) + " · " + interDays(i) + " j" : "à planifier"}</span></span></td>
@@ -815,15 +822,15 @@ function ParcView({ rows, metaOf, parc, tickets, canEdit, onEdit, onOpenPj, four
   const all = parcOf(rows, metaOf, parc, tickets);
   const L = all.filter(p => filt === "all" || (filt === "ctr" ? p.info.contrat && p.info.contrat !== "Sans contrat" : !p.info.contrat || p.info.contrat === "Sans contrat"))
     .filter(p => !q || (p.pj + " " + p.nom + " " + p.pays + " " + (p.info.ville || "") + " " + p.sn.join(" ") + " " + fournLabel(p.info.fourn)).toLowerCase().includes(q.toLowerCase()));
-  const { sorted, sort, setSort } = useSort(L, P_SORT);
+  const fc = useColFilters(L, P_FILT), { sorted, sort, setSort } = useSort(fc.rows, P_SORT);
   return <><WorldMap points={mapPoints(all)} onPick={pj => setQ(pj)} />
     <Panel soft level={2} title={"Parc ORC (" + all.length + " projets)"} pad={0} right={<div style={{ display: "flex", gap: 8, padding: "10px 12px 0 0", flexWrap: "wrap" }}>
     <Segmented label="Filtrer le parc" value={filt} onChange={setFilt} options={[["all", "Tous"], ["ctr", "Avec contrat"], ["no", "Sans contrat"]]} />
     <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un S/N, une fourniture…" aria-label="Rechercher dans le parc" style={{ ...inp(), width: 240 }} />
     {canEdit && onTypes && <Btn size="sm" onClick={onTypes} title={"Types proposés : " + fournTypes.join(", ")}>Types de fournitures</Btn>}</div>}>
     {L.length === 0 ? <EmptyState compact icon="gauge" title="Aucun projet" hint="Le parc se remplit avec les machines expédiées du planning ; « ＋ Projet du parc » pour les machines plus anciennes." /> :
-    <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
-      <SortHead sort={sort} onSort={setSort} cols={[["pj", "PJ"], ["pays", "Lieu"], ["orc", "ORC"], ["fourn", "Fournitures ENOGIA"], ["mes", "Mise en service"], ["app", "Application"], ["ctr", "Contrat"], ["prev", "Prochaine préventive"], ["open", "Tickets ouverts", true]]} />
+    <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pays: "Lieu", orc: "ORC", fourn: "Fournitures", app: "Application", ctr: "Contrat" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <SortHead fc={fc} filt={P_FILT} sort={sort} onSort={setSort} cols={[["pj", "PJ"], ["pays", "Lieu"], ["orc", "ORC"], ["fourn", "Fournitures ENOGIA"], ["mes", "Mise en service"], ["app", "Application"], ["ctr", "Contrat"], ["prev", "Prochaine préventive"], ["open", "Tickets ouverts", true]]} />
       <tbody>{sorted.map(p => { const c = p.info.contrat;
         return <tr key={p.pj} onClick={() => (canEdit ? onEdit(p.pj, { ...p.info, pays: p.info.pays || p.pays }) : onOpenPj && onOpenPj(p.pj))} className="e-hov" style={{ cursor: "pointer", "--e-hov-bg": T.surface }}>
           <td style={tableTd()}><PjPlate pj={p.pj} /> <span style={{ color: T.ink900 }}>{p.nom}</span>{p.manuel && <span style={{ marginLeft: 6 }}><Pill tone="muted">hors planning</Pill></span>}</td>

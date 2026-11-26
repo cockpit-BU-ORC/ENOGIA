@@ -1820,4 +1820,7 @@ export const RELEASE_CATALOG = [
   { v: "592", t: "Émojis discrets sur toutes les pages", items: [
     ["Interface", "Émojis de niveau A : titre de page, pastilles de statut, messages de réussite, états vides ; règle commune dans src/emoji.js."],
   ] },
+  { v: "593", t: "Filtres de colonne sur les tableaux", items: [
+    ["Interface", "Filtres de colonne (ColFilter) sur SAV / MES (tickets, interventions, parc), Livrables produit, Modifications, Passeport ORC (S/N et états), Cash in prévu et tableaux du Manager (charge par PJ, initial vs révisé)."],
+  ] },
 ];
