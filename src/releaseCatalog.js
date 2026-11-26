@@ -1814,4 +1814,7 @@ export const RELEASE_CATALOG = [
   { v: "590", t: "Achats : projets des commandes Odoo lus correctement (PJ424)", items: [
     ["Achats / Appro", "Synchronisation Odoo : étiquettes de projet (champ Many2many x_project_ids) lues par leur nom, PJ0424 ramené à PJ424, plusieurs projets par commande."],
   ] },
+  { v: "591", t: "CoTech : sujets par séance, fiche au format de la slide, PowerPoint", items: [
+    ["CoTech", "Sujets par séance (ordre de passage, glisser, renvois tracés), fiche au format de la slide avec aperçu, PowerPoint d'une séance ou d'un sujet, filtres de colonne, actions sous chaque sujet, chiffres des actions, émojis des statuts."],
+  ] },
 ];

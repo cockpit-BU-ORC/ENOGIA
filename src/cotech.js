@@ -84,3 +84,55 @@ export function importPatch(doc, file) {
     n[k] = Object.keys(add).length; if (n[k]) patch[k] = { ...(patch[k] || {}), ...add }; });
   return { patch, n };
 }
+
+// v591 (maquette v591-cotech.html, validée : « Go émojis ») : la fiche d'un sujet suit la slide du CoTech (Google Slides « BU_ORC -
+// CoTech n°X ») — question à trancher, 01 situation (desc), 02 enjeux, 03 proposition du porteur, 04 impacts (coût, stock, technique,
+// planning), 05 décision (statut) et application (timing) + actions. Les sujets sont rangés par séance dans un ordre de passage
+// (order) ; un sujet déplacé d'une séance à une autre garde la trace du renvoi dans son historique (hist).
+//   topic.question, topic.enjeux, topic.proposition, topic.impacts: { cout, stock, technique, planning }, topic.order,
+//   topic.hist: [{ at, by, kind: "renvoi" | "place" | "retire" | "statut" | "fiche", from, to, status }]
+export const IMPACTS = [["cout", "Coût"], ["stock", "Stock"], ["technique", "Technique"], ["planning", "Planning"]];
+// émojis du CoTech (V592 : un par élément, jamais seul, jamais dans un chiffre)
+export const TOPIC_EMO = { avalider: "⏳", apresenter: "📝", go: "✅", renvoye: "🔁", refuse: "❌", clos: "📦" };
+export const ACT_EMO = { afaire: "📝", encours: "⏳", fait: "✅", bloque: "⛔" };
+const prioN = p => (/^P(\d)$/.test(p || "") ? Number(p[1]) : 9);
+export const byOrder = (a, b) => (a.order == null ? 1e9 : a.order) - (b.order == null ? 1e9 : b.order) || prioN(a.prio) - prioN(b.prio) || String(a.ref || "~").localeCompare(String(b.ref || "~"));
+// sujets d'une séance (sid "" = à placer), dans l'ordre de passage ; les sujets à valider n'y sont pas
+export const sessionTopics = (doc, sid) => topicsOf(doc).filter(t => t.status !== "avalider" && (t.session || "") === (sid || "")).sort(byOrder);
+export const withHist = (t, e) => ({ ...t, hist: [...(t.hist || []), e] });
+// déplacer un sujet vers la séance toSid (ou "" = à placer), à la place toIndex ; renvoie les sujets à enregistrer (le déplacé,
+// puis ceux de la séance d'arrivée dont l'ordre change). Changer de séance écrit l'historique (renvoi, placé, retiré).
+export function moveTopic(doc, topic, toSid, toIndex, by, at) {
+  const from = topic.session || "", to = toSid || "";
+  let moved = { ...topic, session: to };
+  if (from !== to) moved = withHist(moved, { at, by, kind: !from ? "place" : !to ? "retire" : "renvoi", from, to });
+  const list = sessionTopics(doc, to).filter(t => t.id !== topic.id), i = Math.max(0, Math.min(toIndex == null ? list.length : toIndex, list.length));
+  list.splice(i, 0, moved);
+  const out = [];
+  list.forEach((t, k) => { if (t.id === topic.id) out.unshift({ ...moved, order: k }); else if (t.order !== k) out.push({ ...t, order: k }); });
+  return out;
+}
+// dernier renvoi d'un sujet (séance d'où il vient)
+export const lastRenvoi = t => [...(t.hist || [])].reverse().find(h => h.kind === "renvoi") || null;
+// actions d'un sujet : ouvertes, en retard
+export function topicActs(doc, id, today) {
+  const L = actionsOf(doc).filter(a => a.topic === id), open = L.filter(isOpenAct);
+  return { all: L, open, late: open.filter(a => a.due && a.due < today) };
+}
+// chiffres de l'onglet Actions : ouvertes, en retard, pas à jour, faites ce mois-ci (date du passage à « Fait » dans l'historique)
+export function actionKpis(acts, today) {
+  const open = acts.filter(isOpenAct), m = today.slice(0, 7);
+  const doneAt = a => { const h = [...(a.hist || [])].reverse().find(x => x.status === "fait"); return (h && h.at) || ""; };
+  return { open: open.length, late: open.filter(a => a.due && a.due < today).length, stale: open.filter(a => daysSince(lastTouch(a), today) >= STALE_DAYS).length,
+    doneMonth: acts.filter(a => a.status === "fait" && String(doneAt(a)).slice(0, 7) === m).length };
+}
+// ligne d'historique lisible
+export function histText(h, sessions) {
+  const S = id => { const x = (sessions || []).find(s => s.id === id); return x ? "CoTech N°" + x.n : "à placer"; };
+  if (h.kind === "renvoi") return "🔁 Renvoyé de " + S(h.from) + " à " + S(h.to);
+  if (h.kind === "place") return "Placé sur " + S(h.to);
+  if (h.kind === "retire") return "Retiré de " + S(h.from);
+  if (h.kind === "statut") return "Décision : " + ((TOPIC_ST[h.status] || [h.status])[0]);
+  if (h.kind === "fiche") return "Fiche modifiée";
+  return h.t || "";
+}

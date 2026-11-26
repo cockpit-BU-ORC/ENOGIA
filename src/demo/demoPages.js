@@ -234,7 +234,8 @@ const COTECH_DEMO = () => ({
   sessions: { s1: { id: "s1", n: 1, date: dIso(-26) }, s2: { id: "s2", n: 2, date: dIso(-12) }, s3: { id: "s3", n: 3, date: dIso(2) }, s4: { id: "s4", n: 4, date: dIso(16) } },
   topics: {
     t1: { id: "t1", ref: "CT_001", t: "Joint de bride condenseur", type: "Quick win", gamme: "180 LT", desc: "Fuites constatées en MES sur deux machines : proposer un autre joint", by: "lou.martin@exemple.fr", byName: "Lou Martin", pole: "SAV/MES", at: dIso(-30) + "T09:00:00Z", status: "go", prio: "P1", session: "s1" },
-    t2: { id: "t2", ref: "CT_002", t: "Uniformiser les capteurs de pression", type: "Standardisation", gamme: "ALL", desc: "Une seule référence pour toutes les gammes", by: "sam.petit@exemple.fr", byName: "Sam Petit", pole: "ACHATS", at: dIso(-20) + "T09:00:00Z", status: "go", prio: "P2", session: "s3" },
+    t2: { id: "t2", ref: "CT_002", t: "Uniformiser les capteurs de pression", type: "Standardisation", gamme: "ALL", desc: "Une seule référence pour toutes les gammes", by: "sam.petit@exemple.fr", byName: "Sam Petit", pole: "ACHATS", at: dIso(-20) + "T09:00:00Z", status: "go", prio: "P2", session: "s3", order: 1, question: "Passe-t-on à une seule référence de capteur de pression sur toutes les gammes ?", enjeux: "Trois références en stock, erreurs de montage", proposition: "Retenir le capteur 0–25 bar pour toutes les gammes", impacts: { cout: "+4 € par capteur", stock: "−2 références", technique: "Plage à vérifier sur 40 LT", planning: "Dès le PJ 905" }, timing: "À partir du PJ 905" },
+    t4: { id: "t4", ref: "CT_004", t: "Support du variateur", type: "Deep stuff", gamme: "180 LT", desc: "Vibrations relevées au banc sur le support actuel", question: "Change-t-on le support du variateur pour un modèle renforcé ?", by: "sam.petit@exemple.fr", byName: "Sam Petit", pole: "PROD", at: dIso(-16) + "T09:00:00Z", status: "renvoye", prio: "P1", session: "s3", order: 0, hist: [{ at: dIso(-12) + "T11:00:00Z", by: "Camille Durand", kind: "renvoi", from: "s2", to: "s3" }] },
     t3: { id: "t3", ref: "", t: "Gaine du câble génératrice", type: "Quick win", gamme: "40 LT", desc: "Usure au passage du châssis", by: "lou.martin@exemple.fr", byName: "Lou Martin", pole: "PROD", at: dIso(-2) + "T09:00:00Z", status: "avalider", prio: "", session: "" },
   },
   actions: {
@@ -310,7 +311,7 @@ export const DEMO_PAGES = [
   { id: "prodatelier", label: "Production ORC", Render: () => <ProdAtelierDemo />, expect: ["Production ORC", "Montage", "PJ901-1"] },
   { id: "carte", label: "Carte des PJ", Render: () => <div style={{ display: "grid", gap: 24, padding: 16 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="xl" /><div style={{ maxWidth: 560 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="m" /></div></div>, expect: ["Monde", "France"] },
   { id: "retours", label: "Retours (ampoule)", Render: () => <RetoursDemo />, expect: ["Retours sur les pages", "Trop de colonnes"] },
-  { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Joint de bride condenseur"] },
+  { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Support du variateur", "renvoyé du N°2"] },
   { id: "serie", label: "Passeport ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },
   { id: "fermetures", label: "Réglages · fermetures", Render: () => <Manager tab0="vacances" />, expect: [] },
   { id: "personnes", label: "Personnes", Render: () => <Manager tab0="personnes" />, expect: [] },

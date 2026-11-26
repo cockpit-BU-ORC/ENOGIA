@@ -64,3 +64,35 @@ test("v555 : une action à plusieurs porteurs apparaît dans « mes actions » d
   expect(mineOf({ actions: { a1: a } }, "B@x.fr").length).toBe(1);
   expect(whosOf({ who: "c@x.fr" })).toEqual(["c@x.fr"]);
 });
+
+describe("CoTech v591 : ordre de passage et renvois", () => {
+  const { moveTopic, sessionTopics, lastRenvoi, actionKpis, histText } = require("./cotech");
+  const doc = { sessions: { s2: { id: "s2", n: 2, date: "2026-11-12" }, s3: { id: "s3", n: 3, date: "2026-11-26" } },
+    topics: { a: { id: "a", ref: "CT_001", status: "go", prio: "P2", session: "s3", order: 0 }, b: { id: "b", ref: "CT_002", status: "go", prio: "P1", session: "s3", order: 1 },
+      c: { id: "c", ref: "CT_003", status: "renvoye", prio: "P1", session: "s2" }, d: { id: "d", status: "avalider", session: "" } } };
+  test("ordre d'une séance, sujets à valider exclus", () => {
+    expect(sessionTopics(doc, "s3").map(t => t.id)).toEqual(["a", "b"]);
+    expect(sessionTopics(doc, "").map(t => t.id)).toEqual([]);
+  });
+  test("renvoi vers une autre séance : historique et nouvel ordre", () => {
+    const out = moveTopic(doc, doc.topics.c, "s3", 1, "Moi", "2026-11-20T10:00:00Z");
+    expect(out[0]).toMatchObject({ id: "c", session: "s3", order: 1 });
+    expect(out[0].hist).toEqual([{ at: "2026-11-20T10:00:00Z", by: "Moi", kind: "renvoi", from: "s2", to: "s3" }]);
+    expect(out.slice(1).map(t => [t.id, t.order])).toEqual([["b", 2]]);
+    expect(lastRenvoi(out[0]).from).toBe("s2");
+    expect(histText(out[0].hist[0], Object.values(doc.sessions))).toBe("🔁 Renvoyé de CoTech N°2 à CoTech N°3");
+  });
+  test("réordonner dans la même séance : pas d'historique", () => {
+    const out = moveTopic(doc, doc.topics.b, "s3", 0, "Moi", "x");
+    expect(out.map(t => [t.id, t.order])).toEqual([["b", 0], ["a", 1]]);
+    expect(out[0].hist).toBeUndefined();
+  });
+  test("retirer d'une séance", () => {
+    expect(moveTopic(doc, doc.topics.a, "", 0, "Moi", "x")[0].hist[0].kind).toBe("retire");
+  });
+  test("chiffres des actions", () => {
+    const acts = [{ status: "encours", due: "2026-11-01", at: "2026-11-25" }, { status: "afaire", due: "2026-12-01", at: "2026-11-01" },
+      { status: "fait", hist: [{ at: "2026-11-10T08:00:00Z", status: "fait" }] }, { status: "fait", hist: [{ at: "2026-10-10T08:00:00Z", status: "fait" }] }];
+    expect(actionKpis(acts, "2026-11-26")).toEqual({ open: 2, late: 1, stale: 1, doneMonth: 1 });
+  });
+});

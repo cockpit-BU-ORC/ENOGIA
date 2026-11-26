@@ -11,6 +11,7 @@ import { feuxOf } from "./Feux";
 import { composantsOf, paiementsOf, compPct, payPct, prodPct, manualGlobal, montantOf, itemsOf, sortedItems } from "../pjProgress";
 import { buildCdpDeck, slidesForPj } from "../reports/cdpPptx";
 import { loadReportAssets } from "../reports/reportAssets";
+import { loadPptx } from "../reports/pptxLoad";
 
 // ── Rapport « Chef de projet » (PowerPoint) ──────────────────────────────────────────────────────────────────
 // Un .pptx généré dans le navigateur (bibliothèque pptxgenjs chargée à la demande depuis cdnjs, rien n'est envoyé
@@ -18,23 +19,7 @@ import { loadReportAssets } from "../reports/reportAssets";
 // ne sont jamais repris. Le chef de projet se choisit dans la liste, ou « Tous » (un chapitre par chef de projet).
 // La bibliothèque est embarquée avec le site (public/vendor/pptxgen.bundle.js, même origine : aucun accès internet requis).
 // Repli sur cdnjs si le fichier local était absent (déploiement partiel).
-const PPT_SOURCES = [process.env.PUBLIC_URL + "/vendor/pptxgen.bundle.js", "https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"];
-let loading = null;
-function loadScript(src) {
-  return new Promise((ok, ko) => {
-    const s = document.createElement("script"); s.src = src;
-    s.onload = () => window.PptxGenJS ? ok(window.PptxGenJS) : ko(new Error("pptxgenjs introuvable"));
-    s.onerror = () => { s.remove(); ko(new Error("chargement impossible : " + src)); };
-    document.head.appendChild(s);
-  });
-}
-function loadPptx() {
-  if (window.PptxGenJS) return Promise.resolve(window.PptxGenJS);
-  if (!loading) loading = PPT_SOURCES.reduce((p, src) => p.catch(() => loadScript(src)), Promise.reject(new Error("start")))
-    .catch(() => { loading = null; throw new Error("Bibliothèque PowerPoint introuvable : vérifiez que le dossier vendor/ a bien été déployé avec le site."); });
-  return loading;
-}
-
+// v591 : loadPptx est dans reports/pptxLoad.js (partagé avec le CoTech)
 const dOf = v => v ? new Date(v) : null;
 const NONE = "Sans chef de projet";
 const sevScore = i => { const v = Object.values(i.feux); return v.filter(l => l === "red").length * 100 + v.filter(l => l === "yellow").length * 10 + (i.ecart > 0 ? 5 : 0); };
