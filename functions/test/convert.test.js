@@ -100,3 +100,16 @@ test("v566 : le fournisseur (partner_id de purchase.order) remonte sur chaque li
   const p = plan(doc, built, "");
   assert.ok(p.set.o10 && p.set.o10.fournisseur === "Fournisseur A");
 });
+
+// v590 : x_project_ids (Many2many, étiquettes) = liste d'id ; le serveur lit leurs noms ; « PJ0424 » devient « PJ424 » comme dans le Cockpit
+test("projets Many2many : noms des étiquettes, sans zéros en tête, périmètre des fiches", () => {
+  const { normProjet, projetsOf } = require("../convert");
+  assert.strictEqual(normProjet("pj 0424"), "PJ424"); assert.strictEqual(normProjet("PJ0424-2"), "PJ424-2"); assert.strictEqual(normProjet("Stock"), "STOCK");
+  assert.deepStrictEqual(projetsOf([8, 9], { 8: "PJ0424", 9: "PJ0461" }), ["PJ424", "PJ461"]);
+  assert.deepStrictEqual(projetsOf([5, "PJ0100"]), ["PJ100"]); assert.deepStrictEqual(projetsOf("PJ0472, PJ0461"), ["PJ472", "PJ461"]); assert.deepStrictEqual(projetsOf(false), []);
+  const ord = [{ id: 1, name: "P1", state: "purchase", x_project_ids: [8, 9] }, { id: 2, name: "P2", state: "purchase", x_project_ids: [10] }];
+  const L = [{ id: 11, order_id: [1, "P1"], sequence: 1, product_id: false, name: "A", product_qty: 1, qty_received: 0 }, { id: 12, order_id: [2, "P2"], sequence: 1, product_id: false, name: "B", product_qty: 1, qty_received: 0 }];
+  const b = buildPo(ord, L, [], { champProjet: "x_project_ids", projetNames: { 8: "PJ0424", 9: "PJ0461-2", 10: "PJ0999" }, projetsFiches: new Set(["PJ461"]), now });
+  assert.strictEqual(b.po.o11.projet, "PJ424, PJ461-2"); assert.deepStrictEqual(b.po.o11.projets, ["PJ424", "PJ461-2"]);
+  assert.strictEqual(b.outOfScope.has("o11"), false); assert.strictEqual(b.outOfScope.has("o12"), true);
+});

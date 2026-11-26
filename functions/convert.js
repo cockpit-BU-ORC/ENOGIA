@@ -5,8 +5,21 @@
 // Many2one Odoo : [id, "nom"] (JSON-RPC), parfois un nombre ou { id, display_name } (API JSON-2)
 const m2oId = v => (Array.isArray(v) ? v[0] : typeof v === "number" ? v : v && typeof v === "object" ? v.id : null) || null;
 const m2oName = v => (Array.isArray(v) ? v[1] : v && typeof v === "object" ? (v.display_name || v.name) : v);
-// Valeur du champ projet : texte, many2one ou false
-const projetOf = v => { if (v === false || v == null) return ""; const s = m2oName(v); return s == null || s === false ? "" : String(s).trim(); };
+// v590 : n° de projet normalisé comme dans le reste du Cockpit — majuscules, sans espace, sans zéros en tête (« pj 0424 » → « PJ424 »,
+// « PJ0424-2 » → « PJ424-2 ») ; le reste en majuscules tel quel
+const normProjet = s => { const t = String(s == null ? "" : s).trim(), m = t.match(/^PJ\s*-?\s*(\d+)(\s*-\s*\d+)?$/i); return m ? "PJ" + String(Number(m[1])) + (m[2] ? "-" + m[2].replace(/[\s-]/g, "") : "") : t.toUpperCase(); };
+// Valeur du champ projet → liste de n° : Many2many = liste d'id (noms lus par le serveur, names), many2one [id, nom], texte (découpé sur la virgule), false
+function projetsOf(v, names) {
+  if (v === false || v == null || v === "") return [];
+  let L;
+  if (Array.isArray(v) && v.length === 2 && typeof v[0] === "number" && typeof v[1] === "string") L = [v[1]]; // many2one [id, "nom"]
+  else if (Array.isArray(v)) L = v.map(x => (typeof x === "number" ? (names && names[x]) || "" : x && typeof x === "object" ? x.display_name || x.name || "" : String(x || "")));
+  else if (typeof v === "object") L = [v.display_name || v.name || ""];
+  else if (typeof v === "number") L = [(names && names[v]) || ""];
+  else L = String(v).split(/[,;|\n]+/);
+  return [...new Set(L.map(normProjet).filter(Boolean))];
+}
+const projetOf = v => projetsOf(v).join(", ");
 // Date Odoo « AAAA-MM-JJ » ou « AAAA-MM-JJ HH:MM:SS » → « AAAA-MM-JJ »
 const dayOf = v => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : "");
 const numOf = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -24,7 +37,7 @@ function statutOf(orderState, qte, qteRecue) {
  * orders : purchase.order [{ id, name, date_approve, date_order, state, partner_id }] (partner_id = fournisseur, many2one, v566)
  * lines : purchase.order.line [{ id, order_id, sequence, product_id, name, product_qty, qty_received, date_planned, [champProjet] }]
  * products : product.product [{ id, default_code }]
- * opts : { champProjet, projetsFiches (Set des n° de projet des fiches, ou null = pas de filtre), now (ISO) }
+ * opts : { champProjet, projetNames ({ id: nom } des étiquettes Many2many), projetsFiches (Set des n° de projet des fiches, ou null = pas de filtre), now (ISO) }
  * → { po: { ["o" + id]: {...} }, cancelled: Set des id "o…" de lignes de commandes annulées, outOfScope: Set des id hors fiches }
  */
 function buildPo(orders, lines, products, opts) {
@@ -41,15 +54,16 @@ function buildPo(orders, lines, products, opts) {
     const ord = orderById.get(m2oId(l.order_id)); if (!ord) return;
     const id = "o" + l.id;
     if (ord.state === "cancel") { cancelled.add(id); return; }
-    const projet = o.champProjet ? projetOf(l[o.champProjet] !== undefined ? l[o.champProjet] : ord[o.champProjet]) : "";
+    const projets = o.champProjet ? projetsOf(l[o.champProjet] !== undefined ? l[o.champProjet] : ord[o.champProjet], o.projetNames) : [], projet = projets.join(", ");
     const qte = numOf(l.product_qty), qteRecue = numOf(l.qty_received);
     const rec = {
       numero: ord.name || "", ligne: String(rank.get(l.id) || ""),
       ref: codeById.get(m2oId(l.product_id)) || "", designation: String(l.name || "").split("\n")[0].trim(),
       qte, qteRecue, dateCommande: dayOf(ord.date_approve) || dayOf(ord.date_order), dateLivraison: dayOf(l.date_planned),
-      statut: statutOf(ord.state, qte, qteRecue), projet, fournisseur: ord.partner_id ? String(m2oName(ord.partner_id) || "").trim() : "", fournisseurOdooId: m2oId(ord.partner_id), source: "odoo", odooId: l.id, annule: false, majOdoo: now,
+      statut: statutOf(ord.state, qte, qteRecue), projet, projets, fournisseur: ord.partner_id ? String(m2oName(ord.partner_id) || "").trim() : "", fournisseurOdooId: m2oId(ord.partner_id), source: "odoo", odooId: l.id, annule: false, majOdoo: now,
     };
-    if (o.projetsFiches && !o.projetsFiches.has(projet)) outOfScope.add(id);
+    // dans le périmètre si une des étiquettes est le n° d'une fiche, ou une machine de ce projet (PJ424-2 pour PJ424)
+    if (o.projetsFiches) { const F = new Set([...o.projetsFiches].map(normProjet)); if (!projets.some(p => F.has(p) || F.has(p.replace(/-\d+$/, "")))) outOfScope.add(id); }
     po[id] = rec;
   });
   return { po, cancelled, outOfScope };
@@ -114,4 +128,4 @@ function summary(d, built, o) {
   return parts.join(" ; ") + ".";
 }
 
-module.exports = { buildPo, plan, summary, statutOf, m2oId, projetOf, dayOf };
+module.exports = { normProjet, projetsOf, buildPo, plan, summary, statutOf, m2oId, projetOf, dayOf };

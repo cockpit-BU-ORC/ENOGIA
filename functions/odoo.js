@@ -46,6 +46,7 @@ function client({ domaine, base, login, protocole, key }) {
       searchRead: (model, domain, fields) => call(model, "search_read", { domain, fields }),
       read: (model, ids, fields) => call(model, "read", { ids, fields }),
       fieldNames: async model => Object.keys(await call(model, "fields_get", { attributes: ["type"] }) || {}),
+      fieldsInfo: async model => (await call(model, "fields_get", { attributes: ["type", "relation"] })) || {},
     };
   }
   let uid = null;
@@ -62,6 +63,7 @@ function client({ domaine, base, login, protocole, key }) {
     searchRead: (model, domain, fields) => exec(model, "search_read", [domain], { fields }),
     read: (model, ids, fields) => exec(model, "read", [ids], { fields }),
     fieldNames: async model => Object.keys(await exec(model, "fields_get", [], { attributes: ["type"] }) || {}),
+    fieldsInfo: async model => (await exec(model, "fields_get", [], { attributes: ["type", "relation"] })) || {},
   };
 }
 
@@ -74,11 +76,12 @@ const idOf = v => (Array.isArray(v) ? v[0] : typeof v === "number" ? v : v && v.
  */
 async function readPurchases(cfg) {
   const c = client(cfg), champ = String(cfg.champProjet || "").trim();
-  let champSur = "";
+  let champSur = "", champInfo = null;
   if (champ) {
-    if ((await c.fieldNames("purchase.order.line")).includes(champ)) champSur = "ligne";
-    else if ((await c.fieldNames("purchase.order")).includes(champ)) champSur = "commande";
-    else throw new Error("Champ projet « " + champ + " » introuvable sur les lignes ni sur les commandes d'achat.");
+    const fl = await c.fieldsInfo("purchase.order.line");
+    if (fl[champ]) { champSur = "ligne"; champInfo = fl[champ]; }
+    else { const fo = await c.fieldsInfo("purchase.order"); if (fo[champ]) { champSur = "commande"; champInfo = fo[champ]; } }
+    if (!champSur) throw new Error("Champ projet « " + champ + " » introuvable sur les lignes ni sur les commandes d'achat.");
   }
   const domain = cfg.depuis ? [["date_order", ">=", cfg.depuis + " 00:00:00"]] : [];
   // v566 (« on n'arrive pas à récupérer le nom du fournisseur : champ partner_id, modèle purchase.order ») : le fournisseur est lu avec la commande
@@ -88,7 +91,15 @@ async function readPurchases(cfg) {
   for (const ids of chunks(orders.map(o => o.id), CHUNK)) lines.push(...(await c.searchRead("purchase.order.line", [["order_id", "in", ids], ["display_type", "=", false]], lineFields) || []));
   const prodIds = [...new Set(lines.map(l => idOf(l.product_id)).filter(Boolean))], products = [];
   for (const ids of chunks(prodIds, CHUNK)) products.push(...(await c.read("product.product", ids, ["default_code"]) || []));
-  return { orders, lines, products, champSur };
+  // v590 (DEV #13, « on a un N° dans le champ projet : 8, 9… on doit avoir PJ0424 ») : un Many2many (x_project_ids, étiquettes) se lit
+  // comme une liste d'id ; on lit le display_name de ces id dans le modèle lié (fields_get().relation), en lots, une fois par passage.
+  const projetNames = {};
+  if (champInfo && /many2many|one2many|many2one/.test(champInfo.type || "") && champInfo.relation) {
+    const src = champSur === "ligne" ? lines : orders, tagIds = new Set();
+    src.forEach(x => { const v = x[champ]; if (Array.isArray(v)) (champInfo.type === "many2one" ? [v[0]] : v).forEach(id => { if (typeof id === "number") tagIds.add(id); }); else if (typeof v === "number") tagIds.add(v); });
+    for (const ids of chunks([...tagIds], CHUNK)) (await c.read(champInfo.relation, ids, ["display_name"]) || []).forEach(r => { projetNames[r.id] = r.display_name || r.name || ""; });
+  }
+  return { orders, lines, products, champSur, champType: champInfo ? champInfo.type : "", projetNames };
 }
 
 module.exports = { readPurchases, client, clean, host };

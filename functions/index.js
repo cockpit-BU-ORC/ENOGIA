@@ -48,7 +48,7 @@ async function syncDoc(docId, why) {
     // lecture fraîche juste avant d'écrire (les achats ont pu affecter des PO pendant la lecture Odoo)
     const doc = (await ref.get()).data() || {};
     const fiches = odoo.seulementFiches ? new Set(Object.values(doc.projets || {}).map(f => String((f && f.projet) || "").trim()).filter(Boolean)) : null;
-    const built = buildPo(data.orders, data.lines, data.products, { champProjet: odoo.champProjet, projetsFiches: fiches, now: new Date().toISOString() });
+    const built = buildPo(data.orders, data.lines, data.products, { champProjet: odoo.champProjet, projetNames: data.projetNames, projetsFiches: fiches, now: new Date().toISOString() });
     const p = plan(doc, built, depuis);
     const after = { ...(doc.po || {}) }; Object.assign(after, p.set); p.del.forEach(id => delete after[id]);
     if (Buffer.byteLength(JSON.stringify({ ...doc, po: after }), "utf8") > MAX_DOC)

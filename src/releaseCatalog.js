@@ -1811,4 +1811,7 @@ export const RELEASE_CATALOG = [
   { v: "589", t: "SAV / MES : congés modifiables et changement de date d'une demande acceptée", items: [
     ["SAV / MES", "Correction : congés et jours non dispo retirés pour de bon ; demandes des CdP : intervention et dates réelles visibles, modification d'une demande en attente, demande d'une autre date après acceptation (acceptée ou refusée par le responsable SAV)."],
   ] },
+  { v: "590", t: "Achats : projets des commandes Odoo lus correctement (PJ424)", items: [
+    ["Achats / Appro", "Synchronisation Odoo : étiquettes de projet (champ Many2many x_project_ids) lues par leur nom, PJ0424 ramené à PJ424, plusieurs projets par commande."],
+  ] },
 ];

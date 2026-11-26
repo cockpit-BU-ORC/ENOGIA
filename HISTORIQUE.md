@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V584** : Production ORC — **lot 5c atelier 3D** (`public/orc-atelier.html` via `scripts/orc-atelier-build.js`, `Atelier.js`, `prodOrcAtelier.js`) : atelier en U en direct, checklist et photos depuis la scène, écran TV.
 - **V583** : Production ORC — **lot 5b 3D** (`view3dModel`, `Step3D`, `prodOrcViewer`, three.js 0.169.0 à la demande) : vue 3D de l'étape, pièce suivante, flèches ORC, cycle Lub, import des modèles et mémos d'origine.
 - **V582** : Production ORC — **lot 5a** : QR code machine (`MachineQr`, lien ?s=) et lecture du n° de série (`serialModel`, `prodOrcSerial`, tesseract.js 6.0.1 à la demande).
 - **V581** : Production ORC — **lot 4c VSM** (`vsmModel`, `Vsm`) : chaîne de valeur (lead time, ratio VA, goulots, frise), valeurs enregistrées, export SVG.

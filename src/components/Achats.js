@@ -98,8 +98,8 @@ import { PageHead, NavIcon } from "./SharedUI";
      filtre : commandes non annulées depuis params.odoo.depuis ; si seulementFiches, au moins un des projets de la ligne présent dans projets.*.projet ;
    - écrit chaque ligne dans po["o" + id] : numero = order.name ; ligne = rang de la ligne dans la commande (tri sequence puis id) ;
      ref = default_code ; designation = name ; qte = product_qty ; qteRecue = qty_received ; dateCommande = date_approve sinon date_order (AAAA-MM-JJ) ;
-     dateLivraison = date_planned (AAAA-MM-JJ) ; projets = noms des étiquettes du champ champProjet, normalisés (majuscules, sans espace :
-     « pj 0472 » → « PJ0472 »), sans doublon ; projet = projets joints par « , » (vide si aucun) ;
+     dateLivraison = date_planned (AAAA-MM-JJ) ; projets = noms des étiquettes du champ champProjet, normalisés (majuscules, sans espace,
+     sans zéros en tête, v590 : « pj 0472 » → « PJ472 », comme le reste du Cockpit), sans doublon ; projet = projets joints par « , » (vide si aucun) ;
      fournisseur = nom du partner_id de la commande (texte, vide si absent) ; fournisseurOdooId = id du partner_id ; source = "odoo" ; odooId = id ; majOdoo = date ISO ;
      statut : brouillon ou à approuver → "apasser" ; demande de prix envoyée → "envoyee" ; commande confirmée → "attente" ; qteRecue ≥ qte → "livre" ;
    - ligne annulée ou disparue d'Odoo : annule = true si elle est affectée à une ligne de nomenclature (poId), sinon suppression ;
@@ -142,7 +142,8 @@ const uniq = a => [...new Set(a.filter(Boolean))];
 const isActif = a => !!a && a.actif !== false;
 const fdt = s => { if (!s) return "—"; const d = new Date(s); return isNaN(d) ? "—" : fd(iso(d)) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 // DEV #13 : n° de projet des PO (Odoo Many2many) : « PJ0472, PJ0461 » ou liste projets ; normalisés pour les filtres (PJ0472, PJ903-1)
-const normProjet = s => { const t = String(s == null ? "" : s).trim(), m = t.match(/^PJ\s*-?\s*(\d+)(\s*-\s*\d+)?$/i); return m ? "PJ" + m[1] + (m[2] ? "-" + m[2].replace(/[\s-]/g, "") : "") : up(t); };
+// v590 : sans zéros en tête (Odoo « PJ0424 » = « PJ424 » dans le Cockpit)
+const normProjet = s => { const t = String(s == null ? "" : s).trim(), m = t.match(/^PJ\s*-?\s*(\d+)(\s*-\s*\d+)?$/i); return m ? "PJ" + String(Number(m[1])) + (m[2] ? "-" + m[2].replace(/[\s-]/g, "") : "") : up(t); };
 const projetsOfPo = p => { if (!p) return []; const a = Array.isArray(p.projets) && p.projets.length ? p.projets : String(p.projet == null ? "" : p.projet).split(/[,;|\n]+/);
   return uniq(a.map(x => normProjet(x && typeof x === "object" ? x.name || x.display_name || "" : x))); };
 // PO d'un projet : une de ses étiquettes est le n° de projet, ou un n° de machine de ce projet (PJ903-1 pour PJ903)

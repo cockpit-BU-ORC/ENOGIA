@@ -5159,3 +5159,15 @@ Demandé : « BUG : le responsable SAV ne peut pas changer les congés sur la di
 - Test `src/savChange.test.js`.
 - Vérifié dans la galerie : CdP demande une autre date (affichée en attente), responsable SAV accepte (INT-084 déplacée du 27/11 au 04/12 → 08/12, « à confirmer avec le client »).
 - Fichiers : src/useAppData.js, src/savModel.js, src/components/SavPage.js, src/demo/demoData.js, src/demo/demoPages.js, src/savChange.test.js.
+
+## V590 — Achats : projets des commandes Odoo lus correctement
+
+Demandé : « problème au niveau de l'extraction des projets dans les PO. Le champ s'appelle x_project_ids / modèle purchase.order / type many2many / widget étiquettes. L'info à remonter est celle contenue dans chacune des étiquettes ; actuellement on a un n° (8, 9…), on doit avoir PJ0424 (PJ424 dans le reste de l'outil) ».
+
+- Cause : un Many2many se lit comme une liste d'id ; le serveur prenait cette liste pour un many2one [id, nom] et gardait un id (8, 9…). Le contrat de la page (DEV #13) prévoyait la lecture des noms, jamais écrite côté serveur.
+- `functions/odoo.js` : `fieldsInfo` (fields_get avec type et modèle lié) ; `readPurchases` repère le champ sur la ligne ou la commande, lit en lots le `display_name` des étiquettes dans le modèle lié et renvoie `projetNames`.
+- `functions/convert.js` : `projetsOf` (Many2many avec noms, many2one, texte séparé par des virgules), `normProjet` (majuscules, sans espace, **sans zéros en tête** : PJ0424 → PJ424, PJ0424-2 → PJ424-2) ; chaque PO porte `projets` (liste) et `projet` (projets joints par « , ») ; périmètre « seulement les fiches » : une des étiquettes est le n° d'une fiche ou une de ses machines. `functions/index.js` passe les noms à la conversion.
+- `src/components/Achats.js` : même normalisation côté page (`normProjet` sans zéros en tête), pour les PO déjà enregistrés.
+- Test : `functions/test/convert.test.js` (étiquettes 8, 9 → PJ424, PJ461-2 ; périmètre des fiches). 21 tests serveur.
+- **À faire par Gabriel** : `firebase deploy --only functions`, puis relancer une synchronisation (Achats › Odoo) ; le champ projet des réglages doit être `x_project_ids`.
+- Fichiers : functions/odoo.js, functions/convert.js, functions/index.js, functions/test/convert.test.js, src/components/Achats.js.

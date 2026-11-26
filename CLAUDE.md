@@ -132,12 +132,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V590** : Achats — **projets des PO Odoo** (`x_project_ids` Many2many) lus par le nom des étiquettes, PJ0424 → PJ424 (`functions/odoo.js`, `functions/convert.js`).
 - **V589** : SAV / MES — **bug des congés** (`setField` remplace le champ au lieu de fusionner), **changement de date** d'une demande de MES acceptée (`askChange` / `answerChange`).
 - **V588** : Livrables produit — **date de demande choisie** (corrigeable) et livrables **« à demander »** (onglet, deadline facultative jusqu'à la demande).
 - **V587** : Production ORC — checklist en **deux colonnes** (3D à gauche) quand la vue 3D est ouverte, badge **« En cours »** du montage ouvert dans l'en-tête.
 - **V586** : retrait de l'ancienne page **Production atelier** (`ProdAtelier.js`, scripts `prodatelier-*`) ; garde-fous `prodAtelierSafe` et document `planning/prodAtelier` gardés pour Production ORC.
 - **V585** : Production ORC — **lot 6 kit** (`npm run kit:orc` / `import:orc`, `scripts/orc-kit-lib.js`) : page + fichiers en un artifact réversible, import strict par l'arbre du code, données fictives `demoData.js`.
-- **V584** : Production ORC — **lot 5c atelier 3D** (`public/orc-atelier.html` via `scripts/orc-atelier-build.js`, `Atelier.js`, `prodOrcAtelier.js`) : atelier en U en direct, checklist et photos depuis la scène, écran TV.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
