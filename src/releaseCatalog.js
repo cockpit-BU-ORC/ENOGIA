@@ -1839,4 +1839,7 @@ export const RELEASE_CATALOG = [
     ["CoTech", "Tri sur tous les sujets (sans regroupement par séance)."],
     ["Passeport ORC", "Filtres CdP ORC et gamme (Passeport, Configurations) ; colonne CdP ORC filtrable dans S/N et états."],
   ] },
+  { v: "598", t: "Copie vers la bêta : CoTech et Production ORC", items: [
+    ["Réglages", "Copie production → bêta : CoTech, livrables, retours, Production ORC (documents et collections orc_*)."],
+  ] },
 ];

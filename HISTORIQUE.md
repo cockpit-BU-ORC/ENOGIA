@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V592** : **émojis de niveau A** sur tout le site (titre de page, pastilles de statut, messages de réussite, états vides) — règle et listes dans `src/emoji.js`, appliquées par `PageHead`, `Pill`, `EmptyState`, `Toaster`.
 - **V591** : CoTech — sujets **par séance** (ordre de passage, glisser, renvois tracés dans `hist`), fiche **au format de la slide** (`SlideCard`, `TopicForm`), **PowerPoint** séance / sujet (`reports/cotechPptx.js`), filtre de colonne commun **`ColFilter.js`** (`useColFilters`, `FilterTh`, `FilterChips`).
 - **V590** : Achats — **projets des PO Odoo** (`x_project_ids` Many2many) lus par le nom des étiquettes, PJ0424 → PJ424 (`functions/odoo.js`, `functions/convert.js`).
 - **V589** : SAV / MES — **bug des congés** (`setField` remplace le champ au lieu de fusionner), **changement de date** d'une demande de MES acceptée (`askChange` / `answerChange`).

@@ -10,3 +10,10 @@ test("v431 : repli sans liste = noms connus, documents ajoutés depuis et signat
   const ids = fallbackIds(["current"], [{ pj: "PJ431" }, {}]);
   expect(ids).toEqual(expect.arrayContaining(["current", "plan", "savSkills", "testsign_PJ431"]));
 });
+
+test("v598 : la liste de secours contient le CoTech et les pages récentes ; copie de Production ORC", () => {
+  const { fallbackIds, orcCopyPlan } = require("./betaCopy");
+  const ids = fallbackIds(["current"], [{ pj: "PJ901" }]);
+  ["cotech", "livrables", "retours", "prodAtelier", "testsign_PJ901"].forEach(x => expect(ids).toContain(x));
+  expect(orcCopyPlan(["a", "b"], ["b", "c"])).toEqual({ copy: ["a", "b"], remove: ["c"] });
+});

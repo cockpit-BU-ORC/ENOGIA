@@ -5243,3 +5243,15 @@ Demandé : « CoTech : je veux trier aussi les colonnes sans le regroupement par
 - **CoTech** (`CotechPage.js`) : dès qu'une colonne est triée, la liste n'est plus regroupée par séance (vue Liste, colonne Séance) ; « Par séance » ou « Revenir à l'ordre de passage » enlève le tri. `ColFilter.js` : `fc.clearSort()`.
 - **Passeport ORC** (`MachinePassport.js`) : sélecteurs **CdP ORC** (`orcChefsOf`, chef ORC pour un EPC) et **Gamme** en haut des vues Passeport et Configurations, « Tout effacer » ; le choix de la machine (‹ ›, liste cherchable) ne propose que les machines filtrées, message « Aucune machine pour ce CdP ORC et cette gamme ». `PassportConfigs.js` : son sélecteur de gamme est remplacé par celui du haut (`gLabel`). S/N et états (`Series.js`) : le filtre de la colonne chef porte sur le CdP ORC.
 - Fichiers : src/components/CotechPage.js, src/components/ColFilter.js, src/components/MachinePassport.js, src/components/PassportConfigs.js, src/components/Series.js.
+
+## V598 — Copie vers la bêta : CoTech et Production ORC
+
+Signalé : « quand je copie la prod vers la bêta, les infos CoTech ne se copient pas ».
+
+- Cause : la copie (bandeau bêta, `AppChrome.js`) lit d'abord la liste de tous les documents ; si cette lecture est refusée, elle repart d'une liste écrite à la main (`BETA_DOCS` + `BETA_EXTRA`) où manquaient les documents ajoutés depuis la V431 : `cotech`, `livrables`, `retours`, `prodAtelier`, `atelierGoals`, `changeLog`. Ils y sont (`src/betaCopy.js`).
+- Production ORC vit dans ses propres collections (`orc_sessions`, `orc_photos`, modèles 3D…), jamais copiées : la copie les reprend vers `beta_orc_*` à l'identique (documents absents de la production retirés), par lots de 400 écritures et d'environ 6 Mo (`orcCopyPlan`).
+- Le message final dit si la liste de secours a servi et compte les éléments de Production ORC ; un échec nomme la collection.
+- À vérifier par Gabriel en bêta : relancer « Copier la production vers la bêta » et lire le message.
+- Test : `src/betaCopy.test.js`.
+- Maquette (hors version) : `maquettes-design/v598-cotech-slides.html`, trois directions pour le PowerPoint du CoTech.
+- Fichiers : src/betaCopy.js, src/components/AppChrome.js, src/betaCopy.test.js.

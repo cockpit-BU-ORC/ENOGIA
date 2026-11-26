@@ -1,10 +1,11 @@
 // v260 : sorti de App.js — bandeau de la version bêta et identité du compte connecté (en-tête).
 import React, { useState, useEffect } from "react";
-import { doc, getDoc, setDoc, getDocs, collection, deleteDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, getDocs, collection, deleteDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 import { T, FZ, inkOn } from "../theme";
 import { BETA_DOCS } from "../appDocs";
-import { betaCopyPlan, fallbackIds } from "../betaCopy";
+import { betaCopyPlan, fallbackIds, orcCopyPlan } from "../betaCopy";
+import { ORC_COLLS, orcCollName } from "../prodOrcSafe";
 import { NavIcon } from "./SharedUI";
 import { askConfirm } from "../confirm";
 
@@ -16,9 +17,9 @@ export function BetaBanner({canCopy}){
     setSt("Copie en cours…");let n=0;
     try{
       // v431 : on part de la liste réelle des documents (voir betaCopy.js) ; si elle ne peut pas être lue, repli sur la liste connue
-      let data=null,plan;
+      let data=null,plan,viaList=true;
       try{const all=await getDocs(collection(db,"planning"));data={};all.forEach(d=>{data[d.id]=d.data();});plan=betaCopyPlan(Object.keys(data));}
-      catch(e){console.warn("liste des documents illisible, copie de la liste connue :",e&&e.message);let rows=[];try{const c=await getDoc(doc(db,"planning","current"));rows=(c.exists()&&c.data().rows)||[];}catch(_){}plan={copy:fallbackIds(BETA_DOCS,rows),remove:[]};}
+      catch(e){console.warn("liste des documents illisible, copie de la liste connue :",e&&e.message);let rows=[];try{const c=await getDoc(doc(db,"planning","current"));rows=(c.exists()&&c.data().rows)||[];}catch(_){}plan={copy:fallbackIds(BETA_DOCS,rows),remove:[]};viaList=false;}
       const fails=[];
       const done=await Promise.all(plan.copy.map(async name=>{try{
         let d=data?data[name]:null;if(!data){const snap=await getDoc(doc(db,"planning",name));if(!snap.exists())return 0;d=snap.data();}
@@ -26,8 +27,22 @@ export function BetaBanner({canCopy}){
       }catch(e){console.error(name,e);fails.push(name);return 0;}}));
       n=done.reduce((x,y)=>x+y,0);
       let rm=0;await Promise.all(plan.remove.map(async id=>{try{await deleteDoc(doc(db,"planning",id));rm++;}catch(e){console.warn("non retiré de la bêta :",id,e&&e.message);}}));
-      if(fails.length){setSt("⚠ "+n+" documents copiés, "+fails.length+" en échec : "+fails.slice(0,6).join(", ")+(fails.length>6?"…":""));return;}
-      setSt("✓ "+n+" documents copiés depuis la production"+(rm?" · "+rm+" ancien"+(rm>1?"s":"")+" retiré"+(rm>1?"s":"")+" de la bêta":""));
+      // v598 : Production ORC (collections orc_*), par lots de 400 écritures
+      let orcN=0;const orcFails=[];
+      for(const c of ORC_COLLS){try{
+        setSt("Copie en cours… Production ORC ("+c+")");
+        const src=await getDocs(collection(db,orcCollName(c))),dst=await getDocs(collection(db,orcCollName(c,"beta_")));
+        const docs={};src.forEach(d=>{docs[d.id]=d.data();});
+        const op=orcCopyPlan(Object.keys(docs),dst.docs.map(d=>d.id));
+        // lots de 400 écritures au plus et d'environ 6 Mo (les morceaux de modèles 3D sont lourds ; Firestore refuse un lot de plus de 10 Mo)
+        const ops=[...op.copy.map(id=>[JSON.stringify(docs[id]).length,b=>b.set(doc(db,orcCollName(c,"beta_"),id),docs[id])]),...op.remove.map(id=>[100,b=>b.delete(doc(db,orcCollName(c,"beta_"),id))])];
+        let lot=[],sz=0;const flush=async()=>{if(!lot.length)return;const b=writeBatch(db);lot.forEach(f=>f(b));await b.commit();lot=[];sz=0;};
+        for(const [w,f] of ops){if(lot.length>=400||(lot.length&&sz+w>6e6))await flush();lot.push(f);sz+=w;}await flush();
+        orcN+=op.copy.length;
+      }catch(e){console.error("orc_"+c,e);orcFails.push("orc_"+c);}}
+      const allFails=[...fails,...orcFails];
+      if(allFails.length){setSt("⚠ "+n+" documents copiés, "+allFails.length+" en échec : "+allFails.slice(0,6).join(", ")+(allFails.length>6?"…":""));return;}
+      setSt("✓ "+n+" documents copiés depuis la production"+(orcN?" · Production ORC : "+orcN+" éléments":"")+(viaList?"":" (liste de secours : la liste complète des documents n'a pas pu être lue)")+(rm?" · "+rm+" ancien"+(rm>1?"s":"")+" retiré"+(rm>1?"s":"")+" de la bêta":""));
       setTimeout(()=>setSt(""),8000);return;
     }catch(e){console.error(e);setSt("Échec de la copie : "+e.message);}
     setTimeout(()=>setSt(""),8000);
