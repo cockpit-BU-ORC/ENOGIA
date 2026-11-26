@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V590** : Achats — **projets des PO Odoo** (`x_project_ids` Many2many) lus par le nom des étiquettes, PJ0424 → PJ424 (`functions/odoo.js`, `functions/convert.js`).
 - **V589** : SAV / MES — **bug des congés** (`setField` remplace le champ au lieu de fusionner), **changement de date** d'une demande de MES acceptée (`askChange` / `answerChange`).
 - **V588** : Livrables produit — **date de demande choisie** (corrigeable) et livrables **« à demander »** (onglet, deadline facultative jusqu'à la demande).
 - **V587** : Production ORC — checklist en **deux colonnes** (3D à gauche) quand la vue 3D est ouverte, badge **« En cours »** du montage ouvert dans l'en-tête.

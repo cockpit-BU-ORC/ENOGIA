@@ -4,11 +4,12 @@
 const norm = s => String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
 
 // un émoji par page (titre de la page, PageHead)
+// v596 (choix de Gabriel, maquette v595-emojis-titres.html) : pas d'émoji pour Accueil, Liste, Gantt, Calendrier, Planificateur,
+// Production turbines, Modifications, Livrables produit, Retards
 export const PAGE_EMO = {
-  "accueil": "👋", "planning": "📋", "liste": "📋", "gantt": "📊", "calendrier": "📅", "planificateur": "🧩", "tests": "🧪",
-  "production orc": "🏭", "turbines": "⚙️", "production turbines": "⚙️", "achats / appro": "🛒", "sav / mes": "🛠️", "commentaires": "💬",
-  "projets": "📁", "fiches projet": "📁", "passeport orc": "🛂", "finance": "💶", "cash in": "💶", "kpi": "📈", "cotech": "🗣️",
-  "personnes et accès": "👥", "réglages": "🔧", "modifications": "✏️", "demandes": "📥", "livrables produit": "📦", "retards": "⏰",
+  "planning": "🗓️", "tests": "⚡", "production orc": "🏭", "turbines": "⚙️", "achats / appro": "📦", "sav / mes": "🛠️", "commentaires": "💬",
+  "projets": "📁", "fiches projet": "📁", "passeport orc": "🪪", "finance": "💶", "cash in": "💶", "kpi": "📈", "cotech": "🗣️",
+  "personnes et accès": "🗝️", "réglages": "🔧", "demandes": "📥",
 };
 export const pageEmo = title => (typeof title === "string" ? PAGE_EMO[norm(title)] || "" : "");
 

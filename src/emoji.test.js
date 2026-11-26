@@ -1,7 +1,7 @@
 // v592 : émojis de niveau A (titres, statuts, messages de réussite, états vides)
 import { pageEmo, statusEmo, startsWithEmo, isSuccessMsg, emptyEmo } from "./emoji";
 test("titres et statuts : correspondance exacte seulement", () => {
-  expect(pageEmo("Tests")).toBe("🧪"); expect(pageEmo(" SAV / MES ")).toBe("🛠️"); expect(pageEmo("Inconnue")).toBe(""); expect(pageEmo(<b />)).toBe("");
+  expect(pageEmo("Tests")).toBe("⚡"); expect(pageEmo("Gantt")).toBe(""); expect(pageEmo(" SAV / MES ")).toBe("🛠️"); expect(pageEmo("Inconnue")).toBe(""); expect(pageEmo(<b />)).toBe("");
   expect(statusEmo("En cours")).toBe("⏳"); expect(statusEmo("Réussi")).toBe("✅"); expect(statusEmo("PJ901")).toBe(""); expect(statusEmo(["Fait"])).toBe("");
 });
 test("messages de réussite", () => {

@@ -1832,4 +1832,7 @@ export const RELEASE_CATALOG = [
     ["CoTech", "Validation = À présenter (décision en séance, slide support) ; bouton Slide dans À valider ; vue Liste ; tri des sujets et des actions."],
     ["Interface", "Tri au clic sur les colonnes de tous les tableaux filtrables, y compris Achats, Production turbines et Production ORC."],
   ] },
+  { v: "596", t: "Émojis des titres choisis", items: [
+    ["Interface", "Émojis des titres de page selon le choix de Gabriel (maquette V595)."],
+  ] },
 ];

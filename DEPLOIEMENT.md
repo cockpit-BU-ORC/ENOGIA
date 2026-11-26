@@ -5226,3 +5226,12 @@ Demandé : « je dois pouvoir faire un PowerPoint avant de savoir si c'est GO, N
 - **Kits** : `useColF(rows, getters, sortBy)` trie aussi, `FTh` trie au clic (`nofilter` = tri seul). Achats : PO (n°, commande, livraison), lignes (réf, cde au plus tard, liv. cible, liv. prévue), transports (pick-up, arrivée, livraison attendue), articles (réf, désignation) ; Production ORC : à l'atelier (PJ, tests, départ), manquants (depuis, attente, bloquant). Kits régénérés, imports à blanc acceptés.
 - **Maquette** `maquettes-design/v595-emojis-titres.html` : choix de l'émoji de chaque titre de page (actuel + 5 propositions, « Aucun », le sien), aperçu du titre, « Copier mon choix ».
 - Fichiers : src/components/CotechPage.js, src/reports/cotechPptx.js, src/components/ColFilter.js, CashInPlanned.js, Series.js, ChangesTable.js, ManagerPanel.js, Achats.js, ProdTurbines.js, ProdOrc.js, src/prodorc/colFilter.js, Terrain.js, src/colFilter.test.js.
+
+## V596 — Émojis des titres choisis
+
+Choix de Gabriel dans `maquettes-design/v595-emojis-titres.html`, appliqué dans `PAGE_EMO` (`src/emoji.js`) :
+
+- Avec émoji : Planning 🗓️ (aussi titre de la Liste, du Gantt et du Calendrier dans le site), Tests ⚡, Production ORC 🏭, Turbines ⚙️, Achats / Appro 📦, SAV / MES 🛠️, Commentaires 💬, Projets 📁, Passeport ORC 🪪, Finance 💶, KPI 📈, CoTech 🗣️, Personnes et accès 🗝️, Réglages 🔧, Demandes 📥.
+- Sans émoji : Accueil, Liste, Gantt, Calendrier, Planificateur, Production turbines, Modifications, Livrables produit, Retards.
+- Statuts, messages de réussite et états vides inchangés (niveau A).
+- Fichiers : src/emoji.js, src/emoji.test.js.

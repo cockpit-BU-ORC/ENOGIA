@@ -59,7 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
 - tout tableau trie au clic sur le nom de ses colonnes (`useColFilters` + `FilterTh`, `nofilter` pour une colonne sans filtre ; `useColF` + `FTh` dans les kits) ; CoTech : « Valider » = « À présenter », la décision (GO, NO GO, renvoyé) se prend en séance avec la slide. (V595)
 - dans une page de kit (Achats, Production turbines, Production ORC), un tableau se filtre avec la version kit du filtre (`useColF`, `FBtn` / `FTh`, `FBar`, `WithColF`, dans la page ; `src/prodorc/colFilter.js` pour Production ORC), jamais avec `ColFilter.js` (portail, `document`). (V594)
-- émojis = niveau A seulement, tous tirés de `src/emoji.js` (titre de page, pastille de statut, message de réussite, état vide) : jamais seul, jamais dans un chiffre, un par élément ; pas d'émoji dans le menu, les onglets ni les titres de cadrans ; une nouvelle page ajoute son émoji à `PAGE_EMO`. (V592)
+- émojis = niveau A seulement, tous tirés de `src/emoji.js` (titre de page, pastille de statut, message de réussite, état vide) : jamais seul, jamais dans un chiffre, un par élément ; pas d'émoji dans le menu, les onglets ni les titres de cadrans ; l'émoji d'un titre est choisi par Gabriel (`PAGE_EMO`, V596) ; une nouvelle page n'en a pas sans son choix. (V592)
 - tout tableau de données propose le filtre par colonne (`useColFilters` + `FilterTh` + `FilterChips`, `src/components/ColFilter.js`) sur ses colonnes de catégorie (statut, personne, type, séance…) ; une fiche de sujet CoTech suit la slide du modèle (question, 01 situation, 02 enjeux, 03 proposition, 04 impacts, 05 décision) et un changement de séance passe par `moveTopic` (historique). (V591)
 - un retour du kit Production ORC passe par `npm run import:orc` (contrôle par l'arbre du code, jamais de copie à la main) ; tout ce qui touche au navigateur dans la page passe par un service `ui` de `src/prodOrcHost.js` ; ses données d'exemple restent fictives (`src/prodorc/demoData.js`). (V585)
 - l'atelier 3D de Production ORC (public/orc-atelier.html) est une scène animée en continu, immobile si « réduire les animations » ; cette page se refabrique par scripts/orc-atelier-build.js (jamais à la main), qui retire noms et données réelles. (V584)
@@ -136,12 +136,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V596** : émojis des titres **choisis par Gabriel** (`PAGE_EMO`) ; sans émoji : Accueil, Liste, Gantt, Calendrier, Planificateur, Production turbines, Modifications, Livrables produit, Retards.
 - **V595** : CoTech — **Valider = À présenter** (GO / NO GO / renvoyé en séance, slide support, bouton Slide), vue Liste, statut trié renvoyés en tête ; **tri au clic** dans `useColFilters` / `FilterTh` (`sortBy`, `nofilter`) et dans les kits (`useColF`, `FTh`).
 - **V594** : filtres de colonne **dans les kits** (Achats, Production turbines, Production ORC) — version kit sans portail ni `document` (`useColF`, `FBtn`/`FTh`, `FBar`, `WithColF` ; `src/prodorc/colFilter.js` pour ORC) ; kits régénérés.
 - **V593** : **filtres de colonne** (`ColFilter` : `FilterTh` triable, `WithColFilters`) sur SAV / MES, Livrables, Modifications, Passeport ORC (S/N), Cash in prévu, tableaux du Manager ; pages de kit hors champ.
 - **V592** : **émojis de niveau A** sur tout le site (titre de page, pastilles de statut, messages de réussite, états vides) — règle et listes dans `src/emoji.js`, appliquées par `PageHead`, `Pill`, `EmptyState`, `Toaster`.
 - **V591** : CoTech — sujets **par séance** (ordre de passage, glisser, renvois tracés dans `hist`), fiche **au format de la slide** (`SlideCard`, `TopicForm`), **PowerPoint** séance / sujet (`reports/cotechPptx.js`), filtre de colonne commun **`ColFilter.js`** (`useColFilters`, `FilterTh`, `FilterChips`).
-- **V590** : Achats — **projets des PO Odoo** (`x_project_ids` Many2many) lus par le nom des étiquettes, PJ0424 → PJ424 (`functions/odoo.js`, `functions/convert.js`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
