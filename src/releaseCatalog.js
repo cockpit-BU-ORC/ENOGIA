@@ -1817,4 +1817,7 @@ export const RELEASE_CATALOG = [
   { v: "591", t: "CoTech : sujets par séance, fiche au format de la slide, PowerPoint", items: [
     ["CoTech", "Sujets par séance (ordre de passage, glisser, renvois tracés), fiche au format de la slide avec aperçu, PowerPoint d'une séance ou d'un sujet, filtres de colonne, actions sous chaque sujet, chiffres des actions, émojis des statuts."],
   ] },
+  { v: "592", t: "Émojis discrets sur toutes les pages", items: [
+    ["Interface", "Émojis de niveau A : titre de page, pastilles de statut, messages de réussite, états vides ; règle commune dans src/emoji.js."],
+  ] },
 ];

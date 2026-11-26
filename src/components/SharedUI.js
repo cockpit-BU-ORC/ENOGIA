@@ -7,6 +7,7 @@ import { ETAT_META, getPjMeta, SerieTag } from "../pjMeta";
 import { parseMSProjectRows } from "../parsers";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
+import { pageEmo, statusEmo, startsWithEmo, isSuccessMsg, emptyEmo } from "../emoji"; // v592 : émojis de niveau A
 
 export function useSheetJS(){
   const [ready,setReady]=useState(!!window.XLSX);
@@ -56,7 +57,7 @@ export function Toaster(){
   return(<div aria-live="polite" style={{position:"fixed",right:16,bottom:16,zIndex:10060,display:"flex",flexDirection:"column",gap:8,maxWidth:"min(420px,calc(100vw - 32px))",fontFamily:T.font}}>
     {list.map(t=>{const err=t.kind==="error",ok=t.kind==="ok";return(
       <div key={t.id} role={err?"alert":"status"} className={"enogia-toast"+(t.leaving?" is-leaving":"")} style={{display:"flex",alignItems:"flex-start",gap:10,background:T.card,color:T.ink900,border:"1px solid "+T.line,borderLeft:"4px solid "+(err?T.red500:ok?T.emerald500:T.teal500),borderRadius:12,padding:"10px 12px",boxShadow:T.shadowFloat,fontSize:FZ.sm,lineHeight:1.45}}>
-        <span aria-hidden="true" style={{color:err?T.red600:ok?T.emerald600:T.teal600,display:"inline-flex",marginTop:1}}><NavIcon name={err?"warning":ok?"check":"inbox"} size={17}/></span>
+        {startsWithEmo(t.message)?null:!err&&isSuccessMsg(t.message,t.kind)?<span aria-hidden="true" style={{display:"inline-flex",marginTop:1,fontSize:16,lineHeight:1.2}}>✅</span>:<span aria-hidden="true" style={{color:err?T.red600:ok?T.emerald600:T.teal600,display:"inline-flex",marginTop:1}}><NavIcon name={err?"warning":ok?"check":"inbox"} size={17}/></span>}
         <span style={{flex:1,minWidth:0}}>{t.message}</span>
         {t.action&&<button type="button" onClick={()=>{setList(l=>l.filter(x=>x.id!==t.id));t.action.onClick();}} style={{...btn("sec","sm"),flexShrink:0}}>{t.action.label}</button>}
         <button type="button" onClick={()=>setList(l=>l.filter(x=>x.id!==t.id))} aria-label="Fermer la notification" style={{border:"none",background:"transparent",color:T.ink500,cursor:"pointer",padding:2,minWidth:24,minHeight:24,display:"inline-flex",alignItems:"center",justifyContent:"center"}}><NavIcon name="close" size={14}/></button>
@@ -315,9 +316,9 @@ export function EmptyState({icon="inbox",title,hint,action,onAction,compact=fals
   const col=tone==="ok"?T.emerald600:T.ink300;
   const bg=tone==="ok"?T.emerald100:T.surfaceAlt;
   // v434 (audit, D6) : état vide sur une ligne — un cadre sans contenu ne prend plus une demi-page
-  if(inline)return(<div role="status" style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",fontFamily:T.font,fontSize:FZ.sm,color:T.ink700,minWidth:0}}><span aria-hidden="true" style={{flex:"none",color:col,display:"inline-flex"}}><NavIcon name={icon} size={16}/></span><span style={{minWidth:0}}><span style={{fontWeight:500}}>{title}</span>{hint?<span style={{color:T.ink500}}> — {hint}</span>:null}</span></div>);
+  if(inline)return(<div role="status" style={{display:"flex",alignItems:"center",gap:8,padding:"6px 0",fontFamily:T.font,fontSize:FZ.sm,color:T.ink700,minWidth:0}}><span aria-hidden="true" style={{flex:"none",display:"inline-flex",fontSize:16}}>{emptyEmo({tone,icon})}</span><span style={{minWidth:0}}><span style={{fontWeight:500}}>{title}</span>{hint?<span style={{color:T.ink500}}> — {hint}</span>:null}</span></div>);
   return(<div role="status" style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",gap:compact?4:8,padding:compact?"16px 8px":"40px 16px",fontFamily:T.font}}>
-    <span aria-hidden="true" style={{width:compact?32:44,height:compact?32:44,borderRadius:R.md,background:bg,color:col,display:"inline-flex",alignItems:"center",justifyContent:"center",marginBottom:compact?2:4}}><NavIcon name={icon} size={compact?16:22}/></span>
+    <span aria-hidden="true" style={{width:compact?32:44,height:compact?32:44,borderRadius:R.md,background:bg,color:col,display:"inline-flex",alignItems:"center",justifyContent:"center",marginBottom:compact?2:4}}><span style={{fontSize:compact?18:24,lineHeight:1}}>{emptyEmo({tone,icon})}</span></span>
     {title&&<div style={{fontSize:compact?FZ.sm:FZ.md,fontWeight:600,color:T.ink700,lineHeight:1.35}}>{title}</div>}
     {hint&&<div style={{fontSize:FZ.xs,color:T.ink500,lineHeight:1.4,maxWidth:380}}>{hint}</div>}
     {action&&<button onClick={onAction} className="enogia-btn-tap" style={{marginTop:4,border:"none",background:"transparent",color:T.teal600,fontWeight:500,fontSize:FZ.xs,cursor:"pointer",fontFamily:T.font,padding:"4px 8px",borderRadius:R.sm,textDecoration:"underline"}}>{action}</button>}
@@ -451,7 +452,7 @@ export function Hl({children,color,style}){
 // sans barre (galerie, tests, impression), l'en-tête reste sur place comme avant.
 function BarHead({title,sub,right,accent,plain}){ // v452 : plain = titre déjà mis en forme (accueil : « Cockpit » + « BU ORC » au surligneur)
   return <>
-    <h1 title={typeof sub==="string"?sub:undefined} style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(22px,2vw,28px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.15,whiteSpace:"nowrap"}}>{plain?title:<Hl color={accent}>{title}</Hl>}</h1>
+    <h1 title={typeof sub==="string"?sub:undefined} style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(22px,2vw,28px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.15,whiteSpace:"nowrap"}}>{!plain&&pageEmo(title)?<span aria-hidden="true" style={{marginRight:".3em"}}>{pageEmo(title)}</span>:null}{plain?title:<Hl color={accent}>{title}</Hl>}</h1>
     {/* v386 (demandé : « enlève le i à côté des titres ») : plus de bulle ; la phrase reste le nom accessible de l'en-tête */}
     {right&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",minWidth:0,maxWidth:"100%"}}>{right}</div>}
   </>;
@@ -482,7 +483,7 @@ export function PageHead({kicker,title,sub,right,style,accent,inline,plain}){ //
   return(<div className="enogia-view-in" style={{display:"flex",alignItems:"flex-end",gap:12,flexWrap:"wrap",marginBottom:12,paddingBottom:6,borderBottom:"3px solid "+T.teal500,...style}}>
     <div style={{minWidth:0,flex:1,display:"flex",alignItems:"baseline",gap:"4px 14px",flexWrap:"wrap"}}>
       {kicker&&<span style={{fontFamily:T.font,fontSize:12,fontWeight:500,color:T.accentInk}}>{kicker}</span>}
-      <h1 style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(32px,3.6vw,44px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.1}}>{plain?title:<Hl color={accent}>{title}</Hl>}</h1>
+      <h1 style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(32px,3.6vw,44px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.1}}>{!plain&&pageEmo(title)?<span aria-hidden="true" style={{marginRight:".3em"}}>{pageEmo(title)}</span>:null}{plain?title:<Hl color={accent}>{title}</Hl>}</h1>
       {sub&&<span style={{fontSize:FZ.sm,color:T.ink500,maxWidth:"75ch"}}>{sub}</span>}
     </div>
     {right}
@@ -498,9 +499,10 @@ export function PageHead({kicker,title,sub,right,style,accent,inline,plain}){ //
 export const hoverVars = (bg, ink) => ({ ...(bg ? { "--e-hov-bg": bg } : {}), ...(ink ? { "--e-hov-ink": ink } : {}) });
 export const PILL_TONES = () => ({ ok: [T.emerald100, T.emerald600], warn: [T.amber100, T.amber600], bad: [T.red100, T.red600], info: [T.info100, T.info600],
   accent: [T.accentSoft || T.teal100, T.accentInk || T.teal600], violet: [T.violet100, T.violet600], neutral: [T.surfaceAlt, T.ink700], muted: [T.surface, T.ink500] });
-export function Pill({ tone = "neutral", bg, ink, size = "sm", children, style, title, className }) {
+export function Pill({ tone = "neutral", bg, ink, size = "sm", children, style, title, className, emo }) { // v592 : emo={false} = sans émoji de statut
+  const se = emo === false ? "" : statusEmo(children);
   const [b, i] = PILL_TONES()[tone] || PILL_TONES().neutral;
-  return <span className={"e-pill" + (className ? " " + className : "")} title={title} style={{ display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, fontFamily: T.fontLabel || T.font, fontSize: FZ.xs, fontWeight: 500, lineHeight: size === "md" ? "22px" : "18px", padding: size === "md" ? "0 10px" : "0 8px", borderRadius: 999, background: bg || b, color: ink || i, whiteSpace: "nowrap", ...style }}>{children}</span>;
+  return <span className={"e-pill" + (className ? " " + className : "")} title={title} style={{ display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, fontFamily: T.fontLabel || T.font, fontSize: FZ.xs, fontWeight: 500, lineHeight: size === "md" ? "22px" : "18px", padding: size === "md" ? "0 10px" : "0 8px", borderRadius: 999, background: bg || b, color: ink || i, whiteSpace: "nowrap", ...style }}>{se ? <span aria-hidden="true">{se}</span> : null}{children}</span>;
 }
 export const chipStyle = on => ({ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 28, padding: "2px 10px", borderRadius: 999, border: "1px solid " + (on ? T.teal500 : T.line), background: on ? T.teal100 : T.card, color: on ? T.teal600 : T.ink700, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", "--e-chip-hover": T.contour || T.ink300 });
 export function Chip({ on, onClick, children, count, style, title, disabled }) {

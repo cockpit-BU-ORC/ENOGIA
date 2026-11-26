@@ -5183,3 +5183,14 @@ Demandé : « que les sujets aient les infos de la slide Google et qu'on puisse 
 - Galerie : sujets d'exemple avec fiche complète et un renvoi.
 - Tests : `src/cotech.test.js` (ordre, renvoi, retrait, chiffres des actions), `src/cotechPptx.test.js` (slides d'une séance et d'un sujet, PptxGenJS simulé).
 - Fichiers : src/cotech.js, src/components/CotechPage.js, src/components/ColFilter.js, src/reports/cotechPptx.js, src/reports/pptxLoad.js, src/components/CdpReport.js, src/demo/demoPages.js, tests.
+
+## V592 — Émojis discrets sur toutes les pages (niveau A)
+
+Demandé : « mettre aussi des emoji sur toutes les autres pages mais pas trop pour pas que ça fasse trop lourd et IA » ; maquette `maquettes-design/v592-emojis.html`, niveau A choisi (« Niveau A (discret) »).
+
+- `src/emoji.js` (nouveau) : `PAGE_EMO` / `pageEmo` (un émoji par page), `STATUS_EMO` / `statusEmo` (libellé exact d'une pastille : ✅ fait / réussi / validé, ⏳ en cours / en attente, 📝 à faire, ❌ échec, ⛔ NO GO / bloqué, 🔁 renvoyé, 🚨 en retard / arrêt, 🔥 haute, 🚚 expédiée, 📦 livré, 📨 envoyée, 📌 planifiée, 🕓 à planifier), `isSuccessMsg`, `startsWithEmo`, `emptyEmo` (🎉 rien à traiter, 🔎 recherche vide, 📭 sinon).
+- `src/components/SharedUI.js` : `PageHead` / `BarHead` mettent l'émoji de la page devant le titre (sauf titre déjà mis en forme, accueil) ; `Pill` ajoute l'émoji d'un statut reconnu (`emo={false}` pour l'éviter) ; `EmptyState` montre l'émoji au lieu de l'icône ; le message (`Toaster`) montre ✅ pour une réussite, rien de plus si le texte commence déjà par un émoji.
+- Règles : jamais seul (toujours avec le mot), jamais dans un chiffre, un seul par élément, le même partout ; le menu garde ses icônes Phosphor ; onglets et titres des cadrans sans émoji (niveau B non retenu).
+- `CotechPage.js` : titre sans émoji écrit à la main (il vient de `pageEmo`).
+- Test : `src/emoji.test.js`.
+- Fichiers : src/emoji.js, src/components/SharedUI.js, src/components/CotechPage.js, src/emoji.test.js.

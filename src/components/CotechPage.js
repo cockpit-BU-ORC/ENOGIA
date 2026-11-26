@@ -295,7 +295,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
 
   const kp = actionKpis(who === "me" ? acts.filter(a => isMine(a, me)) : who === "none" ? noWho : acts, t0);
   return <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
-    <PageHead title="🗣️ CoTech" accent={stageSoft().tests.solid} sub={"Sujets techniques, décisions et actions · réunion tous les 15 jours" + (nx ? " · prochaine le " + fd(nx.date) : "")}
+    <PageHead title="CoTech" accent={stageSoft().tests.solid} sub={"Sujets techniques, décisions et actions · réunion tous les 15 jours" + (nx ? " · prochaine le " + fd(nx.date) : "")}
       right={<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{isOwner && <label style={{ ...btn("sec", "sm"), cursor: "pointer", position: "relative" }}>Importer le tableur (Excel)<input type="file" accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Fichier Excel du tableur CoTech" onChange={importFile} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} /></label>}{canProp && <button type="button" onClick={() => setDlg({ k: "prop" })} style={btn("pri", "sm")}><NavIcon name="edit" size={14} />Proposer un sujet</button>}</div>} />
     {(mineBad.length > 0 || (canVal && toVal.length > 0)) && <div role="status" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", padding: "10px 14px", borderRadius: 16, background: T.amber100, color: T.ink900, fontSize: FZ.sm }}>
       <NavIcon name="bell" size={16} />{[mineBad.length && mineBad.length + " de vos actions à mettre à jour", canVal && toVal.length && toVal.length + " sujet" + (toVal.length > 1 ? "s" : "") + " à valider"].filter(Boolean).join(" · ")}

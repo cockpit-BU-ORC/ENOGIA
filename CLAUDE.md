@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (502 tests / 98 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (505 tests / 99 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -57,6 +57,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- émojis = niveau A seulement, tous tirés de `src/emoji.js` (titre de page, pastille de statut, message de réussite, état vide) : jamais seul, jamais dans un chiffre, un par élément ; pas d'émoji dans le menu, les onglets ni les titres de cadrans ; une nouvelle page ajoute son émoji à `PAGE_EMO`. (V592)
 - tout tableau de données propose le filtre par colonne (`useColFilters` + `FilterTh` + `FilterChips`, `src/components/ColFilter.js`) sur ses colonnes de catégorie (statut, personne, type, séance…) ; une fiche de sujet CoTech suit la slide du modèle (question, 01 situation, 02 enjeux, 03 proposition, 04 impacts, 05 décision) et un changement de séance passe par `moveTopic` (historique). (V591)
 - un retour du kit Production ORC passe par `npm run import:orc` (contrôle par l'arbre du code, jamais de copie à la main) ; tout ce qui touche au navigateur dans la page passe par un service `ui` de `src/prodOrcHost.js` ; ses données d'exemple restent fictives (`src/prodorc/demoData.js`). (V585)
 - l'atelier 3D de Production ORC (public/orc-atelier.html) est une scène animée en continu, immobile si « réduire les animations » ; cette page se refabrique par scripts/orc-atelier-build.js (jamais à la main), qui retire noms et données réelles. (V584)
@@ -133,12 +134,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V592** : **émojis de niveau A** sur tout le site (titre de page, pastilles de statut, messages de réussite, états vides) — règle et listes dans `src/emoji.js`, appliquées par `PageHead`, `Pill`, `EmptyState`, `Toaster`.
 - **V591** : CoTech — sujets **par séance** (ordre de passage, glisser, renvois tracés dans `hist`), fiche **au format de la slide** (`SlideCard`, `TopicForm`), **PowerPoint** séance / sujet (`reports/cotechPptx.js`), filtre de colonne commun **`ColFilter.js`** (`useColFilters`, `FilterTh`, `FilterChips`).
 - **V590** : Achats — **projets des PO Odoo** (`x_project_ids` Many2many) lus par le nom des étiquettes, PJ0424 → PJ424 (`functions/odoo.js`, `functions/convert.js`).
 - **V589** : SAV / MES — **bug des congés** (`setField` remplace le champ au lieu de fusionner), **changement de date** d'une demande de MES acceptée (`askChange` / `answerChange`).
 - **V588** : Livrables produit — **date de demande choisie** (corrigeable) et livrables **« à demander »** (onglet, deadline facultative jusqu'à la demande).
 - **V587** : Production ORC — checklist en **deux colonnes** (3D à gauche) quand la vue 3D est ouverte, badge **« En cours »** du montage ouvert dans l'en-tête.
-- **V586** : retrait de l'ancienne page **Production atelier** (`ProdAtelier.js`, scripts `prodatelier-*`) ; garde-fous `prodAtelierSafe` et document `planning/prodAtelier` gardés pour Production ORC.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
