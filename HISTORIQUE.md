@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V582** : Production ORC — **lot 5a** : QR code machine (`MachineQr`, lien ?s=) et lecture du n° de série (`serialModel`, `prodOrcSerial`, tesseract.js 6.0.1 à la demande).
 - **V581** : Production ORC — **lot 4c VSM** (`vsmModel`, `Vsm`) : chaîne de valeur (lead time, ratio VA, goulots, frise), valeurs enregistrées, export SVG.
 - **V580** : Production ORC — **lot 4b Planning** (`planModel`, `Planning`) : planning de production (glisser, binômes, charge), compétences en étoile, planification automatique, écran TV, respect du planning dans le Pilotage.
 - **V579** : Production ORC — **lot 4a Pilotage** (`dashModel`, `Dashboard`, `TimeCorr`) : tableau de bord (KPI du mois, à traiter, Gantt, qualité, temps, andon, stock, coûts), correction des temps.

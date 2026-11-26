@@ -1805,4 +1805,7 @@ export const RELEASE_CATALOG = [
   { v: "587", t: "Production ORC : checklist en deux colonnes et montage en cours dans l'en-tête", items: [
     ["Production ORC", "Checklist en deux colonnes quand la vue 3D est ouverte (3D à gauche qui reste visible), badge « En cours » du montage ouvert sur l'appareil dans l'en-tête."],
   ] },
+  { v: "588", t: "Livrables produit : date de demande choisie et livrables à demander", items: [
+    ["Livrables produit", "Date de demande choisie et corrigeable, livrables notés « à demander » (onglet dédié, deadline facultative jusqu'à la demande)."],
+  ] },
 ];

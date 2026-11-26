@@ -1,5 +1,7 @@
 // v529 (maquette v528-livrables-produit.html validée) : Projets › Livrables produit — les livrables que les chefs de projet demandent au
-// Produit. « Demander un livrable » ouvre une fenêtre (PJ, livrable, date de demande automatique, deadline, précision) ; le Produit
+// Produit. « Demander un livrable » ouvre une fenêtre (PJ, livrable, date de demande, deadline, précision) ; le Produit
+// v588 : date de demande choisie (aujourd'hui proposé) et case « Pas encore demandé » pour noter un livrable à demander au prochain point
+// (onglet « À demander ») ; dans la fenêtre du livrable, la date de demande et (tant qu'elle manque) la deadline se corrigent.
 // annonce une date, qui peut changer chaque semaine : les dates d'avant restent (barrées) et chaque changement demande un commentaire
 // (historique dans la fenêtre du livrable, clic sur la ligne ; v531 : pop-up plutôt que panneau à droite). « Livré » : case à cocher, avec l'écart entre la livraison et la 1ʳᵉ date annoncée.
 // Données : planning/livrables (src/livrables.js, crochet useLivrables). Les fiches projet reprennent les livrables de leur PJ.
@@ -13,7 +15,7 @@ import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { sortOpts } from "../launchFab";
-import { pjBase, livItems, histOf, annonceOf, reportsOf, deadlineGap, livEcart, livStats } from "../livrables";
+import { pjBase, livItems, histOf, annonceOf, reportsOf, deadlineGap, livEcart, livStats, isAsked } from "../livrables";
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
@@ -55,16 +57,16 @@ function PjCell({ l, rows }) {
 // v531 : on choisit le projet (PJ482 = toutes ses machines) ; « Uniquement pour une machine » permet de viser PJ482-2 seul.
 // Toujours pour le pôle Produit : plus de champ « pour qui ».
 function AskDialog({ rows, me, onSave, onClose }) {
-  const [base, setBase] = useState(""), [one, setOne] = useState(false), [mach, setMach] = useState(""), [nom, setNom] = useState(""), [deadline, setDeadline] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
+  const [base, setBase] = useState(""), [one, setOne] = useState(false), [mach, setMach] = useState(""), [nom, setNom] = useState(""), [deadline, setDeadline] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [later, setLater] = useState(false), [dem, setDem] = useState(todayIso());
   useUnsavedGuard(!!(nom.trim() || note.trim()));
   const groups = useMemo(() => { const m = new Map(); rows.filter(r => r.etat !== "SHIPPED").forEach(r => { const b = pjBase(r.pj); if (!m.has(b)) m.set(b, []); m.get(b).push(r.pj); }); return m; }, [rows]);
   const opts = sortOpts([...groups.keys()].map(b => { const n = groups.get(b).length; return b + " · " + pjNameOf(rows, b) + (n > 1 ? " · " + n + " machines" : ""); })).map(l => [l.split(" · ")[0], l]);
   const machines = base ? sortOpts(groups.get(base) || []) : [], multi = machines.length > 1 || (machines.length === 1 && machines[0] !== base);
   const pj = one && multi ? mach : multi ? base : machines[0] || base;
-  const miss = [!base && "le projet", one && multi && !mach && "la machine", !nom.trim() && "le livrable", !deadline && "la deadline"].filter(Boolean);
+  const miss = [!base && "le projet", one && multi && !mach && "la machine", !nom.trim() && "le livrable", !later && !dem && "la date de demande", !later && !deadline && "la deadline"].filter(Boolean);
   const send = async () => { if (miss.length) return; setBusy(true);
-    const ok = await onSave({ id: uid(), pj, seul: !!(one && multi), nom: nom.trim(), note: note.trim(), demandeAt: todayIso(), par: me || "", deadline, hist: [], livre: false, livreAt: null });
-    setBusy(false); if (ok !== false) { notify("Demande envoyée au Produit : " + nom.trim(), "ok"); onClose(); } };
+    const ok = await onSave({ id: uid(), pj, seul: !!(one && multi), nom: nom.trim(), note: note.trim(), demandeAt: later ? null : dem, par: me || "", deadline: deadline || "", hist: [], livre: false, livreAt: null });
+    setBusy(false); if (ok !== false) { notify(later ? "Livrable noté, à demander : " + nom.trim() : "Demande enregistrée : " + nom.trim(), "ok"); onClose(); } };
   return <Veil onClose={onClose} label="Demander un livrable au Produit">
     <div style={{ padding: "16px 20px 6px", display: "flex", alignItems: "flex-start", gap: 10 }}><b style={{ flex: 1, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600 }}>Demander un livrable au Produit</b><button type="button" style={btn("sec", "sm")} onClick={onClose}>Fermer</button></div>
     <div style={{ padding: "8px 20px 14px", display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 12, overflow: "auto" }}>
@@ -74,13 +76,14 @@ function AskDialog({ rows, me, onSave, onClose }) {
         <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 500, cursor: "pointer", minHeight: 28 }}><input type="checkbox" checked={one} onChange={e => setOne(e.target.checked)} style={{ width: 16, height: 16 }} />Uniquement pour une machine</label>
         {one && <select value={mach} onChange={e => setMach(e.target.value)} aria-label="Machine" style={{ ...inp(), width: "auto", minWidth: 160 }}><option value="">Choisir la machine</option>{machines.map(m => <option key={m} value={m}>{m}</option>)}</select>}</div>}
       <label style={{ ...lab(), gridColumn: "1 / -1" }}>Livrable<input value={nom} onChange={e => setNom(e.target.value)} maxLength={120} placeholder="ex. table d'échange Modbus" style={inp()} /></label>
-      <span style={lab()}>Demandé le<span style={{ ...inp(), display: "flex", alignItems: "center", background: T.surface, color: T.ink700, fontWeight: 500 }}>{fdy(todayIso())} · automatique</span></span>
-      <label style={lab()}>Deadline (livrable livré)<input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} style={inp()} /></label>
+      <label style={lab()}>Demandé le<input type="date" value={later ? "" : dem} disabled={later} title={later ? "Décochez « Pas encore demandé » pour choisir la date" : undefined} onChange={e => setDem(e.target.value)} style={{ ...inp(), background: later ? T.surface : T.card }} /></label>
+      <label style={lab()}>Deadline (livrable livré){later ? " · facultative" : ""}<input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} style={inp()} /></label>
+      <label style={{ gridColumn: "1 / -1", display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 500, cursor: "pointer", minHeight: 28 }}><input type="checkbox" checked={later} onChange={e => setLater(e.target.checked)} style={{ width: 16, height: 16 }} />Pas encore demandé : le noter pour le demander plus tard (au point de lundi, par exemple)</label>
       <label style={{ ...lab(), gridColumn: "1 / -1" }}>Précision (facultatif)<textarea value={note} onChange={e => setNote(e.target.value)} maxLength={300} style={{ ...inp(), minHeight: 64 }} /></label>
       <p style={{ gridColumn: "1 / -1", margin: 0, fontSize: 12.5, color: T.ink500 }}>Le Produit indique la date à laquelle il livrera ; chaque nouvelle date demande un commentaire et reste dans l'historique</p>
     </div>
     <div style={{ display: "flex", gap: 8, padding: "12px 20px 16px", borderTop: "1px solid " + T.line }}><span style={{ flex: 1 }} /><button type="button" style={btn("sec", "md")} onClick={onClose}>Annuler</button>
-      <button type="button" style={btn("pri", "md")} disabled={busy || miss.length > 0} title={miss.length ? "Indiquez " + miss.join(", ") : undefined} onClick={send}>Envoyer la demande</button></div>
+      <button type="button" style={btn("pri", "md")} disabled={busy || miss.length > 0} title={miss.length ? "Indiquez " + miss.join(", ") : undefined} onClick={send}>{later ? "Noter le livrable" : "Enregistrer la demande"}</button></div>
   </Veil>;
 }
 
@@ -94,9 +97,14 @@ function DetailPanel({ l, rows, me, onSave, onDelete, onClose }) {
     const ok = await onSave({ ...l, hist: [...h, { d, at: new Date().toISOString(), by: me || "", why: why.trim() }] }); setBusy(false);
     if (ok !== false) { notify(h.length ? "Nouvelle date annoncée : " + fd(d) : "Date annoncée : " + fd(d), "ok"); setWhy(""); } };
   const g = deadlineGap(l);
+  // v588 : la date de demande se choisit (vide = à demander) ; la deadline se renseigne tant qu'elle manque ou que la demande n'est pas faite
+  const [dem, setDem] = useState(l.demandeAt || ""), [dl, setDl] = useState(l.deadline || ""), dlEdit = !isAsked(l) || !l.deadline;
+  const reqChanged = dem !== (l.demandeAt || "") || (dlEdit && dl !== (l.deadline || "")), reqMiss = dem && !dl ? "la deadline" : null;
+  const saveReq = async () => { if (!reqChanged || reqMiss) return; setBusy(true); const ok = await onSave({ ...l, demandeAt: dem || null, deadline: dl || "" }); setBusy(false);
+    if (ok !== false) notify(dem ? (isAsked(l) ? "Demande mise à jour" : "Livrable demandé le " + fd(dem)) : "Livrable remis « à demander »", "ok"); };
   return <Veil wide onClose={onClose} label={"Livrable · " + l.nom}>
     <div style={{ padding: "16px 18px 6px", display: "flex", alignItems: "flex-start", gap: 10 }}><span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><PjPlate pj={l.pj} /><span style={{ fontSize: 13, color: T.ink700 }}>{pjNameOf(rows, l.pj)}{!l.seul && l.pj === pjBase(l.pj) && (rows || []).filter(x => pjBase(x.pj) === l.pj && x.pj !== l.pj).length > 0 ? " · toutes les machines" : l.seul ? " · cette machine seulement" : ""}</span></span><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, marginTop: 6 }}>{l.nom}</b>
-      <span style={{ fontSize: 12.5, color: T.ink500 }}>Demandé le {fd(l.demandeAt)}{l.par ? " par " + l.par : ""}</span></span><button type="button" style={btn("sec", "sm")} onClick={onClose}>Fermer</button></div>
+      <span style={{ fontSize: 12.5, color: isAsked(l) ? T.ink500 : T.amber600, fontWeight: isAsked(l) ? 400 : 600 }}>{isAsked(l) ? "Demandé le " + fdy(l.demandeAt) : "Pas encore demandé au Produit"}{l.par ? (isAsked(l) ? " par " : " · noté par ") + l.par : ""}</span></span><button type="button" style={btn("sec", "sm")} onClick={onClose}>Fermer</button></div>
     <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "8px 18px 14px", display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         <div style={{ background: T.surface, borderRadius: 12, padding: "8px 10px" }}><span style={{ fontSize: 12, color: T.ink500 }}>Deadline</span><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600 }}>{fd(l.deadline)}</b></div>
@@ -104,6 +112,17 @@ function DetailPanel({ l, rows, me, onSave, onDelete, onClose }) {
           <small style={{ fontSize: 12 }}><Gap d={g} ok="à l'heure" />{g != null && g > 0 ? " sur la deadline" : ""}</small></div>
       </div>
       {l.note && <p style={{ margin: 0, fontSize: 13, color: T.ink700, background: T.surface, borderRadius: 10, padding: "8px 10px" }}>{l.note}</p>}
+      {!l.livre && <div style={{ display: "flex", flexDirection: "column", gap: 8, background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "12px 14px" }}>
+        <b style={{ fontSize: 13, fontWeight: 600 }}>{isAsked(l) ? "Demande au Produit" : "À demander au Produit"}</b>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 8 }}>
+          <label style={lab()}>Demandé le<input type="date" value={dem} onChange={e => setDem(e.target.value)} style={inp()} /></label>
+          {dlEdit ? <label style={lab()}>Deadline (livrable livré){dem ? "" : " · facultative"}<input type="date" value={dl} onChange={e => setDl(e.target.value)} style={inp()} /></label>
+            : <span style={lab()}>Deadline<span style={{ ...inp(), display: "flex", alignItems: "center", background: T.surface, fontWeight: 500 }}>{fdy(l.deadline)}</span></span>}</div>
+        <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {!isAsked(l) && <button type="button" style={btn("sec", "sm")} onClick={() => setDem(t0)}>Demandé aujourd'hui</button>}
+          {isAsked(l) && <button type="button" style={btn("sec", "sm")} onClick={() => setDem("")} title="Le livrable repasse dans « À demander »">Pas encore demandé</button>}
+          <span style={{ flex: 1 }} />
+          <button type="button" style={btn("pri", "sm")} disabled={busy || !reqChanged || !!reqMiss} title={!reqChanged ? "Rien n'a changé" : reqMiss ? "Indiquez " + reqMiss : undefined} onClick={saveReq}>Enregistrer</button></span></div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 0 }}><b style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Historique des dates annoncées</b>
         {!h.length && <span style={{ fontSize: 13, color: T.ink500 }}>Le Produit n'a pas encore annoncé de date</span>}
         {[...h].reverse().map((x, i, a) => { const before = a[i + 1]; return <div key={i} style={{ display: "grid", gridTemplateColumns: "48px minmax(0,1fr)", gap: 10, padding: "7px 0", borderBottom: "1px solid " + T.line }}>
@@ -127,9 +146,9 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
   const t0 = todayIso(), all = useMemo(() => livItems(doc), [doc]);
   const [st, setSt] = useState("wait"), [scope, setScope] = useState(myPjs && myPjs.size ? "mine" : "all"), [q, setQ] = useState(""), [ask, setAsk] = useState(false), [selId, setSelId] = useState(null);
   const S = livStats(all, t0), sel = all.find(l => l.id === selId) || null;
-  const L = useMemo(() => all.filter(l => (st === "all" || (st === "done" ? l.livre : !l.livre)) && (scope === "all" || !myPjs || myPjs.has(l.pj) || [...myPjs].some(p => pjBase(p) === l.pj))
+  const L = useMemo(() => all.filter(l => (st === "all" || (st === "done" ? l.livre : st === "todo" ? !l.livre && !isAsked(l) : !l.livre && isAsked(l))) && (scope === "all" || !myPjs || myPjs.has(l.pj) || [...myPjs].some(p => pjBase(p) === l.pj))
     && (!q.trim() || (l.pj + " " + pjNameOf(rows, l.pj) + " " + l.nom + " " + (l.par || "")).toLowerCase().includes(q.trim().toLowerCase()))), [all, st, scope, q, myPjs, rows]);
-  const { sorted, sort, setSort } = useSort(L, { pj: l => l.pj, nom: l => l.nom, dem: l => l.demandeAt, dl: l => l.deadline, ann: l => annonceOf(l), gap: l => deadlineGap(l), ec: l => livEcart(l) }, { col: "dl", dir: "asc" });
+  const { sorted, sort, setSort } = useSort(L, { pj: l => l.pj, nom: l => l.nom, dem: l => l.demandeAt || "", dl: l => l.deadline, ann: l => annonceOf(l), gap: l => deadlineGap(l), ec: l => livEcart(l) }, { col: "dl", dir: "asc" });
   const save = l => (api ? api.save(l) : false);
   const del = async l => { if (!(await askConfirm({ title: "Supprimer la demande", message: "« " + l.nom + " » (" + l.pj + ") sera retirée de la liste.", confirmLabel: "Supprimer", danger: true }))) return;
     setSelId(null); if (await api.remove(l.id)) notify("Demande supprimée", "ok", { label: "Annuler", onClick: () => api.save(l) }); };
@@ -137,7 +156,7 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
   const td = o => tableTd(o);
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }} className="e-tb">
-      <Segmented label="État" options={[["wait", "En attente"], ["done", "Livrés"], ["all", "Tous"]]} value={st} onChange={setSt} />
+      <Segmented label="État" options={[["todo", "À demander" + (S.todo ? " · " + S.todo : "")], ["wait", "En attente"], ["done", "Livrés"], ["all", "Tous"]]} value={st} onChange={setSt} />
       {myPjs && myPjs.size > 0 && <Segmented label="Périmètre" options={[["mine", "Mes PJ"], ["all", "Tous les PJ"]]} value={scope} onChange={setScope} />}
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="PJ, projet, livrable…" aria-label="Rechercher un livrable" style={{ ...inp(), width: 220, minHeight: 32, fontSize: 13 }} />
       <span style={{ flex: 1 }} />
@@ -155,11 +174,11 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
         <tbody>{sorted.map(l => { const g = deadlineGap(l); return <tr key={l.id} className="e-hov" style={{ "--e-hov-bg": T.surfaceAlt, cursor: "pointer" }} onClick={e => { if (!e.target.closest("input,button")) setSelId(l.id); }}>
           <td style={td({ wrap: true })}><PjCell l={l} rows={rows} /></td>
           <td style={td({ wrap: true, ink: T.ink900 })}><button type="button" onClick={() => setSelId(l.id)} style={{ all: "unset", position: "relative", cursor: "pointer", fontWeight: 600 }}>{l.nom}</button>{l.par && <small style={{ display: "block", color: T.ink500 }}>{l.par}</small>}</td>
-          <td style={td()}>{fd(l.demandeAt)}</td><td style={td({ ink: !l.livre && l.deadline && l.deadline < t0 ? T.red600 : T.ink700 })}>{fd(l.deadline)}</td>
+          <td style={td()}>{isAsked(l) ? fd(l.demandeAt) : <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: "2px 8px", background: T.amber100, color: T.amber600, whiteSpace: "nowrap" }}>à demander</span>}</td><td style={td({ ink: !l.livre && l.deadline && l.deadline < t0 ? T.red600 : T.ink700 })}>{fd(l.deadline)}</td>
           <td style={td({ wrap: true })}><Annonces l={l} /></td><td style={td({ num: true })}><Gap d={g} /></td>
           <td style={td({ align: "center" })}><input type="checkbox" checked={!!l.livre} disabled={!api} title={!api ? "Lecture seule" : undefined} aria-label={"Livré : " + l.nom} onChange={() => toggle(l)} style={{ width: 18, height: 18, cursor: "pointer" }} /></td>
           <td style={td({ num: true })}>{l.livre ? <Ecart d={livEcart(l)} /> : <span style={{ color: T.ink500 }}>—</span>}</td></tr>; })}</tbody></table>
-        : <p style={{ margin: 0, padding: "18px 10px", fontSize: 13, color: T.ink500 }}>{all.length ? "Aucun livrable pour ces filtres" : "Aucun livrable demandé : « Demander un livrable » envoie la première demande au Produit"}</p>}
+        : <p style={{ margin: 0, padding: "18px 10px", fontSize: 13, color: T.ink500 }}>{st === "todo" ? "Rien à demander : « Demander un livrable » puis « Pas encore demandé » pour noter un livrable avant le point" : all.length ? "Aucun livrable pour ces filtres" : "Aucun livrable demandé : « Demander un livrable » envoie la première demande au Produit"}</p>}
     </div>
     {ask && <AskDialog rows={rows || []} me={me} onSave={save} onClose={() => setAsk(false)} />}
     {sel && <DetailPanel key={sel.id} l={sel} rows={rows} me={me} onSave={save} onDelete={del} onClose={() => setSelId(null)} />}

@@ -5130,3 +5130,17 @@ Demandé (réponses de Gabriel) : garder le style du Cockpit ; checklist en deux
 - `src/prodorc/MontageSection.js` + `src/components/ProdOrc.js` : badge « En cours : PJ · technicien » dans l'en-tête de la page (sessionBadge de l'origine), montage ouvert sur cet appareil et pas terminé ; le toucher rouvre la checklist depuis n'importe quel onglet. Le badge « EN LIGNE » de l'origine n'est pas repris (le Cockpit signale déjà la perte de connexion).
 - Vérifié dans la galerie : deux colonnes sur ordinateur, une colonne en tablette portrait, téléphone sans débordement, badge qui rouvre le montage depuis l'onglet VSM.
 - Fichiers : src/prodorc/Montage.js, Step3D.js, MontageSection.js, src/components/ProdOrc.js.
+
+## V588 — Livrables produit : date de demande choisie et livrables à demander
+
+Demandé : « que la date de demande ne soit pas automatique… pour ajouter ceux que nous avons déjà… et si nous pensons à un livrable mais que la demande ne se fait que lors du point de lundi, pouvoir le noter et mettre la date de demande en fonction de quand on la fait ».
+
+- `src/livrables.js` : `isAsked` (date de demande renseignée) ; `livStats` compte « en attente » seulement les livrables demandés et donne `todo` (notés, à demander).
+- `src/components/LivrablesProduit.js` :
+  - fenêtre « Demander un livrable » : date de demande en champ date (aujourd'hui proposé, modifiable pour saisir les demandes déjà faites) ; case « Pas encore demandé » (date vide, deadline facultative) ; bouton « Noter le livrable » ou « Enregistrer la demande » ;
+  - fenêtre d'un livrable : bloc « Demande au Produit » / « À demander au Produit » — date de demande corrigeable, « Demandé aujourd'hui », « Pas encore demandé », deadline à renseigner tant qu'elle manque (obligatoire dès qu'il y a une date de demande) ;
+  - page : onglet « À demander · N » en tête, pastille « à demander » dans la colonne « Demandé le ».
+- Galerie : livrables de la page Manager gardés en mémoire (essais).
+- Test `src/livrablesAsk.test.js`.
+- Vérifié dans la galerie : livrable noté à demander (onglet « À demander · 1 »), puis passé « Demandé le 26/11/2026 » avec deadline exigée à ce moment.
+- Fichiers : src/livrables.js, src/components/LivrablesProduit.js, src/demo/demoPages.js, src/livrablesAsk.test.js.
