@@ -57,6 +57,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans une page de kit (Achats, Production turbines, Production ORC), un tableau se filtre avec la version kit du filtre (`useColF`, `FBtn` / `FTh`, `FBar`, `WithColF`, dans la page ; `src/prodorc/colFilter.js` pour Production ORC), jamais avec `ColFilter.js` (portail, `document`). (V594)
 - émojis = niveau A seulement, tous tirés de `src/emoji.js` (titre de page, pastille de statut, message de réussite, état vide) : jamais seul, jamais dans un chiffre, un par élément ; pas d'émoji dans le menu, les onglets ni les titres de cadrans ; une nouvelle page ajoute son émoji à `PAGE_EMO`. (V592)
 - tout tableau de données propose le filtre par colonne (`useColFilters` + `FilterTh` + `FilterChips`, `src/components/ColFilter.js`) sur ses colonnes de catégorie (statut, personne, type, séance…) ; une fiche de sujet CoTech suit la slide du modèle (question, 01 situation, 02 enjeux, 03 proposition, 04 impacts, 05 décision) et un changement de séance passe par `moveTopic` (historique). (V591)
 - un retour du kit Production ORC passe par `npm run import:orc` (contrôle par l'arbre du code, jamais de copie à la main) ; tout ce qui touche au navigateur dans la page passe par un service `ui` de `src/prodOrcHost.js` ; ses données d'exemple restent fictives (`src/prodorc/demoData.js`). (V585)
@@ -134,12 +135,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V594** : filtres de colonne **dans les kits** (Achats, Production turbines, Production ORC) — version kit sans portail ni `document` (`useColF`, `FBtn`/`FTh`, `FBar`, `WithColF` ; `src/prodorc/colFilter.js` pour ORC) ; kits régénérés.
 - **V593** : **filtres de colonne** (`ColFilter` : `FilterTh` triable, `WithColFilters`) sur SAV / MES, Livrables, Modifications, Passeport ORC (S/N), Cash in prévu, tableaux du Manager ; pages de kit hors champ.
 - **V592** : **émojis de niveau A** sur tout le site (titre de page, pastilles de statut, messages de réussite, états vides) — règle et listes dans `src/emoji.js`, appliquées par `PageHead`, `Pill`, `EmptyState`, `Toaster`.
 - **V591** : CoTech — sujets **par séance** (ordre de passage, glisser, renvois tracés dans `hist`), fiche **au format de la slide** (`SlideCard`, `TopicForm`), **PowerPoint** séance / sujet (`reports/cotechPptx.js`), filtre de colonne commun **`ColFilter.js`** (`useColFilters`, `FilterTh`, `FilterChips`).
 - **V590** : Achats — **projets des PO Odoo** (`x_project_ids` Many2many) lus par le nom des étiquettes, PJ0424 → PJ424 (`functions/odoo.js`, `functions/convert.js`).
 - **V589** : SAV / MES — **bug des congés** (`setField` remplace le champ au lieu de fusionner), **changement de date** d'une demande de MES acceptée (`askChange` / `answerChange`).
-- **V588** : Livrables produit — **date de demande choisie** (corrigeable) et livrables **« à demander »** (onglet, deadline facultative jusqu'à la demande).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

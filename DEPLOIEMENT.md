@@ -5204,3 +5204,14 @@ Demandé : « mets les filtres de colonne sur les autres tableaux » (suite de l
 - Livrables produit : projet, livrable, livré. Modifications (`ChangesTable.js`) : PJ, départ (retardé, avancé, modifié, inchangé). Passeport ORC › S/N et états (`Series.js`) : gamme, chef de projet, pays, état, S/N renseigné ou manquant. Cash in › prévu (`CashInPlanned.js`) : PJ, jalon, type. Manager (`ManagerPanel.js`) : charge par PJ et initial vs révisé (PJ, gamme).
 - Hors champ : les pages de kit (Achats / Appro, Production turbines, Production ORC) n'importent que React, theme, PageHead, NavIcon ; à faire par leur kit. La Liste garde ses filtres (`listViews.js`). Les tableaux de saisie, les matrices (compétences, usage) et les documents imprimés n'ont pas de filtre.
 - Fichiers : src/components/ColFilter.js, SavPage.js, LivrablesProduit.js, ChangesTable.js, Series.js, CashInPlanned.js, ManagerPanel.js.
+
+## V594 — Filtres de colonne dans les pages de kit
+
+Demandé : « Oui, dans les kits » (suite de la V593).
+
+- Les pages de kit n'importent que React, theme, PageHead, NavIcon (et leurs fichiers pour Production ORC) et ne touchent pas au navigateur : version **kit** du filtre, sans portail ni `document` — `useColF(lignes, getters)`, `FBtn` / `FTh` (bouton ⏷), `FBar` (au-dessus du tableau : valeurs de la colonne ouverte en cases à cocher, recherche au-delà de 6, « Tout cocher », « Effacer », « Fermer », puis filtres actifs en puces), `WithColF` (le crochet dans un petit composant, pour les tableaux rendus dans une fonction). La liste s'ouvre au-dessus du tableau, donc jamais coupée par son défilement.
+- **Achats / Appro** (`Achats.js`, dans la page) : PO (fournisseur, statut PO, projet, source ; « Afficher plus » garde sa limite), lignes par machine (machine, fournisseur, statut appro), transports (machine, fournisseur, statut transport), articles (type, famille ORC, scope, fournisseur, actif).
+- **Production turbines** (`ProdTurbines.js`, dans la page) : rangée « Filtrer : Étape ⏷ · Projet ⏷ · Type ⏷ » au-dessus de chaque tableau (`board` : turbines, reconditionnement, arbres, roues).
+- **Production ORC** : nouveau fichier du kit `src/prodorc/colFilter.js` ; à l'atelier (`ProdOrc.js` : client, gamme, étape), composants manquants (`Terrain.js` : PJ, composant, reçu), stock (`Stock.js` : emplacement, fournisseur, à côté du tri).
+- Kits régénérés (`npm run kit:achats`, `kit:jeremie`, `kit:orc`) ; les trois imports à blanc passent leurs contrôles (« Aucun changement par rapport au site »).
+- Fichiers : src/components/Achats.js, src/components/ProdTurbines.js, src/components/ProdOrc.js, src/prodorc/colFilter.js, src/prodorc/Terrain.js, src/prodorc/Stock.js.

@@ -2,6 +2,7 @@
 // openRequestForm), e-Andon (renderAndonBar, openAndonForm, renderAndonStrip), manquants (renderManqBar, manqDeclare, renderManqSection),
 // remplacements (openReplForm), notifications (cloche, panneau). Logique : ./terrain.js. Fichier du kit : React, thème, NavIcon et ./ seulement.
 import React, { useMemo, useState } from "react";
+import { WithColF, FTh, FBar } from "./colFilter"; // v594
 import { T, FZF } from "../theme";
 import { NavIcon } from "../components/SharedUI";
 import * as X from "./terrainModel";
@@ -163,15 +164,15 @@ export function TerrainTab({ ref0, sessions, terrain, stepsOf, modelNameOf, canM
     <section aria-label="Composants manquants" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <b style={{ fontSize: FZF.md }}>Composants manquants — impact sur les délais</b>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{tile("En attente", open.length, "composant" + (open.length > 1 ? "s" : "") + " non reçu" + (open.length > 1 ? "s" : ""), open.length ? T.amber600 : null)}{tile("Jours bloquants", X.fmtWd(blockTot), "machine arrêtée faute de pièce", blockTot ? T.red600 : null)}</div>
-      <div style={card()}>{rows.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
-        <thead><tr>{["PJ", "Composant", "Manquant depuis", "Besoin réel", "Reçu", "Attente", "Bloquant", ""].map((h, i) => <th key={i} style={{ textAlign: i >= 5 && i <= 6 ? "right" : "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>
-        <tbody>{rows.map(({ m, c }) => <tr key={m.id}>
+      <div style={card()}>{rows.length ? <WithColF rows={rows} getters={{ pj: x => x.m.pj, comp: x => x.m.comp, recu: x => (x.m.receivedAt ? "Reçu" : "En attente") }}>{fc => <><FBar fc={fc} labels={{ pj: "PJ", comp: "Composant", recu: "Reçu" }} /><div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
+        <thead><tr>{["PJ", "Composant", "Manquant depuis", "Besoin réel", "Reçu", "Attente", "Bloquant", ""].map((h, i) => [0, 1, 4].includes(i) ? <FTh key={i} label={h} col={["pj", "comp", "", "", "recu"][i]} fc={fc} style={{ textAlign: "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }} /> : <th key={i} style={{ textAlign: i >= 5 && i <= 6 ? "right" : "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>
+        <tbody>{fc.rows.map(({ m, c }) => <tr key={m.id}>
           <td style={{ padding: 8, fontFamily: T.fontMono }}>{m.pj || ""}</td><td style={{ padding: 8 }}>{m.comp}{m.note && <div style={muted}>{m.note}</div>}</td>
           <td style={{ padding: 8 }}>{canEditDates ? <input type="datetime-local" aria-label={"Manquant depuis : " + m.comp} value={loc(m.declaredAt)} onChange={e => e.target.value && terrain.editManq(m.id, "declaredAt", e.target.value)} style={{ ...inp(), width: 200 }} /> : dt(m.declaredAt)}</td>
           <td style={{ padding: 8 }}>{c.need && c.need.at ? <>{dt(c.need.at)}<div style={muted}>{c.need.stepName}</div></> : <span style={muted}>{c.need ? "étape " + c.need.step + " pas encore atteinte" : "—"}</span>}</td>
           <td style={{ padding: 8 }}>{m.receivedAt ? (canEditDates ? <input type="datetime-local" aria-label={"Reçu : " + m.comp} value={loc(m.receivedAt)} onChange={e => e.target.value && terrain.editManq(m.id, "receivedAt", e.target.value)} style={{ ...inp(), width: 200 }} /> : dt(m.receivedAt)) : <b style={{ color: T.amber600 }}>en attente</b>}</td>
           <td style={{ padding: 8, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{X.fmtWd(c.wait)}</td><td style={{ padding: 8, textAlign: "right", fontWeight: 600, color: c.block > 0 ? T.red600 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{X.fmtWd(c.block)}</td>
-          <td style={{ padding: 8 }}>{c.open && <button type="button" onClick={() => terrain.receiveManq(m.id)} style={btn()}>Reçu</button>}</td></tr>)}</tbody></table></div>
+          <td style={{ padding: 8 }}>{c.open && <button type="button" onClick={() => terrain.receiveManq(m.id)} style={btn()}>Reçu</button>}</td></tr>)}</tbody></table></div></>}</WithColF>
         : <p style={{ margin: 0, ...muted }}>Aucun composant manquant suivi</p>}</div>
     </section>
   </div>);

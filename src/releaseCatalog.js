@@ -1823,4 +1823,9 @@ export const RELEASE_CATALOG = [
   { v: "593", t: "Filtres de colonne sur les tableaux", items: [
     ["Interface", "Filtres de colonne (ColFilter) sur SAV / MES (tickets, interventions, parc), Livrables produit, Modifications, Passeport ORC (S/N et états), Cash in prévu et tableaux du Manager (charge par PJ, initial vs révisé)."],
   ] },
+  { v: "594", t: "Filtres de colonne dans Achats, Production turbines et Production ORC", items: [
+    ["Achats / Appro", "Filtres de colonne : PO (fournisseur, statut, projet, source), lignes par machine, transports, articles."],
+    ["Production turbines", "Filtres étape, projet, type au-dessus de chaque tableau."],
+    ["Production ORC", "Filtres de colonne : à l'atelier, composants manquants, stock."],
+  ] },
 ];

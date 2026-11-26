@@ -6,6 +6,7 @@ import { T, FZF } from "../theme";
 import { NavIcon } from "../components/SharedUI";
 import * as K from "./stockModel";
 import { stockStatus } from "./terrainModel";
+import { useColF, FBtn, FBar } from "./colFilter"; // v594
 
 const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px" });
 const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
@@ -29,11 +30,12 @@ export function StockTab({ terrain, orcApi, ui, ref0, machines, bin, setBin }) {
   const [edit, setEdit] = useState(null);
   const cnt = useMemo(() => K.stockCounts(list), [list]), cats = K.STOCK_CATS.filter(c => list.some(a => K.catOf(a) === c));
   const L = useMemo(() => K.stockSorted(K.stockFiltered(list, { q, cat, stat }), sort), [list, q, cat, stat, sort]);
+  const fc = useColF(L, { empl: a => a.emplacement, four: a => a.fournisseur }); // v594 : filtres de colonne
   const put = a => orcApi.put("stock", a.id, a);
   const labels = arts => ui.printBinLabels(K.labelOrder(arts).map(a => ({ title: a.designation, ref: a.ref, empl: a.emplacement || "", url: ui.link({ stk: a.id }) })));
   const scan = async () => { const t = await ui.scanQR(); if (!t) return; const m = String(t).match(/[?&]stk=([^&]+)/); if (m) setBin({ id: decodeURIComponent(m[1]) }); else ui.notify("Ce QR code n'est pas une étiquette de bac", "warn"); };
   const sortTh = (k, l, right) => <th style={{ ...th, textAlign: right ? "right" : "left" }} aria-sort={sort.k === k ? (sort.dir > 0 ? "ascending" : "descending") : "none"}>
-    <button type="button" onClick={() => setSort(s => s.k === k ? { k, dir: -s.dir } : { k, dir: 1 })} style={{ all: "unset", position: "relative", cursor: "pointer" }}>{l}{sort.k === k ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>;
+    <button type="button" onClick={() => setSort(s => s.k === k ? { k, dir: -s.dir } : { k, dir: 1 })} style={{ all: "unset", position: "relative", cursor: "pointer" }}>{l}{sort.k === k ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button>{(k === "empl" || k === "four") && <> <FBtn label={l} col={k} fc={fc} bare /></>}</th>;
   const og = view === "order" ? K.orderGroups(list, { q, cat }) : null;
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -56,8 +58,9 @@ export function StockTab({ terrain, orcApi, ui, ref0, machines, bin, setBin }) {
       {ref0 && Array.isArray(ref0.STOCK_SEED) && <button type="button" onClick={async () => { for (const a of K.seedArticles(ref0.STOCK_SEED)) await put(a); ui.notify("Articles de base créés", "ok"); }} style={btn("pri")}>Créer les articles de base</button>}</div>
     : view === "list" ? <div style={card()}>
       <div style={{ ...muted, marginBottom: 8 }}>{L.length} article{L.length > 1 ? "s" : ""}{q || cat || stat ? " (filtrés)" : ""} · touchez une ligne pour faire une sortie, une entrée ou un inventaire</div>
+      <FBar fc={fc} labels={{ empl: "Empl.", four: "Fournisseur" }} />
       <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{sortTh("stat", "État")}{sortTh("ref", "Réf. ENOGIA")}{sortTh("des", "Désignation")}{sortTh("empl", "Empl.")}{sortTh("qty", "Qté", true)}<th style={{ ...th, textAlign: "right" }}>Min / Max</th><th style={{ ...th, textAlign: "right" }}>À cder</th>{sortTh("four", "Fournisseur")}<th style={th}><span className="enogia-sr">Actions</span></th></tr></thead>
-        <tbody>{L.slice(0, limit).map(a => { const s = stockStatus(a), al = K.needsOrder(a);
+        <tbody>{fc.rows.slice(0, limit).map(a => { const s = stockStatus(a), al = K.needsOrder(a);
           return <tr key={a.id}><td style={td}><Dot s={s} /></td><td style={{ ...td, fontFamily: T.fontMono }}><button type="button" onClick={() => setBin({ id: a.id })} style={{ all: "unset", position: "relative", cursor: "pointer", textDecoration: "underline" }} aria-label={"Ouvrir le bac : " + a.designation}>{a.ref || "—"}</button></td>
             <td style={td}>{a.designation}<div style={muted}>{K.catOf(a)}{a.manque && <b style={{ color: T.red600 }}> · manque signalé</b>}{a.forceOrder ? " · bac vide" : ""}</div></td><td style={td}>{a.emplacement || "—"}</td>
             <td style={{ ...td, textAlign: "right", fontWeight: 600 }}>{a.qty == null ? "?" : a.qty}</td><td style={{ ...td, textAlign: "right" }}>{a.seuil || 0}{a.seuilMax ? " / " + a.seuilMax : ""}</td><td style={{ ...td, textAlign: "right" }}>{al && <b>{K.toOrder(a)}</b>}</td>

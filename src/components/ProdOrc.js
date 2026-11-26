@@ -20,6 +20,7 @@ import { rwLabel } from "../prodorc/Montage";
 import { PlanningTab, PlanTv } from "../prodorc/Planning"; // v580 : lot 4b (planning de production, écran TV, compétences)
 import { isPlanEditor, teamOf } from "../prodorc/planModel";
 import { VsmTab } from "../prodorc/Vsm";
+import { WithColF, FTh, FBar } from "../prodorc/colFilter"; // v594 : filtres de colonne
 import { AtelierTab } from "../prodorc/Atelier"; // v584 : lot 5c (atelier 3D en direct, écran TV) // v581 : lot 4c (cartographie de la chaîne de valeur)
 
 // ===== DÉBUT PAGE (kit Production ORC) =====
@@ -98,8 +99,8 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
     {tab === "vsm" && (orc ? <VsmTab ref0={ref0} orc={orc} orcApi={orcApi} ui={ui} canEdit={canPlan || !!canFix} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
     {tab === "atelier" && <div style={cardP()}>
-      {inShop.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["PJ", "Client", "Gamme", "Étape", "Tests", "Départ"].map(h => <th key={h} style={thP}>{h}</th>)}</tr></thead>
-        <tbody>{inShop.map(r => <tr key={r.pj}>{[<b key="p" style={{ fontFamily: T.fontMono }}>{r.pj}</b>, r.nomProjet || "—", r.gamme || "—", ETAT_LABEL[r.etat] || r.etat, fdP(r.tests), fdP(r.depart)].map((v, i) => <td key={i} style={tdP}>{v}</td>)}</tr>)}</tbody></table></div>
+      {inShop.length ? <WithColF rows={inShop} getters={{ client: r => r.nomProjet, gamme: r => r.gamme, etape: r => ETAT_LABEL[r.etat] || r.etat }}>{fc => <><FBar fc={fc} labels={{ client: "Client", gamme: "Gamme", etape: "Étape" }} /><div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["PJ", "Client", "Gamme", "Étape", "Tests", "Départ"].map(h => ({ Client: "client", Gamme: "gamme", "Étape": "etape" }[h] ? <FTh key={h} label={h} col={{ Client: "client", Gamme: "gamme", "Étape": "etape" }[h]} fc={fc} style={thP} /> : <th key={h} style={thP}>{h}</th>))}</tr></thead>
+        <tbody>{fc.rows.map(r => <tr key={r.pj}>{[<b key="p" style={{ fontFamily: T.fontMono }}>{r.pj}</b>, r.nomProjet || "—", r.gamme || "—", ETAT_LABEL[r.etat] || r.etat, fdP(r.tests), fdP(r.depart)].map((v, i) => <td key={i} style={tdP}>{v}</td>)}</tr>)}</tbody></table></div></>}</WithColF>
         : <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Aucune machine à l'atelier</p>}
     </div>}
     {tab === "arrivees" && <div style={cardP()}>
