@@ -1842,4 +1842,7 @@ export const RELEASE_CATALOG = [
   { v: "598", t: "Copie vers la bêta : CoTech et Production ORC", items: [
     ["Réglages", "Copie production → bêta : CoTech, livrables, retours, Production ORC (documents et collections orc_*)."],
   ] },
+  { v: "599", t: "CoTech : un PowerPoint pensé pour décider", items: [
+    ["CoTech", "PowerPoint direction B (question au centre) : garde, déroulé en frise, actions par urgence, note de décision par sujet ; niveau des impacts."],
+  ] },
 ];

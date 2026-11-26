@@ -62,36 +62,43 @@ function WhoPicker({ people, value, onChange, label }) {
 }
 
 // ── La slide d'un sujet en HTML (aperçu en direct du formulaire, et fiche du sujet) — même découpage que le modèle Google Slides
-function SlideCard({ t, acts }) {
-  const band = T.teal600, im = t.impacts || {};
-  const sec = (n, l, v) => <div style={{ minWidth: 0 }}><div style={{ fontSize: 11, fontWeight: 600, color: T.teal600, borderBottom: "1px solid " + T.teal400, paddingBottom: 3, marginBottom: 5 }}>{n} {l}</div>
-    <div style={{ fontSize: FZ.xs, color: v ? T.ink900 : T.ink500, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{v || "—"}</div></div>;
-  const dec = [["GO", "go", T.emerald600], ["NO GO", "refuse", T.redFill], ["RENVOYÉ", "renvoye", T.amber500]];
+// v599 (direction B validée) : aperçu = la slide du PowerPoint — à gauche ce qu'on vote (question, proposition), à droite pourquoi
+// (faits, ce que ça change avec le niveau de chaque impact), en bas la décision
+const LVL_C = () => ({ faible: T.emerald600, moyen: T.amber500, fort: T.redFill });
+function SlideCard({ t, acts, sessions }) {
+  const im = t.impacts || {}, lv = t.impactLvl || {}, rv = lastRenvoi(t), fromS = rv && (sessions || []).find(x => x.id === rv.from);
+  const lab = (x, c) => <div style={{ fontSize: 11, fontWeight: 600, color: c || T.teal600, marginBottom: 4 }}>{x}</div>;
+  const dec = [["GO", "go", T.emerald600], ["NO GO", "refuse", T.redFill], ["RENVOYÉ", "renvoye", T.amber500]], decided = dec.some(d => d[1] === t.status);
+  const meta = [t.ref, t.prio, t.byName, t.gamme || "toutes gammes", /deep/i.test(t.type || "") ? "sujet de fond" : "quick win", fromS ? "renvoyé du n°" + fromS.n : rv ? "renvoyé" : ""].filter(Boolean).join(" · ");
   return <div aria-label="Aperçu de la slide" style={{ flexShrink: 0, borderRadius: 12, overflow: "hidden", background: T.card, boxShadow: T.shadowCard, display: "flex", flexDirection: "column", minWidth: 0 }}>
-    <div style={{ background: band, color: inkOn(band), padding: "10px 14px", display: "flex", gap: 10, alignItems: "center" }}>
-      <b style={{ flex: 1, minWidth: 0, fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.md, overflowWrap: "anywhere" }}>{(t.ref ? t.ref + " · " : "") + (t.t || "Titre du sujet")}</b>
-      <span style={{ fontSize: 11, textAlign: "right" }}>Porteur : {t.byName || "—"}<br />Gamme : {t.gamme || "toutes"}</span>
-      {t.prio && <Pill bg={T.amber500} ink={inkOn(T.amber500)} style={{ fontWeight: 600 }}>{t.prio}</Pill>}</div>
-    <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
-      <div><div style={{ fontSize: 11, fontWeight: 600, color: T.teal600, marginBottom: 4 }}>La question à trancher</div>
-        <div style={{ background: T.teal100, color: t.question ? T.teal600 : T.ink500, fontWeight: t.question ? 600 : 400, borderRadius: 8, padding: "8px 10px", fontSize: FZ.sm, overflowWrap: "anywhere" }}>{t.question || "À formuler par le porteur"}</div></div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>{sec("01", "Situation", t.desc)}{sec("02", "Enjeux", t.enjeux)}{sec("03", "Proposition du porteur", t.proposition)}</div>
-      <div><div style={{ fontSize: 11, fontWeight: 600, color: T.teal600, borderBottom: "1px solid " + T.teal400, paddingBottom: 3, marginBottom: 6 }}>04 Impacts (si connus)</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 6 }}>{IMPACTS.map(([k, l]) => <div key={k} style={{ background: T.surface, borderRadius: 8, padding: "6px 8px", minWidth: 0 }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: T.ink700 }}>{l}</div><div style={{ fontSize: FZ.xs, color: im[k] ? T.ink900 : T.ink500, overflowWrap: "anywhere" }}>{im[k] || "—"}</div></div>)}</div></div>
-      <div><div style={{ fontSize: 11, fontWeight: 600, color: T.teal600, borderBottom: "1px solid " + T.teal400, paddingBottom: 3, marginBottom: 6 }}>05 Décision et actions</div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>{dec.map(([l, k, c]) => { const on = t.status === k;
-          return <span key={k} style={{ fontSize: 11, fontWeight: 600, padding: "2px 10px", borderRadius: 6, border: "1px solid " + c, background: on ? c : "transparent", color: on ? inkOn(c) : T.ink700 }}>{on ? "● " : ""}{l}</span>; })}
-          <span style={{ fontSize: FZ.xs, color: T.ink700, marginLeft: 6 }}><b style={{ fontWeight: 600 }}>Application</b> {t.timing || "—"}</span></div>
-        {acts && acts.length > 0 && <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: FZ.xs, color: T.ink700 }}>{acts.slice(0, 4).map(a => <li key={a.id}>{a.whoName || "?"} · {a.t} · {a.due ? fd(a.due).slice(0, 5) : "sans date"}</li>)}</ul>}</div>
-    </div></div>;
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+      <div style={{ background: T.teal100, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
+        <div><div style={{ fontSize: 11, fontWeight: 600, color: T.teal600 }}>{meta}</div><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600, color: T.teal600, overflowWrap: "anywhere" }}>{t.t || "Titre du sujet"}</div></div>
+        <div>{lab("La question")}<div style={{ fontSize: FZ.md, fontWeight: 600, color: t.question ? T.ink900 : T.ink500, overflowWrap: "anywhere" }}>{t.question || "Question à formuler par le porteur"}</div></div>
+        <div>{lab("Ce que propose le porteur")}<div style={{ fontSize: FZ.sm, color: t.proposition ? T.ink900 : T.ink500, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{t.proposition || "—"}</div></div>
+        {t.timing && <div style={{ fontSize: FZ.xs, color: T.ink700 }}><b style={{ fontWeight: 600, color: T.teal600 }}>Application</b> {t.timing}</div>}
+      </div>
+      <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
+        <div>{lab("Les faits")}<div style={{ fontSize: FZ.sm, color: t.desc ? T.ink900 : T.ink500, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{t.desc || "—"}</div>
+          {t.enjeux && <div style={{ fontSize: FZ.sm, marginTop: 4, overflowWrap: "anywhere" }}><b style={{ fontWeight: 600 }}>Si on ne fait rien : </b>{t.enjeux}</div>}</div>
+        <div>{lab("Ce que ça change")}{IMPACTS.map(([k, l]) => <div key={k} style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: FZ.sm, padding: "2px 0" }}>
+          <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 999, flexShrink: 0, background: LVL_C()[lv[k]] || T.line }} /><b style={{ fontWeight: 600 }}>{l}</b>
+          <span style={{ color: im[k] ? T.ink900 : T.ink500, overflowWrap: "anywhere" }}>{im[k] || "non renseigné"}{lv[k] ? <span style={{ color: T.ink500 }}> ({lv[k]})</span> : null}</span></div>)}</div>
+        {acts && acts.length > 0 && <div>{lab("Actions · " + acts.length)}<ul style={{ margin: 0, paddingLeft: 16, fontSize: FZ.xs, color: T.ink700 }}>{acts.slice(0, 3).map(a => <li key={a.id}>{a.whoName || "?"} · {a.t} · {a.due ? fd(a.due).slice(0, 5) : "sans date"}</li>)}</ul></div>}
+      </div>
+    </div>
+    <div style={{ borderTop: "2px solid " + T.teal600, padding: "8px 16px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      <b style={{ fontWeight: 600, color: T.teal600, fontSize: FZ.sm }}>Décision</b>
+      {dec.map(([l, k, c]) => { const on = t.status === k; return <span key={k} style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 6, border: "2px solid " + c, background: on ? c : "transparent", color: on ? inkOn(c) : T.ink700 }}>{l}</span>; })}
+      {!decided && <span style={{ fontSize: FZ.xs, color: T.ink500 }}>à prendre en séance</span>}</div>
+  </div>;
 }
 
 // ── Proposer ou modifier un sujet : les champs de la slide, aperçu en direct à droite
-const BLANK = { t: "", type: TOPIC_TYPES[0], gamme: "", question: "", desc: "", enjeux: "", proposition: "", impacts: { cout: "", stock: "", technique: "", planning: "" }, timing: "", docs: "", prep: "" };
-function TopicForm({ topic, me, myName, pole, onSave, onClose }) {
-  const init = topic ? { ...BLANK, ...Object.fromEntries(Object.keys(BLANK).map(k => [k, topic[k] != null ? topic[k] : BLANK[k]])), impacts: { ...BLANK.impacts, ...(topic.impacts || {}) } } : BLANK;
-  const [f, setF] = useState(init), set = k => e => setF({ ...f, [k]: e.target.value }), setI = k => e => setF({ ...f, impacts: { ...f.impacts, [k]: e.target.value } });
+const BLANK = { t: "", type: TOPIC_TYPES[0], gamme: "", question: "", desc: "", enjeux: "", proposition: "", impacts: { cout: "", stock: "", technique: "", planning: "" }, impactLvl: { cout: "", stock: "", technique: "", planning: "" }, timing: "", docs: "", prep: "" };
+function TopicForm({ topic, me, myName, pole, onSave, onClose, doc0 }) {
+  const init = topic ? { ...BLANK, ...Object.fromEntries(Object.keys(BLANK).map(k => [k, topic[k] != null ? topic[k] : BLANK[k]])), impacts: { ...BLANK.impacts, ...(topic.impacts || {}) }, impactLvl: { ...BLANK.impactLvl, ...(topic.impactLvl || {}) } } : BLANK;
+  const [f, setF] = useState(init), set = k => e => setF({ ...f, [k]: e.target.value }), setI = k => e => setF({ ...f, impacts: { ...f.impacts, [k]: e.target.value } }), setLv = k => e => setF({ ...f, impactLvl: { ...f.impactLvl, [k]: e.target.value } });
   const dirty = JSON.stringify(f) !== JSON.stringify(init); useUnsavedGuard(dirty);
   const ok = f.t.trim() && f.desc.trim();
   const send = async () => { if (!ok) { notify("Écrivez au moins le sujet et la situation"); return; }
@@ -116,13 +123,14 @@ function TopicForm({ topic, me, myName, pole, onSave, onClose }) {
         <label style={lab()}>02 Enjeux{ta("enjeux", 2, "Ce qui se passe si on ne fait rien")}</label>
         <label style={lab()}>03 Proposition du porteur{ta("proposition", 2)}</label>
         <fieldset style={{ border: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}><legend style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink500, padding: 0, marginBottom: 4 }}>04 Impacts (si connus)</legend>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{IMPACTS.map(([k, l]) => <label key={k} style={lab()}>{l}<input value={f.impacts[k]} onChange={setI(k)} style={inp()} /></label>)}</div></fieldset>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{IMPACTS.map(([k, l]) => <div key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 92px", gap: 6, alignItems: "end" }}><label style={lab()}>{l}<input value={f.impacts[k]} onChange={setI(k)} style={inp()} /></label>
+            <label style={lab()}>Niveau<select value={f.impactLvl[k] || ""} onChange={setLv(k)} style={inp()}><option value="">—</option><option value="faible">faible</option><option value="moyen">moyen</option><option value="fort">fort</option></select></label></div>)}</div></fieldset>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <label style={lab()}>Application (timing, machine)<input value={f.timing} onChange={set("timing")} placeholder="À partir du PJ 520" style={inp()} /></label>
           <label style={lab()}>Base documentaire<input value={f.docs} onChange={set("docs")} placeholder="Schéma, specs, lien…" style={inp()} /></label></div>
         <label style={lab()}>Actions préparatoires{ta("prep", 2)}</label>
       </div>
-      <div style={{ position: "sticky", top: 0, display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}><span style={{ fontSize: FZ.xs, color: T.ink500 }}>Aperçu de la slide</span><SlideCard t={preview} /></div>
+      <div style={{ position: "sticky", top: 0, display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}><span style={{ fontSize: FZ.xs, color: T.ink500 }}>Aperçu de la slide</span><SlideCard t={preview} sessions={sessionsOf(doc0 || {})} /></div>
     </div>
   </Dialog>;
 }
@@ -152,7 +160,7 @@ function TopicDialog({ topic, doc, canVal, canEdit, people, me, myName, onSave, 
       <label style={lab()}>Priorité<select value={topic.prio || ""} onChange={e => put({ prio: e.target.value })} style={inp()}><option value="">à fixer</option>{PRIOS.map(x => <option key={x}>{x}</option>)}</select></label>
       <label style={lab()}>Séance<select value={topic.session || ""} onChange={e => onMove(topic, e.target.value)} style={inp()}><option value="">à placer</option>{sess.map(x => <option key={x.id} value={x.id}>{sessionLabel(x)}</option>)}</select></label>
     </div>}
-    <SlideCard t={topic} acts={acts} />
+    <SlideCard t={topic} acts={acts} sessions={sess} />
     {(topic.docs || topic.prep) && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, fontSize: FZ.sm }}>
       {topic.docs && <div><div style={{ fontSize: FZ.xs, color: T.ink500 }}>Base documentaire</div><div style={{ whiteSpace: "pre-wrap" }}>{topic.docs}</div></div>}
       {topic.prep && <div><div style={{ fontSize: FZ.xs, color: T.ink500 }}>Actions préparatoires</div><div style={{ whiteSpace: "pre-wrap" }}>{topic.prep}</div></div>}</div>}
@@ -372,8 +380,8 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
             <td style={{ ...td, fontSize: FZ.xs, color: T.ink700, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{last && last.t ? last.t : "—"}</td></tr>; })}</tbody></table></div>
         : <p style={{ color: T.ink500, fontSize: FZ.sm }}>{fcA.active || kf ? "📭 Aucune action avec ces filtres" : who === "me" ? "🎉 Aucune action ouverte à votre nom" : "📭 Aucune action pour l'instant"}</p>}</>}
 
-    {dlg && dlg.k === "prop" && <TopicForm me={me} myName={myName} pole={myPole || prof.pole} onSave={save} onClose={() => setDlg(null)} />}
-    {dlg && dlg.k === "edit" && topics.find(t => t.id === dlg.id) && <TopicForm topic={topics.find(t => t.id === dlg.id)} me={me} myName={myName} onSave={save} onClose={() => setDlg({ k: "topic", id: dlg.id })} />}
+    {dlg && dlg.k === "prop" && <TopicForm doc0={doc} me={me} myName={myName} pole={myPole || prof.pole} onSave={save} onClose={() => setDlg(null)} />}
+    {dlg && dlg.k === "edit" && topics.find(t => t.id === dlg.id) && <TopicForm doc0={doc} topic={topics.find(t => t.id === dlg.id)} me={me} myName={myName} onSave={save} onClose={() => setDlg({ k: "topic", id: dlg.id })} />}
     {dlg && dlg.k === "topic" && topics.find(t => t.id === dlg.id) && (() => { const t = topics.find(x => x.id === dlg.id);
       return <TopicDialog topic={t} doc={doc} canVal={canVal} canEdit={canVal || lc(t.by) === lc(me)} people={managers} me={me} myName={myName} onSave={save} onMove={(x, sid) => move(x, sid, null)} onEdit={() => setDlg({ k: "edit", id: t.id })} onClose={() => setDlg(null)} />; })()}
     {dlg && dlg.k === "act" && acts.find(a => a.id === dlg.id) && (() => { const a = acts.find(x => x.id === dlg.id); return <ActionDialog a={a} topic={topics.find(t => t.id === a.topic)} canVal={canVal} people={managers} canEdit={canVal || isMine(a, me)} me={me} myName={myName} onSave={save} onClose={() => setDlg(null)} />; })()}

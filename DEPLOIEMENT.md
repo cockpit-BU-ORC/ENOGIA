@@ -5255,3 +5255,19 @@ Signalé : « quand je copie la prod vers la bêta, les infos CoTech ne se copie
 - Test : `src/betaCopy.test.js`.
 - Maquette (hors version) : `maquettes-design/v598-cotech-slides.html`, trois directions pour le PowerPoint du CoTech.
 - Fichiers : src/betaCopy.js, src/components/AppChrome.js, src/betaCopy.test.js.
+
+## V599 — CoTech : un PowerPoint pensé pour décider (direction B)
+
+Demandé : « retravaille à fond le PowerPoint afin qu'il soit bien lisible et bien compréhensible par tout le monde » ; maquette `maquettes-design/v598-cotech-slides.html`, direction **B · la question au centre** choisie.
+
+- `src/reports/cotechPptx.js` réécrit :
+  - **garde** : bandeau sarcelle « Comité technique n°X », date en toutes lettres, « Aujourd'hui on tranche » = les questions des sujets (6 au plus, 22 pt jusqu'à 4, sinon 16 pt), puis renvoyés et point sur les actions (retards en rouge) ;
+  - **déroulé** : frise du temps (cadrage 2 min, actions 5, sujet de fond 10, quick win 4, synthèse 3), puis tableau sujet / porteur / priorité / décision (« ☐ GO ☐ NO GO ☐ Renvoyé » tant que rien n'est décidé, la décision en couleur sinon) ;
+  - **actions en cours** sur une slide : en retard ou sans date (rouge), cette semaine (orange), plus tard ; « + N dans le Cockpit » au-delà ;
+  - **sujet** = note de décision : à gauche (fond sarcelle clair) n°, priorité, porteur, gamme, type, renvoi, titre, **la question** (24 pt, 21 ou 18 pt si longue), ce que propose le porteur, application ; à droite les faits et « si on ne fait rien », **ce que ça change** (point de couleur = niveau), actions décidées ; en bas la **décision** GO / NO GO / RENVOYÉ (pleine si prise, sinon « à prendre en séance ») et le n° de slide « 4 / 7 ».
+  - Lisibilité : 13 pt au moins, textes trop longs coupés avec « (suite dans la fiche) » ; géométrie contrôlée (aucun débordement ni chevauchement, même avec 7 sujets aux textes très longs).
+- **Niveau des impacts** : `topic.impactLvl = { cout, stock, technique, planning }` (« faible », « moyen », « fort », facultatif), choisi dans la fiche à côté de chaque impact.
+- **Aperçu** dans le Cockpit (`SlideCard`) au même format.
+- Exemple : `maquettes-design/v599-exemple-cotech.pptx` (données fictives, hors dépôt).
+- Test : `src/cotechPptx.test.js`.
+- Fichiers : src/reports/cotechPptx.js, src/components/CotechPage.js, src/cotechPptx.test.js.
