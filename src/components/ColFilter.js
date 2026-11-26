@@ -32,7 +32,7 @@ export function useColFilters(rows, getters, opts = {}) {
   const key = sort.col && sort.dir ? sortKey(sort.col) : null;
   const out = key ? filtered.map((r, i) => [r, key(r), i]).sort((a, b) => { const c = cmpVal(a[1], b[1]); const n = a[1] == null || a[1] === "" || b[1] == null || b[1] === ""; return (n ? c : sort.dir === "desc" ? -c : c) || a[2] - b[2]; }).map(x => x[0]) : filtered;
   const setSort = col => setSortS(s => (s.col !== col ? { col, dir: "asc" } : s.dir === "asc" ? { col, dir: "desc" } : { col: null, dir: null }));
-  return { rows: out, f, options, setCol, clear: () => setF({}), active: Object.keys(f).length, sort, setSort, canSort: col => !!sortKey(col), sorted: !!key };
+  return { rows: out, f, options, setCol, clear: () => setF({}), active: Object.keys(f).length, sort, setSort, clearSort: () => setSortS({ col: null, dir: null }), canSort: col => !!sortKey(col), sorted: !!key };
 }
 
 function Pop({ anchor, onClose, children, label }) {

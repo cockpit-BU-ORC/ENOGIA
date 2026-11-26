@@ -7,13 +7,13 @@ import { createPortal } from "react-dom";
 import { MachinesDemoCtx } from "../machinesCtx";
 import { T, FZ, btn, glassPanel } from "../theme";
 import { AF } from "../autoFocusOk";
-import { getPjMeta, PjPlate } from "../pjMeta";
+import { getPjMeta, PjPlate, orcChefsOf } from "../pjMeta";
 import { Segmented, useSheetJS } from "./SharedUI";
 import { PageGuard } from "./PageGuard";
 import { askConfirm } from "../confirm";
 import { useMachines, useProdTurbines, useAchats, useTestsDoc, useSav } from "../useAppData";
 import { parseConfigTable, parseReference, importPlan } from "../passport";
-import { PASS_PHASES, phaseOfEtat } from "../launchFab";
+import { PASS_PHASES, phaseOfEtat, sortOpts } from "../launchFab";
 import { PassportBook } from "./PassportBook";
 import { legacyRows } from "../legacyMachines";
 import { PassportSettings } from "./PassportSettings";
@@ -31,6 +31,15 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   const demo = useContext(MachinesDemoCtx), live = useMachines(sub !== "liste" && !demo, authorName);
   const { machinesDoc, machinesApi } = demo || live;
   const [pick0, setPick0] = useState(null); // v547 : PJ ouvert depuis Configurations
+  // v597 (demandé : « Passeport ORC : pouvoir filtrer par CdP ORC, par gamme ») : filtres communs au Passeport et aux Configurations
+  const [cdp, setCdp] = useState("*"), [gam, setGam] = useState("*");
+  const base = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE" && !/X{2,}/i.test(r.pj)), [data]);
+  const cdpOf = r => orcChefsOf(getPjMeta(r.pj, r));
+  const cdps = useMemo(() => sortOpts([...new Set(base.flatMap(r => orcChefsOf(getPjMeta(r.pj, r))))].filter(Boolean)), [base]);
+  const gams = useMemo(() => sortOpts([...new Set(base.map(r => r.gamme).filter(Boolean))]), [base]);
+  const keep = r => (cdp === "*" || cdpOf(r).includes(cdp)) && (gam === "*" || r.gamme === gam);
+  const selS = { minHeight: 32, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm, padding: "0 8px", maxWidth: 220 };
+  const labS = { display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500 };
   // Turbines, Achats / Appro, Tests et SAV sont lus (lecture seule) pour remplir le passeport
   const liveOn = sub === "pass" && !demo, prod = useProdTurbines(liveOn ? true : null, authorName), ach = useAchats(sub !== "liste" && !demo ? true : null, authorName);
   const tst = useTestsDoc(liveOn ? true : null, authorName), sv = useSav(liveOn ? true : null, authorName);
@@ -38,11 +47,15 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   return <div>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
       <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["pass", "Passeport"], ["conf", "Configurations"], ["liste", "S/N et états"], ["std", "Réglages du passeport"]]} />
+      {(sub === "pass" || sub === "conf") && <>
+        <label style={labS}>CdP ORC<select value={cdp} onChange={e => setCdp(e.target.value)} style={selS}><option value="*">Tous</option>{cdps.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+        <label style={labS}>Gamme<select value={gam} onChange={e => setGam(e.target.value)} style={selS}><option value="*">Toutes</option>{gams.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+        {(cdp !== "*" || gam !== "*") && <button type="button" onClick={() => { setCdp("*"); setGam("*"); }} style={{ border: "none", background: "transparent", color: T.accentInk, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0, position: "relative" }}>Tout effacer</button>}</>}
       {sub === "pass" && machinesDoc && <span style={{ fontSize: 12, color: T.ink500 }}>Toute la vie de la machine, de l'arrivée dans l'outil au SAV</span>}
     </div>
     {sub === "liste" ? serie : !machinesDoc ? <div style={{ color: T.ink500, fontSize: FZ.sm, padding: 20 }}>Chargement du passeport…</div>
-      : sub === "conf" ? <PassportConfigs data={data} doc={machinesDoc} onOpen={pj => { setPick0(pj); setSub("pass"); }} />
-      : sub === "pass" ? <PassportView key={pick0 || "-"} pick0={pick0} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} certifs={certifs} />
+      : sub === "conf" ? <PassportConfigs data={(data || []).filter(keep)} gLabel={gam === "*" ? "" : gam} doc={machinesDoc} onOpen={pj => { setPick0(pj); setSub("pass"); }} />
+      : sub === "pass" ? <PassportView key={(pick0 || "-") + "|" + cdp + "|" + gam} pick0={pick0} keep={keep} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} certifs={certifs} />
       : <PassportSettings data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} achatsDoc={achatsDoc} importer={<ConfigImport doc={machinesDoc} api={machinesApi} authorName={authorName} />} />}
   </div>;
 }
@@ -95,18 +108,18 @@ function MachinePick({ r, list, all, scope, setScope, hasOld, onPick, late }) {
   </div>;
 }
 
-function PassportView({ pick0, data, doc, api, canEdit, authorName, prodDoc, achatsDoc, testsDoc, savDoc, certifs }) {
+function PassportView({ pick0, keep, data, doc, api, canEdit, authorName, prodDoc, achatsDoc, testsDoc, savDoc, certifs }) {
   // v413 : + machines du parc SAV sorties avant l'ordo (legacy : pas d'infos d'ordo ni de tests)
   const old = useMemo(() => legacyRows(data, savDoc && savDoc.parc), [data, savDoc]);
   const rows = useMemo(() => [...(data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE" && !/X{2,}/i.test(r.pj)), ...old]
     .sort((a, b) => String(a.pj).localeCompare(String(b.pj), "fr", { numeric: true })), [data, old]);
   const [scope, setScope] = useState(() => { const r0 = pick0 && (data || []).find(x => x.pj === pick0); return r0 && r0.etat === "SHIPPED" ? "ship" : "open"; }), [sel, setSel] = useState(pick0 || null);
   const inScope = r => (scope === "old" ? !!r.legacy : scope === "open" ? r.etat !== "SHIPPED" && !r.legacy : r.etat === "SHIPPED" && !r.legacy);
-  const list = rows.filter(inScope);
+  const list = rows.filter(r => inScope(r) && (!keep || keep(r))), allK = keep ? rows.filter(keep) : rows;
   const late = useMemo(() => { const m = new Set(); rows.forEach(r => { try { if (lateAchat(achatsDoc, r.pj)) m.add(r.pj); } catch (e) { /* donnée inattendue : ignorée */ } }); return m; }, [rows, achatsDoc]);
-  const r = rows.find(x => x.pj === sel) || list[0] || rows[0] || null;
-  if (!r) return <div style={{ color: T.ink500 }}>Aucune machine dans le planning.</div>;
-  const picker = <MachinePick r={r} list={list} all={rows} scope={scope} setScope={v => { setScope(v); setSel(null); }} hasOld={old.length > 0} onPick={setSel} late={late} />;
+  const r = allK.find(x => x.pj === sel) || list[0] || allK[0] || null;
+  if (!r) return <div style={{ color: T.ink500 }}>{keep && rows.length ? "Aucune machine pour ce CdP ORC et cette gamme." : "Aucune machine dans le planning."}</div>;
+  const picker = <MachinePick r={r} list={list} all={allK} scope={scope} setScope={v => { setScope(v); setSel(null); }} hasOld={old.length > 0} onPick={setSel} late={late} />;
   return <PageGuard key={r.pj} name={"Passeport " + r.pj}><PassportBook data={data} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} r={r} doc={doc} api={api} canEdit={canEdit} authorName={authorName} certifs={certifs} picker={picker} /></PageGuard>;
 }
 

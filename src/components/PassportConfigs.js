@@ -6,7 +6,6 @@ import React, { useMemo, useState } from "react";
 import { T, FZ, btn } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { Segmented, Chip, tableTh, tableTd, notify } from "./SharedUI";
-import { sortOpts } from "../launchFab";
 import { configColumns, configRows, distribution } from "../passportConfigs";
 
 const has = v => v != null && String(v).trim() !== "";
@@ -23,28 +22,24 @@ export async function exportConfigsXlsx(cols, list) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Configurations_PJ_" + new Date().toLocaleDateString("sv-SE") + ".xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-export function PassportConfigs({ data, doc, onOpen }) {
+export function PassportConfigs({ data, doc, onOpen, gLabel }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
   const cols = useMemo(() => configColumns(doc), [doc]);
   const all = useMemo(() => configRows((data || []).filter(r => r && r.pj && !/X{2,}/i.test(r.pj)), doc, cols).sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })), [data, doc, cols]);
-  const gammes = useMemo(() => sortOpts(all.map(x => x.gk)), [all]);
-  const [g, setG] = useState("*"), [st, setSt] = useState("open"), [offOnly, setOffOnly] = useState(false);
-  const list = all.filter(x => (g === "*" || x.gk === g) && (st === "*" || (st === "open" ? x.r.etat !== "SHIPPED" : x.r.etat === "SHIPPED")) && (!offOnly || x.offs > 0));
+  const [st, setSt] = useState("open"), [offOnly, setOffOnly] = useState(false);
+  const list = all.filter(x => (st === "*" || (st === "open" ? x.r.etat !== "SHIPPED" : x.r.etat === "SHIPPED")) && (!offOnly || x.offs > 0));
   const fams = []; cols.forEach(c => { const f = fams[fams.length - 1]; if (f && f.l === c.fam) f.n++; else fams.push({ l: c.fam, n: 1 }); });
   const keyCols = cols.filter(c => c.k === "e_tension" || c.k === "roue" || c.k.startsWith("c_")).slice(0, 4);
   const th = tableTh(), td = tableTd({ dense: true });
   const excel = async () => { try { await exportConfigsXlsx(cols, list); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-      <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500 }}>Gamme
-        <select value={g} onChange={e => setG(e.target.value)} style={{ minHeight: 32, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm, padding: "0 8px" }}>
-          <option value="*">Toutes</option>{gammes.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
       <Segmented label="État" value={st} onChange={setSt} options={[["open", "En cours"], ["ship", "Expédiées"], ["*", "Toutes"]]} />
       <Chip on={offOnly} onClick={() => setOffOnly(v => !v)} count={all.filter(x => x.offs).length}>Écarts seulement</Chip>
       <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{list.length} PJ</span>
       <button type="button" onClick={excel} disabled={!list.length} title={list.length ? undefined : "Aucun PJ dans ce filtre"} style={{ ...btn("sec", "sm"), marginLeft: "auto" }}>Exporter en Excel</button>
     </div>
     {list.length > 0 && <div style={{ display: "flex", gap: "8px 22px", flexWrap: "wrap", alignItems: "center", background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "10px 14px" }}>
-      <b style={{ fontSize: FZ.sm }}>{g === "*" ? "Toutes gammes" : g} · {list.length} PJ</b>
+      <b style={{ fontSize: FZ.sm }}>{gLabel || "Toutes gammes"} · {list.length} PJ</b>
       {keyCols.map(c => { const d = distribution(list, c.k), tot = list.length; return <span key={c.k} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink700 }}>
         <b style={{ fontWeight: 600 }}>{c.l}</b>{d.values.slice(0, 3).map(([v, n], i) => <span key={v} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           <i aria-hidden="true" style={{ display: "inline-block", width: Math.max(6, n / tot * 80), height: 8, borderRadius: 4, background: i === 0 ? T.navy900 : T.amber500 }} />{v} ×{n}</span>)}

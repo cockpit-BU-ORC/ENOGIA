@@ -250,7 +250,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
   const th = tableTh(), td = tableTd();
 
   // ── Sujets rangés par séance : à venir (la prochaine d'abord), à placer, puis passées (repliées)
-  const flat = view === "liste", canDrag = canVal && !flat && !fcT.sorted; // v595 : vue liste (toutes séances) ; glisser seulement par séance, sans tri
+  const flat = view === "liste" || fcT.sorted, canDrag = canVal && !flat && !fcT.sorted; // v595 : vue liste (toutes séances) ; glisser seulement par séance, sans tri
   const rows = fcT.rows, groups = flat ? [{ id: "*", s: null, up: true, flat: true, list: rows }] : [...sess.filter(x => x.date >= t0).map(x => ({ id: x.id, s: x, up: true })), { id: "", s: null, up: true }, ...sess.filter(x => x.date < t0).reverse().map(x => ({ id: x.id, s: x, up: false }))]
     .map(g => ({ ...g, list: rows.filter(t => (t.session || "") === g.id).sort((a, b) => (fcT.sorted ? 0 : (a.order == null ? 1e9 : a.order) - (b.order == null ? 1e9 : b.order) || String(a.prio || "P9").localeCompare(String(b.prio || "P9")))) }))
     .filter(g => g.list.length || (g.up && canVal && !fcT.active && !q));
@@ -311,8 +311,8 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
       <div className="e-tb" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
         <input type="search" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un sujet" placeholder="Chercher un sujet" style={{ ...inp(), width: 240 }} />
         <FilterChips fc={fcT} labels={{ ref: "N°", type: "Type", gamme: "Gamme", porteur: "Porteur", prio: "Priorité", statut: "Statut", seance: "Séance" }} />
-        <span style={{ marginLeft: "auto" }} /><Segmented label="Affichage des sujets" value={view} onChange={setView} options={[["seance", "Par séance"], ["liste", "Liste"]]} /></div>
-      <p style={{ margin: 0, fontSize: FZ.xs, color: T.ink500 }}>Un clic sur le nom d'une colonne trie (Statut : renvoyés en tête).{canVal ? (canDrag ? " ⋮⋮ glisser : ordre de passage, ou vers une autre séance (renvoi gardé dans l'historique)." : " Glisser-déposer : vue par séance, sans tri.") : ""}{fcT.sorted ? <> <button type="button" onClick={() => fcT.setSort(fcT.sort.col)} style={{ ...linkBtn(), position: "relative" }}>{fcT.sort.dir === "asc" ? "Inverser le tri" : "Revenir à l'ordre de passage"}</button></> : null}</p>
+        <span style={{ marginLeft: "auto" }} /><Segmented label="Affichage des sujets" value={flat ? "liste" : "seance"} onChange={v => { if (v === "seance") fcT.clearSort(); setView(v); }} options={[["seance", "Par séance"], ["liste", "Liste"]]} /></div>
+      <p style={{ margin: 0, fontSize: FZ.xs, color: T.ink500 }}>Un clic sur le nom d'une colonne trie tous les sujets, sans regroupement par séance (Statut : renvoyés en tête).{canVal ? (canDrag ? " ⋮⋮ glisser : ordre de passage, ou vers une autre séance (renvoi gardé dans l'historique)." : " Glisser-déposer : vue par séance, sans tri.") : ""}{fcT.sorted ? <> <button type="button" onClick={() => { fcT.clearSort(); setView("seance"); }} style={{ ...linkBtn(), position: "relative" }}>Revenir à l'ordre de passage</button></> : null}</p>
       {groups.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>
         <th style={th}><span className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Déplacer</span></th>{flat ? <FilterTh label="Séance" col="seance" fc={fcT} /> : <FilterTh label="Ordre" col="ordre" fc={fcT} nofilter />}
         <FilterTh label="N°" col="ref" fc={fcT} /><FilterTh label="Sujet" col="sujet" fc={fcT} nofilter /><FilterTh label="Type" col="type" fc={fcT} /><FilterTh label="Gamme" col="gamme" fc={fcT} /><FilterTh label="Porteur" col="porteur" fc={fcT} />

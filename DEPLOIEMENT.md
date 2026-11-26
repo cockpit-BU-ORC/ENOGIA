@@ -5235,3 +5235,11 @@ Choix de Gabriel dans `maquettes-design/v595-emojis-titres.html`, appliqué dans
 - Sans émoji : Accueil, Liste, Gantt, Calendrier, Planificateur, Production turbines, Modifications, Livrables produit, Retards.
 - Statuts, messages de réussite et états vides inchangés (niveau A).
 - Fichiers : src/emoji.js, src/emoji.test.js.
+
+## V597 — CoTech : tri sur tous les sujets ; Passeport ORC filtré par CdP ORC et gamme
+
+Demandé : « CoTech : je veux trier aussi les colonnes sans le regroupement par séance » ; « Passeport ORC : pouvoir filtrer par CdP ORC, par gamme ».
+
+- **CoTech** (`CotechPage.js`) : dès qu'une colonne est triée, la liste n'est plus regroupée par séance (vue Liste, colonne Séance) ; « Par séance » ou « Revenir à l'ordre de passage » enlève le tri. `ColFilter.js` : `fc.clearSort()`.
+- **Passeport ORC** (`MachinePassport.js`) : sélecteurs **CdP ORC** (`orcChefsOf`, chef ORC pour un EPC) et **Gamme** en haut des vues Passeport et Configurations, « Tout effacer » ; le choix de la machine (‹ ›, liste cherchable) ne propose que les machines filtrées, message « Aucune machine pour ce CdP ORC et cette gamme ». `PassportConfigs.js` : son sélecteur de gamme est remplacé par celui du haut (`gLabel`). S/N et états (`Series.js`) : le filtre de la colonne chef porte sur le CdP ORC.
+- Fichiers : src/components/CotechPage.js, src/components/ColFilter.js, src/components/MachinePassport.js, src/components/PassportConfigs.js, src/components/Series.js.

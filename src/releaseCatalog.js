@@ -1835,4 +1835,8 @@ export const RELEASE_CATALOG = [
   { v: "596", t: "Émojis des titres choisis", items: [
     ["Interface", "Émojis des titres de page selon le choix de Gabriel (maquette V595)."],
   ] },
+  { v: "597", t: "CoTech : tri sur tous les sujets ; Passeport ORC filtré par CdP ORC et gamme", items: [
+    ["CoTech", "Tri sur tous les sujets (sans regroupement par séance)."],
+    ["Passeport ORC", "Filtres CdP ORC et gamme (Passeport, Configurations) ; colonne CdP ORC filtrable dans S/N et états."],
+  ] },
 ];

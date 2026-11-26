@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { T, FZ } from "../theme";
 import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
-import { getPjMeta, CountryFlag, ETAT_META } from "../pjMeta";
+import { getPjMeta, CountryFlag, ETAT_META, orcChefsOf } from "../pjMeta";
 import { CARD, EtatSelect, PresenceEditor } from "./ManagerParts";
 import { EtatsDialog } from "./EtatsDialog";
 import { EmptyState, Pill } from "./SharedUI";
@@ -166,7 +166,7 @@ export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPr
   const filled=rows.filter(x=>x.meta.numSerie).length;
   const base=(()=>{const s=q.trim().toLowerCase();return rows.filter(({r,meta})=>(!onlyMissing||!meta.numSerie)&&(!s||r.pj.toLowerCase().includes(s)||(meta.nomProjet||"").toLowerCase().includes(s)||(meta.numSerie||"").toLowerCase().includes(s)||(meta.pays||"").toLowerCase().includes(s)||(r.gamme||"").toLowerCase().includes(s)));})();
   // v593 : filtres de colonne (gamme, chef de projet, pays, état, S/N renseigné)
-  const fc=useColFilters(base,{gamme:({r})=>r.gamme,chef:({meta})=>meta.chefProjet,pays:({meta})=>meta.pays,etat:({r})=>{const k=(etatChoice&&etatChoice[r.pj])||"A_DEFINIR";return (ETAT_META[k]&&ETAT_META[k].label)||k;},sn:({meta})=>meta.numSerie?"Renseigné":"Manquant"},{sortBy:{pj:({r})=>r.pj,projet:({meta})=>meta.nomProjet}}); // v595 : tri au clic
+  const fc=useColFilters(base,{gamme:({r})=>r.gamme,chef:({meta})=>orcChefsOf(meta),pays:({meta})=>meta.pays,etat:({r})=>{const k=(etatChoice&&etatChoice[r.pj])||"A_DEFINIR";return (ETAT_META[k]&&ETAT_META[k].label)||k;},sn:({meta})=>meta.numSerie?"Renseigné":"Manquant"},{sortBy:{pj:({r})=>r.pj,projet:({meta})=>meta.nomProjet}}); // v595 : tri au clic
   const shown=fc.rows;
   const save=async(pj,val)=>savePjMetaOverride?savePjMetaOverride(pj,{numSerie:val}):false;
   const snPlan=planSerials(data,r=>getPjMeta(r.pj,r)),due=serialsDue(snPlan); // v315 : S/N prévus d'après l'ordo
@@ -195,7 +195,7 @@ export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPr
     </div>
     {imp&&<ImportPanel rows={rows} save={save} onClose={()=>setImp(false)} onDone={(ok,fail)=>{setMsg(ok+" N° de série enregistré"+(ok>1?"s":"")+(fail?" · "+fail+" échec"+(fail>1?"s":""):"")+".");setTimeout(()=>setMsg(""),5000);}}/>}
     {msg&&<div style={{padding:"6px 16px",fontSize:FZ.xs,fontWeight:500,color:T.teal600,background:T.teal100}}>{msg}</div>}
-    {fc.active>0&&<div style={{padding:"8px 16px 0"}}><FilterChips fc={fc} labels={{gamme:"Gamme",chef:"Chef de projet",pays:"Pays",etat:"État",sn:"N° de série"}}/></div>}
+    {fc.active>0&&<div style={{padding:"8px 16px 0"}}><FilterChips fc={fc} labels={{gamme:"Gamme",chef:"CdP ORC",pays:"Pays",etat:"État",sn:"N° de série"}}/></div>}
     <div style={{overflow:"auto",maxHeight:"calc(100dvh - 290px)"}}>
       <table className="enogia-serie-table" style={{width:"100%",borderCollapse:"collapse"}}>
         <thead><tr>{["N° PJ","Projet","Gamme","Chef de projet","Pays","État",...(setClientPresenceFor?["Présence aux tests"]:[]),"N° de série"].map(h=>{const st={position:"sticky",top:0,zIndex:2,background:T.surface,boxShadow:"0 1px 0 "+T.line,textAlign:"left",padding:"8px 12px",fontSize:FZ.xs,fontWeight:500,color:T.ink500};const c=SERIE_FILT[h],so={"N° PJ":"pj","Projet":"projet"}[h];return so?<FilterTh key={h} label={h} col={so} fc={fc} style={st} nofilter/>:c?<FilterTh key={h} label={h} col={c} fc={fc} style={st}/>:<th key={h} style={st}>{h}</th>;})}</tr></thead>
