@@ -1851,4 +1851,7 @@ export const RELEASE_CATALOG = [
   { v: "601", t: "Tableaux à pleine hauteur, plus de barre de défilement inutile", items: [
     ["Liste", "Tableaux à pleine hauteur ; plus de barre de défilement de page inutile."],
   ] },
+  { v: "602", t: "Gantt : l'année en un coup d'œil, à présenter et à exporter en PDF", items: [
+    ["Gantt", "Vue de l'année (fil arrivée → tests → départ, gamme, pays, charge par mois), export PDF, mode sans noms de clients."],
+  ] },
 ];

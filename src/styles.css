@@ -1599,3 +1599,12 @@ textarea.lfb-in { min-height: 72px; }
 
 /* v601 : sans marge du navigateur, la page ne défile plus de 16 px pour rien (enveloppe en 100vh) */
 html, body { margin: 0; }
+
+/* v602 : export PDF du Gantt de l'année (GanttYear, printYear) — A4 paysage, seule la carte de l'année est imprimée */
+@media print {
+  body.e-print-gy * { visibility: hidden !important; }
+  body.e-print-gy .e-gy, body.e-print-gy .e-gy * { visibility: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body.e-print-gy .e-gy { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; padding: 0 !important; }
+  body.e-print-gy .e-gy-noprint { display: none !important; }
+  body.e-print-gy .e-gy-row { break-inside: avoid; }
+}

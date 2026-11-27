@@ -31,7 +31,7 @@ export function driftColor(d){
 // selEtats/selPJs (demandé explicitement : "mettre en place un système de filtre pour enlever
 // certain PJ ou certain état") — même état que la liste (App.js), donc filtrer ici filtre aussi la
 // liste et inversement, sans dupliquer la logique de filtrage.
-export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,setSelPJs,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,authorName,savePjMetaOverride,canEditMeta,closurePeriods,productionExclusions}){
+export function GanttView({onYear,data,progress,df,selEtats,setSelEtats,allPJs,selPJs,setSelPJs,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,authorName,savePjMetaOverride,canEditMeta,closurePeriods,productionExclusions}){
   const [sel,setSel]=useState(null);
   const [tip,setTip]=useState(null); // v142 : infobulle propre (PJ survolé + position)
   const todayYear=today.getFullYear();
@@ -212,6 +212,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
         {allPJs&&<DropFilter label="PJ" options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}
         <button type="button" onClick={()=>setGrouped(!grouped)} aria-pressed={grouped} title="Regrouper les lignes par projet"
           style={chipStyle(grouped)}><NavIcon name="layers" size={15}/>Par projet</button>
+        {onYear&&<button type="button" onClick={onYear} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Vue de l'année</button>}
         <button onClick={scrollToToday} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Aujourd'hui</button>
       </div>
     </div>

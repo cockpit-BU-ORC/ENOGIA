@@ -5286,3 +5286,14 @@ Demandé : « les tableaux ne prennent pas toujours toute la taille de page ; ne
 - Cause 1 : `body` gardait la marge du navigateur (8 px) alors que l'enveloppe fait `100vh` → toute page défilait de 16 px. `styles.css` : `html, body { margin: 0 }`.
 - Cause 2 : hauteurs réglées à la main (`calc(100dvh - 170px)`, `- 300px`…), fausses dès que l'en-tête change. Nouveau crochet `useFitHeight` (`src/fitHeight.js`) : la zone qui défile s'arrête au bas de la fenêtre, en gardant visible ce qui est dessous (barre du Gantt, marges) ; recalculé au redimensionnement et quand le haut de la page change. Appliqué à la Liste (`TableView.js`, `boxSizing: border-box`), au Gantt (`GanttView.js`), au Calendrier (`CalendarView.js`), à S/N et états (`Series.js`) et aux Configurations du Passeport (`PassportConfigs.js`). L'ancien `calc` reste en repli avant la première mesure.
 - Fichiers : src/fitHeight.js, src/styles.css, src/components/TableView.js, GanttView.js, CalendarView.js, Series.js, PassportConfigs.js.
+
+## V602 — Gantt : l'année en un coup d'œil, à présenter et à exporter en PDF
+
+Demandé : « le Gantt doit être plus un outil de présentation » ; maquette v604 « A · Le fil de l'année » retenue : « rendons ça plus pro pour montrer aux utilisateurs, CODIR et même client l'avancée et comment ENOGIA est chargé ; export PDF ; couleurs en fonction de la gamme ; drapeau du pays ».
+
+- Nouveau `src/components/GanttYear.js` (chargé à la demande) : l'année de janvier à décembre (◀ ▶ pour changer d'année), trimestres marqués, mois en cours surligné, trait d'aujourd'hui. Une ligne par machine présente à l'atelier dans l'année (triée par départ) : plaque de PJ, drapeau (`CountryFlag`), client, gamme ; fil à la couleur de la gamme (`gammeInk` : `GAMME_COLORS` foncée jusqu'à 3:1), plein jusqu'au début des tests puis clair ; rond creux = arrivée, rond or = début des tests, losange = départ (plein si partie) ; dates d'arrivée et de tests écrites sur le fil, date de départ dans une colonne à droite. En tête : machines parties / départs de l'année, à l'atelier aujourd'hui, départs d'ici le 31/12, machines suivies. **Charge de l'atelier** : machines présentes par mois, empilées par gamme (`monthLoad`, règle écrite sous le bloc). Clic sur une ligne = fiche du PJ.
+- **Pays seulement** (`enogia_gy_anon`) : remplace le nom du client par le pays, pour une présentation externe.
+- **Exporter en PDF** (`printYear`) : impression A4 paysage de la seule carte de l'année (`body.e-print-gy`, styles.css), titre du document « ENOGIA - Planning des machines ORC AAAA ».
+- Page Gantt (`App.js`) : vue de l'année par défaut, **Vue détaillée** = l'ancien Gantt (bouton « Vue de l'année » pour revenir) ; choix mémorisé sur le poste (`enogia_gantt_mode`). Galerie : `gantt-annee`.
+- Clés localStorage : `enogia_gantt_mode`, `enogia_gy_anon`.
+- Fichiers : src/components/GanttYear.js, src/components/GanttView.js, src/App.js, src/styles.css, src/demo/demoPages.js.

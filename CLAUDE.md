@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (507 tests / 100 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (509 tests / 100 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -137,12 +137,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V602** : Gantt — **vue de l'année** par défaut (`GanttYear.js` : fil arrivée → tests → départ, couleur de gamme `gammeInk`, drapeau, charge par mois `monthLoad`), **export PDF** (`printYear`, A4 paysage), **Pays seulement** ; ancien Gantt = « Vue détaillée » (`enogia_gantt_mode`).
 - **V601** : zones qui défilent **à pleine hauteur** (`useFitHeight`, `src/fitHeight.js`) au lieu des `calc(100dvh - Npx)` ; `html, body { margin: 0 }` (plus de défilement de 16 px).
 - **V600** : Liste — tri **Arrivée** croissant = chronologique, **dates passées en tête** (`TableView.js`).
 - **V599** : CoTech — **PowerPoint direction B** (garde = questions, déroulé en frise, actions par urgence, sujet = note de décision question / faits / impacts / décision) ; niveau des impacts `topic.impactLvl` ; aperçu `SlideCard` au même format.
 - **V598** : copie production → bêta — liste de secours complète (`cotech`, `livrables`, `retours`, `prodAtelier`…) et collections **Production ORC** `orc_*` → `beta_orc_*` (`orcCopyPlan`, lots ≤ 400 / ~6 Mo).
 - **V597** : CoTech — **tri sans regroupement par séance** (`fc.clearSort`) ; Passeport ORC — filtres **CdP ORC** (`orcChefsOf`) et **gamme** communs au Passeport et aux Configurations (`MachinePassport.js`).
-- **V596** : émojis des titres **choisis par Gabriel** (`PAGE_EMO`) ; sans émoji : Accueil, Liste, Gantt, Calendrier, Planificateur, Production turbines, Modifications, Livrables produit, Retards.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

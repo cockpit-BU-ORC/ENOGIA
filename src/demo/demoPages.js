@@ -12,6 +12,7 @@ import { useListFilters, filterOptions, filterRows } from "../listFilters";
 import { DashboardSummary } from "../components/DashboardSummary";
 import { TableView } from "../components/TableView";
 import { GanttView } from "../components/GanttView";
+import { GanttYear } from "../components/GanttYear";
 import { CalendarView } from "../components/CalendarView";
 import { CommentsView } from "../components/CommentsView";
 import { InboxPage } from "../components/InboxPage";
@@ -75,6 +76,9 @@ function Liste() {
     <TableView data={rows} progress={DEMO_PROGRESS} df={df} setDf={setDf} onSetDepart={yes} setEtatFor={no} setClientPresenceFor={no} {...f} {...o} {...common}
       externalSel={sel} setExternalSel={setSel} onlyChanged={false} setOnlyChanged={no} />
   </>;
+}
+function GanttAnnee() { // v602
+  return <GanttYear data={DEMO_ROWS} df="date" onDetail={no} {...common} />;
 }
 function Gantt() {
   const f = useListFilters(), o = filterOptions(DEMO_ROWS);
@@ -293,6 +297,7 @@ export const DEMO_PAGES = [
   { id: "workshop", label: "Écran atelier", Render: () => <WorkshopScreen data={DEMO_ROWS} productionExclusions={{}} closurePeriods={[]} changeLog={[]} darkMode={false} onClose={no} />, expect: ["Cette semaine"] },
   { id: "inbox", label: "Notifications", Render: ATraiter, expect: ["À valider", "PJ901"] },
   { id: "table", label: "Liste", Render: Liste, expect: ["PJ901", "Papeterie du Nord"] },
+  { id: "gantt-annee", label: "Gantt · l'année", Render: GanttAnnee, expect: ["PJ901", "Charge de l'atelier", "Exporter en PDF"] },
   { id: "gantt", label: "Gantt", Render: Gantt, expect: ["PJ901"] },
   { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: [] },
   { id: "calmonth", label: "Calendrier · mois", Render: () => <Calendrier mode0="month" />, expect: [] },
