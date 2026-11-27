@@ -42,7 +42,15 @@ export function PeriodFilter({yearsAvailable,year,setYear,month,setMonth,showMon
   </div>);
 }
 const initialAddSeen = { n: null }; // v524 : dernière demande « ajouter à l'initial » déjà ouverte
-export function ManagerPanel({livDoc,livApi,myPjs,accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,managerEmails,setManagerEmails,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
+// v603 : la gestion des accueils par rôle (ex-barre de l'accueil) s'ouvre d'ici ; l'écran lui-même reste celui de l'accueil (HomeRoles)
+function HomeRolesEntry({onOpen}){
+  return <div style={{background:T.card,borderRadius:20,boxShadow:T.shadowCard,padding:"18px 20px",display:"flex",flexDirection:"column",gap:10,maxWidth:760}}>
+    <h2 style={{margin:0,fontFamily:T.font,fontSize:FZ.md,fontWeight:600,color:T.ink900}}>Accueils par rôle</h2>
+    <div style={{fontSize:FZ.sm,color:T.ink700,lineHeight:1.5}}>Voir l'accueil de chaque poste (direction, chef de projet, testeur, atelier…) tel que la personne le voit, le modifier pour tout le poste, le copier depuis un autre rôle ou revenir à l'accueil par défaut.</div>
+    <div><button type="button" onClick={onOpen} disabled={!onOpen} title={onOpen?undefined:"Indisponible ici"} style={{...btn("pri","sm")}}>Gérer les accueils par rôle</button></div>
+  </div>;
+}
+export function ManagerPanel({onOpenHomeRoles,livDoc,livApi,myPjs,accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,managerEmails,setManagerEmails,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
   const [fEtat,setFEtat]=useState(new Set(ALL_ETATS));
   const [kpiStep,setKpiStep]=useState("depart");
   // v275 (demandé : « la répartition par sévérité est-elle seulement sur les machines expédiées ? je dois pouvoir choisir ») : toutes / en cours / expédiées
@@ -367,7 +375,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   // supprimer Imports ; fusionner Accès Manager et Personnes et rôles ») :
   // v217 (demandé : « bien regrouper les pages entre elles si elles ont un rapport ») : Pilotage (KPI, Retards), Projets (Fiches projet,
   // Machines ORC), Réglages (Personnes et accès, Calendrier de production, Nouveautés). Cash in et Turbines sont des pages du site.
-  const GROUP_OF={fiche:"fiche",hebdo:"fiche",livrables:"fiche",derives:"derives",serie:"orc",orc:"orc",retards:"retards",retardsKpi:"retards",personnes:"reglages",acces:"site",vacances:"site",production:"site",nouveautes:"site",retours:"site"}; // v320 : Nouveautés et version dans « Réglages du site »
+  const GROUP_OF={fiche:"fiche",hebdo:"fiche",livrables:"fiche",derives:"derives",serie:"orc",orc:"orc",retards:"retards",retardsKpi:"retards",personnes:"reglages",acces:"site",vacances:"site",production:"site",nouveautes:"site",accueils:"site",retours:"site"}; // v320 : Nouveautés et version dans « Réglages du site »
   const superAdmin=isSuperAdmin(),owner=canCash(),me=isOwner(),kpi=me||!!kpiOk,cal=superAdmin||!!calOk; // v305 : KPI (Pilotage) et calendrier de production ouverts par la page Accès // v224 (demandé : « garder l'accès KPI uniquement pour moi comme Personnes et site ») : me = propriétaire seul → KPI, Personnes et site // v210 : « owner » = accès au Cash in (propriétaire ou admin) // v185 : superAdmin = propriétaire ou admin ; owner = propriétaire (Cash in) // v143 : seul le super admin voit l'onglet « Réglages » (changer le site) ; un admin n'a que les onglets d'usage
   // v158 : menu groupé (rail latéral) ; chaque entrée sait où aller. Cash in et Réglages : super admin seulement.
   const [palOpen,setPalOpen]=useState(false),phone=useIsPhone();
@@ -382,7 +390,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     reglages:[["personnes","Personnes"],...(onAccess?[["acc:roles","Rôles"],["acc:acces","Accès par page"]]:[])],
     // v339 (demandé : « supprimer l'onglet Calendrier de production ; la fermeture de l'atelier doit être dans les Réglages ») : les jours sans
     // production se règlent depuis le Calendrier (clic sur un jour) ; les fermetures passent dans Réglages (admins = cet onglet seulement)
-    site:[...(me?[["nouveautes","Nouveautés"],["retours","Retours"]]:[]),...(cal?[["vacances","Fermetures de l'atelier"]]:[]),...(me?[["acces","Version et usage du site"]]:[])],
+    site:[...(me?[["nouveautes","Nouveautés"],["accueils","Accueils par rôle"],["retours","Retours"]]:[]),...(cal?[["vacances","Fermetures de l'atelier"]]:[]),...(me?[["acces","Version et usage du site"]]:[])],
   };
   const group=GROUP_OF[tab]||"derives";
   useEffect(()=>{const old={orc:"serie",imports:"derives",sante:"fiche",suivi:"serie",statut:"serie",cash:"derives",turbines:"derives"}[tab];if(old){setTab(old);return;}if(!kpi&&(GROUP_OF[tab]||"derives")==="derives"){setTab("fiche");return;}if((!me&&(GROUP_OF[tab]==="reglages"||GROUP_OF[tab]==="site"))||(!cal&&GROUP_OF[tab]==="calendrier")||(!owner&&GROUP_OF[tab]==="cash"))setTab(me?"derives":"fiche");},[superAdmin,owner,me,tab]); // eslint-disable-line react-hooks/exhaustive-deps -- GROUP_OF est fixe, setTab vient du parent ; v212 : anciens onglets mémorisés → leur nouvelle place // un admin qui arrive sur un onglet Réglages (ancien état mémorisé) est ramené aux KPI
@@ -878,6 +886,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     </>}
     {me&&tab==="acces"&&<div style={{marginTop:12}}><DigestPanel/><div style={{height:12}}/><UsagePanel/></div>}{/* v444 : usage du site */}
     {me&&tab==="retours"&&<RetoursPanel/>}{/* v557 : retours envoyés par l'ampoule */}
+    {me&&tab==="accueils"&&<HomeRolesEntry onOpen={onOpenHomeRoles}/>}
     {me&&tab==="nouveautes"&&<><TutoVideoSettings profiles={profiles} saveProfiles={saveProfiles}/><ReleaseManager isBeta={!!isBeta} selection={releaseSelection} releases={releases||[]} onSaveSelection={saveReleaseSelection} onPublish={publishRelease} authorName={authorName}/></>}
     {/* v212 : l'onglet Imports est supprimé ; le repère « Planning initial » (ancrer de nouveaux PJ dans l'initial, base des dérives) est en tête des KPI › Synthèse */}
     {superAdmin&&tab==="derives"&&kpiTab==="synthese"&&<div style={{marginBottom:0}}>

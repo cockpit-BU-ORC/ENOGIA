@@ -5297,3 +5297,11 @@ Demandé : « le Gantt doit être plus un outil de présentation » ; maquette v
 - Page Gantt (`App.js`) : vue de l'année par défaut, **Vue détaillée** = l'ancien Gantt (bouton « Vue de l'année » pour revenir) ; choix mémorisé sur le poste (`enogia_gantt_mode`). Galerie : `gantt-annee`.
 - Clés localStorage : `enogia_gantt_mode`, `enogia_gy_anon`.
 - Fichiers : src/components/GanttYear.js, src/components/GanttView.js, src/App.js, src/styles.css, src/demo/demoPages.js.
+
+## V603 — Accueil : la gestion des accueils par rôle passe dans Réglages
+
+Demandé : « depuis ma home page je ne veux plus voir “Accueil de” et “Gérer les accueils” (mettre cette info dans Réglages) ».
+
+- `HomeView.js` : plus de barre « Voir l'accueil de [poste] / chef / testeur / Gérer les accueils par rôle » ni de phrase « Vue telle que la personne la voit » ; hors gestion, le propriétaire voit son propre accueil (`role` ne lit `viewAs` qu'en mode gestion). En quittant la gestion (`onCloseManage`), retour à Manager › Réglages › Accueils par rôle.
+- `ManagerPanel.js` : onglet **Accueils par rôle** dans Réglages (propriétaire), carte `HomeRolesEntry` + bouton « Gérer les accueils par rôle » (`onOpenHomeRoles`) qui ouvre l'écran `HomeRoles` existant sur l'accueil (`enogia_home_manage` = 1).
+- Fichiers : src/components/HomeView.js, src/components/ManagerPanel.js, src/App.js.

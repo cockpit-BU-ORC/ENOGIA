@@ -1854,4 +1854,7 @@ export const RELEASE_CATALOG = [
   { v: "602", t: "Gantt : l'année en un coup d'œil, à présenter et à exporter en PDF", items: [
     ["Gantt", "Vue de l'année (fil arrivée → tests → départ, gamme, pays, charge par mois), export PDF, mode sans noms de clients."],
   ] },
+  { v: "603", t: "Accueil : la gestion des accueils par rôle passe dans Réglages", items: [
+    ["Réglages", "Onglet Accueils par rôle (ex-barre de l'accueil « Voir l'accueil de… / Gérer les accueils »)."],
+  ] },
 ];

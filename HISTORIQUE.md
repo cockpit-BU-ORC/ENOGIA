@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V597** : CoTech — **tri sans regroupement par séance** (`fc.clearSort`) ; Passeport ORC — filtres **CdP ORC** (`orcChefsOf`) et **gamme** communs au Passeport et aux Configurations (`MachinePassport.js`).
 - **V596** : émojis des titres **choisis par Gabriel** (`PAGE_EMO`) ; sans émoji : Accueil, Liste, Gantt, Calendrier, Planificateur, Production turbines, Modifications, Livrables produit, Retards.
 - **V595** : CoTech — **Valider = À présenter** (GO / NO GO / renvoyé en séance, slide support, bouton Slide), vue Liste, statut trié renvoyés en tête ; **tri au clic** dans `useColFilters` / `FilterTh` (`sortBy`, `nofilter`) et dans les kits (`useColF`, `FTh`).
 - **V594** : filtres de colonne **dans les kits** (Achats, Production turbines, Production ORC) — version kit sans portail ni `document` (`useColF`, `FBtn`/`FTh`, `FBar`, `WithColF` ; `src/prodorc/colFilter.js` pour ORC) ; kits régénérés.

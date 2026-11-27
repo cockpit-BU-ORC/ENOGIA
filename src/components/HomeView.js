@@ -1,13 +1,13 @@
 import React, { useMemo, useState, useRef } from "react";
-import { T, FZ, stageSoft, stripeHues, alertSoft, inkOn, btn } from "../theme";
+import { T, FZ, stageSoft, stripeHues, alertSoft, inkOn } from "../theme";
 import { getPjMeta, chefsOf, ETAT_META, PresenceChip, presenceKind, presenceFirstDate, presenceDates, countShippedYTD, departedNotShipped } from "../pjMeta";
-import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHead, chipStyle, BarTools, linkBtn, notify } from "./SharedUI";
+import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHead, chipStyle, linkBtn, notify } from "./SharedUI";
 import { openMentionsFor, chefAccount, nameFromEmail } from "../mentions";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 import { testerOfEmail, planOf, testersOf } from "../testPlan";
 import { RoleHome, HOME_DEFAULTS } from "./RoleHome";
 import { useHomeMine } from "../useAppData"; // v562
-import { HomeRoles, layoutModified } from "./HomeRoles";
+import { HomeRoles } from "./HomeRoles";
 import { profileOf, effectiveRole, pjsOfProfile, ROLES, homeBase, roleLabel } from "../profiles";
 
 // v173 — direction « Éditorial industriel » : sur-titre d'atelier en mono, grande phrase légère, chiffres géants sous un filet marine,
@@ -40,7 +40,7 @@ const loadPrefs = email => { try { return JSON.parse(localStorage.getItem(prefKe
 
 // v485 : icône de tête d'un cadran, d'après son titre (la première règle qui correspond)
 const HEAD_IC = [[/demande|attend|traiter/i, "navDemandes"], [/direct/i, "bell"], [/journ|semaine|jalon/i, "calendar"], [/banc|test|fiche|résultat/i, "navTests"], [/surveiller|retard|alerte/i, "warning"], [/RAI/, "check"], [/transport|arrivée|départ/i, "truck"], [/charge|KPI|chiffre/i, "navPilotage"], [/turbine/i, "navTurbines"], [/cash|encaiss|facture/i, "euro"], [/SAV|ticket|intervention/i, "navSav"], [/commande|achat/i, "navAchats"], [/mention/i, "at"], [/PJ|projet|machine|montage|équipe/i, "navProjets"]];
-export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, changeLog, parcPjs, transports: transportsAll, produit, data, comments, myEmail, myName, people, unseenChanges, lastImport, onOpenPj, onGo, pinOk, testsDoc, profiles, owner, cash, turbineDoc, onOpenCash, prodDoc, canProdTurb, plan, closurePeriods, productionExclusions, saveHomeLayout, accessRoles, mineStore }) {
+export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, achatsApi, changeLog, parcPjs, transports: transportsAll, produit, data, comments, myEmail, myName, people, unseenChanges, lastImport, onOpenPj, onGo, pinOk, testsDoc, profiles, owner, cash, turbineDoc, onOpenCash, prodDoc, canProdTurb, plan, closurePeriods, productionExclusions, saveHomeLayout, accessRoles, mineStore }) {
   // v392 (demandé : « les widgets doivent prendre en compte les PJ des chefs de projet ») : sur l'accueil d'un chef de projet, toutes les données
   // (chiffres clés, départs, parcours, widgets, Cash in) sont limitées à ses PJ — en cours et expédiés ; les autres accueils gardent tout le parc.
   const rowsAll = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE"), [data]);
@@ -72,9 +72,12 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
   const autoRole = owner ? "moi" : effectiveRole(profile, { owner, tester: !!myTester, hasProjects: myPjs.length > 0, prodTurb: !!canProdTurb && !owner });
   // v231 (demandé : « je dois avoir la vision de chaque onglet même si je ne suis pas indiqué testeur ») : le propriétaire choisit
   // l'accueil de n'importe quel poste, et la personne vue (chef de projet, testeur) ; les autres gardent l'accueil de leur poste.
+  // v364 : écran de gestion des accueils par rôle (propriétaire), mémorisé sur le poste
+  const [manage, setManageS] = useState(() => { try { return localStorage.getItem("enogia_home_manage") === "1"; } catch (e) { return false; } });
+  const setManage = v => { setManageS(v); try { localStorage.setItem("enogia_home_manage", v ? "1" : "0"); } catch (e) { /* stockage indisponible */ } };
   const [viewAs, setViewAsS] = useState(() => { try { return JSON.parse(localStorage.getItem("enogia_home_viewas") || "null") || {}; } catch (e) { return {}; } });
   const setViewAs = v => { const n = { ...viewAs, ...v }; setViewAsS(n); try { localStorage.setItem("enogia_home_viewas", JSON.stringify(n)); } catch (e) { /* stockage indisponible */ } };
-  const role = owner && viewAs.role ? viewAs.role : autoRole, hrole = homeBase(role);
+  const role = owner && manage && viewAs.role ? viewAs.role : autoRole, hrole = homeBase(role); // v603 : l'accueil d'un autre poste ne s'affiche que dans la gestion des accueils
   // v562 (« laisser aux gens la possibilité de faire leur propre accueil, avec seulement les widgets liés à leur rôle ») : chacun modifie
   // son accueil (document planning/homeMe_<adresse>) ; le catalogue se limite aux widgets de son poste (accueil par défaut + ceux ajoutés par le propriétaire).
   const mineLive = useHomeMine(!mineStore && !owner && myEmail ? myEmail : null), [mineDoc, saveMine] = mineStore || mineLive; // mineStore : galerie, sans base
@@ -90,9 +93,6 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
   const transports = useMemo(() => { if (!transportsAll) return transportsAll; const base = p => String(p || "").toUpperCase().replace(/-\d+[A-Z]*$/, "");
     const known = new Set([...(data || []).map(r => base(r && r.pj)), ...(parcPjs || []).map(base)].filter(Boolean));
     return { ...transportsAll, items: Object.fromEntries(Object.entries(transportsAll.items || {}).filter(([, x]) => x && x.pj && known.has(base(x.pj)))) }; }, [transportsAll, data, parcPjs]);
-  // v364 : écran de gestion des accueils par rôle (propriétaire), mémorisé sur le poste
-  const [manage, setManageS] = useState(() => { try { return localStorage.getItem("enogia_home_manage") === "1"; } catch (e) { return false; } });
-  const setManage = v => { setManageS(v); try { localStorage.setItem("enogia_home_manage", v ? "1" : "0"); } catch (e) { /* stockage indisponible */ } };
   const chefList = useMemo(() => owner ? [...new Set(openAll.flatMap(r => chefsOf(getPjMeta(r.pj, r))).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")) : [], [owner, openAll]);
   const testerList = useMemo(() => owner && testsDoc ? testersOf(testsDoc) : [], [owner, testsDoc]);
   const asChef = owner && hrole === "cdp" ? (chefList.includes(viewAs.chef) ? viewAs.chef : chefList[0] || "") : "";
@@ -269,17 +269,10 @@ export function HomeView({ demandes, savDoc, savDem, achatsDoc, achatsApi, chang
 
       {!role && kpiEl}
 
-      {owner && !manage && role !== autoRole && <div style={{ fontSize: FZ.xs, color: T.ink500, margin: "0 0 12px" }}>Vue telle que la personne la voit ; la disposition réglée ici vaut pour tout le poste</div>}
-      {owner && !manage && <BarTools><div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-        {/* v434 (audit, D5) : une liste déroulante à la place de 11 pastilles sur toute la largeur */}
-        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500, fontWeight: 500 }}>Voir l'accueil de
-          <select aria-label="Accueil affiché" value={role || ""} onChange={e => setViewAs({ role: e.target.value })} style={{ border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontWeight: 500, fontFamily: T.font }}>{HOME_ROLES.map(([k, l]) => <option key={k} value={k}>{l}{layoutModified(layouts[k]) ? " (modifié)" : ""}</option>)}</select></label>
-        {hrole === "cdp" && chefList.length > 0 && <select aria-label="Chef de projet affiché" value={asChef} onChange={e => setViewAs({ chef: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{chefList.map(c => <option key={c} value={c}>{c}</option>)}</select>}
-        {hrole === "testeur" && testerList.length > 0 && <select aria-label="Testeur affiché" value={asTester ? asTester.id : ""} onChange={e => setViewAs({ tester: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{testerList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
-        <button type="button" onClick={() => setManage(true)} style={{ ...btn("sec", "sm") }}>Gérer les accueils par rôle</button>
-      </div></BarTools>}
+      {/* v603 (demandé : « depuis ma page d'accueil je ne veux plus voir “Accueil de” ni “Gérer les accueils” : mettre cette info dans Réglages ») :
+          le choix de l'accueil affiché et la gestion par rôle s'ouvrent depuis Manager › Réglages › Accueils par rôle (écran HomeRoles ci-dessous) */}
       {role && (owner && manage
-        ? <HomeRoles roles={HOME_ROLES} role={role} layouts={layouts} onPick={k => setViewAs({ role: k })} onClose={() => setManage(false)} onSave={(k, lay) => saveHomeLayout && saveHomeLayout(k, lay)}
+        ? <HomeRoles roles={HOME_ROLES} role={role} layouts={layouts} onPick={k => setViewAs({ role: k })} onClose={() => { setManage(false); if (onCloseManage) onCloseManage(); }} onSave={(k, lay) => saveHomeLayout && saveHomeLayout(k, lay)}
             viewAsEl={<span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: FZ.xs, color: T.ink500 }}>{(hrole === "cdp" && chefList.length > 0) || (hrole === "testeur" && testerList.length > 0) ? "Voir comme" : null}{hrole === "cdp" && chefList.length > 0 && <select aria-label="Chef de projet affiché" value={asChef} onChange={e => setViewAs({ chef: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{chefList.map(c => <option key={c} value={c}>{c}</option>)}</select>}{hrole === "testeur" && testerList.length > 0 && <select aria-label="Testeur affiché" value={asTester ? asTester.id : ""} onChange={e => setViewAs({ tester: e.target.value })} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 28, padding: "0 8px", fontSize: FZ.xs, fontFamily: T.font }}>{testerList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</span>}>
             <RoleHome demandes={demandes} savDoc={savDoc} savDem={savDem} achatsDoc={achatsDoc} achatsApi={achatsApi} myName={fullName} comments={comments} changeLog={changeLog} transports={transports} produit={produit} key={role} kpiEl={kpiEl} depEl={depEl} parcoursEl={parcoursEl} role={hrole} profile={profile} rows={rows} open={open} late={late} mentions={mentions} myPjs={homePjs} scope={scope} testsDoc={testsDoc} myTester={homeTester} turbineDoc={turbineDoc} owner={owner} cash={cash} onOpenPj={onOpenPj} onGo={onGo} onOpenCash={onOpenCash}
         prodDoc={canProdTurb ? prodDoc : null} plan={plan} closurePeriods={closurePeriods} productionExclusions={productionExclusions} hello={hello() + (homeName ? " " + homeName : "")} renderLead={renderLead}
