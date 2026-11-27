@@ -16,6 +16,7 @@ import { useZoomAdvice, zoomTip } from "./ZoomHint";
 import { AF } from "../autoFocusOk";
 import { smooth } from "../scrollMode";
 import { useRai, raiGate } from "../raiStatus";
+import { useFitHeight } from "../fitHeight";
 const RowDialog = lazyPage(() => import("./RowDetail").then(m => ({ default: m.RowDialog }))); // v435 : fiche chargée au premier clic (préchargée par App)
 
 export const TABLE_COLUMNS=[
@@ -317,6 +318,8 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
   // du tableau, pas une estimation). Elles reviennent d'elles-mêmes dès qu'il y a de la place (volet de droite réduit, écran plus large).
   const AUTO_ORDER=["debprod","arrivee","finprod","chef","gamme","pays","commentaires","tests","avancement"];
   const boxRef=React.useRef(null);
+  const [fitRef,fitH]=useFitHeight(); // v601 : le tableau descend jusqu'au bas de la fenêtre
+  const boxSet=React.useCallback(n=>{boxRef.current=n;fitRef(n);},[fitRef]);
   const [fontsOk,setFontsOk]=useState(0); // v434 (audit, A2)
   React.useEffect(()=>{let on=true;const f=typeof document!=="undefined"&&document.fonts;if(f&&f.ready)f.ready.then(()=>{if(on)setFontsOk(1);});const t=setTimeout(()=>{if(on)setFontsOk(x=>x||2);},1500);return()=>{on=false;clearTimeout(t);};},[]);
   const fitKey=listW+"|"+data.length+"|"+[...hiddenCols].sort().join(",")+"|"+df+"|"+(userSized?"u":"a")+"|"+fontsOk;
@@ -423,7 +426,7 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
           <span style={{fontSize:FZ.xs,textAlign:"right",whiteSpace:"nowrap",fontWeight:500,color:r.drift>0?T.red600:r.drift<0?T.emerald600:T.ink500}}>{done?"expédiée":r.drift?((r.drift>0?"+":"")+r.drift+" j"):"à l'heure"}<RaiMark r={r}/></span>
         </button></li>);})}
     </ul>}
-    <div ref={boxRef} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:"calc(100dvh - 170px)",minHeight:240,padding:"4px 8px 8px",background:T.card,borderRadius:20,boxShadow:T.shadowCard,display:phone?"none":undefined}}>{/* v499 : carte douce de l'accueil */}
+    <div ref={boxSet} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:fitH||"calc(100dvh - 170px)",minHeight:240,boxSizing:"border-box",padding:"4px 8px 8px",background:T.card,borderRadius:20,boxShadow:T.shadowCard,display:phone?"none":undefined}}>{/* v499 : carte douce de l'accueil */}
     {/* tableLayout:"auto" (plus "fixed") : les largeurs de colonnes ci-dessous ne sont plus que des
         points de départ — le navigateur élargit automatiquement une colonne si son contenu ne
         rentre pas, au lieu de le tronquer avec "..." ("ajuster automatiquement les colonnes pour

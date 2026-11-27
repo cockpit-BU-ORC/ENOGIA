@@ -7,6 +7,7 @@ import { T, FZ, btn } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { Segmented, Chip, tableTh, tableTd, notify } from "./SharedUI";
 import { configColumns, configRows, distribution } from "../passportConfigs";
+import { useFitHeight } from "../fitHeight";
 
 const has = v => v != null && String(v).trim() !== "";
 const nomOf = r => { const n = getPjMeta(r.pj, r).nomProjet; return n && n !== "—" ? n : ""; }; // v550 : nom du projet à côté du PJ
@@ -23,6 +24,7 @@ export async function exportConfigsXlsx(cols, list) {
 }
 
 export function PassportConfigs({ data, doc, onOpen, gLabel }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
+  const [fitRef, fitH] = useFitHeight({ min: 200 }); // v601
   const cols = useMemo(() => configColumns(doc), [doc]);
   const all = useMemo(() => configRows((data || []).filter(r => r && r.pj && !/X{2,}/i.test(r.pj)), doc, cols).sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })), [data, doc, cols]);
   const [st, setSt] = useState("open"), [offOnly, setOffOnly] = useState(false);
@@ -45,7 +47,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel }) { // v597 : CdP O
           <i aria-hidden="true" style={{ display: "inline-block", width: Math.max(6, n / tot * 80), height: 8, borderRadius: 4, background: i === 0 ? T.navy900 : T.amber500 }} />{v} ×{n}</span>)}
         {d.empty > 0 && <span style={{ color: T.ink500 }}>? ×{d.empty}</span>}</span>; })}
     </div>}
-    <div style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "auto", maxHeight: "calc(100dvh - 300px)", minHeight: 200 }}>
+    <div ref={fitRef} style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "auto", maxHeight: fitH || "calc(100dvh - 300px)", minHeight: 200 }}>
       {list.length ? <table style={{ borderCollapse: "separate", borderSpacing: 0, minWidth: "100%" }}>
         <thead>
           <tr><th style={{ ...th, position: "sticky", top: 0, left: 0, zIndex: 3, background: T.card, borderBottom: "none" }} />{fams.map(f => <th key={f.l} colSpan={f.n} style={{ ...th, position: "sticky", top: 0, zIndex: 2, background: T.card, color: T.ink700, borderBottom: "none", paddingBottom: 0 }}>{f.l}</th>)}</tr>

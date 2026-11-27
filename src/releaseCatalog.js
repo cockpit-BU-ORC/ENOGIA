@@ -1848,4 +1848,7 @@ export const RELEASE_CATALOG = [
   { v: "600", t: "Liste : tri par arrivée, dates passées en tête", items: [
     ["Liste", "Tri par arrivée : dates passées en tête."],
   ] },
+  { v: "601", t: "Tableaux à pleine hauteur, plus de barre de défilement inutile", items: [
+    ["Liste", "Tableaux à pleine hauteur ; plus de barre de défilement de page inutile."],
+  ] },
 ];

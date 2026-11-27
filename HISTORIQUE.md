@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V595** : CoTech — **Valider = À présenter** (GO / NO GO / renvoyé en séance, slide support, bouton Slide), vue Liste, statut trié renvoyés en tête ; **tri au clic** dans `useColFilters` / `FilterTh` (`sortBy`, `nofilter`) et dans les kits (`useColF`, `FTh`).
 - **V594** : filtres de colonne **dans les kits** (Achats, Production turbines, Production ORC) — version kit sans portail ni `document` (`useColF`, `FBtn`/`FTh`, `FBar`, `WithColF` ; `src/prodorc/colFilter.js` pour ORC) ; kits régénérés.
 - **V593** : **filtres de colonne** (`ColFilter` : `FilterTh` triable, `WithColFilters`) sur SAV / MES, Livrables, Modifications, Passeport ORC (S/N), Cash in prévu, tableaux du Manager ; pages de kit hors champ.
 - **V592** : **émojis de niveau A** sur tout le site (titre de page, pastilles de statut, messages de réussite, états vides) — règle et listes dans `src/emoji.js`, appliquées par `PageHead`, `Pill`, `EmptyState`, `Toaster`.

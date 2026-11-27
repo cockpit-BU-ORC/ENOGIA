@@ -9,6 +9,7 @@ import { DropFilter, NavIcon, pressable, chipStyle } from "./SharedUI";
 import { PjDialog } from "./RowDetail";
 import { gapRanges } from "../workDays";
 import { smooth } from "../scrollMode";
+import { useFitHeight } from "../fitHeight";
 
 // Couleurs lues à chaque rendu (accesseurs) : un tableau figé à l'import garderait le thème clair.
 export { PHASES } from "../ganttPhases";
@@ -95,6 +96,8 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
   // Même formule que CalendarView (weekNum) — numéro ISO-like de semaine à partir du 1er janvier.
   const weekNum=d=>{const j=new Date(d.getFullYear(),0,1);return Math.ceil(((d-j)/86400000+j.getDay()+1)/7);};
   const scrollRef=React.useRef(null);
+  const [fitRef,fitH]=useFitHeight(); // v601 : le Gantt descend jusqu'au bas de la fenêtre
+  const scrollSet=React.useCallback(n=>{scrollRef.current=n;fitRef(n);},[fitRef]);
   const topScrollRef=React.useRef(null);
   // v537 (maquette v535 « Gantt A · couloirs nets ») : zoom par période — la frise visible couvre un trimestre, un semestre ou un an
   const fitDays=n=>{const w=(scrollRef.current?scrollRef.current.clientWidth:1200)-colW;captureAnchor();setDayW(clampZ(w/n));};
@@ -224,7 +227,7 @@ export function GanttView({data,progress,df,selEtats,setSelEtats,allPJs,selPJs,s
       <div style={{width:colW+totalDays*dayW+endPad,height:1}}/>
     </div>
 
-    <div ref={scrollRef} onScroll={syncFromBottom} style={{display:"flex",overflowX:"auto",overflowY:"auto",maxHeight:"calc(100dvh - 300px)",position:"relative"}}>
+    <div ref={scrollSet} onScroll={syncFromBottom} style={{display:"flex",overflowX:"auto",overflowY:"auto",maxHeight:fitH||"calc(100dvh - 300px)",position:"relative"}}>
       <div style={{width:colW,height:ganttH,flexShrink:0,position:"sticky",left:0,zIndex:8,background:T.surface,borderRight:"1px solid "+T.line,boxShadow:"2px 0 6px rgba(15,40,60,.04)"}}>
         <div className="enogia-lblcell" style={{height:HEADER_H,padding:"0 16px",display:"flex",alignItems:"center",fontFamily:T.font,fontSize:FZF.xs,fontWeight:500,color:T.ink500,borderBottom:"1px solid "+T.line,background:T.surface,position:"sticky",top:0,zIndex:9}}>Projet · départ · écart</div>
         {items.map((it,ri)=>{

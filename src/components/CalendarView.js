@@ -9,6 +9,7 @@ import { toLocalISO, weekStartOf } from "../parsers";
 import { toggleClosedDay, isClosedDay } from "../workDays";
 import { CalendarMonth, CalendarAgenda } from "./CalendarMonth";
 import { smooth } from "../scrollMode";
+import { useFitHeight } from "../fitHeight";
 
 export function getWeekStatus(r,weekStart,weekEnd){
   const a=r.arrivee?new Date(r.arrivee):null;
@@ -248,6 +249,10 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
   const DAY_NAMES=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
 
   const scrollRef=React.useRef(null);
+
+  const [fitRef,fitH]=useFitHeight(); // v601
+
+  const scrollSet=React.useCallback(n=>{scrollRef.current=n;fitRef(n);},[fitRef]);
   // v167 : seules les cases visibles (+ une marge) sont dessinées. v168 : lignes aussi, et la position
   // de défilement est arrondie par paliers (SCROLL_Q) — la grille ne se redessine qu'en changeant de
   // palier, pas à chaque image ; la marge (VIEW_BUF) couvre largement un palier.
@@ -370,8 +375,8 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
       </div>
     </div>
 
-    {mode==="agenda"?<CalendarAgenda data={data} from={agD} closurePeriods={closurePeriods} productionExclusions={productionExclusions} onSelectPj={onSelectPj}/>:mode==="month"?<CalendarMonth data={data} month={monthD} closurePeriods={closurePeriods} productionExclusions={productionExclusions} onSelectPj={onSelectPj}/>:<div ref={scrollRef} onScroll={onGridScroll}
-      style={{overflowX:"auto",overflowY:"auto",maxHeight:"calc(100dvh - 260px)"}}>
+    {mode==="agenda"?<CalendarAgenda data={data} from={agD} closurePeriods={closurePeriods} productionExclusions={productionExclusions} onSelectPj={onSelectPj}/>:mode==="month"?<CalendarMonth data={data} month={monthD} closurePeriods={closurePeriods} productionExclusions={productionExclusions} onSelectPj={onSelectPj}/>:<div ref={scrollSet} onScroll={onGridScroll}
+      style={{overflowX:"auto",overflowY:"auto",maxHeight:fitH||"calc(100dvh - 260px)"}}>
       <div style={{display:"grid",width:"max-content",minWidth:"100%",gridTemplateRows:MONTH_H+"px "+(mode==="day"?WEEK_BAND_H+"px ":"")+"auto"+(pjs.length?" repeat("+pjs.length+","+ROW_PX+"px)":""),gridTemplateColumns:LEFT_W+"px "+(mode==="week"
         ?"repeat("+cols.length+","+colPx+"px)"
         :cols.map(d=>(d.getDay()===0||d.getDay()===6)?wePx+"px":colPx+"px").join(" ")

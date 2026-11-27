@@ -1596,3 +1596,6 @@ textarea.lfb-in { min-height: 72px; }
 
 /* v572 (audit des pages) : les grilles « enogia-g3 » (fiche projet, point hebdo, historique) s'empilent sur téléphone — elles débordaient de 28 à 117 px */
 @media (max-width: 700px) { .enogia-g3 { grid-template-columns: minmax(0, 1fr) !important; } }
+
+/* v601 : sans marge du navigateur, la page ne défile plus de 16 px pour rien (enveloppe en 100vh) */
+html, body { margin: 0; }

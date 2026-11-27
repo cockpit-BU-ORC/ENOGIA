@@ -8,6 +8,7 @@ import { EmptyState, Pill } from "./SharedUI";
 import { SERIE_SEED_TEXT } from "../serieSeed";
 import { planSerials, serialsDue } from "../serialNumbers";
 import { assignSerialsFlow } from "../assignSerials";
+import { useFitHeight } from "../fitHeight";
 export { assignSerialsFlow };
 
 // ── N° de série des machines (Manager › Réglages) ─────────────────────────────────────────────────────
@@ -160,6 +161,7 @@ function ImportPanel({rows,save,onClose,onDone}){
 
 const SERIE_FILT={"Gamme":"gamme","Chef de projet":"chef","Pays":"pays","État":"etat","N° de série":"sn"};
 export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPresence,setClientPresenceFor,customEtats,setCustomEtats,etatEdits,setEtatEdits}){
+  const [fitRef,fitH]=useFitHeight(); // v601
   const [etatsOpen,setEtatsOpen]=useState(false);
   const [q,setQ]=useState("");const [onlyMissing,setOnlyMissing]=useState(false);const [msg,setMsg]=useState("");const [imp,setImp]=useState(false);
   const rows=data.map(r=>({r,meta:getPjMeta(r.pj,r)}));   // relu à chaque rendu : les N° saisis arrivent par les corrections de fiche (hors `data`)
@@ -196,7 +198,7 @@ export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPr
     {imp&&<ImportPanel rows={rows} save={save} onClose={()=>setImp(false)} onDone={(ok,fail)=>{setMsg(ok+" N° de série enregistré"+(ok>1?"s":"")+(fail?" · "+fail+" échec"+(fail>1?"s":""):"")+".");setTimeout(()=>setMsg(""),5000);}}/>}
     {msg&&<div style={{padding:"6px 16px",fontSize:FZ.xs,fontWeight:500,color:T.teal600,background:T.teal100}}>{msg}</div>}
     {fc.active>0&&<div style={{padding:"8px 16px 0"}}><FilterChips fc={fc} labels={{gamme:"Gamme",chef:"CdP ORC",pays:"Pays",etat:"État",sn:"N° de série"}}/></div>}
-    <div style={{overflow:"auto",maxHeight:"calc(100dvh - 290px)"}}>
+    <div ref={fitRef} style={{overflow:"auto",maxHeight:fitH||"calc(100dvh - 290px)"}}>
       <table className="enogia-serie-table" style={{width:"100%",borderCollapse:"collapse"}}>
         <thead><tr>{["N° PJ","Projet","Gamme","Chef de projet","Pays","État",...(setClientPresenceFor?["Présence aux tests"]:[]),"N° de série"].map(h=>{const st={position:"sticky",top:0,zIndex:2,background:T.surface,boxShadow:"0 1px 0 "+T.line,textAlign:"left",padding:"8px 12px",fontSize:FZ.xs,fontWeight:500,color:T.ink500};const c=SERIE_FILT[h],so={"N° PJ":"pj","Projet":"projet"}[h];return so?<FilterTh key={h} label={h} col={so} fc={fc} style={st} nofilter/>:c?<FilterTh key={h} label={h} col={c} fc={fc} style={st}/>:<th key={h} style={st}>{h}</th>;})}</tr></thead>
         <tbody>

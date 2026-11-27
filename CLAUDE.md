@@ -57,6 +57,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une zone qui défile (tableau, Gantt, calendrier) prend sa hauteur de `useFitHeight` (`src/fitHeight.js`), jamais d'un `calc(100dvh - Npx)` écrit à la main. (V601)
 - tout tableau trie au clic sur le nom de ses colonnes (`useColFilters` + `FilterTh`, `nofilter` pour une colonne sans filtre ; `useColF` + `FTh` dans les kits) ; CoTech : « Valider » = « À présenter », la décision (GO, NO GO, renvoyé) se prend en séance avec la slide. (V595)
 - dans une page de kit (Achats, Production turbines, Production ORC), un tableau se filtre avec la version kit du filtre (`useColF`, `FBtn` / `FTh`, `FBar`, `WithColF`, dans la page ; `src/prodorc/colFilter.js` pour Production ORC), jamais avec `ColFilter.js` (portail, `document`). (V594)
 - émojis = niveau A seulement, tous tirés de `src/emoji.js` (titre de page, pastille de statut, message de réussite, état vide) : jamais seul, jamais dans un chiffre, un par élément ; pas d'émoji dans le menu, les onglets ni les titres de cadrans ; l'émoji d'un titre est choisi par Gabriel (`PAGE_EMO`, V596) ; une nouvelle page n'en a pas sans son choix. (V592)
@@ -136,12 +137,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V601** : zones qui défilent **à pleine hauteur** (`useFitHeight`, `src/fitHeight.js`) au lieu des `calc(100dvh - Npx)` ; `html, body { margin: 0 }` (plus de défilement de 16 px).
 - **V600** : Liste — tri **Arrivée** croissant = chronologique, **dates passées en tête** (`TableView.js`).
 - **V599** : CoTech — **PowerPoint direction B** (garde = questions, déroulé en frise, actions par urgence, sujet = note de décision question / faits / impacts / décision) ; niveau des impacts `topic.impactLvl` ; aperçu `SlideCard` au même format.
 - **V598** : copie production → bêta — liste de secours complète (`cotech`, `livrables`, `retours`, `prodAtelier`…) et collections **Production ORC** `orc_*` → `beta_orc_*` (`orcCopyPlan`, lots ≤ 400 / ~6 Mo).
 - **V597** : CoTech — **tri sans regroupement par séance** (`fc.clearSort`) ; Passeport ORC — filtres **CdP ORC** (`orcChefsOf`) et **gamme** communs au Passeport et aux Configurations (`MachinePassport.js`).
 - **V596** : émojis des titres **choisis par Gabriel** (`PAGE_EMO`) ; sans émoji : Accueil, Liste, Gantt, Calendrier, Planificateur, Production turbines, Modifications, Livrables produit, Retards.
-- **V595** : CoTech — **Valider = À présenter** (GO / NO GO / renvoyé en séance, slide support, bouton Slide), vue Liste, statut trié renvoyés en tête ; **tri au clic** dans `useColFilters` / `FilterTh` (`sortBy`, `nofilter`) et dans les kits (`useColF`, `FTh`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -5278,3 +5278,11 @@ Demandé : « quand je trie par date d'arrivée sur la liste, les dates dans le 
 
 - `TableView.js` : pour la colonne **Arrivée**, le tri croissant (2e clic sur le nom de la colonne, ou « Dates passées d'abord » dans le menu de la colonne) est chronologique : dates passées en tête, puis à venir, PJ sans date en bas. L'ancien choix « Date la plus ancienne d'abord » est fusionné. Les autres colonnes de date gardent « Prochaine date d'abord ».
 - Fichiers : src/components/TableView.js.
+
+## V601 — Tableaux à pleine hauteur, plus de barre de défilement inutile
+
+Demandé : « les tableaux ne prennent pas toujours toute la taille de page ; ne pas mettre de barre de défilement sur la page si cela ne sert à rien ».
+
+- Cause 1 : `body` gardait la marge du navigateur (8 px) alors que l'enveloppe fait `100vh` → toute page défilait de 16 px. `styles.css` : `html, body { margin: 0 }`.
+- Cause 2 : hauteurs réglées à la main (`calc(100dvh - 170px)`, `- 300px`…), fausses dès que l'en-tête change. Nouveau crochet `useFitHeight` (`src/fitHeight.js`) : la zone qui défile s'arrête au bas de la fenêtre, en gardant visible ce qui est dessous (barre du Gantt, marges) ; recalculé au redimensionnement et quand le haut de la page change. Appliqué à la Liste (`TableView.js`, `boxSizing: border-box`), au Gantt (`GanttView.js`), au Calendrier (`CalendarView.js`), à S/N et états (`Series.js`) et aux Configurations du Passeport (`PassportConfigs.js`). L'ancien `calc` reste en repli avant la première mesure.
+- Fichiers : src/fitHeight.js, src/styles.css, src/components/TableView.js, GanttView.js, CalendarView.js, Series.js, PassportConfigs.js.
