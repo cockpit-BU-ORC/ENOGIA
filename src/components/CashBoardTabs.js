@@ -1,32 +1,28 @@
-// v605 — Finance › Tableau complet : onglets Cash par mois, Projets, Écarts et fenêtre « liste de jalons » (repris de public/cashin.html,
-// calculs de cashinModel : monthly, matrixItems, groupStats, ecartGroups, ecartKpis).
-import React, { useEffect, useMemo, useState } from "react";
+// v605 — Finance › Tableau complet : onglets Projets, Écarts et fenêtre « liste de jalons » (repris de public/cashin.html,
+// calculs de cashinModel : groupStats, ecartGroups, ecartKpis).
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { T, FZ, btn, glassPanel, stageSoft } from "../theme";
-import { monthly, matrixItems, monthRange, groupStats, punctual, ECARTS, ecartOf, ecartGroups, ecartKpis } from "../cashinModel";
+import { groupStats, punctual, ECARTS, ecartOf, ecartGroups, ecartKpis } from "../cashinModel";
 import { statusOf } from "../cashinLink";
 import { pjList, pjTotal, ST_LABEL } from "../cashBoardModel";
 import { Segmented, PjPlate, tableTd } from "./SharedUI";
 import { eur, fdt, pillStyle } from "../cashBoardUi";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-const MO = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-const mLabel = k => (k === "none" ? "Sans date" : MOIS[+k.slice(5, 7) - 1] + " " + k.slice(0, 4));
-const mShort = k => (k === "none" ? "Sans date" : MO[+k.slice(5, 7) - 1] + " " + k.slice(2, 4));
 const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard });
 const h2s = () => ({ margin: 0, fontFamily: T.font, fontSize: FZ.md, fontWeight: 600, color: T.ink900 }); // accesseurs : suivent le clair / sombre (V346)
 const hints = () => ({ fontSize: FZ.xs, color: T.ink500, margin: "4px 0 14px" });
-const kfmt = v => (Math.abs(v) >= 1000 ? Math.round(v / 1000).toLocaleString("fr-FR") + " k€" : eur(v));
 const days = n => (n == null ? "–" : n > 0 ? "+" + Math.round(n) + " j" : n < 0 ? "−" + Math.abs(Math.round(n)) + " j" : "0 j");
 
 // Fenêtre (portail, rayon 20, Échap ferme)
-export function Pop({ title, sub, onClose, children, width = 720 }) {
+export function Pop({ title, sub, onClose, children, width = 720, actions }) {
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
-  return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(8,12,28,.45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "6dvh 12px", overflowY: "auto" }}>
-    <div role="dialog" aria-modal="true" aria-label={title} style={{ width: "min(" + width + "px,100%)", ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, color: T.ink900, fontFamily: T.font, padding: "18px 20px" }}>
+  return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(8,12,28,.45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "16px 12px", overflowY: "auto" }}>{/* v607 : fenêtre au centre (margin auto), défile si trop haute */}
+    <div role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} style={{ margin: "auto", width: "min(" + width + "px,100%)", ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, color: T.ink900, fontFamily: T.font, padding: "18px 20px" }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
-        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>{title}</div>{sub && <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 2 }}>{sub}</div>}</div>
-        <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...btn("ghost", "sm"), minWidth: 32 }}>✕</button>
+        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>{title}</div>{sub && <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 4 }}>{sub}</div>}</div>
+        {actions}<button type="button" onClick={onClose} aria-label="Fermer" style={{ ...btn("ghost", "sm"), minWidth: 32 }}>✕</button>
       </div>
       {children}
     </div>
@@ -47,60 +43,7 @@ export function JalonList({ list, doc, today, fn, onGo }) {
   </table></div>;
 }
 
-// ── Cash par mois : initial (gris) vs encaissé (vert) + prévu (bleu clair), tenue des dates ; matrice PJ × mois ──────
-export function CashMois({ doc, today, onList }) {
-  const m = useMemo(() => monthly(doc.rows, today), [doc, today]), cur = today.slice(0, 7);
-  const ms = m.months, max = Math.max(1, ...ms.map(x => Math.max(x.init, x.paid + x.fc))) * 1.08, S = stageSoft();
-  const C = { init: T.contour, paid: S.finProd.solid, fc: S.arrivee.solid };
-  const rowsOf = k => doc.rows.filter(r => { if (r.epc || r.payeForce || !r.montant) return false; const paid = statusOf(r, today).k === "paid" && r.encReelle, d = paid ? r.encReelle : r.encPrevue; return (d ? d.slice(0, 7) : "none") === k || (r.encInit || "").slice(0, 7) === k; });
-  const items = useMemo(() => matrixItems(doc.rows, today), [doc, today]);
-  const keys = monthRange([...new Set(items.map(x => x.key).filter(k => k !== "none"))].sort()), hasNone = items.some(x => x.key === "none");
-  const cols = [...keys, ...(hasNone ? ["none"] : [])], pjs = pjList(doc.rows).filter(pj => items.some(x => x.r.pj === pj));
-  const cell = (pj, k) => items.filter(x => x.r.pj === pj && x.key === k);
-  const maxCell = Math.max(1, ...pjs.flatMap(pj => cols.map(k => cell(pj, k).reduce((s, x) => s + (Number(x.r.montant) || 0), 0))));
-  const th = { position: "sticky", top: 0, background: T.card, fontSize: 12, fontWeight: 500, color: T.ink500, padding: "0 8px", height: 32, textAlign: "right", whiteSpace: "nowrap", borderBottom: "1px solid " + T.line, zIndex: 2 };
-  const tot = ms.reduce((o, x) => ({ init: o.init + x.init, paid: o.paid + x.paid, fc: o.fc + x.fc }), { init: 0, paid: 0, fc: 0 });
-  return <>
-    <section style={{ ...card(), padding: "18px 20px" }} aria-label="Cash par mois">
-      <h2 style={h2s()}>Cash par mois</h2>
-      <div style={hints()}>Barre grise = encaissement initial · barre pleine = encaissé (vert) puis prévu (bleu clair) · cliquer sur un mois pour voir ses jalons</div>
-      {!ms.length ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Pas encore de données</div> : <div style={{ overflowX: "auto", minWidth: 0 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(" + ms.length + ",minmax(56px,1fr))", gap: 10, alignItems: "end", height: 230, borderBottom: "1px solid " + T.line, minWidth: ms.length * 66 }}>
-          {ms.map(x => { const pu = x.ot + x.sh, p = pu ? Math.round(x.ot / pu * 100) : null;
-            return <button key={x.key} type="button" onClick={() => onList(mLabel(x.key), rowsOf(x.key))} title={mLabel(x.key) + " : initial " + eur(x.init) + ", encaissé " + eur(x.paid) + ", prévu " + eur(x.fc) + (p != null ? " · " + p + " % à l’heure" : "")} className="e-hov" style={{ border: "none", background: x.key === cur ? T.amber100 : "transparent", cursor: "pointer", height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", gap: 4, padding: "4px 2px 0", borderRadius: "8px 8px 0 0", fontFamily: T.font }}>
-              <span style={{ fontSize: 11, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{x.paid + x.fc ? kfmt(x.paid + x.fc) : ""}</span>
-              <span style={{ display: "flex", gap: 3, alignItems: "flex-end", width: "100%", justifyContent: "center", height: 170 }}>
-                <i style={{ width: "38%", height: x.init / max * 170, background: C.init, borderRadius: "3px 3px 0 0" }} />
-                <span style={{ width: "38%", height: (x.paid + x.fc) / max * 170, display: "flex", flexDirection: "column-reverse", borderRadius: "3px 3px 0 0", overflow: "hidden" }}><i style={{ flex: x.paid, background: C.paid }} /><i style={{ flex: x.fc, background: C.fc }} /></span>
-              </span>
-            </button>; })}
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(" + ms.length + ",minmax(56px,1fr))", gap: 10, minWidth: ms.length * 66 }}>
-          {ms.map(x => { const pu = x.ot + x.sh, p = pu ? Math.round(x.ot / pu * 100) : null;
-            return <div key={x.key} style={{ textAlign: "center", padding: "6px 0" }}><div style={{ fontSize: FZ.xs, fontWeight: x.key === cur ? 600 : 500, color: x.key === cur ? T.ink900 : T.ink500 }}>{mShort(x.key)}</div>
-              {p != null && <div title={"À l’heure : " + eur(x.ot) + " · décalé : " + eur(x.sh)} style={{ height: 4, borderRadius: 2, background: T.red100, margin: "4px 18%", overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: p + "%", background: C.paid }} /></div>}</div>; })}
-        </div>
-      </div>}
-      <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: FZ.xs, color: T.ink700, marginTop: 10 }}>
-        {[["Initial", C.init, tot.init], ["Encaissé", C.paid, tot.paid], ["Prévu", C.fc, tot.fc]].map(([l, c, v]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 3, background: c }} />{l} <b style={{ fontWeight: 600 }}>{eur(v)}</b></span>)}
-        <span>Petite barre sous le mois : part à l’heure (vert) / décalée (rouge)</span>
-        {(m.nodate.init || m.nodate.fc) ? <span>Sans date : initial {eur(m.nodate.init)}, prévu {eur(m.nodate.fc)}</span> : null}
-      </div>
-    </section>
-    <section style={{ ...card(), padding: "18px 20px" }} aria-label="Cash par PJ et par mois">
-      <h2 style={h2s()}>Cash par PJ et par mois</h2>
-      <div style={hints()}>Mois du paiement reçu, sinon de l’encaissement prévu · vert = encaissé, bleu = prévu · intensité selon le montant · cliquer sur une case pour le détail</div>
-      <div style={{ overflow: "auto", maxHeight: "70dvh", minWidth: 0 }}><table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", fontFamily: T.font }}>
-        <thead><tr><th style={{ ...th, textAlign: "left", left: 0, zIndex: 3 }}>PJ</th>{cols.map(k => <th key={k} style={{ ...th, color: k === cur ? T.ink900 : T.ink500 }}>{mShort(k)}</th>)}<th style={th}>Total</th></tr></thead>
-        <tbody>{pjs.map(pj => { const tt = cols.reduce((s, k) => s + cell(pj, k).reduce((a, x) => a + (Number(x.r.montant) || 0), 0), 0);
-          return <tr key={pj}><td style={{ position: "sticky", left: 0, background: T.card, padding: "0 8px", height: 40, borderBottom: "1px solid " + T.ink100, whiteSpace: "nowrap" }}><PjPlate pj={pj} /> <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{(doc.labels || {})[pj] || ""}</span></td>
-            {cols.map(k => { const L = cell(pj, k), s = L.reduce((a, x) => a + (Number(x.r.montant) || 0), 0), allPaid = L.length && L.every(x => x.paid);
-              return <td key={k} style={{ textAlign: "right", padding: "0 6px", borderBottom: "1px solid " + T.ink100 }}>{s ? <button type="button" onClick={() => onList(pj + " · " + mLabel(k), L.map(x => x.r))} style={{ border: "none", cursor: "pointer", fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, color: T.ink900, minWidth: 64, padding: "4px 6px", borderRadius: 6, background: "color-mix(in srgb," + (allPaid ? stageSoft().finProd.solid : stageSoft().arrivee.solid) + " " + Math.round(18 + s / maxCell * 50) + "%," + T.card + ")", fontVariantNumeric: "tabular-nums" }}>{kfmt(s)}</button> : <span style={{ color: T.ink300 }}>—</span>}</td>; })}
-            <td style={{ textAlign: "right", padding: "0 8px", borderBottom: "1px solid " + T.ink100, fontWeight: 600, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums" }}>{kfmt(tt)}</td></tr>; })}</tbody>
-      </table></div>
-    </section>
-  </>;
-}
+// v607 : l'ancien « Cash par mois » est remplacé par CashMoisGrid (CashBoardViews.js), graphique et tableau sur les mêmes colonnes
 
 // ── Projets : une ligne par PJ (montant, encaissé, facturé, reste à facturer, prochain encaissement, avancement) ──────
 export function CashProjets({ doc, today, onPj }) {

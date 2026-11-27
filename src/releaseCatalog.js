@@ -1866,4 +1866,7 @@ export const RELEASE_CATALOG = [
   { v: "606", t: "Finance : toute la page défile, plus seulement le tableau des jalons", items: [
     ["Finance", "Défilement de toute la page au lieu du seul tableau des jalons."],
   ] },
+  { v: "607", t: "Finance : statut changé sur place, délais de paiement, cash par mois avec totaux", items: [
+    ["Finance", "Tableau complet repensé : Vue d'ensemble, menu de statut sur place, colonne Échéance, délai de paiement par client, balance âgée, Cash par mois avec totaux, fiche du jalon au centre."],
+  ] },
 ];

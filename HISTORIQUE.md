@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V601** : zones qui défilent **à pleine hauteur** (`useFitHeight`, `src/fitHeight.js`) au lieu des `calc(100dvh - Npx)` ; `html, body { margin: 0 }` (plus de défilement de 16 px).
 - **V600** : Liste — tri **Arrivée** croissant = chronologique, **dates passées en tête** (`TableView.js`).
 - **V599** : CoTech — **PowerPoint direction B** (garde = questions, déroulé en frise, actions par urgence, sujet = note de décision question / faits / impacts / décision) ; niveau des impacts `topic.impactLvl` ; aperçu `SlideCard` au même format.
 - **V598** : copie production → bêta — liste de secours complète (`cotech`, `livrables`, `retours`, `prodAtelier`…) et collections **Production ORC** `orc_*` → `beta_orc_*` (`orcCopyPlan`, lots ≤ 400 / ~6 Mo).

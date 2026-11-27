@@ -1,5 +1,5 @@
 // v605 : calculs de Finance › Tableau complet (repris de public/cashin.html)
-import { boardKpis, alertItems, dateAlert, editRow, addRowTo, addPj, renamePj, pjList } from "./cashBoardModel";
+import { boardKpis, alertItems, dateAlert, editRow, addRowTo, addPj, renamePj, pjList, payDelay, dueInfo, clientDelay, agedBalance, financeKpis, cashMonths, quickAction, weeksAhead } from "./cashBoardModel";
 
 const T0 = "2026-11-27";
 const rows = [
@@ -50,4 +50,45 @@ test("ajouter un jalon (délai repris) et un PJ, renommer un PJ", () => {
   expect(res.doc.totals.PJ9).toBe(400);
   expect(pjList(res.doc.rows)).toEqual(["PJ2", "PJ9"]);
   expect(renamePj(doc, "PJ1", "PJ2").error).toMatch(/existe déjà/);
+});
+
+// v607 : délais de paiement, échéance, balance âgée, cash par mois, actions du menu de statut
+test("délai de paiement réel et échéance d'un jalon", () => {
+  const paid = { id: "p", pj: "PJ3", montant: 10, factReelle: "2026-09-01", encReelle: "2026-10-11", delai: 30 };
+  expect(payDelay(paid)).toBe(40);
+  expect(dueInfo(paid, T0).text).toBe("Payé en 40 j");
+  expect(dueInfo(paid, T0).tone).toBe("bad");
+  expect(dueInfo(rows[1], T0).text).toBe("+13 j de retard");
+  expect(dueInfo(rows[2], T0).text).toBe("Facture dans 8 j");
+  expect(clientDelay([paid], "PJ3")).toEqual({ avg: 40, ctr: 30, n: 1, list: [40] });
+});
+test("balance âgée et six chiffres du haut", () => {
+  const extra = [...rows, { id: "e", pj: "PJ3", montant: 70, factReelle: "2026-11-20", encPrevue: "2026-12-20", delai: 30 }];
+  const a = agedBalance(extra, T0);
+  expect(a.tot).toBe(270);
+  expect(a.buckets.d30.s).toBe(200);
+  expect(a.buckets.notdue.n).toBe(1);
+  const k = financeKpis(rows, T0);
+  expect(k.paidY).toBe(100);
+  expect(k.avg).toBe(19);
+  expect(k.onTime).toBe(0);
+});
+test("cash par mois : colonnes continues, totaux et écart cumulé", () => {
+  const c = cashMonths(rows, "enc", T0);
+  expect(c.months[0]).toBe("2026-10");
+  expect(c.months[c.months.length - 1]).toBe("2027-01");
+  const nov = c.cols.find(x => x.m === "2026-11");
+  expect(nov.late).toBe(200);
+  expect(c.tot).toBe(600);
+  expect(c.pjs.map(x => x.pj)).toEqual(["PJ1", "PJ2"]);
+  expect(weeksAhead(rows, T0).late).toBe(200);
+});
+test("menu de statut : facture émise, paiement reçu, relance", () => {
+  const f = quickAction(rows, "c", "fact", "2026-11-27", T0);
+  expect(f.rows.find(r => r.id === "c").encPrevue).toBe("2026-12-27");
+  expect(f.msg).toMatch(/facture émise le 27\/11/);
+  const p = quickAction(rows, "b", "pay", "2026-11-27", T0);
+  expect(p.rows.find(r => r.id === "b").encReelle).toBe("2026-11-27");
+  expect(p.msg).toMatch(/en 43 j/);
+  expect(quickAction(rows, "b", "relance", null, T0).rows.find(r => r.id === "b").note).toBe("Relance envoyée le 27/11");
 });

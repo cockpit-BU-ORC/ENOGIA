@@ -110,7 +110,7 @@ export const EXTRA_PAGES = [
   { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },
   { id: "login-run", label: "Connexion · cycle en marche", Render: () => <LoginScreen demoRun={1} />, expect: ["La source chaude arrive"] }, // v450
-  { id: "cash-full", label: "Finance · tableau complet", Render: CashFull, expect: ["À traiter", "Encaissé", "Cash par mois", "Ajouter un jalon"] },
+  { id: "cash-full", label: "Finance · tableau complet", Render: CashFull, expect: ["Ce qui bloque", "Délais de paiement", "Cash par mois", "Payés dans le délai"] },
   { id: "rep-codir", label: "Rapport · CODIR", Render: Codir, expect: [] },
   { id: "rep-pv", label: "Rapport · PV de tests", Render: Pv, expect: [] },
   { id: "rep-debug", label: "Rapport · checklist de debug", Render: Debug, expect: [] },

@@ -108,3 +108,118 @@ export function renamePj(doc, from, to) {
 }
 export const lateToExplain = (r, today = todayISO()) => { const p = punctual(r, today); return p && p.k === "shift" ? p.d : 0; };
 export const causesShort = r => (r.causes || []).filter(x => x.c).map(x => x.c.split(" – ")[0].split(" / ")[0] + (x.d ? " " + x.d + " j" : "")).join(" · ");
+
+// ── v607 (maquette v612 « Finance, pilotage » validée : « code la V612 ») : délais de paiement, échéance, balance âgée, mois ──
+const live = r => !r.epc && !r.payeForce;
+const amt = r => Number(r.montant) || 0;
+const fdm = d => (d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "—");
+// Délai réel d'un paiement : jours entre la facture émise et le paiement reçu
+export const payDelay = r => (r && r.factReelle && r.encReelle ? diffDays(r.factReelle, r.encReelle) : null);
+// Échéance d'un jalon, pour la colonne « Échéance » : { kind, days, text, sub, tone (bad / warn / ok / mut), w (tri : le plus urgent en haut) }
+export function dueInfo(r, today = todayISO()) {
+  const s = st(r, today), k = s.k;
+  if (k === "epc") return { kind: "epc", text: "Géré par EPC", sub: "", tone: "mut", w: -2 };
+  if (k === "paid") {
+    if (r.payeForce) return { kind: "paid", text: "Payé (forcé)", sub: "", tone: "mut", w: -1 };
+    const d = payDelay(r), ov = d == null || r.delai == null ? 0 : d - r.delai;
+    return { kind: "paid", days: d, text: d == null ? "Payé le " + fdm(r.encReelle) : "Payé en " + d + " j", sub: r.delai != null ? "contrat " + r.delai + " j" + (ov > 0 ? " · +" + ov + " j" : "") : "", tone: ov > 5 ? "bad" : ov > 0 ? "warn" : "ok", w: -1 };
+  }
+  if (k === "late") return { kind: "late", days: s.days, text: "+" + s.days + " j de retard", sub: "échue le " + fdm(r.encPrevue) + " · facture du " + fdm(r.factReelle), tone: "bad", w: 1000 + s.days };
+  if (k === "invoiced") {
+    const d = r.encPrevue ? diffDays(today, r.encPrevue) : null;
+    return { kind: "invoiced", days: d, text: d == null ? "Échéance à saisir" : d === 0 ? "Échéance aujourd’hui" : "Dans " + d + " j", sub: "facture émise il y a " + diffDays(r.factReelle, today) + " j", tone: d != null && d <= 7 ? "warn" : "mut", w: 500 - (d || 0) };
+  }
+  if (k === "tobill") return { kind: "tobill", days: s.days, text: "Facture à émettre", sub: s.days ? "depuis " + s.days + " j" : "aujourd’hui", tone: "bad", w: 900 + (s.days || 0) };
+  const bd = billDue(r);
+  if (!bd) return { kind: "future", text: "Date à saisir", sub: "", tone: "mut", w: 0 };
+  const d = diffDays(today, bd);
+  return { kind: "future", days: d, text: "Facture dans " + d + " j", sub: r.delai != null ? "puis " + r.delai + " j de délai" : "", tone: d <= 7 ? "warn" : "mut", w: 100 - d };
+}
+// Délai de paiement d'un PJ : moyenne des paiements reçus (facture émise → paiement), délai du contrat
+export function clientDelay(rows, pj) {
+  const L = (rows || []).filter(r => r.pj === pj && live(r) && payDelay(r) != null);
+  if (!L.length) return null;
+  const list = L.map(payDelay), withC = L.filter(r => r.delai != null);
+  return { avg: Math.round(list.reduce((a, b) => a + b, 0) / L.length), ctr: withC.length ? Math.round(withC.reduce((a, r) => a + r.delai, 0) / withC.length) : null, n: L.length, list };
+}
+// Balance âgée : factures émises non payées, retard sur l'échéance (aujourd'hui − encaissement prévu)
+export const AGE_BUCKETS = [["notdue", "Non échu"], ["d30", "1 à 30 j de retard"], ["d60", "31 à 60 j de retard"], ["d60p", "Plus de 60 j de retard"]];
+export function agedBalance(rows, today = todayISO()) {
+  const items = (rows || []).filter(live).filter(r => { const k = st(r, today).k; return k === "invoiced" || k === "late"; })
+    .map(r => { const o = r.encPrevue ? diffDays(r.encPrevue, today) : 0; return { r, o, b: o <= 0 ? "notdue" : o <= 30 ? "d30" : o <= 60 ? "d60" : "d60p" }; })
+    .sort((a, b) => b.o - a.o);
+  const tot = items.reduce((s, x) => s + amt(x.r), 0), buckets = {};
+  AGE_BUCKETS.forEach(([k]) => { const L = items.filter(x => x.b === k); buckets[k] = { s: L.reduce((s, x) => s + amt(x.r), 0), n: L.length }; });
+  return { items, tot, buckets };
+}
+// Les six chiffres du haut de Finance
+export function financeKpis(rows, today = todayISO()) {
+  const b = boardKpis(rows, today), y = today.slice(0, 4), L = (rows || []).filter(live);
+  const paidY = L.filter(r => r.encReelle && r.encReelle.slice(0, 4) === y).reduce((s, r) => s + paidAmount(r), 0);
+  const endY = L.filter(r => { const d = r.encReelle || r.encPrevue; return d && d.slice(0, 4) === y; }).reduce((s, r) => s + (r.encReelle ? paidAmount(r) : amt(r)), 0);
+  const endI = L.filter(r => r.encInit && r.encInit.slice(0, 4) === y).reduce((s, r) => s + amt(r), 0);
+  const P = L.filter(r => payDelay(r) != null), withC = P.filter(r => r.delai != null);
+  const avg = P.length ? Math.round(P.reduce((s, r) => s + payDelay(r), 0) / P.length) : null;
+  const ctr = withC.length ? Math.round(withC.reduce((s, r) => s + r.delai, 0) / withC.length) : null;
+  const onTime = withC.filter(r => payDelay(r) <= r.delai).length;
+  const billLate = L.filter(r => { const s = st(r, today); return s.k === "tobill" && (s.days || 0) > 0; }).length;
+  return { ...b, paidY, endY, endI, avg, ctr, payN: P.length, onTime, onTimeN: withC.length, billLate };
+}
+// Cumul de l'année : initial (encaissement initial) et réel puis prévu (paiement reçu, sinon encaissement prévu), mois par mois
+export function yearCurve(rows, year, today = todayISO()) {
+  const L = (rows || []).filter(live); let ci = 0, ca = 0;
+  return Array.from({ length: 12 }, (_, i) => {
+    const m = year + "-" + String(i + 1).padStart(2, "0");
+    L.forEach(r => { if ((r.encInit || "").startsWith(m)) ci += amt(r); const a = r.encReelle || r.encPrevue; if (a && a.startsWith(m)) ca += r.encReelle ? paidAmount(r) : amt(r); });
+    return { m, ci, ca, past: m <= today.slice(0, 7) };
+  });
+}
+// Encaissements attendus semaine par semaine (non payés), à partir du lundi de la semaine en cours ; + ce qui est déjà échu
+export function weeksAhead(rows, today = todayISO(), n = 8) {
+  const L = (rows || []).filter(r => live(r) && !r.encReelle);
+  const dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, mon = addDays(today, -dow);
+  const weeks = Array.from({ length: n }, (_, i) => {
+    const s = addDays(mon, i * 7), e = addDays(s, 6), W = L.filter(r => r.encPrevue && r.encPrevue >= s && r.encPrevue <= e && r.encPrevue >= today);
+    return { s, inv: W.filter(r => r.factReelle).reduce((a, r) => a + amt(r), 0), fc: W.filter(r => !r.factReelle).reduce((a, r) => a + amt(r), 0), rows: W };
+  });
+  const lateRows = L.filter(r => r.encPrevue && r.encPrevue < today);
+  return { weeks, late: lateRows.reduce((a, r) => a + amt(r), 0), lateRows };
+}
+// Cash par mois : colonnes de mois (mode « enc » = paiement reçu sinon encaissement prévu ; « fact » = facture émise sinon prévue),
+// part de chaque colonne (paid / inv / fc / late), initial, écart cumulé, et cases PJ × mois
+export function cashMonths(rows, mode = "enc", today = todayISO()) {
+  const L = (rows || []).filter(r => live(r) && amt(r)), isE = mode === "enc";
+  const keyOf = r => (isE ? r.encReelle || r.encPrevue : r.factReelle || r.factPrevue) || "", iniOf = r => (isE ? r.encInit : r.factInit) || "";
+  const kind = r => { const k = st(r, today).k; return isE ? (k === "paid" ? "paid" : k === "late" ? "late" : k === "invoiced" ? "inv" : "fc") : (r.factReelle ? "paid" : k === "tobill" ? "late" : "fc"); };
+  const ks = [...new Set(L.flatMap(r => [keyOf(r), iniOf(r)]).filter(Boolean).map(s => s.slice(0, 7)))].sort();
+  const months = [];
+  if (ks.length) for (let y = +ks[0].slice(0, 4), m = +ks[0].slice(5, 7); ;) { const k = y + "-" + String(m).padStart(2, "0"); months.push(k); if (k >= ks[ks.length - 1] || months.length > 120) break; m++; if (m > 12) { m = 1; y++; } }
+  let cum = 0, cumI = 0;
+  const cols = months.map(m => {
+    const o = { m, init: 0, paid: 0, inv: 0, fc: 0, late: 0, rows: [] };
+    L.forEach(r => { if (iniOf(r).startsWith(m)) o.init += amt(r); if (keyOf(r).startsWith(m)) { o[kind(r)] += amt(r); o.rows.push(r); } });
+    o.tot = o.paid + o.inv + o.fc + o.late; cum += o.tot; cumI += o.init; o.gap = cum - cumI; return o;
+  });
+  const pjs = pjList(L).map(pj => {
+    const cells = {}; let tot = 0;
+    months.forEach(m => { const R = L.filter(r => r.pj === pj && keyOf(r).startsWith(m)); if (!R.length) return; const s = R.reduce((a, r) => a + amt(r), 0), k2 = R.map(kind); tot += s;
+      cells[m] = { s, rows: R, k: k2.includes("late") ? "late" : k2.every(x => x === "paid") ? "paid" : k2.includes("inv") ? "inv" : "fc" }; });
+    return { pj, cells, tot };
+  }).filter(x => x.tot);
+  const noDate = L.filter(r => !keyOf(r)).reduce((a, r) => a + amt(r), 0);
+  return { months, cols, pjs, noDate, tot: cols.reduce((a, c) => a + c.tot, 0), init: cols.reduce((a, c) => a + c.init, 0) };
+}
+// Actions rapides du menu de statut → { rows, msg }
+export function quickAction(rows, id, act, date, today = todayISO()) {
+  const r = (rows || []).find(x => x.id === id); if (!r) return { rows, msg: "" };
+  const name = r.pj + " · " + (r.jalon || "jalon"), ed = (f, v) => editRow(rows, id, f, v, today).rows;
+  if (act === "fact") { const out = ed("factReelle", date), n = out.find(x => x.id === id); return { rows: out, msg: name + " : facture émise le " + fdm(date) + (n.encPrevue ? ", échéance " + fdm(n.encPrevue) : "") }; }
+  if (act === "shift") return { rows: ed("factPrevue", date), msg: name + " : facture prévue le " + fdm(date) };
+  if (act === "pay") { const d = r.factReelle ? diffDays(r.factReelle, date) : null; return { rows: ed("encReelle", date), msg: name + " : payé le " + fdm(date) + (d != null ? ", en " + d + " j" : "") }; }
+  if (act === "promise") return { rows: ed("encPrevue", date), msg: name + " : paiement attendu le " + fdm(date) };
+  if (act === "relance") return { rows: ed("note", (r.note ? r.note + " · " : "") + "Relance envoyée le " + fdm(today)), msg: name + " : relance notée dans le commentaire" };
+  if (act === "unfact") return { rows: ed("factReelle", null), msg: name + " : facture émise retirée" };
+  if (act === "unpay") return { rows: ed("encReelle", null), msg: name + " : paiement retiré" };
+  if (act === "unforce") return { rows: ed("payeForce", false), msg: name + " : statut forcé retiré" };
+  return { rows, msg: "" };
+}
