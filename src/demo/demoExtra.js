@@ -1,7 +1,9 @@
 // v433 (audit complet : « rajoute les éléments marqués hors audit ») : pages de la galerie qui manquaient — écran de connexion,
 // Cash in complet (public/cashin.html dans son cadre, données fictives), rapports imprimés (CODIR, PV de tests, checklist de debug,
 // RAI, dossier machine) rendus dans un cadre au lieu d'une nouvelle fenêtre. Aucune lecture ni écriture Firestore.
-import React, { useContext, useEffect, useRef } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
+import { CashBoard } from "../components/CashBoard";
+import { setCashinDoc, getCashinDoc } from "../cashinLink";
 import { T } from "../theme";
 import { DEMO_ROWS, DEMO_COMMENTS, DEMO_PROGRESS, DEMO_TESTS, DEMO_CASHIN } from "./demoData";
 import { LoginScreen } from "../components/LoginScreen";
@@ -42,16 +44,11 @@ const CASH_ROWS = [...DEMO_CASHIN.rows,
   { id: "x2", pj: "PJ904", jalon: "FAT", pct: 40, montant: 128000, delai: 30, statut: "future", factPrevue: day(120), encPrevue: day(150), encReelle: null },
   { id: "x3", pj: "PJ907", jalon: "Livraison", pct: 50, montant: 87500, delai: 45, statut: "future", factPrevue: day(55), encPrevue: day(100), encReelle: null, epc: true },
   { id: "x4", pj: "PJ902", jalon: "Mise en service", pct: 10, montant: 12000, delai: 30, statut: "future", factPrevue: day(75), encPrevue: day(105), encReelle: null, produit: true }];
+// v605 : tableau complet = page du site (CashBoard) ; enregistrement simulé dans la mémoire de la galerie
 function CashFull() {
-  const ref = useRef(null);
-  useEffect(() => {
-    const h = e => { const m = e.data, w = ref.current && ref.current.contentWindow; if (!m || m.src !== "cashin" || !w || e.source !== w) return;
-      const post = x => w.postMessage({ src: "cashin-host", ...x }, window.location.origin);
-      if (m.type === "ready") { post({ type: "theme", ...cashinTheme() }); post({ type: "state", exists: true, data: { labels: { ...DEMO_CASHIN.labels, PJ904: "Cimenterie Sud", PJ907: "Chimie Rhône" }, rows: CASH_ROWS } }); }
-      else if (m.id) post({ type: "ack", id: m.id, ok: true }); };
-    window.addEventListener("message", h); return () => window.removeEventListener("message", h);
-  }, []);
-  return <><Cap>Tableau complet du Cash in, avec des données fictives.</Cap><iframe ref={ref} title="Cash in" data-demo-doc="1" src={(process.env.PUBLIC_URL || "") + "/cashin.html"} style={{ width: "100%", height: 1500, border: 0 }} /></>;
+  useState(() => { setCashinDoc({ labels: { ...DEMO_CASHIN.labels, PJ904: "Cimenterie Sud", PJ907: "Chimie Rhône" }, owners: { PJ902: "Responsable A", PJ905: "Responsable B", PJ904: "Responsable A" }, totals: {}, rows: JSON.parse(JSON.stringify(CASH_ROWS)) }); return 0; });
+  const save = async body => { setCashinDoc({ ...(getCashinDoc() || {}), ...body }); };
+  return <><Cap>Tableau complet de Finance, avec des données fictives.</Cap><CashBoard authorName="Démo" saveDoc={save} /></>;
 }
 
 function Codir() { setOwner(true); setSuperAdmin(true); useEffect(() => () => { setOwner(false); setSuperAdmin(false); }, []);
@@ -113,7 +110,7 @@ export const EXTRA_PAGES = [
   { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },
   { id: "login-run", label: "Connexion · cycle en marche", Render: () => <LoginScreen demoRun={1} />, expect: ["La source chaude arrive"] }, // v450
-  { id: "cash-full", label: "Cash in · tableau complet", Render: CashFull, expect: [] },
+  { id: "cash-full", label: "Finance · tableau complet", Render: CashFull, expect: ["À traiter", "Encaissé", "Cash par mois", "Ajouter un jalon"] },
   { id: "rep-codir", label: "Rapport · CODIR", Render: Codir, expect: [] },
   { id: "rep-pv", label: "Rapport · PV de tests", Render: Pv, expect: [] },
   { id: "rep-debug", label: "Rapport · checklist de debug", Render: Debug, expect: [] },

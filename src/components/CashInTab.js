@@ -10,6 +10,8 @@ import { applyEdit } from "../cashinModel";
 import { CashAnchorsDialog } from "./CashAnchors";
 import { CashInEncaissements } from "./CashInEncaissements";
 import { CashInWeekly } from "./CashInWeekly";
+import { CashBoard } from "./CashBoard";
+import { getCashinDoc } from "../cashinLink";
 import { Segmented, PageHead } from "./SharedUI";
 import { useCashin } from "../useCashin";
 import { CASHIN_DOC_REF, CASHIN_PAGE_VERSION, CASHIN_MAX_BYTES, cashinTheme, validateCashin, CASHIN_PRODUIT_REF, produitItems } from "../cashinData";
@@ -22,8 +24,38 @@ export function CashInTab({ authorName, focus, planRows, sub = "table", onSub, c
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     {/* v540 (demandé : « changer le nom à l'intérieur de la page pour avoir le même nom », « supprimer le titre dans le tableau ») : le titre de la page = Finance, comme le menu */}
     <PageHead title="Finance" accent={stageSoft().finProd.solid} sub="Jalons, encaissements et fiche du lundi" right={onSub ? <Segmented label="Vue de la finance" value={sub} onChange={onSub} options={[["table", "Tableau complet"], ["enc", "Encaissements"], ...(canWeekly ? [["lundi", "Fiche du lundi"]] : [])]} /> : null} />
-    {sub === "lundi" && canWeekly ? <CashInWeekly me={me} canEdit={canWeekly} appUrl={window.location.origin + window.location.pathname + "?p=cashin"} /> : sub === "enc" ? <CashInEncaissements authorName={authorName} canEdit={canEdit} /> : <CashInLegacy authorName={authorName} focus={focus} planRows={planRows} />}
+    {sub === "lundi" && canWeekly ? <CashInWeekly me={me} canEdit={canWeekly} appUrl={window.location.origin + window.location.pathname + "?p=cashin"} /> : sub === "enc" ? <CashInEncaissements authorName={authorName} canEdit={canEdit} /> : <CashBoardHost authorName={authorName} focus={focus} planRows={planRows} canEdit={canEdit !== false} />}
   </div>);
+}
+// v605 (maquette v610 validée : « code moi la première version ») : le tableau complet est une page du site (CashBoard) ;
+// l'ancien artefact (cadre public/cashin.html) reste accessible par « Ancien tableau » le temps de la transition.
+function CashBoardHost({ authorName, focus, planRows, canEdit }) {
+  useCashin();
+  const [legacy, setLegacyS] = useState(() => { try { return localStorage.getItem("enogia_ci_legacy") === "1"; } catch (e) { return false; } });
+  const setLegacy = v => { setLegacyS(v); try { localStorage.setItem("enogia_ci_legacy", v ? "1" : "0"); } catch (e) { /* stockage indisponible */ } };
+  const [linksOpen, setLinksOpen] = useState(false), [planOpen, setPlanOpen] = useState(false), [ancOpen, setAncOpen] = useState(false), [msg, setMsg] = useState(null);
+  const doc = getCashinDoc(), shifts = doc ? anchorShifts(planRows || [], doc) : [];
+  const applyShifts = async () => {
+    const d = getCashinDoc(); if (!d || !Array.isArray(d.rows)) return;
+    const by = {}; shifts.forEach(x => { by[x.row.id] = x.to; });
+    const rows = d.rows.map(r => (by[r.id] ? applyEdit(r, "factPrevue", by[r.id]).row : r));
+    try { const body = { ...d, rows, updatedAt: new Date().toISOString() }; const err = validateCashin(body); if (err) throw new Error(err); await setDoc(CASHIN_DOC_REF(), { ...body, updatedBy: authorName || "" }); setMsg(null); }
+    catch (er) { setMsg("Mise à jour impossible : " + (er && er.message)); }
+  };
+  const switchBtn = <button type="button" style={btn(false)} onClick={() => setLegacy(!legacy)} title={legacy ? "Revenir au tableau du site" : "Ouvrir l'ancien tableau (artefact) le temps de la transition"}>{legacy ? "Nouveau tableau" : "Ancien tableau"}</button>;
+  if (legacy) return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}><div style={{ display: "flex", justifyContent: "flex-end" }}>{switchBtn}</div><CashInLegacy authorName={authorName} focus={focus} planRows={planRows} /></div>;
+  const tools = <>
+    <button type="button" style={btn(false)} onClick={() => setAncOpen(true)} disabled={!doc} title={doc ? "Faire suivre à un jalon une date du planning (départ, tests…)" : "Le Cash in n'est pas encore chargé"}>Jalons liés au planning</button>
+    <button type="button" style={btn(false)} onClick={() => setLinksOpen(true)} disabled={!doc} title={doc ? "Choisir à quel(s) PJ de l'ordo chaque PJ du Cash in se rattache" : "Le Cash in n'est pas encore chargé"}>Liaisons avec l'ordo</button>
+    {switchBtn}</>;
+  return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    {msg && <div role="alert" style={{ padding: "8px 12px", borderRadius: 8, background: T.red100, color: T.red600, fontSize: FZ.sm, fontWeight: 600 }}>{msg}</div>}
+    {shifts.length > 0 && <div role="status" style={{ padding: "8px 12px", borderRadius: 8, background: T.amber100, color: T.ink900, fontSize: FZ.sm, fontWeight: 600 }}>{shifts.length} jalon{shifts.length > 1 ? "s" : ""} lié{shifts.length > 1 ? "s" : ""} au planning ne suive{shifts.length > 1 ? "nt" : ""} plus ses dates : {shifts.slice(0, 3).map(x => x.row.pj + " · " + (x.row.jalon || "jalon") + " " + (x.from ? x.from.slice(8, 10) + "/" + x.from.slice(5, 7) : "—") + " → " + x.to.slice(8, 10) + "/" + x.to.slice(5, 7)).join(" ; ")}{shifts.length > 3 ? "…" : ""} <button type="button" onClick={applyShifts} style={{ ...btn(true), marginLeft: 8, minHeight: 24 }}>Mettre à jour les dates</button></div>}
+    <CashBoard authorName={authorName} focus={focus} canEdit={canEdit} toolbar={tools} onPlanned={() => setPlanOpen(true)} />
+    {ancOpen && <CashAnchorsDialog planRows={planRows} authorName={authorName} onClose={() => setAncOpen(false)} />}
+    {linksOpen && <CashLinksDialog onClose={() => setLinksOpen(false)} authorName={authorName} />}
+    {planOpen && doc && <PlannedDialog rows={doc.rows || []} labels={doc.labels || {}} today={todayISO()} onClose={() => setPlanOpen(false)} onOpenRow={() => setPlanOpen(false)} />}
+  </div>;
 }
 function CashInLegacy({ authorName, focus, planRows }) {
   useCashin(); // v260 : liaisons et jalons liés relus à chaque changement

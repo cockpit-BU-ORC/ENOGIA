@@ -1860,4 +1860,7 @@ export const RELEASE_CATALOG = [
   { v: "604", t: "Gantt de l'année : épuré, aux couleurs du calendrier", items: [
     ["Gantt", "Vue de l'année épurée : couleurs du calendrier, barres de 12 px, départ écrit sur le fil, sans charge ni décompte."],
   ] },
+  { v: "605", t: "Finance : le tableau complet devient une page du site", items: [
+    ["Finance", "Tableau complet en page du site (CashBoard) : 4 onglets, saisie dans les cellules, À traiter, export Excel ; ancien tableau accessible pendant la transition."],
+  ] },
 ];
