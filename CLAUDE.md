@@ -136,12 +136,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V600** : Liste — tri **Arrivée** croissant = chronologique, **dates passées en tête** (`TableView.js`).
 - **V599** : CoTech — **PowerPoint direction B** (garde = questions, déroulé en frise, actions par urgence, sujet = note de décision question / faits / impacts / décision) ; niveau des impacts `topic.impactLvl` ; aperçu `SlideCard` au même format.
 - **V598** : copie production → bêta — liste de secours complète (`cotech`, `livrables`, `retours`, `prodAtelier`…) et collections **Production ORC** `orc_*` → `beta_orc_*` (`orcCopyPlan`, lots ≤ 400 / ~6 Mo).
 - **V597** : CoTech — **tri sans regroupement par séance** (`fc.clearSort`) ; Passeport ORC — filtres **CdP ORC** (`orcChefsOf`) et **gamme** communs au Passeport et aux Configurations (`MachinePassport.js`).
 - **V596** : émojis des titres **choisis par Gabriel** (`PAGE_EMO`) ; sans émoji : Accueil, Liste, Gantt, Calendrier, Planificateur, Production turbines, Modifications, Livrables produit, Retards.
 - **V595** : CoTech — **Valider = À présenter** (GO / NO GO / renvoyé en séance, slide support, bouton Slide), vue Liste, statut trié renvoyés en tête ; **tri au clic** dans `useColFilters` / `FilterTh` (`sortBy`, `nofilter`) et dans les kits (`useColF`, `FTh`).
-- **V594** : filtres de colonne **dans les kits** (Achats, Production turbines, Production ORC) — version kit sans portail ni `document` (`useColF`, `FBtn`/`FTh`, `FBar`, `WithColF` ; `src/prodorc/colFilter.js` pour ORC) ; kits régénérés.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

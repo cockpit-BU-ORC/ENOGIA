@@ -1845,4 +1845,7 @@ export const RELEASE_CATALOG = [
   { v: "599", t: "CoTech : un PowerPoint pensé pour décider", items: [
     ["CoTech", "PowerPoint direction B (question au centre) : garde, déroulé en frise, actions par urgence, note de décision par sujet ; niveau des impacts."],
   ] },
+  { v: "600", t: "Liste : tri par arrivée, dates passées en tête", items: [
+    ["Liste", "Tri par arrivée : dates passées en tête."],
+  ] },
 ];

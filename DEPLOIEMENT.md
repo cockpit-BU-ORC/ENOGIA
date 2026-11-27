@@ -5271,3 +5271,10 @@ Demandé : « retravaille à fond le PowerPoint afin qu'il soit bien lisible et 
 - Exemple : `maquettes-design/v599-exemple-cotech.pptx` (données fictives, hors dépôt).
 - Test : `src/cotechPptx.test.js`.
 - Fichiers : src/reports/cotechPptx.js, src/components/CotechPage.js, src/cotechPptx.test.js.
+
+## V600 — Liste : tri par arrivée, dates passées en tête
+
+Demandé : « quand je trie par date d'arrivée sur la liste, les dates dans le passé doivent être en premier ».
+
+- `TableView.js` : pour la colonne **Arrivée**, le tri croissant (2e clic sur le nom de la colonne, ou « Dates passées d'abord » dans le menu de la colonne) est chronologique : dates passées en tête, puis à venir, PJ sans date en bas. L'ancien choix « Date la plus ancienne d'abord » est fusionné. Les autres colonnes de date gardent « Prochaine date d'abord ».
+- Fichiers : src/components/TableView.js.
