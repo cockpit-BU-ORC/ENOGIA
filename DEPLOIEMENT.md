@@ -5349,3 +5349,12 @@ Demandé : « je dois avoir rapidement les infos de délais de paiement », « j
 - Retirés : bloc « À traiter » (remplacé par le filtre et « Ce qui bloque »), affichage des dates en semaine / mois, case « Masquer les payés » (filtre « Non payés »).
 - Clés localStorage : `enogia_ci_tab2` (remplace `enogia_ci_tab`), `enogia_ci_flt`, `enogia_ci_mmode` ; plus lues : `enogia_ci_aview`, `enogia_ci_horizon`, `enogia_ci_hidepaid`, `enogia_ci_dmode`.
 - Fichiers : src/components/CashBoard.js, src/components/CashBoardViews.js (nouveau), src/components/CashBoardTabs.js, src/cashBoardModel.js, src/cashBoardModel.test.js, src/demo/demoExtra.js.
+
+## V608 — Finance : l'initial de Cash par mois suit la même règle que l'export Excel
+
+Demandé : « teste l'export Excel avec la nouvelle page ». Export déclenché depuis la galerie (`cash-full`), fichier capturé et relu : 3 feuilles (Synthèse, Jalons, Cash par mois), en-têtes d'impression, pas de plan avec ajustement à la page (V371), totaux identiques à la page (encours 291 400 €, cash 611 k€). Un écart trouvé et corrigé : la page prenait l'initial uniquement dans l'encaissement initial ; l'export (et l'ancien tableau, `monthKeys`) prend l'encaissement initial, **à défaut le prévu, à défaut le reçu**.
+
+- `cashBoardModel.js` : `encIni` / `factIni` (même règle que `monthKeys`) utilisés par `cashMonths`, `yearCurve` et l'initial de `financeKpis` ; un jalon payé compte pour son montant reçu (`paidAmount`) dans Cash par mois, comme l'export.
+- Règle écrite sous Cash par mois et sous la courbe de l'année.
+- Test ajouté (`cashBoardModel.test.js`).
+- Fichiers : src/cashBoardModel.js, src/cashBoardModel.test.js, src/components/CashBoardViews.js.

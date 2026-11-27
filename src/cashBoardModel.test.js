@@ -82,6 +82,9 @@ test("cash par mois : colonnes continues, totaux et écart cumulé", () => {
   expect(c.tot).toBe(600);
   expect(c.pjs.map(x => x.pj)).toEqual(["PJ1", "PJ2"]);
   expect(weeksAhead(rows, T0).late).toBe(200);
+  // initial : encaissement initial, à défaut prévu, à défaut reçu (comme l'export Excel)
+  expect(c.init).toBe(600);
+  expect(c.cols.find(x => x.m === "2026-10").init).toBe(100);
 });
 test("menu de statut : facture émise, paiement reçu, relance", () => {
   const f = quickAction(rows, "c", "fact", "2026-11-27", T0);

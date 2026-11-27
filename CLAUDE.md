@@ -139,12 +139,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V608** : Finance — l'**initial** de Cash par mois, de la courbe et du chiffre « Encaissé » suit la règle de l'export Excel (`encIni` : initial, à défaut prévu, à défaut reçu) ; export testé, mêmes totaux que la page.
 - **V607** : Finance — **statut changé sur place** (`StatusMenu`, `quickAction`), colonne Échéance, **délais de paiement** (onglet, délai par client), **Cash par mois** graphique + tableau sur les mêmes colonnes avec totaux, fiche du jalon au centre (`CashBoardViews.js`).
 - **V606** : Finance — le tableau des jalons **sans défilement propre**, toute la page défile (`CashBoard.js`, exception assumée à la règle V601).
 - **V605** : Finance — **tableau complet en page du site** (`CashBoard.js`, `CashBoardTabs.js`, `cashBoardModel.js`, `cashinExport.js`) à la place du cadre `public/cashin.html` (gardé derrière « Ancien tableau », `enogia_ci_legacy`).
 - **V604** : Gantt de l'année **épuré** — couleurs d'étape du calendrier (`stageSoft`), barres de 12 px, date de départ écrite sur le fil, sans charge ni décompte, gamme en texte (`GanttYear.js`).
 - **V603** : la gestion des accueils par rôle quitte l'accueil → **Manager › Réglages › Accueils par rôle** (`HomeRolesEntry`, `onOpenHomeRoles`, `onCloseManage`) ; l'accueil du propriétaire n'affiche plus que le sien.
-- **V602** : Gantt — **vue de l'année** par défaut (`GanttYear.js` : fil arrivée → tests → départ, couleur de gamme `gammeInk`, drapeau, charge par mois `monthLoad`), **export PDF** (`printYear`, A4 paysage), **Pays seulement** ; ancien Gantt = « Vue détaillée » (`enogia_gantt_mode`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

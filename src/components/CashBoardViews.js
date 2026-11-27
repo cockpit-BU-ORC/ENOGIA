@@ -125,7 +125,7 @@ export function VueEnsemble({ rows, doc, today, canEdit, onMenu, onOpen, onList,
         <h2 style={h2s()}>Combien rentre en {today.slice(0, 4)}</h2>
         <div style={hint()}>Cumul des encaissements · trait plein = encaissé, pointillé bleu = prévu, pointillé gris = initial</div>
         <YearCurve rows={rows} today={today} />
-        <div style={rule()}>Encaissé = date du paiement reçu (montant reçu s'il est saisi) ; prévu = encaissement prévu ; initial = facture initiale + délai · hors EPC et payés forcés</div>
+        <div style={rule()}>Encaissé = date du paiement reçu (montant reçu s'il est saisi) ; prévu = encaissement prévu ; initial = facture initiale + délai, à défaut la date prévue · hors EPC et payés forcés</div>
       </section>
       <section aria-label="Ce qui bloque" style={{ ...card(), padding: "18px 20px", minWidth: 0 }}>
         <h2 style={h2s()}>Ce qui bloque <span style={{ color: T.ink500, fontWeight: 500, fontSize: FZ.sm }}>{eur(blkS)}</span></h2>
@@ -195,7 +195,7 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
         {ft("Écart cumulé vs initial", c => c.gap, { sign: true }, M.tot - M.init)}
       </tfoot>
     </table></div>
-    <div style={{ padding: "10px 18px", fontSize: FZ.xs, color: T.ink500 }}>Mois retenu : {isE ? "paiement reçu, sinon encaissement prévu" : "facture émise, sinon facture prévue"} · initial : {isE ? "facture initiale + délai" : "facture initiale"} · écart cumulé positif = le cash arrive plus tôt que prévu à l'origine · colonne surlignée = mois en cours · hors EPC et payés forcés{M.noDate ? " · sans date : " + eur(M.noDate) : ""}</div>
+    <div style={{ padding: "10px 18px", fontSize: FZ.xs, color: T.ink500 }}>Mois retenu : {isE ? "paiement reçu, sinon encaissement prévu" : "facture émise, sinon facture prévue"} · initial : {isE ? "encaissement initial (facture initiale + délai)" : "facture initiale"}, à défaut la date prévue · écart cumulé positif = le cash arrive plus tôt que prévu à l'origine · colonne surlignée = mois en cours · hors EPC et payés forcés{M.noDate ? " · sans date : " + eur(M.noDate) : ""}</div>
   </section>;
 }
 

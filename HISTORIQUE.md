@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V602** : Gantt — **vue de l'année** par défaut (`GanttYear.js` : fil arrivée → tests → départ, couleur de gamme `gammeInk`, drapeau, charge par mois `monthLoad`), **export PDF** (`printYear`, A4 paysage), **Pays seulement** ; ancien Gantt = « Vue détaillée » (`enogia_gantt_mode`).
 - **V601** : zones qui défilent **à pleine hauteur** (`useFitHeight`, `src/fitHeight.js`) au lieu des `calc(100dvh - Npx)` ; `html, body { margin: 0 }` (plus de défilement de 16 px).
 - **V600** : Liste — tri **Arrivée** croissant = chronologique, **dates passées en tête** (`TableView.js`).
 - **V599** : CoTech — **PowerPoint direction B** (garde = questions, déroulé en frise, actions par urgence, sujet = note de décision question / faits / impacts / décision) ; niveau des impacts `topic.impactLvl` ; aperçu `SlideCard` au même format.

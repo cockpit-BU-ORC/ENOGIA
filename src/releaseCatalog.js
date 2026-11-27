@@ -1869,4 +1869,7 @@ export const RELEASE_CATALOG = [
   { v: "607", t: "Finance : statut changé sur place, délais de paiement, cash par mois avec totaux", items: [
     ["Finance", "Tableau complet repensé : Vue d'ensemble, menu de statut sur place, colonne Échéance, délai de paiement par client, balance âgée, Cash par mois avec totaux, fiche du jalon au centre."],
   ] },
+  { v: "608", t: "Finance : l'initial de Cash par mois suit la même règle que l'export Excel", items: [
+    ["Finance", "Initial de Cash par mois, de la courbe de l'année et du chiffre « Encaissé » aligné sur l'export Excel (à défaut, date prévue) ; montant reçu pour les jalons payés."],
+  ] },
 ];

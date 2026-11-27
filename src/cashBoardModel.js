@@ -112,6 +112,11 @@ export const causesShort = r => (r.causes || []).filter(x => x.c).map(x => x.c.s
 // ── v607 (maquette v612 « Finance, pilotage » validée : « code la V612 ») : délais de paiement, échéance, balance âgée, mois ──
 const live = r => !r.epc && !r.payeForce;
 const amt = r => Number(r.montant) || 0;
+// date « initiale » d'un encaissement : initiale, à défaut prévue, à défaut reçue (même règle que monthKeys et l'export Excel)
+const encIni = r => r.encInit || r.encPrevue || r.encReelle || "";
+const factIni = r => r.factInit || r.factPrevue || r.factReelle || "";
+// montant d'un jalon payé : montant reçu s'il est saisi
+const got = r => (r.encReelle ? paidAmount(r) : amt(r));
 const fdm = d => (d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "—");
 // Délai réel d'un paiement : jours entre la facture émise et le paiement reçu
 export const payDelay = r => (r && r.factReelle && r.encReelle ? diffDays(r.factReelle, r.encReelle) : null);
@@ -157,7 +162,7 @@ export function financeKpis(rows, today = todayISO()) {
   const b = boardKpis(rows, today), y = today.slice(0, 4), L = (rows || []).filter(live);
   const paidY = L.filter(r => r.encReelle && r.encReelle.slice(0, 4) === y).reduce((s, r) => s + paidAmount(r), 0);
   const endY = L.filter(r => { const d = r.encReelle || r.encPrevue; return d && d.slice(0, 4) === y; }).reduce((s, r) => s + (r.encReelle ? paidAmount(r) : amt(r)), 0);
-  const endI = L.filter(r => r.encInit && r.encInit.slice(0, 4) === y).reduce((s, r) => s + amt(r), 0);
+  const endI = L.filter(r => encIni(r).slice(0, 4) === y).reduce((s, r) => s + amt(r), 0);
   const P = L.filter(r => payDelay(r) != null), withC = P.filter(r => r.delai != null);
   const avg = P.length ? Math.round(P.reduce((s, r) => s + payDelay(r), 0) / P.length) : null;
   const ctr = withC.length ? Math.round(withC.reduce((s, r) => s + r.delai, 0) / withC.length) : null;
@@ -170,7 +175,7 @@ export function yearCurve(rows, year, today = todayISO()) {
   const L = (rows || []).filter(live); let ci = 0, ca = 0;
   return Array.from({ length: 12 }, (_, i) => {
     const m = year + "-" + String(i + 1).padStart(2, "0");
-    L.forEach(r => { if ((r.encInit || "").startsWith(m)) ci += amt(r); const a = r.encReelle || r.encPrevue; if (a && a.startsWith(m)) ca += r.encReelle ? paidAmount(r) : amt(r); });
+    L.forEach(r => { if (encIni(r).startsWith(m)) ci += amt(r); const a = r.encReelle || r.encPrevue; if (a && a.startsWith(m)) ca += r.encReelle ? paidAmount(r) : amt(r); });
     return { m, ci, ca, past: m <= today.slice(0, 7) };
   });
 }
@@ -189,7 +194,7 @@ export function weeksAhead(rows, today = todayISO(), n = 8) {
 // part de chaque colonne (paid / inv / fc / late), initial, écart cumulé, et cases PJ × mois
 export function cashMonths(rows, mode = "enc", today = todayISO()) {
   const L = (rows || []).filter(r => live(r) && amt(r)), isE = mode === "enc";
-  const keyOf = r => (isE ? r.encReelle || r.encPrevue : r.factReelle || r.factPrevue) || "", iniOf = r => (isE ? r.encInit : r.factInit) || "";
+  const keyOf = r => (isE ? r.encReelle || r.encPrevue : r.factReelle || r.factPrevue) || "", iniOf = r => (isE ? encIni(r) : factIni(r));
   const kind = r => { const k = st(r, today).k; return isE ? (k === "paid" ? "paid" : k === "late" ? "late" : k === "invoiced" ? "inv" : "fc") : (r.factReelle ? "paid" : k === "tobill" ? "late" : "fc"); };
   const ks = [...new Set(L.flatMap(r => [keyOf(r), iniOf(r)]).filter(Boolean).map(s => s.slice(0, 7)))].sort();
   const months = [];
@@ -197,12 +202,12 @@ export function cashMonths(rows, mode = "enc", today = todayISO()) {
   let cum = 0, cumI = 0;
   const cols = months.map(m => {
     const o = { m, init: 0, paid: 0, inv: 0, fc: 0, late: 0, rows: [] };
-    L.forEach(r => { if (iniOf(r).startsWith(m)) o.init += amt(r); if (keyOf(r).startsWith(m)) { o[kind(r)] += amt(r); o.rows.push(r); } });
+    L.forEach(r => { if (iniOf(r).startsWith(m)) o.init += amt(r); if (keyOf(r).startsWith(m)) { o[kind(r)] += got(r); o.rows.push(r); } });
     o.tot = o.paid + o.inv + o.fc + o.late; cum += o.tot; cumI += o.init; o.gap = cum - cumI; return o;
   });
   const pjs = pjList(L).map(pj => {
     const cells = {}; let tot = 0;
-    months.forEach(m => { const R = L.filter(r => r.pj === pj && keyOf(r).startsWith(m)); if (!R.length) return; const s = R.reduce((a, r) => a + amt(r), 0), k2 = R.map(kind); tot += s;
+    months.forEach(m => { const R = L.filter(r => r.pj === pj && keyOf(r).startsWith(m)); if (!R.length) return; const s = R.reduce((a, r) => a + got(r), 0), k2 = R.map(kind); tot += s;
       cells[m] = { s, rows: R, k: k2.includes("late") ? "late" : k2.every(x => x === "paid") ? "paid" : k2.includes("inv") ? "inv" : "fc" }; });
     return { pj, cells, tot };
   }).filter(x => x.tot);
