@@ -5325,3 +5325,10 @@ Demandé : « comment faire pour que Cash in ne soit plus un artefact ? » ; maq
 - Galerie `cash-full` : la nouvelle page, enregistrement simulé.
 - Clés localStorage : `enogia_ci_tab`, `enogia_ci_aview`, `enogia_ci_horizon`, `enogia_ci_hidepaid`, `enogia_ci_hideepc`, `enogia_ci_dmode`, `enogia_ci_legacy`.
 - Fichiers : src/components/CashBoard.js, src/components/CashBoardTabs.js, src/cashBoardModel.js, src/cashBoardModel.test.js, src/cashBoardUi.js, src/cashinExport.js, src/components/CashInTab.js, src/demo/demoExtra.js.
+
+## V606 — Finance : toute la page défile
+
+Demandé : « dans la version codée, il faut qu'on défile sur toute la page et pas que sur le tableau des jalons ».
+
+- `CashBoard.js` : le conteneur du tableau des jalons n'a plus de hauteur maximale (`useFitHeight` retiré) ; seule la largeur défile (`overflowX: auto`), la page défile en hauteur. Les en-têtes de colonnes ne restent donc plus collés en haut en descendant.
+- Fichiers : src/components/CashBoard.js.

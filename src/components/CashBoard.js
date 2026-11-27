@@ -8,7 +8,6 @@ import { setDoc } from "firebase/firestore";
 import { T, FZ, btn, stageSoft } from "../theme";
 import { useCashin } from "../useCashin";
 import { getCashinDoc, todayISO, diffDays, statusOf } from "../cashinLink";
-import { useFitHeight } from "../fitHeight";
 import { groupStats, ECARTS } from "../cashinModel";
 import { CASHIN_DOC_REF, CASHIN_MAX_BYTES, validateCashin, CASHIN_PRODUIT_REF, produitItems } from "../cashinData";
 import { boardKpis, alertItems, dateAlert, editRow, addRowTo, addPj, renamePj, pjList, pctOf, ST_LABEL, STATUS_KEYS, CAUSES, lateToExplain, causesShort } from "../cashBoardModel";
@@ -209,7 +208,6 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
   const [tab, setTabS] = useState(() => ls("tab") || "jalons"), setTab = t => { setTabS(t); ls("tab", t); };
   const [q, setQ] = useState(""), [fSt, setFSt] = useState("all"), [owner, setOwner] = useState("all");
   const [hidePaid, setHidePaidS] = useState(() => ls("hidepaid") !== false), [hideEpc, setHideEpcS] = useState(() => !!ls("hideepc")), [dm, setDmS] = useState(() => ls("dmode") || "day");
-  const [fitRef, fitH] = useFitHeight({ min: 320 }); // v601 : le tableau descend jusqu’au bas de la fenêtre
   const [collapsed, setCollapsed] = useState({}), [sort, setSort] = useState({ col: null, dir: 1 }), [open, setOpen] = useState(null), [flash, setFlash] = useState(null), [pop, setPop] = useState(null);
   const setHidePaid = v => { setHidePaidS(v); ls("hidepaid", v); }, setHideEpc = v => { setHideEpcS(v); ls("hideepc", v); }, setDm = v => { setDmS(v); ls("dmode", v); };
 
@@ -276,7 +274,7 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
           <button type="button" onClick={() => import("../cashinExport").then(m => m.exportCashin(doc, today)).catch(e => notify("Export impossible : " + (e && e.message), "error"))} style={{ ...btn("sec", "sm") }}>Export Excel</button>
           {canEdit && <button type="button" onClick={onAddPj} style={{ ...btn("pri", "sm") }}>＋ Ajouter un PJ</button>}
         </div>
-        <div ref={fitRef} style={{ overflow: "auto", maxHeight: fitH || 560, minWidth: 0 }}>
+        <div style={{ overflowX: "auto", minWidth: 0 }}>{/* v606 (demandé : « défiler sur toute la page et pas que sur le tableau des jalons ») : pas de hauteur imposée, seule la largeur défile */}
           {!vis.length ? <div style={{ padding: "36px 18px", textAlign: "center", color: T.ink500, fontSize: FZ.sm }}>{rows.length ? "Aucun jalon ne correspond : modifiez la recherche ou le filtre de statut" : "Aucun jalon pour l’instant : ajoutez un PJ, puis ses jalons"}</div> :
           <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", fontFamily: T.font }}>
             <thead>

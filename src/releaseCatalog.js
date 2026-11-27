@@ -1863,4 +1863,7 @@ export const RELEASE_CATALOG = [
   { v: "605", t: "Finance : le tableau complet devient une page du site", items: [
     ["Finance", "Tableau complet en page du site (CashBoard) : 4 onglets, saisie dans les cellules, À traiter, export Excel ; ancien tableau accessible pendant la transition."],
   ] },
+  { v: "606", t: "Finance : toute la page défile, plus seulement le tableau des jalons", items: [
+    ["Finance", "Défilement de toute la page au lieu du seul tableau des jalons."],
+  ] },
 ];
