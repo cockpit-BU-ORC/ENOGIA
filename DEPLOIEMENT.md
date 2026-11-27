@@ -5358,3 +5358,12 @@ Demandé : « teste l'export Excel avec la nouvelle page ». Export déclenché 
 - Règle écrite sous Cash par mois et sous la courbe de l'année.
 - Test ajouté (`cashBoardModel.test.js`).
 - Fichiers : src/cashBoardModel.js, src/cashBoardModel.test.js, src/components/CashBoardViews.js.
+
+## V609 — Finance : retards en rouge dans Cash par mois, un paiement ne touche plus qu'un jalon
+
+Demandé : « mettre une couleur rouge quand les jalons sont en retard sur le cash in par mois (se mettre directement sur le mois en cours) » et « attention, il y a des jalons marqués payés alors qu'avant ils étaient prévus et non faits ».
+
+- **Jalons passés « payé » par erreur** : la règle du statut est la même que dans l'ancien tableau (payé = paiement reçu saisi, ou payé forcé). La cause trouvée dans le code : les modifications par identifiant (`editRow`, `quickAction`, `setEncReelle` de la vue Encaissements) touchaient **tous** les jalons portant cet identifiant — un jalon sans identifiant ou qui partage celui d'un autre faisait passer plusieurs jalons « payé » d'un coup (l'ancien tableau ne modifiait que le premier). Corrigé : une action ne touche qu'un jalon et jamais un jalon sans identifiant ; `ensureIds` (cashinModel) donne à chaque jalon un identifiant propre et stable (rang + PJ + jalon + montant), appliqué à la lecture par le Tableau complet et la vue Encaissements (et dans sa transaction), enregistré avec la prochaine modification ; bandeau dans le Tableau complet quand des identifiants ont été réparés. Les jalons déjà passés « payé » à tort ne sont pas remis automatiquement : à vérifier (filtre « Payés », tri par Encaissement, même date de paiement).
+- **Cash par mois** : en retard = pas payé et encaissement prévu dépassé (facture émise ou non ; en facturation : facture pas émise et date dépassée) ; cases rouges avec « ! », part rouge dans la barre, ligne « dont en retard » en bas des colonnes ; la table s'ouvre sur le mois en cours (défilement horizontal) ; cases un peu plus claires (contraste).
+- Tests ajoutés (`cashBoardModel.test.js`).
+- Fichiers : src/cashinModel.js, src/cashBoardModel.js, src/cashBoardModel.test.js, src/components/CashBoard.js, src/components/CashBoardViews.js, src/components/CashInEncaissements.js.

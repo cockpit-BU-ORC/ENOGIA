@@ -157,9 +157,12 @@ export function VueEnsemble({ rows, doc, today, canEdit, onMenu, onOpen, onList,
 // ── Cash par mois : graphique et tableau PJ × mois sur les mêmes colonnes ───────────────────────────
 export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
   const C = CC(), M = cashMonths(rows, mode, today), cur = today.slice(0, 7), isE = mode === "enc";
+  // v609 (demandé : « se mettre directement sur le mois en cours ») : la table s'ouvre sur le mois en cours
+  const scroller = useRef(null), nM = M.months.length;
+  useLayoutEffect(() => { const el = scroller.current; if (!el) return; const th = el.querySelector("th[data-cur]"), first = el.querySelector("th"); if (th && first) el.scrollLeft = Math.max(0, th.offsetLeft - first.offsetWidth); }, [mode, nM]);
   if (!M.months.length) return <section style={{ ...card(), padding: 24, fontSize: FZ.sm, color: T.ink500 }}>Pas encore de dates pour ce calcul</section>;
   const max = Math.max(1, ...M.cols.map(c => Math.max(c.tot, c.init))) * 1.05, maxCell = Math.max(1, ...M.pjs.flatMap(p => Object.values(p.cells).map(c => c.s)));
-  const KEYS = isE ? [["paid", "Encaissé"], ["inv", "Prévu, facture émise"], ["fc", "Prévu, à facturer"], ["late", "Échu, non payé"]] : [["paid", "Facture émise"], ["fc", "Facture à venir"], ["late", "Facture en retard"]];
+  const KEYS = isE ? [["paid", "Encaissé"], ["inv", "Prévu, facture émise"], ["fc", "Prévu, à facturer"], ["late", "En retard (encaissement prévu dépassé)"]] : [["paid", "Facture émise"], ["fc", "Facture à venir"], ["late", "Facture en retard"]];
   const curBg = "color-mix(in srgb," + T.amber100 + " 60%," + T.card + ")", th = { position: "sticky", top: 0, background: T.card, fontSize: 12, fontWeight: 500, color: T.ink500, padding: "0 8px", height: 32, textAlign: "right", whiteSpace: "nowrap", borderBottom: "1px solid " + T.line, zIndex: 2 };
   const td = (m, x) => ({ padding: "0 8px", height: 38, textAlign: "right", borderBottom: "1px solid " + T.ink100, fontSize: FZ.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", background: m === cur ? curBg : undefined, ...x });
   const first = { position: "sticky", left: 0, background: T.card, zIndex: 1, textAlign: "left" };
@@ -171,8 +174,8 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
       <div style={{ flex: 1, minWidth: 240 }}><h2 style={h2s()}>Cash par mois</h2><div style={hint()}>Chaque barre est au-dessus de son mois · en bas de chaque colonne : le total, l'initial et l'écart cumulé · un clic sur une barre ou une case = ses jalons</div></div>
       <Segmented label="Date retenue" value={mode} onChange={setMode} options={[["enc", "Encaissements"], ["fact", "Facturation"]]} />
     </div>
-    <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: 220 + M.months.length * 76, fontFamily: T.font }}>
-      <thead><tr><th style={{ ...th, ...first, zIndex: 3 }}>PJ</th>{M.months.map(m => <th key={m} style={{ ...th, background: m === cur ? curBg : T.card, color: m === cur ? T.ink900 : T.ink500, fontWeight: m === cur ? 600 : 500 }}>{mShort(m)}</th>)}<th style={{ ...th, borderLeft: "1px solid " + T.line }}>Total</th></tr></thead>
+    <div ref={scroller} style={{ overflowX: "auto", minWidth: 0 }}><table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: 220 + M.months.length * 76, fontFamily: T.font }}>
+      <thead><tr><th style={{ ...th, ...first, zIndex: 3 }}>PJ</th>{M.months.map(m => <th key={m} data-cur={m === cur ? "1" : undefined} style={{ ...th, background: m === cur ? curBg : T.card, color: m === cur ? T.ink900 : T.ink500, fontWeight: m === cur ? 600 : 500 }}>{mShort(m)}</th>)}<th style={{ ...th, borderLeft: "1px solid " + T.line }}>Total</th></tr></thead>
       <tbody>
         <tr><td style={{ ...first, verticalAlign: "bottom", padding: "8px 8px 6px", borderBottom: "1px solid " + T.line }}>
           <div style={{ fontSize: 11, color: T.ink500, lineHeight: 1.7 }}>{[...KEYS, ["init", "Initial"]].map(([k, l]) => <span key={k} style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 2, background: C[k] }} />{l}</span>)}</div></td>
@@ -186,16 +189,17 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
           <td style={{ borderBottom: "1px solid " + T.line, borderLeft: "1px solid " + T.line }} /></tr>
         {M.pjs.map(p => <tr key={p.pj}><td style={td(null, { ...first, whiteSpace: "nowrap" })}><PjPlate pj={p.pj} /> <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{(doc.labels || {})[p.pj] || ""}</span></td>
           {M.months.map(m => { const c = p.cells[m]; return <td key={m} style={td(m)}>{!c ? <span style={{ color: T.ink300 }}>·</span> :
-            <button type="button" onClick={() => onList(p.pj + " · " + mShort(m), c.rows)} title={c.rows.map(r => (r.jalon || "Jalon") + " · " + eur(r.montant) + " · " + ST_LABEL[statusOf(r, today).k]).join("\n")} style={{ border: "none", cursor: "pointer", fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, color: T.ink900, minWidth: 58, padding: "3px 6px", borderRadius: 6, fontVariantNumeric: "tabular-nums", background: "color-mix(in srgb," + C[c.k] + " " + Math.round(16 + c.s / maxCell * 40) + "%," + T.card + ")", boxShadow: c.k === "late" ? "inset 0 0 0 1px " + T.red500 : "none" }}>{kE(c.s)}</button>}</td>; })}
+            <button type="button" onClick={() => onList(p.pj + " · " + mShort(m), c.rows)} aria-label={p.pj + " " + mShort(m) + " : " + kE(c.s) + (c.k === "late" ? ", en retard" : "")} title={c.rows.map(r => (r.jalon || "Jalon") + " · " + eur(r.montant) + " · " + ST_LABEL[statusOf(r, today).k]).join("\n")} style={{ border: "none", cursor: "pointer", fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, color: T.ink900, minWidth: 58, padding: "3px 6px", borderRadius: 6, fontVariantNumeric: "tabular-nums", ...(c.k === "late" ? { background: T.red100, color: T.red500, fontWeight: 600, boxShadow: "inset 0 0 0 1px " + T.red500 } : { background: "color-mix(in srgb," + C[c.k] + " " + Math.round(14 + c.s / maxCell * 26) + "%," + T.card + ")" }) }}>{c.k === "late" ? <span aria-hidden="true">! </span> : null}{kE(c.s)}</button>}</td>; })}
           <td style={td(null, { fontWeight: 600, fontSize: FZ.sm, borderLeft: "1px solid " + T.line })}>{kE(p.tot)}</td></tr>)}
       </tbody>
       <tfoot>
         {ft(isE ? "Total encaissé + prévu" : "Total facturé + prévu", c => c.tot, { top: "2px solid " + T.ink900 }, M.tot)}
+        {M.cols.some(c => c.late) && ft(isE ? "dont en retard" : "dont factures en retard", c => c.late, { w: 600, color: T.red500 }, M.cols.reduce((a, c) => a + c.late, 0))}
         {ft("Initial", c => c.init, { w: 500, color: T.ink500 }, M.init)}
         {ft("Écart cumulé vs initial", c => c.gap, { sign: true }, M.tot - M.init)}
       </tfoot>
     </table></div>
-    <div style={{ padding: "10px 18px", fontSize: FZ.xs, color: T.ink500 }}>Mois retenu : {isE ? "paiement reçu, sinon encaissement prévu" : "facture émise, sinon facture prévue"} · initial : {isE ? "encaissement initial (facture initiale + délai)" : "facture initiale"}, à défaut la date prévue · écart cumulé positif = le cash arrive plus tôt que prévu à l'origine · colonne surlignée = mois en cours · hors EPC et payés forcés{M.noDate ? " · sans date : " + eur(M.noDate) : ""}</div>
+    <div style={{ padding: "10px 18px", fontSize: FZ.xs, color: T.ink500 }}>Mois retenu : {isE ? "paiement reçu, sinon encaissement prévu" : "facture émise, sinon facture prévue"} · initial : {isE ? "encaissement initial (facture initiale + délai)" : "facture initiale"}, à défaut la date prévue · rouge = en retard ({isE ? "pas payé, encaissement prévu dépassé" : "facture pas émise, date dépassée"}) · écart cumulé positif = le cash arrive plus tôt que prévu à l'origine · colonne surlignée = mois en cours · hors EPC et payés forcés{M.noDate ? " · sans date : " + eur(M.noDate) : ""}</div>
   </section>;
 }
 

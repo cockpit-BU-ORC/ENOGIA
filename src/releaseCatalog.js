@@ -1872,4 +1872,7 @@ export const RELEASE_CATALOG = [
   { v: "608", t: "Finance : l'initial de Cash par mois suit la même règle que l'export Excel", items: [
     ["Finance", "Initial de Cash par mois, de la courbe de l'année et du chiffre « Encaissé » aligné sur l'export Excel (à défaut, date prévue) ; montant reçu pour les jalons payés."],
   ] },
+  { v: "609", t: "Finance : retards en rouge dans Cash par mois, un paiement ne touche plus qu'un jalon", items: [
+    ["Finance", "Cash par mois : retards en rouge, ligne « dont en retard », ouverture sur le mois en cours ; identifiants des jalons réparés, une action « payé » ne touche qu'un jalon."],
+  ] },
 ];

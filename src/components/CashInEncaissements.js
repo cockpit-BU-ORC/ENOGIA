@@ -9,7 +9,7 @@ import { db } from "../firebase";
 import { T, FZF as FZ, btn } from "../theme";
 import { useCashin } from "../useCashin";
 import { getCashinDoc, todayISO } from "../cashinLink";
-import { toCollect, recentlyPaid, setEncReelle, groupInfo, paidAmount, paidGap } from "../cashinModel";
+import { toCollect, recentlyPaid, setEncReelle, groupInfo, paidAmount, paidGap, ensureIds } from "../cashinModel";
 import { CASHIN_DOC_REF, validateCashin } from "../cashinData";
 import { PjPlate } from "./SharedUI";
 
@@ -24,7 +24,9 @@ export async function saveEncReelle(id, iso, by, recu) {
   await runTransaction(db, async tx => {
     const ref = CASHIN_DOC_REF(), snap = await tx.get(ref);
     if (!snap.exists()) throw new Error("Cash in introuvable");
-    const d = snap.data(), rows = setEncReelle(d.rows, id, iso, todayISO(), recu), body = { ...d, rows, updatedAt: new Date().toISOString() };
+    const d = snap.data(), fixedRows = ensureIds(d.rows).rows; // v609 : mêmes identifiants que l'écran
+    if (!id || !fixedRows.some(r => r && r.id === id)) throw new Error("jalon introuvable, rechargez la page");
+    const rows = setEncReelle(fixedRows, id, iso, todayISO(), recu), body = { ...d, rows, updatedAt: new Date().toISOString() };
     const err = validateCashin(body); if (err) throw new Error(err);
     tx.set(ref, { ...body, updatedBy: by || "" });
   });
@@ -35,7 +37,7 @@ const GROUPS = [["late", "En retard", "encaissement prévu dépassé"], ["week",
 
 export function CashInEncaissements({ authorName, canEdit, save = saveEncReelle }) {
   useCashin(); // relu à chaque changement du Cash in
-  const doc = getCashinDoc(), rows = (doc && doc.rows) || [], labels = (doc && doc.labels) || {}, today = todayISO();
+  const doc = getCashinDoc(), rows = ensureIds((doc && doc.rows) || []).rows, labels = (doc && doc.labels) || {}, today = todayISO();
   const [amts, setAmts] = useState({}), [openAmt, setOpenAmt] = useState({}); // v375 : montant reçu différent (case ouverte à la demande)
   const [dates, setDates] = useState({}), [busy, setBusy] = useState(null), [toast, setToast] = useState(null), [err, setErr] = useState("");
   const tRef = useRef(null);

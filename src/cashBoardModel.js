@@ -71,8 +71,9 @@ export function dateAlert(r, f, today = todayISO()) {
 // Modifier un jalon (règles de cashinModel + EPC, Produit, payé forcé, causes) → { rows, msg }
 export function editRow(rows, id, f, v, today = todayISO()) {
   let msg = "";
-  const out = (rows || []).map(r => {
-    if (r.id !== id) return r;
+  const at = id ? (rows || []).findIndex(r => r && r.id === id) : -1; // v609 : un seul jalon modifié, jamais sans identifiant
+  const out = (rows || []).map((r, i) => {
+    if (i !== at) return r;
     if (f === "produit" || f === "payeForce") { const n = { ...r }; if (v) n[f] = true; else delete n[f]; msg = f === "produit" ? (v ? "Jalon Produit : il remonte sur l'accueil du responsable produit" : "Jalon retiré de l'accueil du responsable produit") : (v ? "Jalon marqué payé (forcé) : il sort des suivis" : "Statut forcé retiré"); return n; }
     if (f === "causes") return { ...r, causes: v };
     if (f === "pj") { msg = "Jalon déplacé vers " + v; return { ...r, pj: v }; }
@@ -195,7 +196,9 @@ export function weeksAhead(rows, today = todayISO(), n = 8) {
 export function cashMonths(rows, mode = "enc", today = todayISO()) {
   const L = (rows || []).filter(r => live(r) && amt(r)), isE = mode === "enc";
   const keyOf = r => (isE ? r.encReelle || r.encPrevue : r.factReelle || r.factPrevue) || "", iniOf = r => (isE ? encIni(r) : factIni(r));
-  const kind = r => { const k = st(r, today).k; return isE ? (k === "paid" ? "paid" : k === "late" ? "late" : k === "invoiced" ? "inv" : "fc") : (r.factReelle ? "paid" : k === "tobill" ? "late" : "fc"); };
+  // v609 (demandé : « une couleur rouge quand les jalons sont en retard ») : en retard = pas payé et encaissement prévu dépassé
+  // (facture émise ou non) ; en facturation : facture pas émise et date de facture dépassée
+  const kind = r => { const k = st(r, today).k; if (isE) { if (k === "paid") return "paid"; if (k === "late" || (r.encPrevue && r.encPrevue < today)) return "late"; return k === "invoiced" ? "inv" : "fc"; } if (r.factReelle) return "paid"; const bd = billDue(r); return bd && bd < today ? "late" : "fc"; };
   const ks = [...new Set(L.flatMap(r => [keyOf(r), iniOf(r)]).filter(Boolean).map(s => s.slice(0, 7)))].sort();
   const months = [];
   if (ks.length) for (let y = +ks[0].slice(0, 4), m = +ks[0].slice(5, 7); ;) { const k = y + "-" + String(m).padStart(2, "0"); months.push(k); if (k >= ks[ks.length - 1] || months.length > 120) break; m++; if (m > 12) { m = 1; y++; } }

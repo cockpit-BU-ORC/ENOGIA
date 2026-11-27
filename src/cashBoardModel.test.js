@@ -95,3 +95,19 @@ test("menu de statut : facture émise, paiement reçu, relance", () => {
   expect(p.msg).toMatch(/en 43 j/);
   expect(quickAction(rows, "b", "relance", null, T0).rows.find(r => r.id === "b").note).toBe("Relance envoyée le 27/11");
 });
+
+// v609 : un jalon sans identifiant (ou en double) ne fait plus passer plusieurs jalons « payé » d'un coup
+test("identifiants absents ou en double : réparés, et une action ne touche qu'un jalon", () => {
+  const { ensureIds, setEncReelle } = require("./cashinModel");
+  const bad = [{ pj: "PJ1", jalon: "A", montant: 10, factReelle: "2026-10-01" }, { pj: "PJ1", jalon: "B", montant: 20, factReelle: "2026-10-02" }, { id: "x", pj: "PJ2", jalon: "C", montant: 30 }, { id: "x", pj: "PJ2", jalon: "D", montant: 40 }];
+  const f = ensureIds(bad);
+  expect(f.fixed).toBe(3);
+  expect(new Set(f.rows.map(r => r.id)).size).toBe(4);
+  expect(ensureIds(bad).rows.map(r => r.id)).toEqual(f.rows.map(r => r.id)); // stable d'une lecture à l'autre
+  expect(ensureIds(f.rows).fixed).toBe(0);
+  expect(setEncReelle(bad, undefined, "2026-11-27", T0).filter(r => r.encReelle).length).toBe(0);
+  expect(setEncReelle(bad, "x", "2026-11-27", T0).filter(r => r.encReelle).length).toBe(1);
+  expect(editRow(bad, undefined, "encReelle", "2026-11-27", T0).rows.filter(r => r.encReelle).length).toBe(0);
+  expect(editRow(bad, "x", "encReelle", "2026-11-27", T0).rows.filter(r => r.encReelle).length).toBe(1);
+  expect(quickAction(bad, "x", "pay", "2026-11-27", T0).rows.filter(r => r.encReelle).length).toBe(1);
+});

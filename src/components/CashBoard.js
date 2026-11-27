@@ -11,7 +11,7 @@ import { setDoc } from "firebase/firestore";
 import { T, FZ, btn, stageSoft } from "../theme";
 import { useCashin } from "../useCashin";
 import { getCashinDoc, todayISO, diffDays, statusOf, billDue, addDays } from "../cashinLink";
-import { groupStats, ECARTS } from "../cashinModel";
+import { groupStats, ECARTS, ensureIds } from "../cashinModel";
 import { CASHIN_DOC_REF, CASHIN_MAX_BYTES, validateCashin, CASHIN_PRODUIT_REF, produitItems } from "../cashinData";
 import { editRow, addRowTo, addPj, renamePj, pjList, pctOf, ST_LABEL, STATUS_KEYS, CAUSES, lateToExplain, causesShort, dueInfo, clientDelay, quickAction } from "../cashBoardModel";
 import { Tabs, Chip, PjPlate, notify, NavIcon } from "./SharedUI";
@@ -25,6 +25,8 @@ const ls = (k, v) => { try { if (v === undefined) { const x = localStorage.getIt
 const inp = () => ({ border: "1px solid transparent", background: "transparent", borderRadius: 6, padding: "4px 6px", width: "100%", minWidth: 0, boxSizing: "border-box", fontFamily: T.font, fontSize: FZ.sm, color: T.ink900, fontVariantNumeric: "tabular-nums" });
 const small = () => ({ display: "block", fontSize: 11, color: T.ink500, marginTop: 1, whiteSpace: "nowrap" });
 const statusOfK = (r, today) => statusOf(r, today).k;
+// v609 : copie locale du document, chaque jalon avec un identifiant propre (ensureIds), enregistré à la prochaine modification
+const fromServer = s => { const f = ensureIds(s.rows || []); return { rows: f.rows, labels: s.labels || {}, totals: s.totals || {}, owners: s.owners || {}, _fixed: f.fixed }; };
 
 // ── cellules modifiables : la valeur part au départ du champ (ou Entrée) ──────────────────────────
 function TextIn({ value, onSave, label, style, placeholder, disabled, money, inputMode }) {
@@ -195,15 +197,15 @@ async function writeDoc(body, by) {
 export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar, onPlanned }) {
   useCashin();
   const server = getCashinDoc(), today = todayISO();
-  const [doc, setDocS] = useState(() => (server ? { rows: server.rows || [], labels: server.labels || {}, totals: server.totals || {}, owners: server.owners || {} } : null));
+  const [doc, setDocS] = useState(() => (server ? fromServer(server) : null));
   const [state, setState] = useState("ok"), dirty = useRef(false), timer = useRef(null), docRef = useRef(doc), lastProd = useRef(null);
   docRef.current = doc;
   // relecture du serveur quand rien n'attend d'être enregistré ici
-  useEffect(() => { if (!server || dirty.current) return; setDocS({ rows: server.rows || [], labels: server.labels || {}, totals: server.totals || {}, owners: server.owners || {} }); }, [server]);
+  useEffect(() => { if (!server || dirty.current) return; setDocS(fromServer(server)); }, [server]);
   const flush = useCallback(async () => {
     const d = docRef.current; if (!d) return;
     setState("saving");
-    const body = { ...d, updatedAt: new Date().toISOString() };
+    const { _fixed, ...rest } = d, body = { ...rest, updatedAt: new Date().toISOString() };
     try {
       if (saveDoc) await saveDoc(body); else await writeDoc(body, authorName);
       dirty.current = docRef.current !== d; setState(dirty.current ? "dirty" : "ok");
@@ -273,6 +275,7 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
       <button type="button" onClick={() => import("../cashinExport").then(m => m.exportCashin(doc, today)).catch(e => notify("Export impossible : " + (e && e.message), "error"))} style={{ ...btn("sec", "sm") }}>Export Excel</button>
       {canEdit && <button type="button" onClick={onAddPj} style={{ ...btn("pri", "sm") }}>＋ Ajouter un PJ</button>}
     </div>
+    {doc._fixed > 0 && <div role="note" style={{ ...card(), padding: "12px 16px", fontSize: FZ.sm, color: T.ink900, borderLeft: "4px solid " + T.amber500 }}><b style={{ fontWeight: 600 }}>{doc._fixed} jalon{doc._fixed > 1 ? "s" : ""} sans identifiant propre</b> (absent ou partagé avec un autre jalon) : une action « payé » pouvait toucher plusieurs jalons à la fois. Chacun a maintenant le sien, enregistré à la prochaine modification. Si des jalons sont passés « Payé » par erreur, ils ont souvent la même date de paiement : filtre « Payés » de l'onglet Jalons, tri par Encaissement.</div>}
     {(tab === "vue" || tab === "mois") && <Kpis6 rows={doc.rows} today={today} onGo={goTab} />}
     {tab === "vue" && <VueEnsemble rows={doc.rows} doc={doc} today={today} canEdit={canEdit} onMenu={onMenu} onOpen={onOpen} onList={list} onPlanned={onPlanned} />}
     {tab === "jalons" && <section aria-label="Jalons" style={{ ...card(), minWidth: 0 }}>

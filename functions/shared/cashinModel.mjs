@@ -4,6 +4,15 @@
 import { addDays, diffDays, statusOf, nextDue, toneOf, todayISO, STATUS_LABEL } from "./cashinLink.mjs";
 
 export const newId = () => "r" + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+// v609 (demandé : « des jalons marqués payés alors qu'ils étaient prévus et non faits ») : un jalon sans identifiant, ou qui partage
+// celui d'un autre, faisait modifier TOUS ces jalons d'un coup (« Encaissé aujourd'hui », menu de statut). ensureIds donne à chacun un
+// identifiant propre, stable d'une lecture à l'autre (rang + PJ + jalon), enregistré avec la prochaine modification.
+const idHash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+export function ensureIds(rows) {
+  const seen = new Set(); let fixed = 0;
+  const out = (rows || []).map((r, i) => { if (!r || typeof r !== "object") return r; if (r.id && !seen.has(r.id)) { seen.add(r.id); return r; } fixed++; let id = "rfix-" + i + "-" + idHash(String(r.pj) + "|" + (r.jalon || "") + "|" + (r.montant == null ? "" : r.montant)); while (seen.has(id)) id += "x"; seen.add(id); return { ...r, id }; });
+  return { rows: fixed ? out : rows || [], fixed };
+}
 export const newRow = (pj, jalon) => ({ id: newId(), pj, jalon: jalon || "", montant: null, pct: null, delai: null, statut: "future", factInit: null, factPrevue: null, factReelle: null, ref: "", encInit: null, encPrevue: null, encReelle: null, relance: null, note: "" });
 
 function recalcInit(r) {
@@ -202,8 +211,9 @@ export const recentlyPaid = (rows, today = todayISO(), days = 30) => (rows || []
 // facultatif, gardé à part (montantRecu) — le montant de la facture (montant) ne change pas. Absent ou égal au montant = rien de noté.
 // Remettre à encaisser (iso vide) efface aussi le montant reçu.
 export function setEncReelle(rows, id, iso, today = todayISO(), recu) {
-  return (rows || []).map(r => {
-    if (!r || r.id !== id) return r;
+  const at = id ? (rows || []).findIndex(r => r && r.id === id) : -1; // v609 : un seul jalon, jamais sans identifiant
+  return (rows || []).map((r, i) => {
+    if (i !== at) return r;
     const row = applyEdit(r, "encReelle", iso || null, today).row, n = recu === "" || recu == null ? null : Number(recu);
     if (iso && n != null && !isNaN(n) && n >= 0 && Math.round(n * 100) !== Math.round((Number(r.montant) || 0) * 100)) row.montantRecu = Math.round(n * 100) / 100; else delete row.montantRecu;
     return row;

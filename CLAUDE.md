@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (518 tests / 101 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (519 tests / 101 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -57,6 +57,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- toute modification d'un jalon de Finance par identifiant ne touche que le premier jalon qui le porte et jamais un jalon sans identifiant ; les jalons lus passent par `ensureIds` (cashinModel). (V609)
 - Finance › Tableau complet : un jalon se lit dans le tableau et se modifie sur place ; un changement de statut passe par le menu de la pastille (`StatusMenu` → `quickAction`, avec « Annuler »), la fiche complète s'ouvre au centre ; tout nouveau calcul de Finance va dans `cashBoardModel.js` avec un test. (V607)
 - Finance › Tableau complet = page du site (`CashBoard`, calculs dans `cashBoardModel.js` / `cashinModel.js`) ; l'artefact `public/cashin.html` n'est plus que l'« Ancien tableau » de transition : toute nouveauté du Cash in se fait dans `CashBoard`. (V605)
 - une zone qui défile (tableau, Gantt, calendrier) prend sa hauteur de `useFitHeight` (`src/fitHeight.js`), jamais d'un `calc(100dvh - Npx)` écrit à la main. (V601)
@@ -139,12 +140,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V609** : Finance — une action « payé » ne touche plus qu'un jalon (`ensureIds`, modification du seul premier jalon par identifiant) ; Cash par mois : retards en rouge, « dont en retard », ouverture sur le mois en cours.
 - **V608** : Finance — l'**initial** de Cash par mois, de la courbe et du chiffre « Encaissé » suit la règle de l'export Excel (`encIni` : initial, à défaut prévu, à défaut reçu) ; export testé, mêmes totaux que la page.
 - **V607** : Finance — **statut changé sur place** (`StatusMenu`, `quickAction`), colonne Échéance, **délais de paiement** (onglet, délai par client), **Cash par mois** graphique + tableau sur les mêmes colonnes avec totaux, fiche du jalon au centre (`CashBoardViews.js`).
 - **V606** : Finance — le tableau des jalons **sans défilement propre**, toute la page défile (`CashBoard.js`, exception assumée à la règle V601).
 - **V605** : Finance — **tableau complet en page du site** (`CashBoard.js`, `CashBoardTabs.js`, `cashBoardModel.js`, `cashinExport.js`) à la place du cadre `public/cashin.html` (gardé derrière « Ancien tableau », `enogia_ci_legacy`).
 - **V604** : Gantt de l'année **épuré** — couleurs d'étape du calendrier (`stageSoft`), barres de 12 px, date de départ écrite sur le fil, sans charge ni décompte, gamme en texte (`GanttYear.js`).
-- **V603** : la gestion des accueils par rôle quitte l'accueil → **Manager › Réglages › Accueils par rôle** (`HomeRolesEntry`, `onOpenHomeRoles`, `onCloseManage`) ; l'accueil du propriétaire n'affiche plus que le sien.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
