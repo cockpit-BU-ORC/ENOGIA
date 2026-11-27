@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V604** : Gantt de l'année **épuré** — couleurs d'étape du calendrier (`stageSoft`), barres de 12 px, date de départ écrite sur le fil, sans charge ni décompte, gamme en texte (`GanttYear.js`).
 - **V603** : la gestion des accueils par rôle quitte l'accueil → **Manager › Réglages › Accueils par rôle** (`HomeRolesEntry`, `onOpenHomeRoles`, `onCloseManage`) ; l'accueil du propriétaire n'affiche plus que le sien.
 - **V602** : Gantt — **vue de l'année** par défaut (`GanttYear.js` : fil arrivée → tests → départ, couleur de gamme `gammeInk`, drapeau, charge par mois `monthLoad`), **export PDF** (`printYear`, A4 paysage), **Pays seulement** ; ancien Gantt = « Vue détaillée » (`enogia_gantt_mode`).
 - **V601** : zones qui défilent **à pleine hauteur** (`useFitHeight`, `src/fitHeight.js`) au lieu des `calc(100dvh - Npx)` ; `html, body { margin: 0 }` (plus de défilement de 16 px).

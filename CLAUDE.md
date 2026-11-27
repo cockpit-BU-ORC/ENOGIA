@@ -140,12 +140,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V610** : Finance — Cash par mois : **graphique repliable** (`enogia_ci_mchart`).
 - **V609** : Finance — une action « payé » ne touche plus qu'un jalon (`ensureIds`, modification du seul premier jalon par identifiant) ; Cash par mois : retards en rouge, « dont en retard », ouverture sur le mois en cours.
 - **V608** : Finance — l'**initial** de Cash par mois, de la courbe et du chiffre « Encaissé » suit la règle de l'export Excel (`encIni` : initial, à défaut prévu, à défaut reçu) ; export testé, mêmes totaux que la page.
 - **V607** : Finance — **statut changé sur place** (`StatusMenu`, `quickAction`), colonne Échéance, **délais de paiement** (onglet, délai par client), **Cash par mois** graphique + tableau sur les mêmes colonnes avec totaux, fiche du jalon au centre (`CashBoardViews.js`).
 - **V606** : Finance — le tableau des jalons **sans défilement propre**, toute la page défile (`CashBoard.js`, exception assumée à la règle V601).
 - **V605** : Finance — **tableau complet en page du site** (`CashBoard.js`, `CashBoardTabs.js`, `cashBoardModel.js`, `cashinExport.js`) à la place du cadre `public/cashin.html` (gardé derrière « Ancien tableau », `enogia_ci_legacy`).
-- **V604** : Gantt de l'année **épuré** — couleurs d'étape du calendrier (`stageSoft`), barres de 12 px, date de départ écrite sur le fil, sans charge ni décompte, gamme en texte (`GanttYear.js`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -5367,3 +5367,11 @@ Demandé : « mettre une couleur rouge quand les jalons sont en retard sur le ca
 - **Cash par mois** : en retard = pas payé et encaissement prévu dépassé (facture émise ou non ; en facturation : facture pas émise et date dépassée) ; cases rouges avec « ! », part rouge dans la barre, ligne « dont en retard » en bas des colonnes ; la table s'ouvre sur le mois en cours (défilement horizontal) ; cases un peu plus claires (contraste).
 - Tests ajoutés (`cashBoardModel.test.js`).
 - Fichiers : src/cashinModel.js, src/cashBoardModel.js, src/cashBoardModel.test.js, src/components/CashBoard.js, src/components/CashBoardViews.js, src/components/CashInEncaissements.js.
+
+## V610 — Finance : le graphique de Cash par mois se réduit
+
+Demandé : « pouvoir réduire le graphique au-dessus du tableau cash par mois ».
+
+- `CashMoisGrid` : bouton « Réduire le graphique » / « Afficher le graphique » (aria-expanded) ; replié, seule la ligne du graphique disparaît (tableau PJ × mois et totaux inchangés).
+- Clé localStorage : `enogia_ci_mchart` (« 0 » = graphique réduit).
+- Fichiers : src/components/CashBoardViews.js.

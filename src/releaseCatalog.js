@@ -1875,4 +1875,7 @@ export const RELEASE_CATALOG = [
   { v: "609", t: "Finance : retards en rouge dans Cash par mois, un paiement ne touche plus qu'un jalon", items: [
     ["Finance", "Cash par mois : retards en rouge, ligne « dont en retard », ouverture sur le mois en cours ; identifiants des jalons réparés, une action « payé » ne touche qu'un jalon."],
   ] },
+  { v: "610", t: "Finance : le graphique de Cash par mois se réduit", items: [
+    ["Finance", "Cash par mois : bouton « Réduire le graphique » / « Afficher le graphique », mémorisé sur le poste."],
+  ] },
 ];
