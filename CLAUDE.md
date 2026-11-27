@@ -137,12 +137,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V604** : Gantt de l'année **épuré** — couleurs d'étape du calendrier (`stageSoft`), barres de 12 px, date de départ écrite sur le fil, sans charge ni décompte, gamme en texte (`GanttYear.js`).
 - **V603** : la gestion des accueils par rôle quitte l'accueil → **Manager › Réglages › Accueils par rôle** (`HomeRolesEntry`, `onOpenHomeRoles`, `onCloseManage`) ; l'accueil du propriétaire n'affiche plus que le sien.
 - **V602** : Gantt — **vue de l'année** par défaut (`GanttYear.js` : fil arrivée → tests → départ, couleur de gamme `gammeInk`, drapeau, charge par mois `monthLoad`), **export PDF** (`printYear`, A4 paysage), **Pays seulement** ; ancien Gantt = « Vue détaillée » (`enogia_gantt_mode`).
 - **V601** : zones qui défilent **à pleine hauteur** (`useFitHeight`, `src/fitHeight.js`) au lieu des `calc(100dvh - Npx)` ; `html, body { margin: 0 }` (plus de défilement de 16 px).
 - **V600** : Liste — tri **Arrivée** croissant = chronologique, **dates passées en tête** (`TableView.js`).
 - **V599** : CoTech — **PowerPoint direction B** (garde = questions, déroulé en frise, actions par urgence, sujet = note de décision question / faits / impacts / décision) ; niveau des impacts `topic.impactLvl` ; aperçu `SlideCard` au même format.
-- **V598** : copie production → bêta — liste de secours complète (`cotech`, `livrables`, `retours`, `prodAtelier`…) et collections **Production ORC** `orc_*` → `beta_orc_*` (`orcCopyPlan`, lots ≤ 400 / ~6 Mo).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

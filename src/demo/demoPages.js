@@ -297,7 +297,7 @@ export const DEMO_PAGES = [
   { id: "workshop", label: "Écran atelier", Render: () => <WorkshopScreen data={DEMO_ROWS} productionExclusions={{}} closurePeriods={[]} changeLog={[]} darkMode={false} onClose={no} />, expect: ["Cette semaine"] },
   { id: "inbox", label: "Notifications", Render: ATraiter, expect: ["À valider", "PJ901"] },
   { id: "table", label: "Liste", Render: Liste, expect: ["PJ901", "Papeterie du Nord"] },
-  { id: "gantt-annee", label: "Gantt · l'année", Render: GanttAnnee, expect: ["PJ901", "Charge de l'atelier", "Exporter en PDF"] },
+  { id: "gantt-annee", label: "Gantt · l'année", Render: GanttAnnee, expect: ["PJ901", "Exporter en PDF", "Début des tests"] },
   { id: "gantt", label: "Gantt", Render: Gantt, expect: ["PJ901"] },
   { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: [] },
   { id: "calmonth", label: "Calendrier · mois", Render: () => <Calendrier mode0="month" />, expect: [] },

@@ -1857,4 +1857,7 @@ export const RELEASE_CATALOG = [
   { v: "603", t: "Accueil : la gestion des accueils par rôle passe dans Réglages", items: [
     ["Réglages", "Onglet Accueils par rôle (ex-barre de l'accueil « Voir l'accueil de… / Gérer les accueils »)."],
   ] },
+  { v: "604", t: "Gantt de l'année : épuré, aux couleurs du calendrier", items: [
+    ["Gantt", "Vue de l'année épurée : couleurs du calendrier, barres de 12 px, départ écrit sur le fil, sans charge ni décompte."],
+  ] },
 ];

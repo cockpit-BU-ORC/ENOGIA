@@ -5305,3 +5305,11 @@ Demandé : « depuis ma home page je ne veux plus voir “Accueil de” et “G�
 - `HomeView.js` : plus de barre « Voir l'accueil de [poste] / chef / testeur / Gérer les accueils par rôle » ni de phrase « Vue telle que la personne la voit » ; hors gestion, le propriétaire voit son propre accueil (`role` ne lit `viewAs` qu'en mode gestion). En quittant la gestion (`onCloseManage`), retour à Manager › Réglages › Accueils par rôle.
 - `ManagerPanel.js` : onglet **Accueils par rôle** dans Réglages (propriétaire), carte `HomeRolesEntry` + bouton « Gérer les accueils par rôle » (`onOpenHomeRoles`) qui ouvre l'écran `HomeRoles` existant sur l'accueil (`enogia_home_manage` = 1).
 - Fichiers : src/components/HomeView.js, src/components/ManagerPanel.js, src/App.js.
+
+## V604 — Gantt de l'année : épuré, aux couleurs du calendrier
+
+Demandé (maquettes v605 à v609) : « sans la charge, le départ doit être comme la date d'arrivée, enlève le décompte en haut » ; « barres plus épaisses, on ne change pas la police du site » ; « les couleurs qu'on utilise dans le calendrier ».
+
+- `GanttYear.js` : plus de bloc Charge de l'atelier (`monthLoad`, `LoadStrip` retirés) ni de chiffres en tête ; plus de colonne Départ : la date de départ est écrite au-dessus du fil, finissant au losange (à droite du losange si le fil est court ; « jj/mm/aa → » au bout de l'année). Barres de 12 px, lignes de 58 px : production (arrivée → tests) en marine et tests / finition en or, couleurs d'étape du calendrier (`stageSoft`) ; anneau d'arrivée bleu (foncé en clair pour rester visible), rond or des tests, losange vert du départ (plein si partie), cerclés de la couleur de la carte. Plus de couleur par gamme (`gammeInk` retiré) : la gamme est écrite en gris sous le client. Polices du site inchangées.
+- Galerie `gantt-annee` : attentes mises à jour.
+- Fichiers : src/components/GanttYear.js, src/demo/demoPages.js.
