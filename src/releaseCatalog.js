@@ -1908,4 +1908,7 @@ export const RELEASE_CATALOG = [
   { v: "620", t: "Passeport ORC › Configurations : la configuration machine par familles", items: [
     ["Passeport ORC", "Configurations : volute, jacket water, connecteurs, électronique de puissance, Schaffner, flexible, aérotherme, pompe de lub, mitraillettes par familles, saisie sur place et référence par gamme."],
   ] },
+  { v: "621", t: "Passeport ORC : import du tableau de configuration plus juste", items: [
+    ["Passeport ORC", "Import du Tableau configuration machines : « TBC with PM » ignoré, Schaffner « -------- » / « N/A » = Aucun."],
+  ] },
 ];

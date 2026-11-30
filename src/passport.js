@@ -226,6 +226,10 @@ const HEAD = [
 ];
 const headId = h => { const n = norm(h); const hit = HEAD.find(([k]) => n === k || n.startsWith(k)); return hit ? hit[1] : null; };
 const clean = v => { const s = String(v == null ? "" : v).trim(); return /^-{3,}$/.test(s) ? "" : s; };
+// v621 (demandé : « remplis les PJ avec les infos du Google Sheet ») : « TBC with PM », « à confirmer », « ? » ne sont pas des valeurs ;
+// pour le Schaffner, « -------- » et « N/A » veulent dire « Aucun ».
+const NO_VAL = /^(tbc\b|to be confirmed|a confirmer|à confirmer|\?+$)/i;
+const cellOf = (id, v) => { const raw = String(v == null ? "" : v).trim(); if (id === "schaffner" && (/^-{3,}$/.test(raw) || /^n\/?a$/i.test(raw))) return "Aucun"; const c = clean(raw); return NO_VAL.test(c) ? "" : c; };
 // Onglet « Tableau » : une ligne par machine (colonne PJ). Les colonnes « ACTUEL » donnent le réel (fabrication), « TARGET » le prévu ;
 // sans cible, l'actuel sert aussi de prévu.
 export function parseConfigTable(rows) {
@@ -238,7 +242,7 @@ export function parseConfigTable(rows) {
   rows.slice(hi + 1).forEach(r => {
     const pj = clean((r || [])[pjCol]).toUpperCase(); if (!/^PJ\d/.test(pj)) return;
     const cfg = {}, real = {};
-    cols.forEach(c => { if (!c.id) return; const v = clean(r[c.i]); if (!v) return; if (c.id.endsWith("*")) real[c.id.slice(0, -1)] = v; else cfg[c.id] = v; });
+    cols.forEach(c => { if (!c.id) return; const v = cellOf(c.id.replace("*", ""), r[c.i]); if (!v) return; if (c.id.endsWith("*")) real[c.id.slice(0, -1)] = v; else cfg[c.id] = v; });
     Object.keys(real).forEach(k => { if (!cfg[k]) cfg[k] = real[k]; });
     out.machines[pj] = { gamme: clean(r[gCol]), cfg, real };
   });

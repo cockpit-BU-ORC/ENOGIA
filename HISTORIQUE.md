@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V615** : Passeport ORC — **un seul défilement à 150 %** (hauteur mini du livre `BOOK_MIN` 280 px au lieu de 460).
 - **V614** : **synthèse du lundi des chefs de projet** (mail lundi 10 h au propriétaire, `syntheseCdpLundi`, calcul `src/cdpWeekly.js` partagé, photo de la semaine `planning/cdpWeekly.last`, réglage `CdpWeeklyPanel`) ; `PJ_META` dans `src/pjMetaBase.js`.
 - **V613** : Retards — **retard du départ à côté de la durée** quand on déclare un retard (déjà déclaré, reste à expliquer, « Mettre N j » ; `DelaysTab`, `DelayAllocations`) ; Livrables produit : bande de couleur seule.
 - **V612** : Livrables produit — **une couleur par projet** (`CAT_COLORS`, bande et fond de la case Projet).

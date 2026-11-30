@@ -43,7 +43,7 @@ test("v393 : import du Tableau configuration machines (TARGET = prévu, ACTUEL =
     ["", "", "", "", "", "", "", "", "", "", "", "", ""],
   ]);
   expect(table.machines.PJ901).toMatchObject({ gamme: "180LT", cfg: { nbTurb: "2", application: "Maritime", injecteur: "I0350", bouchages: "5/11", choke: "Aucun" }, real: { injecteur: "DF045", bouchages: "5/11" } });
-  expect(table.machines.PJ901.cfg.schaffner).toBeUndefined();
+  expect(table.machines.PJ901.cfg.schaffner).toBe("Aucun"); // v621 : « -------- » = pas de Schaffner
   expect(table.unknown).toContain("Colonne inconnue");
   const ref = parseReference([["", "", "", "", "Intégration"], ["", "", "Volute", "Jacket water", "Intérieur", "Pompe de Lub"], ["", "180LT", "100-V2", "100-V2", "WAGO", "A2V"]]);
   expect(ref["180LT"]).toEqual({ volute: "100-V2", jacket: "100-V2", pompeLub: "A2V" });
@@ -87,4 +87,22 @@ test("v399 : « à traiter » — réel ≠ prévu, achat en retard, à définir
   expect(rowIssue({ el: el("c"), planned: "Oui", achatSt: { apasser: 1, late: 0, pos: [] } })).toMatchObject({ t: "À commander" });
   expect(rowState({ el: el("c"), planned: "Oui", achatSt: { lines: 1, livre: 1, pos: ["PO 1"] } })).toMatchObject({ t: "Livré · PO 1", tone: "ok" });
   expect(rowState({ el: el("r"), planned: "W0400", real: { v: "W0400" } })).toMatchObject({ t: "Conforme" });
+});
+
+test("v621 : import du Google Sheet — TBC ignoré, Schaffner « -------- » / N/A = Aucun, colonnes reconnues", () => {
+  const H = ["", "PJ", "Nom PJ", "S/N ORC", "ORC", "Nb de \n Turbine/Volute", "Application", "Intégration", "Multi-ORC", "ACTUEL : Injecteur", "ACTUEL : Nb bouchages", "ACTUELLE : Roue", "TARGET : Injecteur", "TARGET : Nb bouchages", "TARGET : Roue",
+    "Volute", "Jacket water", "Connecteurs", "Capteurs de Vib", "Marque Elec de Puissance", "Modèle Drive", "Choke", "Schafner", "Optimisé CEM", "Contrôle V2V", "Cooling de Lub", "Type de Flexible de Lub", "Pompe de Lub", "Aérotherme de Cooling", "Capteur TT03",
+    "Mitraillette Fluide", "Mitraillette Eau", "Autres modifications à faire", "Regime de neutre", "Injection/soustirage \ncommuns", "Type de \npresse etoupe"];
+  const r1 = ["", "PJ901-1", "Client A", "2026-001-180", "180LT", "2", "Terrestre", "Intérieur", "Oui", "DC048", "3/12", "Min", "TBC with PM", "TBC with PM", "TBC with PM",
+    "100-V2", "100-V1", "IFM T°C", "Wago", "Inovance", "MD520-4T132(S)", "0,035 mH", "--------", "Non", "On/Off", "Non", "Acier - Rigide", "A2V", "Stefani", "Lent"];
+  const r2 = ["", "PJ902", "Client B", "", "20LT", "1", "Terrestre", "Intérieur", "Non", "", "", "", "", "", "", "20-V1", "20-V1", "WAGO", "Wago", "Emotron", "--------------------", "Aucun", "N/A"];
+  const t = parseConfigTable([H, r1, r2, ["", "SAV1", "x"]]);
+  expect(t.unknown).toEqual([]);
+  expect(Object.keys(t.machines)).toEqual(["PJ901-1", "PJ902"]);
+  const m = t.machines["PJ901-1"];
+  expect(m.gamme).toBe("180LT");
+  expect(m.cfg).toMatchObject({ volute: "100-V2", jacket: "100-V1", connecteurs: "IFM T°C", elecPuissance: "Inovance", schaffner: "Aucun", flexibleLub: "Acier - Rigide", aerotherme: "Stefani", pompeLub: "A2V", injecteur: "DC048", roue: "Min" });
+  expect(m.real).toEqual({ injecteur: "DC048", bouchages: "3/12", roue: "Min" });
+  expect(t.machines.PJ902.cfg.schaffner).toBe("Aucun");
+  expect(t.machines.PJ902.cfg.drive).toBeUndefined();
 });

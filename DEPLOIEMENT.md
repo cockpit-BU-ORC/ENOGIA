@@ -5478,3 +5478,13 @@ Demandé : « dans la configuration des Passport ORC il manque les volutes, la j
 - **Référence** : gamme choisie dans le filtre Gamme → ligne « Référence <gamme> » en tête du tableau, chaque case modifiable (`standards[gamme]`, `saveStandards`, « Annuler ») ; une valeur différente de la référence est marquée « ≠ ».
 - Tests : `src/passportConfigs.test.js`.
 - Fichiers : src/passport.js, src/passportConfigs.js, src/passportConfigs.test.js, src/components/PassportConfigs.js, src/components/MachinePassport.js, maquettes-design/v620-passeport-familles.html.
+
+## V621 — Passeport ORC : import du tableau de configuration plus juste
+
+Demandé : « remplis les PJ avec les infos qu'il y a sur le Google Sheet » (Tableau configuration machines).
+
+- Le site ne peut pas être rempli depuis un script (règle : pas d'écriture en base depuis un script). L'import existant (Passeport ORC › Réglages du passeport › « Importer le tableau de configuration (Excel) », V393) lit les onglets Tableau et Référence et ne remplace jamais une valeur déjà saisie.
+- **Lecture corrigée** (`passport.js`, `cellOf`) : « TBC with PM », « à confirmer », « ? » ne sont plus repris comme valeurs ; pour le Schaffner, « -------- » et « N/A » = « Aucun » (avant : vide).
+- Vérifié sur les en-têtes du Google Sheet actuel : toutes les colonnes sont reconnues ; les lignes SAV… sont ignorées (seuls les PJ).
+- Tests : `src/passport.test.js`.
+- Fichiers : src/passport.js, src/passport.test.js.
