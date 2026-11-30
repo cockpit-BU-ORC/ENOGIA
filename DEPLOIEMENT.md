@@ -5412,3 +5412,11 @@ Demandé : « une synthèse pour les projets d'Emmy et de Clément chaque lundi 
 - Galerie : `cdp-lundi` (le mail avec des données fictives).
 - **À faire par Gabriel** : `firebase deploy --only firestore:rules,functions` (le predeploy recopie `functions/shared`), puis « M'envoyer un test ».
 - Fichiers : src/cdpWeekly.js, src/cdpWeekly.test.js, src/pjMetaBase.js, src/pjMeta.js, src/components/CdpWeeklyPanel.js, src/components/ManagerPanel.js, src/useAppData.js, src/appDocs.js, src/demo/demoExtra.js, scripts/sync-functions.js, functions/index.js, functions/shared/cdpWeekly.mjs, functions/shared/pjMetaBase.mjs, firestore.rules.
+
+## V615 — Passeport ORC : un seul défilement sur les écrans à 150 %
+
+Demandé : « défilement de la barre à droite n'est pas bon quand les gens ont un écran en ×150 sur Windows : Passeport ORC ».
+
+- Cause : le livre du passeport (`.pb-frame`, `PassportBook.js`) descend jusqu'au bas de la fenêtre, mais avec un minimum de 460 px (480 px dans `styles.css`). Sur un écran 1920 × 1080 à 150 % (fenêtre d'environ 610 px de haut, 300 px d'en-tête), le livre dépassait : la page entière défilait (166 px) en plus de la page du livre.
+- Correction : minimum `BOOK_MIN` = 280 px dans le calcul de `PassportBook` et dans `styles.css`. Vérifié dans la galerie (`serie`) : à 1280 × 610, la page ne défile plus, livre de 294 px ; à 1920 × 950, inchangé (634 px, pas de défilement de la page).
+- Fichiers : src/components/PassportBook.js, src/styles.css.

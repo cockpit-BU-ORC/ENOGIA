@@ -27,6 +27,7 @@ import { Src, History } from "./PassportFull";
 import { LaunchBoard } from "./LaunchBoard";
 import { NR, HOLES, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, plugCount, refOf, offRef, setLaunch, launchState,
   piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
+const BOOK_MIN = 280; // v615 : hauteur mini du livre (écran 1080p à 150 % : ~290 px sous l'en-tête)
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
 const has = v => v != null && String(v).trim() !== "";
@@ -356,8 +357,10 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
   // v517 (« les pages doivent prendre toute la largeur et la hauteur, sans défilement ») : le livre va jusqu'au bas de la fenêtre
   const frameRef = useRef(null);
-  useEffect(() => { const fit = () => { const el = frameRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; const h = Math.max(460, window.innerHeight - top - 16); el.style.height = h + "px";
-    const over = document.documentElement.scrollHeight - window.innerHeight; if (over > 0 && h > 460) el.style.height = Math.max(460, h - over) + "px"; }; // ce qui reste sous le livre (marges de la page) est retiré
+  // v615 (demandé : « le défilement de la barre à droite n'est pas bon quand les gens ont un écran en ×150 sous Windows ») : le livre
+  // descend jusqu'au bas de la fenêtre ; minimum 280 px (ex-460), sinon sur un petit écran la page entière défilait en plus de la page du livre
+  useEffect(() => { const fit = () => { const el = frameRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; const h = Math.max(BOOK_MIN, window.innerHeight - top - 16); el.style.height = h + "px";
+    const over = document.documentElement.scrollHeight - window.innerHeight; if (over > 0 && h > BOOK_MIN) el.style.height = Math.max(BOOK_MIN, h - over) + "px"; }; // ce qui reste sous le livre (marges de la page) est retiré
     fit(); const t = setTimeout(fit, 300); window.addEventListener("resize", fit); return () => { clearTimeout(t); window.removeEventListener("resize", fit); }; }, []);
   useEffect(() => { pos.current = 0; setCur(0); paint(); setIns(null); setSheet(null); }, [pj]); // eslint-disable-line react-hooks/exhaustive-deps
   const W = () => (bookRef.current ? bookRef.current.clientWidth : 800);

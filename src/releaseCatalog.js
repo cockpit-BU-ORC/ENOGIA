@@ -1890,4 +1890,7 @@ export const RELEASE_CATALOG = [
   { v: "614", t: "Synthèse du lundi des chefs de projet, par mail à 10 h", items: [
     ["Manager", "Synthèse du lundi des chefs de projet : mail du lundi 10 h (fonction serveur syntheseCdpLundi), réglage et test dans Manager › Personnes et accès."],
   ] },
+  { v: "615", t: "Passeport ORC : un seul défilement sur les écrans à 150 %", items: [
+    ["Passeport ORC", "Hauteur du livre adaptée aux petits écrans (minimum 280 px au lieu de 460) : plus de double défilement à 150 %."],
+  ] },
 ];

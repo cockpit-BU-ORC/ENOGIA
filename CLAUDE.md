@@ -141,12 +141,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V615** : Passeport ORC — **un seul défilement à 150 %** (hauteur mini du livre `BOOK_MIN` 280 px au lieu de 460).
 - **V614** : **synthèse du lundi des chefs de projet** (mail lundi 10 h au propriétaire, `syntheseCdpLundi`, calcul `src/cdpWeekly.js` partagé, photo de la semaine `planning/cdpWeekly.last`, réglage `CdpWeeklyPanel`) ; `PJ_META` dans `src/pjMetaBase.js`.
 - **V613** : Retards — **retard du départ à côté de la durée** quand on déclare un retard (déjà déclaré, reste à expliquer, « Mettre N j » ; `DelaysTab`, `DelayAllocations`) ; Livrables produit : bande de couleur seule.
 - **V612** : Livrables produit — **une couleur par projet** (`CAT_COLORS`, bande et fond de la case Projet).
 - **V611** : Finance — tableau des jalons **une colonne par information** (date, initiale, écart), titres de groupe et filets, ligne survolée surlignée (`CashBoard.js`).
 - **V610** : Finance — Cash par mois : **graphique repliable** (`enogia_ci_mchart`).
-- **V609** : Finance — une action « payé » ne touche plus qu'un jalon (`ensureIds`, modification du seul premier jalon par identifiant) ; Cash par mois : retards en rouge, « dont en retard », ouverture sur le mois en cours.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -1208,7 +1208,7 @@ textarea { field-sizing: content; min-height: 64px; max-height: 60vh; overflow-y
 .pb-combo:focus-visible { outline: 2px solid var(--pp-acc); outline-offset: 2px; }
 .pb-chips { flex: 1; min-width: 0; }
 .pb-chip { border: none; background: var(--pp-card); box-shadow: var(--pp-shadow); }
-.pb-frame { height: max(480px, calc(100dvh - 268px)); overflow: visible; }
+.pb-frame { height: max(280px, calc(100dvh - 268px)); overflow: visible; } /* v615 : mini 280 px (écrans à 150 %) ; la hauteur exacte vient du calcul de PassportBook */
 .pb-page { inset: 2px 2px 6px 2px; border: none; border-radius: 20px; box-shadow: var(--pp-shadow); }
 .pb-pin { padding: 20px 76px 12px; grid-template-columns: minmax(200px, 240px) minmax(0, 1fr); gap: 28px; }
 .pb-aside .pb-h3 { font-size: 28px; }
