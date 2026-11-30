@@ -1899,4 +1899,7 @@ export const RELEASE_CATALOG = [
   { v: "617", t: "Rapports PowerPoint sans message « Réparer »", items: [
     ["Fiches projet", "Rapports PowerPoint (CdP, CoTech) remis au format avant téléchargement : plus de message « Réparer » ; nom de fichier sans accent coupé."],
   ] },
+  { v: "618", t: "SAV / MES : l'onglet Compétences pour toute l'équipe SAV", items: [
+    ["SAV / MES", "Compétences visible pour le rôle SAV / MES (même en Lecture) et réglable dans Accès par page."],
+  ] },
 ];

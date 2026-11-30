@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V612** : Livrables produit — **une couleur par projet** (`CAT_COLORS`, bande et fond de la case Projet).
 - **V611** : Finance — tableau des jalons **une colonne par information** (date, initiale, écart), titres de groupe et filets, ligne survolée surlignée (`CashBoard.js`).
 - **V610** : Finance — Cash par mois : **graphique repliable** (`enogia_ci_mchart`).
 - **V609** : Finance — une action « payé » ne touche plus qu'un jalon (`ensureIds`, modification du seul premier jalon par identifiant) ; Cash par mois : retards en rouge, « dont en retard », ouverture sur le mois en cours.

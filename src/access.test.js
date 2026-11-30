@@ -43,3 +43,13 @@ test("v308 : sous-pages — suivent la page, catalogue réservé aux admins, pag
   const me = myAccess({ on: true, levels: c }, "sav", false);
   expect(me["turbines.prod"]).toBe("n"); expect(me.turbines).toBe("w");
 });
+
+test("v617 : SAV / MES › Compétences pour l'équipe SAV, même en Lecture", () => {
+  const doc = { on: true, levels: { sav: { sav: "r" } } };
+  expect(levelOf(doc, "sav", "sav.competences")).toBe("r");
+  expect(levelOf(null, "sav", "sav.competences")).toBe("a");
+  expect(levelOf(null, "direction", "sav.competences")).toBe("n");
+  expect(levelOf(null, "cdp", "sav.competences")).toBe("n");
+  expect(levelOf({ on: true, levels: { "sav.competences": { direction: "r" } } }, "direction", "sav.competences")).toBe("r");
+  expect(myAccess(doc, "sav", false)["sav.competences"]).toBe("r");
+});

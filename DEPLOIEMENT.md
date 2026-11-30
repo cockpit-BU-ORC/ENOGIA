@@ -5445,3 +5445,14 @@ Demandé : « J'avais le même problème de mon côté avant, fais un check glob
 - Vérifié : copie corrigée du rapport réel ouverte sans message par PowerPoint.
 - Tests : `src/reports/pptxFix.test.js`.
 - Fichiers : src/reports/pptxFix.js, src/reports/pptxFix.test.js, src/components/CdpReport.js, src/reports/cotechPptx.js.
+
+## V618 — SAV / MES : l'onglet Compétences pour toute l'équipe SAV
+
+Demandé : « Quand on est un utilisateur SAV/MES on n'a pas accès à ces compétences dans l'onglet SAV/MES (l'onglet n'existe pas) ».
+
+- **Cause** : l'onglet Compétences n'était montré qu'aux niveaux Modifier / Admin sur SAV / MES ; un compte SAV réglé en Lecture dans Accès par page ne l'avait pas, et l'onglet n'apparaissait pas dans Accès par page.
+- **Accès par page** (`access.js`) : sous-page `sav.competences` ajoutée. Par défaut (`TEAM_SUBS`) : le rôle SAV / MES au niveau de sa page SAV, même en Lecture (il y voit sa fiche), les niveaux Modifier / Admin aussi ; les autres lecteurs (direction, chefs de projet) ne l'ont pas, sauf réglage explicite.
+- **Menu et page** (`App.js`, `savAllowed`) : accès activés → niveau de `sav.competences` ; accès non activés → Modifier / Admin ou rôle SAV / MES.
+- La page reste la même : le responsable (Admin) gère l'équipe, chacun voit sa fiche une fois relié dans Compétences › Référentiel.
+- Tests : `src/access.test.js`.
+- Fichiers : src/access.js, src/access.test.js, src/App.js.

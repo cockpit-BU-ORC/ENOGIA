@@ -92,7 +92,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-30-v617-rapport-powerpoint-repare";
+const APP_BUILD_VERSION = "2026-11-30-v618-sav-competences-equipe";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1078,7 +1078,7 @@ export default function App(){
     import("./components/GanttView");import("./components/CalendarView");import("./components/ManagerPanel");import("./components/RowDetail");import("./components/InboxPage");}catch(e){}};
     id=window.requestIdleCallback?window.requestIdleCallback(run,{timeout:4000}):setTimeout(run,0);},2000);
     return()=>{clearTimeout(t);if(window.cancelIdleCallback&&id)window.cancelIdleCallback(id);};},[loggedIn,canProdTurb,canSeeTests,canSav]);
-  const savAllowed=["tickets","inters","planning","dispo","parc","kpi","competences"].filter(s=>(s==="competences"?(savLvl==="w"||savLvl==="a"):subOk("sav."+s))&&(s!=="dispo"||savLvl==="w"||savLvl==="a"));
+  const savAllowed=["tickets","inters","planning","dispo","parc","kpi","competences"].filter(s=>(s==="competences"?(accMe?subOk("sav.competences"):(savEdit||myProfRole==="sav")):subOk("sav."+s))&&(s!=="dispo"||savLvl==="w"||savLvl==="a"));
   // v405 : compétences SAV — équipe SAV (sa propre fiche) ; le responsable (Admin sur SAV) et le propriétaire gèrent toute l'équipe
   const skillPeople=useMemo(()=>Object.values((profiles&&profiles.byEmail)||{}).filter(p=>p&&!p.removed&&p.email).map(p=>({email:p.email,name:p.name||""})),[profiles]);
   const savTeam=useMemo(()=>Object.values((profiles&&profiles.byEmail)||{}).filter(p=>p&&!p.removed&&p.role==="sav").map(p=>p.name||String(p.email||"").split("@")[0]).filter(Boolean).sort(),[profiles]);

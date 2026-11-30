@@ -26,7 +26,7 @@ export const ACCESS_PAGES = [
     subs: [["prod", "Production"], ["orc", "Besoins Prod et SAV"]] },
   { id: "achats", g: "Opérations", l: "Achats / Appro", d: "projets, PO, fournisseurs", adm: "réglages, synchronisation Odoo" },
   { id: "sav", g: "Opérations", l: "SAV / MES", d: "tickets, interventions, planning des équipes, parc ; en lecture : demander une intervention", adm: "techniciens de l'équipe, suppressions",
-    subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"]] },
+    subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"], ["competences", "Compétences"]] }, // v617 : Compétences réglable
   { id: "projets", g: "Pilotage", l: "Projets", d: "fiches projet, point hebdo, machines", adm: "gérer les états, machines ORC",
     subs: [["fiche", "Fiches projet"], ["livrables", "Livrables produit"], ["serie", "Passeport ORC"]] }, // v527 : plus de Point hebdo ; v529 : livrables produit
   // v616 (demandé : « on ne voit pas le CoTech dans accès par page ») : la page CoTech ; proposer et valider des sujets se règlent
@@ -41,6 +41,9 @@ export const ACCESS_IDS = ACCESS_PAGES.flatMap(p => [p.id, ...(p.subs || []).map
 const pageOf = id => ACCESS_PAGES.find(p => p.id === String(id).split(".")[0]);
 // Sous-pages réservées par défaut aux admins de la page (comme avant : catalogue et checklists des tests)
 const ADMIN_SUBS = ["tests.catalog", "tests.checklists"];
+// v617 (demandé : « un utilisateur SAV/MES n’a pas l’onglet Compétences ») : sous-pages de l’équipe — par défaut, le rôle de l’équipe
+// (même en Lecture, il y voit sa propre fiche) et les niveaux Modifier / Admin ; les autres lecteurs (direction, chefs de projet) non.
+const TEAM_SUBS = { "sav.competences": "sav" };
 
 // Rôles : ceux de l'accueil (Personnes et rôles, avec Achats et SAV / MES).
 export const DEFAULT_ROLES = HOME_ROLES.map(r => [r[0], r[1]]);
@@ -77,7 +80,7 @@ export function levelOf(doc, role, id) {
   let v;
   if (String(id).includes(".")) {
     if (own) v = own;
-    else { const pl = levelOf(doc, r, p.id); v = ADMIN_SUBS.includes(id) ? (pl === "a" ? "a" : "n") : pl; }
+    else { const pl = levelOf(doc, r, p.id); v = ADMIN_SUBS.includes(id) ? (pl === "a" ? "a" : "n") : TEAM_SUBS[id] ? (r === TEAM_SUBS[id] || pl === "w" || pl === "a" ? pl : "n") : pl; }
   } else {
     const base = DEFAULT_LEVELS[id] || {};
     v = own || valid(base[r]) || "n";
