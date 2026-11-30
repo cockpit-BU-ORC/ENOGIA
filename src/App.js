@@ -92,7 +92,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-11-30-v615-passeport-ecran-150";
+const APP_BUILD_VERSION = "2026-11-30-v616-fiches-rapport-livrables";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1095,7 +1095,8 @@ export default function App(){
   const openRai=(pj,room)=>{if(pj)setRaiPj({pj,room});}; // v518 : page ouverte en pop-up depuis le Passport
   const openSav=(sub,pj)=>{setSavSub(sub||"tickets");setSavFocus(pj||null);setCalSel(null);setView("sav");};
   // v542 : CoTech — mes actions qui clochent (en retard, sans date, pas à jour depuis 10 j ; toutes les ouvertes 3 jours avant la séance), sujets à valider
-  const [cotechDoc]=useCotech(!!currentUser);
+  const cotechOk=accMe?accAt("cotech","r"):true, cotechRO=accMe?!isOwner&&!accAt("cotech","w"):false; // v616 : CoTech dans Accès par page
+  const [cotechDoc]=useCotech(!!currentUser&&cotechOk);
   // v557 : retours sur les pages (ampoule) ; le propriétaire lit la liste (cloche, Manager › Réglages › Retours)
   const [retoursDoc,saveRetour]=useRetours(!!currentUser&&isOwner);
   const retoursOpen=useMemo(()=>Object.values((retoursDoc&&retoursDoc.items)||{}).filter(r=>r&&r.id&&!r.done).sort((a,b)=>String(b.at).localeCompare(String(a.at))),[retoursDoc]);
@@ -1156,7 +1157,7 @@ export default function App(){
       // v472 : « Passeport ORC » (ex-Machines ORC, sous-page de Projets) : entrée à part de la rubrique Gestion ; mêmes droits (sous-page « serie »)
       ...(projOk&&!mgrHidden.includes("serie")?[{id:"passport",l:"Passeport ORC",icon:"passport",on:mgrOn(["serie","orc"]),go:goMgr("serie")}]:[]),
       ...(canCash?[{id:"cashin",l:"Finance",icon:"euro",on:view==="cashin",go:()=>{setCashSub("table");setView("cashin");}}]:[]),
-      {id:"cotech",l:"CoTech"+(cotechN?" · "+cotechN:""),icon:"wrench",on:view==="cotech",go:()=>setView("cotech")}, // v542 : CoTech (nombre = mes actions à mettre à jour + sujets à valider)
+      ...(cotechOk?[{id:"cotech",l:"CoTech"+(cotechN?" · "+cotechN:""),icon:"wrench",on:view==="cotech",go:()=>setView("cotech")}]:[]), // v542 ; v616 : selon Accès par page : CoTech (nombre = mes actions à mettre à jour + sujets à valider)
       ...(pilOk?[{id:"pilotage",l:"KPI",icon:"navPilotage",on:mgrOn(["derives","retards","retardsKpi"]),go:goMgr((isOwner||accMe)&&!mgrHidden.includes("derives")?"derives":"retards"),
         subs:[...(isOwner||accMe?[["derives","KPI"]]:[]),["retards","Retards"]].filter(([id])=>!mgrHidden.includes(id)).map(([id,l])=>({id,l,on:mgrOn(id==="retards"?["retards","retardsKpi"]:[id]),go:goMgr(id)}))}]:[])]},
     {g:"Administration",items:[
@@ -1318,7 +1319,7 @@ export default function App(){
             {view==="changes"&&<ChangesView entries={changeLog} onOpenPj={jumpToPj}/>}
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
             {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={canProdAt} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix} ui={ORC_UI} meMail={(currentUser&&currentUser.email)||""}/></PageGuard>{isOwner&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
-            {view==="cotech"&&currentUser&&<CotechPage me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
+            {view==="cotech"&&currentUser&&cotechOk&&<CotechPage readOnly={cotechRO} me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}
               onRai={(pj,aid,patch)=>machinesApi&&machinesApi.saveRai(pj,setRaiAction(((machinesDoc&&machinesDoc.rai)||{})[pj],aid,patch))} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}}
               openRai={openRai}/>}

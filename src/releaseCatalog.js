@@ -1893,4 +1893,7 @@ export const RELEASE_CATALOG = [
   { v: "615", t: "Passeport ORC : un seul défilement sur les écrans à 150 %", items: [
     ["Passeport ORC", "Hauteur du livre adaptée aux petits écrans (minimum 280 px au lieu de 460) : plus de double défilement à 150 %."],
   ] },
+  { v: "616", t: "Fiches projet, rapport, livrables produit et accès CoTech", items: [
+    ["Fiches projet", "Brouillon du point de la semaine, voyants séparés par machine ; rapport : commentaires des voyants entiers, livrables produit, contact du chef de projet ; Livrables : recherche du projet ; CoTech dans Accès par page."],
+  ] },
 ];

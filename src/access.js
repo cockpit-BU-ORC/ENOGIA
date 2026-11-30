@@ -29,6 +29,9 @@ export const ACCESS_PAGES = [
     subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"]] },
   { id: "projets", g: "Pilotage", l: "Projets", d: "fiches projet, point hebdo, machines", adm: "gérer les états, machines ORC",
     subs: [["fiche", "Fiches projet"], ["livrables", "Livrables produit"], ["serie", "Passeport ORC"]] }, // v527 : plus de Point hebdo ; v529 : livrables produit
+  // v616 (demandé : « on ne voit pas le CoTech dans accès par page ») : la page CoTech ; proposer et valider des sujets se règlent
+  // aussi par personne (Personnes et accès : membre / valideur CoTech). Lecture = consulter sans proposer ni valider.
+  { id: "cotech", g: "Pilotage", l: "CoTech", d: "séances, sujets et actions de la réunion technique", adm: "les valideurs se choisissent par personne (Personnes et accès)" },
   { id: "finance", g: "Pilotage", l: "Finance", d: "Cash in, montants", adm: "" },
   { id: "pilotage", g: "Pilotage", l: "KPI", d: "Indicateurs, retards déclarés", adm: "", subs: [["kpi", "KPI"], ["retards", "Retards"]] },
   { id: "comments", g: "Opérations", l: "Commentaires", d: "fils par PJ", adm: "supprimer un commentaire" },
@@ -55,6 +58,7 @@ export const DEFAULT_LEVELS = {
   projets: D({ direction: "a", cdp: "r" }),
   finance: D({ direction: "w", daf: "w" }), // v370 : le DAF saisit les encaissements (Cash in › Encaissements)
   pilotage: D({ direction: "r" }),
+  cotech: D({}, "w"), // v616 : ouverte à tous comme avant
   comments: D({}, "w"),
   calprod: D({ direction: "w", atelier: "r" }),
 };

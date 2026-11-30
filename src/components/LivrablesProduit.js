@@ -58,10 +58,13 @@ function PjCell({ l, rows }) {
 // v531 : on choisit le projet (PJ482 = toutes ses machines) ; « Uniquement pour une machine » permet de viser PJ482-2 seul.
 // Toujours pour le pôle Produit : plus de champ « pour qui ».
 function AskDialog({ rows, me, onSave, onClose }) {
-  const [base, setBase] = useState(""), [one, setOne] = useState(false), [mach, setMach] = useState(""), [nom, setNom] = useState(""), [deadline, setDeadline] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [later, setLater] = useState(false), [dem, setDem] = useState(todayIso());
+  const [base, setBase] = useState(""), [q, setQ] = useState(""), [one, setOne] = useState(false), [mach, setMach] = useState(""), [nom, setNom] = useState(""), [deadline, setDeadline] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [later, setLater] = useState(false), [dem, setDem] = useState(todayIso());
   useUnsavedGuard(!!(nom.trim() || note.trim()));
   const groups = useMemo(() => { const m = new Map(); rows.filter(r => r.etat !== "SHIPPED").forEach(r => { const b = pjBase(r.pj); if (!m.has(b)) m.set(b, []); m.get(b).push(r.pj); }); return m; }, [rows]);
   const opts = sortOpts([...groups.keys()].map(b => { const n = groups.get(b).length; return b + " · " + pjNameOf(rows, b) + (n > 1 ? " · " + n + " machines" : ""); })).map(l => [l.split(" · ")[0], l]);
+  // v616 (demandé : « rechercher en tapant directement au lieu d'avoir que un menu déroulant ») : on tape le n° de PJ ou le nom du projet,
+  // les suggestions se filtrent ; le projet est retenu dès que le texte correspond à une suggestion ou à un n° de PJ
+  const pickQ = t => { setQ(t); const v = String(t || "").trim().toLowerCase(), hit = opts.find(([b, l]) => l.toLowerCase() === v || b.toLowerCase() === v); setMach(""); setBase(hit ? hit[0] : ""); };
   const machines = base ? sortOpts(groups.get(base) || []) : [], multi = machines.length > 1 || (machines.length === 1 && machines[0] !== base);
   const pj = one && multi ? mach : multi ? base : machines[0] || base;
   const miss = [!base && "le projet", one && multi && !mach && "la machine", !nom.trim() && "le livrable", !later && !dem && "la date de demande", !later && !deadline && "la deadline"].filter(Boolean);
@@ -71,7 +74,9 @@ function AskDialog({ rows, me, onSave, onClose }) {
   return <Veil onClose={onClose} label="Demander un livrable au Produit">
     <div style={{ padding: "16px 20px 6px", display: "flex", alignItems: "flex-start", gap: 10 }}><b style={{ flex: 1, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600 }}>Demander un livrable au Produit</b><button type="button" style={btn("sec", "sm")} onClick={onClose}>Fermer</button></div>
     <div style={{ padding: "8px 20px 14px", display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 12, overflow: "auto" }}>
-      <label style={{ ...lab(), gridColumn: "1 / -1" }}>Projet<select autoFocus={AF} value={base} onChange={e => { setBase(e.target.value); setMach(""); }} style={inp()}><option value="">Choisir un projet</option>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      <label style={{ ...lab(), gridColumn: "1 / -1" }}>Projet<input autoFocus={AF} list="liv-projets" value={q} onChange={e => pickQ(e.target.value)} placeholder="Tapez le n° de PJ ou le nom du projet" autoComplete="off" spellCheck={false} style={inp()} />
+        <datalist id="liv-projets">{opts.map(([v, l]) => <option key={v} value={l} />)}</datalist>
+        {q.trim() && !base && <span style={{ fontWeight: 500, color: T.ink500 }}>{(() => { const v = q.trim().toLowerCase(), n = opts.filter(([, l]) => l.toLowerCase().includes(v)).length; return n ? n + " projet" + (n > 1 ? "s" : "") + " : choisissez dans la liste" : "Aucun projet en cours ne correspond"; })()}</span>}
         {base && multi && <span style={{ fontWeight: 500, color: T.ink500 }}>{one ? "La demande ne vaut que pour la machine choisie" : "La demande vaut pour toutes les machines : " + machines.join(", ")}</span>}</label>
       {base && multi && <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 500, cursor: "pointer", minHeight: 28 }}><input type="checkbox" checked={one} onChange={e => setOne(e.target.checked)} style={{ width: 16, height: 16 }} />Uniquement pour une machine</label>

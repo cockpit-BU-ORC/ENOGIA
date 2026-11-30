@@ -8,7 +8,7 @@
 // Données (fiche projet) : weeks { "AAAA-SS": { at, by, gen, feux, why, feuxScope, decision, prod, comps, cash, dates, same } } (26 semaines),
 //   notes.gen, feux + notes[axe] + feuxScope, actions [{ id, text, due, done, doneAt, createdAt, scope }], mitigations [{ id, risk, measure,
 //   level, scope, done, doneAt, createdAt }], decision { t, due }, pointAt, pointBy, pointPrev (compatibilité V523), pointSolo.
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { T, btn, glassPanel, stageSoft, inkOn } from "../theme";
 import { ETAT_META } from "../pjMeta";
@@ -343,15 +343,24 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
   const f0 = { ...feuxOf(meta) };
   const w0 = Object.fromEntries(FEUX.map(([k]) => [k, notes[k] || (base && base.why ? base.why[k] : pw[k]) || ""]));
   const s0 = (base && base.feuxScope) || meta.feuxScope || {};
-  const [gen, setGen] = useState(g0 || ""), [feux, setFeux] = useState(f0), [why, setWhy] = useState(w0), [fsc, setFsc] = useState(s0);
+  // v616 (demandé : « garder les commentaires et la sélection des voyants dans les fiches projets même si on ne les valide pas ») :
+  // brouillon de la semaine (meta.weekDraft, chaque machine du point) enregistré au fil de la saisie, repris à la réouverture, effacé à la validation
+  const dr0 = meta.weekDraft && meta.weekDraft.week === cur ? meta.weekDraft : null;
+  const [gen, setGen] = useState(dr0 && dr0.gen != null ? dr0.gen : g0 || ""), [feux, setFeux] = useState(dr0 && dr0.feux ? { ...f0, ...dr0.feux } : f0), [why, setWhy] = useState(dr0 && dr0.why ? { ...w0, ...dr0.why } : w0), [fsc, setFsc] = useState(dr0 && dr0.fsc ? dr0.fsc : s0);
   const [a0] = useState(() => merged("actions")), [m0] = useState(() => merged("mitigations"));
   const [acts, setActs] = useState(a0), [mits, setMits] = useState(m0);
   const [nt, setNt] = useState(""), [ndue, setNdue] = useState(""), [nsc, setNsc] = useState("");
   const [nr, setNr] = useState(""), [nm, setNm] = useState(""), [nlv, setNlv] = useState("mid"), [nrs, setNrs] = useState("");
-  const [dec, setDec] = useState((meta.decision && meta.decision.t) || ""), [decDue, setDecDue] = useState((meta.decision && meta.decision.due) || "");
+  const [dec, setDec] = useState(dr0 && dr0.dec != null ? dr0.dec : (meta.decision && meta.decision.t) || ""), [decDue, setDecDue] = useState(dr0 && dr0.decDue != null ? dr0.decDue : (meta.decision && meta.decision.due) || "");
   const [busy, setBusy] = useState(false);
+  const draftKey = JSON.stringify([gen, feux, why, fsc, dec, decDue]), draftSaved = useRef(draftKey), [draftAt, setDraftAt] = useState(dr0 ? dr0.at : null);
+  useEffect(() => { if (draftKey === draftSaved.current) return undefined;
+    const t = setTimeout(async () => { const at = new Date().toISOString(), d = { week: cur, at, by: (who || "").trim() || meta.pointBy || "", gen, feux, why, fsc, dec, decDue }, patches = {};
+      V.per.forEach(({ r: x }) => { patches[x.pj] = { weekDraft: d }; });
+      if ((await onSaveMulti(patches)) !== false) { draftSaved.current = draftKey; setDraftAt(at); } }, 900);
+    return () => clearTimeout(t); }, [draftKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = gen !== (g0 || "") || JSON.stringify(feux) !== JSON.stringify(f0) || JSON.stringify(why) !== JSON.stringify(w0) || JSON.stringify(acts) !== JSON.stringify(a0) || JSON.stringify(mits) !== JSON.stringify(m0) || dec !== ((meta.decision && meta.decision.t) || "");
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty && draftKey !== draftSaved.current); // v616 : le brouillon est enregistré au fil de la saisie
   const moved = k => (feux[k] || null) !== (f0[k] || null);
   const needWhy = k => feux[k] === "red" && !String(why[k] || "").trim();
   const missing = FEUX.filter(([k]) => needWhy(k)).map(([, l]) => l);
@@ -365,10 +374,13 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
     const d = same ? (meta.decision || null) : dec.trim() ? { t: dec.trim(), due: decDue || null } : null;
     const patches = {};
     V.per.forEach(({ m: mt, F, r: x }) => {
-      const Wx = weeksOf(mt), snapW = { at: t0, by, gen: g, feux: f, why: wy, feuxScope: fsc, decision: d, ...F.auto, ...(same ? { same: true } : {}) };
+      // v616 (demandé : « bien séparer les machines dans les voyants », ex. PJ424) : un voyant qui vise une machine ne s'écrit que sur elle
+      const own = feuxOf(mt), ownWhy = mt.notes || {}, mine = k => !fsc[k] || fsc[k] === x.pj;
+      const fx = Object.fromEntries(FEUX.map(([k]) => [k, mine(k) ? f[k] : own[k]]).filter(([, v]) => v != null)), wx = Object.fromEntries(FEUX.map(([k]) => [k, mine(k) ? wy[k] || "" : ownWhy[k] || ""]));
+      const Wx = weeksOf(mt), snapW = { at: t0, by, gen: g, feux: fx, why: wx, feuxScope: fsc, decision: d, ...F.auto, ...(same ? { same: true } : {}) };
       const all = { ...Wx, [cur]: snapW }, ks = Object.keys(all).sort().slice(-KEEP);
-      patches[x.pj] = { weeks: Object.fromEntries(ks.map(k => [k, all[k]])), notes: { ...(mt.notes || {}), gen: g, ...Object.fromEntries(FEUX.map(([k]) => [k, wy[k] || ""])) }, notesAt: new Date().toISOString(),
-        feux: f, feuxScope: fsc, feuxAt: t0, ...(same ? {} : { actions: acts, mitigations: mits, semAt: t0, mitAt: t0 }), decision: d, pointAt: t0, pointBy: by,
+      patches[x.pj] = { weeks: Object.fromEntries(ks.map(k => [k, all[k]])), notes: { ...(mt.notes || {}), gen: g, ...wx }, notesAt: new Date().toISOString(), weekDraft: null,
+        feux: fx, feuxScope: fsc, feuxAt: t0, ...(same ? {} : { actions: acts, mitigations: mits, semAt: t0, mitAt: t0 }), decision: d, pointAt: t0, pointBy: by,
         ...(mt.pointAt && weekKey(mt.pointAt) !== cur ? { pointPrev: { gen: (mt.notes || {}).gen || "", feux: feuxOf(mt), at: mt.pointAt } } : {}) };
     });
     setBusy(true); const ok = await onSaveMulti(patches); setBusy(false); if (ok === false) return;
@@ -385,7 +397,7 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
     style={{ position: "fixed", inset: 0, zIndex: 1200, background: "rgba(8,12,28,.32)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
     <div role="dialog" aria-modal="true" aria-label={"Semaine " + Number(cur.slice(5)) + " · " + (rows.length > 1 ? proj.base : r.pj)} style={{ ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(1320px, 100%)", height: "calc(100dvh - 24px)", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: T.font, color: T.ink900, fontSize: 13 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "16px 20px 10px" }}><span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 21, fontWeight: 600 }}>Semaine {Number(cur.slice(5))} · {rows.length > 1 ? proj.base + " (" + rows.length + " machines)" : r.pj}</b>
-        <span style={{ color: T.ink500, fontSize: 12.5 }}>{base ? "déjà enregistrée le " + fd(base.at) + " · modifiable" : prev ? "pré-remplie avec la " + pv + " : changez seulement ce qui a bougé" : "première semaine enregistrée"}</span></span>
+        <span style={{ color: T.ink500, fontSize: 12.5 }}>{base ? "déjà enregistrée le " + fd(base.at) + " · modifiable" : prev ? "pré-remplie avec la " + pv + " : changez seulement ce qui a bougé" : "première semaine enregistrée"}{draftAt ? " · brouillon gardé (pas encore validé)" : ""}</span></span>
         <button type="button" onClick={onClose} style={btn("sec", "sm")}>Fermer</button></div>
       <div className="enogia-wk-grid" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "2px 20px 14px", display: "grid", gridTemplateColumns: "minmax(300px,380px) minmax(0,1fr)", gap: 16, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0, background: T.surface, borderRadius: 16, padding: 12, position: "sticky", top: 0 }}>
@@ -458,5 +470,9 @@ export function weekReport(achatsDoc, proj, r, meta, kpi, livrables) {
     risks: open("mitigations").map(m => { const pp = mitParts(m); return { risk: pp.risk, measure: pp.measure, level: m.level || "mid", scope: m.scope || "" }; }),
     changes: V.ch.slice(0, 5).map(c => ({ src: c[0], t: c[1], v: c[2], bad: c[3] === "bad" })),
     ini: nIni ? { arrivee: nIni.arrivee || null, depart: nIni.depart || null } : null, mad: V.mad, rows: V.per.map(p => ({ pj: p.r.pj, arrivee: p.r.arrivee || null, tests: p.r.tests || null, depart: p.r.depart || null })),
-    pays: V.pays.map(p => ({ d: p.doneAt || p.encPrevue || p.factPrevue || null, pct: p.pct, done: !!p.done })) };
+    pays: V.pays.map(p => ({ d: p.doneAt || p.encPrevue || p.factPrevue || null, pct: p.pct, done: !!p.done })),
+    // v616 : voyants et commentaires de chaque machine (point commun : un voyant peut ne viser qu'une machine) ; livrables produit du projet
+    perFeux: multi ? V.per.map(p => ({ pj: p.r.pj, feux: feuxOf(p.m), notes: p.m.notes || {} })) : null,
+    liv: V.liv.map(l => ({ nom: l.nom || "", livre: !!l.livre, livreAt: l.livreAt || null, deadline: l.deadline || null, annonce: annonceOf(l) || null }))
+      .sort((a, b) => (a.livre ? 1 : 0) - (b.livre ? 1 : 0) || String(a.deadline || "9").localeCompare(String(b.deadline || "9"))) };
 }

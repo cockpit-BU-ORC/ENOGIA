@@ -114,7 +114,7 @@ function SlidePreview({ i }) {
     <div style={{ padding: "0 12px 8px" }}><div style={{ height: 3, borderRadius: 2, background: "#E3E6EB" }} /><span style={{ display: "block", marginTop: 3, fontSize: 6.5, color: RP.mute }}>{k.machines.map(m => m.pj + " départ " + dS(m.depart)).join(" · ")}</span></div>
   </div>;
 }
-export function CdpDialog({ data, initialData, delays, comments, progress, changeLog, initialChef, certifs, livrables, onClose }) {
+export function CdpDialog({ data, initialData, delays, comments, progress, changeLog, initialChef, certifs, livrables, profiles, onClose }) {
   const pctx = useContext(PjDialogCtx) || {};
   const last = (changeLog && changeLog[0]) || null;
   const initialByPj = useMemo(() => { const m = {}; (initialData || []).forEach(x => { m[x.pj] = x; }); return m; }, [initialData]);
@@ -166,7 +166,11 @@ export function CdpDialog({ data, initialData, delays, comments, progress, chang
       const P = await loadPptx();
       const dateLabel = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
       const assets = await loadReportAssets();
-      const pptx = buildCdpDeck(P, { groups, dateLabel, lastChange, assets, title: "Revue de projets" + (chef === "__all" ? "" : " — " + chef) });
+      // v616 : dernière diapositive = le chef de projet du rapport (nom, adresse de sa fiche Personnes et rôles) ; « Tous » : le propriétaire
+      const fold = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+      const prof = chef === "__all" ? null : Object.values((profiles && profiles.byEmail) || {}).find(p => p && !p.removed && fold(p.name) === fold(chef));
+      const contact = chef === "__all" || chef === NONE ? null : { name: chef, title: "Chef de projet", email: prof && prof.email ? prof.email : "" };
+      const pptx = buildCdpDeck(P, { groups, dateLabel, lastChange, assets, contact, title: "Revue de projets" + (chef === "__all" ? "" : " — " + chef) });
       const slug = (chef === "__all" ? "Tous" : chef).normalize("NFD").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "");
       await pptx.writeFile({ fileName: "ENOGIA_Revue_projets_" + slug + "_" + new Date().toISOString().slice(0, 10) + ".pptx" });
     } catch (e) { console.error(e); setErr(e.message || "Échec de la génération"); }

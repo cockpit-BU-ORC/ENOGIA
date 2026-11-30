@@ -76,13 +76,17 @@ function dividerSlide(pptx, chef, n) {
 }
 
 // Dernière diapositive : coordonnées (gabarit « contact »)
-function contactSlide(pptx) {
+// v616 (demandé : « la dernière slide du rapport doit être liée à la personne ») : contact = le chef de projet du rapport (nom, fonction,
+// adresse de sa fiche dans Personnes et rôles) ; sans personne (rapport « Tous »), le propriétaire comme avant
+const OWNER_CONTACT = { name: "Gabriel VINCENT", title: "Head of Operations & Projects", email: "gabriel.vincent@enogia.com", phone: "+33 7 67 84 14 90" };
+function contactSlide(pptx, who) {
+  const c = who && who.name ? who : OWNER_CONTACT;
   const s = pptx.addSlide(); coverBg(s);
   img(s, "logo", { x: 5.33, y: 1.9, w: 2.67, h: 0.92 });
   const L = (t, y, o = {}) => s.addText(t, { x: 3.33, y, w: 6.67, h: 0.36, align: "center", fontFace: FONT, fontSize: 15, color: C.white, margin: 0, valign: "middle", ...o });
-  L("Gabriel VINCENT / Head of Operations & Projects", 3.2, { bold: true });
-  L("gabriel.vincent@enogia.com", 3.58, { italic: true });
-  L("+33 7 67 84 14 90", 3.94);
+  L(c.name + (c.title ? " / " + c.title : ""), 3.2, { bold: true });
+  if (c.email) L(c.email, 3.58, { italic: true });
+  if (c.phone) L(c.phone, 3.94);
   L("43, avenue de Boisbaudran, 13015 Marseille, France", 4.6);
   L("+33(0)4 84 25 60 17 - info@enogia.com", 4.96);
   L("www.enogia.com", 5.32, { color: C.brass });
@@ -580,16 +584,31 @@ function weekSlide(pptx, i, ctx) {
   if (worst) { s.addText("État global", { x: W - MX - 3, y: 0.34, w: 3, h: 0.22, align: "right", fontFace: F2, fontSize: 10, color: "B9C3D6", margin: 0 });
     s.addText(VERDICT[worst], { x: W - MX - 3.6, y: 0.56, w: 3.6, h: 0.5, align: "right", fontFace: F2B, fontSize: 24, color: worst === "red" ? "FF8A8A" : worst === "yellow" ? P2.gold : "7FD6A8", margin: 0, valign: "middle" }); }
   // colonnes
-  const top = 1.55, X0 = MX, VW = 2.55, RWc = 2.55, CX = X0 + VW + 0.3, CW = W - MX - RWc - 0.3 - CX, RX = W - MX - RWc, bottom = H - 1.25;
+  const top = 1.55, X0 = MX, VW = 3.2, RWc = 2.55, CX = X0 + VW + 0.3, CW = W - MX - RWc - 0.3 - CX, RX = W - MX - RWc, bottom = H - 1.25;
   const lab = (t, x, y, w) => s.addText(t, { x, y, w, h: 0.22, fontFace: F2, fontSize: 9.5, color: P2.mute, margin: 0 });
   // voyants
   lab("Voyants", X0, top, VW); if (k.prevWeek) s.addText("depuis S" + k.prevWeek, { x: X0, y: top, w: VW, h: 0.22, align: "right", fontFace: F2, fontSize: 9, color: P2.mute, margin: 0 });
-  WK_FEUX.forEach(([key, l], n) => { const v = k.feux[key], [bg, ink] = LV_TINT[v] || ["EEF1F5", P2.mute], y = top + 0.3 + n * 0.72, why = (k.notes[key] || "").trim(), pv = k.prevFeux[key];
-    s.addShape("roundRect", { x: X0, y, w: VW, h: 0.62, fill: { color: bg }, line: { color: bg, width: 0 }, rectRadius: 0.08 });
-    s.addText(l, { x: X0 + 0.14, y: y + 0.06, w: 1.4, h: 0.26, fontFace: F2B, fontSize: 11, color: P2.ink, margin: 0, valign: "middle" });
-    s.addText(v ? LV_TXT[v] : "non renseigné", { x: X0 + 1.3, y: y + 0.06, w: VW - 1.44, h: 0.26, align: "right", fontFace: F2B, fontSize: 10, color: ink, margin: 0, valign: "middle" });
-    const sub = k.prevWeek && (v || null) !== (pv || null) ? (pv ? LV_TXT[pv] : "—") + " → " + (v ? LV_TXT[v] : "—") + (why ? " · " + why : "") : why;
-    if (sub) s.addText(clip(sub, 52), { x: X0 + 0.14, y: y + 0.32, w: VW - 0.28, h: 0.24, fontFace: F2, fontSize: 8, color: P2.ink2, margin: 0, valign: "top", fit: "shrink" }); });
+  // v616 (demandé : « la zone de commentaires sur les voyants n'est pas assez grande, prendre en compte tous les commentaires ») : colonne
+  // plus large, commentaire entier (plus de coupe à 52 caractères), hauteur de chaque voyant selon son texte ; point commun à plusieurs
+  // machines : le voyant affiché est le pire, et le commentaire de chaque machine est repris quand elles diffèrent
+  const W8 = { red: 3, yellow: 2, green: 1 }, worstV = L => L.filter(Boolean).sort((a, b) => (W8[b] || 0) - (W8[a] || 0))[0] || null;
+  const vt = WK_FEUX.map(([key]) => { const per = k.perFeux && k.perFeux.length > 1 ? k.perFeux : null, pv = k.prevFeux[key];
+    if (per) { const vals = per.map(x => x.feux[key] || null), whys = per.map(x => ((x.notes || {})[key] || "").trim()), v = worstV(vals);
+      const same = vals.every(x => x === vals[0]) && whys.every(x => x === whys[0]);
+      if (!same) return { v, sub: per.map((x, j) => String(x.pj).replace(/^[^-]*/, "") || x.pj).map((pj, j) => pj + " " + (vals[j] ? LV_TXT[vals[j]] : "—") + (whys[j] ? " · " + whys[j] : "")).join("\n") }; }
+    const v = k.feux[key], why = (k.notes[key] || "").trim();
+    return { v, sub: k.prevWeek && (v || null) !== (pv || null) ? (pv ? LV_TXT[pv] : "—") + " → " + (v ? LV_TXT[v] : "—") + (why ? " · " + why : "") : why }; });
+  const tw = VW - 0.28, vAvail = bottom - (top + 0.3) - 0.08 * (WK_FEUX.length - 1), need = (t, f) => 0.36 + (t ? estLines(t, tw, f) * LHT(f) + 0.06 : 0);
+  let vf = 9, needs = vt.map(x => need(x.sub, vf));
+  for (const f of [9, 8, 7]) { vf = f; needs = vt.map(x => need(x.sub, f)); if (needs.reduce((a, b) => a + b, 0) <= vAvail) break; }
+  const vScale = Math.min(1, vAvail / needs.reduce((a, b) => a + b, 0)); let vy = top + 0.3;
+  WK_FEUX.forEach(([key, l], n) => { const { v, sub } = vt[n], [bg, ink] = LV_TINT[v] || ["EEF1F5", P2.mute], y = vy, h = Math.max(0.46, needs[n] * vScale);
+    s.addShape("roundRect", { x: X0, y, w: VW, h, fill: { color: bg }, line: { color: bg, width: 0 }, rectRadius: 0.08 });
+    s.addText(l, { x: X0 + 0.14, y: y + 0.06, w: 1.6, h: 0.26, fontFace: F2B, fontSize: 11, color: P2.ink, margin: 0, valign: "middle" });
+    s.addText(v ? LV_TXT[v] : "non renseigné", { x: X0 + 1.5, y: y + 0.06, w: VW - 1.64, h: 0.26, align: "right", fontFace: F2B, fontSize: 10, color: ink, margin: 0, valign: "middle" });
+    if (sub) { const room = h - 0.38, cap = Math.max(1, Math.floor(room / LHT(vf))), t = vScale < 1 ? fitNote(sub, tw, vf, cap).text : sub;
+      s.addText(t, { x: X0 + 0.14, y: y + 0.33, w: tw, h: Math.max(0.12, room), fontFace: F2, fontSize: vf, color: P2.ink2, margin: 0, valign: "top" }); }
+    vy += h + 0.08; });
   // centre : le mot, les actions, les risques, la décision
   let cy = top; const dec = k.decision && k.decision.t, decH = dec ? 0.9 : 0, room = bottom - top - decH - (dec ? 0.2 : 0);
   if (k.gen) { lab("Le mot de la semaine", CX, cy, CW); const g = fitNote(k.gen, CW, 12.5, 4); s.addText(g.text, { x: CX, y: cy + 0.26, w: CW, h: Math.min(1.25, g.h + 0.08), fontFace: F2, fontSize: 12.5, color: P2.ink, margin: 0, valign: "top" }); cy += 0.36 + Math.min(1.25, g.h + 0.08); }
@@ -604,6 +623,12 @@ function weekSlide(pptx, i, ctx) {
   listBlock("Risques · " + k.risks.length, [...k.risks].sort((a, b) => ["high", "mid", "low"].indexOf(a.level) - ["high", "mid", "low"].indexOf(b.level)).slice(0, 3), (m, y) => {
     tag(RISK_TXT[m.level] || "moyen", m.level === "high" ? P2.red1 : m.level === "low" ? "EEF1F5" : P2.amb1, m.level === "high" ? P2.red : m.level === "low" ? P2.ink2 : P2.ambT, y);
     s.addText([{ text: clip(m.risk, 70), options: { color: P2.ink, fontSize: 10.5 } }, { text: m.measure ? "   → " + clip(m.measure, 50) : "   → mitigation à définir", options: { color: P2.mute, fontSize: 9 } }], { x: CX + 0.74, y, w: CW - 0.74, h: 0.3, fontFace: F2, margin: 0, valign: "middle", fit: "shrink" }); });
+  // v616 (demandé : « faire remonter les livrables produits dans les rapports ») : livrables demandés au Produit pour ce projet
+  if (k.liv && k.liv.length) { const open = k.liv.filter(x => !x.livre), shown = [...open, ...k.liv.filter(x => x.livre && x.livreAt && Math.round((dNum(today) - dNum(x.livreAt)) / 864e5) <= 14)];
+    listBlock("Livrables produit · " + open.length + " en attente sur " + k.liv.length, shown.slice(0, 3), (x, y) => {
+      const ref = x.annonce || today, late = !x.livre && x.deadline && ref > x.deadline, d = x.deadline ? Math.round((dNum(x.deadline) - dNum(today)) / 864e5) : null;
+      tag(x.livre ? "livré" : late ? sg(Math.round((dNum(ref) - dNum(x.deadline)) / 864e5)) : d == null ? "sans date" : "J-" + Math.max(0, d), x.livre ? LV_TINT.green[0] : late ? P2.red1 : d != null && d <= 7 ? P2.amb1 : "EEF1F5", x.livre ? LV_TINT.green[1] : late ? P2.red : d != null && d <= 7 ? P2.ambT : P2.ink2, y);
+      s.addText(clip(x.nom, 70) + (x.livre ? (x.livreAt ? "  ·  livré le " + dShort(x.livreAt) : "") : x.annonce ? "  ·  annoncé le " + dShort(x.annonce) : "  ·  pas encore annoncé") + (x.deadline && !x.livre ? "  ·  deadline " + dShort(x.deadline) : ""), { x: CX + 0.74, y, w: CW - 0.74, h: 0.3, fontFace: F2, fontSize: 10.5, color: P2.ink, margin: 0, valign: "middle", fit: "shrink" }); }); }
   if (!k.gen && !k.actions.length && !k.risks.length) s.addText("Rien d'écrit pour cette semaine", { x: CX, y: top + 0.3, w: CW, h: 0.3, fontFace: F2, fontSize: 11, color: P2.mute, margin: 0 });
   if (dec) { const y = bottom - decH; s.addShape("rect", { x: CX, y, w: CW, h: decH, fill: { color: P2.sig1 }, line: { color: P2.sig1, width: 0 } });
     s.addShape("rect", { x: CX, y, w: 0.07, h: decH, fill: { color: P2.sig }, line: { color: P2.sig, width: 0 } });
@@ -658,7 +683,7 @@ export function safeDeck(pptx) {
   return pptx;
 }
 // groups = [{chef, items}] ; une seule entrée pour un rapport individuel.
-export function buildCdpDeck(PptxGenJS, { groups, dateLabel, lastChange, title, assets }) {
+export function buildCdpDeck(PptxGenJS, { groups, dateLabel, lastChange, title, assets, contact }) {
   A = assets || {};
   const pptx = safeDeck(new PptxGenJS());
   pptx.layout = "LAYOUT_WIDE"; pptx.author = "ENOGIA"; pptx.title = title || "Revue de projets";
@@ -676,6 +701,6 @@ export function buildCdpDeck(PptxGenJS, { groups, dateLabel, lastChange, title, 
     if (lastChange) changesSlide(pptx, g.items, { ...ctx, lastChange });
     g.items.forEach(i => pjSlides(pptx, i, ctx));
   });
-  contactSlide(pptx);
+  contactSlide(pptx, contact);
   return pptx;
 }

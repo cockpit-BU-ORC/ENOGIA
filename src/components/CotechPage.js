@@ -213,9 +213,9 @@ function ActionDialog({ a, topic, canEdit, canVal, people, me, myName, onSave, o
 const Kpi = ({ l, v, bad, onClick, on }) => <button type="button" onClick={onClick} aria-pressed={!!on} className="e-hov" style={{ flex: "1 1 150px", minWidth: 0, textAlign: "left", border: "none", cursor: "pointer", borderRadius: 16, padding: "10px 14px", background: on ? T.teal100 : T.card, boxShadow: on ? "inset 0 0 0 2px " + T.teal500 : T.shadowCard, fontFamily: T.font, position: "relative" }}>
   <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{l}</div><div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, color: bad && v ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{v}</div></button>;
 
-export function CotechPage({ me, myName, myPole, profiles, isOwner, store }) {
+export function CotechPage({ me, myName, myPole, profiles, isOwner, store, readOnly }) {
   const live = useCotech(!store), [doc, save, remove, merge] = store || live; // store = données de la galerie (jamais la vraie base)
-  const prof = profileOf(profiles, me || "") || {}, canVal = !!isOwner || prof.cotech === "v", canProp = canVal || prof.cotech === "m";
+  const prof = profileOf(profiles, me || "") || {}, canVal = !!isOwner || (!readOnly && prof.cotech === "v"), canProp = canVal || (!readOnly && prof.cotech === "m"); // v616 : Lecture (Accès par page) = consulter seulement
   const people = useMemo(() => Object.values((profiles && profiles.byEmail) || {}).filter(p => p && p.email && !p.removed).map(p => ({ email: lc(p.email), name: p.name || p.email, pole: p.pole || "", cotech: p.cotech || "" })).sort((a, b) => a.name.localeCompare(b.name, "fr")), [profiles]);
   // v555 : porteurs choisis parmi les managers du CoTech (proposent « m » ou valident « v » dans Personnes et rôles) ; tout le monde si aucun n'est réglé
   const managers = useMemo(() => { const m = people.filter(p => p.cotech === "m" || p.cotech === "v"); return m.length ? m : people; }, [people]);
