@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V617** : rapports PowerPoint (CdP, CoTech) **sans message « Réparer »** — `savePptx` (`src/reports/pptxFix.js`) garde un seul `<a:pPr>` par paragraphe avant le téléchargement ; nom de fichier sans accent coupé.
 - **V616** : fiches projet — **brouillon du point** (`meta.weekDraft`), **voyants séparés par machine** (`feuxScope`) ; rapport CdP : commentaires des voyants entiers, **livrables produit**, contact du chef de projet ; Livrables : projet cherché en tapant ; **CoTech dans Accès par page**.
 - **V615** : Passeport ORC — **un seul défilement à 150 %** (hauteur mini du livre `BOOK_MIN` 280 px au lieu de 460).
 - **V614** : **synthèse du lundi des chefs de projet** (mail lundi 10 h au propriétaire, `syntheseCdpLundi`, calcul `src/cdpWeekly.js` partagé, photo de la semaine `planning/cdpWeekly.last`, réglage `CdpWeeklyPanel`) ; `PJ_META` dans `src/pjMetaBase.js`.

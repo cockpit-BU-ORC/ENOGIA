@@ -18,7 +18,8 @@ import { contractDatesOf, livrPrevueOf } from "../penalties";
 import { useProdModel } from "../prodModel";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
-import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows } from "../passport";
+import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, MACHINE_FAMILIES, setCfg, setReal } from "../passport";
+import { machineColumns } from "../passportConfigs";
 import { raiVerdict, RAI_SECTIONS, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
 import { RaiView } from "./RaiView";
@@ -115,6 +116,15 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const pop = v => () => { if (pjCtx && pjCtx.openPop) pjCtx.openPop(v, pj); else notify("Dans le site, « " + POP_L[v] + " » s'ouvre ici en pop-up, sur le " + pj, "info"); };
   const popLinks = list => <div className="pb-links" role="group" aria-label="Pages liées">{list.map(v => <button key={v} type="button" className="pb-link" onClick={pop(v)}>{POP_L[v]}<span aria-hidden="true">↗</span></button>)}</div>;
   const ro = useCallback(() => notify("Lecture seule : le passeport se remplit par le chef de projet du PJ ou un admin", "info"), []);
+  // v623 : configuration machine par familles (valeurs : réel, sinon voulu, sinon fiche de lancement de fab, sinon référence de la gamme)
+  const mVals = machineColumns(doc).map(c => ({ c, x: c.get(launchOf(doc, pj) || {}, { gk: gammeKey(doc, r.gamme), std: stdOf(doc, r.gamme), doc, pj }) }));
+  const cfgN = mVals.filter(m => !m.x.isRef && has(m.x.v)).length, cfgOff = mVals.filter(m => !m.x.isRef && offRef(m.x.v, m.x.ref)).length;
+  const editCfg = m => () => { if (!canL) { ro(); return; }
+    setSheet({ title: m.c.l, sub: "Configuration machine" + (m.x.ref ? " · référence " + gammeKey(doc, r.gamme) + " : " + m.x.ref : ""), value: m.x.isRef ? "" : m.x.v, opts: m.c.opts, refV: m.x.ref, free: true,
+      onPick: async v => { const P0 = ((doc.pass || {})[pj]) || {}; let P = setCfg(doc, pj, r.gamme, m.c.el, v, authorName);
+        if ((P0.real || {})[m.c.el]) P = setReal({ ...doc, pass: { ...(doc.pass || {}), [pj]: P } }, pj, m.c.el, v, "fab", "Passeport", authorName);
+        if (P === P0) return; const ok = await api.savePass(pj, P); if (ok === false) { notify("La modification n'a pas été enregistrée", "error"); return; }
+        notify(m.c.l + (has(v) ? " : " + v : " effacé"), "ok", { label: "Annuler", onClick: () => api.savePass(pj, P0) }); } }); };
   const L = launchOf(doc, pj), Lr = useRef(L); useEffect(() => { Lr.current = L; }, [L]);
   const saveL = async (path, v, whole, anyone) => {
     if (!canL && !anyone) { ro(); return; }
@@ -184,6 +194,14 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {DESIGN_FIELDS.map(f => <Row key={f.id} k={f.label} v={design[f.id]} src={design[f.id] ? "CdP" : ""} srcK="cdp" onEdit={edit(f.label, "design." + f.id, f.opts, { sub: "Design · CdP", free: !f.opts.length })} />)}
       {["neutre", "freq", "tension"].map(k => <Row key={k} k={ELEC_LABEL[k]} v={elec[k]} src={FAB} srcK="fl" onEdit={edit(ELEC_LABEL[k], "elec." + k, lists[k], { free: k !== "neutre" })} />)} {/* v622 : « Autre » pour une tranche de fréquence ou de tension (ex. 50–60 Hz, 380–415 V) */}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group> },
+    // v623 (demandé : « je ne retrouve pas dans le passport les familles en section ») : la configuration machine du PJ, par familles
+    // (piste A de la maquette v620) — mêmes valeurs que Passeport ORC › Configurations ; un clic sur une ligne la renseigne
+    { k: "config", l: "Configuration machine", sub: cfgN + " / " + mVals.length + " renseignés" + (cfgOff ? " · " + cfgOff + " écart" + (cfgOff > 1 ? "s" : "") : "") + (gk ? " · référence " + gk : ""), node: <>
+      {MACHINE_FAMILIES.map(([fid, fam]) => { const L2 = mVals.filter(m => m.c.fid === fid); if (!L2.length) return null; const n = L2.filter(m => !m.x.isRef && has(m.x.v)).length;
+        return <React.Fragment key={fid}><h4 className="pb-h4">{fam} <small className="pp2-sub" style={{ fontWeight: 400 }}>{n} / {L2.length}</small></h4><Group>
+          {L2.map(m => { const off = !m.x.isRef && offRef(m.x.v, m.x.ref); return <Row key={m.c.k} k={m.c.l} v={m.x.isRef ? "" : m.x.v} src={m.x.isRef || !has(m.x.v) ? "" : "Configuration machine"} srcK="cdp"
+            warn={off ? "≠ référence " + gk + " : " + m.x.ref : ""} onEdit={editCfg(m)} />; })}</Group></React.Fragment>; })}
+      <p className="pp2-sub" style={{ margin: "8px 0 0" }}>Tous les PJ et la référence de chaque gamme : Passeport ORC › Configurations</p></> },
     { k: "appro", l: "Appro / Achats", sub: ready ? ready.n + " / " + ready.t + " lignes livrées · " + ready.pct + " %" : "aucune fiche machine dans Achats / Appro", node: achats && achats.pos.length
       ? <Group>{achats.pos.map(p => <Row key={p.numero} k={p.numero} v={ACH_LABEL[p.statut] || p.statut} bad={p.retard}
           src={"Achats · " + (p.statut === "livre" ? "livrée" : p.livraison ? (p.retard ? "attendue le " + fd(p.livraison) + ", en retard" : "attendue le " + fd(p.livraison)) : "sans date") + " · " + p.lignes + " ligne" + (p.lignes > 1 ? "s" : "")} srcK="ach" />)}</Group>
@@ -240,6 +258,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     arr: legacy ? { d: cntV([nom, pays, r.ville, r.gamme, sn, r.application, r.contrat, r.mes]), n: 8, l: "informations connues" }
       : { d: cntV([nom, meta.pays, info.chef, r.gamme, sn, meta.contratT0, certifTxt, cd.deadline || cd.mad, r.arrivee]), n: 9, l: "informations connues" },
     design: { d: cntV([...DESIGN_FIELDS.map(x => design[x.id]), elec.neutre, elec.freq, elec.tension]), n: DESIGN_FIELDS.length + 3, l: "points renseignés" },
+    config: { d: cfgN, n: mVals.length, l: "éléments de la configuration renseignés" },
     appro: ready ? { d: ready.n, n: ready.t, l: "lignes de commande livrées" } : null,
     launch: { d: fabCards.filter(c => c.n && c.d >= c.n).length, n: fabCards.length, l: "rubriques complètes" },
     fab: { d: chooseC.filter(c => has(cv[c.id])).length + cntV([inj.roue, inj.injecteur]), n: chooseC.length + 2, l: "turbine et composants renseignés" },

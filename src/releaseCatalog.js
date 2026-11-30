@@ -1914,4 +1914,7 @@ export const RELEASE_CATALOG = [
   { v: "622", t: "Passeport ORC : « Autre valeur » pour la fréquence et la tension", items: [
     ["Passeport ORC", "Fréquence et tension : « Autre valeur » pour une plage ; reference.json de Production ORC régénéré par script."],
   ] },
+  { v: "623", t: "Passeport ORC : page « Configuration machine » par familles", items: [
+    ["Passeport ORC", "Page « Configuration machine » dans le passeport de chaque PJ, par familles, modifiable sur place."],
+  ] },
 ];

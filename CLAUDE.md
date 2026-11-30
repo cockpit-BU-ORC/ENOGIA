@@ -147,12 +147,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V623** : Passeport ORC — **page « Configuration machine » par familles dans le livret** de chaque PJ (`PassportBook`, `machineColumns`, `setCfg`).
 - **V622** : Passeport — **« Autre valeur » sur fréquence et tension** (`PassportBook`, `free`) ; Production ORC : `scripts/orc-reference.js` régénère reference.json depuis l'index.html du responsable production.
 - **V621** : Passeport ORC — import du tableau de configuration : « TBC » ignoré, Schaffner « -------- » / « N/A » = Aucun (`cellOf`).
 - **V620** : Passeport ORC › Configurations — **configuration machine par familles** (`MACHINE_FAMILIES`, `machineColumns`), saisie sur place (`setCfg`), **ligne « Référence <gamme> »** quand une gamme est filtrée (`standards`).
 - **V619** : Passeport ORC — **roue et injecteur = références du stock de Production turbines** (`useTurbRefs`, `src/turbRefs.js`, gamme du PJ), plus de liste écrite ni de saisie libre.
 - **V618** : SAV / MES › **Compétences visible par l'équipe SAV même en Lecture** (`sav.competences` dans Accès par page, défaut `TEAM_SUBS`).
-- **V617** : rapports PowerPoint (CdP, CoTech) **sans message « Réparer »** — `savePptx` (`src/reports/pptxFix.js`) garde un seul `<a:pPr>` par paragraphe avant le téléchargement ; nom de fichier sans accent coupé.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -5497,3 +5497,12 @@ Demandé : « j'ai une tranche de fréquence et de tension, c'est possible d'avo
 - **Production ORC** : `scripts/orc-reference.js` (repris de l'extraction du 25/11) régénère `maquettes-design/production-orc/reference.json` (hors dépôt) depuis le nouvel index.html — ENO 180 LTV3 et 180 MTV3 en 11 étapes (« Cycle Cooling », 6 sous-étapes) ; une constante disparue de l'index (STOCK_SEED) est reprise de l'ancien fichier ; l'ancien est gardé en `reference-avant.json`. Marche à suivre mise à jour (A3.1, A3.5).
 - Contrôle à blanc de la sauvegarde du 30/11 (`planOrcImport`) : 916 documents, aucun refusé, aucune collection inconnue, aucun document au-dessus de 1 000 ko. Les modèles 3D (rangés par numéro d'étape) n'ont pas été renumérotés par la fusion Cooling dans l'app d'origine : à corriger chez le responsable production avant l'import.
 - Fichiers : src/components/PassportBook.js, scripts/orc-reference.js, scripts/orc-marche-a-suivre.md.
+
+## V623 — Passeport ORC : page « Configuration machine » par familles
+
+Demandé : « je ne retrouve pas dans le passport les familles en section ».
+
+- **Livret du passeport** (`PassportBook.js`) : nouvelle page « Configuration machine » après « Design » — les familles de `MACHINE_FAMILIES` (piste A de la maquette v620), une liste par famille avec son compte (« 1 / 5 »), écart à la référence de la gamme signalé (« ≠ référence 180LT : … »), avancement de la page (`STAT.config`). Mêmes valeurs que Passeport ORC › Configurations (`machineColumns`).
+- **Saisie** : clic sur une ligne → fenêtre de choix (choix du tableau, « Autre valeur », référence de la gamme marquée) ; écrit la configuration voulue (`setCfg`) et le réel s'il existait (`setReal`, source « Passeport ») ; « Annuler » dans le message ; chef de projet du PJ et admins (`canL`).
+- Production ORC : nouvel index.html du responsable production (renumérotation des modèles 3D après la fusion Cooling) ; reference.json régénéré, identique.
+- Fichiers : src/components/PassportBook.js.
