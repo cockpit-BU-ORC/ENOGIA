@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V619** : Passeport ORC — **roue et injecteur = références du stock de Production turbines** (`useTurbRefs`, `src/turbRefs.js`, gamme du PJ), plus de liste écrite ni de saisie libre.
 - **V618** : SAV / MES › **Compétences visible par l'équipe SAV même en Lecture** (`sav.competences` dans Accès par page, défaut `TEAM_SUBS`).
 - **V617** : rapports PowerPoint (CdP, CoTech) **sans message « Réparer »** — `savePptx` (`src/reports/pptxFix.js`) garde un seul `<a:pPr>` par paragraphe avant le téléchargement ; nom de fichier sans accent coupé.
 - **V616** : fiches projet — **brouillon du point** (`meta.weekDraft`), **voyants séparés par machine** (`feuxScope`) ; rapport CdP : commentaires des voyants entiers, **livrables produit**, contact du chef de projet ; Livrables : projet cherché en tapant ; **CoTech dans Accès par page**.

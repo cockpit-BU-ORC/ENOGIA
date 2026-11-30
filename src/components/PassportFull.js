@@ -229,7 +229,7 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const ready = useMemo(() => safe(() => piecesArrived(achatsDoc, pj), null, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
   const P0 = ((doc.pass || {})[pj]) || {}, liveReal = { ...safe(() => turbLive(turb), {}, "turbines"), ...tests, ...sav };
   const P = { ...P0, real: { ...liveReal, ...(P0.real || {}) } };
-  const R = ((doc.rai || {})[pj]) || null, rv = raiVerdict(R), photos = ((doc.photos || {})[pj]) || [];
+  const R = ((doc.rai || {})[pj]) || null, rv = raiVerdict(R, r.gamme), photos = ((doc.photos || {})[pj]) || [];
   const comps = activeComponents(doc), design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, inj = L.inj || {}, std = stdOf(doc, r.gamme), dims = dimsOf(doc, gk), lists = elecListsOf(doc);
   const certifTxt = (Array.isArray(meta.certifs) ? meta.certifs : []).map(id => ((certifs || []).find(c => c.id === id) || {}).name || "").filter(Boolean).join(", ");
   const sn = meta.numSerie || ((plannedSnOf(pj) || {}).sn ? (plannedSnOf(pj) || {}).sn + " (prévu)" : "");

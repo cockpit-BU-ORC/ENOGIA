@@ -9,24 +9,27 @@
 //   · Photos du projet (PhotosView), plan d'action (@personne + échéance → Demandes et cloche), validation à deux
 // Données inchangées : planning/machines.rai[PJ] (rows, actions, signs) ; photos d'un point : photos[PJ] avec ref = id du point.
 import React, { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { T, btn } from "../theme";
-import { Pill, notify } from "./SharedUI";
+import { Pill, notify, NavIcon } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { useMentions } from "../mentionContext";
 import { LeadChip, ChipUnit } from "./leadChips";
 import { PhotosView } from "./PhotosView";
 import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
-import { RAI_SECTIONS, RAI_SIGNERS, RAI_POLES, raiSection, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
+import { raiSections, RAI_SIGNERS, RAI_POLES, raiSection, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
 import { checkOn, validated } from "../validateFx"; // v524
 import { poleName } from "../raiPoles"; // v573
 import { myMail } from "../myMail"; // v568
+import { lazyPage } from "../chunkReload";
+// v625 : lecture du S/N à la caméra (code-barres / QR en direct, sinon texte de la plaque par OCR local), comme dans Production ORC
+const SerialScan = lazyPage(() => import("../prodOrcSerial"));
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(2, 4) : "");
 const daysTo = iso => Math.round((new Date(String(iso).slice(0, 10) + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5);
-const SEC = id => RAI_SECTIONS.find(s => s.id === id);
 const LIV_GROUPS = ["Électricité", "Auxiliaires"]; // composants qui peuvent partir à part : « Livré avec la machine ? »
 // v573 (revue) : anciens noms (RPI, SCCM…) lus sous leur nom actuel ; repli « OP » (SCCM n'existe plus depuis la v540)
 const poleOf = svc => { const L = String(svc || "").split("/").map(s => poleName(s.trim()).toUpperCase()); return RAI_POLES.find(p => L.includes(p.toUpperCase())) || (L.includes("PRODUCTION") ? "PROD" : "OP"); };
@@ -50,10 +53,11 @@ const Ring = ({ d, n, bad }) => <span className="rai2-ring" aria-hidden="true" s
 export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0 }) {
   const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
   const fileRef = useRef(null), target = useRef(null);
-  const v = raiVerdict(R), rows = (R && R.rows) || {}, acts = (R && R.actions) || [];
+  const SECS = raiSections(r.gamme), SEC = id => SECS.find(s => s.id === id), [scan, setScan] = useState(null); // v625 : S/N doublés selon la gamme
+  const v = raiVerdict(R, r.gamme), rows = (R && R.rows) || {}, acts = (R && R.actions) || [];
   const info = { ref: (R && R.ref) || r.pj + "-741-RA001-A", date: (R && R.created) || "", pj: r.pj, client: meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : "", gamme: r.gamme || "",
     config: (R && R.config) || "", sn: meta.numSerie || "", software: (((P || {}).real || {}).software || {}).v || "", chef: meta.chefProjet || "" };
-  const put = next => saveRai({ ...next, created: (R && R.created) || today() });
+  const put = next => saveRai({ ...next, created: (R && R.created) || today(), gamme: r.gamme || "" }); // v625 : gamme gardée (verdict hors de la RAI)
   const tone = v.k === "ok" ? "ok" : v.k === "reserve" ? "warn" : "bad";
   const pdf = () => { const w = window.open("", "_blank"); if (!w) { setMsg("Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site"); return; } w.document.open(); w.document.write(raiHtml({ R: R || {}, pass: P || {}, info: { ...info, base: window.location.origin + (process.env.PUBLIC_URL || "") + "/" }, photos: photos || [] })); w.document.close(); };
   const writeSn = (x, val) => (x.el && canEdit ? savePass(setReal(doc, r.pj, x.el, val, "fab", "RAI", who)) : put(setRow(R, x.id, { sn: val }, who)));
@@ -86,7 +90,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   ];
   const cur = ROOMS.find(x => x.id === room) || ROOMS[0];
   const [kind, g] = cur.id.split(":");
-  const totals = RAI_SECTIONS.reduce((m, s) => { const x = raiSection(R, s); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 });
+  const totals = SECS.reduce((m, s) => { const x = raiSection(R, s); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 });
   const vars = { "--r-ink": T.ink900, "--r-ink7": T.ink700, "--r-ink5": T.ink500, "--r-card": T.card, "--r-surf": T.surface, "--r-alt": T.surfaceAlt, "--r-line": T.line, "--r-shadow": T.shadowCard,
     "--r-ok": T.emerald600, "--r-okbg": T.emerald100, "--r-bad": T.red600, "--r-badbg": T.red100, "--r-warn": T.amber600, "--r-warnbg": T.amber100, "--r-on": T.onFill, "--r-acc": T.accentInk, "--r-field": T.fieldLine };
   let cards = null;
@@ -94,7 +98,8 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     return <article key={x.id} className="rai2-cd">
       <PhotoTile list={ph} busy={busy === x.id} onAdd={() => takePhoto(x, "Plaque · " + x.label)} label={"Photo de la plaque : " + x.label} empty="photo de la plaque" />
       <div className="rai2-body"><h4>{x.label}</h4>
-        <Blur big value={sn.v} onSave={val => writeSn(x, val)} label={"N° de série : " + x.label} placeholder="S/N à relever" />
+        <span style={{ display: "flex", gap: 6, alignItems: "center" }}><Blur big value={sn.v} onSave={val => writeSn(x, val)} label={"N° de série : " + x.label} placeholder="S/N à relever" style={{ flex: 1, minWidth: 0 }} />
+          {canEdit && <button type="button" className="rai2-cam" onClick={() => setScan(x)} aria-label={"Lire le S/N de " + x.label + " à la caméra"} title="Lire le S/N à la caméra (code-barres ou texte de la plaque)" style={{ flexShrink: 0, minWidth: 44, minHeight: 44, borderRadius: 12, border: "1px solid " + T.line, background: T.card, color: T.ink900, cursor: "pointer", display: "grid", placeItems: "center" }}><NavIcon name="image" size={18} /></button>}</span>
         <small>{sn.from === "passport" ? "passeport" + (sn.src ? " · " + sn.src : "") : sn.v ? "saisi dans la RAI" : x.svc + " · vérifié par " + x.verif}</small>
         {liv && <span className="rai2-yn" role="radiogroup" aria-label={"Livré avec la machine : " + x.label}><b>Livré avec la machine ?</b>
           {[["oui", "Oui"], ["non", "Non"]].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={row.liv === k} onClick={() => put(setRow(R, x.id, { liv: row.liv === k ? "" : k, ...(k === "non" && !row.ok ? { ok: "SO" } : {}) }, who))}>{l}</button>)}</span>}
@@ -121,6 +126,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       {row.ok !== "OK" && row.ok !== "SO" && <button type="button" className="rai2-link" onClick={() => { put(addAction(R, "Fournir : " + x.label, false, poleOf(x.svc), who)); notify("Action ajoutée au plan d'action pour " + poleOf(x.svc), "ok"); }}>Relancer {poleOf(x.svc)} ›</button>}
     </article>; })}</div>;
   return <div className="rai2" style={vars}>
+    {scan && createPortal(<div style={{ position: "fixed", inset: 0, zIndex: 1200 }}><React.Suspense fallback={null}><SerialScan comp={scan.label} hist={[]} onClose={() => setScan(null)} onAccept={val => { writeSn(scan, val); setScan(null); notify("N° de série enregistré : " + val, "ok"); }} /></React.Suspense></div>, document.body)} {/* v625 : au-dessus de la fenêtre de la RAI */}
     <input ref={fileRef} type="file" accept="image/*" capture="environment" multiple aria-label="Photo à envoyer" style={{ display: "none" }} onChange={onFile} />
     <div className="rai2-top">
       <Pill tone={tone}>{v.label}</Pill>

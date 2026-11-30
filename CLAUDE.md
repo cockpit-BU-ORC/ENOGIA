@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (533 tests / 104 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (534 tests / 104 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
 - tout téléchargement PowerPoint passe par `savePptx` (`src/reports/pptxFix.js`), jamais `pptx.writeFile` : un seul `<a:pPr>` par paragraphe, sinon PowerPoint propose de « réparer ». (V617)
+- la liste des points de la RAI se lit par `raiSections(gamme)` (composants doublés selon la gamme), jamais `RAI_SECTIONS` directement dans une vue. (V625)
 - Production ORC garde la disposition de l’app d’origine (menu « Menu » et ses rubriques, accueil, boutons de l’étape à leurs places, 3D à gauche) aux couleurs du Cockpit : un nouvel écran de son app s’ajoute au menu `OrcMenu` à la même place que chez lui. (V624)
 - à chaque nouvel index.html du responsable production, `reference.json` de Production ORC se régénère par `node scripts/orc-reference.js` (jamais à la main) et la sauvegarde se contrôle à blanc avant l’import. (V622)
 - un élément de la configuration machine se range dans une famille de `MACHINE_FAMILIES` (passport.js) et se renseigne dans Passeport ORC › Configurations ; sa référence par gamme se règle dans la ligne « Référence » de ce tableau. (V620)
@@ -148,12 +149,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V625** : RAI — **S/N doublés selon la gamme** (`raiSections(gamme)` : 180 LT turbines ; 180 MT turbines, pompe cycle, drives) et **lecture du S/N à la caméra** (lecteur de Production ORC, OCR local).
 - **V624** : Production ORC — **disposition de la Checklist Montage** aux couleurs du Cockpit (piste B) : menu « Menu » (`OrcMenu`), accueil et sélection de gamme de l'origine, boutons de l'étape à leurs places (`TerrainBars slots`), 3D à gauche ouverte par défaut.
 - **V623** : Passeport ORC — **page « Configuration machine » par familles dans le livret** de chaque PJ (`PassportBook`, `machineColumns`, `setCfg`).
 - **V622** : Passeport — **« Autre valeur » sur fréquence et tension** (`PassportBook`, `free`) ; Production ORC : `scripts/orc-reference.js` régénère reference.json depuis l'index.html du responsable production.
 - **V621** : Passeport ORC — import du tableau de configuration : « TBC » ignoré, Schaffner « -------- » / « N/A » = Aucun (`cellOf`).
 - **V620** : Passeport ORC › Configurations — **configuration machine par familles** (`MACHINE_FAMILIES`, `machineColumns`), saisie sur place (`setCfg`), **ligne « Référence <gamme> »** quand une gamme est filtrée (`standards`).
-- **V619** : Passeport ORC — **roue et injecteur = références du stock de Production turbines** (`useTurbRefs`, `src/turbRefs.js`, gamme du PJ), plus de liste écrite ni de saisie libre.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

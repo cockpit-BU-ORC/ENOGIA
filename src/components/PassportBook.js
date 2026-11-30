@@ -20,7 +20,7 @@ import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
 import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, MACHINE_FAMILIES, setCfg, setReal } from "../passport";
 import { machineColumns } from "../passportConfigs";
-import { raiVerdict, RAI_SECTIONS, raiSection } from "../rai";
+import { raiVerdict, raiSections, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
 import { RaiView } from "./RaiView";
 import { dossierHtml } from "../dossierMachine";
@@ -144,7 +144,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const rows = liveRows(passportRows(doc, pj, r.gamme), { real: liveReal, scopes });
   // RAI pré-rempli : Achats (référence · PO), fiche de lancement de fab du CdP, puis Turbines / tests / SAV, puis ce qui a été saisi à la main
   const P = { ...P0, real: { ...safe(() => raiPrefill(L, comps, rows), {}, "pré-remplissage"), ...liveReal, ...(P0.real || {}) } };
-  const R = ((doc.rai || {})[pj]) || null, rv = raiVerdict(R), photos = ((doc.photos || {})[pj]) || [];
+  const R = ((doc.rai || {})[pj]) || null, rv = raiVerdict(R, r.gamme), photos = ((doc.photos || {})[pj]) || [];
   const design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, inj = L.inj || {}, std = stdOf(doc, r.gamme), dims = dimsOf(doc, gk), lists = elecListsOf(doc), st = launchState(L);
   const tr = useTurbRefs(pj, r.gamme, inj, prodDoc); // v619 : roues et injecteurs du stock de Production turbines
   const certifTxt = (Array.isArray(meta.certifs) ? meta.certifs : []).map(id => ((certifs || []).find(c => c.id === id) || {}).name || "").filter(Boolean).join(", ");
@@ -238,7 +238,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <div className="pb-card"><div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : rv.k === "reserve" ? "warn" : "neutral"}>{rv.label}</Pill>
         <span className="pp2-sub">{rv.signed} / {rv.signers} signatures · {photos.length} photo{photos.length > 1 ? "s" : ""} · composants pré-remplis par Achats, Turbines et la fiche de lancement de fab</span></div>
         {photos.length > 0 && <div className="pb-thumbs">{photos.slice(0, 6).map(p => { const u = safeImgUrl(p.turl || p.url); return u ? <img key={p.id} src={u} alt={p.shot || "photo"} /> : null; })}</div>}</div>
-      <div className="pb-cards">{RAI_SECTIONS.map(sec => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI");
+      <div className="pb-cards">{raiSections(r.gamme).map(sec => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI");
         return <button key={sec.id} type="button" className="pb-rub" onClick={() => setIns("rai")} aria-label={sec.title + " : " + x.done + " sur " + x.total + ". Ouvrir le RAI"}>
           <span className="pb-rub-h"><b>{sec.title}</b><span className="pp2-sub">{x.done} / {x.total}</span></span>
           <span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + (x.total ? x.done / x.total : 0) + ")" }} /></span></button>; })}</div>
@@ -263,7 +263,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     launch: { d: fabCards.filter(c => c.n && c.d >= c.n).length, n: fabCards.length, l: "rubriques complètes" },
     fab: { d: chooseC.filter(c => has(cv[c.id])).length + cntV([inj.roue, inj.injecteur]), n: chooseC.length + 2, l: "turbine et composants renseignés" },
     tests: { d: ["livret", "debugCk", "freqs", "vibs", "fat"].filter(k => tests[k]).length, n: 5, l: "étapes de la fiche de tests" },
-    rai: (() => { const t = RAI_SECTIONS.reduce((m, sec) => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI"); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 }); return { ...t, l: "contrôles du RAI" }; })(),
+    rai: (() => { const t = raiSections(r.gamme).reduce((m, sec) => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI"); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 }); return { ...t, l: "contrôles du RAI" }; })(),
   };
   pages.forEach(p => { if (STAT[p.k]) p.stat = STAT[p.k]; });
   const LINKS = legacy ? { arr: ["sav"], design: [], fab: ["turbines"], sav: ["sav"] }

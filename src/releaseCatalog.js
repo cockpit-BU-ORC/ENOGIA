@@ -1920,4 +1920,7 @@ export const RELEASE_CATALOG = [
   { v: "624", t: "Production ORC : la disposition de la Checklist Montage", items: [
     ["Production ORC", "Disposition de l'app d'origine (menu « Menu », accueil, sélection de gamme, boutons de l'étape, 3D à gauche) aux couleurs du Cockpit."],
   ] },
+  { v: "625", t: "RAI : S/N doublés pour les 180 et lecture du S/N à la caméra", items: [
+    ["RAI", "S/N doublés selon la gamme (180 LT : turbines ; 180 MT : turbines, pompe cycle, drives) ; lecture du S/N à la caméra."],
+  ] },
 ];

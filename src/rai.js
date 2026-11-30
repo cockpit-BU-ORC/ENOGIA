@@ -45,7 +45,19 @@ export const RAI_SECTIONS = [
 export const RAI_SIGNERS = [["Perf. industrielle", "Responsable Performance industrielle"], ["PROD", "Chef d'atelier"]];
 export { RAI_POLES } from "./raiPoles";
 
-export const raiItems = () => RAI_SECTIONS.flatMap(s => s.groups.flatMap(([g, L]) => L.map(x => ({ ...x, sec: s.id, group: g }))));
+// v625 (demandé : « doubler les numéros de série pour les 180 LT / MT pour les turbines ; 180 MT : doubler les S/N pompe, drives pompe,
+// drives turbines ») : composants en double selon la gamme. Le 1er garde l'identifiant (et le lien au passeport), le 2e porte « -2 ».
+export function raiDoubles(gamme) {
+  const g = String(gamme || "").toUpperCase().replace(/\s+/g, "");
+  if (!/^180(LT|MT)/.test(g)) return [];
+  return /^180MT/.test(g) ? ["c-turb", "c-pcyc", "c-dpc", "c-dturb"] : ["c-turb"];
+}
+export function raiSections(gamme) {
+  const dbl = raiDoubles(gamme); if (!dbl.length) return RAI_SECTIONS;
+  return RAI_SECTIONS.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L]) => [g, L.flatMap(x => (dbl.includes(x.id)
+    ? [{ ...x, label: x.label + " 1" }, { ...x, id: x.id + "-2", label: x.label + " 2", el: undefined }] : [x]))]) }));
+}
+export const raiItems = (gamme) => raiSections(gamme).flatMap(s => s.groups.flatMap(([g, L]) => L.map(x => ({ ...x, sec: s.id, group: g }))));
 const has = v => v != null && String(v).trim() !== "";
 
 // avancement d'une section : éléments avec OK / NOK / S.O. ; NOK comptés à part
@@ -56,11 +68,11 @@ export function raiSection(R, sec) {
 }
 // Verdict : non acceptée tant qu'une action bloquante est ouverte ou qu'un service n'a pas signé ; acceptée avec réserves
 // si tout est signé mais qu'il reste un NOK, un contrôle non fait ou une action ouverte ; sinon acceptée.
-export function raiVerdict(R) {
+export function raiVerdict(R, gamme = R && R.gamme) {
   const acts = (R && R.actions) || [], signs = (R && R.signs) || {};
   const blocking = acts.filter(a => a.bloq && !a.done).length, openActs = acts.filter(a => !a.done).length;
   const signed = RAI_SIGNERS.filter(([s]) => signs[s] && signs[s].at).length;
-  const secs = RAI_SECTIONS.map(s => raiSection(R, s)), nok = secs.reduce((n, s) => n + s.nok, 0), todo = secs.reduce((n, s) => n + s.total - s.done, 0);
+  const secs = raiSections(gamme).map(s => raiSection(R, s)), nok = secs.reduce((n, s) => n + s.nok, 0), todo = secs.reduce((n, s) => n + s.total - s.done, 0);
   const k = blocking || signed < RAI_SIGNERS.length ? "no" : nok || todo || openActs ? "reserve" : "ok";
   return { k, label: k === "ok" ? "Acceptée pour départ" : k === "reserve" ? "Acceptée avec réserves" : "Non acceptée pour départ", blocking, openActs, signed, signers: RAI_SIGNERS.length, nok, todo };
 }
@@ -99,10 +111,10 @@ const photoBlock = photos => { const L = (photos || []).filter(p => safeImgUrl(p
   return '<section class="brk"><h2>Photos</h2>' + steps.map(st => '<h3>' + x(STEP_LABEL[st] || st) + '</h3><div class="phs">'
     + L.filter(p => p.step === st).map(p => '<figure><img src="' + x(safeImgUrl(p.turl || p.url)) + '" alt=""><figcaption>' + x(p.shot || "Photo") + (p.by ? " · " + x(p.by) : "") + "</figcaption></figure>").join("") + "</div>").join("") + "</section>"; };
 export function raiHtml({ R, pass, info, photos }) {
-  const rows = (R && R.rows) || {}, v = raiVerdict(R), fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
+  const rows = (R && R.rows) || {}, v = raiVerdict(R, (info && info.gamme) || (R && R.gamme)), fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
   const P = (photos || []).filter(p => safeImgUrl(p.turl || p.url)), shot = id => { const L = P.filter(p => p.ref === id); return L.length ? L[L.length - 1] : null; };
   const st = (o, words) => '<span class="st ' + (o === "OK" ? "ok" : o === "NOK" ? "bad" : o === "SO" ? "so" : "todo") + '">' + x(o === "OK" ? words[0] : o === "NOK" ? words[1] : o === "SO" ? "S.O." : "à faire") + "</span>";
-  const sec = id => RAI_SECTIONS.find(s => s.id === id), all = id => sec(id).groups.flatMap(([g, L]) => L.map(it2 => ({ ...it2, group: g })));
+  const SECS = raiSections((info && info.gamme) || (R && R.gamme)), sec = id => SECS.find(s => s.id === id), all = id => sec(id).groups.flatMap(([g, L]) => L.map(it2 => ({ ...it2, group: g })));
   const tone = v.k === "ok" ? "ok" : v.k === "reserve" ? "warn" : "bad", acts = (R && R.actions) || [], open = acts.filter(a => !a.done);
   const bar = s => { const r = raiSection(R, s); return '<div class="prog"><b>' + x(s.title) + "</b><span>" + r.done + " / " + r.total + (r.nok ? ' · <em>' + r.nok + (s.kind === "doc" ? " manquant" : " NOK") + (r.nok > 1 ? "s" : "") + "</em>" : "") + '</span><i><u style="width:' + (r.total ? Math.round(r.done / r.total * 100) : 0) + '%"></u></i></div>'; };
   const img = p => p ? '<img src="' + x(safeImgUrl(p.turl || p.url)) + '" alt="">' : '<div class="noph">pas de photo</div>';
@@ -137,7 +149,7 @@ export function raiHtml({ R, pass, info, photos }) {
     + "<h1>Rapport d'acceptation interne</h1><div class=\"ref\">" + x(info.ref) + (info.date ? " · ouvert le " + x(fd(info.date)) : "") + "</div>"
     + '<div class="verdict v-' + tone + '"><b>' + x(v.label) + "</b><span>" + v.signed + " / " + v.signers + " signatures · " + v.blocking + " action(s) bloquante(s) ouverte(s) · " + v.nok + " point(s) NOK · " + v.todo + " contrôle(s) à faire</span></div>"
     + '<div class="id">' + [["Projet", info.pj], ["Client", info.client], ["Gamme ORC", info.gamme], ["N° de série", info.sn], ["Configuration", info.config], ["Version software", info.software], ["Responsable projet", info.chef], ["Date", fd(info.date)]].map(([k, val]) => "<div><small>" + x(k) + "</small><b>" + x(val || "—") + "</b></div>").join("") + "</div>"
-    + "<h2>Où en est la RAI</h2><div class=\"progs\">" + RAI_SECTIONS.map(bar).join("") + "</div>"
+    + "<h2>Où en est la RAI</h2><div class=\"progs\">" + SECS.map(bar).join("") + "</div>"
     + "<h2>Actions ouvertes</h2>" + (open.length ? open.map(a => '<div class="act"><span class="lc' + (a.bloq ? " b" : "") + '">' + (a.bloq ? "bloq." : "—") + "</span><span>" + x(a.t) + "<small>" + x([a.pole, a.who, a.due && "pour le " + fd(a.due)].filter(Boolean).join(" · ")) + "</small></span><span></span></div>").join("") : '<p class="none">Aucune action ouverte</p>')
     + "<h2>Validation du départ</h2><div class=\"sigs\">" + RAI_SIGNERS.map(([s, f]) => { const g = signs[s]; return '<div class="sig' + (g ? " done" : "") + '"><small>' + x(f) + "</small><b>" + (g ? x(g.by) + " · " + x(fd(g.at)) : "à signer") + "</b>" + (g && g.rem ? "<small>" + x(g.rem) + "</small>" : "") + "</div>"; }).join("") + "</div>"
     + '<section class="brk"><h2>1 Identification des composants</h2>' + byGroup("comps", it2 => card(it2, compSn(R, pass, it2).v || "S/N non relevé", ["OK", "NOK"])) + "</section>"

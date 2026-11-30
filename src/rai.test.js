@@ -41,3 +41,18 @@ test("v394 : PDF du RAI — toute valeur saisie est échappée", () => {
   expect(h).not.toMatch(/<script>alert/);
   expect(h).toMatch(/&lt;b&gt;c&lt;\/b&gt;/);
 });
+
+test("v625 : S/N doublés selon la gamme (180 LT : turbines ; 180 MT : turbines, pompe cycle, drives)", () => {
+  const ids = g => raiItems(g).filter(x => x.sec === "comps").map(x => x.id);
+  expect(ids("100LTV3")).not.toContain("c-turb-2");
+  expect(ids("180LTV3")).toEqual(expect.arrayContaining(["c-turb", "c-turb-2"]));
+  expect(ids("180LTV3")).not.toContain("c-pcyc-2");
+  expect(ids("180MTV3")).toEqual(expect.arrayContaining(["c-turb-2", "c-pcyc-2", "c-dpc-2", "c-dturb-2"]));
+  const t2 = raiItems("180MTV3").find(x => x.id === "c-turb-2");
+  expect(t2.label).toBe("Turbine 2"); expect(t2.el).toBeUndefined();
+  expect(raiItems("180MTV3").find(x => x.id === "c-turb").label).toBe("Turbine 1");
+  // verdict : le 2e composant compte (gamme passée ou gardée dans la RAI)
+  let R = {}; raiItems("180MTV3").forEach(x => { if (x.id !== "c-dpc-2") R = setRow(R, x.id, { ok: "OK" }, "Q"); });
+  expect(raiVerdict(R, "180MTV3").todo).toBe(1);
+  expect(raiVerdict({ ...R, gamme: "180MTV3" }).todo).toBe(1);
+});

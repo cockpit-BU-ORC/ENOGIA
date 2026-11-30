@@ -9,7 +9,7 @@ const x = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
 
 export function dossierHtml({ r, meta, rows, R, photos, std }) {
-  const m = meta || {}, v = raiVerdict(R), today = new Date().toISOString().slice(0, 10);
+  const m = meta || {}, v = raiVerdict(R, r && r.gamme), today = new Date().toISOString().slice(0, 10);
   const title = "Dossier machine " + (r && r.pj);
   const groups = GROUPS.concat([...new Set((rows || []).map(y => y.el.group))].filter(g => !GROUPS.includes(g)));
   const pass = groups.map(g => { const G = (rows || []).filter(y => y.el.group === g && (y.planned || (y.real && y.real.v))); if (!G.length) return "";

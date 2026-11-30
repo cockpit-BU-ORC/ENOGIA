@@ -5519,3 +5519,12 @@ Demandé : « garder son visuel (sauf l'arrière-plan, mais garder l'emplacement
 - Kit Production ORC régénéré (`npm run kit:orc`) : l'import à blanc ne voit aucun écart.
 - Clés `localStorage` : `enogia_orc_3d` (« 1 » / « 0 »).
 - Fichiers : src/components/ProdOrc.js, src/prodorc/Montage.js, src/prodorc/MontageSection.js, src/prodorc/Terrain.js, src/prodorc/Step3D.js, src/prodorc/Atelier.js, src/prodorc/Caisses.js, src/prodorc/Cond.js, src/prodorc/Dashboard.js, src/prodorc/Planning.js, src/prodorc/Stock.js, src/prodorc/TimeCorr.js, src/prodorc/Vsm.js, scripts/gen-icons.js, src/iconPaths.js.
+
+## V625 — RAI : S/N doublés pour les 180 et lecture du S/N à la caméra
+
+Demandé : « dans la RAI : doubler les numéros de série pour les 180 LT / MT pour les turbines ; 180 MT : doubler les SN pour pompe, drives pompe, drives turbines » et « est-ce que tu as bien l'aide IA pour la prise de S/N via des photos ? ».
+
+- **S/N doublés** (`rai.js`, `raiDoubles`, `raiSections(gamme)`) : gamme 180 LT… → « Turbine 1 » / « Turbine 2 » ; 180 MT… → en plus « Pompe cycle 1 / 2 », « Drive pompe cycle 1 / 2 », « Drive turbine 1 / 2 ». Le 1er garde son identifiant (données déjà saisies conservées) et son lien au passeport ; le 2e (`…-2`) s'enregistre dans la RAI. Comptés dans l'avancement et le verdict (`raiVerdict(R, gamme)`, gamme aussi gardée dans la RAI `R.gamme` pour les vues qui ne la connaissent pas), le PDF de la RAI, le passeport et le dossier machine.
+- **Lecture du S/N à la caméra** (`RaiView.js`) : bouton à côté de chaque S/N (`.rai2-cam`, saisie autorisée) → même lecteur que Production ORC (`prodOrcSerial.js` : code-barres / QR lus en direct, sinon photo « Ligne » / « Zone large » lue par OCR local tesseract.js, rien n'est envoyé à un service extérieur), affiché au-dessus de la fenêtre de la RAI (portail) ; la valeur choisie s'enregistre comme une saisie.
+- Tests : `src/rai.test.js`.
+- Fichiers : src/rai.js, src/rai.test.js, src/components/RaiView.js, src/components/PassportBook.js, src/components/PassportFull.js, src/dossierMachine.js.
