@@ -118,27 +118,34 @@ function JalonDialog({ r, doc, onEdit, onDelete, onClose, onNav, hasPrev, hasNex
 }
 
 // ── ligne d'un jalon (lecture, modifiable d'un clic) ──────────────────────────────────────────────
+// v611 (maquette v613, choix C : « une colonne par info ») : date, initiale et écart ont chacun leur colonne ; filets entre les groupes
+// Facture | Délai | Encaissement | Où on en est ; le commentaire passe sous le nom du jalon ; la ligne survolée se surligne
+const GROUP_START = { factD: 1, delai: 1, encD: 1, due: 1 };
 function Row({ r, doc, today, canEdit, onEdit, onOpen, onMenu, hot }) {
   const k = r._k, u = dueInfo(r, today), pc = pctOf(doc, r), ed = (f, v) => onEdit(r.id, f, v);
-  const td = { padding: "5px 10px", borderBottom: "1px solid " + T.ink100, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", verticalAlign: "middle", color: k === "paid" ? T.ink500 : T.ink900 };
+  const td = { padding: "5px 10px", borderBottom: "1px solid " + T.ink100, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", verticalAlign: "middle", color: k === "paid" ? T.ink500 : T.ink900, whiteSpace: "nowrap" };
+  const gs = { ...td, borderLeft: "1px solid " + T.line }, dim = { ...td, color: T.ink500 };
   const gap = (a, b) => (a && b ? diffDays(a, b) : null), cm = (causesShort(r) ? "[" + causesShort(r) + "] " : "") + (r.note || "");
+  const gapCell = n => (n == null ? <span style={{ color: T.ink300 }}>—</span> : n === 0 ? <span style={{ fontSize: 11, color: T.ink500 }}>0 j</span> : <GapPill n={n} />);
   const dot = k === "late" ? [T.redFill, "Paiement en retard"] : hot ? [T.amber500, "À traiter cette semaine"] : null;
-  return <tr id={"ci-row-" + r.id}>
-    <td style={{ ...td, minWidth: 200 }}><span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+  return <tr id={"ci-row-" + r.id} className="enogia-kpi-row">
+    <td style={{ ...td, minWidth: 220, maxWidth: 320, whiteSpace: "normal" }}><span style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <i title={dot ? dot[1] : undefined} aria-label={dot ? dot[1] : undefined} style={{ width: 8, height: 8, borderRadius: "50%", background: dot ? dot[0] : "transparent", flex: "none" }} />
       <button type="button" onClick={() => onOpen(r.id)} title="Ouvrir la fiche du jalon" style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0, fontFamily: T.font, fontSize: FZ.sm, fontWeight: 500, color: "inherit", textAlign: "left" }}>{r.jalon || "Jalon sans nom"}</button>
-      {r.produit && <span title="Livrable du Produit" style={{ fontSize: 10, fontWeight: 600, color: T.ink500, border: "1px solid " + T.line, borderRadius: 4, padding: "0 4px" }}>Produit</span>}</span></td>
-    <td style={{ ...td, textAlign: "right", whiteSpace: "nowrap" }}><TextIn money value={r.montant} label="Montant en euros" placeholder="0 €" inputMode="decimal" disabled={!canEdit} onSave={v => ed("montant", v)} style={{ width: 112, fontWeight: 500, color: "inherit" }} />
-      <span style={small()}>{pc == null ? "" : pc.toLocaleString("fr-FR") + " % du PJ"}{r.encReelle && r.montantRecu != null ? " · reçu " + eur(r.montantRecu) : ""}</span></td>
-    {k === "epc" ? <td colSpan={4} style={{ ...td, color: T.ink500, fontSize: FZ.xs }}>Jalon géré par la BU EPC : hors suivi des factures et encaissements</td> : <>
-      <td style={{ ...td, whiteSpace: "nowrap" }}>{r.factReelle ? <DateCell v={r.factReelle} label="Facture émise" canEdit={canEdit} strong onSave={v => ed("factReelle", v)} /> : <DateCell v={r.factPrevue} label="Facture prévue" planned="prévue" canEdit={canEdit} onSave={v => ed("factPrevue", v)} />} <GapPill n={gap(r.factInit, r.factReelle || r.factPrevue)} />
-        <span style={small()}>initiale {r.factInit ? fdt(r.factInit) : "—"}</span></td>
-      <td style={{ ...td, textAlign: "right" }}><TextIn value={r.delai == null ? "" : r.delai} label="Délai de paiement en jours" placeholder="j" inputMode="numeric" disabled={!canEdit} onSave={v => ed("delai", v === "" ? null : v)} style={{ width: 48, textAlign: "right", color: "inherit" }} /></td>
-      <td style={{ ...td, whiteSpace: "nowrap" }}>{r.encReelle ? <DateCell v={r.encReelle} label="Paiement reçu" canEdit={canEdit} strong onSave={v => ed("encReelle", v)} /> : <DateCell v={r.encPrevue} label="Encaissement prévu" planned="prévu" canEdit={canEdit} onSave={v => ed("encPrevue", v)} />} <GapPill n={gap(r.encInit, r.encReelle || r.encPrevue)} />
-        <span style={small()}>initial {r.encInit ? fdt(r.encInit) : "—"}</span></td>
-      <td style={{ ...td, whiteSpace: "nowrap" }}><span style={{ fontSize: FZ.xs, fontWeight: 600, color: toneInk(u.tone) }}>{u.text}</span>{u.sub && <span style={small()}>{u.sub}</span>}</td></>}
+      {r.produit && <span title="Livrable du Produit" style={{ fontSize: 10, fontWeight: 600, color: T.ink500, border: "1px solid " + T.line, borderRadius: 4, padding: "0 4px" }}>Produit</span>}</span>
+      {cm ? <button type="button" onClick={() => onOpen(r.id)} title={cm} style={{ display: "block", border: "none", background: "transparent", cursor: "pointer", padding: "0 0 0 14px", fontFamily: T.font, fontSize: 11, color: T.ink500, maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>{cm}</button> : null}</td>
+    <td style={{ ...td, textAlign: "right" }} title={pc == null ? undefined : pc.toLocaleString("fr-FR") + " % du PJ"}><TextIn money value={r.montant} label="Montant en euros" placeholder="0 €" inputMode="decimal" disabled={!canEdit} onSave={v => ed("montant", v)} style={{ width: 112, fontWeight: 500, color: "inherit" }} />
+      {r.encReelle && r.montantRecu != null ? <span style={small()}>reçu {eur(r.montantRecu)}</span> : null}</td>
+    {k === "epc" ? <td colSpan={8} style={{ ...gs, color: T.ink500, fontSize: FZ.xs }}>Jalon géré par la BU EPC : hors suivi des factures et encaissements</td> : <>
+      <td style={gs}>{r.factReelle ? <DateCell v={r.factReelle} label="Facture émise" canEdit={canEdit} strong onSave={v => ed("factReelle", v)} /> : <DateCell v={r.factPrevue} label="Facture prévue" planned="prévue" canEdit={canEdit} onSave={v => ed("factPrevue", v)} />}</td>
+      <td style={dim}>{r.factInit ? fdt(r.factInit) : "—"}</td>
+      <td style={{ ...td, textAlign: "right" }}>{gapCell(gap(r.factInit, r.factReelle || r.factPrevue))}</td>
+      <td style={{ ...gs, textAlign: "right" }}><TextIn value={r.delai == null ? "" : r.delai} label="Délai de paiement en jours" placeholder="j" inputMode="numeric" disabled={!canEdit} onSave={v => ed("delai", v === "" ? null : v)} style={{ width: 48, textAlign: "right", color: "inherit" }} /></td>
+      <td style={gs}>{r.encReelle ? <DateCell v={r.encReelle} label="Paiement reçu" canEdit={canEdit} strong onSave={v => ed("encReelle", v)} /> : <DateCell v={r.encPrevue} label="Encaissement prévu" planned="prévu" canEdit={canEdit} onSave={v => ed("encPrevue", v)} />}</td>
+      <td style={dim}>{r.encInit ? fdt(r.encInit) : "—"}</td>
+      <td style={{ ...td, textAlign: "right" }}>{gapCell(gap(r.encInit, r.encReelle || r.encPrevue))}</td>
+      <td style={gs} title={u.sub || undefined}><span style={{ fontSize: FZ.xs, fontWeight: 600, color: toneInk(u.tone) }}>{u.text}</span></td></>}
     <td style={td}><StatusPill r={r} today={today} canEdit={canEdit} onMenu={onMenu} /></td>
-    <td style={{ ...td, maxWidth: 240 }}><button type="button" onClick={() => onOpen(r.id)} title={cm || "Expliquer les écarts de ce jalon"} style={{ border: "none", background: "transparent", cursor: "pointer", padding: "2px 0", fontFamily: T.font, fontSize: FZ.xs, color: cm ? T.ink700 : T.ink500, maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left", display: "block", minHeight: 24 }}>{cm || (canEdit ? "＋ Commentaire" : "")}</button></td>
     <td style={{ ...td, textAlign: "right" }}><button type="button" onClick={() => onOpen(r.id)} aria-label={"Ouvrir la fiche de " + (r.jalon || "ce jalon")} title="Ouvrir la fiche du jalon" className="e-hov" style={{ border: "none", background: "transparent", color: T.ink500, cursor: "pointer", width: 28, height: 28, borderRadius: 6 }}>⋯</button></td>
   </tr>;
 }
@@ -161,7 +168,7 @@ function GroupHead({ pj, doc, today, canEdit, collapsed, onToggle, onRename, onM
   const allEpc = all.length > 0 && all.every(r => r.epc), cd = clientDelay(doc.rows, pj);
   const sm = { fontSize: FZ.xs, color: T.ink500 }, b = { color: T.ink900, fontWeight: 600 };
   return <tr>
-    <td colSpan={9} style={{ background: T.surface, borderBottom: "1px solid " + T.line, padding: "8px 10px" }}>
+    <td colSpan={12} style={{ background: T.surface, borderBottom: "1px solid " + T.line, padding: "8px 10px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-label={(collapsed ? "Déplier " : "Replier ") + pj} style={{ border: "none", background: "transparent", cursor: "pointer", color: T.ink500, width: 24, height: 24, borderRadius: 6 }}>{collapsed ? "▸" : "▾"}</button>
         {!canEdit && <PjPlate pj={pj} />}
@@ -184,8 +191,10 @@ function GroupHead({ pj, doc, today, canEdit, collapsed, onToggle, onRename, onM
   </tr>;
 }
 
-const COLS = [["jalon", "Jalon"], ["montant", "Montant", 1], ["fact", "Facture"], ["delai", "Délai", 1], ["enc", "Encaissement"], ["due", "Échéance"], ["statut", "Statut"], ["note", "Commentaire"], ["open", ""]];
-const SORT = { jalon: r => (r.jalon || "").toLowerCase(), montant: r => Number(r.montant) || 0, fact: r => r.factReelle || r.factPrevue || r.factInit || "9", delai: r => (r.delai == null ? -1 : r.delai), enc: r => r.encReelle || r.encPrevue || "9", due: r => -r._w, statut: r => STATUS_KEYS.indexOf(r._k), note: r => r.note || "" };
+const COLS = [["jalon", "Jalon"], ["montant", "Montant", 1], ["factD", "Date"], ["factI", "Initiale"], ["factG", "Écart", 1], ["delai", "Jours", 1], ["encD", "Date"], ["encI", "Initial"], ["encG", "Écart", 1], ["due", "Échéance"], ["statut", "Statut"], ["open", ""]];
+const GROUPS = [["Jalon et montant", 2], ["Facture", 3, 1], ["Délai", 1, 1], ["Encaissement", 3, 1], ["Où on en est", 2, 1]];
+const gapOf = (a, b) => (a && b ? diffDays(a, b) : -99999);
+const SORT = { jalon: r => (r.jalon || "").toLowerCase(), montant: r => Number(r.montant) || 0, factD: r => r.factReelle || r.factPrevue || "9", factI: r => r.factInit || "9", factG: r => gapOf(r.factInit, r.factReelle || r.factPrevue), delai: r => (r.delai == null ? -1 : r.delai), encD: r => r.encReelle || r.encPrevue || "9", encI: r => r.encInit || "9", encG: r => gapOf(r.encInit, r.encReelle || r.encPrevue), due: r => -r._w, statut: r => STATUS_KEYS.indexOf(r._k) };
 const FILTERS = [["todo", "À traiter cette semaine"], ["late", "Paiements en retard"], ["tobill", "À facturer"], ["open", "Non payés"], ["paid", "Payés"], ["all", "Tous"]];
 
 // ── la page ────────────────────────────────────────────────────────────────────────────────────
@@ -254,7 +263,7 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
   const vis = rows.filter(r => base(r) && (FT[flt] || FT.open)(r));
   const sorter = sort.col && SORT[sort.col] ? (a, b) => { const x = SORT[sort.col](a), y = SORT[sort.col](b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir; } : null;
   const th = c => { const [k, l, num] = c, on = sort.col === k, can = !!SORT[k];
-    return <th key={k} scope="col" aria-sort={on ? (sort.dir > 0 ? "ascending" : "descending") : undefined} style={{ position: "sticky", top: 0, zIndex: 3, background: T.card, fontFamily: T.font, fontSize: 12, fontWeight: 500, color: T.ink500, textAlign: num ? "right" : "left", padding: "0 10px", height: 34, whiteSpace: "nowrap", borderBottom: "1px solid " + T.line }}>
+    return <th key={k} scope="col" aria-sort={on ? (sort.dir > 0 ? "ascending" : "descending") : undefined} style={{ position: "sticky", top: 26, zIndex: 3, borderLeft: GROUP_START[k] ? "1px solid " + T.line : undefined, background: T.card, fontFamily: T.font, fontSize: 12, fontWeight: 500, color: T.ink500, textAlign: num ? "right" : "left", padding: "0 10px", height: 34, whiteSpace: "nowrap", borderBottom: "1px solid " + T.line }}>
       {can ? <button type="button" onClick={() => setSort(s => (s.col !== k ? { col: k, dir: 1 } : s.dir > 0 ? { col: k, dir: -1 } : { col: null, dir: 1 }))} style={{ border: "none", background: "transparent", cursor: "pointer", font: "inherit", color: on ? T.ink900 : "inherit", fontWeight: on ? 600 : 500, padding: 0 }}>{l} <span aria-hidden="true" style={{ opacity: on ? 1 : .5 }}>{on ? (sort.dir > 0 ? "↑" : "↓") : "↕"}</span></button> : l}</th>; };
   const sel = { border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 30, padding: "0 8px", fontFamily: T.font, fontSize: FZ.xs };
   const chk = { display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink700, minHeight: 28, cursor: "pointer" };
@@ -289,8 +298,9 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
       </div>
       <div style={{ overflowX: "auto", minWidth: 0 }}>{/* v606 : pas de hauteur imposée, toute la page défile */}
         {!vis.length ? <div style={{ padding: "36px 18px", textAlign: "center", color: T.ink500, fontSize: FZ.sm }}>{rows.length ? "Rien avec ce filtre : choisissez « Tous » ou modifiez la recherche" : "Aucun jalon pour l’instant : ajoutez un PJ, puis ses jalons"}</div> :
-        <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: 1180, fontFamily: T.font }}>
-          <thead><tr>{COLS.map(th)}</tr></thead>
+        <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: 1240, fontFamily: T.font }}>
+          <thead><tr>{GROUPS.map(([l, n, sep]) => <th key={l} colSpan={n} scope="colgroup" style={{ position: "sticky", top: 0, zIndex: 3, background: T.card, fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink700, textAlign: "left", padding: "0 10px", height: 26, whiteSpace: "nowrap", borderBottom: "1px solid " + T.line, borderLeft: sep ? "1px solid " + T.line : undefined }}>{l}</th>)}<th aria-label="Actions" style={{ position: "sticky", top: 0, zIndex: 3, background: T.card, borderBottom: "1px solid " + T.line }} /></tr>
+            <tr>{COLS.map(th)}</tr></thead>
           <tbody>
             {pjs.map(pj => {
               let l = vis.filter(r => r.pj === pj); if (!l.length) return null;
@@ -307,7 +317,7 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
       <div style={{ padding: "10px 16px", fontSize: FZ.xs, color: T.ink500, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 8, height: 8, borderRadius: "50%", background: T.redFill }} />Paiement en retard</span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 8, height: 8, borderRadius: "50%", background: T.amber500 }} />À traiter cette semaine</span>
-        <span>Un clic sur une date, le délai ou le montant pour le modifier · un clic sur le statut pour le changer</span>
+        <span>Un clic sur une date, le délai ou le montant pour le modifier · un clic sur le statut pour le changer · commentaire sous le nom du jalon</span>
         <span>Écart = date réelle ou prévue − date initiale ; initial = facture initiale + délai</span>
         <span>En-tête du PJ : délai moyen entre facture émise et paiement reçu</span>
       </div>

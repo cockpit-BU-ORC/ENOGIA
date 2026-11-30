@@ -1878,4 +1878,7 @@ export const RELEASE_CATALOG = [
   { v: "610", t: "Finance : le graphique de Cash par mois se réduit", items: [
     ["Finance", "Cash par mois : bouton « Réduire le graphique » / « Afficher le graphique », mémorisé sur le poste."],
   ] },
+  { v: "611", t: "Finance : une colonne par information dans le tableau des jalons", items: [
+    ["Finance", "Jalons : une colonne par information, titres de groupe et filets (Facture, Délai, Encaissement, Où on en est), ligne survolée surlignée."],
+  ] },
 ];

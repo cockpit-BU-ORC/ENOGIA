@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V605** : Finance — **tableau complet en page du site** (`CashBoard.js`, `CashBoardTabs.js`, `cashBoardModel.js`, `cashinExport.js`) à la place du cadre `public/cashin.html` (gardé derrière « Ancien tableau », `enogia_ci_legacy`).
 - **V604** : Gantt de l'année **épuré** — couleurs d'étape du calendrier (`stageSoft`), barres de 12 px, date de départ écrite sur le fil, sans charge ni décompte, gamme en texte (`GanttYear.js`).
 - **V603** : la gestion des accueils par rôle quitte l'accueil → **Manager › Réglages › Accueils par rôle** (`HomeRolesEntry`, `onOpenHomeRoles`, `onCloseManage`) ; l'accueil du propriétaire n'affiche plus que le sien.
 - **V602** : Gantt — **vue de l'année** par défaut (`GanttYear.js` : fil arrivée → tests → départ, couleur de gamme `gammeInk`, drapeau, charge par mois `monthLoad`), **export PDF** (`printYear`, A4 paysage), **Pays seulement** ; ancien Gantt = « Vue détaillée » (`enogia_gantt_mode`).

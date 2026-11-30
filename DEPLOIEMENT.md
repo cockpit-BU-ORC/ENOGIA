@@ -5375,3 +5375,12 @@ Demandé : « pouvoir réduire le graphique au-dessus du tableau cash par mois �
 - `CashMoisGrid` : bouton « Réduire le graphique » / « Afficher le graphique » (aria-expanded) ; replié, seule la ligne du graphique disparaît (tableau PJ × mois et totaux inchangés).
 - Clé localStorage : `enogia_ci_mchart` (« 0 » = graphique réduit).
 - Fichiers : src/components/CashBoardViews.js.
+
+## V611 — Finance : une colonne par information dans le tableau des jalons
+
+Demandé : « j'ai du mal à voir la démarcation entre les colonnes » ; maquette `maquettes-design/v613-finance-colonnes.html`, choix « C, une colonne par info ».
+
+- `CashBoard.js` (`Row`, `COLS`, `GROUPS`, `SORT`) : colonnes Jalon, Montant | Facture : Date, Initiale, Écart | Délai : Jours | Encaissement : Date, Initial, Écart | Où on en est : Échéance, Statut ; ligne de titres de groupe au-dessus des en-têtes ; filet vertical au début de chaque groupe ; toutes les colonnes triables (écarts compris).
+- Le commentaire (causes + note) passe sous le nom du jalon (clic = fiche) ; « % du PJ » dans la bulle du montant ; l'explication de l'échéance (« échue le… ») dans la bulle de la case.
+- Ligne survolée surlignée (classe `enogia-kpi-row`).
+- Fichiers : src/components/CashBoard.js.
