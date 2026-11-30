@@ -1884,4 +1884,7 @@ export const RELEASE_CATALOG = [
   { v: "612", t: "Livrables produit : une couleur par projet", items: [
     ["Livrables produit", "Une couleur par projet (bande et fond de la case Projet), palette catégorielle du site."],
   ] },
+  { v: "613", t: "Retards : le retard du départ affiché quand on déclare un retard", items: [
+    ["Retards", "Déclarer un retard : retard du départ vs initial, déjà déclaré, reste à expliquer, bouton « Mettre N j » ; Livrables produit : bande de couleur seule."],
+  ] },
 ];

@@ -276,6 +276,10 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
   const removeType=t=>{if(delayTypes.length<=1)return;setDelayTypes(delayTypes.filter(x=>x!==t));if(type===t)setType("");};
 
   const label={fontSize:FZ.xs,fontWeight:500,color:T.ink500,marginBottom:6,display:"block"};
+  // v613 (demandé : « quand je déclare un retard je dois avoir le nombre de retard à côté ») : pour chaque PJ choisi, retard du départ
+  // (départ actuel − départ du planning initial), jours déjà déclarés, reste à expliquer ; « Mettre N j » reporte le reste dans la durée
+  const lateOf=pj=>{const r=data.find(d=>d.pj===pj),drift=r&&r.drift!=null?r.drift:null,decl=((delays||{})[pj]||[]).reduce((a,d)=>a+(Number(d.days)||0),0);return{pj,drift,decl,rest:drift==null?null:drift-decl};};
+  const lates=pjList.map(lateOf),restOne=lates.length===1?lates[0].rest:null;
   const pjOptions=[{value:"",label:"Choisir un PJ…"},...data.map(d=>{const m=getPjMeta(d.pj,d);return{value:d.pj,label:d.pj+(m.nomProjet?" — "+m.nomProjet:"")};})];
 
   // ── Vue Kanban (demandé : « une vue plus UX/UI comme un Kanban ») ────────────────────────────
@@ -410,6 +414,17 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
 
       <div>
         <span style={label}>Durée du retard</span>
+        {lates.length>0&&<div style={{background:T.surface,borderRadius:12,padding:"8px 10px",marginBottom:8,fontSize:FZ.xs,color:T.ink700,display:"flex",flexDirection:"column",gap:4}}>
+          {lates.slice(0,6).map(x=><div key={x.pj} style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+            {lates.length>1&&<b style={{fontWeight:600,color:T.ink900,minWidth:64}}>{x.pj}</b>}
+            {x.drift==null?<span style={{color:T.ink500}}>Pas de départ initial : retard du départ inconnu</span>:<>
+              <span>Départ <b style={{fontWeight:600,color:x.drift>0?T.red500:x.drift<0?T.emerald600:T.ink900}}>{x.drift>0?"+":x.drift<0?"−":""}{Math.abs(x.drift)} j</b> vs initial</span>
+              <span style={{color:T.ink500}}>· déjà déclaré <b style={{fontWeight:600,color:T.ink900}}>{x.decl} j</b></span>
+              <span style={{color:T.ink500}}>· reste <b style={{fontWeight:600,color:x.rest>0?T.red500:T.ink900}}>{Math.max(0,x.rest)} j</b> à expliquer</span></>}
+          </div>)}
+          {lates.length>6&&<span style={{color:T.ink500}}>+ {lates.length-6} autres PJ</span>}
+          {restOne>0&&<button type="button" onClick={()=>setDays(String(restOne))} style={{...btn("sec","sm"),alignSelf:"flex-start",marginTop:2}}>Mettre {restOne} j</button>}
+        </div>}
         <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
           {[1,2,3,5,10,15].map(v=>{const on=n===v&&String(days)===String(v);return(
             <button key={v} onClick={()=>setDays(String(v))} style={{padding:"6px 12px",borderRadius:8,border:"1px solid "+(on?T.teal500:T.line),background:on?T.teal100:T.card,color:on?T.teal600:T.ink700,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font}}>{v} j</button>

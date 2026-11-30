@@ -5391,3 +5391,11 @@ Demandé : « dans les livrables produit, mettre des couleurs pour différencier
 
 - `LivrablesProduit.js` : chaque projet (PJ de base, toutes machines comprises, `pjBase`) reçoit une couleur de la palette catégorielle `CAT_COLORS` (V192), dans l'ordre des PJ ; la case Projet porte une bande de 4 px et un fond pâle de cette couleur (mêlé à `T.card`, suit le clair / sombre). Le numéro de PJ reste écrit (second signe). Au-delà de 9 projets, les couleurs reviennent.
 - Fichiers : src/components/LivrablesProduit.js.
+
+## V613 — Retards : le retard du départ affiché quand on déclare un retard
+
+Demandé : « quand je déclare un retard je dois avoir le nombre de retard à côté afin de mettre le bon nombre de jours » et « ne pas mettre de fond pâle sur la cellule projet ».
+
+- **Déclarer un retard** (Manager › Retards, tiroir `DelaysTab` de `ManagerParts.js` ; fiche d'un PJ et fenêtre projet, `DelayAllocations` de `ProjectModal.js`) : au-dessus de la durée, « Départ +N j vs initial · déjà déclaré M j · reste K j à expliquer » (départ actuel − départ du planning initial, `r.drift` ; somme des retards déjà déclarés du PJ) ; bouton « Mettre K j » qui remplit la durée. En « Plusieurs PJ », une ligne par PJ choisi (6 au plus affichées). Sans départ initial : « retard du départ inconnu ».
+- **Livrables produit** : la case Projet garde la bande de couleur du projet, sans fond pâle.
+- Fichiers : src/components/ManagerParts.js, src/components/ProjectModal.js, src/components/RowDetail.js, src/components/LivrablesProduit.js.

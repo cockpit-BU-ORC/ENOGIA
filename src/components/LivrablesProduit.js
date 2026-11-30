@@ -150,7 +150,7 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
   // v612 (demandé : « mettre des couleurs pour différencier les PJ ») : une couleur par projet (PJ de base, toutes machines comprises),
   // palette catégorielle du site, attribuée dans l'ordre des PJ ; le numéro de PJ reste écrit (second signe)
   const pjCol = useMemo(() => { const b = [...new Set(all.map(l => pjBase(l.pj)))].sort((x, y) => String(x).localeCompare(String(y), "fr", { numeric: true })); return Object.fromEntries(b.map((x, i) => [x, CAT_COLORS[i % CAT_COLORS.length]])); }, [all]);
-  const pjTd = pj => { const c = pjCol[pjBase(pj)]; return c ? { boxShadow: "inset 4px 0 0 " + c, background: "color-mix(in srgb," + c + " 14%," + T.card + ")", paddingLeft: 14 } : {}; };
+  const pjTd = pj => { const c = pjCol[pjBase(pj)]; return c ? { boxShadow: "inset 4px 0 0 " + c, paddingLeft: 14 } : {}; }; // v613 : bande seule, sans fond pâle (demandé)
   const L = useMemo(() => all.filter(l => (st === "all" || (st === "done" ? l.livre : st === "todo" ? !l.livre && !isAsked(l) : !l.livre && isAsked(l))) && (scope === "all" || !myPjs || myPjs.has(l.pj) || [...myPjs].some(p => pjBase(p) === l.pj))
     && (!q.trim() || (l.pj + " " + pjNameOf(rows, l.pj) + " " + l.nom + " " + (l.par || "")).toLowerCase().includes(q.trim().toLowerCase()))), [all, st, scope, q, myPjs, rows]);
   const fc = useColFilters(L, { pj: l => l.pj, nom: l => l.nom, livre: l => (l.livre ? "Livré" : "Non livré") }); // v593 : filtres de colonne

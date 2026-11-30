@@ -179,7 +179,7 @@ export function ProjectModal({pj,data,df,onClose,comments,addComment,deleteComme
       </>}
 
       {tab==="commentaires"&&<ProjectComments pj={pj} comments={comments?.[pj]||[]} addComment={addComment} deleteComment={deleteComment} pinOk={pinOk} authorName={authorName}/>}
-      {tab==="retards"&&pinOk&&delayTypes&&<DelayAllocations pj={pj} delays={delays?.[pj]||[]} delayTypes={delayTypes} setDelayTypes={setDelayTypes} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation} addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName}/>}
+      {tab==="retards"&&pinOk&&delayTypes&&<DelayAllocations pj={pj} drift={r ? r.drift : null} delays={delays?.[pj]||[]} delayTypes={delayTypes} setDelayTypes={setDelayTypes} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation} addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName}/>}
       <div style={embedded?{marginTop:12,display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}:{position:"sticky",bottom:-fp,margin:"16px -"+fp+"px -"+fp+"px",padding:"10px "+fp+"px",background:T.card,borderTop:"1px solid "+T.line,display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",zIndex:3}}>
         <button type="button" onClick={()=>setTab("commentaires")} className="enogia-btn-ind" style={btn("sec","sm")}><NavIcon name="comments" size={13}/>Commenter</button>
         {pinOk&&delayTypes&&<button type="button" onClick={()=>setTab("retards")} className="enogia-btn-ind" style={btn("sec","sm")}><NavIcon name="clock" size={13}/>Déclarer un retard</button>}
@@ -338,7 +338,7 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
 }
 
 // ── Allocation des jours de retard par cause générique, pour un PJ donné (visible Manager uniquement) ──
-export function DelayAllocations({pj,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,authorName}){
+export function DelayAllocations({pj,drift,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,authorName}){
   const [type,setType]=useState(delayTypes[0]||"");
   const [days,setDays]=useState("");
   const [note,setNote]=useState("");
@@ -363,6 +363,8 @@ export function DelayAllocations({pj,delays,delayTypes,setDelayTypes,addDelayAll
   };
   const byType={};
   delays.forEach(d=>{byType[d.type]=(byType[d.type]||0)+(d.days||0);});
+  // v613 (demandé : « avoir le nombre de retard à côté ») : retard du départ vs initial, déjà déclaré, reste à expliquer
+  const decl=delays.reduce((a,d)=>a+(Number(d.days)||0),0),rest=drift==null?null:drift-decl;
   return(<div style={{marginTop:20,paddingTop:16,borderTop:"1px solid "+T.line}}>
     <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:10}}>⏱️ Causes de retard ({delays.length})</div>
     {Object.keys(byType).length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
@@ -376,6 +378,12 @@ export function DelayAllocations({pj,delays,delayTypes,setDelayTypes,addDelayAll
       <input type="number" min="1" value={days} onChange={e=>{setDays(e.target.value);setErr("");}} placeholder="Jours" style={{padding:"8px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,color:T.ink700}}/>
       {!authorName&&<input type="text" value={authorInput} onChange={e=>{setAuthorInput(e.target.value);setErr("");}} placeholder="Votre nom" maxLength={40} style={{padding:"8px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,color:T.ink700}}/>}
     </div>
+    {drift!=null&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",background:T.surface,borderRadius:12,padding:"8px 10px",marginBottom:10,fontSize:FZ.xs,color:T.ink700}}>
+      <span>Départ <b style={{fontWeight:600,color:drift>0?T.red500:drift<0?T.emerald600:T.ink900}}>{drift>0?"+":drift<0?"−":""}{Math.abs(drift)} j</b> vs initial</span>
+      <span style={{color:T.ink500}}>· déjà déclaré <b style={{fontWeight:600,color:T.ink900}}>{decl} j</b></span>
+      <span style={{color:T.ink500}}>· reste <b style={{fontWeight:600,color:rest>0?T.red500:T.ink900}}>{Math.max(0,rest)} j</b> à expliquer</span>
+      {rest>0&&<button type="button" onClick={()=>{setDays(String(rest));setErr("");}} style={{...btn("sec","sm"),marginLeft:"auto"}}>Mettre {rest} j</button>}
+    </div>}
     <DelayScopeNote/>
     {/* Zone de note agrandie (textarea, plus input une ligne) — demandé explicitement ("plus de
         place pour les notes") : une note comme "Des absences en production et un test de pression
