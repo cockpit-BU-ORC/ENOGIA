@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V611** : Finance — tableau des jalons **une colonne par information** (date, initiale, écart), titres de groupe et filets, ligne survolée surlignée (`CashBoard.js`).
 - **V610** : Finance — Cash par mois : **graphique repliable** (`enogia_ci_mchart`).
 - **V609** : Finance — une action « payé » ne touche plus qu'un jalon (`ensureIds`, modification du seul premier jalon par identifiant) ; Cash par mois : retards en rouge, « dont en retard », ouverture sur le mois en cours.
 - **V608** : Finance — l'**initial** de Cash par mois, de la courbe et du chiffre « Encaissé » suit la règle de l'export Excel (`encIni` : initial, à défaut prévu, à défaut reçu) ; export testé, mêmes totaux que la page.

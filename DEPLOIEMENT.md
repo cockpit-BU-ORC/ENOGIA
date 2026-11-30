@@ -5433,3 +5433,15 @@ Demandé : « rechercher en tapant directement au lieu d'avoir que un menu déro
 - **Projets EPC** : non reproduit — un rapport avec un projet EPC fictif (paiements EPC, chef EPC et chef ORC) se génère sans valeur invalide ; à reprendre avec l'exemple réel (message d'erreur ou fichier refusé).
 - Tests : `reports/cdpWeek.test.js` (voyants par machine, commentaire entier, livrables, contact).
 - Fichiers : src/components/LivrablesProduit.js, src/access.js, src/App.js, src/components/CotechPage.js, src/components/WeeklyPoint.js, src/reports/cdpPptx.js, src/reports/cdpWeek.test.js, src/components/CdpReport.js, src/components/ManagerFiche.js.
+
+## V617 — Rapports PowerPoint sans message « Réparer »
+
+Demandé : « J'avais le même problème de mon côté avant, fais un check global et re teste le PowerPoint » (rapport de Clément Martouzet : PowerPoint « a détecté un problème… Réparer »).
+
+- **Cause** : pptxgenjs 3.12 écrit un `<a:pPr>` par morceau de texte dans un même paragraphe (et deux à la suite pour un morceau vide, ex. un risque sans texte) ; le format n'en permet qu'un, en tête. Selon la quantité, PowerPoint propose de réparer le fichier.
+- **Correction** (`src/reports/pptxFix.js`) : `savePptx(pptx, nom)` écrit le fichier en mémoire, l'ouvre avec JSZip (fourni par `public/vendor/pptxgen.bundle.js`), garde un seul `<a:pPr>` en tête de chaque paragraphe (`fixSlideXml`) dans les diapositives, dispositions, masques et notes, puis télécharge. Affichage inchangé. Repli sur `writeFile` si JSZip manque.
+- Utilisé par le rapport CdP (`CdpReport.js`) et le CoTech (`cotechPptx.js` : séance, sujet).
+- **Nom du fichier** : accents retirés (« Clement » au lieu de « Cle_ment »).
+- Vérifié : copie corrigée du rapport réel ouverte sans message par PowerPoint.
+- Tests : `src/reports/pptxFix.test.js`.
+- Fichiers : src/reports/pptxFix.js, src/reports/pptxFix.test.js, src/components/CdpReport.js, src/reports/cotechPptx.js.

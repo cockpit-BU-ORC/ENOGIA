@@ -1896,4 +1896,7 @@ export const RELEASE_CATALOG = [
   { v: "616", t: "Fiches projet, rapport, livrables produit et accès CoTech", items: [
     ["Fiches projet", "Brouillon du point de la semaine, voyants séparés par machine ; rapport : commentaires des voyants entiers, livrables produit, contact du chef de projet ; Livrables : recherche du projet ; CoTech dans Accès par page."],
   ] },
+  { v: "617", t: "Rapports PowerPoint sans message « Réparer »", items: [
+    ["Fiches projet", "Rapports PowerPoint (CdP, CoTech) remis au format avant téléchargement : plus de message « Réparer » ; nom de fichier sans accent coupé."],
+  ] },
 ];

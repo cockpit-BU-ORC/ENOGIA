@@ -10,6 +10,7 @@
 // la fiche) ». Mesures en pouces sur une slide 16:9 de 13,33 × 7,5 (1 pt de la maquette = 1/72 de pouce).
 import { safeDeck } from "./cdpPptx";
 import { loadPptx } from "./pptxLoad";
+import { savePptx } from "./pptxFix";
 import { IMPACTS, sessionsOf, sessionTopics, actionsOf, isOpenAct, lastRenvoi } from "../cotech";
 
 const C = { teal: "004659", teal2: "27A99E", wash: "E6F3F2", orange: "F1963B", ink: "1F2A30", ink7: "3A4762", mute: "5F6B73", hair: "CFE3E1", white: "FFFFFF",
@@ -166,5 +167,5 @@ export function buildTopicDeck(P, doc, topicId) {
   topicSlide(pptx, t, doc, sess, "", sessions);
   return { pptx, name: (t.ref || "Sujet CoTech") + " - " + clip(t.t, 50).replace(/[\\/:*?"<>|]/g, "-") + ".pptx" };
 }
-export async function downloadSession(doc, sid) { const P = await loadPptx(), r = buildSessionDeck(P, doc, sid); await r.pptx.writeFile({ fileName: r.name }); return r.name; }
-export async function downloadTopic(doc, id) { const P = await loadPptx(), r = buildTopicDeck(P, doc, id); await r.pptx.writeFile({ fileName: r.name }); return r.name; }
+export async function downloadSession(doc, sid) { const P = await loadPptx(), r = buildSessionDeck(P, doc, sid); await savePptx(r.pptx, r.name); return r.name; }
+export async function downloadTopic(doc, id) { const P = await loadPptx(), r = buildTopicDeck(P, doc, id); await savePptx(r.pptx, r.name); return r.name; }

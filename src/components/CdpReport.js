@@ -12,6 +12,7 @@ import { composantsOf, paiementsOf, compPct, payPct, prodPct, manualGlobal, mont
 import { buildCdpDeck, slidesForPj } from "../reports/cdpPptx";
 import { loadReportAssets } from "../reports/reportAssets";
 import { loadPptx } from "../reports/pptxLoad";
+import { savePptx } from "../reports/pptxFix";
 
 // ── Rapport « Chef de projet » (PowerPoint) ──────────────────────────────────────────────────────────────────
 // Un .pptx généré dans le navigateur (bibliothèque pptxgenjs chargée à la demande depuis cdnjs, rien n'est envoyé
@@ -171,8 +172,8 @@ export function CdpDialog({ data, initialData, delays, comments, progress, chang
       const prof = chef === "__all" ? null : Object.values((profiles && profiles.byEmail) || {}).find(p => p && !p.removed && fold(p.name) === fold(chef));
       const contact = chef === "__all" || chef === NONE ? null : { name: chef, title: "Chef de projet", email: prof && prof.email ? prof.email : "" };
       const pptx = buildCdpDeck(P, { groups, dateLabel, lastChange, assets, contact, title: "Revue de projets" + (chef === "__all" ? "" : " — " + chef) });
-      const slug = (chef === "__all" ? "Tous" : chef).normalize("NFD").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "");
-      await pptx.writeFile({ fileName: "ENOGIA_Revue_projets_" + slug + "_" + new Date().toISOString().slice(0, 10) + ".pptx" });
+      const slug = (chef === "__all" ? "Tous" : chef).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "_").replace(/^_|_$/g, ""); // v617 : accents retirés (plus de « Cle_ment »)
+      await savePptx(pptx, "ENOGIA_Revue_projets_" + slug + "_" + new Date().toISOString().slice(0, 10) + ".pptx");
     } catch (e) { console.error(e); setErr(e.message || "Échec de la génération"); }
     setBusy(false);
   };
