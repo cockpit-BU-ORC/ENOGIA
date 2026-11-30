@@ -1902,4 +1902,7 @@ export const RELEASE_CATALOG = [
   { v: "618", t: "SAV / MES : l'onglet Compétences pour toute l'équipe SAV", items: [
     ["SAV / MES", "Compétences visible pour le rôle SAV / MES (même en Lecture) et réglable dans Accès par page."],
   ] },
+  { v: "619", t: "Passeport ORC : roues et injecteurs tirés de Production turbines", items: [
+    ["Passeport ORC", "Roue et injecteur choisis parmi le stock de Production turbines (gamme du PJ), plus de liste écrite à la main ni de saisie libre."],
+  ] },
 ];

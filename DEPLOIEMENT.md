@@ -5456,3 +5456,14 @@ Demandé : « Quand on est un utilisateur SAV/MES on n'a pas accès à ces comp�
 - La page reste la même : le responsable (Admin) gère l'équipe, chacun voit sa fiche une fois relié dans Compétences › Référentiel.
 - Tests : `src/access.test.js`.
 - Fichiers : src/access.js, src/access.test.js, src/App.js.
+
+## V619 — Passeport ORC : roues et injecteurs tirés de Production turbines
+
+Demandé : « les noms des turbines dans le passeport sont faux, il doit uniquement se baser sur les roues injecteurs déjà existants d'après la prod turbine ».
+
+- **Avant** : la roue et l'injecteur se choisissaient dans une liste écrite dans `passport.js` (W0250…, I0250…), plus une saisie libre.
+- **Maintenant** (`src/turbRefs.js`, `useTurbRefs`) : références des roues et des injecteurs de `planning/prodTurbines` (`stockTiles`), pour la gamme de turbine du PJ (`pjCfg` : 20 ou 100 kW, comme la fiche projet), sans doublon ; plus de saisie libre. La valeur déjà enregistrée reste affichée et proposée pour ne rien perdre. Sans accès au document Production turbines : ancienne liste du Passeport.
+- Fiche de lancement de fab (`LaunchSheet`, Passeport et page de la fiche) : mêmes choix ; message si aucune roue ou aucun injecteur de la gamme n'est en stock. Livret du Passeport (`PassportBook`, Roue / Injecteur) : mêmes choix.
+- Vérifié dans la galerie (`?demo&page=serie`) : R1, R2 et MT11 (stock fictif) proposés.
+- Tests : `src/turbRefs.test.js`.
+- Fichiers : src/turbRefs.js, src/turbRefs.test.js, src/components/PassportFull.js, src/components/PassportBook.js.

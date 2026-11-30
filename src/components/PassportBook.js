@@ -24,6 +24,7 @@ import { safeImgUrl } from "../photos";
 import { RaiView } from "./RaiView";
 import { dossierHtml } from "../dossierMachine";
 import { Src, History } from "./PassportFull";
+import { useTurbRefs } from "../turbRefs";
 import { LaunchBoard } from "./LaunchBoard";
 import { NR, HOLES, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, plugCount, refOf, offRef, setLaunch, launchState,
   piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
@@ -135,6 +136,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const P = { ...P0, real: { ...safe(() => raiPrefill(L, comps, rows), {}, "pré-remplissage"), ...liveReal, ...(P0.real || {}) } };
   const R = ((doc.rai || {})[pj]) || null, rv = raiVerdict(R), photos = ((doc.photos || {})[pj]) || [];
   const design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, inj = L.inj || {}, std = stdOf(doc, r.gamme), dims = dimsOf(doc, gk), lists = elecListsOf(doc), st = launchState(L);
+  const tr = useTurbRefs(pj, r.gamme, inj, prodDoc); // v619 : roues et injecteurs du stock de Production turbines
   const certifTxt = (Array.isArray(meta.certifs) ? meta.certifs : []).map(id => ((certifs || []).find(c => c.id === id) || {}).name || "").filter(Boolean).join(", ");
   // v413 : machine sortie avant l'ordo (parc SAV) — identité lue dans le parc, pas d'infos d'ordo ni de tests
   const legacy = !!r.legacy, nom = legacy ? r.nomProjet || "" : (meta.nomProjet !== "—" ? meta.nomProjet || "" : ""), pays = legacy ? r.pays || "" : meta.pays;
@@ -202,8 +204,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <h4 className="pb-h4">Turbine</h4>
       <Group>
         <Row k="Turbine" v={turb && turb.slots.some(s => s.allouee) ? turb.slots.filter(s => s.allouee).map(s => s.num).join(", ") : ""} src={turb ? "Turbines · " + turb.slots.filter(s => s.allouee).length + " / " + turb.slots.length + " attribuée(s)" : "Turbines"} srcK="tur" />
-        <Row k="Roue" v={inj.roue || (turb && turb.slots.map(s => s.roue).filter(Boolean)[0]) || ""} src={inj.roue ? FAB : "Turbines"} srcK={inj.roue ? "fl" : "tur"} warn={offRef(inj.roue, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} onEdit={edit("Roue", "inj.roue", (elementsOf(doc).find(e => e.id === "roue") || {}).opts, { refV: std.roue, free: true })} />
-        <Row k="Injecteur" v={inj.injecteur || (turb && turb.slots.map(s => s.inj).filter(Boolean)[0]) || ""} src={inj.injecteur ? FAB : "Turbines"} srcK={inj.injecteur ? "fl" : "tur"} warn={offRef(inj.injecteur, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} onEdit={edit("Injecteur", "inj.injecteur", (elementsOf(doc).find(e => e.id === "injecteur") || {}).opts, { refV: std.injecteur, free: true })} />
+        <Row k="Roue" v={inj.roue || (turb && turb.slots.map(s => s.roue).filter(Boolean)[0]) || ""} src={inj.roue ? FAB : "Turbines"} srcK={inj.roue ? "fl" : "tur"} warn={offRef(inj.roue, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} onEdit={edit("Roue", "inj.roue", tr ? tr.roue : (elementsOf(doc).find(e => e.id === "roue") || {}).opts, { refV: std.roue, free: !tr })} />
+        <Row k="Injecteur" v={inj.injecteur || (turb && turb.slots.map(s => s.inj).filter(Boolean)[0]) || ""} src={inj.injecteur ? FAB : "Turbines"} srcK={inj.injecteur ? "fl" : "tur"} warn={offRef(inj.injecteur, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} onEdit={edit("Injecteur", "inj.injecteur", tr ? tr.injecteur : (elementsOf(doc).find(e => e.id === "injecteur") || {}).opts, { refV: std.injecteur, free: !tr })} />
         <Row k="Bouchages" v={plugCount(L) + " / " + HOLES + " · " + (HOLES - plugCount(L)) + " ouvertures"} src={FAB + " · Turbine"} srcK="fl" onGo={() => { setFabTab("tur"); setIns("launch"); }} />
         <Row k="Turbine installée" v={turb && turb.slots.some(s => s.installee) ? turb.slots.filter(s => s.installee).map(s => fd(s.installee)).join(", ") : ""} src="Turbines" srcK="tur" /></Group>
       <h4 className="pb-h4">Composants installés</h4>

@@ -17,6 +17,7 @@ import { testsLive, savLive } from "../passportLive";
 import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, PHASE_LABEL, passportRows, liveRows } from "../passport";
 import { raiVerdict } from "../rai";
 import { RaiView } from "./RaiView";
+import { useTurbRefs } from "../turbRefs";
 import { PhotosView } from "./PhotosView";
 import { dossierHtml } from "../dossierMachine";
 import { NR, HOLES, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, plugsOf, plugCount, refOf, offRef,
@@ -111,6 +112,8 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
   const st = launchState(L), [open, setOpen] = useState(!st.launched);
   const lists = elecListsOf(doc), dims = dimsOf(doc, gk), std = stdOf(doc, info.gamme), els = Object.fromEntries(elementsOf(doc).map(e => [e.id, e]));
   const t = L.txt || {}, ok = L.ok || {}, design = L.design || {}, elec = L.elec || {}, inj = L.inj || {}, cv = L.comps || {}, plugs = plugsOf(L), n = plugCount(L);
+  // v619 : roues et injecteurs = stock de Production turbines (gamme du PJ) ; liste du Passeport seulement sans ce document
+  const tr = useTurbRefs(info.pj, info.gamme, inj), roueOpts = tr ? tr.roue : (els.roue || {}).opts, injOpts = tr ? tr.injecteur : (els.injecteur || {}).opts;
   const okN = (id, lab) => <OkNok v={ok[id]} label={lab} canEdit={canL} ro={ro} onSet={x => saveL("ok." + id, x)} />;
   const txt = (id, lab, area, ph) => <TextField label={lab} value={t[id]} area={area} placeholder={ph} canEdit={canL} ro={ro} onSave={v => saveL("txt." + id, v)} />;
   const sub = h => <h4 className="pp2-h4">{h}</h4>;
@@ -152,8 +155,8 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <LRow label="Délais de fabrication"><span className="pp2-v">{info.delais || "—"}</span> <Src k="plan">planning</Src></LRow>
       <LRow label="Fichiers à imprimer" ok={okN("print", "fichiers à imprimer")}>{txt("print", "Fichiers à imprimer", true, "sizer, checklist de montage…")}</LRow>
       </>}{show("tur") && <>{!only && sub("Turbine")}
-      <LRow label="Roue" sub={std.roue ? "référence " + gk + " : " + std.roue : ""} ok={okN("roue", "roue")}><Choice label="Roue" value={inj.roue} opts={(els.roue || {}).opts} refV={std.roue} canEdit={canL} ro={ro} onPick={v => saveL("inj.roue", v)} />{offRef(inj.roue, std.roue) && <span className="pp2-warn">≠ référence {gk} : {std.roue}</span>}</LRow>
-      <LRow label="Injecteur" sub={std.injecteur ? "référence " + gk + " : " + std.injecteur : ""} ok={okN("injecteur", "injecteur")}><Choice label="Injecteur" value={inj.injecteur} opts={(els.injecteur || {}).opts} refV={std.injecteur} canEdit={canL} ro={ro} onPick={v => saveL("inj.injecteur", v)} />{offRef(inj.injecteur, std.injecteur) && <span className="pp2-warn">≠ référence {gk} : {std.injecteur}</span>}</LRow>
+      <LRow label="Roue" sub={std.roue ? "référence " + gk + " : " + std.roue : ""} ok={okN("roue", "roue")}><Choice label="Roue" value={inj.roue} opts={roueOpts} refV={std.roue} canEdit={canL} ro={ro} other={!tr} onPick={v => saveL("inj.roue", v)} />{tr && !roueOpts.length && <span className="pp2-warn">Aucune roue de cette gamme dans le stock de Production turbines</span>}{offRef(inj.roue, std.roue) && <span className="pp2-warn">≠ référence {gk} : {std.roue}</span>}</LRow>
+      <LRow label="Injecteur" sub={std.injecteur ? "référence " + gk + " : " + std.injecteur : ""} ok={okN("injecteur", "injecteur")}><Choice label="Injecteur" value={inj.injecteur} opts={injOpts} refV={std.injecteur} canEdit={canL} ro={ro} other={!tr} onPick={v => saveL("inj.injecteur", v)} />{tr && !injOpts.length && <span className="pp2-warn">Aucun injecteur de cette gamme dans le stock de Production turbines</span>}{offRef(inj.injecteur, std.injecteur) && <span className="pp2-warn">≠ référence {gk} : {std.injecteur}</span>}</LRow>
       <LRow label="Bouchages de l'injecteur" sub="touchez un trou pour le boucher" ok={okN("bouchages", "bouchages")}>
         <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
           <Ring plugs={plugs} canEdit={canL} ro={ro} onToggle={i => saveL("inj.plugs", plugs.map((p, j) => (j === i ? !p : p)))} />
