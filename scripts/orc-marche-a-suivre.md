@@ -23,11 +23,11 @@ La Checklist Montage du responsable production (Nordine) est reprise dans le Coc
 
 Les fichiers préparés sont dans `maquettes-design/production-orc/` (dossier hors dépôt : ils contiennent des données réelles, ne pas les envoyer ailleurs).
 
-1. **Données de référence** — `reference.json` : étapes des gammes, nomenclatures de caisses, listes de pièces 3D, personnes clés (éditeurs du planning, andon 1er et 2e niveau, destinataires des requêtes, dispensés de mesures ohmiques), équipe. Réglages de la page › « Données de référence (reference.json) ».
+1. **Données de référence** — `reference.json`, à régénérer à chaque nouvelle version de son `index.html` : `node scripts/orc-reference.js "<chemin>/index.html"` (écrit `maquettes-design/production-orc/reference.json`, garde l’ancien en `reference-avant.json`) ; contenu : étapes des gammes, nomenclatures de caisses, listes de pièces 3D, personnes clés (éditeurs du planning, andon 1er et 2e niveau, destinataires des requêtes, dispensés de mesures ohmiques), équipe. Réglages de la page › « Données de référence (reference.json) ».
 2. **Sauvegarde complète de la Checklist Montage** : Nordine l'exporte depuis son app (« Inventaire des données » › « Sauvegarde complète », fichier .json). Réglages de la page › « Sauvegarde complète (.json) » : un **aperçu** compte ce qui sera ajouté, remplacé ou identique (mêmes identifiants qu'à l'origine : jamais de doublon), puis « Importer ».
 3. **Modèle 3D du cycle Lub** — `Cycle_Lub_180_eclate.obj` : Réglages de la page › « Modèles 3D et images des mémos » › gamme **ENO 180 LTV3**, étape **Cycle Lub**, choisir le fichier ; recommencer pour **ENO 180 MTV3**.
 4. **Image du mémo** (plan des flexibles du cycle Lub) — `assets.json` : même bloc, « Images des mémos (assets.json) ».
-5. Les modèles 3D que Nordine avait chargés dans son app pour une gamme ne sont pas dans sa sauvegarde : les recharger une fois depuis la checklist (« Vue 3D de l'étape » › « Charger un fichier .obj »). Le modèle de l'étape 3 du cycle ORC est encore à fournir.
+5. Les modèles 3D chargés dans son app sont dans la sauvegarde (collections `machineModelFiles` et `stepModels`, rangés par **numéro d’étape**). Un modèle fourni à part (ex. `éclaté_ORC_etape3.obj`, étapes Cycle ORC et Instrumentation Cycle ORC de l’ENO 180 LTV3) se charge depuis la checklist (« Vue 3D de l’étape » › « Charger un fichier .obj ») : il remplace celui de la gamme.
 
 ### A4. Essayer sur une tablette (bêta)
 

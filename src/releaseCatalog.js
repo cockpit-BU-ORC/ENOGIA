@@ -1911,4 +1911,7 @@ export const RELEASE_CATALOG = [
   { v: "621", t: "Passeport ORC : import du tableau de configuration plus juste", items: [
     ["Passeport ORC", "Import du Tableau configuration machines : « TBC with PM » ignoré, Schaffner « -------- » / « N/A » = Aucun."],
   ] },
+  { v: "622", t: "Passeport ORC : « Autre valeur » pour la fréquence et la tension", items: [
+    ["Passeport ORC", "Fréquence et tension : « Autre valeur » pour une plage ; reference.json de Production ORC régénéré par script."],
+  ] },
 ];

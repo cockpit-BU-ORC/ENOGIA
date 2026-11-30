@@ -5488,3 +5488,12 @@ Demandé : « remplis les PJ avec les infos qu'il y a sur le Google Sheet » (Ta
 - Vérifié sur les en-têtes du Google Sheet actuel : toutes les colonnes sont reconnues ; les lignes SAV… sont ignorées (seuls les PJ).
 - Tests : `src/passport.test.js`.
 - Fichiers : src/passport.js, src/passport.test.js.
+
+## V622 — Passeport ORC : « Autre valeur » pour la fréquence et la tension
+
+Demandé : « j'ai une tranche de fréquence et de tension, c'est possible d'avoir une option autre sur fréquence et tension (catégorie passport) » ; retour du responsable production pour Production ORC (gamme Cooling fusionnée, régénérer reference.json).
+
+- **Passeport** (`PassportBook.js`, livret › Description) : la fenêtre de choix de la fréquence et de la tension propose « Autre valeur » (champ libre, ex. « 50–60 Hz », « 380–415 V »), comme la fiche de lancement de fab qui l'avait déjà ; régime de neutre inchangé.
+- **Production ORC** : `scripts/orc-reference.js` (repris de l'extraction du 25/11) régénère `maquettes-design/production-orc/reference.json` (hors dépôt) depuis le nouvel index.html — ENO 180 LTV3 et 180 MTV3 en 11 étapes (« Cycle Cooling », 6 sous-étapes) ; une constante disparue de l'index (STOCK_SEED) est reprise de l'ancien fichier ; l'ancien est gardé en `reference-avant.json`. Marche à suivre mise à jour (A3.1, A3.5).
+- Contrôle à blanc de la sauvegarde du 30/11 (`planOrcImport`) : 916 documents, aucun refusé, aucune collection inconnue, aucun document au-dessus de 1 000 ko. Les modèles 3D (rangés par numéro d'étape) n'ont pas été renumérotés par la fusion Cooling dans l'app d'origine : à corriger chez le responsable production avant l'import.
+- Fichiers : src/components/PassportBook.js, scripts/orc-reference.js, scripts/orc-marche-a-suivre.md.

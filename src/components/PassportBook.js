@@ -182,7 +182,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <Row k="Échéance contractuelle" v={fd(cd.deadline || cd.mad)} src="fiche projet" srcK="fp" /><Row k="Arrivée de la machine" v={fd(r.arrivee)} src="planning" srcK="plan" /></Group> },
     { k: "design", l: "Design", sub: "infos client", node: <Group>
       {DESIGN_FIELDS.map(f => <Row key={f.id} k={f.label} v={design[f.id]} src={design[f.id] ? "CdP" : ""} srcK="cdp" onEdit={edit(f.label, "design." + f.id, f.opts, { sub: "Design · CdP", free: !f.opts.length })} />)}
-      {["neutre", "freq", "tension"].map(k => <Row key={k} k={ELEC_LABEL[k]} v={elec[k]} src={FAB} srcK="fl" onEdit={edit(ELEC_LABEL[k], "elec." + k, lists[k])} />)}
+      {["neutre", "freq", "tension"].map(k => <Row key={k} k={ELEC_LABEL[k]} v={elec[k]} src={FAB} srcK="fl" onEdit={edit(ELEC_LABEL[k], "elec." + k, lists[k], { free: k !== "neutre" })} />)} {/* v622 : « Autre » pour une tranche de fréquence ou de tension (ex. 50–60 Hz, 380–415 V) */}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group> },
     { k: "appro", l: "Appro / Achats", sub: ready ? ready.n + " / " + ready.t + " lignes livrées · " + ready.pct + " %" : "aucune fiche machine dans Achats / Appro", node: achats && achats.pos.length
       ? <Group>{achats.pos.map(p => <Row key={p.numero} k={p.numero} v={ACH_LABEL[p.statut] || p.statut} bad={p.retard}
