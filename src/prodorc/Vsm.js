@@ -11,7 +11,7 @@ const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowC
 const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 10, minHeight: 36, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 36, padding: "0 8px", boxSizing: "border-box", width: "100%" });
-const muted = { fontSize: 12, color: T.ink500 };
+const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
 const TYPE_LBL = { ext: "externe", int: "interne", sup: "sous-traitant" };
 const TAG_COL = () => ({ bad: [T.red100, T.red600], warn: [T.amber100, T.amber600], ok: [T.emerald100, T.emerald600] });
 const FIELD_LBL = [["tc", "Temps de cycle (min)"], ["ta", "Attente (min)"], ["op", "Techniciens"], ["qual", "Qualité (%)"]];

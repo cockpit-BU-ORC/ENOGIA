@@ -14,7 +14,7 @@ const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowC
 const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 10, minHeight: 36, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 36, padding: "0 8px", boxSizing: "border-box" });
-const muted = { fontSize: 12, color: T.ink500 };
+const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
 const LVL_COL = () => [T.ink300, T.amber500, T.info500, T.emerald500, T.emerald600];
 const ST_COL = () => ({ done: T.emerald600, run: T.info600, pause: T.amber500, late: T.red600, partial: T.amber600, todo: T.ink300, gone: T.ink300 });
 const first = n => String(n).split(" ")[0];

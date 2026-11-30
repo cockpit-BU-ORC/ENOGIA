@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
 - tout téléchargement PowerPoint passe par `savePptx` (`src/reports/pptxFix.js`), jamais `pptx.writeFile` : un seul `<a:pPr>` par paragraphe, sinon PowerPoint propose de « réparer ». (V617)
+- Production ORC garde la disposition de l’app d’origine (menu « Menu » et ses rubriques, accueil, boutons de l’étape à leurs places, 3D à gauche) aux couleurs du Cockpit : un nouvel écran de son app s’ajoute au menu `OrcMenu` à la même place que chez lui. (V624)
 - à chaque nouvel index.html du responsable production, `reference.json` de Production ORC se régénère par `node scripts/orc-reference.js` (jamais à la main) et la sauvegarde se contrôle à blanc avant l’import. (V622)
 - un élément de la configuration machine se range dans une famille de `MACHINE_FAMILIES` (passport.js) et se renseigne dans Passeport ORC › Configurations ; sa référence par gamme se règle dans la ligne « Référence » de ce tableau. (V620)
 - une roue ou un injecteur se choisit parmi les références de Production turbines (`useTurbRefs`, `src/turbRefs.js`), jamais dans une liste écrite à la main. (V619)
@@ -147,12 +148,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V624** : Production ORC — **disposition de la Checklist Montage** aux couleurs du Cockpit (piste B) : menu « Menu » (`OrcMenu`), accueil et sélection de gamme de l'origine, boutons de l'étape à leurs places (`TerrainBars slots`), 3D à gauche ouverte par défaut.
 - **V623** : Passeport ORC — **page « Configuration machine » par familles dans le livret** de chaque PJ (`PassportBook`, `machineColumns`, `setCfg`).
 - **V622** : Passeport — **« Autre valeur » sur fréquence et tension** (`PassportBook`, `free`) ; Production ORC : `scripts/orc-reference.js` régénère reference.json depuis l'index.html du responsable production.
 - **V621** : Passeport ORC — import du tableau de configuration : « TBC » ignoré, Schaffner « -------- » / « N/A » = Aucun (`cellOf`).
 - **V620** : Passeport ORC › Configurations — **configuration machine par familles** (`MACHINE_FAMILIES`, `machineColumns`), saisie sur place (`setCfg`), **ligne « Référence <gamme> »** quand une gamme est filtrée (`standards`).
 - **V619** : Passeport ORC — **roue et injecteur = références du stock de Production turbines** (`useTurbRefs`, `src/turbRefs.js`, gamme du PJ), plus de liste écrite ni de saisie libre.
-- **V618** : SAV / MES › **Compétences visible par l'équipe SAV même en Lecture** (`sav.competences` dans Accès par page, défaut `TEAM_SUBS`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

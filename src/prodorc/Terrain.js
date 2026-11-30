@@ -11,10 +11,10 @@ const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowC
 const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 12, minHeight: 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 10, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 40, padding: "0 10px", boxSizing: "border-box", width: "100%" });
-const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 500, color: T.ink700 };
-const muted = { fontSize: 12, color: T.ink500 };
+const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 500, get color() { return T.ink700; } }; // v624 : accesseurs (clair / sombre)
+const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
 const dt = v => v ? new Date(v).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
-const COL = { red: T.red600, orange: T.amber600, blue: T.info600, green: T.emerald600, idle: T.ink500 };
+const COL = { get red() { return T.red600; }, get orange() { return T.amber600; }, get blue() { return T.info600; }, get green() { return T.emerald600; }, get idle() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
 function Chips({ options, value, onPick, label }) {
   return <div role="radiogroup" aria-label={label} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{options.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onPick(k)} style={btn(value === k ? "pri" : "sec")}>{l}</button>)}</div>;
 }
@@ -27,7 +27,10 @@ function Dialog({ title, sub, onClose, children }) {
 const Err = ({ e }) => e ? <div role="alert" style={{ fontSize: FZF.sm, color: T.red600, fontWeight: 500 }}>{e}</div> : null;
 
 // ═════ Barres du terrain dans l'en-tête d'une étape (checklist)
-export function TerrainBars({ ref0, session, steps, si, terrain, ui, canClose }) {
+// v624 (piste B de la maquette v624) : boutons de l'étape aux places de l'origine — NC | manque pièce, aide | arrêt | QR machine,
+// puis reprise, pièce remplacée et « Tout vérifier » sur toute la largeur ; slots = { qr, rework, ve } fournis par la checklist
+const wide = { width: "100%", justifyContent: "center", minHeight: 44 };
+export function TerrainBars({ ref0, session, steps, si, terrain, ui, canClose, slots }) {
   const step = steps[si], reqs = (session.steps[si].requests || []), [form, setForm] = useState(null), [err, setErr] = useState("");
   const nNc = reqs.filter(r => r.kind === "nc").length, nSt = reqs.filter(r => r.kind === "stock").length;
   const andon = X.openAndonFor(terrain.andonList, session.id), cfg = X.andonCfg(ref0);
@@ -39,9 +42,9 @@ export function TerrainBars({ ref0, session, steps, si, terrain, ui, canClose })
   const nc = X.ncTypesOf(ref0), causes = X.stockCausesOf(ref0);
   return (<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
     {/* requêtes qualité / manque pièce */}
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      <button type="button" onClick={() => openReq("nc")} style={btn()}><NavIcon name="warning" size={15} />Requête qualité NC{nNc ? " · " + nNc : ""}</button>
-      <button type="button" onClick={() => openReq("stock")} style={btn()}><NavIcon name="inbox" size={15} />Manque pièce{nSt ? " · " + nSt : ""}</button>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,200px),1fr))", gap: 8 }}>
+      <button type="button" onClick={() => openReq("nc")} style={{ ...btn(), ...wide, borderColor: T.amber500 }}><NavIcon name="warning" size={15} />Requête qualité NC{nNc ? " · " + nNc : ""}</button>
+      <button type="button" onClick={() => openReq("stock")} style={{ ...btn(), ...wide, borderColor: T.amber500 }}><NavIcon name="inbox" size={15} />Manque pièce{nSt ? " · " + nSt : ""}</button>
     </div>
     {reqs.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{reqs.slice().reverse().map(r => <div key={r.id} style={{ display: "flex", gap: 10, alignItems: "flex-start", background: T.surface, borderRadius: 12, padding: "8px 10px", opacity: r.status === "closed" ? .65 : 1, flexWrap: "wrap" }}>
       <div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: FZF.sm }}>{X.requestTitle(r, ref0)}</b><div style={muted}>{(step.items.find(i => i.id === r.itemId) || {}).label || "Étape entière"} · {dt(r.date)} · {r.by || "—"}</div>
@@ -50,24 +53,27 @@ export function TerrainBars({ ref0, session, steps, si, terrain, ui, canClose })
       <span style={{ fontSize: 12, fontWeight: 600, color: r.status === "closed" ? T.emerald600 : T.amber600 }}>{r.status === "closed" ? "Clôturée" : "Ouverte"}</span>
       {canClose && r.status !== "closed" && <button type="button" onClick={() => terrain.closeRequest(si, r.id)} style={btn()}>Clôturer</button>}</div>)}</div>}
     {/* e-Andon */}
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+    <div style={{ display: "grid", gridTemplateColumns: andon.length ? "minmax(0,1fr) auto" : "minmax(0,1fr) minmax(0,1fr) auto", gap: 8, alignItems: "stretch" }}>
       {andon.map(a => <div key={a.id} role="status" style={{ flex: "1 1 260px", display: "flex", gap: 8, alignItems: "center", borderRadius: 12, padding: "8px 10px", background: a.color === "red" ? T.red100 : T.amber100 }}>
         <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 99, background: COL[a.color] }} />
         <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: FZF.sm }}>{a.color === "red" ? "Arrêt en cours" : "Aide demandée"}</b> — {a.reason}
           <div style={muted}>{a.ackAt ? "Pris en charge" + (a.ackBy ? " par " + a.ackBy.split("@")[0] : "") : "En attente de prise en charge"} · {X.fmtMin(X.minsSince(a.createdAt))}{a.escalatedAt ? " · escaladé" : ""}</div></div>
         <button type="button" onClick={() => terrain.resolveAndon(a.id)} style={btn()}>Résolu</button></div>)}
-      {!andon.length && <><button type="button" onClick={() => { setErr(""); setForm({ k: "andon", color: "orange", reason: null, comment: "" }); }} style={{ ...btn(), borderColor: T.amber500 }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 99, background: COL.orange }} />Besoin d'aide</button>
-        <button type="button" onClick={() => { setErr(""); setForm({ k: "andon", color: "red", reason: null, comment: "" }); }} style={{ ...btn(), borderColor: T.red500 }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 99, background: COL.red }} />Arrêt</button></>}
+      {!andon.length && <><button type="button" onClick={() => { setErr(""); setForm({ k: "andon", color: "orange", reason: null, comment: "" }); }} style={{ ...btn(), ...wide, borderColor: T.amber500 }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 99, background: COL.orange }} />Besoin d'aide</button>
+        <button type="button" onClick={() => { setErr(""); setForm({ k: "andon", color: "red", reason: null, comment: "" }); }} style={{ ...btn(), ...wide, borderColor: T.red500 }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 99, background: COL.red }} />Arrêt</button></>}
+      {slots && slots.qr}
     </div>
+    {slots && slots.rework}
     {/* composants manquants */}
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
       {manq.map(m => { const c = X.manqCalc(m, session, steps); return <div key={m.id} style={{ flex: "1 1 260px", display: "flex", gap: 8, alignItems: "center", borderRadius: 12, padding: "8px 10px", background: c.block > 0 ? T.red100 : T.surface }}>
         <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: FZF.sm }}>{m.comp} manquant{/e$/.test(m.comp) ? "e" : ""}</b> depuis {X.fmtWd(c.wait)} ouvrés
           <div style={muted}>{c.block > 0 ? "bloque la machine depuis " + X.fmtWd(c.block) + " (" + c.need.stepName + ")" : c.need && c.need.at ? "" : "pas encore bloquant — nécessaire à l'" + X.manqLabelOf(m.comp).toLowerCase()}</div></div>
         <button type="button" onClick={() => terrain.receiveManq(m.id)} style={btn()}>Reçu</button></div>; })}
-      <button type="button" onClick={() => { setErr(""); setForm({ k: "manq", comp: null, since: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) }); }} style={btn()}><NavIcon name="plus" size={14} />Déclarer un composant manquant</button>
-      <button type="button" onClick={() => { setErr(""); setForm({ k: "repl", sessionId: String(session.id), text: "", art: null, qty: "1", unit: "", reason: null, comment: "", out: true }); }} style={btn()}><NavIcon name="wrench" size={14} />Pièce remplacée</button>
     </div>
+    <button type="button" onClick={() => { setErr(""); setForm({ k: "repl", sessionId: String(session.id), text: "", art: null, qty: "1", unit: "", reason: null, comment: "", out: true }); }} style={{ ...btn(), ...wide }}><NavIcon name="wrench" size={14} />Pièce remplacée</button>
+    {slots && slots.ve}
+    <button type="button" onClick={() => { setErr(""); setForm({ k: "manq", comp: null, since: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) }); }} style={{ all: "unset", position: "relative", cursor: "pointer", alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, fontSize: 13, color: T.accentInk || T.ink700, textDecoration: "underline", textUnderlineOffset: 3 }}><NavIcon name="plus" size={14} />Déclarer un composant manquant</button>
     {/* formulaires */}
     {form && form.k === "req" && <Dialog title={form.kind === "nc" ? "Requête qualité — NC" : "Manque pièce"} sub={"Étape " + (si + 1) + " — " + step.name + " · " + (session.serie || "") + " " + (session.projet || "")} onClose={close}>
       <label style={lab}>Sous-étape concernée<select value={form.itemId} onChange={e => setForm(o => ({ ...o, itemId: e.target.value }))} style={inp()}><option value="">Étape entière</option>{step.items.map(i => <option key={i.id} value={i.id}>{i.label}</option>)}</select></label>

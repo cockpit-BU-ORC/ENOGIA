@@ -15,10 +15,10 @@ const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowC
 const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 10, minHeight: 36, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 36, padding: "0 8px", boxSizing: "border-box" });
-const muted = { fontSize: 12, color: T.ink500 };
-const th = { textAlign: "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap", position: "sticky", top: 0, background: T.card };
+const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
+const th = { textAlign: "left", fontSize: 12, fontWeight: 600, get color() { return T.ink500; }, padding: "6px 8px", get borderBottom() { return "1px solid " + T.line; }, whiteSpace: "nowrap", position: "sticky", top: 0, get background() { return T.card; } }; // v624 : accesseurs (clair / sombre)
 const thR = { ...th, textAlign: "right" };
-const td = { padding: "7px 8px", borderBottom: "1px solid " + T.line, fontVariantNumeric: "tabular-nums", verticalAlign: "top" };
+const td = { padding: "7px 8px", get borderBottom() { return "1px solid " + T.line; }, fontVariantNumeric: "tabular-nums", verticalAlign: "top" }; // v624 : accesseurs (clair / sombre)
 const tdR = { ...td, textAlign: "right", whiteSpace: "nowrap" };
 const LVL_COL = () => ({ ok: T.emerald600, warn: T.amber600, bad: T.red600, none: T.ink500 });
 const LVL_TXT = { ok: "bon", warn: "à surveiller", bad: "mauvais", none: "" };

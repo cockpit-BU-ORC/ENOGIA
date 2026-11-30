@@ -13,19 +13,23 @@ const btn = (kind = "sec", big) => ({ border: kind === "pri" ? "none" : "1px sol
   color: kind === "pri" || kind === "ok" ? T.onFill : T.ink900, borderRadius: 12, minHeight: big ? 48 : 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer",
   display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 10, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 40, padding: "0 10px", boxSizing: "border-box", width: "100%" });
-const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 500, color: T.ink700 };
-const muted = { fontSize: 12, color: T.ink500 };
+const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 500, get color() { return T.ink700; } }; // v624 : accesseurs (clair / sombre)
+const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
 const NC = [["", "— Statut VE —"], ["ok", "Conforme"], ["erreur_gamme", "NC — Erreur gamme"], ["defaut_assemblage", "NC — Défaut d'assemblage"], ["piece_manquante", "NC — Pièce manquante"], ["autre", "NC — Autre / à qualifier"]];
 const RW_TYPES = [["chassis", "Modification châssis"], ["serrage", "Reprise de serrage"], ["ecrous", "Écrous à modifier / remplacer"], ["percage", "Perçage de trous"], ["taraudage", "Reprise de taraudage"],
   ["soudure", "Soudure / meulage"], ["remontage", "Démontage / remontage"], ["piece", "Pièce non conforme à reprendre"], ["autre", "Autre"]];
 export const rwLabel = k => (RW_TYPES.find(x => x[0] === k) || ["", "Autre"])[1];
 
+// v624 : intertitre suivi d'un filet, comme les sections de l'origine
+function Sec({ children }) { return <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, fontWeight: 600, color: T.ink500 }}>{children}<span aria-hidden="true" style={{ flex: 1, height: 1, background: T.line }} /></div>; }
 // ═════ Accueil : gamme, nouveau montage, suivi
-export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOpen, onDelete, canDelete, ui, onCond, flowMap, onFlow }) {
+export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOpen, onDelete, canDelete, ui, onCond, flowMap, onFlow, pick0, onPicked, onDash }) {
   const models = M.modelsOf(ref0), model = (ref0 && ref0.MODELS && ref0.MODELS[modelId]) || null;
   const startComps = (ref0 && ref0.START_COMPS) || [];
   const [pick, setPick] = useState(!model), [projet, setProjet] = useState(""), [serie, setSerie] = useState(""), [d1, setD1] = useState(""), [d2, setD2] = useState(""), [comps, setComps] = useState({});
   const [tab, setTab] = useState("encours"), [closed, setClosed] = useState({});
+  // v624 : « Sélection gamme » du menu de la page ouvre l'écran des gammes
+  useEffect(() => { if (pick0) { setPick(true); if (onPicked) onPicked(); } }, [pick0, onPicked]);
   const answered = startComps.every(([k]) => comps[k]), missing = startComps.filter(([k]) => comps[k] === "missing").map(x => x[2]);
   const start = async () => {
     if (!model || !answered) return;
@@ -40,25 +44,31 @@ export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOp
   if (modelId && groups[modelId]) order = [modelId, ...order.filter(k => k !== modelId)];
   if (!ref0) return <div style={card()}><p style={{ margin: 0, ...muted }}>Données de référence absentes : le propriétaire importe « reference.json » dans les réglages de la page</p></div>;
   return (<div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-    {pick ? <section aria-label="Sélectionner une gamme" style={{ ...card(), display: "flex", flexDirection: "column", gap: 10 }}>
-      <div><div style={{ fontSize: FZF.md, fontWeight: 600 }}>Sélectionner une gamme</div><div style={muted}>Choisissez le modèle de machine à assembler</div></div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(240px,1fr))", gap: 10 }}>
-        {models.map(m => m.available ? <button key={m.id} type="button" onClick={() => { setModelId(m.id); setPick(false); }} style={{ ...btn(m.id === modelId ? "pri" : "sec"), minHeight: 88, flexDirection: "column", alignItems: "flex-start", textAlign: "left", padding: "10px 14px", gap: 2 }}>
-          <b style={{ fontSize: FZF.md }}>{m.name}</b><span style={{ fontSize: 12, opacity: .85 }}>{m.ref}</span><span style={{ fontSize: 12, opacity: .85 }}>{m.desc}</span><span style={{ fontSize: 12, fontWeight: 600 }}>{m.power} · {M.stepsOf(ref0, m.id).length} étapes</span></button>
-          : <div key={m.id} style={{ ...card(), boxShadow: "none", border: "1px dashed " + T.line, color: T.ink500, fontSize: FZF.sm }}><b>{m.name}</b><div style={{ fontSize: 12 }}>Prochainement disponible</div></div>)}
-      </div>
-      {onCond && <button type="button" onClick={onCond} style={{ ...btn(), minHeight: 72, flexDirection: "column", alignItems: "flex-start", textAlign: "left", padding: "10px 14px", gap: 2 }}>
-        <b style={{ fontSize: FZF.md }}>Ordre de conditionnement</b><span style={{ fontSize: 12, color: T.ink500 }}>Fiche de préparation au départ machine ORC · identification, inventaire, emballage, transport, validation</span></button>}
-      {model && <button type="button" onClick={() => setPick(false)} style={{ ...btn(), alignSelf: "flex-start" }}>Retour</button>}
+    {pick ? <section aria-label="Sélectionner une gamme" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={card()}><div style={{ fontFamily: T.fontDisplay, fontSize: FZF.lg, fontWeight: 500 }}>Sélectionner une gamme</div><div style={muted}>Choisissez le modèle de machine à assembler</div></div>
+      {models.map(m => m.available ? <button key={m.id} type="button" onClick={() => { setModelId(m.id); setPick(false); }} aria-pressed={m.id === modelId}
+        style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", ...card(), display: "flex", alignItems: "center", gap: 14, minHeight: 76, boxShadow: m.id === modelId ? "inset 0 0 0 2px " + T.navy900 + ", " + T.shadowCard : T.shadowCard }}>
+        <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, background: T.surface, display: "grid", placeItems: "center", color: T.ink700, flexShrink: 0 }}><NavIcon name="settings" size={20} /></span>
+        <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500 }}>{m.name}</b><span style={{ display: "block", ...muted }}>{m.ref}</span><span style={{ display: "block", fontSize: FZF.sm, color: T.ink700 }}>{m.desc}</span></span>
+        <span style={{ textAlign: "right", flexShrink: 0 }}><b style={{ display: "inline-block", fontSize: 12, fontWeight: 600, background: T.surface, borderRadius: 999, padding: "2px 10px" }}>{m.power}</b><span style={{ display: "block", ...muted, marginTop: 4 }}>{M.stepsOf(ref0, m.id).length} étapes</span></span>
+        <NavIcon name="caretRight" size={16} /></button>
+        : <div key={m.id} style={{ ...card(), boxShadow: "none", border: "1px dashed " + T.line, color: T.ink500, fontSize: FZF.sm, display: "flex", alignItems: "center", gap: 14 }}><span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, background: T.surface, display: "grid", placeItems: "center", flexShrink: 0 }}><NavIcon name="wrench" size={20} /></span><span><b>{m.name}</b><span style={{ display: "block", fontSize: 12 }}>Prochainement disponible</span></span></div>)}
+      {onCond && <button type="button" onClick={onCond} style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", ...card(), display: "flex", alignItems: "center", gap: 14, minHeight: 72 }}>
+        <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, background: T.surface, display: "grid", placeItems: "center", color: T.ink700, flexShrink: 0 }}><NavIcon name="box" size={20} /></span>
+        <span style={{ flex: 1 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500 }}>Ordre de conditionnement</b><span style={{ display: "block", ...muted }}>Fiche de préparation au départ machine ORC · identification, inventaire, emballage, transport, validation</span></span><NavIcon name="caretRight" size={16} /></button>}
+      {model && <button type="button" onClick={() => setPick(false)} style={{ ...btn(), alignSelf: "flex-start" }}><NavIcon name="caretLeft" size={15} />Retour à l'accueil</button>}
     </section>
     : <section aria-label="Nouveau montage" style={{ ...card(), display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "flex-start" }}>
-        <div><div style={muted}>Gamme sélectionnée</div><div style={{ fontSize: FZF.lg, fontWeight: 600 }}>{model.name}</div><div style={muted}>{model.ref}</div></div>
-        <button type="button" onClick={() => setPick(true)} style={btn()}>Changer de gamme</button></div>
-      <div style={{ fontSize: FZF.sm, fontWeight: 600 }}>Nouveau montage</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 10 }}>
+        <div><div style={muted}>Gamme sélectionnée</div><div style={{ fontFamily: T.fontDisplay, fontSize: FZF.lg, fontWeight: 500 }}>{model.name}</div><div style={muted}>{model.ref} · {M.stepsOf(ref0, model.id).length} étapes</div></div>
+        <button type="button" onClick={() => setPick(true)} style={btn()}>Changer</button></div>
+      <Sec>Nouveau montage</Sec>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", gap: 10 }}>
         <label style={lab}>N° projet<input value={projet} onChange={e => setProjet(e.target.value)} placeholder="ex. PJXXX-X" style={inp()} /></label>
         <label style={lab}>N° série machine<input value={serie} onChange={e => setSerie(e.target.value)} placeholder="ex. AAAA-XXX-180" style={inp()} /></label>
+      </div>
+      <Sec>Planification et stock</Sec>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,240px),1fr))", gap: 10 }}>
         <label style={lab}>Date début planifiée<input type="date" value={d1} onChange={e => setD1(e.target.value)} style={inp()} /></label>
         <label style={lab}>Date fin souhaitée<input type="date" value={d2} onChange={e => setD2(e.target.value)} style={inp()} /></label>
       </div>
@@ -71,11 +81,12 @@ export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOp
         <div role="status" style={{ fontSize: 12, textAlign: "right", color: !answered ? T.ink500 : missing.length ? T.amber600 : T.emerald600 }}>
           {!answered ? "Indiquez l'état de chaque composant (" + startComps.filter(([k]) => comps[k]).length + "/" + startComps.length + ")" : missing.length ? "Démarrage possible avec manquant(s) : " + missing.join(", ") + " — un « manque pièce » sera enregistré" : "Tous les composants disponibles — montage autorisé"}</div>
       </div>
-      <button type="button" onClick={start} disabled={!answered} title={answered ? undefined : "Indiquez pour chaque composant s'il est disponible ou manquant"} style={btn("pri", true)}><NavIcon name="play" size={16} />Démarrer le montage</button>
+      <button type="button" onClick={start} disabled={!answered} title={answered ? undefined : "Indiquez pour chaque composant s'il est disponible ou manquant"} style={{ ...btn("pri", true), width: "100%", opacity: answered ? 1 : .5, cursor: answered ? "pointer" : "not-allowed" }}><NavIcon name="play" size={16} />Démarrer le montage</button>
     </section>}
     <section aria-label="Suivi des montages" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div role="tablist" aria-label="Suivi des montages" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {[["encours", "Production en cours", enCours.length], ["histo", "Historique", finis.length]].map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(t => t === k ? null : k)} style={btn(tab === k ? "pri" : "sec")}>{l} <b style={{ fontVariantNumeric: "tabular-nums" }}>{n}</b></button>)}
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}><div style={{ flex: 1 }}><Sec>Suivi des montages</Sec></div>{onDash && <button type="button" onClick={onDash} style={btn()}><NavIcon name="chart" size={15} />Tableau de bord</button>}</div>
+      <div role="tablist" aria-label="Suivi des montages" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        {[["encours", "Production en cours", enCours.length], ["histo", "Historique", finis.length]].map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(t => t === k ? null : k)} style={btn(tab === k ? "pri" : "sec", true)}>{l} <b style={{ fontVariantNumeric: "tabular-nums" }}>{n}</b></button>)}
       </div>
       {tab && (!list.length ? <div style={{ ...card(), ...muted }}>{tab === "histo" ? "Aucun montage finalisé à 100 %" : "Aucun montage en cours de fabrication"}</div>
         : order.map(k => { const gk = tab + ":" + k, m = (ref0.MODELS || {})[k] || {}; return <div key={k} style={card()}>
@@ -113,7 +124,7 @@ export function MachineQr({ session, modelName, ui, onClose }) {
 
 export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exempt, photoOf, addPhoto, me, header, snHist, orcApi }) {
   const steps = useMemo(() => M.stepsOf(ref0, M.modelIdOf(ref0, session)), [ref0, session]);
-  const [open, setOpen] = useState({}), [lube, setLube] = useState(false), [rwForm, setRwForm] = useState(null), [big, setBig] = useState(null), [, tick] = useState(0), [scan, setScan] = useState(null), [qr, setQr] = useState(false), [open3d, setOpen3d] = useState(() => ui.lsGet("enogia_orc_3d") === "1");
+  const [open, setOpen] = useState({}), [lube, setLube] = useState(false), [rwForm, setRwForm] = useState(null), [big, setBig] = useState(null), [, tick] = useState(0), [scan, setScan] = useState(null), [qr, setQr] = useState(false), [open3d, setOpen3d] = useState(() => ui.lsGet("enogia_orc_3d") !== "0");
   const cur = Math.min(session.currentStep || 0, Math.max(0, steps.length - 1)), step = steps[cur], ss = session.steps[cur];
   useEffect(() => { if (!lube) return undefined; const t = setTimeout(() => setLube(false), 4000); return () => clearTimeout(t); }, [lube]);
   const hasLive = (ss && (ss.reworks || []).some(r => !r.endedAt && !r.paused)) || false;
@@ -139,6 +150,20 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
     ui.notify(a.done.length === a.total ? "Étape " + (cur + 1) + " soldée : tout est vérifié" : ve.ready.length + " sous-étape(s) vérifiée(s) — reste " + (a.total - a.done.length), "ok"); };
   const rwLive = (ss.reworks || []).find(r => !r.endedAt), rwDone = (ss.reworks || []).filter(r => r.endedAt), rwTot = rwDone.reduce((a, r) => a + M.rwSec(r), 0);
   const memo = step.memoImg && ref0 && ref0.assets && ref0.assets[step.memoImg];
+  const W = { width: "100%", minHeight: 44 };
+  const slots = {
+    qr: ui.printMachineLabel ? <button type="button" onClick={() => setQr(true)} style={{ ...btn(), minHeight: 44 }}><NavIcon name="printer" size={15} />QR machine</button> : null,
+    rework: <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      {rwLive ? <div role="status" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: T.amber100, borderRadius: 12, padding: "8px 10px" }}>
+        <div style={{ flex: 1, minWidth: 160 }}><b style={{ fontSize: FZF.sm }}>Reprise en cours — {rwLabel(rwLive.type)}</b><div style={{ fontSize: 12, color: T.ink700 }}>{rwLive.itemLabel ? rwLive.itemLabel + " · " : ""}{rwLive.paused ? "en pause" : "chrono"} <b style={{ fontVariantNumeric: "tabular-nums" }}>{M.rwClock(M.rwSec(rwLive))}</b>{rwLive.comment ? " · " + rwLive.comment : ""}</div></div>
+        <button type="button" onClick={() => up(M.rwPause(session, cur, rwLive.id))} style={btn()}>{rwLive.paused ? "Reprendre" : "Pause"}</button>
+        <button type="button" onClick={() => { const r = M.rwEnd(session, cur, rwLive.id); up(r.s); ui.notify("Reprise terminée : " + M.hm(r.seconds) + " en NVA", "ok"); }} style={btn("pri")}>Fin de reprise</button></div>
+        : <button type="button" onClick={() => setRwForm({ type: null, itemId: Object.keys(open).find(k => open[k]) || "", comment: "" })} style={{ ...btn(), ...W, borderStyle: "dashed" }}><NavIcon name="wrench" size={15} />Reprise</button>}
+      {rwDone.length > 0 && <span style={muted}>{rwDone.length} reprise{rwDone.length > 1 ? "s" : ""} sur cette étape · {M.hm(rwTot)} : {rwDone.slice(-3).map(r => rwLabel(r.type) + " (" + M.hm(M.rwSec(r)) + ")").join(" · ")}</span>}</div>,
+    ve: ve.done.length === ve.total ? <div role="status" style={{ fontSize: FZF.sm, color: T.emerald600, fontWeight: 500, textAlign: "center" }}>Étape soldée : {ve.total} sous-étape{ve.total > 1 ? "s" : ""} vérifiée{ve.total > 1 ? "s" : ""} (VE)</div>
+      : <div style={{ display: "flex", flexDirection: "column", gap: 4 }}><button type="button" onClick={veAll} disabled={!ve.ready.length} title={ve.ready.length ? undefined : "Aucune sous-étape prête : l'OP doit d'abord valider"} style={{ ...btn(), ...W }}><NavIcon name="checkCircle" size={15} />Tout vérifier (VE){ve.ready.length ? " — " + ve.ready.length + " prête" + (ve.ready.length > 1 ? "s" : "") : ""}</button>
+        <span style={{ ...muted, textAlign: "center" }}>{ve.done.length}/{ve.total} vérifiée{ve.done.length > 1 ? "s" : ""}{ve.notOp.length ? " · " + ve.notOp.length + " en attente de l'OP" : ""}{ve.nc.length ? " · " + ve.nc.length + " avec NC (à traiter une par une)" : ""}</span></div>,
+  };
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     {qr && <MachineQr session={session} modelName={M.modelNameOf(ref0, session)} ui={ui} onClose={() => setQr(false)} />}
     {scan && ui.SerialScan && <React.Suspense fallback={null}><ui.SerialScan comp={scan.comp} hist={snHist ? snHist(scan.k) : []} onClose={() => setScan(null)}
@@ -146,18 +171,13 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
     {/* progression + étapes */}
     <div style={card()}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: FZF.sm, flexWrap: "wrap" }}><span>Étape {cur + 1}/{steps.length} — {step.name}</span><span style={{ flex: 1 }} />
-        {ui.printMachineLabel && <button type="button" onClick={() => setQr(true)} style={{ ...btn(), minHeight: 36 }}>QR machine</button>}<b style={{ fontVariantNumeric: "tabular-nums" }}>{prog.pct} %</b></div>
+        <b style={{ fontVariantNumeric: "tabular-nums" }}>{prog.pct} %</b></div>
       <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: T.surface, margin: "6px 0 10px" }}><div style={{ width: prog.pct + "%", height: "100%", borderRadius: 4, background: T.amber500 }} /></div>
       <nav aria-label="Étapes" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{steps.map((s, i) => { const st = M.stepStatus(session.steps[i]);
         return <button key={s.id} type="button" onClick={() => go(i)} aria-current={i === cur ? "step" : undefined} title={s.name + (st === "complete" ? " · vérifiée" : st === "started" ? " · commencée" : "")}
           style={{ minWidth: 40, minHeight: 40, borderRadius: 999, border: i === cur ? "2px solid " + T.ink900 : "1px solid " + T.line, cursor: "pointer", fontFamily: T.font, fontWeight: 600, fontVariantNumeric: "tabular-nums",
             background: st === "complete" ? T.emerald600 : st === "started" ? T.amber100 : T.card, color: st === "complete" ? T.onFill : T.ink900 }}>{i + 1}</button>; })}</nav>
     </div>
-    {/* v587 : vue 3D ouverte → deux colonnes sur un écran assez large (tablette paysage, ordinateur), 3D à gauche qui reste visible, étapes à droite ;
-        une seule colonne sinon (3D au-dessus), comme la checklist de l'origine */}
-    <div style={{ display: "grid", gridTemplateColumns: orcApi && open3d ? "repeat(auto-fit, minmax(min(100%, 440px), 1fr))" : "minmax(0, 1fr)", gap: 12, alignItems: "start" }}>
-    {orcApi && <div style={open3d ? { position: "sticky", top: 8, minWidth: 0 } : { minWidth: 0 }}><Step3D ref0={ref0} session={session} step={step} si={cur} modelId={M.modelIdOf(ref0, session)} orcApi={orcApi} ui={ui} open={open3d} onOpenChange={setOpen3d} height={open3d ? 520 : 420} /></div>}
-    <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     {/* en-tête de l'étape */}
     <section aria-label={"Étape " + (cur + 1)} style={{ ...card(), display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={muted}>Étape {cur + 1} / {steps.length}</div>
@@ -167,22 +187,14 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
         <label style={lab}>Technicien (OP)<input value={ss.stepOp || ""} onChange={e => up(M.setStepField(session, cur, "stepOp", e.target.value))} placeholder="Nom technicien OP" style={inp()} /></label>
         <label style={lab}>Vérificateur (VE)<input value={ss.stepVe || ""} onChange={e => up(M.setStepField(session, cur, "stepVe", e.target.value))} placeholder="Nom technicien VE" style={inp()} /></label>
       </div>
-      {/* reprises (NVA) */}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {rwLive ? <div role="status" style={{ flex: 1, minWidth: 240, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: T.amber100, borderRadius: 12, padding: "8px 10px" }}>
-          <div style={{ flex: 1, minWidth: 160 }}><b style={{ fontSize: FZF.sm }}>Reprise en cours — {rwLabel(rwLive.type)}</b><div style={{ fontSize: 12, color: T.ink700 }}>{rwLive.itemLabel ? rwLive.itemLabel + " · " : ""}{rwLive.paused ? "en pause" : "chrono"} <b style={{ fontVariantNumeric: "tabular-nums" }}>{M.rwClock(M.rwSec(rwLive))}</b>{rwLive.comment ? " · " + rwLive.comment : ""}</div></div>
-          <button type="button" onClick={() => up(M.rwPause(session, cur, rwLive.id))} style={btn()}>{rwLive.paused ? "Reprendre" : "Pause"}</button>
-          <button type="button" onClick={() => { const r = M.rwEnd(session, cur, rwLive.id); up(r.s); ui.notify("Reprise terminée : " + M.hm(r.seconds) + " en NVA", "ok"); }} style={btn("pri")}>Fin de reprise</button></div>
-          : <button type="button" onClick={() => setRwForm({ type: null, itemId: Object.keys(open).find(k => open[k]) || "", comment: "" })} style={btn()}><NavIcon name="wrench" size={15} />Reprise</button>}
-        {rwDone.length > 0 && <span style={muted}>{rwDone.length} reprise{rwDone.length > 1 ? "s" : ""} sur cette étape · {M.hm(rwTot)} : {rwDone.slice(-3).map(r => rwLabel(r.type) + " (" + M.hm(M.rwSec(r)) + ")").join(" · ")}</span>}
-      </div>
-      {/* vérificateur : tout vérifier d'un coup */}
-      {ve.done.length === ve.total ? <div role="status" style={{ fontSize: FZF.sm, color: T.emerald600, fontWeight: 500 }}>Étape soldée : {ve.total} sous-étape{ve.total > 1 ? "s" : ""} vérifiée{ve.total > 1 ? "s" : ""} (VE)</div>
-        : <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><button type="button" onClick={veAll} disabled={!ve.ready.length} title={ve.ready.length ? undefined : "Aucune sous-étape prête : l'OP doit d'abord valider"} style={btn()}>Tout vérifier (VE){ve.ready.length ? " — " + ve.ready.length + " prête" + (ve.ready.length > 1 ? "s" : "") : ""}</button>
-          <span style={muted}>{ve.done.length}/{ve.total} vérifiée{ve.done.length > 1 ? "s" : ""}{ve.notOp.length ? " · " + ve.notOp.length + " en attente de l'OP" : ""}{ve.nc.length ? " · " + ve.nc.length + " avec NC (à traiter une par une)" : ""}</span></div>}
+      {header ? header(slots) : <>{slots.qr}{slots.rework}{slots.ve}</>}
       {memo && <details><summary style={{ cursor: "pointer", fontSize: FZF.sm, minHeight: 32 }}>Mémo technicien — {step.memoTitle || "Plan"}</summary><button type="button" onClick={() => setBig(memo)} style={{ all: "unset", position: "relative", cursor: "zoom-in" }}><img src={memo} alt={step.memoTitle || "Plan"} style={{ maxWidth: "100%", borderRadius: 12, marginTop: 8 }} /></button></details>}
-      {header /* v576 : barres du terrain (requêtes, andon, manquants, remplacement) */}
     </section>
+    {/* v624 (piste B, disposition de l'origine) : carte de l'étape sur toute la largeur, puis vue 3D à gauche et sous-étapes à droite
+        (une seule colonne sur un écran étroit) */}
+    <div style={{ display: "grid", gridTemplateColumns: orcApi ? "repeat(auto-fit, minmax(min(100%, 380px), 1fr))" : "minmax(0, 1fr)", gap: 12, alignItems: "start" }}>
+    {orcApi && <div style={{ position: "sticky", top: 8, minWidth: 0 }}><Step3D ref0={ref0} session={session} step={step} si={cur} modelId={M.modelIdOf(ref0, session)} orcApi={orcApi} ui={ui} open={open3d} onOpenChange={setOpen3d} height={open3d ? 520 : 420} /></div>}
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
     {/* sous-étapes */}
     {step.items.map((item, ii) => { const it = ss.items[ii] || M.blankItem(item), isOpen = !!open[item.id], tm = M.itemTimerState(it);
       return <section key={item.id} aria-label={item.label} style={{ ...card(), padding: 0, overflow: "hidden", boxShadow: T.shadowCard, borderLeft: "4px solid " + (it.veDone ? T.emerald600 : it.opDone ? T.info500 : "transparent") }}>
@@ -236,6 +248,7 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
           </div>
         </div>}
       </section>; })}
+    </div></div>
     {/* numéros de série */}
     {step.snComponents && <section aria-label="Numéros de série" style={card()}>
       <div style={{ fontSize: FZF.sm, fontWeight: 600, marginBottom: 8 }}>Numéros de série</div>
@@ -247,11 +260,10 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
           <td style={{ padding: 8 }}><input aria-label={"VE : " + comp} value={sd[k + "_ve"] || ""} onChange={e => up(M.setSn(session, cur, k + "_ve", e.target.value))} placeholder="VE" style={{ ...inp(), width: 80 }} /></td></tr>; })}</tbody></table></div>
     </section>}
     <label style={{ ...lab, ...card() }}>Commentaire étape<textarea value={ss.comment || ""} onChange={e => up(M.setStepField(session, cur, "comment", e.target.value))} placeholder="Observations, anomalies…" rows={3} style={{ ...inp(), minHeight: 72, padding: 8, resize: "vertical" }} /></label>
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", position: "sticky", bottom: 8, zIndex: 5 }}>
       {cur > 0 ? <button type="button" onClick={() => go(cur - 1)} style={btn("sec", true)}><NavIcon name="caretLeft" size={16} />Précédent</button> : <button type="button" onClick={onHome} style={btn("sec", true)}>Accueil</button>}
       <button type="button" onClick={() => go(cur + 1)} style={btn("pri", true)}>{cur === steps.length - 1 ? "Rapport final" : "Suivant"}<NavIcon name="caretRight" size={16} /></button>
     </div>
-    </div></div>
     {/* rappel de graissage (4 s, se ferme au toucher) */}
     {lube && <button type="button" onClick={() => setLube(false)} aria-label="Fermer le rappel" style={{ position: "fixed", inset: 0, zIndex: 60, border: "none", background: "rgba(0,0,0,.35)", display: "grid", placeItems: "center", cursor: "pointer" }}>
       <span role="alert" style={{ background: T.card, color: T.ink900, borderRadius: 20, padding: "22px 28px", boxShadow: T.shadowCard, textAlign: "center", fontFamily: T.font }}><b style={{ display: "block", fontSize: FZF.lg }}>Petit rappel</b><span style={{ fontSize: FZF.md }}>N'oubliez pas de graisser</span></span></button>}

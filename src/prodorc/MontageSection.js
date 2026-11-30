@@ -13,7 +13,7 @@ import { snHistory } from "./serialModel"; // v582 : numéros déjà saisis (lec
 
 const ACTIVE = "enogia_orc_active", MODEL = "enogia_orc_model"; // mémoire de l'appareil (comme activeSessionId de l'origine)
 
-export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, openReq, onActive }) {
+export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, openReq, onActive, gammeReq, onDash }) {
   // v587 : le montage ouvert sur cet appareil est aussi annoncé à la page (badge « en cours » de l'en-tête, sessionBadge de l'origine)
   const setActive = useCallback(v => { ui.lsSet(ACTIVE, v); if (onActive) onActive(v); }, [ui, onActive]);
   // v583 : images des mémos techniciens (orc_config/assets, ex. plan des flexibles du cycle Lub) jointes à la référence
@@ -36,6 +36,9 @@ export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, o
   // ouverture demandée depuis une notification ou l'onglet Terrain
   const lastReq = useRef(null);
   useEffect(() => { if (!openReq || lastReq.current === openReq.n || !ref0) return; lastReq.current = openReq.n; flush(); if (!open(openReq.id, openReq.si)) ui.notify("Checklist introuvable (supprimée ?)", "warn"); }, [openReq, ref0, open, flush, ui]);
+  const lastG = useRef(gammeReq);
+  const [pick0, setPick0] = useState(false);
+  useEffect(() => { if (gammeReq === lastG.current) return; lastG.current = gammeReq; flush(); setScreen("home"); setCur(null); setPick0(true); }, [gammeReq, flush]);
   const start = o => { const s = M.newSession({ ...o, user: meMail }); change(s); setScreen("check"); flush(); if (terrain) terrain.onSessionStart(s); };
   const home = async () => { await flush(); setScreen("home"); setCur(null); setActive(""); };
   const report = async () => { const s = M.finishSession(cur); setCur(s); pending.current = s; await flush(); setActive(""); setScreen("report"); };
@@ -52,10 +55,11 @@ export function MontageSection({ orc, orcApi, ui, meMail, canFix, me, terrain, o
   const viewPhoto = async id => { const d = await photoOf(id); if (d) setBig(d); else ui.notify("Photo introuvable", "warn"); };
   const viewer = big && <button type="button" onClick={() => setBig(null)} aria-label="Fermer la photo" style={{ position: "fixed", inset: 0, zIndex: 70, border: "none", background: "rgba(0,0,0,.8)", display: "grid", placeItems: "center", cursor: "zoom-out", padding: 16 }}><img src={big} alt="" style={{ maxWidth: "100%", maxHeight: "90dvh", borderRadius: 12 }} /></button>;
   if (screen === "check" && cur) { const steps = M.stepsOf(ref0, M.modelIdOf(ref0, cur)), si = Math.min(cur.currentStep || 0, Math.max(0, steps.length - 1));
-    const header = terrain && steps[si] ? <TerrainBars ref0={ref0} session={cur} steps={steps} si={si} terrain={{ ...terrain, ...terrain.makeActions(cur, change), viewPhoto }} ui={ui} canClose={canFix} /> : null;
+    // v624 : fonction (jamais cloneElement) : la checklist lui passe ses boutons QR, reprise et « Tout vérifier » pour les placer comme l'origine
+    const header = terrain && steps[si] ? (slots => <TerrainBars ref0={ref0} session={cur} steps={steps} si={si} terrain={{ ...terrain, ...terrain.makeActions(cur, change), viewPhoto }} ui={ui} canClose={canFix} slots={slots} />) : null;
     return <><Checklist ref0={ref0} session={cur} onChange={change} onReport={report} onHome={home} ui={ui} exempt={exempt} photoOf={photoOf} addPhoto={addPhoto} me={meMail} header={header} snHist={k => snHistory(sessions, k)} orcApi={orcApi} />{viewer}</>; }
   if (screen === "cond") return <Conditionnement ref0={ref0} ui={ui} me={me} onBack={() => setScreen("home")} />;
   if (screen === "report" && cur) return <Report ref0={ref0} session={cur} onHome={home} onBack={() => setScreen("check")} ui={ui} />;
-  return <MontageHome ref0={ref0} sessions={sessions} modelId={modelId} setModelId={setModelId} onStart={start} onOpen={open} onDelete={del} canDelete={canFix} ui={ui} me={me} onCond={() => setScreen("cond")}
+  return <MontageHome pick0={pick0} onPicked={() => setPick0(false)} onDash={onDash} ref0={ref0} sessions={sessions} modelId={modelId} setModelId={setModelId} onStart={start} onOpen={open} onDelete={del} canDelete={canFix} ui={ui} me={me} onCond={() => setScreen("cond")}
     flowMap={(orc && orc.machineFlow) || {}} onFlow={(s, next) => orcApi.put("machineFlow", String(s.id), flowDoc(((orc && orc.machineFlow) || {})[String(s.id)], next))} />;
 }

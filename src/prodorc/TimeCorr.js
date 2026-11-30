@@ -11,8 +11,8 @@ import { hm } from "./model";
 const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 10, minHeight: 36, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.fontMono, fontSize: FZF.sm, minHeight: 36, width: 76, padding: "0 8px", boxSizing: "border-box" });
-const muted = { fontSize: 12, color: T.ink500 };
-const caret = { border: "none", background: "transparent", color: T.ink700, minWidth: 32, minHeight: 32, display: "inline-grid", placeItems: "center", cursor: "pointer", borderRadius: 8 };
+const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
+const caret = { border: "none", background: "transparent", get color() { return T.ink700; }, minWidth: 32, minHeight: 32, display: "inline-grid", placeItems: "center", cursor: "pointer", borderRadius: 8 }; // v624 : accesseurs (clair / sombre)
 const Caret = ({ on }) => <span aria-hidden="true" style={{ display: "inline-flex", transform: on ? "rotate(90deg)" : "none", transition: "transform var(--e-dur-fast, 150ms)" }}><NavIcon name="caretRight" size={14} /></span>;
 
 function Row({ r, onSet, onUndo, rw }) {

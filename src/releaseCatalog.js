@@ -1917,4 +1917,7 @@ export const RELEASE_CATALOG = [
   { v: "623", t: "Passeport ORC : page « Configuration machine » par familles", items: [
     ["Passeport ORC", "Page « Configuration machine » dans le passeport de chaque PJ, par familles, modifiable sur place."],
   ] },
+  { v: "624", t: "Production ORC : la disposition de la Checklist Montage", items: [
+    ["Production ORC", "Disposition de l'app d'origine (menu « Menu », accueil, sélection de gamme, boutons de l'étape, 3D à gauche) aux couleurs du Cockpit."],
+  ] },
 ];

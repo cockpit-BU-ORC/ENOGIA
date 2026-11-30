@@ -48,8 +48,8 @@ export function MachinePhotos({ ref0, sessions, ids, title, orcApi, onClose }) {
   </div>;
 }
 
-export function AtelierTab({ ref0, orc, orcApi, terrain, ui, onOpenSession }) {
-  const [tv, setTv] = useState(false), [ph, setPh] = useState(null), sessions = terrain.sessionsAll;
+export function AtelierTab({ ref0, orc, orcApi, terrain, ui, onOpenSession, tv0 }) {
+  const [tv, setTv] = useState(!!tv0), [ph, setPh] = useState(null), sessions = terrain.sessionsAll;
   const state = useMemo(() => atelierState({ ref: ref0, sessions, corr: (orc && orc.timeCorrections) || {}, andon: terrain.andonList, stock: terrain.stockList, flow: (orc && orc.machineFlow) || {} }),
     [ref0, sessions, orc, terrain.andonList, terrain.stockList]);
   const Scene = ui.Atelier3D;

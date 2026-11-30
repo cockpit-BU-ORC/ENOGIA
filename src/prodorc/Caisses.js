@@ -11,9 +11,9 @@ const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowC
 const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 12, minHeight: 40, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 10, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 40, padding: "0 10px", boxSizing: "border-box" });
-const muted = { fontSize: 12, color: T.ink500 };
-const th = { textAlign: "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap" };
-const td = { padding: "7px 8px", borderBottom: "1px solid " + T.line, fontVariantNumeric: "tabular-nums", verticalAlign: "top" };
+const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
+const th = { textAlign: "left", fontSize: 12, fontWeight: 600, get color() { return T.ink500; }, padding: "6px 8px", get borderBottom() { return "1px solid " + T.line; }, whiteSpace: "nowrap" }; // v624 : accesseurs (clair / sombre)
+const td = { padding: "7px 8px", get borderBottom() { return "1px solid " + T.line; }, fontVariantNumeric: "tabular-nums", verticalAlign: "top" }; // v624 : accesseurs (clair / sombre)
 const ST_COL = () => ({ ok: T.emerald600, avail: T.info600, warn: T.amber500, bad: T.red600 });
 const G_COL = () => ({ eno180ltv3: T.info600, eno180mtv3: T.violet600 || T.info500, eno100ltv3: T.emerald600, eno40ltv3: T.amber500 });
 const LINK_LBL = { "refE?": ["même réf. ENOGIA mais nom différent", "bad"], refE: ["même réf. ENOGIA", "ok"], empl: ["même emplacement", "ok"], "empl?": ["même emplacement, nom différent", "warn"], machine: ["livré avec la machine", ""],

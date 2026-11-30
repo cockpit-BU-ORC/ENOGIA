@@ -13,8 +13,8 @@ const OPEN = "enogia_orc_3d";
 
 // v587 : open / onOpenChange fournis par la checklist (deux colonnes quand la vue 3D est ouverte), sinon état interne
 export function Step3D({ ref0, session, step, si, modelId, orcApi, ui, open: openP, onOpenChange, height }) {
-  const [open0, setOpenI] = useState(() => ui.lsGet(OPEN) === "1"), open = openP != null ? openP : open0, setOpen0 = v => { setOpenI(v); if (onOpenChange) onOpenChange(v); }, [file, setFile] = useState(null), [state, setState] = useState("idle"), [saving, setSaving] = useState(false);
-  const setOpen = v => { setOpen0(v); ui.lsSet(OPEN, v ? "1" : ""); };
+  const [open0, setOpenI] = useState(() => ui.lsGet(OPEN) !== "0"), open = openP != null ? openP : open0, setOpen0 = v => { setOpenI(v); if (onOpenChange) onOpenChange(v); }, [file, setFile] = useState(null), [state, setState] = useState("idle"), [saving, setSaving] = useState(false);
+  const setOpen = v => { setOpen0(v); ui.lsSet(OPEN, v ? "1" : "0"); }; // v624 : ouverte par défaut (comme l'origine) ; refermée = retenu sur l'appareil
   const sid = session.id, ss = session.steps[si];
   useEffect(() => { if (!open) return undefined; let on = true; setState("load"); setFile(null);
     (async () => { const f = (await V.fetchModel(orcApi, "session", V.sessionKey(sid, si))) || (await V.fetchModel(orcApi, "machine", V.machineKey(modelId, si)));
