@@ -1905,4 +1905,7 @@ export const RELEASE_CATALOG = [
   { v: "619", t: "Passeport ORC : roues et injecteurs tirés de Production turbines", items: [
     ["Passeport ORC", "Roue et injecteur choisis parmi le stock de Production turbines (gamme du PJ), plus de liste écrite à la main ni de saisie libre."],
   ] },
+  { v: "620", t: "Passeport ORC › Configurations : la configuration machine par familles", items: [
+    ["Passeport ORC", "Configurations : volute, jacket water, connecteurs, électronique de puissance, Schaffner, flexible, aérotherme, pompe de lub, mitraillettes par familles, saisie sur place et référence par gamme."],
+  ] },
 ];

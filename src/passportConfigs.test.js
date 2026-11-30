@@ -27,3 +27,20 @@ describe("Configurations des PJ (v547)", () => {
     expect(d.values).toEqual([["400 V", 1], ["415 V", 1]]); expect(d.empty).toBe(1);
   });
 });
+
+test("v620 : configuration machine par familles (réel, voulu, fiche de fab, référence)", () => {
+  const doc = {
+    standards: { "180LT": { volute: "100-V2", elecPuissance: "Inovance" } },
+    launch: { PJ1: { comps: { choke: "0,1 mH" } } },
+    pass: { PJ1: { cfg: { volute: "100-V1" }, real: { connecteurs: { v: "WAGO" } } } },
+  };
+  const cols = configColumns(doc), ks = cols.map(c => c.k);
+  ["m_volute", "m_jacket", "m_elecPuissance", "m_schaffner", "m_connecteurs", "m_flexibleLub", "m_aerotherme", "m_pompeLub", "m_mitrFluide", "m_mitrEau"].forEach(k => expect(ks).toContain(k));
+  expect(ks).not.toContain("c_choke"); // le choke de la fiche de fab est repris dans sa famille
+  const [x] = configRows([{ pj: "PJ1", gamme: "180LTV3", etat: "MONTAGE" }], doc, cols);
+  expect(x.cells.m_volute).toMatchObject({ v: "100-V1", off: true });
+  expect(x.cells.m_elecPuissance).toMatchObject({ v: "Inovance", isRef: true, off: false });
+  expect(x.cells.m_connecteurs.v).toBe("WAGO");
+  expect(x.cells.m_choke.v).toBe("0,1 mH");
+  expect(cols.find(c => c.k === "m_volute").fam).toBe("Turbine et volute");
+});

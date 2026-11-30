@@ -5467,3 +5467,14 @@ Demandé : « les noms des turbines dans le passeport sont faux, il doit uniquem
 - Vérifié dans la galerie (`?demo&page=serie`) : R1, R2 et MT11 (stock fictif) proposés.
 - Tests : `src/turbRefs.test.js`.
 - Fichiers : src/turbRefs.js, src/turbRefs.test.js, src/components/PassportFull.js, src/components/PassportBook.js.
+
+## V620 — Passeport ORC › Configurations : la configuration machine par familles
+
+Demandé : « dans la configuration des Passport ORC il manque les volutes, la jacket water des volutes, connecteur, élec de puissance, le Schafner, type de flexible, aérotherme de cooling, la pompe de lub, mitraillette fluide, mitraillette eau » (Tableau configuration machines), « essaye de faire des familles », maquette `maquettes-design/v620-passeport-familles.html`, « ce n'est pas dans le lancement de fab mais dans la configuration machine », « le A est le meilleur choix », « c'est où que je peux mettre la ref ? ».
+
+- **Familles** (`passport.js`, `MACHINE_FAMILIES`) : Turbine et volute (volute, jacket water), Électronique de puissance (marque, modèle drive, choke, Schaffner, optimisé CEM), Contrôle-commande et capteurs (connecteurs, capteurs de vibration, TT03, contrôle V2V), Lubrification (pompe de lub, type de flexible, cooling de lub), Refroidissement et fluides (aérotherme, mitraillettes fluide et eau). Choix repris du tableau (volute 20-V1 / 100-V1 / 100-V2, choke 0,035 / 0,1 mH, drive MD520…, Schaffner HV, aérotherme Stefani / DHFTS / EBM PAPST, connecteurs WAGO / IFM T°C / Phoenix). Mitraillettes : pas de valeur dans le tableau, saisie libre.
+- **Configurations** (`passportConfigs.js` `machineColumns`, `PassportConfigs.js`) : colonnes groupées sous le nom de la famille (filet marine, séparateur entre familles) ; pastilles pour masquer / afficher une famille (`localStorage` `enogia_conf_hide`). Valeur d'une case = réel du passeport, sinon configuration voulue (`pass[PJ].cfg`), sinon le choix de la fiche de lancement de fab du même nom (choke, drive, capteurs de vibration, plus en double dans « Composants »), sinon la référence de la gamme en clair (pas comptée comme renseignée).
+- **Saisie sur place** (modifier sur le Passeport) : clic sur une case → bulle (choix, « Autre valeur », « Effacer ») ; écrit la configuration voulue (`setCfg`) et le réel s'il existait (`setReal`, source « Configurations ») ; « Annuler » dans le message.
+- **Référence** : gamme choisie dans le filtre Gamme → ligne « Référence <gamme> » en tête du tableau, chaque case modifiable (`standards[gamme]`, `saveStandards`, « Annuler ») ; une valeur différente de la référence est marquée « ≠ ».
+- Tests : `src/passportConfigs.test.js`.
+- Fichiers : src/passport.js, src/passportConfigs.js, src/passportConfigs.test.js, src/components/PassportConfigs.js, src/components/MachinePassport.js, maquettes-design/v620-passeport-familles.html.

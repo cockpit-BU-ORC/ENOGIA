@@ -28,8 +28,8 @@ export const DEFAULT_ELEMENTS = [
   E("Turbines", "injecteur", "Injecteur", ["I0250", "I0282", "I0338", "I0350", "I0400", "I1100"], { turb: true }),
   E("Turbines", "bouchages", "Nombre de bouchages", [], { turb: true }),
   E("Turbines", "roue", "Roue", ["W0250", "W0350", "W0400", "W0800", "W1100"], { turb: true }),
-  E("Turbines", "volute", "Volute", ["20-V1", "100-V2"], { achat: true }),
-  E("Turbines", "jacket", "Jacket water", ["20-V1", "100-V2"], { achat: true }),
+  E("Turbines", "volute", "Volute", ["20-V1", "100-V1", "100-V2"], { achat: true }),
+  E("Turbines", "jacket", "Jacket water de la volute", ["20-V1", "100-V1", "100-V2"], { achat: true }),
   E("Skid", "evaporateur", "Évaporateur", [], { achat: true }),
   E("Skid", "condenseur", "Condenseur", [], { achat: true }),
   E("Skid", "pompeCycle", "Pompe cycle", [], { achat: true }),
@@ -38,12 +38,12 @@ export const DEFAULT_ELEMENTS = [
   E("Skid", "reservoir", "Réservoir", [], { achat: true }),
   E("Skid", "chassis", "Châssis", [], { achat: true }),
   E("Skid", "presseEtoupe", "Type de presse-étoupe", [], { achat: true }),
-  E("Électrique", "connecteurs", "Connecteurs", ["WAGO", "Phoenix Contact 3P"], { achat: true }),
+  E("Électrique", "connecteurs", "Connecteurs", ["WAGO", "IFM T°C", "Phoenix Contact 3P"], { achat: true }),
   E("Électrique", "capteursVib", "Capteurs de vibration", ["IFM", "Wago"], { achat: true }),
   E("Électrique", "elecPuissance", "Marque élec. de puissance", ["Inovance", "Emotron"], { achat: true }),
-  E("Électrique", "drive", "Modèle drive", [], { achat: true }),
-  E("Électrique", "choke", "Choke", ["Aucun", "Oui"], { achat: true }),
-  E("Électrique", "schaffner", "Filtre Schaffner", [], { achat: true }),
+  E("Électrique", "drive", "Modèle drive", ["MD520-4T37BS", "MD520-4T132(S)", "MD520-4T160(S)"], { achat: true }),
+  E("Électrique", "choke", "Choke", ["Aucun", "0,035 mH", "0,1 mH"], { achat: true }),
+  E("Électrique", "schaffner", "Filtre Schaffner", ["Aucun", "HV"], { achat: true }),
   E("Électrique", "cem", "Optimisé CEM", ["Non", "Oui"], { phase: "design" }),
   E("Électrique", "v2v", "Contrôle V2V", ["On/Off", "Proportionnel"], { phase: "design" }),
   E("Électrique", "armoire", "Armoire électrique", [], { achat: true }),
@@ -51,9 +51,9 @@ export const DEFAULT_ELEMENTS = [
   E("Électrique", "sim", "Carte SIM", []),
   E("Électrique", "afe", "AFE", [], { achat: true }),
   E("Lubrification", "coolingLub", "Cooling de lub", ["Non", "Oui"], { achat: true }),
-  E("Lubrification", "flexibleLub", "Flexible de lub", ["Inox - Flexible", "Acier - Rigide"], { achat: true }),
+  E("Lubrification", "flexibleLub", "Type de flexible de lub", ["Acier - Rigide", "Inox - Flexible"], { achat: true }),
   E("Lubrification", "pompeLub", "Pompe de lub", ["A2V"], { achat: true }),
-  E("Fluides et refroidissement", "aerotherme", "Aérotherme de cooling", ["Stefani"], { achat: true }),
+  E("Fluides et refroidissement", "aerotherme", "Aérotherme de cooling", ["Stefani", "DHFTS", "EBM PAPST"], { achat: true }),
   E("Fluides et refroidissement", "tt03", "Capteur TT03", ["Lent", "Rapide"], { achat: true }),
   E("Fluides et refroidissement", "mitrFluide", "Mitraillette fluide", [], { achat: true }),
   E("Fluides et refroidissement", "mitrEau", "Mitraillette eau", [], { achat: true }),
@@ -79,6 +79,15 @@ const SCOPE_OF = { volute: "VOLUTE", jacket: "VOLUTE", evaporateur: "SKID", cond
   armoire: "ARMOIRE", elecPuissance: "ARMOIRE", drive: "ARMOIRE", afe: "ARMOIRE", schaffner: "ARMOIRE", plc: "ELEC CTRL", connecteurs: "ELEC CTRL",
   capteursVib: "ELEC PROTECTION TURBINE", choke: "CHOKE", aerotherme: "AIR COOLER", tt03: "FLUIDE", mitrFluide: "FLUIDE", mitrEau: "FLUIDE" };
 DEFAULT_ELEMENTS.forEach(e => { if (e.achat && !e.scope && SCOPE_OF[e.id]) e.scope = SCOPE_OF[e.id]; });
+// v620 (maquette v620-passeport-familles.html, piste A : « le A est le meilleur choix », « dans la configuration machine ») : familles de la
+// configuration machine, dans l’ordre du « Tableau configuration machines » ; affichées et modifiées dans Passeport ORC › Configurations.
+export const MACHINE_FAMILIES = [
+  ["turb", "Turbine et volute", ["volute", "jacket"]],
+  ["pow", "Électronique de puissance", ["elecPuissance", "drive", "choke", "schaffner", "cem"]],
+  ["ctl", "Contrôle-commande et capteurs", ["connecteurs", "capteursVib", "tt03", "v2v"]],
+  ["lub", "Lubrification", ["pompeLub", "flexibleLub", "coolingLub"]],
+  ["cool", "Refroidissement et fluides", ["aerotherme", "mitrFluide", "mitrEau"]],
+];
 export const elementsOf = doc => { if (!(doc && Array.isArray(doc.elements) && doc.elements.length)) return DEFAULT_ELEMENTS;
   const ids = new Set(doc.elements.map(e => e.id)); return [...doc.elements, ...DEFAULT_ELEMENTS.filter(e => (e.group === "Tests" || e.group === "MES et SAV") && !ids.has(e.id))]; };
 // gamme de la ligne de planning (« 180LTV3 » → standard « 180LT » s'il n'y a pas de standard au nom exact)
