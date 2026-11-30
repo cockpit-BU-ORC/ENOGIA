@@ -1923,4 +1923,7 @@ export const RELEASE_CATALOG = [
   { v: "625", t: "RAI : S/N doublés pour les 180 et lecture du S/N à la caméra", items: [
     ["RAI", "S/N doublés selon la gamme (180 LT : turbines ; 180 MT : turbines, pompe cycle, drives) ; lecture du S/N à la caméra."],
   ] },
+  { v: "626", t: "Production ORC : mise en service des données en trois étapes", items: [
+    ["Production ORC", "Réglages de la page : import des données en trois étapes guidées, avec le fichier attendu et l'état de chacune."],
+  ] },
 ];

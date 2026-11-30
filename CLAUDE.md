@@ -149,12 +149,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V626** : Production ORC — **import des données en trois étapes guidées** dans les réglages de la page (fichier attendu, où le trouver, état dans le Cockpit).
 - **V625** : RAI — **S/N doublés selon la gamme** (`raiSections(gamme)` : 180 LT turbines ; 180 MT turbines, pompe cycle, drives) et **lecture du S/N à la caméra** (lecteur de Production ORC, OCR local).
 - **V624** : Production ORC — **disposition de la Checklist Montage** aux couleurs du Cockpit (piste B) : menu « Menu » (`OrcMenu`), accueil et sélection de gamme de l'origine, boutons de l'étape à leurs places (`TerrainBars slots`), 3D à gauche ouverte par défaut.
 - **V623** : Passeport ORC — **page « Configuration machine » par familles dans le livret** de chaque PJ (`PassportBook`, `machineColumns`, `setCfg`).
 - **V622** : Passeport — **« Autre valeur » sur fréquence et tension** (`PassportBook`, `free`) ; Production ORC : `scripts/orc-reference.js` régénère reference.json depuis l'index.html du responsable production.
 - **V621** : Passeport ORC — import du tableau de configuration : « TBC » ignoré, Schaffner « -------- » / « N/A » = Aucun (`cellOf`).
-- **V620** : Passeport ORC › Configurations — **configuration machine par familles** (`MACHINE_FAMILIES`, `machineColumns`), saisie sur place (`setCfg`), **ligne « Référence <gamme> »** quand une gamme est filtrée (`standards`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

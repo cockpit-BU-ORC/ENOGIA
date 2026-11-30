@@ -192,9 +192,7 @@ function Orc3dImport({ orcApi }) {
   const onAssets = async f => { if (!f) return; let j; try { j = JSON.parse(await f.text()); } catch (e) { setMsg("Fichier d'images illisible"); return; }
     const ok = j && typeof j === "object" && Object.values(j).every(v => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(v)); if (!ok) { setMsg("assets.json doit contenir des images (data:image/…)"); return; }
     setMsg((await orcApi.put("config", "assets", j)) ? Object.keys(j).length + " image(s) de mémo importée(s)" : "Images non enregistrées (1 Mo au plus)"); if (assRef.current) assRef.current.value = ""; };
-  return <div style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid " + T.line, paddingTop: 12 }}>
-    <div style={{ fontSize: FZF.sm, fontWeight: 600 }}>Modèles 3D et images des mémos</div>
-    <p style={{ margin: 0, fontSize: 12, color: T.ink500 }}>Le modèle 3D du cycle Lub et le plan des flexibles étaient intégrés à la page d'origine (ils ne sont pas dans sa sauvegarde). Extrayez-les avec « node scripts/orc-extract-assets.js chemin/index.html », puis importez-les ici. Un modèle importé sert à tous les montages de la gamme</p>
+  return <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: FZF.sm }}>
       <select aria-label="Gamme" value={g} onChange={e => { setG(e.target.value); setSi(""); }} style={inpP()}><option value="">Gamme…</option>{models.map(([id, m]) => <option key={id} value={id}>{m.name || id}</option>)}</select>
       <select aria-label="Étape" value={si} disabled={!g} onChange={e => setSi(e.target.value)} style={inpP()}><option value="">Étape…</option>{steps.map((s, i) => <option key={s.id} value={i}>{i + 1}. {s.name}</option>)}</select>
@@ -203,10 +201,24 @@ function Orc3dImport({ orcApi }) {
     {msg && <div role="status" style={{ fontSize: FZF.sm, color: T.ink700 }}>{msg}</div>}</div>;
 }
 
+// v626 : une étape de la mise en service (numéro, fichier attendu, où le trouver, état dans le Cockpit)
+function Step({ n, title, file, where, state, ok, children }) {
+  return <div style={{ display: "grid", gridTemplateColumns: "32px minmax(0,1fr)", gap: 12, borderTop: "1px solid " + T.line, paddingTop: 12 }}>
+    <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 32, display: "grid", placeItems: "center", fontWeight: 600, background: ok ? T.emerald600 : T.surface, color: ok ? T.onFill : T.ink900 }}>{ok ? <NavIcon name="check" size={16} /> : n}</span>
+    <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}><b style={{ fontSize: FZF.sm, fontWeight: 600 }}>{n}. {title}</b><span style={{ fontSize: 12, fontWeight: 600, color: ok ? T.emerald600 : T.amber600 }}>{state}</span></div>
+      <div style={{ fontSize: 13, color: T.ink700 }}>Fichier : <b style={{ fontFamily: T.fontMono, fontWeight: 600 }}>{file}</b></div>
+      <div style={{ fontSize: 12, color: T.ink500 }}>{where}</div>
+      {children}</div></div>;
+}
 export function ProdOrcAdmin({ doc, setAccess, setCorrecteurs, orcApi }) {
   const access = doc && Array.isArray(doc.access) ? doc.access : [], corr = doc && Array.isArray(doc.correcteurs) ? doc.correcteurs : [];
   const [plan, setPlan] = useState(null), [err, setErr] = useState(""), [busy, setBusy] = useState(""), [done, setDone] = useState(null);
   const fileRef = useRef(null), refRef = useRef(null);
+  // v626 (demandé : « où sont les fichiers ? dans les réglages c'est pas compréhensible ») : état de chaque étape lu dans le Cockpit
+  const [st, setSt] = useState(null), [tick, setTick] = useState(0);
+  useEffect(() => { let on = true; Promise.all([orcApi.get("config", "reference").catch(() => null), orcApi.list("sessions").catch(() => ({}))])
+    .then(([ref, ses]) => { if (on) setSt({ ref: ref ? { at: ref.extractedAt || "", n: Object.keys(ref.MODELS || {}).length } : null, sessions: Object.keys(ses || {}).length }); }); return () => { on = false; }; }, [orcApi, tick]);
   // sauvegarde complète de la Checklist Montage → aperçu (rien n'est écrit)
   const onFile = async f => { setErr(""); setDone(null); setPlan(null); if (!f) return;
     setBusy("Lecture du fichier…"); const r = readOrcExport(await f.text());
@@ -218,36 +230,41 @@ export function ProdOrcAdmin({ doc, setAccess, setCorrecteurs, orcApi }) {
     const out = [];
     for (const r of plan.rows) { if (!r.write.length) continue; setBusy("Import : " + (ORC_LABEL[r.c] || r.c) + " (0 / " + r.write.length + ")");
       const n = await orcApi.importDocs(r.c, r.write, k => setBusy("Import : " + (ORC_LABEL[r.c] || r.c) + " (" + k + " / " + r.write.length + ")")); out.push([r.c, n]); }
-    setBusy(""); setDone(out); setPlan(null); if (fileRef.current) fileRef.current.value = ""; };
+    setBusy(""); setDone(out); setPlan(null); setTick(t => t + 1); if (fileRef.current) fileRef.current.value = ""; };
   // données de référence (étapes des gammes…) extraites du code d'origine
   const onRef = async f => { setErr(""); if (!f) return; let j; try { j = JSON.parse(await f.text()); } catch (e) { setErr("Fichier de référence illisible"); return; }
     const r = referenceDoc(j); if (r.error) { setErr(r.error); return; }
-    if (await orcApi.put("config", "reference", r.value)) setDone([["config", 1]]); if (refRef.current) refRef.current.value = ""; };
-  return (<details style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "10px 16px", fontFamily: T.font, color: T.ink900 }}>
-    <summary style={{ cursor: "pointer", fontSize: FZF.sm, fontWeight: 600, minHeight: 28 }}>Réglages de la page (vous seul) · accès {access.length} · correcteurs {corr.length}</summary>
+    if (await orcApi.put("config", "reference", r.value)) { setDone([["config", 1]]); setTick(t => t + 1); } else setErr("Données de référence non enregistrées : vérifiez que les règles Firestore sont publiées"); if (refRef.current) refRef.current.value = ""; };
+  const ready = st && st.ref && st.sessions > 0;
+  const fileBtn = (ref, onPick, label) => <label style={{ ...btnP(true), display: "inline-flex", alignItems: "center", gap: 6, minHeight: 40 }}><NavIcon name="upload" size={15} />{label}
+    <input ref={ref} type="file" accept=".json,application/json" onChange={e => onPick(e.target.files && e.target.files[0])} style={{ display: "none" }} /></label>;
+  return (<details open={st ? !ready : undefined} style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "10px 16px", fontFamily: T.font, color: T.ink900 }}>
+    <summary style={{ cursor: "pointer", fontSize: FZF.sm, fontWeight: 600, minHeight: 28 }}>Réglages de la page (vous seul){st && !ready ? " · données à importer" : ""} · accès {access.length} · correcteurs {corr.length}</summary>
     <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 10 }}>
-      <MailList label="Accès à la page" hint="Ces personnes voient Production ORC dans le menu, lisent et enregistrent les montages" list={access} onSet={setAccess} />
-      <Orc3dImport orcApi={orcApi} />
-      <MailList label="Correcteurs des temps" hint="Seules ces personnes corrigent les temps enregistrés (chrono oublié…). Elles doivent aussi avoir accès à la page" list={corr} onSet={setCorrecteurs} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid " + T.line, paddingTop: 12 }}>
-        <div style={{ fontSize: FZF.sm, fontWeight: 600 }}>Importer les données de la Checklist Montage</div>
-        <p style={{ margin: 0, fontSize: 12, color: T.ink500 }}>1. Dans la Checklist Montage, l'administrateur ouvre « Inventaire des données » puis « Sauvegarde complète ». 2. Choisissez ce fichier ici : un aperçu compte ce qui sera ajouté ou remplacé, rien n'est écrit avant « Importer ». 3. Relancer l'import du même fichier ne crée aucun doublon</p>
-        <label style={{ fontSize: FZF.sm, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>Sauvegarde complète (.json)
-          <input ref={fileRef} type="file" accept=".json,application/json" onChange={e => onFile(e.target.files && e.target.files[0])} /></label>
-        <label style={{ fontSize: FZF.sm, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>Données de référence (reference.json)
-          <input ref={refRef} type="file" accept=".json,application/json" onChange={e => onRef(e.target.files && e.target.files[0])} /></label>
-        {busy && <div role="status" style={{ fontSize: FZF.sm, color: T.ink700 }}>{busy}</div>}
-        {err && <div role="alert" style={{ fontSize: FZF.sm, color: T.red600, fontWeight: 500 }}>{err}</div>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <b style={{ fontSize: FZF.md, fontWeight: 600 }}>Mettre les données de la Checklist Montage dans le Cockpit</b>
+        <span style={{ fontSize: 13, color: T.ink700 }}>Deux fichiers, dans cet ordre. Chaque import montre d'abord ce qu'il va faire ; le relancer ne crée jamais de doublon. Les données de la bêta et de la production sont séparées : à faire sur chacune</span></div>
+      <Step n={1} title="Étapes des gammes" ok={!!(st && st.ref)} state={!st ? "lecture…" : st.ref ? "importées · " + st.ref.n + " gammes" + (st.ref.at ? " · version du " + new Date(st.ref.at).toLocaleDateString("fr-FR") : "") : "à faire"}
+        file="reference-production-orc.json" where="Sur votre Bureau. Préparé par Claude à partir de l'index.html du responsable production (gammes, sous-étapes, pièces) : à refaire quand il envoie une nouvelle version de son app">
+        <div>{fileBtn(refRef, onRef, st && st.ref ? "Remplacer par un nouveau fichier" : "Choisir le fichier")}</div></Step>
+      <Step n={2} title="Montages, stock, planning, modèles 3D" ok={!!(st && st.sessions > 0)} state={!st ? "lecture…" : st.sessions ? st.sessions + " montage" + (st.sessions > 1 ? "s" : "") + " dans le Cockpit" : "à faire"}
+        file="enogia-checklist-complet-AAAA-MM-JJ.json" where="Envoyé par le responsable production : dans sa Checklist Montage, « Inventaire des données » puis « Sauvegarde complète ». Plusieurs centaines de Mo (modèles 3D) : l'import peut durer quelques minutes, laissez l'onglet ouvert">
+        <div>{fileBtn(fileRef, onFile, "Choisir le fichier")}</div>
         {plan && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["Collection", "Documents", "Nouveaux", "Remplacés", "Identiques", "Taille"].map(h => <th key={h} style={thP}>{h}</th>)}</tr></thead>
+          <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["Données", "Documents", "Nouveaux", "Remplacés", "Identiques", "Taille"].map(h => <th key={h} style={thP}>{h}</th>)}</tr></thead>
             <tbody>{plan.rows.map(r => <tr key={r.c}>{[ORC_LABEL[r.c] || r.c, r.n, r.add, r.change, r.same, Math.round(r.bytes / 1000) + " ko"].map((v, i) => <td key={i} style={{ ...tdP, textAlign: i ? "right" : "left" }}>{v}</td>)}</tr>)}</tbody></table></div>
           {(plan.unknown.length > 0 || plan.refused.length > 0) && <div role="alert" style={{ fontSize: FZF.sm, color: T.amber600 }}>{plan.unknown.length ? "Collections inconnues, non importées : " + plan.unknown.join(", ") + ". " : ""}{plan.refused.length ? plan.refused.length + " document(s) refusé(s) : " + plan.refused.slice(0, 3).map(x => x.c + "/" + x.id + " (" + x.why + ")").join(" ; ") : ""}</div>}
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <button type="button" onClick={run} disabled={!plan.toWrite || !!busy} title={plan.toWrite ? undefined : "Tout est déjà à jour : rien à écrire"} style={btnP(true)}>Importer {plan.toWrite} document{plan.toWrite > 1 ? "s" : ""}</button>
             <span style={{ fontSize: 12, color: T.ink500 }}>{plan.name} · {plan.total} documents lus</span></div>
-        </div>}
-        {done && <div role="status" style={{ fontSize: FZF.sm, color: T.emerald600, fontWeight: 500 }}>Import terminé : {done.map(([c, n]) => (ORC_LABEL[c] || c) + " " + n).join(" · ")}. Rechargez le fichier pour vérifier : tout doit être « identique »</div>}
-      </div>
+        </div>}</Step>
+      {busy && <div role="status" style={{ fontSize: FZF.sm, color: T.ink700 }}>{busy}</div>}
+      {err && <div role="alert" style={{ fontSize: FZF.sm, color: T.red600, fontWeight: 500 }}>{err}</div>}
+      {done && <div role="status" style={{ fontSize: FZF.sm, color: T.emerald600, fontWeight: 500 }}>Import terminé : {done.map(([c, n]) => (ORC_LABEL[c] || c) + " " + n).join(" · ")}. Rechargez la page Production ORC pour voir les données</div>}
+      <Step n={3} title="Modèle 3D fourni à part (facultatif)" ok={false} state="si besoin" file="fichier .obj (ex. éclaté_ORC_etape3.obj)" where="Les modèles 3D chargés dans son app sont déjà dans la sauvegarde. Un modèle envoyé à part se range ici sur une étape d’une gamme ; il remplace celui de la sauvegarde"><Orc3dImport orcApi={orcApi} /></Step>
+      <div style={{ fontSize: FZF.sm, fontWeight: 600, borderTop: "1px solid " + T.line, paddingTop: 12 }}>Qui utilise la page</div>
+      <MailList label="Accès à la page" hint="Ces personnes voient Production ORC dans le menu, lisent et enregistrent les montages" list={access} onSet={setAccess} />
+      <MailList label="Correcteurs des temps" hint="Seules ces personnes corrigent les temps enregistrés (chrono oublié…). Elles doivent aussi avoir accès à la page" list={corr} onSet={setCorrecteurs} />
     </div>
   </details>);
 }

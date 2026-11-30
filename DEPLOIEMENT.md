@@ -5528,3 +5528,12 @@ Demandé : « dans la RAI : doubler les numéros de série pour les 180 LT / MT 
 - **Lecture du S/N à la caméra** (`RaiView.js`) : bouton à côté de chaque S/N (`.rai2-cam`, saisie autorisée) → même lecteur que Production ORC (`prodOrcSerial.js` : code-barres / QR lus en direct, sinon photo « Ligne » / « Zone large » lue par OCR local tesseract.js, rien n'est envoyé à un service extérieur), affiché au-dessus de la fenêtre de la RAI (portail) ; la valeur choisie s'enregistre comme une saisie.
 - Tests : `src/rai.test.js`.
 - Fichiers : src/rai.js, src/rai.test.js, src/components/RaiView.js, src/components/PassportBook.js, src/components/PassportFull.js, src/dossierMachine.js.
+
+## V626 — Production ORC : mise en service des données en trois étapes
+
+Demandé : « alors où sont les fichiers ? dans les réglages c'est pas compréhensible ».
+
+- **Réglages de la page** (`ProdOrcAdmin`, propriétaire) : bloc « Mettre les données de la Checklist Montage dans le Cockpit » en trois étapes numérotées (`Step`) — 1. Étapes des gammes : fichier `reference-production-orc.json` (sur le Bureau, préparé par Claude depuis l'index.html du responsable) ; 2. Montages, stock, planning, modèles 3D : `enogia-checklist-complet-AAAA-MM-JJ.json` (envoyé par le responsable) ; 3. Modèle 3D fourni à part (facultatif). Chaque étape montre son état lu dans le Cockpit (référence importée et sa version, nombre de montages), un bouton « Choisir le fichier », et se coche une fois faite. Le bloc s'ouvre tout seul tant que la page n'a pas ses données ; message clair si les règles Firestore refusent l'écriture.
+- Galerie : réglages de la page visibles sous Production ORC (`?demo&page=prodatelier`, données fictives).
+- Kit Production ORC régénéré (partie du site seulement : aucun changement dans le kit).
+- Fichiers : src/components/ProdOrc.js, src/demo/demoPages.js.
