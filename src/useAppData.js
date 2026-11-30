@@ -5,7 +5,7 @@ import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUni
 import { db } from "./firebase"; // v574 : collections orc_*
 import { ORC_LIVE, ORC_COLLS, orcCollName, safeOrc, okOrcId } from "./prodOrcSafe"; // v574
 import { weekKey, usageField, shouldLog } from "./usage";
-import { TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, DOC_PFX } from "./appDocs";
+import { CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { safeItem } from "./prodAtelierSafe"; // v544
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
@@ -202,6 +202,14 @@ export function useDigest(on) {
   const [doc, setDoc0] = useState(undefined);
   useEffect(() => { if (!on) return undefined; return onSnapshot(DIGEST_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("digest (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
   const save = useCallback(async patch => { try { await setDoc(DIGEST_DOC_REF(), patch, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement du résumé du matin : " + e.message); return false; } }, []);
+  return [doc, save];
+}
+// v614 : synthèse du lundi des chefs de projet (planning/cdpWeekly) — { off, to, chefs, ask: { at }, sent: { at, ok, message }, last: { at, snap } } ;
+// lu et écrit par le propriétaire, envoyé par la fonction serveur syntheseCdpLundi
+export function useCdpWeekly(on) {
+  const [doc, setDoc0] = useState(undefined);
+  useEffect(() => { if (!on) return undefined; return onSnapshot(CDP_WEEKLY_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("cdpWeekly (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
+  const save = useCallback(async patch => { try { await setDoc(CDP_WEEKLY_DOC_REF(), patch, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement de la synthèse du lundi : " + e.message); return false; } }, []);
   return [doc, save];
 }
 // v544 : page « Production atelier » (développée par kit) — chaque écriture passe par safeItem (src/prodAtelierSafe.js) et ne touche

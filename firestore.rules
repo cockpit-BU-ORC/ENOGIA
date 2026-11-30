@@ -123,7 +123,7 @@ service cloud.firestore {
       allow write: if base(id) == 'cashinProduit' && (isAdmin(id) || canWrite(id, 'finance'));
 
       // Tout le reste se lit dès qu'on est connecté avec un compte ENOGIA
-      allow read: if signedIn() && !(base(id) in ['cashin', 'cashinLinks', 'cashinShared', 'cashinWeekly', 'savSkills', 'retours', 'prodAtelier', 'cashinProduit']) && !base(id).matches('^savSkillsMe_.*');
+      allow read: if signedIn() && !(base(id) in ['cashin', 'cashinLinks', 'cashinShared', 'cashinWeekly', 'cdpWeekly', 'savSkills', 'retours', 'prodAtelier', 'cashinProduit']) && !base(id).matches('^savSkillsMe_.*');
       // v568 (audit sécurité, point 2) : retours (ampoule) lus par le propriétaire seul ; Production atelier par le propriétaire et sa liste
       // « access » ; jalons Produit (montants) par les admins, la Finance et les postes Responsable des testeurs et Direction
       allow read: if base(id) == 'retours' && isOwner();
@@ -138,6 +138,8 @@ service cloud.firestore {
 
       // Réglages du propriétaire : rôles, dispositions des cadrans, accès Manager, planificateur
       allow write: if isOwner() && base(id) in ['profiles', 'managerEmails', 'plan', 'planHistory', 'access', 'digest'];
+      // v614 : synthèse du lundi des chefs de projet (réglage, photo de la semaine, dernier envoi) : propriétaire seul ; la fonction serveur écrit en admin
+      allow read, write: if isOwner() && base(id) == 'cdpWeekly';
 
       // v544 : page Production atelier (kit) — propriétaire et adresses de sa liste « access » ; la liste elle-même : propriétaire seul
       allow write: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]) && request.resource.data.get('access', []) == resource.data.get('access', []) && request.resource.data.get('correcteurs', []) == resource.data.get('correcteurs', [])));

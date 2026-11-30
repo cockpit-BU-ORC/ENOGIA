@@ -31,6 +31,7 @@ import { bilanHtml, colisageHtml } from "../pjDocs";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { setAskState } from "../demandes";
 import { setAction } from "../raiAction";
+import { cdpWeeklyReport, snapshotOf, cdpHtml } from "../cdpWeekly";
 
 const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const R0 = DEMO_ROWS.find(r => r.pj === "PJ903-2") || DEMO_ROWS[0];
@@ -49,6 +50,25 @@ function CashFull() {
   useState(() => { setCashinDoc({ labels: { ...DEMO_CASHIN.labels, PJ904: "Cimenterie Sud", PJ907: "Chimie Rhône" }, owners: { PJ902: "Responsable A", PJ905: "Responsable B", PJ904: "Responsable A" }, totals: {}, rows: JSON.parse(JSON.stringify(CASH_ROWS)) }); return 0; });
   const save = async body => { setCashinDoc({ ...(getCashinDoc() || {}), ...body }); };
   return <><Cap>Tableau complet de Finance, avec des données fictives.</Cap><CashBoard authorName="Démo" saveDoc={save} /></>;
+}
+
+// v614 : synthèse du lundi des chefs de projet, avec une photo du lundi précédent fictive (dates et états qui ont bougé)
+function CdpLundi() {
+  const html = React.useMemo(() => {
+    const today = "2026-11-30", ctx = { today, chefs: ["Emmy", "Clément"],
+      base: { PJ901: { chefProjet: "Emmy B.", nomProjet: "Papeterie du Nord" }, PJ905: { chefProjet: "Emmy B.", nomProjet: "Fonderie Est" }, PJ902: { chefProjet: "Emmy B.", nomProjet: "Verrerie Alpes" }, PJ903: { chefProjet: "Clément M.", nomProjet: "Biogaz Ouest" }, PJ904: { chefProjet: "Clément M.", nomProjet: "Cimenterie Sud" }, PJ906: { chefProjet: "Clément M.", nomProjet: "Sucrerie Centre" } },
+      over: { PJ905: { weeks: { "2026-48": { feux: { planning: "green" } }, "2026-49": { feux: { planning: "yellow" } } }, actions: [{ text: "Relancer le client pour le PV signé", done: true, doneAt: "2026-11-26" }], mitigations: [{ risk: "Disponibilité du banc 2 en décembre", createdAt: "2026-11-25" }] }, PJ904: { weeks: { "2026-47": { feux: {} } } } },
+      rows: [{ pj: "PJ901", tests: "2026-12-08", depart: "2026-12-19" }, { pj: "PJ905", tests: "2026-11-28", depart: "2026-12-10" }, { pj: "PJ902", depart: "2027-02-10" }, { pj: "PJ903-1", depart: "2027-01-19" }, { pj: "PJ904", depart: "2027-03-01" }, { pj: "PJ906", depart: "2027-04-01" }],
+      etat: { PJ901: "ELEC", PJ905: "TESTS", PJ902: "MONTAGE", "PJ903-1": "MONTAGE", PJ904: "En fabrication", PJ906: "NOT ORDERED" },
+      initial: [{ pj: "PJ901", depart: "2026-12-07" }, { pj: "PJ903-1", depart: "2027-01-05" }],
+      delays: { PJ901: [{ type: "Fournisseur – retard de livraison", days: 5, note: "Échangeurs livrés avec une semaine de retard", date: "2026-11-25" }], "PJ903-1": [{ type: "Atelier / production", days: 7, date: "2026-11-27" }] },
+      comments: { PJ905: [{ author: "Camille", text: "Client présent le 03/12 pour la FAT", date: "2026-11-27" }] },
+      livrables: [{ id: "l", pj: "PJ905", nom: "Manuel utilisateur", livre: true, livreAt: "2026-11-26" }],
+      cashin: { rows: [{ id: "a", pj: "PJ905", jalon: "FAT 40 %", montant: 182000, factReelle: "2026-11-26", encPrevue: "2026-12-26" }, { id: "b", pj: "PJ903", jalon: "Approvisionnement 30 %", montant: 282000, factReelle: "2026-10-01", encReelle: "2026-11-24" }, { id: "c", pj: "PJ902", jalon: "Livraison 30 %", montant: 72000, factReelle: "2026-10-24", encPrevue: "2026-11-24" }] } };
+    const snap = snapshotOf(ctx); snap.PJ901 = { ...snap.PJ901, tests: "2026-12-01", depart: "2026-12-12" }; snap.PJ905 = { ...snap.PJ905, etat: "ELEC" }; snap["PJ903-1"] = { ...snap["PJ903-1"], depart: "2027-01-05" };
+    return cdpHtml(cdpWeeklyReport({ ...ctx, prev: { at: "2026-11-23T10:00:00Z", snap } }), { appUrl: "https://exemple.test" });
+  }, []);
+  return <><Cap>Mail de la synthèse du lundi (10 h, au propriétaire), avec des données fictives.</Cap><iframe title="Synthèse du lundi" srcDoc={html} style={{ width: "100%", height: "80dvh", border: "none", borderRadius: 16, background: T.card }} /></>;
 }
 
 function Codir() { setOwner(true); setSuperAdmin(true); useEffect(() => () => { setOwner(false); setSuperAdmin(false); }, []);
@@ -112,6 +132,7 @@ export const EXTRA_PAGES = [
   { id: "login-run", label: "Connexion · cycle en marche", Render: () => <LoginScreen demoRun={1} />, expect: ["La source chaude arrive"] }, // v450
   { id: "cash-full", label: "Finance · tableau complet", Render: CashFull, expect: ["Ce qui bloque", "Délais de paiement", "Cash par mois", "Payés dans le délai"] },
   { id: "rep-codir", label: "Rapport · CODIR", Render: Codir, expect: [] },
+  { id: "cdp-lundi", label: "Mail · synthèse du lundi des chefs de projet", Render: CdpLundi, expect: [] },
   { id: "rep-pv", label: "Rapport · PV de tests", Render: Pv, expect: [] },
   { id: "rep-debug", label: "Rapport · checklist de debug", Render: Debug, expect: [] },
   { id: "rep-rai", label: "Rapport · RAI", Render: Rai, expect: [] },

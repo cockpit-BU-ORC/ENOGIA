@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (519 tests / 101 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (525 tests / 102 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -57,6 +57,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- toute modification de `cdpWeekly.js` ou de `pjMetaBase.js` (table `PJ_META`) → relancer `node scripts/sync-functions.js` (synthèse du lundi des chefs de projet). (V614)
 - toute modification d'un jalon de Finance par identifiant ne touche que le premier jalon qui le porte et jamais un jalon sans identifiant ; les jalons lus passent par `ensureIds` (cashinModel). (V609)
 - Finance › Tableau complet : un jalon se lit dans le tableau et se modifie sur place ; un changement de statut passe par le menu de la pastille (`StatusMenu` → `quickAction`, avec « Annuler »), la fiche complète s'ouvre au centre ; tout nouveau calcul de Finance va dans `cashBoardModel.js` avec un test. (V607)
 - Finance › Tableau complet = page du site (`CashBoard`, calculs dans `cashBoardModel.js` / `cashinModel.js`) ; l'artefact `public/cashin.html` n'est plus que l'« Ancien tableau » de transition : toute nouveauté du Cash in se fait dans `CashBoard`. (V605)
@@ -140,12 +141,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V614** : **synthèse du lundi des chefs de projet** (mail lundi 10 h au propriétaire, `syntheseCdpLundi`, calcul `src/cdpWeekly.js` partagé, photo de la semaine `planning/cdpWeekly.last`, réglage `CdpWeeklyPanel`) ; `PJ_META` dans `src/pjMetaBase.js`.
 - **V613** : Retards — **retard du départ à côté de la durée** quand on déclare un retard (déjà déclaré, reste à expliquer, « Mettre N j » ; `DelaysTab`, `DelayAllocations`) ; Livrables produit : bande de couleur seule.
 - **V612** : Livrables produit — **une couleur par projet** (`CAT_COLORS`, bande et fond de la case Projet).
 - **V611** : Finance — tableau des jalons **une colonne par information** (date, initiale, écart), titres de groupe et filets, ligne survolée surlignée (`CashBoard.js`).
 - **V610** : Finance — Cash par mois : **graphique repliable** (`enogia_ci_mchart`).
 - **V609** : Finance — une action « payé » ne touche plus qu'un jalon (`ensureIds`, modification du seul premier jalon par identifiant) ; Cash par mois : retards en rouge, « dont en retard », ouverture sur le mois en cours.
-- **V608** : Finance — l'**initial** de Cash par mois, de la courbe et du chiffre « Encaissé » suit la règle de l'export Excel (`encIni` : initial, à défaut prévu, à défaut reçu) ; export testé, mêmes totaux que la page.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

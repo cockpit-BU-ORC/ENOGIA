@@ -179,6 +179,46 @@ const digestOnDemand = pfx => onDocumentWritten({ document: "planning/" + pfx + 
 exports.resumeMatinDemandeProd = digestOnDemand("");
 exports.resumeMatinDemandeBeta = digestOnDemand("beta_");
 
+// ── v614 : synthèse du lundi des chefs de projet ─────────────────────────────────────────────────────────
+// Chaque lundi à 10 h (heure de Paris), sauf si planning/cdpWeekly.off : un mail au propriétaire (ou à planning/cdpWeekly.to) avec,
+// pour chaque chef de projet suivi (cdpWeekly.chefs, défaut Emmy et Clément), ce qui a changé sur ses projets depuis le lundi précédent :
+// dates et état (face à la photo enregistrée après l'envoi précédent, cdpWeekly.last), retards déclarés, commentaires, point de la
+// semaine, livrables produit, finance. Calcul : functions/shared/cdpWeekly.mjs (copie de src/cdpWeekly.js). Mêmes secrets que la
+// fiche du lundi. « M'envoyer un test » : la page écrit cdpWeekly.ask = { at } ; un test ne change pas la photo.
+const CDP_TO = "gabriel.vincent@enogia.com";
+async function sendCdpWeekly(pfx, ask) {
+  const P = db.collection("planning"), ref = P.doc(pfx + "cdpWeekly"), user = MAIL_USER.value(), pass = MAIL_PASS.value(), today = parisToday();
+  const fin = (ok, message, extra = {}) => ref.set({ sent: { at: new Date().toISOString(), day: today, ok, message, ...(ask ? { ask: ask.at } : { auto: today }) }, ...extra }, { merge: true });
+  try {
+    if (!user || !pass) return await fin(false, "Secrets MAIL_USER / MAIL_PASS absents du serveur.");
+    const get = async id => { const x = await P.doc(pfx + id).get(); return x.exists ? x.data() : {}; };
+    const [cfg, cur, ini, ov, sync, over, del, com, liv, cash] = await Promise.all(["cdpWeekly", "current", "initial", "overrides", "pjMetaSync", "pjMetaOverrides", "delays", "comments", "livrables", "cashin"].map(get));
+    const W = await import("./shared/cdpWeekly.mjs"), B = await import("./shared/pjMetaBase.mjs");
+    const to = String(cfg.to || CDP_TO).trim().toLowerCase();
+    if (!/^[^@\s]+@enogia\.com$/.test(to)) return await fin(false, "Destinataire invalide (adresse @enogia.com attendue).");
+    const ctx = { today, chefs: Array.isArray(cfg.chefs) && cfg.chefs.length ? cfg.chefs : W.CDP_DEFAULT, base: B.PJ_META, sync: sync.meta || {}, over: over.meta || {},
+      rows: cur.rows || [], initial: ini.rows || [], etat: ov.etatChoice || {}, etatEdits: ov.etatEdits || {}, customEtats: ov.customEtats || [],
+      delays: del.byPj || {}, comments: com.byPj || {}, livrables: Object.values(liv.items || {}), cashin: cash, prev: cfg.last || null };
+    const rep = W.cdpWeeklyReport(ctx), appUrl = APP_URL + (pfx ? "/beta" : "");
+    const tr = require("nodemailer").createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+    await tr.sendMail({ from: { name: "Cockpit BU ORC", address: user }, to, subject: (ask ? "[Test] " : "") + (pfx ? "[Bêta] " : "") + W.cdpSubject(rep), html: W.cdpHtml(rep, { appUrl, beta: !!pfx }), text: W.cdpText(rep, { appUrl }) });
+    await fin(true, "Envoyé à " + to, ask ? {} : { last: { at: new Date().toISOString(), snap: W.snapshotOf(ctx) } });
+    logger.info("Synthèse du lundi envoyée", { pfx, test: !!ask });
+  } catch (e) { const message = hideSecrets(e && e.message, pass); logger.error("Synthèse du lundi en erreur", { pfx, message }); await fin(false, message); }
+}
+// production seulement (la bêta s'essaie avec « M'envoyer un test ») ; un seul envoi automatique par lundi
+exports.syntheseCdpLundi = onSchedule({ schedule: "0 10 * * 1", timeZone: "Europe/Paris", memory: "512MiB", secrets: [MAIL_USER, MAIL_PASS] }, async () => {
+  const x = await db.collection("planning").doc("cdpWeekly").get(), d = x.exists ? x.data() : {};
+  if (!d.off && !(d.sent && d.sent.auto === parisToday())) await sendCdpWeekly("", null);
+});
+const cdpOnDemand = pfx => onDocumentWritten({ document: "planning/" + pfx + "cdpWeekly", memory: "512MiB", secrets: [MAIL_USER, MAIL_PASS] }, async ev => {
+  const before = ev.data.before && ev.data.before.exists ? ev.data.before.data() : {}, after = ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  const ask = after && after.ask; if (!ask || !ask.at || (before.ask && before.ask.at === ask.at) || (after.sent && after.sent.ask === ask.at)) return;
+  await sendCdpWeekly(pfx, ask);
+});
+exports.syntheseCdpDemandeProd = cdpOnDemand("");
+exports.syntheseCdpDemandeBeta = cdpOnDemand("beta_");
+
 // ── v413 : demandes de transport ClickUp → planning/transports et planning/beta_transports (accueil du Cockpit), toutes les 15 minutes
 // Secret à créer par Gabriel : firebase functions:secrets:set CLICKUP_TOKEN (jeton personnel ClickUp, lecture de la liste SCCM › LOGISTIQUE V2)
 const CLICKUP_TOKEN = defineSecret("CLICKUP_TOKEN");

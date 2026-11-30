@@ -4,7 +4,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "functions", "shared");
-const FILES = ["cashinLink", "cashinModel", "cashWeekly", "demandes", "digest", "raiPoles"]; // v448 : résumé du matin ; v573 : raiPoles (lu par demandes)
+const FILES = ["cashinLink", "cashinModel", "cashWeekly", "demandes", "digest", "raiPoles", "cdpWeekly", "pjMetaBase"]; // v614 : synthèse du lundi des chefs de projet // v448 : résumé du matin ; v573 : raiPoles (lu par demandes)
 const HEAD = "// Copie générée par scripts/sync-functions.js depuis src/ — ne pas modifier ici.\n";
 const lf = t => t.replace(/\r\n/g, "\n"); // Git peut convertir les fins de ligne sous Windows
 const build = name => HEAD + lf(fs.readFileSync(path.join(ROOT, "src", name + ".js"), "utf8")).replace(/from "\.\/([A-Za-z]+)"/g, (m, f) => (FILES.includes(f) ? 'from "./' + f + '.mjs"' : m));

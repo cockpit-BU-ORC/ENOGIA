@@ -33,7 +33,8 @@ export const PRODAT_DOC_REF=()=>doc(db,"planning",DOC_PFX+"prodAtelier"); // v54
 export const HOME_ME_REF=email=>doc(db,"planning",DOC_PFX+"homeMe_"+String(email||"").trim().toLowerCase()); // v562 : accueil personnel (disposition d'une personne)
 export const RETOURS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"retours"); // v557 : retours sur les pages (ampoule)
 export const COTECH_DOC_REF=()=>doc(db,"planning",DOC_PFX+"cotech"); // v542 : CoTech (séances, sujets, actions)
-export const DIGEST_DOC_REF=()=>doc(db,"planning",DOC_PFX+"digest"); // v448 : résumé du matin (on, ask, sent)
+export const DIGEST_DOC_REF=()=>doc(db,"planning",DOC_PFX+"digest"); // v448
+export const CDP_WEEKLY_DOC_REF=()=>doc(db,"planning",DOC_PFX+"cdpWeekly"); // v614 : synthèse du lundi des chefs de projet (off, ask, sent, last) // v448 : résumé du matin (on, ask, sent)
 export const USAGE_DOC_REF=()=>doc(db,"planning",DOC_PFX+"usage"); // v444 : usage du site (pages ouvertes par poste et par semaine, sans nom)
 export const TRANSPORTS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"transports"); // v413 : demandes de transport ClickUp (écrit par la fonction clickupTransports)
 export const ACCESS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"access"); // v305 : niveaux d'accès par rôle et par page (Régler › Accès, super admin)

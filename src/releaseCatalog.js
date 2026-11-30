@@ -1887,4 +1887,7 @@ export const RELEASE_CATALOG = [
   { v: "613", t: "Retards : le retard du départ affiché quand on déclare un retard", items: [
     ["Retards", "Déclarer un retard : retard du départ vs initial, déjà déclaré, reste à expliquer, bouton « Mettre N j » ; Livrables produit : bande de couleur seule."],
   ] },
+  { v: "614", t: "Synthèse du lundi des chefs de projet, par mail à 10 h", items: [
+    ["Manager", "Synthèse du lundi des chefs de projet : mail du lundi 10 h (fonction serveur syntheseCdpLundi), réglage et test dans Manager › Personnes et accès."],
+  ] },
 ];
