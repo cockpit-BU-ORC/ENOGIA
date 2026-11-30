@@ -5537,3 +5537,12 @@ Demandé : « alors où sont les fichiers ? dans les réglages c'est pas compré
 - Galerie : réglages de la page visibles sous Production ORC (`?demo&page=prodatelier`, données fictives).
 - Kit Production ORC régénéré (partie du site seulement : aucun changement dans le kit).
 - Fichiers : src/components/ProdOrc.js, src/demo/demoPages.js.
+
+## V627 — Production ORC : l'import des étapes des gammes est accepté par la base
+
+Signalé : « Erreur lors de l'enregistrement (Production ORC) : Function setDoc() called with invalid data. Nested arrays are not supported (found in document beta_orc_config/reference) ».
+
+- **Cause** : Firestore refuse un tableau dans un tableau ; la référence en contient (ex. `START_COMPS`, listes de pièces).
+- **Correction** (`prodOrcSafe.js` `encOrc` / `decOrc`, `useAppData.js` `useProdOrc`) : un document Production ORC qui contient un tableau imbriqué est enregistré sous la forme `{ _json: "…" }` et relu tel quel (lecture en direct, `get`, `list`) ; les autres documents ne changent pas. S'applique aussi à l'import de la sauvegarde. Vérifié sur la vraie référence : 109 ko, relue à l'identique.
+- Tests : `src/prodOrcSafe.test.js`.
+- Fichiers : src/prodOrcSafe.js, src/prodOrcSafe.test.js, src/useAppData.js.

@@ -1,4 +1,4 @@
-import { safeOrc, okOrcId, readOrcExport, planOrcImport, referenceDoc, orcCollName } from "./prodOrcSafe";
+import { safeOrc, okOrcId, readOrcExport, planOrcImport, referenceDoc, orcCollName , encOrc, decOrc } from "./prodOrcSafe";
 
 test("v574 : collections et identifiants de Production ORC", () => {
   expect(orcCollName("sessions")).toBe("orc_sessions");
@@ -33,4 +33,15 @@ test("v574 : import de la sauvegarde — mêmes identifiants, aperçu sans doubl
 test("v574 : données de référence", () => {
   expect(referenceDoc({ data: {} }).error).toMatch(/incomplet/);
   expect(referenceDoc({ data: { MODELS: {}, STEPS_180LTV3: [] } }).value.MODELS).toEqual({});
+});
+
+test("v627 : tableaux imbriqués enregistrés en texte (Firestore les refuse) et relus à l'identique", () => {
+  const ref = { MODELS: { a: { name: "A" } }, START_COMPS: [["turbines", "x", "Turbines"], ["pompes", "y", "Pompes"]] };
+  const e = encOrc(ref);
+  expect(Object.keys(e)).toEqual(["_json"]);
+  expect(decOrc(e)).toEqual(ref);
+  const plain = { steps: [{ items: [{ actions: [true, false] }] }], n: 1 }; // tableau d'objets contenant un tableau : accepté tel quel
+  expect(encOrc(plain)).toBe(plain);
+  expect(decOrc(plain)).toBe(plain);
+  expect(encOrc({ deep: { list: [1, [2]] } })).toHaveProperty("_json");
 });

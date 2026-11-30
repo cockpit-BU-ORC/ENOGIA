@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUnion, arrayRemove, increment, collection as fsCollection, doc, getDocs, deleteDoc, writeBatch } from "firebase/firestore";
 import { db } from "./firebase"; // v574 : collections orc_*
-import { ORC_LIVE, ORC_COLLS, orcCollName, safeOrc, okOrcId } from "./prodOrcSafe"; // v574
+import { ORC_LIVE, ORC_COLLS, orcCollName, safeOrc, okOrcId, encOrc, decOrc } from "./prodOrcSafe"; // v574
 import { weekKey, usageField, shouldLog } from "./usage";
 import { CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
@@ -365,7 +365,7 @@ export function useProdOrc(on, authorName) {
     if (!on) { setData(null); return undefined; }
     let alive = true; const acc = {}; let pending = ORC_LIVE.length;
     const unsubs = ORC_LIVE.map(c => onSnapshot(fsCollection(db, orcCollName(c, DOC_PFX)), s => {
-      const m = {}; s.forEach(d => { m[d.id] = d.data(); }); acc[c] = m;
+      const m = {}; s.forEach(d => { m[d.id] = decOrc(d.data()); }); acc[c] = m;
       if (pending > 0 && !("_" + c in acc)) { acc["_" + c] = 1; pending--; }
       if (alive && pending <= 0) setData(Object.fromEntries(ORC_LIVE.map(k => [k, acc[k] || {}])));
     }, e => { console.warn("orc_" + c + " (lecture) :", e && e.message); acc[c] = {}; if (!("_" + c in acc)) { acc["_" + c] = 1; pending--; } if (alive && pending <= 0) setData(Object.fromEntries(ORC_LIVE.map(k => [k, acc[k] || {}]))); }));
@@ -375,17 +375,17 @@ export function useProdOrc(on, authorName) {
     const ref = (c, id) => doc(db, orcCollName(c, DOC_PFX), String(id));
     const fail = e => { console.error(e); notify("Erreur lors de l'enregistrement (Production ORC) : " + e.message); return false; };
     return {
-      put: async (c, id, value) => { const r = safeOrc(c, id, value); if (r.error) { notify(r.error); return false; } try { await setDoc(ref(c, id), r.value); return true; } catch (e) { return fail(e); } },
+      put: async (c, id, value) => { const r = safeOrc(c, id, value); if (r.error) { notify(r.error); return false; } try { await setDoc(ref(c, id), encOrc(r.value)); return true; } catch (e) { return fail(e); } },
       del: async (c, id) => { const r = safeOrc(c, id, null); if (r.error) { notify(r.error); return false; } try { await deleteDoc(ref(c, id)); return true; } catch (e) { return fail(e); } },
-      get: async (c, id) => { if (!ORC_COLLS.includes(c) || !okOrcId(id)) return null; try { const s = await getDoc(ref(c, id)); return s.exists() ? s.data() : null; } catch (e) { console.warn(e); return null; } },
-      list: async c => { if (!ORC_COLLS.includes(c)) return {}; try { const s = await getDocs(fsCollection(db, orcCollName(c, DOC_PFX))); const m = {}; s.forEach(d => { m[d.id] = d.data(); }); return m; } catch (e) { console.warn(e); return {}; } },
+      get: async (c, id) => { if (!ORC_COLLS.includes(c) || !okOrcId(id)) return null; try { const s = await getDoc(ref(c, id)); return s.exists() ? decOrc(s.data()) : null; } catch (e) { console.warn(e); return null; } },
+      list: async c => { if (!ORC_COLLS.includes(c)) return {}; try { const s = await getDocs(fsCollection(db, orcCollName(c, DOC_PFX))); const m = {}; s.forEach(d => { m[d.id] = decOrc(d.data()); }); return m; } catch (e) { console.warn(e); return {}; } },
       // import (propriétaire) : écrit [id, document] par lots ; onStep(n) après chaque lot
       importDocs: async (c, entries, onStep) => {
         let n = 0;
         for (let i = 0; i < entries.length; i += 400) {
           const b = writeBatch(db); let bytes = 0;
-          entries.slice(i, i + 400).forEach(([id, v]) => { b.set(ref(c, id), v); bytes += JSON.stringify(v).length; });
-          if (bytes > 9000000) { for (const [id, v] of entries.slice(i, i + 400)) { await setDoc(ref(c, id), v); n++; if (onStep) onStep(n); } continue; } // lot trop lourd (photos) : un par un
+          entries.slice(i, i + 400).forEach(([id, v]) => { b.set(ref(c, id), encOrc(v)); bytes += JSON.stringify(v).length; });
+          if (bytes > 9000000) { for (const [id, v] of entries.slice(i, i + 400)) { await setDoc(ref(c, id), encOrc(v)); n++; if (onStep) onStep(n); } continue; } // lot trop lourd (photos) : un par un
           await b.commit(); n += Math.min(400, entries.length - i); if (onStep) onStep(n);
         }
         return n;

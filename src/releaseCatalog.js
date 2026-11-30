@@ -1926,4 +1926,7 @@ export const RELEASE_CATALOG = [
   { v: "626", t: "Production ORC : mise en service des données en trois étapes", items: [
     ["Production ORC", "Réglages de la page : import des données en trois étapes guidées, avec le fichier attendu et l'état de chacune."],
   ] },
+  { v: "627", t: "Production ORC : l'import des étapes des gammes est accepté par la base", items: [
+    ["Production ORC", "Étapes des gammes enregistrées en texte quand elles contiennent des tableaux imbriqués (refusés par Firestore)."],
+  ] },
 ];

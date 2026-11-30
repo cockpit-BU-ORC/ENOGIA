@@ -36,6 +36,12 @@ export function safeOrc(c, id, data) {
   return { value };
 }
 
+// v627 (signalé : « Nested arrays are not supported (found in document beta_orc_config/reference) ») : Firestore refuse un tableau
+// dans un tableau (ex. START_COMPS de la référence). Un tel document est enregistré sous forme de texte { _json } et relu tel quel.
+const nestedArr = v => (Array.isArray(v) ? v.some(x => Array.isArray(x) || nestedArr(x)) : v && typeof v === "object" ? Object.values(v).some(nestedArr) : false);
+export const encOrc = v => (v && typeof v === "object" && nestedArr(v) ? { _json: JSON.stringify(v) } : v);
+export const decOrc = d => { if (d && typeof d._json === "string") { try { return JSON.parse(d._json); } catch (e) { return d; } } return d; };
+
 // ── Import de la sauvegarde JSON de l'app d'origine (« Inventaire des données » › « Sauvegarde complète »)
 // Format : { project, exportedAt, withImages, collections: { [collection]: { [id]: document } } }
 export function readOrcExport(text) {
