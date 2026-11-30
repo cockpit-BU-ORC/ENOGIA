@@ -5384,3 +5384,10 @@ Demandé : « j'ai du mal à voir la démarcation entre les colonnes » ; maquet
 - Le commentaire (causes + note) passe sous le nom du jalon (clic = fiche) ; « % du PJ » dans la bulle du montant ; l'explication de l'échéance (« échue le… ») dans la bulle de la case.
 - Ligne survolée surlignée (classe `enogia-kpi-row`).
 - Fichiers : src/components/CashBoard.js.
+
+## V612 — Livrables produit : une couleur par projet
+
+Demandé : « dans les livrables produit, mettre des couleurs pour différencier les PJ ».
+
+- `LivrablesProduit.js` : chaque projet (PJ de base, toutes machines comprises, `pjBase`) reçoit une couleur de la palette catégorielle `CAT_COLORS` (V192), dans l'ordre des PJ ; la case Projet porte une bande de 4 px et un fond pâle de cette couleur (mêlé à `T.card`, suit le clair / sombre). Le numéro de PJ reste écrit (second signe). Au-delà de 9 projets, les couleurs reviennent.
+- Fichiers : src/components/LivrablesProduit.js.

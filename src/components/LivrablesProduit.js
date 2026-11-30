@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { T, btn, glassPanel } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { tableTd, SortTh, useSort, Segmented, notify } from "./SharedUI";
-import { KpiRow } from "./ManagerParts";
+import { KpiRow, CAT_COLORS } from "./ManagerParts";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
 import { useUnsavedGuard } from "../unsavedGuard";
@@ -147,6 +147,10 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
   const t0 = todayIso(), all = useMemo(() => livItems(doc), [doc]);
   const [st, setSt] = useState("wait"), [scope, setScope] = useState(myPjs && myPjs.size ? "mine" : "all"), [q, setQ] = useState(""), [ask, setAsk] = useState(false), [selId, setSelId] = useState(null);
   const S = livStats(all, t0), sel = all.find(l => l.id === selId) || null;
+  // v612 (demandé : « mettre des couleurs pour différencier les PJ ») : une couleur par projet (PJ de base, toutes machines comprises),
+  // palette catégorielle du site, attribuée dans l'ordre des PJ ; le numéro de PJ reste écrit (second signe)
+  const pjCol = useMemo(() => { const b = [...new Set(all.map(l => pjBase(l.pj)))].sort((x, y) => String(x).localeCompare(String(y), "fr", { numeric: true })); return Object.fromEntries(b.map((x, i) => [x, CAT_COLORS[i % CAT_COLORS.length]])); }, [all]);
+  const pjTd = pj => { const c = pjCol[pjBase(pj)]; return c ? { boxShadow: "inset 4px 0 0 " + c, background: "color-mix(in srgb," + c + " 14%," + T.card + ")", paddingLeft: 14 } : {}; };
   const L = useMemo(() => all.filter(l => (st === "all" || (st === "done" ? l.livre : st === "todo" ? !l.livre && !isAsked(l) : !l.livre && isAsked(l))) && (scope === "all" || !myPjs || myPjs.has(l.pj) || [...myPjs].some(p => pjBase(p) === l.pj))
     && (!q.trim() || (l.pj + " " + pjNameOf(rows, l.pj) + " " + l.nom + " " + (l.par || "")).toLowerCase().includes(q.trim().toLowerCase()))), [all, st, scope, q, myPjs, rows]);
   const fc = useColFilters(L, { pj: l => l.pj, nom: l => l.nom, livre: l => (l.livre ? "Livré" : "Non livré") }); // v593 : filtres de colonne
@@ -175,7 +179,7 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
         <SortTh label="Deadline" col="dl" sort={sort} onSort={setSort} /><SortTh label="Date annoncée par le Produit" col="ann" sort={sort} onSort={setSort} /><SortTh label="Écart deadline" col="gap" sort={sort} onSort={setSort} num />
         <FilterTh label="Livré" col="livre" fc={fc} style={{ textAlign: "center" }} /><SortTh label="Écart vs 1ʳᵉ annonce" col="ec" sort={sort} onSort={setSort} num /></tr></thead>
         <tbody>{sorted.map(l => { const g = deadlineGap(l); return <tr key={l.id} className="e-hov" style={{ "--e-hov-bg": T.surfaceAlt, cursor: "pointer" }} onClick={e => { if (!e.target.closest("input,button")) setSelId(l.id); }}>
-          <td style={td({ wrap: true })}><PjCell l={l} rows={rows} /></td>
+          <td style={{ ...td({ wrap: true }), ...pjTd(l.pj) }}><PjCell l={l} rows={rows} /></td>
           <td style={td({ wrap: true, ink: T.ink900 })}><button type="button" onClick={() => setSelId(l.id)} style={{ all: "unset", position: "relative", cursor: "pointer", fontWeight: 600 }}>{l.nom}</button>{l.par && <small style={{ display: "block", color: T.ink500 }}>{l.par}</small>}</td>
           <td style={td()}>{isAsked(l) ? fd(l.demandeAt) : <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: "2px 8px", background: T.amber100, color: T.amber600, whiteSpace: "nowrap" }}>à demander</span>}</td><td style={td({ ink: !l.livre && l.deadline && l.deadline < t0 ? T.red600 : T.ink700 })}>{fd(l.deadline)}</td>
           <td style={td({ wrap: true })}><Annonces l={l} /></td><td style={td({ num: true })}><Gap d={g} /></td>

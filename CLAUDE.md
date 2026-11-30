@@ -140,12 +140,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V612** : Livrables produit — **une couleur par projet** (`CAT_COLORS`, bande et fond de la case Projet).
 - **V611** : Finance — tableau des jalons **une colonne par information** (date, initiale, écart), titres de groupe et filets, ligne survolée surlignée (`CashBoard.js`).
 - **V610** : Finance — Cash par mois : **graphique repliable** (`enogia_ci_mchart`).
 - **V609** : Finance — une action « payé » ne touche plus qu'un jalon (`ensureIds`, modification du seul premier jalon par identifiant) ; Cash par mois : retards en rouge, « dont en retard », ouverture sur le mois en cours.
 - **V608** : Finance — l'**initial** de Cash par mois, de la courbe et du chiffre « Encaissé » suit la règle de l'export Excel (`encIni` : initial, à défaut prévu, à défaut reçu) ; export testé, mêmes totaux que la page.
 - **V607** : Finance — **statut changé sur place** (`StatusMenu`, `quickAction`), colonne Échéance, **délais de paiement** (onglet, délai par client), **Cash par mois** graphique + tableau sur les mêmes colonnes avec totaux, fiche du jalon au centre (`CashBoardViews.js`).
-- **V606** : Finance — le tableau des jalons **sans défilement propre**, toute la page défile (`CashBoard.js`, exception assumée à la règle V601).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -1881,4 +1881,7 @@ export const RELEASE_CATALOG = [
   { v: "611", t: "Finance : une colonne par information dans le tableau des jalons", items: [
     ["Finance", "Jalons : une colonne par information, titres de groupe et filets (Facture, Délai, Encaissement, Où on en est), ligne survolée surlignée."],
   ] },
+  { v: "612", t: "Livrables produit : une couleur par projet", items: [
+    ["Livrables produit", "Une couleur par projet (bande et fond de la case Projet), palette catégorielle du site."],
+  ] },
 ];
