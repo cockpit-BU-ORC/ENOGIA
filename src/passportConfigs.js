@@ -12,9 +12,22 @@ const SHORT = { elecPuissance: "Marque", jacket: "Jacket water", flexibleLub: "T
 export function machineColumns(doc) {
   const els = Object.fromEntries([...DEFAULT_ELEMENTS, ...elementsOf(doc)].map(e => [e.id, e]));
   return MACHINE_FAMILIES.flatMap(([fid, fam, ids]) => ids.filter(id => els[id]).map(id => ({ k: "m_" + id, l: SHORT[id] || els[id].label, fam, fid, el: id, opts: els[id].opts || [],
-    get: (L, x) => { const P = ((x.doc && x.doc.pass) || {})[x.pj] || {}, real = ((P.real || {})[id] || {}).v, own = (P.cfg || {})[id], comp = (L.comps || {})[id], ref = x.std[id] || "";
-      const v = [real, own, comp !== NR ? comp : ""].find(has); return has(v) ? { v: String(v), ref } : { v: ref, ref, isRef: has(ref) }; } })));
+    get: (L, x) => { const st = machineState(x, id, L); return { v: st.act, ref: st.need, st }; } })));
 }
+// v633 (maquettes v632 A2 + P1 validées : « la configuration machine peut être bonne du premier coup… un petit bouton qui indique que le
+// composant installé n'est pas le bon et donc choisir le bon dans la liste ») : pour un élément d'une machine —
+//   nécessaire = configuration voulue (cfg), sinon le choix de la fiche de lancement de fab, sinon la référence de la gamme ;
+//   installé = valeur réelle relevée (real) si quelqu'un a signalé autre chose, sinon le nécessaire (bon du premier coup) ;
+//   état : ok (conforme), diff (installé ≠ nécessaire : à modifier), undef (rien de défini) ; own = choix propre (nécessaire ≠ référence).
+const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+export function machineState(x, id, L) {
+  const P = ((x && x.doc && x.doc.pass) || {})[x && x.pj] || {}, real = (P.real || {})[id] || null, own = (P.cfg || {})[id], c0 = ((L && L.comps) || {})[id], comp = c0 !== NR ? c0 : "", ref = (x && x.std && x.std[id]) || "";
+  const need = has(own) ? String(own) : has(comp) ? String(comp) : ref, needSrc = has(own) ? "cfg" : has(comp) ? "fab" : ref ? "ref" : "";
+  const actSet = !!(real && has(real.v)), act = actSet ? String(real.v) : need;
+  const state = !has(need) && !actSet ? "undef" : actSet && has(need) && !same(act, need) ? "diff" : "ok";
+  return { need, needSrc, ref, act, actSet, actSrc: (real && real.src) || "", actAt: (real && real.at) || "", actBy: (real && real.by) || "", state, own: has(need) && has(ref) && !same(need, ref) };
+}
+export const MACHINE_STATE_LABEL = { ok: "Conforme", diff: "À modifier", undef: "À définir" };
 export function configColumns(doc) {
   const mIds = new Set(MACHINE_FAMILIES.flatMap(f => f[2]));
   const comps = activeComponents(doc).filter(c => c.kind !== "achat" && !mIds.has(c.id));
@@ -32,8 +45,8 @@ export function configColumns(doc) {
 export function configRows(rows, doc, cols = configColumns(doc)) {
   return (rows || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE").map(r => {
     const L = launchOf(doc, r.pj), gk = gammeKey(doc, r.gamme), ctx = { gk, std: stdOf(doc, r.gamme), doc, pj: r.pj };
-    const cells = Object.fromEntries(cols.map(c => { const x = c.get(L, ctx); return [c.k, { v: x.v, ref: x.ref || "", isRef: !!x.isRef, off: !x.isRef && offRef(x.v, x.ref) }]; }));
-    return { r, gk, cells, offs: Object.values(cells).filter(c => c.off).length, filled: Object.values(cells).filter(c => !c.isRef && has(c.v)).length };
+    const cells = Object.fromEntries(cols.map(c => { const x = c.get(L, ctx); return [c.k, { v: x.v, ref: x.ref || "", isRef: !!x.isRef, st: x.st || null, off: x.st ? x.st.state === "diff" : !x.isRef && offRef(x.v, x.ref) }]; }));
+    return { r, gk, cells, offs: Object.values(cells).filter(c => c.off).length, filled: Object.values(cells).filter(c => (c.st ? c.st.state !== "undef" : !c.isRef && has(c.v))).length };
   });
 }
 // répartition des valeurs d'une colonne : [[valeur, nombre]] triée, les vides comptés à part

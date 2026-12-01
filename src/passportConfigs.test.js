@@ -38,9 +38,21 @@ test("v620 : configuration machine par familles (réel, voulu, fiche de fab, ré
   ["m_volute", "m_jacket", "m_elecPuissance", "m_schaffner", "m_connecteurs", "m_flexibleLub", "m_aerotherme", "m_pompeLub", "m_mitrFluide", "m_mitrEau"].forEach(k => expect(ks).toContain(k));
   expect(ks).not.toContain("c_choke"); // le choke de la fiche de fab est repris dans sa famille
   const [x] = configRows([{ pj: "PJ1", gamme: "180LTV3", etat: "MONTAGE" }], doc, cols);
-  expect(x.cells.m_volute).toMatchObject({ v: "100-V1", off: true });
-  expect(x.cells.m_elecPuissance).toMatchObject({ v: "Inovance", isRef: true, off: false });
+  // v633 : une configuration voulue différente de la référence est un choix propre, pas un écart
+  expect(x.cells.m_volute).toMatchObject({ v: "100-V1", off: false }); expect(x.cells.m_volute.st).toMatchObject({ need: "100-V1", needSrc: "cfg", own: true, state: "ok" });
+  expect(x.cells.m_elecPuissance).toMatchObject({ v: "Inovance", off: false }); expect(x.cells.m_elecPuissance.st).toMatchObject({ needSrc: "ref", actSet: false, state: "ok" });
   expect(x.cells.m_connecteurs.v).toBe("WAGO");
   expect(x.cells.m_choke.v).toBe("0,1 mH");
   expect(cols.find(c => c.k === "m_volute").fam).toBe("Turbine et volute");
+});
+
+test("v633 : installé = nécessaire par défaut ; « pas le bon composant » crée l'écart, « modification faite » le résout", () => {
+  const base = { standards: { "180LT": { volute: "100-V2" } }, pass: {} };
+  const st = doc => configRows([{ pj: "PJ1", gamme: "180LTV3", etat: "MONTAGE" }], doc, configColumns(doc))[0].cells.m_volute.st;
+  expect(st(base)).toMatchObject({ need: "100-V2", act: "100-V2", actSet: false, state: "ok" });
+  const wrong = { ...base, pass: { PJ1: { real: { volute: { v: "100-V1", src: "Passeport" } } } } };
+  expect(st(wrong)).toMatchObject({ need: "100-V2", act: "100-V1", actSet: true, state: "diff" });
+  const fixed = { ...base, pass: { PJ1: { real: { volute: { v: "100-v2" } } } } };
+  expect(st(fixed).state).toBe("ok");
+  expect(st({ standards: {}, pass: {} }).state).toBe("undef");
 });

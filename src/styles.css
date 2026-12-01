@@ -1608,3 +1608,15 @@ html, body { margin: 0; }
   body.e-print-gy .e-gy-noprint { display: none !important; }
   body.e-print-gy .e-gy-row { break-inside: avoid; }
 }
+
+/* v633 : Passeport ORC › Configurations (matrice de pastilles) — famille repliée / dépliée : les colonnes apparaissent en glissant,
+   la flèche tourne, les pastilles réagissent au survol et à l'appui ; immobiles si « réduire les animations » */
+@keyframes eCfgIn { from { opacity: 0; transform: translateX(-6px) scale(.92); } to { opacity: 1; transform: none; } }
+.e-cfg-in > * { animation: eCfgIn var(--e-dur-in) var(--e-ease) both; }
+.e-cfg-caret { transition: transform var(--e-dur-menu) var(--e-ease); }
+.e-cfg-fam:hover { background: var(--e-surface, rgba(127,127,127,.08)); }
+.e-cfg-cell { transition: transform var(--e-dur-micro) var(--e-ease), box-shadow var(--e-dur-micro) ease; }
+.e-cfg-cell:hover { transform: translateY(-1px) scale(1.06); box-shadow: 0 4px 10px -4px rgba(16,24,40,.35); }
+.e-cfg-cell:active { transform: scale(.96); }
+.e-cfg-cell:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .e-cfg-in > *, .e-cfg-caret, .e-cfg-cell { animation: none !important; transition: none !important; } .e-cfg-cell:hover { transform: none; } }

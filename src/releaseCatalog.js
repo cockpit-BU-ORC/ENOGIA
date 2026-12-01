@@ -1938,4 +1938,7 @@ export const RELEASE_CATALOG = [
   { v: "630", t: "Production ORC : caisses atelier dans l'ordre de l'ordo", items: [
     ["Production ORC", "Caisses de l'ordo : prêtes à J-14, priorité modifiable, suppression, appros longs (Achats / Appro), nouveau logo."],
   ] },
+  { v: "631", t: "Passeport ORC : configuration installée et nécessaire", items: [
+    ["Passeport ORC", "Configuration installée et nécessaire : grille de pastilles, familles repliables, fiche de contrôle dans le passeport."],
+  ] },
 ];
