@@ -5629,3 +5629,12 @@ Cause : depuis la V634 le tableau montre tous les projets (~250 machines × ~45 
 - `PassportConfigs.js` : comptes par ligne (`nd`, `no`) calculés avec les lignes ; tri, filtres et familles en `useMemo` ; corps du tableau mémorisé (`rowsEl`) : ouvrir une bulle ne redessine plus le tableau ; repli d’une famille : un seul rendu (plus de second rendu 450 ms après pour retirer l’animation).
 - Mesure galerie (270 machines, mode développement) : ouverture d’une bulle 59 ms, repli 420 ms (un seul rendu).
 - Fichiers : src/components/PassportConfigs.js, src/components/MachinePassport.js.
+
+## V636 — Configurations par paquets ; copie bêta sans photos
+
+Demandé : « toujours lent au premier affichage, peux-tu accélérer ? · lors de la copie de la production vers la bêta, ne pas copier les éléments comme les photos ».
+
+- **Configurations** (`PassportConfigs.js`) : 30 premières lignes tout de suite, puis 40 de plus à chaque image (`FIRST_ROWS`, `MORE_ROWS`, `requestAnimationFrame`) ; chaque ligne est un composant mémorisé (`ConfRow`, `React.memo`) : un paquet ne dessine que ses lignes ; `cellStyle` au niveau du module, clic de case stable (`onCell`). Galerie, 270 machines, mode développement : premières lignes en 0,11 s (1 s avant).
+- **Copie production → bêta** (`betaCopy.js`, `AppChrome.js`) : images du livret (`testbook_img_*`) ni copiées ni retirées ; `machines.photos` vidé dans la bêta (`stripMedia` : ces fichiers Storage sont communs aux deux versions, la bêta ne doit pas pouvoir les supprimer) ; collections Production ORC `photos` et `qaPhotos` laissées (`ORC_NO_COPY`, `orcCopyColls`) ; message « sans les photos ».
+- Tests : `src/betaCopy.test.js`.
+- Fichiers : src/components/PassportConfigs.js, src/betaCopy.js, src/betaCopy.test.js, src/components/AppChrome.js.

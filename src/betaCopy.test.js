@@ -17,3 +17,14 @@ test("v598 : la liste de secours contient le CoTech et les pages récentes ; cop
   ["cotech", "livrables", "retours", "prodAtelier", "testsign_PJ901"].forEach(x => expect(ids).toContain(x));
   expect(orcCopyPlan(["a", "b"], ["b", "c"])).toEqual({ copy: ["a", "b"], remove: ["c"] });
 });
+
+test("v636 : la copie vers la bêta laisse les photos", () => {
+  const { betaCopyPlan, stripMedia, orcCopyColls } = require("./betaCopy");
+  const p = betaCopyPlan(["testbook", "testbook_img_a1", "beta_testbook_img_a1", "machines"]);
+  expect(p.copy).toEqual(["testbook", "machines"]);
+  expect(p.remove).toEqual([]);
+  const m = { rai: { PJ1: {} }, photos: { PJ1: [{ url: "x" }] } };
+  expect(stripMedia("machines", m)).toEqual({ rai: { PJ1: {} }, photos: {} });
+  expect(stripMedia("current", m)).toBe(m);
+  expect(orcCopyColls(["sessions", "photos", "qaPhotos", "stock"])).toEqual(["sessions", "stock"]);
+});

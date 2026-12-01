@@ -121,6 +121,26 @@ function InfoPop({ at, x, c, v, onOpen, onClose }) {
   </div>, document.body);
 }
 
+// v636 : une ligne du tableau, mémorisée — l'affichage par paquets ne redessine que les nouvelles lignes
+const cellStyle = (k, fc) => ({ width: CELL_W, height: CELL_H, lineHeight: CELL_H + "px", borderRadius: 6, display: "block", fontFamily: T.fontMono, fontSize: 11.5, fontWeight: 500, textAlign: "center", padding: "0 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: cellBg(k, fc), color: cellInk(k, fc), boxShadow: k === "own" ? "inset 0 0 0 1.5px " + T.info600 : "none", boxSizing: "border-box" });
+const rowTd = () => tableTd({ dense: true, h: CELL_H + 5 });
+const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpenR }) {
+  const nd = x.nd, td = rowTd();
+  return <tr className="e-hov">
+          <td style={{ ...td, padding: "2px 8px", position: "sticky", left: 0, background: T.card, zIndex: 1, whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <button type="button" onClick={() => onOpenR.current && onOpenR.current(x.r.pj)} aria-label={"Ouvrir le passeport du " + x.r.pj} title="Ouvrir le passeport" style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.legacy ? false : x.r.etat} /></button>
+            {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}
+            {nd > 0 && <span title={nd + " modification(s) à faire"} style={{ minWidth: 20, height: 20, borderRadius: 999, display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 600, background: T.amber100, color: T.amber600, padding: "0 6px" }}>{nd}</span>}</span></td>
+          {fams.map(f => fold.has(f.l)
+            ? <td key={f.l} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px 8px", borderLeft: "2px solid " + (FAMILY_COLOR[f.fid] || T.line) }}><span style={{ display: "flex", gap: 3, justifyContent: "center" }} aria-label={f.l + " : " + f.cols.filter(c => (x.cells[c.k].st || {}).state === "diff").length + " à modifier"}>
+              {f.cols.map(c => <i key={c.k} title={c.l + " : " + (x.cells[c.k].v || "—")} style={{ width: 8, height: CELL_H, borderRadius: 3, background: barBg(tone(x.cells[c.k].st), FAMILY_COLOR[f.fid]) }} />)}</span></td>
+            : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st, k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
+              const ttl = s ? c.l + " : " + (s.state === "diff" ? s.act + " installé, " + s.need + " nécessaire (à modifier)" : s.state === "undef" ? "à définir" : s.need + (s.own ? " (choix propre ; référence " + (s.ref || "aucune") + ")" : " (conforme)")) : c.l + " : " + (v.v || "—");
+              return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}>
+                <button type="button" onClick={e => onCell(e, x, c)} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)), ...(c.info ? { background: "transparent", color: has(v.v) ? T.ink900 : T.ink500, fontFamily: T.font } : null) }}>{txt}</button></td>; }))}
+        </tr>;
+});
+const FIRST_ROWS = 30, MORE_ROWS = 40; // v636 : affichage progressif des lignes
 export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
   const allCols = useMemo(() => configColumns(doc), [doc]);
   const [fold, setFoldS] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem(LS_FOLD) || "[]")); } catch (e) { return new Set(); } });
@@ -159,27 +179,18 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const list = useMemo(() => base.filter(x => show === "all" || (show === "diff" ? x.nd > 0 : x.no > 0)), [base, show]);
   const fams = useMemo(() => { const F = []; allCols.forEach(c => { const f = F[F.length - 1]; if (f && f.l === c.fam) f.cols.push(c); else F.push({ l: c.fam, fid: c.fid, cols: [c] }); }); return F; }, [allCols]);
   const onOpenR = useRef(onOpen); onOpenR.current = onOpen;
+  const onCell = React.useCallback((e, x, c) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); setPop({ x, c, at: { left: b.left, top: b.top, bottom: b.bottom } }); }, []);
+  // v636 (« toujours lent au premier affichage ») : les premières lignes tout de suite, la suite par paquets à chaque image
+  const [lim, setLim] = useState(FIRST_ROWS);
+  useEffect(() => { if (lim >= list.length) return undefined; const id = requestAnimationFrame(() => setLim(n => n + MORE_ROWS)); return () => cancelAnimationFrame(id); }, [lim, list.length]);
   // valeurs déjà utilisées dans une colonne (proposées dans la bulle quand l'élément n'a pas de liste de choix)
   const seenOf = c => sortOpts(all.flatMap(x => { const s2 = x.cells[c.k].st; return s2 ? [s2.need, s2.actSet ? s2.act : ""] : []; }).filter(v => has(v) && v !== "Non requis"));
   const th = tableTh(), td = tableTd({ dense: true, h: CELL_H + 5 }), excel = async () => { try { await exportConfigsXlsx(allCols, list); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
   const totDiff = base.reduce((a, x) => a + nDiff(x), 0), okM = base.filter(x => !nDiff(x)).length;
-  const cellStyle = (k, fc) => ({ width: CELL_W, height: CELL_H, lineHeight: CELL_H + "px", borderRadius: 6, display: "block", fontFamily: T.fontMono, fontSize: 11.5, fontWeight: 500, textAlign: "center", padding: "0 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: cellBg(k, fc), color: cellInk(k, fc), boxShadow: k === "own" ? "inset 0 0 0 1.5px " + T.info600 : "none", boxSizing: "border-box" });
   const famCount = f => base.reduce((a, x) => a + f.cols.filter(c => x.cells[c.k].st && x.cells[c.k].st.state === "diff").length, 0);
   const nCols = allCols.length + fams.length; let ci = 0; // empilement des en-têtes inclinés : chaque libellé passe au-dessus de la colonne suivante
   const sticky = (top, z) => ({ position: "sticky", top, zIndex: z, background: T.card });
-  const rowsEl = useMemo(() => list.map(x => { const nd = nDiff(x); return <tr key={x.r.pj} className="e-hov">
-          <td style={{ ...td, padding: "2px 8px", position: "sticky", left: 0, background: T.card, zIndex: 1, whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <button type="button" onClick={() => onOpenR.current && onOpenR.current(x.r.pj)} aria-label={"Ouvrir le passeport du " + x.r.pj} title="Ouvrir le passeport" style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.legacy ? false : x.r.etat} /></button>
-            {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}
-            {nd > 0 && <span title={nd + " modification(s) à faire"} style={{ minWidth: 20, height: 20, borderRadius: 999, display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 600, background: T.amber100, color: T.amber600, padding: "0 6px" }}>{nd}</span>}</span></td>
-          {fams.map(f => fold.has(f.l)
-            ? <td key={f.l} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px 8px", borderLeft: "2px solid " + (FAMILY_COLOR[f.fid] || T.line) }}><span style={{ display: "flex", gap: 3, justifyContent: "center" }} aria-label={f.l + " : " + f.cols.filter(c => (x.cells[c.k].st || {}).state === "diff").length + " à modifier"}>
-              {f.cols.map(c => <i key={c.k} title={c.l + " : " + (x.cells[c.k].v || "—")} style={{ width: 8, height: CELL_H, borderRadius: 3, background: barBg(tone(x.cells[c.k].st), FAMILY_COLOR[f.fid]) }} />)}</span></td>
-            : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st, k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
-              const ttl = s ? c.l + " : " + (s.state === "diff" ? s.act + " installé, " + s.need + " nécessaire (à modifier)" : s.state === "undef" ? "à définir" : s.need + (s.own ? " (choix propre ; référence " + (s.ref || "aucune") + ")" : " (conforme)")) : c.l + " : " + (v.v || "—");
-              return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}>
-                <button type="button" onClick={e => openPop(e, { x, c })} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)), ...(c.info ? { background: "transparent", color: has(v.v) ? T.ink900 : T.ink500, fontFamily: T.font } : null) }}>{txt}</button></td>; }))}
-        </tr>; }), [list, fams, fold, anim, T.card, T.ink700]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rowsEl = useMemo(() => list.slice(0, lim).map(x => <ConfRow key={x.r.pj} x={x} fams={fams} fold={fold} anim={anim} onCell={onCell} onOpenR={onOpenR} />), [list, lim, fams, fold, anim, onCell, T.card]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
       <Segmented label="État" value={st} onChange={setSt} options={[["*", "Tous les projets"], ["open", "En cours"], ["ship", "Expédiées"]]} />

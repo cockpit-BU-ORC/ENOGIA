@@ -1953,4 +1953,8 @@ export const RELEASE_CATALOG = [
   { v: "635", t: "Passeport ORC : Configurations ne se fige plus", items: [
     ["Passeport ORC", "Configurations fluide avec tous les projets (tableau calculé une fois, bulle sans redessin)."],
   ] },
+  { v: "636", t: "Passeport ORC : Configurations s’affiche tout de suite ; copie bêta sans photos", items: [
+    ["Passeport ORC", "Affichage progressif de Configurations (lignes par paquets, chacune mémorisée)."],
+    ["Version bêta", "Copie production → bêta sans les photos (livret, étapes des machines, Production ORC)."],
+  ] },
 ];

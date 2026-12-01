@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V630** : Production ORC — **caisses de l'ordo** (une par PJ, prête à J-14, priorité de l'ordo modifiable, suppression, appros longs d'Achats / Appro via `approsByPj`, logo C `CrateLogo`).
 - **V629** : Production ORC — **réglages de la page dans la sous-page « Réglages »** (propriétaire), plus sous chaque sous-page.
 - **V628** : Production ORC — **sous-pages comme les autres pages** : `PlanSwitch` dans l'en-tête (`ui.PlanSwitch`) et sous-menus du menu de gauche (`ORC_SUBS`, `prodSub`) ; plus de bouton « Menu ».
 - **V627** : Production ORC — document avec tableaux imbriqués (référence) enregistré en texte `{ _json }` et relu tel quel (`encOrc` / `decOrc`).

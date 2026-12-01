@@ -4,7 +4,7 @@ import { doc, getDoc, setDoc, getDocs, collection, deleteDoc, writeBatch } from 
 import { db } from "../firebase";
 import { T, FZ, inkOn } from "../theme";
 import { BETA_DOCS } from "../appDocs";
-import { betaCopyPlan, fallbackIds, orcCopyPlan } from "../betaCopy";
+import { betaCopyPlan, fallbackIds, orcCopyPlan, stripMedia, orcCopyColls } from "../betaCopy";
 import { ORC_COLLS, orcCollName } from "../prodOrcSafe";
 import { NavIcon } from "./SharedUI";
 import { askConfirm } from "../confirm";
@@ -13,7 +13,7 @@ import { askConfirm } from "../confirm";
 export function BetaBanner({canCopy}){
   const [st,setSt]=useState("");
   const copy=async()=>{
-    if(!(await askConfirm({title:"Copier la production vers la bêta ?",message:"Les données actuelles de la bêta seront remplacées. La production n'est pas modifiée.",confirmLabel:"Remplacer la bêta",danger:true})))return;
+    if(!(await askConfirm({title:"Copier la production vers la bêta ?",message:"Les données actuelles de la bêta seront remplacées, sans les photos. La production n'est pas modifiée.",confirmLabel:"Remplacer la bêta",danger:true})))return;
     setSt("Copie en cours…");let n=0;
     try{
       // v431 : on part de la liste réelle des documents (voir betaCopy.js) ; si elle ne peut pas être lue, repli sur la liste connue
@@ -23,13 +23,13 @@ export function BetaBanner({canCopy}){
       const fails=[];
       const done=await Promise.all(plan.copy.map(async name=>{try{
         let d=data?data[name]:null;if(!data){const snap=await getDoc(doc(db,"planning",name));if(!snap.exists())return 0;d=snap.data();}
-        await setDoc(doc(db,"planning","beta_"+name),d);return 1;
+        await setDoc(doc(db,"planning","beta_"+name),stripMedia(name,d));return 1;
       }catch(e){console.error(name,e);fails.push(name);return 0;}}));
       n=done.reduce((x,y)=>x+y,0);
       let rm=0;await Promise.all(plan.remove.map(async id=>{try{await deleteDoc(doc(db,"planning",id));rm++;}catch(e){console.warn("non retiré de la bêta :",id,e&&e.message);}}));
       // v598 : Production ORC (collections orc_*), par lots de 400 écritures
       let orcN=0;const orcFails=[];
-      for(const c of ORC_COLLS){try{
+      for(const c of orcCopyColls(ORC_COLLS)){try{
         setSt("Copie en cours… Production ORC ("+c+")");
         const src=await getDocs(collection(db,orcCollName(c))),dst=await getDocs(collection(db,orcCollName(c,"beta_")));
         const docs={};src.forEach(d=>{docs[d.id]=d.data();});
@@ -42,7 +42,7 @@ export function BetaBanner({canCopy}){
       }catch(e){console.error("orc_"+c,e);orcFails.push("orc_"+c);}}
       const allFails=[...fails,...orcFails];
       if(allFails.length){setSt("⚠ "+n+" documents copiés, "+allFails.length+" en échec : "+allFails.slice(0,6).join(", ")+(allFails.length>6?"…":""));return;}
-      setSt("✓ "+n+" documents copiés depuis la production"+(orcN?" · Production ORC : "+orcN+" éléments":"")+(viaList?"":" (liste de secours : la liste complète des documents n'a pas pu être lue)")+(rm?" · "+rm+" ancien"+(rm>1?"s":"")+" retiré"+(rm>1?"s":"")+" de la bêta":""));
+      setSt("✓ "+n+" documents copiés depuis la production (sans les photos)"+(orcN?" · Production ORC : "+orcN+" éléments":"")+(viaList?"":" (liste de secours : la liste complète des documents n'a pas pu être lue)")+(rm?" · "+rm+" ancien"+(rm>1?"s":"")+" retiré"+(rm>1?"s":"")+" de la bêta":""));
       setTimeout(()=>setSt(""),8000);return;
     }catch(e){console.error(e);setSt("Échec de la copie : "+e.message);}
     setTimeout(()=>setSt(""),8000);
