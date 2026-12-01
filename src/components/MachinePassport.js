@@ -2,7 +2,7 @@
 // v404 (maquette v407-passeport-complet.html validée : « Go, code-la ») : Passeport = le passeport complet d'une machine (PassportFull.js, une
 // seule page qui se lit de haut en bas, avec la fiche de lancement de fab) · S/N et états · Réglages du passeport (PassportSettings.js :
 // composants, références turbine, dimensions et poids par gamme, choix électriques) — remplace « Standards par gamme ».
-import React, { useCallback, useContext, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useContext, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MachinesDemoCtx } from "../machinesCtx";
 import { T, FZ, btn, glassPanel } from "../theme";
@@ -16,6 +16,8 @@ import { parseConfigTable, parseReference, importPlan } from "../passport";
 import { PASS_PHASES, phaseOfEtat, sortOpts } from "../launchFab";
 import { PassportBook } from "./PassportBook";
 import { legacyRows, confAllRows } from "../legacyMachines";
+import { probeStart, probe, probeTime } from "../perfProbe";
+import { isOwner } from "../roles";
 import { PassportSettings } from "./PassportSettings";
 import { PassportConfigs } from "./PassportConfigs"; // v547
 
@@ -46,7 +48,14 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   const prodDoc = demo ? demo.prodDoc : prod.prodDoc, achatsDoc = demo ? demo.achatsDoc : ach.achatsDoc, testsDoc = demo ? demo.testsDoc : tst.testsDoc, savDoc = demo ? demo.savDoc : sv.savDoc;
   // v634 (demandé : « tous les projets, même ceux du parc SAV, du début à la fin ») : Configurations = planning + parc SAV (avant l'ordo)
   // + machines connues seulement du passeport (reprises du tableau de configuration)
-  const confRows = useMemo(() => confAllRows(data, savDoc && savDoc.parc, machinesDoc), [data, savDoc, machinesDoc]);
+  // v640 : relevé des temps de Configurations (remis à zéro à chaque ouverture de la sous-page ; affiché pour le propriétaire)
+  const lastSub = useRef(""); if (sub === "conf" && lastSub.current !== "conf") probeStart("Passeport ORC › Configurations"); lastSub.current = sub;
+  const kb = d => { if (!isOwner() || !d) return ""; try { return Math.round(JSON.stringify(d).length / 1024) + " ko"; } catch (e) { return ""; } };
+  useEffect(() => { if (sub === "conf" && machinesDoc) probe("Données reçues : passeport (machines)", null, kb(machinesDoc)); }, [machinesDoc, sub]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sub === "conf" && savDoc) probe("Données reçues : SAV (parc)", null, kb(savDoc)); }, [savDoc, sub]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sub === "conf" && prodDoc) probe("Données reçues : Production turbines", null, kb(prodDoc)); }, [prodDoc, sub]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sub === "conf" && data) probe("Données reçues : planning", null, data.length + " lignes"); }, [data, sub]);
+  const confRows = useMemo(() => probeTime("Liste des machines (planning + parc SAV + passeport)", () => confAllRows(data, savDoc && savDoc.parc, machinesDoc), r => r.length + " machines"), [data, savDoc, machinesDoc]);
   // v635 (« ça bug sur les pages configurations, tout se fige ») : liste filtrée stable, sinon tout le tableau se recalcule à chaque rendu
   const confData = useMemo(() => confRows.filter(keep), [confRows, cdp, gam]); // eslint-disable-line react-hooks/exhaustive-deps
   const openConf = useCallback(pj => { setPick0(pj); setSub("pass"); }, []); // eslint-disable-line react-hooks/exhaustive-deps

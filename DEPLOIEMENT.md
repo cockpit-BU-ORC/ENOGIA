@@ -5669,3 +5669,13 @@ Demandé : « ça bug encore quand je vais sur la page avec toutes les PJ » →
 - **Piste 2 — recalcul machine par machine** : les colonnes ne se refont que si leurs réglages changent (`colSig` : composants, éléments, listes électriques, références) ; chaque machine garde son calcul tant que sa ligne du planning, sa fiche de lancement de fab et son passeport sont identiques (`rowCache`, signature JSON) : une mise à jour de la base ne redessine que la machine touchée. Compteurs de l’en-tête mémorisés.
 - Mesure galerie (270 machines, mode développement) : ouverture 0,11 s (1 s avant), modification d’une case sans blocage, défilement ~100 ms par saut de 400 px.
 - Fichiers : src/components/PassportConfigs.js.
+
+## V640 — Passeport ORC : Configurations famille par famille, relevé des temps
+
+Demandé : « toujours lent sur la vraie page, ajoute le relevé des temps, je pense qu’il faut séparer les pages · attention, l’overlay de la colonne est sur le panel à gauche ».
+
+- **Une famille à la fois** (`PassportConfigs.js`) : choix de la famille au-dessus du tableau (`ChipGroup`, Électrique par défaut, « Toutes (plus lent) »), mémorisé (`enogia_conf_famsel`) ; seules les colonnes de la famille sont calculées et dessinées (~5 colonnes au lieu de ~45). Les compteurs « à modifier » portent sur la famille affichée. Tableau à sa largeur naturelle.
+- **Export Excel** : toujours toutes les familles (`configRows` sur `allColsFull`).
+- **Relevé des temps** (`src/perfProbe.js`, propriétaire, bouton « Relevé des temps ») : remis à zéro à l’ouverture de Configurations ; note l’arrivée des données (passeport, SAV, Production turbines, planning, taille en ko), la liste des machines, le calcul des lignes (recalculées / total, colonnes), chaque rendu de plus de 8 ms, le premier affichage et les gels du navigateur (tâches longues > 50 ms) ; « Copier le relevé » (texte à coller dans la conversation), « Remettre à zéro ». Rien n’est envoyé.
+- **Colonne figée** : la zone du tableau isole ses calques (`isolation: isolate`) : la colonne Machine et les en-têtes ne passent plus au-dessus du menu de gauche.
+- Fichiers : src/components/PassportConfigs.js, src/components/MachinePassport.js, src/perfProbe.js.

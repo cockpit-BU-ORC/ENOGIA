@@ -64,6 +64,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - un grand tableau (Configurations : toutes les machines) reçoit une liste mémorisée (jamais `.filter()` écrit dans la prop) et mémorise ses lignes et son corps (`useMemo`) : ouvrir une bulle ne redessine pas le tableau ; il ne dessine que les lignes visibles et ne recalcule une ligne que si ses données changent (`rowCache`, V639). (V635)
 - la copie production → bêta ne reprend aucune photo (`betaCopy.js` : `SKIP`, `stripMedia`, `ORC_NO_COPY`) ; un nouveau document ou une nouvelle collection de photos s’y ajoute. (V636)
 - Onboarding RH (données personnelles) : lue et modifiée par le propriétaire et la liste `access` seulement (règle Firestore) ; la page du kit n’écrit jamais `access` ; un retour du responsable RH passe par `npm run import:onboarding` ; données d’exemple fictives seulement (`src/onboardingDemo.js`), aucun nom de collègue dans le dépôt. (V637)
+- une page lente se mesure avec le relevé des temps (`src/perfProbe.js` : `probeStart`, `probe`, `probeTime`, panneau du propriétaire, rien n’est envoyé) avant de la modifier ; Configurations montre une famille à la fois, l’export Excel toutes ; une zone qui défile avec des cellules figées porte `isolation: isolate`. (V640)
 - configuration machine : le composant installé vaut le nécessaire tant que personne ne signale autre chose (`machineState`) ; un écart = « Pas le bon composant » (valeur réelle), résolu par « Modification faite ». (V631)
 - une caisse atelier se rattache à un PJ de l’ordo (prête à J-14 de l’arrivée du skid) ; les données d’Achats / Appro arrivent à la page du kit gelées par le site (`approsByPj`), jamais lues par la page elle-même. (V630)
 - la liste des points de la RAI se lit par `raiSections(gamme)` (composants doublés selon la gamme), jamais `RAI_SECTIONS` directement dans une vue. (V625)
@@ -157,12 +158,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V640** : Passeport ORC — Configurations **famille par famille** (`famSel`, export complet) ; **relevé des temps** (`perfProbe.js`, propriétaire) ; colonne figée sous le menu (`isolation`).
 - **V639** : Passeport ORC — Configurations : **lignes visibles seulement** et **recalcul machine par machine** (`rowCache`, `colSig`).
 - **V638** : Passeport ORC — Configurations : **« Appliquer aussi à »** les autres machines du même projet (`sibsOf`, `saveMany`, un seul « Annuler »).
 - **V637** : **Onboarding RH** (page `OnboardingRh.js` + kit `kit:onboarding` / `import:onboarding`, données `planning/onboarding` lues par le propriétaire et la liste `access` seulement) ; Configurations : en-têtes et colonne Machine figés (`useFitHeight`).
 - **V636** : Passeport ORC — Configurations **par paquets** (`ConfRow` mémorisée, 30 lignes puis 40 par image) ; **copie bêta sans photos** (`stripMedia`, `ORC_NO_COPY`, `testbook_img_*`).
 - **V635** : Passeport ORC — **Configurations ne se fige plus** (liste filtrée et corps du tableau mémorisés, `confData` / `rowsEl` ; repli en un seul rendu).
-- **V634** : Passeport ORC — Configurations : **tous les projets** (`confAllRows` : planning + parc SAV + PJ du passeport), en-têtes à 60° dans leur colonne ; import du tableau : nom et gamme gardés ; passeport : électrique et logiciel sans « Installé ».
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

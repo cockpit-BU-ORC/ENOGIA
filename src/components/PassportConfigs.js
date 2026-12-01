@@ -2,17 +2,19 @@
 // fiches de lancement de fab (src/passportConfigs.js). Bandeau : répartition des valeurs pour la vue filtrée ; table : une ligne par PJ,
 // colonnes groupées par famille, écart à la référence de la gamme surligné (second signe : « ≠ » et infobulle) ; filtres gamme, état,
 // écarts seulement ; export Excel. Clic sur une ligne = le passeport du PJ.
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { T, FZ, btn, inkOn, isDarkMode } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
-import { Segmented, tableTh, tableTd, notify, NavIcon } from "./SharedUI";
+import { Segmented, ChipGroup, tableTh, tableTd, notify, NavIcon } from "./SharedUI";
 import { configColumns, configRows } from "../passportConfigs";
 import { useTurbRefs } from "../turbRefs";
 import { gammeKey, setCfg, setReal, FAMILY_ICON, FAMILY_COLOR } from "../passport";
 import { sortOpts, componentsOf } from "../launchFab";
 import { AF } from "../autoFocusOk";
 import { useFitHeight } from "../fitHeight";
+import { probe, probeSnapshot, probeText, probeStart } from "../perfProbe";
+import { isOwner } from "../roles";
 
 const has = v => v != null && String(v).trim() !== "";
 const nomOf = r => { const n = r.legacy ? r.nomProjet : getPjMeta(r.pj, r).nomProjet; return n && n !== "—" ? n : ""; }; // v550 : nom du projet à côté du PJ
@@ -53,7 +55,7 @@ function CellPop({ at, title, sub, value, opts, refV, onPick, onClose }) {
 // à définir) ; une famille se replie en mini-barres (animation courte, immobile si « réduire les animations ») ; clic = bulle de la case.
 // v632 (demandé : « tous les projets en un tableau, noms des colonnes en diagonale, petits logos sur les titres, cliquer sur toutes les
 // cellules, bien pouvoir lire la donnée ») : en-têtes inclinés à 45°, icône par famille, valeur écrite en entier, toute case ouvre sa bulle.
-const LS_FOLD = "enogia_conf_fold";
+const LS_FOLD = "enogia_conf_fold", LS_FAMSEL = "enogia_conf_famsel";
 const FAM_H = 40, HEAD_H = 124;
 const SHORTV = { "MD520-4T132(S)": "4T132(S)", "MD520-4T160(S)": "4T160(S)", "MD520-4T37BS": "4T37BS", "Phoenix Contact 3P": "Phoenix 3P" };
 const shortV = v => { const s = String(v || ""); return SHORTV[s] || (s.length > 11 ? s.slice(0, 10) + "…" : s); };
@@ -153,11 +155,41 @@ const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpe
                 <button type="button" onClick={e => onCell(e, x, c)} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)), ...(c.info ? { background: "transparent", color: has(v.v) ? T.ink900 : T.ink500, fontFamily: T.font } : null) }}>{txt}</button></td>; }))}
         </tr>;
 });
+// v640 : panneau du relevé des temps (propriétaire) — étapes, rendus, gels ; « Copier » pour le transmettre
+function PerfPanel({ onClose }) {
+  const [snap, setSnap] = useState(probeSnapshot), [copied, setCopied] = useState(false);
+  useEffect(() => { const id = setInterval(() => setSnap(probeSnapshot()), 1000); return () => clearInterval(id); }, []);
+  const copy = async () => { try { await navigator.clipboard.writeText(probeText()); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) { notify("Copie impossible : sélectionnez le texte du relevé"); } };
+  const tot = snap.long.reduce((a, x) => a + x.ms, 0), big = snap.long.filter(x => x.ms >= 200).length;
+  const cell = { padding: "3px 8px", borderBottom: "1px solid " + T.line, fontSize: 12, fontVariantNumeric: "tabular-nums", verticalAlign: "top" };
+  return <section aria-label="Relevé des temps" style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <b style={{ fontFamily: T.fontDisplay, fontSize: FZ.md || 16, fontWeight: 500 }}>Relevé des temps</b>
+      <span style={{ fontSize: FZ.xs, color: tot > 1000 ? T.red600 : T.ink500 }}>{snap.long.length} gel{snap.long.length > 1 ? "s" : ""} (plus de 50 ms), dont {big} de plus de 0,2 s · {tot} ms au total depuis l’ouverture</span>
+      <span style={{ flex: 1 }} />
+      <button type="button" onClick={() => { probeStart(snap.label); setSnap(probeSnapshot()); }} style={btn("ghost", "sm")}>Remettre à zéro</button>
+      <button type="button" onClick={copy} style={btn("sec", "sm")}>{copied ? "Copié" : "Copier le relevé"}</button>
+      <button type="button" onClick={onClose} aria-label="Fermer le relevé" style={{ ...btn("ghost", "sm"), minWidth: 28 }}><NavIcon name="close" size={14} /></button></div>
+    <div style={{ maxHeight: 260, overflow: "auto" }}><table style={{ borderCollapse: "collapse", width: "100%" }}>
+      <thead><tr><th style={tableTh({ num: true })}>À (ms)</th><th style={tableTh()}>Étape</th><th style={tableTh({ num: true })}>Durée</th><th style={tableTh()}>Détail</th></tr></thead>
+      <tbody>{snap.steps.map((x, i) => <tr key={i}><td style={{ ...cell, textAlign: "right", color: T.ink500 }}>{x.at}</td><td style={cell}>{x.name}</td>
+        <td style={{ ...cell, textAlign: "right", color: x.ms >= 200 ? T.red600 : x.ms >= 50 ? T.amber600 : T.ink900, fontWeight: x.ms >= 50 ? 600 : 400 }}>{x.ms == null ? "—" : x.ms + " ms"}</td><td style={{ ...cell, color: T.ink700 }}>{x.extra}</td></tr>)}</tbody></table></div>
+    <p style={{ margin: 0, fontSize: FZ.xs, color: T.ink500 }}>Faites ce qui est lent (ouvrir, défiler, cliquer une case), puis « Copier le relevé » et collez-le dans la conversation. Rien n’est envoyé automatiquement.</p>
+  </section>;
+}
 export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
   // v639 (piste 2 contre le gel : « ne recalculer que les machines modifiées ») : chaque mise à jour de la base donne un document neuf ;
   // les colonnes ne se refont que si leurs réglages changent (composants, éléments, listes électriques, références par gamme)
   const colSig = JSON.stringify([doc.components, doc.elements, doc.elecLists, doc.standards]);
-  const allCols = useMemo(() => configColumns(doc), [colSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allColsFull = useMemo(() => configColumns(doc), [colSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  // v640 (demandé : « séparer les pages car c'est trop lent pour l'utilisation ») : une famille à la fois (Électrique, Turbine et volute…),
+  // « Toutes » reste possible ; seules les colonnes de la famille choisie sont calculées et dessinées. Choix mémorisé (enogia_conf_famsel).
+  const famOpts = useMemo(() => { const F = []; allColsFull.forEach(c => { if (!F.some(f => f[0] === c.fid)) F.push([c.fid, c.fam]); }); return F; }, [allColsFull]);
+  const [famSel, setFamSelS] = useState(() => { try { return localStorage.getItem(LS_FAMSEL) || "elec"; } catch (e) { return "elec"; } });
+  const setFamSel = v => { setFamSelS(v); try { localStorage.setItem(LS_FAMSEL, v); } catch (e) { /* stockage indisponible */ } };
+  const famOn = famSel === "*" || famOpts.some(f => f[0] === famSel) ? famSel : (famOpts[0] || ["*"])[0];
+  const allCols = useMemo(() => (famOn === "*" ? allColsFull : allColsFull.filter(c => c.fid === famOn)), [allColsFull, famOn]);
+  const tR = (typeof performance !== "undefined" ? performance : Date).now();
   const rowCache = useRef(new Map());
   const [fold, setFoldS] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem(LS_FOLD) || "[]")); } catch (e) { return new Set(); } });
   const [anim, setAnim] = useState("");
@@ -201,14 +233,14 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   // v635 (« tout se fige ») : lignes, comptes et corps du tableau calculés une fois (useMemo) — ouvrir une bulle ne redessine plus ~10 000 cases
   // v639 : une machine n'est recalculée que si sa ligne du planning, sa fiche de lancement de fab ou son passeport ont changé ;
   // sinon la ligne d'avant est gardée telle quelle (même objet : sa rangée du tableau n'est pas redessinée)
-  const all = useMemo(() => { const C = rowCache.current, next = new Map(), L = (doc && doc.launch) || {}, P = (doc && doc.pass) || {};
+  const all = useMemo(() => { const t0 = performance.now(); let nNew = 0; const C = rowCache.current, next = new Map(), L = (doc && doc.launch) || {}, P = (doc && doc.pass) || {};
     const out = (data || []).filter(r => r && r.pj && !/X{2,}/i.test(r.pj)).map(r => {
       const sig = JSON.stringify([r.pj, r.gamme, r.etat, r.legacy, r.nomProjet, L[r.pj], P[r.pj]]), old = C.get(r.pj);
       if (old && old.sig === sig && old.cols === allCols) { next.set(r.pj, old); return old.x; }
-      const x0 = configRows([r], doc, allCols)[0]; if (!x0) return null;
+      nNew++; const x0 = configRows([r], doc, allCols)[0]; if (!x0) return null;
       const x = { ...x0, nd: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.state === "diff").length, no: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.own).length };
       next.set(r.pj, { sig, cols: allCols, x }); return x; }).filter(Boolean);
-    rowCache.current = next;
+    rowCache.current = next; probe("Calcul des lignes", performance.now() - t0, nNew + " recalculées sur " + out.length + ", " + allCols.length + " colonnes");
     return out.sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })); }, [data, doc, allCols]);
   const [st, setSt] = useState("*"), [show, setShow] = useState("all"); // v632 : tous les projets par défaut
   const [sortBy, setSortBy] = useState("pj"); // v633 : ordre alphabétique, par PJ ou par nom de projet
@@ -232,7 +264,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const MARGE = 12, first = Math.max(0, Math.floor((win.top - FAM_H - HEAD_H) / rowH) - MARGE), last = Math.min(list.length, first + Math.ceil(win.h / rowH) + 2 * MARGE);
   // valeurs déjà utilisées dans une colonne (proposées dans la bulle quand l'élément n'a pas de liste de choix)
   const seenOf = c => sortOpts(all.flatMap(x => { const s2 = x.cells[c.k].st; return s2 ? [s2.need, s2.actSet ? s2.act : ""] : []; }).filter(v => has(v) && v !== "Non requis"));
-  const th = tableTh(), td = tableTd({ dense: true, h: CELL_H + 5 }), excel = async () => { try { await exportConfigsXlsx(allCols, list); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
+  const th = tableTh(), td = tableTd({ dense: true, h: CELL_H + 5 });
   const { totDiff, okM, nD, nO } = useMemo(() => ({ totDiff: base.reduce((a, x) => a + x.nd, 0), okM: base.filter(x => !x.nd).length, nD: base.filter(x => x.nd).length, nO: base.filter(x => x.no).length }), [base]);
   const famN = useMemo(() => new Map(fams.map(f => [f.l, base.reduce((a, x) => a + f.cols.filter(c => x.cells[c.k].st && x.cells[c.k].st.state === "diff").length, 0)])), [fams, base]); // v639 : une fois, pas à chaque défilement
   const famCount = f => famN.get(f.l) || 0;
@@ -240,18 +272,26 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const sticky = (top, z) => ({ position: "sticky", top, zIndex: z, background: T.card });
   const rowsEl = useMemo(() => list.slice(first, last).map(x => <ConfRow key={x.r.pj} x={x} fams={fams} fold={fold} anim={anim} onCell={onCell} onOpenR={onOpenR} />), [list, first, last, fams, fold, anim, onCell, T.card]); // eslint-disable-line react-hooks/exhaustive-deps
   const padTop = first * rowH, padBot = Math.max(0, (list.length - last) * rowH);
+  const shown = useRef(false);
+  useLayoutEffect(() => { const ms = performance.now() - tR; if (ms >= 8) probe("Rendu du tableau", ms, (last - first) + " lignes dessinées sur " + list.length);
+    if (!shown.current && list.length) { shown.current = true; requestAnimationFrame(() => probe("Tableau affiché à l'écran")); } });
+  const [perfOpen, setPerfOpen] = useState(false), owner = isOwner();
+  const excelAll = async () => { try { await exportConfigsXlsx(allColsFull, configRows(list.map(x => x.r), doc, allColsFull)); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
       <Segmented label="État" value={st} onChange={setSt} options={[["*", "Tous les projets"], ["open", "En cours"], ["ship", "Expédiées"]]} />
       <Segmented label="Afficher" value={show} onChange={setShow} options={[["all", "Tous les PJ"], ["diff", "À modifier · " + nD], ["own", "Choix propres · " + nO]]} />
       <Segmented label="Tri" value={sortBy} onChange={setSortBy} options={[["pj", "Par PJ"], ["nom", "Par nom de projet"]]} />
+      {owner && <button type="button" onClick={() => setPerfOpen(v => !v)} aria-expanded={perfOpen} style={btn("ghost", "sm")}>Relevé des temps</button>}
       <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{list.length} PJ</span>
       <span style={{ flex: 1 }} />
       {base.length > 0 && <span style={{ fontSize: FZ.sm, color: totDiff ? T.amber600 : T.emerald600, fontWeight: 600 }}>{totDiff ? totDiff + " modification" + (totDiff > 1 ? "s" : "") + " à faire · " : ""}{okM} machine{okM > 1 ? "s" : ""} conforme{okM > 1 ? "s" : ""} sur {base.length}</span>}
-      <button type="button" onClick={excel} disabled={!list.length} title={list.length ? undefined : "Aucun PJ dans ce filtre"} style={btn("sec", "sm")}>Exporter en Excel</button>
+      <button type="button" onClick={excelAll} disabled={!list.length} title={list.length ? undefined : "Aucun PJ dans ce filtre"} style={btn("sec", "sm")}>Exporter en Excel</button>
     </div>
-    <div ref={setBox} onScroll={onScroll} style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "auto", minHeight: 120, maxHeight: fitH || "75dvh", overflowAnchor: "none" }}>
-      {list.length ? <table style={{ borderCollapse: "separate", borderSpacing: 0, minWidth: "100%" }}>
+    <ChipGroup label="Famille affichée" value={famOn} onChange={setFamSel} options={[...famOpts.map(([id, l]) => [id, l]), ["*", "Toutes (plus lent)"]]} />
+    {owner && perfOpen && <PerfPanel onClose={() => setPerfOpen(false)} />}
+    <div ref={setBox} onScroll={onScroll} style={{ isolation: "isolate", background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "auto", minHeight: 120, maxHeight: fitH || "75dvh", overflowAnchor: "none" }}>
+      {list.length ? <table style={{ borderCollapse: "separate", borderSpacing: 0 }}>
         <thead>
           <tr><th rowSpan={2} style={{ ...th, ...sticky(0, nCols + 20), left: 0, verticalAlign: "bottom", borderBottom: "2px solid " + T.navy900 }}>Machine</th>
             {fams.map(f => { const closed = fold.has(f.l), n = famCount(f), ic = FAMILY_ICON[f.fid]; const fc = FAMILY_COLOR[f.fid] || T.ink500; return <th key={f.l} colSpan={closed ? 1 : f.cols.length} style={{ ...th, ...sticky(0, nCols + 10), background: onCard(rgba(fc, tintA() * 2)), height: FAM_H, boxSizing: "border-box", padding: "4px 6px", borderLeft: "2px solid " + fc, borderTop: "3px solid " + fc, borderBottom: "none", textAlign: closed ? "center" : "left" }}>

@@ -1967,4 +1967,7 @@ export const RELEASE_CATALOG = [
   { v: "639", t: "Passeport ORC : Configurations fluide avec tous les projets", items: [
     ["Passeport ORC", "Lignes visibles seulement et recalcul machine par machine : plus de gel avec tous les projets."],
   ] },
+  { v: "640", t: "Passeport ORC : Configurations famille par famille, relevé des temps", items: [
+    ["Passeport ORC", "Une famille à la fois, export complet, relevé des temps (propriétaire), colonne figée sous le menu."],
+  ] },
 ];
