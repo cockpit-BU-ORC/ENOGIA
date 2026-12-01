@@ -90,3 +90,23 @@ test("v642 : lier les machines d'un projet (même configuration) et tranches des
   const { shipBucket } = require("./components/PassportConfigs");
   expect([shipBucket("PJ061"), shipBucket("PJ214"), shipBucket("PJ461-Y34"), shipBucket("SAV12")]).toEqual(["s0", "s200", "s400", "s-"]);
 });
+
+test("v643 : la configuration écrit dans la fiche de lancement de fab ; armoire supplémentaire (EPC)", () => {
+  const { needWrites, fabPathOf, machineColumns, configRows } = require("./passportConfigs");
+  expect(fabPathOf({}, "tension")).toBe("elec.tension"); expect(fabPathOf({}, "tensionSup")).toBe("elecSup.tension");
+  expect(fabPathOf({}, "roue")).toBe("inj.roue"); expect(fabPathOf({}, "volute")).toBe("");
+  const doc = { pass: { PJ1: { cfg: { tension: "690 V", volute: "V1" } } }, launch: { PJ1: { elec: { tension: "415 V" } } } };
+  const cols = machineColumns(doc), cT = cols.find(c => c.el === "tension"), cV = cols.find(c => c.el === "volute");
+  // la fiche fait foi pour ses champs (l'ancienne configuration voulue ne masque plus la fiche)
+  const row = configRows([{ pj: "PJ1", gamme: "" }], doc, cols)[0];
+  expect(row.cells[cT.k].st.need).toBe("415 V");
+  const w = needWrites(doc, "PJ1", "", cT, "400 V", "moi");
+  expect(w.L.elec.tension).toBe("400 V"); expect((w.P.cfg || {}).tension).toBeUndefined();
+  const w2 = needWrites(doc, "PJ1", "", cV, "V2", "moi");
+  expect(w2.L).toBeNull(); expect(w2.P.cfg.volute).toBe("V2");
+  // armoire supplémentaire : sans objet, sauf armoire sup. = Oui (ou projet EPC)
+  const cS = cols.find(c => c.el === "tensionSup");
+  expect(configRows([{ pj: "PJ1", gamme: "" }], doc, cols)[0].cells[cS.k].st.state).toBe("na");
+  const doc2 = { ...doc, launch: { PJ1: { design: { armoireSup: "Oui" }, elecSup: { tension: "480 V" } } } };
+  expect(configRows([{ pj: "PJ1", gamme: "" }], doc2, cols)[0].cells[cS.k].st.need).toBe("480 V");
+});

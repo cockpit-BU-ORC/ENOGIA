@@ -25,7 +25,12 @@ export const DESIGN_FIELDS = [
   { id: "cem", label: "Optimisé CEM", opts: ["Non", "Oui"] },
   { id: "v2v", label: "Contrôle V2V", opts: ["On/Off", "Proportionnel"] },
   { id: "pid", label: "P&ID", opts: [] },
+  // v643 (demandé : « si le projet est EPC ou dispose d'une armoire supplémentaire, indiquer dans cette armoire les infos électriques »)
+  { id: "armoireSup", label: "Armoire supplémentaire", opts: ["Non", "Oui"] },
 ];
+// v643 : l'armoire supplémentaire a ses propres infos électriques (L.elecSup) — à renseigner si le projet est EPC ou si armoireSup = Oui
+export const hasArmoireSup = (L, epc) => !!epc || ((L && L.design) || {}).armoireSup === "Oui";
+export const ELEC_SUP_LABEL = { neutre: "Régime de neutre (armoire sup.)", freq: "Fréquence (armoire sup.)", tension: "Tension (armoire sup.)" };
 export const QUALITY = [["qChassis", "Châssis"], ["qTuyau", "Tuyauterie"], ["qPeinture", "Peinture"], ["qTank", "Tank"]];
 export const DEFAULT_COMPONENTS = [
   { id: "pompe", label: "Pompe cycle", kind: "choix", opts: [] },

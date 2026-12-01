@@ -7,13 +7,13 @@ import { createPortal } from "react-dom";
 import { T, FZ, btn, inkOn, isDarkMode } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { Segmented, ChipGroup, tableTh, tableTd, notify, NavIcon } from "./SharedUI";
-import { configColumns, configRows, liveOfPj, linksOf } from "../passportConfigs";
+import { configColumns, configRows, liveOfPj, linksOf, needWrites, saveNeedWrites } from "../passportConfigs";
 import { turbinesByPj } from "../pjDossier";
 import { savLive } from "../passportLive";
 import { useProdModel } from "../prodModel";
 import { probeTime } from "../perfProbe";
 import { useTurbRefs } from "../turbRefs";
-import { gammeKey, setCfg, setReal, FAMILY_ICON, FAMILY_COLOR, achatScopes } from "../passport";
+import { gammeKey, setReal, FAMILY_ICON, FAMILY_COLOR, achatScopes } from "../passport";
 import { sortOpts, componentsOf } from "../launchFab";
 import { AF } from "../autoFocusOk";
 import { useFitHeight } from "../fitHeight";
@@ -157,7 +157,9 @@ const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpe
           {fams.map(f => fold.has(f.l)
             ? <td key={f.l} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px 8px", borderLeft: "2px solid " + (FAMILY_COLOR[f.fid] || T.line) }}><span style={{ display: "flex", gap: 3, justifyContent: "center" }} aria-label={f.l + " : " + f.cols.filter(c => (x.cells[c.k].st || {}).state === "diff").length + " à modifier"}>
               {f.cols.map(c => <i key={c.k} title={c.l + " : " + (x.cells[c.k].v || "—")} style={{ width: 8, height: CELL_H, borderRadius: 3, background: barBg(tone(x.cells[c.k].st), FAMILY_COLOR[f.fid]) }} />)}</span></td>
-            : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st, k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
+            : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st;
+              if (s && s.state === "na") return <td key={c.k} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}><span title="Sans objet : ni projet EPC ni armoire supplémentaire" style={{ ...cellStyle("info"), background: "transparent", color: T.ink300 || T.ink500 }}>—</span></td>;
+              const k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
               const ttl = s ? c.l + " : " + (s.state === "diff" ? s.act + " installé, " + s.need + " nécessaire (à modifier)" : s.state === "undef" ? "à définir" : s.need + (s.own ? " (choix propre ; référence " + (s.ref || "aucune") + ")" : " (conforme)")) : c.l + " : " + (v.v || "—");
               return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}>
                 <button type="button" onClick={e => onCell(e, x, c)} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)), ...(c.info ? { background: "transparent", color: has(v.v) ? T.ink900 : T.ink500, fontFamily: T.font } : null) }}>{txt}</button></td>; }))}
@@ -230,9 +232,9 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
     if (ok) notify(msg, "ok", { label: "Annuler", onClick: async () => { for (const [pj, , P0] of W) await api.savePass(pj, P0); } }); };
   const rowsOf = (x, others) => [x, ...all.filter(y => y !== x && (others || []).includes(y.r.pj))];
   const who = L => L.length > 1 ? L[0].r.pj + " et " + (L.length - 1) + " autre" + (L.length > 2 ? "s" : "") : L[0].r.pj;
+  // v643 : le nécessaire s'écrit dans la fiche de lancement de fab quand l'élément y figure (needWrites), sinon dans la configuration voulue
   const pickNeed = async (x, c, v, others) => { setPop(null); const L = rowsOf(x, others);
-    if (L.length === 1) { const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; await save(pj, setCfg(doc, pj, x.r.gamme, c.el, v, authorName), P0, pj + " · " + c.l + " nécessaire : " + (v || "référence de la gamme")); return; }
-    await saveMany(L.map(y => { const pj = y.r.pj; return [pj, setCfg(doc, pj, y.r.gamme, c.el, v, authorName), ((doc.pass || {})[pj]) || {}]; }), who(L) + " · " + c.l + " nécessaire : " + (v || "référence de la gamme")); };
+    await saveNeedWrites(L.map(y => ({ pj: y.r.pj, ...needWrites(doc, y.r.pj, y.r.gamme, c, v, authorName, ((y.cells[c.k] || {}).st || {}).ref) })), who(L) + " · " + c.l + " nécessaire : " + (v || "référence de la gamme"), api, notify); };
   // composant installé : « pas le bon » (autre valeur) ou « modification faite » (valeur nécessaire)
   // « Modification faite » sur plusieurs machines : chacune reçoit SA valeur nécessaire
   const pickAct = async (x, c, v, need, others) => { setPop(null); const L = rowsOf(x, others), fix = v === need;

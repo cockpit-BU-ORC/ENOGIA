@@ -1,8 +1,9 @@
 // v547 (maquette v545-pages.html, « Page configuration : OK ») : Passeport ORC › Configurations — tous les PJ sur une page, lus dans les
 // fiches de lancement de fab (rien à ressaisir). Une ligne par PJ, colonnes groupées par famille ; une valeur différente de la référence
 // de la gamme est un écart (off). Répartition par élément pour la vue filtrée.
-import { ELEC_LABEL, NR, activeComponents, componentsOf, elecListsOf, launchOf, plugCount, refOf, offRef, launchState, HOLES } from "./launchFab";
-import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF, turbLive } from "./passport";
+import { ELEC_LABEL, NR, activeComponents, componentsOf, elecListsOf, launchOf, plugCount, refOf, offRef, launchState, HOLES, setLaunch, hasArmoireSup, ELEC_SUP_LABEL } from "./launchFab";
+import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF, turbLive, setCfg } from "./passport";
+import { getPjMeta, isEpc } from "./pjMeta";
 
 const has = v => v != null && String(v).trim() !== "";
 // colonnes : { k, l, fam, fid, el, opts, refKind, get(L, ctx) → { v, ref, st } }
@@ -11,7 +12,9 @@ const has = v => v != null && String(v).trim() !== "";
 const SHORT = { elecPuissance: "Marque", jacket: "Jacket water", flexibleLub: "Type de flexible", bouchages: "Bouchages", vprop: "Vannes prop.",
   bypassVannes: "Vannes bypass", bypassAct: "Actionneurs bypass", pompeCycle: "Pompe cycle", pompeCooling: "Pompe cooling", software: "Software", capteursVib: "Capteurs vib." }; // libellé court sous le nom de sa famille
 // éléments de la fiche de lancement de fab qui ne sont pas des éléments du passeport
-const EXTRA_ELEMENTS = { tension: { id: "tension", label: ELEC_LABEL.tension, opts: [] }, freq: { id: "freq", label: ELEC_LABEL.freq, opts: [] }, vprop: { id: "vprop", label: "Vannes proportionnelles", opts: ["Non", "Oui"] } };
+const EXTRA_ELEMENTS = { tension: { id: "tension", label: ELEC_LABEL.tension, opts: [] }, freq: { id: "freq", label: ELEC_LABEL.freq, opts: [] }, vprop: { id: "vprop", label: "Vannes proportionnelles", opts: ["Non", "Oui"] },
+  tensionSup: { id: "tensionSup", label: ELEC_SUP_LABEL.tension, opts: [] }, freqSup: { id: "freqSup", label: ELEC_SUP_LABEL.freq, opts: [] }, neutreSup: { id: "neutreSup", label: ELEC_SUP_LABEL.neutre, opts: [] } };
+const SUP_BASE = { tensionSup: "tension", freqSup: "freq", neutreSup: "neutre" }; // v643 : armoire supplémentaire
 // composant de la fiche de lancement de fab qui renseigne un élément (même id sinon)
 const COMP_OF = { pompeCycle: "pompe" };
 const DESIGN_IDS = new Set(["application", "integration", "multiOrc", "cem", "v2v"]);
@@ -19,6 +22,7 @@ const DESIGN_IDS = new Set(["application", "integration", "multiOrc", "cem", "v2
 export function fabOf(L, id, cid) {
   const X = L || {};
   if (id === "tension" || id === "freq" || id === "neutre") return (X.elec || {})[id] || "";
+  if (SUP_BASE[id]) return (X.elecSup || {})[SUP_BASE[id]] || "";
   if (id === "roue" || id === "injecteur") return (X.inj || {})[id] || "";
   if (id === "bouchages") return X.inj && Array.isArray(X.inj.plugs) ? String(plugCount(X)) : "";
   if (id === "software") return (X.design || {}).software || "";
@@ -26,16 +30,30 @@ export function fabOf(L, id, cid) {
   const v = (X.comps || {})[cid || id]; return v === NR ? "Non requis" : v || "";
 }
 const uniq = L => [...new Set(L.filter(has).map(String))];
+// v643 (demandé : « si je mets à jour la configuration machine, ça doit se mettre à jour dans la fiche de lancement de fab — tout doit se
+// parler ») : champ de la fiche de lancement de fab qui porte un élément ("" = l'élément n'est pas dans la fiche : configuration voulue)
+export function fabPathOf(doc, id, cid) {
+  if (id === "tension" || id === "freq" || id === "neutre") return "elec." + id;
+  if (SUP_BASE[id]) return "elecSup." + SUP_BASE[id];
+  if (id === "roue" || id === "injecteur") return "inj." + id;
+  if (id === "software") return "design.software";
+  if (DESIGN_IDS.has(id)) return "design." + id;
+  const c = componentsOf(doc).find(o => o && o.id === (cid || id));
+  return c && c.kind !== "achat" ? "comps." + c.id : "";
+}
 export const YES_NO = new Set(["mitrFluide", "mitrEau"]);
+const NA_ST = { need: "", needSrc: "", ref: "", act: "", actSet: false, state: "na", own: false, actSrc: "", actAt: "", actBy: "" };
 function machineCol(fid, fam, id, el, comp, doc) {
   const lists = elecListsOf(doc), cid = comp ? comp.id : COMP_OF[id] || id;
-  const base = id === "tension" || id === "freq" || id === "neutre" ? lists[id] || [] : id === "bouchages" ? Array.from({ length: HOLES + 1 }, (_, i) => String(i)) : el.opts || [];
+  const base = id === "tension" || id === "freq" || id === "neutre" ? lists[id] || [] : SUP_BASE[id] ? lists[SUP_BASE[id]] || [] : id === "bouchages" ? Array.from({ length: HOLES + 1 }, (_, i) => String(i)) : el.opts || [];
   // v641 (demandé : « les mitraillettes eau ou fluide, la réponse est oui ou non pour l'instant ») : choix Oui / Non seulement
   const yesno = YES_NO.has(id), opts = yesno ? ["Oui", "Non"] : uniq([...base, ...((comp && comp.opts) || []), ...(comp && comp.kind === "option" ? ["Non requis"] : [])]);
   // référence : aucune pour la turbine (V415), dans les composants de la fiche pour un composant seul, sinon dans les références de la gamme
   const refKind = TURB_STD_OFF.has(id) ? "" : comp || id === "vprop" ? "comp" : "std";
-  return { k: comp ? "c_" + comp.id : "m_" + id, l: SHORT[id] || el.label, fam, fid, el: id, opts, yesno, turb: TURB_STD_OFF.has(id), refKind, comp: cid,
-    get: (L, x) => { const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: fabOf(L, id, cid), ref: (x.std || {})[id] || refOf(c, x.gk), live: (x.live || {})[id] || (x.live || {})[cid] }); return { v: st.act, ref: st.need, st }; } };
+  const fabPath = fabPathOf(doc, id, cid), sup = !!SUP_BASE[id];
+  return { k: comp ? "c_" + comp.id : "m_" + id, l: SHORT[id] || el.label, fam, fid, el: id, opts, yesno, fabPath, sup, turb: TURB_STD_OFF.has(id), refKind, comp: cid,
+    get: (L, x) => { if (sup && !x.sup) return { v: "", ref: "", st: NA_ST }; // armoire supplémentaire : sans objet si ni EPC ni armoire sup.
+      const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: fabOf(L, id, cid), ref: (x.std || {})[id] || refOf(c, x.gk), live: (x.live || {})[id] || (x.live || {})[cid], fabFirst: !!fabPath }); return { v: st.act, ref: st.need, st }; } };
 }
 export function machineColumns(doc) {
   const els = Object.fromEntries([...Object.values(EXTRA_ELEMENTS), ...DEFAULT_ELEMENTS, ...elementsOf(doc)].map(e => [e.id, e]));
@@ -61,7 +79,9 @@ export function machineState(x, id, L, o) {
   const P = ((x && x.doc && x.doc.pass) || {})[x && x.pj] || {}, real = (P.real || {})[id] || null, own = (P.cfg || {})[id];
   const c0 = o && "fab" in o ? o.fab : ((L && L.comps) || {})[id], comp = c0 !== NR ? c0 : "", ref = (o && "ref" in o ? o.ref : x && x.std && x.std[id]) || "";
   const lv = (o && o.live) || {}, la = lv.act && has(lv.act.v) ? lv.act : null, lf = lv.fill && has(lv.fill.v) ? lv.fill : null, lx = la || lf;
-  const need = has(own) ? String(own) : has(comp) ? String(comp) : ref ? ref : lx ? String(lx.v) : "", needSrc = has(own) ? "cfg" : has(comp) ? "fab" : ref ? "ref" : lx ? "live" : "";
+  // v643 : pour un élément de la fiche de lancement de fab (o.fabFirst), la fiche fait foi ; la configuration voulue ne sert qu'aux autres
+  const useOwn = has(own) && !(o && o.fabFirst && has(comp));
+  const need = useOwn ? String(own) : has(comp) ? String(comp) : ref ? ref : lx ? String(lx.v) : "", needSrc = useOwn ? "cfg" : has(comp) ? "fab" : ref ? "ref" : lx ? "live" : "";
   const manual = !!(real && has(real.v)), actSet = manual || !!la, act = manual ? String(real.v) : la ? String(la.v) : need;
   const state = !has(need) && !actSet ? "undef" : actSet && has(need) && !same(act, need) ? "diff" : "ok";
   return { need, needSrc, needLive: needSrc === "live" ? lx.src || "" : "", ref, act, actSet, actSrc: manual ? real.src || "" : la ? la.src || "" : "", actAt: manual ? real.at || "" : "", actBy: manual ? real.by || "" : "", state, own: has(need) && has(ref) && !same(need, ref) };
@@ -84,7 +104,7 @@ export function configColumns(doc) {
 }
 export function configRows(rows, doc, cols = configColumns(doc), liveOf) { // v641 : liveOf(pj) = valeurs venues des autres pages (liveOfPj)
   return (rows || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE").map(r => {
-    const L = launchOf(doc, r.pj), gk = gammeKey(doc, r.gamme), ctx = { gk, std: stdOf(doc, r.gamme), doc, pj: r.pj, live: liveOf ? liveOf(r.pj) : null };
+    const L = launchOf(doc, r.pj), gk = gammeKey(doc, r.gamme), ctx = { gk, std: stdOf(doc, r.gamme), doc, pj: r.pj, live: liveOf ? liveOf(r.pj) : null, sup: hasArmoireSup(L, !r.legacy && isEpc(getPjMeta(r.pj, r))) };
     const cells = Object.fromEntries(cols.map(c => { const x = c.get(L, ctx); return [c.k, { v: x.v, ref: x.ref || "", isRef: !!x.isRef, st: x.st || null, off: x.st ? x.st.state === "diff" : !x.isRef && offRef(x.v, x.ref) }]; }));
     return { r, gk, cells, offs: Object.values(cells).filter(c => c.off).length, filled: Object.values(cells).filter(c => (c.st ? c.st.needSrc === "cfg" || c.st.needSrc === "fab" || c.st.actSet : !c.isRef && has(c.v))).length };
   });
@@ -112,3 +132,18 @@ export function linkPlan(doc, pj, other, on) {
   }
   return out;
 }
+
+// v643 : choisir le nécessaire d'un élément = l'écrire là où il vit. Élément de la fiche de lancement de fab : la fiche est mise à jour
+// (et une ancienne configuration voulue de cet élément est retirée) ; sinon : configuration voulue du passeport.
+// v = valeur choisie ("" = référence de la gamme ; pour la fiche, la référence est écrite telle quelle : refV).
+export function needWrites(doc, pj, gamme, c, v, by, refV) {
+  const P0 = ((doc.pass || {})[pj]) || {}, L0 = launchOf(doc, pj) || {};
+  if (!c.fabPath) return { P: setCfg(doc, pj, gamme, c.el, v, by), P0, L: null, L0 };
+  const val = has(v) ? v : refV || "", fv = val === "Non requis" ? NR : val;
+  return { P: setCfg(doc, pj, gamme, c.el, "", by), P0, L: String((c.fabPath.split(".").reduce((o, k) => (o || {})[k], L0)) || "") === String(fv) ? null : setLaunch(L0, c.fabPath, fv, by), L0 };
+}
+// v643 : enregistre une série de needWrites (machines liées comprises) : fiche de lancement de fab puis passeport ; « Annuler » remet tout
+export const saveNeedWrites = async (W, msg, api, notify) => { const L = W.filter(w => w.L || w.P !== w.P0); if (!L.length) return; let ok = true;
+  for (const w of L) { if (w.L && (await api.saveLaunch(w.pj, w.L)) === false) ok = false; if (w.P !== w.P0 && (await api.savePass(w.pj, w.P)) === false) ok = false; }
+  if (!ok) { notify("La modification n'a pas été enregistrée partout", "error"); return; }
+  notify(msg + (L.length > 1 ? " · " + L.length + " machines" : "") + (L.some(w => w.L) ? " · fiche de lancement de fab mise à jour" : ""), "ok", { label: "Annuler", onClick: async () => { for (const w of L) { if (w.L) await api.saveLaunch(w.pj, w.L0); if (w.P !== w.P0) await api.savePass(w.pj, w.P0); } } }); };

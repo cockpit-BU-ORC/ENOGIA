@@ -1977,4 +1977,7 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Toutes les colonnes, en cours par défaut, expédiées par tranches de 100 PJ ; machines liées (même configuration)."],
     ["Projets", "S/N et états dans Projets."],
   ] },
+  { v: "643", t: "Passeport ORC : la configuration écrit dans la fiche de lancement de fab ; armoire supplémentaire", items: [
+    ["Passeport ORC", "Configuration et fiche de lancement de fab synchronisées ; infos électriques de l’armoire supplémentaire (EPC)."],
+  ] },
 ];

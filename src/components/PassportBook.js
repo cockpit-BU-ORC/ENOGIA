@@ -9,7 +9,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { PjDialogCtx } from "../pjDialogCtx";
 import { createPortal } from "react-dom";
 import { T } from "../theme";
-import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META, CountryFlag } from "../pjMeta";
+import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META, CountryFlag, isEpc } from "../pjMeta";
 import { LeadChip } from "./leadChips";
 import { Pill, notify, NavIcon } from "./SharedUI";
 import { btn, inkOn } from "../theme";
@@ -18,8 +18,8 @@ import { contractDatesOf, livrPrevueOf } from "../penalties";
 import { useProdModel } from "../prodModel";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
-import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setCfg, setReal } from "../passport";
-import { machineColumns, liveOfPj, linksOf, linkPlan } from "../passportConfigs";
+import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setReal } from "../passport";
+import { machineColumns, liveOfPj, linksOf, linkPlan, needWrites, saveNeedWrites } from "../passportConfigs";
 import { siblingsOf } from "../penalties";
 import { raiVerdict, raiSections, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
@@ -28,6 +28,7 @@ import { dossierHtml } from "../dossierMachine";
 import { Src, History } from "./PassportFull";
 import { useTurbRefs } from "../turbRefs";
 import { LaunchBoard } from "./LaunchBoard";
+import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
 import { NR, HOLES, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, plugCount, refOf, offRef, setLaunch, launchState,
   piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
 const BOOK_MIN = 280; // v615 : hauteur mini du livre (écran 1080p à 150 % : ~290 px sous l'en-tête)
@@ -181,7 +182,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const optsOf = m => (m.c.el === "roue" && tr && tr.roue.length ? tr.roue : m.c.el === "injecteur" && tr && tr.injecteur.length ? tr.injecteur : m.c.opts || []); // v632 : roues et injecteurs de Production turbines (tr plus bas)
   const cfgWrong = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Composant installé : " + m.c.l, sub: "Référence à installer : " + (m.x.st.need || "—") + " · choisissez ce qui est réellement monté", value: m.x.st.state === "undef" ? "" : m.x.st.act, opts: optsOf(m), refV: m.x.st.need, free: true, onPick: v => { if (v) cfgAct(m, v); } }); };
   const cfgNeed = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Nécessaire : " + m.c.l, sub: m.x.st.ref ? "Référence " + gammeKey(doc, r.gamme) + " : " + m.x.st.ref : "Pas de référence pour la gamme", value: m.x.st.needSrc === "cfg" ? m.x.st.need : "", opts: optsOf(m), refV: m.x.st.ref, free: true,
-    onPick: async v => { const nv = v === m.x.st.ref ? "" : v; await saveGroup(grpOf().map(p => [p, setCfg(doc, p, gammeOf(p), m.c.el, nv, authorName), ((doc.pass || {})[p]) || {}]), m.c.l + " nécessaire : " + (v || "référence de la gamme")); } }); };
+    // v643 : écrit dans la fiche de lancement de fab quand l'élément y figure (tout se parle), sinon dans la configuration voulue
+    onPick: async v => { const nv = v === m.x.st.ref && !m.c.fabPath ? "" : v; await saveNeedWrites(grpOf().map(p => ({ pj: p, ...needWrites(doc, p, gammeOf(p), m.c, nv, authorName, m.x.st.ref) })), m.c.l + " nécessaire : " + (v || "référence de la gamme"), api, notify); } }); };
   const L = launchOf(doc, pj), Lr = useRef(L); useEffect(() => { Lr.current = L; }, [L]);
   const saveL = async (path, v, whole, anyone) => {
     if (!canL && !anyone) { ro(); return; }
@@ -199,7 +201,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const comps = activeComponents(doc);
   // v641 : configuration machine = aussi ce que le reste du passeport sait (Turbines, SAV, Achats), comme le tableau du parc
   const liveCfg = useMemo(() => safe(() => liveOfPj({ turb, sav, scopes, doc }), {}, "configuration"), [turb, sav, scopes, doc]); // eslint-disable-line react-hooks/exhaustive-deps
-  const mVals = machineColumns(doc).map(c => ({ c, x: c.get(launchOf(doc, pj) || {}, { gk: gammeKey(doc, r.gamme), std: stdOf(doc, r.gamme), doc, pj, live: liveCfg }) }));
+  const supOn = hasArmoireSup(launchOf(doc, pj), !r.legacy && isEpc(meta)); // v643 : armoire supplémentaire (EPC)
+  const mVals = machineColumns(doc).map(c => ({ c, x: c.get(launchOf(doc, pj) || {}, { gk: gammeKey(doc, r.gamme), std: stdOf(doc, r.gamme), doc, pj, live: liveCfg, sup: supOn }) })).filter(m => !(m.x.st && m.x.st.state === "na"));
   const cfgOk = mVals.filter(m => m.x.st && m.x.st.state === "ok").length, cfgOff = mVals.filter(m => m.x.st && m.x.st.state === "diff").length, cfgUndef = mVals.length - cfgOk - cfgOff;
   const P0 = ((doc.pass || {})[pj]) || {}, liveReal = { ...safe(() => turbLive(turb), {}, "turbines"), ...tests, ...sav };
   const rows = liveRows(passportRows(doc, pj, r.gamme), { real: liveReal, scopes });
@@ -253,7 +256,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <Row k="Échéance contractuelle" v={fd(cd.deadline || cd.mad)} src="fiche projet" srcK="fp" /><Row k="Arrivée de la machine" v={fd(r.arrivee)} src="planning" srcK="plan" /></Group> },
     { k: "design", l: "Design", sub: "infos client", node: <Group>
       {DESIGN_FIELDS.map(f => <Row key={f.id} k={f.label} v={design[f.id]} src={design[f.id] ? "CdP" : ""} srcK="cdp" onEdit={edit(f.label, "design." + f.id, f.opts, { sub: "Design · CdP", free: !f.opts.length })} />)}
-      {["neutre", "freq", "tension"].map(k => <Row key={k} k={ELEC_LABEL[k]} v={elec[k]} src={FAB} srcK="fl" onEdit={edit(ELEC_LABEL[k], "elec." + k, lists[k], { free: k !== "neutre" })} />)} {/* v622 : « Autre » pour une tranche de fréquence ou de tension (ex. 50–60 Hz, 380–415 V) */}
+      {["neutre", "freq", "tension"].map(k => <Row key={k} k={ELEC_LABEL[k]} v={elec[k]} src={FAB} srcK="fl" onEdit={edit(ELEC_LABEL[k], "elec." + k, lists[k], { free: k !== "neutre" })} />)}
+      {supOn && ["neutre", "freq", "tension"].map(k => <Row key={"sup" + k} k={ELEC_SUP_LABEL[k]} v={(L.elecSup || {})[k]} src={FAB + (isEpc(meta) ? " · projet EPC" : " · armoire supplémentaire")} srcK="fl" onEdit={edit(ELEC_SUP_LABEL[k], "elecSup." + k, lists[k], { free: k !== "neutre" })} />)} {/* v622 : « Autre » pour une tranche de fréquence ou de tension (ex. 50–60 Hz, 380–415 V) */}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group> },
     // v623 : configuration machine du PJ par familles ; v633 (P1) : fiche de contrôle — installé → nécessaire, état, action utile
     { k: "config", l: "Configuration machine", sub: cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} /> },

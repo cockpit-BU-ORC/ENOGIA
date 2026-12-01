@@ -119,6 +119,7 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
       <Box k="quoi" title="Quoi ?" q="la machine à construire" state={<Pill tone={L.cfgOk ? "ok" : "warn"}>{L.cfgOk ? "figée" : "à figer"}</Pill>} onEdit={() => go("quoi")}>
         <div className="lfb-kv"><span>Configuration</span><b className="lfb-mono">{t.config || "—"}</b></div>
         <div className="lfb-kv"><span>Électrique</span><b>{["neutre", "freq", "tension"].map(k => elec[k]).filter(Boolean).join(" · ") || "—"}</b></div>
+        {(design.armoireSup === "Oui" || L.elecSup) && <div className="lfb-kv"><span>Armoire supplémentaire</span><b>{["neutre", "freq", "tension"].map(k => (L.elecSup || {})[k]).filter(Boolean).join(" · ") || "à renseigner"}</b></div>} {/* v643 : infos électriques de l’armoire supplémentaire (EPC) */}
         <div className="lfb-kv"><span>Design</span><b>{DESIGN_FIELDS.filter(f => f.opts.length && has(design[f.id])).map(f => f.label + " " + design[f.id]).join(" · ") || "—"}</b></div>
         <div className="lfb-cap">Ce qui change par rapport à la série{prev ? " (" + prev.pj + ")" : ""}</div>
         {[...auto, ...diffs.map(d => ({ t: d.t, s: "écrit par le CdP" }))].map((d, i) => <div key={i} className="lfb-diff"><span><b>{d.t}</b><small>{d.s}</small></span><Pill tone="warn">écart</Pill></div>)}

@@ -85,7 +85,7 @@ DEFAULT_ELEMENTS.forEach(e => { if (e.achat && !e.scope && SCOPE_OF[e.id]) e.sco
 // (roue, injecteur, bouchages), pompes et vannes rejoignent la configuration machine ; tension, fréquence et vannes proportionnelles
 // sont des éléments de la fiche de lancement de fab (EXTRA_ELEMENTS de passportConfigs.js).
 export const MACHINE_FAMILIES = [
-  ["elec", "Électrique", ["tension", "freq", "neutre"]],
+  ["elec", "Électrique", ["tension", "freq", "neutre", "tensionSup", "freqSup", "neutreSup"]], // v643 : armoire supplémentaire (EPC)
   ["turb", "Turbine et volute", ["roue", "injecteur", "bouchages", "volute", "jacket"]],
   ["pow", "Électronique de puissance", ["elecPuissance", "drive", "choke", "schaffner", "cem"]],
   ["ctl", "Contrôle-commande et capteurs", ["connecteurs", "capteursVib", "tt03", "v2v"]],
