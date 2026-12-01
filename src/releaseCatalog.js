@@ -1929,4 +1929,7 @@ export const RELEASE_CATALOG = [
   { v: "627", t: "Production ORC : l'import des étapes des gammes est accepté par la base", items: [
     ["Production ORC", "Étapes des gammes enregistrées en texte quand elles contiennent des tableaux imbriqués (refusés par Firestore)."],
   ] },
+  { v: "628", t: "Production ORC : sous-pages comme les autres pages", items: [
+    ["Production ORC", "Sous-pages dans l'en-tête (sélecteur des autres pages) et dans le menu de gauche ; plus de bouton « Menu »."],
+  ] },
 ];

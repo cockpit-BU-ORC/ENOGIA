@@ -21,6 +21,7 @@ import { PlanningTab, PlanTv } from "../prodorc/Planning"; // v580 : lot 4b (pla
 import { isPlanEditor, teamOf } from "../prodorc/planModel";
 import { VsmTab } from "../prodorc/Vsm";
 import { WithColF, FTh, FBar } from "../prodorc/colFilter"; // v594 : filtres de colonne
+import { ORC_SUBS, ORC_SUB_IDS } from "../prodorc/subs"; // v628
 import { AtelierTab } from "../prodorc/Atelier"; // v584 : lot 5c (atelier 3D en direct, écran TV) // v581 : lot 4c (cartographie de la chaîne de valeur)
 
 // ===== DÉBUT PAGE (kit Production ORC) =====
@@ -44,34 +45,18 @@ const tdP = { padding: "8px", get borderBottom() { return "1px solid " + T.line;
 const MODULES = [["Pilotage", "Classement des fournisseurs (avec la qualité fournisseur, plus tard)"],
   ["3D", "Modèle 3D de l'étape 3 du cycle ORC (fichier à fournir, s'importe dans les réglages de la page)"]];
 
-// v624 (maquette v624-prod-orc-visuel.html, piste B validée : « B · couleurs Cockpit ») : la disposition de l'app d'origine — un bandeau
-// avec « ☰ Menu ▾ » (mêmes rubriques et même ordre que son menu) et les badges à droite, à la place des onglets ; écrans de montage
-// centrés comme chez lui. Le menu se ferme par Échap, un clic à côté ou le choix d'une rubrique.
-const MENU = [["Montage", [["montages", "Accueil — checklists", "home"], ["gamme", "Sélection gamme", "settings"]]],
-  ["Pilotage", [["pilotage", "Tableau de bord", "chart"], ["planning", "Planning de production", "calendar"], ["atelier3d", "Atelier 3D en direct", "cube"], ["stock", "Stock", "inbox"], ["caisses", "Caisses atelier", "box"], ["terrain", "Requêtes et andon", "warning"], ["vsm", "Chaîne de valeur (VSM)", "flow"]]],
-  ["Atelier (planning du Cockpit)", [["atelier", "Machines à l'atelier", "factory"], ["arrivees", "Arrivées", "truck"], ["taches", "Tâches", "check"]]],
-  ["Écrans atelier", [["tv", "Planning (TV)", "screen"], ["atelier3dtv", "Atelier 3D (TV)", "screen"]]]];
-const MENU_L = Object.fromEntries(MENU.flatMap(([, L]) => L.map(([k, l]) => [k, l])));
-function OrcMenu({ cur, counts, onPick }) {
-  const [open, setOpen] = useState(false);
-  const pick = k => { setOpen(false); onPick(k); };
-  return <div style={{ position: "relative" }} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
-    <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}
-      style={{ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 10, minHeight: 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 }}>
-      <NavIcon name="menu" size={16} />Menu <NavIcon name="chevronDown" size={14} /></button>
-    {open && <button type="button" aria-label="Fermer le menu" tabIndex={-1} onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40, border: "none", background: "transparent", cursor: "default" }} />}
-    {open && <div role="menu" aria-label="Production ORC" style={{ position: "absolute", left: 0, top: "calc(100% + 6px)", zIndex: 41, width: 280, maxHeight: "70dvh", overflow: "auto", background: T.card, borderRadius: 16, boxShadow: T.shadowPop || T.shadowCard, padding: 8 }}>
-      {MENU.map(([sec, L]) => <div key={sec}><div style={{ fontSize: 12, fontWeight: 600, color: T.ink500, padding: "8px 10px 4px" }}>{sec}</div>
-        {L.map(([k, l, ic]) => <button key={k} type="button" role="menuitem" onClick={() => pick(k)} aria-current={cur === k ? "page" : undefined}
-          style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 40, padding: "0 10px", borderRadius: 10, fontFamily: T.font, fontSize: FZF.sm, color: T.ink900, fontWeight: cur === k ? 600 : 400, background: cur === k ? T.surface : "transparent" }}>
-          <span aria-hidden="true" style={{ width: 18, display: "grid", placeItems: "center", color: T.ink500 }}><NavIcon name={ic} size={16} /></span>{l}
-          {counts[k] ? <span style={{ marginLeft: "auto", fontSize: 12, fontWeight: 600, fontVariantNumeric: "tabular-nums", background: T.surface, borderRadius: 999, padding: "1px 8px" }}>{counts[k]}</span> : null}</button>)}</div>)}
-    </div>}
+// v628 : sous-pages = sélecteur du site (ui.PlanSwitch, comme SAV / MES) en haut à droite de l'en-tête, et sous-menus du menu latéral
+// (sub / onSub fournis par le site) ; dans l'aperçu du kit (sans ui.PlanSwitch), une rangée d'onglets simple. Remplace le bouton « Menu » (v624).
+function SubTabs({ value, views, onGo }) {
+  return <div role="tablist" aria-label="Sous-pages : Production ORC" style={{ display: "flex", gap: 16, borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
+    {views.map(v => <button key={v.id} type="button" role="tab" aria-selected={value === v.id} onClick={() => onGo(v.id)} style={{ border: "none", background: "transparent", padding: "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: value === v.id ? 600 : 500, color: value === v.id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (value === v.id ? T.ink900 : "transparent") }}>{v.l}{v.badge ? " · " + v.badge : ""}</button>)}
   </div>;
 }
 
-export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFix, ui, meMail }) {
-  const [tab, setTab] = useState("montages"), [gammeReq, setGammeReq] = useState(0), [atTv, setAtTv] = useState(false), [t, setT] = useState(""), [pj, setPj] = useState(""), [undo, setUndo] = useState(null);
+export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFix, ui, meMail, sub, onSub }) {
+  // v628 : sous-page tenue par le site (adresse, menu latéral) quand il la fournit
+  const [tab0, setTab0] = useState("montages"), tab = ORC_SUB_IDS.includes(sub) ? sub : tab0, setTab = v => { setTab0(v); if (onSub) onSub(v); };
+  const [t, setT] = useState(""), [pj, setPj] = useState(""), [undo, setUndo] = useState(null);
   // v576 : terrain partagé (checklist, onglet Terrain, cloche) ; ouverture d'un montage depuis une alerte ou une notification
   const terrain = useTerrain({ orc, orcApi, ui, meMail }), [openReq, setOpenReq] = useState(null);
   const openSession = (id, si) => { setTab("montages"); setOpenReq({ id, si, n: Date.now() }); };
@@ -90,7 +75,7 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
     byId: Object.fromEntries(terrain.sessionsAll.map(x => [String(x.id), x])), corr: (orc && orc.timeCorrections) || {}, andon: terrain.andonList }), [orc, ref0, terrain.sessionsAll, terrain.andonList]);
   // v577 : bac ouvert (lien d'étiquette ?stk=…) ; machines en montage proposées pour une sortie de stock
   const [bin, setBin] = useState(null);
-  useEffect(() => { const id = ui && ui.takeParam && ui.takeParam("stk"); if (id) { setTab("stock"); setBin({ id }); } }, [ui]);
+  useEffect(() => { const id = ui && ui.takeParam && ui.takeParam("stk"); if (id) { setTab("stock"); setBin({ id }); } }, [ui]); // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois, à l'ouverture
   // v582 : QR code d'une machine (?p=prodatelier&s=<id du montage>) → sa checklist s'ouvre (openSessionFromUrl de l'origine)
   useEffect(() => { const sid = ui && ui.takeParam && ui.takeParam("s"); if (sid) openSession(sid); }, [ui]); // eslint-disable-line react-hooks/exhaustive-deps
   const machinesOut = useMemo(() => Object.values((orc && orc.sessions) || {}).filter(s => s && Array.isArray(s.steps) && s.steps.some(st => (st.items || []).some(it => !it.opDone))).map(s => (s.projet && s.projet !== "–" ? s.projet : "") || (s.serie && s.serie !== "–" ? s.serie : "")).filter(Boolean), [orc]);
@@ -101,18 +86,13 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
   // montages en cours = au moins une sous-étape pas encore validée OP (comme le suivi de l'origine)
   const enCours = useMemo(() => Object.values((orc && orc.sessions) || {}).filter(s => s && Array.isArray(s.steps) && s.steps.some(st => (st.items || []).some(it => !it.opDone))), [orc]);
   const add = () => { if (!t.trim()) return; api.put("taches", "t" + Date.now().toString(36), { t: t.trim(), pj, done: false, at: new Date().toISOString(), by: me || "" }); setT(""); setPj(""); };
-  const goMenu = k => { if (k === "gamme") { setTab("montages"); setGammeReq(n => n + 1); return; } if (k === "tv") { setTv(true); return; } if (k === "atelier3dtv") { setTab("atelier3d"); setAtTv(true); return; } setAtTv(false); setTab(k); };
   const counts = { montages: enCours.length, atelier: inShop.length, arrivees: coming.length, terrain: openAndons, stock: alertStock, taches: taches.filter(x => !x.done).length };
   const narrow = tab === "montages"; // écrans de montage centrés (colonne de l'origine)
+  const views = ORC_SUBS.map(([id, l]) => ({ id, l, badge: counts[id] || 0, badgeBad: id === "terrain" })), Switch = ui && ui.PlanSwitch;
   return (<div style={{ display: "flex", flexDirection: "column", gap: 14, fontFamily: T.font, color: T.ink900 }}>
-    <PageHead title="Production ORC" sub="Montage des machines, atelier, stock et pilotage de la production" right={orc && (badge || bellFor || terrain.notifs.length > 0) ? <span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>{badge}{(bellFor || terrain.notifs.length > 0) && <NotifBell list={terrain.notifs} me={meMail} onRead={terrain.markRead} onReadAll={() => terrain.notifs.forEach(terrain.markRead)} onOpen={n => openSession(n.sessionId, n.si)} />}</span> : null} />
-    <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "8px 12px" }}>
-      <OrcMenu cur={tab} counts={counts} onPick={goMenu} />
-      <b style={{ fontSize: FZF.sm, fontWeight: 600 }}>{tab === "montages" ? "Accueil — checklists" : MENU_L[tab] || ""}</b>
-      <span style={{ flex: 1 }} />
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: T.emerald600, border: "1px solid " + T.line, borderRadius: 999, padding: "2px 10px" }}><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 7, background: T.emerald600 }} />En ligne</span>
-    </div>
-    {tab === "montages" && (orc ? <div style={{ width: "100%", maxWidth: narrow ? 1040 : undefined, margin: "0 auto" }}><MontageSection orc={orc} orcApi={orcApi} ui={ui} meMail={meMail} canFix={canFix} me={me} terrain={terrain} openReq={openReq} onActive={setActiveId} gammeReq={gammeReq} onDash={() => setTab("pilotage")} /></div>
+    <PageHead title="Production ORC" sub="Montage des machines, atelier, stock et pilotage de la production" right={<span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>{orc && badge}{orc && (bellFor || terrain.notifs.length > 0) && <NotifBell list={terrain.notifs} me={meMail} onRead={terrain.markRead} onReadAll={() => terrain.notifs.forEach(terrain.markRead)} onOpen={n => openSession(n.sessionId, n.si)} />}{Switch && <Switch label="Sous-pages : Production ORC" value={tab} onGo={setTab} tools={[]} views={views} />}</span>} />
+    {!Switch && <SubTabs value={tab} views={views} onGo={setTab} />}
+    {tab === "montages" && (orc ? <div style={{ width: "100%", maxWidth: narrow ? 1040 : undefined, margin: "0 auto" }}><MontageSection orc={orc} orcApi={orcApi} ui={ui} meMail={meMail} canFix={canFix} me={me} terrain={terrain} openReq={openReq} onActive={setActiveId} onDash={() => setTab("pilotage")} /></div>
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement des montages…</p></div>)}
     {tab === "terrain" && (orc ? <TerrainTab ref0={ref0} sessions={terrain.sessionsAll} terrain={terrain} stepsOf={terrain.stepsOf} modelNameOf={terrain.modelNameOf} canManage={terrain.canManage} canEditDates={canFix} onOpenSession={openSession} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
@@ -125,7 +105,7 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
     {tv && orc && <PlanTv ctx={tvCtx} ui={ui} onClose={() => setTv(false)} />}
     {tab === "pilotage" && (orc ? <Dashboard ref0={ref0} orc={orc} orcApi={orcApi} terrain={terrain} ui={ui} meMail={meMail} canFix={canFix} onOpenSession={openSession} onStock={() => setTab("stock")} onPlanning={() => setTab("planning")} rwLabel={rwLabel} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
-    {tab === "atelier3d" && (orc ? <AtelierTab key={atTv ? "tv" : "page"} tv0={atTv} ref0={ref0} orc={orc} orcApi={orcApi} terrain={terrain} ui={ui} onOpenSession={openSession} />
+    {tab === "atelier3d" && (orc ? <AtelierTab ref0={ref0} orc={orc} orcApi={orcApi} terrain={terrain} ui={ui} onOpenSession={openSession} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
     {tab === "vsm" && (orc ? <VsmTab ref0={ref0} orc={orc} orcApi={orcApi} ui={ui} canEdit={canPlan || !!canFix} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}

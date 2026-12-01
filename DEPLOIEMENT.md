@@ -5546,3 +5546,13 @@ Signalé : « Erreur lors de l'enregistrement (Production ORC) : Function setDoc
 - **Correction** (`prodOrcSafe.js` `encOrc` / `decOrc`, `useAppData.js` `useProdOrc`) : un document Production ORC qui contient un tableau imbriqué est enregistré sous la forme `{ _json: "…" }` et relu tel quel (lecture en direct, `get`, `list`) ; les autres documents ne changent pas. S'applique aussi à l'import de la sauvegarde. Vérifié sur la vraie référence : 109 ko, relue à l'identique.
 - Tests : `src/prodOrcSafe.test.js`.
 - Fichiers : src/prodOrcSafe.js, src/prodOrcSafe.test.js, src/useAppData.js.
+
+## V628 — Production ORC : sous-pages comme les autres pages
+
+Demandé : « je souhaite que le modèle de menu soit le même que les autres pages ; pareil sur le panel à gauche avec les sous-tâches ».
+
+- **En-tête** (`ProdOrc.js`) : le sélecteur de sous-pages des autres pages (`PlanSwitch`, fourni par le site en `ui.PlanSwitch`, comme SAV / MES) en haut à droite de `PageHead`, avec les compteurs (montages en cours, machines à l'atelier, arrivées, requêtes et andon, stock, tâches) ; le badge du montage en cours et la cloche à côté. Le bouton « Menu » de la V624 est retiré. Dans l'aperçu du kit (sans `ui.PlanSwitch`) : une rangée d'onglets simple (`SubTabs`).
+- **Menu de gauche** (`App.js`) : sous-menus de « Production ORC » (Montage, Tableau de bord, Planning, Atelier 3D, Stock, Caisses, Requêtes et andon, VSM, À l'atelier, Arrivées, Tâches), sous-page dans l'adresse (`prodSub`, `urlSubs.prodatelier`) ; liste dans le petit module `src/prodorc/subs.js` (`ORC_SUBS`, aussi dans le kit).
+- Écrans TV : depuis Planning (« Écran TV ») et Atelier 3D, comme avant la V624. Disposition de l'origine gardée dans les écrans (accueil, checklist).
+- Kit Production ORC régénéré ; l'import à blanc ne voit aucun écart.
+- Fichiers : src/components/ProdOrc.js, src/prodorc/subs.js, src/prodOrcHost.js, src/App.js.

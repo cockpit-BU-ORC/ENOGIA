@@ -59,7 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
 - tout téléchargement PowerPoint passe par `savePptx` (`src/reports/pptxFix.js`), jamais `pptx.writeFile` : un seul `<a:pPr>` par paragraphe, sinon PowerPoint propose de « réparer ». (V617)
 - la liste des points de la RAI se lit par `raiSections(gamme)` (composants doublés selon la gamme), jamais `RAI_SECTIONS` directement dans une vue. (V625)
-- Production ORC garde la disposition de l’app d’origine (menu « Menu » et ses rubriques, accueil, boutons de l’étape à leurs places, 3D à gauche) aux couleurs du Cockpit : un nouvel écran de son app s’ajoute au menu `OrcMenu` à la même place que chez lui. (V624)
+- Production ORC garde la disposition de l’app d’origine dans ses écrans (accueil, boutons de l’étape à leurs places, 3D à gauche) aux couleurs du Cockpit ; ses sous-pages suivent le modèle des autres pages (`PlanSwitch` dans l’en-tête via `ui.PlanSwitch`, sous-menus du menu de gauche) : une nouvelle sous-page s’ajoute à `ORC_SUBS` (`src/prodorc/subs.js`). (V624, V628)
 - à chaque nouvel index.html du responsable production, `reference.json` de Production ORC se régénère par `node scripts/orc-reference.js` (jamais à la main) et la sauvegarde se contrôle à blanc avant l’import. (V622)
 - un élément de la configuration machine se range dans une famille de `MACHINE_FAMILIES` (passport.js) et se renseigne dans Passeport ORC › Configurations ; sa référence par gamme se règle dans la ligne « Référence » de ce tableau. (V620)
 - une roue ou un injecteur se choisit parmi les références de Production turbines (`useTurbRefs`, `src/turbRefs.js`), jamais dans une liste écrite à la main. (V619)
@@ -149,12 +149,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V628** : Production ORC — **sous-pages comme les autres pages** : `PlanSwitch` dans l'en-tête (`ui.PlanSwitch`) et sous-menus du menu de gauche (`ORC_SUBS`, `prodSub`) ; plus de bouton « Menu ».
 - **V627** : Production ORC — document avec tableaux imbriqués (référence) enregistré en texte `{ _json }` et relu tel quel (`encOrc` / `decOrc`).
 - **V626** : Production ORC — **import des données en trois étapes guidées** dans les réglages de la page (fichier attendu, où le trouver, état dans le Cockpit).
 - **V625** : RAI — **S/N doublés selon la gamme** (`raiSections(gamme)` : 180 LT turbines ; 180 MT turbines, pompe cycle, drives) et **lecture du S/N à la caméra** (lecteur de Production ORC, OCR local).
 - **V624** : Production ORC — **disposition de la Checklist Montage** aux couleurs du Cockpit (piste B) : menu « Menu » (`OrcMenu`), accueil et sélection de gamme de l'origine, boutons de l'étape à leurs places (`TerrainBars slots`), 3D à gauche ouverte par défaut.
 - **V623** : Passeport ORC — **page « Configuration machine » par familles dans le livret** de chaque PJ (`PassportBook`, `machineColumns`, `setCfg`).
-- **V622** : Passeport — **« Autre valeur » sur fréquence et tension** (`PassportBook`, `free`) ; Production ORC : `scripts/orc-reference.js` régénère reference.json depuis l'index.html du responsable production.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
