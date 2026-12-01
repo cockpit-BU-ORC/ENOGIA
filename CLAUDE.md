@@ -157,12 +157,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V638** : Passeport ORC — Configurations : **« Appliquer aussi à »** les autres machines du même projet (`sibsOf`, `saveMany`, un seul « Annuler »).
 - **V637** : **Onboarding RH** (page `OnboardingRh.js` + kit `kit:onboarding` / `import:onboarding`, données `planning/onboarding` lues par le propriétaire et la liste `access` seulement) ; Configurations : en-têtes et colonne Machine figés (`useFitHeight`).
 - **V636** : Passeport ORC — Configurations **par paquets** (`ConfRow` mémorisée, 30 lignes puis 40 par image) ; **copie bêta sans photos** (`stripMedia`, `ORC_NO_COPY`, `testbook_img_*`).
 - **V635** : Passeport ORC — **Configurations ne se fige plus** (liste filtrée et corps du tableau mémorisés, `confData` / `rowsEl` ; repli en un seul rendu).
 - **V634** : Passeport ORC — Configurations : **tous les projets** (`confAllRows` : planning + parc SAV + PJ du passeport), en-têtes à 60° dans leur colonne ; import du tableau : nom et gamme gardés ; passeport : électrique et logiciel sans « Installé ».
 - **V633** : Passeport ORC — Configurations **en couleur par famille** (`FAMILY_COLOR`, case conforme teintée, cases 80 × 22, tous les PJ, tri PJ / nom) ; passeport : **tuiles Réf. / Installé** (`ConfigTile`).
-- **V632** : Passeport ORC — **toutes les cases réglables** (électrique, roue, injecteur, bouchages, pompes et vannes, composants : une seule règle `machineState` / `fabOf`) ; Configurations : tous les projets, **en-têtes en diagonale**, icône par famille (`FAMILY_ICON`) ; passeport : **deux lignes** Nécessaire / Installé.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

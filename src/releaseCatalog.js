@@ -1961,4 +1961,7 @@ export const RELEASE_CATALOG = [
     ["Onboarding RH", "Page Onboarding RH (arrivées, parcours, réglages) et kit pour le Claude du responsable RH."],
     ["Passeport ORC", "Configurations : en-têtes et colonne Machine figés au défilement."],
   ] },
+  { v: "638", t: "Passeport ORC : configuration appliquée à plusieurs machines du même projet", items: [
+    ["Passeport ORC", "« Appliquer aussi à » : un choix de configuration sur plusieurs machines du même projet, un seul « Annuler »."],
+  ] },
 ];

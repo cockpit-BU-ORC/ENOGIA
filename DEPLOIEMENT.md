@@ -5651,3 +5651,12 @@ Demandé : « quand je défile vers le bas je dois garder la colonne nom figée 
 - Pas dans Accès par page (`ACCESS_PAGES`) : accès par liste nominative, comme Production ORC (données RH).
 - Tests : `src/onboarding.test.js`.
 - Fichiers : src/components/OnboardingRh.js, src/components/OnboardingAccess.js, src/onboardingDemo.js, src/onboarding.test.js, src/useAppData.js, src/appDocs.js, src/App.js, src/urlState.js, src/pageBackdrop.js, src/demo/demoPages.js, firestore.rules, scripts/onboarding-kit.js, scripts/onboarding-import.js, scripts/onboarding-consignes.md, scripts/onboarding-marche-a-suivre.md, package.json, .gitignore, src/components/PassportConfigs.js.
+
+## V638 — Passeport ORC : configuration sur plusieurs machines du même projet
+
+Demandé : « pouvoir matcher la configuration machine sur plusieurs machines du même projet (case à cocher), par exemple sur PJ461 ».
+
+- **Bulle d’une case** (`PassportConfigs.js`, `MachinePop`) : bloc « Appliquer aussi à » avec une case par autre machine du projet (même n° sans le suffixe -1, -2…, `sibsOf`), sa valeur nécessaire actuelle, « Tout cocher ». Le choix du nécessaire, « Pas le bon composant » (valeur installée) et « Modification faite » (chaque machine reçoit SA valeur nécessaire) s’appliquent aux machines cochées.
+- Enregistrement : `saveMany`, un message « PJ461-1 et 2 autres · … » et un seul « Annuler » qui remet chaque machine.
+- Bulle : `boxSizing: border-box` (elle débordait de 28 px à droite de l’écran).
+- Fichiers : src/components/PassportConfigs.js.

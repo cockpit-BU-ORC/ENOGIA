@@ -76,11 +76,16 @@ function usePopClose(box, onClose) {
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }, d = e => { if (box.current && !box.current.contains(e.target)) onClose(); };
     window.addEventListener("keydown", k); document.addEventListener("pointerdown", d); return () => { window.removeEventListener("keydown", k); document.removeEventListener("pointerdown", d); }; }, [box, onClose]);
 }
-const popBox = (W, pos) => ({ position: "fixed", ...pos, width: W, zIndex: 80, background: T.card, color: T.ink900, fontFamily: T.font, borderRadius: 16, boxShadow: T.shadowPop || T.shadowCard, padding: 14, display: "flex", flexDirection: "column", gap: 12 });
+const popBox = (W, pos) => ({ position: "fixed", ...pos, width: W, boxSizing: "border-box", zIndex: 80, background: T.card, color: T.ink900, fontFamily: T.font, borderRadius: 16, boxShadow: T.shadowPop || T.shadowCard, padding: 14, display: "flex", flexDirection: "column", gap: 12 });
 // bulle d'une case de machine : nécessaire (configuration voulue) et composant installé (bon par défaut, « Pas le bon composant » sinon) ;
 // en lecture seule, la bulle montre les deux valeurs en entier
-function MachinePop({ at, x, c, st, seen, prodDoc, ro, onNeed, onAct, onOpen, onClose }) {
+// v638 (demandé : « pouvoir matcher la configuration machine sur plusieurs machines du même projet (case à cocher), par exemple PJ461 ») :
+// sibs = les autres machines du projet ; les cases cochées reçoivent le même choix (nécessaire, composant installé, modification faite)
+function MachinePop({ at, x, c, st, seen, prodDoc, ro, sibs, onNeed: onNeed0, onAct: onAct0, onOpen, onClose }) {
   const [mode, setMode] = useState(st.state === "diff" ? "act" : ""), [t, setT] = useState(""), [tn, setTn] = useState(""), box = useRef(null);
+  const [also, setAlso] = useState(() => new Set()), S = sibs || [];
+  const onNeed = v => onNeed0(v, [...also]), onAct = v => onAct0(v, [...also]);
+  const flip = pj => setAlso(o => { const n = new Set(o); if (n.has(pj)) n.delete(pj); else n.add(pj); return n; });
   usePopClose(box, onClose);
   const keep = c.el === "roue" ? { roue: st.need } : c.el === "injecteur" ? { injecteur: st.need } : null;
   const tr = useTurbRefs(x.r.pj, x.r.gamme, keep, prodDoc); // v619 : roues et injecteurs = références de Production turbines
@@ -88,11 +93,18 @@ function MachinePop({ at, x, c, st, seen, prodDoc, ro, onNeed, onAct, onOpen, on
   const tl = tr && (c.el === "roue" ? tr.roue : c.el === "injecteur" ? tr.injecteur : null);
   const base = tl && tl.length ? tl : c.el === "roue" || c.el === "injecteur" ? seen || [] : [...(c.opts || []), ...(seen || [])];
   const opts = sortOpts([...new Set([...base, ...(st.need ? [st.need] : []), ...(st.actSet ? [st.act] : [])].filter(has))]);
-  const W = 340, pos = popPos(at, W, ro ? 230 : 380);
+  const W = 340, pos = popPos(at, W, (ro ? 230 : 380) + (!ro && S.length ? 40 + 26 * Math.ceil(S.length / 3) : 0));
   const chip = on => ({ ...btn(on ? "pri" : "sec", "sm"), minHeight: 30 });
   const lab = { fontSize: FZ.xs, fontWeight: 600, color: T.ink500 }, big = col => ({ fontSize: FZ.md || 16, fontWeight: 600, color: col || T.ink900, wordBreak: "break-word" });
   return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label={x.r.pj + " · " + c.l} className="enogia-fade-in" style={popBox(W, pos)}>
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={x.r.pj} etat={x.r.etat} /><b style={{ fontSize: FZ.sm, fontWeight: 600 }}>{c.l}</b></div>
+    {!ro && S.length > 0 && <div role="group" aria-label="Appliquer aussi aux autres machines du projet" style={{ display: "flex", flexDirection: "column", gap: 4, background: T.surface, borderRadius: 10, padding: "8px 10px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ fontSize: FZ.xs, fontWeight: 600, color: T.ink700, flex: 1 }}>Appliquer aussi à</span>
+        <button type="button" onClick={() => setAlso(also.size === S.length ? new Set() : new Set(S.map(y => y.pj)))} style={{ border: "none", background: "transparent", color: T.accentInk, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0, position: "relative" }}>{also.size === S.length ? "Tout décocher" : "Tout cocher"}</button></div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 12px" }}>{S.map(y => <label key={y.pj} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 26, fontSize: FZ.xs, cursor: "pointer" }}>
+        <input type="checkbox" checked={also.has(y.pj)} onChange={() => flip(y.pj)} style={{ width: 16, height: 16, margin: 0 }} />
+        <span style={{ fontFamily: T.fontMono, fontWeight: 600, color: T.ink900 }}>{y.pj}</span><span style={{ color: y.state === "diff" ? T.amber600 : T.ink500 }}>{y.need || "à définir"}</span></label>)}</div>
+    </div>}
     <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -6 }}>{c.turb ? "Pas de référence turbine par gamme" : st.ref ? "Référence " + x.gk + " : " + st.ref : "Pas de référence pour la gamme " + (x.gk || "")}</div>
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={lab}>Nécessaire</span>
       <span style={big()}>{st.need || "à définir"}</span>
@@ -158,9 +170,23 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const openPop = (e, p) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); setPop({ ...p, at: { left: b.left, top: b.top, bottom: b.bottom } }); };
   const save = async (pj, P, P0, msg) => { if (P === P0) return; const ok = await api.savePass(pj, P); if (ok === false) return; notify(msg, "ok", { label: "Annuler", onClick: () => api.savePass(pj, P0) }); };
   // nécessaire (configuration voulue) ; le composant installé signalé reste tel quel
-  const pickNeed = async (x, c, v) => { setPop(null); const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; await save(pj, setCfg(doc, pj, x.r.gamme, c.el, v, authorName), P0, pj + " · " + c.l + " nécessaire : " + (v || "référence de la gamme")); };
+  // v638 : plusieurs machines du même projet d'un coup (cases « Appliquer aussi à ») — un seul message, un seul « Annuler »
+  const saveMany = async (L, msg) => { const W = L.filter(([, P, P0]) => P !== P0); if (!W.length) return; let ok = true;
+    for (const [pj, P] of W) { if ((await api.savePass(pj, P)) === false) ok = false; }
+    if (ok) notify(msg, "ok", { label: "Annuler", onClick: async () => { for (const [pj, , P0] of W) await api.savePass(pj, P0); } }); };
+  const rowsOf = (x, others) => [x, ...all.filter(y => y !== x && (others || []).includes(y.r.pj))];
+  const who = L => L.length > 1 ? L[0].r.pj + " et " + (L.length - 1) + " autre" + (L.length > 2 ? "s" : "") : L[0].r.pj;
+  const pickNeed = async (x, c, v, others) => { setPop(null); const L = rowsOf(x, others);
+    if (L.length === 1) { const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; await save(pj, setCfg(doc, pj, x.r.gamme, c.el, v, authorName), P0, pj + " · " + c.l + " nécessaire : " + (v || "référence de la gamme")); return; }
+    await saveMany(L.map(y => { const pj = y.r.pj; return [pj, setCfg(doc, pj, y.r.gamme, c.el, v, authorName), ((doc.pass || {})[pj]) || {}]; }), who(L) + " · " + c.l + " nécessaire : " + (v || "référence de la gamme")); };
   // composant installé : « pas le bon » (autre valeur) ou « modification faite » (valeur nécessaire)
-  const pickAct = async (x, c, v, need) => { setPop(null); const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; await save(pj, setReal(doc, pj, c.el, v, "fab", "Configurations", authorName), P0, pj + " · " + c.l + (v === need ? " : modification faite" : " : " + v + " installé (à modifier)")); };
+  // « Modification faite » sur plusieurs machines : chacune reçoit SA valeur nécessaire
+  const pickAct = async (x, c, v, need, others) => { setPop(null); const L = rowsOf(x, others), fix = v === need;
+    if (L.length === 1) { const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; await save(pj, setReal(doc, pj, c.el, v, "fab", "Configurations", authorName), P0, pj + " · " + c.l + (fix ? " : modification faite" : " : " + v + " installé (à modifier)")); return; }
+    await saveMany(L.map(y => { const pj = y.r.pj, nv = fix ? ((y.cells[c.k] || {}).st || {}).need || v : v; return [pj, setReal(doc, pj, c.el, nv, "fab", "Configurations", authorName), ((doc.pass || {})[pj]) || {}]; }),
+      who(L) + " · " + c.l + (fix ? " : modification faite" : " : " + v + " installé (à modifier)")); };
+  const baseOf = pj => String(pj).replace(/-\d+$/, "").toUpperCase();
+  const sibsOf = (x, c) => all.filter(y => y !== x && baseOf(y.r.pj) === baseOf(x.r.pj)).map(y => { const s2 = (y.cells[c.k] || {}).st || {}; return { pj: y.r.pj, need: s2.need, state: s2.state }; });
   // référence de la gamme : dans les références (standards) ou, pour un composant de la fiche, dans ses références par gamme
   const pickRef = async (c, v) => { setPop(null);
     const done = ok => { if (ok !== false) notify("Référence " + gk + " · " + c.l + (has(v) ? " : " + v : " retirée"), "ok", { label: "Annuler", onClick: undo }); };
@@ -235,7 +261,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       <span>Clic sur une famille : la replier ou la déplier · clic sur une case : {edit ? "nécessaire et composant installé" : "le détail (lecture seule)"}{gk ? " · ligne « Référence " + gk + " » : référence de la gamme" : " · choisissez une gamme pour régler sa référence"}</span></div>
     {pop && (pop.ref ? <CellPop at={pop.at} title={pop.c.l} sub={"Référence de la gamme " + gk} value={refVal(pop.c)} opts={pop.c.opts} onPick={v => pickRef(pop.c, v)} onClose={closePop} />
       : pop.c.info ? <InfoPop at={pop.at} x={pop.x} c={pop.c} v={pop.x.cells[pop.c.k].v} onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null} onClose={closePop} />
-      : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} prodDoc={prodDoc} ro={!edit} onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}
-        onNeed={v => pickNeed(pop.x, pop.c, v)} onAct={v => pickAct(pop.x, pop.c, v, pop.x.cells[pop.c.k].st.need)} onClose={closePop} />)}
+      : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} sibs={sibsOf(pop.x, pop.c)} prodDoc={prodDoc} ro={!edit} onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}
+        onNeed={(v, o) => pickNeed(pop.x, pop.c, v, o)} onAct={(v, o) => pickAct(pop.x, pop.c, v, pop.x.cells[pop.c.k].st.need, o)} onClose={closePop} />)}
   </div>;
 }
