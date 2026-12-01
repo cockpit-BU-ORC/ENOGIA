@@ -57,3 +57,19 @@ test("v633 : installé = nécessaire par défaut ; « pas le bon composant » cr
   expect(st(fixed).state).toBe("ok");
   expect(st({ standards: {}, pass: {} }).state).toBe("undef");
 });
+
+test("v641 : les infos du reste du passeport (Turbines, SAV, Achats) remplissent la configuration", () => {
+  const { machineState, liveOfPj, YES_NO, machineColumns } = require("./passportConfigs");
+  const x = { doc: { pass: {} }, pj: "PJ1" };
+  // rien d'autre : le nécessaire vient de la page qui sait (turbines), installé = même valeur
+  expect(machineState(x, "roue", {}, { fab: "", ref: "", live: { act: { v: "W0400", src: "Turbines" } } })).toMatchObject({ need: "W0400", needSrc: "live", act: "W0400", state: "ok", actSrc: "Turbines" });
+  // la fiche de lancement de fab dit autre chose que la turbine montée : à modifier
+  expect(machineState(x, "roue", {}, { fab: "W0350", ref: "", live: { act: { v: "W0400", src: "Turbines" } } })).toMatchObject({ need: "W0350", act: "W0400", state: "diff" });
+  // un article commandé ne sert qu'à remplir un nécessaire vide
+  expect(machineState(x, "pompeCycle", {}, { fab: "CNP 32", ref: "", live: { fill: { v: "E1234", src: "Achats" } } })).toMatchObject({ need: "CNP 32", state: "ok" });
+  expect(machineState(x, "pompeCycle", {}, { fab: "", ref: "", live: { fill: { v: "E1234", src: "Achats" } } })).toMatchObject({ need: "E1234", needSrc: "live", actSet: false });
+  const lv = liveOfPj({ turb: { slots: [{ allouee: true, num: "T1", roue: "W0400", inj: "I0350 · 2 bouchages" }] }, sav: { pompeCycle: { v: "CNP 40", sav: true, src: "SAV · I1" } }, scopes: {}, doc: {} });
+  expect(lv.roue.act.v).toBe("W0400"); expect(lv.injecteur.act.v).toBe("I0350"); expect(lv.bouchages.act.v).toBe("2"); expect(lv.pompeCycle.act.v).toBe("CNP 40");
+  expect(YES_NO.has("mitrEau")).toBe(true);
+  expect(machineColumns({}).find(c => c.el === "mitrEau").opts).toEqual(["Oui", "Non"]);
+});

@@ -19,7 +19,7 @@ import { useProdModel } from "../prodModel";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
 import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setCfg, setReal } from "../passport";
-import { machineColumns } from "../passportConfigs";
+import { machineColumns, liveOfPj } from "../passportConfigs";
 import { raiVerdict, raiSections, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
 import { RaiView } from "./RaiView";
@@ -51,7 +51,7 @@ function Row({ k, v, src, srcK, bad, warn, onEdit, onGo }) {
 function Group({ children }) { return <div className="pb-group">{children}</div>; }
 // v633 (maquette v632, P1) : fiche de contrôle de la configuration machine — barre conforme / à modifier / à définir, filtre, et pour
 // chaque élément « Installé → Nécessaire » avec sa source ; actions : « Pas le bon composant » (petit bouton), « Modification faite », « Changer »
-const CK_SRC = { cfg: "configuration voulue", fab: "fiche de lancement de fab", ref: "référence de la gamme" };
+const CK_SRC = { cfg: "configuration voulue", fab: "fiche de lancement de fab", ref: "référence de la gamme", live: "repris d'une autre page" };
 // v633 (maquette v633, piste P2 validée : « on ne peut rien réduire, gagner de la place avec des tuiles ; marquer le composant installé et
 // le composant de réf qui doit être installé ») : une tuile par élément, deux lignes cliquables — « Réf. » (le composant qui doit être
 // installé) et « Installé » (ce qui est monté) ; coche quand c'est conforme, « Modification faite » sur une tuile à modifier.
@@ -157,10 +157,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const popLinks = list => <div className="pb-links" role="group" aria-label="Pages liées">{list.map(v => <button key={v} type="button" className="pb-link" onClick={pop(v)}>{POP_L[v]}<span aria-hidden="true">↗</span></button>)}</div>;
   const ro = useCallback(() => notify("Lecture seule : le passeport se remplit par le chef de projet du PJ ou un admin", "info"), []);
   // v623 : configuration machine par familles (valeurs : réel, sinon voulu, sinon fiche de lancement de fab, sinon référence de la gamme)
-  const mVals = machineColumns(doc).map(c => ({ c, x: c.get(launchOf(doc, pj) || {}, { gk: gammeKey(doc, r.gamme), std: stdOf(doc, r.gamme), doc, pj }) }));
   // v633 (maquette v632, piste P1 validée) : composant installé = nécessaire par défaut (bon du premier coup) ; « Pas le bon composant »
   // signale autre chose (écart à modifier), « Modification faite » le résout ; « Changer » règle le nécessaire (configuration voulue)
-  const cfgOk = mVals.filter(m => m.x.st && m.x.st.state === "ok").length, cfgOff = mVals.filter(m => m.x.st && m.x.st.state === "diff").length, cfgUndef = mVals.length - cfgOk - cfgOff;
   const saveP = async (P, P0, msg) => { if (P === P0) return; const ok = await api.savePass(pj, P); if (ok === false) { notify("La modification n'a pas été enregistrée", "error"); return; } notify(msg, "ok", { label: "Annuler", onClick: () => api.savePass(pj, P0) }); };
   const cfgAct = async (m, v) => { if (!canL) { ro(); return; } const P0 = ((doc.pass || {})[pj]) || {}; await saveP(setReal(doc, pj, m.c.el, v, "fab", "Passeport", authorName), P0, m.c.l + (v === m.x.st.need ? " : modification faite" : " : " + v + " installé, à modifier")); };
   const optsOf = m => (m.c.el === "roue" && tr && tr.roue.length ? tr.roue : m.c.el === "injecteur" && tr && tr.injecteur.length ? tr.injecteur : m.c.opts || []); // v632 : roues et injecteurs de Production turbines (tr plus bas)
@@ -182,6 +180,10 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const achats = useMemo(() => safe(() => achatsOf(achatsDoc, pj), null, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
   const ready = useMemo(() => safe(() => piecesArrived(achatsDoc, pj), null, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
   const comps = activeComponents(doc);
+  // v641 : configuration machine = aussi ce que le reste du passeport sait (Turbines, SAV, Achats), comme le tableau du parc
+  const liveCfg = useMemo(() => safe(() => liveOfPj({ turb, sav, scopes, doc }), {}, "configuration"), [turb, sav, scopes, doc]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mVals = machineColumns(doc).map(c => ({ c, x: c.get(launchOf(doc, pj) || {}, { gk: gammeKey(doc, r.gamme), std: stdOf(doc, r.gamme), doc, pj, live: liveCfg }) }));
+  const cfgOk = mVals.filter(m => m.x.st && m.x.st.state === "ok").length, cfgOff = mVals.filter(m => m.x.st && m.x.st.state === "diff").length, cfgUndef = mVals.length - cfgOk - cfgOff;
   const P0 = ((doc.pass || {})[pj]) || {}, liveReal = { ...safe(() => turbLive(turb), {}, "turbines"), ...tests, ...sav };
   const rows = liveRows(passportRows(doc, pj, r.gamme), { real: liveReal, scopes });
   // RAI pré-rempli : Achats (référence · PO), fiche de lancement de fab du CdP, puis Turbines / tests / SAV, puis ce qui a été saisi à la main

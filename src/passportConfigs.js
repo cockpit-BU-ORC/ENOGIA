@@ -2,7 +2,7 @@
 // fiches de lancement de fab (rien à ressaisir). Une ligne par PJ, colonnes groupées par famille ; une valeur différente de la référence
 // de la gamme est un écart (off). Répartition par élément pour la vue filtrée.
 import { ELEC_LABEL, NR, activeComponents, componentsOf, elecListsOf, launchOf, plugCount, refOf, offRef, launchState, HOLES } from "./launchFab";
-import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF } from "./passport";
+import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF, turbLive } from "./passport";
 
 const has = v => v != null && String(v).trim() !== "";
 // colonnes : { k, l, fam, fid, el, opts, refKind, get(L, ctx) → { v, ref, st } }
@@ -26,14 +26,16 @@ export function fabOf(L, id, cid) {
   const v = (X.comps || {})[cid || id]; return v === NR ? "Non requis" : v || "";
 }
 const uniq = L => [...new Set(L.filter(has).map(String))];
+export const YES_NO = new Set(["mitrFluide", "mitrEau"]);
 function machineCol(fid, fam, id, el, comp, doc) {
   const lists = elecListsOf(doc), cid = comp ? comp.id : COMP_OF[id] || id;
   const base = id === "tension" || id === "freq" || id === "neutre" ? lists[id] || [] : id === "bouchages" ? Array.from({ length: HOLES + 1 }, (_, i) => String(i)) : el.opts || [];
-  const opts = uniq([...base, ...((comp && comp.opts) || []), ...(comp && comp.kind === "option" ? ["Non requis"] : [])]);
+  // v641 (demandé : « les mitraillettes eau ou fluide, la réponse est oui ou non pour l'instant ») : choix Oui / Non seulement
+  const yesno = YES_NO.has(id), opts = yesno ? ["Oui", "Non"] : uniq([...base, ...((comp && comp.opts) || []), ...(comp && comp.kind === "option" ? ["Non requis"] : [])]);
   // référence : aucune pour la turbine (V415), dans les composants de la fiche pour un composant seul, sinon dans les références de la gamme
   const refKind = TURB_STD_OFF.has(id) ? "" : comp || id === "vprop" ? "comp" : "std";
-  return { k: comp ? "c_" + comp.id : "m_" + id, l: SHORT[id] || el.label, fam, fid, el: id, opts, turb: TURB_STD_OFF.has(id), refKind, comp: cid,
-    get: (L, x) => { const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: fabOf(L, id, cid), ref: (x.std || {})[id] || refOf(c, x.gk) }); return { v: st.act, ref: st.need, st }; } };
+  return { k: comp ? "c_" + comp.id : "m_" + id, l: SHORT[id] || el.label, fam, fid, el: id, opts, yesno, turb: TURB_STD_OFF.has(id), refKind, comp: cid,
+    get: (L, x) => { const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: fabOf(L, id, cid), ref: (x.std || {})[id] || refOf(c, x.gk), live: (x.live || {})[id] || (x.live || {})[cid] }); return { v: st.act, ref: st.need, st }; } };
 }
 export function machineColumns(doc) {
   const els = Object.fromEntries([...Object.values(EXTRA_ELEMENTS), ...DEFAULT_ELEMENTS, ...elementsOf(doc)].map(e => [e.id, e]));
@@ -50,13 +52,28 @@ export function machineColumns(doc) {
 //   état : ok (conforme), diff (installé ≠ nécessaire : à modifier), undef (rien de défini) ; own = choix propre (nécessaire ≠ référence).
 // o.fab / o.ref : valeur de la fiche de lancement de fab et référence, si elles ne se lisent pas dans comps / standards
 const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+// v641 (demandé : « si j'ai l'info dans le reste du passeport comme les roues, injecteurs, tension, pompe cycle… elle doit être aussi dans
+// la configuration machine et dans le tableau ») : o.live = { act, fill } venus des autres pages —
+//   act  = ce qui est réellement monté (Turbines : roue, injecteur, bouchages ; SAV : pièce changée) → installé, s'il n'y a pas de relevé à la main ;
+//   fill = ce qui est commandé (Achats : référence de l'article du scope) → sert seulement quand rien d'autre ne dit le nécessaire.
+//   Sans configuration voulue, fiche de lancement de fab ni référence, le nécessaire est pris de act, sinon de fill (needSrc « live »).
 export function machineState(x, id, L, o) {
   const P = ((x && x.doc && x.doc.pass) || {})[x && x.pj] || {}, real = (P.real || {})[id] || null, own = (P.cfg || {})[id];
   const c0 = o && "fab" in o ? o.fab : ((L && L.comps) || {})[id], comp = c0 !== NR ? c0 : "", ref = (o && "ref" in o ? o.ref : x && x.std && x.std[id]) || "";
-  const need = has(own) ? String(own) : has(comp) ? String(comp) : ref, needSrc = has(own) ? "cfg" : has(comp) ? "fab" : ref ? "ref" : "";
-  const actSet = !!(real && has(real.v)), act = actSet ? String(real.v) : need;
+  const lv = (o && o.live) || {}, la = lv.act && has(lv.act.v) ? lv.act : null, lf = lv.fill && has(lv.fill.v) ? lv.fill : null, lx = la || lf;
+  const need = has(own) ? String(own) : has(comp) ? String(comp) : ref ? ref : lx ? String(lx.v) : "", needSrc = has(own) ? "cfg" : has(comp) ? "fab" : ref ? "ref" : lx ? "live" : "";
+  const manual = !!(real && has(real.v)), actSet = manual || !!la, act = manual ? String(real.v) : la ? String(la.v) : need;
   const state = !has(need) && !actSet ? "undef" : actSet && has(need) && !same(act, need) ? "diff" : "ok";
-  return { need, needSrc, ref, act, actSet, actSrc: (real && real.src) || "", actAt: (real && real.at) || "", actBy: (real && real.by) || "", state, own: has(need) && has(ref) && !same(need, ref) };
+  return { need, needSrc, needLive: needSrc === "live" ? lx.src || "" : "", ref, act, actSet, actSrc: manual ? real.src || "" : la ? la.src || "" : "", actAt: manual ? real.at || "" : "", actBy: manual ? real.by || "" : "", state, own: has(need) && has(ref) && !same(need, ref) };
+}
+// valeurs venues des autres pages pour une machine : { [élément]: { act, fill } } (turb = turbineOf / turbinesByPj, sav = savLive, scopes = achatScopes)
+export function liveOfPj({ turb, sav, scopes, doc }) {
+  const out = {}, put = (el, k, v, src) => { if (el && has(v)) { (out[el] = out[el] || {})[k] = { v: String(v), src }; } };
+  const t = turbLive(turb); ["roue", "injecteur", "bouchages"].forEach(k => { if (t[k]) put(k, "act", t[k].v, "Turbines"); });
+  Object.entries(sav || {}).forEach(([k, x]) => { if (x && x.sav && has(x.v)) put(k, "act", x.v, x.src || "SAV"); });
+  const S = scopes || {};
+  elementsOf(doc).forEach(e => { if (!e.achat || !e.scope) return; const a = S[String(e.scope).toUpperCase()]; if (a && (a.refs || []).length) put(e.id, "fill", a.refs[0], "Achats" + ((a.pos || []).length ? " · " + a.pos[0] : "")); });
+  return out;
 }
 export const MACHINE_STATE_LABEL = { ok: "Conforme", diff: "À modifier", undef: "À définir" };
 export function configColumns(doc) {
@@ -65,9 +82,9 @@ export function configColumns(doc) {
     { k: "fab", l: "Fiche fab", fam: "Logiciel et fiche", fid: "soft", info: true, get: L => { const s = launchState(L); return { v: s.launched ? "lancée" : s.signed ? s.signed + " / " + s.total + " signatures" : "" }; } },
   ];
 }
-export function configRows(rows, doc, cols = configColumns(doc)) {
+export function configRows(rows, doc, cols = configColumns(doc), liveOf) { // v641 : liveOf(pj) = valeurs venues des autres pages (liveOfPj)
   return (rows || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE").map(r => {
-    const L = launchOf(doc, r.pj), gk = gammeKey(doc, r.gamme), ctx = { gk, std: stdOf(doc, r.gamme), doc, pj: r.pj };
+    const L = launchOf(doc, r.pj), gk = gammeKey(doc, r.gamme), ctx = { gk, std: stdOf(doc, r.gamme), doc, pj: r.pj, live: liveOf ? liveOf(r.pj) : null };
     const cells = Object.fromEntries(cols.map(c => { const x = c.get(L, ctx); return [c.k, { v: x.v, ref: x.ref || "", isRef: !!x.isRef, st: x.st || null, off: x.st ? x.st.state === "diff" : !x.isRef && offRef(x.v, x.ref) }]; }));
     return { r, gk, cells, offs: Object.values(cells).filter(c => c.off).length, filled: Object.values(cells).filter(c => (c.st ? c.st.needSrc === "cfg" || c.st.needSrc === "fab" || c.st.actSet : !c.isRef && has(c.v))).length };
   });

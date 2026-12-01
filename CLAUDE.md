@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (551 tests / 108 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (552 tests / 108 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -65,6 +65,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - la copie production → bêta ne reprend aucune photo (`betaCopy.js` : `SKIP`, `stripMedia`, `ORC_NO_COPY`) ; un nouveau document ou une nouvelle collection de photos s’y ajoute. (V636)
 - Onboarding RH (données personnelles) : lue et modifiée par le propriétaire et la liste `access` seulement (règle Firestore) ; la page du kit n’écrit jamais `access` ; un retour du responsable RH passe par `npm run import:onboarding` ; données d’exemple fictives seulement (`src/onboardingDemo.js`), aucun nom de collègue dans le dépôt. (V637)
 - une page lente se mesure avec le relevé des temps (`src/perfProbe.js` : `probeStart`, `probe`, `probeTime`, panneau du propriétaire, rien n’est envoyé) avant de la modifier ; Configurations montre une famille à la fois, l’export Excel toutes ; une zone qui défile avec des cellules figées porte `isolation: isolate`. (V640)
+- la configuration machine (tableau du parc et fiche du passeport) reprend ce que les autres pages savent par `liveOfPj` (Turbines, SAV = monté ; Achats = commandé, seulement pour un nécessaire vide) ; les machines d’un même projet = même n° avant le premier tiret (`siblingsOf`). (V641)
 - configuration machine : le composant installé vaut le nécessaire tant que personne ne signale autre chose (`machineState`) ; un écart = « Pas le bon composant » (valeur réelle), résolu par « Modification faite ». (V631)
 - une caisse atelier se rattache à un PJ de l’ordo (prête à J-14 de l’arrivée du skid) ; les données d’Achats / Appro arrivent à la page du kit gelées par le site (`approsByPj`), jamais lues par la page elle-même. (V630)
 - la liste des points de la RAI se lit par `raiSections(gamme)` (composants doublés selon la gamme), jamais `RAI_SECTIONS` directement dans une vue. (V625)
@@ -158,12 +159,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V641** : Passeport ORC — **Configurations du Parc Machines** : infos Turbines / SAV / Achats dans la configuration (`liveOfPj`, `turbinesByPj`), multi-ORC par n° avant le tiret, mitraillettes Oui / Non (`YES_NO`).
 - **V640** : Passeport ORC — Configurations **famille par famille** (`famSel`, export complet) ; **relevé des temps** (`perfProbe.js`, propriétaire) ; colonne figée sous le menu (`isolation`).
 - **V639** : Passeport ORC — Configurations : **lignes visibles seulement** et **recalcul machine par machine** (`rowCache`, `colSig`).
 - **V638** : Passeport ORC — Configurations : **« Appliquer aussi à »** les autres machines du même projet (`sibsOf`, `saveMany`, un seul « Annuler »).
 - **V637** : **Onboarding RH** (page `OnboardingRh.js` + kit `kit:onboarding` / `import:onboarding`, données `planning/onboarding` lues par le propriétaire et la liste `access` seulement) ; Configurations : en-têtes et colonne Machine figés (`useFitHeight`).
 - **V636** : Passeport ORC — Configurations **par paquets** (`ConfRow` mémorisée, 30 lignes puis 40 par image) ; **copie bêta sans photos** (`stripMedia`, `ORC_NO_COPY`, `testbook_img_*`).
-- **V635** : Passeport ORC — **Configurations ne se fige plus** (liste filtrée et corps du tableau mémorisés, `confData` / `rowsEl` ; repli en un seul rendu).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

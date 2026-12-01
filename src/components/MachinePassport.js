@@ -49,7 +49,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   // v634 (demandé : « tous les projets, même ceux du parc SAV, du début à la fin ») : Configurations = planning + parc SAV (avant l'ordo)
   // + machines connues seulement du passeport (reprises du tableau de configuration)
   // v640 : relevé des temps de Configurations (remis à zéro à chaque ouverture de la sous-page ; affiché pour le propriétaire)
-  const lastSub = useRef(""); if (sub === "conf" && lastSub.current !== "conf") probeStart("Passeport ORC › Configurations"); lastSub.current = sub;
+  const lastSub = useRef(""); if (sub === "conf" && lastSub.current !== "conf") probeStart("Passeport ORC › Configurations du Parc Machines"); lastSub.current = sub;
   const kb = d => { if (!isOwner() || !d) return ""; try { return Math.round(JSON.stringify(d).length / 1024) + " ko"; } catch (e) { return ""; } };
   useEffect(() => { if (sub === "conf" && machinesDoc) probe("Données reçues : passeport (machines)", null, kb(machinesDoc)); }, [machinesDoc, sub]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (sub === "conf" && savDoc) probe("Données reçues : SAV (parc)", null, kb(savDoc)); }, [savDoc, sub]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -61,7 +61,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   const openConf = useCallback(pj => { setPick0(pj); setSub("pass"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <div>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-      <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["pass", "Passeport"], ["conf", "Configurations"], ["liste", "S/N et états"], ["std", "Réglages du passeport"]]} />
+      <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["pass", "Passeport"], ["conf", "Configurations du Parc Machines"], ["liste", "S/N et états"], ["std", "Réglages du passeport"]]} />
       {(sub === "pass" || sub === "conf") && <>
         <label style={labS}>CdP ORC<select value={cdp} onChange={e => setCdp(e.target.value)} style={selS}><option value="*">Tous</option>{cdps.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         <label style={labS}>Gamme<select value={gam} onChange={e => setGam(e.target.value)} style={selS}><option value="*">Toutes</option>{gams.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
@@ -69,7 +69,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
       {sub === "pass" && machinesDoc && <span style={{ fontSize: 12, color: T.ink500 }}>Toute la vie de la machine, de l'arrivée dans l'outil au SAV</span>}
     </div>
     {sub === "liste" ? serie : !machinesDoc ? <div style={{ color: T.ink500, fontSize: FZ.sm, padding: 20 }}>Chargement du passeport…</div>
-      : sub === "conf" ? <PassportConfigs data={confData} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={openConf} />
+      : sub === "conf" ? <PassportConfigs data={confData} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} achatsDoc={achatsDoc} savDoc={savDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={openConf} />
       : sub === "pass" ? <PassportView key={(pick0 || "-") + "|" + cdp + "|" + gam} pick0={pick0} keep={keep} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} certifs={certifs} />
       : <PassportSettings data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} achatsDoc={achatsDoc} importer={<ConfigImport doc={machinesDoc} api={machinesApi} authorName={authorName} />} />}
   </div>;

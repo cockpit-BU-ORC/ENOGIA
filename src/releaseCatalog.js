@@ -1970,4 +1970,7 @@ export const RELEASE_CATALOG = [
   { v: "640", t: "Passeport ORC : Configurations famille par famille, relevé des temps", items: [
     ["Passeport ORC", "Une famille à la fois, export complet, relevé des temps (propriétaire), colonne figée sous le menu."],
   ] },
+  { v: "641", t: "Passeport ORC : Configurations du Parc Machines reprend tout le passeport", items: [
+    ["Passeport ORC", "Infos Turbines, SAV et Achats dans la configuration machine et le tableau du parc ; multi-ORC réparé ; mitraillettes Oui / Non."],
+  ] },
 ];

@@ -7,9 +7,13 @@ import { createPortal } from "react-dom";
 import { T, FZ, btn, inkOn, isDarkMode } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { Segmented, ChipGroup, tableTh, tableTd, notify, NavIcon } from "./SharedUI";
-import { configColumns, configRows } from "../passportConfigs";
+import { configColumns, configRows, liveOfPj } from "../passportConfigs";
+import { turbinesByPj } from "../pjDossier";
+import { savLive } from "../passportLive";
+import { useProdModel } from "../prodModel";
+import { probeTime } from "../perfProbe";
 import { useTurbRefs } from "../turbRefs";
-import { gammeKey, setCfg, setReal, FAMILY_ICON, FAMILY_COLOR } from "../passport";
+import { gammeKey, setCfg, setReal, FAMILY_ICON, FAMILY_COLOR, achatScopes } from "../passport";
 import { sortOpts, componentsOf } from "../launchFab";
 import { AF } from "../autoFocusOk";
 import { useFitHeight } from "../fitHeight";
@@ -71,7 +75,7 @@ const tone = st => (!st ? "info" : st.state === "diff" ? "diff" : st.state === "
 const cellBg = (k, fc) => fc && (k === "ok" || k === "own") ? rgba(fc, tintA() * 1.7) : k === "diff" ? T.amber500 : k === "own" ? T.info100 || T.surface : k === "ok" ? T.emerald100 : k === "undef" ? "repeating-linear-gradient(135deg," + T.surface + " 0 6px," + T.panelDim + " 6px 12px)" : T.surface;
 const cellInk = (k, fc) => k === "diff" ? inkOn(T.amber500) : fc && (k === "ok" || k === "own") ? T.ink900 : k === "own" ? T.info600 : k === "ok" ? T.emerald600 : T.ink700;
 const barBg = (k, fc) => k === "diff" ? T.amber500 : k === "own" ? T.info500 : k === "ok" ? fc || T.emerald600 : T.panelDim;
-const SRC_L = { cfg: "configuration voulue", fab: "fiche de lancement de fab", ref: "référence de la gamme" };
+const SRC_L = { cfg: "configuration voulue", fab: "fiche de lancement de fab", ref: "référence de la gamme", live: "repris d'une autre page" };
 // position d'une bulle : sous la case, au-dessus si elle sortirait de l'écran
 const popPos = (at, W, H) => ({ left: Math.max(8, Math.min(at.left, window.innerWidth - W - 8)), top: at.bottom + 6 + H > window.innerHeight - 8 ? Math.max(8, at.top - H - 6) : at.bottom + 6 });
 function usePopClose(box, onClose) {
@@ -110,16 +114,16 @@ function MachinePop({ at, x, c, st, seen, prodDoc, ro, sibs, onNeed: onNeed0, on
     <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -6 }}>{c.turb ? "Pas de référence turbine par gamme" : st.ref ? "Référence " + x.gk + " : " + st.ref : "Pas de référence pour la gamme " + (x.gk || "")}</div>
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={lab}>Nécessaire</span>
       <span style={big()}>{st.need || "à définir"}</span>
-      {st.needSrc && <span style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -4 }}>{SRC_L[st.needSrc]}{st.own ? " · choix propre à la machine" : ""}</span>}
+      {st.needSrc && <span style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -4 }}>{st.needSrc === "live" && st.needLive ? "repris de " + st.needLive : SRC_L[st.needSrc]}{st.own ? " · choix propre à la machine" : ""}</span>}
       {!ro && <><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{opts.map(o => <button key={o} type="button" aria-pressed={st.need === o} onClick={() => onNeed(o === st.ref ? "" : o)} style={chip(st.need === o)}>{o}{o === st.ref ? " · réf." : ""}</button>)}</div>
-        <div style={{ display: "flex", gap: 6 }}><input className="pp2-in" value={tn} onChange={e => setTn(e.target.value)} placeholder="Autre valeur" aria-label={c.l + " nécessaire : autre valeur"} style={{ flex: 1, minHeight: 32 }} onKeyDown={e => { if (e.key === "Enter" && tn.trim()) onNeed(tn.trim()); }} />
-          <button type="button" disabled={!tn.trim()} title={tn.trim() ? undefined : "Tapez une valeur"} onClick={() => onNeed(tn.trim())} style={btn("sec", "sm")}>OK</button></div></>}</div>
+        {!c.yesno && <div style={{ display: "flex", gap: 6 }}><input className="pp2-in" value={tn} onChange={e => setTn(e.target.value)} placeholder="Autre valeur" aria-label={c.l + " nécessaire : autre valeur"} style={{ flex: 1, minHeight: 32 }} onKeyDown={e => { if (e.key === "Enter" && tn.trim()) onNeed(tn.trim()); }} />
+          <button type="button" disabled={!tn.trim()} title={tn.trim() ? undefined : "Tapez une valeur"} onClick={() => onNeed(tn.trim())} style={btn("sec", "sm")}>OK</button></div>}</>}</div>
     <div style={{ display: "flex", flexDirection: "column", gap: 6, borderTop: "1px solid " + T.line, paddingTop: 10 }}><span style={lab}>Installé</span>
       <span style={big(st.state === "diff" ? T.amber600 : st.state === "ok" ? T.emerald600 : T.ink500)}>{st.state === "undef" ? "—" : st.act}{st.state === "diff" ? " (à modifier)" : st.state === "ok" ? " · conforme" : ""}</span>
       {st.actSrc && <span style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -4 }}>Signalé {st.actSrc === "Passeport" ? "dans le passeport" : st.actSrc === "Configurations" ? "dans Configurations" : "par " + st.actSrc}{st.actBy ? " · " + st.actBy : ""}{st.actAt ? " · " + new Date(st.actAt).toLocaleDateString("fr-FR") : ""}</span>}
       {!ro && (mode === "act" ? <><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{opts.filter(o => o !== st.need).map(o => <button key={o} type="button" aria-pressed={st.actSet && st.act === o} onClick={() => onAct(o)} style={chip(st.actSet && st.act === o)}>{o}</button>)}</div>
-        <div style={{ display: "flex", gap: 6 }}><input className="pp2-in" value={t} onChange={e => setT(e.target.value)} placeholder="Autre composant" aria-label="Composant installé : autre" style={{ flex: 1, minHeight: 32 }} onKeyDown={e => { if (e.key === "Enter" && t.trim()) onAct(t.trim()); }} />
-          <button type="button" disabled={!t.trim()} title={t.trim() ? undefined : "Tapez le composant installé"} onClick={() => onAct(t.trim())} style={btn("sec", "sm")}>OK</button></div></>
+        {!c.yesno && <div style={{ display: "flex", gap: 6 }}><input className="pp2-in" value={t} onChange={e => setT(e.target.value)} placeholder="Autre composant" aria-label="Composant installé : autre" style={{ flex: 1, minHeight: 32 }} onKeyDown={e => { if (e.key === "Enter" && t.trim()) onAct(t.trim()); }} />
+          <button type="button" disabled={!t.trim()} title={t.trim() ? undefined : "Tapez le composant installé"} onClick={() => onAct(t.trim())} style={btn("sec", "sm")}>OK</button></div>}</>
         : st.need && <button type="button" onClick={() => setMode("act")} style={{ ...btn("sec", "sm"), alignSelf: "flex-start" }}>Pas le bon composant</button>)}
       {!ro && st.state === "diff" && <button type="button" onClick={() => onAct(st.need)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start" }}>Modification faite : {st.need} installé</button>}
     </div>
@@ -177,7 +181,7 @@ function PerfPanel({ onClose }) {
     <p style={{ margin: 0, fontSize: FZ.xs, color: T.ink500 }}>Faites ce qui est lent (ouvrir, défiler, cliquer une case), puis « Copier le relevé » et collez-le dans la conversation. Rien n’est envoyé automatiquement.</p>
   </section>;
 }
-export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
+export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc, achatsDoc, savDoc }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
   // v639 (piste 2 contre le gel : « ne recalculer que les machines modifiées ») : chaque mise à jour de la base donne un document neuf ;
   // les colonnes ne se refont que si leurs réglages changent (composants, éléments, listes électriques, références par gamme)
   const colSig = JSON.stringify([doc.components, doc.elements, doc.elecLists, doc.standards]);
@@ -191,6 +195,15 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const allCols = useMemo(() => (famOn === "*" ? allColsFull : allColsFull.filter(c => c.fid === famOn)), [allColsFull, famOn]);
   const tR = (typeof performance !== "undefined" ? performance : Date).now();
   const rowCache = useRef(new Map());
+  // v641 : ce que le reste du passeport sait déjà de chaque machine (Turbines : roue, injecteur, bouchages ; SAV : pièces changées ;
+  // Achats : article commandé du scope) — un seul calcul des besoins turbine pour toutes les machines (turbinesByPj)
+  const prodM = useProdModel(!!prodDoc);
+  const liveMap = useMemo(() => probeTime("Infos des autres pages (Turbines, SAV, Achats)", () => {
+    const rows = (data || []).filter(r => r && r.pj), m = new Map();
+    let T = {}; try { T = prodDoc && prodM ? turbinesByPj(prodDoc, rows, x => getPjMeta(x.pj, x), prodM.buildNeeds) : {}; } catch (e) { console.warn("Configurations : turbines ignorées", e); }
+    rows.forEach(r => { try { m.set(r.pj, liveOfPj({ turb: T[r.pj], sav: savLive(savDoc, r.pj), scopes: achatScopes(achatsDoc, r.pj), doc })); } catch (e) { m.set(r.pj, {}); } });
+    return m; }, m => m.size + " machines"), [data, prodDoc, prodM, savDoc, achatsDoc, colSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const liveOf = React.useCallback(pj => liveMap.get(pj) || null, [liveMap]);
   const [fold, setFoldS] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem(LS_FOLD) || "[]")); } catch (e) { return new Set(); } });
   const [anim, setAnim] = useState("");
   const toggleFam = f => { setFoldS(h => { const n = new Set(h); if (n.has(f)) n.delete(f); else n.add(f); try { localStorage.setItem(LS_FOLD, JSON.stringify([...n])); } catch (e) { /* stockage indisponible */ } return n; });
@@ -220,7 +233,8 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
     if (L.length === 1) { const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; await save(pj, setReal(doc, pj, c.el, v, "fab", "Configurations", authorName), P0, pj + " · " + c.l + (fix ? " : modification faite" : " : " + v + " installé (à modifier)")); return; }
     await saveMany(L.map(y => { const pj = y.r.pj, nv = fix ? ((y.cells[c.k] || {}).st || {}).need || v : v; return [pj, setReal(doc, pj, c.el, nv, "fab", "Configurations", authorName), ((doc.pass || {})[pj]) || {}]; }),
       who(L) + " · " + c.l + (fix ? " : modification faite" : " : " + v + " installé (à modifier)")); };
-  const baseOf = pj => String(pj).replace(/-\d+$/, "").toUpperCase();
+  // v641 (« le choix multi ORC ne marche pas ») : même projet = même n° avant le premier tiret (PJ461-1, PJ461-Y34…), comme siblingsOf
+  const baseOf = pj => String(pj).trim().split("-")[0].toUpperCase();
   const sibsOf = (x, c) => all.filter(y => y !== x && baseOf(y.r.pj) === baseOf(x.r.pj)).map(y => { const s2 = (y.cells[c.k] || {}).st || {}; return { pj: y.r.pj, need: s2.need, state: s2.state }; });
   // référence de la gamme : dans les références (standards) ou, pour un composant de la fiche, dans ses références par gamme
   const pickRef = async (c, v) => { setPop(null);
@@ -235,13 +249,13 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   // sinon la ligne d'avant est gardée telle quelle (même objet : sa rangée du tableau n'est pas redessinée)
   const all = useMemo(() => { const t0 = performance.now(); let nNew = 0; const C = rowCache.current, next = new Map(), L = (doc && doc.launch) || {}, P = (doc && doc.pass) || {};
     const out = (data || []).filter(r => r && r.pj && !/X{2,}/i.test(r.pj)).map(r => {
-      const sig = JSON.stringify([r.pj, r.gamme, r.etat, r.legacy, r.nomProjet, L[r.pj], P[r.pj]]), old = C.get(r.pj);
+      const sig = JSON.stringify([r.pj, r.gamme, r.etat, r.legacy, r.nomProjet, L[r.pj], P[r.pj], liveMap.get(r.pj)]), old = C.get(r.pj);
       if (old && old.sig === sig && old.cols === allCols) { next.set(r.pj, old); return old.x; }
-      nNew++; const x0 = configRows([r], doc, allCols)[0]; if (!x0) return null;
+      nNew++; const x0 = configRows([r], doc, allCols, liveOf)[0]; if (!x0) return null;
       const x = { ...x0, nd: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.state === "diff").length, no: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.own).length };
       next.set(r.pj, { sig, cols: allCols, x }); return x; }).filter(Boolean);
     rowCache.current = next; probe("Calcul des lignes", performance.now() - t0, nNew + " recalculées sur " + out.length + ", " + allCols.length + " colonnes");
-    return out.sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })); }, [data, doc, allCols]);
+    return out.sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })); }, [data, doc, allCols, liveMap, liveOf]);
   const [st, setSt] = useState("*"), [show, setShow] = useState("all"); // v632 : tous les projets par défaut
   const [sortBy, setSortBy] = useState("pj"); // v633 : ordre alphabétique, par PJ ou par nom de projet
   const sorted = useMemo(() => sortBy === "nom" ? [...all].sort((a, b) => (nomOf(a.r) || "~").localeCompare(nomOf(b.r) || "~", "fr", { numeric: true }) || String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })) : all, [all, sortBy]);
@@ -276,7 +290,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   useLayoutEffect(() => { const ms = performance.now() - tR; if (ms >= 8) probe("Rendu du tableau", ms, (last - first) + " lignes dessinées sur " + list.length);
     if (!shown.current && list.length) { shown.current = true; requestAnimationFrame(() => probe("Tableau affiché à l'écran")); } });
   const [perfOpen, setPerfOpen] = useState(false), owner = isOwner();
-  const excelAll = async () => { try { await exportConfigsXlsx(allColsFull, configRows(list.map(x => x.r), doc, allColsFull)); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
+  const excelAll = async () => { try { await exportConfigsXlsx(allColsFull, configRows(list.map(x => x.r), doc, allColsFull, liveOf)); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
       <Segmented label="État" value={st} onChange={setSt} options={[["*", "Tous les projets"], ["open", "En cours"], ["ship", "Expédiées"]]} />

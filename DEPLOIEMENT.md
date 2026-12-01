@@ -5679,3 +5679,16 @@ Demandé : « toujours lent sur la vraie page, ajoute le relevé des temps, je p
 - **Relevé des temps** (`src/perfProbe.js`, propriétaire, bouton « Relevé des temps ») : remis à zéro à l’ouverture de Configurations ; note l’arrivée des données (passeport, SAV, Production turbines, planning, taille en ko), la liste des machines, le calcul des lignes (recalculées / total, colonnes), chaque rendu de plus de 8 ms, le premier affichage et les gels du navigateur (tâches longues > 50 ms) ; « Copier le relevé » (texte à coller dans la conversation), « Remettre à zéro ». Rien n’est envoyé.
 - **Colonne figée** : la zone du tableau isole ses calques (`isolation: isolate`) : la colonne Machine et les en-têtes ne passent plus au-dessus du menu de gauche.
 - Fichiers : src/components/PassportConfigs.js, src/components/MachinePassport.js, src/perfProbe.js.
+
+## V641 — Passeport ORC : Configurations du Parc Machines reprend tout le passeport
+
+Demandé : « si j’ai l’info dans le reste du passeport (roues, injecteurs, tension, pompe cycle…), elle doit être aussi dans la configuration machine et dans le tableau · Configurations = Configurations du Parc Machines · le choix multi-ORC ne marche pas · mitraillettes eau ou fluide : oui ou non pour l’instant ».
+
+- **Infos des autres pages** (`passportConfigs.js`, `machineState` + `liveOfPj`) : `live.act` = ce qui est monté (Turbines › Besoins : roue, injecteur, bouchages ; SAV : pièces changées) → installé s’il n’y a pas de relevé à la main ; `live.fill` = article commandé (Achats, scope de l’élément) → seulement quand rien ne dit le nécessaire. Sans configuration voulue, fiche de lancement de fab ni référence, le nécessaire vient de ces pages (« repris de Turbines / SAV / Achats »). Tension, fréquence, régime de neutre et composants choisis venaient déjà de la fiche de lancement de fab.
+- **Tableau du parc** (`PassportConfigs.js`) : un seul calcul des besoins turbine pour toutes les machines (`turbinesByPj`, pjDossier.js), SAV et Achats par machine, mesuré dans le relevé des temps ; la signature d’une ligne inclut ces infos (recalcul de la seule machine touchée). Export Excel avec ces infos.
+- **Fiche du passeport** (`PassportBook.js`) : même calcul (`liveCfg`) dans « Configuration machine ».
+- **Multi-ORC** : machines du même projet = même n° avant le premier tiret (`PJ461-1`, `PJ461-Y34`…), comme `siblingsOf` ; l’ancien `-d+$` ratait les suffixes à lettres.
+- **Nom** : sous-page « Configurations du Parc Machines ».
+- **Mitraillettes** eau et fluide : choix Oui / Non seulement (`YES_NO`, pas de valeur libre).
+- Tests : `src/passportConfigs.test.js`.
+- Fichiers : src/passportConfigs.js, src/pjDossier.js, src/components/PassportConfigs.js, src/components/PassportBook.js, src/components/MachinePassport.js, src/passportConfigs.test.js.

@@ -6,7 +6,16 @@
 export function turbineOf(prodDoc, rows, pj, metaOf, buildNeeds, today = new Date()) {
   if (!prodDoc || !pj || !buildNeeds) return null; // v324 : calcul fourni par l'appelant (turbineNeeds chargé à la demande)
   const { needs } = buildNeeds(prodDoc, rows, metaOf, today);
-  const n = needs.find(x => x.key === "pj:" + pj);
+  return turbFromNeed(needs.find(x => x.key === "pj:" + pj));
+}
+// v641 : besoins turbine de toutes les machines en un seul calcul (Configurations du Parc Machines) : { [pj]: même forme que turbineOf }
+export function turbinesByPj(prodDoc, rows, metaOf, buildNeeds, today = new Date()) {
+  if (!prodDoc || !buildNeeds) return {};
+  const { needs } = buildNeeds(prodDoc, rows, metaOf, today), out = {};
+  (needs || []).forEach(n => { if (n && String(n.key || "").startsWith("pj:")) out[n.key.slice(3)] = turbFromNeed(n); });
+  return out;
+}
+function turbFromNeed(n) {
   if (!n) return null;
   const slots = n.slots.filter(s => !s.extra).map(s => ({
     num: s.t ? s.t.num || "Turbine" : "", allouee: !!s.t, installee: s.installee || "",
