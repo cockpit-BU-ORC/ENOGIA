@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V627** : Production ORC — document avec tableaux imbriqués (référence) enregistré en texte `{ _json }` et relu tel quel (`encOrc` / `decOrc`).
 - **V626** : Production ORC — **import des données en trois étapes guidées** dans les réglages de la page (fichier attendu, où le trouver, état dans le Cockpit).
 - **V625** : RAI — **S/N doublés selon la gamme** (`raiSections(gamme)` : 180 LT turbines ; 180 MT turbines, pompe cycle, drives) et **lecture du S/N à la caméra** (lecteur de Production ORC, OCR local).
 - **V624** : Production ORC — **disposition de la Checklist Montage** aux couleurs du Cockpit (piste B) : menu « Menu » (`OrcMenu`), accueil et sélection de gamme de l'origine, boutons de l'étape à leurs places (`TerrainBars slots`), 3D à gauche ouverte par défaut.

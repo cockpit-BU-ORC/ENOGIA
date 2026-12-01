@@ -5599,3 +5599,11 @@ Demandé : « le choix pour les roues, injecteurs et bouchages, pompe, vannes (p
 - **Passeport › Configuration machine** (`PassportBook.js`, `ConfigCheck`) : chaque élément sur deux lignes — Nécessaire (valeur, source, « Changer ») et Installé (valeur, « Pas le bon composant » / « Modification faite », « Autre composant ») ; familles avec icône, y compris Composants et Logiciel.
 - Tests : `src/passportConfigs.test.js`.
 - Fichiers : src/passport.js, src/passportConfigs.js, src/passportConfigs.test.js, src/components/PassportConfigs.js, src/components/PassportBook.js, src/components/MachinePassport.js, scripts/gen-icons.js, src/iconPaths.js.
+
+## V633 — Passeport ORC : colonnes en couleur et configuration en tuiles
+
+Demandé : « les colonnes manquent de couleur, je dois voir tous les projets en une fois, les ranger par ordre alphabétique, les cellules ne sont pas conformes » et, pour le passeport, « on ne peut rien réduire, gagner de la place avec des tuiles ; marquer le composant installé et le composant de réf qui doit être installé ». Maquette `maquettes-design/v633-config-tuiles.html`, pistes **T1** et **P2** validées.
+
+- **Configurations** (`PassportConfigs.js`, T1) : `FAMILY_COLOR` (passport.js, palette catégorielle V192) — en-tête de famille teinté avec trait de 3 px et icône sur la couleur, libellés inclinés sur la teinte, trait de 2 px au début de chaque famille ; une case conforme prend la teinte de sa famille, à modifier = ambre, à définir = hachuré, choix propre = cerclé bleu ; cases de 80 × 22 px en police à chiffres (valeur coupée au-delà de 11 caractères, « MD520- » retiré), lignes de 27 px ; plus de défilement vertical (tous les PJ visibles, `useFitHeight` retiré) ; tri « Par PJ » / « Par nom de projet ».
+- **Passeport › Configuration machine** (`PassportBook.js`, `ConfigTile`, P2) : une tuile par élément (grille de 190 px), deux lignes cliquables — « Réf. » (choisir le composant de référence à installer) et « Installé » (marquer le composant monté, toute la liste, la référence comprise) ; coche si conforme, « à modifier » / « à définir » en tête, « Modification faite » sur une tuile à modifier ; trait à la couleur de la famille.
+- Fichiers : src/passport.js, src/components/PassportConfigs.js, src/components/PassportBook.js.

@@ -1944,4 +1944,7 @@ export const RELEASE_CATALOG = [
   { v: "632", t: "Passeport ORC : toutes les cases de la configuration se règlent", items: [
     ["Passeport ORC", "Toutes les cases réglables (roues, injecteurs, bouchages, pompes, vannes), en-têtes en diagonale, icônes de famille, passeport sur deux lignes."],
   ] },
+  { v: "633", t: "Passeport ORC : colonnes en couleur et configuration en tuiles", items: [
+    ["Passeport ORC", "Configurations : couleur par famille, cases régulières, tous les PJ triés ; passeport : tuiles Réf. / Installé."],
+  ] },
 ];

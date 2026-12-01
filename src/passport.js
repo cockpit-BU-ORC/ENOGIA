@@ -94,6 +94,8 @@ export const MACHINE_FAMILIES = [
   ["cool", "Refroidissement et fluides", ["aerotherme", "mitrFluide", "mitrEau"]],
 ];
 // v632 : icône de chaque famille (titres du tableau Configurations et de la fiche du passeport)
+// v633 (maquette v633, piste T1 validée) : couleur de chaque famille (palette catégorielle des camemberts, V192) — en-tête et colonnes teintées
+export const FAMILY_COLOR = { elec: "#4E79A7", turb: "#76B7B2", pow: "#E15759", ctl: "#B07AA1", hyd: "#59A14F", lub: "#9C755F", cool: "#FF9DA7", comp: "#EDC948", soft: "#4E79A7" };
 export const FAMILY_ICON = { elec: "lightning", turb: "navTurbines", pow: "cpu", ctl: "gauge", hyd: "pipe", lub: "drop", cool: "snowflake", comp: "wrench", soft: "code" };
 export const elementsOf = doc => { if (!(doc && Array.isArray(doc.elements) && doc.elements.length)) return DEFAULT_ELEMENTS;
   const ids = new Set(doc.elements.map(e => e.id)); return [...doc.elements, ...DEFAULT_ELEMENTS.filter(e => (e.group === "Tests" || e.group === "MES et SAV") && !ids.has(e.id))]; };

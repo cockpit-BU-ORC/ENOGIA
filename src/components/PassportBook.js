@@ -12,13 +12,13 @@ import { T } from "../theme";
 import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META, CountryFlag } from "../pjMeta";
 import { LeadChip } from "./leadChips";
 import { Pill, notify, NavIcon } from "./SharedUI";
-import { btn } from "../theme";
+import { btn, inkOn } from "../theme";
 import { AF } from "../autoFocusOk";
 import { contractDatesOf, livrPrevueOf } from "../penalties";
 import { useProdModel } from "../prodModel";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
-import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, setCfg, setReal } from "../passport";
+import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setCfg, setReal } from "../passport";
 import { machineColumns } from "../passportConfigs";
 import { raiVerdict, raiSections, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
@@ -52,12 +52,29 @@ function Group({ children }) { return <div className="pb-group">{children}</div>
 // v633 (maquette v632, P1) : fiche de contrôle de la configuration machine — barre conforme / à modifier / à définir, filtre, et pour
 // chaque élément « Installé → Nécessaire » avec sa source ; actions : « Pas le bon composant » (petit bouton), « Modification faite », « Changer »
 const CK_SRC = { cfg: "configuration voulue", fab: "fiche de lancement de fab", ref: "référence de la gamme" };
-function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts }) { // v632 : deux lignes par élément (nécessaire, installé)
+// v633 (maquette v633, piste P2 validée : « on ne peut rien réduire, gagner de la place avec des tuiles ; marquer le composant installé et
+// le composant de réf qui doit être installé ») : une tuile par élément, deux lignes cliquables — « Réf. » (le composant qui doit être
+// installé) et « Installé » (ce qui est monté) ; coche quand c'est conforme, « Modification faite » sur une tuile à modifier.
+function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone }) {
+  const s = m.x.st, k = s.state, ttl = s.actSet && k === "diff" ? "signalé" + (s.actBy ? " par " + s.actBy : "") + (s.actAt ? " le " + new Date(s.actAt).toLocaleDateString("fr-FR") : "") : s.needSrc ? CK_SRC[s.needSrc] : "pas encore défini";
+  const line = { all: "unset", position: "relative", boxSizing: "border-box", display: "grid", gridTemplateColumns: "48px minmax(0,1fr) auto", alignItems: "center", gap: 6, minHeight: 26, padding: "2px 6px", margin: "0 -6px", borderRadius: 8, cursor: canEdit ? "pointer" : "default" };
+  const val = col => ({ fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, color: col, lineHeight: 1.2, overflowWrap: "anywhere" }); // valeur écrite en entier (deux lignes au besoin)
+  const lab = { fontSize: 11, fontWeight: 500, color: T.ink500 };
+  const actCol = k === "diff" ? T.amber600 : k === "ok" ? T.emerald600 : T.ink500;
+  const rowNeed = <><span style={lab}>Réf.</span><span style={val(T.ink900)}>{s.need || "—"}</span><span style={{ fontSize: 11, color: T.ink500 }}>{s.own ? "propre" : ""}</span></>;
+  const rowAct = <><span style={lab}>Installé</span><span style={val(actCol)}>{k === "undef" ? "—" : s.act}</span><span style={{ display: "inline-flex", color: actCol }}>{k === "ok" ? <NavIcon name="check" size={14} /> : null}</span></>;
+  return <div title={m.c.l + " · " + ttl} style={{ borderRadius: 14, padding: "8px 12px 8px 14px", background: k === "diff" ? T.amber100 : T.surface, boxShadow: "inset 3px 0 0 " + (k === "diff" ? T.amber500 : fc), display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+    <span style={{ display: "flex", gap: 6, alignItems: "baseline", marginBottom: 2, minWidth: 0 }}><span style={{ flex: 1, fontSize: 12, fontWeight: 500, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.c.l}</span>
+      {k !== "ok" && <span style={{ fontSize: 11, fontWeight: 600, color: k === "diff" ? T.amber600 : T.ink500, whiteSpace: "nowrap" }}>{k === "diff" ? "à modifier" : "à définir"}</span>}</span>
+    {canEdit ? <button type="button" className="e-hov" onClick={onNeed(m)} aria-label={m.c.l + " · référence à installer : " + (s.need || "à définir") + " · changer"} title="Choisir le composant de référence qui doit être installé" style={line}>{rowNeed}</button> : <div style={line}>{rowNeed}</div>}
+    {canEdit ? <button type="button" className="e-hov" onClick={onWrong(m)} aria-label={m.c.l + " · installé : " + (k === "undef" ? "à définir" : s.act) + " · marquer le composant installé"} title="Marquer le composant réellement installé" style={line}>{rowAct}</button> : <div style={line}>{rowAct}</div>}
+    {canEdit && k === "diff" && <button type="button" onClick={() => onDone(m)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start", marginTop: 4 }}>Modification faite</button>}
+  </div>;
+}
+function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts }) { // v632 : deux lignes par élément ; v633 : en tuiles (P2)
   const todo = counts.diff + counts.undef, [f, setF] = useState(todo ? "todo" : "all"), tot = mVals.length || 1;
   const show = m => f === "all" || (f === "todo" ? m.x.st.state !== "ok" : m.x.st.state === "ok");
-  const pill = k => ({ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: "3px 10px", whiteSpace: "nowrap", background: k === "diff" ? T.amber100 : k === "ok" ? T.emerald100 : T.surface, color: k === "diff" ? T.amber600 : k === "ok" ? T.emerald600 : T.ink700 });
   const small = { all: "unset", position: "relative", cursor: "pointer", fontSize: 12, fontWeight: 600, color: T.accentInk || T.info600, padding: "4px 8px", borderRadius: 8, minHeight: 24 };
-  const lab = { fontSize: 12, fontWeight: 500, color: T.ink500 };
   const fams = []; mVals.forEach(m => { if (!fams.some(f => f[0] === m.c.fid)) fams.push([m.c.fid, m.c.fam]); }); // familles dans l'ordre des colonnes (avec Composants et Logiciel)
   return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
     <div style={{ display: "flex", height: 10, borderRadius: 5, overflow: "hidden", background: T.surface }} role="img" aria-label={counts.ok + " conformes, " + counts.diff + " à modifier, " + counts.undef + " à définir"}>
@@ -65,22 +82,9 @@ function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts }) { // v
     <div role="group" aria-label="Filtre" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{[["todo", "À faire · " + todo], ["ok", "Conformes · " + counts.ok], ["all", "Tout · " + mVals.length]].map(([k, l]) =>
       <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)} style={{ ...small, color: f === k ? T.onFill : T.ink700, background: f === k ? T.navy900 : T.surface, padding: "5px 12px", borderRadius: 999 }}>{l}</button>)}</div>
     {f === "todo" && !todo && <p className="pp2-sub" style={{ margin: 0 }}>Rien à faire : la machine est conforme à sa configuration</p>}
-    {fams.map(([fid, fam]) => { const L = mVals.filter(m => m.c.fid === fid), V = L.filter(show); if (!V.length) return null; const nOk = L.filter(m => m.x.st.state === "ok").length, ic = FAMILY_ICON[fid];
-      return <div key={fid} className="enogia-fade-in"><h4 className="pb-h4" style={{ display: "flex", gap: 10, alignItems: "center" }}>{ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, background: T.surface, color: T.ink700 }}><NavIcon name={ic} size={16} /></span>}{fam}<small className="pp2-sub" style={{ fontWeight: 400 }}>{nOk} / {L.length} conformes</small></h4>
-        {V.map(m => { const s = m.x.st, k = s.state, sig = s.actSet && k === "diff" ? "signalé" + (s.actBy ? " par " + s.actBy : "") + (s.actAt ? " le " + new Date(s.actAt).toLocaleDateString("fr-FR") : "") : "";
-          // v632 (demandé : « pas clair… peut-on avoir 2 lignes ? ») : une ligne « Nécessaire », une ligne « Installé », chacune avec son action
-          return <div key={m.c.k} style={{ borderRadius: 14, padding: "10px 12px", marginTop: 6, background: k === "diff" ? T.amber100 : T.surface, boxShadow: k === "diff" ? "inset 4px 0 0 " + T.amber500 : "none", display: "grid", gridTemplateColumns: "92px minmax(0,1fr) auto", gap: "6px 12px", alignItems: "center" }}>
-            <b style={{ gridColumn: "1 / 3", fontWeight: 500, fontSize: 14 }}>{m.c.l}</b><span style={{ ...pill(k), justifySelf: "end" }}>{k === "diff" ? "À modifier" : k === "ok" ? "Conforme" : "À définir"}</span>
-            <small style={lab}>Nécessaire</small>
-            <span style={{ minWidth: 0 }}><b style={{ fontWeight: 600 }}>{s.need || "—"}</b><span className="pp2-sub" style={{ marginLeft: 8 }}>{s.needSrc ? CK_SRC[s.needSrc] : "pas encore défini"}{s.own ? " · choix propre" : ""}</span></span>
-            <span style={{ justifySelf: "end" }}>{canEdit && <button type="button" onClick={onNeed(m)} title="Régler la valeur nécessaire pour cette machine" style={small}>{k === "undef" ? "Définir" : "Changer"}</button>}</span>
-            <small style={lab}>Installé</small>
-            <span style={{ minWidth: 0 }}><b style={{ fontWeight: 600, color: k === "diff" ? T.amber600 : k === "ok" ? T.emerald600 : T.ink500 }}>{k === "undef" ? "—" : s.act}</b>{k === "ok" && <span className="pp2-sub" style={{ marginLeft: 8 }}>{s.actSet ? "vérifié" : "le nécessaire, rien de signalé"}</span>}{sig && <span className="pp2-sub" style={{ marginLeft: 8 }}>{sig}</span>}</span>
-            <span style={{ justifySelf: "end", display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
-              {canEdit && k === "diff" && <button type="button" onClick={() => onDone(m)} style={{ ...btn("pri", "sm") }}>Modification faite</button>}
-              {canEdit && k === "ok" && <button type="button" onClick={onWrong(m)} title="Le composant monté n'est pas celui-ci : choisir le bon dans la liste" style={small}>Pas le bon composant</button>}
-              {canEdit && k === "diff" && <button type="button" onClick={onWrong(m)} style={small}>Autre composant</button>}</span>
-          </div>; })}</div>; })}
+    {fams.map(([fid, fam]) => { const L = mVals.filter(m => m.c.fid === fid), V = L.filter(show); if (!V.length) return null; const nOk = L.filter(m => m.x.st.state === "ok").length, ic = FAMILY_ICON[fid], fc = FAMILY_COLOR[fid] || T.ink500;
+      return <div key={fid} className="enogia-fade-in"><h4 className="pb-h4" style={{ display: "flex", gap: 10, alignItems: "center" }}>{ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, background: fc, color: inkOn(fc) }}><NavIcon name={ic} size={16} /></span>}{fam}<small className="pp2-sub" style={{ fontWeight: 400 }}>{nOk} / {L.length} conformes</small></h4>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 8, marginTop: 6 }}>{V.map(m => <ConfigTile key={m.c.k} m={m} fc={fc} canEdit={canEdit} onWrong={onWrong} onNeed={onNeed} onDone={onDone} />)}</div></div>; })}
     <p className="pp2-sub" style={{ margin: "4px 0 0" }}>Installé = le nécessaire tant que personne ne signale autre chose · Tous les PJ et la référence de chaque gamme : Passeport ORC › Configurations</p>
   </div>;
 }
@@ -159,7 +163,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const saveP = async (P, P0, msg) => { if (P === P0) return; const ok = await api.savePass(pj, P); if (ok === false) { notify("La modification n'a pas été enregistrée", "error"); return; } notify(msg, "ok", { label: "Annuler", onClick: () => api.savePass(pj, P0) }); };
   const cfgAct = async (m, v) => { if (!canL) { ro(); return; } const P0 = ((doc.pass || {})[pj]) || {}; await saveP(setReal(doc, pj, m.c.el, v, "fab", "Passeport", authorName), P0, m.c.l + (v === m.x.st.need ? " : modification faite" : " : " + v + " installé, à modifier")); };
   const optsOf = m => (m.c.el === "roue" && tr && tr.roue.length ? tr.roue : m.c.el === "injecteur" && tr && tr.injecteur.length ? tr.injecteur : m.c.opts || []); // v632 : roues et injecteurs de Production turbines (tr plus bas)
-  const cfgWrong = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Composant installé : " + m.c.l, sub: "Nécessaire : " + (m.x.st.need || "—") + " · choisissez ce qui est réellement monté", value: m.x.st.actSet && m.x.st.state === "diff" ? m.x.st.act : "", opts: optsOf(m).filter(o => o !== m.x.st.need), free: true, onPick: v => { if (v) cfgAct(m, v); } }); };
+  const cfgWrong = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Composant installé : " + m.c.l, sub: "Référence à installer : " + (m.x.st.need || "—") + " · choisissez ce qui est réellement monté", value: m.x.st.state === "undef" ? "" : m.x.st.act, opts: optsOf(m), refV: m.x.st.need, free: true, onPick: v => { if (v) cfgAct(m, v); } }); };
   const cfgNeed = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Nécessaire : " + m.c.l, sub: m.x.st.ref ? "Référence " + gammeKey(doc, r.gamme) + " : " + m.x.st.ref : "Pas de référence pour la gamme", value: m.x.st.needSrc === "cfg" ? m.x.st.need : "", opts: optsOf(m), refV: m.x.st.ref, free: true,
     onPick: async v => { const P0 = ((doc.pass || {})[pj]) || {}; await saveP(setCfg(doc, pj, r.gamme, m.c.el, v === m.x.st.ref ? "" : v, authorName), P0, m.c.l + " nécessaire : " + (v || "référence de la gamme")); } }); };
   const L = launchOf(doc, pj), Lr = useRef(L); useEffect(() => { Lr.current = L; }, [L]);
