@@ -60,6 +60,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - tout téléchargement PowerPoint passe par `savePptx` (`src/reports/pptxFix.js`), jamais `pptx.writeFile` : un seul `<a:pPr>` par paragraphe, sinon PowerPoint propose de « réparer ». (V617)
 - un élément de la configuration machine (tableau Configurations et fiche du passeport) lit la fiche de lancement de fab par `fabOf` et suit `machineState` ; toute case du tableau ouvre sa bulle (lecture seule sans droit). (V632)
 - une famille de la configuration machine a sa couleur (`FAMILY_COLOR`) et son icône (`FAMILY_ICON`) dans passport.js ; dans Configurations, toutes les cases ont la même taille et tous les PJ sont visibles (pas de défilement vertical). (V633)
+- un grand tableau (Configurations : toutes les machines) reçoit une liste mémorisée (jamais `.filter()` écrit dans la prop) et mémorise ses lignes et son corps (`useMemo`) : ouvrir une bulle ne redessine pas le tableau. (V635)
 - configuration machine : le composant installé vaut le nécessaire tant que personne ne signale autre chose (`machineState`) ; un écart = « Pas le bon composant » (valeur réelle), résolu par « Modification faite ». (V631)
 - une caisse atelier se rattache à un PJ de l’ordo (prête à J-14 de l’arrivée du skid) ; les données d’Achats / Appro arrivent à la page du kit gelées par le site (`approsByPj`), jamais lues par la page elle-même. (V630)
 - la liste des points de la RAI se lit par `raiSections(gamme)` (composants doublés selon la gamme), jamais `RAI_SECTIONS` directement dans une vue. (V625)
@@ -153,12 +154,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V635** : Passeport ORC — **Configurations ne se fige plus** (liste filtrée et corps du tableau mémorisés, `confData` / `rowsEl` ; repli en un seul rendu).
 - **V634** : Passeport ORC — Configurations : **tous les projets** (`confAllRows` : planning + parc SAV + PJ du passeport), en-têtes à 60° dans leur colonne ; import du tableau : nom et gamme gardés ; passeport : électrique et logiciel sans « Installé ».
 - **V633** : Passeport ORC — Configurations **en couleur par famille** (`FAMILY_COLOR`, case conforme teintée, cases 80 × 22, tous les PJ, tri PJ / nom) ; passeport : **tuiles Réf. / Installé** (`ConfigTile`).
 - **V632** : Passeport ORC — **toutes les cases réglables** (électrique, roue, injecteur, bouchages, pompes et vannes, composants : une seule règle `machineState` / `fabOf`) ; Configurations : tous les projets, **en-têtes en diagonale**, icône par famille (`FAMILY_ICON`) ; passeport : **deux lignes** Nécessaire / Installé.
 - **V631** : Passeport ORC — **installé / nécessaire** (`machineState` : installé = nécessaire tant que personne ne signale autre chose) ; Configurations en **grille de pastilles** à familles repliables animées ; passeport : **fiche de contrôle** avec « Pas le bon composant ».
 - **V630** : Production ORC — **caisses de l'ordo** (une par PJ, prête à J-14, priorité de l'ordo modifiable, suppression, appros longs d'Achats / Appro via `approsByPj`, logo C `CrateLogo`).
-- **V629** : Production ORC — **réglages de la page dans la sous-page « Réglages »** (propriétaire), plus sous chaque sous-page.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

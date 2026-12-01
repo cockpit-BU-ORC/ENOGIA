@@ -2,7 +2,7 @@
 // v404 (maquette v407-passeport-complet.html validée : « Go, code-la ») : Passeport = le passeport complet d'une machine (PassportFull.js, une
 // seule page qui se lit de haut en bas, avec la fiche de lancement de fab) · S/N et états · Réglages du passeport (PassportSettings.js :
 // composants, références turbine, dimensions et poids par gamme, choix électriques) — remplace « Standards par gamme ».
-import React, { useContext, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MachinesDemoCtx } from "../machinesCtx";
 import { T, FZ, btn, glassPanel } from "../theme";
@@ -47,6 +47,9 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   // v634 (demandé : « tous les projets, même ceux du parc SAV, du début à la fin ») : Configurations = planning + parc SAV (avant l'ordo)
   // + machines connues seulement du passeport (reprises du tableau de configuration)
   const confRows = useMemo(() => confAllRows(data, savDoc && savDoc.parc, machinesDoc), [data, savDoc, machinesDoc]);
+  // v635 (« ça bug sur les pages configurations, tout se fige ») : liste filtrée stable, sinon tout le tableau se recalcule à chaque rendu
+  const confData = useMemo(() => confRows.filter(keep), [confRows, cdp, gam]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openConf = useCallback(pj => { setPick0(pj); setSub("pass"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <div>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
       <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["pass", "Passeport"], ["conf", "Configurations"], ["liste", "S/N et états"], ["std", "Réglages du passeport"]]} />
@@ -57,7 +60,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
       {sub === "pass" && machinesDoc && <span style={{ fontSize: 12, color: T.ink500 }}>Toute la vie de la machine, de l'arrivée dans l'outil au SAV</span>}
     </div>
     {sub === "liste" ? serie : !machinesDoc ? <div style={{ color: T.ink500, fontSize: FZ.sm, padding: 20 }}>Chargement du passeport…</div>
-      : sub === "conf" ? <PassportConfigs data={confRows.filter(keep)} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={pj => { setPick0(pj); setSub("pass"); }} />
+      : sub === "conf" ? <PassportConfigs data={confData} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={openConf} />
       : sub === "pass" ? <PassportView key={(pick0 || "-") + "|" + cdp + "|" + gam} pick0={pick0} keep={keep} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} certifs={certifs} />
       : <PassportSettings data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} achatsDoc={achatsDoc} importer={<ConfigImport doc={machinesDoc} api={machinesApi} authorName={authorName} />} />}
   </div>;

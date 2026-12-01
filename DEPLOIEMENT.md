@@ -5618,3 +5618,14 @@ Demandé : « régler ce problème récurrent [noms de colonnes qui débordent],
 - **Passeport** (`PassportBook.js`, `ConfigTile`) : familles Électrique et Logiciel sans ligne « Installé » (`NEED_ONLY`).
 - Tests : `src/confAllRows.test.js`.
 - Fichiers : src/components/PassportConfigs.js, src/components/MachinePassport.js, src/components/PassportBook.js, src/legacyMachines.js, src/passport.js, src/confAllRows.test.js.
+
+## V635 — Passeport ORC : Configurations ne se fige plus
+
+Demandé : « ça bug sur les pages configurations, tout se fige ».
+
+Cause : depuis la V634 le tableau montre tous les projets (~250 machines × ~45 cases). La liste filtrée était recréée à chaque rendu (`confRows.filter(keep)`), donc chaque clic (ouvrir une bulle, la fermer) et chaque mise à jour reçue recalculait `configRows` et redessinait ~10 000 cases.
+
+- `MachinePassport.js` : liste filtrée mémorisée (`confData`), `onOpen` stable (`openConf`).
+- `PassportConfigs.js` : comptes par ligne (`nd`, `no`) calculés avec les lignes ; tri, filtres et familles en `useMemo` ; corps du tableau mémorisé (`rowsEl`) : ouvrir une bulle ne redessine plus le tableau ; repli d’une famille : un seul rendu (plus de second rendu 450 ms après pour retirer l’animation).
+- Mesure galerie (270 machines, mode développement) : ouverture d’une bulle 59 ms, repli 420 ms (un seul rendu).
+- Fichiers : src/components/PassportConfigs.js, src/components/MachinePassport.js.

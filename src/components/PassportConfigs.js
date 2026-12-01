@@ -124,10 +124,9 @@ function InfoPop({ at, x, c, v, onOpen, onClose }) {
 export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
   const allCols = useMemo(() => configColumns(doc), [doc]);
   const [fold, setFoldS] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem(LS_FOLD) || "[]")); } catch (e) { return new Set(); } });
-  const [anim, setAnim] = useState(""), animT = useRef(null);
+  const [anim, setAnim] = useState("");
   const toggleFam = f => { setFoldS(h => { const n = new Set(h); if (n.has(f)) n.delete(f); else n.add(f); try { localStorage.setItem(LS_FOLD, JSON.stringify([...n])); } catch (e) { /* stockage indisponible */ } return n; });
-    setAnim(f); clearTimeout(animT.current); animT.current = setTimeout(() => setAnim(""), 450); };
-  useEffect(() => () => clearTimeout(animT.current), []);
+    setAnim(f); }; // v635 : l’animation reste attachée à la famille (plus de second rendu complet 450 ms après)
   const [pop, setPop] = useState(null);
   const closePop = React.useCallback(() => setPop(null), []);
   const edit = !!(canEdit && api);
@@ -149,14 +148,17 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       undo = () => api.saveComponents(L0); done(await api.saveComponents(L)); return; }
     const cur = { ...(S[gk] || {}) }; if (has(v)) cur[c.el] = v; else delete cur[c.el];
     undo = () => api.saveStandards(S); done(await api.saveStandards({ ...S, [gk]: cur })); };
-  const all = useMemo(() => configRows((data || []).filter(r => r && r.pj && !/X{2,}/i.test(r.pj)), doc, allCols).sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })), [data, doc, allCols]);
+  // v635 (« tout se fige ») : lignes, comptes et corps du tableau calculés une fois (useMemo) — ouvrir une bulle ne redessine plus ~10 000 cases
+  const all = useMemo(() => configRows((data || []).filter(r => r && r.pj && !/X{2,}/i.test(r.pj)), doc, allCols).sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true }))
+    .map(x => ({ ...x, nd: allCols.filter(c => x.cells[c.k].st && x.cells[c.k].st.state === "diff").length, no: allCols.filter(c => x.cells[c.k].st && x.cells[c.k].st.own).length })), [data, doc, allCols]);
   const [st, setSt] = useState("*"), [show, setShow] = useState("all"); // v632 : tous les projets par défaut
   const [sortBy, setSortBy] = useState("pj"); // v633 : ordre alphabétique, par PJ ou par nom de projet
-  const sorted = sortBy === "nom" ? [...all].sort((a, b) => (nomOf(a.r) || "~").localeCompare(nomOf(b.r) || "~", "fr", { numeric: true }) || String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })) : all;
-  const base = sorted.filter(x => st === "*" || (st === "open" ? x.r.etat !== "SHIPPED" : x.r.etat === "SHIPPED"));
-  const nDiff = x => allCols.filter(c => x.cells[c.k].st && x.cells[c.k].st.state === "diff").length, nOwn = x => allCols.filter(c => x.cells[c.k].st && x.cells[c.k].st.own).length;
-  const list = base.filter(x => show === "all" || (show === "diff" ? nDiff(x) > 0 : nOwn(x) > 0));
-  const fams = []; allCols.forEach(c => { const f = fams[fams.length - 1]; if (f && f.l === c.fam) f.cols.push(c); else fams.push({ l: c.fam, fid: c.fid, cols: [c] }); });
+  const sorted = useMemo(() => sortBy === "nom" ? [...all].sort((a, b) => (nomOf(a.r) || "~").localeCompare(nomOf(b.r) || "~", "fr", { numeric: true }) || String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })) : all, [all, sortBy]);
+  const base = useMemo(() => sorted.filter(x => st === "*" || (st === "open" ? x.r.etat !== "SHIPPED" : x.r.etat === "SHIPPED")), [sorted, st]);
+  const nDiff = x => x.nd, nOwn = x => x.no;
+  const list = useMemo(() => base.filter(x => show === "all" || (show === "diff" ? x.nd > 0 : x.no > 0)), [base, show]);
+  const fams = useMemo(() => { const F = []; allCols.forEach(c => { const f = F[F.length - 1]; if (f && f.l === c.fam) f.cols.push(c); else F.push({ l: c.fam, fid: c.fid, cols: [c] }); }); return F; }, [allCols]);
+  const onOpenR = useRef(onOpen); onOpenR.current = onOpen;
   // valeurs déjà utilisées dans une colonne (proposées dans la bulle quand l'élément n'a pas de liste de choix)
   const seenOf = c => sortOpts(all.flatMap(x => { const s2 = x.cells[c.k].st; return s2 ? [s2.need, s2.actSet ? s2.act : ""] : []; }).filter(v => has(v) && v !== "Non requis"));
   const th = tableTh(), td = tableTd({ dense: true, h: CELL_H + 5 }), excel = async () => { try { await exportConfigsXlsx(allCols, list); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
@@ -165,6 +167,19 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const famCount = f => base.reduce((a, x) => a + f.cols.filter(c => x.cells[c.k].st && x.cells[c.k].st.state === "diff").length, 0);
   const nCols = allCols.length + fams.length; let ci = 0; // empilement des en-têtes inclinés : chaque libellé passe au-dessus de la colonne suivante
   const sticky = (top, z) => ({ position: "sticky", top, zIndex: z, background: T.card });
+  const rowsEl = useMemo(() => list.map(x => { const nd = nDiff(x); return <tr key={x.r.pj} className="e-hov">
+          <td style={{ ...td, padding: "2px 8px", position: "sticky", left: 0, background: T.card, zIndex: 1, whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <button type="button" onClick={() => onOpenR.current && onOpenR.current(x.r.pj)} aria-label={"Ouvrir le passeport du " + x.r.pj} title="Ouvrir le passeport" style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.legacy ? false : x.r.etat} /></button>
+            {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}
+            {nd > 0 && <span title={nd + " modification(s) à faire"} style={{ minWidth: 20, height: 20, borderRadius: 999, display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 600, background: T.amber100, color: T.amber600, padding: "0 6px" }}>{nd}</span>}</span></td>
+          {fams.map(f => fold.has(f.l)
+            ? <td key={f.l} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px 8px", borderLeft: "2px solid " + (FAMILY_COLOR[f.fid] || T.line) }}><span style={{ display: "flex", gap: 3, justifyContent: "center" }} aria-label={f.l + " : " + f.cols.filter(c => (x.cells[c.k].st || {}).state === "diff").length + " à modifier"}>
+              {f.cols.map(c => <i key={c.k} title={c.l + " : " + (x.cells[c.k].v || "—")} style={{ width: 8, height: CELL_H, borderRadius: 3, background: barBg(tone(x.cells[c.k].st), FAMILY_COLOR[f.fid]) }} />)}</span></td>
+            : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st, k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
+              const ttl = s ? c.l + " : " + (s.state === "diff" ? s.act + " installé, " + s.need + " nécessaire (à modifier)" : s.state === "undef" ? "à définir" : s.need + (s.own ? " (choix propre ; référence " + (s.ref || "aucune") + ")" : " (conforme)")) : c.l + " : " + (v.v || "—");
+              return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}>
+                <button type="button" onClick={e => openPop(e, { x, c })} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)), ...(c.info ? { background: "transparent", color: has(v.v) ? T.ink900 : T.ink500, fontFamily: T.font } : null) }}>{txt}</button></td>; }))}
+        </tr>; }), [list, fams, fold, anim, T.card, T.ink700]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
       <Segmented label="État" value={st} onChange={setSt} options={[["*", "Tous les projets"], ["open", "En cours"], ["ship", "Expédiées"]]} />
@@ -196,19 +211,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
             return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", background: T.panelDim, borderLeft: i ? undefined : "2px solid " + famC(c) }}>{c.refKind
               ? <button type="button" onClick={e => (can ? openPop(e, { ref: true, c }) : null)} disabled={!can} title={(rv || "aucune référence") + (can ? " · modifier" : "")} aria-label={"Référence " + gk + " · " + c.l + " : " + (rv || "aucune")} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: can ? "pointer" : "default", ...cellStyle(""), background: T.card, color: rv ? T.ink900 : T.ink500 }}>{rv ? shortV(rv) : (can ? "＋" : "—")}</button>
               : <span title={c.turb ? "Pas de référence turbine par gamme" : undefined} style={{ ...cellStyle(""), background: "transparent", color: T.ink500 }}>—</span>}</td>; }))}
-        </tr>}{list.map(x => { const nd = nDiff(x); return <tr key={x.r.pj} className="e-hov">
-          <td style={{ ...td, padding: "2px 8px", position: "sticky", left: 0, background: T.card, zIndex: 1, whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <button type="button" onClick={() => onOpen && onOpen(x.r.pj)} aria-label={"Ouvrir le passeport du " + x.r.pj} title="Ouvrir le passeport" style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.legacy ? false : x.r.etat} /></button>
-            {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}
-            {nd > 0 && <span title={nd + " modification(s) à faire"} style={{ minWidth: 20, height: 20, borderRadius: 999, display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 600, background: T.amber100, color: T.amber600, padding: "0 6px" }}>{nd}</span>}</span></td>
-          {fams.map(f => fold.has(f.l)
-            ? <td key={f.l} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px 8px", borderLeft: "2px solid " + (FAMILY_COLOR[f.fid] || T.line) }}><span style={{ display: "flex", gap: 3, justifyContent: "center" }} aria-label={f.l + " : " + f.cols.filter(c => (x.cells[c.k].st || {}).state === "diff").length + " à modifier"}>
-              {f.cols.map(c => <i key={c.k} title={c.l + " : " + (x.cells[c.k].v || "—")} style={{ width: 8, height: CELL_H, borderRadius: 3, background: barBg(tone(x.cells[c.k].st), FAMILY_COLOR[f.fid]) }} />)}</span></td>
-            : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st, k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
-              const ttl = s ? c.l + " : " + (s.state === "diff" ? s.act + " installé, " + s.need + " nécessaire (à modifier)" : s.state === "undef" ? "à définir" : s.need + (s.own ? " (choix propre ; référence " + (s.ref || "aucune") + ")" : " (conforme)")) : c.l + " : " + (v.v || "—");
-              return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}>
-                <button type="button" onClick={e => openPop(e, { x, c })} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)), ...(c.info ? { background: "transparent", color: has(v.v) ? T.ink900 : T.ink500, fontFamily: T.font } : null) }}>{txt}</button></td>; }))}
-        </tr>; })}</tbody></table>
+        </tr>}{rowsEl}</tbody></table>
         : <p style={{ margin: 0, padding: 20, color: T.ink500, fontSize: FZ.sm }}>Aucun PJ dans ce filtre</p>}
     </div>
     <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", fontSize: FZ.xs, color: T.ink500 }}>

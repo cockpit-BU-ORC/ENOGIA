@@ -1950,4 +1950,7 @@ export const RELEASE_CATALOG = [
   { v: "634", t: "Passeport ORC : tous les projets dans Configurations", items: [
     ["Passeport ORC", "Tous les projets (parc SAV et tableau de configuration compris), en-têtes lisibles, électrique et logiciel sans « Installé »."],
   ] },
+  { v: "635", t: "Passeport ORC : Configurations ne se fige plus", items: [
+    ["Passeport ORC", "Configurations fluide avec tous les projets (tableau calculé une fois, bulle sans redessin)."],
+  ] },
 ];
