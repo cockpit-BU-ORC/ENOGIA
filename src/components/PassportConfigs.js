@@ -139,7 +139,7 @@ const cellStyle = (k, fc) => ({ width: CELL_W, height: CELL_H, lineHeight: CELL_
 const rowTd = () => tableTd({ dense: true, h: CELL_H + 5 });
 const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpenR }) {
   const nd = x.nd, td = rowTd();
-  return <tr className="e-hov">
+  return <tr className="e-hov" data-row="">
           <td style={{ ...td, padding: "2px 8px", position: "sticky", left: 0, background: T.card, zIndex: 1, whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <button type="button" onClick={() => onOpenR.current && onOpenR.current(x.r.pj)} aria-label={"Ouvrir le passeport du " + x.r.pj} title="Ouvrir le passeport" style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.legacy ? false : x.r.etat} /></button>
             {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}
@@ -153,9 +153,12 @@ const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpe
                 <button type="button" onClick={e => onCell(e, x, c)} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)), ...(c.info ? { background: "transparent", color: has(v.v) ? T.ink900 : T.ink500, fontFamily: T.font } : null) }}>{txt}</button></td>; }))}
         </tr>;
 });
-const FIRST_ROWS = 30, MORE_ROWS = 40; // v636 : affichage progressif des lignes
 export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
-  const allCols = useMemo(() => configColumns(doc), [doc]);
+  // v639 (piste 2 contre le gel : « ne recalculer que les machines modifiées ») : chaque mise à jour de la base donne un document neuf ;
+  // les colonnes ne se refont que si leurs réglages changent (composants, éléments, listes électriques, références par gamme)
+  const colSig = JSON.stringify([doc.components, doc.elements, doc.elecLists, doc.standards]);
+  const allCols = useMemo(() => configColumns(doc), [colSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rowCache = useRef(new Map());
   const [fold, setFoldS] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem(LS_FOLD) || "[]")); } catch (e) { return new Set(); } });
   const [anim, setAnim] = useState("");
   const toggleFam = f => { setFoldS(h => { const n = new Set(h); if (n.has(f)) n.delete(f); else n.add(f); try { localStorage.setItem(LS_FOLD, JSON.stringify([...n])); } catch (e) { /* stockage indisponible */ } return n; });
@@ -196,42 +199,58 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
     const cur = { ...(S[gk] || {}) }; if (has(v)) cur[c.el] = v; else delete cur[c.el];
     undo = () => api.saveStandards(S); done(await api.saveStandards({ ...S, [gk]: cur })); };
   // v635 (« tout se fige ») : lignes, comptes et corps du tableau calculés une fois (useMemo) — ouvrir une bulle ne redessine plus ~10 000 cases
-  const all = useMemo(() => configRows((data || []).filter(r => r && r.pj && !/X{2,}/i.test(r.pj)), doc, allCols).sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true }))
-    .map(x => ({ ...x, nd: allCols.filter(c => x.cells[c.k].st && x.cells[c.k].st.state === "diff").length, no: allCols.filter(c => x.cells[c.k].st && x.cells[c.k].st.own).length })), [data, doc, allCols]);
+  // v639 : une machine n'est recalculée que si sa ligne du planning, sa fiche de lancement de fab ou son passeport ont changé ;
+  // sinon la ligne d'avant est gardée telle quelle (même objet : sa rangée du tableau n'est pas redessinée)
+  const all = useMemo(() => { const C = rowCache.current, next = new Map(), L = (doc && doc.launch) || {}, P = (doc && doc.pass) || {};
+    const out = (data || []).filter(r => r && r.pj && !/X{2,}/i.test(r.pj)).map(r => {
+      const sig = JSON.stringify([r.pj, r.gamme, r.etat, r.legacy, r.nomProjet, L[r.pj], P[r.pj]]), old = C.get(r.pj);
+      if (old && old.sig === sig && old.cols === allCols) { next.set(r.pj, old); return old.x; }
+      const x0 = configRows([r], doc, allCols)[0]; if (!x0) return null;
+      const x = { ...x0, nd: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.state === "diff").length, no: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.own).length };
+      next.set(r.pj, { sig, cols: allCols, x }); return x; }).filter(Boolean);
+    rowCache.current = next;
+    return out.sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })); }, [data, doc, allCols]);
   const [st, setSt] = useState("*"), [show, setShow] = useState("all"); // v632 : tous les projets par défaut
   const [sortBy, setSortBy] = useState("pj"); // v633 : ordre alphabétique, par PJ ou par nom de projet
   const sorted = useMemo(() => sortBy === "nom" ? [...all].sort((a, b) => (nomOf(a.r) || "~").localeCompare(nomOf(b.r) || "~", "fr", { numeric: true }) || String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })) : all, [all, sortBy]);
   const base = useMemo(() => sorted.filter(x => st === "*" || (st === "open" ? x.r.etat !== "SHIPPED" : x.r.etat === "SHIPPED")), [sorted, st]);
-  const nDiff = x => x.nd, nOwn = x => x.no;
   const list = useMemo(() => base.filter(x => show === "all" || (show === "diff" ? x.nd > 0 : x.no > 0)), [base, show]);
   const fams = useMemo(() => { const F = []; allCols.forEach(c => { const f = F[F.length - 1]; if (f && f.l === c.fam) f.cols.push(c); else F.push({ l: c.fam, fid: c.fid, cols: [c] }); }); return F; }, [allCols]);
   const onOpenR = useRef(onOpen); onOpenR.current = onOpen;
   const onCell = React.useCallback((e, x, c) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); setPop({ x, c, at: { left: b.left, top: b.top, bottom: b.bottom } }); }, []);
-  // v636 (« toujours lent au premier affichage ») : les premières lignes tout de suite, la suite par paquets à chaque image
-  const [lim, setLim] = useState(FIRST_ROWS);
   // v637 (« quand je défile vers le bas je dois garder les noms figés ») : le tableau défile dans sa zone (jusqu’au bas de la fenêtre) ;
   // les noms de colonnes restent en haut et la colonne Machine à gauche
   const [fitRef, fitH] = useFitHeight({ min: 320 });
-  useEffect(() => { if (lim >= list.length) return undefined; const id = requestAnimationFrame(() => setLim(n => n + MORE_ROWS)); return () => cancelAnimationFrame(id); }, [lim, list.length]);
+  // v639 (piste 1 contre le gel : « n'afficher que les lignes visibles ») : le tableau ne dessine que les lignes de la zone qui défile,
+  // plus une marge au-dessus et au-dessous ; deux rangées vides gardent la hauteur totale (barre de défilement juste)
+  const boxEl = useRef(null), [win, setWin] = useState({ top: 0, h: 800 }), [rowH, setRowH] = useState(CELL_H + 6), raf = useRef(0);
+  const setBox = React.useCallback(el => { boxEl.current = el; fitRef(el); if (el) setWin({ top: el.scrollTop, h: el.clientHeight }); }, [fitRef]);
+  const onScroll = () => { setPop(p => (p ? null : p)); cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(() => { const el = boxEl.current; if (el) setWin(w => (w.top === el.scrollTop && w.h === el.clientHeight ? w : { top: el.scrollTop, h: el.clientHeight })); }); };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => { const el = boxEl.current; if (el) setWin(w => (w.h === el.clientHeight ? w : { ...w, h: el.clientHeight })); }, [fitH]);
+  useEffect(() => { const el = boxEl.current, tr = el && el.querySelector("tbody tr[data-row]"); const h = tr && tr.getBoundingClientRect().height; if (h && Math.abs(h - rowH) > 0.5) setRowH(h); }, [rowH, list.length, fold]); // hauteur réelle d’une rangée (mesurée une fois affichée)
+  const MARGE = 12, first = Math.max(0, Math.floor((win.top - FAM_H - HEAD_H) / rowH) - MARGE), last = Math.min(list.length, first + Math.ceil(win.h / rowH) + 2 * MARGE);
   // valeurs déjà utilisées dans une colonne (proposées dans la bulle quand l'élément n'a pas de liste de choix)
   const seenOf = c => sortOpts(all.flatMap(x => { const s2 = x.cells[c.k].st; return s2 ? [s2.need, s2.actSet ? s2.act : ""] : []; }).filter(v => has(v) && v !== "Non requis"));
   const th = tableTh(), td = tableTd({ dense: true, h: CELL_H + 5 }), excel = async () => { try { await exportConfigsXlsx(allCols, list); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
-  const totDiff = base.reduce((a, x) => a + nDiff(x), 0), okM = base.filter(x => !nDiff(x)).length;
-  const famCount = f => base.reduce((a, x) => a + f.cols.filter(c => x.cells[c.k].st && x.cells[c.k].st.state === "diff").length, 0);
+  const { totDiff, okM, nD, nO } = useMemo(() => ({ totDiff: base.reduce((a, x) => a + x.nd, 0), okM: base.filter(x => !x.nd).length, nD: base.filter(x => x.nd).length, nO: base.filter(x => x.no).length }), [base]);
+  const famN = useMemo(() => new Map(fams.map(f => [f.l, base.reduce((a, x) => a + f.cols.filter(c => x.cells[c.k].st && x.cells[c.k].st.state === "diff").length, 0)])), [fams, base]); // v639 : une fois, pas à chaque défilement
+  const famCount = f => famN.get(f.l) || 0;
   const nCols = allCols.length + fams.length; let ci = 0; // empilement des en-têtes inclinés : chaque libellé passe au-dessus de la colonne suivante
   const sticky = (top, z) => ({ position: "sticky", top, zIndex: z, background: T.card });
-  const rowsEl = useMemo(() => list.slice(0, lim).map(x => <ConfRow key={x.r.pj} x={x} fams={fams} fold={fold} anim={anim} onCell={onCell} onOpenR={onOpenR} />), [list, lim, fams, fold, anim, onCell, T.card]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rowsEl = useMemo(() => list.slice(first, last).map(x => <ConfRow key={x.r.pj} x={x} fams={fams} fold={fold} anim={anim} onCell={onCell} onOpenR={onOpenR} />), [list, first, last, fams, fold, anim, onCell, T.card]); // eslint-disable-line react-hooks/exhaustive-deps
+  const padTop = first * rowH, padBot = Math.max(0, (list.length - last) * rowH);
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
       <Segmented label="État" value={st} onChange={setSt} options={[["*", "Tous les projets"], ["open", "En cours"], ["ship", "Expédiées"]]} />
-      <Segmented label="Afficher" value={show} onChange={setShow} options={[["all", "Tous les PJ"], ["diff", "À modifier · " + base.filter(x => nDiff(x)).length], ["own", "Choix propres · " + base.filter(x => nOwn(x)).length]]} />
+      <Segmented label="Afficher" value={show} onChange={setShow} options={[["all", "Tous les PJ"], ["diff", "À modifier · " + nD], ["own", "Choix propres · " + nO]]} />
       <Segmented label="Tri" value={sortBy} onChange={setSortBy} options={[["pj", "Par PJ"], ["nom", "Par nom de projet"]]} />
       <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{list.length} PJ</span>
       <span style={{ flex: 1 }} />
       {base.length > 0 && <span style={{ fontSize: FZ.sm, color: totDiff ? T.amber600 : T.emerald600, fontWeight: 600 }}>{totDiff ? totDiff + " modification" + (totDiff > 1 ? "s" : "") + " à faire · " : ""}{okM} machine{okM > 1 ? "s" : ""} conforme{okM > 1 ? "s" : ""} sur {base.length}</span>}
       <button type="button" onClick={excel} disabled={!list.length} title={list.length ? undefined : "Aucun PJ dans ce filtre"} style={btn("sec", "sm")}>Exporter en Excel</button>
     </div>
-    <div ref={fitRef} style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "auto", minHeight: 120, maxHeight: fitH || "75dvh" }}>
+    <div ref={setBox} onScroll={onScroll} style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "auto", minHeight: 120, maxHeight: fitH || "75dvh", overflowAnchor: "none" }}>
       {list.length ? <table style={{ borderCollapse: "separate", borderSpacing: 0, minWidth: "100%" }}>
         <thead>
           <tr><th rowSpan={2} style={{ ...th, ...sticky(0, nCols + 20), left: 0, verticalAlign: "bottom", borderBottom: "2px solid " + T.navy900 }}>Machine</th>
@@ -252,7 +271,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
             return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", background: T.panelDim, borderLeft: i ? undefined : "2px solid " + famC(c) }}>{c.refKind
               ? <button type="button" onClick={e => (can ? openPop(e, { ref: true, c }) : null)} disabled={!can} title={(rv || "aucune référence") + (can ? " · modifier" : "")} aria-label={"Référence " + gk + " · " + c.l + " : " + (rv || "aucune")} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: can ? "pointer" : "default", ...cellStyle(""), background: T.card, color: rv ? T.ink900 : T.ink500 }}>{rv ? shortV(rv) : (can ? "＋" : "—")}</button>
               : <span title={c.turb ? "Pas de référence turbine par gamme" : undefined} style={{ ...cellStyle(""), background: "transparent", color: T.ink500 }}>—</span>}</td>; }))}
-        </tr>}{rowsEl}</tbody></table>
+        </tr>}{padTop > 0 && <tr aria-hidden="true" style={{ height: padTop }}><td colSpan={nCols + 1} style={{ padding: 0, border: "none" }} /></tr>}{rowsEl}{padBot > 0 && <tr aria-hidden="true" style={{ height: padBot }}><td colSpan={nCols + 1} style={{ padding: 0, border: "none" }} /></tr>}</tbody></table>
         : <p style={{ margin: 0, padding: 20, color: T.ink500, fontSize: FZ.sm }}>Aucun PJ dans ce filtre</p>}
     </div>
     <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", fontSize: FZ.xs, color: T.ink500 }}>

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V633** : Passeport ORC — Configurations **en couleur par famille** (`FAMILY_COLOR`, case conforme teintée, cases 80 × 22, tous les PJ, tri PJ / nom) ; passeport : **tuiles Réf. / Installé** (`ConfigTile`).
 - **V632** : Passeport ORC — **toutes les cases réglables** (électrique, roue, injecteur, bouchages, pompes et vannes, composants : une seule règle `machineState` / `fabOf`) ; Configurations : tous les projets, **en-têtes en diagonale**, icône par famille (`FAMILY_ICON`) ; passeport : **deux lignes** Nécessaire / Installé.
 - **V631** : Passeport ORC — **installé / nécessaire** (`machineState` : installé = nécessaire tant que personne ne signale autre chose) ; Configurations en **grille de pastilles** à familles repliables animées ; passeport : **fiche de contrôle** avec « Pas le bon composant ».
 - **V630** : Production ORC — **caisses de l'ordo** (une par PJ, prête à J-14, priorité de l'ordo modifiable, suppression, appros longs d'Achats / Appro via `approsByPj`, logo C `CrateLogo`).

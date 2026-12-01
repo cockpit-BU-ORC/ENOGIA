@@ -5660,3 +5660,12 @@ Demandé : « pouvoir matcher la configuration machine sur plusieurs machines du
 - Enregistrement : `saveMany`, un message « PJ461-1 et 2 autres · … » et un seul « Annuler » qui remet chaque machine.
 - Bulle : `boxSizing: border-box` (elle débordait de 28 px à droite de l’écran).
 - Fichiers : src/components/PassportConfigs.js.
+
+## V639 — Passeport ORC : Configurations fluide avec tous les projets
+
+Demandé : « ça bug encore quand je vais sur la page avec toutes les PJ » → pistes 1 et 2 retenues.
+
+- **Piste 1 — lignes visibles seulement** (`PassportConfigs.js`) : la zone qui défile ne dessine que les lignes à l’écran plus 12 de marge au-dessus et au-dessous (`first` / `last` d’après `scrollTop`, hauteur réelle d’une rangée mesurée, `tr[data-row]`) ; deux rangées vides gardent la hauteur totale ; remplace l’affichage par paquets de la V636. La bulle se ferme au défilement.
+- **Piste 2 — recalcul machine par machine** : les colonnes ne se refont que si leurs réglages changent (`colSig` : composants, éléments, listes électriques, références) ; chaque machine garde son calcul tant que sa ligne du planning, sa fiche de lancement de fab et son passeport sont identiques (`rowCache`, signature JSON) : une mise à jour de la base ne redessine que la machine touchée. Compteurs de l’en-tête mémorisés.
+- Mesure galerie (270 machines, mode développement) : ouverture 0,11 s (1 s avant), modification d’une case sans blocage, défilement ~100 ms par saut de 400 px.
+- Fichiers : src/components/PassportConfigs.js.

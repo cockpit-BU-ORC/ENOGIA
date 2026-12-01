@@ -1964,4 +1964,7 @@ export const RELEASE_CATALOG = [
   { v: "638", t: "Passeport ORC : configuration appliquée à plusieurs machines du même projet", items: [
     ["Passeport ORC", "« Appliquer aussi à » : un choix de configuration sur plusieurs machines du même projet, un seul « Annuler »."],
   ] },
+  { v: "639", t: "Passeport ORC : Configurations fluide avec tous les projets", items: [
+    ["Passeport ORC", "Lignes visibles seulement et recalcul machine par machine : plus de gel avec tous les projets."],
+  ] },
 ];
