@@ -1947,4 +1947,7 @@ export const RELEASE_CATALOG = [
   { v: "633", t: "Passeport ORC : colonnes en couleur et configuration en tuiles", items: [
     ["Passeport ORC", "Configurations : couleur par famille, cases régulières, tous les PJ triés ; passeport : tuiles Réf. / Installé."],
   ] },
+  { v: "634", t: "Passeport ORC : tous les projets dans Configurations", items: [
+    ["Passeport ORC", "Tous les projets (parc SAV et tableau de configuration compris), en-têtes lisibles, électrique et logiciel sans « Installé »."],
+  ] },
 ];

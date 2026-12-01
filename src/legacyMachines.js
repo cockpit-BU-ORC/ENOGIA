@@ -14,3 +14,12 @@ export function legacyRows(data, parc) {
     }))
     .sort((a, b) => a.pj.localeCompare(b.pj, "fr", { numeric: true }));
 }
+
+// v634 : toutes les machines pour Passeport ORC › Configurations — planning, parc SAV sorti avant l'ordo, puis les PJ connus seulement
+// du passeport (pass, repris du « Tableau configuration machines » avec leur gamme)
+export function confAllRows(data, parc, machinesDoc) {
+  const plan = (data || []).filter(r => r && r.pj), old = legacyRows(plan, parc), seen = new Set([...plan, ...old].map(r => String(r.pj).toUpperCase()));
+  const extra = Object.entries((machinesDoc && machinesDoc.pass) || {}).filter(([pj]) => /^PJ\w+/i.test(pj) && !seen.has(pj.toUpperCase()))
+    .map(([pj, P]) => ({ pj, etat: "SHIPPED", legacy: true, gamme: (P && P.gamme) || "", nomProjet: (P && P.nom) || "", sn: [] }));
+  return [...plan, ...old, ...extra];
+}

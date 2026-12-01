@@ -245,7 +245,7 @@ export function parseConfigTable(rows) {
   const out = { machines: {}, unknown: [] };
   const hi = rows.findIndex(r => (r || []).some(c => norm(c) === "pj"));
   if (hi < 0) return out;
-  const H = rows[hi], pjCol = H.findIndex(c => norm(c) === "pj"), gCol = H.findIndex(c => norm(c) === "orc");
+  const H = rows[hi], pjCol = H.findIndex(c => norm(c) === "pj"), gCol = H.findIndex(c => norm(c) === "orc"), nCol = H.findIndex(c => norm(c) === "nom pj");
   const cols = H.map((h, i) => ({ i, id: headId(h), h })).filter(c => c.i !== pjCol && c.i !== gCol && norm(c.h) && !["nom pj", "s n orc"].includes(norm(c.h)));
   cols.filter(c => !c.id).forEach(c => out.unknown.push(String(c.h).trim()));
   rows.slice(hi + 1).forEach(r => {
@@ -253,7 +253,7 @@ export function parseConfigTable(rows) {
     const cfg = {}, real = {};
     cols.forEach(c => { if (!c.id) return; const v = cellOf(c.id.replace("*", ""), r[c.i]); if (!v) return; if (c.id.endsWith("*")) real[c.id.slice(0, -1)] = v; else cfg[c.id] = v; });
     Object.keys(real).forEach(k => { if (!cfg[k]) cfg[k] = real[k]; });
-    out.machines[pj] = { gamme: clean(r[gCol]), cfg, real };
+    out.machines[pj] = { gamme: clean(r[gCol]), nom: nCol >= 0 ? clean(r[nCol]) : "", cfg, real };
   });
   return out;
 }
@@ -281,7 +281,9 @@ export function importPlan(doc, table, reference, by, at = new Date().toISOStrin
     const std = standards[m.gamme] || {};
     Object.entries(m.cfg).forEach(([k, v]) => { if (!has(cfg[k]) && String(std[k] || "") !== v) { cfg[k] = v; n++; } });
     Object.entries(m.real).forEach(([k, v]) => { if (!real[k]) { real[k] = { v, phase: "fab", src: "Tableau configuration machines", by: by || "", at }; n++; } });
-    if (n) { pass[pj] = { ...P, cfg, real, hist: [{ at, by: by || "", phase: "design", el: "*", k: "import", from: "", to: n + " valeur" + (n > 1 ? "s" : "") + " reprise" + (n > 1 ? "s" : "") + " du tableau" }, ...(P.hist || [])].slice(0, 300) }; nPj++; nVals += n; }
+    const id = { ...(!P.gamme && m.gamme ? { gamme: m.gamme } : null), ...(!P.nom && m.nom ? { nom: m.nom } : null) }; // v634 : nom et gamme d’une machine hors planning
+    if (n) { pass[pj] = { ...P, ...id, cfg, real, hist: [{ at, by: by || "", phase: "design", el: "*", k: "import", from: "", to: n + " valeur" + (n > 1 ? "s" : "") + " reprise" + (n > 1 ? "s" : "") + " du tableau" }, ...(P.hist || [])].slice(0, 300) }; nPj++; nVals += n; }
+    else if (Object.keys(id).length) pass[pj] = { ...P, ...id };
   });
   return { pass, standards, nStd, nPj, nVals };
 }

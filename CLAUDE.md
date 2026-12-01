@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (542 tests / 106 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (544 tests / 107 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -153,12 +153,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V634** : Passeport ORC — Configurations : **tous les projets** (`confAllRows` : planning + parc SAV + PJ du passeport), en-têtes à 60° dans leur colonne ; import du tableau : nom et gamme gardés ; passeport : électrique et logiciel sans « Installé ».
 - **V633** : Passeport ORC — Configurations **en couleur par famille** (`FAMILY_COLOR`, case conforme teintée, cases 80 × 22, tous les PJ, tri PJ / nom) ; passeport : **tuiles Réf. / Installé** (`ConfigTile`).
 - **V632** : Passeport ORC — **toutes les cases réglables** (électrique, roue, injecteur, bouchages, pompes et vannes, composants : une seule règle `machineState` / `fabOf`) ; Configurations : tous les projets, **en-têtes en diagonale**, icône par famille (`FAMILY_ICON`) ; passeport : **deux lignes** Nécessaire / Installé.
 - **V631** : Passeport ORC — **installé / nécessaire** (`machineState` : installé = nécessaire tant que personne ne signale autre chose) ; Configurations en **grille de pastilles** à familles repliables animées ; passeport : **fiche de contrôle** avec « Pas le bon composant ».
 - **V630** : Production ORC — **caisses de l'ordo** (une par PJ, prête à J-14, priorité de l'ordo modifiable, suppression, appros longs d'Achats / Appro via `approsByPj`, logo C `CrateLogo`).
 - **V629** : Production ORC — **réglages de la page dans la sous-page « Réglages »** (propriétaire), plus sous chaque sous-page.
-- **V628** : Production ORC — **sous-pages comme les autres pages** : `PlanSwitch` dans l'en-tête (`ui.PlanSwitch`) et sous-menus du menu de gauche (`ORC_SUBS`, `prodSub`) ; plus de bouton « Menu ».
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V628** : Production ORC — **sous-pages comme les autres pages** : `PlanSwitch` dans l'en-tête (`ui.PlanSwitch`) et sous-menus du menu de gauche (`ORC_SUBS`, `prodSub`) ; plus de bouton « Menu ».
 - **V627** : Production ORC — document avec tableaux imbriqués (référence) enregistré en texte `{ _json }` et relu tel quel (`encOrc` / `decOrc`).
 - **V626** : Production ORC — **import des données en trois étapes guidées** dans les réglages de la page (fichier attendu, où le trouver, état dans le Cockpit).
 - **V625** : RAI — **S/N doublés selon la gamme** (`raiSections(gamme)` : 180 LT turbines ; 180 MT turbines, pompe cycle, drives) et **lecture du S/N à la caméra** (lecteur de Production ORC, OCR local).

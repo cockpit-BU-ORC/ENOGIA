@@ -55,8 +55,9 @@ const CK_SRC = { cfg: "configuration voulue", fab: "fiche de lancement de fab", 
 // v633 (maquette v633, piste P2 validée : « on ne peut rien réduire, gagner de la place avec des tuiles ; marquer le composant installé et
 // le composant de réf qui doit être installé ») : une tuile par élément, deux lignes cliquables — « Réf. » (le composant qui doit être
 // installé) et « Installé » (ce qui est monté) ; coche quand c'est conforme, « Modification faite » sur une tuile à modifier.
+const NEED_ONLY = new Set(["elec", "soft"]); // électrique et logiciel : la valeur choisie suffit, rien à marquer comme installé
 function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone }) {
-  const s = m.x.st, k = s.state, ttl = s.actSet && k === "diff" ? "signalé" + (s.actBy ? " par " + s.actBy : "") + (s.actAt ? " le " + new Date(s.actAt).toLocaleDateString("fr-FR") : "") : s.needSrc ? CK_SRC[s.needSrc] : "pas encore défini";
+  const s = m.x.st, only = NEED_ONLY.has(m.c.fid), k = only && s.state === "diff" ? "ok" : s.state, ttl = s.actSet && k === "diff" ? "signalé" + (s.actBy ? " par " + s.actBy : "") + (s.actAt ? " le " + new Date(s.actAt).toLocaleDateString("fr-FR") : "") : s.needSrc ? CK_SRC[s.needSrc] : "pas encore défini";
   const line = { all: "unset", position: "relative", boxSizing: "border-box", display: "grid", gridTemplateColumns: "48px minmax(0,1fr) auto", alignItems: "center", gap: 6, minHeight: 26, padding: "2px 6px", margin: "0 -6px", borderRadius: 8, cursor: canEdit ? "pointer" : "default" };
   const val = col => ({ fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, color: col, lineHeight: 1.2, overflowWrap: "anywhere" }); // valeur écrite en entier (deux lignes au besoin)
   const lab = { fontSize: 11, fontWeight: 500, color: T.ink500 };
@@ -67,7 +68,7 @@ function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone }) {
     <span style={{ display: "flex", gap: 6, alignItems: "baseline", marginBottom: 2, minWidth: 0 }}><span style={{ flex: 1, fontSize: 12, fontWeight: 500, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.c.l}</span>
       {k !== "ok" && <span style={{ fontSize: 11, fontWeight: 600, color: k === "diff" ? T.amber600 : T.ink500, whiteSpace: "nowrap" }}>{k === "diff" ? "à modifier" : "à définir"}</span>}</span>
     {canEdit ? <button type="button" className="e-hov" onClick={onNeed(m)} aria-label={m.c.l + " · référence à installer : " + (s.need || "à définir") + " · changer"} title="Choisir le composant de référence qui doit être installé" style={line}>{rowNeed}</button> : <div style={line}>{rowNeed}</div>}
-    {canEdit ? <button type="button" className="e-hov" onClick={onWrong(m)} aria-label={m.c.l + " · installé : " + (k === "undef" ? "à définir" : s.act) + " · marquer le composant installé"} title="Marquer le composant réellement installé" style={line}>{rowAct}</button> : <div style={line}>{rowAct}</div>}
+    {only ? null : canEdit ? <button type="button" className="e-hov" onClick={onWrong(m)} aria-label={m.c.l + " · installé : " + (k === "undef" ? "à définir" : s.act) + " · marquer le composant installé"} title="Marquer le composant réellement installé" style={line}>{rowAct}</button> : <div style={line}>{rowAct}</div>}
     {canEdit && k === "diff" && <button type="button" onClick={() => onDone(m)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start", marginTop: 4 }}>Modification faite</button>}
   </div>;
 }

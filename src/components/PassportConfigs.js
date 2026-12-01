@@ -14,7 +14,7 @@ import { sortOpts, componentsOf } from "../launchFab";
 import { AF } from "../autoFocusOk";
 
 const has = v => v != null && String(v).trim() !== "";
-const nomOf = r => { const n = getPjMeta(r.pj, r).nomProjet; return n && n !== "—" ? n : ""; }; // v550 : nom du projet à côté du PJ
+const nomOf = r => { const n = r.legacy ? r.nomProjet : getPjMeta(r.pj, r).nomProjet; return n && n !== "—" ? n : ""; }; // v550 : nom du projet à côté du PJ
 export async function exportConfigsXlsx(cols, list) {
   const [{ loadExcel }, { xlPrint }] = await Promise.all([import("../exportExcel"), import("../xlPrint")]);
   const ExcelJS = await loadExcel(), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Configurations");
@@ -185,21 +185,20 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
                 <span aria-hidden="true" className="e-cfg-caret" style={{ display: "inline-flex", color: T.ink500, transform: closed ? "rotate(-90deg)" : "none" }}><NavIcon name="chevronDown" size={12} /></span>
                 {ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 22, height: 22, borderRadius: 6, background: fc, color: inkOn(fc) }}><NavIcon name={ic} size={14} /></span>}
                 {!closed && f.l}
-                {n > 0 && <span style={{ fontFamily: T.font, fontSize: 11, fontWeight: 600, color: T.amber600, background: T.amber100, borderRadius: 999, padding: "0 6px" }}>{n}</span>}</button></th>; })}
-            <th rowSpan={2} aria-hidden="true" style={{ ...sticky(0, 1), minWidth: 110, borderBottom: "2px solid " + T.navy900 }} /></tr>
+                {n > 0 && <span style={{ fontFamily: T.font, fontSize: 11, fontWeight: 600, color: T.amber600, background: T.amber100, borderRadius: 999, padding: "0 6px" }}>{n}</span>}</button></th>; })}</tr>
           <tr>{fams.map(f => fold.has(f.l) ? <th key={f.l} style={{ ...th, ...sticky(FAM_H, nCols + 2 - ci++), background: onCard(rgba(FAMILY_COLOR[f.fid] || T.ink500, tintA())), height: HEAD_H, borderLeft: "2px solid " + (FAMILY_COLOR[f.fid] || T.line), borderBottom: "2px solid " + T.navy900 }} />
             : f.cols.map((c, i) => <th key={c.k} scope="col" className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...th, ...sticky(FAM_H, nCols + 2 - ci++), background: onCard(rgba(famC(c), tintA())), height: HEAD_H, padding: 0, minWidth: CELL_W + 4, borderLeft: i ? undefined : "2px solid " + famC(c), borderBottom: "2px solid " + T.navy900, verticalAlign: "bottom" }}>
-              <div style={{ position: "relative", height: HEAD_H }}><span title={c.l} style={{ position: "absolute", left: "50%", bottom: 12, transformOrigin: "0 50%", transform: "rotate(-45deg)", whiteSpace: "nowrap", maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: 12, fontWeight: 500, color: T.ink900 }}>{c.l}</span></div></th>))}</tr>
+              <div style={{ position: "relative", height: HEAD_H, overflow: "hidden" }}><span title={c.l} style={{ position: "absolute", left: 30, bottom: 6, width: 98, transformOrigin: "0 100%", transform: "rotate(-60deg)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", whiteSpace: "normal", lineHeight: 1.15, fontSize: 12, fontWeight: 500, color: T.ink900 }}>{c.l}</span></div></th>))}</tr>
         </thead>
         <tbody>{refRow && <tr>
           <td style={{ ...td, position: "sticky", left: 0, background: T.panelDim, zIndex: 1, fontWeight: 600, whiteSpace: "nowrap" }}>Référence {gk}</td>
           {fams.map(f => fold.has(f.l) ? <td key={f.l} style={{ ...td, background: T.panelDim, borderLeft: "1px solid " + T.line }} /> : f.cols.map((c, i) => { const rv = refVal(c), can = edit && !!c.refKind;
             return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", background: T.panelDim, borderLeft: i ? undefined : "2px solid " + famC(c) }}>{c.refKind
               ? <button type="button" onClick={e => (can ? openPop(e, { ref: true, c }) : null)} disabled={!can} title={(rv || "aucune référence") + (can ? " · modifier" : "")} aria-label={"Référence " + gk + " · " + c.l + " : " + (rv || "aucune")} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: can ? "pointer" : "default", ...cellStyle(""), background: T.card, color: rv ? T.ink900 : T.ink500 }}>{rv ? shortV(rv) : (can ? "＋" : "—")}</button>
-              : <span title={c.turb ? "Pas de référence turbine par gamme" : undefined} style={{ ...cellStyle(""), background: "transparent", color: T.ink500 }}>—</span>}</td>; }))}<td style={{ background: T.panelDim, height: CELL_H + 5, padding: 0 }} />
+              : <span title={c.turb ? "Pas de référence turbine par gamme" : undefined} style={{ ...cellStyle(""), background: "transparent", color: T.ink500 }}>—</span>}</td>; }))}
         </tr>}{list.map(x => { const nd = nDiff(x); return <tr key={x.r.pj} className="e-hov">
           <td style={{ ...td, padding: "2px 8px", position: "sticky", left: 0, background: T.card, zIndex: 1, whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <button type="button" onClick={() => onOpen && onOpen(x.r.pj)} aria-label={"Ouvrir le passeport du " + x.r.pj} title="Ouvrir le passeport" style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.etat} /></button>
+            <button type="button" onClick={() => onOpen && onOpen(x.r.pj)} aria-label={"Ouvrir le passeport du " + x.r.pj} title="Ouvrir le passeport" style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.legacy ? false : x.r.etat} /></button>
             {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}
             {nd > 0 && <span title={nd + " modification(s) à faire"} style={{ minWidth: 20, height: 20, borderRadius: 999, display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 600, background: T.amber100, color: T.amber600, padding: "0 6px" }}>{nd}</span>}</span></td>
           {fams.map(f => fold.has(f.l)
@@ -208,7 +207,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
             : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st, k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
               const ttl = s ? c.l + " : " + (s.state === "diff" ? s.act + " installé, " + s.need + " nécessaire (à modifier)" : s.state === "undef" ? "à définir" : s.need + (s.own ? " (choix propre ; référence " + (s.ref || "aucune") + ")" : " (conforme)")) : c.l + " : " + (v.v || "—");
               return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}>
-                <button type="button" onClick={e => openPop(e, { x, c })} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)) }}>{txt}</button></td>; }))}<td style={{ height: CELL_H + 5, padding: 0, borderBottom: "1px solid " + T.line }} />
+                <button type="button" onClick={e => openPop(e, { x, c })} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)), ...(c.info ? { background: "transparent", color: has(v.v) ? T.ink900 : T.ink500, fontFamily: T.font } : null) }}>{txt}</button></td>; }))}
         </tr>; })}</tbody></table>
         : <p style={{ margin: 0, padding: 20, color: T.ink500, fontSize: FZ.sm }}>Aucun PJ dans ce filtre</p>}
     </div>

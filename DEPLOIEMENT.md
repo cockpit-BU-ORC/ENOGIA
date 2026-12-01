@@ -5607,3 +5607,14 @@ Demandé : « les colonnes manquent de couleur, je dois voir tous les projets en
 - **Configurations** (`PassportConfigs.js`, T1) : `FAMILY_COLOR` (passport.js, palette catégorielle V192) — en-tête de famille teinté avec trait de 3 px et icône sur la couleur, libellés inclinés sur la teinte, trait de 2 px au début de chaque famille ; une case conforme prend la teinte de sa famille, à modifier = ambre, à définir = hachuré, choix propre = cerclé bleu ; cases de 80 × 22 px en police à chiffres (valeur coupée au-delà de 11 caractères, « MD520- » retiré), lignes de 27 px ; plus de défilement vertical (tous les PJ visibles, `useFitHeight` retiré) ; tri « Par PJ » / « Par nom de projet ».
 - **Passeport › Configuration machine** (`PassportBook.js`, `ConfigTile`, P2) : une tuile par élément (grille de 190 px), deux lignes cliquables — « Réf. » (choisir le composant de référence à installer) et « Installé » (marquer le composant monté, toute la liste, la référence comprise) ; coche si conforme, « à modifier » / « à définir » en tête, « Modification faite » sur une tuile à modifier ; trait à la couleur de la famille.
 - Fichiers : src/passport.js, src/components/PassportConfigs.js, src/components/PassportBook.js.
+
+## V634 — Passeport ORC : tous les projets dans Configurations
+
+Demandé : « régler ce problème récurrent [noms de colonnes qui débordent], pareil sur la fin du tableau · tous les projets (même ceux du parc SAV), du début à la fin · pas besoin d’installé pour la partie électrique et logiciel · compléter tous les projets avec le Google Sheet ».
+
+- **En-têtes** (`PassportConfigs.js`) : libellé incliné à 60°, sur deux lignes au besoin, qui reste dans sa colonne (plus de débordement sur la colonne ni la famille suivantes) ; colonne vide de fin retirée ; « Fiche fab » en texte simple.
+- **Tous les projets** (`legacyMachines.js`, `confAllRows`) : planning + parc SAV sorti avant l’ordo + PJ connus seulement du passeport (repris du tableau de configuration, avec leur nom et leur gamme) ; plaque sans couleur d’état pour ces machines ; `useSav` chargé aussi pour Configurations.
+- **Import du tableau** (`passport.js`) : nom (« Nom PJ ») et gamme (« ORC ») gardés dans `pass[PJ]` pour une machine hors planning ; rien n’est écrasé.
+- **Passeport** (`PassportBook.js`, `ConfigTile`) : familles Électrique et Logiciel sans ligne « Installé » (`NEED_ONLY`).
+- Tests : `src/confAllRows.test.js`.
+- Fichiers : src/components/PassportConfigs.js, src/components/MachinePassport.js, src/components/PassportBook.js, src/legacyMachines.js, src/passport.js, src/confAllRows.test.js.

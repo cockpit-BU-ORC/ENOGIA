@@ -15,7 +15,7 @@ import { useMachines, useProdTurbines, useAchats, useTestsDoc, useSav } from "..
 import { parseConfigTable, parseReference, importPlan } from "../passport";
 import { PASS_PHASES, phaseOfEtat, sortOpts } from "../launchFab";
 import { PassportBook } from "./PassportBook";
-import { legacyRows } from "../legacyMachines";
+import { legacyRows, confAllRows } from "../legacyMachines";
 import { PassportSettings } from "./PassportSettings";
 import { PassportConfigs } from "./PassportConfigs"; // v547
 
@@ -42,8 +42,11 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   const labS = { display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500 };
   // Turbines, Achats / Appro, Tests et SAV sont lus (lecture seule) pour remplir le passeport
   const liveOn = sub === "pass" && !demo, prod = useProdTurbines((liveOn || sub === "conf") && !demo ? true : null, authorName), ach = useAchats(sub !== "liste" && !demo ? true : null, authorName);
-  const tst = useTestsDoc(liveOn ? true : null, authorName), sv = useSav(liveOn ? true : null, authorName);
+  const tst = useTestsDoc(liveOn ? true : null, authorName), sv = useSav((liveOn || sub === "conf") && !demo ? true : null, authorName);
   const prodDoc = demo ? demo.prodDoc : prod.prodDoc, achatsDoc = demo ? demo.achatsDoc : ach.achatsDoc, testsDoc = demo ? demo.testsDoc : tst.testsDoc, savDoc = demo ? demo.savDoc : sv.savDoc;
+  // v634 (demandé : « tous les projets, même ceux du parc SAV, du début à la fin ») : Configurations = planning + parc SAV (avant l'ordo)
+  // + machines connues seulement du passeport (reprises du tableau de configuration)
+  const confRows = useMemo(() => confAllRows(data, savDoc && savDoc.parc, machinesDoc), [data, savDoc, machinesDoc]);
   return <div>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
       <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["pass", "Passeport"], ["conf", "Configurations"], ["liste", "S/N et états"], ["std", "Réglages du passeport"]]} />
@@ -54,7 +57,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
       {sub === "pass" && machinesDoc && <span style={{ fontSize: 12, color: T.ink500 }}>Toute la vie de la machine, de l'arrivée dans l'outil au SAV</span>}
     </div>
     {sub === "liste" ? serie : !machinesDoc ? <div style={{ color: T.ink500, fontSize: FZ.sm, padding: 20 }}>Chargement du passeport…</div>
-      : sub === "conf" ? <PassportConfigs data={(data || []).filter(keep)} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={pj => { setPick0(pj); setSub("pass"); }} />
+      : sub === "conf" ? <PassportConfigs data={confRows.filter(keep)} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={pj => { setPick0(pj); setSub("pass"); }} />
       : sub === "pass" ? <PassportView key={(pick0 || "-") + "|" + cdp + "|" + gam} pick0={pick0} keep={keep} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} certifs={certifs} />
       : <PassportSettings data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} achatsDoc={achatsDoc} importer={<ConfigImport doc={machinesDoc} api={machinesApi} authorName={authorName} />} />}
   </div>;
