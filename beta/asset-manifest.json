@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/ENOGIA/beta/static/css/main.f17dedef.css",
-    "main.js": "/ENOGIA/beta/static/js/main.dc74eb8f.js",
+    "main.js": "/ENOGIA/beta/static/js/main.d8a07e9d.js",
     "static/js/23.cb1d9bbd.chunk.js": "/ENOGIA/beta/static/js/23.cb1d9bbd.chunk.js",
     "static/js/403.cd6e8352.chunk.js": "/ENOGIA/beta/static/js/403.cd6e8352.chunk.js",
     "static/js/716.9bf3beef.chunk.js": "/ENOGIA/beta/static/js/716.9bf3beef.chunk.js",
@@ -20,11 +20,11 @@
     "static/js/497.386ef03e.chunk.js": "/ENOGIA/beta/static/js/497.386ef03e.chunk.js",
     "static/js/784.a1db0be8.chunk.js": "/ENOGIA/beta/static/js/784.a1db0be8.chunk.js",
     "static/js/456.d28f649f.chunk.js": "/ENOGIA/beta/static/js/456.d28f649f.chunk.js",
-    "static/js/113.1b7134b0.chunk.js": "/ENOGIA/beta/static/js/113.1b7134b0.chunk.js",
+    "static/js/362.90ee15e0.chunk.js": "/ENOGIA/beta/static/js/362.90ee15e0.chunk.js",
     "static/js/269.d41676b8.chunk.js": "/ENOGIA/beta/static/js/269.d41676b8.chunk.js",
     "static/js/557.753dd12b.chunk.js": "/ENOGIA/beta/static/js/557.753dd12b.chunk.js",
-    "static/js/494.b6230aca.chunk.js": "/ENOGIA/beta/static/js/494.b6230aca.chunk.js",
-    "static/js/214.ef146d35.chunk.js": "/ENOGIA/beta/static/js/214.ef146d35.chunk.js",
+    "static/js/113.ca25680a.chunk.js": "/ENOGIA/beta/static/js/113.ca25680a.chunk.js",
+    "static/js/214.6f043db1.chunk.js": "/ENOGIA/beta/static/js/214.6f043db1.chunk.js",
     "static/js/151.95c69369.chunk.js": "/ENOGIA/beta/static/js/151.95c69369.chunk.js",
     "static/js/751.aefa4b6d.chunk.js": "/ENOGIA/beta/static/js/751.aefa4b6d.chunk.js",
     "static/js/55.714f29ec.chunk.js": "/ENOGIA/beta/static/js/55.714f29ec.chunk.js",
@@ -53,6 +53,6 @@
   },
   "entrypoints": [
     "static/css/main.f17dedef.css",
-    "static/js/main.dc74eb8f.js"
+    "static/js/main.d8a07e9d.js"
   ]
 }
