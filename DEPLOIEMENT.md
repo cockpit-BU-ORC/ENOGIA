@@ -5556,3 +5556,12 @@ Demandé : « je souhaite que le modèle de menu soit le même que les autres pa
 - Écrans TV : depuis Planning (« Écran TV ») et Atelier 3D, comme avant la V624. Disposition de l'origine gardée dans les écrans (accueil, checklist).
 - Kit Production ORC régénéré ; l'import à blanc ne voit aucun écart.
 - Fichiers : src/components/ProdOrc.js, src/prodorc/subs.js, src/prodOrcHost.js, src/App.js.
+
+## V629 — Production ORC : les réglages dans leur sous-page
+
+Demandé : « mettre la page réglage qu'à une sous-page ».
+
+- `ORC_SUBS` : sous-page « Réglages » (`reglages`), montrée au propriétaire seul dans l'en-tête et le menu de gauche (`App.js`, `ProdOrc.js` `owner`).
+- `App.js` : le bloc `ProdOrcAdmin` (accès, correcteurs des temps, mise en service des données en trois étapes) ne s'affiche plus que sur cette sous-page.
+- Maquette pour la suite (caisses dans l'ordre de l'ordo, prêtes à J-14, appros longs, logos) : `maquettes-design/v629-caisses-ordo.html`.
+- Fichiers : src/App.js, src/components/ProdOrc.js, src/prodorc/subs.js.

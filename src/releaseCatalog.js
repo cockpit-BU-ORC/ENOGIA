@@ -1932,4 +1932,7 @@ export const RELEASE_CATALOG = [
   { v: "628", t: "Production ORC : sous-pages comme les autres pages", items: [
     ["Production ORC", "Sous-pages dans l'en-tête (sélecteur des autres pages) et dans le menu de gauche ; plus de bouton « Menu »."],
   ] },
+  { v: "629", t: "Production ORC : les réglages dans leur sous-page", items: [
+    ["Production ORC", "Sous-page « Réglages » (propriétaire) pour l'accès, les correcteurs et l'import des données."],
+  ] },
 ];

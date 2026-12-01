@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V623** : Passeport ORC — **page « Configuration machine » par familles dans le livret** de chaque PJ (`PassportBook`, `machineColumns`, `setCfg`).
 - **V622** : Passeport — **« Autre valeur » sur fréquence et tension** (`PassportBook`, `free`) ; Production ORC : `scripts/orc-reference.js` régénère reference.json depuis l'index.html du responsable production.
 - **V621** : Passeport ORC — import du tableau de configuration : « TBC » ignoré, Schaffner « -------- » / « N/A » = Aucun (`cellOf`).
 - **V620** : Passeport ORC › Configurations — **configuration machine par familles** (`MACHINE_FAMILIES`, `machineColumns`), saisie sur place (`setCfg`), **ligne « Référence <gamme> »** quand une gamme est filtrée (`standards`).

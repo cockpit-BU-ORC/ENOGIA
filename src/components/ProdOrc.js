@@ -88,10 +88,12 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
   const add = () => { if (!t.trim()) return; api.put("taches", "t" + Date.now().toString(36), { t: t.trim(), pj, done: false, at: new Date().toISOString(), by: me || "" }); setT(""); setPj(""); };
   const counts = { montages: enCours.length, atelier: inShop.length, arrivees: coming.length, terrain: openAndons, stock: alertStock, taches: taches.filter(x => !x.done).length };
   const narrow = tab === "montages"; // écrans de montage centrés (colonne de l'origine)
-  const views = ORC_SUBS.map(([id, l]) => ({ id, l, badge: counts[id] || 0, badgeBad: id === "terrain" })), Switch = ui && ui.PlanSwitch;
+  const views = ORC_SUBS.filter(([id]) => id !== "reglages" || owner).map(([id, l]) => ({ id, l, badge: counts[id] || 0, badgeBad: id === "terrain" })), Switch = ui && ui.PlanSwitch;
   return (<div style={{ display: "flex", flexDirection: "column", gap: 14, fontFamily: T.font, color: T.ink900 }}>
     <PageHead title="Production ORC" sub="Montage des machines, atelier, stock et pilotage de la production" right={<span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>{orc && badge}{orc && (bellFor || terrain.notifs.length > 0) && <NotifBell list={terrain.notifs} me={meMail} onRead={terrain.markRead} onReadAll={() => terrain.notifs.forEach(terrain.markRead)} onOpen={n => openSession(n.sessionId, n.si)} />}{Switch && <Switch label="Sous-pages : Production ORC" value={tab} onGo={setTab} tools={[]} views={views} />}</span>} />
     {!Switch && <SubTabs value={tab} views={views} onGo={setTab} />}
+    {/* v629 : sous-page Réglages = bloc du site (accès, correcteurs, import des données), affiché sous la page par le Cockpit */}
+    {tab === "reglages" && <p style={{ margin: 0, fontSize: FZF.sm, color: T.ink500 }}>Réglages de la page : accès, correcteurs des temps et import des données (propriétaire)</p>}
     {tab === "montages" && (orc ? <div style={{ width: "100%", maxWidth: narrow ? 1040 : undefined, margin: "0 auto" }}><MontageSection orc={orc} orcApi={orcApi} ui={ui} meMail={meMail} canFix={canFix} me={me} terrain={terrain} openReq={openReq} onActive={setActiveId} onDash={() => setTab("pilotage")} /></div>
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement des montages…</p></div>)}
     {tab === "terrain" && (orc ? <TerrainTab ref0={ref0} sessions={terrain.sessionsAll} terrain={terrain} stepsOf={terrain.stepsOf} modelNameOf={terrain.modelNameOf} canManage={terrain.canManage} canEditDates={canFix} onOpenSession={openSession} />
