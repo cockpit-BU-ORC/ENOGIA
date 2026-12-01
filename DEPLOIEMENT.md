@@ -5638,3 +5638,16 @@ Demandé : « toujours lent au premier affichage, peux-tu accélérer ? · lors 
 - **Copie production → bêta** (`betaCopy.js`, `AppChrome.js`) : images du livret (`testbook_img_*`) ni copiées ni retirées ; `machines.photos` vidé dans la bêta (`stripMedia` : ces fichiers Storage sont communs aux deux versions, la bêta ne doit pas pouvoir les supprimer) ; collections Production ORC `photos` et `qaPhotos` laissées (`ORC_NO_COPY`, `orcCopyColls`) ; message « sans les photos ».
 - Tests : `src/betaCopy.test.js`.
 - Fichiers : src/components/PassportConfigs.js, src/betaCopy.js, src/betaCopy.test.js, src/components/AppChrome.js.
+
+## V637 — Onboarding RH ; Configurations aux en-têtes figés
+
+Demandé : « quand je défile vers le bas je dois garder la colonne nom figée · crée-moi un kit pour le responsable RH pour la gestion des onboarding RH, il utilise Claude aussi de son côté ».
+
+- **Configurations** (`PassportConfigs.js`) : le tableau défile dans sa zone (`useFitHeight`, jusqu’au bas de la fenêtre) ; noms de colonnes figés en haut, colonne Machine à gauche. Remplace « pas de défilement vertical » (V633).
+- **Page Onboarding RH** (`src/components/OnboardingRh.js`, partie DÉBUT / FIN PAGE échangée par kit) : Arrivées (chiffres, tableau trié / filtré par colonne, fiche de chaque arrivée : identité, tâches par phase à cocher, « Non concernée », suppression confirmée), Parcours (tâches par phase, responsable, échéance en jours depuis l’arrivée, ordre ; parcours de départ `PARCOURS_DEPART` enregistré au premier changement), Réglages (délai « Bientôt »). Menu Administration › Onboarding RH (icône users), sous-pages dans le menu, adresse `?p=onboarding`.
+- **Données** : `planning/onboarding` (`beta_onboarding`) — `arrivees`, `taches`, `params`, `access` ; `useOnboarding` (useAppData.js, écritures par `safeItem`) ; **règle Firestore** : lecture et écriture par le propriétaire et la liste `access` seulement (données personnelles), liste `access` par le propriétaire seul (`OnboardingAccess.js`, sous Réglages). **Règles à publier.**
+- **Kit** : `npm run kit:onboarding` → `kit-onboarding/` (`OnboardingRh-kit.jsx`, `Consignes-pour-Claude.md`, `Marche-a-suivre.md`) ; données fictives `src/onboardingDemo.js` ; retour : `npm run import:onboarding -- "<fichier>"` (`--dry`, `--force`) — refuse imports, exports manquants, appels extérieurs, stockage navigateur, HTML brut, écriture de `access`, kit périmé ; build + tests de la page, ancienne page remise en cas d’échec.
+- Galerie : `?demo&page=onboarding` ; motif de fond `ts`.
+- Pas dans Accès par page (`ACCESS_PAGES`) : accès par liste nominative, comme Production ORC (données RH).
+- Tests : `src/onboarding.test.js`.
+- Fichiers : src/components/OnboardingRh.js, src/components/OnboardingAccess.js, src/onboardingDemo.js, src/onboarding.test.js, src/useAppData.js, src/appDocs.js, src/App.js, src/urlState.js, src/pageBackdrop.js, src/demo/demoPages.js, firestore.rules, scripts/onboarding-kit.js, scripts/onboarding-import.js, scripts/onboarding-consignes.md, scripts/onboarding-marche-a-suivre.md, package.json, .gitignore, src/components/PassportConfigs.js.

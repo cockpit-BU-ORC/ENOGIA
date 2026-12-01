@@ -1957,4 +1957,8 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Affichage progressif de Configurations (lignes par paquets, chacune mémorisée)."],
     ["Version bêta", "Copie production → bêta sans les photos (livret, étapes des machines, Production ORC)."],
   ] },
+  { v: "637", t: "Onboarding RH (page et kit) ; Configurations aux en-têtes figés", items: [
+    ["Onboarding RH", "Page Onboarding RH (arrivées, parcours, réglages) et kit pour le Claude du responsable RH."],
+    ["Passeport ORC", "Configurations : en-têtes et colonne Machine figés au défilement."],
+  ] },
 ];

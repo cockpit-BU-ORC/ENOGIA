@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V631** : Passeport ORC — **installé / nécessaire** (`machineState` : installé = nécessaire tant que personne ne signale autre chose) ; Configurations en **grille de pastilles** à familles repliables animées ; passeport : **fiche de contrôle** avec « Pas le bon composant ».
 - **V630** : Production ORC — **caisses de l'ordo** (une par PJ, prête à J-14, priorité de l'ordo modifiable, suppression, appros longs d'Achats / Appro via `approsByPj`, logo C `CrateLogo`).
 - **V629** : Production ORC — **réglages de la page dans la sous-page « Réglages »** (propriétaire), plus sous chaque sous-page.
 - **V628** : Production ORC — **sous-pages comme les autres pages** : `PlanSwitch` dans l'en-tête (`ui.PlanSwitch`) et sous-menus du menu de gauche (`ORC_SUBS`, `prodSub`) ; plus de bouton « Menu ».

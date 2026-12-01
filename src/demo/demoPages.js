@@ -33,6 +33,9 @@ import { makeDemoOrc, ORC_DEMO_APPROS } from "../prodorc/demoData"; // v585 : je
 import { ORC_UI } from "../prodOrcHost"; // v575
 import { CodirDialog } from "../components/CodirReport"; // v545
 import { safeItem, frozenRows } from "../prodAtelierSafe";
+import { OnboardingRh } from "../components/OnboardingRh"; // v637
+import OnboardingAccess from "../components/OnboardingAccess";
+import { makeDemoOnb } from "../onboardingDemo";
 import { userKey } from "../mentions";
 import { ManagerPanel } from "../components/ManagerPanel";
 import { PlannerView } from "../planner/Planner";
@@ -249,6 +252,13 @@ const COTECH_DEMO = () => ({
   },
 });
 // v544 : page du kit Production en mémoire (mêmes garde-fous que le site)
+// v637 : Onboarding RH, données fictives (src/onboardingDemo.js), rien n’est écrit en base
+function OnboardingDemo() {
+  const [doc, setDoc] = useState(makeDemoOnb), [tab, setTab] = useState("arrivees");
+  const api = { put: async (c, id, data) => { const r = safeItem(c, id, data); if (r.error) { notify(r.error); return false; } setDoc(o => ({ ...o, [c]: { ...(o[c] || {}), [id]: r.value } })); return true; },
+    del: async (c, id) => { setDoc(o => { const m = { ...(o[c] || {}) }; delete m[id]; return { ...o, [c]: m }; }); return true; }, setParams: async p => { setDoc(o => ({ ...o, params: p })); return true; } };
+  return <><OnboardingRh doc={doc} api={api} canEdit owner me="Vous" tab={tab} onTab={setTab} />{tab === "reglages" && <div style={{ marginTop: 14 }}><OnboardingAccess list={doc.access} onSet={l => setDoc(o => ({ ...o, access: l }))} /></div>}</>;
+}
 function ProdAtelierDemo() {
   const [doc, setDoc] = useState({ taches: { t1: { t: "Préparer le châssis", pj: "PJ901", done: false, at: dIso(-1) + "T08:00:00.000Z" } } });
   const api = { put: async (c, id, data) => { const r = safeItem(c, id, data); if (r.error) { notify(r.error); return false; } setDoc(o => ({ ...o, [c]: { ...(o[c] || {}), [id]: r.value } })); return true; },
@@ -314,6 +324,7 @@ export const DEMO_PAGES = [
   { id: "livrables", label: "Manager · livrables produit", Render: () => <Manager tab0="livrables" />, expect: ["Demander un livrable", "Table d'échange Modbus", "Écart moyen", "2 reports"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
   { id: "codir", label: "Rapport CODIR", Render: () => <CodirDialog data={DEMO_ROWS} initialData={DEMO_ROWS} comments={DEMO_COMMENTS} delays={[]} progress={DEMO_PROGRESS} onClose={() => notify("Dans le site : ferme le rapport", "info")} />, expect: [] },
+  { id: "onboarding", label: "Onboarding RH", Render: () => <OnboardingDemo />, expect: ["Onboarding RH", "Personne B (exemple)", "Parcours en cours"] },
   { id: "prodatelier", label: "Production ORC", Render: () => <ProdAtelierDemo />, expect: ["Production ORC", "Montage", "PJ901-1"] },
   { id: "carte", label: "Carte des PJ", Render: () => <div style={{ display: "grid", gap: 24, padding: 16 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="xl" /><div style={{ maxWidth: 560 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="m" /></div></div>, expect: ["Monde", "France"] },
   { id: "retours", label: "Retours (ampoule)", Render: () => <RetoursDemo />, expect: ["Retours sur les pages", "Trop de colonnes"] },

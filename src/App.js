@@ -60,7 +60,7 @@ import { listenChangeLog } from "./changeLog";
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
 import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, MANAGER_EMAILS_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
-import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useProdOrc, useRetours, logUsage } from "./useAppData";
+import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useOnboarding, useProdOrc, useRetours, logUsage } from "./useAppData";
 import FeedbackBulb from "./components/FeedbackBulb"; // v557 : ampoule de retour (jaune, dans le coin)
 import { frozenRows } from "./prodAtelierSafe"; // v544
 import { cotechAlerts } from "./cotech"; // v542
@@ -83,6 +83,8 @@ const DemandesPage = lazyPage(() => import("./components/DemandesPage").then(m =
 const SavPage = lazyPage(() => import("./components/SavPage").then(m => ({ default: m.SavPage }))); // v326 : SAV / MES
 const SavPjTab = lazyPage(() => import("./components/SavPage").then(m => ({ default: m.SavPjTab })));
 const Achats = lazyPage(() => import("./components/Achats").then(m => ({ default: m.Achats })));
+const OnboardingRh = lazyPage(() => import("./components/OnboardingRh").then(m => ({ default: m.OnboardingRh }))); // v637
+const OnboardingAccess = lazyPage(() => import("./components/OnboardingAccess"));
 const CashInTab = lazyPage(() => import("./components/CashInTab").then(m => ({ default: m.CashInTab })));
 const GanttView = lazyPage(() => import("./components/GanttView").then(m => ({ default: m.GanttView })));
 const GanttYear = lazyPage(() => import("./components/GanttYear").then(m => ({ default: m.GanttYear }))); // v602 : Gantt de présentation (l'année)
@@ -94,7 +96,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-01-v636-config-paquets-beta-sans-photos";
+const APP_BUILD_VERSION = "2026-12-01-v637-onboarding-rh";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -748,6 +750,8 @@ export default function App(){
   const orcAppros=useMemo(()=>view==="prodatelier"?approsByPj(achatsDoc):null,[view,achatsDoc]); // v630
   // v544 : page « Production atelier » (kit) — propriétaire et adresses de sa liste d'accès
   const {prodAtDoc,prodAtApi}=useProdAtelier(currentUser,authorName);
+  const {onbDoc,onbApi}=useOnboarding(currentUser,authorName); // v637 : Onboarding RH
+  const canOnb=!!(isOwner||(currentUser&&onbDoc&&Array.isArray(onbDoc.access)&&onbDoc.access.includes(String(currentUser.email||"").toLowerCase())));
   const canProdAt=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.access)&&prodAtDoc.access.includes(String(currentUser.email||"").toLowerCase())));
   const canOrcFix=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.correcteurs)&&prodAtDoc.correcteurs.includes(String(currentUser.email||"").toLowerCase()))); // v574 : correcteur des temps
   const {orcData,orcApi}=useProdOrc(!!currentUser&&view==="prodatelier"&&canProdAt,authorName); // v574 : collections orc_* lues seulement page ouverte
@@ -1033,6 +1037,7 @@ export default function App(){
   // v307 : sous-pages de Tests et de Turbines choisies depuis le menu ou le sélecteur de la page
   const [testsSub,setTestsSub]=useState(()=>urlSub("tests","semaine"));
   const [accSub,setAccSub]=useState(()=>urlSub("access","roles"));
+  const [onbSub,setOnbSub]=useState(()=>urlSub("onboarding","arrivees")); // v637
   const [prodSub,setProdSub]=useState(()=>urlSub("prodatelier","montages")); // v628 : sous-page de Production ORC (menu latéral, adresse)
   const [savSub,setSavSub]=useState(()=>urlSub("sav","tickets")),[savFocus,setSavFocus]=useState(null); // v326 : sous-page SAV / MES, PJ cherché // v320 : sous-page de « Personnes et accès » (Rôles / Accès par page)
   const [testsFocus,setTestsFocus]=useState(null);
@@ -1087,7 +1092,7 @@ export default function App(){
   const skillPeople=useMemo(()=>Object.values((profiles&&profiles.byEmail)||{}).filter(p=>p&&!p.removed&&p.email).map(p=>({email:p.email,name:p.name||""})),[profiles]);
   const savTeam=useMemo(()=>Object.values((profiles&&profiles.byEmail)||{}).filter(p=>p&&!p.removed&&p.role==="sav").map(p=>p.name||String(p.email||"").split("@")[0]).filter(Boolean).sort(),[profiles]);
   // v342 (audit Web Interface Guidelines, lot 6) : page, sous-page et fiche ouverte dans l'adresse ; Précédent / Suivant du navigateur
-  const urlSubs={manager:[managerTab,setManagerTab],tests:[testsSub,setTestsSub],turbines:[turbTab,setTurbTab],achats:[achTab,setAchTab],sav:[savSub,setSavSub],access:[accSub,setAccSub],prodatelier:[prodSub,setProdSub]};
+  const urlSubs={manager:[managerTab,setManagerTab],tests:[testsSub,setTestsSub],turbines:[turbTab,setTurbTab],achats:[achTab,setAchTab],sav:[savSub,setSavSub],access:[accSub,setAccSub],prodatelier:[prodSub,setProdSub],onboarding:[onbSub,setOnbSub]};
   const curSub=urlSubs[view]?urlSubs[view][0]:"";
   const urlReady=useRef(false);
   useEffect(()=>{writeUrlState({p:view,s:curSub,pj:calSel||""},urlReady.current);urlReady.current=true;},[view,curSub,calSel]);
@@ -1166,6 +1171,9 @@ export default function App(){
       ...(pilOk?[{id:"pilotage",l:"KPI",icon:"navPilotage",on:mgrOn(["derives","retards","retardsKpi"]),go:goMgr((isOwner||accMe)&&!mgrHidden.includes("derives")?"derives":"retards"),
         subs:[...(isOwner||accMe?[["derives","KPI"]]:[]),["retards","Retards"]].filter(([id])=>!mgrHidden.includes(id)).map(([id,l])=>({id,l,on:mgrOn(id==="retards"?["retards","retardsKpi"]:[id]),go:goMgr(id)}))}]:[])]},
     {g:"Administration",items:[
+      // v637 : Onboarding RH (page du kit du responsable RH) — propriétaire et liste « access »
+      ...(canOnb?[{id:"onboarding",l:"Onboarding RH",icon:"users",on:view==="onboarding",go:()=>setView("onboarding"),
+        subs:[["arrivees","Arrivées"],["parcours","Parcours"],["reglages","Réglages"]].map(([id,l])=>({id,l,on:view==="onboarding"&&onbSub===id,go:()=>{setOnbSub(id);setView("onboarding");}}))}]:[]),
       // v320 (demandé : « lier Accès et Personnes et site, Nouveautés seulement dans les réglages ») : Personnes et accès + Réglages du site
       ...(isOwner?[{id:"people",l:"Personnes et accès",icon:"navAcces",on:mgrOn(["personnes"])||view==="access",go:goMgr("personnes"),
         subs:[{id:"personnes",l:"Personnes",on:mgrOn(["personnes"]),go:goMgr("personnes")},{id:"roles",l:"Rôles",on:view==="access"&&accSub==="roles",go:()=>{setAccSub("roles");setView("access");}},{id:"acces",l:"Accès par page",on:view==="access"&&accSub==="acces",go:()=>{setAccSub("acces");setView("access");}}]},
@@ -1190,7 +1198,7 @@ export default function App(){
   return listenPlan(d=>{setPlanDoc(d);setPlanLoaded(true);});},[currentUser,isOwner,pinOk,view]);
   useEffect(()=>{if(view==="planner"&&currentUser&&!isOwner)setView("table");},[view,currentUser,isOwner]);
   const testBenches=useMemo(()=>{const m={};((planDoc&&planDoc.pjs)||[]).forEach(p=>{if(p&&p.pj)m[p.pj]=p.steps&&p.steps.tests&&Number(p.steps.tests.banc)===2?2:1;});return m;},[planDoc]); // v338 (D10) : banc de chaque machine
-  useEffect(()=>{if(!currentUser)return;if(PLANNING_VIEWS.includes(view)&&planOk&&!planViewOk(view)){setView(firstPlanView());return;}if(view==="manager"&&mgrHidden.includes(managerTab)){const t=["fiche","livrables","serie","derives","retards"].find(x=>!mgrHidden.includes(x));if(t&&mgrOk){setManagerTab(t);return;}}if(view==="tests"&&testsAllowed.length&&!testsAllowed.includes(testsSub))setTestsSub(testsAllowed[0]);if(view==="turbines"&&turbAllowed.length&&!turbAllowed.includes(turbTab))setTurbTab(turbAllowed[0]);if((view==="access"&&!isOwner)||(PLANNING_VIEWS.includes(view)&&!planOk)||(view==="comments"&&!comOk)||(view==="manager"&&!mgrOk)||(view==="cashin"&&!canCash)||(view==="turbines"&&prodDoc!==null&&!canProdTurb)||(view==="achats"&&achatsDoc!==null&&!canAchats))setView("home");},[view,currentUser,canCash,isOwner,prodDoc,canProdTurb,achatsDoc,canAchats,planOk,comOk,mgrOk]); // eslint-disable-line react-hooks/exhaustive-deps -- PLANNING_VIEWS est fixe
+  useEffect(()=>{if(!currentUser)return;if(PLANNING_VIEWS.includes(view)&&planOk&&!planViewOk(view)){setView(firstPlanView());return;}if(view==="manager"&&mgrHidden.includes(managerTab)){const t=["fiche","livrables","serie","derives","retards"].find(x=>!mgrHidden.includes(x));if(t&&mgrOk){setManagerTab(t);return;}}if(view==="tests"&&testsAllowed.length&&!testsAllowed.includes(testsSub))setTestsSub(testsAllowed[0]);if(view==="turbines"&&turbAllowed.length&&!turbAllowed.includes(turbTab))setTurbTab(turbAllowed[0]);if((view==="access"&&!isOwner)||(PLANNING_VIEWS.includes(view)&&!planOk)||(view==="comments"&&!comOk)||(view==="manager"&&!mgrOk)||(view==="cashin"&&!canCash)||(view==="turbines"&&prodDoc!==null&&!canProdTurb)||(view==="achats"&&achatsDoc!==null&&!canAchats)||(view==="onboarding"&&onbDoc!==null&&!canOnb))setView("home");},[view,currentUser,canCash,isOwner,prodDoc,canProdTurb,achatsDoc,canAchats,planOk,comOk,mgrOk,onbDoc,canOnb]); // eslint-disable-line react-hooks/exhaustive-deps -- PLANNING_VIEWS est fixe
   const [cashFocusApp,setCashFocusApp]=useState(null); // v217 : PJ à afficher dans la page Cash in (depuis une fiche projet)
   // v231 (demandé : « toute machine déjà expédiée a déjà effectué ses tests ») : à l'affichage, une machine expédiée a ses tests
   // validés (forced.auto, « Machine expédiée ») ; rien n'est écrit en base (retiré par saveTests).
@@ -1323,6 +1331,7 @@ export default function App(){
             {view==="tests"&&canSeeTests&&<TestsTab doc={testsView} save={saveTests} data={dataWithOverrides} certifs={certifs} canEdit={testsAdmin} lead={isTestLead} sub={testsSub} onSub={setTestsSub} allowSubs={testsAllowed} focusPj={testsFocus} me={currentUser&&currentUser.email} signApi={signApi} book={testBook} bookApi={testBookApi} askPjs={myPjSet} myName={authorName} benches={testBenches}/>}
             {view==="changes"&&<ChangesView entries={changeLog} onOpenPj={jumpToPj}/>}
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
+            {view==="onboarding"&&canOnb&&<><PageGuard name="Onboarding RH"><OnboardingRh doc={onbDoc||{}} api={{put:onbApi.put,del:onbApi.del,setParams:onbApi.setParams}} canEdit={canOnb} owner={isOwner} me={authorName} tab={onbSub} onTab={setOnbSub}/></PageGuard>{isOwner&&onbSub==="reglages"&&<div style={{marginTop:14}}><OnboardingAccess list={(onbDoc&&onbDoc.access)||[]} onSet={onbApi.setAccess}/></div>}</>}
             {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage sub={prodSub} onSub={setProdSub} appros={orcAppros} onAchats={canAchats?()=>{setAchTab("projets");setView("achats");}:null} doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={canProdAt} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix} ui={ORC_UI} meMail={(currentUser&&currentUser.email)||""}/></PageGuard>{isOwner&&prodSub==="reglages"&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
             {view==="cotech"&&currentUser&&cotechOk&&<CotechPage readOnly={cotechRO} me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}

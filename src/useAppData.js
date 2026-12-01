@@ -5,7 +5,7 @@ import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUni
 import { db } from "./firebase"; // v574 : collections orc_*
 import { ORC_LIVE, ORC_COLLS, orcCollName, safeOrc, okOrcId, encOrc, decOrc } from "./prodOrcSafe"; // v574
 import { weekKey, usageField, shouldLog } from "./usage";
-import { CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, DOC_PFX } from "./appDocs";
+import { CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { safeItem } from "./prodAtelierSafe"; // v544
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
@@ -214,6 +214,25 @@ export function useCdpWeekly(on) {
 }
 // v544 : page « Production atelier » (développée par kit) — chaque écriture passe par safeItem (src/prodAtelierSafe.js) et ne touche
 // que planning/prodAtelier ; un élément est remplacé en entier (updateDoc sur son chemin). La liste d'accès n'est réglée que par le site.
+// v637 : Onboarding RH (page du kit du responsable RH) — lu et modifié par le propriétaire et la liste « access » seulement ;
+// toute écriture de la page passe par safeItem (même garde-fou que Production ORC) ; la liste « access » ne s'écrit que par le site
+export function useOnboarding(currentUser, authorName) {
+  const [doc, setDoc0] = useState(null);
+  useEffect(() => { if (!currentUser) return undefined; return onSnapshot(ONB_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), () => setDoc0({})); }, [currentUser]); // sans accès : lecture refusée, page absente
+  const api = useMemo(() => {
+    const R = ONB_DOC_REF, stamp = () => ({ updatedAt: new Date().toISOString(), updatedBy: authorName || "" });
+    const fail = e => { console.error(e); notify("Erreur lors de l'enregistrement (Onboarding RH) : " + e.message); return false; };
+    const write = async (path, value) => { try { await updateDoc(R(), new FieldPath(...path), value, "updatedAt", stamp().updatedAt, "updatedBy", stamp().updatedBy); return true; }
+      catch (e) { if (e && e.code === "not-found") { try { await setDoc(R(), path.length === 2 ? { [path[0]]: { [path[1]]: value }, ...stamp() } : { [path[0]]: value, ...stamp() }, { merge: true }); return true; } catch (x) { return fail(x); } } return fail(e); } };
+    return {
+      put: async (c, id, data) => { const r = safeItem(c, id, data); if (r.error) { notify(r.error); return false; } return write([c, String(id)], r.value); },
+      del: async (c, id) => { const r = safeItem(c, id, null); if (r.error) { notify(r.error); return false; } return write([c, String(id)], deleteField()); },
+      setParams: async p => { const r = safeItem("params", null, p); if (r.error) { notify(r.error); return false; } return write(["params"], r.value); },
+      setAccess: async list => write(["access"], (list || []).map(x => String(x).trim().toLowerCase()).filter(Boolean)),
+    };
+  }, [authorName]);
+  return { onbDoc: doc, onbApi: api };
+}
 export function useProdAtelier(currentUser, authorName) {
   const [doc, setDoc0] = useState(null);
   useEffect(() => { if (!currentUser) return undefined; return onSnapshot(PRODAT_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("prodAtelier (lecture) :", e && e.message); setDoc0({}); }); }, [currentUser]);

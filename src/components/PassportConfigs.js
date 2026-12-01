@@ -12,6 +12,7 @@ import { useTurbRefs } from "../turbRefs";
 import { gammeKey, setCfg, setReal, FAMILY_ICON, FAMILY_COLOR } from "../passport";
 import { sortOpts, componentsOf } from "../launchFab";
 import { AF } from "../autoFocusOk";
+import { useFitHeight } from "../fitHeight";
 
 const has = v => v != null && String(v).trim() !== "";
 const nomOf = r => { const n = r.legacy ? r.nomProjet : getPjMeta(r.pj, r).nomProjet; return n && n !== "—" ? n : ""; }; // v550 : nom du projet à côté du PJ
@@ -182,6 +183,9 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const onCell = React.useCallback((e, x, c) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); setPop({ x, c, at: { left: b.left, top: b.top, bottom: b.bottom } }); }, []);
   // v636 (« toujours lent au premier affichage ») : les premières lignes tout de suite, la suite par paquets à chaque image
   const [lim, setLim] = useState(FIRST_ROWS);
+  // v637 (« quand je défile vers le bas je dois garder les noms figés ») : le tableau défile dans sa zone (jusqu’au bas de la fenêtre) ;
+  // les noms de colonnes restent en haut et la colonne Machine à gauche
+  const [fitRef, fitH] = useFitHeight({ min: 320 });
   useEffect(() => { if (lim >= list.length) return undefined; const id = requestAnimationFrame(() => setLim(n => n + MORE_ROWS)); return () => cancelAnimationFrame(id); }, [lim, list.length]);
   // valeurs déjà utilisées dans une colonne (proposées dans la bulle quand l'élément n'a pas de liste de choix)
   const seenOf = c => sortOpts(all.flatMap(x => { const s2 = x.cells[c.k].st; return s2 ? [s2.need, s2.actSet ? s2.act : ""] : []; }).filter(v => has(v) && v !== "Non requis"));
@@ -201,7 +205,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       {base.length > 0 && <span style={{ fontSize: FZ.sm, color: totDiff ? T.amber600 : T.emerald600, fontWeight: 600 }}>{totDiff ? totDiff + " modification" + (totDiff > 1 ? "s" : "") + " à faire · " : ""}{okM} machine{okM > 1 ? "s" : ""} conforme{okM > 1 ? "s" : ""} sur {base.length}</span>}
       <button type="button" onClick={excel} disabled={!list.length} title={list.length ? undefined : "Aucun PJ dans ce filtre"} style={btn("sec", "sm")}>Exporter en Excel</button>
     </div>
-    <div style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflowX: "auto", minHeight: 120 }}>
+    <div ref={fitRef} style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "auto", minHeight: 120, maxHeight: fitH || "75dvh" }}>
       {list.length ? <table style={{ borderCollapse: "separate", borderSpacing: 0, minWidth: "100%" }}>
         <thead>
           <tr><th rowSpan={2} style={{ ...th, ...sticky(0, nCols + 20), left: 0, verticalAlign: "bottom", borderBottom: "2px solid " + T.navy900 }}>Machine</th>
