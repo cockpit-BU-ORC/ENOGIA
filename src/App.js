@@ -96,7 +96,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-01-v641-config-parc-infos-passeport";
+const APP_BUILD_VERSION = "2026-12-01-v642-config-parc-tranches-liens";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1050,7 +1050,7 @@ export default function App(){
   const turbEdit=accMe?atLeast(accMe["turbines."+turbTab]||"n","w"):canProdTurbL; // v308 : modifier la sous-page affichée
   const testsAllowed=["semaine","testers","catalog","checklists"].filter(id=>subOk("tests."+id)&&(id==="semaine"||id==="testers"||testsAdmin));
   const turbAllowed=["prod","orc"].filter(id=>subOk("turbines."+id));
-  const MGR_SUB={fiche:"projets.fiche",livrables:"projets.livrables",serie:"projets.serie",orc:"projets.serie",derives:"pilotage.kpi",retards:"pilotage.retards",retardsKpi:"pilotage.retards"};
+  const MGR_SUB={fiche:"projets.fiche",livrables:"projets.livrables",serie:"projets.serie",sn:"projets.serie",orc:"projets.serie",derives:"pilotage.kpi",retards:"pilotage.retards",retardsKpi:"pilotage.retards"};
   const mgrHidden=accMe?Object.keys(MGR_SUB).filter(t=>!subOk(MGR_SUB[t])):[];
   const goMgr=t=>()=>{setManagerTab(t);setView("manager");};
   const mgrOn=tabs=>view==="manager"&&tabs.includes(managerTab);
@@ -1162,8 +1162,8 @@ export default function App(){
         subs:[["tickets","Tickets"],["inters","Interventions"],["planning","Planning des équipes"],["dispo","Disponibilités"],["parc","Parc"],["kpi","KPI"],["competences","Compétences"]].filter(([id])=>savAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="sav"&&savSub===id,go:()=>openSav(id)}))}]:[]),
       ...(comOk?[{id:"comments",l:"Commentaires",icon:"comments",on:view==="comments",go:()=>setView("comments")},{id:"demandes",l:"Demandes"+(demN?" · "+demN:""),icon:"navDemandes",on:view==="demandes",go:()=>setView("demandes")}]:[])]}, // v316 : Commentaires dans Opérations
     {g:"Pilotage",items:[ // v476 : rubrique « Gestion » renommée « Pilotage »
-      ...(projOk?[{id:"projets",l:"Projets",icon:"navProjets",on:mgrOn(["fiche","livrables"]),go:goMgr("fiche"),
-        subs:[["fiche","Fiches projet"],["livrables","Livrables produit"]].filter(([id])=>!mgrHidden.includes(id)).map(([id,l])=>({id,l,on:mgrOn([id]),go:goMgr(id)}))}]:[]), // v529 : Projets = fiches projet + livrables produit
+      ...(projOk?[{id:"projets",l:"Projets",icon:"navProjets",on:mgrOn(["fiche","livrables","sn"]),go:goMgr("fiche"),
+        subs:[["fiche","Fiches projet"],["livrables","Livrables produit"],["sn","S/N et états"]].filter(([id])=>!mgrHidden.includes(id==="sn"?"serie":id)).map(([id,l])=>({id,l,on:mgrOn([id]),go:goMgr(id)}))}]:[]), // v529 : Projets = fiches projet + livrables produit
       // v472 : « Passeport ORC » (ex-Machines ORC, sous-page de Projets) : entrée à part de la rubrique Gestion ; mêmes droits (sous-page « serie »)
       ...(projOk&&!mgrHidden.includes("serie")?[{id:"passport",l:"Passeport ORC",icon:"passport",on:mgrOn(["serie","orc"]),go:goMgr("serie")}]:[]),
       ...(canCash?[{id:"cashin",l:"Finance",icon:"euro",on:view==="cashin",go:()=>{setCashSub("table");setView("cashin");}}]:[]),

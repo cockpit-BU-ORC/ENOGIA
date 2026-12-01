@@ -95,3 +95,20 @@ export function distribution(list, k) {
   list.forEach(x => { const v = x.cells[k] && x.cells[k].v; if (!has(v)) { empty++; return; } m.set(v, (m.get(v) || 0) + 1); });
   return { values: [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "fr", { numeric: true })), empty };
 }
+
+// v642 (demandé : « dans la fiche configuration machine du passeport, lier des machines pour dire que c'est la même configuration,
+// ex. PJ461-1, PJ461-2… ») : pass[PJ].links = les autres machines du groupe (lien symétrique, enregistré sur chaque machine).
+// Lier copie la configuration voulue de la machine où l'on coche (cfg) sur celles qui rejoignent le groupe ; délier retire la machine du groupe.
+export const linksOf = (doc, pj) => { const L = (((doc && doc.pass) || {})[pj] || {}).links; return Array.isArray(L) ? L.filter(x => x && x !== pj) : []; };
+export function linkPlan(doc, pj, other, on) {
+  const pass = (doc && doc.pass) || {}, grp = p => [p, ...linksOf(doc, p)], mine = grp(pj), out = [];
+  const put = (p, patch) => { const P0 = pass[p] || {}; out.push([p, { ...P0, ...patch }, P0]); };
+  if (on) {
+    const theirs = grp(other), G = [...new Set([...mine, ...theirs])], cfg = (pass[pj] || {}).cfg || {};
+    G.forEach(p => put(p, { links: G.filter(x => x !== p), ...(mine.includes(p) ? null : { cfg: { ...((pass[p] || {}).cfg || {}), ...cfg } }) }));
+  } else {
+    mine.filter(p => p !== other).forEach(p => put(p, { links: linksOf(doc, p).filter(x => x !== other) }));
+    put(other, { links: [] });
+  }
+  return out;
+}

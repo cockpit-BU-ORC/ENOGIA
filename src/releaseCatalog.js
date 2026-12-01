@@ -1973,4 +1973,8 @@ export const RELEASE_CATALOG = [
   { v: "641", t: "Passeport ORC : Configurations du Parc Machines reprend tout le passeport", items: [
     ["Passeport ORC", "Infos Turbines, SAV et Achats dans la configuration machine et le tableau du parc ; multi-ORC réparé ; mitraillettes Oui / Non."],
   ] },
+  { v: "642", t: "Passeport ORC : parc par tranches, toutes les colonnes, machines liées ; S/N et états dans Projets", items: [
+    ["Passeport ORC", "Toutes les colonnes, en cours par défaut, expédiées par tranches de 100 PJ ; machines liées (même configuration)."],
+    ["Projets", "S/N et états dans Projets."],
+  ] },
 ];

@@ -5692,3 +5692,14 @@ Demandé : « si j’ai l’info dans le reste du passeport (roues, injecteurs, 
 - **Mitraillettes** eau et fluide : choix Oui / Non seulement (`YES_NO`, pas de valeur libre).
 - Tests : `src/passportConfigs.test.js`.
 - Fichiers : src/passportConfigs.js, src/pjDossier.js, src/components/PassportConfigs.js, src/components/PassportBook.js, src/components/MachinePassport.js, src/passportConfigs.test.js.
+
+## V642 — Parc par tranches, toutes les colonnes, machines liées ; S/N et états dans Projets
+
+Demandé : « mettre S/N et état dans la page projet · toutes les colonnes dispo et visibles (pas de bouton supplémentaire) · pas lent : automatiquement sur les projets en cours, diviser les expédiés par 100 de PJ · dans la fiche configuration machine du passeport, lier des machines pour dire que c’est la même configuration (PJ461-1, PJ461-2…) ».
+
+- **S/N et états** : sous-page de Projets (`ManagerPanel.js` : onglet `sn`, mêmes droits que `projets.serie` ; menu Projets › S/N et états) ; retirée du Passeport ORC (`MachinePassport.js`).
+- **Toutes les colonnes** (`PassportConfigs.js`) : plus de choix de famille (V640) ; les familles se replient toujours dans l’en-tête.
+- **Machines affichées** : « En cours » par défaut, puis « Expédiées · PJ1–99 », « PJ100–199 »… (`shipBucket`, n° après PJ ; autres n° à part), avec leur nombre. Le choix est fait avant tout calcul (`dataSel`) : seules ces machines sont calculées ; besoins turbine calculés une fois pour tout le planning (`turbAll`), SAV et Achats pour les machines affichées.
+- **Machines liées** (`passportConfigs.js` : `linksOf`, `linkPlan` ; `PassportBook.js`) : dans « Configuration machine », bloc « Même configuration que » avec une case par machine du projet (`siblingsOf`). Cocher lie les machines (`pass[PJ].links`, symétrique, groupe entier) et leur copie la configuration voulue de la machine courante ; décocher retire la machine du groupe. Ensuite un choix (nécessaire, composant installé, modification faite) s’applique à tout le groupe, un seul « Annuler ». Dans le tableau, la bulle coche d’office les machines liées (« liée »).
+- Tests : `src/passportConfigs.test.js`.
+- Fichiers : src/components/PassportConfigs.js, src/components/PassportBook.js, src/components/MachinePassport.js, src/components/ManagerPanel.js, src/App.js, src/passportConfigs.js, src/passportConfigs.test.js.

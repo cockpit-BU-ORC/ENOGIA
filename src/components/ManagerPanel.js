@@ -376,7 +376,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   // supprimer Imports ; fusionner Accès Manager et Personnes et rôles ») :
   // v217 (demandé : « bien regrouper les pages entre elles si elles ont un rapport ») : Pilotage (KPI, Retards), Projets (Fiches projet,
   // Machines ORC), Réglages (Personnes et accès, Calendrier de production, Nouveautés). Cash in et Turbines sont des pages du site.
-  const GROUP_OF={fiche:"fiche",hebdo:"fiche",livrables:"fiche",derives:"derives",serie:"orc",orc:"orc",retards:"retards",retardsKpi:"retards",personnes:"reglages",acces:"site",vacances:"site",production:"site",nouveautes:"site",accueils:"site",retours:"site"}; // v320 : Nouveautés et version dans « Réglages du site »
+  const GROUP_OF={fiche:"fiche",hebdo:"fiche",livrables:"fiche",sn:"fiche",derives:"derives",serie:"orc",orc:"orc",retards:"retards",retardsKpi:"retards",personnes:"reglages",acces:"site",vacances:"site",production:"site",nouveautes:"site",accueils:"site",retours:"site"}; // v320 : Nouveautés et version dans « Réglages du site »
   const superAdmin=isSuperAdmin(),owner=canCash(),me=isOwner(),kpi=me||!!kpiOk,cal=superAdmin||!!calOk; // v305 : KPI (Pilotage) et calendrier de production ouverts par la page Accès // v224 (demandé : « garder l'accès KPI uniquement pour moi comme Personnes et site ») : me = propriétaire seul → KPI, Personnes et site // v210 : « owner » = accès au Cash in (propriétaire ou admin) // v185 : superAdmin = propriétaire ou admin ; owner = propriétaire (Cash in) // v143 : seul le super admin voit l'onglet « Réglages » (changer le site) ; un admin n'a que les onglets d'usage
   // v158 : menu groupé (rail latéral) ; chaque entrée sait où aller. Cash in et Réglages : super admin seulement.
   const [palOpen,setPalOpen]=useState(false),phone=useIsPhone();
@@ -385,7 +385,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   useEffect(()=>{try{localStorage.setItem("enogia_manager_focus",focusFiche?"1":"0");}catch(e){}},[focusFiche]);
   const SUBS={
     derives:[["synthese","Synthèse"],["bilan","Bilan mensuel"],["semaines","Semaines"],["derives","Dérives"],["charge","Charge"],["avancement","Avancement"],["qualite","Qualité et fiabilité"],["explorer","Explorer"]],
-    fiche:[["fiche","Fiches projet"],["livrables","Livrables produit"]],
+    fiche:[["fiche","Fiches projet"],["livrables","Livrables produit"],["sn","S/N et états"]], // v642 (demandé : « mettre S/N et état dans la page projet »)
     retards:[["retards","Déclarer"],["retardsKpi","Analyse"]],
     // v320 : Personnes et accès (Rôles, Accès par page = page Accès) ; Réglages du site = Nouveautés, vidéo, version, ancienne liste admin
     reglages:[["personnes","Personnes"],...(onAccess?[["acc:roles","Rôles"],["acc:acces","Accès par page"]]:[])],
@@ -899,7 +899,8 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
         </div>
       </div>
       </div>}
-    {tab==="serie"&&<MachinesHub data={data} canEdit={superAdmin} authorName={authorName} certifs={certifs} serie={<SerieTab data={data} savePjMetaOverride={savePjMetaOverride} etatChoice={etatChoice} setEtatFor={setEtatFor} clientPresence={clientPresence} setClientPresenceFor={setClientPresenceFor} customEtats={customEtats||[]} setCustomEtats={superAdmin?setCustomEtats:null} etatEdits={etatEdits||{}} setEtatEdits={superAdmin?setEtatEdits:null}/>}/>}
+    {tab==="serie"&&<MachinesHub data={data} canEdit={superAdmin} authorName={authorName} certifs={certifs} />}
+    {tab==="sn"&&<SerieTab data={data} savePjMetaOverride={savePjMetaOverride} etatChoice={etatChoice} setEtatFor={setEtatFor} clientPresence={clientPresence} setClientPresenceFor={setClientPresenceFor} customEtats={customEtats||[]} setCustomEtats={superAdmin?setCustomEtats:null} etatEdits={etatEdits||{}} setEtatEdits={superAdmin?setEtatEdits:null}/>}
     {cal&&(tab==="vacances"||tab==="production")&&<ClosurePeriodsManager closurePeriods={closurePeriods} setClosurePeriods={setClosurePeriods}/>}
     </div>
     </div>

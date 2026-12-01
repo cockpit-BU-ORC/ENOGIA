@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { T, FZ, btn, inkOn, isDarkMode } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { Segmented, ChipGroup, tableTh, tableTd, notify, NavIcon } from "./SharedUI";
-import { configColumns, configRows, liveOfPj } from "../passportConfigs";
+import { configColumns, configRows, liveOfPj, linksOf } from "../passportConfigs";
 import { turbinesByPj } from "../pjDossier";
 import { savLive } from "../passportLive";
 import { useProdModel } from "../prodModel";
@@ -59,7 +59,11 @@ function CellPop({ at, title, sub, value, opts, refV, onPick, onClose }) {
 // à définir) ; une famille se replie en mini-barres (animation courte, immobile si « réduire les animations ») ; clic = bulle de la case.
 // v632 (demandé : « tous les projets en un tableau, noms des colonnes en diagonale, petits logos sur les titres, cliquer sur toutes les
 // cellules, bien pouvoir lire la donnée ») : en-têtes inclinés à 45°, icône par famille, valeur écrite en entier, toute case ouvre sa bulle.
-const LS_FOLD = "enogia_conf_fold", LS_FAMSEL = "enogia_conf_famsel";
+const LS_FOLD = "enogia_conf_fold";
+// v642 (demandé : « se mettre automatiquement sur les projets en cours et diviser les projets expédiés par 100 de PJ ») : tranche d'un PJ
+const pjNum = pj => { const m = String(pj || "").match(/^PJ\s*-?\s*0*(\d+)/i); return m ? +m[1] : null; };
+export const shipBucket = pj => { const n = pjNum(pj); return n == null ? "s-" : "s" + Math.floor(n / 100) * 100; };
+const bucketLabel = b => { if (b === "s-") return "Expédiées · autres"; const n = +b.slice(1); return "Expédiées · PJ" + (n || 1) + "–" + (n + 99); };
 const FAM_H = 40, HEAD_H = 124;
 const SHORTV = { "MD520-4T132(S)": "4T132(S)", "MD520-4T160(S)": "4T160(S)", "MD520-4T37BS": "4T37BS", "Phoenix Contact 3P": "Phoenix 3P" };
 const shortV = v => { const s = String(v || ""); return SHORTV[s] || (s.length > 11 ? s.slice(0, 10) + "…" : s); };
@@ -89,7 +93,7 @@ const popBox = (W, pos) => ({ position: "fixed", ...pos, width: W, boxSizing: "b
 // sibs = les autres machines du projet ; les cases cochées reçoivent le même choix (nécessaire, composant installé, modification faite)
 function MachinePop({ at, x, c, st, seen, prodDoc, ro, sibs, onNeed: onNeed0, onAct: onAct0, onOpen, onClose }) {
   const [mode, setMode] = useState(st.state === "diff" ? "act" : ""), [t, setT] = useState(""), [tn, setTn] = useState(""), box = useRef(null);
-  const [also, setAlso] = useState(() => new Set()), S = sibs || [];
+  const S = sibs || [], [also, setAlso] = useState(() => new Set(S.filter(y => y.linked).map(y => y.pj))); // v642 : machines liées cochées d'office
   const onNeed = v => onNeed0(v, [...also]), onAct = v => onAct0(v, [...also]);
   const flip = pj => setAlso(o => { const n = new Set(o); if (n.has(pj)) n.delete(pj); else n.add(pj); return n; });
   usePopClose(box, onClose);
@@ -109,7 +113,7 @@ function MachinePop({ at, x, c, st, seen, prodDoc, ro, sibs, onNeed: onNeed0, on
         <button type="button" onClick={() => setAlso(also.size === S.length ? new Set() : new Set(S.map(y => y.pj)))} style={{ border: "none", background: "transparent", color: T.accentInk, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0, position: "relative" }}>{also.size === S.length ? "Tout décocher" : "Tout cocher"}</button></div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 12px" }}>{S.map(y => <label key={y.pj} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 26, fontSize: FZ.xs, cursor: "pointer" }}>
         <input type="checkbox" checked={also.has(y.pj)} onChange={() => flip(y.pj)} style={{ width: 16, height: 16, margin: 0 }} />
-        <span style={{ fontFamily: T.fontMono, fontWeight: 600, color: T.ink900 }}>{y.pj}</span><span style={{ color: y.state === "diff" ? T.amber600 : T.ink500 }}>{y.need || "à définir"}</span></label>)}</div>
+        <span style={{ fontFamily: T.fontMono, fontWeight: 600, color: T.ink900 }}>{y.pj}{y.linked ? " · liée" : ""}</span><span style={{ color: y.state === "diff" ? T.amber600 : T.ink500 }}>{y.need || "à définir"}</span></label>)}</div>
     </div>}
     <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -6 }}>{c.turb ? "Pas de référence turbine par gamme" : st.ref ? "Référence " + x.gk + " : " + st.ref : "Pas de référence pour la gamme " + (x.gk || "")}</div>
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={lab}>Nécessaire</span>
@@ -186,23 +190,25 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   // les colonnes ne se refont que si leurs réglages changent (composants, éléments, listes électriques, références par gamme)
   const colSig = JSON.stringify([doc.components, doc.elements, doc.elecLists, doc.standards]);
   const allColsFull = useMemo(() => configColumns(doc), [colSig]); // eslint-disable-line react-hooks/exhaustive-deps
-  // v640 (demandé : « séparer les pages car c'est trop lent pour l'utilisation ») : une famille à la fois (Électrique, Turbine et volute…),
-  // « Toutes » reste possible ; seules les colonnes de la famille choisie sont calculées et dessinées. Choix mémorisé (enogia_conf_famsel).
-  const famOpts = useMemo(() => { const F = []; allColsFull.forEach(c => { if (!F.some(f => f[0] === c.fid)) F.push([c.fid, c.fam]); }); return F; }, [allColsFull]);
-  const [famSel, setFamSelS] = useState(() => { try { return localStorage.getItem(LS_FAMSEL) || "elec"; } catch (e) { return "elec"; } });
-  const setFamSel = v => { setFamSelS(v); try { localStorage.setItem(LS_FAMSEL, v); } catch (e) { /* stockage indisponible */ } };
-  const famOn = famSel === "*" || famOpts.some(f => f[0] === famSel) ? famSel : (famOpts[0] || ["*"])[0];
-  const allCols = useMemo(() => (famOn === "*" ? allColsFull : allColsFull.filter(c => c.fid === famOn)), [allColsFull, famOn]);
+  // v642 (demandé : « toutes les colonnes dispo et visibles, pas de bouton supplémentaire ») : plus de choix de famille (V640) ;
+  // la vitesse vient du choix des machines (en cours, ou expédiées par tranche de 100 PJ)
+  const allCols = allColsFull;
   const tR = (typeof performance !== "undefined" ? performance : Date).now();
   const rowCache = useRef(new Map());
+  const [st, setSt] = useState("open"); // v642 : en cours par défaut
+  const shipB = useMemo(() => { const m = new Map(); (data || []).forEach(r => { if (r && r.pj && r.etat === "SHIPPED") { const b = shipBucket(r.pj); m.set(b, (m.get(b) || 0) + 1); } });
+    return [...m.entries()].sort((a, b) => (a[0] === "s-") - (b[0] === "s-") || +a[0].slice(1) - +b[0].slice(1)); }, [data]);
+  const nOpen = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SHIPPED").length, [data]);
+  const stOn = st === "open" || shipB.some(([b]) => b === st) ? st : "open";
+  const dataSel = useMemo(() => (data || []).filter(r => r && r.pj && (stOn === "open" ? r.etat !== "SHIPPED" : r.etat === "SHIPPED" && shipBucket(r.pj) === stOn)), [data, stOn]);
   // v641 : ce que le reste du passeport sait déjà de chaque machine (Turbines : roue, injecteur, bouchages ; SAV : pièces changées ;
   // Achats : article commandé du scope) — un seul calcul des besoins turbine pour toutes les machines (turbinesByPj)
   const prodM = useProdModel(!!prodDoc);
+  const turbAll = useMemo(() => probeTime("Besoins turbine (toutes les machines)", () => { try { return prodDoc && prodM ? turbinesByPj(prodDoc, (data || []).filter(r => r && r.pj), x => getPjMeta(x.pj, x), prodM.buildNeeds) : {}; } catch (e) { console.warn("Configurations : turbines ignorées", e); return {}; } }), [data, prodDoc, prodM]);
   const liveMap = useMemo(() => probeTime("Infos des autres pages (Turbines, SAV, Achats)", () => {
-    const rows = (data || []).filter(r => r && r.pj), m = new Map();
-    let T = {}; try { T = prodDoc && prodM ? turbinesByPj(prodDoc, rows, x => getPjMeta(x.pj, x), prodM.buildNeeds) : {}; } catch (e) { console.warn("Configurations : turbines ignorées", e); }
+    const rows = dataSel, m = new Map(), T = turbAll || {};
     rows.forEach(r => { try { m.set(r.pj, liveOfPj({ turb: T[r.pj], sav: savLive(savDoc, r.pj), scopes: achatScopes(achatsDoc, r.pj), doc })); } catch (e) { m.set(r.pj, {}); } });
-    return m; }, m => m.size + " machines"), [data, prodDoc, prodM, savDoc, achatsDoc, colSig]); // eslint-disable-line react-hooks/exhaustive-deps
+    return m; }, m => m.size + " machines"), [dataSel, turbAll, savDoc, achatsDoc, colSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const liveOf = React.useCallback(pj => liveMap.get(pj) || null, [liveMap]);
   const [fold, setFoldS] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem(LS_FOLD) || "[]")); } catch (e) { return new Set(); } });
   const [anim, setAnim] = useState("");
@@ -235,7 +241,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       who(L) + " · " + c.l + (fix ? " : modification faite" : " : " + v + " installé (à modifier)")); };
   // v641 (« le choix multi ORC ne marche pas ») : même projet = même n° avant le premier tiret (PJ461-1, PJ461-Y34…), comme siblingsOf
   const baseOf = pj => String(pj).trim().split("-")[0].toUpperCase();
-  const sibsOf = (x, c) => all.filter(y => y !== x && baseOf(y.r.pj) === baseOf(x.r.pj)).map(y => { const s2 = (y.cells[c.k] || {}).st || {}; return { pj: y.r.pj, need: s2.need, state: s2.state }; });
+  const sibsOf = (x, c) => all.filter(y => y !== x && baseOf(y.r.pj) === baseOf(x.r.pj)).map(y => { const s2 = (y.cells[c.k] || {}).st || {}; return { pj: y.r.pj, need: s2.need, state: s2.state, linked: linksOf(doc, x.r.pj).includes(y.r.pj) }; });
   // référence de la gamme : dans les références (standards) ou, pour un composant de la fiche, dans ses références par gamme
   const pickRef = async (c, v) => { setPop(null);
     const done = ok => { if (ok !== false) notify("Référence " + gk + " · " + c.l + (has(v) ? " : " + v : " retirée"), "ok", { label: "Annuler", onClick: undo }); };
@@ -248,18 +254,18 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   // v639 : une machine n'est recalculée que si sa ligne du planning, sa fiche de lancement de fab ou son passeport ont changé ;
   // sinon la ligne d'avant est gardée telle quelle (même objet : sa rangée du tableau n'est pas redessinée)
   const all = useMemo(() => { const t0 = performance.now(); let nNew = 0; const C = rowCache.current, next = new Map(), L = (doc && doc.launch) || {}, P = (doc && doc.pass) || {};
-    const out = (data || []).filter(r => r && r.pj && !/X{2,}/i.test(r.pj)).map(r => {
+    const out = dataSel.filter(r => !/X{2,}/i.test(r.pj)).map(r => {
       const sig = JSON.stringify([r.pj, r.gamme, r.etat, r.legacy, r.nomProjet, L[r.pj], P[r.pj], liveMap.get(r.pj)]), old = C.get(r.pj);
       if (old && old.sig === sig && old.cols === allCols) { next.set(r.pj, old); return old.x; }
       nNew++; const x0 = configRows([r], doc, allCols, liveOf)[0]; if (!x0) return null;
       const x = { ...x0, nd: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.state === "diff").length, no: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.own).length };
       next.set(r.pj, { sig, cols: allCols, x }); return x; }).filter(Boolean);
     rowCache.current = next; probe("Calcul des lignes", performance.now() - t0, nNew + " recalculées sur " + out.length + ", " + allCols.length + " colonnes");
-    return out.sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })); }, [data, doc, allCols, liveMap, liveOf]);
-  const [st, setSt] = useState("*"), [show, setShow] = useState("all"); // v632 : tous les projets par défaut
+    return out.sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })); }, [dataSel, doc, allCols, liveMap, liveOf]);
+  const [show, setShow] = useState("all");
   const [sortBy, setSortBy] = useState("pj"); // v633 : ordre alphabétique, par PJ ou par nom de projet
   const sorted = useMemo(() => sortBy === "nom" ? [...all].sort((a, b) => (nomOf(a.r) || "~").localeCompare(nomOf(b.r) || "~", "fr", { numeric: true }) || String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })) : all, [all, sortBy]);
-  const base = useMemo(() => sorted.filter(x => st === "*" || (st === "open" ? x.r.etat !== "SHIPPED" : x.r.etat === "SHIPPED")), [sorted, st]);
+  const base = sorted; // v642 : le choix des machines est fait avant le calcul (dataSel)
   const list = useMemo(() => base.filter(x => show === "all" || (show === "diff" ? x.nd > 0 : x.no > 0)), [base, show]);
   const fams = useMemo(() => { const F = []; allCols.forEach(c => { const f = F[F.length - 1]; if (f && f.l === c.fam) f.cols.push(c); else F.push({ l: c.fam, fid: c.fid, cols: [c] }); }); return F; }, [allCols]);
   const onOpenR = useRef(onOpen); onOpenR.current = onOpen;
@@ -293,7 +299,6 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const excelAll = async () => { try { await exportConfigsXlsx(allColsFull, configRows(list.map(x => x.r), doc, allColsFull, liveOf)); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-      <Segmented label="État" value={st} onChange={setSt} options={[["*", "Tous les projets"], ["open", "En cours"], ["ship", "Expédiées"]]} />
       <Segmented label="Afficher" value={show} onChange={setShow} options={[["all", "Tous les PJ"], ["diff", "À modifier · " + nD], ["own", "Choix propres · " + nO]]} />
       <Segmented label="Tri" value={sortBy} onChange={setSortBy} options={[["pj", "Par PJ"], ["nom", "Par nom de projet"]]} />
       {owner && <button type="button" onClick={() => setPerfOpen(v => !v)} aria-expanded={perfOpen} style={btn("ghost", "sm")}>Relevé des temps</button>}
@@ -302,7 +307,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       {base.length > 0 && <span style={{ fontSize: FZ.sm, color: totDiff ? T.amber600 : T.emerald600, fontWeight: 600 }}>{totDiff ? totDiff + " modification" + (totDiff > 1 ? "s" : "") + " à faire · " : ""}{okM} machine{okM > 1 ? "s" : ""} conforme{okM > 1 ? "s" : ""} sur {base.length}</span>}
       <button type="button" onClick={excelAll} disabled={!list.length} title={list.length ? undefined : "Aucun PJ dans ce filtre"} style={btn("sec", "sm")}>Exporter en Excel</button>
     </div>
-    <ChipGroup label="Famille affichée" value={famOn} onChange={setFamSel} options={[...famOpts.map(([id, l]) => [id, l]), ["*", "Toutes (plus lent)"]]} />
+    <ChipGroup label="Machines affichées" value={stOn} onChange={setSt} options={[["open", "En cours", nOpen], ...shipB.map(([b, n]) => [b, bucketLabel(b), n])]} />
     {owner && perfOpen && <PerfPanel onClose={() => setPerfOpen(false)} />}
     <div ref={setBox} onScroll={onScroll} style={{ isolation: "isolate", background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "auto", minHeight: 120, maxHeight: fitH || "75dvh", overflowAnchor: "none" }}>
       {list.length ? <table style={{ borderCollapse: "separate", borderSpacing: 0 }}>

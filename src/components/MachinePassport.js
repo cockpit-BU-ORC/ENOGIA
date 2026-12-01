@@ -28,7 +28,7 @@ const PH_LABEL = Object.fromEntries(PASS_PHASES);
 // galerie ?demo : passeport en mémoire, jamais lu ni écrit dans Firestore (contexte dans machinesCtx.js)
 export { MachinesDemoCtx };
 export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
-  const [sub, setSubS] = useState(() => { try { const v = localStorage.getItem(LS); return v === "liste" || v === "std" || v === "conf" ? v : "pass"; } catch (e) { return "pass"; } });
+  const [sub, setSubS] = useState(() => { try { const v = localStorage.getItem(LS); return v === "std" || v === "conf" ? v : "pass"; /* v642 : S/N et états est passé dans la page Projets */ } catch (e) { return "pass"; } });
   const setSub = v => { setSubS(v); try { localStorage.setItem(LS, v); } catch (e) { /* stockage indisponible */ } };
   const demo = useContext(MachinesDemoCtx), live = useMachines(sub !== "liste" && !demo, authorName);
   const { machinesDoc, machinesApi } = demo || live;
@@ -61,7 +61,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   const openConf = useCallback(pj => { setPick0(pj); setSub("pass"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <div>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-      <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["pass", "Passeport"], ["conf", "Configurations du Parc Machines"], ["liste", "S/N et états"], ["std", "Réglages du passeport"]]} />
+      <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["pass", "Passeport"], ["conf", "Configurations du Parc Machines"], ["std", "Réglages du passeport"]]} />
       {(sub === "pass" || sub === "conf") && <>
         <label style={labS}>CdP ORC<select value={cdp} onChange={e => setCdp(e.target.value)} style={selS}><option value="*">Tous</option>{cdps.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         <label style={labS}>Gamme<select value={gam} onChange={e => setGam(e.target.value)} style={selS}><option value="*">Toutes</option>{gams.map(x => <option key={x} value={x}>{x}</option>)}</select></label>

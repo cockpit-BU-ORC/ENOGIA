@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V636** : Passeport ORC — Configurations **par paquets** (`ConfRow` mémorisée, 30 lignes puis 40 par image) ; **copie bêta sans photos** (`stripMedia`, `ORC_NO_COPY`, `testbook_img_*`).
 - **V635** : Passeport ORC — **Configurations ne se fige plus** (liste filtrée et corps du tableau mémorisés, `confData` / `rowsEl` ; repli en un seul rendu).
 - **V634** : Passeport ORC — Configurations : **tous les projets** (`confAllRows` : planning + parc SAV + PJ du passeport), en-têtes à 60° dans leur colonne ; import du tableau : nom et gamme gardés ; passeport : électrique et logiciel sans « Installé ».
 - **V633** : Passeport ORC — Configurations **en couleur par famille** (`FAMILY_COLOR`, case conforme teintée, cases 80 × 22, tous les PJ, tri PJ / nom) ; passeport : **tuiles Réf. / Installé** (`ConfigTile`).

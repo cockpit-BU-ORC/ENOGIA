@@ -73,3 +73,20 @@ test("v641 : les infos du reste du passeport (Turbines, SAV, Achats) remplissent
   expect(YES_NO.has("mitrEau")).toBe(true);
   expect(machineColumns({}).find(c => c.el === "mitrEau").opts).toEqual(["Oui", "Non"]);
 });
+
+test("v642 : lier les machines d'un projet (même configuration) et tranches des expédiées", () => {
+  const { linkPlan, linksOf } = require("./passportConfigs");
+  const doc = { pass: { "PJ461-1": { cfg: { roue: "W1" } }, "PJ461-2": { cfg: { volute: "V2" } }, "PJ461-3": {} } };
+  const W = linkPlan(doc, "PJ461-1", "PJ461-2", true), P = Object.fromEntries(W.map(([p, x]) => [p, x]));
+  expect(P["PJ461-1"].links).toEqual(["PJ461-2"]); expect(P["PJ461-2"].links).toEqual(["PJ461-1"]);
+  expect(P["PJ461-2"].cfg).toEqual({ volute: "V2", roue: "W1" }); // reprend la configuration voulue de PJ461-1
+  const doc2 = { pass: { ...doc.pass, ...P } };
+  const W2 = Object.fromEntries(linkPlan(doc2, "PJ461-3", "PJ461-1", true).map(([p, x]) => [p, x])); // le groupe s'agrandit
+  expect(W2["PJ461-2"].links.sort()).toEqual(["PJ461-1", "PJ461-3"]);
+  const doc3 = { pass: { ...doc2.pass, ...W2 } };
+  const W3 = Object.fromEntries(linkPlan(doc3, "PJ461-1", "PJ461-3", false).map(([p, x]) => [p, x]));
+  expect(W3["PJ461-3"].links).toEqual([]); expect(W3["PJ461-1"].links).toEqual(["PJ461-2"]);
+  expect(linksOf(doc3, "PJ461-2").sort()).toEqual(["PJ461-1", "PJ461-3"]);
+  const { shipBucket } = require("./components/PassportConfigs");
+  expect([shipBucket("PJ061"), shipBucket("PJ214"), shipBucket("PJ461-Y34"), shipBucket("SAV12")]).toEqual(["s0", "s200", "s400", "s-"]);
+});

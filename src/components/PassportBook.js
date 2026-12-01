@@ -19,7 +19,8 @@ import { useProdModel } from "../prodModel";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
 import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setCfg, setReal } from "../passport";
-import { machineColumns, liveOfPj } from "../passportConfigs";
+import { machineColumns, liveOfPj, linksOf, linkPlan } from "../passportConfigs";
+import { siblingsOf } from "../penalties";
 import { raiVerdict, raiSections, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
 import { RaiView } from "./RaiView";
@@ -72,12 +73,20 @@ function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone }) {
     {canEdit && k === "diff" && <button type="button" onClick={() => onDone(m)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start", marginTop: 4 }}>Modification faite</button>}
   </div>;
 }
-function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts }) { // v632 : deux lignes par élément ; v633 : en tuiles (P2)
+function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, onLink }) { // v632 : deux lignes par élément ; v633 : en tuiles (P2) ; v642 : machines liées
   const todo = counts.diff + counts.undef, [f, setF] = useState(todo ? "todo" : "all"), tot = mVals.length || 1;
   const show = m => f === "all" || (f === "todo" ? m.x.st.state !== "ok" : m.x.st.state === "ok");
   const small = { all: "unset", position: "relative", cursor: "pointer", fontSize: 12, fontWeight: 600, color: T.accentInk || T.info600, padding: "4px 8px", borderRadius: 8, minHeight: 24 };
   const fams = []; mVals.forEach(m => { if (!fams.some(f => f[0] === m.c.fid)) fams.push([m.c.fid, m.c.fam]); }); // familles dans l'ordre des colonnes (avec Composants et Logiciel)
+  const S = sibs || [], nL = S.filter(x => x.linked).length;
   return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    {S.length > 0 && <div role="group" aria-label="Machines du projet avec la même configuration" style={{ background: T.surface, borderRadius: 14, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
+      <b style={{ fontSize: 13, fontWeight: 600 }}>Même configuration que {nL ? "· " + nL + " machine" + (nL > 1 ? "s" : "") + " liée" + (nL > 1 ? "s" : "") : ""}</b>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>{S.map(x => <label key={x.pj} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 28, fontSize: 13, cursor: canEdit ? "pointer" : "default" }}>
+        <input type="checkbox" checked={x.linked} disabled={!canEdit} title={canEdit ? undefined : "Lecture seule : le chef de projet du PJ ou un admin lie les machines"} onChange={() => onLink(x.pj, !x.linked)} style={{ width: 18, height: 18, margin: 0 }} />
+        <span style={{ fontFamily: T.fontMono, fontWeight: 600 }}>{x.pj}</span></label>)}</div>
+      <span className="pp2-sub">Les machines cochées partagent la configuration : en cochant, elles reprennent la configuration voulue de celle-ci ; ensuite, un choix fait ici s'applique aussi à elles.</span>
+    </div>}
     <div style={{ display: "flex", height: 10, borderRadius: 5, overflow: "hidden", background: T.surface }} role="img" aria-label={counts.ok + " conformes, " + counts.diff + " à modifier, " + counts.undef + " à définir"}>
       <i style={{ width: counts.ok / tot * 100 + "%", background: T.emerald600 }} /><i style={{ width: counts.diff / tot * 100 + "%", background: T.amber500 }} /><i style={{ width: counts.undef / tot * 100 + "%", background: T.panelDim }} /></div>
     <div role="group" aria-label="Filtre" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{[["todo", "À faire · " + todo], ["ok", "Conformes · " + counts.ok], ["all", "Tout · " + mVals.length]].map(([k, l]) =>
@@ -159,12 +168,20 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   // v623 : configuration machine par familles (valeurs : réel, sinon voulu, sinon fiche de lancement de fab, sinon référence de la gamme)
   // v633 (maquette v632, piste P1 validée) : composant installé = nécessaire par défaut (bon du premier coup) ; « Pas le bon composant »
   // signale autre chose (écart à modifier), « Modification faite » le résout ; « Changer » règle le nécessaire (configuration voulue)
-  const saveP = async (P, P0, msg) => { if (P === P0) return; const ok = await api.savePass(pj, P); if (ok === false) { notify("La modification n'a pas été enregistrée", "error"); return; } notify(msg, "ok", { label: "Annuler", onClick: () => api.savePass(pj, P0) }); };
-  const cfgAct = async (m, v) => { if (!canL) { ro(); return; } const P0 = ((doc.pass || {})[pj]) || {}; await saveP(setReal(doc, pj, m.c.el, v, "fab", "Passeport", authorName), P0, m.c.l + (v === m.x.st.need ? " : modification faite" : " : " + v + " installé, à modifier")); };
+  // v642 : machines liées (même configuration) — un choix s'applique à tout le groupe, un seul « Annuler »
+  const linked = linksOf(doc, pj), gammeOf = p => ((data || []).find(x => x && x.pj === p) || {}).gamme || r.gamme;
+  const saveGroup = async (W, msg) => { const L = W.filter(([, P, P0]) => P !== P0); if (!L.length) return; let ok = true;
+    for (const [p, P] of L) { if ((await api.savePass(p, P)) === false) ok = false; }
+    if (!ok) { notify("La modification n'a pas été enregistrée partout", "error"); return; }
+    notify(msg + (L.length > 1 ? " · " + L.length + " machines" : ""), "ok", { label: "Annuler", onClick: async () => { for (const [p, , P0] of L) await api.savePass(p, P0); } }); };
+  const grpOf = () => [pj, ...linked];
+  const cfgAct = async (m, v) => { if (!canL) { ro(); return; } await saveGroup(grpOf().map(p => [p, setReal(doc, p, m.c.el, v, "fab", "Passeport", authorName), ((doc.pass || {})[p]) || {}]), m.c.l + (v === m.x.st.need ? " : modification faite" : " : " + v + " installé, à modifier")); };
+  const onLink = async (other, on) => { if (!canL) { ro(); return; } await saveGroup(linkPlan(doc, pj, other, on), on ? other + " a la même configuration que " + pj : other + " n'est plus lié à " + pj); };
+  const sibsCfg = siblingsOf(data || [r], pj).filter(x => x.pj !== pj).map(x => ({ pj: x.pj, linked: linked.includes(x.pj) }));
   const optsOf = m => (m.c.el === "roue" && tr && tr.roue.length ? tr.roue : m.c.el === "injecteur" && tr && tr.injecteur.length ? tr.injecteur : m.c.opts || []); // v632 : roues et injecteurs de Production turbines (tr plus bas)
   const cfgWrong = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Composant installé : " + m.c.l, sub: "Référence à installer : " + (m.x.st.need || "—") + " · choisissez ce qui est réellement monté", value: m.x.st.state === "undef" ? "" : m.x.st.act, opts: optsOf(m), refV: m.x.st.need, free: true, onPick: v => { if (v) cfgAct(m, v); } }); };
   const cfgNeed = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Nécessaire : " + m.c.l, sub: m.x.st.ref ? "Référence " + gammeKey(doc, r.gamme) + " : " + m.x.st.ref : "Pas de référence pour la gamme", value: m.x.st.needSrc === "cfg" ? m.x.st.need : "", opts: optsOf(m), refV: m.x.st.ref, free: true,
-    onPick: async v => { const P0 = ((doc.pass || {})[pj]) || {}; await saveP(setCfg(doc, pj, r.gamme, m.c.el, v === m.x.st.ref ? "" : v, authorName), P0, m.c.l + " nécessaire : " + (v || "référence de la gamme")); } }); };
+    onPick: async v => { const nv = v === m.x.st.ref ? "" : v; await saveGroup(grpOf().map(p => [p, setCfg(doc, p, gammeOf(p), m.c.el, nv, authorName), ((doc.pass || {})[p]) || {}]), m.c.l + " nécessaire : " + (v || "référence de la gamme")); } }); };
   const L = launchOf(doc, pj), Lr = useRef(L); useEffect(() => { Lr.current = L; }, [L]);
   const saveL = async (path, v, whole, anyone) => {
     if (!canL && !anyone) { ro(); return; }
@@ -239,7 +256,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {["neutre", "freq", "tension"].map(k => <Row key={k} k={ELEC_LABEL[k]} v={elec[k]} src={FAB} srcK="fl" onEdit={edit(ELEC_LABEL[k], "elec." + k, lists[k], { free: k !== "neutre" })} />)} {/* v622 : « Autre » pour une tranche de fréquence ou de tension (ex. 50–60 Hz, 380–415 V) */}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group> },
     // v623 : configuration machine du PJ par familles ; v633 (P1) : fiche de contrôle — installé → nécessaire, état, action utile
-    { k: "config", l: "Configuration machine", sub: cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} /> },
+    { k: "config", l: "Configuration machine", sub: cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} /> },
     { k: "appro", l: "Appro / Achats", sub: ready ? ready.n + " / " + ready.t + " lignes livrées · " + ready.pct + " %" : "aucune fiche machine dans Achats / Appro", node: achats && achats.pos.length
       ? <Group>{achats.pos.map(p => <Row key={p.numero} k={p.numero} v={ACH_LABEL[p.statut] || p.statut} bad={p.retard}
           src={"Achats · " + (p.statut === "livre" ? "livrée" : p.livraison ? (p.retard ? "attendue le " + fd(p.livraison) + ", en retard" : "attendue le " + fd(p.livraison)) : "sans date") + " · " + p.lignes + " ligne" + (p.lignes > 1 ? "s" : "")} srcK="ach" />)}</Group>
