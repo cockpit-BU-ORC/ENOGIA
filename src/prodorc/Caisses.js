@@ -46,7 +46,7 @@ function CrateSvg({ c, small }) {
 const Bar = ({ pct, col, label }) => <span title={label} style={{ display: "block" }}><span style={{ display: "block", height: 6, borderRadius: 3, background: T.surface }}><span style={{ display: "block", height: "100%", width: pct + "%", borderRadius: 3, background: col }} /></span><span style={{ ...muted, fontSize: 11.5 }}>{label}</span></span>;
 const Ring = ({ p, col, label }) => { const r = 15, c = 2 * Math.PI * r; return <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}><svg viewBox="0 0 40 40" width="52" height="52" aria-hidden="true"><circle cx="20" cy="20" r={r} fill="none" stroke={T.surface} strokeWidth="5" /><circle cx="20" cy="20" r={r} fill="none" stroke={col} strokeWidth="5" strokeLinecap="round" strokeDasharray={c * p / 100 + " " + c} transform="rotate(-90 20 20)" /><text x="20" y="24" textAnchor="middle" fontSize="10" fontWeight="600" fill={T.ink900}>{p}%</text></svg><span style={muted}>{label}</span></span>; };
 
-export function CaissesTab({ ref0, terrain, orc, orcApi, ui, sessions, me }) {
+function SalvesView({ ref0, terrain, orc, orcApi, ui, sessions, me }) { // v630 : ancien écran (salves par gamme), second onglet
   const bom = useMemo(() => (ref0 && ref0.CAISSE_BOM) || {}, [ref0]), models = (ref0 && ref0.MODELS) || {}, stock = terrain.stockList;
   const cfg = useMemo(() => (orc && orc.planConfig && orc.planConfig.caisses) || {}, [orc]), data = useMemo(() => (orc && orc.caisses) || {}, [orc]);
   const gs = Object.keys(models).filter(k => models[k].available), [mode, setMode] = useState("one"), [g, setG] = useState(Object.keys(bom)[0] || gs[0] || ""), [tab, setTab] = useState("crates"), [prio, setPrio] = useState("alt");
@@ -191,4 +191,127 @@ function CaisseDetail({ open, setOpen, bom, models, stock, cfg, data, prio, orcA
       </details>; }) : <div style={{ fontSize: FZF.sm, color: T.emerald600 }}>Rien dans ce filtre</div>}</div>
     <button type="button" onClick={() => setOpen(null)} style={{ ...btn("pri"), alignSelf: "flex-end" }}>Fermer</button>
   </Dialog>);
+}
+const G_SHORT = C.G_SHORT;
+
+// ═════ v630 (maquette v629-caisses-ordo.html, logo C validé) : caisses des PJ de l'ordo
+// logo C : caisse au trait dans un anneau d'avancement (remplissage) ; fermée, teintée et cochée quand elle est prête
+export function CrateLogo({ pct = 0, ready, late, size = 56 }) {
+  const col = ready ? T.emerald600 : late ? T.red600 : T.info600, r = 28, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct));
+  return <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flexShrink: 0 }}>
+    <circle cx="32" cy="32" r={r} fill="none" stroke={T.surface} strokeWidth="4" />
+    {(ready || p > 0) && <circle cx="32" cy="32" r={r} fill="none" stroke={col} strokeWidth="4" strokeLinecap="round" strokeDasharray={(ready ? c : c * p / 100) + " " + c} transform="rotate(-90 32 32)" />}
+    <path d="M18 26l14-7 14 7v15l-14 7-14-7z" fill={ready ? T.emerald100 : "none"} stroke={ready ? T.emerald600 : T.ink900} strokeWidth="2.2" strokeLinejoin="round" />
+    <path d="M18 26l14 7 14-7M32 33v15" fill="none" stroke={ready ? T.emerald600 : T.ink900} strokeWidth="2.2" strokeLinejoin="round" />
+    {!ready && <path d="M25 22.5l14 7" stroke={T.ink900} strokeWidth="2.2" />}
+    {ready && <><circle cx="46" cy="44" r="8" fill={T.emerald600} /><path d="M42 44l3 3 5-5" fill="none" stroke={T.onFill} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></>}
+  </svg>;
+}
+const ORDO_ST = { ready: ["Prête", "ok"], late: ["En retard", "bad"], prep: ["En préparation", "info"], todo: ["À commencer", ""] };
+const Chip = ({ k, children }) => <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: "2px 9px", whiteSpace: "nowrap", background: k === "ok" ? T.emerald100 : k === "bad" ? T.red100 : k === "warn" ? T.amber100 : k === "info" ? T.info100 || T.surface : T.surface, color: k === "ok" ? T.emerald600 : k === "bad" ? T.red600 : k === "warn" ? T.amber600 : k === "info" ? T.info600 : T.ink700 }}>{children}</span>;
+const fdO = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "—");
+const inDays = (iso, today, past) => { const n = Math.round((new Date(iso + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5); return n === 0 ? "aujourd'hui" : n > 0 ? (n < 14 ? "dans " + n + " j" : "dans " + Math.round(n / 7) + " sem.") : (past || "dépassée de ") + -n + " j"; };
+const PlateO = ({ pj }) => <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 13, border: "1.5px solid " + T.ink900, borderRadius: 6, padding: "1px 7px", whiteSpace: "nowrap" }}>{pj}</span>;
+
+export function CaissesTab(p) {
+  const [view, setView] = useState("ordo");
+  return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div role="tablist" aria-label="Caisses" style={{ display: "flex", gap: 16, borderBottom: "1px solid " + T.line }}>
+      {[["ordo", "Caisses de l'ordo"], ["salves", "Salves par gamme"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
+        style={{ border: "none", background: "transparent", padding: "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: view === k ? 600 : 500, color: view === k ? T.ink900 : T.ink500, borderBottom: "2px solid " + (view === k ? T.ink900 : "transparent") }}>{l}</button>)}
+    </div>
+    {view === "ordo" ? <OrdoView {...p} /> : <SalvesView {...p} />}
+  </div>;
+}
+
+function OrdoView({ ref0, terrain, orc, orcApi, ui, me, rows, appros, canPrio, onAchats }) {
+  const bom = useMemo(() => (ref0 && ref0.CAISSE_BOM) || {}, [ref0]), models = (ref0 && ref0.MODELS) || {}, stock = terrain.stockList;
+  const cfg = useMemo(() => (orc && orc.planConfig && orc.planConfig.caisses) || {}, [orc]), data = useMemo(() => (orc && orc.caisses) || {}, [orc]);
+  const today = new Date().toLocaleDateString("sv-SE"), o = C.ordoCfg(cfg), [openPj, setOpenPj] = useState(null);
+  const R = useMemo(() => C.ordoCrates({ rows, bom, stock, cfg, data, today }), [rows, bom, stock, cfg, data, today]);
+  const saveOrdo = patch => orcApi.put("planConfig", "caisses", { ...cfg, _ordo: { ...C.ordoCfg(cfg), ...patch } });
+  const who = String(me || "").split("@")[0];
+  if (!Object.keys(bom).length) return <div style={{ ...card(), ...muted }}>Nomenclatures « Caisse atelier » absentes : le propriétaire importe les données de référence (sous-page Réglages)</div>;
+  const longs = R.crates.map(c => ({ c, L: C.longOf(appros, c.pj, o.longWeeks, c.due) })), waiting = longs.reduce((n, x) => n + x.L.filter(a => a.statut !== "livre").length, 0), lateL = longs.reduce((n, x) => n + x.L.filter(a => a.late).length, 0);
+  const move = (pj, d) => saveOrdo({ order: C.movePrio(R.order.filter(x => !o.removed.includes(x)).concat(o.removed.filter(x => R.order.includes(x))), pj, d) });
+  const del = async c => {
+    if (!(await ui.confirm({ title: "Supprimer la caisse " + c.pj + " ?", message: c.filled ? c.filled + " ligne(s) déjà remplie(s) : les pièces restent sorties du stock. Le PJ passe en « sans caisse », vous pourrez la recréer." : "Le PJ passe en « sans caisse » : vous pourrez la recréer.", confirmLabel: "Supprimer", danger: true }))) return;
+    const before = o.removed; await saveOrdo({ removed: [...before, c.pj] }); if (!c.filled && data[c.id]) await orcApi.del("caisses", c.id);
+    ui.notify("Caisse " + c.pj + " supprimée", "ok", { label: "Annuler", onClick: () => saveOrdo({ removed: before }) });
+  };
+  const tile = (l, v, sub, col) => <div style={{ ...card(), flex: "1 1 160px" }}><div style={muted}>{l}</div><div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, color: col || T.ink900, fontVariantNumeric: "tabular-nums" }}>{v}</div>{sub && <div style={muted}>{sub}</div>}</div>;
+  const late = R.crates.filter(c => c.state === "late").length, cur = openPj && R.crates.find(c => c.pj === openPj);
+  return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+      {tile("Caisses à préparer", R.crates.length, "PJ arrivant dans les " + C.ORDO_WEEKS + " semaines")}
+      {tile("Prêtes", R.crates.filter(c => c.state === "ready").length, "sur " + R.crates.length, T.emerald600)}
+      {tile("En retard", late, "pas prête à J-" + C.READY_BEFORE + " de l'arrivée du skid", late ? T.red600 : null)}
+      {tile("Appros longs en attente", waiting, lateL ? "dont " + lateL + " livraison" + (lateL > 1 ? "s" : "") + " après la date « prête pour le »" : "aucune après la date « prête pour le »", lateL ? T.red600 : null)}
+    </div>
+    <section aria-label="Caisses dans l'ordre de l'ordo" style={card()}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+        <b style={{ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500, flex: "1 1 260px" }}>Caisses dans l'ordre de l'ordo</b>
+        {R.manual && <Chip k="warn">Ordre modifié à la main</Chip>}
+        {R.manual && canPrio && <button type="button" onClick={() => saveOrdo({ order: [] })} style={btn()}>Revenir à l'ordre de l'ordo</button>}
+        <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12, color: T.ink700 }}>Appro long à partir de
+          <select value={o.longWeeks} disabled={!canPrio} onChange={e => saveOrdo({ longWeeks: +e.target.value })} style={{ ...inp(), minHeight: 32 }}>{[4, 6, 8, 10, 12].map(w => <option key={w} value={w}>{w} semaines</option>)}</select></label>
+      </div>
+      <p style={{ margin: "0 0 8px", ...muted }}>Ordre = date d'arrivée du skid dans le planning ; le stock est réservé caisse après caisse dans cet ordre.{canPrio ? " Les flèches changent la priorité." : ""} Une caisse doit être prête {C.READY_BEFORE} jours avant l'arrivée du skid</p>
+      {R.crates.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
+        <thead><tr>{["Priorité", "PJ", "Gamme", "Arrivée du skid", "Prête pour le", "Caisse", "Appros longs", ""].map((h, i) => <th key={i} style={th}>{h}</th>)}</tr></thead>
+        <tbody>{R.crates.map((c, i) => { const [sl, sk] = ORDO_ST[c.state], L = longs[i].L, wait = L.filter(a => a.statut !== "livre"), lt = L.filter(a => a.late);
+          return <tr key={c.pj} onClick={() => setOpenPj(c.pj)} style={{ cursor: "pointer" }}>
+            <td style={td}><span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><b style={{ fontFamily: T.fontDisplay, fontWeight: 500, fontSize: 16, minWidth: 22, textAlign: "right" }}>{c.prio}</b>
+              {canPrio && <><button type="button" onClick={e => { e.stopPropagation(); move(c.pj, -1); }} disabled={i === 0} aria-label={"Monter la caisse " + c.pj} title={i === 0 ? "Déjà en tête" : "Monter"} style={{ ...btn(), minHeight: 28, minWidth: 28, padding: 0, justifyContent: "center" }}>▲</button>
+                <button type="button" onClick={e => { e.stopPropagation(); move(c.pj, 1); }} disabled={i === R.crates.length - 1} aria-label={"Descendre la caisse " + c.pj} title={i === R.crates.length - 1 ? "Déjà en dernier" : "Descendre"} style={{ ...btn(), minHeight: 28, minWidth: 28, padding: 0, justifyContent: "center" }}>▼</button></>}</span>
+              {c.manual && <div style={{ fontSize: 11, fontWeight: 600, color: T.amber600 }}>déplacée à la main</div>}</td>
+            <td style={td}><PlateO pj={c.pj} />{c.nom && <div style={muted}>{c.nom}</div>}</td>
+            <td style={td}>{G_SHORT[c.g] || c.gamme}</td>
+            <td style={td}><b style={{ fontVariantNumeric: "tabular-nums" }}>{fdO(c.arrivee)}</b><div style={muted}>{inDays(c.arrivee, today, "il y a ")}</div></td>
+            <td style={td}><b style={{ fontVariantNumeric: "tabular-nums", color: c.state === "late" ? T.red600 : T.ink900 }}>{fdO(c.due)}</b><div style={{ ...muted, color: c.state === "late" ? T.red600 : T.ink500 }}>{inDays(c.due, today)}</div></td>
+            <td style={td}><span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><CrateLogo pct={c.fillPct} ready={c.state === "ready"} late={c.state === "late"} size={36} /><span><Chip k={sk}>{sl}</Chip>
+              <div style={muted}>{c.fillPct} % remplie{c.miss.length ? " · " + c.miss.length + " manquant" + (c.miss.length > 1 ? "s" : "") : c.state === "ready" ? "" : " · stock OK"}</div></span></span></td>
+            <td style={td}>{!appros ? <span style={muted}>Achats non lus</span> : !L.length ? <Chip k="">aucun</Chip> : lt.length ? <Chip k="bad">{lt.length} après la date</Chip> : wait.length ? <Chip k="warn">{wait.length} attendu{wait.length > 1 ? "s" : ""}</Chip> : <Chip k="ok">tout livré</Chip>}</td>
+            <td style={td}>{canPrio && <button type="button" onClick={e => { e.stopPropagation(); del(c); }} aria-label={"Supprimer la caisse " + c.pj} title="Supprimer la caisse" style={{ ...btn(), color: T.red600, minHeight: 32 }}><NavIcon name="trash" size={15} /></button>}</td>
+          </tr>; })}</tbody></table></div>
+        : <p style={{ margin: 0, ...muted }}>Aucun PJ de l'ordo n'arrive dans les {C.ORDO_WEEKS} prochaines semaines avec une gamme dont la nomenclature est chargée</p>}
+      {R.removed.length > 0 && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 10, fontSize: FZF.sm }}><span style={muted}>Sans caisse :</span>
+        {R.removed.map(x => <span key={x.pj} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><PlateO pj={x.pj} />{canPrio && <button type="button" onClick={() => saveOrdo({ removed: o.removed.filter(pj => pj !== x.pj) })} style={{ ...btn(), minHeight: 32 }}>Recréer</button>}</span>)}</div>}
+    </section>
+    {cur && <PjCaisseDetail c={cur} bom={bom} models={models} stock={stock} cfg={cfg} orcApi={orcApi} terrain={terrain} ui={ui} who={who} L={C.longOf(appros, cur.pj, o.longWeeks, cur.due)} hasAppros={!!appros} weeks={o.longWeeks} onAchats={onAchats} onClose={() => setOpenPj(null)} />}
+  </div>;
+}
+
+// détail d'une caisse de PJ : appros longs (Achats / Appro) puis lignes de la nomenclature à cocher (cocher = sortie de stock)
+function PjCaisseDetail({ c, bom, models, stock, cfg, orcApi, terrain, ui, who, L, hasAppros, weeks, onAchats, onClose }) {
+  const g = c.g, d = c.d, chk = d.checked || {}, lines = C.bomLines(bom, g, stock, C.gcfgOf(cfg, g, bom).links), missMap = {}; c.miss.forEach(m => { missMap[m.l.i] = m.q; });
+  const [opened, setOpened] = useState(() => new Set(["__long"])), groups = {}; lines.forEach(l => { (groups[l.type] = groups[l.type] || []).push(l); });
+  const write = nd => orcApi.put("caisses", c.id, { ...nd, gamme: g, pj: c.pj, ver: (bom[g] || {}).ver || "" });
+  const toggle = async l => { const line = bom[g].lines[l.i], art = l.art;
+    if (!chk[l.i] && art && (art.qty || 0) < line[6] && !(await ui.confirm({ title: "Stock insuffisant", message: "Le stock indique " + (art.qty || 0) + " pour " + line[6] + " nécessaires. Cocher quand même (stock à corriger) ?", confirmLabel: "Cocher" }))) return;
+    const r = C.caisseToggle({ ...d, pj: c.pj }, l.i, line, who); if (art) await terrain.moveStock(art.id, r.move.mode, r.move.qty, r.move.machine); await write(r.d); };
+  const tog = k => setOpened(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const wait = L.filter(a => a.statut !== "livre");
+  return <Dialog title={"Caisse " + c.pj + " · " + ((models[g] || {}).name || G_SHORT[g] || g)} onClose={onClose}>
+    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}><CrateLogo pct={c.fillPct} ready={c.state === "ready"} late={c.state === "late"} size={64} />
+      <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontSize: FZF.sm }}>Prête pour le <b>{fdO(c.due)}</b> · skid le {fdO(c.arrivee)}</div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}><Chip k={ORDO_ST[c.state][1]}>{ORDO_ST[c.state][0]}</Chip><Chip k="info">{c.fillPct} % remplie</Chip>{c.miss.length ? <Chip k="warn">{c.miss.length} manquant{c.miss.length > 1 ? "s" : ""} en stock</Chip> : <Chip k="ok">stock OK</Chip>}</div></div></div>
+    <details open={opened.has("__long")} onToggle={e => { if (e.currentTarget.open !== opened.has("__long")) tog("__long"); }} style={{ background: T.surface, borderRadius: 14, padding: "6px 10px", boxShadow: "inset 3px 0 0 " + T.info600 }}>
+      <summary style={{ cursor: "pointer", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minHeight: 36 }}><b style={{ fontSize: FZF.sm }}>Appros longs (Achats / Appro)</b>
+        <span style={muted}>{!hasAppros ? "Achats / Appro non lu (accès)" : L.length ? L.length + " ligne" + (L.length > 1 ? "s" : "") + " · " + (L.length - wait.length) + " livrée" + (L.length - wait.length > 1 ? "s" : "") + " · " + wait.length + " attendue" + (wait.length > 1 ? "s" : "") : "aucune ligne de plus de " + weeks + " semaines"}</span></summary>
+      {L.map((a, i) => <div key={i} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8, alignItems: "start", borderTop: "1px solid " + T.line, padding: "6px 0", fontSize: FZF.sm }}>
+        <div><b style={{ fontWeight: 500 }}>{a.des}</b>{a.four ? " — " + a.four : ""}<div style={muted}>{[a.po || "pas de PO", "délai " + a.lt + " j", a.livraison ? (a.statut === "livre" ? "livré le " : "livraison prévue le ") + fdO(a.livraison) : "pas de date de livraison"].join(" · ")}{a.late ? " (après la date « prête pour le »)" : ""}</div></div>
+        <Chip k={a.statut === "livre" ? "ok" : a.late ? "bad" : "warn"}>{a.statut === "livre" ? "Livré" : a.livraison ? "Attendu le " + fdO(a.livraison).slice(0, 5) : a.po ? "Commandé" : "À commander"}</Chip></div>)}
+      {onAchats && <button type="button" onClick={onAchats} style={{ ...btn(), marginTop: 6 }}><NavIcon name="arrow" size={14} />Ouvrir Achats / Appro</button>}
+    </details>
+    {Object.entries(groups).map(([ty, G]) => { const done = G.filter(l => chk[l.i]).length;
+      return <details key={ty} open={opened.has(ty)} onToggle={e => { if (e.currentTarget.open !== opened.has(ty)) tog(ty); }} style={{ background: T.surface, borderRadius: 14, padding: "6px 10px" }}>
+        <summary style={{ cursor: "pointer", display: "flex", gap: 8, alignItems: "center", minHeight: 36 }}><b style={{ fontSize: FZF.sm }}>{ty}</b><span style={muted}>{done} / {G.length}</span></summary>
+        {G.map(l => { const on = !!chk[l.i], m = missMap[l.i]; return <div key={l.i} style={{ display: "flex", gap: 10, alignItems: "center", borderTop: "1px solid " + T.line, padding: "6px 0" }}>
+          <button type="button" role="checkbox" aria-checked={on} aria-label={"Ligne remplie : " + l.des} onClick={() => toggle(l)} style={{ width: 40, height: 40, flexShrink: 0, borderRadius: 10, border: "2px solid " + (on ? T.emerald600 : T.fieldLine), background: on ? T.emerald600 : T.card, color: T.onFill, cursor: "pointer", display: "grid", placeItems: "center" }}>{on && <NavIcon name="check" size={18} />}</button>
+          <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: FZF.sm, fontWeight: 500 }}>{l.des}</b><div style={muted}>{l.art ? l.art.ref + (l.art.emplacement ? " · " + l.art.emplacement : "") + " · stock " + (l.art.qty ?? "?") : "non relié au stock"}</div></div>
+          <div style={{ textAlign: "right" }}><b>× {l.qty}</b>{m && !on && <div style={{ fontSize: 12, color: T.red600 }}>manque {m}</div>}</div></div>; })}
+      </details>; })}
+    <button type="button" onClick={onClose} style={{ ...btn("pri"), alignSelf: "flex-end" }}>Fermer</button>
+  </Dialog>;
 }

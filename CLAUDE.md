@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (535 tests / 104 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (541 tests / 106 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
 - tout téléchargement PowerPoint passe par `savePptx` (`src/reports/pptxFix.js`), jamais `pptx.writeFile` : un seul `<a:pPr>` par paragraphe, sinon PowerPoint propose de « réparer ». (V617)
+- une caisse atelier se rattache à un PJ de l’ordo (prête à J-14 de l’arrivée du skid) ; les données d’Achats / Appro arrivent à la page du kit gelées par le site (`approsByPj`), jamais lues par la page elle-même. (V630)
 - la liste des points de la RAI se lit par `raiSections(gamme)` (composants doublés selon la gamme), jamais `RAI_SECTIONS` directement dans une vue. (V625)
 - Production ORC garde la disposition de l’app d’origine dans ses écrans (accueil, boutons de l’étape à leurs places, 3D à gauche) aux couleurs du Cockpit ; ses sous-pages suivent le modèle des autres pages (`PlanSwitch` dans l’en-tête via `ui.PlanSwitch`, sous-menus du menu de gauche) : une nouvelle sous-page s’ajoute à `ORC_SUBS` (`src/prodorc/subs.js`). (V624, V628)
 - à chaque nouvel index.html du responsable production, `reference.json` de Production ORC se régénère par `node scripts/orc-reference.js` (jamais à la main) et la sauvegarde se contrôle à blanc avant l’import. (V622)
@@ -149,12 +150,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V630** : Production ORC — **caisses de l'ordo** (une par PJ, prête à J-14, priorité de l'ordo modifiable, suppression, appros longs d'Achats / Appro via `approsByPj`, logo C `CrateLogo`).
 - **V629** : Production ORC — **réglages de la page dans la sous-page « Réglages »** (propriétaire), plus sous chaque sous-page.
 - **V628** : Production ORC — **sous-pages comme les autres pages** : `PlanSwitch` dans l'en-tête (`ui.PlanSwitch`) et sous-menus du menu de gauche (`ORC_SUBS`, `prodSub`) ; plus de bouton « Menu ».
 - **V627** : Production ORC — document avec tableaux imbriqués (référence) enregistré en texte `{ _json }` et relu tel quel (`encOrc` / `decOrc`).
 - **V626** : Production ORC — **import des données en trois étapes guidées** dans les réglages de la page (fichier attendu, où le trouver, état dans le Cockpit).
 - **V625** : RAI — **S/N doublés selon la gamme** (`raiSections(gamme)` : 180 LT turbines ; 180 MT turbines, pompe cycle, drives) et **lecture du S/N à la caméra** (lecteur de Production ORC, OCR local).
-- **V624** : Production ORC — **disposition de la Checklist Montage** aux couleurs du Cockpit (piste B) : menu « Menu » (`OrcMenu`), accueil et sélection de gamme de l'origine, boutons de l'étape à leurs places (`TerrainBars slots`), 3D à gauche ouverte par défaut.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -29,7 +29,8 @@ import { presenceKind, getPjMeta, chefsOf, orcChefsOf, ALL_ETATS, ETAT_META, reg
 import { weekStartOf } from "./parsers";
 import { HomeView } from "./components/HomeView";
 import { ProdDocCtx } from "./prodDocCtx";
-import { ORC_SUBS } from "./prodorc/subs"; // v628 : sous-pages de Production ORC (petit module)
+import { ORC_SUBS } from "./prodorc/subs";
+import { approsByPj } from "./prodOrcAppros"; // v630 : appros longs des caisses (lignes d'achat par machine) // v628 : sous-pages de Production ORC (petit module)
 import { useProdModel } from "./prodModel"; // v324 : turbineNeeds chargé à la demande
 import { planSerials, registerSerialPlan, serialsDue } from "./serialNumbers";
 import { assignSerialsFlow } from "./assignSerials"; // v317 : pas Series.js (tirerait recharts dans le paquet de départ)
@@ -93,7 +94,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-01-v629-prod-orc-reglages-sous-page";
+const APP_BUILD_VERSION = "2026-12-01-v630-caisses-ordo";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -744,6 +745,7 @@ export default function App(){
   const subOk=id=>!accMe||atLeast(accMe[id]||"n","r");
   const canProdTurb=accMe?accAt("turbines","r"):canProdTurbL;
   const {achatsDoc,achatsApi}=useAchats(currentUser,authorName);
+  const orcAppros=useMemo(()=>view==="prodatelier"?approsByPj(achatsDoc):null,[view,achatsDoc]); // v630
   // v544 : page « Production atelier » (kit) — propriétaire et adresses de sa liste d'accès
   const {prodAtDoc,prodAtApi}=useProdAtelier(currentUser,authorName);
   const canProdAt=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.access)&&prodAtDoc.access.includes(String(currentUser.email||"").toLowerCase())));
@@ -1321,7 +1323,7 @@ export default function App(){
             {view==="tests"&&canSeeTests&&<TestsTab doc={testsView} save={saveTests} data={dataWithOverrides} certifs={certifs} canEdit={testsAdmin} lead={isTestLead} sub={testsSub} onSub={setTestsSub} allowSubs={testsAllowed} focusPj={testsFocus} me={currentUser&&currentUser.email} signApi={signApi} book={testBook} bookApi={testBookApi} askPjs={myPjSet} myName={authorName} benches={testBenches}/>}
             {view==="changes"&&<ChangesView entries={changeLog} onOpenPj={jumpToPj}/>}
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
-            {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage sub={prodSub} onSub={setProdSub} doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={canProdAt} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix} ui={ORC_UI} meMail={(currentUser&&currentUser.email)||""}/></PageGuard>{isOwner&&prodSub==="reglages"&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
+            {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage sub={prodSub} onSub={setProdSub} appros={orcAppros} onAchats={canAchats?()=>{setAchTab("projets");setView("achats");}:null} doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={canProdAt} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix} ui={ORC_UI} meMail={(currentUser&&currentUser.email)||""}/></PageGuard>{isOwner&&prodSub==="reglages"&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
             {view==="cotech"&&currentUser&&cotechOk&&<CotechPage readOnly={cotechRO} me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}
               onRai={(pj,aid,patch)=>machinesApi&&machinesApi.saveRai(pj,setRaiAction(((machinesDoc&&machinesDoc.rai)||{})[pj],aid,patch))} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}}

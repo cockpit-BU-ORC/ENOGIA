@@ -38,6 +38,11 @@ export const ORC_DEMO_REF = { MODELS: { demo40: { id: "demo40", name: "ENO 40 (d
       { id: "i1", label: "Sondes TT", requireOhm: true, actions: [{ txt: "Mesure & montage TT-01" }, { txt: "Mesure & montage TT-02" }] }] },
     { id: "cycleORC", name: "Cycle ORC", items: [{ id: "c1", label: "Volutes", actions: [{ txt: "Serrer les brides DN125", torque: "76 Nm", qty: "16× M20x90" }] }] }] };
 // v583 : modèle 3D fictif (trois blocs nommés) pour la vue 3D de la galerie
+// v630 : caisses de l'ordo — la gamme 180 LT des PJ fictifs de la galerie reçoit la nomenclature de démonstration ; appros longs fictifs
+ORC_DEMO_REF.CAISSE_BOM.eno180ltv3 = { ...ORC_DEMO_REF.CAISSE_BOM.demo40, nom: "Caisse atelier 180 LT (démo)" };
+export const ORC_DEMO_APPROS = { PJ901: [{ des: "Échangeur à plaques (démo)", ref: "DEMO-E1", four: "Fournisseur A", lt: 70, po: "PO 9001", livraison: "2026-11-18", statut: "livre", besoin: "" },
+  { des: "Variateur 160 kW (démo)", ref: "DEMO-V1", four: "Fournisseur B", lt: 84, po: "PO 9002", livraison: "2027-01-20", statut: "attente", besoin: "" }, { des: "Vis M8 (démo)", ref: "DEMO-V8", four: "Fournisseur C", lt: 5, po: "", livraison: "", statut: "apasser", besoin: "" }],
+  PJ902: [{ des: "Pompe cycle (démo)", ref: "DEMO-P1", four: "Fournisseur A", lt: 56, po: "PO 9003", livraison: "2026-11-25", statut: "livre", besoin: "" }] };
 export const demoObj = () => { let t = "", v = 0; [["demo.010", 0, 0, 0, 400, 300, 300], ["demo.008", 450, 0, 0, 200, 200, 600], ["demo.099", 0, 350, 0, 40, 40, 40]].forEach(([n, x, y, z, a, b, c]) => {
   t += "o " + n + "\n"; [[0, 0, 0], [a, 0, 0], [a, b, 0], [0, b, 0], [0, 0, c], [a, 0, c], [a, b, c], [0, b, c]].forEach(q => { t += "v " + (x + q[0]) + " " + (y + q[1]) + " " + (z + q[2]) + "\n"; });
   [[1, 2, 3, 4], [5, 8, 7, 6], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 8, 4], [4, 8, 5, 1]].forEach(f => { t += "f " + f.map(i => i + v).join(" ") + "\n"; }); v += 8; }); return t; };

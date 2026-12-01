@@ -1935,4 +1935,7 @@ export const RELEASE_CATALOG = [
   { v: "629", t: "Production ORC : les réglages dans leur sous-page", items: [
     ["Production ORC", "Sous-page « Réglages » (propriétaire) pour l'accès, les correcteurs et l'import des données."],
   ] },
+  { v: "630", t: "Production ORC : caisses atelier dans l'ordre de l'ordo", items: [
+    ["Production ORC", "Caisses de l'ordo : prêtes à J-14, priorité modifiable, suppression, appros longs (Achats / Appro), nouveau logo."],
+  ] },
 ];

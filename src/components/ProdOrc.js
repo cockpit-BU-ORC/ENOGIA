@@ -53,7 +53,7 @@ function SubTabs({ value, views, onGo }) {
   </div>;
 }
 
-export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFix, ui, meMail, sub, onSub }) {
+export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFix, ui, meMail, sub, onSub, appros, onAchats }) {
   // v628 : sous-page tenue par le site (adresse, menu latéral) quand il la fournit
   const [tab0, setTab0] = useState("montages"), tab = ORC_SUB_IDS.includes(sub) ? sub : tab0, setTab = v => { setTab0(v); if (onSub) onSub(v); };
   const [t, setT] = useState(""), [pj, setPj] = useState(""), [undo, setUndo] = useState(null);
@@ -100,7 +100,7 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
     {tab === "stock" && (orc ? <StockTab terrain={terrain} orcApi={orcApi} ui={ui} ref0={ref0} machines={machinesOut} bin={bin} setBin={setBin} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
-    {tab === "caisses" && (orc ? <CaissesTab ref0={ref0} terrain={terrain} orc={orc} orcApi={orcApi} ui={ui} sessions={terrain.sessionsAll} me={meMail} />
+    {tab === "caisses" && (orc ? <CaissesTab ref0={ref0} terrain={terrain} orc={orc} orcApi={orcApi} ui={ui} sessions={terrain.sessionsAll} me={meMail} rows={rows} appros={appros} canPrio={!!(owner || canFix)} onAchats={onAchats} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
     {tab === "planning" && (orc ? <PlanningTab ref0={ref0} orc={orc} orcApi={orcApi} terrain={terrain} ui={ui} meMail={meMail} canPlan={canPlan} corr={corrAll} onTv={() => setTv(true)} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}

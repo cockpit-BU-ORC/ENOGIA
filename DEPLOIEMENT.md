@@ -5565,3 +5565,16 @@ Demandé : « mettre la page réglage qu'à une sous-page ».
 - `App.js` : le bloc `ProdOrcAdmin` (accès, correcteurs des temps, mise en service des données en trois étapes) ne s'affiche plus que sur cette sous-page.
 - Maquette pour la suite (caisses dans l'ordre de l'ordo, prêtes à J-14, appros longs, logos) : `maquettes-design/v629-caisses-ordo.html`.
 - Fichiers : src/App.js, src/components/ProdOrc.js, src/prodorc/subs.js.
+
+## V630 — Production ORC : caisses atelier dans l'ordre de l'ordo
+
+Demandé : « la gestion des caisses atelier doit prendre en compte l'arrivée des PJ via l'ordo et vérifier que la caisse est prête 2 semaines avant l'arrivée du skid », « un plus joli logo pour la caisse » (maquette `maquettes-design/v629-caisses-ordo.html`, logo **C** choisi), « la priorité se fait par l'ordre de l'ordo, modifiable à la main (moi et Nordine) ; pouvoir supprimer les caisses », « une catégorie pour les appros longs, liés à la page Achats / Appro via le PJ ».
+
+- **Caisses de l'ordo** (nouvel onglet par défaut de Caisses, `OrdoView` ; l'ancien écran reste en « Salves par gamme ») : une caisse par PJ du planning dont le skid arrive entre il y a 60 jours et dans 12 semaines, pas encore en tests / packaging / expédié, et dont la gamme a une nomenclature (`gammeModel` : 180LTV3 → eno180ltv3, 180LT SW → eno180ltv3). « Prête pour le » = arrivée − 14 jours ; statuts Prête, En préparation, À commencer, **En retard** (date passée, pas prête). Chiffres : à préparer, prêtes, en retard, appros longs en attente.
+- **Priorité** : ordre des arrivées ; flèches ▲▼ pour le propriétaire et les correcteurs des temps (`canPrio`), ligne « déplacée à la main », « Revenir à l'ordre de l'ordo » ; nouveaux PJ insérés à leur place (`ordoOrder`). Le stock est réservé caisse après caisse dans cet ordre (`ordoCrates`). Le tableau garde l'ordre de priorité (pas de tri par colonne : l'ordre est l'information).
+- **Suppression** : confirmation, le PJ passe « Sans caisse » (« Recréer »), « Annuler » dans le message ; document de la caisse effacé s'il n'a aucune ligne remplie (sinon gardé : les pièces sont sorties du stock). Réglages dans `orc_planConfig/caisses._ordo = { order, removed, longWeeks }` ; caisse d'un PJ : `orc_caisses/pj_<PJ>`.
+- **Appros longs** : le site lit Achats / Appro (`src/prodOrcAppros.js`, `approsByPj` : lignes de la fiche machine, LT de l'article s'il vaut plus de 1 sinon LT du fournisseur, n° de PO, livraison prévue, statut) et les transmet gelées à la page (`appros`) ; seuil réglable 4 à 12 semaines (6 par défaut) ; livraison prévue après la date « prête pour le » en rouge ; « Ouvrir Achats / Appro » (`onAchats`, si accès Achats). Sans accès à Achats / Appro : « Achats non lus ».
+- **Logo C** (`CrateLogo`) : caisse au trait dans un anneau de remplissage (bleu, rouge si en retard), teintée et cochée en vert quand elle est prête.
+- Galerie : nomenclature de démonstration pour la gamme 180 LT et appros fictifs (`ORC_DEMO_APPROS`).
+- Tests : `src/prodorc/caisseOrdo.test.js`, `src/prodOrcAppros.test.js`.
+- Fichiers : src/prodorc/caisseModel.js, src/prodorc/Caisses.js, src/prodorc/demoData.js, src/prodOrcAppros.js, src/components/ProdOrc.js, src/App.js, src/demo/demoPages.js.
