@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (554 tests / 108 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (555 tests / 108 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -60,7 +60,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
 - tout téléchargement PowerPoint passe par `savePptx` (`src/reports/pptxFix.js`), jamais `pptx.writeFile` : un seul `<a:pPr>` par paragraphe, sinon PowerPoint propose de « réparer ». (V617)
 - un élément de la configuration machine (tableau Configurations et fiche du passeport) lit la fiche de lancement de fab par `fabOf` et suit `machineState` ; toute case du tableau ouvre sa bulle (lecture seule sans droit). (V632)
-- une famille de la configuration machine a sa couleur (`FAMILY_COLOR`) et son icône (`FAMILY_ICON`) dans passport.js ; dans Configurations, toutes les cases ont la même taille ; le tableau défile dans sa zone, en-têtes et colonne Machine figés (V637). (V633)
+- une catégorie de la configuration machine se lit par `familiesOf(doc)` (couleur `fcolor`, icône `ficon` ; V644, ex-`FAMILY_COLOR` / `FAMILY_ICON`) ; dans Configurations, toutes les cases ont la même taille ; le tableau défile dans sa zone, en-têtes et colonne Machine figés (V637). (V633)
 - un grand tableau (Configurations : toutes les machines) reçoit une liste mémorisée (jamais `.filter()` écrit dans la prop) et mémorise ses lignes et son corps (`useMemo`) : ouvrir une bulle ne redessine pas le tableau ; il ne dessine que les lignes visibles et ne recalcule une ligne que si ses données changent (`rowCache`, V639). (V635)
 - la copie production → bêta ne reprend aucune photo (`betaCopy.js` : `SKIP`, `stripMedia`, `ORC_NO_COPY`) ; un nouveau document ou une nouvelle collection de photos s’y ajoute. (V636)
 - Onboarding RH (données personnelles) : lue et modifiée par le propriétaire et la liste `access` seulement (règle Firestore) ; la page du kit n’écrit jamais `access` ; un retour du responsable RH passe par `npm run import:onboarding` ; données d’exemple fictives seulement (`src/onboardingDemo.js`), aucun nom de collègue dans le dépôt. (V637)
@@ -68,6 +68,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - la configuration machine (tableau du parc et fiche du passeport) reprend ce que les autres pages savent par `liveOfPj` (Turbines, SAV = monté ; Achats = commandé, seulement pour un nécessaire vide) ; les machines d’un même projet = même n° avant le premier tiret (`siblingsOf`). (V641)
 - Configurations du Parc Machines : toutes les colonnes ; les machines se choisissent avant le calcul (en cours par défaut, expédiées par tranches de 100 PJ, `shipBucket`) ; des machines liées (`pass[PJ].links`, `linkPlan`) reçoivent ensemble chaque choix de configuration. S/N et états est une sous-page de Projets (`sn`). (V642)
 - un élément de la configuration machine présent dans la fiche de lancement de fab s’écrit dans la fiche (`fabPathOf`, `needWrites`) et la fiche fait foi ; seuls les autres vont dans la configuration voulue (`pass.cfg`) ; projet EPC ou armoire supplémentaire = infos électriques dans `L.elecSup` (`hasArmoireSup`). (V643)
+- les catégories, éléments et réponses de la configuration machine se règlent dans Réglages du passeport (`doc.machineFamilies`, `doc.cfgLabels`) ; jamais de liste de familles écrite à la main dans une vue : `familiesOf` / `machineColumns` ; les réponses s’écrivent là où elles vivent (`answersOf`). (V644)
 - configuration machine : le composant installé vaut le nécessaire tant que personne ne signale autre chose (`machineState`) ; un écart = « Pas le bon composant » (valeur réelle), résolu par « Modification faite ». (V631)
 - une caisse atelier se rattache à un PJ de l’ordo (prête à J-14 de l’arrivée du skid) ; les données d’Achats / Appro arrivent à la page du kit gelées par le site (`approsByPj`), jamais lues par la page elle-même. (V630)
 - la liste des points de la RAI se lit par `raiSections(gamme)` (composants doublés selon la gamme), jamais `RAI_SECTIONS` directement dans une vue. (V625)
@@ -161,12 +162,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V644** : Passeport ORC — **catégories et réponses de la configuration machine réglables** (Réglages du passeport ; `doc.machineFamilies`, `doc.cfgLabels`, `familiesOf`, `answersOf`).
 - **V643** : Passeport ORC — la configuration **écrit dans la fiche de lancement de fab** (`fabPathOf`, `needWrites`, la fiche fait foi) ; **armoire supplémentaire** (EPC) : `L.elecSup`, `hasArmoireSup`.
 - **V642** : Passeport ORC — parc **en cours par défaut, expédiées par tranches de 100 PJ** (`shipBucket`, `dataSel`), toutes les colonnes ; **machines liées** (`pass[PJ].links`, `linkPlan`) ; S/N et états dans **Projets** (onglet `sn`).
 - **V641** : Passeport ORC — **Configurations du Parc Machines** : infos Turbines / SAV / Achats dans la configuration (`liveOfPj`, `turbinesByPj`), multi-ORC par n° avant le tiret, mitraillettes Oui / Non (`YES_NO`).
 - **V640** : Passeport ORC — Configurations **famille par famille** (`famSel`, export complet) ; **relevé des temps** (`perfProbe.js`, propriétaire) ; colonne figée sous le menu (`isolation`).
 - **V639** : Passeport ORC — Configurations : **lignes visibles seulement** et **recalcul machine par machine** (`rowCache`, `colSig`).
-- **V638** : Passeport ORC — Configurations : **« Appliquer aussi à »** les autres machines du même projet (`sibsOf`, `saveMany`, un seul « Annuler »).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

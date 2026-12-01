@@ -1980,4 +1980,7 @@ export const RELEASE_CATALOG = [
   { v: "643", t: "Passeport ORC : la configuration écrit dans la fiche de lancement de fab ; armoire supplémentaire", items: [
     ["Passeport ORC", "Configuration et fiche de lancement de fab synchronisées ; infos électriques de l’armoire supplémentaire (EPC)."],
   ] },
+  { v: "644", t: "Passeport ORC : catégories et réponses de la configuration machine réglables", items: [
+    ["Passeport ORC", "Catégories, éléments et réponses de la configuration machine réglables dans les Réglages du passeport."],
+  ] },
 ];

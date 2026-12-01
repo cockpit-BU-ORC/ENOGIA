@@ -78,7 +78,7 @@ function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, on
   const todo = counts.diff + counts.undef, [f, setF] = useState(todo ? "todo" : "all"), tot = mVals.length || 1;
   const show = m => f === "all" || (f === "todo" ? m.x.st.state !== "ok" : m.x.st.state === "ok");
   const small = { all: "unset", position: "relative", cursor: "pointer", fontSize: 12, fontWeight: 600, color: T.accentInk || T.info600, padding: "4px 8px", borderRadius: 8, minHeight: 24 };
-  const fams = []; mVals.forEach(m => { if (!fams.some(f => f[0] === m.c.fid)) fams.push([m.c.fid, m.c.fam]); }); // familles dans l'ordre des colonnes (avec Composants et Logiciel)
+  const fams = []; mVals.forEach(m => { if (!fams.some(f => f[0] === m.c.fid)) fams.push([m.c.fid, m.c.fam, m.c.ficon, m.c.fcolor]); }); // v644 : icône et couleur de la catégorie // familles dans l'ordre des colonnes (avec Composants et Logiciel)
   const S = sibs || [], nL = S.filter(x => x.linked).length;
   return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
     {S.length > 0 && <div role="group" aria-label="Machines du projet avec la même configuration" style={{ background: T.surface, borderRadius: 14, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
@@ -93,7 +93,7 @@ function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, on
     <div role="group" aria-label="Filtre" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{[["todo", "À faire · " + todo], ["ok", "Conformes · " + counts.ok], ["all", "Tout · " + mVals.length]].map(([k, l]) =>
       <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)} style={{ ...small, color: f === k ? T.onFill : T.ink700, background: f === k ? T.navy900 : T.surface, padding: "5px 12px", borderRadius: 999 }}>{l}</button>)}</div>
     {f === "todo" && !todo && <p className="pp2-sub" style={{ margin: 0 }}>Rien à faire : la machine est conforme à sa configuration</p>}
-    {fams.map(([fid, fam]) => { const L = mVals.filter(m => m.c.fid === fid), V = L.filter(show); if (!V.length) return null; const nOk = L.filter(m => m.x.st.state === "ok").length, ic = FAMILY_ICON[fid], fc = FAMILY_COLOR[fid] || T.ink500;
+    {fams.map(([fid, fam, fic, fcol]) => { const L = mVals.filter(m => m.c.fid === fid), V = L.filter(show); if (!V.length) return null; const nOk = L.filter(m => m.x.st.state === "ok").length, ic = fic || FAMILY_ICON[fid], fc = fcol || FAMILY_COLOR[fid] || T.ink500;
       return <div key={fid} className="enogia-fade-in"><h4 className="pb-h4" style={{ display: "flex", gap: 10, alignItems: "center" }}>{ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, background: fc, color: inkOn(fc) }}><NavIcon name={ic} size={16} /></span>}{fam}<small className="pp2-sub" style={{ fontWeight: 400 }}>{nOk} / {L.length} conformes</small></h4>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 8, marginTop: 6 }}>{V.map(m => <ConfigTile key={m.c.k} m={m} fc={fc} canEdit={canEdit} onWrong={onWrong} onNeed={onNeed} onDone={onDone} />)}</div></div>; })}
     <p className="pp2-sub" style={{ margin: "4px 0 0" }}>Installé = le nécessaire tant que personne ne signale autre chose · Tous les PJ et la référence de chaque gamme : Passeport ORC › Configurations</p>

@@ -110,3 +110,19 @@ test("v643 : la configuration écrit dans la fiche de lancement de fab ; armoire
   const doc2 = { ...doc, launch: { PJ1: { design: { armoireSup: "Oui" }, elecSup: { tension: "480 V" } } } };
   expect(configRows([{ pj: "PJ1", gamme: "" }], doc2, cols)[0].cells[cS.k].st.need).toBe("480 V");
 });
+
+test("v644 : catégories et réponses réglables (Réglages du passeport)", () => {
+  const { familiesOf, machineColumns, answersOf, configColumns } = require("./passportConfigs");
+  expect(familiesOf({}).map(f => f.id)).toEqual(["elec", "turb", "pow", "ctl", "hyd", "lub", "cool", "comp", "soft"]);
+  const doc = { machineFamilies: [{ id: "elec", l: "Électricité", ids: ["tension", "volute"] }, { id: "fx", l: "Châssis", ids: ["xPeint"] }, { id: "soft", l: "Logiciel", ids: ["software"] }],
+    elements: [{ id: "xPeint", label: "Peinture", opts: ["RAL 7035"] }], cfgLabels: { tension: "Tension armoire" } };
+  const cols = machineColumns(doc);
+  expect(cols.filter(c => c.fid === "elec").map(c => c.el)).toEqual(["tension", "volute"]);
+  expect(cols.find(c => c.el === "tension").l).toBe("Tension armoire");
+  expect(cols.find(c => c.el === "xPeint")).toMatchObject({ fam: "Châssis", opts: ["RAL 7035"] });
+  expect(cols.some(c => c.fid === "comp")).toBe(true); // composants de la fiche hors catégorie → « Composants »
+  const cc = configColumns(doc); expect(cc[cc.findIndex(c => c.k === "fab") - 1].fid).toBe("soft");
+  expect(answersOf({}, "tension").kind).toBe("elec"); expect(answersOf({}, "tensionSup").key).toBe("tension");
+  expect(answersOf({}, "roue").kind).toBe("turb"); expect(answersOf({}, "pompeCycle")).toMatchObject({ kind: "comp", key: "pompe" });
+  expect(answersOf({}, "volute").kind).toBe("elem");
+});

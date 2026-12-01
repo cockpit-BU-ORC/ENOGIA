@@ -74,7 +74,7 @@ const CELL_W = 80, CELL_H = 22;
 const rgba = (h, a) => { const n = parseInt(String(h).slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; };
 const tintA = () => (isDarkMode() ? 0.22 : 0.13);
 const onCard = c => "linear-gradient(" + c + "," + c + ")," + T.card; // teinte posée sur la carte (fond opaque pour les en-têtes collés)
-const famC = c => FAMILY_COLOR[c.fid] || T.ink500;
+const famC = c => c.fcolor || FAMILY_COLOR[c.fid] || T.ink500; // v644 : couleur portée par la catégorie
 const tone = st => (!st ? "info" : st.state === "diff" ? "diff" : st.state === "undef" ? "undef" : st.own ? "own" : "ok");
 const cellBg = (k, fc) => fc && (k === "ok" || k === "own") ? rgba(fc, tintA() * 1.7) : k === "diff" ? T.amber500 : k === "own" ? T.info100 || T.surface : k === "ok" ? T.emerald100 : k === "undef" ? "repeating-linear-gradient(135deg," + T.surface + " 0 6px," + T.panelDim + " 6px 12px)" : T.surface;
 const cellInk = (k, fc) => k === "diff" ? inkOn(T.amber500) : fc && (k === "ok" || k === "own") ? T.ink900 : k === "own" ? T.info600 : k === "ok" ? T.emerald600 : T.ink700;
@@ -155,8 +155,8 @@ const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpe
             {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}
             {nd > 0 && <span title={nd + " modification(s) à faire"} style={{ minWidth: 20, height: 20, borderRadius: 999, display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 600, background: T.amber100, color: T.amber600, padding: "0 6px" }}>{nd}</span>}</span></td>
           {fams.map(f => fold.has(f.l)
-            ? <td key={f.l} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px 8px", borderLeft: "2px solid " + (FAMILY_COLOR[f.fid] || T.line) }}><span style={{ display: "flex", gap: 3, justifyContent: "center" }} aria-label={f.l + " : " + f.cols.filter(c => (x.cells[c.k].st || {}).state === "diff").length + " à modifier"}>
-              {f.cols.map(c => <i key={c.k} title={c.l + " : " + (x.cells[c.k].v || "—")} style={{ width: 8, height: CELL_H, borderRadius: 3, background: barBg(tone(x.cells[c.k].st), FAMILY_COLOR[f.fid]) }} />)}</span></td>
+            ? <td key={f.l} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px 8px", borderLeft: "2px solid " + ((f.color || FAMILY_COLOR[f.fid]) || T.line) }}><span style={{ display: "flex", gap: 3, justifyContent: "center" }} aria-label={f.l + " : " + f.cols.filter(c => (x.cells[c.k].st || {}).state === "diff").length + " à modifier"}>
+              {f.cols.map(c => <i key={c.k} title={c.l + " : " + (x.cells[c.k].v || "—")} style={{ width: 8, height: CELL_H, borderRadius: 3, background: barBg(tone(x.cells[c.k].st), (f.color || FAMILY_COLOR[f.fid])) }} />)}</span></td>
             : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st;
               if (s && s.state === "na") return <td key={c.k} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}><span title="Sans objet : ni projet EPC ni armoire supplémentaire" style={{ ...cellStyle("info"), background: "transparent", color: T.ink300 || T.ink500 }}>—</span></td>;
               const k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
@@ -269,7 +269,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const sorted = useMemo(() => sortBy === "nom" ? [...all].sort((a, b) => (nomOf(a.r) || "~").localeCompare(nomOf(b.r) || "~", "fr", { numeric: true }) || String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })) : all, [all, sortBy]);
   const base = sorted; // v642 : le choix des machines est fait avant le calcul (dataSel)
   const list = useMemo(() => base.filter(x => show === "all" || (show === "diff" ? x.nd > 0 : x.no > 0)), [base, show]);
-  const fams = useMemo(() => { const F = []; allCols.forEach(c => { const f = F[F.length - 1]; if (f && f.l === c.fam) f.cols.push(c); else F.push({ l: c.fam, fid: c.fid, cols: [c] }); }); return F; }, [allCols]);
+  const fams = useMemo(() => { const F = []; allCols.forEach(c => { const f = F[F.length - 1]; if (f && f.l === c.fam) f.cols.push(c); else F.push({ l: c.fam, fid: c.fid, color: c.fcolor, icon: c.ficon, cols: [c] }); }); return F; }, [allCols]);
   const onOpenR = useRef(onOpen); onOpenR.current = onOpen;
   const onCell = React.useCallback((e, x, c) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); setPop({ x, c, at: { left: b.left, top: b.top, bottom: b.bottom } }); }, []);
   // v637 (« quand je défile vers le bas je dois garder les noms figés ») : le tableau défile dans sa zone (jusqu’au bas de la fenêtre) ;
@@ -315,14 +315,14 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       {list.length ? <table style={{ borderCollapse: "separate", borderSpacing: 0 }}>
         <thead>
           <tr><th rowSpan={2} style={{ ...th, ...sticky(0, nCols + 20), left: 0, verticalAlign: "bottom", borderBottom: "2px solid " + T.navy900 }}>Machine</th>
-            {fams.map(f => { const closed = fold.has(f.l), n = famCount(f), ic = FAMILY_ICON[f.fid]; const fc = FAMILY_COLOR[f.fid] || T.ink500; return <th key={f.l} colSpan={closed ? 1 : f.cols.length} style={{ ...th, ...sticky(0, nCols + 10), background: onCard(rgba(fc, tintA() * 2)), height: FAM_H, boxSizing: "border-box", padding: "4px 6px", borderLeft: "2px solid " + fc, borderTop: "3px solid " + fc, borderBottom: "none", textAlign: closed ? "center" : "left" }}>
+            {fams.map(f => { const closed = fold.has(f.l), n = famCount(f), ic = f.icon || FAMILY_ICON[f.fid]; const fc = f.color || (f.color || FAMILY_COLOR[f.fid]) || T.ink500; return <th key={f.l} colSpan={closed ? 1 : f.cols.length} style={{ ...th, ...sticky(0, nCols + 10), background: onCard(rgba(fc, tintA() * 2)), height: FAM_H, boxSizing: "border-box", padding: "4px 6px", borderLeft: "2px solid " + fc, borderTop: "3px solid " + fc, borderBottom: "none", textAlign: closed ? "center" : "left" }}>
               <button type="button" onClick={() => toggleFam(f.l)} aria-expanded={!closed} aria-label={(closed ? "Déplier " : "Replier ") + f.l} title={closed ? "Déplier " + f.l : "Replier " + f.l} className="e-cfg-fam"
                 style={{ all: "unset", position: "relative", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 8px", borderRadius: 8, fontFamily: T.fontDisplay, fontSize: 13, fontWeight: 500, color: T.ink900, whiteSpace: "nowrap" }}>
                 <span aria-hidden="true" className="e-cfg-caret" style={{ display: "inline-flex", color: T.ink500, transform: closed ? "rotate(-90deg)" : "none" }}><NavIcon name="chevronDown" size={12} /></span>
                 {ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 22, height: 22, borderRadius: 6, background: fc, color: inkOn(fc) }}><NavIcon name={ic} size={14} /></span>}
                 {!closed && f.l}
                 {n > 0 && <span style={{ fontFamily: T.font, fontSize: 11, fontWeight: 600, color: T.amber600, background: T.amber100, borderRadius: 999, padding: "0 6px" }}>{n}</span>}</button></th>; })}</tr>
-          <tr>{fams.map(f => fold.has(f.l) ? <th key={f.l} style={{ ...th, ...sticky(FAM_H, nCols + 2 - ci++), background: onCard(rgba(FAMILY_COLOR[f.fid] || T.ink500, tintA())), height: HEAD_H, borderLeft: "2px solid " + (FAMILY_COLOR[f.fid] || T.line), borderBottom: "2px solid " + T.navy900 }} />
+          <tr>{fams.map(f => fold.has(f.l) ? <th key={f.l} style={{ ...th, ...sticky(FAM_H, nCols + 2 - ci++), background: onCard(rgba((f.color || FAMILY_COLOR[f.fid]) || T.ink500, tintA())), height: HEAD_H, borderLeft: "2px solid " + ((f.color || FAMILY_COLOR[f.fid]) || T.line), borderBottom: "2px solid " + T.navy900 }} />
             : f.cols.map((c, i) => <th key={c.k} scope="col" className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...th, ...sticky(FAM_H, nCols + 2 - ci++), background: onCard(rgba(famC(c), tintA())), height: HEAD_H, padding: 0, minWidth: CELL_W + 4, borderLeft: i ? undefined : "2px solid " + famC(c), borderBottom: "2px solid " + T.navy900, verticalAlign: "bottom" }}>
               <div style={{ position: "relative", height: HEAD_H, overflow: "hidden" }}><span title={c.l} style={{ position: "absolute", left: 30, bottom: 6, width: 98, transformOrigin: "0 100%", transform: "rotate(-60deg)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", whiteSpace: "normal", lineHeight: 1.15, fontSize: 12, fontWeight: 500, color: T.ink900 }}>{c.l}</span></div></th>))}</tr>
         </thead>

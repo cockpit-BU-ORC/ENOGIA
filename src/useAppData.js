@@ -150,6 +150,8 @@ export function useMachines(on, authorName) {
       saveDims: D => write([["dims", D]], { dims: D }),
       saveElecLists: E => write([["elecLists", E]], { elecLists: E }),
       saveElements: L => write([["elements", L]], { elements: L }),
+      saveFamilies: F => write([["machineFamilies", F]], { machineFamilies: F }), // v644 : catégories de la configuration machine
+      saveCfgLabels: M => write([["cfgLabels", M]], { cfgLabels: M }),
       saveImport: (pass, standards) => write([["pass", pass], ["standards", standards]], { pass, standards }),
     };
   }, [authorName]);

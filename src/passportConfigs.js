@@ -2,7 +2,7 @@
 // fiches de lancement de fab (rien à ressaisir). Une ligne par PJ, colonnes groupées par famille ; une valeur différente de la référence
 // de la gamme est un écart (off). Répartition par élément pour la vue filtrée.
 import { ELEC_LABEL, NR, activeComponents, componentsOf, elecListsOf, launchOf, plugCount, refOf, offRef, launchState, HOLES, setLaunch, hasArmoireSup, ELEC_SUP_LABEL } from "./launchFab";
-import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF, turbLive, setCfg } from "./passport";
+import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF, turbLive, setCfg, FAMILY_COLOR, FAMILY_ICON } from "./passport";
 import { getPjMeta, isEpc } from "./pjMeta";
 
 const has = v => v != null && String(v).trim() !== "";
@@ -43,25 +43,63 @@ export function fabPathOf(doc, id, cid) {
 }
 export const YES_NO = new Set(["mitrFluide", "mitrEau"]);
 const NA_ST = { need: "", needSrc: "", ref: "", act: "", actSet: false, state: "na", own: false, actSrc: "", actAt: "", actBy: "" };
-function machineCol(fid, fam, id, el, comp, doc) {
-  const lists = elecListsOf(doc), cid = comp ? comp.id : COMP_OF[id] || id;
+// v644 (demandé : « pouvoir modifier les catégories et les réponses de la configuration machine, dans les réglages du passeport ») :
+// catégories = doc.machineFamilies [{ id, l, ids, color, icon }] (sinon MACHINE_FAMILIES, puis « Composants » et « Logiciel et fiche ») ;
+// libellés renommés = doc.cfgLabels { [élément]: libellé }. Un composant de la fiche de lancement de fab absent des catégories va dans « Composants ».
+export const FAM_PALETTE = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1", "#FF9DA7", "#9C755F"];
+const AUTO_FAMS = [{ id: "comp", l: "Composants", ids: [] }, { id: "soft", l: "Logiciel et fiche", ids: ["software"] }];
+export function familiesOf(doc) {
+  const saved = doc && Array.isArray(doc.machineFamilies) && doc.machineFamilies.length ? doc.machineFamilies : null;
+  const F = saved || [...MACHINE_FAMILIES.map(([id, l, ids]) => ({ id, l, ids })), ...AUTO_FAMS];
+  return F.filter(f => f && f.id).map((f, i) => ({ id: String(f.id), l: String(f.l || "Catégorie"), ids: Array.isArray(f.ids) ? f.ids.map(String) : [], color: f.color || FAMILY_COLOR[f.id] || FAM_PALETTE[i % FAM_PALETTE.length], icon: f.icon || FAMILY_ICON[f.id] || "wrench" }));
+}
+// catalogue des éléments qu'on peut ranger dans une catégorie : éléments du passeport, champs de la fiche, composants choisis par le CdP
+export function cfgCatalog(doc) {
+  const els = Object.fromEntries([...Object.values(EXTRA_ELEMENTS), ...DEFAULT_ELEMENTS, ...elementsOf(doc)].map(e => [e.id, e]));
+  const comps = activeComponents(doc).filter(c => c.kind !== "achat");
+  const labels = (doc && doc.cfgLabels) || {};
+  const out = Object.values(els).filter(e => !["Tests", "MES et SAV"].includes(e.group)).map(e => ({ id: e.id, label: labels[e.id] || SHORT[e.id] || e.label, el: e, comp: null }));
+  comps.forEach(c => { if (!els[c.id] && !Object.values(COMP_OF).includes(c.id)) out.push({ id: c.id, label: labels[c.id] || c.label, el: c, comp: c }); });
+  return out;
+}
+// où se règlent les réponses d'un élément : liste électrique, composant de la fiche, élément du passeport, ou rien (turbine, bouchages)
+export function answersOf(doc, id) {
+  if (id === "roue" || id === "injecteur") return { kind: "turb", opts: [] };
+  if (id === "bouchages") return { kind: "fixed", opts: Array.from({ length: HOLES + 1 }, (_, i) => String(i)) };
+  const lists = elecListsOf(doc), b = SUP_BASE[id] || id;
+  if (b === "tension" || b === "freq" || b === "neutre") return { kind: "elec", key: b, opts: lists[b] || [] };
+  const cid = COMP_OF[id] || id, c = componentsOf(doc).find(o => o && o.id === cid);
+  if (c) return { kind: "comp", key: c.id, opts: c.opts || [] };
+  const e = elementsOf(doc).find(o => o && o.id === id) || DEFAULT_ELEMENTS.find(o => o.id === id) || EXTRA_ELEMENTS[id];
+  return { kind: "elem", key: id, opts: (e && e.opts) || [] };
+}
+function machineCol(fam0, id, el, comp, doc) {
+  const fid = fam0.id, fam = fam0.l, lists = elecListsOf(doc), cid = comp ? comp.id : COMP_OF[id] || id;
+  const cc = comp || componentsOf(doc).find(o => o && o.id === cid && o.kind !== "achat"); // v644 : les réponses d'un composant de la fiche comptent aussi
   const base = id === "tension" || id === "freq" || id === "neutre" ? lists[id] || [] : SUP_BASE[id] ? lists[SUP_BASE[id]] || [] : id === "bouchages" ? Array.from({ length: HOLES + 1 }, (_, i) => String(i)) : el.opts || [];
-  // v641 (demandé : « les mitraillettes eau ou fluide, la réponse est oui ou non pour l'instant ») : choix Oui / Non seulement
-  const yesno = YES_NO.has(id), opts = yesno ? ["Oui", "Non"] : uniq([...base, ...((comp && comp.opts) || []), ...(comp && comp.kind === "option" ? ["Non requis"] : [])]);
+  // v641 : mitraillettes Oui / Non par défaut ; v644 : tant que leurs réponses n'ont pas été réglées
+  const own = uniq([...base, ...((cc && cc.opts) || [])]), yesno = YES_NO.has(id) && !own.length;
+  const opts = yesno ? ["Oui", "Non"] : uniq([...own, ...(cc && cc.kind === "option" ? ["Non requis"] : [])]);
   // référence : aucune pour la turbine (V415), dans les composants de la fiche pour un composant seul, sinon dans les références de la gamme
   const refKind = TURB_STD_OFF.has(id) ? "" : comp || id === "vprop" ? "comp" : "std";
   const fabPath = fabPathOf(doc, id, cid), sup = !!SUP_BASE[id];
-  return { k: comp ? "c_" + comp.id : "m_" + id, l: SHORT[id] || el.label, fam, fid, el: id, opts, yesno, fabPath, sup, turb: TURB_STD_OFF.has(id), refKind, comp: cid,
+  return { k: comp ? "c_" + comp.id : "m_" + id, l: ((doc && doc.cfgLabels) || {})[id] || SHORT[id] || el.label, fam, fid, fcolor: fam0.color, ficon: fam0.icon, el: id, opts, yesno, fabPath, sup, turb: TURB_STD_OFF.has(id), refKind, comp: cid,
     get: (L, x) => { if (sup && !x.sup) return { v: "", ref: "", st: NA_ST }; // armoire supplémentaire : sans objet si ni EPC ni armoire sup.
       const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: fabOf(L, id, cid), ref: (x.std || {})[id] || refOf(c, x.gk), live: (x.live || {})[id] || (x.live || {})[cid], fabFirst: !!fabPath }); return { v: st.act, ref: st.need, st }; } };
 }
 export function machineColumns(doc) {
   const els = Object.fromEntries([...Object.values(EXTRA_ELEMENTS), ...DEFAULT_ELEMENTS, ...elementsOf(doc)].map(e => [e.id, e]));
-  const cols = MACHINE_FAMILIES.flatMap(([fid, fam, ids]) => ids.filter(id => els[id]).map(id => machineCol(fid, fam, id, els[id], null, doc)));
-  // composants de la fiche de lancement de fab qui ne sont pas déjà dans une famille (silent blocs, transformateur…)
+  const F = familiesOf(doc), compsAll = activeComponents(doc).filter(c => c.kind !== "achat"), compBy = Object.fromEntries(compsAll.map(c => [c.id, c]));
+  const famOf = id => F.find(f => f.id === id) || familiesOf({}).find(f => f.id === id);
+  const one = (f, id) => (id === "software" && !els[id] ? machineCol(f, id, { id, label: "Software", opts: [] }, null, doc) : els[id] ? machineCol(f, id, els[id], null, doc) : compBy[id] ? machineCol(f, id, compBy[id], compBy[id], doc) : null);
+  const cols = [], seen = new Set();
+  F.forEach(f => f.ids.forEach(id => { if (seen.has(id)) return; const c = one(f, id); if (c) { cols.push(c); seen.add(id); } }));
+  // composants de la fiche de lancement de fab qui ne sont dans aucune catégorie (silent blocs, transformateur…) → « Composants »
   const used = new Set(cols.flatMap(c => [c.el, c.comp]));
-  const comps = activeComponents(doc).filter(c => c.kind !== "achat" && !used.has(c.id));
-  return [...cols, ...comps.map(c => machineCol("comp", "Composants", c.id, c, c, doc)), machineCol("soft", "Logiciel et fiche", "software", els.software || { id: "software", label: "Software", opts: [] }, null, doc)];
+  const rest = compsAll.filter(c => !used.has(c.id)).map(c => machineCol(famOf("comp"), c.id, c, c, doc));
+  const at = cols.map(c => c.fid).lastIndexOf("comp");
+  if (at >= 0) cols.splice(at + 1, 0, ...rest); else { const iS = cols.findIndex(c => c.fid === "soft"); if (iS >= 0) cols.splice(iS, 0, ...rest); else cols.push(...rest); }
+  return cols;
 }
 // v633 (maquettes v632 A2 + P1 validées : « la configuration machine peut être bonne du premier coup… un petit bouton qui indique que le
 // composant installé n'est pas le bon et donc choisir le bon dans la liste ») : pour un élément d'une machine —
@@ -97,10 +135,9 @@ export function liveOfPj({ turb, sav, scopes, doc }) {
 }
 export const MACHINE_STATE_LABEL = { ok: "Conforme", diff: "À modifier", undef: "À définir" };
 export function configColumns(doc) {
-  return [
-    ...machineColumns(doc),
-    { k: "fab", l: "Fiche fab", fam: "Logiciel et fiche", fid: "soft", info: true, get: L => { const s = launchState(L); return { v: s.launched ? "lancée" : s.signed ? s.signed + " / " + s.total + " signatures" : "" }; } },
-  ];
+  // v644 : la colonne « Fiche fab » suit la catégorie « Logiciel et fiche », où qu’elle soit rangée
+  const cols = machineColumns(doc), info = { k: "fab", l: "Fiche fab", ...(() => { const f = familiesOf(doc).find(x => x.id === "soft"); return f ? { fam: f.l, fid: "soft", fcolor: f.color, ficon: f.icon } : { fam: "Logiciel et fiche", fid: "soft", fcolor: FAMILY_COLOR.soft, ficon: FAMILY_ICON.soft }; })(), info: true, get: L => { const s = launchState(L); return { v: s.launched ? "lancée" : s.signed ? s.signed + " / " + s.total + " signatures" : "" }; } }, at = cols.map(c => c.fid).lastIndexOf("soft");
+  return at >= 0 ? [...cols.slice(0, at + 1), info, ...cols.slice(at + 1)] : [...cols, info];
 }
 export function configRows(rows, doc, cols = configColumns(doc), liveOf) { // v641 : liveOf(pj) = valeurs venues des autres pages (liveOfPj)
   return (rows || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE").map(r => {

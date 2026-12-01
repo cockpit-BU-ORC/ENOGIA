@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V638** : Passeport ORC — Configurations : **« Appliquer aussi à »** les autres machines du même projet (`sibsOf`, `saveMany`, un seul « Annuler »).
 - **V637** : **Onboarding RH** (page `OnboardingRh.js` + kit `kit:onboarding` / `import:onboarding`, données `planning/onboarding` lues par le propriétaire et la liste `access` seulement) ; Configurations : en-têtes et colonne Machine figés (`useFitHeight`).
 - **V636** : Passeport ORC — Configurations **par paquets** (`ConfRow` mémorisée, 30 lignes puis 40 par image) ; **copie bêta sans photos** (`stripMedia`, `ORC_NO_COPY`, `testbook_img_*`).
 - **V635** : Passeport ORC — **Configurations ne se fige plus** (liste filtrée et corps du tableau mémorisés, `confData` / `rowsEl` ; repli en un seul rendu).

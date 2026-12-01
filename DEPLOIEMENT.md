@@ -5713,3 +5713,14 @@ Demandé : « si je mets à jour des infos dans la configuration machine, ça do
 - **Armoire supplémentaire** (`launchFab.js`) : champ de design « Armoire supplémentaire » (Non / Oui) ; `hasArmoireSup(L, epc)` = projet EPC (fiche projet) ou armoire sup. = Oui ; infos électriques dans `L.elecSup` (tension, fréquence, régime de neutre, mêmes listes). Passeport › Design : trois lignes de plus ; configuration machine et tableau : trois colonnes dans Électrique (`tensionSup`, `freqSup`, `neutreSup`), « — » sans objet pour les autres machines ; résumé de la fiche de lancement de fab.
 - Tests : `src/passportConfigs.test.js`.
 - Fichiers : src/passportConfigs.js, src/launchFab.js, src/passport.js, src/components/PassportConfigs.js, src/components/PassportBook.js, src/components/LaunchBoard.js, src/passportConfigs.test.js.
+
+## V644 — Catégories et réponses de la configuration machine réglables
+
+Demandé : « je veux pouvoir modifier les catégories et les réponses de la configuration machine (dans les réglages du passeport) ».
+
+- **Catégories** (`passportConfigs.js`) : `familiesOf(doc)` = `doc.machineFamilies` [{ id, l, ids, color, icon }] sinon les catégories de départ (MACHINE_FAMILIES + Composants + Logiciel et fiche) ; couleur et icône portées par la catégorie (`fcolor`, `ficon` sur chaque colonne ; palette `FAM_PALETTE` pour une nouvelle). Un composant de la fiche de lancement de fab rangé dans aucune catégorie va dans « Composants » ; la colonne « Fiche fab » suit « Logiciel et fiche ». Libellés renommés : `doc.cfgLabels`.
+- **Réponses** (`answersOf`) : listes électriques (armoire sup. comprise), composants de la fiche de lancement de fab (mêmes choix que la fiche), éléments du passeport ; roue / injecteur = références de Production turbines (règle V619), bouchages 0 à 8 (non modifiables). Les réponses d’un composant de la fiche s’ajoutent maintenant à celles de l’élément. Mitraillettes : Oui / Non tant que rien n’est réglé.
+- **Réglages du passeport** (`PassportSettings.js`, `ConfigSettings`) : section « Configuration machine : catégories et réponses » — par catégorie : nom, ↑ ↓, Retirer (vide seulement, avec confirmation) ; par élément : nom, réponses (pastilles, Entrée pour ajouter), catégorie (liste), ↑ ↓, retirer ; « Ajouter un élément existant… » ou « Nouvel élément » (créé dans les éléments du passeport) ; « ＋ Catégorie ». Chaque changement de catégorie propose « Annuler ».
+- API : `saveFamilies`, `saveCfgLabels` (useAppData.js, document planning/machines, mêmes droits).
+- Tests : `src/passportConfigs.test.js`.
+- Fichiers : src/passportConfigs.js, src/components/PassportSettings.js, src/components/PassportConfigs.js, src/components/PassportBook.js, src/useAppData.js, src/demo/demoPages.js, src/passportConfigs.test.js.
