@@ -1941,4 +1941,7 @@ export const RELEASE_CATALOG = [
   { v: "631", t: "Passeport ORC : configuration installée et nécessaire", items: [
     ["Passeport ORC", "Configuration installée et nécessaire : grille de pastilles, familles repliables, fiche de contrôle dans le passeport."],
   ] },
+  { v: "632", t: "Passeport ORC : toutes les cases de la configuration se règlent", items: [
+    ["Passeport ORC", "Toutes les cases réglables (roues, injecteurs, bouchages, pompes, vannes), en-têtes en diagonale, icônes de famille, passeport sur deux lignes."],
+  ] },
 ];

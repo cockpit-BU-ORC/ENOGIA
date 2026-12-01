@@ -41,7 +41,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   const selS = { minHeight: 32, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm, padding: "0 8px", maxWidth: 220 };
   const labS = { display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500 };
   // Turbines, Achats / Appro, Tests et SAV sont lus (lecture seule) pour remplir le passeport
-  const liveOn = sub === "pass" && !demo, prod = useProdTurbines(liveOn ? true : null, authorName), ach = useAchats(sub !== "liste" && !demo ? true : null, authorName);
+  const liveOn = sub === "pass" && !demo, prod = useProdTurbines((liveOn || sub === "conf") && !demo ? true : null, authorName), ach = useAchats(sub !== "liste" && !demo ? true : null, authorName);
   const tst = useTestsDoc(liveOn ? true : null, authorName), sv = useSav(liveOn ? true : null, authorName);
   const prodDoc = demo ? demo.prodDoc : prod.prodDoc, achatsDoc = demo ? demo.achatsDoc : ach.achatsDoc, testsDoc = demo ? demo.testsDoc : tst.testsDoc, savDoc = demo ? demo.savDoc : sv.savDoc;
   return <div>
@@ -54,7 +54,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
       {sub === "pass" && machinesDoc && <span style={{ fontSize: 12, color: T.ink500 }}>Toute la vie de la machine, de l'arrivée dans l'outil au SAV</span>}
     </div>
     {sub === "liste" ? serie : !machinesDoc ? <div style={{ color: T.ink500, fontSize: FZ.sm, padding: 20 }}>Chargement du passeport…</div>
-      : sub === "conf" ? <PassportConfigs data={(data || []).filter(keep)} gLabel={gam === "*" ? "" : gam} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={pj => { setPick0(pj); setSub("pass"); }} />
+      : sub === "conf" ? <PassportConfigs data={(data || []).filter(keep)} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={pj => { setPick0(pj); setSub("pass"); }} />
       : sub === "pass" ? <PassportView key={(pick0 || "-") + "|" + cdp + "|" + gam} pick0={pick0} keep={keep} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} certifs={certifs} />
       : <PassportSettings data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} achatsDoc={achatsDoc} importer={<ConfigImport doc={machinesDoc} api={machinesApi} authorName={authorName} />} />}
   </div>;

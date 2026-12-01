@@ -12,18 +12,19 @@ describe("Configurations des PJ (v547)", () => {
   const rows = [{ pj: "PJ1", gamme: "180MTV3", etat: "MONTAGE" }, { pj: "PJ2", gamme: "180MTV3", etat: "TESTS" }, { pj: "PJ3", gamme: "180MTV3", etat: "NOT ORDERED" }, { pj: "S", etat: "SLOT_LIBRE" }];
   test("colonnes : électrique, turbine, composants (hors achats), logiciel", () => {
     const ks = configColumns(doc).map(c => c.k);
-    expect(ks).toContain("e_tension"); expect(ks).toContain("c_ech"); expect(ks).not.toContain("c_po");
+    ["m_tension", "m_roue", "m_injecteur", "m_bouchages", "m_pompeCycle", "m_vprop", "c_ech", "m_software", "fab"].forEach(k => expect(ks).toContain(k)); expect(ks).not.toContain("c_po");
   });
-  test("écarts à la référence de la gamme", () => {
+  test("v632 : fiche de lancement de fab = nécessaire ; un choix différent de la référence est un choix propre, pas un écart", () => {
     const L = configRows(rows, doc);
     expect(L.map(x => x.r.pj)).toEqual(["PJ1", "PJ2", "PJ3"]);
     expect(L[0].offs).toBe(0);
-    expect(L[1].cells.roue.off).toBe(false); expect(L[1].cells.c_ech.off).toBe(true); expect(L[1].offs).toBe(1); // pas de référence turbine par gamme (V415)
-    expect(L[0].cells.plugs.v).toBe("2 / 8");
+    expect(L[1].cells.m_roue.st).toMatchObject({ need: "R-MT9", needSrc: "fab", ref: "", own: false }); // pas de référence turbine par gamme (V415)
+    expect(L[1].cells.c_ech.st).toMatchObject({ need: "Kelvion", ref: "Alfa", own: true, state: "ok" }); expect(L[1].offs).toBe(0);
+    expect(L[0].cells.m_bouchages.v).toBe("2"); expect(L[0].cells.m_tension.st.needSrc).toBe("fab");
     expect(L[2].filled).toBe(0);
   });
   test("répartition", () => {
-    const d = distribution(configRows(rows, doc), "e_tension");
+    const d = distribution(configRows(rows, doc), "m_tension");
     expect(d.values).toEqual([["400 V", 1], ["415 V", 1]]); expect(d.empty).toBe(1);
   });
 });

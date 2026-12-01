@@ -81,13 +81,20 @@ const SCOPE_OF = { volute: "VOLUTE", jacket: "VOLUTE", evaporateur: "SKID", cond
 DEFAULT_ELEMENTS.forEach(e => { if (e.achat && !e.scope && SCOPE_OF[e.id]) e.scope = SCOPE_OF[e.id]; });
 // v620 (maquette v620-passeport-familles.html, piste A : « le A est le meilleur choix », « dans la configuration machine ») : familles de la
 // configuration machine, dans l’ordre du « Tableau configuration machines » ; affichées et modifiées dans Passeport ORC › Configurations.
+// v632 (demandé : « le choix pour les roues, injecteurs et bouchages, pompe, vannes (pour tous les éléments) ») : électrique, turbine
+// (roue, injecteur, bouchages), pompes et vannes rejoignent la configuration machine ; tension, fréquence et vannes proportionnelles
+// sont des éléments de la fiche de lancement de fab (EXTRA_ELEMENTS de passportConfigs.js).
 export const MACHINE_FAMILIES = [
-  ["turb", "Turbine et volute", ["volute", "jacket"]],
+  ["elec", "Électrique", ["tension", "freq", "neutre"]],
+  ["turb", "Turbine et volute", ["roue", "injecteur", "bouchages", "volute", "jacket"]],
   ["pow", "Électronique de puissance", ["elecPuissance", "drive", "choke", "schaffner", "cem"]],
   ["ctl", "Contrôle-commande et capteurs", ["connecteurs", "capteursVib", "tt03", "v2v"]],
+  ["hyd", "Pompes et vannes", ["pompeCycle", "pompeCooling", "pompeBF", "vprop", "vanneFlush", "bypassVannes", "bypassAct"]],
   ["lub", "Lubrification", ["pompeLub", "flexibleLub", "coolingLub"]],
   ["cool", "Refroidissement et fluides", ["aerotherme", "mitrFluide", "mitrEau"]],
 ];
+// v632 : icône de chaque famille (titres du tableau Configurations et de la fiche du passeport)
+export const FAMILY_ICON = { elec: "lightning", turb: "navTurbines", pow: "cpu", ctl: "gauge", hyd: "pipe", lub: "drop", cool: "snowflake", comp: "wrench", soft: "code" };
 export const elementsOf = doc => { if (!(doc && Array.isArray(doc.elements) && doc.elements.length)) return DEFAULT_ELEMENTS;
   const ids = new Set(doc.elements.map(e => e.id)); return [...doc.elements, ...DEFAULT_ELEMENTS.filter(e => (e.group === "Tests" || e.group === "MES et SAV") && !ids.has(e.id))]; };
 // gamme de la ligne de planning (« 180LTV3 » → standard « 180LT » s'il n'y a pas de standard au nom exact)
