@@ -906,17 +906,27 @@ function Annuaire({ annuaire, saved, canEdit, api }) {
   const ensure = async () => { if (saved) return; for (const x of annuaire) { const { id, ...o } = x; await api.put("annuaire", id, o); } };
   const importer = async () => {
     await ensure();
-    const L = paste.split(/\r?\n/).map(l => l.split("\t").map(x => x.trim())).filter(c => c[0] && !["collaborateur", "nom"].includes(norm(c[0])));
-    const lus = L.map(c => ({ nom: casseNom(c[0]), poste: cassePoste(c[1] || ""), bu: c[2] || "", manager: casseNom(c[3] || "") }));
-    const byNom = new Map(annuaire.map(x => [norm(x.nom), x])); lus.forEach(x => byNom.set(norm(x.nom), { ...(byNom.get(norm(x.nom)) || {}), ...x }));
-    let n = 0, maj = 0;
-    for (const x of lus) { const old = annuaire.find(y => norm(y.nom) === norm(x.nom)), v = { ...x, service: equipeOf(x, byNom) };
-      if (old) { const { id, ...o } = old; await api.put("annuaire", id, { ...o, ...v }); maj++; } else { await api.put("annuaire", newId() + n, v); n++; } }
+    // v649 (« l'import ne marche pas bien ; le service doit être BU ORC ou BU Back Office ») : une ligne = au moins nom et poste (colonnes
+    // séparées par des tabulations) ; les titres et lignes de note sont ignorés ; le service = la BU de la 3e colonne ; une case vide ne
+    // remplace jamais une valeur déjà connue (une ligne sans manager ne retire pas le manager)
+    const L = paste.split(/\r?\n/).map(l => l.split("\t").map(x => x.trim())).filter(c => c.length >= 2 && c[0] && c[1] && !/:\s*$/.test(c[0]) && !["collaborateur", "nom"].includes(norm(c[0])));
+    const lus = L.map(c => ({ nom: casseNom(c[0]), poste: cassePoste(c[1] || ""), bu: buNorm(c[2] || ""), manager: casseNom(c[3] || "") }));
+    let n = 0, maj = 0; const vus = new Set();
+    for (const x of lus) { const k = norm(x.nom); if (vus.has(k)) continue; vus.add(k);
+      const old = annuaire.find(y => norm(y.nom) === k), keep = o => Object.fromEntries(Object.entries(x).filter(([, v]) => String(v || "").trim()));
+      const v = { ...keep(x), ...(x.bu ? { service: x.bu } : null) };
+      if (old) { const { id, ...o } = old; await api.put("annuaire", id, { ...o, ...v }); maj++; } else { await api.put("annuaire", newId() + n, { bu: "", manager: "", service: "", ...v }); n++; } }
     // (la liste de départ est enregistrée avant le collage : voir ensure)
     setMsg(n + " ajoutée" + (n > 1 ? "s" : "") + (maj ? ", " + maj + " mise" + (maj > 1 ? "s" : "") + " à jour" : "")); setPaste(""); };
-  const put = async (x, k, v) => { const { id, ...o } = x; if ((o[k] || "") === v) return; await ensure(); await api.put("annuaire", id, { ...o, [k]: v }); };
+  const put = async (x, k, v) => { const { id, ...o } = x; if ((o[k] || "") === v) return; await ensure(); await api.put("annuaire", id, { ...o, [k]: k === "bu" || k === "service" ? buNorm(v) : v }); };
+  // v649 : doublons (même nom) — on garde la ligne la plus complète, les autres sont retirées
+  const doublons = (() => { const G = new Map(); annuaire.forEach(x => { const k = norm(x.nom); if (k) G.set(k, [...(G.get(k) || []), x]); });
+    const plein = x => ["poste", "bu", "manager", "service", "email"].filter(f => String(x[f] || "").trim()).length;
+    return [...G.values()].filter(g => g.length > 1).flatMap(g => [...g].sort((a, b) => plein(b) - plein(a)).slice(1)); })();
+  const [sureAll, setSureAll] = useState(""), [busy, setBusy] = useState(false);
+  const retirer = async (L, txt) => { setBusy(true); for (const x of L) await api.del("annuaire", x.id); setBusy(false); setSureAll(""); setMsg(txt); };
   const equipes = [...new Set(annuaire.map(x => x.service).filter(Boolean))].length;
-  const COLS = [["nom", "Nom"], ["poste", "Poste"], ["manager", "Manager"], ["service", "Service"], ["email", "E-mail"]];
+  const COLS = [["nom", "Nom"], ["poste", "Poste"], ["manager", "Manager"], ["service", "Service (BU)"], ["email", "E-mail"]];
   return <div style={{ ...card(), display: "flex", flexDirection: "column", gap: 10 }}>
     <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}><b style={h2()}>Équipe BU ORC</b>
       <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{annuaire.length} personne{annuaire.length > 1 ? "s" : ""}{equipes ? " · " + equipes + " service" + (equipes > 1 ? "s" : "") : ""}</span></div>
@@ -929,8 +939,14 @@ function Annuaire({ annuaire, saved, canEdit, api }) {
           ? <><button type="button" onClick={async () => { setSure(null); await ensure(); await api.del("annuaire", x.id); }} style={{ ...bt("danger"), minHeight: 28, padding: "2px 8px" }}>Retirer</button>
             <button type="button" onClick={() => setSure(null)} style={{ ...bt("ghost"), minHeight: 28, padding: "2px 8px" }}>Garder</button></>
           : <button type="button" onClick={() => setSure(x.id)} aria-label={"Retirer : " + (x.nom || "")} title="Retirer" style={{ ...bt("ghost"), color: T.red600, padding: "2px 6px", minHeight: 28 }}><NavIcon name="close" size={14} /></button>}</td>}</tr>)}</tbody></table></div>}
-    {canEdit && <><div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button type="button" onClick={async () => { await ensure(); await api.put("annuaire", newId(), { nom: "Nouvelle personne", poste: "", manager: "", service: "" }); }} style={bt()}>＋ Personne</button></div>
-      <label style={lab}>Coller depuis Excel : une ligne par personne, colonnes Collaborateur, Poste, Équipe, Manager (les autres colonnes sont ignorées ; une personne déjà présente est mise à jour)
+    {canEdit && <><div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><button type="button" onClick={async () => { await ensure(); await api.put("annuaire", newId(), { nom: "Nouvelle personne", poste: "", bu: "BU ORC", manager: "", service: "BU ORC" }); }} style={bt()}>＋ Personne</button>
+        {doublons.length > 0 && (sureAll === "dbl" ? <><span style={{ fontSize: FZF.sm, color: T.red600 }}>Retirer {doublons.length} doublon{doublons.length > 1 ? "s" : ""} (la ligne la plus complète est gardée) ?</span>
+          <button type="button" disabled={busy} onClick={() => retirer(doublons, doublons.length + " doublon" + (doublons.length > 1 ? "s retirés" : " retiré"))} style={bt("danger")}>Retirer</button><button type="button" onClick={() => setSureAll("")} style={bt("ghost")}>Garder</button></>
+          : <button type="button" onClick={() => setSureAll("dbl")} style={{ ...bt(), color: T.amber600 }}>Supprimer les doublons · {doublons.length}</button>)}
+        {saved && annuaire.length > 0 && (sureAll === "all" ? <><span style={{ fontSize: FZF.sm, color: T.red600 }}>Vider toute l'équipe ({annuaire.length} personnes) ?</span>
+          <button type="button" disabled={busy} onClick={() => retirer(annuaire, "Équipe vidée")} style={bt("danger")}>Vider</button><button type="button" onClick={() => setSureAll("")} style={bt("ghost")}>Garder</button></>
+          : <button type="button" onClick={() => setSureAll("all")} style={{ ...bt("ghost"), color: T.red600 }}>Vider l'équipe</button>)}</div>
+      <label style={lab}>Coller depuis Excel : une ligne par personne, colonnes Collaborateur, Poste, BU (BU ORC ou BU Back Office), Manager (les autres colonnes sont ignorées ; une personne déjà présente est mise à jour, une case vide ne change rien)
         <textarea value={paste} onChange={e => setPaste(e.target.value)} rows={3} style={{ ...inp(), resize: "vertical", fontFamily: T.fontMono, fontSize: FZF.xs }} /></label>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" disabled={!paste.trim()} title={paste.trim() ? undefined : "Collez d'abord des lignes"} onClick={importer} style={{ ...bt(), opacity: paste.trim() ? 1 : 0.5, cursor: paste.trim() ? "pointer" : "not-allowed" }}>Ajouter les lignes collées</button>
@@ -989,6 +1005,8 @@ const ORG_CSS = ".onb-org ul{display:flex;justify-content:center;margin:0;paddin
   + ".onb-org li:first-child::after{border-radius:8px 0 0 0}"
   + ".onb-org ul ul::before{content:'';position:absolute;top:0;left:50%;height:18px;border-left:1.5px solid var(--org-l)}"
   + ".onb-org>ul{padding-top:0}.onb-org>ul>li{padding-top:0}.onb-org>ul>li::before,.onb-org>ul>li::after{display:none}";
+// v649 : nom de BU / service normalisé (« bu orc » → « BU ORC », « back office » → « BU Back Office »)
+const buNorm = v => { const t = String(v || "").trim(); if (!t) return ""; const n = norm(t).replace(/^bu\s+/, ""); return n === "orc" ? "BU ORC" : n === "back office" || n === "backoffice" ? "BU Back Office" : t; };
 const initialesDe = n => String(n || "").split(/[\s-]+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join("");
 function OrgCard({ p, n, nTeam, open, onToggle, serviceTag }) {
   const orc = /orc/i.test(String(p.bu || ""));

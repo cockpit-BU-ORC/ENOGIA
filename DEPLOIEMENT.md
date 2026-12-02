@@ -5774,3 +5774,14 @@ Demandé : « voici l’organigramme, mettre à jour le kit et la beauté de l�
 - Kit Onboarding RH régénéré.
 - Tests : `src/testVedette.test.js`.
 - Fichiers : src/components/OnboardingRh.js, src/onboardingDemo.js, src/components/TableView.js, src/testVedette.test.js.
+
+## V649 — Onboarding RH : import de l’équipe fiable, doublons
+
+Signalé : « l’import ne marche pas bien ; le nom du service doit être BU ORC ou BU Back Office ; supprimer les doublons dans la bêta (pouvoir supprimer les lignes) ; l’organigramme n’est pas joli, 5 maquettes ».
+
+- **Import** (`OnboardingRh.js`, `Annuaire`) : une ligne = au moins nom et poste (tabulations) ; titres et notes ignorés (ex. « Pôles (à garder pour mémoire) : » de la liste remise en V645, qui écrasait poste et manager de 7 responsables) ; une case vide ne remplace jamais une valeur connue ; un même nom collé deux fois n’est pris qu’une fois ; **service = BU** de la 3e colonne, normalisée (`buNorm` : « orc » → « BU ORC », « back office » → « BU Back Office »), aussi à la saisie dans le tableau (colonne « Service (BU) »).
+- **Doublons** : « Supprimer les doublons · N » (même nom ; la ligne la plus complète est gardée, avec confirmation) ; **« Vider l’équipe »** (confirmation) pour repartir d’une liste propre ; une ligne se retire toujours par la croix.
+- Liste à coller remise au propriétaire (hors dépôt) : partie « Pôles » retirée.
+- Organigramme : 5 maquettes locales (`maquettes-design/v649-organigramme.html`, jamais commité) en attente du choix.
+- Kit Onboarding RH régénéré.
+- Fichiers : src/components/OnboardingRh.js.

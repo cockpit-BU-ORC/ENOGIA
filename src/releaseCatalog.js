@@ -1997,4 +1997,7 @@ export const RELEASE_CATALOG = [
     ["Onboarding RH", "Organigramme en arbre (cartes, liens, effectif, repli, « Voir les pôles »)."],
     ["Liste", "Test mis en avant au choix parmi les tests du planificateur."],
   ] },
+  { v: "649", t: "Onboarding RH : import de l’équipe fiable, doublons", items: [
+    ["Onboarding RH", "Import de l’équipe fiable (service = BU), suppression des doublons, vider l’équipe."],
+  ] },
 ];
