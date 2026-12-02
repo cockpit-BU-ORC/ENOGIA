@@ -2000,4 +2000,7 @@ export const RELEASE_CATALOG = [
   { v: "649", t: "Onboarding RH : import de l’équipe fiable, doublons", items: [
     ["Onboarding RH", "Import de l’équipe fiable (service = BU), suppression des doublons, vider l’équipe."],
   ] },
+  { v: "650", t: "Onboarding RH : organigramme « Arbre par pôles »", items: [
+    ["Onboarding RH", "Organigramme « Arbre par pôles » (maquette n° 1) ; colonne Pôle dans l’annuaire."],
+  ] },
 ];

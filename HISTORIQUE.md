@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V644** : Passeport ORC — **catégories et réponses de la configuration machine réglables** (Réglages du passeport ; `doc.machineFamilies`, `doc.cfgLabels`, `familiesOf`, `answersOf`).
 - **V643** : Passeport ORC — la configuration **écrit dans la fiche de lancement de fab** (`fabPathOf`, `needWrites`, la fiche fait foi) ; **armoire supplémentaire** (EPC) : `L.elecSup`, `hasArmoireSup`.
 - **V642** : Passeport ORC — parc **en cours par défaut, expédiées par tranches de 100 PJ** (`shipBucket`, `dataSel`), toutes les colonnes ; **machines liées** (`pass[PJ].links`, `linkPlan`) ; S/N et états dans **Projets** (onglet `sn`).
 - **V641** : Passeport ORC — **Configurations du Parc Machines** : infos Turbines / SAV / Achats dans la configuration (`liveOfPj`, `turbinesByPj`), multi-ORC par n° avant le tiret, mitraillettes Oui / Non (`YES_NO`).

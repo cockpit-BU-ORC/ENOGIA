@@ -5785,3 +5785,13 @@ Signalé : « l’import ne marche pas bien ; le nom du service doit être BU OR
 - Organigramme : 5 maquettes locales (`maquettes-design/v649-organigramme.html`, jamais commité) en attente du choix.
 - Kit Onboarding RH régénéré.
 - Fichiers : src/components/OnboardingRh.js.
+
+## V650 — Onboarding RH : organigramme « Arbre par pôles »
+
+Choix du propriétaire : maquette n° 1 de `maquettes-design/v649-organigramme.html`.
+
+- **Organigramme** (`OnboardingRh.js`, partie du kit) : une tête par BU (la plus grosse d’abord) ; sous elle, une carte par pôle (largeur 232 px, liseré et initiales à la couleur du pôle — jetons du thème `orgCols`), responsable en tête avec badge M, nom du pôle, équipe complète en liste (« sous X » quand le manager direct n’est pas le responsable), étiquette de BU et effectif en pied ; traits de liaison (`ORG_CSS`), défilement horizontal. Remplace l’arbre de la V648.
+- **Annuaire** : colonne « Pôle (responsable) » (`pole`), sur la ligne du responsable ; sans elle, la carte affiche son poste.
+- Aperçu : annuaire fictif avec pôles.
+- Kit Onboarding RH régénéré.
+- Fichiers : src/components/OnboardingRh.js, src/onboardingDemo.js.
