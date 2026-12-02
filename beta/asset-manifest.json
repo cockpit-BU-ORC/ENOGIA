@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/ENOGIA/beta/static/css/main.f17dedef.css",
-    "main.js": "/ENOGIA/beta/static/js/main.b6569a6c.js",
+    "main.js": "/ENOGIA/beta/static/js/main.f5576c18.js",
     "static/js/23.e39d9de6.chunk.js": "/ENOGIA/beta/static/js/23.e39d9de6.chunk.js",
     "static/js/403.cd6e8352.chunk.js": "/ENOGIA/beta/static/js/403.cd6e8352.chunk.js",
     "static/js/716.9bf3beef.chunk.js": "/ENOGIA/beta/static/js/716.9bf3beef.chunk.js",
@@ -12,7 +12,7 @@
     "static/js/335.f500e243.chunk.js": "/ENOGIA/beta/static/js/335.f500e243.chunk.js",
     "static/js/697.7fdfa5b5.chunk.js": "/ENOGIA/beta/static/js/697.7fdfa5b5.chunk.js",
     "static/js/162.fc7314b7.chunk.js": "/ENOGIA/beta/static/js/162.fc7314b7.chunk.js",
-    "static/js/559.a8f6c25e.chunk.js": "/ENOGIA/beta/static/js/559.a8f6c25e.chunk.js",
+    "static/js/559.0956d409.chunk.js": "/ENOGIA/beta/static/js/559.0956d409.chunk.js",
     "static/js/875.b47b5d9b.chunk.js": "/ENOGIA/beta/static/js/875.b47b5d9b.chunk.js",
     "static/js/24.dafdebff.chunk.js": "/ENOGIA/beta/static/js/24.dafdebff.chunk.js",
     "static/js/41.cb729be1.chunk.js": "/ENOGIA/beta/static/js/41.cb729be1.chunk.js",
@@ -24,7 +24,7 @@
     "static/js/269.d41676b8.chunk.js": "/ENOGIA/beta/static/js/269.d41676b8.chunk.js",
     "static/js/557.753dd12b.chunk.js": "/ENOGIA/beta/static/js/557.753dd12b.chunk.js",
     "static/js/113.ca25680a.chunk.js": "/ENOGIA/beta/static/js/113.ca25680a.chunk.js",
-    "static/js/214.0ce15b69.chunk.js": "/ENOGIA/beta/static/js/214.0ce15b69.chunk.js",
+    "static/js/214.0e339e28.chunk.js": "/ENOGIA/beta/static/js/214.0e339e28.chunk.js",
     "static/js/151.95c69369.chunk.js": "/ENOGIA/beta/static/js/151.95c69369.chunk.js",
     "static/js/751.aefa4b6d.chunk.js": "/ENOGIA/beta/static/js/751.aefa4b6d.chunk.js",
     "static/js/55.714f29ec.chunk.js": "/ENOGIA/beta/static/js/55.714f29ec.chunk.js",
@@ -53,6 +53,6 @@
   },
   "entrypoints": [
     "static/css/main.f17dedef.css",
-    "static/js/main.b6569a6c.js"
+    "static/js/main.f5576c18.js"
   ]
 }
