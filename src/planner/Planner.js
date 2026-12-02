@@ -23,6 +23,7 @@ import { NewPjsDialog } from "./NewPjs";
 import { PlannerInspector } from "./PlannerInspector";
 import { askConfirm } from "../confirm";
 import { tableTh } from "../components/SharedUI"; // v461 : en-têtes communs
+import { celebrate } from "../validateFx"; // v653
 import { AF } from "../autoFocusOk";
 
 // ── Module « Planification » (super admin) : remplace MS Project pour construire le planning d'ordonnancement ──
@@ -219,7 +220,9 @@ function PublishDialog({ plan, sched, rows, pubRows, changes, onClose, onPublish
   const byPj = useMemo(() => { const m = {}; changes.forEach(c => { (m[c.pj] = m[c.pj] || []).push(c); }); return m; }, [changes]);
   const unschedL = Object.values(sched.nodes).filter(n => n.s === null && !isEstimatePj(n.pj)), unscheduled = unschedL.length; // v258 : un PJXX (estimation) n’est jamais publié
   const FL = { arrivee: "Arrivée", tests: "Tests", testsFin: "Fin tests", finProd: "Fin prod.", depart: "Départ", heuresAtelier: "Heures atelier", heuresAutom: "Heures autom", steps: "Tâches (détail)", new: "Nouveau PJ" };
-  const go = async () => { setBusy(true); setErr(""); try { const r = await onPublish(note.trim(), new Set(changes.filter(c => ann.has(keyOf(c))).map(keyOf))); setDone(r); } catch (e) { setErr(e.message || String(e)); } setBusy(false); };
+  const go = async () => { setBusy(true); setErr(""); try { const r = await onPublish(note.trim(), new Set(changes.filter(c => ann.has(keyOf(c))).map(keyOf))); setDone(r);
+      celebrate({ title: "Planning publié", sub: (r && r.nChanges) + " changement" + ((r && r.nChanges) > 1 ? "s" : "") + " · Liste, Gantt et Calendrier à jour", card: T.card, ink: T.ink900 }); // v653 (n° 10)
+    } catch (e) { setErr(e.message || String(e)); } setBusy(false); };
   return (<Modal title="Aperçu avant publication" onClose={onClose} width={820}>
     {done ? <div style={{ fontSize: 14, color: T.emerald600, fontWeight: 600 }}>✓ Publié : {done.nChanges} changement(s) appliqués, {done.nAnnounced || 0} annoncé(s) aux utilisateurs. Tous les écrans utilisent maintenant ces dates.<div style={{ marginTop: 12, textAlign: "right" }}><button style={{ ...BTN_P }} onClick={onClose}>Fermer</button></div></div> : <>
       <div style={{ fontSize: 14, color: T.ink500, lineHeight: 1.55 }}>{changes.length === 0 ? "Le planning actuel est déjà identique au plan : rien à publier." : <>Ces changements remplaceront les dates du planning actuel (calendrier, Gantt, liste, KPI, rapport CODIR). Le planning <b>initial</b> n'est pas modifié. Une copie de l'état actuel est gardée pour pouvoir annuler. <b>Cochez ce que vous annoncez</b> aux utilisateurs (page Modifications, cloche) : le reste est publié sans être annoncé.</>}</div>

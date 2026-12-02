@@ -43,7 +43,7 @@ import { useA11yFallback } from "./a11yFallback";
 import { readUrlState, urlSub, writeUrlState, URL_VIEWS } from "./urlState";
 import { ManagerAccessNotice, PIN, NavIcon, Hl, EmptyState, LoadingSkeleton, PageHead, notify, Toaster } from "./components/SharedUI";
 import { PagePop } from "./components/PagePop";
-import { burstAt } from "./validateFx"; // v524 : machine expédiée
+import { burstAt, confetti, installCheckboxFx } from "./validateFx"; // v524 : machine expédiée
 import { PHOTO_STEPS, photoProgress } from "./photos";
 import { PjDialogCtx } from "./pjDialogCtx";
 import { listenPlan, savePlan, loadHistory, publishPlan, restorePublication, setDepartDate, clearPendingDeparts } from "./planner/store";
@@ -96,7 +96,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-02-v652-organigramme-parcours";
+const APP_BUILD_VERSION = "2026-12-02-v653-animations";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -913,13 +913,14 @@ export default function App(){
   // d'après l'avancement saisi (< 40 % Montage, < 80 % Élec, < 90 % Tests, sinon Packaging).
   const etatChoiceEff=useMemo(()=>{const o={};Object.keys(etatChoice).forEach(k=>{o[k]=normalizeEtat(etatChoice[k],progress[k]);});return o;},[etatChoice,progress]);
   const dataShownRef=useRef([]);
+  useEffect(()=>{installCheckboxFx();},[]); // v653 : toute case cochée rebondit (n° 1)
   const setEtatFor=useCallback(async (pj,etat)=>{
     // v398 : « Expédiée » sans RAI accepté (ou avec réserves) demande une confirmation
     if(etat==="SHIPPED"){const g=raiGate(pj,null,null);if(g&&g.k!=="ok"&&g.k!=="reserve"&&!(await askConfirmRai({title:"Passer "+pj+" en Expédiée sans RAI accepté ?",message:g.label+(g.k==="no"?" : "+g.verdict.signed+" / "+g.verdict.signers+" signatures"+(g.verdict.blocking?", "+g.verdict.blocking+" action(s) bloquante(s) ouverte(s)":""):"")+". Le RAI est le feu vert du départ (Manager › Projets › Machines ORC › Passeport › RAI).",confirmLabel:"Expédiée quand même",danger:true})))return false;}
     const next={...etatChoice,[pj]:etat},shown=(dataShownRef.current.find(r=>r.pj===pj)||{}).etat||"";
     try{
       await setDoc(OVERRIDES_DOC_REF(), { etatChoice:next }, { merge:true });
-      if(etat==="SHIPPED"&&shown!==etat)burstAt(null);
+      if(etat==="SHIPPED"&&shown!==etat){burstAt(null);confetti();} // v653 : étincelles et ondes, puis confettis (moment rare)
       if(shown&&shown!==etat)notify(pj+" : "+((ETAT_META[etat]||{}).label||etat),"ok",{label:"Annuler",onClick:()=>setDoc(OVERRIDES_DOC_REF(),{etatChoice:{[pj]:shown}},{merge:true}).catch(e=>notify("Erreur lors de l'annulation : "+e.message))}); // v460
       return true;
     }catch(e){

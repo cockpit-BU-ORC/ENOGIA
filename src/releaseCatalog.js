@@ -2009,4 +2009,7 @@ export const RELEASE_CATALOG = [
   { v: "652", t: "Onboarding RH : l’organigramme ouvre la page de chacun", items: [
     ["Onboarding RH", "Organigramme relié aux parcours : un nom ouvre la page de la personne (parcours ou carte d’équipe)."],
   ] },
+  { v: "653", t: "Animations : les 10 de la page Onboarding RH dans tout le Cockpit", items: [
+    ["Cockpit", "10 animations de réussite (maquette v653) ; rien ne bouge si « réduire les animations »."],
+  ] },
 ];

@@ -3,7 +3,7 @@
 // Les dates de venue du client / de NOBO se règlent dans la Liste : ici elles sont en lecture seule.
 // Les données vivent dans planning/tests (un seul document).
 import { notify } from "./SharedUI";
-import { validated } from "../validateFx"; // v524 : animations de validation
+import { validated, riseAt } from "../validateFx"; // v524 : animations de validation
 import { PlanSwitch } from "./PlanSwitch";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import { glassPanel, T, FZF as FZ, stageSoft, inkOn, mixHex, btn as themeBtn } from "../theme";
@@ -687,7 +687,7 @@ function Checklist({ r, plan, catalog, act, canEdit, canMark, saveTests, who, st
                 ? <input defaultValue={plan.notes[tst.id] || ""} key={r.pj + tst.id + (plan.notes[tst.id] || "")} onBlur={e => { if (e.target.value !== (plan.notes[tst.id] || "")) saveTests(setNote(plan, tst.id, e.target.value)); }} placeholder="Commentaire" aria-label={"Commentaire : " + tst.name} maxLength={300} style={{ ...field(), fontSize: FZ.xs, width: "100%", boxSizing: "border-box", marginTop: 6 }} />
                 : plan.notes[tst.id] ? <div style={{ fontSize: FZ.xs, color: T.ink700, marginTop: 4 }}>{plan.notes[tst.id]}</div> : null)}
             </div>
-            {!edit && <StatusPick value={stv} disabled={!canMark} label={tst.name} onPick={v => { if (v !== stv) saveTests(setStatus(plan, k, tst.id, v, who)); }} />}
+            {!edit && <StatusPick value={stv} disabled={!canMark} label={tst.name} onPick={v => { if (v !== stv) { if (v === "ok") riseAt(document.activeElement, "+1"); saveTests(setStatus(plan, k, tst.id, v, who)); } }} />} {/* v653 : « +1 » (n° 5) */}
           </div>); })}
         {(edit || plan.extra[k]) && <div style={{ padding: "8px 12px", borderTop: "1px solid " + T.surface }}>
           {canEdit ? <input defaultValue={plan.extra[k] || ""} key={r.pj + k + (plan.extra[k] || "")} onBlur={e => { if (e.target.value !== (plan.extra[k] || "")) saveTests(setExtra(plan, k, e.target.value)); }} placeholder="Test supplémentaire (texte libre)" aria-label={"Test supplémentaire : " + label} maxLength={300} style={{ ...field(), fontSize: FZ.xs, width: "100%", boxSizing: "border-box" }} />

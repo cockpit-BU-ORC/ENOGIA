@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useLayoutEffect, useEffect } from "react";
+import React, { useMemo, useRef, useState, useLayoutEffect, useEffect } from "react";
 import { glassPanel, T, FZ, D, mixHex, btn as themeBtn } from "../theme";
 import { useMarks, NewMark } from "./ChangesNotice";
 import { EtatInfoButton } from "./ProdStagesUI";
@@ -216,6 +216,10 @@ function TestPick({r,save}){const L=testSteps(r);if(L.length<2||!save)return nul
       style={{position:"absolute",inset:0,opacity:0,cursor:"pointer",width:"100%",height:"100%"}}>{L.map(x=>{const d=v=>String(v).slice(8,10)+"/"+String(v).slice(5,7);return <option key={x.k} value={x.k}>{x.l+" · "+d(x.from)+(x.to&&x.to!==x.from?" → "+d(x.to):"")}</option>;})}</select></span>;}
 function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEtats,selGammes,setSelGammes,allPJs,selPJs,setSelPJs,allProjets,selProjets,setSelProjets,allPays,selPays,setSelPays,allChefs,selChefs,setSelChefs,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,externalSel,setExternalSel,authorName,savePjMetaOverride,canEditMeta,onlyDrift,setOnlyDrift,onlyChanged,setOnlyChanged,setEtatFor,setClientPresenceFor}){
   const data=useMemo(()=>(data0||[]).map(withTestVedette),[data0]); // v648 : test mis en avant
+  // v653 : une ligne dont les dates ou l'état changent s'éclaire (n° 3) — pas au premier affichage
+  const sigPrev=useRef(null);const sigNow=useMemo(()=>{const m={};(data||[]).forEach(r=>{m[r.pj]=[r.arrivee,r.debutProd,r.tests,r.testsFin,r.finProd,r.depart,r.etat].join("|");});return m;},[data]);
+  const flashPj=useMemo(()=>{const P=sigPrev.current,out=new Set();if(P)Object.keys(sigNow).forEach(pj=>{if(P[pj]!=null&&P[pj]!==sigNow[pj])out.add(pj);});return out;},[sigNow]);
+  useEffect(()=>{sigPrev.current=sigNow;},[sigNow]);
   const {marks,clear:clearMarks}=useMarks();
   const [selInternal,setSelInternal]=useState(null);
   const sel=externalSel!==undefined?externalSel:selInternal;
@@ -485,7 +489,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
         const rowBg=isSel?T.surfaceAlt:T.card; /* v514 : ligne choisie en fond doux (le bleu se voyait à travers le voile de la fiche) */ /* v499 : fond de la carte */ // v162 : plus de zébrage ; liseré + teinte 7 % de la couleur d'état au survol
         const rk=(ETAT_META[r.etat]||ETAT_META["NOT ORDERED"]).bar, tintBg=mixHex(T.surface,rk,T.mode==="dark"?.12:.07);
         const [avTint,avTintBg]=personTint(meta.chefProjet);
-        return(<React.Fragment key={i}><tr className="e-hov" data-on={isSel?"1":"0"} aria-expanded={isSel} onClick={()=>setSel(sel===r.pj?null:r.pj)} onContextMenu={e=>{e.preventDefault();setRowMenu({pj:r.pj,x:e.clientX,y:e.clientY});}} style={{height:rowH,borderLeft:"4px solid "+(isSel?T.teal500:"transparent"),cursor:"pointer",background:rowBg,transition:"background var(--e-dur-micro) ease, border-color var(--e-dur-micro) ease","--e-hov-bg":tintBg}}>
+        return(<React.Fragment key={i}><tr className={"e-hov"+(flashPj.has(r.pj)?" e-fx-flash":"")} data-on={isSel?"1":"0"} aria-expanded={isSel} onClick={()=>setSel(sel===r.pj?null:r.pj)} onContextMenu={e=>{e.preventDefault();setRowMenu({pj:r.pj,x:e.clientX,y:e.clientY});}} style={{height:rowH,borderLeft:"4px solid "+(isSel?T.teal500:"transparent"),cursor:"pointer",background:rowBg,transition:"background var(--e-dur-micro) ease, border-color var(--e-dur-micro) ease","--e-hov-bg":tintBg}}>
           <td style={{padding:D.cellY+"px "+PX+"px",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",position:"sticky",left:0,zIndex:5,background:"inherit",boxShadow:scrolledX?"4px 0 6px -4px rgba(15,40,60,.22)":"none"}}>
             <span style={{display:"inline-flex",alignItems:"center",gap:8}}>
               <PjPlate pj={r.pj}/><EpcTag meta={getPjMeta(r.pj,r)} short/>

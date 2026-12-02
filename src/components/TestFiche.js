@@ -9,6 +9,7 @@ import { DEBUG_FIELDS } from "../debugChecklist";
 import { BOOK_DOC, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress, testRows, setTestMark, setTestDetail, addAsk, delAsk } from "../testFiche";
 import { bookStepsOf, manualProgress, filterSteps, setStep, stepStatus, STEP_STATUS, exportCsv, exportJson, parseExport, printHtml } from "../manualImport";
 import { askConfirm } from "../confirm";
+import { useFxOnChange, fxPlay } from "../validateFx"; // v653
 import { AF } from "../autoFocusOk";
 
 const B = (v = "sec", s = "sm") => ({ ...themeBtn(v, s), flexShrink: 0 });
@@ -16,8 +17,8 @@ const field = () => ({ padding: "4px 6px", minHeight: 30, borderRadius: 8, borde
 const fdt = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }); };
 
 export function Ring({ v, max, bad, size = 64 }) {
-  const r = size / 2 - 6, c = 2 * Math.PI * r, p = max ? v / max : 0;
-  return <svg width={size} height={size} viewBox={"0 0 " + size + " " + size} aria-hidden="true" style={{ flexShrink: 0 }}>
+  const r = size / 2 - 6, c = 2 * Math.PI * r, p = max ? v / max : 0, pulse = useFxOnChange(v, "e-fx-pulse", (a, b) => b > a); // v653 : pulse en progressant (n° 6)
+  return <svg ref={pulse} width={size} height={size} viewBox={"0 0 " + size + " " + size} aria-hidden="true" style={{ flexShrink: 0 }}>
     <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={T.surfaceAlt} strokeWidth={7} />
     <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={bad ? T.red500 : T.emerald500} strokeWidth={7} strokeLinecap="round" strokeDasharray={(c * p) + " " + c} transform={"rotate(-90 " + size / 2 + " " + size / 2 + ")"} />
     <text x={size / 2} y={size / 2 + 5} textAnchor="middle" style={{ fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, fill: T.ink900, fontVariantNumeric: "tabular-nums" }}>{Math.round(p * 100)}%</text></svg>;
@@ -26,10 +27,14 @@ const Bars = ({ total, ok, bad }) => <div aria-hidden="true" style={{ display: "
 
 // ── fil des étapes (gauche de la fiche)
 export function StepRail({ steps, cur, onPick }) {
+  // v653 : une étape qui vient d'être terminée s'illumine (n° 4)
+  const els = useRef({}), prev = useRef(null);
+  useEffect(() => { const P = prev.current; prev.current = Object.fromEntries(steps.map(s => [s.id, s.st])); if (!P) return;
+    steps.forEach(s => { if (s.st === "done" && P[s.id] !== "done") fxPlay(els.current[s.id], "e-fx-glowcard"); }); });
   return <ol aria-label="Étapes de la fiche" className="enogia-step-rail" style={{ listStyle: "none", margin: 0, padding: 0, position: "relative" }}>
     <span aria-hidden="true" className="enogia-step-line" style={{ position: "absolute", left: 21, top: 18, bottom: 18, width: 2, background: T.line }} />
     {steps.map((s, i) => { const on = i === cur, done = s.st === "done", bad = s.st === "bad";
-      return <li key={s.id} style={{ position: "relative" }}><button type="button" onClick={() => onPick(i)} aria-current={on ? "step" : undefined}
+      return <li key={s.id} ref={el => { els.current[s.id] = el; }} style={{ position: "relative", borderRadius: 8 }}><button type="button" onClick={() => onPick(i)} aria-current={on ? "step" : undefined}
         style={{ width: "100%", display: "grid", gridTemplateColumns: "30px 1fr", gap: 10, alignItems: "center", textAlign: "left", border: "none", borderRadius: 8, padding: "8px 6px", minHeight: 52, cursor: "pointer", fontFamily: T.font, background: on ? T.card : "transparent", boxShadow: on ? "inset 3px 0 0 " + T.ink900 + ", " + T.shadowSm : "none" }}>
         <span aria-hidden="true" style={{ position: "relative", zIndex: 1, width: 30, height: 30, borderRadius: "50%", display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 13, background: done ? T.emerald600 : T.card, border: "2px " + (done || on ? "solid " : "dashed ") + (done ? T.emerald600 : bad ? T.red500 : on ? T.ink900 : T.line), color: done ? T.card : on ? T.ink900 : T.ink500 }}>{done ? "✓" : i + 1}</span>
         <span style={{ minWidth: 0 }}><span style={{ display: "block", fontWeight: 600, fontSize: FZ.sm, color: T.ink900 }}>{s.t}</span><span style={{ display: "block", fontSize: 12, color: bad ? T.red600 : done ? T.emerald600 : T.ink500, fontWeight: bad || done ? 500 : 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.s}</span></span>

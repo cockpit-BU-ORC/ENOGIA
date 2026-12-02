@@ -18,6 +18,7 @@ import { sortOpts, componentsOf } from "../launchFab";
 import { AF } from "../autoFocusOk";
 import { useFitHeight } from "../fitHeight";
 import { probe, probeSnapshot, probeText, probeStart } from "../perfProbe";
+import { useFxOnChange } from "../validateFx";
 import { isOwner } from "../roles";
 
 const has = v => v != null && String(v).trim() !== "";
@@ -148,8 +149,8 @@ function InfoPop({ at, x, c, v, onOpen, onClose }) {
 const cellStyle = (k, fc) => ({ width: CELL_W, height: CELL_H, lineHeight: CELL_H + "px", borderRadius: 6, display: "block", fontFamily: T.fontMono, fontSize: 11.5, fontWeight: 500, textAlign: "center", padding: "0 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: cellBg(k, fc), color: cellInk(k, fc), boxShadow: k === "own" ? "inset 0 0 0 1.5px " + T.info600 : "none", boxSizing: "border-box" });
 const rowTd = () => tableTd({ dense: true, h: CELL_H + 5 });
 const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpenR }) {
-  const nd = x.nd, td = rowTd();
-  return <tr className="e-hov" data-row="">
+  const nd = x.nd, td = rowTd(), flash = useFxOnChange(x, "e-fx-flash", null, { "--fl": T.emerald100 }); // v653 : la ligne modifiée s'éclaire (n° 3)
+  return <tr ref={flash} className="e-hov" data-row="">
           <td style={{ ...td, padding: "2px 8px", position: "sticky", left: 0, background: T.card, zIndex: 1, whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <button type="button" onClick={() => onOpenR.current && onOpenR.current(x.r.pj)} aria-label={"Ouvrir le passeport du " + x.r.pj} title="Ouvrir le passeport" style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.legacy ? false : x.r.etat} /></button>
             {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}

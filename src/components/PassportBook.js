@@ -19,6 +19,7 @@ import { useProdModel } from "../prodModel";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
 import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setReal } from "../passport";
+import { fxPlay } from "../validateFx"; // v653
 import { machineColumns, liveOfPj, linksOf, linkPlan, needWrites, saveNeedWrites } from "../passportConfigs";
 import { siblingsOf } from "../penalties";
 import { raiVerdict, raiSections, raiSection } from "../rai";
@@ -74,7 +75,11 @@ function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone }) {
     {canEdit && k === "diff" && <button type="button" onClick={() => onDone(m)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start", marginTop: 4 }}>Modification faite</button>}
   </div>;
 }
-function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, onLink }) { // v632 : deux lignes par élément ; v633 : en tuiles (P2) ; v642 : machines liées
+function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, onLink }) {
+  // v653 : une famille qui devient entièrement conforme s'illumine (n° 4)
+  const famEl = useRef({}), famPrev = useRef(null);
+  useEffect(() => { const ids = [...new Set(mVals.map(m => m.c.fid))], now = Object.fromEntries(ids.map(f => [f, mVals.filter(m => m.c.fid === f).every(m => m.x.st.state === "ok")])), P = famPrev.current; famPrev.current = now;
+    if (P) ids.forEach(f => { if (now[f] && P[f] === false) fxPlay(famEl.current[f], "e-fx-glowcard"); }); }); // v632 : deux lignes par élément ; v633 : en tuiles (P2) ; v642 : machines liées
   const todo = counts.diff + counts.undef, [f, setF] = useState(todo ? "todo" : "all"), tot = mVals.length || 1;
   const show = m => f === "all" || (f === "todo" ? m.x.st.state !== "ok" : m.x.st.state === "ok");
   const small = { all: "unset", position: "relative", cursor: "pointer", fontSize: 12, fontWeight: 600, color: T.accentInk || T.info600, padding: "4px 8px", borderRadius: 8, minHeight: 24 };
@@ -94,7 +99,7 @@ function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, on
       <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)} style={{ ...small, color: f === k ? T.onFill : T.ink700, background: f === k ? T.navy900 : T.surface, padding: "5px 12px", borderRadius: 999 }}>{l}</button>)}</div>
     {f === "todo" && !todo && <p className="pp2-sub" style={{ margin: 0 }}>Rien à faire : la machine est conforme à sa configuration</p>}
     {fams.map(([fid, fam, fic, fcol]) => { const L = mVals.filter(m => m.c.fid === fid), V = L.filter(show); if (!V.length) return null; const nOk = L.filter(m => m.x.st.state === "ok").length, ic = fic || FAMILY_ICON[fid], fc = fcol || FAMILY_COLOR[fid] || T.ink500;
-      return <div key={fid} className="enogia-fade-in"><h4 className="pb-h4" style={{ display: "flex", gap: 10, alignItems: "center" }}>{ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, background: fc, color: inkOn(fc) }}><NavIcon name={ic} size={16} /></span>}{fam}<small className="pp2-sub" style={{ fontWeight: 400 }}>{nOk} / {L.length} conformes</small></h4>
+      return <div key={fid} ref={el => { famEl.current[fid] = el; }} className="enogia-fade-in" style={{ borderRadius: 14 }}><h4 className="pb-h4" style={{ display: "flex", gap: 10, alignItems: "center" }}>{ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, background: fc, color: inkOn(fc) }}><NavIcon name={ic} size={16} /></span>}{fam}<small className="pp2-sub" style={{ fontWeight: 400 }}>{nOk} / {L.length} conformes</small></h4>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 8, marginTop: 6 }}>{V.map(m => <ConfigTile key={m.c.k} m={m} fc={fc} canEdit={canEdit} onWrong={onWrong} onNeed={onNeed} onDone={onDone} />)}</div></div>; })}
     <p className="pp2-sub" style={{ margin: "4px 0 0" }}>Installé = le nécessaire tant que personne ne signale autre chose · Tous les PJ et la référence de chaque gamme : Passeport ORC › Configurations</p>
   </div>;

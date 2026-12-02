@@ -5816,3 +5816,20 @@ Demandé : « tout lier entre l’organigramme et les parcours : quand je clique
 - Aperçu : une personne de l’annuaire fictif a un parcours.
 - Kit Onboarding RH régénéré.
 - Fichiers : src/components/OnboardingRh.js, src/onboardingDemo.js.
+
+## V653 — Animations : les 10 de la page Onboarding RH dans tout le Cockpit
+
+Choix du propriétaire : « toutes les 10 » de la maquette `maquettes-design/v653-animations.html` (animations de la page Onboarding RH du responsable RH).
+
+- **Socle** (`validateFx.js`, `styles.css`) : `fxPlay(el, classe, variables)` rejoue une animation, `useFxOnChange(valeur, classe, quand)` la lance quand une valeur change (jamais au premier affichage), `installCheckboxFx`, `riseAt`, `confetti`, `celebrate` ; ondes ajoutées à `burstAt` ; tampon aux courbes de la page Onboarding RH (2,6 s). Tout s’arrête si « réduire les animations » (le message de félicitations redevient un message simple).
+- **1 Case qui rebondit** : toute case à cocher du site quand on la coche (un écouteur, `index.js`).
+- **2 Compteur qui bondit** : badge des nouveautés du menu (`ChangesNotice.js`).
+- **3 Ligne qui s’éclaire** : Liste quand les dates ou l’état d’un PJ changent (`TableView.js`) ; tableau du parc quand une machine est recalculée (`PassportConfigs.js`).
+- **4 Carte terminée qui s’illumine** : étape de la fiche de test terminée (`StepRail`) ; famille du passeport devenue conforme (`ConfigCheck`).
+- **5 « +1 »** : un test passé OK dans la checklist de tests.
+- **6 Anneau qui pulse** : anneau d’avancement de la fiche de test quand il progresse (`Ring`).
+- **7 Ondes et étincelles** : RAI acceptée, machine expédiée (`burstAt`, déjà branché).
+- **8 Confettis** : machine passée en Expédiée.
+- **9 Tampon « VALIDÉ » / « LANCÉE »** : fiche de lancement de fab lancée, PV de tests signé (`stampOn`, déjà branché).
+- **10 Message de félicitations** : publication du planificateur, point de la semaine enregistré (`celebrate`).
+- Fichiers : src/validateFx.js, src/styles.css, src/index.js, src/App.js, src/components/ChangesNotice.js, src/components/TableView.js, src/components/PassportConfigs.js, src/components/PassportBook.js, src/components/TestFiche.js, src/components/TestsTab.js, src/planner/Planner.js, src/components/WeeklyPoint.js.

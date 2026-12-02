@@ -21,6 +21,7 @@ import { useCashin } from "../useCashin";
 import { AF } from "../autoFocusOk";
 import { notify } from "./SharedUI";
 import { useUnsavedGuard } from "../unsavedGuard";
+import { celebrate } from "../validateFx"; // v653
 import { livrablesOfPj, annonceOf, histOf } from "../livrables";
 // v573 (revue) : l'échéance d'une action s'écrit « due » ici, « deadline » dans l'ancienne liste et « Sur plusieurs projets… » — on lit les deux
 const dueOf = a => (a && (a.due || a.deadline)) || null;
@@ -384,7 +385,7 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
         ...(mt.pointAt && weekKey(mt.pointAt) !== cur ? { pointPrev: { gen: (mt.notes || {}).gen || "", feux: feuxOf(mt), at: mt.pointAt } } : {}) };
     });
     setBusy(true); const ok = await onSaveMulti(patches); setBusy(false); if (ok === false) return;
-    notify((same ? "Semaine " + Number(cur.slice(5)) + " validée : rien n'a changé" : "Semaine " + Number(cur.slice(5)) + " enregistrée") + (rows.length > 1 ? " pour " + rows.length + " machines" : ""), "ok"); onClose(); };
+    celebrate({ title: "Point de la semaine " + Number(cur.slice(5)) + (same ? " validé" : " enregistré"), sub: same ? "Rien n'a changé" + (rows.length > 1 ? " · " + rows.length + " machines" : "") : rows.length > 1 ? rows.length + " machines" : "", card: T.card, ink: T.ink900 }); /* v653 (n° 10) */ onClose(); };
   const inp = { borderRadius: 10, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, padding: "7px 10px", font: "inherit", fontSize: 13.5, boxSizing: "border-box", width: "100%", minHeight: 34 };
   const box = { background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8, minWidth: 0 };
   const h = (n, t, s) => <h4 style={{ margin: 0, fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "baseline", gap: 8 }}><span style={{ color: T.ink500, fontWeight: 500 }}>{n}</span>{t}{s && <small style={{ fontWeight: 500, fontSize: 12, color: T.ink500 }}>{s}</small>}</h4>;

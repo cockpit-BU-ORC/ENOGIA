@@ -72,6 +72,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - un retour de kit ne garde aucune liste de personnes dans le code (dépôt public) : les noms vont dans les données protégées de la page (ex. Onboarding RH : Réglages › Annuaire, `params.gestion`). (V645)
 - les jours d’un testeur sur un test se lisent par `effDays` / `runsOf` (testPlan.js), jamais par from / to seuls ; une invitation Google porte sur une suite de jours. (V646)
 - une ligne publiée par le planificateur porte toutes ses tâches (`row.steps`, `publishedSteps`) : une vue qui dessine les étapes d’un PJ lit `row.steps` quand il est là, sinon les cinq dates. (V647)
+- une animation de réussite passe par validateFx.js (`fxPlay`, `useFxOnChange`, `riseAt`, `confetti`, `celebrate`, `burstAt`, `stampOn`) : jamais au premier affichage, confettis réservés aux moments rares (expédition), rien si « réduire les animations ». (V653)
 - configuration machine : le composant installé vaut le nécessaire tant que personne ne signale autre chose (`machineState`) ; un écart = « Pas le bon composant » (valeur réelle), résolu par « Modification faite ». (V631)
 - une caisse atelier se rattache à un PJ de l’ordo (prête à J-14 de l’arrivée du skid) ; les données d’Achats / Appro arrivent à la page du kit gelées par le site (`approsByPj`), jamais lues par la page elle-même. (V630)
 - la liste des points de la RAI se lit par `raiSections(gamme)` (composants doublés selon la gamme), jamais `RAI_SECTIONS` directement dans une vue. (V625)
@@ -165,12 +166,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V653** : **10 animations de réussite** (maquette v653) — `fxPlay`, `useFxOnChange`, `installCheckboxFx`, `riseAt`, `confetti`, `celebrate` (validateFx.js).
 - **V652** : Onboarding RH — **organigramme relié aux parcours** (`PersonPop`, `nomBtn`, `nouvelleArrivee`).
 - **V651** : Onboarding RH — organigramme **identique à la maquette 1** (`CAT_PALETTE` dans le thème) ; annuaire : **suppression en un clic avec Annuler**, sélection multiple ; Réglages pleine largeur.
 - **V650** : Onboarding RH — organigramme **« Arbre par pôles »** (maquette 1, `OrgPole`, `orgCols`) ; colonne `pole` dans l’annuaire.
 - **V649** : Onboarding RH — **import de l’équipe fiable** (lignes de note ignorées, case vide sans effet, service = BU `buNorm`), **doublons** et **vider l’équipe** ; 5 maquettes d’organigramme en attente.
 - **V648** : Onboarding RH — **organigramme en arbre** (`ORG_CSS`, `OrgCard`, repli) ; Liste — **test mis en avant** (`testVedette`, `withTestVedette`).
-- **V647** : Planificateur — **toutes les tâches publiées** (`row.steps`, `publishedSteps`), dessinées dans le Gantt et le Calendrier ; une tâche déplacée = changement « Tâches (détail) ».
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
