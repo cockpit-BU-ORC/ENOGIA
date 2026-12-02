@@ -5736,3 +5736,17 @@ Demandé : « intègre le kit onboarding RH » (fichier OnboardingRh-kit.jsx ren
 - Nettoyage : une constante inutilisée (`ST_TXT`) retirée (0 avertissement) ; galerie : attente « Ressources en onboarding » (demoPages.js).
 - Kit régénéré (`npm run kit:onboarding`) : nouvelle base à renvoyer au responsable RH.
 - Fichiers : src/components/OnboardingRh.js, src/demo/demoPages.js.
+
+## V646 — Tests : jours précis par testeur ; organigramme de la BU
+
+Demandé : « séquencer les tests : Teva dispo sur le test du 7 au 9 et encore le 14 ; l’invitation Google uniquement sur les dates sélectionnées ; rendre la vie facile aux testeurs · enlever l’adresse teva.le.ruyet@enogia.com (fausse) · reprendre l’organigramme de la BU ORC du code de Benoit ».
+
+- **Jours précis** (`testPlan.js`) : une affectation peut porter `days` (AAAA-MM-JJ) ; `from` / `to` = premier et dernier jour (anciens écrans) ; `effDays` (sans liste : jours ouvrés de la période), `runsOf` (suites de jours, un week-end ne coupe pas), `setAssignDays` ; `setAssignDates` efface la liste. Chevauchement d’un testeur = au moins un jour en commun (`findConflicts`) ; planning par testeur : un morceau par suite de jours (`assignmentsOf`).
+- **Fiche de test** (`TestsTab.js`, `DayPick`) : « Choisir les jours » → une case par jour de la période (lun. 7, mar. 8…), « + un autre jour » (date hors période, ex. le 14), « Toute la période ». Le testeur lui-même peut choisir ses jours sur ses tests (« Choisir mes jours » ; le document des tests est partagé).
+- **Invitations Google** : une par suite de jours, les testeurs qui ont exactement les mêmes jours ensemble ; libellé « Inviter Teva · 07/12 → 09/12 » ; seules les adresses valides sont invitées, la bulle les liste.
+- **Adresse de Teva** : elle n’est pas dans le code ; elle est enregistrée dans la liste des testeurs (base) → à corriger dans Tests › Par testeur (clic sur le nom, champ E-mail).
+- **Organigramme** (`OnboardingRh.js`, onglet « Organigramme », menu Onboarding RH) : le kit du responsable RH avait l’équipe en liste (34 personnes, manager, pôle), sans schéma. Schéma construit à partir de l’annuaire (direction en tête, un cadre par pôle avec responsable et équipe, chacun sous son manager), garde-fou contre une boucle de managers. Les noms restent dans les données (Réglages › Annuaire), jamais dans le code. Annuaire fictif dans `src/onboardingDemo.js` (galerie, kit).
+- Galerie : la fiche de test garde ses changements en mémoire.
+- Kit Onboarding RH régénéré.
+- Tests : `src/testPlan.test.js`.
+- Fichiers : src/testPlan.js, src/components/TestsTab.js, src/components/OnboardingRh.js, src/onboardingDemo.js, src/App.js, src/demo/demoPages.js, src/testPlan.test.js.

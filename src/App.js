@@ -96,7 +96,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-02-v645-onboarding-kit-retour";
+const APP_BUILD_VERSION = "2026-12-02-v646-tests-jours-organigramme";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1173,7 +1173,7 @@ export default function App(){
     {g:"Administration",items:[
       // v637 : Onboarding RH (page du kit du responsable RH) — propriétaire et liste « access »
       ...(canOnb?[{id:"onboarding",l:"Onboarding RH",icon:"users",on:view==="onboarding",go:()=>setView("onboarding"),
-        subs:[["arrivees","Arrivées"],["parcours","Parcours"],["reglages","Réglages"]].map(([id,l])=>({id,l,on:view==="onboarding"&&onbSub===id,go:()=>{setOnbSub(id);setView("onboarding");}}))}]:[]),
+        subs:[["arrivees","Arrivées"],["parcours","Parcours"],["orga","Organigramme"],["reglages","Réglages"]].map(([id,l])=>({id,l,on:view==="onboarding"&&onbSub===id,go:()=>{setOnbSub(id);setView("onboarding");}}))}]:[]),
       // v320 (demandé : « lier Accès et Personnes et site, Nouveautés seulement dans les réglages ») : Personnes et accès + Réglages du site
       ...(isOwner?[{id:"people",l:"Personnes et accès",icon:"navAcces",on:mgrOn(["personnes"])||view==="access",go:goMgr("personnes"),
         subs:[{id:"personnes",l:"Personnes",on:mgrOn(["personnes"]),go:goMgr("personnes")},{id:"roles",l:"Rôles",on:view==="access"&&accSub==="roles",go:()=>{setAccSub("roles");setView("access");}},{id:"acces",l:"Accès par page",on:view==="access"&&accSub==="acces",go:()=>{setAccSub("acces");setView("access");}}]},

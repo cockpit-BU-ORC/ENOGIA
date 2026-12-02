@@ -1986,4 +1986,8 @@ export const RELEASE_CATALOG = [
   { v: "645", t: "Onboarding RH : nouvelle page du responsable RH intégrée", items: [
     ["Onboarding RH", "Retour du kit du responsable RH intégré (parcours par étapes, vues manager / ressource, annuaire, rapport d’étonnement)."],
   ] },
+  { v: "646", t: "Tests : jours précis par testeur et invitations ; organigramme de la BU", items: [
+    ["Tests", "Jours précis par testeur (séquencer un test), une invitation Google par suite de jours, « Choisir mes jours » pour le testeur."],
+    ["Onboarding RH", "Organigramme de la BU construit depuis l’annuaire."],
+  ] },
 ];

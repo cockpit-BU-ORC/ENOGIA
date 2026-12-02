@@ -124,7 +124,24 @@ export function assignmentsSince(doc, tid, since) {
   return out.sort((x, y) => y.at.localeCompare(x.at));
 }
 export const unassignTester = (plan, tid) => ({ ...plan, assign: plan.assign.filter(a => a.tid !== tid) });
-export const setAssignDates = (plan, tid, from, to) => ({ ...plan, assign: plan.assign.map(a => a.tid === tid ? { ...a, from: from || "", to: to || "" } : a) });
+export const setAssignDates = (plan, tid, from, to) => ({ ...plan, assign: plan.assign.map(a => { if (a.tid !== tid) return a; const { days, ...o } = a; return { ...o, from: from || "", to: to || "" }; }) }); // eslint-disable-line no-unused-vars
+
+// v646 (demandé : « séquencer les tests : dire que Teva est dispo sur le test du 7 au 9 et encore le 14 ; l'invitation Google uniquement sur
+// les dates sélectionnées ; rendre la vie facile aux testeurs ») : une affectation peut porter une liste de jours (a.days, AAAA-MM-JJ) ;
+// from / to restent le premier et le dernier jour (anciens écrans, cloche). Sans liste : toute la période (ou from → to).
+const addDay = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+export function daysOf(from, to) { const out = []; if (!from) return out; let d = from; const end = to && to >= from ? to : from; for (let i = 0; i < 400 && d <= end; i++) { out.push(d); d = addDay(d, 1); } return out; }
+const isWe = d => [0, 6].includes(new Date(d + "T12:00:00").getDay());
+// sans jours choisis : les jours ouvrés de la période (une période faite seulement de week-end reste comptée)
+export const effDays = (a, row) => (Array.isArray(a && a.days) && a.days.length ? [...new Set(a.days)].sort() : (() => { const r = effRange(a || {}, row), L = daysOf(r.from, r.to), W = L.filter(d => !isWe(d)); return W.length ? W : L; })());
+// jours consécutifs regroupés en morceaux ; un week-end entre deux jours ne coupe pas le morceau (ven. → lun.)
+export function runsOf(days) {
+  const D = [...new Set(days || [])].sort(), out = [];
+  D.forEach(d => { const last = out[out.length - 1]; if (last) { let n = addDay(last.to, 1); while ([0, 6].includes(new Date(n + "T12:00:00").getDay()) && n < d) n = addDay(n, 1); if (n === d) { last.to = d; last.days.push(d); return; } } out.push({ from: d, to: d, days: [d] }); });
+  return out;
+}
+export const setAssignDays = (plan, tid, days) => { const D = [...new Set(days || [])].filter(Boolean).sort();
+  return { ...plan, assign: plan.assign.map(a => { if (a.tid !== tid) return a; const { days: x, ...o } = a; return D.length ? { ...o, days: D, from: D[0], to: D[D.length - 1] } : { ...o, from: "", to: "" }; }) }; }; // eslint-disable-line no-unused-vars
 
 // Un testeur affecté à deux PJ dont les périodes se chevauchent : [{ tid, a:{pj,from,to}, b:{pj,from,to} }]
 export function findConflicts(doc, rows) {
@@ -132,17 +149,20 @@ export function findConflicts(doc, rows) {
   const per = {};
   Object.entries((doc && doc.plans) || {}).forEach(([pj, p]) => (p.assign || []).forEach(a => {
     const r = effRange(a, byPj[pj]); if (!r.from) return;
-    (per[a.tid] = per[a.tid] || []).push({ pj, ...r });
+    (per[a.tid] = per[a.tid] || []).push({ pj, ...r, set: new Set(effDays(a, byPj[pj])) });
   }));
-  const out = [];
-  Object.entries(per).forEach(([tid, list]) => { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (list[i].from <= list[j].to && list[j].from <= list[i].to) out.push({ tid, a: list[i], b: list[j] }); });
+  const out = [], strip = ({ set, ...x }) => x; // eslint-disable-line no-unused-vars
+  // v646 : chevauchement = au moins un jour en commun (un testeur pris le 7-9 sur un PJ et le 14 sur un autre n'est pas en conflit)
+  Object.entries(per).forEach(([tid, list]) => { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (list[i].from <= list[j].to && list[j].from <= list[i].to && [...list[i].set].some(d => list[j].set.has(d))) out.push({ tid, a: strip(list[i]), b: strip(list[j]) }); });
   return out;
 }
 // Affectations d'un testeur : [{ pj, from, to }] triées par date.
 export function assignmentsOf(doc, tid, rows) {
   const byPj = {}; (rows || []).forEach(r => { byPj[r.pj] = r; });
   const out = [];
-  Object.entries((doc && doc.plans) || {}).forEach(([pj, p]) => (p.assign || []).forEach(a => { if (a.tid === tid) out.push({ pj, ...effRange(a, byPj[pj]) }); }));
+  // v646 : une affectation sur des jours choisis donne un morceau par suite de jours (7 → 9, puis 14)
+  Object.entries((doc && doc.plans) || {}).forEach(([pj, p]) => (p.assign || []).forEach(a => { if (a.tid !== tid) return;
+    if (Array.isArray(a.days) && a.days.length) runsOf(a.days).forEach(x => out.push({ pj, from: x.from, to: x.to })); else out.push({ pj, ...effRange(a, byPj[pj]) }); }));
   return out.sort((x, y) => x.from.localeCompare(y.from));
 }
 // Retire un testeur supprimé de tous les plans.

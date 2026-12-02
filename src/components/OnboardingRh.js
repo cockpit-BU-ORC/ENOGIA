@@ -235,7 +235,7 @@ function arrOps(a, api, me) {
   return { save, setIn, toggleDone, putL, delL: (f, id) => setIn(f, id, null), validL, addL, addMany };
 }
 
-const TABS = [["arrivees", "Arrivées"], ["parcours", "Parcours"], ["reglages", "Réglages"]];
+const TABS = [["arrivees", "Arrivées"], ["parcours", "Parcours"], ["orga", "Organigramme"], ["reglages", "Réglages"]]; // v646 : organigramme
 const ST_TONE = { fait: "ok", retard: "bad", bientot: "warn", afaire: "", sansdate: "", nc: "" };
 const pill = tone => ({ display: "inline-flex", alignItems: "center", gap: 4, borderRadius: 999, padding: "2px 8px", fontSize: FZF.xs, fontWeight: 500, whiteSpace: "nowrap",
   background: tone === "bad" ? T.red100 : tone === "warn" ? T.amber100 : tone === "ok" ? T.emerald100 : T.surfaceAlt, color: tone === "bad" ? T.red600 : tone === "warn" ? T.amber600 : tone === "ok" ? T.emerald600 : T.ink700 });
@@ -973,6 +973,45 @@ function Reglages({ doc, canEdit, owner, api }) {
   </div>;
 }
 
+// v646 (demandé : « garder l'organigramme de la BU ORC, ça permet de bien comprendre la BU ») : organigramme construit à partir de
+// l'annuaire (collection annuaire, saisie dans Réglages › Annuaire) — direction en tête, un cadre par pôle avec son responsable et son équipe.
+// Aucun nom dans le code (dépôt public) : tout vient des données de la page.
+function OrgPerson({ p, lead }) {
+  return <div style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
+    <span style={{ fontSize: lead ? FZF.sm : FZF.xs, fontWeight: lead ? 600 : 500, color: T.ink900, overflowWrap: "anywhere" }}>{p.nom}</span>
+    {p.poste && <span style={{ fontSize: FZF.xs, color: T.ink500, overflowWrap: "anywhere" }}>{p.poste}</span>}</div>;
+}
+function OrgBranch({ p, kids, depth }) {
+  const K = depth > 10 ? [] : kids(p); // garde-fou : boucle de managers
+  return <li style={{ listStyle: "none", margin: 0, padding: depth ? "6px 0 0 12px" : "6px 0 0", borderLeft: depth ? "2px solid " + T.line : "none" }}>
+    <OrgPerson p={p} />
+    {K.length > 0 && <ul style={{ margin: 0, padding: 0 }}>{K.map(c => <OrgBranch key={c.id} p={c} kids={kids} depth={depth + 1} />)}</ul>}
+  </li>;
+}
+function Organigramme({ annuaire }) {
+  const A = annuaire || [], byNom = new Map(A.map(x => [norm(x.nom), x]));
+  const kids = p => A.filter(x => norm(x.manager) === norm(p.nom) && norm(x.nom) !== norm(p.nom)).sort((x, y) => String(x.nom).localeCompare(String(y.nom), "fr"));
+  const roots = A.filter(x => !String(x.manager || "").trim() || !byNom.has(norm(x.manager)));
+  if (!A.length) return <div style={{ ...card(), color: T.ink500, fontSize: FZF.sm }}>L'organigramme se construit à partir de l'annuaire : collez l'équipe dans Réglages › Annuaire (nom, poste, manager).</div>;
+  return <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{A.length} personne{A.length > 1 ? "s" : ""} · construit à partir de l'annuaire (Réglages › Annuaire) : chacun sous son manager</span>
+    {roots.map(r => { const poles = kids(r);
+      return <section key={r.id} aria-label={"Organigramme sous " + r.nom} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ ...card(), alignSelf: "center", textAlign: "center", minWidth: 220, boxShadow: "inset 0 3px 0 " + T.teal600 }}><OrgPerson p={r} lead /></div>
+        {poles.length > 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
+          {poles.map(pl => { const team = kids(pl);
+            return <div key={pl.id} style={{ ...card(), display: "flex", flexDirection: "column", gap: 6 }}>
+              {pl.service && <span style={{ fontSize: FZF.xs, fontWeight: 600, color: T.teal600 }}>{pl.service}</span>}
+              <OrgPerson p={pl} lead />
+              {team.length > 0 ? <ul style={{ margin: 0, padding: 0, borderTop: "1px solid " + T.line }}>{team.map(c => <OrgBranch key={c.id} p={c} kids={kids} depth={0} />)}</ul>
+                : <span style={{ fontSize: FZF.xs, color: T.ink500 }}>Pas d'équipe rattachée</span>}
+              <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{1 + count(team, kids)} personne{1 + count(team, kids) > 1 ? "s" : ""}</span>
+            </div>; })}
+        </div>}
+      </section>; })}
+  </div>;
+}
+const count = (L, kids, d = 0) => (d > 10 ? 0 : L.reduce((n, p) => n + 1 + count(kids(p), kids, d + 1), 0)); // garde-fou : boucle de managers
 export function OnboardingRh({ doc: doc0, api, canEdit, owner, me, tab: tabP, onTab }) {
   const doc = { ...EMPTY_ONB, ...(doc0 || {}) };
   const [tabS, setTabS] = useState("arrivees"), tab = tabP && TABS.some(t => t[0] === tabP) ? tabP : tabS;
@@ -1014,6 +1053,7 @@ export function OnboardingRh({ doc: doc0, api, canEdit, owner, me, tab: tabP, on
     </div>
     {tab === "arrivees" && <Arrivees doc={doc} taches={taches} alerteJ={alerteJ} etonJ={etonJ} canEdit={canEdit} me={me} api={api} openId={openId} setOpenId={setOpenId} role="gestion" onVoirManager={m => { setOpenId(null); setCommeMgr(m); }} />}
     {tab === "parcours" && <Parcours doc={doc} taches={taches} canEdit={canEdit} api={api} />}
+    {tab === "orga" && <Organigramme annuaire={annuaireOf(doc)} />}
     {tab === "reglages" && <Reglages doc={doc} canEdit={canEdit} owner={owner} api={api} />}
   </div>;
 }

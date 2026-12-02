@@ -127,3 +127,17 @@ describe("affectations notifiées (v188)", () => {
     expect(u.searchParams.get("add")).toBe("a@x.fr,b@x.fr");
   });
 });
+
+test("v646 : jours choisis d'un testeur (7 → 9 puis 14), chevauchement au jour près, invitation par morceau", () => {
+  const { setAssignDays, effDays, runsOf, assignmentsOf, findConflicts, setAssignDates, assignTester, planOf } = require("./testPlan");
+  const rows = [{ pj: "PJ1", tests: "2026-12-07", testsFin: "2026-12-18" }, { pj: "PJ2", tests: "2026-12-10", testsFin: "2026-12-11" }];
+  let p1 = setAssignDays(assignTester(planOf({}, "PJ1"), "t1"), "t1", ["2026-12-09", "2026-12-07", "2026-12-08", "2026-12-14"]);
+  expect(p1.assign[0]).toMatchObject({ days: ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-14"], from: "2026-12-07", to: "2026-12-14" });
+  expect(runsOf(effDays(p1.assign[0], rows[0])).map(x => x.from + ">" + x.to)).toEqual(["2026-12-07>2026-12-09", "2026-12-14>2026-12-14"]);
+  expect(runsOf(["2026-12-11", "2026-12-14"]).length).toBe(1); // vendredi → lundi : un seul morceau
+  const p2 = assignTester(planOf({}, "PJ2"), "t1");
+  const doc = { plans: { PJ1: p1, PJ2: p2 } };
+  expect(findConflicts(doc, rows)).toHaveLength(0); // le 10-11 ne touche ni le 7-9 ni le 14
+  expect(assignmentsOf(doc, "t1", rows).map(a => a.pj + ":" + a.from)).toEqual(["PJ1:2026-12-07", "PJ2:2026-12-10", "PJ1:2026-12-14"]);
+  const back = setAssignDates(p1, "t1", "", ""); expect(back.assign[0].days).toBeUndefined();
+});

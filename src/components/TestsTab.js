@@ -15,7 +15,7 @@ import { CertifChip } from "./FicheContrat";
 import { NavIcon, PjPlate, pressable, tableTh, Segmented } from "./SharedUI";
 import { BENCHES, benchOf, nextByBench, packRows, byMonth } from "../benchModel";
 import { DateChip, IconChip } from "./leadChips"; // v497
-import { SECTIONS, DEFAULT_TEST_CATALOG, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
+import { SECTIONS, DEFAULT_TEST_CATALOG, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, setAssignDays, effDays, runsOf, daysOf, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
 import { buildIcs, downloadIcs } from "../ics";
 import { usePointerDnD } from "../pointerDrag";
 import { DebugChecklistStep } from "./DebugChecklist";
@@ -44,6 +44,21 @@ const fdm = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "";
 const period = r => r.tests ? fd(dIso(r.tests)) + (r.testsFin ? " → " + fd(dIso(r.testsFin)) : "") : "Période non définie";
 const Cap = ({ children, style }) => <div style={{fontFamily:T.fontLabel,fontSize:12,fontWeight:500,color:T.ink500,...style}}>{children}</div>; // v188 : étiquettes en IBM Plex Sans
 
+// v646 : choix des jours d'un testeur sur un test — une case par jour de la période (lun. 7, mar. 8…), clic = pris / pas pris ;
+// « + un autre jour » pour un jour hors de la période (ex. reprise le 14) ; « Toute la période » revient au cas simple
+const WD = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+function DayPick({ a, r, minD, maxD, onDays, onAll }) {
+  const cur = effDays(a, r), sel = new Set(cur), [extra, setExtra] = useState("");
+  const span = minD ? daysOf(minD, maxD || minD) : [], all = [...new Set([...span, ...cur])].sort();
+  const flip = d => onDays(sel.has(d) ? cur.filter(x => x !== d) : [...cur, d]);
+  return <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+    {all.filter(d => !([0, 6].includes(new Date(d + "T12:00:00").getDay())) || sel.has(d)).map(d => { const on = sel.has(d), dt = new Date(d + "T12:00:00");
+      return <button key={d} type="button" aria-pressed={on} onClick={() => flip(d)} title={(on ? "Retirer le " : "Ajouter le ") + d.split("-").reverse().join("/")}
+        style={{ border: "1px solid " + (on ? T.teal600 : T.line), background: on ? T.teal600 : T.card, color: on ? T.onFill : T.ink700, borderRadius: 8, padding: "2px 8px", minHeight: 28, fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: T.font, position: "relative" }}>{WD[dt.getDay()] + " " + dt.getDate()}{d < (minD || d) || d > (maxD || d) ? " · hors période" : ""}</button>; })}
+    <input type="date" value={extra} onChange={e => { const v = e.target.value; setExtra(""); if (v && !sel.has(v)) onDays([...cur, v]); }} aria-label="Ajouter un autre jour" title="Ajouter un autre jour (hors de la période de tests)" style={{ border: "1px solid " + T.line, borderRadius: 8, padding: "2px 6px", minHeight: 28, fontSize: 12, background: T.card, color: T.ink700, fontFamily: T.font }} />
+    <button type="button" onClick={onAll} style={{ border: "none", background: "transparent", color: T.teal600, fontSize: 12, fontWeight: 500, cursor: "pointer", minHeight: 28, position: "relative", fontFamily: T.font }}>Toute la période</button>
+  </span>;
+}
 function TesterChip({ t, warn, on, onClick, disabled, small }) {
   const interactive = !!onClick;
   return (<span role={interactive ? "button" : undefined} aria-pressed={interactive ? !!on : undefined} tabIndex={interactive && !disabled ? 0 : undefined}
@@ -516,6 +531,9 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
   const assigned = plan.assign.map(a => testers.find(t => t.id === a.tid)).filter(Boolean);
   const nTests = act.reduce((n, s) => n + selectedIds(plan, catalog, s).length, 0);
   const minD = dIso(r.tests), maxD = dIso(r.testsFin) || minD;
+  // v646 : invitations Google = une par suite de jours, les testeurs qui ont exactement les mêmes jours ensemble
+  const invites = (() => { const G = new Map(); plan.assign.forEach(a => { const t = testers.find(x => x.id === a.tid); if (!t) return; runsOf(effDays(a, r)).forEach(x => { const k = x.from + "|" + x.to; if (!G.has(k)) G.set(k, { key: k, from: x.from, to: x.to, ts: [] }); G.get(k).ts.push(t); }); });
+    return [...G.values()].sort((x, y) => x.from.localeCompare(y.from)); })();
   const myCerts = (Array.isArray(meta.certifs) ? meta.certifs : []).map(id => (certifs || []).find(c => c.id === id)).filter(Boolean);
   const toggle = t => { const on = plan.assign.some(a => a.tid === t.id); savePlan(on ? unassignTester(plan, t.id) : assignTester(plan, t.id, who)); };
   const addNew = async () => {
@@ -563,7 +581,7 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
           <div key={l} style={{ background: T.card, borderRadius: 8, padding: "6px 10px", minWidth: 0 }}><Cap>{l}</Cap><div style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900, marginTop: 2 }}>{v}</div></div>))}
       </div>
       {/* ① Qui teste ? */}
-      {(!only || only === "who") && <Step n="1" title="Qui teste cette machine ?" hint={canEdit ? "Cliquez sur un nom pour l'affecter à toute la période de tests, recliquez pour le retirer." : ""}>
+      {(!only || only === "who") && <Step n="1" title="Qui teste cette machine ?" hint={canEdit ? "Cliquez sur un nom pour l'affecter à la période de tests, recliquez pour le retirer ; « Choisir les jours » pour ne garder que certains jours (une invitation Google par suite de jours)." : myTester ? "« Choisir mes jours » : cochez les jours où vous êtes disponible sur ce test." : ""}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           {testers.map(t => <TesterChip key={t.id} t={t} on={plan.assign.some(a => a.tid === t.id)} warn={myConf.has(t.id)} onClick={() => toggle(t)} disabled={!canEdit} />)}
           {canEdit && <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
@@ -574,20 +592,19 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
           {!canEdit && testers.length === 0 && <span style={{ fontSize: FZ.xs, color: T.ink300 }}>Aucun testeur dans la liste</span>}
         </div>
         {/* v188 : invitation Google Agenda préremplie (période de tests, testeurs invités) */}
-        {canEdit && assigned.length > 0 && r.tests && <a href={gcalUrl({ title: "Tests FAT " + r.pj + (r.gamme ? " · " + r.gamme : "") + (meta.nomProjet && meta.nomProjet !== "—" ? " · " + meta.nomProjet : ""), from: minD, to: maxD,
-            details: "Tests FAT de la machine " + r.pj + (r.gamme ? " (" + r.gamme + ")" : "") + ".\nTesteurs : " + assigned.map(t => t.name).join(", ") + (kind ? "\nPrésence : " + (kind === "both" ? "client et NOBO" : kind === "nobo" ? "NOBO" : "client") : "") + "\nTests à réaliser : " + nTests + ".",
-            location: "ENOGIA, 43 avenue de Boisbaudran, 13015 Marseille", guests: assigned.map(t => t.email) })}
-          target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: FZ.xs, fontWeight: 500, color: T.teal600, textDecoration: "none", border: "1.5px solid " + T.teal500, borderRadius: 8, padding: "4px 10px", minHeight: 28, boxSizing: "border-box" }}>
-          <NavIcon name="calendar" size={14} />Inviter les testeurs (Google Agenda)</a>}
+        {/* v646 : une invitation par suite de jours choisis (7 → 9, puis 14), les testeurs qui ont les mêmes jours sont invités ensemble */}
+        {canEdit && assigned.length > 0 && r.tests && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>{invites.map(g => <a key={g.key} href={gcalUrl({ title: "Tests FAT " + r.pj + (r.gamme ? " · " + r.gamme : "") + (meta.nomProjet && meta.nomProjet !== "—" ? " · " + meta.nomProjet : ""), from: g.from, to: g.to,
+            details: "Tests FAT de la machine " + r.pj + (r.gamme ? " (" + r.gamme + ")" : "") + ".\nTesteurs ces jours-là : " + g.ts.map(t => t.name).join(", ") + (kind ? "\nPrésence : " + (kind === "both" ? "client et NOBO" : kind === "nobo" ? "NOBO" : "client") : "") + "\nTests à réaliser : " + nTests + ".",
+            location: "ENOGIA, 43 avenue de Boisbaudran, 13015 Marseille", guests: g.ts.map(t => t.email).filter(e => e && /@/.test(e)) })}
+          target="_blank" rel="noopener noreferrer" title={"Invitation Google Agenda : " + g.ts.map(t => t.name + (t.email ? " <" + t.email + ">" : " (sans e-mail)")).join(", ")} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, fontWeight: 500, color: T.teal600, textDecoration: "none", border: "1.5px solid " + T.teal500, borderRadius: 8, padding: "4px 10px", minHeight: 28, boxSizing: "border-box" }}>
+          <NavIcon name="calendar" size={14} />Inviter {invites.length > 1 || g.ts.length < assigned.length ? g.ts.map(t => t.name.split(" ")[0]).join(", ") + " · " + (g.from === g.to ? fd(g.from) : fd(g.from) + " → " + fd(g.to)) : "les testeurs"} (Google Agenda)</a>)}</div>}
         {plan.assign.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
           {plan.assign.map(a => { const t = testers.find(x => x.id === a.tid); if (!t) return null; const eff = effRange(a, r), custom = !!(a.from || a.to), showDates = custom || limit[a.tid]; return (
             <div key={a.tid} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: FZ.xs, color: T.ink500 }}>
               <b style={{ minWidth: 130, color: T.ink700 }}>{t.name}</b>
-              {showDates && canEdit
-                ? <>du <input type="date" value={a.from || ""} min={minD || undefined} max={maxD || undefined} onChange={e => savePlan(setAssignDates(plan, a.tid, e.target.value, a.to))} style={{ ...field(), padding: "2px 6px" }} />
-                  au <input type="date" value={a.to || ""} min={minD || undefined} max={maxD || undefined} onChange={e => savePlan(setAssignDates(plan, a.tid, a.from, e.target.value))} style={{ ...field(), padding: "2px 6px" }} />
-                  <button onClick={() => { setLimit(l => ({ ...l, [a.tid]: false })); savePlan(setAssignDates(plan, a.tid, "", "")); }} style={btn(true, "ghost")}>Toute la période</button></>
-                : <><span>{custom ? "du " : "toute la période : "}{fd(eff.from)} → {fd(eff.to)}</span>{canEdit && <button onClick={() => setLimit(l => ({ ...l, [a.tid]: true }))} style={btn(true, "ghost")}>Limiter à des dates</button>}</>}
+              {showDates && (canEdit || (myTester && myTester.id === a.tid))
+                ? <DayPick a={a} r={r} minD={minD} maxD={maxD} onDays={D => savePlan(setAssignDays(plan, a.tid, D))} onAll={() => { setLimit(l => ({ ...l, [a.tid]: false })); savePlan(setAssignDates(plan, a.tid, "", "")); }} />
+                : <><span>{custom ? (Array.isArray(a.days) && a.days.length ? runsOf(a.days).map(x => x.from === x.to ? fd(x.from) : fd(x.from) + " → " + fd(x.to)).join(", ") : "du " + fd(eff.from) + " → " + fd(eff.to)) : "toute la période : " + fd(eff.from) + " → " + fd(eff.to)}</span>{(canEdit || (myTester && myTester.id === a.tid)) && <button onClick={() => setLimit(l => ({ ...l, [a.tid]: true }))} style={btn(true, "ghost")}>{myTester && myTester.id === a.tid && !canEdit ? "Choisir mes jours" : "Choisir les jours"}</button>}</>}
             </div>); })}
         </div>}
       </Step>}
@@ -838,7 +855,7 @@ export function TesterTimeline({ doc, rows, testers, catalog, conflicts, commit,
   const lanesBox = (items, lanes, tid, free) => (<div className="enogia-cal-drop" {...(free ? {} : dropZone(tid))} style={{ position: "relative", flex: 1, minWidth: 0, height: lanes * LANE_H, background: over === tid ? T.teal100 : "transparent" }}>
     <TrackBg days={days} todayIso={todayIso} />
     {items.length === 0 && <span style={{ position: "absolute", left: 10, top: 0, lineHeight: LANE_H + "px", fontSize: FZ.xs, color: T.ink500 }}>{free ? "Toutes les machines ont un testeur." : "libre"}</span>}
-    {items.map(it => <Bar key={it.pj} it={it} fromTid={free ? "" : tid} free={free} />)}
+    {items.map(it => <Bar key={it.pj + it.from} it={it} fromTid={free ? "" : tid} free={free} />)}
   </div>);
   const labelCell = { width: LABEL_W, flexShrink: 0, padding: "6px 10px", borderRight: "1px solid " + T.line, boxSizing: "border-box" };
   const rowStyle = { display: "flex", borderBottom: "1px solid " + T.line, alignItems: "stretch", minHeight: LANE_H };

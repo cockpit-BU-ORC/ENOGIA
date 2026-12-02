@@ -13,6 +13,16 @@ export const makeDemoOnb = () => ({
     d4: { nom: "Personne D (exemple)", poste: "Acheteuse", service: "Achats", contrat: "cdi", arrivee: kd(-70), manager: "Responsable achats", parrain: "Parrain D", note: "",
       done: Object.fromEntries(["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09", "t10", "t11", "t12"].map(t => [t, fait(-60, "RH")])), na: {} },
   },
+  // v646 : annuaire FICTIF (organigramme de l’aperçu) — aucune vraie personne
+  annuaire: {
+    o1: { nom: "Direction (exemple)", poste: "Directeur de BU", bu: "BU ORC", manager: "", service: "Direction BU ORC" },
+    o2: { nom: "Manager atelier", poste: "Chef d’atelier", bu: "BU ORC", manager: "Direction (exemple)", service: "Pôle Production" },
+    o3: { nom: "Technicien 1 (exemple)", poste: "Technicien de production", bu: "BU ORC", manager: "Manager atelier", service: "Pôle Production" },
+    o4: { nom: "Technicien 2 (exemple)", poste: "Technicien de production", bu: "BU ORC", manager: "Manager atelier", service: "Pôle Production" },
+    o5: { nom: "Responsable des tests", poste: "Responsable des tests", bu: "BU ORC", manager: "Direction (exemple)", service: "Pôle Tests" },
+    o6: { nom: "Testeur (exemple)", poste: "Technicien d’essais", bu: "BU ORC", manager: "Responsable des tests", service: "Pôle Tests" },
+    o7: { nom: "Responsable achats", poste: "Responsable achats", bu: "BU ORC", manager: "Direction (exemple)", service: "Pôle Achats" },
+  },
   taches: {},
   params: { alerteJ: 7 },
   access: [],
