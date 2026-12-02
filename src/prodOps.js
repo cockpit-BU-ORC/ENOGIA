@@ -34,19 +34,32 @@ const KNOWN = [["reception", "REC", "Réception"], ["montage meca", "MM", "Monta
 const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const PHASE_FALLBACK = { production: "XP", tests: "XT", finProd: "XK" };
 const ETAT_OP = { MONTAGE: "montage meca", ELEC: "montage elec" };
-// Code, libellé et couleur d’une tâche
-export function opOf(name, phase, etat) {
+// v658 : clé d’une opération dans le réglage « Codes et couleurs » (planning/opCodes : { ops: { clé: { code, color } } })
+export const opKey = name => norm(name);
+// Opérations proposées d’office dans le réglage (les tâches du plan s’y ajoutent)
+export const OP_DEFAULTS = [["Réception", "production"], ["Montage méca", "production"], ["Tuyauterie", "production"], ["Câblage armoire", "production"], ["Montage élec", "production"],
+  ["Remplissage", "production"], ["Pré Heater", "production"], ["Production", "production"], ["Tests", "tests"], ["Test mitraillette", "tests"], ["Packing", "finProd"]];
+const safeColor = c => /^#[0-9a-fA-F]{6}$/.test(String(c || "")) ? c : null;
+export const safeOpCode = c => String(c || "").replace(/[^0-9A-Za-zÀ-ÿ]/g, "").slice(0, 4).toUpperCase() || null;
+// Code, libellé et couleur d’une tâche ; cfg = réglage du planificateur (v658), qui l’emporte sur le code et la couleur d’office
+export function opOf(name, phase, etat, cfg) {
   let n = norm(name);
   if ((n === "production" || !n) && phase === "production" && ETAT_OP[etat]) n = ETAT_OP[etat];
   const k = KNOWN.find(([key]) => n === key || n.startsWith(key + " "));
-  if (k) return { code: k[1], label: n === k[0] ? k[2] : String(name), color: OP_COLORS[k[1]] };
-  const words = String(name || "Tâche").trim().split(/\s+/).filter(Boolean);
-  const code = (words.length > 1 ? words.slice(0, 3).map(w => w[0]).join("") : (words[0] || "T").slice(0, 2)).toUpperCase();
-  return { code, label: String(name || "Tâche"), color: OP_COLORS[PHASE_FALLBACK[phase] || "XP"] };
+  let o;
+  if (k) o = { code: k[1], label: n === k[0] ? k[2] : String(name), color: OP_COLORS[k[1]] };
+  else {
+    const words = String(name || "Tâche").trim().split(/\s+/).filter(Boolean);
+    const code = (words.length > 1 ? words.slice(0, 3).map(w => w[0]).join("") : (words[0] || "T").slice(0, 2)).toUpperCase();
+    o = { code, label: String(name || "Tâche"), color: OP_COLORS[PHASE_FALLBACK[phase] || "XP"] };
+  }
+  const own = cfg && cfg.ops && (cfg.ops[n] || cfg.ops[norm(name)]);
+  if (own) { const c = safeColor(own.color), d = safeOpCode(own.code); if (c) o.color = c; if (d) o.code = d; }
+  return o;
 }
 // Opérations d’un PJ : [{ code, label, color, ph, a, b (ISO), lane }] ; lane 0 = la suite, 1 et plus = en parallèle
-export function machineOps(r) {
-  const ops = machineTasks(r).map(t => ({ ...opOf(t.l, t.ph, r.etat), ph: t.ph, a: t.from, b: t.to }))
+export function machineOps(r, cfg) {
+  const ops = machineTasks(r).map(t => ({ ...opOf(t.l, t.ph, r.etat, cfg), ph: t.ph, a: t.from, b: t.to }))
     .sort((x, y) => x.a.localeCompare(y.a) || y.b.localeCompare(x.b));
   const ends = []; ops.forEach(o => { let k = ends.findIndex(e => e < o.a); if (k < 0) { k = ends.length; ends.push(""); } ends[k] = o.b; o.lane = k; });
   return ops;

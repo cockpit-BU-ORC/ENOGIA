@@ -60,7 +60,7 @@ import { listenChangeLog } from "./changeLog";
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
 import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, MANAGER_EMAILS_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
-import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useOnboarding, useProdOrc, useRetours, logUsage } from "./useAppData";
+import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useOnboarding, useProdOrc, useRetours, useOpCodes, logUsage } from "./useAppData";
 import FeedbackBulb from "./components/FeedbackBulb"; // v557 : ampoule de retour (jaune, dans le coin)
 import { frozenRows } from "./prodAtelierSafe"; // v544
 import { cotechAlerts } from "./cotech"; // v542
@@ -97,7 +97,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-02-v657-calendrier-production-gantt";
+const APP_BUILD_VERSION = "2026-12-02-v658-codes-couleurs-operations";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -752,6 +752,7 @@ export default function App(){
   // v544 : page « Production atelier » (kit) — propriétaire et adresses de sa liste d'accès
   const {prodAtDoc,prodAtApi}=useProdAtelier(currentUser,authorName);
   const {onbDoc,onbApi}=useOnboarding(currentUser,authorName); // v637 : Onboarding RH
+  const [opCfg]=useOpCodes(!!currentUser); // v658 : codes et couleurs des opérations (réglés dans le planificateur)
   const canOnb=!!(isOwner||(currentUser&&onbDoc&&Array.isArray(onbDoc.access)&&onbDoc.access.includes(String(currentUser.email||"").toLowerCase())));
   const canProdAt=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.access)&&prodAtDoc.access.includes(String(currentUser.email||"").toLowerCase())));
   const canOrcFix=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.correcteurs)&&prodAtDoc.correcteurs.includes(String(currentUser.email||"").toLowerCase()))); // v574 : correcteur des temps
@@ -1303,7 +1304,7 @@ export default function App(){
             {/* selEtats/selPJs (même état que la liste) pour afficher un filtre État + PJ directement
                 dans la barre d'outils du Gantt (demandé explicitement) — partage le même état que la
                 liste, donc filtrer ici filtre aussi la liste et inversement. */}
-            {view==="gantt"&&ganttMode==="ops"&&<GanttOps onMode={setGanttModeP} data={filtered} onSelectPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} closurePeriods={closurePeriods}
+            {view==="gantt"&&ganttMode==="ops"&&<GanttOps opCfg={opCfg} onMode={setGanttModeP} data={filtered} onSelectPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} closurePeriods={closurePeriods}
               selEtats={selEtats} setSelEtats={setSelEtats} allPJs={allPJs} selPJs={selPJs} setSelPJs={setSelPJs}/>}
             {view==="gantt"&&ganttMode==="annee"&&<GanttYear onOps={()=>setGanttModeP("ops")} onDetail={()=>setGanttModeP("detail")} data={filtered} df={df} comments={comments} addComment={addComment} deleteComment={deleteComment}
               pinOk={pinOk} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation}
@@ -1316,7 +1317,7 @@ export default function App(){
             {/* Même filtre État + PJ que le Gantt (demandé explicitement : "le même format au même
                 emplacement") — partage le même état que la liste/le Gantt, donc filtrer ici filtre
                 aussi les autres vues et inversement. */}
-            {view==="calendar"&&<CalendarView canEditDays={canEditMeta} setClosurePeriods={setClosurePeriodsAndSave} setProductionExclusionDays={setProductionExclusionDays} data={filtered} onSelectPj={(pj,day)=>{setCalSel(pj);setCalDay(day||null);}}
+            {view==="calendar"&&<CalendarView opCfg={opCfg} canEditDays={canEditMeta} setClosurePeriods={setClosurePeriodsAndSave} setProductionExclusionDays={setProductionExclusionDays} data={filtered} onSelectPj={(pj,day)=>{setCalSel(pj);setCalDay(day||null);}}
               mode={calMode} setMode={setCalMode} anchor={calAnchor} setAnchor={setCalAnchor}
               dayAnchor={calDayAnchor} setDayAnchor={setCalDayAnchor} closurePeriods={closurePeriods}
               productionExclusions={productionExclusions}

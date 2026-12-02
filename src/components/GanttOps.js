@@ -18,7 +18,7 @@ const dOf = s => new Date(s + "T12:00:00");
 const fd = (s, o) => dOf(s).toLocaleDateString("fr-FR", o || { day: "numeric", month: "short" }).replace(".", "");
 const DAY = 864e5;
 
-export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, setSelEtats, allPJs, selPJs, setSelPJs }) {
+export function GanttOps({ data, opCfg, onSelectPj, closurePeriods, onMode, selEtats, setSelEtats, allPJs, selPJs, setSelPJs }) {
   const [zoom, setZoomRaw] = useState(() => { try { const z = localStorage.getItem("enogia_gantt_zoom"); return ZOOMS[z] ? z : "S"; } catch (e) { return "S"; } });
   const setZoom = z => { setZoomRaw(z); try { localStorage.setItem("enogia_gantt_zoom", z); } catch (e) { /* stockage indisponible */ } };
   const phone = useIsPhone(), LW = phone ? 150 : 250, ROW = 54, px = ZOOMS[zoom].px;
@@ -27,10 +27,10 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
   const todayIso = toLocalISO(new Date());
   const rows = useMemo(() => {
     const seen = new Set(), out = [];
-    (data || []).forEach(r => { if (!r || !r.pj || seen.has(r.pj)) return; seen.add(r.pj); const ops = machineOps(r), jal = machineMilestones(r);
+    (data || []).forEach(r => { if (!r || !r.pj || seen.has(r.pj)) return; seen.add(r.pj); const ops = machineOps(r, opCfg), jal = machineMilestones(r);
       if (ops.length || jal.length) out.push({ r, ops, jal, key: (jal.find(j => j.k === "arr") || {}).d || (ops[0] || {}).a || "9999" }); });
     return out.sort((a, b) => a.key.localeCompare(b.key) || String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true }));
-  }, [data]);
+  }, [data, opCfg]);
   // étendue : 3 mois avant aujourd’hui → 12 mois après, élargie aux dates des PJ (deux ans au plus de chaque côté)
   const [G0, G1] = useMemo(() => {
     const t = new Date(), lo = new Date(t.getFullYear(), t.getMonth() - 3, 1), hi = new Date(t.getFullYear(), t.getMonth() + 13, 1);

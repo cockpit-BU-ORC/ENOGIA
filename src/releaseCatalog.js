@@ -2025,4 +2025,7 @@ export const RELEASE_CATALOG = [
     ["Calendrier", "Calendrier de production en blocs (opérations du planificateur à la suite, codes et couleurs)."],
     ["Gantt", "Gantt de production en jours, semaines, mois ou trimestre."],
   ] },
+  { v: "658", t: "Planificateur : codes et couleurs des opérations", items: [
+    ["Planificateur", "Réglage des codes et couleurs des opérations (Calendrier de production, Gantt)."],
+  ] },
 ];

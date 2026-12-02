@@ -36,7 +36,7 @@ function spanOf(cols, a, b) { const i = cols.findIndex(c => c >= a); let j = -1;
 // un jalon du week-end se range le vendredi d'avant
 function colAt(cols, d) { if (d < cols[0] || d > addIso(cols[cols.length - 1], 2)) return -1; let j = -1; for (let k = 0; k < cols.length; k++) if (cols[k] <= d) j = k; return j; }
 
-export function CalendarMachines({ data, onSelectPj, closurePeriods, productionExclusions }) {
+export function CalendarMachines({ data, onSelectPj, closurePeriods, productionExclusions, opCfg }) {
   const [weeks, setWeeksRaw] = useState(() => { try { const n = parseInt(localStorage.getItem("enogia_cal_weeks2"), 10); return [4, 8, 12].includes(n) ? n : 8; } catch (e) { return 8; } });
   const setWeeks = n => { setWeeksRaw(n); try { localStorage.setItem("enogia_cal_weeks2", String(n)); } catch (e) { /* stockage indisponible */ } };
   const home = () => { const m = mondayOf(new Date()); m.setDate(m.getDate() - 7); return m; };
@@ -48,11 +48,11 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
   const rows = useMemo(() => {
     const seen = new Set(), out = [];
     (data || []).forEach(r => { if (!r || !r.pj || seen.has(r.pj)) return; seen.add(r.pj);
-      const ops = machineOps(r), jal = machineMilestones(r);
+      const ops = machineOps(r, opCfg), jal = machineMilestones(r);
       if (ops.some(o => o.b >= cols[0] && o.a <= last) || jal.some(j => j.d >= cols[0] && j.d <= addIso(last, 2)))
         out.push({ r, ops, jal, key: (jal.find(j => j.k === "arr") || {}).d || (ops[0] || {}).a || "9999" }); });
     return out.sort((a, b) => a.key.localeCompare(b.key) || String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true }));
-  }, [data, cols, last]);
+  }, [data, cols, last, opCfg]);
   const visOps = useMemo(() => rows.flatMap(x => x.ops.filter(o => o.b >= cols[0] && o.a <= last)), [rows, cols, last]);
   const closedCols = useMemo(() => cols.map((c, i) => isClosedDay(closurePeriods, c) ? i : -1).filter(i => i >= 0), [cols, closurePeriods]);
   const tCol = cols.indexOf(todayIso), LEFT = phone ? 150 : 260, CMIN = 28;

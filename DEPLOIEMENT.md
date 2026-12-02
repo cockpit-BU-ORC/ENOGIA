@@ -5875,3 +5875,12 @@ Demandé : « B + Gantt » (maquette `maquettes-design/v661-calendrier-productio
 - Galerie : `calendar` = Calendrier de production, nouvelle page `gantt-prod`, page `calfrise` retirée.
 - Les codes et couleurs viennent du nom des tâches ; un réglage dans le planificateur reste à faire.
 - Fichiers : src/prodOps.js, src/components/CalendarMachines.js, src/components/GanttOps.js, src/components/CalendarView.js, src/components/GanttView.js, src/components/GanttYear.js, src/App.js, src/theme.js, src/demo/demoPages.js.
+
+## V658 — Planificateur : codes et couleurs des opérations
+
+Demandé : « ajoute-le, mais je dois pouvoir choisir les couleurs ».
+
+- Planificateur › Outils › « Codes et couleurs des opérations… » (`OpCodesDialog`, Planner.js) : une ligne par opération (les tâches habituelles d’`OP_DEFAULTS` + les tâches ajoutées aux PJ du plan), code de 4 caractères au plus, couleur choisie dans la palette (`OP_COLORS` + `CAT_PALETTE`) ou au sélecteur libre, « Par défaut » efface le réglage ; « Enregistrer » écrit tout d’un coup, fermer avec des changements demande confirmation.
+- Nouveau document `planning/opCodes` (`{ ops: { clé: { code, color } }, updatedAt, updatedBy }`, clé = nom de la tâche sans accent ni casse) : lu par tous les connectés, écrit par le propriétaire (`firestore.rules`, à publier) ; crochet `useOpCodes` (useAppData.js), référence `OPCODES_DOC_REF` (appDocs.js).
+- `prodOps.js` : `opOf(nom, phase, état, cfg)` et `machineOps(row, cfg)` appliquent le réglage (couleur `#RRGGBB` et code nettoyés : `safeOpCode`) ; `opKey`, `OP_DEFAULTS`. Le Calendrier de production et le Gantt de production reçoivent `opCfg` d’App.
+- Fichiers : src/planner/Planner.js, src/prodOps.js, src/useAppData.js, src/appDocs.js, src/App.js, src/components/CalendarView.js, src/components/CalendarMachines.js, src/components/GanttOps.js, firestore.rules.

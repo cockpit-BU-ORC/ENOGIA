@@ -148,7 +148,7 @@ function RowTrack({r,xOf,rowH,showIni,offDates,closedOf,totalW,viewL=0,viewR,sti
     out.push(<div key={"v"+k} title={m.label+" présent aux tests le "+fdShort(d)} style={{position:"absolute",left:x+2,top:Math.max(1,top-19),height:17,display:"flex",alignItems:"center",gap:4,padding:"0 6px",borderRadius:4,background:T.card,border:"1px solid "+T.line,boxShadow:"inset 3px 0 0 "+m.color,fontSize:12,fontWeight:500,color:T.ink900 /* v343 : encre du thème (m.ink, sombre, illisible en mode sombre : 1,8:1) */,whiteSpace:"nowrap",zIndex:2}}>{m.label}<span style={{fontWeight:500,color:T.ink500}}>{fdShort(d)}</span></div>);});
   return out;
 }
-export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusionDays,data,onSelectPj,mode:modeAsked,setMode,anchor,setAnchor,dayAnchor,setDayAnchor,closurePeriods,productionExclusions,zoomLevel:zoomRaw,setZoomLevel,selEtats,setSelEtats,allPJs,selPJs,setSelPJs}){
+export function CalendarView({opCfg,canEditDays,setClosurePeriods,setProductionExclusionDays,data,onSelectPj,mode:modeAsked,setMode,anchor,setAnchor,dayAnchor,setDayAnchor,closurePeriods,productionExclusions,zoomLevel:zoomRaw,setZoomLevel,selEtats,setSelEtats,allPJs,selPJs,setSelPJs}){
   // v656 (demandé : « enlève l'agenda et la vue par mois ») : Grille, Frise, Jour, Semaine ; au téléphone, la Grille (ex-mois en liste, v436)
   // v657 : Calendrier de production (CalendarMachines, maquette v661 B) en tête ; ex-Grille / Frise (V655) → Production
   const phoneCal=useIsPhone(),mode=phoneCal?"prod":["day","week"].includes(modeAsked)?modeAsked:"prod";
@@ -377,7 +377,7 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
       </div>
     </div>
 
-    {machView?<CalendarMachines data={data} onSelectPj={onSelectPj} closurePeriods={closurePeriods} productionExclusions={productionExclusions}/>:<div ref={scrollSet} onScroll={onGridScroll}
+    {machView?<CalendarMachines opCfg={opCfg} data={data} onSelectPj={onSelectPj} closurePeriods={closurePeriods} productionExclusions={productionExclusions}/>:<div ref={scrollSet} onScroll={onGridScroll}
       style={{overflowX:"auto",overflowY:"auto",maxHeight:fitH||"calc(100dvh - 260px)"}}>
       <div style={{display:"grid",width:"max-content",minWidth:"100%",gridTemplateRows:MONTH_H+"px "+(mode==="day"?WEEK_BAND_H+"px ":"")+"auto"+(pjs.length?" repeat("+pjs.length+","+ROW_PX+"px)":""),gridTemplateColumns:LEFT_W+"px "+(mode==="week"
         ?"repeat("+cols.length+","+colPx+"px)"
