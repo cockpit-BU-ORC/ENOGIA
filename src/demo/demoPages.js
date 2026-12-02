@@ -312,8 +312,6 @@ export const DEMO_PAGES = [
   { id: "gantt-annee", label: "Gantt · l'année", Render: GanttAnnee, expect: ["PJ901", "Exporter en PDF", "Début des tests"] },
   { id: "gantt", label: "Gantt", Render: Gantt, expect: ["PJ901"] },
   { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: [] },
-  { id: "calmonth", label: "Calendrier · mois", Render: () => <Calendrier mode0="month" />, expect: [] },
-  { id: "calagenda", label: "Calendrier · agenda", Render: () => <Calendrier mode0="agenda" />, expect: [] },
   { id: "calfrise", label: "Calendrier · frise", Render: () => <Calendrier mode0="frise" />, expect: [] }, // v655
   { id: "calweek", label: "Calendrier · semaine", Render: () => <Calendrier mode0="week" />, expect: [] }, // v655 : l’ancienne vue par défaut
   { id: "comments", label: "Commentaires", Render: Commentaires, expect: ["Papeterie du Nord", "Répondre"] },

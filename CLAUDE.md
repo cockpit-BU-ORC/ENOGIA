@@ -168,12 +168,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V656** : Calendrier — **Agenda et Mois retirés** (Grille au téléphone) ; maquettes v658 « calendrier calqué sur le planificateur » en attente.
 - **V655** : Calendrier — **Grille et Frise par machine** (`CalendarMachines.js`, tâches du planificateur, sous-état en italique, jalons clés, sans planning initial).
 - **V654** : Production turbines — **retour de Jérémie fusionné à trois voies** (kit parti de la V318, 6 conflits, rien du site perdu).
 - **V653** : **10 animations de réussite** (maquette v653) — `fxPlay`, `useFxOnChange`, `installCheckboxFx`, `riseAt`, `confetti`, `celebrate` (validateFx.js).
 - **V652** : Onboarding RH — **organigramme relié aux parcours** (`PersonPop`, `nomBtn`, `nouvelleArrivee`).
 - **V651** : Onboarding RH — organigramme **identique à la maquette 1** (`CAT_PALETTE` dans le thème) ; annuaire : **suppression en un clic avec Annuler**, sélection multiple ; Réglages pleine largeur.
-- **V650** : Onboarding RH — organigramme **« Arbre par pôles »** (maquette 1, `OrgPole`, `orgCols`) ; colonne `pole` dans l’annuaire.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

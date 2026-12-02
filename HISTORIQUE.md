@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V650** : Onboarding RH — organigramme **« Arbre par pôles »** (maquette 1, `OrgPole`, `orgCols`) ; colonne `pole` dans l’annuaire.
 - **V649** : Onboarding RH — **import de l’équipe fiable** (lignes de note ignorées, case vide sans effet, service = BU `buNorm`), **doublons** et **vider l’équipe** ; 5 maquettes d’organigramme en attente.
 - **V648** : Onboarding RH — **organigramme en arbre** (`ORG_CSS`, `OrgCard`, repli) ; Liste — **test mis en avant** (`testVedette`, `withTestVedette`).
 - **V647** : Planificateur — **toutes les tâches publiées** (`row.steps`, `publishedSteps`), dessinées dans le Gantt et le Calendrier ; une tâche déplacée = changement « Tâches (détail) ».

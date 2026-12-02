@@ -12,6 +12,7 @@ import { isClosedDay } from "../workDays";
 import { isoWeek } from "../loadWeeks";
 import { Segmented } from "./SharedUI";
 import { useFitHeight } from "../fitHeight";
+import { useIsPhone } from "../useIsPhone";
 
 const iso = v => { if (!v) return null; const d = new Date(v); return isNaN(d) ? null : toLocalISO(d); };
 const addIso = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return toLocalISO(d); };
@@ -90,7 +91,7 @@ export function CalendarMachines({ kind = "grid", data, onSelectPj, closurePerio
   }, [data, cols, last]);
   const closedCols = useMemo(() => cols.map((c, i) => isClosedDay(closurePeriods, c) ? i : -1).filter(i => i >= 0), [cols, closurePeriods]);
   const tCol = cols.indexOf(todayIso);
-  const LEFT = 250, RIGHT = frise ? 210 : 0, ROW = frise ? 112 : 64, CMIN = frise ? 34 : 42;
+  const phone = useIsPhone(), LEFT = phone ? 150 : 250, RIGHT = frise ? 210 : 0, ROW = frise ? 112 : 64, CMIN = frise ? 34 : 42;
   const gridCols = LEFT + "px repeat(" + n + ",minmax(" + CMIN + "px,1fr))" + (RIGHT ? " " + RIGHT + "px" : "");
   const sticky = { position: "sticky", left: 0, zIndex: 4, background: T.card, borderRight: "1px solid " + T.line, boxSizing: "border-box" };
   const head = { position: "sticky", zIndex: 5, background: T.card, boxSizing: "border-box" };

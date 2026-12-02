@@ -2018,4 +2018,7 @@ export const RELEASE_CATALOG = [
   { v: "655", t: "Calendrier : Grille et Frise par machine", items: [
     ["Calendrier", "Vues Grille et Frise par machine : tâches du planificateur, jalons clés, avancement dans le temps."],
   ] },
+  { v: "656", t: "Calendrier : Agenda et Mois retirés", items: [
+    ["Calendrier", "Vues Agenda et Mois retirées ; la Grille remplace le mois au téléphone."],
+  ] },
 ];

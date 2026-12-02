@@ -5854,3 +5854,12 @@ Demandé : « A et B mais pas ce qui a bougé depuis l’initial pour ne pas sur
 - `CalendarView` : Grille et Frise en tête du choix de vue, avec leur propre barre de dates ; les autres vues ne changent pas. Vue par défaut = Grille (nouvelle clé `localStorage` `enogia_calMode2`, l’ancienne `enogia_calMode` n’est plus lue).
 - Galerie : `calendar` = Grille, nouvelles pages `calfrise` et `calweek` ; PJ901 d’exemple découpé en Montage méca / Montage élec avec visites client et NOBO.
 - Fichiers : src/components/CalendarMachines.js, src/components/CalendarView.js, src/App.js, src/demo/demoPages.js, src/demo/demoData.js.
+
+## V656 — Calendrier : Agenda et Mois retirés
+
+Demandé : « enlève l’agenda et la vue par mois déjà (propose-moi d’autres maquettes) ».
+
+- `CalendarView` : choix de vue = Grille, Frise, Jour, Semaine ; un mode mémorisé « agenda » ou « month » (clé `enogia_calMode2`) retombe sur la Grille ; au téléphone, Grille (ex-mois en liste, V436) avec une colonne Machine de 150 px. État et boutons des vues retirées supprimés.
+- `src/components/CalendarMonth.js` supprimé (vues Mois V310 et Agenda V545) ; galerie : pages `calmonth` et `calagenda` retirées.
+- Maquettes d’un calendrier calqué sur le planificateur (tâches nommées, phases, bancs, testeurs, tâches en parallèle) : `maquettes-design/v658-calendrier-planificateur.html`, en attente du choix de Gabriel.
+- Fichiers : src/components/CalendarView.js, src/components/CalendarMachines.js, src/demo/demoPages.js, src/components/CalendarMonth.js (supprimé).
