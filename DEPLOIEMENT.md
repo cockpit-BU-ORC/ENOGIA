@@ -5805,3 +5805,14 @@ Demandé : « pouvoir supprimer plus rapidement les équipes, rendre la page plu
 - **Réglages** en pleine largeur (plus de largeur maximale).
 - Kit Onboarding RH régénéré.
 - Fichiers : src/components/OnboardingRh.js, src/theme.js.
+
+## V652 — Onboarding RH : l’organigramme ouvre la page de chacun
+
+Demandé : « tout lier entre l’organigramme et les parcours : quand je clique sur le nom de la personne, ça doit ouvrir en pop-up sa page ».
+
+- **Noms cliquables** (`OnboardingRh.js`, `nomBtn`) : direction, responsables de pôle et équipes.
+- **Fenêtre** (`PersonPop`, modale, Échap ou clic à côté pour fermer) : la personne (initiales, poste, pôle, BU) puis, si une arrivée porte son nom, **sa fiche de parcours** complète (`Fiche`, vue RH et direction) ; sinon sa carte : manager et équipe directe (chaque nom ouvre sa page), service, e-mail, et « Créer son parcours d’intégration » (arrivée en préparation pré-remplie : nom, poste, manager, service — `nouvelleArrivee`, partagée avec le bouton « Nouvelle arrivée »).
+- L’en-tête de l’organigramme indique combien de personnes ont un parcours.
+- Aperçu : une personne de l’annuaire fictif a un parcours.
+- Kit Onboarding RH régénéré.
+- Fichiers : src/components/OnboardingRh.js, src/onboardingDemo.js.

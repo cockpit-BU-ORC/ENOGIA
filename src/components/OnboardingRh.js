@@ -814,9 +814,7 @@ function Arrivees({ doc, taches, alerteJ, etonJ, canEdit, me, api, openId, setOp
   const prochaines = all.filter(a => okDate(a.arrivee) && a.arrivee >= today && daysBetween(today, a.arrivee) <= 30).length;
   const nRetard = enCours.reduce((s, a) => s + etatArrivee(a, taches, today, alerteJ).retard, 0);
   const nRap = all.filter(a => etonnementState(a, today, etonJ, alerteJ).st === "retard").length;
-  const add = async () => { const id = newId(), F = {}, Rr = {}, M = {}; materielDepart().forEach((o, i) => { M[newId() + "m" + i] = { ...o, ordre: i }; }); formationsDepart().forEach((o, i) => { F[newId() + i] = { ...o, ordre: i }; }); servicesDepart().forEach((o, i) => { Rr[newId() + "s" + i] = { ...o, ordre: i }; });
-    await api.put("arrivees", id, { nom: "", poste: "", service: "", contrat: "cdi", arrivee: addDays(today, 14), manager: "", parrain: "", note: "", compte: "", done: {}, na: {}, quand: {}, com: {},
-      materiel: M, qui: {}, rencontres: Rr, formations: F, etonnement: {}, statut: "brouillon", creeLe: new Date().toISOString(), creePar: me || "" }); setOpenId(id); };
+  const add = async () => { const id = newId(); await api.put("arrivees", id, nouvelleArrivee(me)); setOpenId(id); };
   const seg = (v, l) => <button type="button" key={v} onClick={() => setQuoi(v)} aria-pressed={quoi === v} style={{ ...bt(quoi === v ? "pri" : "sec"), minHeight: 28, padding: "3px 10px" }}>{l}</button>;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
@@ -1020,21 +1018,22 @@ function OrgAv({ nom, size, col }) {
 }
 function OrgTag({ bu }) { const bo = /back/i.test(String(bu || "")); return bu ? <span style={{ fontSize: 11, fontWeight: 600, borderRadius: 5, padding: "2px 7px", whiteSpace: "nowrap", background: bo ? T.amber100 : T.info100, color: bo ? T.amber600 : T.info600 }}>{bu}</span> : null; }
 const MBadge = () => <span title="Manager" style={{ display: "inline-grid", placeItems: "center", width: 16, height: 16, borderRadius: 4, background: CAT_PALETTE[7], color: T.ink900, fontSize: 10, fontWeight: 600, marginLeft: 4, verticalAlign: "1px" }}>M</span>;
-function OrgPole({ c, k, team, kids }) {
+const nomBtn = (p, onPerson, st) => <button type="button" onClick={() => onPerson && onPerson(p)} title={"Ouvrir la page de " + p.nom} style={{ border: "none", background: "transparent", padding: 0, margin: 0, font: "inherit", color: "inherit", cursor: onPerson ? "pointer" : "default", textAlign: "left", position: "relative", ...st }}>{p.nom}</button>;
+function OrgPole({ c, k, team, kids, onPerson }) {
   const col = CAT_PALETTE[k % CAT_PALETTE.length], soft = (isDarkMode() ? CAT_SOFT_DARK : CAT_SOFT)[k % CAT_SOFT.length];
   return <div className="onb-t1-pole"><div className="onb-t1-in" style={{ background: T.card, boxShadow: T.shadowCard }}>
     <div style={{ padding: "12px 14px 10px", display: "flex", gap: 10, alignItems: "center", borderTop: "4px solid " + col }}><OrgAv nom={c.nom} size={36} col={col} />
-      <div style={{ minWidth: 0 }}><div style={{ fontSize: 13.5, fontWeight: 600, color: T.ink900 }}>{c.nom}{team.length > 0 && <MBadge />}</div><div style={{ fontSize: 11.5, color: T.ink500 }}>{c.poste}</div></div></div>
+      <div style={{ minWidth: 0 }}><div style={{ fontSize: 13.5, fontWeight: 600, color: T.ink900 }}>{nomBtn(c, onPerson)}{team.length > 0 && <MBadge />}</div><div style={{ fontSize: 11.5, color: T.ink500 }}>{c.poste}</div></div></div>
     <div style={{ fontFamily: T.fontDisplay, fontSize: 12, fontWeight: 600, color: T.ink700, padding: "0 14px 6px", display: "flex", gap: 6, alignItems: "center" }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 3, background: col }} />{c.pole || c.poste || "Équipe"}</div>
     {team.length > 0 && <ul style={{ listStyle: "none", margin: 0, padding: "4px 8px 10px", borderTop: "1px solid " + T.line, "--org-h": soft }}>
       {team.map(x => <li key={x.id} className="onb-t1-li"><OrgAv nom={x.nom} size={24} col={col} />
-        <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 500, color: T.ink900 }}>{x.nom}{kids(x).length > 0 && <MBadge />}</div>
+        <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 500, color: T.ink900 }}>{nomBtn(x, onPerson)}{kids(x).length > 0 && <MBadge />}</div>
           <div style={{ fontSize: 11, color: T.ink500, lineHeight: 1.25 }}>{x.poste}{x.manager && norm(x.manager) !== norm(c.nom) ? " · sous " + String(x.manager).split(" ")[0] : ""}</div></div></li>)}
     </ul>}
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 14px 10px", borderTop: "1px solid " + T.line }}><OrgTag bu={c.bu} /><span style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{team.length + 1} pers.</span></div>
   </div></div>;
 }
-function Organigramme({ annuaire }) {
+function Organigramme({ annuaire, onPerson, avecParcours }) {
   const A = annuaire || [], byNom = new Map(A.map(x => [norm(x.nom), x]));
   const kids = p => A.filter(x => norm(x.manager) === norm(p.nom) && norm(x.nom) !== norm(p.nom));
   const all = (p, d = 0) => (d > 10 ? [] : kids(p).sort((x, y) => all(y, d + 1).length - all(x, d + 1).length || String(x.nom).localeCompare(String(y.nom), "fr")).flatMap(c => [c, ...all(c, d + 1)]));
@@ -1043,23 +1042,59 @@ function Organigramme({ annuaire }) {
   let k = 0;
   return <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
     <style>{ORG_CSS}</style>
-    <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{A.length} personne{A.length > 1 ? "s" : ""} · chacun sous son manager · nom d'un pôle : colonne « Pôle » de Réglages › Annuaire</span>
+    <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{A.length} personne{A.length > 1 ? "s" : ""} · cliquez sur un nom pour ouvrir sa page{avecParcours ? " (" + avecParcours + " avec un parcours d'intégration)" : ""} · nom d'un pôle : colonne « Pôle » de Réglages › Annuaire</span>
     {roots.map(r => { const poles = kids(r).sort((x, y) => all(y).length - all(x).length || String(x.nom).localeCompare(String(y.nom), "fr"));
       return <div key={r.id} className="onb-t1" style={{ "--org-l": T.contour || T.line }}><div className="onb-t1-tree">
         <div style={{ background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "14px 18px", display: "flex", gap: 12, alignItems: "center", minWidth: 250 }}>
           <OrgAv nom={r.nom} size={44} col={T.teal500} />
-          <div><div style={{ fontSize: 15, fontWeight: 600, color: T.ink900 }}>{r.nom}{poles.length > 0 && <MBadge />}</div><div style={{ fontSize: 12.5, color: T.ink500 }}>{r.poste}</div>
+          <div><div style={{ fontSize: 15, fontWeight: 600, color: T.ink900 }}>{nomBtn(r, onPerson)}{poles.length > 0 && <MBadge />}</div><div style={{ fontSize: 12.5, color: T.ink500 }}>{r.poste}</div>
             <div style={{ marginTop: 6, display: "flex", gap: 6, alignItems: "center" }}><OrgTag bu={r.bu} /><span style={{ fontSize: 12, color: T.ink500 }}>{all(r).length + 1} personnes</span></div></div></div>
         {poles.length > 0 && <><div className="onb-t1-v" />
-          <div className={"onb-t1-row" + (poles.length === 1 ? " one" : "")}>{poles.map(c => <OrgPole key={c.id} c={c} k={k++} team={all(c)} kids={kids} />)}</div></>}
+          <div className={"onb-t1-row" + (poles.length === 1 ? " one" : "")}>{poles.map(c => <OrgPole key={c.id} c={c} k={k++} team={all(c)} kids={kids} onPerson={onPerson} />)}</div></>}
       </div></div>; })}
+  </div>;
+}
+// v652 : une arrivée neuve (bouton « Nouvelle arrivée », ou depuis l'organigramme avec nom / poste / manager / service déjà remplis)
+function nouvelleArrivee(me, patch) { const F = {}, Rr = {}, M = {}; materielDepart().forEach((o, i) => { M[newId() + "m" + i] = { ...o, ordre: i }; }); formationsDepart().forEach((o, i) => { F[newId() + i] = { ...o, ordre: i }; }); servicesDepart().forEach((o, i) => { Rr[newId() + "s" + i] = { ...o, ordre: i }; });
+  return { nom: "", poste: "", service: "", contrat: "cdi", arrivee: addDays(todayIso(), 14), manager: "", parrain: "", note: "", compte: "", done: {}, na: {}, quand: {}, com: {},
+    materiel: M, qui: {}, rencontres: Rr, formations: F, etonnement: {}, statut: "brouillon", creeLe: new Date().toISOString(), creePar: me || "", ...(patch || {}) }; }
+// v652 (demandé : « tout lier entre l'organigramme et les parcours : un clic sur le nom d'une personne ouvre sa page en pop-up ») :
+// la fenêtre montre son parcours (fiche de l'arrivée) s'il existe, sinon sa carte d'équipe (poste, BU, manager, équipe — chaque nom
+// s'ouvre à son tour) avec « Créer son parcours d'intégration ».
+function PersonPop({ p, doc, annuaire, arr, onClose, onPerson, ficheProps, canCreate, onCreate }) {
+  const box = React.useRef(null);
+  useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); if (box.current) box.current.focus(); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  const mgr = annuaire.find(x => norm(x.nom) === norm(p.manager)), equipe = annuaire.filter(x => norm(x.manager) === norm(p.nom) && norm(x.nom) !== norm(p.nom));
+  const lien = x => <button key={x.id || x.nom} type="button" onClick={() => onPerson(x)} style={{ border: "none", background: "transparent", padding: "2px 0", color: T.info600, fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", textAlign: "left", minHeight: 24 }}>{x.nom}</button>;
+  return <div style={{ position: "fixed", inset: 0, zIndex: 90, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "4vh 12px", overflowY: "auto" }}>
+    <div aria-hidden="true" onMouseDown={onClose} style={{ position: "fixed", inset: 0, background: T.navy900, opacity: 0.4 }} />
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={p.nom} style={{ position: "relative", width: arr ? "min(1180px, 100%)" : "min(560px, 100%)", background: T.surface, borderRadius: 20, padding: 18, display: "flex", flexDirection: "column", gap: 12, outline: "none" }}>
+      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        <OrgAv nom={p.nom} size={44} col={T.teal500} />
+        <div style={{ minWidth: 0, flex: 1 }}><div style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 500, color: T.ink900 }}>{p.nom}</div>
+          <div style={{ fontSize: FZF.sm, color: T.ink500 }}>{[p.poste, p.pole].filter(Boolean).join(" · ")}</div></div>
+        <OrgTag bu={p.bu} />
+        <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...bt("ghost"), minWidth: 32 }}><NavIcon name="close" size={16} /></button>
+      </div>
+      {arr ? <Fiche {...ficheProps} a={arr} onBack={onClose} />
+        : <div style={{ ...card(), display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: "6px 12px", fontSize: FZF.sm }}>
+            <span style={{ color: T.ink500 }}>Manager</span><span>{mgr ? lien(mgr) : p.manager || "—"}</span>
+            <span style={{ color: T.ink500 }}>Service</span><span style={{ color: T.ink900 }}>{p.service || p.bu || "—"}</span>
+            {p.email && <><span style={{ color: T.ink500 }}>E-mail</span><span style={{ color: T.ink900, overflowWrap: "anywhere" }}>{p.email}</span></>}
+            <span style={{ color: T.ink500 }}>Équipe directe</span><span style={{ display: "flex", flexDirection: "column" }}>{equipe.length ? equipe.map(lien) : <span style={{ color: T.ink500 }}>—</span>}</span>
+          </div>
+          <p style={{ ...small(), margin: 0 }}>Pas de parcours d'intégration pour cette personne.</p>
+          {canCreate && <button type="button" onClick={() => onCreate(p)} style={{ ...bt("pri"), alignSelf: "flex-start" }}>Créer son parcours d'intégration</button>}
+        </div>}
+    </div>
   </div>;
 }
 export function OnboardingRh({ doc: doc0, api, canEdit, owner, me, tab: tabP, onTab }) {
   const doc = { ...EMPTY_ONB, ...(doc0 || {}) };
   const [tabS, setTabS] = useState("arrivees"), tab = tabP && TABS.some(t => t[0] === tabP) ? tabP : tabS;
   const setTab = t => { setTabS(t); if (onTab) onTab(t); };
-  const [openId, setOpenId] = useState(null), [commeMgr, setCommeMgr] = useState(null);
+  const [openId, setOpenId] = useState(null), [commeMgr, setCommeMgr] = useState(null), [pers, setPers] = useState(null); // v652 : fenêtre d'une personne
   const taches = useMemo(() => tachesOf(doc), [doc.taches]); // eslint-disable-line react-hooks/exhaustive-deps
   const alerteJ = Number((doc.params || {}).alerteJ) >= 0 ? Number((doc.params || {}).alerteJ) : 7;
   const ej0 = (doc.params || {}).etonnementJ, etonJ = ej0 != null && Number(ej0) >= 0 ? Number(ej0) : 30;
@@ -1096,7 +1131,11 @@ export function OnboardingRh({ doc: doc0, api, canEdit, owner, me, tab: tabP, on
     </div>
     {tab === "arrivees" && <Arrivees doc={doc} taches={taches} alerteJ={alerteJ} etonJ={etonJ} canEdit={canEdit} me={me} api={api} openId={openId} setOpenId={setOpenId} role="gestion" onVoirManager={m => { setOpenId(null); setCommeMgr(m); }} />}
     {tab === "parcours" && <Parcours doc={doc} taches={taches} canEdit={canEdit} api={api} />}
-    {tab === "orga" && <Organigramme annuaire={annuaireOf(doc)} />}
+    {tab === "orga" && <Organigramme annuaire={annuaireOf(doc)} onPerson={setPers} avecParcours={annuaireOf(doc).filter(p => arr.some(a => norm(a.nom) === norm(p.nom))).length} />}
+    {pers && (() => { const A = annuaireOf(doc), a = arr.find(x => norm(x.nom) === norm(pers.nom));
+      return <PersonPop p={pers} doc={doc} annuaire={A} arr={a || null} onClose={() => setPers(null)} onPerson={setPers} canCreate={canEdit}
+        ficheProps={{ taches, alerteJ, etonJ, canEdit, me, api, annuaire: A, role: "gestion", mails: doc.mails }}
+        onCreate={async p => { await api.put("arrivees", newId(), nouvelleArrivee(me, { nom: p.nom, poste: p.poste || "", manager: p.manager || "", service: p.service || p.bu || "" })); }} />; })()}
     {tab === "reglages" && <Reglages doc={doc} canEdit={canEdit} owner={owner} api={api} />}
   </div>;
 }

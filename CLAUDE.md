@@ -165,12 +165,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V652** : Onboarding RH — **organigramme relié aux parcours** (`PersonPop`, `nomBtn`, `nouvelleArrivee`).
 - **V651** : Onboarding RH — organigramme **identique à la maquette 1** (`CAT_PALETTE` dans le thème) ; annuaire : **suppression en un clic avec Annuler**, sélection multiple ; Réglages pleine largeur.
 - **V650** : Onboarding RH — organigramme **« Arbre par pôles »** (maquette 1, `OrgPole`, `orgCols`) ; colonne `pole` dans l’annuaire.
 - **V649** : Onboarding RH — **import de l’équipe fiable** (lignes de note ignorées, case vide sans effet, service = BU `buNorm`), **doublons** et **vider l’équipe** ; 5 maquettes d’organigramme en attente.
 - **V648** : Onboarding RH — **organigramme en arbre** (`ORG_CSS`, `OrgCard`, repli) ; Liste — **test mis en avant** (`testVedette`, `withTestVedette`).
 - **V647** : Planificateur — **toutes les tâches publiées** (`row.steps`, `publishedSteps`), dessinées dans le Gantt et le Calendrier ; une tâche déplacée = changement « Tâches (détail) ».
-- **V646** : Tests — **jours précis par testeur** (`days`, `effDays`, `runsOf`, `DayPick`, « Choisir mes jours »), une invitation Google par suite de jours ; Onboarding RH — **organigramme** depuis l’annuaire.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

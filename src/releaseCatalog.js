@@ -2006,4 +2006,7 @@ export const RELEASE_CATALOG = [
   { v: "651", t: "Onboarding RH : organigramme fidèle à la maquette, suppression rapide", items: [
     ["Onboarding RH", "Organigramme identique à la maquette 1 ; suppression rapide (un clic, Annuler, sélection) ; Réglages en pleine largeur."],
   ] },
+  { v: "652", t: "Onboarding RH : l’organigramme ouvre la page de chacun", items: [
+    ["Onboarding RH", "Organigramme relié aux parcours : un nom ouvre la page de la personne (parcours ou carte d’équipe)."],
+  ] },
 ];

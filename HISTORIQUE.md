@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V646** : Tests — **jours précis par testeur** (`days`, `effDays`, `runsOf`, `DayPick`, « Choisir mes jours »), une invitation Google par suite de jours ; Onboarding RH — **organigramme** depuis l’annuaire.
 - **V645** : **Onboarding RH** — retour du kit du responsable RH intégré (parcours par étapes, vues manager / ressource, `annuaire`, `mails` sans envoi branché) ; listes de collègues retirées du code (dépôt public).
 - **V644** : Passeport ORC — **catégories et réponses de la configuration machine réglables** (Réglages du passeport ; `doc.machineFamilies`, `doc.cfgLabels`, `familiesOf`, `answersOf`).
 - **V643** : Passeport ORC — la configuration **écrit dans la fiche de lancement de fab** (`fabPathOf`, `needWrites`, la fiche fait foi) ; **armoire supplémentaire** (EPC) : `L.elecSup`, `hasArmoireSup`.

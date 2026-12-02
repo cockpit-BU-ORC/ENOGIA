@@ -22,6 +22,7 @@ export const makeDemoOnb = () => ({
     o5: { nom: "Responsable des tests", poste: "Responsable des tests", bu: "BU ORC", manager: "Direction (exemple)", service: "BU ORC", pole: "Tests" },
     o6: { nom: "Testeur (exemple)", poste: "Technicien d’essais", bu: "BU ORC", manager: "Responsable des tests", service: "BU ORC" },
     o7: { nom: "Responsable achats", poste: "Responsable achats", bu: "BU ORC", manager: "Direction (exemple)", service: "BU ORC" },
+    o11: { nom: "Personne B (exemple)", poste: "Ingénieur essais", bu: "BU ORC", manager: "Responsable des tests", service: "BU ORC" }, // v652 : en parcours d’intégration (arrivée d2)
     o8: { nom: "Secrétariat général (exemple)", poste: "Secrétaire général", bu: "BU Back Office", manager: "", service: "BU Back Office" },
     o9: { nom: "Comptable (exemple)", poste: "Comptable", bu: "BU Back Office", manager: "Secrétariat général (exemple)", service: "BU Back Office" },
     o10: { nom: "Informaticien (exemple)", poste: "Informaticien", bu: "BU Back Office", manager: "Secrétariat général (exemple)", service: "BU Back Office" },
