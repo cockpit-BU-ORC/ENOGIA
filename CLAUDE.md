@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (557 tests / 108 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (558 tests / 109 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -165,12 +165,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V648** : Onboarding RH — **organigramme en arbre** (`ORG_CSS`, `OrgCard`, repli) ; Liste — **test mis en avant** (`testVedette`, `withTestVedette`).
 - **V647** : Planificateur — **toutes les tâches publiées** (`row.steps`, `publishedSteps`), dessinées dans le Gantt et le Calendrier ; une tâche déplacée = changement « Tâches (détail) ».
 - **V646** : Tests — **jours précis par testeur** (`days`, `effDays`, `runsOf`, `DayPick`, « Choisir mes jours »), une invitation Google par suite de jours ; Onboarding RH — **organigramme** depuis l’annuaire.
 - **V645** : **Onboarding RH** — retour du kit du responsable RH intégré (parcours par étapes, vues manager / ressource, `annuaire`, `mails` sans envoi branché) ; listes de collègues retirées du code (dépôt public).
 - **V644** : Passeport ORC — **catégories et réponses de la configuration machine réglables** (Réglages du passeport ; `doc.machineFamilies`, `doc.cfgLabels`, `familiesOf`, `answersOf`).
 - **V643** : Passeport ORC — la configuration **écrit dans la fiche de lancement de fab** (`fabPathOf`, `needWrites`, la fiche fait foi) ; **armoire supplémentaire** (EPC) : `L.elecSup`, `hasArmoireSup`.
-- **V642** : Passeport ORC — parc **en cours par défaut, expédiées par tranches de 100 PJ** (`shipBucket`, `dataSel`), toutes les colonnes ; **machines liées** (`pass[PJ].links`, `linkPlan`) ; S/N et états dans **Projets** (onglet `sn`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

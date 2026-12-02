@@ -976,39 +976,60 @@ function Reglages({ doc, canEdit, owner, api }) {
 // v646 (demandé : « garder l'organigramme de la BU ORC, ça permet de bien comprendre la BU ») : organigramme construit à partir de
 // l'annuaire (collection annuaire, saisie dans Réglages › Annuaire) — direction en tête, un cadre par pôle avec son responsable et son équipe.
 // Aucun nom dans le code (dépôt public) : tout vient des données de la page.
-function OrgPerson({ p, lead }) {
-  return <div style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
-    <span style={{ fontSize: lead ? FZF.sm : FZF.xs, fontWeight: lead ? 600 : 500, color: T.ink900, overflowWrap: "anywhere" }}>{p.nom}</span>
-    {p.poste && <span style={{ fontSize: FZF.xs, color: T.ink500, overflowWrap: "anywhere" }}>{p.poste}</span>}</div>;
+// v648 (organigramme fourni par le propriétaire, « mettre à jour la beauté de l'organigramme ») : arbre de haut en bas — une carte par
+// personne (initiales, badge M pour un manager, nom, poste, BU), traits de liaison, effectif sous chaque manager, équipes repliables.
+// Plusieurs têtes (ex. BU ORC et Back office) côte à côte. Données : annuaire seulement (aucun nom dans le code).
+const ORG_CSS = ".onb-org ul{display:flex;justify-content:center;margin:0;padding:18px 0 0;position:relative}"
+  + ".onb-org li{list-style:none;position:relative;padding:18px 5px 0;display:flex;flex-direction:column;align-items:center}"
+  + ".onb-org li::before,.onb-org li::after{content:'';position:absolute;top:0;right:50%;width:50%;height:18px;border-top:1.5px solid var(--org-l)}"
+  + ".onb-org li::after{right:auto;left:50%;border-left:1.5px solid var(--org-l)}"
+  + ".onb-org li:only-child::before{display:none}.onb-org li:only-child::after{border-top:0;border-radius:0}"
+  + ".onb-org li:first-child::before,.onb-org li:last-child::after{border:0 none}"
+  + ".onb-org li:last-child::before{border-right:1.5px solid var(--org-l);border-radius:0 8px 0 0}"
+  + ".onb-org li:first-child::after{border-radius:8px 0 0 0}"
+  + ".onb-org ul ul::before{content:'';position:absolute;top:0;left:50%;height:18px;border-left:1.5px solid var(--org-l)}"
+  + ".onb-org>ul{padding-top:0}.onb-org>ul>li{padding-top:0}.onb-org>ul>li::before,.onb-org>ul>li::after{display:none}";
+const initialesDe = n => String(n || "").split(/[\s-]+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+function OrgCard({ p, n, nTeam, open, onToggle, serviceTag }) {
+  const orc = /orc/i.test(String(p.bu || ""));
+  const chip = (txt, on) => <span style={{ fontSize: 10, fontWeight: 600, borderRadius: 4, padding: "1px 6px", background: on ? (orc ? T.info100 : T.amber100) : T.card, color: orc ? T.info600 : T.amber600, border: on ? "none" : "1px solid " + T.line, whiteSpace: "nowrap" }}>{txt}</span>;
+  return <div style={{ width: 150, boxSizing: "border-box", background: T.card, borderRadius: 8, boxShadow: "inset 0 2px 0 " + (orc ? T.info500 : T.amber500) + ", 0 0 0 1px " + T.line, padding: "10px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, textAlign: "center", position: "relative" }}>
+    <span style={{ position: "relative" }}>
+      <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 28, height: 28, borderRadius: 999, background: T.surfaceAlt, color: T.ink700, fontSize: 11, fontWeight: 600 }}>{initialesDe(p.nom)}</span>
+      {nTeam > 0 && <span title="Manager" style={{ position: "absolute", left: -8, top: -4, width: 13, height: 13, borderRadius: 3, background: T.amber500, color: T.onFill, fontSize: 8, fontWeight: 600, display: "grid", placeItems: "center" }}>M</span>}
+    </span>
+    <span style={{ fontSize: 11, fontWeight: 600, color: T.ink900, textTransform: "uppercase", overflowWrap: "anywhere", lineHeight: 1.2 }}>{p.nom}</span>
+    {p.poste && <span style={{ fontSize: 10, color: T.ink500, textTransform: "uppercase", overflowWrap: "anywhere", lineHeight: 1.25 }}>{p.poste}</span>}
+    <span style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "center", marginTop: 2 }}>{p.bu && chip(p.bu, true)}{serviceTag && p.service && chip(p.service, false)}</span>
+    {n > 0 && <span title={n + " personne" + (n > 1 ? "s" : "") + " dans son équipe"} style={{ position: "absolute", right: 6, bottom: 4, fontSize: 9, color: T.ink500 }}>{n}</span>}
+    {nTeam > 0 && <button type="button" onClick={onToggle} aria-expanded={open} aria-label={(open ? "Replier" : "Déplier") + " l'équipe de " + p.nom}
+      style={{ position: "absolute", bottom: -11, left: "50%", transform: "translateX(-50%)", minWidth: 34, height: 22, borderRadius: 999, border: "1px solid " + T.line, background: T.card, color: T.ink700, fontSize: 10, fontWeight: 500, cursor: "pointer", fontFamily: T.font, zIndex: 1 }}>{nTeam} {open ? "▴" : "▾"}</button>}
+  </div>;
 }
-function OrgBranch({ p, kids, depth }) {
-  const K = depth > 10 ? [] : kids(p); // garde-fou : boucle de managers
-  return <li style={{ listStyle: "none", margin: 0, padding: depth ? "6px 0 0 12px" : "6px 0 0", borderLeft: depth ? "2px solid " + T.line : "none" }}>
-    <OrgPerson p={p} />
-    {K.length > 0 && <ul style={{ margin: 0, padding: 0 }}>{K.map(c => <OrgBranch key={c.id} p={c} kids={kids} depth={depth + 1} />)}</ul>}
-  </li>;
+function OrgNode({ p, kids, closed, flip, depth }) {
+  const K = depth > 10 ? [] : kids(p), open = K.length > 0 && !closed.has(p.id);
+  return <li><OrgCard p={p} n={count(K, kids)} nTeam={K.length} open={open} onToggle={() => flip(p.id)} serviceTag={depth === 1} />
+    {open && <ul>{K.map(c => <OrgNode key={c.id} p={c} kids={kids} closed={closed} flip={flip} depth={depth + 1} />)}</ul>}</li>;
 }
 function Organigramme({ annuaire }) {
   const A = annuaire || [], byNom = new Map(A.map(x => [norm(x.nom), x]));
-  const kids = p => A.filter(x => norm(x.manager) === norm(p.nom) && norm(x.nom) !== norm(p.nom)).sort((x, y) => String(x.nom).localeCompare(String(y.nom), "fr"));
-  const roots = A.filter(x => !String(x.manager || "").trim() || !byNom.has(norm(x.manager)));
-  if (!A.length) return <div style={{ ...card(), color: T.ink500, fontSize: FZF.sm }}>L'organigramme se construit à partir de l'annuaire : collez l'équipe dans Réglages › Annuaire (nom, poste, manager).</div>;
-  return <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-    <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{A.length} personne{A.length > 1 ? "s" : ""} · construit à partir de l'annuaire (Réglages › Annuaire) : chacun sous son manager</span>
-    {roots.map(r => { const poles = kids(r);
-      return <section key={r.id} aria-label={"Organigramme sous " + r.nom} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ ...card(), alignSelf: "center", textAlign: "center", minWidth: 220, boxShadow: "inset 0 3px 0 " + T.teal600 }}><OrgPerson p={r} lead /></div>
-        {poles.length > 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
-          {poles.map(pl => { const team = kids(pl);
-            return <div key={pl.id} style={{ ...card(), display: "flex", flexDirection: "column", gap: 6 }}>
-              {pl.service && <span style={{ fontSize: FZF.xs, fontWeight: 600, color: T.teal600 }}>{pl.service}</span>}
-              <OrgPerson p={pl} lead />
-              {team.length > 0 ? <ul style={{ margin: 0, padding: 0, borderTop: "1px solid " + T.line }}>{team.map(c => <OrgBranch key={c.id} p={c} kids={kids} depth={0} />)}</ul>
-                : <span style={{ fontSize: FZF.xs, color: T.ink500 }}>Pas d'équipe rattachée</span>}
-              <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{1 + count(team, kids)} personne{1 + count(team, kids) > 1 ? "s" : ""}</span>
-            </div>; })}
-        </div>}
-      </section>; })}
+  const kids = p => A.filter(x => norm(x.manager) === norm(p.nom) && norm(x.nom) !== norm(p.nom)).sort((x, y) => count(kids(y), kids) - count(kids(x), kids) || String(x.nom).localeCompare(String(y.nom), "fr"));
+  const roots = A.filter(x => !String(x.manager || "").trim() || !byNom.has(norm(x.manager))).sort((x, y) => count(kids(y), kids) - count(kids(x), kids));
+  const [closed, setClosed] = useState(() => new Set());
+  const flip = id => setClosed(o => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const poles = () => { const n = new Set(); roots.forEach(r => kids(r).forEach(c => { if (kids(c).length) n.add(c.id); })); setClosed(n); };
+  if (!A.length) return <div style={{ ...card(), color: T.ink500, fontSize: FZF.sm }}>L'organigramme se construit à partir de l'annuaire : collez l'équipe dans Réglages › Annuaire (nom, poste, BU, manager).</div>;
+  const bt2 = { border: "1px solid " + T.line, background: T.card, color: T.ink700, borderRadius: 8, padding: "4px 10px", minHeight: 28, fontSize: FZF.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font };
+  return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <style>{ORG_CSS}</style>
+    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{A.length} personne{A.length > 1 ? "s" : ""} · chacun sous son manager (Réglages › Annuaire)</span><span style={{ flex: 1 }} />
+      <button type="button" onClick={() => setClosed(new Set())} style={bt2}>Tout déplier</button>
+      <button type="button" onClick={poles} style={bt2}>Voir les pôles</button>
+    </div>
+    <div className="onb-org" style={{ "--org-l": T.info500, background: T.panelDim, borderRadius: 12, padding: "18px 12px 24px", overflowX: "auto" }}>
+      <ul>{roots.map(r => <OrgNode key={r.id} p={r} kids={kids} closed={closed} flip={flip} depth={0} />)}</ul>
+    </div>
   </div>;
 }
 const count = (L, kids, d = 0) => (d > 10 ? 0 : L.reduce((n, p) => n + 1 + count(kids(p), kids, d + 1), 0)); // garde-fou : boucle de managers

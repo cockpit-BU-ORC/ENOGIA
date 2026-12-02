@@ -1993,4 +1993,8 @@ export const RELEASE_CATALOG = [
   { v: "647", t: "Planificateur : toutes les tâches sont publiées (Gantt et Calendrier)", items: [
     ["Planificateur", "Tâches ajoutées publiées et dessinées dans le Gantt et le Calendrier ; une tâche déplacée est un changement à publier."],
   ] },
+  { v: "648", t: "Organigramme en arbre ; test mis en avant dans la Liste", items: [
+    ["Onboarding RH", "Organigramme en arbre (cartes, liens, effectif, repli, « Voir les pôles »)."],
+    ["Liste", "Test mis en avant au choix parmi les tests du planificateur."],
+  ] },
 ];

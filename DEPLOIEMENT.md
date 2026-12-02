@@ -5763,3 +5763,14 @@ Signalé : « quand j’ai mis à jour le planificateur, ça ne se met pas à jo
 - Galerie : tâches publiées sur PJ905 (`src/demo/demoData.js`).
 - Tests : `src/planner/engine.test.js`.
 - Fichiers : src/planner/engine.js, src/planner/Planner.js, src/components/GanttView.js, src/components/CalendarView.js, src/demo/demoData.js, src/planner/engine.test.js.
+
+## V648 — Organigramme en arbre ; test mis en avant dans la Liste
+
+Demandé : « voici l’organigramme, mettre à jour le kit et la beauté de l’organigramme · me permettre de choisir la date de tests que je veux mettre en avant dans la liste ».
+
+- **Organigramme** (`OnboardingRh.js`, partie du kit) : arbre de haut en bas d’après le modèle fourni — carte par personne (initiales, badge M si elle a une équipe, nom et poste en capitales, étiquette de BU : bleue pour une BU ORC, ambre sinon, pôle sous la direction), traits de liaison (CSS `ORG_CSS`), effectif sous chaque manager, bouton « N ▴ / ▾ » pour replier une équipe, « Tout déplier », « Voir les pôles » ; plusieurs têtes côte à côte (BU ORC, Back office), plus grosses équipes d’abord. Données : annuaire seulement. Annuaire fictif de l’aperçu complété (Back office).
+- **Test mis en avant** (`TableView.js`) : si un PJ a au moins deux tâches de tests publiées (`row.steps`, phase tests), la cellule Tests propose un choix (flèche) ; il est gardé dans la fiche du PJ (`testVedette`, fiches projet partagées, droits de modification des fiches) ; la Liste affiche, trie, filtre et exporte les dates de ce test et écrit son nom à côté. Le reste du site (KPI, planning des bancs) garde le test principal.
+- Liste à coller remise au propriétaire (hors dépôt) complétée avec le Back office visible sur l’organigramme fourni.
+- Kit Onboarding RH régénéré.
+- Tests : `src/testVedette.test.js`.
+- Fichiers : src/components/OnboardingRh.js, src/onboardingDemo.js, src/components/TableView.js, src/testVedette.test.js.

@@ -1,4 +1,4 @@
-import React, { useState, useLayoutEffect, useEffect } from "react";
+import React, { useMemo, useState, useLayoutEffect, useEffect } from "react";
 import { glassPanel, T, FZ, D, mixHex, btn as themeBtn } from "../theme";
 import { useMarks, NewMark } from "./ChangesNotice";
 import { EtatInfoButton } from "./ProdStagesUI";
@@ -205,7 +205,17 @@ function DepartEdit({r,onSet,children}){
   return <span className="e-editcell" style={{display:"inline-flex",alignItems:"center",gap:4}}>{children}<button type="button" className="e-editbtn" aria-label={"Changer la date de départ de "+r.pj} title="Changer la date de départ (admins)" onClick={e=>{e.stopPropagation();setV(iso);setEd(true);}} style={{border:"none",background:"transparent",color:T.ink500,cursor:"pointer",padding:2,borderRadius:4,display:"inline-flex"}}><NavIcon name="edit" size={13}/></button></span>;
 }
 export function TableView(props){useRai();return <TableViewIn {...props}/>;}
-function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,selGammes,setSelGammes,allPJs,selPJs,setSelPJs,allProjets,selProjets,setSelProjets,allPays,selPays,setSelPays,allChefs,selChefs,setSelChefs,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,externalSel,setExternalSel,authorName,savePjMetaOverride,canEditMeta,onlyDrift,setOnlyDrift,onlyChanged,setOnlyChanged,setEtatFor,setClientPresenceFor}){
+// v648 (demandé : « me permettre de choisir la date de tests que je veux mettre en avant dans la liste ») : un PJ peut avoir plusieurs
+// tâches de tests publiées par le planificateur (Tests banc, Test Mitraillette, Tests FAT…, row.steps) ; la fiche du PJ garde le choix
+// (testVedette = clé de la tâche, fiche projet partagée) et la Liste montre, trie et filtre sur ses dates. Sans choix : la tâche « Tests ».
+export const testSteps=r=>(Array.isArray(r&&r.steps)?r.steps.filter(x=>x&&x.ph==="tests"&&!x.ms&&x.from):[]);
+export function withTestVedette(r){const L=testSteps(r);if(L.length<2)return r;const k=(getPjMeta(r.pj,r)||{}).testVedette;const x=k&&L.find(y=>y.k===k);return x?{...r,tests:x.from,testsFin:x.to,testVedette:x.l}:r;}
+function TestPick({r,save}){const L=testSteps(r);if(L.length<2||!save)return null;const cur=(getPjMeta(r.pj,r)||{}).testVedette||"tests";
+  return <span title="Test mis en avant dans la Liste" style={{position:"relative",display:"inline-flex",alignItems:"center",justifyContent:"center",width:24,height:24,borderRadius:6,color:T.ink500,flexShrink:0}}><NavIcon name="chevronDown" size={12}/>
+    <select aria-label={"Test mis en avant pour "+r.pj} value={L.some(x=>x.k===cur)?cur:L[0].k} onClick={e=>e.stopPropagation()} onChange={e=>{e.stopPropagation();save(r.pj,{testVedette:e.target.value==="tests"?undefined:e.target.value});}}
+      style={{position:"absolute",inset:0,opacity:0,cursor:"pointer",width:"100%",height:"100%"}}>{L.map(x=>{const d=v=>String(v).slice(8,10)+"/"+String(v).slice(5,7);return <option key={x.k} value={x.k}>{x.l+" · "+d(x.from)+(x.to&&x.to!==x.from?" → "+d(x.to):"")}</option>;})}</select></span>;}
+function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEtats,selGammes,setSelGammes,allPJs,selPJs,setSelPJs,allProjets,selProjets,setSelProjets,allPays,selPays,setSelPays,allChefs,selChefs,setSelChefs,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,externalSel,setExternalSel,authorName,savePjMetaOverride,canEditMeta,onlyDrift,setOnlyDrift,onlyChanged,setOnlyChanged,setEtatFor,setClientPresenceFor}){
+  const data=useMemo(()=>(data0||[]).map(withTestVedette),[data0]); // v648 : test mis en avant
   const {marks,clear:clearMarks}=useMarks();
   const [selInternal,setSelInternal]=useState(null);
   const sel=externalSel!==undefined?externalSel:selInternal;
@@ -503,6 +513,8 @@ function TableViewIn({data,onSetDepart,progress,df,setDf,selEtats,setSelEtats,se
               {tight
                 ?<span style={{minWidth:0,display:"block"}}><div style={{whiteSpace:"nowrap"}}>{r.tests?tStart(r):"—"}</div>{r.testsFin&&<div style={{whiteSpace:"nowrap"}}><span style={{color:T.ink300}}>→</span> {fmtMode(new Date(r.testsFin),df)}</div>}</span>
                 :<span style={{minWidth:0,flexShrink:0,whiteSpace:"nowrap"}}><span style={{whiteSpace:"nowrap"}}>{r.tests?tStart(r):"—"}</span>{r.testsFin&&<>{" "}<span style={{color:T.ink300}}>→</span>{" "}<span style={{whiteSpace:"nowrap"}}>{fmtMode(new Date(r.testsFin),df)}</span></>}</span>}
+              {canEditMeta&&<TestPick r={r} save={savePjMetaOverride}/>}
+              {r.testVedette&&r.testVedette!=="Tests"&&<span title={"Test mis en avant : "+r.testVedette} style={{fontSize:11,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:90}}>{r.testVedette}</span>}
               {pinOk&&setClientPresenceFor
                 ?<PresenceCell r={r} tight={tight} onChange={v=>setClientPresenceFor(r.pj,v)}/>
                 :presenceKind(r.clientPresence)&&<span style={{flexShrink:0,display:"inline-flex"}}><PresenceChip kind={presenceKind(r.clientPresence)} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} compact tiny short={tight} fontSize={10.5}/></span>}
