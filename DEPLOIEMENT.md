@@ -5795,3 +5795,13 @@ Choix du propriétaire : maquette n° 1 de `maquettes-design/v649-organigramme.h
 - Aperçu : annuaire fictif avec pôles.
 - Kit Onboarding RH régénéré.
 - Fichiers : src/components/OnboardingRh.js, src/onboardingDemo.js.
+
+## V651 — Onboarding RH : organigramme fidèle à la maquette, suppression rapide
+
+Demandé : « pouvoir supprimer plus rapidement les équipes, rendre la page plus large ; la maquette de l’arbre par pôles était top mais la réalité est moche sur la bêta : fais vraiment le même design ».
+
+- **Organigramme** (`OnboardingRh.js`) : mêmes mesures et traits que la maquette — direction en carte blanche (ombre de carte), trait vertical de 26 px, barre horizontale, cartes de pôle de 232 px espacées de 34 px, liseré de 4 px en haut, initiales et pastilles à la couleur du pôle, équipe en liste, pied BU + effectif ; plus de fond gris autour. Couleurs des pôles = palette catégorielle du Cockpit, ajoutée au thème (`CAT_PALETTE`, `CAT_SOFT`, `CAT_SOFT_DARK` dans theme.js) pour que la page du kit puisse s’en servir.
+- **Suppression rapide** (annuaire) : la croix retire tout de suite, « Annuler » remet les lignes ; cases à cocher (dont « Tout sélectionner ») et « Retirer la sélection » ; « Supprimer les doublons » sans seconde confirmation (Annuler possible) ; tableau plus haut (560 px).
+- **Réglages** en pleine largeur (plus de largeur maximale).
+- Kit Onboarding RH régénéré.
+- Fichiers : src/components/OnboardingRh.js, src/theme.js.

@@ -5,7 +5,7 @@
 // La partie entre les repères DÉBUT PAGE / FIN PAGE est échangée avec le Claude du responsable RH (npm run kit:onboarding /
 // npm run import:onboarding) : elle n'importe que React, le thème, PageHead et NavIcon, et n'écrit que par « api ».
 import React, { useEffect, useMemo, useState } from "react";
-import { T, FZF } from "../theme";
+import { T, FZF, CAT_PALETTE, CAT_SOFT, CAT_SOFT_DARK, isDarkMode } from "../theme";
 import { PageHead, NavIcon } from "./SharedUI";
 
 // ===== DÉBUT PAGE (kit Onboarding RH : tout ce qui suit jusqu’à FIN PAGE est échangé avec le Claude du responsable RH — scripts/onboarding-kit.js / onboarding-import.js) =====
@@ -902,7 +902,7 @@ function Parcours({ doc, taches, canEdit, api }) {
 // équipe BU ORC : liste de choix. Collage depuis Excel (Collaborateur, Poste, Équipe, Manager) : les noms et postes en capitales
 // sont remis en casse normale et le service de chacun se déduit de la chaîne des managers (pôle du responsable rattaché à la direction)
 function Annuaire({ annuaire, saved, canEdit, api }) {
-  const [sure, setSure] = useState(null), [paste, setPaste] = useState(""), [msg, setMsg] = useState("");
+  const [paste, setPaste] = useState(""), [msg, setMsg] = useState("");
   const ensure = async () => { if (saved) return; for (const x of annuaire) { const { id, ...o } = x; await api.put("annuaire", id, o); } };
   const importer = async () => {
     await ensure();
@@ -924,25 +924,32 @@ function Annuaire({ annuaire, saved, canEdit, api }) {
     const plein = x => ["poste", "bu", "manager", "service", "email"].filter(f => String(x[f] || "").trim()).length;
     return [...G.values()].filter(g => g.length > 1).flatMap(g => [...g].sort((a, b) => plein(b) - plein(a)).slice(1)); })();
   const [sureAll, setSureAll] = useState(""), [busy, setBusy] = useState(false);
-  const retirer = async (L, txt) => { setBusy(true); for (const x of L) await api.del("annuaire", x.id); setBusy(false); setSureAll(""); setMsg(txt); };
+  // v651 (« pouvoir supprimer plus rapidement ») : un clic retire (sans confirmation), « Annuler » remet les lignes retirées ;
+  // cases à cocher pour retirer plusieurs personnes d'un coup
+  const [undo, setUndo] = useState(null), [selA, setSelA] = useState(() => new Set());
+  const retirer = async (L, txt) => { setBusy(true); await ensure(); for (const x of L) await api.del("annuaire", x.id); setBusy(false); setSureAll(""); setSelA(new Set()); setMsg(""); setUndo({ L, txt }); };
+  const annuler = async () => { const u = undo; setUndo(null); if (!u) return; for (const x of u.L) { const { id, ...o } = x; await api.put("annuaire", id, o); } setMsg(u.L.length + " remise" + (u.L.length > 1 ? "s" : "")); };
+  const flipSel = id => setSelA(o => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const equipes = [...new Set(annuaire.map(x => x.service).filter(Boolean))].length;
   const COLS = [["nom", "Nom"], ["poste", "Poste"], ["manager", "Manager"], ["service", "Service (BU)"], ["pole", "Pôle (responsable)"], ["email", "E-mail"]]; // v650 : nom du pôle, sur la ligne de son responsable
   return <div style={{ ...card(), display: "flex", flexDirection: "column", gap: 10 }}>
     <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}><b style={h2()}>Équipe BU ORC</b>
       <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{annuaire.length} personne{annuaire.length > 1 ? "s" : ""}{equipes ? " · " + equipes + " service" + (equipes > 1 ? "s" : "") : ""}</span></div>
     <p style={small()}>Liste de choix pour le service, le manager, le parrain ou la marraine et les rencontres de chaque fiche. Le service (pôle) de chacun se déduit de son manager. Modifiez une ligne, ajoutez une personne ou collez des lignes copiées depuis Excel pour la mettre à jour.{saved ? "" : " Liste de départ de la BU ORC : elle s'enregistre au premier changement."}</p>
-    {annuaire.length > 0 && <div style={{ overflowX: "auto", maxHeight: 420, overflowY: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980 }}>
-      <thead><tr>{COLS.map(([k, l]) => <th key={k} style={tableTh({ sticky: true })}>{l}</th>)}{canEdit && <th style={{ ...tableTh({ sticky: true }), width: 48 }}><span style={srOnly}>Retirer</span></th>}</tr></thead>
-      <tbody>{annuaire.map(x => <tr key={x.id}>{COLS.map(([k, l]) => <td key={k} style={tdS()}>{canEdit
+    {canEdit && (selA.size > 0 || undo) && <div role="status" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: undo ? T.surfaceAlt : T.red100, borderRadius: 8, padding: "6px 10px" }}>
+      {selA.size > 0 && <><b style={{ fontSize: FZF.sm, color: T.red600 }}>{selA.size} sélectionnée{selA.size > 1 ? "s" : ""}</b>
+        <button type="button" disabled={busy} onClick={() => retirer(annuaire.filter(x => selA.has(x.id)), selA.size + " personne" + (selA.size > 1 ? "s retirées" : " retirée"))} style={bt("danger")}>Retirer la sélection</button>
+        <button type="button" onClick={() => setSelA(new Set())} style={bt("ghost")}>Tout désélectionner</button></>}
+      {undo && !selA.size && <><span style={{ fontSize: FZF.sm, color: T.ink700 }}>{undo.txt}</span><button type="button" onClick={annuler} style={bt()}>Annuler</button></>}
+    </div>}
+    {annuaire.length > 0 && <div style={{ overflowX: "auto", maxHeight: 560, overflowY: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980 }}>
+      <thead><tr>{canEdit && <th style={{ ...tableTh({ sticky: true }), width: 36 }}><input type="checkbox" aria-label="Tout sélectionner" checked={selA.size > 0 && selA.size === annuaire.length} onChange={e => setSelA(e.target.checked ? new Set(annuaire.map(x => x.id)) : new Set())} style={{ width: 16, height: 16 }} /></th>}
+        {COLS.map(([k, l]) => <th key={k} style={tableTh({ sticky: true })}>{l}</th>)}{canEdit && <th style={{ ...tableTh({ sticky: true }), width: 48 }}><span style={srOnly}>Retirer</span></th>}</tr></thead>
+      <tbody>{annuaire.map(x => <tr key={x.id} style={{ background: selA.has(x.id) ? T.red100 : "transparent" }}>{canEdit && <td style={tdS()}><input type="checkbox" aria-label={"Sélectionner " + (x.nom || "")} checked={selA.has(x.id)} onChange={() => flipSel(x.id)} style={{ width: 16, height: 16 }} /></td>}{COLS.map(([k, l]) => <td key={k} style={tdS()}>{canEdit
           ? <input defaultValue={x[k] || ""} key={x[k] || ""} maxLength={120} aria-label={l + " : " + (x.nom || "")} placeholder={k === "email" ? emailSuppose(x.nom) : undefined} list={k === "manager" ? "onb-dl-noms" : k === "service" ? "onb-dl-services" : undefined} onBlur={e => put(x, k, e.target.value.trim())} style={inp()} /> : x[k] || "—"}</td>)}
-        {canEdit && <td style={{ ...tdS(), textAlign: "right", whiteSpace: "nowrap" }}>{sure === x.id
-          ? <><button type="button" onClick={async () => { setSure(null); await ensure(); await api.del("annuaire", x.id); }} style={{ ...bt("danger"), minHeight: 28, padding: "2px 8px" }}>Retirer</button>
-            <button type="button" onClick={() => setSure(null)} style={{ ...bt("ghost"), minHeight: 28, padding: "2px 8px" }}>Garder</button></>
-          : <button type="button" onClick={() => setSure(x.id)} aria-label={"Retirer : " + (x.nom || "")} title="Retirer" style={{ ...bt("ghost"), color: T.red600, padding: "2px 6px", minHeight: 28 }}><NavIcon name="close" size={14} /></button>}</td>}</tr>)}</tbody></table></div>}
+        {canEdit && <td style={{ ...tdS(), textAlign: "right", whiteSpace: "nowrap" }}><button type="button" disabled={busy} onClick={() => retirer([x], (x.nom || "Ligne") + " retiré")} aria-label={"Retirer : " + (x.nom || "")} title="Retirer (Annuler possible)" style={{ ...bt("ghost"), color: T.red600, padding: "2px 6px", minHeight: 28 }}><NavIcon name="close" size={14} /></button></td>}</tr>)}</tbody></table></div>}
     {canEdit && <><div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><button type="button" onClick={async () => { await ensure(); await api.put("annuaire", newId(), { nom: "Nouvelle personne", poste: "", bu: "BU ORC", manager: "", service: "BU ORC" }); }} style={bt()}>＋ Personne</button>
-        {doublons.length > 0 && (sureAll === "dbl" ? <><span style={{ fontSize: FZF.sm, color: T.red600 }}>Retirer {doublons.length} doublon{doublons.length > 1 ? "s" : ""} (la ligne la plus complète est gardée) ?</span>
-          <button type="button" disabled={busy} onClick={() => retirer(doublons, doublons.length + " doublon" + (doublons.length > 1 ? "s retirés" : " retiré"))} style={bt("danger")}>Retirer</button><button type="button" onClick={() => setSureAll("")} style={bt("ghost")}>Garder</button></>
-          : <button type="button" onClick={() => setSureAll("dbl")} style={{ ...bt(), color: T.amber600 }}>Supprimer les doublons · {doublons.length}</button>)}
+        {doublons.length > 0 && <button type="button" disabled={busy} title="La ligne la plus complète de chaque nom est gardée ; Annuler possible" onClick={() => retirer(doublons, doublons.length + " doublon" + (doublons.length > 1 ? "s retirés" : " retiré"))} style={{ ...bt(), color: T.amber600 }}>Supprimer les doublons · {doublons.length}</button>}
         {saved && annuaire.length > 0 && (sureAll === "all" ? <><span style={{ fontSize: FZF.sm, color: T.red600 }}>Vider toute l'équipe ({annuaire.length} personnes) ?</span>
           <button type="button" disabled={busy} onClick={() => retirer(annuaire, "Équipe vidée")} style={bt("danger")}>Vider</button><button type="button" onClick={() => setSureAll("")} style={bt("ghost")}>Garder</button></>
           : <button type="button" onClick={() => setSureAll("all")} style={{ ...bt("ghost"), color: T.red600 }}>Vider l'équipe</button>)}</div>
@@ -973,7 +980,7 @@ function Gestion({ doc, canEdit, api }) {
 function Reglages({ doc, canEdit, owner, api }) {
   const p = doc.params || {}, [j, setJ] = useState(String(p.alerteJ == null ? 7 : p.alerteJ)), [ej, setEj] = useState(String(p.etonnementJ == null ? 30 : p.etonnementJ));
   const setNum = (k, s) => { const v = Number(s); if (!isNaN(v) && v >= 0 && v !== p[k]) api.setParams({ ...p, [k]: v }); };
-  return <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 920 }}>
+  return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}> {/* v651 : toute la largeur (« rendre la page plus large ») */}
     <div style={{ ...card(), display: "flex", flexDirection: "column", gap: 12 }}>
       <label style={lab}>Un élément passe « Bientôt » ce nombre de jours avant son échéance
         <input type="number" min="0" value={j} readOnly={!canEdit} onChange={e => setJ(e.target.value)} onBlur={() => setNum("alerteJ", j)} style={{ ...inp(), maxWidth: 120 }} /></label>
@@ -995,56 +1002,56 @@ function Reglages({ doc, canEdit, owner, api }) {
 // v649 : nom de BU / service normalisé (« bu orc » → « BU ORC », « back office » → « BU Back Office »)
 const buNorm = v => { const t = String(v || "").trim(); if (!t) return ""; const n = norm(t).replace(/^bu\s+/, ""); return n === "orc" ? "BU ORC" : n === "back office" || n === "backoffice" ? "BU Back Office" : t; };
 const initialesDe = n => String(n || "").split(/[\s-]+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join("");
-// v650 (maquette v649 n° 1 « Arbre par pôles » choisie) : la direction en haut, une carte par pôle — responsable en tête, son équipe
-// en liste dessous (avec « sous X » quand le manager direct n'est pas le responsable), étiquette de BU et effectif en pied de carte ;
-// une tête par BU (BU ORC, Back office…), les plus grosses d'abord. Couleur d'un pôle = jeton du thème ; nom du pôle = colonne « Pôle »
-// de l'annuaire sur la ligne du responsable (sinon son poste). Données : annuaire seulement (aucun nom dans le code).
-const ORG_CSS = ".onb-org1{overflow-x:auto;padding:6px 4px 18px}.onb-org1-t{display:flex;flex-direction:column;align-items:center;min-width:max-content}"
-  + ".onb-org1-row{position:relative;display:flex;gap:24px;align-items:flex-start;justify-content:center;padding-top:26px}"
-  + ".onb-org1-row::before{content:'';position:absolute;top:0;left:116px;right:116px;border-top:2px solid var(--org-l)}"
-  + ".onb-org1-pole{position:relative}.onb-org1-pole::before{content:'';position:absolute;left:50%;top:-26px;height:26px;border-left:2px solid var(--org-l)}"
-  + ".onb-org1-row.one::before{display:none}.onb-org1-li:hover{background:var(--org-h)}";
-const orgCols = () => [[T.info500, T.info100], [T.ember500, T.ember100], [T.red500, T.red100], [T.accent, T.accentSoft], [T.emerald500, T.emerald100], [T.violet500, T.violet100], [T.amber500, T.amber100], [T.teal400, T.teal100]];
+// v650 (maquette v649 n° 1 « Arbre par pôles » choisie) ; v651 (« la réalité est moche, fais vraiment le même design ») : mêmes mesures,
+// couleurs et traits que la maquette — direction en carte blanche, trait vertical, barre horizontale, une carte de 232 px par pôle (liseré
+// de 4 px, initiales à la couleur du pôle : CAT_PALETTE du thème), nom du pôle en couleur, équipe en liste, pied BU + effectif.
+// Données : annuaire seulement (aucun nom dans le code) ; nom du pôle = colonne « Pôle » de l'annuaire sur la ligne du responsable.
+const ORG_CSS = ".onb-t1{overflow-x:auto;padding:10px 0 30px}.onb-t1-tree{display:flex;flex-direction:column;align-items:center;min-width:max-content}"
+  + ".onb-t1-v{width:2px;height:26px;background:var(--org-l)}"
+  + ".onb-t1-row{position:relative;display:flex;gap:34px;align-items:flex-start;justify-content:center}"
+  + ".onb-t1-row::before{content:'';position:absolute;top:0;left:116px;right:116px;height:2px;background:var(--org-l)}.onb-t1-row.one::before{display:none}"
+  + ".onb-t1-pole{position:relative;margin-top:26px;width:232px;border-radius:16px;overflow:hidden}"
+  + ".onb-t1-pole::before{content:'';position:absolute;left:50%;top:-26px;height:26px;width:2px;background:var(--org-l)}"
+  + ".onb-t1-pole{overflow:visible}.onb-t1-in{border-radius:16px;overflow:hidden}"
+  + ".onb-t1-li{display:flex;gap:9px;align-items:center;padding:5px 6px;border-radius:9px}.onb-t1-li:hover{background:var(--org-h)}";
+const inkOnLocal = c => { const h = String(c || "").replace("#", ""); if (h.length !== 6) return T.onFill; const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? T.ink900 : T.onFill; };
 function OrgAv({ nom, size, col }) {
-  return <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: size, height: size, borderRadius: 999, background: col, color: inkOnLocal(col), fontSize: Math.round(size * 0.38), fontWeight: 600, flexShrink: 0 }}>{initialesDe(nom)}</span>;
+  return <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: size, height: size, borderRadius: 999, background: col, color: inkOnLocal(col), fontSize: Math.round(size * 0.38), fontWeight: 600, flexShrink: 0, fontFamily: T.font }}>{initialesDe(nom)}</span>;
 }
-// texte lisible sur une couleur de pôle (pas d'import du site dans la page du kit)
-const inkOnLocal = c => { const h = String(c || "").replace("#", ""); if (h.length !== 6) return T.onFill; const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? T.ink900 : T.onFill; };
 function OrgTag({ bu }) { const bo = /back/i.test(String(bu || "")); return bu ? <span style={{ fontSize: 11, fontWeight: 600, borderRadius: 5, padding: "2px 7px", whiteSpace: "nowrap", background: bo ? T.amber100 : T.info100, color: bo ? T.amber600 : T.info600 }}>{bu}</span> : null; }
-const MBadge = () => <span title="Manager" style={{ display: "inline-grid", placeItems: "center", width: 16, height: 16, borderRadius: 4, background: T.amber500, color: T.ink900, fontSize: 10, fontWeight: 600, marginLeft: 4, verticalAlign: "1px" }}>M</span>;
-function OrgPole({ c, col, team, kids }) {
-  const [main, soft] = col;
-  return <div className="onb-org1-pole" style={{ width: 232, background: T.card, borderRadius: 16, boxShadow: "inset 0 4px 0 " + main + ", " + T.shadowCard }}>
-    <div style={{ padding: "14px 14px 6px", display: "flex", gap: 10, alignItems: "center" }}><OrgAv nom={c.nom} size={36} col={main} />
+const MBadge = () => <span title="Manager" style={{ display: "inline-grid", placeItems: "center", width: 16, height: 16, borderRadius: 4, background: CAT_PALETTE[7], color: T.ink900, fontSize: 10, fontWeight: 600, marginLeft: 4, verticalAlign: "1px" }}>M</span>;
+function OrgPole({ c, k, team, kids }) {
+  const col = CAT_PALETTE[k % CAT_PALETTE.length], soft = (isDarkMode() ? CAT_SOFT_DARK : CAT_SOFT)[k % CAT_SOFT.length];
+  return <div className="onb-t1-pole"><div className="onb-t1-in" style={{ background: T.card, boxShadow: T.shadowCard }}>
+    <div style={{ padding: "12px 14px 10px", display: "flex", gap: 10, alignItems: "center", borderTop: "4px solid " + col }}><OrgAv nom={c.nom} size={36} col={col} />
       <div style={{ minWidth: 0 }}><div style={{ fontSize: 13.5, fontWeight: 600, color: T.ink900 }}>{c.nom}{team.length > 0 && <MBadge />}</div><div style={{ fontSize: 11.5, color: T.ink500 }}>{c.poste}</div></div></div>
-    <div style={{ padding: "0 14px 6px", fontFamily: T.fontDisplay, fontSize: 12.5, fontWeight: 500, color: T.ink700, display: "flex", alignItems: "center", gap: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 3, background: main }} />{c.pole || c.poste || "Équipe"}</div>
-    {team.length > 0 && <ul style={{ listStyle: "none", margin: 0, padding: "4px 8px 8px", borderTop: "1px solid " + T.line, "--org-h": soft }}>
-      {team.map(x => <li key={x.id} className="onb-org1-li" style={{ display: "flex", gap: 9, alignItems: "center", padding: "5px 6px", borderRadius: 9 }}><OrgAv nom={x.nom} size={24} col={main} />
+    <div style={{ fontFamily: T.fontDisplay, fontSize: 12, fontWeight: 600, color: T.ink700, padding: "0 14px 6px", display: "flex", gap: 6, alignItems: "center" }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 3, background: col }} />{c.pole || c.poste || "Équipe"}</div>
+    {team.length > 0 && <ul style={{ listStyle: "none", margin: 0, padding: "4px 8px 10px", borderTop: "1px solid " + T.line, "--org-h": soft }}>
+      {team.map(x => <li key={x.id} className="onb-t1-li"><OrgAv nom={x.nom} size={24} col={col} />
         <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 500, color: T.ink900 }}>{x.nom}{kids(x).length > 0 && <MBadge />}</div>
-          <div style={{ fontSize: 11, color: T.ink500, lineHeight: 1.25 }}>{x.poste}{norm(x.manager) !== norm(c.nom) && x.manager ? " · sous " + String(x.manager).split(" ")[0] : ""}</div></div></li>)}
+          <div style={{ fontSize: 11, color: T.ink500, lineHeight: 1.25 }}>{x.poste}{x.manager && norm(x.manager) !== norm(c.nom) ? " · sous " + String(x.manager).split(" ")[0] : ""}</div></div></li>)}
     </ul>}
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 14px 10px", borderTop: "1px solid " + T.line }}><OrgTag bu={c.bu} /><span style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{team.length + 1} pers.</span></div>
-  </div>;
+  </div></div>;
 }
 function Organigramme({ annuaire }) {
   const A = annuaire || [], byNom = new Map(A.map(x => [norm(x.nom), x]));
   const kids = p => A.filter(x => norm(x.manager) === norm(p.nom) && norm(x.nom) !== norm(p.nom));
-  const all = (p, d = 0) => (d > 10 ? [] : kids(p).flatMap(c => [c, ...all(c, d + 1)]));
+  const all = (p, d = 0) => (d > 10 ? [] : kids(p).sort((x, y) => all(y, d + 1).length - all(x, d + 1).length || String(x.nom).localeCompare(String(y.nom), "fr")).flatMap(c => [c, ...all(c, d + 1)]));
   const roots = A.filter(x => !String(x.manager || "").trim() || !byNom.has(norm(x.manager))).sort((x, y) => all(y).length - all(x).length);
   if (!A.length) return <div style={{ ...card(), color: T.ink500, fontSize: FZF.sm }}>L'organigramme se construit à partir de l'annuaire : collez l'équipe dans Réglages › Annuaire (nom, poste, BU, manager).</div>;
-  const C = orgCols(); let ci = 0;
-  return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+  let k = 0;
+  return <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
     <style>{ORG_CSS}</style>
     <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{A.length} personne{A.length > 1 ? "s" : ""} · chacun sous son manager · nom d'un pôle : colonne « Pôle » de Réglages › Annuaire</span>
     {roots.map(r => { const poles = kids(r).sort((x, y) => all(y).length - all(x).length || String(x.nom).localeCompare(String(y.nom), "fr"));
-      return <div key={r.id} className="onb-org1" style={{ "--org-l": T.contour || T.line, background: T.panelDim, borderRadius: 16 }}><div className="onb-org1-t">
-        <div style={{ background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "14px 18px", display: "flex", gap: 12, alignItems: "center", minWidth: 260 }}>
+      return <div key={r.id} className="onb-t1" style={{ "--org-l": T.contour || T.line }}><div className="onb-t1-tree">
+        <div style={{ background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "14px 18px", display: "flex", gap: 12, alignItems: "center", minWidth: 250 }}>
           <OrgAv nom={r.nom} size={44} col={T.teal500} />
           <div><div style={{ fontSize: 15, fontWeight: 600, color: T.ink900 }}>{r.nom}{poles.length > 0 && <MBadge />}</div><div style={{ fontSize: 12.5, color: T.ink500 }}>{r.poste}</div>
             <div style={{ marginTop: 6, display: "flex", gap: 6, alignItems: "center" }}><OrgTag bu={r.bu} /><span style={{ fontSize: 12, color: T.ink500 }}>{all(r).length + 1} personnes</span></div></div></div>
-        {poles.length > 0 && <div className={"onb-org1-row" + (poles.length === 1 ? " one" : "")} style={{ marginTop: 20 }}>
-          <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: -20, height: 20, borderLeft: "2px solid var(--org-l)" }} />
-          {poles.map(c => <OrgPole key={c.id} c={c} col={C[ci++ % C.length]} team={all(c)} kids={kids} />)}</div>}
+        {poles.length > 0 && <><div className="onb-t1-v" />
+          <div className={"onb-t1-row" + (poles.length === 1 ? " one" : "")}>{poles.map(c => <OrgPole key={c.id} c={c} k={k++} team={all(c)} kids={kids} />)}</div></>}
       </div></div>; })}
   </div>;
 }

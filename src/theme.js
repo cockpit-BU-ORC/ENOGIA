@@ -162,6 +162,11 @@ export function mixHex(a, b, t) {
 
 export const FZ = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28, xxl: 36, hero: 44 }; // v351 (UI UX Pro Max) : une seule échelle 12 · 13 · 14 · 16 · 20 · 28 · 36 · 44
 // v132 : même échelle, un cran plus petite, pour les fiches synthèse (fiche Manager et volet de droite) : plus d'informations à l'écran, moins de défilement.
+// v651 : palette catégorielle du Cockpit (camemberts, pôles de l'organigramme) — mêmes teintes que CAT_COLORS (V192), avec leur fond pâle ;
+// dans le thème pour que les pages de kit (qui n'importent que le thème) puissent s'en servir
+export const CAT_PALETTE = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#B07AA1", "#9C755F", "#EDC948"];
+export const CAT_SOFT = ["#E3EBF4", "#FDEBDA", "#FADEDF", "#E4F1F0", "#E2EFDF", "#F1E6EF", "#EFE7E1", "#FBF4D6"];
+export const CAT_SOFT_DARK = ["#26334A", "#3D2E1F", "#3D2426", "#223634", "#233523", "#352A33", "#33291F", "#3A3520"];
 export const FZF = { xs: 12, sm: 13, md: 14, lg: 16, xl: 20, xxl: 36, hero: 44 }; // v351 : mêmes paliers que FZ (13 = tableaux) // v291 (lot H) : échelle 12 · 13 · 14 · 16 (avant 11 · 12,5 · 14,5 · 17)
 
 export const T = buildPalette(DEFAULT_THEME,false);

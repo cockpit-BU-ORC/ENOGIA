@@ -2003,4 +2003,7 @@ export const RELEASE_CATALOG = [
   { v: "650", t: "Onboarding RH : organigramme « Arbre par pôles »", items: [
     ["Onboarding RH", "Organigramme « Arbre par pôles » (maquette n° 1) ; colonne Pôle dans l’annuaire."],
   ] },
+  { v: "651", t: "Onboarding RH : organigramme fidèle à la maquette, suppression rapide", items: [
+    ["Onboarding RH", "Organigramme identique à la maquette 1 ; suppression rapide (un clic, Annuler, sélection) ; Réglages en pleine largeur."],
+  ] },
 ];
