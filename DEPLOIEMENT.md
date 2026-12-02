@@ -5724,3 +5724,15 @@ Demandé : « je veux pouvoir modifier les catégories et les réponses de la co
 - API : `saveFamilies`, `saveCfgLabels` (useAppData.js, document planning/machines, mêmes droits).
 - Tests : `src/passportConfigs.test.js`.
 - Fichiers : src/passportConfigs.js, src/components/PassportSettings.js, src/components/PassportConfigs.js, src/components/PassportBook.js, src/useAppData.js, src/demo/demoPages.js, src/passportConfigs.test.js.
+
+## V645 — Onboarding RH : retour du kit du responsable RH
+
+Demandé : « intègre le kit onboarding RH » (fichier OnboardingRh-kit.jsx renvoyé par le responsable RH).
+
+- Intégré par `npm run import:onboarding` (contrôle strict accepté, build et tests de la page passés) : page de 287 → 1 045 lignes (`src/components/OnboardingRh.js`).
+- Nouveautés de la page (travail du responsable RH) : arrivées à confirmer (brouillon / confirmée), parcours d’intégration en étapes (Côté RH et manager, Accueil et fondations, Immersion métier, Appropriation, Rapport d’étonnement), vue manager et vue de la ressource, rapport d’étonnement, matériel et formations, célébrations animées (immobiles si « réduire les animations »).
+- Nouvelles collections (même document `planning/onboarding`, mêmes droits) : `annuaire` (équipe : nom, poste, BU, manager, service, e-mail ; collée depuis Excel dans Réglages › Annuaire) et `mails` (mail de confirmation déposé avec le statut « a_envoyer »). **Aucun envoi n’est branché** : la page n’envoie rien ; il faudrait une fonction serveur (non faite).
+- **Dépôt public** (règle V238) : la page contenait en dur l’équipe BU ORC (34 personnes avec poste et manager), les responsables de pôle et les gestionnaires (« qui gère les arrivées »). Retirés du code : `EQUIPE_BU_ORC = []`, `POLES = []`, `GESTION_DEPART = []` ; une tâche « Point avec … » rendue anonyme. L’équipe se colle dans Réglages › Annuaire, les gestionnaires se règlent dans Réglages (propriétaire toujours gestionnaire). Liste à coller remise au propriétaire hors du dépôt.
+- Nettoyage : une constante inutilisée (`ST_TXT`) retirée (0 avertissement) ; galerie : attente « Ressources en onboarding » (demoPages.js).
+- Kit régénéré (`npm run kit:onboarding`) : nouvelle base à renvoyer au responsable RH.
+- Fichiers : src/components/OnboardingRh.js, src/demo/demoPages.js.

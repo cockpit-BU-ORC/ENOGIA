@@ -324,7 +324,7 @@ export const DEMO_PAGES = [
   { id: "livrables", label: "Manager · livrables produit", Render: () => <Manager tab0="livrables" />, expect: ["Demander un livrable", "Table d'échange Modbus", "Écart moyen", "2 reports"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },
   { id: "codir", label: "Rapport CODIR", Render: () => <CodirDialog data={DEMO_ROWS} initialData={DEMO_ROWS} comments={DEMO_COMMENTS} delays={[]} progress={DEMO_PROGRESS} onClose={() => notify("Dans le site : ferme le rapport", "info")} />, expect: [] },
-  { id: "onboarding", label: "Onboarding RH", Render: () => <OnboardingDemo />, expect: ["Onboarding RH", "Personne B (exemple)", "Parcours en cours"] },
+  { id: "onboarding", label: "Onboarding RH", Render: () => <OnboardingDemo />, expect: ["Onboarding RH", "Personne B (exemple)", "Ressources en onboarding"] },
   { id: "prodatelier", label: "Production ORC", Render: () => <ProdAtelierDemo />, expect: ["Production ORC", "Montage", "PJ901-1"] },
   { id: "carte", label: "Carte des PJ", Render: () => <div style={{ display: "grid", gap: 24, padding: 16 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="xl" /><div style={{ maxWidth: 560 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="m" /></div></div>, expect: ["Monde", "France"] },
   { id: "retours", label: "Retours (ampoule)", Render: () => <RetoursDemo />, expect: ["Retours sur les pages", "Trop de colonnes"] },

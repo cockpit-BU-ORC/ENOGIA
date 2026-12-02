@@ -69,6 +69,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - Configurations du Parc Machines : toutes les colonnes ; les machines se choisissent avant le calcul (en cours par défaut, expédiées par tranches de 100 PJ, `shipBucket`) ; des machines liées (`pass[PJ].links`, `linkPlan`) reçoivent ensemble chaque choix de configuration. S/N et états est une sous-page de Projets (`sn`). (V642)
 - un élément de la configuration machine présent dans la fiche de lancement de fab s’écrit dans la fiche (`fabPathOf`, `needWrites`) et la fiche fait foi ; seuls les autres vont dans la configuration voulue (`pass.cfg`) ; projet EPC ou armoire supplémentaire = infos électriques dans `L.elecSup` (`hasArmoireSup`). (V643)
 - les catégories, éléments et réponses de la configuration machine se règlent dans Réglages du passeport (`doc.machineFamilies`, `doc.cfgLabels`) ; jamais de liste de familles écrite à la main dans une vue : `familiesOf` / `machineColumns` ; les réponses s’écrivent là où elles vivent (`answersOf`). (V644)
+- un retour de kit ne garde aucune liste de personnes dans le code (dépôt public) : les noms vont dans les données protégées de la page (ex. Onboarding RH : Réglages › Annuaire, `params.gestion`). (V645)
 - configuration machine : le composant installé vaut le nécessaire tant que personne ne signale autre chose (`machineState`) ; un écart = « Pas le bon composant » (valeur réelle), résolu par « Modification faite ». (V631)
 - une caisse atelier se rattache à un PJ de l’ordo (prête à J-14 de l’arrivée du skid) ; les données d’Achats / Appro arrivent à la page du kit gelées par le site (`approsByPj`), jamais lues par la page elle-même. (V630)
 - la liste des points de la RAI se lit par `raiSections(gamme)` (composants doublés selon la gamme), jamais `RAI_SECTIONS` directement dans une vue. (V625)
@@ -162,12 +163,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V645** : **Onboarding RH** — retour du kit du responsable RH intégré (parcours par étapes, vues manager / ressource, `annuaire`, `mails` sans envoi branché) ; listes de collègues retirées du code (dépôt public).
 - **V644** : Passeport ORC — **catégories et réponses de la configuration machine réglables** (Réglages du passeport ; `doc.machineFamilies`, `doc.cfgLabels`, `familiesOf`, `answersOf`).
 - **V643** : Passeport ORC — la configuration **écrit dans la fiche de lancement de fab** (`fabPathOf`, `needWrites`, la fiche fait foi) ; **armoire supplémentaire** (EPC) : `L.elecSup`, `hasArmoireSup`.
 - **V642** : Passeport ORC — parc **en cours par défaut, expédiées par tranches de 100 PJ** (`shipBucket`, `dataSel`), toutes les colonnes ; **machines liées** (`pass[PJ].links`, `linkPlan`) ; S/N et états dans **Projets** (onglet `sn`).
 - **V641** : Passeport ORC — **Configurations du Parc Machines** : infos Turbines / SAV / Achats dans la configuration (`liveOfPj`, `turbinesByPj`), multi-ORC par n° avant le tiret, mitraillettes Oui / Non (`YES_NO`).
 - **V640** : Passeport ORC — Configurations **famille par famille** (`famSel`, export complet) ; **relevé des temps** (`perfProbe.js`, propriétaire) ; colonne figée sous le menu (`isolation`).
-- **V639** : Passeport ORC — Configurations : **lignes visibles seulement** et **recalcul machine par machine** (`rowCache`, `colSig`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

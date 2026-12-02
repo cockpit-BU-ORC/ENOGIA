@@ -1983,4 +1983,7 @@ export const RELEASE_CATALOG = [
   { v: "644", t: "Passeport ORC : catégories et réponses de la configuration machine réglables", items: [
     ["Passeport ORC", "Catégories, éléments et réponses de la configuration machine réglables dans les Réglages du passeport."],
   ] },
+  { v: "645", t: "Onboarding RH : nouvelle page du responsable RH intégrée", items: [
+    ["Onboarding RH", "Retour du kit du responsable RH intégré (parcours par étapes, vues manager / ressource, annuaire, rapport d’étonnement)."],
+  ] },
 ];
