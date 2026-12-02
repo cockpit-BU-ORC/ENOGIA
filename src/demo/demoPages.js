@@ -14,6 +14,7 @@ import { TableView } from "../components/TableView";
 import { GanttView } from "../components/GanttView";
 import { GanttYear } from "../components/GanttYear";
 import { CalendarView } from "../components/CalendarView";
+import { GanttOps } from "../components/GanttOps";
 import { CommentsView } from "../components/CommentsView";
 import { InboxPage } from "../components/InboxPage";
 import { TestsTab, TestDialog } from "../components/TestsTab";
@@ -83,11 +84,15 @@ function Liste() {
 function GanttAnnee() { // v602
   return <GanttYear data={DEMO_ROWS} df="date" onDetail={no} {...common} />;
 }
+function GanttProd() { // v657 : Gantt de production (jours → trimestre)
+  const f = useListFilters(), o = filterOptions(DEMO_ROWS);
+  return <GanttOps data={filterRows(DEMO_ROWS, f, {})} onSelectPj={no} onMode={no} closurePeriods={[]} selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} />;
+}
 function Gantt() {
   const f = useListFilters(), o = filterOptions(DEMO_ROWS);
   return <GanttView data={filterRows(DEMO_ROWS, f, {})} progress={DEMO_PROGRESS} df="date" selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} closurePeriods={[]} productionExclusions={{}} {...common} />;
 }
-function Calendrier({ mode0 = "grid" }) {
+function Calendrier({ mode0 = "prod" }) {
   const f = useListFilters(), o = filterOptions(DEMO_ROWS), [mode, setMode] = useState(mode0), [anchor, setAnchor] = useState(new Date()), [dayAnchor, setDayAnchor] = useState(new Date()), [zoom, setZoom] = useState(1);
   return <CalendarView canEditDays setClosurePeriods={no} setProductionExclusionDays={no} data={filterRows(DEMO_ROWS, f, {})} onSelectPj={no} mode={mode} setMode={setMode} anchor={anchor} setAnchor={setAnchor}
     dayAnchor={dayAnchor} setDayAnchor={setDayAnchor} closurePeriods={[]} productionExclusions={{}} zoomLevel={zoom} setZoomLevel={setZoom} selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} />;
@@ -310,9 +315,9 @@ export const DEMO_PAGES = [
   { id: "inbox", label: "Notifications", Render: ATraiter, expect: ["À valider", "PJ901"] },
   { id: "table", label: "Liste", Render: Liste, expect: ["PJ901", "Papeterie du Nord"] },
   { id: "gantt-annee", label: "Gantt · l'année", Render: GanttAnnee, expect: ["PJ901", "Exporter en PDF", "Début des tests"] },
+  { id: "gantt-prod", label: "Gantt · production", Render: GanttProd, expect: ["PJ901", "Trimestre"] }, // v657
   { id: "gantt", label: "Gantt", Render: Gantt, expect: ["PJ901"] },
   { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: [] },
-  { id: "calfrise", label: "Calendrier · frise", Render: () => <Calendrier mode0="frise" />, expect: [] }, // v655
   { id: "calweek", label: "Calendrier · semaine", Render: () => <Calendrier mode0="week" />, expect: [] }, // v655 : l’ancienne vue par défaut
   { id: "comments", label: "Commentaires", Render: Commentaires, expect: ["Papeterie du Nord", "Répondre"] },
   { id: "tests", label: "Tests", Render: Tests, expect: [] },

@@ -5863,3 +5863,15 @@ Demandé : « enlève l’agenda et la vue par mois déjà (propose-moi d’autr
 - `src/components/CalendarMonth.js` supprimé (vues Mois V310 et Agenda V545) ; galerie : pages `calmonth` et `calagenda` retirées.
 - Maquettes d’un calendrier calqué sur le planificateur (tâches nommées, phases, bancs, testeurs, tâches en parallèle) : `maquettes-design/v658-calendrier-planificateur.html`, en attente du choix de Gabriel.
 - Fichiers : src/components/CalendarView.js, src/components/CalendarMachines.js, src/demo/demoPages.js, src/components/CalendarMonth.js (supprimé).
+
+## V657 — Calendrier de production et Gantt de production
+
+Demandé : « B + Gantt » (maquette `maquettes-design/v661-calendrier-production.html` : vue B « Calendrier en blocs », vue G « Gantt jours · semaines · mois · trimestre »).
+
+- Nouveau `src/prodOps.js` : `machineTasks` et `machineMilestones` (déplacés de CalendarMachines), `opOf(nom, phase, état)` (code, libellé, couleur d’une tâche : REC, MM, TY, CA, ME, RE, PH, TE, TM, PK, PR ; une tâche « Production » prend l’état Montage méca / Montage élec ; une tâche inconnue prend ses initiales et la couleur de sa phase), `machineOps(row)` (opérations à la suite, `lane` > 0 = en parallèle), `opToday`. Couleurs : `OP_COLORS` dans `theme.js`.
+- `CalendarMachines.js` réécrit : Calendrier de production (une ligne par PJ triée par arrivée, une colonne par jour ouvré sur 4, 8 ou 12 semaines — clé `enogia_cal_weeks2` —, blocs nommés ou codés, opération en parallèle dessous, jalons ▲ C N ◆, atelier fermé et jours sans production hachurés, légende des opérations présentes). Exporte `Jalon`, `OpLegend`, `jalColor`. La Grille et la Frise de la V655 sont remplacées.
+- `CalendarView` : vues Production (par défaut, ex-Grille / Frise), Jour, Semaine.
+- Nouveau `src/components/GanttOps.js` : Gantt de production (échelle Jours / Semaines / Mois / Trimestre, clé `enogia_gantt_zoom` ; de 3 mois avant à 12 mois après aujourd’hui, élargi aux dates des PJ ; n° de PJ au bout de la barre en mois et trimestre ; clic = fiche du PJ). Page Gantt : mode `ops` par défaut (nouvelle clé `enogia_gantt_mode2`), boutons « Gantt de l’année » et « Gantt détaillé (retards) » ; ces deux vues ont un bouton « Gantt de production ».
+- Galerie : `calendar` = Calendrier de production, nouvelle page `gantt-prod`, page `calfrise` retirée.
+- Les codes et couleurs viennent du nom des tâches ; un réglage dans le planificateur reste à faire.
+- Fichiers : src/prodOps.js, src/components/CalendarMachines.js, src/components/GanttOps.js, src/components/CalendarView.js, src/components/GanttView.js, src/components/GanttYear.js, src/App.js, src/theme.js, src/demo/demoPages.js.

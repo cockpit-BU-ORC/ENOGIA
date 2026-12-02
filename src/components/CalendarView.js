@@ -150,8 +150,9 @@ function RowTrack({r,xOf,rowH,showIni,offDates,closedOf,totalW,viewL=0,viewR,sti
 }
 export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusionDays,data,onSelectPj,mode:modeAsked,setMode,anchor,setAnchor,dayAnchor,setDayAnchor,closurePeriods,productionExclusions,zoomLevel:zoomRaw,setZoomLevel,selEtats,setSelEtats,allPJs,selPJs,setSelPJs}){
   // v656 (demandé : « enlève l'agenda et la vue par mois ») : Grille, Frise, Jour, Semaine ; au téléphone, la Grille (ex-mois en liste, v436)
-  const phoneCal=useIsPhone(),mode=phoneCal?"grid":["grid","frise","day","week"].includes(modeAsked)?modeAsked:"grid";
-  const machView=mode==="grid"||mode==="frise"; // v655 : Grille et Frise par machine (CalendarMachines), leur propre barre de dates
+  // v657 : Calendrier de production (CalendarMachines, maquette v661 B) en tête ; ex-Grille / Frise (V655) → Production
+  const phoneCal=useIsPhone(),mode=phoneCal?"prod":["day","week"].includes(modeAsked)?modeAsked:"prod";
+  const machView=mode==="prod"; // v657 : le Calendrier de production a sa propre barre de dates
   const {marks}=useMarks();
   // v213 : un clic sur un jour (vue Jour, admins) ouvre ses options de production
   const [dayMenu,setDayMenu]=useState(null);
@@ -349,7 +350,7 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
   return(<div className="enogia-view-in" style={{background:T.surface,borderRadius:20,overflow:"hidden",boxShadow:T.shadowCard,fontFamily:T.font}}>{/* v501 : carte douce de l'accueil */}
     <div className="e-tb" style={{display:"flex",alignItems:"center",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,background:T.surface,flexWrap:"wrap"}}>
       {/* v456 (briques, lot 2) : choix de vue en piste commune */}
-      {!phoneCal&&<Segmented label="Vue du calendrier" size="md" value={mode} onChange={setMode} options={[["grid","Grille"],["frise","Frise"],["day","Jour"],["week","Semaine"]]}/>}
+      {!phoneCal&&<Segmented label="Vue du calendrier" size="md" value={mode} onChange={setMode} options={[["prod","Production"],["day","Jour"],["week","Semaine"]]}/>}
       {!machView&&<><span style={{fontFamily:T.fontDisplay,fontWeight:300,fontSize:20,letterSpacing:"-.02em",color:T.ink900,minWidth:220,textAlign:"center",fontVariantNumeric:"tabular-nums"}}>
         {mode==="week"
           ?"Sem. "+weekNum(weeks[0])+" → "+weekNum(weeks[Math.min(effCount,weeks.length)-1])+", "+weeks[0].getFullYear()
@@ -376,7 +377,7 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
       </div>
     </div>
 
-    {machView?<CalendarMachines kind={mode} data={data} onSelectPj={onSelectPj} closurePeriods={closurePeriods} productionExclusions={productionExclusions}/>:<div ref={scrollSet} onScroll={onGridScroll}
+    {machView?<CalendarMachines data={data} onSelectPj={onSelectPj} closurePeriods={closurePeriods} productionExclusions={productionExclusions}/>:<div ref={scrollSet} onScroll={onGridScroll}
       style={{overflowX:"auto",overflowY:"auto",maxHeight:fitH||"calc(100dvh - 260px)"}}>
       <div style={{display:"grid",width:"max-content",minWidth:"100%",gridTemplateRows:MONTH_H+"px "+(mode==="day"?WEEK_BAND_H+"px ":"")+"auto"+(pjs.length?" repeat("+pjs.length+","+ROW_PX+"px)":""),gridTemplateColumns:LEFT_W+"px "+(mode==="week"
         ?"repeat("+cols.length+","+colPx+"px)"

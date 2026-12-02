@@ -92,7 +92,7 @@ function printYear(year) {
   setTimeout(() => { if (document.body.classList.contains("e-print-gy")) done(); }, 1500);
 }
 
-export function GanttYear({ data, df, onDetail, ...rest }) {
+export function GanttYear({ data, df, onDetail, onOps, ...rest }) {
   const now = day0(today);
   const years = useMemo(() => { const s = new Set([now.getFullYear()]); (data || []).forEach(r => [r.arrivee, r.depart].forEach(v => { const d = D(v); if (d) s.add(d.getFullYear()); })); return [...s].sort(); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const [year, setYear] = useState(now.getFullYear());
@@ -110,6 +110,7 @@ export function GanttYear({ data, df, onDetail, ...rest }) {
       <Segmented label="Noms des clients" value={anon ? "anon" : "noms"} onChange={v => setAnonP(v === "anon")} options={[["noms", "Noms des clients"], ["anon", "Pays seulement"]]} />
       <span style={{ flex: 1 }} />
       <Btn size="sm" onClick={() => printYear(year)}><NavIcon name="printer" size={14} />Exporter en PDF</Btn>
+      {onOps && <Btn size="sm" onClick={onOps}>Gantt de production</Btn>}{/* v657 */}
       {onDetail && <Btn size="sm" onClick={onDetail}>Vue détaillée</Btn>}
     </div>
     <div style={{ fontSize: FZ.xs, color: T.ink500, fontWeight: 500 }}>ENOGIA · BU ORC · planning des machines</div>

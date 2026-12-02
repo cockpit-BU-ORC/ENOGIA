@@ -87,6 +87,7 @@ const OnboardingRh = lazyPage(() => import("./components/OnboardingRh").then(m =
 const OnboardingAccess = lazyPage(() => import("./components/OnboardingAccess"));
 const CashInTab = lazyPage(() => import("./components/CashInTab").then(m => ({ default: m.CashInTab })));
 const GanttView = lazyPage(() => import("./components/GanttView").then(m => ({ default: m.GanttView })));
+const GanttOps = lazyPage(() => import("./components/GanttOps").then(m => ({ default: m.GanttOps }))); // v657 : Gantt de production (jours → trimestre)
 const GanttYear = lazyPage(() => import("./components/GanttYear").then(m => ({ default: m.GanttYear }))); // v602 : Gantt de présentation (l'année)
 const PlannerView = lazyPage(() => import("./planner/Planner").then(m => ({ default: m.PlannerView })));
 const CommentsView = lazyPage(() => import("./components/CommentsView").then(m => ({ default: m.CommentsView })));
@@ -96,7 +97,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-02-v656-calendrier-sans-agenda-mois";
+const APP_BUILD_VERSION = "2026-12-02-v657-calendrier-production-gantt";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -255,10 +256,10 @@ export default function App(){
   // Format du calendrier (mode semaine/jour, position, zoom) persisté en localStorage :
   // reste identique quand on quitte/revient sur l'onglet Calendrier, et même après rechargement de la page.
   // v602 : Gantt — vue de l'année (présentation) par défaut, vue détaillée à la demande
-  const [ganttMode,setGanttMode]=useState(()=>{try{return localStorage.getItem("enogia_gantt_mode")||"annee";}catch(e){return "annee";}});
-  const setGanttModeP=m=>{setGanttMode(m);try{localStorage.setItem("enogia_gantt_mode",m);}catch(e){}};
+  const [ganttMode,setGanttMode]=useState(()=>{try{return localStorage.getItem("enogia_gantt_mode2")||"ops";}catch(e){return "ops";}}); // v657 : Gantt de production par défaut (nouvelle clé)
+  const setGanttModeP=m=>{setGanttMode(m);try{localStorage.setItem("enogia_gantt_mode2",m);}catch(e){}};
   const [calMode,setCalMode]=useState(()=>{
-    try{return localStorage.getItem("enogia_calMode2")||"grid";}catch(e){return"grid";} // v655 : Grille par machine par défaut (nouvelle clé : l'ancienne gardait « Semaine »)
+    try{return localStorage.getItem("enogia_calMode2")||"prod";}catch(e){return"prod";} // v655 : Grille par machine par défaut (nouvelle clé : l'ancienne gardait « Semaine »)
   });
   const [calAnchor,setCalAnchor]=useState(()=>{
     try{const s=localStorage.getItem("enogia_calAnchor");if(s&&!isNaN(new Date(s)))return new Date(s);}catch(e){}
@@ -1302,10 +1303,12 @@ export default function App(){
             {/* selEtats/selPJs (même état que la liste) pour afficher un filtre État + PJ directement
                 dans la barre d'outils du Gantt (demandé explicitement) — partage le même état que la
                 liste, donc filtrer ici filtre aussi la liste et inversement. */}
-            {view==="gantt"&&ganttMode==="annee"&&<GanttYear onDetail={()=>setGanttModeP("detail")} data={filtered} df={df} comments={comments} addComment={addComment} deleteComment={deleteComment}
+            {view==="gantt"&&ganttMode==="ops"&&<GanttOps onMode={setGanttModeP} data={filtered} onSelectPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} closurePeriods={closurePeriods}
+              selEtats={selEtats} setSelEtats={setSelEtats} allPJs={allPJs} selPJs={selPJs} setSelPJs={setSelPJs}/>}
+            {view==="gantt"&&ganttMode==="annee"&&<GanttYear onOps={()=>setGanttModeP("ops")} onDetail={()=>setGanttModeP("detail")} data={filtered} df={df} comments={comments} addComment={addComment} deleteComment={deleteComment}
               pinOk={pinOk} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation}
               addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName} savePjMetaOverride={savePjMetaOverride} canEditMeta={canEditMeta}/>}
-            {view==="gantt"&&ganttMode!=="annee"&&<GanttView onYear={()=>setGanttModeP("annee")} data={filtered} progress={progressEff} df={df}
+            {view==="gantt"&&ganttMode==="detail"&&<GanttView onOps={()=>setGanttModeP("ops")} onYear={()=>setGanttModeP("annee")} data={filtered} progress={progressEff} df={df}
               selEtats={selEtats} setSelEtats={setSelEtats} allPJs={allPJs} selPJs={selPJs} setSelPJs={setSelPJs}
               comments={comments} addComment={addComment} deleteComment={deleteComment}
               pinOk={pinOk} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation}

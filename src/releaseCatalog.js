@@ -2021,4 +2021,8 @@ export const RELEASE_CATALOG = [
   { v: "656", t: "Calendrier : Agenda et Mois retirés", items: [
     ["Calendrier", "Vues Agenda et Mois retirées ; la Grille remplace le mois au téléphone."],
   ] },
+  { v: "657", t: "Calendrier de production et Gantt de production", items: [
+    ["Calendrier", "Calendrier de production en blocs (opérations du planificateur à la suite, codes et couleurs)."],
+    ["Gantt", "Gantt de production en jours, semaines, mois ou trimestre."],
+  ] },
 ];

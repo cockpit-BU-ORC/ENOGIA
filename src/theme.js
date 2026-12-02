@@ -164,6 +164,8 @@ export const FZ = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28, xxl: 36, hero: 44 };
 // v132 : même échelle, un cran plus petite, pour les fiches synthèse (fiche Manager et volet de droite) : plus d'informations à l'écran, moins de défilement.
 // v651 : palette catégorielle du Cockpit (camemberts, pôles de l'organigramme) — mêmes teintes que CAT_COLORS (V192), avec leur fond pâle ;
 // dans le thème pour que les pages de kit (qui n'importent que le thème) puissent s'en servir
+// v657 : couleurs des opérations d’atelier (Calendrier de production et Gantt, prodOps.js) — mêmes teintes que les états (V192) quand l’opération en est un
+export const OP_COLORS = { REC: "#E76F51", MM: "#1D3557", TY: "#457B9D", CA: "#A8D5E2", ME: "#48CAE4", RE: "#8D99AE", PH: "#6D597A", PR: "#0D3B66", TE: "#FFB703", TM: "#F4A261", PK: "#2A9D8F", XP: "#5B6880", XT: "#C9A227", XK: "#4A7D29" };
 export const CAT_PALETTE = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#B07AA1", "#9C755F", "#EDC948"];
 export const CAT_SOFT = ["#E3EBF4", "#FDEBDA", "#FADEDF", "#E4F1F0", "#E2EFDF", "#F1E6EF", "#EFE7E1", "#FBF4D6"];
 export const CAT_SOFT_DARK = ["#26334A", "#3D2E1F", "#3D2426", "#223634", "#233523", "#352A33", "#33291F", "#3A3520"];
