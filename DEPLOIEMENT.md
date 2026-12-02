@@ -5833,3 +5833,13 @@ Choix du propriétaire : « toutes les 10 » de la maquette `maquettes-design/v6
 - **9 Tampon « VALIDÉ » / « LANCÉE »** : fiche de lancement de fab lancée, PV de tests signé (`stampOn`, déjà branché).
 - **10 Message de félicitations** : publication du planificateur, point de la semaine enregistré (`celebrate`).
 - Fichiers : src/validateFx.js, src/styles.css, src/index.js, src/App.js, src/components/ChangesNotice.js, src/components/TableView.js, src/components/PassportConfigs.js, src/components/PassportBook.js, src/components/TestFiche.js, src/components/TestsTab.js, src/planner/Planner.js, src/components/WeeklyPoint.js.
+
+## V654 — Production turbines : retour de Jérémie fusionné
+
+Demandé : « voici le kit de Jérém, fais attention il ne faut pas supprimer ce que j’ai mis en place ».
+
+- Le kit reçu partait de la page de la V318 ; le site l’avait modifiée depuis (V432, V458 briques, V502 cartes douces, V510 à V513 audit, V594 filtres de colonne, V595 tri au clic). **Fusion à trois voies** (base = page V318 retrouvée par l’empreinte du kit, la nôtre, la sienne) : 6 conflits, réglés en gardant la version de Jérémie quand elle contient la nôtre (annulation étendue à l’équipe et à l’exemple fictif, import par collection, paramètres conservés, décisions sur les arbres, non-conformités) et la forme de carte douce du site (V502) avec ses nouvelles constantes. Vérifié : aucune ligne ajoutée par le site depuis la V318 n’est perdue (les 14 lignes remplacées venaient de son retour V432).
+- Passé par `npm run import:jeremie` (contrôles stricts). Nouvelles collections du document `planning/prodTurbines` (équipe, réservations) : même document, mêmes droits.
+- Correction : une variable locale `tableTh` (objet) de son onglet Équipe masquait l’en-tête commun et aurait fait planter un tableau à l’ouverture → `thE = tableTh({ bg })`.
+- Galerie : tous les onglets s’ouvrent sans erreur. Kit régénéré (`npm run kit:jeremie`) : nouvelle base à lui renvoyer.
+- Fichiers : src/components/ProdTurbines.js.

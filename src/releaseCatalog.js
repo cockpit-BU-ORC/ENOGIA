@@ -2012,4 +2012,7 @@ export const RELEASE_CATALOG = [
   { v: "653", t: "Animations : les 10 de la page Onboarding RH dans tout le Cockpit", items: [
     ["Cockpit", "10 animations de réussite (maquette v653) ; rien ne bouge si « réduire les animations »."],
   ] },
+  { v: "654", t: "Production turbines : retour de Jérémie fusionné", items: [
+    ["Production turbines", "Retour du kit de Jérémie fusionné avec les changements du site (aucun perdu)."],
+  ] },
 ];
