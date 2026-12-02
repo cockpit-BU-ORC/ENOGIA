@@ -30,7 +30,7 @@ export const STEP_KEYS = STEPS.map(s => s[0]);
 export const STEP_LABEL = Object.fromEntries(STEPS.map(s => [s[0], s[1]]));
 export const STEP_IS_MS = Object.fromEntries(STEPS.map(s => [s[0], s[2]]));
 export const LINK_TYPES = ["FS", "SS", "FF", "SF"];
-// Tâches libres (ajoutées à la main, clés « x1 », « x2 »…) : elles ne sont pas publiées, mais ordonnancées et reliables comme les autres
+// Tâches libres (ajoutées à la main, clés « x1 », « x2 »…) : ordonnancées et reliables comme les autres ; v647 : publiées avec le PJ (row.steps)
 export const isCustomKey = k => /^x\d+$/.test(k);
 export const stepKeysOf = p => {
   const st = (p && p.steps) || {}; const all = [...STEP_KEYS.filter(k => st[k]), ...Object.keys(st).filter(k => isCustomKey(k) && st[k]).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))];
@@ -307,12 +307,23 @@ export function planToRows(plan, sched, currentRows, guessGamme, cal) {
     });
     base.banc = benchOf(p); // v338 (D10) : banc d'essai publié (1 ou 2), lu par le planning des bancs de la page Tests
     base.debutProd = d.debutProd || null; // v312 : début de production publié (affiché dans la Liste, le Gantt, le Calendrier ; pas annoncé comme un changement)
+    // v647 (signalé : « quand j'ai mis à jour le planificateur, ça ne se met pas à jour dans le Calendrier, le Gantt et la Liste » — les tâches
+    // ajoutées, ex. Pré Heater, Démontage, Test Mitraillette, Machine conforme CE, Tests FAT, n'étaient pas publiées) : toutes les tâches du PJ
+    // partent avec lui, dans l'ordre du plan — { k, l (nom), ph (phase : production / tests / finProd), ms (jalon), from, to (inclus) }
+    base.steps = publishedSteps(p, sched);
     if (p.hAt != null && !p.hEst) base.heuresAtelier = p.hAt; // v206 : des heures estimées (hEst) servent à la charge, pas au planning publié
     if (p.hAu != null) base.heuresAutom = p.hAu;
     if (idx[p.pj] != null) rows[idx[p.pj]] = base; else rows.push(base);
   });
   return rows;
 }
+// v647 : tâches publiées d'un PJ (Gantt et Calendrier les dessinent quand elles sont là)
+export function publishedSteps(p, sched) {
+  return stepKeysOf(p).map(k => { const n = sched.nodes[nodeKey(p.pj, k)]; if (!n || n.s === null || !n.start) return null;
+    const ms = STEP_IS_MS[k] === true || (isCustomKey(k) && Number((p.steps[k] || {}).dur) === 0);
+    return { k, l: stepLabel(p, k), ph: phaseOf(p, k) || (k === "arrivee" || k === "depart" ? k : "production"), ms, from: n.start, to: ms ? n.start : n.finish || n.start }; }).filter(Boolean);
+}
+const stepsSig = L => (Array.isArray(L) ? L : []).map(x => x.k + ":" + x.l + ":" + x.from + ">" + x.to).join("|");
 // Différences entre les lignes actuelles et celles qui seraient publiées : [{pj, field, from, to}]
 export function diffRows(oldRows, newRows) {
   const o = {}; (oldRows || []).forEach(r => { o[r.pj] = r; });
@@ -324,6 +335,9 @@ export function diffRows(oldRows, newRows) {
     ROW_FIELDS.forEach(f => { if ((a[f] || null) !== (r[f] || null)) out.push({ pj: r.pj, field: f, from: a[f] || null, to: r[f] || null }); });
     if ((a.heuresAtelier || 0) !== (r.heuresAtelier || 0)) out.push({ pj: r.pj, field: "heuresAtelier", from: a.heuresAtelier || 0, to: r.heuresAtelier || 0 });
     if ((a.heuresAutom || 0) !== (r.heuresAutom || 0)) out.push({ pj: r.pj, field: "heuresAutom", from: a.heuresAutom || 0, to: r.heuresAutom || 0 });
+    // v647 : une tâche déplacée, ajoutée ou renommée est un changement à publier (même si les cinq dates ne bougent pas)
+    //        (une ligne publiée avant la v647 n’a pas de tâches : ce n’est un changement que si le PJ a des tâches ajoutées)
+    if (Array.isArray(r.steps) && (Array.isArray(a.steps) || r.steps.some(x => isCustomKey(x.k))) && stepsSig(a.steps) !== stepsSig(r.steps)) out.push({ pj: r.pj, field: "steps", from: (a.steps || []).length, to: r.steps.length });
   });
   return out;
 }

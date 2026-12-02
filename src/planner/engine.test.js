@@ -122,3 +122,20 @@ test("v420 : buffer par gamme — dessiné seulement, ou pris en compte (la tâc
   expect(on).toMatchObject({ buf: 3, bufIn: true, dur: ref.dur + 3 });
   expect(on.f).toBe(ref.f + 3);
 });
+
+test("v647 : les tâches ajoutées au planificateur sont publiées avec le PJ et comptent comme un changement", () => {
+  const { addPhaseTask, publishedSteps } = require("./engine");
+  const cal = makeCalendar({});
+  const rows = [{ pj: "PJ472", gamme: "100LTV3", etat: "MONTAGE", arrivee: "2026-10-30", debutProd: "2026-10-30", tests: "2026-12-15", testsFin: "2026-12-16", finProd: "2027-01-11", depart: "2027-01-11" }];
+  const plan0 = initPlanFromRows(rows, cal);
+  const base = planToRows(plan0, schedule(plan0, cal), rows, null, cal);
+  expect(diffRows(rows, base)).toEqual([]); // plan repris tel quel : rien à publier
+  const { plan } = addPhaseTask(plan0, "PJ472", { name: "Pré Heater", phase: "production", dur: 2, after: "production" });
+  const out = planToRows(plan, schedule(plan, cal), rows, null, cal);
+  const st = out[0].steps;
+  expect(st.map(x => x.l)).toContain("Pré Heater");
+  expect(st.find(x => x.l === "Pré Heater")).toMatchObject({ ph: "production", ms: false });
+  expect(st.find(x => x.k === "arrivee").ms).toBe(true);
+  expect(diffRows(rows, out).some(c => c.field === "steps")).toBe(true);
+  expect(publishedSteps(plan.pjs[0], schedule(plan, cal)).length).toBe(st.length);
+});

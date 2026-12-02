@@ -1990,4 +1990,7 @@ export const RELEASE_CATALOG = [
     ["Tests", "Jours précis par testeur (séquencer un test), une invitation Google par suite de jours, « Choisir mes jours » pour le testeur."],
     ["Onboarding RH", "Organigramme de la BU construit depuis l’annuaire."],
   ] },
+  { v: "647", t: "Planificateur : toutes les tâches sont publiées (Gantt et Calendrier)", items: [
+    ["Planificateur", "Tâches ajoutées publiées et dessinées dans le Gantt et le Calendrier ; une tâche déplacée est un changement à publier."],
+  ] },
 ];

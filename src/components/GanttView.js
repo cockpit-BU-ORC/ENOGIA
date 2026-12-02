@@ -275,7 +275,7 @@ export function GanttView({onYear,data,progress,df,selEtats,setSelEtats,allPJs,s
           </div>);}
           const r=it.r;
           // v389 : la barre commence au début de la production (l'arrivée = un losange) et finit au départ, ou à la fin des tests / du packaging s'ils le dépassent
-          const wEnd=[r.depart,r.testsFin,r.finProd].filter(Boolean).sort().pop();
+          const wEnd=[r.depart,r.testsFin,r.finProd,...(Array.isArray(r.steps)?r.steps.filter(x=>!x.ms).map(x=>x.to):[])].filter(Boolean).sort().pop(); // v647 : tâches publiées
           const mb=bpct(r.debutProd&&r.arrivee&&r.debutProd>r.arrivee?r.debutProd:r.arrivee,wEnd);
           const isSel=sel===r.pj;
           return(<div key={ri} onClick={()=>setSel(isSel?null:r.pj)} onMouseMove={e=>setTip({r,x:e.clientX,y:e.clientY})} onMouseLeave={()=>setTip(null)} style={{height:rowH,boxSizing:"border-box",position:"relative",borderBottom:"1px solid "+T.surfaceAlt,background:isSel?T.surfaceAlt:"transparent",cursor:"pointer"}}>
@@ -292,8 +292,12 @@ export function GanttView({onYear,data,progress,df,selEtats,setSelEtats,allPJs,s
               // v389 : plus de barre de réception (losange d'arrivée) ; Tests = jusqu'à la fin des tests (testsFin), puis packaging jusqu'au départ
               const tE=dOf(r.testsFin)||fin,end=dOf(wEnd),early=!!(dep&&end&&dep<end);
               const packEnd=fin&&tE&&fin>tE?fin:end,waitCol="repeating-linear-gradient(135deg,"+T.ink300+" 0 2px,transparent 2px 6px)";
-              const cuts=[[p0,tst||tE||dep,S.production.solid,"Production"],[tst,tE||dep,S.tests.solid,"Tests"],[tE||tst,packEnd,S.finProd.solid,"Packaging"],[packEnd,end,waitCol,"Attente du départ"]].filter(([x,y])=>x&&y&&y>x);
-              const total=Math.max(1,end-p0);
+              // v647 : avec les tâches publiées du planificateur, la barre suit le plan tâche par tâche (trous = rien de prévu)
+              const stp=Array.isArray(r.steps)?r.steps.filter(x=>!x.ms&&x.from&&x.to).sort((x,y)=>x.from.localeCompare(y.from)):[];
+              const dayAfter=v=>{const d=dOf(v);d.setDate(d.getDate()+1);return d;},phCol=ph=>ph==="tests"?S.tests.solid:ph==="finProd"?S.finProd.solid:S.production.solid;
+              const cuts=stp.length?(()=>{const C=[];let cur=dOf(stp[0].from);stp.forEach(x=>{const a=dOf(x.from),b=dayAfter(x.to);if(a>cur)C.push([cur,a,waitCol,"Rien de prévu"]);if(b>cur){C.push([a>cur?a:cur,b,phCol(x.ph),x.l]);cur=b;}});if(dep&&dep>cur)C.push([cur,dep,waitCol,"Attente du départ"]);return C;})()
+                :[[p0,tst||tE||dep,S.production.solid,"Production"],[tst,tE||dep,S.tests.solid,"Tests"],[tE||tst,packEnd,S.finProd.solid,"Packaging"],[packEnd,end,waitCol,"Attente du départ"]].filter(([x,y])=>x&&y&&y>x);
+              const total=stp.length?Math.max(1,cuts[cuts.length-1][1]-cuts[0][0]):Math.max(1,end-p0);
               const dg=(d,col,lab,warn)=>{if(!d)return null;const x=xOf(d);return <div key={lab} title={lab} style={{position:"absolute",left:x-6,top:"50%",marginTop:-4,width:12,height:12,background:col,transform:"rotate(45deg)",zIndex:4,boxShadow:"0 0 0 1.5px "+(warn?T.red600:T.card)}}/>;};
               const lvl=r.drift==null?null:r.drift>10?"late":r.drift>3?"warn":"ok";
               const pill=lvl==="late"?{bg:T.red100,fg:T.red600}:lvl==="warn"?{bg:T.amber100,fg:T.amber600}:lvl==="ok"?{bg:T.emerald100,fg:T.emerald600}:null;

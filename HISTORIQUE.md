@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V641** : Passeport ORC — **Configurations du Parc Machines** : infos Turbines / SAV / Achats dans la configuration (`liveOfPj`, `turbinesByPj`), multi-ORC par n° avant le tiret, mitraillettes Oui / Non (`YES_NO`).
 - **V640** : Passeport ORC — Configurations **famille par famille** (`famSel`, export complet) ; **relevé des temps** (`perfProbe.js`, propriétaire) ; colonne figée sous le menu (`isolation`).
 - **V639** : Passeport ORC — Configurations : **lignes visibles seulement** et **recalcul machine par machine** (`rowCache`, `colSig`).
 - **V638** : Passeport ORC — Configurations : **« Appliquer aussi à »** les autres machines du même projet (`sibsOf`, `saveMany`, un seul « Annuler »).

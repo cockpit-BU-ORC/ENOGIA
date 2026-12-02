@@ -5750,3 +5750,16 @@ Demandé : « séquencer les tests : Teva dispo sur le test du 7 au 9 et encore 
 - Kit Onboarding RH régénéré.
 - Tests : `src/testPlan.test.js`.
 - Fichiers : src/testPlan.js, src/components/TestsTab.js, src/components/OnboardingRh.js, src/onboardingDemo.js, src/App.js, src/demo/demoPages.js, src/testPlan.test.js.
+
+## V647 — Planificateur : toutes les tâches sont publiées
+
+Signalé : « quand j’ai mis à jour le planificateur, ça ne se met pas à jour dans le Calendrier, le Gantt et la Liste » (PJ472 : Pré Heater, Tests, Démontage Pré heater, Test Mitraillette, Machine conforme CE, Tests FAT, Packing). Cause : la publication ne recopiait que cinq dates (arrivée, tests, fin des tests, fin de prod, départ) ; les tâches ajoutées n’étaient pas publiées, le Gantt et le Calendrier reconstruisaient « Production jusqu’aux tests, puis Packaging jusqu’au départ », et déplacer seulement une tâche ajoutée ne comptait pas comme un changement.
+
+- **Publication** (`planner/engine.js`) : `planToRows` écrit `row.steps` = toutes les tâches du PJ dans l’ordre du plan (`publishedSteps` : `{ k, l, ph, ms, from, to }`, phase production / tests / finProd, jalons). Les cinq dates restent publiées comme avant (Liste, KPI, alertes).
+- **Changements** (`diffRows`) : une tâche déplacée, ajoutée ou renommée est un changement « Tâches (détail) », publié sans être annoncé par défaut ; une ligne publiée avant la V647 sans tâche ajoutée n’est pas comptée.
+- **Gantt** (`GanttView.js`) : avec `row.steps`, la barre suit le plan tâche par tâche (couleur de la phase, hachures « Rien de prévu » entre deux tâches, puis « Attente du départ ») ; sinon comme avant.
+- **Calendrier** (`CalendarView.js`) : barre d’une ligne = une étape par tâche ; statut d’un jour / d’une semaine (Production, Tests) d’après les tâches (pas de production entre deux tâches).
+- La Liste garde ses colonnes de dates (arrivée, tests, fin de prod, départ), qui suivaient déjà la publication.
+- Galerie : tâches publiées sur PJ905 (`src/demo/demoData.js`).
+- Tests : `src/planner/engine.test.js`.
+- Fichiers : src/planner/engine.js, src/planner/Planner.js, src/components/GanttView.js, src/components/CalendarView.js, src/demo/demoData.js, src/planner/engine.test.js.

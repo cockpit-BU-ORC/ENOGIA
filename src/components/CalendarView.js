@@ -24,13 +24,17 @@ export function getWeekStatus(r,weekStart,weekEnd){
   const overlaps=(s,e)=>s&&e&&s<weekEnd&&e>=weekStart;
   const milestones=[];
   if(within(a))milestones.push("Arrivée");
-  if(within(t1)||within(t2)||overlaps(t1,t2))milestones.push("Tests");
+  // v647 : tâches publiées par le planificateur — tests et production suivent les tâches (pas de production entre deux tâches)
+  const stp=Array.isArray(r.steps)&&r.steps.length?r.steps.filter(x=>!x.ms&&x.from&&x.to&&new Date(x.from)<weekEnd&&new Date(x.to)>=weekStart):null;
+  if(stp){if(stp.some(x=>x.ph==="tests"))milestones.push("Tests");}
+  else if(within(t1)||within(t2)||overlaps(t1,t2))milestones.push("Tests");
   if(within(fp))milestones.push("Fin prod");
   if(within(dp))milestones.push("Départ");
 
   if(milestones.length>1)return milestones.join(" + ");
   if(milestones.length===1)return milestones[0];
   // "Production" uniquement entre l'arrivée et la fin de production (pas après)
+  if(stp)return stp.some(x=>x.ph!=="tests")?"Production":null;
   const p0=r.debutProd?new Date(r.debutProd):a; // v312 : avant le début de production, pas de « Production »
   if(p0&&p0<weekEnd&&(fp?fp>=weekStart:true)&&(dp?dp>=weekStart:true))return"Production";
   return null;
@@ -96,13 +100,15 @@ function RowTrack({r,xOf,rowH,showIni,offDates,closedOf,totalW,viewL=0,viewR,sti
   const segs=[];
   const push=(a,b,k,label)=>{if(a&&b&&b>=a)segs.push({a,b,k,label});};
   // v389 : l'arrivée n'est plus une barre (« Réception ») : seulement son losange ; la barre commence au début de la production
-  const pEnd=tst?addIso(tst,-1):fin||(dep?addIso(dep,-1):null);
-  push(p0,pEnd,"Production","Production"+(pEnd?" · fin "+fdShort(pEnd):""));
+  const stp=Array.isArray(r.steps)?r.steps.filter(x=>!x.ms&&x.from&&x.to).sort((x,y)=>x.from.localeCompare(y.from)):[]; // v647 : tâches publiées
+  const pEnd=stp.length?stp.filter(x=>x.ph!=="tests").map(x=>x.to).sort().pop()||null:tst?addIso(tst,-1):fin||(dep?addIso(dep,-1):null);
+  if(stp.length)stp.forEach(x=>push(x.from,x.to,x.ph==="tests"?"Tests":x.ph==="finProd"?"Fin prod":"Production",x.l+" · fin "+fdShort(x.to)));
+  else push(p0,pEnd,"Production","Production"+(pEnd?" · fin "+fdShort(pEnd):""));
   // v389 : la barre « Tests » s'arrêtait à la fin du packing (finProd) et non à la fin des tests (testsFin)
   const tE=tEnd;
-  if(tst)push(tst,tE,"Tests","Tests · fin "+fdShort(tE));
+  if(tst&&!stp.length)push(tst,tE,"Tests","Tests · fin "+fdShort(tE));
   const kEnd=fin&&tE&&fin>tE?fin:[fin,dep?addIso(dep,-1):null].filter(Boolean).sort().pop(); // v420 : le packing s'arrête à sa fin, même si le départ recule
-  if(tE&&kEnd&&addIso(tE,1)<=kEnd)push(addIso(tE,1),kEnd,"Fin prod","Packaging"+(fin&&fin>tE?" · fin "+fdShort(fin):""));
+  if(!stp.length&&tE&&kEnd&&addIso(tE,1)<=kEnd)push(addIso(tE,1),kEnd,"Fin prod","Packaging"+(fin&&fin>tE?" · fin "+fdShort(fin):""));
   const workEnd=[tE,fin].filter(Boolean).sort().pop(),depEarly=!!(dep&&workEnd&&dep<workEnd);
   const top=Math.round(rowH*0.38),h=Math.max(20,Math.round(rowH*0.4));
   const drift=Number(r.drift)||0,ini=showIni&&dep&&drift?addIso(dep,-drift):null;

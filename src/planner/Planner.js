@@ -198,7 +198,7 @@ function BlankDialog({ rows, onClose, onApply, hasPlan }) {
 // v258 (demandé : « choisir les modifications que j'annonce aux utilisateurs ; la modification d'heures d'une tâche n'intéresse pas
 // les autres ») : une case par changement ; heures décochées par défaut. Tout est publié ; seuls les changements cochés sont annoncés
 // (page Modifications, cloche, repères ↻ de la Liste et du Calendrier).
-const HOUR_FIELDS = new Set(["heuresAtelier", "heuresAutom"]);
+const HOUR_FIELDS = new Set(["heuresAtelier", "heuresAutom", "steps"]); // v647 : détail des tâches, publié sans être annoncé par défaut
 function PublishDialog({ plan, sched, rows, pubRows, changes, onClose, onPublish }) {
   const [note, setNote] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [done, setDone] = useState(null);
   const keyOf = c => c.pj + "|" + c.field;
@@ -218,7 +218,7 @@ function PublishDialog({ plan, sched, rows, pubRows, changes, onClose, onPublish
   }, [rows, pubRows]);
   const byPj = useMemo(() => { const m = {}; changes.forEach(c => { (m[c.pj] = m[c.pj] || []).push(c); }); return m; }, [changes]);
   const unschedL = Object.values(sched.nodes).filter(n => n.s === null && !isEstimatePj(n.pj)), unscheduled = unschedL.length; // v258 : un PJXX (estimation) n’est jamais publié
-  const FL = { arrivee: "Arrivée", tests: "Tests", testsFin: "Fin tests", finProd: "Fin prod.", depart: "Départ", heuresAtelier: "Heures atelier", heuresAutom: "Heures autom", new: "Nouveau PJ" };
+  const FL = { arrivee: "Arrivée", tests: "Tests", testsFin: "Fin tests", finProd: "Fin prod.", depart: "Départ", heuresAtelier: "Heures atelier", heuresAutom: "Heures autom", steps: "Tâches (détail)", new: "Nouveau PJ" };
   const go = async () => { setBusy(true); setErr(""); try { const r = await onPublish(note.trim(), new Set(changes.filter(c => ann.has(keyOf(c))).map(keyOf))); setDone(r); } catch (e) { setErr(e.message || String(e)); } setBusy(false); };
   return (<Modal title="Aperçu avant publication" onClose={onClose} width={820}>
     {done ? <div style={{ fontSize: 14, color: T.emerald600, fontWeight: 600 }}>✓ Publié : {done.nChanges} changement(s) appliqués, {done.nAnnounced || 0} annoncé(s) aux utilisateurs. Tous les écrans utilisent maintenant ces dates.<div style={{ marginTop: 12, textAlign: "right" }}><button style={{ ...BTN_P }} onClick={onClose}>Fermer</button></div></div> : <>

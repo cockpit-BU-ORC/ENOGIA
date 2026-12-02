@@ -9,7 +9,12 @@ export const DEMO_ROWS = [
   row("PJ903-1", "20LTV3", "TESTS", -50, -45, -3, 2, 4, 7, 11),
   row("PJ903-2", "20LTV3", "PACKAGING", -55, -50, -12, -8, -3, 2, 0),
   row("PJ904", "100MT", "NOT ORDERED", 30, 35, 70, 74, 80, 84, 0),
-  row("PJ905", "180LTV3", "En fabrication", 12, 16, 45, 49, 55, 58, -3),
+  // v647 : tâches publiées par le planificateur (tâches ajoutées comprises) — le Gantt et le Calendrier les dessinent une à une
+  { ...row("PJ905", "180LTV3", "En fabrication", 12, 16, 45, 49, 55, 58, -3), steps: [
+    { k: "arrivee", l: "Arrivée", ph: "arrivee", ms: true, from: day(12), to: day(12) }, { k: "production", l: "Production", ph: "production", ms: false, from: day(16), to: day(26) },
+    { k: "x1", l: "Pré Heater", ph: "production", ms: false, from: day(33), to: day(34) }, { k: "tests", l: "Tests", ph: "tests", ms: false, from: day(45), to: day(46) },
+    { k: "x2", l: "Test Mitraillette", ph: "tests", ms: false, from: day(48), to: day(48) }, { k: "finProd", l: "Packing", ph: "finProd", ms: false, from: day(52), to: day(55) },
+    { k: "depart", l: "Départ", ph: "depart", ms: true, from: day(58), to: day(58) }] },
   row("PJ906", "40LTV3", "SHIPPED", -90, -85, -40, -36, -30, -25, 2),
   row("PJ907", "180LTV3", "STOCKAGE_EXT", 5, 9, 38, 41, 46, 50, 0),
 ];
