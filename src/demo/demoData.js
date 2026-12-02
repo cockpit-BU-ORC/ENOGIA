@@ -4,7 +4,12 @@ const day = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.ge
 const row = (pj, gamme, etat, a, p, t, tf, fp, dep, drift = 0) => ({ pj, gamme, etat, arrivee: day(a), debutProd: day(p), tests: day(t), testsFin: day(tf), finProd: day(fp), depart: day(dep), drift, clientPresence: null, heuresAtelier: { "180LTV3": 380, "20LTV3": 170, "100MT": 300, "40LTV3": 220 }[gamme] || 250 }); // v482 : heures d'atelier fictives, pour voir la charge dans la galerie
 
 export const DEMO_ROWS = [
-  row("PJ901", "180LTV3", "MONTAGE", -20, -15, 10, 14, 18, 21, 4),
+  // v655 : production découpée au planificateur (Montage méca, Montage élec), pour la Grille et la Frise du Calendrier
+  { ...row("PJ901", "180LTV3", "MONTAGE", -20, -15, 10, 14, 18, 21, 4), steps: [
+    { k: "arrivee", l: "Arrivée", ph: "arrivee", ms: true, from: day(-20), to: day(-20) }, { k: "x1", l: "Montage méca", ph: "production", ms: false, from: day(-15), to: day(2) },
+    { k: "x2", l: "Montage élec", ph: "production", ms: false, from: day(3), to: day(9) }, { k: "tests", l: "Tests", ph: "tests", ms: false, from: day(10), to: day(14) },
+    { k: "finProd", l: "Packing", ph: "finProd", ms: false, from: day(15), to: day(18) }, { k: "depart", l: "Départ", ph: "depart", ms: true, from: day(21), to: day(21) }],
+    clientPresence: { present: true, who: "both", dateClient: day(12), dateNobo: day(13) } },
   row("PJ902", "180LTV3", "ELEC", -35, -30, 2, 6, 9, 12, 0),
   row("PJ903-1", "20LTV3", "TESTS", -50, -45, -3, 2, 4, 7, 11),
   row("PJ903-2", "20LTV3", "PACKAGING", -55, -50, -12, -8, -3, 2, 0),

@@ -87,7 +87,7 @@ function Gantt() {
   const f = useListFilters(), o = filterOptions(DEMO_ROWS);
   return <GanttView data={filterRows(DEMO_ROWS, f, {})} progress={DEMO_PROGRESS} df="date" selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} closurePeriods={[]} productionExclusions={{}} {...common} />;
 }
-function Calendrier({ mode0 = "week" }) {
+function Calendrier({ mode0 = "grid" }) {
   const f = useListFilters(), o = filterOptions(DEMO_ROWS), [mode, setMode] = useState(mode0), [anchor, setAnchor] = useState(new Date()), [dayAnchor, setDayAnchor] = useState(new Date()), [zoom, setZoom] = useState(1);
   return <CalendarView canEditDays setClosurePeriods={no} setProductionExclusionDays={no} data={filterRows(DEMO_ROWS, f, {})} onSelectPj={no} mode={mode} setMode={setMode} anchor={anchor} setAnchor={setAnchor}
     dayAnchor={dayAnchor} setDayAnchor={setDayAnchor} closurePeriods={[]} productionExclusions={{}} zoomLevel={zoom} setZoomLevel={setZoom} selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} />;
@@ -314,6 +314,8 @@ export const DEMO_PAGES = [
   { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: [] },
   { id: "calmonth", label: "Calendrier · mois", Render: () => <Calendrier mode0="month" />, expect: [] },
   { id: "calagenda", label: "Calendrier · agenda", Render: () => <Calendrier mode0="agenda" />, expect: [] },
+  { id: "calfrise", label: "Calendrier · frise", Render: () => <Calendrier mode0="frise" />, expect: [] }, // v655
+  { id: "calweek", label: "Calendrier · semaine", Render: () => <Calendrier mode0="week" />, expect: [] }, // v655 : l’ancienne vue par défaut
   { id: "comments", label: "Commentaires", Render: Commentaires, expect: ["Papeterie du Nord", "Répondre"] },
   { id: "tests", label: "Tests", Render: Tests, expect: [] },
   { id: "rai-pop", label: "RAI · fenêtre", Render: RaiDemo, expect: ["Identification (S/N)", "Plan d'action"] }, // v520 : la RAI n'est plus dans Tests, elle s'ouvre dans sa fenêtre // v443 : « Ouvrir la RAI » de la page Demandes

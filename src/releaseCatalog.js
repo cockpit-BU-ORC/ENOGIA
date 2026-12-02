@@ -2015,4 +2015,7 @@ export const RELEASE_CATALOG = [
   { v: "654", t: "Production turbines : retour de Jérémie fusionné", items: [
     ["Production turbines", "Retour du kit de Jérémie fusionné avec les changements du site (aucun perdu)."],
   ] },
+  { v: "655", t: "Calendrier : Grille et Frise par machine", items: [
+    ["Calendrier", "Vues Grille et Frise par machine : tâches du planificateur, jalons clés, avancement dans le temps."],
+  ] },
 ];

@@ -96,7 +96,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-02-v654-prodturb-retour-jeremie";
+const APP_BUILD_VERSION = "2026-12-02-v655-calendrier-par-machine";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -258,7 +258,7 @@ export default function App(){
   const [ganttMode,setGanttMode]=useState(()=>{try{return localStorage.getItem("enogia_gantt_mode")||"annee";}catch(e){return "annee";}});
   const setGanttModeP=m=>{setGanttMode(m);try{localStorage.setItem("enogia_gantt_mode",m);}catch(e){}};
   const [calMode,setCalMode]=useState(()=>{
-    try{return localStorage.getItem("enogia_calMode")||"week";}catch(e){return"week";}
+    try{return localStorage.getItem("enogia_calMode2")||"grid";}catch(e){return"grid";} // v655 : Grille par machine par défaut (nouvelle clé : l'ancienne gardait « Semaine »)
   });
   const [calAnchor,setCalAnchor]=useState(()=>{
     try{const s=localStorage.getItem("enogia_calAnchor");if(s&&!isNaN(new Date(s)))return new Date(s);}catch(e){}
@@ -275,7 +275,7 @@ export default function App(){
   });
   useEffect(()=>{
     try{
-      localStorage.setItem("enogia_calMode",calMode);
+      localStorage.setItem("enogia_calMode2",calMode);
       localStorage.setItem("enogia_calAnchor",calAnchor.toISOString());
       localStorage.setItem("enogia_calDayAnchor",calDayAnchor.toISOString());
       localStorage.setItem("enogia_calZoom",String(calZoom));

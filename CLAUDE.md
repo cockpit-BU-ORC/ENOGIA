@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une vue du Calendrier par machine lit ses tâches par `machineTasks` et ses jalons par `machineMilestones` (CalendarMachines.js) : tâches du planificateur d’abord, sous-état de la production en italique, jamais le planning initial dans la Grille ni la Frise. (V655)
 - tout téléchargement PowerPoint passe par `savePptx` (`src/reports/pptxFix.js`), jamais `pptx.writeFile` : un seul `<a:pPr>` par paragraphe, sinon PowerPoint propose de « réparer ». (V617)
 - un élément de la configuration machine (tableau Configurations et fiche du passeport) lit la fiche de lancement de fab par `fabOf` et suit `machineState` ; toute case du tableau ouvre sa bulle (lecture seule sans droit). (V632)
 - une catégorie de la configuration machine se lit par `familiesOf(doc)` (couleur `fcolor`, icône `ficon` ; V644, ex-`FAMILY_COLOR` / `FAMILY_ICON`) ; dans Configurations, toutes les cases ont la même taille ; le tableau défile dans sa zone, en-têtes et colonne Machine figés (V637). (V633)
@@ -167,12 +168,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V655** : Calendrier — **Grille et Frise par machine** (`CalendarMachines.js`, tâches du planificateur, sous-état en italique, jalons clés, sans planning initial).
 - **V654** : Production turbines — **retour de Jérémie fusionné à trois voies** (kit parti de la V318, 6 conflits, rien du site perdu).
 - **V653** : **10 animations de réussite** (maquette v653) — `fxPlay`, `useFxOnChange`, `installCheckboxFx`, `riseAt`, `confetti`, `celebrate` (validateFx.js).
 - **V652** : Onboarding RH — **organigramme relié aux parcours** (`PersonPop`, `nomBtn`, `nouvelleArrivee`).
 - **V651** : Onboarding RH — organigramme **identique à la maquette 1** (`CAT_PALETTE` dans le thème) ; annuaire : **suppression en un clic avec Annuler**, sélection multiple ; Réglages pleine largeur.
 - **V650** : Onboarding RH — organigramme **« Arbre par pôles »** (maquette 1, `OrgPole`, `orgCols`) ; colonne `pole` dans l’annuaire.
-- **V649** : Onboarding RH — **import de l’équipe fiable** (lignes de note ignorées, case vide sans effet, service = BU `buNorm`), **doublons** et **vider l’équipe** ; 5 maquettes d’organigramme en attente.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

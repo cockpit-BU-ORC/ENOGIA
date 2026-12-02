@@ -5843,3 +5843,14 @@ Demandé : « voici le kit de Jérém, fais attention il ne faut pas supprimer c
 - Correction : une variable locale `tableTh` (objet) de son onglet Équipe masquait l’en-tête commun et aurait fait planter un tableau à l’ouverture → `thE = tableTh({ bg })`.
 - Galerie : tous les onglets s’ouvrent sans erreur. Kit régénéré (`npm run kit:jeremie`) : nouvelle base à lui renvoyer.
 - Fichiers : src/components/ProdTurbines.js.
+
+## V655 — Calendrier : Grille et Frise par machine
+
+Demandé : « A et B mais pas ce qui a bougé depuis l’initial pour ne pas surcharger le planning ; les tâches de production doivent venir du planificateur (Production, en dessous en italique un sous-état comme montage méca ou élec) » (maquettes `maquettes-design/v657-calendrier-machines.html`, A « Grille machine × jour » et B « Frise par machine »).
+
+- Nouveau `src/components/CalendarMachines.js` : `machineTasks(r)` (tâches publiées `row.steps`, sinon les dates du planning ; une tâche de production prend le nom de la tâche du planificateur en sous-état, sinon l’état Montage méca / Montage élec / Fabrication fournisseurs), `machineMilestones` (arrivée, début production, FAT client, visite NOBO, fin des tests, départ), `Jalon`, `CalendarMachines({ kind: "grid" | "frise" })`.
+- Une ligne par machine active sur la période, triée par départ ; colonnes = jours ouvrés (3, 5 ou 8 semaines, clé `enogia_cal_weeks`) ; tâche pleine = jours passés, claire = à faire ; atelier fermé et jours sans production hachurés ; un jalon du week-end se range le vendredi. Pas de planning initial dans ces vues.
+- Frise : drapeaux nommés au-dessus des tâches, colonne « Prochain jalon » (date, dans N jours ouvrés).
+- `CalendarView` : Grille et Frise en tête du choix de vue, avec leur propre barre de dates ; les autres vues ne changent pas. Vue par défaut = Grille (nouvelle clé `localStorage` `enogia_calMode2`, l’ancienne `enogia_calMode` n’est plus lue).
+- Galerie : `calendar` = Grille, nouvelles pages `calfrise` et `calweek` ; PJ901 d’exemple découpé en Montage méca / Montage élec avec visites client et NOBO.
+- Fichiers : src/components/CalendarMachines.js, src/components/CalendarView.js, src/App.js, src/demo/demoPages.js, src/demo/demoData.js.
