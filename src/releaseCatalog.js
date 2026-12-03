@@ -2028,4 +2028,7 @@ export const RELEASE_CATALOG = [
   { v: "658", t: "Planificateur : codes et couleurs des opérations", items: [
     ["Planificateur", "Réglage des codes et couleurs des opérations (Calendrier de production, Gantt)."],
   ] },
+  { v: "659", t: "Production turbines : projets propres à la production turbines", items: [
+    ["Production turbines", "Projets prod turbines (retour de Jérémie)."],
+  ] },
 ];

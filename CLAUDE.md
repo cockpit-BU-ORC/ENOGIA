@@ -168,12 +168,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V659** : Production turbines — **retour de Jérémie** fusionné (projets prod turbines dans l'onglet Équipe, capteur C8).
 - **V658** : Planificateur — **codes et couleurs des opérations** au choix (`planning/opCodes`, `OpCodesDialog`, `useOpCodes`), repris par le Calendrier de production et le Gantt.
 - **V657** : **Calendrier de production** (blocs, opérations du planificateur à la suite) et **Gantt de production** jours / semaines / mois / trimestre (`prodOps.js`, `GanttOps.js`).
 - **V656** : Calendrier — **Agenda et Mois retirés** (Grille au téléphone) ; maquettes v658 « calendrier calqué sur le planificateur » en attente.
 - **V655** : Calendrier — **Grille et Frise par machine** (`CalendarMachines.js`, tâches du planificateur, sous-état en italique, jalons clés, sans planning initial).
 - **V654** : Production turbines — **retour de Jérémie fusionné à trois voies** (kit parti de la V318, 6 conflits, rien du site perdu).
-- **V653** : **10 animations de réussite** (maquette v653) — `fxPlay`, `useFxOnChange`, `installCheckboxFx`, `riseAt`, `confetti`, `celebrate` (validateFx.js).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -5884,3 +5884,12 @@ Demandé : « ajoute-le, mais je dois pouvoir choisir les couleurs ».
 - Nouveau document `planning/opCodes` (`{ ops: { clé: { code, color } }, updatedAt, updatedBy }`, clé = nom de la tâche sans accent ni casse) : lu par tous les connectés, écrit par le propriétaire (`firestore.rules`, à publier) ; crochet `useOpCodes` (useAppData.js), référence `OPCODES_DOC_REF` (appDocs.js).
 - `prodOps.js` : `opOf(nom, phase, état, cfg)` et `machineOps(row, cfg)` appliquent le réglage (couleur `#RRGGBB` et code nettoyés : `safeOpCode`) ; `opKey`, `OP_DEFAULTS`. Le Calendrier de production et le Gantt de production reçoivent `opCfg` d’App.
 - Fichiers : src/planner/Planner.js, src/prodOps.js, src/useAppData.js, src/appDocs.js, src/App.js, src/components/CalendarView.js, src/components/CalendarMachines.js, src/components/GanttOps.js, firestore.rules.
+
+## V659 — Production turbines : retour de Jérémie (projets prod turbines)
+
+Demandé : « Rajoute le kit de Jérémie (check que ça ne casse rien) ».
+
+- Le kit (9) partait encore de la base V318 (empreinte 22a4a237ff3c), comme le kit (7) déjà fusionné en V654. **Fusion à trois voies** avec le kit (7) comme base (la sienne précédente) : 0 conflit ; seules 4 lignes du site changent, toutes modifiées par Jérémie. Passé par `npm run import:jeremie` (contrôles stricts, `--force` sur le fichier fusionné seulement).
+- Nouveautés de Jérémie : liste `params.projets` (onglet Équipe, « Projets prod turbines » : ajout, retrait, nombre d'utilisations) proposée en tête des listes de PJ (calendrier, demandes de créneau) avant les PJ du planning ; gardée à l'import des paramètres ; lecture du capteur « C8 » dans un nom de fichier corrigée (un suffixe « _c8f364 » n'est plus pris pour le capteur 8).
+- Même document `planning/prodTurbines`, mêmes droits. Vérifié : build, 558 tests, rendu de tous les onglets et ajout d'un projet (essai temporaire, retiré). Kit régénéré (`npm run kit:jeremie`) : nouvelle base à lui renvoyer.
+- Fichiers : src/components/ProdTurbines.js.

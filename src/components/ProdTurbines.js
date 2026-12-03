@@ -583,8 +583,9 @@ const VIB_ESSAIS = [["sans", "Test sans roue"], ["roue", "Test avec roue"], ["eq
 const VIB_N = 262144, VIB_G = 9806.65, VIB_KRMS = Math.SQRT2 / Math.pow(1.5, 1.5);
 const VIB_SEUIL = { rms: 0.9, balourd: 0.9, bpfo: 0.1, bpfi: 0.1, h: 0.1 }, VIB_DEC = { rms: 3, balourd: 3, bpfo: 4, bpfi: 4 };
 // Vitesse (rpm), température (°C, facultative) et capteur (1 = côté douille, 2 = côté flasque) lus dans le nom du fichier.
+// « C » + chiffre doit être suivi d'un séparateur : un suffixe comme « _c8f364 » n'est pas pris pour le capteur 8.
 function vibNom(name) {
-  const base = String(name).replace(/\.[^.]*$/, ""), mv = base.match(/^\s*(\d{3,6})/), caps = [...base.matchAll(/(?:^|[_\s])C(\d)(?!\d)/gi)];
+  const base = String(name).replace(/\.[^.]*$/, ""), mv = base.match(/^\s*(\d{3,6})/), caps = [...base.matchAll(/(?:^|[_\s])C(\d)(?![0-9a-z])/gi)];
   if (!mv || !caps.length) return null;
   const rest = base.slice(mv[0].length);
   const mt = rest.match(/(\d+(?:[.,]\d+)?)[\s_]*(?:°\s*C|C\s*°|degC|C(?=[_\s]|$))/) || rest.match(/_(\d+(?:[.,]\d+)?)__C\d/);
@@ -893,7 +894,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
         const ok = await A.setParams(gamme === "20" ? { ...dp, r20: { ...(dp.r20 || {}), bilan0: b } } : { ...dp, bilan0: b });
         if (ok !== false) notify("Compteur enregistré : " + b.equil + " équilibrage" + (b.equil > 1 ? "s" : "") + " antérieur" + (b.equil > 1 ? "s" : "") + " à l'historique."); return ok; } }); };
   const saveParams = p => { const dp = (doc && doc.params) || {};
-    return gamme === "20" ? A.setParams({ ...dp, r20: { ...p, ...(dp.r20 && dp.r20.bilan0 ? { bilan0: dp.r20.bilan0 } : {}) } }) : A.setParams({ ...p, ...(dp.r20 ? { r20: dp.r20 } : {}), ...(dp.equipe ? { equipe: dp.equipe } : {}), ...(dp.resa ? { resa: dp.resa } : {}), ...(dp.bilan0 ? { bilan0: dp.bilan0 } : {}), ...(dp.livr ? { livr: dp.livr } : {}) }); };
+    return gamme === "20" ? A.setParams({ ...dp, r20: { ...p, ...(dp.r20 && dp.r20.bilan0 ? { bilan0: dp.r20.bilan0 } : {}) } }) : A.setParams({ ...p, ...(dp.r20 ? { r20: dp.r20 } : {}), ...(dp.equipe ? { equipe: dp.equipe } : {}), ...(dp.resa ? { resa: dp.resa } : {}), ...(dp.bilan0 ? { bilan0: dp.bilan0 } : {}), ...(dp.livr ? { livr: dp.livr } : {}), ...(dp.projets ? { projets: dp.projets } : {}) }); };
   // Pièces : vérifie le stock, le décompte (ou le restitue en reculant) puis renvoie la trace des pièces montées.
   const applyStock = async (kind, item, newStep, skip) => {
     if (skip || item.step === newStep) return { conso: item.conso || {} };
@@ -1739,7 +1740,12 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   exRef.current = { exMode, setEx };
   const RD = exMode ? { ...(doc || {}), equipe: ex.equipe, resas: ex.resas, params: { ...((doc && doc.params) || {}), resa: ex.resa } } : (doc || {});
   rdRef.current = { RD, ex };
-  const rule = resaRule(RD), pjList = exMode ? RESA_EX_PJS : (pjs || []);
+  // Projets prod turbines (params.projets, liste de libellés éditée dans l'onglet Équipe) : proposés en tête des listes de PJ
+  // du calendrier et des demandes, avant les PJ du planning fournis par le site (pjs).
+  const projLoc = (Array.isArray(doc && doc.params && doc.params.projets) ? doc.params.projets : []).filter(x => typeof x === "string" && x.trim());
+  const pjSite = (pjs || []).filter(x => !projLoc.includes(x));
+  const rule = resaRule(RD), pjList = exMode ? RESA_EX_PJS : [...projLoc, ...pjSite];
+  const [projNew, setProjNew] = useState("");
   const people = Object.entries(RD.equipe || {}).map(([id, p]) => ({ ...p, id })).sort((a, b) => (a.nom || "").localeCompare(b.nom || "", "fr", { numeric: true }));
   const resas = Object.entries(RD.resas || {}).map(([id, r]) => ({ ...r, id }));
   const noId = o => { const n = { ...o }; delete n.id; return n; };
@@ -1836,7 +1842,8 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     <span style={{ fontSize: FZF.sm, color: T.ink700 }}><b>Exemple fictif.</b> Quatre techniciens inventés et des PJ PJ901 à PJ906 montrent le fonctionnement. Les modifications restent dans cette page et ne sont pas enregistrées.</span>
     {!readOnly && <button type="button" style={{ ...btn("primary"), marginLeft: "auto" }} onClick={() => { if (window.confirm("Quitter l'exemple et démarrer avec un calendrier vide ?")) { setExMode(false); setSel(null); } }}>Démarrer avec mon équipe</button>}</div>;
   const pjPicker = (value, onChange, label) => pjList.length ? <select aria-label={label} value={value} onChange={e => onChange(e.target.value)} style={{ minHeight: 30, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, maxWidth: 260 }}>
-      <option value="">Choisir le PJ…</option>{pjList.map(x => <option key={x} value={x}>{x}</option>)}</select>
+      <option value="">Choisir le PJ…</option>{!exMode && projLoc.length ? <><optgroup label="Projets prod turbines">{projLoc.map(x => <option key={"l" + x} value={x}>{x}</option>)}</optgroup>
+        {pjSite.length > 0 && <optgroup label="PJ du planning">{pjSite.map(x => <option key={x} value={x}>{x}</option>)}</optgroup>}</> : pjList.map(x => <option key={x} value={x}>{x}</option>)}</select>
     : <input aria-label={label} value={value} onChange={e => onChange(e.target.value)} placeholder="PJ479-1 - Client" style={{ minHeight: 30, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, padding: "0 8px", fontFamily: T.font }} />;
 
   const renderEquipe = () => {
@@ -1915,6 +1922,28 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
               style={{ minHeight: 32, minWidth: 140, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font }}>{[0, 1, 2, 3, 4, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n} semaine{n > 1 ? "s" : ""}</option>)}</select></label>
         </div>
         <div style={{ fontSize: FZF.xs, color: T.ink500, marginTop: 8 }}>Capacité d'un jour = personnes dans les ressources et « Disponible » ce jour-là. Libre : au moins {rule.team} personne{rule.team > 1 ? "s" : ""} disponible{rule.team > 1 ? "s" : ""} ; sous réserve : moins ; complet : personne. Une demande en attente prend son nombre de personnes. Réservations fermées avant le {fmtDs(resaLockDate(RD, today0()))}.</div>
+      </section>
+      <section aria-label="Projets prod turbines" style={card()}>
+        <H2 sub={projLoc.length ? projLoc.length + " projet" + (projLoc.length > 1 ? "s" : "") : "aucun pour l'instant"}>Projets prod turbines</H2>
+        <div style={{ fontSize: FZF.xs, color: T.ink500, marginBottom: 8 }}>Projets propres à la production turbines, proposés en tête de la liste des PJ du calendrier et des demandes, avant les PJ du planning. Commencez par le numéro s'il y en a un, par exemple « PJ490 - Banc d'essai ».</div>
+        {!readOnly && (() => { const addProj = async () => { const v = projNew.trim().replace(/\s+/g, " ");
+            if (!v) return; if (projLoc.some(x => x.toLowerCase() === v.toLowerCase()) || (pjs || []).some(x => x.toLowerCase() === v.toLowerCase())) { notify("« " + v + " » est déjà dans la liste.", true); return; }
+            const list = [...projLoc, v].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+            if (await A.setParams({ ...((doc && doc.params) || {}), projets: list })) { setProjNew(""); notify("Projet ajouté : " + v + "."); } };
+          // Pas de <form> : l'aperçu de Claude bloque l'envoi des formulaires. Entrée dans le champ ou le bouton ajoutent le projet.
+          return (<div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
+          <input aria-label="Nouveau projet prod turbines" value={projNew} onChange={e => setProjNew(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addProj(); } }} placeholder="PJ490 - Banc d'essai" maxLength={80}
+            style={{ minHeight: 32, flex: "1 1 240px", maxWidth: 420, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, padding: "0 10px", fontFamily: T.font, fontSize: FZF.sm }} />
+          <button type="button" style={btn("primary")} disabled={!projNew.trim()} onClick={addProj}>Ajouter</button></div>); })()}
+        {projLoc.length === 0 ? <Muted>Aucun projet propre à la production turbines. Les listes ne proposent que les PJ du planning.</Muted> :
+        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{projLoc.map(x => { const used = resas.filter(r => r.pj === x).length + people.reduce((n, p) => n + Object.values(p.days || {}).filter(d => d && d.pj === x).length, 0);
+          return (<li key={x} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderTop: "1px solid " + T.line, flexWrap: "wrap" }}>
+            <span style={{ fontFamily: T.fontMono, fontSize: FZF.sm, color: T.ink900, flex: "1 1 200px", minWidth: 0, overflowWrap: "anywhere" }}>{x}</span>
+            <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{used ? "utilisé " + used + " fois" : "pas encore utilisé"}</span>
+            {!readOnly && <button type="button" style={btn("")} aria-label={"Retirer le projet " + x} onClick={async () => {
+              if (used && !window.confirm("Retirer « " + x + " » de la liste ? Les " + used + " jour(s) et réservation(s) déjà posés le gardent, seule la liste change.")) return;
+              if (await A.setParams({ ...((doc && doc.params) || {}), projets: projLoc.filter(y => y !== x) })) notify("Projet retiré de la liste : " + x + "."); }}>Retirer</button>}
+          </li>); })}</ul>}
       </section>
       <section aria-label="Toutes les réservations" style={card()}>
         <H2 sub={resas.length + " au total"}>Toutes les réservations</H2>

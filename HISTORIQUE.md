@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V653** : **10 animations de réussite** (maquette v653) — `fxPlay`, `useFxOnChange`, `installCheckboxFx`, `riseAt`, `confetti`, `celebrate` (validateFx.js).
 - **V652** : Onboarding RH — **organigramme relié aux parcours** (`PersonPop`, `nomBtn`, `nouvelleArrivee`).
 - **V651** : Onboarding RH — organigramme **identique à la maquette 1** (`CAT_PALETTE` dans le thème) ; annuaire : **suppression en un clic avec Annuler**, sélection multiple ; Réglages pleine largeur.
 - **V650** : Onboarding RH — organigramme **« Arbre par pôles »** (maquette 1, `OrgPole`, `orgCols`) ; colonne `pole` dans l’annuaire.
