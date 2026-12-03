@@ -5904,3 +5904,14 @@ Demandé : « reprendre les couleurs classiques pour la prod et les tests, évit
 - Retiré : le réglage « Codes et couleurs des opérations » du planificateur (V658 : `OpCodesDialog`, `useOpCodes`, `OPCODES_DOC_REF`, `opCodes` dans `firestore.rules`, `OP_COLORS` du thème). Le document `planning/opCodes` n'est plus lu (règles à republier quand vous voulez, rien ne casse sans).
 - Galerie : `calendar` et `gantt-prod` refaits, `gantt-annee` et `calweek` retirés (554 tests).
 - Fichiers : src/prodOps.js, src/components/CalendarMachines.js, src/components/GanttOps.js, src/components/CalendarView.js, src/App.js, src/planner/Planner.js, src/useAppData.js, src/appDocs.js, src/theme.js, src/styles.css, src/demo/demoPages.js, firestore.rules, src/components/GanttYear.js (supprimé).
+
+## V661 — Calendrier et Gantt : défilement, « Production », PJ repliables
+
+Demandé : « Je ne vois que les ORC sur 2026 et je n'arrive pas à défiler vers la droite ou gauche. Pour le gantt et calendrier, je ne dois voir que production (pas de montage méca ou élec) et sur les productions supplémentaires le nom que j'ai mis dans la tâche / Dans le gantt je veux pouvoir réduire les projets et avoir en italique en dessous des lignes de tâche le nom de la tâche ».
+
+- **Libellés** (`prodOps.js`, `opOf(nom, phase, ajoutée)`) : une étape du planificateur s'écrit par sa phase (Production, Tests, Packing) ; une tâche ajoutée (clé `x1`, `x2`…, `machineTasks` → `custom`) garde le nom qu'on lui a donné. Plus de montage méca / élec tirés de l'état.
+- **Calendrier** (`CalendarMachines.js`) : une seule zone continue — Jours = 30 semaines depuis 4 semaines avant, Semaines = 66 semaines depuis 13 semaines avant, Mois = 22 mois depuis 3 mois avant ; ouverture sur aujourd'hui, « Aujourd'hui » y revient, ‹ › avancent d'une page (`smooth()`).
+- **Glisser à la souris** : `src/dragPan.js` (`attachDragPan`) — au-delà de 6 px, la zone suit le pointeur et le clic qui suit est annulé ; au doigt, le défilement natif. Utilisé par le Calendrier et le Gantt.
+- **Gantt** (`GanttOps.js`) : « Tout replier / Tout déplier » ; la ligne d'un PJ (58 px) porte sa barre de synthèse et, dessous, le nom de chaque tâche en italique (si la place le permet).
+- Pas de nouvelle clé `localStorage`.
+- Fichiers : src/prodOps.js, src/dragPan.js (nouveau), src/components/CalendarMachines.js, src/components/GanttOps.js.

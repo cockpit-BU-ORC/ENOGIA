@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V655** : Calendrier — **Grille et Frise par machine** (`CalendarMachines.js`, tâches du planificateur, sous-état en italique, jalons clés, sans planning initial).
 - **V654** : Production turbines — **retour de Jérémie fusionné à trois voies** (kit parti de la V318, 6 conflits, rien du site perdu).
 - **V653** : **10 animations de réussite** (maquette v653) — `fxPlay`, `useFxOnChange`, `installCheckboxFx`, `riseAt`, `confetti`, `celebrate` (validateFx.js).
 - **V652** : Onboarding RH — **organigramme relié aux parcours** (`PersonPop`, `nomBtn`, `nouvelleArrivee`).

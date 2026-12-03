@@ -2035,4 +2035,8 @@ export const RELEASE_CATALOG = [
     ["Calendrier", "Jours, semaines, mois ; tâches du planificateur en toutes lettres (maquette v662)."],
     ["Gantt", "Jours, semaines, mois ; une ligne par tâche sous chaque PJ (maquette v662)."],
   ] },
+  { v: "661", t: "Calendrier et Gantt : défilement libre, « Production » seulement, PJ repliables", items: [
+    ["Calendrier", "Défilement libre (30 semaines, 66 semaines, 22 mois), glisser à la souris, « Production » au lieu de montage méca / élec."],
+    ["Gantt", "Glisser à la souris, « Tout replier / Tout déplier », noms des tâches en italique sous la barre de chaque PJ."],
+  ] },
 ];

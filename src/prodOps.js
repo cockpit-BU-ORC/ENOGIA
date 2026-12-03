@@ -9,7 +9,7 @@ const MAIN = { production: "Production", tests: "Tests", finProd: "Packing" };
 // v655 : tâches d’une machine — celles du planificateur, sinon les dates du planning
 export function machineTasks(r) {
   const st = Array.isArray(r.steps) ? r.steps.filter(x => x && !x.ms && x.from && x.to && x.ph !== "arrivee" && x.ph !== "depart") : [];
-  if (st.length) return st.map(x => { const ph = MAIN[x.ph] ? x.ph : "production"; return { ph, l: x.l || MAIN[ph], from: iso(x.from), to: iso(x.to) }; })
+  if (st.length) return st.map(x => { const ph = MAIN[x.ph] ? x.ph : "production"; return { ph, l: x.l || MAIN[ph], custom: /^x\d+$/.test(String(x.k || "")), from: iso(x.from), to: iso(x.to) }; })
     .filter(x => x.from && x.to && x.to >= x.from).sort((a, b) => a.from.localeCompare(b.from));
   const arr = iso(r.arrivee), p0 = iso(r.debutProd) || arr, tst = iso(r.tests), tE = iso(r.testsFin) || tst, fin = iso(r.finProd), dep = iso(r.depart), out = [];
   const add = (ph, a, b) => { if (a && b && b >= a) out.push({ ph, l: MAIN[ph], from: a, to: b }); };
@@ -24,18 +24,16 @@ export function machineMilestones(r) {
   const pd = presenceDates(r.clientPresence);
   return [["arr", iso(r.arrivee)], ["fat", iso(pd.client)], ["nobo", iso(pd.nobo)], ["dep", iso(r.depart)]].filter(x => x[1]).map(([k, d]) => ({ k, d }));
 }
-// v660 (maquette v662 validée : « les nouvelles tâches ajoutées à partir du planificateur doivent être écrites pareil que les tâches
-// habituelles ») : plus de code ni de couleur par opération — une tâche garde son nom tel qu’il est écrit dans le planificateur et prend la
-// couleur de sa phase (Production, Tests, Packing : stageSoft) ; une tâche « Production » sans nom propre prend l’état de la machine.
-const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const ETAT_OP = { MONTAGE: "Montage méca", ELEC: "Montage élec" };
-export function opOf(name, phase, etat) {
-  const n = norm(name), label = (!n || n === "production") && phase === "production" && ETAT_OP[etat] ? ETAT_OP[etat] : String(name || MAIN[phase] || "Tâche");
-  return { label, ph: MAIN[phase] ? phase : "production" };
+// v660, v661 (demandé : « je ne dois voir que Production, pas de montage méca ou élec, et sur les productions supplémentaires le nom que
+// j’ai mis dans la tâche ») : une étape du planificateur s’écrit par le nom de sa phase (Production, Tests, Packing) ; une tâche ajoutée
+// (clé x1, x2…) par le nom qu’on lui a donné ; couleur de la phase seulement (stageSoft). Plus de sous-état (montage méca / élec).
+export function opOf(name, phase, custom) {
+  const ph = MAIN[phase] ? phase : "production";
+  return { label: custom && String(name || "").trim() ? String(name).trim() : MAIN[ph], ph };
 }
 // Opérations d’un PJ : [{ label, ph, a, b (ISO), lane }] ; lane 0 = la suite, 1 et plus = en parallèle
 export function machineOps(r) {
-  const ops = machineTasks(r).map(t => ({ ...opOf(t.l, t.ph, r.etat), a: t.from, b: t.to }))
+  const ops = machineTasks(r).map(t => ({ ...opOf(t.l, t.ph, t.custom), a: t.from, b: t.to }))
     .sort((x, y) => x.a.localeCompare(y.a) || y.b.localeCompare(x.b));
   const ends = []; ops.forEach(o => { let k = ends.findIndex(e => e < o.a); if (k < 0) { k = ends.length; ends.push(""); } ends[k] = o.b; o.lane = k; });
   return ops;

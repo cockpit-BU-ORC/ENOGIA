@@ -58,7 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
-- le Calendrier et le Gantt lisent les tâches d’un PJ par `machineOps` (prodOps.js : tâches du planificateur d’abord) et ses jalons par `machineMilestones` ; une tâche s’écrit en entier par son nom du planificateur (jamais un code), dans la couleur de sa phase seulement (`phaseStyle` : Production, Tests, Packing) ; jamais le planning initial dans ces vues. (V655, V660)
+- le Calendrier et le Gantt lisent les tâches d’un PJ par `machineOps` (prodOps.js : tâches du planificateur d’abord) et ses jalons par `machineMilestones` ; une étape s’écrit par sa phase (Production, Tests, Packing — jamais montage méca / élec), une tâche ajoutée au planificateur (x1, x2…) par le nom qu’on lui a donné (`opOf`), dans la couleur de sa phase seulement (`phaseStyle`) ; jamais le planning initial dans ces vues ; leurs zones qui défilent se font glisser à la souris (`attachDragPan`, src/dragPan.js) et couvrent plusieurs mois autour d’aujourd’hui. (V655, V660, V661)
 - tout téléchargement PowerPoint passe par `savePptx` (`src/reports/pptxFix.js`), jamais `pptx.writeFile` : un seul `<a:pPr>` par paragraphe, sinon PowerPoint propose de « réparer ». (V617)
 - un élément de la configuration machine (tableau Configurations et fiche du passeport) lit la fiche de lancement de fab par `fabOf` et suit `machineState` ; toute case du tableau ouvre sa bulle (lecture seule sans droit). (V632)
 - une catégorie de la configuration machine se lit par `familiesOf(doc)` (couleur `fcolor`, icône `ficon` ; V644, ex-`FAMILY_COLOR` / `FAMILY_ICON`) ; dans Configurations, toutes les cases ont la même taille ; le tableau défile dans sa zone, en-têtes et colonne Machine figés (V637). (V633)
@@ -168,12 +168,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V661** : Calendrier et Gantt — **défilement libre** (glisser à la souris, `dragPan.js`), « Production » au lieu de montage méca / élec (nom gardé pour les tâches ajoutées), « Tout replier » et noms en italique dans le Gantt.
 - **V660** : **Calendrier et Gantt simples** (maquette v662) — jours / semaines / mois, trois couleurs d'étape, tâches du planificateur écrites en entier ; réglage des codes (V658) et Gantt de l'année retirés.
 - **V659** : Production turbines — **retour de Jérémie** fusionné (projets prod turbines dans l'onglet Équipe, capteur C8).
 - **V658** : Planificateur — **codes et couleurs des opérations** au choix (`planning/opCodes`, `OpCodesDialog`, `useOpCodes`), repris par le Calendrier de production et le Gantt.
 - **V657** : **Calendrier de production** (blocs, opérations du planificateur à la suite) et **Gantt de production** jours / semaines / mois / trimestre (`prodOps.js`, `GanttOps.js`).
 - **V656** : Calendrier — **Agenda et Mois retirés** (Grille au téléphone) ; maquettes v658 « calendrier calqué sur le planificateur » en attente.
-- **V655** : Calendrier — **Grille et Frise par machine** (`CalendarMachines.js`, tâches du planificateur, sous-état en italique, jalons clés, sans planning initial).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

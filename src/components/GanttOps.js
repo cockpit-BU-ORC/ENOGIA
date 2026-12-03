@@ -3,7 +3,7 @@
 // à gauche et sur la barre (ou juste après quand la barre est trop courte). ▾ replie un PJ ; les PJ partis sont repliés d’office.
 // Trois couleurs, celles des étapes (Production, Tests, Packing). Pas de planning initial. Le Gantt détaillé (déclaration des retards) reste
 // accessible par son lien. Remplace le Gantt de production (V657) et le Gantt de l’année.
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { T, FZF, btn } from "../theme";
 import { getPjMeta, PjPlate, ETAT_META, ALL_ETATS } from "../pjMeta";
 import { toLocalISO } from "../parsers";
@@ -12,12 +12,13 @@ import { Segmented, DropFilter, linkBtn } from "./SharedUI";
 import { useFitHeight } from "../fitHeight";
 import { useIsPhone } from "../useIsPhone";
 import { machineOps, machineMilestones } from "../prodOps";
+import { attachDragPan } from "../dragPan";
 import { Jalon, PhaseLegend, phaseStyle, opLook, stepOf } from "./CalendarMachines";
 
 const ZOOMS = { J: { l: "Jours", px: 26 }, S: { l: "Semaines", px: 9 }, M: { l: "Mois", px: 3.4 } };
 const dOf = s => new Date(s + "T12:00:00");
 const fd = (s, o) => dOf(s).toLocaleDateString("fr-FR", o || { day: "numeric", month: "short" }).replace(".", "");
-const DAY = 864e5, PJ_H = 46, TASK_H = 30;
+const DAY = 864e5, PJ_H = 58, TASK_H = 30;
 
 export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, setSelEtats, allPJs, selPJs, setSelPJs }) {
   const [zoom, setZoomRaw] = useState(() => { try { const z = localStorage.getItem("enogia_gantt_zoom"); return ZOOMS[z] ? z : "S"; } catch (e) { return "S"; } });
@@ -25,6 +26,7 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
   const phone = useIsPhone(), LW = phone ? 170 : 300, px = ZOOMS[zoom].px;
   const [fitRef, fitH] = useFitHeight({ min: 320 }), scRef = useRef(null);
   const setScroll = useCallback(el => { scRef.current = el; fitRef(el); }, [fitRef]);
+  useEffect(() => attachDragPan(scRef.current), []); // v661 : glisser pour défiler
   const today = toLocalISO(new Date());
   // PJ repliés : les PJ partis le sont d’office ; un clic inverse
   const [flip, setFlip] = useState(() => new Set());
@@ -61,6 +63,9 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
   const head = { position: "sticky", top: 0, zIndex: 6, background: T.card };
   const hatch = "repeating-linear-gradient(135deg," + T.ink300 + "55 0 3px,transparent 3px 8px)";
   const gridBg = "repeating-linear-gradient(90deg," + T.ink100 + " 0 1px,transparent 1px " + (zoom === "J" ? px : px * 7) + "px)";
+  // v661 (demandé : « pouvoir réduire les projets ») : tout replier / tout déplier
+  const isOpen = x => x.gone ? flip.has(x.r.pj) : !flip.has(x.r.pj), anyOpen = rows.some(isOpen);
+  const foldAll = () => setFlip(new Set(rows.filter(x => anyOpen ? !x.gone : x.gone).map(x => x.r.pj)));
   const toggle = pj => setFlip(s => { const n = new Set(s); if (n.has(pj)) n.delete(pj); else n.add(pj); return n; });
   const left = { position: "sticky", left: 0, zIndex: 5, width: LW, flex: "none", borderRight: "1px solid " + T.line, borderBottom: "1px solid " + T.ink100, boxSizing: "border-box", display: "flex", alignItems: "center", minWidth: 0 };
   const today2 = <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: xToday, width: 2, background: T.red500, zIndex: 4, pointerEvents: "none" }} />;
@@ -70,6 +75,7 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
     <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
       <Segmented label="Échelle du Gantt" size="md" value={zoom} onChange={setZoom} options={Object.entries(ZOOMS).map(([k, v]) => [k, v.l])} />
       <button type="button" onClick={goToday} style={btn("sec", "sm")}>Aujourd'hui</button>
+      <button type="button" onClick={foldAll} aria-pressed={!anyOpen} style={btn("sec", "sm")}>{anyOpen ? "Tout replier" : "Tout déplier"}</button>
       <span style={{ flex: 1 }} />
       {setSelEtats && <DropFilter label="État" options={ALL_ETATS} selected={selEtats} onChange={setSelEtats} getLabel={o => ETAT_META[o]?.label || o} />}
       {allPJs && <DropFilter label="PJ" options={allPJs} selected={selPJs || new Set(allPJs)} onChange={setSelPJs} />}
@@ -102,8 +108,11 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
                 </button>
               </div>
               <div style={{ position: "relative", width: TW, height: PJ_H, flex: "none", borderBottom: "1px solid " + T.ink100, backgroundImage: gridBg }}>
-                {main.map((o, k) => { const x0 = XI(o.a); return <div key={k} title={o.label + " : " + fd(o.a) + " → " + fd(o.b)} style={{ position: "absolute", left: x0, width: Math.max(2, XE(o.b) - x0), top: 24, height: 10, background: phaseStyle(o.ph).solid, boxShadow: "inset -1px 0 0 " + T.card, zIndex: 2 }} />; })}
-                {jal.map(j => <span key={j.k} style={{ position: "absolute", left: (XI(j.d) + XE(j.d)) / 2 - 8, top: 4, zIndex: 4 }}><Jalon k={j.k} /></span>)}
+                {main.map((o, k) => { const x0 = XI(o.a), w = Math.max(2, XE(o.b) - x0); return <React.Fragment key={k}>
+                  <div title={o.label + " : " + fd(o.a) + " → " + fd(o.b)} style={{ position: "absolute", left: x0, width: w, top: 22, height: 10, background: phaseStyle(o.ph).solid, boxShadow: "inset -1px 0 0 " + T.card, zIndex: 2 }} />
+                  {w >= 28 && <span style={{ position: "absolute", left: x0 + 2, width: w - 4, top: 35, fontSize: FZF.xs, fontStyle: "italic", color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", zIndex: 2, pointerEvents: "none" }}>{o.label}</span>}
+                </React.Fragment>; })}
+                {jal.map(j => <span key={j.k} style={{ position: "absolute", left: (XI(j.d) + XE(j.d)) / 2 - 8, top: 3, zIndex: 4 }}><Jalon k={j.k} /></span>)}
                 {today2}
               </div>
             </div>

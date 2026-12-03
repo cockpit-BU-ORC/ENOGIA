@@ -4,7 +4,7 @@
 // Trois couleurs seulement, celles des étapes (Production, Tests, Packing) ; une tâche ajoutée dans le planificateur s’écrit comme les
 // tâches habituelles. Jalons (arrivée, FAT client, NOBO, départ), jours fermés et jours sans production hachurés, trait d’aujourd’hui.
 // Pas de planning initial. Remplace le Calendrier de production en blocs (V657) et les vues Jour / Semaine.
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { T, FZF, inkOn, btn, stageSoft } from "../theme";
 import { getPjMeta, PRESENCE_META, PjPlate } from "../pjMeta";
 import { toLocalISO } from "../parsers";
@@ -14,6 +14,8 @@ import { Segmented } from "./SharedUI";
 import { useFitHeight } from "../fitHeight";
 import { useIsPhone } from "../useIsPhone";
 import { machineOps, machineMilestones, JALONS, opToday } from "../prodOps";
+import { attachDragPan } from "../dragPan";
+import { smooth } from "../scrollMode";
 
 const dOf = s => new Date(s + "T12:00:00");
 const addIso = (s, n) => { const d = dOf(s); d.setDate(d.getDate() + n); return toLocalISO(d); };
@@ -41,20 +43,21 @@ export const stepOf = (ops, jal, today) => { const cur = opToday(ops, today), de
 
 const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const SCALES = [["J", "Jours"], ["S", "Semaines"], ["M", "Mois"]];
-// Périodes affichées : Jours = 6 semaines de jours ouvrés ; Semaines = 14 semaines ; Mois = 6 mois
+// v661 : une seule bande qui défile (glisser ou ‹ ›) — Jours = 4 semaines avant → 26 après ; Semaines = 13 avant → 52 après ; Mois = 3 avant → 18 après
 function periods(scale, start) {
-  if (scale === "J") { const out = []; for (let w = 0; w < 6; w++) for (let k = 0; k < 5; k++) { const d = new Date(start); d.setDate(d.getDate() + w * 7 + k); const s = toLocalISO(d); out.push({ a: s, b: s }); } return out; }
-  if (scale === "S") return Array.from({ length: 14 }, (_, w) => { const d = new Date(start); d.setDate(d.getDate() + w * 7); const a = toLocalISO(d), b = addIso(a, 4); return { a, b, end: addIso(a, 6), h1: "S" + isoWeek(d), h2: fd(a) + " → " + fd(b) }; });
-  return Array.from({ length: 6 }, (_, m) => { const d = new Date(start.getFullYear(), start.getMonth() + m, 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 0); return { a: toLocalISO(d), b: toLocalISO(e), end: toLocalISO(e), h1: d.toLocaleDateString("fr-FR", { month: "long" }), h2: String(d.getFullYear()) }; });
+  if (scale === "J") { const out = []; for (let w = 0; w < 30; w++) for (let k = 0; k < 5; k++) { const d = new Date(start); d.setDate(d.getDate() + w * 7 + k); const s = toLocalISO(d); out.push({ a: s, b: s }); } return out; }
+  if (scale === "S") return Array.from({ length: 66 }, (_, w) => { const d = new Date(start); d.setDate(d.getDate() + w * 7); const a = toLocalISO(d), b = addIso(a, 4); return { a, b, end: addIso(a, 6), h1: "S" + isoWeek(d), h2: fd(a) + " → " + fd(b) }; });
+  return Array.from({ length: 22 }, (_, m) => { const d = new Date(start.getFullYear(), start.getMonth() + m, 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 0); return { a: toLocalISO(d), b: toLocalISO(e), end: toLocalISO(e), h1: d.toLocaleDateString("fr-FR", { month: "long" }), h2: String(d.getFullYear()) }; });
 }
-const homeOf = scale => { const t = new Date(); if (scale === "M") return new Date(t.getFullYear(), t.getMonth() - 1, 1); const m = mondayOf(t); m.setDate(m.getDate() - 7); return m; };
-const stepBy = (scale, s, k) => scale === "M" ? new Date(s.getFullYear(), s.getMonth() + k, 1) : new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7 * k * (scale === "S" ? 4 : 1));
+const startOf = scale => { const t = new Date(); if (scale === "M") return new Date(t.getFullYear(), t.getMonth() - 3, 1); const m = mondayOf(t); m.setDate(m.getDate() - (scale === "S" ? 91 : 28)); return m; };
 
 export function CalendarMachines({ data, onSelectPj, closurePeriods, productionExclusions, canEditDays, onDay, filters }) {
   const [scale, setScaleRaw] = useState(() => { try { const s = localStorage.getItem("enogia_cal_scale"); return ["J", "S", "M"].includes(s) ? s : "J"; } catch (e) { return "J"; } });
-  const [start, setStart] = useState(() => homeOf(scale));
-  const setScale = s => { setScaleRaw(s); setStart(homeOf(s)); try { localStorage.setItem("enogia_cal_scale", s); } catch (e) { /* stockage indisponible */ } };
-  const [fitRef, fitH] = useFitHeight({ min: 320 });
+  const start = useMemo(() => startOf(scale), [scale]);
+  const setScale = s => { setScaleRaw(s); try { localStorage.setItem("enogia_cal_scale", s); } catch (e) { /* stockage indisponible */ } };
+  const [fitRef, fitH] = useFitHeight({ min: 320 }), scRef = useRef(null);
+  const setScroll = useCallback(el => { scRef.current = el; fitRef(el); }, [fitRef]);
+  useEffect(() => attachDragPan(scRef.current), []);
   const phone = useIsPhone();
   const today = toLocalISO(new Date()), per = useMemo(() => periods(scale, start), [scale, start]), n = per.length;
   const first = per[0].a, last = per[n - 1].end || per[n - 1].b;
@@ -70,10 +73,12 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
   const head = { position: "sticky", zIndex: 6, background: T.card, boxSizing: "border-box" };
   const stick = { position: "sticky", left: 0, zIndex: 5, background: T.card, borderRight: "1px solid " + T.line, boxSizing: "border-box" };
   const hatch = "repeating-linear-gradient(135deg," + T.ink300 + "55 0 3px,transparent 3px 8px)";
-  const title = scale === "J" ? "S" + isoWeek(dOf(first)) + " → S" + isoWeek(dOf(last)) + " · " + fd(first) + " au " + fd(last, { day: "numeric", month: "short", year: "numeric" })
-    : scale === "S" ? per[0].h1 + " → " + per[n - 1].h1 + " · " + fd(first) + " au " + fd(per[n - 1].b, { day: "numeric", month: "short", year: "numeric" })
-    : per[0].h1 + " → " + per[n - 1].h1 + " " + per[n - 1].h2;
-  const unit = scale === "M" ? "Mois" : scale === "S" ? "Quatre semaines" : "Semaine";
+  const CWD = phone ? 48 : 60, CWS = scale === "S" ? (phone ? 140 : 168) : (phone ? 180 : 232), CW0 = scale === "J" ? CWD : CWS;
+  // aujourd’hui à gauche de la bande, à l’ouverture et à chaque changement d’échelle
+  const xToday = () => { const k = per.findIndex(p => (p.end || p.b) >= today); return k < 0 ? 0 : k * CW0; };
+  const goToday = () => { const el = scRef.current; if (el) el.scrollLeft = Math.max(0, xToday() - CW0 * (scale === "J" ? 5 : 1)); };
+  useLayoutEffect(goToday, [scale]); // eslint-disable-line react-hooks/exhaustive-deps
+  const page = k => { const el = scRef.current; if (el) el.scrollBy({ left: k * Math.max(CW0, (el.clientWidth - LEFT) * 0.8), behavior: smooth() }); };
   const label = (r, jal, ops, H) => { const meta = getPjMeta(r.pj, r), dep = (jal.find(j => j.k === "dep") || {}).d;
     return <button type="button" onClick={() => onSelectPj && onSelectPj(r.pj)} title={"Ouvrir la fiche de " + r.pj}
       style={{ ...stick, height: H, border: "none", borderBottom: "1px solid " + T.ink100, borderRight: "1px solid " + T.line, padding: "6px 12px", textAlign: "left", cursor: "pointer", fontFamily: T.font, display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, minWidth: 0, width: "100%" }}>
@@ -83,7 +88,7 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
 
   // ── Jours : blocs continus sur des colonnes de jours ouvrés
   const days = () => {
-    const cols = per.map(p => p.a), CW = phone ? 48 : 60, tCol = cols.indexOf(today);
+    const cols = per.map(p => p.a), CW = CWD, tCol = cols.indexOf(today);
     const closedCols = cols.map((c, i) => isClosedDay(closurePeriods, c) ? i : -1).filter(i => i >= 0);
     const spanOf = (a, b) => { const i = cols.findIndex(c => c >= a); let j = -1; for (let k = n - 1; k >= 0; k--) if (cols[k] <= b) { j = k; break; } return i < 0 || j < i ? null : { i, j, cutL: a < cols[0], cutR: b > cols[n - 1] }; };
     const colAt = d => { if (d < cols[0] || d > addIso(cols[n - 1], 2)) return -1; let j = -1; for (let k = 0; k < n; k++) if (cols[k] <= d) j = k; return j; };
@@ -122,7 +127,7 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
 
   // ── Semaines / Mois : une case par période, les tâches écrites en toutes lettres avec leurs jours
   const cells = () => {
-    const CW = scale === "S" ? (phone ? 140 : 168) : (phone ? 180 : 232), wd = s => DN[dOf(s).getDay()];
+    const CW = CWS, wd = s => DN[dOf(s).getDay()];
     const when = (f, l) => scale === "S" ? (f === l ? wd(f) : wd(f) + " → " + wd(l)) : (f === l ? fd(f) : fd(f) + " → " + fd(l));
     const isNow = p => p.a <= today && today <= p.end;
     return <div style={{ display: "grid", gridTemplateColumns: LEFT + "px repeat(" + n + "," + CW + "px)", width: "max-content", minWidth: "100%" }}>
@@ -148,15 +153,15 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
   return <div>
     <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
       <Segmented label="Échelle du calendrier" size="md" value={scale} onChange={setScale} options={SCALES} />
-      <button type="button" onClick={() => setStart(s => stepBy(scale, s, -1))} aria-label={unit + " précédent" + (scale === "S" ? "es" : "")} title="Période précédente" style={btn("sec", "sm")}>‹</button>
-      <button type="button" onClick={() => setStart(s => stepBy(scale, s, 1))} aria-label={unit + " suivant" + (scale === "S" ? "es" : "")} title="Période suivante" style={btn("sec", "sm")}>›</button>
-      <button type="button" onClick={() => setStart(homeOf(scale))} style={btn("sec", "sm")}>Aujourd'hui</button>
-      <span style={{ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500, color: T.ink900, fontVariantNumeric: "tabular-nums", textTransform: scale === "M" ? "capitalize" : "none" }}>{title}</span>
+      <button type="button" onClick={() => page(-1)} aria-label="Période précédente" title="Période précédente" style={btn("sec", "sm")}>‹</button>
+      <button type="button" onClick={() => page(1)} aria-label="Période suivante" title="Période suivante" style={btn("sec", "sm")}>›</button>
+      <button type="button" onClick={goToday} style={btn("sec", "sm")}>Aujourd'hui</button>
+      <span style={{ fontSize: FZF.xs, color: T.ink500 }}>Faites glisser pour avancer ou reculer dans le temps</span>
       <span style={{ flex: 1 }} />
       {filters}
     </div>
     <div style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line }}><PhaseLegend closed={scale === "J"} /></div>
-    <div ref={fitRef} style={{ overflow: "auto", maxHeight: fitH || "70dvh", isolation: "isolate" }}>
+    <div ref={setScroll} style={{ overflow: "auto", maxHeight: fitH || "70dvh", isolation: "isolate", minWidth: 0 }}>
       {scale === "J" ? days() : cells()}
     </div>
     <div style={{ padding: "8px 18px", fontSize: FZF.xs, color: T.ink500, borderTop: "1px solid " + T.line }}>
