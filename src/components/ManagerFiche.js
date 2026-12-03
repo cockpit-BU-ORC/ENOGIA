@@ -22,7 +22,8 @@ import { FicheContratPanel, CertifTag } from "./FicheContrat";
 
 
 import { livrPrevueOf, contractDatesOf, contractPatch, siblingsOf, pjBase, ficheBase } from "../penalties";
-import { ProdDocCtx, TURB_CFGS, pjCfg, stockTiles, injInfo, maxBouches } from "../turbineNeeds";
+import { ProdDocCtx, pjCfg, injInfo } from "../turbineNeeds";
+import { PjDialogCtx } from "../pjDialogCtx"; // v667
 import { feuxOf, worstFeu, feuColor, feuText, feuLabel, NOTE_MAX } from "./Feux";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
@@ -247,7 +248,6 @@ function NumField({label,value,onSave,suffix,hint,width=60}){
 // Chiffre gris d’une pastille = stock de la production turbines (rouge à 0). Repris par Turbines › Besoins ORC et SAV.
 // v272 (demandé : « la place pour les turbines est trop importante ») : une seule bande compacte — choix segmenté (mini dessin + libellé),
 // pastilles roue / injecteur (stock de la production turbines en gris, rouge à 0), bouchages en − / +, une ligne d’état.
-function TurbGlyph({cfg}){const s=cfg.g==="100"?11:8;return <span aria-hidden="true" style={{display:"inline-flex",gap:2,alignItems:"center"}}>{Array.from({length:cfg.n},(_,i)=><span key={i} style={{width:s,height:s,borderRadius:"50%",border:"2px solid currentColor",boxSizing:"border-box"}}/>)}</span>;}
 // v339 (D12) : demandes spécifiques du client pour le FAT interne, saisies par le chef de projet dans la fiche projet ; cochée et remplie,
 // la liste s'ajoute à la checklist de tests de la machine (planOf de testPlan.js lit meta.fatAsks).
 function FatAsksSection({meta,onSave}){
@@ -269,41 +269,24 @@ function FatAsksSection({meta,onSave}){
         <button type="button" disabled={!draft.label.trim()} onClick={()=>{save({items:[...items,{id:nid(),label:draft.label.trim(),hint:draft.hint.trim()}]});setDraft({label:"",hint:""});}} style={{...btn("sec","sm")}}>Ajouter</button></div></>}
   </div>);
 }
-function TurbineSection({r,meta,onSave}){
-  const prod=React.useContext(ProdDocCtx),cfg=pjCfg(meta,r.gamme),g=cfg?cfg.g:null;
-  const tiles=prod&&g?stockTiles(prod,g):{roues:[],injs:[]};
-  const roues=tiles.roues.map(t=>({ref:t.ref,q:t.qte}));if(meta.turbRoue&&!roues.some(x=>x.ref===meta.turbRoue))roues.push({ref:meta.turbRoue,q:null});
-  const injRefs=[...new Set(tiles.injs.map(t=>t.ref))].map(ref=>({ref,q:tiles.injs.filter(t=>t.ref===ref).reduce((s,t)=>s+t.qte,0)}));if(meta.turbInj&&!injRefs.some(x=>x.ref===meta.turbInj))injRefs.push({ref:meta.turbInj,q:null});
-  const ii=meta.turbInj&&prod?injInfo(prod,meta.turbInj):null,mx=ii?maxBouches(ii.ouv):99,nb=meta.turbInjB==null?0:+meta.turbInjB;
-  const prepared=ii?(nb?((ii.variantes.find(v=>v.bouches===nb)||{}).qte||0):ii.vierges):null;
-  const pk=on=>({border:"1px solid "+(on?T.ink900:T.line),background:on?T.ink900:T.card,color:on?T.card:T.ink900,borderRadius:8,minHeight:28,padding:"0 9px",fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font,display:"inline-flex",alignItems:"center",gap:5,transition:"background var(--e-dur-micro), border-color var(--e-dur-micro)"});
-  const qS=(on,q)=>({fontWeight:500,fontVariantNumeric:"tabular-nums",color:on?T.card:q===0?T.red600:T.ink500,opacity:on?.8:1});
-  const lab={fontFamily:T.font,fontSize:12,fontWeight:500,color:T.ink500,minWidth:58,flexBasis:"100%"}; // v277 : étiquette au-dessus, contenu dessous (colonne étroite)
-  const row={display:"flex",alignItems:"center",gap:"2px 6px",flexWrap:"wrap"};
-  const step={width:28,height:28,borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,cursor:"pointer",fontSize:14,fontFamily:T.font,padding:0};
+// v667 (« la vraie info et unique vérité doit être dans la page Turbines ») : la fiche projet montre la configuration turbine prévue
+// (Turbines › Besoins) sans la modifier ; « Modifier dans Turbines » ouvre la page.
+function TurbineSection({r,meta}){
+  const prod=React.useContext(ProdDocCtx),ctx=React.useContext(PjDialogCtx),cfg=pjCfg(meta,r.gamme);
+  const ii=meta.turbInj&&prod?injInfo(prod,meta.turbInj):null,nb=meta.turbInjB==null?null:+meta.turbInjB;
   const missing=[!meta.turbRoue&&"roue",!meta.turbInj&&"injecteur"].filter(Boolean);
-  const none=(t)=><span style={{fontSize:FZ.xs,color:T.ink500}}>{t}</span>;
-  return(<Section title="Turbine" right={<span style={{fontSize:FZ.xs,color:missing.length?T.amber600:T.emerald600,fontWeight:500}}>{cfg?(missing.length?missing.join(" et ")+" à choisir":"complet"+(nb?" · "+nb+" bouchage"+(nb>1?"s":""):"")):""}</span>}>
-    <div style={{display:"flex",flexDirection:"column",gap:8}}>
-      <div style={row}><span style={lab}>Turbine <span style={{fontWeight:400,color:T.ink500}}>kW{!meta.turbCfg&&cfg?" · d’après la gamme":""}</span></span>
-        <div role="radiogroup" aria-label="Configuration des turbines" style={{display:"inline-flex",background:T.surfaceAlt,borderRadius:8,padding:2,gap:2,flexWrap:"wrap"}}>
-          {TURB_CFGS.map(c=>{const on=!!(cfg&&cfg.id===c.id);return <button key={c.id} type="button" role="radio" aria-checked={on} onClick={()=>onSave({turbCfg:c.id,...(cfg&&cfg.g!==c.g?{turbRoue:null,turbInj:null,turbInjB:null}:{})})} title={c.n+" turbine"+(c.n>1?"s":"")+" "+c.g+" kW"+(!meta.turbCfg&&on?" (d’après la gamme)":"")}
-            style={{border:"none",borderRadius:8,minHeight:28,padding:"0 8px",display:"inline-flex",alignItems:"center",gap:5,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font,background:on?T.card:"transparent",color:on?T.ink900:T.ink500,boxShadow:on?"0 1px 2px rgba(0,0,0,.10)":"none",transition:"background var(--e-dur-micro), color var(--e-dur-micro)"}}><TurbGlyph cfg={c}/>{c.l.replace(/ kW$/,"").replace(" × ","×")}</button>;})} {/* v277 : libellés courts (2×100, 100, 20, 2×40) : tient sur une ligne dans la colonne Machine */}
-        </div>
-      </div>
-      {cfg&&<div style={row}><span style={lab}>Roue</span>
-        {roues.length?roues.map(x=>{const on=meta.turbRoue===x.ref;return <button key={x.ref} type="button" aria-pressed={on} onClick={()=>onSave({turbRoue:on?null:x.ref})} style={pk(on)}>{x.ref}{x.q!=null&&<span style={qS(on,x.q)}>{x.q}</span>}</button>;}):none(prod?"aucune en stock ("+g+" kW)":"stock indisponible")}
-      </div>}
-      {cfg&&<div style={row}><span style={lab}>Injecteur</span>
-        {injRefs.length?injRefs.map(x=>{const on=meta.turbInj===x.ref;return <button key={x.ref} type="button" aria-pressed={on} onClick={()=>onSave({turbInj:on?null:x.ref,turbInjB:null})} style={pk(on)}>{x.ref}{x.q!=null&&<span style={qS(on,x.q)}>{x.q}</span>}</button>;}):none(prod?"aucun en stock ("+g+" kW)":"stock indisponible")}
-        {meta.turbInj&&<span style={{display:"inline-flex",alignItems:"center",gap:4,marginLeft:6,paddingLeft:8,borderLeft:"1px solid "+T.line}}>
-          <span style={{fontSize:FZ.xs,color:T.ink700,fontWeight:500}}>Bouchages</span>
-          <button type="button" aria-label="Un bouchage de moins" disabled={nb<=0} onClick={()=>onSave({turbInjB:nb-1>0?nb-1:null})} style={{...step,opacity:nb<=0?.4:1}}>−</button>
-          <b aria-live="polite" style={{minWidth:20,textAlign:"center",fontVariantNumeric:"tabular-nums",fontSize:FZ.sm}}>{nb}</b>
-          <button type="button" aria-label="Un bouchage de plus" disabled={nb>=mx} onClick={()=>onSave({turbInjB:Math.min(mx,nb+1)})} style={{...step,opacity:nb>=mx?.4:1}}>+</button>
-          <span style={{fontSize: 12,color:T.ink500}}>{ii&&ii.ouv?"max "+mx+" (sur "+ii.ouv+")":""}{prepared!=null?(ii&&ii.ouv?" · ":"")+(prepared?prepared+" prêt"+(prepared>1?"s":""):nb?"à boucher":"aucun vierge"):""}</span>
-        </span>}
-      </div>}
+  const go=()=>{if(ctx&&ctx.openPage)ctx.openPage("turbines","orc");};
+  const lab={fontFamily:T.font,fontSize:12,fontWeight:500,color:T.ink500,minWidth:78};
+  const kv=(k,v)=><div style={{display:"flex",alignItems:"baseline",gap:8}}><span style={lab}>{k}</span><span style={{fontSize:FZ.sm,color:v?T.ink900:T.ink500}}>{v||"—"}</span></div>;
+  return(<Section title="Turbine" right={<span style={{fontSize:FZ.xs,color:missing.length?T.amber600:T.emerald600,fontWeight:500}}>{cfg?(missing.length?missing.join(" et ")+" à choisir dans Turbines":"complet"):""}</span>}>
+    <div style={{display:"flex",flexDirection:"column",gap:6}}>
+      {kv("Turbine",cfg?cfg.l+(!meta.turbCfg?" · d’après la gamme":""):"")}
+      {kv("Roue",meta.turbRoue)}
+      {kv("Injecteur",meta.turbInj)}
+      {kv("Bouchages",nb!=null?nb+(ii&&ii.ouv?" sur "+ii.ouv+" ouvertures":""):"")}
+      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:2}}>
+        <span style={{fontSize:12,color:T.ink500}}>Se règle dans la page Turbines (Besoins)</span>
+        {ctx&&ctx.openPage&&<button type="button" onClick={go} style={btn("sec","sm")}>Modifier dans Turbines</button>}</div>
     </div>
   </Section>);
 }
@@ -1016,7 +999,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
             <span style={{display:"inline-flex",alignItems:"center",gap:6}}><CertifTag r={r} meta={meta} rows={data} getMeta={getPjMeta} save={savePjMetaOverride&&savePjMetaMulti?(f=>savePjMetaOverride(r.pj,f)):null} saveMulti={savePjMetaMulti} certifs={certifs||[]} setCertifs={setCertifs||(async()=>false)}/></span>
             {kind?<PresenceChip kind={kind} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} fontSize={11.5}/>:<span style={{color:T.ink500}}>Pas de présence client / NOBO aux tests</span>}
           </div>
-          {savePjMetaOverride&&<TurbineSection r={r} meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)}/>}
+          {savePjMetaOverride&&<TurbineSection r={r} meta={meta}/>}
           {savePjMetaOverride&&<FatAsksSection meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)}/>}
         </Frame>}
         {zone==="projet"&&<FicheRead r={r} meta={meta} proj={proj} kind={kind} certifs={certifs} editBlk={editBlk} setEditBlk={savePjMetaOverride?setEditBlk:null} onSolo={savePjMetaOverride?setSolo:null} onPick={pj=>{setProjView(false);if(pj!==r.pj)pick(pj);}}/>}

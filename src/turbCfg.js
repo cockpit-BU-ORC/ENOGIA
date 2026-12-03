@@ -31,12 +31,16 @@ export function injHoles(prodDoc, ref) {
 // { holes : trous dessinés, max : bouchages au plus, known : ouvertures lues dans Production turbines }
 export const holesInfo = (prodDoc, ref) => { const o = injHoles(prodDoc, ref); return o > 0 ? { holes: o, max: o - 1, known: true } : { holes: TURB_HOLES, max: TURB_HOLES, known: false }; };
 const s = v => String(v == null ? "" : v).trim();
-// roue, injecteur, bouchages d'un PJ : { v, src: "fab" | "fp" | "tur" | "" }
+// v667 (« la vraie info et unique vérité doit être dans la page Turbines, les autres pages vont chercher l'info dans Turbines ») :
+// roue, injecteur, bouchages d'un PJ = { v, src } — src "tur" (monté, Production turbines) › "fp" (prévu dans Turbines › Besoins, même
+// champ que la fiche projet) › "old" (ancienne saisie de la fiche de lancement de fab, en attendant d'être reprise dans Turbines) › "".
+// Ces valeurs ne se modifient que dans la page Turbines ; les autres pages les lisent ici.
 export function turbCfgOf(L, meta, mounted) {
   const inj = (L && L.inj) || {}, m = meta || {}, t = mounted || {};
-  const pick = (a, b, c) => (s(a) ? { v: s(a), src: "fab" } : s(b) ? { v: s(b), src: "fp" } : s(c) ? { v: s(c), src: "tur" } : { v: "", src: "" });
-  const n = plugN(L), nb = n != null && (n > 0 || m.turbInjB == null) ? { v: n, src: n > 0 || plugsArr(L) ? "fab" : "" } : m.turbInjB != null ? { v: +m.turbInjB, src: "fp" } : t.bouches != null ? { v: +t.bouches, src: "tur" } : { v: 0, src: "" };
-  return { roue: pick(inj.roue, m.turbRoue, t.roue), injecteur: pick(inj.injecteur, m.turbInj, t.inj), bouchages: nb };
+  const pick = (a, b, c) => (s(a) ? { v: s(a), src: "tur" } : s(b) ? { v: s(b), src: "fp" } : s(c) ? { v: s(c), src: "old" } : { v: "", src: "" });
+  const n = plugN(L);
+  const nb = t.bouches != null ? { v: +t.bouches, src: "tur" } : m.turbInjB != null ? { v: +m.turbInjB, src: "fp" } : n != null && n > 0 ? { v: n, src: "old" } : { v: 0, src: "" };
+  return { roue: pick(t.roue, m.turbRoue, inj.roue), injecteur: pick(t.inj, m.turbInj, inj.injecteur), bouchages: nb };
 }
 // ce qu'un changement de la fiche de lancement de fab doit recopier dans la fiche projet (seulement ce qui a changé)
 export function turbPatchFromLaunch(prev, next, meta) {
@@ -55,4 +59,7 @@ export async function syncTurbFromLaunch(pj, prev, next) {
   if (!Object.keys(p).length) return false;
   try { await saver(pj, p); return true; } catch (e) { console.warn("configuration turbine → fiche projet :", e && e.message); return false; }
 }
-export const TURB_SRC_LABEL = { fab: "fiche de lancement de fab", fp: "fiche projet · Besoins turbines", tur: "Turbines (monté)" };
+export const TURB_SRC_LABEL = { tur: "Turbines (monté)", fp: "Turbines (prévu)", old: "ancienne saisie de la fiche de lancement de fab, à reprendre dans Turbines" };
+// v667 : ce que Turbines a monté, d'après turbineOf (pjDossier) → troisième argument de turbCfgOf
+export const mountedOf = turb => { const sl = (turb && turb.slots) || [], f = k => sl.map(x => x[k]).filter(Boolean)[0] || "";
+  const b = sl.map(x => x.bouches).find(x => x != null); return { roue: f("roue"), inj: f("injRef"), bouches: b == null ? null : b }; };

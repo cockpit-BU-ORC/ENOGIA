@@ -94,7 +94,7 @@ test("v642 : lier les machines d'un projet (même configuration) et tranches des
 test("v643 : la configuration écrit dans la fiche de lancement de fab ; armoire supplémentaire (EPC)", () => {
   const { needWrites, fabPathOf, machineColumns, configRows } = require("./passportConfigs");
   expect(fabPathOf({}, "tension")).toBe("elec.tension"); expect(fabPathOf({}, "tensionSup")).toBe("elecSup.tension");
-  expect(fabPathOf({}, "roue")).toBe("inj.roue"); expect(fabPathOf({}, "volute")).toBe("");
+  expect(fabPathOf({}, "roue")).toBe(""); // v667 : la roue se règle dans Turbines expect(fabPathOf({}, "volute")).toBe("");
   const doc = { pass: { PJ1: { cfg: { tension: "690 V", volute: "V1" } } }, launch: { PJ1: { elec: { tension: "415 V" } } } };
   const cols = machineColumns(doc), cT = cols.find(c => c.el === "tension"), cV = cols.find(c => c.el === "volute");
   // la fiche fait foi pour ses champs (l'ancienne configuration voulue ne masque plus la fiche)

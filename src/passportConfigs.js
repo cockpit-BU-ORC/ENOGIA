@@ -35,13 +35,17 @@ const uniq = L => [...new Set(L.filter(has).map(String))];
 export function fabPathOf(doc, id, cid) {
   if (id === "tension" || id === "freq" || id === "neutre") return "elec." + id;
   if (SUP_BASE[id]) return "elecSup." + SUP_BASE[id];
-  if (id === "roue" || id === "injecteur") return "inj." + id;
+  // v667 : roue, injecteur, bouchages se règlent dans la page Turbines, jamais d'ici
   if (id === "software") return "design.software";
   if (DESIGN_IDS.has(id)) return "design." + id;
   const c = componentsOf(doc).find(o => o && o.id === (cid || id));
   return c && c.kind !== "achat" ? "comps." + c.id : "";
 }
 export const YES_NO = new Set(["mitrFluide", "mitrEau"]);
+// v667 (« la vraie info et unique vérité doit être dans la page Turbines ») : roue, injecteur, bouchages — nécessaire = prévu dans Turbines ›
+// Besoins (même champ que la fiche projet), sinon l'ancienne saisie de la fiche de lancement de fab ; installé = monté dans Turbines ; lecture seule.
+export const TURB_RO = new Set(["roue", "injecteur", "bouchages"]);
+const turbPrevu = (pj, id) => { const m = getPjMeta(pj) || {}; return id === "roue" ? m.turbRoue || "" : id === "injecteur" ? m.turbInj || "" : m.turbInjB != null ? String(m.turbInjB) : ""; };
 const NA_ST = { need: "", needSrc: "", ref: "", act: "", actSet: false, state: "na", own: false, actSrc: "", actAt: "", actBy: "" };
 // v644 (demandé : « pouvoir modifier les catégories et les réponses de la configuration machine, dans les réglages du passeport ») :
 // catégories = doc.machineFamilies [{ id, l, ids, color, icon }] (sinon MACHINE_FAMILIES, puis « Composants » et « Logiciel et fiche ») ;
@@ -83,9 +87,9 @@ function machineCol(fam0, id, el, comp, doc) {
   // référence : aucune pour la turbine (V415), dans les composants de la fiche pour un composant seul, sinon dans les références de la gamme
   const refKind = TURB_STD_OFF.has(id) ? "" : comp || id === "vprop" ? "comp" : "std";
   const fabPath = fabPathOf(doc, id, cid), sup = !!SUP_BASE[id];
-  return { k: comp ? "c_" + comp.id : "m_" + id, l: ((doc && doc.cfgLabels) || {})[id] || SHORT[id] || el.label, fam, fid, fcolor: fam0.color, ficon: fam0.icon, el: id, opts, yesno, fabPath, sup, turb: TURB_STD_OFF.has(id), refKind, comp: cid,
+  return { k: comp ? "c_" + comp.id : "m_" + id, l: ((doc && doc.cfgLabels) || {})[id] || SHORT[id] || el.label, fam, fid, fcolor: fam0.color, ficon: fam0.icon, el: id, opts, yesno, fabPath, sup, turb: TURB_STD_OFF.has(id), ro: TURB_RO.has(id), refKind, comp: cid,
     get: (L, x) => { if (sup && !x.sup) return { v: "", ref: "", st: NA_ST }; // armoire supplémentaire : sans objet si ni EPC ni armoire sup.
-      const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: fabOf(L, id, cid), ref: (x.std || {})[id] || refOf(c, x.gk), live: (x.live || {})[id] || (x.live || {})[cid], fabFirst: !!fabPath }); return { v: st.act, ref: st.need, st }; } };
+      const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: TURB_RO.has(id) ? turbPrevu(x.pj, id) || fabOf(L, id, cid) : fabOf(L, id, cid), noOwn: TURB_RO.has(id), ref: (x.std || {})[id] || refOf(c, x.gk), live: (x.live || {})[id] || (x.live || {})[cid], fabFirst: !!fabPath }); return { v: st.act, ref: st.need, st }; } };
 }
 export function machineColumns(doc) {
   const els = Object.fromEntries([...Object.values(EXTRA_ELEMENTS), ...DEFAULT_ELEMENTS, ...elementsOf(doc)].map(e => [e.id, e]));
@@ -118,7 +122,7 @@ export function machineState(x, id, L, o) {
   const c0 = o && "fab" in o ? o.fab : ((L && L.comps) || {})[id], comp = c0 !== NR ? c0 : "", ref = (o && "ref" in o ? o.ref : x && x.std && x.std[id]) || "";
   const lv = (o && o.live) || {}, la = lv.act && has(lv.act.v) ? lv.act : null, lf = lv.fill && has(lv.fill.v) ? lv.fill : null, lx = la || lf;
   // v643 : pour un élément de la fiche de lancement de fab (o.fabFirst), la fiche fait foi ; la configuration voulue ne sert qu'aux autres
-  const useOwn = has(own) && !(o && o.fabFirst && has(comp));
+  const useOwn = has(own) && !(o && o.noOwn) && !(o && o.fabFirst && has(comp));
   const need = useOwn ? String(own) : has(comp) ? String(comp) : ref ? ref : lx ? String(lx.v) : "", needSrc = useOwn ? "cfg" : has(comp) ? "fab" : ref ? "ref" : lx ? "live" : "";
   const manual = !!(real && has(real.v)), actSet = manual || !!la, act = manual ? String(real.v) : la ? String(la.v) : need;
   const state = !has(need) && !actSet ? "undef" : actSet && has(need) && !same(act, need) ? "diff" : "ok";

@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (566 tests / 111 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (568 tests / 112 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- la configuration turbine (roue, injecteur, bouchages) ne se règle que dans la page Turbines (Besoins : prévu ; production et allocations : monté) ; toutes les autres pages la lisent par `turbCfgOf` (monté › prévu › ancienne saisie `L.inj`) en lecture seule, avec un lien vers Turbines ; jamais d'écriture de `inj.roue` / `inj.injecteur` / `inj.plugs` ni de `turbRoue` / `turbInj` / `turbInjB` hors de Turbines (remplace, pour la turbine, « la fiche fait foi » des V643 / V662). (V667)
 - le nombre de trous d'un injecteur se lit par `holesInfo` / `useInjHoles` (ouvertures de Production turbines, sinon 8) ; jamais `HOLES` dans une vue ; une attribution de turbine relevée hors du site (mails) ne s'écrit qu'après « Oui » du propriétaire (`TurbMailDlg`), et le relevé (vraies données) reste hors du dépôt. (V665)
 - les photos d’un RAI (dossier à part) entrent par l’aperçu de l’import (`ImportPanel` : fichiers ou dossier, chaque photo rattachée à un point par `ref` ou laissée aux photos de la RAI) ; jamais de photo réelle dans le dépôt pour un essai (images fictives créées dans le navigateur). (V664)
 - un RAI Excel (modèle PJxxx-741-RA001) entre dans la RAI du passeport par `raiImport.js` (`readRaiSheets` → aperçu dans la page → `applyRaiImport`, seulement les cases vides sauf « Remplacer », « Annuler ») ; une image posée sur la ligne d’un point devient sa photo ; jamais les signatures ni les noms du fichier ; un fichier réel ne va jamais dans `public/` pour un essai (classeur fictif). (V663)
@@ -172,12 +173,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V667** : Turbines = **unique vérité** de la configuration turbine (`turbCfgOf` : monté › prévu › ancienne saisie, `mountedOf`) ; passeport, fiche de lancement de fab, fiche projet, Configurations (`TURB_RO`) en lecture seule avec lien vers Turbines.
 - **V666** : Passeport — **turbines des PJ expédiés et clos** (`turbineOf` / `turbinesByPj` hors besoins en cours, `turbFromRaw`), injecteur et bouchages des mails (`injRef`, `injB`).
 - **V665** : Turbines — **attributions des mails** à valider par oui / non (`turbMailImport.js`, `TurbMailDlg`), **bouchages selon l'injecteur** (`holesInfo`, `useInjHoles`), un seul cadran Turbine.
 - **V664** : RAI — **import avec les photos du dossier** (vignettes rattachées à un point dans l'aperçu, dossier entier), lecture plus souple (autre groupe, NOK + N/A = S.O., « RAS »).
 - **V663** : RAI — **import d'un RAI Excel** (`raiImport.js` : `readRaiSheets`, `applyRaiImport`, aperçu dans la page, photos ancrées sur les lignes).
 - **V662** : **configuration turbine commune** (`turbCfg.js` : fiche de lancement de fab › fiche projet = Besoins turbines › Turbines), bouchages en − / + dans le passeport, « Projets installés » dans Besoins turbines, `useFitHeight` sans double défilement.
-- **V661** : Calendrier et Gantt — **défilement libre** (glisser à la souris, `dragPan.js`), « Production » au lieu de montage méca / élec (nom gardé pour les tâches ajoutées), « Tout replier » et noms en italique dans le Gantt.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

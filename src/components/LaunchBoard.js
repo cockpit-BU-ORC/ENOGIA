@@ -16,6 +16,7 @@ import { checkOn, validated } from "../validateFx"; // v524
 import { AF } from "../autoFocusOk";
 import { myMail } from "../myMail"; // v568
 import { LaunchSheet } from "./PassportFull";
+import { turbCfgOf, mountedOf } from "../turbCfg"; // v667
 import { signRolesOf, launchState, signLaunch, offRef, refOf, ELEC_LABEL, DESIGN_FIELDS, prevLaunchOf, copyLaunch, READY_PCT } from "../launchFab";
 
 const has = v => v != null && String(v).trim() !== "";
@@ -50,15 +51,15 @@ const Cond = ({ st, t, s, onGo }) => <button type="button" className="lfb-cond" 
 const Box = ({ title, q, state, onEdit, children, k }) => <section className="lfb-box" aria-labelledby={"lfb-" + k}>
   <h3 id={"lfb-" + k}>{title}<span className="lfb-q">{q}</span>{state}{onEdit && <button type="button" className="lfb-edit" onClick={onEdit}>Modifier</button>}</h3>{children}</section>;
 
-export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, r, meta, turb, rows, std, certifTxt, cd, pop }) {
+export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, r, meta, turb, rows, std, certifTxt, cd, pop, onTurb }) {
   const [ed, setEd] = useState(null);
-  const st = launchState(L), t = L.txt || {}, design = L.design || {}, elec = L.elec || {}, inj = L.inj || {}, cv = L.comps || {};
+  const st = launchState(L), t = L.txt || {}, design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, tc = turbCfgOf(L, meta, mountedOf(turb)); // v667 : configuration turbine lue dans Turbines
   const docs = L.docs || {}, hours = L.hours || {}, team = L.team || {}, holds = L.holds || [], diffs = L.diffs || [];
   const prev = prevLaunchOf(doc, rows, info.pj, r.gamme), P = prev ? prev.L : null;
   const nSerie = (rows || []).filter(x => x && String(x.gamme || "").trim() === String(r.gamme || "").trim()).sort((a, b) => String(a.arrivee || a.depart || "").localeCompare(String(b.arrivee || b.depart || ""))).findIndex(x => x.pj === info.pj) + 1;
   // ce qui change par rapport à la série : références de la gamme, machine précédente, écarts écrits à la main
   const auto = [];
-  [["Roue", inj.roue, std.roue], ["Injecteur", inj.injecteur, std.injecteur]].forEach(([l, v, ref]) => { if (offRef(v, ref)) auto.push({ t: l + " " + v, s: "référence " + gk + " : " + ref }); });
+  [["Roue", tc.roue.v, std.roue], ["Injecteur", tc.injecteur.v, std.injecteur]].forEach(([l, v, ref]) => { if (offRef(v, ref)) auto.push({ t: l + " " + v, s: "référence " + gk + " : " + ref }); });
   comps.filter(c => c.kind !== "achat").forEach(c => { const v = cv[c.id], ref = refOf(c, gk); if (offRef(v, ref)) auto.push({ t: c.label + " " + v, s: "référence " + gk + " : " + ref }); });
   if (P) {
     ["neutre", "freq", "tension"].forEach(k => { const a = elec[k], b = (P.elec || {})[k]; if (has(a) && has(b) && a !== b) auto.push({ t: ELEC_LABEL[k] + " " + a, s: prev.pj + " : " + b }); });
@@ -95,7 +96,7 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
     if (s) return; const after = launchState(signLaunch(L, role, authorName, true)); checkOn(el);
     if (after.launched) validated({ el: el && el.closest(".lfb"), word: "LANCÉE", text: "Fabrication lancée · " + after.signed + " / " + after.total + " signatures" }); else notify("Signé · " + after.signed + " / " + after.total + " signatures", "ok"); };
   const list = (path, arr, item) => saveL(path, null, cur => { const n = JSON.parse(JSON.stringify(cur || {})); const keys = path.split("."); let o = n; keys.slice(0, -1).forEach(k => { o[k] = o[k] || {}; o = o[k]; }); o[keys[keys.length - 1]] = item(arr); n.at = new Date().toISOString(); n.by = authorName || ""; return n; });
-  const sheet = only => <LaunchSheet L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={info} ready={ready} comps={comps} scopes={scopes} authorName={authorName} only={only} />;
+  const sheet = only => <LaunchSheet L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={info} ready={ready} comps={comps} scopes={scopes} authorName={authorName} only={only} turb={turb} onTurb={onTurb} />;
   const go = k => setEd(k);
 
   return <div className="lfb">
@@ -139,7 +140,7 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
           {ready.waiting.slice(0, 4).map(w => <div key={w.numero} className="lfb-miss"><span>{w.numero}</span><b style={{ color: w.retard ? T.red600 : undefined }}>{fdd(w.livraison) || "—"}</b><b>{fdd(r.debutProd) || "—"}</b></div>)}
           {ready.waiting.length > 4 && <p className="lfb-note">et {ready.waiting.length - 4} autre{ready.waiting.length > 5 ? "s" : ""} dans Achats</p>}</>
           : <p className="lfb-note">Aucune fiche machine dans Achats / Appro pour ce PJ</p>}
-        <div className="lfb-kv"><span>Turbine</span><b>{allouee.length ? allouee.map(s => s.num).join(", ") : "pas encore allouée"}{inj.roue ? " · roue " + inj.roue : ""}{inj.injecteur ? " · injecteur " + inj.injecteur : ""}</b></div>
+        <div className="lfb-kv"><span>Turbine</span><b>{allouee.length ? allouee.map(s => s.num).join(", ") : "pas encore allouée"}{tc.roue.v ? " · roue " + tc.roue.v : ""}{tc.injecteur.v ? " · injecteur " + tc.injecteur.v : ""}</b></div>
         {pop && <div className="lfb-links"><button type="button" className="lfb-link" onClick={() => pop("achats")}>Achats / Appro ↗</button><button type="button" className="lfb-link" onClick={() => pop("turbines")}>Turbines ↗</button></div>}
       </Box>
 

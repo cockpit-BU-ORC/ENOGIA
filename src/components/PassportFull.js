@@ -17,11 +17,11 @@ import { testsLive, savLive } from "../passportLive";
 import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, PHASE_LABEL, passportRows, liveRows } from "../passport";
 import { raiVerdict } from "../rai";
 import { RaiView } from "./RaiView";
-import { useTurbRefs, useInjHoles } from "../turbRefs";
-import { syncTurbFromLaunch, plugsFor } from "../turbCfg"; // v662
+import { useInjHoles } from "../turbRefs";
+import { plugsFor, turbCfgOf, mountedOf, TURB_SRC_LABEL } from "../turbCfg"; // v662, v667 : configuration turbine lue dans Turbines
 import { PhotosView } from "./PhotosView";
 import { dossierHtml } from "../dossierMachine";
-import { NR, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, plugsOf, plugCount, refOf, offRef,
+import { NR, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef,
   setLaunch, signLaunch, sortOpts, launchState, piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, launchHtml } from "../launchFab";
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
@@ -108,19 +108,21 @@ function Section({ id, title, sub, right, children }) {
 
 // ── fiche de lancement de fab (dans la phase Fabrication, rubriques l'une sous l'autre) ──────────────────────────
 // v408 : only = une rubrique seule (feuillet ouvert du passeport en livre : gen, desc, fab, tur, comp, qual, log, val)
-export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, only }) {
+export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, only, turb, onTurb }) {
   const show = k => !only || only === k;
   const st = launchState(L), [open, setOpen] = useState(!st.launched);
-  const lists = elecListsOf(doc), dims = dimsOf(doc, gk), std = stdOf(doc, info.gamme), els = Object.fromEntries(elementsOf(doc).map(e => [e.id, e]));
-  const t = L.txt || {}, ok = L.ok || {}, design = L.design || {}, elec = L.elec || {}, inj = L.inj || {}, cv = L.comps || {}, n = plugCount(L);
+  const lists = elecListsOf(doc), dims = dimsOf(doc, gk), std = stdOf(doc, info.gamme);
+  const t = L.txt || {}, ok = L.ok || {}, design = L.design || {}, elec = L.elec || {}, cv = L.comps || {};
   // v619 : roues et injecteurs = stock de Production turbines (gamme du PJ) ; liste du Passeport seulement sans ce document
   const fp = getPjMeta(info.pj) || {}; // v662 : configuration turbine prévue dans la fiche projet (Besoins turbines)
-  const hz = useInjHoles(inj.injecteur || fp.turbInj), plugs = plugsOf(L, hz.holes); // v665 : trous selon l'injecteur (Production turbines)
-  const tr = useTurbRefs(info.pj, info.gamme, inj), roueOpts = tr ? tr.roue : (els.roue || {}).opts, injOpts = tr ? tr.injecteur : (els.injecteur || {}).opts;
+  // v667 : roue, injecteur, bouchages = page Turbines (unique vérité), lus ici sans modification
+  const tc = turbCfgOf(L, fp, mountedOf(turb)), tSrc = k => TURB_SRC_LABEL[tc[k].src] || "à régler dans Turbines";
+  const hz = useInjHoles(tc.injecteur.v), plugs = plugsFor(tc.bouchages.src === "old" ? L : null, tc.bouchages.v, hz.holes), n = tc.bouchages.v; // v665 : trous selon l'injecteur
+  const turbRo = () => (onTurb ? onTurb() : notify("Roue, injecteur et bouchages se règlent dans la page Turbines", "info"));
   const okN = (id, lab) => <OkNok v={ok[id]} label={lab} canEdit={canL} ro={ro} onSet={x => saveL("ok." + id, x)} />;
   const txt = (id, lab, area, ph) => <TextField label={lab} value={t[id]} area={area} placeholder={ph} canEdit={canL} ro={ro} onSave={v => saveL("txt." + id, v)} />;
   const sub = h => <h4 className="pp2-h4">{h}</h4>;
-  const pdf = () => { const w = window.open("", "_blank"); if (!w) return; w.document.open(); w.document.write(launchHtml({ pj: info.pj, gamme: info.gamme, info, L, dims, ready,
+  const pdf = () => { const w = window.open("", "_blank"); if (!w) return; w.document.open(); w.document.write(launchHtml({ pj: info.pj, gamme: info.gamme, info, L: { ...L, inj: { ...(L.inj || {}), roue: tc.roue.v, injecteur: tc.injecteur.v, plugs } }, dims, ready, // v667 : turbine lue dans Turbines
     comps: comps.map(c => ({ id: c.id, label: c.label, v: c.kind === "achat" ? (achatOfComp(c, scopes) || {}).st || "" : cv[c.id] === NR ? "Non requis" : cv[c.id] || "" })) })); w.document.close(); };
   return <div className="pp2-launch">
     {!only && <button type="button" className="pp2-lhead" aria-expanded={open} onClick={() => setOpen(o => !o)}>
@@ -158,14 +160,14 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <LRow label="Délais de fabrication"><span className="pp2-v">{info.delais || "—"}</span> <Src k="plan">planning</Src></LRow>
       <LRow label="Fichiers à imprimer" ok={okN("print", "fichiers à imprimer")}>{txt("print", "Fichiers à imprimer", true, "sizer, checklist de montage…")}</LRow>
       </>}{show("tur") && <>{!only && sub("Turbine")}
-      <LRow label="Roue" sub={[std.roue && "référence " + gk + " : " + std.roue, !inj.roue && fp.turbRoue && "prévue (fiche projet) : " + fp.turbRoue].filter(Boolean).join(" · ")} ok={okN("roue", "roue")}><Choice label="Roue" value={inj.roue} opts={roueOpts} refV={std.roue} canEdit={canL} ro={ro} other={!tr} onPick={v => saveL("inj.roue", v)} />{tr && !roueOpts.length && <span className="pp2-warn">Aucune roue de cette gamme dans le stock de Production turbines</span>}{offRef(inj.roue, std.roue) && <span className="pp2-warn">≠ référence {gk} : {std.roue}</span>}</LRow>
-      <LRow label="Injecteur" sub={[std.injecteur && "référence " + gk + " : " + std.injecteur, !inj.injecteur && fp.turbInj && "prévu (fiche projet) : " + fp.turbInj].filter(Boolean).join(" · ")} ok={okN("injecteur", "injecteur")}><Choice label="Injecteur" value={inj.injecteur} opts={injOpts} refV={std.injecteur} canEdit={canL} ro={ro} other={!tr} onPick={v => saveL("inj.injecteur", v)} />{tr && !injOpts.length && <span className="pp2-warn">Aucun injecteur de cette gamme dans le stock de Production turbines</span>}{offRef(inj.injecteur, std.injecteur) && <span className="pp2-warn">≠ référence {gk} : {std.injecteur}</span>}</LRow>
-      <LRow label="Bouchages de l'injecteur" sub={"touchez un trou pour le boucher" + (!n && fp.turbInjB ? " · prévu (fiche projet) : " + fp.turbInjB : "")} ok={okN("bouchages", "bouchages")}>
+      <LRow label="Roue" sub={[std.roue && "référence " + gk + " : " + std.roue, tSrc("roue")].filter(Boolean).join(" · ")} ok={okN("roue", "roue")}><span className="pp2-v">{tc.roue.v || "—"}</span>{offRef(tc.roue.v, std.roue) && <span className="pp2-warn">≠ référence {gk} : {std.roue}</span>}</LRow>
+      <LRow label="Injecteur" sub={[std.injecteur && "référence " + gk + " : " + std.injecteur, tSrc("injecteur")].filter(Boolean).join(" · ")} ok={okN("injecteur", "injecteur")}><span className="pp2-v">{tc.injecteur.v || "—"}</span>{offRef(tc.injecteur.v, std.injecteur) && <span className="pp2-warn">≠ référence {gk} : {std.injecteur}</span>}</LRow>
+      <div><button type="button" style={btn("sec", "sm")} onClick={turbRo}>Modifier dans Turbines</button></div>
+      <LRow label="Bouchages de l'injecteur" sub={tSrc("bouchages")} ok={okN("bouchages", "bouchages")}>
         <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
-          <Ring plugs={plugs} max={hz.max} canEdit={canL} ro={ro} onToggle={i => saveL("inj.plugs", plugs.map((p, j) => (j === i ? !p : p)))} />
+          <Ring plugs={plugs} max={hz.max} canEdit={false} ro={turbRo} onToggle={() => {}} />
           <div className="pp2-dims" style={{ flex: 1, minWidth: 200 }}><div><span className="pp2-k">Bouchages</span><b>{n} / {hz.holes}</b>{has(std.bouchages) && String(std.bouchages) !== String(n) ? <span className="pp2-warn">≠ référence {gk} : {std.bouchages}</span> : null}</div>
             <div><span className="pp2-k">Ouvertures</span><b>{hz.holes - n}</b><span className="pp2-sub">{hz.known ? "calculé (injecteur à " + hz.holes + " ouvertures)" : "ouvertures de l'injecteur inconnues dans Production turbines"}</span></div></div>
-          {!n && fp.turbInjB > 0 && canL && <button type="button" style={btn("sec", "sm")} onClick={() => saveL("inj.plugs", plugsFor(L, fp.turbInjB, hz.holes))}>Reprendre {fp.turbInjB} de la fiche projet</button>}
         </div></LRow>
       </>}{show("comp") && <>{!only && sub("Composants installés")}
       <div className="pp2-cards">{comps.map(c => { const a = c.kind === "achat" ? achatOfComp(c, scopes) : null, v = cv[c.id], ref = refOf(c, gk);
@@ -222,7 +224,6 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
     if (!canL && !anyone) { ro(); return; }
     const prev = Lr.current, next = whole ? whole(prev) : setLaunch(prev, path, v, authorName); Lr.current = next;
     const ok = await api.saveLaunch(pj, next); if (ok === false) { notify("La modification n'a pas été enregistrée", "error"); return; }
-    syncTurbFromLaunch(pj, prev, next); // v662 : roue, injecteur, bouchages → fiche projet (Besoins turbines)
   };
   const prodM = useProdModel(!!prodDoc);
   const safe = (fn, d, what) => { try { return fn() || d; } catch (e) { console.warn("Passeport : " + what + " ignoré(s)", e); return d; } };
@@ -235,7 +236,7 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const P0 = ((doc.pass || {})[pj]) || {}, liveReal = { ...safe(() => turbLive(turb), {}, "turbines"), ...tests, ...sav };
   const P = { ...P0, real: { ...liveReal, ...(P0.real || {}) } };
   const R = ((doc.rai || {})[pj]) || null, rv = raiVerdict(R, r.gamme), photos = ((doc.photos || {})[pj]) || [];
-  const comps = activeComponents(doc), design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, inj = L.inj || {}, std = stdOf(doc, r.gamme), dims = dimsOf(doc, gk), lists = elecListsOf(doc);
+  const comps = activeComponents(doc), design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, std = stdOf(doc, r.gamme), dims = dimsOf(doc, gk), lists = elecListsOf(doc);
   const certifTxt = (Array.isArray(meta.certifs) ? meta.certifs : []).map(id => ((certifs || []).find(c => c.id === id) || {}).name || "").filter(Boolean).join(", ");
   const sn = meta.numSerie || ((plannedSnOf(pj) || {}).sn ? (plannedSnOf(pj) || {}).sn + " (prévu)" : "");
   const cd = contractDatesOf(meta), livr = livrPrevueOf(meta, r.depart);
@@ -308,13 +309,14 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
             : <p className="pp2-sub">{achats ? "Aucune commande passée pour l'instant (" + achats.lignes + " ligne" + (achats.lignes > 1 ? "s" : "") + " d'achat)" : "Les commandes de la fiche machine d'Achats / Appro s'afficheront ici"}</p>}
         </Section>
         <Section id="fab" title="Fabrication et turbine" sub={[r.debutProd && "production à partir du " + fd(r.debutProd), r.tests && "tests le " + fd(r.tests)].filter(Boolean).join(" · ")}>
-          <LaunchSheet L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={info} ready={ready} comps={comps} scopes={scopes} authorName={authorName} />
+          <LaunchSheet L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={info} ready={ready} comps={comps} scopes={scopes} authorName={authorName} turb={turb} />
           <h4 className="pp2-h4">Turbine</h4>
           <Grid>
             <Cell k="Turbine" v={turb && turb.slots.some(s => s.allouee) ? turb.slots.filter(s => s.allouee).map(s => s.num + (s.installee ? " · installée le " + fd(s.installee) : "")).join(", ") : ""} src={turb ? "Turbines · " + (turb.slots.filter(s => s.allouee).length) + " / " + turb.slots.length + " attribuée" + (turb.slots.length > 1 ? "s" : "") : "Turbines"} srcK="tur" />
-            <Cell k="Roue" v={inj.roue || (turb && turb.slots.map(s => s.roue).filter(Boolean)[0]) || ""} src={inj.roue ? FAB : "Turbines"} srcK={inj.roue ? "fl" : "tur"} warn={offRef(inj.roue, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} />
-            <Cell k="Injecteur" v={inj.injecteur || (turb && turb.slots.map(s => s.inj).filter(Boolean)[0]) || ""} src={inj.injecteur ? FAB : "Turbines"} srcK={inj.injecteur ? "fl" : "tur"} warn={offRef(inj.injecteur, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} />
-            <Cell k="Bouchages" v={plugCount(L) + " bouché" + (plugCount(L) > 1 ? "s" : "")} src={FAB} srcK="fl" />
+            {(() => { const tc = turbCfgOf(L, meta, mountedOf(turb)), sl = k => TURB_SRC_LABEL[tc[k].src] || "Turbines"; return <>
+            <Cell k="Roue" v={tc.roue.v} src={sl("roue")} srcK="tur" warn={offRef(tc.roue.v, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} />
+            <Cell k="Injecteur" v={tc.injecteur.v} src={sl("injecteur")} srcK="tur" warn={offRef(tc.injecteur.v, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} />
+            <Cell k="Bouchages" v={tc.bouchages.src ? tc.bouchages.v + " bouché" + (tc.bouchages.v > 1 ? "s" : "") : ""} src={sl("bouchages")} srcK="tur" /></>; })()}
           </Grid>
           <h4 className="pp2-h4">Composants installés</h4>
           <Grid>{comps.map(c => { if (c.kind === "achat") { const a = achatOfComp(c, scopes); return <Cell key={c.id} k={c.label} v={a && !a.none ? a.pos.join(", ") || a.st : ""} bad={a && a.bad} src={"Achats" + (a && !a.none ? " · " + a.st : "")} srcK="ach" />; }

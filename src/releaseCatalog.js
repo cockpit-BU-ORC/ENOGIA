@@ -2057,4 +2057,7 @@ export const RELEASE_CATALOG = [
   { v: "666", t: "Passeport : turbines des PJ expédiés et clos, injecteur des mails", items: [
     ["Passeport ORC", "Turbines des PJ expédiés et clos dans le passeport."],
   ] },
+  { v: "667", t: "Turbines : unique source de la roue, de l'injecteur et des bouchages", items: [
+    ["Turbines", "Configuration turbine réglée seulement dans Turbines, lue partout ailleurs."],
+  ] },
 ];
