@@ -103,7 +103,7 @@ function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNee
   const tr = useTurbRefs(x.r.pj, x.r.gamme, keep, prodDoc); // v619 : roues et injecteurs = références de Production turbines
   // sans référence au stock pour cette gamme : les valeurs déjà posées sur les autres machines
   const tl = tr && (c.el === "roue" ? tr.roue : c.el === "injecteur" ? tr.injecteur : null);
-  const base = tl && tl.length ? tl : c.el === "roue" || c.el === "injecteur" ? seen || [] : [...(prop || []), ...(c.opts || []), ...(seen || [])]; // v676 : pompes cycle du récapitulatif BE
+  const base = tl && tl.length ? tl : c.el === "roue" || c.el === "injecteur" ? seen || [] : [...(prop || []), ...(c.opts || []), ...(seen || []), "N/A"]; // v676 : pompes cycle du récapitulatif BE ; v677 : « N/A »
   const opts = sortOpts([...new Set([...base, ...(st.need ? [st.need] : []), ...(st.actSet ? [st.act] : [])].filter(has))]);
   const W = 340, pos = popPos(at, W, (ro ? 230 : 380) + (!ro && S.length ? 40 + 26 * Math.ceil(S.length / 3) : 0));
   const chip = on => ({ ...btn(on ? "pri" : "sec", "sm"), minHeight: 30 });

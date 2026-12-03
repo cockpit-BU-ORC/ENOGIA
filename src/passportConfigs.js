@@ -203,3 +203,22 @@ export const saveNeedWrites = async (W, msg, api, notify) => { const L = W.filte
   for (const w of L) { if (w.M && !(await saveTurbPrevu(w.pj, w.M))) ok = false; if (w.L && (await api.saveLaunch(w.pj, w.L)) === false) ok = false; if (w.P !== w.P0 && (await api.savePass(w.pj, w.P)) === false) ok = false; }
   if (!ok) { notify("La modification n'a pas été enregistrée partout", "error"); return; }
   notify(msg + (L.length > 1 ? " · " + L.length + " machines" : "") + (L.some(w => w.L) ? " · fiche de lancement de fab mise à jour" : ""), "ok", { label: "Annuler", onClick: async () => { for (const w of L) { if (w.M) await saveTurbPrevu(w.pj, w.M0); if (w.L) await api.saveLaunch(w.pj, w.L0); if (w.P !== w.P0) await api.savePass(w.pj, w.P0); } } }); };
+
+// v677 (demandé : « design et configuration machine se ressemblent : fusionne les deux ; reprends les infos de la configuration machine dans
+// la fiche de lancement de fab et, si la configuration est vide, on peut remplir dans la fiche ») : valeur de la configuration machine pour un
+// champ vide de la fiche — configuration voulue (pass.cfg), sinon référence de la gamme (standards, puis référence du composant).
+export function cfgFallback(doc, pj, gamme, id, cid) {
+  const own = ((((doc && doc.pass) || {})[pj] || {}).cfg || {})[id];
+  if (has(own)) return String(own);
+  const s = stdOf(doc, gamme)[id]; if (has(s)) return String(s);
+  const c = cid ? componentsOf(doc).find(o => o && o.id === cid) : null;
+  return c ? refOf(c, gammeKey(doc, gamme)) || "" : "";
+}
+// v677 (demandé : « proposer les mêmes configurations que l'ORC du même projet, ex. PJ461 ») : fiche de lancement de fab d'une autre machine
+// du même projet (même n° avant le premier tiret), la plus récente qui a de la configuration
+export function sibLaunchOf(doc, pj) {
+  const b = String(pj || "").split("-")[0];
+  const L = Object.entries((doc && doc.launch) || {}).filter(([k, v]) => k !== pj && String(k).split("-")[0] === b && v && (v.design || v.elec || v.comps))
+    .sort((a, b2) => String(b2[1].at || "").localeCompare(String(a[1].at || "")));
+  return L.length ? { pj: L[0][0], L: L[0][1] } : null;
+}

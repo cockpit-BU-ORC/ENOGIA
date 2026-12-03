@@ -25,6 +25,7 @@ import { checkOn, savedAt } from "../validateFx"; // v672 : coche sur OK, champ 
 import { NR, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef,
   setLaunch, signLaunch, sortOpts, launchState, piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, launchHtml } from "../launchFab";
 import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
+import { cfgFallback, sibLaunchOf } from "../passportConfigs"; // v677
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
 const fdt = iso => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " + new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
@@ -63,19 +64,24 @@ function CellEdit({ v, opts, onSave, canEdit, label, ro }) {
 }
 // choix à toucher (fiche de lancement de fab) : la référence de la gamme est marquée « réf. » ; « Non requis » pour un composant optionnel
 // v676 : prop = propositions du récapitulatif BE (pompe cycle) [{ v, d }], en tête avec leur point de fonctionnement
-function Choice({ label, value, opts, refV, onPick, canEdit, ro, nr, other, prop }) {
+// v677 : cfgV = valeur de la configuration machine quand la fiche est vide (montrée choisie, « config. machine ») ; sib = { pj, v } valeur d'une
+// autre machine du même projet (« comme PJ461-2 ») ; otherLabel = libellé du bouton de saisie libre (achats : « Saisir à la main »)
+function Choice({ label, value, opts, refV, onPick, canEdit, ro, nr, other, prop, cfgV, sib, otherLabel }) {
   const [free, setFree] = useState(false), [t, setT] = useState("");
+  const fromCfg = !has(value) && has(cfgV), cur = has(value) ? value : fromCfg ? String(cfgV) : "";
   const P = prop || [], pv = new Set(P.map(p => p.v));
-  const list = [...new Set([...(opts || []), ...(refV ? [refV] : []), ...(has(value) && value !== NR ? [value] : [])])].filter(o => !pv.has(o));
-  const go = v => { if (!canEdit) { ro(); return; } onPick(value === v ? "" : v); };
+  const list = [...new Set([...(opts || []), ...(refV ? [refV] : []), ...(has(cur) && cur !== NR ? [cur] : []), ...(sib && has(sib.v) ? [sib.v] : [])])].filter(o => !pv.has(o));
+  const go = v => { if (!canEdit) { ro(); return; } if (fromCfg && v === cur) { onPick(v); return; } onPick(value === v ? "" : v); };
+  const tags = o => <>{o === refV && <small>réf.</small>}{fromCfg && o === cur && <small>config. machine</small>}{sib && o === sib.v && <small>comme {sib.pj}</small>}</>;
   return <div className="pp2-opts" role="group" aria-label={label}>
-    {P.map(p => <button key={"p" + p.v} type="button" className="pp2-opt" data-ref={p.v === refV ? "1" : undefined} aria-pressed={value === p.v} onClick={() => go(p.v)} title={"Récapitulatif BE : " + p.d} aria-label={p.v + " (proposée par le récapitulatif BE : " + p.d + ")"}
-      style={{ flexDirection: "column", alignItems: "flex-start", textAlign: "left", whiteSpace: "normal" }}><span>{p.v}{p.v === refV && <small>réf.</small>}</span><small style={{ marginLeft: 0 }}>{p.d}</small></button>)}
-    {list.map(o => <button key={o} type="button" className="pp2-opt" data-ref={o === refV ? "1" : undefined} aria-pressed={value === o} onClick={() => go(o)} aria-label={o + (o === refV ? " (référence de la gamme)" : "")}>{o}{o === refV && <small>réf.</small>}</button>)}
+    {P.map(p => <button key={"p" + p.v} type="button" className="pp2-opt" data-ref={p.v === refV ? "1" : undefined} aria-pressed={cur === p.v} onClick={() => go(p.v)} title={"Récapitulatif BE : " + p.d} aria-label={p.v + " (proposée par le récapitulatif BE : " + p.d + ")"}
+      style={{ flexDirection: "column", alignItems: "flex-start", textAlign: "left", whiteSpace: "normal" }}><span>{p.v}{tags(p.v)}</span><small style={{ marginLeft: 0 }}>{p.d}</small></button>)}
+    {list.map(o => <button key={o} type="button" className="pp2-opt" data-ref={o === refV ? "1" : undefined} data-cfg={fromCfg && o === cur ? "1" : undefined} aria-pressed={cur === o} onClick={() => go(o)}
+      aria-label={o + (o === refV ? " (référence de la gamme)" : "") + (fromCfg && o === cur ? " (configuration machine)" : "") + (sib && o === sib.v ? " (comme " + sib.pj + ")" : "")}>{o}{tags(o)}</button>)}
     {nr && <button type="button" className="pp2-opt" data-nr="1" aria-pressed={value === NR} onClick={() => go(NR)}>Non requis</button>}
     {other !== false && (free ? <input className="pp2-in" style={{ width: 160 }} autoFocus={AF} value={t} placeholder="Autre valeur" aria-label={label + " : autre valeur"} onChange={e => setT(e.target.value)}
       onKeyDown={e => { if (e.key === "Enter" && t.trim()) { onPick(t.trim()); setFree(false); setT(""); } if (e.key === "Escape") setFree(false); }} onBlur={() => { if (t.trim()) onPick(t.trim()); setFree(false); setT(""); }} />
-      : <button type="button" className="pp2-opt" data-ghost="1" onClick={() => { if (!canEdit) { ro(); return; } setFree(true); }}>Autre…</button>)}
+      : <button type="button" className="pp2-opt" data-ghost="1" onClick={() => { if (!canEdit) { ro(); return; } setFree(true); }}>{otherLabel || "Autre…"}</button>)}
   </div>;
 }
 function TextField({ label, value, onSave, canEdit, ro, area, placeholder, type }) {
@@ -119,6 +125,9 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
   const st = launchState(L), [open, setOpen] = useState(!st.launched);
   const lists = elecListsOf(doc), dims = dimsOf(doc, gk), std = stdOf(doc, info.gamme);
   const t = L.txt || {}, ok = L.ok || {}, design = L.design || {}, elec = L.elec || {}, cv = L.comps || {};
+  // v677 : configuration machine (fiche vide) et autre machine du même projet
+  const cfgV = (id, cid) => cfgFallback(doc, info.pj, info.gamme, id, cid), sibL = sibLaunchOf(doc, info.pj);
+  const sibV = path => { if (!sibL) return null; const v = path.split(".").reduce((o, k) => (o || {})[k], sibL.L); return has(v) && v !== NR ? { pj: sibL.pj, v: String(v) } : null; };
   // v619 : roues et injecteurs = stock de Production turbines (gamme du PJ) ; liste du Passeport seulement sans ce document
   const fp = getPjMeta(info.pj) || {}; // v662 : configuration turbine prévue dans la fiche projet (Besoins turbines)
   // v667 : roue, injecteur, bouchages = page Turbines (unique vérité), lus ici sans modification
@@ -156,8 +165,8 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <LRow label="Dimensions et poids" sub={"gamme " + (gk || "—")}>{dims ? <div className="pp2-dims">{[["Longueur", dims.L], ["Largeur", dims.l], ["Hauteur", dims.H], ["Poids", dims.P]].map(([k, v]) => <div key={k}><span className="pp2-k">{k}</span><b>{v || "—"}</b></div>)}</div>
         : <span className="pp2-sub">pas encore réglées pour cette gamme (Réglages du passeport)</span>}</LRow>
       <LRow label="Spécifications techniques particulières" sub="matériaux, environnement" ok={okN("spec", "spécifications")}>{txt("spec", "Spécifications techniques particulières", true)}</LRow>
-      {["neutre", "freq", "tension"].map(k => <LRow key={k} label={ELEC_LABEL[k]} ok={k === "neutre" ? okN("elec", "spécifications électriques") : null}><Choice label={ELEC_LABEL[k]} value={elec[k]} opts={lists[k]} canEdit={canL} ro={ro} onPick={v => saveL("elec." + k, v)} /></LRow>)}
-      {DESIGN_FIELDS.filter(f => f.opts.length).map(f => <LRow key={f.id} label={f.label}><Choice label={f.label} value={design[f.id]} opts={f.opts} other={false} canEdit={canL} ro={ro} onPick={v => saveL("design." + f.id, v)} /></LRow>)}
+      {["neutre", "freq", "tension"].map(k => <LRow key={k} label={ELEC_LABEL[k]} ok={k === "neutre" ? okN("elec", "spécifications électriques") : null}><Choice label={ELEC_LABEL[k]} value={elec[k]} opts={lists[k]} canEdit={canL} ro={ro} onPick={v => saveL("elec." + k, v)} cfgV={cfgV(k)} sib={sibV("elec." + k)} /></LRow>)}
+      {DESIGN_FIELDS.filter(f => f.opts.length).map(f => <LRow key={f.id} label={f.label}><Choice label={f.label} value={design[f.id]} opts={f.opts} other={false} canEdit={canL} ro={ro} onPick={v => saveL("design." + f.id, v)} cfgV={cfgV(f.id)} sib={sibV("design." + f.id)} /></LRow>)}
       <LRow label="Autre">{txt("descAutre", "Autre (description)", true)}</LRow>
       </>}{show("fab") && <>{!only && sub("Données de fabrication")}
       <LRow label="Plan / nomenclature validée (BOM)" ok={okN("bom", "BOM")}>{txt("bom", "Plan / nomenclature validée (BOM)", true, "plan châssis, schéma électrique…")}</LRow>
@@ -181,10 +190,13 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
           {!a ? <span className="pp2-sub">scope Achats à préciser dans les Réglages du passeport</span> : a.none ? <span className="pp2-sub">rien dans Achats / Appro pour ce scope</span>
             : <><span style={{ fontSize: 13 }}><b style={{ fontWeight: 600 }}>{a.pos.join(", ") || "—"}</b> · <span style={{ color: a.bad ? T.red600 : T.ink700 }}>{a.st}</span></span>
               <span className="pp2-bar" aria-hidden="true"><i style={{ transform: "scaleX(" + (a.lines ? a.livre / a.lines : 0) + ")" }} /></span><span className="pp2-sub">{a.livre} / {a.lines} lignes livrées · suivi par Achats, pas de référence</span></>}
+          {/* v677 (demandé : « dans les achats, tout vient de la page Achats / Appro mais on peut le bypasser si besoin ») */}
+          {has(cv[c.id]) && <span className="pp2-sub">Saisi à la main : <b style={{ fontWeight: 600, color: T.ink900 }}>{cv[c.id] === NR ? "Non requis" : cv[c.id]}</b></span>}
+          <Choice label={c.label + " : saisie à la main"} value={cv[c.id]} opts={[]} canEdit={canL} ro={ro} otherLabel={has(cv[c.id]) ? "Changer la saisie" : "Saisir à la main"} onPick={x => saveL("comps." + c.id, x)} />
           {okN("c-" + c.id, c.label)}</div>;
         return <div key={c.id} className="pp2-card" data-set={has(v) ? "1" : undefined} data-nr={v === NR ? "1" : undefined}>
           <div className="pp2-ch"><b>{c.label}</b><span style={{ flex: 1 }} />{offRef(v, ref) ? <span className="pp2-warn">≠ réf. {ref}</span> : has(v) ? <Pill tone={v === NR ? "neutral" : "ok"}>{v === NR ? "non requis" : "choisi"}</Pill> : <Pill tone="neutral">à choisir</Pill>}</div>
-          <Choice label={c.label} value={v} opts={c.opts} refV={ref} nr={c.kind === "option"} canEdit={canL} ro={ro} onPick={x => saveL("comps." + c.id, x)} prop={PUMP_IDS.has(c.id) ? pumpProposals(doc, info.gamme || gk) : null} />
+          <Choice label={c.label} value={v} opts={c.opts} refV={ref} nr={c.kind === "option"} canEdit={canL} ro={ro} onPick={x => saveL("comps." + c.id, x)} prop={PUMP_IDS.has(c.id) ? pumpProposals(doc, info.gamme || gk) : null} cfgV={cfgV(c.id === "pompe" ? "pompeCycle" : c.id, c.id)} sib={sibV("comps." + c.id)} />
           {okN("c-" + c.id, c.label)}</div>; })}</div>
       </>}{show("qual") && <>{!only && sub("Qualité et contrôles")}
       {QUALITY.map(([id, l]) => <LRow key={id} label={l} ok={okN(id, l)}>{txt(id, l, false, "contrôle, remarque")}</LRow>)}

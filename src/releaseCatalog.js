@@ -2094,4 +2094,8 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Pompes cycle proposées par gamme (récapitulatif BE003-DC004 repris dans les Réglages, sans les prix)."],
     ["Passeport ORC", "Fiche de lancement de fab : équipe et ressources retirées, tuiles qui ouvrent leur rubrique, tampon « Validé » posé sur la rubrique."],
   ] },
+  { v: "677", t: "Passeport ORC : Design et configuration machine réunis, fiche de lancement de fab reliée", items: [
+    ["Passeport ORC", "Design fusionné dans la configuration machine ; fiche de lancement de fab qui reprend la configuration et le même projet ; N/A ; achats saisissables à la main."],
+    ["Passeport ORC", "Étape 06 au vert selon la fiche ; Fabrication sans composants ; Tests réduit avec retour sur la checklist de debug et le PV de FAT."],
+  ] },
 ];

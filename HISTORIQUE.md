@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V671** : Passeport ORC — **roue, injecteur, bouchages réglés sur place** (passeport, Configurations : prévu de Turbines `saveTurbPrevu` + fiche de lancement de fab si lancée, `needWrites` M / M0) ; **« Retour au passeport »** après Turbines (`navBack.js`) ; maquette accueil Passeport ORC en attente.
 - **V670** : KPI › **Capacité** (`KpiCapacite.js`, calculs `capacite.js`, réglages `planning/capacite` par année, `useCapacite` ; machines du planning, prix Finance, Auto / Fixé, maquette B) ; configuration 40 kW renommée **« 2 × 20 kW »** (id `2x40` gardé).
 - **V669** : Turbines — **Tableau des configurations** (CSV du Tableau configuration machines → roue, injecteur, bouchages prévus de la fiche projet, oui / non, `turbSheetImport.js`, `TurbSheetDlg`) ; pages à pleine hauteur (`useFitHeight` dans Besoins turbines, Commentaires, Finance ancien tableau, fiche projet).
 - **V668** : Fiche projet — **pénalités dans la carte Finance** (là où elles se saisissent), plus dans Contrat.

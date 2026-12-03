@@ -48,7 +48,7 @@ export function homeModel({ data, old, doc, achatsDoc }) {
         sub: "Départ le " + fd(r.depart) + (dd < 0 ? " · dépassé de " + -dd + " j" : " · J-" + dd), pill: dd < 0 ? "En retard" : "J-" + dd }); }
     if (!closed.appro) { let late = false; try { late = lateAchat(achatsDoc, r.pj); } catch (e) { late = false; }
       if (late) todo.push({ key: "ach:" + r.pj, f: "ach", t: "warn", pj: r.pj, etat: r.etat, d: 50, what: "Achat en retard de livraison", sub: "Achats / Appro · l'étape Appro n'est pas clôturée", pill: "Achat" }); }
-    if (!ls.launched && !closed.design && (ph === "design" || ph === "appro") && da != null && da <= 14)
+    if (!ls.launched && !closed.design && !closed.config && (ph === "design" || ph === "appro") && da != null && da <= 14)
       todo.push({ key: "fab:" + r.pj, f: "fab", t: da <= 3 ? "bad" : "warn", pj: r.pj, etat: r.etat, d: da,
         what: "Fiche de lancement de fab : " + ls.signed + " / " + ls.total + " signatures", sub: "Arrivée le " + fd(r.arrivee) + (da < 0 ? " · passée" : " · J-" + da), pill: da < 0 ? "En retard" : "J-" + da });
   });

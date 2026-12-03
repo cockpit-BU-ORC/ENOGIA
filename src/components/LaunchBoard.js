@@ -17,6 +17,7 @@ import { AF } from "../autoFocusOk";
 import { myMail } from "../myMail"; // v568
 import { LaunchSheet } from "./PassportFull";
 import { turbCfgOf, mountedOf } from "../turbCfg"; // v667
+import { cfgFallback, sibLaunchOf } from "../passportConfigs"; // v677
 import { signRolesOf, launchState, signLaunch, offRef, refOf, ELEC_LABEL, DESIGN_FIELDS, prevLaunchOf, copyLaunch, READY_PCT, QUALITY } from "../launchFab";
 
 const has = v => v != null && String(v).trim() !== "";
@@ -60,7 +61,9 @@ export function LaunchBoard({ open, vars, L, saveL, canL, ro, gk, doc, info, rea
   const [ed, setEd] = useState(() => OPEN_OF[open] || null);
   const st = launchState(L), t = L.txt || {}, design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, tc = turbCfgOf(L, meta, mountedOf(turb)); // v667 : configuration turbine lue dans Turbines
   const docs = L.docs || {}, hours = L.hours || {}, holds = L.holds || [], diffs = L.diffs || [], valid = L.valid || {}, okL = L.ok || {};
-  const prev = prevLaunchOf(doc, rows, info.pj, r.gamme), P = prev ? prev.L : null;
+  // v677 : d'abord une autre machine du même projet (PJ461-1 → PJ461-2), sinon la dernière de la même gamme
+  const sibP = sibLaunchOf(doc, info.pj), prev = sibP ? { ...sibP, sib: true } : prevLaunchOf(doc, rows, info.pj, r.gamme), P = prev ? prev.L : null;
+  const ev = k => (has(elec[k]) ? elec[k] : cfgFallback(doc, info.pj, r.gamme, k)), dv = id => (has(design[id]) ? design[id] : cfgFallback(doc, info.pj, r.gamme, id)); // v677 : configuration machine si la fiche est vide
   const nSerie = (rows || []).filter(x => x && String(x.gamme || "").trim() === String(r.gamme || "").trim()).sort((a, b) => String(a.arrivee || a.depart || "").localeCompare(String(b.arrivee || b.depart || ""))).findIndex(x => x.pj === info.pj) + 1;
   // ce qui change par rapport à la série : références de la gamme, machine précédente, écarts écrits à la main
   const auto = [];
@@ -79,7 +82,7 @@ export function LaunchBoard({ open, vars, L, saveL, canL, ro, gk, doc, info, rea
   const dl = cd && (cd.mad || cd.deadline), marge = r.depart && dl ? days(r.depart, dl) : null;
   const allouee = turb ? turb.slots.filter(s => s.allouee) : [];
   // les 9 conditions
-  const cfgN = [...["neutre", "freq", "tension"].map(k => elec[k]), ...DESIGN_FIELDS.filter(f => f.opts.length).map(f => design[f.id])].filter(has).length, cfgT = 3 + DESIGN_FIELDS.filter(f => f.opts.length).length;
+  const cfgN = [...["neutre", "freq", "tension"].map(ev), ...DESIGN_FIELDS.filter(f => f.opts.length).map(f => dv(f.id))].filter(has).length, cfgT = 3 + DESIGN_FIELDS.filter(f => f.opts.length).length;
   const docN = ["bom", "pid", "elec"].filter(k => has((docs[k] || {}).rev) || (k === "pid" && has(design.pid))).length;
   const C = [
     { k: "quoi", t: "Configuration figée", st: L.cfgOk ? "ok" : cfgN === cfgT ? "wait" : "no", s: L.cfgOk ? "figée" + (L.cfgBy ? " par " + L.cfgBy : "") : cfgN + " / " + cfgT + " choix faits · à figer par le CdP" },
@@ -100,7 +103,7 @@ export function LaunchBoard({ open, vars, L, saveL, canL, ro, gk, doc, info, rea
     onUnvalid: canL ? () => saveL("valid." + k, null) : null });
   const head = st.launched ? { tone: "ok", t: "Lancée le " + fd(st.at) } : allOk ? { tone: "ok", t: "Prête à lancer" } : { tone: "warn", t: "Pas encore prête" };
   const doCopy = async () => { if (!prev) return; if (!canL) { ro(); return; }
-    if (!(await askConfirm({ title: "Copier depuis " + prev.pj + " ?", message: "Configuration, composants, turbine, révisions des plans, heures et points d'arrêt de " + prev.pj + " (même gamme) remplacent ceux de cette fiche. Les dates, l'équipe, les contrôles et les signatures ne bougent pas.", confirmLabel: "Copier" }))) return;
+    if (!(await askConfirm({ title: "Copier depuis " + prev.pj + " ?", message: "Configuration, composants, turbine, révisions des plans, heures et points d'arrêt de " + prev.pj + (prev.sib ? " (même projet)" : " (même gamme)") + " remplacent ceux de cette fiche. Les dates, l'équipe, les contrôles et les signatures ne bougent pas.", confirmLabel: "Copier" }))) return;
     saveL("from", null, cur => copyLaunch(cur, { ...prev.L, pj: prev.pj }, authorName), true); notify("Fiche reprise de " + prev.pj + " : vérifiez les écarts", "ok"); };
   const sign = (role, el) => { const s = (L.signs || {})[role]; saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, !s, undefined, myMail()), true);
     if (s) return; const after = launchState(signLaunch(L, role, authorName, true)); checkOn(el);
@@ -114,7 +117,7 @@ export function LaunchBoard({ open, vars, L, saveL, canL, ro, gk, doc, info, rea
       <span className="lfb-sub">{[info.client, r.gamme && (nSerie > 0 ? nSerie + "e machine " + r.gamme : r.gamme), info.chef && "CdP " + info.chef].filter(Boolean).join(" · ")}</span>
       <span style={{ flex: 1 }} />
       <Pill tone={head.tone}>{head.t} · {nOk} / {C.length} conditions · {st.signed} / {st.total} signatures</Pill>
-      {prev && <button type="button" style={btn("sec", "sm")} onClick={doCopy}>Copier depuis {prev.pj}</button>}
+      {prev && <button type="button" style={btn("sec", "sm")} onClick={doCopy} title={prev.sib ? "Autre machine du même projet" : "Dernière machine de la même gamme"}>Copier depuis {prev.pj}{prev.sib ? " (même projet)" : ""}</button>}
       {pop && <button type="button" style={btn("sec", "sm")} onClick={() => pop("table")}>Planning ↗</button>}
     </div>
     <div className="lfb-grid">
@@ -129,9 +132,9 @@ export function LaunchBoard({ open, vars, L, saveL, canL, ro, gk, doc, info, rea
 
       <Box k="quoi" v={valid.quoi} title="Quoi ?" q="la machine à construire" state={<Pill tone={L.cfgOk ? "ok" : "warn"}>{L.cfgOk ? "figée" : "à figer"}</Pill>} onEdit={() => go("quoi")}>
         <div className="lfb-kv"><span>Configuration</span><b className="lfb-mono">{t.config || "—"}</b></div>
-        <div className="lfb-kv"><span>Électrique</span><b>{["neutre", "freq", "tension"].map(k => elec[k]).filter(Boolean).join(" · ") || "—"}</b></div>
+        <div className="lfb-kv"><span>Électrique</span><b>{["neutre", "freq", "tension"].map(ev).filter(Boolean).join(" · ") || "—"}</b></div>
         {(design.armoireSup === "Oui" || L.elecSup) && <div className="lfb-kv"><span>Armoire supplémentaire</span><b>{["neutre", "freq", "tension"].map(k => (L.elecSup || {})[k]).filter(Boolean).join(" · ") || "à renseigner"}</b></div>} {/* v643 : infos électriques de l’armoire supplémentaire (EPC) */}
-        <div className="lfb-kv"><span>Design</span><b>{DESIGN_FIELDS.filter(f => f.opts.length && has(design[f.id])).map(f => f.label + " " + design[f.id]).join(" · ") || "—"}</b></div>
+        <div className="lfb-kv"><span>Design</span><b>{DESIGN_FIELDS.filter(f => f.opts.length && has(dv(f.id))).map(f => f.label + " " + dv(f.id)).join(" · ") || "—"}</b></div>
         <div className="lfb-cap">Ce qui change par rapport à la série{prev ? " (" + prev.pj + ")" : ""}</div>
         {[...auto, ...diffs.map(d => ({ t: d.t, s: "écrit par le CdP" }))].map((d, i) => <div key={i} className="lfb-diff"><span><b>{d.t}</b><small>{d.s}</small></span><Pill tone="warn">écart</Pill></div>)}
         {!auto.length && !diffs.length && <p className="lfb-note">Aucun écart : machine conforme à la série{prev ? " " + prev.pj : ""}</p>}

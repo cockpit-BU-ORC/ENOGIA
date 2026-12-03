@@ -33,7 +33,7 @@ import { turbCfgOf, TURB_SRC_LABEL } from "../turbCfg"; // v662, v667 : lecture 
 import { LaunchBoard } from "./LaunchBoard";
 import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
 import { NR, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef, setLaunch, launchState,
-  piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
+  piecesArrived, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
 import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
 const BOOK_MIN = 280; // v615 : hauteur mini du livre (écran 1080p à 150 % : ~290 px sous l'en-tête)
 
@@ -186,6 +186,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   // v518 (« bien faire les liens dans le passport entre toutes les pages ; un bouton doit m'ouvrir la page originelle en pop-up »)
   const pjCtx = useContext(PjDialogCtx);
   const POP_L = { table: "Planning", fiche: "Fiche projet", achats: "Achats / Appro", turbines: "Turbines", tests: "Tests", rai: "RAI (page Tests)", sav: "SAV / MES", cashin: "Cash in" };
+  const openTest = step => () => { if (pjCtx && pjCtx.openPop) pjCtx.openPop("tests", pj, step); else notify("Dans le site, la fiche de tests du " + pj + " s'ouvre ici, sur la " + (step === "debug" ? "checklist de debug" : "signature du PV"), "info"); }; // v677
   const pop = v => () => { if (pjCtx && pjCtx.openPop) pjCtx.openPop(v, pj); else notify("Dans le site, « " + POP_L[v] + " » s'ouvre ici en pop-up, sur le " + pj, "info"); };
   const popLinks = list => <div className="pb-links" role="group" aria-label="Pages liées">{list.map(v => <button key={v} type="button" className="pb-link" onClick={pop(v)}>{POP_L[v]}<span aria-hidden="true">↗</span></button>)}</div>;
   const ro = useCallback(() => notify("Lecture seule : le passeport se remplit par le chef de projet du PJ ou un admin", "info"), []);
@@ -203,7 +204,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const onLink = async (other, on) => { if (!canL) { ro(); return; } await saveGroup(linkPlan(doc, pj, other, on), on ? other + " a la même configuration que " + pj : other + " n'est plus lié à " + pj); };
   const sibsCfg = siblingsOf(data || [r], pj).filter(x => x.pj !== pj).map(x => ({ pj: x.pj, linked: linked.includes(x.pj) }));
   const propOf = id => (PUMP_IDS.has(id) ? pumpProposals(doc, r.gamme) : null); // v676 : pompes cycle du récapitulatif BE
-  const optsOf = m => (m.c.el === "roue" && tr && tr.roue.length ? tr.roue : m.c.el === "injecteur" && tr && tr.injecteur.length ? tr.injecteur : m.c.opts || []); // v632 : roues et injecteurs de Production turbines (tr plus bas)
+  const optsOf = m => (m.c.el === "roue" && tr && tr.roue.length ? tr.roue : m.c.el === "injecteur" && tr && tr.injecteur.length ? tr.injecteur : [...(m.c.opts || []), "N/A"]); // v632 : roues et injecteurs de Production turbines (tr plus bas) ; v677 : « N/A » pour un élément sans objet
   const cfgWrong = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Composant installé : " + m.c.l, sub: "Référence à installer : " + (m.x.st.need || "—") + " · choisissez ce qui est réellement monté", value: m.x.st.state === "undef" ? "" : m.x.st.act, opts: optsOf(m), prop: propOf(m.c.el), refV: m.x.st.need, free: true, onPick: v => { if (v) cfgAct(m, v); } }); };
   const cfgNeed = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Nécessaire : " + m.c.l, sub: m.x.st.ref ? "Référence " + gammeKey(doc, r.gamme) + " : " + m.x.st.ref : "Pas de référence pour la gamme", value: m.x.st.needSrc === "cfg" ? m.x.st.need : "", opts: optsOf(m), prop: propOf(m.c.el), refV: m.x.st.ref, free: true,
     // v643 : écrit dans la fiche de lancement de fab quand l'élément y figure (tout se parle), sinon dans la configuration voulue
@@ -227,6 +228,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const liveCfg = useMemo(() => safe(() => liveOfPj({ turb, sav, scopes, doc }), {}, "configuration"), [turb, sav, scopes, doc]); // eslint-disable-line react-hooks/exhaustive-deps
   const supOn = hasArmoireSup(launchOf(doc, pj), !r.legacy && isEpc(meta)); // v643 : armoire supplémentaire (EPC)
   const mVals = machineColumns(doc).map(c => ({ c, x: c.get(launchOf(doc, pj) || {}, { gk: gammeKey(doc, r.gamme), std: stdOf(doc, r.gamme), doc, pj, live: liveCfg, sup: supOn }) })).filter(m => !(m.x.st && m.x.st.state === "na"));
+  const cfgEls = new Set(mVals.map(m => m.c.el)); // v677 : éléments déjà dans la configuration machine (CEM, V2V…)
   const cfgOk = mVals.filter(m => m.x.st && m.x.st.state === "ok").length, cfgOff = mVals.filter(m => m.x.st && m.x.st.state === "diff").length, cfgUndef = mVals.length - cfgOk - cfgOff;
   const P0 = ((doc.pass || {})[pj]) || {}, liveReal = { ...safe(() => turbLive(turb), {}, "turbines"), ...tests, ...sav };
   const rows = liveRows(passportRows(doc, pj, r.gamme), { real: liveReal, scopes });
@@ -264,6 +266,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     { k: "log", l: "Logistique", n: 1, d: cnt([txL.risk]), v: txL.risk ? String(txL.risk).slice(0, 60) : "risques, client" },
     { k: "val", l: "Validation", n: st.total, d: st.signed, v: st.launched ? "lancée le " + fd(st.at) : st.signed + " / " + st.total + " signatures" },
   ];
+  // v677 (signalé : « tout est vert dans le pop-up mais pas derrière ») : rubrique validée dans la fiche, ou fiche lancée = complète
+  const VAL_OF = { gen: "quand", desc: "quoi", fab: "comment", tur: "avec", comp: "avec", qual: "qual", log: "qui" };
+  fabCards.forEach(c => { const vk = VAL_OF[c.k], v = vk && (L.valid || {})[vk]; if ((st.launched || v) && c.k !== "val" && c.d < c.n) { c.d = c.n; c.v = (v ? "validé" : "fiche lancée") + " · " + c.v; } });
   // ce qui demande une action
   const todo = [];
   if (achats && achats.retards) todo.push({ t: achats.retards + " commande" + (achats.retards > 1 ? "s" : "") + " en retard", go: "appro" });
@@ -279,7 +284,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     if ((await api.savePass(pj, next)) === false) { notify("La modification n'a pas été enregistrée", "error"); return; }
     if (on) validated({ el, word: "CLÔTURÉE" });
     notify(on ? "Étape clôturée : elle reste modifiable" : "Étape rouverte", "ok", { label: "Annuler", onClick: () => api.savePass(pj, prev) }); };
-  const stOf = k => { if (closed[k]) return "done"; const i = PASS_PHASES.findIndex(p => p[0] === k); return i < 0 ? "" : i < curPhI ? "done" : i === curPhI ? "now" : ""; };
+  const stOf = k => { if (closed[k] || (k === "launch" && st.launched)) return "done"; const i = PASS_PHASES.findIndex(p => p[0] === (k === "config" ? "design" : k)); return i < 0 ? "" : i < curPhI ? "done" : i === curPhI ? "now" : ""; };
   // ── les pages
   const pages = [
     { k: "dossier", l: "Synthèse", node: null }, // v545 (« ne plus mettre Dossier mais un nom plus conforme à l'utilisation »)
@@ -298,7 +303,10 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {supOn && ["neutre", "freq", "tension"].map(k => <Row key={"sup" + k} k={ELEC_SUP_LABEL[k]} v={(L.elecSup || {})[k]} src={FAB + (isEpc(meta) ? " · projet EPC" : " · armoire supplémentaire")} srcK="fl" onEdit={edit(ELEC_SUP_LABEL[k], "elecSup." + k, lists[k], { free: k !== "neutre" })} />)} {/* v622 : « Autre » pour une tranche de fréquence ou de tension (ex. 50–60 Hz, 380–415 V) */}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group> },
     // v623 : configuration machine du PJ par familles ; v633 (P1) : fiche de contrôle — installé → nécessaire, état, action utile
-    { k: "config", l: "Configuration machine", sub: cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} /> },
+    { k: "config", l: "Configuration machine", sub: "design et configuration · " + cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <>{!legacy && <><h4 className="pb-h4">Design</h4><Group>
+      {DESIGN_FIELDS.filter(f => !cfgEls.has(f.id)).map(f => <Row key={f.id} k={f.label} v={design[f.id]} src={design[f.id] ? "CdP" : ""} srcK="cdp" onEdit={edit(f.label, "design." + f.id, f.opts, { sub: "Design · CdP", free: !f.opts.length })} />)}
+      <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group>
+      <h4 className="pb-h4">Configuration</h4></>}<ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} /></> },
     { k: "appro", l: "Appro / Achats", sub: ready ? ready.n + " / " + ready.t + " lignes livrées · " + ready.pct + " %" : "aucune fiche machine dans Achats / Appro", node: achats && achats.pos.length
       ? <Group>{achats.pos.map(p => <Row key={p.numero} k={p.numero} v={ACH_LABEL[p.statut] || p.statut} bad={p.retard}
           src={"Achats · " + (p.statut === "livre" ? "livrée" : p.livraison ? (p.retard ? "attendue le " + fd(p.livraison) + ", en retard" : "attendue le " + fd(p.livraison)) : "sans date") + " · " + p.lignes + " ligne" + (p.lignes > 1 ? "s" : "")} srcK="ach" />)}</Group>
@@ -322,14 +330,15 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
         <Row k="Roue" v={tcfg.roue.v} src={TURB_SRC_LABEL[tcfg.roue.src] || "Turbines"} srcK={TSRC[tcfg.roue.src] || "tur"} warn={offRef(tcfg.roue.v, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} onEdit={turbEdit("roue")} />
         <Row k="Injecteur" v={tcfg.injecteur.v} src={TURB_SRC_LABEL[tcfg.injecteur.src] || "Turbines"} srcK={TSRC[tcfg.injecteur.src] || "tur"} warn={offRef(tcfg.injecteur.v, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} onEdit={turbEdit("injecteur")} />
         <HoleRow k="Bouchages" n={tcfg.bouchages.v} holes={hz.holes} known={hz.known} src={TURB_SRC_LABEL[tcfg.bouchages.src] || "Turbines"} srcK={TSRC[tcfg.bouchages.src] || "tur"} onGo={turbEdit("bouchages")} /></Group>
-      <h4 className="pb-h4">Composants installés</h4>
-      <Group>{comps.map(c => { if (c.kind === "achat") { const a = achatOfComp(c, scopes); return <Row key={c.id} k={c.label} v={a && !a.none ? a.pos.join(", ") || a.st : ""} bad={a && a.bad} src={"Achats" + (a && !a.none ? " · " + a.st : "")} srcK="ach" />; }
-        const v = cv[c.id], ref = refOf(c, gk);
-        return <Row key={c.id} k={c.label} v={v === NR ? "Non requis" : v} src={has(v) ? FAB : ""} srcK="fl" warn={offRef(v, ref) ? "≠ référence " + gk + " : " + ref : ""} onEdit={edit(c.label, "comps." + c.id, c.opts, { refV: ref, nr: c.kind === "option", free: true, prop: PUMP_IDS.has(c.id) ? pumpProposals(doc, r.gamme) : null })} />; })}</Group></> },
-    { k: "tests", l: "Tests", sub: r.tests ? "du " + fd(r.tests) + (r.testsFin ? " au " + fd(r.testsFin) : "") : "", node: <Group>
+      </> },
+    { k: "tests", l: "Tests", sub: r.tests ? "du " + fd(r.tests) + (r.testsFin ? " au " + fd(r.testsFin) : "") : "", node: <>{/* v677 (demandé : « la page Tests doit juste avoir les infos principales et la possibilité de revenir sur la checklist de debug et le PV de FAT ») */}<Group>
       <Row k="Banc" v={r.banc ? "Banc " + r.banc : ""} src="planificateur" srcK="plan" />
-      {[["livret", "Livret de configuration"], ["debugCk", "Checklist de debug"], ["freqs", "Fréquences turbines"], ["vibs", "Vibrations"], ["fat", "Tests FAT"]].map(([k, l]) => <Row key={k} k={l} v={tests[k] ? tests[k].v : ""} bad={tests[k] && tests[k].bad} src="fiche de tests" srcK="ts" />)}
-      <Row k="Version software" v={design.software} src={design.software ? "CdP" : ""} srcK="cdp" onEdit={edit("Version software", "design.software", [], { sub: "Tests · CdP" })} /></Group> },
+      <Row k="Période de tests" v={r.tests ? fd(r.tests) + (r.testsFin ? " → " + fd(r.testsFin) : "") : ""} src="planificateur" srcK="plan" />
+      <Row k="Checklist de debug" v={tests.debugCk ? tests.debugCk.v : ""} bad={tests.debugCk && tests.debugCk.bad} src="fiche de tests" srcK="ts" onGo={openTest("debug")} />
+      <Row k="PV de FAT" v={tests.fat ? tests.fat.v : ""} bad={tests.fat && tests.fat.bad} src="fiche de tests" srcK="ts" onGo={openTest("sign")} />
+      <Row k="Version software" v={design.software} src={design.software ? "CdP" : ""} srcK="cdp" onEdit={edit("Version software", "design.software", [], { sub: "Tests · CdP" })} /></Group>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}><button type="button" className="pb-open" onClick={openTest("debug")}>Revenir sur la checklist de debug <span aria-hidden="true">↗</span></button>
+        <button type="button" className="pb-open" onClick={openTest("sign")}>Ouvrir le PV de FAT <span aria-hidden="true">↗</span></button></div></> },
     { k: "rai", l: "RAI", sub: "rapport d'acceptation interne · feu vert du départ", node: <>
       <div className="pb-card"><div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : rv.k === "reserve" ? "warn" : "neutral"}>{rv.label}</Pill>
         <span className="pp2-sub">{rv.signed} / {rv.signers} signatures · {photos.length} photo{photos.length > 1 ? "s" : ""} · composants pré-remplis par Achats, Turbines et la fiche de lancement de fab</span></div>
@@ -348,7 +357,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <Row k="Tickets ouverts" v={sav.ticketsOpen ? sav.ticketsOpen.v : "0"} bad={!!sav.ticketsOpen} src="SAV / MES" srcK="sav" />
       {Object.entries(sav).filter(([, x]) => x && x.sav).map(([k, x]) => <Row key={k} k={"Pièce changée : " + (((elementsOf(doc).find(e => e.id === k)) || {}).label || k)} v={x.v} src={x.src} srcK="sav" />)}</Group></> },
     { k: "hist", l: "Historique", node: <History P={P0} doc={doc} L={L} /> },
-  ].filter(p => !legacy || LEGACY_PAGES.includes(p.k));
+  ].filter(p => (legacy ? LEGACY_PAGES.includes(p.k) : p.k !== "design")); // v677 : Design est dans la configuration machine
   const cntV = a => a.filter(has).length;
   const STAT = {
     arr: legacy ? { d: cntV([nom, pays, r.ville, r.gamme, sn, r.application, r.contrat, r.mes]), n: 8, l: "informations connues" }
@@ -357,8 +366,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     config: { d: cfgOk, n: mVals.length, l: "éléments conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") },
     appro: ready ? { d: ready.n, n: ready.t, l: "lignes de commande livrées" } : null,
     launch: { d: fabCards.filter(c => c.n && c.d >= c.n).length, n: fabCards.length, l: "rubriques complètes" },
-    fab: { d: chooseC.filter(c => has(cv[c.id])).length + cntV([inj.roue, inj.injecteur]), n: chooseC.length + 2, l: "turbine et composants renseignés" },
-    tests: { d: ["livret", "debugCk", "freqs", "vibs", "fat"].filter(k => tests[k]).length, n: 5, l: "étapes de la fiche de tests" },
+    fab: { d: cntV([tcfg.roue.v, tcfg.injecteur.v, tcfg.bouchages.v]), n: 3, l: "turbine renseignée" }, // v677 : les composants sont dans la configuration machine
+    tests: { d: ["debugCk", "fat"].filter(k => tests[k]).length, n: 2, l: "checklist de debug et PV de FAT" },
     rai: (() => { const t = raiSections(r.gamme, R).reduce((m, sec) => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI"); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 }); return { ...t, l: "contrôles du RAI" }; })(),
   };
   pages.forEach(p => { if (STAT[p.k]) p.stat = STAT[p.k]; });
