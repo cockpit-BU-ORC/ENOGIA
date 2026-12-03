@@ -2060,4 +2060,7 @@ export const RELEASE_CATALOG = [
   { v: "667", t: "Turbines : unique source de la roue, de l'injecteur et des bouchages", items: [
     ["Turbines", "Configuration turbine réglée seulement dans Turbines, lue partout ailleurs."],
   ] },
+  { v: "668", t: "Fiche projet : les pénalités dans la carte Finance", items: [
+    ["Fiche projet", "Pénalités lues dans la carte Finance."],
+  ] },
 ];

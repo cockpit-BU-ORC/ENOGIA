@@ -5978,3 +5978,11 @@ Demandé : « J'ai l'impression que c'est un peu le bazar pour les turbines et q
 - **Lecture seule** : passeport en livre (lignes Roue, Injecteur, Bouchages et Turbine → ouvrent Turbines › Besoins ; plus de − / +), fiche de lancement de fab (`LaunchSheet` : valeurs affichées, anneau non modifiable, « Modifier dans Turbines » ; impression avec les valeurs de Turbines), tableau de la fiche (`LaunchBoard`), passeport complet, fiche projet du Manager (`TurbineSection` : résumé + « Modifier dans Turbines »), Configurations du Parc Machines (`TURB_RO` : colonnes roue, injecteur, bouchages `ro`, sans `fabPath`, nécessaire = prévu dans Turbines, installé = monté ; bulle en lecture seule, choix refusés avec « se règle dans la page Turbines »).
 - Les anciennes saisies (`L.inj`) restent lues en dernier recours, marquées « ancienne saisie… à reprendre dans Turbines » ; aucune donnée n'est déplacée.
 - Fichiers : src/turbCfg.js, src/turbCfg.test.js (nouveau), src/passportConfigs.js, src/passportConfigs.test.js, src/launchFab.js, src/components/PassportBook.js, src/components/PassportFull.js, src/components/LaunchBoard.js, src/components/PassportConfigs.js, src/components/ManagerFiche.js.
+
+## V668 — Fiche projet : pénalités dans la carte Finance
+
+Demandé : « les pénalités sont dans Finance » (capture de la carte Contrat : « Pénalités : non définies »).
+
+- La ligne Pénalités quitte la carte Contrat (dont « Modifier » ne règle que T0 et les dates) pour la carte Finance, dont « Modifier » ouvre le bloc où elles se saisissent (`FicheContratPanel`, `meta.penalite`).
+- Libellé plus juste : non définies, non activées par le client (`actif: false`), taux à saisir, ou « x % / sem., plafond … ».
+- Fichier : src/components/ManagerFiche.js.

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V662** : **configuration turbine commune** (`turbCfg.js` : fiche de lancement de fab › fiche projet = Besoins turbines › Turbines), bouchages en − / + dans le passeport, « Projets installés » dans Besoins turbines, `useFitHeight` sans double défilement.
 - **V661** : Calendrier et Gantt — **défilement libre** (glisser à la souris, `dragPan.js`), « Production » au lieu de montage méca / élec (nom gardé pour les tâches ajoutées), « Tout replier » et noms en italique dans le Gantt.
 - **V660** : **Calendrier et Gantt simples** (maquette v662) — jours / semaines / mois, trois couleurs d'étape, tâches du planificateur écrites en entier ; réglage des codes (V658) et Gantt de l'année retirés.
 - **V659** : Production turbines — **retour de Jérémie** fusionné (projets prod turbines dans l'onglet Équipe, capteur C8).
