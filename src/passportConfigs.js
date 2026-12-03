@@ -4,6 +4,8 @@
 import { ELEC_LABEL, NR, activeComponents, componentsOf, elecListsOf, launchOf, plugCount, refOf, offRef, launchState, setLaunch, hasArmoireSup, ELEC_SUP_LABEL } from "./launchFab";
 import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF, turbLive, setCfg, FAMILY_COLOR, FAMILY_ICON } from "./passport";
 import { getPjMeta, isEpc } from "./pjMeta";
+import { TURB_META_KEY, TURB_HOLES, plugsFor, saveTurbPrevu } from "./turbCfg"; // v671
+const own0 = (P, id) => ((P && P.cfg) || {})[id];
 
 const has = v => v != null && String(v).trim() !== "";
 // colonnes : { k, l, fam, fid, el, opts, refKind, get(L, ctx) → { v, ref, st } }
@@ -179,12 +181,25 @@ export function linkPlan(doc, pj, other, on) {
 // v = valeur choisie ("" = référence de la gamme ; pour la fiche, la référence est écrite telle quelle : refV).
 export function needWrites(doc, pj, gamme, c, v, by, refV) {
   const P0 = ((doc.pass || {})[pj]) || {}, L0 = launchOf(doc, pj) || {};
+  // v671 : roue, injecteur, bouchages = prévu de Turbines (fiche projet, M) ; recopiés dans la fiche de lancement de fab si elle est lancée
+  if (TURB_RO.has(c.el)) {
+    const key = TURB_META_KEY[c.el], m = getPjMeta(pj) || {}, val = has(v) ? String(v).trim() : "";
+    const mv = c.el === "bouchages" ? (val === "" ? null : Math.max(0, Math.round(+val) || 0)) : val, M0 = { [key]: m[key] == null ? (c.el === "bouchages" ? null : "") : m[key] };
+    const lanced = Object.keys(L0).length > 0, P = has(own0(P0, c.el)) ? setCfg(doc, pj, gamme, c.el, "", by) : P0;
+    let L = null;
+    if (lanced && val !== "") {
+      if (c.el === "bouchages") { const cur = (L0.inj && Array.isArray(L0.inj.plugs) ? L0.inj.plugs : []), H = Math.max(cur.length, mv + 1, TURB_HOLES), nx = plugsFor(L0, mv, H);
+        if (nx.filter(Boolean).length !== cur.filter(Boolean).length || nx.length !== cur.length) L = setLaunch(L0, "inj.plugs", nx, by); }
+      else { const path = "inj." + c.el; if (String(((L0.inj || {})[c.el]) || "") !== val) L = setLaunch(L0, path, val, by); }
+    }
+    return { P, P0, L, L0, M: String(M0[key] == null ? "" : M0[key]) === String(mv == null ? "" : mv) ? null : { [key]: mv }, M0 };
+  }
   if (!c.fabPath) return { P: setCfg(doc, pj, gamme, c.el, v, by), P0, L: null, L0 };
   const val = has(v) ? v : refV || "", fv = val === "Non requis" ? NR : val;
   return { P: setCfg(doc, pj, gamme, c.el, "", by), P0, L: String((c.fabPath.split(".").reduce((o, k) => (o || {})[k], L0)) || "") === String(fv) ? null : setLaunch(L0, c.fabPath, fv, by), L0 };
 }
 // v643 : enregistre une série de needWrites (machines liées comprises) : fiche de lancement de fab puis passeport ; « Annuler » remet tout
-export const saveNeedWrites = async (W, msg, api, notify) => { const L = W.filter(w => w.L || w.P !== w.P0); if (!L.length) return; let ok = true;
-  for (const w of L) { if (w.L && (await api.saveLaunch(w.pj, w.L)) === false) ok = false; if (w.P !== w.P0 && (await api.savePass(w.pj, w.P)) === false) ok = false; }
+export const saveNeedWrites = async (W, msg, api, notify) => { const L = W.filter(w => w.L || w.M || w.P !== w.P0); if (!L.length) return; let ok = true;
+  for (const w of L) { if (w.M && !(await saveTurbPrevu(w.pj, w.M))) ok = false; if (w.L && (await api.saveLaunch(w.pj, w.L)) === false) ok = false; if (w.P !== w.P0 && (await api.savePass(w.pj, w.P)) === false) ok = false; }
   if (!ok) { notify("La modification n'a pas été enregistrée partout", "error"); return; }
-  notify(msg + (L.length > 1 ? " · " + L.length + " machines" : "") + (L.some(w => w.L) ? " · fiche de lancement de fab mise à jour" : ""), "ok", { label: "Annuler", onClick: async () => { for (const w of L) { if (w.L) await api.saveLaunch(w.pj, w.L0); if (w.P !== w.P0) await api.savePass(w.pj, w.P0); } } }); };
+  notify(msg + (L.length > 1 ? " · " + L.length + " machines" : "") + (L.some(w => w.L) ? " · fiche de lancement de fab mise à jour" : ""), "ok", { label: "Annuler", onClick: async () => { for (const w of L) { if (w.M) await saveTurbPrevu(w.pj, w.M0); if (w.L) await api.saveLaunch(w.pj, w.L0); if (w.P !== w.P0) await api.savePass(w.pj, w.P0); } } }); };

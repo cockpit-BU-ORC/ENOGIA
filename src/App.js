@@ -21,10 +21,11 @@ import { doc, setDoc, getDoc, onSnapshot, updateDoc, FieldPath, deleteField } fr
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import "./styles.css";
 
-import { T, setThemeMode, setDensity, D, mixHex, FZ, R, THEMES, DEFAULT_THEME, THEME_KEY, navTokens, stageSoft, stripeHues } from "./theme";
+import { T, setThemeMode, setDensity, D, mixHex, FZ, R, THEMES, DEFAULT_THEME, THEME_KEY, navTokens, stageSoft, stripeHues, btn } from "./theme";
 import { ThemePicker } from "./components/ThemePicker";
 import { setSuperAdmin, isSuperAdmin, setOwner, CASH_FOR_ADMINS } from "./roles";
 import { setOrdoPjs } from "./cashinLink";
+import { useNavBack, setNavBack } from "./navBack"; // v671 : « ← Retour » vers la page d'où l'on vient
 import { setTurbMetaSaver } from "./turbCfg"; // v662 : configuration turbine recopiée de la fiche de lancement de fab vers la fiche projet
 import { presenceKind, getPjMeta, chefsOf, orcChefsOf, ALL_ETATS, ETAT_META, registerCustomEtats, registerEtatEdits, setSyncedPjMeta, setPjMetaOverrides, GAMME_OVERRIDE } from "./pjMeta";
 import { HomeView } from "./components/HomeView";
@@ -96,7 +97,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-03-v670-kpi-capacite";
+const APP_BUILD_VERSION = "2026-12-03-v671-passeport-turbine-sur-place";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -258,6 +259,7 @@ export default function App(){
   const [ganttMode,setGanttMode]=useState(()=>{try{return localStorage.getItem("enogia_gantt_mode2")==="detail"?"detail":"ops";}catch(e){return "ops";}}); // v657 : Gantt de production par défaut ; v660 : plus de Gantt de l'année
   const setGanttModeP=m=>{setGanttMode(m);try{localStorage.setItem("enogia_gantt_mode2",m);}catch(e){}};
   const [managerTab,setManagerTab]=useState(()=>urlSub("manager","derives"));
+  const navBack=useNavBack(); // v671
   // v410 (demandé : « quand j'arrive sur Machines ORC je dois arriver en haut de la page ») : retour en haut à chaque page / sous-page
   useEffect(()=>{try{window.scrollTo(0,0);const m=document.getElementById("enogia-main");if(m)m.scrollTop=0;}catch(e){}},[view,managerTab]);
   const [managerJump,setManagerJump]=useState(null); // v152 : PJ à ouvrir dans la fiche Manager depuis la cloche @
@@ -1329,6 +1331,7 @@ export default function App(){
   return(<MentionCtx.Provider value={mentionCtx}><ChangeMarksContext.Provider value={changeMarks}><div className="enogia-fade-in enogia-shell" style={{fontFamily:T.font,fontSize:FZ.md,...halosStyle(),minHeight:"100vh",color:T.ink900,display:"flex"}}>
     <style>{"*{box-sizing:border-box;}"}</style>
     <Toaster/>
+    {navBack&&navBack.at===view&&<button type="button" className="e-btn e-btn-sec" onClick={()=>{const b=navBack;setNavBack(null);if(b.before)b.before();if(b.mgrTab)setManagerTab(b.mgrTab);setView(b.view);}} aria-label={"Retour : "+navBack.label} style={{...btn("sec","sm"),position:"fixed",left:"50%",bottom:16,transform:"translateX(-50%)",zIndex:60,boxShadow:T.shadowLg,borderRadius:999,gap:6}}><NavIcon name="caretLeft" size={14}/>Retour au {navBack.label}</button>}{/* v671 */}
     {presentation&&<button onClick={()=>setPresentation(false)} title="Quitter le mode présentation (Échap)" className="enogia-btn-tap" style={{position:"fixed",right:16,bottom:16,zIndex:10010,border:"none",borderRadius:999,padding:"8px 16px",background:T.ink900,color:T.surface,fontFamily:T.font,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",boxShadow:T.shadowFloat}}>Mode présentation · Quitter (Échap)</button>}
     {screenOpen&&<React.Suspense fallback={null}><WorkshopScreen data={dataWithOverrides} productionExclusions={productionExclusions} closurePeriods={closurePeriods} changeLog={changeLog} darkMode={darkMode} onClose={()=>setScreenOpen(false)}/></React.Suspense>}
     {loggedIn&&!justLoggedIn&&!screenOpen&&overridesLoaded&&unseenReleases.length>0&&<React.Suspense fallback={null}><ReleasePopup releases={unseenReleases} userName={authorName} onClose={markReleasesSeen} onGo={v=>{setCalSel(null);setView(v);}} canGo={v=>v==="home"||v==="manager"?(v==="home"||mgrOk):VIEWS.some(x=>x.id===v)||(v==="sav"&&canSav)}/></React.Suspense>}

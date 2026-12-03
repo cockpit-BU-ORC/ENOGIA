@@ -234,12 +234,11 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const rowsOf = (x, others) => [x, ...all.filter(y => y !== x && (others || []).includes(y.r.pj))];
   const who = L => L.length > 1 ? L[0].r.pj + " et " + (L.length - 1) + " autre" + (L.length > 2 ? "s" : "") : L[0].r.pj;
   // v643 : le nécessaire s'écrit dans la fiche de lancement de fab quand l'élément y figure (needWrites), sinon dans la configuration voulue
-  const turbRo = c => { if (!c.ro) return false; setPop(null); notify(c.l + " se règle dans la page Turbines", "info"); return true; }; // v667
-  const pickNeed = async (x, c, v, others) => { if (turbRo(c)) return; setPop(null); const L = rowsOf(x, others);
+  const pickNeed = async (x, c, v, others) => { setPop(null); const L = rowsOf(x, others);
     await saveNeedWrites(L.map(y => ({ pj: y.r.pj, ...needWrites(doc, y.r.pj, y.r.gamme, c, v, authorName, ((y.cells[c.k] || {}).st || {}).ref) })), who(L) + " · " + c.l + " nécessaire : " + (v || "référence de la gamme"), api, notify); };
   // composant installé : « pas le bon » (autre valeur) ou « modification faite » (valeur nécessaire)
   // « Modification faite » sur plusieurs machines : chacune reçoit SA valeur nécessaire
-  const pickAct = async (x, c, v, need, others) => { if (turbRo(c)) return; setPop(null); const L = rowsOf(x, others), fix = v === need;
+  const pickAct = async (x, c, v, need, others) => { setPop(null); const L = rowsOf(x, others), fix = v === need;
     if (L.length === 1) { const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; await save(pj, setReal(doc, pj, c.el, v, "fab", "Configurations", authorName), P0, pj + " · " + c.l + (fix ? " : modification faite" : " : " + v + " installé (à modifier)")); return; }
     await saveMany(L.map(y => { const pj = y.r.pj, nv = fix ? ((y.cells[c.k] || {}).st || {}).need || v : v; return [pj, setReal(doc, pj, c.el, nv, "fab", "Configurations", authorName), ((doc.pass || {})[pj]) || {}]; }),
       who(L) + " · " + c.l + (fix ? " : modification faite" : " : " + v + " installé (à modifier)")); };
@@ -343,7 +342,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       <span>Clic sur une famille : la replier ou la déplier · clic sur une case : {edit ? "nécessaire et composant installé" : "le détail (lecture seule)"}{gk ? " · ligne « Référence " + gk + " » : référence de la gamme" : " · choisissez une gamme pour régler sa référence"}</span></div>
     {pop && (pop.ref ? <CellPop at={pop.at} title={pop.c.l} sub={"Référence de la gamme " + gk} value={refVal(pop.c)} opts={pop.c.opts} onPick={v => pickRef(pop.c, v)} onClose={closePop} />
       : pop.c.info ? <InfoPop at={pop.at} x={pop.x} c={pop.c} v={pop.x.cells[pop.c.k].v} onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null} onClose={closePop} />
-      : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} sibs={sibsOf(pop.x, pop.c)} prodDoc={prodDoc} ro={!edit || !!pop.c.ro} onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}
+      : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} sibs={sibsOf(pop.x, pop.c)} prodDoc={prodDoc} ro={!edit} /* v671 : roue, injecteur, bouchages réglables ici (prévu de Turbines) */ onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}
         onNeed={(v, o) => pickNeed(pop.x, pop.c, v, o)} onAct={(v, o) => pickAct(pop.x, pop.c, v, pop.x.cells[pop.c.k].st.need, o)} onClose={closePop} />)}
   </div>;
 }

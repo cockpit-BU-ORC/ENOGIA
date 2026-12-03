@@ -7,6 +7,7 @@
 import { MesDocs, MES_DOCS, mesDocState } from "./MesDocs"; // v535
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PjDialogCtx } from "../pjDialogCtx";
+import { setNavBack, reopenPass } from "../navBack"; // v671
 import { createPortal } from "react-dom";
 import { T } from "../theme";
 import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META, CountryFlag, isEpc } from "../pjMeta";
@@ -45,7 +46,7 @@ const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion:
 // une ligne de liste groupée : valeur à droite, chevron si modifiable ; l'appui réagit tout de suite
 // v667 : les bouchages se lisent dans la page Turbines (unique vérité) ; la ligne ouvre Turbines
 function HoleRow({ k, n, holes, known, src, srcK, onGo }) {
-  return <button type="button" className="pb-row" onClick={onGo} aria-label={k + " : " + n + " sur " + holes + ". Ouvrir Turbines"}>
+  return <button type="button" className="pb-row" onClick={onGo} aria-label={k + " : " + n + " sur " + holes + ". Modifier"}>
     <span className="pb-k">{k}{src && <small className="pb-src" title={"Source : " + src}><i aria-hidden="true" style={{ background: srcDot(srcK) }} />{SRC_SHORT[srcK] || src}</small>}</span>
     <span className="pb-v"><b style={{ fontVariantNumeric: "tabular-nums" }}>{n} / {holes}</b> <small className="pp2-sub">{holes - n} ouverture{holes - n > 1 ? "s" : ""}{known ? "" : " · ouvertures de l'injecteur inconnues (Production turbines)"}</small></span>
     <span className="pb-chev" aria-hidden="true">›</span>
@@ -191,12 +192,12 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     if (!ok) { notify("La modification n'a pas été enregistrée partout", "error"); return; }
     notify(msg + (L.length > 1 ? " · " + L.length + " machines" : ""), "ok", { label: "Annuler", onClick: async () => { for (const [p, , P0] of L) await api.savePass(p, P0); } }); };
   const grpOf = () => [pj, ...linked];
-  const cfgAct = async (m, v) => { if (m.c.ro) { goTurb(); return; } if (!canL) { ro(); return; } await saveGroup(grpOf().map(p => [p, setReal(doc, p, m.c.el, v, "fab", "Passeport", authorName), ((doc.pass || {})[p]) || {}]), m.c.l + (v === m.x.st.need ? " : modification faite" : " : " + v + " installé, à modifier")); };
+  const cfgAct = async (m, v) => { if (!canL) { ro(); return; } await saveGroup(grpOf().map(p => [p, setReal(doc, p, m.c.el, v, "fab", "Passeport", authorName), ((doc.pass || {})[p]) || {}]), m.c.l + (v === m.x.st.need ? " : modification faite" : " : " + v + " installé, à modifier")); };
   const onLink = async (other, on) => { if (!canL) { ro(); return; } await saveGroup(linkPlan(doc, pj, other, on), on ? other + " a la même configuration que " + pj : other + " n'est plus lié à " + pj); };
   const sibsCfg = siblingsOf(data || [r], pj).filter(x => x.pj !== pj).map(x => ({ pj: x.pj, linked: linked.includes(x.pj) }));
   const optsOf = m => (m.c.el === "roue" && tr && tr.roue.length ? tr.roue : m.c.el === "injecteur" && tr && tr.injecteur.length ? tr.injecteur : m.c.opts || []); // v632 : roues et injecteurs de Production turbines (tr plus bas)
-  const cfgWrong = m => () => { if (m.c.ro) { goTurb(); return; } if (!canL) { ro(); return; } setSheet({ title: "Composant installé : " + m.c.l, sub: "Référence à installer : " + (m.x.st.need || "—") + " · choisissez ce qui est réellement monté", value: m.x.st.state === "undef" ? "" : m.x.st.act, opts: optsOf(m), refV: m.x.st.need, free: true, onPick: v => { if (v) cfgAct(m, v); } }); };
-  const cfgNeed = m => () => { if (m.c.ro) { goTurb(); return; } if (!canL) { ro(); return; } setSheet({ title: "Nécessaire : " + m.c.l, sub: m.x.st.ref ? "Référence " + gammeKey(doc, r.gamme) + " : " + m.x.st.ref : "Pas de référence pour la gamme", value: m.x.st.needSrc === "cfg" ? m.x.st.need : "", opts: optsOf(m), refV: m.x.st.ref, free: true,
+  const cfgWrong = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Composant installé : " + m.c.l, sub: "Référence à installer : " + (m.x.st.need || "—") + " · choisissez ce qui est réellement monté", value: m.x.st.state === "undef" ? "" : m.x.st.act, opts: optsOf(m), refV: m.x.st.need, free: true, onPick: v => { if (v) cfgAct(m, v); } }); };
+  const cfgNeed = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Nécessaire : " + m.c.l, sub: m.x.st.ref ? "Référence " + gammeKey(doc, r.gamme) + " : " + m.x.st.ref : "Pas de référence pour la gamme", value: m.x.st.needSrc === "cfg" ? m.x.st.need : "", opts: optsOf(m), refV: m.x.st.ref, free: true,
     // v643 : écrit dans la fiche de lancement de fab quand l'élément y figure (tout se parle), sinon dans la configuration voulue
     onPick: async v => { const nv = v === m.x.st.ref && !m.c.fabPath ? "" : v; await saveNeedWrites(grpOf().map(p => ({ pj: p, ...needWrites(doc, p, gammeOf(p), m.c, nv, authorName, m.x.st.ref) })), m.c.l + " nécessaire : " + (v || "référence de la gamme"), api, notify); } }); };
   const L = launchOf(doc, pj), Lr = useRef(L); useEffect(() => { Lr.current = L; }, [L]);
@@ -237,7 +238,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const tslot = k => (turb && turb.slots.map(s => s[k]).filter(Boolean)[0]) || "";
   const tcfg = turbCfgOf(L, legacy ? {} : meta, { roue: tslot("roue"), inj: tslot("injRef"), bouches: (turb && turb.slots.map(s => s.bouches).find(b => b != null)) ?? null }); // v667 : Turbines monté › Turbines prévu › ancienne saisie
   const hz = useInjHoles(tcfg.injecteur.v, prodDoc); // v665 : trous selon l'injecteur (Production turbines)
-  const goTurb = () => { if (pjCtx && pjCtx.openPage) pjCtx.openPage("turbines", "orc"); else notify("La configuration turbine se règle dans la page Turbines", "info"); }; // v667
+  const goTurb = () => { if (pjCtx && pjCtx.openPage) { setNavBack({ label: "Passeport " + pj, view: "manager", mgrTab: "serie", at: "turbines", before: () => reopenPass(pj) }); pjCtx.openPage("turbines", "orc"); } else notify("La configuration turbine se règle dans la page Turbines", "info"); }; // v667 ; v671 : « ← Retour au passeport »
+  // v671 : roue, injecteur, bouchages réglés sur place (prévu de Turbines, recopié dans la fiche de lancement de fab si elle est lancée)
+  const turbEdit = id => { const m = mVals.find(x => x.c.el === id); return m && canL ? cfgNeed(m) : canL ? goTurb : ro; };
   const curPh = phaseOfEtat(r.etat), curPhI = PASS_PHASES.findIndex(p => p[0] === curPh);
   const [sheet, setSheet] = useState(null), [ins, setIns] = useState(null), setFabTab = () => {}; // v520 : la fiche de lancement de fab est une page (LaunchBoard), plus des onglets
   const edit = (title, path, opts, extra) => () => { if (!canL) { ro(); return; } const val = path.split(".").reduce((o, k) => (o || {})[k], L); setSheet({ title, sub: (extra && extra.sub) || FAB, value: val || "", opts, refV: extra && extra.refV, nr: extra && extra.nr, free: extra && extra.free, onPick: v => saveL(path, v) }); };
@@ -300,9 +303,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <h4 className="pb-h4">Turbine</h4>
       <Group>
         <Row k="Turbine" v={turb && turb.slots.some(s => s.allouee) ? turb.slots.filter(s => s.allouee).map(s => s.num + (s.installee ? " · installée le " + fd(s.installee) : "")).join(", ") : ""} src={turb ? "Turbines · " + turb.slots.filter(s => s.allouee).length + " / " + turb.slots.length + " attribuée(s)" : "Turbines"} srcK="tur" onGo={goTurb} />
-        <Row k="Roue" v={tcfg.roue.v} src={TURB_SRC_LABEL[tcfg.roue.src] || "Turbines"} srcK={TSRC[tcfg.roue.src] || "tur"} warn={offRef(tcfg.roue.v, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} onGo={goTurb} />
-        <Row k="Injecteur" v={tcfg.injecteur.v} src={TURB_SRC_LABEL[tcfg.injecteur.src] || "Turbines"} srcK={TSRC[tcfg.injecteur.src] || "tur"} warn={offRef(tcfg.injecteur.v, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} onGo={goTurb} />
-        <HoleRow k="Bouchages" n={tcfg.bouchages.v} holes={hz.holes} known={hz.known} src={TURB_SRC_LABEL[tcfg.bouchages.src] || "Turbines"} srcK={TSRC[tcfg.bouchages.src] || "tur"} onGo={goTurb} /></Group>
+        <Row k="Roue" v={tcfg.roue.v} src={TURB_SRC_LABEL[tcfg.roue.src] || "Turbines"} srcK={TSRC[tcfg.roue.src] || "tur"} warn={offRef(tcfg.roue.v, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} onEdit={turbEdit("roue")} />
+        <Row k="Injecteur" v={tcfg.injecteur.v} src={TURB_SRC_LABEL[tcfg.injecteur.src] || "Turbines"} srcK={TSRC[tcfg.injecteur.src] || "tur"} warn={offRef(tcfg.injecteur.v, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} onEdit={turbEdit("injecteur")} />
+        <HoleRow k="Bouchages" n={tcfg.bouchages.v} holes={hz.holes} known={hz.known} src={TURB_SRC_LABEL[tcfg.bouchages.src] || "Turbines"} srcK={TSRC[tcfg.bouchages.src] || "tur"} onGo={turbEdit("bouchages")} /></Group>
       <h4 className="pb-h4">Composants installés</h4>
       <Group>{comps.map(c => { if (c.kind === "achat") { const a = achatOfComp(c, scopes); return <Row key={c.id} k={c.label} v={a && !a.none ? a.pos.join(", ") || a.st : ""} bad={a && a.bad} src={"Achats" + (a && !a.none ? " · " + a.st : "")} srcK="ach" />; }
         const v = cv[c.id], ref = refOf(c, gk);

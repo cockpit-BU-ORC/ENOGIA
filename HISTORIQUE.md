@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V665** : Turbines — **attributions des mails** à valider par oui / non (`turbMailImport.js`, `TurbMailDlg`), **bouchages selon l'injecteur** (`holesInfo`, `useInjHoles`), un seul cadran Turbine.
 - **V664** : RAI — **import avec les photos du dossier** (vignettes rattachées à un point dans l'aperçu, dossier entier), lecture plus souple (autre groupe, NOK + N/A = S.O., « RAS »).
 - **V663** : RAI — **import d'un RAI Excel** (`raiImport.js` : `readRaiSheets`, `applyRaiImport`, aperçu dans la page, photos ancrées sur les lignes).
 - **V662** : **configuration turbine commune** (`turbCfg.js` : fiche de lancement de fab › fiche projet = Besoins turbines › Turbines), bouchages en − / + dans le passeport, « Projets installés » dans Besoins turbines, `useFitHeight` sans double défilement.

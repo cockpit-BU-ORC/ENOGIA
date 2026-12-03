@@ -20,6 +20,7 @@ import { probeStart, probe, probeTime } from "../perfProbe";
 import { isOwner } from "../roles";
 import { PassportSettings } from "./PassportSettings";
 import { PassportConfigs } from "./PassportConfigs"; // v547
+import { peekPassPj, takePassPj } from "../navBack"; // v671 : retour depuis Turbines
 
 const field = () => ({ padding: "4px 8px", minHeight: 32, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, boxSizing: "border-box" });
 const LS = "enogia_mach_sub";
@@ -28,11 +29,11 @@ const PH_LABEL = Object.fromEntries(PASS_PHASES);
 // galerie ?demo : passeport en mémoire, jamais lu ni écrit dans Firestore (contexte dans machinesCtx.js)
 export { MachinesDemoCtx };
 export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
-  const [sub, setSubS] = useState(() => { try { const v = localStorage.getItem(LS); return v === "std" || v === "conf" ? v : "pass"; /* v642 : S/N et états est passé dans la page Projets */ } catch (e) { return "pass"; } });
+  const [sub, setSubS] = useState(() => { if (peekPassPj()) return "pass"; try { const v = localStorage.getItem(LS); return v === "std" || v === "conf" ? v : "pass"; /* v642 : S/N et états est passé dans la page Projets */ } catch (e) { return "pass"; } });
   const setSub = v => { setSubS(v); try { localStorage.setItem(LS, v); } catch (e) { /* stockage indisponible */ } };
   const demo = useContext(MachinesDemoCtx), live = useMachines(sub !== "liste" && !demo, authorName);
   const { machinesDoc, machinesApi } = demo || live;
-  const [pick0, setPick0] = useState(null); // v547 : PJ ouvert depuis Configurations
+  const [pick0, setPick0] = useState(() => takePassPj()); // v547 : PJ ouvert depuis Configurations ; v671 : ou rouvert au retour de Turbines
   // v597 (demandé : « Passeport ORC : pouvoir filtrer par CdP ORC, par gamme ») : filtres communs au Passeport et aux Configurations
   const [cdp, setCdp] = useState("*"), [gam, setGam] = useState("*");
   const base = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE" && !/X{2,}/i.test(r.pj)), [data]);

@@ -2071,4 +2071,8 @@ export const RELEASE_CATALOG = [
     ["KPI", "Sous-page Capacité : simulateur de capacité de l'atelier (artefact intégré, maquette B)."],
     ["Turbines", "Configuration « 2 × 40 kW » renommée « 2 × 20 kW »."],
   ] },
+  { v: "671", t: "Passeport ORC : roue, injecteur et bouchages réglés sur place ; retour au passeport", items: [
+    ["Passeport ORC", "Roue, injecteur, bouchages réglés sur place (prévu de Turbines + fiche de lancement de fab lancée)."],
+    ["Passeport ORC", "Bouton « Retour au passeport » après l'ouverture de Turbines (navBack.js)."],
+  ] },
 ];

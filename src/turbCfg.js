@@ -59,6 +59,13 @@ export async function syncTurbFromLaunch(pj, prev, next) {
   if (!Object.keys(p).length) return false;
   try { await saver(pj, p); return true; } catch (e) { console.warn("configuration turbine → fiche projet :", e && e.message); return false; }
 }
+// v671 (demandé : « je veux valider la roue sur place, pas ouvrir la page Turbines ») : le prévu (même champ que Turbines › Besoins et la
+// fiche projet) se règle aussi depuis le passeport et Configurations ; ce que Turbines a monté reste prioritaire à la lecture.
+export const TURB_META_KEY = { roue: "turbRoue", injecteur: "turbInj", bouchages: "turbInjB" };
+export async function saveTurbPrevu(pj, patch) {
+  if (!saver || !pj || !patch || !Object.keys(patch).length) return false;
+  try { await saver(pj, patch); return true; } catch (e) { console.warn("configuration turbine (prévu) :", e && e.message); return false; }
+}
 export const TURB_SRC_LABEL = { tur: "Turbines (monté)", fp: "Turbines (prévu)", old: "ancienne saisie de la fiche de lancement de fab, à reprendre dans Turbines" };
 // v667 : ce que Turbines a monté, d'après turbineOf (pjDossier) → troisième argument de turbCfgOf
 export const mountedOf = turb => { const sl = (turb && turb.slots) || [], f = k => sl.map(x => x[k]).filter(Boolean)[0] || "";

@@ -126,3 +126,17 @@ test("v644 : catégories et réponses réglables (Réglages du passeport)", () =
   expect(answersOf({}, "roue").kind).toBe("turb"); expect(answersOf({}, "pompeCycle")).toMatchObject({ kind: "comp", key: "pompe" });
   expect(answersOf({}, "volute").kind).toBe("elem");
 });
+
+test("v671 : roue, injecteur, bouchages réglés depuis la configuration = prévu de Turbines + fiche de lancement de fab si lancée", () => {
+  const { needWrites, machineColumns } = require("./passportConfigs");
+  const doc = { pass: {}, launch: { PJ1: { design: { software: "S1" } } } };
+  const cols = machineColumns(doc), cR = cols.find(c => c.el === "roue"), cB = cols.find(c => c.el === "bouchages");
+  const w = needWrites(doc, "PJ1", "", cR, "MT EDP", "moi");
+  expect(w.M).toEqual({ turbRoue: "MT EDP" });
+  expect(w.L.inj.roue).toBe("MT EDP"); // fiche déjà lancée : recopiée
+  const wb = needWrites(doc, "PJ1", "", cB, "3", "moi");
+  expect(wb.M).toEqual({ turbInjB: 3 });
+  expect(wb.L.inj.plugs.filter(Boolean)).toHaveLength(3);
+  const w2 = needWrites(doc, "PJ2", "", cR, "MT EDP", "moi"); // pas de fiche : seulement le prévu
+  expect(w2.L).toBeNull(); expect(w2.M).toEqual({ turbRoue: "MT EDP" });
+});
