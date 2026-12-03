@@ -97,7 +97,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-03-v677-passeport-design-config-fusion";
+const APP_BUILD_VERSION = "2026-12-03-v678-fiche-lancement-tuiles";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1213,7 +1213,7 @@ export default function App(){
   const pjCtxTests=canSeeTests?testsView:null,pjCtx=useMemo(()=>({noProd:{list:pj=>(productionExclusions&&productionExclusions[pj])||[],set:(pj,d,on)=>setProductionExclusionDays({[pj]:[d]},on)},myRole:(profileOf(profiles,currentUser&&currentUser.email)||{}).role||"",isOwnerMe:!!isOwner,setDepart:onSetDepart,testsDoc:pjCtxTests,turbineDoc,prodDoc:canProdTurb&&subOk("turbines.orc")?prodDoc:null,achatsDoc:canAchats?achatsDoc:null,rows:dataWithOverrides,savDoc:canSav?savDoc:null,demDoc:canSav?demDoc:null,SavTab:canSav?SavPjTab:null,openSav,
     testsOk:canSeeTests&&testsAllowed.includes("semaine"),
     openPop:(v,pj,step)=>openPopRef.current&&openPopRef.current(v,pj,step), /* v677 : step = étape de la fiche de tests (debug, sign) */
-    openPage:(v,sub)=>{if(v==="rai"){openRai(sub);return;} /* v514 : la pastille RAI ouvre la RAI du PJ */if(v==="turbines"&&sub)setTurbTab(sub);if(v==="tests"){setTestsSub("semaine");if(sub)setTestsFocus({pj:sub,n:Date.now()});}setCalSel(null);setView(v);}}),[pjCtxTests,turbineDoc,canProdTurb,prodDoc,canAchats,achatsDoc,dataWithOverrides,accMe,canSeeTests,pinOk,authorName,canSav,savDoc,demDoc,profiles,currentUser,isOwner,productionExclusions,setProductionExclusionDays]); // eslint-disable-line react-hooks/exhaustive-deps -- v309 : turbine et achats dans la fiche d'un PJ // v203 : pastilles de la fiche d'un PJ // v196 : entrées du Manager affichées dans ce menu (fournies par ManagerPanel)
+    openPage:(v,sub)=>{if(v==="rai"){openRai(sub);return;} /* v514 : la pastille RAI ouvre la RAI du PJ */if(v==="turbines"&&sub)setTurbTab(sub);if(v==="prodatelier"&&sub)setProdSub(sub); /* v678 : caisses de la fiche de lancement de fab */if(v==="tests"){setTestsSub("semaine");if(sub)setTestsFocus({pj:sub,n:Date.now()});}setCalSel(null);setView(v);}}),[pjCtxTests,turbineDoc,canProdTurb,prodDoc,canAchats,achatsDoc,dataWithOverrides,accMe,canSeeTests,pinOk,authorName,canSav,savDoc,demDoc,profiles,currentUser,isOwner,productionExclusions,setProductionExclusionDays]); // eslint-disable-line react-hooks/exhaustive-deps -- v309 : turbine et achats dans la fiche d'un PJ // v203 : pastilles de la fiche d'un PJ // v196 : entrées du Manager affichées dans ce menu (fournies par ManagerPanel)
   const closePeek=delay=>{clearTimeout(navPeekT.current);navPeekT.current=setTimeout(()=>setNavPeek(false),delay||0);};
   // v306 (maquette v306-navigation, choix « 1 ») : menu masqué comme la barre des tâches Windows — caché, il glisse par-dessus la page
   // quand la souris touche le bord gauche (zone de 8 px), quand on clique ☰ ou avec Ctrl + B ; il se cache 0,35 s après qu'on l'a quitté.

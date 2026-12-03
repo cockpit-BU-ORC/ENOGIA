@@ -139,6 +139,7 @@ export function achatScopes(achatsDoc, pj, todayIso = new Date().toISOString().s
     const o = out[sc] || (out[sc] = { lines: 0, livre: 0, cmd: 0, apasser: 0, nc: 0, late: 0, pos: [], refs: [] });
     o.lines++; if (st === "livre") o.livre++; else if (st === "nc") o.nc++; else if (st === "apasser") o.apasser++; else o.cmd++;
     if (p && st !== "livre" && p.dateLivraison && String(p.dateLivraison).slice(0, 10) < todayIso) o.late++;
+    if (p && st !== "livre" && p.dateLivraison && String(p.dateLivraison).slice(0, 10) > (o.due || "")) o.due = String(p.dateLivraison).slice(0, 10); // v678 : dernière livraison attendue (fiche de lancement de fab en tuiles)
     if (p && p.numero && !o.pos.includes(p.numero)) o.pos.push(p.numero);
     const ref = (art && art.ref) || l.ref || l.designation || ""; if (ref && !o.refs.includes(ref)) o.refs.push(ref);
   });

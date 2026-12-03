@@ -2098,4 +2098,8 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Design fusionné dans la configuration machine ; fiche de lancement de fab qui reprend la configuration et le même projet ; N/A ; achats saisissables à la main."],
     ["Passeport ORC", "Étape 06 au vert selon la fiche ; Fabrication sans composants ; Tests réduit avec retour sur la checklist de debug et le PV de FAT."],
   ] },
+  { v: "678", t: "Passeport ORC : fiche de lancement de fab en tuiles, une ligne = un « Valider »", items: [
+    ["Passeport ORC", "Fiche de lancement de fab en tuiles : lignes lues dans la configuration machine, un « Valider » par ligne, blocages (à définir, monté ≠ nécessaire, pièce en retard), « Revalider » si la valeur change."],
+    ["Passeport ORC", "Lignes ajoutées ou retirées ; état des lieux des caisses atelier (Production ORC) ; « Lancer en production » quand tout est validé."],
+  ] },
 ];

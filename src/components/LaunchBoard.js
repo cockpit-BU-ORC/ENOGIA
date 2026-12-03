@@ -10,7 +10,8 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { T, btn, glassPanel } from "../theme";
-import { Pill, IconBtn, notify } from "./SharedUI";
+import { Pill, IconBtn, notify, Tabs } from "./SharedUI";
+import { LaunchTiles } from "./LaunchTiles"; // v678
 import { askConfirm } from "../confirm";
 import { checkOn, validated, stampOn, savedAt } from "../validateFx"; // v524 ; v672 : « Valider » d'une fenêtre
 import { AF } from "../autoFocusOk";
@@ -57,7 +58,17 @@ const Box = ({ title, q, state, onEdit, children, k, v }) => <section className=
 
 // v676 : open = rubrique demandée par une tuile du passeport (gen, desc, fab, tur, comp, qual, log, val) → fenêtre à ouvrir
 const OPEN_OF = { gen: "quand", desc: "quoi", fab: "comment", tur: "avec", comp: "avec", qual: "qual", log: "qui" };
-export function LaunchBoard({ open, vars, L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, r, meta, turb, rows, std, certifTxt, cd, pop, onTurb, closed }) {
+// v678 (maquette v678f validée) : la fiche s'ouvre sur les tuiles (lignes à valider, LaunchTiles) ; le dossier (conditions, rubriques,
+// signatures) reste dans le second onglet, ouvert directement quand une tuile du passeport demande une rubrique
+export function LaunchBoard(p) {
+  const [tab, setTab] = useState(() => (p.open && OPEN_OF[p.open] ? "dossier" : "lignes"));
+  return <div className="lfb">
+    <Tabs label="Fiche de lancement de fab" value={tab} onChange={setTab} style={{ flex: "none" }} tabs={[{ id: "lignes", label: "Lignes à valider" }, { id: "dossier", label: "Dossier et signatures" }]} />
+    {tab === "lignes" ? <LaunchTiles L={p.L} saveL={p.saveL} canL={p.canL} ro={p.ro} authorName={p.authorName} r={p.r} mVals={p.mVals} supOn={p.supOn} scopes={p.scopes} elements={p.elements} appros={p.appros} rows={p.rows} onOrc={p.onOrc} />
+      : <LaunchDossier {...p} />}
+  </div>;
+}
+function LaunchDossier({ open, vars, L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, r, meta, turb, rows, std, certifTxt, cd, pop, onTurb, closed }) {
   const [ed, setEd] = useState(() => OPEN_OF[open] || null);
   const st = launchState(L), t = L.txt || {}, design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, tc = turbCfgOf(L, meta, mountedOf(turb)); // v667 : configuration turbine lue dans Turbines
   const docs = L.docs || {}, hours = L.hours || {}, holds = L.holds || [], diffs = L.diffs || [], valid = L.valid || {}, okL = L.ok || {};
