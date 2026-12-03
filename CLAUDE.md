@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (558 tests / 110 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (559 tests / 110 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- les photos d’un RAI (dossier à part) entrent par l’aperçu de l’import (`ImportPanel` : fichiers ou dossier, chaque photo rattachée à un point par `ref` ou laissée aux photos de la RAI) ; jamais de photo réelle dans le dépôt pour un essai (images fictives créées dans le navigateur). (V664)
 - un RAI Excel (modèle PJxxx-741-RA001) entre dans la RAI du passeport par `raiImport.js` (`readRaiSheets` → aperçu dans la page → `applyRaiImport`, seulement les cases vides sauf « Remplacer », « Annuler ») ; une image posée sur la ligne d’un point devient sa photo ; jamais les signatures ni les noms du fichier ; un fichier réel ne va jamais dans `public/` pour un essai (classeur fictif). (V663)
 - la configuration turbine d’un PJ (roue, injecteur, bouchages) se lit par `turbCfgOf` (src/turbCfg.js : fiche de lancement de fab, sinon fiche projet = Besoins turbines, sinon Turbines) ; toute écriture de la fiche de lancement de fab passe par `syncTurbFromLaunch` (recopie dans la fiche projet) ; une valeur réglable sur place ne s’ouvre jamais dans une fenêtre par-dessus une autre. Une zone qui défile garde la page sans barre (`useFitHeight` compte les `gap`, minimum ≤ 40 % de la fenêtre). (V662)
 - le Calendrier et le Gantt lisent les tâches d’un PJ par `machineOps` (prodOps.js : tâches du planificateur d’abord) et ses jalons par `machineMilestones` ; une étape s’écrit par sa phase (Production, Tests, Packing — jamais montage méca / élec), une tâche ajoutée au planificateur (x1, x2…) par le nom qu’on lui a donné (`opOf`), dans la couleur de sa phase seulement (`phaseStyle`) ; jamais le planning initial dans ces vues ; leurs zones qui défilent se font glisser à la souris (`attachDragPan`, src/dragPan.js) et couvrent plusieurs mois autour d’aujourd’hui. (V655, V660, V661)
@@ -170,12 +171,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V664** : RAI — **import avec les photos du dossier** (vignettes rattachées à un point dans l'aperçu, dossier entier), lecture plus souple (autre groupe, NOK + N/A = S.O., « RAS »).
 - **V663** : RAI — **import d'un RAI Excel** (`raiImport.js` : `readRaiSheets`, `applyRaiImport`, aperçu dans la page, photos ancrées sur les lignes).
 - **V662** : **configuration turbine commune** (`turbCfg.js` : fiche de lancement de fab › fiche projet = Besoins turbines › Turbines), bouchages en − / + dans le passeport, « Projets installés » dans Besoins turbines, `useFitHeight` sans double défilement.
 - **V661** : Calendrier et Gantt — **défilement libre** (glisser à la souris, `dragPan.js`), « Production » au lieu de montage méca / élec (nom gardé pour les tâches ajoutées), « Tout replier » et noms en italique dans le Gantt.
 - **V660** : **Calendrier et Gantt simples** (maquette v662) — jours / semaines / mois, trois couleurs d'étape, tâches du planificateur écrites en entier ; réglage des codes (V658) et Gantt de l'année retirés.
 - **V659** : Production turbines — **retour de Jérémie** fusionné (projets prod turbines dans l'onglet Équipe, capteur C8).
-- **V658** : Planificateur — **codes et couleurs des opérations** au choix (`planning/opCodes`, `OpCodesDialog`, `useOpCodes`), repris par le Calendrier de production et le Gantt.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

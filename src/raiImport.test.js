@@ -55,3 +55,15 @@ test("petits outils", () => {
   expect(refOfFile("PJ456-741-RA001-A-Rapport d'acceptation interne.xlsx")).toBe("PJ456-741-RA001-A");
   expect(samePj("PJ456", "PJ456-2")).toBe(true); expect(samePj("PJ456", "PJ457")).toBe(false);
 });
+
+test("v664 : point rangé dans un autre groupe, NOK + N/A = sans objet, « RAS » ignoré", () => {
+  const imp = readRaiSheets([
+    sheet("inspection visuelle", [R(4, { B: "Désignation", H: "Validation" }), R(5, { B: "SKID" }), R(13, { B: "Traits de serrage cycle ORC", C: "Présence", H: "OK" }),
+      R(28, { B: "AUXILIAIRES" }), R(29, { B: "Vannes de purge", C: "Bouchons", D: "N/A", H: "NOK" })]),
+    sheet("Plan d'actions", [R(4, { B: "Actions" }), R(5, { B: "RAS" })]),
+  ], "20LTV3");
+  const by = Object.fromEntries(imp.items.map(x => [x.id, x.patch]));
+  expect(by["v-serrage"]).toEqual({ ok: "OK" });
+  expect(by["v-apurge"]).toEqual({ ok: "SO" });
+  expect(imp.actions).toEqual([]);
+});

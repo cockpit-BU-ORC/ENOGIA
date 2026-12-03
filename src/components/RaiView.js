@@ -53,7 +53,7 @@ const Ring = ({ d, n, bad }) => <span className="rai2-ring" aria-hidden="true" s
 
 export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0 }) {
   const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
-  const fileRef = useRef(null), target = useRef(null), xlRef = useRef(null), [imp, setImp] = useState(null); // v663 : import d'un RAI Excel
+  const fileRef = useRef(null), target = useRef(null), xlRef = useRef(null), dirRef = useRef(null), [imp, setImp] = useState(null); // v663 : import d'un RAI Excel
   const SECS = raiSections(r.gamme), SEC = id => SECS.find(s => s.id === id), [scan, setScan] = useState(null); // v625 : S/N doublés selon la gamme
   const v = raiVerdict(R, r.gamme), rows = (R && R.rows) || {}, acts = (R && R.actions) || [];
   const info = { ref: (R && R.ref) || r.pj + "-741-RA001-A", date: (R && R.created) || "", pj: r.pj, client: meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : "", gamme: r.gamme || "",
@@ -77,25 +77,42 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     setBusy("");
   };
   // v663 : import d'un fichier RAI Excel — lu, montré dans la page (pas de fenêtre par-dessus le passeport), puis écrit sur « Importer »
-  const onXl = async e => {
-    const f = (e.target.files || [])[0]; e.target.value = ""; if (!f) return;
+  // v664 (« autre exemple » : le RAI Excel et son dossier 740-Photos) : on choisit le fichier Excel et / ou les photos, ensemble ou l'un après
+  // l'autre ; une photo du dossier se rattache à un point de la RAI dans l'aperçu (sinon elle va dans les photos de la RAI)
+  const extraOf = files => files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name))
+    .map(f => ({ key: f.name + ":" + f.size + ":" + f.lastModified, file: f, url: URL.createObjectURL(f), ref: "" }));
+  const EMPTY_IMP = { items: [], actions: [], unmatched: [], photos: [], info: {}, media: [], name: "", over: false, force: false, extra: [] };
+  const addFiles = async list => {
+    const files = [...(list || [])]; if (!files.length) return;
+    const xl = files.find(f => /\.xlsx$/i.test(f.name)), pics = extraOf(files);
     setBusy("xl"); setMsg("");
-    try { const { loadExcel } = await import("../exportExcel");
-      const x = await readRaiXlsx(f, loadExcel), res = readRaiSheets(x.sheets, r.gamme, x.images);
-      if (!res.items.length && !res.actions.length) setMsg("Ce fichier ne ressemble pas au modèle de RAI (feuilles N° de série, Documentation, Inspection visuelle…)");
-      else setImp({ ...res, media: x.media, name: f.name, over: false, force: false });
+    try {
+      let res = null;
+      if (xl) { const { loadExcel } = await import("../exportExcel"); const x = await readRaiXlsx(xl, loadExcel); res = { ...readRaiSheets(x.sheets, r.gamme, x.images), media: x.media, name: xl.name };
+        if (!res.items.length && !res.actions.length) { setMsg("Ce fichier ne ressemble pas au modèle de RAI (feuilles N° de série, Documentation, Inspection visuelle…)"); res = null; } }
+      if (res || pics.length) setImp(o => { const base = res ? { ...EMPTY_IMP, ...res } : o || { ...EMPTY_IMP }, have = new Set((o ? o.extra : []).map(p => p.key));
+        return { ...base, over: o ? o.over : false, force: o ? o.force : false, extra: [...(o ? o.extra : []), ...pics.filter(p => !have.has(p.key))] }; });
     } catch (x) { setMsg("Lecture impossible : " + (x && x.message)); }
     setBusy("");
   };
+  const onXl = e => { const L = [...(e.target.files || [])]; e.target.value = ""; addFiles(L); };
+  const closeImp = () => { setImp(o => { if (o) o.extra.forEach(p => URL.revokeObjectURL(p.url)); return null; }); };
   const doImport = async () => {
     const prev = R || {}, res = applyRaiImport(prev, imp, { by: who, overwrite: imp.over, ref: refOfFile(imp.name) });
-    setBusy("xl"); await put(res.next);
-    let nPh = 0;
-    if (api && api.uploadPhoto) for (const p of imp.photos) { const m = imp.media[p.idx]; if (!m) continue;
-      try { const b = new Blob([m.buffer], { type: "image/" + (m.ext === "jpg" ? "jpeg" : m.ext) }), full = await shrinkImage(b, 1600, 0.82), thumb = await shrinkImage(b, 360, 0.7);
-        if (await api.uploadPhoto(r.pj, full, thumb, { id: newPhotoId(), step: "rai", shot: p.shot, note: "Importée de " + imp.name, ref: p.ref })) nPh++; } catch (x) { /* photo illisible : on passe à la suivante */ } }
-    setBusy(""); setImp(null);
-    notify("RAI importée : " + res.fields + " valeur" + (res.fields > 1 ? "s" : "") + ", " + res.actions + " action" + (res.actions > 1 ? "s" : "") + (nPh ? ", " + nPh + " photo" + (nPh > 1 ? "s" : "") : ""), "ok", { label: "Annuler", onClick: () => saveRai(prev) });
+    setBusy("xl"); if (res.fields || res.actions || res.next.config !== prev.config || res.next.ref !== prev.ref) await put(res.next);
+    let nPh = 0, nBad = 0;
+    const up = async (b, meta) => { try { const full = await shrinkImage(b, 1600, 0.82), thumb = await shrinkImage(b, 360, 0.7);
+      if (await api.uploadPhoto(r.pj, full, thumb, { id: newPhotoId(), step: "rai", ...meta })) nPh++; else nBad++; } catch (x) { nBad++; } };
+    const label = id => ((SECS.flatMap(s => s.groups.flatMap(([, L]) => L)).find(x => x.id === id)) || {}).label || "";
+    if (api && api.uploadPhoto) {
+      const all = [...imp.photos.map(p => ({ k: "a", p })), ...imp.extra.map(p => ({ k: "x", p }))];
+      for (let i = 0; i < all.length; i++) { const { k, p } = all[i]; setMsg("Envoi des photos : " + (i + 1) + " / " + all.length);
+        if (k === "a") { const m = imp.media[p.idx]; if (m) await up(new Blob([m.buffer], { type: "image/" + (m.ext === "jpg" ? "jpeg" : m.ext) }), { shot: p.shot, note: "Importée de " + imp.name, ref: p.ref }); }
+        else await up(p.file, { shot: p.ref ? (p.ref.startsWith("c-") ? "Plaque · " : "") + label(p.ref) : "RAI · photo importée", note: "Importée de " + p.file.name, ref: p.ref || "" }); }
+      setMsg(nBad ? nBad + " photo" + (nBad > 1 ? "s" : "") + " non envoyée" + (nBad > 1 ? "s" : "") + " (illisible ou refusée)" : "");
+    }
+    setBusy(""); closeImp();
+    notify("RAI importée : " + res.fields + " valeur" + (res.fields > 1 ? "s" : "") + ", " + res.actions + " action" + (res.actions > 1 ? "s" : "") + (nPh ? ", " + nPh + " photo" + (nPh > 1 ? "s" : "") : "") + (nPh ? " (les photos restent après « Annuler »)" : ""), "ok", { label: "Annuler", onClick: () => saveRai(prev) });
   };
   // les pièces : identification et inspection par groupe, puis les dossiers, les photos, le plan d'action, la validation
   const grp = (sid, g) => (SEC(sid).groups.find(x => x[0] === g) || ["", []])[1];
@@ -155,11 +172,13 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       <span className="rai2-prog"><span className="rai2-bar" aria-hidden="true"><i style={{ transform: "scaleX(" + (totals.n ? totals.d / totals.n : 0) + ")" }} /></span>{totals.d} / {totals.n} contrôles</span>
       <span className="rai2-sub">{v.signed} / {v.signers} signatures{v.blocking ? " · " + v.blocking + " action" + (v.blocking > 1 ? "s" : "") + " bloquante" + (v.blocking > 1 ? "s" : "") : ""}{v.nok ? " · " + v.nok + " NOK" : ""}</span>
       <span style={{ flex: 1 }} /><span className="rai2-ref">{info.ref}</span>
-      <button type="button" onClick={() => xlRef.current && xlRef.current.click()} disabled={busy === "xl"} title="Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001)" style={btn("sec", "sm")}>{busy === "xl" ? "Lecture…" : "Importer un RAI Excel"}</button>
+      <button type="button" onClick={() => xlRef.current && xlRef.current.click()} disabled={busy === "xl"} title="Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier" style={btn("sec", "sm")}>{busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)"}</button>
       <button type="button" onClick={pdf} style={btn("sec", "sm")}>PDF de la RAI</button>
     </div>
-    <input ref={xlRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Fichier RAI Excel à importer" style={{ display: "none" }} onChange={onXl} />
-    {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={() => setImp(null)} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)} />}
+    <input ref={xlRef} type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*" aria-label="Fichier RAI Excel et photos à importer" style={{ display: "none" }} onChange={onXl} />
+    <input ref={dirRef} type="file" multiple webkitdirectory="" directory="" aria-label="Dossier de photos du RAI à importer" style={{ display: "none" }} onChange={onXl} />
+    {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={closeImp} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)}
+      secs={SECS} onFiles={() => xlRef.current && xlRef.current.click()} onFolder={() => dirRef.current && dirRef.current.click()} />}
     {msg && <div role="status" className="rai2-msg">{msg}</div>}
     <div className="rai2-wrap">
       <nav className="rai2-rooms" aria-label="Pièces de la RAI">{ROOMS.map((x, i) => <React.Fragment key={x.id}>
@@ -182,7 +201,10 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
 }
 // v663 : aperçu de l'import d'un RAI Excel, dans la page
 const SEC_L = { comps: "Identification", docs: "Documentation", qual: "Dossier qualité", visu: "Inspection visuelle" };
-function ImportPanel({ imp, rows, pj, acts, busy, onChange, onCancel, onImport, canPhoto }) {
+function ImportPanel({ imp, rows, pj, acts, busy, onChange, onCancel, onImport, canPhoto, secs, onFiles, onFolder }) {
+  const xl = !!imp.name, ex = imp.extra || [], nAtt = ex.filter(p => p.ref).length;
+  const setRef = (key, ref) => onChange({ extra: ex.map(p => (p.key === key ? { ...p, ref } : p)) });
+  const drop = key => { const p = ex.find(x => x.key === key); if (p) URL.revokeObjectURL(p.url); onChange({ extra: ex.filter(x => x.key !== key) }); };
   const other = imp.info.pj && !samePj(imp.info.pj, pj);
   const filled = imp.items.filter(it => Object.keys(it.patch).some(k => (rows[it.id] || {})[k] && (rows[it.id] || {})[k] !== it.patch[k])).length;
   const have = new Set(acts.map(a => String(a.t || "").trim().toLowerCase())), newA = imp.actions.filter(a => !have.has(a.t.trim().toLowerCase())).length;
@@ -190,28 +212,42 @@ function ImportPanel({ imp, rows, pj, acts, busy, onChange, onCancel, onImport, 
   const val = p => [p.ok === "OK" ? "OK" : p.ok === "NOK" ? "NOK" : p.ok === "SO" ? "S.O." : "", p.sn, p.loc, p.c].filter(Boolean).join(" · ");
   const blocked = other && !imp.force;
   return <section aria-label="Import d'un RAI Excel" style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "14px 16px", margin: "0 0 12px", display: "flex", flexDirection: "column", gap: 10 }}>
-    <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}><b style={{ fontSize: 15 }}>Import de {imp.name}</b>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}><b style={{ fontSize: 15 }}>{xl ? "Import de " + imp.name : "Import de photos dans la RAI"}</b>
       <span className="rai2-sub">{[imp.info.pj, imp.info.gamme, imp.info.date && "du " + fd(imp.info.date)].filter(Boolean).join(" · ")}</span></div>
     {other && <div role="alert" style={{ color: T.red600, fontSize: 13 }}>Ce fichier est celui du {imp.info.pj}, pas du {pj}.
       <label style={{ marginLeft: 10, color: T.ink700 }}><input type="checkbox" checked={imp.force} onChange={e => onChange({ force: e.target.checked })} /> Importer quand même</label></div>}
-    <div style={{ display: "flex", gap: "6px 16px", flexWrap: "wrap", fontSize: 13, color: T.ink700 }}>
+    {xl && <div style={{ display: "flex", gap: "6px 16px", flexWrap: "wrap", fontSize: 13, color: T.ink700 }}>
       {bySec.map(([l, n]) => <span key={l}><b style={{ color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b> {l}</span>)}
       <span><b style={{ color: T.ink900 }}>{newA}</b> action{newA > 1 ? "s" : ""} nouvelle{newA > 1 ? "s" : ""}</span>
       <span><b style={{ color: T.ink900 }}>{imp.photos.length}</b> photo{imp.photos.length > 1 ? "s" : ""}{imp.photos.length && !canPhoto ? " (s'ajoutent depuis le passeport)" : ""}</span>
-      {imp.info.config && <span>configuration {imp.info.config}</span>}</div>
-    {imp.photos.length === 0 && <span className="rai2-sub">Aucune photo posée sur une ligne du fichier (les bandeaux et logos du modèle sont ignorés). Les photos d'un dossier partagé restent un lien dans Documentation › Photos ORC.</span>}
+      {imp.info.config && <span>configuration {imp.info.config}</span>}</div>}
+    {xl && imp.photos.length === 0 && !ex.length && <span className="rai2-sub">Aucune photo posée sur une ligne du fichier (les bandeaux et logos du modèle sont ignorés) : ajoutez celles du dossier Photos du RAI ci-dessous</span>}
+    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      <span style={{ fontSize: 13, color: T.ink700 }}>{ex.length ? <><b style={{ color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{ex.length}</b> photo{ex.length > 1 ? "s" : ""} du dossier{nAtt ? ", " + nAtt + " rattachée" + (nAtt > 1 ? "s" : "") + " à un point" : ""}</> : "Photos du dossier du RAI (740-Photos…)"}</span>
+      <span style={{ flex: 1 }} />
+      <button type="button" onClick={onFiles} disabled={busy} style={btn("sec", "sm")}>{xl ? "Ajouter des photos" : "Ajouter un fichier ou des photos"}</button>
+      <button type="button" onClick={onFolder} disabled={busy} style={btn("sec", "sm")}>Un dossier…</button></div>
+    {ex.length > 0 && <div className="rai2-imx">{ex.map(p => <figure key={p.key} className="rai2-imx-it">
+      <img src={p.url} alt={p.file.name} loading="lazy" />
+      <figcaption title={p.file.name}>{p.file.name}</figcaption>
+      <select value={p.ref} onChange={e => setRef(p.key, e.target.value)} aria-label={"Point de la RAI pour " + p.file.name}>
+        <option value="">Photos de la RAI (sans point)</option>
+        {secs.filter(s => s.groups).map(s => <optgroup key={s.id} label={s.title || s.id}>{s.groups.flatMap(([g, L]) => L.map(x => <option key={x.id} value={x.id}>{(g ? g + " · " : "") + x.label}</option>))}</optgroup>)}
+      </select>
+      <button type="button" onClick={() => drop(p.key)} style={btn("ghost", "sm")} aria-label={"Retirer " + p.file.name}>Retirer</button>
+    </figure>)}</div>}
     {imp.unmatched.length > 0 && <div style={{ fontSize: 13, color: T.amber600 }}>Non repris ({imp.unmatched.length}) : {imp.unmatched.map(u => u.text + " (" + u.where + ")").join(" ; ")}</div>}
-    <details><summary style={{ cursor: "pointer", fontSize: 13, color: T.ink700, minHeight: 28 }}>Voir les {imp.items.length} points lus{filled ? " · " + filled + " déjà renseigné" + (filled > 1 ? "s" : "") + " autrement" : ""}</summary>
+    {xl && <details><summary style={{ cursor: "pointer", fontSize: 13, color: T.ink700, minHeight: 28 }}>Voir les {imp.items.length} points lus{filled ? " · " + filled + " déjà renseigné" + (filled > 1 ? "s" : "") + " autrement" : ""}</summary>
       <div style={{ maxHeight: 280, overflow: "auto", marginTop: 6 }}><table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}><tbody>
         {imp.items.map(it => { const cur = rows[it.id] || {}, diff = Object.keys(it.patch).some(k => cur[k] && cur[k] !== it.patch[k]);
           return <tr key={it.id} style={{ borderTop: "1px solid " + T.line }}><td style={{ padding: "4px 6px", color: T.ink500, whiteSpace: "nowrap" }}>{SEC_L[it.sec]}{it.group ? " · " + it.group : ""}</td>
             <td style={{ padding: "4px 6px" }}>{it.label}</td><td style={{ padding: "4px 6px", color: it.patch.ok === "NOK" ? T.red600 : T.ink900 }}>{val(it.patch) || "—"}</td>
-            <td style={{ padding: "4px 6px", color: T.amber600, fontSize: 12 }}>{diff ? "déjà : " + val(cur) : ""}</td></tr>; })}</tbody></table></div></details>
+            <td style={{ padding: "4px 6px", color: T.amber600, fontSize: 12 }}>{diff ? "déjà : " + val(cur) : ""}</td></tr>; })}</tbody></table></div></details>}
     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-      <label style={{ fontSize: 13, color: T.ink700, display: "inline-flex", gap: 6, alignItems: "center" }}><input type="checkbox" checked={imp.over} onChange={e => onChange({ over: e.target.checked })} /> Remplacer aussi ce qui est déjà saisi{filled ? " (" + filled + ")" : ""}</label>
+      {xl && <label style={{ fontSize: 13, color: T.ink700, display: "inline-flex", gap: 6, alignItems: "center" }}><input type="checkbox" checked={imp.over} onChange={e => onChange({ over: e.target.checked })} /> Remplacer aussi ce qui est déjà saisi{filled ? " (" + filled + ")" : ""}</label>}
       <span style={{ flex: 1 }} />
       <button type="button" onClick={onCancel} style={btn("ghost", "sm")}>Annuler</button>
-      <button type="button" onClick={onImport} disabled={busy || blocked} title={blocked ? "Cochez « Importer quand même » : le fichier est celui d'un autre PJ" : undefined} style={btn("pri", "sm")}>{busy ? "Import…" : "Importer dans la RAI"}</button>
+      <button type="button" onClick={onImport} disabled={busy || blocked || (!xl && !ex.length)} title={blocked ? "Cochez « Importer quand même » : le fichier est celui d'un autre PJ" : !xl && !ex.length ? "Choisissez au moins une photo ou le fichier Excel" : undefined} style={btn("pri", "sm")}>{busy ? "Import…" : xl ? "Importer dans la RAI" : "Ajouter " + ex.length + " photo" + (ex.length > 1 ? "s" : "") + " à la RAI"}</button>
     </div>
     <span className="rai2-sub">Les signatures et les noms du fichier ne sont pas repris : la RAI se signe dans le site.</span>
   </section>;

@@ -2047,4 +2047,7 @@ export const RELEASE_CATALOG = [
   { v: "663", t: "RAI : import d'un rapport d'acceptation interne au format Excel", items: [
     ["Passeport ORC", "Import d'un RAI Excel dans la RAI du passeport, avec aperçu et photos."],
   ] },
+  { v: "664", t: "RAI : import avec les photos du dossier, lecture plus souple", items: [
+    ["Passeport ORC", "Import d'un RAI avec les photos de son dossier, rattachées aux points."],
+  ] },
 ];

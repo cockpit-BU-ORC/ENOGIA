@@ -46,7 +46,7 @@ export function readRaiSheets(sheets, gamme, images = []) {
     const cand = sec.groups.filter(([g]) => !group || !g || g === group).flatMap(([g, L]) => L.map(x => ({ ...x, group: g }))).filter(x => !used.has(x.id));
     let best = null, bs = 0;
     cand.forEach(x => { const lab = secId === "docs" || secId === "qual" ? String(x.label).split(" · ").slice(-1)[0] : x.label, s = score(lab, text); if (s > bs) { bs = s; best = x; } });
-    return bs >= 0.6 ? best : null;
+    return bs >= 0.6 ? best : group ? pick(secId, "", text) : null; // v664 : un point rangé ailleurs dans le fichier (« Traits de serrage » sous SKID)
   };
   (sheets || []).forEach(sh => {
     const kind = kindOf(sh.name), rows = sh.rows || []; if (!kind) return;
@@ -60,6 +60,7 @@ export function readRaiSheets(sheets, gamme, images = []) {
       let on = false; // les actions commencent sous l'en-tête « Actions »
       rows.forEach(r => { const t = col(r, "B"); if (!on) { on = nrm(t) === "actions"; return; } if (!t) return;
         const p = col(r, "D"), P = poleName(p.toUpperCase()), pole = RAI_POLES.find(x => nrm(x) === nrm(P) || nrm(x).split(" ").includes(nrm(P))) || (p ? "AUTRE" : "");
+        if (/^(ras|neant|aucune?( action)?|n a)$/.test(nrm(t))) return; // v664 : « RAS » n'est pas une action
         actions.push({ t, bloq: /^oui/i.test(col(r, "C")), pole, at: xlDate((r || [])[4]), done: xlDate((r || [])[5]) }); });
       return;
     }
@@ -74,10 +75,10 @@ export function readRaiSheets(sheets, gamme, images = []) {
       const where = sh.name + " · ligne " + (i + 1);
       if (!x) { unmatched.push({ where, text: [b, c].filter(Boolean).join(" · ") }); return; }
       used.add(x.id); rowRef[sh.name + ":" + i] = x;
-      const patch = {}, ok = okOf(h); if (ok) patch.ok = ok;
+      const na = /^n\/?a$/i.test(d), patch = {}, ok = okOf(h); if (ok) patch.ok = ok === "NOK" && na && kind === "visu" ? "SO" : ok; // v664 : NOK + « N/A » = sans objet
       if (kind === "comps") { const sn = c.replace(/\/\/\s*S\s*\/?\s*N\s*:?\s*$/i, "").trim(); if (sn) patch.sn = sn; }
       if ((kind === "docs" || kind === "qual") && d && !/^n\/?a$/i.test(d)) patch.loc = d;
-      if (kind === "visu" && d) patch.c = d;
+      if (kind === "visu" && d && !na) patch.c = d;
       items.push({ id: x.id, label: x.label, sec: kind, group: x.group, where, text, patch });
     });
   });

@@ -5943,3 +5943,11 @@ Demandé : « j'ai des RAI sous format Excel et je souhaite qu'on prenne les don
 - **Aperçu dans la page** (`RaiView.js`, `ImportPanel`) : pas de fenêtre par-dessus le passeport ; nombre de points par partie, actions nouvelles, photos, lignes non reprises, détail des points (« déjà : … » quand la RAI a autre chose) ; par défaut seules les cases vides sont remplies, « Remplacer aussi ce qui est déjà saisi » écrase ; « Importer dans la RAI » puis « Annuler » dans le message.
 - Jamais repris : les signatures (une signature = le compte de celui qui signe, V568) et les noms du fichier.
 - Fichiers : src/raiImport.js, src/raiImport.test.js (nouveaux), src/components/RaiView.js.
+
+## V664 — RAI : import avec les photos du dossier
+
+Suite de la V663 (« autre exemple » : un RAI PJxxx-742-RA001 dont les photos sont dans un dossier à part, 740-Photos).
+
+- **Photos d'un dossier** (`RaiView.js`, `ImportPanel`) : le bouton « Importer un RAI (Excel, photos) » accepte le fichier Excel et des photos, ensemble ou l'un après l'autre ; « Un dossier… » prend un dossier entier (les fichiers qui ne sont pas des images, Thumbs.db, raccourcis, sont ignorés). Vignettes dans l'aperçu, chacune avec la liste des points de la RAI (`raiSections(gamme)`) : rattachée = photo du point (`ref`), sinon photo de la RAI. « Retirer » enlève une photo de l'import. Import de photos seules possible (« Ajouter N photos à la RAI »). Envoi compté (« Envoi des photos : i / n »), photos illisibles signalées ; « Annuler » défait la RAI, pas les photos envoyées (dit dans le message).
+- **Lecture plus souple** (`raiImport.js`, testé) : un point rangé sous un autre groupe dans le fichier est cherché dans tous les groupes (« Traits de serrage » sous SKID) ; en inspection visuelle, NOK avec « N/A » en commentaire = sans objet ; « RAS », « néant », « aucune action » ne sont pas des actions. Essai sur un deuxième rapport réel (PJ429) : 61 points, un seul non repris (« Obturateurs » de la boucle froide, absent de la RAI).
+- Fichiers : src/raiImport.js, src/raiImport.test.js, src/components/RaiView.js, src/styles.css (`.rai2-imx`).
