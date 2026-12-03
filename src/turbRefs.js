@@ -6,6 +6,7 @@ import { useContext, useMemo } from "react";
 import { ProdDocCtx } from "./prodDocCtx";
 import { useProdModel } from "./prodModel";
 import { getPjMeta } from "./pjMeta";
+import { holesInfo } from "./turbCfg";
 
 const uniq = L => [...new Set(L.map(x => String(x || "").trim()).filter(Boolean))];
 
@@ -27,4 +28,10 @@ export function useTurbRefs(pj, gamme, keep, prodDocProp) {
     const cfg = M.pjCfg(getPjMeta(pj, { pj, gamme }), gamme);
     return turbRefsFrom(cfg ? M.stockTiles(prod, cfg.g) : null, { roue: kr, injecteur: ki });
   }, [prod, M, pj, gamme, kr, ki]);
+}
+
+// v665 : trous de l'injecteur choisi, d'après le stock de Production turbines
+export function useInjHoles(ref, prodDocProp) {
+  const ctx = useContext(ProdDocCtx), prod = prodDocProp || ctx;
+  return useMemo(() => holesInfo(prod, ref), [prod, ref]);
 }

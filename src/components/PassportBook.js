@@ -27,11 +27,11 @@ import { safeImgUrl } from "../photos";
 import { RaiView } from "./RaiView";
 import { dossierHtml } from "../dossierMachine";
 import { Src, History } from "./PassportFull";
-import { useTurbRefs } from "../turbRefs";
+import { useTurbRefs, useInjHoles } from "../turbRefs";
 import { turbCfgOf, plugsFor, syncTurbFromLaunch, TURB_SRC_LABEL } from "../turbCfg"; // v662
 import { LaunchBoard } from "./LaunchBoard";
 import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
-import { NR, HOLES, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, plugCount, refOf, offRef, setLaunch, launchState,
+import { NR, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, plugCount, refOf, offRef, setLaunch, launchState,
   piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
 const BOOK_MIN = 280; // v615 : hauteur mini du livre (écran 1080p à 150 % : ~290 px sous l'en-tête)
 
@@ -45,16 +45,16 @@ const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion:
 // une ligne de liste groupée : valeur à droite, chevron si modifiable ; l'appui réagit tout de suite
 // v662 (« quand je clique sur les bouchages ça m'ouvre la fiche de lancement… warning sur les pop-up au-dessus de pop-up ») :
 // les bouchages se règlent sur place, en − / +, sans ouvrir la fiche de lancement de fab
-function StepRow({ k, n, max, src, srcK, onSet }) {
-  return <div className="pb-row" data-ro="1" role="group" aria-label={k + " : " + n + " sur " + max}>
+function StepRow({ k, n, max, holes, known, src, srcK, onSet }) {
+  return <div className="pb-row" data-ro="1" role="group" aria-label={k + " : " + n + " sur " + holes}>
     <span className="pb-k">{k}{src && <small className="pb-src" title={"Source : " + src}><i aria-hidden="true" style={{ background: srcDot(srcK) }} />{SRC_SHORT[srcK] || src}</small>}</span>
     <span className="pb-v" style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
       <button type="button" className="pb-chip" aria-label="Un bouchage de moins" title={n <= 0 ? "Aucun bouchage" : "Un bouchage de moins"} disabled={n <= 0} onClick={() => onSet(n - 1)} style={{ minWidth: 32, justifyContent: "center" }}>−</button>
-      <b style={{ fontVariantNumeric: "tabular-nums" }}>{n} / {max}</b>
-      <button type="button" className="pb-chip" aria-label="Un bouchage de plus" title={n >= max ? max + " trous au plus" : "Un bouchage de plus"} disabled={n >= max} onClick={() => onSet(n + 1)} style={{ minWidth: 32, justifyContent: "center" }}>+</button>
+      <b style={{ fontVariantNumeric: "tabular-nums" }}>{n} / {holes}</b>
+      <button type="button" className="pb-chip" aria-label="Un bouchage de plus" title={n >= max ? (known ? "Injecteur à " + holes + " ouvertures : " + max + " bouchages au plus" : max + " trous au plus") : "Un bouchage de plus"} disabled={n >= max} onClick={() => onSet(n + 1)} style={{ minWidth: 32, justifyContent: "center" }}>+</button>
       </span>
-      <small className="pp2-sub">{max - n} ouverture{max - n > 1 ? "s" : ""}</small>
+      <small className="pp2-sub">{holes - n} ouverture{holes - n > 1 ? "s" : ""}{known ? "" : " · ouvertures de l'injecteur inconnues (Production turbines)"}</small>
     </span>
     <span className="pb-chev" aria-hidden="true" />
   </div>;
@@ -245,6 +245,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     planning: [r.arrivee && "arrivée " + fd(r.arrivee), r.debutProd && "production " + fd(r.debutProd), r.tests && "tests " + fd(r.tests) + (r.testsFin ? " → " + fd(r.testsFin) : ""), r.depart && "départ " + fd(r.depart)].filter(Boolean).join(" · ") };
   const tslot = k => (turb && turb.slots.map(s => s[k]).filter(Boolean)[0]) || "";
   const tcfg = turbCfgOf(L, legacy ? {} : meta, { roue: tslot("roue"), inj: tslot("inj") }); // v662 : fiche de lancement de fab › fiche projet › Turbines
+  const hz = useInjHoles(tcfg.injecteur.v, prodDoc); // v665 : trous selon l'injecteur (Production turbines)
   const curPh = phaseOfEtat(r.etat), curPhI = PASS_PHASES.findIndex(p => p[0] === curPh);
   const [sheet, setSheet] = useState(null), [ins, setIns] = useState(null), setFabTab = () => {}; // v520 : la fiche de lancement de fab est une page (LaunchBoard), plus des onglets
   const edit = (title, path, opts, extra) => () => { if (!canL) { ro(); return; } const val = path.split(".").reduce((o, k) => (o || {})[k], L); setSheet({ title, sub: (extra && extra.sub) || FAB, value: val || "", opts, refV: extra && extra.refV, nr: extra && extra.nr, free: extra && extra.free, onPick: v => saveL(path, v) }); };
@@ -254,7 +255,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     { k: "gen", l: "Informations générales", n: 1, d: cnt([L.date]), v: L.date ? "lancement le " + fd(L.date) : "date du lancement à saisir" },
     { k: "desc", l: "Description", n: 3, d: cnt([elec.neutre, elec.freq, elec.tension]), v: [elec.neutre, elec.freq, elec.tension].filter(Boolean).join(" · ") || "régime, fréquence, tension" },
     { k: "fab", l: "Données de fabrication", n: 4, d: cnt([txL.bom, design.pid, txL.mods, txL.print]), v: design.pid || "BOM, P&ID, fichiers à imprimer" },
-    { k: "tur", l: "Turbine", n: 3, d: cnt([inj.roue, inj.injecteur, plugCount(L) || okL.bouchages]), v: [inj.roue, inj.injecteur, plugCount(L) + " / " + HOLES + " bouchés"].filter(Boolean).join(" · ") },
+    { k: "tur", l: "Turbine", n: 3, d: cnt([inj.roue, inj.injecteur, plugCount(L) || okL.bouchages]), v: [inj.roue, inj.injecteur, plugCount(L) + " / " + hz.holes + " bouchés"].filter(Boolean).join(" · ") },
     { k: "comp", l: "Composants", n: chooseC.length, d: cnt(chooseC.map(c => has(cv[c.id]))), v: ready ? ready.pct + " % des pièces arrivées" : "choix du CdP et commandes Achats" },
     { k: "qual", l: "Qualité et contrôles", n: 4, d: cnt(["qChassis", "qTuyau", "qPeinture", "qTank"].map(k => okL[k])), v: "châssis, tuyauterie, peinture, tank" },
     { k: "log", l: "Logistique", n: 2, d: cnt([txL.res, txL.risk]), v: txL.risk ? String(txL.risk).slice(0, 60) : "ressources, risques" },
@@ -306,11 +307,10 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {!legacy && <Group><Row k={FAB} v={st.launched ? "Lancée le " + fd(st.at) : "Brouillon · " + st.signed + " / " + st.total + " signatures"} src="page précédente" srcK="fl" onGo={() => go("launch")} /></Group>}
       <h4 className="pb-h4">Turbine</h4>
       <Group>
-        <Row k="Turbine" v={turb && turb.slots.some(s => s.allouee) ? turb.slots.filter(s => s.allouee).map(s => s.num).join(", ") : ""} src={turb ? "Turbines · " + turb.slots.filter(s => s.allouee).length + " / " + turb.slots.length + " attribuée(s)" : "Turbines"} srcK="tur" />
+        <Row k="Turbine" v={turb && turb.slots.some(s => s.allouee) ? turb.slots.filter(s => s.allouee).map(s => s.num + (s.installee ? " · installée le " + fd(s.installee) : "")).join(", ") : ""} src={turb ? "Turbines · " + turb.slots.filter(s => s.allouee).length + " / " + turb.slots.length + " attribuée(s)" : "Turbines"} srcK="tur" />
         <Row k="Roue" v={tcfg.roue.v} src={TURB_SRC_LABEL[tcfg.roue.src] || "Turbines"} srcK={TSRC[tcfg.roue.src] || "tur"} warn={offRef(inj.roue, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} onEdit={edit("Roue", "inj.roue", tr ? tr.roue : (elementsOf(doc).find(e => e.id === "roue") || {}).opts, { refV: std.roue, free: !tr })} />
         <Row k="Injecteur" v={tcfg.injecteur.v} src={TURB_SRC_LABEL[tcfg.injecteur.src] || "Turbines"} srcK={TSRC[tcfg.injecteur.src] || "tur"} warn={offRef(inj.injecteur, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} onEdit={edit("Injecteur", "inj.injecteur", tr ? tr.injecteur : (elementsOf(doc).find(e => e.id === "injecteur") || {}).opts, { refV: std.injecteur, free: !tr })} />
-        <StepRow k="Bouchages" n={tcfg.bouchages.v} max={HOLES} src={TURB_SRC_LABEL[tcfg.bouchages.src] || FAB} srcK={TSRC[tcfg.bouchages.src] || "fl"} onSet={k => saveL("inj.plugs", plugsFor(Lr.current, k))} />
-        <Row k="Turbine installée" v={turb && turb.slots.some(s => s.installee) ? turb.slots.filter(s => s.installee).map(s => fd(s.installee)).join(", ") : ""} src="Turbines" srcK="tur" /></Group>
+        <StepRow k="Bouchages" n={tcfg.bouchages.v} max={hz.max} holes={hz.holes} known={hz.known} src={TURB_SRC_LABEL[tcfg.bouchages.src] || FAB} srcK={TSRC[tcfg.bouchages.src] || "fl"} onSet={k => saveL("inj.plugs", plugsFor(Lr.current, k, hz.holes))} /></Group>
       <h4 className="pb-h4">Composants installés</h4>
       <Group>{comps.map(c => { if (c.kind === "achat") { const a = achatOfComp(c, scopes); return <Row key={c.id} k={c.label} v={a && !a.none ? a.pos.join(", ") || a.st : ""} bad={a && a.bad} src={"Achats" + (a && !a.none ? " · " + a.st : "")} srcK="ach" />; }
         const v = cv[c.id], ref = refOf(c, gk);

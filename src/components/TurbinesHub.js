@@ -14,6 +14,8 @@ import { NavIcon, PageHead, PageHeadOff, chipStyle, Segmented, tileBtn } from ".
 import { stageSoft } from "../theme";
 import { createPortal } from "react-dom";
 import { installedProjects } from "../turbineNeeds"; // v662
+import { TurbMailDlg } from "./TurbMailDlg"; // v665
+import { mailAttribOps } from "../turbMailImport";
 import { monthOf, swapNeedKeys, placeNeedKey, TURB_CFGS, cfgById, machinesOf, proposeAlloc, SAV_STATUTS, needsExport, refsOf, buildNeeds, assignOps, unassignOps, installOps, allocOps, unallocOps, stockTiles, injInfo, maxBouches, autoFill, roueConflict, prodState, workDate, pjOfAffaire, closedNeeds } from "../turbineNeeds";
 import { getPjMeta, CountryFlag } from "../pjMeta";
 import { crSnapshot, crHtml, crWeekKey, CR_KEEP } from "../turbineCr";
@@ -261,7 +263,7 @@ function Piece({ tone, icon, label, val, mono, detail, x }) {
 }
 // v350 (audit de performance) : défini hors du composant (sinon recréé et remonté à chaque rendu)
 const Sub = ({ t, n, children }) => <div style={{ display: "flex", flexDirection: "column", gap: 3 }}><div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "0 2px" }}><span>{t}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{n}</span></div>{children}</div>;
-function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) {
+function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, savDoc }) {
   const [tick, setTick] = useState(0); // la fiche PJ (pjMetaOverrides) change sans changer rows : recalcul après une modification ici
   const { needs, free } = useMemo(() => buildNeeds(doc, rows, r => getPjMeta(r.pj, r)), [doc, rows, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   // v534 (maquette v533-cr-turbines.html) : la première ouverture de la semaine par une personne qui peut modifier enregistre la photo de la page
@@ -281,7 +283,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
   };
   const dnd = usePointerDnD();
   const docRef = useRef(doc); docRef.current = doc;
-  const [gam, setGam] = useState("100"), [msg, setMsg] = useState(null), [sav, setSav] = useState(null), [busy, setBusy] = useState(false), [pop, setPop] = useState(null), [picked, setPicked] = useState(null), [landed, setLanded] = useState(null), [drawer, setDrawer] = useState(false), [closedDlg, setClosedDlg] = useState(false), [instDlg, setInstDlg] = useState(false);
+  const [gam, setGam] = useState("100"), [msg, setMsg] = useState(null), [sav, setSav] = useState(null), [busy, setBusy] = useState(false), [pop, setPop] = useState(null), [picked, setPicked] = useState(null), [landed, setLanded] = useState(null), [drawer, setDrawer] = useState(false), [closedDlg, setClosedDlg] = useState(false), [instDlg, setInstDlg] = useState(false), [mailDlg, setMailDlg] = useState(false);
   // v334 (demandé : « pouvoir fermer des PJ car les turbines sont déjà installées et donc plus dans la liste ») : clore / rouvrir un besoin
   const closeNeed = async n => {
     if (!(await askConfirm({ title: "Clore le besoin " + n.label + " ?", message: "Il sort de la liste des besoins (et du remplissage automatique). Les turbines et pièces déjà attribuées ne bougent pas. On le rouvre depuis « Besoins clos ».", confirmLabel: "Clore le besoin" }))) return;
@@ -526,6 +528,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
           <button type="button" onClick={async () => { try { const { exportTurbineNeedsXlsx } = await import("../exportExcel"); await exportTurbineNeedsXlsx(needsExport(needs)); setMsg({ t: "Extract des besoins téléchargé (" + needs.length + " ligne" + (needs.length > 1 ? "s" : "") + ")." }); } catch (e) { setMsg({ t: "Export impossible : " + (e && e.message), bad: true }); } }} title="Type de turbine, nombre, date, SAV ou Prod ORC, roue et injecteur de chaque besoin ouvert" style={{ ...themeBtn("sec", "sm") }}>Exporter les besoins (Excel)</button>
           <button type="button" onClick={openCr} title="Compte rendu de la semaine (PDF) : changements depuis la semaine d'avant, retards, à venir, tendance" style={{ ...themeBtn("sec", "sm") }}>CR de la semaine</button>
           <button type="button" onClick={() => setInstDlg(true)} title="PJ expédiés, clos ou dont les turbines sont posées : configuration prévue et pièces montées" style={{ ...themeBtn("sec", "sm") }}>Projets installés</button>
+          {owner && canEdit && <button type="button" onClick={() => setMailDlg(true)} title="Attributions des turbines relevées dans les rapports d'essai : oui / non" style={{ ...themeBtn("sec", "sm") }}>Attributions des mails</button>}
           {closedL.length > 0 && <button type="button" onClick={() => setClosedDlg(true)} style={{ ...themeBtn("ghost", "sm") }}>Besoins clos ({closedL.length})</button>}
           {canEdit && <button type="button" onClick={() => setSav({})} style={{ ...themeBtn("pri", "sm") }}>＋ Demande de turbines SAV</button>}
         </div>
@@ -568,6 +571,8 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
             <b style={{ minWidth: 28, textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{n.injB || 0}</b>
             <button type="button" aria-label="Un bouchage de plus" disabled={(n.injB || 0) >= mx} onClick={() => setNeed(n, { turbInjB: Math.min(mx, (n.injB || 0) + 1) })} style={{ ...themeBtn("sec", "sm"), width: 32, minHeight: 32, padding: 0 }}>+</button>
           </div></div>} />; })()}
+    {mailDlg && <TurbMailDlg doc={doc} rows={rows} onClose={() => setMailDlg(false)} onApply={async x => { const ops = mailAttribOps(docRef.current || doc, x, { meta: getPjMeta(x.pj) || {}, today: new Date().toISOString().slice(0, 10) });
+      const ok = await run(ops); if (ok && ops.meta && savePjMeta) { try { await savePjMeta(ops.meta.pj, ops.meta.patch); } catch (e) { /* fiche projet : on garde l'attribution */ } } return ok; }} />}
     {instDlg && <InstalledDlg list={installedProjects(doc, rows, r => getPjMeta(r.pj, r))} onClose={() => setInstDlg(false)} />}
     {sav && <SavDialog doc={doc} rows={rows} sav={savDoc} init={sav.id ? sav : null} onSave={saveSav} onDelete={sav.id ? delSav : null} onClose={() => setSav(null)} />}
     {closedDlg && <div onMouseDown={e => { if (e.target === e.currentTarget) setClosedDlg(false); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
@@ -634,6 +639,6 @@ export function TurbinesHub({ doc, api, rows, canEdit, owner, savePjMeta, tab: t
         { id: "orc", l: "Besoins Prod et SAV", badge: counts.todo || null, badgeDot: "bad", badgeTitle: counts.todo + " turbine" + (counts.todo > 1 ? "s" : "") + " à attribuer" }].filter(v => !allowTabs || allowTabs.includes(v.id))} />
       <span style={{ fontSize: 12, color: T.ink500 }}>{tab === "prod" ? counts.fab + " en fabrication · " + counts.ready + " prêtes, libres" : counts.todo + " à attribuer" + (counts.late ? " · " + counts.late + " en retard" : "")}</span>
     </>} />
-    {tab === "prod" ? <PageHeadOff.Provider value={true}><ProdTurbines doc={doc} api={api} canEdit={canEdit} owner={owner} pjs={pjs} /></PageHeadOff.Provider> : <NeedsView doc={doc} api={api} rows={rows} canEdit={canEdit} savePjMeta={savePjMeta} authorName={authorName} savDoc={savDoc} />}
+    {tab === "prod" ? <PageHeadOff.Provider value={true}><ProdTurbines doc={doc} api={api} canEdit={canEdit} owner={owner} pjs={pjs} /></PageHeadOff.Provider> : <NeedsView doc={doc} api={api} rows={rows} canEdit={canEdit} owner={owner} savePjMeta={savePjMeta} authorName={authorName} savDoc={savDoc} />}
   </div>);
 }

@@ -17,11 +17,11 @@ import { testsLive, savLive } from "../passportLive";
 import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, PHASE_LABEL, passportRows, liveRows } from "../passport";
 import { raiVerdict } from "../rai";
 import { RaiView } from "./RaiView";
-import { useTurbRefs } from "../turbRefs";
+import { useTurbRefs, useInjHoles } from "../turbRefs";
 import { syncTurbFromLaunch, plugsFor } from "../turbCfg"; // v662
 import { PhotosView } from "./PhotosView";
 import { dossierHtml } from "../dossierMachine";
-import { NR, HOLES, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, plugsOf, plugCount, refOf, offRef,
+import { NR, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, plugsOf, plugCount, refOf, offRef,
   setLaunch, signLaunch, sortOpts, launchState, piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, launchHtml } from "../launchFab";
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
@@ -90,13 +90,13 @@ function LRow({ label, sub, children, ok, okLabel }) {
   return <div className="pp2-lrow"><span className="pp2-lab">{label}{sub && <small>{sub}</small>}</span><div style={{ minWidth: 0 }}>{children}</div><span>{ok}</span></div>;
 }
 // injecteur : 8 trous à toucher pour les boucher ; bouchages et ouvertures se calculent seuls
-function Ring({ plugs, onToggle, canEdit, ro }) {
-  const n = plugs.filter(Boolean).length;
-  return <div className="pp2-ring" role="group" aria-label={"Trous de l'injecteur : " + n + " bouché" + (n > 1 ? "s" : "") + " sur " + HOLES}>
-    {plugs.map((p, i) => { const a = i / HOLES * 2 * Math.PI - Math.PI / 2;
+function Ring({ plugs, onToggle, canEdit, ro, max }) { // v665 : autant de trous que d'ouvertures de l'injecteur
+  const n = plugs.filter(Boolean).length, H = plugs.length;
+  return <div className="pp2-ring" role="group" aria-label={"Trous de l'injecteur : " + n + " bouché" + (n > 1 ? "s" : "") + " sur " + H}>
+    {plugs.map((p, i) => { const a = i / H * 2 * Math.PI - Math.PI / 2;
       return <button key={i} type="button" className="pp2-hole" aria-pressed={p} aria-label={"Trou " + (i + 1) + " : " + (p ? "bouché" : "ouvert")}
-        style={{ left: 66 + 52 * Math.cos(a), top: 66 + 52 * Math.sin(a) }} onClick={() => (canEdit ? onToggle(i) : ro())} />; })}
-    <span className="pp2-hub">{n} / {HOLES}<br />bouchés</span>
+        style={{ left: 66 + 52 * Math.cos(a), top: 66 + 52 * Math.sin(a) }} onClick={() => (!canEdit ? ro() : !p && n >= max ? notify("Injecteur à " + H + " ouvertures : " + max + " bouchages au plus", true) : onToggle(i))} />; })}
+    <span className="pp2-hub">{n} / {H}<br />bouchés</span>
   </div>;
 }
 function Section({ id, title, sub, right, children }) {
@@ -112,9 +112,10 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
   const show = k => !only || only === k;
   const st = launchState(L), [open, setOpen] = useState(!st.launched);
   const lists = elecListsOf(doc), dims = dimsOf(doc, gk), std = stdOf(doc, info.gamme), els = Object.fromEntries(elementsOf(doc).map(e => [e.id, e]));
-  const t = L.txt || {}, ok = L.ok || {}, design = L.design || {}, elec = L.elec || {}, inj = L.inj || {}, cv = L.comps || {}, plugs = plugsOf(L), n = plugCount(L);
+  const t = L.txt || {}, ok = L.ok || {}, design = L.design || {}, elec = L.elec || {}, inj = L.inj || {}, cv = L.comps || {}, n = plugCount(L);
   // v619 : roues et injecteurs = stock de Production turbines (gamme du PJ) ; liste du Passeport seulement sans ce document
   const fp = getPjMeta(info.pj) || {}; // v662 : configuration turbine prévue dans la fiche projet (Besoins turbines)
+  const hz = useInjHoles(inj.injecteur || fp.turbInj), plugs = plugsOf(L, hz.holes); // v665 : trous selon l'injecteur (Production turbines)
   const tr = useTurbRefs(info.pj, info.gamme, inj), roueOpts = tr ? tr.roue : (els.roue || {}).opts, injOpts = tr ? tr.injecteur : (els.injecteur || {}).opts;
   const okN = (id, lab) => <OkNok v={ok[id]} label={lab} canEdit={canL} ro={ro} onSet={x => saveL("ok." + id, x)} />;
   const txt = (id, lab, area, ph) => <TextField label={lab} value={t[id]} area={area} placeholder={ph} canEdit={canL} ro={ro} onSave={v => saveL("txt." + id, v)} />;
@@ -161,10 +162,10 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <LRow label="Injecteur" sub={[std.injecteur && "référence " + gk + " : " + std.injecteur, !inj.injecteur && fp.turbInj && "prévu (fiche projet) : " + fp.turbInj].filter(Boolean).join(" · ")} ok={okN("injecteur", "injecteur")}><Choice label="Injecteur" value={inj.injecteur} opts={injOpts} refV={std.injecteur} canEdit={canL} ro={ro} other={!tr} onPick={v => saveL("inj.injecteur", v)} />{tr && !injOpts.length && <span className="pp2-warn">Aucun injecteur de cette gamme dans le stock de Production turbines</span>}{offRef(inj.injecteur, std.injecteur) && <span className="pp2-warn">≠ référence {gk} : {std.injecteur}</span>}</LRow>
       <LRow label="Bouchages de l'injecteur" sub={"touchez un trou pour le boucher" + (!n && fp.turbInjB ? " · prévu (fiche projet) : " + fp.turbInjB : "")} ok={okN("bouchages", "bouchages")}>
         <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
-          <Ring plugs={plugs} canEdit={canL} ro={ro} onToggle={i => saveL("inj.plugs", plugs.map((p, j) => (j === i ? !p : p)))} />
-          <div className="pp2-dims" style={{ flex: 1, minWidth: 200 }}><div><span className="pp2-k">Bouchages</span><b>{n} / {HOLES}</b>{has(std.bouchages) && String(std.bouchages) !== String(n) ? <span className="pp2-warn">≠ référence {gk} : {std.bouchages}</span> : null}</div>
-            <div><span className="pp2-k">Ouvertures</span><b>{HOLES - n}</b><span className="pp2-sub">calculé</span></div></div>
-          {!n && fp.turbInjB > 0 && canL && <button type="button" style={btn("sec", "sm")} onClick={() => saveL("inj.plugs", plugsFor(L, fp.turbInjB))}>Reprendre {fp.turbInjB} de la fiche projet</button>}
+          <Ring plugs={plugs} max={hz.max} canEdit={canL} ro={ro} onToggle={i => saveL("inj.plugs", plugs.map((p, j) => (j === i ? !p : p)))} />
+          <div className="pp2-dims" style={{ flex: 1, minWidth: 200 }}><div><span className="pp2-k">Bouchages</span><b>{n} / {hz.holes}</b>{has(std.bouchages) && String(std.bouchages) !== String(n) ? <span className="pp2-warn">≠ référence {gk} : {std.bouchages}</span> : null}</div>
+            <div><span className="pp2-k">Ouvertures</span><b>{hz.holes - n}</b><span className="pp2-sub">{hz.known ? "calculé (injecteur à " + hz.holes + " ouvertures)" : "ouvertures de l'injecteur inconnues dans Production turbines"}</span></div></div>
+          {!n && fp.turbInjB > 0 && canL && <button type="button" style={btn("sec", "sm")} onClick={() => saveL("inj.plugs", plugsFor(L, fp.turbInjB, hz.holes))}>Reprendre {fp.turbInjB} de la fiche projet</button>}
         </div></LRow>
       </>}{show("comp") && <>{!only && sub("Composants installés")}
       <div className="pp2-cards">{comps.map(c => { const a = c.kind === "achat" ? achatOfComp(c, scopes) : null, v = cv[c.id], ref = refOf(c, gk);
@@ -310,11 +311,10 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
           <LaunchSheet L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={info} ready={ready} comps={comps} scopes={scopes} authorName={authorName} />
           <h4 className="pp2-h4">Turbine</h4>
           <Grid>
-            <Cell k="Turbine" v={turb && turb.slots.some(s => s.allouee) ? turb.slots.filter(s => s.allouee).map(s => s.num).join(", ") : ""} src={turb ? "Turbines · " + (turb.slots.filter(s => s.allouee).length) + " / " + turb.slots.length + " attribuée" + (turb.slots.length > 1 ? "s" : "") : "Turbines"} srcK="tur" />
+            <Cell k="Turbine" v={turb && turb.slots.some(s => s.allouee) ? turb.slots.filter(s => s.allouee).map(s => s.num + (s.installee ? " · installée le " + fd(s.installee) : "")).join(", ") : ""} src={turb ? "Turbines · " + (turb.slots.filter(s => s.allouee).length) + " / " + turb.slots.length + " attribuée" + (turb.slots.length > 1 ? "s" : "") : "Turbines"} srcK="tur" />
             <Cell k="Roue" v={inj.roue || (turb && turb.slots.map(s => s.roue).filter(Boolean)[0]) || ""} src={inj.roue ? FAB : "Turbines"} srcK={inj.roue ? "fl" : "tur"} warn={offRef(inj.roue, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} />
             <Cell k="Injecteur" v={inj.injecteur || (turb && turb.slots.map(s => s.inj).filter(Boolean)[0]) || ""} src={inj.injecteur ? FAB : "Turbines"} srcK={inj.injecteur ? "fl" : "tur"} warn={offRef(inj.injecteur, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} />
-            <Cell k="Bouchages" v={plugCount(L) + " / " + HOLES + " · " + (HOLES - plugCount(L)) + " ouvertures"} src={FAB} srcK="fl" />
-            <Cell k="Turbine installée" v={turb && turb.slots.some(s => s.installee) ? turb.slots.filter(s => s.installee).map(s => fd(s.installee)).join(", ") : ""} src="Turbines" srcK="tur" />
+            <Cell k="Bouchages" v={plugCount(L) + " bouché" + (plugCount(L) > 1 ? "s" : "")} src={FAB} srcK="fl" />
           </Grid>
           <h4 className="pp2-h4">Composants installés</h4>
           <Grid>{comps.map(c => { if (c.kind === "achat") { const a = achatOfComp(c, scopes); return <Cell key={c.id} k={c.label} v={a && !a.none ? a.pos.join(", ") || a.st : ""} bad={a && a.bad} src={"Achats" + (a && !a.none ? " · " + a.st : "")} srcK="ach" />; }

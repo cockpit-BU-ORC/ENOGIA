@@ -52,8 +52,9 @@ export const sortOpts = list => [...new Set((list || []).map(x => String(x == nu
 export const elecListsOf = doc => Object.fromEntries(Object.entries({ ...ELEC_DEFAULT, ...(((doc && doc.elecLists) || {})) }).map(([k, v]) => [k, Array.isArray(v) ? sortOpts(v) : v]));
 export const dimsOf = (doc, gk) => (((doc && doc.dims) || {})[gk]) || null;
 export const launchOf = (doc, pj) => (((doc && doc.launch) || {})[pj]) || {};
-export const plugsOf = L => { const p = (L && L.inj && Array.isArray(L.inj.plugs)) ? L.inj.plugs : []; return Array.from({ length: HOLES }, (_, i) => !!p[i]); };
-export const plugCount = L => plugsOf(L).filter(Boolean).length;
+// v665 : le nombre de trous dépend de l'injecteur (ouvertures du stock de Production turbines, sinon HOLES)
+export const plugsOf = (L, holes = HOLES) => { const p = (L && L.inj && Array.isArray(L.inj.plugs)) ? L.inj.plugs : []; return Array.from({ length: Math.max(1, +holes || HOLES) }, (_, i) => !!p[i]); };
+export const plugCount = L => ((L && L.inj && Array.isArray(L.inj.plugs)) ? L.inj.plugs : []).filter(Boolean).length;
 export const refOf = (c, gk) => (c && c.kind !== "achat" && c.refs && has(c.refs[gk]) ? String(c.refs[gk]) : "");
 // écart à la référence : avertissement seulement (une valeur plus précise qui commence par la référence n'en est pas un)
 export const offRef = (v, ref) => has(v) && has(ref) && v !== NR && !String(v).trim().toLowerCase().startsWith(String(ref).trim().toLowerCase());

@@ -1,7 +1,7 @@
 // v547 (maquette v545-pages.html, « Page configuration : OK ») : Passeport ORC › Configurations — tous les PJ sur une page, lus dans les
 // fiches de lancement de fab (rien à ressaisir). Une ligne par PJ, colonnes groupées par famille ; une valeur différente de la référence
 // de la gamme est un écart (off). Répartition par élément pour la vue filtrée.
-import { ELEC_LABEL, NR, activeComponents, componentsOf, elecListsOf, launchOf, plugCount, refOf, offRef, launchState, HOLES, setLaunch, hasArmoireSup, ELEC_SUP_LABEL } from "./launchFab";
+import { ELEC_LABEL, NR, activeComponents, componentsOf, elecListsOf, launchOf, plugCount, refOf, offRef, launchState, setLaunch, hasArmoireSup, ELEC_SUP_LABEL } from "./launchFab";
 import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF, turbLive, setCfg, FAMILY_COLOR, FAMILY_ICON } from "./passport";
 import { getPjMeta, isEpc } from "./pjMeta";
 
@@ -65,7 +65,7 @@ export function cfgCatalog(doc) {
 // où se règlent les réponses d'un élément : liste électrique, composant de la fiche, élément du passeport, ou rien (turbine, bouchages)
 export function answersOf(doc, id) {
   if (id === "roue" || id === "injecteur") return { kind: "turb", opts: [] };
-  if (id === "bouchages") return { kind: "fixed", opts: Array.from({ length: HOLES + 1 }, (_, i) => String(i)) };
+  if (id === "bouchages") return { kind: "fixed", opts: Array.from({ length: 13 }, (_, i) => String(i)) /* v665 : jusqu'à 12, selon l'injecteur */ };
   const lists = elecListsOf(doc), b = SUP_BASE[id] || id;
   if (b === "tension" || b === "freq" || b === "neutre") return { kind: "elec", key: b, opts: lists[b] || [] };
   const cid = COMP_OF[id] || id, c = componentsOf(doc).find(o => o && o.id === cid);
@@ -76,7 +76,7 @@ export function answersOf(doc, id) {
 function machineCol(fam0, id, el, comp, doc) {
   const fid = fam0.id, fam = fam0.l, lists = elecListsOf(doc), cid = comp ? comp.id : COMP_OF[id] || id;
   const cc = comp || componentsOf(doc).find(o => o && o.id === cid && o.kind !== "achat"); // v644 : les réponses d'un composant de la fiche comptent aussi
-  const base = id === "tension" || id === "freq" || id === "neutre" ? lists[id] || [] : SUP_BASE[id] ? lists[SUP_BASE[id]] || [] : id === "bouchages" ? Array.from({ length: HOLES + 1 }, (_, i) => String(i)) : el.opts || [];
+  const base = id === "tension" || id === "freq" || id === "neutre" ? lists[id] || [] : SUP_BASE[id] ? lists[SUP_BASE[id]] || [] : id === "bouchages" ? Array.from({ length: 13 }, (_, i) => String(i)) /* v665 : jusqu'à 12, selon l'injecteur */ : el.opts || [];
   // v641 : mitraillettes Oui / Non par défaut ; v644 : tant que leurs réponses n'ont pas été réglées
   const own = uniq([...base, ...((cc && cc.opts) || [])]), yesno = YES_NO.has(id) && !own.length;
   const opts = yesno ? ["Oui", "Non"] : uniq([...own, ...(cc && cc.kind === "option" ? ["Non requis"] : [])]);

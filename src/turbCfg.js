@@ -12,13 +12,24 @@ export const TURB_HOLES = 8; // trous de l'injecteur (= HOLES de launchFab.js)
 const plugsArr = L => (L && L.inj && Array.isArray(L.inj.plugs) ? L.inj.plugs : null);
 export const plugN = L => { const p = plugsArr(L); return p ? p.filter(Boolean).length : null; };
 // motif de trous pour un nombre de bouchages : garde les trous déjà bouchés, ajoute / retire par la fin
-export function plugsFor(L, n) {
-  const p = Array.from({ length: TURB_HOLES }, (_, i) => !!(plugsArr(L) || [])[i]), k = Math.max(0, Math.min(TURB_HOLES, Math.round(+n || 0)));
+export function plugsFor(L, n, holes = TURB_HOLES) {
+  const H = Math.max(1, +holes || TURB_HOLES), p = Array.from({ length: H }, (_, i) => !!(plugsArr(L) || [])[i]), k = Math.max(0, Math.min(H, Math.round(+n || 0)));
   let c = p.filter(Boolean).length;
-  for (let i = TURB_HOLES - 1; i >= 0 && c > k; i--) if (p[i]) { p[i] = false; c--; }
-  for (let i = 0; i < TURB_HOLES && c < k; i++) if (!p[i]) { p[i] = true; c++; }
+  for (let i = H - 1; i >= 0 && c > k; i--) if (p[i]) { p[i] = false; c--; }
+  for (let i = 0; i < H && c < k; i++) if (!p[i]) { p[i] = true; c++; }
   return p;
 }
+// v665 (« mon nombre de bouchages dépend de l'injecteur, se rapprocher de la prod turbines ») : ouvertures d'un injecteur d'après le stock
+// de Production turbines (planning/prodTurbines.injecteurs[].ouvertures, ex. MT EDP = 11) ; 0 = inconnu. Comme la production, on bouche
+// au plus ouvertures − 1 (il reste au moins une ouverture).
+const U = v => String(v == null ? "" : v).trim().toUpperCase();
+export function injHoles(prodDoc, ref) {
+  if (!prodDoc || !U(ref)) return 0;
+  const r = Object.values(prodDoc.injecteurs || {}).find(x => x && U(x.ref) === U(ref));
+  return r ? +r.ouvertures || 0 : 0;
+}
+// { holes : trous dessinés, max : bouchages au plus, known : ouvertures lues dans Production turbines }
+export const holesInfo = (prodDoc, ref) => { const o = injHoles(prodDoc, ref); return o > 0 ? { holes: o, max: o - 1, known: true } : { holes: TURB_HOLES, max: TURB_HOLES, known: false }; };
 const s = v => String(v == null ? "" : v).trim();
 // roue, injecteur, bouchages d'un PJ : { v, src: "fab" | "fp" | "tur" | "" }
 export function turbCfgOf(L, meta, mounted) {

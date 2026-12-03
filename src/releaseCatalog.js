@@ -2050,4 +2050,8 @@ export const RELEASE_CATALOG = [
   { v: "664", t: "RAI : import avec les photos du dossier, lecture plus souple", items: [
     ["Passeport ORC", "Import d'un RAI avec les photos de son dossier, rattachées aux points."],
   ] },
+  { v: "665", t: "Turbines : attributions des mails à valider, bouchages selon l'injecteur", items: [
+    ["Turbines", "Attributions des turbines relevées dans les mails, validées par oui / non."],
+    ["Passeport ORC", "Bouchages selon les ouvertures de l'injecteur ; cadran Turbine unique."],
+  ] },
 ];
