@@ -6027,3 +6027,16 @@ Demandé : « pouvoir dire que les étapes sont clôturées mais revenir mettre 
 - **Chunk disparu** : l'import vérifie le module d'envoi des photos avant d'écrire (`api.photoReady`) ; si le site a été déployé pendant que la page était ouverte, il demande de recharger au lieu d'une erreur par photo.
 - Maquette de l'accueil Passeport ORC animée : `maquettes-design/v672-passeport-accueil.html`, en attente du « go ».
 - Fichiers : src/photoPlace.js (nouveau), src/photoPlace.test.js (nouveau), src/rai.js, src/raiImport.js, src/raiImport.test.js, src/prodOrcSerial.js, src/useAppData.js, src/validateFx.js, src/styles.css, src/components/RaiView.js, src/components/LaunchBoard.js, src/components/PassportBook.js, src/components/PassportFull.js.
+
+## V673 — Passeport ORC : page d'accueil
+
+Demandé (V671) : « quand on arrive sur Passeport ORC, propose-moi plutôt une page d'accueil », puis « pas assez jolie, ça manque d'animation de design, fais-toi plaisir » ; maquette `maquettes-design/v672-passeport-accueil.html` validée (« Go, code l'accueil »).
+
+- **Sous-page Accueil** (première de Passeport ORC, ouverte à chaque arrivée sauf retour de Turbines) : `src/components/PassportHome.js`, calculs `src/passportHome.js` (`homeModel`, testé dans `passportHome.test.js`).
+- **Bandeau** : recherche PJ / nom / S/N (Ctrl K, exemples qui s'écrivent, Entrée = premier résultat), départs les plus proches en pastilles, jusqu'à 3 machines à la une (au banc d'abord) avec l'image de la gamme qui flotte et trois étiquettes (phase, configuration ou RAI, départ).
+- **Chiffres** : machines en cours, éléments de configuration à modifier (clic = Configurations du Parc Machines), étapes clôturées (`pass[PJ].closed`), fiches de lancement de fab lancées (`launchState`) ; chiffres qui se comptent, anneaux qui entrent en tournant.
+- **À traiter** (filtrable) : élément « À modifier » (`configRows`), RAI pas acceptée à moins de 30 jours du départ, achat en retard (sauf étape Appro clôturée), fiche de lancement de fab pas lancée à moins de 14 jours de l'arrivée ; règle écrite sous le bloc.
+- **Ouverts récemment** : passeports ouverts sur ce poste (`localStorage` `enogia_pass_recent`, `pushRecentPass` dans PassportView), barre = étapes clôturées. **Conformité** : anneau conformes / à modifier / à définir. **Le parc, étape par étape** : avant production, fabrication, tests, départ, expédiées, avant l'ordo ; point rouge = à traiter.
+- Animations : transform / opacity ; continues (image qui flotte, point « à jour », rail du parc, repère rouge) immobiles si « réduire les animations ». Mise en page par requêtes de conteneur (`container: ph`).
+- Clé `localStorage` : `enogia_pass_recent` (12 derniers PJ ouverts).
+- Fichiers : src/components/PassportHome.js (nouveau), src/passportHome.js (nouveau), src/passportHome.test.js (nouveau), src/components/MachinePassport.js, src/styles.css.

@@ -21,6 +21,8 @@ import { isOwner } from "../roles";
 import { PassportSettings } from "./PassportSettings";
 import { PassportConfigs } from "./PassportConfigs"; // v547
 import { peekPassPj, takePassPj } from "../navBack"; // v671 : retour depuis Turbines
+import { PassportHome } from "./PassportHome"; // v673 : accueil de Passeport ORC
+import { pushRecentPass } from "../passportHome";
 
 const field = () => ({ padding: "4px 8px", minHeight: 32, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, boxSizing: "border-box" });
 const LS = "enogia_mach_sub";
@@ -29,7 +31,7 @@ const PH_LABEL = Object.fromEntries(PASS_PHASES);
 // galerie ?demo : passeport en mémoire, jamais lu ni écrit dans Firestore (contexte dans machinesCtx.js)
 export { MachinesDemoCtx };
 export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
-  const [sub, setSubS] = useState(() => { if (peekPassPj()) return "pass"; try { const v = localStorage.getItem(LS); return v === "std" || v === "conf" ? v : "pass"; /* v642 : S/N et états est passé dans la page Projets */ } catch (e) { return "pass"; } });
+  const [sub, setSubS] = useState(() => (peekPassPj() ? "pass" : "home")); // v673 (« quand on arrive sur Passeport ORC, propose-moi une page d'accueil ») : on arrive toujours sur l'accueil
   const setSub = v => { setSubS(v); try { localStorage.setItem(LS, v); } catch (e) { /* stockage indisponible */ } };
   const demo = useContext(MachinesDemoCtx), live = useMachines(sub !== "liste" && !demo, authorName);
   const { machinesDoc, machinesApi } = demo || live;
@@ -44,7 +46,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   const selS = { minHeight: 32, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm, padding: "0 8px", maxWidth: 220 };
   const labS = { display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500 };
   // Turbines, Achats / Appro, Tests et SAV sont lus (lecture seule) pour remplir le passeport
-  const liveOn = sub === "pass" && !demo, prod = useProdTurbines((liveOn || sub === "conf") && !demo ? true : null, authorName), ach = useAchats(sub !== "liste" && !demo ? true : null, authorName);
+  const liveOn = (sub === "pass" || sub === "home") && !demo, prod = useProdTurbines((liveOn || sub === "conf") && !demo ? true : null, authorName), ach = useAchats(sub !== "liste" && !demo ? true : null, authorName);
   const tst = useTestsDoc(liveOn ? true : null, authorName), sv = useSav((liveOn || sub === "conf") && !demo ? true : null, authorName);
   const prodDoc = demo ? demo.prodDoc : prod.prodDoc, achatsDoc = demo ? demo.achatsDoc : ach.achatsDoc, testsDoc = demo ? demo.testsDoc : tst.testsDoc, savDoc = demo ? demo.savDoc : sv.savDoc;
   // v634 (demandé : « tous les projets, même ceux du parc SAV, du début à la fin ») : Configurations = planning + parc SAV (avant l'ordo)
@@ -59,10 +61,11 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   const confRows = useMemo(() => probeTime("Liste des machines (planning + parc SAV + passeport)", () => confAllRows(data, savDoc && savDoc.parc, machinesDoc), r => r.length + " machines"), [data, savDoc, machinesDoc]);
   // v635 (« ça bug sur les pages configurations, tout se fige ») : liste filtrée stable, sinon tout le tableau se recalcule à chaque rendu
   const confData = useMemo(() => confRows.filter(keep), [confRows, cdp, gam]); // eslint-disable-line react-hooks/exhaustive-deps
-  const openConf = useCallback(pj => { setPick0(pj); setSub("pass"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const openConf = useCallback(pj => { setPick0(pj); setSub("pass"); }, []);
+  const homeOld = useMemo(() => (sub === "home" ? legacyRows(data, savDoc && savDoc.parc) : []), [sub, data, savDoc]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-      <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["pass", "Passeport"], ["conf", "Configurations du Parc Machines"], ["std", "Réglages du passeport"]]} />
+      <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["home", "Accueil"], ["pass", "Passeport"], ["conf", "Configurations du Parc Machines"], ["std", "Réglages du passeport"]]} />
       {(sub === "pass" || sub === "conf") && <>
         <label style={labS}>CdP ORC<select value={cdp} onChange={e => setCdp(e.target.value)} style={selS}><option value="*">Tous</option>{cdps.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         <label style={labS}>Gamme<select value={gam} onChange={e => setGam(e.target.value)} style={selS}><option value="*">Toutes</option>{gams.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
@@ -70,6 +73,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
       {sub === "pass" && machinesDoc && <span style={{ fontSize: 12, color: T.ink500 }}>Toute la vie de la machine, de l'arrivée dans l'outil au SAV</span>}
     </div>
     {sub === "liste" ? serie : !machinesDoc ? <div style={{ color: T.ink500, fontSize: FZ.sm, padding: 20 }}>Chargement du passeport…</div>
+      : sub === "home" ? <PassportHome data={data} old={homeOld} doc={machinesDoc} achatsDoc={achatsDoc} onOpen={openConf} onConf={() => setSub("conf")} />
       : sub === "conf" ? <PassportConfigs data={confData} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} achatsDoc={achatsDoc} savDoc={savDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={openConf} />
       : sub === "pass" ? <PassportView key={(pick0 || "-") + "|" + cdp + "|" + gam} pick0={pick0} keep={keep} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} certifs={certifs} />
       : <PassportSettings data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} achatsDoc={achatsDoc} importer={<ConfigImport doc={machinesDoc} api={machinesApi} authorName={authorName} />} />}
@@ -134,6 +138,7 @@ function PassportView({ pick0, keep, data, doc, api, canEdit, authorName, prodDo
   const list = rows.filter(r => inScope(r) && (!keep || keep(r))), allK = keep ? rows.filter(keep) : rows;
   const late = useMemo(() => { const m = new Set(); rows.forEach(r => { try { if (lateAchat(achatsDoc, r.pj)) m.add(r.pj); } catch (e) { /* donnée inattendue : ignorée */ } }); return m; }, [rows, achatsDoc]);
   const r = allK.find(x => x.pj === sel) || list[0] || allK[0] || null;
+  useEffect(() => { if (r && r.pj) pushRecentPass(r.pj); }, [r && r.pj]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!r) return <div style={{ color: T.ink500 }}>{keep && rows.length ? "Aucune machine pour ce CdP ORC et cette gamme." : "Aucune machine dans le planning."}</div>;
   const picker = <MachinePick r={r} list={list} all={allK} scope={scope} setScope={v => { setScope(v); setSel(null); }} hasOld={old.length > 0} onPick={setSel} late={late} />;
   return <PageGuard key={r.pj} name={"Passeport " + r.pj}><PassportBook data={data} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} r={r} doc={doc} api={api} canEdit={canEdit} authorName={authorName} certifs={certifs} picker={picker} /></PageGuard>;

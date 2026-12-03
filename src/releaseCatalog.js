@@ -2080,4 +2080,7 @@ export const RELEASE_CATALOG = [
     ["Fiche de lancement de fab", "Fermer / Valider par fenêtre (L.valid), équipe et ressources, révision + lien réseau."],
     ["RAI", "Désignation et S/N séparés (row.nm), composants ajoutés / retirés (compAdd / compOff), photos rangées par S/N (OCR) ou par recherche ; import refusé proprement si le site a été mis à jour."],
   ] },
+  { v: "673", t: "Passeport ORC : page d'accueil", items: [
+    ["Passeport ORC", "Accueil animé (PassportHome.js, calculs passportHome.js) : recherche, à la une, 4 chiffres, à traiter, récents, conformité, parc par étape."],
+  ] },
 ];
