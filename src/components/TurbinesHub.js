@@ -15,12 +15,15 @@ import { stageSoft } from "../theme";
 import { createPortal } from "react-dom";
 import { installedProjects } from "../turbineNeeds"; // v662
 import { TurbMailDlg } from "./TurbMailDlg"; // v665
+import { TurbSheetDlg } from "./TurbSheetDlg"; // v669
+import { holesInfo } from "../turbCfg";
 import { mailAttribOps } from "../turbMailImport";
 import { monthOf, swapNeedKeys, placeNeedKey, TURB_CFGS, cfgById, machinesOf, proposeAlloc, SAV_STATUTS, needsExport, refsOf, buildNeeds, assignOps, unassignOps, installOps, allocOps, unallocOps, stockTiles, injInfo, maxBouches, autoFill, roueConflict, prodState, workDate, pjOfAffaire, closedNeeds } from "../turbineNeeds";
 import { getPjMeta, CountryFlag } from "../pjMeta";
 import { crSnapshot, crHtml, crWeekKey, CR_KEEP } from "../turbineCr";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
+import { useFitHeight } from "../fitHeight";
 
 const COLLS = ["turbines", "arbres", "pieces", "roues", "injecteurs"];
 export { prodState, workDate, pjOfAffaire };
@@ -264,6 +267,9 @@ function Piece({ tone, icon, label, val, mono, detail, x }) {
 // v350 (audit de performance) : défini hors du composant (sinon recréé et remonté à chaque rendu)
 const Sub = ({ t, n, children }) => <div style={{ display: "flex", flexDirection: "column", gap: 3 }}><div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "0 2px" }}><span>{t}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{n}</span></div>{children}</div>;
 function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, savDoc }) {
+  const [sheetDlg, setSheetDlg] = useState(false); // v669 : Tableau des configurations (CSV)
+  const sheetCtx = useMemo(() => ({ meta: pj => getPjMeta(pj) || {}, row: pj => (rows || []).find(r => r && String(r.pj).toUpperCase() === pj) || null, roues: refsOf(doc, "roues"), injs: refsOf(doc, "injecteurs"), holes: ref => { const h = holesInfo(doc, ref); return h.known ? h.holes : 0; } }), [doc, rows]);
+  const [fitRef, fitH] = useFitHeight({ min: 360 }); // v669 : la zone descend jusqu’au bas de la fenêtre (ex-min(80vh, 940px))
   const [tick, setTick] = useState(0); // la fiche PJ (pjMetaOverrides) change sans changer rows : recalcul après une modification ici
   const { needs, free } = useMemo(() => buildNeeds(doc, rows, r => getPjMeta(r.pj, r)), [doc, rows, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   // v534 (maquette v533-cr-turbines.html) : la première ouverture de la semaine par une personne qui peut modifier enregistre la photo de la page
@@ -490,7 +496,7 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
   return (<div style={{ display: "flex", flexDirection: "column", gap: 10, "--nd-bg": T.card, "--nd-line": T.line, "--nd-mute": T.ink500, "--nd-ink": T.ink900, "--nd-alt": T.surfaceAlt, "--nd-font": T.font }}>
     {rankPick && <RankPicker n={rankPick.n} at={rankPick.r} list={[...needs].sort((p, q) => rankOf.get(p.key) - rankOf.get(q.key))} rankOf={rankOf} onPlace={m => placeNeed(rankPick.n, m)} onClose={() => setRankPick(null)} />}
     <style>{NEEDS_CSS}</style>
-    <div className="enogia-nd-app" style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, overflow: "hidden", display: "grid", gridTemplateColumns: "260px minmax(0,1fr)", height: "min(80vh, 940px)" }}>
+    <div ref={fitRef} className="enogia-nd-app" style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, overflow: "hidden", display: "grid", gridTemplateColumns: "260px minmax(0,1fr)", height: fitH || "min(80vh, 940px)" }}>
       <aside className="enogia-nd-stock" data-open={drawer ? "1" : "0"} aria-label="Stock de la production turbines" style={{ background: T.surface, borderRight: "1px solid " + T.line, overflowY: "auto" }}>
         <div style={{ position: "sticky", top: 0, zIndex: 2, background: T.surface, padding: "10px 12px 6px", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 1px 0 " + T.line }}>
           <b style={{ fontSize: 13, flex: 1 }}>Stock de la production</b>
@@ -528,6 +534,7 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
           <button type="button" onClick={async () => { try { const { exportTurbineNeedsXlsx } = await import("../exportExcel"); await exportTurbineNeedsXlsx(needsExport(needs)); setMsg({ t: "Extract des besoins téléchargé (" + needs.length + " ligne" + (needs.length > 1 ? "s" : "") + ")." }); } catch (e) { setMsg({ t: "Export impossible : " + (e && e.message), bad: true }); } }} title="Type de turbine, nombre, date, SAV ou Prod ORC, roue et injecteur de chaque besoin ouvert" style={{ ...themeBtn("sec", "sm") }}>Exporter les besoins (Excel)</button>
           <button type="button" onClick={openCr} title="Compte rendu de la semaine (PDF) : changements depuis la semaine d'avant, retards, à venir, tendance" style={{ ...themeBtn("sec", "sm") }}>CR de la semaine</button>
           <button type="button" onClick={() => setInstDlg(true)} title="PJ expédiés, clos ou dont les turbines sont posées : configuration prévue et pièces montées" style={{ ...themeBtn("sec", "sm") }}>Projets installés</button>
+          {owner && canEdit && <button type="button" onClick={() => setSheetDlg(true)} title="Roue, injecteur et bouchages des machines repris du Tableau configuration machines (CSV) : oui / non" style={{ ...themeBtn("sec", "sm") }}>Tableau des configurations</button>}
           {owner && canEdit && <button type="button" onClick={() => setMailDlg(true)} title="Attributions des turbines relevées dans les rapports d'essai : oui / non" style={{ ...themeBtn("sec", "sm") }}>Attributions des mails</button>}
           {closedL.length > 0 && <button type="button" onClick={() => setClosedDlg(true)} style={{ ...themeBtn("ghost", "sm") }}>Besoins clos ({closedL.length})</button>}
           {canEdit && <button type="button" onClick={() => setSav({})} style={{ ...themeBtn("pri", "sm") }}>＋ Demande de turbines SAV</button>}
@@ -571,6 +578,7 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
             <b style={{ minWidth: 28, textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{n.injB || 0}</b>
             <button type="button" aria-label="Un bouchage de plus" disabled={(n.injB || 0) >= mx} onClick={() => setNeed(n, { turbInjB: Math.min(mx, (n.injB || 0) + 1) })} style={{ ...themeBtn("sec", "sm"), width: 32, minHeight: 32, padding: 0 }}>+</button>
           </div></div>} />; })()}
+    {sheetDlg && <TurbSheetDlg ctx={sheetCtx} version={tick} onClose={() => setSheetDlg(false)} onApply={async x => { if (!savePjMeta || !Object.keys(x.patch).length) return false; try { await savePjMeta(x.pj, x.patch); setTick(t => t + 1); return true; } catch (e) { setMsg({ t: "Échec de l’enregistrement pour " + x.pj, bad: true }); return false; } }} />}
     {mailDlg && <TurbMailDlg doc={doc} rows={rows} onClose={() => setMailDlg(false)} onApply={async x => { const ops = mailAttribOps(docRef.current || doc, x, { meta: getPjMeta(x.pj) || {}, today: new Date().toISOString().slice(0, 10) });
       const ok = await run(ops); if (ok && ops.meta && savePjMeta) { try { await savePjMeta(ops.meta.pj, ops.meta.patch); } catch (e) { /* fiche projet : on garde l'attribution */ } } return ok; }} />}
     {instDlg && <InstalledDlg list={installedProjects(doc, rows, r => getPjMeta(r.pj, r))} onClose={() => setInstDlg(false)} />}

@@ -31,9 +31,11 @@ export function useFitHeight({ min = 240, slack = 4 } = {}) {
   useLayoutEffect(() => {
     if (!el || typeof window === "undefined") return undefined;
     let raf = 0;
+    // v669 : une mesure déjà prévue n’est plus annulée (un observateur qui se déclenche à chaque image l’empêchait de jamais avoir lieu)
     const calc = () => {
-      cancelAnimationFrame(raf);
+      if (raf) return;
       raf = requestAnimationFrame(() => {
+        raf = 0;
         if (!el.isConnected) return;
         const main = el.closest("main") || document.body;
         const top = el.getBoundingClientRect().top + window.scrollY;

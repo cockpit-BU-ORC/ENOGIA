@@ -3,6 +3,7 @@
 // Un chef de projet ne voit que ses PJ et les fils où on le cite ; « Tous » = direction et admins (seeAll).
 // Plus de Kanban ni de sélection multiple : « Envoyer à… » ajoute d'autres PJ au message.
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { useFitHeight } from "../fitHeight";
 import { T, FZ } from "../theme";
 import { fmt } from "../parsers";
 import { getPjMeta, Avatar, PjPlate, relTime } from "../pjMeta";
@@ -36,6 +37,7 @@ function useNarrow(q = "(max-width: 760px)") {
 export function CommentsView({ data, comments, addComment, addCommentMulti, deleteComment, pinOk, seeAll, myPjs, openPj, authorName, resolveComment }) {
   const mctx = useMentions(), me = mctx.me;
   const narrow = useNarrow();
+  const [fitRef, fitH] = useFitHeight({ min: 420 }); // v669
   const seenKey = "enogia_cmt_seen_" + lc(me);
   const [lastSeen, setLastSeen] = useState(() => { try { return JSON.parse(ls(seenKey, "{}")) || {}; } catch (e) { return {}; } });
   const [hidePrivate, setHidePrivate] = useState(() => ls("enogia_cmtHidePrivate", "0") === "1");
@@ -108,7 +110,7 @@ export function CommentsView({ data, comments, addComment, addCommentMulti, dele
         style={{ ...chipStyle(false), marginLeft: "auto", ...(hidePrivate ? { borderColor: T.amber500, background: T.amber100, color: T.amber600 } : {}) }}>{hidePrivate ? "Privés masqués" : "Masquer les privés"}</button>}
     </div>
     {narrow ? (showList || !sel ? listCol : thread) :
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 340px) minmax(0, 1fr)", gap: 12, height: "calc(100dvh - 210px)", minHeight: 480 }}>{listCol}{thread}</div>}
+      <div ref={fitRef} style={{ display: "grid", gridTemplateColumns: "minmax(260px, 340px) minmax(0, 1fr)", gap: 12, height: fitH || "calc(100dvh - 210px)" }}>{listCol}{thread}</div>}
   </div>);
 }
 

@@ -1,6 +1,7 @@
 // V146 — Manager › Cash in (super admin). La page elle-même est public/cashin.html (reprise de l'artefact « Cash in PJ »),
 // affichée dans un cadre ; ce composant fait le pont avec Firestore (planning/cashin) et fournit les couleurs du site.
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useFitHeight } from "../fitHeight";
 import { onSnapshot, setDoc } from "firebase/firestore";
 import { T, FZ, R, btn as themeBtn, stageSoft } from "../theme";
 import { CashLinksDialog } from "./CashLinks";
@@ -60,6 +61,7 @@ function CashBoardHost({ authorName, focus, planRows, canEdit }) {
 function CashInLegacy({ authorName, focus, planRows }) {
   useCashin(); // v260 : liaisons et jalons liés relus à chaque changement
   const frameRef = useRef(null);
+  const [fitRef, fitH] = useFitHeight({ min: 480 }); // v669
   const latest = useRef({ loaded: false, exists: false, data: null, err: null });
   const readyRef = useRef(false);
   const focusRef = useRef(focus || null); // { pj, n } : PJ à afficher (depuis la fiche projet)
@@ -169,6 +171,6 @@ function CashInLegacy({ authorName, focus, planRows }) {
     {ancOpen && <CashAnchorsDialog planRows={planRows} authorName={authorName} onClose={() => setAncOpen(false)} />}
     {linksOpen && <CashLinksDialog onClose={() => setLinksOpen(false)} authorName={authorName}/>}
     {planOpen && <PlannedDialog rows={(latest.current.data && latest.current.data.rows) || []} labels={(latest.current.data && latest.current.data.labels) || {}} today={todayISO()} onClose={() => setPlanOpen(false)} onOpenRow={id => { const r = ((latest.current.data && latest.current.data.rows) || []).find(x => x.id === id); setPlanOpen(false); if (r) post({ type: "goto", pj: r.pj }); }} />}
-    <iframe ref={frameRef} title="Finance · tableau complet" src={base} style={{ width: "100%", height: "calc(100dvh - 210px)", minHeight: 560, border: "1px solid " + T.line, borderRadius: 12, background: T.surface }}/>
+    <iframe ref={el => { frameRef.current = el; fitRef(el); }} title="Finance · tableau complet" src={base} style={{ width: "100%", height: fitH || "calc(100dvh - 210px)", display: "block", border: "1px solid " + T.line, borderRadius: 12, background: T.surface }}/>
   </div>);
 }

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
+import { useFitHeight } from "../fitHeight";
 import { WeeklyPoint, FicheHistory, WeekFill, groupOf, MachinesTable } from "./WeeklyPoint"; // v523 : page 1 = le point de la semaine ; v532 : fiche compacte (maquette v530)
 import { smooth } from "../scrollMode";
 import { T, FZF as FZ, D, statusSoft, btn, inkOn } from "../theme";
@@ -628,6 +629,7 @@ function FicheTabs({r,zones,zone,setZone,saved,worst,onUndo,label}){
 export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCatalog,managerEmails,currentUserEmail,resolveComment,certifs,setCertifs,openPj,openNonce,lastChange,data,initialData,comments,delays,progress,savePjMetaOverride:saveMetaRaw,savePjMetaMulti,addCommentMulti,addComment,deleteComment,addDelayAllocationMulti,deleteDelayAllocation,delayTypes,setDelayTypes,changeLog,authorName,onOpenCash}){
   // v272 (audit apple-design « enregistrement silencieux ») : chaque enregistrement de la fiche affiche « Enregistré » (ou l’échec) dans la barre d’onglets
   const [saved,setSaved]=useState(null);
+  const [fitRef,fitH]=useFitHeight({min:420}),[listFit,listH]=useFitHeight({min:260}); // v669 : la fiche et la liste descendent jusqu’au bas de la fenêtre
   // v288 (lot E, sécurité des actions) : « Annuler » pendant 5 s après chaque enregistrement — remet les valeurs d'avant
   // (champ absent avant = effacé), comme si la saisie n'avait pas eu lieu.
   useEffect(()=>{if(!saved)return undefined;const t=setTimeout(()=>setSaved(null),saved.undo?5000:saved.ok?1600:5000);return()=>clearTimeout(t);},[saved]);
@@ -787,7 +789,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
     {cdpOpen&&<CdpDialog profiles={profiles} livrables={livDoc} certifs={certifs} data={data} initialData={initialData} delays={delays} comments={comments} progress={progress} changeLog={changeLog} initialChef={meta&&orcChefsOf(meta)[0]&&orcChefsOf(meta)[0]!=="—"?orcChefsOf(meta)[0]:undefined} onClose={()=>setCdpOpen(false)}/>}
     {codirOpen&&isSuperAdmin()&&<CodirDialog data={data} initialData={initialData} comments={comments} delays={delays} progress={progress} initialPj={r&&r.pj} onClose={()=>setCodirOpen(false)}/>}
     {/* ── Liste : avancement, état et compteurs visibles sans ouvrir la fiche ── */}
-    <div className="enogia-mlist" aria-hidden={focus?"true":undefined} style={{...CARD,width:focus?0:listMini?44:listW,opacity:focus?0:1,pointerEvents:focus?"none":"auto",visibility:focus?"hidden":"visible",padding:focus?0:CARD.padding,borderWidth:focus?0:undefined,marginRight:focus?-12:0,transition:"opacity var(--e-dur-in) ease, visibility var(--e-dur-micro) linear "+(focus?".22s":"0s"),flexShrink:0,maxHeight:"calc(100dvh - 200px)",minHeight:300,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+    <div ref={listFit} className="enogia-mlist" aria-hidden={focus?"true":undefined} style={{...CARD,width:focus?0:listMini?44:listW,opacity:focus?0:1,pointerEvents:focus?"none":"auto",visibility:focus?"hidden":"visible",padding:focus?0:CARD.padding,borderWidth:focus?0:undefined,marginRight:focus?-12:0,transition:"opacity var(--e-dur-in) ease, visibility var(--e-dur-micro) linear "+(focus?".22s":"0s"),flexShrink:0,maxHeight:listH||"calc(100dvh - 200px)",minHeight:300,display:"flex",flexDirection:"column",overflow:"hidden"}}>
       <div style={{padding:8,borderBottom:"1px solid "+T.line}}>
         <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:listMini?0:6,justifyContent:listMini?"center":"flex-end"}}>
           {!listMini&&<span style={{fontFamily:T.font,fontSize:12,fontWeight:500,color:T.accentInk,marginRight:"auto"}}>Projets</span>}
@@ -868,7 +870,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
       {clusterView&&!chefView&&<ChefOverview name={clusterView.label} rows={clusterView.rows} pvOf={pvOf} onPick={pick} onClose={()=>setClusterView(null)} summary={{comments,delays}}/>}
       {chefView&&<ChefOverview name={chefView} rows={(groups.find(g=>g.head===chefView)||{rows:data.filter(x=>x.etat!=="SLOT_LIBRE"&&x.etat!=="SHIPPED"&&(orcChefsOf(getPjMeta(x.pj,x)).includes(chefView)||(!chefOfRow(x)&&chefView==="Sans chef de projet")))}).rows} pvOf={pvOf} onPick={pick} onClose={()=>setChefView(null)}/>}
       {(chefView||clusterView)?null:!r?<div style={{...CARD,padding:28,textAlign:"center",color:T.ink300}}>Sélectionnez un PJ dans la liste.</div>:
-      <div key={r.pj} className="enogia-view-in enogia-mcard" style={{...CARD,overflow:"hidden",display:"flex",flexDirection:"column",height:"calc(100dvh - 244px)",minHeight:420}}>
+      <div key={r.pj} ref={fitRef} className="enogia-view-in enogia-mcard" style={{...CARD,overflow:"hidden",display:"flex",flexDirection:"column",height:fitH||"calc(100dvh - 244px)"}}>
         <div style={{height:4,flexShrink:0,background:T.navy800,position:"relative"}}><span style={{position:"absolute",left:26,top:0,bottom:0,width:56,background:T.accent}}/></div>
         {/* v134 : la fiche prend la hauteur de l'écran ; elle défile à l'intérieur, l'en-tête (PJ, état, statut) reste figé en haut */}
         <div className="enogia-mcard-in" style={{padding:"0 16px 16px",display:"flex",flexDirection:"column",gap:12,flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden"}}>

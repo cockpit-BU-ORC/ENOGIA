@@ -2063,4 +2063,8 @@ export const RELEASE_CATALOG = [
   { v: "668", t: "Fiche projet : les pénalités dans la carte Finance", items: [
     ["Fiche projet", "Pénalités lues dans la carte Finance."],
   ] },
+  { v: "669", t: "Turbines : configurations des anciens projets reprises du tableau ; pages à pleine hauteur", items: [
+    ["Turbines", "Configurations des anciens projets reprises du Tableau configuration machines (CSV, oui / non)."],
+    ["Besoins turbines", "Pages à pleine hauteur (useFitHeight)."],
+  ] },
 ];
