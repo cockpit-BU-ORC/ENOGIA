@@ -9,6 +9,7 @@ import { AF } from "../autoFocusOk";
 import { gammeKey, elementsOf } from "../passport";
 import { machineColumns, familiesOf, cfgCatalog, answersOf, FAM_PALETTE, YES_NO } from "../passportConfigs";
 import { componentsOf, elecListsOf, ELEC_LABEL, sortOpts } from "../launchFab";
+import { PumpCycleSettings } from "./PumpCycleSettings"; // v676
 
 const KIND = { choix: ["Choisi par le CdP", "un bouton par choix ; référence par gamme possible"], achat: ["Suivi par Achats", "commande et livraison lues dans Achats / Appro ; pas de référence"], option: ["Optionnel", "comme « choisi », avec « Non requis »"] };
 const ro = () => notify("Lecture seule : les réglages du passeport se modifient par le propriétaire et les admins de la page", "info");
@@ -138,7 +139,7 @@ function Num({ value, onSave, label, canEdit, w }) {
     onChange={e => setV(e.target.value)} onBlur={() => { if (v !== (value || "")) onSave(v.trim()); }} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
 }
 
-export function PassportSettings({ data, doc, api, canEdit, achatsDoc, importer }) {
+export function PassportSettings({ data, doc, api, canEdit, achatsDoc, importer, authorName }) {
   const S = doc.standards || {}, comps = componentsOf(doc), lists = elecListsOf(doc), dims = doc.dims || {};
   const gammes = [...new Set([...Object.keys(S), ...Object.keys(dims), ...(data || []).map(r => r.gamme).filter(Boolean).map(g => gammeKey(doc, g))])].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
   const scopes = [...new Set([...((achatsDoc && achatsDoc.params && Array.isArray(achatsDoc.params.scopes)) ? achatsDoc.params.scopes.map(s => (s && (s.nom || s.id || s)) || "") : []),
@@ -169,6 +170,7 @@ export function PassportSettings({ data, doc, api, canEdit, achatsDoc, importer 
       </div>
       {off.length > 0 && <div className="pp2-sub" style={{ marginTop: 8 }}>Retirés : {off.map((c, i) => <span key={c.id}>{i ? ", " : ""}{c.label}{canEdit && <> (<button type="button" className="pp2-link" onClick={() => restore(c)}>rétablir</button>)</>}</span>)}</div>}
     </section>
+    <PumpCycleSettings doc={doc} api={api} authorName={authorName} />
     {/* v415 : plus de « Turbine : référence par gamme » (pas de standard turbine par gamme) */}
     <section className="pp2-box" aria-labelledby="pp2-s-dim">
       <div className="pp2-sh"><h3 id="pp2-s-dim">Dimensions et poids par gamme</h3><span className="pp2-sub">repris tout seuls dans la fiche de lancement de fab et le passeport</span></div>

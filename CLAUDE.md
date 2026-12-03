@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (584 tests / 117 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (587 tests / 118 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- un tableau de référence du BE (sélection de pompes, etc.) entre par les Réglages du passeport (aperçu, « Oui » du propriétaire) dans `machines` sans les prix ; les propositions se calculent par un module testé (`pumpCycle.js`) ; jamais le fichier dans le dépôt. (V676)
 - une fenêtre (pop-up) ne défile jamais de côté : on l'élargit (jusqu'à la largeur de l'écran) et on laisse passer à la ligne les libellés longs ; seul le défilement vertical est permis. (V674)
 - Passeport ORC s'ouvre sur son accueil (`PassportHome`, calculs dans `passportHome.js` avec un test) ; une animation continue de cet accueil (image qui flotte, point « à jour », rail du parc) reste immobile si « réduire les animations » ; une page posée dans un aperçu étroit se met en page par requête de conteneur, pas par `@media`. (V673)
 - une rubrique de la fiche de lancement de fab se valide (`L.valid[k]`, Fermer / Valider) et une étape du passeport se clôture (`P.closed`) sans devenir en lecture seule ; dans la RAI, désignation (`row.nm`) et S/N restent deux champs, la liste des composants d'un PJ se lit par `raiSections(gamme, R)` (`compAdd` / `compOff`) et une photo importée se range par `photoPlace.js` ; un champ enregistré se signale par `savedAt`. (V672)
@@ -179,12 +180,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V676** : Passeport ORC — **pompes cycle proposées** par gamme (`pumpCycle.js`, récapitulatif BE003-DC004 repris dans Réglages par le propriétaire, `machines.pumpCycle`, sans prix) ; fiche de lancement de fab **sans équipe ni ressources**, tuiles de l'étape 06 qui ouvrent leur rubrique (`LaunchBoard open`), tampon « Validé » sur la rubrique.
 - **V675** : fenêtres **sans défilement horizontal** partout (checklists debug / tests en colonnes fixes, Achats, Cash in prévu, colisage, ajouts au planning initial, fenêtres de Turbines et vibrations agrandies).
 - **V674** : Finance — fenêtre des jalons d'un mois **plus grande (1280 px) et sans défilement horizontal** (libellés à la ligne).
 - **V673** : Passeport ORC — **page d'accueil** (`PassportHome.js`, calculs `passportHome.js`) : recherche, machines à la une, 4 chiffres, à traiter, ouverts récemment (`enogia_pass_recent`), conformité, parc par étape ; ouverte à chaque arrivée.
 - **V672** : Passeport ORC — **étapes clôturées mais modifiables** (`P.closed`) ; fiche de lancement de fab **Fermer / Valider** (`L.valid`), équipe et ressources, révision + lien ; **RAI : désignation et S/N séparés** (`row.nm`, `splitNameSn`), composants ajoutés / retirés (`compAdd` / `compOff`), **photos rangées par S/N** (`photoPlace.js`, OCR `readSnFromFile`) ; animations OK / NOK et `savedAt` ; maquette accueil animée en attente.
 - **V671** : Passeport ORC — **roue, injecteur, bouchages réglés sur place** (passeport, Configurations : prévu de Turbines `saveTurbPrevu` + fiche de lancement de fab si lancée, `needWrites` M / M0) ; **« Retour au passeport »** après Turbines (`navBack.js`) ; maquette accueil Passeport ORC en attente.
-- **V670** : KPI › **Capacité** (`KpiCapacite.js`, calculs `capacite.js`, réglages `planning/capacite` par année, `useCapacite` ; machines du planning, prix Finance, Auto / Fixé, maquette B) ; configuration 40 kW renommée **« 2 × 20 kW »** (id `2x40` gardé).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

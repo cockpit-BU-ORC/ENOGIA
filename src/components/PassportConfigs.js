@@ -20,6 +20,7 @@ import { useFitHeight } from "../fitHeight";
 import { probe, probeSnapshot, probeText, probeStart } from "../perfProbe";
 import { useFxOnChange } from "../validateFx";
 import { isOwner } from "../roles";
+import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
 
 const has = v => v != null && String(v).trim() !== "";
 const nomOf = r => { const n = r.legacy ? r.nomProjet : getPjMeta(r.pj, r).nomProjet; return n && n !== "—" ? n : ""; }; // v550 : nom du projet à côté du PJ
@@ -92,7 +93,7 @@ const popBox = (W, pos) => ({ position: "fixed", ...pos, width: W, boxSizing: "b
 // en lecture seule, la bulle montre les deux valeurs en entier
 // v638 (demandé : « pouvoir matcher la configuration machine sur plusieurs machines du même projet (case à cocher), par exemple PJ461 ») :
 // sibs = les autres machines du projet ; les cases cochées reçoivent le même choix (nécessaire, composant installé, modification faite)
-function MachinePop({ at, x, c, st, seen, prodDoc, ro, sibs, onNeed: onNeed0, onAct: onAct0, onOpen, onClose }) {
+function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNeed0, onAct: onAct0, onOpen, onClose }) {
   const [mode, setMode] = useState(st.state === "diff" ? "act" : ""), [t, setT] = useState(""), [tn, setTn] = useState(""), box = useRef(null);
   const S = sibs || [], [also, setAlso] = useState(() => new Set(S.filter(y => y.linked).map(y => y.pj))); // v642 : machines liées cochées d'office
   const onNeed = v => onNeed0(v, [...also]), onAct = v => onAct0(v, [...also]);
@@ -102,7 +103,7 @@ function MachinePop({ at, x, c, st, seen, prodDoc, ro, sibs, onNeed: onNeed0, on
   const tr = useTurbRefs(x.r.pj, x.r.gamme, keep, prodDoc); // v619 : roues et injecteurs = références de Production turbines
   // sans référence au stock pour cette gamme : les valeurs déjà posées sur les autres machines
   const tl = tr && (c.el === "roue" ? tr.roue : c.el === "injecteur" ? tr.injecteur : null);
-  const base = tl && tl.length ? tl : c.el === "roue" || c.el === "injecteur" ? seen || [] : [...(c.opts || []), ...(seen || [])];
+  const base = tl && tl.length ? tl : c.el === "roue" || c.el === "injecteur" ? seen || [] : [...(prop || []), ...(c.opts || []), ...(seen || [])]; // v676 : pompes cycle du récapitulatif BE
   const opts = sortOpts([...new Set([...base, ...(st.need ? [st.need] : []), ...(st.actSet ? [st.act] : [])].filter(has))]);
   const W = 340, pos = popPos(at, W, (ro ? 230 : 380) + (!ro && S.length ? 40 + 26 * Math.ceil(S.length / 3) : 0));
   const chip = on => ({ ...btn(on ? "pri" : "sec", "sm"), minHeight: 30 });
@@ -342,7 +343,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       <span>Clic sur une famille : la replier ou la déplier · clic sur une case : {edit ? "nécessaire et composant installé" : "le détail (lecture seule)"}{gk ? " · ligne « Référence " + gk + " » : référence de la gamme" : " · choisissez une gamme pour régler sa référence"}</span></div>
     {pop && (pop.ref ? <CellPop at={pop.at} title={pop.c.l} sub={"Référence de la gamme " + gk} value={refVal(pop.c)} opts={pop.c.opts} onPick={v => pickRef(pop.c, v)} onClose={closePop} />
       : pop.c.info ? <InfoPop at={pop.at} x={pop.x} c={pop.c} v={pop.x.cells[pop.c.k].v} onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null} onClose={closePop} />
-      : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} sibs={sibsOf(pop.x, pop.c)} prodDoc={prodDoc} ro={!edit} /* v671 : roue, injecteur, bouchages réglables ici (prévu de Turbines) */ onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}
+      : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} prop={PUMP_IDS.has(pop.c.el) || PUMP_IDS.has(pop.c.comp) ? pumpProposals(doc, pop.x.r.gamme).map(p => p.v) : null} sibs={sibsOf(pop.x, pop.c)} prodDoc={prodDoc} ro={!edit} /* v671 : roue, injecteur, bouchages réglables ici (prévu de Turbines) */ onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}
         onNeed={(v, o) => pickNeed(pop.x, pop.c, v, o)} onAct={(v, o) => pickAct(pop.x, pop.c, v, pop.x.cells[pop.c.k].st.need, o)} onClose={closePop} />)}
   </div>;
 }

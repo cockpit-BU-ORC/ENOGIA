@@ -34,6 +34,7 @@ import { LaunchBoard } from "./LaunchBoard";
 import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
 import { NR, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef, setLaunch, launchState,
   piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
+import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
 const BOOK_MIN = 280; // v615 : hauteur mini du livre (écran 1080p à 150 % : ~290 px sous l'en-tête)
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
@@ -132,14 +133,19 @@ export function Picto({ k, size = 22 }) { return <svg width={size} height={size}
 function Sheet({ s, onClose, vars }) {
   const [t, setT] = useState(s.value && s.value !== NR ? s.value : "");
   const pick = v => { s.onPick(v); onClose(); };
-  const opts = sortOpts([...(s.opts || []), ...(s.refV ? [s.refV] : [])]); // v415 : par grandeur puis alphabet
+  const P = s.prop || [], pv = new Set(P.map(p => p.v)); // v676 : propositions du récapitulatif BE (pompe cycle), en tête
+  const opts = sortOpts([...(s.opts || []), ...(s.refV ? [s.refV] : [])]).filter(o => !pv.has(o)); // v415 : par grandeur puis alphabet
   return createPortal(<div className="pp2 pb pb-veil2" style={vars} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="pb-sheet2 enogia-modal-pop" role="dialog" aria-modal="true" aria-labelledby="pb-sh-t" onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}><span className="pb-picto"><Picto k={pictoOf(s.title)} size={24} /></span>
         <div style={{ flex: 1, minWidth: 0 }}><h4 id="pb-sh-t">{s.title}</h4>{s.sub && <div className="pp2-sub">{s.sub}</div>}</div>
         <button type="button" onClick={onClose} aria-label="Fermer" className="pb-x">×</button></div>
+      {P.length > 0 && <><div className="pp2-sub" style={{ margin: "0 0 6px" }}>Proposées par le récapitulatif BE des pompes cycle</div>
+        <div className="pb-opts" role="group" aria-label={s.title + " : propositions"} style={{ marginBottom: 10 }}>
+        {P.map((p, i) => <button key={p.v} type="button" className="pb-opt" aria-pressed={s.value === p.v} autoFocus={i === 0 ? AF : undefined} onClick={() => pick(s.value === p.v ? "" : p.v)}>
+          <span style={{ whiteSpace: "normal" }}>{p.v}{p.v === s.refV && <small> référence de la gamme</small>}<small style={{ display: "block" }}>{p.d}</small></span><span className="pb-ck" aria-hidden="true">✓</span></button>)}</div></>}
       {opts.length ? <div className="pb-opts" role="group" aria-label={s.title}>
-        {opts.map((o, i) => <button key={o} type="button" className="pb-opt" aria-pressed={s.value === o} autoFocus={i === 0 ? AF : undefined} onClick={() => pick(s.value === o ? "" : o)}>
+        {opts.map((o, i) => <button key={o} type="button" className="pb-opt" aria-pressed={s.value === o} autoFocus={i === 0 && !P.length ? AF : undefined} onClick={() => pick(s.value === o ? "" : o)}>
           <span>{o}{o === s.refV && <small> référence de la gamme</small>}</span><span className="pb-ck" aria-hidden="true">✓</span></button>)}
         {s.nr && <button type="button" className="pb-opt" aria-pressed={s.value === NR} onClick={() => pick(s.value === NR ? "" : NR)}><span>Non requis</span><span className="pb-ck" aria-hidden="true">✓</span></button>}
       </div> : null}
@@ -196,9 +202,10 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const cfgAct = async (m, v) => { if (!canL) { ro(); return; } await saveGroup(grpOf().map(p => [p, setReal(doc, p, m.c.el, v, "fab", "Passeport", authorName), ((doc.pass || {})[p]) || {}]), m.c.l + (v === m.x.st.need ? " : modification faite" : " : " + v + " installé, à modifier")); };
   const onLink = async (other, on) => { if (!canL) { ro(); return; } await saveGroup(linkPlan(doc, pj, other, on), on ? other + " a la même configuration que " + pj : other + " n'est plus lié à " + pj); };
   const sibsCfg = siblingsOf(data || [r], pj).filter(x => x.pj !== pj).map(x => ({ pj: x.pj, linked: linked.includes(x.pj) }));
+  const propOf = id => (PUMP_IDS.has(id) ? pumpProposals(doc, r.gamme) : null); // v676 : pompes cycle du récapitulatif BE
   const optsOf = m => (m.c.el === "roue" && tr && tr.roue.length ? tr.roue : m.c.el === "injecteur" && tr && tr.injecteur.length ? tr.injecteur : m.c.opts || []); // v632 : roues et injecteurs de Production turbines (tr plus bas)
-  const cfgWrong = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Composant installé : " + m.c.l, sub: "Référence à installer : " + (m.x.st.need || "—") + " · choisissez ce qui est réellement monté", value: m.x.st.state === "undef" ? "" : m.x.st.act, opts: optsOf(m), refV: m.x.st.need, free: true, onPick: v => { if (v) cfgAct(m, v); } }); };
-  const cfgNeed = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Nécessaire : " + m.c.l, sub: m.x.st.ref ? "Référence " + gammeKey(doc, r.gamme) + " : " + m.x.st.ref : "Pas de référence pour la gamme", value: m.x.st.needSrc === "cfg" ? m.x.st.need : "", opts: optsOf(m), refV: m.x.st.ref, free: true,
+  const cfgWrong = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Composant installé : " + m.c.l, sub: "Référence à installer : " + (m.x.st.need || "—") + " · choisissez ce qui est réellement monté", value: m.x.st.state === "undef" ? "" : m.x.st.act, opts: optsOf(m), prop: propOf(m.c.el), refV: m.x.st.need, free: true, onPick: v => { if (v) cfgAct(m, v); } }); };
+  const cfgNeed = m => () => { if (!canL) { ro(); return; } setSheet({ title: "Nécessaire : " + m.c.l, sub: m.x.st.ref ? "Référence " + gammeKey(doc, r.gamme) + " : " + m.x.st.ref : "Pas de référence pour la gamme", value: m.x.st.needSrc === "cfg" ? m.x.st.need : "", opts: optsOf(m), prop: propOf(m.c.el), refV: m.x.st.ref, free: true,
     // v643 : écrit dans la fiche de lancement de fab quand l'élément y figure (tout se parle), sinon dans la configuration voulue
     onPick: async v => { const nv = v === m.x.st.ref && !m.c.fabPath ? "" : v; await saveNeedWrites(grpOf().map(p => ({ pj: p, ...needWrites(doc, p, gammeOf(p), m.c, nv, authorName, m.x.st.ref) })), m.c.l + " nécessaire : " + (v || "référence de la gamme"), api, notify); } }); };
   const L = launchOf(doc, pj), Lr = useRef(L); useEffect(() => { Lr.current = L; }, [L]);
@@ -243,8 +250,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   // v671 : roue, injecteur, bouchages réglés sur place (prévu de Turbines, recopié dans la fiche de lancement de fab si elle est lancée)
   const turbEdit = id => { const m = mVals.find(x => x.c.el === id); return m && canL ? cfgNeed(m) : canL ? goTurb : ro; };
   const curPh = phaseOfEtat(r.etat), curPhI = PASS_PHASES.findIndex(p => p[0] === curPh);
-  const [sheet, setSheet] = useState(null), [ins, setIns] = useState(null), setFabTab = () => {}; // v520 : la fiche de lancement de fab est une page (LaunchBoard), plus des onglets
-  const edit = (title, path, opts, extra) => () => { if (!canL) { ro(); return; } const val = path.split(".").reduce((o, k) => (o || {})[k], L); setSheet({ title, sub: (extra && extra.sub) || FAB, value: val || "", opts, refV: extra && extra.refV, nr: extra && extra.nr, free: extra && extra.free, onPick: v => saveL(path, v) }); };
+  const [sheet, setSheet] = useState(null), [ins, setIns] = useState(null), [fabTab, setFabTab] = useState(null); // v520 : la fiche de lancement de fab est une page (LaunchBoard) ; v676 : une tuile ouvre la fenêtre de sa rubrique
+  const edit = (title, path, opts, extra) => () => { if (!canL) { ro(); return; } const val = path.split(".").reduce((o, k) => (o || {})[k], L); setSheet({ title, sub: (extra && extra.sub) || FAB, value: val || "", opts, prop: extra && extra.prop, refV: extra && extra.refV, nr: extra && extra.nr, free: extra && extra.free, onPick: v => saveL(path, v) }); };
   // avancement des rubriques de la fiche de lancement de fab (page 5)
   const okL = L.ok || {}, txL = L.txt || {}, cnt = a => a.filter(Boolean).length, chooseC = comps.filter(c => c.kind !== "achat");
   const fabCards = [
@@ -254,7 +261,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     { k: "tur", l: "Turbine", n: 3, d: cnt([tcfg.roue.v, tcfg.injecteur.v, tcfg.bouchages.src]), v: [tcfg.roue.v, tcfg.injecteur.v, tcfg.bouchages.v + " / " + hz.holes + " bouchés"].filter(Boolean).join(" · ") },
     { k: "comp", l: "Composants", n: chooseC.length, d: cnt(chooseC.map(c => has(cv[c.id]))), v: ready ? ready.pct + " % des pièces arrivées" : "choix du CdP et commandes Achats" },
     { k: "qual", l: "Qualité et contrôles", n: 4, d: cnt(["qChassis", "qTuyau", "qPeinture", "qTank"].map(k => okL[k])), v: "châssis, tuyauterie, peinture, tank" },
-    { k: "log", l: "Logistique", n: 2, d: cnt([txL.res, txL.risk]), v: txL.risk ? String(txL.risk).slice(0, 60) : "ressources, risques" },
+    { k: "log", l: "Logistique", n: 1, d: cnt([txL.risk]), v: txL.risk ? String(txL.risk).slice(0, 60) : "risques, client" },
     { k: "val", l: "Validation", n: st.total, d: st.signed, v: st.launched ? "lancée le " + fd(st.at) : st.signed + " / " + st.total + " signatures" },
   ];
   // ce qui demande une action
@@ -306,7 +313,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
         <span className="pb-rub-h"><b>{c.l}</b><span className="pp2-sub">{c.d} / {c.n}</span></span>
         <span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + (c.n ? c.d / c.n : 0) + ")" }} /></span>
         <span className="pb-rub-v">{c.v}</span></button>)}</div>
-      <button type="button" className="pb-open" onClick={() => { setFabTab("gen"); setIns("launch"); }}>Ouvrir la fiche de lancement de fab <span aria-hidden="true">↗</span></button></> },
+      <button type="button" className="pb-open" onClick={() => { setFabTab(null); setIns("launch"); }}>Ouvrir la fiche de lancement de fab <span aria-hidden="true">↗</span></button></> },
     { k: "fab", l: "Fabrication et turbine", sub: [r.debutProd && "production à partir du " + fd(r.debutProd), r.tests && "tests le " + fd(r.tests)].filter(Boolean).join(" · "), node: <>
       {!legacy && <Group><Row k={FAB} v={st.launched ? "Lancée le " + fd(st.at) : "Brouillon · " + st.signed + " / " + st.total + " signatures"} src="page précédente" srcK="fl" onGo={() => go("launch")} /></Group>}
       <h4 className="pb-h4">Turbine</h4>
@@ -318,7 +325,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <h4 className="pb-h4">Composants installés</h4>
       <Group>{comps.map(c => { if (c.kind === "achat") { const a = achatOfComp(c, scopes); return <Row key={c.id} k={c.label} v={a && !a.none ? a.pos.join(", ") || a.st : ""} bad={a && a.bad} src={"Achats" + (a && !a.none ? " · " + a.st : "")} srcK="ach" />; }
         const v = cv[c.id], ref = refOf(c, gk);
-        return <Row key={c.id} k={c.label} v={v === NR ? "Non requis" : v} src={has(v) ? FAB : ""} srcK="fl" warn={offRef(v, ref) ? "≠ référence " + gk + " : " + ref : ""} onEdit={edit(c.label, "comps." + c.id, c.opts, { refV: ref, nr: c.kind === "option", free: true })} />; })}</Group></> },
+        return <Row key={c.id} k={c.label} v={v === NR ? "Non requis" : v} src={has(v) ? FAB : ""} srcK="fl" warn={offRef(v, ref) ? "≠ référence " + gk + " : " + ref : ""} onEdit={edit(c.label, "comps." + c.id, c.opts, { refV: ref, nr: c.kind === "option", free: true, prop: PUMP_IDS.has(c.id) ? pumpProposals(doc, r.gamme) : null })} />; })}</Group></> },
     { k: "tests", l: "Tests", sub: r.tests ? "du " + fd(r.tests) + (r.testsFin ? " au " + fd(r.testsFin) : "") : "", node: <Group>
       <Row k="Banc" v={r.banc ? "Banc " + r.banc : ""} src="planificateur" srcK="plan" />
       {[["livret", "Livret de configuration"], ["debugCk", "Checklist de debug"], ["freqs", "Fréquences turbines"], ["vibs", "Vibrations"], ["fat", "Tests FAT"]].map(([k, l]) => <Row key={k} k={l} v={tests[k] ? tests[k].v : ""} bad={tests[k] && tests[k].bad} src="fiche de tests" srcK="ts" />)}
@@ -533,8 +540,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {cur > 0 && <button type="button" className="pb-edge" data-side="l" onClick={() => goI(cur - 1, 0)} aria-label={"Page précédente : " + pages[cur - 1].l}><span aria-hidden="true">‹</span></button>}
       {cur < N - 1 && <button type="button" className="pb-edge" data-side="r" onClick={() => goI(cur + 1, 0)} aria-label={"Page suivante : " + pages[cur + 1].l}><span aria-hidden="true">›</span></button>}
       {sheet && <Sheet s={sheet} vars={vars} onClose={() => setSheet(null)} />}
-      {ins === "launch" && <Insert title={FAB + " · " + pj} badge={st.launched ? <Pill tone="ok">Lancée</Pill> : <Pill tone="warn">{st.signed} / {st.total} signatures</Pill>} onClose={() => setIns(null)} vars={vars}>
-        <LaunchBoard closed={closed} vars={vars} L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={{ ...info, client: nom }} ready={ready} comps={comps} scopes={scopes} authorName={authorName} r={r} meta={meta} turb={turb} rows={data || [r]} std={std} certifTxt={certifTxt} cd={cd} pop={pjCtx && pjCtx.openPop ? v => pjCtx.openPop(v, pj) : null} onTurb={goTurb} /></Insert>}
+      {ins === "launch" && <Insert title={FAB + " · " + pj} badge={st.launched ? <Pill tone="ok">Lancée</Pill> : <Pill tone="warn">{st.signed} / {st.total} signatures</Pill>} onClose={() => { setIns(null); setFabTab(null); }} vars={vars}>
+        <LaunchBoard open={fabTab} closed={closed} vars={vars} L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={{ ...info, client: nom }} ready={ready} comps={comps} scopes={scopes} authorName={authorName} r={r} meta={meta} turb={turb} rows={data || [r]} std={std} certifTxt={certifTxt} cd={cd} pop={pjCtx && pjCtx.openPop ? v => pjCtx.openPop(v, pj) : null} onTurb={goTurb} /></Insert>}
       {ins === "rai" && <Insert title={"RAI · " + pj} badge={<Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : "neutral"}>{rv.label}</Pill>} onClose={() => setIns(null)} vars={vars}>
         <RaiView api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} />
         </Insert>}

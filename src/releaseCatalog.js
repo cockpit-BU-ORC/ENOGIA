@@ -2090,4 +2090,8 @@ export const RELEASE_CATALOG = [
     ["Tests", "Checklists de debug et de tests : colonnes en largeur fixe, libellés à la ligne, défilement vertical seulement."],
     ["Turbines", "Fenêtres agrandies (1100 à 1400 px), sans défilement horizontal."],
   ] },
+  { v: "676", t: "Passeport ORC : pompes cycle proposées, fiche de lancement de fab allégée", items: [
+    ["Passeport ORC", "Pompes cycle proposées par gamme (récapitulatif BE003-DC004 repris dans les Réglages, sans les prix)."],
+    ["Passeport ORC", "Fiche de lancement de fab : équipe et ressources retirées, tuiles qui ouvrent leur rubrique, tampon « Validé » posé sur la rubrique."],
+  ] },
 ];

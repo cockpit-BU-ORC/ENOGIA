@@ -76,7 +76,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
       : sub === "home" ? <PassportHome data={data} old={homeOld} doc={machinesDoc} achatsDoc={achatsDoc} onOpen={openConf} onConf={() => setSub("conf")} />
       : sub === "conf" ? <PassportConfigs data={confData} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} achatsDoc={achatsDoc} savDoc={savDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={openConf} />
       : sub === "pass" ? <PassportView key={(pick0 || "-") + "|" + cdp + "|" + gam} pick0={pick0} keep={keep} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} certifs={certifs} />
-      : <PassportSettings data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} achatsDoc={achatsDoc} importer={<ConfigImport doc={machinesDoc} api={machinesApi} authorName={authorName} />} />}
+      : <PassportSettings data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} achatsDoc={achatsDoc} authorName={authorName} importer={<ConfigImport doc={machinesDoc} api={machinesApi} authorName={authorName} />} />}
   </div>;
 }
 

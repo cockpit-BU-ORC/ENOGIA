@@ -26,7 +26,6 @@ const days = (a, b) => Math.round((new Date(String(b).slice(0, 10) + "T12:00:00"
 const uid = () => "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const isUrl = s => /^https?:\/\//i.test(String(s || "").trim());
 const DOCS = [["bom", "Nomenclature (BOM)"], ["pid", "P&ID"], ["elec", "Schéma électrique"], ["gamme", "Gamme de montage"], ["print", "Fichiers à imprimer"]];
-const TEAM = [["atelier", "Chef d'atelier"], ["meca", "Montage méca"], ["elec", "Montage élec"], ["testeur", "Testeur"], ["achats", "Achats / Appro"]];
 
 // champ qui s'enregistre en sortant (Entrée), Échap annule
 function Field({ label, value, onSave, placeholder, area, type, ro, list }) {
@@ -55,12 +54,12 @@ const Cond = ({ st, t, s, onGo }) => <button type="button" className="lfb-cond" 
 const Box = ({ title, q, state, onEdit, children, k, v }) => <section className="lfb-box" aria-labelledby={"lfb-" + k} style={v ? { boxShadow: "inset 0 3px 0 " + T.emerald500 } : undefined}>
   <h3 id={"lfb-" + k}>{title}<span className="lfb-q">{q}</span>{v ? <span className="lfb-valid"><Pill tone="ok">✓ validé</Pill></span> : state}{onEdit && <button type="button" className="lfb-edit" onClick={onEdit}>Modifier</button>}</h3>{children}</section>;
 
-export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, r, meta, turb, rows, std, certifTxt, cd, pop, onTurb, closed }) {
-  const [ed, setEd] = useState(null);
+// v676 : open = rubrique demandée par une tuile du passeport (gen, desc, fab, tur, comp, qual, log, val) → fenêtre à ouvrir
+const OPEN_OF = { gen: "quand", desc: "quoi", fab: "comment", tur: "avec", comp: "avec", qual: "qual", log: "qui" };
+export function LaunchBoard({ open, vars, L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, r, meta, turb, rows, std, certifTxt, cd, pop, onTurb, closed }) {
+  const [ed, setEd] = useState(() => OPEN_OF[open] || null);
   const st = launchState(L), t = L.txt || {}, design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, tc = turbCfgOf(L, meta, mountedOf(turb)); // v667 : configuration turbine lue dans Turbines
-  const docs = L.docs || {}, hours = L.hours || {}, team = L.team || {}, holds = L.holds || [], diffs = L.diffs || [], valid = L.valid || {}, okL = L.ok || {};
-  // v672 : suggestions pour l'équipe (noms déjà désignés sur les autres fiches de lancement de fab)
-  const teamSug = k => [...new Set(Object.values(doc.launch || {}).map(x => ((x && x.team) || {})[k]).filter(has).map(v => String(v).trim()))].sort((a, b) => a.localeCompare(b, "fr"));
+  const docs = L.docs || {}, hours = L.hours || {}, holds = L.holds || [], diffs = L.diffs || [], valid = L.valid || {}, okL = L.ok || {};
   const prev = prevLaunchOf(doc, rows, info.pj, r.gamme), P = prev ? prev.L : null;
   const nSerie = (rows || []).filter(x => x && String(x.gamme || "").trim() === String(r.gamme || "").trim()).sort((a, b) => String(a.arrivee || a.depart || "").localeCompare(String(b.arrivee || b.depart || ""))).findIndex(x => x.pj === info.pj) + 1;
   // ce qui change par rapport à la série : références de la gamme, machine précédente, écarts écrits à la main
@@ -88,7 +87,6 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
     { k: "avec", t: "Pièces pour démarrer", st: !ready ? "wait" : ready.pct >= READY_PCT ? "ok" : ready.pct >= 70 ? "wait" : "no", s: ready ? ready.pct + " % des lignes reçues" + (ready.waiting.length ? " · " + ready.waiting.length + " commande" + (ready.waiting.length > 1 ? "s" : "") + " attendue" + (ready.waiting.length > 1 ? "s" : "") : "") : "aucune fiche machine dans Achats / Appro" },
     { k: "avec", t: "Turbine allouée", st: allouee.length ? "ok" : "no", s: allouee.length ? allouee.map(s => s.num).join(", ") : turb ? "aucune turbine allouée · voir Turbines" : "pas de suivi dans Turbines" },
     { k: "quand", t: "Créneau atelier et banc", st: r.debutProd && r.tests ? "ok" : r.debutProd || r.tests ? "wait" : "no", s: [r.debutProd && "production " + fdd(r.debutProd), r.tests && "banc " + (r.banc ? r.banc + " " : "") + fdd(r.tests)].filter(Boolean).join(" · ") || "pas encore dans le planning" },
-    { k: "qui", t: "Équipe et ressources désignées", st: has(team.atelier) && has(team.testeur) ? "ok" : TEAM.some(([k]) => has(team[k])) || has(t.res) ? "wait" : "no", s: [TEAM.filter(([k]) => has(team[k])).map(([k, l]) => l + " " + team[k]).join(", "), has(t.res) && "ressources : " + String(t.res).slice(0, 40)].filter(Boolean).join(" · ") || "à désigner" },
     { k: "qui", t: "Exigences client connues", st: has(t.client) ? "ok" : "no", s: has(t.client) ? String(t.client).slice(0, 70) : "peinture, plaques, certification, visites…" },
     { k: "qual", t: "Points d'arrêt qualité planifiés", st: (holds.length && holds.every(h => has(h.when))) || QUALITY.every(([k]) => okL[k] === "ok") ? "ok" : holds.length || QUALITY.some(([k]) => okL[k]) ? "wait" : "no", /* v672 : contrôles qualité tous OK = vert */ s: holds.length ? holds.length + " point" + (holds.length > 1 ? "s" : "") + (holds.some(h => !has(h.when)) ? " · " + holds.filter(h => !has(h.when)).length + " à dater" : "") : "aucun point d'arrêt" },
     { k: "qual", t: "Retours des machines précédentes lus", st: L.rexOk || !REX.length ? "ok" : "wait", s: REX.length ? REX.length + " retour" + (REX.length > 1 ? "s" : "") + " sur la " + (r.gamme || "gamme") + (L.rexOk ? " · lus" : "") : "aucun retour enregistré sur la gamme" },
@@ -96,7 +94,9 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
   // v672 : une fenêtre validée met ses conditions au vert (« Pièces pour démarrer » aussi quand l'étape Appro du passeport est clôturée)
   C.forEach(c => { const v = valid[c.k] || (c.t === "Pièces pour démarrer" && closed && closed.appro); if (v && c.st !== "ok") { c.st = "ok"; c.s = (valid[c.k] ? "validé" : "Appro clôturée dans le passeport") + (v.by ? " par " + v.by : "") + " · " + c.s; } });
   const nOk = C.filter(c => c.st === "ok").length, allOk = nOk === C.length;
-  const vProps = k => ({ valid: valid[k] || null, onValid: canL ? el => { stampOn(el, "VALIDÉ"); saveL("valid." + k, { by: authorName || "", at: new Date().toISOString() }); setEd(null); notify("Validé : la rubrique passe au vert", "ok", { label: "Annuler", onClick: () => saveL("valid." + k, null) }); } : null,
+  const vProps = k => ({ valid: valid[k] || null, onValid: canL ? () => { saveL("valid." + k, { by: authorName || "", at: new Date().toISOString() }); setEd(null);
+      // v676 (« l'animation reste en fond après que le pop-up soit parti ») : le tampon se pose sur la rubrique qui passe au vert, une fois la fenêtre fermée
+      requestAnimationFrame(() => requestAnimationFrame(() => { const h = document.getElementById("lfb-" + k), b = h && h.closest("section"); if (b) { b.scrollIntoView({ block: "nearest" }); stampOn(b, "VALIDÉ"); } })); notify("Validé : la rubrique passe au vert", "ok", { label: "Annuler", onClick: () => saveL("valid." + k, null) }); } : null,
     onUnvalid: canL ? () => saveL("valid." + k, null) : null });
   const head = st.launched ? { tone: "ok", t: "Lancée le " + fd(st.at) } : allOk ? { tone: "ok", t: "Prête à lancer" } : { tone: "warn", t: "Pas encore prête" };
   const doCopy = async () => { if (!prev) return; if (!canL) { ro(); return; }
@@ -169,10 +169,8 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
         {REX.length > 0 && <button type="button" className="lfb-link" onClick={() => (canL ? saveL("rexOk", L.rexOk ? null : true) : ro())}>{L.rexOk ? "✓ Retours lus" : "Marquer les retours comme lus"}</button>}
       </Box>
 
-      <Box k="qui" v={valid.qui} title="Qui ?" q="équipe, client, logistique" onEdit={() => go("qui")}>
-        <div className="lfb-team">{[["Chef de projet", info.chef], ...TEAM.map(([k, l]) => [l, team[k]])].map(([l, v]) => <div key={l}><small>{l}</small><b>{v || "—"}</b></div>)}</div>
+      <Box k="qui" v={valid.qui} title="Pour qui ?" q="client, logistique, risques" onEdit={() => go("qui")}>
         <div className="lfb-kv"><span>Client</span><b>{[t.client, certifTxt && "certification " + certifTxt].filter(Boolean).join(" · ") || "—"}</b></div>
-        <div className="lfb-kv"><span>Ressources</span><b>{t.res || "—"}</b></div>{/* v672 */}
         <div className="lfb-kv"><span>Risques</span><b>{t.risk || "—"}</b></div>
       </Box>
     </div>
@@ -214,11 +212,7 @@ export function LaunchBoard({ vars, L, saveL, canL, ro, gk, doc, info, ready, co
       <AddLine label="Nouveau point d'arrêt (ex. test de pression avec le NOBO)" onAdd={v => list("holds", holds, a => [...a, { id: uid(), t: v, who: "", when: "" }])} disabled={!canL} />
       <h4 className="lfb-h4">Contrôles qualité de la fiche</h4>{sheet("qual")}
     </EditPop>}
-    {ed === "qui" && <EditPop vars={vars} {...vProps("qui")} title="Qui ? Équipe, client et logistique" sub="Les personnes de cette machine, les exigences du client, les risques" onClose={() => setEd(null)}>
-      <h4 className="lfb-h4">Équipe désignée</h4>
-      <div className="lfb-form lfb-form2">{TEAM.map(([k, l]) => <React.Fragment key={k}><Field label={l} value={team[k]} placeholder="Nom (choisir ou écrire)" list={"lfb-team-" + k} ro={!canL} onSave={v => saveL("team." + k, v)} />
-        <datalist id={"lfb-team-" + k}>{teamSug(k).map(n => <option key={n} value={n} />)}</datalist></React.Fragment>)}</div>
-      <div className="lfb-form"><Field label="Ressources (monteurs, électricien, sous-traitants…)" area value={t.res} ro={!canL} onSave={v => saveL("txt.res", v)} /></div>
+    {ed === "qui" && <EditPop vars={vars} {...vProps("qui")} title="Pour qui ? Client et logistique" sub="Les exigences du client, la logistique et les risques" onClose={() => setEd(null)}>
       <div className="lfb-form"><Field label="Exigences du client (peinture, plaques, langue, visites, emballage…)" area value={t.client} ro={!canL} onSave={v => saveL("txt.client", v)} /></div>
       {sheet("log")}
     </EditPop>}

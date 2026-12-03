@@ -207,7 +207,11 @@ function SavDemo({ level, sub0 }) { const [sub, setSub] = useState(sub0), [doc, 
 // pour tous les rendus suivants (le bouton « Rapport CODIR » disparaissait après le premier clic).
 function AsOwner({ children }) { setOwner(true); setSuperAdmin(true); React.useEffect(() => { setOwner(true); setSuperAdmin(true); return () => { setOwner(false); setSuperAdmin(false); }; }, []); return children; }
 // v393 : passeport machine en mémoire (standards fictifs, une machine avec écarts et réels)
-const DEMO_MACHINES = { dims: { "180LT": { L: "3,0 m", l: "2,2 m", H: "2,4 m", P: "5 600 kg" }, "20LT": { L: "1,6 m", l: "1,2 m", H: "1,8 m", P: "1 450 kg" } },
+const DEMO_MACHINES = { /* v676 : pompes cycle fictives (le vrai récapitulatif BE entre par les Réglages) */ pumpCycle: { src: "Récapitulatif pompes (exemple).xlsx", at: "2026-12-03T10:00:00Z", by: "Camille Durand", list: [
+    { size: "20", temp: "LT", pres: "BP", switch: "6 bar", point: "7 bar a - 4 m3/h", desc: "Pompe A 5-12 (exemple)", ref: "100001", qty: 1 }, { size: "20", temp: "LT", pres: "HP", switch: "6 bar", point: "13 bar a - 5 m3/h", desc: "Pompe A 5-22 (exemple)", ref: "100002", qty: 1 },
+    { size: "180", temp: "LT", pres: "BP", switch: "6 bar", point: "8 bar a - 34 m3/h", desc: "Pompe C 45-3 (exemple)", ref: "100003", qty: 1 }, { size: "180", temp: "LT", pres: "HP", switch: "6 bar", point: "13 bar a - 29 m3/h", desc: "Pompe C 45-4 (exemple)", ref: "100004", qty: 1 },
+    { size: "180", temp: "MT", pres: "BP", switch: "9 bar", point: "10 bar a - 29 m3/h", desc: "Pompe B 20-6 (exemple)", ref: "", qty: 2 }] },
+  dims: { "180LT": { L: "3,0 m", l: "2,2 m", H: "2,4 m", P: "5 600 kg" }, "20LT": { L: "1,6 m", l: "1,2 m", H: "1,8 m", P: "1 450 kg" } },
   launch: { PJ901: { date: "2026-11-12", elec: { neutre: "TN-S", freq: "50 Hz", tension: "415 V" }, design: { application: "Terrestre", integration: "Extérieur", pid: "PJ901-043-DC001-A" }, inj: { roue: "W0400", injecteur: "I0350", plugs: [true, false, false, false, true, false, false, false] },
     comps: { choke: "0,1 mH", capteursVib: "IFM", silent: "__nr" }, ok: { date: "ok", bom: "ok" }, txt: { bom: "Plan châssis rév. D, schéma électrique rév. M", risk: "Armoire attendue le 10/11 : câblage en fin de montage" },
     signs: { "Responsable projet": { by: "Camille Durand", at: "2026-11-10T09:00:00Z" } }, at: "2026-11-10T09:00:00Z", by: "Camille Durand" } },

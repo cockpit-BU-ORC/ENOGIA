@@ -127,7 +127,7 @@ export function launchHtml({ pj, gamme, info, L, comps, dims, ready }) {
   h += sec("Turbine") + row("Roue", inj.roue || "", "roue") + row("Injecteur", inj.injecteur || "", "injecteur") + row("Bouchages", n + " / " + ((inj.plugs || []).length || HOLES) + " · " + (((inj.plugs || []).length || HOLES) - n) + " ouvertures", "bouchages");
   h += sec("Composants installés" + (ready ? " · pièces arrivées " + ready.pct + " %" : "")) + comps.map(c => row(c.label, c.v, "c-" + c.id)).join("");
   h += sec("Qualité et contrôles") + QUALITY.map(([id, l]) => row(l, t[id] || "", id)).join("");
-  h += sec("Logistique et organisation") + row("Planning", info.planning || "") + row("Ressources", t.res || "", "res") + row("Risques identifiés et plans de mitigation", t.risk || "", "risk") + row("Autre", t.logAutre || "");
+  h += sec("Logistique et organisation") + row("Planning", info.planning || "") + row("Risques identifiés et plans de mitigation", t.risk || "", "risk") + row("Autre", t.logAutre || "");
   h += sec("Validation du lancement") + signRolesOf(L).map(r => row("Signature " + r, L.signs && L.signs[r] ? L.signs[r].by + " · " + String(L.signs[r].at).slice(0, 10) : "")).join("");
   return h + "</table></body></html>";
 }

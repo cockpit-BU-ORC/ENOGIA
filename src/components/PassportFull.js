@@ -24,6 +24,7 @@ import { dossierHtml } from "../dossierMachine";
 import { checkOn, savedAt } from "../validateFx"; // v672 : coche sur OK, champ enregistré
 import { NR, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef,
   setLaunch, signLaunch, sortOpts, launchState, piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, launchHtml } from "../launchFab";
+import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
 const fdt = iso => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " + new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
@@ -61,11 +62,15 @@ function CellEdit({ v, opts, onSave, canEdit, label, ro }) {
   </div>;
 }
 // choix à toucher (fiche de lancement de fab) : la référence de la gamme est marquée « réf. » ; « Non requis » pour un composant optionnel
-function Choice({ label, value, opts, refV, onPick, canEdit, ro, nr, other }) {
+// v676 : prop = propositions du récapitulatif BE (pompe cycle) [{ v, d }], en tête avec leur point de fonctionnement
+function Choice({ label, value, opts, refV, onPick, canEdit, ro, nr, other, prop }) {
   const [free, setFree] = useState(false), [t, setT] = useState("");
-  const list = [...new Set([...(opts || []), ...(refV ? [refV] : []), ...(has(value) && value !== NR ? [value] : [])])];
+  const P = prop || [], pv = new Set(P.map(p => p.v));
+  const list = [...new Set([...(opts || []), ...(refV ? [refV] : []), ...(has(value) && value !== NR ? [value] : [])])].filter(o => !pv.has(o));
   const go = v => { if (!canEdit) { ro(); return; } onPick(value === v ? "" : v); };
   return <div className="pp2-opts" role="group" aria-label={label}>
+    {P.map(p => <button key={"p" + p.v} type="button" className="pp2-opt" data-ref={p.v === refV ? "1" : undefined} aria-pressed={value === p.v} onClick={() => go(p.v)} title={"Récapitulatif BE : " + p.d} aria-label={p.v + " (proposée par le récapitulatif BE : " + p.d + ")"}
+      style={{ flexDirection: "column", alignItems: "flex-start", textAlign: "left", whiteSpace: "normal" }}><span>{p.v}{p.v === refV && <small>réf.</small>}</span><small style={{ marginLeft: 0 }}>{p.d}</small></button>)}
     {list.map(o => <button key={o} type="button" className="pp2-opt" data-ref={o === refV ? "1" : undefined} aria-pressed={value === o} onClick={() => go(o)} aria-label={o + (o === refV ? " (référence de la gamme)" : "")}>{o}{o === refV && <small>réf.</small>}</button>)}
     {nr && <button type="button" className="pp2-opt" data-nr="1" aria-pressed={value === NR} onClick={() => go(NR)}>Non requis</button>}
     {other !== false && (free ? <input className="pp2-in" style={{ width: 160 }} autoFocus={AF} value={t} placeholder="Autre valeur" aria-label={label + " : autre valeur"} onChange={e => setT(e.target.value)}
@@ -179,13 +184,12 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
           {okN("c-" + c.id, c.label)}</div>;
         return <div key={c.id} className="pp2-card" data-set={has(v) ? "1" : undefined} data-nr={v === NR ? "1" : undefined}>
           <div className="pp2-ch"><b>{c.label}</b><span style={{ flex: 1 }} />{offRef(v, ref) ? <span className="pp2-warn">≠ réf. {ref}</span> : has(v) ? <Pill tone={v === NR ? "neutral" : "ok"}>{v === NR ? "non requis" : "choisi"}</Pill> : <Pill tone="neutral">à choisir</Pill>}</div>
-          <Choice label={c.label} value={v} opts={c.opts} refV={ref} nr={c.kind === "option"} canEdit={canL} ro={ro} onPick={x => saveL("comps." + c.id, x)} />
+          <Choice label={c.label} value={v} opts={c.opts} refV={ref} nr={c.kind === "option"} canEdit={canL} ro={ro} onPick={x => saveL("comps." + c.id, x)} prop={PUMP_IDS.has(c.id) ? pumpProposals(doc, info.gamme || gk) : null} />
           {okN("c-" + c.id, c.label)}</div>; })}</div>
       </>}{show("qual") && <>{!only && sub("Qualité et contrôles")}
       {QUALITY.map(([id, l]) => <LRow key={id} label={l} ok={okN(id, l)}>{txt(id, l, false, "contrôle, remarque")}</LRow>)}
       </>}{show("log") && <>{!only && sub("Logistique et organisation")}
       <LRow label="Planning"><span className="pp2-v">{info.planning || "—"}</span> <Src k="plan">planning publié</Src></LRow>
-      <LRow label="Ressources" ok={okN("res", "ressources")}>{txt("res", "Ressources", false, "monteurs, électricien…")}</LRow>
       <LRow label="Risques identifiés et plans de mitigation" ok={okN("risk", "risques")}>{txt("risk", "Risques identifiés et plans de mitigation", true)}</LRow>
       <LRow label="Autre">{txt("logAutre", "Autre (logistique)", true)}</LRow>
       </>}{show("val") && <>{!only && sub("Validation du lancement")}
