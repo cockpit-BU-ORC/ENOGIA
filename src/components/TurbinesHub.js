@@ -13,6 +13,7 @@ import { usePointerDnD } from "../pointerDrag";
 import { NavIcon, PageHead, PageHeadOff, chipStyle, Segmented, tileBtn } from "./SharedUI";
 import { stageSoft } from "../theme";
 import { createPortal } from "react-dom";
+import { installedProjects } from "../turbineNeeds"; // v662
 import { monthOf, swapNeedKeys, placeNeedKey, TURB_CFGS, cfgById, machinesOf, proposeAlloc, SAV_STATUTS, needsExport, refsOf, buildNeeds, assignOps, unassignOps, installOps, allocOps, unallocOps, stockTiles, injInfo, maxBouches, autoFill, roueConflict, prodState, workDate, pjOfAffaire, closedNeeds } from "../turbineNeeds";
 import { getPjMeta, CountryFlag } from "../pjMeta";
 import { crSnapshot, crHtml, crWeekKey, CR_KEEP } from "../turbineCr";
@@ -118,6 +119,35 @@ function ChoicePop({ anchor, title, options, value, onPick, onClose, extra }) {
 // une affectation du stock (annulable). Anneau d'avancement par PJ, barre « % des pièces attribuées ». × = retour au stock.
 const SOON_D = 30; // v533 : un besoin à 30 jours ou moins, pas encore prêt = « bientôt » (orange)
 const fdS = s => (s ? String(s).slice(8, 10) + "/" + String(s).slice(5, 7) : "—");
+// v662 (« un bouton pour voir les projets installés ; communication entre fiche projet et besoin turbine sur la configuration ») :
+// PJ expédiés, clos ou dont les turbines sont posées — configuration prévue (fiche projet) et pièces montées, cherchable
+const INST_ST = { shipped: "expédié", clos: "besoin clos", installe: "turbines posées" };
+function InstalledDlg({ list, onClose }) {
+  const [q, setQ] = useState(""), Q = q.trim().toLowerCase();
+  const L = Q ? list.filter(x => [x.pj, x.nom, x.gamme, x.roue, x.inj, ...x.mounted].join(" ").toLowerCase().includes(Q)) : list;
+  const fdY = d => (d ? String(d).slice(8, 10) + "/" + String(d).slice(5, 7) + "/" + String(d).slice(2, 4) : "");
+  return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+    <div role="dialog" aria-modal="true" aria-label="Projets installés" className="enogia-modal-pop" onKeyDown={e => { if (e.key === "Escape") onClose(); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(860px,100%)", maxHeight: "86dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px 10px", flexWrap: "wrap" }}>
+        <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Projets installés <span style={{ fontWeight: 500, color: T.ink500, fontSize: FZ.sm }}>· {list.length}</span></div>
+        <span style={{ flex: 1 }} />
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} autoFocus={AF} placeholder="PJ, projet, roue, injecteur" aria-label="Chercher un projet installé" style={{ minHeight: 34, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontSize: 13, fontFamily: T.font, padding: "0 10px", width: 220 }} />
+        <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...themeBtn("ghost", "sm"), minWidth: 32 }}><NavIcon name="close" size={16} /></button>
+      </div>
+      <div style={{ fontSize: 12, color: T.ink500, padding: "0 18px 8px" }}>Configuration prévue = fiche projet (la même que dans les Besoins et la fiche de lancement de fab) ; monté = turbines et pièces sorties pour ce PJ.</div>
+      <div style={{ overflowY: "auto", minHeight: 0, padding: "0 18px 14px" }}>
+        {L.length === 0 ? <div style={{ padding: 24, textAlign: "center", fontSize: FZ.sm, color: T.ink500 }}>{list.length ? "Aucun projet installé ne correspond" : "Aucun projet installé pour l'instant"}</div>
+          : <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["PJ", "Projet", "Prévu (fiche projet)", "Monté", "Statut"].map(h => <th key={h} scope="col" style={{ position: "sticky", top: 0, background: T.card, textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>
+            <tbody>{L.map(x => <tr key={x.pj} style={{ borderBottom: "1px solid " + T.line }}>
+              <td style={{ padding: "6px 8px", whiteSpace: "nowrap" }}><b style={{ fontFamily: T.fontMono, fontWeight: 600 }}>{x.pj}</b></td>
+              <td style={{ padding: "6px 8px", color: T.ink700, maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={x.nom}>{x.nom || "—"}<div style={{ fontSize: 12, color: T.ink500 }}>{[x.gamme, x.cfg].filter(Boolean).join(" · ")}</div></td>
+              <td style={{ padding: "6px 8px", color: T.ink900 }}>{[x.roue && "roue " + x.roue, x.inj && "injecteur " + x.inj, x.inj && (x.injB ? x.injB + " bouchage" + (x.injB > 1 ? "s" : "") : "vierge")].filter(Boolean).join(" · ") || <span style={{ color: T.ink500 }}>—</span>}</td>
+              <td style={{ padding: "6px 8px", color: T.ink700 }}>{x.mounted.length ? x.mounted.join(" ; ") : <span style={{ color: T.ink500 }}>—</span>}</td>
+              <td style={{ padding: "6px 8px", whiteSpace: "nowrap", color: T.ink700 }}>{INST_ST[x.st]}<div style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{x.inst ? "posée le " + fdY(x.inst) : x.depart ? "départ " + fdY(x.depart) : ""}</div></td>
+            </tr>)}</tbody></table>}
+      </div>
+    </div></div>, document.body);
+}
 const U2 = v => String(v || "").trim().toUpperCase();
 const NEEDS_CSS = `
 .enogia-nd-glass{background:var(--nd-bg)}
@@ -251,7 +281,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
   };
   const dnd = usePointerDnD();
   const docRef = useRef(doc); docRef.current = doc;
-  const [gam, setGam] = useState("100"), [msg, setMsg] = useState(null), [sav, setSav] = useState(null), [busy, setBusy] = useState(false), [pop, setPop] = useState(null), [picked, setPicked] = useState(null), [landed, setLanded] = useState(null), [drawer, setDrawer] = useState(false), [closedDlg, setClosedDlg] = useState(false);
+  const [gam, setGam] = useState("100"), [msg, setMsg] = useState(null), [sav, setSav] = useState(null), [busy, setBusy] = useState(false), [pop, setPop] = useState(null), [picked, setPicked] = useState(null), [landed, setLanded] = useState(null), [drawer, setDrawer] = useState(false), [closedDlg, setClosedDlg] = useState(false), [instDlg, setInstDlg] = useState(false);
   // v334 (demandé : « pouvoir fermer des PJ car les turbines sont déjà installées et donc plus dans la liste ») : clore / rouvrir un besoin
   const closeNeed = async n => {
     if (!(await askConfirm({ title: "Clore le besoin " + n.label + " ?", message: "Il sort de la liste des besoins (et du remplissage automatique). Les turbines et pièces déjà attribuées ne bougent pas. On le rouvre depuis « Besoins clos ».", confirmLabel: "Clore le besoin" }))) return;
@@ -495,6 +525,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
           {canEdit && <button type="button" disabled={busy} onClick={auto} title="Propose une affectation du stock (par date de besoin, pièces prévues), annulable" style={{ ...themeBtn("sec", "sm") }}>Remplir automatiquement</button>}
           <button type="button" onClick={async () => { try { const { exportTurbineNeedsXlsx } = await import("../exportExcel"); await exportTurbineNeedsXlsx(needsExport(needs)); setMsg({ t: "Extract des besoins téléchargé (" + needs.length + " ligne" + (needs.length > 1 ? "s" : "") + ")." }); } catch (e) { setMsg({ t: "Export impossible : " + (e && e.message), bad: true }); } }} title="Type de turbine, nombre, date, SAV ou Prod ORC, roue et injecteur de chaque besoin ouvert" style={{ ...themeBtn("sec", "sm") }}>Exporter les besoins (Excel)</button>
           <button type="button" onClick={openCr} title="Compte rendu de la semaine (PDF) : changements depuis la semaine d'avant, retards, à venir, tendance" style={{ ...themeBtn("sec", "sm") }}>CR de la semaine</button>
+          <button type="button" onClick={() => setInstDlg(true)} title="PJ expédiés, clos ou dont les turbines sont posées : configuration prévue et pièces montées" style={{ ...themeBtn("sec", "sm") }}>Projets installés</button>
           {closedL.length > 0 && <button type="button" onClick={() => setClosedDlg(true)} style={{ ...themeBtn("ghost", "sm") }}>Besoins clos ({closedL.length})</button>}
           {canEdit && <button type="button" onClick={() => setSav({})} style={{ ...themeBtn("pri", "sm") }}>＋ Demande de turbines SAV</button>}
         </div>
@@ -537,6 +568,7 @@ function NeedsView({ doc, api, rows, canEdit, savePjMeta, authorName, savDoc }) 
             <b style={{ minWidth: 28, textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{n.injB || 0}</b>
             <button type="button" aria-label="Un bouchage de plus" disabled={(n.injB || 0) >= mx} onClick={() => setNeed(n, { turbInjB: Math.min(mx, (n.injB || 0) + 1) })} style={{ ...themeBtn("sec", "sm"), width: 32, minHeight: 32, padding: 0 }}>+</button>
           </div></div>} />; })()}
+    {instDlg && <InstalledDlg list={installedProjects(doc, rows, r => getPjMeta(r.pj, r))} onClose={() => setInstDlg(false)} />}
     {sav && <SavDialog doc={doc} rows={rows} sav={savDoc} init={sav.id ? sav : null} onSave={saveSav} onDelete={sav.id ? delSav : null} onClose={() => setSav(null)} />}
     {closedDlg && <div onMouseDown={e => { if (e.target === e.currentTarget) setClosedDlg(false); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div role="dialog" aria-modal="true" aria-label="Besoins clos" onKeyDown={e => { if (e.key === "Escape") setClosedDlg(false); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(520px,100%)", maxHeight: "80dvh", overflowY: "auto", padding: "16px 18px", fontFamily: T.font, display: "flex", flexDirection: "column", gap: 10 }}>

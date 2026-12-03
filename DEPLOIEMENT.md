@@ -5915,3 +5915,15 @@ Demandé : « Je ne vois que les ORC sur 2026 et je n'arrive pas à défiler ver
 - **Gantt** (`GanttOps.js`) : « Tout replier / Tout déplier » ; la ligne d'un PJ (58 px) porte sa barre de synthèse et, dessous, le nom de chaque tâche en italique (si la place le permet).
 - Pas de nouvelle clé `localStorage`.
 - Fichiers : src/prodOps.js, src/dragPan.js (nouveau), src/components/CalendarMachines.js, src/components/GanttOps.js.
+
+## V662 — Configuration turbine partagée, projets installés, moins de défilements
+
+Demandé : « PASSPORT : quand je clique sur les bouchages ça m'ouvre la fiche de lancement. Mais toutes les informations des turbines sont dans la page Turbines et/ou dans les fiches projets (tout doit discuter). Warning sur l'ouverture des pop-up au-dessus de pop-up » ; « GLOBAL : supprimer au max les défilements inutiles comme sur la page Configuration parc machines » ; « Pour les besoins turbines, j'ai besoin d'avoir un bouton pour voir les projets installés et il doit bien y avoir une communication entre fiche projet et besoin turbine sur la configuration de la turbine (roues, injecteur et bouchages) ».
+
+- **Configuration turbine commune** (`src/turbCfg.js`, nouveau) : `turbCfgOf(L, meta, monté)` lit roue, injecteur et bouchages dans la fiche de lancement de fab (`launch[PJ].inj`), sinon dans la fiche projet (`turbRoue`, `turbInj`, `turbInjB`, les mêmes champs que les Besoins turbines), sinon dans ce que Turbines a monté. `syncTurbFromLaunch(pj, avant, après)` recopie dans la fiche projet ce qui change dans la fiche de lancement de fab (passeport et fiche de lancement), par `setTurbMetaSaver(savePjMetaOverride)` posé dans App.js. Fiche projet et Besoins turbines écrivaient déjà les mêmes champs.
+- **Passeport › Fabrication et turbine** (`PassportBook.js`) : bouchages en − / + sur place (`StepRow`, `plugsFor`), plus d'ouverture de la fiche de lancement de fab par-dessus le passeport ; roue, injecteur et bouchages affichent leur source (Fab, Fiche projet, Turbines).
+- **Fiche de lancement de fab** (`PassportFull.js`, `LaunchSheet`) : « prévu (fiche projet) : … » sous Roue, Injecteur et Bouchages tant qu'ils sont vides ; « Reprendre N de la fiche projet » pour les bouchages.
+- **Besoins turbines** (`TurbinesHub.js`) : bouton « Projets installés » → fenêtre cherchable (PJ, projet, configuration prévue, pièces montées, statut : expédié, besoin clos, turbines posées) ; calcul `installedProjects` (turbineNeeds.js, testé).
+- **Défilements** (`src/fitHeight.js`) : `spaceBelow` compte l'écart (`gap`) des conteneurs flex / grille ; le minimum d'une zone qui défile ne dépasse pas 40 % de la fenêtre ; recalcul quand un parent proche change de taille et une fois les polices chargées. Configurations du Parc Machines, Calendrier et Gantt n'ont plus de barre de page en plus de la leur (vérifié en 1280 × 620).
+- Pas de nouvelle clé `localStorage`, pas de nouveau document Firestore.
+- Fichiers : src/turbCfg.js (nouveau), src/App.js, src/components/PassportBook.js, src/components/PassportFull.js, src/components/TurbinesHub.js, src/turbineNeeds.js, src/turbineNeeds.test.js, src/fitHeight.js.

@@ -2039,4 +2039,9 @@ export const RELEASE_CATALOG = [
     ["Calendrier", "Défilement libre (30 semaines, 66 semaines, 22 mois), glisser à la souris, « Production » au lieu de montage méca / élec."],
     ["Gantt", "Glisser à la souris, « Tout replier / Tout déplier », noms des tâches en italique sous la barre de chaque PJ."],
   ] },
+  { v: "662", t: "Configuration turbine partagée (passeport, fiche projet, Besoins turbines), projets installés, moins de défilements", items: [
+    ["Passeport ORC", "Bouchages en − / + sur place ; configuration turbine commune avec la fiche projet et les Besoins turbines."],
+    ["Turbines", "« Projets installés » dans Besoins turbines."],
+    ["Configurations du Parc Machines", "Moins de défilements inutiles (hauteur des zones qui défilent)."],
+  ] },
 ];

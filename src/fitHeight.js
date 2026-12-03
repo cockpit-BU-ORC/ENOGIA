@@ -12,12 +12,12 @@ export function spaceBelow(el, stop) {
   for (let n = el; n && n !== document.body; n = n.parentElement) {
     const p = n.parentElement;
     if (!p) break;
-    const nb = n.getBoundingClientRect().bottom;
+    const nb = n.getBoundingClientRect().bottom, cs = getComputedStyle(p);
+    const gap = /flex|grid/.test(cs.display) ? num(cs.rowGap) : 0; // v662 : l’écart (gap) d’un conteneur flex / grille compte aussi
     for (let s = n.nextElementSibling; s; s = s.nextElementSibling) {
       const r = s.getBoundingClientRect();
-      if (r.height > 0 && r.top >= nb - 1) b += r.height + num(getComputedStyle(s).marginTop);
+      if (r.height > 0 && r.top >= nb - 1) b += r.height + num(getComputedStyle(s).marginTop) + gap;
     }
-    const cs = getComputedStyle(p);
     b += num(cs.paddingBottom) + num(cs.borderBottomWidth);
     if (p === stop) break;
   }
@@ -37,15 +37,22 @@ export function useFitHeight({ min = 240, slack = 4 } = {}) {
         if (!el.isConnected) return;
         const main = el.closest("main") || document.body;
         const top = el.getBoundingClientRect().top + window.scrollY;
-        const v = Math.max(min, Math.floor(window.innerHeight - top - spaceBelow(el, main) - slack));
+        // v662 (« supprimer au max les défilements inutiles, comme sur Configurations du parc machines ») : sur une fenêtre basse, le minimum
+        // ne dépasse pas 40 % de la hauteur, sinon la page défile en plus de la zone (deux barres)
+        const lo = Math.min(min, Math.round(window.innerHeight * 0.4));
+        const v = Math.max(lo, Math.floor(window.innerHeight - top - spaceBelow(el, main) - slack));
         setH(o => (o === v ? o : v));
       });
     };
     calc();
     window.addEventListener("resize", calc);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(calc) : null;
-    if (ro) { ro.observe(el.closest("main") || document.body); if (el.parentElement) ro.observe(el.parentElement); }
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", calc); if (ro) ro.disconnect(); };
+    // v662 : l’en-tête au-dessus prend sa hauteur après coup (polices, barre d’outils qui passe à la ligne) : on observe aussi les
+    // parents proches et on recalcule une fois les polices chargées, sinon la page garde quelques pixels à défiler
+    if (ro) { ro.observe(el.closest("main") || document.body); for (let p = el.parentElement, k = 0; p && k < 4 && p !== document.body; p = p.parentElement, k++) ro.observe(p); }
+    let alive = true; if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (alive) calc(); });
+    const t = setTimeout(calc, 400);
+    return () => { alive = false; clearTimeout(t); cancelAnimationFrame(raf); window.removeEventListener("resize", calc); if (ro) ro.disconnect(); };
   }, [el, min, slack]);
   return [setEl, h];
 }

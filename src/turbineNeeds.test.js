@@ -177,3 +177,14 @@ test("v384 : extract des besoins (type, nombre, date, origine, roue, injecteur)"
     { type: "100 kW", nombre: 5, date: "2026-12-10", origine: "SAV (hypothétique)", roue: "R12", injecteur: "MT11 · 3 bouchages" },
   ]);
 });
+
+test("projets installés : PJ expédiés avec la configuration prévue de la fiche projet (v662)", () => {
+  const { installedProjects } = require("./turbineNeeds");
+  const m = { ...meta, PJ3: { turbRoue: "R1", turbInj: "MT11", turbInjB: 2 } };
+  const L = installedProjects(doc, rows, r => m[r.pj] || {}, today);
+  const p3 = L.find(x => x.pj === "PJ3");
+  expect(p3).toBeTruthy();
+  expect(p3.st).toBe("shipped");
+  expect([p3.roue, p3.inj, p3.injB]).toEqual(["R1", "MT11", 2]);
+  expect(L.some(x => x.pj === "PJ2")).toBe(false); // en cours, rien de posé
+});

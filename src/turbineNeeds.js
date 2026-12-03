@@ -332,3 +332,18 @@ export function needsExport(needs) {
     injecteur: (n.inj || "") + (n.inj && n.injB != null ? " · " + n.injB + " bouchage" + (n.injB > 1 ? "s" : "") : ""),
   })).sort((a, b) => String(a.date || "9").localeCompare(String(b.date || "9")));
 }
+
+// v662 (demandé : « pour les besoins turbines, j'ai besoin d'un bouton pour voir les projets installés ») : PJ expédiés, PJ clos et PJ dont
+// toutes les turbines sont posées, avec la configuration prévue (fiche projet : roue, injecteur, bouchages) et les pièces réellement montées.
+export function installedProjects(doc, rows, metaOf, today = new Date()) {
+  const R = (rows || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE"), clos = (doc && doc.clos) || {}, by = new Map(R.map(r => [r.pj, r]));
+  const { needs } = buildNeeds({ ...(doc || {}), clos: {} }, R.map(r => (r.etat === "SHIPPED" ? { ...r, etat: "_SHIPPED" } : r)), metaOf, today);
+  return needs.filter(n => n.kind === "pj").map(n => {
+    const r = by.get(n.pj) || n.r || {}, slots = n.slots.filter(s => !s.extra);
+    const inst = slots.map(s => String(s.installee || "")).filter(Boolean).sort().pop() || "";
+    const st = r.etat === "SHIPPED" ? "shipped" : clos[n.pj] ? "clos" : slots.length && slots.every(s => s.installee) ? "installe" : "";
+    if (!st) return null;
+    const mounted = slots.map(s => [s.t && (s.t.num || "turbine"), s.roue ? s.roue.ref : s.roueMontee, s.inj && s.inj.ref + (s.inj.bouches != null ? " · " + s.inj.bouches + " bouchage" + (s.inj.bouches > 1 ? "s" : "") : "")].filter(Boolean).join(" · ")).filter(Boolean);
+    return { pj: n.pj, nom: n.sub || "", gamme: r.gamme || "", st, depart: isoOf(r.depart) || "", inst, cfg: n.cfg ? n.cfg.l || n.cfg.id : "", roue: n.roue, inj: n.inj, injB: n.injB, mounted };
+  }).filter(Boolean).sort((a, b) => String(b.inst || b.depart).localeCompare(String(a.inst || a.depart)) || a.pj.localeCompare(b.pj));
+}

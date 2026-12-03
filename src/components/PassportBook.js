@@ -28,6 +28,7 @@ import { RaiView } from "./RaiView";
 import { dossierHtml } from "../dossierMachine";
 import { Src, History } from "./PassportFull";
 import { useTurbRefs } from "../turbRefs";
+import { turbCfgOf, plugsFor, syncTurbFromLaunch, TURB_SRC_LABEL } from "../turbCfg"; // v662
 import { LaunchBoard } from "./LaunchBoard";
 import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
 import { NR, HOLES, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, plugCount, refOf, offRef, setLaunch, launchState,
@@ -42,6 +43,22 @@ const ACH_LABEL = Object.fromEntries(ACHAT_ST);
 const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
 // une ligne de liste groupée : valeur à droite, chevron si modifiable ; l'appui réagit tout de suite
+// v662 (« quand je clique sur les bouchages ça m'ouvre la fiche de lancement… warning sur les pop-up au-dessus de pop-up ») :
+// les bouchages se règlent sur place, en − / +, sans ouvrir la fiche de lancement de fab
+function StepRow({ k, n, max, src, srcK, onSet }) {
+  return <div className="pb-row" data-ro="1" role="group" aria-label={k + " : " + n + " sur " + max}>
+    <span className="pb-k">{k}{src && <small className="pb-src" title={"Source : " + src}><i aria-hidden="true" style={{ background: srcDot(srcK) }} />{SRC_SHORT[srcK] || src}</small>}</span>
+    <span className="pb-v" style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
+      <button type="button" className="pb-chip" aria-label="Un bouchage de moins" title={n <= 0 ? "Aucun bouchage" : "Un bouchage de moins"} disabled={n <= 0} onClick={() => onSet(n - 1)} style={{ minWidth: 32, justifyContent: "center" }}>−</button>
+      <b style={{ fontVariantNumeric: "tabular-nums" }}>{n} / {max}</b>
+      <button type="button" className="pb-chip" aria-label="Un bouchage de plus" title={n >= max ? max + " trous au plus" : "Un bouchage de plus"} disabled={n >= max} onClick={() => onSet(n + 1)} style={{ minWidth: 32, justifyContent: "center" }}>+</button>
+      </span>
+      <small className="pp2-sub">{max - n} ouverture{max - n > 1 ? "s" : ""}</small>
+    </span>
+    <span className="pb-chev" aria-hidden="true" />
+  </div>;
+}
 function Row({ k, v, src, srcK, bad, warn, onEdit, onGo }) {
   const act = onEdit || onGo;
   return <button type="button" className="pb-row" data-ro={act ? undefined : "1"} onClick={act || undefined} tabIndex={act ? 0 : -1}
@@ -107,6 +124,7 @@ function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, on
 // v545 (« limiter les noms des labels pour savoir d'où vient l'info ; quand c'est trop gros on a l'impression que l'info est manquante ») :
 // la source = un point de couleur et un mot (Fiche projet, Planning…) en petit gris ; le détail reste en infobulle
 const SRC_SHORT = { fp: "Fiche projet", plan: "Planning", tur: "Turbines", ach: "Achats", fl: "Fab", cdp: "CdP", ts: "Tests", sav: "SAV" };
+const TSRC = { fab: "fl", fp: "fp", tur: "tur" }; // v662
 const srcDot = k => ({ fp: T.amber500, fl: T.emerald600, ach: T.info600, tur: T.violet600, ts: T.info500, sav: T.ink500, cdp: T.ink500, plan: T.ink300 })[k] || T.ink300;
 // v545 (« les pages paraissent vides ; une image pour faire le lien, ex. tension : un éclair — pas un truc enfantin ») : pictogramme au trait
 // selon le champ, dans la fenêtre de saisie et en tête des pages
@@ -192,8 +210,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const L = launchOf(doc, pj), Lr = useRef(L); useEffect(() => { Lr.current = L; }, [L]);
   const saveL = async (path, v, whole, anyone) => {
     if (!canL && !anyone) { ro(); return; }
-    const next = whole ? whole(Lr.current) : setLaunch(Lr.current, path, v, authorName); Lr.current = next;
-    const ok = await api.saveLaunch(pj, next); if (ok === false) notify("La modification n'a pas été enregistrée", "error");
+    const prev = Lr.current, next = whole ? whole(prev) : setLaunch(prev, path, v, authorName); Lr.current = next;
+    const ok = await api.saveLaunch(pj, next); if (ok === false) { notify("La modification n'a pas été enregistrée", "error"); return; }
+    syncTurbFromLaunch(pj, prev, next); // v662 : roue, injecteur, bouchages → fiche projet (Besoins turbines)
   };
   const prodM = useProdModel(!!prodDoc);
   const safe = (fn, d, what) => { try { return fn() || d; } catch (e) { console.warn("Passeport : " + what + " ignoré(s)", e); return d; } };
@@ -224,6 +243,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const info = { pj, gamme: r.gamme, chef: chefs.join(", "), sn, certif: certifTxt,
     delais: [r.arrivee && "arrivée " + fd(r.arrivee), r.tests && "tests " + fd(r.tests), r.depart && "départ " + fd(r.depart)].filter(Boolean).join(" · "),
     planning: [r.arrivee && "arrivée " + fd(r.arrivee), r.debutProd && "production " + fd(r.debutProd), r.tests && "tests " + fd(r.tests) + (r.testsFin ? " → " + fd(r.testsFin) : ""), r.depart && "départ " + fd(r.depart)].filter(Boolean).join(" · ") };
+  const tslot = k => (turb && turb.slots.map(s => s[k]).filter(Boolean)[0]) || "";
+  const tcfg = turbCfgOf(L, legacy ? {} : meta, { roue: tslot("roue"), inj: tslot("inj") }); // v662 : fiche de lancement de fab › fiche projet › Turbines
   const curPh = phaseOfEtat(r.etat), curPhI = PASS_PHASES.findIndex(p => p[0] === curPh);
   const [sheet, setSheet] = useState(null), [ins, setIns] = useState(null), setFabTab = () => {}; // v520 : la fiche de lancement de fab est une page (LaunchBoard), plus des onglets
   const edit = (title, path, opts, extra) => () => { if (!canL) { ro(); return; } const val = path.split(".").reduce((o, k) => (o || {})[k], L); setSheet({ title, sub: (extra && extra.sub) || FAB, value: val || "", opts, refV: extra && extra.refV, nr: extra && extra.nr, free: extra && extra.free, onPick: v => saveL(path, v) }); };
@@ -286,9 +307,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <h4 className="pb-h4">Turbine</h4>
       <Group>
         <Row k="Turbine" v={turb && turb.slots.some(s => s.allouee) ? turb.slots.filter(s => s.allouee).map(s => s.num).join(", ") : ""} src={turb ? "Turbines · " + turb.slots.filter(s => s.allouee).length + " / " + turb.slots.length + " attribuée(s)" : "Turbines"} srcK="tur" />
-        <Row k="Roue" v={inj.roue || (turb && turb.slots.map(s => s.roue).filter(Boolean)[0]) || ""} src={inj.roue ? FAB : "Turbines"} srcK={inj.roue ? "fl" : "tur"} warn={offRef(inj.roue, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} onEdit={edit("Roue", "inj.roue", tr ? tr.roue : (elementsOf(doc).find(e => e.id === "roue") || {}).opts, { refV: std.roue, free: !tr })} />
-        <Row k="Injecteur" v={inj.injecteur || (turb && turb.slots.map(s => s.inj).filter(Boolean)[0]) || ""} src={inj.injecteur ? FAB : "Turbines"} srcK={inj.injecteur ? "fl" : "tur"} warn={offRef(inj.injecteur, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} onEdit={edit("Injecteur", "inj.injecteur", tr ? tr.injecteur : (elementsOf(doc).find(e => e.id === "injecteur") || {}).opts, { refV: std.injecteur, free: !tr })} />
-        <Row k="Bouchages" v={plugCount(L) + " / " + HOLES + " · " + (HOLES - plugCount(L)) + " ouvertures"} src={FAB + " · Turbine"} srcK="fl" onGo={() => { setFabTab("tur"); setIns("launch"); }} />
+        <Row k="Roue" v={tcfg.roue.v} src={TURB_SRC_LABEL[tcfg.roue.src] || "Turbines"} srcK={TSRC[tcfg.roue.src] || "tur"} warn={offRef(inj.roue, std.roue) ? "≠ référence " + gk + " : " + std.roue : ""} onEdit={edit("Roue", "inj.roue", tr ? tr.roue : (elementsOf(doc).find(e => e.id === "roue") || {}).opts, { refV: std.roue, free: !tr })} />
+        <Row k="Injecteur" v={tcfg.injecteur.v} src={TURB_SRC_LABEL[tcfg.injecteur.src] || "Turbines"} srcK={TSRC[tcfg.injecteur.src] || "tur"} warn={offRef(inj.injecteur, std.injecteur) ? "≠ référence " + gk + " : " + std.injecteur : ""} onEdit={edit("Injecteur", "inj.injecteur", tr ? tr.injecteur : (elementsOf(doc).find(e => e.id === "injecteur") || {}).opts, { refV: std.injecteur, free: !tr })} />
+        <StepRow k="Bouchages" n={tcfg.bouchages.v} max={HOLES} src={TURB_SRC_LABEL[tcfg.bouchages.src] || FAB} srcK={TSRC[tcfg.bouchages.src] || "fl"} onSet={k => saveL("inj.plugs", plugsFor(Lr.current, k))} />
         <Row k="Turbine installée" v={turb && turb.slots.some(s => s.installee) ? turb.slots.filter(s => s.installee).map(s => fd(s.installee)).join(", ") : ""} src="Turbines" srcK="tur" /></Group>
       <h4 className="pb-h4">Composants installés</h4>
       <Group>{comps.map(c => { if (c.kind === "achat") { const a = achatOfComp(c, scopes); return <Row key={c.id} k={c.label} v={a && !a.none ? a.pos.join(", ") || a.st : ""} bad={a && a.bad} src={"Achats" + (a && !a.none ? " · " + a.st : "")} srcK="ach" />; }

@@ -18,6 +18,7 @@ import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, PHASE_LABEL, passpo
 import { raiVerdict } from "../rai";
 import { RaiView } from "./RaiView";
 import { useTurbRefs } from "../turbRefs";
+import { syncTurbFromLaunch, plugsFor } from "../turbCfg"; // v662
 import { PhotosView } from "./PhotosView";
 import { dossierHtml } from "../dossierMachine";
 import { NR, HOLES, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, plugsOf, plugCount, refOf, offRef,
@@ -113,6 +114,7 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
   const lists = elecListsOf(doc), dims = dimsOf(doc, gk), std = stdOf(doc, info.gamme), els = Object.fromEntries(elementsOf(doc).map(e => [e.id, e]));
   const t = L.txt || {}, ok = L.ok || {}, design = L.design || {}, elec = L.elec || {}, inj = L.inj || {}, cv = L.comps || {}, plugs = plugsOf(L), n = plugCount(L);
   // v619 : roues et injecteurs = stock de Production turbines (gamme du PJ) ; liste du Passeport seulement sans ce document
+  const fp = getPjMeta(info.pj) || {}; // v662 : configuration turbine prévue dans la fiche projet (Besoins turbines)
   const tr = useTurbRefs(info.pj, info.gamme, inj), roueOpts = tr ? tr.roue : (els.roue || {}).opts, injOpts = tr ? tr.injecteur : (els.injecteur || {}).opts;
   const okN = (id, lab) => <OkNok v={ok[id]} label={lab} canEdit={canL} ro={ro} onSet={x => saveL("ok." + id, x)} />;
   const txt = (id, lab, area, ph) => <TextField label={lab} value={t[id]} area={area} placeholder={ph} canEdit={canL} ro={ro} onSave={v => saveL("txt." + id, v)} />;
@@ -155,13 +157,14 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <LRow label="Délais de fabrication"><span className="pp2-v">{info.delais || "—"}</span> <Src k="plan">planning</Src></LRow>
       <LRow label="Fichiers à imprimer" ok={okN("print", "fichiers à imprimer")}>{txt("print", "Fichiers à imprimer", true, "sizer, checklist de montage…")}</LRow>
       </>}{show("tur") && <>{!only && sub("Turbine")}
-      <LRow label="Roue" sub={std.roue ? "référence " + gk + " : " + std.roue : ""} ok={okN("roue", "roue")}><Choice label="Roue" value={inj.roue} opts={roueOpts} refV={std.roue} canEdit={canL} ro={ro} other={!tr} onPick={v => saveL("inj.roue", v)} />{tr && !roueOpts.length && <span className="pp2-warn">Aucune roue de cette gamme dans le stock de Production turbines</span>}{offRef(inj.roue, std.roue) && <span className="pp2-warn">≠ référence {gk} : {std.roue}</span>}</LRow>
-      <LRow label="Injecteur" sub={std.injecteur ? "référence " + gk + " : " + std.injecteur : ""} ok={okN("injecteur", "injecteur")}><Choice label="Injecteur" value={inj.injecteur} opts={injOpts} refV={std.injecteur} canEdit={canL} ro={ro} other={!tr} onPick={v => saveL("inj.injecteur", v)} />{tr && !injOpts.length && <span className="pp2-warn">Aucun injecteur de cette gamme dans le stock de Production turbines</span>}{offRef(inj.injecteur, std.injecteur) && <span className="pp2-warn">≠ référence {gk} : {std.injecteur}</span>}</LRow>
-      <LRow label="Bouchages de l'injecteur" sub="touchez un trou pour le boucher" ok={okN("bouchages", "bouchages")}>
+      <LRow label="Roue" sub={[std.roue && "référence " + gk + " : " + std.roue, !inj.roue && fp.turbRoue && "prévue (fiche projet) : " + fp.turbRoue].filter(Boolean).join(" · ")} ok={okN("roue", "roue")}><Choice label="Roue" value={inj.roue} opts={roueOpts} refV={std.roue} canEdit={canL} ro={ro} other={!tr} onPick={v => saveL("inj.roue", v)} />{tr && !roueOpts.length && <span className="pp2-warn">Aucune roue de cette gamme dans le stock de Production turbines</span>}{offRef(inj.roue, std.roue) && <span className="pp2-warn">≠ référence {gk} : {std.roue}</span>}</LRow>
+      <LRow label="Injecteur" sub={[std.injecteur && "référence " + gk + " : " + std.injecteur, !inj.injecteur && fp.turbInj && "prévu (fiche projet) : " + fp.turbInj].filter(Boolean).join(" · ")} ok={okN("injecteur", "injecteur")}><Choice label="Injecteur" value={inj.injecteur} opts={injOpts} refV={std.injecteur} canEdit={canL} ro={ro} other={!tr} onPick={v => saveL("inj.injecteur", v)} />{tr && !injOpts.length && <span className="pp2-warn">Aucun injecteur de cette gamme dans le stock de Production turbines</span>}{offRef(inj.injecteur, std.injecteur) && <span className="pp2-warn">≠ référence {gk} : {std.injecteur}</span>}</LRow>
+      <LRow label="Bouchages de l'injecteur" sub={"touchez un trou pour le boucher" + (!n && fp.turbInjB ? " · prévu (fiche projet) : " + fp.turbInjB : "")} ok={okN("bouchages", "bouchages")}>
         <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
           <Ring plugs={plugs} canEdit={canL} ro={ro} onToggle={i => saveL("inj.plugs", plugs.map((p, j) => (j === i ? !p : p)))} />
           <div className="pp2-dims" style={{ flex: 1, minWidth: 200 }}><div><span className="pp2-k">Bouchages</span><b>{n} / {HOLES}</b>{has(std.bouchages) && String(std.bouchages) !== String(n) ? <span className="pp2-warn">≠ référence {gk} : {std.bouchages}</span> : null}</div>
             <div><span className="pp2-k">Ouvertures</span><b>{HOLES - n}</b><span className="pp2-sub">calculé</span></div></div>
+          {!n && fp.turbInjB > 0 && canL && <button type="button" style={btn("sec", "sm")} onClick={() => saveL("inj.plugs", plugsFor(L, fp.turbInjB))}>Reprendre {fp.turbInjB} de la fiche projet</button>}
         </div></LRow>
       </>}{show("comp") && <>{!only && sub("Composants installés")}
       <div className="pp2-cards">{comps.map(c => { const a = c.kind === "achat" ? achatOfComp(c, scopes) : null, v = cv[c.id], ref = refOf(c, gk);
@@ -216,8 +219,9 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
   // une écriture à la fois sur la dernière version connue (deux clics rapides ne s'écrasent pas)
   const saveL = async (path, v, whole, anyone) => {
     if (!canL && !anyone) { ro(); return; }
-    const next = whole ? whole(Lr.current) : setLaunch(Lr.current, path, v, authorName); Lr.current = next;
-    const ok = await api.saveLaunch(pj, next); if (ok === false) notify("La modification n'a pas été enregistrée", "error");
+    const prev = Lr.current, next = whole ? whole(prev) : setLaunch(prev, path, v, authorName); Lr.current = next;
+    const ok = await api.saveLaunch(pj, next); if (ok === false) { notify("La modification n'a pas été enregistrée", "error"); return; }
+    syncTurbFromLaunch(pj, prev, next); // v662 : roue, injecteur, bouchages → fiche projet (Besoins turbines)
   };
   const prodM = useProdModel(!!prodDoc);
   const safe = (fn, d, what) => { try { return fn() || d; } catch (e) { console.warn("Passeport : " + what + " ignoré(s)", e); return d; } };

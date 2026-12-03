@@ -1,0 +1,47 @@
+// v662 (demandé : « toutes les informations des turbines sont dans la page Turbines et/ou dans les fiches projets, tout doit discuter » ;
+// « il doit bien y avoir une communication entre fiche projet et besoin turbine sur la configuration de la turbine (roues, injecteur et bouchages) »).
+// Une seule configuration turbine par PJ, lue partout de la même façon :
+//   1. la fiche de lancement de fab (L.inj : roue, injecteur, plugs) fait foi dès qu'elle est remplie (V643) ;
+//   2. sinon ce qui est prévu dans la fiche projet = Besoins turbines (meta.turbRoue / turbInj / turbInjB, même champ des deux côtés) ;
+//   3. sinon ce que la page Turbines a monté.
+// Tout choix fait dans la fiche de lancement de fab (ou le passeport) est recopié dans la fiche projet : les Besoins turbines le voient.
+// Petit module sans dépendance lourde (lu par useAppData / App via setTurbMetaSaver).
+import { getPjMeta } from "./pjMeta";
+
+export const TURB_HOLES = 8; // trous de l'injecteur (= HOLES de launchFab.js)
+const plugsArr = L => (L && L.inj && Array.isArray(L.inj.plugs) ? L.inj.plugs : null);
+export const plugN = L => { const p = plugsArr(L); return p ? p.filter(Boolean).length : null; };
+// motif de trous pour un nombre de bouchages : garde les trous déjà bouchés, ajoute / retire par la fin
+export function plugsFor(L, n) {
+  const p = Array.from({ length: TURB_HOLES }, (_, i) => !!(plugsArr(L) || [])[i]), k = Math.max(0, Math.min(TURB_HOLES, Math.round(+n || 0)));
+  let c = p.filter(Boolean).length;
+  for (let i = TURB_HOLES - 1; i >= 0 && c > k; i--) if (p[i]) { p[i] = false; c--; }
+  for (let i = 0; i < TURB_HOLES && c < k; i++) if (!p[i]) { p[i] = true; c++; }
+  return p;
+}
+const s = v => String(v == null ? "" : v).trim();
+// roue, injecteur, bouchages d'un PJ : { v, src: "fab" | "fp" | "tur" | "" }
+export function turbCfgOf(L, meta, mounted) {
+  const inj = (L && L.inj) || {}, m = meta || {}, t = mounted || {};
+  const pick = (a, b, c) => (s(a) ? { v: s(a), src: "fab" } : s(b) ? { v: s(b), src: "fp" } : s(c) ? { v: s(c), src: "tur" } : { v: "", src: "" });
+  const n = plugN(L), nb = n != null && (n > 0 || m.turbInjB == null) ? { v: n, src: n > 0 || plugsArr(L) ? "fab" : "" } : m.turbInjB != null ? { v: +m.turbInjB, src: "fp" } : t.bouches != null ? { v: +t.bouches, src: "tur" } : { v: 0, src: "" };
+  return { roue: pick(inj.roue, m.turbRoue, t.roue), injecteur: pick(inj.injecteur, m.turbInj, t.inj), bouchages: nb };
+}
+// ce qu'un changement de la fiche de lancement de fab doit recopier dans la fiche projet (seulement ce qui a changé)
+export function turbPatchFromLaunch(prev, next, meta) {
+  const a = (prev && prev.inj) || {}, b = (next && next.inj) || {}, m = meta || {}, out = {};
+  if (s(b.roue) !== s(a.roue) && s(b.roue) && s(b.roue) !== s(m.turbRoue)) out.turbRoue = s(b.roue);
+  if (s(b.injecteur) !== s(a.injecteur) && s(b.injecteur) && s(b.injecteur) !== s(m.turbInj)) out.turbInj = s(b.injecteur);
+  const na = plugN(prev), nb = plugN(next);
+  if (nb != null && nb !== na) { const want = nb > 0 ? nb : null; if (want !== (m.turbInjB == null ? null : +m.turbInjB)) out.turbInjB = want; }
+  return out;
+}
+let saver = null;
+export const setTurbMetaSaver = fn => { saver = typeof fn === "function" ? fn : null; };
+export async function syncTurbFromLaunch(pj, prev, next) {
+  if (!saver || !pj) return false;
+  const p = turbPatchFromLaunch(prev, next, getPjMeta(pj));
+  if (!Object.keys(p).length) return false;
+  try { await saver(pj, p); return true; } catch (e) { console.warn("configuration turbine → fiche projet :", e && e.message); return false; }
+}
+export const TURB_SRC_LABEL = { fab: "fiche de lancement de fab", fp: "fiche projet · Besoins turbines", tur: "Turbines (monté)" };

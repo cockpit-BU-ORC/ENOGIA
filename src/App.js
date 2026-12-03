@@ -25,6 +25,7 @@ import { T, setThemeMode, setDensity, D, mixHex, FZ, R, THEMES, DEFAULT_THEME, T
 import { ThemePicker } from "./components/ThemePicker";
 import { setSuperAdmin, isSuperAdmin, setOwner, CASH_FOR_ADMINS } from "./roles";
 import { setOrdoPjs } from "./cashinLink";
+import { setTurbMetaSaver } from "./turbCfg"; // v662 : configuration turbine recopiée de la fiche de lancement de fab vers la fiche projet
 import { presenceKind, getPjMeta, chefsOf, orcChefsOf, ALL_ETATS, ETAT_META, registerCustomEtats, registerEtatEdits, setSyncedPjMeta, setPjMetaOverrides, GAMME_OVERRIDE } from "./pjMeta";
 import { HomeView } from "./components/HomeView";
 import { ProdDocCtx } from "./prodDocCtx";
@@ -95,7 +96,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-03-v661-planning-defilement-production";
+const APP_BUILD_VERSION = "2026-12-03-v662-turbine-config-partagee";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -550,6 +551,7 @@ export default function App(){
     }
   },[pjOverridesState]);
 
+  useEffect(()=>{setTurbMetaSaver(savePjMetaOverride);},[savePjMetaOverride]); // v662
   // v146.18 : plusieurs PJ en UNE écriture ({PJ:{champ:valeur}}), pour la saisie groupée (actions, mitigations, statuts)
   const savePjMetaMulti=useCallback(async patches=>{
     const entries=Object.entries(patches||{});
