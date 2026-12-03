@@ -18,3 +18,21 @@ test("v309 : achats du PJ — lignes par statut, commandes et retards", () => {
   expect(a.pos.length).toBe(2); expect(a.retards).toBe(1);
   expect(achatsOf(doc, "PJ999", "2026-11-12")).toBeNull();
 });
+
+test("v666 : turbines d'un PJ expédié, clos ou hors planning (validées depuis les mails)", () => {
+  const doc = { turbines: { a: { num: "100N9", step: "ok", besoin: "pj:PJ2", installee: "2025-04-10", source: "mail" }, b: { num: "100N8", step: "ok", besoin: "pj:PJ7" } }, roues: {}, injecteurs: {}, allocs: {}, clos: { PJ2: { at: "x" } } };
+  const rows = [{ pj: "PJ2", gamme: "180LTV3", etat: "SHIPPED", depart: "2025-04-10" }];
+  const t = turbineOf(doc, rows, "PJ2", () => ({}), buildNeeds);
+  expect(t.slots[0]).toMatchObject({ num: "100N9", installee: "2025-04-10" });
+  expect(turbineOf(doc, rows, "PJ7", () => ({}), buildNeeds).slots[0].num).toBe("100N8"); // hors planning
+});
+
+test("v666 : injecteur et bouchages relevés dans les mails", () => {
+  const doc = { turbines: { a: { num: "100N9", step: "ok", besoin: "pj:PJ7", injRef: "EDP", injB: 3 } } };
+  expect(turbineOf(doc, [], "PJ7", () => ({}), buildNeeds).slots[0]).toMatchObject({ injRef: "EDP", bouches: 3 });
+});
+
+test("v666 : turbines validées avant (injDemande seul)", () => {
+  const doc = { turbines: { a: { num: "100N9", step: "ok", besoin: "pj:PJ7", injDemande: "EDP · 3/11 bouchages" } } };
+  expect(turbineOf(doc, [], "PJ7", () => ({}), buildNeeds).slots[0]).toMatchObject({ injRef: "EDP", bouches: 3 });
+});

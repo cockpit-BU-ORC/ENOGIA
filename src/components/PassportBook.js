@@ -244,7 +244,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     delais: [r.arrivee && "arrivée " + fd(r.arrivee), r.tests && "tests " + fd(r.tests), r.depart && "départ " + fd(r.depart)].filter(Boolean).join(" · "),
     planning: [r.arrivee && "arrivée " + fd(r.arrivee), r.debutProd && "production " + fd(r.debutProd), r.tests && "tests " + fd(r.tests) + (r.testsFin ? " → " + fd(r.testsFin) : ""), r.depart && "départ " + fd(r.depart)].filter(Boolean).join(" · ") };
   const tslot = k => (turb && turb.slots.map(s => s[k]).filter(Boolean)[0]) || "";
-  const tcfg = turbCfgOf(L, legacy ? {} : meta, { roue: tslot("roue"), inj: tslot("inj") }); // v662 : fiche de lancement de fab › fiche projet › Turbines
+  const tcfg = turbCfgOf(L, legacy ? {} : meta, { roue: tslot("roue"), inj: tslot("injRef"), bouches: (turb && turb.slots.map(s => s.bouches).find(b => b != null)) ?? null }); // v662 : fiche de lancement de fab › fiche projet › Turbines
   const hz = useInjHoles(tcfg.injecteur.v, prodDoc); // v665 : trous selon l'injecteur (Production turbines)
   const curPh = phaseOfEtat(r.etat), curPhI = PASS_PHASES.findIndex(p => p[0] === curPh);
   const [sheet, setSheet] = useState(null), [ins, setIns] = useState(null), setFabTab = () => {}; // v520 : la fiche de lancement de fab est une page (LaunchBoard), plus des onglets

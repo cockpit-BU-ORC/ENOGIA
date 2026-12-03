@@ -5960,3 +5960,12 @@ Demandé : « Mon nombre de bouchages dépend de l'injecteur (se rapprocher des 
 - **Un seul cadran Turbine** : n° de turbine suivi de « installée le … » ; le cadran « Turbine installée » est retiré (passeport en livre et passeport complet).
 - **Attributions des mails** (`turbMailImport.js` testé, `components/TurbMailDlg.js`) : bouton du propriétaire dans Besoins turbines. Le relevé des rapports d'essai (« attribuée au châssis PJ… », injecteur, bouchages) est un fichier JSON tenu hors du dépôt (vraies données) que l'on charge dans la fenêtre. Listes : À confirmer (PJ ambigu, rapport non conforme, turbine déjà attribuée ailleurs dans le site, PJ absent du planning, gamme différente, réservée SAV), Sûres (« Oui à toutes les sûres »), Déjà dans le site, Écartées, Sans PJ. « Oui » : la turbine reçoit `besoin = pj:PJ` dans Production turbines (créée si absente, `source: "mail"`, déjà livrée ; installée à la date de départ si le PJ est expédié) et la fiche projet reçoit injecteur et bouchages s'ils sont vides ; « Annuler » dans le message n'est pas proposé, on retire la turbine du besoin comme d'habitude.
 - Fichiers : src/turbCfg.js, src/turbRefs.js, src/launchFab.js, src/passportConfigs.js, src/components/PassportBook.js, src/components/PassportFull.js, src/turbMailImport.js, src/turbMailImport.test.js, src/components/TurbMailDlg.js (nouveaux), src/components/TurbinesHub.js.
+
+## V666 — Passeport : turbines des PJ expédiés et clos
+
+Demandé : « Après validation, les infos ne sont pas dans les passeports ? »
+
+- **Cause** : le passeport (et la fiche d'un PJ, Configurations) lisait la turbine dans les besoins turbine (`buildNeeds`), qui ne couvrent que les PJ en cours : un PJ expédié ou clos n'avait plus rien, même avec une turbine attribuée.
+- **Correction** (`pjDossier.js`) : `turbineOf` et `turbinesByPj` calculent aussi les PJ expédiés et clos (comme `installedProjects`, V662) ; à défaut de besoin (PJ hors planning, gamme inconnue), lecture directe des turbines dont le besoin est ce PJ (`turbFromRaw`).
+- **Injecteur et bouchages relevés** : un « Oui » des Attributions des mails écrit aussi `injRef` et `injB` sur la turbine ; les turbines validées avant (seulement `injDemande` « EDP · 3/11 bouchages ») sont relues. Le passeport les montre comme injecteur monté (source Turbines) quand la fiche de lancement de fab et la fiche projet sont vides ; les trous suivent cet injecteur (V665).
+- Fichiers : src/pjDossier.js, src/pjDossier.test.js, src/turbMailImport.js, src/components/PassportBook.js.

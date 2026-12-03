@@ -51,6 +51,7 @@ export function mailAttribOps(doc, x, { meta = {}, today = "", newId = n => "mai
   const t = tu ? { ...tu.t } : { num: x.num, gamme: gammeOfNum(x.num), step: "ok", livree: day, sortieOrc: day, source: "mail" };
   delete t.id; t.besoin = besoin; t.affaire = x.pj;
   if (x.inj && !t.injDemande) t.injDemande = x.inj + (x.bouch != null ? " · " + x.bouch + (x.ouv ? "/" + x.ouv : "") + " bouchages" : "");
+  if (x.inj && !t.injRef) { t.injRef = x.inj; if (x.bouch != null) t.injB = x.bouch; } // v666 : lu par le passeport (injecteur monté)
   if (x.shipped && !t.installee) t.installee = isoOf(x.row && x.row.depart) || day;
   const patch = {};
   if (x.inj && !String(meta.turbInj || "").trim()) patch.turbInj = x.inj;

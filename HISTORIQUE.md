@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V660** : **Calendrier et Gantt simples** (maquette v662) — jours / semaines / mois, trois couleurs d'étape, tâches du planificateur écrites en entier ; réglage des codes (V658) et Gantt de l'année retirés.
 - **V659** : Production turbines — **retour de Jérémie** fusionné (projets prod turbines dans l'onglet Équipe, capteur C8).
 - **V658** : Planificateur — **codes et couleurs des opérations** au choix (`planning/opCodes`, `OpCodesDialog`, `useOpCodes`), repris par le Calendrier de production et le Gantt.
 - **V657** : **Calendrier de production** (blocs, opérations du planificateur à la suite) et **Gantt de production** jours / semaines / mois / trimestre (`prodOps.js`, `GanttOps.js`).

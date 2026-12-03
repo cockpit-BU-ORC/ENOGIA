@@ -2054,4 +2054,7 @@ export const RELEASE_CATALOG = [
     ["Turbines", "Attributions des turbines relevées dans les mails, validées par oui / non."],
     ["Passeport ORC", "Bouchages selon les ouvertures de l'injecteur ; cadran Turbine unique."],
   ] },
+  { v: "666", t: "Passeport : turbines des PJ expédiés et clos, injecteur des mails", items: [
+    ["Passeport ORC", "Turbines des PJ expédiés et clos dans le passeport."],
+  ] },
 ];
