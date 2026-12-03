@@ -1,7 +1,9 @@
-// v657 (maquette v661-calendrier-production, vue B « Calendrier en blocs » choisie par Gabriel ; remplace la Grille et la Frise de la V655) :
-// le Calendrier de production — une ligne par PJ, une colonne par jour ouvré, toutes les opérations du planificateur à la suite en blocs
-// continus (nom écrit dedans quand il tient, sinon le code), une opération en parallèle passe en dessous ; jalons (arrivée, FAT, NOBO,
-// départ) au-dessus, jours fermés et jours sans production hachurés, trait d’aujourd’hui. Pas de planning initial.
+// v660 (maquette v662-calendrier-gantt-simple validée : « ok pour le calendrier ») : le Calendrier — une ligne par PJ, trois échelles.
+// Jours : une colonne par jour ouvré, les tâches du planificateur à la suite en blocs, nom écrit en entier (une tâche en parallèle passe
+// dessous) ; Semaines et Mois : une case par période, les tâches de la période écrites en toutes lettres avec leurs jours.
+// Trois couleurs seulement, celles des étapes (Production, Tests, Packing) ; une tâche ajoutée dans le planificateur s’écrit comme les
+// tâches habituelles. Jalons (arrivée, FAT client, NOBO, départ), jours fermés et jours sans production hachurés, trait d’aujourd’hui.
+// Pas de planning initial. Remplace le Calendrier de production en blocs (V657) et les vues Jour / Semaine.
 import React, { useMemo, useState } from "react";
 import { T, FZF, inkOn, btn, stageSoft } from "../theme";
 import { getPjMeta, PRESENCE_META, PjPlate } from "../pjMeta";
@@ -16,95 +18,149 @@ import { machineOps, machineMilestones, JALONS, opToday } from "../prodOps";
 const dOf = s => new Date(s + "T12:00:00");
 const addIso = (s, n) => { const d = dOf(s); d.setDate(d.getDate() + n); return toLocalISO(d); };
 const fd = (s, o) => dOf(s).toLocaleDateString("fr-FR", o || { day: "numeric", month: "short" }).replace(".", "");
+const DN = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
+export const PHASE_LABEL = { production: "Production", tests: "Tests", finProd: "Packing" };
+// Couleurs d’une phase (relues à chaque rendu : clair / sombre) : solid = plein, bg = fond doux, ink = texte sur le fond doux
+export const phaseStyle = ph => { const S = stageSoft(), s = S[ph] || S.production; return { solid: s.solid, bg: s.bg, ink: s.ink }; };
 export const jalColor = k => k === "fat" ? PRESENCE_META.client.color : k === "nobo" ? PRESENCE_META.nobo.color : k === "dep" ? stageSoft().depart.solid : stageSoft().arrivee.solid;
 // Repère d’un jalon (▲ arrivée, C FAT client, N NOBO, ◆ départ)
 export function Jalon({ k, size = 16 }) {
   return <span role="img" aria-label={JALONS[k].l} title={JALONS[k].l} style={{ display: "inline-grid", placeItems: "center", minWidth: size, height: size, borderRadius: 4, background: jalColor(k), color: inkOn(jalColor(k)), boxShadow: "0 0 0 1.5px " + T.card, fontFamily: T.fontDisplay, fontSize: 10, fontWeight: 600, lineHeight: 1, padding: "0 2px", flexShrink: 0, boxSizing: "border-box" }}>{JALONS[k].g}</span>;
 }
-// Légende : les opérations présentes, puis les jalons
-export function OpLegend({ ops }) {
-  const seen = new Map(); ops.forEach(o => { if (!seen.has(o.code)) seen.set(o.code, o); });
-  return <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", alignItems: "center", fontSize: FZF.xs, color: T.ink700 }}>
-    {[...seen.values()].map(o => <span key={o.code} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ display: "inline-grid", placeItems: "center", minWidth: 28, height: 18, borderRadius: 4, background: o.color, color: inkOn(o.color), fontFamily: T.fontDisplay, fontSize: 11, fontWeight: 600, padding: "0 4px" }}>{o.code}</span>{o.label}</span>)}
+// Légende : les trois phases, les jalons, les jours fermés
+export function PhaseLegend({ closed = true }) {
+  return <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", alignItems: "center", fontSize: FZF.xs, color: T.ink700 }}>
+    {Object.keys(PHASE_LABEL).map(ph => <span key={ph} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 12, borderRadius: 3, background: phaseStyle(ph).solid }} />{PHASE_LABEL[ph]}</span>)}
     {Object.keys(JALONS).map(k => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Jalon k={k} />{JALONS[k].l}</span>)}
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 18, height: 12, borderRadius: 3, backgroundImage: "repeating-linear-gradient(135deg," + T.ink300 + " 0 2px,transparent 2px 5px)", boxShadow: "0 0 0 1px " + T.line }} />Fermé</span>
+    {closed && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 18, height: 12, borderRadius: 3, backgroundImage: "repeating-linear-gradient(135deg," + T.ink300 + " 0 2px,transparent 2px 5px)", boxShadow: "0 0 0 1px " + T.line }} />Fermé ou sans production</span>}
   </div>;
 }
-const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-function workCols(start, weeks) { const out = []; for (let w = 0; w < weeks; w++) for (let k = 0; k < 5; k++) { const d = new Date(start); d.setDate(d.getDate() + w * 7 + k); out.push(toLocalISO(d)); } return out; }
-function spanOf(cols, a, b) { const i = cols.findIndex(c => c >= a); let j = -1; for (let k = cols.length - 1; k >= 0; k--) if (cols[k] <= b) { j = k; break; } return i < 0 || j < i ? null : { i, j, cutL: a < cols[0], cutR: b > cols[cols.length - 1] }; }
-// un jalon du week-end se range le vendredi d'avant
-function colAt(cols, d) { if (d < cols[0] || d > addIso(cols[cols.length - 1], 2)) return -1; let j = -1; for (let k = 0; k < cols.length; k++) if (cols[k] <= d) j = k; return j; }
+// Tâche en cours, terminée ou à venir : terminée = plein ; sinon fond doux et liseré à gauche
+export const opLook = (o, today) => { const p = phaseStyle(o.ph), done = o.b < today; return done ? { background: p.solid, color: inkOn(p.solid) } : { background: p.bg, color: p.ink, boxShadow: "inset 4px 0 0 " + p.solid }; };
+export const stepOf = (ops, jal, today) => { const cur = opToday(ops, today), dep = (jal.find(j => j.k === "dep") || {}).d; return cur ? cur.label : dep && dep < today ? "Parti" : ops.length && ops[0].a > today ? "À venir" : "—"; };
 
-export function CalendarMachines({ data, onSelectPj, closurePeriods, productionExclusions, opCfg }) {
-  const [weeks, setWeeksRaw] = useState(() => { try { const n = parseInt(localStorage.getItem("enogia_cal_weeks2"), 10); return [4, 8, 12].includes(n) ? n : 8; } catch (e) { return 8; } });
-  const setWeeks = n => { setWeeksRaw(n); try { localStorage.setItem("enogia_cal_weeks2", String(n)); } catch (e) { /* stockage indisponible */ } };
-  const home = () => { const m = mondayOf(new Date()); m.setDate(m.getDate() - 7); return m; };
-  const [start, setStart] = useState(home);
-  const shift = k => setStart(s => { const x = new Date(s); x.setDate(x.getDate() + 7 * k); return x; });
+const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const SCALES = [["J", "Jours"], ["S", "Semaines"], ["M", "Mois"]];
+// Périodes affichées : Jours = 6 semaines de jours ouvrés ; Semaines = 14 semaines ; Mois = 6 mois
+function periods(scale, start) {
+  if (scale === "J") { const out = []; for (let w = 0; w < 6; w++) for (let k = 0; k < 5; k++) { const d = new Date(start); d.setDate(d.getDate() + w * 7 + k); const s = toLocalISO(d); out.push({ a: s, b: s }); } return out; }
+  if (scale === "S") return Array.from({ length: 14 }, (_, w) => { const d = new Date(start); d.setDate(d.getDate() + w * 7); const a = toLocalISO(d), b = addIso(a, 4); return { a, b, end: addIso(a, 6), h1: "S" + isoWeek(d), h2: fd(a) + " → " + fd(b) }; });
+  return Array.from({ length: 6 }, (_, m) => { const d = new Date(start.getFullYear(), start.getMonth() + m, 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 0); return { a: toLocalISO(d), b: toLocalISO(e), end: toLocalISO(e), h1: d.toLocaleDateString("fr-FR", { month: "long" }), h2: String(d.getFullYear()) }; });
+}
+const homeOf = scale => { const t = new Date(); if (scale === "M") return new Date(t.getFullYear(), t.getMonth() - 1, 1); const m = mondayOf(t); m.setDate(m.getDate() - 7); return m; };
+const stepBy = (scale, s, k) => scale === "M" ? new Date(s.getFullYear(), s.getMonth() + k, 1) : new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7 * k * (scale === "S" ? 4 : 1));
+
+export function CalendarMachines({ data, onSelectPj, closurePeriods, productionExclusions, canEditDays, onDay, filters }) {
+  const [scale, setScaleRaw] = useState(() => { try { const s = localStorage.getItem("enogia_cal_scale"); return ["J", "S", "M"].includes(s) ? s : "J"; } catch (e) { return "J"; } });
+  const [start, setStart] = useState(() => homeOf(scale));
+  const setScale = s => { setScaleRaw(s); setStart(homeOf(s)); try { localStorage.setItem("enogia_cal_scale", s); } catch (e) { /* stockage indisponible */ } };
   const [fitRef, fitH] = useFitHeight({ min: 320 });
   const phone = useIsPhone();
-  const todayIso = toLocalISO(new Date()), cols = useMemo(() => workCols(start, weeks), [start, weeks]), n = cols.length, last = cols[n - 1];
+  const today = toLocalISO(new Date()), per = useMemo(() => periods(scale, start), [scale, start]), n = per.length;
+  const first = per[0].a, last = per[n - 1].end || per[n - 1].b;
   const rows = useMemo(() => {
     const seen = new Set(), out = [];
     (data || []).forEach(r => { if (!r || !r.pj || seen.has(r.pj)) return; seen.add(r.pj);
-      const ops = machineOps(r, opCfg), jal = machineMilestones(r);
-      if (ops.some(o => o.b >= cols[0] && o.a <= last) || jal.some(j => j.d >= cols[0] && j.d <= addIso(last, 2)))
+      const ops = machineOps(r), jal = machineMilestones(r);
+      if (ops.some(o => o.b >= first && o.a <= last) || jal.some(j => j.d >= first && j.d <= addIso(last, 2)))
         out.push({ r, ops, jal, key: (jal.find(j => j.k === "arr") || {}).d || (ops[0] || {}).a || "9999" }); });
     return out.sort((a, b) => a.key.localeCompare(b.key) || String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true }));
-  }, [data, cols, last, opCfg]);
-  const visOps = useMemo(() => rows.flatMap(x => x.ops.filter(o => o.b >= cols[0] && o.a <= last)), [rows, cols, last]);
-  const closedCols = useMemo(() => cols.map((c, i) => isClosedDay(closurePeriods, c) ? i : -1).filter(i => i >= 0), [cols, closurePeriods]);
-  const tCol = cols.indexOf(todayIso), LEFT = phone ? 150 : 260, CMIN = 28;
+  }, [data, first, last]);
+  const LEFT = phone ? 150 : 250;
   const head = { position: "sticky", zIndex: 6, background: T.card, boxSizing: "border-box" };
   const stick = { position: "sticky", left: 0, zIndex: 5, background: T.card, borderRight: "1px solid " + T.line, boxSizing: "border-box" };
-  const trackBg = "repeating-linear-gradient(90deg," + T.ink100 + " 0 1px,transparent 1px calc(100% / " + n + ")),repeating-linear-gradient(90deg," + T.line + " 0 1px,transparent 1px calc(100% / " + weeks + "))";
   const hatch = "repeating-linear-gradient(135deg," + T.ink300 + "55 0 3px,transparent 3px 8px)";
-  const wkRuns = []; cols.forEach((c, i) => { const w = isoWeek(dOf(c)); if (!wkRuns.length || wkRuns[wkRuns.length - 1].w !== w) wkRuns.push({ w, i, n: 1 }); else wkRuns[wkRuns.length - 1].n++; });
-  const title = "S" + isoWeek(dOf(cols[0])) + " → S" + isoWeek(dOf(last)) + " · " + fd(cols[0]) + " au " + fd(last, { day: "numeric", month: "short", year: "numeric" });
+  const title = scale === "J" ? "S" + isoWeek(dOf(first)) + " → S" + isoWeek(dOf(last)) + " · " + fd(first) + " au " + fd(last, { day: "numeric", month: "short", year: "numeric" })
+    : scale === "S" ? per[0].h1 + " → " + per[n - 1].h1 + " · " + fd(first) + " au " + fd(per[n - 1].b, { day: "numeric", month: "short", year: "numeric" })
+    : per[0].h1 + " → " + per[n - 1].h1 + " " + per[n - 1].h2;
+  const unit = scale === "M" ? "Mois" : scale === "S" ? "Quatre semaines" : "Semaine";
+  const label = (r, jal, ops, H) => { const meta = getPjMeta(r.pj, r), dep = (jal.find(j => j.k === "dep") || {}).d;
+    return <button type="button" onClick={() => onSelectPj && onSelectPj(r.pj)} title={"Ouvrir la fiche de " + r.pj}
+      style={{ ...stick, height: H, border: "none", borderBottom: "1px solid " + T.ink100, borderRight: "1px solid " + T.line, padding: "6px 12px", textAlign: "left", cursor: "pointer", fontFamily: T.font, display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, minWidth: 0, width: "100%" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}><PjPlate pj={r.pj} etat={r.etat} /><span style={{ fontSize: FZF.sm, fontWeight: 500, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{meta.nomProjet || ""}</span></span>
+      <span style={{ fontSize: FZF.xs, color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{stepOf(ops, jal, today)}{dep && <span style={{ color: T.ink500 }}> · départ <b style={{ fontWeight: 600, color: T.ink900 }}>{fd(dep)}</b></span>}</span>
+    </button>; };
+
+  // ── Jours : blocs continus sur des colonnes de jours ouvrés
+  const days = () => {
+    const cols = per.map(p => p.a), CW = phone ? 48 : 60, tCol = cols.indexOf(today);
+    const closedCols = cols.map((c, i) => isClosedDay(closurePeriods, c) ? i : -1).filter(i => i >= 0);
+    const spanOf = (a, b) => { const i = cols.findIndex(c => c >= a); let j = -1; for (let k = n - 1; k >= 0; k--) if (cols[k] <= b) { j = k; break; } return i < 0 || j < i ? null : { i, j, cutL: a < cols[0], cutR: b > cols[n - 1] }; };
+    const colAt = d => { if (d < cols[0] || d > addIso(cols[n - 1], 2)) return -1; let j = -1; for (let k = 0; k < n; k++) if (cols[k] <= d) j = k; return j; };
+    const wk = []; cols.forEach((c, i) => { const w = isoWeek(dOf(c)); if (!wk.length || wk[wk.length - 1].w !== w) wk.push({ w, i, n: 1 }); else wk[wk.length - 1].n++; });
+    const dayMenu = (e, iso, pj) => { if (!canEditDays || !onDay) return false; onDay({ iso, pj, x: e.clientX, y: e.clientY }); return true; };
+    return <div style={{ display: "grid", gridTemplateColumns: LEFT + "px repeat(" + n + "," + CW + "px)", width: "max-content", minWidth: "100%" }}>
+      <div style={{ ...head, ...stick, zIndex: 8, top: 0, gridRow: "1 / span 2", gridColumn: 1, padding: "8px 12px", fontSize: FZF.xs, color: T.ink500, borderBottom: "1px solid " + T.line, display: "flex", alignItems: "flex-end" }}>PJ · étape du jour · départ</div>
+      {wk.map(x => <div key={"w" + x.i} style={{ ...head, top: 0, height: 26, gridRow: 1, gridColumn: (2 + x.i) + " / span " + x.n, padding: "5px 8px", fontSize: FZF.xs, color: T.ink500, borderLeft: "1px solid " + T.line, borderBottom: "1px solid " + T.ink100, whiteSpace: "nowrap", overflow: "hidden" }}>
+        <b style={{ fontFamily: T.fontDisplay, fontWeight: 500, color: T.ink900, marginRight: 5 }}>S{x.w}</b>{fd(cols[x.i])}</div>)}
+      {cols.map((c, i) => { const t = i === tCol, cl = closedCols.includes(i), d = dOf(c), edit = canEditDays && onDay;
+        const style = { ...head, top: 26, height: 34, gridRow: 2, gridColumn: i + 2, textAlign: "center", fontSize: FZF.xs, color: t ? T.onFill : T.ink500, background: t ? T.red500 : cl ? T.surfaceAlt : T.card, borderTop: "none", borderRight: "none", borderLeft: "1px solid " + (i % 5 === 0 ? T.line : T.ink100), borderBottom: "1px solid " + T.line, padding: "3px 0 0", fontFamily: T.font };
+        const inner = <>{DN[d.getDay()]}<span style={{ display: "block", fontFamily: T.fontDisplay, fontSize: FZF.sm, fontWeight: 500, color: t ? T.onFill : T.ink900 }}>{d.getDate()}</span></>;
+        return edit ? <button key={c} type="button" onClick={e => dayMenu(e, c)} aria-label={"Production du " + d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} title="Options de production de ce jour" style={{ ...style, cursor: "pointer" }}>{inner}</button>
+          : <div key={c} style={style}>{inner}</div>; })}
+      {!rows.length && <div style={{ gridColumn: "1 / -1", padding: 28, textAlign: "center", color: T.ink500, fontSize: FZF.sm }}>Aucun PJ sur cette période</div>}
+      {rows.map(({ r, ops, jal }, ri) => {
+        const row = 3 + ri, vis = ops.filter(o => o.b >= cols[0] && o.a <= cols[n - 1]), par = vis.some(o => o.lane > 0), H = par ? 84 : 58, off = (productionExclusions && productionExclusions[r.pj]) || [];
+        const hatched = closedCols.concat(cols.map((c, i) => off.includes(c) && !closedCols.includes(i) ? i : -1).filter(i => i >= 0));
+        return <React.Fragment key={r.pj}>
+          <div style={{ gridRow: row, gridColumn: 1, position: "sticky", left: 0, zIndex: 5 }}>{label(r, jal, ops, H)}</div>
+          <div onClick={e => { const rc = e.currentTarget.getBoundingClientRect(), i = Math.floor((e.clientX - rc.left) / CW); if (i < 0 || i >= n) return; if (!dayMenu(e, cols[i], r.pj) && onSelectPj) onSelectPj(r.pj); }}
+            style={{ gridRow: row, gridColumn: "2 / span " + n, position: "relative", height: H, borderBottom: "1px solid " + T.ink100, cursor: "pointer", backgroundImage: "repeating-linear-gradient(90deg," + T.ink100 + " 0 1px,transparent 1px " + CW + "px),repeating-linear-gradient(90deg," + T.line + " 0 1px,transparent 1px " + CW * 5 + "px)" }}>
+            {hatched.map(i => <div key={"c" + i} aria-hidden="true" title={closedCols.includes(i) ? "Atelier fermé" : "Pas de production ce jour pour " + r.pj} style={{ position: "absolute", top: 0, bottom: 0, left: i * CW, width: CW, zIndex: 3, pointerEvents: "none", backgroundImage: hatch }} />)}
+            {vis.map((o, k) => { const sp = spanOf(o.a, o.b); if (!sp) return null; const sub = o.lane > 0;
+              return <button key={k} type="button" onClick={e => { e.stopPropagation(); onSelectPj && onSelectPj(r.pj); }} title={r.pj + " · " + o.label + " : " + fd(o.a) + " → " + fd(o.b)} aria-label={r.pj + " · " + o.label + " du " + fd(o.a) + " au " + fd(o.b)}
+                style={{ position: "absolute", left: sp.i * CW + 1, width: (sp.j - sp.i + 1) * CW - 2, top: sub ? 56 : 22, height: sub ? 24 : 30, zIndex: 2, border: "none", margin: 0, cursor: "pointer", borderRadius: 6,
+                  ...opLook(o, today), padding: "0 7px", display: "flex", alignItems: "center", overflow: "clip", whiteSpace: "nowrap", fontFamily: T.font, fontSize: FZF.xs, fontWeight: 600, boxSizing: "border-box", textAlign: "left" }}>
+                <span style={{ position: "sticky", left: LEFT + 6, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{sp.cutL ? "← " : ""}{o.label}</span></button>; })}
+            {jal.map(j => { const i = colAt(j.d); if (i < 0) return null; return <span key={j.k} style={{ position: "absolute", left: (i + .5) * CW - 8, top: 2, zIndex: 4 }}><Jalon k={j.k} /></span>; })}
+            {tCol >= 0 && <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: (tCol + .4) * CW, width: 2, background: T.red500, zIndex: 4, pointerEvents: "none" }} />}
+          </div>
+        </React.Fragment>;
+      })}
+    </div>;
+  };
+
+  // ── Semaines / Mois : une case par période, les tâches écrites en toutes lettres avec leurs jours
+  const cells = () => {
+    const CW = scale === "S" ? (phone ? 140 : 168) : (phone ? 180 : 232), wd = s => DN[dOf(s).getDay()];
+    const when = (f, l) => scale === "S" ? (f === l ? wd(f) : wd(f) + " → " + wd(l)) : (f === l ? fd(f) : fd(f) + " → " + fd(l));
+    const isNow = p => p.a <= today && today <= p.end;
+    return <div style={{ display: "grid", gridTemplateColumns: LEFT + "px repeat(" + n + "," + CW + "px)", width: "max-content", minWidth: "100%" }}>
+      <div style={{ ...head, ...stick, zIndex: 8, top: 0, gridColumn: 1, padding: "8px 12px", fontSize: FZF.xs, color: T.ink500, borderBottom: "1px solid " + T.line, display: "flex", alignItems: "flex-end" }}>PJ · étape du jour · départ</div>
+      {per.map(p => <div key={p.a} style={{ ...head, top: 0, padding: "6px 10px", fontSize: FZF.xs, color: T.ink500, borderLeft: "1px solid " + T.line, borderBottom: "1px solid " + T.line, whiteSpace: "nowrap", overflow: "hidden", boxShadow: isNow(p) ? "inset 0 -3px 0 " + T.red500 : "none" }}>
+        <b style={{ fontFamily: T.fontDisplay, fontWeight: 500, fontSize: FZF.sm, color: T.ink900, marginRight: 6, textTransform: "capitalize" }}>{p.h1}</b>{p.h2}</div>)}
+      {!rows.length && <div style={{ gridColumn: "1 / -1", padding: 28, textAlign: "center", color: T.ink500, fontSize: FZF.sm }}>Aucun PJ sur cette période</div>}
+      {rows.map(({ r, ops, jal }) => <React.Fragment key={r.pj}>
+        <div style={{ position: "sticky", left: 0, zIndex: 5, display: "flex" }}>{label(r, jal, ops, "auto")}</div>
+        {per.map(p => { const J = jal.filter(j => j.d >= p.a && j.d <= p.end), T0 = ops.filter(o => o.b >= p.a && o.a <= p.b);
+          return <button key={p.a} type="button" onClick={() => onSelectPj && onSelectPj(r.pj)} aria-label={r.pj + ", " + p.h1 + " : " + (T0.map(o => o.label).join(", ") || "rien")}
+            style={{ border: "none", borderLeft: "1px solid " + T.ink100, borderBottom: "1px solid " + T.ink100, background: isNow(p) ? T.surface : "transparent", padding: 6, display: "flex", flexDirection: "column", gap: 4, minHeight: 58, cursor: "pointer", textAlign: "left", fontFamily: T.font, alignItems: "stretch" }}>
+            {J.length > 0 && <span style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center", fontSize: FZF.xs, fontWeight: 500, color: T.ink900 }}>{J.map(j => <span key={j.k} style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><Jalon k={j.k} />{JALONS[j.k].l} {scale === "S" ? wd(j.d) : fd(j.d)}</span>)}</span>}
+            {T0.map((o, k) => { const ps = phaseStyle(o.ph), done = o.b < today, f = o.a > p.a ? o.a : p.a, l = o.b < p.b ? o.b : p.b;
+              return <span key={k} title={o.label + " : " + fd(o.a) + " → " + fd(o.b)} style={{ display: "block", borderRadius: 6, padding: "3px 7px", borderLeft: "4px solid " + ps.solid, background: done ? T.surfaceAlt : ps.bg, color: done ? T.ink700 : ps.ink, lineHeight: 1.25 }}>
+                <span style={{ display: "block", fontSize: FZF.xs, fontWeight: 600 }}>{done ? "✓ " : ""}{o.label}</span>
+                <span style={{ display: "block", fontSize: FZF.xs, fontWeight: 500 }}>{when(f, l)}</span></span>; })}
+          </button>; })}
+      </React.Fragment>)}
+    </div>;
+  };
 
   return <div>
-    <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
-      <button type="button" onClick={() => shift(-1)} aria-label="Semaine précédente" title="Semaine précédente" style={btn("sec", "sm")}>‹</button>
-      <button type="button" onClick={() => shift(1)} aria-label="Semaine suivante" title="Semaine suivante" style={btn("sec", "sm")}>›</button>
-      <span style={{ fontFamily: T.fontDisplay, fontSize: FZF.lg, fontWeight: 500, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{title}</span>
-      <button type="button" onClick={() => setStart(home())} style={btn("sec", "sm")}>Aujourd'hui</button>
-      <Segmented label="Nombre de semaines" value={weeks} onChange={setWeeks} options={[[4, "4 sem."], [8, "8 sem."], [12, "12 sem."]]} />
+    <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
+      <Segmented label="Échelle du calendrier" size="md" value={scale} onChange={setScale} options={SCALES} />
+      <button type="button" onClick={() => setStart(s => stepBy(scale, s, -1))} aria-label={unit + " précédent" + (scale === "S" ? "es" : "")} title="Période précédente" style={btn("sec", "sm")}>‹</button>
+      <button type="button" onClick={() => setStart(s => stepBy(scale, s, 1))} aria-label={unit + " suivant" + (scale === "S" ? "es" : "")} title="Période suivante" style={btn("sec", "sm")}>›</button>
+      <button type="button" onClick={() => setStart(homeOf(scale))} style={btn("sec", "sm")}>Aujourd'hui</button>
+      <span style={{ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500, color: T.ink900, fontVariantNumeric: "tabular-nums", textTransform: scale === "M" ? "capitalize" : "none" }}>{title}</span>
+      <span style={{ flex: 1 }} />
+      {filters}
     </div>
-    <div style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line }}><OpLegend ops={visOps} /></div>
+    <div style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line }}><PhaseLegend closed={scale === "J"} /></div>
     <div ref={fitRef} style={{ overflow: "auto", maxHeight: fitH || "70dvh", isolation: "isolate" }}>
-      <div style={{ display: "grid", gridTemplateColumns: LEFT + "px repeat(" + n + ",minmax(" + CMIN + "px,1fr))", minWidth: LEFT + n * CMIN }}>
-        <div style={{ ...head, ...stick, zIndex: 8, top: 0, gridRow: "1 / span 2", gridColumn: 1, padding: "8px 14px", fontSize: FZF.xs, color: T.ink500, borderBottom: "1px solid " + T.line, display: "flex", alignItems: "flex-end" }}>PJ · client · étape actuelle</div>
-        {wkRuns.map(x => <div key={"w" + x.i} style={{ ...head, top: 0, height: 26, gridRow: 1, gridColumn: (2 + x.i) + " / span " + x.n, padding: "5px 6px", fontSize: FZF.xs, color: T.ink500, borderLeft: "1px solid " + T.line, borderBottom: "1px solid " + T.ink100, whiteSpace: "nowrap", overflow: "hidden" }}>
-          <b style={{ fontFamily: T.fontDisplay, fontWeight: 500, color: T.ink900, marginRight: 5 }}>S{x.w}</b>{fd(cols[x.i])}</div>)}
-        {cols.map((c, i) => { const t = i === tCol, cl = closedCols.includes(i);
-          return <div key={c} style={{ ...head, top: 26, height: 32, gridRow: 2, gridColumn: i + 2, textAlign: "center", fontSize: 10, color: t ? T.onFill : T.ink500, background: t ? T.red500 : cl ? T.surfaceAlt : T.card, borderLeft: "1px solid " + (i % 5 === 0 ? T.line : T.ink100), borderBottom: "1px solid " + T.line, paddingTop: 2 }}>
-            {"LMMJV"[i % 5]}<span style={{ display: "block", fontFamily: T.fontDisplay, fontSize: FZF.sm, fontWeight: 500, color: t ? T.onFill : T.ink900 }}>{dOf(c).getDate()}</span></div>; })}
-        {!rows.length && <div style={{ gridColumn: "1 / -1", padding: 28, textAlign: "center", color: T.ink500, fontSize: FZF.sm }}>Aucun PJ sur cette période</div>}
-        {rows.map(({ r, ops, jal }, ri) => {
-          const row = 3 + ri, meta = getPjMeta(r.pj, r), cur = opToday(ops, todayIso), dep = (jal.find(j => j.k === "dep") || {}).d;
-          const vis = ops.filter(o => o.b >= cols[0] && o.a <= last), par = vis.some(o => o.lane > 0), H = par ? 68 : 54, off = (productionExclusions && productionExclusions[r.pj]) || [];
-          const etape = cur ? cur.label : dep && dep < todayIso ? "Parti" : ops.length && ops[0].a > todayIso ? "À venir" : "—";
-          const hatched = closedCols.concat(cols.map((c, i) => off.includes(c) && !closedCols.includes(i) ? i : -1).filter(i => i >= 0));
-          return <React.Fragment key={r.pj}>
-            <button type="button" onClick={() => onSelectPj && onSelectPj(r.pj)} title={"Ouvrir la fiche de " + r.pj}
-              style={{ ...stick, gridRow: row, gridColumn: 1, height: H, border: "none", borderBottom: "1px solid " + T.ink100, borderRight: "1px solid " + T.line, padding: "6px 14px", textAlign: "left", cursor: "pointer", fontFamily: T.font, display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, minWidth: 0 }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}><PjPlate pj={r.pj} etat={r.etat} /><span style={{ fontSize: FZF.sm, fontWeight: 500, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{meta.nomProjet || ""}</span></span>
-              <span style={{ fontSize: FZF.xs, color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{etape}{dep && <span style={{ color: T.ink500 }}> · départ <b style={{ fontWeight: 600, color: T.ink900 }}>{fd(dep)}</b></span>}</span>
-            </button>
-            <div style={{ gridRow: row, gridColumn: "2 / span " + n, position: "relative", height: H, borderBottom: "1px solid " + T.ink100, backgroundImage: trackBg }}>
-              {hatched.map(i => <div key={"c" + i} aria-hidden="true" title={closedCols.includes(i) ? "Atelier fermé" : "Pas de production ce jour pour " + r.pj} style={{ position: "absolute", top: 0, bottom: 0, left: (i / n * 100) + "%", width: (100 / n) + "%", zIndex: 3, pointerEvents: "none", backgroundImage: hatch }} />)}
-              {vis.map((o, k) => { const sp = spanOf(cols, o.a, o.b); if (!sp) return null; const days = sp.j - sp.i + 1, sub = o.lane > 0;
-                return <button key={k} type="button" onClick={() => onSelectPj && onSelectPj(r.pj)} title={r.pj + " · " + o.label + " : " + fd(o.a) + " → " + fd(o.b)} aria-label={r.pj + " · " + o.label + " du " + fd(o.a) + " au " + fd(o.b)}
-                  style={{ position: "absolute", left: "calc(" + (sp.i / n * 100) + "% + 1px)", width: "calc(" + (days / n * 100) + "% - 2px)", top: sub ? 46 : 20, height: sub ? 16 : 22, zIndex: 2, border: "none", margin: 0, cursor: "pointer",
-                    borderRadius: (sp.cutL ? "0 " : "5px ") + (sp.cutR ? "0 0 " : "5px 5px ") + (sp.cutL ? "0" : "5px"), background: o.color, color: inkOn(o.color), padding: "0 5px", display: "flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap",
-                    fontFamily: T.fontDisplay, fontSize: sub ? 10 : 11, fontWeight: 600, boxShadow: "inset -2px 0 0 " + T.card, boxSizing: "border-box" }}>{sp.cutL ? "← " : ""}{days >= 3 && !sub ? o.label : o.code}</button>; })}
-              {jal.map(j => { const i = colAt(cols, j.d); if (i < 0) return null; return <span key={j.k} style={{ position: "absolute", left: "calc(" + ((i + .5) / n * 100) + "% - 8px)", top: 1, zIndex: 4 }}><Jalon k={j.k} /></span>; })}
-              {tCol >= 0 && <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: "calc(" + ((tCol + .4) / n * 100) + "%)", width: 2, background: T.red500, zIndex: 4, pointerEvents: "none" }} />}
-            </div>
-          </React.Fragment>;
-        })}
-      </div>
+      {scale === "J" ? days() : cells()}
+    </div>
+    <div style={{ padding: "8px 18px", fontSize: FZF.xs, color: T.ink500, borderTop: "1px solid " + T.line }}>
+      Les tâches viennent du planificateur{scale === "J" && canEditDays && onDay ? " · clic sur un jour ou une case : jour sans production ou atelier fermé" : ""} · clic sur une tâche : fiche du PJ
     </div>
   </div>;
 }

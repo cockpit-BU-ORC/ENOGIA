@@ -2031,4 +2031,8 @@ export const RELEASE_CATALOG = [
   { v: "659", t: "Production turbines : projets propres à la production turbines", items: [
     ["Production turbines", "Projets prod turbines (retour de Jérémie)."],
   ] },
+  { v: "660", t: "Calendrier et Gantt : jours, semaines, mois, noms des tâches en entier", items: [
+    ["Calendrier", "Jours, semaines, mois ; tâches du planificateur en toutes lettres (maquette v662)."],
+    ["Gantt", "Jours, semaines, mois ; une ligne par tâche sous chaque PJ (maquette v662)."],
+  ] },
 ];

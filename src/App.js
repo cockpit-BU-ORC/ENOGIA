@@ -25,8 +25,7 @@ import { T, setThemeMode, setDensity, D, mixHex, FZ, R, THEMES, DEFAULT_THEME, T
 import { ThemePicker } from "./components/ThemePicker";
 import { setSuperAdmin, isSuperAdmin, setOwner, CASH_FOR_ADMINS } from "./roles";
 import { setOrdoPjs } from "./cashinLink";
-import { presenceKind, getPjMeta, chefsOf, orcChefsOf, ALL_ETATS, ETAT_META, registerCustomEtats, registerEtatEdits, today, setSyncedPjMeta, setPjMetaOverrides, GAMME_OVERRIDE } from "./pjMeta";
-import { weekStartOf } from "./parsers";
+import { presenceKind, getPjMeta, chefsOf, orcChefsOf, ALL_ETATS, ETAT_META, registerCustomEtats, registerEtatEdits, setSyncedPjMeta, setPjMetaOverrides, GAMME_OVERRIDE } from "./pjMeta";
 import { HomeView } from "./components/HomeView";
 import { ProdDocCtx } from "./prodDocCtx";
 import { ORC_SUBS } from "./prodorc/subs";
@@ -60,7 +59,7 @@ import { listenChangeLog } from "./changeLog";
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
 import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, MANAGER_EMAILS_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
-import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useOnboarding, useProdOrc, useRetours, useOpCodes, logUsage } from "./useAppData";
+import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useOnboarding, useProdOrc, useRetours, logUsage } from "./useAppData";
 import FeedbackBulb from "./components/FeedbackBulb"; // v557 : ampoule de retour (jaune, dans le coin)
 import { frozenRows } from "./prodAtelierSafe"; // v544
 import { cotechAlerts } from "./cotech"; // v542
@@ -88,7 +87,6 @@ const OnboardingAccess = lazyPage(() => import("./components/OnboardingAccess"))
 const CashInTab = lazyPage(() => import("./components/CashInTab").then(m => ({ default: m.CashInTab })));
 const GanttView = lazyPage(() => import("./components/GanttView").then(m => ({ default: m.GanttView })));
 const GanttOps = lazyPage(() => import("./components/GanttOps").then(m => ({ default: m.GanttOps }))); // v657 : Gantt de production (jours → trimestre)
-const GanttYear = lazyPage(() => import("./components/GanttYear").then(m => ({ default: m.GanttYear }))); // v602 : Gantt de présentation (l'année)
 const PlannerView = lazyPage(() => import("./planner/Planner").then(m => ({ default: m.PlannerView })));
 const CommentsView = lazyPage(() => import("./components/CommentsView").then(m => ({ default: m.CommentsView })));
 const CalendarView = lazyPage(() => import("./components/CalendarView").then(m => ({ default: m.CalendarView })));
@@ -97,7 +95,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-03-v659-turbines-projets";
+const APP_BUILD_VERSION = "2026-12-03-v660-calendrier-gantt-simples";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -256,32 +254,8 @@ export default function App(){
   // Format du calendrier (mode semaine/jour, position, zoom) persisté en localStorage :
   // reste identique quand on quitte/revient sur l'onglet Calendrier, et même après rechargement de la page.
   // v602 : Gantt — vue de l'année (présentation) par défaut, vue détaillée à la demande
-  const [ganttMode,setGanttMode]=useState(()=>{try{return localStorage.getItem("enogia_gantt_mode2")||"ops";}catch(e){return "ops";}}); // v657 : Gantt de production par défaut (nouvelle clé)
+  const [ganttMode,setGanttMode]=useState(()=>{try{return localStorage.getItem("enogia_gantt_mode2")==="detail"?"detail":"ops";}catch(e){return "ops";}}); // v657 : Gantt de production par défaut ; v660 : plus de Gantt de l'année
   const setGanttModeP=m=>{setGanttMode(m);try{localStorage.setItem("enogia_gantt_mode2",m);}catch(e){}};
-  const [calMode,setCalMode]=useState(()=>{
-    try{return localStorage.getItem("enogia_calMode2")||"prod";}catch(e){return"prod";} // v655 : Grille par machine par défaut (nouvelle clé : l'ancienne gardait « Semaine »)
-  });
-  const [calAnchor,setCalAnchor]=useState(()=>{
-    try{const s=localStorage.getItem("enogia_calAnchor");if(s&&!isNaN(new Date(s)))return new Date(s);}catch(e){}
-    return weekStartOf(today);
-  });
-  const [calDayAnchor,setCalDayAnchor]=useState(()=>{
-    try{const s=localStorage.getItem("enogia_calDayAnchor");if(s&&!isNaN(new Date(s)))return new Date(s);}catch(e){}
-    const d=new Date(today);d.setHours(0,0,0,0);return d;
-  });
-  const [calZoom,setCalZoom]=useState(()=>{
-    // Valeur illisible (« NaN »…) ignorée : elle faisait planter l'onglet Calendrier à chaque ouverture.
-    try{const n=parseInt(localStorage.getItem("enogia_calZoom"),10);if(Number.isFinite(n)&&n>=0)return n;}catch(e){}
-    return 2; // dézoomé par défaut pour une vue d'ensemble plus large à l'ouverture
-  });
-  useEffect(()=>{
-    try{
-      localStorage.setItem("enogia_calMode2",calMode);
-      localStorage.setItem("enogia_calAnchor",calAnchor.toISOString());
-      localStorage.setItem("enogia_calDayAnchor",calDayAnchor.toISOString());
-      localStorage.setItem("enogia_calZoom",String(calZoom));
-    }catch(e){}
-  },[calMode,calAnchor,calDayAnchor,calZoom]);
   const [managerTab,setManagerTab]=useState(()=>urlSub("manager","derives"));
   // v410 (demandé : « quand j'arrive sur Machines ORC je dois arriver en haut de la page ») : retour en haut à chaque page / sous-page
   useEffect(()=>{try{window.scrollTo(0,0);const m=document.getElementById("enogia-main");if(m)m.scrollTop=0;}catch(e){}},[view,managerTab]);
@@ -752,7 +726,6 @@ export default function App(){
   // v544 : page « Production atelier » (kit) — propriétaire et adresses de sa liste d'accès
   const {prodAtDoc,prodAtApi}=useProdAtelier(currentUser,authorName);
   const {onbDoc,onbApi}=useOnboarding(currentUser,authorName); // v637 : Onboarding RH
-  const [opCfg]=useOpCodes(!!currentUser); // v658 : codes et couleurs des opérations (réglés dans le planificateur)
   const canOnb=!!(isOwner||(currentUser&&onbDoc&&Array.isArray(onbDoc.access)&&onbDoc.access.includes(String(currentUser.email||"").toLowerCase())));
   const canProdAt=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.access)&&prodAtDoc.access.includes(String(currentUser.email||"").toLowerCase())));
   const canOrcFix=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.correcteurs)&&prodAtDoc.correcteurs.includes(String(currentUser.email||"").toLowerCase()))); // v574 : correcteur des temps
@@ -1304,12 +1277,9 @@ export default function App(){
             {/* selEtats/selPJs (même état que la liste) pour afficher un filtre État + PJ directement
                 dans la barre d'outils du Gantt (demandé explicitement) — partage le même état que la
                 liste, donc filtrer ici filtre aussi la liste et inversement. */}
-            {view==="gantt"&&ganttMode==="ops"&&<GanttOps opCfg={opCfg} onMode={setGanttModeP} data={filtered} onSelectPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} closurePeriods={closurePeriods}
+            {view==="gantt"&&ganttMode==="ops"&&<GanttOps onMode={setGanttModeP} data={filtered} onSelectPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} closurePeriods={closurePeriods}
               selEtats={selEtats} setSelEtats={setSelEtats} allPJs={allPJs} selPJs={selPJs} setSelPJs={setSelPJs}/>}
-            {view==="gantt"&&ganttMode==="annee"&&<GanttYear onOps={()=>setGanttModeP("ops")} onDetail={()=>setGanttModeP("detail")} data={filtered} df={df} comments={comments} addComment={addComment} deleteComment={deleteComment}
-              pinOk={pinOk} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation}
-              addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName} savePjMetaOverride={savePjMetaOverride} canEditMeta={canEditMeta}/>}
-            {view==="gantt"&&ganttMode==="detail"&&<GanttView onOps={()=>setGanttModeP("ops")} onYear={()=>setGanttModeP("annee")} data={filtered} progress={progressEff} df={df}
+            {view==="gantt"&&ganttMode==="detail"&&<GanttView onOps={()=>setGanttModeP("ops")} data={filtered} progress={progressEff} df={df}
               selEtats={selEtats} setSelEtats={setSelEtats} allPJs={allPJs} selPJs={selPJs} setSelPJs={setSelPJs}
               comments={comments} addComment={addComment} deleteComment={deleteComment}
               pinOk={pinOk} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation}
@@ -1317,11 +1287,8 @@ export default function App(){
             {/* Même filtre État + PJ que le Gantt (demandé explicitement : "le même format au même
                 emplacement") — partage le même état que la liste/le Gantt, donc filtrer ici filtre
                 aussi les autres vues et inversement. */}
-            {view==="calendar"&&<CalendarView opCfg={opCfg} canEditDays={canEditMeta} setClosurePeriods={setClosurePeriodsAndSave} setProductionExclusionDays={setProductionExclusionDays} data={filtered} onSelectPj={(pj,day)=>{setCalSel(pj);setCalDay(day||null);}}
-              mode={calMode} setMode={setCalMode} anchor={calAnchor} setAnchor={setCalAnchor}
-              dayAnchor={calDayAnchor} setDayAnchor={setCalDayAnchor} closurePeriods={closurePeriods}
-              productionExclusions={productionExclusions}
-              zoomLevel={calZoom} setZoomLevel={setCalZoom}
+            {view==="calendar"&&<CalendarView canEditDays={canEditMeta} setClosurePeriods={setClosurePeriodsAndSave} setProductionExclusionDays={setProductionExclusionDays} data={filtered} onSelectPj={(pj,day)=>{setCalSel(pj);setCalDay(day||null);}}
+              closurePeriods={closurePeriods} productionExclusions={productionExclusions}
               selEtats={selEtats} setSelEtats={setSelEtats} allPJs={allPJs} selPJs={selPJs} setSelPJs={setSelPJs}/>}
             {/* v204 (demandé : « un onglet uniquement pour moi, sous Tests ») : le module de planification (src/planner), brouillon séparé du planning ;
                 « Publier » seul modifie le planning lu par tous. Liens entre PJ, dates imposées, une production / un banc à la fois, charge par semaine. */}

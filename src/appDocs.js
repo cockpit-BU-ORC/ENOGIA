@@ -35,7 +35,6 @@ export const HOME_ME_REF=email=>doc(db,"planning",DOC_PFX+"homeMe_"+String(email
 export const RETOURS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"retours"); // v557 : retours sur les pages (ampoule)
 export const COTECH_DOC_REF=()=>doc(db,"planning",DOC_PFX+"cotech"); // v542 : CoTech (séances, sujets, actions)
 export const DIGEST_DOC_REF=()=>doc(db,"planning",DOC_PFX+"digest"); // v448
-export const OPCODES_DOC_REF=()=>doc(db,"planning",DOC_PFX+"opCodes"); // v658 : codes et couleurs des opérations (planificateur → Calendrier, Gantt)
 export const CDP_WEEKLY_DOC_REF=()=>doc(db,"planning",DOC_PFX+"cdpWeekly"); // v614 : synthèse du lundi des chefs de projet (off, ask, sent, last) // v448 : résumé du matin (on, ask, sent)
 export const USAGE_DOC_REF=()=>doc(db,"planning",DOC_PFX+"usage"); // v444 : usage du site (pages ouvertes par poste et par semaine, sans nom)
 export const TRANSPORTS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"transports"); // v413 : demandes de transport ClickUp (écrit par la fonction clickupTransports)

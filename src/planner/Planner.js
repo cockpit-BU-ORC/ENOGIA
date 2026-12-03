@@ -1,8 +1,6 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { realByGamme } from "./realDurations";
-import { T, btn, inkOn, OP_COLORS, CAT_PALETTE } from "../theme";
-import { opOf, opKey, OP_DEFAULTS, safeOpCode } from "../prodOps"; // v658
-import { useOpCodes } from "../useAppData"; // v658
+import { T, btn, inkOn } from "../theme";
 import { guessGamme } from "../parsers";
 import {
   STEPS, splitKey, makeCalendar, schedule, planToRows, diffRows, initPlanFromRows,
@@ -107,43 +105,6 @@ function Modal({ title, onClose, children, width = 720 }) {
 
 
 
-
-// v658 (demandé : « ajoute le réglage des codes et couleurs, mais je dois pouvoir choisir les couleurs ») : code et couleur de chaque
-// opération (tâches habituelles + tâches du plan), enregistrés dans planning/opCodes et lus par le Calendrier de production et le Gantt.
-// Une opération sans réglage garde son code et sa couleur d'office (prodOps.js) ; « Par défaut » efface le réglage.
-function OpCodesDialog({ plan, authorName, onClose }) {
-  const [doc, save] = useOpCodes(true);
-  const names = useMemo(() => { const m = new Map(); OP_DEFAULTS.forEach(([l, ph]) => m.set(opKey(l), [l, ph]));
-    (plan.pjs || []).forEach(p => stepKeysOf(p).forEach(k => { const st = p.steps && p.steps[k]; if (!st || !st.custom) return; const l = stepLabel(p, k); if (!m.has(opKey(l))) m.set(opKey(l), [l, st.phase || "production"]); }));
-    return [...m.entries()]; }, [plan]);
-  const [draft, setDraft] = useState(null), [busy, setBusy] = useState(false);
-  const cur = draft || (doc && doc.ops) || {};
-  const setOne = (key, patch) => setDraft(d => { const base = d || (doc && doc.ops) || {}; const o = { ...(base[key] || {}), ...patch }; Object.keys(o).forEach(f => { if (!o[f]) delete o[f]; }); const out = { ...base }; if (Object.keys(o).length) out[key] = o; else delete out[key]; return out; });
-  const swatches = [...new Set([...Object.values(OP_COLORS), ...CAT_PALETTE])];
-  const close = async () => { if (draft && !(await askConfirm({ title: "Fermer sans enregistrer ?", message: "Les codes et couleurs modifiés seront perdus.", confirmLabel: "Fermer", cancelLabel: "Continuer" }))) return; onClose(); };
-  const doSave = async () => { setBusy(true); const ok = await save(draft || {}, authorName); setBusy(false); if (ok) { celebrate({ title: "Codes et couleurs enregistrés", sub: "Le Calendrier et le Gantt les reprennent", card: T.card, ink: T.ink900 }); onClose(); } };
-  return (<Modal title="Codes et couleurs des opérations" onClose={close} width={820}>
-    <div style={{ fontSize: 13, color: T.ink500, lineHeight: 1.5, marginBottom: 10 }}>Chaque tâche du planificateur s'affiche dans le Calendrier de production et le Gantt avec ce code (4 caractères au plus) et cette couleur. Les tâches ajoutées aux PJ du plan apparaissent ici automatiquement.</div>
-    {doc === null ? <div style={{ padding: 20, color: T.ink500 }}>Chargement…</div> : <div style={{ display: "flex", flexDirection: "column" }}>
-      {names.map(([key, [label, ph]]) => { const base = opOf(label, ph, null, null), own = cur[key] || {}, code = own.code || base.code, color = own.color || base.color;
-        return <div key={key} style={{ display: "grid", gridTemplateColumns: "54px minmax(140px,1fr) 74px auto auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid " + T.ink100 }}>
-          <span style={{ display: "inline-grid", placeItems: "center", height: 24, borderRadius: 4, background: color, color: inkOn(color), fontFamily: T.fontDisplay, fontSize: 12, fontWeight: 600 }}>{code}</span>
-          <span style={{ fontSize: 13, color: T.ink900 }}>{label}<span style={{ color: T.ink500 }}> · {PHASES.find(x => x[0] === ph) ? PHASES.find(x => x[0] === ph)[1] : "Production"}</span></span>
-          <input aria-label={"Code de " + label} value={own.code != null ? own.code : ""} placeholder={base.code} maxLength={4} onChange={e => setOne(key, { code: safeOpCode(e.target.value) || "" })} style={{ ...INP, width: 70, textTransform: "uppercase" }} />
-          <span style={{ display: "flex", gap: 4, flexWrap: "wrap", maxWidth: 330 }}>
-            {swatches.map(c => <button key={c} type="button" aria-label={"Couleur " + c + " pour " + label} aria-pressed={color.toLowerCase() === c.toLowerCase()} title={c} onClick={() => setOne(key, { color: c })}
-              style={{ width: 24, height: 24, borderRadius: 6, background: c, border: "none", cursor: "pointer", boxShadow: color.toLowerCase() === c.toLowerCase() ? "0 0 0 2px " + T.card + ", 0 0 0 4px " + T.ink900 : "inset 0 0 0 1px rgba(0,0,0,.12)" }} />)}
-            <input type="color" aria-label={"Autre couleur pour " + label} value={color} onChange={e => setOne(key, { color: e.target.value })} style={{ width: 28, height: 24, padding: 0, border: "none", background: "transparent", cursor: "pointer" }} />
-          </span>
-          <button type="button" disabled={!cur[key]} title={cur[key] ? "Revenir au code et à la couleur d'office" : "Déjà le code et la couleur d'office"} onClick={() => setOne(key, { code: "", color: "" })} style={{ ...btn("ghost", "sm"), opacity: cur[key] ? 1 : .45 }}>Par défaut</button>
-        </div>; })}
-    </div>}
-    <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
-      <button type="button" onClick={close} style={{ ...btn("sec", "sm") }}>Annuler</button>
-      <button type="button" disabled={!draft || busy} title={draft ? undefined : "Aucun changement à enregistrer"} onClick={doSave} style={{ ...btn("pri", "sm"), opacity: draft && !busy ? 1 : .55 }}>{busy ? "Enregistrement…" : "Enregistrer"}</button>
-    </div>
-  </Modal>);
-}
 
 // v204 (demandé : « modifier en live les tâches types par gamme avec leur durée habituelle ») : modèles par gamme —
 // durée (jours ouvrés) et travail (heures) des phases Production, Tests et Fin de production. « Proposer » part de la moyenne
@@ -706,7 +667,6 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
         {close => (<>
           <MenuItem onClick={async () => { close(); if (await askConfirm({ title: "Reprendre toutes les dates du planning actuel ?", message: (rows || []).length + " PJ. Le plan en cours est remplacé ; la capacité et les modèles par gamme sont gardés. Annuler (Ctrl+Z) reste possible.", confirmLabel: "Reprendre les dates" })) { const np = refreshPlanFromRows(plan, rows || [], cal); setSel(null); apply(np); setNotice({ tone: "warn", text: "Plan recréé depuis le planning actuel : " + np.pjs.length + " PJ, dates reprises telles quelles." }); } }}>Reprendre les dates du planning<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Recrée le plan avec les dates actuelles (capacité et modèles gardés)</div></MenuItem>
           <MenuItem disabled={!selPj} onClick={() => { close(); setTaskPj(null); setDlg("task"); }}>Tâche{selPj ? " dans " + selPj.pj : ""}…<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>{selPj ? "Ajoutée au PJ sélectionné" : "Sélectionnez d'abord un PJ"}</div></MenuItem>
-          <MenuItem onClick={() => { close(); setDlg("opcodes"); }}>Codes et couleurs des opérations…<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Calendrier de production et Gantt</div></MenuItem>
           <MenuItem onClick={() => { close(); setDlg("templates"); }}>Modèles par gamme…<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Durées et heures habituelles par gamme</div></MenuItem>
           <MenuItem onClick={() => { close(); setDlg("history"); }}>Historique des publications</MenuItem>
           <div style={{ borderTop: "1px solid " + T.line, margin: "6px 0" }} />
@@ -762,7 +722,6 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     {dlg === "task" && (selPj || taskPj) && <TaskDialog plan={plan} pj={taskPj || selPj.pj} after={selPj && selPj.pj === (taskPj || selPj.pj) ? selPj.step : null} testers={testers || []} onClose={() => { setDlg(null); setTaskPj(null); }} onApply={(np, key) => { const pj = taskPj || selPj.pj; apply(np); toggleExp(pj, true); setSel({ pj, step: key ? key.split("|").pop() : null }); setTaskPj(null); }} />}
     {dlg === "level" && <LevelDialog plan={plan} onClose={() => setDlg(null)} onGo={o => { setDlg(null); startProposal("level", o); }} />}
     {dlg === "bench" && <BenchDialog plan={plan} sched={sched} cal={cal} hide={slotSet} skip={benchSkip} readOnly={ro} onClose={() => setDlg(null)} onApply={(np, msg) => { apply(np); if (msg) setNotice({ tone: "ok", text: msg }); }} />}
-    {dlg === "opcodes" && <OpCodesDialog plan={plan} authorName={authorName} onClose={() => setDlg(null)} />}
     {dlg === "templates" && <TemplatesDialog plan={plan} rows={rows} started={startedSet} onClose={() => setDlg(null)} onApply={np => apply(np)} />}
     {dlg === "blank" && <BlankDialog rows={rows} hasPlan onClose={() => setDlg(null)} onApply={np => { setSel(null); setExp(new Set(np.pjs.map(p => p.pj))); apply(np); }} />}
     {dlg === "publish" && <PublishDialog plan={plan} sched={sched} rows={rows} pubRows={pubRows} changes={changes} onClose={() => setDlg(null)} onPublish={(note, announce) => onPublish(plan, note, announce)} />}

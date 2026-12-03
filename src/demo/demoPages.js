@@ -12,7 +12,6 @@ import { useListFilters, filterOptions, filterRows } from "../listFilters";
 import { DashboardSummary } from "../components/DashboardSummary";
 import { TableView } from "../components/TableView";
 import { GanttView } from "../components/GanttView";
-import { GanttYear } from "../components/GanttYear";
 import { CalendarView } from "../components/CalendarView";
 import { GanttOps } from "../components/GanttOps";
 import { CommentsView } from "../components/CommentsView";
@@ -81,10 +80,7 @@ function Liste() {
       externalSel={sel} setExternalSel={setSel} onlyChanged={false} setOnlyChanged={no} />
   </>;
 }
-function GanttAnnee() { // v602
-  return <GanttYear data={DEMO_ROWS} df="date" onDetail={no} {...common} />;
-}
-function GanttProd() { // v657 : Gantt de production (jours → trimestre)
+function GanttProd() { // v657, v660 : Gantt en jours, semaines, mois
   const f = useListFilters(), o = filterOptions(DEMO_ROWS);
   return <GanttOps data={filterRows(DEMO_ROWS, f, {})} onSelectPj={no} onMode={no} closurePeriods={[]} selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} />;
 }
@@ -92,10 +88,10 @@ function Gantt() {
   const f = useListFilters(), o = filterOptions(DEMO_ROWS);
   return <GanttView data={filterRows(DEMO_ROWS, f, {})} progress={DEMO_PROGRESS} df="date" selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} closurePeriods={[]} productionExclusions={{}} {...common} />;
 }
-function Calendrier({ mode0 = "prod" }) {
-  const f = useListFilters(), o = filterOptions(DEMO_ROWS), [mode, setMode] = useState(mode0), [anchor, setAnchor] = useState(new Date()), [dayAnchor, setDayAnchor] = useState(new Date()), [zoom, setZoom] = useState(1);
-  return <CalendarView canEditDays setClosurePeriods={no} setProductionExclusionDays={no} data={filterRows(DEMO_ROWS, f, {})} onSelectPj={no} mode={mode} setMode={setMode} anchor={anchor} setAnchor={setAnchor}
-    dayAnchor={dayAnchor} setDayAnchor={setDayAnchor} closurePeriods={[]} productionExclusions={{}} zoomLevel={zoom} setZoomLevel={setZoom} selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} />;
+function Calendrier() { // v660 : Calendrier en jours, semaines, mois
+  const f = useListFilters(), o = filterOptions(DEMO_ROWS);
+  return <CalendarView canEditDays setClosurePeriods={no} setProductionExclusionDays={no} data={filterRows(DEMO_ROWS, f, {})} onSelectPj={no} closurePeriods={[]} productionExclusions={{}}
+    selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} />;
 }
 const Commentaires = () => <CommentsView data={DEMO_ROWS} comments={DEMO_COMMENTS} addComment={yes} addCommentMulti={yes} deleteComment={yes} pinOk seeAll myPjs={["PJ901", "PJ902", "PJ905"]} openPj={no} authorName={DEMO_ME.name} resolveComment={yes} />;
 // v380 : demandes à valider de la galerie (Vu / Masquer / Plus tard en mémoire du poste)
@@ -314,11 +310,9 @@ export const DEMO_PAGES = [
   { id: "workshop", label: "Écran atelier", Render: () => <WorkshopScreen data={DEMO_ROWS} productionExclusions={{}} closurePeriods={[]} changeLog={[]} darkMode={false} onClose={no} />, expect: ["Cette semaine"] },
   { id: "inbox", label: "Notifications", Render: ATraiter, expect: ["À valider", "PJ901"] },
   { id: "table", label: "Liste", Render: Liste, expect: ["PJ901", "Papeterie du Nord"] },
-  { id: "gantt-annee", label: "Gantt · l'année", Render: GanttAnnee, expect: ["PJ901", "Exporter en PDF", "Début des tests"] },
-  { id: "gantt-prod", label: "Gantt · production", Render: GanttProd, expect: ["PJ901", "Trimestre"] }, // v657
+  { id: "gantt-prod", label: "Gantt · production", Render: GanttProd, expect: ["PJ901", "Semaines", "Montage méca"] }, // v657, v660
   { id: "gantt", label: "Gantt", Render: Gantt, expect: ["PJ901"] },
-  { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: [] },
-  { id: "calweek", label: "Calendrier · semaine", Render: () => <Calendrier mode0="week" />, expect: [] }, // v655 : l’ancienne vue par défaut
+  { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: ["PJ901", "Jours"] }, // v660
   { id: "comments", label: "Commentaires", Render: Commentaires, expect: ["Papeterie du Nord", "Répondre"] },
   { id: "tests", label: "Tests", Render: Tests, expect: [] },
   { id: "rai-pop", label: "RAI · fenêtre", Render: RaiDemo, expect: ["Identification (S/N)", "Plan d'action"] }, // v520 : la RAI n'est plus dans Tests, elle s'ouvre dans sa fenêtre // v443 : « Ouvrir la RAI » de la page Demandes

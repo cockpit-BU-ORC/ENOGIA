@@ -137,7 +137,7 @@ service cloud.firestore {
       allow create: if signedIn() && base(id) == 'savSkillsMe_' + mail() && request.resource.data.keys().hasOnly(['selfeval']);
 
       // Réglages du propriétaire : rôles, dispositions des cadrans, accès Manager, planificateur
-      allow write: if isOwner() && base(id) in ['profiles', 'managerEmails', 'plan', 'planHistory', 'access', 'digest', 'opCodes']; // v658 : opCodes (codes et couleurs des opérations, lus par tous)
+      allow write: if isOwner() && base(id) in ['profiles', 'managerEmails', 'plan', 'planHistory', 'access', 'digest'];
       // v614 : synthèse du lundi des chefs de projet (réglage, photo de la semaine, dernier envoi) : propriétaire seul ; la fonction serveur écrit en admin
       allow read, write: if isOwner() && base(id) == 'cdpWeekly';
 
