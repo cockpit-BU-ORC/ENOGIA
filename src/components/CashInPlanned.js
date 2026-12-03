@@ -27,7 +27,7 @@ export function PlannedDialog({ rows, labels, today, onClose, onOpenRow }) {
   const td = { ...tableTd(), padding: "0 8px" }; // v313 : tableau commun
   const tab = (id, l) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)} style={{ ...btn(show === id) }}>{l}</button>;
   return (<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(8,12,28,.45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "5vh 12px", overflowY: "auto" }}>
-    <div role="dialog" aria-modal="true" aria-label={"Facturations et encaissements prévus jusqu'au " + fd(UNTIL)} style={{ width: "min(920px,100%)", ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font }}>
+    <div role="dialog" aria-modal="true" aria-label={"Facturations et encaissements prévus jusqu'au " + fd(UNTIL)} style={{ width: "min(1280px,100%)", ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 220 }}>
           <div style={{ fontSize: FZ.md, fontWeight: 600 }}>Prévu jusqu'au 31 décembre {UNTIL.slice(0, 4)}</div>
@@ -40,7 +40,7 @@ export function PlannedDialog({ rows, labels, today, onClose, onOpenRow }) {
         <div style={{ background: T.surface, borderRadius: 12, padding: "8px 12px" }}><div style={{ fontFamily: T.fontLabel, fontSize: 12, color: T.ink500 }}>À encaisser d'ici fin {UNTIL.slice(0, 4)}</div><div style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: T.emerald600 }}>{fmtEur(sum("encaissement"))}</div></div>
       </div>
       <div role="group" aria-label="Afficher" style={{ display: "flex", gap: 6, padding: "8px 16px", flexWrap: "wrap" }}>{tab("all", "Tout")}{tab("facture", "Facturations")}{tab("encaissement", "Encaissements")}</div>
-      <div style={{ padding: "0 16px 16px", overflowX: "auto" }}>
+      <div style={{ padding: "0 16px 16px", overflowX: "hidden" }}>
         <FilterChips fc={fc} labels={{ pj: "PJ", jalon: "Jalon", type: "Type" }} />
         {list.length === 0 ? <div style={{ padding: "16px 0", fontSize: FZ.sm, color: T.ink500 }}>Rien de prévu d'ici la fin de l'année.</div> :
           <table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
@@ -50,7 +50,7 @@ export function PlannedDialog({ rows, labels, today, onClose, onOpenRow }) {
               {g.items.map((x, i) => <tr key={x.r.id + x.kind + i} className="enogia-kpi-row" tabIndex={0} onClick={() => onOpenRow(x.r.id)} onKeyDown={e => { if (e.key === "Enter") onOpenRow(x.r.id); }} style={{ cursor: "pointer" }} aria-label={"Ouvrir le jalon " + x.r.pj + " " + (x.r.jalon || "")}>
                 <td style={{ ...td, color: x.date < today ? T.red500 : T.ink700, fontWeight: x.date < today ? 600 : 400 }}>{fd(x.date)}</td>
                 <td style={{ ...td, fontFamily: T.fontMono, fontWeight: 600, color: T.ink900 }}>{x.r.pj}<span style={{ fontFamily: T.font, fontWeight: 400, color: T.ink500 }}>{labels[x.r.pj] ? " · " + labels[x.r.pj] : ""}</span></td>
-                <td style={{ ...td, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis" }}>{x.r.jalon || "Jalon sans nom"}</td>
+                <td style={{ ...td, whiteSpace: "normal" }}>{x.r.jalon || "Jalon sans nom"}</td>
                 <td style={td}>{x.kind === "facture" ? "Facturation" : "Encaissement"}</td>
                 <td style={{ ...td, textAlign: "right", color: T.ink900, fontWeight: 600 }}>{fmtEur(x.montant)}</td>
               </tr>)}

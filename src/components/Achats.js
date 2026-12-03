@@ -494,7 +494,7 @@ function PoPicker({ line, po, affects, fours, fourOfPo, onPick, onClear, onUnass
       <input type="checkbox" checked={!!f[k]} onChange={e => setK(k, e.target.checked)} style={{ width: 16, height: 16, margin: 0 }} />{label}</label>{ctl}</div>);
   const ctlS = { ...field(), width: "auto", minHeight: 26, padding: "2px 6px", fontSize: FZF.xs };
   return (<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={BACKDROP}>
-    <div role="dialog" aria-modal="true" aria-label="Affecter une ligne de PO" style={{ ...CARD(), width: "min(1060px,100%)", maxHeight: "90vh", overflow: "auto", boxShadow: T.shadowLg, padding: "16px 18px" }}>
+    <div role="dialog" aria-modal="true" aria-label="Affecter une ligne de PO" style={{ ...CARD(), width: "min(1280px,100%)", maxHeight: "90vh", overflowY: "auto", overflowX: "hidden", boxShadow: T.shadowLg, padding: "16px 18px" }}>
       <div style={{ fontFamily: T.fontDisplay, fontSize: FZF.lg, fontWeight: 600, color: T.ink900 }}>Affecter une ligne de PO</div>
       <div style={{ fontSize: FZF.sm, color: T.ink500, marginBottom: 10 }}><span style={{ fontFamily: T.fontMono }}>{line.refEff || "—"}</span> {line.desEff}, quantité {line.qte || "—"}{line.fiche ? ", machine " + line.fiche.machine : ""}</div>
       {line.livreSansPo && <div role="note" style={{ fontSize: FZF.sm, color: T.ink700, background: T.surfaceAlt, borderRadius: 8, padding: "6px 10px", marginBottom: 10 }}>Ligne marquée livrée sans PO{line.livreSansPoLe ? " le " + fd(line.livreSansPoLe) : ""} (régularisation). Affecter une ligne de PO annule ce marquage.</div>}
@@ -514,7 +514,7 @@ function PoPicker({ line, po, affects, fours, fourOfPo, onPick, onClear, onUnass
       {f.four && f.fourV && <div style={{ fontSize: FZF.xs, color: T.ink500, marginBottom: 6 }}>Fournisseur d'une ligne de PO : celui de la commande (Odoo ou saisie), sinon celui de l'article de même code. Un fournisseur « non relié » est exclu : ajoutez son nom Odoo dans l'onglet Fournisseurs.</div>}
       {!actif ? <div style={{ color: T.ink500, fontSize: FZF.sm, padding: "8px 0" }}>Activez un filtre ou saisissez un n° de PO pour voir les lignes.</div>
         : !res.length ? <div style={{ color: T.ink500, fontSize: FZF.sm, padding: "8px 0" }}>Aucune ligne de PO avec ces filtres. Désactivez ou changez un filtre, ou créez la ligne dans l'onglet PO.</div>
-          : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+          : <div style={{ overflowX: "hidden" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
             <thead><tr><th style={th()}>N° PO</th><th style={th()}>Ligne</th><th style={th()}>Référence</th><th style={th()}>Désignation</th><th style={th()}>Fournisseur</th><th style={th(true)}>Qté</th><th style={th(true)}>Affectée</th><th style={th()}>Livraison</th><th style={th()}>Statut</th><th style={th()}>Projet</th><th style={th()}><span style={SR}>Action</span></th></tr></thead>
             <tbody>{shown.map(p => {
               const cur = p.id === line.poId, same = p.ref && low(p.ref) === low(line.refEff), a = affects[p.id] || { qte: 0, lines: [] }, pq = num(p.qte);

@@ -710,13 +710,13 @@ function VibDialog({ t, gamme, readOnly, onClose, onSave, notify }) {
     catch (x) { notify("Téléchargement impossible dans ce navigateur.", true); } };
   const sortL = list => { const l = list.map((m, i) => ({ m, i }));
     l.sort((a, b) => a.m.vitesse_nominale - b.m.vitesse_nominale || (ordre === "temp" ? ((a.m.temperature == null) - (b.m.temperature == null) || (a.m.temperature || 0) - (b.m.temperature || 0)) : 0) || a.i - b.i); return l.map(x => x.m); };
-  const thS = { textAlign: "right", fontWeight: 600, fontSize: FZF.xs, color: T.ink700, padding: "4px 8px", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap", verticalAlign: "bottom" };
+  const thS = { textAlign: "right", fontWeight: 600, fontSize: FZF.xs, color: T.ink700, padding: "4px 8px", borderBottom: "1px solid " + T.line, whiteSpace: "normal", verticalAlign: "bottom" }; // v675 : en-têtes à la ligne, plus de défilement de côté
   const tdS = { textAlign: "right", padding: "4px 8px", borderBottom: "1px solid " + T.line, fontVariantNumeric: "tabular-nums", color: T.ink900, whiteSpace: "nowrap" };
   const libS = { ...tdS, textAlign: "left", color: T.ink700, whiteSpace: "normal", minWidth: 150 };
   const val = (m, k, seuil) => { const x = m ? m[k] : null, bad = seuil != null && x != null && x >= seuil; return <td key={(m ? m.fichier : "x") + k} style={{ ...tdS, color: bad ? T.red600 : T.ink900, fontWeight: bad ? 700 : 400 }}>{m ? vibFmt(x, k) : ""}</td>; };
   const tbl = (cap, list, titre, lignes, colsOf) => (<div style={{ marginTop: 12, minWidth: 0 }}>
     <div style={{ fontSize: FZF.sm, fontWeight: 700, color: T.ink900, marginBottom: 4 }}>{titre}</div>
-    <div style={{ overflowX: "auto" }}><table style={{ borderCollapse: "collapse", fontSize: FZF.sm, fontFamily: T.font }}>
+    <div style={{ overflowX: "hidden" }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm, fontFamily: T.font }}>
       <thead><tr><th style={{ ...thS, textAlign: "left" }}>N (rpm)</th>{colsOf.map(c => <th key={c.key} style={thS}>{c.label}</th>)}</tr></thead>
       <tbody>{lignes.map(([lib, fn]) => <tr key={lib}><td style={libS}>{lib}</td>{colsOf.map(c => fn(c))}</tr>)}</tbody></table></div></div>);
   // Tableaux d'un essai : suivi côté douille et côté flasque (sans roue) ; un tableau RMS / balourd par côté (avec roue).
@@ -744,7 +744,7 @@ function VibDialog({ t, gamme, readOnly, onClose, onSave, notify }) {
   return (<div style={{ position: "fixed", inset: 0, zIndex: 10010, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} data-vib-wrap="">
     <style>{"@media print{body *:not(:has([data-vib-print])):not([data-vib-print]):not([data-vib-print] *){display:none!important}html,body,body *:has([data-vib-print]){min-height:0!important;height:auto!important;overflow:visible!important}[data-vib-wrap]{position:static!important;display:block!important;padding:0!important}body *{visibility:hidden!important}[data-vib-print],[data-vib-print] *{visibility:visible!important}[data-vib-print]{position:static!important;width:100%!important;max-height:none!important;overflow:visible!important;border:none!important;box-shadow:none!important}[data-vib-noprint]{display:none!important}}"}</style>
     <div aria-hidden="true" onClick={close} style={{ position: "absolute", inset: 0, background: T.ink900, opacity: 0.45 }} data-vib-noprint="" />
-    <div role="dialog" aria-modal="true" aria-label={"Essais vibratoires de la turbine " + t.num} data-vib-print="" style={{ position: "relative", background: T.card, color: T.ink900, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, width: "min(1040px,100%)", maxHeight: "92vh", overflow: "auto", padding: "16px 18px", fontFamily: T.font, boxSizing: "border-box" }}>
+    <div role="dialog" aria-modal="true" aria-label={"Essais vibratoires de la turbine " + t.num} data-vib-print="" style={{ position: "relative", background: T.card, color: T.ink900, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, width: "min(1400px,100%)", maxHeight: "92vh", overflow: "auto", padding: "16px 18px", fontFamily: T.font, boxSizing: "border-box" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 18 }}>Essais vibratoires · turbine <span style={{ fontFamily: T.fontMono }}>{t.num}</span></div>
         <span style={{ fontSize: FZF.sm, color: T.ink500 }}>{gammeL(gamme)}{t.affaire ? " · " + t.affaire : ""}{v0.maj ? " · enregistré le " + new Date(v0.maj + "T00:00:00").toLocaleDateString("fr-FR") : ""}</span>

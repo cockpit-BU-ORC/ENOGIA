@@ -26,14 +26,14 @@ export function InitialAddReview({parsed,initialData,onConfirm,onCancel,busy}){
   const toggle=pj=>setOff(s=>{const n=new Set(s);n.has(pj)?n.delete(pj):n.add(pj);return n;});
   const th=tableTh(),td=tableTd(); // v313 : tableau commun
   return(<div onClick={onCancel} style={{position:"fixed",inset:0,background:"rgba(10,20,30,.45)",zIndex:10000,display:"flex",alignItems:"center",justifyContent:"center",padding:16,fontFamily:T.font}}>
-    <div role="dialog" aria-modal="true" aria-label="Ajouter à l'initial" onClick={e=>e.stopPropagation()} style={{...glassPanel(), border: "none",borderRadius: 20,boxShadow:T.shadowLg,width:"min(640px,100%)",maxHeight: "88dvh",overflow:"auto",padding:"20px 20px"}}>
+    <div role="dialog" aria-modal="true" aria-label="Ajouter à l'initial" onClick={e=>e.stopPropagation()} style={{...glassPanel(), border: "none",borderRadius: 20,boxShadow:T.shadowLg,width:"min(900px,100%)",maxHeight: "88dvh",overflowY:"auto",overflowX:"hidden",padding:"20px 20px"}}>
       <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.lg,color:T.ink900,display:"flex",alignItems:"center",gap:8}}><NavIcon name="pin" size={18}/>Ajouter à l'initial</div>
       <div style={{fontSize:FZ.sm,color:T.ink500,marginTop:6,lineHeight:1.5}}>
         {fresh.length>0
           ?<>{fresh.length} nouveau{fresh.length>1?"x":""} projet{fresh.length>1?"s":""} trouvé{fresh.length>1?"s":""} dans le fichier. Ils seront ancrés avec les dates ci-dessous.</>
           :<>Aucun nouveau projet : tous les PJ du fichier sont déjà dans le planning initial.</>}
       </div>
-      {fresh.length>0&&<div style={{marginTop:12,border:"1px solid "+T.line,borderRadius:12,overflow:"auto"}}>
+      {fresh.length>0&&<div style={{marginTop:12,border:"1px solid "+T.line,borderRadius:12,overflowX:"hidden"}}>
         <table style={{width:"100%",borderCollapse:"collapse"}}>
           <thead><tr style={{background:T.surface}}><th style={th}></th><th style={th}>PJ</th><th style={th}>Arrivée</th><th style={th}>Tests</th><th style={th}>Fin prod</th><th style={th}>Départ</th></tr></thead>
           <tbody>{fresh.map(r=>{const on=!off.has(r.pj);return(
@@ -46,7 +46,7 @@ export function InitialAddReview({parsed,initialData,onConfirm,onCancel,busy}){
       </div>}
       {changed.length>0&&<div style={{marginTop:12}}>
         <div style={{fontSize:FZ.sm,fontWeight:600,color:T.ink900,marginBottom:6}}>Corriger l'initial de PJ déjà ancrés <span style={{fontWeight:500,color:T.ink500}}>({fixChosen.length} coché{fixChosen.length>1?"s":""} · ancien → fichier)</span></div>
-        <div style={{border:"1px solid "+T.line,borderRadius:12,overflow:"auto",maxHeight:260}}>
+        <div style={{border:"1px solid "+T.line,borderRadius:12,overflowY:"auto",overflowX:"hidden",maxHeight:260}}>
           <table style={{width:"100%",borderCollapse:"collapse"}}>
             <thead><tr style={{background:T.surface,position:"sticky",top:0}}><th style={th}></th><th style={th}>PJ</th><th style={th}>Arrivée</th><th style={th}>Tests</th><th style={th}>Fin prod</th><th style={th}>Départ</th></tr></thead>
             <tbody>{changed.map(r=>{const on=fix.has(r.pj);const o=known[r.pj];

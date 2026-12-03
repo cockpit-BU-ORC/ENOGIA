@@ -33,7 +33,7 @@ export function TurbSheetDlg({ ctx, version, onApply, onClose }) {
     for (const x of S) { setBusy(x.pj); if (!(await onApply(x))) break; } setBusy(""); };
   const act = view === "sure" || view === "doute" || (view === "conflit" && replace);
   return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label="Tableau des configurations des machines" className="enogia-modal-pop" onKeyDown={e => { if (e.key === "Escape") onClose(); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(1040px,100%)", maxHeight: "88dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
+    <div role="dialog" aria-modal="true" aria-label="Tableau des configurations des machines" className="enogia-modal-pop" onKeyDown={e => { if (e.key === "Escape") onClose(); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(1240px,100%)", maxHeight: "88dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px 10px", flexWrap: "wrap" }}>
         <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Tableau des configurations{list.length ? <span style={{ fontWeight: 500, color: T.ink500, fontSize: FZ.sm }}> · {list.length} machines · {name}</span> : null}</div>
         <span style={{ flex: 1 }} />
@@ -49,7 +49,7 @@ export function TurbSheetDlg({ ctx, version, onApply, onClose }) {
         <span style={{ flex: 1 }} />
         {view === "sure" && (by.sure || []).length > 0 && <button type="button" disabled={!!busy} onClick={allSure} style={btn("pri", "sm")}>Oui à toutes les sûres ({by.sure.length})</button>}
       </div>}
-      <div style={{ overflowY: "auto", minHeight: 0, padding: "0 18px 14px" }}>
+      <div style={{ overflowY: "auto", overflowX: "hidden", minHeight: 0, padding: "0 18px 14px" }}>
         {!list.length ? <div style={{ padding: 28, textAlign: "center", fontSize: FZ.sm, color: T.ink500 }}>Chargez le tableau des configurations (CSV) pour voir ce qui serait repris</div>
           : L.length === 0 ? <div style={{ padding: 24, textAlign: "center", fontSize: FZ.sm, color: T.ink500 }}>Rien dans cette liste</div>
           : <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["Machine", "Roue", "Injecteur", "Bouchages", "À vérifier", act || view === "non" ? "Décision" : ""].map((h, i) => <th key={i} scope="col" style={{ position: "sticky", top: 0, background: T.card, textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>

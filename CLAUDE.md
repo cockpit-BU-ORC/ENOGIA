@@ -179,12 +179,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V675** : fenêtres **sans défilement horizontal** partout (checklists debug / tests en colonnes fixes, Achats, Cash in prévu, colisage, ajouts au planning initial, fenêtres de Turbines et vibrations agrandies).
 - **V674** : Finance — fenêtre des jalons d'un mois **plus grande (1280 px) et sans défilement horizontal** (libellés à la ligne).
 - **V673** : Passeport ORC — **page d'accueil** (`PassportHome.js`, calculs `passportHome.js`) : recherche, machines à la une, 4 chiffres, à traiter, ouverts récemment (`enogia_pass_recent`), conformité, parc par étape ; ouverte à chaque arrivée.
 - **V672** : Passeport ORC — **étapes clôturées mais modifiables** (`P.closed`) ; fiche de lancement de fab **Fermer / Valider** (`L.valid`), équipe et ressources, révision + lien ; **RAI : désignation et S/N séparés** (`row.nm`, `splitNameSn`), composants ajoutés / retirés (`compAdd` / `compOff`), **photos rangées par S/N** (`photoPlace.js`, OCR `readSnFromFile`) ; animations OK / NOK et `savedAt` ; maquette accueil animée en attente.
 - **V671** : Passeport ORC — **roue, injecteur, bouchages réglés sur place** (passeport, Configurations : prévu de Turbines `saveTurbPrevu` + fiche de lancement de fab si lancée, `needWrites` M / M0) ; **« Retour au passeport »** après Turbines (`navBack.js`) ; maquette accueil Passeport ORC en attente.
 - **V670** : KPI › **Capacité** (`KpiCapacite.js`, calculs `capacite.js`, réglages `planning/capacite` par année, `useCapacite` ; machines du planning, prix Finance, Auto / Fixé, maquette B) ; configuration 40 kW renommée **« 2 × 20 kW »** (id `2x40` gardé).
-- **V669** : Turbines — **Tableau des configurations** (CSV du Tableau configuration machines → roue, injecteur, bouchages prévus de la fiche projet, oui / non, `turbSheetImport.js`, `TurbSheetDlg`) ; pages à pleine hauteur (`useFitHeight` dans Besoins turbines, Commentaires, Finance ancien tableau, fiche projet).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

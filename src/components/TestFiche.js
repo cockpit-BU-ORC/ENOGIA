@@ -299,8 +299,8 @@ function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTest
   useEffect(() => { const k = e => { if (e.key === "Escape" && !ask) onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose, ask]);
   const tres = plan.tres || {}, label = k => (SECTIONS.find(x => x[0] === k) || [])[1];
   const all = groups.flatMap(g => [...g.rows, ...g.asks].map(x => ({ ...x, k: g.k }))), done = all.filter(x => ["ok", "ko"].includes(statusOf(plan, x.k, x.id))).length, ko = all.filter(x => statusOf(plan, x.k, x.id) === "ko").length;
-  const th = { ...tableTh({ sticky: true, bg: T.surfaceAlt }), whiteSpace: "nowrap" }; // v457 : en-tête commun, collé en haut
-  const td = { padding: "4px 6px", borderBottom: "1px solid " + T.line, verticalAlign: "top", fontSize: FZ.xs, color: T.ink900 };
+  const th = { ...tableTh({ sticky: true, bg: T.surfaceAlt }), whiteSpace: "normal", overflowWrap: "anywhere" }; // v457 : en-tête commun, collé en haut ; v675 : à la ligne
+  const td = { padding: "4px 6px", borderBottom: "1px solid " + T.line, verticalAlign: "top", fontSize: FZ.xs, color: T.ink900, overflowWrap: "anywhere" };
   const Cell = ({ k, id, val, lab }) => { const st = statusOf(plan, k, id), on = (val === "ok" && st === "ok") || (val === "nok" && st === "ko"), tone = val === "ok" ? [T.emerald600, T.emerald100] : [T.red600, T.red100];
     return <button type="button" disabled={!canMark} aria-pressed={on} aria-label={lab} onClick={() => saveTests(setTestMark(plan, k, id, val, who))}
       style={{ width: 40, minHeight: 30, borderRadius: 8, border: "1px solid " + (on ? tone[0] : T.line), background: on ? tone[1] : T.card, color: on ? tone[0] : T.ink300, fontWeight: 500, fontSize: FZ.xs, cursor: canMark ? "pointer" : "default", fontFamily: T.font }}>{on ? "X" : ""}</button>; };
@@ -320,9 +320,9 @@ function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTest
           <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Même format que la checklist de debug : OK ou NOK sur chaque test ; en cas de NOK, le problème, sa cause, le correctif et le temps passé. Enregistré à chaque saisie.</div></div>
         <button type="button" onClick={onClose} style={B("sec", "md")}>Fermer</button>
       </div>
-      <div style={{ overflow: "auto", flex: 1 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1180 }}>
-          <colgroup><col style={{ width: 220 }} /><col style={{ width: 52 }} /><col style={{ width: 52 }} /><col style={{ width: 150 }} /><col style={{ width: 150 }} /><col style={{ width: 170 }} /><col style={{ width: 90 }} /><col /></colgroup>
+      <div style={{ overflowY: "auto", overflowX: "hidden", flex: 1 }}>{/* v675 : plus de défilement de côté — colonnes en proportions, textes à la ligne */}
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
+          <colgroup><col style={{ width: "18%" }} /><col style={{ width: 48 }} /><col style={{ width: 48 }} /><col style={{ width: "13%" }} /><col style={{ width: "13%" }} /><col style={{ width: "14%" }} /><col style={{ width: "8%" }} /><col /></colgroup>
           <thead><tr><th style={th}>Test</th><th style={{ ...th, textAlign: "center" }}>OK</th><th style={{ ...th, textAlign: "center" }}>NOK</th>{DEBUG_FIELDS.map(([f, l]) => <th key={f} style={th}>{l}</th>)}<th style={th}>Objectifs du test</th></tr></thead>
           {groups.map(g => <React.Fragment key={g.k}>
             <tbody><tr><th colSpan={8} style={{ textAlign: "left", padding: "8px 8px", background: T.surface, fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, borderBottom: "1px solid " + T.line }}>{label(g.k)}</th></tr>

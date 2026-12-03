@@ -47,11 +47,11 @@ export function ColisageDialog({ r, meta, canEdit, onSave, onClose }) {
   const td = { padding: "6px 8px", borderBottom: "1px solid " + T.line, fontSize: 13, verticalAlign: "middle" };
   return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget && !dirty) onClose(); }} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
     style={{ position: "fixed", inset: 0, zIndex: 2100, background: "rgba(8,12,28,.32)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-    <div role="dialog" aria-modal="true" aria-label={"Liste de colisage · " + r.pj} style={{ ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(900px, 100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: T.font, color: T.ink900 }}>
+    <div role="dialog" aria-modal="true" aria-label={"Liste de colisage · " + r.pj} style={{ ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(1100px, 100%)", maxHeight: "94dvh", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: T.font, color: T.ink900 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "16px 20px 8px" }}><span style={{ flex: 1 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 21, fontWeight: 600 }}>Liste de colisage · {r.pj}</b>
         <span style={{ fontSize: 12.5, color: T.ink500 }}>{canEdit ? "La machine, puis les équipements à expédier avec elle · export au format de la checklist interne départ" : "Lecture seule : seul le chef de projet ORC ajoute des équipements"}</span></span>
         <button type="button" onClick={onClose} style={btn("sec", "sm")}>Fermer</button></div>
-      <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "4px 20px 12px" }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", padding: "4px 20px 12px" }}>
         <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th scope="col" style={th}>Description</th><th scope="col" style={th}>Référence fournisseur</th><th scope="col" style={{ ...th, width: 90, textAlign: "right" }}>Quantité</th>{canEdit && <th scope="col" style={{ ...th, width: 40 }}><span className="enogia-sr">Retirer</span></th>}</tr></thead>
           <tbody><tr><td style={{ ...td, fontWeight: 600 }}>ORC {r.gamme}</td><td style={{ ...td, fontFamily: T.fontMono, fontSize: 12.5 }}>{meta.numSerie ? "S/N " + meta.numSerie : "S/N à fixer"}</td><td style={{ ...td, textAlign: "right" }}>1</td>{canEdit && <td style={td} />}</tr>
             {lines.map((x, n) => <tr key={x.id}>

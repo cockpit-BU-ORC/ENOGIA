@@ -6048,3 +6048,13 @@ Demandé : « je ne veux plus de pop-up qui ont des défilements horizontaux ; m
 - `Pop` des jalons (CashBoard) : largeur 1280 px (au lieu de 920), au plus la largeur de l'écran ; `JalonList` ne défile plus qu'en hauteur (70 dvh), le nom du projet et le libellé du jalon passent à la ligne, les en-têtes aussi.
 - Règle ajoutée : une fenêtre ne défile jamais de côté.
 - Fichiers : src/components/CashBoard.js, src/components/CashBoardTabs.js.
+
+## V675 — Fenêtres sans défilement horizontal
+
+Demandé : « passe en revue les autres pop-up du site » (règle V674 : une fenêtre ne défile jamais de côté).
+
+- Checklists de debug et de tests (`DebugChecklist`, `TestFiche`) : plus de `minWidth: 1180`, tableau en `tableLayout: fixed` avec colonnes en pourcentages, textes à la ligne, `overflowX: hidden`.
+- Achats, « Affecter une ligne de PO » : 1280 px. Cash in prévu (`CashInPlanned`) : 1280 px, jalon à la ligne. Liste de colisage : 1100 px. Ajouts au planning initial (`InitialAdd`) : 900 px.
+- Turbines : `TurbinesHub` (éléments montés) 1100 px, `TurbMailDlg` 1200 px, `TurbSheetDlg` 1240 px ; Production turbines, fenêtre des vibrations 1400 px, en-têtes à la ligne.
+- Kits de Jérémie et d'Achats régénérés (`npm run kit:jeremie`, `npm run kit:achats`).
+- Fichiers : src/components/Achats.js, CashInPlanned.js, ColisageDialog.js, DebugChecklist.js, InitialAdd.js, ProdTurbines.js, TestFiche.js, TurbMailDlg.js, TurbSheetDlg.js, TurbinesHub.js.

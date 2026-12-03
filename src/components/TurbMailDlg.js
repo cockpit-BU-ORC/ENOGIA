@@ -27,7 +27,7 @@ export function TurbMailDlg({ doc, rows, onApply, onClose }) {
     if (!(await askConfirm({ title: "Valider " + S.length + " attribution" + (S.length > 1 ? "s" : "") + " sûre" + (S.length > 1 ? "s" : ""), message: "Chaque turbine est attribuée à son PJ dans Production turbines (créée si elle n'y est pas). Les doutes restent à trancher un par un.", confirmLabel: "Tout valider" }))) return;
     for (const x of S) { setBusy(x.num); if (!(await onApply(x))) break; } setBusy(""); };
   return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label="Attributions des turbines relevées dans les mails" className="enogia-modal-pop" onKeyDown={e => { if (e.key === "Escape") onClose(); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(980px,100%)", maxHeight: "88dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
+    <div role="dialog" aria-modal="true" aria-label="Attributions des turbines relevées dans les mails" className="enogia-modal-pop" onKeyDown={e => { if (e.key === "Escape") onClose(); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(1200px,100%)", maxHeight: "88dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px 10px", flexWrap: "wrap" }}>
         <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Attributions des mails{list.length ? <span style={{ fontWeight: 500, color: T.ink500, fontSize: FZ.sm }}> · {list.length} turbines · {name}</span> : null}</div>
         <span style={{ flex: 1 }} />
@@ -42,7 +42,7 @@ export function TurbMailDlg({ doc, rows, onApply, onClose }) {
         <span style={{ flex: 1 }} />
         {view === "sure" && (by.sure || []).length > 0 && <button type="button" disabled={!!busy} onClick={allSure} style={btn("pri", "sm")}>Oui à toutes les sûres ({by.sure.length})</button>}
       </div>}
-      <div style={{ overflowY: "auto", minHeight: 0, padding: "0 18px 14px" }}>
+      <div style={{ overflowY: "auto", overflowX: "hidden", minHeight: 0, padding: "0 18px 14px" }}>
         {!list.length ? <div style={{ padding: 28, textAlign: "center", fontSize: FZ.sm, color: T.ink500 }}>Chargez le relevé des mails pour voir les attributions proposées</div>
           : L.length === 0 ? <div style={{ padding: 24, textAlign: "center", fontSize: FZ.sm, color: T.ink500 }}>Rien dans cette liste</div>
           : <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["Turbine", "PJ", "Injecteur", "Mail", view === "fait" || view === "nopj" ? "" : "Décision"].map((h, i) => <th key={i} scope="col" style={{ position: "sticky", top: 0, background: T.card, textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>

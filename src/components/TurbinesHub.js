@@ -132,7 +132,7 @@ function InstalledDlg({ list, onClose }) {
   const L = Q ? list.filter(x => [x.pj, x.nom, x.gamme, x.roue, x.inj, ...x.mounted].join(" ").toLowerCase().includes(Q)) : list;
   const fdY = d => (d ? String(d).slice(8, 10) + "/" + String(d).slice(5, 7) + "/" + String(d).slice(2, 4) : "");
   return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label="Projets installés" className="enogia-modal-pop" onKeyDown={e => { if (e.key === "Escape") onClose(); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(860px,100%)", maxHeight: "86dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
+    <div role="dialog" aria-modal="true" aria-label="Projets installés" className="enogia-modal-pop" onKeyDown={e => { if (e.key === "Escape") onClose(); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(1100px,100%)", maxHeight: "86dvh", display: "flex", flexDirection: "column", fontFamily: T.font, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px 10px", flexWrap: "wrap" }}>
         <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Projets installés <span style={{ fontWeight: 500, color: T.ink500, fontSize: FZ.sm }}>· {list.length}</span></div>
         <span style={{ flex: 1 }} />
@@ -140,7 +140,7 @@ function InstalledDlg({ list, onClose }) {
         <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...themeBtn("ghost", "sm"), minWidth: 32 }}><NavIcon name="close" size={16} /></button>
       </div>
       <div style={{ fontSize: 12, color: T.ink500, padding: "0 18px 8px" }}>Configuration prévue = fiche projet (la même que dans les Besoins et la fiche de lancement de fab) ; monté = turbines et pièces sorties pour ce PJ.</div>
-      <div style={{ overflowY: "auto", minHeight: 0, padding: "0 18px 14px" }}>
+      <div style={{ overflowY: "auto", overflowX: "hidden", minHeight: 0, padding: "0 18px 14px" }}>
         {L.length === 0 ? <div style={{ padding: 24, textAlign: "center", fontSize: FZ.sm, color: T.ink500 }}>{list.length ? "Aucun projet installé ne correspond" : "Aucun projet installé pour l'instant"}</div>
           : <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["PJ", "Projet", "Prévu (fiche projet)", "Monté", "Statut"].map(h => <th key={h} scope="col" style={{ position: "sticky", top: 0, background: T.card, textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>
             <tbody>{L.map(x => <tr key={x.pj} style={{ borderBottom: "1px solid " + T.line }}>

@@ -2086,4 +2086,8 @@ export const RELEASE_CATALOG = [
   { v: "674", t: "Finance : liste des jalons d'un mois plus grande, sans défilement horizontal", items: [
     ["Finance", "Fenêtre des jalons : 1280 px, libellés à la ligne, défilement vertical seulement."],
   ] },
+  { v: "675", t: "Fenêtres plus grandes, sans défilement horizontal", items: [
+    ["Tests", "Checklists de debug et de tests : colonnes en largeur fixe, libellés à la ligne, défilement vertical seulement."],
+    ["Turbines", "Fenêtres agrandies (1100 à 1400 px), sans défilement horizontal."],
+  ] },
 ];

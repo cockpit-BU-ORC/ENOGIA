@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V669** : Turbines — **Tableau des configurations** (CSV du Tableau configuration machines → roue, injecteur, bouchages prévus de la fiche projet, oui / non, `turbSheetImport.js`, `TurbSheetDlg`) ; pages à pleine hauteur (`useFitHeight` dans Besoins turbines, Commentaires, Finance ancien tableau, fiche projet).
 - **V668** : Fiche projet — **pénalités dans la carte Finance** (là où elles se saisissent), plus dans Contrat.
 - **V667** : Turbines = **unique vérité** de la configuration turbine (`turbCfgOf` : monté › prévu › ancienne saisie, `mountedOf`) ; passeport, fiche de lancement de fab, fiche projet, Configurations (`TURB_RO`) en lecture seule avec lien vers Turbines.
 - **V666** : Passeport — **turbines des PJ expédiés et clos** (`turbineOf` / `turbinesByPj` hors besoins en cours, `turbFromRaw`), injecteur et bouchages des mails (`injRef`, `injB`).

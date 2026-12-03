@@ -62,8 +62,8 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
     setBusy(false);
   };
   const changedAfter = debug.signed && debug.at && debug.at > debug.signed.at;
-  const th = { textAlign: "left", padding: "6px 8px", fontSize: 12, fontWeight: 500, color: T.ink900, background: T.surfaceAlt, borderBottom: "1px solid " + T.line, whiteSpace: "nowrap" };
-  const td = { padding: "4px 6px", borderBottom: "1px solid " + T.line, verticalAlign: "top", fontSize: FZ.xs, color: T.ink900 };
+  const th = { textAlign: "left", padding: "6px 8px", fontSize: 12, fontWeight: 500, color: T.ink900, background: T.surfaceAlt, borderBottom: "1px solid " + T.line, whiteSpace: "normal", overflowWrap: "anywhere" };
+  const td = { padding: "4px 6px", borderBottom: "1px solid " + T.line, verticalAlign: "top", fontSize: FZ.xs, color: T.ink900, overflowWrap: "anywhere" };
   const Cell = ({ id, v, val, label, tone }) => { const on = (rows[id] && rows[id].r) === val;
     return <button type="button" disabled={!canMark} aria-pressed={on} aria-label={label} onClick={() => setRow(id, { r: val })}
       style={{ width: 40, minHeight: 28, borderRadius: 8, border: "1px solid " + (on ? tone[0] : T.line), background: on ? tone[1] : T.card, color: on ? tone[0] : T.ink300, fontWeight: 500, fontSize: FZ.xs, cursor: canMark ? "pointer" : "default", fontFamily: T.font }}>{on ? (val === "na" ? "S.O." : "X") : v}</button>; };
@@ -79,9 +79,9 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
         <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 12, color: T.ink500 }}>Nom et prénom<input disabled={!canMark} key={"n" + (debug.name || who)} defaultValue={debug.name || who} onBlur={e => { const v = e.target.value.trim(); if (v !== (debug.name || who)) setHead({ name: v }); }} style={{ ...field(), width: 220 }} /></label>
         <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...btn(true, true), padding: "0 12px" }}>Fermer</button>
       </div>
-      <div style={{ overflow: "auto", flex: 1 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1180 }}>
-          <colgroup><col style={{ width: 190 }} /><col style={{ width: 52 }} /><col style={{ width: 52 }} /><col style={{ width: 150 }} /><col style={{ width: 150 }} /><col style={{ width: 170 }} /><col style={{ width: 90 }} /><col /></colgroup>
+      <div style={{ overflowY: "auto", overflowX: "hidden", flex: 1 }}>{/* v675 : plus de défilement de côté — colonnes en proportions, textes à la ligne */}
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
+          <colgroup><col style={{ width: "16%" }} /><col style={{ width: 48 }} /><col style={{ width: 48 }} /><col style={{ width: "13%" }} /><col style={{ width: "13%" }} /><col style={{ width: "14%" }} /><col style={{ width: "8%" }} /><col /></colgroup>
           {sections.map(s => <tbody key={s.id}>
             <tr><th style={th}>{s.title}</th><th style={{ ...th, textAlign: "center" }}>OK</th><th style={{ ...th, textAlign: "center" }}>NOK</th>{DEBUG_FIELDS.map(([k, l]) => <th key={k} style={th}>{l}</th>)}<th style={th}>Consigne (commentaires du modèle)</th></tr>
             {s.items.map(it => { const v = rows[it.id] || {}; return (<tr key={it.id} style={{ background: v.r === "nok" ? T.red100 : "transparent" }}>
