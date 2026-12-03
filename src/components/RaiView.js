@@ -23,6 +23,7 @@ import { checkOn, validated } from "../validateFx"; // v524
 import { poleName } from "../raiPoles"; // v573
 import { myMail } from "../myMail"; // v568
 import { lazyPage } from "../chunkReload";
+import { readRaiSheets, readRaiXlsx, applyRaiImport, refOfFile, samePj } from "../raiImport"; // v663
 // v625 : lecture du S/N à la caméra (code-barres / QR en direct, sinon texte de la plaque par OCR local), comme dans Production ORC
 const SerialScan = lazyPage(() => import("../prodOrcSerial"));
 
@@ -52,7 +53,7 @@ const Ring = ({ d, n, bad }) => <span className="rai2-ring" aria-hidden="true" s
 
 export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0 }) {
   const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
-  const fileRef = useRef(null), target = useRef(null);
+  const fileRef = useRef(null), target = useRef(null), xlRef = useRef(null), [imp, setImp] = useState(null); // v663 : import d'un RAI Excel
   const SECS = raiSections(r.gamme), SEC = id => SECS.find(s => s.id === id), [scan, setScan] = useState(null); // v625 : S/N doublés selon la gamme
   const v = raiVerdict(R, r.gamme), rows = (R && R.rows) || {}, acts = (R && R.actions) || [];
   const info = { ref: (R && R.ref) || r.pj + "-741-RA001-A", date: (R && R.created) || "", pj: r.pj, client: meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : "", gamme: r.gamme || "",
@@ -74,6 +75,27 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       } catch (x) { setMsg("Photo impossible : " + (x && x.message)); break; }
     }
     setBusy("");
+  };
+  // v663 : import d'un fichier RAI Excel — lu, montré dans la page (pas de fenêtre par-dessus le passeport), puis écrit sur « Importer »
+  const onXl = async e => {
+    const f = (e.target.files || [])[0]; e.target.value = ""; if (!f) return;
+    setBusy("xl"); setMsg("");
+    try { const { loadExcel } = await import("../exportExcel");
+      const x = await readRaiXlsx(f, loadExcel), res = readRaiSheets(x.sheets, r.gamme, x.images);
+      if (!res.items.length && !res.actions.length) setMsg("Ce fichier ne ressemble pas au modèle de RAI (feuilles N° de série, Documentation, Inspection visuelle…)");
+      else setImp({ ...res, media: x.media, name: f.name, over: false, force: false });
+    } catch (x) { setMsg("Lecture impossible : " + (x && x.message)); }
+    setBusy("");
+  };
+  const doImport = async () => {
+    const prev = R || {}, res = applyRaiImport(prev, imp, { by: who, overwrite: imp.over, ref: refOfFile(imp.name) });
+    setBusy("xl"); await put(res.next);
+    let nPh = 0;
+    if (api && api.uploadPhoto) for (const p of imp.photos) { const m = imp.media[p.idx]; if (!m) continue;
+      try { const b = new Blob([m.buffer], { type: "image/" + (m.ext === "jpg" ? "jpeg" : m.ext) }), full = await shrinkImage(b, 1600, 0.82), thumb = await shrinkImage(b, 360, 0.7);
+        if (await api.uploadPhoto(r.pj, full, thumb, { id: newPhotoId(), step: "rai", shot: p.shot, note: "Importée de " + imp.name, ref: p.ref })) nPh++; } catch (x) { /* photo illisible : on passe à la suivante */ } }
+    setBusy(""); setImp(null);
+    notify("RAI importée : " + res.fields + " valeur" + (res.fields > 1 ? "s" : "") + ", " + res.actions + " action" + (res.actions > 1 ? "s" : "") + (nPh ? ", " + nPh + " photo" + (nPh > 1 ? "s" : "") : ""), "ok", { label: "Annuler", onClick: () => saveRai(prev) });
   };
   // les pièces : identification et inspection par groupe, puis les dossiers, les photos, le plan d'action, la validation
   const grp = (sid, g) => (SEC(sid).groups.find(x => x[0] === g) || ["", []])[1];
@@ -133,8 +155,11 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       <span className="rai2-prog"><span className="rai2-bar" aria-hidden="true"><i style={{ transform: "scaleX(" + (totals.n ? totals.d / totals.n : 0) + ")" }} /></span>{totals.d} / {totals.n} contrôles</span>
       <span className="rai2-sub">{v.signed} / {v.signers} signatures{v.blocking ? " · " + v.blocking + " action" + (v.blocking > 1 ? "s" : "") + " bloquante" + (v.blocking > 1 ? "s" : "") : ""}{v.nok ? " · " + v.nok + " NOK" : ""}</span>
       <span style={{ flex: 1 }} /><span className="rai2-ref">{info.ref}</span>
+      <button type="button" onClick={() => xlRef.current && xlRef.current.click()} disabled={busy === "xl"} title="Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001)" style={btn("sec", "sm")}>{busy === "xl" ? "Lecture…" : "Importer un RAI Excel"}</button>
       <button type="button" onClick={pdf} style={btn("sec", "sm")}>PDF de la RAI</button>
     </div>
+    <input ref={xlRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Fichier RAI Excel à importer" style={{ display: "none" }} onChange={onXl} />
+    {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={() => setImp(null)} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)} />}
     {msg && <div role="status" className="rai2-msg">{msg}</div>}
     <div className="rai2-wrap">
       <nav className="rai2-rooms" aria-label="Pièces de la RAI">{ROOMS.map((x, i) => <React.Fragment key={x.id}>
@@ -154,6 +179,42 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       </section>
     </div>
   </div>;
+}
+// v663 : aperçu de l'import d'un RAI Excel, dans la page
+const SEC_L = { comps: "Identification", docs: "Documentation", qual: "Dossier qualité", visu: "Inspection visuelle" };
+function ImportPanel({ imp, rows, pj, acts, busy, onChange, onCancel, onImport, canPhoto }) {
+  const other = imp.info.pj && !samePj(imp.info.pj, pj);
+  const filled = imp.items.filter(it => Object.keys(it.patch).some(k => (rows[it.id] || {})[k] && (rows[it.id] || {})[k] !== it.patch[k])).length;
+  const have = new Set(acts.map(a => String(a.t || "").trim().toLowerCase())), newA = imp.actions.filter(a => !have.has(a.t.trim().toLowerCase())).length;
+  const bySec = Object.entries(SEC_L).map(([k, l]) => [l, imp.items.filter(it => it.sec === k).length]).filter(x => x[1]);
+  const val = p => [p.ok === "OK" ? "OK" : p.ok === "NOK" ? "NOK" : p.ok === "SO" ? "S.O." : "", p.sn, p.loc, p.c].filter(Boolean).join(" · ");
+  const blocked = other && !imp.force;
+  return <section aria-label="Import d'un RAI Excel" style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "14px 16px", margin: "0 0 12px", display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}><b style={{ fontSize: 15 }}>Import de {imp.name}</b>
+      <span className="rai2-sub">{[imp.info.pj, imp.info.gamme, imp.info.date && "du " + fd(imp.info.date)].filter(Boolean).join(" · ")}</span></div>
+    {other && <div role="alert" style={{ color: T.red600, fontSize: 13 }}>Ce fichier est celui du {imp.info.pj}, pas du {pj}.
+      <label style={{ marginLeft: 10, color: T.ink700 }}><input type="checkbox" checked={imp.force} onChange={e => onChange({ force: e.target.checked })} /> Importer quand même</label></div>}
+    <div style={{ display: "flex", gap: "6px 16px", flexWrap: "wrap", fontSize: 13, color: T.ink700 }}>
+      {bySec.map(([l, n]) => <span key={l}><b style={{ color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b> {l}</span>)}
+      <span><b style={{ color: T.ink900 }}>{newA}</b> action{newA > 1 ? "s" : ""} nouvelle{newA > 1 ? "s" : ""}</span>
+      <span><b style={{ color: T.ink900 }}>{imp.photos.length}</b> photo{imp.photos.length > 1 ? "s" : ""}{imp.photos.length && !canPhoto ? " (s'ajoutent depuis le passeport)" : ""}</span>
+      {imp.info.config && <span>configuration {imp.info.config}</span>}</div>
+    {imp.photos.length === 0 && <span className="rai2-sub">Aucune photo posée sur une ligne du fichier (les bandeaux et logos du modèle sont ignorés). Les photos d'un dossier partagé restent un lien dans Documentation › Photos ORC.</span>}
+    {imp.unmatched.length > 0 && <div style={{ fontSize: 13, color: T.amber600 }}>Non repris ({imp.unmatched.length}) : {imp.unmatched.map(u => u.text + " (" + u.where + ")").join(" ; ")}</div>}
+    <details><summary style={{ cursor: "pointer", fontSize: 13, color: T.ink700, minHeight: 28 }}>Voir les {imp.items.length} points lus{filled ? " · " + filled + " déjà renseigné" + (filled > 1 ? "s" : "") + " autrement" : ""}</summary>
+      <div style={{ maxHeight: 280, overflow: "auto", marginTop: 6 }}><table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}><tbody>
+        {imp.items.map(it => { const cur = rows[it.id] || {}, diff = Object.keys(it.patch).some(k => cur[k] && cur[k] !== it.patch[k]);
+          return <tr key={it.id} style={{ borderTop: "1px solid " + T.line }}><td style={{ padding: "4px 6px", color: T.ink500, whiteSpace: "nowrap" }}>{SEC_L[it.sec]}{it.group ? " · " + it.group : ""}</td>
+            <td style={{ padding: "4px 6px" }}>{it.label}</td><td style={{ padding: "4px 6px", color: it.patch.ok === "NOK" ? T.red600 : T.ink900 }}>{val(it.patch) || "—"}</td>
+            <td style={{ padding: "4px 6px", color: T.amber600, fontSize: 12 }}>{diff ? "déjà : " + val(cur) : ""}</td></tr>; })}</tbody></table></div></details>
+    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+      <label style={{ fontSize: 13, color: T.ink700, display: "inline-flex", gap: 6, alignItems: "center" }}><input type="checkbox" checked={imp.over} onChange={e => onChange({ over: e.target.checked })} /> Remplacer aussi ce qui est déjà saisi{filled ? " (" + filled + ")" : ""}</label>
+      <span style={{ flex: 1 }} />
+      <button type="button" onClick={onCancel} style={btn("ghost", "sm")}>Annuler</button>
+      <button type="button" onClick={onImport} disabled={busy || blocked} title={blocked ? "Cochez « Importer quand même » : le fichier est celui d'un autre PJ" : undefined} style={btn("pri", "sm")}>{busy ? "Import…" : "Importer dans la RAI"}</button>
+    </div>
+    <span className="rai2-sub">Les signatures et les noms du fichier ne sont pas repris : la RAI se signe dans le site.</span>
+  </section>;
 }
 const HEAD_SUB = { sn: "Une carte par composant : la photo de la plaque à côté du S/N, déjà repris du passeport (Achats, Turbines, fiche de lancement de fab)",
   visu: "Comme un état des lieux : le point attendu, la photo du constat, puis Conforme ou À reprendre",

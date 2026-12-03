@@ -5927,3 +5927,19 @@ Demandé : « PASSPORT : quand je clique sur les bouchages ça m'ouvre la fiche 
 - **Défilements** (`src/fitHeight.js`) : `spaceBelow` compte l'écart (`gap`) des conteneurs flex / grille ; le minimum d'une zone qui défile ne dépasse pas 40 % de la fenêtre ; recalcul quand un parent proche change de taille et une fois les polices chargées. Configurations du Parc Machines, Calendrier et Gantt n'ont plus de barre de page en plus de la leur (vérifié en 1280 × 620).
 - Pas de nouvelle clé `localStorage`, pas de nouveau document Firestore.
 - Fichiers : src/turbCfg.js (nouveau), src/App.js, src/components/PassportBook.js, src/components/PassportFull.js, src/components/TurbinesHub.js, src/turbineNeeds.js, src/turbineNeeds.test.js, src/fitHeight.js.
+
+## V663 — RAI : import d'un rapport Excel
+
+Demandé : « j'ai des RAI sous format Excel et je souhaite qu'on prenne les données et qu'on les importe automatiquement dans les RAI du passeport avec les photos ».
+
+- **Lecture** (`src/raiImport.js`, nouveau, testé) : `readRaiXlsx` (ExcelJS chargé à la demande) donne les feuilles et les images ancrées ; `readRaiSheets` reconnaît le modèle PJxxx-741-RA001 :
+  - N° de série → Identification (S/N sans « // SN : » vide, OK / NOK / S.O.), par groupe Skid / Bypass / Électricité / Auxiliaires ;
+  - Documentation et Dossier qualité → reçu / manquant et emplacement (N/A ignoré) ;
+  - Inspection visuelle → constat et commentaire, par groupe (les « Propreté » de chaque groupe restent distincts) ;
+  - Plan d'actions → actions (bloquante, pôle ramené aux pôles du site, dates de création et de validation) ;
+  - Information → configuration du produit, date, PJ (contrôle : fichier d'un autre PJ = « Importer quand même ») ; référence du document d'après le nom du fichier.
+  Correspondance par les mots du libellé (accents, pluriels, ponctuation ignorés). Essai sur un vrai rapport (PJ456) : 57 points sur 57 reconnus.
+- **Photos** : une image posée sur la ligne d'un point devient la photo de ce point (étape « rai », `ref` = id du point, compressée comme une photo prise dans le site). Les bandeaux et logos du modèle, en tête de feuille, sont ignorés. Le rapport essayé ne contient pas de photo de machine (lien vers un dossier partagé, repris dans Documentation › Photos ORC).
+- **Aperçu dans la page** (`RaiView.js`, `ImportPanel`) : pas de fenêtre par-dessus le passeport ; nombre de points par partie, actions nouvelles, photos, lignes non reprises, détail des points (« déjà : … » quand la RAI a autre chose) ; par défaut seules les cases vides sont remplies, « Remplacer aussi ce qui est déjà saisi » écrase ; « Importer dans la RAI » puis « Annuler » dans le message.
+- Jamais repris : les signatures (une signature = le compte de celui qui signe, V568) et les noms du fichier.
+- Fichiers : src/raiImport.js, src/raiImport.test.js (nouveaux), src/components/RaiView.js.

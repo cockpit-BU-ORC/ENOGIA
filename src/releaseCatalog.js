@@ -2044,4 +2044,7 @@ export const RELEASE_CATALOG = [
     ["Turbines", "« Projets installés » dans Besoins turbines."],
     ["Configurations du Parc Machines", "Moins de défilements inutiles (hauteur des zones qui défilent)."],
   ] },
+  { v: "663", t: "RAI : import d'un rapport d'acceptation interne au format Excel", items: [
+    ["Passeport ORC", "Import d'un RAI Excel dans la RAI du passeport, avec aperçu et photos."],
+  ] },
 ];
