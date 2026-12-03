@@ -20,7 +20,7 @@ import { useProdModel } from "../prodModel";
 import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
 import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setReal } from "../passport";
-import { fxPlay } from "../validateFx"; // v653
+import { fxPlay, validated, useFxOnChange } from "../validateFx"; // v653 ; v672 : clôture d'une étape
 import { machineColumns, liveOfPj, linksOf, linkPlan, needWrites, saveNeedWrites } from "../passportConfigs";
 import { siblingsOf } from "../penalties";
 import { raiVerdict, raiSections, raiSection } from "../rai";
@@ -46,18 +46,19 @@ const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion:
 // une ligne de liste groupée : valeur à droite, chevron si modifiable ; l'appui réagit tout de suite
 // v667 : les bouchages se lisent dans la page Turbines (unique vérité) ; la ligne ouvre Turbines
 function HoleRow({ k, n, holes, known, src, srcK, onGo }) {
+  const nRef = useFxOnChange(n, "e-fx-bump"); // v672
   return <button type="button" className="pb-row" onClick={onGo} aria-label={k + " : " + n + " sur " + holes + ". Modifier"}>
     <span className="pb-k">{k}{src && <small className="pb-src" title={"Source : " + src}><i aria-hidden="true" style={{ background: srcDot(srcK) }} />{SRC_SHORT[srcK] || src}</small>}</span>
-    <span className="pb-v"><b style={{ fontVariantNumeric: "tabular-nums" }}>{n} / {holes}</b> <small className="pp2-sub">{holes - n} ouverture{holes - n > 1 ? "s" : ""}{known ? "" : " · ouvertures de l'injecteur inconnues (Production turbines)"}</small></span>
+    <span className="pb-v"><b ref={nRef} style={{ fontVariantNumeric: "tabular-nums" }}>{n} / {holes}</b> <small className="pp2-sub">{holes - n} ouverture{holes - n > 1 ? "s" : ""}{known ? "" : " · ouvertures de l'injecteur inconnues (Production turbines)"}</small></span>
     <span className="pb-chev" aria-hidden="true">›</span>
   </button>;
 }
 function Row({ k, v, src, srcK, bad, warn, onEdit, onGo }) {
-  const act = onEdit || onGo;
+  const act = onEdit || onGo, vRef = useFxOnChange(String(v == null ? "" : v), "e-fx-bump"); // v672 : nouvelle info = la valeur rebondit
   return <button type="button" className="pb-row" data-ro={act ? undefined : "1"} onClick={act || undefined} tabIndex={act ? 0 : -1}
     aria-label={k + " : " + (has(v) ? v : "à renseigner") + (onEdit ? ". Modifier" : onGo ? ". Ouvrir" : "")}>
     <span className="pb-k">{k}{src && <small className="pb-src" title={"Source : " + src}><i aria-hidden="true" style={{ background: srcDot(srcK) }} />{SRC_SHORT[srcK] || src}</small>}</span>
-    <span className="pb-v" data-empty={has(v) ? undefined : "1"} style={bad ? { color: T.red600 } : undefined}>{has(v) ? v : (onEdit ? "À renseigner" : "—")}{warn && <small className="pp2-warn">{warn}</small>}</span>
+    <span ref={vRef} className="pb-v" data-empty={has(v) ? undefined : "1"} style={bad ? { color: T.red600 } : undefined}>{has(v) ? v : (onEdit ? "À renseigner" : "—")}{warn && <small className="pp2-warn">{warn}</small>}</span>
     <span className="pb-chev" aria-hidden="true">{act ? "›" : ""}</span>
   </button>;
 }
@@ -263,7 +264,15 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   Object.values(tests).forEach(x => { if (x && x.bad) todo.push({ t: x.badT, go: "tests" }); });
   if (sav.ticketsOpen) todo.push({ t: sav.ticketsOpen.badT, go: "sav" });
   if (rv.blocking && !legacy) todo.push({ t: "RAI : " + rv.label, go: "rai" });
-  const stOf = k => { const i = PASS_PHASES.findIndex(p => p[0] === k); return i < 0 ? "" : i < curPhI ? "done" : i === curPhI ? "now" : ""; };
+  // v672 (demandé : « pouvoir dire que les étapes sont clôturées / bonnes dans le passeport, mais pouvoir revenir mettre des données à
+  // jour ; ex. les pièces des projets déjà fabriqués dont les achats ne sont pas dans l'outil ») : P.closed[page] = { by, at }
+  const closed = P0.closed || {};
+  const closeStep = async (k, on, el) => { if (!canL) { ro(); return; } const prev = P0, next = { ...P0, closed: { ...closed } };
+    if (on) next.closed[k] = { by: authorName || "", at: new Date().toISOString() }; else delete next.closed[k];
+    if ((await api.savePass(pj, next)) === false) { notify("La modification n'a pas été enregistrée", "error"); return; }
+    if (on) validated({ el, word: "CLÔTURÉE" });
+    notify(on ? "Étape clôturée : elle reste modifiable" : "Étape rouverte", "ok", { label: "Annuler", onClick: () => api.savePass(pj, prev) }); };
+  const stOf = k => { if (closed[k]) return "done"; const i = PASS_PHASES.findIndex(p => p[0] === k); return i < 0 ? "" : i < curPhI ? "done" : i === curPhI ? "now" : ""; };
   // ── les pages
   const pages = [
     { k: "dossier", l: "Synthèse", node: null }, // v545 (« ne plus mettre Dossier mais un nom plus conforme à l'utilisation »)
@@ -318,7 +327,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <div className="pb-card"><div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : rv.k === "reserve" ? "warn" : "neutral"}>{rv.label}</Pill>
         <span className="pp2-sub">{rv.signed} / {rv.signers} signatures · {photos.length} photo{photos.length > 1 ? "s" : ""} · composants pré-remplis par Achats, Turbines et la fiche de lancement de fab</span></div>
         {photos.length > 0 && <div className="pb-thumbs">{photos.slice(0, 6).map(p => { const u = safeImgUrl(p.turl || p.url); return u ? <img key={p.id} src={u} alt={p.shot || "photo"} /> : null; })}</div>}</div>
-      <div className="pb-cards">{raiSections(r.gamme).map(sec => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI");
+      <div className="pb-cards">{raiSections(r.gamme, R).map(sec => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI");
         return <button key={sec.id} type="button" className="pb-rub" onClick={() => setIns("rai")} aria-label={sec.title + " : " + x.done + " sur " + x.total + ". Ouvrir le RAI"}>
           <span className="pb-rub-h"><b>{sec.title}</b><span className="pp2-sub">{x.done} / {x.total}</span></span>
           <span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + (x.total ? x.done / x.total : 0) + ")" }} /></span></button>; })}</div>
@@ -343,7 +352,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     launch: { d: fabCards.filter(c => c.n && c.d >= c.n).length, n: fabCards.length, l: "rubriques complètes" },
     fab: { d: chooseC.filter(c => has(cv[c.id])).length + cntV([inj.roue, inj.injecteur]), n: chooseC.length + 2, l: "turbine et composants renseignés" },
     tests: { d: ["livret", "debugCk", "freqs", "vibs", "fat"].filter(k => tests[k]).length, n: 5, l: "étapes de la fiche de tests" },
-    rai: (() => { const t = raiSections(r.gamme).reduce((m, sec) => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI"); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 }); return { ...t, l: "contrôles du RAI" }; })(),
+    rai: (() => { const t = raiSections(r.gamme, R).reduce((m, sec) => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI"); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 }); return { ...t, l: "contrôles du RAI" }; })(),
   };
   pages.forEach(p => { if (STAT[p.k]) p.stat = STAT[p.k]; });
   const LINKS = legacy ? { arr: ["sav"], design: [], fab: ["turbines"], sav: ["sav"] }
@@ -355,8 +364,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const dDep = r.depart ? daysTo(r.depart) : null;
   const em = !legacy && ETAT_META[r.etat];
   const todoD = [];
-  if (achats && achats.retards) todoD.push({ tone: "bad", c: achats.retards, t: "Commande" + (achats.retards > 1 ? "s" : "") + " en retard", sub: "Achats / Appro", a: "Voir", on: () => go("appro") });
-  if (achats && achats.counts.apasser) todoD.push({ tone: "warn", c: achats.counts.apasser, t: "Ligne" + (achats.counts.apasser > 1 ? "s" : "") + " à commander", sub: "Achats / Appro", a: "Voir", on: () => go("appro") });
+  if (achats && achats.retards && !closed.appro) todoD.push({ tone: "bad", c: achats.retards, t: "Commande" + (achats.retards > 1 ? "s" : "") + " en retard", sub: "Achats / Appro", a: "Voir", on: () => go("appro") });
+  if (achats && achats.counts.apasser && !closed.appro) todoD.push({ tone: "warn", c: achats.counts.apasser, t: "Ligne" + (achats.counts.apasser > 1 ? "s" : "") + " à commander", sub: "Achats / Appro", a: "Voir", on: () => go("appro") });
   [["Roue", inj.roue, std.roue], ["Injecteur", inj.injecteur, std.injecteur]].forEach(([l, v, ref]) => { if (offRef(v, ref)) todoD.push({ tone: "bad", c: "écart", t: l + " " + v + " monté, référence " + (gk || "de la gamme") + " : " + ref, sub: FAB + " · Turbine", a: "Voir", on: () => go("fab") }); });
   comps.filter(c => c.kind !== "achat").forEach(c => { const v = cv[c.id], ref = refOf(c, gk); if (offRef(v, ref)) todoD.push({ tone: "bad", c: "écart", t: c.label + " : " + v + ", référence " + (gk || "de la gamme") + " : " + ref, sub: FAB + " · Composants", a: "Voir", on: () => go("fab") }); });
   Object.values(tests).forEach(x => { if (x && x.bad) todoD.push({ tone: "bad", c: "test", t: x.badT, sub: "Fiche de tests", a: "Voir", on: () => go("tests") }); });
@@ -508,7 +517,11 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
                 <span className="pb-apicto" aria-hidden="true"><Picto k={({ arr: "gen", design: "volt", appro: "comp", launch: "gen", fab: "turb", tests: "freq", rai: "neutre", depart: "dim", sav: "soft", hist: "gen" })[p.k] || "gen"} size={30} /></span>
                 <span className="pb-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="pb-h3">{p.l}</h3>{p.sub && <div className="pb-asub">{p.sub}</div>}
-                {stOf(p.k) && <Pill tone={stOf(p.k) === "done" ? "ok" : "accent"}>{stOf(p.k) === "done" ? "terminée" : "en cours"}</Pill>}
+                {closed[p.k] ? <span className="pb-closed" style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}><Pill tone="ok">✓ Clôturée</Pill>
+                    <small className="pp2-sub">{[closed[p.k].by && "par " + closed[p.k].by, closed[p.k].at && "le " + fd(closed[p.k].at)].filter(Boolean).join(" ")} · reste modifiable</small>
+                    {canL && <button type="button" className="pb-dos-go" onClick={() => closeStep(p.k, false)}>Rouvrir l'étape</button>}</span>
+                  : stOf(p.k) && <Pill tone={stOf(p.k) === "done" ? "ok" : "accent"}>{stOf(p.k) === "done" ? "terminée" : "en cours"}</Pill>}
+                {!closed[p.k] && canL && p.k !== "hist" && <button type="button" style={{ ...btn("sec", "sm"), alignSelf: "flex-start" }} onClick={e => closeStep(p.k, true, e.currentTarget)} title="L'étape est bonne : elle passe au vert, et ses données restent modifiables">Clôturer l'étape</button>}
                 {p.stat && p.stat.n > 0 && <div className="pb-astat"><b>{p.stat.d} / {p.stat.n}</b><span>{p.stat.l}</span><span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + p.stat.d / p.stat.n + ")" }} /></span></div>}
                 {p.aside}
                 <div className="pb-ahint">{pj}{nom ? " · " + nom : ""} · page {i + 1} / {N}</div>
@@ -521,7 +534,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {cur < N - 1 && <button type="button" className="pb-edge" data-side="r" onClick={() => goI(cur + 1, 0)} aria-label={"Page suivante : " + pages[cur + 1].l}><span aria-hidden="true">›</span></button>}
       {sheet && <Sheet s={sheet} vars={vars} onClose={() => setSheet(null)} />}
       {ins === "launch" && <Insert title={FAB + " · " + pj} badge={st.launched ? <Pill tone="ok">Lancée</Pill> : <Pill tone="warn">{st.signed} / {st.total} signatures</Pill>} onClose={() => setIns(null)} vars={vars}>
-        <LaunchBoard vars={vars} L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={{ ...info, client: nom }} ready={ready} comps={comps} scopes={scopes} authorName={authorName} r={r} meta={meta} turb={turb} rows={data || [r]} std={std} certifTxt={certifTxt} cd={cd} pop={pjCtx && pjCtx.openPop ? v => pjCtx.openPop(v, pj) : null} onTurb={goTurb} /></Insert>}
+        <LaunchBoard closed={closed} vars={vars} L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={{ ...info, client: nom }} ready={ready} comps={comps} scopes={scopes} authorName={authorName} r={r} meta={meta} turb={turb} rows={data || [r]} std={std} certifTxt={certifTxt} cd={cd} pop={pjCtx && pjCtx.openPop ? v => pjCtx.openPop(v, pj) : null} onTurb={goTurb} /></Insert>}
       {ins === "rai" && <Insert title={"RAI · " + pj} badge={<Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : "neutral"}>{rv.label}</Pill>} onClose={() => setIns(null)} vars={vars}>
         <RaiView api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} />
         </Insert>}

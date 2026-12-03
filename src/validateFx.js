@@ -65,3 +65,5 @@ export function celebrate({ title, sub, card, ink }) {
   d.innerHTML = '<span>' + CHECK.replace('stroke="#fff"', 'stroke="#3B6620"') + '</span><span><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>';
   document.body.appendChild(d); setTimeout(() => d.remove(), 3100);
 }
+// v672 (demandé : « il doit y avoir plus d'animation quand je mets une nouvelle info ») : champ enregistré = pulsation + « ✓ » qui monte
+export function savedAt(el, text = "✓") { if (!el) return; fxPlay(el, "e-fx-pulse"); riseAt(el, text); }

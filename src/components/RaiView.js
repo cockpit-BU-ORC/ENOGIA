@@ -17,13 +17,14 @@ import { useMentions } from "../mentionContext";
 import { LeadChip, ChipUnit } from "./leadChips";
 import { PhotosView } from "./PhotosView";
 import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
-import { raiSections, RAI_SIGNERS, RAI_POLES, raiSection, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
+import { raiSections, newCompId, RAI_SIGNERS, RAI_POLES, raiSection, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
-import { checkOn, validated } from "../validateFx"; // v524
+import { checkOn, validated, savedAt } from "../validateFx"; // v524
 import { poleName } from "../raiPoles"; // v573
 import { myMail } from "../myMail"; // v568
 import { lazyPage } from "../chunkReload";
 import { readRaiSheets, readRaiXlsx, applyRaiImport, refOfFile, samePj } from "../raiImport"; // v663
+import { placeBySn, placeByName, searchPoints } from "../photoPlace"; // v672
 // v625 : lecture du S/N à la caméra (code-barres / QR en direct, sinon texte de la plaque par OCR local), comme dans Production ORC
 const SerialScan = lazyPage(() => import("../prodOrcSerial"));
 
@@ -40,7 +41,7 @@ const isUrl = s => /^https?:\/\//i.test(String(s || "").trim());
 function Blur({ value, onSave, label, placeholder, big, style }) {
   const [v, setV] = useState(value || ""), [last, setLast] = useState(value || "");
   if ((value || "") !== last) { setLast(value || ""); setV(value || ""); }
-  return <input className={"rai2-in" + (big ? " rai2-in-big" : "")} value={v} placeholder={placeholder} aria-label={label} onChange={e => setV(e.target.value)} onBlur={() => { if (v.trim() !== (value || "").trim()) onSave(v.trim()); }}
+  return <input className={"rai2-in" + (big ? " rai2-in-big" : "")} value={v} placeholder={placeholder} aria-label={label} onChange={e => setV(e.target.value)} onBlur={e => { if (v.trim() !== (value || "").trim()) { onSave(v.trim()); savedAt(e.currentTarget); } }}
     onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); else if (e.key === "Escape") { setV(value || ""); e.currentTarget.blur(); } }} style={style} />;
 }
 // trois choix d'un point (OK / NOK / S.O.), avec leurs mots selon la pièce
@@ -54,7 +55,7 @@ const Ring = ({ d, n, bad }) => <span className="rai2-ring" aria-hidden="true" s
 export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0 }) {
   const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
   const fileRef = useRef(null), target = useRef(null), xlRef = useRef(null), dirRef = useRef(null), [imp, setImp] = useState(null); // v663 : import d'un RAI Excel
-  const SECS = raiSections(r.gamme), SEC = id => SECS.find(s => s.id === id), [scan, setScan] = useState(null); // v625 : S/N doublés selon la gamme
+  const SECS = raiSections(r.gamme, R), SEC = id => SECS.find(s => s.id === id), [scan, setScan] = useState(null); // v625 : S/N doublés selon la gamme
   const v = raiVerdict(R, r.gamme), rows = (R && R.rows) || {}, acts = (R && R.actions) || [];
   const info = { ref: (R && R.ref) || r.pj + "-741-RA001-A", date: (R && R.created) || "", pj: r.pj, client: meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : "", gamme: r.gamme || "",
     config: (R && R.config) || "", sn: meta.numSerie || "", software: (((P || {}).real || {}).software || {}).v || "", chef: meta.chefProjet || "" };
@@ -79,17 +80,37 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   // v663 : import d'un fichier RAI Excel — lu, montré dans la page (pas de fenêtre par-dessus le passeport), puis écrit sur « Importer »
   // v664 (« autre exemple » : le RAI Excel et son dossier 740-Photos) : on choisit le fichier Excel et / ou les photos, ensemble ou l'un après
   // l'autre ; une photo du dossier se rattache à un point de la RAI dans l'aperçu (sinon elle va dans les photos de la RAI)
-  const extraOf = files => files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name))
-    .map(f => ({ key: f.name + ":" + f.size + ":" + f.lastModified, file: f, url: URL.createObjectURL(f), ref: "" }));
+  // v672 : chaque photo se pré-place d'après le S/N écrit dans son nom, sinon le composant cité dans son nom (« pompe cycle.jpg »)
+  const points = SECS.filter(s => s.groups).flatMap(s => s.groups.flatMap(([g, L]) => L.map(x => ({ id: x.id, label: x.label, group: g || s.title || "" }))));
+  const knownSn = base => { const m = {}; SEC("comps").groups.forEach(([, L]) => L.forEach(x => { const v = compSn(R, P, x).v; if (v) m[x.id] = v; }));
+    ((base && base.items) || []).forEach(it => { if (it.sec === "comps" && it.patch && it.patch.sn && !m[it.id]) m[it.id] = it.patch.sn; }); return Object.entries(m).map(([id, sn]) => ({ id, sn })); };
+  const placeOf = (name, known) => { const parts = String(name).replace(/\.[a-z0-9]+$/i, "").split(/[\s_()]+/), bySn = placeBySn([name, ...parts], known);
+    if (bySn) return { ref: bySn.id, how: "sn", sn: bySn.sn }; const byN = placeByName(name, points); return byN ? { ref: byN.id, how: "nom" } : { ref: "" }; };
+  const extraOf = (files, known = []) => files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name))
+    .map(f => ({ key: f.name + ":" + f.size + ":" + f.lastModified, file: f, url: URL.createObjectURL(f), ...placeOf(f.name, known) }));
+  // v672 : lecture des plaques (code-barres, sinon OCR local) des photos pas encore placées ; le S/N lu range la photo chez son composant
+  const stopOcr = useRef(false), [ocr, setOcr] = useState(null);
+  const readPlates = async () => {
+    if (!imp) return; const todo = imp.extra.filter(p => !p.ref && p.read == null), known = knownSn(imp); if (!todo.length) return;
+    stopOcr.current = false; setOcr({ i: 0, n: todo.length, hit: 0 }); let hit = 0;
+    try { const { readSnFromFile } = await import("../prodOrcSerial");
+      for (let i = 0; i < todo.length && !stopOcr.current; i++) { setOcr({ i: i + 1, n: todo.length, hit });
+        let c = []; try { c = await readSnFromFile(todo[i].file, known.map(k => k.sn)); } catch (e) { c = []; }
+        const m = placeBySn(c, known); if (m) hit++;
+        setImp(o => o && { ...o, extra: o.extra.map(p => (p.key === todo[i].key ? { ...p, read: c[0] || "", ...(m && !p.ref ? { ref: m.id, how: "sn", sn: m.sn } : {}) } : p)) }); }
+    } catch (e) { setMsg("Lecture des plaques impossible : " + (e && e.message)); }
+    setOcr(null); notify(hit ? hit + " photo" + (hit > 1 ? "s" : "") + " rangée" + (hit > 1 ? "s" : "") + " d'après le S/N de la plaque" : "Aucun S/N connu reconnu sur les photos : cherchez le composant sous chaque photo", hit ? "ok" : "info");
+  };
   const EMPTY_IMP = { items: [], actions: [], unmatched: [], photos: [], info: {}, media: [], name: "", over: false, force: false, extra: [] };
   const addFiles = async list => {
     const files = [...(list || [])]; if (!files.length) return;
-    const xl = files.find(f => /\.xlsx$/i.test(f.name)), pics = extraOf(files);
+    const xl = files.find(f => /\.xlsx$/i.test(f.name)), pics0 = files.filter(f => f !== xl);
     setBusy("xl"); setMsg("");
     try {
       let res = null;
       if (xl) { const { loadExcel } = await import("../exportExcel"); const x = await readRaiXlsx(xl, loadExcel); res = { ...readRaiSheets(x.sheets, r.gamme, x.images), media: x.media, name: xl.name };
         if (!res.items.length && !res.actions.length) { setMsg("Ce fichier ne ressemble pas au modèle de RAI (feuilles N° de série, Documentation, Inspection visuelle…)"); res = null; } }
+      const pics = extraOf(pics0, knownSn(res || imp));
       if (res || pics.length) setImp(o => { const base = res ? { ...EMPTY_IMP, ...res } : o || { ...EMPTY_IMP }, have = new Set((o ? o.extra : []).map(p => p.key));
         return { ...base, over: o ? o.over : false, force: o ? o.force : false, extra: [...(o ? o.extra : []), ...pics.filter(p => !have.has(p.key))] }; });
     } catch (x) { setMsg("Lecture impossible : " + (x && x.message)); }
@@ -98,6 +119,8 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const onXl = e => { const L = [...(e.target.files || [])]; e.target.value = ""; addFiles(L); };
   const closeImp = () => { setImp(o => { if (o) o.extra.forEach(p => URL.revokeObjectURL(p.url)); return null; }); };
   const doImport = async () => {
+    if (api && api.uploadPhoto && api.photoReady && (imp.photos.length || imp.extra.length)) { const ok = await api.photoReady();
+      if (ok !== true) { setMsg(ok === "reload" ? "Le site a été mis à jour pendant que la page était ouverte : rechargez la page (F5), puis refaites l'import. Rien n'a été écrit" : "L'envoi des photos est indisponible : réessayez. Rien n'a été écrit"); return; } }
     const prev = R || {}, res = applyRaiImport(prev, imp, { by: who, overwrite: imp.over, ref: refOfFile(imp.name) });
     setBusy("xl"); if (res.fields || res.actions || res.next.config !== prev.config || res.next.ref !== prev.ref) await put(res.next);
     let nPh = 0, nBad = 0;
@@ -132,11 +155,19 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const totals = SECS.reduce((m, s) => { const x = raiSection(R, s); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 });
   const vars = { "--r-ink": T.ink900, "--r-ink7": T.ink700, "--r-ink5": T.ink500, "--r-card": T.card, "--r-surf": T.surface, "--r-alt": T.surfaceAlt, "--r-line": T.line, "--r-shadow": T.shadowCard,
     "--r-ok": T.emerald600, "--r-okbg": T.emerald100, "--r-bad": T.red600, "--r-badbg": T.red100, "--r-warn": T.amber600, "--r-warnbg": T.amber100, "--r-on": T.onFill, "--r-acc": T.accentInk, "--r-field": T.fieldLine };
+  // v672 : composants ajoutés / retirés dans la RAI de ce PJ (R.compAdd, R.compOff), avec « Annuler »
+  const allComps = raiSections(r.gamme).find(s => s.id === "comps").groups.flatMap(([gg, L]) => L.map(x => ({ ...x, group: gg }))).concat(((R && R.compAdd) || []));
+  const offIn = gg => ((R && R.compOff) || []).map(id => allComps.find(x => x.id === id)).filter(x => x && x.group === gg);
+  const addComp = (gg, label) => { const id = newCompId(R); put({ ...(R || {}), compAdd: [...((R && R.compAdd) || []), { id, label, group: gg }] }); notify(label + " ajouté à la RAI", "ok", { label: "Annuler", onClick: () => saveRai(R || {}) }); };
+  const dropComp = x => { const prev = R || {}; put({ ...prev, compOff: [...(prev.compOff || []).filter(id => id !== x.id), x.id] }); notify(x.label + " retiré de la RAI", "ok", { label: "Annuler", onClick: () => saveRai(prev) }); };
+  const backComp = x => put({ ...(R || {}), compOff: ((R && R.compOff) || []).filter(id => id !== x.id) });
   let cards = null;
   if (kind === "sn") cards = <div className="rai2-grid">{grp("comps", g).map(x => { const row = rows[x.id] || {}, sn = compSn(R, P, x), ph = shotsOf(x.id), liv = LIV_GROUPS.includes(g);
     return <article key={x.id} className="rai2-cd">
       <PhotoTile list={ph} busy={busy === x.id} onAdd={() => takePhoto(x, "Plaque · " + x.label)} label={"Photo de la plaque : " + x.label} empty="photo de la plaque" />
-      <div className="rai2-body"><h4>{x.label}</h4>
+      <div className="rai2-body"><span className="rai2-cdh"><h4>{x.label}</h4>{canEdit && <button type="button" className="rai2-link" onClick={() => dropComp(x)} aria-label={"Retirer " + x.label + " de la RAI"}>Retirer</button>}</span>
+        <label className="rai2-fl"><span>Désignation (marque, modèle)</span><Blur value={row.nm} onSave={val => put(setRow(R, x.id, { nm: val }, who))} label={"Désignation : " + x.label} placeholder="ex. Grundfos CR 10-6" /></label>
+        <span className="rai2-fl"><span>N° de série (S/N)</span></span>
         <span style={{ display: "flex", gap: 6, alignItems: "center" }}><Blur big value={sn.v} onSave={val => writeSn(x, val)} label={"N° de série : " + x.label} placeholder="S/N à relever" style={{ flex: 1, minWidth: 0 }} />
           {canEdit && <button type="button" className="rai2-cam" onClick={() => setScan(x)} aria-label={"Lire le S/N de " + x.label + " à la caméra"} title="Lire le S/N à la caméra (code-barres ou texte de la plaque)" style={{ flexShrink: 0, minWidth: 44, minHeight: 44, borderRadius: 12, border: "1px solid " + T.line, background: T.card, color: T.ink900, cursor: "pointer", display: "grid", placeItems: "center" }}><NavIcon name="image" size={18} /></button>}</span>
         <small>{sn.from === "passport" ? "passeport" + (sn.src ? " · " + sn.src : "") : sn.v ? "saisi dans la RAI" : x.svc + " · vérifié par " + x.verif}</small>
@@ -144,7 +175,8 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
           {[["oui", "Oui"], ["non", "Non"]].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={row.liv === k} onClick={() => put(setRow(R, x.id, { liv: row.liv === k ? "" : k, ...(k === "non" && !row.ok ? { ok: "SO" } : {}) }, who))}>{l}</button>)}</span>}
         <Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Validation : " + x.label} words={["✓ OK", "✕ NOK", "S.O."]} />
         {row.ok === "NOK" && <NokBox x={x} row={row} R={R} put={put} who={who} />}
-      </div></article>; })}</div>;
+      </div></article>; })}
+    {canEdit && <AddComp group={g} onAdd={addComp} off={offIn(g)} onBack={backComp} />}</div>;
   if (kind === "visu") cards = <div className="rai2-grid rai2-grid-wide">{grp("visu", g).map(x => { const row = rows[x.id] || {}, ph = shotsOf(x.id), [what, how] = String(x.label).split(" · ");
     return <article key={x.id} className="rai2-ic" data-k={row.ok || undefined}>
       <div className="rai2-ih"><h4>{what}<small>{how || ""}</small></h4><Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Constat : " + x.label} words={["Conforme", "À reprendre", "S.O."]} /></div>
@@ -178,7 +210,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     <input ref={xlRef} type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*" aria-label="Fichier RAI Excel et photos à importer" style={{ display: "none" }} onChange={onXl} />
     <input ref={dirRef} type="file" multiple webkitdirectory="" directory="" aria-label="Dossier de photos du RAI à importer" style={{ display: "none" }} onChange={onXl} />
     {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={closeImp} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)}
-      secs={SECS} onFiles={() => xlRef.current && xlRef.current.click()} onFolder={() => dirRef.current && dirRef.current.click()} />}
+      points={points} ocr={ocr} onRead={readPlates} onStopRead={() => { stopOcr.current = true; }} onFiles={() => xlRef.current && xlRef.current.click()} onFolder={() => dirRef.current && dirRef.current.click()} />}
     {msg && <div role="status" className="rai2-msg">{msg}</div>}
     <div className="rai2-wrap">
       <nav className="rai2-rooms" aria-label="Pièces de la RAI">{ROOMS.map((x, i) => <React.Fragment key={x.id}>
@@ -201,9 +233,35 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
 }
 // v663 : aperçu de l'import d'un RAI Excel, dans la page
 const SEC_L = { comps: "Identification", docs: "Documentation", qual: "Dossier qualité", visu: "Inspection visuelle" };
-function ImportPanel({ imp, rows, pj, acts, busy, onChange, onCancel, onImport, canPhoto, secs, onFiles, onFolder }) {
+// v672 : ajouter un composant à un groupe de l'identification ; les composants retirés se remettent d'un clic
+function AddComp({ group, onAdd, off, onBack }) {
+  const [t, setT] = useState(""), go = () => { if (t.trim()) { onAdd(group, t.trim()); setT(""); } };
+  return <article className="rai2-cd rai2-cd-add">
+    <div className="rai2-body"><h4>Ajouter un composant</h4>
+      <label className="rai2-fl"><span>Nom du composant ({group})</span><input className="rai2-in" value={t} onChange={e => setT(e.target.value)} onKeyDown={e => { if (e.key === "Enter") go(); }} placeholder="ex. Pompe de relevage" /></label>
+      <button type="button" onClick={go} disabled={!t.trim()} title={!t.trim() ? "Écrivez d'abord le nom du composant" : undefined} style={btn("sec", "sm")}>Ajouter</button>
+      {off.length > 0 && <small>Retirés : {off.map((x, i) => <React.Fragment key={x.id}>{i ? ", " : ""}{x.label} <button type="button" className="rai2-link" onClick={() => onBack(x)}>Remettre</button></React.Fragment>)}</small>}
+    </div></article>;
+}
+// v672 : emplacement d'une photo — on tape le nom du composant, le site propose les points ; Entrée = le premier
+function PlaceIn({ p, points, onPick }) {
+  const cur = points.find(x => x.id === p.ref), lbl = x => (x.group ? x.group + " · " : "") + x.label;
+  const lid = "pl-" + encodeURIComponent(p.key).replace(/[^A-Za-z0-9]/g, ""), [q, setQ] = useState(cur ? lbl(cur) : ""), [last, setLast] = useState(p.ref), [open, setOpen] = useState(false);
+  if (p.ref !== last) { setLast(p.ref); setQ(cur ? lbl(cur) : ""); }
+  const L = open && q && !(cur && q === lbl(cur)) ? searchPoints(q, points, 6) : [];
+  const pick = x => { onPick(x ? x.id : ""); setQ(x ? lbl(x) : ""); setOpen(false); };
+  return <div className="rai2-place">
+    <input role="combobox" value={q} placeholder="Composant ou point (ex. pompe)" aria-label={"Emplacement de " + p.file.name} aria-autocomplete="list" aria-expanded={L.length > 0} aria-controls={lid}
+      onChange={e => { setQ(e.target.value); setOpen(true); if (!e.target.value) onPick(""); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
+      onKeyDown={e => { if (e.key === "Enter" && L[0]) { e.preventDefault(); pick(L[0]); } else if (e.key === "Escape") { setQ(cur ? lbl(cur) : ""); setOpen(false); } }} />
+    {L.length > 0 && <div id={lid} role="listbox" className="rai2-place-l">{L.map(x => <button key={x.id} type="button" role="option" aria-selected={x.id === p.ref} onMouseDown={e => e.preventDefault()} onClick={() => pick(x)}><b>{x.label}</b>{x.group && <small>{x.group}</small>}</button>)}</div>}
+    <small className="rai2-place-why">{p.ref ? (p.how === "sn" ? "Rangée par S/N · " + p.sn : p.how === "nom" ? "Rangée d'après le nom du fichier" : "Rangée à la main") : p.read ? "S/N lu : " + p.read + " (inconnu)" : "Photos de la RAI (sans point)"}</small>
+  </div>;
+}
+function ImportPanel({ imp, rows, pj, acts, busy, onChange, onCancel, onImport, canPhoto, points, ocr, onRead, onStopRead, onFiles, onFolder }) {
   const xl = !!imp.name, ex = imp.extra || [], nAtt = ex.filter(p => p.ref).length;
-  const setRef = (key, ref) => onChange({ extra: ex.map(p => (p.key === key ? { ...p, ref } : p)) });
+  const setRef = (key, ref) => onChange({ extra: ex.map(p => (p.key === key ? { ...p, ref, how: ref ? "main" : "" } : p)) });
+  const nSn = ex.filter(p => p.how === "sn").length, nTodo = ex.filter(p => !p.ref && p.read == null).length;
   const drop = key => { const p = ex.find(x => x.key === key); if (p) URL.revokeObjectURL(p.url); onChange({ extra: ex.filter(x => x.key !== key) }); };
   const other = imp.info.pj && !samePj(imp.info.pj, pj);
   const filled = imp.items.filter(it => Object.keys(it.patch).some(k => (rows[it.id] || {})[k] && (rows[it.id] || {})[k] !== it.patch[k])).length;
@@ -223,17 +281,16 @@ function ImportPanel({ imp, rows, pj, acts, busy, onChange, onCancel, onImport, 
       {imp.info.config && <span>configuration {imp.info.config}</span>}</div>}
     {xl && imp.photos.length === 0 && !ex.length && <span className="rai2-sub">Aucune photo posée sur une ligne du fichier (les bandeaux et logos du modèle sont ignorés) : ajoutez celles du dossier Photos du RAI ci-dessous</span>}
     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-      <span style={{ fontSize: 13, color: T.ink700 }}>{ex.length ? <><b style={{ color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{ex.length}</b> photo{ex.length > 1 ? "s" : ""} du dossier{nAtt ? ", " + nAtt + " rattachée" + (nAtt > 1 ? "s" : "") + " à un point" : ""}</> : "Photos du dossier du RAI (740-Photos…)"}</span>
+      <span style={{ fontSize: 13, color: T.ink700 }}>{ex.length ? <><b style={{ color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{ex.length}</b> photo{ex.length > 1 ? "s" : ""} du dossier{nAtt ? ", " + nAtt + " rattachée" + (nAtt > 1 ? "s" : "") + " à un point" + (nSn ? " (" + nSn + " par S/N)" : "") : ""}</> : "Photos du dossier du RAI (740-Photos…)"}</span>
       <span style={{ flex: 1 }} />
+      {ocr ? <><span role="status" style={{ fontSize: 13, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>Lecture des plaques {ocr.i} / {ocr.n}{ocr.hit ? " · " + ocr.hit + " rangée" + (ocr.hit > 1 ? "s" : "") : ""}</span><button type="button" onClick={onStopRead} style={btn("ghost", "sm")}>Arrêter</button></>
+        : ex.length > 0 && <button type="button" onClick={onRead} disabled={busy || !nTodo} title={!nTodo ? "Toutes les photos sont rangées ou déjà lues" : "Lit le S/N sur la plaque de chaque photo pas encore rangée (code-barres, sinon lecture du texte, sur cet ordinateur) et la range chez le composant qui porte ce S/N"} style={btn("sec", "sm")}>Ranger par S/N des plaques{nTodo ? " (" + nTodo + ")" : ""}</button>}
       <button type="button" onClick={onFiles} disabled={busy} style={btn("sec", "sm")}>{xl ? "Ajouter des photos" : "Ajouter un fichier ou des photos"}</button>
       <button type="button" onClick={onFolder} disabled={busy} style={btn("sec", "sm")}>Un dossier…</button></div>
-    {ex.length > 0 && <div className="rai2-imx">{ex.map(p => <figure key={p.key} className="rai2-imx-it">
+    {ex.length > 0 && <div className="rai2-imx">{ex.map(p => <figure key={p.key} className="rai2-imx-it" data-how={p.ref ? p.how || "main" : undefined}>
       <img src={p.url} alt={p.file.name} loading="lazy" />
       <figcaption title={p.file.name}>{p.file.name}</figcaption>
-      <select value={p.ref} onChange={e => setRef(p.key, e.target.value)} aria-label={"Point de la RAI pour " + p.file.name}>
-        <option value="">Photos de la RAI (sans point)</option>
-        {secs.filter(s => s.groups).map(s => <optgroup key={s.id} label={s.title || s.id}>{s.groups.flatMap(([g, L]) => L.map(x => <option key={x.id} value={x.id}>{(g ? g + " · " : "") + x.label}</option>))}</optgroup>)}
-      </select>
+      <PlaceIn p={p} points={points} onPick={ref => setRef(p.key, ref)} />
       <button type="button" onClick={() => drop(p.key)} style={btn("ghost", "sm")} aria-label={"Retirer " + p.file.name}>Retirer</button>
     </figure>)}</div>}
     {imp.unmatched.length > 0 && <div style={{ fontSize: 13, color: T.amber600 }}>Non repris ({imp.unmatched.length}) : {imp.unmatched.map(u => u.text + " (" + u.where + ")").join(" ; ")}</div>}

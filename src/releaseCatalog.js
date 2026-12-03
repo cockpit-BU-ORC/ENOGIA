@@ -2075,4 +2075,9 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Roue, injecteur, bouchages réglés sur place (prévu de Turbines + fiche de lancement de fab lancée)."],
     ["Passeport ORC", "Bouton « Retour au passeport » après l'ouverture de Turbines (navBack.js)."],
   ] },
+  { v: "672", t: "Passeport ORC : étapes clôturées, fiche de lancement de fab validée par rubrique, RAI (désignation et S/N, photos rangées par S/N)", items: [
+    ["Passeport ORC", "Étapes clôturées mais modifiables (P.closed) ; sous-domaine tout OK au vert ; animations OK / NOK et à l'enregistrement."],
+    ["Fiche de lancement de fab", "Fermer / Valider par fenêtre (L.valid), équipe et ressources, révision + lien réseau."],
+    ["RAI", "Désignation et S/N séparés (row.nm), composants ajoutés / retirés (compAdd / compOff), photos rangées par S/N (OCR) ou par recherche ; import refusé proprement si le site a été mis à jour."],
+  ] },
 ];

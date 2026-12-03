@@ -1647,3 +1647,33 @@ html, body { margin: 0; }
 .e-vfx-toast b { display: block; font: 600 15px "Funnel Display", Satoshi, sans-serif; }
 .e-vfx-toast small { display: block; font-size: 12.5px; opacity: .75; }
 @media (prefers-reduced-motion: reduce) { .e-fx-box, .e-fx-bump, .e-fx-flash, .e-fx-flash > td, .e-fx-glowcard, .e-fx-pulse { animation: none !important; } .e-fx-glowcard::after { display: none; } .e-vfx-rise, .e-vfx-conf, .e-vfx-toast { display: none; } }
+
+/* v672 (« quand je clique sur OK ou NOK, il n'y a pas d'animation ») : le choix pressé rebondit (OK) ou tremble (NOK) — transform seul,
+   jetons de durée, rien si « réduire les animations » ; « Valider » d'une fenêtre de la fiche de lancement de fab et « Clôturer » d'une étape */
+@keyframes e-okpop { 0% { transform: scale(.86); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes e-nokshake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+@keyframes e-greenin { 0% { transform: scale(.9); opacity: .4; } 100% { transform: scale(1); opacity: 1; } }
+.pp2-okn button[data-v="ok"][aria-pressed="true"], .rai2-tri button[aria-checked="true"][data-k="OK"], .rai2-tri button[aria-checked="true"][data-k="SO"] { animation: e-okpop var(--e-dur-long) cubic-bezier(.2,.9,.3,1.3); }
+.pp2-okn button[data-v="nok"][aria-pressed="true"], .rai2-tri button[aria-checked="true"][data-k="NOK"] { animation: e-nokshake var(--e-dur-long) ease-out; }
+.lfb-cond[data-st="ok"] i, .lfb-valid, .pb-closed { animation: e-greenin var(--e-dur-in) ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .pp2-okn button[aria-pressed="true"], .rai2-tri button[aria-checked="true"], .lfb-cond[data-st="ok"] i, .lfb-valid, .pb-closed { animation: none; }
+}
+
+/* v672 : emplacement d'une photo importée dans la RAI (recherche du composant, rangée par S/N) */
+.rai2-place { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.rai2-place input { width: 100%; min-height: 30px; font: inherit; font-size: 12px; border: 1px solid var(--r-field); border-radius: 8px; padding: 0 8px; background: var(--r-card); color: var(--r-ink); }
+.rai2-place-l { background: var(--r-card); box-shadow: var(--r-shadow), 0 10px 24px -12px rgba(16,24,34,.35); border-radius: 12px; padding: 4px; display: flex; flex-direction: column; max-height: 220px; overflow: auto; animation: e-greenin var(--e-dur-in, .2s) ease-out; }
+.rai2-place-l button { all: unset; position: relative; cursor: pointer; display: flex; flex-direction: column; padding: 6px 8px; border-radius: 8px; font-size: 12px; color: var(--r-ink); min-height: 24px; }
+.rai2-place-l button:hover, .rai2-place-l button:focus-visible { background: var(--r-alt); }
+.rai2-place-l small { color: var(--r-ink5); }
+.rai2-place-why { font-size: 12px; color: var(--r-ink5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rai2-imx-it[data-how="sn"] { box-shadow: inset 0 0 0 2px var(--r-ok); }
+.rai2-imx-it[data-how="sn"] .rai2-place-why { color: var(--r-ok); font-weight: 500; }
+.rai2-imx-it[data-how] img { animation: e-greenin var(--e-dur-long, .3s) ease-out; }
+@media (prefers-reduced-motion: reduce) { .rai2-place-l, .rai2-imx-it[data-how] img { animation: none; } }
+/* v672 : identification — désignation et S/N séparés, composants ajoutés / retirés */
+.rai2-cdh { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; }
+.rai2-fl { display: flex; flex-direction: column; gap: 2px; }
+.rai2-fl > span { font-size: 12px; color: var(--r-ink5); font-weight: 500; }
+.rai2-cd-add { grid-template-columns: minmax(0, 1fr); border-radius: 20px; padding: 12px; border: 1px dashed var(--r-field); background: transparent; box-shadow: none; }

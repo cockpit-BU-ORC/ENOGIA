@@ -52,7 +52,26 @@ export function raiDoubles(gamme) {
   if (!/^180(LT|MT)/.test(g)) return [];
   return /^180MT/.test(g) ? ["c-turb", "c-pcyc", "c-dpc", "c-dturb"] : ["c-turb"];
 }
-export function raiSections(gamme) {
+// v672 (demandé : « pouvoir rajouter des éléments ou en supprimer ») : composants ajoutés à la RAI d'un PJ (R.compAdd : { id, label, group })
+// et composants retirés (R.compOff : ids) ; R est facultatif (sans lui, la liste du modèle)
+export function raiSections(gamme, R) {
+  const base = raiSections0(gamme), add = (R && R.compAdd) || [], off = new Set((R && R.compOff) || []);
+  if (!add.length && !off.size) return base;
+  return base.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L]) => [g, [...L.filter(x => !off.has(x.id)),
+    ...add.filter(a => a.group === g && !off.has(a.id)).map(a => it(a.id, a.label, "PROD / RPI", "RPI", { custom: true }))]]) }));
+}
+export const newCompId = R => "cx-" + (((R && R.compAdd) || []).reduce((m, a) => Math.max(m, +String(a.id).slice(3) || 0), 0) + 1);
+// v672 (demandé : « bien différencier le nom du composant et son S/N ») : « Grundfos CR10 // S/N : 1234 » → { nm, sn }
+export function splitNameSn(text) {
+  const t = String(text || "").trim(); if (!t) return { nm: "", sn: "" };
+  const K = /\bS\s*\/?\s*N\b\s*[:°.]?\s*/i;
+  if (t.includes("//")) { const P = t.split("//").map(x => x.trim()); const k = P.findIndex(x => K.test(x));
+    if (k >= 0) return { nm: P.filter((_, i) => i !== k).join(" ").trim(), sn: P[k].replace(K, "").trim() };
+    return { nm: P[0], sn: P.slice(1).join(" ").trim() }; }
+  const m = t.match(K); if (m && m.index > 0) return { nm: t.slice(0, m.index).replace(/[-–,;:\s]+$/, "").trim(), sn: t.slice(m.index + m[0].length).trim() };
+  return { nm: "", sn: m ? t.slice(m[0].length).trim() : t };
+}
+function raiSections0(gamme) {
   const dbl = raiDoubles(gamme); if (!dbl.length) return RAI_SECTIONS;
   return RAI_SECTIONS.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L]) => [g, L.flatMap(x => (dbl.includes(x.id)
     ? [{ ...x, label: x.label + " 1" }, { ...x, id: x.id + "-2", label: x.label + " 2", el: undefined }] : [x]))]) }));
@@ -72,7 +91,7 @@ export function raiVerdict(R, gamme = R && R.gamme) {
   const acts = (R && R.actions) || [], signs = (R && R.signs) || {};
   const blocking = acts.filter(a => a.bloq && !a.done).length, openActs = acts.filter(a => !a.done).length;
   const signed = RAI_SIGNERS.filter(([s]) => signs[s] && signs[s].at).length;
-  const secs = raiSections(gamme).map(s => raiSection(R, s)), nok = secs.reduce((n, s) => n + s.nok, 0), todo = secs.reduce((n, s) => n + s.total - s.done, 0);
+  const secs = raiSections(gamme, R).map(s => raiSection(R, s)), nok = secs.reduce((n, s) => n + s.nok, 0), todo = secs.reduce((n, s) => n + s.total - s.done, 0);
   const k = blocking || signed < RAI_SIGNERS.length ? "no" : nok || todo || openActs ? "reserve" : "ok";
   return { k, label: k === "ok" ? "Acceptée pour départ" : k === "reserve" ? "Acceptée avec réserves" : "Non acceptée pour départ", blocking, openActs, signed, signers: RAI_SIGNERS.length, nok, todo };
 }
@@ -114,7 +133,7 @@ export function raiHtml({ R, pass, info, photos }) {
   const rows = (R && R.rows) || {}, v = raiVerdict(R, (info && info.gamme) || (R && R.gamme)), fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
   const P = (photos || []).filter(p => safeImgUrl(p.turl || p.url)), shot = id => { const L = P.filter(p => p.ref === id); return L.length ? L[L.length - 1] : null; };
   const st = (o, words) => '<span class="st ' + (o === "OK" ? "ok" : o === "NOK" ? "bad" : o === "SO" ? "so" : "todo") + '">' + x(o === "OK" ? words[0] : o === "NOK" ? words[1] : o === "SO" ? "S.O." : "à faire") + "</span>";
-  const SECS = raiSections((info && info.gamme) || (R && R.gamme)), sec = id => SECS.find(s => s.id === id), all = id => sec(id).groups.flatMap(([g, L]) => L.map(it2 => ({ ...it2, group: g })));
+  const SECS = raiSections((info && info.gamme) || (R && R.gamme), R), sec = id => SECS.find(s => s.id === id), all = id => sec(id).groups.flatMap(([g, L]) => L.map(it2 => ({ ...it2, group: g })));
   const tone = v.k === "ok" ? "ok" : v.k === "reserve" ? "warn" : "bad", acts = (R && R.actions) || [], open = acts.filter(a => !a.done);
   const bar = s => { const r = raiSection(R, s); return '<div class="prog"><b>' + x(s.title) + "</b><span>" + r.done + " / " + r.total + (r.nok ? ' · <em>' + r.nok + (s.kind === "doc" ? " manquant" : " NOK") + (r.nok > 1 ? "s" : "") + "</em>" : "") + '</span><i><u style="width:' + (r.total ? Math.round(r.done / r.total * 100) : 0) + '%"></u></i></div>'; };
   const img = p => p ? '<img src="' + x(safeImgUrl(p.turl || p.url)) + '" alt="">' : '<div class="noph">pas de photo</div>';
@@ -152,7 +171,7 @@ export function raiHtml({ R, pass, info, photos }) {
     + "<h2>Où en est la RAI</h2><div class=\"progs\">" + SECS.map(bar).join("") + "</div>"
     + "<h2>Actions ouvertes</h2>" + (open.length ? open.map(a => '<div class="act"><span class="lc' + (a.bloq ? " b" : "") + '">' + (a.bloq ? "bloq." : "—") + "</span><span>" + x(a.t) + "<small>" + x([a.pole, a.who, a.due && "pour le " + fd(a.due)].filter(Boolean).join(" · ")) + "</small></span><span></span></div>").join("") : '<p class="none">Aucune action ouverte</p>')
     + "<h2>Validation du départ</h2><div class=\"sigs\">" + RAI_SIGNERS.map(([s, f]) => { const g = signs[s]; return '<div class="sig' + (g ? " done" : "") + '"><small>' + x(f) + "</small><b>" + (g ? x(g.by) + " · " + x(fd(g.at)) : "à signer") + "</b>" + (g && g.rem ? "<small>" + x(g.rem) + "</small>" : "") + "</div>"; }).join("") + "</div>"
-    + '<section class="brk"><h2>1 Identification des composants</h2>' + byGroup("comps", it2 => card(it2, compSn(R, pass, it2).v || "S/N non relevé", ["OK", "NOK"])) + "</section>"
+    + '<section class="brk"><h2>1 Identification des composants</h2>' + byGroup("comps", it2 => card(it2, ((rows[it2.id] || {}).nm ? (rows[it2.id] || {}).nm + " · " : "") + "S/N " + (compSn(R, pass, it2).v || "non relevé"), ["OK", "NOK"])) + "</section>"
     + '<section class="brk"><h2>2 Inspection visuelle</h2>' + byGroup("visu", it2 => card(it2, it2.hint || "", ["Conforme", "À reprendre"])) + "</section>"
     + '<section class="brk"><h2>3 Documentation</h2>' + docs("docs") + "<h2>4 Dossier qualité</h2>" + docs("qual")
     + "<h2>5 Plan d'action</h2>" + (acts.length ? acts.map(a => '<div class="act"><span class="lc' + (a.done ? " d" : a.bloq ? " b" : "") + '">' + (a.done ? "fait" : a.bloq ? "bloq." : "ouv.") + "</span><span>" + x(a.t) + "<small>" + x([a.pole, a.who, a.due && "pour le " + fd(a.due), a.done && "faite le " + fd(a.done), a.nc && "NC " + a.nc].filter(Boolean).join(" · ")) + "</small></span><span>" + x(fd(a.at)) + "</span></div>").join("") : '<p class="none">Aucune action</p>') + "</section>"

@@ -25,10 +25,10 @@ test("lecture du modèle Excel de la RAI", () => {
   expect(imp.info).toMatchObject({ date: "2026-11-18", pj: "PJ900", gamme: "100LTV3", config: "LT-100-3-X" });
   const by = Object.fromEntries(imp.items.map(x => [x.id, x.patch]));
   expect(by["c-evap"]).toEqual({ ok: "NOK", sn: "B400" });
-  expect(by["c-pcyc"]).toEqual({ ok: "OK", sn: "CRN15 // SN: A-1" });
+  expect(by["c-pcyc"]).toEqual({ ok: "OK", nm: "CRN15", sn: "A-1" }); // v672 : désignation et S/N séparés
   expect(by["c-flush"]).toEqual({ ok: "NOK" });
   expect(by["c-bpact"].ok).toBe("OK");
-  expect(by["c-dpc"].sn).toBe("MD520 // SN : 2"); // groupe Électricité : pas la pompe cycle du skid
+  expect([by["c-dpc"].nm, by["c-dpc"].sn]).toEqual(["MD520", "2"]); // groupe Électricité : pas la pompe cycle du skid
   expect(by["d-manuel"]).toEqual({ ok: "OK", loc: "PI-007-DC001" });
   expect(by["d-certif"]).toEqual({ ok: "NOK" }); // N/A n'est pas un emplacement
   expect(by["d-fat"].ok).toBe("OK");

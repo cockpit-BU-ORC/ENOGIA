@@ -7,6 +7,7 @@ import { ORC_LIVE, ORC_COLLS, orcCollName, safeOrc, okOrcId, encOrc, decOrc } fr
 import { weekKey, usageField, shouldLog } from "./usage";
 import { CAPACITE_DOC_REF, CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
+import { isChunkError } from "./chunkReload"; // v672
 import { safeItem } from "./prodAtelierSafe"; // v544
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
 import { CASHIN_DOC_REF, CASHIN_LINKS_REF, CASHIN_SHARED_REF, CASHIN_PRODUIT_REF, buildSharedCashin } from "./cashinData";
@@ -122,6 +123,9 @@ export function useMachines(on, authorName) {
       savePass: (pj, P) => write([[new FieldPath("pass", pj), P]], { pass: { [pj]: P } }),
       saveRai: (pj, R) => write([[new FieldPath("rai", pj), R], ["lastPj", pj]], { rai: { [pj]: R }, lastPj: pj }), // v568 : lastPj = PJ modifié (règle des signatures) // v394 : RAI (tout compte ENOGIA, champ « rai » seulement)
       // v395 : photos — fichier et vignette dans Firebase Storage (chargé à la demande), puis ajout atomique à la liste du PJ
+      // v672 (signalé : « Loading chunk 751 failed » à l'import d'une RAI) : le module d'envoi des photos est chargé avant l'import ;
+      // s'il a disparu (site déployé pendant que la page était ouverte), on le dit une fois au lieu d'une erreur par photo
+      photoReady: async () => { try { await import("firebase/storage"); await import("./firebase"); return true; } catch (e) { return isChunkError(e) ? "reload" : false; } },
       uploadPhoto: async (pj, full, thumb, meta) => {
         try {
           const { getStorage, ref, uploadBytes, getDownloadURL } = await import("firebase/storage");

@@ -21,6 +21,7 @@ import { useInjHoles } from "../turbRefs";
 import { plugsFor, turbCfgOf, mountedOf, TURB_SRC_LABEL } from "../turbCfg"; // v662, v667 : configuration turbine lue dans Turbines
 import { PhotosView } from "./PhotosView";
 import { dossierHtml } from "../dossierMachine";
+import { checkOn, savedAt } from "../validateFx"; // v672 : coche sur OK, champ enregistré
 import { NR, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef,
   setLaunch, signLaunch, sortOpts, launchState, piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, launchHtml } from "../launchFab";
 
@@ -75,14 +76,14 @@ function Choice({ label, value, opts, refV, onPick, canEdit, ro, nr, other }) {
 function TextField({ label, value, onSave, canEdit, ro, area, placeholder, type }) {
   const [v, setV] = useState(value || ""), last = useRef(value || "");
   if (last.current !== (value || "")) { last.current = value || ""; if (v !== last.current) setV(last.current); }
-  const commit = () => { if (v !== (value || "")) onSave(v); };
+  const commit = e => { if (v !== (value || "")) { onSave(v); savedAt(e && e.currentTarget); } };
   const P = { value: v, placeholder, "aria-label": label, readOnly: !canEdit, onFocus: () => { if (!canEdit) ro(); }, onChange: e => setV(e.target.value), onBlur: commit, className: "pp2-in" };
   return area ? <textarea {...P} rows={3} style={{ width: "100%", minHeight: 72, resize: "vertical" }} /> : <input {...P} type={type || "text"} style={{ width: "100%" }} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
 }
 function OkNok({ v, onSet, canEdit, ro, label }) {
   const set = x => { if (!canEdit) { ro(); return; } onSet(v === x ? "" : x); };
   return <span className="pp2-okn" role="group" aria-label={"Contrôle : " + label}>
-    <button type="button" data-v="ok" aria-pressed={v === "ok"} onClick={() => set("ok")}>OK</button>
+    <button type="button" data-v="ok" aria-pressed={v === "ok"} onClick={e => { if (canEdit && v !== "ok") checkOn(e.currentTarget); set("ok"); }}>OK</button>
     <button type="button" data-v="nok" aria-pressed={v === "nok"} onClick={() => set("nok")}>NOK</button>
   </span>;
 }

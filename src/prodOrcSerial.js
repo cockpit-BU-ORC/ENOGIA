@@ -31,6 +31,19 @@ function ocrCanvas(src, sw, sh, opt = {}) {
   g.putImageData(d, 0, 0); return c;
 }
 
+// v672 : S/N d'une photo déjà prise (import de photos dans la RAI) — code-barres d'abord, sinon OCR local de toute l'image (épars, puis inversé)
+export async function readSnFromFile(file, hist = []) {
+  const url = URL.createObjectURL(file), img = new Image();
+  try { await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url; }); } catch (e) { URL.revokeObjectURL(url); return []; }
+  URL.revokeObjectURL(url);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  if ("BarcodeDetector" in window) { try { const det = new window.BarcodeDetector({ formats: ["code_128", "code_39", "qr_code", "data_matrix", "ean_13"] }), r = await det.detect(c);
+    const L = r.map(x => String(x.rawValue || "").trim()).filter(Boolean); if (L.length) return L; } catch (e) { /* pas de code-barres */ } }
+  const w = await getWorker(); let text = "";
+  for (const inv of [false, true]) { await w.setParameters({ tessedit_pageseg_mode: "11" }); const { data } = await w.recognize(ocrCanvas(c, c.width, c.height, { invert: inv, w: 1600 })); text += "\n" + data.text; if (N.snCandidates(text, hist).length) break; }
+  return N.snCandidates(text, hist);
+}
+
 export default function SerialScan({ comp, hist = [], onAccept, onClose }) {
   const vid = useRef(null), stream = useRef(null), track = useRef(null), alive = useRef(true);
   const [frame, setFrame] = useState("line"), [msg, setMsg] = useState("Préparation…"), [cam, setCam] = useState(true), [zoom, setZoom] = useState(null), [res, setRes] = useState(null), [val, setVal] = useState(""), [busy, setBusy] = useState(false), [frozen, setFrozen] = useState(null);

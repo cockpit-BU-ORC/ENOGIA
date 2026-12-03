@@ -7,7 +7,7 @@
 //   · Les signatures ne sont jamais reprises (une signature = le compte de celui qui signe, V568), ni les noms du fichier.
 // Partie pure (testée) : readRaiSheets(feuilles) → { info, items, actions, unmatched, photos } ; applyRaiImport(R, imp, { by, overwrite }).
 // La lecture du fichier (ExcelJS, chargé à la demande) est dans readRaiXlsx.
-import { raiSections, setRow } from "./rai";
+import { raiSections, setRow, splitNameSn } from "./rai";
 import { RAI_POLES, poleName } from "./raiPoles";
 
 const STOP = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "et", "a", "au", "aux", "en", "pour", "sur"]);
@@ -76,7 +76,7 @@ export function readRaiSheets(sheets, gamme, images = []) {
       if (!x) { unmatched.push({ where, text: [b, c].filter(Boolean).join(" · ") }); return; }
       used.add(x.id); rowRef[sh.name + ":" + i] = x;
       const na = /^n\/?a$/i.test(d), patch = {}, ok = okOf(h); if (ok) patch.ok = ok === "NOK" && na && kind === "visu" ? "SO" : ok; // v664 : NOK + « N/A » = sans objet
-      if (kind === "comps") { const sn = c.replace(/\/\/\s*S\s*\/?\s*N\s*:?\s*$/i, "").trim(); if (sn) patch.sn = sn; }
+      if (kind === "comps") { const x2 = splitNameSn(c.replace(/\/\/\s*S\s*\/?\s*N\s*:?\s*$/i, "")); if (x2.sn) patch.sn = x2.sn; if (x2.nm) patch.nm = x2.nm; } // v672 : désignation et S/N séparés
       if ((kind === "docs" || kind === "qual") && d && !/^n\/?a$/i.test(d)) patch.loc = d;
       if (kind === "visu" && d && !na) patch.c = d;
       items.push({ id: x.id, label: x.label, sec: kind, group: x.group, where, text, patch });
