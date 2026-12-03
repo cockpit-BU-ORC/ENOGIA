@@ -25,6 +25,7 @@ export const TESTBOOK_DOC_REF=()=>doc(db,"planning",DOC_PFX+"testbook"); // v337
 export const TESTBOOK_IMG_REF=k=>doc(db,"planning",DOC_PFX+"testbook_img_"+k); // v337 : une image du livret par document (compressée) // v154 : testeurs, affectations aux périodes de tests, catalogue FAT
 export const MANAGER_EMAILS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"managerEmails");
 export const ACHATS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"achats");
+export const CAPACITE_DOC_REF=()=>doc(db,"planning",DOC_PFX+"capacite"); // v670 : KPI › Capacité (valeurs fixées du simulateur)
 export const SAV_DOC_REF=()=>doc(db,"planning",DOC_PFX+"sav"); // v326 : SAV / MES (tickets, interventions, parc, techniciens) — équipe SAV
 export const SAV_DEM_DOC_REF=()=>doc(db,"planning",DOC_PFX+"savDemandes"); // v326 : demandes d'intervention des chefs de projet // v262 : Achats / Appro (responsable achats + propriétaire)
 export const LIVRABLES_DOC_REF=()=>doc(db,"planning",DOC_PFX+"livrables"); // v529 : livrables demandés au Produit (Projets › Livrables produit)

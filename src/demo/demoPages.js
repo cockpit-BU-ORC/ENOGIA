@@ -230,9 +230,9 @@ export function MachinesDemo({ children }) { const [d, setD] = useState(DEMO_MAC
   return <MachinesDemoCtx.Provider value={{ machinesDoc: d, machinesApi: api, prodDoc: DEMO_MACH_PROD, achatsDoc: DEMO_MACH_ACHATS, testsDoc: DEMO_TESTS, savDoc: DEMO_SAV }}>{children}</MachinesDemoCtx.Provider>; }
 // v398 : RAI fictifs (PJ902 accepté, PJ901 en cours avec une action bloquante) — Liste, fiche d’un PJ, accueil
 setRaiDoc({ rai: { PJ902: { rows: { "c-evap": { ok: "OK" } }, signs: Object.fromEntries(RAI_SIGNERS.map(([sv]) => [sv, { by: "Sam Petit", at: "2026-11-10" }])) }, PJ901: { rows: { "v-ce": { ok: "NOK" } }, actions: [{ id: "a1", t: "Plaque CE absente", bloq: true, pole: "PROD", at: "2026-11-12", done: "" }], signs: {} } } });
-function Manager({ tab0 }) { const [tab, setTab] = useState(tab0), [liv, setLiv] = useState(DEMO_LIV); // v588 : livrables gardés en mémoire (essais de la galerie)
+function Manager({ tab0, kpi0 }) { const [tab, setTab] = useState(tab0), [liv, setLiv] = useState(DEMO_LIV); // v588 : livrables gardés en mémoire (essais de la galerie)
   const livApi = { save: async l => { setLiv(d => ({ ...d, items: { ...d.items, [l.id]: l } })); return true; }, remove: async id => { setLiv(d => { const m = { ...d.items }; delete m[id]; return { ...d, items: m }; }); return true; } };
-  return <AsOwner><ManagerPanel livDoc={liv} livApi={livApi} tab={tab} setTab={setTab} kpiOk calOk data={DEMO_ROWS} initialData={DEMO_ROWS} progress={DEMO_PROGRESS} setProgress={no} changeLog={[]} profiles={{ byEmail: {} }} saveProfiles={yes}
+  return <AsOwner><ManagerPanel kpiTab0={kpi0} livDoc={liv} livApi={livApi} tab={tab} setTab={setTab} kpiOk calOk data={DEMO_ROWS} initialData={DEMO_ROWS} progress={DEMO_PROGRESS} setProgress={no} changeLog={[]} profiles={{ byEmail: {} }} saveProfiles={yes}
   comments={DEMO_COMMENTS} delays={[]} delayTypes={[]} setDelayTypes={no} addDelayAllocationMulti={yes} deleteDelayAllocation={yes} managerEmails={[]} setManagerEmails={no} currentUserEmail={DEMO_ME.email} authorName={DEMO_ME.name}
   savePjMetaOverride={yes} savePjMetaMulti={yes} addCommentMulti={yes} addComment={yes} resolveComment={yes} deleteComment={yes} closurePeriods={[]} setClosurePeriods={no} productionExclusions={{}} setProductionExclusionDays={no}
   customEtats={[]} setCustomEtats={no} etatEdits={{}} setEtatEdits={no} clientPresence={{}} setClientPresenceFor={no} setEtatFor={no} certifs={[]} setCertifs={no} releases={[]} releaseSelection={null} /></AsOwner>; }
@@ -320,6 +320,7 @@ export const DEMO_PAGES = [
   { id: "turb-orc", label: "Turbines · besoins", Render: () => <Turbines tab0="orc" />, expect: ["Turbines prêtes · avec roue", "SAV-12"] },
   { id: "turb-prod", label: "Turbines · production", Render: () => <Turbines tab0="prod" />, expect: ["Turbines", "Charge de l'équipe"] },
   { id: "kpi", label: "Manager · KPI", Render: () => <Manager tab0="derives" />, expect: [] },
+  { id: "kpi-capacite", label: "Manager · KPI Capacité", Render: () => <Manager tab0="derives" kpi0="capacite" />, expect: ["Capacité"] }, // v670
   { id: "fiche", label: "Manager · fiche projet", Render: () => <Manager tab0="fiche" />, expect: ["Point de la semaine", "Le mot de la semaine", "Risques et mitigations", "Ce qui a bougé", "Livrables produit", "Fiche projet"] },
   { id: "livrables", label: "Manager · livrables produit", Render: () => <Manager tab0="livrables" />, expect: ["Demander un livrable", "Table d'échange Modbus", "Écart moyen", "2 reports"] },
   { id: "retards", label: "Manager · retards", Render: () => <Manager tab0="retards" />, expect: [] },

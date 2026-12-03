@@ -1,0 +1,105 @@
+// v670 (demandé : « intégrer cet artefact dans le cockpit, dans la page KPI, en React » ; maquette B complète validée : « Go pour intégrer
+// l'artefact ») : simulateur de capacité de l'atelier pour une année (KPI › Capacité). Même logique que l'artefact d'origine, sur les quatre
+// configurations turbine (1 × 20, 2 × 20, 1 × 100, 2 × 100 kW, TURB_CFGS / pjCfg). Chaque valeur est « Auto » (reprise du site : machines du
+// planning dont la production tombe dans l'année, prix de Finance, heures atelier du planning, effectif du planificateur, fermetures) ou
+// « Fixé » (saisie gardée dans planning/capacite). Calculs purs, testés dans capacite.test.js.
+import { TURB_CFGS, pjCfg } from "./turbineNeeds";
+import { isClosedDay, isWeekend } from "./workDays";
+
+export const CAP_MODELS = ["20", "2x40", "100", "2x100"]; // du plus petit au plus gros (le dernier comble la place libre)
+export const capLabel = id => (TURB_CFGS.find(c => c.id === id) || { l: id }).l;
+export const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+// valeurs de repli quand le site n'a rien (heures atelier, prix en k€, surface au sol en m²)
+export const CAP_FALLBACK = { "20": { h: 200, p: 120, s: 15 }, "2x40": { h: 350, p: 220, s: 20 }, "100": { h: 650, p: 480, s: 32 }, "2x100": { h: 1000, p: 760, s: 48 } };
+export const CAP_R0 = { start: 5, startS: "auto", wy: 44, wyS: "auto", hw: 35, extra: 15, hireM: 0, hireN: 0, gain: 0, tgt: 90, tol: 10, surf: 600, share: 70 };
+
+const iso = d => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d || "").slice(0, 10));
+const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
+const U = s => String(s || "").toUpperCase().replace(/\s+/g, "");
+const baseOf = pj => U(pj).split("-")[0];
+const avg = L => (L.length ? L.reduce((a, x) => a + x, 0) / L.length : null);
+
+// prix d'une machine (k€) d'après Finance : jalons de ce PJ ; à défaut, jalons du projet (n° avant le tiret) partagés entre ses machines
+export function pricesFromFinance(cashRows, rows) {
+  const byKey = {}; (cashRows || []).forEach(r => { if (!r || !r.pj) return; const k = U(r.pj); byKey[k] = (byKey[k] || 0) + (Number(r.montant) || 0); });
+  const n = {}; (rows || []).forEach(r => { if (r && r.pj) n[baseOf(r.pj)] = (n[baseOf(r.pj)] || 0) + 1; });
+  return pj => { const k = U(pj), b = baseOf(pj); const v = byKey[k] != null ? byKey[k] : b !== k && byKey[b] != null ? byKey[b] / (n[b] || 1) : null; return v ? v / 1000 : null; };
+}
+
+// jours ouvrés de l'année hors fermetures → semaines travaillées
+export function workWeeks(year, closurePeriods) {
+  let n = 0; for (let d = new Date(Date.UTC(year, 0, 1)); d.getUTCFullYear() === year; d.setUTCDate(d.getUTCDate() + 1)) { const k = d.toISOString().slice(0, 10); if (!isWeekend(k) && !isClosedDay(closurePeriods, k)) n++; }
+  return Math.round(n / 5);
+}
+
+// part de [a, b] dans chaque mois de l'année (en jours) : 12 nombres dont la somme vaut la part de la période tombée dans l'année
+export function monthShares(a, b, year) {
+  const out = Array(12).fill(0); if (!okDate(a) || !okDate(b) || b < a) return out;
+  const t0 = Date.parse(a + "T12:00:00Z"), t1 = Date.parse(b + "T12:00:00Z"), tot = Math.round((t1 - t0) / 864e5) + 1;
+  for (let t = t0; t <= t1; t += 864e5) { const d = new Date(t); if (d.getUTCFullYear() === year) out[d.getUTCMonth()] += 1 / tot; }
+  return out;
+}
+
+// machines du planning dont la production (arrivée → fin de production) tombe dans l'année
+export function machinesOfYear(rows, year, metaOf, priceOf) {
+  const y0 = year + "-01-01", y1 = year + "-12-31";
+  return (rows || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE" && okDate(iso(r.arrivee)) && okDate(iso(r.finProd)) && iso(r.arrivee) <= y1 && iso(r.finProd) >= y0)
+    .map(r => { const a = iso(r.arrivee), b = iso(r.finProd), dep = okDate(iso(r.depart)) ? iso(r.depart) : b, c = pjCfg(metaOf ? metaOf(r.pj, r) : null, r.gamme);
+      const cfg = c && CAP_MODELS.includes(c.id) ? c.id : null;
+      return { pj: r.pj, client: r.client || r.nom || "", gamme: r.gamme || "", cfg, a, b, dep, shares: monthShares(a, b, year), caMonth: dep.slice(0, 4) === String(year) ? +dep.slice(5, 7) - 1 : -1,
+        h: Number(r.heuresAtelier) || null, price: priceOf ? priceOf(r.pj) : null }; })
+    .sort((x, y) => x.a.localeCompare(y.a) || String(x.pj).localeCompare(String(y.pj), "fr", { numeric: true }));
+}
+
+// valeurs « Auto » de chaque modèle : moyenne des heures atelier du planning et des prix de Finance des machines de cette configuration
+export function autoModels(rows, metaOf, priceOf) {
+  const H = {}, P = {}; CAP_MODELS.forEach(k => { H[k] = []; P[k] = []; });
+  (rows || []).forEach(r => { if (!r || !r.pj) return; const c = pjCfg(metaOf ? metaOf(r.pj, r) : null, r.gamme); if (!c || !H[c.id]) return;
+    const h = Number(r.heuresAtelier) || 0; if (h > 0) H[c.id].push(h); const p = priceOf ? priceOf(r.pj) : null; if (p > 0) P[c.id].push(p); });
+  const o = {}; CAP_MODELS.forEach(k => { const h = avg(H[k]), p = avg(P[k]); o[k] = { h: h ? Math.round(h) : CAP_FALLBACK[k].h, hn: H[k].length, p: p ? Math.round(p) : CAP_FALLBACK[k].p, pn: P[k].length }; });
+  return o;
+}
+
+// réglages enregistrés + valeurs auto → modèles et paramètres en vigueur
+export function effective(saved, auto, autoR) {
+  const S = saved || {}, R = { ...CAP_R0, ...(S.R || {}) };
+  if (R.startS !== "fix" && autoR && autoR.start) R.start = autoR.start;
+  if (R.wyS !== "fix" && autoR && autoR.wy) R.wy = autoR.wy;
+  const mod = CAP_MODELS.map(id => { const m = (S.mod || {})[id] || {}, a = auto[id] || CAP_FALLBACK[id];
+    return { id, n: capLabel(id), hs: m.hs === "fix" ? "fix" : "auto", ps: m.ps === "fix" ? "fix" : "auto", h: m.hs === "fix" && m.h > 0 ? +m.h : a.h, p: m.ps === "fix" && m.p > 0 ? +m.p : a.p,
+      ha: a.h, pa: a.p, hn: a.hn || 0, pn: a.pn || 0, s: m.s > 0 ? +m.s : CAP_FALLBACK[id].s }; });
+  const pipe = {}; CAP_MODELS.forEach(id => { pipe[id] = Math.max(0, Math.round(+((S.pipe || {})[id]) || 0)); });
+  return { R, mod, pipe, off: S.off || {} };
+}
+
+// calcul de l'année (logique de l'artefact) ; o = levier : dH personnes de plus à partir du mois `from` (1-12), tm = facteur de temps
+export function capCalc(E, machines, o = {}) {
+  const { R, mod, pipe, off } = E, dH = o.dH || 0, from = o.from || 1, tm = o.tm || 1, idx = Object.fromEntries(mod.map((m, k) => [m.id, k]));
+  const f = i => 1 + (R.gain / 100) * (i / 11);
+  const heads = [], capM = [];
+  for (let i = 0; i < 12; i++) { const h = R.start + (R.hireN && R.hireM && R.hireM <= i + 1 ? R.hireN : 0) + (i + 1 >= from ? dH : 0); heads.push(h); capM.push((h * R.hw * R.wy) / 12 + (R.extra * R.wy) / 12); }
+  const on = (machines || []).filter(x => x.cfg && !off[x.pj]), sched = mod.map(m => on.filter(x => x.cfg === m.id).length), uns = mod.map(m => pipe[m.id] || 0);
+  const tot = sched.map((x, k) => x + uns[k]), q = tot.reduce((a, x) => a + x, 0);
+  const loadS = Array(12).fill(0), loadU = Array(12).fill(0), caS = Array(12).fill(0), byMod = mod.map(() => Array(12).fill(0));
+  on.forEach(x => { const k = idx[x.cfg], h = mod[k].h * tm; x.shares.forEach((s, i) => { if (s) { const v = h * f(i) * s; loadS[i] += v; byMod[k][i] += v; } });
+    if (x.caMonth >= 0) caS[x.caMonth] += x.price > 0 ? x.price : mod[k].p; });
+  mod.forEach((m, k) => { for (let i = 0; i < 12; i++) { const v = (uns[k] * m.h * tm * f(i)) / 12; loadU[i] += v; byMod[k][i] += v; } });
+  const hm = i => (q ? mod.reduce((s, m, k) => s + tot[k] * m.h, 0) / q : mod[mod.length - 1].h) * f(i) * tm;
+  const avgP = q ? mod.reduce((s, m, k) => s + tot[k] * m.p, 0) / q : mod[mod.length - 1].p;
+  const mach = capM.map((c, i) => c / hm(i)), machYear = mach.reduce((a, x) => a + x, 0);
+  const sum = L => L.reduce((a, x) => a + x, 0), cap = sum(capM), lS = sum(loadS), lU = sum(loadU);
+  const caSig = sum(caS), caPipe = mod.reduce((a, m, k) => a + uns[k] * m.p, 0);
+  const big = mod[mod.length - 1], ref = (cap * R.tgt) / 100 - lS - lU, add = Math.max(0, Math.floor(ref / (big.h * tm * f(6)))), caLibre = add * big.p;
+  return { f, heads, capM, sched, uns, tot, loadS, loadU, caS, byMod, hm, avgP, mach, machYear, cap, lS, lU, caSig, caPipe, ref, add, caLibre,
+    pct: cap ? ((lS + lU) / cap) * 100 : 0, nS: sum(sched), nU: sum(uns), nCa: on.filter(x => x.caMonth >= 0).length };
+}
+
+export const CAP_LEVERS = [["1 personne de plus dès janvier", { dH: 1, from: 1 }], ["1 personne de plus en juillet", { dH: 1, from: 7 }], ["Temps par machine −5 %", { tm: 0.95 }], ["Temps par machine −10 %", { tm: 0.9 }]];
+// ce que rapporte un levier : machines en plus sur l'année (au mix actuel) et leur CA
+export const leverGain = (E, machines, base, o) => { const c = capCalc(E, machines, o), dm = c.machYear - base.machYear; return { dm, ca: dm * base.avgP }; };
+
+// coût d'un jour d'arrêt : surface × CA d'un atelier plein en gros modèle par m² et par jour ouvré ; BFR = prix × part du coût
+export function stopCosts(E, C) {
+  const big = E.mod[E.mod.length - 1], perDay = big.h > 0 && E.R.surf > 0 && E.R.wy > 0 ? ((C.cap / big.h) * big.p * 1000) / E.R.surf / (E.R.wy * 5) : 0;
+  return E.mod.map(m => ({ id: m.id, n: m.n, s: m.s, bfr: m.p * E.R.share * 10, day: m.s * perDay }));
+}

@@ -34,6 +34,8 @@ import { isSuperAdmin, canCash, isOwner } from "../roles";
 import { PeopleRoles } from "./PeopleRoles";
 import { TutoVideoSettings } from "./TutoVideo";
 import { chartAnim } from "../scrollMode";
+import { lazyPage } from "../chunkReload";
+const KpiCapacite = lazyPage(() => import("./KpiCapacite")); // v670 : KPI › Capacité (simulateur de capacité, chargé à la demande)
 
 // Filtre de période (mois et/ou année) réutilisable sur chaque graphique temporel
 export function PeriodFilter({yearsAvailable,year,setYear,month,setMonth,showMonth=true}){
@@ -51,7 +53,7 @@ function HomeRolesEntry({onOpen}){
     <div><button type="button" onClick={onOpen} disabled={!onOpen} title={onOpen?undefined:"Indisponible ici"} style={{...btn("pri","sm")}}>Gérer les accueils par rôle</button></div>
   </div>;
 }
-export function ManagerPanel({onOpenHomeRoles,livDoc,livApi,myPjs,accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,managerEmails,setManagerEmails,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
+export function ManagerPanel({kpiTab0,onOpenHomeRoles,livDoc,livApi,myPjs,accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,managerEmails,setManagerEmails,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
   const [fEtat,setFEtat]=useState(new Set(ALL_ETATS));
   const [kpiStep,setKpiStep]=useState("depart");
   // v275 (demandé : « la répartition par sévérité est-elle seulement sur les machines expédiées ? je dois pouvoir choisir ») : toutes / en cours / expédiées
@@ -59,7 +61,7 @@ export function ManagerPanel({onOpenHomeRoles,livDoc,livApi,myPjs,accessRoles,on
   // v276 (demandé : « Promesse vs Réalité : choisir les mois pris en compte ») — période sur le mois PROMIS (date du planning initial)
   // de l'étape ; vide = sans borne. Skill kpi-dashboard-design : période et méthode affichées sur la carte.
   const [codirFrom,setCodirFrom]=useState(""),[codirTo,setCodirTo]=useState("");
-  const [kpiTab,setKpiTab]=useState("synthese"); // sous-onglet KPI par famille
+  const [kpiTab,setKpiTab]=useState(kpiTab0||"synthese"); // sous-onglet KPI par famille
   const [kpiDetail,setKpiDetail]=useState(false); // v290 (lot F) : détail replié par défaut ; v358 : sur tous les sous-onglets (il redisait le récit du haut)
   useEffect(()=>{setKpiDetail(false);},[kpiTab]);
   useEffect(()=>{if(kpiTab==="retards")setKpiTab("synthese");},[kpiTab]); // v217 : l'analyse des retards est passée dans Retards › Analyse
@@ -384,7 +386,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const [focusFiche,setFocusFiche]=useState(()=>{try{return localStorage.getItem("enogia_manager_focus")==="1";}catch(e){return false;}});
   useEffect(()=>{try{localStorage.setItem("enogia_manager_focus",focusFiche?"1":"0");}catch(e){}},[focusFiche]);
   const SUBS={
-    derives:[["synthese","Synthèse"],["bilan","Bilan mensuel"],["semaines","Semaines"],["derives","Dérives"],["charge","Charge"],["avancement","Avancement"],["qualite","Qualité et fiabilité"],["explorer","Explorer"]],
+    derives:[["synthese","Synthèse"],["bilan","Bilan mensuel"],["semaines","Semaines"],["derives","Dérives"],["charge","Charge"],["avancement","Avancement"],["qualite","Qualité et fiabilité"],["explorer","Explorer"]].concat(owner?[["capacite","Capacité"]]:[]),
     fiche:[["fiche","Fiches projet"],["livrables","Livrables produit"],["sn","S/N et états"]], // v642 (demandé : « mettre S/N et état dans la page projet »)
     retards:[["retards","Déclarer"],["retardsKpi","Analyse"]],
     // v320 : Personnes et accès (Rôles, Accès par page = page Accès) ; Réglages du site = Nouveautés, vidéo, version, ancienne liste admin
@@ -450,9 +452,10 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
         la question à laquelle il répond, sa période, sa méthode, et met ses chiffres face aux objectifs (réglables : « Objectifs ») */}
     {/* v281 (maquette « Refonte KPI » validée) : chaque sous-onglet commence par son récit — réponse, preuve (objectifs, graphique), à faire ;
         le contenu détaillé d'avant reste dessous comme « détail » */}
-    {kpi&&tab==="derives"&&<KpiStory tab={kpiTab} rows={fk} driftRows={driftRows} targets={kpiTg} metrics={{...kpiM,charge:w4h}} saveTargets={me&&saveProfiles?(o=>saveProfiles({...(profiles||{}),kpiTargets:o})):null} sel={kpiSel} periodLabel={perLab} scopeLabel={codirScope==="all"?"toutes les machines":codirScope==="shipped"?"machines expédiées":"machines en cours"}
+    {kpi&&tab==="derives"&&kpiTab==="capacite"&&<React.Suspense fallback={<div style={{padding:24,color:T.ink500,fontSize:13}}>Chargement…</div>}><KpiCapacite rows={data||[]} plan={planDoc&&planDoc.plan} closurePeriods={closurePeriods} authorName={authorName} onOpenPj={pj=>{setFichePj({pj,n:Date.now()});setTab("fiche");}}/></React.Suspense>}
+    {kpi&&tab==="derives"&&kpiTab!=="capacite"&&<KpiStory tab={kpiTab} rows={fk} driftRows={driftRows} targets={kpiTg} metrics={{...kpiM,charge:w4h}} saveTargets={me&&saveProfiles?(o=>saveProfiles({...(profiles||{}),kpiTargets:o})):null} sel={kpiSel} periodLabel={perLab} scopeLabel={codirScope==="all"?"toutes les machines":codirScope==="shipped"?"machines expédiées":"machines en cours"}
       weeks6={kpiWeeks(6)} weeks8={kpiWeeks(8)} weeks12={kpiWeeks(12)} notes={(profiles&&profiles.monthNotes)||{}} stepSummary={stepSummary} comparable={comparable} kpiStep={kpiStep} stepLabels={STEP_LABELS} progress={progress||{}} onOpenPj={pj=>{setFichePj({pj,n:Date.now()});setTab("fiche");}}/>}
-    {kpi&&tab==="derives"&&kpiTab!=="synthese"&&<div style={{fontSize:12,fontWeight:500,color:T.ink500,margin:"4px 0 8px",display:"flex",alignItems:"center",gap:8}}>Détail<span style={{flex:1,height:1,background:T.line}}/><button type="button" aria-expanded={kpiDetail} onClick={()=>setKpiDetail(v=>!v)} className="e-btn e-btn-sec" style={{...btn("sec","sm")}}>{kpiDetail?"Replier le détail":({derives:"Voir le détail par PJ et par étape",bilan:"Voir les jalons de chaque mois",semaines:"Voir le détail semaine par semaine",charge:"Voir la charge par étape et par mois",avancement:"Voir l'avancement par gamme",explorer:"Voir les autres répartitions"})[kpiTab]||"Voir le détail"}</button></div>}
+    {kpi&&tab==="derives"&&kpiTab!=="synthese"&&kpiTab!=="capacite"&&<div style={{fontSize:12,fontWeight:500,color:T.ink500,margin:"4px 0 8px",display:"flex",alignItems:"center",gap:8}}>Détail<span style={{flex:1,height:1,background:T.line}}/><button type="button" aria-expanded={kpiDetail} onClick={()=>setKpiDetail(v=>!v)} className="e-btn e-btn-sec" style={{...btn("sec","sm")}}>{kpiDetail?"Replier le détail":({derives:"Voir le détail par PJ et par étape",bilan:"Voir les jalons de chaque mois",semaines:"Voir le détail semaine par semaine",charge:"Voir la charge par étape et par mois",avancement:"Voir l'avancement par gamme",explorer:"Voir les autres répartitions"})[kpiTab]||"Voir le détail"}</button></div>}
     {/* v281 : l'ancien tableau de pilotage (KpiPilotage) est remplacé par le récit de la Synthèse ci-dessus */}
 
     {/* v274 : bilan mensuel — réalisé des deux derniers mois, objectifs du mois en cours et du suivant */}

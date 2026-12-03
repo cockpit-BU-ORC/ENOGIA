@@ -2067,4 +2067,8 @@ export const RELEASE_CATALOG = [
     ["Turbines", "Configurations des anciens projets reprises du Tableau configuration machines (CSV, oui / non)."],
     ["Besoins turbines", "Pages à pleine hauteur (useFitHeight)."],
   ] },
+  { v: "670", t: "KPI : Capacité de l'atelier (CA, charge, leviers) ; configuration « 2 × 20 kW »", items: [
+    ["KPI", "Sous-page Capacité : simulateur de capacité de l'atelier (artefact intégré, maquette B)."],
+    ["Turbines", "Configuration « 2 × 40 kW » renommée « 2 × 20 kW »."],
+  ] },
 ];

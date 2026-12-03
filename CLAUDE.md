@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (571 tests / 114 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (576 tests / 115 suites attendus).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- KPI › Capacité : les machines de l'année se lisent par `machinesOfYear` (planning, configuration `pjCfg`), les prix par `pricesFromFinance` ; chaque valeur est Auto (reprise du site) ou Fixé, et une valeur fixée ne s'écrit que dans `planning/capacite.years[AAAA]` (`useCapacite`, mémoire seule dans la galerie) ; tout nouveau calcul va dans `capacite.js` avec un test. (V670)
 - une configuration turbine relevée hors du site (Tableau configuration machines, CSV) entre par `TurbSheetDlg` (Besoins turbines) : aperçu, « Oui » du propriétaire, cases vides seulement sauf « Remplacer » ; jamais par un script ni dans le dépôt. (V669)
 - la configuration turbine (roue, injecteur, bouchages) ne se règle que dans la page Turbines (Besoins : prévu ; production et allocations : monté) ; toutes les autres pages la lisent par `turbCfgOf` (monté › prévu › ancienne saisie `L.inj`) en lecture seule, avec un lien vers Turbines ; jamais d'écriture de `inj.roue` / `inj.injecteur` / `inj.plugs` ni de `turbRoue` / `turbInj` / `turbInjB` hors de Turbines (remplace, pour la turbine, « la fiche fait foi » des V643 / V662). (V667)
 - le nombre de trous d'un injecteur se lit par `holesInfo` / `useInjHoles` (ouvertures de Production turbines, sinon 8) ; jamais `HOLES` dans une vue ; une attribution de turbine relevée hors du site (mails) ne s'écrit qu'après « Oui » du propriétaire (`TurbMailDlg`), et le relevé (vraies données) reste hors du dépôt. (V665)
@@ -174,12 +175,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V670** : KPI › **Capacité** (`KpiCapacite.js`, calculs `capacite.js`, réglages `planning/capacite` par année, `useCapacite` ; machines du planning, prix Finance, Auto / Fixé, maquette B) ; configuration 40 kW renommée **« 2 × 20 kW »** (id `2x40` gardé).
 - **V669** : Turbines — **Tableau des configurations** (CSV du Tableau configuration machines → roue, injecteur, bouchages prévus de la fiche projet, oui / non, `turbSheetImport.js`, `TurbSheetDlg`) ; pages à pleine hauteur (`useFitHeight` dans Besoins turbines, Commentaires, Finance ancien tableau, fiche projet).
 - **V668** : Fiche projet — **pénalités dans la carte Finance** (là où elles se saisissent), plus dans Contrat.
 - **V667** : Turbines = **unique vérité** de la configuration turbine (`turbCfgOf` : monté › prévu › ancienne saisie, `mountedOf`) ; passeport, fiche de lancement de fab, fiche projet, Configurations (`TURB_RO`) en lecture seule avec lien vers Turbines.
 - **V666** : Passeport — **turbines des PJ expédiés et clos** (`turbineOf` / `turbinesByPj` hors besoins en cours, `turbFromRaw`), injecteur et bouchages des mails (`injRef`, `injB`).
 - **V665** : Turbines — **attributions des mails** à valider par oui / non (`turbMailImport.js`, `TurbMailDlg`), **bouchages selon l'injecteur** (`holesInfo`, `useInjHoles`), un seul cadran Turbine.
-- **V664** : RAI — **import avec les photos du dossier** (vignettes rattachées à un point dans l'aperçu, dossier entier), lecture plus souple (autre groupe, NOK + N/A = S.O., « RAS »).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

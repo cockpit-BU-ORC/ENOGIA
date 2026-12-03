@@ -5,7 +5,7 @@ import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUni
 import { db } from "./firebase"; // v574 : collections orc_*
 import { ORC_LIVE, ORC_COLLS, orcCollName, safeOrc, okOrcId, encOrc, decOrc } from "./prodOrcSafe"; // v574
 import { weekKey, usageField, shouldLog } from "./usage";
-import { CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
+import { CAPACITE_DOC_REF, CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { safeItem } from "./prodAtelierSafe"; // v544
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
@@ -303,6 +303,18 @@ export function useLivrables(currentUser, authorName) {
     return { save: l => put(l.id, l), remove: id => put(id, deleteField()) };
   }, [authorName]);
   return { livDoc: doc, livApi: api };
+}
+// v670 : KPI › Capacité — valeurs fixées du simulateur (propriétaire et admins, CA et prix)
+// galerie (?demo, développement) = mémoire seulement, jamais la base
+const capDemo = () => { try { return process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).has("demo"); } catch (e) { return false; } };
+const deepMerge = (a, b) => { const o = { ...(a || {}) }; Object.keys(b || {}).forEach(k => { const v = b[k]; o[k] = v && typeof v === "object" && !Array.isArray(v) ? deepMerge(o[k], v) : v; }); return o; };
+export function useCapacite(on, authorName) {
+  const [doc, setDoc0] = useState(null), demo = capDemo();
+  useEffect(() => { if (!on) return undefined; if (demo) { setDoc0(d => d || {}); return undefined; }
+    return onSnapshot(CAPACITE_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("capacite (lecture) :", e && e.message); setDoc0({}); }); }, [on, demo]);
+  const save = useCallback(async patch => { if (demo) { setDoc0(d => deepMerge(d, patch)); return true; } try { await setDoc(CAPACITE_DOC_REF(), { ...patch, updatedAt: new Date().toISOString(), updatedBy: authorName || "" }, { merge: true }); return true; }
+    catch (e) { console.error(e); notify("Erreur lors de l'enregistrement (Capacité) : " + e.message); return false; } }, [authorName, demo]);
+  return [doc, save];
 }
 export function useTransports(currentUser) {
   const [doc, setDoc0] = useState(null);

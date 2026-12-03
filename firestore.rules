@@ -123,9 +123,11 @@ service cloud.firestore {
       allow write: if base(id) == 'cashinProduit' && (isAdmin(id) || canWrite(id, 'finance'));
 
       // Tout le reste se lit dès qu'on est connecté avec un compte ENOGIA
-      allow read: if signedIn() && !(base(id) in ['cashin', 'cashinLinks', 'cashinShared', 'cashinWeekly', 'cdpWeekly', 'savSkills', 'retours', 'prodAtelier', 'cashinProduit', 'onboarding']) && !base(id).matches('^savSkillsMe_.*');
+      allow read: if signedIn() && !(base(id) in ['cashin', 'cashinLinks', 'cashinShared', 'cashinWeekly', 'cdpWeekly', 'savSkills', 'retours', 'prodAtelier', 'cashinProduit', 'onboarding', 'capacite']) && !base(id).matches('^savSkillsMe_.*');
       // v568 (audit sécurité, point 2) : retours (ampoule) lus par le propriétaire seul ; Production atelier par le propriétaire et sa liste
       // « access » ; jalons Produit (montants) par les admins, la Finance et les postes Responsable des testeurs et Direction
+      // v670 : KPI › Capacité (prix et CA) : propriétaire et admins
+      allow read, write: if base(id) == 'capacite' && isAdmin(id);
       allow read: if base(id) == 'retours' && isOwner();
       allow read: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email])));
       allow read: if base(id) == 'cashinProduit' && (isAdmin(id) || canRead(id, 'finance') || (signedIn() && myRole(id) in ['resptest', 'direction']));

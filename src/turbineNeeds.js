@@ -15,9 +15,11 @@ import { turbinesNeeded } from "./turbines";
 
 export const TURB_CFGS = [
   { id: "2x100", l: "2 × 100 kW", n: 2, g: "100" },
-  { id: "100", l: "100 kW", n: 1, g: "100" },
-  { id: "20", l: "20 kW", n: 1, g: "20" },
-  { id: "2x40", l: "2 × 40 kW", n: 2, g: "20" }, // les ORC 40 kW reçoivent des turbines de la ligne 20 kW
+  { id: "100", l: "1 × 100 kW", n: 1, g: "100" },
+  { id: "20", l: "1 × 20 kW", n: 1, g: "20" },
+  // v670 (« pourquoi j'ai toujours une configuration 2 × 40 kW ? ») : un ORC 40 kW porte deux turbines de la ligne 20 kW = « 2 × 20 kW » ;
+  // l'identifiant "2x40" reste (déjà enregistré dans les fiches projet)
+  { id: "2x40", l: "2 × 20 kW", n: 2, g: "20" },
 ];
 export const cfgById = id => TURB_CFGS.find(c => c.id === id) || null;
 // v383 (demandé : « revoir la demande de turbines SAV : un ORC ou plusieurs du même PJ, le nombre de turbines, lier chaque turbine à un ORC
