@@ -32,11 +32,13 @@ export function Pop({ title, sub, onClose, children, width = 720, actions }) {
 // Liste de jalons (mois, case PJ × mois, groupe d'écarts) ; un clic ouvre le jalon dans l'onglet Jalons
 export function JalonList({ list, doc, today, fn, onGo }) {
   if (!list.length) return <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun jalon</div>;
-  const td = { ...tableTd({ dense: true }), whiteSpace: "nowrap" }, th = { ...td, fontSize: 12, fontWeight: 500, color: T.ink500, height: 30 };
-  return <div style={{ overflow: "auto", maxHeight: "60dvh" }}><table style={{ borderCollapse: "collapse", width: "100%" }}>
+  // v674 (demandé : « plus de pop-up avec un défilement horizontal, mets le pop-up plus grand ») : fenêtre de 1280 px, le libellé du jalon
+  // et le nom du projet passent à la ligne, la liste ne défile qu'en hauteur
+  const td = { ...tableTd({ dense: true }), whiteSpace: "nowrap" }, th = { ...td, fontSize: 12, fontWeight: 500, color: T.ink500, height: 30, whiteSpace: "normal" }, wrap = { ...td, whiteSpace: "normal", minWidth: 0 };
+  return <div style={{ overflowY: "auto", overflowX: "hidden", maxHeight: "70dvh" }}><table style={{ borderCollapse: "collapse", width: "100%" }}>
     <thead><tr><th style={th}>PJ</th><th style={th}>Jalon</th><th style={{ ...th, textAlign: "right" }}>Montant</th><th style={th}>Statut</th><th style={{ ...th, textAlign: "right" }}>Enc. initial</th><th style={{ ...th, textAlign: "right" }}>Enc. prévu</th><th style={{ ...th, textAlign: "right" }}>Paiement</th><th style={th}>Tenue</th>{fn && <th style={{ ...th, textAlign: "right" }}>Écart</th>}</tr></thead>
     <tbody>{list.map(r => { const k = statusOf(r, today).k, p = punctual(r, today), v = fn ? fn(r, today) : null; return <tr key={r.id} onClick={() => onGo(r.id)} className="e-hov" style={{ cursor: "pointer" }}>
-      <td style={td}><PjPlate pj={r.pj} /> <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{(doc.labels || {})[r.pj] || ""}</span></td><td style={td}>{r.jalon || "Jalon sans nom"}</td><td style={{ ...td, textAlign: "right" }}>{eur(r.montant)}</td>
+      <td style={wrap}><PjPlate pj={r.pj} /> <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{(doc.labels || {})[r.pj] || ""}</span></td><td style={wrap}>{r.jalon || "Jalon sans nom"}</td><td style={{ ...td, textAlign: "right" }}>{eur(r.montant)}</td>
       <td style={td}><span style={pillStyle(k)}>{ST_LABEL[k]}</span></td><td style={{ ...td, textAlign: "right" }}>{fdt(r.encInit) || "—"}</td><td style={{ ...td, textAlign: "right" }}>{fdt(r.encPrevue) || "—"}</td><td style={{ ...td, textAlign: "right" }}>{fdt(r.encReelle) || "—"}</td>
       <td style={td}>{!p ? "–" : p.k === "ontime" ? <span style={{ color: T.emerald600, fontWeight: 600 }}>À l’heure</span> : <span style={{ color: T.red500, fontWeight: 600 }}>+{p.d} j</span>}</td>
       {fn && <td style={{ ...td, textAlign: "right", color: v > 0 ? T.red500 : v < 0 ? T.emerald600 : T.ink500, fontWeight: 600 }}>{days(v)}</td>}</tr>; })}</tbody>

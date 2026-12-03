@@ -329,6 +329,6 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
     {openRow && <JalonDialog key={openRow.id} r={openRow} doc={doc} today={today} canEdit={canEdit} onEdit={onEdit} onDelete={onDelete} onMenu={onMenu} onClose={() => setOpen(null)}
       hasPrev={oi > 0} hasNext={oi >= 0 && oi < order.length - 1} onNav={d => { const id = order[oi + d]; if (id) setOpen(id); }} />}
     {menuRow && <StatusMenu key={menuRow.id} r={menuRow} anchor={menu.el} today={today} onAct={onAct} onOpen={onOpen} onClose={closeMenu} />}
-    {pop && <Pop title={pop.title} sub={pop.list.length + " jalon" + (pop.list.length > 1 ? "s" : "")} onClose={() => setPop(null)} width={920}><JalonList list={pop.list} doc={doc} today={today} fn={pop.fn} onGo={id => { setPop(null); setOpen(id); }} /></Pop>}
+    {pop && <Pop title={pop.title} sub={pop.list.length + " jalon" + (pop.list.length > 1 ? "s" : "")} onClose={() => setPop(null)} width={1280}><JalonList list={pop.list} doc={doc} today={today} fn={pop.fn} onGo={id => { setPop(null); setOpen(id); }} /></Pop>}
   </div>;
 }

@@ -2083,4 +2083,7 @@ export const RELEASE_CATALOG = [
   { v: "673", t: "Passeport ORC : page d'accueil", items: [
     ["Passeport ORC", "Accueil animé (PassportHome.js, calculs passportHome.js) : recherche, à la une, 4 chiffres, à traiter, récents, conformité, parc par étape."],
   ] },
+  { v: "674", t: "Finance : liste des jalons d'un mois plus grande, sans défilement horizontal", items: [
+    ["Finance", "Fenêtre des jalons : 1280 px, libellés à la ligne, défilement vertical seulement."],
+  ] },
 ];

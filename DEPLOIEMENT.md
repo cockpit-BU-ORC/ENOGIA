@@ -6040,3 +6040,11 @@ Demandé (V671) : « quand on arrive sur Passeport ORC, propose-moi plutôt une 
 - Animations : transform / opacity ; continues (image qui flotte, point « à jour », rail du parc, repère rouge) immobiles si « réduire les animations ». Mise en page par requêtes de conteneur (`container: ph`).
 - Clé `localStorage` : `enogia_pass_recent` (12 derniers PJ ouverts).
 - Fichiers : src/components/PassportHome.js (nouveau), src/passportHome.js (nouveau), src/passportHome.test.js (nouveau), src/components/MachinePassport.js, src/styles.css.
+
+## V674 — Finance : fenêtre des jalons sans défilement horizontal
+
+Demandé : « je ne veux plus de pop-up qui ont des défilements horizontaux ; mets le pop-up plus grand » (fenêtre « nov. 26 · facturation »).
+
+- `Pop` des jalons (CashBoard) : largeur 1280 px (au lieu de 920), au plus la largeur de l'écran ; `JalonList` ne défile plus qu'en hauteur (70 dvh), le nom du projet et le libellé du jalon passent à la ligne, les en-têtes aussi.
+- Règle ajoutée : une fenêtre ne défile jamais de côté.
+- Fichiers : src/components/CashBoard.js, src/components/CashBoardTabs.js.
