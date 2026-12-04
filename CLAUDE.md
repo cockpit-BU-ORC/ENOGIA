@@ -12,7 +12,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
 - Tests : `set CI=true&& npx react-scripts test --watchAll=false` (612 tests / 124 suites attendus).
-- Règles Firestore : `npm run test:rules` (émulateur Firestore, Java 11+ ; tests dans `rules-test/`, V696).
+- Règles Firestore : `npm run test:rules` (émulateur Firestore, Java 11+ ; tests dans `rules-test/`, V696 ; 18 tests en V698).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- un seul système d'accès : le niveau du rôle de chacun, page par page (`planning/access`, `accAt`, `canRead` / `canWrite` dans les règles) ; jamais de liste d'adresses qui donne des droits (`managerEmails`, `access` d'une page), sauf Onboarding RH (données personnelles) et les correcteurs de temps de Production ORC ; une nouvelle page s'ajoute à `ACCESS_PAGES` et ses niveaux s'enregistrent dans Personnes et accès avant de déployer ses règles. (V698)
 - SAV : un nom de l'équipe se lit par `canonOf` / `dedupeNames` (jamais deux casses d'un même nom) ; les types de ticket viennent de `planning/sav.ticketTypes` (`setTicketTypes`, jamais `TICKET_TYPES` écrit à la main) ; une intervention supprimée passe par `trash` (restaurable) ; les interventions d'un ticket se lisent par `ticketInters`. (V697)
 - toute modification de `firestore.rules` → un test de plus dans `rules-test/firestore.rules.test.js` et `npm run test:rules` (émulateur, projet `demo-cockpit`, Java 11+) ; `RoleHome` et la Liste (`TableView`) ne s'importent jamais statiquement depuis App ou HomeView (cadrans par défaut : `src/homeDefaults.js`). (V696)
 - les retards d'un PJ se lisent par `delayModel` (src/delayModel.js, testé : décalage = départ actuel − départ initial, à expliquer = décalage − déclarés, jamais négatif) ; un composant ajouté ou retiré sur une machine passe par `addElement` / `setOff` (`pass[PJ].add` / `off`), jamais une liste écrite à la main ; un élément ajouté ailleurs est grisé (`why: "absent"`) sur les autres machines. (V695)
@@ -195,12 +196,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V698** : Accès — **un seul système** (audit R1) : niveau du rôle toujours appliqué (règles et site), Production ORC dans les accès par page (`prodorc`), plus de `managerEmails` ni de listes « access » (sauf Onboarding RH et correcteurs de temps).
 - **V697** : SAV / MES — **retours de l'équipe** : planning (« Non attribué », formation, fin au 31/12 N+1, affecter quand même), tickets (« Mis à jour », clôture, types réglables `ticketTypes`, TC changé), interventions (feuillet `savSheet.js`, doublons de noms `canonOf`, corbeille `trash`), radar des auto-évaluations ; boutons animés dans Personnes et accès.
 - **V696** : Sécurité et vitesse — **tests des règles Firestore** (`npm run test:rules`, émulateur, Java requis ; audit S9) et **paquet de départ allégé** (RoleHome et la Liste à la demande, `homeDefaults.js` : 1,29 → 0,99 Mo ; audit D1).
 - **V695** : Fiche projet — **fil du retard** (`DelayTrack`, `delayModel` : décalage, expliqués, à expliquer, frise, journal, déclaration en 3 étapes) ; Passeport ORC — **composants ajoutés / retirés par machine** (`pass[PJ].add` / `off`, colonnes grisées dans Configurations).
 - **V694** : Passeport ORC — **désignation RAI reprise** (`raiNamesOf`), configuration machine en **Référence / Prévu / Monté** (turbine `wait` = pas encore montée, `turbPlanMount`), **armoire supplémentaire à droite** (`SUP_FAM`, masquée sans armoire, « Non » l'emporte sur EPC).
 - **V693** : Nouveautés — **entrées V573 → V692 reprises** dans `releaseNotes.js` (le script de version ratait l'ajout : fins de ligne Windows).
-- **V692** : Lot P2 de l'audit — **plus de code PIN**, `npm audit fix` des fonctions, connexion grise au repos et sans étiquettes sur téléphone, étape Appro / Achats en retard, **charge du planificateur juste aux demi-journées** (`bucketsOf`, `workEnd2`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

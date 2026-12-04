@@ -2167,4 +2167,7 @@ export const RELEASE_CATALOG = [
     ["SAV / MES", "Retours de l'équipe SAV : tickets, interventions, planning, feuillet, compétences"],
     ["Personnes et accès", "Animations des boutons"],
   ] },
+  { v: "698", t: "Accès, un seul système : le rôle de chacun, page par page", items: [
+    ["Sécurité", "Un seul système d'accès (audit R1) : rôle par page, Production ORC dans les accès, plus d'admins par liste"],
+  ] },
 ];

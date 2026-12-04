@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v698",
+    date: "2026-12-04",
+    title: "V698 : Accès, un seul système : le rôle de chacun, page par page",
+    items: [
+      { t: "Personnes et accès", d: "Les droits ne viennent plus que du rôle de chacun, page par page. Production ORC se règle ici comme les autres pages ; l'ancienne liste « Accès Manager » disparaît." },
+    ],
+  },
+  {
     id: "2026-12-v697",
     date: "2026-12-04",
     title: "V697 : SAV / MES, retours de l'équipe : tickets, interventions, planning et compétences",

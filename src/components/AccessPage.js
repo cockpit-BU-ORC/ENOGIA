@@ -12,7 +12,7 @@ import { PageHead, chipStyle } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { profileOf, setProfile, isRemoved } from "../profiles";
-import { ACCESS_PAGES, LEVELS, LEVEL_LABEL, levelsOf, rolesOf, accessOn, slugRole, setLevel, copyRole, BUILTIN_ROLE_IDS } from "../access";
+import { ACCESS_PAGES, LEVELS, LEVEL_LABEL, levelsOf, rolesOf, slugRole, setLevel, copyRole, BUILTIN_ROLE_IDS } from "../access";
 import { AF } from "../autoFocusOk";
 
 const tone = l => l === "a" ? { bg: T.accentSoft, ink: T.accentInk } : l === "w" ? { bg: T.emerald100, ink: T.emerald600 } : l === "r" ? { bg: T.info100, ink: T.info600 } : { bg: T.surfaceAlt, ink: T.ink500 };
@@ -58,7 +58,9 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
   const roleChanges = roles ? (R.length !== base.roles.length || R.some(([k, n], i) => !base.roles[i] || base.roles[i][0] !== k || base.roles[i][1] !== n) ? 1 : 0) : 0;
   const nChanges = peopleChanged.length + levelChanges + roleChanges;
   useUnsavedGuard(nChanges > 0); // v340
-  const on = accessOn(accessDoc);
+  // v698 (audit R1) : accès toujours appliqués ; une page ajoutée au site (ex. Production ORC) n'a pas encore de niveaux enregistrés :
+  // les règles Firestore ne lisent que ce qui est enregistré, donc seul le propriétaire y entre tant qu'on n'a pas enregistré
+  const unsaved = ACCESS_PAGES.filter(p => !(accessDoc && accessDoc.levels && accessDoc.levels[p.id]));
 
   const assign = (emails, k) => setRoleOf(m => { const n = { ...m }; emails.forEach(e => { n[e] = k; }); return n; });
   const addRole = () => { const name = String(newRole || "").trim(); if (!name) { setNewRole(null); return; } const id = slugRole(name, R.map(r => r[0]));
@@ -71,18 +73,13 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
     assign(members(k).map(p => p.email), "autre"); setRoles(R.filter(r => r[0] !== k)); setCur("autre");
   };
   const cancel = () => { setRoles(null); setLevels(null); setRoleOf({}); setMsg(""); setAdding(false); setPick({}); };
-  const persist = async nextOn => {
+  const persist = async () => {
     setBusy(true); let ok = true;
     if (peopleChanged.length) { let next = profiles || {}; peopleChanged.forEach(e => { next = setProfile(next, e, { role: roleOf[e] === "autre" ? "" : roleOf[e] }); }); ok = await saveProfiles(next); }
-    if (ok) ok = await saveAccess({ on: nextOn, roles: R.map(([id, name]) => ({ id, name })), removed: BUILTIN_ROLE_IDS.filter(id => id !== "autre" && !R.some(r => r[0] === id)), levels: L }); // v562 : rôles intégrés supprimés
+    if (ok) ok = await saveAccess({ on: true, roles: R.map(([id, name]) => ({ id, name })), removed: BUILTIN_ROLE_IDS.filter(id => id !== "autre" && !R.some(r => r[0] === id)), levels: L }); // v562 : rôles intégrés supprimés
     setBusy(false); return ok;
   };
-  const save = async () => { if (await persist(on)) { cancel(); setMsg("✓ Enregistré" + (on ? " : chacun voit son nouveau menu à sa prochaine ouverture." : ". Les accès ne s'appliqueront qu'après « Activer ».")); } };
-  const toggleOn = async () => {
-    const go = on ? await askConfirm({ title: "Désactiver les nouveaux accès ?", message: "Chacun retrouve ses droits d'avant (admins du Manager, listes d'accès des Turbines et des Achats). Rôles et accès restent enregistrés.", confirmLabel: "Désactiver", danger: true })
-      : await askConfirm({ title: "Activer les nouveaux accès ?", message: "Chaque personne n'aura plus que les pages et sous-pages permises par son rôle ; les anciennes listes ne comptent plus. Vous restez seul super admin. Republiez d'abord les règles de la base (SECURITE.md)." + (nChanges ? " Vos " + nChanges + " changement(s) en cours seront enregistrés." : ""), confirmLabel: "Activer" });
-    if (go && await persist(!on)) { cancel(); setMsg(on ? "Nouveaux accès désactivés : droits d'avant rétablis." : "✓ Nouveaux accès activés"); }
-  };
+  const save = async () => { if (await persist()) { cancel(); setMsg("✓ Enregistré : chacun voit son nouveau menu à sa prochaine ouverture"); } };
 
   // ---------- Rôles ----------
   const rolesView = <div style={{ display: "grid", gridTemplateColumns: "minmax(220px,280px) minmax(0,1fr)", gap: 14, alignItems: "start" }} className="enogia-access-grid">
@@ -173,10 +170,10 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
       {/* v382 (option B) : titre, phrase (bulle « i ») et sous-pages dans la barre du haut */}
       <PageHead title="Personnes et accès" accent={T.amber500} sub="Personnes, rôles et accès par page" right={<PlanSwitch label="Sous-pages : Personnes et accès" value={sub} onGo={setSub} tools={[]} views={[...(onPeople ? [{ id: "personnes", l: "Personnes" }] : []), { id: "roles", l: "Rôles" }, { id: "acces", l: "Accès par page" }]} />} />
     </header>
-    <div role="status" style={{ ...card, padding: "10px 14px", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", background: on ? T.emerald100 : T.amber100 }}>
-      <span style={{ flex: "1 1 320px", fontSize: 13, color: T.ink900 }}>{on ? <><b>Nouveaux accès activés.</b> Chacun ne voit que ce que permet son rôle.</> : <><b>Pas encore activés.</b> Tout le monde garde ses droits d'avant. Réglez rôles et accès, enregistrez, puis activez.</>}</span>
-      <button className="e-btn e-btn-ghost" type="button" disabled={busy} onClick={toggleOn} style={{ ...btn(on ? "ghost" : "sec", "sm") }}>{on ? "Désactiver" : "Activer les nouveaux accès"}</button>
-    </div>
+    {unsaved.length > 0 && <div role="status" style={{ ...card, padding: "10px 14px", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", background: T.amber100 }}>
+      <span style={{ flex: "1 1 320px", fontSize: 13, color: T.ink900 }}><b>{unsaved.map(p => p.l).join(", ")}</b> : {unsaved.length > 1 ? "pages nouvelles" : "page nouvelle"}, niveaux pas encore enregistrés. Vérifiez-les dans Accès par page puis enregistrez : en attendant, seul le propriétaire y entre</span>
+      <button className="e-btn e-btn-sec" type="button" disabled={busy} onClick={save} style={{ ...btn("sec", "sm") }}>Enregistrer les niveaux</button>
+    </div>}
     {sub === "roles" ? rolesView : accesView}
     <div style={{ position: "sticky", bottom: 8, zIndex: 5, ...card, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", boxShadow: "0 -1px 0 " + T.line + ", " + T.shadowFloat }}>
       <p role="status" style={{ margin: 0, flex: "1 1 300px", fontSize: 13, color: T.ink700 }}>{nChanges ? <><b>{nChanges} changement{nChanges > 1 ? "s" : ""}</b> pas encore enregistré{nChanges > 1 ? "s" : ""}.</> : (msg || "Aucun changement en attente.")}</p>

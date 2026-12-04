@@ -5,7 +5,7 @@
 // Une sous-page sans niveau propre suit sa page ; le niveau d'une page qui a des sous-pages = le plus haut de ses sous-pages
 // (c'est lui que lisent les règles Firestore). Le propriétaire est le seul super admin.
 // planning/access = { on, roles: [{ id, name }], levels: { "page" | "page.sous-page": { rôle: niveau } } }.
-// Tant que « on » n'est pas vrai, rien ne change : chacun garde les droits d'avant.
+// v698 (audit R1) : toujours appliqué (l'ancien interrupteur « on » ne compte plus) ; plus d'admins par liste (managerEmails).
 import { ROLES as HOME_ROLES } from "./profiles";
 
 export const LEVELS = ["n", "r", "w", "a"];
@@ -24,6 +24,9 @@ export const ACCESS_PAGES = [
     subs: [["semaine", "Par semaine"], ["testers", "Par testeur"], ["catalog", "Catalogue"], ["checklists", "Checklists"]] },
   { id: "turbines", g: "Opérations", l: "Turbines", d: "production et besoins", adm: "import de données, gammes et durées",
     subs: [["prod", "Production"], ["orc", "Besoins Prod et SAV"]] },
+  // v698 (audit R1) : Production ORC rejoint les accès par page (ex-liste « access » de planning/prodAtelier) ; les correcteurs de temps
+  // restent une liste de la page (Réglages)
+  { id: "prodorc", g: "Opérations", l: "Production ORC", d: "suivi de montage, caisses, temps", adm: "" },
   { id: "achats", g: "Opérations", l: "Achats / Appro", d: "projets, PO, fournisseurs", adm: "réglages, synchronisation Odoo" },
   { id: "sav", g: "Opérations", l: "SAV / MES", d: "tickets, interventions, planning des équipes, parc ; en lecture : demander une intervention", adm: "techniciens de l'équipe, suppressions",
     subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"], ["competences", "Compétences"]] }, // v617 : Compétences réglable
@@ -57,6 +60,7 @@ export const DEFAULT_LEVELS = {
   tests: D({ direction: "a", cdp: "r", testeur: "r", resptest: "w", atelier: "r" }),
   turbines: D({ direction: "r", turbines: "a", atelier: "r" }),
   achats: D({ direction: "r", achats: "a" }),
+  prodorc: D({ direction: "r", atelier: "w" }), // v698
   sav: D({ direction: "r", sav: "a", cdp: "r" }), // v326
   projets: D({ direction: "a", cdp: "r" }),
   finance: D({ direction: "w", daf: "w" }), // v370 : le DAF saisit les encaissements (Cash in › Encaissements)
@@ -66,7 +70,7 @@ export const DEFAULT_LEVELS = {
   calprod: D({ direction: "w", atelier: "r" }),
 };
 
-export const accessOn = doc => !!(doc && doc.on === true);
+export const accessOn = () => true; // v698 : toujours appliqué
 // v370 : un rôle intégré ajouté après l'enregistrement de la liste (ex. « DAF ») y est rajouté à la fin, pour qu'il apparaisse dans Gestion des accès
 // v562 (« les rôles ne sont pas mis à jour dans la home page, j'ai toujours un chef d'atelier ») : un rôle intégré supprimé dans Personnes et
 // accès est retenu dans removed et n'est plus rajouté à la lecture.
@@ -104,10 +108,9 @@ export function setLevel(levels, id, role, v) {
 }
 // Copie tous les niveaux d'un rôle vers un autre.
 export const copyRole = (levels, from, to) => Object.fromEntries(Object.entries(levels).map(([k, m]) => [k, { ...m, [to]: (m || {})[from] || "n" }]));
-// Droits de la personne connectée (pages et sous-pages). owner = super admin. null tant que les accès ne sont pas activés.
+// Droits de la personne connectée (pages et sous-pages). owner = super admin.
 export function myAccess(doc, role, owner) {
   if (owner) return Object.fromEntries(ACCESS_IDS.map(id => [id, "a"]));
-  if (!accessOn(doc)) return null;
   return Object.fromEntries(ACCESS_IDS.map(id => [id, levelOf(doc, role, id)]));
 }
 // Résumé d'un rôle : « 7 pages, admin sur 2 » (pages seulement).

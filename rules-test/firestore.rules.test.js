@@ -8,12 +8,15 @@ const { initializeTestEnvironment, assertFails, assertSucceeds } = require("@fir
 const { doc, getDoc, setDoc, updateDoc, deleteDoc } = require("firebase/firestore");
 
 const OWNER = "gabriel.vincent@enogia.com";
-const ADMIN = "admin.test@enogia.com";
+const ADMIN = "admin.test@enogia.com"; // v698 : rôle « direction » (Admin sur Planning et Projets), plus de liste managerEmails
 const USER = "camille.test@enogia.com";
 const OTHER = "lou.test@enogia.com";
 const VAL = "valideur.test@enogia.com";
 const key = m => m.replace(/[.#$[\]/]/g, "_");
 
+// v698 (audit R1) : un seul système d'accès, le niveau du rôle (planning/access, toujours appliqué)
+const PROFILES = { byEmail: { [key(VAL)]: { role: "cdp", cotech: "v" }, [key(USER)]: { role: "cdp" }, [key(ADMIN)]: { role: "direction" } } };
+const ACCESS = { levels: { planning: { direction: "a", cdp: "r" }, projets: { direction: "a" }, finance: { direction: "w" }, achats: { cdp: "w" }, prodorc: { cdp: "w" }, turbines: { direction: "r" } } };
 let env;
 before(async () => {
   env = await initializeTestEnvironment({ projectId: "demo-cockpit", firestore: { rules: fs.readFileSync(path.join(__dirname, "..", "firestore.rules"), "utf8") } });
@@ -22,14 +25,14 @@ after(async () => { if (env) await env.cleanup(); });
 beforeEach(async () => {
   await env.clearFirestore();
   await seed({
-    managerEmails: { emails: [ADMIN] }, beta_managerEmails: { emails: [ADMIN] },
-    profiles: { byEmail: { [key(VAL)]: { role: "cdp", cotech: "v" }, [key(USER)]: { role: "cdp" } } },
+    managerEmails: { emails: [OTHER] }, // ancienne liste des admins : ne compte plus (v698)
+    access: ACCESS, beta_access: ACCESS, profiles: PROFILES, beta_profiles: PROFILES,
     current: { rows: [] }, cashin: { x: 1 }, retours: { items: {} }, capacite: { years: {} },
     comments: { byPj: { PJ901: [{ t: "ok" }] }, meta: 1 },
     machines: { pass: { PJ901: { cfg: {} } }, rai: { PJ901: { signs: { PROD: { by: "Lou", email: OTHER } } } }, photos: { PJ901: [{ id: "p1", email: OTHER }, { id: "p2", email: USER }] } },
-    achats: { access: [USER], params: { odoo: { domaine: "odoo.exemple", base: "b", login: "l", protocole: "jsonrpc" } }, po: {} },
+    achats: { access: [OTHER], params: { odoo: { domaine: "odoo.exemple", base: "b", login: "l", protocole: "jsonrpc" } }, po: {} },
     cotech: { topics: {}, actions: {} },
-    prodAtelier: { access: [USER], correcteurs: [] },
+    prodAtelier: { access: [OTHER], correcteurs: [] }, prodTurbines: { access: [OTHER] },
   });
 });
 async function seed(docs) { await env.withSecurityRulesDisabled(async c => { const db = c.firestore(); for (const [id, d] of Object.entries(docs)) await setDoc(doc(db, "planning", id), d); }); }
@@ -47,7 +50,7 @@ test("compte ENOGIA : lit le planning, ne l'écrit pas", async () => {
   await assertSucceeds(getDoc(P(as(USER), "current")));
   await assertFails(setDoc(P(as(USER), "current"), { rows: [1] }));
 });
-test("admin (managerEmails) : écrit le planning, en production et en bêta", async () => {
+test("Admin sur Planning : écrit le planning, en production et en bêta", async () => {
   await assertSucceeds(setDoc(P(as(ADMIN), "current"), { rows: [1] }));
   await assertSucceeds(setDoc(P(as(ADMIN), "beta_current"), { rows: [1] }));
 });
@@ -62,17 +65,17 @@ test("toute autre collection : refusée", async () => {
 });
 
 // documents réservés
-test("Cash in, Capacité : admins seulement", async () => {
+test("Cash in : niveau sur Finance ; Capacité : propriétaire", async () => {
   await assertFails(getDoc(P(as(USER), "cashin")));
   await assertSucceeds(getDoc(P(as(ADMIN), "cashin")));
-  await assertFails(getDoc(P(as(USER), "capacite")));
-  await assertSucceeds(getDoc(P(as(ADMIN), "capacite")));
+  await assertFails(getDoc(P(as(ADMIN), "capacite")));
+  await assertSucceeds(getDoc(P(as(OWNER), "capacite")));
 });
 test("retours (ampoule) : lus par le propriétaire seul", async () => {
   await assertFails(getDoc(P(as(ADMIN), "retours")));
   await assertSucceeds(getDoc(P(as(OWNER), "retours")));
 });
-test("Production ORC : liste « access » de prodAtelier", async () => {
+test("Production ORC : niveau du rôle, plus la liste « access »", async () => {
   await assertSucceeds(getDoc(P(as(USER), "prodAtelier")));
   await assertFails(getDoc(P(as(OTHER), "prodAtelier")));
   await assertSucceeds(setDoc(doc(as(USER), "orc_items", "a"), { x: 1 }));
@@ -125,19 +128,25 @@ test("CoTech : un sujet proposé est « à valider », sans priorité ni séance
 });
 
 // Achats : connexion Odoo (V569)
-test("Achats : la liste « access » écrit, la connexion Odoo reste au propriétaire", async () => {
+test("Achats : le niveau du rôle écrit (pas la liste), la connexion Odoo reste au propriétaire", async () => {
   await assertSucceeds(updateDoc(P(as(USER), "achats"), { po: { a: 1 } }));
   await assertFails(updateDoc(P(as(OTHER), "achats"), { po: { a: 1 } }));
   await assertFails(updateDoc(P(as(USER), "achats"), { "params.odoo.domaine": "autre.exemple" }));
   await assertSucceeds(updateDoc(P(as(OWNER), "achats"), { "params.odoo.domaine": "autre.exemple" }));
 });
 
-// accès par page (V305) : une fois activés, les anciennes listes ne comptent plus
-test("accès par page activés : le niveau du rôle remplace la liste des admins", async () => {
-  await seed({ access: { on: true, levels: { planning: { cdp: "a" }, finance: { cdp: "r" } } } });
-  await assertFails(setDoc(P(as(ADMIN), "current"), { rows: [1] }));
+// v698 (audit R1) : les anciennes listes ne donnent plus aucun droit
+test("anciennes listes : managerEmails et « access » ne comptent plus", async () => {
+  await assertFails(setDoc(P(as(OTHER), "current"), { rows: [1] }));
+  await assertFails(getDoc(P(as(OTHER), "cashin")));
+  await assertFails(updateDoc(P(as(OTHER), "prodTurbines"), { x: 1 }));
+  await assertFails(updateDoc(P(as(OTHER), "achats"), { po: { a: 1 } }));
+  await assertFails(getDoc(P(as(OTHER), "prodAtelier")));
+});
+test("niveaux du rôle : Lecture ne suffit pas pour écrire", async () => {
+  await assertSucceeds(getDoc(P(as(USER), "current")));
+  await assertFails(setDoc(P(as(USER), "current"), { rows: [1] }));
+  await seed({ access: { levels: { ...ACCESS.levels, planning: { cdp: "a" } } } });
   await assertSucceeds(setDoc(P(as(USER), "current"), { rows: [1] }));
-  await assertSucceeds(getDoc(P(as(USER), "cashin")));
-  await assertFails(setDoc(P(as(USER), "cashin"), { x: 2 }));
   await assertSucceeds(setDoc(P(as(OWNER), "current"), { rows: [2] }));
 });

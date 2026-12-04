@@ -3,7 +3,8 @@ rules_version = '2';
 // (voir SECURITE.md). Le site ne lit et n'écrit que dans la collection « planning » ; tout le reste est refusé.
 //  · Connexion obligatoire avec un compte Google @enogia.com vérifié.
 //  · Propriétaire : OWNER (même adresse que OWNER_EMAILS dans App.js).
-//  · Admins : adresses de planning/managerEmails (planning/beta_managerEmails en bêta), comme l'accès Manager du site.
+//  · v698 (audit R1) : un seul système d'accès — le niveau du rôle de chaque personne, page par page (planning/access, Personnes et accès).
+//    Plus d'admins par liste (managerEmails) ni de listes « access » par page, sauf Onboarding RH (données personnelles).
 //  · Les documents de bêta (préfixe beta_) suivent les mêmes règles que ceux de production.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -18,24 +19,17 @@ service cloud.firestore {
     function pfx(id) { return id.matches('^beta_.*') ? 'beta_' : ''; }
     function base(id) { return id.replace('^beta_', ''); }
     // v305 : page Régler › Accès. planning/access = { on, levels: { page: { rôle: 'n' | 'r' | 'w' | 'a' } } } ; le rôle d'une personne est
-    // celui de planning/profiles.byEmail[adresse avec . # $ [ ] / remplacés par _].role (vide = 'autre'). Tant que « on » n'est pas vrai,
-    // seules les anciennes listes comptent (admins du Manager, listes « access » des Turbines et des Achats) ; une fois activé, elles ne
-    // comptent plus et seul le niveau du rôle donne des droits (le propriétaire garde tout).
+    // celui de planning/profiles.byEmail[adresse avec . # $ [ ] / remplacés par _].role (vide = 'autre'). v698 (audit R1) : toujours
+    // appliqué (plus d'interrupteur « on ») ; seul le niveau du rôle donne des droits (le propriétaire garde tout).
     function accRef(id) { return /databases/$(database)/documents/planning/$(pfx(id) + 'access'); }
-    function accOn(id) { return exists(accRef(id)) && get(accRef(id)).data.get('on', false) == true; }
     function myRole(id) {
       let p = /databases/$(database)/documents/planning/$(pfx(id) + 'profiles');
       let r = exists(p) ? get(p).data.get('byEmail', {}).get(mail().replace('[.#$\\[\\]/]', '_'), {}).get('role', '') : '';
       return r == '' ? 'autre' : r;
     }
-    function lvl(id, page) { return signedIn() && accOn(id) ? get(accRef(id)).data.get('levels', {}).get(page, {}).get(myRole(id), 'n') : 'n'; }
+    function lvl(id, page) { return signedIn() && exists(accRef(id)) ? get(accRef(id)).data.get('levels', {}).get(page, {}).get(myRole(id), 'n') : 'n'; }
     function canRead(id, page) { return lvl(id, page) in ['r', 'w', 'a']; }
     function canWrite(id, page) { return lvl(id, page) in ['w', 'a']; }
-    function isAdmin(id) {
-      let ref = /databases/$(database)/documents/planning/$(pfx(id) + 'managerEmails');
-      return isOwner() || (signedIn() && !accOn(id) && exists(ref)
-        && get(ref).data.get('emails', []).toSet().hasAny([mail(), request.auth.token.email]));
-    }
     // v568 (audit sécurité, point 1) : documents partagés du travail de tous les jours — chacun ajoute et modifie, personne ne vide
     // ni ne supprime le document (le site n'écrit qu'en fusion ou par champ). Une clé du document ou un PJ de byPj ne disparaît pas ;
     // le propriétaire garde tout (copie production → bêta, reprise).
@@ -111,36 +105,32 @@ service cloud.firestore {
         && (nt.diff(ot).affectedKeys().size() == 0 || topicOk(ot.get(k, null), nt.get(k, null)))
         && (na.diff(oa).affectedKeys().size() == 0 || actOk(oa.get(k, null), na.get(k, null)));
     }
-    function prodTurbAccess(id) {
-      return isOwner() || (signedIn() && !accOn(id) && exists(/databases/$(database)/documents/planning/$(id))
-        && get(/databases/$(database)/documents/planning/$(id)).data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]));
-    }
 
     match /planning/{id} {
       // Cash in complet : propriétaire et admins (v252 : CASH_FOR_ADMINS = true dans roles.js)
-      allow read, write: if base(id) in ['cashin', 'cashinLinks'] && isAdmin(id);
+      allow read, write: if base(id) in ['cashin', 'cashinLinks'] && isOwner();
       // v305 : page Finance ouverte par la page Accès (lecture : r, w, a ; écriture : w, a)
       allow read: if base(id) in ['cashin', 'cashinLinks', 'cashinShared'] && canRead(id, 'finance');
       allow write: if base(id) in ['cashin', 'cashinLinks'] && canWrite(id, 'finance');
       // Copie réduite du Cash in : écrite par le propriétaire, lue par les admins
-      allow read: if base(id) == 'cashinShared' && isAdmin(id);
+      allow read: if base(id) == 'cashinShared' && isOwner();
       allow write: if base(id) == 'cashinShared' && isOwner();
 
       // v374 : fiche du lundi du Cash in (destinataires, envoi automatique, demandes d'envoi, historique) : Admin sur Finance, ou admins avant l'activation des accès.
       // Écrite aussi par la fonction serveur (compte de service : hors règles).
-      allow read, write: if base(id) == 'cashinWeekly' && (isAdmin(id) || lvl(id, 'finance') == 'a');
+      allow read, write: if base(id) == 'cashinWeekly' && (isOwner() || lvl(id, 'finance') == 'a');
       // v323 : jalons « Produit » du Cash in (copie réduite pour l'accueil du responsable produit) : écrits par la Finance
-      allow write: if base(id) == 'cashinProduit' && (isAdmin(id) || canWrite(id, 'finance'));
+      allow write: if base(id) == 'cashinProduit' && (isOwner() || canWrite(id, 'finance'));
 
       // Tout le reste se lit dès qu'on est connecté avec un compte ENOGIA
       allow read: if signedIn() && !(base(id) in ['cashin', 'cashinLinks', 'cashinShared', 'cashinWeekly', 'cdpWeekly', 'savSkills', 'retours', 'prodAtelier', 'cashinProduit', 'onboarding', 'capacite']) && !base(id).matches('^savSkillsMe_.*');
       // v568 (audit sécurité, point 2) : retours (ampoule) lus par le propriétaire seul ; Production atelier par le propriétaire et sa liste
       // « access » ; jalons Produit (montants) par les admins, la Finance et les postes Responsable des testeurs et Direction
       // v670 : KPI › Capacité (prix et CA) : propriétaire et admins
-      allow read, write: if base(id) == 'capacite' && isAdmin(id);
+      allow read, write: if base(id) == 'capacite' && isOwner();
       allow read: if base(id) == 'retours' && isOwner();
-      allow read: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email])));
-      allow read: if base(id) == 'cashinProduit' && (isAdmin(id) || canRead(id, 'finance') || (signedIn() && myRole(id) in ['resptest', 'direction']));
+      allow read: if base(id) == 'prodAtelier' && (isOwner() || canRead(id, 'prodorc')); // v698 : niveau du rôle sur Production ORC
+      allow read: if base(id) == 'cashinProduit' && (isOwner() || canRead(id, 'finance') || (signedIn() && myRole(id) in ['resptest', 'direction']));
       // v405 : compétences SAV — évaluations lues et écrites par le responsable SAV (Admin sur SAV) et le propriétaire ; chaque personne lit
       // sa fiche (savSkillsMe_<son adresse>) et n'y écrit que son auto-évaluation ; les catégories (savSkillsCat) se lisent par tous
       allow read, write: if (base(id) == 'savSkills' || base(id) == 'savSkillsCat' || base(id).matches('^savSkillsMe_.*')) && (isOwner() || lvl(id, 'sav') == 'a');
@@ -149,12 +139,12 @@ service cloud.firestore {
       allow create: if signedIn() && base(id) == 'savSkillsMe_' + mail() && request.resource.data.keys().hasOnly(['selfeval']);
 
       // Réglages du propriétaire : rôles, dispositions des cadrans, accès Manager, planificateur
-      allow write: if isOwner() && base(id) in ['profiles', 'managerEmails', 'plan', 'planHistory', 'access', 'digest'];
+      allow write: if isOwner() && base(id) in ['profiles', 'plan', 'planHistory', 'access', 'digest'];
       // v614 : synthèse du lundi des chefs de projet (réglage, photo de la semaine, dernier envoi) : propriétaire seul ; la fonction serveur écrit en admin
       allow read, write: if isOwner() && base(id) == 'cdpWeekly';
 
-      // v544 : page Production atelier (kit) — propriétaire et adresses de sa liste « access » ; la liste elle-même : propriétaire seul
-      allow write: if base(id) == 'prodAtelier' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]) && request.resource.data.get('access', []) == resource.data.get('access', []) && request.resource.data.get('correcteurs', []) == resource.data.get('correcteurs', [])));
+      // v544 : page Production ORC (kit) — v698 : propriétaire et niveau Modifier / Admin du rôle ; les listes access et correcteurs : propriétaire seul
+      allow write: if base(id) == 'prodAtelier' && (isOwner() || (canWrite(id, 'prodorc') && resource != null && request.resource.data.get('access', []) == resource.data.get('access', []) && request.resource.data.get('correcteurs', []) == resource.data.get('correcteurs', [])));
       // v637 : Onboarding RH (données personnelles RH, kit du responsable RH) — lu et modifié par le propriétaire et les adresses de sa
       // liste « access » seulement ; la liste elle-même : propriétaire seul
       allow read: if base(id) == 'onboarding' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email])));
@@ -167,19 +157,19 @@ service cloud.firestore {
       allow update: if signedIn() && base(id) == 'cotech' && ((cotechVal(id) && (isOwner() || request.resource.data.keys().hasAll(resource.data.keys()))) || cotechItemOk());
       allow delete: if isOwner() && base(id) == 'cotech';
       // v541 : objectifs de la semaine de l'atelier (chef d'atelier, propriétaire, admins)
-      allow write: if base(id) == 'atelierGoals' && (isAdmin(id) || myRole(id) == 'atelier');
+      allow write: if base(id) == 'atelierGoals' && (isOwner() || myRole(id) == 'atelier');
 
-      // Production turbines : propriétaire et adresses de sa liste « access » (v305 : ou rôle « Modifier » / « Admin » sur Turbines)
-      allow write: if base(id) == 'prodTurbines' && (prodTurbAccess(id) || canWrite(id, 'turbines'));
+      // Production turbines : propriétaire et rôle « Modifier » / « Admin » sur Turbines (v698 : plus de liste « access »)
+      allow write: if base(id) == 'prodTurbines' && (isOwner() || canWrite(id, 'turbines'));
       // v384 : l'équipe SAV indique l'ORC des turbines demandées (champ besoins seulement)
-      allow update: if base(id) == 'prodTurbines' && (canWrite(id, 'sav') || (signedIn() && !accOn(id) && myRole(id) == 'sav'))
+      allow update: if base(id) == 'prodTurbines' && canWrite(id, 'sav')
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['besoins', 'updatedAt', 'updatedBy']);
-      // v262 : Achats / Appro, même principe (liste « access » du document planning/achats ; v305 : ou rôle sur Achats)
+      // v262 : Achats / Appro : propriétaire et rôle « Modifier » / « Admin » sur Achats (v698 : plus de liste « access »)
       // v569 (audit sécurité) : la connexion Odoo (domaine, base, identifiant, protocole) ne change que par le propriétaire — la clé API part vers ce domaine
-      allow write: if base(id) == 'achats' && (prodTurbAccess(id) || canWrite(id, 'achats')) && (isOwner() || odooConnSame());
+      allow write: if base(id) == 'achats' && (isOwner() || canWrite(id, 'achats')) && (isOwner() || odooConnSame());
 
       // v393 : passeport machine (Manager › Projets › Machines ORC) : admins, ou Modifier / Admin sur Projets
-      allow write: if base(id) == 'machines' && (isAdmin(id) || canWrite(id, 'projets'));
+      allow write: if base(id) == 'machines' && (isOwner() || canWrite(id, 'projets'));
       // v394 : RAI (rapport d'acceptation interne) rempli et signé par tout compte ENOGIA : champ « rai » seulement
       // v404 : et la fiche de lancement de fab (champ « launch », remplie par le CdP du PJ)
       // v395 : et les photos des étapes clés (champ « photos » : liste des fichiers déposés dans Firebase Storage)
@@ -190,17 +180,17 @@ service cloud.firestore {
         && pjSignsOk('rai') && pjSignsOk('launch') && photosOk();
 
       // v326 : SAV / MES — équipe SAV (rôle « SAV / MES » avant l'activation des accès, puis niveau Modifier / Admin sur la page SAV)
-      allow write: if base(id) == 'sav' && (isOwner() || canWrite(id, 'sav') || (signedIn() && !accOn(id) && myRole(id) == 'sav'));
+      allow write: if base(id) == 'sav' && (isOwner() || canWrite(id, 'sav'));
       // v326 : demandes d'intervention des chefs de projet (et réponses du SAV) : règle « documents partagés » plus bas (v568)
 
       // Planning publié, planning initial, journal, sauvegardes, types de retard, pool de turbines : admins
       // (v305 : ou rôle « Admin » sur Planning ou Projets, comme les admins du site)
-      allow write: if (isAdmin(id) || lvl(id, 'planning') == 'a' || lvl(id, 'projets') == 'a')
+      allow write: if (isOwner() || lvl(id, 'planning') == 'a' || lvl(id, 'projets') == 'a')
         && (base(id) in ['current', 'initial', 'initialBackup', 'changeLog', 'importIndex', 'delayTypes', 'turbines']
         || base(id).matches('^backup_.*'));
 
       // v337 (D13) : livret de configuration des tests (manuel découpé) et ses images — importé par un administrateur
-      allow write: if (base(id) == 'testbook' || base(id).matches('^testbook_img_.*')) && (isOwner() || isAdmin(id) || lvl(id, 'tests') == 'a');
+      allow write: if (base(id) == 'testbook' || base(id).matches('^testbook_img_.*')) && (isOwner() || isOwner() || lvl(id, 'tests') == 'a');
       // Travail de tous les jours (commentaires, tests, signatures, retards, états, fiches PJ, comptes connus, livrables, retours, CoTech,
       // demandes SAV) : tout compte ENOGIA crée et modifie ; v568 : sans vider ni supprimer le document (propriétaire : tout)
       allow create: if signedIn() && shared(id);
@@ -209,14 +199,14 @@ service cloud.firestore {
     }
 
     // v574 : Production ORC — une collection par collection de l'app d'origine (orc_<nom>, beta_orc_<nom> en bêta).
-    // Lecture et écriture : le propriétaire et la liste « access » de planning/(beta_)prodAtelier (réglée par le propriétaire) ;
+    // Lecture et écriture : le propriétaire et le niveau du rôle sur Production ORC (v698, ex-liste « access » de planning/prodAtelier) ;
     // les corrections de temps ne s'écrivent que par la liste « correcteurs » du même document (ou le propriétaire).
     function orcAcc(c) { return /databases/$(database)/documents/planning/$((c.matches('^beta_.*') ? 'beta_' : '') + 'prodAtelier'); }
     function orcIn(c, k) { return exists(orcAcc(c)) && get(orcAcc(c)).data.get(k, []).toSet().hasAny([mail(), request.auth.token.email]); }
-    function orcOk(c) { return isOwner() || (signedIn() && orcIn(c, 'access')); }
+    function orcOk(c, w) { return isOwner() || (w ? canWrite(c, 'prodorc') : canRead(c, 'prodorc')); }
     match /{c}/{id} {
-      allow read: if c.matches('^(beta_)?orc_[A-Za-z]+$') && orcOk(c);
-      allow write: if c.matches('^(beta_)?orc_[A-Za-z]+$') && !c.matches('^(beta_)?orc_timeCorrections$') && orcOk(c);
+      allow read: if c.matches('^(beta_)?orc_[A-Za-z]+$') && orcOk(c, false);
+      allow write: if c.matches('^(beta_)?orc_[A-Za-z]+$') && !c.matches('^(beta_)?orc_timeCorrections$') && orcOk(c, true);
       allow write: if c.matches('^(beta_)?orc_timeCorrections$') && (isOwner() || (signedIn() && orcIn(c, 'correcteurs')));
     }
 

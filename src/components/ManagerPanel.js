@@ -10,7 +10,7 @@ import { T, FZ, stageSoft, btn } from "../theme";
 import { SerieTag, getPjMeta, initials, GAMME_COLORS, ETAT_META, ALL_ETATS, ALL_GAMMES, MONTHS, today, PjPlate } from "../pjMeta";
 import { fmt, toLocalISO, diffDays, weekStartOf } from "../parsers";
 import { workDaysBetween } from "../workDays";
-import { DropFilter, NavIcon, Select, notify, Segmented, PageHead, tableTh, chipStyle, iconBtn, linkBtn } from "./SharedUI";
+import { DropFilter, NavIcon, Select, notify, Segmented, PageHead, tableTh, chipStyle, linkBtn } from "./SharedUI";
 import RetoursPanel from "./RetoursPanel"; // v557
 import { CARD, KpiRow, PieBlock, topSlices, EmptyNote, StatutTab, KpiAvancement, DelayInsights, DelaysTab } from "./ManagerParts";
 import { ProjectFileManager } from "./ManagerFiche";
@@ -53,7 +53,7 @@ function HomeRolesEntry({onOpen}){
     <div><button type="button" onClick={onOpen} disabled={!onOpen} title={onOpen?undefined:"Indisponible ici"} style={{...btn("pri","sm")}}>Gérer les accueils par rôle</button></div>
   </div>;
 }
-export function ManagerPanel({kpiTab0,onOpenHomeRoles,livDoc,livApi,myPjs,accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,managerEmails,setManagerEmails,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
+export function ManagerPanel({kpiTab0,onOpenHomeRoles,livDoc,livApi,myPjs,accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
   const [fEtat,setFEtat]=useState(new Set(ALL_ETATS));
   const [kpiStep,setKpiStep]=useState("depart");
   // v275 (demandé : « la répartition par sévérité est-elle seulement sur les machines expédiées ? je dois pouvoir choisir ») : toutes / en cours / expédiées
@@ -875,13 +875,12 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
     {tab==="sante"&&<SanteTab rows={fk} onSave={(pj,f)=>savePjMetaOverride&&savePjMetaOverride(pj,f)}/>}
     {tab==="statut"&&<StatutTab rows={fd} etatChoice={etatChoice} setEtatFor={setEtatFor} clientPresence={clientPresence} setClientPresenceFor={setClientPresenceFor} customEtats={customEtats||[]} setCustomEtats={superAdmin?setCustomEtats:null} etatEdits={etatEdits||{}} setEtatEdits={superAdmin?setEtatEdits:null} data={data}/>}
     {tab==="livrables"&&<LivrablesProduit doc={livDoc} api={livApi} rows={data||[]} me={authorName} myPjs={myPjs}/>}
-    {tab==="fiche"&&<ProjectFileManager livDoc={livDoc} profiles={profiles} focus={focusFiche} compCatalog={compCatalog} setCompCatalog={setCompCatalog} managerEmails={managerEmails} currentUserEmail={currentUserEmail} resolveComment={resolveComment} certifs={certifs} setCertifs={setCertifs} openPj={fichePj&&fichePj.pj} openNonce={fichePj&&fichePj.n} lastChange={changeLog&&changeLog[0]} data={data} initialData={initialData} comments={comments} delays={delays} progress={progress} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} deleteComment={deleteComment} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation} delayTypes={delayTypes} setDelayTypes={setDelayTypes} changeLog={changeLog} authorName={authorName} onOpenCash={onOpenCashPage?(pj=>onOpenCashPage(pj)):null}/>}
+    {tab==="fiche"&&<ProjectFileManager livDoc={livDoc} profiles={profiles} focus={focusFiche} compCatalog={compCatalog} setCompCatalog={setCompCatalog} currentUserEmail={currentUserEmail} resolveComment={resolveComment} certifs={certifs} setCertifs={setCertifs} openPj={fichePj&&fichePj.pj} openNonce={fichePj&&fichePj.n} lastChange={changeLog&&changeLog[0]} data={data} initialData={initialData} comments={comments} delays={delays} progress={progress} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} deleteComment={deleteComment} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation} delayTypes={delayTypes} setDelayTypes={setDelayTypes} changeLog={changeLog} authorName={authorName} onOpenCash={onOpenCashPage?(pj=>onOpenCashPage(pj)):null}/>}
     {tab==="retards"&&<DelaysTab data={data} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypes} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation} authorName={authorName}/>}
     {me&&tab==="personnes"&&<>
       <PeopleRoles profiles={profiles} saveProfiles={saveProfiles} data={data} roles={accessRoles}/>
     </>}
     {me&&tab==="acces"&&<>
-      <ManagerAccessManager managerEmails={managerEmails} setManagerEmails={setManagerEmails} currentUserEmail={currentUserEmail}/>
       {/* Nom du build : réservé au propriétaire (demandé : « uniquement visible par moi, dans l'onglet manager »). */}
       {buildVersion&&<div style={{...CARD,padding:"8px 12px",marginTop:14,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
         <span style={{fontFamily:T.font,fontSize:12,fontWeight:500,color:T.accentInk}}>Version du site</span>
@@ -910,54 +909,6 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   </div>);
 }
 
-// ── Liste des emails autorisés à l'espace Manager : accès automatique sans PIN pour ces comptes ──
-function ManagerAccessManager({managerEmails,setManagerEmails,currentUserEmail}){
-  const [newEmail,setNewEmail]=useState("");
-  const [err,setErr]=useState("");
-
-  const addEmail=()=>{
-    const v=newEmail.trim().toLowerCase();
-    if(!v)return;
-    if(!v.endsWith("@enogia.com")){setErr("L'email doit être une adresse @enogia.com.");return;}
-    if(managerEmails.includes(v)){setErr("Cet email est déjà dans la liste.");return;}
-    setErr("");
-    setManagerEmails([...managerEmails,v]);
-    setNewEmail("");
-  };
-  const removeEmail=email=>{
-    setManagerEmails(managerEmails.filter(e=>e!==email));
-  };
-
-  return(<div style={{display:"flex",flexDirection:"column",gap:12}}>
-    <div style={{background:T.card,borderRadius:20,padding:16,boxShadow:T.shadowCard}}>
-      <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4}}>Accès automatique à l'espace Manager</div>
-      <div style={{fontSize:FZ.sm,color:T.ink500,marginBottom:14,lineHeight:1.5}}>
-        Les comptes Google listés ci-dessous entrent directement dans l'espace Manager après connexion.
-      </div>
-
-      {managerEmails.length===0&&<div style={{background:T.amber100,color:T.amber600,borderRadius:8,padding:"8px 12px",fontSize:FZ.sm,marginBottom:14}}>
-        Aucun email enregistré pour l'instant : seul le propriétaire entre dans l'espace Manager.
-      </div>}
-
-      <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:14}}>
-        {managerEmails.map(email=>(
-          <div key={email} style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:T.surface,borderRadius:8,padding:"8px 12px"}}>
-            <span style={{fontSize:FZ.sm,color:T.ink700,fontWeight:600}}>{email}{email===currentUserEmail&&<span style={{marginLeft:8,fontSize:FZ.xs,color:T.teal600,background:T.teal100,borderRadius:4,padding:"1px 8px",fontWeight:500}}>vous</span>}</span>
-            <button onClick={()=>removeEmail(email)} type="button" title="Retirer" aria-label={"Retirer "+email} style={{...iconBtn(24),color:T.ink500}}><NavIcon name="close" size={11}/></button>
-          </div>
-        ))}
-        {managerEmails.length===0&&<div style={{color:T.ink300,fontSize:FZ.sm,textAlign:"center",padding:"8px 0"}}>Aucun email pour l'instant</div>}
-      </div>
-
-      <div style={{display:"flex",gap:8}}>
-        <input type="email" value={newEmail} onChange={e=>{setNewEmail(e.target.value);setErr("");}} onKeyDown={e=>{if(e.key==="Enter")addEmail();}}
-          placeholder="prenom.nom@enogia.com" style={{flex:1,padding:"8px 12px",borderRadius:8,border:"1px solid "+(err?T.red500:T.line),fontSize:FZ.sm,fontFamily:T.font,color:T.ink700}}/>
-        <button onClick={addEmail} disabled={!newEmail.trim()} style={{...btn("pri","md"),...(newEmail.trim()?{}:{opacity:.45,cursor:"not-allowed"})}}>Ajouter</button>
-      </div>
-      {err&&<div style={{fontSize:FZ.sm,color:T.red500,marginTop:8}}>{err}</div>}
-    </div>
-  </div>);
-}
 
 export function ClosurePeriodsManager({closurePeriods,setClosurePeriods}){
   const [newStart,setNewStart]=useState("");

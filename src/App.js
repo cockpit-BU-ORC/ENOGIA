@@ -59,7 +59,7 @@ import { ChangesPopup, ChangesBadge, useUnseenChanges, useChangeMarks, ChangeMar
 import { listenChangeLog } from "./changeLog";
 
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
-import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, MANAGER_EMAILS_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
+import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
 import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useOnboarding, useProdOrc, useRetours, logUsage } from "./useAppData";
 import FeedbackBulb from "./components/FeedbackBulb"; // v557 : ampoule de retour (jaune, dans le coin)
@@ -98,7 +98,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-04-v697-sav-retours";
+const APP_BUILD_VERSION = "2026-12-04-v698-acces-unique";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -268,14 +268,13 @@ export default function App(){
   const listF=useListFilters(); // v459 : gardé entier pour le bouton « Vues » de la Liste
   const {selEtats,setSelEtats,selGammes,setSelGammes,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,selPJs,setSelPJs,selProjets,setSelProjets,selPays,setSelPays,selChefs,setSelChefs,onlyDrift,setOnlyDrift}=listF;
   const [df,setDf]=useState("date");
-  const [pinOkL,setPinOk]=useState(false); // droits d'avant : admins du Manager (liste « Accès Manager »)
   const [profiles,setProfiles]=useState({byEmail:{}}); // v188 (lu plus bas) ; v238 : les personnes ajoutées dans Personnes et rôles sont taguables ; v305 : déclaré ici (le rôle donne les accès)
-  // v305 (page Régler › Accès) : une fois les nouveaux accès activés, chaque page s'ouvre selon le rôle de la personne (accMe[page] = n / r / w / a) ;
-  // accMe = null tant qu'ils ne sont pas activés → droits d'avant. Le propriétaire reste seul super admin (a partout).
+  // v305 (page Régler › Accès) : chaque page s'ouvre selon le rôle de la personne (accMe[page] = n / r / w / a) ; v698 (audit R1) : toujours
+  // appliqué, plus d'admins par liste ni de listes « access » (sauf Onboarding RH). Le propriétaire reste seul super admin (a partout).
   const {accessDoc,saveAccess}=useAccessDoc(currentUser,authorName);
   const accMe=useMemo(()=>myAccess(accessDoc,currentUser?profileOf(profiles,currentUser.email).role:"",isOwner),[accessDoc,profiles,currentUser,isOwner]);
   const accAt=(page,min)=>!!accMe&&atLeast(accMe[page]||"n",min);
-  const pinOk=accMe?(isOwner||accAt("planning","a")||accAt("projets","a")):pinOkL;
+  const pinOk=isOwner||accAt("planning","a")||accAt("projets","a"); // v698 : « admin » = Admin sur Planning ou Projets
   // v185 : droits d'administration complets pour le propriétaire et les admins (accès Manager) — sauf le Cash in (isOwner).
   const canEditMeta=isOwner||pinOk||accAt("projets","w");
   // v210 : Cash in ouvrable aux admins (chefs de projet) ; v221 (demandé : « Planificateur, Cash in et Turbines restent visibles uniquement par moi pour l'instant ») :
@@ -303,15 +302,9 @@ export default function App(){
   const [productionExclusions,setProductionExclusions]=useState({});
   const [comments,setComments]=useState({});
   const [delayTypes,setDelayTypes]=useState(DEFAULT_DELAY_TYPES);
-  const [managerEmails,setManagerEmails]=useState([]);
   const [tableJumpPj,setTableJumpPj]=useState(null);
   const jumpToPj=useCallback(pj=>{setView("table");setTableJumpPj(pj);},[]);
 
-  // v146 : l'espace Manager s'ouvre uniquement pour les adresses autorisées (liste « Accès Manager ») et le super admin ;
-  // plus de clavier PIN à l'entrée (V146), plus de PIN du tout depuis la V692.
-  useEffect(()=>{
-    setPinOk(!!(currentUser?.email&&(managerEmails.some(e=>String(e).toLowerCase()===currentUser.email.toLowerCase())||isOwner))); // le propriétaire entre toujours ; un compte retiré de la liste perd l'accès
-  },[currentUser,managerEmails,isOwner]);
 
   // Lecture temps réel depuis Firestore
   useEffect(()=>{
@@ -605,7 +598,7 @@ export default function App(){
   },[currentUser]);
   // v154 : chef de projet d'un PJ et son compte (s'il s'est déjà connecté ou s'il est manager déclaré) ; les managers ne sont plus proposés dans la saisie @
   const dataRef=useRef(data);dataRef.current=data;
-  const peopleAll=useMemo(()=>peopleOptions(knownUsers,managerEmails,currentUser&&currentUser.email,currentUser&&currentUser.displayName,profiles),[knownUsers,managerEmails,currentUser,profiles]);
+  const peopleAll=useMemo(()=>peopleOptions(knownUsers,[],currentUser&&currentUser.email,currentUser&&currentUser.displayName,profiles),[knownUsers,currentUser,profiles]);
   const chefOfRef=useRef(()=>({name:"",account:null}));
   chefOfRef.current=pj=>{const row=dataRef.current.find(r=>r.pj===pj);const name=row?(getPjMeta(pj,row).chefProjet||""):"";return{name,account:chefAccount(name,peopleAll)};};
   const reactRef=useRef(null);
@@ -732,7 +725,7 @@ export default function App(){
   const {prodAtDoc,prodAtApi}=useProdAtelier(currentUser,authorName);
   const {onbDoc,onbApi}=useOnboarding(currentUser,authorName); // v637 : Onboarding RH
   const canOnb=!!(isOwner||(currentUser&&onbDoc&&Array.isArray(onbDoc.access)&&onbDoc.access.includes(String(currentUser.email||"").toLowerCase())));
-  const canProdAt=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.access)&&prodAtDoc.access.includes(String(currentUser.email||"").toLowerCase())));
+  const canProdAt=accAt("prodorc","r"),prodAtEdit=accAt("prodorc","w"); // v698 (audit R1) : niveau du rôle sur Production ORC (ex-liste « access »)
   const canOrcFix=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.correcteurs)&&prodAtDoc.correcteurs.includes(String(currentUser.email||"").toLowerCase()))); // v574 : correcteur des temps
   const {orcData,orcApi}=useProdOrc(!!currentUser&&view==="prodatelier"&&canProdAt,authorName); // v574 : collections orc_* lues seulement page ouverte
   // v398 : RAI de chaque machine (planning/machines) — partagé par la Liste, la fiche d'un PJ, l'accueil et le passage à « Expédiée »
@@ -758,29 +751,6 @@ export default function App(){
     return ()=>unsub();
   },[authUid]);
 
-  // Lecture temps réel de la liste des emails autorisés à l'espace Manager
-  useEffect(()=>{
-    if(!authUid)return undefined; // v252 : pas de lecture avant la connexion
-    const unsub = onSnapshot(MANAGER_EMAILS_DOC_REF(), (snap)=>{
-      if(snap.exists()&&Array.isArray(snap.data().emails)){
-        setManagerEmails(snap.data().emails);
-      }
-    }, (err)=>{
-      console.error("Erreur Firestore (managerEmails):", err);
-    });
-    return ()=>unsub();
-  },[authUid]);
-
-  const setManagerEmailsAndSave=useCallback(async next=>{
-    try{
-      await setDoc(MANAGER_EMAILS_DOC_REF(), { emails:next }, { merge:true });
-      return true;
-    }catch(e){
-      console.error(e);
-      notify("Erreur lors de l'enregistrement de la liste des accès Manager : " + e.message);
-      return false;
-    }
-  },[]);
 
   const addDelayAllocation=useCallback(async (pj,type,days,note,author)=>{
     if(!type||!days||isNaN(days))return false;
@@ -1261,7 +1231,7 @@ export default function App(){
               closurePeriods={closurePeriods} setClosurePeriods={setClosurePeriodsAndSave}
               productionExclusions={productionExclusions} setProductionExclusionDays={setProductionExclusionDays} customEtats={customEtats} setCustomEtats={setCustomEtatsAndSave} etatEdits={etatEdits} setEtatEdits={setEtatEditsAndSave} certifs={certifs} setCertifs={setCertifsAndSave} compCatalog={compCatalog} setCompCatalog={setCompCatalogAndSave}
               comments={comments} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation}
-              turbineDoc={turbineDoc} saveTurbines={saveTurbines} onOpenHomeRoles={isOwner?(()=>{try{localStorage.setItem("enogia_home_manage","1");}catch(e){}setView("home");}):null} onOpenCashPage={canCash?(pj=>{setCashFocusApp({pj,n:Date.now()});setView("cashin");}):null} managerEmails={managerEmails} setManagerEmails={setManagerEmailsAndSave} currentUserEmail={currentUser?.email} authorName={authorName} buildVersion={canEditMeta?APP_BUILD_VERSION:null} profiles={profiles} saveProfiles={saveProfiles} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} resolveComment={resolveComment} deleteComment={deleteComment}/>;
+              turbineDoc={turbineDoc} saveTurbines={saveTurbines} onOpenHomeRoles={isOwner?(()=>{try{localStorage.setItem("enogia_home_manage","1");}catch(e){}setView("home");}):null} onOpenCashPage={canCash?(pj=>{setCashFocusApp({pj,n:Date.now()});setView("cashin");}):null} currentUserEmail={currentUser?.email} authorName={authorName} buildVersion={canEditMeta?APP_BUILD_VERSION:null} profiles={profiles} saveProfiles={saveProfiles} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} resolveComment={resolveComment} deleteComment={deleteComment}/>;
   const pagesFor=view=>(<>
             {view==="inbox"&&<Navigate0 go={()=>setView("home")}/>}{/* v324 : plus de page « À traiter » (la cloche ouvre le pop-up) */}
             {view==="home"&&<HomeView onCloseManage={isOwner?()=>{setManagerTab("accueils");setView("manager");}:undefined} accessRoles={rolesOf(accessDoc)} demandes={comOk?demInbox:null} savDoc={canSav?savDoc:null} savDem={canSav?demDoc:null} achatsDoc={canAchats?achatsDoc:null} achatsApi={canAchats&&achEdit?achatsApi:null} changeLog={changeLog} parcPjs={Object.keys((savDoc&&savDoc.parc)||{})} transports={transportsDoc} produit={produitDoc} pinOk={pinOk} testsDoc={canSeeTests?testsView:null} data={dataWithOverrides} comments={comments} myEmail={currentUser&&currentUser.email} myName={authorName} people={peopleAll} unseenChanges={unseenChanges} lastImport={lastImport} onOpenPj={setCalSel} onGo={setView} profiles={profiles} owner={isOwner} cash={canCash} turbineDoc={turbineDoc} onOpenCash={canCash?(s=>{if(s==="enc")setCashSub("enc");setView("cashin");}):null} prodDoc={prodDoc} canProdTurb={canProdTurb} productionExclusions={productionExclusions} plan={planDoc&&planDoc.plan} closurePeriods={closurePeriods} saveHomeLayout={isOwner?saveHomeLayout:null}/>}
@@ -1311,7 +1281,7 @@ export default function App(){
             {view==="changes"&&<ChangesView entries={changeLog} onOpenPj={jumpToPj}/>}
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
             {view==="onboarding"&&canOnb&&<><PageGuard name="Onboarding RH"><OnboardingRh doc={onbDoc||{}} api={{put:onbApi.put,del:onbApi.del,setParams:onbApi.setParams}} canEdit={canOnb} owner={isOwner} me={authorName} tab={onbSub} onTab={setOnbSub}/></PageGuard>{isOwner&&onbSub==="reglages"&&<div style={{marginTop:14}}><OnboardingAccess list={(onbDoc&&onbDoc.access)||[]} onSet={onbApi.setAccess}/></div>}</>}
-            {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage sub={prodSub} onSub={setProdSub} appros={orcAppros} onAchats={canAchats?()=>{setAchTab("projets");setView("achats");}:null} doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={canProdAt} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix} ui={ORC_UI} meMail={(currentUser&&currentUser.email)||""}/></PageGuard>{isOwner&&prodSub==="reglages"&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
+            {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage sub={prodSub} onSub={setProdSub} appros={orcAppros} onAchats={canAchats?()=>{setAchTab("projets");setView("achats");}:null} doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={prodAtEdit} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix} ui={ORC_UI} meMail={(currentUser&&currentUser.email)||""}/></PageGuard>{isOwner&&prodSub==="reglages"&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
             {view==="cotech"&&currentUser&&cotechOk&&<CotechPage readOnly={cotechRO} me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}
               onRai={(pj,aid,patch)=>machinesApi&&machinesApi.saveRai(pj,setRaiAction(((machinesDoc&&machinesDoc.rai)||{})[pj],aid,patch))} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}}

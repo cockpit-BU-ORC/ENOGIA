@@ -11,9 +11,10 @@ test("v305 : niveaux par défaut, minimum de l'accueil, rôle vide = Autres", ()
   expect(Object.keys(DEFAULT_LEVELS).sort()).toEqual(ACCESS_PAGES.map(p => p.id).sort());
 });
 
-test("v305 : droits de la personne connectée — super admin, pas encore activé, activé", () => {
+test("v305 : droits de la personne connectée — super admin, toujours appliqué (v698)", () => {
   expect(Object.values(myAccess(null, "", true)).every(l => l === "a")).toBe(true);
-  expect(myAccess({ on: false }, "cdp", false)).toBeNull();
+  expect(myAccess({ on: false }, "cdp", false).finance).toBe("n"); // v698 : « on » ne compte plus
+  expect(myAccess({ on: false, levels: { prodorc: { atelier: "w" } } }, "atelier", false).prodorc).toBe("w");
   const me = myAccess({ on: true, levels: { achats: { achats: "w" } } }, "achats", false);
   expect(me.achats).toBe("w"); expect(me.finance).toBe("n"); expect(atLeast(me.planning, "r")).toBe(true);
 });
