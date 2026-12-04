@@ -2141,4 +2141,10 @@ export const RELEASE_CATALOG = [
   { v: "691", t: "Sécurité et lisibilité, le lot P1 de l'audit", items: [
     ["Sécurité", "Bibliothèques servies par le site (SheetJS 0.20.3, ExcelJS, Leaflet, three.js, pptxgenjs), photos supprimées par l'auteur ou un admin, contrastes en sombre et débordements sur téléphone"],
   ] },
+  { v: "692", t: "Lot P2 de l'audit : plus de code PIN, connexion, passeport et charge du planificateur", items: [
+    ["Sécurité", "Plus de code PIN (suppressions confirmées sur place), faille critique des fonctions serveur corrigée"],
+    ["Connexion", "Valeurs au repos en gris, schéma sans étiquettes illisibles sur téléphone"],
+    ["Planificateur", "Charge par semaine juste avec les demi-journées et les réserves"],
+    ["Passeport ORC", "Étape Appro / Achats en retard tant qu'une commande l'est"],
+  ] },
 ];

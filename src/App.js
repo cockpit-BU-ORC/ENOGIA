@@ -42,7 +42,7 @@ import { ArrangeCtx } from "./components/Arrange"; // v235 : cadrans partagés, 
 import { backdropStyle, halosStyle } from "./pageBackdrop"; // v225 : un fond léger par page
 import { useA11yFallback } from "./a11yFallback";
 import { readUrlState, urlSub, writeUrlState, URL_VIEWS } from "./urlState";
-import { ManagerAccessNotice, PIN, NavIcon, Hl, EmptyState, LoadingSkeleton, PageHead, notify, Toaster } from "./components/SharedUI";
+import { ManagerAccessNotice, NavIcon, Hl, EmptyState, LoadingSkeleton, PageHead, notify, Toaster } from "./components/SharedUI";
 import { PagePop } from "./components/PagePop";
 import { burstAt, confetti, installCheckboxFx } from "./validateFx"; // v524 : machine expédiée
 import { PHOTO_STEPS, photoProgress } from "./photos";
@@ -97,7 +97,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-04-v691-audit-securite-contraste";
+const APP_BUILD_VERSION = "2026-12-04-v692-audit-lot-p2";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -307,7 +307,7 @@ export default function App(){
   const jumpToPj=useCallback(pj=>{setView("table");setTableJumpPj(pj);},[]);
 
   // v146 : l'espace Manager s'ouvre uniquement pour les adresses autorisées (liste « Accès Manager ») et le super admin ;
-  // plus de clavier PIN à l'entrée. Le PIN ne sert plus qu'à confirmer certaines suppressions.
+  // plus de clavier PIN à l'entrée (V146), plus de PIN du tout depuis la V692.
   useEffect(()=>{
     setPinOk(!!(currentUser?.email&&(managerEmails.some(e=>String(e).toLowerCase()===currentUser.email.toLowerCase())||isOwner))); // le propriétaire entre toujours ; un compte retiré de la liste perd l'accès
   },[currentUser,managerEmails,isOwner]);
@@ -817,9 +817,8 @@ export default function App(){
     }
   },[delays]);
 
-  const deleteDelayAllocation=useCallback(async (pj,id,pin)=>{
+  const deleteDelayAllocation=useCallback(async (pj,id)=>{ // v692 : plus de code PIN (audit S3)
     if(!isSuperAdmin()){notify("La suppression est réservée au super admin.");return false;}
-    if(pin!==PIN){notify("Code incorrect.");return false;}
     const current=delays[pj]||[];
     const next=current.filter(d=>d.id!==id);
     const nextAll={...delays,[pj]:next};
@@ -851,9 +850,8 @@ export default function App(){
     }
   },[delays]);
 
-  const deleteDelayComment=useCallback(async (pj,delayId,idx,pin)=>{
+  const deleteDelayComment=useCallback(async (pj,delayId,idx)=>{
     if(!isSuperAdmin()){notify("La suppression est réservée au super admin.");return false;}
-    if(pin!==PIN){notify("Code incorrect.");return false;}
     const current=delays[pj]||[];
     const next=current.map(d=>d.id===delayId?{...d,comments:(d.comments||[]).filter((_,i)=>i!==idx)}:d);
     const nextAll={...delays,[pj]:next};
@@ -1261,8 +1259,8 @@ export default function App(){
               tab={mTab} setTab={mSetTab} jumpFiche={mJump} clientPresence={clientPresence} setClientPresenceFor={setClientPresenceFor}
               closurePeriods={closurePeriods} setClosurePeriods={setClosurePeriodsAndSave}
               productionExclusions={productionExclusions} setProductionExclusionDays={setProductionExclusionDays} customEtats={customEtats} setCustomEtats={setCustomEtatsAndSave} etatEdits={etatEdits} setEtatEdits={setEtatEditsAndSave} certifs={certifs} setCertifs={setCertifsAndSave} compCatalog={compCatalog} setCompCatalog={setCompCatalogAndSave}
-              comments={comments} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={(pj,id)=>deleteDelayAllocation(pj,id,PIN)}
-              turbineDoc={turbineDoc} saveTurbines={saveTurbines} onOpenHomeRoles={isOwner?(()=>{try{localStorage.setItem("enogia_home_manage","1");}catch(e){}setView("home");}):null} onOpenCashPage={canCash?(pj=>{setCashFocusApp({pj,n:Date.now()});setView("cashin");}):null} managerEmails={managerEmails} setManagerEmails={setManagerEmailsAndSave} currentUserEmail={currentUser?.email} authorName={authorName} buildVersion={canEditMeta?APP_BUILD_VERSION:null} profiles={profiles} saveProfiles={saveProfiles} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} resolveComment={resolveComment} deleteComment={(pj,idx)=>deleteComment(pj,idx,PIN)}/>;
+              comments={comments} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation}
+              turbineDoc={turbineDoc} saveTurbines={saveTurbines} onOpenHomeRoles={isOwner?(()=>{try{localStorage.setItem("enogia_home_manage","1");}catch(e){}setView("home");}):null} onOpenCashPage={canCash?(pj=>{setCashFocusApp({pj,n:Date.now()});setView("cashin");}):null} managerEmails={managerEmails} setManagerEmails={setManagerEmailsAndSave} currentUserEmail={currentUser?.email} authorName={authorName} buildVersion={canEditMeta?APP_BUILD_VERSION:null} profiles={profiles} saveProfiles={saveProfiles} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} resolveComment={resolveComment} deleteComment={deleteComment}/>;
   const pagesFor=view=>(<>
             {view==="inbox"&&<Navigate0 go={()=>setView("home")}/>}{/* v324 : plus de page « À traiter » (la cloche ouvre le pop-up) */}
             {view==="home"&&<HomeView onCloseManage={isOwner?()=>{setManagerTab("accueils");setView("manager");}:undefined} accessRoles={rolesOf(accessDoc)} demandes={comOk?demInbox:null} savDoc={canSav?savDoc:null} savDem={canSav?demDoc:null} achatsDoc={canAchats?achatsDoc:null} achatsApi={canAchats&&achEdit?achatsApi:null} changeLog={changeLog} parcPjs={Object.keys((savDoc&&savDoc.parc)||{})} transports={transportsDoc} produit={produitDoc} pinOk={pinOk} testsDoc={canSeeTests?testsView:null} data={dataWithOverrides} comments={comments} myEmail={currentUser&&currentUser.email} myName={authorName} people={peopleAll} unseenChanges={unseenChanges} lastImport={lastImport} onOpenPj={setCalSel} onGo={setView} profiles={profiles} owner={isOwner} cash={canCash} turbineDoc={turbineDoc} onOpenCash={canCash?(s=>{if(s==="enc")setCashSub("enc");setView("cashin");}):null} prodDoc={prodDoc} canProdTurb={canProdTurb} productionExclusions={productionExclusions} plan={planDoc&&planDoc.plan} closurePeriods={closurePeriods} saveHomeLayout={isOwner?saveHomeLayout:null}/>}

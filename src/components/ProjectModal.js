@@ -264,7 +264,6 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
   useEffect(()=>{setShowPrivate(false);},[pj]);
   const [err,setErr]=useState("");
   const [deleteTarget,setDeleteTarget]=useState(null); // index original du commentaire à supprimer
-  const [pinInput,setPinInput]=useState("");
   const submit=async ()=>{
     if(!author.trim()){setErr("Le nom est obligatoire pour publier un commentaire.");return;}
     if(!text.trim())return;
@@ -274,8 +273,8 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
     if(ok){setText("");setIsPrivate(false);setDue(dueDefault());}
   };
   const confirmDelete=async ()=>{
-    const ok=await deleteComment(pj,deleteTarget,pinInput);
-    if(ok){setDeleteTarget(null);setPinInput("");}
+    const ok=await deleteComment(pj,deleteTarget);
+    if(ok)setDeleteTarget(null);
   };
   const withIndex=comments.map((c,i)=>({...c,_idx:i}));
   const nPriv=pinOk?withIndex.filter(c=>c.private).length:0;
@@ -319,7 +318,7 @@ export function ProjectComments({pj,comments,addComment,deleteComment,pinOk,auth
               {c.private&&<span style={{fontSize:FZ.xs,color:T.amber600,background:T.amber100,borderRadius:4,padding:"1px 6px",fontWeight:500,letterSpacing:".01em"}}>Privé</span>}
               {c.groupPjs&&<span title={"Commentaire groupé : "+c.groupPjs.join(", ")} style={{fontSize:FZ.xs,color:T.violet600,background:T.violet100,borderRadius:4,padding:"1px 6px",fontWeight:500}}>groupé ×{c.groupPjs.length}</span>}
               <span style={{fontSize:FZ.xs,color:T.ink300}}>{relTime(c.date)}</span>
-              <SuperOnly><button onClick={()=>{setDeleteTarget(c._idx);setPinInput("");}} title="Supprimer" style={{...iconBtn(24),color:T.ink500,marginLeft:2}}><NavIcon name="close" size={11}/></button></SuperOnly>
+              <SuperOnly><button onClick={()=>setDeleteTarget(c._idx)} title="Supprimer" style={{...iconBtn(24),color:T.ink500,marginLeft:2}}><NavIcon name="close" size={11}/></button></SuperOnly>
             </div>
             <div data-no-i18n="1" style={{background:c.private?T.amber100:T.panel,borderRadius:"4px 12px 12px 12px",padding:"8px 12px",display:"inline-block",maxWidth:"100%",fontSize:FZ.xs,color:T.ink700,whiteSpace:"pre-wrap"}}>{c.text}</div>
             <CommentMarks c={c} pj={pj} idx={c._idx} me={mctx.me} nameOf={e=>((mctx.options||[]).find(o=>o.email===e)||{}).name||undefined} resolveComment={resolveComment}/>
@@ -346,7 +345,6 @@ export function DelayAllocations({pj,drift,delays,delayTypes,setDelayTypes,addDe
   const author=authorName||authorInput;
   const [err,setErr]=useState("");
   const [deleteTarget,setDeleteTarget]=useState(null);
-  const [pinInput,setPinInput]=useState("");
   const [openThread,setOpenThread]=useState(null); // id du retard dont le fil de discussion est ouvert
   const submit=async ()=>{
     if(!author.trim()){setErr("Le nom est obligatoire.");return;}
@@ -358,8 +356,8 @@ export function DelayAllocations({pj,drift,delays,delayTypes,setDelayTypes,addDe
     if(ok){setDays("");setNote("");}
   };
   const confirmDelete=async ()=>{
-    const ok=await deleteDelayAllocation(pj,deleteTarget,pinInput);
-    if(ok){setDeleteTarget(null);setPinInput("");}
+    const ok=await deleteDelayAllocation(pj,deleteTarget);
+    if(ok)setDeleteTarget(null);
   };
   const byType={};
   delays.forEach(d=>{byType[d.type]=(byType[d.type]||0)+(d.days||0);});
@@ -400,7 +398,7 @@ export function DelayAllocations({pj,drift,delays,delayTypes,setDelayTypes,addDe
             <span style={{fontWeight:600,color:T.ink900,fontSize:FZ.sm}}>{d.type} — {d.days}j</span>
             <div style={{display:"flex",alignItems:"center",gap:8}}>
               <span style={{fontSize:FZ.xs,color:T.ink300}}>{d.author} · {new Date(d.date).toLocaleDateString("fr-FR")}</span>
-              <SuperOnly><button onClick={()=>{setDeleteTarget(d.id);setPinInput("");}} title="Supprimer" style={{...iconBtn(24),color:T.ink500}}><NavIcon name="close" size={11}/></button></SuperOnly>
+              <SuperOnly><button onClick={()=>setDeleteTarget(d.id)} title="Supprimer" style={{...iconBtn(24),color:T.ink500}}><NavIcon name="close" size={11}/></button></SuperOnly>
             </div>
           </div>
           {d.note&&<div style={{fontSize:FZ.sm,color:T.ink500,marginTop:3}}>{d.note}</div>}
@@ -409,7 +407,7 @@ export function DelayAllocations({pj,drift,delays,delayTypes,setDelayTypes,addDe
           </button>}
           {openThread===d.id&&<DelayThread d={d} pj={pj} authorName={authorName} addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment}/>}
           {deleteTarget===d.id&&<div style={{marginTop:8,paddingTop:8,borderTop:"1px solid "+T.line,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
-            <input type="password" value={pinInput} onChange={e=>setPinInput(e.target.value)} placeholder="Code Manager" style={{padding:"6px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,width:120}}/>
+            <span style={{fontSize:FZ.sm,color:T.ink700}}>Supprimer cette cause de retard ?</span>
             <button onClick={confirmDelete} style={btn("dan","md")}>Confirmer</button>
             <button onClick={()=>setDeleteTarget(null)} style={btn("sec","md")}>Annuler</button>
           </div>}
@@ -425,15 +423,14 @@ function DelayThread({d,pj,authorName,addDelayComment,deleteDelayComment}){
   const author=authorName||authorInput;
   const [text,setText]=useState("");
   const [delTarget,setDelTarget]=useState(null);
-  const [pin,setPin]=useState("");
   const send=async ()=>{
     if(!author.trim()||!text.trim())return;
     const ok=await addDelayComment(pj,d.id,author,text);
     if(ok)setText("");
   };
   const confirmDelete=async idx=>{
-    const ok=await deleteDelayComment(pj,d.id,idx,pin);
-    if(ok){setDelTarget(null);setPin("");}
+    const ok=await deleteDelayComment(pj,d.id,idx);
+    if(ok)setDelTarget(null);
   };
   return(<div style={{marginTop:8,paddingTop:8,borderTop:"1px solid "+T.line,display:"flex",flexDirection:"column",gap:8}}>
     {(d.comments||[]).map((c,i)=>(
@@ -442,12 +439,12 @@ function DelayThread({d,pj,authorName,addDelayComment,deleteDelayComment}){
           <span style={{fontWeight:500,color:T.teal600,fontSize:FZ.xs}}>{c.author}</span>
           <div style={{display:"flex",alignItems:"center",gap:6}}>
             <span style={{fontSize:FZ.xs,color:T.ink300}}>{new Date(c.date).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span>
-            {deleteDelayComment&&<SuperOnly><button onClick={()=>{setDelTarget(i);setPin("");}} title="Supprimer" style={{...iconBtn(24),color:T.ink500}}><NavIcon name="close" size={11}/></button></SuperOnly>}
+            {deleteDelayComment&&<SuperOnly><button onClick={()=>setDelTarget(i)} title="Supprimer" style={{...iconBtn(24),color:T.ink500}}><NavIcon name="close" size={11}/></button></SuperOnly>}
           </div>
         </div>
         <div data-no-i18n="1" style={{fontSize:FZ.sm,color:T.ink700,whiteSpace:"pre-wrap",marginTop:2}}>{c.text}</div>
         {delTarget===i&&<div style={{marginTop:6,display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
-          <input type="password" value={pin} onChange={e=>setPin(e.target.value)} placeholder="Code Manager" style={{padding:"4px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.xs,fontFamily:T.font,width:110}}/>
+          <span style={{fontSize:FZ.xs,color:T.ink700}}>Supprimer cette réponse ?</span>
           <button onClick={()=>confirmDelete(i)} style={btn("dan","sm")}>Confirmer</button>
           <button onClick={()=>setDelTarget(null)} style={btn("sec","sm")}>Annuler</button>
         </div>}

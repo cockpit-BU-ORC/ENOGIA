@@ -256,6 +256,8 @@ function atelierStep(plan, pj, step) {
 // v292 : jours réellement travaillés d'une tâche (f − s + 1 jours ouvrés, moins ses jours sans production), au moins 1
 const workedDays = n => Math.max(0.5, (n.f2 != null ? (n.f2 - n.s2 + 1) / 2 : n.f - n.s + 1) - (n.off ? n.off.size : 0) - (n.bufIn ? n.buf : 0)); // v687 : en demi-journées // v420 : jours de buffer sans charge
 const workEnd = n => n.f - (n.bufIn ? n.buf : 0);
+// v692 : fin du travail en demi-journées (avant la réserve) — une tâche avec réserve qui commence l'après-midi finit son travail à midi
+const workEnd2 = n => (n.f2 != null ? n.f2 - (n.bufIn ? 2 * n.buf : 0) : null);
 export function atelierPhases(plan, sched) {
   const out = []; const ord = orderOf(plan, "prod");
   (plan.pjs || []).forEach((p, pi) => {
@@ -264,7 +266,8 @@ export function atelierPhases(plan, sched) {
     ["production", "finProd"].forEach(step => {
       const n = sched.nodes[nodeKey(p.pj, step)]; if (!n || n.s === null || !h[step]) return;
       const pos = ord.indexOf(p.pj);
-      out.push({ key: nodeKey(p.pj, step), pj: p.pj, step, s: n.s, f: workEnd(n), dur: n.dur, hours: h[step], daily: h[step] / workedDays(n), prio: pos >= 0 ? pos : 1000 + pi, off: n.off || null, pm: !!n.pm, am: !!n.am && !n.bufIn });
+      const w2 = workEnd2(n);
+      out.push({ key: nodeKey(p.pj, step), pj: p.pj, step, s: n.s, f: w2 != null ? w2 >> 1 : workEnd(n), dur: n.dur, hours: h[step], daily: h[step] / workedDays(n), prio: pos >= 0 ? pos : 1000 + pi, off: n.off || null, pm: !!n.pm, am: w2 != null ? w2 % 2 === 0 : !!n.am && !n.bufIn });
     });
     // v211 : une tâche libre affectée à l'atelier compte dans la charge avec ses heures
     Object.keys(p.steps || {}).filter(isCustomKey).forEach(k => {

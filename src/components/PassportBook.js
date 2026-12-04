@@ -295,7 +295,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     if ((await api.savePass(pj, next)) === false) { notify("La modification n'a pas été enregistrée", "error"); return; }
     if (on) validated({ el, word: "CLÔTURÉE" });
     notify(on ? "Étape clôturée : elle reste modifiable" : "Étape rouverte", "ok", { label: "Annuler", onClick: () => api.savePass(pj, prev) }); };
-  const stOf = k => { if (closed[k] || (k === "launch" && st.launched)) return "done"; const i = PASS_PHASES.findIndex(p => p[0] === (k === "config" ? "design" : k)); return i < 0 ? "" : i < curPhI ? "done" : i === curPhI ? "now" : ""; };
+  // v692 (audit C1) : Appro / Achats n'est pas « terminée » tant qu'une commande est en retard (sauf étape clôturée à la main)
+  const stOf = k => { if (closed[k] || (k === "launch" && st.launched)) return "done"; if (k === "appro" && achats && achats.retards) return "late"; const i = PASS_PHASES.findIndex(p => p[0] === (k === "config" ? "design" : k)); return i < 0 ? "" : i < curPhI ? "done" : i === curPhI ? "now" : ""; };
   // ── les pages
   const pages = [
     { k: "dossier", l: "Synthèse", node: null }, // v545 (« ne plus mettre Dossier mais un nom plus conforme à l'utilisation »)
@@ -540,7 +541,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
                 {closed[p.k] ? <span className="pb-closed" style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}><Pill tone="ok">✓ Clôturée</Pill>
                     <small className="pp2-sub">{[closed[p.k].by && "par " + closed[p.k].by, closed[p.k].at && "le " + fd(closed[p.k].at)].filter(Boolean).join(" ")} · reste modifiable</small>
                     {canL && <button type="button" className="pb-dos-go" onClick={() => closeStep(p.k, false)}>Rouvrir l'étape</button>}</span>
-                  : stOf(p.k) && <Pill tone={stOf(p.k) === "done" ? "ok" : "accent"}>{stOf(p.k) === "done" ? "terminée" : "en cours"}</Pill>}
+                  : stOf(p.k) && <Pill tone={stOf(p.k) === "done" ? "ok" : stOf(p.k) === "late" ? "bad" : "accent"}>{stOf(p.k) === "done" ? "terminée" : stOf(p.k) === "late" ? "commande en retard" : "en cours"}</Pill>}
                 {!closed[p.k] && canL && p.k !== "hist" && <button type="button" style={{ ...btn("sec", "sm"), alignSelf: "flex-start" }} onClick={e => closeStep(p.k, true, e.currentTarget)} title="L'étape est bonne : elle passe au vert, et ses données restent modifiables">Clôturer l'étape</button>}
                 {p.stat && p.stat.n > 0 && <div className="pb-astat"><b>{p.stat.d} / {p.stat.n}</b><span>{p.stat.l}</span><span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + p.stat.d / p.stat.n + ")" }} /></span></div>}
                 {p.aside}

@@ -34,7 +34,7 @@ export const ACCESS_PAGES = [
   { id: "cotech", g: "Pilotage", l: "CoTech", d: "séances, sujets et actions de la réunion technique", adm: "les valideurs se choisissent par personne (Personnes et accès)" },
   { id: "finance", g: "Pilotage", l: "Finance", d: "Cash in, montants", adm: "" },
   { id: "pilotage", g: "Pilotage", l: "KPI", d: "Indicateurs, retards déclarés", adm: "", subs: [["kpi", "KPI"], ["retards", "Retards"]] },
-  { id: "comments", g: "Opérations", l: "Commentaires", d: "fils par PJ", adm: "supprimer un commentaire" },
+  { id: "comments", g: "Opérations", l: "Commentaires", d: "fils par PJ et page Demandes", adm: "supprimer un commentaire" }, // v692 : la page Demandes suit cet accès
   { id: "calprod", g: "Administration", l: "Fermetures de l'atelier", d: "fermetures de l'atelier (Réglages) ; les jours sans production se règlent dans le Calendrier", adm: "" },
 ];
 export const ACCESS_IDS = ACCESS_PAGES.flatMap(p => [p.id, ...(p.subs || []).map(([s]) => p.id + "." + s)]);

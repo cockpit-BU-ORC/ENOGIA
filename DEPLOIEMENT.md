@@ -6182,3 +6182,16 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - **À faire par Gabriel** : `firebase deploy --only firestore:rules,storage` (Firebase demande d'accorder à Storage la lecture de Firestore : accepter). Kits Production turbines, Achats et Onboarding RH régénérés.
 - Clés `localStorage` : aucune.
 - Fichiers : `public/vendor/*`, `public/cashin.html`, `public/orc-atelier.html`, `scripts/orc-atelier-build.js`, `src/components/SharedUI.js`, `src/exportExcel.js`, `src/leafletLoad.js`, `src/reports/pptxLoad.js`, `src/components/CdpReport.js`, `src/cashinData.js`, `src/useAppData.js`, `src/components/PhotosView.js`, `storage.rules`, `firestore.rules`, `src/components/GanttOps.js`, `src/components/CalendarMachines.js`, `src/components/KpiCapacite.js`, `src/components/OnboardingRh.js`, `src/components/ProdTurbines.js`, `src/components/Achats.js`, `src/demo/MenuVerre.js`.
+
+## V692 — Lot P2 de l'audit (maquettes-design/audit-v690.md)
+- Ce qui change :
+  - **S3** : plus de code PIN (`PIN` et `PinGate` retirés de `SharedUI.js`) ; la suppression d'une cause de retard ou d'une réponse se confirme sur place (« Supprimer … ? Confirmer / Annuler »), réservée au super admin comme avant ; textes de la liste « Accès Manager » mis à jour.
+  - **S7** : `npm audit fix` dans `functions/` (websocket-driver, critique) : 0 alerte ; 21 tests des fonctions passent.
+  - **R2** : la page Demandes suit l'accès Commentaires (écrit dans Personnes et accès). La Carte des PJ est un cadran de l'accueil, pas une page.
+  - **L1** : connexion — au repos, « 20 °C », « 1,0 bar », Source chaude et Énergie électrique en gris ; le rouge arrive avec le cycle (source chaude, puis pression, puis énergie).
+  - **L2** : sur téléphone (≤ 600 px), le schéma garde ses formes et la puissance ; étiquettes (~8 px) et cadres vides retirés (`.lc-svg`, styles.css).
+  - **C1** : Passeport — l'étape Appro / Achats est « commande en retard » (repère rouge) tant qu'une commande est en retard, sauf si elle est clôturée à la main.
+  - **C4** : glisser à la demi-journée des Couloirs (V689) essayé dans la galerie : la barre avance d'une demi-journée, même durée. Ce faisant, deux erreurs de charge corrigées : la barre de charge du planificateur (`bucketsOf`, PlannerLoad.js) comptait une demi-journée comme une journée entière (V687), et `atelierPhases` comptait une demi-journée de trop pour une tâche avec réserve qui commence l'après-midi (`workEnd2`). Deux tests.
+- Restent à décider (Gabriel) : S6 (lecture des achats), R1 (un seul système d'accès), C3 (Nouveautés depuis la V572), D1 (mesure du paquet de départ), S9 (tests des règles avec l'émulateur), S10 (console).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/SharedUI.js`, `src/App.js`, `src/components/ProjectModal.js`, `src/components/ManagerPanel.js`, `src/roles.js`, `functions/package-lock.json`, `src/access.js`, `src/components/LoginCycle.js`, `src/styles.css`, `src/components/PassportBook.js`, `src/planner/PlannerLoad.js`, `src/planner/engine.js`, `src/planner/engine.test.js`.

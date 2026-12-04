@@ -941,7 +941,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .pb-chip:active { transform: scale(.97); }
 .pb-chip[aria-current="true"] { background: var(--pp-ink); color: var(--pp-card); border-color: var(--pp-ink); }
 .pb-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--pp-line); }
-.pb-dot[data-st="done"] { background: var(--pp-ok); } .pb-dot[data-st="now"] { background: var(--pp-acc); }
+.pb-dot[data-st="done"] { background: var(--pp-ok); } .pb-dot[data-st="late"] { background: var(--pp-bad); } .pb-dot[data-st="now"] { background: var(--pp-acc); }
 .pb-frame { position: relative; height: max(560px, calc(100dvh - 250px)); border-radius: 12px; overflow: hidden; }
 .pb-book { position: absolute; inset: 0; perspective: 1600px; overflow: hidden; touch-action: pan-y; user-select: none; outline: none; }
 .pb-book.pb-dragging { cursor: grabbing; }
@@ -1976,3 +1976,6 @@ html, body { margin: 0; }
   .ab-fam { grid-template-columns: minmax(0, 1fr) 64px; } .ab-fam .ab-bar { grid-column: 1 / -1; order: 3; } .ab-st { display: none; }
   .ab-po { grid-template-columns: 1fr 1fr; }
 }
+
+/* v692 (audit L2) : sur téléphone, le schéma de connexion garde ses formes et la puissance ; ses étiquettes (~8 px) sont retirées, la frise des étapes dit le reste */
+@media (max-width: 600px) { .lc-svg text:not(.lc-keep), .lc-svg .lc-box { display: none; } }

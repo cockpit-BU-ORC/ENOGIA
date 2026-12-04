@@ -163,3 +163,20 @@ test("v687 : le planificateur compte en demi-journées", () => {
   expect(s2.nodes["PJ7|production"].finish).toBe("2026-12-08"); expect(s2.nodes["PJ7|production"].am).toBe(true);
   expect(s2.nodes["PJ7|tests"].start).toBe("2026-12-08"); expect(s2.nodes["PJ7|tests"].pm).toBe(true); expect(s2.nodes["PJ7|tests"].finish).toBe("2026-12-09");
 });
+
+// v692 (vu en essayant les Couloirs) : une tâche avec réserve décalée d'une demi-journée garde la même charge
+test("v692 : charge d'une tâche avec réserve qui commence l'après-midi", () => {
+  const cal = makeCalendar({ closurePeriods: [] });
+  const mk = pm => ({ v: 2, bufOn: true, cap: { people: 2, hours: 35 }, pjs: [{ pj: "PJ8", hAt: 0, steps: { finProd: { dur: 1, buf: 1, work: 16, snet: "2026-12-21", pm }, production: { dur: 1, work: 0, snet: "2026-12-14" } } }], links: [] });
+  const tot = pm => { const p = mk(pm), L = loadModel(p, schedule(p, cal), cal); return [...L.day.values()].reduce((a, b) => a + b, 0); };
+  expect(tot(false)).toBeCloseTo(16); expect(tot(true)).toBeCloseTo(16);
+});
+
+// v692 : la barre de charge (bucketsOf) compte aussi les demi-journées à moitié
+test("v692 : charge par semaine d'une tâche décalée d'une demi-journée", () => {
+  const { bucketsOf } = require("./PlannerLoad");
+  const cal = makeCalendar({ closurePeriods: [] });
+  const mk = pm => ({ v: 2, cap: { people: 2, hours: 35 }, pjs: [{ pj: "PJ8", hAt: 0, steps: { finProd: { dur: 2, work: 20, snet: "2026-12-21", pm }, production: { dur: 1, work: 0, snet: "2026-12-14" } } }], links: [] });
+  const wk = pm => { const p = mk(pm), L = loadModel(p, schedule(p, cal), cal); return bucketsOf(L, cal, "week", p).reduce((a, b) => a + b.hours, 0); };
+  expect(wk(false)).toBeCloseTo(20); expect(wk(true)).toBeCloseTo(20);
+});

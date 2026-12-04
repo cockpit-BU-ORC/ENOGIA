@@ -932,11 +932,11 @@ function ManagerAccessManager({managerEmails,setManagerEmails,currentUserEmail})
     <div style={{background:T.card,borderRadius:20,padding:16,boxShadow:T.shadowCard}}>
       <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4}}>Accès automatique à l'espace Manager</div>
       <div style={{fontSize:FZ.sm,color:T.ink500,marginBottom:14,lineHeight:1.5}}>
-        Les comptes Google listés ci-dessous entrent directement dans l'espace Manager après connexion, sans avoir besoin du code PIN. Le code PIN reste utilisable en secours pour tout le monde.
+        Les comptes Google listés ci-dessous entrent directement dans l'espace Manager après connexion.
       </div>
 
       {managerEmails.length===0&&<div style={{background:T.amber100,color:T.amber600,borderRadius:8,padding:"8px 12px",fontSize:FZ.sm,marginBottom:14}}>
-        Aucun email enregistré pour l'instant — tout le monde doit encore utiliser le code PIN pour accéder au Manager.
+        Aucun email enregistré pour l'instant : seul le propriétaire entre dans l'espace Manager.
       </div>}
 
       <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:14}}>

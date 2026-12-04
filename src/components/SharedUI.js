@@ -190,25 +190,7 @@ export function PjChecklist({data,selected,onChange,maxHeight=220}){
 }
 
 
-export const PIN="2214";
-export function PinGate({onUnlock}){
-  const [v,setV]=useState("");const [err,setErr]=useState(false);
-  const check=()=>{if(v===PIN)onUnlock();else{setErr(true);setV("");setTimeout(()=>setErr(false),1200);}};
-  return(<div style={{background:T.card,borderRadius:12,padding:36,maxWidth:300,margin:"40px auto",boxShadow:T.shadowLg,textAlign:"center",fontFamily:T.font}}>
-    <div style={{width:48,height:48,margin:"0 auto 14px",borderRadius:12,background:T.surface,boxShadow:T.insetSm,color:T.teal600,display:"flex",alignItems:"center",justifyContent:"center"}}><NavIcon name="lock" size={22}/></div>
-    <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.lg,color:T.ink900,marginBottom:18}}>Accès Manager</div>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,maxWidth:190,margin:"0 auto 14px"}}>
-      {[1,2,3,4,5,6,7,8,9,"","0","⌫"].map((k,i)=><button key={i} onClick={()=>{if(k==="⌫")setV(x=>x.slice(0,-1));else if(k!=="")setV(x=>x.length<4?x+k:x);}} style={{height:48,borderRadius:12,border:"none",background:k===""?"transparent":T.surface,boxShadow:k===""?"none":T.outline,fontSize:FZ.lg,fontWeight:600,cursor:k===""?"default":"pointer",color:T.ink900,transition:"box-shadow var(--e-dur-micro) ease"}}
-        onMouseDown={e=>{if(k!=="")e.currentTarget.style.boxShadow=T.insetSm;}}
-        onMouseUp={e=>{if(k!=="")e.currentTarget.style.boxShadow=T.outline;}}
-        onMouseLeave={e=>{if(k!=="")e.currentTarget.style.boxShadow=T.outline;}}>{k}</button>)}
-    </div>
-    <div style={{display:"flex",gap:8,justifyContent:"center",marginBottom:12}}>{[0,1,2,3].map(i=><div key={i} style={{width:11,height:11,borderRadius:"50%",background:i<v.length?T.teal500:T.ink100}}/>)}</div>
-    {err&&<div style={{color:T.red500,fontSize:FZ.md,marginBottom:8,fontWeight:600}}>Code incorrect</div>}
-    <button onClick={check} disabled={v.length<4} style={{padding:"8px 28px",background:v.length<4?T.ink100:T.teal500,color:v.length<4?T.ink300:T.onFill,border:"none",borderRadius:12,fontWeight:600,fontSize:FZ.md,cursor:v.length<4?"default":"pointer"}}>Valider</button>
-  </div>);
-}
-
+// v692 (audit S3) : plus de code PIN (il était lisible dans le dépôt public) : askConfirm confirme, les règles Firestore décident.
 
 // v146 : plus de clavier PIN pour entrer dans l'espace Manager. L'accès se fait uniquement par adresse mail
 // (liste « Accès Manager » + super admin). Cet écran s'affiche aux autres comptes.

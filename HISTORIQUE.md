@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V686** : Menu — **sous-pages de la page ouverte repliables** (chevron cliquable, `subsClosed`, `localStorage` `enogia_nav_subs_closed`).
 - **V685** : Passeport ORC — **RAI directement dans son étape** (`RaiView inline`, `.rai2-inline`), plus de fenêtre ; les boutons RAI mènent à l'étape (`go("rai")`).
 - **V684** : Passeport ORC — **RAI en tuiles** comme la fiche de lancement de fab (`raiTiles.js` testé : `RAI_TILES`, `raiTileStats`, `raiTodo` ; `RaiTile` dans RaiView, classes `lt-*`, « Tout « OK » »).
 - **V683** : Planificateur — **noms des tâches modifiables**, étapes de base comprises (`steps[k].name`, `stepLabel`, vide = nom d'origine).

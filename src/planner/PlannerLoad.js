@@ -30,7 +30,9 @@ export function bucketsOf(load, cal, mode, plan) {
       const iso = cal.dateOf(i); const n = dayNum(iso); let b;
       if (mode === "month") { const d = new Date(n * 86400000); const y = d.getUTCFullYear(), m = d.getUTCMonth(); b = get(y + "-" + m, Date.UTC(y, m, 1) / 86400000, Date.UTC(y, m + 1, 1) / 86400000); b.label = MONTHS[m] + " " + y; }
       else { const s = n - dow(n); b = get(s, s, s + 7); }
-      b.hours += ph.daily; b.pjs[ph.pj] = (b.pjs[ph.pj] || 0) + ph.daily;
+      // v692 : une demi-journée (début l'après-midi, fin à midi) porte la moitié de la charge du jour, comme loadModel (V687)
+      const h = ph.daily * (1 - (i === ph.s && ph.pm ? 0.5 : 0) - (i === ph.f && ph.am ? 0.5 : 0));
+      b.hours += h; b.pjs[ph.pj] = (b.pjs[ph.pj] || 0) + h;
     }
   });
   const out = [...map.values()].sort((a, b) => a.start - b.start);
