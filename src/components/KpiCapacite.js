@@ -10,10 +10,10 @@ import { Segmented, NavIcon, tableTh } from "./SharedUI";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { chartAnim } from "../scrollMode";
 import { useCashin } from "../useCashin";
-import { getCashinDoc } from "../cashinLink";
+import { getCashinDoc, cashGroupsFor } from "../cashinLink";
 import { useCapacite } from "../useAppData";
 import { atelierCap } from "../loadWeeks";
-import { MOIS, CAP_MODELS, CAP_LEVERS, machinesOfYear, autoModels, effective, capCalc, pricesFromFinance, workWeeks, leverGain, stopCosts } from "../capacite";
+import { MOIS, CAP_MODELS, CAP_LEVERS, machinesOfYear, autoModels, effective, capCalc, machinePrice, workWeeks, leverGain, stopCosts } from "../capacite";
 
 const nf = (x, d = 0) => (Number(x) || 0).toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const fCA = k => (Math.abs(k) >= 1000 ? nf(k / 1000, 2) + " M€" : nf(k) + " k€");
@@ -100,11 +100,11 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
   const saved = (doc && doc.years && doc.years[year]) || {};
   const setY = patch => save({ years: { [year]: patch } });
   const model = useMemo(() => {
-    const cash = getCashinDoc(), priceOf = pricesFromFinance(cash && cash.rows, rows), metaOf = (pj, r) => getPjMeta(pj, r);
+    const priceOf = pj => machinePrice(cashGroupsFor(pj)), metaOf = (pj, r) => getPjMeta(pj, r);
     const machines = machinesOfYear(rows, year, metaOf, priceOf), auto = autoModels(rows, metaOf, priceOf);
     const hw = (saved.R && saved.R.hw) || 35, autoR = { start: plan ? Math.max(1, Math.round(atelierCap(plan) / hw)) : 5, wy: workWeeks(year, closurePeriods) };
     const E = effective(saved, auto, autoR), C = capCalc(E, machines);
-    return { machines, auto, autoR, E, C, hasCash: !!(cash && cash.rows && cash.rows.length) };
+    return { machines, auto, autoR, E, C, hasCash: (() => { const c = getCashinDoc(); return !!(c && c.rows && c.rows.length); })() };
   }, [rows, year, plan, closurePeriods, saved, cashVer]); // eslint-disable-line react-hooks/exhaustive-deps
   const { machines, E, C, autoR, hasCash } = model, R = E.R;
   const caTot = C.caSig + C.caPipe, pot = caTot + C.caLibre;
@@ -143,7 +143,7 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
           {[[C.caSig, C_SIG(), inkOn(C_SIG())], [C.caPipe, C_PIPE(), inkOn(C_PIPE())], // v691 : texte lisible en clair et en sombre (V433)
  [C.caLibre, T.emerald100, T.emerald600]].map(([v, bg, ink], i) => <i key={i} style={{ width: (v / (pot || 1)) * 100 + "%", background: bg, color: ink, fontStyle: "normal", fontSize: 12.5, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", overflow: "hidden", ...(i === 2 ? { backgroundImage: "repeating-linear-gradient(135deg,transparent 0 6px," + T.surfaceAlt + " 6px 12px)" } : {}) }}>{v ? fCA(v) : ""}</i>)}</div>
         <Leg><Sw c={C_SIG()}>Déjà au planning · {C.nCa} départs</Sw><Sw c={C_PIPE()}>Pipe à signer · {C.nU} machines</Sw><Sw c={T.emerald100}>Place libre · {C.add} × {E.mod[3].n}</Sw></Leg>
-        <How>CA = prix (Finance) des machines du planning qui partent dans l'année + pipe à signer × prix du modèle + place libre jusqu'à {R.tgt} % de charge comblée en {E.mod[3].n}.</How></section>
+        <How>CA = prix par machine (part des jalons de Finance qui lui revient, hors EPC) des machines du planning qui partent dans l'année + pipe à signer × prix du modèle + place libre jusqu'à {R.tgt} % de charge comblée en {E.mod[3].n}.</How></section>
       <section style={card()} aria-label="Charge de l'atelier"><Gear what="cible de charge" onClick={() => setPop("charge")} />
         <div style={{ fontSize: FZ.xs, color: T.ink500, fontWeight: 500 }}>Charge de l'atelier</div>
         <div style={{ display: "flex", gap: 16, alignItems: "center", marginTop: 6 }}><Ring C={C} R={R} /><div>
@@ -250,7 +250,7 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
           <td style={td()}><Toggle label={"Heures " + m.n + " : source"} value={m.hs} onChange={v => setMod(m.id, { hs: v, h: m.h })} /></td>
           <td style={td(true)}><Num label={"Prix " + m.n} value={m.p} unit="k€" ro={m.ps === "auto"} onCommit={v => setMod(m.id, { ps: "fix", p: v })} /><div style={{ fontSize: 11, color: T.ink500 }}>auto {fCA(m.pa)} · {m.pn} PJ</div></td>
           <td style={td()}><Toggle label={"Prix " + m.n + " : source"} value={m.ps} onChange={v => setMod(m.id, { ps: v, p: m.p })} /></td></tr>)}</tbody></table>
-      <How>Auto : heures = moyenne des heures atelier du planning des PJ de cette configuration ; prix = moyenne des prix Finance de ces PJ (sinon valeur de départ).</How>
+      <How>Auto : heures = moyenne des heures atelier du planning des PJ de cette configuration ; prix = moyenne des prix par machine de ces PJ (part des jalons de Finance, hors EPC) (sinon valeur de départ).</How>
     </Dlg>}
     {pop === "arret" && <Dlg title="Surfaces et BFR" onClose={() => setPop("")}><table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>
       {rowR("Surface de production", "surf", "m²")}{rowR("Part du coût dans le prix (BFR)", "share", "%")}

@@ -47,3 +47,11 @@ test("capacité, charge, CA et place libre comme l'artefact", () => {
   expect(workWeeks(2027, [])).toBe(52);
   expect(workWeeks(2027, [{ start: "2027-08-02", end: "2027-08-27" }])).toBe(48);
 });
+
+// v699 : prix par machine, pas par contrat
+test("machinePrice : part de la machine dans chaque jalon, sans EPC", () => {
+  const { machinePrice } = require("./capacite");
+  expect(machinePrice([{ share: 0.5, rows: [{ montant: 400000 }, { montant: 200000 }, { montant: 100000, epc: true }] }])).toBe(300);
+  expect(machinePrice([{ share: 0.5, rows: [{ montant: 100000, _share: 1 }] }])).toBe(100);
+  expect(machinePrice([])).toBe(null);
+});

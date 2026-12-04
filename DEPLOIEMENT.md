@@ -6246,3 +6246,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Reste : les pages de kit (Production turbines, Achats, Production ORC) montrent encore leur liste « Accès à la page » dans leurs Réglages ; elle ne donne plus de droits (à retirer à la prochaine intégration de chaque kit).
 - Clés `localStorage` : aucune.
 - Fichiers : `firestore.rules`, `rules-test/firestore.rules.test.js`, `src/access.js`, `src/access.test.js`, `src/App.js`, `src/components/AccessPage.js`, `src/components/ManagerPanel.js`, `src/components/ManagerFiche.js`, `src/demo/demoPages.js`.
+
+## V699 — KPI Capacité : prix par machine ; Accès par page : sous-pages manquantes
+- Ce qui change :
+  - **Capacité** (demandé : « le prix des machines dans la sous-page Capacité est le prix par machine et non par contrat ») : `machinePrice` (capacite.js, testé) = somme des jalons de Finance qui reviennent au PJ par `cashGroupsFor` (jalons propres à la machine, sinon contrat ÷ nombre de machines liées), sans les jalons EPC ; remplace `pricesFromFinance` dans `KpiCapacite` (montant du contrat entier quand le contrat portait le n° d'une seule machine). Textes « Comment c'est calculé » mis à jour.
+  - **Accès par page** (demandé : « il manque des fois les sous-pages ») : sous-pages ajoutées à `ACCESS_PAGES` — Production ORC (`ORC_SUBS` sans Réglages), Achats / Appro (7, sans Réglages), Projets › S/N et états (`projets.sn`, jusqu'ici lié au Passeport ORC), Finance (Tableau complet, Encaissements, Fiche du lundi). Le menu les filtre (`subOk`), une sous-page fermée renvoie à la première permise ; Finance : `cashSubOk`, prop `subOk` de `CashInTab`. Une sous-page non réglée suit sa page (aucun changement de droits tant qu'on ne la règle pas).
+- Reste : la barre d'onglets interne de la page Achats (kit) montre encore toutes ses sous-pages ; à filtrer à la prochaine intégration du kit.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/capacite.js`, `src/capacite.test.js`, `src/components/KpiCapacite.js`, `src/access.js`, `src/App.js`, `src/components/CashInTab.js`.

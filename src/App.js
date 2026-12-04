@@ -98,7 +98,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-04-v698-acces-unique";
+const APP_BUILD_VERSION = "2026-12-04-v699-capacite-prix-sous-pages";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -284,6 +284,7 @@ export default function App(){
   const cashEdit=accMe?accAt("finance","w"):(isOwner||(CASH_FOR_ADMINS&&pinOk));
   // v374 : Cash in › Fiche du lundi (destinataires, envoi) : Admin sur Finance, sinon les droits d'avant
   const cashAdmin=accMe?accAt("finance","a"):(isOwner||(CASH_FOR_ADMINS&&pinOk));
+  const cashSubOk=s=>(s!=="lundi"||cashAdmin)&&(!accMe||atLeast(accMe["finance."+s]||"n","r")); // v699 : sous-pages de Finance réglables
   const [cashSub,setCashSub0]=useState(()=>{try{const v=localStorage.getItem("enogia_cash_sub");return v==="enc"||v==="lundi"?v:"table";}catch(e){return "table";}});
   const setCashSub=v=>{setCashSub0(v);try{localStorage.setItem("enogia_cash_sub",v);}catch(e){}};
   setSuperAdmin(canEditMeta); // pose le rôle avant que les composants ne le lisent (src/roles.js)
@@ -999,7 +1000,7 @@ export default function App(){
   const turbEdit=accMe?atLeast(accMe["turbines."+turbTab]||"n","w"):canProdTurbL; // v308 : modifier la sous-page affichée
   const testsAllowed=["semaine","testers","catalog","checklists"].filter(id=>subOk("tests."+id)&&(id==="semaine"||id==="testers"||testsAdmin));
   const turbAllowed=["prod","orc"].filter(id=>subOk("turbines."+id));
-  const MGR_SUB={fiche:"projets.fiche",livrables:"projets.livrables",serie:"projets.serie",sn:"projets.serie",orc:"projets.serie",derives:"pilotage.kpi",retards:"pilotage.retards",retardsKpi:"pilotage.retards"};
+  const MGR_SUB={fiche:"projets.fiche",livrables:"projets.livrables",serie:"projets.serie",sn:"projets.sn",orc:"projets.serie",derives:"pilotage.kpi",retards:"pilotage.retards",retardsKpi:"pilotage.retards"};
   const mgrHidden=accMe?Object.keys(MGR_SUB).filter(t=>!subOk(MGR_SUB[t])):[];
   const goMgr=t=>()=>{setManagerTab(t);setView("manager");};
   const mgrOn=tabs=>view==="manager"&&tabs.includes(managerTab);
@@ -1102,11 +1103,11 @@ export default function App(){
       ...(canSeeTests?[{id:"tests",l:"Tests",icon:"navTests",on:view==="tests",go:()=>{setTestsSub(testsAllowed[0]||"semaine");setView("tests");},
         subs:[["semaine","Par semaine"],["testers","Par testeur"],["catalog","Catalogue"],["checklists","Checklists"]].filter(([id])=>testsAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="tests"&&testsSub===id,go:()=>{setTestsSub(id);setView("tests");}}))}]:[]),
       ...(canProdAt?[{id:"prodatelier",l:"Production ORC",icon:"factory",on:view==="prodatelier",go:()=>setView("prodatelier"),
-        subs:ORC_SUBS.filter(([id])=>id!=="reglages"||isOwner).map(([id,l])=>({id,l,on:view==="prodatelier"&&prodSub===id,go:()=>{setProdSub(id);setView("prodatelier");}}))}]:[]), // v544 : page du kit Production
+        subs:ORC_SUBS.filter(([id])=>id==="reglages"?isOwner:subOk("prodorc."+id)).map(([id,l])=>({id,l,on:view==="prodatelier"&&prodSub===id,go:()=>{setProdSub(id);setView("prodatelier");}}))}]:[]), // v544 : page du kit Production
       ...(canProdTurb?[{id:"turbines",l:"Turbines",icon:"navTurbines",on:view==="turbines",go:()=>{setTurbTab(turbAllowed[0]||"prod");setView("turbines");},
         subs:[["prod","Production"],["orc","Besoins Prod et SAV"]].filter(([id])=>turbAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="turbines"&&turbTab===id,go:()=>{setTurbTab(id);setView("turbines");}}))}]:[]),
       ...(canAchats?[{id:"achats",l:"Achats / Appro",icon:"navAchats",on:view==="achats",go:()=>{setAchTab("projets");setView("achats");},
-        subs:[["projets","Projets"],["synthese","Synthèse Appro"],["po","PO"],["fournisseurs","Fournisseurs"],["articles","Articles"],["nomenclatures","Nomenclatures"],["configuration","Configuration"],["reglages","Réglages"]].filter(([id])=>id!=="reglages"||achEdit||isOwner).map(([id,l])=>({id,l,on:view==="achats"&&achTab===id,go:()=>{setAchTab(id);setView("achats");}}))}]:[]),
+        subs:[["projets","Projets"],["synthese","Synthèse Appro"],["po","PO"],["fournisseurs","Fournisseurs"],["articles","Articles"],["nomenclatures","Nomenclatures"],["configuration","Configuration"],["reglages","Réglages"]].filter(([id])=>id==="reglages"?(achEdit||isOwner):subOk("achats."+id)).map(([id,l])=>({id,l,on:view==="achats"&&achTab===id,go:()=>{setAchTab(id);setView("achats");}}))}]:[]),
       ...(canSav&&savAllowed.length?[{id:"sav",l:"SAV / MES",icon:"navSav",on:view==="sav",go:()=>openSav(savAllowed[0]),
         subs:[["tickets","Tickets"],["inters","Interventions"],["planning","Planning des équipes"],["dispo","Disponibilités"],["parc","Parc"],["kpi","KPI"],["competences","Compétences"]].filter(([id])=>savAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="sav"&&savSub===id,go:()=>openSav(id)}))}]:[]),
       ...(comOk?[{id:"comments",l:"Commentaires",icon:"comments",on:view==="comments",go:()=>setView("comments")},{id:"demandes",l:"Demandes"+(demN?" · "+demN:""),icon:"navDemandes",on:view==="demandes",go:()=>setView("demandes")}]:[])]}, // v316 : Commentaires dans Opérations
@@ -1147,6 +1148,8 @@ export default function App(){
   return listenPlan(d=>{setPlanDoc(d);setPlanLoaded(true);});},[currentUser,isOwner,pinOk,view]);
   useEffect(()=>{if(view==="planner"&&currentUser&&!isOwner)setView("table");},[view,currentUser,isOwner]);
   const testBenches=useMemo(()=>{const m={};((planDoc&&planDoc.pjs)||[]).forEach(p=>{if(p&&p.pj)m[p.pj]=p.steps&&p.steps.tests&&Number(p.steps.tests.banc)===2?2:1;});return m;},[planDoc]); // v338 (D10) : banc de chaque machine
+  // v699 : une sous-page d'Achats ou de Production ORC fermée par Accès par page → la première permise (adresse ou choix mémorisé)
+  useEffect(()=>{if(!accMe)return;const ach=["projets","synthese","po","fournisseurs","articles","nomenclatures","configuration"];if(view==="achats"&&achTab!=="reglages"&&!subOk("achats."+achTab)){const t=ach.find(id=>subOk("achats."+id));if(t)setAchTab(t);}if(view==="prodatelier"&&prodSub!=="reglages"&&!subOk("prodorc."+prodSub)){const t=ORC_SUBS.map(x=>x[0]).find(id=>id!=="reglages"&&subOk("prodorc."+id));if(t)setProdSub(t);}},[view,achTab,prodSub,accMe]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{if(!currentUser)return;if(PLANNING_VIEWS.includes(view)&&planOk&&!planViewOk(view)){setView(firstPlanView());return;}if(view==="manager"&&mgrHidden.includes(managerTab)){const t=["fiche","livrables","serie","derives","retards"].find(x=>!mgrHidden.includes(x));if(t&&mgrOk){setManagerTab(t);return;}}if(view==="tests"&&testsAllowed.length&&!testsAllowed.includes(testsSub))setTestsSub(testsAllowed[0]);if(view==="turbines"&&turbAllowed.length&&!turbAllowed.includes(turbTab))setTurbTab(turbAllowed[0]);if((view==="access"&&!isOwner)||(PLANNING_VIEWS.includes(view)&&!planOk)||(view==="comments"&&!comOk)||(view==="manager"&&!mgrOk)||(view==="cashin"&&!canCash)||(view==="turbines"&&prodDoc!==null&&!canProdTurb)||(view==="achats"&&achatsDoc!==null&&!canAchats)||(view==="onboarding"&&onbDoc!==null&&!canOnb))setView("home");},[view,currentUser,canCash,isOwner,prodDoc,canProdTurb,achatsDoc,canAchats,planOk,comOk,mgrOk,onbDoc,canOnb]); // eslint-disable-line react-hooks/exhaustive-deps -- PLANNING_VIEWS est fixe
   const [cashFocusApp,setCashFocusApp]=useState(null); // v217 : PJ à afficher dans la page Cash in (depuis une fiche projet)
   // v231 (demandé : « toute machine déjà expédiée a déjà effectué ses tests ») : à l'affichage, une machine expédiée a ses tests
@@ -1270,7 +1273,7 @@ export default function App(){
             {/* v204 (demandé : « un onglet uniquement pour moi, sous Tests ») : le module de planification (src/planner), brouillon séparé du planning ;
                 « Publier » seul modifie le planning lu par tous. Liens entre PJ, dates imposées, une production / un banc à la fois, charge par semaine. */}
             {view==="access"&&isOwner&&<AccessPage sub={accSub} onSub={setAccSub} onPeople={goMgr("personnes")} profiles={profiles} saveProfiles={saveProfiles} accessDoc={accessDoc} saveAccess={saveAccess} people={peopleAll} ownerEmails={OWNER_EMAILS}/>}
-            {view==="cashin"&&canCash&&<CashInTab authorName={authorName} focus={cashFocusApp} planRows={dataWithOverrides} sub={cashSub==="lundi"&&!cashAdmin?"table":cashSub} onSub={setCashSub} canEdit={cashEdit} canWeekly={cashAdmin} me={{email:currentUser&&currentUser.email,name:authorName}}/>}
+            {view==="cashin"&&canCash&&<CashInTab authorName={authorName} focus={cashFocusApp} planRows={dataWithOverrides} sub={cashSubOk(cashSub)?cashSub:(["table","enc","lundi"].find(cashSubOk)||"table")} onSub={setCashSub} subOk={cashSubOk} canEdit={cashEdit} canWeekly={cashAdmin} me={{email:currentUser&&currentUser.email,name:authorName}}/>}
             {view==="sav"&&canSav&&<PageGuard name="SAV / MES"><SavPage doc={savDoc} dem={demDoc} turbReqs={prodDoc&&prodDoc.besoins} onSetAlloc={savEdit?(id,alloc)=>prodApi.setAlloc(id,alloc):null} onOpenTurb={canProdTurb&&turbAllowed.includes("orc")?()=>{setTurbTab("orc");setView("turbines");}:null} api={savApi} demApi={demApi} rows={dataWithOverrides} level={savLvl} canCost={savCost} me={currentUser&&currentUser.email} myName={authorName} myPjs={myPjList} team={savTeam} skills={{me:currentUser&&currentUser.email,name:authorName,admin:savLvl==="a",owner:isOwner,people:skillPeople}} sub={savSub} onSub={setSavSub} allowSubs={savAllowed} onOpenPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} focusPj={savFocus}/></PageGuard>}
             {view==="achats"&&canAchats&&<PageGuard name="Achats / Appro"><Achats doc={achatsDoc} api={achatsApi} rows={dataWithOverrides.map(r=>({pj:r.pj,nomProjet:getPjMeta(r.pj,r).nomProjet||"",gamme:r.gamme||"",etat:r.etat,arrivee:r.arrivee||null,depart:r.depart||null}))} canEdit={achEdit} owner={isOwner} admin={accMe?accAt("achats","a"):canAchatsL} tab={achTab} onTab={setAchTab}/></PageGuard>}
             {/* v267 (demandé : « un seul onglet Turbines ») : production (seule saisie) + besoins des ORC (calculés) ; l'ancien pool n'est plus affiché */}

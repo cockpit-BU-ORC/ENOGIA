@@ -19,12 +19,12 @@ import { CASHIN_DOC_REF, CASHIN_PAGE_VERSION, CASHIN_MAX_BYTES, cashinTheme, val
 
 const btn = primary => themeBtn(primary ? "pri" : "sec", "sm"); // v463 : bouton commun
 
-export function CashInTab({ authorName, focus, planRows, sub = "table", onSub, canEdit, canWeekly, me }) {
+export function CashInTab({ authorName, focus, planRows, sub = "table", onSub, canEdit, canWeekly, me, subOk = () => true }) {
   // v257 (demandé : « enlever le Cash in du site ») : le format artefact est le seul Cash in.
   // v369 : sous-page « Encaissements » (saisie des paiements reçus par le DAF) à côté du tableau complet
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     {/* v540 (demandé : « changer le nom à l'intérieur de la page pour avoir le même nom », « supprimer le titre dans le tableau ») : le titre de la page = Finance, comme le menu */}
-    <PageHead title="Finance" accent={stageSoft().finProd.solid} sub="Jalons, encaissements et fiche du lundi" right={onSub ? <Segmented label="Vue de la finance" value={sub} onChange={onSub} options={[["table", "Tableau complet"], ["enc", "Encaissements"], ...(canWeekly ? [["lundi", "Fiche du lundi"]] : [])]} /> : null} />
+    <PageHead title="Finance" accent={stageSoft().finProd.solid} sub="Jalons, encaissements et fiche du lundi" right={onSub ? <Segmented label="Vue de la finance" value={sub} onChange={onSub} options={[["table", "Tableau complet"], ["enc", "Encaissements"], ...(canWeekly ? [["lundi", "Fiche du lundi"]] : [])].filter(([k]) => subOk(k))} /> : null} />
     {sub === "lundi" && canWeekly ? <CashInWeekly me={me} canEdit={canWeekly} appUrl={window.location.origin + window.location.pathname + "?p=cashin"} /> : sub === "enc" ? <CashInEncaissements authorName={authorName} canEdit={canEdit} /> : <CashBoardHost authorName={authorName} focus={focus} planRows={planRows} canEdit={canEdit !== false} />}
   </div>);
 }

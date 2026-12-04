@@ -2170,4 +2170,8 @@ export const RELEASE_CATALOG = [
   { v: "698", t: "Accès, un seul système : le rôle de chacun, page par page", items: [
     ["Sécurité", "Un seul système d'accès (audit R1) : rôle par page, Production ORC dans les accès, plus d'admins par liste"],
   ] },
+  { v: "699", t: "KPI Capacité, prix par machine ; Accès par page, sous-pages manquantes", items: [
+    ["KPI", "Capacité : prix par machine (part des jalons de Finance, hors EPC)"],
+    ["Personnes et accès", "Sous-pages de Production ORC, Achats, Finance et S/N et états"],
+  ] },
 ];

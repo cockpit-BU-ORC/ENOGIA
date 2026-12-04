@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v699",
+    date: "2026-12-04",
+    title: "V699 : KPI Capacité, prix par machine ; Accès par page, sous-pages manquantes",
+    items: [
+      { t: "KPI", d: "Capacité : le prix d'une machine est sa part des jalons de Finance (contrat partagé entre ses machines, sans l'EPC), plus le montant du contrat entier." },
+      { t: "Personnes et accès", d: "Accès par page : les sous-pages de Production ORC, Achats / Appro, Finance et « S/N et états » de Projets se règlent une par une." },
+    ],
+  },
+  {
     id: "2026-12-v698",
     date: "2026-12-04",
     title: "V698 : Accès, un seul système : le rôle de chacun, page par page",

@@ -7,6 +7,7 @@
 // planning/access = { on, roles: [{ id, name }], levels: { "page" | "page.sous-page": { rôle: niveau } } }.
 // v698 (audit R1) : toujours appliqué (l'ancien interrupteur « on » ne compte plus) ; plus d'admins par liste (managerEmails).
 import { ROLES as HOME_ROLES } from "./profiles";
+import { ORC_SUBS } from "./prodorc/subs";
 
 export const LEVELS = ["n", "r", "w", "a"];
 export const LEVEL_LABEL = { n: "Masqué", r: "Lecture", w: "Modifier", a: "Admin" };
@@ -26,16 +27,21 @@ export const ACCESS_PAGES = [
     subs: [["prod", "Production"], ["orc", "Besoins Prod et SAV"]] },
   // v698 (audit R1) : Production ORC rejoint les accès par page (ex-liste « access » de planning/prodAtelier) ; les correcteurs de temps
   // restent une liste de la page (Réglages)
-  { id: "prodorc", g: "Opérations", l: "Production ORC", d: "suivi de montage, caisses, temps", adm: "" },
-  { id: "achats", g: "Opérations", l: "Achats / Appro", d: "projets, PO, fournisseurs", adm: "réglages, synchronisation Odoo" },
+  // v699 (demandé : « dans accès par pages, il manque des fois les sous-pages ») : sous-pages de Production ORC, Achats, Projets (S/N et
+  // états) et Finance ; Réglages de Production ORC et d'Achats restent au propriétaire et aux admins de la page
+  { id: "prodorc", g: "Opérations", l: "Production ORC", d: "suivi de montage, caisses, temps", adm: "",
+    subs: ORC_SUBS.filter(([s]) => s !== "reglages") },
+  { id: "achats", g: "Opérations", l: "Achats / Appro", d: "projets, PO, fournisseurs", adm: "réglages, synchronisation Odoo",
+    subs: [["projets", "Projets"], ["synthese", "Synthèse Appro"], ["po", "PO"], ["fournisseurs", "Fournisseurs"], ["articles", "Articles"], ["nomenclatures", "Nomenclatures"], ["configuration", "Configuration"]] },
   { id: "sav", g: "Opérations", l: "SAV / MES", d: "tickets, interventions, planning des équipes, parc ; en lecture : demander une intervention", adm: "techniciens de l'équipe, suppressions",
     subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"], ["competences", "Compétences"]] }, // v617 : Compétences réglable
   { id: "projets", g: "Pilotage", l: "Projets", d: "fiches projet, point hebdo, machines", adm: "gérer les états, machines ORC",
-    subs: [["fiche", "Fiches projet"], ["livrables", "Livrables produit"], ["serie", "Passeport ORC"]] }, // v527 : plus de Point hebdo ; v529 : livrables produit
+    subs: [["fiche", "Fiches projet"], ["livrables", "Livrables produit"], ["sn", "S/N et états"], ["serie", "Passeport ORC"]] }, // v527 : plus de Point hebdo ; v529 : livrables produit
   // v616 (demandé : « on ne voit pas le CoTech dans accès par page ») : la page CoTech ; proposer et valider des sujets se règlent
   // aussi par personne (Personnes et accès : membre / valideur CoTech). Lecture = consulter sans proposer ni valider.
   { id: "cotech", g: "Pilotage", l: "CoTech", d: "séances, sujets et actions de la réunion technique", adm: "les valideurs se choisissent par personne (Personnes et accès)" },
-  { id: "finance", g: "Pilotage", l: "Finance", d: "Cash in, montants", adm: "" },
+  { id: "finance", g: "Pilotage", l: "Finance", d: "Cash in, montants", adm: "",
+    subs: [["table", "Tableau complet"], ["enc", "Encaissements"], ["lundi", "Fiche du lundi"]] },
   { id: "pilotage", g: "Pilotage", l: "KPI", d: "Indicateurs, retards déclarés", adm: "", subs: [["kpi", "KPI"], ["retards", "Retards"]] },
   { id: "comments", g: "Opérations", l: "Commentaires", d: "fils par PJ et page Demandes", adm: "supprimer un commentaire" }, // v692 : la page Demandes suit cet accès
   { id: "calprod", g: "Administration", l: "Fermetures de l'atelier", d: "fermetures de l'atelier (Réglages) ; les jours sans production se règlent dans le Calendrier", adm: "" },

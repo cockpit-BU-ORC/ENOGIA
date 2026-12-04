@@ -26,6 +26,15 @@ export function pricesFromFinance(cashRows, rows) {
   return pj => { const k = U(pj), b = baseOf(pj); const v = byKey[k] != null ? byKey[k] : b !== k && byKey[b] != null ? byKey[b] / (n[b] || 1) : null; return v ? v / 1000 : null; };
 }
 
+// v699 (demandé : « le prix des machines dans la sous-page Capacité est le prix par machine et non par contrat ») : prix d'une machine (k€)
+// = part de chaque jalon de Finance qui revient à ce PJ, comme dans la fiche d'un PJ (cashGroupsFor : jalons propres à la machine, sinon
+// contrat ÷ nombre de machines liées) ; sans les jalons EPC (pas le prix de la machine). null sans jalon.
+export function machinePrice(groups) {
+  let s = 0, any = false;
+  (groups || []).forEach(g => (g.rows || []).forEach(r => { if (!r || r.epc) return; any = true; s += (Number(r.montant) || 0) * (r._share != null ? r._share : g.share != null ? g.share : 1); }));
+  return any && s ? s / 1000 : null;
+}
+
 // jours ouvrés de l'année hors fermetures → semaines travaillées
 export function workWeeks(year, closurePeriods) {
   let n = 0; for (let d = new Date(Date.UTC(year, 0, 1)); d.getUTCFullYear() === year; d.setUTCDate(d.getUTCDate() + 1)) { const k = d.toISOString().slice(0, 10); if (!isWeekend(k) && !isClosedDay(closurePeriods, k)) n++; }
