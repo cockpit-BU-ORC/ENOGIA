@@ -22,7 +22,7 @@ import { turbineOf, achatsOf } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
 import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setReal, rowOf } from "../passport";
 import { fxPlay, validated, useFxOnChange } from "../validateFx"; // v653 ; v672 : clôture d'une étape
-import { machineColumns, liveOfPj, linksOf, linkPlan, needWrites, saveNeedWrites } from "../passportConfigs";
+import { machineColumns, liveOfPj, linksOf, linkPlan, needWrites, saveNeedWrites, addedOf, addElement, setOff, familiesOf } from "../passportConfigs";
 import { siblingsOf } from "../penalties";
 import { raiVerdict, raiSections, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
@@ -74,7 +74,7 @@ const CK_SRC = { cfg: "configuration voulue", fab: "fiche de lancement de fab", 
 // le composant de réf qui doit être installé ») : une tuile par élément, deux lignes cliquables — « Réf. » (le composant qui doit être
 // installé) et « Installé » (ce qui est monté) ; coche quand c'est conforme, « Modification faite » sur une tuile à modifier.
 const NEED_ONLY = new Set(["elec", "soft"]); // électrique et logiciel : la valeur choisie suffit, rien à marquer comme installé
-function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone }) {
+function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone, onOff }) {
   const s = m.x.st, only = NEED_ONLY.has(m.c.fid), k = only && s.state === "diff" ? "ok" : s.state, ttl = s.actSet && k === "diff" ? "signalé" + (s.actBy ? " par " + s.actBy : "") + (s.actAt ? " le " + new Date(s.actAt).toLocaleDateString("fr-FR") : "") : s.needSrc ? CK_SRC[s.needSrc] : "pas encore défini";
   const line = { all: "unset", position: "relative", boxSizing: "border-box", display: "grid", gridTemplateColumns: "48px minmax(0,1fr) auto", alignItems: "center", gap: 6, minHeight: 26, padding: "2px 6px", margin: "0 -6px", borderRadius: 8, cursor: canEdit ? "pointer" : "default" };
   const val = col => ({ fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, color: col, lineHeight: 1.2, overflowWrap: "anywhere" }); // valeur écrite en entier (deux lignes au besoin)
@@ -86,13 +86,34 @@ function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone }) {
   const rowAct = <><span style={lab}>Monté</span><span style={val(s.wait ? T.ink500 : actCol)}>{k === "undef" ? "—" : s.wait ? "pas encore" : s.act}</span><span style={{ display: "inline-flex", color: actCol }}>{k === "ok" && !s.wait ? <NavIcon name="check" size={14} /> : null}</span></>;
   return <div title={m.c.l + " · " + ttl} style={{ borderRadius: 14, padding: "8px 12px 8px 14px", background: k === "diff" ? T.amber100 : T.surface, boxShadow: "inset 3px 0 0 " + (k === "diff" ? T.amber500 : fc), display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
     <span style={{ display: "flex", gap: 6, alignItems: "baseline", marginBottom: 2, minWidth: 0 }}><span style={{ flex: 1, fontSize: 12, fontWeight: 500, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.c.l}</span>
-      {k !== "ok" && <span style={{ fontSize: 11, fontWeight: 600, color: k === "diff" ? T.amber600 : T.ink500, whiteSpace: "nowrap" }}>{k === "diff" ? "à modifier" : "à définir"}</span>}</span>
+      {k !== "ok" && <span style={{ fontSize: 11, fontWeight: 600, color: k === "diff" ? T.amber600 : T.ink500, whiteSpace: "nowrap" }}>{k === "diff" ? "à modifier" : "à définir"}</span>}
+      {onOff && <button type="button" onClick={() => onOff(m)} aria-label={"Retirer " + m.c.l + " de cette machine"} title="Cet élément n'existe pas sur cette machine" style={{ all: "unset", position: "relative", cursor: "pointer", fontSize: 11, color: T.ink500, padding: "0 2px", minHeight: 24, display: "inline-flex", alignItems: "center" }}>Retirer</button>}</span>
     {canEdit ? <button type="button" className="e-hov" onClick={onNeed(m)} aria-label={m.c.l + " · prévu : " + (s.need || "à définir") + " · changer"} title={"Prévu : ce qui doit être monté sur cette machine" + (s.ref ? " (référence de la gamme : " + s.ref + ")" : "") + " · changer"} style={line}>{rowNeed}</button> : <div style={line}>{rowNeed}</div>}
     {only ? null : canEdit ? <button type="button" className="e-hov" onClick={onWrong(m)} aria-label={m.c.l + " · monté : " + (k === "undef" ? "à définir" : s.act) + " · signaler un autre composant"} title={s.actSet ? "Monté : signalé " + (s.actSrc ? "par " + s.actSrc : "") : "Monté = le prévu tant que personne ne signale autre chose · signaler le composant réellement monté"} style={line}>{rowAct}</button> : <div style={line}>{rowAct}</div>}
     {canEdit && k === "diff" && <button type="button" onClick={() => onDone(m)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start", marginTop: 4 }}>Modification faite</button>}
   </div>;
 }
-function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, onLink }) {
+// v695 : ajouter un composant à la configuration de cette machine (nom libre ou déjà ajouté ailleurs), remettre un élément retiré
+function AddElement({ extra, canEdit }) {
+  const [open, setOpen] = useState(false), [l, setL] = useState(""), [f, setF] = useState("comp");
+  const go = async (label, fam) => { const t = String(label || "").trim(); if (!t) return; await extra.onAdd(t, fam || f); setL(""); setOpen(false); };
+  if (!canEdit) return extra.offList.length ? <p className="pp2-sub" style={{ margin: 0 }}>Retirés de cette machine : {extra.offList.map(x => x.l).join(", ")}</p> : null;
+  return <div style={{ display: "flex", flexDirection: "column", gap: 8, background: T.surface, borderRadius: 14, padding: "10px 14px" }}>
+    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      {!open && <button type="button" onClick={() => setOpen(true)} style={btn("sec", "sm")}>＋ Ajouter un composant</button>}
+      {extra.offList.length > 0 && <span style={{ fontSize: 12, color: T.ink500, display: "inline-flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>Retirés de cette machine :{extra.offList.map(x => <button key={x.id} type="button" onClick={() => extra.onBack(x)} title="Le remettre sur cette machine" style={{ ...btn("ghost", "sm"), minHeight: 24, fontSize: 12 }}>{x.l} · remettre</button>)}</span>}</div>
+    {open && <div role="group" aria-label="Ajouter un composant" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {extra.known.length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><span style={{ fontSize: 12, color: T.ink500 }}>Déjà ajoutés sur d'autres machines :</span>
+        {extra.known.map(a => <button key={a.id} type="button" onClick={() => go(a.l, a.f)} style={{ ...btn("sec", "sm"), minHeight: 28 }}>{a.l}</button>)}</div>}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <input autoFocus={AF} className="pp2-in" value={l} onChange={e => setL(e.target.value)} onKeyDown={e => { if (e.key === "Enter") go(l); if (e.key === "Escape") setOpen(false); }} placeholder="Nom du composant (ex. Pompe de relevage)" aria-label="Nom du composant à ajouter" maxLength={60} style={{ flex: "1 1 220px", minHeight: 36 }} />
+        <select className="pp2-in" value={f} onChange={e => setF(e.target.value)} aria-label="Catégorie du composant" style={{ minHeight: 36 }}>{extra.fams.map(x => <option key={x.id} value={x.id}>{x.l}</option>)}</select>
+        <button type="button" onClick={() => go(l)} disabled={!l.trim()} title={l.trim() ? undefined : "Tapez le nom du composant"} style={btn("pri", "sm")}>Ajouter</button>
+        <button type="button" onClick={() => setOpen(false)} style={btn("ghost", "sm")}>Fermer</button></div>
+      <span className="pp2-sub">Le composant devient une colonne de Configurations du Parc Machines, grisée pour les machines qui ne l'ont pas</span></div>}
+  </div>;
+}
+function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, onLink, extra }) {
   // v653 : une famille qui devient entièrement conforme s'illumine (n° 4)
   const famEl = useRef({}), famPrev = useRef(null);
   useEffect(() => { const ids = [...new Set(mVals.map(m => m.c.fid))], now = Object.fromEntries(ids.map(f => [f, mVals.filter(m => m.c.fid === f).every(m => m.x.st.state === "ok")])), P = famPrev.current; famPrev.current = now;
@@ -117,7 +138,8 @@ function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, on
     {f === "todo" && !todo && <p className="pp2-sub" style={{ margin: 0 }}>Rien à faire : la machine est conforme à sa configuration</p>}
     {fams.map(([fid, fam, fic, fcol]) => { const L = mVals.filter(m => m.c.fid === fid), V = L.filter(show); if (!V.length) return null; const nOk = L.filter(m => m.x.st.state === "ok").length, ic = fic || FAMILY_ICON[fid], fc = fcol || FAMILY_COLOR[fid] || T.ink500;
       return <div key={fid} ref={el => { famEl.current[fid] = el; }} className="enogia-fade-in" style={{ borderRadius: 14 }}><h4 className="pb-h4" style={{ display: "flex", gap: 10, alignItems: "center" }}>{ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, background: fc, color: inkOn(fc) }}><NavIcon name={ic} size={16} /></span>}{fam}<small className="pp2-sub" style={{ fontWeight: 400 }}>{nOk} / {L.length} conformes</small></h4>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 8, marginTop: 6 }}>{V.map(m => <ConfigTile key={m.c.k} m={m} fc={fc} canEdit={canEdit} onWrong={onWrong} onNeed={onNeed} onDone={onDone} />)}</div></div>; })}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 8, marginTop: 6 }}>{V.map(m => <ConfigTile key={m.c.k} m={m} fc={fc} canEdit={canEdit} onWrong={onWrong} onNeed={onNeed} onDone={onDone} onOff={canEdit && extra && !m.c.sup ? extra.onOff : null} />)}</div></div>; })}
+    {extra && <AddElement extra={extra} canEdit={canEdit} />}
     <p className="pp2-sub" style={{ margin: "4px 0 0" }}>Prévu = ce qui doit être monté sur cette machine (configuration voulue, fiche de lancement de fab, sinon référence de la gamme) · Monté = ce qui y est réellement, égal au prévu tant que personne ne signale autre chose · Référence de chaque gamme : Passeport ORC › Configurations</p>
   </div>;
 }
@@ -205,6 +227,13 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     notify(msg + (L.length > 1 ? " · " + L.length + " machines" : ""), "ok", { label: "Annuler", onClick: async () => { for (const [p, , P0] of L) await api.savePass(p, P0); } }); };
   const grpOf = () => [pj, ...linked];
   const cfgAct = async (m, v) => { if (!canL) { ro(); return; } await saveGroup(grpOf().map(p => [p, setReal(doc, p, m.c.el, v, "fab", "Passeport", authorName), ((doc.pass || {})[p]) || {}]), m.c.l + (v === m.x.st.need ? " : modification faite" : " : " + v + " monté, à modifier")); };
+  // v695 : ajouter un composant à cette machine (et aux machines liées), le retirer, le remettre — avec « Annuler »
+  const cfgPut = async (fn, msg) => { if (!canL) { ro(); return; } await saveGroup(grpOf().map(p => [p, fn(p), ((doc.pass || {})[p]) || {}]), msg); };
+  const cfgExtra = { fams: familiesOf(doc).filter(f => f.id !== "soft"), offList: machineColumns(doc).filter(c => ((((doc.pass || {})[pj] || {}).off || {})[c.el])).map(c => ({ id: c.el, l: c.l })),
+    known: addedOf(doc).filter(a => !((((doc.pass || {})[pj] || {}).add || {})[a.id])),
+    onAdd: (label, fam) => cfgPut(p => addElement(doc, p, label, fam), label + " ajouté à la configuration"),
+    onOff: m => cfgPut(p => setOff(doc, p, m.c.el, true), m.c.l + " retiré de la machine"),
+    onBack: x => cfgPut(p => setOff(doc, p, x.id, false), x.l + " remis sur la machine") };
   const onLink = async (other, on) => { if (!canL) { ro(); return; } await saveGroup(linkPlan(doc, pj, other, on), on ? other + " a la même configuration que " + pj : other + " n'est plus lié à " + pj); };
   const sibsCfg = siblingsOf(data || [r], pj).filter(x => x.pj !== pj).map(x => ({ pj: x.pj, linked: linked.includes(x.pj) }));
   const propOf = id => (PUMP_IDS.has(id) ? pumpProposals(doc, r.gamme) : null); // v676 : pompes cycle du récapitulatif BE
@@ -321,7 +350,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     { k: "config", l: "Configuration machine", sub: "design et configuration · " + cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <>{!legacy && <><h4 className="pb-h4">Design</h4><Group>
       {DESIGN_FIELDS.filter(f => !cfgEls.has(f.id)).map(f => <Row key={f.id} k={f.label} v={design[f.id]} src={design[f.id] ? "CdP" : ""} srcK="cdp" onEdit={edit(f.label, "design." + f.id, f.opts, { sub: "Design · CdP", free: !f.opts.length })} />)}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group>
-      <h4 className="pb-h4">Configuration</h4></>}<ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} /></> },
+      <h4 className="pb-h4">Configuration</h4></>}<ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} extra={cfgExtra} /></> },
     { k: "appro", l: "Appro / Achats", sub: ready ? ready.n + " / " + ready.t + " lignes livrées · " + ready.pct + " %" : "aucune fiche machine dans Achats / Appro", node: <ApproBoard B={apB} launch={legacy ? null : { done: !!st.launched, at: st.at }} /> }, // v688 (maquette v687 : barre, gros composants, familles, PO repliés)
     { k: "launch", l: FAB, sub: "remplie par le CdP au lancement de la fabrication", node: <>
       <div className="pb-card"><div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>

@@ -161,3 +161,24 @@ test("v694 : désignations de la RAI, armoire supplémentaire à droite, turbine
   expect(machineState(x, "roue", {}, { fab: "W0400", ref: "", track: true, live: {} })).toMatchObject({ state: "ok", wait: true });
   expect(machineState(x, "roue", {}, { fab: "W0400", ref: "", track: true, live: { act: { v: "W0400", src: "Turbines" } } })).toMatchObject({ state: "ok", wait: false });
 });
+
+test("v695 : composants ajoutés ou retirés par machine", () => {
+  const { addedId, addedOf, addElement, setOff, machineColumns, configRows } = require("./passportConfigs");
+  expect(addedId("Pompe de relevage é")).toBe("x_pompe_de_relevage_e");
+  let doc = { standards: {}, pass: {} };
+  doc = { ...doc, pass: { PJ1: addElement(doc, "PJ1", "Pompe de relevage", "hyd") } };
+  expect(addedOf(doc)).toEqual([{ id: "x_pompe_de_relevage", l: "Pompe de relevage", f: "hyd" }]);
+  const col = machineColumns(doc).find(c => c.el === "x_pompe_de_relevage");
+  expect(col).toMatchObject({ fid: "hyd", added: true });
+  doc = { ...doc, pass: { ...doc.pass, PJ1: setOff(doc, "PJ1", "pompeCycle", true) } };
+  const rows = configRows([{ pj: "PJ1", gamme: "180 MT" }, { pj: "PJ2", gamme: "180 MT" }], doc);
+  const cell = (pj, k) => rows.find(x => x.r.pj === pj).cells[k].st;
+  expect(cell("PJ1", col.k).state).toBe("undef");            // ajouté, rien de prévu encore
+  expect(cell("PJ2", col.k)).toMatchObject({ state: "na", why: "absent" }); // grisé sur l'autre machine
+  const pc = machineColumns(doc).find(c => c.el === "pompeCycle");
+  expect(cell("PJ1", pc.k)).toMatchObject({ state: "na", why: "off" });
+  expect(cell("PJ2", pc.k).state).not.toBe("na");
+  // remettre, et retirer un élément ajouté le rend absent
+  expect(setOff(doc, "PJ1", "pompeCycle", false).off).toEqual({});
+  expect(setOff(doc, "PJ1", "x_pompe_de_relevage", true).add).toEqual({});
+});

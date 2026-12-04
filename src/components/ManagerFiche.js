@@ -7,7 +7,7 @@ import { SerieTag, getPjMeta, PJ_META_OVERRIDES, CountryFlag, Avatar, GAMME_COLO
 import { ChefsEpcEditor } from "./ChefsEpc";
 import { fmt, diffDays } from "../parsers";
 import { Badge, NavIcon, EmptyState, SuperOnly, pressable, Pill, tableTh, tableTd, chipStyle, iconBtn } from "./SharedUI";
-import { CARD, EmptyNote, PieBlock, getDelayColors } from "./ManagerParts";
+import { CARD, EmptyNote } from "./ManagerParts";
 import { cashSummary, STATUS_LABEL, getCashinDoc } from "../cashinLink";
 import { useCashin } from "../useCashin";
 import { isSuperAdmin } from "../roles";
@@ -28,6 +28,7 @@ import { PjDialogCtx } from "../pjDialogCtx"; // v667
 import { feuxOf, worstFeu, feuColor, feuText, feuLabel, NOTE_MAX } from "./Feux";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
+import { DelayTrack } from "./DelayTrack"; // v695
 
 // ── Fiche projet (Manager) ─────────────────────────────────────────────────────────────────────
 // Demandé : « la fiche projet manque cruellement de style, fais-nous une fiche plus dense en
@@ -130,26 +131,7 @@ function Timeline({r,ini,kind}){
 // Getters : les couleurs suivent le thème (clair / sombre) à chaque rendu au lieu d'être figées à l'import.
 const FIELD={padding:"4px 8px",borderRadius:8,get border(){return "1px solid "+T.line;},get background(){return T.card;},get color(){return T.ink900;},fontSize:FZ.xs,get fontFamily(){return T.font;},minWidth:0};
 const BTN=(on)=>({...btn("pri","sm"),flexShrink:0,...(on?{}:{background:T.ink100,borderColor:T.ink100,color:T.ink500,cursor:"default"})}); // v286 : bouton commun
-function DelayComposer({types,onAdd,onNewType}){
-  const [type,setType]=useState((types&&types[0])||"");const [days,setDays]=useState("");const [note,setNote]=useState("");const [busy,setBusy]=useState(false);
-  const [creating,setCreating]=useState(false);const [newType,setNewType]=useState(""); // v146.14 : créer une cause de retard sans quitter la fiche
-  const NEW="__new__";
-  const n=Number(days);const ok=!!type&&days!==""&&!isNaN(n)&&n!==0&&!busy;
-  const submit=async()=>{if(!ok)return;setBusy(true);const done=await onAdd(type,n,note);setBusy(false);if(done){setDays("");setNote("");}};
-  const createType=async()=>{const v=newType.trim();if(!v)return;if(!(types||[]).includes(v)&&onNewType)await onNewType([...(types||[]),v]);setType(v);setNewType("");setCreating(false);};
-  return(<div style={{marginBottom:8,background:T.card,borderRadius:12,padding:8,display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
-    {creating?<>
-      <input autoFocus={AF} aria-label="Nouvelle cause de retard" type="text" value={newType} maxLength={60} onChange={e=>setNewType(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")createType();if(e.key==="Escape")setCreating(false);}} placeholder="Nom de la nouvelle cause de retard" style={{...FIELD,flex:"1 1 200px"}}/>
-      <button onClick={createType} disabled={!newType.trim()} style={BTN(!!newType.trim())}>Créer la cause</button>
-      <button onClick={()=>{setCreating(false);setNewType("");}} style={{border:"none",background:"transparent",color:T.ink500,cursor:"pointer",fontFamily:T.font,fontSize:FZ.sm,fontWeight:600}}>Annuler</button>
-    </>:<>
-      <select aria-label="Cause du retard" value={type} onChange={e=>{if(e.target.value===NEW)setCreating(true);else setType(e.target.value);}} style={{...FIELD,flex:"1 1 150px"}}>{(types||[]).map(t=><option key={t} value={t}>{t}</option>)}{onNewType&&<option value={NEW}>＋ Nouvelle cause…</option>}</select>
-      <input type="number" aria-label="Retard en jours" value={days} onChange={e=>setDays(e.target.value)} placeholder="jours" style={{...FIELD,width:70}}/>
-      <input type="text" aria-label="Précision sur le retard" value={note} onChange={e=>setNote(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")submit();}} placeholder="Précision (facultatif)" style={{...FIELD,flex:"2 1 160px"}}/>
-      <button onClick={submit} disabled={!ok} style={BTN(ok)}>{busy?"…":"Ajouter"}</button>
-    </>}
-  </div>);
-}
+// v695 : DelayComposer remplacé par la déclaration en 3 étapes de DelayTrack
 const TrashBtn=({onClick,title})=><SuperOnly><button type="button" onClick={onClick} title={title} aria-label={title} className="e-hov-ink" style={{border:"none",background:"transparent",color:T.ink300,cursor:"pointer",fontSize:FZ.md,lineHeight:1,padding:"0 3px","--e-hov-ink":T.red500}}><NavIcon name="close" size={11}/></button></SuperOnly>;
 
 // ── Contrat & échéances (T0 / Tfin contractuels) ────────────────────────────────────────────────
@@ -646,7 +628,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
   const [projView,setProjView]=useState(true); // v534 : multi-ORC, la fiche s'ouvre sur le projet entier
   useEffect(()=>{if(!projView&&zone==="machines")setZone("point");},[projView]); // eslint-disable-line react-hooks/exhaustive-deps
   const [editBlk,setEditBlk]=useState(null);
-  const [delayForm,setDelayForm]=useState(false); // v535 : « Déclarer un retard » ouvre le formulaire // v534 : onglet Fiche projet en lecture, « Modifier » ouvre le bloc
+  // v695 : le formulaire de retard est dans DelayTrack // v534 : onglet Fiche projet en lecture, « Modifier » ouvre le bloc
   const [search,setSearch]=useState("");
   // v164 : colonne de gauche redimensionnable (glisser la poignée) et réductible en mini-liste (n° de PJ + état), mémorisées sur ce poste
   const [listW,setListW]=useState(()=>{try{const v=parseInt(localStorage.getItem("enogia_mlist_w"),10);return v>=220&&v<=640?v:340;}catch(e){return 340;}});
@@ -723,11 +705,6 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
     if(!r)return[];
     return [...(delays?.[r.pj]||[])].sort((a,b)=>new Date(b.date)-new Date(a.date));
   },[delays,r]);
-  const totalDelayDays=pjDelays.reduce((a,d)=>a+(d.days||0),0);
-  const byType=useMemo(()=>{
-    const m={};pjDelays.forEach(d=>{m[d.type]=(m[d.type]||0)+(d.days||0);});
-    return Object.entries(m).sort((a,b)=>b[1]-a[1]);
-  },[pjDelays]);
   const me=lc(currentUserEmail);
   // v150 : liste générale des composants (gérée par les admins) et PJ en cours dont la liste est à compléter
   const compList=getDefaultComposants();
@@ -933,31 +910,10 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         {/* v347 (maquette v346 validée) : « Cette semaine » = tout ce qu'on remplit au point hebdo ; à gauche ce qu'on écrit, à droite le contexte.
             Grille fixe : un bloc qui grandit ne fait plus changer les autres de colonne. */}
         {zone==="point"&&proj&&<WeeklyPoint r={r} meta={meta} ini={ini} kpi={kpi} pjDelays={pjDelays} setZone={setZone} livrables={livDoc} proj={proj} canEdit={!!savePjMetaOverride} onFill={f=>setWeekOpen(f||true)} onPick={pj=>{setProjView(false);if(pj!==r.pj)pick(pj);}}/>}
-        {zone==="suivi"&&<FicheHistory r={r} meta={meta} kpi={kpi} livrables={livDoc} aside={savePjMetaOverride?<div style={{background:T.card,borderRadius:20,boxShadow:T.shadowCard,padding:"14px 16px",minWidth:0}}>
-            <Section title={"Retards"+(pjDelays.length?" ("+pjDelays.length+")":"")} right={totalDelayDays>0&&<span style={{fontSize:FZ.xs,fontWeight:500,color:T.red500,background:T.red100,borderRadius:8,padding:"2px 8px"}}>{totalDelayDays} j</span>}>
-            <Section>
-              {addDelayAllocationMulti&&!delayForm&&<button type="button" onClick={()=>setDelayForm(true)} style={{...btn("sec","sm"),alignSelf:"flex-start",marginBottom:8}}>＋ Déclarer un retard</button>}
-              {addDelayAllocationMulti&&delayForm&&<DelayComposer key={r.pj} types={delayTypes} onNewType={setDelayTypes} onAdd={(t,d,n)=>{setDelayForm(false);return addDelayAllocationMulti([r.pj],t,d,n,authorName);}}/>}
-              {pjDelays.length===0?<div style={{color:T.ink300,fontSize:FZ.sm}}>Aucune cause de retard enregistrée</div>:<>
-                <div style={{marginBottom:6}}>
-                  <PieBlock size={64} unit="j" sub="de retard" data={byType.map(([type,days])=>{const dc=getDelayColors();const ix=(delayTypes||[]).indexOf(type);return{name:type,value:days,color:dc[(ix<0?(delayTypes||[]).length:ix)%dc.length]};})}/>
-                </div>
-                <div style={{display:"flex",flexDirection:"column",gap:4,maxHeight:130,overflowY:"auto"}}>
-                  {pjDelays.map(d=>{
-                    const others=d.groupPjs?d.groupPjs.filter(p=>p!==r.pj):[];
-                    return(<div key={d.id} style={{background:T.card,borderRadius:8,padding:"4px 8px",borderLeft:"3px solid "+T.red500}}>
-                      <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
-                        <span style={{fontWeight:500,color:T.ink900,fontSize:FZ.xs,display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>{d.type} — {d.days}j{others.length>0&&<span style={{fontSize:FZ.xs,color:T.violet600,background:T.violet100,borderRadius:4,padding:"1px 8px",fontWeight:500}}>aussi : {others.join(", ")}</span>}</span>
-                        <span style={{fontSize:FZ.xs,color:T.ink300,display:"inline-flex",alignItems:"center",gap:4}}>{d.author} · {new Date(d.date).toLocaleDateString("fr-FR")}{deleteDelayAllocation&&<TrashBtn title="Supprimer cette cause de retard" onClick={async()=>{if(await askConfirm({title:"Supprimer cette cause de retard ?",message:d.type+", "+d.days+" j sur "+r.pj+".",confirmLabel:"Supprimer la cause",danger:true}))deleteDelayAllocation(r.pj,d.id);}}/>}</span>
-                      </div>
-                      {d.note&&<div style={{fontSize:FZ.xs,color:T.ink500,marginTop:2}}>{d.note}</div>}
-                    </div>);
-                  })}
-                </div>
-              </>}
-            </Section>
-            </Section>
-        </div>:null}/>}
+        {/* v695 (maquette v694 B + déclaration de C) : les retards au-dessus de l'historique, sur toute la largeur */}
+        {zone==="suivi"&&<DelayTrack r={r} ini={ini} delays={pjDelays} changeLog={changeLog} delayTypes={delayTypes} siblings={proj?proj.all.map(x=>x.pj):[]} onNewType={addDelayAllocationMulti&&savePjMetaOverride?setDelayTypes:null}
+          onAdd={addDelayAllocationMulti&&savePjMetaOverride?((pjs,t,d,n)=>addDelayAllocationMulti(pjs,t,d,n,authorName)):null} onDelete={deleteDelayAllocation&&savePjMetaOverride?(d=>deleteDelayAllocation(r.pj,d.id)):null}/>}
+        {zone==="suivi"&&<FicheHistory r={r} meta={meta} kpi={kpi} livrables={livDoc}/>}
         {/* v275 (demandé : « trop de zones sans information ; pour Planning, la frise à droite ») : à gauche le contrat, à droite la frise
             des jalons et la dernière mise à jour ; dessous, sur toute la largeur, les dates de fin et de livraison */}
         {zone==="projet"&&savePjMetaOverride&&todo.length>0&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",fontSize:FZ.sm,color:T.amber600,background:T.amber100,borderRadius:12,padding:"8px 12px"}}><b style={{fontWeight:600}}>À compléter</b>{todo.map(([,t])=><span key={t}>· {t}</span>)}</div>}

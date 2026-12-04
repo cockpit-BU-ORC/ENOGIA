@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { T, FZ, btn, inkOn, isDarkMode } from "../theme";
 import { PjPlate, getPjMeta, isEpc } from "../pjMeta";
 import { Segmented, ChipGroup, tableTh, tableTd, notify, NavIcon } from "./SharedUI";
-import { configColumns, configRows, liveOfPj, linksOf, needWrites, saveNeedWrites } from "../passportConfigs";
+import { configColumns, configRows, liveOfPj, linksOf, needWrites, saveNeedWrites, addedOf, addElement, setOff } from "../passportConfigs";
 import { turbinesByPj } from "../pjDossier";
 import { savLive } from "../passportLive";
 import { useProdModel } from "../prodModel";
@@ -93,7 +93,7 @@ const popBox = (W, pos) => ({ position: "fixed", ...pos, width: W, boxSizing: "b
 // en lecture seule, la bulle montre les deux valeurs en entier
 // v638 (demandé : « pouvoir matcher la configuration machine sur plusieurs machines du même projet (case à cocher), par exemple PJ461 ») :
 // sibs = les autres machines du projet ; les cases cochées reçoivent le même choix (nécessaire, composant installé, modification faite)
-function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNeed0, onAct: onAct0, onOpen, onClose }) {
+function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNeed0, onAct: onAct0, onOpen, onOff, onClose }) {
   const [mode, setMode] = useState(st.state === "diff" ? "act" : ""), [t, setT] = useState(""), [tn, setTn] = useState(""), box = useRef(null);
   const S = sibs || [], [also, setAlso] = useState(() => new Set(S.filter(y => y.linked).map(y => y.pj))); // v642 : machines liées cochées d'office
   const onNeed = v => onNeed0(v, [...also]), onAct = v => onAct0(v, [...also]);
@@ -137,7 +137,8 @@ function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNee
         : st.need && <button type="button" onClick={() => setMode("act")} style={{ ...btn("sec", "sm"), alignSelf: "flex-start" }}>Pas le bon composant</button>)}
       {!ro && st.state === "diff" && <button type="button" onClick={() => onAct(st.need)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start" }}>Modification faite : {st.need} monté</button>}
     </div>
-    {onOpen && <button type="button" onClick={onOpen} style={{ ...btn("ghost", "sm"), alignSelf: "flex-start" }}>Ouvrir le passeport du {x.r.pj}</button>}
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{onOpen && <button type="button" onClick={onOpen} style={btn("ghost", "sm")}>Ouvrir le passeport du {x.r.pj}</button>}
+      {onOff && <button type="button" onClick={onOff} title="Cet élément n'existe pas sur cette machine : la case devient grise (clic dessus pour le remettre)" style={btn("ghost", "sm")}>Retirer de cette machine</button>}</div>
   </div>, document.body);
 }
 // bulle d'une case d'information (fiche de lancement de fab)
@@ -164,7 +165,10 @@ const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpe
             ? <td key={f.l} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px 8px", borderLeft: "2px solid " + ((f.color || FAMILY_COLOR[f.fid]) || T.line) }}><span style={{ display: "flex", gap: 3, justifyContent: "center" }} aria-label={f.l + " : " + f.cols.filter(c => (x.cells[c.k].st || {}).state === "diff").length + " à modifier"}>
               {f.cols.map(c => <i key={c.k} title={c.l + " : " + (x.cells[c.k].v || "—")} style={{ width: 8, height: CELL_H, borderRadius: 3, background: barBg(tone(x.cells[c.k].st), (f.color || FAMILY_COLOR[f.fid])) }} />)}</span></td>
             : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st;
-              if (s && s.state === "na") return <td key={c.k} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}><span title="Sans objet : ni projet EPC ni armoire supplémentaire" style={{ ...cellStyle("info"), background: "transparent", color: T.ink300 || T.ink500 }}>—</span></td>;
+              if (s && s.state === "na") { const tt = s.why === "off" ? "Retiré de cette machine · clic : le remettre" : s.why === "absent" ? "Pas sur cette machine (ajouté sur d'autres) · clic : l'ajouter" : "Sans objet : ni projet EPC ni armoire supplémentaire";
+                return <td key={c.k} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}>{s.why === "off" || s.why === "absent"
+                  ? <button type="button" onClick={e => onCell(e, x, c)} title={tt} aria-label={x.r.pj + " · " + c.l + " : " + tt} style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle("info"), background: T.panelDim, color: T.ink500, opacity: 0.55 }}>{s.why === "off" ? "retiré" : "—"}</button>
+                  : <span title={tt} style={{ ...cellStyle("info"), background: "transparent", color: T.ink300 || T.ink500 }}>—</span>}</td>; }
               const k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
               const ttl = s ? c.l + " : " + (s.state === "diff" ? s.act + " monté, " + s.need + " prévu (à modifier)" : s.state === "undef" ? "à définir" : s.wait ? s.need + " prévu, pas encore monté (Turbines)" : s.need + (s.own ? " prévu et monté (différent de la référence " + (s.ref || "aucune") + ")" : " prévu et monté (conforme)")) : c.l + " : " + (v.v || "—");
               return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}>
@@ -196,7 +200,7 @@ function PerfPanel({ onClose }) {
 export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc, achatsDoc, savDoc }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
   // v639 (piste 2 contre le gel : « ne recalculer que les machines modifiées ») : chaque mise à jour de la base donne un document neuf ;
   // les colonnes ne se refont que si leurs réglages changent (composants, éléments, listes électriques, références par gamme)
-  const colSig = JSON.stringify([doc.components, doc.elements, doc.elecLists, doc.standards]);
+  const colSig = JSON.stringify([doc.components, doc.elements, doc.elecLists, doc.standards, doc.machineFamilies, addedOf(doc)]); // v695 : éléments ajoutés sur des machines
   const allColsFull = useMemo(() => configColumns(doc), [colSig]); // eslint-disable-line react-hooks/exhaustive-deps
   // v642 (demandé : « toutes les colonnes dispo et visibles, pas de bouton supplémentaire ») : plus de choix de famille (V640) ;
   // la vitesse vient du choix des machines (en cours, ou expédiées par tranche de 100 PJ)
@@ -279,7 +283,13 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const list = useMemo(() => base.filter(x => show === "all" || (show === "diff" ? x.nd > 0 : x.no > 0)), [base, show]);
   const fams = useMemo(() => { const F = []; allCols.forEach(c => { const f = F[F.length - 1]; if (f && f.l === c.fam) f.cols.push(c); else F.push({ l: c.fam, fid: c.fid, color: c.fcolor, icon: c.ficon, cols: [c] }); }); return F; }, [allCols]);
   const onOpenR = useRef(onOpen); onOpenR.current = onOpen;
-  const onCell = React.useCallback((e, x, c) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); setPop({ x, c, at: { left: b.left, top: b.top, bottom: b.bottom } }); }, []);
+  // v695 : une case grisée (élément retiré ou absent de la machine) se remet / s'ajoute d'un clic, avec « Annuler »
+  const naRef = useRef(null); naRef.current = async (x, c, why) => { if (!edit) { notify("Lecture seule : le chef de projet du PJ ou un admin modifie la configuration", "info"); return; }
+    const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}, P = why === "off" ? setOff(doc, pj, c.el, false) : addElement(doc, pj, c.l);
+    await save(pj, P, P0, pj + " · " + c.l + (why === "off" ? " remis sur la machine" : " ajouté à la machine")); };
+  const offRef = useRef(null); offRef.current = async (x, c) => { const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; setPop(null); await save(pj, setOff(doc, pj, c.el, true), P0, pj + " · " + c.l + " retiré de la machine"); };
+  const onCell = React.useCallback((e, x, c) => { e.stopPropagation(); const st0 = (x.cells[c.k] || {}).st; if (st0 && st0.state === "na") { naRef.current(x, c, st0.why); return; }
+    const b = e.currentTarget.getBoundingClientRect(); setPop({ x, c, at: { left: b.left, top: b.top, bottom: b.bottom } }); }, []);
   // v637 (« quand je défile vers le bas je dois garder les noms figés ») : le tableau défile dans sa zone (jusqu’au bas de la fenêtre) ;
   // les noms de colonnes restent en haut et la colonne Machine à gauche
   const [fitRef, fitH] = useFitHeight({ min: 320 });
@@ -349,7 +359,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       <span>Clic sur une famille : la replier ou la déplier · clic sur une case : {edit ? "prévu et monté" : "le détail (lecture seule)"}{gk ? " · ligne « Référence " + gk + " » : référence de la gamme" : " · choisissez une gamme pour régler sa référence"}</span></div>
     {pop && (pop.ref ? <CellPop at={pop.at} title={pop.c.l} sub={"Référence de la gamme " + gk} value={refVal(pop.c)} opts={pop.c.opts} onPick={v => pickRef(pop.c, v)} onClose={closePop} />
       : pop.c.info ? <InfoPop at={pop.at} x={pop.x} c={pop.c} v={pop.x.cells[pop.c.k].v} onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null} onClose={closePop} />
-      : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} prop={PUMP_IDS.has(pop.c.el) || PUMP_IDS.has(pop.c.comp) ? pumpProposals(doc, pop.x.r.gamme).map(p => p.v) : null} sibs={sibsOf(pop.x, pop.c)} prodDoc={prodDoc} ro={!edit} /* v671 : roue, injecteur, bouchages réglables ici (prévu de Turbines) */ onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}
+      : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} prop={PUMP_IDS.has(pop.c.el) || PUMP_IDS.has(pop.c.comp) ? pumpProposals(doc, pop.x.r.gamme).map(p => p.v) : null} sibs={sibsOf(pop.x, pop.c)} prodDoc={prodDoc} ro={!edit} onOff={edit && !pop.c.sup ? () => offRef.current(pop.x, pop.c) : null} /* v671 : roue, injecteur, bouchages réglables ici (prévu de Turbines) */ onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}
         onNeed={(v, o) => pickNeed(pop.x, pop.c, v, o)} onAct={(v, o) => pickAct(pop.x, pop.c, v, pop.x.cells[pop.c.k].st.need, o)} onClose={closePop} />)}
   </div>;
 }

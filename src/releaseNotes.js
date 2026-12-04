@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v695",
+    date: "2026-12-04",
+    title: "V695 : Fiche projet, le fil du retard ; Passeport ORC, composants ajoutés ou retirés par machine",
+    items: [
+      { t: "Fiche projet", d: "Onglet Suivi : le décalage du départ est comparé aux retards déclarés (frise, journal, « à expliquer »), et un retard se déclare en trois étapes avec un aperçu." },
+      { t: "Passeport ORC", d: "Configuration machine : « ＋ Ajouter un composant » ou « Retirer » un élément sur une machine ; un composant ajouté devient une colonne du tableau Configurations, grisée sur les machines qui ne l'ont pas." },
+    ],
+  },
+  {
     id: "2026-12-v694",
     date: "2026-12-04",
     title: "V694 : Passeport ORC, désignations de la RAI reprises et configuration machine « prévu / monté »",

@@ -50,6 +50,24 @@ export const YES_NO = new Set(["mitrFluide", "mitrEau"]);
 export const TURB_RO = new Set(["roue", "injecteur", "bouchages"]);
 const turbPrevu = (pj, id) => { const m = getPjMeta(pj) || {}; return id === "roue" ? m.turbRoue || "" : id === "injecteur" ? m.turbInj || "" : m.turbInjB != null ? String(m.turbInjB) : ""; };
 const NA_ST = { need: "", needSrc: "", ref: "", act: "", actSet: false, state: "na", own: false, actSrc: "", actAt: "", actBy: "" };
+// v695 (demandé : « pouvoir rajouter des composants dans la configuration machine, ou en supprimer ; les éléments rajoutés seront dans
+// le parc machine mais grisés si pas sélectionnés pour les autres projets ») : par machine, pass[PJ].add = { [id]: { l, f } } (élément ajouté,
+// rangé dans la catégorie f) et pass[PJ].off = { [id]: true } (élément retiré de cette machine). Un élément ajouté sur une machine devient
+// une colonne du tableau ; les machines qui ne l'ont pas l'ont grisée (why « absent »), une machine qui l'a retiré aussi (why « off »).
+export const addedId = label => "x_" + String(label || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+export function addedOf(doc) {
+  const m = new Map(); Object.values((doc && doc.pass) || {}).forEach(P => Object.entries((P && P.add) || {}).forEach(([id, a]) => { if (a && a.l && !m.has(id)) m.set(id, { id, l: String(a.l), f: a.f || "comp" }); }));
+  return [...m.values()].sort((a, b) => a.l.localeCompare(b.l, "fr", { numeric: true }));
+}
+const passOf = (doc, pj) => (((doc && doc.pass) || {})[pj]) || {};
+export const isOffOn = (doc, pj, id) => !!((passOf(doc, pj).off || {})[id]);
+export const isAddedOn = (doc, pj, id) => !!((passOf(doc, pj).add || {})[id]);
+// ajouter un élément à une machine (réutilise l'identifiant d'un élément déjà ajouté ailleurs sous le même nom) ; retirer / remettre
+export function addElement(doc, pj, label, fam) { const P = passOf(doc, pj), id = addedId(label), ex = addedOf(doc).find(a => a.id === id); if (!id || id === "x_") return P;
+  const off = { ...(P.off || {}) }; delete off[id]; return { ...P, add: { ...(P.add || {}), [id]: { l: ex ? ex.l : String(label).trim(), f: ex ? ex.f : fam || "comp" } }, off }; }
+export function setOff(doc, pj, id, on) { const P = passOf(doc, pj), off = { ...(P.off || {}) }, add = { ...(P.add || {}) };
+  if (on) { if (add[id]) delete add[id]; else off[id] = true; } else delete off[id];
+  return { ...P, off, add }; }
 // v644 (demandé : « pouvoir modifier les catégories et les réponses de la configuration machine, dans les réglages du passeport ») :
 // catégories = doc.machineFamilies [{ id, l, ids, color, icon }] (sinon MACHINE_FAMILIES, puis « Composants » et « Logiciel et fiche ») ;
 // libellés renommés = doc.cfgLabels { [élément]: libellé }. Un composant de la fiche de lancement de fab absent des catégories va dans « Composants ».
@@ -90,8 +108,10 @@ function machineCol(fam0, id, el, comp, doc) {
   // référence : aucune pour la turbine (V415), dans les composants de la fiche pour un composant seul, sinon dans les références de la gamme
   const refKind = TURB_STD_OFF.has(id) ? "" : comp || id === "vprop" ? "comp" : "std";
   const fabPath = fabPathOf(doc, id, cid), sup = !!SUP_BASE[id];
-  return { k: comp ? "c_" + comp.id : "m_" + id, l: ((doc && doc.cfgLabels) || {})[id] || SHORT[id] || el.label, fam, fid, fcolor: fam0.color, ficon: fam0.icon, el: id, opts, yesno, fabPath, sup, turb: TURB_STD_OFF.has(id), ro: TURB_RO.has(id), refKind, comp: cid,
-    get: (L, x) => { if (sup && !x.sup) return { v: "", ref: "", st: NA_ST }; // armoire supplémentaire : sans objet si ni EPC ni armoire sup.
+  return { added: !!el.added, k: comp ? "c_" + comp.id : "m_" + id, l: ((doc && doc.cfgLabels) || {})[id] || SHORT[id] || el.label, fam, fid, fcolor: fam0.color, ficon: fam0.icon, el: id, opts, yesno, fabPath, sup, turb: TURB_STD_OFF.has(id), ro: TURB_RO.has(id), refKind, comp: cid,
+    get: (L, x) => { if (sup && !x.sup) return { v: "", ref: "", st: { ...NA_ST, why: "sup" } }; // armoire supplémentaire : sans objet si ni EPC ni armoire sup.
+      if (x.doc && isOffOn(x.doc, x.pj, id)) return { v: "", ref: "", st: { ...NA_ST, why: "off" } }; // v695 : retiré de cette machine
+      if (el.added && !(x.doc && isAddedOn(x.doc, x.pj, id))) return { v: "", ref: "", st: { ...NA_ST, why: "absent" } }; // v695 : ajouté sur d'autres machines
       const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: TURB_RO.has(id) ? turbPrevu(x.pj, id) || fabOf(L, id, cid) : fabOf(L, id, cid), noOwn: TURB_RO.has(id), track: TURB_RO.has(id), ref: (x.std || {})[id] || refOf(c, x.gk), live: (x.live || {})[id] || (x.live || {})[cid], fabFirst: !!fabPath }); return { v: st.act, ref: st.need, st }; } };
 }
 export function machineColumns(doc) {
@@ -106,6 +126,9 @@ export function machineColumns(doc) {
   const rest = compsAll.filter(c => !used.has(c.id)).map(c => machineCol(famOf("comp"), c.id, c, c, doc));
   const at = cols.map(c => c.fid).lastIndexOf("comp");
   if (at >= 0) cols.splice(at + 1, 0, ...rest); else { const iS = cols.findIndex(c => c.fid === "soft"); if (iS >= 0) cols.splice(iS, 0, ...rest); else cols.push(...rest); }
+  // v695 : éléments ajoutés sur des machines, à la fin de leur catégorie (sinon dans « Composants »)
+  addedOf(doc).forEach(a => { const f = famOf(a.f) || famOf("comp") || { id: "comp", l: "Composants" }, col = machineCol(f, a.id, { id: a.id, label: a.l, opts: [], added: true }, null, doc);
+    const at2 = cols.map(c => c.fid).lastIndexOf(f.id); if (at2 >= 0) cols.splice(at2 + 1, 0, col); else cols.push(col); });
   // v694 (demandé : « les lignes extra (armoire supplémentaire…) à mettre à droite dans le tableau et à enlever si pas sur l'ORC ») :
   // les colonnes de l'armoire supplémentaire forment la catégorie « Armoire supplémentaire » (sup), toujours en dernier
   const supC = cols.filter(c => c.sup).map(c => ({ ...c, fam: SUP_FAM.l, fid: SUP_FAM.id, fcolor: SUP_FAM.color, ficon: SUP_FAM.icon }));

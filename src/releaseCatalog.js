@@ -2155,4 +2155,8 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Configuration machine : Référence / Prévu / Monté, turbine « pas encore montée » (turbPlanMount)"],
     ["Passeport ORC", "Armoire supplémentaire à droite, masquée sans armoire, « Non » l'emporte sur EPC"],
   ] },
+  { v: "695", t: "Fiche projet, le fil du retard ; Passeport ORC, composants ajoutés ou retirés par machine", items: [
+    ["Fiche projet", "Fil du retard : décalage du départ, jours expliqués et à expliquer, frise, journal, déclaration en trois étapes"],
+    ["Passeport ORC", "Composants ajoutés ou retirés par machine, colonnes grisées dans Configurations"],
+  ] },
 ];
