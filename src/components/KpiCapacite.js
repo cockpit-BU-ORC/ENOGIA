@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ComposedChart, BarChart, LineChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine, LabelList } from "recharts";
-import { T, FZF as FZ, btn, glassPanel } from "../theme";
+import { T, FZF as FZ, btn, glassPanel, inkOn } from "../theme";
 import { Segmented, NavIcon, tableTh } from "./SharedUI";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { chartAnim } from "../scrollMode";
@@ -78,8 +78,8 @@ function YearBar({ C, R }) {
   const marks = [[R.tgt, "cible " + R.tgt + " %", T.ink900, true, { top: -24, transform: "translateX(-50%)" }], [100, "100 %", T.ink900, false, { top: 36, transform: "translateX(calc(-100% - 4px))" }], [100 + R.tol, "+" + R.tol + " % toléré", T.red500, false, { top: 36, transform: "translateX(4px)" }]];
   return <div><div style={{ position: "relative", marginTop: 30 }}>
     <div style={{ display: "flex", height: 28, borderRadius: 8, overflow: "hidden", background: T.surfaceAlt }}>
-      <i style={{ width: P(a) + "%", background: C_SIG(), color: T.onFill, fontSize: 12, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center" }}>{a >= 8 ? nf(a) + " %" : ""}</i>
-      <i style={{ width: P(u) + "%", background: C_PIPE(), color: T.ink900, fontSize: 12, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center" }}>{u >= 8 ? nf(u) + " %" : ""}</i></div>
+      <i style={{ width: P(a) + "%", background: C_SIG(), color: inkOn(C_SIG()), fontSize: 12, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center" }}>{a >= 8 ? nf(a) + " %" : ""}</i>
+      <i style={{ width: P(u) + "%", background: C_PIPE(), color: inkOn(C_PIPE()), fontSize: 12, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center" }}>{u >= 8 ? nf(u) + " %" : ""}</i></div>
     {marks.map(([v, l, c, dash, pos]) => <React.Fragment key={l}><div aria-hidden="true" style={{ position: "absolute", left: P(v) + "%", top: -6, height: 40, borderLeft: "2px " + (dash ? "dashed " : "solid ") + c }} />
       <div style={{ position: "absolute", left: P(v) + "%", fontSize: FZ.xs, color: c, whiteSpace: "nowrap", ...pos }}>{l}</div></React.Fragment>)}
   </div><div style={{ height: 30 }} />
@@ -140,7 +140,8 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
         <div style={{ fontFamily: T.fontDisplay, fontSize: 44, fontWeight: 500, lineHeight: 1.05, marginTop: 6, fontVariantNumeric: "tabular-nums" }}>{fCA(caTot)}</div>
         <div style={{ color: T.ink500, fontSize: FZ.sm }}>dont <b style={{ color: T.ink900, fontWeight: 500 }}>{fCA(C.caSig)}</b> déjà au planning · potentiel <b style={{ color: T.emerald600, fontWeight: 500 }}>{fCA(pot)}</b></div>
         <div style={{ display: "flex", height: 34, borderRadius: 8, overflow: "hidden", marginTop: 12, background: T.surfaceAlt }}>
-          {[[C.caSig, C_SIG(), T.onFill], [C.caPipe, C_PIPE(), T.ink900], [C.caLibre, T.emerald100, T.emerald600]].map(([v, bg, ink], i) => <i key={i} style={{ width: (v / (pot || 1)) * 100 + "%", background: bg, color: ink, fontStyle: "normal", fontSize: 12.5, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", overflow: "hidden", ...(i === 2 ? { backgroundImage: "repeating-linear-gradient(135deg,transparent 0 6px," + T.surfaceAlt + " 6px 12px)" } : {}) }}>{v ? fCA(v) : ""}</i>)}</div>
+          {[[C.caSig, C_SIG(), inkOn(C_SIG())], [C.caPipe, C_PIPE(), inkOn(C_PIPE())], // v691 : texte lisible en clair et en sombre (V433)
+ [C.caLibre, T.emerald100, T.emerald600]].map(([v, bg, ink], i) => <i key={i} style={{ width: (v / (pot || 1)) * 100 + "%", background: bg, color: ink, fontStyle: "normal", fontSize: 12.5, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", overflow: "hidden", ...(i === 2 ? { backgroundImage: "repeating-linear-gradient(135deg,transparent 0 6px," + T.surfaceAlt + " 6px 12px)" } : {}) }}>{v ? fCA(v) : ""}</i>)}</div>
         <Leg><Sw c={C_SIG()}>Déjà au planning · {C.nCa} départs</Sw><Sw c={C_PIPE()}>Pipe à signer · {C.nU} machines</Sw><Sw c={T.emerald100}>Place libre · {C.add} × {E.mod[3].n}</Sw></Leg>
         <How>CA = prix (Finance) des machines du planning qui partent dans l'année + pipe à signer × prix du modèle + place libre jusqu'à {R.tgt} % de charge comblée en {E.mod[3].n}.</How></section>
       <section style={card()} aria-label="Charge de l'atelier"><Gear what="cible de charge" onClick={() => setPop("charge")} />
@@ -201,9 +202,9 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
         <Leg><Sw c={T.dvSeq2}>Capacité (h, axe gauche)</Sw><Sw c={T.ink900}>Effectif (personnes, axe droit)</Sw></Leg>
         <How>Effectif : {R.startS === "fix" ? "fixé" : "auto (capacité hebdomadaire du planificateur ÷ " + R.hw + " h)"}{R.hireN ? " ; +" + R.hireN + " en " + MOIS[(R.hireM || 1) - 1] : ""}. Semaines : {R.wyS === "fix" ? "fixées" : "auto (jours ouvrés hors fermetures ÷ 5)"}.</How></section>
       <section style={card()} aria-label="Coût d'un jour d'arrêt"><Gear what="surfaces et BFR" onClick={() => setPop("arret")} /><h3 style={h3()}>Coût d'un jour d'arrêt</h3>
-        <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 6 }}><thead><tr>{["Configuration", "Surface", "BFR immobilisé", "CA perdu par jour (atelier plein)"].map((h, i) => <th key={h} scope="col" style={tableTh({ num: i === 1 || i === 2 })}>{h}</th>)}</tr></thead>
+        <div style={{ overflowX: "auto", marginTop: 6 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>{["Configuration", "Surface", "BFR immobilisé", "CA perdu par jour (atelier plein)"].map((h, i) => <th key={h} scope="col" style={tableTh({ num: i === 1 || i === 2 })}>{h}</th>)}</tr></thead>
           <tbody>{stops.map((x, k) => <tr key={x.id}><td style={td()}><Plate m={E.mod[k]} i={k} /></td><td style={td(true)}>{x.s} m²</td><td style={td(true)}>{fE(x.bfr)}</td>
-            <td style={td()}><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div style={{ flex: 1, background: T.surfaceAlt, borderRadius: 4, height: 14 }}><div style={{ width: (x.day / stopMax) * 100 + "%", height: "100%", background: T.red500, borderRadius: 4 }} /></div><span style={{ width: 64, textAlign: "right", fontSize: FZ.xs }}>{fE(x.day)}</span></div></td></tr>)}</tbody></table>
+            <td style={td()}><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div style={{ flex: 1, background: T.surfaceAlt, borderRadius: 4, height: 14 }}><div style={{ width: (x.day / stopMax) * 100 + "%", height: "100%", background: T.red500, borderRadius: 4 }} /></div><span style={{ width: 64, textAlign: "right", fontSize: FZ.xs }}>{fE(x.day)}</span></div></td></tr>)}</tbody></table></div>
         <How>CA perdu = surface × CA d'un atelier plein en {E.mod[3].n} ÷ {R.surf} m² de production ÷ jours ouvrés ; BFR = prix × {R.share} % (part du coût).</How></section>
     </div>
 

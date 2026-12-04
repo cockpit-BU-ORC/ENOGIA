@@ -15,11 +15,10 @@ import { loadPptx } from "../reports/pptxLoad";
 import { savePptx } from "../reports/pptxFix";
 
 // ── Rapport « Chef de projet » (PowerPoint) ──────────────────────────────────────────────────────────────────
-// Un .pptx généré dans le navigateur (bibliothèque pptxgenjs chargée à la demande depuis cdnjs, rien n'est envoyé
+// Un .pptx généré dans le navigateur (bibliothèque pptxgenjs chargée à la demande, rien n'est envoyé
 // ailleurs) : garde, synthèse, modifications de la dernière mise à jour et une diapositive par PJ. Les commentaires privés
 // ne sont jamais repris. Le chef de projet se choisit dans la liste, ou « Tous » (un chapitre par chef de projet).
 // La bibliothèque est embarquée avec le site (public/vendor/pptxgen.bundle.js, même origine : aucun accès internet requis).
-// Repli sur cdnjs si le fichier local était absent (déploiement partiel).
 // v591 : loadPptx est dans reports/pptxLoad.js (partagé avec le CoTech)
 const dOf = v => v ? new Date(v) : null;
 const NONE = "Sans chef de projet";

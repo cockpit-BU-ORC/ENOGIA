@@ -1637,7 +1637,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
       injecteurs: (
       <section aria-label="Injecteurs" style={card()}>
         <H2 right={!readOnly && <button type="button" style={btn("")} onClick={() => openStock("injecteurs", null)}>Ajouter une référence</button>}>Injecteurs</H2>
-        <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={thS}>Référence</th><th style={thS}>Sans bouchage (0/n)</th><th style={thS}>Avec bouchages</th><th style={thS} /></tr></thead><tbody>
+        <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr><th style={thS}>Référence</th><th style={thS}>Sans bouchage (0/n)</th><th style={thS}>Avec bouchages</th><th style={thS} /></tr></thead><tbody>
           {injs.length === 0 && <tr><td colSpan={4} style={{ ...tdS, color: T.ink500 }}>Aucune référence.</td></tr>}
           {injs.map(r => <tr key={r.id}><td style={tdS}>{r.ref}<br /><span style={{ fontSize: FZF.xs, color: r.ouvertures ? T.ink500 : T.red600 }}>{r.ouvertures ? r.ouvertures + " ouvertures" : "ouvertures à renseigner"}</span></td>
             <td style={tdS}>{qty(() => bumpQty("injecteurs", r, -1), +r.qte || 0, () => bumpQty("injecteurs", r, 1), "un injecteur " + r.ref + " sans bouchage")}</td>
@@ -1645,7 +1645,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
               {vars(r).map(v => <div key={v.bouches} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>{qty(() => bumpVar(r, v.bouches, -1), v.qte, () => bumpVar(r, v.bouches, 1), "un injecteur " + v.bouches + " bouchages")}<span style={{ fontSize: FZF.xs, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{v.bouches}/{r.ouvertures || "?"} bouchage{v.bouches > 1 ? "s" : ""}</span></div>)}
               {!readOnly && <button type="button" style={{ ...btn(""), marginTop: 4 }} onClick={() => addVar(r)}>Ajouter un bouchage</button>}</td>
             <td style={{ ...tdS, textAlign: "right" }}>{!readOnly && <button type="button" style={btn("")} onClick={() => openStock("injecteurs", r)}>Modifier</button>}</td></tr>)}
-        </tbody></table>
+        </tbody></table></div>
       </section>),
       stock: (
       <section aria-label="Pièces en stock" style={card()}>

@@ -5,7 +5,7 @@
 // La partie entre les repères DÉBUT PAGE / FIN PAGE est échangée avec le Claude du responsable RH (npm run kit:onboarding /
 // npm run import:onboarding) : elle n'importe que React, le thème, PageHead et NavIcon, et n'écrit que par « api ».
 import React, { useEffect, useMemo, useState } from "react";
-import { T, FZF, CAT_PALETTE, CAT_SOFT, CAT_SOFT_DARK, isDarkMode } from "../theme";
+import { T, FZF, CAT_PALETTE, CAT_SOFT, CAT_SOFT_DARK, isDarkMode, inkOn } from "../theme";
 import { PageHead, NavIcon } from "./SharedUI";
 
 // ===== DÉBUT PAGE (kit Onboarding RH : tout ce qui suit jusqu’à FIN PAGE est échangé avec le Claude du responsable RH — scripts/onboarding-kit.js / onboarding-import.js) =====
@@ -246,7 +246,7 @@ const bt = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " +
   color: kind === "pri" ? T.card : kind === "danger" ? T.red600 : T.ink900, borderRadius: 8, padding: "6px 12px", minHeight: 32, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", fontFamily: T.font });
 const inp = () => ({ border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, padding: "6px 8px", minHeight: 32, boxSizing: "border-box", width: "100%" });
 const dateInp = () => ({ ...inp(), fontFamily: T.fontMono, fontSize: FZF.xs });
-const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: FZF.xs, color: T.ink500, minWidth: 0 };
+const lab = () => ({ display: "flex", flexDirection: "column", gap: 4, fontSize: FZF.xs, color: T.ink500, minWidth: 0 }); // v691 : lu au rendu (clair / sombre)
 const srOnly = { position: "absolute", left: -9999 };
 const h2 = () => ({ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500, color: T.ink900 });
 const small = () => ({ margin: 0, fontSize: FZF.sm, color: T.ink700 });
@@ -685,7 +685,7 @@ function Fiche({ a, taches, alerteJ, etonJ, canEdit, me, api, onBack, annuaire =
   useEffect(() => { setF(a); }, [a]);
   const save = arrOps(a, api, me).save;
   if (apercu) return <ArrivantView a={a} taches={taches} alerteJ={alerteJ} etonJ={etonJ} canEdit={canEdit} me={me} api={api} preview onExit={() => setApercu(false)} />;
-  const field = (k, l, type = "text", opts, dl) => <label style={lab}>{l}
+  const field = (k, l, type = "text", opts, dl) => <label style={lab()}>{l}
     {opts ? <select value={f[k] || ""} disabled={!canId} title={canId ? undefined : "Modifiable par la RH et la direction"} onChange={e => { setF({ ...f, [k]: e.target.value }); save({ [k]: e.target.value }); }} style={inp()}><option value="">—</option>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
       : <input type={type} value={f[k] || ""} readOnly={!canId} title={canId ? undefined : "Modifiable par la RH et la direction"} list={dl} placeholder={dl ? "Choisir dans l'équipe BU ORC" : undefined} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={e => { const v = e.target.value; if ((a[k] || "") === v) return; const patch = { [k]: v };
         if (k === "manager" && (!String(a.service || "").trim() || annuaire.some(x => x.service === a.service))) { const m = annuaire.find(x => norm(x.nom) === norm(v)); if (m && m.service) { patch.service = m.service; setF(o => ({ ...o, service: m.service })); } }
@@ -698,7 +698,7 @@ function Fiche({ a, taches, alerteJ, etonJ, canEdit, me, api, onBack, annuaire =
   const managers = [...new Set(annuaire.map(x => x.manager).filter(Boolean).map(n => (annuaire.find(x => norm(x.nom) === norm(n)) || { nom: n }).nom))].sort((x, y) => x.localeCompare(y, "fr"));
   const posteOf = n => { const p = annuaire.find(x => norm(x.nom) === norm(n)); return p && p.poste ? " · " + p.poste : ""; };
   const hors = (k, L) => (f[k] && !L.some(v => norm(v) === norm(f[k])) ? <option value={f[k]}>{f[k]} (hors liste)</option> : null);
-  const sel = (k, l, body, L) => <label style={lab}>{l}
+  const sel = (k, l, body, L) => <label style={lab()}>{l}
     <select value={f[k] || ""} disabled={!canId} title={canId ? undefined : "Modifiable par la RH et la direction"} onChange={e => pick(k, e.target.value)} style={inp()}>
       <option value="">{annuaire.length ? "— Choisir —" : "— Liste vide : voir Réglages —"}</option>{hors(k, L)}{body}</select></label>;
   const selService = sel("service", "Service", equipes.map(v => <option key={v} value={v}>{v}</option>), equipes);
@@ -951,7 +951,7 @@ function Annuaire({ annuaire, saved, canEdit, api }) {
         {saved && annuaire.length > 0 && (sureAll === "all" ? <><span style={{ fontSize: FZF.sm, color: T.red600 }}>Vider toute l'équipe ({annuaire.length} personnes) ?</span>
           <button type="button" disabled={busy} onClick={() => retirer(annuaire, "Équipe vidée")} style={bt("danger")}>Vider</button><button type="button" onClick={() => setSureAll("")} style={bt("ghost")}>Garder</button></>
           : <button type="button" onClick={() => setSureAll("all")} style={{ ...bt("ghost"), color: T.red600 }}>Vider l'équipe</button>)}</div>
-      <label style={lab}>Coller depuis Excel : une ligne par personne, colonnes Collaborateur, Poste, BU (BU ORC ou BU Back Office), Manager (les autres colonnes sont ignorées ; une personne déjà présente est mise à jour, une case vide ne change rien)
+      <label style={lab()}>Coller depuis Excel : une ligne par personne, colonnes Collaborateur, Poste, BU (BU ORC ou BU Back Office), Manager (les autres colonnes sont ignorées ; une personne déjà présente est mise à jour, une case vide ne change rien)
         <textarea value={paste} onChange={e => setPaste(e.target.value)} rows={3} style={{ ...inp(), resize: "vertical", fontFamily: T.fontMono, fontSize: FZF.xs }} /></label>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" disabled={!paste.trim()} title={paste.trim() ? undefined : "Collez d'abord des lignes"} onClick={importer} style={{ ...bt(), opacity: paste.trim() ? 1 : 0.5, cursor: paste.trim() ? "pointer" : "not-allowed" }}>Ajouter les lignes collées</button>
@@ -980,9 +980,9 @@ function Reglages({ doc, canEdit, owner, api }) {
   const setNum = (k, s) => { const v = Number(s); if (!isNaN(v) && v >= 0 && v !== p[k]) api.setParams({ ...p, [k]: v }); };
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}> {/* v651 : toute la largeur (« rendre la page plus large ») */}
     <div style={{ ...card(), display: "flex", flexDirection: "column", gap: 12 }}>
-      <label style={lab}>Un élément passe « Bientôt » ce nombre de jours avant son échéance
+      <label style={lab()}>Un élément passe « Bientôt » ce nombre de jours avant son échéance
         <input type="number" min="0" value={j} readOnly={!canEdit} onChange={e => setJ(e.target.value)} onBlur={() => setNum("alerteJ", j)} style={{ ...inp(), maxWidth: 120 }} /></label>
-      <label style={lab}>Le rapport d'étonnement est à remettre ce nombre de jours après l'arrivée
+      <label style={lab()}>Le rapport d'étonnement est à remettre ce nombre de jours après l'arrivée
         <input type="number" min="0" value={ej} readOnly={!canEdit} onChange={e => setEj(e.target.value)} onBlur={() => setNum("etonnementJ", ej)} style={{ ...inp(), maxWidth: 120 }} /></label></div>
     <Gestion doc={doc} canEdit={canEdit} api={api} />
     <Annuaire annuaire={annuaireOf(doc)} saved={Object.keys(doc.annuaire || {}).length > 0} canEdit={canEdit} api={api} />
@@ -1017,7 +1017,7 @@ function OrgAv({ nom, size, col }) {
   return <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: size, height: size, borderRadius: 999, background: col, color: inkOnLocal(col), fontSize: Math.round(size * 0.38), fontWeight: 600, flexShrink: 0, fontFamily: T.font }}>{initialesDe(nom)}</span>;
 }
 function OrgTag({ bu }) { const bo = /back/i.test(String(bu || "")); return bu ? <span style={{ fontSize: 11, fontWeight: 600, borderRadius: 5, padding: "2px 7px", whiteSpace: "nowrap", background: bo ? T.amber100 : T.info100, color: bo ? T.amber600 : T.info600 }}>{bu}</span> : null; }
-const MBadge = () => <span title="Manager" style={{ display: "inline-grid", placeItems: "center", width: 16, height: 16, borderRadius: 4, background: CAT_PALETTE[7], color: T.ink900, fontSize: 10, fontWeight: 600, marginLeft: 4, verticalAlign: "1px" }}>M</span>;
+const MBadge = () => <span title="Manager" style={{ display: "inline-grid", placeItems: "center", width: 16, height: 16, borderRadius: 4, background: CAT_PALETTE[7], color: inkOn(CAT_PALETTE[7]), fontSize: 10, fontWeight: 600, marginLeft: 4, verticalAlign: "1px" }}>M</span>;
 const nomBtn = (p, onPerson, st) => <button type="button" onClick={() => onPerson && onPerson(p)} title={"Ouvrir la page de " + p.nom} style={{ border: "none", background: "transparent", padding: 0, margin: 0, font: "inherit", color: "inherit", cursor: onPerson ? "pointer" : "default", textAlign: "left", position: "relative", ...st }}>{p.nom}</button>;
 function OrgPole({ c, k, team, kids, onPerson }) {
   const col = CAT_PALETTE[k % CAT_PALETTE.length], soft = (isDarkMode() ? CAT_SOFT_DARK : CAT_SOFT)[k % CAT_SOFT.length];

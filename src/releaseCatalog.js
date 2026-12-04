@@ -2138,4 +2138,7 @@ export const RELEASE_CATALOG = [
   { v: "690", t: "Achats / Appro, la synchronisation Odoo ne bute plus sur la limite d'index de Firestore", items: [
     ["Achats / Appro", "Synchro Odoo : exemptions d'index Firestore (po, lignes, composants, projets, fournisseurs), message d'erreur clair"],
   ] },
+  { v: "691", t: "Sécurité et lisibilité, le lot P1 de l'audit", items: [
+    ["Sécurité", "Bibliothèques servies par le site (SheetJS 0.20.3, ExcelJS, Leaflet, three.js, pptxgenjs), photos supprimées par l'auteur ou un admin, contrastes en sombre et débordements sur téléphone"],
+  ] },
 ];

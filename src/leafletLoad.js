@@ -1,11 +1,13 @@
-// v522 : chargeur de Leaflet partagé (carte du parc SAV, carte des PJ de l'accueil) — bibliothèque chargée à la demande depuis jsDelivr.
+// v522 : chargeur de Leaflet partagé (carte du parc SAV, carte des PJ de l'accueil) — bibliothèque chargée à la demande.
+// v691 : servie par le site (public/vendor/leaflet-1.9.4), plus par jsDelivr.
+const LEAF = process.env.PUBLIC_URL + "/vendor/leaflet-1.9.4/";
 let leafP = null;
 export function loadLeaflet() {
   if (window.L && window.L.map) return Promise.resolve(window.L);
   if (leafP) return leafP;
   leafP = new Promise((ok, ko) => {
-    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(css);
-    const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"; sc.onload = () => ok(window.L); sc.onerror = e => { leafP = null; ko(e); }; document.head.appendChild(sc);
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAF + "leaflet.css"; document.head.appendChild(css);
+    const sc = document.createElement("script"); sc.src = LEAF + "leaflet.js"; sc.onload = () => ok(window.L); sc.onerror = e => { leafP = null; ko(e); }; document.head.appendChild(sc);
   });
   return leafP;
 }

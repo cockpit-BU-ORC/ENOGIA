@@ -20,7 +20,8 @@ export function MenuVerre() {
   const float = look === "verre";
   const item = on => ({ position: "relative", width: "100%", height: 40, borderRadius: 12, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, padding: "0 12px", background: on ? NAV.bgOn : "transparent", color: on ? NAV.inkOn : NAV.ink, fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 500, whiteSpace: "nowrap", "--nav-mark": NAV.mark, "--e-hov-bg": NAV.hover });
   return <>
-    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "0 0 12px 232px", padding: "10px 12px", border: "1px dashed " + T.line, borderRadius: 12, background: T.card, fontSize: FZ.sm, color: T.ink700 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "0 0 12px clamp(0px, calc(100vw - 600px), 232px)", minWidth: 0, // v691 : pas de débordement sur téléphone
+      padding: "10px 12px", border: "1px dashed " + T.line, borderRadius: 12, background: T.card, fontSize: FZ.sm, color: T.ink700 }}>
       <Segmented label="Aspect du menu" options={[["verre", "Nouveau : verre flottant"], ["plein", "Avant : panneau plein"]]} value={look} onChange={setLook} />
       <button type="button" onClick={() => setOpen(o => !o)} aria-pressed={open} style={{ minHeight: 28, padding: "0 12px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, cursor: "pointer" }}>{open ? "Fermer le menu" : "Ouvrir le menu"}</button>
       <span>ou approchez la souris du bord gauche de l'écran : il s'ouvre, puis se referme quand vous le quittez</span>

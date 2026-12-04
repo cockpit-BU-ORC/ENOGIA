@@ -36,6 +36,9 @@ rep("window.addEventListener('message',e=>{ if(e.data&&e.data.type==='enogia-sta
 s = s.split("postMessage({type:'enogia-ready'},'*')").join("postMessage({type:'enogia-ready'},location.origin)");
 rep("function openInApp(id){ window.parent.postMessage({type:'enogia-open',id},'*'); }", "function openInApp(id){ window.parent.postMessage({type:'enogia-open',id:String(id)},location.origin); }");
 rep("window.parent.postMessage({type:'enogia-photos',ids,title},'*');", "window.parent.postMessage({type:'enogia-photos',ids:ids.map(String),title:String(title)},location.origin);");
+// v691 : three.js et OrbitControls servis par le site (public/vendor), plus par cdnjs / jsDelivr
+rep('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>', "<script src=\"vendor/three-0.128.0.min.js\"></script>\n<script src=\"vendor/three-0.128.0-OrbitControls.js\"></script>");
 rep("let paused=false;", "let paused=reduceMotion; // « réduire les animations » : scène immobile (Reprendre pour l'animer)");
 rep("bPause.onclick=", "if(paused){ bPause.setAttribute('aria-pressed',true); bPause.textContent='Reprendre'; } bPause.onclick=");
 const left = ["Alexandre", "Corentin", "Thibault", "Adrien", "Kesil", "PJ43"].filter(n => s.includes(n));

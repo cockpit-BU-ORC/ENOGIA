@@ -292,7 +292,7 @@ const CARD = () => ({ background: T.card, boxShadow: T.shadowCard, borderRadius:
 const leadTag = k => ({ width: 58, height: 40, flexShrink: 0, borderRadius: 10, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontFamily: T.fontDisplay, fontSize: 17, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums", background: k === "bad" ? T.red100 : k === "warn" ? T.amber100 : T.surfaceAlt, color: k === "bad" ? T.red600 : k === "warn" ? T.amber600 : T.ink700 });
 const BACKDROP = { position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 };
 const btn = primary => ({ minHeight: 30, padding: "0 12px", borderRadius: 8, border: "1px solid " + (primary ? T.ink900 : T.line), background: primary ? T.ink900 : T.card, color: primary ? T.card : T.ink700, fontFamily: T.font, fontSize: FZF.sm, fontWeight: 700, cursor: "pointer" });
-const sbtn = () => ({ ...btn(false), minHeight: 26, padding: "0 8px", fontSize: FZF.xs });
+const sbtn = () => ({ ...btn(false), minHeight: 26, padding: "0 8px", fontSize: FZF.xs, maxWidth: "100%", whiteSpace: "normal" }); // v691 : passe à la ligne plutôt que déborder (téléphone)
 const field = () => ({ padding: "5px 8px", minHeight: 32, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, boxSizing: "border-box", width: "100%" });
 // Brique « en-tête de tableau » du site (même signature et mêmes valeurs que tableTh de SharedUI, recopiée ici car la page d'un kit
 // n'importe que React, theme, PageHead et NavIcon). Tout en-tête de tableau de cette page passe par elle : tableTh({ num, sticky, bg }).
@@ -1583,8 +1583,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       {visibleTabs.map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: "none", background: "transparent", padding: "8px 0", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: tab === id ? 700 : 500, color: tab === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (tab === id ? T.ink900 : "transparent"), marginBottom: -1 }}>{l}</button>)}
     </div>
 
-    {tab === "projets" && <div style={{ display: "grid", gridTemplateColumns: "minmax(210px,260px) minmax(0,1fr)", gap: 12, alignItems: "start" }}>
-      <nav aria-label="Fiches machine" style={{ ...CARD(), padding: 10, maxHeight: "75vh", overflow: "auto" }}>
+    {tab === "projets" && <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>{/* v691 : la liste passe au-dessus de la fiche sur téléphone */}
+      <nav aria-label="Fiches machine" style={{ ...CARD(), flex: "1 1 210px", maxWidth: 260, padding: 10, maxHeight: "75vh", overflow: "auto" }}>
         <input type="search" placeholder="Rechercher" aria-label="Rechercher une machine ou un projet" value={qFiche} onChange={e => setQFiche(e.target.value)} style={{ ...field(), marginBottom: 6 }} />
         {nDiff > 0 && <div role="note" style={{ background: T.amber100, color: T.amber600, borderRadius: 8, padding: "6px 8px", fontSize: FZF.xs, fontWeight: 700, marginBottom: 6, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <NavIcon name="warning" size={13} />{nDiff} fiche(s) avec une arrivée différente de l'ordo
@@ -1606,12 +1606,12 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       </nav>
       {cur ? (() => { const L = linesByFiche[cur.id] || [], late = L.filter(l => l.st.k === "late" || l.st.k === "nc").length, soon = L.filter(l => l.st.k === "soon").length, todo = L.filter(l => l.st.statut === "apasser").length, done = L.filter(l => l.st.k === "done").length;
         const cfg = L.filter(l => !l.parentId && l.manque.length).length, fams = famsN1(L), missStd = scopesManquants(cur.modele, fams), brouillon = !!(cur.config && cur.config.statut !== "finalisee");
-        return (<section aria-label={"Fiche " + cur.machine} style={{ ...CARD(), minWidth: 0 }}>
+        return (<section aria-label={"Fiche " + cur.machine} style={{ ...CARD(), flex: "1 1 360px", minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
             <b style={{ fontFamily: T.fontMono, fontSize: FZF.md }}>{cur.machine}</b>
             <span style={{ color: T.ink500, fontSize: FZF.sm, fontVariantNumeric: "tabular-nums" }}>{[cur.projet && "projet " + cur.projet, cur.modeleEff, "arrivée " + fd(cur.dateDebutEff) + (cur.fige ? " (fiche)" : cur.row ? " (ordo)" : ""), "marge " + cur.margeEff + " j"].filter(Boolean).join(" · ")}</span>
             <span style={{ flex: 1 }} />
-            <div role="group" aria-label="Affichage de la nomenclature" style={{ display: "inline-flex", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
+            <div role="group" aria-label="Affichage de la nomenclature" style={{ display: "inline-flex", flexWrap: "wrap", maxWidth: "100%", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
               <button type="button" aria-pressed={vue === "tableau"} style={segBtn(vue === "tableau")} onClick={() => setVue("tableau")}>Tableau</button>
               <button type="button" aria-pressed={vue === "cartes"} style={{ ...segBtn(vue === "cartes"), borderLeft: "1px solid " + T.line }} onClick={() => setVue("cartes")}>Cartes</button>
               <button type="button" aria-pressed={vue === "scopes"} style={{ ...segBtn(vue === "scopes"), borderLeft: "1px solid " + T.line }} onClick={() => setVue("scopes")}>Par scope</button>
@@ -1629,9 +1629,9 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <NavIcon name="warning" size={14} />N° machine {cur.machine} absent de l'ordo : la machine a été supprimée ou renommée dans le planning. La fiche et ses lignes sont conservées, les calculs utilisent la date d'arrivée de la fiche.
             {canEdit && <button type="button" style={sbtn()} onClick={() => openFiche(cur)}>Choisir la machine de l'ordo</button>}</div>}
           <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", fontSize: FZF.sm, color: T.ink700, marginBottom: 6, fontVariantNumeric: "tabular-nums" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>Arrivée retenue (fiche)
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, flexWrap: "wrap", minWidth: 0 }}>Arrivée retenue (fiche)
               {canEdit ? <input type="date" key={"d" + cur.id + ":" + cur.dateDebutEff} defaultValue={cur.dateDebutEff} onBlur={e => { const v = e.target.value; if (v && v !== isoOf(cur.dateDebut)) saveFiche(cur, { dateDebut: v }); }}
-                onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ ...field(), width: 160, fontFamily: T.fontDisplay, fontWeight: 700 }} />
+                onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ ...field(), width: 160, maxWidth: "100%", fontFamily: T.fontDisplay, fontWeight: 700 }} />
                 : <b style={{ fontFamily: T.fontDisplay, color: T.ink900 }}>{fd(cur.dateDebutEff)}</b>}</label>
             <span>Arrivée ordo{cur.row ? " (" + cur.row.pj + ")" : ""} : <b style={{ fontFamily: T.fontDisplay, color: T.ink900 }}>{cur.row ? fd(cur.ordoDate) : "absente de l'ordo"}</b></span>
             {cur.ecartOrdo !== 0 ? <span style={{ fontWeight: 700, color: T.amber600 }}>{(cur.ecartOrdo > 0 ? "+" : "") + cur.ecartOrdo} j par rapport à l'ordo</span>
@@ -1670,7 +1670,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           </div>
           {vue === "cartes" ? renderCartes(cur, tree(L)) : vue === "scopes" ? renderScopes(cur, tree(L)) : vue === "gantt" ? renderGantt(cur, tree(L)) : renderTableau(cur, tree(L))}
         </section>); })()
-        : <section style={{ ...CARD(), color: T.ink500, fontSize: FZF.sm }}>Sélectionnez ou créez une fiche machine.</section>}
+        : <section style={{ ...CARD(), flex: "1 1 360px", minWidth: 0, color: T.ink500, fontSize: FZF.sm }}>Sélectionnez ou créez une fiche machine.</section>}
     </div>}
 
     {tab === "synthese" && (() => {

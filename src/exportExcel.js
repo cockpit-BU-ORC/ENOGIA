@@ -5,10 +5,8 @@ import { xlPrint } from "./xlPrint";
 
 // ── Export Excel de la liste (v128) : chargement d'ExcelJS à la demande + palette claire du site + téléchargement ──
 // ExcelJS (et non SheetJS, qui ne sait ni colorer ni créer de tableau) est chargé depuis un CDN la première fois seulement.
-const SOURCES = [
-  "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",
-];
+// v691 : servi par le site (public/vendor, même origine), plus par un CDN
+const SOURCES = [process.env.PUBLIC_URL + "/vendor/exceljs-4.4.0.min.js"];
 export const loadExcel = () => loadExcelJS(); // v423 : réutilisé par l'export de l'avancement
 function loadExcelJS() {
   if (window.ExcelJS) return Promise.resolve(window.ExcelJS);

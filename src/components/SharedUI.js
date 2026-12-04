@@ -14,7 +14,8 @@ export function useSheetJS(){
   useEffect(()=>{
     if(window.XLSX){setReady(true);return;}
     const s=document.createElement("script");
-    s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    // v691 : SheetJS 0.20.3 servi par le site (public/vendor) — la 0.18.5 de cdnjs avait deux failles à la lecture d'un fichier piégé
+    s.src=process.env.PUBLIC_URL+"/vendor/xlsx-0.20.3.full.min.js";
     s.onload=()=>setReady(true);
     document.head.appendChild(s);
   },[]);

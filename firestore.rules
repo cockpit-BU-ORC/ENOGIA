@@ -60,6 +60,16 @@ service cloud.firestore {
         && sigOk(sOf(o, 'Achats / Appro'), sOf(n, 'Achats / Appro')) && sigOk(sOf(o, 'Responsable production'), sOf(n, 'Responsable production'))
         && sigOk(sOf(o, 'Qualité ou RPI'), sOf(n, 'Qualité ou RPI')) && sigOk(sOf(o, 'Chef BE'), sOf(n, 'Chef BE'));
     }
+    // v691 (audit S4) : photos — un seul PJ par écriture (lastPj) ; on ajoute librement, on ne retire qu'une photo à la fois et seulement
+    // la sienne (champ email posé depuis la V691). Les admins et « Modifier » sur Projets passent par la règle d'écriture complète.
+    function photosOk() {
+      let o = resource == null ? {} : resource.data.get('photos', {});
+      let n = request.resource.data.get('photos', {});
+      let pj = request.resource.data.get('lastPj', '');
+      let gone = o.get(pj, []).removeAll(n.get(pj, []));
+      return n.diff(o).affectedKeys().size() == 0
+        || (n.diff(o).affectedKeys().hasOnly([pj]) && (gone.size() == 0 || (gone.size() == 1 && gone[0].get('email', '') == mail())));
+    }
     // un seul PJ modifié par écriture dans « rai » / « launch » — celui que le site écrit dans « lastPj » — et ses signatures respectées
     function pjSignsOk(f) {
       let o = resource == null ? {} : resource.data.get(f, {});
@@ -175,9 +185,9 @@ service cloud.firestore {
       // v395 : et les photos des étapes clés (champ « photos » : liste des fichiers déposés dans Firebase Storage)
       // v568 (point 3) : et sans toucher aux signatures des autres (pjSignsOk)
       allow update: if signedIn() && base(id) == 'machines' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rai', 'photos', 'launch', 'lastPj', 'updatedAt', 'updatedBy'])
-        && pjSignsOk('rai') && pjSignsOk('launch');
+        && pjSignsOk('rai') && pjSignsOk('launch') && photosOk();
       allow create: if signedIn() && base(id) == 'machines' && request.resource.data.keys().hasOnly(['rai', 'photos', 'launch', 'lastPj', 'updatedAt', 'updatedBy'])
-        && pjSignsOk('rai') && pjSignsOk('launch');
+        && pjSignsOk('rai') && pjSignsOk('launch') && photosOk();
 
       // v326 : SAV / MES — équipe SAV (rôle « SAV / MES » avant l'activation des accès, puis niveau Modifier / Admin sur la page SAV)
       allow write: if base(id) == 'sav' && (isOwner() || canWrite(id, 'sav') || (signedIn() && !accOn(id) && myRole(id) == 'sav'));

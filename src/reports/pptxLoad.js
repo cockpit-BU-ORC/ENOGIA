@@ -1,6 +1,6 @@
 // v591 : chargement à la demande de pptxgenjs (repris de CdpReport.js) — rapport CdP et slides du CoTech.
-// La bibliothèque est embarquée avec le site (public/vendor/pptxgen.bundle.js, même origine) ; repli sur cdnjs si le fichier local manque.
-const PPT_SOURCES = [process.env.PUBLIC_URL + "/vendor/pptxgen.bundle.js", "https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"];
+// La bibliothèque est embarquée avec le site (public/vendor/pptxgen.bundle.js, même origine) . v691 : plus de repli sur cdnjs (script externe sans empreinte).
+const PPT_SOURCES = [process.env.PUBLIC_URL + "/vendor/pptxgen.bundle.js"];
 let loading = null;
 function loadScript(src) {
   return new Promise((ok, ko) => {

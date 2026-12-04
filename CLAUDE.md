@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- toute bibliothèque tierce (Excel, cartes, 3D, PowerPoint) est servie par le site depuis `public/vendor/` (copie du paquet officiel, version dans le nom), jamais chargée d'un CDN ; une photo de machine porte l'adresse de son auteur (`email`) et ne se supprime que par lui ou un admin (`photosOk`, `storage.rules`). (V691)
 - toute grande carte d'un document `planning/*` (PO, lignes, articles…) s'ajoute aux exemptions de `firestore.indexes.json` : Firestore refuse un document de plus de 40 000 entrées d'index ; ces champs ne servent jamais à une requête. (V690)
 - l'avancement des achats d'une machine se lit par `approBoard` (src/approBoard.js, testé : statut d'une ligne par son PO, gros composants = éléments achetés de la configuration machine reconnus par leur nom ou leur valeur prévue, sinon leur famille) ; tout nouveau calcul d'achats du passeport va dans ce module. (V688)
 - une durée ou un décalage du planificateur se compte par 0,5 j (`halfDur`, affichage `fmtDur`) ; le calcul se fait en demi-journées (`s2` / `f2`), `s` / `f` restent des jours ; une vue montre un début l'après-midi par `n.pm` et une fin à midi par `n.am`. (V687)
@@ -189,12 +190,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V691** : Sécurité — **lot P1 de l'audit** : bibliothèques dans `public/vendor` (SheetJS 0.20.3, ExcelJS, Leaflet, three.js), photos supprimées par l'auteur ou un admin (`photosOk`, `storage.rules`), contrastes en sombre, débordements sur téléphone.
 - **V690** : Achats / Appro — **synchro Odoo : exemptions d'index Firestore** (`firestore.indexes.json` : `po`, `lignes`, `composants`, `projets`, `fournisseurs` de la collection `planning`), message d'erreur clair.
 - **V689** : Planificateur — **Couloirs à la demi-journée** (barres coupées à midi, glisser `halfTarget` et durée `halfDurTo` par 0,5 j).
 - **V688** : Passeport ORC — **avancement des achats** dans l'étape Appro / Achats (`ApproBoard`, calculs `approBoard.js` testé : barre, gros composants de la configuration machine, familles, PO repliés).
 - **V687** : Planificateur — **demi-journées** (durées et décalages par 0,5 j `halfDur` / `fmtDur`, début l'après-midi `st.pm`, calcul en `s2` / `f2`, `n.pm` / `n.am`, barres coupées à midi).
 - **V686** : Menu — **sous-pages de la page ouverte repliables** (chevron cliquable, `subsClosed`, `localStorage` `enogia_nav_subs_closed`).
-- **V685** : Passeport ORC — **RAI directement dans son étape** (`RaiView inline`, `.rai2-inline`), plus de fenêtre ; les boutons RAI mènent à l'étape (`go("rai")`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

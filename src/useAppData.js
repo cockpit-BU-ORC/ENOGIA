@@ -129,18 +129,20 @@ export function useMachines(on, authorName) {
       uploadPhoto: async (pj, full, thumb, meta) => {
         try {
           const { getStorage, ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
-          const { app } = await import("./firebase");
+          const { app, auth } = await import("./firebase");
+          // v691 (audit S4) : l'adresse de l'auteur part avec la photo — seuls lui et les admins peuvent la supprimer (storage.rules, firestore.rules)
+          const email = String((auth.currentUser && auth.currentUser.email) || "").toLowerCase();
           const st = getStorage(app), id = meta.id, base = "machines/" + DOC_PFX + pj + "/" + id;
-          const md = { contentType: "image/jpeg", customMetadata: { pj, step: meta.step || "", by: authorName || "" } };
+          const md = { contentType: "image/jpeg", customMetadata: { pj, step: meta.step || "", by: authorName || "", email } };
           await uploadBytes(ref(st, base + ".jpg"), full.blob, md); await uploadBytes(ref(st, base + "_t.jpg"), thumb.blob, md);
-          const photo = { ...meta, url: await getDownloadURL(ref(st, base + ".jpg")), turl: await getDownloadURL(ref(st, base + "_t.jpg")), path: base + ".jpg", tpath: base + "_t.jpg", w: full.w, h: full.h, at: new Date().toISOString(), by: authorName || "" };
-          const ok = await write([[new FieldPath("photos", pj), arrayUnion(photo)]], { photos: { [pj]: [photo] } });
+          const photo = { ...meta, url: await getDownloadURL(ref(st, base + ".jpg")), turl: await getDownloadURL(ref(st, base + "_t.jpg")), path: base + ".jpg", tpath: base + "_t.jpg", w: full.w, h: full.h, at: new Date().toISOString(), by: authorName || "", email };
+          const ok = await write([[new FieldPath("photos", pj), arrayUnion(photo)], ["lastPj", pj]], { photos: { [pj]: [photo] }, lastPj: pj });
           return ok ? photo : null;
         } catch (e) { fail(e); return null; }
       },
       deletePhoto: async (pj, photo) => {
         try {
-          const ok = await write([[new FieldPath("photos", pj), arrayRemove(photo)]], {});
+          const ok = await write([[new FieldPath("photos", pj), arrayRemove(photo)], ["lastPj", pj]], {}); // v691 : lastPj = PJ modifié (règle des photos)
           if (!ok) return false;
           const { getStorage, ref, deleteObject } = await import("firebase/storage"); const { app } = await import("./firebase"); const st = getStorage(app);
           await Promise.all([photo.path, photo.tpath].filter(Boolean).map(p => deleteObject(ref(st, p)).catch(e => console.warn("photo (suppression du fichier) :", e && e.message))));

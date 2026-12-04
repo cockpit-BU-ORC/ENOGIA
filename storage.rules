@@ -8,10 +8,18 @@ service firebase.storage {
       return request.auth != null && request.auth.token.email_verified == true
         && request.auth.token.email.lower().matches('.*@enogia[.]com$');
     }
+    // v691 (audit S4) : suppression par l'auteur (adresse dans les métadonnées, posée depuis la V691), le propriétaire ou un admin
+    // (liste planning/managerEmails, lue dans Firestore : Firebase demande d'accorder ce droit au premier déploiement)
+    function mail() { return request.auth.token.email.lower(); }
+    function admin(folder) {
+      let p = /databases/(default)/documents/planning/$((folder.matches('^beta_.*') ? 'beta_' : '') + 'managerEmails');
+      return mail() == 'gabriel.vincent@enogia.com'
+        || (firestore.exists(p) && firestore.get(p).data.get('emails', []).toSet().hasAny([mail(), request.auth.token.email]));
+    }
     match /machines/{folder}/{file} {
       allow read: if enogia();
       allow create: if enogia() && request.resource.size < 4 * 1024 * 1024 && request.resource.contentType == 'image/jpeg';
-      allow delete: if enogia();
+      allow delete: if enogia() && (resource.metadata.get('email', '') == mail() || admin(folder));
     }
   }
 }

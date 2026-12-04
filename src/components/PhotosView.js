@@ -4,9 +4,12 @@
 import React, { useRef, useState } from "react";
 import { glassPanel, T, FZ, btn } from "../theme";
 import { askConfirm } from "../confirm";
+import { auth } from "../firebase";
 import { AF } from "../autoFocusOk";
 import { PHOTO_STEPS, photoProgress, photosOfShot, freePhotos, newPhotoId, shrinkImage } from "../photos";
 
+// v691 (audit S4) : une photo se supprime par son auteur (adresse enregistrée depuis la V691) ou par qui peut modifier le passeport
+const mine = p => !!(p && p.email && auth.currentUser && String(auth.currentUser.email || "").toLowerCase() === p.email);
 export function PhotosView({ pj, list, api, who, canEdit }) {
   const [step, setStep] = useState(() => (PHOTO_STEPS.find(s => photoProgress(list, s.id).done < photoProgress(list, s.id).expected) || PHOTO_STEPS[0]).id);
   const [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [big, setBig] = useState(null);
@@ -64,7 +67,7 @@ export function PhotosView({ pj, list, api, who, canEdit }) {
         <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 13, color: T.ink700, flexWrap: "wrap" }}>
           <b style={{ color: T.ink900 }}>{big.shot || "Photo"}</b><span>{(big.at || "").slice(0, 10).split("-").reverse().join("/")} · {big.by}</span><span style={{ flex: 1 }} />
           <a href={big.url} target="_blank" rel="noopener noreferrer" style={{ ...btn("ghost", "sm"), textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Ouvrir l'original</a>
-          {(canEdit || big.by === who) && <button type="button" onClick={() => del(big)} style={btn("dan", "sm")}>Supprimer</button>}
+          {(canEdit || mine(big)) && <button type="button" onClick={() => del(big)} style={btn("dan", "sm")}>Supprimer</button>}
           <button type="button" autoFocus={AF} onClick={() => setBig(null)} style={btn("sec", "sm")}>Fermer</button>
         </div>
       </div>
