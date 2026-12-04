@@ -6295,3 +6295,8 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Mesure (ordinateur clair, 212 états) : cibles trop petites 257 → 84, sauts de titre 15 → 2 (puis corrigés), 0 erreur, 0 contraste, 0 débordement. Restent : cases à cocher sans libellé cliquable (livrables, Onboarding RH), filtre de la Liste (21 px de haut), pastilles de la carte des PJ.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/a11yFallback.js`, `src/demo/DemoGallery.js`, `scripts/audit/crawl.js`, `src/components/CalendarMachines.js`, `src/components/KpiCapacite.js`, `src/components/CotechPage.js`, `src/components/ManagerFiche.js`, `src/components/DelayTrack.js`, `src/components/ProdTurbines.js`, `src/prodorc/Dashboard.js`, `src/prodorc/Planning.js`, `src/prodorc/Vsm.js`.
+
+## V704 — Passeport ORC : configuration machine des anciens PJ du parc SAV
+- Ce qui change (demandé : « dans les passeports il manque la configuration machine pour les anciens projets du parc SAV ») : le passeport d'une machine « avant l'ordo » (`legacy`, parc SAV) montrait encore l'ancienne page Design (fondue dans la configuration machine en V677) et pas la page Configuration machine. `LEGACY_PAGES` (PassportBook.js) : `config` à la place de `design` ; la page montre le Design (champs du CdP, dimensions, poids) puis la configuration (`ConfigCheck`) comme pour les autres machines.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/PassportBook.js`.

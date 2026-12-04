@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v704",
+    date: "2026-12-05",
+    title: "V704 : Passeport ORC : configuration machine des anciens PJ du parc SAV",
+    items: [
+      { t: "Passeport ORC", d: "Les machines sorties avant l'ordo (parc SAV) ont maintenant leur page Configuration machine, design compris." },
+    ],
+  },
+  {
     id: "2026-12-v703",
     date: "2026-12-05",
     title: "V703 : Audit d'écran : zones de clic, petits textes, titres",

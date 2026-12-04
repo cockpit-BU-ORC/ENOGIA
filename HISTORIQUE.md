@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V698** : Accès — **un seul système** (audit R1) : niveau du rôle toujours appliqué (règles et site), Production ORC dans les accès par page (`prodorc`), plus de `managerEmails` ni de listes « access » (sauf Onboarding RH et correcteurs de temps).
 - **V697** : SAV / MES — **retours de l'équipe** : planning (« Non attribué », formation, fin au 31/12 N+1, affecter quand même), tickets (« Mis à jour », clôture, types réglables `ticketTypes`, TC changé), interventions (feuillet `savSheet.js`, doublons de noms `canonOf`, corbeille `trash`), radar des auto-évaluations ; boutons animés dans Personnes et accès.
 - **V696** : Sécurité et vitesse — **tests des règles Firestore** (`npm run test:rules`, émulateur, Java requis ; audit S9) et **paquet de départ allégé** (RoleHome et la Liste à la demande, `homeDefaults.js` : 1,29 → 0,99 Mo ; audit D1).
 - **V695** : Fiche projet — **fil du retard** (`DelayTrack`, `delayModel` : décalage, expliqués, à expliquer, frise, journal, déclaration en 3 étapes) ; Passeport ORC — **composants ajoutés / retirés par machine** (`pass[PJ].add` / `off`, colonnes grisées dans Configurations).

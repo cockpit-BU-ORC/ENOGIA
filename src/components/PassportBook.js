@@ -204,7 +204,9 @@ function Insert({ title, badge, onClose, tabs, tab, setTab, children, vars }) {
 }
 
 // v413 : pages d'une machine sortie avant l'ordo (pas d'achats, de fiche de lancement de fab, de tests, de RAI ni de départ)
-const LEGACY_PAGES = ["dossier", "arr", "design", "fab", "sav", "hist"];
+// v704 (demandé : « dans les passeports il manque la configuration machine pour les anciens projets du parc SAV ») : la page
+// Configuration machine (design compris, V677) remplace l'ancienne page Design pour les machines sorties avant l'ordo
+const LEGACY_PAGES = ["dossier", "arr", "config", "fab", "sav", "hist"];
 export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, achatsDoc, testsDoc, savDoc, certifs, picker }) {
   const meta = getPjMeta(r.pj, r), gk = gammeKey(doc, r.gamme), pj = r.pj;
   const chefs = [...new Set([...chefsOf(meta), ...orcChefsOf(meta)])].filter(c => c && c !== "—");
@@ -347,7 +349,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {supOn && ["neutre", "freq", "tension"].map(k => <Row key={"sup" + k} k={ELEC_SUP_LABEL[k]} v={(L.elecSup || {})[k]} src={FAB + (isEpc(meta) ? " · projet EPC" : " · armoire supplémentaire")} srcK="fl" onEdit={edit(ELEC_SUP_LABEL[k], "elecSup." + k, lists[k], { free: k !== "neutre" })} />)} {/* v622 : « Autre » pour une tranche de fréquence ou de tension (ex. 50–60 Hz, 380–415 V) */}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group> },
     // v623 : configuration machine du PJ par familles ; v633 (P1) : fiche de contrôle — installé → nécessaire, état, action utile
-    { k: "config", l: "Configuration machine", sub: "design et configuration · " + cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <>{!legacy && <><h4 className="pb-h4">Design</h4><Group>
+    { k: "config", l: "Configuration machine", sub: "design et configuration · " + cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <>{<><h4 className="pb-h4">Design</h4><Group>
       {DESIGN_FIELDS.filter(f => !cfgEls.has(f.id)).map(f => <Row key={f.id} k={f.label} v={design[f.id]} src={design[f.id] ? "CdP" : ""} srcK="cdp" onEdit={edit(f.label, "design." + f.id, f.opts, { sub: "Design · CdP", free: !f.opts.length })} />)}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group>
       <h4 className="pb-h4">Configuration</h4></>}<ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} extra={cfgExtra} /></> },
@@ -407,7 +409,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     rai: (() => { const t = raiSections(r.gamme, R).reduce((m, sec) => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI"); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 }); return { ...t, l: "contrôles du RAI" }; })(),
   };
   pages.forEach(p => { if (STAT[p.k]) p.stat = STAT[p.k]; });
-  const LINKS = legacy ? { arr: ["sav"], design: [], fab: ["turbines"], sav: ["sav"] }
+  const LINKS = legacy ? { arr: ["sav"], config: [], fab: ["turbines"], sav: ["sav"] }
     : { arr: ["fiche", "table"], design: ["fiche"], appro: ["achats"], launch: ["achats", "turbines"], fab: ["turbines", "achats", "table"], tests: ["tests", "table"], rai: ["rai"], depart: ["table", "fiche"], sav: ["sav"], hist: [] };
   pages.forEach(p => { const l = LINKS[p.k]; if (l && l.length) p.aside = popLinks(l); });
   // v517 (maquette v517-passport.html validée) : page 1 = le dossier de la machine — identité, six phases (ce qui est connu), à traiter, dernières modifications

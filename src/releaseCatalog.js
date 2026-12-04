@@ -2188,4 +2188,7 @@ export const RELEASE_CATALOG = [
   { v: "703", t: "Audit d'écran : zones de clic, petits textes, titres", items: [
     ["Accessibilité", "Audit d'écran : zones de clic élargies (liens, onglets), textes ≥ 11 px, sauts de titre corrigés"],
   ] },
+  { v: "704", t: "Passeport ORC : configuration machine des anciens PJ du parc SAV", items: [
+    ["Passeport ORC", "Configuration machine pour les anciens PJ du parc SAV"],
+  ] },
 ];
