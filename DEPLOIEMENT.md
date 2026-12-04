@@ -6097,3 +6097,12 @@ Demandé (maquette `maquettes-design/v678f-lancement-tuiles.html`, « Oui, go »
 - **Données** : `planning/machines.launch[PJ]` — `checks[id] = { v, by, at }`, `lines[id] = { f, l, v, note, by, at }`, `off[id] = true`, `go`. Pas de nouveau document Firestore.
 - Galerie : Passeport ORC › PJ901 › Fiche de lancement de fab (caisses fictives de `src/prodorc/demoData.js`).
 - Fichiers : `src/launchTiles.js`, `src/launchTiles.test.js`, `src/launchCaisse.js`, `src/useLaunchCaisse.js`, `src/components/LaunchTiles.js`, `src/components/LaunchBoard.js`, `src/components/PassportBook.js`, `src/passport.js`, `src/App.js`, `src/styles.css`.
+
+## V679 — Turbines : projets SAV
+
+Demandé : « Dans la partie Turbine, on peut prendre aussi des projets venant du SAV comme SAV468 qui est la suite du PJ468 ».
+
+- **Demande de turbines SAV** : le champ devient « PJ ou projet SAV » ; la liste propose les PJ du planning et les projets SAV (machines expédiées, parc, tickets et interventions SAV : `savProjects`). « SAV468 » se lit comme PJ468 (`pjOfSav`) : ORC du PJ, tickets et interventions liés ; n° SAV prérempli « SAV468 » ; phrase « SAV468 est la suite du PJ468 ».
+- **Production › Affaire / client** : les demandes SAV ouvertes (« SAV468 - SAV PJ468 ») sont proposées ; une turbine dont l'affaire commence par le n° d'une demande SAV ouverte lui revient dans les besoins (`buildNeeds`).
+- Données inchangées : la demande garde `pj` = PJ468 et `label` = SAV468.
+- Fichiers : `src/turbineNeeds.js` (+ test), `src/components/TurbinesHub.js`.

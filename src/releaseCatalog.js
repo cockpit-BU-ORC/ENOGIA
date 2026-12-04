@@ -2102,4 +2102,7 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Fiche de lancement de fab en tuiles : lignes lues dans la configuration machine, un « Valider » par ligne, blocages (à définir, monté ≠ nécessaire, pièce en retard), « Revalider » si la valeur change."],
     ["Passeport ORC", "Lignes ajoutées ou retirées ; état des lieux des caisses atelier (Production ORC) ; « Lancer en production » quand tout est validé."],
   ] },
+  { v: "679", t: "Turbines : les projets SAV (SAV468, suite du PJ468) se choisissent comme les PJ", items: [
+    ["Turbines", "Projets SAV (SAV468 = suite du PJ468) dans la demande de turbines SAV et dans « Affaire / client » ; une turbine affectée à SAV468 revient à la demande SAV468."],
+  ] },
 ];

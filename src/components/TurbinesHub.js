@@ -18,6 +18,7 @@ import { TurbMailDlg } from "./TurbMailDlg"; // v665
 import { TurbSheetDlg } from "./TurbSheetDlg"; // v669
 import { holesInfo } from "../turbCfg";
 import { mailAttribOps } from "../turbMailImport";
+import { pjOfSav, savProjects } from "../turbineNeeds"; // v679
 import { monthOf, swapNeedKeys, placeNeedKey, TURB_CFGS, cfgById, machinesOf, proposeAlloc, SAV_STATUTS, needsExport, refsOf, buildNeeds, assignOps, unassignOps, installOps, allocOps, unallocOps, stockTiles, injInfo, maxBouches, autoFill, roueConflict, prodState, workDate, pjOfAffaire, closedNeeds } from "../turbineNeeds";
 import { getPjMeta, CountryFlag } from "../pjMeta";
 import { crSnapshot, crHtml, crWeekKey, CR_KEEP } from "../turbineCr";
@@ -32,16 +33,18 @@ export { prodState, workDate, pjOfAffaire };
 const L = ({ l, children }) => <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 12, color: T.ink500 }}>{l}{children}</label>;
 // v383 (demandé : « revoir la demande de turbines SAV ») : statut hypothétique / confirmée, PJ, un ORC ou plusieurs du même PJ, nombre de turbines,
 // chaque turbine liée à un ORC ou « à préciser après l'intervention » (proposition automatique), ticket et intervention SAV liés. Rouvrable.
-const PJ_BASE = pj => String(pj || "").replace(/-\d+$/, "");
+const PJ_BASE = pj => pjOfSav(pj).replace(/-\d+$/, ""); // v679 : SAV468 = PJ468
 function SavDialog({ doc, init, rows, sav, onSave, onDelete, onClose }) {
   const [v, setV] = useState(() => { const i = init || {}, legacy = !i.qty && i.cfg ? cfgById(i.cfg) : null;
     return { label: "", pj: "", scope: "one", orcs: [], qty: legacy ? legacy.n : 2, gamme: legacy ? legacy.g : "100", alloc: [], statut: "hypo", ticket: "", inter: "", roue: "", inj: "", injB: "", date: "", note: "", ...i, ...(legacy ? { qty: legacy.n, gamme: legacy.g } : {}) }; });
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const set = patch => setV(x => ({ ...x, ...patch }));
   const pjs = useMemo(() => [...new Set((rows || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE").map(r => PJ_BASE(r.pj)))].sort((p, q) => p.localeCompare(q, "fr", { numeric: true })), [rows]);
+  const savs = useMemo(() => savProjects(rows, sav), [rows, sav]); // v679 : projets SAV (SAV468, suite du PJ468)
+  const [txt, setTxt] = useState(() => (init && /^SAV\d/i.test(init.label || "") && pjOfSav(init.label) === init.pj ? init.label : (init && init.pj) || ""));
   const M = machinesOf(rows, v.pj), chosen = v.scope === "one" ? M.filter(m => m.pj === (v.orcs || [])[0]) : M.filter(m => (v.orcs || []).includes(m.pj));
   const qty = Math.max(1, Math.min(30, Math.round(+v.qty || 1))), alloc = Array.from({ length: qty }, (_, i) => (v.alloc || [])[i] || "");
-  const choosePj = pj => { const L = machinesOf(rows, pj), num = String(pj).replace(/\D/g, "");
+  const choosePj = t => { setTxt(t); const pj = pjOfSav(t), L = machinesOf(rows, pj), num = String(pj).replace(/\D/g, "");
     set({ pj, orcs: L.length === 1 ? [L[0].pj] : [], scope: L.length > 1 ? v.scope : "one", gamme: L[0] ? L[0].g : v.gamme, label: v.label && !/^SAV\d*$/.test(v.label) ? v.label : (num ? "SAV" + num : v.label), alloc: [] }); };
   const setOrcs = orcs => { const L = M.filter(m => orcs.includes(m.pj)), q = L.reduce((t, m) => t + (m.per || 1), 0) || qty; set({ orcs, qty: q, alloc: v.scope === "one" ? proposeAlloc(L, q) : alloc.map(x => (orcs.includes(x) ? x : "")) }); };
   const g = v.gamme === "20" ? "20" : "100", roues = refsOf(doc, "roues", g), injs = refsOf(doc, "injecteurs", g), ii = v.inj ? injInfo(doc, v.inj) : null, mx = ii ? maxBouches(ii.ouv) : 99;
@@ -56,7 +59,7 @@ function SavDialog({ doc, init, rows, sav, onSave, onDelete, onClose }) {
       <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>{init && init.id ? "Demande de turbines · " + (init.label || "SAV") : "Nouvelle demande de turbines SAV"}</div>
       <div role="radiogroup" aria-label="Statut de la demande" style={{ display: "flex", gap: 6 }}>{seg(v.statut === "hypo", () => set({ statut: "hypo" }), "Hypothétique", T.amber600)}{seg(v.statut === "conf", () => set({ statut: "conf" }), "Confirmée", T.emerald600)}</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
-        <L l="PJ concerné"><input list="enogia-sav-pjs" value={v.pj} onChange={e => choosePj(e.target.value.trim().toUpperCase())} placeholder="PJ406" autoFocus={AF} style={f} /><datalist id="enogia-sav-pjs">{pjs.map(p => <option key={p} value={p} />)}</datalist></L>
+        <L l="PJ ou projet SAV"><input list="enogia-sav-pjs" value={txt} onChange={e => choosePj(e.target.value.trim().toUpperCase())} placeholder="PJ406 ou SAV406" autoFocus={AF} style={f} /><datalist id="enogia-sav-pjs">{[...pjs, ...savs].map(p => <option key={p} value={p} label={/^SAV/.test(p) ? "suite du " + pjOfSav(p) : undefined} />)}</datalist></L>
         <L l="N° SAV / client"><input value={v.label} onChange={e => set({ label: e.target.value })} placeholder="SAV406" style={f} /></L>
         <L l="Pour le"><input type="date" value={v.date} onChange={e => set({ date: e.target.value })} style={f} /></L>
       </div>
@@ -94,7 +97,8 @@ function SavDialog({ doc, init, rows, sav, onSave, onDelete, onClose }) {
         <button type="button" style={themeBtn("sec", "md")} onClick={onClose}>Annuler</button>
         <button type="button" style={themeBtn("pri", "md")} disabled={!ok} onClick={() => onSave({ ...v, label: v.label.trim(), qty, gamme: g, alloc, orcs: v.scope === "one" ? (v.orcs || []).slice(0, 1) : (v.orcs || []) })}>Enregistrer</button>
       </div>
-      {!ok && <div style={{ fontSize: 12, color: T.ink500, textAlign: "right" }}>Indiquez le PJ et le n° SAV</div>}
+      {!ok && <div style={{ fontSize: 12, color: T.ink500, textAlign: "right" }}>Indiquez le PJ (ou le projet SAV) et le n° SAV</div>}
+      {v.pj && txt && pjOfSav(txt) !== txt && <div style={{ fontSize: 12, color: T.ink500 }}>{txt} est la suite du {v.pj} : ses ORC, tickets et interventions sont repris</div>}
     </div>
   </div>);
 }
@@ -633,7 +637,9 @@ export function TurbinesHub({ doc, api, rows, canEdit, owner, savePjMeta, tab: t
   const [tab0, setTab0] = useState(() => { try { const v = localStorage.getItem("enogia_turbines_tab"); return TABS.some(t => t[0] === v) ? v : "prod"; } catch (e) { return "prod"; } });
   const tab = tabP || tab0, setTab = onTab || setTab0; // v307 : sous-page choisie aussi depuis le menu (App)
   useEffect(() => { try { localStorage.setItem("enogia_turbines_tab", tab); } catch (e) { /* stockage indisponible */ } }, [tab]);
-  const pjs = useMemo(() => (rows || []).filter(r => r && r.pj && r.etat !== "SHIPPED" && r.etat !== "SLOT_LIBRE").map(r => r.pj + (getPjMeta(r.pj, r).nomProjet ? " - " + getPjMeta(r.pj, r).nomProjet : "")), [rows]);
+  // v679 : les demandes SAV ouvertes (SAV468…) sont aussi proposées dans « Affaire / client » ; la turbine revient alors à la demande
+  const pjs = useMemo(() => [...(rows || []).filter(r => r && r.pj && r.etat !== "SHIPPED" && r.etat !== "SLOT_LIBRE").map(r => r.pj + (getPjMeta(r.pj, r).nomProjet ? " - " + getPjMeta(r.pj, r).nomProjet : "")),
+    ...Object.values((doc && doc.besoins) || {}).filter(b => b && !b.done && /^SAV\d/i.test(b.label || "")).map(b => String(b.label).toUpperCase() + " - SAV" + (b.pj ? " " + b.pj : ""))], [rows, doc]);
   const top = useRef(null);
   // v300 (demandé : « changer le design pour passer de la page Production à la page Besoins ») : deux grands boutons avec leurs chiffres
   // v540 (demandé : « la somme des turbines prêtes, 100 kW et 20 kW, sauf si elles sont déjà allouées ») : prêtes = turbines libres (ni besoin ni affaire) disponibles

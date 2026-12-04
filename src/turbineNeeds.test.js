@@ -146,6 +146,16 @@ test("v334 : un PJ clos sort des besoins, ses turbines ne redeviennent pas libre
   expect(closedNeeds(d).map(c => c.key)).toEqual(["sav:s2", "pj:PJ1"]);
 });
 
+test("v679 : projet SAV (SAV468 = suite du PJ468)", () => {
+  const { pjOfSav, savProjects, machinesOf, buildNeeds } = require("./turbineNeeds");
+  expect(pjOfSav("sav468")).toBe("PJ468"); expect(pjOfSav("SAV468-2")).toBe("PJ468-2"); expect(pjOfSav("PJ468")).toBe("PJ468");
+  const rows = [{ pj: "PJ468-1", gamme: "180LTV3", etat: "SHIPPED" }, { pj: "PJ470", gamme: "180LTV3", etat: "TESTS" }];
+  expect(machinesOf(rows, "SAV468").map(m => m.pj)).toEqual(["PJ468-1"]);
+  expect(savProjects(rows, { parc: { PJ412: {} }, tickets: { t1: { pj: "PJ468-1" } } })).toEqual(["SAV412", "SAV468"]);
+  const doc = { besoins: { s1: { label: "SAV468", pj: "PJ468", qty: 1, gamme: "100" } }, turbines: { a: { num: "100N9", affaire: "SAV468 - SAV PJ468", step: "ok" } } };
+  const n = buildNeeds(doc, rows, () => ({}), new Date("2026-12-04T10:00:00")).needs.find(x => x.key === "sav:s1");
+  expect(n.slots[0].t && n.slots[0].t.num).toBe("100N9");
+});
 // v383 : demande de turbines SAV — ORC du PJ, nombre, répartition, hypothétique / confirmée
 test("v383 : ORC d'un PJ, répartition proposée, configuration", () => {
   const { machinesOf, proposeAlloc, savCfg } = require("./turbineNeeds");

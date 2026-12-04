@@ -27,9 +27,18 @@ export const cfgById = id => TURB_CFGS.find(c => c.id === id) || null;
 // besoin SAV = planning/prodTurbines.besoins[id] = { label, pj, scope: "one" | "multi", orcs: [machines], qty, gamme, alloc: [machine | ""],
 // statut: "hypo" | "conf", ticket, inter, roue, inj, injB, date, note } (ancien format { cfg } encore lu).
 export const SAV_STATUTS = { hypo: "Hypothétique", conf: "Confirmée" };
+// v679 (demandé : « on peut prendre aussi des projets venant du SAV comme SAV468, la suite du PJ468 ») : un projet SAV se lit comme son PJ
+export const pjOfSav = s => { const t = String(s == null ? "" : s).trim().toUpperCase(), m = /^SAV\s*(\d+)(-\d+)?$/.exec(t); return m ? "PJ" + m[1] + (m[2] || "") : t; };
+// projets SAV proposés : machines expédiées du planning, parc SAV, tickets et interventions (SAV468 pour PJ468)
+export function savProjects(rows, sav) {
+  const s = new Set(), add = pj => { const m = /(\d+)/.exec(String(pj || "")); if (m) s.add("SAV" + m[1]); };
+  (rows || []).forEach(r => { if (r && r.pj && r.etat === "SHIPPED") add(r.pj); });
+  const S = sav || {}; Object.keys(S.parc || {}).forEach(add); [S.tickets, S.inters].forEach(o => Object.values(o || {}).forEach(x => x && add(x.pj)));
+  return [...s].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+}
 // ORC d'un PJ dans le planning : le PJ lui-même ou ses machines (PJ406-1, PJ406-2…), avec le nombre de turbines par ORC d'après la gamme
 export function machinesOf(rows, pj) {
-  const p = String(pj || "").trim().toUpperCase(); if (!p) return [];
+  const p = pjOfSav(pj); if (!p) return [];
   const seen = new Set();
   return (rows || []).filter(r => { const x = String((r && r.pj) || "").toUpperCase(); return x === p || (x.startsWith(p) && !/\d/.test(x.charAt(p.length))); })
     .filter(r => !seen.has(r.pj) && seen.add(r.pj))
@@ -145,9 +154,11 @@ export function buildNeeds(doc, rows, metaOf, today = new Date()) {
   Object.entries((doc && doc.besoins) || {}).forEach(([id, b]) => { if (!b || b.done) return;
     needs.push({ key: "sav:" + id, kind: "sav", id, label: b.label || "SAV", sub: b.note || "", raw: b, cfg: savCfg(b), cfgSet: true, pj: b.pj || "", statut: b.statut === "hypo" ? "hypo" : "conf", ticket: b.ticket || "", inter: b.inter || "", alloc: Array.isArray(b.alloc) ? b.alloc : [], roue: b.roue || "", inj: b.inj || "", injB: b.injB == null || b.injB === "" ? null : +b.injB, date: isoOf(b.date) }); });
   const keys = new Set(needs.map(n => n.key));
+  // v679 : une turbine dont l'« Affaire / client » commence par le n° d'une demande SAV ouverte (SAV468…) lui revient
+  const savLab = {}; needs.forEach(n => { if (n.kind === "sav" && /^SAV\d/i.test(n.label)) savLab[String(n.label).toUpperCase()] = n.key; });
   const turbs = allTurbines(doc, today), by = {}, free = [];
   turbs.forEach(x => {
-    const k = x.besoin || (() => { const pj = pjOfAffaire(x.affaire, ids); return pj ? "pj:" + pj : null; })();
+    const k = x.besoin || (() => { const pj = pjOfAffaire(x.affaire, ids); if (pj) return "pj:" + pj; const sl = pjOfAffaire(x.affaire, Object.keys(savLab)); return sl ? savLab[sl] : null; })();
     if (k) { if (keys.has(k)) (by[k] = by[k] || []).push(x); return; }
     if (!x.livree) free.push(x);
   });
