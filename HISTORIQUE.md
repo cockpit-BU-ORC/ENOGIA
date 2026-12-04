@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V676** : Passeport ORC — **pompes cycle proposées** par gamme (`pumpCycle.js`, récapitulatif BE003-DC004 repris dans Réglages par le propriétaire, `machines.pumpCycle`, sans prix) ; fiche de lancement de fab **sans équipe ni ressources**, tuiles de l'étape 06 qui ouvrent leur rubrique (`LaunchBoard open`), tampon « Validé » sur la rubrique.
 - **V675** : fenêtres **sans défilement horizontal** partout (checklists debug / tests en colonnes fixes, Achats, Cash in prévu, colisage, ajouts au planning initial, fenêtres de Turbines et vibrations agrandies).
 - **V674** : Finance — fenêtre des jalons d'un mois **plus grande (1280 px) et sans défilement horizontal** (libellés à la ligne).
 - **V673** : Passeport ORC — **page d'accueil** (`PassportHome.js`, calculs `passportHome.js`) : recherche, machines à la une, 4 chiffres, à traiter, ouverts récemment (`enogia_pass_recent`), conformité, parc par étape ; ouverte à chaque arrivée.

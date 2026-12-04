@@ -1899,3 +1899,15 @@ html, body { margin: 0; }
 @media (max-width: 1100px) { .lt-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lt-cx { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .lt-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lt-ln { grid-template-columns: minmax(0, 1fr); } .lt-val { justify-content: flex-start; } .lt-head { grid-template-columns: minmax(0, 1fr); } .lt-act { align-items: flex-start; } .lt-tile { padding: 12px; } .lt-ring { width: 46px; height: 46px; } .lt-ringw { gap: 8px; } .lt-rnum b { font-size: 19px; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .lt *, .lt *::before, .lt *::after, .lt-tile, .lt-detail { animation: none !important; transition: none !important; } }
+
+/* v682 : panneau de gauche des étapes du passeport réductible (une ligne : pictogramme, titre, état, Déplier) */
+.pb-amini { all: unset; position: relative; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--pp-ink5); cursor: pointer; order: -1; }
+.pb-amini:hover { background: var(--pp-line); color: inherit; }
+.pb-amini:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pb-pin.pb-pin-mini { display: block; }
+.pb-pin-mini .pb-aside { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--pp-line); }
+.pb-pin-mini .pb-aside > *:not(.pb-apicto):not(.pb-h3):not(.pb-amini):not(.e-pill):not(.pb-closed) { display: none !important; }
+.pb-pin-mini .pb-aside .pb-h3 { font-size: 20px; }
+.pb-pin-mini .pb-apicto { transform: scale(.75); }
+.pb-pin-mini .pb-amini { order: 9; margin-left: auto; }
+.pb-pin-mini .pb-closed small, .pb-pin-mini .pb-closed button { display: none; }

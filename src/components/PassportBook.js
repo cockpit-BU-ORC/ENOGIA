@@ -255,6 +255,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   // v671 : roue, injecteur, bouchages réglés sur place (prévu de Turbines, recopié dans la fiche de lancement de fab si elle est lancée)
   const turbEdit = id => { const m = mVals.find(x => x.c.el === id); return m && canL ? cfgNeed(m) : canL ? goTurb : ro; };
   const curPh = phaseOfEtat(r.etat), curPhI = PASS_PHASES.findIndex(p => p[0] === curPh);
+  // v682 (demandé : « pouvoir réduire les titres du panneau à gauche ») : panneau de gauche des étapes réduit à une ligne, mémorisé sur ce poste
+  const [mini, setMini] = useState(() => { try { return localStorage.getItem("enogia_pb_aside_mini") === "1"; } catch (e) { return false; } });
+  const togMini = () => setMini(m => { const n = !m; try { localStorage.setItem("enogia_pb_aside_mini", n ? "1" : "0"); } catch (e) { /* stockage indisponible */ } return n; });
   const [sheet, setSheet] = useState(null), [ins, setIns] = useState(null), [fabTab, setFabTab] = useState(null); // v520 : la fiche de lancement de fab est une page (LaunchBoard) ; v676 : une tuile ouvre la fenêtre de sa rubrique
   const edit = (title, path, opts, extra) => () => { if (!canL) { ro(); return; } const val = path.split(".").reduce((o, k) => (o || {})[k], L); setSheet({ title, sub: (extra && extra.sub) || FAB, value: val || "", opts, prop: extra && extra.prop, refV: extra && extra.refV, nr: extra && extra.nr, free: extra && extra.free, onPick: v => saveL(path, v) }); };
   // avancement des rubriques de la fiche de lancement de fab (page 5)
@@ -535,8 +538,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey}>
         {pages.map((p, i) => <article key={p.k} ref={el => { pageRefs.current[i] = el; }} className={"pb-page" + (p.k === "dossier" ? " pb-page-dos" : "")} aria-roledescription="page" aria-label={p.l + ", page " + (i + 1) + " sur " + N}>
           {p.k === "dossier" ? <div className="pb-pin pb-pin-dos">{p.node}<div className="pb-foot"><span>{pj}{nom ? " · " + nom : ""}</span><span>page {i + 1} / {N}</span></div></div>
-            : <div className="pb-pin">
+            : <div className={"pb-pin" + (mini ? " pb-pin-mini" : "")}>
               <aside className="pb-aside">
+                <button type="button" className="pb-amini" onClick={togMini} aria-expanded={!mini} title={mini ? "Déplier le panneau de l'étape" : "Réduire le panneau de l'étape"} aria-label={mini ? "Déplier le panneau de l'étape" : "Réduire le panneau de l'étape"}><span aria-hidden="true" style={{ display: "inline-flex", transform: mini ? "none" : "rotate(180deg)" }}><NavIcon name="chevronDown" size={16} /></span><span>{mini ? "Déplier" : "Réduire"}</span></button>
                 <span className="pb-apicto" aria-hidden="true"><Picto k={({ arr: "gen", design: "volt", appro: "comp", launch: "gen", fab: "turb", tests: "freq", rai: "neutre", depart: "dim", sav: "soft", hist: "gen" })[p.k] || "gen"} size={30} /></span>
                 <span className="pb-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="pb-h3">{p.l}</h3>{p.sub && <div className="pb-asub">{p.sub}</div>}

@@ -2111,4 +2111,7 @@ export const RELEASE_CATALOG = [
   { v: "681", t: "Passeport ORC : les tuiles de la fiche de lancement de fab directement dans l'étape", items: [
     ["Passeport ORC", "Tuiles et lignes à valider de la fiche de lancement de fab directement dans l'étape du passeport ; les rubriques du dossier et les signatures restent en dessous."],
   ] },
+  { v: "682", t: "Passeport ORC : le panneau de gauche des étapes se réduit", items: [
+    ["Passeport ORC", "Panneau de gauche des étapes réductible à une ligne (pictogramme, titre, état), choix mémorisé sur le poste."],
+  ] },
 ];

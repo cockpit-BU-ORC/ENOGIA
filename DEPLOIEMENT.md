@@ -6123,3 +6123,11 @@ Signalé : « je ne vois pas » les nouveautés de la V678. Les tuiles n'apparai
 - L'étape « Fiche de lancement de fab » du passeport affiche directement `LaunchTiles` (tuiles, lignes, ajout / retrait, caisses, « Lancer en production ») ; les cartes de rubriques passent sous un titre « Dossier et signatures ».
 - Ouverture des caisses de Production ORC partagée (`onOrcCaisses`) entre l'étape et la fiche.
 - Fichiers : `src/components/PassportBook.js`.
+
+## V682 — Passeport ORC : panneau de gauche réductible
+
+Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
+
+- Bouton « Réduire » en tête du panneau de gauche de chaque étape du passeport (`pb-amini`) : le panneau devient une ligne au-dessus du contenu (pictogramme, titre en 20 px, état « en cours / terminée / Clôturée », « Déplier ») et le contenu prend toute la largeur. Le numéro, la phrase, « Clôturer l'étape », l'avancement et les liens sont masqués tant que le panneau est réduit.
+- Choix gardé pour toutes les étapes et sur le poste : `localStorage` `enogia_pb_aside_mini`.
+- Fichiers : `src/components/PassportBook.js`, `src/styles.css`.
