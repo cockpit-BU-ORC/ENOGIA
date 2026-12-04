@@ -18,9 +18,9 @@ import { btn, inkOn } from "../theme";
 import { AF } from "../autoFocusOk";
 import { contractDatesOf, livrPrevueOf } from "../penalties";
 import { useProdModel } from "../prodModel";
-import { turbineOf, achatsOf, ACHAT_ST } from "../pjDossier";
+import { turbineOf, achatsOf } from "../pjDossier";
 import { testsLive, savLive } from "../passportLive";
-import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setReal } from "../passport";
+import { achatScopes, turbLive, gammeKey, stdOf, elementsOf, passportRows, liveRows, FAMILY_ICON, FAMILY_COLOR, setReal, rowOf } from "../passport";
 import { fxPlay, validated, useFxOnChange } from "../validateFx"; // v653 ; v672 : clôture d'une étape
 import { machineColumns, liveOfPj, linksOf, linkPlan, needWrites, saveNeedWrites } from "../passportConfigs";
 import { siblingsOf } from "../penalties";
@@ -32,7 +32,9 @@ import { Src, History } from "./PassportFull";
 import { useTurbRefs, useInjHoles } from "../turbRefs";
 import { turbCfgOf, TURB_SRC_LABEL } from "../turbCfg"; // v662, v667 : lecture seule
 import { LaunchBoard } from "./LaunchBoard";
-import { LaunchTiles } from "./LaunchTiles"; // v681 : les tuiles directement dans l'étape 06
+import { LaunchTiles } from "./LaunchTiles";
+import { ApproBoard } from "./ApproBoard"; // v688 : avancement des achats
+import { approBoard } from "../approBoard"; // v681 : les tuiles directement dans l'étape 06
 import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
 import { NR, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef, setLaunch, launchState,
   piecesArrived, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
@@ -43,7 +45,6 @@ const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7
 const has = v => v != null && String(v).trim() !== "";
 const addD = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); if (isNaN(d)) return null; d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }; // v541
 const FAB = "Fiche de lancement de fab";
-const ACH_LABEL = Object.fromEntries(ACHAT_ST);
 const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
 // une ligne de liste groupée : valeur à droite, chevron si modifiable ; l'appui réagit tout de suite
@@ -226,6 +227,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const achats = useMemo(() => safe(() => achatsOf(achatsDoc, pj), null, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
   const orcAppros = useMemo(() => safe(() => approsByPj(achatsDoc), {}, "achats"), [achatsDoc]); // eslint-disable-line react-hooks/exhaustive-deps -- v678 : appros longs de la caisse atelier
   const ready = useMemo(() => safe(() => piecesArrived(achatsDoc, pj), null, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
+  // v688 : barre, gros composants (éléments achetés de la configuration machine, reconnus par leur nom ou leur valeur prévue), familles, commandes
+  const apB = useMemo(() => safe(() => approBoard(achatsDoc, pj, elementsOf(doc), el => rowOf(doc, pj, r.gamme, el).planned), null, "achats"), [achatsDoc, pj, doc, r.gamme]); // eslint-disable-line react-hooks/exhaustive-deps
   const comps = activeComponents(doc);
   // v641 : configuration machine = aussi ce que le reste du passeport sait (Turbines, SAV, Achats), comme le tableau du parc
   const liveCfg = useMemo(() => safe(() => liveOfPj({ turb, sav, scopes, doc }), {}, "configuration"), [turb, sav, scopes, doc]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -315,10 +318,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {DESIGN_FIELDS.filter(f => !cfgEls.has(f.id)).map(f => <Row key={f.id} k={f.label} v={design[f.id]} src={design[f.id] ? "CdP" : ""} srcK="cdp" onEdit={edit(f.label, "design." + f.id, f.opts, { sub: "Design · CdP", free: !f.opts.length })} />)}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group>
       <h4 className="pb-h4">Configuration</h4></>}<ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} /></> },
-    { k: "appro", l: "Appro / Achats", sub: ready ? ready.n + " / " + ready.t + " lignes livrées · " + ready.pct + " %" : "aucune fiche machine dans Achats / Appro", node: achats && achats.pos.length
-      ? <Group>{achats.pos.map(p => <Row key={p.numero} k={p.numero} v={ACH_LABEL[p.statut] || p.statut} bad={p.retard}
-          src={"Achats · " + (p.statut === "livre" ? "livrée" : p.livraison ? (p.retard ? "attendue le " + fd(p.livraison) + ", en retard" : "attendue le " + fd(p.livraison)) : "sans date") + " · " + p.lignes + " ligne" + (p.lignes > 1 ? "s" : "")} srcK="ach" />)}</Group>
-      : <p className="pp2-sub">{achats ? "Aucune commande passée pour l'instant (" + achats.lignes + " ligne" + (achats.lignes > 1 ? "s" : "") + " d'achat)" : "Les commandes de la fiche machine d'Achats / Appro s'afficheront ici"}</p> },
+    { k: "appro", l: "Appro / Achats", sub: ready ? ready.n + " / " + ready.t + " lignes livrées · " + ready.pct + " %" : "aucune fiche machine dans Achats / Appro", node: <ApproBoard B={apB} launch={legacy ? null : { done: !!st.launched, at: st.at }} /> }, // v688 (maquette v687 : barre, gros composants, familles, PO repliés)
     { k: "launch", l: FAB, sub: "remplie par le CdP au lancement de la fabrication", node: <>
       <div className="pb-card"><div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         {st.launched ? <Pill tone="ok">Lancée le {fd(st.at)} · 4 / 4 signatures</Pill> : <Pill tone="warn">Brouillon · {st.signed} / {st.total} signatures</Pill>}

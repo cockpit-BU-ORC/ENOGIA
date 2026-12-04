@@ -2129,4 +2129,7 @@ export const RELEASE_CATALOG = [
   { v: "687", t: "Planificateur, les tâches se comptent à la demi-journée", items: [
     ["Planificateur", "Durées et décalages par 0,5 j, début l'après-midi, barres coupées à midi"],
   ] },
+  { v: "688", t: "Passeport ORC, l'avancement des achats dans l'étape Appro / Achats", items: [
+    ["Passeport ORC", "Avancement des achats : barre globale, gros composants, familles, PO repliés"],
+  ] },
 ];

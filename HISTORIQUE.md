@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V682** : Passeport ORC — **panneau de gauche des étapes réductible** (« Réduire » / « Déplier », `.pb-pin-mini`, `localStorage` `enogia_pb_aside_mini`).
 - **V681** : Passeport ORC — **tuiles de la fiche de lancement de fab directement dans l'étape** du passeport (`LaunchTiles` dans PassportBook, `onOrcCaisses`) ; cartes de rubriques sous « Dossier et signatures ».
 - **V680** : Turbines — **coches du besoin SAV** (Turbines / Roue / Injecteur, `besoins[id].parts`, `savParts`, `partsCfg`) : pièces non demandées « Pas demandé », hors manques, compteurs et remplissage automatique.
 - **V679** : Turbines — **projets SAV** (SAV468 = suite du PJ468, `pjOfSav`, `savProjects`) dans la demande de turbines SAV et dans « Affaire / client » ; une turbine dont l'affaire est SAV468 revient à la demande SAV468.
