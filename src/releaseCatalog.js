@@ -2135,4 +2135,7 @@ export const RELEASE_CATALOG = [
   { v: "689", t: "Planificateur, les Couloirs à la demi-journée", items: [
     ["Planificateur", "Couloirs : barres coupées à midi, glisser et durée par 0,5 j"],
   ] },
+  { v: "690", t: "Achats / Appro, la synchronisation Odoo ne bute plus sur la limite d'index de Firestore", items: [
+    ["Achats / Appro", "Synchro Odoo : exemptions d'index Firestore (po, lignes, composants, projets, fournisseurs), message d'erreur clair"],
+  ] },
 ];

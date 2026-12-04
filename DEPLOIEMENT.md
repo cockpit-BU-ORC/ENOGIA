@@ -6166,3 +6166,9 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ce qui change : dans la vue Couloirs, les barres commencent au milieu du jour (`n.pm`) et s'arrêtent à midi (`n.am`), comme le Gantt depuis la V687 ; glisser une barre la déplace par demi-journée (`halfTarget` : date imposée + `pm`, un jour non ouvré donne le matin du jour ouvré suivant) ; tirer son bord droit change la durée par 0,5 j (`halfDurTo`).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/planner/PlannerLanes.js`.
+
+## V690 — Achats / Appro : la synchronisation Odoo ne bute plus sur la limite d'index de Firestore
+- Ce qui change : erreur de la synchro Odoo du 04/12/2026 13:28 « 3 INVALID_ARGUMENT: too many index entries for entity /planning/achats ». Firestore limite un document à 40 000 entrées d'index ; `planning/achats` (un seul document) indexe chaque champ de chaque PO, ligne, article. Nouveau `firestore.indexes.json` (déclaré dans `firebase.json`) : exemptions d'index sur la collection `planning` pour les cartes `po`, `lignes`, `composants`, `projets`, `fournisseurs` (le site ne fait aucune requête sur ces champs, il lit le document entier). La fonction de synchro traduit cette erreur en message clair.
+- **À faire par Gabriel** : `firebase deploy --only firestore:indexes` (ou, dans la console Firebase › Firestore › Index › Champ unique › Exemptions : collection `planning`, champs `po`, `lignes`, `composants`, `projets`, `fournisseurs`, toutes les indexations désactivées), attendre la fin de la construction, puis « Synchroniser maintenant ». Le message clair demande en plus `firebase deploy --only functions`.
+- Clés `localStorage` : aucune.
+- Fichiers : `firestore.indexes.json`, `firebase.json`, `functions/index.js`.

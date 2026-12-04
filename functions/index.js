@@ -58,7 +58,8 @@ async function syncDoc(docId, why) {
     await fin("ok", { ...p.stats, message: summary(data, built, { depuis, fiches, champProjet: odoo.champProjet }) });
     logger.info("Synchro Odoo terminée", { docId, why, ...p.stats });
   } catch (e) {
-    const message = clean(e && e.message, key);
+    // v690 : limite Firestore de 40 000 entrées d'index par document (planning/achats = un seul document) → message utile
+    const raw = clean(e && e.message, key), message = /too many index entries/i.test(raw) ? "Document Achats trop indexé pour Firestore (limite de 40 000 entrées d'index) : déployer les exemptions d'index (firestore.indexes.json) ou restreindre « Commandes depuis ». Détail : " + raw : raw;
     logger.error("Synchro Odoo en erreur", { docId, why, message });
     await fin("erreur", { message });
   }

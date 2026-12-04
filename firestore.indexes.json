@@ -1,0 +1,30 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "planning",
+      "fieldPath": "po",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "planning",
+      "fieldPath": "lignes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "planning",
+      "fieldPath": "composants",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "planning",
+      "fieldPath": "projets",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "planning",
+      "fieldPath": "fournisseurs",
+      "indexes": []
+    }
+  ]
+}

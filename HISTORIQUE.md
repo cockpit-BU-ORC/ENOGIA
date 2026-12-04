@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V684** : Passeport ORC — **RAI en tuiles** comme la fiche de lancement de fab (`raiTiles.js` testé : `RAI_TILES`, `raiTileStats`, `raiTodo` ; `RaiTile` dans RaiView, classes `lt-*`, « Tout « OK » »).
 - **V683** : Planificateur — **noms des tâches modifiables**, étapes de base comprises (`steps[k].name`, `stepLabel`, vide = nom d'origine).
 - **V682** : Passeport ORC — **panneau de gauche des étapes réductible** (« Réduire » / « Déplier », `.pb-pin-mini`, `localStorage` `enogia_pb_aside_mini`).
 - **V681** : Passeport ORC — **tuiles de la fiche de lancement de fab directement dans l'étape** du passeport (`LaunchTiles` dans PassportBook, `onOrcCaisses`) ; cartes de rubriques sous « Dossier et signatures ».
