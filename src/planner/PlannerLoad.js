@@ -63,8 +63,10 @@ export function PlannerLoad({ plan, load, cal, tl, scrollX, leftW, standalone, m
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "8px 14px" }}>
         <b style={{ color: T.ink900, fontSize: 14 }}>Charge atelier</b>
         <span style={{ fontSize: 13, color: T.ink500 }}>{Math.round(capW)} h / sem.</span>
-        <span role="img" aria-label={"Charge des " + next.length + " prochaines périodes : " + next.map(b => b.label + " " + (b.cap > 0 ? Math.round(b.hours / b.cap * 100) : 0) + " %").join(", ")} style={{ display: "inline-flex", gap: 2 }}>
-          {next.map(b => { const r = b.cap > 0 ? b.hours / b.cap : 0; return <span key={b.key} title={b.label + " · " + Math.round(b.hours) + " h / " + Math.round(b.cap) + " h (" + Math.round(r * 100) + " %)"} style={{ width: 16, height: 16, borderRadius: 4, background: r > 1 ? T.red500 : r >= 0.9 ? T.amber500 : T.line }} />; })}
+        {/* v700 (piste A) : une colonne par période, hauteur = charge, trait = capacité (100 %) ; rouge = surcharge, ambre ≥ 90 % */}
+        <span role="img" aria-label={"Charge des " + next.length + " prochaines périodes : " + next.map(b => b.label + " " + (b.cap > 0 ? Math.round(b.hours / b.cap * 100) : 0) + " %").join(", ")} style={{ position: "relative", display: "inline-flex", gap: 4, alignItems: "flex-end", height: 34, padding: "0 2px" }}>
+          <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 34 / 1.3, borderTop: "1.5px dashed " + T.ink500, opacity: .7 }} />
+          {next.map(b => { const r = b.cap > 0 ? b.hours / b.cap : 0; return <span key={b.key} title={b.label + " · " + Math.round(b.hours) + " h / " + Math.round(b.cap) + " h (" + Math.round(r * 100) + " %)"} style={{ width: 14, height: Math.max(2, Math.min(1.3, r) / 1.3 * 34), borderRadius: "3px 3px 0 0", background: r > 1 ? T.red500 : r >= 0.9 ? T.amber500 : T.ink300 }} />; })}
         </span>
         <span style={{ fontSize: 13, fontWeight: 500, color: over.length ? T.red500 : T.emerald600 }}>{over.length ? over.length + " " + (mode === "month" ? "mois" : "semaine" + (over.length > 1 ? "s" : "")) + " en surcharge · pic " + Math.round(peak * 100) + " %" + (pk ? " (" + pk.label + ")" : "") : "Aucune surcharge"}</span>
         <span style={{ flex: 1 }} />

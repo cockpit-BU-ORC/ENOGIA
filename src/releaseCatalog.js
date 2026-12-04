@@ -2174,4 +2174,7 @@ export const RELEASE_CATALOG = [
     ["KPI", "Capacité : prix par machine (part des jalons de Finance, hors EPC)"],
     ["Personnes et accès", "Sous-pages de Production ORC, Achats, Finance et S/N et états"],
   ] },
+  { v: "700", t: "Planificateur, « Atelier calme » : une seule barre, Gantt allégé", items: [
+    ["Planificateur", "« Atelier calme » (maquette piste A) : barre unique, Gantt sans quadrillage, charge en colonnes"],
+  ] },
 ];

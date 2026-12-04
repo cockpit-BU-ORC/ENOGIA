@@ -9,6 +9,8 @@ import { Pop, MenuItem } from "./PlannerMenu";
 import { usePointerDnD } from "../pointerDrag";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
+// v700 : filet très pâle (piste A « Atelier calme ») — lu au rendu pour suivre le clair / sombre
+const LINE_SOFT = () => "color-mix(in srgb, " + T.line + " 45%, transparent)";
 
 export const fmtIso = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(2, 4) : "—";
 export const STEP_COLOR_BASE = { arrivee: "#7A5A1C", production: "#17734F", tests: "#5A44A6", finProd: "#A4570B", depart: "#A8332F" };
@@ -289,7 +291,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
       const a = ns.length ? Math.min(...ns.map(n => dayNum(n.start))) : null, b = ns.length ? Math.max(...ns.map(n => dayNum(n.finish))) : null;
       const missing = STEP_KEYS.filter(k => !p.steps[k]); const idx = plan.pjs.indexOf(p);
       return (<div key={"p" + p.pj} className="pg-row" onClick={() => setSel({ pj: p.pj, step: null })} {...dnd.dropProps(p.pj, d => d.t === "pj" && d.pj !== p.pj, d => onReorder(d.pj, p.pj))}
-        style={{ display: "flex", height: ROW_H, background: on ? T.teal100 : T.surface, borderBottom: "1px solid " + T.line, boxShadow: dropOn === p.pj && dragPj !== p.pj ? "inset 0 2px 0 " + T.teal500 : "none", fontWeight: 600 }}>
+        style={{ display: "flex", height: ROW_H, background: on ? T.teal100 : T.surface, borderBottom: "1px solid " + LINE_SOFT(), boxShadow: dropOn === p.pj && dragPj !== p.pj ? "inset 0 2px 0 " + T.teal500 : "none", fontWeight: 600 }}>
         {cols.map(([c, w]) => {
           if (c === "id") return cell(c, w, <span style={{ fontSize: 12, color: T.ink300, fontFamily: T.fontMono, width: "100%", textAlign: "center" }}>{nums.pjId[p.pj]}</span>);
           if (c === "name") return cell(c, w, <>
@@ -364,7 +366,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
   return (<div ref={scrollRef} onScroll={e => onScrollX && onScrollX(e.currentTarget.scrollLeft)} onMouseDown={panStart} onContextMenu={e => e.preventDefault()} style={{ overflow: "auto", maxHeight: "calc(100dvh - " + (maxH || 430) + "px)", minHeight: 260, position: "relative", userSelect: dragging ? "none" : "auto", cursor: dragging ? "grabbing" : "default" }}>
     <div style={{ display: "flex", minWidth: "min-content" }}>
       {/* tableau */}
-      <div style={{ width: listOnly ? "100%" : LEFT_W, minWidth: LEFT_W, flexShrink: 0, position: "sticky", left: 0, zIndex: 6, background: T.card, borderRight: "2px solid " + T.line }}>
+      <div style={{ width: listOnly ? "100%" : LEFT_W, minWidth: LEFT_W, flexShrink: 0, position: "sticky", left: 0, zIndex: 6, background: T.card, borderRight: "1px solid " + T.line }}>
         <div style={{ height: HEAD_H, position: "sticky", top: 0, zIndex: 7, background: T.surface, borderBottom: "1px solid " + T.line, display: "flex", alignItems: "flex-end" }}>
           {cols.map(([c, w]) => <div key={c} style={{ width: w, flex: "none", padding: "0 8px 8px", fontSize: 12, fontWeight: 500, color: T.ink500, textAlign: c === "dur" || c === "work" ? "right" : "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", boxSizing: "border-box" }}>{HEAD_LABEL[c]}</div>)}
         </div>
@@ -377,18 +379,20 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
       {/* frise */}
       {!listOnly && <div style={{ width: W, flexShrink: 0, position: "relative" }}>
         <div style={{ height: HEAD_H, position: "sticky", top: 0, zIndex: 5, background: T.surface, borderBottom: "1px solid " + T.line }}>
-          {head.top.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: 0, height: HEAD_H / 2, borderLeft: "1px solid " + T.line, padding: "6px 8px", fontSize: 12, fontWeight: 500, color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", boxSizing: "border-box" }}>{m.w > 70 ? m.label : ""}</div>)}
-          {head.bottom.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: HEAD_H / 2, height: HEAD_H / 2, borderLeft: "1px solid " + T.line, display: "flex", flexDirection: tl.zoom === "day" ? "column" : "row", alignItems: "center", justifyContent: tl.zoom === "day" ? "center" : "flex-start", paddingLeft: tl.zoom === "day" ? 0 : 6, fontSize: 12, color: m.we ? T.ink300 : T.ink500, fontWeight: m.cur || m.today ? 500 : 500, background: m.cur ? T.teal100 : "transparent", boxSizing: "border-box", overflow: "hidden", lineHeight: 1.1 }}>
+          {head.top.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: 0, height: HEAD_H / 2, borderLeft: "1px solid " + LINE_SOFT(), padding: "6px 8px", fontSize: 12, fontWeight: 500, color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", boxSizing: "border-box" }}>{m.w > 70 ? m.label : ""}</div>)}
+          {head.bottom.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: HEAD_H / 2, height: HEAD_H / 2, borderLeft: tl.zoom === "day" ? "none" : "1px solid " + LINE_SOFT(), display: "flex", flexDirection: tl.zoom === "day" ? "column" : "row", alignItems: "center", justifyContent: tl.zoom === "day" ? "center" : "flex-start", paddingLeft: tl.zoom === "day" ? 0 : 6, fontSize: 12, color: m.we ? T.ink300 : T.ink500, fontWeight: m.cur || m.today ? 500 : 500, background: m.cur ? T.teal100 : "transparent", boxSizing: "border-box", overflow: "hidden", lineHeight: 1.1 }}>
             {tl.zoom === "day" && <span style={{ fontSize: 12, color: T.ink300 }}>{m.sub}</span>}<span style={m.today ? { background: T.teal500, color: T.onFill, borderRadius: 999, padding: "0 5px" } : undefined}>{m.label}</span></div>)}
         </div>
         <div ref={tlBody} onClick={e => { if (e.target === e.currentTarget) setSel(null); }} style={{ position: "relative", height: rows.height }}>
           {px >= 8 && head.bottom.length > 0 && Array.from({ length: Math.ceil((tl.hi - lo + 1) / 7) }, (_, i) => <div key={"we" + i} style={{ position: "absolute", left: (i * 7 + 5) * px, width: 2 * px, top: 0, bottom: 0, background: "rgba(120,120,120,.07)", pointerEvents: "none" }} />)}
           {closures.map((c, i) => <div key={i} title={c.label} style={{ position: "absolute", left: c.x, width: c.w, top: 0, bottom: 0, background: "rgba(193,131,30,.14)", pointerEvents: "none" }} />)}
-          {head.bottom.map((m, i) => <div key={"g" + i} style={{ position: "absolute", left: m.x, top: 0, bottom: 0, width: 1, background: T.line, opacity: tl.zoom === "day" ? 0.5 : 0.8, pointerEvents: "none" }} />)}
-          {tl.zoom === "day" && px >= 24 && head.bottom.map((m, i) => <div key={"h" + i} aria-hidden="true" style={{ position: "absolute", left: m.x + m.w / 2, top: 0, bottom: 0, width: 0, borderLeft: "1px dashed " + T.line, opacity: 0.6, pointerEvents: "none" }} />)}{/* v687 : midi */}
+          {/* v700 (piste A « Atelier calme ») : plus de trait par jour — un filet pâle par semaine en vue Jour, par période sinon */}
+          {tl.zoom === "day" ? Array.from({ length: Math.ceil((tl.hi - lo + 1) / 7) + 1 }, (_, i) => <div key={"g" + i} style={{ position: "absolute", left: i * 7 * px, top: 0, bottom: 0, width: 1, background: LINE_SOFT(), pointerEvents: "none" }} />)
+            : head.bottom.map((m, i) => <div key={"g" + i} style={{ position: "absolute", left: m.x, top: 0, bottom: 0, width: 1, background: LINE_SOFT(), pointerEvents: "none" }} />)}
+          {tl.zoom === "day" && px >= 24 && head.bottom.map((m, i) => <div key={"h" + i} aria-hidden="true" style={{ position: "absolute", left: m.x + m.w / 2, top: 0, bottom: 0, width: 0, borderLeft: "1px dashed " + T.line, opacity: 0.3, pointerEvents: "none" }} />)}{/* v687 : midi */}
           <div title="Aujourd'hui" style={{ position: "absolute", left: (tl.today - lo) * px + px / 2 - 1, top: 0, bottom: 0, width: 2, background: T.red500, opacity: 0.7, zIndex: 3, pointerEvents: "none" }} />
           {rows.list.map(r => {
-            const rowStyle = { position: "absolute", left: 0, right: 0, top: r.y, height: ROW_H, borderBottom: "1px solid " + T.line, boxSizing: "border-box", background: sel && sel.pj === r.p.pj && (r.type === "pj" ? !sel.step : sel.step === r.k) ? "rgba(120,160,200,.12)" : "transparent" };
+            const rowStyle = { position: "absolute", left: 0, right: 0, top: r.y, height: ROW_H, borderBottom: "1px solid " + LINE_SOFT(), boxSizing: "border-box", background: sel && sel.pj === r.p.pj && (r.type === "pj" ? !sel.step : sel.step === r.k) ? "rgba(120,160,200,.12)" : "transparent" };
             if (r.type === "add") return <div key={"a" + r.p.pj} style={{ ...rowStyle, height: ADD_H }} />;
             if (r.type === "pj") {
               const ns = stepKeysOf(r.p).map(k => sched.nodes[nodeKey(r.p.pj, k)]).filter(n => n && n.s !== null);
@@ -413,9 +417,9 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
                 ? <div title={tipTxt} data-dnd-drag="1" onPointerDown={e => startDrag(e, { kind: "move", pj: r.p.pj, step: r.k, node: n })} onClick={() => pick(r.p.pj, r.k)} onDoubleClick={e => { if (!readOnly) setQe({ pj: r.p.pj, step: r.k, x: e.clientX, y: e.clientY }); }} data-key={key} className="pg-bar"
                     style={{ position: "absolute", left: X(n.start) + px / 2 - 8, top: MID - Math.min(8, BAR_H / 2), width: Math.min(16, BAR_H), height: Math.min(16, BAR_H), transform: "rotate(45deg)", background: col, border: on ? "2px solid " + T.ink900 : "1px solid #fff", outline: ch ? "2px dashed #E08A00" : "none", outlineOffset: 2, boxSizing: "border-box", cursor: readOnly ? "default" : "grab", borderRadius: 4 }} />
                 : <div title={tipTxt} data-dnd-drag="1" onPointerDown={e => startDrag(e, { kind: "move", pj: r.p.pj, step: r.k, node: n })} onClick={() => pick(r.p.pj, r.k)} onDoubleClick={e => { if (!readOnly) setQe({ pj: r.p.pj, step: r.k, x: e.clientX, y: e.clientY }); }} data-key={key} className="pg-bar"
-                    style={{ position: "absolute", left: X(n.start) + hL, width: bw, top: BAR_T, height: BAR_H, borderRadius: 4, background: col, outline: on ? "2px solid " + T.ink900 : ch ? "2px dashed #E08A00" : "none", outlineOffset: 1, cursor: readOnly ? "default" : "grab", display: "flex", alignItems: "center", justifyContent: "center", color: inkOn(col), fontSize: 12, fontWeight: 500, overflow: "hidden", boxSizing: "border-box" }}>
+                    style={{ position: "absolute", left: X(n.start) + hL, width: bw, top: BAR_T, height: BAR_H, borderRadius: 6, background: col, outline: on ? "2px solid " + T.ink900 : ch ? "2px dashed #E08A00" : "none", outlineOffset: 1, cursor: readOnly ? "default" : "grab", display: "flex", alignItems: "center", justifyContent: "center", color: inkOn(col), fontSize: 12, fontWeight: 500, overflow: "hidden", boxSizing: "border-box" }}>
                     {fits ? <span style={{ pointerEvents: "none", padding: "0 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lab}</span> : bw >= 40 ? <span style={{ pointerEvents: "none", fontFamily: T.fontMono }}>{n.noDur ? "?" : fmtDur(n.dur) + " j"}</span> : null}
-                    {!readOnly && <div onPointerDown={e => startDrag(e, { kind: "resize", pj: r.p.pj, step: r.k, node: n })} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 7, cursor: "ew-resize", background: "rgba(0,0,0,.25)" }} />}
+                    {!readOnly && <div onPointerDown={e => startDrag(e, { kind: "resize", pj: r.p.pj, step: r.k, node: n })} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 7, cursor: "ew-resize", background: "rgba(0,0,0,.14)", borderRadius: "0 6px 6px 0" }} />}
                   </div>}
               {/* v420 : buffer de la gamme — pris en compte = les derniers jours de la barre hachurés ; sinon pointillé après la barre */}
               {!n.ms && n.buf > 0 && (() => { const a = n.bufIn ? cal.dateOf(n.f - n.buf + 1) : cal.dateOf(n.f + 1), b = n.bufIn ? n.finish : cal.dateOf(n.f + n.buf); if (!a || !b) return null;

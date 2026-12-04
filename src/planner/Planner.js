@@ -74,10 +74,15 @@ const pgCss = () => `
 .pg-root [role=group] > .pg-tb[aria-pressed=true]{background:${T.ink900};color:${T.card}}
 .pg-root .pg-head{gap:12px;margin-bottom:10px}
 .pg-root .pg-title{margin:0;font-family:${T.fontDisplay};font-weight:600;font-size:22px;letter-spacing:-.01em;color:${T.ink900}}
-.pg-root .pg-draft{border:none;cursor:pointer;height:26px;padding:0 10px;border-radius:999px;font:inherit;font-size:12px;font-weight:600;background:${T.emerald100};color:${T.emerald600}}
-.pg-root .pg-draft[data-on]{background:${T.amber100};color:${T.amber600}}
+.pg-root .pg-draft{border:none;cursor:pointer;height:26px;padding:0 8px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;background:transparent;color:${T.ink500};display:inline-flex;align-items:center;gap:6px}
+.pg-root .pg-draft::before{content:"";width:8px;height:8px;border-radius:50%;background:${T.emerald500}}
+.pg-root .pg-draft[data-on]::before{background:${T.amber500}}
+.pg-root .pg-draft:hover{background:${T.surfaceAlt};color:${T.ink900}}
+.pg-root .pg-ghost{box-shadow:none!important;background:transparent}
+.pg-root .pg-more-btn{min-width:40px;font-size:15px;letter-spacing:1px}
+.pg-root .pg-search{border-radius:999px!important;border:none!important;box-shadow:${T.shadowCard};padding:0 14px!important;height:32px!important}
 .pg-root .pg-draft:focus-visible{outline:2px solid ${T.accentInk};outline-offset:2px}
-.pg-ins{position:sticky;top:8px;max-height:calc(100dvh - 120px);overflow:auto;background:${T.card};border-radius:16px;box-shadow:${T.shadowCard};padding:14px;display:flex;flex-direction:column;gap:12px;font-size:13px;color:${T.ink900}}
+.pg-ins{position:sticky;top:8px;max-height:calc(100dvh - 120px);overflow:auto;background:${T.card};border-radius:20px;box-shadow:${T.shadowCard};padding:14px;display:flex;flex-direction:column;gap:12px;font-size:13px;color:${T.ink900}}
 .pg-ins-h{margin:0;font-family:${T.fontDisplay};font-weight:600;font-size:18px;letter-spacing:-.01em}
 .pg-ins-g{display:flex;flex-direction:column;gap:6px}.pg-ins-g > b{font-size:12px;color:${T.ink500};font-weight:500}
 .pg-ins-in{height:32px;border-radius:9px;border:1px solid ${T.fieldLine};background:${T.card};color:${T.ink900};padding:0 8px;font:inherit;font-size:13px;box-sizing:border-box;width:100%;font-variant-numeric:tabular-nums}
@@ -616,34 +621,34 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     {/* v523 (prototype v523-planificateur.html, « GO », unslop + apple-design) : en-tête = où en est le brouillon et la seule action qui engage (Publier) */}
     <div className="pg-bar1 pg-head">
       <h2 className="pg-title">Planificateur</h2>
-      <button type="button" className="pg-draft" data-on={changes.length ? "1" : undefined} onClick={() => { setRefId("pub"); setUi({ view: "changes" }); }} title="Voir les changements du brouillon">{changes.length ? "Brouillon · " + changes.length + " changement" + (changes.length > 1 ? "s" : "") + " non publié" + (changes.length > 1 ? "s" : "") : "À jour avec le planning publié"}</button>
+      <button type="button" className="pg-draft" data-on={changes.length ? "1" : undefined} onClick={() => { setRefId("pub"); setUi({ view: "changes" }); }} title={changes.length ? "Voir les changements : ils n'apparaîtront dans le Gantt, le Calendrier et la Liste qu'après « Publier »" : "Voir les changements"}>{changes.length ? "Brouillon · " + changes.length + " changement" + (changes.length > 1 ? "s" : "") + " non publié" + (changes.length > 1 ? "s" : "") : "À jour avec le planning publié"}</button>
       <span style={{ fontSize: 12, color: T.ink500 }}>{plan.pjs.length} PJ · {nLinks} lien{nLinks > 1 ? "s" : ""}{nEst + nNoH > 0 ? " · " + (nEst ? nEst + " aux heures estimées" : "") + (nEst && nNoH ? ", " : "") + (nNoH ? nNoH + " sans heures" : "") : ""}</span>
       <span style={{ fontSize: 12, color: T.ink500 }} aria-live="polite">{saveSt}</span>
       <span style={{ flex: 1 }} />
       {!ui.lock && <>
         <button className="pg-tb pg-ic" disabled={!undo.length} onClick={doUndo} aria-label="Annuler la dernière modification" title={undo.length ? "Annuler (Ctrl + Z)" : "Rien à annuler"}>↶</button>
         <button className="pg-tb pg-ic" disabled={!redo.length} onClick={doRedo} aria-label="Rétablir" title={redo.length ? "Rétablir (Ctrl + Y)" : "Rien à rétablir"}>↷</button>
-        <button className="pg-tb" onClick={() => { setRefId("pub"); setUi({ view: "changes" }); }}>Voir les changements</button>
         <button className="pg-tb" style={{ ...btn("pri", "sm") }} onClick={() => setDlg("publish")} title="Voir les impacts sur le planning actuel avant de publier">Voir et publier</button>
       </>}
       {ui.lock && <button className="pg-tb" aria-pressed onClick={() => setUi({ lock: false })} title="Quitter la lecture seule">Lecture seule · quitter</button>}
     </div>
-    <div className="pg-bar1" role="toolbar" aria-label="Outils du planificateur" style={{ marginBottom: 8, flexWrap: "wrap", rowGap: 6 }}>
+    <div className="pg-bar1 e-tb" role="toolbar" aria-label="Outils du planificateur" style={{ marginBottom: 10, flexWrap: "wrap", rowGap: 6, gap: 8 }}>
       <div role="group" aria-label="Vue" style={{ display: "inline-flex" }}>
-        {[["both", "Gantt"], ["lanes", "Couloirs"], ["list", "Liste"]].map(([k, l], i, arr) => <button key={k} className="pg-tb" aria-pressed={ui.view === k} onClick={() => setUi({ view: k })} style={{ borderRadius: i === 0 ? "6px 0 0 6px" : i === arr.length - 1 ? "0 8px 8px 0" : 0, marginLeft: i ? -1 : 0 }}>{l}{k === "changes" && nTouched > 0 && <span style={{ marginLeft: 6, background: ui.view === k ? "rgba(255,255,255,.25)" : T.amber100, color: ui.view === k ? T.onFill : T.amber600, borderRadius: 999, padding: "0 7px", fontSize: 12 }}>{nTouched}</span>}</button>)}
+        {[["both", "Gantt"], ["lanes", "Couloirs"], ["list", "Liste"]].map(([k, l]) => <button key={k} className="pg-tb" aria-pressed={ui.view === k} onClick={() => setUi({ view: k })}>{l}{k === "changes" && nTouched > 0 && <span style={{ marginLeft: 6, background: ui.view === k ? "rgba(255,255,255,.25)" : T.amber100, color: ui.view === k ? T.onFill : T.amber600, borderRadius: 999, padding: "0 7px", fontSize: 12 }}>{nTouched}</span>}</button>)}
       </div>
-      <button className="pg-tb" onClick={() => setDlg("bench")} title="Attribuer les 2 bancs d'essai (une seule machine par banc à la fois)">Bancs d'essai{conflicts.length ? <span style={{ color: T.red500 }}> ⚠ {conflicts.length}</span> : null}</button>
-      <span aria-hidden="true" style={{ width: 1, height: 18, background: T.line, margin: "0 2px", flexShrink: 0 }} />
-      <button className="pg-tb" disabled={noT} onClick={goToday}>Aujourd'hui</button>
-      <button className="pg-tb" disabled={noT} onClick={() => setExp(x => x.size ? new Set() : new Set(plan.pjs.map(p => p.pj)))}>{exp.size ? "Tout replier" : "Tout déplier"}</button>
-      <div role="group" aria-label="Zoom" style={{ display: "inline-flex", gap: 0 }}>
-        <button className="pg-tb" disabled={noT || tl.px <= PX_MIN} onClick={() => zoomFn.current(1 / 1.4)} aria-label="Dézoomer" title="Dézoomer (Ctrl + molette)" style={{ borderRadius: "6px 0 0 6px" }}>−</button>
-        {[["day", "Jour"], ["week", "Sem."], ["month", "Mois"]].map(([k, l]) => <button key={k} className="pg-tb" disabled={noT} aria-pressed={(!ui.px && ui.zoom === k) || ui.px === ZOOM_PX[k]} onClick={() => setUi({ zoom: k, px: null })} style={{ borderRadius: 0, marginLeft: -1 }}>{l}</button>)}
-        <button className="pg-tb" disabled={noT || tl.px >= PX_MAX} onClick={() => zoomFn.current(1.4)} aria-label="Zoomer" title="Zoomer (Ctrl + molette)" style={{ borderRadius: "0 8px 8px 0", marginLeft: -1 }}>+</button>
+      {/* v700 (maquette v700-planificateur-capacite.html, piste A « Atelier calme », « Piste A ») : une seule barre — vues, échelle,
+          Aujourd'hui, recherche ; Bancs d'essai, affichage, outils, règles et aide passent dans le menu « … » */}
+      <div role="group" aria-label="Échelle" style={{ display: "inline-flex", gap: 0 }}>
+        {[["day", "Jour"], ["week", "Semaine"], ["month", "Mois"]].map(([k, l]) => <button key={k} className="pg-tb" disabled={noT} aria-pressed={(!ui.px && ui.zoom === k) || ui.px === ZOOM_PX[k]} onClick={() => setUi({ zoom: k, px: null })} title="Ctrl + molette pour un zoom libre">{l}</button>)}
       </div>
-      <span aria-hidden="true" style={{ width: 1, height: 18, background: T.line, margin: "0 2px", flexShrink: 0 }} />
-      <Pop width={270} align="left" trigger={(o, t) => <button className="pg-tb" aria-haspopup="menu" aria-expanded={o} onClick={t}>Affichage ▾</button>}>
-        {close => (<div style={{ display: "flex", flexDirection: "column" }}>
+      <button className="pg-tb pg-ghost" disabled={noT} onClick={goToday}>Aujourd'hui</button>
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un PJ" aria-label="Rechercher un PJ" className="pg-in pg-search" style={{ ...INP, width: 200, flexShrink: 0 }} />
+      <span style={{ flex: 1 }} />
+      <Pop width={340} align="right" trigger={(o, t) => <button className="pg-tb pg-more-btn" aria-haspopup="menu" aria-expanded={o} onClick={t} aria-label={"Autres outils : bancs d'essai, affichage, outils, règles" + (conflicts.length ? " · " + conflicts.length + " conflit(s) de banc" : "") + (overlaps && !rules.prod && !rules.banc ? " · " + overlaps + " chevauchement(s)" : "")} title="Bancs d'essai, affichage, outils, règles, aide">…{conflicts.length || (overlaps && !rules.prod && !rules.banc) ? <span style={{ color: T.amber600, marginLeft: 4 }}>⚠ {conflicts.length + (overlaps && !rules.prod && !rules.banc ? overlaps : 0)}</span> : null}</button>}>
+        {close => (<div style={{ display: "flex", flexDirection: "column", maxHeight: "70dvh", overflowY: "auto" }}>
+          <MenuItem onClick={() => { close(); setDlg("bench"); }}>Bancs d'essai…{conflicts.length ? <span style={{ color: T.red500 }}> ⚠ {conflicts.length}</span> : null}<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Attribuer les 2 bancs (une machine par banc à la fois)</div></MenuItem>
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.ink500, padding: "8px 8px 2px" }}>Affichage</div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 12, fontWeight: 500, color: T.ink500, padding: "2px 8px" }}>Afficher</div>
           <label title="Buffers réglés dans « Modèles par gamme » : coché, ils allongent la production et les tests ; décoché, ils sont seulement dessinés" style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 32, padding: "0 8px", cursor: "pointer", fontWeight: 600, color: T.ink900 }}><input type="checkbox" checked={!!plan.bufOn} onChange={() => apply({ ...plan, bufOn: !plan.bufOn })} />Buffers pris en compte</label>
           <label title="Masquer la charge atelier pour agrandir le Gantt" style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 32, padding: "0 8px", cursor: "pointer", fontWeight: 600, color: T.ink900 }}><input type="checkbox" checked={!ui.loadHide} onChange={() => setUi({ loadHide: !ui.loadHide })} />Charge atelier en bas</label>
@@ -661,28 +666,28 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
             <input type="range" min={8} max={30} step={1} value={laneBH} onChange={e => setUi({ laneH: Number(e.target.value) })} aria-label="Hauteur des couloirs" style={{ flex: 1 }} /></label>}
           <MenuItem onClick={() => { close(); setExp(s => s.size ? new Set() : new Set(plan.pjs.map(p => p.pj))); }}>{exp.size ? "Tout replier" : "Tout déplier"}</MenuItem>
           <MenuItem onClick={() => { close(); setUi({ lock: !ui.lock }); setProposal(null); }}>{ui.lock ? "Quitter la lecture seule" : "Lecture seule (réunion)"}<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Verrouille l'édition</div></MenuItem>
-        </div>)}
-      </Pop>
-      {!ui.lock && <Pop width={300} align="left" trigger={(o, t) => <button className="pg-tb" aria-haspopup="menu" aria-expanded={o} onClick={t}>Outils ▾</button>}>
-        {close => (<>
+        </div>
+          {!ui.lock && <><div style={{ fontSize: 12, fontWeight: 600, color: T.ink500, padding: "8px 8px 2px" }}>Outils</div>
+          <>
           <MenuItem onClick={async () => { close(); if (await askConfirm({ title: "Reprendre toutes les dates du planning actuel ?", message: (rows || []).length + " PJ. Le plan en cours est remplacé ; la capacité et les modèles par gamme sont gardés. Annuler (Ctrl+Z) reste possible.", confirmLabel: "Reprendre les dates" })) { const np = refreshPlanFromRows(plan, rows || [], cal); setSel(null); apply(np); setNotice({ tone: "warn", text: "Plan recréé depuis le planning actuel : " + np.pjs.length + " PJ, dates reprises telles quelles." }); } }}>Reprendre les dates du planning<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Recrée le plan avec les dates actuelles (capacité et modèles gardés)</div></MenuItem>
           <MenuItem disabled={!selPj} onClick={() => { close(); setTaskPj(null); setDlg("task"); }}>Tâche{selPj ? " dans " + selPj.pj : ""}…<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>{selPj ? "Ajoutée au PJ sélectionné" : "Sélectionnez d'abord un PJ"}</div></MenuItem>
           <MenuItem onClick={() => { close(); setDlg("templates"); }}>Modèles par gamme…<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Durées et heures habituelles par gamme</div></MenuItem>
           <MenuItem onClick={() => { close(); setDlg("history"); }}>Historique des publications</MenuItem>
           <div style={{ borderTop: "1px solid " + T.line, margin: "6px 0" }} />
           <MenuItem onClick={() => { close(); setDlg("blank"); }}>Plan vierge…<div style={{ fontSize: 12, color: T.ink500, fontWeight: 400 }}>Repartir de zéro avec quelques PJ, sans dates</div></MenuItem>
-        </>)}
-      </Pop>}
-      {!ui.lock && <Pop width={330} align="left" trigger={(o, t) => <button className="pg-tb" aria-haspopup="menu" aria-expanded={o} onClick={t}>Règles ▾{overlaps && !rules.prod && !rules.banc ? <span style={{ color: T.amber600 }}> ⚠ {overlaps}</span> : null}</button>}>
-          {close => (<div style={{ padding: 4, fontSize: 13, color: T.ink700, display: "flex", flexDirection: "column", gap: 8 }}>
+        </></>}
+          {!ui.lock && <><div style={{ fontSize: 12, fontWeight: 600, color: T.ink500, padding: "8px 8px 2px" }}>Règles</div>
+          <div style={{ padding: 4, fontSize: 13, color: T.ink700, display: "flex", flexDirection: "column", gap: 8 }}>
             <label style={{ display: "flex", gap: 8, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" checked={rules.prod} onChange={e => { close(); startProposal("rules", { prod: e.target.checked }); }} /><span><b>Une production à la fois</b><br /><span style={{ fontSize: 12, color: T.ink500 }}>Les productions passent l'une après l'autre (ordre = priorité). Aperçu avant application.</span></span></label>
             <label style={{ display: "flex", gap: 8, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" checked={rules.banc} onChange={e => { close(); startProposal("rules", { banc: e.target.checked }); }} /><span><b>Un test à la fois par banc</b><br /><span style={{ fontSize: 12, color: T.ink500 }}>2 bancs : chaque banc enchaîne ses PJ. Le banc se choisit sur la ligne Tests (« Banc 1 / 2 »).</span></span></label>
             <button type="button" className="pg-tb" onClick={() => { close(); startProposal("bench"); }} title="Répartit les tests sur le banc libéré le plus tôt (aperçu avant d'appliquer)">Répartir les tests sur les 2 bancs</button>
             <label style={{ display: "flex", gap: 8, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" checked={holidays} onChange={e => { close(); apply({ ...plan, cal: { ...(plan.cal || {}), holidays: e.target.checked } }); }} /><span><b>Jours fériés non ouvrés</b><br /><span style={{ fontSize: 12, color: T.ink500 }}>Modifie le calendrier : les dates se recalculent (annulable).</span></span></label>
             <div style={{ fontSize: 12, color: overlaps ? T.amber600 : T.emerald600, borderTop: "1px solid " + T.line, paddingTop: 6 }}>{overlaps ? overlaps + " chevauchement" + (overlaps > 1 ? "s" : "") + " de Production / Tests dans le plan actuel." : "Aucun chevauchement de Production / Tests."}</div>
-          </div>)}
-        </Pop>}
-      <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ…" aria-label="Rechercher un PJ" className="pg-in" style={{ ...INP, width: 140, flexShrink: 0 }} />
+          </div></>}
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.ink500, padding: "8px 8px 2px" }}>Aide</div>
+          <p style={{ margin: "0 8px 6px", fontSize: 12, color: T.ink500, lineHeight: 1.5 }}>Ctrl + molette pour zoomer · tirez d'un rond à une autre tâche pour la lier · cliquez une date, une durée, un travail ou un prédécesseur pour la modifier (Entrée valide, Échap annule) · glissez une barre pour la déplacer, sa poignée pour changer la durée · glissez ⋮⋮ pour changer la priorité d'un PJ · prédécesseurs : numéros de ligne, <b>2 ; 7SS+3j</b> (FS par défaut, SS, FF, SF, décalage en jours ouvrés).</p>
+        </div>)}
+      </Pop>
       <span style={{ flex: 1 }} />
       {!ui.lock && <button className="pg-tb" style={{ ...btn("pri", "sm") }} disabled={!!proposal} title={proposal ? "Terminez d'abord l'aperçu en cours" : undefined} onClick={() => setDlg("newpj")}>＋ Nouveaux PJ</button>}
     </div>
@@ -700,7 +705,6 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     {sched.cycle && <Banner tone="bad">Boucle de liens détectée ({sched.cycle.slice(0, 4).map(k => { const x = splitKey(k); return x.pj + " · " + STEP_LABELS[x.step]; }).join(" → ")}…) : certaines dates ne peuvent pas être calculées. Corrigez la colonne Prédécesseurs.</Banner>}
     {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
     {/* v292 : le brouillon n'est vu que par vous ; le Gantt, le Calendrier et la Liste affichent le planning publié */}
-    {changes.length > 0 && !proposal && !ui.lock && <Banner tone="warn">{changes.length} modification{changes.length > 1 ? "s" : ""} du brouillon (dont celles venues du calendrier de production) {changes.length > 1 ? "ne sont" : "n'est"} pas encore dans le Gantt, le Calendrier et la Liste : elles y apparaîtront après « Publier ».</Banner>}
 
     {/* v208 (demandé : « la charge atelier toujours visible en bas de l'écran ») : la charge colle au bas de l'écran ; en Couloirs elle suit les couloirs */}
     {ui.view === "lanes" && <div style={{ ...CARD, overflow: "clip", marginBottom: 12 }}>
@@ -710,14 +714,11 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     {ui.view === "changes" && chg && <div style={{ ...CARD, overflow: "hidden" }}>
       <PlannerChanges summary={chg.summary} planDiff={chg.planDiff || []} hasDetail={!!chg.planDiff} refs={chg.refs} refId={chg.id} setRefId={setRefId} refLabel={chg.label} loadingRefs={hist === null} q={q} onOpenPj={openPj} />
     </div>}
-    {ui.view !== "changes" && (ui.view !== "lanes" || ui.lanesTable) && <div style={{ display: "grid", gridTemplateColumns: selPj && ui.view !== "lanes" ? "minmax(0,1fr) 300px" : "minmax(0,1fr)", gap: 10, alignItems: "start" }}><div style={{ ...CARD, overflow: "clip", minWidth: 0 }}>
+    {ui.view !== "changes" && (ui.view !== "lanes" || ui.lanesTable) && <div style={{ display: "grid", gridTemplateColumns: selPj && ui.view !== "lanes" ? "minmax(0,1fr) 340px" : "minmax(0,1fr)", gap: 14, alignItems: "start" }}><div style={{ ...CARD, overflow: "clip", minWidth: 0 }}>
       <PlannerGantt listW={listW} onListW={w => setUi({ listW: w })} testers={testers} onInfo={t => setNotice({ tone: "ok", text: t })} rowH={ui.rowH || 32} onAddTask={pj => { setSel({ pj, step: null }); setTaskPj(pj); setDlg("task"); }} plan={live} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} tl={tl} pjs={pjsShown} sel={selPj} setSel={setSel} expanded={exp} toggleExp={toggleExp}
         showLinks={ui.links} view={ui.view} readOnly={ro} onPreview={setPreview} onCommit={onCommit} onError={onError} onReorder={reorder} scrollRef={gref} onScrollX={setScrollX} showPrio={!ui.hidePrio} showSn={!ui.hideSn} maxH={ui.loadHide ? 150 : ui.loadFold !== false ? 200 : ui.loadSmall ? 260 : 360} />
       {ui.view !== "lanes" && loadEl}
     </div>{selPj && ui.view !== "lanes" && <PlannerInspector plan={plan} sched={sched} sel={selPj} readOnly={ro} apply={apply} onClose={() => setSel(null)} onAddTask={pj => { setTaskPj(pj); setDlg("task"); }} />}</div>}
-    {ui.view !== "changes" && <div style={{ fontSize: 12, color: T.ink500, marginTop: 4, lineHeight: 1.5 }}>
-      Ctrl + molette pour zoomer · tirez d'un rond à une autre tâche pour la lier · cliquez une date, une durée, un travail ou un prédécesseur pour la modifier (Entrée valide, Échap annule) · glissez une barre pour la déplacer, sa poignée pour changer la durée · glissez ⋮⋮ pour changer la priorité d'un PJ · prédécesseurs : numéros de ligne, <b>2 ; 7SS+3j</b> (FS par défaut, SS, FF, SF, décalage en jours ouvrés).
-    </div>}
     {dlg === "newpj" && <NewPjsDialog plan={plan} rows={rows} cal={cal} onClose={() => setDlg(null)} onApply={(np, pj, codes) => { apply(np); setSel({ pj, step: null }); (codes || [pj]).forEach(c => toggleExp(c, true)); setNotice({ tone: "ok", text: (codes && codes.length > 1 ? codes.join(", ") + " ajoutés" : pj + " ajouté") + " au plan avec leurs tâches." }); }} />}
     {dlg === "task" && (selPj || taskPj) && <TaskDialog plan={plan} pj={taskPj || selPj.pj} after={selPj && selPj.pj === (taskPj || selPj.pj) ? selPj.step : null} testers={testers || []} onClose={() => { setDlg(null); setTaskPj(null); }} onApply={(np, key) => { const pj = taskPj || selPj.pj; apply(np); toggleExp(pj, true); setSel({ pj, step: key ? key.split("|").pop() : null }); setTaskPj(null); }} />}
     {dlg === "level" && <LevelDialog plan={plan} onClose={() => setDlg(null)} onGo={o => { setDlg(null); startProposal("level", o); }} />}

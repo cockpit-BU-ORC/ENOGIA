@@ -6254,3 +6254,13 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Reste : la barre d'onglets interne de la page Achats (kit) montre encore toutes ses sous-pages ; à filtrer à la prochaine intégration du kit.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/capacite.js`, `src/capacite.test.js`, `src/components/KpiCapacite.js`, `src/access.js`, `src/App.js`, `src/components/CashInTab.js`.
+
+## V700 — Planificateur : « Atelier calme » (maquette piste A)
+- Ce qui change (maquette `maquettes-design/v700-planificateur-capacite.html`, Gabriel : « Piste A ») :
+  - **Barre unique** (`.pg-bar1 e-tb`) : Gantt / Couloirs / Liste, Jour / Semaine / Mois (boutons − + retirés : Ctrl + molette reste), Aujourd'hui, recherche, puis menu **« … »** (`Pop` 340 px) qui reprend Bancs d'essai, Affichage, Outils, Règles et l'aide (le nombre de conflits et chevauchements reste sur le bouton) ; « ＋ Nouveaux PJ » à droite.
+  - **En-tête** : statut du brouillon = point (vert publié, ambre brouillon) + texte, qui ouvre les changements ; bouton « Voir les changements » et bandeau « N modifications du brouillon » retirés (redits).
+  - **Gantt** : plus de trait par jour — un filet pâle par semaine en vue Jour (`LINE_SOFT`, `color-mix` de `T.line`), par période sinon ; lignes et en-têtes en filet pâle ; midi (V687) plus discret ; barres rayon 6.
+  - **Fiche de la tâche** à droite : 340 px (ex-300), rayon 20.
+  - **Charge atelier repliée** : une colonne par période (hauteur = charge / capacité, trait pointillé = 100 %, rouge en surcharge, ambre ≥ 90 %) au lieu des carrés.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/planner/Planner.js`, `src/planner/PlannerGantt.js`, `src/planner/PlannerLoad.js`.

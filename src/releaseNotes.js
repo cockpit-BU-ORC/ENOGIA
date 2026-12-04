@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v700",
+    date: "2026-12-04",
+    title: "V700 : Planificateur, « Atelier calme » : une seule barre, Gantt allégé",
+    items: [
+      { t: "Planificateur", d: "Une seule barre d'outils : vues, échelle, Aujourd'hui et recherche ; Bancs d'essai, affichage, outils, règles et aide sont dans le menu « … »." },
+      { t: "Planificateur", d: "Gantt plus lisible : un filet pâle par semaine au lieu du quadrillage, barres arrondies, fiche de la tâche plus large ; la charge atelier repliée montre une colonne par semaine et le trait de capacité." },
+    ],
+  },
+  {
     id: "2026-12-v699",
     date: "2026-12-04",
     title: "V699 : KPI Capacité, prix par machine ; Accès par page, sous-pages manquantes",
