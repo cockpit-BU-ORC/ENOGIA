@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V691** : Sécurité — **lot P1 de l'audit** : bibliothèques dans `public/vendor` (SheetJS 0.20.3, ExcelJS, Leaflet, three.js), photos supprimées par l'auteur ou un admin (`photosOk`, `storage.rules`), contrastes en sombre, débordements sur téléphone.
 - **V690** : Achats / Appro — **synchro Odoo : exemptions d'index Firestore** (`firestore.indexes.json` : `po`, `lignes`, `composants`, `projets`, `fournisseurs` de la collection `planning`), message d'erreur clair.
 - **V689** : Planificateur — **Couloirs à la demi-journée** (barres coupées à midi, glisser `halfTarget` et durée `halfDurTo` par 0,5 j).
 - **V688** : Passeport ORC — **avancement des achats** dans l'étape Appro / Achats (`ApproBoard`, calculs `approBoard.js` testé : barre, gros composants de la configuration machine, familles, PO repliés).

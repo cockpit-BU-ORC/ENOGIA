@@ -27,8 +27,8 @@ const field = { minHeight: 34, get border() { return "1px solid " + T.line; }, b
 function LevelPicker({ value, onChange, label, min }) {
   return <div role="radiogroup" aria-label={label} style={{ display: "inline-flex", gap: 2, padding: 2, borderRadius: 8, background: T.surfaceAlt, flexShrink: 0 }}>
     {LEVELS.map(l => { const on = value === l, c = tone(l), off = min && LEVELS.indexOf(l) < LEVELS.indexOf(min);
-      return <button key={l} type="button" role="radio" aria-checked={on} disabled={off} onClick={() => onChange(l)} title={off ? "Toujours visible" : LEVEL_LABEL[l]}
-        style={{ border: "none", borderRadius: 8, minHeight: 28, minWidth: 70, padding: "0 8px", cursor: off ? "not-allowed" : "pointer", fontFamily: T.font, fontSize: 12, fontWeight: on ? 500 : 500, opacity: off ? .4 : 1,
+      return <button className="e-hov" data-on={on ? "1" : "0"} key={l} type="button" role="radio" aria-checked={on} disabled={off} onClick={() => onChange(l)} title={off ? "Toujours visible" : LEVEL_LABEL[l]}
+        style={{ "--e-hov-bg": T.surfaceAlt, border: "none", borderRadius: 8, minHeight: 28, minWidth: 70, padding: "0 8px", cursor: off ? "not-allowed" : "pointer", fontFamily: T.font, fontSize: 12, fontWeight: on ? 500 : 500, opacity: off ? .4 : 1,
           background: on ? c.bg : "transparent", color: on ? c.ink : T.ink500, boxShadow: on ? "inset 0 0 0 1.5px color-mix(in srgb, " + c.ink + " 45%, transparent)" : "none" }}>{LEVEL_LABEL[l]}</button>; })}
   </div>;
 }
@@ -87,28 +87,28 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
   // ---------- Rôles ----------
   const rolesView = <div style={{ display: "grid", gridTemplateColumns: "minmax(220px,280px) minmax(0,1fr)", gap: 14, alignItems: "start" }} className="enogia-access-grid">
     <nav aria-label="Rôles" style={{ ...card, padding: 8, display: "flex", flexDirection: "column", gap: 2 }}>
-      {R.map(([k, l]) => { const sel = k === curRole, n = members(k).length; return <button key={k} type="button" onClick={() => { setCur(k); setAdding(false); setPick({}); }} aria-current={sel ? "true" : undefined}
-        style={{ display: "flex", alignItems: "center", gap: 8, border: "none", borderRadius: 8, minHeight: 38, padding: "0 10px", cursor: "pointer", textAlign: "left", fontFamily: T.font, fontSize: 13, background: sel ? T.surfaceAlt : "transparent", color: T.ink900, fontWeight: sel ? 500 : 500 }}>
+      {R.map(([k, l]) => { const sel = k === curRole, n = members(k).length; return <button className="e-hov" data-on={sel ? "1" : "0"} key={k} type="button" onClick={() => { setCur(k); setAdding(false); setPick({}); }} aria-current={sel ? "true" : undefined}
+        style={{ "--e-hov-bg": T.surfaceAlt, display: "flex", alignItems: "center", gap: 8, border: "none", borderRadius: 8, minHeight: 38, padding: "0 10px", cursor: "pointer", textAlign: "left", fontFamily: T.font, fontSize: 13, background: sel ? T.surfaceAlt : "transparent", color: T.ink900, fontWeight: sel ? 500 : 500 }}>
         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l}</span><span style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{n}</span></button>; })}
-      {newRole == null ? <button type="button" onClick={() => setNewRole("")} style={{ ...btn("ghost", "sm"), marginTop: 6, justifyContent: "flex-start" }}>＋ Nouveau rôle</button>
-        : <div style={{ display: "flex", gap: 4, marginTop: 6 }}><input autoFocus={AF} value={newRole} onChange={e => setNewRole(e.target.value)} onKeyDown={e => { if (e.key === "Enter") addRole(); if (e.key === "Escape") setNewRole(null); }} placeholder="Nom du rôle" aria-label="Nom du nouveau rôle" style={{ ...field, flex: 1 }} /><button type="button" onClick={addRole} style={{ ...btn("sec", "sm") }}>Créer</button></div>}
+      {newRole == null ? <button className="e-btn e-btn-ghost" type="button" onClick={() => setNewRole("")} style={{ ...btn("ghost", "sm"), marginTop: 6, justifyContent: "flex-start" }}>＋ Nouveau rôle</button>
+        : <div style={{ display: "flex", gap: 4, marginTop: 6 }}><input autoFocus={AF} value={newRole} onChange={e => setNewRole(e.target.value)} onKeyDown={e => { if (e.key === "Enter") addRole(); if (e.key === "Escape") setNewRole(null); }} placeholder="Nom du rôle" aria-label="Nom du nouveau rôle" style={{ ...field, flex: 1 }} /><button className="e-btn e-btn-sec" type="button" onClick={addRole} style={{ ...btn("sec", "sm") }}>Créer</button></div>}
     </nav>
     <section aria-label={"Rôle " + roleName(curRole)} style={card}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
         <input value={roleName(curRole)} onChange={e => renameRole(curRole, e.target.value)} aria-label="Nom du rôle" style={{ ...field, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, minHeight: 38, flex: "1 1 220px" }} />
-        <button type="button" onClick={() => { setPrevRole(curRole); setSub("acces"); }} style={{ ...btn("sec", "sm") }}>Voir ses accès</button>
-        {!BUILTIN_ROLE_IDS.includes(curRole) && <button type="button" onClick={() => deleteRole(curRole)} style={{ ...btn("dan", "sm") }}>Supprimer le rôle</button>}
+        <button className="e-btn e-btn-sec" type="button" onClick={() => { setPrevRole(curRole); setSub("acces"); }} style={{ ...btn("sec", "sm") }}>Voir ses accès</button>
+        {!BUILTIN_ROLE_IDS.includes(curRole) && <button className="e-btn e-btn-dan" type="button" onClick={() => deleteRole(curRole)} style={{ ...btn("dan", "sm") }}>Supprimer le rôle</button>}
       </div>
       <p style={hint}>{curRole === "autre" ? "Rôle par défaut : toute personne sans rôle choisi en fait partie." : members(curRole).length + " personne" + (members(curRole).length > 1 ? "s" : "") + " dans ce rôle. Une personne n'a qu'un rôle : l'ajouter ici la retire de son rôle actuel."}</p>
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {members(curRole).map(p => { const chg = (roleOf[p.email] || null) && roleNow(p.email) !== savedRole(p.email);
           return <li key={p.email} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, borderBottom: "1px solid " + T.line }}>
             <Avatar p={p} /><span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontSize: 13, color: T.ink900 }}>{p.name || p.email.replace(/@.*/, "")}{chg && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: T.accentInk }}>nouveau</span>}</b><span style={{ fontSize: 12, color: T.ink500 }}>{p.email}</span></span>
-            {curRole !== "autre" && <button type="button" onClick={() => assign([p.email], "autre")} aria-label={"Retirer " + (p.name || p.email) + " du rôle"} title="Retirer du rôle (passe dans Autres personnes)" style={{ ...btn("ghost", "sm"), minWidth: 32 }}>×</button>}
+            {curRole !== "autre" && <button className="e-btn e-btn-ghost" type="button" onClick={() => assign([p.email], "autre")} aria-label={"Retirer " + (p.name || p.email) + " du rôle"} title="Retirer du rôle (passe dans Autres personnes)" style={{ ...btn("ghost", "sm"), minWidth: 32 }}>×</button>}
           </li>; })}
         {!members(curRole).length && <li style={{ ...hint, margin: "6px 0" }}>Personne pour l'instant.</li>}
       </ul>
-      {curRole !== "autre" && (!adding ? <button type="button" onClick={() => setAdding(true)} style={{ ...btn("sec", "md"), marginTop: 10 }}>＋ Ajouter des personnes</button>
+      {curRole !== "autre" && (!adding ? <button className="e-btn e-btn-sec" type="button" onClick={() => setAdding(true)} style={{ ...btn("sec", "md"), marginTop: 10 }}>＋ Ajouter des personnes</button>
         : <div style={{ marginTop: 12, border: "1px solid " + T.line, borderRadius: 12, padding: 10 }}>
           <input type="search" autoFocus={AF} value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher une personne" aria-label="Rechercher une personne à ajouter" style={{ ...field, width: "100%" }} />
           <div style={{ maxHeight: 280, overflowY: "auto", marginTop: 6 }}>
@@ -118,8 +118,8 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
               <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{roleName(roleNow(p.email))}</span></label>)}
           </div>
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 8 }}>
-            <button type="button" onClick={() => { setAdding(false); setPick({}); setQ(""); }} style={{ ...btn("ghost", "sm") }}>Fermer</button>
-            <button type="button" disabled={!Object.values(pick).some(Boolean)} onClick={() => { assign(Object.keys(pick).filter(e => pick[e]), curRole); setPick({}); setAdding(false); setQ(""); }} style={{ ...btn("pri", "sm") }}>Ajouter ({Object.values(pick).filter(Boolean).length})</button>
+            <button className="e-btn e-btn-ghost" type="button" onClick={() => { setAdding(false); setPick({}); setQ(""); }} style={{ ...btn("ghost", "sm") }}>Fermer</button>
+            <button className="e-btn e-btn-pri" type="button" disabled={!Object.values(pick).some(Boolean)} onClick={() => { assign(Object.keys(pick).filter(e => pick[e]), curRole); setPick({}); setAdding(false); setQ(""); }} style={{ ...btn("pri", "sm") }}>Ajouter ({Object.values(pick).filter(Boolean).length})</button>
           </div></div>)}
     </section>
   </div>;
@@ -132,7 +132,7 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
   const accesView = <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(220px,280px)", gap: 14, alignItems: "start" }} className="enogia-access-grid">
     <section aria-label="Accès par page" style={card}>
       <div role="group" aria-label="Rôle" style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 10 }}>
-        {R.map(([k, l]) => { const sel = k === aRole; return <button key={k} type="button" aria-pressed={sel} onClick={() => setPrevRole(k)} style={{ ...chipStyle(sel), minHeight: 30 }}>{l} <span style={{ opacity: .7, fontWeight: 500 }}>{members(k).length}</span></button>; })}
+        {R.map(([k, l]) => { const sel = k === aRole; return <button className="e-chip" key={k} type="button" aria-pressed={sel} onClick={() => setPrevRole(k)} style={{ ...chipStyle(sel), minHeight: 30 }}>{l} <span style={{ opacity: .7, fontWeight: 500 }}>{members(k).length}</span></button>; })}
       </div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
         <span style={{ fontSize: 13, color: T.ink500, flex: 1 }}>Accès du rôle <b style={{ color: T.ink900 }}>{roleName(aRole)}</b>. Changer une page change toutes ses sous-pages.</span>
@@ -147,7 +147,7 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
             <LevelPicker label={"Accès à " + p.l} value={lv(p.id)} min={p.min} onChange={v => change(p.id, v)} />
           </div>
           {(p.subs || []).length > 0 && (() => { const diff = p.subs.filter(([x]) => lv(p.id + "." + x) !== lv(p.id)).length, open = openSubs.has(p.id);
-            return <button type="button" aria-expanded={open} onClick={() => setOpenSubs(S => { const n = new Set(S); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} style={{ border: "none", background: "transparent", color: T.accentInk, fontFamily: T.font, fontSize: 12, fontWeight: 500, cursor: "pointer", padding: "2px 0 8px", minHeight: 28 }}>{open ? "Replier les sous-pages" : p.subs.length + " sous-page" + (p.subs.length > 1 ? "s" : "") + (diff ? " · " + diff + " réglée" + (diff > 1 ? "s" : "") + " à part" : " · même niveau")}</button>; })()}
+            return <button className="e-hov" type="button" aria-expanded={open} onClick={() => setOpenSubs(S => { const n = new Set(S); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} style={{ "--e-hov-bg": T.surfaceAlt, border: "none", background: "transparent", color: T.accentInk, fontFamily: T.font, fontSize: 12, fontWeight: 500, cursor: "pointer", padding: "2px 0 8px", minHeight: 28 }}>{open ? "Replier les sous-pages" : p.subs.length + " sous-page" + (p.subs.length > 1 ? "s" : "") + (diff ? " · " + diff + " réglée" + (diff > 1 ? "s" : "") + " à part" : " · même niveau")}</button>; })()}
           {openSubs.has(p.id) && (p.subs || []).map(([s, sl]) => { const id = p.id + "." + s; return <div key={id} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 40, flexWrap: "wrap", paddingLeft: 22, borderLeft: "2px solid " + T.line, marginLeft: 6, marginBottom: 2 }}>
             <span style={{ flex: "1 1 200px", fontSize: 13, color: T.ink700 }}>{sl}</span>
             <LevelPicker label={"Accès à " + p.l + " › " + sl} value={lv(id)} onChange={v => change(id, v)} /></div>; })}
@@ -175,13 +175,13 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
     </header>
     <div role="status" style={{ ...card, padding: "10px 14px", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", background: on ? T.emerald100 : T.amber100 }}>
       <span style={{ flex: "1 1 320px", fontSize: 13, color: T.ink900 }}>{on ? <><b>Nouveaux accès activés.</b> Chacun ne voit que ce que permet son rôle.</> : <><b>Pas encore activés.</b> Tout le monde garde ses droits d'avant. Réglez rôles et accès, enregistrez, puis activez.</>}</span>
-      <button type="button" disabled={busy} onClick={toggleOn} style={{ ...btn(on ? "ghost" : "sec", "sm") }}>{on ? "Désactiver" : "Activer les nouveaux accès"}</button>
+      <button className="e-btn e-btn-ghost" type="button" disabled={busy} onClick={toggleOn} style={{ ...btn(on ? "ghost" : "sec", "sm") }}>{on ? "Désactiver" : "Activer les nouveaux accès"}</button>
     </div>
     {sub === "roles" ? rolesView : accesView}
     <div style={{ position: "sticky", bottom: 8, zIndex: 5, ...card, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", boxShadow: "0 -1px 0 " + T.line + ", " + T.shadowFloat }}>
       <p role="status" style={{ margin: 0, flex: "1 1 300px", fontSize: 13, color: T.ink700 }}>{nChanges ? <><b>{nChanges} changement{nChanges > 1 ? "s" : ""}</b> pas encore enregistré{nChanges > 1 ? "s" : ""}.</> : (msg || "Aucun changement en attente.")}</p>
-      <button type="button" disabled={!nChanges || busy} onClick={cancel} style={{ ...btn("sec", "md") }}>Annuler</button>
-      <button type="button" disabled={!nChanges || busy} onClick={save} style={{ ...btn("pri", "md") }}>Enregistrer</button>
+      <button className="e-btn e-btn-sec" type="button" disabled={!nChanges || busy} onClick={cancel} style={{ ...btn("sec", "md") }}>Annuler</button>
+      <button className="e-btn e-btn-pri" type="button" disabled={!nChanges || busy} onClick={save} style={{ ...btn("pri", "md") }}>Enregistrer</button>
     </div>
     <style>{"@media (max-width: 1000px){.enogia-access-grid{grid-template-columns:1fr !important}}"}</style>
   </div>);

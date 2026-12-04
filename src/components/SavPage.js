@@ -9,7 +9,7 @@ import { mapPoints, parseSavHistory, historyPlan } from "../savImport";
 import { usePointerDnD } from "../pointerDrag";
 import { glassPanel, T, FZ, btn, buildPalette, getThemeId } from "../theme";
 import { getPjMeta, Avatar } from "../pjMeta";
-import { toneOf, LeadChip, ChipUnit, DateChip, IconChip } from "./leadChips"; // v496
+import { toneOf, LeadChip, DateChip, IconChip } from "./leadChips"; // v496
 import { PlanSwitch } from "./PlanSwitch";
 import { NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle } from "./SharedUI";
 import { loadLeaflet } from "../leafletLoad";
@@ -18,10 +18,11 @@ import { askConfirm } from "../confirm";
 import { smooth } from "../scrollMode";
 import { TICKET_TYPES, typeOf, flowOf, PRIOS, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
   nextTicketId, nextInterId, isClosed, ticketAge, interCost, interTeam, interDays, planBars, dayLoad, workDaysFrom, mondayOf,
-  acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange } from "../savModel";
+  acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
 import { machinesOf } from "../turbineNeeds";
 import { elementsOf } from "../passport";
 import { lazyPage } from "../chunkReload";
+import { SHEET_FIELDS, sheetHtml, sheetFilled } from "../savSheet"; // v697 : feuillet d'intervention
 
 const iso = d => { const x = new Date(d); return isNaN(x) ? "" : x.toISOString().slice(0, 10); };
 const todayIso = () => iso(new Date());
@@ -40,7 +41,7 @@ const DESC = { dispo: "Qui compte dans les ressources, jours off et congés : le
 
 // v332 (demandé : « filtrer par colonne en appuyant sur le nom de la colonne : un clic dans un sens, encore un clic dans l'autre ») : tri des tableaux
 const PRIO_N = { h: 0, m: 1, b: 2 };
-const T_SORT = { id: t => t.id, pj: t => t.pj || "", type: t => typeOf(t.type)[1], prio: t => PRIO_N[t.prio] ?? 1, step: t => (t.step || 0) / Math.max(1, flowOf(t.type).length - 1), resp: t => t.resp || null, age: t => ticketAge(t) };
+const T_SORT = { id: t => t.id, pj: t => t.pj || "", type: t => typeOf(t.type)[1], prio: t => PRIO_N[t.prio] ?? 1, step: t => (t.step || 0) / Math.max(1, flowOf(t.type).length - 1), resp: t => t.resp || null, age: t => ticketAge(t), upd: t => ticketUpdated(t) || null };
 const I_SORT = { id: i => i.id, pj: i => i.pj || "", obj: i => i.obj || null, type: i => i.type || null, team: i => i.resp || null, date: i => i.a || null, prep: i => (i.prep || []).length, clo: i => (i.clo || []).length, st: i => INTER_STATUS.indexOf(i.st), cost: i => interCost(i) };
 const P_SORT = { pj: p => p.pj, pays: p => p.info.ville || p.pays || null, orc: p => p.gammes.join(", ") || null, fourn: p => fournLabel(p.info.fourn) || null, mes: p => p.info.mes || p.depart || null, app: p => p.info.application || null, ctr: p => (p.info.contrat && p.info.contrat !== "Sans contrat" ? p.info.contrat : null), prev: p => p.info.preventive || null, open: p => p.ouverts };
 // v593 (demandé : « mets les filtres de colonne sur les autres tableaux ») : fc / filt = colonnes qui ont aussi un filtre (ColFilter)
@@ -155,8 +156,11 @@ function Checks({ items, value, onChange, disabled }) {
 
 export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demApi, rows, level = "r", canCost, me, myName, myPjs, team, sub: subP, onSub, allowSubs, onOpenPj, focusPj, skills }) {
   const canEdit = level === "w" || level === "a", isAdmin = level === "a";
-  const D = doc || {}, tickets = D.tickets || {}, inters = D.inters || {}, demandes = (dem && dem.items) || {};
-  const techs = (Array.isArray(D.techs) && D.techs.length ? D.techs : team) || [];
+  const D = doc || {}, tickets = D.tickets || {}, demandes = (dem && dem.items) || {};
+  setTicketTypes(D.ticketTypes); // v697 : types de ticket réglés par le SAV (lien vivant de savFlow)
+  // v697 (retours du SAV : « éviter les doublons de nom, ex. Mrakic et MRAKIC ») : équipe dédoublonnée, interventions lues avec les noms de l'équipe
+  const techs = useMemo(() => dedupeNames((Array.isArray(D.techs) && D.techs.length ? D.techs : team) || []), [D.techs, team]);
+  const inters = useMemo(() => normInters(D.inters || {}, canonOf(techs)), [D.inters, techs]);
   const subs = SUBS.filter(([id]) => (!allowSubs || allowSubs.includes(id)) && (id !== "dispo" || canEdit));
   const [sub0, setSub0] = useState(subs[0] ? subs[0][0] : "tickets");
   const sub = subs.some(([id]) => id === subP) ? subP : subs.some(([id]) => id === sub0) ? sub0 : (subs[0] || ["tickets"])[0];
@@ -168,19 +172,25 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
   // v424 (demandé : « une demande de 5 jours dont les 2 derniers sont complets ne peut pas être validée : refus automatique avec l'explication ») :
   // chaque jour ouvré demandé doit avoir au moins une personne libre (ni complet, ni réservation fermée)
   const checkDem = (date, n) => demandeCheck({ inters, techs, demandes, dispo: D.dispo || {}, resa: resaOf(D), date, n, today: todayIso() });
-  const [ticketDlg, setTicketDlg] = useState(null), [interDlg, setInterDlg] = useState(null), [parcDlg, setParcDlg] = useState(null), [demDlg, setDemDlg] = useState(null), [chgDlg, setChgDlg] = useState(null), [teamDlg, setTeamDlg] = useState(false), [typesDlg, setTypesDlg] = useState(false);
+  const [ticketDlg, setTicketDlg] = useState(null), [interDlg, setInterDlg] = useState(null), [parcDlg, setParcDlg] = useState(null), [demDlg, setDemDlg] = useState(null), [chgDlg, setChgDlg] = useState(null), [teamDlg, setTeamDlg] = useState(false), [typesDlg, setTypesDlg] = useState(false), [tkTypesDlg, setTkTypesDlg] = useState(false);
+  const stampT = t => ({ ...t, upd: new Date().toISOString() }); // v697 : date de dernière mise à jour du ticket (colonne « Mis à jour »)
 
-  const saveTicket = async (id, t) => { const nid = id || nextTicketId(tickets); if (await api.put("tickets", nid, t)) setTicketDlg(null); return nid; };
+  const saveTicket = async (id, t) => { const nid = id || nextTicketId(tickets); if (await api.put("tickets", nid, stampT(t))) setTicketDlg(null); return nid; };
   // v425 : la même personne ne peut pas être sur 2 interventions en même temps
   const clashMsg = L => L.map(c => c.name + " est déjà sur " + c.id + (c.pj ? " (" + c.pj + ")" : "") + " du " + fd(c.a) + " au " + fd(c.b)).join(" ; ");
   const saveInter = async (id, i) => {
-    const cl = techClashes(inters, id, i); if (cl.length) { notify("Impossible d'enregistrer : " + clashMsg(cl), "error"); return; }
+    // v697 (retours du SAV : « override ressource déjà attribuée ») : une personne déjà prise ailleurs se force après confirmation
+    const cl = techClashes(inters, id, i); if (cl.length && !(await askConfirm({ title: "Affecter quand même ?", message: clashMsg(cl) + ". L'intervention est enregistrée avec ce conflit (barre en rouge sur le planning).", confirmLabel: "Affecter quand même" }))) return;
     const nid = id || nextInterId(inters);
     if (!(await api.put("inters", nid, i))) return;
+    for (const [tid, t] of staleTicketLinks(tickets, nid, i.tk)) await api.put("tickets", tid, t); // v697 : changement de ticket → retirée de l'ancien
     if (i.tk && tickets[i.tk] && !(tickets[i.tk].inters || []).includes(nid)) await api.put("tickets", i.tk, { ...tickets[i.tk], inters: [...(tickets[i.tk].inters || []), nid] });
     setInterDlg(null);
   };
 
+  // v697 (retours du SAV : « récupérer les interventions supprimées ») : une intervention supprimée part dans la corbeille (planning/sav.trash) et se restaure
+  const restore = async id => { const x = (D.trash || {})[id]; if (!x) return; if (inters[id]) { notify("Une intervention " + id + " existe déjà", "error"); return; } const { delAt, delBy, ...i } = x;
+    if (await api.put("inters", id, i)) { await api.del("trash", id); notify("Intervention " + id + " restaurée", "ok"); } };
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, fontFamily: T.font }}>
     {/* v328 (demandé : « le nom SAV / MES doit être pareil que sur les autres pages ») : même en-tête que Tests, Planning… */}
     <PageHead title="SAV / MES" sub={DESC[sub] + (!canEdit ? " · lecture seule" : "")} accent={stageSoft().depart.solid} style={{ marginBottom: 0 }}
@@ -200,12 +210,12 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
       {canCost ? <Kpi icon="euro" l="Coût des interventions (mois)" v={eur(k.monthCost)} /> : <Kpi icon="check" l="Satisfaction client" v={k.satisf == null ? null : String(k.satisf).replace(".", ",") + " / 5"} />}
     </div>}
 
-    {sub === "tickets" && <TicketsView {...{ tickets, inters, canEdit, isAdmin, me, myName, nomOf, onOpenPj, focusPj }} onSaveT={(id, t) => api.put("tickets", id, t)} onEdit={(id, t) => setTicketDlg({ id, t })} onStep={(id, t, d) => api.put("tickets", id, { ...t, step: Math.max(0, Math.min(flowOf(t.type).length - 1, (t.step || 0) + d)), ...((t.step || 0) + d >= flowOf(t.type).length - 1 ? { closedAt: t.closedAt || todayIso() } : { closedAt: null }) })}
+    {sub === "tickets" && <TicketsView {...{ tickets, inters, canEdit, isAdmin, me, myName, nomOf, onOpenPj, focusPj }} trash={D.trash || {}} onRestore={canEdit ? restore : null} onTypes={isAdmin ? () => setTkTypesDlg(true) : null} onSaveT={(id, t) => api.put("tickets", id, stampT(t))} onEdit={(id, t) => setTicketDlg({ id, t })} onStep={(id, t, d) => api.put("tickets", id, { ...stampT(t), step: Math.max(0, Math.min(flowOf(t.type).length - 1, (t.step || 0) + d)), ...((t.step || 0) + d >= flowOf(t.type).length - 1 ? { closedAt: t.closedAt || todayIso() } : { closedAt: null }) })}
       onNewInter={(id, t) => setInterDlg({ id: null, i: { tk: id, pj: t.pj, obj: t.det || "", st: "À planifier", type: t.type === "mes" ? "Mise en service" : t.type === "prev" ? "Maintenance préventive" : "Maintenance curative", resp: t.resp || "", who: [], prep: [], clo: [], costs: {} } })}
       onOpenInter={id => setInterDlg({ id, i: inters[id] })} />}
-    {sub === "inters" && <IntersView {...{ inters, canCost, nomOf }} onOpen={id => setInterDlg({ id, i: inters[id] })} />}
+    {sub === "inters" && <IntersView {...{ inters, canCost, nomOf }} trash={D.trash || {}} onRestore={canEdit ? restore : null} onOpen={id => setInterDlg({ id, i: inters[id] })} />}
     {sub === "planning" && <PlanningView resa={resaOf(D)} {...{ inters, demandes, techs, canEdit, isAdmin, nomOf, me, myName, myPjs, pjList }} dispo={D.dispo || {}} onDispo={() => go("dispo")} onOpenInter={id => setInterDlg({ id, i: inters[id] })} onTeam={() => setTeamDlg(true)}
-      onMove={(id, patch) => { const next = { ...inters[id], ...patch }, cl = techClashes(inters, id, next); if (cl.length) { notify("Déplacement impossible : " + clashMsg(cl), "error"); return; } api.put("inters", id, next); }}
+      onMove={async (id, patch) => { const next = { ...inters[id], ...patch }, cl = techClashes(inters, id, next); if (cl.length && !(await askConfirm({ title: "Déplacer quand même ?", message: clashMsg(cl) + ".", confirmLabel: "Déplacer quand même" }))) return; api.put("inters", id, next); }}
       onRequest={day => setDemDlg({ date: day, days: 1, pj: focusPj && pjList.includes(focusPj) ? focusPj : (myPjs || [])[0] || "", obj: "", type: "cur" })}
       onAnswer={async (id, d, ok, note) => {
         if (ok) { const r = acceptDemande({ ...d, id }, D); if (!(await api.put("tickets", r.tid, r.ticket)) || !(await api.put("inters", r.iid, r.inter))) return;
@@ -228,7 +238,8 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
     {ticketDlg && <TicketDialog {...ticketDlg} {...{ pjList, nomOf, techs, canEdit, isAdmin, inters, turbReqs, onOpenTurb, rows }} onSetAlloc={canEdit ? onSetAlloc : null} onClose={() => setTicketDlg(null)} onSave={saveTicket}
       onDelete={async id => { if (await askConfirm({ title: "Supprimer le ticket " + id + " ?", message: "Ses interventions restent ; le ticket disparaît pour tout le monde.", confirmLabel: "Supprimer", danger: true })) { await api.del("tickets", id); setTicketDlg(null); } }} />}
     {interDlg && <InterDialog allInters={inters} {...interDlg} {...{ pjList, nomOf, techs, canEdit, isAdmin, canCost, tickets, turbReqs, onOpenTurb, rows }} onSetAlloc={canEdit ? onSetAlloc : null} onClose={() => setInterDlg(null)} onSave={saveInter}
-      onDelete={async id => { if (await askConfirm({ title: "Supprimer l'intervention " + id + " ?", message: "Elle disparaît du planning et du ticket.", confirmLabel: "Supprimer", danger: true })) { await api.del("inters", id); setInterDlg(null); } }} />}
+      onDelete={async id => { if (await askConfirm({ title: "Supprimer l'intervention " + id + " ?", message: "Elle disparaît du planning ; elle reste restaurable depuis son ticket ou Interventions › Supprimées.", confirmLabel: "Supprimer", danger: true })) { if (await api.put("trash", id, { ...(D.inters || {})[id], delAt: new Date().toISOString(), delBy: myName || "" })) { await api.del("inters", id); setInterDlg(null); } } }} />}
+    {tkTypesDlg && <TicketTypesDialog types={TICKET_TYPES} used={Object.values(tickets).reduce((m, t) => { if (t && t.type) m[t.type] = (m[t.type] || 0) + 1; return m; }, {})} onClose={() => setTkTypesDlg(false)} onSave={async L => { if (await api.setField("ticketTypes", L)) { setTicketTypes(L); setTkTypesDlg(false); notify("Types de ticket enregistrés", "ok"); } }} />}
     {parcDlg && <ParcDialog {...parcDlg} canEdit={canEdit} fournTypes={fournTypesOf(D)} onClose={() => setParcDlg(null)} onSave={async (pj, p) => { if (await api.put("parc", pj, p)) setParcDlg(null); }}
       onDelete={isAdmin ? async pj => { if (await askConfirm({ title: "Supprimer " + pj + " du parc ?", message: "Les informations saisies (contrat, lieu, fournitures…) sont effacées. Une machine expédiée du planning reste dans la liste, sans ces informations.", confirmLabel: "Supprimer", danger: true })) { await api.del("parc", pj); setParcDlg(null); } } : null} />}
     {chgDlg && <ChangeDialog d={chgDlg} inter={chgDlg.iid ? inters[chgDlg.iid] : null} check={checkDem} strict={!canEdit} onClose={() => setChgDlg(null)}
@@ -243,7 +254,21 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
 }
 
 /* ── Tickets ── */
-function TicketsView({ tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit, onStep, onSaveT, onNewInter, onOpenInter, onOpenPj, focusPj }) {
+// v697 (retours du SAV : « changer la colonne Depuis par une date qui a plus de sens ») : date de la dernière mise à jour du ticket + depuis combien de jours
+function UpdCell({ t }) {
+  const u = ticketUpdated(t), n = u ? Math.max(0, Math.round((new Date(todayIso() + "T12:00:00") - new Date(u + "T12:00:00")) / 864e5)) : null;
+  if (!u) return <LeadChip>—</LeadChip>;
+  return <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}><span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600, color: T.ink900, fontSize: FZ.sm }}>{fd(u)}</span>
+    <span style={{ fontSize: 12, color: !isClosed(t) && n > 30 ? T.amber600 : T.ink500 }}>{n === 0 ? "aujourd'hui" : "il y a " + n + " j"}</span></span>;
+}
+// v697 (retours du SAV : « récupérer les interventions supprimées ») : intervention supprimée dans la liste d'un ticket, restaurable si elle est dans la corbeille
+function DelInter({ id, x, onRestore }) {
+  return <div style={{ display: "flex", gap: 8, alignItems: "center", width: "100%", minHeight: 32, border: "1px dashed " + T.line, borderRadius: 8, padding: "0 8px", boxSizing: "border-box" }}>
+    <span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600, color: T.ink500 }}>{id}</span>
+    <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: T.ink500 }}>{x ? "supprimée le " + fd(String(x.delAt || "").slice(0, 10)) + (x.delBy ? " par " + x.delBy : "") : "supprimée avant la V697 (pas dans la corbeille)"}</span>
+    {x && onRestore && <Btn size="sm" v="ghost" onClick={() => onRestore(id)}>Restaurer</Btn>}</div>;
+}
+function TicketsView({ tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit, onStep, onSaveT, onNewInter, onOpenInter, onOpenPj, focusPj, trash, onRestore, onTypes }) {
   const [filt, setFilt] = useState("open"), [q, setQ] = useState(focusPj || ""), [sel, setSel] = useState(null);
   const all = Object.entries(tickets).map(([id, t]) => ({ id, ...t }));
   const L = all.filter(t => (filt === "all" || (filt === "open" && !isClosed(t)) || (filt === "mine" && !isClosed(t) && t.resp && t.resp === myName)))
@@ -254,12 +279,12 @@ function TicketsView({ tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit,
   return <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(300px, 400px)", gap: 12, alignItems: "start" }} className="enogia-sav-split">
     <Panel soft icon="inbox" level={2} title="Tickets" pad={0} right={<div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "10px 12px 0 0" }}>
       <Segmented label="Filtrer les tickets" value={filt} onChange={setFilt} options={[["open", "Ouverts"], ["mine", "Les miens"], ["all", "Tous"]]} />
-      <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un ticket…" aria-label="Rechercher un ticket" style={{ ...inp(), width: 220 }} /></div>}>
+      <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un ticket…" aria-label="Rechercher un ticket" style={{ ...inp(), width: 220 }} />{onTypes && <Btn size="sm" v="ghost" onClick={onTypes}>Types de ticket</Btn>}</div>}>
       {L.length === 0 ? <EmptyState icon="inbox" compact title={all.length ? "Aucun ticket avec ce filtre" : "Aucun ticket pour l'instant"} hint={canEdit && !all.length ? "« ＋ Nouveau ticket » pour enregistrer la première demande." : ""} /> :
       <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pj: "PJ", type: "Type", prio: "Priorité", step: "Avancement", resp: "Responsable" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
-        <SortHead fc={fc} filt={T_FILT} sort={sort} onSort={setSort} cols={[["age", "Depuis"], ["pj", "PJ"], ["type", "Type"], ["prio", "Priorité"], ["step", "Avancement"], ["resp", "Responsable"], ["id", "Ticket"]]} />
+        <SortHead fc={fc} filt={T_FILT} sort={sort} onSort={setSort} cols={[["upd", "Mis à jour"], ["pj", "PJ"], ["type", "Type"], ["prio", "Priorité"], ["step", "Avancement"], ["resp", "Responsable"], ["id", "Ticket"]]} />
         <tbody>{sorted.map(t => <tr key={t.id} onClick={() => setSel(t.id)} className="e-hov" data-on={cur && cur.id === t.id ? "1" : "0"} style={{ cursor: "pointer", background: cur && cur.id === t.id ? T.surfaceAlt : "transparent", "--e-hov-bg": T.surface }}>
-          <td style={tableTd()}>{ticketAge(t) == null ? <LeadChip>—</LeadChip> : <LeadChip tone={isClosed(t) ? "ok" : t.prio === "h" ? "bad" : t.prio === "m" ? "warn" : ""} col>{ticketAge(t)}<ChipUnit>jour{ticketAge(t) > 1 ? "s" : ""}</ChipUnit></LeadChip>}</td>
+          <td style={tableTd()}><UpdCell t={t} /></td>
           <td style={tableTd()}><PjPlate pj={t.pj} /> <span style={{ color: T.ink700 }}>{nomOf(t.pj)}</span>{t.orig === "Chef de projet" && <div style={{ marginTop: 4 }}><Pill tone="warn">demande CdP</Pill></div>}</td>
           <td style={tableTd()}><Pill tone={TYPE_TONE[t.type] || "neutral"}>{typeOf(t.type)[1]}</Pill></td>
           <td style={tableTd()}><Pill tone={PRIO_TONE[t.prio] || "muted"}>{(PRIOS.find(p => p[0] === t.prio) || PRIOS[1])[1]}</Pill></td>
@@ -272,8 +297,8 @@ function TicketsView({ tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit,
       {cur.det && <p data-no-i18n="1" style={{ margin: 0, fontSize: FZ.sm, color: T.ink900, whiteSpace: "pre-wrap" }}>{cur.det}</p>}
       <StepFlow key={cur.id + ":" + (cur.step || 0)} t={cur} canEdit={canEdit} me={myName} isAdmin={isAdmin} onSet={n => onStep(cur.id, tickets[cur.id], n - (cur.step || 0))}
         onNotes={onSaveT ? nt => onSaveT(cur.id, { ...tickets[cur.id], stepNotes: nt.stepNotes }) : null} />
-      <Fold title={"Interventions sur site"} info={(cur.inters || []).length} open={(cur.inters || []).length > 0}>
-        {(cur.inters || []).length ? cur.inters.map(i => <button key={i} type="button" onClick={() => onOpenInter(i)} disabled={!inters[i]} style={{ display: "flex", gap: 8, alignItems: "center", width: "100%", minHeight: 32, border: "1px solid " + T.line, borderRadius: 8, background: T.card, padding: "0 8px", cursor: "pointer", fontFamily: T.font, textAlign: "left" }}>
+      <Fold title={"Interventions sur site"} info={ticketInters(cur.id, cur, inters).length} open={ticketInters(cur.id, cur, inters).length > 0}>
+        {ticketInters(cur.id, cur, inters).length ? ticketInters(cur.id, cur, inters).map(i => !inters[i] ? <DelInter key={i} id={i} x={(trash || {})[i]} onRestore={onRestore} /> : <button key={i} type="button" onClick={() => onOpenInter(i)} disabled={!inters[i]} style={{ display: "flex", gap: 8, alignItems: "center", width: "100%", minHeight: 32, border: "1px solid " + T.line, borderRadius: 8, background: T.card, padding: "0 8px", cursor: "pointer", fontFamily: T.font, textAlign: "left" }}>
           <span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600 }}>{i}</span><span style={{ flex: 1, minWidth: 0, fontSize: 12, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{inters[i] ? (inters[i].a ? fd(inters[i].a) + " → " + fd(inters[i].b) : "à planifier") : "supprimée"}</span>{inters[i] && <Pill tone={ST_TONE[inters[i].st] || "neutral"}>{inters[i].st}</Pill>}</button>)
           : <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucune : le ticket se traite à distance tant qu'on n'ajoute pas d'intervention.</div>}
         {canEdit && <Btn size="sm" onClick={() => onNewInter(cur.id, tickets[cur.id])}>＋ Intervention sur site</Btn>}
@@ -318,7 +343,7 @@ function TurbLinks({ reqs, match, onOpen, rows, onSetAlloc }) {
 }
 function TicketDialog({ id, t: t0, pjList, nomOf, techs, canEdit, isAdmin, onClose, onSave, onDelete, turbReqs, onOpenTurb, rows, onSetAlloc }) {
   const [t, setT] = useState({ ...t0 }); const set = (k, v) => setT(x => ({ ...x, [k]: v }));
-  const F = flowOf(t.type), ok = t.pj && t.det && t.det.trim();
+  const F = flowOf(t.type), ok = !!t.pj; // v697 (retours du SAV) : le détail n'est plus obligatoire
   return <Modal title={id ? "Ticket " + id : "Nouveau ticket"} onClose={onClose} width={560}>
     {id && <TurbLinks reqs={turbReqs} rows={rows} onSetAlloc={onSetAlloc} match={r => r.ticket === id} onOpen={onOpenTurb} />}
     {!id && <div style={{ fontSize: 12, color: T.ink500 }}>Le ticket décrit la demande. Les interventions sur site, leur préparation, leur clôture et leurs coûts s'ajoutent ensuite depuis le ticket.</div>}
@@ -327,13 +352,15 @@ function TicketDialog({ id, t: t0, pjList, nomOf, techs, canEdit, isAdmin, onClo
       <Field l="Type de demande"><select value={t.type} onChange={e => setT(x => ({ ...x, type: e.target.value, step: Math.min(x.step || 0, flowOf(e.target.value).length - 1) }))} disabled={!canEdit} style={inp()}>{TICKET_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field l="Priorité"><select value={t.prio} onChange={e => set("prio", e.target.value)} disabled={!canEdit} style={inp()}>{PRIOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field l="Origine"><select value={t.orig || ""} onChange={e => set("orig", e.target.value)} disabled={!canEdit} style={inp()}>{ORIGINS.map(o => <option key={o}>{o}</option>)}</select></Field>
-      <Field l="Détails de la demande" span><textarea value={t.det || ""} onChange={e => set("det", e.target.value)} disabled={!canEdit} rows={3} style={{ ...inp(), padding: 8, resize: "vertical" }} /></Field>
+      <Field l="Détails de la demande (facultatif)" span><textarea value={t.det || ""} onChange={e => set("det", e.target.value)} disabled={!canEdit} rows={3} style={{ ...inp(), padding: 8, resize: "vertical" }} /></Field>
     </div>
     {id && <Fold title="Suivi du ticket" info={"étape " + ((t.step || 0) + 1) + " / " + F.length}>
       <div style={grid2}>
         <Field l="Responsable du ticket"><input list="sav-techs" value={t.resp || ""} onChange={e => set("resp", e.target.value)} disabled={!canEdit} style={inp()} /><datalist id="sav-techs">{techs.map(x => <option key={x} value={x} />)}</datalist></Field>
         <Field l="Date de la demande"><input type="date" value={t.date || ""} onChange={e => set("date", e.target.value)} disabled={!canEdit} style={inp()} /></Field>
         <Field l="Étape"><select value={t.step || 0} onChange={e => set("step", +e.target.value)} disabled={!canEdit} style={inp()}>{F.map((x, i) => <option key={x} value={i}>{i + 1}. {x}</option>)}</select></Field>
+        {/* v697 (retours du SAV : « date de fermeture du ticket modifiable ») */}
+        <Field l="Date de clôture"><input type="date" value={t.closedAt || ""} min={t.date || undefined} onChange={e => set("closedAt", e.target.value || null)} disabled={!canEdit || (t.step || 0) < F.length - 1} title={(t.step || 0) < F.length - 1 ? "Se règle quand le ticket est à sa dernière étape" : undefined} style={inp()} /></Field>
         <Field l="Satisfaction client (après clôture)"><select value={t.satisf || ""} onChange={e => set("satisf", e.target.value ? +e.target.value : null)} disabled={!canEdit} style={inp()}><option value="">—</option>{[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} / 5</option>)}</select></Field>
         <Field l="Actions, commentaires, avancement" span><textarea value={t.notes || ""} onChange={e => set("notes", e.target.value)} disabled={!canEdit} rows={2} style={{ ...inp(), padding: 8, resize: "vertical" }} /></Field>
       </div>
@@ -346,13 +373,17 @@ function TicketDialog({ id, t: t0, pjList, nomOf, techs, canEdit, isAdmin, onClo
 }
 
 /* ── Interventions ── */
-function IntersView({ inters, canCost, nomOf, onOpen }) {
+function IntersView({ inters, canCost, nomOf, onOpen, trash, onRestore }) {
   const [filt, setFilt] = useState("open"), today = todayIso();
   const L = Object.entries(inters).map(([id, i]) => ({ id, ...i })).filter(i => filt === "all" || (filt === "open" ? !["Réalisée", "Validée", "Non validée", "Annulée"].includes(i.st) : ["Réalisée", "Validée", "Non validée"].includes(i.st)))
     .sort((a, b) => String(a.a || "9").localeCompare(String(b.a || "9")) || a.id.localeCompare(b.id));
   const fc = useColFilters(L, I_FILT), { sorted, sort, setSort } = useSort(fc.rows, I_SORT);
-  return <Panel soft icon="calendar" level={2} title="Interventions" pad={0} right={<div style={{ padding: "10px 12px 0 0" }}><Segmented label="Filtrer les interventions" value={filt} onChange={setFilt} options={[["open", "À venir"], ["done", "Réalisées"], ["all", "Toutes"]]} /></div>}>
-    {L.length === 0 ? <EmptyState icon="calendar" compact title="Aucune intervention avec ce filtre" /> :
+  return <Panel soft icon="calendar" level={2} title="Interventions" pad={0} right={<div style={{ padding: "10px 12px 0 0" }}><Segmented label="Filtrer les interventions" value={filt} onChange={setFilt} options={[["open", "À venir"], ["done", "Réalisées"], ["all", "Toutes"], ...(Object.keys(trash || {}).length ? [["del", "Supprimées"]] : [])]} /></div>}>
+    {filt === "del" ? <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 12 }}>{Object.entries(trash || {}).sort((a, b) => String(b[1].delAt || "").localeCompare(String(a[1].delAt || ""))).map(([id, x]) =>
+      <div key={id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderBottom: "1px solid " + T.line, paddingBottom: 6 }}><span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600 }}>{id}</span><PjPlate pj={x.pj} />
+        <span style={{ flex: 1, minWidth: 160, fontSize: FZ.sm, color: T.ink700 }}>{x.obj || "—"}{x.a ? " · " + fd(x.a) + " → " + fd(x.b) : ""}</span>
+        <span style={{ fontSize: 12, color: T.ink500 }}>supprimée le {fd(String(x.delAt || "").slice(0, 10))}{x.delBy ? " par " + x.delBy : ""}</span>{onRestore && <Btn size="sm" onClick={() => onRestore(id)}>Restaurer</Btn>}</div>)}</div>
+    : L.length === 0 ? <EmptyState icon="calendar" compact title="Aucune intervention avec ce filtre" /> :
     <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pj: "PJ", obj: "Objectif", type: "Type", team: "Équipe", st: "Statut" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
       <SortHead fc={fc} filt={I_FILT} sort={sort} onSort={setSort} cols={[["date", "Dates"], ["pj", "PJ"], ["obj", "Objectif"], ["type", "Type"], ["team", "Équipe"], ["prep", "Préparation"], ["clo", "Clôture"], ["st", "Statut"], ["id", "N°"], ...(canCost ? [["cost", "Coût", true]] : [])]} />
       <tbody>{sorted.map(i => { const done = ["Réalisée", "Validée", "Non validée"].includes(i.st);
@@ -372,7 +403,7 @@ function InterDialog({ allInters, id, i: i0, pjList, nomOf, techs, canEdit, isAd
   const [i, setI] = useState({ who: [], prep: [], clo: [], costs: {}, ...i0 }); const set = (k, v) => setI(x => ({ ...x, [k]: v }));
   const tkList = Object.keys(tickets).filter(t => !i.pj || tickets[t].pj === i.pj);
   const clashes = techClashes(allInters || {}, id, i); // v425 : personne déjà prise ailleurs à ces dates
-  const ok = i.pj && (i.obj || "").trim() && (!i.a || !i.b || i.a <= i.b) && !clashes.length;
+  const ok = i.pj && (i.obj || "").trim() && (!i.a || !i.b || i.a <= i.b); // v697 : une personne déjà prise se force (confirmation à l'enregistrement)
   return <Modal title={id ? "Intervention " + id : "Nouvelle intervention sur site"} onClose={onClose} width={620}>
     {id && <TurbLinks reqs={turbReqs} rows={rows} onSetAlloc={onSetAlloc} match={r => r.inter === id || (!r.inter && i.tk && r.ticket === i.tk)} onOpen={onOpenTurb} />}
     <div style={grid2}>
@@ -390,6 +421,11 @@ function InterDialog({ allInters, id, i: i0, pjList, nomOf, techs, canEdit, isAd
     {techs.filter(x => x !== i.resp).length > 0 && <Field l="Intervenants en appui"><Checks items={techs.filter(x => x !== i.resp)} value={i.who} onChange={v => set("who", v)} disabled={!canEdit} /></Field>}
     {id && <>
       <Fold title="Préparation" info={(i.prep || []).length + " / " + PREP_ITEMS.length}><Checks items={PREP_ITEMS} value={i.prep} onChange={v => set("prep", v)} disabled={!canEdit} /></Fold>
+      <Fold title="Feuillet d'intervention" info={sheetFilled(i) + " / " + SHEET_FIELDS.length}>
+        <div style={grid2}>{SHEET_FIELDS.map(([k, l, ph]) => <Field key={k} l={l} span={k === "travaux" || k === "realises" || k === "obs"}><textarea value={(i.fe || {})[k] ?? (k === "travaux" ? i.obj || "" : "")} placeholder={ph} onChange={e => set("fe", { ...(i.fe || {}), [k]: e.target.value })} disabled={!canEdit} rows={k === "realises" || k === "obs" ? 3 : 2} style={{ ...inp(), padding: 8, resize: "vertical" }} /></Field>)}</div>
+        <div><Btn size="sm" onClick={() => { const w = window.open("", "_blank"); if (!w) { notify("Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site", "error"); return; } w.document.open(); w.document.write(sheetHtml({ id: id || "Nouvelle intervention", i, nom: nomOf(i.pj), prepItems: PREP_ITEMS })); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) { /* fenêtre fermée */ } }, 300); }}>Exporter le feuillet (PDF)</Btn>
+          <span style={{ fontSize: 12, color: T.ink500, marginLeft: 8 }}>Enregistrez avant d'exporter pour garder les champs ; « Enregistrer en PDF » dans la fenêtre d'impression</span></div>
+      </Fold>
       <Fold title="Clôture" info={(i.clo || []).length + " / " + CLO_ITEMS.length}>
         <Checks items={CLO_ITEMS} value={i.clo} onChange={v => set("clo", v)} disabled={!canEdit} />
         <Field l="Réussite de l'intervention"><select value={i.reussite || ""} onChange={e => set("reussite", e.target.value)} disabled={!canEdit} style={{ ...inp(), maxWidth: 240 }}><option value="">—</option><option>Succès</option><option>Partielle</option><option>Échec</option></select></Field></Fold>
@@ -407,7 +443,7 @@ function InterDialog({ allInters, id, i: i0, pjList, nomOf, techs, canEdit, isAd
     {canEdit && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
       {id && isAdmin && <Btn v="dan" size="sm" onClick={() => onDelete(id)}>Supprimer</Btn>}<span style={{ flex: 1 }} />
       <Btn size="sm" onClick={onClose}>Annuler</Btn>
-      {clashes.length > 0 && <span role="alert" style={{ fontSize: 13, color: T.red600, fontWeight: 500, flex: "1 1 100%" }}>Impossible : {clashes.map(c => c.name + " est déjà sur " + c.id + (c.pj ? " (" + c.pj + ")" : "") + " du " + fd(c.a) + " au " + fd(c.b)).join(" ; ")}. Changez les dates ou la personne.</span>}
+      {clashes.length > 0 && <span role="alert" style={{ fontSize: 13, color: T.red600, fontWeight: 500, flex: "1 1 100%" }}>Conflit : {clashes.map(c => c.name + " est déjà sur " + c.id + (c.pj ? " (" + c.pj + ")" : "") + " du " + fd(c.a) + " au " + fd(c.b)).join(" ; ")}. Changez les dates ou la personne, ou enregistrez quand même (confirmation).</span>}
       <Btn v="pri" size="sm" disabled={!ok} onClick={() => onSave(id, { ...i, st: i.st || "À planifier" })}>{id ? "Enregistrer" : "Créer l'intervention"}</Btn></div>}
   </Modal>;
 }
@@ -483,10 +519,10 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
   const [form, setForm] = useState(null); // { name, from, to, kind }
   const P = n => dispo[n] || {};
   const setP = (n, patch) => onSave({ ...dispo, [n]: { ...P(n), ...patch } });
-  const cycle = (n, d) => { const cur = (P(n).days || {})[d], next = !cur ? "nondispo" : cur === "nondispo" || cur === "off" ? "conge" : ""; onSave(setAbsence(dispo, n, d, d, next)); }; // v422 : non dispo, puis congés, puis disponible
+  const cycle = (n, d) => { const cur = (P(n).days || {})[d], next = !cur ? "nondispo" : cur === "nondispo" || cur === "off" ? "conge" : cur === "conge" ? "formation" : ""; onSave(setAbsence(dispo, n, d, d, next)); }; // v422 : non dispo, puis congés, puis disponible
   const coarse = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches; // v443 (audit) : cases de 40 px au doigt
   const CW = coarse ? 40 : 26, LW = coarse ? 150 : 210, busyOf = (n, d) => Object.values(inters || {}).some(i => i && i.a && i.b && i.st !== "Annulée" && i.a <= d && i.b >= d && [i.resp, ...(i.who || [])].includes(n));
-  const tone = { nondispo: [T.amber100, T.amber600, "ND"], off: [T.amber100, T.amber600, "ND"], conge: [T.violet100, T.violet600, "C"] };
+  const tone = { nondispo: [T.amber100, T.amber600, "ND"], off: [T.amber100, T.amber600, "ND"], conge: [T.violet100, T.violet600, "C"], formation: [T.teal100, T.teal600, "F"] };
   const cnt = d => availTechs(techs, dispo, d).length;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <Panel soft level={2} title="Équipe et ressources" right={<Btn size="sm" onClick={onTeam}>Modifier la liste ({techs.length})</Btn>}>
@@ -499,7 +535,7 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
       {form && <form onSubmit={e => { e.preventDefault(); if (form.from && form.to >= form.from) { onSave(setAbsence(dispo, form.name, form.from, form.to, form.kind)); setForm(null); } }}
         style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", background: T.surfaceAlt, borderRadius: 8, padding: "8px 10px", fontSize: FZ.sm }}>
         <b>{form.name}</b>
-        <select value={form.kind} onChange={e => setForm(f => ({ ...f, kind: e.target.value }))} aria-label="Type d'absence" style={{ ...inp(), width: 250 }}><option value="conge">Congés</option><option value="nondispo">Non dispo (journée travaillée, pas d'intervention)</option><option value="">Disponible (effacer)</option></select>
+        <select value={form.kind} onChange={e => setForm(f => ({ ...f, kind: e.target.value }))} aria-label="Type d'absence" style={{ ...inp(), width: 250 }}><option value="conge">Congés</option><option value="nondispo">Non dispo (journée travaillée, pas d'intervention)</option><option value="formation">Formation</option><option value="">Disponible (effacer)</option></select>
         du <input type="date" value={form.from} onChange={e => setForm(f => ({ ...f, from: e.target.value, to: f.to < e.target.value ? e.target.value : f.to }))} aria-label="Du" style={{ ...inp(), width: 150 }} />
         au <input type="date" value={form.to} min={form.from} onChange={e => setForm(f => ({ ...f, to: e.target.value }))} aria-label="Au" style={{ ...inp(), width: 150 }} />
         <Btn size="sm" v="pri" type="submit" disabled={!form.from || !form.to || form.to < form.from}>Enregistrer</Btn><Btn size="sm" v="ghost" onClick={() => setForm(null)}>Annuler</Btn>
@@ -531,12 +567,23 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
     </Panel>
   </div>;
 }
+// v697 (retours du SAV : « planning des équipes → ajouter non attribué ») : interventions datées sans technicien ; glisser une barre sur la ligne
+// d'une personne la lui attribue (même déplacement que les autres barres)
+function UnassignedRow({ inters, days, labW, W, span, pxOf, cellLine, dayBg, dnd, nomOf, onOpenInter }) {
+  const L = unassigned(inters);
+  return <SRow labW={labW} width={W} label="Non attribué" sub={L.length ? L.length + " sans technicien" : "aucune"} h={40}>
+    {days.map(d => <div key={d} style={{ ...cellLine(d), background: dayBg(d) }} />)}
+    {L.map(b => { const sp = span(b.from, b.to); if (!sp) return null; const pos = pxOf(sp[0], sp[1]), payload = { id: b.id, tech: "", lead: true, grab: 0 }, dp = dnd.dragProps(payload);
+      return <button key={b.id} type="button" {...dp} onClick={() => onOpenInter(b.id)} title={b.id + " · " + b.pj + " · " + (nomOf(b.pj) || "") + " · " + fd(b.from) + " → " + fd(b.to) + " · sans technicien : glisser sur la ligne d'une personne pour l'attribuer"}
+        style={{ position: "absolute", top: 5, bottom: 5, ...pos, borderRadius: 4, boxSizing: "border-box", border: "1.5px dashed " + T.amber600, background: hatch(T.amber100, T.card), color: T.amber600, fontSize: 12, fontWeight: 500, textAlign: "left", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "grab", fontFamily: T.font, pointerEvents: dnd.drag ? "none" : "auto" }}>{b.pj}{pos.width > 120 ? " · " + (nomOf(b.pj) || b.id) : ""}</button>; })}
+  </SRow>;
+}
 function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, me, myPjs, onOpenInter, onTeam, onRequest, onAnswer, onCancel, onDelete, onMove, dispo, onDispo, onChangeDates, onCancelChange, onAnswerChange }) {
   const t0 = todayIso();
   const [z, setZ0] = useState(() => { try { const v = localStorage.getItem("enogia_sav_zoom"); return v != null && ZOOMS[+v] ? +v : 3; } catch (e) { return 3; } });
   const setZ = n => { const v = Math.max(0, Math.min(ZOOMS.length - 1, n)); setZ0(v); try { localStorage.setItem("enogia_sav_zoom", String(v)); } catch (e) { /* stockage indisponible */ } };
   const colPx = ZOOMS[z], labW = 170;
-  const days = useMemo(() => { const out = []; let d = mondayOf(addDaysIso(t0, -182)); for (let k = 0; k < 7 * 54; k++) { out.push(d); d = addDaysIso(d, 1); } return out; }, [t0]); // v423 : 6 mois de passé
+  const days = useMemo(() => planDays(t0), [t0]); // v697 (retours du SAV : « date d'arrêt du planning à N+1 ») : 6 mois de passé → 31 décembre de l'année suivante
   const N = days.length;
   const { X, WD, idxOf, W } = useMemo(() => { const X = [], WD = [], idxOf = {}; let x = 0; days.forEach((d, i) => { const w = isWE(d) ? Math.round(colPx * 0.55) : colPx; X.push(x); WD.push(w); idxOf[d] = i; x += w; }); return { X, WD, idxOf, W: labW + x }; }, [days, colPx]);
   const idxAt = px => { let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (X[m] <= px) lo = m; else hi = m - 1; } return lo; };
@@ -642,7 +689,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
                 style={{ position: "absolute", top: 6 + p.lane * LANE, height: LANE - 4, ...pos, boxSizing: "border-box", borderRadius: 4, border: "1px dashed " + T.amber500, background: hatch(T.amber100, T.card), color: T.amber600, fontSize: 12, fontWeight: 500, lineHeight: (LANE - 6) + "px", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", pointerEvents: "auto" }}>{pos.width >= 60 ? txt : ""}</span>; })}
           </SRow>
           {techs.length ? techs.map(tc => <SRow labW={labW} width={W} key={tc} label={tc} ink={canEdit ? T.ink900 : T.ink500} grey={!canEdit} h={canEdit ? 40 : 32}>
-            {days.map(d => { const why = !isWE(d) && unavailableWhy(dispo, tc, d); return <div key={d} {...(canEdit ? dnd.dropProps(tc + "|" + d, p => !!p, p => moveTo(p, tc, d)) : {})} title={why ? tc + " · " + why : undefined} style={{ ...cellLine(d), background: dnd.over === tc + "|" + d ? T.amber100 : why ? hatch("color-mix(in srgb, " + T.violet600 + " 22%, transparent)", "transparent") : dayBg(d) }} />; })}
+            {days.map(d => { const why = !isWE(d) && unavailableWhy(dispo, tc, d); return <div key={d} {...(canEdit ? dnd.dropProps(tc + "|" + d, p => !!p, p => moveTo(p, tc, d)) : {})} title={why ? tc + " · " + why : undefined} style={{ ...cellLine(d), background: dnd.over === tc + "|" + d ? T.amber100 : why === "Formation" ? hatch("color-mix(in srgb, " + T.teal600 + " 30%, transparent)", "transparent") : why ? hatch("color-mix(in srgb, " + T.violet600 + " 22%, transparent)", "transparent") : dayBg(d) }} />; })}
             {(bars[tc] || []).map(b => { const sp = span(b.from, b.to); if (!sp) return null; const [i0, i1] = sp, pos = pxOf(i0, i1);
               const base = { position: "absolute", top: canEdit ? 5 : 6, bottom: canEdit ? 5 : 6, ...pos, borderRadius: 4, boxSizing: "border-box" };
               if (!canEdit) return <span key={b.id} title="Occupé" aria-label={"Occupé du " + fd(b.from) + " au " + fd(b.to)} style={{ ...base, background: hatch(T.ink300, T.surfaceAlt), opacity: tentative(b.st) ? 0.45 : 0.7 }} />;
@@ -650,7 +697,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
               return <button key={b.id} type="button" {...dp} onPointerDown={e => { const r = e.currentTarget.getBoundingClientRect(), n = workCount(days[i0], days[i1]); payload.grab = Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) + (b.from < days[0] ? workCount(b.from, days[0]) - 1 : 0); dp.onPointerDown(e); }}
                 onClick={() => onOpenInter(b.id)} title={b.id + " · " + b.pj + " · " + (nomOf(b.pj) || "") + " · " + fd(b.from) + " → " + fd(b.to) + (b.lead ? "" : " (appui)") + (tent ? " · à planifier : dates à confirmer avec le client" : " · planifiée") + (bad ? " · CONFLIT : " + tc + " est aussi sur une autre intervention à ces dates" : "")}
                 style={{ ...base, border: tent ? "1.5px dashed " + ink : "none", borderLeft: tent ? "1.5px dashed " + ink : "3px solid " + ink, background: tent ? hatch(bg, T.card) : bg, color: ink, fontSize: 12, fontWeight: 500, textAlign: "left", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "grab", fontFamily: T.font, opacity: b.lead ? 1 : 0.8, pointerEvents: dnd.drag ? "none" : "auto" }}>{b.pj}{pos.width > 120 ? " · " + (nomOf(b.pj) || b.id) : ""}{tent && pos.width > 200 ? " · à confirmer" : ""}{b.lead ? "" : " (appui)"}</button>; })}
-          </SRow>)
+          </SRow>).concat(canEdit ? [<UnassignedRow key="__na" {...{ inters, days, labW, W, span, pxOf, cellLine, dayBg, dnd, nomOf, onOpenInter, workCount }} />] : [])
           : <div style={{ padding: 12, position: "sticky", left: 0, width: "min(100%, 600px)" }}><EmptyState compact icon="manager" title="Aucun technicien enregistré" hint={canEdit ? "« Équipe » pour ajouter les techniciens SAV." : "Les demandes restent possibles : le responsable SAV répond."} /></div>}
           </>}
         </div>
@@ -984,6 +1031,29 @@ function FournEditor({ list, types, canEdit, onChange }) {
       {canEdit ? <button type="button" onClick={() => onChange(L.filter((_, j) => j !== k))} aria-label={"Supprimer " + f.type} style={{ ...btn("ghost", "sm"), color: T.red600, padding: 0, minWidth: 32 }}><NavIcon name="trash" size={15} /></button> : <span />}</div>)}
     {canEdit && <div><Btn size="sm" onClick={add}>＋ Ajouter une fourniture</Btn></div>}
   </div>;
+}
+// v697 (retours du SAV : « modifier les types », réglables par le SAV) : libellé et étapes de chaque type de ticket ; la dernière étape clôt le ticket.
+// Un type porté par des tickets ne se retire pas (ses tickets perdraient leurs étapes) ; sa clé ne change jamais.
+function TicketTypesDialog({ types, used, onClose, onSave }) {
+  const [L, setL] = useState(() => types.map(([k, l, st]) => ({ k, l, st: st.join("\n") })));
+  const set = (i, p) => setL(x => x.map((y, j) => (j === i ? { ...y, ...p } : y)));
+  const out = L.map(x => [x.k, x.l.trim(), x.st.split("\n").map(z => z.trim()).filter(Boolean)]), ok = validTypes(out) && new Set(out.map(x => x[1].toLowerCase())).size === out.length;
+  return <Modal title="Types de ticket" onClose={onClose} width={680}>
+    <div style={{ fontSize: 12, color: T.ink500 }}>Une étape par ligne ; la dernière clôt le ticket. Un type utilisé par des tickets ne peut pas être retiré.</div>
+    {L.map((x, i) => <div key={x.k} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.4fr) auto", gap: 8, alignItems: "start", borderTop: "1px solid " + T.line, paddingTop: 8 }}>
+      <Field l="Libellé"><input value={x.l} onChange={e => set(i, { l: e.target.value })} style={inp()} /></Field>
+      <Field l={"Étapes (" + x.st.split("\n").filter(z => z.trim()).length + ")"}><textarea value={x.st} onChange={e => set(i, { st: e.target.value })} rows={Math.min(8, Math.max(3, x.st.split("\n").length))} style={{ ...inp(), padding: 8, resize: "vertical" }} /></Field>
+      <div style={{ paddingTop: 20, display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end" }}>
+        {(used[x.k] || 0) > 0 ? <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{used[x.k]} ticket{used[x.k] > 1 ? "s" : ""}</span>
+          : <Btn size="sm" v="ghost" onClick={() => setL(y => y.filter((_, j) => j !== i))}>Retirer</Btn>}</div>
+    </div>)}
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <Btn size="sm" onClick={() => setL(y => [...y, { k: "t" + Date.now().toString(36), l: "Nouveau type", st: "En attente de prise en charge\nEn cours\nTerminé" }])}>＋ Type</Btn>
+      <Btn size="sm" v="ghost" onClick={() => setL(DEFAULT_TICKET_TYPES.map(([k, l, st]) => ({ k, l, st: st.join("\n") })).concat(L.filter(x => (used[x.k] || 0) > 0 && !DEFAULT_TICKET_TYPES.some(d => d[0] === x.k))))}>Revenir aux types d'origine</Btn>
+      <span style={{ flex: 1 }} />
+      {!ok && <span style={{ fontSize: 12, color: T.red600, alignSelf: "center" }}>Chaque type a un libellé unique et au moins deux étapes</span>}
+      <Btn size="sm" onClick={onClose}>Annuler</Btn><Btn v="pri" size="sm" disabled={!ok} onClick={() => onSave(out)}>Enregistrer</Btn></div>
+  </Modal>;
 }
 function TypesDialog({ types, onClose, onSave }) {
   const [txt, setTxt] = useState(types.join("\n"));

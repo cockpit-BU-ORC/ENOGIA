@@ -12,6 +12,7 @@ import { safeItem } from "./prodAtelierSafe"; // v544
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
 import { CASHIN_DOC_REF, CASHIN_LINKS_REF, CASHIN_SHARED_REF, CASHIN_PRODUIT_REF, buildSharedCashin } from "./cashinData";
 import { useCashin } from "./useCashin";
+import { setTicketTypes } from "./savFlow"; // v697
 
 // v305 : accès par page (planning/access) — lu par tous les comptes connectés (le menu en dépend), écrit par le super admin seul
 export function useAccessDoc(currentUser, authorName) {
@@ -167,7 +168,7 @@ export function useMachines(on, authorName) {
 export function useSav(currentUser, authorName) {
   const [savDoc, setSavDoc] = useState(null), [demDoc, setDemDoc] = useState(null);
   useEffect(() => { if (!currentUser) return undefined;
-    const u1 = onSnapshot(SAV_DOC_REF(), s => setSavDoc(s.exists() ? s.data() : {}), e => { console.warn("sav (lecture) :", e && e.message); setSavDoc({}); });
+    const u1 = onSnapshot(SAV_DOC_REF(), s => { const d = s.exists() ? s.data() : {}; setTicketTypes(d.ticketTypes); setSavDoc(d); }, /* v697 : types de ticket réglés par le SAV */ e => { console.warn("sav (lecture) :", e && e.message); setSavDoc({}); });
     const u2 = onSnapshot(SAV_DEM_DOC_REF(), s => setDemDoc(s.exists() ? s.data() : {}), e => { console.warn("savDemandes (lecture) :", e && e.message); setDemDoc({}); });
     return () => { u1(); u2(); }; }, [currentUser]);
   const mk = useCallback((R, label, docNow) => {

@@ -60,19 +60,19 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher une personne" aria-label="Rechercher une personne" style={{ ...field(), flex: "1 1 200px" }} />
         <input value={newEmail} onChange={e => { setNewEmail(e.target.value); setErr(""); }} onKeyDown={e => { if (e.key === "Enter") add(); }} placeholder="prenom.nom@enogia.com" aria-label="Ajouter une personne par e-mail" style={{ ...field(), flex: "1 1 220px" }} />
-        <button type="button" onClick={add} style={{ ...field(), background: T.ink900, color: T.card, border: "none", fontWeight: 600, cursor: "pointer" }}>Ajouter</button>
-        <button type="button" onClick={() => { setBulk(bulk === null ? "" : null); setBulkMsg(""); }} aria-expanded={bulk !== null} style={{ ...field(), cursor: "pointer", fontWeight: 600, color: T.ink700 }}>Coller une liste</button>
+        <button className="e-btn e-btn-pri" type="button" onClick={add} style={{ ...field(), background: T.ink900, color: T.card, border: "none", fontWeight: 600, cursor: "pointer" }}>Ajouter</button>
+        <button className="e-btn e-btn-sec" type="button" onClick={() => { setBulk(bulk === null ? "" : null); setBulkMsg(""); }} aria-expanded={bulk !== null} style={{ ...field(), cursor: "pointer", fontWeight: 600, color: T.ink700 }}>Coller une liste</button>
         {bulk !== null && <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
           <textarea value={bulk} onChange={e => { setBulk(e.target.value); setBulkMsg(""); }} rows={6} aria-label="Liste de personnes à ajouter" placeholder={"Une personne par ligne :\nPrénom NOM <prenom.nom@enogia.com>\nou simplement prenom.nom@enogia.com"} style={{ ...field(), width: "100%", fontFamily: T.fontMono, fontSize: FZ.xs, resize: "vertical" }} />
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <button type="button" onClick={addBulk} style={{ ...field(), background: T.ink900, color: T.card, border: "none", fontWeight: 600, cursor: "pointer" }}>Ajouter {parsePeopleList(bulk).length || ""} personne{parsePeopleList(bulk).length > 1 ? "s" : ""}</button>
+            <button className="e-btn e-btn-pri" type="button" onClick={addBulk} style={{ ...field(), background: T.ink900, color: T.card, border: "none", fontWeight: 600, cursor: "pointer" }}>Ajouter {parsePeopleList(bulk).length || ""} personne{parsePeopleList(bulk).length > 1 ? "s" : ""}</button>
             <span style={{ fontSize: FZ.xs, color: T.ink500 }}>Seules les adresses @enogia.com sont gardées. Les personnes ajoutées peuvent être taguées avant leur première connexion.</span>
           </div>
         </div>}
         {bulkMsg && <span role="status" style={{ fontSize: FZ.xs, color: T.ink700, fontWeight: 500 }}>{bulkMsg}</span>}
-        <div role="group" aria-label="Trier" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ fontSize: FZ.xs, color: T.ink500 }}>Trier par</span>{[["nom", "Nom"], ["role", "Rôle"], ["pole", "Pôle"]].map(([k, l]) => <button key={k} type="button" aria-pressed={sortBy === k} onClick={() => setSortBy(k)} style={{ ...chip(sortBy === k), minHeight: 30 }}>{l}</button>)}</div>
+        <div role="group" aria-label="Trier" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ fontSize: FZ.xs, color: T.ink500 }}>Trier par</span>{[["nom", "Nom"], ["role", "Rôle"], ["pole", "Pôle"]].map(([k, l]) => <button className="e-chip" key={k} type="button" aria-pressed={sortBy === k} onClick={() => setSortBy(k)} style={{ ...chip(sortBy === k), minHeight: 30 }}>{l}</button>)}</div>
         <div role="group" aria-label="Filtrer par rôle" style={{ display: "flex", gap: 6, flexWrap: "wrap", width: "100%" }}>
-          {counts.map(([id, l, n]) => <button key={id || "auto"} type="button" aria-pressed={rf === id} onClick={() => setRf(id)} style={{ ...chip(rf === id), minHeight: 30 }}>{l} <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{n}</span></button>)}
+          {counts.map(([id, l, n]) => <button className="e-chip" key={id || "auto"} type="button" aria-pressed={rf === id} onClick={() => setRf(id)} style={{ ...chip(rf === id), minHeight: 30 }}>{l} <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{n}</span></button>)}
         </div>
         {err && <span role="alert" style={{ fontSize: FZ.xs, color: T.red500, fontWeight: 500 }}>{err}</span>}
       </div>
@@ -101,8 +101,8 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
             <select value={pr.cotech || ""} onChange={e => save(p.email, { cotech: e.target.value, name: pr.name || p.name })} aria-label={"CoTech pour " + p.name} title="CoTech : un manager propose des sujets ; un valideur les valide, les priorise et les place sur une séance" style={{ ...field(), minWidth: 120 }}>
               <option value="">CoTech : non</option><option value="m">CoTech : propose</option><option value="v">CoTech : valide</option>
             </select>
-            <button type="button" onClick={() => setOpen(isOpen ? null : p.email)} aria-expanded={isOpen} style={{ ...field(), cursor: "pointer", fontWeight: 600, color: T.ink700, minWidth: 120 }}>Accueil · {mine.length} PJ {isOpen ? "▴" : "▾"}</button>
-            {lc(p.email) !== lc(ctx.me) && <button type="button" onClick={() => remove(p)} aria-label={"Retirer " + p.name} title="Retirer de la liste" style={{ ...field(), cursor: "pointer", color: T.red500, fontWeight: 600, minWidth: 32, padding: "6px 8px" }}>Retirer</button>}
+            <button className="e-btn e-btn-sec" type="button" onClick={() => setOpen(isOpen ? null : p.email)} aria-expanded={isOpen} style={{ ...field(), cursor: "pointer", fontWeight: 600, color: T.ink700, minWidth: 120 }}>Accueil · {mine.length} PJ {isOpen ? "▴" : "▾"}</button>
+            {lc(p.email) !== lc(ctx.me) && <button className="e-btn e-btn-sec" type="button" onClick={() => remove(p)} aria-label={"Retirer " + p.name} title="Retirer de la liste" style={{ ...field(), cursor: "pointer", color: T.red500, fontWeight: 600, minWidth: 32, padding: "6px 8px" }}>Retirer</button>}
           </div>
           {isOpen && <div style={{ padding: "4px 14px 14px", display: "flex", flexDirection: "column", gap: 10, background: T.surface }}>
             {/* v191 : le super admin choisit les blocs de l'accueil de chaque personne (plus de sélecteur sur l'accueil lui-même) */}
@@ -110,20 +110,20 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
               <div style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink700, margin: "8px 0 6px" }}>Blocs de son accueil</div>
               {!pr.role ? <span style={{ fontSize: FZ.xs, color: T.ink500 }}>Choisissez d'abord un rôle : « Automatique » garde l'accueil général.</span>
                 : <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{(ROLE_BLOCKS[pr.role] || []).map(([id, l]) => { const all = (ROLE_BLOCKS[pr.role] || []).map(x => x[0]), cur = pr.blocks || all, on = cur.includes(id); return (
-                  <button key={id} type="button" aria-pressed={on} onClick={() => save(p.email, { name: pr.name || p.name, blocks: on ? cur.filter(x => x !== id) : [...cur, id] })} style={chip(on)}>{on ? "✓ " : ""}{l}</button>); })}</div>}
+                  <button className="e-chip" key={id} type="button" aria-pressed={on} onClick={() => save(p.email, { name: pr.name || p.name, blocks: on ? cur.filter(x => x !== id) : [...cur, id] })} style={chip(on)}>{on ? "✓ " : ""}{l}</button>); })}</div>}
             </div>
             <div>
               <div style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink700, margin: "8px 0 6px" }}>Tous les PJ d'un chef de projet</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {chefs.length === 0 && <span style={{ fontSize: FZ.xs, color: T.ink500 }}>Aucun chef de projet renseigné dans les fiches</span>}
                 {chefs.map(c => { const on = pr.chefs.map(lc).includes(lc(c.name)); return (
-                  <button key={c.name} type="button" aria-pressed={on} onClick={() => save(p.email, { name: pr.name || p.name, chefs: on ? pr.chefs.filter(x => lc(x) !== lc(c.name)) : [...pr.chefs, c.name] })} style={chip(on)}>{c.name} <span style={{ fontWeight: 500, color: on ? T.teal600 : T.ink500 }}>{c.n}</span></button>); })}
+                  <button className="e-chip" key={c.name} type="button" aria-pressed={on} onClick={() => save(p.email, { name: pr.name || p.name, chefs: on ? pr.chefs.filter(x => lc(x) !== lc(c.name)) : [...pr.chefs, c.name] })} style={chip(on)}>{c.name} <span style={{ fontWeight: 500, color: on ? T.teal600 : T.ink500 }}>{c.n}</span></button>); })}
               </div>
             </div>
             <div>
               <div style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink700, margin: "0 0 6px" }}>PJ ajoutés un par un</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                {pr.pjs.map(pj => <span key={pj} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><PjPlate pj={pj} /><button type="button" aria-label={"Retirer " + pj} onClick={() => save(p.email, { pjs: pr.pjs.filter(x => x !== pj) })} style={{ border: "none", background: "transparent", color: T.ink500, cursor: "pointer", minWidth: 24, minHeight: 24, fontSize: 14 }}>×</button></span>)}
+                {pr.pjs.map(pj => <span key={pj} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><PjPlate pj={pj} /><button className="e-hov" type="button" aria-label={"Retirer " + pj} onClick={() => save(p.email, { pjs: pr.pjs.filter(x => x !== pj) })} style={{ "--e-hov-bg": T.surfaceAlt, border: "none", background: "transparent", color: T.ink500, cursor: "pointer", minWidth: 24, minHeight: 24, fontSize: 14 }}>×</button></span>)}
                 <input list={"pjs-" + i} placeholder="Ajouter un PJ" aria-label={"Ajouter un PJ à " + p.name} style={{ ...field(), width: 150 }}
                   onKeyDown={e => { if (e.key === "Enter") { const v = e.target.value.trim().toUpperCase(); if (rows.some(r => r.pj === v) && !pr.pjs.includes(v)) { save(p.email, { name: pr.name || p.name, pjs: [...pr.pjs, v] }); e.target.value = ""; } } }} />
                 <datalist id={"pjs-" + i}>{rows.map(r => <option key={r.pj} value={r.pj}>{getNom(r)}</option>)}</datalist>
@@ -135,10 +135,10 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
       })}
     </div>
     {removed.length > 0 && <div style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "hidden" }}>
-      <button type="button" onClick={() => setShowRemoved(v => !v)} aria-expanded={showRemoved} style={{ width: "100%", textAlign: "left", border: "none", background: "transparent", padding: "10px 14px", cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink700, minHeight: 36 }}>Personnes retirées ({removed.length}) {showRemoved ? "▴" : "▾"}</button>
+      <button className="e-hov" type="button" onClick={() => setShowRemoved(v => !v)} aria-expanded={showRemoved} style={{ "--e-hov-bg": T.surfaceAlt, width: "100%", textAlign: "left", border: "none", background: "transparent", padding: "10px 14px", cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink700, minHeight: 36 }}>Personnes retirées ({removed.length}) {showRemoved ? "▴" : "▾"}</button>
       {showRemoved && removed.map(p => <div key={p.email} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", borderTop: "1px solid " + T.line }}>
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: FZ.sm, color: T.ink700 }}>{p.name || nameFromEmail(p.email)}</div><div style={{ fontSize: FZ.xs, color: T.ink500, fontFamily: T.fontMono }}>{p.email}</div></div>
-        <button type="button" onClick={() => saveProfiles(removePerson(profiles, p.email, false))} style={{ ...field(), cursor: "pointer", fontWeight: 600, color: T.teal600 }}>Rétablir</button>
+        <button className="e-btn e-btn-sec" type="button" onClick={() => saveProfiles(removePerson(profiles, p.email, false))} style={{ ...field(), cursor: "pointer", fontWeight: 600, color: T.teal600 }}>Rétablir</button>
       </div>)}
     </div>}
   </div>);

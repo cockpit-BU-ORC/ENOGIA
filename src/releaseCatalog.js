@@ -2163,4 +2163,8 @@ export const RELEASE_CATALOG = [
     ["Sécurité", "Tests des règles Firestore avec l'émulateur (npm run test:rules)"],
     ["Accueil", "Paquet de départ allégé : Liste et cadrans de l'accueil chargés à la demande"],
   ] },
+  { v: "697", t: "SAV / MES, retours de l'équipe : tickets, interventions, planning et compétences", items: [
+    ["SAV / MES", "Retours de l'équipe SAV : tickets, interventions, planning, feuillet, compétences"],
+    ["Personnes et accès", "Animations des boutons"],
+  ] },
 ];

@@ -1,11 +1,11 @@
-import { TICKET_TYPES, typeOf, flowOf, isClosed } from "./savFlow";
+import { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed } from "./savFlow";
 // v326 — SAV / MES (demandes D1 à D6, maquette v325-sav-mes.html validée : « Go tout faire »). Le Cockpit devient l'outil du SAV :
 // tickets, interventions, planning des équipes, parc ; pas d'import du fichier Google Sheets. Calculs purs (testés dans savModel.test.js).
 // Données : planning/sav = { tickets: { id: … }, inters: { id: … }, parc: { PJ: … }, techs: [noms] } (écrit par le SAV)
 //           planning/savDemandes = { items: { id: … } } (demandes des chefs de projet sur un jour libre, écrit par tout compte ENOGIA)
 
 // Types de demande et leurs étapes (reprises de l'onglet DB du fichier SAV)
-export { TICKET_TYPES, typeOf, flowOf, isClosed }; // v435 : définis dans ./savFlow (module léger, lu par l'accueil)
+export { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed }; // v697 : types réglables // v435 : définis dans ./savFlow (module léger, lu par l'accueil)
 export const PRIOS = [["h", "Haute"], ["m", "Moyenne"], ["b", "Basse"]];
 export const ORIGINS = ["Client", "BU ORC", "BU EPC", "BU TUI", "BU Support", "Pôle SAV", "Chef de projet"];
 export const INTER_TYPES = ["Mise en service", "Préliminaire à la MES", "Amélioration MES", "Maintenance préventive", "Maintenance curative", "Diagnostic sur site", "Visite de site", "Audit sur site", "Démantèlement", "Autre"];
@@ -194,7 +194,7 @@ export function delStepNote(t, step, k) { const n = { ...((t && t.stepNotes) || 
 // disponibles ce jour-là. planning/sav.dispo = { [nom]: { exclu, weekOff: [jours 1–5], days: { AAAA-MM-JJ: "off" | "conge" } } }.
 // v422 (demandé : « jours de non dispo et / ou de congés, enlever le jour off ; non dispo = un jour travaillé mais pas sur une intervention ») :
 // « nondispo » et « conge » ; l'ancien « off » se lit comme non dispo ; les jours off de chaque semaine (weekOff) ne sont plus lus
-export const DISPO_KINDS = { nondispo: "Non dispo (pas d'intervention)", conge: "Congés", off: "Non dispo (pas d'intervention)" };
+export const DISPO_KINDS = { nondispo: "Non dispo (pas d'intervention)", conge: "Congés", formation: "Formation", off: "Non dispo (pas d'intervention)" }; // v697 : formation
 export function unavailableWhy(dispo, name, d) {
   const p = (dispo && dispo[name]) || {};
   if (p.exclu) return "hors ressources";
@@ -259,3 +259,46 @@ export function clashSet(inters) {
   Object.entries(inters || {}).forEach(([id, i]) => techClashes(inters, id, i).forEach(c => { out.add(id + "|" + c.name); out.add(c.id + "|" + c.name); }));
   return out;
 }
+
+// v697 (retours du SAV) — équipe sans doublons de nom (« Mrakic » et « MRAKIC » = une seule personne) : clé sans casse, accents ni espaces doublés ;
+// la forme gardée est celle de l'équipe (sinon la première qui n'est pas en capitales)
+export const nameKey = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+export function dedupeNames(list) {
+  const m = new Map();
+  (list || []).forEach(n => { const k = nameKey(n); if (!k) return; const c = m.get(k); if (!c || (c === c.toUpperCase() && n !== n.toUpperCase())) m.set(k, String(n).trim()); });
+  return [...m.values()];
+}
+// nom canonique d'une personne d'après l'équipe ; interventions recopiées avec les noms canoniques (responsable, appui sans doublon)
+export function canonOf(techs) { const m = new Map(dedupeNames(techs).map(n => [nameKey(n), n])); return n => (n ? m.get(nameKey(n)) || String(n).trim() : n); }
+export function normInters(inters, canon) {
+  const out = {};
+  Object.entries(inters || {}).forEach(([id, i]) => { if (!i) return; const resp = canon(i.resp), who = dedupeNames((Array.isArray(i.who) ? i.who : []).map(canon)).filter(n => nameKey(n) !== nameKey(resp));
+    out[id] = resp === i.resp && who.length === (i.who || []).length && who.every((n, k) => n === i.who[k]) ? i : { ...i, resp, who }; });
+  return out;
+}
+// dernière mise à jour d'un ticket : champ upd (posé à chaque enregistrement depuis la V697), sinon le plus récent de : demande, clôture, commentaires d'étape
+export function ticketUpdated(t) {
+  if (!t) return "";
+  const L = [t.upd, t.date, t.closedAt, ...Object.values(t.stepNotes || {}).flat().map(n => n && n.at)].filter(Boolean).map(x => String(x).slice(0, 10));
+  return L.sort().pop() || "";
+}
+// interventions d'un ticket : celles qui le désignent (i.tk), plus celles de sa liste sans autre ticket ; une intervention passée à un autre ticket
+// n'apparaît plus dans l'ancien (avant la V697, elle restait dans la liste des deux) ; une intervention supprimée reste nommée (corbeille)
+export function ticketInters(tid, t, inters) {
+  const out = [], seen = new Set(), push = id => { if (!seen.has(id)) { seen.add(id); out.push(id); } };
+  ((t && t.inters) || []).forEach(id => { const i = (inters || {})[id]; if (!i || !i.tk || i.tk === tid) push(id); });
+  Object.entries(inters || {}).forEach(([id, i]) => { if (i && i.tk === tid) push(id); });
+  return out;
+}
+// tickets dont la liste garde une intervention passée à un autre ticket → liste nettoyée à écrire
+export function staleTicketLinks(tickets, iid, tk) {
+  return Object.entries(tickets || {}).filter(([id, t]) => id !== tk && ((t && t.inters) || []).includes(iid)).map(([id, t]) => [id, { ...t, inters: t.inters.filter(x => x !== iid) }]);
+}
+// jours affichés par le planning des équipes : du lundi 6 mois avant aujourd'hui jusqu'au 31 décembre de l'année suivante
+export function planDays(today) {
+  const end = (Number(String(today).slice(0, 4)) + 1) + "-12-31", out = []; let d = mondayOf(isoD(new Date(new Date(today + "T12:00:00").getTime() - 182 * dayMs)));
+  while (d <= end && out.length < 1200) { out.push(d); const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoD(x); }
+  return out;
+}
+// interventions datées sans technicien (ligne « Non attribué » du planning)
+export const unassigned = inters => Object.entries(inters || {}).filter(([, i]) => i && i.a && i.b && i.st !== "Annulée" && !interTeam(i).length).map(([id, i]) => ({ id, from: i.a, to: i.b, pj: i.pj, type: i.type, st: i.st })).sort((a, b) => a.from.localeCompare(b.from));

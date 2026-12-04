@@ -9,7 +9,7 @@ import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
 import { useSavSkills, firestoreBackend, memoryBackend } from "../useSavSkills";
 import { STATE, LVL_DEFAULT, KINDS, STARTER, periodsAround, mean, fmt, uid, catsOf, stateOf, stateOfView, mgrOf, selfOf, snapVal, current, target, series, avgSeries,
-  cycle, stepTarget, prefillMgr, freezeScores, mirrorOf, personStats, hasData } from "../savSkillsModel";
+  cycle, stepTarget, prefillMgr, freezeScores, mirrorOf, personStats, hasData, selfScore } from "../savSkillsModel";
 
 const isDemo = () => { try { return process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).has("demo"); } catch (e) { return false; } };
 const DEMO_SEED = {
@@ -45,6 +45,7 @@ function Radar({ cats, S, pid, cur, horizon, mini, avgOf, label }) {
     {cats.map((c, i) => { const q = pt(i, 5); return <line key={c.id} x1={cx} y1={cy} x2={q[0]} y2={q[1]} stroke={T.line} />; })}
     {avgOf && <polygon points={poly(c => avgOf(c) || 0)} fill="none" stroke={T.ink500} strokeDasharray="2 3" />}
     {hasT && <polygon points={poly(c => { const t = target(S, pid, c.id, horizon); return t != null ? t : (current(S, pid, c, cur).v || 0); })} fill="none" stroke={T.amber600} strokeWidth="1.5" strokeDasharray="5 4" />}
+    {cats.some(c => selfScore(S, pid, c) != null) && <polygon points={poly(c => selfScore(S, pid, c) || 0)} fill="none" stroke={T.violet600} strokeWidth="1.75" strokeDasharray="6 3" />}
     <polygon points={poly(c => current(S, pid, c, cur).v || 0)} fill={T.accentInk} fillOpacity=".16" stroke={T.accentInk} strokeWidth="2" />
     {cats.map((c, i) => { const a = ang(i), co = Math.cos(a), x = cx + co * (R + (mini ? 9 : 14)), y = cy + Math.sin(a) * (R + (mini ? 9 : 14)) + (mini ? 3 : 4);
       const nm = mini && c.name.length > 9 ? c.name.slice(0, 8) + "." : c.name;
@@ -54,7 +55,7 @@ function Radar({ cats, S, pid, cur, horizon, mini, avgOf, label }) {
 function Legend({ horizon, avg }) {
   return <div style={{ display: "flex", gap: 16, flexWrap: "wrap", fontSize: 12, color: T.ink500 }}>
     <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><i style={{ width: 10, height: 10, borderRadius: 2, background: T.accentInk }} />niveau actuel</span>
-    <span style={{ color: T.amber600 }}>- - objectif {horizon}</span>{avg && <span>···· moyenne de l'équipe</span>}
+    <span style={{ color: T.amber600 }}>- - objectif {horizon}</span>{avg && <span>···· moyenne de l'équipe</span>}<span style={{ color: T.violet600 }}>– – auto-évaluation</span>
   </div>;
 }
 function Card({ title, sub, right, children }) {

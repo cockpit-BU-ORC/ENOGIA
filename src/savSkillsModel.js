@@ -44,12 +44,14 @@ export function stateOfView(view, selfeval, myUid) {
 export const mgrOf = (S, p) => ((S.assess[p] || {}).mgr) || {};
 export function selfOf(S, p) { const pp = S.people.find(x => x.id === p); if (pp && pp.uid) return S.selfBy[String(pp.uid).toLowerCase()] || S.selfBy[pp.uid] || {}; return ((S.assess[p] || {}).self) || {}; }
 // niveau d'une catégorie : niveaux pleins (toutes les compétences autonomes) + fraction du niveau en cours
-export function rawScore(S, p, cat) {
-  const a = mgrOf(S, p); let full = 0;
+export function rawScore(S, p, cat, a = mgrOf(S, p)) {
+  let full = 0;
   for (const lv of cat.levels) { const sk = lv.skills || []; if (!sk.length) { full++; continue; }
     const pr = sk.reduce((s, k) => s + (a[k.id] || 0), 0) / (2 * sk.length); if (pr >= 1) { full++; continue; } return full + pr; }
   return full;
 }
+// v697 (retours du SAV : « le graphique des auto-évaluations n’apparaît pas ») : niveau d’après l’auto-évaluation, null sans réponse
+export function selfScore(S, p, cat) { const a = selfOf(S, p); return cat.levels.some(lv => (lv.skills || []).some(k => k.id in a)) ? r2(rawScore(S, p, cat, a)) : null; }
 export const hasData = (S, p, cat) => { const a = mgrOf(S, p); return cat.levels.some(lv => (lv.skills || []).some(k => k.id in a)); };
 export const snapVal = (S, p, per, catId) => { const s = S.snaps[p + "|" + per]; return s && s[catId] != null ? s[catId] : null; };
 export function current(S, p, cat, cur) {

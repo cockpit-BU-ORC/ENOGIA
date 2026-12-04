@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v697",
+    date: "2026-12-04",
+    title: "V697 : SAV / MES, retours de l'équipe : tickets, interventions, planning et compétences",
+    items: [
+      { t: "SAV / MES", d: "Tickets : colonne « Mis à jour », date de clôture modifiable, détails facultatifs, types réglables. Une intervention changée de ticket le quitte vraiment ; une intervention supprimée se restaure." },
+      { t: "SAV / MES", d: "Planning des équipes : ligne « Non attribué » et jours de formation ; un technicien déjà pris peut être affecté quand même. Feuillet d'intervention rempli dans le Cockpit et exporté en PDF." },
+      { t: "SAV / MES", d: "Compétences : l'auto-évaluation apparaît sur le radar." },
+    ],
+  },
+  {
     id: "2026-12-v696",
     date: "2026-12-04",
     title: "V696 : Sécurité et vitesse, tests des règles Firestore et paquet de départ allégé",
