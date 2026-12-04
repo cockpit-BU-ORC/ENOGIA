@@ -48,7 +48,7 @@ import { burstAt, confetti, installCheckboxFx } from "./validateFx"; // v524 : m
 import { PHOTO_STEPS, photoProgress } from "./photos";
 import { PjDialogCtx } from "./pjDialogCtx";
 import { listenPlan, savePlan, loadHistory, publishPlan, restorePublication, setDepartDate, clearPendingDeparts } from "./planner/store";
-import { TableView } from "./components/TableView";
+
 import { ManagerPalette } from "./components/ManagerNav";
 import { LoginScreen } from "./components/LoginScreen";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB, SITE_TITLE } from "./siteName";
@@ -75,6 +75,7 @@ const TestsTab = lazyPage(() => import("./components/TestsTab").then(m => ({ def
 const TurbinesHub = lazyPage(() => import("./components/TurbinesHub").then(m => ({ default: m.TurbinesHub })));
 const PjDialog = lazyPage(() => import("./components/RowDetail").then(m => ({ default: m.PjDialog }))); // v435 (audit, lot 5) : fiche d'un PJ et cloche hors du paquet de départ
 const RaiPop = lazyPage(() => import("./components/RaiPop").then(m => ({ default: m.RaiPop }))); // v520 : la RAI dans sa fenêtre (plus dans Tests)
+const TableView = lazyPage(() => import("./components/TableView").then(m => ({ default: m.TableView }))); // v696 (audit D1) : la Liste hors du paquet de départ
 const InboxPage = lazyPage(() => import("./components/InboxPage").then(m => ({ default: m.InboxPage })));
 // v574 : Production ORC (ex-Production atelier v544 + Checklist Montage) — page du kit et réglages du propriétaire
 const ProdOrcPage = lazyPage(() => import("./components/ProdOrc").then(m => ({ default: m.ProdOrc })));
@@ -97,7 +98,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-04-v695-retards-composants";
+const APP_BUILD_VERSION = "2026-12-04-v696-regles-paquet";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps

@@ -2159,4 +2159,8 @@ export const RELEASE_CATALOG = [
     ["Fiche projet", "Fil du retard : décalage du départ, jours expliqués et à expliquer, frise, journal, déclaration en trois étapes"],
     ["Passeport ORC", "Composants ajoutés ou retirés par machine, colonnes grisées dans Configurations"],
   ] },
+  { v: "696", t: "Sécurité et vitesse, tests des règles Firestore et paquet de départ allégé", items: [
+    ["Sécurité", "Tests des règles Firestore avec l'émulateur (npm run test:rules)"],
+    ["Accueil", "Paquet de départ allégé : Liste et cadrans de l'accueil chargés à la demande"],
+  ] },
 ];

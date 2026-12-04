@@ -45,3 +45,4 @@ functions/.env
 # journal de la commande firebase (peut contenir des détails de compte)
 firebase-debug.log
 kit-onboarding/
+firestore-debug.log

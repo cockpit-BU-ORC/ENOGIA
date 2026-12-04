@@ -15,6 +15,7 @@
     "three": "0.169.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
     "gh-pages": "^6.0.0"
   },
   "scripts": {
@@ -40,7 +41,8 @@
     "kit:orc": "node scripts/orc-kit.js",
     "import:orc": "node scripts/orc-import.js",
     "kit:onboarding": "node scripts/onboarding-kit.js",
-    "import:onboarding": "node scripts/onboarding-import.js"
+    "import:onboarding": "node scripts/onboarding-import.js",
+    "test:rules": "node scripts/test-rules.js"
   },
   "eslintConfig": {
     "extends": [

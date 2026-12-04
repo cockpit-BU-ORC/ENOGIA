@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V690** : Achats / Appro — **synchro Odoo : exemptions d'index Firestore** (`firestore.indexes.json` : `po`, `lignes`, `composants`, `projets`, `fournisseurs` de la collection `planning`), message d'erreur clair.
 - **V689** : Planificateur — **Couloirs à la demi-journée** (barres coupées à midi, glisser `halfTarget` et durée `halfDurTo` par 0,5 j).
 - **V688** : Passeport ORC — **avancement des achats** dans l'étape Appro / Achats (`ApproBoard`, calculs `approBoard.js` testé : barre, gros composants de la configuration machine, familles, PO repliés).
 - **V687** : Planificateur — **demi-journées** (durées et décalages par 0,5 j `halfDur` / `fmtDur`, début l'après-midi `st.pm`, calcul en `s2` / `f2`, `n.pm` / `n.am`, barres coupées à midi).

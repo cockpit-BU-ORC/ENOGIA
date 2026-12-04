@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v696",
+    date: "2026-12-04",
+    title: "V696 : Sécurité et vitesse, tests des règles Firestore et paquet de départ allégé",
+    items: [
+      { t: "Accueil", d: "Le site démarre plus vite : la Liste et les cadrans de l'accueil se chargent à la demande (paquet de départ réduit d'environ un quart)." },
+    ],
+  },
+  {
     id: "2026-12-v695",
     date: "2026-12-04",
     title: "V695 : Fiche projet, le fil du retard ; Passeport ORC, composants ajoutés ou retirés par machine",

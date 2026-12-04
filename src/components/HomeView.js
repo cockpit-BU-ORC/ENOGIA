@@ -5,10 +5,14 @@ import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHe
 import { openMentionsFor, chefAccount, nameFromEmail } from "../mentions";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
 import { testerOfEmail, planOf, testersOf } from "../testPlan";
-import { RoleHome, HOME_DEFAULTS } from "./RoleHome";
+import { HOME_DEFAULTS } from "../homeDefaults";
+import { lazyPage } from "../chunkReload";
 import { useHomeMine } from "../useAppData"; // v562
 import { HomeRoles } from "./HomeRoles";
 import { profileOf, effectiveRole, pjsOfProfile, ROLES, homeBase, roleLabel } from "../profiles";
+// v696 (audit D1) : les cadrans de l'accueil (RoleHome, ~120 ko) se chargent à la demande, hors du paquet de départ ; l'en-tête de l'accueil s'affiche tout de suite
+const RoleHomeLazy = lazyPage(() => import("./RoleHome").then(m => ({ default: m.RoleHome })));
+const RoleHome = props => <React.Suspense fallback={<div aria-busy="true" style={{ minHeight: 320 }} />}><RoleHomeLazy {...props} /></React.Suspense>;
 
 // v173 — direction « Éditorial industriel » : sur-titre d'atelier en mono, grande phrase légère, chiffres géants sous un filet marine,
 //   n° de PJ en plaques, parcours en blocs pleins étiquetés.

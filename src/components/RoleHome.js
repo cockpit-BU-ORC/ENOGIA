@@ -24,6 +24,8 @@ import { LivAtelierBody } from "./LivAtelierCard"; // v543 // v541 : objectifs d
 import { PjWorldMap } from "./PjWorldMap"; // v522 : carte des PJ (Leaflet chargé à la demande)
 import { useProdModel } from "../prodModel"; // v324 : makeModel chargé à la demande
 import { planWeeks, atelierCap, CAPA_DEFAUT } from "../loadWeeks"; // v289 : sans les graphiques du Manager
+import { HOME_DEFAULTS } from "../homeDefaults"; // v696 : cadrans par défaut dans un petit module (RoleHome se charge à la demande)
+export { HOME_DEFAULTS };
 
 // v188 — Accueils par rôle. v229 (maquettes validées par Gabriel : « Go les 5 accueils ») : un catalogue de cadrans commun et une
 // disposition par poste — chef de projet, testeur, chef d'atelier, directeur de production turbines, autres personnes (+ direction).
@@ -52,22 +54,6 @@ const LINE_STATIONS = [
 const stationOf = etat => { const i = LINE_STATIONS.findIndex(st => st.etats.includes(etat)); return i < 0 ? 1 : i; };
 const etatBar = etat => (ETAT_META[etat] || {}).bar || T.ink300;
 
-// Cadrans par défaut de chaque poste (id, largeur sur 12)
-export const HOME_DEFAULTS = {
-  cdp: [["focus", 12], ["direct", 6], ["journee", 6], ["pjs", 7], ["jalons", 5], ["raiDue", 6], ["transports", 6], ["todo", 4], ["fat", 4], ["avance", 4]],
-  testeur: [["focus", 12], ["today", 8], ["sign", 4], ["week", 12], ["arrivees", 6], ["results", 6]],
-  resptest: [["focus", 12], ["today", 8], ["sign", 4], ["produit", 12], ["week", 12], ["arrivees", 6], ["results", 6], ["postes", 6], ["tests", 6]], // v238 ; v323 : livrables Produit
-  atelier: [["focus", 12], ["charge", 12], ["arrdep", 5], ["montage", 7], ["postes", 5]],
-  turbines: [["ptReady", 3], ["ptNoWheel", 3], ["ptPieces", 6], ["ptDates", 12], ["ptRoues", 6], ["ptInj", 6]],
-  autre: [["focus", 12], ["kpis", 12], ["departs", 6], ["parcours", 6], ["transports", 6], ["benchWeek", 6], ["visites", 6], ["shipped", 6], ["etats", 6], ["fermetures", 6]],
-  // v434 (audit, D1) : les rôles Achats et SAV / MES ont leur accueil (ils voyaient l'accueil commun)
-  achats: [["focus", 12], ["poLate", 6], ["poSoon", 6], ["transports", 12], ["kpis", 12], ["departs", 6], ["parcours", 6]],
-  sav: [["focus", 12], ["savTickets", 6], ["savInters", 6], ["savAsk", 6], ["shipped", 6], ["transports", 12], ["kpis", 12]],
-  daf: [["avExport", 3], ["encaisser", 6], ["cash", 6], ["cashCurve", 12], ["cashLate", 6], ["cashMonth", 6], ["kpis", 12], ["departs", 6]], // v370
-  // v417 : vue réservée au propriétaire (« Ma vue »), jamais attribuée à une autre personne
-  moi: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["charge", 12], ["equipe", 6], ["surveiller", 6], ["transports", 12], ["raiDue", 6], ["cashCurve", 12], ["cashLate", 6], ["depQuarter", 6], ["onTime", 6], ["tests", 4], ["turbines", 4]],
-  direction: [["focus", 12], ["direct", 6], ["journee", 6], ["kpis", 12], ["surveiller", 6], ["equipe", 6], ["cashCurve", 12], ["depQuarter", 6], ["onTime", 6], ["raiDue", 6], ["transports", 6], ["tests", 4], ["turbines", 4], ["cash", 4], ["alertes", 8], ["charge", 12], ["postes", 6], ["parcours", 12]],
-};
 
 // Phrase d'ouverture selon le poste (lien direct avec le travail de la personne) → [segments], un segment = texte ou { t, c } surligné
 export function roleLead(role, d) {

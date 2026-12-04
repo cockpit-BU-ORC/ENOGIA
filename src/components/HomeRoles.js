@@ -4,7 +4,7 @@
 // planning/profiles.homeLayouts[rôle] (propriétaire seul) ; chaque action s'annule pendant 6 s.
 import React, { useEffect, useRef, useState } from "react";
 import { T, FZF as FZ, btn } from "../theme";
-import { HOME_DEFAULTS } from "./RoleHome";
+import { HOME_DEFAULTS } from "../homeDefaults"; // v696
 import { homeBase } from "../profiles"; // v561
 import { askConfirm } from "../confirm";
 
