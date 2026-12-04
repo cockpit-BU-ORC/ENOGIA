@@ -74,7 +74,7 @@ export function splitNameSn(text) {
 function raiSections0(gamme) {
   const dbl = raiDoubles(gamme); if (!dbl.length) return RAI_SECTIONS;
   return RAI_SECTIONS.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L]) => [g, L.flatMap(x => (dbl.includes(x.id)
-    ? [{ ...x, label: x.label + " 1" }, { ...x, id: x.id + "-2", label: x.label + " 2", el: undefined }] : [x]))]) }));
+    ? [{ ...x, label: x.label + " 1" }, { ...x, id: x.id + "-2", label: x.label + " 2", el: undefined, nameEl: x.el }] : [x]))]) })); // v694 : nameEl = même désignation que le 1er (pas le même S/N)
 }
 export const raiItems = (gamme) => raiSections(gamme).flatMap(s => s.groups.flatMap(([g, L]) => L.map(x => ({ ...x, sec: s.id, group: g }))));
 const has = v => v != null && String(v).trim() !== "";
@@ -129,7 +129,7 @@ const photoBlock = photos => { const L = (photos || []).filter(p => safeImgUrl(p
   const steps = [...new Set(L.map(p => p.step))];
   return '<section class="brk"><h2>Photos</h2>' + steps.map(st => '<h3>' + x(STEP_LABEL[st] || st) + '</h3><div class="phs">'
     + L.filter(p => p.step === st).map(p => '<figure><img src="' + x(safeImgUrl(p.turl || p.url)) + '" alt=""><figcaption>' + x(p.shot || "Photo") + (p.by ? " · " + x(p.by) : "") + "</figcaption></figure>").join("") + "</div>").join("") + "</section>"; };
-export function raiHtml({ R, pass, info, photos }) {
+export function raiHtml({ R, pass, info, photos, names }) { // v694 : names = désignations reprises de la configuration machine (raiNamesOf)
   const rows = (R && R.rows) || {}, v = raiVerdict(R, (info && info.gamme) || (R && R.gamme)), fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
   const P = (photos || []).filter(p => safeImgUrl(p.turl || p.url)), shot = id => { const L = P.filter(p => p.ref === id); return L.length ? L[L.length - 1] : null; };
   const st = (o, words) => '<span class="st ' + (o === "OK" ? "ok" : o === "NOK" ? "bad" : o === "SO" ? "so" : "todo") + '">' + x(o === "OK" ? words[0] : o === "NOK" ? words[1] : o === "SO" ? "S.O." : "à faire") + "</span>";
@@ -171,7 +171,7 @@ export function raiHtml({ R, pass, info, photos }) {
     + "<h2>Où en est la RAI</h2><div class=\"progs\">" + SECS.map(bar).join("") + "</div>"
     + "<h2>Actions ouvertes</h2>" + (open.length ? open.map(a => '<div class="act"><span class="lc' + (a.bloq ? " b" : "") + '">' + (a.bloq ? "bloq." : "—") + "</span><span>" + x(a.t) + "<small>" + x([a.pole, a.who, a.due && "pour le " + fd(a.due)].filter(Boolean).join(" · ")) + "</small></span><span></span></div>").join("") : '<p class="none">Aucune action ouverte</p>')
     + "<h2>Validation du départ</h2><div class=\"sigs\">" + RAI_SIGNERS.map(([s, f]) => { const g = signs[s]; return '<div class="sig' + (g ? " done" : "") + '"><small>' + x(f) + "</small><b>" + (g ? x(g.by) + " · " + x(fd(g.at)) : "à signer") + "</b>" + (g && g.rem ? "<small>" + x(g.rem) + "</small>" : "") + "</div>"; }).join("") + "</div>"
-    + '<section class="brk"><h2>1 Identification des composants</h2>' + byGroup("comps", it2 => card(it2, ((rows[it2.id] || {}).nm ? (rows[it2.id] || {}).nm + " · " : "") + "S/N " + (compSn(R, pass, it2).v || "non relevé"), ["OK", "NOK"])) + "</section>"
+    + '<section class="brk"><h2>1 Identification des composants</h2>' + byGroup("comps", it2 => card(it2, ((rows[it2.id] || {}).nm || ((names || {})[it2.el || it2.nameEl] || {}).v ? ((rows[it2.id] || {}).nm || names[it2.el || it2.nameEl].v) + " · " : "") + "S/N " + (compSn(R, pass, it2).v || "non relevé"), ["OK", "NOK"])) + "</section>"
     + '<section class="brk"><h2>2 Inspection visuelle</h2>' + byGroup("visu", it2 => card(it2, it2.hint || "", ["Conforme", "À reprendre"])) + "</section>"
     + '<section class="brk"><h2>3 Documentation</h2>' + docs("docs") + "<h2>4 Dossier qualité</h2>" + docs("qual")
     + "<h2>5 Plan d'action</h2>" + (acts.length ? acts.map(a => '<div class="act"><span class="lc' + (a.done ? " d" : a.bloq ? " b" : "") + '">' + (a.done ? "fait" : a.bloq ? "bloq." : "ouv.") + "</span><span>" + x(a.t) + "<small>" + x([a.pole, a.who, a.due && "pour le " + fd(a.due), a.done && "faite le " + fd(a.done), a.nc && "NC " + a.nc].filter(Boolean).join(" · ")) + "</small></span><span>" + x(fd(a.at)) + "</span></div>").join("") : '<p class="none">Aucune action</p>') + "</section>"

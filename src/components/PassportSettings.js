@@ -67,7 +67,8 @@ function TextIn({ value, onSave, label, canEdit, w }) {
 function ConfigSettings({ doc, api, canEdit }) {
   const cols = machineColumns(doc), F0 = familiesOf(doc), cat = cfgCatalog(doc), lists = elecListsOf(doc), labels = doc.cfgLabels || {};
   // catégories telles qu'affichées (les composants rangés d'office dans « Composants » y sont figés au premier changement)
-  const F = F0.map(f => ({ ...f, ids: [...new Set([...f.ids.filter(id => cols.some(c => c.el === id && c.fid === f.id)), ...cols.filter(c => c.fid === f.id).map(c => c.el)])] }));
+  // v694 : les colonnes de l'armoire supplémentaire s'affichent à droite (catégorie « sup ») mais restent rangées dans leur catégorie ici
+  const F = F0.map(f => ({ ...f, ids: [...new Set([...f.ids.filter(id => cols.some(c => c.el === id && (c.fid === f.id || c.sup))), ...cols.filter(c => c.fid === f.id).map(c => c.el)])] }));
   const inFam = new Set(F.flatMap(f => f.ids)), free = cat.filter(x => !inFam.has(x.id));
   const [adding, setAdding] = useState({}), [newFam, setNewFam] = useState("");
   const labelOf = id => labels[id] || (cols.find(c => c.el === id) || {}).l || (cat.find(x => x.id === id) || {}).label || id;

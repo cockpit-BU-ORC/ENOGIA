@@ -70,3 +70,17 @@ export const TURB_SRC_LABEL = { tur: "Turbines (monté)", fp: "Turbines (prévu)
 // v667 : ce que Turbines a monté, d'après turbineOf (pjDossier) → troisième argument de turbCfgOf
 export const mountedOf = turb => { const sl = (turb && turb.slots) || [], f = k => sl.map(x => x[k]).filter(Boolean)[0] || "";
   const b = sl.map(x => x.bouches).find(x => x != null); return { roue: f("roue"), inj: f("injRef"), bouches: b == null ? null : b }; };
+// v694 (demandé : « relecture sur la réf et l'installé des turbines, roues et injecteurs : on se perd à comprendre ce qui est installé et
+// ce qui doit être installé normalement ») : turbCfgOf mêle monté et prévu dans une seule valeur ; ici les deux sont séparés.
+//   prévu = Turbines › Besoins (fiche projet), sinon l'ancienne saisie de la fiche de lancement de fab ; monté = page Turbines.
+//   st : ok (monté = prévu), diff (monté ≠ prévu), wait (prévu, pas encore monté), only (monté sans rien de prévu), none (rien)
+const sameT = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+export function turbPlanMount(L, meta, mounted) {
+  const inj = (L && L.inj) || {}, m = meta || {}, t = mounted || {}, n = plugN(L);
+  const one = (pv, old, mo) => { const p = s(pv) ? { v: s(pv), src: "fp" } : s(old) ? { v: s(old), src: "old" } : { v: "", src: "" }, mv = s(mo);
+    return { prevu: p, monte: mv, st: mv ? (p.v ? (sameT(mv, p.v) ? "ok" : "diff") : "only") : p.v ? "wait" : "none" }; };
+  return { roue: one(m.turbRoue, inj.roue, t.roue), injecteur: one(m.turbInj, inj.injecteur, t.inj),
+    bouchages: one(m.turbInjB != null ? String(m.turbInjB) : "", n != null && n > 0 ? String(n) : "", t.bouches != null ? String(t.bouches) : "") };
+}
+// phrase sous la valeur prévue : où en est le montage
+export const turbPmText = x => !x ? "" : x.st === "ok" ? "monté, conforme au prévu" : x.st === "diff" ? "monté : " + x.monte + " (≠ prévu)" : x.st === "wait" ? "prévu" + (x.prevu.src === "old" ? " (ancienne saisie, à reprendre dans Turbines)" : " dans Turbines") + " · pas encore monté" : x.st === "only" ? "monté, rien de prévu dans Turbines" : "à prévoir dans Turbines › Besoins";

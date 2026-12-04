@@ -17,3 +17,13 @@ test("Configurations : roue, injecteur et bouchages en lecture seule, sans écri
   ["roue", "injecteur", "bouchages"].forEach(id => { const c = cols.find(x => x.el === id); expect(c && c.ro).toBe(true); expect(c.fabPath).toBe(""); });
   expect(cols.find(x => x.el === "tension").ro).toBe(false);
 });
+
+test("v694 : prévu et monté séparés", () => {
+  const { turbPlanMount, turbPmText } = require("./turbCfg");
+  const pm = turbPlanMount({ inj: { roue: "W0350" } }, { turbInj: "I0350", turbInjB: 2 }, { roue: "W0400", inj: "", bouches: null });
+  expect(pm.roue).toMatchObject({ prevu: { v: "W0350", src: "old" }, monte: "W0400", st: "diff" });
+  expect(pm.injecteur.st).toBe("wait");
+  expect(pm.bouchages).toMatchObject({ prevu: { v: "2" }, st: "wait" });
+  expect(turbPmText(pm.injecteur)).toMatch(/pas encore monté/);
+  expect(turbPlanMount({}, {}, {}).roue.st).toBe("none");
+});

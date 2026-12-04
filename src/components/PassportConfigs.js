@@ -5,7 +5,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { T, FZ, btn, inkOn, isDarkMode } from "../theme";
-import { PjPlate, getPjMeta } from "../pjMeta";
+import { PjPlate, getPjMeta, isEpc } from "../pjMeta";
 import { Segmented, ChipGroup, tableTh, tableTd, notify, NavIcon } from "./SharedUI";
 import { configColumns, configRows, liveOfPj, linksOf, needWrites, saveNeedWrites } from "../passportConfigs";
 import { turbinesByPj } from "../pjDossier";
@@ -14,7 +14,7 @@ import { useProdModel } from "../prodModel";
 import { probeTime } from "../perfProbe";
 import { useTurbRefs } from "../turbRefs";
 import { gammeKey, setReal, FAMILY_ICON, FAMILY_COLOR, achatScopes } from "../passport";
-import { sortOpts, componentsOf } from "../launchFab";
+import { sortOpts, componentsOf, hasArmoireSup, launchOf } from "../launchFab";
 import { AF } from "../autoFocusOk";
 import { useFitHeight } from "../fitHeight";
 import { probe, probeSnapshot, probeText, probeStart } from "../perfProbe";
@@ -77,9 +77,9 @@ const rgba = (h, a) => { const n = parseInt(String(h).slice(1), 16); return "rgb
 const tintA = () => (isDarkMode() ? 0.22 : 0.13);
 const onCard = c => "linear-gradient(" + c + "," + c + ")," + T.card; // teinte posée sur la carte (fond opaque pour les en-têtes collés)
 const famC = c => c.fcolor || FAMILY_COLOR[c.fid] || T.ink500; // v644 : couleur portée par la catégorie
-const tone = st => (!st ? "info" : st.state === "diff" ? "diff" : st.state === "undef" ? "undef" : st.own ? "own" : "ok");
-const cellBg = (k, fc) => fc && (k === "ok" || k === "own") ? rgba(fc, tintA() * 1.7) : k === "diff" ? T.amber500 : k === "own" ? T.info100 || T.surface : k === "ok" ? T.emerald100 : k === "undef" ? "repeating-linear-gradient(135deg," + T.surface + " 0 6px," + T.panelDim + " 6px 12px)" : T.surface;
-const cellInk = (k, fc) => k === "diff" ? inkOn(T.amber500) : fc && (k === "ok" || k === "own") ? T.ink900 : k === "own" ? T.info600 : k === "ok" ? T.emerald600 : T.ink700;
+const tone = st => (!st ? "info" : st.state === "diff" ? "diff" : st.state === "undef" ? "undef" : st.wait ? "wait" : st.own ? "own" : "ok"); // v694 : wait = prévu, pas encore monté (Turbines)
+const cellBg = (k, fc) => k === "wait" ? T.surface : fc && (k === "ok" || k === "own") ? rgba(fc, tintA() * 1.7) : k === "diff" ? T.amber500 : k === "own" ? T.info100 || T.surface : k === "ok" ? T.emerald100 : k === "undef" ? "repeating-linear-gradient(135deg," + T.surface + " 0 6px," + T.panelDim + " 6px 12px)" : T.surface;
+const cellInk = (k, fc) => k === "wait" ? T.ink500 : k === "diff" ? inkOn(T.amber500) : fc && (k === "ok" || k === "own") ? T.ink900 : k === "own" ? T.info600 : k === "ok" ? T.emerald600 : T.ink700;
 const barBg = (k, fc) => k === "diff" ? T.amber500 : k === "own" ? T.info500 : k === "ok" ? fc || T.emerald600 : T.panelDim;
 const SRC_L = { cfg: "configuration voulue", fab: "fiche de lancement de fab", ref: "référence de la gamme", live: "repris d'une autre page" };
 // position d'une bulle : sous la case, au-dessus si elle sortirait de l'écran
@@ -107,7 +107,7 @@ function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNee
   const opts = sortOpts([...new Set([...base, ...(st.need ? [st.need] : []), ...(st.actSet ? [st.act] : [])].filter(has))]);
   const W = 340, pos = popPos(at, W, (ro ? 230 : 380) + (!ro && S.length ? 40 + 26 * Math.ceil(S.length / 3) : 0));
   const chip = on => ({ ...btn(on ? "pri" : "sec", "sm"), minHeight: 30 });
-  const lab = { fontSize: FZ.xs, fontWeight: 600, color: T.ink500 }, big = col => ({ fontSize: FZ.md || 16, fontWeight: 600, color: col || T.ink900, wordBreak: "break-word" });
+  const lab = { fontSize: FZ.xs, fontWeight: 600, color: T.ink500 };
   return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label={x.r.pj + " · " + c.l} className="enogia-fade-in" style={popBox(W, pos)}>
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={x.r.pj} etat={x.r.etat} /><b style={{ fontSize: FZ.sm, fontWeight: 600 }}>{c.l}</b></div>
     {!ro && S.length > 0 && <div role="group" aria-label="Appliquer aussi aux autres machines du projet" style={{ display: "flex", flexDirection: "column", gap: 4, background: T.surface, borderRadius: 10, padding: "8px 10px" }}>
@@ -117,21 +117,25 @@ function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNee
         <input type="checkbox" checked={also.has(y.pj)} onChange={() => flip(y.pj)} style={{ width: 16, height: 16, margin: 0 }} />
         <span style={{ fontFamily: T.fontMono, fontWeight: 600, color: T.ink900 }}>{y.pj}{y.linked ? " · liée" : ""}</span><span style={{ color: y.state === "diff" ? T.amber600 : T.ink500 }}>{y.need || "à définir"}</span></label>)}</div>
     </div>}
-    <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -6 }}>{c.turb ? "Pas de référence turbine par gamme" : st.ref ? "Référence " + x.gk + " : " + st.ref : "Pas de référence pour la gamme " + (x.gk || "")}</div>
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={lab}>Nécessaire</span>
-      <span style={big()}>{st.need || "à définir"}</span>
+    {/* v694 (demandé : « du mal à comprendre quand c'est une réf et quand c'est installé ») : trois marches lues de haut en bas —
+        référence de la gamme (l'habitude), prévu pour cette machine (ce qui doit être monté), monté (ce qui est réellement sur la machine) */}
+    <div role="group" aria-label="Référence, prévu, monté" style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: "4px 12px", alignItems: "baseline", background: T.surface, borderRadius: 12, padding: "10px 12px" }}>
+      <span style={lab}>Référence {x.gk || "de la gamme"}</span><span style={{ fontSize: FZ.sm, color: T.ink700, wordBreak: "break-word" }}>{c.turb ? "aucune pour la turbine : se choisit par machine" : st.ref || "aucune"}</span>
+      <span style={lab}>Prévu</span><span style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900, wordBreak: "break-word" }}>{st.need || "à définir"}{st.need && st.ref ? (st.own ? " · différent de la référence" : " · = référence") : ""}</span>
+      <span style={lab}>Monté</span><span style={{ fontSize: FZ.sm, fontWeight: 600, color: st.state === "diff" ? T.amber600 : st.state === "ok" ? T.emerald600 : T.ink500, wordBreak: "break-word" }}>{st.state === "undef" ? "—" : st.wait ? "pas encore monté (page Turbines)" : st.act}{st.wait ? "" : st.state === "diff" ? " · à modifier" : st.state === "ok" ? (st.actSet ? " · conforme" : " · conforme (personne n'a signalé autre chose)") : ""}</span>
+    </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={lab}>Prévu pour cette machine <span style={{ fontWeight: 400 }}>· ce qui doit être monté</span></span>
       {st.needSrc && <span style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -4 }}>{st.needSrc === "live" && st.needLive ? "repris de " + st.needLive : SRC_L[st.needSrc]}{st.own ? " · choix propre à la machine" : ""}</span>}
       {!ro && <><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{opts.map(o => <button key={o} type="button" aria-pressed={st.need === o} onClick={() => onNeed(o === st.ref ? "" : o)} style={chip(st.need === o)}>{o}{o === st.ref ? " · réf." : ""}</button>)}</div>
-        {!c.yesno && <div style={{ display: "flex", gap: 6 }}><input className="pp2-in" value={tn} onChange={e => setTn(e.target.value)} placeholder="Autre valeur" aria-label={c.l + " nécessaire : autre valeur"} style={{ flex: 1, minHeight: 32 }} onKeyDown={e => { if (e.key === "Enter" && tn.trim()) onNeed(tn.trim()); }} />
+        {!c.yesno && <div style={{ display: "flex", gap: 6 }}><input className="pp2-in" value={tn} onChange={e => setTn(e.target.value)} placeholder="Autre valeur" aria-label={c.l + " prévu : autre valeur"} style={{ flex: 1, minHeight: 32 }} onKeyDown={e => { if (e.key === "Enter" && tn.trim()) onNeed(tn.trim()); }} />
           <button type="button" disabled={!tn.trim()} title={tn.trim() ? undefined : "Tapez une valeur"} onClick={() => onNeed(tn.trim())} style={btn("sec", "sm")}>OK</button></div>}</>}</div>
-    <div style={{ display: "flex", flexDirection: "column", gap: 6, borderTop: "1px solid " + T.line, paddingTop: 10 }}><span style={lab}>Installé</span>
-      <span style={big(st.state === "diff" ? T.amber600 : st.state === "ok" ? T.emerald600 : T.ink500)}>{st.state === "undef" ? "—" : st.act}{st.state === "diff" ? " (à modifier)" : st.state === "ok" ? " · conforme" : ""}</span>
+    <div style={{ display: "flex", flexDirection: "column", gap: 6, borderTop: "1px solid " + T.line, paddingTop: 10 }}><span style={lab}>Monté sur la machine <span style={{ fontWeight: 400 }}>· ce qui y est réellement</span></span>
       {st.actSrc && <span style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -4 }}>Signalé {st.actSrc === "Passeport" ? "dans le passeport" : st.actSrc === "Configurations" ? "dans Configurations" : "par " + st.actSrc}{st.actBy ? " · " + st.actBy : ""}{st.actAt ? " · " + new Date(st.actAt).toLocaleDateString("fr-FR") : ""}</span>}
       {!ro && (mode === "act" ? <><div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{opts.filter(o => o !== st.need).map(o => <button key={o} type="button" aria-pressed={st.actSet && st.act === o} onClick={() => onAct(o)} style={chip(st.actSet && st.act === o)}>{o}</button>)}</div>
-        {!c.yesno && <div style={{ display: "flex", gap: 6 }}><input className="pp2-in" value={t} onChange={e => setT(e.target.value)} placeholder="Autre composant" aria-label="Composant installé : autre" style={{ flex: 1, minHeight: 32 }} onKeyDown={e => { if (e.key === "Enter" && t.trim()) onAct(t.trim()); }} />
-          <button type="button" disabled={!t.trim()} title={t.trim() ? undefined : "Tapez le composant installé"} onClick={() => onAct(t.trim())} style={btn("sec", "sm")}>OK</button></div>}</>
+        {!c.yesno && <div style={{ display: "flex", gap: 6 }}><input className="pp2-in" value={t} onChange={e => setT(e.target.value)} placeholder="Autre composant" aria-label="Composant monté : autre" style={{ flex: 1, minHeight: 32 }} onKeyDown={e => { if (e.key === "Enter" && t.trim()) onAct(t.trim()); }} />
+          <button type="button" disabled={!t.trim()} title={t.trim() ? undefined : "Tapez le composant monté"} onClick={() => onAct(t.trim())} style={btn("sec", "sm")}>OK</button></div>}</>
         : st.need && <button type="button" onClick={() => setMode("act")} style={{ ...btn("sec", "sm"), alignSelf: "flex-start" }}>Pas le bon composant</button>)}
-      {!ro && st.state === "diff" && <button type="button" onClick={() => onAct(st.need)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start" }}>Modification faite : {st.need} installé</button>}
+      {!ro && st.state === "diff" && <button type="button" onClick={() => onAct(st.need)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start" }}>Modification faite : {st.need} monté</button>}
     </div>
     {onOpen && <button type="button" onClick={onOpen} style={{ ...btn("ghost", "sm"), alignSelf: "flex-start" }}>Ouvrir le passeport du {x.r.pj}</button>}
   </div>, document.body);
@@ -147,7 +151,7 @@ function InfoPop({ at, x, c, v, onOpen, onClose }) {
 }
 
 // v636 : une ligne du tableau, mémorisée — l'affichage par paquets ne redessine que les nouvelles lignes
-const cellStyle = (k, fc) => ({ width: CELL_W, height: CELL_H, lineHeight: CELL_H + "px", borderRadius: 6, display: "block", fontFamily: T.fontMono, fontSize: 11.5, fontWeight: 500, textAlign: "center", padding: "0 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: cellBg(k, fc), color: cellInk(k, fc), boxShadow: k === "own" ? "inset 0 0 0 1.5px " + T.info600 : "none", boxSizing: "border-box" });
+const cellStyle = (k, fc) => ({ width: CELL_W, height: CELL_H, lineHeight: CELL_H + "px", borderRadius: 6, display: "block", fontFamily: T.fontMono, fontSize: 11.5, fontWeight: 500, textAlign: "center", padding: "0 4px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", background: cellBg(k, fc), color: cellInk(k, fc), boxShadow: k === "own" ? "inset 0 0 0 1.5px " + T.info600 : "none", ...(k === "wait" ? { outline: "1px dashed " + T.ink500, outlineOffset: -2 } : null), boxSizing: "border-box" });
 const rowTd = () => tableTd({ dense: true, h: CELL_H + 5 });
 const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpenR }) {
   const nd = x.nd, td = rowTd(), flash = useFxOnChange(x, "e-fx-flash", null, { "--fl": T.emerald100 }); // v653 : la ligne modifiée s'éclaire (n° 3)
@@ -162,7 +166,7 @@ const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpe
             : f.cols.map((c, i) => { const v = x.cells[c.k], s = v.st;
               if (s && s.state === "na") return <td key={c.k} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}><span title="Sans objet : ni projet EPC ni armoire supplémentaire" style={{ ...cellStyle("info"), background: "transparent", color: T.ink300 || T.ink500 }}>—</span></td>;
               const k = s ? tone(s) : "info", txt = s ? (s.state === "undef" ? "?" : s.state === "diff" ? shortV(s.need) : shortV(s.act)) : has(v.v) ? shortV(v.v) : "—";
-              const ttl = s ? c.l + " : " + (s.state === "diff" ? s.act + " installé, " + s.need + " nécessaire (à modifier)" : s.state === "undef" ? "à définir" : s.need + (s.own ? " (choix propre ; référence " + (s.ref || "aucune") + ")" : " (conforme)")) : c.l + " : " + (v.v || "—");
+              const ttl = s ? c.l + " : " + (s.state === "diff" ? s.act + " monté, " + s.need + " prévu (à modifier)" : s.state === "undef" ? "à définir" : s.wait ? s.need + " prévu, pas encore monté (Turbines)" : s.need + (s.own ? " prévu et monté (différent de la référence " + (s.ref || "aucune") + ")" : " prévu et monté (conforme)")) : c.l + " : " + (v.v || "—");
               return <td key={c.k} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px", borderLeft: i ? undefined : "2px solid " + famC(c) }}>
                 <button type="button" onClick={e => onCell(e, x, c)} title={ttl} aria-label={x.r.pj + " · " + ttl} className="e-cfg-cell" style={{ all: "unset", position: "relative", cursor: "pointer", ...cellStyle(k, c.info ? "" : famC(c)), ...(c.info ? { background: "transparent", color: has(v.v) ? T.ink900 : T.ink500, fontFamily: T.font } : null) }}>{txt}</button></td>; }))}
         </tr>;
@@ -196,7 +200,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const allColsFull = useMemo(() => configColumns(doc), [colSig]); // eslint-disable-line react-hooks/exhaustive-deps
   // v642 (demandé : « toutes les colonnes dispo et visibles, pas de bouton supplémentaire ») : plus de choix de famille (V640) ;
   // la vitesse vient du choix des machines (en cours, ou expédiées par tranche de 100 PJ)
-  const allCols = allColsFull;
+  // (allCols plus bas : sans les colonnes de l'armoire supplémentaire quand aucune machine affichée n'en a, V694)
   const tR = (typeof performance !== "undefined" ? performance : Date).now();
   const rowCache = useRef(new Map());
   const [st, setSt] = useState("open"); // v642 : en cours par défaut
@@ -205,6 +209,8 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const nOpen = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SHIPPED").length, [data]);
   const stOn = st === "open" || shipB.some(([b]) => b === st) ? st : "open";
   const dataSel = useMemo(() => (data || []).filter(r => r && r.pj && (stOn === "open" ? r.etat !== "SHIPPED" : r.etat === "SHIPPED" && shipBucket(r.pj) === stOn)), [data, stOn]);
+  const anySup = useMemo(() => dataSel.some(r => { try { return hasArmoireSup(launchOf(doc, r.pj), !r.legacy && isEpc(getPjMeta(r.pj, r))); } catch (e) { return false; } }), [dataSel, doc]);
+  const allCols = useMemo(() => (anySup ? allColsFull : allColsFull.filter(c => !c.sup)), [allColsFull, anySup]);
   // v641 : ce que le reste du passeport sait déjà de chaque machine (Turbines : roue, injecteur, bouchages ; SAV : pièces changées ;
   // Achats : article commandé du scope) — un seul calcul des besoins turbine pour toutes les machines (turbinesByPj)
   const prodM = useProdModel(!!prodDoc);
@@ -236,13 +242,13 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const who = L => L.length > 1 ? L[0].r.pj + " et " + (L.length - 1) + " autre" + (L.length > 2 ? "s" : "") : L[0].r.pj;
   // v643 : le nécessaire s'écrit dans la fiche de lancement de fab quand l'élément y figure (needWrites), sinon dans la configuration voulue
   const pickNeed = async (x, c, v, others) => { setPop(null); const L = rowsOf(x, others);
-    await saveNeedWrites(L.map(y => ({ pj: y.r.pj, ...needWrites(doc, y.r.pj, y.r.gamme, c, v, authorName, ((y.cells[c.k] || {}).st || {}).ref) })), who(L) + " · " + c.l + " nécessaire : " + (v || "référence de la gamme"), api, notify); };
+    await saveNeedWrites(L.map(y => ({ pj: y.r.pj, ...needWrites(doc, y.r.pj, y.r.gamme, c, v, authorName, ((y.cells[c.k] || {}).st || {}).ref) })), who(L) + " · " + c.l + " prévu : " + (v || "référence de la gamme"), api, notify); };
   // composant installé : « pas le bon » (autre valeur) ou « modification faite » (valeur nécessaire)
   // « Modification faite » sur plusieurs machines : chacune reçoit SA valeur nécessaire
   const pickAct = async (x, c, v, need, others) => { setPop(null); const L = rowsOf(x, others), fix = v === need;
-    if (L.length === 1) { const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; await save(pj, setReal(doc, pj, c.el, v, "fab", "Configurations", authorName), P0, pj + " · " + c.l + (fix ? " : modification faite" : " : " + v + " installé (à modifier)")); return; }
+    if (L.length === 1) { const pj = x.r.pj, P0 = ((doc.pass || {})[pj]) || {}; await save(pj, setReal(doc, pj, c.el, v, "fab", "Configurations", authorName), P0, pj + " · " + c.l + (fix ? " : modification faite" : " : " + v + " monté (à modifier)")); return; }
     await saveMany(L.map(y => { const pj = y.r.pj, nv = fix ? ((y.cells[c.k] || {}).st || {}).need || v : v; return [pj, setReal(doc, pj, c.el, nv, "fab", "Configurations", authorName), ((doc.pass || {})[pj]) || {}]; }),
-      who(L) + " · " + c.l + (fix ? " : modification faite" : " : " + v + " installé (à modifier)")); };
+      who(L) + " · " + c.l + (fix ? " : modification faite" : " : " + v + " monté (à modifier)")); };
   // v641 (« le choix multi ORC ne marche pas ») : même projet = même n° avant le premier tiret (PJ461-1, PJ461-Y34…), comme siblingsOf
   const baseOf = pj => String(pj).trim().split("-")[0].toUpperCase();
   const sibsOf = (x, c) => all.filter(y => y !== x && baseOf(y.r.pj) === baseOf(x.r.pj)).map(y => { const s2 = (y.cells[c.k] || {}).st || {}; return { pj: y.r.pj, need: s2.need, state: s2.state, linked: linksOf(doc, x.r.pj).includes(y.r.pj) }; });
@@ -338,9 +344,9 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
         : <p style={{ margin: 0, padding: 20, color: T.ink500, fontSize: FZ.sm }}>Aucun PJ dans ce filtre</p>}
     </div>
     <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", fontSize: FZ.xs, color: T.ink500 }}>
-      {[["diff", "à modifier (valeur nécessaire écrite)"], ["own", "choix propre (cerclé)"], ["undef", "à définir"]].map(([k, l]) => <span key={k} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><i aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 4, background: cellBg(k), boxShadow: k === "own" ? "inset 0 0 0 1.5px " + T.info600 : "inset 0 0 0 1px " + T.line }} />{l}</span>)}
+      {[["diff", "à modifier (la case montre le prévu)"], ["own", "prévu différent de la référence (cerclé)"], ["undef", "à définir"], ["wait", "turbine : prévu, pas encore monté (pointillé)"]].map(([k, l]) => <span key={k} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><i aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 4, background: cellBg(k), boxShadow: k === "own" ? "inset 0 0 0 1.5px " + T.info600 : "inset 0 0 0 1px " + T.line, ...(k === "wait" ? { outline: "1px dashed " + T.ink500, outlineOffset: -2 } : null) }} />{l}</span>)}
       <span>conforme : teinte de la famille</span>
-      <span>Clic sur une famille : la replier ou la déplier · clic sur une case : {edit ? "nécessaire et composant installé" : "le détail (lecture seule)"}{gk ? " · ligne « Référence " + gk + " » : référence de la gamme" : " · choisissez une gamme pour régler sa référence"}</span></div>
+      <span>Clic sur une famille : la replier ou la déplier · clic sur une case : {edit ? "prévu et monté" : "le détail (lecture seule)"}{gk ? " · ligne « Référence " + gk + " » : référence de la gamme" : " · choisissez une gamme pour régler sa référence"}</span></div>
     {pop && (pop.ref ? <CellPop at={pop.at} title={pop.c.l} sub={"Référence de la gamme " + gk} value={refVal(pop.c)} opts={pop.c.opts} onPick={v => pickRef(pop.c, v)} onClose={closePop} />
       : pop.c.info ? <InfoPop at={pop.at} x={pop.x} c={pop.c} v={pop.x.cells[pop.c.k].v} onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null} onClose={closePop} />
       : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} prop={PUMP_IDS.has(pop.c.el) || PUMP_IDS.has(pop.c.comp) ? pumpProposals(doc, pop.x.r.gamme).map(p => p.v) : null} sibs={sibsOf(pop.x, pop.c)} prodDoc={prodDoc} ro={!edit} /* v671 : roue, injecteur, bouchages réglables ici (prévu de Turbines) */ onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}

@@ -140,3 +140,24 @@ test("v671 : roue, injecteur, bouchages réglés depuis la configuration = prév
   const w2 = needWrites(doc, "PJ2", "", cR, "MT EDP", "moi"); // pas de fiche : seulement le prévu
   expect(w2.L).toBeNull(); expect(w2.M).toEqual({ turbRoue: "MT EDP" });
 });
+
+test("v694 : désignations de la RAI, armoire supplémentaire à droite, turbine pas encore montée", () => {
+  const { raiNamesOf, machineColumns, configColumns, machineState } = require("./passportConfigs");
+  const { hasArmoireSup } = require("./launchFab");
+  const doc = { standards: {}, pass: { PJ1: { cfg: { pompeCycle: "CNP 32" }, real: { volute: { v: "100-V2", src: "Configurations" } } } } };
+  const n = raiNamesOf(doc, "PJ1", "180 MT", { roue: { act: { v: "W0400", src: "Turbines" } }, condenseur: { fill: { v: "CD-55", src: "Achats · PO1" } } });
+  expect(n.pompeCycle.v).toBe("CNP 32");
+  expect(n.volute).toMatchObject({ v: "100-V2" });
+  expect(n.turbines.v).toBe("roue W0400");
+  // l'armoire supplémentaire : en dernier, et un « Non » écrit l'emporte sur le projet EPC
+  const cols = machineColumns({}), last = cols.slice(-3);
+  expect(last.every(c => c.sup && c.fid === "sup")).toBe(true);
+  expect(configColumns({}).slice(-3).every(c => c.sup)).toBe(true);
+  expect(hasArmoireSup({ design: { armoireSup: "Non" } }, true)).toBe(false);
+  expect(hasArmoireSup({}, true)).toBe(true);
+  expect(hasArmoireSup({ design: { armoireSup: "Oui" } }, false)).toBe(true);
+  // roue prévue mais pas encore montée par la page Turbines
+  const x = { doc: { pass: {} }, pj: "PJ1" };
+  expect(machineState(x, "roue", {}, { fab: "W0400", ref: "", track: true, live: {} })).toMatchObject({ state: "ok", wait: true });
+  expect(machineState(x, "roue", {}, { fab: "W0400", ref: "", track: true, live: { act: { v: "W0400", src: "Turbines" } } })).toMatchObject({ state: "ok", wait: false });
+});

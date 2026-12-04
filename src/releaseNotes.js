@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v694",
+    date: "2026-12-04",
+    title: "V694 : Passeport ORC, désignations de la RAI reprises et configuration machine « prévu / monté »",
+    items: [
+      { t: "Passeport ORC", d: "Dans la RAI, la désignation de chaque composant est reprise de la configuration machine ou des achats ; il reste possible de l'écrire à la main." },
+      { t: "Passeport ORC", d: "Configuration machine : chaque élément se lit en trois mots, Référence de la gamme, Prévu pour la machine, Monté. La roue, l'injecteur et les bouchages indiquent s'ils sont déjà montés dans Turbines." },
+      { t: "Passeport ORC", d: "Les colonnes de l'armoire supplémentaire passent à droite du tableau Configurations et disparaissent quand aucune machine n'en a. Un « Non » dans la fiche de lancement de fab les retire aussi d'un projet EPC." },
+    ],
+  },
+  {
     id: "2026-12-v693",
     date: "2026-12-04",
     title: "V693 : Nouveautés, les notes de version reprennent",

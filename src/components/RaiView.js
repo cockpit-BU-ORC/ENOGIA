@@ -8,7 +8,7 @@
 //   · Documentation et dossier qualité : une pile de documents (reçu, manquant, S.O., lien), « Relancer » crée une action pour le service
 //   · Photos du projet (PhotosView), plan d'action (@personne + échéance → Demandes et cloche), validation à deux
 // Données inchangées : planning/machines.rai[PJ] (rows, actions, signs) ; photos d'un point : photos[PJ] avec ref = id du point.
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { T, btn } from "../theme";
 import { Pill, notify, NavIcon } from "./SharedUI";
@@ -19,6 +19,7 @@ import { PhotosView } from "./PhotosView";
 import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
 import { raiSections, newCompId, RAI_SIGNERS, RAI_POLES, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
+import { raiNamesOf } from "../passportConfigs"; // v694
 import { checkOn, validated, savedAt } from "../validateFx"; // v524
 import { poleName } from "../raiPoles"; // v573
 import { myMail } from "../myMail"; // v568
@@ -53,7 +54,9 @@ function Tri({ value, onPick, label, words }) {
 }
 // anneau d'avancement d'une pièce
 
-export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0, inline }) {
+export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0, inline, live }) {
+  // v694 : désignation d'un composant reprise de la configuration machine (monté, sinon prévu) ou d'Achats, tant qu'on ne l'écrit pas
+  const names = useMemo(() => { try { return raiNamesOf(doc, r.pj, r.gamme, live); } catch (e) { return {}; } }, [doc, r.pj, r.gamme, live]);
   const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
   const lastG = useRef({}), [ready, setReady] = useState(false), [burst, setBurst] = useState({}), prevDone = useRef(null); // v684 : tuiles
   useEffect(() => { const q = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true))); return () => cancelAnimationFrame(q); }, []);
@@ -67,7 +70,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     config: (R && R.config) || "", sn: meta.numSerie || "", software: (((P || {}).real || {}).software || {}).v || "", chef: meta.chefProjet || "" };
   const put = next => saveRai({ ...next, created: (R && R.created) || today(), gamme: r.gamme || "" }); // v625 : gamme gardée (verdict hors de la RAI)
   const tone = v.k === "ok" ? "ok" : v.k === "reserve" ? "warn" : "bad";
-  const pdf = () => { const w = window.open("", "_blank"); if (!w) { setMsg("Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site"); return; } w.document.open(); w.document.write(raiHtml({ R: R || {}, pass: P || {}, info: { ...info, base: window.location.origin + (process.env.PUBLIC_URL || "") + "/" }, photos: photos || [] })); w.document.close(); };
+  const pdf = () => { const w = window.open("", "_blank"); if (!w) { setMsg("Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site"); return; } w.document.open(); w.document.write(raiHtml({ R: R || {}, pass: P || {}, names, info: { ...info, base: window.location.origin + (process.env.PUBLIC_URL || "") + "/" }, photos: photos || [] })); w.document.close(); };
   const writeSn = (x, val) => (x.el && canEdit ? savePass(setReal(doc, r.pj, x.el, val, "fab", "RAI", who)) : put(setRow(R, x.id, { sn: val }, who)));
   // photos d'un point (plaque d'un composant, constat d'une inspection)
   const shotsOf = id => (photos || []).filter(p => p.ref === id);
@@ -174,7 +177,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     return <article key={x.id} className="rai2-cd">
       <PhotoTile list={ph} busy={busy === x.id} onAdd={() => takePhoto(x, "Plaque · " + x.label)} label={"Photo de la plaque : " + x.label} empty="photo de la plaque" />
       <div className="rai2-body"><span className="rai2-cdh"><h4>{x.label}</h4>{canEdit && <button type="button" className="rai2-link" onClick={() => dropComp(x)} aria-label={"Retirer " + x.label + " de la RAI"}>Retirer</button>}</span>
-        <label className="rai2-fl"><span>Désignation (marque, modèle)</span><Blur value={row.nm} onSave={val => put(setRow(R, x.id, { nm: val }, who))} label={"Désignation : " + x.label} placeholder="ex. Grundfos CR 10-6" /></label>
+        {(() => { const ne = x.el || x.nameEl, au = !row.nm && ne ? names[ne] : null; return <label className="rai2-fl"><span>Désignation (marque, modèle){au ? <em style={{ fontStyle: "normal", color: T.ink500, fontWeight: 400 }}> · repris : {au.src}</em> : null}</span><Blur value={row.nm || (au ? au.v : "")} onSave={val => put(setRow(R, x.id, { nm: val }, who))} label={"Désignation : " + x.label} placeholder={ne ? "à renseigner dans la configuration machine" : "ex. Grundfos CR 10-6"} /></label>; })()}
         <span className="rai2-fl"><span>N° de série (S/N)</span></span>
         <span style={{ display: "flex", gap: 6, alignItems: "center" }}><Blur big value={sn.v} onSave={val => writeSn(x, val)} label={"N° de série : " + x.label} placeholder="S/N à relever" style={{ flex: 1, minWidth: 0 }} />
           {canEdit && <button type="button" className="rai2-cam" onClick={() => setScan(x)} aria-label={"Lire le S/N de " + x.label + " à la caméra"} title="Lire le S/N à la caméra (code-barres ou texte de la plaque)" style={{ flexShrink: 0, minWidth: 44, minHeight: 44, borderRadius: 12, border: "1px solid " + T.line, background: T.card, color: T.ink900, cursor: "pointer", display: "grid", placeItems: "center" }}><NavIcon name="image" size={18} /></button>}</span>

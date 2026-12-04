@@ -29,7 +29,9 @@ export const DESIGN_FIELDS = [
   { id: "armoireSup", label: "Armoire supplémentaire", opts: ["Non", "Oui"] },
 ];
 // v643 : l'armoire supplémentaire a ses propres infos électriques (L.elecSup) — à renseigner si le projet est EPC ou si armoireSup = Oui
-export const hasArmoireSup = (L, epc) => !!epc || ((L && L.design) || {}).armoireSup === "Oui";
+// v694 (demandé : « des lignes que je ne dois pas avoir sur certains projets, comme les lignes extra (armoire supplémentaire) ») :
+// un « Non » écrit dans la fiche de lancement de fab l'emporte sur le projet EPC
+export const hasArmoireSup = (L, epc) => { const a = ((L && L.design) || {}).armoireSup; return a === "Oui" ? true : a === "Non" ? false : !!epc; };
 export const ELEC_SUP_LABEL = { neutre: "Régime de neutre (armoire sup.)", freq: "Fréquence (armoire sup.)", tension: "Tension (armoire sup.)" };
 export const QUALITY = [["qChassis", "Châssis"], ["qTuyau", "Tuyauterie"], ["qPeinture", "Peinture"], ["qTank", "Tank"]];
 export const DEFAULT_COMPONENTS = [

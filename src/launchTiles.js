@@ -47,7 +47,7 @@ export function baseLines({ mVals, L, r, supOn, scopes, elements }) {
     out.push({ id: "c:" + String(c.k).replace(/\./g, "_"), f: c.fid, fl: c.fam, fc: c.fcolor, l: c.l, v, src: st.needSrc === "live" ? st.needLive || "autre page du site" : st.actSrc && st.actSet ? st.actSrc : SRC[st.needSrc] || "configuration machine",
       diff: st.state === "diff" ? st.need : "", part: partOf(scopes, els[c.el]), need, undef: "à définir dans la configuration machine" }); });
   const sup = (L && L.elecSup) || {};
-  if (supOn) out.push({ id: "x:armSup", f: "sup", l: "Armoire supplémentaire", v: ["neutre", "freq", "tension"].map(k => sup[k]).filter(has).join(" · ") || "Oui", src: "fiche de lancement de fab", need });
+  if (supOn && !(mVals || []).some(m => m.c && m.c.sup)) out.push({ id: "x:armSup", f: "sup", l: "Armoire supplémentaire", v: ["neutre", "freq", "tension"].map(k => sup[k]).filter(has).join(" · ") || "Oui", src: "fiche de lancement de fab", need });
   out.push({ id: "x:depart", f: "dep", l: "Départ", v: r && r.depart ? "le " + fdd(r.depart) + "/" + String(r.depart).slice(0, 4) : "", src: "planning", undef: "pas encore de date de départ dans le planning" });
   const cl = ((L && L.txt) || {}).client; if (has(cl)) out.push({ id: "x:client", f: "dep", l: "Exigences du client", v: String(cl), src: "fiche de lancement de fab" });
   return out;

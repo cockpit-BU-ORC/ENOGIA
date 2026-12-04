@@ -2150,4 +2150,9 @@ export const RELEASE_CATALOG = [
   { v: "693", t: "Nouveautés, les notes de version reprennent", items: [
     ["Nouveautés", "Entrées V573 → V692 reprises du catalogue des versions ; le script de version les ajoute de nouveau"],
   ] },
+  { v: "694", t: "Passeport ORC, désignations de la RAI reprises et configuration machine « prévu / monté »", items: [
+    ["Passeport ORC", "RAI : désignation reprise de la configuration machine ou d'Achats (raiNamesOf)"],
+    ["Passeport ORC", "Configuration machine : Référence / Prévu / Monté, turbine « pas encore montée » (turbPlanMount)"],
+    ["Passeport ORC", "Armoire supplémentaire à droite, masquée sans armoire, « Non » l'emporte sur EPC"],
+  ] },
 ];

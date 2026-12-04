@@ -17,6 +17,7 @@ const SHORT = { elecPuissance: "Marque", jacket: "Jacket water", flexibleLub: "T
 const EXTRA_ELEMENTS = { tension: { id: "tension", label: ELEC_LABEL.tension, opts: [] }, freq: { id: "freq", label: ELEC_LABEL.freq, opts: [] }, vprop: { id: "vprop", label: "Vannes proportionnelles", opts: ["Non", "Oui"] },
   tensionSup: { id: "tensionSup", label: ELEC_SUP_LABEL.tension, opts: [] }, freqSup: { id: "freqSup", label: ELEC_SUP_LABEL.freq, opts: [] }, neutreSup: { id: "neutreSup", label: ELEC_SUP_LABEL.neutre, opts: [] } };
 const SUP_BASE = { tensionSup: "tension", freqSup: "freq", neutreSup: "neutre" }; // v643 : armoire supplémentaire
+export const SUP_FAM = { id: "sup", l: "Armoire supplémentaire", color: "#8D99AE", icon: "plus" }; // v694 : à droite, seulement si la machine en a une
 // composant de la fiche de lancement de fab qui renseigne un élément (même id sinon)
 const COMP_OF = { pompeCycle: "pompe" };
 const DESIGN_IDS = new Set(["application", "integration", "multiOrc", "cem", "v2v"]);
@@ -91,7 +92,7 @@ function machineCol(fam0, id, el, comp, doc) {
   const fabPath = fabPathOf(doc, id, cid), sup = !!SUP_BASE[id];
   return { k: comp ? "c_" + comp.id : "m_" + id, l: ((doc && doc.cfgLabels) || {})[id] || SHORT[id] || el.label, fam, fid, fcolor: fam0.color, ficon: fam0.icon, el: id, opts, yesno, fabPath, sup, turb: TURB_STD_OFF.has(id), ro: TURB_RO.has(id), refKind, comp: cid,
     get: (L, x) => { if (sup && !x.sup) return { v: "", ref: "", st: NA_ST }; // armoire supplémentaire : sans objet si ni EPC ni armoire sup.
-      const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: TURB_RO.has(id) ? turbPrevu(x.pj, id) || fabOf(L, id, cid) : fabOf(L, id, cid), noOwn: TURB_RO.has(id), ref: (x.std || {})[id] || refOf(c, x.gk), live: (x.live || {})[id] || (x.live || {})[cid], fabFirst: !!fabPath }); return { v: st.act, ref: st.need, st }; } };
+      const c = comp || componentsOf(doc).find(o => o && o.id === cid), st = machineState(x, id, L, { fab: TURB_RO.has(id) ? turbPrevu(x.pj, id) || fabOf(L, id, cid) : fabOf(L, id, cid), noOwn: TURB_RO.has(id), track: TURB_RO.has(id), ref: (x.std || {})[id] || refOf(c, x.gk), live: (x.live || {})[id] || (x.live || {})[cid], fabFirst: !!fabPath }); return { v: st.act, ref: st.need, st }; } };
 }
 export function machineColumns(doc) {
   const els = Object.fromEntries([...Object.values(EXTRA_ELEMENTS), ...DEFAULT_ELEMENTS, ...elementsOf(doc)].map(e => [e.id, e]));
@@ -105,7 +106,10 @@ export function machineColumns(doc) {
   const rest = compsAll.filter(c => !used.has(c.id)).map(c => machineCol(famOf("comp"), c.id, c, c, doc));
   const at = cols.map(c => c.fid).lastIndexOf("comp");
   if (at >= 0) cols.splice(at + 1, 0, ...rest); else { const iS = cols.findIndex(c => c.fid === "soft"); if (iS >= 0) cols.splice(iS, 0, ...rest); else cols.push(...rest); }
-  return cols;
+  // v694 (demandé : « les lignes extra (armoire supplémentaire…) à mettre à droite dans le tableau et à enlever si pas sur l'ORC ») :
+  // les colonnes de l'armoire supplémentaire forment la catégorie « Armoire supplémentaire » (sup), toujours en dernier
+  const supC = cols.filter(c => c.sup).map(c => ({ ...c, fam: SUP_FAM.l, fid: SUP_FAM.id, fcolor: SUP_FAM.color, ficon: SUP_FAM.icon }));
+  return [...cols.filter(c => !c.sup), ...supC];
 }
 // v633 (maquettes v632 A2 + P1 validées : « la configuration machine peut être bonne du premier coup… un petit bouton qui indique que le
 // composant installé n'est pas le bon et donc choisir le bon dans la liste ») : pour un élément d'une machine —
@@ -128,7 +132,9 @@ export function machineState(x, id, L, o) {
   const need = useOwn ? String(own) : has(comp) ? String(comp) : ref ? ref : lx ? String(lx.v) : "", needSrc = useOwn ? "cfg" : has(comp) ? "fab" : ref ? "ref" : lx ? "live" : "";
   const manual = !!(real && has(real.v)), actSet = manual || !!la, act = manual ? String(real.v) : la ? String(la.v) : need;
   const state = !has(need) && !actSet ? "undef" : actSet && has(need) && !same(act, need) ? "diff" : "ok";
-  return { need, needSrc, needLive: needSrc === "live" ? lx.src || "" : "", ref, act, actSet, actSrc: manual ? real.src || "" : la ? la.src || "" : "", actAt: manual ? real.at || "" : "", actBy: manual ? real.by || "" : "", state, own: has(need) && has(ref) && !same(need, ref) };
+  return { need, needSrc, needLive: needSrc === "live" ? lx.src || "" : "", ref, act, actSet, actSrc: manual ? real.src || "" : la ? la.src || "" : "", actAt: manual ? real.at || "" : "", actBy: manual ? real.by || "" : "", state, own: has(need) && has(ref) && !same(need, ref),
+    // v694 : roue, injecteur, bouchages (o.track) — le monté vient de la page Turbines ; tant qu'elle n'a rien monté : « pas encore monté »
+    wait: !!(o && o.track) && !manual && !la && has(need) };
 }
 // valeurs venues des autres pages pour une machine : { [élément]: { act, fill } } (turb = turbineOf / turbinesByPj, sav = savLive, scopes = achatScopes)
 export function liveOfPj({ turb, sav, scopes, doc }) {
@@ -143,7 +149,8 @@ export const MACHINE_STATE_LABEL = { ok: "Conforme", diff: "À modifier", undef:
 export function configColumns(doc) {
   // v644 : la colonne « Fiche fab » suit la catégorie « Logiciel et fiche », où qu’elle soit rangée
   const cols = machineColumns(doc), info = { k: "fab", l: "Fiche fab", ...(() => { const f = familiesOf(doc).find(x => x.id === "soft"); return f ? { fam: f.l, fid: "soft", fcolor: f.color, ficon: f.icon } : { fam: "Logiciel et fiche", fid: "soft", fcolor: FAMILY_COLOR.soft, ficon: FAMILY_ICON.soft }; })(), info: true, get: L => { const s = launchState(L); return { v: s.launched ? "lancée" : s.signed ? s.signed + " / " + s.total + " signatures" : "" }; } }, at = cols.map(c => c.fid).lastIndexOf("soft");
-  return at >= 0 ? [...cols.slice(0, at + 1), info, ...cols.slice(at + 1)] : [...cols, info];
+  if (at >= 0) return [...cols.slice(0, at + 1), info, ...cols.slice(at + 1)];
+  const iSup = cols.findIndex(c => c.sup); return iSup >= 0 ? [...cols.slice(0, iSup), info, ...cols.slice(iSup)] : [...cols, info];
 }
 export function configRows(rows, doc, cols = configColumns(doc), liveOf) { // v641 : liveOf(pj) = valeurs venues des autres pages (liveOfPj)
   return (rows || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE").map(r => {
@@ -221,4 +228,25 @@ export function sibLaunchOf(doc, pj) {
   const L = Object.entries((doc && doc.launch) || {}).filter(([k, v]) => k !== pj && String(k).split("-")[0] === b && v && (v.design || v.elec || v.comps))
     .sort((a, b2) => String(b2[1].at || "").localeCompare(String(a[1].at || "")));
   return L.length ? { pj: L[0][0], L: L[0][1] } : null;
+}
+// v694 (demandé : « dans la RAI, la référence du composant (son nom) doit être automatiquement indiquée suite à l'ajout des informations
+// dans la configuration machine ou achats ») : nom de chaque élément d'une machine — monté (relevé, Turbines, SAV), sinon prévu
+// (configuration voulue, fiche de lancement de fab, référence de la gamme), sinon article commandé dans Achats. { [élément]: { v, src } }
+const SKIP_NAME = new Set(["non requis", "n/a", "aucun", "non"]);
+export function raiNamesOf(doc, pj, gamme, live, sup) {
+  const out = {}, L = launchOf(doc, pj) || {}, std = stdOf(doc, gamme), ctx = { gk: gammeKey(doc, gamme), std, doc, pj, live: live || null, sup: !!sup };
+  const ok = v => has(v) && !SKIP_NAME.has(String(v).trim().toLowerCase());
+  machineColumns(doc).forEach(c => { let st; try { st = c.get(L, ctx).st; } catch (e) { return; } if (!st || st.state === "na" || st.state === "undef") return;
+    const v = st.act || st.need; if (!ok(v)) return;
+    const src = st.actSet ? "monté" + (st.actSrc ? " · " + st.actSrc : "") : st.needSrc === "live" ? st.needLive || "Achats" : "configuration machine";
+    [c.el, c.comp].forEach(k => { if (k && !out[k]) out[k] = { v: String(v), src }; }); });
+  // la turbine : sa roue et son injecteur (page Turbines), pas les n° de turbine (ce sont des S/N)
+  if (out.roue || out.injecteur) out.turbines = { v: [out.roue && "roue " + out.roue.v, out.injecteur && "injecteur " + out.injecteur.v].filter(Boolean).join(" · "), src: (out.roue || out.injecteur).src };
+  const P = ((doc && doc.pass) || {})[pj] || {};
+  elementsOf(doc).concat(DEFAULT_ELEMENTS).forEach(e => { if (!e || out[e.id]) return; const r = (P.real || {})[e.id], o = (P.cfg || {})[e.id], f = live && live[e.id] && live[e.id].fill;
+    if (r && ok(r.v)) out[e.id] = { v: String(r.v), src: "monté" + (r.src ? " · " + r.src : "") };
+    else if (ok(o)) out[e.id] = { v: String(o), src: "configuration machine" };
+    else if (ok(std[e.id])) out[e.id] = { v: String(std[e.id]), src: "référence de la gamme" };
+    else if (f && ok(f.v)) out[e.id] = { v: String(f.v), src: f.src || "Achats" }; });
+  return out;
 }
