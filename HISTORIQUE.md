@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V695** : Fiche projet — **fil du retard** (`DelayTrack`, `delayModel` : décalage, expliqués, à expliquer, frise, journal, déclaration en 3 étapes) ; Passeport ORC — **composants ajoutés / retirés par machine** (`pass[PJ].add` / `off`, colonnes grisées dans Configurations).
 - **V694** : Passeport ORC — **désignation RAI reprise** (`raiNamesOf`), configuration machine en **Référence / Prévu / Monté** (turbine `wait` = pas encore montée, `turbPlanMount`), **armoire supplémentaire à droite** (`SUP_FAM`, masquée sans armoire, « Non » l'emporte sur EPC).
 - **V693** : Nouveautés — **entrées V573 → V692 reprises** dans `releaseNotes.js` (le script de version ratait l'ajout : fins de ligne Windows).
 - **V692** : Lot P2 de l'audit — **plus de code PIN**, `npm audit fix` des fonctions, connexion grise au repos et sans étiquettes sur téléphone, étape Appro / Achats en retard, **charge du planificateur juste aux demi-journées** (`bucketsOf`, `workEnd2`).

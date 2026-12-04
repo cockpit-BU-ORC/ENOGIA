@@ -6264,3 +6264,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - **Charge atelier repliée** : une colonne par période (hauteur = charge / capacité, trait pointillé = 100 %, rouge en surcharge, ambre ≥ 90 %) au lieu des carrés.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/planner/Planner.js`, `src/planner/PlannerGantt.js`, `src/planner/PlannerLoad.js`.
+
+## V701 — KPI Capacité : un seul panneau Hypothèses, le détail replié
+- Ce qui change (maquette `maquettes-design/v700-planificateur-capacite.html`, onglet Capacité ; Gabriel : « Oui, Capacité » ; demandé : « les pop-up sont trop petits et il y a trop d'info de base sur la page, on ne sait plus où noter l'info ») :
+  - **En tête** : 4 chiffres — machines encore possibles (+ N de la plus grosse configuration et le CA correspondant), CA de l'année, charge de l'atelier, mois le plus chargé (rouge au-delà de la tolérance) ; puis le seul graphique **Mois par mois** (300 px).
+  - **Panneau « Hypothèses »** (bouton en haut à droite, « · N fixées ») : à côté du graphique (en dessous sur écran étroit), en 4 étapes — 1 L'atelier (effectif, semaines, durée, cible, tolérance, appoint, embauche, gain), 2 Temps et prix par configuration, 3 Machines de l'année (pipe à signer, machines comptées : `PjTable compact`), 4 Coût d'un arrêt (facultatif) ; « Tout remettre en auto » (`askConfirm` : heures, prix, effectif et semaines). Les 5 petites fenêtres (`Dlg`) sont retirées.
+  - **Détails** (`<details>`, fermé par défaut, rendu seulement ouvert) : tous les anciens blocs, inchangés ; leur « Régler » ouvre le panneau à la bonne étape (`openHyp`).
+- Calculs inchangés (`capacite.js`). Clés `localStorage` : aucune.
+- Fichiers : `src/components/KpiCapacite.js`.

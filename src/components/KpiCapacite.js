@@ -2,10 +2,10 @@
 // « Go pour intégrer l'artefact ») : KPI › Capacité — grandes cartes, chacune avec « Régler » qui ouvre seulement ses réglages, puis tout le
 // détail du calcul de l'artefact (capacité restante, machines par mois, ressources, coût d'un arrêt, temps par modèle, charge par modèle,
 // détail mensuel). Calculs dans capacite.js ; valeurs fixées dans planning/capacite (propriétaire et admins : prix et CA).
-import React, { useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { askConfirm } from "../confirm";
 import { ComposedChart, BarChart, LineChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine, LabelList } from "recharts";
-import { T, FZF as FZ, btn, glassPanel, inkOn } from "../theme";
+import { T, FZF as FZ, btn, inkOn } from "../theme";
 import { Segmented, NavIcon, tableTh } from "./SharedUI";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { chartAnim } from "../scrollMode";
@@ -45,22 +45,23 @@ function Num({ value, onCommit, ro, unit, label }) {
     style={{ width: 76, height: 30, border: "1px solid " + (ro ? "transparent" : T.fieldLine), borderRadius: 8, textAlign: "right", padding: "0 8px", fontFamily: T.font, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", background: ro ? T.surfaceAlt : T.card, color: ro ? T.ink500 : T.ink900 }} />
     <em style={{ fontStyle: "normal", fontSize: FZ.xs, color: T.ink500, minWidth: 52 }}>{unit}</em></span>;
 }
-function Dlg({ title, onClose, children }) {
-  return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-modal="true" aria-label={title} className="enogia-modal-pop" onKeyDown={e => { if (e.key === "Escape") onClose(); }} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(720px,100%)", maxHeight: "86dvh", overflowY: "auto", padding: "16px 20px", fontFamily: T.font }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.xl, fontWeight: 500 }}>{title}</div><span style={{ flex: 1 }} />
-        <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...btn("ghost", "sm"), minWidth: 32 }}><NavIcon name="close" size={16} /></button></div>
-      {children}
-      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}><button type="button" onClick={onClose} style={btn("pri", "sm")}>Fermer</button></div>
-    </div></div>, document.body);
-}
 const td = (num, extra) => ({ padding: "7px 8px", borderBottom: "1px solid " + T.line, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", textAlign: num ? "right" : "left", verticalAlign: "middle", ...extra });
+function Step({ n, t, on, children }) {
+  return <section data-step={n} aria-label={"Étape " + n + " : " + t} style={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", gap: 12, padding: "14px 0", borderTop: "1px solid " + T.line, marginTop: n === 1 ? 10 : 0 }}>
+    <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: 999, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.sm, background: on ? T.ink900 : T.surfaceAlt, color: on ? T.onFill : T.ink700 }}>{n}</span>
+    <div style={{ minWidth: 0 }}><h4 style={{ margin: "3px 0 8px", fontFamily: T.fontDisplay, fontSize: FZ.md, fontWeight: 500, color: T.ink900 }}>{t}</h4>{children}</div></section>;
+}
 function Plate({ m, i }) { return <span style={{ display: "inline-flex", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.xs, borderLeft: "3px solid " + modColor(i), background: T.surfaceAlt, borderRadius: 4, padding: "1px 6px", whiteSpace: "nowrap" }}>{m.n}</span>; }
 
 // tableau des machines reprises du planning (Compté oui / non dans la fenêtre)
-function PjTable({ machines, E, edit, onOff, onOpenPj }) {
+// v701 : compact = PJ, configuration et « Compté » seulement (panneau Hypothèses)
+function PjTable({ machines, E, edit, onOff, onOpenPj, compact }) {
   const idx = Object.fromEntries(E.mod.map((m, k) => [m.id, k]));
   if (!machines.length) return <div style={{ padding: 18, textAlign: "center", fontSize: FZ.sm, color: T.ink500 }}>Aucune machine du planning ne produit cette année-là</div>;
+  if (compact) return <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>{["PJ", "Configuration", "Compté"].map(h => <th key={h} scope="col" style={tableTh()}>{h}</th>)}</tr></thead>
+    <tbody>{machines.map(x => { const k = idx[x.cfg], m = k != null ? E.mod[k] : null, off = !!E.off[x.pj] || !m; return <tr key={x.pj} style={{ opacity: off ? 0.55 : 1 }}><td style={td()}><PjPlate pj={x.pj} /></td>
+      <td style={td()}>{m ? <Plate m={m} i={k} /> : <span style={{ color: T.amber600, fontSize: FZ.xs }}>inconnue ({x.gamme || "gamme vide"})</span>}</td>
+      <td style={td()}>{edit && m ? <Toggle label={"Compter " + x.pj} value={off ? "non" : "oui"} onChange={v => onOff(x.pj, v === "non")} opts={[["oui", "Oui"], ["non", "Non"]]} /> : null}</td></tr>; })}</tbody></table>;
   return <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>{["PJ", "Client", "Configuration", "Production", "Départ", "Prix", edit ? "Compté" : ""].map((h, i) => <th key={i} scope="col" style={tableTh({ num: i === 5 })}>{h}</th>)}</tr></thead>
     <tbody>{machines.map(x => { const k = idx[x.cfg], m = k != null ? E.mod[k] : null, off = !!E.off[x.pj] || !m; return <tr key={x.pj} style={{ opacity: off ? 0.55 : 1 }}>
       <td style={td()}>{onOpenPj ? <button type="button" onClick={() => onOpenPj(x.pj)} aria-label={"Ouvrir la fiche de " + x.pj} style={{ all: "unset", cursor: "pointer", position: "relative" }}><PjPlate pj={x.pj} /></button> : <PjPlate pj={x.pj} />}</td>
@@ -96,7 +97,10 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
   const y0 = new Date().getFullYear() + 1, [year, setYear] = useState(y0);
   const [doc, save] = useCapacite(true, authorName);
   const cashVer = useCashin();
-  const [pop, setPop] = useState(""), [hid, setHid] = useState({});
+  const [hyp, setHyp] = useState(0), [det, setDet] = useState(false), [hid, setHid] = useState({}), hypRef = useRef(null);
+  // « Régler » d'un bloc des détails : ouvre le panneau à la bonne étape et l'amène à l'écran
+  const openHyp = n => setHyp(n);
+  useEffect(() => { const el = hypRef.current, st = el && el.querySelector('[data-step="' + hyp + '"]'); if (st && hyp > 1) st.scrollIntoView({ block: "nearest" }); else if (el) el.scrollIntoView({ block: "nearest" }); }, [hyp]);
   const saved = (doc && doc.years && doc.years[year]) || {};
   const setY = patch => save({ years: { [year]: patch } });
   const model = useMemo(() => {
@@ -108,34 +112,85 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
   }, [rows, year, plan, closurePeriods, saved, cashVer]); // eslint-disable-line react-hooks/exhaustive-deps
   const { machines, E, C, autoR, hasCash } = model, R = E.R;
   const caTot = C.caSig + C.caPipe, pot = caTot + C.caLibre;
+  const pctM = C.capM.map((c, i) => ((C.loadS[i] + C.loadU[i]) / (c || 1)) * 100);
   const worst = C.capM.map((c, i) => (C.loadS[i] + C.loadU[i]) / c).reduce((b, x, i, a) => (x > a[b] ? i : b), 0);
+  const worstPct = pctM[worst] || 0;
   const levers = useMemo(() => CAP_LEVERS.map(([l, o]) => ({ l, ...leverGain(E, machines, C, o) })), [E, machines, C]);
   const month = C.capM.map((c, i) => ({ m: MOIS[i], s: Math.round(C.loadS[i]), u: Math.round(C.loadU[i]), cap: Math.round(c), over: C.loadS[i] + C.loadU[i] > c, mach: +C.mach[i].toFixed(2), heads: C.heads[i], ...Object.fromEntries(E.mod.map((m, k) => [m.id, Math.round(C.byMod[k][i])])), ...Object.fromEntries(E.mod.map(m => ["t" + m.id, Math.round(m.h * C.f(i))])) }));
   let cum = 0, cp = 0; const cumul = C.caS.map((v, i) => { cum += v; cp += C.caPipe / 12; return { m: MOIS[i], sig: Math.round(cum), all: Math.round(cum + cp) }; });
   const stops = stopCosts(E, C), stopMax = Math.max(1, ...stops.map(x => x.day));
   const rest = E.mod.map((m, k) => ({ m, k, n: Math.max(0, Math.floor(C.ref / (m.h * C.f(6)))) })), restMax = Math.max(1, ...rest.map(x => x.n));
   const setR = (k, v) => setY({ R: { [k]: v } }), setMod = (id, patch) => setY({ mod: { [id]: patch } });
-  const nAuto = E.mod.filter(m => m.hs === "auto").length + E.mod.filter(m => m.ps === "auto").length + (R.startS !== "fix") + (R.wyS !== "fix") + 1;
+  const nFix = E.mod.filter(m => m.hs === "fix").length + E.mod.filter(m => m.ps === "fix").length + (R.startS === "fix") + (R.wyS === "fix");
+  const resetAuto = async () => { if (!(await askConfirm({ title: "Tout remettre en auto ?", message: "Heures et prix par configuration, effectif et semaines travaillées de " + year + " reprennent les valeurs du site. Le pipe, les machines non comptées et les autres réglages sont gardés.", confirmLabel: "Remettre en auto" }))) return;
+    setY({ R: { startS: "auto", wyS: "auto" }, mod: Object.fromEntries(E.mod.map(m => [m.id, { hs: "auto", ps: "auto" }])) }); };
   const grid = cols => ({ display: "grid", gap: 12, gridTemplateColumns: cols, marginTop: 12 });
   const rowR = (l, k, unit, src, from) => <tr key={k}><td style={td()}>{l}{from && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{from}</div>}</td>
     <td style={td(true)}><Num label={l} value={R[k]} unit={unit} ro={src === "auto"} onCommit={v => setR(k, v)} /></td>
     <td style={td()}>{src ? <Toggle label={l + " : source"} value={src} onChange={v => setY({ R: { [k + "S"]: v, ...(v === "fix" ? { [k]: R[k] } : {}) } })} /> : <Src s="fix" />}</td></tr>;
   const ax = { tick: axis(), axisLine: false, tickLine: false };
 
+  // v701 (maquette v700-planificateur-capacite.html, onglet Capacité ; demandé : « les pop-up sont trop petits et il y a trop d'info de base
+  // sur la page, on ne sait plus où noter l'info ») : une question en tête (combien de machines de plus ?), un seul graphique, un seul endroit
+  // pour écrire (panneau « Hypothèses » en 4 étapes, à droite, à la place des petites fenêtres « Régler »), le reste replié dans « Détails ».
   return <div style={{ display: "flex", flexDirection: "column", gap: 0, minWidth: 0 }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+    <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
       <Segmented label="Année" options={[y0 - 1, y0, y0 + 1].map(y => [y, String(y)])} value={year} onChange={setYear} />
-      <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{machines.length} machine{machines.length > 1 ? "s" : ""} reprise{machines.length > 1 ? "s" : ""} du planning · {nAuto} valeurs auto{hasCash ? "" : " · prix de Finance indisponibles (prix des modèles)"}</span>
+      <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{machines.length} machine{machines.length > 1 ? "s" : ""} reprise{machines.length > 1 ? "s" : ""} du planning{hasCash ? "" : " · prix de Finance indisponibles (prix des configurations)"}</span>
+      <span style={{ flex: 1 }} />
+      <button type="button" aria-expanded={!!hyp} aria-controls="cap-hyp" onClick={() => setHyp(h => (h ? 0 : 1))} style={{ ...btn(hyp ? "sec" : "pri", "sm"), gap: 6 }}><NavIcon name="settings" size={14} />Hypothèses{nFix ? " · " + nFix + " fixée" + (nFix > 1 ? "s" : "") : ""}</button>
     </div>
     <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,210px),1fr))" }}>
-      <Kpi l={"Chiffre d'affaires " + year} v={fCA(caTot)} s={fCA(C.caSig) + " au planning · " + fCA(C.caPipe) + " à signer"} />
-      <Kpi l={"Machines en " + year} v={C.nS + C.nU} s={C.nS + " au planning · " + C.nU + " à signer"} />
-      <Kpi l="Charge de l'atelier" v={nf(C.pct) + " %"} tone={C.pct > 100 + R.tol ? T.red600 : undefined} s={"mois le plus chargé : " + MOIS[worst]} />
-      <Kpi l="CA encore possible" v={"+" + fCA(C.caLibre)} tone={T.emerald600} s={"atelier rempli à " + R.tgt + " % (" + C.add + " × " + E.mod[3].n + ")"} />
+      <Kpi l={"Machines encore possibles en " + year} v={C.add ? "+ " + C.add : "0"} tone={C.add ? T.emerald600 : T.amber600} s={"en " + E.mod[3].n + " (+ " + fCA(C.caLibre) + ") jusqu'à " + R.tgt + " % de charge"} />
+      <Kpi l={"Chiffre d'affaires " + year} v={fCA(caTot)} s={"dont " + fCA(C.caSig) + " au planning · " + fCA(C.caPipe) + " à signer"} />
+      <Kpi l="Charge de l'atelier" v={nf(C.pct) + " %"} tone={C.pct > 100 + R.tol ? T.red600 : undefined} s={"de " + nf(C.cap) + " h sur l'année"} />
+      <Kpi l="Mois le plus chargé" v={MOIS[worst] + " · " + nf(worstPct) + " %"} tone={worstPct > 100 + R.tol ? T.red600 : undefined} s={worstPct > 100 + R.tol ? "au-dessus de la tolérance (+" + R.tol + " %)" : worstPct > 100 ? "dans la tolérance (+" + R.tol + " %)" : "sous la capacité"} />
     </div>
 
+    <div style={{ display: "grid", gap: 12, marginTop: 12, alignItems: "start", gridTemplateColumns: hyp ? "repeat(auto-fit,minmax(min(100%,480px),1fr))" : "minmax(0,1fr)" }}>
+      <section style={card()} aria-label="Mois par mois"><h3 style={h3()}>Mois par mois</h3><div style={sub()}>Heures de fabrication demandées face à la capacité de l'atelier</div>
+        <div style={{ height: 300, marginTop: 10 }}><ResponsiveContainer><ComposedChart data={month} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid vertical={false} stroke={T.line} /><XAxis dataKey="m" {...ax} /><YAxis {...ax} width={44} /><Tooltip {...tip()} formatter={(v, n) => [nf(v) + " h", n]} />
+          <Bar {...chartAnim()} dataKey="s" name="Au planning" stackId="a" fill={C_SIG()} /><Bar {...chartAnim()} dataKey="u" name="À signer" stackId="a" fill={C_PIPE()}>{month.map((d, i) => <Cell key={i} fill={d.over ? T.red500 : C_PIPE()} />)}</Bar>
+          <Line {...chartAnim()} dataKey="cap" name="Capacité" stroke={T.red500} strokeDasharray="5 4" strokeWidth={2} dot={false} /></ComposedChart></ResponsiveContainer></div>
+        <Leg><Sw c={C_SIG()}>Machines au planning</Sw><Sw c={C_PIPE()}>Pipe à signer</Sw><Sw c={T.red500}>Mois au-dessus de la capacité</Sw><Sw c={T.red500} line>Capacité</Sw></Leg>
+        <How>Capacité du mois = effectif × {R.hw} h × {R.wy} semaines ÷ 12 + appoint {R.extra} h/sem ; pipe réparti sur l'année.</How></section>
+      {hyp ? <aside id="cap-hyp" ref={hypRef} aria-label={"Hypothèses " + year} style={{ ...card(), padding: "16px 20px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}><h3 style={h3()}>Hypothèses {year}</h3><span style={{ flex: 1 }} />
+          <button type="button" onClick={() => setHyp(0)} aria-label="Fermer les hypothèses" style={{ ...btn("ghost", "sm"), minWidth: 32 }}><NavIcon name="close" size={16} /></button></div>
+        <div style={sub()}>Tout se saisit ici. « Auto » = repris du site ; une valeur tapée devient « Fixé »</div>
+        <Step n={1} on={hyp === 1} t="L'atelier"><table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>
+          {rowR("Effectif en janvier", "start", "pers.", R.startS === "fix" ? "fix" : "auto", "Auto : capacité hebdomadaire du planificateur ÷ durée hebdomadaire (" + autoR.start + ")")}
+          {rowR("Semaines travaillées", "wy", "sem", R.wyS === "fix" ? "fix" : "auto", "Auto : jours ouvrés de " + year + " hors fermetures de l'atelier (" + autoR.wy + ")")}
+          {rowR("Durée hebdomadaire", "hw", "h")}{rowR("Cible de remplissage", "tgt", "%")}{rowR("Dépassement toléré", "tol", "%")}{rowR("Appoint chef d'équipe", "extra", "h/sem")}{rowR("Mois de l'embauche (1 à 12, 0 = aucune)", "hireM", "mois")}{rowR("Personnes embauchées", "hireN", "pers.")}{rowR("Gain de temps visé en décembre", "gain", "%")}
+        </tbody></table></Step>
+        <Step n={2} on={hyp === 2} t="Temps et prix par configuration">
+          {E.mod.map((m, k) => <div key={m.id} style={{ padding: "10px 0", borderBottom: "1px solid " + T.line }}><Plate m={m} i={k} />
+            <div style={{ display: "grid", gridTemplateColumns: "auto auto auto", gap: "6px 10px", alignItems: "center", justifyContent: "start", marginTop: 6 }}>
+              <span style={{ fontSize: FZ.sm, minWidth: 54 }}>Heures</span><Num label={"Heures " + m.n} value={m.h} unit="h" ro={m.hs === "auto"} onCommit={v => setMod(m.id, { hs: "fix", h: v })} /><Toggle label={"Heures " + m.n + " : source"} value={m.hs} onChange={v => setMod(m.id, { hs: v, h: m.h })} />
+              <span style={{ fontSize: FZ.sm }}>Prix</span><Num label={"Prix " + m.n} value={m.p} unit="k€" ro={m.ps === "auto"} onCommit={v => setMod(m.id, { ps: "fix", p: v })} /><Toggle label={"Prix " + m.n + " : source"} value={m.ps} onChange={v => setMod(m.id, { ps: v, p: m.p })} />
+            </div><div style={{ fontSize: 11.5, color: T.ink500, marginTop: 4 }}>auto : {nf(m.ha)} h ({m.hn} PJ) · {fCA(m.pa)} ({m.pn} PJ)</div></div>)}
+          <How>Auto : heures = moyenne des heures atelier du planning des PJ de cette configuration ; prix = part des jalons de Finance qui revient à chaque machine, hors EPC (sinon valeur de départ).</How></Step>
+        <Step n={3} on={hyp === 3} t="Machines de l'année">
+          <div style={{ fontSize: FZ.sm, fontWeight: 500, margin: "2px 0 4px" }}>Pipe à signer</div>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>{E.mod.map((m, k) => <tr key={m.id}><td style={td()}><Plate m={m} i={k} /></td><td style={td(true)}><Num label={"Pipe " + m.n} value={E.pipe[m.id]} unit="machines" onCommit={v => setY({ pipe: { [m.id]: Math.max(0, Math.round(v)) } })} /></td></tr>)}</tbody></table>
+          <div style={{ fontSize: FZ.sm, fontWeight: 500, margin: "14px 0 4px" }}>Machines du planning comptées</div>
+          <div style={{ ...sub(), marginBottom: 6 }}>Production en {year} (auto) ; « Non » = ne pas la compter (annulée, décalée…)</div>
+          <PjTable compact machines={machines} E={E} edit onOff={(pj, v) => setY({ off: { [pj]: v } })} /></Step>
+        <Step n={4} on={hyp === 4} t="Coût d'un arrêt (facultatif)"><table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>
+          {rowR("Surface de production", "surf", "m²")}{rowR("Part du coût dans le prix (BFR)", "share", "%")}
+          {E.mod.map((m, k) => <tr key={m.id}><td style={td()}>Surface · <Plate m={m} i={k} /></td><td style={td(true)}><Num label={"Surface " + m.n} value={m.s} unit="m²" onCommit={v => setMod(m.id, { s: v })} /></td><td style={td()} /></tr>)}
+        </tbody></table></Step>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 14 }}>
+          <button type="button" onClick={resetAuto} style={btn("sec", "sm")}>Tout remettre en auto</button>
+          <button type="button" onClick={() => setHyp(0)} style={btn("pri", "sm")}>Fermer</button></div>
+      </aside> : null}
+    </div>
+
+    <details style={{ marginTop: 16 }} open={det} onToggle={e => setDet(e.currentTarget.open)}>
+      <summary style={{ cursor: "pointer", fontFamily: T.fontDisplay, fontSize: FZ.xl, fontWeight: 500, color: T.ink900, padding: "8px 0", minHeight: 32 }}>Détails <span style={{ fontFamily: T.font, fontSize: FZ.xs, fontWeight: 400, color: T.ink500 }}>d'où vient le CA, charge sur l'année, machines, CA cumulé, leviers, coût d'un arrêt, temps par configuration, détail mensuel</span></summary>
+      {det ? <>
     <div style={grid("repeat(auto-fit,minmax(min(100%,420px),1fr))")}>
-      <section style={card()} aria-label={"D'où vient le CA " + year}><Gear what="machines comptées et pipe" onClick={() => setPop("ca")} />
+      <section style={card()} aria-label={"D'où vient le CA " + year}><Gear what="machines comptées et pipe" onClick={() => openHyp(3)} />
         <div style={{ fontSize: FZ.xs, color: T.ink500, fontWeight: 500 }}>D'où vient le CA {year}</div>
         <div style={{ fontFamily: T.fontDisplay, fontSize: 44, fontWeight: 500, lineHeight: 1.05, marginTop: 6, fontVariantNumeric: "tabular-nums" }}>{fCA(caTot)}</div>
         <div style={{ color: T.ink500, fontSize: FZ.sm }}>dont <b style={{ color: T.ink900, fontWeight: 500 }}>{fCA(C.caSig)}</b> déjà au planning · potentiel <b style={{ color: T.emerald600, fontWeight: 500 }}>{fCA(pot)}</b></div>
@@ -144,7 +199,7 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
  [C.caLibre, T.emerald100, T.emerald600]].map(([v, bg, ink], i) => <i key={i} style={{ width: (v / (pot || 1)) * 100 + "%", background: bg, color: ink, fontStyle: "normal", fontSize: 12.5, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", overflow: "hidden", ...(i === 2 ? { backgroundImage: "repeating-linear-gradient(135deg,transparent 0 6px," + T.surfaceAlt + " 6px 12px)" } : {}) }}>{v ? fCA(v) : ""}</i>)}</div>
         <Leg><Sw c={C_SIG()}>Déjà au planning · {C.nCa} départs</Sw><Sw c={C_PIPE()}>Pipe à signer · {C.nU} machines</Sw><Sw c={T.emerald100}>Place libre · {C.add} × {E.mod[3].n}</Sw></Leg>
         <How>CA = prix par machine (part des jalons de Finance qui lui revient, hors EPC) des machines du planning qui partent dans l'année + pipe à signer × prix du modèle + place libre jusqu'à {R.tgt} % de charge comblée en {E.mod[3].n}.</How></section>
-      <section style={card()} aria-label="Charge de l'atelier"><Gear what="cible de charge" onClick={() => setPop("charge")} />
+      <section style={card()} aria-label="Charge de l'atelier"><Gear what="cible de charge" onClick={() => openHyp(1)} />
         <div style={{ fontSize: FZ.xs, color: T.ink500, fontWeight: 500 }}>Charge de l'atelier</div>
         <div style={{ display: "flex", gap: 16, alignItems: "center", marginTop: 6 }}><Ring C={C} R={R} /><div>
           <div style={{ fontFamily: T.fontDisplay, fontSize: 44, fontWeight: 500, lineHeight: 1.05, fontVariantNumeric: "tabular-nums" }}>{nf(C.pct)} %</div>
@@ -152,63 +207,54 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
           <div style={{ display: "inline-flex", borderRadius: 999, padding: "3px 10px", fontSize: FZ.xs, fontWeight: 500, marginTop: 8, background: C.add ? T.emerald100 : T.amber100, color: C.add ? T.emerald600 : T.amber600 }}>{C.add ? "Place pour " + C.add + " × " + E.mod[3].n + " de plus" : "Plus de place pour un " + E.mod[3].n}</div></div></div>
         <YearBar C={C} R={R} /><How>Charge = heures des machines au planning (réparties sur leurs jours de production dans l'année) + pipe, face à la capacité de l'atelier sur l'année.</How></section>
     </div>
-
-    <div style={grid("minmax(0,1.3fr) minmax(min(100%,320px),1fr)")}>
-      <section style={card()} aria-label="Mois par mois"><Gear what="atelier" onClick={() => setPop("atelier")} /><h3 style={h3()}>Mois par mois</h3><div style={sub()}>Heures de fabrication demandées face à la capacité de l'atelier</div>
-        <div style={{ height: 240, marginTop: 8 }}><ResponsiveContainer><ComposedChart data={month} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid vertical={false} stroke={T.line} /><XAxis dataKey="m" {...ax} /><YAxis {...ax} width={44} /><Tooltip {...tip()} formatter={(v, n) => [nf(v) + " h", n]} />
-          <Bar {...chartAnim()} dataKey="s" name="Au planning" stackId="a" fill={C_SIG()} /><Bar {...chartAnim()} dataKey="u" name="À signer" stackId="a" fill={C_PIPE()}>{month.map((d, i) => <Cell key={i} fill={d.over ? T.red500 : C_PIPE()} />)}</Bar>
-          <Line {...chartAnim()} dataKey="cap" name="Capacité" stroke={T.red500} strokeDasharray="5 4" strokeWidth={2} dot={false} /></ComposedChart></ResponsiveContainer></div>
-        <Leg><Sw c={C_SIG()}>Machines au planning</Sw><Sw c={C_PIPE()}>Pipe à signer</Sw><Sw c={T.red500}>Mois au-dessus de la capacité</Sw><Sw c={T.red500} line>Capacité</Sw></Leg>
-        <How>Capacité du mois = effectif × {R.hw} h × {R.wy} semaines ÷ 12 + appoint {R.extra} h/sem ; pipe réparti sur l'année.</How></section>
-      <section style={card()} aria-label="Machines de l'année"><Gear what="temps et prix par modèle" onClick={() => setPop("machines")} /><h3 style={h3()}>Machines {year} · {C.nS + C.nU}</h3><div style={sub()}>Foncé = au planning (auto) · clair = à signer (fixé)</div>
+    <div style={grid("repeat(auto-fit,minmax(min(100%,420px),1fr))")}>
+      <section style={card()} aria-label="Machines de l'année"><Gear what="temps et prix par modèle" onClick={() => openHyp(2)} /><h3 style={h3()}>Machines {year} · {C.nS + C.nU}</h3><div style={sub()}>Foncé = au planning (auto) · clair = à signer (fixé)</div>
         <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8 }}><thead><tr>{["Configuration", "Machines", "CA"].map((h, i) => <th key={h} scope="col" style={tableTh({ num: i === 2 })}>{h}</th>)}</tr></thead>
           <tbody>{E.mod.map((m, k) => { const n = C.sched[k], u = C.uns[k]; return <tr key={m.id}><td style={td()}><Plate m={m} i={k} /></td>
             <td style={td()}><span style={{ display: "inline-flex", gap: 2, verticalAlign: "middle", flexWrap: "wrap", maxWidth: 160 }}>{Array.from({ length: n }, (_, j) => <i key={"s" + j} style={{ width: 14, height: 14, borderRadius: 3, background: C_SIG() }} />)}{Array.from({ length: u }, (_, j) => <i key={"u" + j} style={{ width: 14, height: 14, borderRadius: 3, background: C_PIPE() }} />)}</span> <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{n + u || "—"}</span></td>
             <td style={td(true)}>{n + u ? fCA((n + u) * m.p) : "—"}</td></tr>; })}</tbody></table>
         <How>Prix moyen au mix de l'année : {fCA(C.avgP)}. Configuration lue dans la fiche projet (Turbines).</How></section>
     </div>
-
-    <section style={{ ...card(), marginTop: 12 }} aria-label="CA cumulé"><Gear what="machines comptées et pipe" onClick={() => setPop("ca")} /><h3 style={h3()}>CA cumulé sur l'année</h3><div style={sub()}>Le CA d'une machine compte au mois de son départ</div>
+    <section style={{ ...card(), marginTop: 12 }} aria-label="CA cumulé"><Gear what="machines comptées et pipe" onClick={() => openHyp(3)} /><h3 style={h3()}>CA cumulé sur l'année</h3><div style={sub()}>Le CA d'une machine compte au mois de son départ</div>
       <div style={{ height: 230, marginTop: 8 }}><ResponsiveContainer><LineChart data={cumul} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}><CartesianGrid vertical={false} stroke={T.line} /><XAxis dataKey="m" {...ax} /><YAxis {...ax} width={56} domain={[0, Math.max(1, Math.round(pot * 1.08))]} tickFormatter={v => nf(v / 1000, 1) + " M€"} /><Tooltip {...tip()} formatter={(v, n) => [fCA(v), n]} />
         <ReferenceLine y={Math.round(pot)} stroke={T.emerald500} strokeDasharray="4 4" label={{ value: "potentiel " + fCA(pot), position: "insideTopRight", fill: T.emerald600, fontSize: 11 }} />
         <Line {...chartAnim()} dataKey="all" name="+ pipe à signer" stroke={C_PIPE()} strokeWidth={2} dot={false} /><Line {...chartAnim()} dataKey="sig" name="Au planning" stroke={C_SIG()} strokeWidth={2.5} dot={false} /></LineChart></ResponsiveContainer></div>
       <Leg><Sw c={C_SIG()}>CA des machines au planning (au départ)</Sw><Sw c={C_PIPE()}>+ pipe à signer (réparti sur l'année)</Sw><Sw c={T.emerald500} line>Potentiel avec l'atelier à {R.tgt} %</Sw></Leg></section>
 
-    <section style={{ ...card(), marginTop: 12 }} aria-label="Leviers"><Gear what="atelier" onClick={() => setPop("atelier")} /><h3 style={h3()}>Leviers : que rapporte…</h3><div style={sub()}>Machines en plus sur l'année au mix actuel, et le CA qu'elles représentent</div>
+    <section style={{ ...card(), marginTop: 12 }} aria-label="Leviers"><Gear what="atelier" onClick={() => openHyp(1)} /><h3 style={h3()}>Leviers : que rapporte…</h3><div style={sub()}>Machines en plus sur l'année au mix actuel, et le CA qu'elles représentent</div>
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,200px),1fr))", marginTop: 10 }}>{levers.map(x => <div key={x.l} style={{ background: T.surfaceAlt, borderRadius: 14, padding: 12 }}>
         <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{x.l}</div><div style={{ fontFamily: T.fontDisplay, fontSize: 22, color: T.emerald600, fontVariantNumeric: "tabular-nums" }}>+{fCA(x.ca)}</div><div style={{ fontSize: FZ.xs, color: T.ink700 }}>+{nf(x.dm, 1)} machine{x.dm >= 2 ? "s" : ""} sur l'année</div></div>)}</div>
       <How>Machines fabricables = capacité de chaque mois ÷ temps moyen d'une machine au mix de l'année ; CA = machines en plus × prix moyen ({fCA(C.avgP)}).</How></section>
 
-    <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.xl, fontWeight: 500, margin: "26px 0 0", color: T.ink900 }}>Détail du calcul</div>
     <div style={grid("repeat(auto-fit,minmax(min(100%,420px),1fr))")}>
-      <section style={card()} aria-label="Capacité restante"><Gear what="cible de charge" onClick={() => setPop("charge")} /><h3 style={h3()}>Capacité restante pour une charge à {R.tgt} %</h3>
+      <section style={card()} aria-label="Capacité restante"><Gear what="cible de charge" onClick={() => openHyp(1)} /><h3 style={h3()}>Capacité restante pour une charge à {R.tgt} %</h3>
         {C.ref <= 0 ? <div style={{ marginTop: 10, display: "inline-flex", borderRadius: 999, padding: "3px 10px", fontSize: FZ.xs, fontWeight: 500, background: T.red100, color: T.red600 }}>Atelier déjà au-delà de {R.tgt} % : {nf(-C.ref)} h de trop</div>
           : <><div style={{ ...sub(), margin: "4px 0 10px" }}>{nf(C.ref)} h libres avant {R.tgt} % de charge, si on ne vend qu'une seule configuration</div>
             {rest.map(({ m, k, n }) => <div key={m.id} style={{ display: "grid", gridTemplateColumns: "110px minmax(0,1fr) 130px", gap: 10, alignItems: "center", margin: "7px 0" }}><Plate m={m} i={k} />
               <div style={{ background: T.surfaceAlt, borderRadius: 4, height: 18 }}><div style={{ width: (n / restMax) * 100 + "%", height: "100%", background: modColor(k), borderRadius: 4 }} /></div>
               <span style={{ fontSize: FZ.xs, textAlign: "right", fontVariantNumeric: "tabular-nums" }}><b style={{ fontWeight: 600 }}>{n}</b> · +{fCA(n * m.p)}</span></div>)}</>}
         <How>Heures libres = capacité × {R.tgt} % − charge ; machines = heures libres ÷ temps du modèle en milieu d'année.</How></section>
-      <section style={card()} aria-label="Machines fabricables par mois"><Gear what="atelier" onClick={() => setPop("atelier")} /><h3 style={h3()}>Machines fabricables par mois</h3><div style={sub()}>Capacité du mois ÷ temps moyen d'une machine ; effectif sous chaque mois</div>
+      <section style={card()} aria-label="Machines fabricables par mois"><Gear what="atelier" onClick={() => openHyp(1)} /><h3 style={h3()}>Machines fabricables par mois</h3><div style={sub()}>Capacité du mois ÷ temps moyen d'une machine ; effectif sous chaque mois</div>
         <div style={{ height: 210, marginTop: 8 }}><ResponsiveContainer><BarChart data={month} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}><CartesianGrid vertical={false} stroke={T.line} />
           <XAxis dataKey="m" {...ax} interval={0} height={36} tick={({ x, y, payload, index }) => <g transform={`translate(${x},${y})`}><text dy={12} textAnchor="middle" fontSize={11} fill={T.ink500}>{payload.value}</text><text dy={26} textAnchor="middle" fontSize={11} fill={T.ink900}>{C.heads[index]} p.</text></g>} />
           <YAxis {...ax} width={30} /><Tooltip {...tip()} formatter={v => [nf(v, 2), "Machines"]} /><Bar {...chartAnim()} dataKey="mach" fill={T.emerald500}><LabelList dataKey="mach" position="top" formatter={v => nf(v, 1)} style={{ fontSize: 10.5, fill: T.ink700 }} /></Bar></BarChart></ResponsiveContainer></div>
         <Leg><span>Total sur l'année : <b style={{ fontWeight: 600 }}>{nf(C.machYear, 1)} machines</b> au mix de l'année</span></Leg></section>
     </div>
     <div style={grid("repeat(auto-fit,minmax(min(100%,420px),1fr))")}>
-      <section style={card()} aria-label="Ressources et capacité"><Gear what="atelier" onClick={() => setPop("atelier")} /><h3 style={h3()}>Ressources et capacité par mois</h3>
+      <section style={card()} aria-label="Ressources et capacité"><Gear what="atelier" onClick={() => openHyp(1)} /><h3 style={h3()}>Ressources et capacité par mois</h3>
         <div style={{ height: 230, marginTop: 8 }}><ResponsiveContainer><ComposedChart data={month} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}><CartesianGrid vertical={false} stroke={T.line} /><XAxis dataKey="m" {...ax} />
           <YAxis yAxisId="h" {...ax} width={48} tickFormatter={v => nf(v) + " h"} /><YAxis yAxisId="p" orientation="right" {...ax} width={28} allowDecimals={false} domain={[0, "dataMax + 2"]} /><Tooltip {...tip()} formatter={(v, n) => [n === "Effectif" ? v + " pers." : nf(v) + " h", n]} />
           <Bar {...chartAnim()} yAxisId="h" dataKey="cap" name="Capacité" fill={T.dvSeq2} /><Line {...chartAnim()} yAxisId="p" dataKey="heads" name="Effectif" stroke={T.ink900} strokeWidth={2} dot={{ r: 3, fill: T.ink900 }} /></ComposedChart></ResponsiveContainer></div>
         <Leg><Sw c={T.dvSeq2}>Capacité (h, axe gauche)</Sw><Sw c={T.ink900}>Effectif (personnes, axe droit)</Sw></Leg>
         <How>Effectif : {R.startS === "fix" ? "fixé" : "auto (capacité hebdomadaire du planificateur ÷ " + R.hw + " h)"}{R.hireN ? " ; +" + R.hireN + " en " + MOIS[(R.hireM || 1) - 1] : ""}. Semaines : {R.wyS === "fix" ? "fixées" : "auto (jours ouvrés hors fermetures ÷ 5)"}.</How></section>
-      <section style={card()} aria-label="Coût d'un jour d'arrêt"><Gear what="surfaces et BFR" onClick={() => setPop("arret")} /><h3 style={h3()}>Coût d'un jour d'arrêt</h3>
+      <section style={card()} aria-label="Coût d'un jour d'arrêt"><Gear what="surfaces et BFR" onClick={() => openHyp(4)} /><h3 style={h3()}>Coût d'un jour d'arrêt</h3>
         <div style={{ overflowX: "auto", marginTop: 6 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>{["Configuration", "Surface", "BFR immobilisé", "CA perdu par jour (atelier plein)"].map((h, i) => <th key={h} scope="col" style={tableTh({ num: i === 1 || i === 2 })}>{h}</th>)}</tr></thead>
           <tbody>{stops.map((x, k) => <tr key={x.id}><td style={td()}><Plate m={E.mod[k]} i={k} /></td><td style={td(true)}>{x.s} m²</td><td style={td(true)}>{fE(x.bfr)}</td>
             <td style={td()}><div style={{ display: "flex", gap: 8, alignItems: "center" }}><div style={{ flex: 1, background: T.surfaceAlt, borderRadius: 4, height: 14 }}><div style={{ width: (x.day / stopMax) * 100 + "%", height: "100%", background: T.red500, borderRadius: 4 }} /></div><span style={{ width: 64, textAlign: "right", fontSize: FZ.xs }}>{fE(x.day)}</span></div></td></tr>)}</tbody></table></div>
         <How>CA perdu = surface × CA d'un atelier plein en {E.mod[3].n} ÷ {R.surf} m² de production ÷ jours ouvrés ; BFR = prix × {R.share} % (part du coût).</How></section>
     </div>
 
-    <section style={{ ...card(), marginTop: 12 }} aria-label="Temps de fabrication par configuration"><Gear what="temps et prix par modèle" onClick={() => setPop("machines")} /><h3 style={h3()}>Temps de fabrication par configuration, mois par mois</h3>
+    <section style={{ ...card(), marginTop: 12 }} aria-label="Temps de fabrication par configuration"><Gear what="temps et prix par modèle" onClick={() => openHyp(2)} /><h3 style={h3()}>Temps de fabrication par configuration, mois par mois</h3>
       <div style={sub()}>Gain de temps visé {nf(R.gain)} % en décembre, réparti de janvier à décembre · cliquez sur la légende pour masquer une configuration</div>
       <div style={{ height: 240, marginTop: 8 }}><ResponsiveContainer><BarChart data={month} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid vertical={false} stroke={T.line} /><XAxis dataKey="m" {...ax} /><YAxis {...ax} width={48} tickFormatter={v => nf(v) + " h"} /><Tooltip {...tip()} formatter={(v, n) => [nf(v) + " h", n]} />
         {E.mod.map((m, k) => (hid[m.id] ? null : <Bar {...chartAnim()} key={m.id} dataKey={"t" + m.id} name={m.n} fill={modColor(k)} />))}</BarChart></ResponsiveContainer></div>
@@ -221,41 +267,17 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
         {E.mod.map((m, k) => <Bar {...chartAnim()} key={m.id} dataKey={m.id} name={m.n} stackId="m" fill={modColor(k)} />)}<Line {...chartAnim()} dataKey="cap" name="Capacité" stroke={T.red500} strokeDasharray="5 4" strokeWidth={2} dot={false} /></ComposedChart></ResponsiveContainer></div>
       <Leg>{E.mod.map((m, k) => <Sw key={m.id} c={modColor(k)}>{m.n}</Sw>)}<Sw c={T.red500} line>Capacité</Sw></Leg></section>
 
-    <section style={{ ...card(), marginTop: 12 }} aria-label="Détail mois par mois"><Gear what="atelier" onClick={() => setPop("atelier")} /><h3 style={h3()}>Détail mois par mois</h3>
+    <section style={{ ...card(), marginTop: 12 }} aria-label="Détail mois par mois"><Gear what="atelier" onClick={() => openHyp(1)} /><h3 style={h3()}>Détail mois par mois</h3>
       <div style={{ overflowX: "auto", marginTop: 6 }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>{["Mois", "Effectif", "Capacité", "Au planning", "À signer", "Charge", "h / machine", "Fabricables", "Cumul"].map((h, i) => <th key={h} scope="col" style={tableTh({ num: i > 0 })}>{h}</th>)}</tr></thead>
         <tbody>{(() => { let c = 0; return C.capM.map((cap, i) => { c += C.mach[i]; const p = ((C.loadS[i] + C.loadU[i]) / cap) * 100; return <tr key={i}><td style={td()}>{MOIS[i]}</td><td style={td(true)}>{C.heads[i]}</td><td style={td(true)}>{nf(cap)} h</td><td style={td(true)}>{nf(C.loadS[i])} h</td><td style={td(true)}>{nf(C.loadU[i])} h</td>
           <td style={td(true, { color: p > 100 ? T.red600 : p > R.tgt ? T.amber600 : T.ink900 })}>{nf(p)} %</td><td style={td(true)}>{nf(C.hm(i))}</td><td style={td(true)}>{nf(C.mach[i], 1)}</td><td style={td(true, { fontWeight: 600 })}>{nf(c, 1)}</td></tr>; }); })()}</tbody></table></div></section>
 
-    <section style={{ ...card(), marginTop: 12 }} aria-label="Machines reprises du planning"><Gear what="machines comptées et pipe" onClick={() => setPop("ca")} />
+    <section style={{ ...card(), marginTop: 12 }} aria-label="Machines reprises du planning"><Gear what="machines comptées et pipe" onClick={() => openHyp(3)} />
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}><h3 style={h3()}>Machines reprises du planning</h3><Src s="auto" /></div>
       <div style={{ ...sub(), margin: "4px 0 8px" }}>PJ dont la production tombe en {year} ; configuration turbine de la fiche, prix de Finance</div>
       <PjTable machines={machines} E={E} onOpenPj={onOpenPj} /></section>
-
-    {pop === "ca" && <Dlg title="Machines comptées et pipe" onClose={() => setPop("")}>
-      <div style={{ ...sub(), marginBottom: 8 }}>Machines du planning dont la production tombe en {year} (Auto). « Non » = ne pas la compter (annulée, décalée…)</div>
-      <PjTable machines={machines} E={E} edit onOff={(pj, v) => setY({ off: { [pj]: v } })} />
-      <h3 style={{ ...h3(), fontSize: FZ.md, marginTop: 16 }}>Pipe à signer</h3>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>{E.mod.map((m, k) => <tr key={m.id}><td style={td()}><Plate m={m} i={k} /></td><td style={td(true)}><Num label={"Pipe " + m.n} value={E.pipe[m.id]} unit="machines" onCommit={v => setY({ pipe: { [m.id]: Math.max(0, Math.round(v)) } })} /></td><td style={td()}><Src s="fix" /></td></tr>)}</tbody></table>
-    </Dlg>}
-    {pop === "charge" && <Dlg title="Cible de charge" onClose={() => setPop("")}><table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>{rowR("Cible de remplissage", "tgt", "%")}{rowR("Dépassement toléré", "tol", "%")}</tbody></table></Dlg>}
-    {pop === "atelier" && <Dlg title="Atelier" onClose={() => setPop("")}><table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>
-      {rowR("Effectif en janvier", "start", "pers.", R.startS === "fix" ? "fix" : "auto", "Auto : capacité hebdomadaire du planificateur ÷ durée hebdomadaire (" + autoR.start + ")")}
-      {rowR("Semaines travaillées", "wy", "sem", R.wyS === "fix" ? "fix" : "auto", "Auto : jours ouvrés de " + year + " hors fermetures de l'atelier (" + autoR.wy + ")")}
-      {rowR("Durée hebdomadaire", "hw", "h")}{rowR("Appoint chef d'équipe", "extra", "h/sem")}{rowR("Mois de l'embauche (1 à 12, 0 = aucune)", "hireM", "mois")}{rowR("Personnes embauchées", "hireN", "pers.")}{rowR("Gain de temps visé en décembre", "gain", "%")}
-    </tbody></table></Dlg>}
-    {pop === "machines" && <Dlg title="Temps et prix par configuration" onClose={() => setPop("")}>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>{["Configuration", "Heures", "", "Prix", ""].map((h, i) => <th key={i} scope="col" style={tableTh({ num: i === 1 || i === 3 })}>{h}</th>)}</tr></thead>
-        <tbody>{E.mod.map((m, k) => <tr key={m.id}><td style={td()}><Plate m={m} i={k} /></td>
-          <td style={td(true)}><Num label={"Heures " + m.n} value={m.h} unit="h" ro={m.hs === "auto"} onCommit={v => setMod(m.id, { hs: "fix", h: v })} /><div style={{ fontSize: 11, color: T.ink500 }}>auto {nf(m.ha)} h · {m.hn} PJ</div></td>
-          <td style={td()}><Toggle label={"Heures " + m.n + " : source"} value={m.hs} onChange={v => setMod(m.id, { hs: v, h: m.h })} /></td>
-          <td style={td(true)}><Num label={"Prix " + m.n} value={m.p} unit="k€" ro={m.ps === "auto"} onCommit={v => setMod(m.id, { ps: "fix", p: v })} /><div style={{ fontSize: 11, color: T.ink500 }}>auto {fCA(m.pa)} · {m.pn} PJ</div></td>
-          <td style={td()}><Toggle label={"Prix " + m.n + " : source"} value={m.ps} onChange={v => setMod(m.id, { ps: v, p: m.p })} /></td></tr>)}</tbody></table>
-      <How>Auto : heures = moyenne des heures atelier du planning des PJ de cette configuration ; prix = moyenne des prix par machine de ces PJ (part des jalons de Finance, hors EPC) (sinon valeur de départ).</How>
-    </Dlg>}
-    {pop === "arret" && <Dlg title="Surfaces et BFR" onClose={() => setPop("")}><table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>
-      {rowR("Surface de production", "surf", "m²")}{rowR("Part du coût dans le prix (BFR)", "share", "%")}
-      {E.mod.map((m, k) => <tr key={m.id}><td style={td()}>Surface au sol · <Plate m={m} i={k} /></td><td style={td(true)}><Num label={"Surface " + m.n} value={m.s} unit="m²" onCommit={v => setMod(m.id, { s: v })} /></td><td style={td()}><Src s="fix" /></td></tr>)}
-    </tbody></table></Dlg>}
+      </> : null}
+    </details>
   </div>;
 }
 export default KpiCapacite;

@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v701",
+    date: "2026-12-04",
+    title: "V701 : KPI Capacité, plus clair : un seul panneau Hypothèses, le détail replié",
+    items: [
+      { t: "KPI", d: "Capacité : en tête, combien de machines on peut encore faire, puis un seul graphique mois par mois. Toutes les valeurs se saisissent dans le panneau « Hypothèses », en 4 étapes ; le reste est dans « Détails »." },
+    ],
+  },
+  {
     id: "2026-12-v700",
     date: "2026-12-04",
     title: "V700 : Planificateur, « Atelier calme » : une seule barre, Gantt allégé",

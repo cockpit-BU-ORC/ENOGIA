@@ -2177,4 +2177,7 @@ export const RELEASE_CATALOG = [
   { v: "700", t: "Planificateur, « Atelier calme » : une seule barre, Gantt allégé", items: [
     ["Planificateur", "« Atelier calme » (maquette piste A) : barre unique, Gantt sans quadrillage, charge en colonnes"],
   ] },
+  { v: "701", t: "KPI Capacité, plus clair : un seul panneau Hypothèses, le détail replié", items: [
+    ["KPI", "Capacité : panneau Hypothèses en 4 étapes (fin des petites fenêtres), détails repliés"],
+  ] },
 ];
