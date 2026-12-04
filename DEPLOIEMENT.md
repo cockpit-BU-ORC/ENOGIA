@@ -6106,3 +6106,12 @@ Demandé : « Dans la partie Turbine, on peut prendre aussi des projets venant d
 - **Production › Affaire / client** : les demandes SAV ouvertes (« SAV468 - SAV PJ468 ») sont proposées ; une turbine dont l'affaire commence par le n° d'une demande SAV ouverte lui revient dans les besoins (`buildNeeds`).
 - Données inchangées : la demande garde `pj` = PJ468 et `label` = SAV468.
 - Fichiers : `src/turbineNeeds.js` (+ test), `src/components/TurbinesHub.js`.
+
+## V680 — Turbines : coches du besoin SAV
+
+Demandé : « lors des ajouts de turbines par le SAV dans les besoins, rajouter des coches pour dire de quoi on a besoin (turbines, roue, injecteur) ».
+
+- **Demande de turbines SAV** : ligne « Besoin de » avec trois coches (Turbines, Roue, Injecteur ; au moins une). Le nombre devient « Nombre de roues », « Nombre d'injecteurs » ou « Nombre de jeux roue + injecteur » sans turbine ; les champs Roue / Injecteur / Bouchages n'apparaissent que si la pièce est cochée (valeurs vidées sinon).
+- **Besoins** : une pièce non demandée s'affiche « Pas demandé » ; pas de « turbines à attribuer » ni d'estimation de turbine si les turbines ne sont pas cochées ; manques roue / injecteur, « N / M pièces posées », barre d'avancement, « prêt » et « fait » ne comptent que les pièces demandées ; une turbine, une roue ou un injecteur non demandé est refusé (`assignOps`, `allocOps`) et le remplissage automatique les saute ; libellé « 2 roues · 100 kW » (`partsCfg`).
+- **Données** : `planning/prodTurbines.besoins[id].parts = { turb, roue, inj }` ; absent = tout demandé (`savParts`).
+- Fichiers : `src/turbineNeeds.js` (+ test), `src/components/TurbinesHub.js`.

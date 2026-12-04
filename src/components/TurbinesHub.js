@@ -18,7 +18,7 @@ import { TurbMailDlg } from "./TurbMailDlg"; // v665
 import { TurbSheetDlg } from "./TurbSheetDlg"; // v669
 import { holesInfo } from "../turbCfg";
 import { mailAttribOps } from "../turbMailImport";
-import { pjOfSav, savProjects } from "../turbineNeeds"; // v679
+import { pjOfSav, savProjects, savParts, partsCfg, savCfg } from "../turbineNeeds"; // v679, v680
 import { monthOf, swapNeedKeys, placeNeedKey, TURB_CFGS, cfgById, machinesOf, proposeAlloc, SAV_STATUTS, needsExport, refsOf, buildNeeds, assignOps, unassignOps, installOps, allocOps, unallocOps, stockTiles, injInfo, maxBouches, autoFill, roueConflict, prodState, workDate, pjOfAffaire, closedNeeds } from "../turbineNeeds";
 import { getPjMeta, CountryFlag } from "../pjMeta";
 import { crSnapshot, crHtml, crWeekKey, CR_KEEP } from "../turbineCr";
@@ -36,7 +36,7 @@ const L = ({ l, children }) => <label style={{ display: "flex", flexDirection: "
 const PJ_BASE = pj => pjOfSav(pj).replace(/-\d+$/, ""); // v679 : SAV468 = PJ468
 function SavDialog({ doc, init, rows, sav, onSave, onDelete, onClose }) {
   const [v, setV] = useState(() => { const i = init || {}, legacy = !i.qty && i.cfg ? cfgById(i.cfg) : null;
-    return { label: "", pj: "", scope: "one", orcs: [], qty: legacy ? legacy.n : 2, gamme: legacy ? legacy.g : "100", alloc: [], statut: "hypo", ticket: "", inter: "", roue: "", inj: "", injB: "", date: "", note: "", ...i, ...(legacy ? { qty: legacy.n, gamme: legacy.g } : {}) }; });
+    return { label: "", pj: "", scope: "one", orcs: [], qty: legacy ? legacy.n : 2, gamme: legacy ? legacy.g : "100", alloc: [], statut: "hypo", ticket: "", inter: "", roue: "", inj: "", injB: "", date: "", note: "", ...i, parts: savParts(i), ...(legacy ? { qty: legacy.n, gamme: legacy.g } : {}) }; });
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const set = patch => setV(x => ({ ...x, ...patch }));
   const pjs = useMemo(() => [...new Set((rows || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE").map(r => PJ_BASE(r.pj)))].sort((p, q) => p.localeCompare(q, "fr", { numeric: true })), [rows]);
@@ -52,12 +52,21 @@ function SavDialog({ doc, init, rows, sav, onSave, onDelete, onClose }) {
   const inters = Object.entries((sav && sav.inters) || {}).filter(([, i]) => i && (!v.pj || PJ_BASE(i.pj) === PJ_BASE(v.pj)) && (!v.ticket || !i.tk || i.tk === v.ticket)).sort((p, q) => q[0].localeCompare(p[0]));
   const f = { minHeight: 34, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, padding: "0 8px", width: "100%", boxSizing: "border-box" };
   const seg = (on, onClick, label, tone) => <button type="button" role="radio" aria-checked={on} onClick={onClick} style={{ flex: 1, minHeight: 34, borderRadius: 8, border: "1px solid " + (on ? (tone || T.ink900) : T.line), background: on ? (tone ? "color-mix(in srgb, " + tone + " 14%, " + T.card + ")" : T.surfaceAlt) : T.card, color: on ? (tone || T.ink900) : T.ink700, fontWeight: on ? 600 : 500, fontSize: FZ.sm, cursor: "pointer", fontFamily: T.font }}>{label}</button>;
-  const unknown = alloc.filter(x => !x).length;
+  const unknown = alloc.filter(x => !x).length, P = v.parts || savParts(null);
+  // v680 : de quoi le SAV a besoin (au moins une coche)
+  const togPart = k => { const n = { ...P, [k]: !P[k] }; if (n.turb || n.roue || n.inj) set({ parts: n }); };
+  const qtyL = P.turb ? "Nombre de turbines" : P.roue && P.inj ? "Nombre de jeux roue + injecteur" : P.roue ? "Nombre de roues" : "Nombre d'injecteurs";
   const ok = v.label.trim() && v.pj;
   return (<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
     <div role="dialog" aria-modal="true" aria-label={init && init.id ? "Demande de turbines " + (init.label || "") : "Nouvelle demande de turbines SAV"} style={{ ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, width: "min(640px,100%)", maxHeight: "calc(100dvh - 32px)", overflowY: "auto", padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>{init && init.id ? "Demande de turbines · " + (init.label || "SAV") : "Nouvelle demande de turbines SAV"}</div>
       <div role="radiogroup" aria-label="Statut de la demande" style={{ display: "flex", gap: 6 }}>{seg(v.statut === "hypo", () => set({ statut: "hypo" }), "Hypothétique", T.amber600)}{seg(v.statut === "conf", () => set({ statut: "conf" }), "Confirmée", T.emerald600)}</div>
+      <div role="group" aria-label="Besoin du SAV" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 12, color: T.ink500, marginRight: 4 }}>Besoin de</span>
+        {[["turb", "Turbines"], ["roue", "Roue"], ["inj", "Injecteur"]].map(([k, l]) => { const on = !!P[k], last = on && [P.turb, P.roue, P.inj].filter(Boolean).length === 1;
+          return <label key={k} title={last ? "Gardez au moins une pièce" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, padding: "0 10px", borderRadius: 8, border: "1px solid " + (on ? T.accentInk : T.line), background: on ? T.card : "transparent", fontSize: FZ.sm, cursor: last ? "default" : "pointer", color: on ? T.ink900 : T.ink700 }}>
+            <input type="checkbox" checked={on} disabled={last} onChange={() => togPart(k)} />{l}</label>; })}
+      </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
         <L l="PJ ou projet SAV"><input list="enogia-sav-pjs" value={txt} onChange={e => choosePj(e.target.value.trim().toUpperCase())} placeholder="PJ406 ou SAV406" autoFocus={AF} style={f} /><datalist id="enogia-sav-pjs">{[...pjs, ...savs].map(p => <option key={p} value={p} label={/^SAV/.test(p) ? "suite du " + pjOfSav(p) : undefined} />)}</datalist></L>
         <L l="N° SAV / client"><input value={v.label} onChange={e => set({ label: e.target.value })} placeholder="SAV406" style={f} /></L>
@@ -70,15 +79,15 @@ function SavDialog({ doc, init, rows, sav, onSave, onDelete, onClose }) {
         : <div role="group" aria-label="ORC concernés" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{M.map(m => { const on = (v.orcs || []).includes(m.pj); return <label key={m.pj} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, padding: "0 10px", borderRadius: 8, border: "1px solid " + (on ? T.accentInk : T.line), background: on ? T.card : "transparent", fontSize: FZ.sm, cursor: "pointer" }}>
             <input type="checkbox" checked={on} onChange={() => setOrcs(on ? v.orcs.filter(x => x !== m.pj) : [...(v.orcs || []), m.pj])} />{m.pj}<span style={{ fontSize: 12, color: T.ink500 }}>{m.per} t.</span></label>; })}</div>}
         <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
-          <L l="Nombre de turbines"><input type="number" min={1} max={30} value={v.qty} onChange={e => set({ qty: e.target.value })} style={{ ...f, width: 110 }} /></L>
-          <L l="Turbine"><select value={g} onChange={e => set({ gamme: e.target.value })} style={{ ...f, width: 130 }}><option value="100">100 kW</option><option value="20">20 kW</option></select></L>
+          <L l={qtyL}><input type="number" min={1} max={30} value={v.qty} onChange={e => set({ qty: e.target.value })} style={{ ...f, width: 110 }} /></L>
+          <L l={P.turb ? "Turbine" : "Pour turbine"}><select value={g} onChange={e => set({ gamme: e.target.value })} style={{ ...f, width: 130 }}><option value="100">100 kW</option><option value="20">20 kW</option></select></L>
           {(v.scope === "multi" ? chosen.length > 0 : chosen.length === 1) && <button type="button" onClick={() => set({ alloc: proposeAlloc(chosen, qty) })} style={{ ...themeBtn("sec", "sm"), minHeight: 34 }}>Proposer la répartition</button>}
         </div>
         <div role="group" aria-label="ORC de chaque turbine" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 6 }}>
           {alloc.map((x, i) => <label key={i} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink500 }}>T{i + 1}
             <select value={x} onChange={e => { const A = alloc.slice(); A[i] = e.target.value; set({ alloc: A }); }} aria-label={"ORC de la turbine " + (i + 1)} style={{ ...f, minHeight: 30, color: x ? T.ink900 : T.ink500 }}><option value="">À préciser</option>{(chosen.length ? chosen : M).map(m => <option key={m.pj} value={m.pj}>{m.pj}</option>)}</select></label>)}
         </div>
-        <div style={{ fontSize: 12, color: T.ink500 }}>{unknown ? unknown + " turbine" + (unknown > 1 ? "s" : "") + " à préciser : le SAV indiquera l'ORC après son intervention (« modifier » sur la carte)." : "Chaque turbine est liée à un ORC."}</div>
+        <div style={{ fontSize: 12, color: T.ink500 }}>{unknown ? unknown + (P.turb ? " turbine" + (unknown > 1 ? "s" : "") : " pièce" + (unknown > 1 ? "s" : "")) + " à préciser : le SAV indiquera l'ORC après son intervention (« modifier » sur la carte)." : (P.turb ? "Chaque turbine est liée à un ORC" : "Chaque pièce est liée à un ORC")}</div>
       </div>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
         <L l="Ticket SAV lié">{sav ? <select value={v.ticket} onChange={e => set({ ticket: e.target.value, inter: "" })} style={f}><option value="">Aucun</option>{tickets.map(([id, t]) => <option key={id} value={id}>{id} · {t.pj}{t.det ? " · " + String(t.det).slice(0, 40) : ""}</option>)}{v.ticket && !tickets.some(([id]) => id === v.ticket) && <option value={v.ticket}>{v.ticket}</option>}</select>
@@ -87,15 +96,15 @@ function SavDialog({ doc, init, rows, sav, onSave, onDelete, onClose }) {
           : <input value={v.inter} onChange={e => set({ inter: e.target.value.trim() })} placeholder="INT-012" style={f} />}</L>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
-        <L l="Roue"><select value={v.roue} onChange={e => set({ roue: e.target.value })} style={f}><option value="">À choisir</option>{[...new Set([...roues, ...(v.roue ? [v.roue] : [])])].map(r => <option key={r} value={r}>{r}</option>)}</select></L>
-        <L l="Injecteur"><select value={v.inj} onChange={e => set({ inj: e.target.value })} style={f}><option value="">À choisir</option>{[...new Set([...injs, ...(v.inj ? [v.inj] : [])])].map(r => <option key={r} value={r}>{r}</option>)}</select></L>
-        <L l={"Bouchages" + (ii && ii.ouv ? " (sur " + ii.ouv + ")" : "")}><input type="number" min={0} max={mx} value={v.injB} onChange={e => set({ injB: e.target.value === "" ? "" : String(Math.max(0, Math.min(mx, Math.round(+e.target.value)))) })} style={f} /></L>
+        {P.roue && <L l="Roue"><select value={v.roue} onChange={e => set({ roue: e.target.value })} style={f}><option value="">À choisir</option>{[...new Set([...roues, ...(v.roue ? [v.roue] : [])])].map(r => <option key={r} value={r}>{r}</option>)}</select></L>}
+        {P.inj && <L l="Injecteur"><select value={v.inj} onChange={e => set({ inj: e.target.value })} style={f}><option value="">À choisir</option>{[...new Set([...injs, ...(v.inj ? [v.inj] : [])])].map(r => <option key={r} value={r}>{r}</option>)}</select></L>}
+        {P.inj && <L l={"Bouchages" + (ii && ii.ouv ? " (sur " + ii.ouv + ")" : "")}><input type="number" min={0} max={mx} value={v.injB} onChange={e => set({ injB: e.target.value === "" ? "" : String(Math.max(0, Math.min(mx, Math.round(+e.target.value)))) })} style={f} /></L>}
       </div>
       <L l="Note"><input value={v.note} onChange={e => set({ note: e.target.value })} style={f} /></L>
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
         {onDelete && <button type="button" style={{ ...themeBtn("dan", "md"), marginRight: "auto" }} onClick={onDelete}>Supprimer</button>}
         <button type="button" style={themeBtn("sec", "md")} onClick={onClose}>Annuler</button>
-        <button type="button" style={themeBtn("pri", "md")} disabled={!ok} onClick={() => onSave({ ...v, label: v.label.trim(), qty, gamme: g, alloc, orcs: v.scope === "one" ? (v.orcs || []).slice(0, 1) : (v.orcs || []) })}>Enregistrer</button>
+        <button type="button" style={themeBtn("pri", "md")} disabled={!ok} onClick={() => onSave({ ...v, parts: P, roue: P.roue ? v.roue : "", inj: P.inj ? v.inj : "", injB: P.inj ? v.injB : "", label: v.label.trim(), qty, gamme: g, alloc, orcs: v.scope === "one" ? (v.orcs || []).slice(0, 1) : (v.orcs || []) })}>Enregistrer</button>
       </div>
       {!ok && <div style={{ fontSize: 12, color: T.ink500, textAlign: "right" }}>Indiquez le PJ (ou le projet SAV) et le n° SAV</div>}
       {v.pj && txt && pjOfSav(txt) !== txt && <div style={{ fontSize: 12, color: T.ink500 }}>{txt} est la suite du {v.pj} : ses ORC, tickets et interventions sont repris</div>}
@@ -233,6 +242,8 @@ const TONES = () => ({
 });
 // Logement d'un emplacement (roue, injecteur, turbine) : hauteur fixe 40 px, jamais de retour à la ligne.
 // Vide = contour pointillé + « + » (pièce prévue en gris, ou « à choisir » en ambre) ; rempli = fond teinté + contour plein (tone).
+// v680 : pièce non demandée par le SAV (coches de la demande)
+const NoPart = ({ l }) => <div aria-label={l + " : pas demandé"} style={{ minHeight: 44, borderRadius: 8, background: T.surfaceAlt, color: T.ink500, fontSize: 12, display: "grid", placeItems: "center", padding: "0 6px", textAlign: "center" }}>Pas demandé</div>;
 function Sock({ ctx, n, s, kind, label, want, tone, empty, hint, children }) {
     const { dnd, canEdit, picked, active, landed, drop, setMsg, setPop } = ctx;
     const filled = !!tone, key = n.key + "#" + s.i + ":" + kind, g = n.cfg.g;
@@ -335,8 +346,8 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
       for (const id of plan.turbs) { const t = ((docRef.current || {}).turbines || {})[id]; if (t) { const o = unassignOps(docRef.current, { id, num: t.num, raw: { ...t, id } }); for (const w of o.writes) await api.put(w.c, w.id, w.data); } }
       setMsg({ t: "Remplissage annulé : tout est revenu dans le stock." }); });
     return ok; };
-  const saveSav = async v => { const id = (sav && sav.id) || "s" + Date.now().toString(36); const data = { label: v.label, pj: v.pj, scope: v.scope, orcs: v.orcs || [], qty: v.qty, gamme: v.gamme, alloc: v.alloc || [], statut: v.statut, ticket: v.ticket || "", inter: v.inter || "", roue: v.roue, inj: v.inj, injB: v.injB === "" || v.injB == null ? null : +v.injB, date: v.date, note: v.note, at: new Date().toISOString(), by: authorName || "" };
-    if (await api.put("besoins", id, data)) { setSav(null); setMsg({ t: "Demande « " + v.label + " » enregistrée (" + v.qty + " turbine" + (v.qty > 1 ? "s" : "") + ", " + SAV_STATUTS[v.statut].toLowerCase() + ")." }); } };
+  const saveSav = async v => { const id = (sav && sav.id) || "s" + Date.now().toString(36); const data = { label: v.label, pj: v.pj, scope: v.scope, orcs: v.orcs || [], qty: v.qty, gamme: v.gamme, alloc: v.alloc || [], parts: v.parts || { turb: true, roue: true, inj: true }, statut: v.statut, ticket: v.ticket || "", inter: v.inter || "", roue: v.roue, inj: v.inj, injB: v.injB === "" || v.injB == null ? null : +v.injB, date: v.date, note: v.note, at: new Date().toISOString(), by: authorName || "" };
+    if (await api.put("besoins", id, data)) { setSav(null); setMsg({ t: "Demande « " + v.label + " » enregistrée (" + partsCfg(savCfg(data), savParts(data)).l + ", " + SAV_STATUTS[v.statut].toLowerCase() + ")." }); } };
   const delSav = async () => { if (!sav || !(await askConfirm({ title: "Supprimer le besoin SAV « " + sav.label + " » ?", message: "Turbines, roues et injecteurs attribués retournent dans le stock.", confirmLabel: "Supprimer le besoin", danger: true }))) return;
     const n = needs.find(x => x.key === "sav:" + sav.id); if (n) { for (const s of n.slots) { if (s.roue) await run(unallocOps(doc, s.roue)); if (s.inj) await run(unallocOps(doc, s.inj)); if (s.t) await run(unassignOps(doc, s.t)); } }
     await api.del("besoins", sav.id); setSav(null); };
@@ -357,7 +368,8 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
   const [needG, setNeedG] = useState(() => { try { return localStorage.getItem("enogia_nd_gamme") || "all"; } catch (e) { return "all"; } });
   const pickNeedG = g => { setNeedG(g); try { localStorage.setItem("enogia_nd_gamme", g); } catch (e) { /* rien */ } };
   const nOrc = needs.filter(n => n.kind === "pj").length, nSav = needs.length - nOrc;
-  const allDone = n => n.slots.filter(x => !x.extra).every(x => x.installee);
+  // v680 : un besoin SAV sans turbine est fait quand ses pièces demandées sont posées
+  const allDone = n => n.slots.filter(x => !x.extra).every(x => x.installee || (!n.parts.turb && (!n.parts.roue || x.roueOk) && (!n.parts.inj || !!x.inj)));
   // v366 (maquette v366-bancs-turbines.html validée) : un besoin validé (turbines installées, besoin complet, sans retard ni problème) quitte le fil
   // et passe dans « Besoins validés » (repliable, par mois d'installation) ; la case « À compléter » (V361) est retirée
   const isValid = n => allDone(n) && n.complete && !n.late && !n.issues.some(i => i.bad && !/à attribuer$/.test(i.t));
@@ -401,14 +413,14 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
   useEffect(() => { const el = barRef.current; if (!el || typeof ResizeObserver === "undefined") return undefined;
     const ro = new ResizeObserver(() => setBarH(Math.round(el.getBoundingClientRect().height))); ro.observe(el); return () => ro.disconnect(); }, []);
   const install = async (n, x, full) => {
-    if (!x.installee && !full) { const miss = [!x.roueOk && "la roue", !x.inj && "l'injecteur"].filter(Boolean);
+    if (!x.installee && !full) { const miss = [n.parts.roue && !x.roueOk && "la roue", n.parts.inj && !x.inj && "l'injecteur"].filter(Boolean);
       if (!(await askConfirm({ title: "Marquer " + (x.t.num || "la turbine") + " installée ?", message: "Il manque " + miss.join(" et ") + " pour " + n.label + ". La turbine sera quand même marquée installée.", confirmLabel: "Marquer installée" }))) return; }
     run(installOps(doc, x.t, !x.installee)); };
   const pill = { display: "inline-flex", alignItems: "center", borderRadius: 999, padding: "1px 7px", fontSize: 12, fontWeight: 500, whiteSpace: "nowrap" };
   const legend = [["à attribuer", { border: "1.5px dashed " + T.ink300 }], ["roue", { background: TN.roue.bg, border: "1.5px solid " + TN.roue.bd }], ["injecteur", { background: TN.inj.bg, border: "1.5px solid " + TN.inj.bd }],
     ["turbine allouée", { background: TN.turbine.bg, border: "1.5px solid " + TN.turbine.bd }], ["allouée en retard", { background: TN.late.bg, border: "1.5px solid " + TN.late.bd }], ["installée (roue et injecteur verrouillés)", { background: TN.inst.bg, border: "1.5px solid " + TN.inst.bd }], ["refusé", { background: TN.bad.bg, border: "1.5px solid " + TN.bad.bd }]];
   const card = n => {
-    const T3 = n.want * 3, G3 = n.slots.filter(x => !x.extra).reduce((q, x) => q + !!x.t + !!x.roueOk + !!x.inj, 0), badI = n.issues.filter(i => i.bad && !/à attribuer$/.test(i.t) && !/après le besoin/.test(i.t));
+    const P = n.parts, nP = (P.turb ? 1 : 0) + (P.roue ? 1 : 0) + (P.inj ? 1 : 0), T3 = n.want * nP, G3 = n.slots.filter(x => !x.extra).reduce((q, x) => q + (P.turb && !!x.t) + (P.roue && !!x.roueOk) + (P.inj && !!x.inj), 0), badI = n.issues.filter(i => i.bad && !/à attribuer$/.test(i.t) && !/après le besoin/.test(i.t));
     const meta = n.kind === "pj" ? getPjMeta(n.pj, n.r) : null, done = allDone(n), rk = rankOf.get(n.key);
     const kindC = n.kind === "sav" ? T.violet600 : T.info600, isOpen = !closedC[n.key];
     // date du besoin : en gros, avec le nombre de jours ; marge = pire écart entre la disponibilité des turbines et le besoin
@@ -421,7 +433,7 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
     const relC = urg === "bad" ? T.red600 : urg === "soon" ? T.amber600 : T.emerald600; // v535 (demandé : « pas toute la case en couleur, uniquement le texte en dessous ») : plus de fond teinté
     const urgTxt = urg === "bad" ? "En retard" : urg === "soon" ? "Bientôt" : done ? "Installé" : n.allReady ? "Prêt" : "Dans les temps";
     const gam = n.cfg.l + (n.r && n.r.gamme ? " · " + n.r.gamme : "");
-    const segs = n.slots.filter(x => !x.extra).flatMap(x => [[!!x.t, x.installee], [!!x.roueOk, x.installee], [!!x.inj, x.installee]]);
+    const segs = n.slots.filter(x => !x.extra).flatMap(x => [P.turb && [!!x.t, x.installee], P.roue && [!!x.roueOk, x.installee], P.inj && [!!x.inj, x.installee]].filter(Boolean));
     const tag = (txt, bg, fg, extra) => <span style={{ display: "inline-block", borderRadius: 4, padding: "0 6px", fontSize: 12, fontWeight: 600, lineHeight: "20px", background: bg, color: fg, whiteSpace: "nowrap", ...extra }}>{txt}</span>;
     // v388 (piste B) : une ligne pleine largeur — qui (rang, PJ, ORC / SAV, gamme, avancement) · quand (date en grand) · pièces (ou leur résumé si repliée)
     const chev = <button type="button" onClick={() => togC(n.key)} aria-expanded={isOpen} aria-label={(isOpen ? "Replier " : "Déplier ") + n.label} title={isOpen ? "Réduire" : "Afficher les pièces"} className="enogia-nd-chev" data-open={isOpen ? "1" : "0"}
@@ -471,18 +483,18 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
               <div aria-hidden="true" style={{ display: "grid", gridTemplateColumns: (n.kind === "sav" ? "72px" : "24px") + " repeat(3, minmax(0, 1fr)) 32px", gap: 4, fontSize: 12, color: T.ink500, padding: "2px 0 0" }}><span>{n.kind === "sav" ? "ORC" : ""}</span><span>Turbine {n.cfg.g} kW</span><span>Roue</span><span>Injecteur</span><span /></div>
               {n.slots.map(x => {
                 const rr = x.roue ? x.roue.ref : x.roueMontee, roueBad = !!(n.roue && rr && U2(rr) !== U2(n.roue)), injBad = !!(n.inj && x.inj && U2(x.inj.ref) !== U2(n.inj));
-                const full = !!(x.t && x.roueOk && x.inj), lateT = !!(x.t && !x.installee && x.ecart != null && x.ecart < 0), tT = x.installee ? TN.inst : lateT ? TN.late : TN.turbine;
+                const full = (!P.turb || !!x.t) && (!P.roue || !!x.roueOk) && (!P.inj || !!x.inj), lateT = !!(x.t && !x.installee && x.ecart != null && x.ecart < 0), tT = x.installee ? TN.inst : lateT ? TN.late : TN.turbine;
                 const tDet = x.installee ? "installée le " + fdS(x.installee) : x.t ? (x.t.livree ? "sortie du stock" : x.t.sansRoue || (x.t.dispo && !x.t.roue) ? "sans roue" : x.t.dispo ? "prête" : x.t.end ? "fin " + fdS(x.t.end) + (lateT ? " · " + -x.ecart + " j après le besoin" : "") : "sans date") : "";
                 const injDet = x.inj ? (x.inj.bouches == null ? (n.injB ? "vierge · " + n.injB + " à boucher" : "vierge") : x.inj.bouches + " bouchage" + (x.inj.bouches > 1 ? "s" : "") + (n.injB != null && +x.inj.bouches !== n.injB ? " (prévu " + n.injB + ")" : "")) : "";
                 return <div key={x.i} style={{ display: "grid", gridTemplateColumns: (n.kind === "sav" ? "72px" : "24px") + " repeat(3, minmax(0, 1fr)) 32px", gap: 4, alignItems: "center" }}>
                     {n.kind === "sav" ? <span title={x.machine ? "Turbine pour " + x.machine : "ORC à préciser après l'intervention (« modifier »)"} style={{ fontSize: 12, fontWeight: 600, fontFamily: T.fontMono, color: x.machine ? T.ink700 : T.amber600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.machine || "à préciser"}</span>
                       : <span aria-hidden="true" style={{ fontSize: 13, fontWeight: 500, color: T.ink500, textAlign: "center" }}>{n.want > 1 || x.extra ? x.i + 1 : ""}</span>}
-                    <Sock ctx={ctx} n={n} s={x} kind="turbine" label={"Turbine " + n.cfg.g + " kW"} want={x.estNum} hint={x.estNum ? "prochaine libre" : ""} empty={x.estNum ? "" : "à glisser"} tone={x.t ? tT : null}>
-                      {x.t && <Piece tone={tT} icon={x.installee ? IC.lock : IC.ok} label={x.installee ? "Turbine installée" : lateT ? "Turbine allouée, en retard sur le besoin" : "Turbine allouée"} val={x.t.num || "sans n°"} mono detail={tDet} x={!x.installee && xBtn("Retirer " + (x.t.num || "la turbine"), () => outTurbine(x.t))} />}</Sock>
-                    <Sock ctx={ctx} n={n} s={x} kind="roue" label={x.t && !x.roueOk ? "Roue à poser" : "Roue"} want={n.roue} hint={n.roue ? "prévue" : ""} tone={x.roueOk ? (roueBad ? TN.bad : TN.roue) : null}>
-                      {x.roueOk && <Piece tone={roueBad ? TN.bad : TN.roue} icon={roueBad ? null : IC.ok} label="Roue" val={rr} detail={roueBad ? "prévue " + n.roue : x.roue ? "prise dans le stock" : "montée sur la turbine"} x={x.roue && !x.installee && xBtn("Remettre la roue " + rr + " en stock", () => outAlloc(x.roue))} />}</Sock>
-                    <Sock ctx={ctx} n={n} s={x} kind="inj" label="Injecteur" want={injTxt(n)} hint={n.inj ? (n.injB ? n.injB + " bouchage" + (n.injB > 1 ? "s" : "") + " prévu" + (n.injB > 1 ? "s" : "") : "vierge prévu") : ""} tone={x.inj ? (injBad ? TN.bad : TN.inj) : null}>
-                      {x.inj && <Piece tone={injBad ? TN.bad : TN.inj} icon={injBad ? null : IC.ok} label="Injecteur" val={x.inj.ref} detail={injBad ? "prévu " + n.inj : injDet} x={!x.installee && xBtn("Remettre l'injecteur " + x.inj.ref + " en stock", () => outAlloc(x.inj))} />}</Sock>
+                    {!P.turb ? <NoPart l="Turbine" /> : <Sock ctx={ctx} n={n} s={x} kind="turbine" label={"Turbine " + n.cfg.g + " kW"} want={x.estNum} hint={x.estNum ? "prochaine libre" : ""} empty={x.estNum ? "" : "à glisser"} tone={x.t ? tT : null}>
+                      {x.t && <Piece tone={tT} icon={x.installee ? IC.lock : IC.ok} label={x.installee ? "Turbine installée" : lateT ? "Turbine allouée, en retard sur le besoin" : "Turbine allouée"} val={x.t.num || "sans n°"} mono detail={tDet} x={!x.installee && xBtn("Retirer " + (x.t.num || "la turbine"), () => outTurbine(x.t))} />}</Sock>}
+                    {!P.roue ? <NoPart l="Roue" /> : <Sock ctx={ctx} n={n} s={x} kind="roue" label={x.t && !x.roueOk ? "Roue à poser" : "Roue"} want={n.roue} hint={n.roue ? "prévue" : ""} tone={x.roueOk ? (roueBad ? TN.bad : TN.roue) : null}>
+                      {x.roueOk && <Piece tone={roueBad ? TN.bad : TN.roue} icon={roueBad ? null : IC.ok} label="Roue" val={rr} detail={roueBad ? "prévue " + n.roue : x.roue ? "prise dans le stock" : "montée sur la turbine"} x={x.roue && !x.installee && xBtn("Remettre la roue " + rr + " en stock", () => outAlloc(x.roue))} />}</Sock>}
+                    {!P.inj ? <NoPart l="Injecteur" /> : <Sock ctx={ctx} n={n} s={x} kind="inj" label="Injecteur" want={injTxt(n)} hint={n.inj ? (n.injB ? n.injB + " bouchage" + (n.injB > 1 ? "s" : "") + " prévu" + (n.injB > 1 ? "s" : "") : "vierge prévu") : ""} tone={x.inj ? (injBad ? TN.bad : TN.inj) : null}>
+                      {x.inj && <Piece tone={injBad ? TN.bad : TN.inj} icon={injBad ? null : IC.ok} label="Injecteur" val={x.inj.ref} detail={injBad ? "prévu " + n.inj : injDet} x={!x.installee && xBtn("Remettre l'injecteur " + x.inj.ref + " en stock", () => outAlloc(x.inj))} />}</Sock>}
                     {canEdit && x.t ? <button type="button" disabled={busy} onClick={() => install(n, x, full)} aria-pressed={!!x.installee} aria-label={(x.installee ? "Annuler l'installation de " : "Marquer installée : ") + (x.t.num || "la turbine")} title={x.installee ? "Installée le " + fdS(x.installee) + " · annuler l'installation" : "Marquer installée"}
                       style={{ width: 32, height: 32, borderRadius: 999, border: "1.5px solid " + (x.installee || full ? T.emerald600 : T.line), background: x.installee ? T.emerald600 : T.card, color: x.installee ? T.onFill : full ? T.emerald600 : T.ink500, display: "grid", placeItems: "center", cursor: "pointer", padding: 0 }}>{IC.ok}</button> : <span />}
                   </div>; })}
@@ -643,7 +655,7 @@ export function TurbinesHub({ doc, api, rows, canEdit, owner, savePjMeta, tab: t
   const top = useRef(null);
   // v300 (demandé : « changer le design pour passer de la page Production à la page Besoins ») : deux grands boutons avec leurs chiffres
   // v540 (demandé : « la somme des turbines prêtes, 100 kW et 20 kW, sauf si elles sont déjà allouées ») : prêtes = turbines libres (ni besoin ni affaire) disponibles
-  const counts = useMemo(() => { const { needs, free } = buildNeeds(doc, rows, r => getPjMeta(r.pj, r)), tb = free.filter(x => !x.livree), sl = needs.flatMap(n => n.slots.filter(x => !x.extra));
+  const counts = useMemo(() => { const { needs, free } = buildNeeds(doc, rows, r => getPjMeta(r.pj, r)), tb = free.filter(x => !x.livree), sl = needs.flatMap(n => n.slots.filter(x => !x.extra && n.parts.turb)); // v680 : sans les besoins SAV qui ne demandent pas de turbine
     return { fab: tb.filter(x => !x.dispo).length, ready: tb.filter(x => x.dispo).length, todo: sl.filter(x => !x.t).length, late: sl.filter(x => !x.installee && x.ecart != null && x.ecart < 0).length }; }, [doc, rows]);
   return (<div ref={top}>
     {/* v307 (même sélecteur sur toutes les pages) : remplace les deux grands boutons de la V300 ; les chiffres passent en pastilles */}

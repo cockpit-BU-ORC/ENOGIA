@@ -146,6 +146,16 @@ test("v334 : un PJ clos sort des besoins, ses turbines ne redeviennent pas libre
   expect(closedNeeds(d).map(c => c.key)).toEqual(["sav:s2", "pj:PJ1"]);
 });
 
+test("v680 : besoin SAV d'une roue seulement (coches)", () => {
+  const { buildNeeds, assignOps, savParts } = require("./turbineNeeds");
+  expect(savParts({})).toEqual({ turb: true, roue: true, inj: true });
+  const doc = { besoins: { s1: { label: "SAV468", pj: "PJ468", qty: 2, gamme: "100", parts: { turb: false, roue: true, inj: false } } }, turbines: { a: { num: "100N1", step: "ok" } } };
+  const n = buildNeeds(doc, [], () => ({}), new Date("2026-12-04T10:00:00")).needs.find(x => x.key === "sav:s1");
+  expect(n.issues.some(i => /à attribuer/.test(i.t))).toBe(false);
+  expect(n.roueMiss).toBe(2); expect(n.injMiss).toBe(0); expect(n.complete).toBe(false);
+  expect(n.slots[0].estNum).toBe(""); expect(n.cfg.l).toBe("2 roues · 100 kW");
+  expect(assignOps(doc, { num: "100N1", raw: {} }, n).error).toMatch(/ne demande pas de turbine/);
+});
 test("v679 : projet SAV (SAV468 = suite du PJ468)", () => {
   const { pjOfSav, savProjects, machinesOf, buildNeeds } = require("./turbineNeeds");
   expect(pjOfSav("sav468")).toBe("PJ468"); expect(pjOfSav("SAV468-2")).toBe("PJ468-2"); expect(pjOfSav("PJ468")).toBe("PJ468");

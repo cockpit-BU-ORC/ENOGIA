@@ -2105,4 +2105,7 @@ export const RELEASE_CATALOG = [
   { v: "679", t: "Turbines : les projets SAV (SAV468, suite du PJ468) se choisissent comme les PJ", items: [
     ["Turbines", "Projets SAV (SAV468 = suite du PJ468) dans la demande de turbines SAV et dans « Affaire / client » ; une turbine affectée à SAV468 revient à la demande SAV468."],
   ] },
+  { v: "680", t: "Turbines : la demande SAV dit de quoi on a besoin (turbines, roue, injecteur)", items: [
+    ["Turbines", "Coches Turbines / Roue / Injecteur dans la demande de turbines SAV ; besoins, compteurs et remplissage automatique ne comptent que les pièces demandées."],
+  ] },
 ];

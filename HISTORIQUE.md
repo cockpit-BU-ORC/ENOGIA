@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V674** : Finance — fenêtre des jalons d'un mois **plus grande (1280 px) et sans défilement horizontal** (libellés à la ligne).
 - **V673** : Passeport ORC — **page d'accueil** (`PassportHome.js`, calculs `passportHome.js`) : recherche, machines à la une, 4 chiffres, à traiter, ouverts récemment (`enogia_pass_recent`), conformité, parc par étape ; ouverte à chaque arrivée.
 - **V672** : Passeport ORC — **étapes clôturées mais modifiables** (`P.closed`) ; fiche de lancement de fab **Fermer / Valider** (`L.valid`), équipe et ressources, révision + lien ; **RAI : désignation et S/N séparés** (`row.nm`, `splitNameSn`), composants ajoutés / retirés (`compAdd` / `compOff`), **photos rangées par S/N** (`photoPlace.js`, OCR `readSnFromFile`) ; animations OK / NOK et `savedAt` ; maquette accueil animée en attente.
 - **V671** : Passeport ORC — **roue, injecteur, bouchages réglés sur place** (passeport, Configurations : prévu de Turbines `saveTurbPrevu` + fiche de lancement de fab si lancée, `needWrites` M / M0) ; **« Retour au passeport »** après Turbines (`navBack.js`) ; maquette accueil Passeport ORC en attente.

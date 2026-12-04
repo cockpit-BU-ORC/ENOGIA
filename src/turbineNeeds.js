@@ -26,6 +26,11 @@ export const cfgById = id => TURB_CFGS.find(c => c.id === id) || null;
 // ou laisser vide (à marquer par le SAV après l'intervention), le ticket / l'intervention SAV liés, hypothétique ou confirmée, modifiable ») :
 // besoin SAV = planning/prodTurbines.besoins[id] = { label, pj, scope: "one" | "multi", orcs: [machines], qty, gamme, alloc: [machine | ""],
 // statut: "hypo" | "conf", ticket, inter, roue, inj, injB, date, note } (ancien format { cfg } encore lu).
+// v680 (demandé : « des coches pour dire de quoi on a besoin : turbines, roue, injecteur ») : besoin SAV = parts { turb, roue, inj } (absent = tout)
+export const savParts = b => { const p = (b && b.parts) || {}; return { turb: p.turb !== false, roue: p.roue !== false, inj: p.inj !== false }; };
+// libellé d'un besoin sans turbine : « 2 roues · 100 kW », « 1 roue + injecteur · 20 kW »
+export const partsCfg = (c, P) => { if (!c || P.turb) return c; const n = c.n, w = P.roue && P.inj ? (n > 1 ? "jeux roue + injecteur" : "roue + injecteur") : P.roue ? (n > 1 ? "roues" : "roue") : (n > 1 ? "injecteurs" : "injecteur"); return { ...c, l: n + " " + w + " · " + c.g + " kW" }; };
+export const ALL_PARTS = { turb: true, roue: true, inj: true };
 export const SAV_STATUTS = { hypo: "Hypothétique", conf: "Confirmée" };
 // v679 (demandé : « on peut prendre aussi des projets venant du SAV comme SAV468, la suite du PJ468 ») : un projet SAV se lit comme son PJ
 export const pjOfSav = s => { const t = String(s == null ? "" : s).trim().toUpperCase(), m = /^SAV\s*(\d+)(-\d+)?$/.exec(t); return m ? "PJ" + m[1] + (m[2] || "") : t; };
@@ -150,9 +155,9 @@ export function buildNeeds(doc, rows, metaOf, today = new Date()) {
   // (ses turbines, rattachées par « besoin » ou « Affaire », ne redeviennent pas libres : voir `if (k)` plus bas)
   const clos = (doc && doc.clos) || {};
   open.forEach(r => { if (clos[r.pj]) return; const m = (metaOf && metaOf(r)) || {}, cfg = pjCfg(m, r.gamme); if (!cfg) return;
-    needs.push({ key: "pj:" + r.pj, kind: "pj", pj: r.pj, label: r.pj, sub: m.nomProjet && m.nomProjet !== "—" ? m.nomProjet : "", r, cfg, cfgSet: !!m.turbCfg, roue: m.turbRoue || "", inj: m.turbInj || "", injB: m.turbInjB == null ? null : +m.turbInjB, date: isoOf(r.arrivee) }); });
+    needs.push({ key: "pj:" + r.pj, kind: "pj", parts: ALL_PARTS, pj: r.pj, label: r.pj, sub: m.nomProjet && m.nomProjet !== "—" ? m.nomProjet : "", r, cfg, cfgSet: !!m.turbCfg, roue: m.turbRoue || "", inj: m.turbInj || "", injB: m.turbInjB == null ? null : +m.turbInjB, date: isoOf(r.arrivee) }); });
   Object.entries((doc && doc.besoins) || {}).forEach(([id, b]) => { if (!b || b.done) return;
-    needs.push({ key: "sav:" + id, kind: "sav", id, label: b.label || "SAV", sub: b.note || "", raw: b, cfg: savCfg(b), cfgSet: true, pj: b.pj || "", statut: b.statut === "hypo" ? "hypo" : "conf", ticket: b.ticket || "", inter: b.inter || "", alloc: Array.isArray(b.alloc) ? b.alloc : [], roue: b.roue || "", inj: b.inj || "", injB: b.injB == null || b.injB === "" ? null : +b.injB, date: isoOf(b.date) }); });
+    needs.push({ key: "sav:" + id, kind: "sav", parts: savParts(b), id, label: b.label || "SAV", sub: b.note || "", raw: b, cfg: partsCfg(savCfg(b), savParts(b)), cfgSet: true, pj: b.pj || "", statut: b.statut === "hypo" ? "hypo" : "conf", ticket: b.ticket || "", inter: b.inter || "", alloc: Array.isArray(b.alloc) ? b.alloc : [], roue: b.roue || "", inj: b.inj || "", injB: b.injB == null || b.injB === "" ? null : +b.injB, date: isoOf(b.date) }); });
   const keys = new Set(needs.map(n => n.key));
   // v679 : une turbine dont l'« Affaire / client » commence par le n° d'une demande SAV ouverte (SAV468…) lui revient
   const savLab = {}; needs.forEach(n => { if (n.kind === "sav" && /^SAV\d/i.test(n.label)) savLab[String(n.label).toUpperCase()] = n.key; });
@@ -176,7 +181,7 @@ export function buildNeeds(doc, rows, metaOf, today = new Date()) {
       const dispo = !t || installee ? null : t.livree || t.dispo ? isoDay(today) : t.end || null;
       slots.push({ i, t, roue, inj, roueMontee, roueOk: !!(roue || roueMontee), extra: i >= want, installee, dispo, estimee: false, estNum: "", machine: n.alloc ? n.alloc[i] || "" : "" });
     }
-    if (want > got.length) issues.push({ bad: true, t: (want - got.length) + " turbine" + (want - got.length > 1 ? "s" : "") + " à attribuer" });
+    if (n.parts.turb && want > got.length) issues.push({ bad: true, t: (want - got.length) + " turbine" + (want - got.length > 1 ? "s" : "") + " à attribuer" });
     slots.forEach(s => {
       const t = s.t, nm = t ? t.num || "Turbine" : "Emplacement " + (s.i + 1);
       if (t && t.gamme !== n.cfg.g) issues.push({ bad: true, t: nm + " : " + t.gamme + " kW au lieu de " + n.cfg.g + " kW" });
@@ -187,8 +192,8 @@ export function buildNeeds(doc, rows, metaOf, today = new Date()) {
       if (t && !t.dispo && !t.livree && t.missing) issues.push({ bad: true, t: nm + " : pas d'arbre prévu" });
       else if (t && !t.dispo && !t.livree && t.end && n.date && t.end > n.date) issues.push({ bad: true, t: nm + " prête le " + fd(t.end) + ", après le besoin du " + fd(n.date) });
     });
-    const roueMiss = slots.filter(s => !s.extra && !s.roueOk).length, injMiss = slots.filter(s => !s.extra && !s.inj).length;
-    Object.assign(n, { got, want, slots, issues, roueMiss, injMiss, complete: got.length >= want && !roueMiss && !injMiss });
+    const P = n.parts, roueMiss = P.roue ? slots.filter(s => !s.extra && !s.roueOk).length : 0, injMiss = P.inj ? slots.filter(s => !s.extra && !s.inj).length : 0;
+    Object.assign(n, { got, want, slots, issues, roueMiss, injMiss, complete: (!P.turb || got.length >= want) && !roueMiss && !injMiss });
   });
   // v302 (demandé : « l'ordre de priorité est bien, avoir la possibilité de le changer, regrouper par mois ») : tri par mois du besoin,
   // puis ordre choisi à la main (planning/prodTurbines.ordre.besoins.keys = clés dans l'ordre), puis date. Cet ordre sert aussi à
@@ -207,13 +212,13 @@ export function buildNeeds(doc, rows, metaOf, today = new Date()) {
   const pool = free.filter(x => !x.livree).sort((a, b) => (b.dispo - a.dispo) || String(a.end || "9").localeCompare(String(b.end || "9")));
   [...needs.filter(n => n.statut !== "hypo"), ...needs.filter(n => n.statut === "hypo")].forEach(n => { // v383 : hypothétiques après les confirmés
     n.slots.forEach(sl => {
-      if (!sl.t && !sl.extra) { const k = pool.findIndex(x => x.gamme === n.cfg.g && !roueConflict(x, n));
+      if (!sl.t && !sl.extra && n.parts.turb) { const k = pool.findIndex(x => x.gamme === n.cfg.g && !roueConflict(x, n));
         if (k >= 0) { const x = pool.splice(k, 1)[0]; sl.dispo = x.dispo ? isoDay(today) : x.end || null; sl.estNum = x.num || ""; }
         sl.estimee = true; }
       sl.ecart = sl.dispo && n.date ? Math.round((new Date(n.date + "T00:00:00") - new Date(sl.dispo + "T00:00:00")) / 864e5) : null;
       // v533 (demandé : « si les turbines sont allouées et prêtes, ainsi que les roues et injecteurs, avant le besoin, le KPI n'est pas dépassé ») :
       // un emplacement complet (turbine prête ou sortie du stock + roue + injecteur) n'est plus en retard ; il attend seulement d'être installé
-      sl.prete = !!(sl.t && (sl.t.dispo || sl.t.livree) && sl.roueOk && sl.inj && !sl.extra);
+      const P = n.parts; sl.prete = !sl.extra && (!P.turb || !!(sl.t && (sl.t.dispo || sl.t.livree))) && (!P.roue || sl.roueOk) && (!P.inj || !!sl.inj);
       if (sl.prete && sl.ecart != null && sl.ecart < 0) sl.ecart = 0;
     });
     const live = n.slots.filter(sl => !sl.extra && !sl.installee);
@@ -232,6 +237,7 @@ const clean = o => { const x = { ...o }; delete x.id; return x; };
 // une turbine qui porte déjà une roue (montée ou attribuée) ne va que sur un besoin qui prévoit cette roue (ou aucune) ; idem pour une roue du stock.
 export const roueConflict = (x, need) => !!(need && need.roue && x && x.roue && !x.sansRoue && U(x.roue) !== U(need.roue));
 export function assignOps(doc, x, need, today = new Date()) {
+  if (need.parts && !need.parts.turb) return { error: need.label + " ne demande pas de turbine (seulement " + [need.parts.roue && "la roue", need.parts.inj && "l'injecteur"].filter(Boolean).join(" et ") + ")." };
   if (roueConflict(x, need)) return { error: (x.num || "Cette turbine") + " a la roue " + x.roue + " : " + need.label + " attend la roue " + need.roue + ". Choisissez une turbine sans roue ou avec la roue " + need.roue + ", ou changez la roue prévue." };
   const t = clean(x.raw), writes = [];
   t.besoin = need.key; t.affaire = need.kind === "pj" ? need.label + (need.sub ? " - " + need.sub : "") : "SAV · " + need.label;
@@ -280,6 +286,7 @@ function bump(doc, tile, d) {
 export function allocOps(doc, need, slot, tile, today = new Date(), newId = () => "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)) {
   if (!tile || tile.qte <= 0) return { error: "Plus de " + (tile && tile.kind === "roue" ? "roue " : "injecteur ") + ((tile && tile.ref) || "") + " en stock." };
   const s = need.slots[slot]; if (!s) return { error: "Emplacement introuvable." };
+  if (need.parts && !need.parts[tile.kind === "roue" ? "roue" : "inj"]) return { error: need.label + " ne demande pas " + (tile.kind === "roue" ? "de roue" : "d'injecteur") + "." };
   if (tile.kind === "roue" && (s.roue || s.roueMontee)) return { error: "Cet emplacement a déjà sa roue." };
   if (tile.kind === "roue" && need.roue && U(need.roue) !== U(tile.ref)) return { error: "Roue " + tile.ref + " refusée : " + need.label + " attend la roue " + need.roue + "." };
   if (tile.kind === "inj" && s.inj) return { error: "Cet emplacement a déjà son injecteur." };
@@ -314,11 +321,11 @@ export function autoFill(doc, needs, free, today = new Date(), newId) {
     const n = { ...n0, slots: n0.slots.map(s => ({ ...s })) };
     n.slots.forEach((s, i) => {
       if (s.extra) return;
-      if (!s.t) { const c = pool.filter(x => x.gamme === n.cfg.g && !roueConflict(x, n)).sort((a, b) => rank(a, n) - rank(b, n) || String(a.end || "9").localeCompare(String(b.end || "9")))[0];
+      if (!s.t && n.parts.turb) { const c = pool.filter(x => x.gamme === n.cfg.g && !roueConflict(x, n)).sort((a, b) => rank(a, n) - rank(b, n) || String(a.end || "9").localeCompare(String(b.end || "9")))[0];
         if (c) { pool.splice(pool.indexOf(c), 1); take(assignOps(d, c, n, today)); s.t = c; s.roueMontee = c.roue && !c.sansRoue ? c.roue : ""; turbs.push(c.id); } }
-      if (!s.roue && !s.roueMontee && n.roue) { const t = stockTiles(d, n.cfg.g).roues.find(r => U(r.ref) === U(n.roue) && r.qte > 0);
+      if (!s.roue && !s.roueMontee && n.roue && n.parts.roue) { const t = stockTiles(d, n.cfg.g).roues.find(r => U(r.ref) === U(n.roue) && r.qte > 0);
         if (t) { const id = nid(), ops = allocOps(d, n, i, t, today, () => id); if (!ops.error) { take(ops); s.roue = { id }; allocs.push(id); } } }
-      if (!s.inj && n.inj) { const L = stockTiles(d, n.cfg.g).injs.filter(r => U(r.ref) === U(n.inj) && r.qte > 0);
+      if (!s.inj && n.inj && n.parts.inj) { const L = stockTiles(d, n.cfg.g).injs.filter(r => U(r.ref) === U(n.inj) && r.qte > 0);
         const t = L.find(r => n.injB ? r.bouches === n.injB : r.bouches == null) || L.find(r => r.bouches == null) || null;
         if (t) { const id = nid(), ops = allocOps(d, n, i, t, today, () => id); if (!ops.error) { take(ops); s.inj = { id }; allocs.push(id); } } }
     });

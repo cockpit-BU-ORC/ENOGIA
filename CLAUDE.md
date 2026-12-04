@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- les pièces demandées par un besoin SAV se lisent par `savParts` (`besoins[id].parts`, absent = tout) ; un besoin PJ demande tout (`ALL_PARTS`) ; tout calcul de manque, d'avancement ou d'attribution suit `n.parts`. (V680)
 - un projet SAV (SAV468) se lit comme son PJ (PJ468) par `pjOfSav` (turbineNeeds.js) ; les projets SAV proposés viennent de `savProjects` ; une demande SAV garde `pj` = PJ et `label` = SAV. (V679)
 - une ligne de la fiche de lancement de fab se lit par `baseLines` / `launchLines` (src/launchTiles.js : configuration machine par `machineState`, pièce par `partOf`) et se valide dans `L.checks[id] = { v }` (valeur changée = à revalider) ; retirer une ligne (`L.off`) ne touche jamais la configuration machine ; l'état des lieux des caisses se calcule par `caisseReport` (même `ordoCrates` que Production ORC), lu à la demande, jamais écrit depuis la fiche. (V678)
 - une valeur de la configuration machine se lit dans la fiche de lancement de fab par `cfgFallback` quand la fiche est vide, et l’autre machine du même projet par `sibLaunchOf` ; plus de page Design dans le passeport : ses champs sont dans la configuration machine. (V677)
@@ -183,12 +184,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V680** : Turbines — **coches du besoin SAV** (Turbines / Roue / Injecteur, `besoins[id].parts`, `savParts`, `partsCfg`) : pièces non demandées « Pas demandé », hors manques, compteurs et remplissage automatique.
 - **V679** : Turbines — **projets SAV** (SAV468 = suite du PJ468, `pjOfSav`, `savProjects`) dans la demande de turbines SAV et dans « Affaire / client » ; une turbine dont l'affaire est SAV468 revient à la demande SAV468.
 - **V678** : Passeport ORC — **fiche de lancement de fab en tuiles** (`LaunchTiles`, `launchTiles.js` testé) : Électricité, Mécanique, Extra, Logistique, Caisses atelier ; une ligne = un « Valider » (`L.checks`), blocages, « Revalider » ; lignes ajoutées (`L.lines`) et retirées (`L.off`) ; caisses = état des lieux Production ORC (`launchCaisse.js`, `useLaunchCaisse`) ; « Lancer en production » (`L.go`) ; ancien dossier dans l'onglet « Dossier et signatures ».
 - **V677** : Passeport ORC — **Design fusionné dans la configuration machine** ; fiche de lancement de fab qui reprend la configuration (`cfgFallback`) et **l'autre machine du même projet** (`sibLaunchOf`) ; **N/A** ; achats saisissables à la main ; étape 06 verte selon `L.valid` ; Fabrication sans composants ; Tests réduit (retour checklist de debug / PV de FAT, `openPop(v, pj, step)`).
 - **V676** : Passeport ORC — **pompes cycle proposées** par gamme (`pumpCycle.js`, récapitulatif BE003-DC004 repris dans Réglages par le propriétaire, `machines.pumpCycle`, sans prix) ; fiche de lancement de fab **sans équipe ni ressources**, tuiles de l'étape 06 qui ouvrent leur rubrique (`LaunchBoard open`), tampon « Validé » sur la rubrique.
 - **V675** : fenêtres **sans défilement horizontal** partout (checklists debug / tests en colonnes fixes, Achats, Cash in prévu, colisage, ajouts au planning initial, fenêtres de Turbines et vibrations agrandies).
-- **V674** : Finance — fenêtre des jalons d'un mois **plus grande (1280 px) et sans défilement horizontal** (libellés à la ligne).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
