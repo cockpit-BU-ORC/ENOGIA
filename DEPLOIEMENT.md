@@ -6136,3 +6136,8 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ce qui change : les étapes de base (Arrivée, Production, Tests, Packing, Départ) se renomment comme les tâches ajoutées, d'un clic sur leur nom dans la liste du Gantt ; vide = nom d'origine. Le nom suit dans les barres, les couloirs, le panneau d'informations et la liste des changements (« renommée »).
 - Données : `steps[k].name` dans le brouillon `planning/plan` (absent = nom d'origine). Aucune clé `localStorage`.
 - Fichiers : `src/planner/engine.js` (`stepLabel`, diff), `src/planner/engine.test.js`, `src/planner/PlannerGantt.js`, `src/planner/PlannerLanes.js`.
+
+## V684 — Passeport ORC : la RAI en tuiles
+- Ce qui change (maquette `maquettes-design/v683-rai-tuiles.html` validée) : la colonne des pièces de la RAI est remplacée par un en-tête (contrôles faits, verdict, signatures, « Aller aux signatures » ou tampon « Acceptée ») et six tuiles au style de la fiche de lancement de fab (anneau, coche, étincelles quand une tuile se complète) : Identification des composants, Documentation, Dossier qualité, Inspection visuelle, Plan d'action, Signatures. Le détail de la tuile ouverte reprend les cartes existantes (photos, S/N, NOK, relances), avec les groupes en pastilles et « Tout « OK » » (avec « Annuler »). Photos du projet et Informations de la machine passent en boutons.
+- Données : inchangées (`planning/machines.rai[PJ]`). Aucune clé `localStorage`.
+- Fichiers : `src/raiTiles.js` (+ test), `src/components/RaiView.js`, `src/styles.css`, `src/demo/demoPages.js`.

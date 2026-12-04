@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- les chiffres des tuiles de la RAI se lisent par `raiTileStats` (src/raiTiles.js, testé) ; une tuile de suivi (RAI, fiche de lancement de fab) reprend les classes `lt-*` et leurs jetons `--pp-*`, posés aussi par la page qui l'affiche hors du passeport. (V684)
 - le nom d'une tâche du planificateur se lit par `stepLabel` (`steps[k].name`, vide = nom d'origine), jamais `STEP_LABEL[k]` dans une vue du planificateur. (V683)
 - les pièces demandées par un besoin SAV se lisent par `savParts` (`besoins[id].parts`, absent = tout) ; un besoin PJ demande tout (`ALL_PARTS`) ; tout calcul de manque, d'avancement ou d'attribution suit `n.parts`. (V680)
 - un projet SAV (SAV468) se lit comme son PJ (PJ468) par `pjOfSav` (turbineNeeds.js) ; les projets SAV proposés viennent de `savProjects` ; une demande SAV garde `pj` = PJ et `label` = SAV. (V679)
@@ -185,12 +186,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V684** : Passeport ORC — **RAI en tuiles** comme la fiche de lancement de fab (`raiTiles.js` testé : `RAI_TILES`, `raiTileStats`, `raiTodo` ; `RaiTile` dans RaiView, classes `lt-*`, « Tout « OK » »).
 - **V683** : Planificateur — **noms des tâches modifiables**, étapes de base comprises (`steps[k].name`, `stepLabel`, vide = nom d'origine).
 - **V682** : Passeport ORC — **panneau de gauche des étapes réductible** (« Réduire » / « Déplier », `.pb-pin-mini`, `localStorage` `enogia_pb_aside_mini`).
 - **V681** : Passeport ORC — **tuiles de la fiche de lancement de fab directement dans l'étape** du passeport (`LaunchTiles` dans PassportBook, `onOrcCaisses`) ; cartes de rubriques sous « Dossier et signatures ».
 - **V680** : Turbines — **coches du besoin SAV** (Turbines / Roue / Injecteur, `besoins[id].parts`, `savParts`, `partsCfg`) : pièces non demandées « Pas demandé », hors manques, compteurs et remplissage automatique.
 - **V679** : Turbines — **projets SAV** (SAV468 = suite du PJ468, `pjOfSav`, `savProjects`) dans la demande de turbines SAV et dans « Affaire / client » ; une turbine dont l'affaire est SAV468 revient à la demande SAV468.
-- **V678** : Passeport ORC — **fiche de lancement de fab en tuiles** (`LaunchTiles`, `launchTiles.js` testé) : Électricité, Mécanique, Extra, Logistique, Caisses atelier ; une ligne = un « Valider » (`L.checks`), blocages, « Revalider » ; lignes ajoutées (`L.lines`) et retirées (`L.off`) ; caisses = état des lieux Production ORC (`launchCaisse.js`, `useLaunchCaisse`) ; « Lancer en production » (`L.go`) ; ancien dossier dans l'onglet « Dossier et signatures ».
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

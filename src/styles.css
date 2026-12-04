@@ -1911,3 +1911,14 @@ html, body { margin: 0; }
 .pb-pin-mini .pb-apicto { transform: scale(.75); }
 .pb-pin-mini .pb-amini { order: 9; margin-left: auto; }
 .pb-pin-mini .pb-closed small, .pb-pin-mini .pb-closed button { display: none; }
+/* v684 : la RAI en tuiles (classes lt-* de la fiche de lancement de fab) */
+.rai2-lt { padding-top: 2px; }
+.rai2-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rai2-tiles .lt-tile { min-height: 190px; }
+@media (max-width: 1280px) { .rai2-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .rai2-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rai2-hsub { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rai2-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rai2-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.rai2-lt .rai2-view { overflow: visible; }
+.rai2-chips .lt-chip { gap: 6px; }

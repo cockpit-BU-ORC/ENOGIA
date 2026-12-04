@@ -8,7 +8,7 @@
 //   · Documentation et dossier qualité : une pile de documents (reçu, manquant, S.O., lien), « Relancer » crée une action pour le service
 //   · Photos du projet (PhotosView), plan d'action (@personne + échéance → Demandes et cloche), validation à deux
 // Données inchangées : planning/machines.rai[PJ] (rows, actions, signs) ; photos d'un point : photos[PJ] avec ref = id du point.
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { T, btn } from "../theme";
 import { Pill, notify, NavIcon } from "./SharedUI";
@@ -17,7 +17,7 @@ import { useMentions } from "../mentionContext";
 import { LeadChip, ChipUnit } from "./leadChips";
 import { PhotosView } from "./PhotosView";
 import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
-import { raiSections, newCompId, RAI_SIGNERS, RAI_POLES, raiSection, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
+import { raiSections, newCompId, RAI_SIGNERS, RAI_POLES, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
 import { checkOn, validated, savedAt } from "../validateFx"; // v524
 import { poleName } from "../raiPoles"; // v573
@@ -25,12 +25,14 @@ import { myMail } from "../myMail"; // v568
 import { lazyPage } from "../chunkReload";
 import { readRaiSheets, readRaiXlsx, applyRaiImport, refOfFile, samePj } from "../raiImport"; // v663
 import { placeBySn, placeByName, searchPoints } from "../photoPlace"; // v672
+import { RAI_TILES, raiTileStats, raiTodo } from "../raiTiles"; // v684
 // v625 : lecture du S/N à la caméra (code-barres / QR en direct, sinon texte de la plaque par OCR local), comme dans Production ORC
 const SerialScan = lazyPage(() => import("../prodOrcSerial"));
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(2, 4) : "");
+const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 const daysTo = iso => Math.round((new Date(String(iso).slice(0, 10) + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5);
 const LIV_GROUPS = ["Électricité", "Auxiliaires"]; // composants qui peuvent partir à part : « Livré avec la machine ? »
 // v573 (revue) : anciens noms (RPI, SCCM…) lus sous leur nom actuel ; repli « OP » (SCCM n'existe plus depuis la v540)
@@ -50,10 +52,14 @@ function Tri({ value, onPick, label, words }) {
     <button key={k} type="button" role="radio" aria-checked={value === k} data-k={k} onClick={e => { if (k === "OK" && value !== k) checkOn(e.currentTarget); onPick(value === k ? "" : k); }}>{l}</button>)}</span>;
 }
 // anneau d'avancement d'une pièce
-const Ring = ({ d, n, bad }) => <span className="rai2-ring" aria-hidden="true" style={{ "--p": n ? Math.round(d / n * 100) : 0, "--c": bad ? T.red600 : T.emerald600 }} />;
 
 export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0 }) {
   const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
+  const lastG = useRef({}), [ready, setReady] = useState(false), [burst, setBurst] = useState({}), prevDone = useRef(null); // v684 : tuiles
+  useEffect(() => { const q = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true))); return () => cancelAnimationFrame(q); }, []);
+  const doneKey = RAI_TILES.map(t => (raiTileStats(R, r.gamme).by[t.id].full ? 1 : 0)).join("");
+  useEffect(() => { const P0 = prevDone.current; prevDone.current = doneKey; if (P0 == null || calm()) return undefined; const on = {}; RAI_TILES.forEach((t, i) => { if (P0[i] === "0" && doneKey[i] === "1") on[t.id] = true; });
+    if (!Object.keys(on).length) return undefined; setBurst(on); const q = setTimeout(() => setBurst({}), 700); return () => clearTimeout(q); }, [doneKey]);
   const fileRef = useRef(null), target = useRef(null), xlRef = useRef(null), dirRef = useRef(null), [imp, setImp] = useState(null); // v663 : import d'un RAI Excel
   const SECS = raiSections(r.gamme, R), SEC = id => SECS.find(s => s.id === id), [scan, setScan] = useState(null); // v625 : S/N doublés selon la gamme
   const v = raiVerdict(R, r.gamme), rows = (R && R.rows) || {}, acts = (R && R.actions) || [];
@@ -152,9 +158,11 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   ];
   const cur = ROOMS.find(x => x.id === room) || ROOMS[0];
   const [kind, g] = cur.id.split(":");
-  const totals = SECS.reduce((m, s) => { const x = raiSection(R, s); return { d: m.d + x.done, n: m.n + x.total }; }, { d: 0, n: 0 });
   const vars = { "--r-ink": T.ink900, "--r-ink7": T.ink700, "--r-ink5": T.ink500, "--r-card": T.card, "--r-surf": T.surface, "--r-alt": T.surfaceAlt, "--r-line": T.line, "--r-shadow": T.shadowCard,
-    "--r-ok": T.emerald600, "--r-okbg": T.emerald100, "--r-bad": T.red600, "--r-badbg": T.red100, "--r-warn": T.amber600, "--r-warnbg": T.amber100, "--r-on": T.onFill, "--r-acc": T.accentInk, "--r-field": T.fieldLine };
+    "--r-ok": T.emerald600, "--r-okbg": T.emerald100, "--r-bad": T.red600, "--r-badbg": T.red100, "--r-warn": T.amber600, "--r-warnbg": T.amber100, "--r-on": T.onFill, "--r-acc": T.accentInk, "--r-field": T.fieldLine,
+    // v684 : jetons des tuiles (classes lt-* de la fiche de lancement de fab), aussi hors du passeport (fenêtre de la RAI)
+    "--pp-ink": T.ink900, "--pp-ink7": T.ink700, "--pp-ink5": T.ink500, "--pp-line": T.line, "--pp-card": T.card, "--pp-surf": T.surface, "--pp-acc": T.accentInk, "--pp-ok": T.emerald600, "--pp-okbg": T.emerald100,
+    "--pp-bad": T.red600, "--pp-warn": T.amber600, "--pp-warnbg": T.amber100, "--pp-on": T.onFill, "--pp-shadow": T.shadowCard, "--pp-fd": T.fontDisplay, "--pp-navy": T.navy900 };
   // v672 : composants ajoutés / retirés dans la RAI de ce PJ (R.compAdd, R.compOff), avec « Annuler »
   const allComps = raiSections(r.gamme).find(s => s.id === "comps").groups.flatMap(([gg, L]) => L.map(x => ({ ...x, group: gg }))).concat(((R && R.compAdd) || []));
   const offIn = gg => ((R && R.compOff) || []).map(id => allComps.find(x => x.id === id)).filter(x => x && x.group === gg);
@@ -196,30 +204,44 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
         {isUrl(row.loc) && <a href={String(row.loc).trim()} target="_blank" rel="noopener noreferrer" className="rai2-link">Ouvrir</a>}</div>
       {row.ok !== "OK" && row.ok !== "SO" && <button type="button" className="rai2-link" onClick={() => { put(addAction(R, "Fournir : " + x.label, false, poleOf(x.svc), who)); notify("Action ajoutée au plan d'action pour " + poleOf(x.svc), "ok"); }}>Relancer {poleOf(x.svc)} ›</button>}
     </article>; })}</div>;
+  // v684 (maquette v683-rai-tuiles.html : « Oui go RAI ») : la RAI en tuiles, comme la fiche de lancement de fab — en-tête (contrôles faits,
+  // verdict, signatures), six tuiles avec leur anneau, puis le détail de la tuile ouverte (pièces d'origine : cartes, plan d'action, signatures)
+  const TS = raiTileStats(R, r.gamme), selT = kind === "sn" ? "comps" : kind, tileOf = id => RAI_TILES.find(t => t.id === id);
+  const openTile = id => setRoom(id === "comps" ? "sn:" + (lastG.current.sn || SEC("comps").groups[0][0]) : id === "visu" ? "visu:" + (lastG.current.visu || SEC("visu").groups[0][0]) : id);
+  if (g && (kind === "sn" || kind === "visu")) lastG.current[kind] = g;
+  const allOk = id => { const todo = raiTodo(R, r.gamme, id); if (!todo.length) return; const prev = R || {};
+    put(todo.reduce((m, x) => setRow(m, x.id, { ok: "OK" }, who), prev));
+    notify(todo.length + " contrôle" + (todo.length > 1 ? "s" : "") + " passé" + (todo.length > 1 ? "s" : "") + " à « " + tileOf(id).words + " »", "ok", { label: "Annuler", onClick: () => saveRai(prev) }); };
+  const groupsOf = kind === "sn" ? SEC("comps").groups : kind === "visu" ? SEC("visu").groups : null;
+  const tsel = tileOf(selT), st = tsel ? TS.by[selT] : null;
   return <div className="rai2" style={vars}>
     {scan && createPortal(<div style={{ position: "fixed", inset: 0, zIndex: 1200 }}><React.Suspense fallback={null}><SerialScan comp={scan.label} hist={[]} onClose={() => setScan(null)} onAccept={val => { writeSn(scan, val); setScan(null); notify("N° de série enregistré : " + val, "ok"); }} /></React.Suspense></div>, document.body)} {/* v625 : au-dessus de la fenêtre de la RAI */}
     <input ref={fileRef} type="file" accept="image/*" capture="environment" multiple aria-label="Photo à envoyer" style={{ display: "none" }} onChange={onFile} />
-    <div className="rai2-top">
-      <Pill tone={tone}>{v.label}</Pill>
-      <span className="rai2-prog"><span className="rai2-bar" aria-hidden="true"><i style={{ transform: "scaleX(" + (totals.n ? totals.d / totals.n : 0) + ")" }} /></span>{totals.d} / {totals.n} contrôles</span>
-      <span className="rai2-sub">{v.signed} / {v.signers} signatures{v.blocking ? " · " + v.blocking + " action" + (v.blocking > 1 ? "s" : "") + " bloquante" + (v.blocking > 1 ? "s" : "") : ""}{v.nok ? " · " + v.nok + " NOK" : ""}</span>
-      <span style={{ flex: 1 }} /><span className="rai2-ref">{info.ref}</span>
-      <button type="button" onClick={() => xlRef.current && xlRef.current.click()} disabled={busy === "xl"} title="Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier" style={btn("sec", "sm")}>{busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)"}</button>
-      <button type="button" onClick={pdf} style={btn("sec", "sm")}>PDF de la RAI</button>
-    </div>
     <input ref={xlRef} type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*" aria-label="Fichier RAI Excel et photos à importer" style={{ display: "none" }} onChange={onXl} />
     <input ref={dirRef} type="file" multiple webkitdirectory="" directory="" aria-label="Dossier de photos du RAI à importer" style={{ display: "none" }} onChange={onXl} />
-    {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={closeImp} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)}
-      points={points} ocr={ocr} onRead={readPlates} onStopRead={() => { stopOcr.current = true; }} onFiles={() => xlRef.current && xlRef.current.click()} onFolder={() => dirRef.current && dirRef.current.click()} />}
-    {msg && <div role="status" className="rai2-msg">{msg}</div>}
-    <div className="rai2-wrap">
-      <nav className="rai2-rooms" aria-label="Pièces de la RAI">{ROOMS.map((x, i) => <React.Fragment key={x.id}>
-        {(i === 0 || ROOMS[i - 1].h !== x.h) && <span className="rai2-rh">{x.h}</span>}
-        <button type="button" className="rai2-room" aria-current={x.id === cur.id ? "true" : undefined} onClick={() => setRoom(x.id)}>
-          <Ring d={x.d} n={x.n} bad={x.bad > 0} /><span><b>{x.l}</b><small>{x.note || (x.n ? x.d + " / " + x.n : "") + (x.bad ? " · " + x.bad + (x.id === "actions" ? " bloquante" : x.id === "docs" || x.id === "qual" ? " manquant" + (x.bad > 1 ? "s" : "") : " à reprendre") : "")}</small></span></button>
-      </React.Fragment>)}</nav>
-      <section className="rai2-main" aria-label={cur.h + " · " + cur.l}>
-        <div className="rai2-head"><h3>{cur.l}</h3><span>{HEAD_SUB[kind] || ""}</span></div>
+    <div className="lt rai2-lt">
+      <div className="lt-head">
+        <div><span className="lt-big"><span className="num">{TS.done}</span><small> / {TS.tot} contrôles</small></span>
+          <div className="lt-hsub rai2-hsub"><Pill tone={tone}>{v.label}</Pill><span><b>{v.signed} / {v.signers}</b> signatures{v.blocking ? <> · <b style={{ color: T.red600 }}>{v.blocking} action{v.blocking > 1 ? "s" : ""} bloquante{v.blocking > 1 ? "s" : ""}</b></> : ""}{v.nok ? " · " + v.nok + " NOK" : ""}</span></div></div>
+        <div className="lt-act">{v.signed === v.signers ? <span className="lt-launched" style={v.k === "reserve" ? { color: T.amber600 } : v.k === "no" ? { color: T.red600 } : undefined}>{v.k === "ok" ? "Acceptée" : v.k === "reserve" ? "Acceptée avec réserves" : "Non acceptée"}</span>
+          : <button type="button" style={btn("pri", "sm")} onClick={() => setRoom("valid")}>Aller aux signatures</button>}
+          <small>{v.blocking ? "Une action bloquante empêche l'acceptation pour départ" : "La RAI se signe à deux : Perf. industrielle et chef d'atelier"}</small></div>
+      </div>
+      <div className="rai2-tools e-tb"><span className="rai2-ref">{info.ref}</span><span style={{ flex: 1 }} />
+        <button type="button" onClick={() => setRoom("photos")} aria-pressed={kind === "photos"} style={btn(kind === "photos" ? "pri" : "sec", "sm")}>Photos du projet · {(photos || []).length}</button>
+        <button type="button" onClick={() => setRoom("info")} aria-pressed={kind === "info"} style={btn(kind === "info" ? "pri" : "sec", "sm")}>Informations de la machine</button>
+        <button type="button" onClick={() => xlRef.current && xlRef.current.click()} disabled={busy === "xl"} title="Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier" style={btn("sec", "sm")}>{busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)"}</button>
+        <button type="button" onClick={pdf} style={btn("sec", "sm")}>PDF de la RAI</button></div>
+      {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={closeImp} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)}
+        points={points} ocr={ocr} onRead={readPlates} onStopRead={() => { stopOcr.current = true; }} onFiles={() => xlRef.current && xlRef.current.click()} onFolder={() => dirRef.current && dirRef.current.click()} />}
+      {msg && <div role="status" className="rai2-msg">{msg}</div>}
+      <div className="lt-tiles rai2-tiles">{RAI_TILES.map((t, i) => <RaiTile key={t.id} t={t} s={TS.by[t.id]} i={i} on={selT === t.id} ready={ready} burst={!!burst[t.id]} onClick={() => openTile(t.id)} />)}</div>
+      <section className="lt-detail" key={selT} aria-label={tsel ? tsel.l : cur.l}>
+        <div className="lt-dhead">{tsel && <span className="lt-ico sm" aria-hidden="true" style={{ "--c": tileColor(tsel.id) }}><NavIcon name={tsel.icon} size={18} /></span>}<h3>{tsel ? tsel.l : cur.l}</h3>
+          {st && <span className="lt-muted num">{st.ok} / {st.n} {tsel.unit}</span>}<span style={{ flex: 1 }} />
+          {tsel && tsel.words && canEdit && raiTodo(R, r.gamme, selT).length > 0 && <button type="button" style={btn("sec", "sm")} onClick={() => allOk(selT)}>Tout « {tsel.words} »</button>}</div>
+        {HEAD_SUB[kind] && <p className="lt-muted" style={{ margin: "0 0 8px" }}>{HEAD_SUB[kind]}</p>}
+        {groupsOf && groupsOf.length > 1 && <div className="lt-chips rai2-chips" role="group" aria-label="Groupes">{groupsOf.map(([gg, L]) => { const c = cnt(L); return <button key={gg} type="button" className="lt-chip" aria-pressed={gg === g} onClick={() => setRoom(kind + ":" + gg)}>{gg} <span className="num">{c.d} / {c.n}</span>{c.bad ? <b style={{ color: T.red600 }}> · {c.bad}</b> : null}</button>; })}</div>}
         <div className="rai2-view">
           {cards}
           {kind === "photos" && (api && api.uploadPhoto ? <PhotosView pj={r.pj} list={photos || []} api={api} who={who} canEdit={canEdit} /> : <p className="rai2-sub">Les photos du projet se prennent depuis le passeport de la machine (Passeport ORC)</p>)}
@@ -230,6 +252,27 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       </section>
     </div>
   </div>;
+}
+// v684 : une tuile de la RAI (classes de la fiche de lancement de fab : lt-tile, anneau, coche, étincelles)
+const R27 = 2 * Math.PI * 27;
+const tileColor = id => ({ comps: T.navy600, docs: T.info600, qual: T.teal600, visu: T.amber600, actions: T.violet600, valid: T.emerald600 })[id] || T.ink500;
+function RaiTile({ t, s, i, on, ready, burst, onClick }) {
+  const c = tileColor(t.id), p = s.n ? s.ok / s.n : 0, pb = s.n ? s.bad / s.n : 0, todo = s.n - s.ok;
+  return <button type="button" className={"lt-tile" + (s.full ? " done" : "") + (burst ? " burst" : "")} aria-pressed={on} onClick={onClick} style={{ "--c": c, "--p": ready ? p : 0, "--i": i }}
+    aria-label={t.l + " : " + s.ok + " sur " + s.n + " " + t.unit + (s.bad ? ", " + s.bad + " " + t.bad : "")}>
+    <span className="lt-badge" aria-hidden="true" />
+    {[T.amber500, T.emerald600, T.info500, T.red500, T.amber500, T.emerald600, T.info500, T.red500].map((col, k) => <span key={k} className="lt-spark" aria-hidden="true" style={{ background: col, "--x": Math.round(Math.cos(k / 8 * 6.28) * 34) + "px", "--y": Math.round(Math.sin(k / 8 * 6.28) * 34) + "px" }} />)}
+    <span className="lt-top"><span className="lt-ico" aria-hidden="true"><NavIcon name={t.icon} size={22} /></span><span className="lt-h">{t.l}</span></span>
+    <span className="lt-fams"><span>{t.sub}</span></span>
+    <span className="lt-ringw"><svg className="lt-ring" viewBox="0 0 64 64" aria-hidden="true"><circle className="bg" cx="32" cy="32" r="27" />
+      <circle className="bd" cx="32" cy="32" r="27" strokeDasharray={R27} strokeDashoffset={ready ? R27 * (1 - pb) : R27} transform={"rotate(" + p * 360 + " 32 32)"} />
+      <circle className="fg" cx="32" cy="32" r="27" strokeDasharray={R27} strokeDashoffset={ready ? R27 * (1 - p) : R27} /></svg>
+      <span className="lt-rnum"><b>{s.ok} / {s.n}</b><span>{t.unit}</span></span></span>
+    <span className="lt-pills">{s.bad > 0 && <span className="lt-pill bad">{s.bad} {t.bad}{s.bad > 1 && t.bad !== "NOK" && t.bad !== "à reprendre" ? "s" : ""}</span>}
+      {todo > 0 && <span className="lt-pill n">{todo} à {t.id === "valid" ? "signer" : t.id === "actions" ? "traiter" : "faire"}</span>}
+      {s.full && <span className="lt-pill ok">{t.id === "valid" ? "tout est signé" : t.id === "actions" ? "tout est traité" : "tout est contrôlé"}</span>}
+      {!s.n && <span className="lt-pill n">{t.id === "actions" ? "aucune action" : "aucun point"}</span>}</span>
+  </button>;
 }
 // v663 : aperçu de l'import d'un RAI Excel, dans la page
 const SEC_L = { comps: "Identification", docs: "Documentation", qual: "Dossier qualité", visu: "Inspection visuelle" };
