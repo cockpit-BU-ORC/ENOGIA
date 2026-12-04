@@ -188,12 +188,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V689** : Planificateur — **Couloirs à la demi-journée** (barres coupées à midi, glisser `halfTarget` et durée `halfDurTo` par 0,5 j).
 - **V688** : Passeport ORC — **avancement des achats** dans l'étape Appro / Achats (`ApproBoard`, calculs `approBoard.js` testé : barre, gros composants de la configuration machine, familles, PO repliés).
 - **V687** : Planificateur — **demi-journées** (durées et décalages par 0,5 j `halfDur` / `fmtDur`, début l'après-midi `st.pm`, calcul en `s2` / `f2`, `n.pm` / `n.am`, barres coupées à midi).
 - **V686** : Menu — **sous-pages de la page ouverte repliables** (chevron cliquable, `subsClosed`, `localStorage` `enogia_nav_subs_closed`).
 - **V685** : Passeport ORC — **RAI directement dans son étape** (`RaiView inline`, `.rai2-inline`), plus de fenêtre ; les boutons RAI mènent à l'étape (`go("rai")`).
 - **V684** : Passeport ORC — **RAI en tuiles** comme la fiche de lancement de fab (`raiTiles.js` testé : `RAI_TILES`, `raiTileStats`, `raiTodo` ; `RaiTile` dans RaiView, classes `lt-*`, « Tout « OK » »).
-- **V683** : Planificateur — **noms des tâches modifiables**, étapes de base comprises (`steps[k].name`, `stepLabel`, vide = nom d'origine).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

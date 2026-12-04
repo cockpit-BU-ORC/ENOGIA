@@ -112,7 +112,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
         const key = nodeKey(p.pj, l.step), n = nodes[key]; if (!n || n.s === null) return;
         const a = dayNum(n.start), b = dayNum(n.finish);
         if (l.ms) { const cx = (a - lo + 0.5) * px; arr.push({ pj: p.pj, key, n, cx, from: cx - 6, to: cx + 12 + p.pj.length * 6.4 }); }
-        else { const x = (a - lo) * px, w = Math.max(px, (b - a + 1) * px), tw = p.pj.length * FS * 0.62 + 12, out = w < tw + 4; arr.push({ pj: p.pj, key, n, x, w, out, from: x, to: x + w + (out ? tw + 6 : 0) }); }
+        else { const hL = n.pm ? px / 2 : 0, x = (a - lo) * px + hL, w = Math.max(px / 2, (b - a + 1) * px - hL - (n.am ? px / 2 : 0)), tw = p.pj.length * FS * 0.62 + 12, out = w < tw + 4; arr.push({ pj: p.pj, key, n, x, w, out, from: x, to: x + w + (out ? tw + 6 : 0) }); }
       });
       arr.sort((p, q) => p.from - q.from);
       const tracks = []; arr.forEach(i => { let t = tracks.findIndex(e => e <= i.from + 0.5); if (t < 0) { t = tracks.length; tracks.push(0); } tracks[t] = i.to + 2; i.track = t; });
@@ -140,6 +140,12 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
     const bar = e.currentTarget.closest ? e.currentTarget.closest("[data-lane-key]") : null;
     drag.current = { ...d, x0: e.clientX, dd: 0, base, left0: bar ? parseFloat(bar.style.left) : null }; setDragKey(d.key + (d.kind === "resize" ? "|r" : ""));
   };
+  // v689 : début visé à la demi-journée (un jour non ouvré → le matin du jour ouvré suivant) ; durée allongée ou raccourcie par 0,5 j
+  const halfTarget = (n, dd) => { const h = dayNum(n.start) * 2 + (n.pm ? 1 : 0) + dd, day = isoOfDay(Math.floor(h / 2)), work = cal.isWork(day);
+    return { date: cal.dateOf(cal.idxOnOrAfter(day)), pm: work && h % 2 === 1 }; };
+  const halfDurTo = (n, dd) => { const h = dayNum(n.finish) * 2 + (n.am ? 0 : 1) + dd, end = isoOfDay(Math.floor(h / 2));
+    if (end < n.start) return 0.5;
+    return Math.max(0.5, halfDur(cal.countBetween(n.start, end) - (n.pm ? 0.5 : 0) - (cal.isWork(end) && h % 2 === 0 ? 0.5 : 0))); };
   useEffect(() => {
     if (!dragKey) return;
     const move = e => {
@@ -147,17 +153,19 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
       if (tipRef.current) { tipRef.current.style.left = (e.clientX + 14) + "px"; tipRef.current.style.top = (e.clientY + 16) + "px"; }
       // la barre colle à la souris (écart restant jusqu'à la souris, mesuré après le recalcul du plan)
       if (d.kind === "move" && d.left0 != null) { d.cx = e.clientX; follow(d); }
-      const dd = Math.round((e.clientX - d.x0) / px); if (dd === d.dd) return; d.dd = dd;
+      // v689 (« le planificateur à la demi-journée en mode Couloirs aussi ») : on glisse par demi-journée
+      const dd = Math.round((e.clientX - d.x0) / (px / 2)); if (dd === d.dd) return; d.dd = dd;
       if (dd === 0) { d.cand = null; setTip(""); onPreview(null); return; }
-      const ns = isoOfDay(dayNum(d.node.start) + dd);
-      const cand = d.kind === "move" ? moveStepTo(d.base, cal, d.pj, d.step, cal.dateOf(cal.idxOnOrAfter(ns))) : setStep(d.base, d.pj, d.step, { dur: Math.max(1, cal.countBetween(d.node.start, isoOfDay(dayNum(d.node.finish) + dd))) });
-      d.cand = cand; setTip(d.kind === "move" ? "début " + fmtIso(cal.dateOf(cal.idxOnOrAfter(ns))) : Math.max(1, cal.countBetween(d.node.start, isoOfDay(dayNum(d.node.finish) + dd))) + " j ouvrés"); onPreview(cand);
+      let cand, tipTxt;
+      if (d.kind === "move") { const w = halfTarget(d.node, dd); cand = setStep(moveStepTo(d.base, cal, d.pj, d.step, w.date), d.pj, d.step, { pm: w.pm || null }); d.want = w.date; tipTxt = "début " + fmtIso(w.date) + (w.pm ? " après-midi" : ""); }
+      else { const v = halfDurTo(d.node, dd); cand = setStep(d.base, d.pj, d.step, { dur: v }); tipTxt = fmtDur(v) + " j ouvrés"; }
+      d.cand = cand; setTip(tipTxt); onPreview(cand);
     };
     const up = () => {
       const d = drag.current; drag.current = null; setDragKey(null); setTip(""); if (!d) return;
       settle(d.key);
       if (d.dd) dragged.current = Date.now();
-      if (d.dd && d.cand) { const want = d.kind === "move" ? cal.dateOf(cal.idxOnOrAfter(isoOfDay(dayNum(d.node.start) + d.dd))) : null; onCommit(d.cand, { pj: d.pj, key: want ? d.key : null, want }); } else onPreview(null);
+      if (d.dd && d.cand) { const want = d.kind === "move" ? d.want : null; onCommit(d.cand, { pj: d.pj, key: want ? d.key : null, want }); } else onPreview(null);
     };
     const esc = e => { if (e.key === "Escape") { const d = drag.current; drag.current = null; setDragKey(null); setTip(""); onPreview(null); if (d) settle(d.key); } };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("keydown", esc);

@@ -6161,3 +6161,8 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ce qui change : maquette `v687-achats-passeport.html` (« Les trois réunis », « Go achats »). L'étape « Appro / Achats » du passeport (`ApproBoard`) montre le % de lignes livrées, une barre empilée livré / en attente de livraison / commandé / à commander (hachuré), les retards et la dernière livraison prévue ; les gros composants = éléments achetés de la configuration machine (`el.achat`, `el.scope`) — leurs lignes sont celles de leur famille qui portent leur nom ou leur valeur prévue, sinon toute la famille (« famille … ») ; un clic sur une tuile montre ses lignes ; une barre par famille d'Achats (scope) ; les commandes (PO) repliées. Calculs : `src/approBoard.js` (`approLines`, `approBoard`, testé). Lecture seule.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/approBoard.js`, `src/approBoard.test.js`, `src/components/ApproBoard.js`, `src/components/PassportBook.js`, `src/styles.css`.
+
+## V689 — Planificateur : les Couloirs à la demi-journée
+- Ce qui change : dans la vue Couloirs, les barres commencent au milieu du jour (`n.pm`) et s'arrêtent à midi (`n.am`), comme le Gantt depuis la V687 ; glisser une barre la déplace par demi-journée (`halfTarget` : date imposée + `pm`, un jour non ouvré donne le matin du jour ouvré suivant) ; tirer son bord droit change la durée par 0,5 j (`halfDurTo`).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/planner/PlannerLanes.js`.

@@ -2132,4 +2132,7 @@ export const RELEASE_CATALOG = [
   { v: "688", t: "Passeport ORC, l'avancement des achats dans l'étape Appro / Achats", items: [
     ["Passeport ORC", "Avancement des achats : barre globale, gros composants, familles, PO repliés"],
   ] },
+  { v: "689", t: "Planificateur, les Couloirs à la demi-journée", items: [
+    ["Planificateur", "Couloirs : barres coupées à midi, glisser et durée par 0,5 j"],
+  ] },
 ];
