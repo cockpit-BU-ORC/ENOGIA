@@ -139,3 +139,15 @@ test("v647 : les tâches ajoutées au planificateur sont publiées avec le PJ et
   expect(diffRows(rows, out).some(c => c.field === "steps")).toBe(true);
   expect(publishedSteps(plan.pjs[0], schedule(plan, cal)).length).toBe(st.length);
 });
+
+// v683 : toute tâche se renomme, étapes de base comprises ; un nom vide rend le nom d'origine
+test("v683 : renommer une étape de base", () => {
+  const { stepLabel, diffPlans } = require("./engine");
+  const plan = initPlanFromRows(rows, makeCalendar({ closurePeriods: [] }));
+  expect(stepLabel(plan.pjs[0], "production")).toBe("Production");
+  const p2 = setStep(plan, "PJ1", "production", { name: "Montage skid" });
+  expect(stepLabel(p2.pjs.find(p => p.pj === "PJ1"), "production")).toBe("Montage skid");
+  expect(diffPlans(plan, p2).some(c => /renommée « Production » → « Montage skid »/.test(c.text))).toBe(true);
+  const p3 = setStep(p2, "PJ1", "production", { name: null });
+  expect(stepLabel(p3.pjs.find(p => p.pj === "PJ1"), "production")).toBe("Production");
+});

@@ -6131,3 +6131,8 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Bouton « Réduire » en tête du panneau de gauche de chaque étape du passeport (`pb-amini`) : le panneau devient une ligne au-dessus du contenu (pictogramme, titre en 20 px, état « en cours / terminée / Clôturée », « Déplier ») et le contenu prend toute la largeur. Le numéro, la phrase, « Clôturer l'étape », l'avancement et les liens sont masqués tant que le panneau est réduit.
 - Choix gardé pour toutes les étapes et sur le poste : `localStorage` `enogia_pb_aside_mini`.
 - Fichiers : `src/components/PassportBook.js`, `src/styles.css`.
+
+## V683 — Planificateur : les noms des tâches se changent
+- Ce qui change : les étapes de base (Arrivée, Production, Tests, Packing, Départ) se renomment comme les tâches ajoutées, d'un clic sur leur nom dans la liste du Gantt ; vide = nom d'origine. Le nom suit dans les barres, les couloirs, le panneau d'informations et la liste des changements (« renommée »).
+- Données : `steps[k].name` dans le brouillon `planning/plan` (absent = nom d'origine). Aucune clé `localStorage`.
+- Fichiers : `src/planner/engine.js` (`stepLabel`, diff), `src/planner/engine.test.js`, `src/planner/PlannerGantt.js`, `src/planner/PlannerLanes.js`.

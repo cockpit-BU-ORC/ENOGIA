@@ -42,7 +42,8 @@ export const PHASES = [["production", "Production"], ["tests", "Tests"], ["finPr
 export const PHASE_LABEL = Object.fromEntries(PHASES);
 export const benchOf = p => (p && p.steps && p.steps.tests && Number(p.steps.tests.banc) === 2 ? 2 : 1);
 export const phaseOf = (p, k) => isCustomKey(k) ? ((p && p.steps && p.steps[k] && p.steps[k].phase) || null) : (k === "production" || k === "tests" || k === "finProd" ? k : null);
-export const stepLabel = (p, k) => isCustomKey(k) ? ((p && p.steps && p.steps[k] && p.steps[k].name) || "Tâche") : STEP_LABEL[k];
+// v683 (demandé : « pouvoir changer les noms des tâches dans le planificateur ») : toute tâche, étapes de base comprises, peut porter un nom (steps[k].name) ; vide = nom d'origine
+export const stepLabel = (p, k) => { const nm = p && p.steps && p.steps[k] && p.steps[k].name; return (nm && String(nm).trim()) || (isCustomKey(k) ? "Tâche" : STEP_LABEL[k]); };
 export function addCustomStep(plan, pj, name) {
   const np = clonePlan(plan); const p = np.pjs.find(x => x.pj === pj); if (!p) return { plan, key: null };
   let n = 1; while (p.steps["x" + n]) n++; const id = "x" + n;
@@ -388,7 +389,7 @@ export function diffPlans(a, b) {
     [...ka].forEach(s => { if (!kb.has(s)) out.push({ pj: k, kind: isCustomKey(s) ? "Tâche libre" : "Étape", text: "« " + stepLabel(pa, s) + " » retirée" }); });
     [...kb].filter(s => ka.has(s)).forEach(s => {
       const x = pa.steps[s], y = pb.steps[s], lab = stepLabel(pb, s);
-      if (isCustomKey(s) && (x.name || "") !== (y.name || "")) out.push({ pj: k, kind: "Tâche libre", text: "renommée « " + (x.name || "Tâche") + " » → « " + lab + " »" });
+      if ((x.name || "") !== (y.name || "")) out.push({ pj: k, kind: isCustomKey(s) ? "Tâche libre" : "Étape", text: "renommée « " + stepLabel(pa, s) + " » → « " + lab + " »" });
       if ((x.dur || 0) !== (y.dur || 0) && !STEP_IS_MS[s]) out.push({ pj: k, kind: "Durée", text: lab + " : " + (x.dur || "—") + " → " + (y.dur || "—") + " j ouvrés" });
       if ((x.snet || null) !== (y.snet || null)) out.push({ pj: k, kind: "Date imposée", text: lab + " : " + (x.snet ? isoFr(x.snet) : "aucune") + " → " + (y.snet ? isoFr(y.snet) : "aucune") });
       const wa = stepWork(pa, s), wb = stepWork(pb, s); if (wa !== null && wb !== null && Math.round(wa * 10) !== Math.round(wb * 10)) out.push({ pj: k, kind: "Travail", text: lab + " : " + wa + " → " + wb + " h" });

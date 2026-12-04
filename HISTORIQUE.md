@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V677** : Passeport ORC — **Design fusionné dans la configuration machine** ; fiche de lancement de fab qui reprend la configuration (`cfgFallback`) et **l'autre machine du même projet** (`sibLaunchOf`) ; **N/A** ; achats saisissables à la main ; étape 06 verte selon `L.valid` ; Fabrication sans composants ; Tests réduit (retour checklist de debug / PV de FAT, `openPop(v, pj, step)`).
 - **V676** : Passeport ORC — **pompes cycle proposées** par gamme (`pumpCycle.js`, récapitulatif BE003-DC004 repris dans Réglages par le propriétaire, `machines.pumpCycle`, sans prix) ; fiche de lancement de fab **sans équipe ni ressources**, tuiles de l'étape 06 qui ouvrent leur rubrique (`LaunchBoard open`), tampon « Validé » sur la rubrique.
 - **V675** : fenêtres **sans défilement horizontal** partout (checklists debug / tests en colonnes fixes, Achats, Cash in prévu, colisage, ajouts au planning initial, fenêtres de Turbines et vibrations agrandies).
 - **V674** : Finance — fenêtre des jalons d'un mois **plus grande (1280 px) et sans défilement horizontal** (libellés à la ligne).

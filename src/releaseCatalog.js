@@ -2114,4 +2114,7 @@ export const RELEASE_CATALOG = [
   { v: "682", t: "Passeport ORC : le panneau de gauche des étapes se réduit", items: [
     ["Passeport ORC", "Panneau de gauche des étapes réductible à une ligne (pictogramme, titre, état), choix mémorisé sur le poste."],
   ] },
+  { v: "683", t: "Planificateur, les noms des tâches se changent", items: [
+    ["Planificateur", "Toutes les tâches se renomment d'un clic sur leur nom (vide = nom d'origine)"],
+  ] },
 ];
