@@ -2123,4 +2123,7 @@ export const RELEASE_CATALOG = [
   { v: "685", t: "Passeport ORC, la RAI directement dans son étape", items: [
     ["Passeport ORC", "RAI directement dans l'étape du passeport (plus de fenêtre)"],
   ] },
+  { v: "686", t: "Menu, les sous-pages de la page ouverte se replient", items: [
+    ["Menu", "Sous-pages de la page ouverte repliables (flèche), choix gardé sur le poste"],
+  ] },
 ];

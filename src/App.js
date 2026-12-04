@@ -97,7 +97,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-04-v685-passeport-rai-directe";
+const APP_BUILD_VERSION = "2026-12-04-v686-menu-sous-pages-repliables";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1229,6 +1229,10 @@ export default function App(){
   // entrées sous la souris) ; les sous-pages s'ouvrent au clic sur le chevron (subsOpen), l'entrée active reste dépliée.
   const [subsOpen,setSubsOpen]=useState(()=>new Set()),navHoverT=useRef(0);
   const togSubs=id=>setSubsOpen(s0=>{const n=new Set(s0);if(n.has(id))n.delete(id);else n.add(id);return n;});
+  // v686 (demandé : « je n'arrive pas à réduire les pages pour ne plus voir les sous-pages dans le panel à gauche ») : les sous-pages de la page
+  // ouverte se replient aussi (chevron cliquable), gardé sur ce poste (enogia_nav_subs_closed)
+  const [subsClosed,setSubsClosed0]=useState(()=>{try{return new Set(JSON.parse(localStorage.getItem("enogia_nav_subs_closed")||"[]"));}catch(e){return new Set();}});
+  const togSubsClosed=id=>setSubsClosed0(s0=>{const n=new Set(s0);if(n.has(id))n.delete(id);else n.add(id);try{localStorage.setItem("enogia_nav_subs_closed",JSON.stringify([...n]));}catch(e){}return n;});
   // v378 (demandé : « déplier et replier les gros dossiers du panneau de gauche, police plus grosse ; garder le dépliage automatique et smooth,
   // mais pas un truc qui s'ouvre et se ferme au passage de la souris ») : rubriques repliables au clic seulement (gardé sur ce poste) ;
   // la rubrique de la page ouverte se déplie d'elle-même (fondu 180 ms) quand on y arrive.
@@ -1360,16 +1364,15 @@ export default function App(){
           <span aria-hidden="true" style={{display:"inline-flex",opacity:.7,transform:closed?"rotate(-90deg)":"none",transition:"transform var(--e-dur-menu) var(--e-ease)"}}><NavIcon name="chevronDown" size={14}/></span></button>}
         {navCompact&&!!g&&<div className="enogia-nav-grp" style={{width:18,height:1,background:NAV.industrial?"rgba(255,255,255,.18)":T.line,margin:"4px 0"}}/>}
         <div id={"enogia-grp-"+g} key={g+"-"+(grpAnim[g]||0)} role="group" aria-label={g||"Accueil"} className={(closed?"enogia-grp-closed":"")+(grpAnim[g]?" enogia-cl-in":"")} style={{display:"flex",flexDirection:"column",gap:4,marginTop:g?0:12}}>
-        {items.map(it=>{const on=it.on,hasSubs=it.subs&&it.subs.length>1,showSubs=(on||subsOpen.has(it.id))&&hasSubs;return(<React.Fragment key={it.id}>
+        {items.map(it=>{const on=it.on,hasSubs=it.subs&&it.subs.length>1,showSubs=(on?!subsClosed.has(it.id):subsOpen.has(it.id))&&hasSubs;return(<React.Fragment key={it.id}>
           <div style={{position:"relative"}}>
           <button className="enogia-nav-btn e-hov e-hov-ink" data-on={on?"1":"0"} onClick={()=>{if(coarse&&!on&&hasSubs&&!subsOpen.has(it.id)){togSubs(it.id);return;}it.go();try{window.scrollTo({top:0});}catch(e){}if(!hasSubs)setNavPeek(false);}} /* v381 : une entrée à sous-pages garde le menu ouvert : ses sous-pages se déplient sous elle */ title={it.l} aria-label={it.badge?it.l+", "+it.badge+" nouvelle"+(it.badge>1?"s":"")+" mise"+(it.badge>1?"s":"")+" à jour":it.l} aria-current={on?"page":undefined}
             style={{position:"relative",width:navCompact?40:"100%",height:40,borderRadius:navCompact?12:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:on?NAV.bgOn:"transparent",color:on?NAV.inkOn:NAV.ink,fontFamily:it.id==="home"?T.fontDisplay:T.font,fontSize:it.id==="home"?17:FZ.sm,fontWeight:on||it.id==="home"?600:500,whiteSpace:"nowrap",transition:"background var(--e-dur-menu) ease, color var(--e-dur-menu) ease","--nav-mark":NAV.mark,"--e-hov-bg":NAV.hover,"--e-hov-ink":NAV.hoverInk}}
             aria-expanded={hasSubs?!!showSubs:undefined}>
             <NavIcon name={it.icon} size={19} fill={on}/>{!navCompact&&<span className="enogia-nav-lab" style={{flex:1,textAlign:"left"}}>{it.l}</span>}{hasSubs&&!navCompact&&<span aria-hidden="true" style={{width:28,flexShrink:0}}/>}{it.id==="planning"&&<ChangesBadge n={unseenChanges.length}/>}</button>
-          {hasSubs&&!navCompact&&!on&&<button type="button" onClick={e=>{e.stopPropagation();togSubs(it.id);}} aria-label={(showSubs?"Replier":"Déplier")+" les pages de "+it.l} aria-expanded={!!showSubs} title={(showSubs?"Replier":"Déplier")+" les sous-pages"}
+          {hasSubs&&!navCompact&&<button type="button" onClick={e=>{e.stopPropagation();if(on)togSubsClosed(it.id);else togSubs(it.id);}} aria-label={(showSubs?"Replier":"Déplier")+" les pages de "+it.l} aria-expanded={!!showSubs} title={(showSubs?"Replier":"Déplier")+" les sous-pages"}
             style={{position:"absolute",right:4,top:6,width:28,height:28,borderRadius:8,border:"none",background:"transparent",color:on?NAV.inkOn:NAV.ink,display:"inline-grid",placeItems:"center",cursor:"pointer",opacity:.75}}>
             <span style={{display:"inline-flex",transform:showSubs?"rotate(0deg)":"rotate(-90deg)",transition:"transform var(--e-dur-menu) var(--e-ease)"}}><NavIcon name="chevronDown" size={13}/></span></button>}
-          {hasSubs&&!navCompact&&on&&<span aria-hidden="true" style={{position:"absolute",right:12,top:13,display:"inline-flex",opacity:.6,color:NAV.inkOn,pointerEvents:"none"}}><NavIcon name="chevronDown" size={13}/></span>}
           </div>
           {showSubs&&<div role="group" aria-label={"Pages de "+it.l} className="enogia-nav-subs enogia-cl-in" style={{display:"flex",flexDirection:"column",margin:"0 0 4px 30px",paddingLeft:8,borderLeft:"1px solid "+(NAV.industrial?"rgba(255,255,255,.16)":T.line)}}>
             {it.subs.map(sb=><button key={sb.id} type="button" className="enogia-nav-sub" onClick={()=>{sb.go();try{window.scrollTo({top:0});}catch(e){}setNavPeek(false);}} aria-current={sb.on?"page":undefined}

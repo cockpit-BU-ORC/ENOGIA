@@ -6146,3 +6146,8 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ce qui change : l'étape RAI du passeport affiche la RAI en tuiles sur place (`RaiView inline`), comme la fiche de lancement de fab (V681) ; plus de bouton « Ouvrir le RAI » ni de fenêtre par-dessus. Les boutons « RAI » de l'accueil du passeport et des choses à traiter mènent à l'étape. La fenêtre de la RAI reste utilisée ailleurs (Liste, Tests : `RaiPop`).
 - Données : inchangées. Aucune clé `localStorage`.
 - Fichiers : `src/components/PassportBook.js`, `src/components/RaiView.js`, `src/styles.css`.
+
+## V686 — Menu : les sous-pages de la page ouverte se replient
+- Ce qui change : dans le menu de gauche, la flèche à droite d'une page ouverte devient un bouton « Replier / Déplier les pages de … » ; jusqu'ici les sous-pages de la page ouverte restaient toujours dépliées. Les autres pages gardent leur flèche « Déplier ».
+- Clé `localStorage` : `enogia_nav_subs_closed` (pages dont les sous-pages sont repliées quand la page est ouverte).
+- Fichiers : `src/App.js`.
