@@ -190,12 +190,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V693** : Nouveautés — **entrées V573 → V692 reprises** dans `releaseNotes.js` (le script de version ratait l'ajout : fins de ligne Windows).
 - **V692** : Lot P2 de l'audit — **plus de code PIN**, `npm audit fix` des fonctions, connexion grise au repos et sans étiquettes sur téléphone, étape Appro / Achats en retard, **charge du planificateur juste aux demi-journées** (`bucketsOf`, `workEnd2`).
 - **V691** : Sécurité — **lot P1 de l'audit** : bibliothèques dans `public/vendor` (SheetJS 0.20.3, ExcelJS, Leaflet, three.js), photos supprimées par l'auteur ou un admin (`photosOk`, `storage.rules`), contrastes en sombre, débordements sur téléphone.
 - **V690** : Achats / Appro — **synchro Odoo : exemptions d'index Firestore** (`firestore.indexes.json` : `po`, `lignes`, `composants`, `projets`, `fournisseurs` de la collection `planning`), message d'erreur clair.
 - **V689** : Planificateur — **Couloirs à la demi-journée** (barres coupées à midi, glisser `halfTarget` et durée `halfDurTo` par 0,5 j).
 - **V688** : Passeport ORC — **avancement des achats** dans l'étape Appro / Achats (`ApproBoard`, calculs `approBoard.js` testé : barre, gros composants de la configuration machine, familles, PO repliés).
-- **V687** : Planificateur — **demi-journées** (durées et décalages par 0,5 j `halfDur` / `fmtDur`, début l'après-midi `st.pm`, calcul en `s2` / `f2`, `n.pm` / `n.am`, barres coupées à midi).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

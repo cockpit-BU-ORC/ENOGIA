@@ -6195,3 +6195,8 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Restent à décider (Gabriel) : S6 (lecture des achats), R1 (un seul système d'accès), C3 (Nouveautés depuis la V572), D1 (mesure du paquet de départ), S9 (tests des règles avec l'émulateur), S10 (console).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/SharedUI.js`, `src/App.js`, `src/components/ProjectModal.js`, `src/components/ManagerPanel.js`, `src/roles.js`, `functions/package-lock.json`, `src/access.js`, `src/components/LoginCycle.js`, `src/styles.css`, `src/components/PassportBook.js`, `src/planner/PlannerLoad.js`, `src/planner/engine.js`, `src/planner/engine.test.js`.
+
+## V693 — Nouveautés : les notes de version reprennent
+- Ce qui change : audit C3 — `src/releaseNotes.js` n'avait plus d'entrée depuis la V572 : le script de version cherchait une fin de ligne Unix et le fichier est en fins de ligne Windows (ajout silencieusement raté). 120 entrées V573 → V692 reprises du catalogue des versions (`releaseCatalog.js`), date = date du commit ; textes des V683 → V692 repris des notes rédigées pour l'utilisateur. Les entrées « Revue de code », « Onboarding RH » et « Finance » sont réservées au super admin (`admin: true`). Le script ajoute de nouveau une entrée à chaque version (identifiant `AAAA-MM-vNNN`). Ceux qui ont raté plusieurs versions ne voient que les 3 plus récentes à la connexion ; Gabriel peut masquer ou réécrire une entrée dans Réglages › Nouveautés.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/releaseNotes.js`.

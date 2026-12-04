@@ -2147,4 +2147,7 @@ export const RELEASE_CATALOG = [
     ["Planificateur", "Charge par semaine juste avec les demi-journées et les réserves"],
     ["Passeport ORC", "Étape Appro / Achats en retard tant qu'une commande l'est"],
   ] },
+  { v: "693", t: "Nouveautés, les notes de version reprennent", items: [
+    ["Nouveautés", "Entrées V573 → V692 reprises du catalogue des versions ; le script de version les ajoute de nouveau"],
+  ] },
 ];

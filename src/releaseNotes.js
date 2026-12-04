@@ -7,6 +7,1000 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v693",
+    date: "2026-12-04",
+    title: "V693 : Nouveautés, les notes de version reprennent",
+    items: [
+      { t: "Nouveautés", d: "Les nouveautés de la V573 à aujourd'hui sont de nouveau dans le journal et la fenêtre de connexion." },
+    ],
+  },
+  // v692 : entrées V573 → V692 reprises du catalogue des versions (le script de version n'écrivait plus ici : fins de ligne Windows)
+  {
+    id: "2026-12-v692",
+    date: "2026-12-04",
+    title: "V692 : Lot P2 de l'audit : plus de code PIN, connexion, passeport et charge du planificateur",
+    items: [
+      { t: "Planificateur", d: "La charge atelier compte une tâche qui commence l'après-midi ou finit à midi pour une demi-journée." },
+      { t: "Passeport ORC", d: "L'étape Appro / Achats n'est plus « terminée » tant qu'une commande est en retard." },
+    ],
+  },
+  {
+    id: "2026-12-v691",
+    date: "2026-12-04",
+    title: "V691 : Sécurité et lisibilité, le lot P1 de l'audit",
+    items: [
+      { t: "Sécurité", d: "Les bibliothèques Excel, cartes, 3D et PowerPoint sont servies par le site, plus par des serveurs extérieurs. La lecture des Excel importés passe à une version sans faille connue. Une photo de machine ne se supprime plus que par son auteur ou un admin." },
+    ],
+  },
+  {
+    id: "2026-12-v690",
+    date: "2026-12-04",
+    title: "V690 : Achats / Appro, la synchronisation Odoo ne bute plus sur la limite d'index de Firestore",
+    items: [
+      { t: "Achats / Appro", d: "La synchronisation Odoo peut de nouveau enregistrer les commandes (PO) : le document des achats dépassait une limite technique de Firestore." },
+    ],
+  },
+  {
+    id: "2026-12-v689",
+    date: "2026-12-04",
+    title: "V689 : Planificateur, les Couloirs à la demi-journée",
+    items: [
+      { t: "Planificateur", d: "Dans les Couloirs, une tâche qui commence l'après-midi ou finit à midi s'affiche sur la demi-journée. On la glisse et on change sa durée par demi-journée." },
+    ],
+  },
+  {
+    id: "2026-12-v688",
+    date: "2026-12-04",
+    title: "V688 : Passeport ORC, l'avancement des achats dans l'étape Appro / Achats",
+    items: [
+      { t: "Passeport ORC", d: "L'étape Appro / Achats montre où en sont les achats de la machine : une barre de toutes les lignes (livré, en attente, commandé, à commander), les gros composants de la configuration machine avec leur date de livraison, puis une barre par famille. Les commandes (PO) sont repliées en bas." },
+    ],
+  },
+  {
+    id: "2026-12-v687",
+    date: "2026-12-04",
+    title: "V687 : Planificateur, les tâches se comptent à la demi-journée",
+    items: [
+      { t: "Planificateur", d: "Les durées et les décalages se saisissent par demi-journée (0,5 ; 1,5 j…). Une tâche peut commencer l'après-midi : case « Commence l'après-midi » sur la tâche, et la tâche qui suit une fin à midi démarre l'après-midi d'elle-même." },
+    ],
+  },
+  {
+    id: "2026-12-v686",
+    date: "2026-12-04",
+    title: "V686 : Menu, les sous-pages de la page ouverte se replient",
+    items: [
+      { t: "Menu", d: "Les sous-pages de la page ouverte se replient d'un clic sur la flèche à droite de son nom, dans le menu de gauche. Le choix est gardé sur ce poste." },
+    ],
+  },
+  {
+    id: "2026-12-v685",
+    date: "2026-12-04",
+    title: "V685 : Passeport ORC, la RAI directement dans son étape",
+    items: [
+      { t: "Passeport ORC", d: "La RAI s'affiche directement dans son étape du passeport, comme la fiche de lancement de fab : plus de fenêtre à ouvrir." },
+    ],
+  },
+  {
+    id: "2026-12-v684",
+    date: "2026-12-04",
+    title: "V684 : Passeport ORC, la RAI en tuiles comme la fiche de lancement de fab",
+    items: [
+      { t: "Passeport ORC", d: "La RAI s'ouvre sur six tuiles (composants, documentation, dossier qualité, inspection visuelle, plan d'action, signatures) qui se remplissent au fil des contrôles. Un clic ouvre le détail, avec « Tout OK » pour aller vite." },
+    ],
+  },
+  {
+    id: "2026-12-v683",
+    date: "2026-12-04",
+    title: "V683 : Planificateur, les noms des tâches se changent",
+    items: [
+      { t: "Planificateur", d: "Toutes les tâches, étapes de base comprises, se renomment d'un clic sur leur nom. Un nom vidé reprend le nom d'origine." },
+    ],
+  },
+  {
+    id: "2026-12-v682",
+    date: "2026-12-04",
+    title: "V682 : Passeport ORC : le panneau de gauche des étapes se réduit",
+    items: [
+      { t: "Passeport ORC", d: "Panneau de gauche des étapes réductible à une ligne (pictogramme, titre, état), choix mémorisé sur le poste." },
+    ],
+  },
+  {
+    id: "2026-12-v681",
+    date: "2026-12-04",
+    title: "V681 : Passeport ORC : les tuiles de la fiche de lancement de fab directement dans l'étape",
+    items: [
+      { t: "Passeport ORC", d: "Tuiles et lignes à valider de la fiche de lancement de fab directement dans l'étape du passeport ; les rubriques du dossier et les signatures restent en dessous." },
+    ],
+  },
+  {
+    id: "2026-12-v680",
+    date: "2026-12-04",
+    title: "V680 : Turbines : la demande SAV dit de quoi on a besoin (turbines, roue, injecteur)",
+    items: [
+      { t: "Turbines", d: "Coches Turbines / Roue / Injecteur dans la demande de turbines SAV ; besoins, compteurs et remplissage automatique ne comptent que les pièces demandées." },
+    ],
+  },
+  {
+    id: "2026-12-v679",
+    date: "2026-12-04",
+    title: "V679 : Turbines : les projets SAV (SAV468, suite du PJ468) se choisissent comme les PJ",
+    items: [
+      { t: "Turbines", d: "Projets SAV (SAV468 = suite du PJ468) dans la demande de turbines SAV et dans « Affaire / client » ; une turbine affectée à SAV468 revient à la demande SAV468." },
+    ],
+  },
+  {
+    id: "2026-12-v678",
+    date: "2026-12-03",
+    title: "V678 : Passeport ORC : fiche de lancement de fab en tuiles, une ligne = un « Valider »",
+    items: [
+      { t: "Passeport ORC", d: "Fiche de lancement de fab en tuiles : lignes lues dans la configuration machine, un « Valider » par ligne, blocages (à définir, monté ≠ nécessaire, pièce en retard), « Revalider » si la valeur change." },
+      { t: "Passeport ORC", d: "Lignes ajoutées ou retirées ; état des lieux des caisses atelier (Production ORC) ; « Lancer en production » quand tout est validé." },
+    ],
+  },
+  {
+    id: "2026-12-v677",
+    date: "2026-12-03",
+    title: "V677 : Passeport ORC : Design et configuration machine réunis, fiche de lancement de fab reliée",
+    items: [
+      { t: "Passeport ORC", d: "Design fusionné dans la configuration machine ; fiche de lancement de fab qui reprend la configuration et le même projet ; N/A ; achats saisissables à la main." },
+      { t: "Passeport ORC", d: "Étape 06 au vert selon la fiche ; Fabrication sans composants ; Tests réduit avec retour sur la checklist de debug et le PV de FAT." },
+    ],
+  },
+  {
+    id: "2026-12-v676",
+    date: "2026-12-03",
+    title: "V676 : Passeport ORC : pompes cycle proposées, fiche de lancement de fab allégée",
+    items: [
+      { t: "Passeport ORC", d: "Pompes cycle proposées par gamme (récapitulatif BE003-DC004 repris dans les Réglages, sans les prix)." },
+      { t: "Passeport ORC", d: "Fiche de lancement de fab : équipe et ressources retirées, tuiles qui ouvrent leur rubrique, tampon « Validé » posé sur la rubrique." },
+    ],
+  },
+  {
+    id: "2026-12-v675",
+    date: "2026-12-03",
+    title: "V675 : Fenêtres plus grandes, sans défilement horizontal",
+    items: [
+      { t: "Tests", d: "Checklists de debug et de tests : colonnes en largeur fixe, libellés à la ligne, défilement vertical seulement." },
+      { t: "Turbines", d: "Fenêtres agrandies (1100 à 1400 px), sans défilement horizontal." },
+    ],
+  },
+  {
+    id: "2026-12-v674",
+    date: "2026-12-03",
+    title: "V674 : Finance : liste des jalons d'un mois plus grande, sans défilement horizontal",
+    items: [
+      { t: "Finance", d: "Fenêtre des jalons : 1280 px, libellés à la ligne, défilement vertical seulement.", admin: true },
+    ],
+  },
+  {
+    id: "2026-12-v673",
+    date: "2026-12-03",
+    title: "V673 : Passeport ORC : page d'accueil",
+    items: [
+      { t: "Passeport ORC", d: "Accueil animé (PassportHome.js, calculs passportHome.js) : recherche, à la une, 4 chiffres, à traiter, récents, conformité, parc par étape." },
+    ],
+  },
+  {
+    id: "2026-12-v672",
+    date: "2026-12-03",
+    title: "V672 : Passeport ORC : étapes clôturées, fiche de lancement de fab validée par rubrique, RAI (désignation et S/N, photos rangées par S/N)",
+    items: [
+      { t: "Passeport ORC", d: "Étapes clôturées mais modifiables (P.closed) ; sous-domaine tout OK au vert ; animations OK / NOK et à l'enregistrement." },
+      { t: "Fiche de lancement de fab", d: "Fermer / Valider par fenêtre (L.valid), équipe et ressources, révision + lien réseau." },
+      { t: "RAI", d: "Désignation et S/N séparés (row.nm), composants ajoutés / retirés (compAdd / compOff), photos rangées par S/N (OCR) ou par recherche ; import refusé proprement si le site a été mis à jour." },
+    ],
+  },
+  {
+    id: "2026-12-v671",
+    date: "2026-12-03",
+    title: "V671 : Passeport ORC : roue, injecteur et bouchages réglés sur place ; retour au passeport",
+    items: [
+      { t: "Passeport ORC", d: "Roue, injecteur, bouchages réglés sur place (prévu de Turbines + fiche de lancement de fab lancée)." },
+      { t: "Passeport ORC", d: "Bouton « Retour au passeport » après l'ouverture de Turbines (navBack.js)." },
+    ],
+  },
+  {
+    id: "2026-12-v670",
+    date: "2026-12-03",
+    title: "V670 : KPI : Capacité de l'atelier (CA, charge, leviers) ; configuration « 2 × 20 kW »",
+    items: [
+      { t: "KPI", d: "Sous-page Capacité : simulateur de capacité de l'atelier (artefact intégré, maquette B)." },
+      { t: "Turbines", d: "Configuration « 2 × 40 kW » renommée « 2 × 20 kW »." },
+    ],
+  },
+  {
+    id: "2026-12-v669",
+    date: "2026-12-03",
+    title: "V669 : Turbines : configurations des anciens projets reprises du tableau ; pages à pleine hauteur",
+    items: [
+      { t: "Turbines", d: "Configurations des anciens projets reprises du Tableau configuration machines (CSV, oui / non)." },
+      { t: "Besoins turbines", d: "Pages à pleine hauteur (useFitHeight)." },
+    ],
+  },
+  {
+    id: "2026-12-v668",
+    date: "2026-12-03",
+    title: "V668 : Fiche projet : les pénalités dans la carte Finance",
+    items: [
+      { t: "Fiche projet", d: "Pénalités lues dans la carte Finance." },
+    ],
+  },
+  {
+    id: "2026-12-v667",
+    date: "2026-12-03",
+    title: "V667 : Turbines : unique source de la roue, de l'injecteur et des bouchages",
+    items: [
+      { t: "Turbines", d: "Configuration turbine réglée seulement dans Turbines, lue partout ailleurs." },
+    ],
+  },
+  {
+    id: "2026-12-v666",
+    date: "2026-12-03",
+    title: "V666 : Passeport : turbines des PJ expédiés et clos, injecteur des mails",
+    items: [
+      { t: "Passeport ORC", d: "Turbines des PJ expédiés et clos dans le passeport." },
+    ],
+  },
+  {
+    id: "2026-12-v665",
+    date: "2026-12-03",
+    title: "V665 : Turbines : attributions des mails à valider, bouchages selon l'injecteur",
+    items: [
+      { t: "Turbines", d: "Attributions des turbines relevées dans les mails, validées par oui / non." },
+      { t: "Passeport ORC", d: "Bouchages selon les ouvertures de l'injecteur ; cadran Turbine unique." },
+    ],
+  },
+  {
+    id: "2026-12-v664",
+    date: "2026-12-03",
+    title: "V664 : RAI : import avec les photos du dossier, lecture plus souple",
+    items: [
+      { t: "Passeport ORC", d: "Import d'un RAI avec les photos de son dossier, rattachées aux points." },
+    ],
+  },
+  {
+    id: "2026-12-v663",
+    date: "2026-12-03",
+    title: "V663 : RAI : import d'un rapport d'acceptation interne au format Excel",
+    items: [
+      { t: "Passeport ORC", d: "Import d'un RAI Excel dans la RAI du passeport, avec aperçu et photos." },
+    ],
+  },
+  {
+    id: "2026-12-v662",
+    date: "2026-12-03",
+    title: "V662 : Configuration turbine partagée (passeport, fiche projet, Besoins turbines), projets installés, moins de défilements",
+    items: [
+      { t: "Passeport ORC", d: "Bouchages en − / + sur place ; configuration turbine commune avec la fiche projet et les Besoins turbines." },
+      { t: "Turbines", d: "« Projets installés » dans Besoins turbines." },
+      { t: "Configurations du Parc Machines", d: "Moins de défilements inutiles (hauteur des zones qui défilent)." },
+    ],
+  },
+  {
+    id: "2026-12-v661",
+    date: "2026-12-03",
+    title: "V661 : Calendrier et Gantt : défilement libre, « Production » seulement, PJ repliables",
+    items: [
+      { t: "Calendrier", d: "Défilement libre (30 semaines, 66 semaines, 22 mois), glisser à la souris, « Production » au lieu de montage méca / élec." },
+      { t: "Gantt", d: "Glisser à la souris, « Tout replier / Tout déplier », noms des tâches en italique sous la barre de chaque PJ." },
+    ],
+  },
+  {
+    id: "2026-12-v660",
+    date: "2026-12-03",
+    title: "V660 : Calendrier et Gantt : jours, semaines, mois, noms des tâches en entier",
+    items: [
+      { t: "Calendrier", d: "Jours, semaines, mois ; tâches du planificateur en toutes lettres (maquette v662)." },
+      { t: "Gantt", d: "Jours, semaines, mois ; une ligne par tâche sous chaque PJ (maquette v662)." },
+    ],
+  },
+  {
+    id: "2026-12-v659",
+    date: "2026-12-03",
+    title: "V659 : Production turbines : projets propres à la production turbines",
+    items: [
+      { t: "Production turbines", d: "Projets prod turbines (retour de Jérémie)." },
+    ],
+  },
+  {
+    id: "2026-12-v658",
+    date: "2026-12-02",
+    title: "V658 : Planificateur : codes et couleurs des opérations",
+    items: [
+      { t: "Planificateur", d: "Réglage des codes et couleurs des opérations (Calendrier de production, Gantt)." },
+    ],
+  },
+  {
+    id: "2026-12-v657",
+    date: "2026-12-02",
+    title: "V657 : Calendrier de production et Gantt de production",
+    items: [
+      { t: "Calendrier", d: "Calendrier de production en blocs (opérations du planificateur à la suite, codes et couleurs)." },
+      { t: "Gantt", d: "Gantt de production en jours, semaines, mois ou trimestre." },
+    ],
+  },
+  {
+    id: "2026-12-v656",
+    date: "2026-12-02",
+    title: "V656 : Calendrier : Agenda et Mois retirés",
+    items: [
+      { t: "Calendrier", d: "Vues Agenda et Mois retirées ; la Grille remplace le mois au téléphone." },
+    ],
+  },
+  {
+    id: "2026-12-v655",
+    date: "2026-12-02",
+    title: "V655 : Calendrier : Grille et Frise par machine",
+    items: [
+      { t: "Calendrier", d: "Vues Grille et Frise par machine : tâches du planificateur, jalons clés, avancement dans le temps." },
+    ],
+  },
+  {
+    id: "2026-12-v654",
+    date: "2026-12-02",
+    title: "V654 : Production turbines : retour de Jérémie fusionné",
+    items: [
+      { t: "Production turbines", d: "Retour du kit de Jérémie fusionné avec les changements du site (aucun perdu)." },
+    ],
+  },
+  {
+    id: "2026-12-v653",
+    date: "2026-12-02",
+    title: "V653 : Animations : les 10 de la page Onboarding RH dans tout le Cockpit",
+    items: [
+      { t: "Cockpit", d: "10 animations de réussite (maquette v653) ; rien ne bouge si « réduire les animations »." },
+    ],
+  },
+  {
+    id: "2026-12-v652",
+    date: "2026-12-02",
+    title: "V652 : Onboarding RH : l’organigramme ouvre la page de chacun",
+    items: [
+      { t: "Onboarding RH", d: "Organigramme relié aux parcours : un nom ouvre la page de la personne (parcours ou carte d’équipe).", admin: true },
+    ],
+  },
+  {
+    id: "2026-12-v651",
+    date: "2026-12-02",
+    title: "V651 : Onboarding RH : organigramme fidèle à la maquette, suppression rapide",
+    items: [
+      { t: "Onboarding RH", d: "Organigramme identique à la maquette 1 ; suppression rapide (un clic, Annuler, sélection) ; Réglages en pleine largeur.", admin: true },
+    ],
+  },
+  {
+    id: "2026-12-v650",
+    date: "2026-12-02",
+    title: "V650 : Onboarding RH : organigramme « Arbre par pôles »",
+    items: [
+      { t: "Onboarding RH", d: "Organigramme « Arbre par pôles » (maquette n° 1) ; colonne Pôle dans l’annuaire.", admin: true },
+    ],
+  },
+  {
+    id: "2026-12-v649",
+    date: "2026-12-02",
+    title: "V649 : Onboarding RH : import de l’équipe fiable, doublons",
+    items: [
+      { t: "Onboarding RH", d: "Import de l’équipe fiable (service = BU), suppression des doublons, vider l’équipe.", admin: true },
+    ],
+  },
+  {
+    id: "2026-12-v648",
+    date: "2026-12-02",
+    title: "V648 : Organigramme en arbre ; test mis en avant dans la Liste",
+    items: [
+      { t: "Onboarding RH", d: "Organigramme en arbre (cartes, liens, effectif, repli, « Voir les pôles »).", admin: true },
+      { t: "Liste", d: "Test mis en avant au choix parmi les tests du planificateur." },
+    ],
+  },
+  {
+    id: "2026-12-v647",
+    date: "2026-12-02",
+    title: "V647 : Planificateur : toutes les tâches sont publiées (Gantt et Calendrier)",
+    items: [
+      { t: "Planificateur", d: "Tâches ajoutées publiées et dessinées dans le Gantt et le Calendrier ; une tâche déplacée est un changement à publier." },
+    ],
+  },
+  {
+    id: "2026-12-v646",
+    date: "2026-12-02",
+    title: "V646 : Tests : jours précis par testeur et invitations ; organigramme de la BU",
+    items: [
+      { t: "Tests", d: "Jours précis par testeur (séquencer un test), une invitation Google par suite de jours, « Choisir mes jours » pour le testeur." },
+      { t: "Onboarding RH", d: "Organigramme de la BU construit depuis l’annuaire.", admin: true },
+    ],
+  },
+  {
+    id: "2026-12-v645",
+    date: "2026-12-02",
+    title: "V645 : Onboarding RH : nouvelle page du responsable RH intégrée",
+    items: [
+      { t: "Onboarding RH", d: "Retour du kit du responsable RH intégré (parcours par étapes, vues manager / ressource, annuaire, rapport d’étonnement).", admin: true },
+    ],
+  },
+  {
+    id: "2026-12-v644",
+    date: "2026-12-01",
+    title: "V644 : Passeport ORC : catégories et réponses de la configuration machine réglables",
+    items: [
+      { t: "Passeport ORC", d: "Catégories, éléments et réponses de la configuration machine réglables dans les Réglages du passeport." },
+    ],
+  },
+  {
+    id: "2026-12-v643",
+    date: "2026-12-01",
+    title: "V643 : Passeport ORC : la configuration écrit dans la fiche de lancement de fab ; armoire supplémentaire",
+    items: [
+      { t: "Passeport ORC", d: "Configuration et fiche de lancement de fab synchronisées ; infos électriques de l’armoire supplémentaire (EPC)." },
+    ],
+  },
+  {
+    id: "2026-12-v642",
+    date: "2026-12-01",
+    title: "V642 : Passeport ORC : parc par tranches, toutes les colonnes, machines liées ; S/N et états dans Projets",
+    items: [
+      { t: "Passeport ORC", d: "Toutes les colonnes, en cours par défaut, expédiées par tranches de 100 PJ ; machines liées (même configuration)." },
+      { t: "Projets", d: "S/N et états dans Projets." },
+    ],
+  },
+  {
+    id: "2026-12-v641",
+    date: "2026-12-01",
+    title: "V641 : Passeport ORC : Configurations du Parc Machines reprend tout le passeport",
+    items: [
+      { t: "Passeport ORC", d: "Infos Turbines, SAV et Achats dans la configuration machine et le tableau du parc ; multi-ORC réparé ; mitraillettes Oui / Non." },
+    ],
+  },
+  {
+    id: "2026-12-v640",
+    date: "2026-12-01",
+    title: "V640 : Passeport ORC : Configurations famille par famille, relevé des temps",
+    items: [
+      { t: "Passeport ORC", d: "Une famille à la fois, export complet, relevé des temps (propriétaire), colonne figée sous le menu." },
+    ],
+  },
+  {
+    id: "2026-12-v639",
+    date: "2026-12-01",
+    title: "V639 : Passeport ORC : Configurations fluide avec tous les projets",
+    items: [
+      { t: "Passeport ORC", d: "Lignes visibles seulement et recalcul machine par machine : plus de gel avec tous les projets." },
+    ],
+  },
+  {
+    id: "2026-12-v638",
+    date: "2026-12-01",
+    title: "V638 : Passeport ORC : configuration appliquée à plusieurs machines du même projet",
+    items: [
+      { t: "Passeport ORC", d: "« Appliquer aussi à » : un choix de configuration sur plusieurs machines du même projet, un seul « Annuler »." },
+    ],
+  },
+  {
+    id: "2026-12-v637",
+    date: "2026-12-01",
+    title: "V637 : Onboarding RH (page et kit) ; Configurations aux en-têtes figés",
+    items: [
+      { t: "Onboarding RH", d: "Page Onboarding RH (arrivées, parcours, réglages) et kit pour le Claude du responsable RH.", admin: true },
+      { t: "Passeport ORC", d: "Configurations : en-têtes et colonne Machine figés au défilement." },
+    ],
+  },
+  {
+    id: "2026-12-v636",
+    date: "2026-12-01",
+    title: "V636 : Passeport ORC : Configurations s’affiche tout de suite ; copie bêta sans photos",
+    items: [
+      { t: "Passeport ORC", d: "Affichage progressif de Configurations (lignes par paquets, chacune mémorisée)." },
+      { t: "Version bêta", d: "Copie production → bêta sans les photos (livret, étapes des machines, Production ORC)." },
+    ],
+  },
+  {
+    id: "2026-12-v635",
+    date: "2026-12-01",
+    title: "V635 : Passeport ORC : Configurations ne se fige plus",
+    items: [
+      { t: "Passeport ORC", d: "Configurations fluide avec tous les projets (tableau calculé une fois, bulle sans redessin)." },
+    ],
+  },
+  {
+    id: "2026-12-v634",
+    date: "2026-12-01",
+    title: "V634 : Passeport ORC : tous les projets dans Configurations",
+    items: [
+      { t: "Passeport ORC", d: "Tous les projets (parc SAV et tableau de configuration compris), en-têtes lisibles, électrique et logiciel sans « Installé »." },
+    ],
+  },
+  {
+    id: "2026-12-v633",
+    date: "2026-12-01",
+    title: "V633 : Passeport ORC : colonnes en couleur et configuration en tuiles",
+    items: [
+      { t: "Passeport ORC", d: "Configurations : couleur par famille, cases régulières, tous les PJ triés ; passeport : tuiles Réf. / Installé." },
+    ],
+  },
+  {
+    id: "2026-12-v632",
+    date: "2026-12-01",
+    title: "V632 : Passeport ORC : toutes les cases de la configuration se règlent",
+    items: [
+      { t: "Passeport ORC", d: "Toutes les cases réglables (roues, injecteurs, bouchages, pompes, vannes), en-têtes en diagonale, icônes de famille, passeport sur deux lignes." },
+    ],
+  },
+  {
+    id: "2026-12-v631",
+    date: "2026-12-01",
+    title: "V631 : Passeport ORC : configuration installée et nécessaire",
+    items: [
+      { t: "Passeport ORC", d: "Configuration installée et nécessaire : grille de pastilles, familles repliables, fiche de contrôle dans le passeport." },
+    ],
+  },
+  {
+    id: "2026-12-v630",
+    date: "2026-12-01",
+    title: "V630 : Production ORC : caisses atelier dans l'ordre de l'ordo",
+    items: [
+      { t: "Production ORC", d: "Caisses de l'ordo : prêtes à J-14, priorité modifiable, suppression, appros longs (Achats / Appro), nouveau logo." },
+    ],
+  },
+  {
+    id: "2026-12-v629",
+    date: "2026-12-01",
+    title: "V629 : Production ORC : les réglages dans leur sous-page",
+    items: [
+      { t: "Production ORC", d: "Sous-page « Réglages » (propriétaire) pour l'accès, les correcteurs et l'import des données." },
+    ],
+  },
+  {
+    id: "2026-12-v628",
+    date: "2026-12-01",
+    title: "V628 : Production ORC : sous-pages comme les autres pages",
+    items: [
+      { t: "Production ORC", d: "Sous-pages dans l'en-tête (sélecteur des autres pages) et dans le menu de gauche ; plus de bouton « Menu »." },
+    ],
+  },
+  {
+    id: "2026-11-v627",
+    date: "2026-11-30",
+    title: "V627 : Production ORC : l'import des étapes des gammes est accepté par la base",
+    items: [
+      { t: "Production ORC", d: "Étapes des gammes enregistrées en texte quand elles contiennent des tableaux imbriqués (refusés par Firestore)." },
+    ],
+  },
+  {
+    id: "2026-11-v626",
+    date: "2026-11-30",
+    title: "V626 : Production ORC : mise en service des données en trois étapes",
+    items: [
+      { t: "Production ORC", d: "Réglages de la page : import des données en trois étapes guidées, avec le fichier attendu et l'état de chacune." },
+    ],
+  },
+  {
+    id: "2026-11-v625",
+    date: "2026-11-30",
+    title: "V625 : RAI : S/N doublés pour les 180 et lecture du S/N à la caméra",
+    items: [
+      { t: "RAI", d: "S/N doublés selon la gamme (180 LT : turbines ; 180 MT : turbines, pompe cycle, drives) ; lecture du S/N à la caméra." },
+    ],
+  },
+  {
+    id: "2026-11-v624",
+    date: "2026-11-30",
+    title: "V624 : Production ORC : la disposition de la Checklist Montage",
+    items: [
+      { t: "Production ORC", d: "Disposition de l'app d'origine (menu « Menu », accueil, sélection de gamme, boutons de l'étape, 3D à gauche) aux couleurs du Cockpit." },
+    ],
+  },
+  {
+    id: "2026-11-v623",
+    date: "2026-11-30",
+    title: "V623 : Passeport ORC : page « Configuration machine » par familles",
+    items: [
+      { t: "Passeport ORC", d: "Page « Configuration machine » dans le passeport de chaque PJ, par familles, modifiable sur place." },
+    ],
+  },
+  {
+    id: "2026-11-v622",
+    date: "2026-11-30",
+    title: "V622 : Passeport ORC : « Autre valeur » pour la fréquence et la tension",
+    items: [
+      { t: "Passeport ORC", d: "Fréquence et tension : « Autre valeur » pour une plage ; reference.json de Production ORC régénéré par script." },
+    ],
+  },
+  {
+    id: "2026-11-v621",
+    date: "2026-11-30",
+    title: "V621 : Passeport ORC : import du tableau de configuration plus juste",
+    items: [
+      { t: "Passeport ORC", d: "Import du Tableau configuration machines : « TBC with PM » ignoré, Schaffner « -------- » / « N/A » = Aucun." },
+    ],
+  },
+  {
+    id: "2026-11-v620",
+    date: "2026-11-30",
+    title: "V620 : Passeport ORC › Configurations : la configuration machine par familles",
+    items: [
+      { t: "Passeport ORC", d: "Configurations : volute, jacket water, connecteurs, électronique de puissance, Schaffner, flexible, aérotherme, pompe de lub, mitraillettes par familles, saisie sur place et référence par gamme." },
+    ],
+  },
+  {
+    id: "2026-11-v619",
+    date: "2026-11-30",
+    title: "V619 : Passeport ORC : roues et injecteurs tirés de Production turbines",
+    items: [
+      { t: "Passeport ORC", d: "Roue et injecteur choisis parmi le stock de Production turbines (gamme du PJ), plus de liste écrite à la main ni de saisie libre." },
+    ],
+  },
+  {
+    id: "2026-11-v618",
+    date: "2026-11-30",
+    title: "V618 : SAV / MES : l'onglet Compétences pour toute l'équipe SAV",
+    items: [
+      { t: "SAV / MES", d: "Compétences visible pour le rôle SAV / MES (même en Lecture) et réglable dans Accès par page." },
+    ],
+  },
+  {
+    id: "2026-11-v617",
+    date: "2026-11-30",
+    title: "V617 : Rapports PowerPoint sans message « Réparer »",
+    items: [
+      { t: "Fiches projet", d: "Rapports PowerPoint (CdP, CoTech) remis au format avant téléchargement : plus de message « Réparer » ; nom de fichier sans accent coupé." },
+    ],
+  },
+  {
+    id: "2026-11-v616",
+    date: "2026-11-30",
+    title: "V616 : Fiches projet, rapport, livrables produit et accès CoTech",
+    items: [
+      { t: "Fiches projet", d: "Brouillon du point de la semaine, voyants séparés par machine ; rapport : commentaires des voyants entiers, livrables produit, contact du chef de projet ; Livrables : recherche du projet ; CoTech dans Accès par page." },
+    ],
+  },
+  {
+    id: "2026-11-v615",
+    date: "2026-11-30",
+    title: "V615 : Passeport ORC : un seul défilement sur les écrans à 150 %",
+    items: [
+      { t: "Passeport ORC", d: "Hauteur du livre adaptée aux petits écrans (minimum 280 px au lieu de 460) : plus de double défilement à 150 %." },
+    ],
+  },
+  {
+    id: "2026-11-v614",
+    date: "2026-11-30",
+    title: "V614 : Synthèse du lundi des chefs de projet, par mail à 10 h",
+    items: [
+      { t: "Manager", d: "Synthèse du lundi des chefs de projet : mail du lundi 10 h (fonction serveur syntheseCdpLundi), réglage et test dans Manager › Personnes et accès." },
+    ],
+  },
+  {
+    id: "2026-11-v613",
+    date: "2026-11-30",
+    title: "V613 : Retards : le retard du départ affiché quand on déclare un retard",
+    items: [
+      { t: "Retards", d: "Déclarer un retard : retard du départ vs initial, déjà déclaré, reste à expliquer, bouton « Mettre N j » ; Livrables produit : bande de couleur seule." },
+    ],
+  },
+  {
+    id: "2026-11-v612",
+    date: "2026-11-30",
+    title: "V612 : Livrables produit : une couleur par projet",
+    items: [
+      { t: "Livrables produit", d: "Une couleur par projet (bande et fond de la case Projet), palette catégorielle du site." },
+    ],
+  },
+  {
+    id: "2026-11-v611",
+    date: "2026-11-30",
+    title: "V611 : Finance : une colonne par information dans le tableau des jalons",
+    items: [
+      { t: "Finance", d: "Jalons : une colonne par information, titres de groupe et filets (Facture, Délai, Encaissement, Où on en est), ligne survolée surlignée.", admin: true },
+    ],
+  },
+  {
+    id: "2026-11-v610",
+    date: "2026-11-27",
+    title: "V610 : Finance : le graphique de Cash par mois se réduit",
+    items: [
+      { t: "Finance", d: "Cash par mois : bouton « Réduire le graphique » / « Afficher le graphique », mémorisé sur le poste.", admin: true },
+    ],
+  },
+  {
+    id: "2026-11-v609",
+    date: "2026-11-27",
+    title: "V609 : Finance : retards en rouge dans Cash par mois, un paiement ne touche plus qu'un jalon",
+    items: [
+      { t: "Finance", d: "Cash par mois : retards en rouge, ligne « dont en retard », ouverture sur le mois en cours ; identifiants des jalons réparés, une action « payé » ne touche qu'un jalon.", admin: true },
+    ],
+  },
+  {
+    id: "2026-11-v608",
+    date: "2026-11-27",
+    title: "V608 : Finance : l'initial de Cash par mois suit la même règle que l'export Excel",
+    items: [
+      { t: "Finance", d: "Initial de Cash par mois, de la courbe de l'année et du chiffre « Encaissé » aligné sur l'export Excel (à défaut, date prévue) ; montant reçu pour les jalons payés.", admin: true },
+    ],
+  },
+  {
+    id: "2026-11-v607",
+    date: "2026-11-27",
+    title: "V607 : Finance : statut changé sur place, délais de paiement, cash par mois avec totaux",
+    items: [
+      { t: "Finance", d: "Tableau complet repensé : Vue d'ensemble, menu de statut sur place, colonne Échéance, délai de paiement par client, balance âgée, Cash par mois avec totaux, fiche du jalon au centre.", admin: true },
+    ],
+  },
+  {
+    id: "2026-11-v606",
+    date: "2026-11-27",
+    title: "V606 : Finance : toute la page défile, plus seulement le tableau des jalons",
+    items: [
+      { t: "Finance", d: "Défilement de toute la page au lieu du seul tableau des jalons.", admin: true },
+    ],
+  },
+  {
+    id: "2026-11-v605",
+    date: "2026-11-27",
+    title: "V605 : Finance : le tableau complet devient une page du site",
+    items: [
+      { t: "Finance", d: "Tableau complet en page du site (CashBoard) : 4 onglets, saisie dans les cellules, À traiter, export Excel ; ancien tableau accessible pendant la transition.", admin: true },
+    ],
+  },
+  {
+    id: "2026-11-v604",
+    date: "2026-11-27",
+    title: "V604 : Gantt de l'année : épuré, aux couleurs du calendrier",
+    items: [
+      { t: "Gantt", d: "Vue de l'année épurée : couleurs du calendrier, barres de 12 px, départ écrit sur le fil, sans charge ni décompte." },
+    ],
+  },
+  {
+    id: "2026-11-v603",
+    date: "2026-11-27",
+    title: "V603 : Accueil : la gestion des accueils par rôle passe dans Réglages",
+    items: [
+      { t: "Réglages", d: "Onglet Accueils par rôle (ex-barre de l'accueil « Voir l'accueil de… / Gérer les accueils »)." },
+    ],
+  },
+  {
+    id: "2026-11-v602",
+    date: "2026-11-27",
+    title: "V602 : Gantt : l'année en un coup d'œil, à présenter et à exporter en PDF",
+    items: [
+      { t: "Gantt", d: "Vue de l'année (fil arrivée → tests → départ, gamme, pays, charge par mois), export PDF, mode sans noms de clients." },
+    ],
+  },
+  {
+    id: "2026-11-v601",
+    date: "2026-11-27",
+    title: "V601 : Tableaux à pleine hauteur, plus de barre de défilement inutile",
+    items: [
+      { t: "Liste", d: "Tableaux à pleine hauteur ; plus de barre de défilement de page inutile." },
+    ],
+  },
+  {
+    id: "2026-11-v600",
+    date: "2026-11-27",
+    title: "V600 : Liste : tri par arrivée, dates passées en tête",
+    items: [
+      { t: "Liste", d: "Tri par arrivée : dates passées en tête." },
+    ],
+  },
+  {
+    id: "2026-11-v599",
+    date: "2026-11-26",
+    title: "V599 : CoTech : un PowerPoint pensé pour décider",
+    items: [
+      { t: "CoTech", d: "PowerPoint direction B (question au centre) : garde, déroulé en frise, actions par urgence, note de décision par sujet ; niveau des impacts." },
+    ],
+  },
+  {
+    id: "2026-11-v598",
+    date: "2026-11-26",
+    title: "V598 : Copie vers la bêta : CoTech et Production ORC",
+    items: [
+      { t: "Réglages", d: "Copie production → bêta : CoTech, livrables, retours, Production ORC (documents et collections orc_*)." },
+    ],
+  },
+  {
+    id: "2026-11-v597",
+    date: "2026-11-26",
+    title: "V597 : CoTech : tri sur tous les sujets ; Passeport ORC filtré par CdP ORC et gamme",
+    items: [
+      { t: "CoTech", d: "Tri sur tous les sujets (sans regroupement par séance)." },
+      { t: "Passeport ORC", d: "Filtres CdP ORC et gamme (Passeport, Configurations) ; colonne CdP ORC filtrable dans S/N et états." },
+    ],
+  },
+  {
+    id: "2026-11-v596",
+    date: "2026-11-26",
+    title: "V596 : Émojis des titres choisis",
+    items: [
+      { t: "Interface", d: "Émojis des titres de page selon le choix de Gabriel (maquette V595)." },
+    ],
+  },
+  {
+    id: "2026-11-v595",
+    date: "2026-11-26",
+    title: "V595 : CoTech : slide avant la décision ; tri au clic sur les colonnes",
+    items: [
+      { t: "CoTech", d: "Validation = À présenter (décision en séance, slide support) ; bouton Slide dans À valider ; vue Liste ; tri des sujets et des actions." },
+      { t: "Interface", d: "Tri au clic sur les colonnes de tous les tableaux filtrables, y compris Achats, Production turbines et Production ORC." },
+    ],
+  },
+  {
+    id: "2026-11-v594",
+    date: "2026-11-26",
+    title: "V594 : Filtres de colonne dans Achats, Production turbines et Production ORC",
+    items: [
+      { t: "Achats / Appro", d: "Filtres de colonne : PO (fournisseur, statut, projet, source), lignes par machine, transports, articles." },
+      { t: "Production turbines", d: "Filtres étape, projet, type au-dessus de chaque tableau." },
+      { t: "Production ORC", d: "Filtres de colonne : à l'atelier, composants manquants, stock." },
+    ],
+  },
+  {
+    id: "2026-11-v593",
+    date: "2026-11-26",
+    title: "V593 : Filtres de colonne sur les tableaux",
+    items: [
+      { t: "Interface", d: "Filtres de colonne (ColFilter) sur SAV / MES (tickets, interventions, parc), Livrables produit, Modifications, Passeport ORC (S/N et états), Cash in prévu et tableaux du Manager (charge par PJ, initial vs révisé)." },
+    ],
+  },
+  {
+    id: "2026-11-v592",
+    date: "2026-11-26",
+    title: "V592 : Émojis discrets sur toutes les pages",
+    items: [
+      { t: "Interface", d: "Émojis de niveau A : titre de page, pastilles de statut, messages de réussite, états vides ; règle commune dans src/emoji.js." },
+    ],
+  },
+  {
+    id: "2026-11-v591",
+    date: "2026-11-26",
+    title: "V591 : CoTech : sujets par séance, fiche au format de la slide, PowerPoint",
+    items: [
+      { t: "CoTech", d: "Sujets par séance (ordre de passage, glisser, renvois tracés), fiche au format de la slide avec aperçu, PowerPoint d'une séance ou d'un sujet, filtres de colonne, actions sous chaque sujet, chiffres des actions, émojis des statuts." },
+    ],
+  },
+  {
+    id: "2026-11-v590",
+    date: "2026-11-26",
+    title: "V590 : Achats : projets des commandes Odoo lus correctement (PJ424)",
+    items: [
+      { t: "Achats / Appro", d: "Synchronisation Odoo : étiquettes de projet (champ Many2many x_project_ids) lues par leur nom, PJ0424 ramené à PJ424, plusieurs projets par commande." },
+    ],
+  },
+  {
+    id: "2026-11-v589",
+    date: "2026-11-26",
+    title: "V589 : SAV / MES : congés modifiables et changement de date d'une demande acceptée",
+    items: [
+      { t: "SAV / MES", d: "Correction : congés et jours non dispo retirés pour de bon ; demandes des CdP : intervention et dates réelles visibles, modification d'une demande en attente, demande d'une autre date après acceptation (acceptée ou refusée par le responsable SAV)." },
+    ],
+  },
+  {
+    id: "2026-11-v588",
+    date: "2026-11-26",
+    title: "V588 : Livrables produit : date de demande choisie et livrables à demander",
+    items: [
+      { t: "Livrables produit", d: "Date de demande choisie et corrigeable, livrables notés « à demander » (onglet dédié, deadline facultative jusqu'à la demande)." },
+    ],
+  },
+  {
+    id: "2026-11-v587",
+    date: "2026-11-25",
+    title: "V587 : Production ORC : checklist en deux colonnes et montage en cours dans l'en-tête",
+    items: [
+      { t: "Production ORC", d: "Checklist en deux colonnes quand la vue 3D est ouverte (3D à gauche qui reste visible), badge « En cours » du montage ouvert sur l'appareil dans l'en-tête." },
+    ],
+  },
+  {
+    id: "2026-11-v586",
+    date: "2026-11-25",
+    title: "V586 : Retrait de l'ancienne page Production atelier",
+    items: [
+      { t: "Production ORC", d: "Retrait de l'ancienne page Production atelier (V544), remplacée par Production ORC ; ses garde-fous restent en service." },
+    ],
+  },
+  {
+    id: "2026-11-v585",
+    date: "2026-11-25",
+    title: "V585 : Production ORC : kit pour le responsable production (lot 6)",
+    items: [
+      { t: "Production ORC", d: "Lot 6 : kit Production ORC (page et ses fichiers en un seul artifact, données fictives, aperçu), import strict multi-fichiers (contrôle par l'arbre du code, build et tests, retour arrière), consignes et marche à suivre." },
+    ],
+  },
+  {
+    id: "2026-11-v584",
+    date: "2026-11-25",
+    title: "V584 : Production ORC : atelier 3D en direct et écran TV (lot 5c)",
+    items: [
+      { t: "Production ORC", d: "Lot 5c : atelier 3D en direct (machines par zone et niveau de construction, andons, stock, fil d'activité), ouverture de la checklist et des photos depuis la scène, écran TV avec visite guidée." },
+    ],
+  },
+  {
+    id: "2026-11-v583",
+    date: "2026-11-25",
+    title: "V583 : Production ORC : vue 3D des étapes (lot 5b)",
+    items: [
+      { t: "Production ORC", d: "Lot 5b : vue 3D des étapes — fichiers OBJ en morceaux versionnés (montage et gamme), couleurs par type de fichier, pièce suivante en rouge, flèches du cycle ORC, règles du cycle Lub, gestes souris et tactiles, import des modèles et images intégrés à l'app d'origine." },
+    ],
+  },
+  {
+    id: "2026-11-v582",
+    date: "2026-11-25",
+    title: "V582 : Production ORC : QR code machine et lecture du n° de série (lot 5a)",
+    items: [
+      { t: "Production ORC", d: "Lot 5a : QR code machine (étiquette imprimée, lien direct ?s=), lecture du n° de série (code-barres / QR en direct, OCR local sur la tablette, photo, correction d'après l'historique du composant)." },
+    ],
+  },
+  {
+    id: "2026-11-v581",
+    date: "2026-11-25",
+    title: "V581 : Production ORC : cartographie de la chaîne de valeur (lot 4c)",
+    items: [
+      { t: "Production ORC", d: "Lot 4c : VSM — étapes en série et productions sous-traitées en parallèle, flux d'information, goulots, frise du lead time, indicateurs, analyse triée, valeurs enregistrées, export SVG." },
+    ],
+  },
+  {
+    id: "2026-11-v580",
+    date: "2026-11-25",
+    title: "V580 : Production ORC : planning de production, écran TV, compétences (lot 4b)",
+    items: [
+      { t: "Production ORC", d: "Lot 4b : planning de production (réservoir des tâches, glisser au pointeur, binômes, charge par jour, état lu dans la checklist), équipe et capacité, matrice de compétences, planification automatique avec annulation, écran TV, respect du planning dans le Pilotage." },
+    ],
+  },
+  {
+    id: "2026-11-v579",
+    date: "2026-11-25",
+    title: "V579 : Production ORC : tableau de bord et correction des temps (lot 4a)",
+    items: [
+      { t: "Production ORC", d: "Lot 4a : tableau de bord (Synthèse, Machines, Qualité, Temps, Flux et andon, Stock, Coûts), export CSV du mois, dates prévues et commentaires par machine, correction des temps (écarts, temps imposé, reprises, correction rapide), équipes et renforts pour les coûts." },
+    ],
+  },
+  {
+    id: "2026-11-v578",
+    date: "2026-11-25",
+    title: "V578 : Production ORC : caisses atelier (lot 3b)",
+    items: [
+      { t: "Production ORC", d: "Lot 3b : caisses atelier — rapprochement nomenclature ↔ stock (réf. ENOGIA, emplacement, réf. fournisseur, nom tolérant), liens confirmés, salve et toutes gammes, caisses physiques (PJ, lignes remplies), commandes et CSV." },
+    ],
+  },
+  {
+    id: "2026-11-v577",
+    date: "2026-11-25",
+    title: "V577 : Production ORC : stock, bacs QR et conditionnement (lot 3a)",
+    items: [
+      { t: "Production ORC", d: "Lot 3a : stock (3 vues, fiche article, bac au pavé, bac vide, commandes copiées ou marquées), étiquettes QR et scan, flux machine après checklist, ordre de conditionnement." },
+    ],
+  },
+  {
+    id: "2026-11-v576",
+    date: "2026-11-25",
+    title: "V576 : Production ORC : le terrain (lot 2)",
+    items: [
+      { t: "Production ORC", d: "Lot 2 : terrain porté de la Checklist Montage — requêtes NC / manque pièce (photos, notification), e-Andon (escalade), manquants composants (jours ouvrés, bloquants), remplacements, cloche, onglet Terrain." },
+    ],
+  },
+  {
+    id: "2026-11-v575",
+    date: "2026-11-25",
+    title: "V575 : Production ORC : le montage (lot 1)",
+    items: [
+      { t: "Production ORC", d: "Lot 1 : montage porté de la Checklist Montage — accueil (gamme, composants, suivi), checklist (actions, couples, Ohm obligatoires, champs, OP / VE, NC, photos, chrono, reprises NVA, tout vérifier, graissage), rapport." },
+    ],
+  },
+  {
+    id: "2026-11-v574",
+    date: "2026-11-25",
+    title: "V574 : Production ORC : socle de la page (lot 0)",
+    items: [
+      { t: "Production ORC", d: "Lot 0 : page Production ORC (ex-Production atelier), collections orc_* avec mêmes identifiants, accès et correcteurs des temps, import de la sauvegarde de la Checklist Montage avec aperçu." },
+    ],
+  },
+  {
+    id: "2026-11-v573",
+    date: "2026-11-25",
+    title: "V573 : Revue de code : point hebdo, signatures, pôles, CoTech",
+    items: [
+      { t: "Revue de code", d: "Tranche 2 (V497 → V542) : feux actuels et échéances (due / deadline) dans le point hebdo, mitigation exigée pour un Planning rouge, signatures de lancement par rôle et anciens rôles affichés, pôles RAI comparés sous leur nom actuel, droits CoTech dans les règles, accès « Livrables produit », openPop par référence, « + N autres » du calendrier.", admin: true },
+    ],
+  },
+  {
     id: "2026-11-v572",
     date: "2026-11-25",
     title: "V572 : Pages : contrastes et affichage sur téléphone",
