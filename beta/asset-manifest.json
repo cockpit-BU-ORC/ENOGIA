@@ -1,9 +1,9 @@
 {
   "files": {
     "main.css": "/ENOGIA/beta/static/css/main.f5720e06.css",
-    "main.js": "/ENOGIA/beta/static/js/main.60dcb76a.js",
+    "main.js": "/ENOGIA/beta/static/js/main.b8f6705f.js",
     "static/js/3023.586bfb4d.chunk.js": "/ENOGIA/beta/static/js/3023.586bfb4d.chunk.js",
-    "static/js/2362.72b6881b.chunk.js": "/ENOGIA/beta/static/js/2362.72b6881b.chunk.js",
+    "static/js/2362.2ec80bd6.chunk.js": "/ENOGIA/beta/static/js/2362.2ec80bd6.chunk.js",
     "static/js/716.1f40e280.chunk.js": "/ENOGIA/beta/static/js/716.1f40e280.chunk.js",
     "static/js/1119.1bd68883.chunk.js": "/ENOGIA/beta/static/js/1119.1bd68883.chunk.js",
     "static/js/4853.200bbd13.chunk.js": "/ENOGIA/beta/static/js/4853.200bbd13.chunk.js",
@@ -24,11 +24,11 @@
     "static/js/2269.e32dbe86.chunk.js": "/ENOGIA/beta/static/js/2269.e32dbe86.chunk.js",
     "static/js/5557.b70362e4.chunk.js": "/ENOGIA/beta/static/js/5557.b70362e4.chunk.js",
     "static/js/3113.7092a235.chunk.js": "/ENOGIA/beta/static/js/3113.7092a235.chunk.js",
-    "static/js/6214.3f561897.chunk.js": "/ENOGIA/beta/static/js/6214.3f561897.chunk.js",
+    "static/js/6214.fc51cb29.chunk.js": "/ENOGIA/beta/static/js/6214.fc51cb29.chunk.js",
     "static/js/1151.49827455.chunk.js": "/ENOGIA/beta/static/js/1151.49827455.chunk.js",
     "static/js/9751.17ace201.chunk.js": "/ENOGIA/beta/static/js/9751.17ace201.chunk.js",
     "static/js/55.714f29ec.chunk.js": "/ENOGIA/beta/static/js/55.714f29ec.chunk.js",
-    "static/js/1481.ce343a69.chunk.js": "/ENOGIA/beta/static/js/1481.ce343a69.chunk.js",
+    "static/js/1481.5e64698f.chunk.js": "/ENOGIA/beta/static/js/1481.5e64698f.chunk.js",
     "static/js/5897.84c58b02.chunk.js": "/ENOGIA/beta/static/js/5897.84c58b02.chunk.js",
     "static/js/8021.0d0c705a.chunk.js": "/ENOGIA/beta/static/js/8021.0d0c705a.chunk.js",
     "static/js/1667.d053da67.chunk.js": "/ENOGIA/beta/static/js/1667.d053da67.chunk.js",
@@ -58,6 +58,6 @@
   },
   "entrypoints": [
     "static/css/main.f5720e06.css",
-    "static/js/main.60dcb76a.js"
+    "static/js/main.b8f6705f.js"
   ]
 }
