@@ -6141,3 +6141,8 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ce qui change (maquette `maquettes-design/v683-rai-tuiles.html` validée) : la colonne des pièces de la RAI est remplacée par un en-tête (contrôles faits, verdict, signatures, « Aller aux signatures » ou tampon « Acceptée ») et six tuiles au style de la fiche de lancement de fab (anneau, coche, étincelles quand une tuile se complète) : Identification des composants, Documentation, Dossier qualité, Inspection visuelle, Plan d'action, Signatures. Le détail de la tuile ouverte reprend les cartes existantes (photos, S/N, NOK, relances), avec les groupes en pastilles et « Tout « OK » » (avec « Annuler »). Photos du projet et Informations de la machine passent en boutons.
 - Données : inchangées (`planning/machines.rai[PJ]`). Aucune clé `localStorage`.
 - Fichiers : `src/raiTiles.js` (+ test), `src/components/RaiView.js`, `src/styles.css`, `src/demo/demoPages.js`.
+
+## V685 — Passeport ORC : la RAI directement dans son étape
+- Ce qui change : l'étape RAI du passeport affiche la RAI en tuiles sur place (`RaiView inline`), comme la fiche de lancement de fab (V681) ; plus de bouton « Ouvrir le RAI » ni de fenêtre par-dessus. Les boutons « RAI » de l'accueil du passeport et des choses à traiter mènent à l'étape. La fenêtre de la RAI reste utilisée ailleurs (Liste, Tests : `RaiPop`).
+- Données : inchangées. Aucune clé `localStorage`.
+- Fichiers : `src/components/PassportBook.js`, `src/components/RaiView.js`, `src/styles.css`.

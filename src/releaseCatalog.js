@@ -2120,4 +2120,7 @@ export const RELEASE_CATALOG = [
   { v: "684", t: "Passeport ORC, la RAI en tuiles comme la fiche de lancement de fab", items: [
     ["Passeport ORC", "RAI en tuiles : six tuiles avec anneau et coche, détail en dessous, « Tout OK », « Aller aux signatures »"],
   ] },
+  { v: "685", t: "Passeport ORC, la RAI directement dans son étape", items: [
+    ["Passeport ORC", "RAI directement dans l'étape du passeport (plus de fenêtre)"],
+  ] },
 ];

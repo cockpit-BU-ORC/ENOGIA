@@ -349,15 +349,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <Row k="Version software" v={design.software} src={design.software ? "CdP" : ""} srcK="cdp" onEdit={edit("Version software", "design.software", [], { sub: "Tests · CdP" })} /></Group>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}><button type="button" className="pb-open" onClick={openTest("debug")}>Revenir sur la checklist de debug <span aria-hidden="true">↗</span></button>
         <button type="button" className="pb-open" onClick={openTest("sign")}>Ouvrir le PV de FAT <span aria-hidden="true">↗</span></button></div></> },
-    { k: "rai", l: "RAI", sub: "rapport d'acceptation interne · feu vert du départ", node: <>
-      <div className="pb-card"><div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : rv.k === "reserve" ? "warn" : "neutral"}>{rv.label}</Pill>
-        <span className="pp2-sub">{rv.signed} / {rv.signers} signatures · {photos.length} photo{photos.length > 1 ? "s" : ""} · composants pré-remplis par Achats, Turbines et la fiche de lancement de fab</span></div>
-        {photos.length > 0 && <div className="pb-thumbs">{photos.slice(0, 6).map(p => { const u = safeImgUrl(p.turl || p.url); return u ? <img key={p.id} src={u} alt={p.shot || "photo"} /> : null; })}</div>}</div>
-      <div className="pb-cards">{raiSections(r.gamme, R).map(sec => { const x = safe(() => raiSection(R, sec), { done: 0, total: 0 }, "RAI");
-        return <button key={sec.id} type="button" className="pb-rub" onClick={() => setIns("rai")} aria-label={sec.title + " : " + x.done + " sur " + x.total + ". Ouvrir le RAI"}>
-          <span className="pb-rub-h"><b>{sec.title}</b><span className="pp2-sub">{x.done} / {x.total}</span></span>
-          <span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + (x.total ? x.done / x.total : 0) + ")" }} /></span></button>; })}</div>
-      <button type="button" className="pb-open" onClick={() => setIns("rai")}>Ouvrir le RAI <span aria-hidden="true">↗</span></button></> },
+    // v685 (demandé : « je dois ouvrir un lien pour la RAI, je veux que ce soit direct comme la fiche de lancement ») : la RAI en tuiles dans l'étape
+    { k: "rai", l: "RAI", sub: "rapport d'acceptation interne · feu vert du départ", node: <RaiView inline api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} /> },
     { k: "depart", l: "Départ", sub: r.depart ? "prévu le " + fd(r.depart) : "", node: <Group>
       <Row k="Départ prévu" v={fd(r.depart)} src="planning" srcK="plan" /><Row k="Feu vert du départ (RAI)" v={rv.label} bad={rv.blocking} src="RAI" srcK="ts" onGo={() => go("rai")} />
       <Row k="Livraison sur site" v={fd(livr)} src={"fiche projet" + (meta.transportJ ? " · transport " + meta.transportJ + " j" : "")} srcK="fp" /></Group> },
@@ -395,8 +388,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   [["Roue", inj.roue, std.roue], ["Injecteur", inj.injecteur, std.injecteur]].forEach(([l, v, ref]) => { if (offRef(v, ref)) todoD.push({ tone: "bad", c: "écart", t: l + " " + v + " monté, référence " + (gk || "de la gamme") + " : " + ref, sub: FAB + " · Turbine", a: "Voir", on: () => go("fab") }); });
   comps.filter(c => c.kind !== "achat").forEach(c => { const v = cv[c.id], ref = refOf(c, gk); if (offRef(v, ref)) todoD.push({ tone: "bad", c: "écart", t: c.label + " : " + v + ", référence " + (gk || "de la gamme") + " : " + ref, sub: FAB + " · Composants", a: "Voir", on: () => go("fab") }); });
   Object.values(tests).forEach(x => { if (x && x.bad) todoD.push({ tone: "bad", c: "test", t: x.badT, sub: "Fiche de tests", a: "Voir", on: () => go("tests") }); });
-  if (!legacy && rv.k !== "ok" && dDep != null && dDep >= 0 && dDep <= 30) todoD.push({ tone: dDep <= 7 ? "bad" : "warn", c: "J-" + dDep, t: "Départ le " + fd(r.depart) + ", RAI : " + rv.label.toLowerCase(), sub: "Feu vert du départ", a: "RAI", on: () => setIns("rai") });
-  else if (rv.blocking && !legacy) todoD.push({ tone: "bad", c: "RAI", t: "RAI : " + rv.label, sub: "Rapport d'acceptation interne", a: "Ouvrir", on: () => setIns("rai") });
+  if (!legacy && rv.k !== "ok" && dDep != null && dDep >= 0 && dDep <= 30) todoD.push({ tone: dDep <= 7 ? "bad" : "warn", c: "J-" + dDep, t: "Départ le " + fd(r.depart) + ", RAI : " + rv.label.toLowerCase(), sub: "Feu vert du départ", a: "RAI", on: () => go("rai") });
+  else if (rv.blocking && !legacy) todoD.push({ tone: "bad", c: "RAI", t: "RAI : " + rv.label, sub: "Rapport d'acceptation interne", a: "Ouvrir", on: () => go("rai") });
   if (sav.ticketsOpen) todoD.push({ tone: "bad", c: "SAV", t: sav.ticketsOpen.badT || "Tickets SAV ouverts", sub: "SAV / MES", a: "Voir", on: () => go("sav") });
   // v535 : documents de MES / pré-MES à envoyer au client ou attendus signés (à partir des tests)
   if (!legacy && ["tests", "rai", "depart", "sav"].includes(curPh)) MES_DOCS.forEach(([k, l]) => { const s0 = mesDocState((P0.mesDocs || {})[k]); if (s0 < 2) todoD.push({ tone: s0 === 1 ? "warn" : "", c: s0 === 1 ? "client" : "MES", t: l + (s0 === 1 ? " : attendu signé du client" : " : à envoyer au client"), sub: "Passeport · MES et SAV", a: "Voir", on: () => go("sav") }); });
@@ -437,7 +430,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
             <div key={k}><dt>{k}</dt><dd data-bad={k === "Écart / initial" && r.drift > 3 ? "1" : undefined}>{has(v) ? v : "—"}</dd></div>)}
         </dl>
         {!legacy && <div className="pb-hero-acts">
-          <button type="button" className="pb-hero-btn" data-pri={rv.blocking ? "1" : undefined} onClick={() => setIns("rai")}>RAI : {rv.label}</button>
+          <button type="button" className="pb-hero-btn" data-pri={rv.blocking ? "1" : undefined} onClick={() => go("rai")}>RAI : {rv.label}</button>
           <button type="button" className="pb-hero-btn" onClick={() => setIns("launch")}>{FAB}</button>
           <button type="button" className="pb-hero-btn" onClick={pop("fiche")}>Fiche projet ↗</button>
         </div>}
@@ -563,9 +556,6 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {ins === "launch" && <Insert title={FAB + " · " + pj} badge={st.launched ? <Pill tone="ok">Lancée</Pill> : <Pill tone="warn">{st.signed} / {st.total} signatures</Pill>} onClose={() => { setIns(null); setFabTab(null); }} vars={vars}>
         <LaunchBoard open={fabTab} closed={closed} vars={vars} L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={{ ...info, client: nom }} ready={ready} comps={comps} scopes={scopes} authorName={authorName} r={r} meta={meta} turb={turb} rows={data || [r]} std={std} certifTxt={certifTxt} cd={cd} pop={pjCtx && pjCtx.openPop ? v => pjCtx.openPop(v, pj) : null} onTurb={goTurb}
           mVals={mVals} supOn={supOn} elements={elementsOf(doc)} appros={orcAppros} onOrc={onOrcCaisses} /></Insert>}
-      {ins === "rai" && <Insert title={"RAI · " + pj} badge={<Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : "neutral"}>{rv.label}</Pill>} onClose={() => setIns(null)} vars={vars}>
-        <RaiView api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} />
-        </Insert>}
     </div>
   </section>;
 }

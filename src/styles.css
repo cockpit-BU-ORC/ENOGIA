@@ -1922,3 +1922,6 @@ html, body { margin: 0; }
 .rai2-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
 .rai2-lt .rai2-view { overflow: visible; }
 .rai2-chips .lt-chip { gap: 6px; }
+/* v685 : la RAI directement dans l'étape du passeport (pas de fenêtre) : la page défile, pas la RAI */
+.rai2.rai2-inline { height: auto; min-height: 0; }
+.rai2-inline .lt { flex: none; overflow: visible; }

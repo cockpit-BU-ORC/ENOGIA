@@ -53,7 +53,7 @@ function Tri({ value, onPick, label, words }) {
 }
 // anneau d'avancement d'une pièce
 
-export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0 }) {
+export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0, inline }) {
   const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
   const lastG = useRef({}), [ready, setReady] = useState(false), [burst, setBurst] = useState({}), prevDone = useRef(null); // v684 : tuiles
   useEffect(() => { const q = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true))); return () => cancelAnimationFrame(q); }, []);
@@ -214,7 +214,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     notify(todo.length + " contrôle" + (todo.length > 1 ? "s" : "") + " passé" + (todo.length > 1 ? "s" : "") + " à « " + tileOf(id).words + " »", "ok", { label: "Annuler", onClick: () => saveRai(prev) }); };
   const groupsOf = kind === "sn" ? SEC("comps").groups : kind === "visu" ? SEC("visu").groups : null;
   const tsel = tileOf(selT), st = tsel ? TS.by[selT] : null;
-  return <div className="rai2" style={vars}>
+  return <div className={"rai2" + (inline ? " rai2-inline" : "")} style={vars}>
     {scan && createPortal(<div style={{ position: "fixed", inset: 0, zIndex: 1200 }}><React.Suspense fallback={null}><SerialScan comp={scan.label} hist={[]} onClose={() => setScan(null)} onAccept={val => { writeSn(scan, val); setScan(null); notify("N° de série enregistré : " + val, "ok"); }} /></React.Suspense></div>, document.body)} {/* v625 : au-dessus de la fenêtre de la RAI */}
     <input ref={fileRef} type="file" accept="image/*" capture="environment" multiple aria-label="Photo à envoyer" style={{ display: "none" }} onChange={onFile} />
     <input ref={xlRef} type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*" aria-label="Fichier RAI Excel et photos à importer" style={{ display: "none" }} onChange={onXl} />
