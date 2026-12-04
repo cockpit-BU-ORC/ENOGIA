@@ -32,6 +32,7 @@ import { Src, History } from "./PassportFull";
 import { useTurbRefs, useInjHoles } from "../turbRefs";
 import { turbCfgOf, TURB_SRC_LABEL } from "../turbCfg"; // v662, v667 : lecture seule
 import { LaunchBoard } from "./LaunchBoard";
+import { LaunchTiles } from "./LaunchTiles"; // v681 : les tuiles directement dans l'étape 06
 import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
 import { NR, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef, setLaunch, launchState,
   piecesArrived, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
@@ -258,6 +259,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const edit = (title, path, opts, extra) => () => { if (!canL) { ro(); return; } const val = path.split(".").reduce((o, k) => (o || {})[k], L); setSheet({ title, sub: (extra && extra.sub) || FAB, value: val || "", opts, prop: extra && extra.prop, refV: extra && extra.refV, nr: extra && extra.nr, free: extra && extra.free, onPick: v => saveL(path, v) }); };
   // avancement des rubriques de la fiche de lancement de fab (page 5)
   const okL = L.ok || {}, txL = L.txt || {}, cnt = a => a.filter(Boolean).length, chooseC = comps.filter(c => c.kind !== "achat");
+  // v681 (signalé : « je ne vois pas » les tuiles de la V678) : caisses de Production ORC, ouvertes depuis les tuiles de l'étape 06 ou de la fiche
+  const onOrcCaisses = pjCtx && pjCtx.openPage ? () => { setNavBack({ label: "Passeport " + pj, view: "manager", mgrTab: "serie", at: "prodatelier", before: () => reopenPass(pj) }); pjCtx.openPage("prodatelier", "caisses"); } : null;
   const fabCards = [
     { k: "gen", l: "Informations générales", n: 1, d: cnt([L.date]), v: L.date ? "lancement le " + fd(L.date) : "date du lancement à saisir" },
     { k: "desc", l: "Description", n: 3, d: cnt([elec.neutre, elec.freq, elec.tension]), v: [elec.neutre, elec.freq, elec.tension].filter(Boolean).join(" · ") || "régime, fréquence, tension" },
@@ -319,6 +322,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
         <span className="pp2-sub">{canL ? "vous pouvez la remplir" : "lecture seule"}</span></div>
         {ready && <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}><b className="pb-big">{ready.pct} %</b><span style={{ fontSize: 13 }}>des pièces arrivées{ready.waiting.length ? " · attendu : " + ready.waiting.slice(0, 3).map(w => w.numero).join(", ") : ""}</span><Src k="ach">Achats</Src></div>}
       </div>
+      {!legacy && <LaunchTiles L={L} saveL={saveL} canL={canL} ro={ro} authorName={authorName} r={r} mVals={mVals} supOn={supOn} scopes={scopes} elements={elementsOf(doc)} appros={orcAppros} rows={data || [r]} onOrc={onOrcCaisses} />}
+      <h4 className="pb-h4">Dossier et signatures</h4>
       <div className="pb-cards">{fabCards.map(c => <button key={c.k} type="button" className="pb-rub" onClick={() => { setFabTab(c.k); setIns("launch"); }} aria-label={c.l + " : " + c.d + " sur " + c.n + ". Ouvrir"}>
         <span className="pb-rub-h"><b>{c.l}</b><span className="pp2-sub">{c.d} / {c.n}</span></span>
         <span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + (c.n ? c.d / c.n : 0) + ")" }} /></span>
@@ -553,7 +558,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {sheet && <Sheet s={sheet} vars={vars} onClose={() => setSheet(null)} />}
       {ins === "launch" && <Insert title={FAB + " · " + pj} badge={st.launched ? <Pill tone="ok">Lancée</Pill> : <Pill tone="warn">{st.signed} / {st.total} signatures</Pill>} onClose={() => { setIns(null); setFabTab(null); }} vars={vars}>
         <LaunchBoard open={fabTab} closed={closed} vars={vars} L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={{ ...info, client: nom }} ready={ready} comps={comps} scopes={scopes} authorName={authorName} r={r} meta={meta} turb={turb} rows={data || [r]} std={std} certifTxt={certifTxt} cd={cd} pop={pjCtx && pjCtx.openPop ? v => pjCtx.openPop(v, pj) : null} onTurb={goTurb}
-          mVals={mVals} supOn={supOn} elements={elementsOf(doc)} appros={orcAppros} onOrc={pjCtx && pjCtx.openPage ? () => { setNavBack({ label: "Passeport " + pj, view: "manager", mgrTab: "serie", at: "prodatelier", before: () => reopenPass(pj) }); pjCtx.openPage("prodatelier", "caisses"); } : null} /></Insert>}
+          mVals={mVals} supOn={supOn} elements={elementsOf(doc)} appros={orcAppros} onOrc={onOrcCaisses} /></Insert>}
       {ins === "rai" && <Insert title={"RAI · " + pj} badge={<Pill tone={rv.k === "ok" ? "ok" : rv.blocking ? "bad" : "neutral"}>{rv.label}</Pill>} onClose={() => setIns(null)} vars={vars}>
         <RaiView api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} />
         </Insert>}

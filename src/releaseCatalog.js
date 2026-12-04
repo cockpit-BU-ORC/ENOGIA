@@ -2108,4 +2108,7 @@ export const RELEASE_CATALOG = [
   { v: "680", t: "Turbines : la demande SAV dit de quoi on a besoin (turbines, roue, injecteur)", items: [
     ["Turbines", "Coches Turbines / Roue / Injecteur dans la demande de turbines SAV ; besoins, compteurs et remplissage automatique ne comptent que les pièces demandées."],
   ] },
+  { v: "681", t: "Passeport ORC : les tuiles de la fiche de lancement de fab directement dans l'étape", items: [
+    ["Passeport ORC", "Tuiles et lignes à valider de la fiche de lancement de fab directement dans l'étape du passeport ; les rubriques du dossier et les signatures restent en dessous."],
+  ] },
 ];

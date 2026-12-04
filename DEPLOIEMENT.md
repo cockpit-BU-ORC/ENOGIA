@@ -6115,3 +6115,11 @@ Demandé : « lors des ajouts de turbines par le SAV dans les besoins, rajouter 
 - **Besoins** : une pièce non demandée s'affiche « Pas demandé » ; pas de « turbines à attribuer » ni d'estimation de turbine si les turbines ne sont pas cochées ; manques roue / injecteur, « N / M pièces posées », barre d'avancement, « prêt » et « fait » ne comptent que les pièces demandées ; une turbine, une roue ou un injecteur non demandé est refusé (`assignOps`, `allocOps`) et le remplissage automatique les saute ; libellé « 2 roues · 100 kW » (`partsCfg`).
 - **Données** : `planning/prodTurbines.besoins[id].parts = { turb, roue, inj }` ; absent = tout demandé (`savParts`).
 - Fichiers : `src/turbineNeeds.js` (+ test), `src/components/TurbinesHub.js`.
+
+## V681 — Passeport ORC : tuiles dans l'étape
+
+Signalé : « je ne vois pas » les nouveautés de la V678. Les tuiles n'apparaissaient qu'après « Ouvrir la fiche de lancement de fab ↗ » ; l'étape du passeport montrait encore les anciennes cartes de rubriques, qui ouvrent l'onglet « Dossier et signatures ».
+
+- L'étape « Fiche de lancement de fab » du passeport affiche directement `LaunchTiles` (tuiles, lignes, ajout / retrait, caisses, « Lancer en production ») ; les cartes de rubriques passent sous un titre « Dossier et signatures ».
+- Ouverture des caisses de Production ORC partagée (`onOrcCaisses`) entre l'étape et la fiche.
+- Fichiers : `src/components/PassportBook.js`.
