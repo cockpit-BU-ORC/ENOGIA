@@ -2126,4 +2126,7 @@ export const RELEASE_CATALOG = [
   { v: "686", t: "Menu, les sous-pages de la page ouverte se replient", items: [
     ["Menu", "Sous-pages de la page ouverte repliables (flèche), choix gardé sur le poste"],
   ] },
+  { v: "687", t: "Planificateur, les tâches se comptent à la demi-journée", items: [
+    ["Planificateur", "Durées et décalages par 0,5 j, début l'après-midi, barres coupées à midi"],
+  ] },
 ];

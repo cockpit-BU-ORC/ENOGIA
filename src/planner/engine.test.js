@@ -151,3 +151,15 @@ test("v683 : renommer une étape de base", () => {
   const p3 = setStep(p2, "PJ1", "production", { name: null });
   expect(stepLabel(p3.pjs.find(p => p.pj === "PJ1"), "production")).toBe("Production");
 });
+
+// v687 : demi-journées — durée 1,5 j, début l'après-midi, la tâche suivante commence à midi
+test("v687 : le planificateur compte en demi-journées", () => {
+  const cal = makeCalendar({ closurePeriods: [] });
+  const plan = { v: 2, pjs: [{ pj: "PJ7", steps: { production: { dur: 1.5, snet: "2026-12-07", pm: true }, tests: { dur: 0.5 } } }], links: [{ id: "a", from: "PJ7|production", to: "PJ7|tests", type: "FS", lag: 0 }] };
+  const s = schedule(plan, cal), p = s.nodes["PJ7|production"], t = s.nodes["PJ7|tests"];
+  expect(p.start).toBe("2026-12-07"); expect(p.pm).toBe(true); expect(p.finish).toBe("2026-12-08"); expect(p.am).toBe(false);
+  expect(t.start).toBe("2026-12-09"); expect(t.pm).toBe(false); expect(t.am).toBe(true); expect(t.dur).toBe(0.5);
+  const s2 = schedule({ ...plan, pjs: [{ pj: "PJ7", steps: { production: { dur: 1.5, snet: "2026-12-07" }, tests: { dur: 1 } } }] }, cal);
+  expect(s2.nodes["PJ7|production"].finish).toBe("2026-12-08"); expect(s2.nodes["PJ7|production"].am).toBe(true);
+  expect(s2.nodes["PJ7|tests"].start).toBe("2026-12-08"); expect(s2.nodes["PJ7|tests"].pm).toBe(true); expect(s2.nodes["PJ7|tests"].finish).toBe("2026-12-09");
+});

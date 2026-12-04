@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { T, inkOn } from "../theme";
 import { iconBtn } from "../components/SharedUI"; // v461
 import { stepLabel, nodeKey, dayNum, isoOfDay, moveStepTo, setStep, orderOf, rulesOf, schedule, benchOf, stepWork, setWork, startAtKeepLinks, startReason } from "./engine";
+import { halfDur, fmtDur } from "./engine"; // v687 : demi-journées
 import { fmtIso, STEP_COLOR, headerCells } from "./PlannerGantt";
 import { landFrom } from "../pointerDrag";
 import { smooth } from "../scrollMode";
@@ -24,9 +25,13 @@ function StepDialog({ it, step, plan, cal, onApply, onClose }) {
   const [start, setStart] = useState(n.start), [dur, setDur] = useState(n.dur), [end, setEnd] = useState(n.finish), [work, setWorkV] = useState(w0 == null ? "" : String(w0));
   const [free, setFree] = useState(false), [err, setErr] = useState("");
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
-  const onEnd = v => { setEnd(v); if (v && start && v >= start) setDur(Math.max(1, cal.countBetween(start, v))); };
-  const onDur = v => { const d = Math.max(1, Math.round(Number(v) || 1)); setDur(d); if (start) setEnd(cal.addWork(cal.dateOf(cal.idxOnOrAfter(start)), d - 1)); };
-  const onStart = v => { setStart(v); if (v && !ms) setEnd(cal.addWork(cal.dateOf(cal.idxOnOrAfter(v)), Math.max(1, dur) - 1)); };
+  // v687 : durées par 0,5 j ; « après-midi » = début à midi (la fin se calcule en demi-journées)
+  const [pm, setPm] = useState(!!n.pm);
+  const endOf = (st, d, h) => cal.addWork(cal.dateOf(cal.idxOnOrAfter(st)), Math.ceil(d + (h ? 0.5 : 0)) - 1);
+  const onEnd = v => { setEnd(v); if (v && start && v >= start) setDur(Math.max(0.5, cal.countBetween(start, v) - (pm ? 0.5 : 0))); };
+  const onDur = v => { const d = halfDur(String(v).replace(",", ".")) || 0.5; setDur(d); if (start) setEnd(endOf(start, d, pm)); };
+  const onStart = v => { setStart(v); if (v && !ms) setEnd(endOf(v, Math.max(0.5, dur), pm)); };
+  const onPm = on => { setPm(on); if (start && !ms) setEnd(endOf(start, Math.max(0.5, dur), on)); };
   const apply = () => {
     let np = plan;
     if (free) np = setStep(np, it.pj, step, { snet: null });
@@ -36,7 +41,8 @@ function StepDialog({ it, step, plan, cal, onApply, onClose }) {
       if (r.blocked) { setErr("Impossible de commencer le " + fmtIso(start) + " : " + r.blocked); return; }
       np = r.plan;
     }
-    if (!ms && dur && dur !== n.dur) np = setStep(np, it.pj, step, { dur: Math.max(1, dur) });
+    if (!ms && dur && dur !== n.dur) np = setStep(np, it.pj, step, { dur: Math.max(0.5, halfDur(dur)) });
+    if (!ms && !free && pm !== !!n.pm) { const sched2 = cal.dateOf(cal.idxOnOrAfter(start || n.start)); np = setStep(np, it.pj, step, { snet: sched2, pm: pm || null }); }
     if (w0 != null && work !== "" && Number(work) !== w0) np = setWork(np, it.pj, step, Number(work));
     onApply(np, { pj: it.pj, key: !free && start !== n.start ? it.key : null, want: !free && start !== n.start ? cal.dateOf(cal.idxOnOrAfter(start)) : null });
   };
@@ -50,14 +56,15 @@ function StepDialog({ it, step, plan, cal, onApply, onClose }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid " + C.line }}>
         <span style={{ width: 12, height: 12, borderRadius: 4, background: STEP_COLOR[step], flex: "none" }} />
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 16 }}><span style={{ fontFamily: MONO }}>{it.pj}</span> · {stepLabel(((plan && plan.pjs) || []).find(x => x.pj === it.pj), step)}</div>
-          <div style={{ fontSize: 12, color: C.ink3 }}>Actuellement : {fmtIso(n.start)}{ms ? "" : " → " + fmtIso(n.finish) + " · " + n.dur + " j ouvrés"}{w0 != null ? " · " + w0 + " h" : ""}</div>
+          <div style={{ fontSize: 12, color: C.ink3 }}>Actuellement : {fmtIso(n.start)}{n.pm ? " après-midi" : ""}{ms ? "" : " → " + fmtIso(n.finish) + (n.am ? " midi" : "") + " · " + fmtDur(n.dur) + " j ouvrés"}{w0 != null ? " · " + w0 + " h" : ""}</div>
           <div style={{ fontSize: 12, color: n.snet ? C.ink : C.ink3, marginTop: 2 }}>{n.snet ? "📌 " : ""}{startReason(plan, n)}</div></div>
         <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...btn(false), padding: "0 10px" }}>×</button>
       </div>
       <div style={{ padding: "14px 16px", display: "grid", gridTemplateColumns: ms ? "1fr" : "1fr 1fr", gap: 12 }}>
         <label style={lab}>{ms ? "Date" : "Début"}<input type="date" value={start || ""} disabled={free} onChange={e => { onStart(e.target.value); setErr(""); }} style={fld} /></label>
         {!ms && <label style={lab}>Fin<input type="date" value={end || ""} min={start || undefined} onChange={e => onEnd(e.target.value)} style={fld} /></label>}
-        {!ms && <label style={lab}>Durée (jours ouvrés)<input type="number" min={1} step={1} value={dur} onChange={e => onDur(e.target.value)} style={fld} /></label>}
+        {!ms && <label style={lab}>Durée (jours ouvrés, par 0,5)<input type="number" min={0.5} step={0.5} value={dur} onChange={e => onDur(e.target.value)} style={fld} /></label>}
+        {!ms && <label style={{ ...lab, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 }}><input type="checkbox" checked={pm} disabled={free} onChange={e => onPm(e.target.checked)} />Commence l'après-midi</label>}
         {w0 != null && <label style={lab}>Charge ({unit})<input type="number" min={0} step={0.5} value={work} onChange={e => setWorkV(e.target.value)} style={fld} /></label>}
         {!ms && <div style={{ gridColumn: "1 / -1", fontSize: 12, color: C.ink3, lineHeight: 1.45 }}>Le début choisi est respecté et les liens du PJ sont gardés : plus tard, il devient la date imposée ; plus tôt, le lien qui la repousse prend une avance.</div>}
         {n.snet && <label style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: C.ink2 }}><input type="checkbox" checked={free} onChange={e => setFree(e.target.checked)} />Libérer la date imposée du {fmtIso(n.snet)} (la tâche suit de nouveau ses liens)</label>}
@@ -164,7 +171,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
     if (e.key === "Escape") { setSel(null); return; }
     if (readOnly) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); const want = cal.addWork(n.start, (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 5 : 1)); setSel({ pj: it.pj, step }); onCommit(moveStepTo(base, cal, it.pj, step, want), { pj: it.pj, key: it.key, want }); }
-    else if (!isMs && (e.key === "[" || e.key === "]")) { e.preventDefault(); setSel({ pj: it.pj, step }); onCommit(setStep(base, it.pj, step, { dur: Math.max(1, n.dur + (e.key === "]" ? 1 : -1)) }), { pj: it.pj, key: null, want: null }); }
+    else if (!isMs && (e.key === "[" || e.key === "]")) { e.preventDefault(); setSel({ pj: it.pj, step }); onCommit(setStep(base, it.pj, step, { dur: Math.max(0.5, n.dur + (e.key === "]" ? 0.5 : -0.5)) }), { pj: it.pj, key: null, want: null }); }
   };
 
   // ── défilement : glisser le fond pour parcourir les dates ──
@@ -251,7 +258,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
                 style={{ position: "absolute", left: it.x, top: it.y, width: it.w, height: BH, borderRadius: 4, background: col, opacity: dim ? 0.28 : 1, outline: on ? "2px solid " + C.ink : ch ? "2px dashed #E08A00" : "none", outlineOffset: 1, display: "flex", alignItems: "center", padding: "0 6px", gap: 5, color: inkOn(col), fontSize: FS, fontWeight: 500, overflow: "hidden", whiteSpace: "nowrap", cursor: readOnly ? "default" : "grab", zIndex: on ? 5 : 2, boxSizing: "border-box" }}>
                 {rank > 0 && it.w > 36 && <span style={{ fontFamily: MONO, fontSize: 12, background: "rgba(255,255,255,.25)", borderRadius: 4, padding: "0 3px", flex: "none" }}>{rank}</span>}
                 <span style={{ fontFamily: MONO, pointerEvents: "none", overflow: "hidden", textOverflow: "ellipsis" }}>{it.out ? "" : label(it)}</span>
-                {it.w > 96 && <span style={{ marginLeft: "auto", opacity: 0.85, pointerEvents: "none", flex: "none", fontFamily: MONO }}>{n.dur} j</span>}
+                {it.w > 96 && <span style={{ marginLeft: "auto", opacity: 0.85, pointerEvents: "none", flex: "none", fontFamily: MONO }}>{fmtDur(n.dur)} j</span>}
                 {pinned && <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: "rgba(0,0,0,.35)" }} />}
                 {!readOnly && <span onPointerDown={e => startDrag(e, { kind: "resize", pj: it.pj, step: l.step, key: it.key, node: n })} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 6, cursor: "ew-resize", background: "rgba(0,0,0,.22)" }} />}
               </div>);

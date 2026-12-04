@@ -136,7 +136,7 @@ function TemplatesDialog({ plan, rows, started, onClose, onApply }) {
       <tbody>{gammes.map(g => <React.Fragment key={g}><tr style={{ borderTop: "1px solid " + T.line }}>
         <td style={{ padding: "6px 8px", fontWeight: 600, whiteSpace: "nowrap" }}>{g} <span style={{ fontWeight: 400, color: T.ink500 }}>· {nTodo(g)} / {n(g)} PJ à venir</span></td>
         {TPL_STEPS.map(([k]) => <React.Fragment key={k}>
-          <td style={{ padding: "4px 4px" }}><input type="number" min={0} aria-label={g + " " + k + " durée"} value={(tpl[g] && tpl[g][k] && tpl[g][k].dur != null) ? tpl[g][k].dur : ""} onChange={e => set(g, k, "dur", e.target.value)} style={{ ...INP, width: 64 }} /></td>
+          <td style={{ padding: "4px 4px" }}><input type="number" min={0} step={0.5} aria-label={g + " " + k + " durée"} value={(tpl[g] && tpl[g][k] && tpl[g][k].dur != null) ? tpl[g][k].dur : ""} onChange={e => set(g, k, "dur", e.target.value)} style={{ ...INP, width: 64 }} /></td>
           <td style={{ padding: "4px 4px" }}><input type="number" min={0} aria-label={g + " " + k + " travail"} value={(tpl[g] && tpl[g][k] && tpl[g][k].work != null) ? tpl[g][k].work : ""} placeholder="h" onChange={e => set(g, k, "work", e.target.value)} style={{ ...INP, width: 64 }} /></td>
         </React.Fragment>)}
         {BUF_STEPS.map(([k]) => <td key={"b" + k} style={{ padding: "4px 4px" }}><input type="number" min={0} aria-label={g + " buffer " + k} value={(tpl[g] && tpl[g][k] && tpl[g][k].buf != null) ? tpl[g][k].buf : ""} placeholder="0" onChange={e => set(g, k, "buf", e.target.value)} style={{ ...INP, width: 56, borderStyle: "dashed" }} /></td>)}
@@ -172,7 +172,7 @@ function TaskDialog({ plan, pj, after, testers, onClose, onApply }) {
       <label style={L}>Nom<input autoFocus={AF} value={f.name} onChange={e => { set({ name: e.target.value }); setErr(""); }} placeholder="Câblage armoire" className="pg-in" style={{ ...INP }} /></label>
       <label style={L}>Phase<select value={f.phase} onChange={e => set({ phase: e.target.value, res: e.target.value === "tests" ? "testeur" : "atelier" })} className="pg-in" style={{ ...INP }}>{PHASES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       <label style={L}>Ressource<select value={f.res} onChange={e => set({ res: e.target.value })} className="pg-in" style={{ ...INP }}>{RES_OPTS(testers, f.phase).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-      <label style={L}>Durée (j ouvrés)<input type="number" min={1} value={f.dur} onChange={e => set({ dur: e.target.value })} className="pg-in" style={{ ...INP }} /></label>
+      <label style={L}>Durée (j ouvrés, par 0,5)<input type="number" min={0.5} step={0.5} value={f.dur} onChange={e => set({ dur: e.target.value })} className="pg-in" style={{ ...INP }} /></label>
       <label style={L}>Heures<input type="number" min={0} value={f.work} onChange={e => set({ work: e.target.value })} className="pg-in" style={{ ...INP }} /></label>
       <label style={L}>Après<select value={f.after} onChange={e => set({ after: e.target.value })} className="pg-in" style={{ ...INP }}><option value="">— (sans lien)</option>{keys.map(k => <option key={k} value={k}>{stepLabel(p, k)}</option>)}</select></label>
     </div>
@@ -363,7 +363,7 @@ function BenchTimeline({ items, lo, hi, cal, bad, today, readOnly, onDrop }) {
             {ti !== null && ti >= lo && ti <= hi && <span aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: BT_LBL + (ti - lo) * BT_PX, width: 2, background: T.red500, opacity: 0.7, zIndex: 1 }} />}
             {L.map(x => { const me = drag && drag.pj === x.p.pj, red = bad.has(x.p.pj); return (
               <div key={x.p.pj} data-bench-pj={x.p.pj} role="button" tabIndex={0} aria-label={x.p.pj + ", banc " + b + ", tests du " + fmtIso(x.n.start) + " au " + fmtIso(x.n.finish)}
-                title={x.p.pj + (x.p.nomProjet ? " · " + x.p.nomProjet : "") + "\n" + fmtIso(x.n.start) + " → " + fmtIso(x.n.finish) + " (" + x.n.dur + " j)" + (red ? "\nChevauche une autre machine sur ce banc" : "")}
+                title={x.p.pj + (x.p.nomProjet ? " · " + x.p.nomProjet : "") + "\n" + fmtIso(x.n.start) + " → " + fmtIso(x.n.finish) + " (" + String(x.n.dur).replace(".", ",") + " j)" + (red ? "\nChevauche une autre machine sur ce banc" : "")}
                 onPointerDown={e => down(e, x)}
                 onKeyDown={e => { if (readOnly) return; if (e.key === "ArrowUp" && b === 2) { e.preventDefault(); onDrop(x.p.pj, 1, null); } if (e.key === "ArrowDown" && b === 1) { e.preventDefault(); onDrop(x.p.pj, 2, null); } if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); onDrop(x.p.pj, null, cal.dateOf(x.n.s + (e.key === "ArrowRight" ? 1 : -1))); } }}
                 style={{ position: "absolute", left: BT_LBL + (x.n.s - lo) * BT_PX + 1, width: Math.max(BT_PX - 2, (x.n.f - x.n.s + 1) * BT_PX - 2), top: 6 + x.lane * (BT_BAR + 6), height: BT_BAR, borderRadius: 4, background: red ? T.red500 : STEP_COLOR.tests, color: inkOn(red ? T.red500 : STEP_COLOR.tests), fontSize: 12, fontWeight: 600, fontFamily: T.fontMono, display: "flex", alignItems: "center", padding: "0 6px", boxSizing: "border-box", overflow: "hidden", whiteSpace: "nowrap", cursor: readOnly ? "default" : me ? "grabbing" : "grab", zIndex: me ? 6 : 2, transform: me ? "translate(" + drag.dx + "px," + drag.dy + "px)" : "none", boxShadow: me ? T.shadowLg : "none", touchAction: "none", userSelect: "none" }}>{x.p.pj}</div>); })}
@@ -413,7 +413,7 @@ function BenchDialog({ plan, sched, cal, hide, skip, readOnly, onClose, onApply 
           <span style={{ fontFamily: T.fontMono, fontWeight: 600, color: T.teal600, width: 86 }}>{x.p.pj}</span>
           <span style={{ flex: 1, minWidth: 120, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.p.nomProjet || ""}</span>
           <span style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtIso(x.n.start)} → {fmtIso(x.n.finish)}</span>
-          <span style={{ width: 44, textAlign: "right", color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{x.n.dur} j</span>
+          <span style={{ width: 44, textAlign: "right", color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{String(x.n.dur).replace(".", ",")} j</span>
           <span style={{ width: 150, fontSize: 12, fontWeight: 500, color: c ? T.red500 : T.ink300 }}>{c ? "chevauche " + c.with : ""}</span>
           {!readOnly && rule && <button type="button" style={tb} disabled={i === 0} onClick={() => onApply({ ...benchMoveUp(plan, x.p.pj), autoBanc: false }, x.p.pj + " passe avant " + L[i - 1].p.pj + " sur le banc " + b + " (allocation automatique coupée).")} title="Faire passer ce PJ avant le précédent sur ce banc">Passer avant</button>}
           {!readOnly && <button type="button" style={tb} onClick={() => onApply(setBench(plan, cal, x.p.pj, b === 1 ? 2 : 1), x.p.pj + " passe sur le banc " + (b === 1 ? 2 : 1) + ".")}>→ Banc {b === 1 ? 2 : 1}</button>}

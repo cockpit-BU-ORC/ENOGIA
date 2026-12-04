@@ -6,10 +6,10 @@ import { T, btn } from "../theme";
 import { nodeKey, splitKey, stepLabel, setStep, setWork, stepWork, updateLink, removeLink, LINK_TYPES, STEP_IS_MS } from "./engine";
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "—");
-function Num({ value, onSave, label, ro, suffix }) {
+function Num({ value, onSave, label, ro, suffix, step }) {
   const [v, setV] = useState(value == null ? "" : String(value)), [last, setLast] = useState(value);
   if (value !== last) { setLast(value); setV(value == null ? "" : String(value)); }
-  return <span style={{ display: "flex", alignItems: "center", gap: 6 }}><input type="number" min={0} value={v} readOnly={ro} aria-label={label} onChange={e => setV(e.target.value)}
+  return <span style={{ display: "flex", alignItems: "center", gap: 6 }}><input type="number" min={0} step={step || undefined} value={v} readOnly={ro} aria-label={label} onChange={e => setV(e.target.value)}
     onBlur={() => { if (v !== String(value == null ? "" : value)) onSave(v === "" ? null : Number(v)); }} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setV(value == null ? "" : String(value)); e.currentTarget.blur(); } }}
     className="pg-ins-in" />{suffix && <span style={{ color: T.ink500, fontSize: 12 }}>{suffix}</span>}</span>;
 }
@@ -34,7 +34,7 @@ export function PlannerInspector({ plan, sched, sel, readOnly, apply, onClose, o
     : <><h3 className="pg-ins-h">{stepLabel(p, step)}</h3>
       <div className="pg-ins-g"><b>Dates</b><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
         <label style={lab}>Début<span style={val}>{fd(n && n.start)}</span></label><label style={lab}>Fin<span style={val}>{fd(n && n.finish)}</span></label>
-        {!ms && <label style={lab}>Durée<Num value={st && st.dur} ro={readOnly} label="Durée en jours ouvrés" onSave={v => apply(setStep(plan, p.pj, step, { dur: Math.max(1, v || 1) }))} suffix="j ouvrés" /></label>}
+        {!ms && <label style={lab}>Durée<Num value={st && st.dur} ro={readOnly} label="Durée en jours ouvrés" onSave={v => apply(setStep(plan, p.pj, step, { dur: Math.max(0.5, Math.round((Number(v) || 1) * 2) / 2) }))} suffix="j ouvrés" step={0.5} /></label>}
         {!ms && <label style={lab}>Travail<Num value={stepWork(p, step)} ro={readOnly} label="Travail en heures" onSave={v => apply(setWork(plan, p.pj, step, v))} suffix="h" /></label>}</div>
         <label style={lab}>Commencer au plus tôt le<input type="date" className="pg-ins-in" readOnly={readOnly} value={(st && st.snet) || ""} onChange={e => apply(setStep(plan, p.pj, step, { snet: e.target.value || null }))} aria-label="Commencer au plus tôt le" /></label></div>
       <div className="pg-ins-g"><b>Liens</b>{pred.map(l => link(l, "in"))}{succ.map(l => link(l, "out"))}

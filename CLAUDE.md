@@ -58,6 +58,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une durée ou un décalage du planificateur se compte par 0,5 j (`halfDur`, affichage `fmtDur`) ; le calcul se fait en demi-journées (`s2` / `f2`), `s` / `f` restent des jours ; une vue montre un début l'après-midi par `n.pm` et une fin à midi par `n.am`. (V687)
 - les chiffres des tuiles de la RAI se lisent par `raiTileStats` (src/raiTiles.js, testé) ; une tuile de suivi (RAI, fiche de lancement de fab) reprend les classes `lt-*` et leurs jetons `--pp-*`, posés aussi par la page qui l'affiche hors du passeport. (V684)
 - le nom d'une tâche du planificateur se lit par `stepLabel` (`steps[k].name`, vide = nom d'origine), jamais `STEP_LABEL[k]` dans une vue du planificateur. (V683)
 - les pièces demandées par un besoin SAV se lisent par `savParts` (`besoins[id].parts`, absent = tout) ; un besoin PJ demande tout (`ALL_PARTS`) ; tout calcul de manque, d'avancement ou d'attribution suit `n.parts`. (V680)
@@ -186,12 +187,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V687** : Planificateur — **demi-journées** (durées et décalages par 0,5 j `halfDur` / `fmtDur`, début l'après-midi `st.pm`, calcul en `s2` / `f2`, `n.pm` / `n.am`, barres coupées à midi).
 - **V686** : Menu — **sous-pages de la page ouverte repliables** (chevron cliquable, `subsClosed`, `localStorage` `enogia_nav_subs_closed`).
 - **V685** : Passeport ORC — **RAI directement dans son étape** (`RaiView inline`, `.rai2-inline`), plus de fenêtre ; les boutons RAI mènent à l'étape (`go("rai")`).
 - **V684** : Passeport ORC — **RAI en tuiles** comme la fiche de lancement de fab (`raiTiles.js` testé : `RAI_TILES`, `raiTileStats`, `raiTodo` ; `RaiTile` dans RaiView, classes `lt-*`, « Tout « OK » »).
 - **V683** : Planificateur — **noms des tâches modifiables**, étapes de base comprises (`steps[k].name`, `stepLabel`, vide = nom d'origine).
 - **V682** : Passeport ORC — **panneau de gauche des étapes réductible** (« Réduire » / « Déplier », `.pb-pin-mini`, `localStorage` `enogia_pb_aside_mini`).
-- **V681** : Passeport ORC — **tuiles de la fiche de lancement de fab directement dans l'étape** du passeport (`LaunchTiles` dans PassportBook, `onOrcCaisses`) ; cartes de rubriques sous « Dossier et signatures ».
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

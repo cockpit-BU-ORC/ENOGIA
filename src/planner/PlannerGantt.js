@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState, useEffect } from "react";
 import { T, stageSoft, inkOn, btn } from "../theme";
 import { iconBtn, linkBtn } from "../components/SharedUI"; // v461 : boutons communs
 import { SerieTag } from "../pjMeta";
+import { halfDur, fmtDur, schedule } from "./engine"; // v687 : demi-journées
 import { STEP_KEYS, STEP_LABEL, STEP_IS_MS, STEP_KIND, stepKeysOf, stepLabel, isCustomKey, addCustomStep, addLink, removeLink, updateLink, nodeKey, splitKey, dayNum, isoOfDay, setStep, setWork, stepWork, shiftPj, moveStepTo, startAtKeepLinks, removeStep, removePj, allLinks, orderOf, rulesOf, schedule as scheduleOf, moveStepOrder, setStepMeta, benchOf, PHASES, setBench, setPrio, setArchived } from "./engine";
 import { numberRows, predText, applyPredText } from "./predecessors";
 import { Pop, MenuItem } from "./PlannerMenu";
@@ -21,9 +22,9 @@ const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "aoû
 const MONTHS_L = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 const dow = n => (((n + 3) % 7) + 7) % 7; // 0 = lundi
 export const ROW_H = 32, HEAD_H = 56;
-export const COLS_FULL = [["id", 40], ["name", 304], ["start", 96], ["end", 88], ["dur", 56], ["work", 66], ["pred", 110]];
-export const COLS_LIST = [["id", 44], ["name", 400], ["start", 112], ["end", 112], ["dur", 84], ["work", 92], ["pred", 260]];
-export const COLS_COMPACT = [["id", 40], ["name", 256], ["start", 104], ["dur", 60]];
+export const COLS_FULL = [["id", 40], ["name", 304], ["start", 132], ["end", 88], ["dur", 56], ["work", 66], ["pred", 110]];
+export const COLS_LIST = [["id", 44], ["name", 400], ["start", 144], ["end", 112], ["dur", 84], ["work", 92], ["pred", 260]];
+export const COLS_COMPACT = [["id", 40], ["name", 256], ["start", 136], ["dur", 60]];
 export const colsFor = view => view === "list" || view === "lanes" ? COLS_LIST : view === "gantt" ? COLS_COMPACT : COLS_FULL;
 export const leftWidth = view => colsFor(view).reduce((a, c) => a + c[1], 0);
 // v208 (demandé : « régler la largeur de la partie liste dans le mode Liste + Gantt ») : la colonne Tâche prend la place gagnée ;
@@ -80,7 +81,7 @@ function EditCell({ value, display, onCommit, type = "text", disabled, align = "
 
 
 // Édition rapide d'une tâche directement depuis sa barre (double-clic) : début, durée, travail, prédécesseurs
-function QuickEdit({ at, title, ms, vals, canWork, onStart, onDur, onWork, onPred, onClose }) {
+function QuickEdit({ at, title, ms, vals, canWork, onStart, onDur, onWork, onPred, onClose, pm, onPm }) {
   const [v, setV] = useState(vals); const box = useRef(null);
   useEffect(() => {
     const down = e => { if (box.current && !box.current.contains(e.target)) onClose(); }; const esc = e => { if (e.key === "Escape") onClose(); };
@@ -91,7 +92,9 @@ function QuickEdit({ at, title, ms, vals, canWork, onStart, onDur, onWork, onPre
       style={{ flex: 1, minWidth: 0, height: 30, padding: "0 8px", border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.fontMono, fontSize: 13, boxSizing: "border-box" }} /></label>) : null;
   return (<div ref={box} role="dialog" aria-label={"Modifier " + title} style={{ position: "fixed", left: Math.min(at.x, window.innerWidth - 330), top: Math.min(at.y + 8, window.innerHeight - 270), width: 310, zIndex: 10003, background: T.card, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 12 }}>
     <div style={{ fontWeight: 600, fontSize: 14, color: T.ink900, marginBottom: 8 }}>{title}</div>
-    {F("Début", "start", "date", onStart)}{F("Durée (j)", "dur", "number", onDur, !ms)}{F("Travail (h)", "work", "number", onWork, canWork)}{F("Prédécesseurs", "pred", "text", onPred)}
+    {F("Début", "start", "date", onStart)}
+    {!ms && onPm && <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: T.ink500, margin: "0 0 6px 92px", minHeight: 24 }}><input type="checkbox" checked={!!pm} onChange={e => onPm(e.target.checked)} />Commence l'après-midi</label>}
+    {F("Durée (j)", "dur", "number", onDur, !ms)}{F("Travail (h)", "work", "number", onWork, canWork)}{F("Prédécesseurs", "pred", "text", onPred)}
     <div style={{ fontSize: 12, color: T.ink300 }}>Entrée ou clic ailleurs pour valider · Échap pour fermer</div>
   </div>);
 }
@@ -175,12 +178,12 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
       if (dd === 0) { d.cand = null; onPreview(null); return; }
       let cand = null;
       if (d.kind === "move") cand = moveStepTo(d.base, cal, d.pj, d.step, cal.dateOf(cal.idxOnOrAfter(isoOfDay(dayNum(d.node.start) + dd))));
-      else if (d.kind === "resize") cand = setStep(d.base, d.pj, d.step, { dur: Math.max(1, cal.countBetween(d.node.start, isoOfDay(dayNum(d.node.finish) + dd))) });
+      else if (d.kind === "resize") cand = setStep(d.base, d.pj, d.step, { dur: Math.max(0.5, cal.countBetween(d.node.start, isoOfDay(dayNum(d.node.finish) + dd)) - (d.node.pm ? 0.5 : 0)) }); // v687
       else if (d.kind === "pj") {
         const target = cal.dateOf(cal.idxOnOrAfter(isoOfDay(dayNum(d.startIso) + dd))); const wd = cal.idxOnOrAfter(target) - cal.idxOnOrAfter(d.startIso);
         cand = shiftPj(d.base, d.pj, wd, cal);
       }
-      d.cand = cand; setTip(d.kind === "move" ? "début " + fmtIso(cal.dateOf(cal.idxOnOrAfter(isoOfDay(dayNum(d.node.start) + dd)))) : d.kind === "resize" ? Math.max(1, cal.countBetween(d.node.start, isoOfDay(dayNum(d.node.finish) + dd))) + " j ouvrés" : (dd > 0 ? "+" : "") + dd + " j calendaires"); onPreview(cand);
+      d.cand = cand; setTip(d.kind === "move" ? "début " + fmtIso(cal.dateOf(cal.idxOnOrAfter(isoOfDay(dayNum(d.node.start) + dd)))) : d.kind === "resize" ? fmtDur(Math.max(0.5, cal.countBetween(d.node.start, isoOfDay(dayNum(d.node.finish) + dd)) - (d.node.pm ? 0.5 : 0))) + " j ouvrés" : (dd > 0 ? "+" : "") + dd + " j calendaires"); onPreview(cand);
     };
     const up = e => {
       const d = drag.current; drag.current = null; setDragging(false); setTip(null); if (!d) return; settle(d);
@@ -260,9 +263,14 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
   const editEnd = (p, k, n, v) => {
     if (!v) return; if (!n || n.s === null) { onError("Donnez d'abord une date de début."); return; }
     if (v < n.start) { onError("La fin ne peut pas précéder le début (" + fmtIso(n.start) + ")."); return; }
-    go(setStep(base, p.pj, k, { dur: Math.max(1, cal.countBetween(n.start, v)) }), { pj: p.pj, key: null, want: null });
+    go(setStep(base, p.pj, k, { dur: Math.max(0.5, cal.countBetween(n.start, v) - (n.pm ? 0.5 : 0)) }), { pj: p.pj, key: null, want: null }); // v687 : finit le soir
   };
-  const editDur = (p, k, v) => { const d = Math.round(Number(String(v).replace(",", "."))); if (!(d >= 1)) { onError("La durée doit être d'au moins 1 jour ouvré."); return; } go(setStep(base, p.pj, k, { dur: d }), { pj: p.pj, key: null, want: null }); };
+  const editDur = (p, k, v) => { const d = halfDur(String(v).replace(",", ".")); if (!(d >= 0.5)) { onError("La durée se compte par demi-journée : au moins 0,5 jour ouvré."); return; } go(setStep(base, p.pj, k, { dur: d }), { pj: p.pj, key: null, want: null }); }; // v687 : par 0,5 j
+  // v687 : début l'après-midi = date imposée ce jour-là, l'après-midi (l'enchaînement la transforme en décalage d'une demi-journée)
+  const editPm = (p, k, n, on) => { if (!n || n.s === null) { onError("Donnez d'abord une date de début."); return; }
+    const np = setStep(base, p.pj, k, { snet: n.start, pm: on ? true : null }), m = schedule(np, cal).nodes[nodeKey(p.pj, k)];
+    if (!on && m && m.pm) { onError("La tâche d'avant finit à midi : celle-ci ne peut pas commencer le matin (changez le décalage du lien)."); return; }
+    go(np, { pj: p.pj, key: null, want: null }); };
   const editWork = (p, k, v) => { const h = Number(String(v).replace(",", ".")); if (!(h >= 0)) { onError("Saisissez un nombre d'heures."); return; } go(setWork(base, p.pj, k, h), { pj: p.pj, key: null, want: null }); };
   const editPred = (p, k, v) => { const r = applyPredText(base, nodeKey(p.pj, k), v, cal); if (r.error) { onError(r.error); return; } go(r.plan, { pj: p.pj, key: null, want: null }); };
 
@@ -340,11 +348,11 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
           {!readOnly && <button className="pg-btn pg-more" aria-label={"Supprimer l'étape " + stepLabel(p, k) + " de " + p.pj} title="Supprimer cette étape" onClick={async e => { e.stopPropagation(); if (await askConfirm({ title: "Supprimer l'étape « " + stepLabel(p, k) + " » de " + p.pj + " ?", message: "Ses liens sont supprimés aussi. Annuler (Ctrl + Z) reste possible.", confirmLabel: "Supprimer l'étape", danger: true })) go(removeStep(base, p.pj, k), { pj: p.pj, key: null, want: null }); }} style={{ border: 0, background: "none", color: T.red500, cursor: "pointer", fontSize: 13, padding: "0 6px" }}>✕</button>}
         </>, { gap: 2 });
         if (c === "start") return cell(c, w, <EditCell disabled={readOnly} type="date" value={n && n.s !== null ? n.start : ""} onCommit={v => editStart(p, k, v)} mono title={pinned ? "Date imposée : « pas avant ce jour »" : n && n.s !== null ? "Date calculée par un lien. Cliquez pour imposer une date." : "Pas de date : imposez-en une ou ajoutez un prédécesseur"}
-          display={<>{n && n.s !== null ? fmtIso(n.start) : "—"}{n && n.snetIgnored && !String(n.driver || "").startsWith("seq:") ? <span title="La date imposée est antérieure à ce que permettent les liens : elle n'a pas d'effet" style={{ color: T.amber600 }}> ⚠</span> : null}</>} style={{ fontSize: 12, fontWeight: pinned ? 500 : 400, color: ch ? T.amber600 : pinned ? T.ink900 : T.ink500, background: ch ? T.amber100 : "transparent", borderRadius: 8 }} />);
+          display={<>{n && n.s !== null ? fmtIso(n.start) : "—"}{n && n.pm ? <span title="Commence l'après-midi" style={{ color: T.ink500, fontFamily: T.fontLabel, fontSize: 11 }}> ap.-m.</span> : null}{n && n.snetIgnored && !String(n.driver || "").startsWith("seq:") ? <span title="La date imposée est antérieure à ce que permettent les liens : elle n'a pas d'effet" style={{ color: T.amber600 }}> ⚠</span> : null}</>} style={{ fontSize: 12, fontWeight: pinned ? 500 : 400, color: ch ? T.amber600 : pinned ? T.ink900 : T.ink500, background: ch ? T.amber100 : "transparent", borderRadius: 8 }} />);
         if (c === "end") return cell(c, w, ms ? <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink300, padding: "0 4px" }}>{n && n.s !== null ? fmtIso(n.start) : "—"}</span>
           : <EditCell disabled={readOnly} type="date" value={n && n.s !== null ? n.finish : ""} onCommit={v => editEnd(p, k, n, v)} mono display={n && n.s !== null ? fmtIso(n.finish) : "—"} title="Cliquez pour changer la date de fin (modifie la durée)" style={{ fontSize: 12, color: ch ? T.amber600 : T.ink500, background: ch ? T.amber100 : "transparent", borderRadius: 8 }} />);
         if (c === "dur") return cell(c, w, ms ? <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink300, width: "100%", textAlign: "right", padding: "0 4px" }}>0 j</span>
-          : <EditCell disabled={readOnly} type="number" align="right" placeholder="j" value={n && !n.noDur ? n.dur : ""} onCommit={v => editDur(p, k, v)} mono display={n && !n.noDur ? n.dur + " j" : "—"} title="Durée en jours ouvrés" style={{ fontSize: 12, width: "100%" }} />);
+          : <EditCell disabled={readOnly} type="number" align="right" placeholder="j" value={n && !n.noDur ? n.dur : ""} onCommit={v => editDur(p, k, v)} mono display={n && !n.noDur ? fmtDur(n.dur) + " j" : "—"} title="Durée en jours ouvrés, par demi-journée (0,5 ; 1 ; 1,5…)" style={{ fontSize: 12, width: "100%" }} />);
         if (c === "work") return cell(c, w, work == null ? null : <EditCell disabled={readOnly} type="number" align="right" value={work} onCommit={v => editWork(p, k, v)} mono display={Math.round(work) + " h"} title={k === "tests" ? "Heures Autom du PJ (non limitées par la capacité atelier)" : "Heures atelier de cette tâche (comptées dans la charge)"} style={{ fontSize: 12, width: "100%", color: k === "tests" ? T.ink500 : T.ink900 }} />);
         const txt = predText(plan, nums.idOf, key); const auto = allLinks(plan).filter(l => l.seq && l.to === key && nums.idOf[l.from] != null).map(l => nums.idOf[l.from]);
         return cell(c, w, <EditCell disabled={readOnly} value={txt} placeholder="ex. 2 ; 7SS+3j" onCommit={v => editPred(p, k, v)} mono title={"Numéros de ligne, type FS (défaut) SS FF SF, décalage en jours ouvrés. Exemple : 2 ; 7SS+3j" + (auto.length ? "\nOrdre de passage automatique après la ligne " + auto.join(", ") : "")}
@@ -377,6 +385,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
           {px >= 8 && head.bottom.length > 0 && Array.from({ length: Math.ceil((tl.hi - lo + 1) / 7) }, (_, i) => <div key={"we" + i} style={{ position: "absolute", left: (i * 7 + 5) * px, width: 2 * px, top: 0, bottom: 0, background: "rgba(120,120,120,.07)", pointerEvents: "none" }} />)}
           {closures.map((c, i) => <div key={i} title={c.label} style={{ position: "absolute", left: c.x, width: c.w, top: 0, bottom: 0, background: "rgba(193,131,30,.14)", pointerEvents: "none" }} />)}
           {head.bottom.map((m, i) => <div key={"g" + i} style={{ position: "absolute", left: m.x, top: 0, bottom: 0, width: 1, background: T.line, opacity: tl.zoom === "day" ? 0.5 : 0.8, pointerEvents: "none" }} />)}
+          {tl.zoom === "day" && px >= 24 && head.bottom.map((m, i) => <div key={"h" + i} aria-hidden="true" style={{ position: "absolute", left: m.x + m.w / 2, top: 0, bottom: 0, width: 0, borderLeft: "1px dashed " + T.line, opacity: 0.6, pointerEvents: "none" }} />)}{/* v687 : midi */}
           <div title="Aujourd'hui" style={{ position: "absolute", left: (tl.today - lo) * px + px / 2 - 1, top: 0, bottom: 0, width: 2, background: T.red500, opacity: 0.7, zIndex: 3, pointerEvents: "none" }} />
           {rows.list.map(r => {
             const rowStyle = { position: "absolute", left: 0, right: 0, top: r.y, height: ROW_H, borderBottom: "1px solid " + T.line, boxSizing: "border-box", background: sel && sel.pj === r.p.pj && (r.type === "pj" ? !sel.step : sel.step === r.k) ? "rgba(120,160,200,.12)" : "transparent" };
@@ -395,15 +404,17 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
             const key = nodeKey(r.p.pj, r.k), n = sched.nodes[key]; const on = sel && sel.pj === r.p.pj && sel.step === r.k; const ch = changed.has(key);
             if (!n || n.s === null) return <div key={key} style={{ ...rowStyle, cursor: readOnly ? "default" : "crosshair" }} title={readOnly ? undefined : "Cliquez ici pour placer la tâche à cette date"} onClick={e => { if (readOnly || !tlBody.current) return; const b = tlBody.current.getBoundingClientRect(); const d = lo + Math.floor((e.clientX - b.left) / px); editStart(r.p, r.k, isoOfDay(d)); setSel({ pj: r.p.pj, step: r.k }); }} />;
             const col = stepColor(r.p, r.k); const pinned = n.driver === "snet";
-            const bw = (dayNum(n.finish) - dayNum(n.start) + 1) * px, lab = r.p.pj + " · " + stepLabel(r.p, r.k), fits = !n.ms && bw >= lab.length * 6.4 + 16;
-            const tipTxt = r.p.pj + " · " + stepLabel(r.p, r.k) + "\n" + fmtIso(n.start) + (n.ms ? "" : " → " + fmtIso(n.finish) + " (" + n.dur + " j ouvrés)") + (pinned ? "\nDate imposée" : n.driver ? "\nCalée par un lien" : "") + (readOnly ? "" : "\nGlisser pour déplacer");
+            // v687 : une barre commence au milieu du jour l'après-midi et s'arrête au milieu du jour si elle finit à midi
+            const hL = n.pm ? px / 2 : 0, hR = n.am ? px / 2 : 0;
+            const bw = Math.max(px / 2, (dayNum(n.finish) - dayNum(n.start) + 1) * px - hL - hR), lab = r.p.pj + " · " + stepLabel(r.p, r.k), fits = !n.ms && bw >= lab.length * 6.4 + 16;
+            const tipTxt = r.p.pj + " · " + stepLabel(r.p, r.k) + "\n" + fmtIso(n.start) + (n.pm ? " après-midi" : "") + (n.ms ? "" : " → " + fmtIso(n.finish) + (n.am ? " midi" : "") + " (" + fmtDur(n.dur) + " j ouvrés)") + (pinned ? "\nDate imposée" : n.driver ? "\nCalée par un lien" : "") + (readOnly ? "" : "\nGlisser pour déplacer");
             return (<div key={key} style={rowStyle} className="pg-trow" data-key={key}>
               {n.ms
                 ? <div title={tipTxt} data-dnd-drag="1" onPointerDown={e => startDrag(e, { kind: "move", pj: r.p.pj, step: r.k, node: n })} onClick={() => pick(r.p.pj, r.k)} onDoubleClick={e => { if (!readOnly) setQe({ pj: r.p.pj, step: r.k, x: e.clientX, y: e.clientY }); }} data-key={key} className="pg-bar"
                     style={{ position: "absolute", left: X(n.start) + px / 2 - 8, top: MID - Math.min(8, BAR_H / 2), width: Math.min(16, BAR_H), height: Math.min(16, BAR_H), transform: "rotate(45deg)", background: col, border: on ? "2px solid " + T.ink900 : "1px solid #fff", outline: ch ? "2px dashed #E08A00" : "none", outlineOffset: 2, boxSizing: "border-box", cursor: readOnly ? "default" : "grab", borderRadius: 4 }} />
                 : <div title={tipTxt} data-dnd-drag="1" onPointerDown={e => startDrag(e, { kind: "move", pj: r.p.pj, step: r.k, node: n })} onClick={() => pick(r.p.pj, r.k)} onDoubleClick={e => { if (!readOnly) setQe({ pj: r.p.pj, step: r.k, x: e.clientX, y: e.clientY }); }} data-key={key} className="pg-bar"
-                    style={{ position: "absolute", left: X(n.start), width: Math.max(px, (dayNum(n.finish) - dayNum(n.start) + 1) * px), top: BAR_T, height: BAR_H, borderRadius: 4, background: col, outline: on ? "2px solid " + T.ink900 : ch ? "2px dashed #E08A00" : "none", outlineOffset: 1, cursor: readOnly ? "default" : "grab", display: "flex", alignItems: "center", justifyContent: "center", color: inkOn(col), fontSize: 12, fontWeight: 500, overflow: "hidden", boxSizing: "border-box" }}>
-                    {fits ? <span style={{ pointerEvents: "none", padding: "0 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lab}</span> : bw >= 40 ? <span style={{ pointerEvents: "none", fontFamily: T.fontMono }}>{n.noDur ? "?" : n.dur + " j"}</span> : null}
+                    style={{ position: "absolute", left: X(n.start) + hL, width: bw, top: BAR_T, height: BAR_H, borderRadius: 4, background: col, outline: on ? "2px solid " + T.ink900 : ch ? "2px dashed #E08A00" : "none", outlineOffset: 1, cursor: readOnly ? "default" : "grab", display: "flex", alignItems: "center", justifyContent: "center", color: inkOn(col), fontSize: 12, fontWeight: 500, overflow: "hidden", boxSizing: "border-box" }}>
+                    {fits ? <span style={{ pointerEvents: "none", padding: "0 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lab}</span> : bw >= 40 ? <span style={{ pointerEvents: "none", fontFamily: T.fontMono }}>{n.noDur ? "?" : fmtDur(n.dur) + " j"}</span> : null}
                     {!readOnly && <div onPointerDown={e => startDrag(e, { kind: "resize", pj: r.p.pj, step: r.k, node: n })} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 7, cursor: "ew-resize", background: "rgba(0,0,0,.25)" }} />}
                   </div>}
               {/* v420 : buffer de la gamme — pris en compte = les derniers jours de la barre hachurés ; sinon pointillé après la barre */}
@@ -430,9 +441,9 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
     </div>
     {qe && (() => { const p = plan.pjs.find(x => x.pj === qe.pj); const key = nodeKey(qe.pj, qe.step), n = sched.nodes[key]; if (!p || !n) return null; const w = stepWork(p, qe.step);
       return <QuickEdit at={qe} title={qe.pj + " · " + stepLabel(p, qe.step)} ms={n.ms} canWork={w != null} vals={{ start: n.s !== null ? n.start : "", dur: n.noDur ? "" : String(n.dur), work: w != null ? String(Math.round(w)) : "", pred: predText(plan, nums.idOf, key) }}
-        onStart={v => editStart(p, qe.step, v)} onDur={v => editDur(p, qe.step, v)} onWork={v => editWork(p, qe.step, v)} onPred={v => editPred(p, qe.step, v)} onClose={() => setQe(null)} />; })()}
+        onStart={v => editStart(p, qe.step, v)} onDur={v => editDur(p, qe.step, v)} onWork={v => editWork(p, qe.step, v)} onPred={v => editPred(p, qe.step, v)} onClose={() => setQe(null)} pm={n.pm} onPm={on => editPm(p, qe.step, n, on)} />; })()}
     {le && (() => { const l = allLinks(base).find(x => x.id === le.id); if (!l) return null; const lab = k => { const s = splitKey(k); const pp = plan.pjs.find(x => x.pj === s.pj); return s.pj + " · " + (pp ? stepLabel(pp, s.step) : s.step); };
-      return <LinkEdit at={le} link={l} from={lab(l.from)} to={lab(l.to)} onType={t => go(updateLink(base, l.id, { type: t }), { pj: splitKey(l.to).pj, key: null, want: null })} onLag={v => go(updateLink(base, l.id, { lag: Math.round(Number(v)) || 0 }), { pj: splitKey(l.to).pj, key: null, want: null })} onDelete={() => { setLe(null); go(removeLink(base, l.id), { pj: splitKey(l.to).pj, key: null, want: null }); }} onClose={() => setLe(null)} />; })()}
+      return <LinkEdit at={le} link={l} from={lab(l.from)} to={lab(l.to)} onType={t => go(updateLink(base, l.id, { type: t }), { pj: splitKey(l.to).pj, key: null, want: null })} onLag={v => go(updateLink(base, l.id, { lag: Math.round(Number(String(v).replace(",", ".")) * 2) / 2 || 0 }), { pj: splitKey(l.to).pj, key: null, want: null })} onDelete={() => { setLe(null); go(removeLink(base, l.id), { pj: splitKey(l.to).pj, key: null, want: null }); }} onClose={() => setLe(null)} />; })()}
     {linkDlg && <LinkDialog nodeKey_={linkDlg} plan={plan} base={base} pjs={pjs} onClose={() => setLinkDlg(null)} onPick={() => { setLinkFrom(linkDlg); setLinkDlg(null); }}
       onAdd={(from, to, type, lag) => { if (from === to) return; if (allLinks(base).some(l => !l.seq && l.from === from && l.to === to)) { onError("Ce lien existe déjà."); return; } go(addLink(base, { from, to, type, lag: Math.round(Number(lag) || 0) }), { pj: splitKey(to).pj, key: null, want: null }); if (onInfo) onInfo("Lien créé : « " + labOf(from) + " » → « " + labOf(to) + " ».");}}
       onRemove={id => go(removeLink(base, id), null)} labOf={labOf} />}

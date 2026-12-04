@@ -6151,3 +6151,8 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ce qui change : dans le menu de gauche, la flèche à droite d'une page ouverte devient un bouton « Replier / Déplier les pages de … » ; jusqu'ici les sous-pages de la page ouverte restaient toujours dépliées. Les autres pages gardent leur flèche « Déplier ».
 - Clé `localStorage` : `enogia_nav_subs_closed` (pages dont les sous-pages sont repliées quand la page est ouverte).
 - Fichiers : `src/App.js`.
+
+## V687 — Planificateur : les tâches se comptent à la demi-journée
+- Ce qui change : durées et décalages de liens par 0,5 j (`halfDur`, affichage `fmtDur` « 1,5 j ») ; case « Commence l'après-midi » (saisie rapide du Gantt, fenêtre d'une tâche des Couloirs) qui pose une date imposée + `pm` ; une tâche qui suit une fin à midi commence l'après-midi (« ap.-m. » dans la colonne Début). Le moteur calcule en demi-journées (`s2` / `f2` = 2 × jour ouvré, + 1 l'après-midi) ; `s` / `f` restent des jours ; `n.pm` (commence l'après-midi), `n.am` (finit à midi). Barres coupées au milieu du jour, trait de midi en vue Jour, charge atelier : moitié de la charge du jour pour une demi-journée ; la publication garde `pm` / `am` dans `row.steps`. Le lissage reste au jour.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/planner/engine.js`, `src/planner/engine.test.js`, `src/planner/PlannerGantt.js`, `src/planner/PlannerLanes.js`, `src/planner/PlannerInspector.js`, `src/planner/Planner.js`.

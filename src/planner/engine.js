@@ -49,6 +49,12 @@ export function addCustomStep(plan, pj, name) {
   let n = 1; while (p.steps["x" + n]) n++; const id = "x" + n;
   p.steps[id] = { dur: 5, snet: null, name: name || "Nouvelle tâche", custom: true }; return { plan: np, key: nodeKey(pj, id) };
 }
+// v687 (demandé : « le planificateur à la demi-journée ») : durées et décalages par 0,5 j ; une tâche peut commencer l'après-midi
+// (st.pm, avec une date imposée, ou par un lien quand la tâche d'avant finit à midi). Le calcul se fait en demi-journées (s2, f2 :
+// 2 × jour ouvré + 0 matin / 1 après-midi) ; s / f restent les jours ouvrés (vues, charge, publication), n.pm = commence l'après-midi,
+// n.am = finit à midi.
+export const halfDur = v => { const x = Math.round((Number(v) || 0) * 2) / 2; return x > 0 ? x : 0; };
+export const fmtDur = v => String(halfDur(v)).replace(".", ",");
 export const nodeKey = (pj, step) => pj + "|" + step;
 export const splitKey = k => { const i = k.lastIndexOf("|"); return { pj: k.slice(0, i), step: k.slice(i + 1) }; };
 
@@ -138,7 +144,8 @@ export function schedule(plan, cal) {
       // v420 (demandé : « des temps de buffer par gamme pour la prod et les tests, visibles et pris en compte ou non ») : buf = jours ouvrés ;
       // plan.bufOn = la tâche s'allonge de son buffer (dates et liens suivent) ; sinon le buffer est seulement dessiné après la tâche
       const buf = ms ? 0 : Math.max(0, Math.round(Number(st.buf) || 0)), bufIn = !!plan.bufOn && buf > 0;
-      nodes[nodeKey(p.pj, step)] = { pj: p.pj, step, ms, buf, bufIn, dur: ms ? 0 : Math.max(1, st.dur || 1) + (bufIn ? buf : 0), noDur: !ms && !(st.dur > 0), snet: st.snet || null, lvl: st.lvl || null, s: null, f: null, start: null, finish: null, driver: null, snetIgnored: false };
+      const d0 = ms ? 0 : (halfDur(st.dur) || 1) + (bufIn ? buf : 0); // v687 : par 0,5 j
+      nodes[nodeKey(p.pj, step)] = { pj: p.pj, step, ms, buf, bufIn, dur: d0, d2: Math.round(d0 * 2), pmW: !ms && !!st.pm, noDur: !ms && !(st.dur > 0), snet: st.snet || null, lvl: st.lvl || null, s: null, f: null, start: null, finish: null, driver: null, snetIgnored: false };
     });
   });
   const incoming = {}; const outCount = {}; const indeg = {};
@@ -153,20 +160,21 @@ export function schedule(plan, cal) {
   const cycle = order.length < Object.keys(nodes).length ? Object.keys(nodes).filter(k => indeg[k] > 0) : null;
   order.forEach(k => {
     const n = nodes[k]; let lower = null, driver = null;
-    if (n.snet) { lower = cal.idxOnOrAfter(n.snet); driver = "snet"; }
+    // v687 : en demi-journées (indice du jour ouvré × 2, + 1 l'après-midi)
+    if (n.snet) { lower = cal.idxOnOrAfter(n.snet) * 2 + (n.pmW && cal.isWork(n.snet) ? 1 : 0); driver = "snet"; }
     incoming[k].forEach(l => {
       const p = nodes[l.from]; if (p.s === null) return;
-      const L = Number(l.lag) || 0; let req;
-      if (l.type === "SS") req = p.s + L;
-      else if (l.type === "FF") req = p.f + L - (n.ms ? 0 : n.dur - 1);
-      else if (l.type === "SF") req = p.s + L - (n.ms ? 0 : n.dur - 1);
-      else req = p.f + ((!p.ms && !n.ms) ? 1 : 0) + L;                  // FS
+      const L = Math.round((Number(l.lag) || 0) * 2); let req;
+      if (l.type === "SS") req = p.s2 + L;
+      else if (l.type === "FF") req = p.f2 + L - (n.ms ? 0 : n.d2 - 1);
+      else if (l.type === "SF") req = p.s2 + L - (n.ms ? 0 : n.d2 - 1);
+      else req = p.f2 + ((!p.ms && !n.ms) ? 1 : 0) + L;                  // FS
       if (lower === null || req > lower) { lower = req; driver = l.id || "lien"; }
     });
-    if (n.lvl) { const li = cal.idxOnOrAfter(n.lvl); if (lower === null || li > lower) { lower = li; driver = "lvl"; } }
+    if (n.lvl) { const li = cal.idxOnOrAfter(n.lvl) * 2; if (lower === null || li > lower) { lower = li; driver = "lvl"; } }
     if (n.snet && driver !== "snet") n.snetIgnored = true;
     if (lower === null) return;
-    n.s = Math.max(0, lower); n.f = n.ms ? n.s : n.s + n.dur - 1; n.driver = driver;
+    n.s2 = Math.max(0, lower); n.f2 = n.ms ? n.s2 : n.s2 + n.d2 - 1; n.s = n.s2 >> 1; n.f = n.f2 >> 1; n.driver = driver;
     // v292 (demandé : « répartition de la charge sur les jours restants, pas de modification de date de fin ») : les jours sans
     // production d'un PJ (Calendrier) restent dans la tâche d'atelier — même début, même fin — et ses heures se répartissent sur
     // les jours restants (atelierPhases : heures ÷ jours travaillés). Si TOUS ses jours sont sans production, elle s'allonge
@@ -179,7 +187,10 @@ export function schedule(plan, cal) {
       // le début passe au premier jour travaillé (la fin reste la même, les heures se répartissent sur les jours restants).
       else { let shift = false; while (n.s < n.f && off.has(n.s)) { n.s++; shift = true; } if (shift) { n.offStart = true; hit.splice(0, hit.length, ...hit.filter(i => i >= n.s)); } }
       if (hit.length) n.off = new Set(hit);
+      if ((n.f2 >> 1) !== n.f) n.f2 = n.f * 2 + 1; // v687 : allongée par des jours sans production : finit le soir
+      if (n.offStart) n.s2 = n.s * 2;
     }
+    n.pm = !n.ms && n.s2 % 2 === 1; n.am = !n.ms && n.f2 % 2 === 0;
     // Une date imposée est conservée telle quelle même si elle tombe un jour non ouvré (ex. date issue d'un ancien planning) ;
     // seules les dates calculées par les liens sont toujours des jours ouvrés.
     n.start = driver === "snet" && !n.offStart ? n.snet : cal.dateOf(n.s);
@@ -211,7 +222,7 @@ export function wouldCycle(plan, link, cal) {
 // puis uniformément sur les jours ouvrés de chaque phase. La capacité est (personnes × heures) / 5 par jour ouvré.
 export function phaseHours(p) {
   const a = p.steps && p.steps.production, b = p.steps && p.steps.finProd; const H = Number(p.hAt) || 0;
-  const da = a ? Math.max(1, a.dur || 1) : 0, db = b ? Math.max(1, b.dur || 1) : 0;
+  const da = a ? (halfDur(a.dur) || 1) : 0, db = b ? (halfDur(b.dur) || 1) : 0; // v687 : par 0,5 j
   if (!da && !db) return {};
   // travail saisi tâche par tâche (colonne « Travail ») : on le prend tel quel ; sinon le total atelier est réparti selon les durées
   if (a && b && a.work != null && b.work != null) return { production: Number(a.work) || 0, finProd: Number(b.work) || 0 };
@@ -243,7 +254,7 @@ function atelierStep(plan, pj, step) {
   return !!st && (st.res || "atelier") === "atelier" && st.phase !== "tests";
 }
 // v292 : jours réellement travaillés d'une tâche (f − s + 1 jours ouvrés, moins ses jours sans production), au moins 1
-const workedDays = n => Math.max(1, (n.f - n.s + 1) - (n.off ? n.off.size : 0) - (n.bufIn ? n.buf : 0)); // v420 : jours de buffer sans charge
+const workedDays = n => Math.max(0.5, (n.f2 != null ? (n.f2 - n.s2 + 1) / 2 : n.f - n.s + 1) - (n.off ? n.off.size : 0) - (n.bufIn ? n.buf : 0)); // v687 : en demi-journées // v420 : jours de buffer sans charge
 const workEnd = n => n.f - (n.bufIn ? n.buf : 0);
 export function atelierPhases(plan, sched) {
   const out = []; const ord = orderOf(plan, "prod");
@@ -253,20 +264,21 @@ export function atelierPhases(plan, sched) {
     ["production", "finProd"].forEach(step => {
       const n = sched.nodes[nodeKey(p.pj, step)]; if (!n || n.s === null || !h[step]) return;
       const pos = ord.indexOf(p.pj);
-      out.push({ key: nodeKey(p.pj, step), pj: p.pj, step, s: n.s, f: workEnd(n), dur: n.dur, hours: h[step], daily: h[step] / workedDays(n), prio: pos >= 0 ? pos : 1000 + pi, off: n.off || null });
+      out.push({ key: nodeKey(p.pj, step), pj: p.pj, step, s: n.s, f: workEnd(n), dur: n.dur, hours: h[step], daily: h[step] / workedDays(n), prio: pos >= 0 ? pos : 1000 + pi, off: n.off || null, pm: !!n.pm, am: !!n.am && !n.bufIn });
     });
     // v211 : une tâche libre affectée à l'atelier compte dans la charge avec ses heures
     Object.keys(p.steps || {}).filter(isCustomKey).forEach(k => {
       const st = p.steps[k], hrs = Number(st && st.work) || 0; if (!st || (st.res || "atelier") !== "atelier" || hrs <= 0) return;
       const n = sched.nodes[nodeKey(p.pj, k)]; if (!n || n.s === null) return; const pos = ord.indexOf(p.pj);
-      out.push({ key: nodeKey(p.pj, k), pj: p.pj, step: k, s: n.s, f: n.f, dur: n.dur, hours: hrs, daily: hrs / workedDays(n), prio: pos >= 0 ? pos : 1000 + pi, off: n.off || null });
+      out.push({ key: nodeKey(p.pj, k), pj: p.pj, step: k, s: n.s, f: n.f, dur: n.dur, hours: hrs, daily: hrs / workedDays(n), prio: pos >= 0 ? pos : 1000 + pi, off: n.off || null, pm: !!n.pm, am: !!n.am });
     });
   });
   return out;
 }
 export function loadModel(plan, sched, cal) {
   const cw = capWeek(plan), capDay = cw / 5; const ph = atelierPhases(plan, sched); const day = new Map();
-  ph.forEach(x => { for (let i = x.s; i <= x.f; i++) if (!(x.off && x.off.has(i))) day.set(i, (day.get(i) || 0) + x.daily); });
+  // v687 : une demi-journée de tâche (début l'après-midi, fin à midi) porte la moitié de la charge du jour
+  ph.forEach(x => { for (let i = x.s; i <= x.f; i++) if (!(x.off && x.off.has(i))) day.set(i, (day.get(i) || 0) + x.daily * (1 - (i === x.s && x.pm ? 0.5 : 0) - (i === x.f && x.am ? 0.5 : 0))); });
   const tooDense = ph.filter(x => x.daily > capDay + 1e-6).map(x => ({ pj: x.pj, step: x.step, hours: Math.round(x.hours), dur: x.dur, min: capDay > 0 ? Math.ceil(x.hours / capDay - 1e-9) : null }));
   if (!day.size) return { capDay, capWeek: cw, weeks: [], phases: ph, tooDense, overWeeks: 0, peak: 0, day };
   const lo = Math.min(...day.keys()), hi = Math.max(...day.keys()); const wk = new Map();
@@ -322,7 +334,8 @@ export function planToRows(plan, sched, currentRows, guessGamme, cal) {
 export function publishedSteps(p, sched) {
   return stepKeysOf(p).map(k => { const n = sched.nodes[nodeKey(p.pj, k)]; if (!n || n.s === null || !n.start) return null;
     const ms = STEP_IS_MS[k] === true || (isCustomKey(k) && Number((p.steps[k] || {}).dur) === 0);
-    return { k, l: stepLabel(p, k), ph: phaseOf(p, k) || (k === "arrivee" || k === "depart" ? k : "production"), ms, from: n.start, to: ms ? n.start : n.finish || n.start }; }).filter(Boolean);
+    const o = { k, l: stepLabel(p, k), ph: phaseOf(p, k) || (k === "arrivee" || k === "depart" ? k : "production"), ms, from: n.start, to: ms ? n.start : n.finish || n.start };
+    if (!ms && n.pm) o.pm = true; if (!ms && n.am) o.am = true; return o; }).filter(Boolean); // v687 : commence l'après-midi / finit à midi
 }
 const stepsSig = L => (Array.isArray(L) ? L : []).map(x => x.k + ":" + x.l + ":" + x.from + ">" + x.to).join("|");
 // Différences entre les lignes actuelles et celles qui seraient publiées : [{pj, field, from, to}]
@@ -390,7 +403,7 @@ export function diffPlans(a, b) {
     [...kb].filter(s => ka.has(s)).forEach(s => {
       const x = pa.steps[s], y = pb.steps[s], lab = stepLabel(pb, s);
       if ((x.name || "") !== (y.name || "")) out.push({ pj: k, kind: isCustomKey(s) ? "Tâche libre" : "Étape", text: "renommée « " + stepLabel(pa, s) + " » → « " + lab + " »" });
-      if ((x.dur || 0) !== (y.dur || 0) && !STEP_IS_MS[s]) out.push({ pj: k, kind: "Durée", text: lab + " : " + (x.dur || "—") + " → " + (y.dur || "—") + " j ouvrés" });
+      if ((x.dur || 0) !== (y.dur || 0) && !STEP_IS_MS[s]) out.push({ pj: k, kind: "Durée", text: lab + " : " + (x.dur ? fmtDur(x.dur) : "—") + " → " + (y.dur ? fmtDur(y.dur) : "—") + " j ouvrés" });
       if ((x.snet || null) !== (y.snet || null)) out.push({ pj: k, kind: "Date imposée", text: lab + " : " + (x.snet ? isoFr(x.snet) : "aucune") + " → " + (y.snet ? isoFr(y.snet) : "aucune") });
       const wa = stepWork(pa, s), wb = stepWork(pb, s); if (wa !== null && wb !== null && Math.round(wa * 10) !== Math.round(wb * 10)) out.push({ pj: k, kind: "Travail", text: lab + " : " + wa + " → " + wb + " h" });
     });
@@ -720,7 +733,7 @@ export function splitBenches(plan, cal) {
 // Ajoute une tâche libre rattachée à une phase et une ressource, placée après une autre tâche du même PJ (lien fin → début).
 export function addPhaseTask(plan, pj, { name, phase, dur, work, res, after }) {
   const r = addCustomStep(plan, pj, name); if (!r.key) return { plan, key: null };
-  const step = splitKey(r.key).step; let np = setStepMeta(r.plan, pj, step, { phase: phase || null, res: res || (phase === "tests" ? "testeur" : "atelier"), dur: Math.max(1, Number(dur) || 1), work: Number(work) || 0 });
+  const step = splitKey(r.key).step; let np = setStepMeta(r.plan, pj, step, { phase: phase || null, res: res || (phase === "tests" ? "testeur" : "atelier"), dur: halfDur(dur) || 1, work: Number(work) || 0 });
   // v224 (demandé : « si je rajoute une tâche entre 2 tâches, le lien doit se mettre à jour ») : les liens qui partaient de la tâche
   // « après » vers une autre tâche du même PJ partent maintenant de la nouvelle tâche (A → C devient A → nouvelle → C).
   if (after) { const fromK = nodeKey(pj, after); np = { ...np, links: (np.links || []).map(l => l.from === fromK && l.to !== r.key && splitKey(l.to).pj === pj ? { ...l, from: r.key } : l) }; np = addLink(np, { from: fromK, to: r.key, type: "FS", lag: 0 }); const p = np.pjs.find(x => x.pj === pj); const ks = stepKeysOf(p).filter(k => k !== step); ks.splice(ks.indexOf(after) + 1, 0, step); p.seq = ks; }
@@ -733,13 +746,13 @@ export function newPjPlan(plan, cal, o) {
   const D = o.durs || {}, W = o.works || {}, start = o.start || cal.dateOf(cal.idxOnOrAfter(isoOfDay(dayNum(new Date().toISOString().slice(0, 10)))));
   const steps = {
     arrivee: { dur: 0, snet: start },
-    production: { dur: Math.max(1, Number(D.production) || 15), snet: null, res: "atelier", ...(W.production != null ? { work: Number(W.production) || 0 } : {}) },
-    tests: { dur: Math.max(1, Number(D.tests) || 3), snet: null, banc: Number(o.banc) === 2 ? 2 : 1, res: o.tester || "testeur" },
-    finProd: { dur: Math.max(1, Number(D.finProd) || 5), snet: null, res: "atelier", ...(W.finProd != null ? { work: Number(W.finProd) || 0 } : {}) },
+    production: { dur: halfDur(D.production) || 15, snet: null, res: "atelier", ...(W.production != null ? { work: Number(W.production) || 0 } : {}) },
+    tests: { dur: halfDur(D.tests) || 3, snet: null, banc: Number(o.banc) === 2 ? 2 : 1, res: o.tester || "testeur" },
+    finProd: { dur: halfDur(D.finProd) || 5, snet: null, res: "atelier", ...(W.finProd != null ? { work: Number(W.finProd) || 0 } : {}) },
     depart: { dur: 0, snet: null },
   };
   const seq = ["arrivee", "production"]; let n = 1; const extra = (o.extra || []).filter(x => x && String(x.name || "").trim());
-  const byPhase = ph => extra.filter(x => (x.phase || "production") === ph).map(x => { const k = "x" + n++; steps[k] = { dur: Math.max(1, Number(x.dur) || 1), snet: null, name: String(x.name).trim(), custom: true, phase: x.phase || "production", res: x.res || (x.phase === "tests" ? "testeur" : "atelier"), work: Number(x.work) || 0 }; return k; });
+  const byPhase = ph => extra.filter(x => (x.phase || "production") === ph).map(x => { const k = "x" + n++; steps[k] = { dur: halfDur(x.dur) || 1, snet: null, name: String(x.name).trim(), custom: true, phase: x.phase || "production", res: x.res || (x.phase === "tests" ? "testeur" : "atelier"), work: Number(x.work) || 0 }; return k; });
   seq.push(...byPhase("production"), "tests", ...byPhase("tests"), "finProd", ...byPhase("finProd"), "depart");
   const links = []; for (let i = 1; i < seq.length; i++) links.push({ id: "c_" + pj + "_" + seq[i], from: nodeKey(pj, seq[i - 1]), to: nodeKey(pj, seq[i]), type: "FS", lag: 0 });
   const hAt = (Number(W.production) || 0) + (Number(W.finProd) || 0);
@@ -806,7 +819,8 @@ export function setArchived(plan, pj, on) {
 // l'écart (décalage du lien) avec la tâche d'avant du même PJ, calculé pour que les dates restent EXACTEMENT les mêmes.
 // Ensuite tout suit : déplacer l'arrivée ou la production déplace les tests, le packing et le départ, durées inchangées.
 // Une date imposée un jour non ouvré (ancien planning) est gardée telle quelle : la convertir changerait la date.
-const reqOf = (l, p, n, L) => l.type === "SS" ? p.s + L : l.type === "FF" ? p.f + L - (n.ms ? 0 : n.dur - 1) : l.type === "SF" ? p.s + L - (n.ms ? 0 : n.dur - 1) : p.f + ((!p.ms && !n.ms) ? 1 : 0) + L;
+// v687 : en demi-journées (s2, f2, d2)
+const reqOf = (l, p, n, L) => l.type === "SS" ? p.s2 + L : l.type === "FF" ? p.f2 + L - (n.ms ? 0 : n.d2 - 1) : l.type === "SF" ? p.s2 + L - (n.ms ? 0 : n.d2 - 1) : p.f2 + ((!p.ms && !n.ms) ? 1 : 0) + L;
 export function chainPins(plan, cal) {
   if (!plan || plan.v !== 2) return plan;
   const s = schedule(plan, cal), np = clonePlan(plan); np.chained = true;
@@ -819,9 +833,9 @@ export function chainPins(plan, cal) {
       let l = np.links.find(x => x.to === key && !x.seq && splitKey(x.from).pj === p.pj);
       if (!l) { l = { id: "c_" + p.pj + "_" + k, from: nodeKey(p.pj, ks[i - 1]), to: key, type: "FS", lag: 0 }; if (np.links.some(x => x.id === l.id)) l.id += "_" + i; np.links.push(l); }
       const pn = s.nodes[l.from]; if (!pn || pn.s === null) return;
-      const lag = n.s - reqOf(l, pn, n, 0);
+      const lag = (n.s2 - reqOf(l, pn, n, 0)) / 2;
       np.links = np.links.map(x => x.id === l.id ? { ...x, lag } : x);
-      p.steps[k] = { ...st, snet: null };
+      p.steps[k] = { ...st, snet: null, pm: null };
     });
   });
   return np;
