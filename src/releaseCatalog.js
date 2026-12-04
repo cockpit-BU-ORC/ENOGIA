@@ -2180,4 +2180,9 @@ export const RELEASE_CATALOG = [
   { v: "701", t: "KPI Capacité, plus clair : un seul panneau Hypothèses, le détail replié", items: [
     ["KPI", "Capacité : panneau Hypothèses en 4 étapes (fin des petites fenêtres), détails repliés"],
   ] },
+  { v: "702", t: "Audit, lot suivant : lissage à la demi-journée, écran de connexion, transports", items: [
+    ["Planificateur", "Lissage à la demi-journée (audit C2)"],
+    ["Connexion", "État du cycle une seule fois, colonne de 420 px (audit L3, L4)"],
+    ["Accueil", "Véhicules des transports déplacés par transform (audit A2)"],
+  ] },
 ];

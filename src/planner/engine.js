@@ -145,7 +145,7 @@ export function schedule(plan, cal) {
       // plan.bufOn = la tâche s'allonge de son buffer (dates et liens suivent) ; sinon le buffer est seulement dessiné après la tâche
       const buf = ms ? 0 : Math.max(0, Math.round(Number(st.buf) || 0)), bufIn = !!plan.bufOn && buf > 0;
       const d0 = ms ? 0 : (halfDur(st.dur) || 1) + (bufIn ? buf : 0); // v687 : par 0,5 j
-      nodes[nodeKey(p.pj, step)] = { pj: p.pj, step, ms, buf, bufIn, dur: d0, d2: Math.round(d0 * 2), pmW: !ms && !!st.pm, noDur: !ms && !(st.dur > 0), snet: st.snet || null, lvl: st.lvl || null, s: null, f: null, start: null, finish: null, driver: null, snetIgnored: false };
+      nodes[nodeKey(p.pj, step)] = { pj: p.pj, step, ms, buf, bufIn, dur: d0, d2: Math.round(d0 * 2), pmW: !ms && !!st.pm, noDur: !ms && !(st.dur > 0), snet: st.snet || null, lvl: st.lvl || null, lvlPm: !!st.lvlPm, s: null, f: null, start: null, finish: null, driver: null, snetIgnored: false };
     });
   });
   const incoming = {}; const outCount = {}; const indeg = {};
@@ -171,7 +171,7 @@ export function schedule(plan, cal) {
       else req = p.f2 + ((!p.ms && !n.ms) ? 1 : 0) + L;                  // FS
       if (lower === null || req > lower) { lower = req; driver = l.id || "lien"; }
     });
-    if (n.lvl) { const li = cal.idxOnOrAfter(n.lvl) * 2; if (lower === null || li > lower) { lower = li; driver = "lvl"; } }
+    if (n.lvl) { const li = cal.idxOnOrAfter(n.lvl) * 2 + (n.lvlPm ? 1 : 0); /* v702 (audit C2) : le lissage peut faire commencer l'après-midi */ if (lower === null || li > lower) { lower = li; driver = "lvl"; } }
     if (n.snet && driver !== "snet") n.snetIgnored = true;
     if (lower === null) return;
     n.s2 = Math.max(0, lower); n.f2 = n.ms ? n.s2 : n.s2 + n.d2 - 1; n.s = n.s2 >> 1; n.f = n.f2 >> 1; n.driver = driver;
@@ -592,7 +592,7 @@ export function moveInOrder(plan, res, pj, delta) {
 export function shiftPj(plan, pj, n, cal) {
   const before = schedule(plan, cal);
   let np = clonePlan(plan); const p = np.pjs.find(x => x.pj === pj); if (!p) return plan;
-  Object.keys(p.steps).forEach(k => { const st = p.steps[k]; if (st) p.steps[k] = { ...st, snet: st.snet ? cal.addWork(st.snet, n) : st.snet, lvl: null }; });
+  Object.keys(p.steps).forEach(k => { const st = p.steps[k]; if (st) p.steps[k] = { ...st, snet: st.snet ? cal.addWork(st.snet, n) : st.snet, lvl: null, lvlPm: null }; });
   Object.keys(RES_STEP).forEach(res => {
     if (!rulesOf(plan)[res]) return;
     const b = before.nodes[nodeKey(pj, RES_STEP[res])]; if (!b || b.s === null) return;
@@ -624,7 +624,7 @@ export function sortPjsByStart(plan, cal) {
 export const hasPins = plan => (plan.pjs || []).some(p => Object.keys(p.steps).some(k => k !== "arrivee" && k !== "depart" && p.steps[k] && p.steps[k].snet));
 export const hasLevel = plan => (plan.pjs || []).some(p => Object.keys(p.steps).some(k => p.steps[k] && p.steps[k].lvl));
 function mapSteps(plan, fn) { const np = clonePlan(plan); np.pjs = np.pjs.map(p => ({ ...p, steps: Object.fromEntries(Object.entries(p.steps).map(([k, st]) => [k, st ? fn(p.pj, k, st) : st])) })); return np; }
-export const clearLevel = plan => mapSteps(plan, (pj, k, st) => st.lvl ? { ...st, lvl: null } : st);
+export const clearLevel = plan => mapSteps(plan, (pj, k, st) => st.lvl ? { ...st, lvl: null, lvlPm: null } : st);
 // Libère les dates imposées (hors arrivées et départs) : chaque étape part au plus tôt selon ses liens et l'ordre de passage
 export const releasePins = (plan, onlyPj) => mapSteps(plan, (pj, k, st) => (k === "arrivee" || k === "depart" || isCustomKey(k) || (onlyPj && pj !== onlyPj) || !st.snet) ? st : { ...st, snet: null });
 // Allonge les phases atelier dont la durée est trop courte pour la capacité (heures / jour > capacité par jour)
@@ -647,28 +647,32 @@ export function fitDurations(plan) {
 export function levelPlan(plan, cal, opts = {}) {
   const lo = opts.from ? cal.idxOnOrAfter(opts.from) : -Infinity, hi = opts.to ? cal.idxOnOrBefore(opts.to) : Infinity;
   let cur = clearLevel(plan);
-  if (opts.from) { const s0 = schedule(plan, cal); cur = mapSteps(plan, (pj, k, st) => { const n = s0.nodes[nodeKey(pj, k)]; return st.lvl && n && n.s !== null && n.s >= lo ? { ...st, lvl: null } : st; }); }
+  if (opts.from) { const s0 = schedule(plan, cal); cur = mapSteps(plan, (pj, k, st) => { const n = s0.nodes[nodeKey(pj, k)]; return st.lvl && n && n.s !== null && n.s >= lo ? { ...st, lvl: null, lvlPm: null } : st; }); }
   const capDay = opts.cap > 0 ? opts.cap / 5 : capWeek(plan) / 5; const cd = opts.cap > 0 ? () => opts.cap / 5 : capDayFn(plan, cal); const ignored = new Set(); const moved = new Set(); let iter = 0;
   if (capDay <= 0) return { plan: cur, moved: 0, iterations: 0, stuck: true };
-  const EPS = 1e-6;
+  // v702 (audit C2) : le lissage compte et décale à la demi-journée (comme la charge depuis la V687) : chaque jour a un matin (2 i)
+  // et un après-midi (2 i + 1), une tâche occupe ses demi-journées de son début (après-midi si n.pm) à sa fin (midi si n.am).
+  const EPS = 1e-6, halves = x => [2 * x.s + (x.pm ? 1 : 0), 2 * x.f + (x.am ? 0 : 1)], capH = h => cd(cal.dateOf(h >> 1)) / 2;
+  const addTo = (m, x) => { const [a, b] = halves(x); for (let h = a; h <= b; h++) if (!(x.off && x.off.has(h >> 1))) m.set(h, (m.get(h) || 0) + x.daily / 2); };
   while (iter++ < 4000) {
     const s = schedule(cur, cal); if (s.cycle) break;
-    const ph = atelierPhases(cur, s); const day = new Map();
-    ph.forEach(x => { for (let i = x.s; i <= x.f; i++) if (!(x.off && x.off.has(i))) day.set(i, (day.get(i) || 0) + x.daily); });
-    const bad = [...day.keys()].sort((a, b) => a - b).find(i => i >= lo && i <= hi && day.get(i) > cd(cal.dateOf(i)) + EPS && !ignored.has(i));
+    const ph = atelierPhases(cur, s); const load = new Map();
+    ph.forEach(x => addTo(load, x));
+    const bad = [...load.keys()].sort((a, b) => a - b).find(h => (h >> 1) >= lo && (h >> 1) <= hi && load.get(h) > capH(h) + EPS && !ignored.has(h));
     if (bad === undefined) break;
-    const cands = ph.filter(x => x.s <= bad && x.f >= bad && x.s >= lo && x.daily <= capDay + EPS).sort((a, b) => a.prio !== b.prio ? b.prio - a.prio : b.s - a.s);
+    const cands = ph.filter(x => { const [a, b] = halves(x); return a <= bad && b >= bad && x.s >= lo && x.daily <= capDay + EPS; }).sort((a, b) => a.prio !== b.prio ? b.prio - a.prio : b.s - a.s);
     if (!cands.length) { ignored.add(bad); continue; }
     const x = cands[0]; const hp = new Map();
-    ph.forEach(y => { if (y.pj !== x.pj && y.prio < x.prio) for (let i = y.s; i <= y.f; i++) if (!(y.off && y.off.has(i))) hp.set(i, (hp.get(i) || 0) + y.daily); });
-    let ns = Math.max(x.s, bad) + 1;
-    for (let c = x.s + 1; c < x.s + 500; c++) {
+    ph.forEach(y => { if (y.pj !== x.pj && y.prio < x.prio) addTo(hp, y); });
+    const [xa, xb] = halves(x), len = xb - xa + 1;
+    let ns = Math.max(xa, bad) + 1;
+    for (let c = xa + 1; c < xa + 1000; c++) {
       let ok = true;
-      for (let i = c; i < c + x.dur; i++) if ((hp.get(i) || 0) + x.daily > cd(cal.dateOf(i)) + EPS) { ok = false; c = i; break; }
+      for (let h = c; h < c + len; h++) if ((hp.get(h) || 0) + x.daily / 2 > capH(h) + EPS) { ok = false; c = h; break; }
       if (ok) { ns = c; break; }
     }
     const sp = splitKey(x.key);
-    cur = setStep(cur, sp.pj, sp.step, { lvl: cal.dateOf(ns) }); moved.add(x.key);
+    cur = setStep(cur, sp.pj, sp.step, { lvl: cal.dateOf(ns >> 1), lvlPm: ns % 2 === 1 }); moved.add(x.key);
   }
   return { plan: cur, moved: moved.size, iterations: iter, stuck: iter >= 4000 };
 }

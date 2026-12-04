@@ -89,13 +89,12 @@ export function LoginScreen({ welcome, demoRun }){
   };
   const btnS={display:"flex",alignItems:"center",justifyContent:"center",minHeight:40,width:"100%",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontFamily:T.font,fontSize:FZ.sm,fontWeight:600,cursor:"pointer"};
   const grid={backgroundColor:C.pan,backgroundImage:"linear-gradient("+C.grid+" 1px,transparent 1px),linear-gradient(90deg,"+C.grid+" 1px,transparent 1px)",backgroundSize:"40px 40px"};
-  const state=run===0?"à l'arrêt":step>=4?"cycle en marche":"démarrage";
   return(
     <div className="enogia-login e-login" style={{fontFamily:T.font,color:T.ink900,...grid}}>
       <section aria-label="Connexion" style={{minWidth:0,padding:"32px clamp(20px,4vw,44px)",display:"flex",flexDirection:"column",gap:16,borderLeft:"1px solid "+T.line,order:2}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
           <img src={process.env.PUBLIC_URL+"/enogia-logo-color-crop.svg"} alt="ENOGIA" width="105" height="42" style={{height:34,width:"auto",filter:dark?"brightness(0) invert(1)":"none"}}/>
-          <span style={{display:"inline-flex",gap:6,alignItems:"center",fontSize:FZ.xs,fontWeight:500,color:T.ink500}}><span aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:step>=4?T.emerald600:run?T.amber500:T.ink300,transition:"background-color .3s ease"}}/>{state}</span>
+          {/* v702 (audit L3) : l'état du cycle n'est plus écrit ici, seulement sous la jauge du cycle */}
         </div>
         <div style={{marginTop:"auto"}}>
           <h1 style={{margin:0,fontFamily:T.fontDisplay,fontWeight:600,fontSize:"clamp(36px,4.4vw,48px)",lineHeight:1.02,letterSpacing:"-.01em"}}>{SITE_NAME} <Hl style={{whiteSpace:"nowrap"}}>{SITE_SCOPE}</Hl></h1>

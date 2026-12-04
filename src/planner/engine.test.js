@@ -180,3 +180,20 @@ test("v692 : charge par semaine d'une tâche décalée d'une demi-journée", () 
   const wk = pm => { const p = mk(pm), L = loadModel(p, schedule(p, cal), cal); return bucketsOf(L, cal, "week", p).reduce((a, b) => a + b.hours, 0); };
   expect(wk(false)).toBeCloseTo(20); expect(wk(true)).toBeCloseTo(20);
 });
+
+describe("v702 (audit C2) : lissage à la demi-journée", () => {
+  const cal = makeCalendar({ closurePeriods: [] });
+  test("un début de lissage l'après-midi (lvlPm) est suivi par le calcul", () => {
+    const plan = initPlanFromRows(rows, cal), pj = plan.pjs[0].pj, k = nodeKey(pj, "production");
+    const n0 = schedule(plan, cal).nodes[k], d = cal.addWork(n0.start, 20);
+    const n = schedule(setStep(plan, pj, "production", { lvl: d, lvlPm: true }), cal).nodes[k];
+    expect(n.start).toBe(d); expect(n.pm).toBe(true); expect(n.driver).toBe("lvl");
+  });
+  test("après lissage, aucune demi-journée ne dépasse la capacité (hors tâches trop denses)", () => {
+    const rs = rows.map(r => ({ ...r, heuresAtelier: 100 })), plan = initPlanFromRows(rs, cal);
+    const r = levelPlan(plan, cal, { cap: 60 }); expect(r.stuck).toBe(false);
+    const m = loadModel(r.plan, schedule(r.plan, cal), cal), capDay = 60 / 5;
+    const dense = new Set(); m.phases.filter(x => x.daily > capDay + 1e-6).forEach(x => { for (let i = x.s; i <= x.f; i++) dense.add(i); });
+    [...m.day.entries()].filter(([i]) => !dense.has(i)).forEach(([, v]) => expect(v).toBeLessThanOrEqual(capDay + 1e-6));
+  });
+});

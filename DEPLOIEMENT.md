@@ -6272,3 +6272,16 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - **Détails** (`<details>`, fermé par défaut, rendu seulement ouvert) : tous les anciens blocs, inchangés ; leur « Régler » ouvre le panneau à la bonne étape (`openHyp`).
 - Calculs inchangés (`capacite.js`). Clés `localStorage` : aucune.
 - Fichiers : `src/components/KpiCapacite.js`.
+
+## V702 — Audit (maquettes-design/audit-v690.md) : C2, L3, L4, A2 ; S5, S6, S8 examinés
+- Ce qui change (Gabriel : « Oui, V702 ») :
+  - **C2** : `levelPlan` (engine.js) compte la charge et cherche le créneau par demi-journée (matin 2 i, après-midi 2 i + 1 ; début l'après-midi si `n.pm`, fin à midi si `n.am`, comme la charge V687) ; un début lissé l'après-midi s'écrit `steps[k].lvlPm` (lu par `schedule`, effacé avec `lvl`). Deux tests.
+  - **L3** : connexion — l'état du cycle (« à l'arrêt ») n'est plus écrit en haut à droite, seulement sous la jauge du cycle.
+  - **L4** : colonne de connexion à 420 px au moins (`.e-login`, ex-340).
+  - **A2** : véhicules du cadran transports — une piste (`.enogia-veh2-track`, largeur du rail) avance par `transform: translateX(%)` au lieu de `left` ; le véhicule garde ses animations (tangage, roulis) sur son propre élément.
+- Examinés, sans changement :
+  - **S8** : déjà fait (CashInTab vérifie `e.source === iframe.contentWindow`, `public/cashin.html` vérifie `e.source === parent`).
+  - **S5** : le site ne propose pas de modifier le texte d'un commentaire (ajout, réactions, Vu, demande seulement) ; les règles Firestore ne peuvent pas contrôler l'auteur de chaque élément d'une liste (`comments.byPj[PJ]` est une liste). Verrou réel = passer chaque commentaire en entrée de carte (`byPj[PJ][id]`) : changement de format, gardé pour plus tard (P3).
+  - **S6** : le document `achats` est lu par le passeport (approBoard, caisse atelier), la fiche d'un PJ, Production ORC et les alertes de retard de PO ; réserver sa lecture au niveau Achats casserait ces vues pour les chefs de projet. À faire dans une version à part : copie réduite sans prix (`achatsSuivi`, statuts et dates par PJ) écrite avec `achats`, lue par tous ; `achats` lu seulement avec Lecture sur Achats.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/planner/engine.js`, `src/planner/engine.test.js`, `src/components/LoginScreen.js`, `src/components/RoleHome.js`, `src/styles.css`.

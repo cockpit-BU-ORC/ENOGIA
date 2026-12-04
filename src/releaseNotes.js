@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v702",
+    date: "2026-12-04",
+    title: "V702 : Audit, lot suivant : lissage à la demi-journée, écran de connexion, transports",
+    items: [
+      { t: "Planificateur", d: "« Niveler la charge » compte et décale à la demi-journée : une tâche lissée peut commencer l'après-midi." },
+      { t: "Connexion", d: "L'état du cycle n'est plus écrit deux fois et la colonne de connexion est plus large." },
+    ],
+  },
+  {
     id: "2026-12-v701",
     date: "2026-12-04",
     title: "V701 : KPI Capacité, plus clair : un seul panneau Hypothèses, le détail replié",
