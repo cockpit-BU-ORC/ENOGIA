@@ -6285,3 +6285,13 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - **S6** : le document `achats` est lu par le passeport (approBoard, caisse atelier), la fiche d'un PJ, Production ORC et les alertes de retard de PO ; réserver sa lecture au niveau Achats casserait ces vues pour les chefs de projet. À faire dans une version à part : copie réduite sans prix (`achatsSuivi`, statuts et dates par PJ) écrite avec `achats`, lue par tous ; `achats` lu seulement avec Lecture sur Achats.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/planner/engine.js`, `src/planner/engine.test.js`, `src/components/LoginScreen.js`, `src/components/RoleHome.js`, `src/styles.css`.
+
+## V703 — Audit d'écran (maquettes-design/audit-v690.md, « Résultat de l'audit d'écran automatique »)
+- Ce qui change (Gabriel : « Oui, audit d'écran ») :
+  - **Galerie** : `useA11yFallback` tourne aussi dans `DemoGallery` — l'audit mesurait des cibles que le site élargit déjà (Liste : 23 → 0).
+  - **Zones de clic** (`a11yFallback.js`) : l'élargissement `data-hit` vaut aussi pour `a[href]`, `[role=tab]`, `[role=checkbox]`, `[role=switch]` ; au doigt, jusqu'à 16 px par côté (ex-14).
+  - **Textes < 11 px** : jalons du Gantt production et du Calendrier (`Jalon`, 11 px au moins), carte VSM (`prodorc/Vsm.js`, étiquettes élargies), radar des compétences (`prodorc/Planning.js`), réservations de Production turbines (cellules 11 px). Kits Production turbines et Production ORC régénérés.
+  - **Sauts de titre** : KPI › Capacité (blocs en h2, étapes des Hypothèses en h3), tableau de bord de Production ORC (`Block` en h2), CoTech (séance en h2), fiche projet (blocs et « Retards » en h2). `crawl.js` compte un titre réservé aux lecteurs d'écran (`.enogia-sr`).
+- Mesure (ordinateur clair, 212 états) : cibles trop petites 257 → 84, sauts de titre 15 → 2 (puis corrigés), 0 erreur, 0 contraste, 0 débordement. Restent : cases à cocher sans libellé cliquable (livrables, Onboarding RH), filtre de la Liste (21 px de haut), pastilles de la carte des PJ.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/a11yFallback.js`, `src/demo/DemoGallery.js`, `scripts/audit/crawl.js`, `src/components/CalendarMachines.js`, `src/components/KpiCapacite.js`, `src/components/CotechPage.js`, `src/components/ManagerFiche.js`, `src/components/DelayTrack.js`, `src/components/ProdTurbines.js`, `src/prodorc/Dashboard.js`, `src/prodorc/Planning.js`, `src/prodorc/Vsm.js`.

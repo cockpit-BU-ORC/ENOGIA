@@ -33,7 +33,7 @@ function Kpi({ label, value, sub, lvl }) { const col = LVL_COL()[lvl || "none"];
 const Grid = ({ children, min = 170 }) => <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(" + min + "px,1fr))", gap: 10 }}>{children}</div>;
 const Rule = ({ children }) => <p style={{ margin: "8px 0 0", fontSize: 12, color: T.ink500 }}>{children}</p>;
 function Block({ title, sub, rule, children, right }) {
-  return <section style={card()} aria-label={title}><div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap", marginBottom: 8 }}><h3 style={{ margin: 0, fontSize: FZF.md, fontWeight: 600, flex: 1 }}>{title}{sub && <span style={{ ...muted, fontWeight: 400, marginLeft: 8 }}>{sub}</span>}</h3>{right}</div>
+  return <section style={card()} aria-label={title}><div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap", marginBottom: 8 }}><h2 style={{ margin: 0, fontSize: FZF.md, fontWeight: 600, flex: 1 }}>{title}{sub && <span style={{ ...muted, fontWeight: 400, marginLeft: 8 }}>{sub}</span>}</h2>{right}</div>
     {children}{rule && <Rule>{rule}</Rule>}</section>;
 }
 // classement trié, une couleur

@@ -9,6 +9,7 @@ import { MentionCtx } from "../mentionContext";
 import { setPjMetaOverrides } from "../pjMeta";
 import { DEMO_PAGES, MachinesDemo } from "./demoPages";
 import { DEMO_META, DEMO_ME, DEMO_PEOPLE } from "./demoData";
+import { useA11yFallback } from "../a11yFallback";
 
 setPjMetaOverrides(DEMO_META);
 const WIDTHS = [["phone", "Téléphone", 390], ["tablet", "Tablette", 768], ["desktop", "Ordinateur", 1440]];
@@ -18,6 +19,7 @@ export default function DemoGallery() {
   const [page, setPage] = useState(q.get("page") || DEMO_PAGES[0].id);
   const [dark, setDark] = useState(q.get("dark") === "1");
   const [w, setW] = useState(q.get("w") || "desktop");
+  useA11yFallback(); // v703 (audit d'écran) : la galerie montre les pages comme le site (étiquettes et zones cliquables de secours d'App)
   setThemeMode(dark);
   try { document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch (e) { /* rien */ } // v358 : comme App (cases et listes natives)
   const [, force] = useState(0);

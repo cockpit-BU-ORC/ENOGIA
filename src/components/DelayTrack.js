@@ -126,7 +126,7 @@ export function DelayTrack({ r, ini, delays, changeLog, delayTypes, siblings, on
   const del = onDelete ? async d => { if (await askConfirm({ title: "Supprimer cette cause de retard ?", message: d.type + ", " + d.days + " j sur " + r.pj + ".", confirmLabel: "Supprimer la cause", danger: true })) onDelete(d); } : null;
   return <section aria-label="Retards" style={card()}>
     <div style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
-      <div style={{ flex: "1 1 420px", minWidth: 0 }}><h3 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 500 }}>Retards</h3>
+      <div style={{ flex: "1 1 420px", minWidth: 0 }}><h2 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 500 }}>Retards</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 10, marginTop: 10 }}>
           <Kpi l="Décalage du départ" v={M.drift == null ? "—" : (M.drift > 0 ? "+" : "") + M.drift + " j"} />
           <Kpi l="Expliqués" v={M.declared + " j"} col={M.declared ? T.emerald600 : undefined} />

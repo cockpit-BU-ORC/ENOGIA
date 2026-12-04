@@ -2007,7 +2007,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
               {win.map(x => { const label = x.state === "lock" ? "fermé, ouvre le " + fmtDs(lockD) : x.state === "full" ? "complet" : x.state === "some" ? "possible sous réserve" : "libre";
                 return (<td key={x.d} style={{ padding: 2, borderTop: "1px solid " + T.line, borderLeft: parseD(x.d).getDay() === 1 ? "2px solid " + T.line : "none" }}>
                   <div title={label + (x.pjs.length ? " ; réservé : " + x.pjs.map(shortPj).join(", ") : "") + (x.pend.length ? " ; en attente : " + x.pend.map(p => shortPj(p.pj)).join(", ") : "")}
-                    style={{ minHeight: 58, borderRadius: 6, border: "1px solid " + T.line, ...cdpCell(x), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontSize: 10, fontWeight: 700, textAlign: "center", padding: 2, boxSizing: "border-box" }}>
+                    style={{ minHeight: 58, borderRadius: 6, border: "1px solid " + T.line, ...cdpCell(x), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontSize: 11, fontWeight: 700, textAlign: "center", padding: 2, boxSizing: "border-box" }}>
                     {x.pjs.map(pj => <span key={pj} style={{ fontFamily: T.fontMono }}>{shortPj(pj)}</span>)}
                     {x.pend.length > 0 && <span style={{ background: T.card, color: T.ink900, borderRadius: 4, padding: "0 3px" }}>en attente</span>}
                     {x.state === "lock" ? <span>fermé</span> : x.state === "full" ? <span>Complet</span>

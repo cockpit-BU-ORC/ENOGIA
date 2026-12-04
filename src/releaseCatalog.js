@@ -2185,4 +2185,7 @@ export const RELEASE_CATALOG = [
     ["Connexion", "État du cycle une seule fois, colonne de 420 px (audit L3, L4)"],
     ["Accueil", "Véhicules des transports déplacés par transform (audit A2)"],
   ] },
+  { v: "703", t: "Audit d'écran : zones de clic, petits textes, titres", items: [
+    ["Accessibilité", "Audit d'écran : zones de clic élargies (liens, onglets), textes ≥ 11 px, sauts de titre corrigés"],
+  ] },
 ];

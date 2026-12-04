@@ -33,7 +33,7 @@ export function Radar({ team, tech, skills, size = 170, compact }) {
     {skills.map((s, i) => { const [x, y] = pt(i, R); return <line key={s[0]} x1={c} y1={c} x2={x} y2={y} stroke={T.line} />; })}
     <polygon points={skills.map((s, i) => pt(i, R * Math.max(0.05, P.skillLvl(team, tech, s[0]) / 4)).join(",")).join(" ")} fill={T.emerald100} stroke={T.emerald600} strokeWidth="2" strokeLinejoin="round" />
     {skills.map((s, i) => { const l = P.skillLvl(team, tech, s[0]), [x, y] = pt(i, R * Math.max(0.05, l / 4)); return <circle key={s[0]} cx={x} cy={y} r="3.2" fill={col[l]} />; })}
-    {!compact && skills.map((s, i) => { const [x, y] = pt(i, R + 15); return <text key={s[0]} x={x} y={y + 4} textAnchor="middle" fontSize="10" fill={T.ink700}>{s[1].split(" ")[0]}</text>; })}
+    {!compact && skills.map((s, i) => { const [x, y] = pt(i, R + 15); return <text key={s[0]} x={x} y={y + 4} textAnchor="middle" fontSize="11" fill={T.ink700}>{s[1].split(" ")[0]}</text>; })}
   </svg>;
 }
 

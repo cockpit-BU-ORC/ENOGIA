@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v703",
+    date: "2026-12-05",
+    title: "V703 : Audit d'écran : zones de clic, petits textes, titres",
+    items: [
+      { t: "Accessibilité", d: "Les liens, onglets et cases s'agrandissent pour le clic comme les boutons ; plus de texte sous 11 px dans la carte VSM, le radar des compétences et les réservations de Production turbines ; titres de page dans l'ordre." },
+    ],
+  },
+  {
     id: "2026-12-v702",
     date: "2026-12-04",
     title: "V702 : Audit, lot suivant : lissage à la demi-journée, écran de connexion, transports",

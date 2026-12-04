@@ -61,8 +61,9 @@ function pass(root) {
     if (!/^(TR|TD|LI)$/.test(el.tagName)) el.setAttribute("role", "button");
     if (!el.getAttribute("aria-label") && !(el.innerText || "").trim() && el.title) el.setAttribute("aria-label", el.title);
   });
-  scope.querySelectorAll("button,[role=button]").forEach(b => {
-    if (!(b.getAttribute("aria-label") || b.getAttribute("aria-labelledby") || b.title || (b.innerText || "").trim())) {
+  // v703 (audit d'écran) : la zone de clic élargie vaut aussi pour les liens et les onglets / cases / interrupteurs en rôle ARIA
+  scope.querySelectorAll("button,[role=button],a[href],[role=tab],[role=checkbox],[role=switch]").forEach(b => {
+    if (b.matches("button,[role=button]") && !(b.getAttribute("aria-label") || b.getAttribute("aria-labelledby") || b.title || (b.innerText || "").trim())) {
       const th = b.closest("th");
       b.setAttribute("aria-label", th ? "Trier ou filtrer : " + clean(th.innerText) : "Bouton");
     }
@@ -71,7 +72,7 @@ function pass(root) {
       if (r.width > 0 && r.height > 0) {
         b.dataset.hitDone = "1";
         // v314 : 44 px au doigt (tablette, écran tactile), 28 px à la souris ; jamais plus de 10 px de débord par côté
-        const MIN = COARSE() ? 44 : 28, MAXP = COARSE() ? 14 : 8; // v333 : 14 px par côté au doigt (16 px → 44 px)
+        const MIN = COARSE() ? 44 : 28, MAXP = COARSE() ? 16 : 8; // v333 : 14 px par côté au doigt ; v703 : 16 (12 px → 44 px)
         if (r.width < MIN || r.height < MIN) {
           b.dataset.hit = "1";
           const pad = v => Math.min(MAXP, Math.max(0, Math.ceil((MIN - v) / 2)));
