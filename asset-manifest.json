@@ -1,9 +1,9 @@
 {
   "files": {
     "main.css": "/ENOGIA/static/css/main.f5720e06.css",
-    "main.js": "/ENOGIA/static/js/main.7cb4adaf.js",
+    "main.js": "/ENOGIA/static/js/main.4c045c4d.js",
     "static/js/3023.3ad16139.chunk.js": "/ENOGIA/static/js/3023.3ad16139.chunk.js",
-    "static/js/2362.53181c07.chunk.js": "/ENOGIA/static/js/2362.53181c07.chunk.js",
+    "static/js/2362.de86702c.chunk.js": "/ENOGIA/static/js/2362.de86702c.chunk.js",
     "static/js/716.1f40e280.chunk.js": "/ENOGIA/static/js/716.1f40e280.chunk.js",
     "static/js/1119.1bd68883.chunk.js": "/ENOGIA/static/js/1119.1bd68883.chunk.js",
     "static/js/4853.200bbd13.chunk.js": "/ENOGIA/static/js/4853.200bbd13.chunk.js",
@@ -20,15 +20,15 @@
     "static/js/497.3ff324ad.chunk.js": "/ENOGIA/static/js/497.3ff324ad.chunk.js",
     "static/js/4784.b24da212.chunk.js": "/ENOGIA/static/js/4784.b24da212.chunk.js",
     "static/js/2715.ebb7999a.chunk.js": "/ENOGIA/static/js/2715.ebb7999a.chunk.js",
-    "static/js/2916.94c52cdf.chunk.js": "/ENOGIA/static/js/2916.94c52cdf.chunk.js",
+    "static/js/2916.f1de7675.chunk.js": "/ENOGIA/static/js/2916.f1de7675.chunk.js",
     "static/js/2269.e32dbe86.chunk.js": "/ENOGIA/static/js/2269.e32dbe86.chunk.js",
     "static/js/5557.b70362e4.chunk.js": "/ENOGIA/static/js/5557.b70362e4.chunk.js",
     "static/js/3113.662d0f40.chunk.js": "/ENOGIA/static/js/3113.662d0f40.chunk.js",
-    "static/js/6214.3f561897.chunk.js": "/ENOGIA/static/js/6214.3f561897.chunk.js",
+    "static/js/6214.7eb0b761.chunk.js": "/ENOGIA/static/js/6214.7eb0b761.chunk.js",
     "static/js/1151.49827455.chunk.js": "/ENOGIA/static/js/1151.49827455.chunk.js",
     "static/js/9751.17ace201.chunk.js": "/ENOGIA/static/js/9751.17ace201.chunk.js",
     "static/js/55.714f29ec.chunk.js": "/ENOGIA/static/js/55.714f29ec.chunk.js",
-    "static/js/1481.ce343a69.chunk.js": "/ENOGIA/static/js/1481.ce343a69.chunk.js",
+    "static/js/1481.30f5b9b9.chunk.js": "/ENOGIA/static/js/1481.30f5b9b9.chunk.js",
     "static/js/5897.84c58b02.chunk.js": "/ENOGIA/static/js/5897.84c58b02.chunk.js",
     "static/js/8021.0d0c705a.chunk.js": "/ENOGIA/static/js/8021.0d0c705a.chunk.js",
     "static/js/1667.d053da67.chunk.js": "/ENOGIA/static/js/1667.d053da67.chunk.js",
@@ -58,6 +58,6 @@
   },
   "entrypoints": [
     "static/css/main.f5720e06.css",
-    "static/js/main.7cb4adaf.js"
+    "static/js/main.4c045c4d.js"
   ]
 }
