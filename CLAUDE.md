@@ -196,12 +196,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V706** : Audit d'écran — **dernières petites cibles** : cases à cocher dans un `label` (Livrables, Onboarding), menu d'état compact à 24 px, champs fichier de Production ORC, zone de clic des épingles de carte (`HIT_PX`).
 - **V705** : SAV — **carte du parc** : zoom en cours terminé avant de retirer la carte (erreur `_leaflet_pos` de l'audit d'écran).
 - **V704** : Passeport ORC — **configuration machine des anciens PJ du parc SAV** (`LEGACY_PAGES` : `config` à la place de `design`).
 - **V703** : Audit d'écran — filet d'accessibilité aussi dans la galerie, zones de clic élargies pour liens / onglets / cases (`data-hit`), textes ≥ 11 px (jalons, VSM, radar, réservations turbines), sauts de titre corrigés ; ordinateur : cibles 257 → 84, titres 15 → 0.
 - **V702** : Audit — **lissage à la demi-journée** (`levelPlan`, `lvlPm`), connexion (état du cycle une fois, colonne 420 px), véhicules des transports en `transform` ; S8 déjà fait, S5 et S6 examinés (S6 = copie réduite `achatsSuivi` à faire).
 - **V701** : KPI Capacité — **un seul panneau « Hypothèses »** en 4 étapes (atelier, temps et prix, machines de l'année, arrêt) à la place des petites fenêtres ; en tête 4 chiffres et le graphique Mois par mois ; anciens blocs dans **« Détails »** replié (« Régler » → `openHyp(étape)`).
-- **V700** : Planificateur — **« Atelier calme »** (piste A) : une seule barre (menu « … » pour bancs, affichage, outils, règles, aide), statut du brouillon en point, Gantt sans quadrillage (`LINE_SOFT`, filet par semaine), barres rayon 6, fiche de tâche 340 px, charge repliée en colonnes avec trait de capacité.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

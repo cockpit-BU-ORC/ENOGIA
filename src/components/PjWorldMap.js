@@ -11,6 +11,8 @@ import { COUNTRY_CENTER } from "../leafletLoad";
 
 const CONT = [["eu", "Europe"], ["af", "Afrique"], ["as", "Asie"], ["am", "Amériques"], ["oc", "Océanie"]];
 const contOfPt = (la, lo) => (lo < -25 ? "am" : lo > 110 && la < -8 ? "oc" : la > 35 && lo >= -25 && lo < 45 ? "eu" : lo >= -20 && lo < 52 && la <= 37 && !(lo > 35 && la > 12) ? "af" : "as");
+/* v706 (audit d'écran) : zone de clic d'une épingle ≥ 24 px à la souris, 40 px au doigt, quelle que soit la largeur de la carte ; invisible */
+const HIT_PX = () => { try { return window.matchMedia("(pointer: coarse)").matches ? 20 : 13; } catch (e) { return 13; } }; /* rayon en px écran, ramené aux unités de la carte par sa largeur */
 const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return true; } };
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "");
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -92,7 +94,7 @@ export function PjWorldMap({ rows, mine, onOpenPj, size = "m" }) {
         <g data-px={mx.toFixed(1)} data-py={my.toFixed(1)}><circle r="3.5" fill={G.pin} stroke={G.sea} strokeWidth="1.5" /></g>
         {placed.map(g => <g key={g.pays} data-px={g.x.toFixed(1)} data-py={g.y.toFixed(1)} style={{ cursor: g.rs.length === 1 && onOpenPj ? "pointer" : "default" }} onClick={() => g.rs.length === 1 && onOpenPj && onOpenPj(g.rs[0].pj)}>
           <title>{g.pays + " : " + g.rs.map(r => r.pj).join(", ")}</title>
-          <circle className="e-map-halo" r="9" fill={G.pin} /><circle r="7" fill={G.pin} stroke={G.sea} strokeWidth="1" />
+          <circle r={box.w ? HIT_PX() * M.W / box.w : 13} fill="transparent" /><circle className="e-map-halo" r="9" fill={G.pin} /><circle r="7" fill={G.pin} stroke={G.sea} strokeWidth="1" />
           <text dy=".35em" textAnchor="middle" fontSize="8.5" fontWeight="600" fill={G.pinInk} fontFamily={T.font}>{g.rs.length}</text>
           {!cr && <text y="18" textAnchor="middle" fontSize="9" fontWeight="400" fill={G.mut} stroke={G.sea} strokeWidth="2.5" paintOrder="stroke" fontFamily={T.font}>{g.pays}</text>}</g>)}
       </svg>}

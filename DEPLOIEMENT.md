@@ -6305,3 +6305,13 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ce qui change : l'audit d'écran sur téléphone relevait une erreur sur SAV › Parc (`Cannot read properties of undefined (reading '_leaflet_pos')`) quand la carte était retirée pendant une animation de zoom. `WorldMap` (SavPage.js) termine le zoom en cours (`_onZoomTransitionEnd`) avant `remove()`, le tout dans le `try`, et le `invalidateSize` différé ne s'applique plus à une carte retirée. Audit `pl,dl` sur `sav-cdp,sav` : 0 erreur.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/SavPage.js`.
+
+## V706 — Audit d'écran : dernières petites cibles
+- Ce qui change (audit V690, audit d'écran) :
+  - **Cases à cocher** de Livrables produit (Livré) et d'Onboarding RH › Réglages (annuaire) dans un `label` de 4 px de marge : zone de clic 26 / 24 px (kit Onboarding régénéré).
+  - **Menu d'état** compact (`EtatControls`, Liste) : `minHeight: 24`.
+  - **Production ORC** (partie du site, Réglages du propriétaire) : champs fichier (.obj, assets.json) à 28 px.
+  - **Carte des PJ** (`PjWorldMap`) : cercle invisible sous chaque épingle, rayon 13 px à la souris, 20 px au doigt, ramené aux unités de la carte par sa largeur (`HIT_PX`). En Europe, au doigt, les zones de pays voisins se recouvrent : l'épingle dessinée la dernière l'emporte.
+  - Audit `dl,pl` complet avant correction : 84 / 33 cibles ; après, 0 sur les pages corrigées.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/LivrablesProduit.js`, `src/components/OnboardingRh.js`, `src/components/EtatControls.js`, `src/components/ProdOrc.js`, `src/components/PjWorldMap.js`.

@@ -2194,4 +2194,7 @@ export const RELEASE_CATALOG = [
   { v: "705", t: "SAV, carte du parc : plus d'erreur en quittant pendant un zoom", items: [
     ["SAV", "Carte du parc : zoom en cours terminé avant de retirer la carte (audit d'écran)"],
   ] },
+  { v: "706", t: "Audit d'écran, dernières petites zones de clic", items: [
+    ["Accessibilité", "Dernières petites cibles de l'audit d'écran : cases à cocher, menu d'état, champs fichier, épingles de carte"],
+  ] },
 ];

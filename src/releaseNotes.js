@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v706",
+    date: "2026-12-05",
+    title: "V706 : Audit d'écran, dernières petites zones de clic",
+    items: [
+      { t: "Liste", d: "Les cases à cocher, le menu d'état et les épingles de la carte des PJ se touchent plus facilement." },
+    ],
+  },
+  {
     id: "2026-12-v705",
     date: "2026-12-05",
     title: "V705 : SAV, carte du parc : plus d'erreur en quittant pendant un zoom",

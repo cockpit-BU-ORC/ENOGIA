@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V700** : Planificateur — **« Atelier calme »** (piste A) : une seule barre (menu « … » pour bancs, affichage, outils, règles, aide), statut du brouillon en point, Gantt sans quadrillage (`LINE_SOFT`, filet par semaine), barres rayon 6, fiche de tâche 340 px, charge repliée en colonnes avec trait de capacité.
 - **V699** : KPI Capacité — **prix par machine** (`machinePrice` : part des jalons de Finance par `cashGroupsFor`, hors EPC) ; Accès par page — **sous-pages** de Production ORC, Achats, Finance et `projets.sn`.
 - **V698** : Accès — **un seul système** (audit R1) : niveau du rôle toujours appliqué (règles et site), Production ORC dans les accès par page (`prodorc`), plus de `managerEmails` ni de listes « access » (sauf Onboarding RH et correcteurs de temps).
 - **V697** : SAV / MES — **retours de l'équipe** : planning (« Non attribué », formation, fin au 31/12 N+1, affecter quand même), tickets (« Mis à jour », clôture, types réglables `ticketTypes`, TC changé), interventions (feuillet `savSheet.js`, doublons de noms `canonOf`, corbeille `trash`), radar des auto-évaluations ; boutons animés dans Personnes et accès.

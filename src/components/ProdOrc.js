@@ -178,8 +178,8 @@ function Orc3dImport({ orcApi }) {
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: FZF.sm }}>
       <select aria-label="Gamme" value={g} onChange={e => { setG(e.target.value); setSi(""); }} style={inpP()}><option value="">Gamme…</option>{models.map(([id, m]) => <option key={id} value={id}>{m.name || id}</option>)}</select>
       <select aria-label="Étape" value={si} disabled={!g} onChange={e => setSi(e.target.value)} style={inpP()}><option value="">Étape…</option>{steps.map((s, i) => <option key={s.id} value={i}>{i + 1}. {s.name}</option>)}</select>
-      <label style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>Modèle .obj<input ref={objRef} type="file" accept=".obj" disabled={!g || si === "" || busy} onChange={e => onObj(e.target.files && e.target.files[0])} /></label></div>
-    <label style={{ fontSize: FZF.sm, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>Images des mémos (assets.json)<input ref={assRef} type="file" accept=".json,application/json" onChange={e => onAssets(e.target.files && e.target.files[0])} /></label>
+      <label style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>Modèle .obj<input ref={objRef} type="file" style={{ minHeight: 28 }} accept=".obj" disabled={!g || si === "" || busy} onChange={e => onObj(e.target.files && e.target.files[0])} /></label></div>
+    <label style={{ fontSize: FZF.sm, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>Images des mémos (assets.json)<input ref={assRef} type="file" style={{ minHeight: 28 }} accept=".json,application/json" onChange={e => onAssets(e.target.files && e.target.files[0])} /></label>
     {msg && <div role="status" style={{ fontSize: FZF.sm, color: T.ink700 }}>{msg}</div>}</div>;
 }
 
