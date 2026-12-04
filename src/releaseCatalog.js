@@ -2191,4 +2191,7 @@ export const RELEASE_CATALOG = [
   { v: "704", t: "Passeport ORC : configuration machine des anciens PJ du parc SAV", items: [
     ["Passeport ORC", "Configuration machine pour les anciens PJ du parc SAV"],
   ] },
+  { v: "705", t: "SAV, carte du parc : plus d'erreur en quittant pendant un zoom", items: [
+    ["SAV", "Carte du parc : zoom en cours terminé avant de retirer la carte (audit d'écran)"],
+  ] },
 ];

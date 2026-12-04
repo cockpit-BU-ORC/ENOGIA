@@ -915,9 +915,9 @@ function WorldMap({ points, onPick }) {
       const wh = e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); m.setZoom(m.getZoom() + (e.deltaY < 0 ? 1 : -1)); };
       el.current.addEventListener("wheel", wh, { passive: false });
       mapR.current = m; layerR.current = L.layerGroup().addTo(m); setReady(true);
-      setTimeout(() => m.invalidateSize(), 50);
+      setTimeout(() => { if (on && mapR.current === m) m.invalidateSize(); }, 50);
     }).catch(() => { if (on) setErr(true); });
-    return () => { on = false; if (mapR.current) { try { mapR.current.stop(); mapR.current.off(); } catch (e) { /* rien */ } mapR.current.remove(); mapR.current = null; } }; /* v433 (audit, A1) : arrêter l'animation avant de retirer la carte */
+    return () => { on = false; if (mapR.current) { const m = mapR.current; mapR.current = null; try { m.stop(); if (m._animatingZoom) m._onZoomTransitionEnd(); m.off(); m.remove(); } catch (e) { /* rien */ } } /* v705 (audit d'écran) : finir le zoom en cours avant de retirer la carte, sinon _leaflet_pos */ }; /* v433 (audit, A1) : arrêter l'animation avant de retirer la carte */
   }, []);
   const groups = useMemo(() => { const g = {}; points.forEach(p => { const c = p.pays || "—"; (g[c] = g[c] || []).push(p); });
     return Object.entries(g).map(([pays, L]) => ({ pays, L, lat: L.reduce((s, p) => s + p.lat, 0) / L.length, lon: L.reduce((s, p) => s + p.lon, 0) / L.length, open: L.reduce((s, p) => s + (p.ouverts || 0), 0) })); }, [points]);

@@ -6300,3 +6300,8 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ce qui change (demandé : « dans les passeports il manque la configuration machine pour les anciens projets du parc SAV ») : le passeport d'une machine « avant l'ordo » (`legacy`, parc SAV) montrait encore l'ancienne page Design (fondue dans la configuration machine en V677) et pas la page Configuration machine. `LEGACY_PAGES` (PassportBook.js) : `config` à la place de `design` ; la page montre le Design (champs du CdP, dimensions, poids) puis la configuration (`ConfigCheck`) comme pour les autres machines.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/PassportBook.js`.
+
+## V705 — SAV : carte du parc, erreur `_leaflet_pos` (audit d'écran)
+- Ce qui change : l'audit d'écran sur téléphone relevait une erreur sur SAV › Parc (`Cannot read properties of undefined (reading '_leaflet_pos')`) quand la carte était retirée pendant une animation de zoom. `WorldMap` (SavPage.js) termine le zoom en cours (`_onZoomTransitionEnd`) avant `remove()`, le tout dans le `try`, et le `invalidateSize` différé ne s'applique plus à une carte retirée. Audit `pl,dl` sur `sav-cdp,sav` : 0 erreur.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/SavPage.js`.

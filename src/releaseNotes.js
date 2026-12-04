@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v705",
+    date: "2026-12-05",
+    title: "V705 : SAV, carte du parc : plus d'erreur en quittant pendant un zoom",
+    items: [
+      { t: "SAV", d: "Carte du parc : quitter la page pendant un zoom ne provoque plus d'erreur." },
+    ],
+  },
+  {
     id: "2026-12-v704",
     date: "2026-12-05",
     title: "V704 : Passeport ORC : configuration machine des anciens PJ du parc SAV",
