@@ -6329,3 +6329,9 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Calcul `peoplePages` (access.js, testé).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/access.js`, `src/access.test.js`, `src/components/AccessPage.js`, `src/App.js`.
+
+## V709 — Connexion : compte refusé (audit L6)
+- Ce qui change (audit V690, L6) : un compte Google hors @enogia.com n'affiche plus une phrase dans le bandeau d'erreur général mais un message à part — « Ce compte n'ouvre pas le Cockpit », l'adresse choisie, la règle (@enogia.com seulement) et un bouton **Changer de compte** qui rouvre la fenêtre Google avec le choix du compte (`prompt: select_account`). Le message s'efface dès qu'on relance la connexion. Galerie : page « Connexion · compte refusé » (`demoWrong`).
+- À vérifier en vrai par Gabriel : se connecter avec un compte personnel, puis « Changer de compte ».
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/LoginScreen.js`, `src/demo/demoExtra.js`.

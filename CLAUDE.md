@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (620 tests / 125 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (622 tests / 125 suites attendus).
 - Règles Firestore : `npm run test:rules` (émulateur Firestore, Java 11+ ; tests dans `rules-test/`, V696 ; 18 tests en V698).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
@@ -197,12 +197,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V709** : Connexion — **compte refusé** (audit L6) : message dédié et bouton « Changer de compte ».
 - **V708** : Personnes et accès — **« Qui a quoi »** (audit R4) : tableau personnes × pages en lecture seule, brouillon compris (`peoplePages`).
 - **V707** : Personnes et accès — **compétences cochables** (audit R3) : testeur, CoTech propose / valide, correcteur des temps, chacune écrite dans sa source (`src/skills.js`).
 - **V706** : Audit d'écran — **dernières petites cibles** : cases à cocher dans un `label` (Livrables, Onboarding), menu d'état compact à 24 px, champs fichier de Production ORC, zone de clic des épingles de carte (`HIT_PX`).
 - **V705** : SAV — **carte du parc** : zoom en cours terminé avant de retirer la carte (erreur `_leaflet_pos` de l'audit d'écran).
 - **V704** : Passeport ORC — **configuration machine des anciens PJ du parc SAV** (`LEGACY_PAGES` : `config` à la place de `design`).
-- **V703** : Audit d'écran — filet d'accessibilité aussi dans la galerie, zones de clic élargies pour liens / onglets / cases (`data-hit`), textes ≥ 11 px (jalons, VSM, radar, réservations turbines), sauts de titre corrigés ; ordinateur : cibles 257 → 84, titres 15 → 0.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

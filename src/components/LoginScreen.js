@@ -56,9 +56,10 @@ function LoginSteps({ step, run, welcome }) {
     </ol></div>;
 }
 
-export function LoginScreen({ welcome, demoRun }){
+export function LoginScreen({ welcome, demoRun, demoWrong }){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [wrong,setWrong]=useState(demoWrong||""); // v709 (audit L6) : adresse refusée (hors @enogia.com) → message dédié et « Changer de compte »
   const [step,setStep]=useState(-1);
   const C=cycleTokens(),dark=T.mode==="dark",run=welcome?2:demoRun!=null?demoRun:busy?1:0;
   const firstName=String(welcome||"").trim().split(/\s+/)[0]||"";
@@ -71,7 +72,7 @@ export function LoginScreen({ welcome, demoRun }){
       const email=result.user.email||"";
       if(!email.toLowerCase().endsWith("@"+ALLOWED_EMAIL_DOMAIN)){
         await signOut(auth);
-        setError("Accès réservé aux comptes @"+ALLOWED_EMAIL_DOMAIN+". Vous étiez connecté avec "+email+". Reconnectez-vous avec votre compte ENOGIA.");
+        setError("");setWrong(email);
       }
     }catch(e){
       if(!(e && e.code==="auth/popup-closed-by-user")){
@@ -81,9 +82,9 @@ export function LoginScreen({ welcome, demoRun }){
     }
     setBusy(false);setTap("");
   };
-  const openWindow=()=>{cancelOneTap();setBusy(true);setError("");setTap("");finish(()=>signInWithPopup(auth,googleProvider));};
+  const openWindow=()=>{cancelOneTap();setBusy(true);setError("");setWrong("");setTap("");finish(()=>signInWithPopup(auth,googleProvider));};
   const handleGoogleSignIn=async ()=>{
-    setBusy(true);setError("");setTap("wait");
+    setBusy(true);setError("");setWrong("");setTap("wait");
     if(!(await loadGsi())){setTap("gone");setBusy(false);return;}
     oneTap({clientId:GOOGLE_CLIENT_ID,hd:ALLOWED_EMAIL_DOMAIN,onCredential:jwt=>finish(()=>signInWithCredential(auth,GoogleAuthProvider.credential(jwt))),onGone:()=>{setTap("gone");setBusy(false);}});
   };
@@ -112,6 +113,11 @@ export function LoginScreen({ welcome, demoRun }){
             </button>
             {tap==="wait"&&<div role="status" style={{marginTop:12,maxWidth:380,fontSize:FZ.sm,color:T.ink700,lineHeight:1.45}}>Choisissez votre compte dans la carte Google, en haut à droite de l'écran. <button type="button" onClick={openWindow} style={{border:"none",background:"transparent",padding:0,color:T.accentInk,fontFamily:T.font,fontSize:FZ.sm,fontWeight:500,cursor:"pointer",textDecoration:"underline"}}>Elle n'apparaît pas : ouvrir la fenêtre de connexion</button></div>}
             {tap==="gone"&&<div role="status" style={{marginTop:12,maxWidth:380,fontSize:FZ.sm,color:T.ink700,lineHeight:1.45}}>La carte Google ne s'est pas affichée. <button type="button" onClick={openWindow} style={{...btnS,marginTop:8}}>Ouvrir la fenêtre de connexion</button></div>}
+            {wrong&&<div role="alert" style={{marginTop:14,maxWidth:380,background:T.red100,borderLeft:"4px solid "+T.red500,borderRadius:8,padding:"10px 12px",color:T.red600,fontSize:FZ.sm,lineHeight:1.45}}>
+              <div style={{fontWeight:600}}>Ce compte n'ouvre pas le Cockpit</div>
+              <div style={{marginTop:4}}>Vous avez choisi <b style={{fontWeight:600,wordBreak:"break-all"}}>{wrong}</b>. Seules les adresses @{ALLOWED_EMAIL_DOMAIN} sont acceptées : choisissez votre compte ENOGIA.</div>
+              <button type="button" onClick={openWindow} disabled={busy} style={{...btnS,marginTop:10,color:T.ink900}}>Changer de compte</button>
+            </div>}
             {error&&<div role="alert" style={{marginTop:14,maxWidth:380,background:T.red100,borderLeft:"4px solid "+T.red500,borderRadius:8,padding:"10px 12px",color:T.red600,fontSize:FZ.sm,lineHeight:1.45}}>{error}</div>}
             <div style={{display:"flex",alignItems:"center",gap:6,marginTop:12,fontSize:FZ.xs,color:T.ink500,fontWeight:500}}><NavIcon name="lock" size={14}/>Réservé aux comptes @{ALLOWED_EMAIL_DOMAIN} · la session se ferme chaque soir à minuit</div>
           </div>}

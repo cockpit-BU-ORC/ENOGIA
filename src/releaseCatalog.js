@@ -2203,4 +2203,7 @@ export const RELEASE_CATALOG = [
   { v: "708", t: "Personnes et accès, tableau « Qui a quoi »", items: [
     ["Personnes et accès", "Tableau personnes × pages « Qui a quoi » (audit R4)"],
   ] },
+  { v: "709", t: "Connexion, compte refusé : message clair et « Changer de compte »", items: [
+    ["Connexion", "Compte hors @enogia.com : message dédié et bouton « Changer de compte » (audit L6)"],
+  ] },
 ];
