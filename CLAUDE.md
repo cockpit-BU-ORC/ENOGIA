@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (613 tests / 124 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (619 tests / 125 suites attendus).
 - Règles Firestore : `npm run test:rules` (émulateur Firestore, Java 11+ ; tests dans `rules-test/`, V696 ; 18 tests en V698).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une capacité donnée à une personne en plus de son rôle (testeur, CoTech, correcteur des temps…) est une compétence de `SKILLS` (src/skills.js, testé), cochée dans Manager › Personnes et écrite dans sa source ; jamais une nouvelle liste d'adresses ailleurs. (V707)
 - un seul système d'accès : le niveau du rôle de chacun, page par page (`planning/access`, `accAt`, `canRead` / `canWrite` dans les règles) ; jamais de liste d'adresses qui donne des droits (`managerEmails`, `access` d'une page), sauf Onboarding RH (données personnelles) et les correcteurs de temps de Production ORC ; une nouvelle page s'ajoute à `ACCESS_PAGES` et ses niveaux s'enregistrent dans Personnes et accès avant de déployer ses règles. (V698)
 - SAV : un nom de l'équipe se lit par `canonOf` / `dedupeNames` (jamais deux casses d'un même nom) ; les types de ticket viennent de `planning/sav.ticketTypes` (`setTicketTypes`, jamais `TICKET_TYPES` écrit à la main) ; une intervention supprimée passe par `trash` (restaurable) ; les interventions d'un ticket se lisent par `ticketInters`. (V697)
 - toute modification de `firestore.rules` → un test de plus dans `rules-test/firestore.rules.test.js` et `npm run test:rules` (émulateur, projet `demo-cockpit`, Java 11+) ; `RoleHome` et la Liste (`TableView`) ne s'importent jamais statiquement depuis App ou HomeView (cadrans par défaut : `src/homeDefaults.js`). (V696)
@@ -196,12 +197,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V707** : Personnes et accès — **compétences cochables** (audit R3) : testeur, CoTech propose / valide, correcteur des temps, chacune écrite dans sa source (`src/skills.js`).
 - **V706** : Audit d'écran — **dernières petites cibles** : cases à cocher dans un `label` (Livrables, Onboarding), menu d'état compact à 24 px, champs fichier de Production ORC, zone de clic des épingles de carte (`HIT_PX`).
 - **V705** : SAV — **carte du parc** : zoom en cours terminé avant de retirer la carte (erreur `_leaflet_pos` de l'audit d'écran).
 - **V704** : Passeport ORC — **configuration machine des anciens PJ du parc SAV** (`LEGACY_PAGES` : `config` à la place de `design`).
 - **V703** : Audit d'écran — filet d'accessibilité aussi dans la galerie, zones de clic élargies pour liens / onglets / cases (`data-hit`), textes ≥ 11 px (jalons, VSM, radar, réservations turbines), sauts de titre corrigés ; ordinateur : cibles 257 → 84, titres 15 → 0.
 - **V702** : Audit — **lissage à la demi-journée** (`levelPlan`, `lvlPm`), connexion (état du cycle une fois, colonne 420 px), véhicules des transports en `transform` ; S8 déjà fait, S5 et S6 examinés (S6 = copie réduite `achatsSuivi` à faire).
-- **V701** : KPI Capacité — **un seul panneau « Hypothèses »** en 4 étapes (atelier, temps et prix, machines de l'année, arrêt) à la place des petites fenêtres ; en tête 4 chiffres et le graphique Mois par mois ; anciens blocs dans **« Détails »** replié (« Régler » → `openHyp(étape)`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

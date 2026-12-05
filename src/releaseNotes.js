@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v707",
+    date: "2026-12-05",
+    title: "V707 : Personnes et accès, compétences cochables en plus du rôle",
+    items: [
+      { t: "Personnes et accès", d: "Chaque personne garde un rôle et reçoit en plus des compétences à cocher : testeur, CoTech (propose ou valide), correcteur des temps." },
+    ],
+  },
+  {
     id: "2026-12-v706",
     date: "2026-12-05",
     title: "V706 : Audit d'écran, dernières petites zones de clic",

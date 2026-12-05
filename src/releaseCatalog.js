@@ -2197,4 +2197,7 @@ export const RELEASE_CATALOG = [
   { v: "706", t: "Audit d'écran, dernières petites zones de clic", items: [
     ["Accessibilité", "Dernières petites cibles de l'audit d'écran : cases à cocher, menu d'état, champs fichier, épingles de carte"],
   ] },
+  { v: "707", t: "Personnes et accès, compétences cochables en plus du rôle", items: [
+    ["Personnes et accès", "Compétences cochables (testeur, CoTech, correcteur des temps) au même endroit que le rôle (audit R3)"],
+  ] },
 ];

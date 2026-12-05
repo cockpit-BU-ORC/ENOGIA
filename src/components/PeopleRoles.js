@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { T, FZ } from "../theme";
-import { PjPlate, chipStyle } from "./SharedUI";
+import { PjPlate, chipStyle, notify } from "./SharedUI";
+import { SKILLS, skillsOf, setTesterSkill, cotechNext, setCorrecteurSkill } from "../skills";
 import { useMentions } from "../mentionContext";
 import { RAI_POLES, poleName } from "../raiPoles";
 import { ROLES as ROLES0, ROLE_BLOCKS, profileOf, setProfile, chefNames, pjsOfProfile, removePerson, parsePeopleList } from "../profiles";
@@ -16,7 +17,7 @@ const chip = chipStyle; // v311 : puce commune
 const field = () => ({ padding: "6px 10px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, minHeight: 32, boxSizing: "border-box" });
 
 // v524 (« les rôles ne se mettent pas à jour sur la sous-page Personnes ») : la liste des rôles est celle de Gestion des accès › Rôles (ajouts, noms)
-export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
+export function PeopleRoles({ profiles, saveProfiles, data, roles, testsDoc, saveTests, prodAt, setCorrecteurs }) {
   const ROLES = Array.isArray(roles) && roles.length ? roles : ROLES0;
   const ctx = useMentions();
   const rows = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE"), [data]);
@@ -38,6 +39,13 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
       return (sortBy === "nom" ? 0 : k(pa).localeCompare(k(pb), "fr")) || a.name.localeCompare(b.name, "fr"); });
   const ROLES_AZ = [...ROLES].sort((a, b) => a[1].localeCompare(b[1], "fr"));
   const save = (email, patch) => saveProfiles(setProfile(profiles, email, patch));
+  // v707 (audit R3) : compétences cochables, chacune écrite dans sa source (src/skills.js) ; une source absente = case masquée
+  const skillOk = k => (k === "testeur" ? !!saveTests && !!testsDoc : k === "correcteur" ? !!setCorrecteurs && !!prodAt : true);
+  const flipSkill = async (p, pr, k, on) => {
+    if (k === "testeur") { const r = setTesterSkill(testsDoc, { email: p.email, name: pr.name || p.name }, on); if (r.error) { notify(r.error); return; } if (r.doc !== testsDoc) await saveTests(r.doc); return; }
+    if (k === "correcteur") { await setCorrecteurs(setCorrecteurSkill(prodAt.correcteurs, p.email, on)); return; }
+    save(p.email, { cotech: cotechNext(pr.cotech || "", k, on), name: pr.name || p.name });
+  };
   const add = () => {
     const v = lc(newEmail);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { setErr("Adresse e-mail invalide."); return; }
@@ -56,7 +64,7 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ background: T.card, borderRadius: 20, padding: "16px 18px", boxShadow: T.shadowCard }}>
       <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.md, color: T.ink900, marginBottom: 4 }}>Personnes et rôles</div>
-      <div style={{ fontSize: FZ.sm, color: T.ink500, lineHeight: 1.5, marginBottom: 12 }}>Le rôle choisit la page d'accueil de la personne. Associez-lui ses PJ un par un, ou tous ceux d'un chef de projet d'un coup (les prochains PJ de ce chef s'ajoutent tout seuls). « Automatique » : direction pour vous, testeur si la personne est dans la liste des testeurs, chef de projet si son nom figure sur des fiches.</div>
+      <div style={{ fontSize: FZ.sm, color: T.ink500, lineHeight: 1.5, marginBottom: 12 }}>Le rôle choisit la page d'accueil de la personne. Associez-lui ses PJ un par un, ou tous ceux d'un chef de projet d'un coup (les prochains PJ de ce chef s'ajoutent tout seuls). « Automatique » : direction pour vous, testeur si la personne est dans la liste des testeurs, chef de projet si son nom figure sur des fiches. Les compétences (testeur, CoTech, correcteur des temps) s’ajoutent au rôle et s’enregistrent directement dans Tests, CoTech et Production ORC.</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher une personne" aria-label="Rechercher une personne" style={{ ...field(), flex: "1 1 200px" }} />
         <input value={newEmail} onChange={e => { setNewEmail(e.target.value); setErr(""); }} onKeyDown={e => { if (e.key === "Enter") add(); }} placeholder="prenom.nom@enogia.com" aria-label="Ajouter une personne par e-mail" style={{ ...field(), flex: "1 1 220px" }} />
@@ -97,10 +105,8 @@ export function PeopleRoles({ profiles, saveProfiles, data, roles }) {
               <option value="">Sans pôle</option>
               {RAI_POLES.map(x => <option key={x} value={x}>{x}</option>)}
             </select>
-            {/* v542 (maquette v540-cotech.html) : qui propose des sujets de CoTech (manager) et qui les valide */}
-            <select value={pr.cotech || ""} onChange={e => save(p.email, { cotech: e.target.value, name: pr.name || p.name })} aria-label={"CoTech pour " + p.name} title="CoTech : un manager propose des sujets ; un valideur les valide, les priorise et les place sur une séance" style={{ ...field(), minWidth: 120 }}>
-              <option value="">CoTech : non</option><option value="m">CoTech : propose</option><option value="v">CoTech : valide</option>
-            </select>
+            {/* v707 (audit R3, ex-liste CoTech v542) : compétences en plus du rôle — testeur, CoTech propose / valide, correcteur des temps */}
+            <span role="group" aria-label={"Compétences de " + p.name} style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>{(() => { const sk = skillsOf({ profile: pr, testsDoc, prodAt, email: p.email }); return SKILLS.filter(([k]) => skillOk(k)).map(([k, l, d]) => <button className="e-chip" key={k} type="button" aria-pressed={sk[k]} title={d} onClick={() => flipSkill(p, pr, k, !sk[k])} style={{ ...chip(sk[k]), minHeight: 28 }}>{sk[k] ? "✓ " : ""}{l}</button>); })()}</span>
             <button className="e-btn e-btn-sec" type="button" onClick={() => setOpen(isOpen ? null : p.email)} aria-expanded={isOpen} style={{ ...field(), cursor: "pointer", fontWeight: 600, color: T.ink700, minWidth: 120 }}>Accueil · {mine.length} PJ {isOpen ? "▴" : "▾"}</button>
             {lc(p.email) !== lc(ctx.me) && <button className="e-btn e-btn-sec" type="button" onClick={() => remove(p)} aria-label={"Retirer " + p.name} title="Retirer de la liste" style={{ ...field(), cursor: "pointer", color: T.red500, fontWeight: 600, minWidth: 32, padding: "6px 8px" }}>Retirer</button>}
           </div>

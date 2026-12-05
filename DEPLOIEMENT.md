@@ -6315,3 +6315,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Audit `dl,pl` complet avant correction : 84 / 33 cibles ; après, 0 sur les pages corrigées.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/LivrablesProduit.js`, `src/components/OnboardingRh.js`, `src/components/EtatControls.js`, `src/components/ProdOrc.js`, `src/components/PjWorldMap.js`.
+
+## V707 — Personnes et accès : compétences cochables (audit R3)
+- Ce qui change (audit V690, R3 : « un seul rôle par personne, les exceptions passent par des listes ailleurs ») : dans Manager › Personnes, la liste « CoTech » de chaque ligne devient une rangée de **compétences** à cocher, en plus du rôle : **Testeur**, **CoTech : propose**, **CoTech : valide**, **Correcteur des temps**.
+  - Rien n'est recopié : chaque case lit et écrit sa source (`src/skills.js`, testé) — testeur = `planning/tests.testers` (`setTesterSkill` : ajoute, ou rattache l'adresse à un testeur du même nom sans adresse ; refuse de retirer un testeur qui a des tests affectés), CoTech = `profiles.byEmail[…].cotech` (`cotechNext` : propose et valide s'excluent), correcteur = `planning/prodAtelier.correcteurs` (`setCorrecteurSkill`).
+  - Les compétences ne sont proposées qu'au propriétaire (`skillSrc` passé par App au Manager ; les règles Firestore réservent déjà les correcteurs au propriétaire). Les listes des pages (Tests › Par testeur, Réglages de Production ORC) restent en place et montrent la même chose.
+  - Galerie : profils, testeurs et correcteurs en mémoire dans la page Personnes.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/skills.js`, `src/skills.test.js`, `src/components/PeopleRoles.js`, `src/components/ManagerPanel.js`, `src/App.js`, `src/demo/demoPages.js`.
