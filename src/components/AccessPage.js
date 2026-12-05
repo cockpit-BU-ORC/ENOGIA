@@ -12,7 +12,10 @@ import { PageHead, chipStyle } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { profileOf, setProfile, isRemoved } from "../profiles";
-import { ACCESS_PAGES, LEVELS, LEVEL_LABEL, levelsOf, rolesOf, slugRole, setLevel, copyRole, BUILTIN_ROLE_IDS } from "../access";
+import { ACCESS_PAGES, LEVELS, LEVEL_LABEL, levelsOf, rolesOf, slugRole, setLevel, copyRole, BUILTIN_ROLE_IDS, peoplePages } from "../access";
+import { tableTh, tableTd } from "./SharedUI";
+import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
+import { useFitHeight } from "../fitHeight";
 import { AF } from "../autoFocusOk";
 
 const tone = l => l === "a" ? { bg: T.accentSoft, ink: T.accentInk } : l === "w" ? { bg: T.emerald100, ink: T.emerald600 } : l === "r" ? { bg: T.info100, ink: T.info600 } : { bg: T.surfaceAlt, ink: T.ink500 };
@@ -31,6 +34,40 @@ function LevelPicker({ value, onChange, label, min }) {
         style={{ "--e-hov-bg": T.surfaceAlt, border: "none", borderRadius: 8, minHeight: 28, minWidth: 70, padding: "0 8px", cursor: off ? "not-allowed" : "pointer", fontFamily: T.font, fontSize: 12, fontWeight: on ? 500 : 500, opacity: off ? .4 : 1,
           background: on ? c.bg : "transparent", color: on ? c.ink : T.ink500, boxShadow: on ? "inset 0 0 0 1.5px color-mix(in srgb, " + c.ink + " 45%, transparent)" : "none" }}>{LEVEL_LABEL[l]}</button>; })}
   </div>;
+}
+
+// v708 (audit V690, R4) : « Qui a quoi » — une ligne par personne, une colonne par page, le niveau dans chaque case (lecture seule,
+// brouillon compris). Lettre + couleur (second signe) : L Lecture, M Modifier, A Admin, tiret = masqué. Clic sur un rôle = ses accès.
+const LV_SHORT = { n: "—", r: "L", w: "M", a: "A" };
+const LV_RANK = { n: 0, r: 1, w: 2, a: 3 };
+function WhoHasWhat({ rows, roleName, onRole }) {
+  const get = { nom: r => r.name || r.email, role: r => (r.owner ? "Propriétaire" : roleName(r.role)) };
+  const sortBy = { admin: r => r.admin, ...Object.fromEntries(ACCESS_PAGES.map(p => [p.id, r => LV_RANK[r.lv[p.id]]])) };
+  const fc = useColFilters(rows, { ...get, ...sortBy }, { sortBy });
+  const [fitRef, fitH] = useFitHeight({ min: 320 });
+  const nAdm = rows.filter(r => !r.owner && r.admin > 0).length;
+  return <section style={{ ...card, display: "flex", flexDirection: "column", gap: 10 }} aria-labelledby="qui-h">
+    <h2 id="qui-h" style={h3}>Qui a quoi</h2>
+    <p style={{ ...hint, margin: 0 }}>Le niveau de chaque personne sur chaque page, tiré de son rôle (brouillon compris). {nAdm ? nAdm + (nAdm > 1 ? " personnes sont Admin" : " personne est Admin") + " sur au moins une page, en plus du propriétaire" : "Personne n'est Admin en dehors du propriétaire"}. Cliquez sur un rôle pour régler ses accès</p>
+    <div role="note" aria-label="Légende" style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: 12, color: T.ink700 }}>{LEVELS.map(l => { const c = tone(l); return <span key={l} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><span style={{ minWidth: 24, height: 22, borderRadius: 6, background: c.bg, color: c.ink, display: "inline-grid", placeItems: "center", fontWeight: 600 }}>{LV_SHORT[l]}</span>{LEVEL_LABEL[l]}</span>; })}</div>
+    <FilterChips fc={fc} labels={{ role: "Rôle" }} />
+    <div ref={fitRef} style={{ overflow: "auto", maxHeight: fitH || undefined, isolation: "isolate", minWidth: 0 }}>
+      <table style={{ borderCollapse: "separate", borderSpacing: 0, minWidth: "100%" }}>
+        <thead><tr>
+          <FilterTh label="Personne" col="nom" fc={fc} nofilter style={{ ...tableTh({ sticky: true }), left: 0, zIndex: 3, minWidth: 180 }} />
+          <FilterTh label="Rôle" col="role" fc={fc} style={{ ...tableTh({ sticky: true }), minWidth: 130 }} />
+          {ACCESS_PAGES.map(p => <FilterTh key={p.id} label={p.l} col={p.id} fc={fc} nofilter title={p.d || p.l} style={{ ...tableTh({ sticky: true, align: "center" }), whiteSpace: "nowrap" }} />)}
+          <FilterTh label="Admin sur" col="admin" fc={fc} nofilter num style={{ ...tableTh({ sticky: true, num: true }), whiteSpace: "nowrap" }} />
+        </tr></thead>
+        <tbody>{fc.rows.map(r => <tr key={r.email}>
+          <td style={{ ...tableTd(), position: "sticky", left: 0, zIndex: 1, background: T.card, maxWidth: 240 }}><div style={{ fontWeight: 500, color: T.ink900, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={r.email}>{r.name || r.email}</div></td>
+          <td style={tableTd()}>{r.owner ? <span style={{ color: T.ink700 }}>Propriétaire</span> : <button type="button" className="e-hov" onClick={() => onRole(r.role)} title="Régler les accès de ce rôle" style={{ all: "unset", position: "relative", cursor: "pointer", color: T.accentInk, textDecoration: "underline", textUnderlineOffset: 3, minHeight: 24, display: "inline-flex", alignItems: "center" }}>{roleName(r.role)}</button>}</td>
+          {ACCESS_PAGES.map(p => { const l = r.lv[p.id], c = tone(l); return <td key={p.id} style={{ ...tableTd({ align: "center" }), textAlign: "center" }}><span title={p.l + " : " + LEVEL_LABEL[l]} aria-label={p.l + " : " + LEVEL_LABEL[l]} style={{ minWidth: 24, height: 22, borderRadius: 6, background: l === "n" ? "transparent" : c.bg, color: c.ink, display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 600 }}>{LV_SHORT[l]}</span></td>; })}
+          <td style={{ ...tableTd({ num: true }), fontVariantNumeric: "tabular-nums" }}>{r.admin || "—"}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+  </section>;
 }
 
 // v320 (demandé : « lier les pages Accès et Personnes et site ») : une seule entrée « Personnes et accès » — Personnes (Manager) · Rôles · Accès par page
@@ -53,6 +90,8 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
   const members = k => list.filter(p => roleNow(p.email) === k);
   const [cur, setCur] = useState("cdp"), [adding, setAdding] = useState(false), [pick, setPick] = useState({}), [q, setQ] = useState(""), [newRole, setNewRole] = useState(null), [prevRole, setPrevRole] = useState("cdp");
   const curRole = R.some(r => r[0] === cur) ? cur : R[0][0];
+  const whoRows = useMemo(() => peoplePages({ people: [...owners.map(e => ({ email: e, name: profileOf(profiles, e).name || "" })), ...list], owners, roleOf: e => roleNow(e), levels: L })
+    .sort((a, b) => (b.owner - a.owner) || (a.name || a.email).localeCompare(b.name || b.email, "fr")), [owners, list, profiles, L, roleOf, R]); // eslint-disable-line react-hooks/exhaustive-deps
   const peopleChanged = Object.keys(roleOf).filter(e => (roleOf[e] || "autre") !== savedRole(e));
   const levelChanges = levels ? Object.keys(L).reduce((n, id) => n + R.filter(([k]) => (L[id] || {})[k] !== (base.levels[id] || {})[k]).length, 0) : 0;
   const roleChanges = roles ? (R.length !== base.roles.length || R.some(([k, n], i) => !base.roles[i] || base.roles[i][0] !== k || base.roles[i][1] !== n) ? 1 : 0) : 0;
@@ -168,13 +207,13 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
         (titre, phrase, sélecteur dessous) sur Personnes, Rôles et Accès par page */}
     <header style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       {/* v382 (option B) : titre, phrase (bulle « i ») et sous-pages dans la barre du haut */}
-      <PageHead title="Personnes et accès" accent={T.amber500} sub="Personnes, rôles et accès par page" right={<PlanSwitch label="Sous-pages : Personnes et accès" value={sub} onGo={setSub} tools={[]} views={[...(onPeople ? [{ id: "personnes", l: "Personnes" }] : []), { id: "roles", l: "Rôles" }, { id: "acces", l: "Accès par page" }]} />} />
+      <PageHead title="Personnes et accès" accent={T.amber500} sub="Personnes, rôles et accès par page" right={<PlanSwitch label="Sous-pages : Personnes et accès" value={sub} onGo={setSub} tools={[]} views={[...(onPeople ? [{ id: "personnes", l: "Personnes" }] : []), { id: "roles", l: "Rôles" }, { id: "acces", l: "Accès par page" }, { id: "qui", l: "Qui a quoi" }]} />} />
     </header>
     {unsaved.length > 0 && <div role="status" style={{ ...card, padding: "10px 14px", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", background: T.amber100 }}>
       <span style={{ flex: "1 1 320px", fontSize: 13, color: T.ink900 }}><b>{unsaved.map(p => p.l).join(", ")}</b> : {unsaved.length > 1 ? "pages nouvelles" : "page nouvelle"}, niveaux pas encore enregistrés. Vérifiez-les dans Accès par page puis enregistrez : en attendant, seul le propriétaire y entre</span>
       <button className="e-btn e-btn-sec" type="button" disabled={busy} onClick={save} style={{ ...btn("sec", "sm") }}>Enregistrer les niveaux</button>
     </div>}
-    {sub === "roles" ? rolesView : accesView}
+    {sub === "roles" ? rolesView : sub === "qui" ? <WhoHasWhat rows={whoRows} roleName={roleName} onRole={k => { setCur(k); setSub("acces"); }} /> : accesView}
     <div style={{ position: "sticky", bottom: 8, zIndex: 5, ...card, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", boxShadow: "0 -1px 0 " + T.line + ", " + T.shadowFloat }}>
       <p role="status" style={{ margin: 0, flex: "1 1 300px", fontSize: 13, color: T.ink700 }}>{nChanges ? <><b>{nChanges} changement{nChanges > 1 ? "s" : ""}</b> pas encore enregistré{nChanges > 1 ? "s" : ""}.</> : (msg || "Aucun changement en attente.")}</p>
       <button className="e-btn e-btn-sec" type="button" disabled={!nChanges || busy} onClick={cancel} style={{ ...btn("sec", "md") }}>Annuler</button>

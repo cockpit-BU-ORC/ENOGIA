@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V702** : Audit — **lissage à la demi-journée** (`levelPlan`, `lvlPm`), connexion (état du cycle une fois, colonne 420 px), véhicules des transports en `transform` ; S8 déjà fait, S5 et S6 examinés (S6 = copie réduite `achatsSuivi` à faire).
 - **V701** : KPI Capacité — **un seul panneau « Hypothèses »** en 4 étapes (atelier, temps et prix, machines de l'année, arrêt) à la place des petites fenêtres ; en tête 4 chiffres et le graphique Mois par mois ; anciens blocs dans **« Détails »** replié (« Régler » → `openHyp(étape)`).
 - **V700** : Planificateur — **« Atelier calme »** (piste A) : une seule barre (menu « … » pour bancs, affichage, outils, règles, aide), statut du brouillon en point, Gantt sans quadrillage (`LINE_SOFT`, filet par semaine), barres rayon 6, fiche de tâche 340 px, charge repliée en colonnes avec trait de capacité.
 - **V699** : KPI Capacité — **prix par machine** (`machinePrice` : part des jalons de Finance par `cashGroupsFor`, hors EPC) ; Accès par page — **sous-pages** de Production ORC, Achats, Finance et `projets.sn`.

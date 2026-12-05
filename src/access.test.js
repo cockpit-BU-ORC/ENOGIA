@@ -54,3 +54,12 @@ test("v617 : SAV / MES › Compétences pour l'équipe SAV, même en Lecture", (
   expect(levelOf({ on: true, levels: { "sav.competences": { direction: "r" } } }, "direction", "sav.competences")).toBe("r");
   expect(myAccess(doc, "sav", false)["sav.competences"]).toBe("r");
 });
+
+test("peoplePages : une ligne par personne, propriétaire Admin partout, autres selon leur rôle", () => {
+  const { peoplePages, levelsOf } = require("./access");
+  const L = levelsOf(null);
+  const rows = peoplePages({ people: [{ email: "Boss@x.com", name: "B" }, { email: "d@x.com", name: "D" }, { email: "z@x.com", name: "Z" }], owners: ["boss@x.com"], roleOf: e => (e === "d@x.com" ? "direction" : ""), levels: L, pages: [{ id: "planning" }, { id: "achats" }] });
+  expect(rows[0]).toMatchObject({ owner: true, lv: { planning: "a", achats: "a" }, admin: 2 });
+  expect(rows[1]).toMatchObject({ role: "direction", lv: { planning: "a", achats: "r" }, seen: 2, write: 1, admin: 1 });
+  expect(rows[2]).toMatchObject({ role: "autre", lv: { planning: "r", achats: "n" }, seen: 1, admin: 0 });
+});

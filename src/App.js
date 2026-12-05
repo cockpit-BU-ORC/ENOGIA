@@ -98,7 +98,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-05-v707-competences";
+const APP_BUILD_VERSION = "2026-12-05-v708-qui-a-quoi";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1126,7 +1126,7 @@ export default function App(){
         subs:[["arrivees","Arrivées"],["parcours","Parcours"],["orga","Organigramme"],["reglages","Réglages"]].map(([id,l])=>({id,l,on:view==="onboarding"&&onbSub===id,go:()=>{setOnbSub(id);setView("onboarding");}}))}]:[]),
       // v320 (demandé : « lier Accès et Personnes et site, Nouveautés seulement dans les réglages ») : Personnes et accès + Réglages du site
       ...(isOwner?[{id:"people",l:"Personnes et accès",icon:"navAcces",on:mgrOn(["personnes"])||view==="access",go:goMgr("personnes"),
-        subs:[{id:"personnes",l:"Personnes",on:mgrOn(["personnes"]),go:goMgr("personnes")},{id:"roles",l:"Rôles",on:view==="access"&&accSub==="roles",go:()=>{setAccSub("roles");setView("access");}},{id:"acces",l:"Accès par page",on:view==="access"&&accSub==="acces",go:()=>{setAccSub("acces");setView("access");}}]},
+        subs:[{id:"personnes",l:"Personnes",on:mgrOn(["personnes"]),go:goMgr("personnes")},{id:"roles",l:"Rôles",on:view==="access"&&accSub==="roles",go:()=>{setAccSub("roles");setView("access");}},{id:"acces",l:"Accès par page",on:view==="access"&&accSub==="acces",go:()=>{setAccSub("acces");setView("access");}},{id:"qui",l:"Qui a quoi",on:view==="access"&&accSub==="qui",go:()=>{setAccSub("qui");setView("access");}} /* v708 (audit R4) */]},
         ]:[]),
       // v339 : Réglages = Nouveautés, Fermetures de l'atelier (ex-Calendrier de production), Version ; les admins n'y voient que les fermetures
       ...(isOwner||calOk?[{id:"site",l:"Réglages",icon:"navReglages",on:mgrOn(["nouveautes","acces","vacances","production"]),go:goMgr(isOwner?"nouveautes":"vacances"),

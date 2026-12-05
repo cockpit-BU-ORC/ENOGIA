@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v708",
+    date: "2026-12-05",
+    title: "V708 : Personnes et accès, tableau « Qui a quoi »",
+    items: [
+      { t: "Personnes et accès", d: "Nouvel onglet « Qui a quoi » : le niveau de chaque personne sur chaque page, d'un coup d'œil." },
+    ],
+  },
+  {
     id: "2026-12-v707",
     date: "2026-12-05",
     title: "V707 : Personnes et accès, compétences cochables en plus du rôle",

@@ -2200,4 +2200,7 @@ export const RELEASE_CATALOG = [
   { v: "707", t: "Personnes et accès, compétences cochables en plus du rôle", items: [
     ["Personnes et accès", "Compétences cochables (testeur, CoTech, correcteur des temps) au même endroit que le rôle (audit R3)"],
   ] },
+  { v: "708", t: "Personnes et accès, tableau « Qui a quoi »", items: [
+    ["Personnes et accès", "Tableau personnes × pages « Qui a quoi » (audit R4)"],
+  ] },
 ];

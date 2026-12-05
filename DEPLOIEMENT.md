@@ -6323,3 +6323,9 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie : profils, testeurs et correcteurs en mémoire dans la page Personnes.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/skills.js`, `src/skills.test.js`, `src/components/PeopleRoles.js`, `src/components/ManagerPanel.js`, `src/App.js`, `src/demo/demoPages.js`.
+
+## V708 — Personnes et accès : « Qui a quoi » (audit R4)
+- Ce qui change (audit V690, R4 : « un écran qui a quels droits, pour relire d'un coup d'œil » ; la liste des admins a disparu en V698) : sous-page **Qui a quoi** de Personnes et accès (aussi dans le menu de gauche) — une ligne par personne (propriétaire en tête, Admin partout), son rôle, une colonne par page avec le niveau (lettre L / M / A sur la couleur du niveau, tiret = masqué) et « Admin sur N ». Phrase de tête : combien de personnes sont Admin sur au moins une page en dehors du propriétaire. Lecture seule, brouillon compris (un rôle ou un niveau changé et pas encore enregistré s'y voit) ; clic sur un rôle = ses accès dans Accès par page. Tri par colonne, filtre par rôle, en-têtes et colonne Personne figés.
+  - Calcul `peoplePages` (access.js, testé).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/access.js`, `src/access.test.js`, `src/components/AccessPage.js`, `src/App.js`.

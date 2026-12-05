@@ -130,3 +130,15 @@ export const slugRole = (name, taken) => {
   let k = base, i = 2; while (taken.includes(k)) k = base + i++;
   return k;
 };
+
+// v707 → v708 (audit V690, R4 : « un écran qui a quels droits, pour relire d'un coup d'œil ») : une ligne par personne,
+// un niveau par page (pages seulement). people = [{ email, name }], roleOf(email) = rôle, levels = levelsOf (ou brouillon), owners = adresses.
+export function peoplePages({ people, owners, roleOf, levels, pages = ACCESS_PAGES }) {
+  const own = new Set((owners || []).map(e => String(e).toLowerCase()));
+  return (people || []).map(p => {
+    const e = String(p.email || "").toLowerCase(), owner = own.has(e), role = owner ? "" : roleOrDefault(roleOf ? roleOf(e) : "");
+    const lv = Object.fromEntries(pages.map(pg => [pg.id, owner ? "a" : ((levels && levels[pg.id]) || {})[role] || "n"]));
+    const vals = Object.values(lv);
+    return { email: e, name: p.name || "", owner, role, lv, seen: vals.filter(v => v !== "n").length, write: vals.filter(v => v === "w" || v === "a").length, admin: vals.filter(v => v === "a").length };
+  });
+}
