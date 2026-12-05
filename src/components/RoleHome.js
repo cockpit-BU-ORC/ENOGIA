@@ -122,7 +122,7 @@ function TrackSteps({ x }) {
       {/* v702 (audit A2) : le véhicule avance par transform (la piste fait la largeur du rail, translateX en % de cette largeur), plus par left */}
       <span className="enogia-veh2-track" style={{ position: "absolute", left: 30, top: 6, width: "calc(100% - 60px)", transform: "translateX(" + v.pos + "%)", pointerEvents: "none" }}><span className={"enogia-veh2 enogia-veh2-" + v.mode + (v.moving ? " is-moving" : "")} title={MODE_LABEL[v.mode] + (x.modeEst ? " (estimé d'après la demande)" : "")} style={{ position: "absolute", left: 0, top: 0, marginLeft: -22, color: col, pointerEvents: "auto" }}><Vehicle mode={v.mode} color={col} /></span></span>
     </span>
-    <span aria-hidden="true" style={{ display: "flex", marginTop: 5 }}>{TRACK.map((l, i) => <small key={l} style={{ flex: 1, textAlign: i === 0 ? "left" : i === TRACK.length - 1 ? "right" : "center", fontSize: 11, lineHeight: 1.2, color: i === t.k ? (t.bad ? T.red600 : T.ink900) : i < t.k ? T.ink700 : T.ink500, fontWeight: i === t.k ? 600 : 400, whiteSpace: "nowrap" }}>{i < t.k ? "✓ " : ""}{l}</small>)}</span>
+    <span aria-hidden="true" style={{ display: "flex", marginTop: 5 }}>{TRACK.map((l, i) => <small key={l} style={{ flex: 1, textAlign: i === 0 ? "left" : i === TRACK.length - 1 ? "right" : "center", fontSize: 12, lineHeight: 1.2, color: i === t.k ? (t.bad ? T.red600 : T.ink900) : i < t.k ? T.ink700 : T.ink500, fontWeight: i === t.k ? 600 : 400, whiteSpace: "nowrap" }}>{i < t.k ? "✓ " : ""}{l}</small>)}</span>
   </span>;
 }
 const TAG = (bg, ink) => ({ display: "inline-flex", alignItems: "center", gap: 4, height: 20, padding: "0 7px", borderRadius: 999, fontSize: 12, fontWeight: 500, background: bg, color: ink, whiteSpace: "nowrap" });

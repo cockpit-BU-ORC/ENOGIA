@@ -67,13 +67,13 @@ function WhoPicker({ people, value, onChange, label }) {
 const LVL_C = () => ({ faible: T.emerald600, moyen: T.amber500, fort: T.redFill });
 function SlideCard({ t, acts, sessions }) {
   const im = t.impacts || {}, lv = t.impactLvl || {}, rv = lastRenvoi(t), fromS = rv && (sessions || []).find(x => x.id === rv.from);
-  const lab = (x, c) => <div style={{ fontSize: 11, fontWeight: 600, color: c || T.teal600, marginBottom: 4 }}>{x}</div>;
+  const lab = (x, c) => <div style={{ fontSize: 12, fontWeight: 600, color: c || T.teal600, marginBottom: 4 }}>{x}</div>;
   const dec = [["GO", "go", T.emerald600], ["NO GO", "refuse", T.redFill], ["RENVOYÉ", "renvoye", T.amber500]], decided = dec.some(d => d[1] === t.status);
   const meta = [t.ref, t.prio, t.byName, t.gamme || "toutes gammes", /deep/i.test(t.type || "") ? "sujet de fond" : "quick win", fromS ? "renvoyé du n°" + fromS.n : rv ? "renvoyé" : ""].filter(Boolean).join(" · ");
   return <div aria-label="Aperçu de la slide" style={{ flexShrink: 0, borderRadius: 12, overflow: "hidden", background: T.card, boxShadow: T.shadowCard, display: "flex", flexDirection: "column", minWidth: 0 }}>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
       <div style={{ background: T.teal100, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
-        <div><div style={{ fontSize: 11, fontWeight: 600, color: T.teal600 }}>{meta}</div><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600, color: T.teal600, overflowWrap: "anywhere" }}>{t.t || "Titre du sujet"}</div></div>
+        <div><div style={{ fontSize: 12, fontWeight: 600, color: T.teal600 }}>{meta}</div><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600, color: T.teal600, overflowWrap: "anywhere" }}>{t.t || "Titre du sujet"}</div></div>
         <div>{lab("La question")}<div style={{ fontSize: FZ.md, fontWeight: 600, color: t.question ? T.ink900 : T.ink500, overflowWrap: "anywhere" }}>{t.question || "Question à formuler par le porteur"}</div></div>
         <div>{lab("Ce que propose le porteur")}<div style={{ fontSize: FZ.sm, color: t.proposition ? T.ink900 : T.ink500, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{t.proposition || "—"}</div></div>
         {t.timing && <div style={{ fontSize: FZ.xs, color: T.ink700 }}><b style={{ fontWeight: 600, color: T.teal600 }}>Application</b> {t.timing}</div>}
@@ -89,7 +89,7 @@ function SlideCard({ t, acts, sessions }) {
     </div>
     <div style={{ borderTop: "2px solid " + T.teal600, padding: "8px 16px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
       <b style={{ fontWeight: 600, color: T.teal600, fontSize: FZ.sm }}>Décision</b>
-      {dec.map(([l, k, c]) => { const on = t.status === k; return <span key={k} style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 6, border: "2px solid " + c, background: on ? c : "transparent", color: on ? inkOn(c) : T.ink700 }}>{l}</span>; })}
+      {dec.map(([l, k, c]) => { const on = t.status === k; return <span key={k} style={{ fontSize: 12, fontWeight: 600, padding: "3px 10px", borderRadius: 6, border: "2px solid " + c, background: on ? c : "transparent", color: on ? inkOn(c) : T.ink700 }}>{l}</span>; })}
       {!decided && <span style={{ fontSize: FZ.xs, color: T.ink500 }}>à prendre en séance</span>}</div>
   </div>;
 }

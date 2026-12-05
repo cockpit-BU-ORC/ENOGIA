@@ -103,10 +103,10 @@ export function PjWorldMap({ rows, mine, onOpenPj, size = "m" }) {
       {labels.map(l => <div key={l.g.pays} className="e-map-lb" style={{ position: "absolute", left: l.left, top: l.top, width: l.w, boxSizing: "border-box", background: T.card, color: T.ink900, borderRadius: 10, padding: "5px 8px", boxShadow: T.shadowCard }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, fontWeight: 500, marginBottom: 2 }}>{l.g.pays}<span style={{ color: T.ink500, fontWeight: 400 }}>{l.g.rs.length} PJ</span></div>
         {l.g.rs.slice(0, l.max).map(r => <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} aria-label={"Ouvrir " + r.pj} className="e-hov"
-          style={{ all: "unset", position: "relative", display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "1px 0", fontSize: 11, color: T.ink500 }}><PjPlate pj={r.pj} />{r.depart ? "départ " + fd(r.depart) : ""}</button>)}
+          style={{ all: "unset", position: "relative", display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "1px 0", fontSize: 12, color: T.ink500 }}><PjPlate pj={r.pj} />{r.depart ? "départ " + fd(r.depart) : ""}</button>)}
         {l.g.rs.length > l.max && <div style={{ fontSize: 12, color: T.ink500 }}>et {l.g.rs.length - l.max} autre{l.g.rs.length - l.max > 1 ? "s" : ""}</div>}
       </div>)}
-      {labels.more > 0 && <div style={{ position: "absolute", left: "50%", bottom: 8, transform: "translateX(-50%)", background: T.card, color: T.ink700, borderRadius: 999, padding: "2px 9px", fontSize: 11, fontWeight: 400 }}>+ {labels.more} pays (liste sous la carte)</div>}
+      {labels.more > 0 && <div style={{ position: "absolute", left: "50%", bottom: 8, transform: "translateX(-50%)", background: T.card, color: T.ink700, borderRadius: 999, padding: "2px 9px", fontSize: 12, fontWeight: 400 }}>+ {labels.more} pays (liste sous la carte)</div>}
     </div>
     <div style={{ fontSize: 12, color: T.ink500 }}>{cr ? cr.label + " · " + cr.n + " machine" + (cr.n > 1 ? "s" : "") + " · " + cr.gs.map(g => g.pays).join(", ") : placed.length + " pays · " + groups.map(g => g.pays + " " + g.rs.length).join(" · ")}</div>
   </div>;

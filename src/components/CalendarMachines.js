@@ -27,7 +27,7 @@ export const phaseStyle = ph => { const S = stageSoft(), s = S[ph] || S.producti
 export const jalColor = k => k === "fat" ? PRESENCE_META.client.color : k === "nobo" ? PRESENCE_META.nobo.color : k === "dep" ? stageSoft().depart.solid : stageSoft().arrivee.solid;
 // Repère d’un jalon (▲ arrivée, C FAT client, N NOBO, ◆ départ)
 export function Jalon({ k, size = 16 }) {
-  return <span role="img" aria-label={JALONS[k].l} title={JALONS[k].l} style={{ display: "inline-grid", placeItems: "center", minWidth: size, height: size, borderRadius: 4, background: jalColor(k), color: inkOn(jalColor(k)), boxShadow: "0 0 0 1.5px " + T.card, fontFamily: T.fontDisplay, fontSize: Math.max(11, Math.round(size * 0.7)), fontWeight: 600, lineHeight: 1, padding: "0 2px", flexShrink: 0, boxSizing: "border-box" }}>{JALONS[k].g}</span>;
+  return <span role="img" aria-label={JALONS[k].l} title={JALONS[k].l} style={{ display: "inline-grid", placeItems: "center", minWidth: size, height: size, borderRadius: 4, background: jalColor(k), color: inkOn(jalColor(k)), boxShadow: "0 0 0 1.5px " + T.card, fontFamily: T.fontDisplay, fontSize: Math.max(12, Math.round(size * 0.7)), fontWeight: 600, lineHeight: 1, padding: "0 2px", flexShrink: 0, boxSizing: "border-box" }}>{JALONS[k].g}</span>;
 }
 // Légende : les trois phases, les jalons, les jours fermés
 export function PhaseLegend({ closed = true }) {

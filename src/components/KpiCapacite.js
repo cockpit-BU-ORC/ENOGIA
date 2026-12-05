@@ -25,7 +25,7 @@ const card = () => ({ background: T.card, boxShadow: T.shadowCard, borderRadius:
 // v703 (audit d'écran, sauts de titre) : les blocs sont des h2 sous le h1 de la page KPI, les étapes des Hypothèses des h3
 const h3 = () => ({ margin: 0, fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 500, color: T.ink900 });
 const sub = () => ({ fontSize: FZ.xs, color: T.ink500, marginTop: 2 });
-const axis = () => ({ fontSize: 11, fill: T.ink500 });
+const axis = () => ({ fontSize: 12, fill: T.ink500 });
 const tip = () => ({ contentStyle: { background: T.card, border: "1px solid " + T.line, borderRadius: 12, fontSize: 12, color: T.ink900 }, labelStyle: { color: T.ink500 } });
 
 function How({ children }) { return <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 10, borderTop: "1px solid " + T.line, paddingTop: 8 }}>{children}</div>; }
@@ -36,7 +36,7 @@ function Kpi({ l, v, s, tone }) {
   return <div style={{ ...card(), padding: "14px 16px" }}><div style={{ fontSize: FZ.xs, color: T.ink500, fontWeight: 500 }}>{l}</div>
     <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, color: tone || T.ink900, marginTop: 4, fontVariantNumeric: "tabular-nums" }}>{v}</div><div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 2 }}>{s}</div></div>;
 }
-function Src({ s }) { const a = s === "auto"; return <span style={{ fontSize: 11.5, fontWeight: 500, borderRadius: 999, padding: "2px 8px", background: a ? T.emerald100 : T.amber100, color: a ? T.emerald600 : T.amber600 }}>{a ? "Auto" : "Fixé"}</span>; }
+function Src({ s }) { const a = s === "auto"; return <span style={{ fontSize: 12, fontWeight: 500, borderRadius: 999, padding: "2px 8px", background: a ? T.emerald100 : T.amber100, color: a ? T.emerald600 : T.amber600 }}>{a ? "Auto" : "Fixé"}</span>; }
 function Toggle({ value, onChange, label, opts = [["auto", "Auto"], ["fix", "Fixé"]] }) { return <Segmented label={label} options={opts} value={value} onChange={onChange} />; }
 function Num({ value, onCommit, ro, unit, label }) {
   const [v, setV] = useState(String(value)); const [was, setWas] = useState(value);
@@ -69,7 +69,7 @@ function PjTable({ machines, E, edit, onOff, onOpenPj, compact }) {
       <td style={td()}>{x.client || "—"}</td><td style={td()}>{m ? <Plate m={m} i={k} /> : <span style={{ color: T.amber600, fontSize: FZ.xs }}>configuration inconnue ({x.gamme || "gamme vide"})</span>}</td>
       <td style={td(false, { color: T.ink500 })}>{x.a.slice(8, 10) + "/" + x.a.slice(5, 7) + "/" + x.a.slice(2, 4)} → {x.b.slice(8, 10) + "/" + x.b.slice(5, 7) + "/" + x.b.slice(2, 4)}</td>
       <td style={td(false, { color: x.caMonth < 0 ? T.amber600 : T.ink700 })}>{x.dep.slice(8, 10) + "/" + x.dep.slice(5, 7) + "/" + x.dep.slice(2, 4)}{x.caMonth < 0 ? " · CA hors année" : ""}</td>
-      <td style={td(true)}>{m ? fCA(x.price > 0 ? x.price : m.p) : "—"}{x.price > 0 ? null : <div style={{ fontSize: 11, color: T.ink500 }}>prix du modèle</div>}</td>
+      <td style={td(true)}>{m ? fCA(x.price > 0 ? x.price : m.p) : "—"}{x.price > 0 ? null : <div style={{ fontSize: 12, color: T.ink500 }}>prix du modèle</div>}</td>
       <td style={td()}>{edit && m ? <Toggle label={"Compter " + x.pj} value={off ? "non" : "oui"} onChange={v => onOff(x.pj, v === "non")} opts={[["oui", "Oui"], ["non", "Non"]]} /> : null}</td>
     </tr>; })}</tbody></table></div>;
 }
@@ -169,7 +169,7 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
             <div style={{ display: "grid", gridTemplateColumns: "auto auto auto", gap: "6px 10px", alignItems: "center", justifyContent: "start", marginTop: 6 }}>
               <span style={{ fontSize: FZ.sm, minWidth: 54 }}>Heures</span><Num label={"Heures " + m.n} value={m.h} unit="h" ro={m.hs === "auto"} onCommit={v => setMod(m.id, { hs: "fix", h: v })} /><Toggle label={"Heures " + m.n + " : source"} value={m.hs} onChange={v => setMod(m.id, { hs: v, h: m.h })} />
               <span style={{ fontSize: FZ.sm }}>Prix</span><Num label={"Prix " + m.n} value={m.p} unit="k€" ro={m.ps === "auto"} onCommit={v => setMod(m.id, { ps: "fix", p: v })} /><Toggle label={"Prix " + m.n + " : source"} value={m.ps} onChange={v => setMod(m.id, { ps: v, p: m.p })} />
-            </div><div style={{ fontSize: 11.5, color: T.ink500, marginTop: 4 }}>auto : {nf(m.ha)} h ({m.hn} PJ) · {fCA(m.pa)} ({m.pn} PJ)</div></div>)}
+            </div><div style={{ fontSize: 12, color: T.ink500, marginTop: 4 }}>auto : {nf(m.ha)} h ({m.hn} PJ) · {fCA(m.pa)} ({m.pn} PJ)</div></div>)}
           <How>Auto : heures = moyenne des heures atelier du planning des PJ de cette configuration ; prix = part des jalons de Finance qui revient à chaque machine, hors EPC (sinon valeur de départ).</How></Step>
         <Step n={3} on={hyp === 3} t="Machines de l'année">
           <div style={{ fontSize: FZ.sm, fontWeight: 500, margin: "2px 0 4px" }}>Pipe à signer</div>
@@ -218,7 +218,7 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
     </div>
     <section style={{ ...card(), marginTop: 12 }} aria-label="CA cumulé"><Gear what="machines comptées et pipe" onClick={() => openHyp(3)} /><h2 style={h3()}>CA cumulé sur l'année</h2><div style={sub()}>Le CA d'une machine compte au mois de son départ</div>
       <div style={{ height: 230, marginTop: 8 }}><ResponsiveContainer><LineChart data={cumul} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}><CartesianGrid vertical={false} stroke={T.line} /><XAxis dataKey="m" {...ax} /><YAxis {...ax} width={56} domain={[0, Math.max(1, Math.round(pot * 1.08))]} tickFormatter={v => nf(v / 1000, 1) + " M€"} /><Tooltip {...tip()} formatter={(v, n) => [fCA(v), n]} />
-        <ReferenceLine y={Math.round(pot)} stroke={T.emerald500} strokeDasharray="4 4" label={{ value: "potentiel " + fCA(pot), position: "insideTopRight", fill: T.emerald600, fontSize: 11 }} />
+        <ReferenceLine y={Math.round(pot)} stroke={T.emerald500} strokeDasharray="4 4" label={{ value: "potentiel " + fCA(pot), position: "insideTopRight", fill: T.emerald600, fontSize: 12 }} />
         <Line {...chartAnim()} dataKey="all" name="+ pipe à signer" stroke={C_PIPE()} strokeWidth={2} dot={false} /><Line {...chartAnim()} dataKey="sig" name="Au planning" stroke={C_SIG()} strokeWidth={2.5} dot={false} /></LineChart></ResponsiveContainer></div>
       <Leg><Sw c={C_SIG()}>CA des machines au planning (au départ)</Sw><Sw c={C_PIPE()}>+ pipe à signer (réparti sur l'année)</Sw><Sw c={T.emerald500} line>Potentiel avec l'atelier à {R.tgt} %</Sw></Leg></section>
 
@@ -237,8 +237,8 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
         <How>Heures libres = capacité × {R.tgt} % − charge ; machines = heures libres ÷ temps du modèle en milieu d'année.</How></section>
       <section style={card()} aria-label="Machines fabricables par mois"><Gear what="atelier" onClick={() => openHyp(1)} /><h2 style={h3()}>Machines fabricables par mois</h2><div style={sub()}>Capacité du mois ÷ temps moyen d'une machine ; effectif sous chaque mois</div>
         <div style={{ height: 210, marginTop: 8 }}><ResponsiveContainer><BarChart data={month} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}><CartesianGrid vertical={false} stroke={T.line} />
-          <XAxis dataKey="m" {...ax} interval={0} height={36} tick={({ x, y, payload, index }) => <g transform={`translate(${x},${y})`}><text dy={12} textAnchor="middle" fontSize={11} fill={T.ink500}>{payload.value}</text><text dy={26} textAnchor="middle" fontSize={11} fill={T.ink900}>{C.heads[index]} p.</text></g>} />
-          <YAxis {...ax} width={30} /><Tooltip {...tip()} formatter={v => [nf(v, 2), "Machines"]} /><Bar {...chartAnim()} dataKey="mach" fill={T.emerald500}><LabelList dataKey="mach" position="top" formatter={v => nf(v, 1)} style={{ fontSize: 10.5, fill: T.ink700 }} /></Bar></BarChart></ResponsiveContainer></div>
+          <XAxis dataKey="m" {...ax} interval={0} height={36} tick={({ x, y, payload, index }) => <g transform={`translate(${x},${y})`}><text dy={12} textAnchor="middle" fontSize={12} fill={T.ink500}>{payload.value}</text><text dy={26} textAnchor="middle" fontSize={12} fill={T.ink900}>{C.heads[index]} p.</text></g>} />
+          <YAxis {...ax} width={30} /><Tooltip {...tip()} formatter={v => [nf(v, 2), "Machines"]} /><Bar {...chartAnim()} dataKey="mach" fill={T.emerald500}><LabelList dataKey="mach" position="top" formatter={v => nf(v, 1)} style={{ fontSize: 12, fill: T.ink700 }} /></Bar></BarChart></ResponsiveContainer></div>
         <Leg><span>Total sur l'année : <b style={{ fontWeight: 600 }}>{nf(C.machYear, 1)} machines</b> au mix de l'année</span></Leg></section>
     </div>
     <div style={grid("repeat(auto-fit,minmax(min(100%,420px),1fr))")}>

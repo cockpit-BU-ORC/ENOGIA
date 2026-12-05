@@ -15,14 +15,14 @@ const kE = v => Math.round(v / 1000).toLocaleString("fr-FR") + " k€";
 export const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard });
 const h2s = () => ({ margin: 0, fontFamily: T.font, fontSize: FZ.md, fontWeight: 600, color: T.ink900 });
 const hint = () => ({ fontSize: FZ.xs, color: T.ink500, marginTop: 4 });
-const rule = () => ({ fontSize: 11, color: T.ink500, marginTop: 10, paddingTop: 8, borderTop: "1px solid " + T.ink100 });
+const rule = () => ({ fontSize: 12, color: T.ink500, marginTop: 10, paddingTop: 8, borderTop: "1px solid " + T.ink100 });
 // couleurs des données : encaissé, prévu facture émise, prévu à facturer, échu, initial
 export const CC = () => { const S = stageSoft(); return { paid: S.finProd.solid, inv: S.production.solid, fc: S.arrivee.solid, late: T.redFill, init: T.contour }; };
 export const toneInk = t => (t === "bad" ? T.red500 : t === "warn" ? T.amber600 : t === "ok" ? T.emerald600 : T.ink500);
 export const gapTxt = n => (n == null ? "" : n > 0 ? "+" + n + " j" : n < 0 ? "−" + Math.abs(n) + " j" : "0 j");
 export function GapPill({ n }) {
   if (n == null) return null;
-  return <span style={{ fontSize: 11, fontWeight: 600, padding: "1px 6px", borderRadius: 999, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", background: n > 0 ? T.red100 : n < 0 ? T.emerald100 : "transparent", color: n > 0 ? T.red500 : n < 0 ? T.emerald600 : T.ink500 }}>{gapTxt(n)}</span>;
+  return <span style={{ fontSize: 12, fontWeight: 600, padding: "1px 6px", borderRadius: 999, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", background: n > 0 ? T.red100 : n < 0 ? T.emerald100 : "transparent", color: n > 0 ? T.red500 : n < 0 ? T.emerald600 : T.ink500 }}>{gapTxt(n)}</span>;
 }
 
 // ── les six chiffres du haut (un clic ouvre l'onglet qui les détaille) ─────────────────────────────
@@ -72,7 +72,7 @@ export function StatusMenu({ r, anchor, today, onAct, onOpen, onClose }) {
   const step = ["future", "tobill", "invoiced", "paid"].indexOf(k === "late" ? "invoiced" : k);
   const dIn = (v, set, label) => <input type="date" value={v || ""} onChange={e => set(e.target.value)} aria-label={label} style={{ border: "1px solid " + T.fieldLine, borderRadius: 6, minHeight: 28, padding: "0 4px", background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.xs, width: 128 }} />;
   const line = (lb, sub, input, btnL, act, date, pri) => <div style={{ display: "grid", gridTemplateColumns: input ? "minmax(0,1fr) auto auto" : "minmax(0,1fr) auto", gap: 6, alignItems: "center", padding: 6, borderRadius: 10 }}>
-    <span style={{ fontSize: FZ.sm, fontWeight: 500, whiteSpace: "nowrap" }}>{lb}{sub && <small style={{ display: "block", fontSize: 11, color: T.ink500, fontWeight: 400, whiteSpace: "normal" }}>{sub}</small>}</span>
+    <span style={{ fontSize: FZ.sm, fontWeight: 500, whiteSpace: "nowrap" }}>{lb}{sub && <small style={{ display: "block", fontSize: 12, color: T.ink500, fontWeight: 400, whiteSpace: "normal" }}>{sub}</small>}</span>
     {input}<button type="button" disabled={input && !date} title={input && !date ? "Choisissez une date" : undefined} onClick={() => onAct(act, date)} style={{ ...btn(pri ? "pri" : "sec", "sm") }}>{btnL}</button></div>;
   return createPortal(<div ref={ref} role="dialog" aria-label={"Statut de " + r.pj + " · " + (r.jalon || "jalon")} style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 3100, width: 400, maxWidth: "calc(100vw - 16px)", ...glassPanel(), border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 10, color: T.ink900, fontFamily: T.font }}>
     <div style={{ fontSize: FZ.xs, color: T.ink500, padding: "2px 6px 8px", borderBottom: "1px solid " + T.ink100, marginBottom: 6 }}>{r.pj} · <b style={{ color: T.ink900, fontWeight: 600 }}>{r.jalon || "Jalon sans nom"}</b> · {eur(r.montant)}</div>
@@ -106,9 +106,9 @@ function YearCurve({ rows, today }) {
     {cur < 11 && <path d={line(p => p.ca, cur, 11)} fill="none" stroke={C.inv} strokeWidth="2.5" strokeDasharray="2 4" strokeLinecap="round" />}
     <line x1={x(cur)} x2={x(cur)} y1="10" y2={H - 24} stroke={T.red500} strokeWidth="1.5" />
     <circle cx={x(cur)} cy={yy(pts[cur].ca)} r="5" fill={C.paid} /><circle cx={x(cur)} cy={yy(pts[cur].ci)} r="4" fill={T.card} stroke={C.init} strokeWidth="2" />
-    <text x={x(cur) - 8} y={yy(pts[cur].ca) - 8} textAnchor="end" fontSize="11" fontWeight="600" fill={T.ink900} fontFamily={T.font}>{kE(pts[cur].ca)}</text>
-    <text x={x(cur) - 8} y={yy(pts[cur].ci) + 16} textAnchor="end" fontSize="11" fill={T.ink500} fontFamily={T.font}>initial {kE(pts[cur].ci)}</text>
-    <text x={x(11)} y={yy(pts[11].ca) - 8} textAnchor="end" fontSize="11" fontWeight="600" fill={C.inv} fontFamily={T.font}>{kE(pts[11].ca)} fin d'année</text>
+    <text x={x(cur) - 8} y={yy(pts[cur].ca) - 8} textAnchor="end" fontSize="12" fontWeight="600" fill={T.ink900} fontFamily={T.font}>{kE(pts[cur].ca)}</text>
+    <text x={x(cur) - 8} y={yy(pts[cur].ci) + 16} textAnchor="end" fontSize="12" fill={T.ink500} fontFamily={T.font}>initial {kE(pts[cur].ci)}</text>
+    <text x={x(11)} y={yy(pts[11].ca) - 8} textAnchor="end" fontSize="12" fontWeight="600" fill={C.inv} fontFamily={T.font}>{kE(pts[11].ca)} fin d'année</text>
   </svg>;
 }
 export function VueEnsemble({ rows, doc, today, canEdit, onMenu, onOpen, onList, onPlanned }) {
@@ -116,9 +116,9 @@ export function VueEnsemble({ rows, doc, today, canEdit, onMenu, onOpen, onList,
   const blk = alertItems(rows, 0, today).filter(x => x.bad).filter((x, i, a) => a.findIndex(y => y.r.id === x.r.id) === i).sort((a, b) => (Number(b.r.montant) || 0) - (Number(a.r.montant) || 0));
   const blkS = blk.reduce((s, x) => s + (Number(x.r.montant) || 0), 0), owner = pj => (doc.owners || {})[pj] || "";
   const bar = (key, label, inv, fc, list, red) => { const t = inv + fc; return <button key={key} type="button" onClick={() => list.length && onList(label, list)} title={label + " : " + eur(t) + " · " + list.length + " jalon" + (list.length > 1 ? "s" : "")} style={{ border: "none", background: "transparent", cursor: list.length ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 4, height: "100%", fontFamily: T.font, padding: 0 }}>
-    <span style={{ fontSize: 11, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{t ? kE(t) : ""}</span>
+    <span style={{ fontSize: 12, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{t ? kE(t) : ""}</span>
     <span style={{ width: "64%", height: t / wmax * 110, borderRadius: "4px 4px 0 0", display: "flex", flexDirection: "column-reverse", overflow: "hidden" }}>{red ? <i style={{ flex: 1, background: C.late }} /> : <><i style={{ flex: inv, background: C.inv }} /><i style={{ flex: fc, background: C.fc }} /></>}</span>
-    <span style={{ fontSize: 11, color: red ? T.red500 : key === 0 ? T.ink900 : T.ink500, fontWeight: red || key === 0 ? 600 : 400 }}>{red ? "Échu" : key === 0 ? "Cette sem." : "sem. " + fdt(wk.weeks[key].s).slice(0, 5)}</span></button>; };
+    <span style={{ fontSize: 12, color: red ? T.red500 : key === 0 ? T.ink900 : T.ink500, fontWeight: red || key === 0 ? 600 : 400 }}>{red ? "Échu" : key === 0 ? "Cette sem." : "sem. " + fdt(wk.weeks[key].s).slice(0, 5)}</span></button>; };
   return <>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", gap: 12 }}>
       <section aria-label="Combien rentre" style={{ ...card(), padding: "18px 20px", minWidth: 0, gridColumn: "span 1" }}>
@@ -134,7 +134,7 @@ export function VueEnsemble({ rows, doc, today, canEdit, onMenu, onOpen, onList,
           {blk.slice(0, 8).map(x => <div key={x.r.id} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto auto", gap: 10, alignItems: "center", padding: "8px 0", borderBottom: "1px solid " + T.ink100 }}>
             <PjPlate pj={x.r.pj} />
             <button type="button" onClick={() => onOpen(x.r.id)} style={{ border: "none", background: "transparent", cursor: "pointer", textAlign: "left", padding: 0, minWidth: 0, fontFamily: T.font, color: T.ink900 }}><b style={{ display: "block", fontWeight: 500, fontSize: FZ.sm, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.r.jalon || "Jalon sans nom"}</b><span style={{ fontSize: FZ.xs, color: T.red500 }}>{x.txt}{x.r.note ? " · " + x.r.note : ""}</span></button>
-            <span style={{ textAlign: "right", fontWeight: 600, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums" }}>{eur(x.r.montant)}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: T.ink500 }}>{owner(x.r.pj)}</small></span>
+            <span style={{ textAlign: "right", fontWeight: 600, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums" }}>{eur(x.r.montant)}<small style={{ display: "block", fontWeight: 400, fontSize: 12, color: T.ink500 }}>{owner(x.r.pj)}</small></span>
             <StatusPill r={x.r} today={today} canEdit={canEdit} onMenu={onMenu} /></div>)}
           {blk.length > 8 && <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 6 }}>+ {blk.length - 8} autres dans l'onglet Jalons, filtre « À traiter cette semaine »</div>}
         </div>}
@@ -182,10 +182,10 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
       <thead><tr><th style={{ ...th, ...first, zIndex: 3 }}>PJ</th>{M.months.map(m => <th key={m} data-cur={m === cur ? "1" : undefined} style={{ ...th, background: m === cur ? curBg : T.card, color: m === cur ? T.ink900 : T.ink500, fontWeight: m === cur ? 600 : 500 }}>{mShort(m)}</th>)}<th style={{ ...th, borderLeft: "1px solid " + T.line }}>Total</th></tr></thead>
       <tbody>
         {chart && <tr><td style={{ ...first, verticalAlign: "bottom", padding: "8px 8px 6px", borderBottom: "1px solid " + T.line }}>
-          <div style={{ fontSize: 11, color: T.ink500, lineHeight: 1.7 }}>{[...KEYS, ["init", "Initial"]].map(([k, l]) => <span key={k} style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 2, background: C[k] }} />{l}</span>)}</div></td>
+          <div style={{ fontSize: 12, color: T.ink500, lineHeight: 1.7 }}>{[...KEYS, ["init", "Initial"]].map(([k, l]) => <span key={k} style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 2, background: C[k] }} />{l}</span>)}</div></td>
           {M.cols.map(c => <td key={c.m} style={{ height: 200, verticalAlign: "bottom", padding: "8px 4px 0", borderBottom: "1px solid " + T.line, background: c.m === cur ? curBg : undefined }}>
             <button type="button" onClick={() => c.rows.length && onList(mShort(c.m) + (isE ? " · encaissements" : " · facturation"), c.rows)} title={mShort(c.m) + " : " + eur(c.tot) + " (initial " + eur(c.init) + ")"} aria-label={mShort(c.m) + " : " + eur(c.tot) + ", initial " + eur(c.init)} style={{ border: "none", background: "transparent", cursor: c.rows.length ? "pointer" : "default", width: "100%", height: 190, display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", gap: 4, padding: 0, fontFamily: T.font }}>
-              <span style={{ fontSize: 11, color: T.ink700 }}>{c.tot ? kE(c.tot) : ""}</span>
+              <span style={{ fontSize: 12, color: T.ink700 }}>{c.tot ? kE(c.tot) : ""}</span>
               <span style={{ display: "flex", gap: 3, alignItems: "flex-end", justifyContent: "center", width: "100%" }}>
                 <i style={{ width: "30%", height: c.init / max * 150, background: C.init, borderRadius: "3px 3px 0 0" }} />
                 <span style={{ width: "38%", height: c.tot / max * 150, display: "flex", flexDirection: "column-reverse", borderRadius: "3px 3px 0 0", overflow: "hidden" }}>{["paid", "inv", "fc", "late"].map(k => c[k] ? <i key={k} style={{ flex: c[k], background: C[k] }} /> : null)}</span>
@@ -213,7 +213,7 @@ export function Delais({ rows, doc, today, canEdit, onMenu, onOpen }) {
   const box = (l, v, s, c, dot) => <div style={{ ...card(), padding: "14px 16px", minWidth: 0 }}><div style={{ fontSize: FZ.xs, color: T.ink500, fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>{dot && <i style={{ width: 10, height: 10, borderRadius: 2, background: dot }} />}{l}</div><div style={{ fontFamily: T.fontDisplay, fontSize: 26, fontWeight: 500, marginTop: 6, color: c || T.ink900, fontVariantNumeric: "tabular-nums" }}>{v}</div><div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 4 }}>{s}</div></div>;
   const th = { fontSize: 12, fontWeight: 500, color: T.ink500, textAlign: "left", padding: "0 10px", height: 34, borderBottom: "1px solid " + T.line, whiteSpace: "nowrap" };
   const td = x => ({ padding: "6px 10px", borderBottom: "1px solid " + T.ink100, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", verticalAlign: "middle", ...x });
-  const sm = { display: "block", fontSize: 11, color: T.ink500 };
+  const sm = { display: "block", fontSize: 12, color: T.ink500 };
   const cl = pjList(rows).map(pj => ({ pj, c: clientDelay(rows, pj), open: A.items.filter(x => x.r.pj === pj) })).filter(x => x.c || x.open.length);
   const age = r => (r.factReelle ? Math.max(0, diffDays(r.factReelle, today)) : 0);
   const mx = Math.max(90, ...cl.flatMap(x => [...(x.c ? x.c.list : []), ...x.open.map(o => age(o.r))])), pos = v => Math.max(0, Math.min(100, v / mx * 100));

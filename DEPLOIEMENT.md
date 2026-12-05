@@ -6335,3 +6335,10 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - À vérifier en vrai par Gabriel : se connecter avec un compte personnel, puis « Changer de compte ».
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/LoginScreen.js`, `src/demo/demoExtra.js`.
+
+## V710 — Audit d'écran : plus aucun texte sous 12 px
+- Ce qui change (audit V690, audit d'écran) : les textes d'écran de 10,5 à 11,5 px passent au palier de 12 px (`FZ.xs`) — 99 réglages dans 30 fichiers (graphiques de Finance et du KPI Capacité, Gantt, CoTech, passeport, fiches, livrables, Production ORC, Production turbines, Onboarding, planificateur, `styles.css`). Cas à part : jalons du calendrier `Math.max(12, …)` ; pastille « M » de l'organigramme d'Onboarding 18 px / 12 px ; VSM : étiquettes de flux à 12 px (largeur `t.length * 7 + 10`) et pastilles VA / ST à 12 px posées à cheval sur le bord haut de la case. Les documents imprimés, PowerPoint et e-mails ne changent pas (`src/reports/`, CodirReport, CdpReport, compte rendus, fiches SAV, synthèses).
+  - Audit `dl,pl` complet (214 états) : textes sous 12 px 580 / 565 → 0 / 0 ; 0 erreur, 0 contraste, 0 débordement, 0 cible, 0 saut de titre.
+  - Kits régénérés : Production turbines, Production ORC, Onboarding.
+- Clés `localStorage` : aucune.
+- Fichiers : voir le commit (30 fichiers `src/`).

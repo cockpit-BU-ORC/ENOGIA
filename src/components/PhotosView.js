@@ -32,7 +32,7 @@ export function PhotosView({ pj, list, api, who, canEdit }) {
   const del = async p => { if (!(await askConfirm({ title: "Supprimer cette photo ?", message: (p.shot || "Photo") + " · " + (p.by || "") + ". Elle est retirée du passeport et du RAI.", confirmLabel: "Supprimer", danger: true }))) return; setBig(null); await api.deletePhoto(pj, p); };
   const tile = p => <button key={p.id} type="button" onClick={() => setBig(p)} aria-label={"Agrandir : " + (p.shot || "photo") + ", " + (p.by || "")} style={{ all: "unset", cursor: "zoom-in", display: "block", borderRadius: 8, overflow: "hidden", border: "1px solid " + T.line, background: T.surfaceAlt }}>
     <img src={p.turl || p.url} alt={p.shot || "Photo"} loading="lazy" style={{ display: "block", width: "100%", height: 120, objectFit: "cover" }} />
-    <span style={{ display: "block", padding: "4px 8px", fontSize: 11, color: T.ink500 }}>{(p.at || "").slice(8, 10) + "/" + (p.at || "").slice(5, 7)} · {p.by}</span></button>;
+    <span style={{ display: "block", padding: "4px 8px", fontSize: 12, color: T.ink500 }}>{(p.at || "").slice(8, 10) + "/" + (p.at || "").slice(5, 7)} · {p.by}</span></button>;
   const empty = shot => <button type="button" onClick={() => pick(shot)} disabled={!!busy} style={{ all: "unset", cursor: busy ? "wait" : "pointer", boxSizing: "border-box", height: 146, borderRadius: 8, border: "1.5px dashed " + T.fieldLine, display: "grid", placeItems: "center", textAlign: "center", color: T.ink700, fontSize: 13, padding: 8 }}>
     {busy === shot ? "Envoi…" : <span><span aria-hidden="true" style={{ fontSize: 20, display: "block" }}>＋</span>Prendre la photo</span>}</button>;
   return <div style={{ display: "grid", gridTemplateColumns: "minmax(190px, 220px) minmax(0, 1fr)", gap: 14 }} className="enogia-photos">
@@ -53,7 +53,7 @@ export function PhotosView({ pj, list, api, who, canEdit }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
         {S.shots.map(sh => { const L = photosOfShot(list, step, sh);
           return <figure key={sh} style={{ margin: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-            {L.length ? <>{tile(L[0])}{L.length > 1 && <span style={{ fontSize: 11, color: T.ink500 }}>+ {L.length - 1} autre{L.length > 2 ? "s" : ""}</span>}</> : empty(sh)}
+            {L.length ? <>{tile(L[0])}{L.length > 1 && <span style={{ fontSize: 12, color: T.ink500 }}>+ {L.length - 1} autre{L.length > 2 ? "s" : ""}</span>}</> : empty(sh)}
             <figcaption style={{ fontSize: 13, fontWeight: 500, color: T.ink900 }}>{sh}{L.length > 0 && <button type="button" onClick={() => pick(sh)} disabled={!!busy} style={{ ...btn("ghost", "sm"), minHeight: 24, marginLeft: 6 }}>＋</button>}</figcaption>
           </figure>; })}
         {freePhotos(list, step).map(p => <figure key={p.id} style={{ margin: 0, display: "flex", flexDirection: "column", gap: 4 }}>{tile(p)}<figcaption style={{ fontSize: 13, color: T.ink700 }}>{p.shot || "Photo libre"}</figcaption></figure>)}

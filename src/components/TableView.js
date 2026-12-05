@@ -169,7 +169,7 @@ function PresenceCell({r,tight,onChange}){
   return(<span onClick={e=>e.stopPropagation()} style={{flexShrink:0,display:"inline-flex",marginLeft:4}}>
     <button onClick={open} title={kind?"Modifier la présence client / NOBO":"Ajouter une présence client / NOBO"} aria-label={kind?"Modifier la présence client / NOBO":"Ajouter une visite client ou NOBO"} className={kind?undefined:"enogia-pres-add"} style={{border:kind?"none":"1px dashed "+T.line,background:"transparent",padding:kind?0:"0 7px",minWidth:kind?undefined:24,minHeight:kind?undefined:24,justifyContent:"center",borderRadius:999,cursor:"pointer",display:"inline-flex",alignItems:"center",color:T.ink300,fontSize: 12,fontWeight:500,fontFamily:T.font,lineHeight:1.4}}>
       {kind
-        ?<PresenceChip kind={kind} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} compact tiny short={tight} fontSize={10.5}/>
+        ?<PresenceChip kind={kind} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} compact tiny short={tight} fontSize={12}/>
         :<span aria-hidden="true">＋</span>}
     </button>
     {pos&&<>
@@ -518,10 +518,10 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
                 ?<span style={{minWidth:0,display:"block"}}><div style={{whiteSpace:"nowrap"}}>{r.tests?tStart(r):"—"}</div>{r.testsFin&&<div style={{whiteSpace:"nowrap"}}><span style={{color:T.ink300}}>→</span> {fmtMode(new Date(r.testsFin),df)}</div>}</span>
                 :<span style={{minWidth:0,flexShrink:0,whiteSpace:"nowrap"}}><span style={{whiteSpace:"nowrap"}}>{r.tests?tStart(r):"—"}</span>{r.testsFin&&<>{" "}<span style={{color:T.ink300}}>→</span>{" "}<span style={{whiteSpace:"nowrap"}}>{fmtMode(new Date(r.testsFin),df)}</span></>}</span>}
               {canEditMeta&&<TestPick r={r} save={savePjMetaOverride}/>}
-              {r.testVedette&&r.testVedette!=="Tests"&&<span title={"Test mis en avant : "+r.testVedette} style={{fontSize:11,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:90}}>{r.testVedette}</span>}
+              {r.testVedette&&r.testVedette!=="Tests"&&<span title={"Test mis en avant : "+r.testVedette} style={{fontSize: 12,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:90}}>{r.testVedette}</span>}
               {pinOk&&setClientPresenceFor
                 ?<PresenceCell r={r} tight={tight} onChange={v=>setClientPresenceFor(r.pj,v)}/>
-                :presenceKind(r.clientPresence)&&<span style={{flexShrink:0,display:"inline-flex"}}><PresenceChip kind={presenceKind(r.clientPresence)} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} compact tiny short={tight} fontSize={10.5}/></span>}
+                :presenceKind(r.clientPresence)&&<span style={{flexShrink:0,display:"inline-flex"}}><PresenceChip kind={presenceKind(r.clientPresence)} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} compact tiny short={tight} fontSize={12}/></span>}
             </div>
           </td>}
           {show("finprod")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.finProd?new Date(r.finProd):null,df)}</td>}

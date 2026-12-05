@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- aucun texte d'écran sous 12 px (`FZ.xs`), SVG compris ; une pastille trop petite pour son texte s'agrandit ou se déplace ; seuls les documents imprimés, PowerPoint et e-mails gardent leurs tailles ; `npm run check:audit` doit rester à 0 texte sous 12 px. (V710)
 - une capacité donnée à une personne en plus de son rôle (testeur, CoTech, correcteur des temps…) est une compétence de `SKILLS` (src/skills.js, testé), cochée dans Manager › Personnes et écrite dans sa source ; jamais une nouvelle liste d'adresses ailleurs. (V707)
 - un seul système d'accès : le niveau du rôle de chacun, page par page (`planning/access`, `accAt`, `canRead` / `canWrite` dans les règles) ; jamais de liste d'adresses qui donne des droits (`managerEmails`, `access` d'une page), sauf Onboarding RH (données personnelles) et les correcteurs de temps de Production ORC ; une nouvelle page s'ajoute à `ACCESS_PAGES` et ses niveaux s'enregistrent dans Personnes et accès avant de déployer ses règles. (V698)
 - SAV : un nom de l'équipe se lit par `canonOf` / `dedupeNames` (jamais deux casses d'un même nom) ; les types de ticket viennent de `planning/sav.ticketTypes` (`setTicketTypes`, jamais `TICKET_TYPES` écrit à la main) ; une intervention supprimée passe par `trash` (restaurable) ; les interventions d'un ticket se lisent par `ticketInters`. (V697)
@@ -197,12 +198,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V710** : Audit d'écran — **plus aucun texte sous 12 px** (580 → 0 ; 99 réglages au palier `FZ.xs`, VSM et jalons ajustés ; documents imprimés inchangés).
 - **V709** : Connexion — **compte refusé** (audit L6) : message dédié et bouton « Changer de compte ».
 - **V708** : Personnes et accès — **« Qui a quoi »** (audit R4) : tableau personnes × pages en lecture seule, brouillon compris (`peoplePages`).
 - **V707** : Personnes et accès — **compétences cochables** (audit R3) : testeur, CoTech propose / valide, correcteur des temps, chacune écrite dans sa source (`src/skills.js`).
 - **V706** : Audit d'écran — **dernières petites cibles** : cases à cocher dans un `label` (Livrables, Onboarding), menu d'état compact à 24 px, champs fichier de Production ORC, zone de clic des épingles de carte (`HIT_PX`).
 - **V705** : SAV — **carte du parc** : zoom en cours terminé avant de retirer la carte (erreur `_leaflet_pos` de l'audit d'écran).
-- **V704** : Passeport ORC — **configuration machine des anciens PJ du parc SAV** (`LEGACY_PAGES` : `config` à la place de `design`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

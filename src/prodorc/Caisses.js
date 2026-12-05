@@ -40,10 +40,10 @@ function CrateSvg({ c, small }) {
     <rect x="34" y="80" width="66" height="22" rx="2" fill={T.card} opacity=".92" />
     <text x="67" y="96" textAnchor="middle" fontFamily="inherit" fontWeight="600" fontSize={lbl.length > 8 ? 11 : 14} fill={T.ink900}>{lbl}</text>
     {open ? <polygon points="52,42 142,42 136,6 46,6" fill={woodL} /> : <polygon points="22,58 52,42 142,42 112,58" fill={woodL} />}
-    {c.ready && <g transform="translate(118,96) rotate(-12)"><rect x="-30" y="-10" width="60" height="20" rx="3" fill={T.emerald600} /><text x="0" y="5" textAnchor="middle" fontWeight="600" fontSize="11" fill={T.onFill}>PRÊTE</text></g>}
+    {c.ready && <g transform="translate(118,96) rotate(-12)"><rect x="-30" y="-10" width="60" height="20" rx="3" fill={T.emerald600} /><text x="0" y="5" textAnchor="middle" fontWeight="600" fontSize="12" fill={T.onFill}>PRÊTE</text></g>}
   </svg>;
 }
-const Bar = ({ pct, col, label }) => <span title={label} style={{ display: "block" }}><span style={{ display: "block", height: 6, borderRadius: 3, background: T.surface }}><span style={{ display: "block", height: "100%", width: pct + "%", borderRadius: 3, background: col }} /></span><span style={{ ...muted, fontSize: 11.5 }}>{label}</span></span>;
+const Bar = ({ pct, col, label }) => <span title={label} style={{ display: "block" }}><span style={{ display: "block", height: 6, borderRadius: 3, background: T.surface }}><span style={{ display: "block", height: "100%", width: pct + "%", borderRadius: 3, background: col }} /></span><span style={{ ...muted, fontSize: 12 }}>{label}</span></span>;
 const Ring = ({ p, col, label }) => { const r = 15, c = 2 * Math.PI * r; return <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}><svg viewBox="0 0 40 40" width="52" height="52" aria-hidden="true"><circle cx="20" cy="20" r={r} fill="none" stroke={T.surface} strokeWidth="5" /><circle cx="20" cy="20" r={r} fill="none" stroke={col} strokeWidth="5" strokeLinecap="round" strokeDasharray={c * p / 100 + " " + c} transform="rotate(-90 20 20)" /><text x="20" y="24" textAnchor="middle" fontSize="10" fontWeight="600" fill={T.ink900}>{p}%</text></svg><span style={muted}>{label}</span></span>; };
 
 function SalvesView({ ref0, terrain, orc, orcApi, ui, sessions, me }) { // v630 : ancien écran (salves par gamme), second onglet
@@ -264,7 +264,7 @@ function OrdoView({ ref0, terrain, orc, orcApi, ui, me, rows, appros, canPrio, o
             <td style={td}><span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><b style={{ fontFamily: T.fontDisplay, fontWeight: 500, fontSize: 16, minWidth: 22, textAlign: "right" }}>{c.prio}</b>
               {canPrio && <><button type="button" onClick={e => { e.stopPropagation(); move(c.pj, -1); }} disabled={i === 0} aria-label={"Monter la caisse " + c.pj} title={i === 0 ? "Déjà en tête" : "Monter"} style={{ ...btn(), minHeight: 28, minWidth: 28, padding: 0, justifyContent: "center" }}>▲</button>
                 <button type="button" onClick={e => { e.stopPropagation(); move(c.pj, 1); }} disabled={i === R.crates.length - 1} aria-label={"Descendre la caisse " + c.pj} title={i === R.crates.length - 1 ? "Déjà en dernier" : "Descendre"} style={{ ...btn(), minHeight: 28, minWidth: 28, padding: 0, justifyContent: "center" }}>▼</button></>}</span>
-              {c.manual && <div style={{ fontSize: 11, fontWeight: 600, color: T.amber600 }}>déplacée à la main</div>}</td>
+              {c.manual && <div style={{ fontSize: 12, fontWeight: 600, color: T.amber600 }}>déplacée à la main</div>}</td>
             <td style={td}><PlateO pj={c.pj} />{c.nom && <div style={muted}>{c.nom}</div>}</td>
             <td style={td}>{G_SHORT[c.g] || c.gamme}</td>
             <td style={td}><b style={{ fontVariantNumeric: "tabular-nums" }}>{fdO(c.arrivee)}</b><div style={muted}>{inDays(c.arrivee, today, "il y a ")}</div></td>

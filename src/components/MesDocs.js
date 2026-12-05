@@ -33,7 +33,7 @@ export function MesDocs({ P, canEdit, who, onSave }) {
     {MES_DOCS.map(([k, l]) => { const d = docs[k] || {}, st = mesDocState(d);
       return <section key={k} aria-label={l} style={{ background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "12px 14px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}><b style={{ fontSize: 14, fontWeight: 600 }}>{l}</b><span style={{ flex: 1 }} />
-          <span style={{ fontSize: 11.5, fontWeight: 600, borderRadius: 999, padding: "2px 9px", background: st === 2 ? T.emerald100 : st === 1 ? T.amber100 : T.surfaceAlt, color: st === 2 ? T.emerald600 : st === 1 ? T.amber600 : T.ink700 }}>{st === 2 ? "Reçu signé" : st === 1 ? "Attendu du client" : "À envoyer"}</span></div>
+          <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: "2px 9px", background: st === 2 ? T.emerald100 : st === 1 ? T.amber100 : T.surfaceAlt, color: st === 2 ? T.emerald600 : st === 1 ? T.amber600 : T.ink700 }}>{st === 2 ? "Reçu signé" : st === 1 ? "Attendu du client" : "À envoyer"}</span></div>
         <Step label="Envoyé au client" done={!!d.sentAt} date={d.sentAt} by={d.sentBy} canEdit={canEdit} onToggle={on => toggle(k, "sent", on, l)} onDate={v => put(k, { sentAt: v || today() })} />
         <Step label="Reçu rempli et signé" done={!!d.recvAt} date={d.recvAt} by={d.recvBy} canEdit={canEdit} onToggle={on => toggle(k, "recv", on, l)} onDate={v => put(k, { recvAt: v || today() })}>
           {d.recvAt && <span style={{ display: "flex", gap: 6, marginTop: 6 }}>

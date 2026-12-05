@@ -2206,4 +2206,7 @@ export const RELEASE_CATALOG = [
   { v: "709", t: "Connexion, compte refusé : message clair et « Changer de compte »", items: [
     ["Connexion", "Compte hors @enogia.com : message dédié et bouton « Changer de compte » (audit L6)"],
   ] },
+  { v: "710", t: "Audit d'écran, plus aucun texte sous 12 px", items: [
+    ["Accessibilité", "Plus aucun texte d'écran sous 12 px (audit d'écran : 580 → 0)"],
+  ] },
 ];

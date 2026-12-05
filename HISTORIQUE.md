@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V704** : Passeport ORC — **configuration machine des anciens PJ du parc SAV** (`LEGACY_PAGES` : `config` à la place de `design`).
 - **V703** : Audit d'écran — filet d'accessibilité aussi dans la galerie, zones de clic élargies pour liens / onglets / cases (`data-hit`), textes ≥ 11 px (jalons, VSM, radar, réservations turbines), sauts de titre corrigés ; ordinateur : cibles 257 → 84, titres 15 → 0.
 - **V702** : Audit — **lissage à la demi-journée** (`levelPlan`, `lvlPm`), connexion (état du cycle une fois, colonne 420 px), véhicules des transports en `transform` ; S8 déjà fait, S5 et S6 examinés (S6 = copie réduite `achatsSuivi` à faire).
 - **V701** : KPI Capacité — **un seul panneau « Hypothèses »** en 4 étapes (atelier, temps et prix, machines de l'année, arrêt) à la place des petites fenêtres ; en tête 4 chiffres et le graphique Mois par mois ; anciens blocs dans **« Détails »** replié (« Régler » → `openHyp(étape)`).

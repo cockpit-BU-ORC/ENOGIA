@@ -22,7 +22,7 @@ function Drawing({ steps, par, iflows, k, scores, sel, onSel, svgRef }) {
   const mid = L.R1 + L.BH / 2, arrows = [], labels = [];
   const ln = (x1, y1, x2, y2, end = true, dash = "", col = C.line) => arrows.push(<line key={arrows.length} x1={x1} y1={y1} x2={x2} y2={y2} stroke={col} strokeWidth="1.5" strokeDasharray={dash} markerEnd={end ? "url(#vsmA)" : undefined} />);
   const path = (d, col, dash, mk) => arrows.push(<path key={arrows.length} d={d} fill="none" stroke={col} strokeWidth="1.5" strokeDasharray={dash} markerEnd={mk} />);
-  const lbl = (x, y, t) => { const w = t.length * 6.4 + 10; labels.push(<g key={labels.length}><rect x={x - w / 2} y={y - 11} width={w} height={15} rx="3" fill={C.infoBg} /><text x={x} y={y} fontSize="11" fontWeight="500" textAnchor="middle" fill={C.info}>{t}</text></g>); };
+  const lbl = (x, y, t) => { const w = t.length * 7 + 10; labels.push(<g key={labels.length}><rect x={x - w / 2} y={y - 12} width={w} height={16} rx="3" fill={C.infoBg} /><text x={x} y={y} fontSize="12" fontWeight="500" textAnchor="middle" fill={C.info}>{t}</text></g>); };
   L.before.forEach((id, i) => { if (i < L.before.length - 1) ln(L.xm[id] + L.BW, mid, L.xm[L.before[i + 1]], mid); });
   if (par.length && L.before.length && L.after.length) { const last = L.before[L.before.length - 1], fk = L.xm[last] + L.BW + 16, jn = L.xm[L.after[0]] - 16;
     ln(L.xm[last] + L.BW, mid, fk, mid, false); par.forEach(id => { const y = L.rows[id] + L.BH / 2; ln(fk, mid, fk, y, false); ln(fk, y, L.parX, y); ln(L.parX + L.BW, y, jn, y, false); ln(jn, y, jn, mid, false); }); ln(jn, mid, L.xm[L.after[0]], mid); }
@@ -37,11 +37,11 @@ function Drawing({ steps, par, iflows, k, scores, sel, onSel, svgRef }) {
     return <g key={s.id + y} role="button" tabIndex={0} aria-label={s.name + (s.type !== "ext" ? " — cycle " + V.vsmFmt(s.tc) + ", attente " + V.vsmFmt(s.ta) + (bot ? ", goulot" : "") + (s.va ? ", valeur ajoutée" : "") : "")} style={{ cursor: "pointer" }}
       onClick={() => onSel(s.id)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSel(s.id); } }} onMouseEnter={() => setTip({ s, x, y })} onMouseLeave={() => setTip(null)} onFocus={() => setTip({ s, x, y })} onBlur={() => setTip(null)}>
       <rect x={x} y={y} width={L.BW} height={L.BH} rx="8" fill={s.type === "ext" ? T.surface : T.card} stroke={on ? T.navy900 : bot ? C.bot : s.va ? C.va : C.line} strokeWidth={on || bot ? 2 : 1} />
-      {s.va && <><rect x={x} y={y + L.BH - 4} width={L.BW} height={4} fill={C.va} opacity=".6" /><rect x={x + 4} y={y + 4} width={20} height={12} rx="3" fill={C.va} /><text x={x + 14} y={y + 13} fontSize="8" fontWeight="600" textAnchor="middle" fill={T.onFill}>VA</text></>}
+      {s.va && <><rect x={x} y={y + L.BH - 4} width={L.BW} height={4} fill={C.va} opacity=".6" /><rect x={x + 6} y={y - 8} width={24} height={16} rx="3" fill={C.va} /><text x={x + 18} y={y + 4} fontSize="12" fontWeight="600" textAnchor="middle" fill={T.onFill}>VA</text></>}
       {bot && <polygon points={(x + L.BW - 14) + "," + y + " " + (x + L.BW) + "," + y + " " + (x + L.BW) + "," + (y + 14)} fill={C.bot} />}
-      {s.type === "sup" && <><rect x={x + (s.va ? 27 : 4)} y={y + 4} width={22} height={12} rx="3" fill={T.surface} /><text x={x + (s.va ? 38 : 15)} y={y + 13} fontSize="8" textAnchor="middle" fill={C.sub}>ST</text></>}
-      {(two ? [words.slice(0, h).join(" "), words.slice(h).join(" ")] : [s.name]).map((t, i) => <text key={i} x={x + L.BW / 2} y={y + (two ? 22 + i * 12 : 29)} fontSize="11" fontWeight="600" textAnchor="middle" fill={C.text}>{t}</text>)}
-      {s.type !== "ext" && <><text x={x + 5} y={y + L.BH - 8} fontSize="11" fill={C.sub}>C {V.vsmFmt(s.tc)}</text><text x={x + L.BW - 5} y={y + L.BH - 8} fontSize="11" textAnchor="end" fill={C.sub}>A {V.vsmFmt(s.ta)}</text></>}</g>; };
+      {s.type === "sup" && <><rect x={x + (s.va ? 33 : 6)} y={y - 8} width={26} height={16} rx="3" fill={T.surface} stroke={C.line} strokeWidth="1" /><text x={x + (s.va ? 46 : 19)} y={y + 4} fontSize="12" textAnchor="middle" fill={C.sub}>ST</text></>}
+      {(two ? [words.slice(0, h).join(" "), words.slice(h).join(" ")] : [s.name]).map((t, i) => <text key={i} x={x + L.BW / 2} y={y + (two ? 22 + i * 12 : 29)} fontSize="12" fontWeight="600" textAnchor="middle" fill={C.text}>{t}</text>)}
+      {s.type !== "ext" && <><text x={x + 5} y={y + L.BH - 8} fontSize="12" fill={C.sub}>C {V.vsmFmt(s.tc)}</text><text x={x + L.BW - 5} y={y + L.BH - 8} fontSize="12" textAnchor="end" fill={C.sub}>A {V.vsmFmt(s.ta)}</text></>}</g>; };
   const tl = V.vsmTimeline(steps, par, k, L.W - 2 * L.PAD), tlCol = { wait: C.wait, va: C.va, nva: C.nva };
   return <div style={{ position: "relative" }}>
     <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" width={L.W} height={L.H} viewBox={"0 0 " + L.W + " " + L.H} role="img" aria-label="Cartographie de la chaîne de valeur" style={{ display: "block", background: T.card, fontFamily: "Satoshi, Arial, sans-serif" }}>
@@ -49,8 +49,8 @@ function Drawing({ steps, par, iflows, k, scores, sel, onSel, svgRef }) {
         <marker id="vsmI" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill={C.info} /></marker></defs>
       {arrows}{labels}
       {L.before.map(id => byId[id] && box(byId[id], L.xm[id], L.R1))}{par.map(id => byId[id] && box(byId[id], L.parX, L.rows[id]))}{L.after.map(id => byId[id] && box(byId[id], L.xm[id], L.R1))}
-      {par.length > 0 && <text x={L.parX + L.BW / 2} y={L.R2 - 8} fontSize="11" textAnchor="middle" fill={C.sub}>Flux parallèles sous-traitants</text>}
-      <text x={L.PAD} y={L.TY - 6} fontSize="11" fill={C.sub}>{"Frise — lead time " + V.vsmFmt(k.lt) + " · VA " + V.vsmFmt(k.vaTC) + " · NVA " + V.vsmFmt(k.nva) + " · ratio VA " + k.ratio + " %"}</text>
+      {par.length > 0 && <text x={L.parX + L.BW / 2} y={L.R2 - 8} fontSize="12" textAnchor="middle" fill={C.sub}>Flux parallèles sous-traitants</text>}
+      <text x={L.PAD} y={L.TY - 6} fontSize="12" fill={C.sub}>{"Frise — lead time " + V.vsmFmt(k.lt) + " · VA " + V.vsmFmt(k.vaTC) + " · NVA " + V.vsmFmt(k.nva) + " · ratio VA " + k.ratio + " %"}</text>
       {tl.segs.map((g, i) => <rect key={i} x={L.PAD + g.x} y={L.TY} width={g.w} height={14} rx="2" fill={tlCol[g.kind]} opacity={g.kind === "wait" ? 0.55 : 0.8}><title>{g.s.name + " · " + (g.kind === "wait" ? "attente " + V.vsmFmt(g.s.ta) : "cycle " + V.vsmFmt(g.s.tc))}</title></rect>)}
     </svg>
     {tip && tip.s.type !== "ext" && <div role="tooltip" style={{ position: "absolute", left: Math.min(tip.x, L.W - 200), top: tip.y + L.BH + 6, zIndex: 5, background: T.card, boxShadow: T.shadowCard, borderRadius: 16, padding: "10px 12px", fontSize: 12, minWidth: 190, pointerEvents: "none" }}>

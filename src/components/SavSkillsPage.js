@@ -136,7 +136,7 @@ function CatRow({ S, p, c, cur, horizon, periods, open, onOpen, isAdmin, canSelf
         <span aria-hidden="true" style={{ position: "relative", height: 8, borderRadius: 4, background: T.surfaceAlt }}>
           <i style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: (cu.v || 0) / 5 * 100 + "%", borderRadius: 4, background: T.accentInk }} />
           {t != null && <i style={{ position: "absolute", left: "calc(" + t / 5 * 100 + "% - 1px)", top: -4, bottom: -4, width: 2, background: T.amber600 }} />}</span>
-        <span style={{ fontSize: 16, fontWeight: 600, textAlign: "right" }}>{fmt(cu.v)}{cu.src === "import" && <small style={{ display: "block", fontSize: 11, color: T.amber600, fontWeight: 500 }}>importé</small>}</span>
+        <span style={{ fontSize: 16, fontWeight: 600, textAlign: "right" }}>{fmt(cu.v)}{cu.src === "import" && <small style={{ display: "block", fontSize: 12, color: T.amber600, fontWeight: 500 }}>importé</small>}</span>
       </button>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2, background: T.surfaceAlt, borderRadius: 8, padding: 2 }} title={"Objectif pour " + horizon}>
         {isAdmin && <button type="button" style={{ ...btn("ghost", "sm"), minWidth: 32 }} onClick={() => onTarget(-0.5)} aria-label={"Baisser l'objectif de " + c.name}>−</button>}

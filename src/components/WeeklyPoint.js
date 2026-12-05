@@ -124,7 +124,7 @@ function Item({ chip, tone, t, s, tag }) {
   return <div style={{ display: "grid", gridTemplateColumns: "54px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid " + T.line }}>
     <span style={{ height: 28, borderRadius: 8, display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 12, background: bg, color: fg, whiteSpace: "nowrap" }}>{chip}</span>
     <span style={{ minWidth: 0, fontSize: 13 }}>{t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span>
-    {tag ? <span style={{ fontSize: 11.5, fontWeight: 600, color: T.ink700, background: T.surfaceAlt, borderRadius: 999, padding: "1px 8px", whiteSpace: "nowrap" }}>{tag}</span> : <span />}</div>;
+    {tag ? <span style={{ fontSize: 12, fontWeight: 600, color: T.ink700, background: T.surfaceAlt, borderRadius: 999, padding: "1px 8px", whiteSpace: "nowrap" }}>{tag}</span> : <span />}</div>;
 }
 const dueChip = (due, t0) => { const d = due ? days(t0, due) : null; return d == null ? ["—", ""] : d < 0 ? [sgn(d), "bad"] : d <= 7 ? ["J-" + d, "warn"] : ["J-" + d, ""]; };
 
@@ -144,7 +144,7 @@ function milesOf(row, meta, ini, t0) {
 }
 function Rail({ rows, lead, metaOf, iniOf, t0, multi }) {
   const M = milesOf(lead, metaOf(lead), iniOf(lead), t0), n = M.length, last = M.reduce((x, m, i) => (m.done ? i : x), -1), nowI = Math.min(n - 1, last + 1); // le jalon en cours suit le dernier jalon passé
-  const chip = (txt, tone) => <span style={{ display: "inline-flex", alignItems: "center", height: 20, padding: "0 7px", borderRadius: 999, fontSize: 11.5, fontWeight: 600, background: tone === "bad" ? T.red100 : tone === "ok" ? T.emerald100 : T.surfaceAlt, color: tone === "bad" ? T.red600 : tone === "ok" ? T.emerald600 : T.ink700, whiteSpace: "nowrap" }}>{txt}</span>;
+  const chip = (txt, tone) => <span style={{ display: "inline-flex", alignItems: "center", height: 20, padding: "0 7px", borderRadius: 999, fontSize: 12, fontWeight: 600, background: tone === "bad" ? T.red100 : tone === "ok" ? T.emerald100 : T.surfaceAlt, color: tone === "bad" ? T.red600 : tone === "ok" ? T.emerald600 : T.ink700, whiteSpace: "nowrap" }}>{txt}</span>;
   return <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
     <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}><b style={{ fontSize: 14, fontWeight: 600 }}>Jalons{multi ? " · " + lead.pj : ""}</b><small style={{ fontSize: 12, color: T.ink500 }}>date prévue · initiale dessous · écart en couleur · le point orange = où en est le projet</small></div>
     <div role="list" aria-label="Jalons du projet" style={{ position: "relative", overflowX: "auto" }}>
@@ -156,7 +156,7 @@ function Rail({ rows, lead, metaOf, iniOf, t0, multi }) {
             <span style={{ fontSize: 12, color: T.ink500, height: 16, whiteSpace: "nowrap" }}>{m.l}</span>
             <i aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 999, margin: "2px 0 6px", background: m.done ? T.navy700 : T.card, boxShadow: m.done ? "none" : isNow ? "inset 0 0 0 4px " + T.amber500 + ", 0 0 0 4px " + T.amber100 : "inset 0 0 0 3px " + T.surfaceAlt }} />
             <b style={{ fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 600, color: m.k === "depart" && m.gap > 0 ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{fd(m.d)}</b>
-            <small style={{ fontSize: 11.5, color: T.ink500 }}>{m.k === "mad" ? "contractuelle" : m.k === "livr" ? "contractuelle" : m.i ? "initial " + fd(m.i) : " "}</small>
+            <small style={{ fontSize: 12, color: T.ink500 }}>{m.k === "mad" ? "contractuelle" : m.k === "livr" ? "contractuelle" : m.i ? "initial " + fd(m.i) : " "}</small>
             {m.marge != null ? chip(m.marge >= 0 ? "marge " + m.marge + " j" : "dépassée " + -m.marge + " j", m.marge >= 0 ? "" : "bad") : m.gap != null ? chip(m.gap ? sgn(m.gap) : "0 j", m.gap > 0 ? "bad" : "ok") : <span style={{ height: 20 }} />}
           </div>; })}</div></div></div>
     {multi && <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 640 }}><thead><tr><th scope="col" style={th}>par machine</th>{MILES.map(([k, l]) => <th key={k} scope="col" style={{ ...th, textAlign: "center" }}>{l}</th>)}</tr></thead>
@@ -203,7 +203,7 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables, p
     <div style={{ display: "flex", flexDirection: "column" }}>{rows.length ? rows.map((x, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderTop: "1px solid " + T.line, fontSize: 12.5 }}>
       <span style={{ minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={x[0]}>{x[0]}</span><b style={{ fontWeight: 600, whiteSpace: "nowrap", color: x[2] === "bad" ? T.red600 : x[2] === "ok" ? T.emerald600 : T.ink500 }}>{x[1]}</b></div>)
       : <span style={{ fontSize: 12.5, color: T.ink500, borderTop: "1px solid " + T.line, paddingTop: 6 }}>Rien à signaler</span>}</div>
-    <small style={{ marginTop: "auto", fontSize: 11.5, color: T.ink500 }}>{foot}</small></div>;
+    <small style={{ marginTop: "auto", fontSize: 12, color: T.ink500 }}>{foot}</small></div>;
   const tagOf = x => (multi ? (x.scope ? x.scope : "projet") : null);
   return <section aria-labelledby="wp-h" className="enogia-wp" style={{ display: "flex", flexDirection: "column", gap: 12, "--wp-mut": T.ink500, "--wp-line": T.line }}>
     <h2 id="wp-h" className="enogia-sr">Point de la semaine</h2>
@@ -216,7 +216,7 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables, p
           return <button key={k} type="button" onClick={canEdit ? () => onFill() : undefined} disabled={!canEdit} title={canEdit ? "Modifier dans la semaine" : "Lecture seule"} style={{ all: "unset", position: "relative", cursor: canEdit ? "pointer" : "default", display: "grid", gridTemplateColumns: "14px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid rgba(255,255,255,.1)" }}>
             <Dot v={v} ring="rgba(255,255,255,.12)" /><span style={{ minWidth: 0 }}><b style={{ fontWeight: 600, fontSize: 13, display: "block" }}>{l}</b>
               <small style={{ display: "block", fontSize: 12, opacity: .78, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{String(notes[k] || "").trim() || lvName(v)}</small></span>
-            {moved ? <small style={{ fontSize: 11.5, fontWeight: 600, color: "#FFD27A", whiteSpace: "nowrap" }}>{lvName(pv).toLowerCase()} → {lvName(v).toLowerCase()}</small> : <span />}</button>; })}
+            {moved ? <small style={{ fontSize: 12, fontWeight: 600, color: "#FFD27A", whiteSpace: "nowrap" }}>{lvName(pv).toLowerCase()} → {lvName(v).toLowerCase()}</small> : <span />}</button>; })}
       </div>
       <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
         <div className="enogia-kpi4" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 10 }}>
@@ -389,7 +389,7 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
   const inp = { borderRadius: 10, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, padding: "7px 10px", font: "inherit", fontSize: 13.5, boxSizing: "border-box", width: "100%", minHeight: 34 };
   const box = { background: T.card, borderRadius: 16, boxShadow: T.shadowCard, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8, minWidth: 0 };
   const h = (n, t, s) => <h4 style={{ margin: 0, fontSize: 13.5, fontWeight: 600, display: "flex", alignItems: "baseline", gap: 8 }}><span style={{ color: T.ink500, fontWeight: 500 }}>{n}</span>{t}{s && <small style={{ fontWeight: 500, fontSize: 12, color: T.ink500 }}>{s}</small>}</h4>;
-  const tag = t => <span style={{ fontSize: 11.5, fontWeight: 600, color: T.amber600, background: T.amber100, borderRadius: 999, padding: "1px 8px", whiteSpace: "nowrap" }}>{t}</span>;
+  const tag = t => <span style={{ fontSize: 12, fontWeight: 600, color: T.amber600, background: T.amber100, borderRadius: 999, padding: "1px 8px", whiteSpace: "nowrap" }}>{t}</span>;
   const addAct = () => { if (!nt.trim()) return; setActs(L => [...L, { id: uid(), text: nt.trim(), createdAt: t0, done: false, doneAt: null, due: ndue || null, scope: nsc || "" }]); setNt(""); setNdue(""); };
   const addRisk = () => { if (!nr.trim()) return; setMits(L => [...L, { id: uid(), risk: nr.trim(), measure: nm.trim(), text: nr.trim() + (nm.trim() ? " → " + nm.trim() : ""), level: nlv, scope: nrs || "", createdAt: t0, done: false, doneAt: null }]); setNr(""); setNm(""); };
   const pv = prev ? wkNum(prev.key) : "S-1";

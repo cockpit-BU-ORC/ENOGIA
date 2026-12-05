@@ -23,7 +23,7 @@ import { AF } from "../autoFocusOk";
 const parseEur = s => { const t = String(s == null ? "" : s).replace(/[\s  €]/g, "").replace(",", "."); if (!t) return null; const n = Number(t); return isNaN(n) ? null : n; };
 const ls = (k, v) => { try { if (v === undefined) { const x = localStorage.getItem("enogia_ci_" + k); return x == null ? null : JSON.parse(x); } localStorage.setItem("enogia_ci_" + k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } return null; };
 const inp = () => ({ border: "1px solid transparent", background: "transparent", borderRadius: 6, padding: "4px 6px", width: "100%", minWidth: 0, boxSizing: "border-box", fontFamily: T.font, fontSize: FZ.sm, color: T.ink900, fontVariantNumeric: "tabular-nums" });
-const small = () => ({ display: "block", fontSize: 11, color: T.ink500, marginTop: 1, whiteSpace: "nowrap" });
+const small = () => ({ display: "block", fontSize: 12, color: T.ink500, marginTop: 1, whiteSpace: "nowrap" });
 const statusOfK = (r, today) => statusOf(r, today).k;
 // v609 : copie locale du document, chaque jalon avec un identifiant propre (ensureIds), enregistré à la prochaine modification
 const fromServer = s => { const f = ensureIds(s.rows || []); return { rows: f.rows, labels: s.labels || {}, totals: s.totals || {}, owners: s.owners || {}, _fixed: f.fixed }; };
@@ -47,9 +47,9 @@ function DateCell({ v, label, planned, canEdit, onSave, strong }) {
     style={{ border: "1px solid " + T.fieldLine, borderRadius: 6, minHeight: 28, padding: "0 6px", background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm, width: 136 }} />;
   const txt = v ? fdt(v) : canEdit ? "ajouter" : "—";
   const look = { fontFamily: T.font, fontSize: FZ.sm, fontWeight: strong && v ? 500 : 400, color: v ? (planned ? T.ink700 : T.ink900) : T.ink500, fontVariantNumeric: "tabular-nums" };
-  if (!canEdit) return <span style={look}>{txt}{planned && v ? <span style={{ fontSize: 11, color: T.ink500 }}> {planned}</span> : null}</span>;
+  if (!canEdit) return <span style={look}>{txt}{planned && v ? <span style={{ fontSize: 12, color: T.ink500 }}> {planned}</span> : null}</span>;
   return <button type="button" className="e-hov" onClick={() => setEd(true)} title={"Modifier : " + label} aria-label={label + " : " + (v ? fdt(v) : "à saisir") + ", modifier"}
-    style={{ ...look, border: "none", background: "transparent", cursor: "text", borderRadius: 6, padding: "2px 5px", margin: "-2px -5px", minHeight: 24 }}>{txt}{planned && v ? <span style={{ fontSize: 11, color: T.ink500 }}> {planned}</span> : null}</button>;
+    style={{ ...look, border: "none", background: "transparent", cursor: "text", borderRadius: 6, padding: "2px 5px", margin: "-2px -5px", minHeight: 24 }}>{txt}{planned && v ? <span style={{ fontSize: 12, color: T.ink500 }}> {planned}</span> : null}</button>;
 }
 
 // ── fiche d'un jalon, au centre : parcours, montant, dates, options, écarts, causes, commentaire ──────
@@ -75,7 +75,7 @@ function JalonDialog({ r, doc, onEdit, onDelete, onClose, onNav, hasPrev, hasNex
     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}><StatusPill r={r} today={today} canEdit={canEdit} onMenu={onMenu} /><span style={{ fontSize: FZ.sm, fontWeight: 600, color: toneInk(u.tone) }}>{u.text}</span>{u.sub && <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{u.sub}</span>}</div>
     {k !== "epc" && <div style={{ display: "flex", gap: 6, alignItems: "stretch", marginBottom: 16, flexWrap: "wrap" }}>{steps.map((x, i) => <React.Fragment key={i}>
       <div style={{ flex: "1 1 150px", borderRadius: 12, background: T.surface, padding: "8px 10px", borderTop: "3px solid " + x[3], display: "flex", flexDirection: "column", gap: 2, fontSize: FZ.sm, minWidth: 0 }}>
-        <span style={{ fontSize: 11, color: T.ink500 }}>{x[0]}</span>
+        <span style={{ fontSize: 12, color: T.ink500 }}>{x[0]}</span>
         <b style={{ fontWeight: 600 }}>{x[1] ? fdt(x[1]) : k === "late" && i === 3 ? <span style={{ color: T.red500 }}>attendu depuis {statusOf(r, today).days} j</span> : "—"}</b>
         {x[2] != null && <span><GapPill n={x[2]} /></span>}</div>
       {i < 3 && <span aria-hidden="true" style={{ alignSelf: "center", color: T.ink500 }}>→</span>}</React.Fragment>)}</div>}
@@ -126,14 +126,14 @@ function Row({ r, doc, today, canEdit, onEdit, onOpen, onMenu, hot }) {
   const td = { padding: "5px 10px", borderBottom: "1px solid " + T.ink100, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", verticalAlign: "middle", color: k === "paid" ? T.ink500 : T.ink900, whiteSpace: "nowrap" };
   const gs = { ...td, borderLeft: "1px solid " + T.line }, dim = { ...td, color: T.ink500 };
   const gap = (a, b) => (a && b ? diffDays(a, b) : null), cm = (causesShort(r) ? "[" + causesShort(r) + "] " : "") + (r.note || "");
-  const gapCell = n => (n == null ? <span style={{ color: T.ink300 }}>—</span> : n === 0 ? <span style={{ fontSize: 11, color: T.ink500 }}>0 j</span> : <GapPill n={n} />);
+  const gapCell = n => (n == null ? <span style={{ color: T.ink300 }}>—</span> : n === 0 ? <span style={{ fontSize: 12, color: T.ink500 }}>0 j</span> : <GapPill n={n} />);
   const dot = k === "late" ? [T.redFill, "Paiement en retard"] : hot ? [T.amber500, "À traiter cette semaine"] : null;
   return <tr id={"ci-row-" + r.id} className="enogia-kpi-row">
     <td style={{ ...td, minWidth: 220, maxWidth: 320, whiteSpace: "normal" }}><span style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <i title={dot ? dot[1] : undefined} aria-label={dot ? dot[1] : undefined} style={{ width: 8, height: 8, borderRadius: "50%", background: dot ? dot[0] : "transparent", flex: "none" }} />
       <button type="button" onClick={() => onOpen(r.id)} title="Ouvrir la fiche du jalon" style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0, fontFamily: T.font, fontSize: FZ.sm, fontWeight: 500, color: "inherit", textAlign: "left" }}>{r.jalon || "Jalon sans nom"}</button>
       {r.produit && <span title="Livrable du Produit" style={{ fontSize: 10, fontWeight: 600, color: T.ink500, border: "1px solid " + T.line, borderRadius: 4, padding: "0 4px" }}>Produit</span>}</span>
-      {cm ? <button type="button" onClick={() => onOpen(r.id)} title={cm} style={{ display: "block", border: "none", background: "transparent", cursor: "pointer", padding: "0 0 0 14px", fontFamily: T.font, fontSize: 11, color: T.ink500, maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>{cm}</button> : null}</td>
+      {cm ? <button type="button" onClick={() => onOpen(r.id)} title={cm} style={{ display: "block", border: "none", background: "transparent", cursor: "pointer", padding: "0 0 0 14px", fontFamily: T.font, fontSize: 12, color: T.ink500, maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>{cm}</button> : null}</td>
     <td style={{ ...td, textAlign: "right" }} title={pc == null ? undefined : pc.toLocaleString("fr-FR") + " % du PJ"}><TextIn money value={r.montant} label="Montant en euros" placeholder="0 €" inputMode="decimal" disabled={!canEdit} onSave={v => ed("montant", v)} style={{ width: 112, fontWeight: 500, color: "inherit" }} />
       {r.encReelle && r.montantRecu != null ? <span style={small()}>reçu {eur(r.montantRecu)}</span> : null}</td>
     {k === "epc" ? <td colSpan={8} style={{ ...gs, color: T.ink500, fontSize: FZ.xs }}>Jalon géré par la BU EPC : hors suivi des factures et encaissements</td> : <>

@@ -1016,19 +1016,19 @@ const inkOnLocal = c => { const h = String(c || "").replace("#", ""); if (h.leng
 function OrgAv({ nom, size, col }) {
   return <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: size, height: size, borderRadius: 999, background: col, color: inkOnLocal(col), fontSize: Math.round(size * 0.38), fontWeight: 600, flexShrink: 0, fontFamily: T.font }}>{initialesDe(nom)}</span>;
 }
-function OrgTag({ bu }) { const bo = /back/i.test(String(bu || "")); return bu ? <span style={{ fontSize: 11, fontWeight: 600, borderRadius: 5, padding: "2px 7px", whiteSpace: "nowrap", background: bo ? T.amber100 : T.info100, color: bo ? T.amber600 : T.info600 }}>{bu}</span> : null; }
-const MBadge = () => <span title="Manager" style={{ display: "inline-grid", placeItems: "center", width: 16, height: 16, borderRadius: 4, background: CAT_PALETTE[7], color: inkOn(CAT_PALETTE[7]), fontSize: 10, fontWeight: 600, marginLeft: 4, verticalAlign: "1px" }}>M</span>;
+function OrgTag({ bu }) { const bo = /back/i.test(String(bu || "")); return bu ? <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 5, padding: "2px 7px", whiteSpace: "nowrap", background: bo ? T.amber100 : T.info100, color: bo ? T.amber600 : T.info600 }}>{bu}</span> : null; }
+const MBadge = () => <span title="Manager" style={{ display: "inline-grid", placeItems: "center", width: 18, height: 18, borderRadius: 4, background: CAT_PALETTE[7], color: inkOn(CAT_PALETTE[7]), fontSize: 12, fontWeight: 600, marginLeft: 4, verticalAlign: "1px" }}>M</span>;
 const nomBtn = (p, onPerson, st) => <button type="button" onClick={() => onPerson && onPerson(p)} title={"Ouvrir la page de " + p.nom} style={{ border: "none", background: "transparent", padding: 0, margin: 0, font: "inherit", color: "inherit", cursor: onPerson ? "pointer" : "default", textAlign: "left", position: "relative", ...st }}>{p.nom}</button>;
 function OrgPole({ c, k, team, kids, onPerson }) {
   const col = CAT_PALETTE[k % CAT_PALETTE.length], soft = (isDarkMode() ? CAT_SOFT_DARK : CAT_SOFT)[k % CAT_SOFT.length];
   return <div className="onb-t1-pole"><div className="onb-t1-in" style={{ background: T.card, boxShadow: T.shadowCard }}>
     <div style={{ padding: "12px 14px 10px", display: "flex", gap: 10, alignItems: "center", borderTop: "4px solid " + col }}><OrgAv nom={c.nom} size={36} col={col} />
-      <div style={{ minWidth: 0 }}><div style={{ fontSize: 13.5, fontWeight: 600, color: T.ink900 }}>{nomBtn(c, onPerson)}{team.length > 0 && <MBadge />}</div><div style={{ fontSize: 11.5, color: T.ink500 }}>{c.poste}</div></div></div>
+      <div style={{ minWidth: 0 }}><div style={{ fontSize: 13.5, fontWeight: 600, color: T.ink900 }}>{nomBtn(c, onPerson)}{team.length > 0 && <MBadge />}</div><div style={{ fontSize: 12, color: T.ink500 }}>{c.poste}</div></div></div>
     <div style={{ fontFamily: T.fontDisplay, fontSize: 12, fontWeight: 600, color: T.ink700, padding: "0 14px 6px", display: "flex", gap: 6, alignItems: "center" }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 3, background: col }} />{c.pole || c.poste || "Équipe"}</div>
     {team.length > 0 && <ul style={{ listStyle: "none", margin: 0, padding: "4px 8px 10px", borderTop: "1px solid " + T.line, "--org-h": soft }}>
       {team.map(x => <li key={x.id} className="onb-t1-li"><OrgAv nom={x.nom} size={24} col={col} />
         <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.5, fontWeight: 500, color: T.ink900 }}>{nomBtn(x, onPerson)}{kids(x).length > 0 && <MBadge />}</div>
-          <div style={{ fontSize: 11, color: T.ink500, lineHeight: 1.25 }}>{x.poste}{x.manager && norm(x.manager) !== norm(c.nom) ? " · sous " + String(x.manager).split(" ")[0] : ""}</div></div></li>)}
+          <div style={{ fontSize: 12, color: T.ink500, lineHeight: 1.25 }}>{x.poste}{x.manager && norm(x.manager) !== norm(c.nom) ? " · sous " + String(x.manager).split(" ")[0] : ""}</div></div></li>)}
     </ul>}
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 14px 10px", borderTop: "1px solid " + T.line }}><OrgTag bu={c.bu} /><span style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{team.length + 1} pers.</span></div>
   </div></div>;

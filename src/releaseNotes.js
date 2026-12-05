@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v710",
+    date: "2026-12-05",
+    title: "V710 : Audit d'écran, plus aucun texte sous 12 px",
+    items: [
+      { t: "Lisibilité", d: "Les petits textes (graphiques, Gantt, calendrier, Production ORC, Turbines, livrables) passent tous à 12 px au moins." },
+    ],
+  },
+  {
     id: "2026-12-v709",
     date: "2026-12-05",
     title: "V709 : Connexion, compte refusé : message clair et « Changer de compte »",
