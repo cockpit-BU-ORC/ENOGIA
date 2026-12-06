@@ -686,6 +686,24 @@ const COLS_NOM = [
 // doc : document planning/achats ; api : put(collection, id, data), del(collection, id), setParams(p), setAccess(liste)
 // rows : lignes du planning (pj, nomProjet, gamme, etat, arrivee, depart), en lecture seule ; canEdit : modifier ; owner : propriétaire
 // v407 : tab / onTab (facultatifs) = onglet piloté par le menu de gauche du site ; sans eux, la page garde son propre onglet
+// v720 (choix de Gabriel : animations reprises d’Onboarding RH) : une ligne qui passe « Livré » pendant qu’on regarde clignote en vert ;
+// une fiche dont toutes les lignes sont livrées s’entoure de vert avec un reflet. Jamais au premier affichage ; rien si « réduire les animations ».
+const ACH_FX_CSS = "@media (prefers-reduced-motion: no-preference){"
+  + "@keyframes achFlash{0%,70%{background:var(--ach-fl)}100%{background:transparent}}"
+  + "@keyframes achGlowCard{0%{box-shadow:0 0 0 0 var(--ach-g)}25%{box-shadow:0 0 0 4px var(--ach-g)}100%{box-shadow:0 0 0 0 transparent}}"
+  + "@keyframes achSweep{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}"
+  + ".ach-fx-row>td{animation:achFlash 1.4s ease-out}.ach-fx-card{animation:achGlowCard 1.8s ease-out}.ach-fx-sweep{animation:achSweep 1s ease-out forwards}}";
+// ids des lignes livrées et des fiches entièrement livrées → ce qui vient de changer (vidé après 2 s)
+function useLivreFx(linesByFiche) {
+  const sig = useMemo(() => { const rowsD = [], fichesD = []; Object.entries(linesByFiche).forEach(([fid, L]) => { let all = L.length > 0; L.forEach(l => { if (l.st && l.st.k === "done") rowsD.push(l.id); else all = false; }); if (all) fichesD.push(fid); });
+    return rowsD.sort().join(",") + "|" + fichesD.sort().join(","); }, [linesByFiche]);
+  const prev = useRef(sig), [fx, setFx] = useState({ rows: new Set(), fiches: new Set() });
+  useEffect(() => { const p = prev.current; prev.current = sig; if (p === sig) return; const [r0, f0] = p.split("|").map(x => new Set(x ? x.split(",") : [])), [r1, f1] = sig.split("|").map(x => (x ? x.split(",") : []));
+    const rows = new Set(r1.filter(id => !r0.has(id))), fiches = new Set(f1.filter(id => !f0.has(id))); if (!rows.size && !fiches.size) return;
+    setFx({ rows, fiches }); const t = setTimeout(() => setFx({ rows: new Set(), fiches: new Set() }), 2000); return () => clearTimeout(t); }, [sig]);
+  return fx;
+}
+
 export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab }) {
   const regulOk = !!(owner || admin); // v400 : « Livré sans PO » réservé au propriétaire et aux admins de la page (rôle du responsable achats)
   const S = useMemo(() => { const d = doc || {}, o = { ...EMPTY_ACHATS, ...d, params: { ...EMPTY_ACHATS.params, ...(d.params || {}) }, access: Array.isArray(d.access) ? d.access : [] };
@@ -794,6 +812,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   }, [S, artByRef, ficheById, ficheByMachine, tIso, scopeList]);
   const allLines = useMemo(() => Object.values(calc), [calc]);
   const linesByFiche = useMemo(() => { const m = {}; allLines.forEach(l => { if (l.fiche) (m[l.fiche.id] = m[l.fiche.id] || []).push(l); }); return m; }, [allLines]);
+  const livreFx = useLivreFx(linesByFiche);
   // Affectations par ligne de PO : quantité affectée (somme des qté des lignes de nomenclature) et détail
   const affects = useMemo(() => { const m = {}; allLines.forEach(l => { if (!l.poId) return; const a = m[l.poId] = m[l.poId] || { qte: 0, n: 0, lines: [] };
     a.qte += num(l.qte) || 0; a.n++; a.lines.push({ id: l.id, machine: l.fiche ? l.fiche.machine : (l.pj || "?"), ref: l.refEff || l.famEff || "—", qte: num(l.qte) || 0 }); }); return m; }, [allLines]);
@@ -1360,8 +1379,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       </tr></thead>
       <tbody>
         {list.map(l => { const s = l.st, n2 = l.niv === 2, k = !n2 ? kids[l.id] || [] : [], ouv = ouvert(l.id), kBad = !ouv ? k.filter(x => x.st.k === "late" || x.st.k === "nc").length : 0; return (
-          <tr key={l.id} onClick={canEdit ? () => openLine(l, fiche, l.parent) : undefined} style={{ cursor: canEdit ? "pointer" : "default", height: 36, background: n2 ? T.surface : "transparent" }}>
-            <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: n2 ? 500 : 700, whiteSpace: "nowrap", paddingLeft: n2 ? 40 : 6 }}>
+          <tr key={l.id} className={livreFx.rows.has(l.id) ? "ach-fx-row" : undefined} onClick={canEdit ? () => openLine(l, fiche, l.parent) : undefined} style={{ "--ach-fl": T.emerald100, cursor: canEdit ? "pointer" : "default", height: 36, background: n2 ? T.surface : "transparent" }}>
+            <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: n2 ? 500 : 600, whiteSpace: "nowrap", paddingLeft: n2 ? 40 : 6 }}>
               {!n2 && fleche(l, k, ouv)}
               {l.refEff || <span style={{ fontFamily: T.font, fontWeight: 600, color: T.red600 }}>À attribuer</span>}
               {!n2 && !ouv && k.length > 0 && <span style={{ marginLeft: 6, fontFamily: T.font, fontSize: FZF.xs, fontWeight: 600, color: kBad ? T.red600 : T.ink500 }}>{k.length} N2{kBad ? ", " + kBad + " en retard" : ""}</span>}</td>
@@ -1463,7 +1482,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
                 <LabelTag {...(canEdit ? { type: "button", onClick: () => openLine(l, fiche, l.parent), "aria-label": "Ouvrir " + (l.refEff ? l.refEff + " - " + (l.desEff || "") : l.famEff) } : {})}
                   style={{ flex: 1, alignSelf: "stretch", minWidth: 0, background: "transparent", border: "none", padding: "0 8px 0 2px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start",
                     textAlign: "left", cursor: canEdit ? "pointer" : "default", fontFamily: T.font, color: T.ink900 }}>
-                  <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FZF.xs, fontWeight: n2 ? 500 : 700, color: l.refEff ? T.ink900 : T.red600 }}>
+                  <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FZF.xs, fontWeight: n2 ? 500 : 600, color: l.refEff ? T.ink900 : T.red600 }}>
                     {l.refEff ? <><span style={{ fontFamily: T.fontMono }}>{l.refEff}</span> - {l.desEff || "—"}</> : (l.famEff || "Sans scope") + " · à attribuer"}</span>
                   <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FZF.xs, color: kBad ? T.red600 : T.ink500 }}>
                     {[l.famEff, l.poNum ? "PO " + l.poNum : l.regul ? "livrée sans PO" : "", l.fourScope && "frs du scope : " + l.four.nom, k.length && !ouv ? k.length + " N2 masquée(s)" + (kBad ? ", " + kBad + " en retard" : "") : ""].filter(Boolean).join(" · ")}</span>
@@ -1607,7 +1626,10 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       </nav>
       {cur ? (() => { const L = linesByFiche[cur.id] || [], late = L.filter(l => l.st.k === "late" || l.st.k === "nc").length, soon = L.filter(l => l.st.k === "soon").length, todo = L.filter(l => l.st.statut === "apasser").length, done = L.filter(l => l.st.k === "done").length;
         const cfg = L.filter(l => !l.parentId && l.manque.length).length, fams = famsN1(L), missStd = scopesManquants(cur.modele, fams), brouillon = !!(cur.config && cur.config.statut !== "finalisee");
-        return (<section aria-label={"Fiche " + cur.machine} style={{ ...CARD(), flex: "1 1 360px", minWidth: 0 }}>
+        const full = livreFx.fiches.has(cur.id);
+        return (<section aria-label={"Fiche " + cur.machine} className={full ? "ach-fx-card" : undefined} style={{ ...CARD(), flex: "1 1 360px", minWidth: 0, "--ach-g": T.emerald600, ...(full ? { position: "relative", overflow: "hidden" } : null) }}>
+          <style>{ACH_FX_CSS}</style>
+          {full && <span className="ach-fx-sweep" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1, background: "linear-gradient(100deg, transparent 25%, " + T.emerald100 + " 50%, transparent 75%)", transform: "translateX(-110%)" }} />}
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
             <b style={{ fontFamily: T.fontMono, fontSize: FZF.md }}>{cur.machine}</b>
             <span style={{ color: T.ink500, fontSize: FZF.sm, fontVariantNumeric: "tabular-nums" }}>{[cur.projet && "projet " + cur.projet, cur.modeleEff, "arrivée " + fd(cur.dateDebutEff) + (cur.fige ? " (fiche)" : cur.row ? " (ordo)" : ""), "marge " + cur.margeEff + " j"].filter(Boolean).join(" · ")}</span>

@@ -16,6 +16,7 @@ import { loadLeaflet } from "../leafletLoad";
 import { stageSoft } from "../theme";
 import { askConfirm } from "../confirm";
 import { smooth } from "../scrollMode";
+import { burstAt, stampOn, checkOn, savedAt } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
 import { TICKET_TYPES, typeOf, flowOf, PRIOS, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
   nextTicketId, nextInterId, isClosed, ticketAge, interCost, interTeam, interDays, planBars, dayLoad, workDaysFrom, mondayOf,
   acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
@@ -92,7 +93,7 @@ function StepFlow({ t, canEdit, onSet, onNotes, me, isAdmin }) {
           {op && <StepNotes notes={SN[i] || []} canEdit={canEdit && !!onNotes} me={me} isAdmin={isAdmin} onAdd={txt => onNotes(addStepNote(t, i, txt, me))} onDel={k => onNotes(delStepNote(t, i, k))} />}</li>; })}
     </ol>
     {canEdit && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-      {!closed && <Btn v="pri" size="sm" style={{ whiteSpace: "normal", height: "auto", minHeight: 28, maxWidth: "100%", textAlign: "left", padding: "6px 12px" }} onClick={() => onSet(cur + 1)}>{cur + 1 >= F.length - 1 ? "Clore le ticket" : <span style={{ display: "block" }}>Étape suivante<span style={{ display: "block", fontWeight: 400, fontSize: 12, opacity: .8 }}>{F[cur + 1]}</span></span>}</Btn>}
+      {!closed && <Btn v="pri" size="sm" style={{ whiteSpace: "normal", height: "auto", minHeight: 28, maxWidth: "100%", textAlign: "left", padding: "6px 12px" }} onClick={e => { const b = e.currentTarget; if (cur + 1 >= F.length - 1) { burstAt(b); stampOn(b.closest("[role=dialog]") || b, "CLOS"); } else checkOn(b); onSet(cur + 1); }}>{cur + 1 >= F.length - 1 ? "Clore le ticket" : <span style={{ display: "block" }}>Étape suivante<span style={{ display: "block", fontWeight: 400, fontSize: 12, opacity: .8 }}>{F[cur + 1]}</span></span>}</Btn>}
       {cur > 0 && <Btn v="ghost" size="sm" onClick={() => onSet(cur - 1)}>← Revenir à l'étape {cur}</Btn>}
       {closed && <Btn size="sm" onClick={() => onSet(F.length - 2)}>Rouvrir le ticket</Btn>}</div>}
   </div>;
@@ -416,7 +417,7 @@ function InterDialog({ allInters, id, i: i0, pjList, nomOf, techs, canEdit, isAd
       {(i.st || "À planifier") === "À planifier" || i.st === "Planifiée" ? <label style={{ ...lab, flexDirection: "row", alignItems: "center", gap: 8, gridColumn: "1 / -1", color: T.ink900, fontSize: FZ.sm }}>
         <input type="checkbox" checked={i.st === "Planifiée"} disabled={!canEdit || !i.a || !i.b} onChange={e => set("st", e.target.checked ? "Planifiée" : "À planifier")} />
         Dates validées avec le client <span style={{ color: T.ink500, fontWeight: 500 }}>{i.st === "Planifiée" ? "(planifiée)" : "(à planifier : barre en pointillés sur le planning)"}</span></label> : null}
-      <Field l="Statut"><select value={i.st || "À planifier"} onChange={e => set("st", e.target.value)} disabled={!canEdit} style={inp()}>{INTER_STATUS.map(x => <option key={x}>{x}</option>)}</select></Field>
+      <Field l="Statut"><select value={i.st || "À planifier"} onChange={e => { const v = e.target.value; if ((v === "Réalisée" || v === "Validée") && v !== i.st) savedAt(e.target, v === "Validée" ? "✓" : "+1"); set("st", v); }} disabled={!canEdit} style={inp()}>{INTER_STATUS.map(x => <option key={x}>{x}</option>)}</select></Field>
     </div>
     {techs.filter(x => x !== i.resp).length > 0 && <Field l="Intervenants en appui"><Checks items={techs.filter(x => x !== i.resp)} value={i.who} onChange={v => set("who", v)} disabled={!canEdit} /></Field>}
     {id && <>

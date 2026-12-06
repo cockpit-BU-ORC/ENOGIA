@@ -15,6 +15,7 @@ import { AF } from "../autoFocusOk";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { useCotech } from "../useAppData";
 import { usePointerDnD } from "../pointerDrag";
+import { burstAt, stampOn, checkOn, riseAt } from "../validateFx";
 import { profileOf } from "../profiles";
 import { poleName } from "../raiPoles";
 import { TOPIC_TYPES, TOPIC_ST, ACT_ST, PRIOS, nextTopicRef, nextActionRef, newId, sessionsOf, sessionLabel, nextSession, proposeSession,
@@ -156,7 +157,7 @@ function TopicDialog({ topic, doc, canVal, canEdit, people, me, myName, onSave, 
       {topic.prio && <Pill tone={prioTone(topic.prio)}>{topic.prio}</Pill>}{rv && <Pill tone="warn">🔁 renvoyé du {S(rv.from) ? "N°" + S(rv.from).n : "CoTech"}</Pill>}
       <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{topic.type} · {sessionLabel(S(topic.session))}</span></div>
     {canVal && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, padding: 12, borderRadius: 12, background: T.surface }}>
-      <label style={lab()}>Décision<select value={topic.status} onChange={e => put({ status: e.target.value })} style={inp()}>{Object.entries(TOPIC_ST).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      <label style={lab()}>Décision<select value={topic.status} onChange={e => { const v = e.target.value, el = e.target; put({ status: v }); if (v === "go" && topic.status !== "go") { burstAt(el); stampOn(el.closest("[role=dialog]") || el, "GO"); } }} style={inp()}>{Object.entries(TOPIC_ST).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label style={lab()}>Priorité<select value={topic.prio || ""} onChange={e => put({ prio: e.target.value })} style={inp()}><option value="">à fixer</option>{PRIOS.map(x => <option key={x}>{x}</option>)}</select></label>
       <label style={lab()}>Séance<select value={topic.session || ""} onChange={e => onMove(topic, e.target.value)} style={inp()}><option value="">à placer</option>{sess.map(x => <option key={x.id} value={x.id}>{sessionLabel(x)}</option>)}</select></label>
     </div>}
@@ -188,9 +189,9 @@ function ActionDialog({ a, topic, canEdit, canVal, people, me, myName, onSave, o
   const [st, setSt] = useState(a.status), [due, setDue] = useState(a.due || ""), [note, setNote] = useState(""), [err, setErr] = useState(""), [whos, setWhos] = useState(whosOf(a));
   const whoChanged = whos.slice().sort().join(",") !== whosOf(a).slice().sort().join(",");
   const dirty = st !== a.status || due !== (a.due || "") || !!note.trim() || whoChanged; useUnsavedGuard(dirty);
-  const save = async () => { const ps = whos.map(e => people.find(x => x.email === e) || { email: e, name: e }), base = whoChanged && ps.length ? withWhos(a, ps) : a;
+  const save = async ev => { const btnEl = ev && ev.currentTarget; const ps = whos.map(e => people.find(x => x.email === e) || { email: e, name: e }), base = whoChanged && ps.length ? withWhos(a, ps) : a;
     const r = editAction(base, { ...(st !== a.status ? { status: st } : {}), ...(due !== (a.due || "") ? { due } : {}), note: note || (whoChanged && ps.length ? "confiée à " + base.whoName + (whosOf(a).length ? "" : " (tableur : " + a.whoName + ")") : "") }, myName || me, nowIso());
-    if (r.error) { setErr(r.error); return; } if (await onSave("actions", r.action)) { notify((st === "fait" && a.status !== "fait" ? "✅ " : "") + "Action " + a.ref + " mise à jour"); onClose(); } };
+    if (r.error) { setErr(r.error); return; } if (await onSave("actions", r.action)) { if (st === "fait" && a.status !== "fait") { checkOn(btnEl); riseAt(btnEl, "+1"); } notify((st === "fait" && a.status !== "fait" ? "✅ " : "") + "Action " + a.ref + " mise à jour"); onClose(); } };
   return <Dialog title={a.ref + " · " + a.t} onClose={onClose} dirty={dirty} width={620} foot={canEdit ? <>
     <button type="button" onClick={onClose} style={btn("sec", "sm")}>Annuler</button>
     <button type="button" onClick={save} disabled={!dirty} title={dirty ? undefined : "Rien n'a changé"} style={btn("pri", "sm")}>Enregistrer</button></> : null}>
@@ -336,7 +337,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store, readO
         {t.question && <div style={{ fontSize: FZ.xs, color: T.teal600, fontWeight: 600, marginTop: 2 }}>{t.question}</div>}<div style={{ fontSize: FZ.xs, color: T.ink700, marginTop: 2 }}>{t.desc}</div></div>
       <select aria-label={"Priorité de " + t.t} value={t.prio || ""} onChange={e => save("topics", { ...t, prio: e.target.value })} style={inp()}><option value="">priorité</option>{PRIOS.map(x => <option key={x}>{x}</option>)}</select>
       <select aria-label={"Séance de " + t.t} value={t.session || ""} onChange={e => move(t, e.target.value, null)} style={inp()}><option value="">séance à placer</option>{sess.filter(x => x.date >= t0).map(x => <option key={x.id} value={x.id}>{sessionLabel(x)}</option>)}</select>
-      <div style={{ display: "flex", gap: 6 }}><button type="button" onClick={() => decide(t, "apresenter")} disabled={!t.prio} title={t.prio ? "Accepté à l'ordre du jour : la décision (GO, NO GO, renvoyé) se prend en séance" : "Fixez d'abord la priorité"} style={btn("pri", "sm")}>Valider</button>
+      <div style={{ display: "flex", gap: 6 }}><button type="button" onClick={e => { checkOn(e.currentTarget); decide(t, "apresenter"); }} disabled={!t.prio} title={t.prio ? "Accepté à l'ordre du jour : la décision (GO, NO GO, renvoyé) se prend en séance" : "Fixez d'abord la priorité"} style={btn("pri", "sm")}>Valider</button>
         <button type="button" onClick={() => slideOf(t)} title="La slide du sujet, pour préparer la décision" style={btn("sec", "sm")}>Slide</button>
         <button type="button" onClick={() => decide(t, "renvoye")} style={btn("sec", "sm")}>Renvoyer</button><button type="button" onClick={() => decide(t, "refuse")} style={btn("sec", "sm")}>Refuser</button></div>
     </div>)}</div> : <p style={{ color: T.ink500, fontSize: FZ.sm }}>🎉 Aucun sujet à valider</p>)}

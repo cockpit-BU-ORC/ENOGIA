@@ -7,6 +7,17 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v720",
+    date: "2026-12-06",
+    title: "V720 : Animations d'Onboarding RH sur CoTech, SAV, Demandes, cloche et Achats",
+    items: [
+      { t: "CoTech", d: "Un GO pose un tampon et des étincelles ; « Valider » et une action faite se cochent." },
+      { t: "SAV", d: "Clore un ticket pose un tampon « CLOS » ; une intervention réalisée fait monter un « +1 »." },
+      { t: "Demandes", d: "« Fait » se coche avec un « +1 » ; la dernière demande traitée affiche un message de réussite, comme la cloche vidée." },
+      { t: "Achats / Appro", d: "Une ligne qui passe Livré clignote en vert ; une fiche entièrement livrée s'entoure de vert." },
+    ],
+  },
+  {
     id: "2026-12-v719",
     date: "2026-12-06",
     title: "V719 : Animations, choix de Gabriel appliqués",

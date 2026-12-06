@@ -11,6 +11,7 @@ import { splitActions, buildFeed, dayLabel } from "../bellFeed";
 import { isResolvedFor } from "../mentions";
 import { Pill, Btn, PjPlate, EmptyState, NavIcon, notify, IconBtn, Segmented, linkBtn } from "./SharedUI";
 import { Reactions } from "./Reactions";
+import { checkOn, celebrate } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
 
 const PjBtn = ({ pj, onClick }) => <button type="button" onClick={onClick} aria-label={"Ouvrir la fiche de " + pj} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", flexShrink: 0 }}><PjPlate pj={pj} /></button>;
 const SWIPE = 80;
@@ -68,8 +69,8 @@ export function InboxPage({ me, comments, data, resolveComment, canSeePrivate, o
   // icônes au survol, des filtres en haut ; une ligne vue glisse dehors avant de disparaître.
   const [flt, setFlt] = useState("all"), [gone, setGone] = useState(() => new Set()), [openK, setOpenK] = useState(null), [showAll, setShowAll] = useState(false);
   const out = (key, fn) => { if (STILL) { fn(); return; } setGone(g => new Set(g).add(key)); setTimeout(() => { fn(); setGone(g => { const n = new Set(g); n.delete(key); return n; }); }, 200); };
-  const quick = (onSeen, onLater, name) => <><IconBtn icon="check" size={30} label={"Vu : " + name} title="Vu : retire la notification" onClick={onSeen} style={{ color: T.emerald600 }} /><IconBtn icon="clock" size={30} label={"Plus tard : " + name} title="Plus tard : revient demain à 8 h" onClick={onLater} style={{ color: T.amber600 }} /></>;
-  const actsOf = x => quick(() => out(x.key, () => seenUndo(x)), () => out(x.key, () => mark(x, "later")), x.pj || "vidéo");
+  const quick = (onSeen, onLater, name) => <><IconBtn icon="check" size={30} label={"Vu : " + name} title="Vu : retire la notification" onClick={e => { checkOn(e.currentTarget); onSeen(e); }} style={{ color: T.emerald600 }} /><IconBtn icon="clock" size={30} label={"Plus tard : " + name} title="Plus tard : revient demain à 8 h" onClick={onLater} style={{ color: T.amber600 }} /></>;
+  const actsOf = x => quick(() => { if (acts.length === 1 && acts[0].key === x.key) celebrate({ title: "Cloche à jour", sub: "Plus rien à voir" }); out(x.key, () => seenUndo(x)); }, () => out(x.key, () => mark(x, "later")), x.pj || "vidéo");
   const lead = (bg, ink, inner) => <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: 999, background: bg, color: ink, display: "inline-grid", placeItems: "center", fontSize: 13, fontWeight: 600, fontFamily: T.font }}>{inner}</span>;
   const leadOf = x => x.kind === "mention" ? lead(T.teal100, T.teal600, initials(x.c.author)) : x.kind === "assign" ? lead(T.amber100, T.amber600, <NavIcon name="navTests" size={18} />)
     : x.kind === "change" ? lead(T.surfaceAlt, T.ink700, <NavIcon name="navPlanning" size={18} />) : lead(T.accentSoft, T.accentInk, <NavIcon name="play" size={16} />);

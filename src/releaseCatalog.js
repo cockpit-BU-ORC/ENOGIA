@@ -2236,4 +2236,7 @@ export const RELEASE_CATALOG = [
   { v: "719", t: "Animations, choix de Gabriel appliqués", items: [
     ["Qualité", "Animations : choix de Gabriel appliqués (2 boucles retirées, 7 définitions mortes supprimées, halo de la case raccourci)"],
   ] },
+  { v: "720", t: "Animations d'Onboarding RH sur CoTech, SAV, Demandes, cloche et Achats", items: [
+    ["Animations", "Effets de réussite d'Onboarding RH étendus à CoTech, SAV, Demandes, cloche et Achats (validateFx, copie locale dans le kit Achats)"],
+  ] },
 ];

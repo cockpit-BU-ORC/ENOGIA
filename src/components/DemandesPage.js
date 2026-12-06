@@ -10,6 +10,7 @@ import { PjPlate, Avatar } from "../pjMeta";
 import { Pill, Segmented, EmptyState, NavIcon, IconBtn } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { notify } from "./SharedUI";
+import { checkOn, riseAt, celebrate } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
 import { demandesFor, groupOpen, lateDays, isClosedAsk, openCount, ASK_LABEL } from "../demandes";
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "");
@@ -31,7 +32,7 @@ function DueChip({ x, today, closed, late }) {
       : <NavIcon name="clock" size={18} />}</span>;
 }
 
-function Row({ x, side, today, onAsk, onRai, openPj, openRai }) {
+function Row({ x, side, today, onAsk, onRai, openPj, openRai, lastOpen }) {
   const [refusing, setRefusing] = useState(false), [why, setWhy] = useState("");
   const late = isClosedAsk(x) ? 0 : lateDays(x.due, today), closed = isClosedAsk(x), rai = x.src === "rai";
   const set = patch => (rai ? onRai(x.pj, x.aid, patch.st === "fait" ? { done: today } : { done: "" }) : onAsk(x.pj, x.idx, patch));
@@ -64,7 +65,7 @@ function Row({ x, side, today, onAsk, onRai, openPj, openRai }) {
         : side === "in" ? <>
           {!rai && x.st === "" && <button type="button" className="e-dem-sec" onClick={() => set({ st: "pris" })} style={btn("ghost", "sm")}>Je m'en occupe</button>}
           {rai && openRai && <button type="button" className="e-dem-sec" onClick={() => openRai(x.pj)} style={btn("ghost", "sm")}>Ouvrir la RAI</button>}
-          <button type="button" onClick={() => { set({ st: "fait" }); notify("Demande faite : " + x.pj, "ok", { label: "Annuler", onClick: () => set({ st: x.st || "", note: "" }) }); }} style={{ ...btn("pri", "sm"), borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6 }}><NavIcon name="check" size={14} />Fait</button>
+          <button type="button" onClick={e => { const b = e.currentTarget; checkOn(b); riseAt(b, "+1"); if (lastOpen) celebrate({ title: "Plus aucune demande à faire", sub: "Tout est traité" }); set({ st: "fait" }); notify("Demande faite : " + x.pj, "ok", { label: "Annuler", onClick: () => set({ st: x.st || "", note: "" }) }); }} style={{ ...btn("pri", "sm"), borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6 }}><NavIcon name="check" size={14} />Fait</button>
           {!rai && !refusing && <IconBtn icon="close" label={"Refuser la demande " + x.pj} size={32} onClick={() => setRefusing(true)} />}</>
         : !rai && onAsk ? <>{/* v442 : côté demandeur */}
           <button type="button" onClick={async () => { if (await onAsk(x.pj, x.idx, { nudge: true }) !== false) notify("Relance envoyée : la demande revient dans la cloche de " + (x.toLabel || "la personne"), "ok"); }} style={{ ...btn(late ? "pri" : "ghost", "sm"), borderRadius: 999 }} className={late ? undefined : "e-dem-sec"}>Relancer</button>
@@ -86,7 +87,7 @@ function Volet({ title, icon, color, list, side, today, mode, ...acts }) {
     {n === 0 && <EmptyState inline title={mode === "done" ? "Rien de clos pour l'instant" : side === "out" ? "Vous n'attendez rien de personne" : "Rien à faire pour l'instant"} hint={mode === "done" ? undefined : side === "out" ? "Taguez quelqu'un avec @ dans le commentaire d'un PJ et donnez une échéance" : undefined} />}
     {groups.map(([id, l, L]) => <div key={id}>
       <div className="e-dem-grp" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FZ.xs, fontWeight: 600, color: id === "late" ? T.red600 : T.ink500, margin: "14px 4px 4px" }}>{l} · {L.length}</div>
-      {L.map(x => <Row key={x.key} x={x} side={side} today={today} {...acts} />)}</div>)}
+      {L.map(x => <Row key={x.key} x={x} side={side} today={today} lastOpen={mode !== "done" && side === "in" && n === 1} {...acts} />)}</div>)}
     {mode === "done" && list.filter(isClosedAsk).length > 30 && <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 8 }}>Les 30 plus récentes sur {list.filter(isClosedAsk).length}</div>}
   </section>;
 }

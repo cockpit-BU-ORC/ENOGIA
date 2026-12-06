@@ -6426,3 +6426,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Les animations de plus de 300 ms que Gabriel garde (réussites, Onboarding RH, accueil du passeport…) restent telles quelles par son choix.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/styles.css`, `src/components/RoleHome.js`.
+
+## V720 — Animations d'Onboarding RH sur d'autres pages
+- Ce qui change : Gabriel a choisi d'étendre les animations de réussite d'Onboarding RH (déjà reprises dans `src/validateFx.js` en V653) à quatre pages :
+  - CoTech (`CotechPage.js`) : décision passée à GO dans la fiche du sujet → `burstAt` sur le choix + `stampOn(fenêtre, "GO")` ; « Valider » (à l'ordre du jour) → `checkOn` ; action passée à Fait → `checkOn` + `riseAt("+1")` sur « Enregistrer ».
+  - SAV (`SavPage.js`) : « Étape suivante » → `checkOn` ; « Clore le ticket » → `burstAt` + `stampOn("CLOS")` ; statut d'une intervention passé à Réalisée / Validée → `savedAt` (pulsation + « +1 » / « ✓ »).
+  - Demandes (`DemandesPage.js`) : « Fait » → `checkOn` + `riseAt("+1")` ; dernière demande ouverte reçue → `celebrate` « Plus aucune demande à faire ». Cloche (`InboxPage.js`) : « Vu » → `checkOn` ; dernière notification à voir → `celebrate` « Cloche à jour ».
+  - Achats (page de kit : pas d'import de `validateFx`, copie locale `ACH_FX_CSS` + `useLivreFx`) : une ligne qui passe Livré pendant qu'on regarde clignote en vert (`ach-fx-row`, 1,4 s) ; une fiche dont toutes les lignes sont livrées s'entoure de vert avec un reflet (`ach-fx-card`, `ach-fx-sweep`) ; jamais au premier affichage, rien si « réduire les animations ». Deux graisses 700 oubliées en V718 → 600. Kit Achats régénéré : à renvoyer au responsable achats.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/CotechPage.js`, `src/components/SavPage.js`, `src/components/DemandesPage.js`, `src/components/InboxPage.js`, `src/components/Achats.js`.
