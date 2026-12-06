@@ -2218,4 +2218,7 @@ export const RELEASE_CATALOG = [
   { v: "713", t: "Sauvegarde quotidienne de toute la base", items: [
     ["Données", "Sauvegarde quotidienne exportée de toute la base (fonction serveur → Cloud Storage)"],
   ] },
+  { v: "714", t: "Mode atelier hors ligne", items: [
+    ["Atelier", "Mode hors ligne : données gardées sur l'appareil, modifications envoyées au retour du réseau"],
+  ] },
 ];

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { db, auth, ALLOWED_EMAIL_DOMAIN } from "./firebase";
+import { cacheForUser, signOutClean, flushPending, isOffline } from "./offline"; // v714 : mode atelier hors ligne
 import { setResolved as setCommentResolved, peopleOptions, userKey, chefAccount, withChef, lc as lcMention } from "./mentions";
 import { profileOf, pjsOfProfile } from "./profiles";
 import { PlanSwitch } from "./components/PlanSwitch";
@@ -99,7 +100,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-06-v713-sauvegarde-quotidienne";
+const APP_BUILD_VERSION = "2026-12-06-v714-hors-ligne";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,15 +111,17 @@ export default function App(){
   // v180 : données plus synchronisées (réseau coupé ou erreur Firestore) → bandeau explicite avec « Recharger ».
   const [syncLost,setSyncLost]=useState(false),[offline,setOffline]=useState(typeof navigator!=="undefined"&&navigator.onLine===false);
   const authUid=currentUser?currentUser.uid:null; // v252 : les lectures temps réel attendent la connexion (sinon refusées puis jamais relancées)
-  useEffect(()=>{const on=()=>setOffline(false),off=()=>setOffline(true);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);};},[]); // évite un flash de l'écran de connexion pendant la vérification initiale
+  useEffect(()=>{const on=()=>{setOffline(false);flushPending().then(ok=>notify(ok?"De retour en ligne : données et modifications à jour":"De retour en ligne : envoi des modifications en cours"));},off=()=>setOffline(true);window.addEventListener("online",on);window.addEventListener("offline",off);return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);};},[]); // évite un flash de l'écran de connexion pendant la vérification initiale
 
   useEffect(()=>{
-    const unsub=onAuthStateChanged(auth,user=>{
+    const unsub=onAuthStateChanged(auth,async user=>{
       // v179 : déconnexion forcée chaque jour (demandé) — une session ouverte un autre jour que celui-ci est fermée.
       // lastSignInTime ne change qu'à une vraie connexion (pas au rafraîchissement du jeton) : c'est donc bien « connecté aujourd'hui ».
       const signedDay=user&&user.metadata&&user.metadata.lastSignInTime?new Date(user.metadata.lastSignInTime).toDateString():null;
-      if(user&&signedDay&&signedDay!==new Date().toDateString()){signOut(auth);setCurrentUser(null);setAuthChecked(true);return;}
+      // v714 : jamais hors ligne (des modifications attendent peut-être le réseau, elles partiraient sans compte)
+      if(user&&signedDay&&signedDay!==new Date().toDateString()&&!isOffline()){signOut(auth);setCurrentUser(null);setAuthChecked(true);return;}
       if(user&&user.email&&user.email.toLowerCase().endsWith("@"+ALLOWED_EMAIL_DOMAIN)){
+        if(!(await cacheForUser(user.uid)))return; // v714 : autre compte sur cet appareil → cache vidé (la page se recharge au besoin)
         setCurrentUser(user);
       }else{
         if(user)signOut(auth); // compte connecté mais hors domaine autorisé : on déconnecte
@@ -132,7 +135,8 @@ export default function App(){
   useEffect(()=>{
     if(!currentUser)return;
     const now=new Date(),midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,5);
-    const t=setTimeout(()=>{signOut(auth);},Math.max(1000,midnight-now));
+    let t;const out=()=>{if(isOffline()){t=setTimeout(out,60000);return;}signOut(auth);}; // v714 : hors ligne, on attend le réseau
+    t=setTimeout(out,Math.max(1000,midnight-now));
     return()=>clearTimeout(t);
   },[currentUser]);
 
@@ -1384,7 +1388,7 @@ export default function App(){
           {currentUser&&<div className="enogia-hide-phone" style={{width:1,height:22,background:T.line}}/>}
           {currentUser&&<button onClick={()=>setNavPal(true)} title="Aller à… (Ctrl K)" aria-label="Aller à… (Ctrl K)" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:32,height:32,padding:0,border:"1px solid transparent",borderRadius:8,cursor:"pointer",background:"transparent",color:T.ink500}} onMouseEnter={e=>{e.currentTarget.style.background=T.surfaceAlt;e.currentTarget.style.color=T.ink900;}} onMouseLeave={e=>{e.currentTarget.style.background="transparent";e.currentTarget.style.color=T.ink500;}}><NavIcon name="search" size={18}/></button>}
           {currentUser&&<MentionBell closeKey={view+"|"+(calSel||"")} panel={bell=><React.Suspense fallback={null}><InboxPage popup bell={bell} me={mentionCtx.me} comments={comments} data={dataWithOverrides} resolveComment={resolveComment} canSeePrivate={pinOk} onOpen={(pj,tab)=>{setCalDay(null);setCalTab(tab||"resume");setCalSel(pj);}} actions={inboxActions} assignments={myNewAssign} onSeenAssign={seeAssign} onOpenTests={pj=>{setTestsSub("semaine");if(pj)setTestsFocus({pj,n:Date.now()});setView("tests");}} video={tutoOn?tutoCfg:null} onOpenVideo={()=>setTutoOpen(true)} pjChanges={myPjChanges} onSeenPjChanges={seePjChanges} onOpenChanges={()=>setView("changes")}/></React.Suspense>} extra={inboxActions.reduce((a,x)=>a+(x.n||1),0)} actions={inboxActions} pjChanges={myPjChanges} onSeenPjChanges={seePjChanges} onOpenChanges={()=>setView("changes")} video={tutoOn?tutoCfg:null} onOpenVideo={()=>setTutoOpen(true)} assignments={myNewAssign} onSeenAssign={seeAssign} onOpenTests={()=>setView("tests")} comments={comments} me={mentionCtx.me} data={dataWithOverrides} resolveComment={resolveComment} canSeePrivate={pinOk} onOpen={(pj,tab)=>{setCalDay(null);setCalTab(tab||"resume");setCalSel(pj);}}/>} {/* v270 (demandé : « quand on clique sur une notification de commentaire, ouvrir la fiche pop-up à l’endroit des commentaires ») */}
-          {currentUser&&<UserChip user={currentUser} onSignOut={()=>signOut(auth)} role={isOwner?"Super admin":accMe?null:pinOk?"Admin":null}/>}
+          {currentUser&&<UserChip user={currentUser} onSignOut={()=>signOutClean(()=>askConfirmRai({title:"Se déconnecter hors ligne ?",message:"Les modifications faites sans réseau n'ont peut-être pas encore été envoyées : en vous déconnectant maintenant, elles seront perdues.",confirmLabel:"Se déconnecter",danger:true}))} role={isOwner?"Super admin":accMe?null:pinOk?"Admin":null}/>}
         </div>
       </div>
 
@@ -1398,8 +1402,8 @@ export default function App(){
         </div>}
         {(syncLost||offline)&&<div role="alert" style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:12,padding:"10px 14px",borderRadius:12,background:T.amber100,borderLeft:"4px solid "+T.amber500,color:T.ink900,fontSize:FZ.sm,fontFamily:T.font}}>
           <NavIcon name="warning" size={18}/>
-          <span style={{flex:1,minWidth:200}}>{offline?"Vous êtes hors ligne : les données affichées ne se mettent plus à jour.":"La connexion aux données a été interrompue : les informations affichées peuvent être anciennes."}</span>
-          <button type="button" onClick={()=>window.location.reload()} className="enogia-btn-ind" style={{border:"1.5px solid "+T.teal500,background:"transparent",color:T.teal600,borderRadius:8,padding:"5px 12px",fontWeight:500,fontSize:FZ.xs,cursor:"pointer",fontFamily:T.font}}>Recharger</button>
+          <span style={{flex:1,minWidth:200}}>{offline?"Hors ligne : vous voyez les dernières données reçues sur cet appareil. Vos modifications y sont gardées et partiront au retour du réseau":"La connexion aux données a été interrompue : les informations affichées peuvent être anciennes."}</span>
+          {!offline&&<button type="button" onClick={()=>window.location.reload()} className="enogia-btn-ind" style={{border:"1.5px solid "+T.teal500,background:"transparent",color:T.teal600,borderRadius:8,padding:"5px 12px",fontWeight:500,fontSize:FZ.xs,cursor:"pointer",fontFamily:T.font}}>Recharger</button>}
         </div>}
 
 

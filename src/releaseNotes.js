@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v714",
+    date: "2026-12-06",
+    title: "V714 : Mode atelier hors ligne",
+    items: [
+      { t: "Hors ligne", d: "Sans réseau, la tablette garde le planning, la fiche de lancement de fab et les autres pages déjà ouvertes ; les modifications restent sur l'appareil et partent au retour du réseau. Un autre compte qui se connecte sur la même tablette repart d'un appareil vide." },
+    ],
+  },
+  {
     id: "2026-12-v713",
     date: "2026-12-06",
     title: "V713 : Sauvegarde quotidienne de toute la base",

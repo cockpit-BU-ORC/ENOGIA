@@ -6371,3 +6371,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - **À faire par Gabriel** : `firebase deploy --only firestore:rules,functions:sauvegardeNuit`, puis « Forcer l'exécution » dans Cloud Scheduler pour un premier essai.
 - Clés `localStorage` : aucune.
 - Fichiers : `functions/backup.js`, `functions/index.js`, `functions/test/backup.test.js`, `functions/package.json`, `functions/LISEZMOI.md`, `firestore.rules`, `rules-test/firestore.rules.test.js`, `scripts/sauvegarde-lire.js`.
+
+## V714 — Mode atelier hors ligne
+- Ce qui change (audit V690, §7 n° 5) : Firestore passe au cache local persistant (`persistentLocalCache` + `persistentMultipleTabManager`, `src/firebase.js` ; cache en mémoire si le navigateur n'a pas IndexedDB). Sans réseau, les lectures en direct (planning, passeport, fiche de lancement de fab…) gardent les dernières données reçues et les écritures attendent sur l'appareil, même après un rechargement de l'onglet, puis partent au retour du réseau.
+  - `src/offline.js` : `cacheForUser(uid)` vide le cache quand un autre compte que le dernier se connecte sur l'appareil (règle `mustClearCache`, `src/cacheUser.js`, testée ; clé `localStorage` `enogia_cache_uid`) ; `signOutClean` attend l'envoi des modifications (4 s), demande confirmation hors ligne, déconnecte puis vide le cache ; `flushPending` au retour du réseau (message « De retour en ligne… »).
+  - Déconnexion de minuit et déconnexion « autre jour » repoussées tant que l'appareil est hors ligne (des modifications partiraient sans compte).
+  - Bandeau hors ligne : nouveau texte, sans « Recharger » (une page rechargée sans réseau ne s'ouvre pas).
+  - Limite : l'onglet doit avoir été ouvert avec le réseau (pas de service worker) ; ouvrir le site à froid sans réseau ne marche pas.
+- Clés `localStorage` : `enogia_cache_uid` (dernier compte connecté sur l'appareil).
+- Fichiers : `src/firebase.js`, `src/offline.js`, `src/cacheUser.js` (+ test), `src/App.js`.

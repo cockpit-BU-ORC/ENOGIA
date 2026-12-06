@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { initializeFirestore } from "firebase/firestore";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache } from "firebase/firestore";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
@@ -14,7 +14,12 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig); // v395 : exporté pour Firebase Storage (photos, chargé à la demande)
 // ignoreUndefinedProperties : un champ « undefined » (ex. groupPjs d'un retard sur un seul PJ) est ignoré au lieu de faire échouer l'enregistrement.
-export const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+// v714 (audit V690, §7 n° 5 « mode atelier hors ligne ») : cache local persistant (IndexedDB, plusieurs onglets) — sans réseau, la
+// tablette garde le planning, la fiche de lancement de fab et le reste déjà lus, et les modifications attendent sur l'appareil pour
+// partir au retour du réseau (même après un rechargement). Navigateur sans IndexedDB (navigation privée, tests) : cache en mémoire.
+const canPersist = typeof window !== "undefined" && typeof indexedDB !== "undefined";
+export const PERSISTENT_CACHE = canPersist;
+export const db = initializeFirestore(app, { ignoreUndefinedProperties: true, localCache: canPersist ? persistentLocalCache({ tabManager: persistentMultipleTabManager() }) : memoryLocalCache() });
 
 // ── Authentification ───────────────────────────────────────────
 // Connexion restreinte aux comptes Google du domaine @enogia.com.
