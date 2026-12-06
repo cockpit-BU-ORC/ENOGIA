@@ -10,7 +10,8 @@ import { VibBlock } from "./TestFiche";
 
 const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "—");
-const btn = (primary, ghost) => ({ padding: "6px 12px", minHeight: 32, borderRadius: 8, border: "1px solid " + (primary && !ghost ? T.ink900 : T.line), background: primary && !ghost ? T.ink900 : T.card, color: primary && !ghost ? T.card : T.ink700, fontSize: FZ.sm, fontWeight: 600, cursor: "pointer", fontFamily: T.font });
+// v727 (Encre) : seul le bouton principal a un aplat ; les autres sont du texte
+const btn = (primary, ghost) => ({ padding: "6px 10px", minHeight: 32, borderRadius: 8, border: "1px solid " + (primary && !ghost ? T.ink900 : "transparent"), background: primary && !ghost ? T.ink900 : "transparent", color: primary && !ghost ? T.card : T.ink700, fontSize: FZ.sm, fontWeight: primary && !ghost ? 600 : 500, cursor: "pointer", fontFamily: T.font });
 const field = () => ({ padding: "4px 6px", minHeight: 28, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.xs, fontFamily: T.font, boxSizing: "border-box", width: "100%" });
 
 // Résumé dans la fiche de tests du PJ : avancement, NOK, signature, boutons

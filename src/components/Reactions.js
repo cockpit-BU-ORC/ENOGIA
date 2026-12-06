@@ -19,14 +19,15 @@ export function Reactions({ c, pj, idx }) {
   if (!react) return null;
   const r = (c && c.reactions) || {};
   const nameOf = e => ((options || []).find(o => lc(o.email) === lc(e)) || {}).name || nameFromEmail(e);
-  const chip = on => ({ display: "inline-flex", alignItems: "center", gap: 4, minHeight: 26, padding: "0 8px", borderRadius: 999, border: "1px solid " + (on ? T.accent || T.teal500 : T.line), background: on ? T.accentSoft || T.teal100 : T.card, color: T.ink700, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font });
+  // v727 (Encre, point E) : réactions sans contour ; la mienne sur fond doux
+  const chip = on => ({ display: "inline-flex", alignItems: "center", gap: 4, minHeight: 26, padding: "0 8px", borderRadius: 8, border: "none", background: on ? T.surfaceAlt : "transparent", color: T.ink700, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font });
   const used = REACTIONS.filter(e => (r[e] || []).length).concat(Object.keys(r).filter(e => !REACTIONS.includes(e) && (r[e] || []).length));
   return (<div ref={box} style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 6, position: "relative" }}>
     {used.map(e => { const who = r[e] || [], on = !!me && who.map(lc).includes(lc(me));
       return <button key={e} type="button" aria-pressed={on} onClick={() => react(pj, idx, e)} title={who.map(nameOf).join(", ")} aria-label={e + " " + who.length + " — " + who.map(nameOf).join(", ")} style={chip(on)}>
         <span aria-hidden="true">{e}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{who.length}</span></button>; })}
     <button type="button" aria-expanded={open} aria-label="Ajouter une réaction" onClick={() => setOpen(v => !v)} className="e-hov-ink"
-      style={{ ...chip(false), color: T.ink500, borderStyle: "dashed", "--e-hov-ink": T.ink900 }}>＋ Réagir</button>
+      style={{ ...chip(false), color: T.ink500, "--e-hov-ink": T.ink900 }}>Réagir</button>
     {open && <div role="menu" aria-label="Réactions" style={{ position: "absolute", left: 0, bottom: "calc(100% + 4px)", zIndex: 30, display: "flex", gap: 2, padding: 4, ...glassPanel(), border: "none", borderRadius: 16, boxShadow: T.shadowMd }}>
       {REACTIONS.map(e => { const on = !!me && (r[e] || []).map(lc).includes(lc(me));
         return <button key={e} type="button" role="menuitemcheckbox" aria-checked={on} aria-label={"Réagir " + e} onClick={() => { react(pj, idx, e); setOpen(false); }}

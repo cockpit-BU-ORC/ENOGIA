@@ -7,7 +7,7 @@ import { useFitHeight } from "../fitHeight";
 import { T, FZ } from "../theme";
 import { fmt } from "../parsers";
 import { getPjMeta, Avatar, PjPlate, relTime } from "../pjMeta";
-import { PjChecklist, NavIcon, Segmented, Pill, Btn, chipStyle } from "./SharedUI";
+import { PjChecklist, NavIcon, Segmented, Pill, Btn, chipStyle, linkBtn } from "./SharedUI";
 import { MentionPicker, MentionTextarea } from "./MentionPicker";
 import { useMentions } from "../mentionContext";
 import { typedMentions, firstNameOf, lc } from "../mentions";
@@ -159,7 +159,7 @@ function Thread({ pj, meta, list, seePrivate, pinOk, me, data, myPjs, seeAll, au
       <h2 style={{ margin: 0, fontSize: FZ.lg, fontWeight: 600, fontFamily: T.fontDisplay, color: T.ink900, minWidth: 0 }}>{meta.nomProjet || pj}</h2>
       {chef && <span style={{ fontSize: FZ.xs, color: T.ink500 }}>CdP {chef}</span>}
       <span style={{ flex: 1 }} />
-      {openPj && <Btn size="sm" onClick={() => openPj(pj)}>Ouvrir la fiche</Btn>}
+      {openPj && <button type="button" onClick={() => openPj(pj)} style={linkBtn()}>Ouvrir la fiche</button>}
     </header>
     <div style={{ flex: 1, overflowY: "auto", padding: "12px 14px", display: "flex", flexDirection: "column", gap: 12 }}>
       {!items.length && <div role="status" style={{ color: T.ink500, fontSize: FZ.sm, padding: "24px 0", textAlign: "center" }}>Pas encore de commentaire sur {pj}. Écrivez le premier ci-dessous ; @ pour citer quelqu'un.</div>}
@@ -201,7 +201,7 @@ function Thread({ pj, meta, list, seePrivate, pinOk, me, data, myPjs, seeAll, au
       <MentionPicker text={text} pjs={[pj, ...others]} due={due} onDue={setDue} />
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         {pinOk && <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500, cursor: "pointer" }}><input type="checkbox" checked={isPrivate} onChange={e => setIsPrivate(e.target.checked)} /> Privé (direction et admins)</label>}
-        <Btn size="sm" aria-expanded={sendOpen} onClick={() => setSendOpen(v => !v)}>{others.length ? "Envoyer à " + (others.length + 1) + " PJ" : "Envoyer à…"}</Btn>
+        <Btn v="ghost" size="sm" aria-expanded={sendOpen} onClick={() => setSendOpen(v => !v)}>{others.length ? "Envoyer à " + (others.length + 1) + " PJ" : "Envoyer à…"}</Btn>
         <span style={{ flex: 1 }} />
         {!authorName && <span style={{ fontSize: FZ.xs, color: T.red600 }}>Connectez-vous pour écrire.</span>}
         <Btn v="pri" size="sm" disabled={!text.trim() || !authorName || busy} onClick={send}>Envoyer</Btn>

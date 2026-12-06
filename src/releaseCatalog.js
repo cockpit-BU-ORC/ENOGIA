@@ -2265,4 +2265,9 @@ export const RELEASE_CATALOG = [
   { v: "726", t: "L'accueil en Encre", items: [
     ["Accueil", "Cadrans sans pastilles ni carrés d'icônes"],
   ] },
+  { v: "727", t: "Fenêtres et checklists en Encre", items: [
+    ["Tests", "Fiche de tests et checklists sans boîtes"],
+    ["Fiche d'un PJ", "État en point + mot"],
+    ["Commentaires", "Mentions et réactions en texte"],
+  ] },
 ];

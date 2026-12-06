@@ -3,7 +3,7 @@
 // checklist de debug avec les demandes spécifiques du client (D12), signature au doigt ou à la souris.
 import React, { useEffect, useRef, useState } from "react";
 import { glassPanel, T, FZF as FZ, btn as themeBtn } from "../theme";
-import { chipStyle, tableTh } from "./SharedUI";
+import { chipStyle, tableTh, IconBtn, linkBtn, NavIcon } from "./SharedUI";
 import { SECTIONS, statusOf } from "../testPlan";
 import { DEBUG_FIELDS } from "../debugChecklist";
 import { BOOK_DOC, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress, testRows, setTestMark, setTestDetail, addAsk, delAsk } from "../testFiche";
@@ -32,11 +32,10 @@ export function StepRail({ steps, cur, onPick }) {
   useEffect(() => { const P = prev.current; prev.current = Object.fromEntries(steps.map(s => [s.id, s.st])); if (!P) return;
     steps.forEach(s => { if (s.st === "done" && P[s.id] !== "done") fxPlay(els.current[s.id], "e-fx-glowcard"); }); });
   return <ol aria-label="Étapes de la fiche" className="enogia-step-rail" style={{ listStyle: "none", margin: 0, padding: 0, position: "relative" }}>
-    <span aria-hidden="true" className="enogia-step-line" style={{ position: "absolute", left: 21, top: 18, bottom: 18, width: 2, background: T.line }} />
     {steps.map((s, i) => { const on = i === cur, done = s.st === "done", bad = s.st === "bad";
       return <li key={s.id} ref={el => { els.current[s.id] = el; }} style={{ position: "relative", borderRadius: 8 }}><button type="button" onClick={() => onPick(i)} aria-current={on ? "step" : undefined}
-        style={{ width: "100%", display: "grid", gridTemplateColumns: "30px 1fr", gap: 10, alignItems: "center", textAlign: "left", border: "none", borderRadius: 8, padding: "8px 6px", minHeight: 52, cursor: "pointer", fontFamily: T.font, background: on ? T.card : "transparent", boxShadow: on ? "inset 3px 0 0 " + T.ink900 + ", " + T.shadowSm : "none" }}>
-        <span aria-hidden="true" style={{ position: "relative", zIndex: 1, width: 30, height: 30, borderRadius: "50%", display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 13, background: done ? T.emerald600 : T.card, border: "2px " + (done || on ? "solid " : "dashed ") + (done ? T.emerald600 : bad ? T.red500 : on ? T.ink900 : T.line), color: done ? T.card : on ? T.ink900 : T.ink500 }}>{done ? "✓" : i + 1}</span>
+        style={{ width: "100%", display: "grid", gridTemplateColumns: "30px 1fr", gap: 10, alignItems: "center", textAlign: "left", border: "none", borderRadius: 8, padding: "8px 6px", minHeight: 52, cursor: "pointer", fontFamily: T.font, background: on ? T.surfaceAlt : "transparent" }}>{/* v727 (Encre, point C) : étape ouverte sur fond doux, n° coloré sans rond */}
+        <span aria-hidden="true" style={{ width: 30, height: 30, display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontWeight: bad || on ? 600 : 400, fontSize: 15, color: done ? T.emerald600 : bad ? T.red600 : on ? T.ink900 : T.ink500 }}>{done ? <NavIcon name="check" size={16} /> : i + 1}</span>
         <span style={{ minWidth: 0 }}><span style={{ display: "block", fontWeight: 600, fontSize: FZ.sm, color: T.ink900 }}>{s.t}</span><span style={{ display: "block", fontSize: 12, color: bad ? T.red600 : done ? T.emerald600 : T.ink500, fontWeight: bad || done ? 500 : 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.s}</span></span>
       </button></li>; })}
   </ol>;
@@ -104,11 +103,11 @@ export function BookStep({ r, plan, book, bookApi, canMark, saveTests, who, canA
             <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, color: T.ink500, minWidth: 18 }}>{i + 1}</span><span style={{ flex: 1, minWidth: 0 }}>{c.title}</span>
             <em style={{ fontStyle: "normal", color: c.pb ? T.red600 : T.ink500, fontWeight: c.pb ? 600 : 500, fontVariantNumeric: "tabular-nums" }}>{c.pb ? c.pb + " problème" + (c.pb > 1 ? "s" : "") + " · " : ""}{c.valid} / {c.total}</em></button></li>)}
         </ol>
-        {pr.problems.length > 0 && <div style={{ border: "1px solid " + T.red500, background: T.red100, borderRadius: 8, padding: "8px 10px", fontSize: 13 }}><b style={{ color: T.red600 }}>Problèmes signalés ({pr.problems.length})</b>
+        {pr.problems.length > 0 && <div style={{ fontSize: 13 }}><b style={{ color: T.red600, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}><i aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 1, transform: "rotate(45deg)", background: T.red600 }} />{pr.problems.length} problème{pr.problems.length > 1 ? "s" : ""} signalé{pr.problems.length > 1 ? "s" : ""}</b>{/* v727 : plus d'encadré rose */}
           {pr.problems.slice(0, 4).map(p => <div key={p.id} style={{ marginTop: 4, color: T.ink900 }}><button type="button" onClick={() => { setFocus({ id: p.id }); setOpen(true); }} style={{ border: "none", background: "transparent", padding: 0, color: T.ink900, fontWeight: 500, cursor: "pointer", textDecoration: "underline", fontFamily: T.font, fontSize: 13 }}>{p.title}</button>{p.c ? " : " + p.c : ""}</div>)}
           {pr.problems.length > 4 && <div style={{ color: T.ink700, marginTop: 4 }}>+ {pr.problems.length - 4} autre{pr.problems.length - 4 > 1 ? "s" : ""} dans le livret</div>}</div>}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <button type="button" onClick={() => { setFocus(null); setOpen(true); }} style={B("sec", "md")}>{canMark ? (pr.valid || pr.ok || pr.pb ? "Reprendre le livret" : "Ouvrir le livret") : "Consulter le livret"}</button>
+          <button type="button" onClick={() => { setFocus(null); setOpen(true); }} style={B("ghost", "md")}>{canMark ? (pr.valid || pr.ok || pr.pb ? "Reprendre le livret" : "Ouvrir le livret") : "Consulter le livret"}</button>
           <IoButtons io={io} canMark={canMark} />
         </div>
       </div>
@@ -283,11 +282,11 @@ export function TestsChecklistStep({ r, plan, catalog, act, canMark, canAsk, sav
       <div style={{ minWidth: 0 }}><div style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, color: T.ink900 }}>{pr.done} test{pr.done > 1 ? "s" : ""} renseigné{pr.done > 1 ? "s" : ""} sur {pr.total}</div>
         <div style={{ fontSize: 13, color: T.ink500 }}>{pr.ok} OK{pr.ko ? " · " + pr.ko + " NOK" : ""}{plan.asks.length ? " · " + plan.asks.length + " demande" + (plan.asks.length > 1 ? "s" : "") + " du client" : ""}</div>
         <Bars total={pr.total} ok={pr.ok} bad={pr.ko} /></div>
-      <button type="button" onClick={() => setOpen(true)} style={B("sec", "md")}>{canMark ? (pr.done ? "Continuer la checklist" : "Remplir la checklist de tests") : canAsk ? "Ouvrir · demandes du client" : "Voir la checklist"}</button>
+      <button type="button" onClick={() => setOpen(true)} style={B("ghost", "md")}>{canMark ? (pr.done ? "Continuer la checklist" : "Remplir la checklist de tests") : canAsk ? "Ouvrir · demandes du client" : "Voir la checklist"}</button>
     </div>
     <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 8 }}>
       {groups.map(g => [["", g.rows], ...(g.k === "interne" ? [[" · Demandes du client", g.asks]] : [])].map(([suf, L]) => { const ok = L.filter(x => statusOf(plan, g.k, x.id) === "ok").length, ko = L.filter(x => statusOf(plan, g.k, x.id) === "ko").length;
-        return <div key={g.k + suf} style={{ border: "1px solid " + (ko ? T.red500 : T.line), background: ko ? T.red100 : "transparent", borderRadius: 8, padding: "8px 10px", display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }}>
+        return <div key={g.k + suf} style={{ borderBottom: "1px solid " + T.line, padding: "8px 2px", display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }}>{/* v727 : section en ligne, sans cadre ni fond rose */}
           <span>{label(g.k)}{suf}</span><span style={{ fontVariantNumeric: "tabular-nums", color: ko ? T.red600 : T.ink500, fontWeight: ko ? 600 : 500 }}>{ko ? ko + " NOK · " : ""}{ok + ko} / {L.length}</span></div>; }))}
     </div>
     {extra}
@@ -301,12 +300,12 @@ function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTest
   const all = groups.flatMap(g => [...g.rows, ...g.asks].map(x => ({ ...x, k: g.k }))), done = all.filter(x => ["ok", "ko"].includes(statusOf(plan, x.k, x.id))).length, ko = all.filter(x => statusOf(plan, x.k, x.id) === "ko").length;
   const th = { ...tableTh({ sticky: true, bg: T.surfaceAlt }), whiteSpace: "normal", overflowWrap: "anywhere" }; // v457 : en-tête commun, collé en haut ; v675 : à la ligne
   const td = { padding: "4px 6px", borderBottom: "1px solid " + T.line, verticalAlign: "top", fontSize: FZ.xs, color: T.ink900, overflowWrap: "anywhere" };
-  const Cell = ({ k, id, val, lab }) => { const st = statusOf(plan, k, id), on = (val === "ok" && st === "ok") || (val === "nok" && st === "ko"), tone = val === "ok" ? [T.emerald600, T.emerald100] : [T.red600, T.red100];
+  const Cell = ({ k, id, val, lab }) => { const st = statusOf(plan, k, id), on = (val === "ok" && st === "ok") || (val === "nok" && st === "ko");
     return <button type="button" disabled={!canMark} aria-pressed={on} aria-label={lab} onClick={() => saveTests(setTestMark(plan, k, id, val, who))}
-      style={{ width: 40, minHeight: 30, borderRadius: 8, border: "1px solid " + (on ? tone[0] : T.line), background: on ? tone[1] : T.card, color: on ? tone[0] : T.ink300, fontWeight: 500, fontSize: FZ.xs, cursor: canMark ? "pointer" : "default", fontFamily: T.font }}>{on ? "X" : ""}</button>; };
+      style={{ width: 30, minHeight: 30, borderRadius: 6, border: "1.5px solid " + (on ? (val === "ok" ? T.ink900 : T.red600) : T.line), background: on ? (val === "ok" ? T.ink900 : T.red600) : T.card, color: T.onFill, display: "grid", placeItems: "center", cursor: canMark ? "pointer" : "default", fontFamily: T.font }}>{on ? <NavIcon name={val === "ok" ? "check" : "close"} size={14} /> : ""}</button>; }; // v727 (Encre, point D) : case remplie d'encre (OK) ou de rouge (NOK)
   const Row = ({ k, x }) => { const d = (tres[k] || {})[x.id] || {}, st = statusOf(plan, k, x.id);
-    return <tr style={{ background: st === "ko" ? T.red100 : "transparent" }}>
-      <td style={{ ...td, fontWeight: 600 }}>{x.label}{x.ask && <span style={{ display: "block", fontWeight: 500, fontSize: 12, color: T.info600, marginTop: 2 }}>{x.fiche ? "fiche projet" : "demande du client"}{x.by ? " · " + x.by : ""}{x.at ? " · " + fdt(x.at) : ""}</span>}
+    return <tr>
+      <td style={{ ...td, fontWeight: 600, color: st === "ko" ? T.red600 : T.ink900, boxShadow: st === "ko" ? "inset 3px 0 0 " + T.red600 : "none" }}>{x.label}{x.ask && <span style={{ display: "block", fontWeight: 500, fontSize: 12, color: T.info600, marginTop: 2 }}>{x.fiche ? "fiche projet" : "demande du client"}{x.by ? " · " + x.by : ""}{x.at ? " · " + fdt(x.at) : ""}</span>}
         {x.ask && canAsk && !x.fiche && <button type="button" onClick={async () => { if (await askConfirm({ title: "Retirer la demande « " + x.label + " » ?", message: "Elle disparaît de la checklist de tests de " + r.pj + ".", confirmLabel: "Retirer la demande", danger: true })) saveTests(delAsk(plan, x.id)); }} style={{ border: "none", background: "transparent", color: T.red600, fontSize: 12, fontWeight: 500, padding: 0, marginTop: 2, cursor: "pointer", fontFamily: T.font, minHeight: 24 }}>Retirer</button>}</td>
       <td style={{ ...td, textAlign: "center" }}><Cell k={k} id={x.id} val="ok" lab={"OK : " + x.label} /></td>
       <td style={{ ...td, textAlign: "center" }}><Cell k={k} id={x.id} val="nok" lab={"NOK : " + x.label} /></td>
@@ -318,7 +317,7 @@ function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTest
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "12px 16px", borderBottom: "1px solid " + T.line }}>
         <div style={{ flex: "1 1 300px" }}><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Checklist de tests · <span style={{ fontFamily: T.fontMono }}>{r.pj}</span></div>
           <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Même format que la checklist de debug : OK ou NOK sur chaque test ; en cas de NOK, le problème, sa cause, le correctif et le temps passé. Enregistré à chaque saisie.</div></div>
-        <button type="button" onClick={onClose} style={B("sec", "md")}>Fermer</button>
+        <IconBtn icon="close" label="Fermer" onClick={onClose} />
       </div>
       <div style={{ overflowY: "auto", overflowX: "hidden", flex: 1 }}>{/* v675 : plus de défilement de côté — colonnes en proportions, textes à la ligne */}
         <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
@@ -328,9 +327,9 @@ function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTest
             <tbody><tr><th colSpan={8} style={{ textAlign: "left", padding: "8px 8px", background: T.surface, fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, borderBottom: "1px solid " + T.line }}>{label(g.k)}</th></tr>
               {g.rows.length === 0 && <tr><td colSpan={8} style={{ ...td, color: T.ink500 }}>Aucun test retenu</td></tr>}
               {g.rows.map(x => <Row key={x.id} k={g.k} x={x} />)}</tbody>
-            {g.k === "interne" && <tbody><tr><th colSpan={8} style={{ textAlign: "left", padding: "8px 8px", background: T.info100, color: T.info600, fontSize: 13, fontWeight: 500, borderBottom: "1px solid " + T.line }}>
+            {g.k === "interne" && <tbody><tr><th colSpan={8} style={{ textAlign: "left", padding: "14px 8px 6px", color: T.ink900, fontSize: 13, fontWeight: 600, borderBottom: "1px solid " + T.line }}>
               {label(g.k)} · Demandes spécifiques du client
-              {canAsk && <button type="button" onClick={() => setAsk({ label: "", hint: "" })} style={{ ...B("sec", "sm"), marginLeft: 10 }}>＋ Ajouter une demande</button>}</th></tr>
+              {canAsk && <button type="button" onClick={() => setAsk({ label: "", hint: "" })} style={{ ...linkBtn(), marginLeft: 12, fontWeight: 500 }}>Ajouter une demande</button>}</th></tr>
               {ask && <tr><td colSpan={8} style={{ ...td, background: T.surface }}><div style={{ display: "grid", gridTemplateColumns: "minmax(200px,1fr) minmax(240px,2fr) auto auto", gap: 8, alignItems: "center", padding: 4 }}>
                 <input autoFocus={AF} value={ask.label} onChange={e => setAsk(a => ({ ...a, label: e.target.value }))} placeholder="Test demandé par le client" aria-label="Test demandé par le client" style={{ ...field(), fontSize: FZ.sm }} />
                 <input value={ask.hint} onChange={e => setAsk(a => ({ ...a, hint: e.target.value }))} placeholder="Objectif ou précision (facultatif)" aria-label="Objectif de la demande" style={{ ...field(), fontSize: FZ.sm }} />

@@ -6,7 +6,7 @@
 // Fenêtre centrale floutée (téléphone : monte du bas), entrée 240 ms / sortie 180 ms, Échap / clic à côté / croix pour fermer.
 // v265 : contenu refait d'après la maquette B (onglets) — voir RowDetail plus bas.
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { glassPanel, T, FZF as FZ, inkOn, mixHex, stageSoft, btn as themeBtn } from "../theme";
+import { glassPanel, T, FZF as FZ, mixHex, stageSoft, btn as themeBtn } from "../theme";
 import { plannedSnOf, ETAT_EDITS, getPjMeta, ETAT_META, chefsOf, orcChefsOf, EpcTag, PresenceChip, presenceKind, presenceFirstDate, presenceDates, CountryFlag, relTime, Avatar } from "../pjMeta";
 import { NavIcon, PjPlate, OpenIn, Pill, Tabs, tileBtn, linkBtn, IconBtn, StepRibbon } from "./SharedUI";
 import { ProjectComments, DelayAllocations, EditMetaForm } from "./ProjectModal";
@@ -72,7 +72,7 @@ function TodoLine({ urgent, t, s, act, onAct }) {
   return <div className="e-act-scope" style={{ display: "grid", gridTemplateColumns: "12px minmax(0,1fr) auto", gap: 10, alignItems: "center" }}>
     <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: urgent ? T.red600 : T.ink300 }} />
     <span style={{ minWidth: 0, fontSize: 13 }}>{urgent ? <b style={{ fontWeight: 600, color: T.red600 }}>{t}<span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}> (urgent)</span></b> : t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span>
-    {act ? <button type="button" onClick={onAct} className={"e-btn e-btn-sec" + (urgent ? "" : " e-act")} style={{ ...themeBtn("sec", "sm") }}>{act}</button> : <span />}</div>;
+    {act ? <button type="button" onClick={onAct} className="e-btn e-btn-ghost e-act" style={{ ...themeBtn("ghost", "sm") }}>{act}</button> /* v727 (Encre, point B) : action sans cadre, au survol (toujours visible au doigt) */ : <span />}</div>;
 }
 function RoleLine({ chip, tone, t, s, act, onAct }) {
   const bg = tone === "bad" ? T.red100 : tone === "warn" ? T.amber100 : tone === "ok" ? T.emerald100 : T.surface, fg = tone === "bad" ? T.red600 : tone === "warn" ? T.amber600 : tone === "ok" ? T.emerald600 : T.ink700;
@@ -158,7 +158,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   return (<div style={{ fontFamily: T.font }} onKeyDown={e => { if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); setOpen(null); } }}>
     {/* Où en est la machine, en une ligne */}
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-      <span style={{ fontFamily: T.fontLabel, fontSize: 13, fontWeight: 500, background: bar, color: inkOn(bar), borderRadius: 999, padding: "3px 12px" }}>{title}{shipped ? "" : " · " + pct + " %"}</span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: T.fontLabel, fontSize: 13, fontWeight: 600, color: T.ink900 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 99, background: bar, flexShrink: 0 }} />{title}{shipped ? "" : <span style={{ fontWeight: 500, color: T.ink500 }}>{pct} %</span>}</span>{/* v727 (Encre, point B) : point de l'état + mot + pourcentage */}
       <span style={{ fontSize: FZ.sm, color: T.ink700 }}>{shipped ? "Partie le " + dmy(r.depart) : daysLeft == null ? "Départ pas encore daté" : <>Départ le <b style={{ color: T.ink900 }}>{dmy(r.depart)}</b>{daysLeft > 0 ? " · dans " + daysLeft + " j" : daysLeft === 0 ? " · aujourd'hui" : ""}</>}</span>
       {drift !== 0 && !shipped && pill((drift > 0 ? "+" : "−") + Math.abs(drift) + " j sur l'initial", drift > 0 ? T.red600 : T.emerald600, drift > 0 ? T.red100 : T.emerald100, "d")}
     </div>

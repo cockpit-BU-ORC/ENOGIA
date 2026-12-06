@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans une fenêtre, « Annuler » / « Fermer » n'ont pas de cadre (ghost ou croix) ; une case cochée se remplit (encre = OK, rouge = NOK) ; une ligne en défaut = trait rouge en tête, jamais un fond rose ; une mention s'écrit « @Nom » en violet, sans pastille. (V727)
 - un repère en tête de ligne (`LeadChip`, `DateChip`) n'a pas de fond : le chiffre seul dans la couleur du jugement ; un chiffre clé de l'accueil n'a pas de rond d'icône (libellé gris au-dessus) ; un lien d'accueil est souligné, sans flèche. (V726)
 - Encre hors boutons : une pastille de statut = point de couleur + mot (`Pill`, losange pour un retard), une liste de filtre = `selInk()` + `e-sel`, une action secondaire de ligne ou de cadran = `e-act` (visible au survol, au clavier, toujours au doigt) ; un menu de choix = lignes de texte, fond pâle au survol, coche pour le choix. (V724)
 - boutons « Encre » : un bouton n'a pas de fond au repos (sec = filet fin, ghost / dan = texte), une seule action pleine par écran (pri, en encre, `Btn arrow` si elle ouvre une autre vue) ; une bascule = `Chip toggle` (interrupteur), un choix exclusif = `Segmented` (mots + point) ; jamais de bouton à fond blanc et contour écrit sur place. (V723)
@@ -206,12 +207,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V727** : **Fenêtres et checklists en Encre** (maquette validée, B à F ; vue Présentation écartée) : état de la fiche PJ en point + mot ; fiche de tests (n° colorés, problèmes en ligne rouge) ; checklist de tests (cases remplies, trait rouge NOK, `IconBtn`) ; mentions et réactions en texte ; « Annuler » ghost dans `askConfirm`.
 - **V726** : **L'accueil en Encre** (maquette validée, A à G) : `Head` icône seule, `Pill` de l'accueil en point + mot, liens soulignés sans flèche, « Ouvrir » au survol ; La journée en colonnes à filets ; `Kpi` sans rond d'icône (libellé au-dessus) ; `LeadChip` sans carré teinté (partout) ; transports en ligne de chiffres et `Tag`.
 - **V725** : **Fenêtres et compteurs en Encre** (maquette validée, A à E) : compteurs de la Liste en ligne de chiffres ; RAI (outils en mots, tuiles `.lt-*` sans ombre ni carré teinté) ; Déclarer un retard (choix en `chipStyle`, liens, pri en contour tant qu'il manque) ; `PlanSwitch` en mots avec point qui glisse ; croix seules (`IconBtn`).
 - **V724** : **Encre ailleurs** (maquette validée, points 1 à 6) : `selInk()` pour les listes de filtre, `Pill` de statut en point + mot (losange rouge pour bad), `EtatSelect pill` idem, actions au survol (`.e-act`), menus `DropFilter` en texte avec coche, outils de `BarTools` sans cadre, fiche de tests allégée.
 - **V723** : **Boutons « Encre »** (planche validée, famille 3) : `btn()` sans fond (sec = filet fin, ghost / dan = texte), pri seule pleine avec `Btn arrow` ; `Chip` sans contour, `Chip toggle` en interrupteur ; `Segmented` en mots avec un point ; `linkBtn` souligné ; pagineur et filtres du Passeport sans boîte.
 - **V722** : **Liste, Gantt et fiche d'un PJ plus clairs** (maquette validée) : dates « 27 déc » (`fmtMode`, `MOIS3`) et en gris, départ noir, colonne Commentaires retirée ; « Tâches / Retards » en tête des deux Gantt ; « À traiter » par urgence et Voyants sans pastilles vides dans la fiche d'un PJ.
-- **V721** : **Liste et Gantt plus lisibles** (maquette validée) : colonne « À surveiller » (RAI, achats) à la place d'Avancement, états entiers ; week-ends réduits en vue Jours du Gantt production (`enogia_gantt_we`) ; en-tête du Gantt détaillé dégagé.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

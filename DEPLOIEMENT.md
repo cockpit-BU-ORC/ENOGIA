@@ -6497,3 +6497,13 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - G Transports : `TransportSummary` en ligne de chiffres ; étiquettes `Tag` (point / losange + mot) à la place de `TAG`.
 - Clés `localStorage` : aucune nouvelle.
 - Fichiers : `src/components/HomeView.js`, `src/components/RoleHome.js`, `src/components/leadChips.js`.
+
+## V727 — Fenêtres et checklists en Encre
+- Ce qui change (maquette `maquettes-design/v727-presentation-fenetres.html`, points B à F validés ; A, la vue Présentation, écartée par Gabriel) :
+  - B `RowDetail.js` : état = point de la couleur + mot + pourcentage gris (plus de pilule pleine, `inkOn` retiré) ; `TodoLine` : action `btn("ghost")` + `.e-act` pour toutes les lignes.
+  - C `TestFiche.js` : rail des étapes sans ronds ni trait (n° coloré, coche verte si fait, fond doux sur l'étape ouverte) ; problèmes du livret en ligne rouge avec losange ; « Reprendre le livret » / « Continuer la checklist » en ghost ; sections FAT en lignes à filet.
+  - D Checklist de tests : cases OK / NOK remplies d'encre ou de rouge avec coche / croix, ligne NOK = trait rouge en tête + libellé rouge (plus de fond rose), intertitre « Demandes du client » sans bandeau bleu, « Ajouter une demande » en `linkBtn`, « Fermer » = `IconBtn`. `DebugChecklist.js` : `btn()` secondaire sans cadre.
+  - E `CommentMarks.js` : « @Nom » en violet 600 sans pastille ; `Reactions.js` : réactions sans contour (la mienne sur fond doux), « Réagir » sans ＋ ; `CommentsView.js` : « Ouvrir la fiche » en `linkBtn`, « Envoyer à… » en ghost.
+  - F `confirm.js` : « Annuler » en ghost.
+- Clés `localStorage` : aucune nouvelle.
+- Fichiers : `src/components/RowDetail.js`, `src/components/TestFiche.js`, `src/components/DebugChecklist.js`, `src/components/CommentMarks.js`, `src/components/Reactions.js`, `src/components/CommentsView.js`, `src/confirm.js`.

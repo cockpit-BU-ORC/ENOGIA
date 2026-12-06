@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v727",
+    date: "2026-12-06",
+    title: "V727 : Fenêtres et checklists en Encre",
+    items: [
+      { t: "Tests", d: "Fiche de tests : étapes en numéros colorés, problèmes en ligne rouge ; la checklist de tests coche OK en encre et NOK en rouge, la ligne NOK marquée d'un trait rouge." },
+      { t: "Fiche d'un PJ", d: "L'état s'écrit en point + mot + pourcentage ; « Voir » et « Ouvrir » apparaissent au survol." },
+      { t: "Commentaires", d: "Mentions en violet sans pastille, réactions et « Ouvrir la fiche » en texte." },
+    ],
+  },
+  {
     id: "2026-12-v726",
     date: "2026-12-06",
     title: "V726 : L'accueil en Encre",
