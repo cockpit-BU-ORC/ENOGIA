@@ -6380,3 +6380,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Limite : l'onglet doit avoir été ouvert avec le réseau (pas de service worker) ; ouvrir le site à froid sans réseau ne marche pas.
 - Clés `localStorage` : `enogia_cache_uid` (dernier compte connecté sur l'appareil).
 - Fichiers : `src/firebase.js`, `src/offline.js`, `src/cacheUser.js` (+ test), `src/App.js`.
+
+## V715 — Garde des commentaires (audit S5)
+- Ce qui change : nouvelles fonctions serveur `gardeCommentairesProd` / `gardeCommentairesBeta` (`onDocumentWrittenWithAuthContext` sur `planning/comments` et `planning/beta_comments`). Pour chaque écriture d'un compte (hors propriétaire et hors serveur), `guardComments` (`functions/commentGuard.js`, testé) compare avant / après : un commentaire existant (repéré par date + auteur) dont un champ figé change (`author`, `text`, `date`, `linkedDate`, `private`, `mentions`, `groupId`, `groupPjs`) reprend sa valeur ; un commentaire disparu revient à sa place si l'auteur de l'écriture n'est pas admin (`isAdminEmail` : propriétaire, ou niveau « a » sur Planning ou Projets, même calcul que le site). « Vu », « Traité », réactions, état d'une demande restent libres.
+  - Trace : `planning/commentGuard.events` (lue par le propriétaire seul ; règle + test, `npm run test:rules` : 21 tests) et journaux de la fonction.
+  - Choix (Gabriel, 06/12) : garde serveur plutôt qu'une migration « un document par commentaire ».
+- **À faire par Gabriel** : `firebase deploy --only firestore:rules,functions:gardeCommentairesProd,functions:gardeCommentairesBeta`.
+- Clés `localStorage` : aucune.
+- Fichiers : `functions/commentGuard.js`, `functions/index.js`, `functions/test/commentGuard.test.js`, `functions/package.json`, `functions/LISEZMOI.md`, `firestore.rules`, `rules-test/firestore.rules.test.js`.

@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v715",
+    date: "2026-12-06",
+    title: "V715 : Commentaires, texte protégé par le serveur",
+    items: [
+      { t: "Commentaires", d: "Le texte d'un commentaire ne peut plus être réécrit par quelqu'un d'autre : le serveur remet l'original. Seuls les admins suppriment un commentaire." },
+    ],
+  },
+  {
     id: "2026-12-v714",
     date: "2026-12-06",
     title: "V714 : Mode atelier hors ligne",

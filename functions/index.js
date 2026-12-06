@@ -264,3 +264,29 @@ exports.sauvegardeNuit = onSchedule({ schedule: "0 3 * * *", timeZone: "Europe/P
     } catch (e3) { logger.error("Sauvegarde : e-mail d'alerte impossible", { message: e3 && e3.message }); }
   }
 });
+
+// ── v715 (audit S5) : garde des commentaires — une écriture d'un compte qui réécrit le texte (auteur, date…) d'un commentaire existant,
+// ou qui en supprime un sans être admin, est défaite : la liste d'origine revient. Trace dans planning/commentGuard (propriétaire).
+// Les écritures du serveur (dont cette remise) ne sont pas contrôlées : pas de boucle.
+const { onDocumentWrittenWithAuthContext } = require("firebase-functions/v2/firestore");
+const { FieldPath } = require("firebase-admin/firestore");
+const { guardComments, isAdminEmail } = require("./commentGuard");
+const guardOf = pfx => onDocumentWrittenWithAuthContext({ document: "planning/" + pfx + "comments" }, async ev => {
+  if (ev.authType !== "user" || !ev.data || !ev.data.before || !ev.data.before.exists) return;
+  const before = (ev.data.before.data() || {}).byPj || {}, after = ev.data.after && ev.data.after.exists ? ((ev.data.after.data() || {}).byPj || {}) : {};
+  let email = "";
+  try { const { getAuth } = require("firebase-admin/auth"); email = ((await getAuth().getUser(ev.authId)) || {}).email || ""; } catch (e) { logger.warn("Garde des commentaires : compte introuvable", { authId: ev.authId }); }
+  if (email.toLowerCase() === BACKUP_TO) return; // propriétaire : copie production → bêta, reprises
+  const P = db.collection("planning");
+  const get = async id => { const s = await P.doc(pfx + id).get(); return s.exists ? s.data() : {}; };
+  const [acc, prof] = await Promise.all([get("access"), get("profiles")]);
+  const { patch, events } = guardComments(before, after, isAdminEmail(email, acc, prof));
+  if (!events.length) return;
+  const args = []; Object.entries(patch).forEach(([pj, list]) => args.push(new FieldPath("byPj", pj), list));
+  await P.doc(pfx + "comments").update(...args);
+  const at = new Date().toISOString(), log = events.slice(0, 20).map(e => ({ ...e, at, by: email || "inconnu" }));
+  logger.warn("Garde des commentaires : écriture défaite", { pfx, email, events: log });
+  await P.doc(pfx + "commentGuard").set({ events: FieldValue.arrayUnion(...log), last: at }, { merge: true });
+});
+exports.gardeCommentairesProd = guardOf("");
+exports.gardeCommentairesBeta = guardOf("beta_");

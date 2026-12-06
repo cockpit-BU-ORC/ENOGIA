@@ -143,3 +143,15 @@ Télécharger le fichier depuis la console (Storage › `sauvegardes/`), **hors 
 - `node scripts/sauvegarde-lire.js <fichier.json.gz> planning/current --out current.json` : un document en clair.
 
 Les dates, références et octets gardent leur type dans une petite étiquette (`{"$t":"time","v":"…"}`). Le script ne fait que lire : remettre un document en base se fait à la main dans la console, ou avec Claude après votre accord explicite.
+
+## Garde des commentaires (v715)
+
+Les commentaires (`planning/comments`, `planning/beta_comments`) sont un document partagé : chacun réécrit la liste d'un PJ, et les règles Firestore ne peuvent pas vérifier l'auteur commentaire par commentaire. Les fonctions `gardeCommentairesProd` / `gardeCommentairesBeta` relisent chaque écriture faite par un compte :
+
+- si le **texte**, l'auteur, la date, la date liée, « privé », les mentions ou le groupe d'un commentaire existant ont changé, l'original revient (le site ne modifie jamais ces champs) ;
+- si un commentaire a **disparu** et que l'auteur de l'écriture n'est pas admin (propriétaire, ou Admin sur Planning ou Projets), il revient à sa place ;
+- « Vu », « Traité », réactions et état d'une demande restent libres ; le propriétaire n'est pas contrôlé (copie production → bêta, reprises) ; les écritures du serveur non plus (pas de boucle).
+
+Chaque écriture défaite est notée dans `planning/commentGuard.events` (PJ, type, champs, adresse, heure), lisible par le propriétaire seul, et dans les journaux de la fonction.
+
+Mise en service : `firebase deploy --only firestore:rules,functions:gardeCommentairesProd,functions:gardeCommentairesBeta`.

@@ -2221,4 +2221,7 @@ export const RELEASE_CATALOG = [
   { v: "714", t: "Mode atelier hors ligne", items: [
     ["Atelier", "Mode hors ligne : données gardées sur l'appareil, modifications envoyées au retour du réseau"],
   ] },
+  { v: "715", t: "Commentaires, texte protégé par le serveur", items: [
+    ["Sécurité", "Garde serveur des commentaires : texte et auteur figés, suppression réservée aux admins (audit S5)"],
+  ] },
 ];

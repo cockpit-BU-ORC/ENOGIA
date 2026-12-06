@@ -172,3 +172,10 @@ test("sauvegarde quotidienne : son état se lit par le propriétaire seul (v713)
   await assertFails(getDoc(P(as(USER), "backupStatus")));
   await assertFails(setDoc(P(as(ADMIN), "backupStatus"), { last: {} }));
 });
+
+test("garde des commentaires : sa trace se lit par le propriétaire seul (v715)", async () => {
+  await seed({ commentGuard: { events: [] } });
+  await assertSucceeds(getDoc(P(as(OWNER), "commentGuard")));
+  await assertFails(getDoc(P(as(ADMIN), "commentGuard")));
+  await assertFails(setDoc(P(as(USER), "commentGuard"), { events: [] }));
+});
