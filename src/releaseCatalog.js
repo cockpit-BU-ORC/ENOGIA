@@ -2287,4 +2287,7 @@ export const RELEASE_CATALOG = [
   { v: "731", t: "Le livret de configuration se modifie dans le site", items: [
     ["Tests", "Modifier le livret sur place"],
   ] },
+  { v: "732", t: "Le planificateur en Encre", items: [
+    ["Planificateur", "Planificateur en Encre"],
+  ] },
 ];

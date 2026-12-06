@@ -577,7 +577,8 @@ export function startReason(plan, n) {
     const l = allLinks(plan).find(x => x.id === n.driver);
     if (l && l.seq) why = "Début fixé par l'ordre de passage " + (l.res === "banc" ? "au banc" : "en production") + " : après " + splitKey(l.from).pj + ".";
     else if (l) { const f = splitKey(l.from), p = (plan.pjs || []).find(x => x.pj === f.pj), lag = Number(l.lag) || 0;
-      why = "Début fixé par le lien avec « " + (f.pj !== n.pj ? f.pj + " · " : "") + stepLabel(p, f.step) + " » (" + (l.type || "FS") + (lag ? (lag > 0 ? " +" : " ") + lag + " j" : "") + ")."; }
+      const t = l.type || "FS", what = "« " + (f.pj !== n.pj ? f.pj + " · " : "") + stepLabel(p, f.step) + " »"; // v732 : le lien dit en mots (plus de « FS »)
+      why = (t[1] === "F" ? "La fin suit " : "Le début suit ") + (t[0] === "F" ? "la fin de " : "le début de ") + what + (lag ? " (" + (lag > 0 ? "+" : "") + lag + " j)" : "") + "."; }
   }
   return why + (pin ? " Date imposée (pas avant le " + isoFr(n.snet) + ")" + (n.snetIgnored ? " : sans effet, la tâche ne peut pas commencer plus tôt." : ".") : " Pas de date imposée.");
 }

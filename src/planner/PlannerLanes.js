@@ -1,7 +1,8 @@
 import React, { useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { T, inkOn } from "../theme";
-import { iconBtn } from "../components/SharedUI"; // v461
+import { iconBtn, IconBtn, Chip } from "../components/SharedUI"; // v461 ; v732 : croix seule, interrupteur
+import { PjPlate } from "../components/SharedUI";
 import { stepLabel, nodeKey, dayNum, isoOfDay, moveStepTo, setStep, orderOf, rulesOf, schedule, benchOf, stepWork, setWork, startAtKeepLinks, startReason } from "./engine";
 import { halfDur, fmtDur } from "./engine"; // v687 : demi-journées
 import { fmtIso, STEP_COLOR, headerCells } from "./PlannerGantt";
@@ -46,7 +47,7 @@ function StepDialog({ it, step, plan, cal, onApply, onClose }) {
     if (w0 != null && work !== "" && Number(work) !== w0) np = setWork(np, it.pj, step, Number(work));
     onApply(np, { pj: it.pj, key: !free && start !== n.start ? it.key : null, want: !free && start !== n.start ? cal.dateOf(cal.idxOnOrAfter(start)) : null });
   };
-  const fld = { padding: "6px 8px", minHeight: 32, border: "1px solid " + C.line, borderRadius: 8, background: C.bg, color: C.ink, fontFamily: FONT, fontSize: 13, boxSizing: "border-box", width: "100%" };
+  const fld = { padding: "6px 2px", minHeight: 32, border: "none", borderBottom: "1px solid " + C.line2, borderRadius: 0, background: "transparent", color: C.ink, fontFamily: FONT, fontSize: 13, boxSizing: "border-box", width: "100%" };
   const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 500, color: C.ink3 };
   const btn = primary => ({ minHeight: 34, padding: "0 14px", borderRadius: 8, border: primary ? "none" : "1px solid " + C.line, background: primary ? C.ink : C.bg, color: primary ? C.bg : C.ink2, fontWeight: 500, fontSize: 13, cursor: "pointer", fontFamily: FONT });
   const unit = step === "tests" ? "heures d'essai" : "heures atelier";
@@ -54,24 +55,23 @@ function StepDialog({ it, step, plan, cal, onApply, onClose }) {
   return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10005, background: "rgba(8,12,28,.4)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
     <div role="dialog" aria-modal="true" aria-label={"Modifier " + it.pj + " · " + stepLabel(((plan && plan.pjs) || []).find(x => x.pj === it.pj), step)} style={{ width: "min(420px,100%)", background: C.bg, color: C.ink, border: "none", borderRadius: 20, boxShadow: T.shadowLg, fontFamily: FONT }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid " + C.line }}>
-        <span style={{ width: 12, height: 12, borderRadius: 4, background: STEP_COLOR[step], flex: "none" }} />
-        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 16 }}><span style={{ fontFamily: MONO }}>{it.pj}</span> · {stepLabel(((plan && plan.pjs) || []).find(x => x.pj === it.pj), step)}</div>
+        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={it.pj} /><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: STEP_COLOR[step] }} />{stepLabel(((plan && plan.pjs) || []).find(x => x.pj === it.pj), step)}</span></div>
           <div style={{ fontSize: 12, color: C.ink3 }}>Actuellement : {fmtIso(n.start)}{n.pm ? " après-midi" : ""}{ms ? "" : " → " + fmtIso(n.finish) + (n.am ? " midi" : "") + " · " + fmtDur(n.dur) + " j ouvrés"}{w0 != null ? " · " + w0 + " h" : ""}</div>
-          <div style={{ fontSize: 12, color: n.snet ? C.ink : C.ink3, marginTop: 2 }}>{n.snet ? "📌 " : ""}{startReason(plan, n)}</div></div>
-        <button type="button" onClick={onClose} aria-label="Fermer" style={{ ...btn(false), padding: "0 10px" }}>×</button>
+          <div style={{ fontSize: 12, color: n.snet ? C.ink : C.ink3, marginTop: 2 }}>{startReason(plan, n)}</div></div>
+        <IconBtn icon="close" label="Fermer" onClick={onClose} />
       </div>
       <div style={{ padding: "14px 16px", display: "grid", gridTemplateColumns: ms ? "1fr" : "1fr 1fr", gap: 12 }}>
         <label style={lab}>{ms ? "Date" : "Début"}<input type="date" value={start || ""} disabled={free} onChange={e => { onStart(e.target.value); setErr(""); }} style={fld} /></label>
         {!ms && <label style={lab}>Fin<input type="date" value={end || ""} min={start || undefined} onChange={e => onEnd(e.target.value)} style={fld} /></label>}
         {!ms && <label style={lab}>Durée (jours ouvrés, par 0,5)<input type="number" min={0.5} step={0.5} value={dur} onChange={e => onDur(e.target.value)} style={fld} /></label>}
-        {!ms && <label style={{ ...lab, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 }}><input type="checkbox" checked={pm} disabled={free} onChange={e => onPm(e.target.checked)} />Commence l'après-midi</label>}
+        {!ms && <div style={{ display: "flex", alignItems: "flex-end" }}><Chip toggle on={pm} disabled={free} onClick={() => onPm(!pm)}>Commence l'après-midi</Chip></div>}
         {w0 != null && <label style={lab}>Charge ({unit})<input type="number" min={0} step={0.5} value={work} onChange={e => setWorkV(e.target.value)} style={fld} /></label>}
         {!ms && <div style={{ gridColumn: "1 / -1", fontSize: 12, color: C.ink3, lineHeight: 1.45 }}>Le début choisi est respecté et les liens du PJ sont gardés : plus tard, il devient la date imposée ; plus tôt, le lien qui la repousse prend une avance.</div>}
         {n.snet && <label style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: C.ink2 }}><input type="checkbox" checked={free} onChange={e => setFree(e.target.checked)} />Libérer la date imposée du {fmtIso(n.snet)} (la tâche suit de nouveau ses liens)</label>}
         {err && <div role="alert" style={{ gridColumn: "1 / -1", fontSize: 13, fontWeight: 500, color: T.red600 }}>{err}</div>}
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, padding: "10px 16px 14px", borderTop: "1px solid " + C.line }}>
-        <button type="button" onClick={onClose} style={btn(false)}>Annuler</button>
+        <button type="button" onClick={onClose} style={{ ...btn(false), border: "none", background: "transparent" }}>Annuler</button>
         <button type="button" onClick={apply} style={btn(true)}>Appliquer</button>
       </div>
     </div>
@@ -212,7 +212,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
           <div style={{ width: LABEL_W, flex: "none", position: "sticky", left: 0, zIndex: 9, background: C.bg, borderRight: "1px solid " + C.line, display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "0 8px 6px 12px", boxSizing: "border-box" }}>
             <span style={{ fontSize: 12, fontWeight: 500, color: C.ink3 }}>Couloirs</span>
             <span style={{ display: "inline-flex", gap: 2 }}>
-              {[["‹", -1, "Plus tôt"], ["›", 1, "Plus tard"]].map(([t, k, a]) => <button key={t} onClick={() => shift(k)} aria-label={a} title={a} type="button" style={{ ...iconBtn(24), height: 22, border: "1px solid " + C.line, background: C.bg, color: C.ink2, borderRadius: 4, fontSize: 14, lineHeight: 1 }}>{t}</button>)}
+              {[["‹", -1, "Plus tôt"], ["›", 1, "Plus tard"]].map(([t, k, a]) => <button key={t} onClick={() => shift(k)} aria-label={a} title={a} type="button" style={{ ...iconBtn(24), height: 24, border: "none", background: "transparent", color: C.ink3, borderRadius: 6, fontSize: 15, lineHeight: 1 }}>{t}</button>)}
             </span>
           </div>
           <div style={{ position: "relative", width: W, flex: "none" }}>
@@ -259,20 +259,20 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
                 const y = it.y; return (<div key={it.key} {...common} onPointerDown={e => startDrag(e, { kind: "move", pj: it.pj, step: l.step, key: it.key, node: n })} onClick={() => { setSel({ pj: it.pj, step: l.step }); if (!readOnly && Date.now() - dragged.current > 300) setEdit({ it, step: l.step }); }}
                   style={{ position: "absolute", left: it.cx - 6, top: y, height: BH, display: "flex", alignItems: "center", gap: 6, opacity: dim ? 0.3 : 1, cursor: readOnly ? "default" : "grab", zIndex: on ? 5 : 2, whiteSpace: "nowrap" }}>
                   <span style={{ width: 11, height: 11, background: col, transform: "rotate(45deg)", borderRadius: 4, outline: on ? "2px solid " + C.ink : ch ? "2px dashed #E08A00" : "none", outlineOffset: 2, flex: "none", marginLeft: 0 }} />
-                  <span style={{ fontSize: FS + 0.5, fontWeight: on ? 600 : 500, color: on ? C.ink : C.ink2, fontFamily: MONO }}>{it.pj}</span>
+                  <span style={{ fontSize: FS + 0.5, fontWeight: 600, color: on ? C.ink : C.ink2, fontFamily: T.fontDisplay }}>{it.pj}</span>
                 </div>);
               }
               return (<div key={it.key} {...common} onPointerDown={e => startDrag(e, { kind: "move", pj: it.pj, step: l.step, key: it.key, node: n })} onClick={() => { setSel({ pj: it.pj, step: l.step }); if (!readOnly && Date.now() - dragged.current > 300) setEdit({ it, step: l.step }); }}
                 style={{ position: "absolute", left: it.x, top: it.y, width: it.w, height: BH, borderRadius: 4, background: col, opacity: dim ? 0.28 : 1, outline: on ? "2px solid " + C.ink : ch ? "2px dashed #E08A00" : "none", outlineOffset: 1, display: "flex", alignItems: "center", padding: "0 6px", gap: 5, color: inkOn(col), fontSize: FS, fontWeight: 500, overflow: "hidden", whiteSpace: "nowrap", cursor: readOnly ? "default" : "grab", zIndex: on ? 5 : 2, boxSizing: "border-box" }}>
-                {rank > 0 && it.w > 36 && <span style={{ fontFamily: MONO, fontSize: 12, background: "rgba(255,255,255,.25)", borderRadius: 4, padding: "0 3px", flex: "none" }}>{rank}</span>}
-                <span style={{ fontFamily: MONO, pointerEvents: "none", overflow: "hidden", textOverflow: "ellipsis" }}>{it.out ? "" : label(it)}</span>
-                {it.w > 96 && <span style={{ marginLeft: "auto", opacity: 0.85, pointerEvents: "none", flex: "none", fontFamily: MONO }}>{fmtDur(n.dur)} j</span>}
+                {rank > 0 && it.w > 36 && <span style={{ fontSize: 12, opacity: 0.8, flex: "none" }}>{rank}</span>}
+                <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, pointerEvents: "none", overflow: "hidden", textOverflow: "ellipsis" }}>{it.out ? "" : label(it)}</span>
+                {!it.out && it.w > 96 && <span style={{ opacity: 0.85, pointerEvents: "none", flex: "none" }}>· {fmtDur(n.dur)} j</span>}
                 {pinned && <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: "rgba(0,0,0,.35)" }} />}
                 {!readOnly && <span onPointerDown={e => startDrag(e, { kind: "resize", pj: it.pj, step: l.step, key: it.key, node: n })} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 6, cursor: "ew-resize", background: "rgba(0,0,0,.22)" }} />}
               </div>);
             }))}
             {/* v208 : n° de PJ écrit à côté des barres trop courtes pour le contenir */}
-            {L.lanes.map(l => l.ms ? null : l.items.filter(it => it.out).map(it => <span key={"o" + it.key} aria-hidden="true" style={{ position: "absolute", left: it.x + it.w + 4, top: it.y, height: BH, lineHeight: BH + "px", fontSize: FS, fontFamily: MONO, fontWeight: 600, color: selPj && selPj !== it.pj ? C.ink3 : C.ink, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 2 }}>{it.pj}</span>))}
+            {L.lanes.map(l => l.ms ? null : l.items.filter(it => it.out).map(it => <span key={"o" + it.key} aria-hidden="true" style={{ position: "absolute", left: it.x + it.w + 4, top: it.y, height: BH, lineHeight: BH + "px", fontSize: FS, fontFamily: T.fontDisplay, fontWeight: 600, color: selPj && selPj !== it.pj ? C.ink3 : C.ink, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 2 }}>{it.pj}</span>))}
           </div>
         </div>
       </div>

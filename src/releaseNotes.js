@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v732",
+    date: "2026-12-06",
+    title: "V732 : Le planificateur en Encre",
+    items: [
+      { t: "Planificateur", d: "Le planificateur est plus calme : une seule action pleine (« Voir et publier »), les alertes en rouge en haut, des jalons écrits (« Départ 27 déc. ») et une charge atelier qui montre le pic et la capacité en pointillé. La fenêtre d'une tâche dit le lien en mots (« Le début suit la fin de « Arrivée » ») au lieu de « FS »." },
+    ],
+  },
+  {
     id: "2026-12-v731",
     date: "2026-12-06",
     title: "V731 : Le livret de configuration se modifie dans le site",

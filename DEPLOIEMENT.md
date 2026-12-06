@@ -6542,3 +6542,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie : `tests-livret-edit` (mémoire seule). Le contenu reste dans Firestore (`planning/testbook`), jamais dans le dépôt.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/BookEditor.js`, `src/bookEdit.js`, `src/bookEdit.test.js`, `src/bookImg.js`, `ChecklistsView.js`, `TestFiche.js`, `src/demo/demoPages.js`.
+
+## V732 — Le planificateur en Encre
+- Ce qui change (maquette `maquettes-design/v734-planificateur-encre.html` ; Gabriel valide les 5 points) :
+  - Barre du haut (`Planner.js`) : vues et échelle en `Segmented`, « Aujourd'hui » et annuler / rétablir sans cadre, « N alertes » en rouge (conflits de banc + chevauchements, ouvre Bancs d'essai), menu « Affichage et outils », « N changements non publiés » souligné, « ＋ Nouveaux PJ » en filet ; « Voir et publier » reste la seule action pleine.
+  - Liste et Gantt (`PlannerGantt.js`) : poignées, « Lier » et croix au survol ; banc écrit « banc 1 » en gris ; ligne d'un PJ en trait d'encre fin à deux butées ; jalons = trait de couleur + « Départ 27 déc. » ; étiquette d'une tâche sans le n° de PJ (« Tests · banc 1 ») ; « ＋ Ajouter une tâche » souligné.
+  - Charge atelier (`PlannerLoad.js`) : pic en chiffre, barres grises (rouges au-dessus de la capacité), capacité en pointillé, phrase « N semaines au-dessus de la capacité (X h par semaine) », « Niveler… » et « Déplier » en liens.
+  - Couloirs (`PlannerLanes.js`) : n° de PJ en Funnel dans la barre, durée écrite après (« · 22 j »), flèches de l'en-tête sans cadre.
+  - Fenêtre d'une tâche : plaque du PJ, lien en mots (`startReason` : « Le début suit la fin de … », plus de « FS »), champs à filet bas, « Commence l'après-midi » en interrupteur (`Chip toggle`), croix seule, « Annuler » sans cadre. Menu : lignes de texte avec coche (`.pg-menu`), groupes Afficher / Outils / Règles.
+- Écart à la maquette : les barres gardent leur vraie largeur (pas de largeur minimale, qui fausserait les dates).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/planner/Planner.js`, `PlannerGantt.js`, `PlannerLanes.js`, `PlannerLoad.js`, `engine.js`.

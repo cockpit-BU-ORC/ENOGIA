@@ -5,6 +5,7 @@ import { dayNum, isoOfDay, capDayFn } from "./engine";
 import { Pop, MenuItem } from "./PlannerMenu";
 import { AF } from "../autoFocusOk";
 
+const lk = () => ({ border: "none", background: "transparent", padding: 0, minHeight: 24, fontFamily: T.font, fontSize: 13, fontWeight: 500, color: T.ink900, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }); // v732 : lien Encre
 // Charge atelier vs capacité, alignée sur la frise du Gantt (même échelle, même défilement horizontal).
 // Chaque période (semaine ou mois) montre un cadre = la capacité ; la barre = les heures planifiées ; le vide du cadre = ce qui reste possible.
 const dow = n => (((n + 3) % 7) + 7) % 7;
@@ -61,38 +62,37 @@ export function PlannerLoad({ plan, load, cal, tl, scrollX, leftW, standalone, m
     const pk = over.length ? over.reduce((m, b) => (b.cap > 0 && b.hours / b.cap > m.hours / (m.cap || 1) ? b : m), over[0]) : null;
     return (<section aria-label="Charge atelier (repliée)" className="pg-load" style={{ borderTop: "1px solid " + T.line, background: T.card, position: "sticky", bottom: 0, zIndex: 9 }}>
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "8px 14px" }}>
-        <b style={{ color: T.ink900, fontSize: 14 }}>Charge atelier</b>
-        <span style={{ fontSize: 13, color: T.ink500 }}>{Math.round(capW)} h / sem.</span>
+        {/* v732 (maquette v734-planificateur-encre.html, point 3) : un chiffre (le pic), barres grises, rouges au-dessus de la capacité (trait pointillé), phrase et liens */}
+        <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 130 }}><span style={{ fontSize: 12, color: T.ink500 }}>Charge atelier, {next.length} {mode === "month" ? "mois" : "semaines"}</span>
+          <span style={{ fontFamily: T.fontDisplay, fontSize: 22, lineHeight: 1.1, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{Math.round(peak * 100)} %<span style={{ fontFamily: T.font, fontSize: 13, color: T.ink500 }}> au pic</span></span></span>
         {/* v700 (piste A) : une colonne par période, hauteur = charge, trait = capacité (100 %) ; rouge = surcharge, ambre ≥ 90 % */}
         <span role="img" aria-label={"Charge des " + next.length + " prochaines périodes : " + next.map(b => b.label + " " + (b.cap > 0 ? Math.round(b.hours / b.cap * 100) : 0) + " %").join(", ")} style={{ position: "relative", display: "inline-flex", gap: 4, alignItems: "flex-end", height: 34, padding: "0 2px" }}>
-          <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 34 / 1.3, borderTop: "1.5px dashed " + T.ink500, opacity: .7 }} />
-          {next.map(b => { const r = b.cap > 0 ? b.hours / b.cap : 0; return <span key={b.key} title={b.label + " · " + Math.round(b.hours) + " h / " + Math.round(b.cap) + " h (" + Math.round(r * 100) + " %)"} style={{ width: 14, height: Math.max(2, Math.min(1.3, r) / 1.3 * 34), borderRadius: "3px 3px 0 0", background: r > 1 ? T.red500 : r >= 0.9 ? T.amber500 : T.ink300 }} />; })}
+          <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 34 / 1.3, borderTop: "1.5px dashed " + T.ink900, opacity: .8 }} />
+          {next.map(b => { const r = b.cap > 0 ? b.hours / b.cap : 0; return <span key={b.key} title={b.label + " · " + Math.round(b.hours) + " h / " + Math.round(b.cap) + " h (" + Math.round(r * 100) + " %)"} style={{ width: 14, height: Math.max(2, Math.min(1.3, r) / 1.3 * 34), borderRadius: "3px 3px 0 0", background: r > 1 ? T.red600 : T.ink300 }} />; })}
         </span>
-        <span style={{ fontSize: 13, fontWeight: 500, color: over.length ? T.red500 : T.emerald600 }}>{over.length ? over.length + " " + (mode === "month" ? "mois" : "semaine" + (over.length > 1 ? "s" : "")) + " en surcharge · pic " + Math.round(peak * 100) + " %" + (pk ? " (" + pk.label + ")" : "") : "Aucune surcharge"}</span>
-        <span style={{ flex: 1 }} />
-        {!readOnly && <button className="pg-btn" onClick={() => onPropose("level")} style={{...btn("sec","sm")}}>Niveler…</button>}
-        <button className="pg-btn" onClick={() => setFolded(false)} aria-expanded="false" style={{...btn("sec","sm")}}>Déplier ▴</button>
+        <span style={{ fontSize: 13, color: T.ink700, lineHeight: 1.5 }}>{over.length ? <b style={{ color: T.red600, fontWeight: 600 }}>{over.length + " " + (mode === "month" ? "mois" : "semaine" + (over.length > 1 ? "s" : "")) + " au-dessus de la capacité"}</b> : <span style={{ color: T.ink500 }}>Aucune période au-dessus de la capacité</span>} ({Math.round(capW)} h par semaine, trait pointillé)
+          <br />{pk ? "pic : " + pk.label.charAt(0).toLowerCase() + pk.label.slice(1) + " · " : ""}{!readOnly && <><button type="button" className="pg-btn" onClick={() => onPropose("level")} style={lk()}>Niveler…</button> · </>}<button type="button" className="pg-btn" onClick={() => setFolded(false)} aria-expanded="false" style={lk()}>Déplier</button></span>
       </div>
     </section>);
   }
   return (<section aria-label="Charge atelier et capacité" className="pg-load" style={{ borderTop: "2px solid " + T.line, background: T.card, position: "sticky", bottom: 0, zIndex: 9, boxShadow: "0 -8px 18px rgba(0,0,0,.10)" }}>
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "10px 14px" }}>
       <b style={{ color: T.ink900, fontSize: 14 }}>Charge atelier</b>
-      {setFolded && <button className="pg-btn" onClick={() => setFolded(true)} aria-expanded="true" style={{...btn("sec","sm")}}>Replier ▾</button>}
-      <button className="pg-btn" onClick={() => setSmall(!small)} aria-pressed={!!small} title={small ? "Agrandir le graphique de charge" : "Réduire le graphique de charge"} style={{...btn("sec","sm")}}>{small ? "Agrandir" : "Réduire"}</button>
+      {setFolded && <button className="pg-btn" onClick={() => setFolded(true)} aria-expanded="true" style={{...btn("ghost","sm")}}>Replier</button>}
+      <button className="pg-btn" onClick={() => setSmall(!small)} aria-pressed={!!small} title={small ? "Agrandir le graphique de charge" : "Réduire le graphique de charge"} style={{...btn("ghost","sm")}}>{small ? "Agrandir" : "Réduire"}</button>
       <span style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 13, color: T.ink500 }}>capacité
         <NumField label="Nombre de personnes" value={cap.people} width={52} onCommit={v => onCap({ people: Math.max(0, Number(v) || 0) })} /> pers. ×
         <NumField label="Heures par personne et par semaine" value={cap.hours} width={58} onCommit={v => onCap({ hours: Math.max(0, Number(v) || 0) })} /> h =
         <b style={{ fontFamily: T.fontMono, color: T.ink900 }}>{Math.round(capW)} h / sem.</b></span>
       <Segmented label="Période" options={[["week", "Semaine"], ["month", "Mois"]]} value={mode} onChange={setMode} />
-      <span style={{ fontSize: 13, fontWeight: 500, color: over.length ? T.red500 : T.emerald600 }}>
-        {over.length ? "▲ " + over.length + " " + (mode === "month" ? "mois" : "semaine" + (over.length > 1 ? "s" : "")) + " en surcharge (pic " + Math.round(peak * 100) + " %)" : "✓ Aucune surcharge"}</span>
+      <span style={{ fontSize: 13, fontWeight: over.length ? 600 : 500, color: over.length ? T.red600 : T.ink500 }}>
+        {over.length ? over.length + " " + (mode === "month" ? "mois" : "semaine" + (over.length > 1 ? "s" : "")) + " au-dessus de la capacité · pic " + Math.round(peak * 100) + " %" : "Aucune période au-dessus de la capacité"}</span>
       <span style={{ fontSize: 12, color: T.ink500 }}>{Math.round(free)} h libres sur la période</span>
       {!readOnly && mode === "week" && <span style={{ fontSize: 12, color: T.ink500 }}>{nSpecial ? nSpecial + " semaine" + (nSpecial > 1 ? "s" : "") + " à capacité spéciale · " : ""}cliquez une semaine pour changer sa capacité</span>}
       <span style={{ flex: 1 }} />
       {!readOnly && <>
-        <button className="pg-btn" onClick={() => onPropose("level")} title="Choisir la période et la capacité, puis voir le décalage des phases des PJ les moins prioritaires (aperçu avant d'appliquer)" style={{...btn("pri","sm")}}>Niveler la charge</button>
-        <Pop width={290} align="right" trigger={(o, t) => <button className="pg-btn" aria-haspopup="menu" aria-expanded={o} onClick={t} style={{...btn("sec","sm")}}>Plus ▾</button>}>
+        <button className="pg-btn" onClick={() => onPropose("level")} title="Choisir la période et la capacité, puis voir le décalage des phases des PJ les moins prioritaires (aperçu avant d'appliquer)" style={{...btn("sec","sm")}}>Niveler la charge</button>
+        <Pop width={290} align="right" trigger={(o, t) => <button className="pg-btn" aria-haspopup="menu" aria-expanded={o} onClick={t} style={{...btn("ghost","sm")}}>Plus</button>}>
           {close => (<>
             <MenuItem onClick={() => { close(); onPropose("early"); }}>Voir au plus tôt<div style={{ fontSize: 12, color: T.ink500 }}>Libère les dates imposées (sauf arrivées et départs)</div></MenuItem>
             <MenuItem disabled={!nTooDense} onClick={() => { close(); onPropose("fit"); }}>Ajuster les durées{nTooDense ? " (" + nTooDense + ")" : ""}<div style={{ fontSize: 12, color: T.ink500 }}>Allonge les phases dont les heures ne tiennent pas</div></MenuItem>
@@ -105,8 +105,8 @@ export function PlannerLoad({ plan, load, cal, tl, scrollX, leftW, standalone, m
     <div style={{ display: "flex" }}>
       <div style={{ width: standalone ? 190 : leftW, flexShrink: 0, borderRight: "2px solid " + T.line, padding: "0 12px", boxSizing: "border-box", position: "relative", height: H }}>
         <div style={{ position: "absolute", top: 8, left: 12, right: 12, fontSize: 12, color: T.ink500, lineHeight: 1.4 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 9, border: "1.5px solid " + T.ink500, borderRadius: 4, display: "inline-block", background: "rgba(23,115,79,.08)" }} />capacité ({unit})</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 9, background: T.emerald500, borderRadius: 4, display: "inline-block" }} />heures planifiées</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 9, border: "1.5px solid " + T.ink500, borderRadius: 4, display: "inline-block" }} />capacité ({unit})</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 9, background: T.ink300, borderRadius: 4, display: "inline-block" }} />heures planifiées</div>
           {!small && <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 9, border: "1.5px dashed " + T.amber600, borderRadius: 4, display: "inline-block" }} />semaine spéciale</div>}
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 9, background: T.red500, borderRadius: 4, display: "inline-block" }} />dépassement</div>
           {!small && <div style={{ marginTop: 4, color: T.ink500 }}>Le vide du cadre = ce qu'il reste possible.</div>}
@@ -124,10 +124,10 @@ export function PlannerLoad({ plan, load, cal, tl, scrollX, leftW, standalone, m
               onFocus={e => { const r = e.currentTarget.getBoundingClientRect(); setHov({ key: b.key, x: r.left + r.width / 2, y: r.top }); }} onBlur={() => setHov(null)}
               {...(canEd ? { role: "button", tabIndex: 0, "aria-label": b.label + " : " + Math.round(b.hours) + " h sur " + Math.round(b.cap) + " h. Changer la capacité de cette semaine", onClick: e => { setHov(null); setEd({ key: b.key, week: isoOfDay(b.start), label: b.label, cap: b.cap, special: b.special, x: e.clientX, y: e.clientY }); }, onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setEd({ key: b.key, week: isoOfDay(b.start), label: b.label, cap: b.cap, special: b.special, x: r.left, y: r.top }); } } } : {})}
               style={{ position: "absolute", left: bx, width: bw, top: 0, height: H, cursor: canEd ? "pointer" : "default" }}>
-              <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD_B, height: hCap, border: "1.5px " + (b.special ? "dashed " + T.amber600 : "solid " + T.ink500), borderRadius: 4, background: "rgba(23,115,79,.07)", boxSizing: "border-box" }} />
-              <div style={{ position: "absolute", left: 3, right: 3, bottom: PAD_B, height: inCap, background: b.over ? T.red500 : T.emerald500, borderRadius: 0, opacity: 0.92 }} />
+              <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD_B, height: hCap, border: "1.5px " + (b.special ? "dashed " + T.amber600 : "solid " + T.ink500), borderRadius: 4, background: "transparent", boxSizing: "border-box" }} />
+              <div style={{ position: "absolute", left: 3, right: 3, bottom: PAD_B, height: inCap, background: b.over ? T.red600 : T.ink300, borderRadius: 0, opacity: 0.92 }} />
               {ex > 0 && <div style={{ position: "absolute", left: 3, right: 3, bottom: PAD_B + inCap, height: ex, background: T.red500, borderRadius: 0, backgroundImage: "repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 3px,transparent 3px 6px)" }} />}
-              {bw >= 34 && b.hours > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD_B + Math.max(hBar, hCap) + 2, textAlign: "center", fontSize: 12, fontWeight: 600, fontFamily: T.fontMono, color: b.over ? T.red500 : T.ink700, whiteSpace: "nowrap" }}>{b.over ? "▲ " : ""}{Math.round(b.hours)}{bw >= 60 ? " / " + Math.round(b.cap) : ""}</div>}
+              {bw >= 34 && b.hours > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD_B + Math.max(hBar, hCap) + 2, textAlign: "center", fontSize: 12, fontWeight: 600, fontFamily: T.fontMono, color: b.over ? T.red600 : T.ink700, whiteSpace: "nowrap" }}>{Math.round(b.hours)}{bw >= 60 ? " / " + Math.round(b.cap) : ""}</div>}
             </div>);
           })}
           <div title="Aujourd'hui" style={{ position: "absolute", left: (tl.today - tl.lo) * tl.px + tl.px / 2 - 1, top: 0, bottom: 0, width: 2, background: T.red500, opacity: 0.6, pointerEvents: "none" }} />
