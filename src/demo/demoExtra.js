@@ -125,9 +125,11 @@ function Vues() { const f = useListFilters(), act = activeFilters(snapOf(f));
 
 // v733 : l'ouverture par le cadran, rejouable (le calque de connexion est au-dessus de la galerie, comme au-dessus du site)
 const LOADS_OK = [{ l: "Session ouverte", ok: true }, { l: "Planning", ok: true, v: "42 PJ en cours" }, { l: "Tests et bancs", ok: true }, { l: "Votre accueil", ok: true }];
-function LoginOpen() {
+// v734 : l'accueil de démonstration derrière (Behind, donné par demoPages), dans un <main id="enogia-main"> comme dans le site
+export function LoginOpen({ Behind }) {
   const [n, setN] = useState(1), [on, setOn] = useState(true);
   return <div><p style={{ fontSize: 14, color: T.ink500 }}>L'écran de connexion s'ouvre sur cette page. <Btn onClick={() => { setN(n + 1); setOn(true); }}>Rejouer</Btn></p>
+    {Behind && <main id="enogia-main"><Behind /></main>}
     {on && <div key={n} className="e-login-layer"><LoginScreen welcome="Camille Durand" loads={LOADS_OK} onDone={() => setOn(false)} /></div>}</div>;
 }
 export const EXTRA_PAGES = [

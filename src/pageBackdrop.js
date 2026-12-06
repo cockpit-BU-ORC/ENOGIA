@@ -60,3 +60,16 @@ export function halosStyle() {
   const h = (at, c) => "radial-gradient(max(36vw, 380px) max(36vw, 380px) at " + at + ", color-mix(in srgb, " + c + " 8%, transparent), transparent 72%)";
   return { backgroundColor: T.surface, backgroundImage: [h("0 0", T.amber500), h("100% 0", T.accent), h("0 100%", T.accent), h("100% 100%", T.amber500)].join(", "), backgroundRepeat: "no-repeat", backgroundAttachment: "fixed" };
 }
+
+// v734 (« C · le papier reste ») : le même papier que les pages (halos de la coquille + maille de <main>, sans motif), pour l'écran
+// de connexion — l'accueil se pose dessus sans changer de fond. ox / oy : coin haut gauche de <main>, pour que les mailles se recouvrent.
+export function paperStyle(ox = 0, oy = 0) {
+  const color = T.contour || T.line, h = halosStyle();
+  return {
+    backgroundColor: h.backgroundColor,
+    backgroundImage: [svg("grid" + color, grid(1), 160, 160, color), h.backgroundImage].join(", "),
+    backgroundRepeat: "repeat, no-repeat",
+    backgroundPosition: ox + "px " + oy + "px, 0 0",
+    backgroundSize: "160px 160px, auto",
+  };
+}

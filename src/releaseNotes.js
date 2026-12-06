@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v734",
+    date: "2026-12-06",
+    title: "V734 : Ouverture de l'accueil : le papier reste",
+    items: [
+      { t: "Connexion", d: "Après la connexion, l'écran ne s'ouvre plus par le cadran : la connexion s'efface sur place et votre accueil se pose sur le même papier, bloc après bloc." },
+    ],
+  },
+  {
     id: "2026-12-v733",
     date: "2026-12-06",
     title: "V733 : Écran de connexion revu et ouverture sur l'accueil",

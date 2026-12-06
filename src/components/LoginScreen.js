@@ -6,6 +6,7 @@ import { T, FZ, cycleTokens } from "../theme";
 import { NavIcon, Hl, Btn } from "./SharedUI";
 import { SITE_NAME, SITE_SCOPE, SITE_TAGLINE } from "../siteName";
 import { lazyPage } from "../chunkReload";
+import { paperStyle } from "../pageBackdrop";
 
 export const ROBOTO="'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"; // v177 : Satoshi (nom de constante conservé)
 
@@ -20,7 +21,6 @@ export const ROBOTO="'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-
 const LoginCycle = lazyPage(() => import("./LoginCycle").then(m => ({ default: m.LoginCycle })));
 const STEPS = ["La source chaude arrive", "Le liquide bout, la pression monte", "La turbine accélère", "La puissance monte", "Cycle stabilisé"];
 const SHORT = ["Source chaude", "Ébullition", "Turbine", "Puissance", "Stabilisé"];
-const DIAL = [385 / 760, 330 / 650]; // centre du cadran dans le dessin du cycle (viewBox 760 × 650)
 const reducedMotion = () => typeof window !== "undefined" && !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 // v733 : diagramme température – enthalpie du R1233zd(E), calculé par l'équation de Peng-Robinson (1,54 bar à 30 °C, ébullition à 18 °C
@@ -76,12 +76,11 @@ function LoginSteps({ step, run }) {
 
 // v733 : session déjà ouverte — pendant la vérification, le même fond quadrillé, et le logo s'il faut attendre plus de 400 ms
 export function AuthWait() {
-  const C = cycleTokens(), dark = T.mode === "dark";
-  return <div aria-busy="true" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", backgroundColor: C.pan, backgroundImage: "linear-gradient(" + C.grid + " 1px,transparent 1px),linear-gradient(90deg," + C.grid + " 1px,transparent 1px)", backgroundSize: "40px 40px" }}>
+  const dark = T.mode === "dark";
+  return <div aria-busy="true" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", ...paperStyle() }}>
     <img className="e-auth-logo" src={process.env.PUBLIC_URL + "/enogia-logo-color-crop.svg"} alt="ENOGIA" width="105" height="42" style={{ height: 40, width: "auto", filter: dark ? "brightness(0) invert(1)" : "none" }} /></div>;
 }
 
-const ease = x => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
 // welcome = nom du compte (connexion faite) ; loads = [{ l, ok, v }] ce qui se charge derrière ; onDone = l'écran peut partir.
 // v733 (maquette v735, T1 à T4) : l'accueil est déjà monté derrière ; quand tout est chargé (au moins 1,2 s, au plus 6 s), les textes et
@@ -92,9 +91,10 @@ export function LoginScreen({ welcome, loads, onDone, demoRun, demoWrong }){
   const [error,setError]=useState("");
   const [wrong,setWrong]=useState(demoWrong||""); // v709 (audit L6) : adresse refusée (hors @enogia.com)
   const [step,setStep]=useState(-1);
-  const [phase,setPhase]=useState(""); // v733 : "zoom" = l'écran s'ouvre sur l'accueil
-  const rootRef=useRef(null),irisRef=useRef(null),t0=useRef(0),doneRef=useRef(onDone);doneRef.current=onDone;
-  const C=cycleTokens(),dark=T.mode==="dark",run=welcome?2:demoRun!=null?demoRun:busy?1:0;
+  const [phase,setPhase]=useState(""); // v734 : "leave" = la connexion s'efface, l'accueil se pose sur le même papier
+  const [org,setOrg]=useState([0,0]); // coin de <main> : la maille de la connexion tombe sur celle de l'accueil
+  const rootRef=useRef(null),t0=useRef(0),doneRef=useRef(onDone);doneRef.current=onDone;
+  const dark=T.mode==="dark",run=welcome?2:demoRun!=null?demoRun:busy?1:0;
   const firstName=String(welcome||"").trim().split(/\s+/)[0]||"";
   const list=Array.isArray(loads)?loads:[],allOk=list.every(x=>x.ok);
   // v454 : la carte Google (en haut à droite) ne cache pas le cycle ; la grande fenêtre reste le secours.
@@ -126,40 +126,47 @@ export function LoginScreen({ welcome, loads, onDone, demoRun, demoWrong }){
   useEffect(()=>{if(welcome&&!t0.current)t0.current=performance.now();},[welcome]);
   useEffect(()=>{
     if(!welcome||!onDone||phase)return undefined;
-    const el=performance.now()-t0.current,go=()=>setPhase("zoom");
+    const el=performance.now()-t0.current,go=()=>setPhase("leave");
     if(el>=6000){go();return undefined;}
     const wait=allOk&&step>=4?Math.max(300,1200-el):6000-el;
     const id=setTimeout(go,wait);return()=>clearTimeout(id);
   },[welcome,onDone,phase,allOk,step]);
-  // v733 (T4) : le cadran s'ouvre comme une fenêtre sur l'accueil
   useEffect(()=>{
-    if(phase!=="zoom")return undefined;
-    const root=rootRef.current,iris=irisRef.current,svg=root&&root.querySelector(".lc-svg"),main=document.querySelector(".enogia-shell main");
-    const end=()=>{if(main){main.style.transform="";main.style.transformOrigin="";}if(doneRef.current)doneRef.current();};
-    if(!root||!svg||reducedMotion()){if(root){root.style.transition="opacity 150ms ease";root.style.opacity="0";}const id=setTimeout(end,160);return()=>clearTimeout(id);}
-    const a=root.getBoundingClientRect(),b=svg.getBoundingClientRect(),W=window.innerWidth,H=window.innerHeight;
-    const vx=Math.min(W,Math.max(0,b.left+b.width*DIAL[0])),vy=Math.min(H,Math.max(0,b.top+b.height*DIAL[1])); // point d'ouverture, à l'écran
-    const r0=48*b.width/760,rMax=Math.hypot(Math.max(vx,W-vx),Math.max(vy,H-vy))+4,cx=vx-a.left,cy=vy-a.top;
-    svg.style.transformOrigin=(DIAL[0]*100)+"% "+(DIAL[1]*100)+"%";
-    if(main){const m=main.getBoundingClientRect();main.style.transformOrigin=(vx-m.left)+"px "+(vy-m.top)+"px";}
-    let raf=0;const D=760,start=performance.now()+120; // 120 ms : les textes s'effacent d'abord
-    const frame=now=>{const p=Math.max(0,Math.min(1,(now-start)/D)),e=ease(p),rr=r0+(rMax-r0)*e;
-      const mk="radial-gradient(circle at "+cx+"px "+cy+"px, transparent "+rr+"px, #000 "+(rr+1)+"px)";
-      root.style.maskImage=root.style.webkitMaskImage=mk;
-      svg.style.transform="scale("+(1+.5*e)+")";
-      if(main)main.style.transform="scale("+(1.06-.06*e)+")";
-      if(iris)Object.assign(iris.style,{left:(vx-rr)+"px",top:(vy-rr)+"px",width:2*rr+"px",height:2*rr+"px",opacity:String(p<.75?1:Math.max(0,1-(p-.75)/.25))});
-      if(p<1)raf=requestAnimationFrame(frame);else end();};
-    raf=requestAnimationFrame(frame);
-    return()=>{cancelAnimationFrame(raf);if(main){main.style.transform="";main.style.transformOrigin="";}};
+    if(!welcome)return;
+    const main=document.getElementById("enogia-main");if(!main)return;
+    const r=main.getBoundingClientRect();setOrg([Math.round(r.left),Math.round(r.top)]);
+  },[welcome]);
+  // v734 (« C · le papier reste ») : la connexion s'efface (220 ms), le papier ne bouge pas, puis la barre et les blocs de l'accueil
+  // entrent l'un après l'autre (45 ms d'écart, 300 / 380 ms) ; fondu de 150 ms si « réduire les animations »
+  useEffect(()=>{
+    if(phase!=="leave")return undefined;
+    const root=rootRef.current,end=()=>{if(doneRef.current)doneRef.current();};
+    if(!root||reducedMotion()){if(root){root.style.transition="opacity 150ms ease";root.style.opacity="0";}const id=setTimeout(end,160);return()=>clearTimeout(id);}
+    const main=document.getElementById("enogia-main"),H=window.innerHeight,anims=[];
+    const seen=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.right>0&&r.bottom>0&&r.top<H;};
+    const nav=document.querySelector(".enogia-shell .enogia-nav"),bar=main&&main.previousElementSibling;
+    // blocs de la page : on descend dans les grands conteneurs (page, grille des cadrans) jusqu'aux cadrans visibles
+    const items=[],walk=el=>[...el.children].filter(seen).forEach(k=>{if(k.getBoundingClientRect().height>H*.6&&[...k.children].some(seen))walk(k);else items.push(k);});
+    if(main)walk(main);
+    items.sort((x,y)=>{const a=x.getBoundingClientRect(),b=y.getBoundingClientRect();return Math.round(a.top/24)-Math.round(b.top/24)||a.left-b.left;});items.splice(12);
+    const id=setTimeout(()=>{
+      const E="cubic-bezier(.16,1,.3,1)";
+      const go=(el,i,from)=>{try{anims.push(el.animate([{opacity:0},{opacity:1}],{duration:300,delay:i*45,easing:E,fill:"backwards"}),el.animate([{transform:from},{transform:"none"}],{duration:380,delay:i*45,easing:E,fill:"backwards"}));}catch(e){}};
+      if(nav&&seen(nav))go(nav,0,"translateX(-12px)");
+      if(bar&&seen(bar))go(bar,0,"translateY(-6px)");
+      items.forEach((el,i)=>go(el,i+1,"translateY(8px)"));
+      root.style.opacity="0";
+      Promise.all(anims.map(x=>x.finished.catch(()=>{}))).then(end);
+    },230);
+    return()=>{clearTimeout(id);anims.forEach(x=>{try{x.cancel();}catch(e){}});};
   },[phase]);
-  const grid={backgroundColor:C.pan,backgroundImage:"linear-gradient("+C.grid+" 1px,transparent 1px),linear-gradient(90deg,"+C.grid+" 1px,transparent 1px)",backgroundSize:"40px 40px"};
+  const grid=paperStyle(org[0],org[1]);
   const alertS={marginTop:18,maxWidth:380,padding:"2px 0 2px 12px",borderLeft:"2px solid "+T.red500,fontSize:FZ.sm,lineHeight:1.5,color:T.ink700};
   const titleS={margin:0,fontFamily:T.fontDisplay,fontWeight:600,fontSize:"clamp(34px,3.4vw,44px)",lineHeight:1.02,letterSpacing:"-.01em",whiteSpace:"nowrap"};
   const subS={margin:"12px 0 0",fontSize:15,color:T.ink500,lineHeight:1.5,maxWidth:"34ch"};
   const G=<span aria-hidden="true" style={{width:26,height:26,borderRadius:"50%",background:"#FFFFFF",display:"grid",placeItems:"center",flex:"none"}}><svg viewBox="0 0 20 20" style={{width:16,height:16}}><path fill="#4285F4" d="M19.6 10.23c0-.68-.06-1.36-.18-2H10v3.79h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.23c1.9-1.75 2.99-4.33 2.99-7.31z"/><path fill="#34A853" d="M10 20c2.7 0 4.96-.89 6.62-2.42l-3.23-2.5c-.9.6-2.05.95-3.39.95-2.6 0-4.8-1.76-5.59-4.12H1.07v2.59A10 10 0 0 0 10 20z"/><path fill="#FBBC05" d="M4.41 11.9a6 6 0 0 1 0-3.8V5.51H1.07a10 10 0 0 0 0 8.98l3.34-2.59z"/><path fill="#EA4335" d="M10 3.98c1.47 0 2.79.5 3.83 1.5l2.87-2.87A9.6 9.6 0 0 0 10 0 10 10 0 0 0 1.07 5.51L4.41 8.1C5.2 5.74 7.4 3.98 10 3.98z"/></svg></span>;
   return(<>
-    <div ref={rootRef} className={"enogia-login e-login"+(phase?" zoom":"")} style={{fontFamily:T.font,color:T.ink900,...grid}}>
+    <div ref={rootRef} className={"enogia-login e-login"+(phase?" leave":"")} style={{fontFamily:T.font,color:T.ink900,...grid}}>
       <section aria-label="Connexion" className="e-login-side" style={{minWidth:0,padding:"40px clamp(22px,3vw,40px)",display:"flex",flexDirection:"column",justifyContent:"center",borderLeft:"1px solid "+T.line,background:T.card,order:2}}>
         <img src={process.env.PUBLIC_URL+"/enogia-logo-color-crop.svg"} alt="ENOGIA" width="105" height="42" style={{height:30,width:"auto",alignSelf:"flex-start",marginBottom:28,filter:dark?"brightness(0) invert(1)":"none"}}/>
         {welcome?<>
@@ -193,6 +200,5 @@ export function LoginScreen({ welcome, loads, onDone, demoRun, demoWrong }){
         <LoginSteps step={step} run={run}/>
       </section>
     </div>
-    {welcome&&<div ref={irisRef} aria-hidden="true" style={{position:"fixed",zIndex:2,borderRadius:"50%",border:"2px solid "+C.cold,pointerEvents:"none",opacity:0}}/>}
   </>);
 }

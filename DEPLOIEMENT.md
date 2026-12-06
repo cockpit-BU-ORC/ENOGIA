@@ -6563,3 +6563,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie : `login-welcome` (chargement) et `login-open` (ouverture rejouable).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/LoginScreen.js`, `LoginCycle.js`, `HomeView.js`, `src/siteName.js`, `src/App.js`, `src/styles.css`, `src/demo/demoExtra.js`.
+
+## V734 — Ouverture de l'accueil : le papier reste
+- Ce qui change (retour de Gabriel : l'ouverture par le cadran de la V733 « fait un peu cheap » ; variante C de `maquettes-design/v735-connexion.html` choisie) :
+  - `LoginScreen.js` : plus de masque circulaire, d'anneau ni de recul de l'accueil. Phase `leave` : la colonne de connexion glisse de 12 px et s'efface, le cycle s'efface (`scale(.985)`), 220 ms ; à 230 ms le calque disparaît d'un coup (même fond que la page) et le menu, la barre du haut puis les blocs visibles de l'accueil (12 au plus, dans l'ordre de lecture, on descend dans les grands conteneurs jusqu'aux cadrans) entrent par l'API Web Animations : opacité 300 ms, glissement de 8 px 380 ms, 45 ms d'écart, `cubic-bezier(.16,1,.3,1)`, rien à nettoyer. « Réduire les animations » : fondu de 150 ms.
+  - Même papier que les pages : `paperStyle(ox, oy)` (nouveau, `pageBackdrop.js`) = halos de la coquille + maille de `<main>` (160 px, sans motif), calée sur le coin de `#enogia-main` ; utilisé par la connexion et `AuthWait` (ex-quadrillage `C.grid` de 40 px sur `C.pan`).
+  - `styles.css` : `.e-login.leave` remplace `.e-login.zoom`.
+  - Galerie : `login-open` montre l'accueil de démonstration derrière (`LoginOpen({ Behind })`, branché dans `demoPages.js`).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/LoginScreen.js`, `src/pageBackdrop.js`, `src/styles.css`, `src/demo/demoExtra.js`, `src/demo/demoPages.js`.

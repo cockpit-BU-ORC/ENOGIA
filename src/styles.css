@@ -1132,9 +1132,9 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 @media (max-width: 600px) { .e-login-cy { max-width: 340px !important; } .e-login-cy .lc-svg text, .e-login-cy .lc-box { display: none; } }
 .e-login-side, .e-login-ts, .e-login-steps, .e-login-rotor { transition: opacity 220ms ease-in, transform 220ms ease-in; }
 .e-login .lc-svg text { transition: opacity 150ms ease-in; }
-.e-login.zoom .lc-svg text { opacity: 0; }
-.e-login.zoom .e-login-side { opacity: 0; transform: translateX(24px); }
-.e-login.zoom .e-login-ts, .e-login.zoom .e-login-steps, .e-login.zoom .e-login-rotor { opacity: 0; }
+/* v734 (« C · le papier reste ») : la connexion s'efface, le papier reste */
+.e-login.leave .e-login-side { opacity: 0; transform: translateX(12px); transition: opacity 220ms ease, transform 220ms ease; }
+.e-login.leave .e-login-cyc > * { opacity: 0; transform: scale(.985); transition: opacity 220ms ease, transform 220ms ease; }
 .e-login-layer { position: fixed; inset: 0; z-index: 9000; overflow-y: auto; }
 .e-auth-logo { animation: eAuthLogo 200ms ease 400ms both; }
 @keyframes eAuthLogo { from { opacity: 0; } to { opacity: 1; } }

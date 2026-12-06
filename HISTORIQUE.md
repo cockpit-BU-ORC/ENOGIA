@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V728** : **Retouche ciblée unslop** (maquette validée, 2 à 5 ; le 1 — halos de « Prochain départ » — est gardé) : dernières pastilles en point + mot ; `T.shadowCard` = filet seul ; chiffres clés de l'accueil en une bande ; `glassPanel()` en fond plein (le menu latéral garde son verre).
 - **V727** : **Fenêtres et checklists en Encre** (maquette validée, B à F ; vue Présentation écartée) : état de la fiche PJ en point + mot ; fiche de tests (n° colorés, problèmes en ligne rouge) ; checklist de tests (cases remplies, trait rouge NOK, `IconBtn`) ; mentions et réactions en texte ; « Annuler » ghost dans `askConfirm`.
 - **V726** : **L'accueil en Encre** (maquette validée, A à G) : `Head` icône seule, `Pill` de l'accueil en point + mot, liens soulignés sans flèche, « Ouvrir » au survol ; La journée en colonnes à filets ; `Kpi` sans rond d'icône (libellé au-dessus) ; `LeadChip` sans carré teinté (partout) ; transports en ligne de chiffres et `Tag`.
 - **V725** : **Fenêtres et compteurs en Encre** (maquette validée, A à E) : compteurs de la Liste en ligne de chiffres ; RAI (outils en mots, tuiles `.lt-*` sans ombre ni carré teinté) ; Déclarer un retard (choix en `chipStyle`, liens, pri en contour tant qu'il manque) ; `PlanSwitch` en mots avec point qui glisse ; croix seules (`IconBtn`).

@@ -2293,4 +2293,7 @@ export const RELEASE_CATALOG = [
   { v: "733", t: "Écran de connexion revu et ouverture sur l'accueil", items: [
     ["Connexion", "Écran de connexion revu (audit premium) et ouverture par le cadran"],
   ] },
+  { v: "734", t: "Ouverture de l'accueil : le papier reste", items: [
+    ["Connexion", "Relève « le papier reste » à la place de l'ouverture par le cadran"],
+  ] },
 ];

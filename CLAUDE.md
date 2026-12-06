@@ -59,7 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
-- l'écran de connexion est un calque (`.e-login-layer`) au-dessus du site : après la connexion il reste en place, coche ce qui se charge (`loads`, 1,2 à 6 s) et s'ouvre par le cadran (fondu de 150 ms si « réduire les animations ») ; jamais de durée fixe ; le diagramme du fluide (T-h du R1233zd(E)) vient d'un calcul, jamais d'un tracé à main levée. (V733)
+- l'écran de connexion est un calque (`.e-login-layer`) au-dessus du site : après la connexion il reste en place, coche ce qui se charge (`loads`, 1,2 à 6 s) puis s'efface sur place : même papier que les pages (`paperStyle`), l'accueil entre bloc après bloc (fondu de 150 ms si « réduire les animations ») ; jamais de durée fixe ; le diagramme du fluide (T-h du R1233zd(E)) vient d'un calcul, jamais d'un tracé à main levée. (V733, relève V734)
 - dans le planificateur, un lien entre tâches se dit en mots (`startReason` : « Le début suit la fin de … »), jamais « FS / SS » ; un jalon s'écrit avec sa date ; un réglage du menu est une ligne de texte cochée (`.pg-menu`), jamais une case. (V732)
 - le livret de configuration se modifie par `BookEditor` et les opérations de `bookEdit.js` (testé) : l'identifiant d'une étape ne change jamais (réponses des PJ) ; son contenu reste dans Firestore, jamais dans le dépôt. (V731)
 - une vue montrée hors de l'équipe (CODIR, clients) ne parle que de fabrication et de départ, jamais de tests, de retards ni de packing, et peut masquer les clients (`GanttCodir`, `enogia_codir_hide`) ; un jalon du Gantt s'écrit en mots avec sa date, jamais un carré seul. (V730)
@@ -213,12 +213,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V734** : **Ouverture de l'accueil : le papier reste** (variante C de la maquette V735) : la connexion s'efface sur place (220 ms), même papier que les pages (`paperStyle`), puis menu, barre et cadrans visibles entrent un à un (45 ms d'écart) ; plus d'ouverture par le cadran.
 - **V733** : **Écran de connexion revu et ouverture sur l'accueil** (audit premium, maquette V735 A validée) : bouton en encre, tout gris au repos, diagramme T-h du R1233zd(E) calculé, phrase `SITE_TAGLINE` ; calque `.e-login-layer` au-dessus du site, chargement coché ligne par ligne (1,2 à 6 s) puis ouverture par le cadran ; `AuthWait` pendant la vérification de session.
 - **V732** : **Le planificateur en Encre** (maquette V734 validée, les 5 points) : barre du haut en `Segmented` + alertes rouges, jalons écrits et ligne de PJ en trait fin, charge atelier grise avec pic et capacité en pointillé, couloirs en Funnel, fenêtre d'une tâche avec lien en mots (`startReason`) et menu en lignes cochées.
 - **V731** : **Le livret de configuration se modifie dans le site** (maquette V733 validée, A « sur place ») : `BookEditor` (textes, instructions, Attention, tableaux, images, étapes et chapitres), opérations dans `bookEdit.js` (testé, identifiants d'étape gardés), `shrink` dans `bookImg.js`.
 - **V730** : **Jalons écrits sur le Gantt et vue CODIR** (maquette V732 validée, B et C) : jalons en trait de couleur + « FAT 18 déc » au-dessus des barres (`jalPins`) ; mode « CODIR » du Gantt (`GanttCodir` : une ligne par machine, fabrication → départ sur 12 mois, trimestres, clients masquables, plein écran, PDF).
 - **V729** : **Checklists de Tests en liste et livret en mode d'emploi** (maquette V730 validée, 1A, 1C, 2D) : `CheckDialog` (une ligne par contrôle, détails sur un NOK) pour debug et tests, `CheckRecap` dans la fiche, `BookReader` en trois colonnes (sommaire numéroté, étape, contrôle du PJ) ; Gantt : « Aujourd'hui » / « Tout replier » en texte.
-- **V728** : **Retouche ciblée unslop** (maquette validée, 2 à 5 ; le 1 — halos de « Prochain départ » — est gardé) : dernières pastilles en point + mot ; `T.shadowCard` = filet seul ; chiffres clés de l'accueil en une bande ; `glassPanel()` en fond plein (le menu latéral garde son verre).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

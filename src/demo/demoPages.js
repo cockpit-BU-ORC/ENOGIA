@@ -59,7 +59,7 @@ import { setPjLogDemo } from "../pjLog"; // v712 : journal fictif
 import { achatsRisk } from "../achatsRisk";
 import { orcAdvance } from "../orcAdvance";
 import { RAI_SIGNERS } from "../rai";
-import { EXTRA_PAGES } from "./demoExtra";
+import { EXTRA_PAGES, LoginOpen } from "./demoExtra";
 import { MenuIcones } from "./MenuIcones"; // v472 : propositions d'icônes du menu
 import { MenuVerre } from "./MenuVerre"; // v471 : le menu en verre au-dessus de l'accueil
 // v575 : gamme FICTIVE pour la galerie (les vraies étapes sont en base, jamais dans le dépôt)
@@ -369,5 +369,5 @@ export const DEMO_PAGES = [
   { id: "planner", label: "Planificateur", Render: Planificateur, expect: [] },
   { id: "menu-verre", label: "Menu · verre flottant", Render: () => <><MenuVerre /><Accueil /></>, expect: ["Nouveau : verre flottant", "Personnes et accès"] }, // v471
   { id: "menu-icones", label: "Menu · icônes proposées", Render: MenuIcones, expect: ["camembert", "Finance"] }, // v472
-  ...EXTRA_PAGES, // v433 : connexion, Cash in complet, rapports imprimés
+  ...EXTRA_PAGES.map(p => p.id === "login-open" ? { ...p, Render: () => <LoginOpen Behind={Accueil} /> } : p), // v433 : connexion, Cash in complet, rapports imprimés
 ];
