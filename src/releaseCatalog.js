@@ -2243,4 +2243,9 @@ export const RELEASE_CATALOG = [
     ["Liste", "Colonne « À surveiller » (RAI, achats) à la place d'Avancement, états entiers"],
     ["Gantt", "Week-ends réduits en vue Jours, en-tête du Gantt détaillé dégagé"],
   ] },
+  { v: "722", t: "Liste, Gantt et fiche d'un PJ plus clairs", items: [
+    ["Liste", "Dates en lettres et plus légères, colonne Commentaires retirée"],
+    ["Gantt", "Choix Tâches / Retards commun aux deux Gantt"],
+    ["Fiche d'un PJ", "À traiter par urgence, Voyants sans pastilles vides"],
+  ] },
 ];

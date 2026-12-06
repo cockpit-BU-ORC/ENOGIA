@@ -6444,3 +6444,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Gantt détaillé (`GanttView.js`) : pastille « Aujourd'hui 6 déc » au pied du trait rouge (bas de la partie visible), plus de fond sur le mois en cours, nom du premier mois visible collé au bord gauche (`position: sticky` dans une case `overflow: clip`).
 - Clés `localStorage` : `enogia_gantt_we` (« 1 » = week-ends affichés).
 - Fichiers : `src/components/TableView.js`, `src/components/EtatControls.js`, `src/components/GanttOps.js`, `src/components/GanttView.js`.
+
+## V722 — Liste, Gantt et fiche d'un PJ plus clairs
+- Ce qui change (maquette `maquettes-design/v722-restes.html`, points 4, 7, 8, 9 validés ; « mettre le mois en lettre genre déc, fév, juil ») :
+  - Dates : `fmtMode` (parsers.js) en mode jour écrit « 27 déc » (`MOIS3`), l'année (« 2 fév 27 ») seulement hors de l'année en cours ; concerne la Liste et ses bulles, la fiche projet.
+  - Liste (`TableView.js`) : Arrivée, Début prod, Tests, Fin prod en gris (`ink500`) ; Départ en noir (gris si expédiée), plus d'orange à moins de 30 j ; écart en rouge s'il est en retard, gris s'il est en avance. Colonne Commentaires retirée (choix de Gabriel : « ne sert à rien ») ; les commentaires restent dans la fiche du PJ.
+  - Gantt : `Segmented` « Tâches / Retards » en tête de `GanttOps` et de `GanttView` (remplace le lien « Gantt détaillé (retards) » et le bouton « Gantt de production ») ; même clé `enogia_gantt_mode2`.
+  - Fiche d'un PJ (`RowDetail.js`) : « À traiter » sans étiquettes (`TodoLine`) ; urgent = demande en retard, RAI à 7 jours ou moins du départ, commandes en retard : point et texte rouges, en tête, « 4, dont 2 urgents » ; le texte dit pourquoi (« RAI à faire, départ dans 2 jours »). Voyants : sans point de la semaine, une phrase et « Faire le point » (ouvre la fiche projet) ; avec un point, seulement les voyants pas au vert et « les N autres au vert ».
+- Clés `localStorage` : aucune nouvelle.
+- Fichiers : `src/parsers.js`, `src/components/TableView.js`, `src/components/GanttOps.js`, `src/components/GanttView.js`, `src/components/RowDetail.js`, `src/demo/demoPages.js`.

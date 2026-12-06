@@ -88,7 +88,7 @@ function GanttProd() { // v657, v660 : Gantt en jours, semaines, mois
 }
 function Gantt() {
   const f = useListFilters(), o = filterOptions(DEMO_ROWS);
-  return <GanttView data={filterRows(DEMO_ROWS, f, {})} progress={DEMO_PROGRESS} df="date" selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} closurePeriods={[]} productionExclusions={{}} {...common} />;
+  return <GanttView onOps={no} data={filterRows(DEMO_ROWS, f, {})} progress={DEMO_PROGRESS} df="date" selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} closurePeriods={[]} productionExclusions={{}} {...common} />;
 }
 function Calendrier() { // v660 : Calendrier en jours, semaines, mois
   const f = useListFilters(), o = filterOptions(DEMO_ROWS);

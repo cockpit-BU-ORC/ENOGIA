@@ -3,7 +3,7 @@ import { glassPanel, T, FZ, D, mixHex, btn as themeBtn } from "../theme";
 import { useMarks, NewMark } from "./ChangesNotice";
 import { EtatInfoButton } from "./ProdStagesUI";
 import { plannedSnOf, getPjMeta, initials, personTint, PresenceChip, presenceKind, presenceDates, presenceFirstDate, CountryFlag, ETAT_META, ALL_ETATS, ALL_GAMMES, GAMME_COLORS, MONTHS, today, EpcTag } from "../pjMeta";
-import { diffDays, fmtMode } from "../parsers";
+import { fmtMode } from "../parsers";
 import { HoverPop, useSheetJS, Badge, DropFilter, NavIcon, useCloseOnSignal, EmptyState, pressable, PjPlate, notify, BarTools, chipStyle, tableTh } from "./SharedUI";
 import { lazyPage } from "../chunkReload";
 import { PjDialogCtx } from "../pjDialogCtx"; // v514 : pastille RAI cliquable
@@ -24,7 +24,6 @@ const RowDialog = lazyPage(() => import("./RowDetail").then(m => ({ default: m.R
 export const TABLE_COLUMNS=[
   {id:"serie",label:"N° de série (sous le PJ)"},
   {id:"projet",label:"Projet"},
-  {id:"commentaires",label:"Commentaires"},
   {id:"pays",label:"Pays"},
   {id:"chef",label:"Chef de projet"},
   {id:"gamme",label:"Gamme"},
@@ -37,7 +36,7 @@ export const TABLE_COLUMNS=[
   {id:"alertes",label:"À surveiller"},
 ];
 // v180 : vues prêtes — [libellé, colonnes masquées].
-const COLUMN_PRESETS=[["Atelier",["serie","pays","chef","gamme"]],["Direction",["serie","commentaires","arrivee","debprod","tests","finprod"]],["Tout afficher",[]]];
+const COLUMN_PRESETS=[["Atelier",["serie","pays","chef","gamme"]],["Direction",["serie","arrivee","debprod","tests","finprod"]],["Tout afficher",[]]];
 export function ColumnPicker({hidden,setHidden}){
   const [open,setOpen]=useState(false);
   useCloseOnSignal(setOpen);
@@ -109,7 +108,7 @@ function useDpr(){
   React.useEffect(()=>{const f=()=>setD(window.devicePixelRatio||1);window.addEventListener("resize",f);return()=>window.removeEventListener("resize",f);},[]);
   return d;
 }
-export const DEFAULT_COL_WIDTHS_PCT={pj:7,serie:7,projet:12,pays:8,chef:5,gamme:7,etat:8,arrivee:7,debprod:7,tests:15,finprod:7,depart:9,alertes:8,commentaires:5};
+export const DEFAULT_COL_WIDTHS_PCT={pj:7,serie:7,projet:12,pays:8,chef:5,gamme:7,etat:8,arrivee:7,debprod:7,tests:15,finprod:7,depart:9,alertes:8};
 export function ResizeHandle({colId,nextColId,colWidths,setColWidths,order,userSized,markSized}){
   const onMouseDown=e=>{
     e.preventDefault();
@@ -293,7 +292,6 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
       etat:r=>{const i=ALL_ETATS.indexOf(r.etat);return i<0?null:i;},
       arrivee:r=>T0(r.arrivee),debprod:r=>T0(r.debutProd),tests:r=>T0(r.tests),finprod:r=>T0(r.finProd),depart:r=>T0(r.depart),
       alertes:r=>alertScore(r,achOf),
-      commentaires:r=>(comments&&comments[r.pj]?comments[r.pj].length:0)
     };
     const g=GET[sort.col];if(!g)return data;
     const a=[...data];
@@ -331,7 +329,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
       return c*sgn;
     });
     return a;
-  },[data,sort,comments,achOf]);
+  },[data,sort,achOf]);
   const baseView=()=>({etats:ALL_ETATS.filter(e=>e!=="SLOT_LIBRE"),gammes:[...ALL_GAMMES],pjs:null,projets:null,pays:null,chefs:null,mArr:[...MONTHS],mTests:[...MONTHS],mFin:[...MONTHS],mDep:[...MONTHS],drift:false,sort:"none"});
   const applyView=st=>{
     const b=baseView(),S=(a,d)=>new Set(a||d),N=a=>a?new Set(a):null;
@@ -346,7 +344,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
   // v130 : la liste doit tenir dans sa largeur sans défilement horizontal. Le N° de série passe sous le N° PJ, le pays devient un drapeau ;
   // si cela ne suffit pas, les colonnes les moins importantes sont masquées une à une, automatiquement, jusqu'à ce que tout tienne (mesure réelle
   // du tableau, pas une estimation). Elles reviennent d'elles-mêmes dès qu'il y a de la place (volet de droite réduit, écran plus large).
-  const AUTO_ORDER=["debprod","arrivee","finprod","chef","gamme","pays","commentaires","tests","alertes"];
+  const AUTO_ORDER=["debprod","arrivee","finprod","chef","gamme","pays","tests","alertes"];
   const boxRef=React.useRef(null);
   const [fitRef,fitH]=useFitHeight(); // v601 : le tableau descend jusqu'au bas de la fenêtre
   const boxSet=React.useCallback(n=>{boxRef.current=n;fitRef(n);},[fitRef]);
@@ -369,7 +367,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
     else if(fit.key!==fitKey)setFit({key:fitKey,n:nAuto});
   });
   const show=id=>!hiddenCols.has(id)&&!autoHide.has(id);
-  const tStart=r=>{const a=fmtMode(new Date(r.tests),df);return r.testsFin&&df!=="semaine"&&df!=="mois"&&String(r.tests).slice(0,4)===String(r.testsFin).slice(0,4)?a.replace(/\/\d\d$/,""):a;}; // v434 (audit, D3)
+  const tStart=r=>{const a=fmtMode(new Date(r.tests),df);return r.testsFin&&df!=="semaine"&&df!=="mois"&&String(r.tests).slice(0,4)===String(r.testsFin).slice(0,4)?a.replace(/( \d\d|\/\d\d)$/,""):a;}; // v434 (audit, D3)
   const cw=id=>userSized?(colWidths[id]||DEFAULT_COL_WIDTHS_PCT[id])+"%":undefined;
   // v128 : vrai tableau Excel aux couleurs du site (ExcelJS) ; l'ancien export simple (SheetJS) reste en secours si la bibliothèque
   // ne peut pas se charger (hors ligne, réseau filtré). Il exporte ce qui est affiché : filtres et tri compris.
@@ -407,8 +405,8 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
     window.XLSX.writeFile(wb,"Planning_Enogia_"+dateStr+".xlsx");
   };
   // Liste ordonnée des colonnes actuellement visibles, pour savoir quelle est "la suivante" lors du redimensionnement
-  const visibleColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","alertes","commentaires"].filter(id=>id==="pj"||show(id));
-  const allColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","alertes","commentaires"].filter(id=>id==="pj"||show(id));
+  const visibleColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","alertes"].filter(id=>id==="pj"||show(id));
+  const allColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","alertes"].filter(id=>id==="pj"||show(id));
   const nextVisible=id=>{const i=visibleColOrder.indexOf(id);return i>=0&&i<visibleColOrder.length-1?visibleColOrder[i+1]:null;};
   // v162 : ni zébrage ni fond de survol global (liseré + teinte d état par ligne)
   const thBase={...tableTh({sticky:true,bg:T.card}),padding:(D.cellY+2)+"px "+PX+"px",fontWeight:500,fontSize:FZ.xs,lineHeight:1.25,whiteSpace:"normal",zIndex:10,backgroundClip:"padding-box",overflow:"hidden",verticalAlign:"middle",boxShadow:"1px 0 0 0 "+T.surfaceAlt}; // v146.21 : l'ombre de 1 px recouvre le filet sombre qui apparaissait entre deux en-têtes (arrondis de largeur)
@@ -476,7 +474,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
         {show("finprod")&&<col style={{width:cw("finprod")}}/>}
         {show("depart")&&<col style={{width:cw("depart")}}/>}
         {show("alertes")&&<col style={{width:cw("alertes")}}/>}
-        {show("commentaires")&&<col style={{width:cw("commentaires")}}/>}
+        
       </colgroup>
       <thead className="enogia-thead"><tr>
         <th style={{...thBase,left:0,zIndex:12,boxShadow:scrolledX?"4px 0 6px -4px rgba(15,40,60,.22)":"1px 0 0 0 "+T.surfaceAlt}} aria-sort={ariaSort("pj")}>{SL("pj","N° PJ")} {allPJs&&<DropFilter label="" icon sort={{...sortOf("pj"),asc:"Croissant",desc:"Décroissant"}} options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}<ResizeHandle colId="pj" nextColId={nextVisible("pj")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>
@@ -491,11 +489,9 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
         {show("finprod")&&<th aria-sort={ariaSort("finprod")} style={thBase}>{SL("finprod","Fin prod")} {setSelMoisFinProd&&<DropFilter label="" icon sort={{...sortOf("finprod"),asc:"Prochaine date d'abord (à venir)",desc:"Date la plus tardive d'abord",extra:[{id:"old",label:"Date la plus ancienne d'abord"}]}} options={MONTHS} selected={selMoisFinProd} onChange={setSelMoisFinProd}/>}<ResizeHandle colId="finprod" nextColId={nextVisible("finprod")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
         {show("depart")&&<th aria-sort={ariaSort("depart")} style={thBase}>{SL("depart","Départ")} {setSelMoisDepart&&<DropFilter label="" icon sort={{...sortOf("depart"),asc:"Prochaine date d'abord (à venir)",desc:"Date la plus tardive d'abord",extra:[{id:"old",label:"Date la plus ancienne d'abord"},{id:"drift",label:"Plus en retard d'abord (dérive)"}]}} options={MONTHS} selected={selMoisDepart} onChange={setSelMoisDepart}/>}<ResizeHandle colId="depart" nextColId={nextVisible("depart")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
         {show("alertes")&&<th aria-sort={ariaSort("alertes")} style={thBase} title="RAI à faire avant le départ, achats qui arrivent après le début de production">{SL("alertes","À surveiller")}<ResizeHandle colId="alertes" nextColId={nextVisible("alertes")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
-        {show("commentaires")&&<th aria-sort={ariaSort("commentaires")} style={thBase} >{SL("commentaires",tight?<NavIcon name="comments" size={13}/>:"Commentaires","Commentaires")}<ResizeHandle colId="commentaires" nextColId={nextVisible("commentaires")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
+        
       </tr></thead>
       <tbody>{rows.map((r,i)=>{
-        const dl=r.depart?diffDays(today,new Date(r.depart)):null;
-        const urgent=dl!=null&&dl>=0&&dl<=30;
         const done=r.etat==="SHIPPED";
         const meta=getPjMeta(r.pj,r);
         const isSel=sel===r.pj;
@@ -524,9 +520,9 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
           </td>}
           {show("gamme")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink500,fontSize:FS,whiteSpace:"nowrap"}}><span style={{display:"inline-flex",alignItems:"center",gap:8}}><span style={{width:7,height:7,borderRadius:"50%",background:GAMME_COLORS[r.gamme]||T.ink300,flexShrink:0}}/>{r.gamme}</span></td>}
           {show("etat")&&<td style={{padding:D.cellY+"px "+PX+"px"}}>{pinOk&&setEtatFor?<HoverPop width={270} render={()=><EtatPopBody r={r} df={df}/>} style={{display:"inline-block"}}><span onClick={e=>e.stopPropagation()} style={{display:"inline-block",maxWidth:"100%"}}><EtatSelect compact pill value={r.etat} onChange={e=>setEtatFor(r.pj,e.target.value)}/></span></HoverPop>:<HoverPop width={270} render={()=><EtatPopBody r={r} df={df}/>}><Badge etat={r.etat} wrap/></HoverPop>}</td>}
-          {show("arrivee")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.arrivee?new Date(r.arrivee):null,df)}</td>}
-          {show("debprod")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.debutProd?new Date(r.debutProd):null,df)}</td>}
-          {show("tests")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,lineHeight:1.3}}>
+          {show("arrivee")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink500,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.arrivee?new Date(r.arrivee):null,df)}</td>}
+          {show("debprod")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink500,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.debutProd?new Date(r.debutProd):null,df)}</td>}
+          {show("tests")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink500,fontSize:FS,lineHeight:1.3}}>
             {/* Dates qui peuvent passer sur 2 lignes (début → / fin) quand la place manque, pastille de présence à droite : la hauteur de ligne reste fixe. */}
             <div style={{display:"flex",alignItems:"center",gap:6}}>
               {tight
@@ -539,14 +535,10 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
                 :presenceKind(r.clientPresence)&&<span style={{flexShrink:0,display:"inline-flex"}}><PresenceChip kind={presenceKind(r.clientPresence)} date={presenceFirstDate(r.clientPresence)} dates={presenceDates(r.clientPresence)} compact tiny short={tight} fontSize={12}/></span>}
             </div>
           </td>}
-          {show("finprod")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.finProd?new Date(r.finProd):null,df)}</td>}
-          {show("depart")&&<td style={{padding:D.cellY+"px "+PX+"px",fontWeight:600,color:done?T.emerald600:urgent?T.amber600:T.ink900,fontSize:FS,whiteSpace:"nowrap"}}><DepartEdit r={r} onSet={onSetDepart}>{r.drift!=null&&r.drift!==0?<HoverPop width={250} render={()=><DriftPopBody r={r} df={df}/>}><span>{fmtMode(r.depart?new Date(r.depart):null,df)}<span style={{marginLeft:6,fontSize:FZ.xs,fontWeight:500,color:r.drift>0?T.red500:T.emerald600}}>{r.drift>0?"+":""}{r.drift} j</span></span></HoverPop>:fmtMode(r.depart?new Date(r.depart):null,df)}</DepartEdit></td>}
+          {show("finprod")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink500,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.finProd?new Date(r.finProd):null,df)}</td>}
+          {show("depart")&&<td style={{padding:D.cellY+"px "+PX+"px",fontWeight:done?500:600,color:done?T.ink500:T.ink900,fontSize:FS,whiteSpace:"nowrap"}}>{/* v722 : départ en noir, couleur seulement sur un retard */}<DepartEdit r={r} onSet={onSetDepart}>{r.drift!=null&&r.drift!==0?<HoverPop width={250} render={()=><DriftPopBody r={r} df={df}/>}><span>{fmtMode(r.depart?new Date(r.depart):null,df)}<span style={{marginLeft:6,fontSize:FZ.xs,fontWeight:r.drift>0?600:500,color:r.drift>0?T.red600:T.ink500}}>{r.drift>0?"+":"−"}{Math.abs(r.drift)} j</span></span></HoverPop>:fmtMode(r.depart?new Date(r.depart):null,df)}</DepartEdit></td>}
           {show("alertes")&&<td style={{padding:D.cellY+"px "+PX+"px"}}><span style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:4}}><RaiMark r={r} col/><AchMark r={r} col/></span></td>}
-          {show("commentaires")&&<td style={{padding:D.cellY+"px "+PX+"px",whiteSpace:"nowrap"}}>
-            {(()=>{const n=(comments?.[r.pj]||[]).length;return n>0?
-              <span style={{display:"inline-flex",alignItems:"center",gap:4,color:T.ink500,fontSize:FS,fontWeight:600}}><NavIcon name="comments" size={11}/>{n}</span>
-              :<span style={{color:T.ink500,fontSize:FS}}>—</span>;})()}
-          </td>}
+          
         </tr>
         </React.Fragment>);
       })}</tbody>

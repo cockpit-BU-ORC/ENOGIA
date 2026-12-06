@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V716** : **Trois petits mouvements** (audit A4, maquette validée) : « % livré » du passeport qui se compte (`useCountUp`, src/countUp.js), trait qui glisse sous les onglets (`Tabs`), fondu de 150 ms entre les pages (`enogia-page-in`).
 - **V715** : Commentaires — **garde serveur** (audit S5) : `gardeCommentaires*` remet le texte d'un commentaire réécrit et un commentaire supprimé sans admin ; trace `planning/commentGuard`.
 - **V714** : **Mode atelier hors ligne** (audit §7 n° 5) : cache Firestore persistant, envoi au retour du réseau, cache vidé au changement de compte et à la déconnexion (`offline.js`).
 - **V713** : **Sauvegarde quotidienne** (audit §7 n° 6) : fonction `sauvegardeNuit` → `sauvegardes/cockpit-AAAA-MM-JJ.json.gz` (30 j + 12 mois), état `planning/backupStatus`, alerte e-mail, `scripts/sauvegarde-lire.js`.

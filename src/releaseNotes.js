@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v722",
+    date: "2026-12-06",
+    title: "V722 : Liste, Gantt et fiche d'un PJ plus clairs",
+    items: [
+      { t: "Liste", d: "Dates en lettres (« 27 déc ») et en gris ; le départ en noir, en rouge seulement l'écart d'un retard. La colonne Commentaires est retirée (ils restent dans la fiche)." },
+      { t: "Gantt", d: "Un choix « Tâches / Retards » en tête des deux Gantt, à la place du lien." },
+      { t: "Fiche d'un PJ", d: "« À traiter » met les urgences en rouge et en tête ; Voyants n'affiche que ce qui n'est pas au vert." },
+    ],
+  },
+  {
     id: "2026-12-v721",
     date: "2026-12-06",
     title: "V721 : Liste et Gantt plus lisibles",

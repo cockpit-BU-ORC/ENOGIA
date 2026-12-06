@@ -8,7 +8,7 @@ import { T, FZF, btn } from "../theme";
 import { getPjMeta, PjPlate, ETAT_META, ALL_ETATS } from "../pjMeta";
 import { toLocalISO } from "../parsers";
 import { isoWeek } from "../loadWeeks";
-import { Segmented, DropFilter, linkBtn, Chip } from "./SharedUI";
+import { Segmented, DropFilter, Chip } from "./SharedUI";
 import { useFitHeight } from "../fitHeight";
 import { useIsPhone } from "../useIsPhone";
 import { machineOps, machineMilestones } from "../prodOps";
@@ -83,6 +83,7 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
 
   return <div className="enogia-view-in" style={{ background: T.surface, borderRadius: 20, overflow: "hidden", boxShadow: T.shadowCard, fontFamily: T.font }}>
     <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
+      {onMode && <Segmented label="Gantt" size="md" value="ops" onChange={v => v === "detail" && onMode("detail")} options={[["ops", "Tâches"], ["detail", "Retards"]]} />}{/* v722 (maquette validée) : un seul en-tête pour les deux Gantt */}
       <Segmented label="Échelle du Gantt" size="md" value={zoom} onChange={setZoom} options={Object.entries(ZOOMS).map(([k, v]) => [k, v.l])} />
       <button type="button" onClick={goToday} style={btn("sec", "sm")}>Aujourd'hui</button>
       <button type="button" onClick={foldAll} aria-pressed={!anyOpen} style={btn("sec", "sm")}>{anyOpen ? "Tout replier" : "Tout déplier"}</button>
@@ -90,7 +91,6 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
       <span style={{ flex: 1 }} />
       {setSelEtats && <DropFilter label="État" options={ALL_ETATS} selected={selEtats} onChange={setSelEtats} getLabel={o => ETAT_META[o]?.label || o} />}
       {allPJs && <DropFilter label="PJ" options={allPJs} selected={selPJs || new Set(allPJs)} onChange={setSelPJs} />}
-      {onMode && <button type="button" onClick={() => onMode("detail")} style={linkBtn()}>Gantt détaillé (retards)</button>}
     </div>
     <div style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line, background: T.card }}><PhaseLegend closed={zoom === "J"} /></div>
     <div ref={setScroll} style={{ overflow: "auto", maxHeight: fitH || "70dvh", background: T.card, isolation: "isolate" }}>
