@@ -57,7 +57,7 @@ export function ManagerRail({ groups, activeId, activeSub, onGo, collapsed, setC
           <span style={{ display: "inline-flex", color: on ? T.teal500 : "inherit", flex: "none" }}><NavIcon name={e.icon} size={17} /></span>
           {!collapsed && <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{e.label}</span>}
           {!collapsed && e.badge > 0 && <span style={{ fontSize: 12, fontWeight: 500, background: T.red500, color: T.onFill, borderRadius: 999, padding: "0 6px", minWidth: 18, textAlign: "center" }}>{e.badge}</span>}
-          {!collapsed && e.lock && <span style={{ fontSize:12, fontWeight: 500, color: T.amber600, background: T.amber100, padding: "1px 6px", borderRadius: 999 }}>Admin</span>}
+          {!collapsed && e.lock && <span style={{ fontSize:12, fontWeight: 500, color: T.ink500 }}>Admin</span>}
         </button>
         {e.subs && !collapsed && <div style={{ display: "grid", gridTemplateRows: on ? "1fr" : "0fr", opacity: on ? 1 : 0, transition: "opacity var(--e-dur-in) ease" }}>
           <div style={{ overflow: "hidden", minHeight: 0 }}>
@@ -135,7 +135,7 @@ export function ManagerPalette({ groups, data, onGo, onOpenPj, onClose, activeKe
               style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 12px", borderRadius: 8, cursor: "pointer", background: on ? T.teal100 : "transparent", color: T.ink900, fontSize: FZ.sm }}>
               <span style={{ display: "inline-flex", color: T.teal500 }}><NavIcon name={it.icon} size={16} /></span>
               <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: on ? 600 : 500 }}>{it.label}</span>
-              {it.lock && <span style={{ fontSize:12, fontWeight: 500, color: T.amber600, background: T.amber100, padding: "1px 6px", borderRadius: 999 }}>Admin</span>}
+              {it.lock && <span style={{ fontSize:12, fontWeight: 500, color: T.ink500 }}>Admin</span>}
               <span style={{ fontSize: FZ.xs, color: T.ink500, minWidth: 14, textAlign: "right" }}>{on ? "↵" : it.lock ? "" : it.group}</span>
             </div>); })}
         {real.length === 0 && <div style={{ padding: "18px 14px", fontSize: FZ.sm, color: T.ink500 }}>Aucun résultat pour « {q} ».</div>}

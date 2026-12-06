@@ -31,7 +31,7 @@ const SEMANTIC_LIGHT = {
   //   carte     = filet + ombre douce (cadres, panneaux, lignes survolées)
   //   flottant  = ombre marquée (menus, fenêtres, tiroirs, sélecteurs)
   shadowFlat:"0 0 0 1px rgba(16,24,34,.07)",
-  shadowCard:"0 0 0 1px rgba(16,24,34,.06), 0 1px 2px rgba(16,24,34,.05), 0 6px 16px -8px rgba(16,24,34,.12)",
+  shadowCard:"0 0 0 1px rgba(16,24,34,.08)", // v728 (unslop, point 3) : un filet, plus d'ombre douce — l'ombre est pour ce qui flotte
   shadowFloat:"0 16px 40px rgba(10,20,32,.14), 0 2px 8px rgba(10,20,32,.06)",
   shadowSm:"0 0 0 1px rgba(16,24,34,.06), 0 1px 2px rgba(16,24,34,.05), 0 6px 16px -8px rgba(16,24,34,.12)",
   shadowMd:"0 0 0 1px rgba(16,24,34,.06), 0 1px 2px rgba(16,24,34,.05), 0 6px 16px -8px rgba(16,24,34,.12)",
@@ -102,9 +102,10 @@ export function cycleTokens(){
     : { pan:T.card, grid:T.surfaceAlt, txt:"#1D4E6F", hx:"#D6ECEC", hxs:"#5BC4C8", hot:"#C8203A", cold:"#2ABFC4", coldInk:"#0B6E73", lp:"#A9908C", warm:"#9A4B7A", dot:"#FFFFFF", idle:"#CBD5DE", edge:"rgba(16,40,60,.30)", shine:"rgba(255,255,255,.45)", plate:"#E4EAEE", plateLine:"#93A7B4" };
 }
 // v477 : panneau flottant en verre (cloche) — assez opaque pour lire un texte dense par-dessus la page
+// v728 (unslop, point 5) : fenêtres, menus et bulles en fond plein (plus de flou derrière le texte) ; le menu latéral garde son verre (navTokens)
 export function glassPanel(){
   const dark = T.mode === "dark";
-  return { background: dark ? "rgba(30,33,38,.86)" : "rgba(255,255,255,.86)", border: "1px solid " + (dark ? "rgba(255,255,255,.12)" : "rgba(16,24,40,.10)"), backdropFilter: "blur(22px) saturate(160%)", WebkitBackdropFilter: "blur(22px) saturate(160%)" };
+  return { background: T.card, border: "1px solid " + (dark ? "rgba(255,255,255,.12)" : "rgba(16,24,40,.10)") };
 }
 export function navTokens(){
   // v197 : thème unique — en sombre, menu « Salle de contrôle » (ardoise très sombre, repère or) ; en clair, menu clair.

@@ -2270,4 +2270,9 @@ export const RELEASE_CATALOG = [
     ["Fiche d'un PJ", "État en point + mot"],
     ["Commentaires", "Mentions et réactions en texte"],
   ] },
+  { v: "728", t: "Retouche ciblée unslop", items: [
+    ["Accueil", "Chiffres clés en une bande"],
+    ["Fenêtres", "Fond plein, cartes sans ombre"],
+    ["Tests", "Dernières pastilles en point + mot"],
+  ] },
 ];

@@ -33,6 +33,6 @@ export function PlanSwitch({ views, tools, value, onGo, label }) {
     </div>
     {tools.map(t => { const on = t.id === value; return <button key={t.id} type="button" onClick={() => onGo(t.id)} aria-pressed={on} title={t.hint || t.l}
       className="e-hov" style={{ "--e-hov-bg": T.surface, border: "none", background: on ? T.surfaceAlt : "transparent", borderRadius: 8, minHeight: 32, padding: "0 10px", display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink700 }}>
-      <NavIcon name={t.icon} size={16} />{t.l}{t.badge ? <span style={{ fontSize: 12, fontWeight: 500, borderRadius: 999, padding: "0 6px", background: T.red100, color: T.red600 }}>{t.badge}</span> : null}</button>; })}
+      <NavIcon name={t.icon} size={16} />{t.l}{t.badge ? <span style={{ fontSize: 12, fontWeight: 600, color: T.red600 }}>{t.badge}</span> : null}</button>; })}
   </div>);
 }

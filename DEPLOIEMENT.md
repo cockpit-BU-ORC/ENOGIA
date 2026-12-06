@@ -6507,3 +6507,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - F `confirm.js` : « Annuler » en ghost.
 - Clés `localStorage` : aucune nouvelle.
 - Fichiers : `src/components/RowDetail.js`, `src/components/TestFiche.js`, `src/components/DebugChecklist.js`, `src/components/CommentMarks.js`, `src/components/Reactions.js`, `src/components/CommentsView.js`, `src/confirm.js`.
+
+## V728 — Retouche ciblée unslop
+- Ce qui change (maquette `maquettes-design/v728-retouche-unslop.html` ; Gabriel garde le point 1, la carte « Prochain départ » et ses halos, et valide 2 à 5) :
+  - 2 Dernières pastilles teintées : « Admin » (`ManagerNav`) et « mon PJ » (`TestsTab`) en texte gris ; « À affecter », « Signé le … » (`TestsTab`), « à demander » (`LivrablesProduit`), étiquettes de `WeeklyPoint` en point + mot ; compteurs de `PassportConfigs` et `PlanSwitch` en chiffre coloré ; mentions de `MentionPicker` en « @Nom » violet. Pages de kit (Production ORC, Production turbines, Onboarding RH) inchangées jusqu'à leur prochain retour.
+  - 3 `T.shadowCard` (clair) = un filet seul (`0 0 0 1px rgba(16,24,34,.08)`), plus d'ombre douce.
+  - 4 `HomeView` : chiffres clés dans une seule carte, filets entre les chiffres (`Kpi first`), « En retard sur l'initial » en tête ; survol = fond doux (`e-hov`) au lieu de la levée.
+  - 5 `glassPanel()` = fond plein `T.card` + filet, sans `backdropFilter` (46 composants) ; le menu latéral (`navTokens`) garde son verre.
+- Clés `localStorage` : aucune nouvelle.
+- Fichiers : `src/theme.js`, `src/components/HomeView.js`, `ManagerNav.js`, `TestsTab.js`, `LivrablesProduit.js`, `WeeklyPoint.js`, `PassportConfigs.js`, `MentionPicker.js`, `PlanSwitch.js`.

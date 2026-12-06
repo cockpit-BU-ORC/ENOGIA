@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v728",
+    date: "2026-12-06",
+    title: "V728 : Retouche ciblée unslop",
+    items: [
+      { t: "Accueil", d: "Les chiffres clés tiennent dans une seule bande, « En retard sur l'initial » en tête." },
+      { t: "Fenêtres", d: "Fenêtres, menus et bulles en fond plein, cartes avec un simple filet ; le menu latéral garde son verre." },
+      { t: "Tests", d: "Dernières pastilles colorées en point + mot (À affecter, Signé le…), comme partout." },
+    ],
+  },
+  {
     id: "2026-12-v727",
     date: "2026-12-06",
     title: "V727 : Fenêtres et checklists en Encre",

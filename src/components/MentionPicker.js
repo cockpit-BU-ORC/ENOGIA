@@ -90,7 +90,7 @@ export function MentionPicker({ text, options, pjs, due, onDue }) { // v440 : du
   const tagged = typedMentions(text, opts || []);
   return (<div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6 }}>
     {tagged.length > 0 ? <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-      {tagged.map(o => <span key={o.email} title={o.email} style={{ border: "1px solid " + T.violet500, background: T.violet100, color: T.violet600, borderRadius: 999, padding: "1px 9px", fontSize: FZ.xs, fontWeight: 500 }}>@ {o.name}</span>)}
+      {tagged.map(o => <span key={o.email} title={o.email} style={{ color: T.violet600, fontSize: FZ.xs, fontWeight: 600 }}>@{o.name}</span>)}
       <span style={{ fontSize: FZ.xs, color: T.violet600 }}>{tagged.length > 1 ? "verront" : "verra"} cette demande dans {tagged.length > 1 ? "leur" : "sa"} cloche et pourr{tagged.length > 1 ? "ont" : "a"} la marquer « traitée ».</span>
     </div> : <div style={{ fontSize: FZ.xs, color: T.ink300 }}>Tapez @ pour taguer un collègue.</div>}
     {tagged.length > 0 && onDue && <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "6px 10px", borderRadius: 8, background: T.accentSoft || T.surfaceAlt, fontSize: FZ.xs, color: T.ink900 }}>
