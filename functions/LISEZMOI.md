@@ -118,3 +118,28 @@ Fonctions : `cashWeeklyLundi` (lundi 7 h, production seulement, si « Envoi auto
 
 Sur la bêta : Cash in › Fiche du lundi › « M'envoyer un test ». Le mail arrive avec « [Test] [Bêta] » dans l'objet.
 En cas d'erreur, le message s'affiche sous les boutons et dans « Derniers envois ».
+
+## Sauvegarde quotidienne (v713)
+
+Chaque nuit à 3 h (heure de Paris), la fonction `sauvegardeNuit` copie **toute la base Firestore** (production et bêta : `planning`, Production ORC `orc_*`, journal `pjlog`…) dans un fichier JSON compressé du stockage du projet : `sauvegardes/cockpit-AAAA-MM-JJ.json.gz`. C'est en plus des sauvegardes de la console Firebase : un fichier qu'on télécharge et qu'on relit sans Firebase.
+
+- **Conservation** : les 30 derniers jours, plus le premier fichier de chacun des 12 derniers mois. Les plus anciens sont supprimés par la fonction elle-même.
+- **Accès** : le dossier `sauvegardes/` n'est ouvert à aucun compte du site (`storage.rules` ne donne accès qu'à `machines/`). Il se voit dans la console Firebase › Storage.
+- **Suivi** : le résultat de la nuit est dans `planning/backupStatus.last` (fichier, taille, nombre de documents, fichiers supprimés), lisible par le propriétaire seul. En cas d'échec, un e-mail part vers le propriétaire (mêmes secrets `MAIL_USER` / `MAIL_PASS` que la fiche du lundi).
+- **Photos** : les photos des machines sont déjà des fichiers du stockage (`machines/`) ; elles ne sont pas recopiées.
+
+### Une seule fois
+
+1. Storage est déjà activé (photos des machines, v395) ; rien à créer.
+2. Publier les règles Firestore (`backupStatus` lu par le propriétaire seul) puis la fonction :
+   `firebase deploy --only firestore:rules,functions:sauvegardeNuit`
+3. Premier essai sans attendre la nuit : Google Cloud console › Cloud Scheduler › tâche `firebase-schedule-sauvegardeNuit-europe-west1` › « Forcer l'exécution ». Vérifier le fichier dans Storage › `sauvegardes/` et `planning/backupStatus` dans Firestore.
+
+### Relire une sauvegarde
+
+Télécharger le fichier depuis la console (Storage › `sauvegardes/`), **hors du dossier du projet** (vraies données), puis :
+
+- `node scripts/sauvegarde-lire.js <fichier.json.gz>` : résumé (collections, nombre de documents) ;
+- `node scripts/sauvegarde-lire.js <fichier.json.gz> planning/current --out current.json` : un document en clair.
+
+Les dates, références et octets gardent leur type dans une petite étiquette (`{"$t":"time","v":"…"}`). Le script ne fait que lire : remettre un document en base se fait à la main dans la console, ou avec Claude après votre accord explicite.

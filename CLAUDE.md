@@ -12,7 +12,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
 - Tests : `set CI=true&& npx react-scripts test --watchAll=false` (628 tests / 127 suites attendus).
-- Règles Firestore : `npm run test:rules` (émulateur Firestore, Java 11+ ; tests dans `rules-test/`, V696 ; 19 tests en V712).
+- Règles Firestore : `npm run test:rules` (émulateur Firestore, Java 11+ ; tests dans `rules-test/`, V696 ; 20 tests en V713).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
 
@@ -200,12 +200,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V713** : **Sauvegarde quotidienne** (audit §7 n° 6) : fonction `sauvegardeNuit` → `sauvegardes/cockpit-AAAA-MM-JJ.json.gz` (30 j + 12 mois), état `planning/backupStatus`, alerte e-mail, `scripts/sauvegarde-lire.js`.
 - **V712** : Fiche d'un PJ — **journal des modifications** (audit §7 n° 4) : passeport, RAI, fiche de lancement de fab, achats ; collection `pjlog` (création seule), onglet Journal.
 - **V711** : Liste, accueil, KPI — **alerte achats → planning** (audit §7 n° 1) : `achatsRisk` (achats livrés après le lancement, en retard ou pas commandés à 45 j), pastille « Achats ! », « À traiter » du chef de projet, action de la Synthèse.
 - **V710** : Audit d'écran — **plus aucun texte sous 12 px** (580 → 0 ; 99 réglages au palier `FZ.xs`, VSM et jalons ajustés ; documents imprimés inchangés).
 - **V709** : Connexion — **compte refusé** (audit L6) : message dédié et bouton « Changer de compte ».
 - **V708** : Personnes et accès — **« Qui a quoi »** (audit R4) : tableau personnes × pages en lecture seule, brouillon compris (`peoplePages`).
-- **V707** : Personnes et accès — **compétences cochables** (audit R3) : testeur, CoTech propose / valide, correcteur des temps, chacune écrite dans sa source (`src/skills.js`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

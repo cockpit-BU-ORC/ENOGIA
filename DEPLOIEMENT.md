@@ -6363,3 +6363,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie : journal fictif sur PJ902.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/pjLog.js` (+ test), `src/useAppData.js`, `src/components/PjLogPanel.js`, `src/components/RowDetail.js`, `src/demo/demoPages.js`, `firestore.rules`, `rules-test/firestore.rules.test.js`.
+
+## V713 — Sauvegarde quotidienne exportée
+- Ce qui change (audit V690, §7 n° 6) : nouvelle fonction programmée `sauvegardeNuit` (3 h, Europe/Paris, 1 Gio, 540 s) : lit toutes les collections Firestore (production et bêta) et écrit `sauvegardes/cockpit-AAAA-MM-JJ.json.gz` dans le stockage du projet (`functions/backup.js` : `toPlain` garde le type des dates / références / octets, `toDelete` garde 30 jours + le premier fichier de chacun des 12 derniers mois, `runBackup`). Résultat dans `planning/backupStatus.last` (lu par le propriétaire seul, règle + test `npm run test:rules` : 20 tests) ; e-mail au propriétaire en cas d'échec.
+  - `scripts/sauvegarde-lire.js` : relit un fichier téléchargé (résumé ou un document), lecture seule.
+  - Mode d'emploi : `functions/LISEZMOI.md` › Sauvegarde quotidienne.
+- **À faire par Gabriel** : `firebase deploy --only firestore:rules,functions:sauvegardeNuit`, puis « Forcer l'exécution » dans Cloud Scheduler pour un premier essai.
+- Clés `localStorage` : aucune.
+- Fichiers : `functions/backup.js`, `functions/index.js`, `functions/test/backup.test.js`, `functions/package.json`, `functions/LISEZMOI.md`, `firestore.rules`, `rules-test/firestore.rules.test.js`, `scripts/sauvegarde-lire.js`.

@@ -164,3 +164,11 @@ test("journal par PJ : chacun ajoute ses entrées, personne ne les modifie (v712
   await assertFails(deleteDoc(doc(as(USER), "pjlog", ref.id)));
   await assertSucceeds(deleteDoc(doc(as(OWNER), "pjlog", ref.id)));
 });
+
+test("sauvegarde quotidienne : son état se lit par le propriétaire seul (v713)", async () => {
+  await seed({ backupStatus: { last: { ok: true, file: "sauvegardes/cockpit-2026-12-06.json.gz" } } });
+  await assertSucceeds(getDoc(P(as(OWNER), "backupStatus")));
+  await assertFails(getDoc(P(as(ADMIN), "backupStatus")));
+  await assertFails(getDoc(P(as(USER), "backupStatus")));
+  await assertFails(setDoc(P(as(ADMIN), "backupStatus"), { last: {} }));
+});

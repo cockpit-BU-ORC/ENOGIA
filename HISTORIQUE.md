@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V707** : Personnes et accès — **compétences cochables** (audit R3) : testeur, CoTech propose / valide, correcteur des temps, chacune écrite dans sa source (`src/skills.js`).
 - **V706** : Audit d'écran — **dernières petites cibles** : cases à cocher dans un `label` (Livrables, Onboarding), menu d'état compact à 24 px, champs fichier de Production ORC, zone de clic des épingles de carte (`HIT_PX`).
 - **V705** : SAV — **carte du parc** : zoom en cours terminé avant de retirer la carte (erreur `_leaflet_pos` de l'audit d'écran).
 - **V704** : Passeport ORC — **configuration machine des anciens PJ du parc SAV** (`LEGACY_PAGES` : `config` à la place de `design`).

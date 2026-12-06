@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v713",
+    date: "2026-12-06",
+    title: "V713 : Sauvegarde quotidienne de toute la base",
+    items: [
+      { t: "Données", d: "Chaque nuit, une copie complète des données du Cockpit est rangée à part (30 jours et un exemplaire par mois sur un an), en plus des sauvegardes de Firebase." },
+    ],
+  },
+  {
     id: "2026-12-v712",
     date: "2026-12-06",
     title: "V712 : Fiche d'un PJ, journal des modifications",

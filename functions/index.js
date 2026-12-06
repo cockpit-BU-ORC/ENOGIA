@@ -238,3 +238,29 @@ exports.clickupTransports = onSchedule({ schedule: "every 15 minutes", timeZone:
   // en cas d'erreur, on garde les demandes déjà connues (merge sans « items »)
   for (const id of ["transports", "beta_transports"]) await db.collection("planning").doc(id).set(out, { merge: out.etat === "erreur" });
 });
+
+// ── v713 (audit §7 n° 6) : sauvegarde quotidienne de toute la base Firestore → Cloud Storage (sauvegardes/cockpit-AAAA-MM-JJ.json.gz),
+// chaque nuit à 3 h (après la synchro Odoo de 2 h). 30 jours + 1 par mois sur 12 mois. Résultat dans planning/backupStatus
+// (lu par le propriétaire) ; e-mail au propriétaire seulement en cas d'échec. Mode d'emploi : LISEZMOI.md › Sauvegarde quotidienne.
+const { runBackup } = require("./backup");
+const BACKUP_TO = "gabriel.vincent@enogia.com";
+exports.sauvegardeNuit = onSchedule({ schedule: "0 3 * * *", timeZone: "Europe/Paris", memory: "1GiB", timeoutSeconds: 540, secrets: [MAIL_USER, MAIL_PASS] }, async () => {
+  const day = parisToday(), status = db.collection("planning").doc("backupStatus");
+  try {
+    const { getStorage } = require("firebase-admin/storage");
+    const project = process.env.GCLOUD_PROJECT || "";
+    const r = await runBackup({ db, bucket: getStorage().bucket(), day, project });
+    logger.info("Sauvegarde quotidienne", r);
+    await status.set({ last: { at: new Date().toISOString(), day, ok: true, ...r } }, { merge: true });
+  } catch (e) {
+    const message = String((e && e.message) || e).slice(0, 300);
+    logger.error("Sauvegarde quotidienne en erreur", { message });
+    try { await status.set({ last: { at: new Date().toISOString(), day, ok: false, message } }, { merge: true }); } catch (e2) { /* rien de plus */ }
+    try {
+      const user = MAIL_USER.value(), pass = MAIL_PASS.value();
+      if (user && pass) await require("nodemailer").createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } })
+        .sendMail({ from: { name: "Cockpit BU ORC", address: user }, to: BACKUP_TO, subject: "Sauvegarde du Cockpit en échec (" + day + ")",
+          text: "La sauvegarde quotidienne de la base n'a pas pu se faire cette nuit.\n\nMessage : " + hideSecrets(message, pass) + "\n\nVoir les journaux de la fonction sauvegardeNuit dans la console Firebase." });
+    } catch (e3) { logger.error("Sauvegarde : e-mail d'alerte impossible", { message: e3 && e3.message }); }
+  }
+});

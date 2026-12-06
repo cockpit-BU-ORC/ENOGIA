@@ -2215,4 +2215,7 @@ export const RELEASE_CATALOG = [
   { v: "712", t: "Fiche d'un PJ, journal des modifications", items: [
     ["Traçabilité", "Journal par PJ : passeport, RAI, fiche de lancement de fab et achats (qui, quand, avant → après)"],
   ] },
+  { v: "713", t: "Sauvegarde quotidienne de toute la base", items: [
+    ["Données", "Sauvegarde quotidienne exportée de toute la base (fonction serveur → Cloud Storage)"],
+  ] },
 ];
