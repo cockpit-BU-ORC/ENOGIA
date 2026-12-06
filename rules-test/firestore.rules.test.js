@@ -5,7 +5,7 @@ const { test, before, after, beforeEach } = require("node:test");
 const fs = require("fs");
 const path = require("path");
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, setDoc, updateDoc, deleteDoc } = require("firebase/firestore");
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs } = require("firebase/firestore");
 
 const OWNER = "gabriel.vincent@enogia.com";
 const ADMIN = "admin.test@enogia.com"; // v698 : rôle « direction » (Admin sur Planning et Projets), plus de liste managerEmails
@@ -149,4 +149,18 @@ test("niveaux du rôle : Lecture ne suffit pas pour écrire", async () => {
   await seed({ access: { levels: { ...ACCESS.levels, planning: { cdp: "a" } } } });
   await assertSucceeds(setDoc(P(as(USER), "current"), { rows: [1] }));
   await assertSucceeds(setDoc(P(as(OWNER), "current"), { rows: [2] }));
+});
+
+test("journal par PJ : chacun ajoute ses entrées, personne ne les modifie (v712)", async () => {
+  const e = { pj: "PJ901", src: "fab", t: "2026-12-06T10:00:00Z", by: "Camille", email: USER, ch: [{ k: "q", a: "1", b: "2" }], n: 1 };
+  const ref = await assertSucceeds(addDoc(collection(as(USER), "pjlog"), e));
+  await assertSucceeds(addDoc(collection(as(USER), "beta_pjlog"), e));
+  await assertFails(addDoc(collection(as(USER), "pjlog"), { ...e, email: OTHER }));
+  await assertFails(addDoc(collection(as(USER), "pjlog"), { ...e, src: "planning" }));
+  await assertFails(addDoc(collection(as(USER), "pjlog"), { ...e, extra: 1 }));
+  await assertFails(addDoc(collection(as("x@gmail.com"), "pjlog"), { ...e, email: "x@gmail.com" }));
+  await assertSucceeds(getDocs(collection(as(OTHER), "pjlog")));
+  await assertFails(updateDoc(doc(as(USER), "pjlog", ref.id), { n: 2 }));
+  await assertFails(deleteDoc(doc(as(USER), "pjlog", ref.id)));
+  await assertSucceeds(deleteDoc(doc(as(OWNER), "pjlog", ref.id)));
 });

@@ -6353,3 +6353,13 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie : achats à risque calculés sur les données fictives (PJ902).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/achatsRisk.js` (+ test), `src/App.js`, `src/components/TableView.js`, `src/components/RoleHome.js`, `src/components/KpiStory.js`, `src/kpiStory.js` (+ test), `src/components/SharedUI.js`, `src/demo/demoPages.js`.
+
+## V712 — Journal des modifications par PJ
+- Ce qui change (audit V690, §7 n° 4) : chaque enregistrement du passeport (`savePass`), de la RAI (`saveRai`), de la fiche de lancement de fab (`saveLaunch`) et d'Achats / Appro (`put` / `del` des lignes et des commandes) ajoute une entrée au journal du PJ : `{ pj, src, t, by, email, ch: [{ k, a, b }], n }`. Les saisies d'une même source sur un même PJ sont regroupées (`makeLogBuffer` : premier état, dernier état, écriture après 20 s sans saisie ou à la sortie de la page) ; rien n'est écrit si l'état revient au départ. Valeurs courtes (80 caractères), images masquées, signatures notées « signée » sans nom ni adresse (`src/pjLog.js`, testé).
+  - Une ligne d'achat se note sur le PJ de sa fiche machine (`achatsPjOfLine`), une commande sur les PJ de ses lignes (`achatsPjsOfPo`).
+  - Fiche d'un PJ › Tout le détail › onglet **Journal** (`PjLogPanel`, lecture à la demande par `usePjLog`) : par jour, plus récent d'abord, filtre par source, « avant → après ».
+  - Firestore : nouvelle collection `pjlog` (`beta_pjlog` en bêta) — lue par tout compte ENOGIA, chacun crée ses entrées (adresse = la sienne, forme fixe, 20 changements au plus), aucune modification, suppression par le propriétaire seul. **Publier `firestore.rules`** avant de déployer (sinon les écritures du journal sont refusées, sans gêner le reste). Test ajouté (`npm run test:rules` : 19 tests).
+  - La copie production → bêta ne reprend pas le journal.
+  - Galerie : journal fictif sur PJ902.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/pjLog.js` (+ test), `src/useAppData.js`, `src/components/PjLogPanel.js`, `src/components/RowDetail.js`, `src/demo/demoPages.js`, `firestore.rules`, `rules-test/firestore.rules.test.js`.

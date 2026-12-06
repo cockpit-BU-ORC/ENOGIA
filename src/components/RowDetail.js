@@ -25,6 +25,7 @@ import { AF } from "../autoFocusOk";
 import { useRai, raiGate, raiOf } from "../raiStatus";
 import { allDemandes, isClosedAsk } from "../demandes";
 import { PjDialogCtx } from "../pjDialogCtx";
+import { PjLogPanel } from "./PjLogPanel"; // v712 : journal du PJ
 
 export { PjDialogCtx }; // v435 : défini dans ../pjDialogCtx (module léger)
 
@@ -119,7 +120,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   const btn = primary => themeBtn(primary ? "pri" : "sec", "md"); // v455 (briques, lot 1) : bouton commun de la planche
   const toggle = id => setOpen(o => (o === id ? null : id));
   const doneBg = mixHex(T.card, ETAT_META.SHIPPED.bar, T.mode === "dark" ? .3 : .28);
-  const TABS = [["resume", "Résumé", ""], ...(plan ? [["tests", "Tests", nokAll ? nokAll + " NOK" : "", true]] : []), ...(turb ? [["turbine", "Turbine", turb.issues.length ? turb.issues.length + " à voir" : "", true]] : []), ...(ach ? [["achats", "Achats", ach.retards ? ach.retards + " en retard" : "", true]] : []), ...(cash ? [["cash", "Cash", cash.lateN ? cash.lateN + " en retard" : "", true]] : []), ...(ctx.savDoc && ctx.SavTab ? [["sav", "SAV", "", true]] : []), ["comments", "Commentaires", pub.length ? String(pub.length) : ""]];
+  const TABS = [["resume", "Résumé", ""], ...(plan ? [["tests", "Tests", nokAll ? nokAll + " NOK" : "", true]] : []), ...(turb ? [["turbine", "Turbine", turb.issues.length ? turb.issues.length + " à voir" : "", true]] : []), ...(ach ? [["achats", "Achats", ach.retards ? ach.retards + " en retard" : "", true]] : []), ...(cash ? [["cash", "Cash", cash.lateN ? cash.lateN + " en retard" : "", true]] : []), ...(ctx.savDoc && ctx.SavTab ? [["sav", "SAV", "", true]] : []), ["comments", "Commentaires", pub.length ? String(pub.length) : ""], ["journal", "Journal", ""]];
   const tile = tileBtn(); // v458 : tuile commune
   // v538 : qui regarde ? CdP ORC (propriétaire, admins, chefs de projet, direction) · responsable atelier · les autres (EPC…) en lecture
   const meName = String(authorName || "").trim().toLowerCase(), role = (ctx && ctx.myRole) || "";
@@ -306,6 +307,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
         </div>)}
       </div>}
 
+      {tab === "journal" && <PjLogPanel pj={r.pj} />}
       {tab === "comments" && <ProjectComments pj={r.pj} comments={list} addComment={addComment} deleteComment={deleteComment} pinOk={pinOk} authorName={authorName} resolveComment={resolveComment} />}
     </div></>}
 

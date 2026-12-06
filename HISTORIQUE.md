@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V706** : Audit d'écran — **dernières petites cibles** : cases à cocher dans un `label` (Livrables, Onboarding), menu d'état compact à 24 px, champs fichier de Production ORC, zone de clic des épingles de carte (`HIT_PX`).
 - **V705** : SAV — **carte du parc** : zoom en cours terminé avant de retirer la carte (erreur `_leaflet_pos` de l'audit d'écran).
 - **V704** : Passeport ORC — **configuration machine des anciens PJ du parc SAV** (`LEGACY_PAGES` : `config` à la place de `design`).
 - **V703** : Audit d'écran — filet d'accessibilité aussi dans la galerie, zones de clic élargies pour liens / onglets / cases (`data-hit`), textes ≥ 11 px (jalons, VSM, radar, réservations turbines), sauts de titre corrigés ; ordinateur : cibles 257 → 84, titres 15 → 0.

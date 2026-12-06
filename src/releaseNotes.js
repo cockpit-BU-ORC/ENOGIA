@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v712",
+    date: "2026-12-06",
+    title: "V712 : Fiche d'un PJ, journal des modifications",
+    items: [
+      { t: "Fiche d'un PJ", d: "Nouvel onglet « Journal » : qui a modifié le passeport, la RAI, la fiche de lancement de fab ou les achats du PJ, quand, et quelles valeurs ont changé. Le journal démarre avec cette version." },
+    ],
+  },
+  {
     id: "2026-12-v711",
     date: "2026-12-06",
     title: "V711 : Liste, accueil et KPI, alerte des achats en retard sur le lancement",

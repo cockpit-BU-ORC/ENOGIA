@@ -2212,4 +2212,7 @@ export const RELEASE_CATALOG = [
   { v: "711", t: "Liste, accueil et KPI, alerte des achats en retard sur le lancement", items: [
     ["Achats", "PJ à risque quand ses achats arrivent après le lancement de la production (Liste, accueil, KPI)"],
   ] },
+  { v: "712", t: "Fiche d'un PJ, journal des modifications", items: [
+    ["Traçabilité", "Journal par PJ : passeport, RAI, fiche de lancement de fab et achats (qui, quand, avant → après)"],
+  ] },
 ];

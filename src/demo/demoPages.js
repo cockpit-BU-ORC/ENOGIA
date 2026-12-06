@@ -53,6 +53,7 @@ import { PjDialog, PjDialogCtx } from "../components/RowDetail";
 import { MachinesDemoCtx } from "../machinesCtx";
 import { setRaiDoc } from "../raiStatus";
 import { AdvanceCtx } from "../advanceCtx";
+import { setPjLogDemo } from "../pjLog"; // v712 : journal fictif
 import { achatsRisk } from "../achatsRisk";
 import { orcAdvance } from "../orcAdvance";
 import { RAI_SIGNERS } from "../rai";
@@ -168,6 +169,14 @@ const DEMO_ACHATS_G = { fournisseurs: { fr1: { id: "fr1", nom: "Fournisseur A", 
     l2: { projetId: "f1", famille: "POMPE DE LUB", ref: "A2V", designation: "Pompe A2V", fournisseurId: "fr1", poId: "o2" },
     l3: { projetId: "f1", famille: "CHOKE", designation: "Choke", fournisseurId: "fr1" } } };
 // v711 : achats à risque de la galerie (PJ902 : une livraison en retard, une après le lancement, une ligne pas commandée)
+// v712 : journal fictif d'un PJ (jamais Firestore dans la galerie)
+{ const at = (d, h) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, 12, 0, 0); return x.toISOString(); };
+  setPjLogDemo([
+    { id: "j1", pj: "PJ902", src: "fab", t: at(0, 10), by: "Camille Durand", n: 3, ch: [{ k: "Turbine › Roue", a: "R-140", b: "R-160" }, { k: "Signature › Chef d'atelier", a: "", b: "signée" }, { k: "Rubrique validée › elec", a: "", b: "oui" }] },
+    { id: "j2", pj: "PJ902", src: "achats", t: at(0, 8), by: "Alex Martin", n: 2, ch: [{ k: "Pompe A2V › Livraison attendue", a: "2026-12-20", b: "2027-01-08" }, { k: "Pompe A2V › Statut", a: "attente", b: "commande" }] },
+    { id: "j3", pj: "PJ902", src: "rai", t: at(1, 16), by: "Sam Petit", n: 6, ch: [{ k: "Points › c12 › Statut", a: "", b: "réserve" }, { k: "Points › c12 › Commentaire", a: "", b: "Fuite légère au raccord de la pompe" }, { k: "Points › c14 › Statut", a: "", b: "ok" }, { k: "Points › c15 › Statut", a: "", b: "ok" }, { k: "Points › c16 › Statut", a: "", b: "ok" }, { k: "Points › c17 › Statut", a: "", b: "ok" }] },
+    { id: "j4", pj: "PJ902", src: "passeport", t: at(4, 11), by: "Camille Durand", n: 1, ch: [{ k: "Configuration › N° de série", a: "", b: "ORC-902-A" }] },
+  ]); }
 DEMO_ADV.ach = Object.fromEntries(DEMO_ROWS.map(r => [r.pj, achatsRisk(DEMO_ACHATS_G, r)]).filter(x => x[1]));
 const AchatsDemo = () => <Achats doc={DEMO_ACHATS_G} api={demoApi} rows={DEMO_ROWS.map(r => ({ pj: r.pj, nomProjet: "", gamme: r.gamme || "", etat: r.etat, arrivee: r.arrivee || null, depart: r.depart || null }))} canEdit owner />;
 

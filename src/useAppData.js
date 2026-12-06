@@ -8,6 +8,8 @@ import { weekKey, usageField, shouldLog } from "./usage";
 import { CAPACITE_DOC_REF, CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { isChunkError } from "./chunkReload"; // v672
+import { addDoc, query, where, limit as fsLimit } from "firebase/firestore";
+import { makeLogBuffer, achatsPjOfLine, achatsPjsOfPo, pjBase, pjLogDemo } from "./pjLog"; // v712 : journal par PJ
 import { safeItem } from "./prodAtelierSafe"; // v544
 import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs, cashGroupsFor } from "./cashinLink";
 import { CASHIN_DOC_REF, CASHIN_LINKS_REF, CASHIN_SHARED_REF, CASHIN_PRODUIT_REF, buildSharedCashin } from "./cashinData";
@@ -110,6 +112,24 @@ export function useDelays(authUid) {
 // v393 : passeport machine — planning/machines. Chaque PJ s'écrit en entier (une valeur retirée disparaît vraiment) ;
 // éléments et standards aussi, d'un bloc.
 // v410 : dernière lecture gardée pour tous les abonnés (App lit déjà le document au démarrage) : Machines ORC s'ouvre sans chargement
+// v712 (audit §7 n° 4) : journal par PJ — collection pjlog (beta_pjlog), une entrée par rafale de saisie, jamais modifiée
+let LOG_WHO = { by: "", email: "" };
+const pjLogColl = () => fsCollection(db, DOC_PFX + "pjlog");
+const LOG = makeLogBuffer(e => { addDoc(pjLogColl(), e).catch(err => console.warn("journal (écriture) :", err && err.message)); }, () => LOG_WHO);
+if (typeof window !== "undefined") { window.addEventListener("pagehide", () => LOG.flush()); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") LOG.flush(); }); }
+const logWho = async authorName => { try { const { auth } = await import("./firebase"); LOG_WHO = { by: authorName || "", email: String((auth.currentUser && auth.currentUser.email) || "").toLowerCase() }; } catch (e) { /* hors ligne */ } };
+// lecture à la demande (fiche d'un PJ) : entrées du PJ et de son projet (fiche d'achats sans machine), plus récentes d'abord
+export function usePjLog(pj, on = true) {
+  const [list, setList] = useState(null);
+  useEffect(() => { if (!on || !pj) return undefined; let live = true; const demo = pjLogDemo();
+    if (demo) { setList(demo.filter(e => e.pj === pj || e.pj === pjBase(pj)).sort((a, b) => String(b.t).localeCompare(String(a.t)))); return undefined; }
+    LOG.flush();
+    const ids = [...new Set([pj, pjBase(pj)])];
+    getDocs(query(pjLogColl(), where("pj", "in", ids), fsLimit(400))).then(s => { if (!live) return; const L = []; s.forEach(d => L.push({ id: d.id, ...d.data() })); setList(L.sort((a, b) => String(b.t).localeCompare(String(a.t)))); })
+      .catch(e => { console.warn("journal (lecture) :", e && e.message); if (live) setList([]); });
+    return () => { live = false; }; }, [pj, on]);
+  return list;
+}
 let MACH_CACHE = null;
 export function useMachines(on, authorName) {
   const [doc, setDocS] = useState(() => MACH_CACHE);
@@ -117,12 +137,14 @@ export function useMachines(on, authorName) {
     return onSnapshot(MACHINES_DOC_REF(), s => { const d = s.exists() ? s.data() : {}; MACH_CACHE = d; setDocS(d); }, e => { console.warn("machines (lecture) :", e && e.message); setDocS(x => x || {}); }); }, [on]);
   const api = useMemo(() => {
     const stamp = () => ({ updatedAt: new Date().toISOString(), updatedBy: authorName || "" });
+    logWho(authorName);
+    const jot = (k, src, pj, val) => LOG.add(src + "|" + pj, pj, src, ((MACH_CACHE || {})[k] || {})[pj], val); // v712 : journal
     const fail = e => { console.error(e); notify("Erreur lors de l'enregistrement du passeport : " + e.message); return false; };
     const write = async (pairs, mergeObj) => { try { const st = stamp(); const args = []; pairs.forEach(([p, v]) => args.push(p, v)); await updateDoc(MACHINES_DOC_REF(), ...args, "updatedAt", st.updatedAt, "updatedBy", st.updatedBy); return true; }
       catch (e) { if (e && e.code === "not-found") { try { await setDoc(MACHINES_DOC_REF(), { ...mergeObj, ...stamp() }, { merge: true }); return true; } catch (e2) { return fail(e2); } } return fail(e); } };
     return {
-      savePass: (pj, P) => write([[new FieldPath("pass", pj), P]], { pass: { [pj]: P } }),
-      saveRai: (pj, R) => write([[new FieldPath("rai", pj), R], ["lastPj", pj]], { rai: { [pj]: R }, lastPj: pj }), // v568 : lastPj = PJ modifié (règle des signatures) // v394 : RAI (tout compte ENOGIA, champ « rai » seulement)
+      savePass: (pj, P) => { jot("pass", "passeport", pj, P); return write([[new FieldPath("pass", pj), P]], { pass: { [pj]: P } }); },
+      saveRai: (pj, R) => { jot("rai", "rai", pj, R); return write([[new FieldPath("rai", pj), R], ["lastPj", pj]], { rai: { [pj]: R }, lastPj: pj }); }, // v568 : lastPj = PJ modifié (règle des signatures) // v394 : RAI (tout compte ENOGIA, champ « rai » seulement)
       // v395 : photos — fichier et vignette dans Firebase Storage (chargé à la demande), puis ajout atomique à la liste du PJ
       // v672 (signalé : « Loading chunk 751 failed » à l'import d'une RAI) : le module d'envoi des photos est chargé avant l'import ;
       // s'il a disparu (site déployé pendant que la page était ouverte), on le dit une fois au lieu d'une erreur par photo
@@ -152,7 +174,7 @@ export function useMachines(on, authorName) {
       },
       saveStandards: S => write([["standards", S]], { standards: S }),
       // v404 : fiche de lancement de fab (CdP du PJ et admins ; champ « launch » ouvert à tout compte ENOGIA) et réglages du passeport (admins)
-      saveLaunch: (pj, L) => write([[new FieldPath("launch", pj), L], ["lastPj", pj]], { launch: { [pj]: L }, lastPj: pj }),
+      saveLaunch: (pj, L) => { jot("launch", "fab", pj, L); return write([[new FieldPath("launch", pj), L], ["lastPj", pj]], { launch: { [pj]: L }, lastPj: pj }); },
       saveComponents: L => write([["components", L]], { components: L }),
       saveDims: D => write([["dims", D]], { dims: D }),
       saveElecLists: E => write([["elecLists", E]], { elecLists: E }),
@@ -386,10 +408,15 @@ export function useAchats(currentUser, authorName) {
   const achatsApi = useMemo(() => {
     const R = ACHATS_DOC_REF, stamp = () => ({ updatedAt: new Date().toISOString(), updatedBy: authorName || "" });
     const fail = e => { console.error(e); notify("Erreur lors de l'enregistrement (Achats / Appro) : " + e.message); return false; };
+    logWho(authorName);
+    // v712 : journal — une ligne d'achat se note sur son PJ, une commande (PO) sur les PJ de ses lignes
+    const jot = (c, id, data) => { const d = achatsDoc || {}, cur = (d[c] || {})[id];
+      if (c === "lignes") { const l = data || cur; const pj = achatsPjOfLine(d, l); const nm = String((l && (l.designation || l.ref)) || "Ligne").slice(0, 40); LOG.add("achats|l|" + id, pj, "achats", cur, data, data ? nm : nm + " (supprimée)"); }
+      if (c === "po") { const p = data || cur || {}; achatsPjsOfPo(d, id).forEach(pj => LOG.add("achats|p|" + id + "|" + pj, pj, "achats", cur, data, "PO " + String(p.numero || id).slice(0, 30))); } };
     const setField = async (k, v) => { try { await updateDoc(R(), { [k]: v, ...stamp() }); } catch (e) { await setDoc(R(), { [k]: v, ...stamp() }, { merge: true }); } return true; };
     return {
-      put: async (c, id, data) => { try { await setDoc(R(), { [c]: { [id]: data }, ...stamp() }, { merge: true }); const cur = (achatsDoc && achatsDoc[c] && achatsDoc[c][id]) || {}; const gone = Object.keys(cur).filter(k => !(k in data)); if (gone.length) await updateDoc(R(), Object.fromEntries(gone.map(k => [c + "." + id + "." + k, deleteField()]))); return true; } catch (e) { return fail(e); } },
-      del: async (c, id) => { try { await updateDoc(R(), { [c + "." + id]: deleteField(), ...stamp() }); return true; } catch (e) { return fail(e); } },
+      put: async (c, id, data) => { jot(c, id, data); try { await setDoc(R(), { [c]: { [id]: data }, ...stamp() }, { merge: true }); const cur = (achatsDoc && achatsDoc[c] && achatsDoc[c][id]) || {}; const gone = Object.keys(cur).filter(k => !(k in data)); if (gone.length) await updateDoc(R(), Object.fromEntries(gone.map(k => [c + "." + id + "." + k, deleteField()]))); return true; } catch (e) { return fail(e); } },
+      del: async (c, id) => { jot(c, id, null); try { await updateDoc(R(), { [c + "." + id]: deleteField(), ...stamp() }); return true; } catch (e) { return fail(e); } },
       setParams: async p => { try { return await setField("params", p); } catch (e) { return fail(e); } },
       setAccess: async list => { try { return await setField("access", list); } catch (e) { return fail(e); } },
     };

@@ -210,6 +210,19 @@ service cloud.firestore {
       allow write: if c.matches('^(beta_)?orc_timeCorrections$') && (isOwner() || (signedIn() && orcIn(c, 'correcteurs')));
     }
 
+    // v712 (audit §7 n° 4) : journal par PJ — collection pjlog (beta_pjlog). Lu par tout compte ENOGIA (comme le passeport et
+    // les achats) ; chacun crée ses propres entrées (adresse = la sienne, forme fixe, 20 changements au plus) ; une entrée ne se
+    // modifie jamais ; seul le propriétaire peut en supprimer.
+    function logOk(d) {
+      return d.keys().hasOnly(['pj', 'src', 't', 'by', 'email', 'ch', 'n']) && d.email == mail()
+        && d.pj is string && d.pj.size() > 0 && d.pj.size() <= 40 && d.src in ['passeport', 'rai', 'fab', 'achats']
+        && d.t is string && d.ch is list && d.ch.size() <= 20 && d.n is int;
+    }
+    match /{c}/{id} {
+      allow read: if c.matches('^(beta_)?pjlog$') && signedIn();
+      allow create: if c.matches('^(beta_)?pjlog$') && signedIn() && logOk(request.resource.data);
+      allow delete: if c.matches('^(beta_)?pjlog$') && isOwner();
+    }
     // Toute autre collection : refusée
     match /{document=**} {
       allow read, write: if false;
