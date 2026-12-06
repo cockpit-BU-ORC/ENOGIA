@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (629 tests / 128 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (630 tests / 129 suites attendus).
 - Règles Firestore : `npm run test:rules` (émulateur Firestore, Java 11+ ; tests dans `rules-test/`, V696 ; 21 tests en V715).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- un chiffre qui se compte passe par `useCountUp` (src/countUp.js, 300 ms, `ref` = seulement à l'écran) ; un changement d'onglet passe par `Tabs` (trait qui glisse) et un changement de page par `enogia-page-in` (fondu 150 ms) ; jamais une autre animation écrite sur place pour ces trois cas. (V716)
 - le cache Firestore est persistant (hors ligne) : un bouton de déconnexion passe par `signOutClean` (src/offline.js : attend l'envoi, vide le cache), jamais `signOut(auth)` seul ; aucune déconnexion automatique pendant que l'appareil est hors ligne. (V714)
 - toute écriture d'un PJ dans le passeport, la RAI, la fiche de lancement de fab ou les achats passe par l'api de `useAppData` (`savePass`, `saveRai`, `saveLaunch`, `put` / `del` d'Achats), qui note le journal (`pjLog.js`, collection `pjlog` en création seule) ; jamais d'écriture directe qui le contourne. (V712)
 - les achats à risque d'un PJ se lisent par `achatsRisk` (src/achatsRisk.js, testé : livraison après le début de production, en retard, ou pas commandée à moins de 45 jours) via `AdvanceCtx.ach` ; jamais un autre calcul dans une vue. (V711)
@@ -201,12 +202,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V716** : **Trois petits mouvements** (audit A4, maquette validée) : « % livré » du passeport qui se compte (`useCountUp`, src/countUp.js), trait qui glisse sous les onglets (`Tabs`), fondu de 150 ms entre les pages (`enogia-page-in`).
 - **V715** : Commentaires — **garde serveur** (audit S5) : `gardeCommentaires*` remet le texte d'un commentaire réécrit et un commentaire supprimé sans admin ; trace `planning/commentGuard`.
 - **V714** : **Mode atelier hors ligne** (audit §7 n° 5) : cache Firestore persistant, envoi au retour du réseau, cache vidé au changement de compte et à la déconnexion (`offline.js`).
 - **V713** : **Sauvegarde quotidienne** (audit §7 n° 6) : fonction `sauvegardeNuit` → `sauvegardes/cockpit-AAAA-MM-JJ.json.gz` (30 j + 12 mois), état `planning/backupStatus`, alerte e-mail, `scripts/sauvegarde-lire.js`.
 - **V712** : Fiche d'un PJ — **journal des modifications** (audit §7 n° 4) : passeport, RAI, fiche de lancement de fab, achats ; collection `pjlog` (création seule), onglet Journal.
 - **V711** : Liste, accueil, KPI — **alerte achats → planning** (audit §7 n° 1) : `achatsRisk` (achats livrés après le lancement, en retard ou pas commandés à 45 j), pastille « Achats ! », « À traiter » du chef de projet, action de la Synthèse.
-- **V710** : Audit d'écran — **plus aucun texte sous 12 px** (580 → 0 ; 99 réglages au palier `FZ.xs`, VSM et jalons ajustés ; documents imprimés inchangés).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

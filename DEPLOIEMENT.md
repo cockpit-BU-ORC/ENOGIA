@@ -6388,3 +6388,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - **À faire par Gabriel** : `firebase deploy --only firestore:rules,functions:gardeCommentairesProd,functions:gardeCommentairesBeta`.
 - Clés `localStorage` : aucune.
 - Fichiers : `functions/commentGuard.js`, `functions/index.js`, `functions/test/commentGuard.test.js`, `functions/package.json`, `functions/LISEZMOI.md`, `firestore.rules`, `rules-test/firestore.rules.test.js`.
+
+## V716 — Trois petits mouvements (audit A4, maquette `maquettes-design/v716-a4-mouvements.html` validée : « Les trois »)
+- Ce qui change :
+  - Passeport ORC › Appro / Achats : le « % livré » (`ApproBoard`) se compte de 0 à sa valeur en 300 ms (ease-out), comme la barre `abGrow`, quand il arrive à l'écran ; ensuite il se compte depuis la valeur affichée si elle change. Crochet `useCountUp(valeur, depuisZero, ref)` (`src/countUp.js`, test `countUp.test.js`) : `IntersectionObserver` si `ref`, immobile si « réduire les animations ».
+  - Brique `Tabs` (SharedUI) : un seul trait (`.e-tab-ind`) posé sous l'onglet choisi, déplacé par `transform: translateX() scaleX()` en 200 ms (`--e-ease`) ; posé sans mouvement au premier affichage ; suit les changements de taille (`ResizeObserver`). Les onglets n'ont plus de bordure basse propre ; la liste porte `overflow-y: hidden`.
+  - Changement de page (App, `<div key={view}>`) : classe `enogia-page-in` = fondu d'opacité 150 ms (`--e-dur-micro`), au lieu de `enogia-float-in` (280 ms, montée de 6 px et agrandissement), gardée pour les autres fenêtres.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/countUp.js`, `src/countUp.test.js`, `src/components/ApproBoard.js`, `src/components/SharedUI.js`, `src/App.js`, `src/styles.css`.

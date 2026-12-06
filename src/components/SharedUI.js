@@ -545,10 +545,23 @@ export function OpenIn({ label, onClick, style }) {
 
 // v458 (demandé : « tu dois y toucher » — onglets, tuiles et ruban de la fiche d'un PJ) : cinq briques de plus, sur la planche.
 //  · Tabs : onglets soulignés (role tablist). tabs = [{ id, label, badge?, warn?, icon? }] ; fill = onglets de largeur égale
+// v716 (audit A4, maquette v716 validée) : un seul trait sous l'onglet choisi, qui glisse d'un onglet à l'autre (200 ms, transform seul,
+// immobile si « réduire les animations ») ; au premier affichage il est posé sans mouvement.
 export function Tabs({ tabs, value, onChange, label, fill, style }) {
-  return <div role="tablist" aria-label={label} style={{ display: "flex", gap: fill ? 0 : 18, borderBottom: "1px solid " + T.line, overflowX: "auto", ...style }}>
+  const box = React.useRef(null), [ind, setInd] = useState(null), moved = React.useRef(false);
+  React.useLayoutEffect(() => {
+    const el = box.current; if (!el) return undefined;
+    const place = () => { const b = el.querySelector("[role=tab][aria-selected=true]");
+      setInd(p => { const n = b ? { x: b.offsetLeft, w: b.offsetWidth } : null; if (p && n && p.x === n.x && p.w === n.w) return p; if (p) moved.current = true; return n; }); };
+    place();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(place); ro.observe(el); Array.from(el.children).forEach(c => ro.observe(c));
+    return () => ro.disconnect();
+  }, [value, tabs.length]);
+  return <div ref={box} role="tablist" aria-label={label} style={{ position: "relative", display: "flex", gap: fill ? 0 : 18, borderBottom: "1px solid " + T.line, overflowX: "auto", overflowY: "hidden", ...style }}>
+    {ind && <span aria-hidden="true" className="e-tab-ind" style={{ position: "absolute", left: 0, bottom: 0, width: 1, height: 2, background: T.ink900, transformOrigin: "left", pointerEvents: "none", transform: "translateX(" + ind.x + "px) scaleX(" + ind.w + ")", transition: moved.current ? "transform .2s var(--e-ease, ease-out)" : "none" }} />}
     {tabs.map(t => { const on = value === t.id; return <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.id)} className="e-hov-ink"
-      style={{ border: "none", background: "transparent", padding: fill ? "8px 6px" : "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink500, borderBottom: "2px solid " + (on ? T.ink900 : "transparent"), marginBottom: -1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, flex: fill ? 1 : "none", flexShrink: 0, whiteSpace: "nowrap", "--e-hov-ink": T.ink900 }}>
+      style={{ border: "none", background: "transparent", padding: fill ? "8px 6px" : "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink500, borderBottom: "2px solid transparent", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, flex: fill ? 1 : "none", flexShrink: 0, whiteSpace: "nowrap", "--e-hov-ink": T.ink900 }}>
       {t.icon && <NavIcon name={t.icon} size={14} />}{t.label}{t.badge != null && t.badge !== "" && t.badge !== 0 && <span style={{ fontSize: 12, fontWeight: 500, borderRadius: 999, padding: "0 7px", whiteSpace: "nowrap", background: t.warn ? T.red100 : T.surfaceAlt, color: t.warn ? T.red600 : T.ink700 }}>{t.badge}</span>}</button>; })}
   </div>;
 }

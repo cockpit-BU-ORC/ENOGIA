@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V710** : Audit d'écran — **plus aucun texte sous 12 px** (580 → 0 ; 99 réglages au palier `FZ.xs`, VSM et jalons ajustés ; documents imprimés inchangés).
 - **V709** : Connexion — **compte refusé** (audit L6) : message dédié et bouton « Changer de compte ».
 - **V708** : Personnes et accès — **« Qui a quoi »** (audit R4) : tableau personnes × pages en lecture seule, brouillon compris (`peoplePages`).
 - **V707** : Personnes et accès — **compétences cochables** (audit R3) : testeur, CoTech propose / valide, correcteur des temps, chacune écrite dans sa source (`src/skills.js`).

@@ -100,7 +100,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-06-v715-garde-commentaires";
+const APP_BUILD_VERSION = "2026-12-06-v716-mouvements-a4";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1420,7 +1420,7 @@ export default function App(){
           </div>
           :<ManagerAccessNotice email={currentUser?.email}/>)
         :(
-          <div key={view} className="enogia-float-in">
+          <div key={view} className="enogia-page-in">
             {/* allData (non filtré) pour le compteur "expédiées depuis le 1er janvier" : il ne doit
                 jamais varier selon les filtres actifs sur la liste, demandé explicitement — seules
                 les 4 répartitions en camembert, elles, continuent de suivre les filtres. */}

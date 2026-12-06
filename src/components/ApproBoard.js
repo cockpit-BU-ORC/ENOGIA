@@ -1,10 +1,11 @@
 // v688 (maquette v687-achats-passeport.html, « Go achats ») : avancement des achats d'une machine, dans l'étape « Appro / Achats »
 // du passeport — barre de toutes les lignes, gros composants (configuration machine), une barre par famille d'Achats, commandes repliées.
 // Calculs : src/approBoard.js (testé). Lecture seule : on modifie dans Achats / Appro.
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { T } from "../theme";
 import { Pill } from "./SharedUI";
 import { APPRO_LABEL } from "../approBoard";
+import { useCountUp } from "../countUp"; // v716 : « % livré » qui se compte avec la barre
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "");
 const fdy = iso => (iso ? fd(iso) + "/" + String(iso).slice(0, 4) : "");
@@ -23,14 +24,14 @@ function StackBar({ o, h = 10, label }) {
 }
 
 export function ApproBoard({ B, launch }) {
-  const [open, setOpen] = useState(null), [showPo, setShowPo] = useState(false);
+  const [open, setOpen] = useState(null), [showPo, setShowPo] = useState(false), bigRef = useRef(null), pct = useCountUp(B ? B.pct : 0, true, bigRef);
   if (!B) return <p className="pp2-sub">Les commandes de la fiche machine d'Achats / Appro s'afficheront ici</p>;
   const t = B.tot, cur = open && B.comps.find(c => c.id === open);
   const bits = [t.attente ? t.attente + " en attente de livraison" : "", t.envoyee ? plural(t.envoyee, "commandée") : ""].filter(Boolean);
   return <div className="ab">
     <div className="ab-head">
       <div style={{ minWidth: 0 }}>
-        <span className="ab-big"><span>{B.pct}</span> %<span className="ab-bigs"> livré · {t.livre} / {t.n} ligne{t.n > 1 ? "s" : ""}</span></span>
+        <span className="ab-big" ref={bigRef}><span>{pct}</span> %<span className="ab-bigs"> livré · {t.livre} / {t.n} ligne{t.n > 1 ? "s" : ""}</span></span>
         <div className="ab-hsub">{bits.join(" · ")}{t.apasser ? <>{bits.length ? " · " : ""}<b style={{ color: T.red600 }}>{t.apasser} à commander</b></> : null}
           {B.retards ? <> · <b style={{ color: T.red600 }}>{plural(B.retards, "commande")} en retard</b></> : null}{t.nc ? <> · <b style={{ color: T.red600 }}>{t.nc} non conforme{t.nc > 1 ? "s" : ""}</b></> : null}</div>
         <StackBar o={t} h={14} label={t.livre + " livrées, " + t.attente + " en attente, " + t.envoyee + " commandées, " + t.apasser + " à commander sur " + t.n + " lignes"} />

@@ -2224,4 +2224,7 @@ export const RELEASE_CATALOG = [
   { v: "715", t: "Commentaires, texte protégé par le serveur", items: [
     ["Sécurité", "Garde serveur des commentaires : texte et auteur figés, suppression réservée aux admins (audit S5)"],
   ] },
+  { v: "716", t: "Trois petits mouvements : % livré, onglets, changement de page", items: [
+    ["Interface", "« % livré » qui se compte (passeport), trait qui glisse sous les onglets, fondu de 150 ms entre les pages (audit A4)"],
+  ] },
 ];

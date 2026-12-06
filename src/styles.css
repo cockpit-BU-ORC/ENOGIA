@@ -52,6 +52,9 @@
 /* v139 : fill-mode « backwards » (et non « both ») : une fois l'animation finie, aucun transform ne reste sur l'élément, donc les fenêtres et panneaux en position:fixed qu'il contient se calent sur l'écran et non sur la page. */
 .enogia-fade-in { animation: enogiaFadeInUp var(--e-dur-in) var(--e-ease) backwards; }
 .enogia-float-in { animation: enogiaFloatIn .28s cubic-bezier(.2,.8,.3,1) backwards; }
+/* v716 (audit A4, maquette validée) : changement de page = simple fondu de 150 ms (opacité seule, ex-float-in 280 ms) */
+@keyframes enogiaPageIn { from { opacity: 0; } to { opacity: 1; } }
+.enogia-page-in { animation: enogiaPageIn var(--e-dur-micro, .15s) ease-out backwards; }
 .enogia-modal-backdrop { animation: enogiaBackdropFade .18s ease both; }
 .enogia-modal-pop { animation: enogiaModalPop .25s cubic-bezier(.2,.85,.3,1.15) both; }
 .enogia-panel-backdrop { animation: enogiaBackdropFade .18s ease both; }
