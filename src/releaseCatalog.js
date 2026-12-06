@@ -2239,4 +2239,8 @@ export const RELEASE_CATALOG = [
   { v: "720", t: "Animations d'Onboarding RH sur CoTech, SAV, Demandes, cloche et Achats", items: [
     ["Animations", "Effets de réussite d'Onboarding RH étendus à CoTech, SAV, Demandes, cloche et Achats (validateFx, copie locale dans le kit Achats)"],
   ] },
+  { v: "721", t: "Liste et Gantt plus lisibles", items: [
+    ["Liste", "Colonne « À surveiller » (RAI, achats) à la place d'Avancement, états entiers"],
+    ["Gantt", "Week-ends réduits en vue Jours, en-tête du Gantt détaillé dégagé"],
+  ] },
 ];

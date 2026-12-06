@@ -8,7 +8,7 @@ import { HoverPop, useSheetJS, Badge, DropFilter, NavIcon, useCloseOnSignal, Emp
 import { lazyPage } from "../chunkReload";
 import { PjDialogCtx } from "../pjDialogCtx"; // v514 : pastille RAI cliquable
 import { RowMenu } from "./RowMenu";
-import { EtatPopBody, DriftPopBody, AvPopBody } from "./RowPops";
+import { EtatPopBody, DriftPopBody } from "./RowPops";
 import { EtatSelect, PresenceEditor } from "./EtatControls"; // v289 : sans les graphiques du Manager
 import { exportPlanningXlsx } from "../exportExcel";
 import { useIsPhone } from "../useIsPhone";
@@ -34,7 +34,7 @@ export const TABLE_COLUMNS=[
   {id:"tests",label:"Tests"},
   {id:"finprod",label:"Fin prod"},
   {id:"depart",label:"Départ"},
-  {id:"avancement",label:"Avancement"},
+  {id:"alertes",label:"À surveiller"},
 ];
 // v180 : vues prêtes — [libellé, colonnes masquées].
 const COLUMN_PRESETS=[["Atelier",["serie","pays","chef","gamme"]],["Direction",["serie","commentaires","arrivee","debprod","tests","finprod"]],["Tout afficher",[]]];
@@ -109,7 +109,7 @@ function useDpr(){
   React.useEffect(()=>{const f=()=>setD(window.devicePixelRatio||1);window.addEventListener("resize",f);return()=>window.removeEventListener("resize",f);},[]);
   return d;
 }
-export const DEFAULT_COL_WIDTHS_PCT={pj:7,serie:7,projet:12,pays:8,chef:5,gamme:7,etat:8,arrivee:7,debprod:7,tests:15,finprod:7,depart:9,avancement:7,commentaires:5};
+export const DEFAULT_COL_WIDTHS_PCT={pj:7,serie:7,projet:12,pays:8,chef:5,gamme:7,etat:8,arrivee:7,debprod:7,tests:15,finprod:7,depart:9,alertes:8,commentaires:5};
 export function ResizeHandle({colId,nextColId,colWidths,setColWidths,order,userSized,markSized}){
   const onMouseDown=e=>{
     e.preventDefault();
@@ -189,23 +189,28 @@ function PresenceCell({r,tight,onChange}){
 
 // v312 : départ modifiable dans la Liste (admins) — crayon au survol de la cellule, champ date, Entrée ou sortie du champ = enregistrer, Échap = annuler.
 // v398 : le RAI, feu vert du départ — affiché quand il est accepté, ou quand le départ approche sans RAI accepté
-function RaiMark({r}){const ctx=React.useContext(PjDialogCtx),g=raiGate(r.pj,r.depart,r.etat);if(!g||r.etat==="SHIPPED")return null;
+function RaiMark({r,col}){const ctx=React.useContext(PjDialogCtx),g=raiGate(r.pj,r.depart,r.etat);if(!g||r.etat==="SHIPPED")return null;
   if(!(g.k==="ok"||g.k==="reserve"||g.alert))return null;
+  if(col&&g.k==="ok")return null; // v721 : la colonne « À surveiller » ne montre que ce qui demande une action
   const c=g.k==="ok"?T.emerald600:g.k==="reserve"?T.amber600:T.red600;
-  const lab=g.k==="ok"?"RAI ✓":g.k==="reserve"?"RAI ~":"RAI !",go=ctx&&ctx.testsOk&&ctx.openPage?(e=>{e.stopPropagation();ctx.openPage("rai",r.pj);}):null; // v514 : clic = la RAI du PJ dans la page Tests
-  const st={marginLeft:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px solid "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap",background:"transparent",fontFamily:"inherit",lineHeight:"inherit"};
+  const lab=g.k==="ok"?"RAI ✓":g.k==="reserve"?(col?"RAI avec réserves":"RAI ~"):(col?"RAI à faire":"RAI !"),go=ctx&&ctx.testsOk&&ctx.openPage?(e=>{e.stopPropagation();ctx.openPage("rai",r.pj);}):null; // v514 : clic = la RAI du PJ dans la page Tests
+  const st={marginLeft:col?0:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px solid "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap",background:"transparent",fontFamily:"inherit",lineHeight:"inherit"};
   const tip=g.label+(g.alert?" — départ dans "+Math.max(0,g.left)+" j":"");
   const al=g.k!=="ok"&&g.k!=="reserve"?" e-rai-alert":""; // v545 (« le logo RAI! doit être animé pour le voir et revoir ») : halo qui revient
   return go?<button type="button" onClick={go} title={tip+" · ouvrir la RAI"} aria-label={"Ouvrir la RAI de "+r.pj+" : "+g.label} className={"e-hov"+al} style={{...st,cursor:"pointer","--e-hov-bg":T.surfaceAlt}}>{lab}</button>:<span title={tip} className={al.trim()||undefined} style={st}>{lab}</span>;}
 // v711 (audit §7) : achats qui arriveront après le lancement de la production (ou en retard, ou pas commandés) — pastille « Achats ! », détail au survol
-function AchMark({r}){const adv=React.useContext(AdvanceCtx),k=adv&&adv.ach&&adv.ach[r.pj];if(!k)return null;
+function AchMark({r,col}){const adv=React.useContext(AdvanceCtx),k=adv&&adv.ach&&adv.ach[r.pj];if(!k)return null;
   const c=k.level==="bad"?T.red600:T.amber600,fd=d=>d?d.slice(8,10)+"/"+d.slice(5,7):"—",why={retard:"en retard",apres:"après le lancement",nonCmd:"pas commandée"};
   return <HoverPop width={300} render={()=><div style={{display:"flex",flexDirection:"column",gap:6,fontFamily:T.font,fontSize:FZ.xs,color:T.ink700,whiteSpace:"normal"}}>
     <b style={{fontSize:FZ.sm,color:T.ink900,fontWeight:600}}>Achats à risque · {r.pj}</b><span>{achatsRiskText(k)}</span>
     {k.lines.map((x,i)=><span key={i} style={{display:"flex",gap:8,justifyContent:"space-between"}}><span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.label}</span><span style={{flexShrink:0,color:x.why==="retard"?T.red600:T.ink500}}>{why[x.why]}{x.due?" · "+fd(x.due):""}</span></span>)}
     {k.n>k.lines.length&&<span style={{color:T.ink500}}>et {k.n-k.lines.length} autre{k.n-k.lines.length>1?"s":""} dans Achats / Appro</span>}
     <span style={{color:T.ink500,borderTop:"1px solid "+T.line,paddingTop:6}}>{ACHATS_RISK_RULE}</span></div>}>
-    <span aria-label={"Achats à risque pour "+r.pj+" : "+achatsRiskText(k)} style={{marginLeft:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px "+(k.level==="bad"?"solid":"dashed")+" "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap"}}>Achats !</span></HoverPop>;}
+    <span aria-label={"Achats à risque pour "+r.pj+" : "+achatsRiskText(k)} style={{marginLeft:col?0:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px "+(k.level==="bad"?"solid":"dashed")+" "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap"}}>{col?(k.level==="bad"?"Achats en retard":"Achats à surveiller"):"Achats !"}</span></HoverPop>;}
+// v721 : tri de la colonne « À surveiller » — RAI à faire 3, achats en retard 2, réserves ou achats à surveiller 1
+function alertScore(r,ach){const g=raiGate(r.pj,r.depart,r.etat);let n=0;
+  if(g&&r.etat!=="SHIPPED"){if(g.k==="reserve")n+=1;else if(g.k!=="ok"&&g.alert)n+=3;}
+  const k=ach&&ach[r.pj];if(k)n+=k.level==="bad"?2:1;return n;}
 function DepartEdit({r,onSet,children}){
   const [ed,setEd]=useState(false),[v,setV]=useState("");
   const iso=r.depart?String(r.depart).slice(0,10):"";
@@ -250,7 +255,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
   // colonnes ne débordent.
   const dpr=useDpr();
   const rowH=Math.round(D.row*dpr)/dpr;
-  const barDev=Math.max(2,Math.round(3*dpr));let boxDev=Math.round(20*dpr);if((boxDev-barDev)%2)boxDev+=1;   // même parité => barre centrée sur un pixel entier
+  const achOf=(React.useContext(AdvanceCtx)||{}).ach; // v721 : tri de « À surveiller »
   const listRef=React.useRef(null);
   const [listW,setListW]=useState(1200);
   React.useEffect(()=>{
@@ -287,7 +292,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
       gamme:r=>r.gamme,
       etat:r=>{const i=ALL_ETATS.indexOf(r.etat);return i<0?null:i;},
       arrivee:r=>T0(r.arrivee),debprod:r=>T0(r.debutProd),tests:r=>T0(r.tests),finprod:r=>T0(r.finProd),depart:r=>T0(r.depart),
-      avancement:r=>progress[r.pj],
+      alertes:r=>alertScore(r,achOf),
       commentaires:r=>(comments&&comments[r.pj]?comments[r.pj].length:0)
     };
     const g=GET[sort.col];if(!g)return data;
@@ -326,7 +331,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
       return c*sgn;
     });
     return a;
-  },[data,sort,progress,comments]);
+  },[data,sort,comments,achOf]);
   const baseView=()=>({etats:ALL_ETATS.filter(e=>e!=="SLOT_LIBRE"),gammes:[...ALL_GAMMES],pjs:null,projets:null,pays:null,chefs:null,mArr:[...MONTHS],mTests:[...MONTHS],mFin:[...MONTHS],mDep:[...MONTHS],drift:false,sort:"none"});
   const applyView=st=>{
     const b=baseView(),S=(a,d)=>new Set(a||d),N=a=>a?new Set(a):null;
@@ -341,7 +346,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
   // v130 : la liste doit tenir dans sa largeur sans défilement horizontal. Le N° de série passe sous le N° PJ, le pays devient un drapeau ;
   // si cela ne suffit pas, les colonnes les moins importantes sont masquées une à une, automatiquement, jusqu'à ce que tout tienne (mesure réelle
   // du tableau, pas une estimation). Elles reviennent d'elles-mêmes dès qu'il y a de la place (volet de droite réduit, écran plus large).
-  const AUTO_ORDER=["debprod","arrivee","finprod","chef","gamme","pays","commentaires","tests","avancement"];
+  const AUTO_ORDER=["debprod","arrivee","finprod","chef","gamme","pays","commentaires","tests","alertes"];
   const boxRef=React.useRef(null);
   const [fitRef,fitH]=useFitHeight(); // v601 : le tableau descend jusqu'au bas de la fenêtre
   const boxSet=React.useCallback(n=>{boxRef.current=n;fitRef(n);},[fitRef]);
@@ -402,8 +407,8 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
     window.XLSX.writeFile(wb,"Planning_Enogia_"+dateStr+".xlsx");
   };
   // Liste ordonnée des colonnes actuellement visibles, pour savoir quelle est "la suivante" lors du redimensionnement
-  const visibleColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","avancement","commentaires"].filter(id=>id==="pj"||show(id));
-  const allColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","avancement","commentaires"].filter(id=>id==="pj"||show(id));
+  const visibleColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","alertes","commentaires"].filter(id=>id==="pj"||show(id));
+  const allColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","alertes","commentaires"].filter(id=>id==="pj"||show(id));
   const nextVisible=id=>{const i=visibleColOrder.indexOf(id);return i>=0&&i<visibleColOrder.length-1?visibleColOrder[i+1]:null;};
   // v162 : ni zébrage ni fond de survol global (liseré + teinte d état par ligne)
   const thBase={...tableTh({sticky:true,bg:T.card}),padding:(D.cellY+2)+"px "+PX+"px",fontWeight:500,fontSize:FZ.xs,lineHeight:1.25,whiteSpace:"normal",zIndex:10,backgroundClip:"padding-box",overflow:"hidden",verticalAlign:"middle",boxShadow:"1px 0 0 0 "+T.surfaceAlt}; // v146.21 : l'ombre de 1 px recouvre le filet sombre qui apparaissait entre deux en-têtes (arrondis de largeur)
@@ -470,7 +475,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
         {show("tests")&&<col style={{width:cw("tests")}}/>}
         {show("finprod")&&<col style={{width:cw("finprod")}}/>}
         {show("depart")&&<col style={{width:cw("depart")}}/>}
-        {show("avancement")&&<col style={{width:cw("avancement")}}/>}
+        {show("alertes")&&<col style={{width:cw("alertes")}}/>}
         {show("commentaires")&&<col style={{width:cw("commentaires")}}/>}
       </colgroup>
       <thead className="enogia-thead"><tr>
@@ -485,14 +490,13 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
         {show("tests")&&<th aria-sort={ariaSort("tests")} style={thBase}>{SL("tests","Tests")} {setSelMoisTests&&<DropFilter label="" icon sort={{...sortOf("tests"),asc:"Prochaine date d'abord (à venir)",desc:"Date la plus tardive d'abord",extra:[{id:"old",label:"Date la plus ancienne d'abord"}]}} options={MONTHS} selected={selMoisTests} onChange={setSelMoisTests}/>}<ResizeHandle colId="tests" nextColId={nextVisible("tests")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
         {show("finprod")&&<th aria-sort={ariaSort("finprod")} style={thBase}>{SL("finprod","Fin prod")} {setSelMoisFinProd&&<DropFilter label="" icon sort={{...sortOf("finprod"),asc:"Prochaine date d'abord (à venir)",desc:"Date la plus tardive d'abord",extra:[{id:"old",label:"Date la plus ancienne d'abord"}]}} options={MONTHS} selected={selMoisFinProd} onChange={setSelMoisFinProd}/>}<ResizeHandle colId="finprod" nextColId={nextVisible("finprod")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
         {show("depart")&&<th aria-sort={ariaSort("depart")} style={thBase}>{SL("depart","Départ")} {setSelMoisDepart&&<DropFilter label="" icon sort={{...sortOf("depart"),asc:"Prochaine date d'abord (à venir)",desc:"Date la plus tardive d'abord",extra:[{id:"old",label:"Date la plus ancienne d'abord"},{id:"drift",label:"Plus en retard d'abord (dérive)"}]}} options={MONTHS} selected={selMoisDepart} onChange={setSelMoisDepart}/>}<ResizeHandle colId="depart" nextColId={nextVisible("depart")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
-        {show("avancement")&&<th aria-sort={ariaSort("avancement")} style={thBase}>{SL("avancement",tight?"Avanc.":"Avancement")} <span title="Cet avancement (%) reflète uniquement la production chez ENOGIA. Il ne prend pas en compte l'avancement chez les fournisseurs." style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:16,height:16,borderRadius:"50%",background:T.ink500,color:T.card,fontSize:FZ.xs,fontWeight:500,fontStyle:"italic",cursor:"help",verticalAlign:"middle"}}>i</span><ResizeHandle colId="avancement" nextColId={nextVisible("avancement")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
+        {show("alertes")&&<th aria-sort={ariaSort("alertes")} style={thBase} title="RAI à faire avant le départ, achats qui arrivent après le début de production">{SL("alertes","À surveiller")}<ResizeHandle colId="alertes" nextColId={nextVisible("alertes")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
         {show("commentaires")&&<th aria-sort={ariaSort("commentaires")} style={thBase} >{SL("commentaires",tight?<NavIcon name="comments" size={13}/>:"Commentaires","Commentaires")}<ResizeHandle colId="commentaires" nextColId={nextVisible("commentaires")} colWidths={colWidths} setColWidths={setColWidths} order={allColOrder} userSized={userSized} markSized={()=>setUserSized(true)}/></th>}
       </tr></thead>
       <tbody>{rows.map((r,i)=>{
         const dl=r.depart?diffDays(today,new Date(r.depart)):null;
         const urgent=dl!=null&&dl>=0&&dl<=30;
         const done=r.etat==="SHIPPED";
-        const pval=progress[r.pj];
         const meta=getPjMeta(r.pj,r);
         const isSel=sel===r.pj;
         // Même fond que la page (T.surface) par défaut, plutôt qu'une carte blanche — demandé
@@ -519,7 +523,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
             <span title={meta.chefProjet} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,borderRadius:"50%",background:avTintBg,color:avTint,fontSize:FZ.xs,fontWeight:500,flexShrink:0}}>{initials(meta.chefProjet)}</span>
           </td>}
           {show("gamme")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink500,fontSize:FS,whiteSpace:"nowrap"}}><span style={{display:"inline-flex",alignItems:"center",gap:8}}><span style={{width:7,height:7,borderRadius:"50%",background:GAMME_COLORS[r.gamme]||T.ink300,flexShrink:0}}/>{r.gamme}</span></td>}
-          {show("etat")&&<td style={{padding:D.cellY+"px "+PX+"px"}}>{pinOk&&setEtatFor?<HoverPop width={270} render={()=><EtatPopBody r={r} df={df}/>} style={{display:"inline-block"}}><span onClick={e=>e.stopPropagation()} style={{display:"inline-block",maxWidth:"100%"}}><EtatSelect compact pill={listW<1100} value={r.etat} onChange={e=>setEtatFor(r.pj,e.target.value)}/></span></HoverPop>:<HoverPop width={270} render={()=><EtatPopBody r={r} df={df}/>}><Badge etat={r.etat} wrap={tight}/></HoverPop>}</td>}
+          {show("etat")&&<td style={{padding:D.cellY+"px "+PX+"px"}}>{pinOk&&setEtatFor?<HoverPop width={270} render={()=><EtatPopBody r={r} df={df}/>} style={{display:"inline-block"}}><span onClick={e=>e.stopPropagation()} style={{display:"inline-block",maxWidth:"100%"}}><EtatSelect compact pill value={r.etat} onChange={e=>setEtatFor(r.pj,e.target.value)}/></span></HoverPop>:<HoverPop width={270} render={()=><EtatPopBody r={r} df={df}/>}><Badge etat={r.etat} wrap/></HoverPop>}</td>}
           {show("arrivee")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.arrivee?new Date(r.arrivee):null,df)}</td>}
           {show("debprod")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.debutProd?new Date(r.debutProd):null,df)}</td>}
           {show("tests")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,lineHeight:1.3}}>
@@ -536,18 +540,8 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
             </div>
           </td>}
           {show("finprod")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.finProd?new Date(r.finProd):null,df)}</td>}
-          {show("depart")&&<td style={{padding:D.cellY+"px "+PX+"px",fontWeight:600,color:done?T.emerald600:urgent?T.amber600:T.ink900,fontSize:FS,whiteSpace:"nowrap"}}><DepartEdit r={r} onSet={onSetDepart}>{r.drift!=null&&r.drift!==0?<HoverPop width={250} render={()=><DriftPopBody r={r} df={df}/>}><span>{fmtMode(r.depart?new Date(r.depart):null,df)}<span style={{marginLeft:6,fontSize:FZ.xs,fontWeight:500,color:r.drift>0?T.red500:T.emerald600}}>{r.drift>0?"+":""}{r.drift} j</span></span></HoverPop>:fmtMode(r.depart?new Date(r.depart):null,df)}<RaiMark r={r}/><AchMark r={r}/></DepartEdit></td>}
-          {show("avancement")&&<td style={{padding:D.cellY+"px "+PX+"px",whiteSpace:"nowrap",overflow:"hidden"}}>
-            {/* Même gabarit sur chaque ligne (piste + valeur à largeur fixe), avec ou sans valeur saisie :
-                sinon les lignes sans avancement ("—") n'ont pas la même hauteur/alignement que les autres. */}
-            <HoverPop width={240} render={()=><AvPopBody pval={pval} etat={r.etat}/>} style={{display:"flex"}}><div style={{display:"flex",alignItems:"center",gap:8,height:boxDev/dpr}}>
-              <svg data-avbar="1" width={tight?30:44} height={barDev/dpr} viewBox={"0 0 "+(tight?30:44)+" "+(barDev/dpr)} style={{flex:"none",display:"block"}} aria-hidden="true">
-                <rect x="0" y="0" width={tight?30:44} height={barDev/dpr} rx={barDev/dpr/2} fill={T.surfaceAlt}/>
-                {pval!=null&&pval>0&&<rect x="0" y="0" width={Math.max(barDev/dpr,(tight?30:44)*Math.min(100,pval)/100)} height={barDev/dpr} rx={barDev/dpr/2} fill={pval>=100?T.emerald500:pval>=50?T.teal500:T.amber500}/>}
-              </svg>
-              <span style={{flex:"none",minWidth:34,textAlign:"right",fontVariantNumeric:"tabular-nums",lineHeight:"20px",fontSize:FS,fontWeight:600,color:pval!=null?T.ink500:T.ink300}}>{pval!=null?pval+"%":"—"}</span>
-            </div></HoverPop>
-          </td>}
+          {show("depart")&&<td style={{padding:D.cellY+"px "+PX+"px",fontWeight:600,color:done?T.emerald600:urgent?T.amber600:T.ink900,fontSize:FS,whiteSpace:"nowrap"}}><DepartEdit r={r} onSet={onSetDepart}>{r.drift!=null&&r.drift!==0?<HoverPop width={250} render={()=><DriftPopBody r={r} df={df}/>}><span>{fmtMode(r.depart?new Date(r.depart):null,df)}<span style={{marginLeft:6,fontSize:FZ.xs,fontWeight:500,color:r.drift>0?T.red500:T.emerald600}}>{r.drift>0?"+":""}{r.drift} j</span></span></HoverPop>:fmtMode(r.depart?new Date(r.depart):null,df)}</DepartEdit></td>}
+          {show("alertes")&&<td style={{padding:D.cellY+"px "+PX+"px"}}><span style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:4}}><RaiMark r={r} col/><AchMark r={r} col/></span></td>}
           {show("commentaires")&&<td style={{padding:D.cellY+"px "+PX+"px",whiteSpace:"nowrap"}}>
             {(()=>{const n=(comments?.[r.pj]||[]).length;return n>0?
               <span style={{display:"inline-flex",alignItems:"center",gap:4,color:T.ink500,fontSize:FS,fontWeight:600}}><NavIcon name="comments" size={11}/>{n}</span>

@@ -203,12 +203,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V721** : **Liste et Gantt plus lisibles** (maquette validée) : colonne « À surveiller » (RAI, achats) à la place d'Avancement, états entiers ; week-ends réduits en vue Jours du Gantt production (`enogia_gantt_we`) ; en-tête du Gantt détaillé dégagé.
 - **V720** : **Animations d'Onboarding RH étendues** (choix de Gabriel) : CoTech (tampon GO), SAV (tampon CLOS, « +1 »), Demandes et cloche (coche, « +1 », message quand tout est traité), Achats (ligne livrée en vert, fiche entièrement livrée entourée ; copie locale dans le kit).
 - **V719** : **Animations choisies** par Gabriel : `eHomePulse` et `ph-sev` retirées, 7 keyframes mortes supprimées, halo de la case (`eFxGlow`) à 300 ms ; le reste gardé tel quel.
 - **V718** : **Pages de kit alignées** (audit D2) : boutons et graisses de Production turbines, Achats et Onboarding RH aux mesures du site, cartes douces d'Onboarding RH ; kits régénérés, à renvoyer.
 - **V717** : **Dépendances des crochets revues** (audit D3) : 31 `eslint-disable` inutiles retirés, 19 nus précisés en `react-hooks/exhaustive-deps`, « aujourd'hui » de l'accueil recalculé au changement de jour ; 126 → 93 exceptions.
 - **V716** : **Trois petits mouvements** (audit A4, maquette validée) : « % livré » du passeport qui se compte (`useCountUp`, src/countUp.js), trait qui glisse sous les onglets (`Tabs`), fondu de 150 ms entre les pages (`enogia-page-in`).
-- **V715** : Commentaires — **garde serveur** (audit S5) : `gardeCommentaires*` remet le texte d'un commentaire réécrit et un commentaire supprimé sans admin ; trace `planning/commentGuard`.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v721",
+    date: "2026-12-06",
+    title: "V721 : Liste et Gantt plus lisibles",
+    items: [
+      { t: "Liste", d: "Nouvelle colonne « À surveiller » à la place d'Avancement : RAI à faire, RAI avec réserves, achats en retard ou à surveiller. Les états s'affichent en entier." },
+      { t: "Gantt", d: "En vue Jours, les week-ends se réduisent à une fine bande ; « Week-ends » les remet en entier. Le Gantt détaillé n'a plus d'étiquette du jour sur le nom du mois." },
+    ],
+  },
+  {
     id: "2026-12-v720",
     date: "2026-12-06",
     title: "V720 : Animations d'Onboarding RH sur CoTech, SAV, Demandes, cloche et Achats",

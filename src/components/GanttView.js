@@ -257,7 +257,7 @@ export function GanttView({onYear,onOps,data,progress,df,selEtats,setSelEtats,al
         {/* en-tête mois + numéro de semaine + semaines (repère jour) */}
         <div style={{height:HEADER_H,position:"sticky",top:0,zIndex:7,borderBottom:"1px solid "+T.line,background:T.surface}}>
           {months.map((ms,mi)=>{const me=new Date(ms.getFullYear(),ms.getMonth()+1,1);const w=(xOf(me)-xOf(ms));const isCur=ms.getFullYear()===todayYear&&ms.getMonth()===today.getMonth();
-            return(<div key={mi} style={{position:"absolute",left:xOf(ms),width:w,top:0,height:MONTH_BAND_H,display:"flex",alignItems:"flex-end",justifyContent:"flex-start",padding:"0 8px 2px",boxSizing:"border-box",overflow:"hidden",whiteSpace:"nowrap",fontSize:FZF.md,fontWeight:600,color:isCur?T.ink900:T.ink700,borderLeft:"1px solid "+T.line,background:isCur?T.teal100:"transparent"}}>{MONTHS[ms.getMonth()]}{multiYear?" "+ms.getFullYear():""}</div>);
+            return(<div key={mi} style={{position:"absolute",left:xOf(ms),width:w,top:0,height:MONTH_BAND_H,display:"flex",alignItems:"flex-end",justifyContent:"flex-start",padding:"0 8px 2px",boxSizing:"border-box",overflow:"clip",whiteSpace:"nowrap",fontSize:FZF.md,fontWeight:600,color:isCur?T.ink900:T.ink700,borderLeft:"1px solid "+T.line}}><span style={{position:"sticky",left:colW+8}}>{MONTHS[ms.getMonth()]}{multiYear?" "+ms.getFullYear():""}</span></div>);
           })}
           {/* Bande "SXX" (demandé explicitement), une fois par semaine, séparée du repère jour
               ci-dessous plutôt que de le remplacer. */}
@@ -329,8 +329,10 @@ export function GanttView({onYear,onOps,data,progress,df,selEtats,setSelEtats,al
         {/* ligne "aujourd'hui" — hauteur explicite (ganttH-HEADER_H) plutôt que bottom:0, pour être
             sûr qu'elle descend exactement jusqu'à la dernière ligne quel que soit le nombre de PJ. */}
         <div style={{position:"absolute",left:xOf(today)-1,top:HEADER_H,height:ganttH-HEADER_H,width:2,background:T.red500,opacity:.6,zIndex:3,pointerEvents:"none"}}/>
-        {/* v142 : repère « aujourd'hui » net : trait plein + pastille datée posée sur le bord de l'en-tête. */}
-        <div ref={todayMarkRef} style={{position:"absolute",left:xOf(today),top:HEADER_H-10,transform:"translateX(-50%)",zIndex:9,pointerEvents:"none",background:T.redFill,color:T.onFill,fontSize:FZF.xs,fontWeight:600,padding:"1px 7px",borderRadius:6,whiteSpace:"nowrap",boxShadow:T.shadowFlat}}>auj. {fmt(today).slice(0,5)}</div>
+        {/* v142 : repère « aujourd'hui » net : trait plein + pastille datée. v721 (maquette validée) : la pastille passe au pied du trait
+            (bas de la partie visible), elle ne cache plus le nom du mois ; plus de fond sur le mois en cours ; le nom du premier mois
+            visible reste collé au bord gauche (sticky, overflow « clip » qui ne casse pas le sticky). */}
+        <div ref={todayMarkRef} style={{position:"absolute",left:xOf(today),top:Math.max(HEADER_H+4,Math.min(ganttH,fitH||ganttH)-24),transform:"translateX(-50%)",zIndex:9,pointerEvents:"none",background:T.redFill,color:T.onFill,fontSize:FZF.xs,fontWeight:600,padding:"1px 7px",borderRadius:6,whiteSpace:"nowrap",boxShadow:T.shadowFlat}}>Aujourd’hui {today.getDate()} {today.toLocaleDateString("fr-FR",{month:"short"}).replace(".","")}</div>
       </div>
       {/* Marge de fin : sans elle, « aujourd'hui » ne peut pas être centré quand il est proche de la fin de la plage. */}
       <div style={{width:endPad,height:1,flexShrink:0}}/>

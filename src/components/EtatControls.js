@@ -9,10 +9,10 @@ const NEW_ETAT="__NEW_ETAT__";
 export function EtatSelect({value,onChange,onCreate,compact,pill}){
   const m=ETAT_META[value]||ETAT_META["A_DEFINIR"];
   const options=ASSIGNABLE_ETATS.includes(value)?ASSIGNABLE_ETATS:[value,...ASSIGNABLE_ETATS];
-  // v333 (audit tablette) : pastille compacte (point + libellé coupé) ; la vraie liste est posée dessus, invisible : un toucher l ouvre
-  if(pill)return(<span title={m.label} style={{position:"relative",display:"inline-flex",alignItems:"center",gap:6,maxWidth:118,minHeight:28,padding:"2px 10px 2px 8px",borderRadius:999,border:"1px solid "+m.text /* v349 : bord ≥ 3:1 (WCAG 1.4.11), encre de l'état */,background:m.bg,color:m.text,fontSize:FZ.xs,fontWeight:500,fontFamily:T.font,boxSizing:"border-box"}}>
+  // v333 (audit tablette) : pastille compacte (point + libellé, entier depuis v721) ; la vraie liste est posée dessus, invisible : un toucher l ouvre
+  if(pill)return(<span title={m.label} style={{position:"relative",display:"inline-flex",alignItems:"center",gap:6,maxWidth:"100%",minHeight:28,padding:"3px 10px 3px 8px",borderRadius:14 /* v721 : libellé entier, à la ligne si besoin */,border:"1px solid "+m.text /* v349 : bord ≥ 3:1 (WCAG 1.4.11), encre de l'état */,background:m.bg,color:m.text,fontSize:FZ.xs,fontWeight:500,fontFamily:T.font,boxSizing:"border-box"}}>
     <i aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:m.bar||m.text,flexShrink:0}}/>
-    <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>{m.label}</span>
+    <span style={{minWidth:0,lineHeight:1.2,overflowWrap:"break-word"}}>{m.label}</span>
     <select aria-label={"État : "+m.label} value={value} onChange={e=>{if(e.target.value===NEW_ETAT){if(onCreate)onCreate();return;}onChange(e);}} style={{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0,cursor:"pointer",fontSize:16,border:"none",margin:0}}>
       {options.map(o=><option key={o} value={o} disabled={o===value&&!ASSIGNABLE_ETATS.includes(o)}>{(ETAT_META[o]||ETAT_META["A_DEFINIR"]).label}</option>)}
       {onCreate&&<option value={NEW_ETAT}>＋ Créer / gérer les états…</option>}
