@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v730",
+    date: "2026-12-06",
+    title: "V730 : Jalons écrits sur le Gantt et vue CODIR",
+    items: [
+      { t: "Gantt", d: "Les jalons s'écrivent au-dessus de la barre de chaque PJ : FAT, NOBO, Départ, Arrivée avec leur date, chacun repéré par un trait de sa couleur." },
+      { t: "Gantt", d: "Nouvelle vue CODIR, à montrer aux dirigeants et aux clients : une ligne par machine de la fabrication au départ sur douze mois, groupée par trimestre, sans tests ni retards. Les clients peuvent être masqués ; « Présenter » passe en plein écran et « Exporter en PDF » l'imprime." },
+    ],
+  },
+  {
     id: "2026-12-v729",
     date: "2026-12-06",
     title: "V729 : Checklists de Tests en liste et livret en mode d'emploi",

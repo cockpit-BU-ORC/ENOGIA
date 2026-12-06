@@ -2280,4 +2280,8 @@ export const RELEASE_CATALOG = [
     ["Tests", "Récapitulatif des checklists dans la fiche"],
     ["Tests", "Livret en mode d'emploi"],
   ] },
+  { v: "730", t: "Jalons écrits sur le Gantt et vue CODIR", items: [
+    ["Gantt", "Jalons écrits avec leur date"],
+    ["Gantt", "Vue CODIR de l'ordonnancement"],
+  ] },
 ];

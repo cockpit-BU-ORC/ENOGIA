@@ -11,14 +11,14 @@ import { isoWeek } from "../loadWeeks";
 import { Segmented, DropFilter, Chip } from "./SharedUI";
 import { useFitHeight } from "../fitHeight";
 import { useIsPhone } from "../useIsPhone";
-import { machineOps, machineMilestones } from "../prodOps";
+import { machineOps, machineMilestones, JALONS } from "../prodOps";
 import { attachDragPan } from "../dragPan";
-import { Jalon, PhaseLegend, phaseStyle, opLook, stepOf } from "./CalendarMachines";
+import { PhaseLegend, phaseStyle, opLook, stepOf, jalColor } from "./CalendarMachines";
 
 const ZOOMS = { J: { l: "Jours", px: 26 }, S: { l: "Semaines", px: 9 }, M: { l: "Mois", px: 3.4 } };
 const dOf = s => new Date(s + "T12:00:00");
 const fd = (s, o) => dOf(s).toLocaleDateString("fr-FR", o || { day: "numeric", month: "short" }).replace(".", "");
-const DAY = 864e5, PJ_H = 58, TASK_H = 30;
+const DAY = 864e5, PJ_H = 68, BAR_Y = 32, TASK_H = 30;
 // v721 (maquette validée) : en vue Jours, le week-end se réduit à une bande de 8 px (4 px par jour) ; les jours ouvrés s’élargissent
 // pour garder la largeur d’une semaine et écrire « lun 30 ». « Week-ends » les remet en entier (enogia_gantt_we).
 const WE_PX = 4, WD_PX = 44, WD = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
@@ -76,6 +76,16 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
   // v661 (demandé : « pouvoir réduire les projets ») : tout replier / tout déplier
   const isOpen = x => x.gone ? flip.has(x.r.pj) : !flip.has(x.r.pj), anyOpen = rows.some(isOpen);
   const foldAll = () => setFlip(new Set(rows.filter(x => anyOpen ? !x.gone : x.gone).map(x => x.r.pj)));
+  // v730 (maquette maquettes-design/v732-jalons-codir.html, point B validé) : chaque jalon = une épingle à sa couleur et son nom écrit avec
+  // la date au-dessus de la barre (« FAT 18 déc ») ; deux étiquettes trop proches passent sur une deuxième rangée.
+  const JW = { arr: "Arrivée", fat: "FAT", nobo: "NOBO", dep: "Départ" };
+  const jalPins = jal => { const ends = []; return [...jal].filter(j => XI(j.d) >= 0 && XE(j.d) <= TW).sort((a, b) => a.d.localeCompare(b.d)).map(j => { // hors de la fenêtre : pas d’épingle
+    const x = (XI(j.d) + XE(j.d)) / 2, txt = JW[j.k] + " " + fd(j.d), w = txt.length * 6.4 + 8, row = ends[0] != null && x < ends[0] ? (ends[1] != null && x < ends[1] ? 0 : 1) : 0; ends[row] = x + w;
+    const y = 3 + row * 13, dep = j.k === "dep";
+    return <React.Fragment key={j.k}>
+      <span aria-hidden="true" style={{ position: "absolute", left: x - (dep ? 1 : 0.75), top: y + 4, height: BAR_Y + 10 - y - 4, borderLeft: (dep ? 2 : 1.5) + "px solid " + (dep ? T.ink900 : jalColor(j.k)), zIndex: 3, pointerEvents: "none" }} />
+      <span title={JALONS[j.k].l + " : " + fd(j.d, { weekday: "long", day: "numeric", month: "long" })} style={{ position: "absolute", left: x + 4, top: y, zIndex: 4, fontSize: FZF.xs, lineHeight: "13px", whiteSpace: "nowrap", fontWeight: dep ? 600 : 500, color: dep ? T.ink900 : T.ink700, background: T.surface, padding: "0 2px", borderRadius: 3 }}>{txt}</span>
+    </React.Fragment>; }); };
   const toggle = pj => setFlip(s => { const n = new Set(s); if (n.has(pj)) n.delete(pj); else n.add(pj); return n; });
   const left = { position: "sticky", left: 0, zIndex: 5, width: LW, flex: "none", borderRight: "1px solid " + T.line, borderBottom: "1px solid " + T.ink100, boxSizing: "border-box", display: "flex", alignItems: "center", minWidth: 0 };
   const today2 = <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: xToday, width: 2, background: T.red500, zIndex: 4, pointerEvents: "none" }} />;
@@ -83,7 +93,7 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
 
   return <div className="enogia-view-in" style={{ background: T.surface, borderRadius: 20, overflow: "hidden", boxShadow: T.shadowCard, fontFamily: T.font }}>
     <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
-      {onMode && <Segmented label="Gantt" size="md" value="ops" onChange={v => v === "detail" && onMode("detail")} options={[["ops", "Tâches"], ["detail", "Retards"]]} />}{/* v722 (maquette validée) : un seul en-tête pour les deux Gantt */}
+      {onMode && <Segmented label="Gantt" size="md" value="ops" onChange={v => v !== "ops" && onMode(v)} options={[["ops", "Tâches"], ["detail", "Retards"], ["codir", "CODIR"]]} />}{/* v722 (maquette validée) : un seul en-tête pour les deux Gantt */}
       <Segmented label="Échelle du Gantt" size="md" value={zoom} onChange={setZoom} options={Object.entries(ZOOMS).map(([k, v]) => [k, v.l])} />
       <button type="button" onClick={goToday} style={btn("ghost", "sm")}>Aujourd'hui</button>
       <button type="button" onClick={foldAll} aria-pressed={!anyOpen} style={btn("ghost", "sm")}>{anyOpen ? "Tout replier" : "Tout déplier"}</button>
@@ -92,7 +102,7 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
       {setSelEtats && <DropFilter label="État" options={ALL_ETATS} selected={selEtats} onChange={setSelEtats} getLabel={o => ETAT_META[o]?.label || o} />}
       {allPJs && <DropFilter label="PJ" options={allPJs} selected={selPJs || new Set(allPJs)} onChange={setSelPJs} />}
     </div>
-    <div style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line, background: T.card }}><PhaseLegend closed={zoom === "J"} /></div>
+    <div style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line, background: T.card }}><PhaseLegend closed={zoom === "J"} pins /></div>
     <div ref={setScroll} style={{ overflow: "auto", maxHeight: fitH || "70dvh", background: T.card, isolation: "isolate" }}>
       <div style={{ width: LW + TW, position: "relative" }}>
         {weekBg && <div aria-hidden="true" style={{ position: "absolute", left: LW, top: 0, bottom: 0, width: TW, zIndex: 1, pointerEvents: "none" }}>{weekBg}</div>}
@@ -121,10 +131,10 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
               </div>
               <div style={{ position: "relative", width: TW, height: PJ_H, flex: "none", borderBottom: "1px solid " + T.ink100, backgroundImage: gridBg }}>
                 {main.map((o, k) => { const x0 = XI(o.a), w = Math.max(2, XE(o.b) - x0); return <React.Fragment key={k}>
-                  <div title={o.label + " : " + fd(o.a) + " → " + fd(o.b)} style={{ position: "absolute", left: x0, width: w, top: 22, height: 10, background: phaseStyle(o.ph).solid, boxShadow: "inset -1px 0 0 " + T.card, zIndex: 2 }} />
-                  {w >= 28 && <span style={{ position: "absolute", left: x0 + 2, width: w - 4, top: 35, fontSize: FZF.xs, fontStyle: "italic", color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", zIndex: 2, pointerEvents: "none" }}>{o.label}</span>}
+                  <div title={o.label + " : " + fd(o.a) + " → " + fd(o.b)} style={{ position: "absolute", left: x0, width: w, top: BAR_Y, height: 10, background: phaseStyle(o.ph).solid, boxShadow: "inset -1px 0 0 " + T.card, zIndex: 2 }} />
+                  {w >= 28 && <span style={{ position: "absolute", left: x0 + 2, width: w - 4, top: BAR_Y + 13, fontSize: FZF.xs, fontStyle: "italic", color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", zIndex: 2, pointerEvents: "none" }}>{o.label}</span>}
                 </React.Fragment>; })}
-                {jal.map(j => <span key={j.k} style={{ position: "absolute", left: (XI(j.d) + XE(j.d)) / 2 - 8, top: 3, zIndex: 4 }}><Jalon k={j.k} /></span>)}
+                {jalPins(jal)}
                 {today2}
               </div>
             </div>

@@ -91,6 +91,7 @@ const OnboardingRh = lazyPage(() => import("./components/OnboardingRh").then(m =
 const OnboardingAccess = lazyPage(() => import("./components/OnboardingAccess"));
 const CashInTab = lazyPage(() => import("./components/CashInTab").then(m => ({ default: m.CashInTab })));
 const GanttView = lazyPage(() => import("./components/GanttView").then(m => ({ default: m.GanttView })));
+const GanttCodir = lazyPage(() => import("./components/GanttCodir").then(m => ({ default: m.GanttCodir })));
 const GanttOps = lazyPage(() => import("./components/GanttOps").then(m => ({ default: m.GanttOps }))); // v657 : Gantt de production (jours → trimestre)
 const PlannerView = lazyPage(() => import("./planner/Planner").then(m => ({ default: m.PlannerView })));
 const CommentsView = lazyPage(() => import("./components/CommentsView").then(m => ({ default: m.CommentsView })));
@@ -100,7 +101,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-06-v729-checklists-livret";
+const APP_BUILD_VERSION = "2026-12-06-v730-jalons-codir";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -262,7 +263,7 @@ export default function App(){
   // Format du calendrier (mode semaine/jour, position, zoom) persisté en localStorage :
   // reste identique quand on quitte/revient sur l'onglet Calendrier, et même après rechargement de la page.
   // v602 : Gantt — vue de l'année (présentation) par défaut, vue détaillée à la demande
-  const [ganttMode,setGanttMode]=useState(()=>{try{return localStorage.getItem("enogia_gantt_mode2")==="detail"?"detail":"ops";}catch(e){return "ops";}}); // v657 : Gantt de production par défaut ; v660 : plus de Gantt de l'année
+  const [ganttMode,setGanttMode]=useState(()=>{try{return (v=>v==="detail"||v==="codir"?v:"ops")(localStorage.getItem("enogia_gantt_mode2"));}catch(e){return "ops";}}); // v657 : Gantt de production par défaut ; v660 : plus de Gantt de l'année
   const setGanttModeP=m=>{setGanttMode(m);try{localStorage.setItem("enogia_gantt_mode2",m);}catch(e){}};
   const [managerTab,setManagerTab]=useState(()=>urlSub("manager","derives"));
   const navBack=useNavBack(); // v671
@@ -1265,7 +1266,8 @@ export default function App(){
                 liste, donc filtrer ici filtre aussi la liste et inversement. */}
             {view==="gantt"&&ganttMode==="ops"&&<GanttOps onMode={setGanttModeP} data={filtered} onSelectPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} closurePeriods={closurePeriods}
               selEtats={selEtats} setSelEtats={setSelEtats} allPJs={allPJs} selPJs={selPJs} setSelPJs={setSelPJs}/>}
-            {view==="gantt"&&ganttMode==="detail"&&<GanttView onOps={()=>setGanttModeP("ops")} data={filtered} progress={progressEff} df={df}
+            {view==="gantt"&&ganttMode==="codir"&&<GanttCodir onMode={setGanttModeP} data={filtered}/>}
+{view==="gantt"&&ganttMode==="detail"&&<GanttView onOps={()=>setGanttModeP("ops")} onMode={setGanttModeP} data={filtered} progress={progressEff} df={df}
               selEtats={selEtats} setSelEtats={setSelEtats} allPJs={allPJs} selPJs={selPJs} setSelPJs={setSelPJs}
               comments={comments} addComment={addComment} deleteComment={deleteComment}
               pinOk={pinOk} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation}

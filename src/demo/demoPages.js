@@ -14,6 +14,7 @@ import { TableView } from "../components/TableView";
 import { GanttView } from "../components/GanttView";
 import { CalendarView } from "../components/CalendarView";
 import { GanttOps } from "../components/GanttOps";
+import { GanttCodir } from "../components/GanttCodir";
 import { CommentsView } from "../components/CommentsView";
 import { InboxPage } from "../components/InboxPage";
 import { TestsTab, TestDialog } from "../components/TestsTab";
@@ -82,6 +83,7 @@ function Liste() {
       externalSel={sel} setExternalSel={setSel} onlyChanged={false} setOnlyChanged={no} />
   </>;
 }
+function GanttCodirDemo() { return <GanttCodir data={DEMO_ROWS} onMode={() => {}} />; } // v730 : vue CODIR
 function GanttProd() { // v657, v660 : Gantt en jours, semaines, mois
   const f = useListFilters(), o = filterOptions(DEMO_ROWS);
   return <GanttOps data={filterRows(DEMO_ROWS, f, {})} onSelectPj={no} onMode={no} closurePeriods={[]} selEtats={f.selEtats} setSelEtats={f.setSelEtats} allPJs={o.allPJs} selPJs={f.selPJs} setSelPJs={f.setSelPJs} />;
@@ -332,6 +334,7 @@ export const DEMO_PAGES = [
   { id: "workshop", label: "Écran atelier", Render: () => <WorkshopScreen data={DEMO_ROWS} productionExclusions={{}} closurePeriods={[]} changeLog={[]} darkMode={false} onClose={no} />, expect: ["Cette semaine"] },
   { id: "inbox", label: "Notifications", Render: ATraiter, expect: ["À valider", "PJ901"] },
   { id: "table", label: "Liste", Render: Liste, expect: ["PJ901", "Papeterie du Nord"] },
+  { id: "gantt-codir", label: "Gantt · CODIR", Render: GanttCodirDemo, expect: ["Ordonnancement BU ORC", "En fabrication"] }, // v730
   { id: "gantt-prod", label: "Gantt · production", Render: GanttProd, expect: ["PJ901", "Semaines", "Montage méca"] }, // v657, v660
   { id: "gantt", label: "Gantt", Render: Gantt, expect: ["PJ901"] },
   { id: "calendar", label: "Calendrier", Render: () => <Calendrier />, expect: ["PJ901", "Jours"] }, // v660

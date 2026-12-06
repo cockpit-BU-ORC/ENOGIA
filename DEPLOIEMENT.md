@@ -6525,3 +6525,10 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Gantt : `GanttOps` et `GanttView`, « Aujourd'hui » et « Tout replier » en `btn("ghost")`.
 - Clés `localStorage` : aucune nouvelle.
 - Fichiers : `src/components/CheckList.js`, `DebugChecklist.js`, `TestFiche.js`, `ChecklistsView.js`, `GanttOps.js`, `GanttView.js`, `src/styles.css`.
+
+## V730 — Jalons écrits sur le Gantt et vue CODIR
+- Ce qui change (maquette `maquettes-design/v732-jalons-codir.html` ; Gabriel valide B et C) :
+  - B `GanttOps` : chaque jalon (`machineMilestones`) = trait vertical de sa couleur (`jalColor` ; départ en encre, plus épais) et libellé « FAT 18 déc » au-dessus de la barre (`jalPins`) ; deux libellés trop proches passent sur une deuxième ligne ; jalons hors de la fenêtre ignorés ; légende `PhaseLegend pins` (CalendarMachines).
+  - C `src/components/GanttCodir.js` (nouveau, `lazyPage`) : mode « CODIR » du Gantt à côté de Tâches / Retards (`ganttMode` = codir, `enogia_gantt_mode2`) — titre « Ordonnancement BU ORC », trois chiffres (En fabrication, Départs ce trimestre, Départs sur 12 mois), une ligne par machine (nom du projet, pays · gamme · PJ) de la première tâche du planificateur (sinon l'arrivée) au départ, plein jusqu'à aujourd'hui puis clair, losange daté au départ, trait rouge = aujourd'hui, groupes « Départs du 4e trimestre 2026 » ; douze mois à partir du mois précédent ; « Masquer les clients » (remplace le nom par « Machine <gamme> », ne garde que le pays) ; « Présenter » = plein écran ; « Exporter en PDF » = fenêtre d'impression A4 paysage, valeurs échappées. Galerie : `gantt-codir`.
+- Clés `localStorage` : `enogia_codir_hide` (1 = clients masqués) ; `enogia_gantt_mode2` accepte `codir`.
+- Fichiers : `src/components/GanttCodir.js`, `GanttOps.js`, `GanttView.js`, `CalendarMachines.js`, `src/App.js`, `src/demo/demoPages.js`.

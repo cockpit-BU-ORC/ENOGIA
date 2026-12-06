@@ -30,10 +30,10 @@ export function Jalon({ k, size = 16 }) {
   return <span role="img" aria-label={JALONS[k].l} title={JALONS[k].l} style={{ display: "inline-grid", placeItems: "center", minWidth: size, height: size, borderRadius: 4, background: jalColor(k), color: inkOn(jalColor(k)), boxShadow: "0 0 0 1.5px " + T.card, fontFamily: T.fontDisplay, fontSize: Math.max(12, Math.round(size * 0.7)), fontWeight: 600, lineHeight: 1, padding: "0 2px", flexShrink: 0, boxSizing: "border-box" }}>{JALONS[k].g}</span>;
 }
 // Légende : les trois phases, les jalons, les jours fermés
-export function PhaseLegend({ closed = true }) {
+export function PhaseLegend({ closed = true, pins }) { // v730 : pins = jalons en épingle (Gantt des tâches)
   return <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", alignItems: "center", fontSize: FZF.xs, color: T.ink700 }}>
     {Object.keys(PHASE_LABEL).map(ph => <span key={ph} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 12, borderRadius: 3, background: phaseStyle(ph).solid }} />{PHASE_LABEL[ph]}</span>)}
-    {Object.keys(JALONS).map(k => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Jalon k={k} />{JALONS[k].l}</span>)}
+    {Object.keys(JALONS).map(k => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>{pins ? <span aria-hidden="true" style={{ width: 0, height: 14, borderLeft: (k === "dep" ? 2 : 1.5) + "px solid " + (k === "dep" ? T.ink900 : jalColor(k)) }} /> : <Jalon k={k} />}{JALONS[k].l}</span>)}
     {closed && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 18, height: 12, borderRadius: 3, backgroundImage: "repeating-linear-gradient(135deg," + T.ink300 + " 0 2px,transparent 2px 5px)", boxShadow: "0 0 0 1px " + T.line }} />Fermé ou sans production</span>}
   </div>;
 }

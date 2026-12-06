@@ -31,7 +31,7 @@ export function driftColor(d){
 // selEtats/selPJs (demandé explicitement : "mettre en place un système de filtre pour enlever
 // certain PJ ou certain état") — même état que la liste (App.js), donc filtrer ici filtre aussi la
 // liste et inversement, sans dupliquer la logique de filtrage.
-export function GanttView({onYear,onOps,data,progress,df,selEtats,setSelEtats,allPJs,selPJs,setSelPJs,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,authorName,savePjMetaOverride,canEditMeta,closurePeriods,productionExclusions}){
+export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelEtats,allPJs,selPJs,setSelPJs,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,authorName,savePjMetaOverride,canEditMeta,closurePeriods,productionExclusions}){
   const [sel,setSel]=useState(null);
   const [tip,setTip]=useState(null); // v142 : infobulle propre (PJ survolé + position)
   const todayYear=today.getFullYear();
@@ -200,7 +200,7 @@ export function GanttView({onYear,onOps,data,progress,df,selEtats,setSelEtats,al
 
   return(<div className="enogia-view-in" style={{background:T.surface,borderRadius:20,overflow:"hidden",boxShadow:T.shadowCard,fontFamily:T.font}}>{/* v501 : carte douce de l'accueil */}
     <div className="e-tb" style={{display:"flex",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,alignItems:"center",flexWrap:"wrap",background:T.surface}}>
-      {onOps&&<Segmented label="Gantt" size="md" value="detail" onChange={v=>v==="ops"&&onOps()} options={[["ops","Tâches"],["detail","Retards"]]}/>}{/* v722 : même en-tête que le Gantt des tâches */}
+      {onOps&&<Segmented label="Gantt" size="md" value="detail" onChange={v=>v==="ops"?onOps():v==="codir"&&onMode&&onMode("codir")} options={[["ops","Tâches"],["detail","Retards"],["codir","CODIR"]]}/>}{/* v722 : même en-tête que le Gantt des tâches */}
       <span style={{fontSize:FZF.md,fontWeight:600,color:T.ink700,fontVariantNumeric:"tabular-nums"}}>{multiYear?yearStart.getFullYear()+" – "+yearEnd.getFullYear():yearStart.getFullYear()}</span>
       {/* Plus petite + italique (demandé explicitement) : une note d'usage secondaire, pas un titre. */}
       <Segmented label="Période affichée" options={[["m","Mois"],["q","Trimestre"],["s","Semestre"],["y","Année"]]} value={per} onChange={k=>fitDays({m:35,q:91,s:182,y:365}[k])}/>
