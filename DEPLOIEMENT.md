@@ -6453,3 +6453,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Fiche d'un PJ (`RowDetail.js`) : « À traiter » sans étiquettes (`TodoLine`) ; urgent = demande en retard, RAI à 7 jours ou moins du départ, commandes en retard : point et texte rouges, en tête, « 4, dont 2 urgents » ; le texte dit pourquoi (« RAI à faire, départ dans 2 jours »). Voyants : sans point de la semaine, une phrase et « Faire le point » (ouvre la fiche projet) ; avec un point, seulement les voyants pas au vert et « les N autres au vert ».
 - Clés `localStorage` : aucune nouvelle.
 - Fichiers : `src/parsers.js`, `src/components/TableView.js`, `src/components/GanttOps.js`, `src/components/GanttView.js`, `src/components/RowDetail.js`, `src/demo/demoPages.js`.
+
+## V723 — Boutons « Encre »
+- Ce qui change (planche `maquettes-design/v723-planche-boutons.html`, famille « 3 · Encre » choisie par Gabriel) :
+  - `btn()` (theme.js) : sec = texte gris foncé + filet fin sur fond transparent, ghost = texte seul, dan = texte rouge (fond rouge pâle au survol), pri = encre pleine (seule action pleine) ; 30 / 36 px ; graisse 500 (600 pour pri) ; icônes en `--e-btn-ico` (gris) qui passent à l'accent au survol (`.e-btn svg`, styles.css).
+  - `Btn arrow` : flèche dans une case à droite qui glisse de 2 px au survol (`.e-btn-ar`) ; « Ouvrir la fiche projet » de la fiche d'un PJ l'utilise ; pied de la fiche en boutons discrets (ghost).
+  - `chipStyle` / `Chip` : sans contour ni fond au repos, choisi = fond gris doux et texte encre ; `Chip toggle` = interrupteur (`.e-sw`) — Week-ends (Gantt production), Par projet (Gantt).
+  - `Segmented` : plus de piste, des mots ; le choix en encre 600 avec un point d'accent dessous. Période du Gantt passée en `Segmented`.
+  - `linkBtn` : encre soulignée d'un trait gris (plus de bleu ni de « › »). `IconBtn` / `iconBtn` : gris, fond pâle au survol. `DropFilter` : texte, valeur filtrée soulignée.
+  - `.enogia-btn-ind` : survol = fond pâle, texte encre (`--e-ind-bg`, App.js). Passeport : pagineur sans boîte (`.pb-navg`), filtres `.pb-chip` en texte.
+- Clés `localStorage` : aucune nouvelle.
+- Fichiers : `src/theme.js`, `src/components/SharedUI.js`, `src/styles.css`, `src/App.js`, `src/components/GanttView.js`, `src/components/GanttOps.js`, `src/components/RowDetail.js`.

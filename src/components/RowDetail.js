@@ -196,7 +196,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{nextDays.map(d => { const off = noProd.includes(d); return <button key={d} type="button" aria-pressed={off} onClick={() => ctx.noProd.set(r.pj, d, !off)} title={off ? "Rétablir la production ce jour-là" : "Pas de production ce jour-là"}
           style={{ border: "none", borderRadius: 9, minHeight: 32, padding: "0 12px", cursor: "pointer", fontFamily: T.font, fontSize: 12.5, fontWeight: off ? 600 : 500, background: off ? T.red100 : T.surface, color: off ? T.red600 : T.ink700, textDecoration: off ? "line-through" : "none" }}>{new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}</button>; })}</div></RoleSec>}
     </div>}
-    {!showAll && <button type="button" onClick={() => setShowAll(true)} style={{ ...linkBtn(), marginTop: 10, alignSelf: "flex-start" }}>{view === "cdp" ? "Tout le détail : tests, turbine, cash, commentaires ›" : "Plus de détails ›"}</button>}
+    {!showAll && <button type="button" onClick={() => setShowAll(true)} style={{ ...linkBtn(), marginTop: 10, alignSelf: "flex-start" }}>{view === "cdp" ? "Tout le détail : tests, turbine, cash, commentaires" : "Plus de détails"}</button>}
     {showAll && <>{/* Onglets */}
     <Tabs label={"Fiche de " + r.pj} value={tab} onChange={setTab} tabs={TABS.map(([id, label, badge, warn]) => ({ id, label, badge, warn }))} style={{ marginTop: 14 }} />
 
@@ -324,11 +324,11 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 14, paddingTop: 12, borderTop: "1px solid " + T.line }}>
       {dayAction && <button type="button" onClick={dayAction.onToggle} title={dayAction.hint} style={{ ...btn(false), color: dayAction.off ? T.emerald600 : T.red600 }}><NavIcon name="calendar" size={14} />{dayAction.label}</button>}
       {view === "atl" && canNoProd && <button type="button" onClick={() => ctx.noProd.set(r.pj, t0iso, !noProd.includes(t0iso))} style={{ ...btn(false), background: noProd.includes(t0iso) ? T.emerald100 : T.red100, color: noProd.includes(t0iso) ? T.emerald600 : T.red600 }}>{noProd.includes(t0iso) ? "Rétablir la production aujourd'hui" : "Pas de production aujourd'hui"}</button>}
-      {view !== "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} style={btn(false)}>{view === "atl" ? "Signaler un problème" : "Commenter"}</button>}
+      {view !== "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}><NavIcon name="comments" size={14} />{view === "atl" ? "Signaler un problème" : "Commenter"}</button>}
       {view === "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} style={btn(false)}>Poser une question au CdP</button>}
-      {view === "cdp" && pinOk && delayTypes && <button type="button" onClick={() => toggle("delays")} aria-expanded={open === "delays"} style={btn(false)}><NavIcon name="clock" size={14} />Déclarer un retard</button>}
-      <button type="button" onClick={() => setColisOpen(true)} style={btn(false)}>Liste de colisage</button>
-      {view === "cdp" && pinOk && <button type="button" onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj: r.pj } })); } catch (e) {} onClose && onClose(); }} style={{ ...btn(true), marginLeft: "auto" }}>Ouvrir la fiche projet</button>}
+      {view === "cdp" && pinOk && delayTypes && <button type="button" onClick={() => toggle("delays")} aria-expanded={open === "delays"} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}><NavIcon name="clock" size={14} />Déclarer un retard</button>}
+      <button type="button" onClick={() => setColisOpen(true)} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}>Liste de colisage</button>
+      {view === "cdp" && pinOk && <button type="button" onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj: r.pj } })); } catch (e) {} onClose && onClose(); }} className="e-btn e-btn-pri" style={{ ...btn(true), marginLeft: "auto", paddingRight: 6, gap: 10 }}>Ouvrir la fiche projet<span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={14} /></span></button>}
     </div>
     {colisOpen && <ColisageDialog r={r} meta={meta} canEdit={colisEdit} onSave={p => savePjMetaOverride(r.pj, p)} onClose={() => setColisOpen(false)} />}
     {open && <div className="enogia-view-in" style={{ marginTop: 12, padding: 12, background: T.surface, borderRadius: 12 }}>

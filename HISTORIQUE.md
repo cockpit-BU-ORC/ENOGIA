@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V717** : **Dépendances des crochets revues** (audit D3) : 31 `eslint-disable` inutiles retirés, 19 nus précisés en `react-hooks/exhaustive-deps`, « aujourd'hui » de l'accueil recalculé au changement de jour ; 126 → 93 exceptions.
 - **V716** : **Trois petits mouvements** (audit A4, maquette validée) : « % livré » du passeport qui se compte (`useCountUp`, src/countUp.js), trait qui glisse sous les onglets (`Tabs`), fondu de 150 ms entre les pages (`enogia-page-in`).
 - **V715** : Commentaires — **garde serveur** (audit S5) : `gardeCommentaires*` remet le texte d'un commentaire réécrit et un commentaire supprimé sans admin ; trace `planning/commentGuard`.
 - **V714** : **Mode atelier hors ligne** (audit §7 n° 5) : cache Firestore persistant, envoi au retour du réseau, cache vidé au changement de compte et à la déconnexion (`offline.js`).

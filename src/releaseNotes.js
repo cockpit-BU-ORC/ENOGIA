@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v723",
+    date: "2026-12-06",
+    title: "V723 : Boutons « Encre » : moins de formes partout",
+    items: [
+      { t: "Tout le site", d: "Les boutons, filtres et choix perdent leurs cadres : du texte et des icônes, la forme n'apparaît qu'au survol. Une seule action pleine par écran, en encre." },
+      { t: "Gantt", d: "« Week-ends » et « Par projet » deviennent des interrupteurs ; l'échelle se choisit d'un mot, marqué d'un point." },
+    ],
+  },
+  {
     id: "2026-12-v722",
     date: "2026-12-06",
     title: "V722 : Liste, Gantt et fiche d'un PJ plus clairs",

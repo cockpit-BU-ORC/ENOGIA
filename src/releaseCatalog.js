@@ -2248,4 +2248,8 @@ export const RELEASE_CATALOG = [
     ["Gantt", "Choix Tâches / Retards commun aux deux Gantt"],
     ["Fiche d'un PJ", "À traiter par urgence, Voyants sans pastilles vides"],
   ] },
+  { v: "723", t: "Boutons « Encre » : moins de formes partout", items: [
+    ["Tout le site", "Boutons, puces, choix, liens et filtres en style Encre"],
+    ["Gantt", "Interrupteurs Week-ends et Par projet, échelle en mots"],
+  ] },
 ];

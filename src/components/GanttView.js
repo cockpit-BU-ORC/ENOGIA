@@ -5,7 +5,7 @@ import { EtatInfoButton } from "./ProdStagesUI";
 import { T, FZF, mixHex, stageSoft, btn as themeBtn, inkOn } from "../theme";
 import { fmt } from "../parsers";
 import { getPjMeta, ETAT_META, ALL_ETATS, MONTHS, today, PjPlate } from "../pjMeta";
-import { DropFilter, NavIcon, pressable, chipStyle, Segmented } from "./SharedUI";
+import { DropFilter, pressable, Chip, Segmented } from "./SharedUI";
 import { PjDialog } from "./RowDetail";
 import { gapRanges } from "../workDays";
 import { smooth } from "../scrollMode";
@@ -203,15 +203,14 @@ export function GanttView({onYear,onOps,data,progress,df,selEtats,setSelEtats,al
       {onOps&&<Segmented label="Gantt" size="md" value="detail" onChange={v=>v==="ops"&&onOps()} options={[["ops","Tâches"],["detail","Retards"]]}/>}{/* v722 : même en-tête que le Gantt des tâches */}
       <span style={{fontSize:FZF.md,fontWeight:600,color:T.ink700,fontVariantNumeric:"tabular-nums"}}>{multiYear?yearStart.getFullYear()+" – "+yearEnd.getFullYear():yearStart.getFullYear()}</span>
       {/* Plus petite + italique (demandé explicitement) : une note d'usage secondaire, pas un titre. */}
-      <div role="group" aria-label="Période affichée" style={{display:"inline-flex",background:T.surfaceAlt,borderRadius:8,padding:2,gap:2}}>{[["m","Mois",35],["q","Trimestre",91],["s","Semestre",182],["y","Année",365]].map(([k,l,n])=><button key={k} type="button" aria-pressed={per===k} onClick={()=>fitDays(n)} style={{border:"none",borderRadius:7,minHeight:28,padding:"0 12px",cursor:"pointer",fontFamily:T.font,fontSize:FZF.sm,fontWeight:per===k?600:500,background:per===k?T.card:"transparent",color:per===k?T.ink900:T.ink500}}>{l}</button>)}</div>
+      <Segmented label="Période affichée" options={[["m","Mois"],["q","Trimestre"],["s","Semestre"],["y","Année"]]} value={per} onChange={k=>fitDays({m:35,q:91,s:182,y:365}[k])}/>
       {/* Filtres État + PJ (demandé explicitement : "système de filtre pour enlever certain PJ ou
           certain état") — même état que la liste (App.js), donc filtrer ici filtre aussi la liste. */}
       <div style={{display:"flex",gap:8,marginLeft:"auto",alignItems:"center",flexWrap:"wrap"}}>
         {setSelEtats&&<DropFilter label="État" options={ALL_ETATS} selected={selEtats} onChange={setSelEtats} getLabel={o=>ETAT_META[o]?.label||o}/>}
         {setSelEtats&&<EtatInfoButton/>}
         {allPJs&&<DropFilter label="PJ" options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}
-        <button type="button" onClick={()=>setGrouped(!grouped)} aria-pressed={grouped} title="Regrouper les lignes par projet"
-          style={chipStyle(grouped)}><NavIcon name="layers" size={15}/>Par projet</button>
+        <Chip toggle on={grouped} onClick={()=>setGrouped(!grouped)} title="Regrouper les lignes par projet">Par projet</Chip>
         {onYear&&<button type="button" onClick={onYear} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Vue de l'année</button>}
         <button onClick={scrollToToday} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Aujourd'hui</button>
       </div>

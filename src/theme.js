@@ -300,12 +300,16 @@ export function stagePalette() {
 // jetons : R (plus haut) — xs 4, sm 8, md 12, pill.
 // Bouton commun : variantes pri (action principale, une seule pleine par écran) · sec · ghost (discret) · dan (danger) ;
 // tailles sm 28 px · md 34 px. Lu au rendu (T change en place avec le mode). Composant : Btn (SharedUI.js).
+// v723 (planche v723-planche-boutons.html, famille « 3 · Encre » choisie par Gabriel) : presque pas de formes — sec = texte et filet fin
+// sur fond transparent, ghost / dan = texte seul (la forme n'apparaît qu'au survol, styles.css .e-btn-*), pri = seule action pleine, en encre ;
+// icônes d'un bouton en gris (--e-btn-ico), qui prennent la couleur d'accent au survol.
 export function btn(variant = "sec", size = "md") {
   const sm = size === "sm";
-  const base = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: R.sm, minHeight: sm ? 28 : 34, padding: sm ? "0 10px" : "0 14px",
-    fontSize: sm ? 13 : 14, fontWeight: 600, fontFamily: T.font, cursor: "pointer", whiteSpace: "nowrap", border: "1px solid transparent", boxSizing: "border-box" };
-  if (variant === "pri") return { ...base, background: T.ink900, color: T.card, borderColor: T.ink900 };
-  if (variant === "ghost") return { ...base, background: "transparent", color: T.ink700 };
-  if (variant === "dan") return { ...base, background: T.card, color: T.red500, borderColor: T.line };
-  return { ...base, background: T.card, color: T.ink900, borderColor: T.line };
+  const base = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: sm ? 6 : 8, borderRadius: R.sm, minHeight: sm ? 30 : 36, padding: sm ? "0 10px" : "0 14px",
+    fontSize: sm ? 13 : 14, fontWeight: 500, fontFamily: T.font, cursor: "pointer", whiteSpace: "nowrap", border: "1px solid transparent", boxSizing: "border-box", background: "transparent",
+    "--e-btn-ico": T.ink500, "--e-btn-ico-h": T.accentInk || T.ink900, "--e-btn-hov": T.surface, "--e-btn-ink-h": T.ink900 };
+  if (variant === "pri") return { ...base, background: T.ink900, color: T.card, borderColor: T.ink900, fontWeight: 600, "--e-btn-ico": "currentColor", "--e-btn-ico-h": "currentColor" };
+  if (variant === "ghost") return { ...base, color: T.ink700 };
+  if (variant === "dan") return { ...base, color: T.red600, "--e-btn-ico": T.red600, "--e-btn-ico-h": T.red600, "--e-btn-hov": T.red100 };
+  return { ...base, color: T.ink700, borderColor: T.line };
 }

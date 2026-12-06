@@ -100,7 +100,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-06-v722-liste-gantt-fiche-plus-claires";
+const APP_BUILD_VERSION = "2026-12-06-v723-boutons-encre";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -228,7 +228,7 @@ export default function App(){
     root.style.setProperty("--e-ink700",T.ink700);
     root.style.setProperty("--e-ink300",T.ink300);
     root.style.setProperty("--e-accent",T.accent);
-    root.style.setProperty("--e-ind-bg",T.mode==="dark"?T.teal600:T.teal500);root.style.setProperty("--e-ind-ink",T.onInd); // v174 : survol des boutons d'action
+    root.style.setProperty("--e-ind-bg",T.surface);root.style.setProperty("--e-ind-ink",T.ink900); /* v723 (Encre) : survol = fond pâle, texte encre */ // v174 : survol des boutons d'action
     root.style.setProperty("--e-teal500",T.teal500);
     root.style.setProperty("--e-scroll",mixHex(T.surface,T.ink900,T.mode==="dark"?.32:.25)); // barres de défilement : teinte du thème (v141)
     root.style.setProperty("--e-scroll-hover",mixHex(T.surface,T.ink900,T.mode==="dark"?.5:.45));

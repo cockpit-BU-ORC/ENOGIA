@@ -557,9 +557,18 @@ button, input, select, textarea { font-family: inherit; }
 
 /* ── v286 : bouton commun (Btn / btn() de theme.js) — survol, désactivé ── */
 .e-btn:disabled { opacity: .45; cursor: default; }
-.e-btn-pri:hover:not(:disabled) { filter: brightness(1.18); }
-.e-btn-sec:hover:not(:disabled), .e-btn-ghost:hover:not(:disabled) { background: var(--enogia-hover, rgba(127,140,160,.14)) !important; }
-.e-btn-dan:hover:not(:disabled) { background: rgba(184,51,26,.10) !important; }
+/* v723 (Encre) : la forme n'apparaît qu'au survol ; icônes grises qui prennent l'accent ; flèche de l'action principale qui glisse */
+.e-btn { transition: background-color var(--e-dur-micro) ease, color var(--e-dur-micro) ease, border-color var(--e-dur-micro) ease; }
+.e-btn svg { color: var(--e-btn-ico, currentColor); transition: color var(--e-dur-micro) ease, transform var(--e-dur-micro) ease; }
+.e-btn-ar { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: color-mix(in srgb, currentColor 16%, transparent); }
+@media (hover: hover) {
+  .e-btn-pri:hover:not(:disabled) { filter: brightness(1.18); }
+  .e-btn-pri:hover:not(:disabled) .e-btn-ar svg { transform: translateX(2px); }
+  .e-btn-sec:hover:not(:disabled), .e-btn-ghost:hover:not(:disabled), .e-btn-dan:hover:not(:disabled) { background: var(--e-btn-hov) !important; }
+  .e-btn-sec:hover:not(:disabled), .e-btn-ghost:hover:not(:disabled) { color: var(--e-btn-ink-h) !important; }
+  .e-btn:hover:not(:disabled) svg { color: var(--e-btn-ico-h, currentColor); }
+}
+@media (prefers-reduced-motion: reduce) { .e-btn-pri:hover .e-btn-ar svg { transform: none; } }
 /* v290 : le Rapport CODIR (page A4) garde son échelle de texte 9,5 · 11 · 14 · 24 · 36 (la règle 11 → 12 px des fenêtres ne s'y applique pas) */
 #codir-root .codir-page [style*="font-size: 12px"] { font-size: 12px !important; }
 
@@ -578,7 +587,13 @@ button, input, select, textarea { font-family: inherit; }
 .e-hov,.e-hov-ink{transition:background-color var(--e-dur-micro) ease,color var(--e-dur-micro) ease}
 /* v311 : pastilles et puces communes (Pill, Chip de SharedUI.js) */
 .e-chip{transition:background-color var(--e-dur-micro) ease,border-color var(--e-dur-micro) ease,color var(--e-dur-micro) ease}
-@media (hover: hover){.e-chip[aria-pressed="false"]:hover{border-color:var(--e-chip-hover)!important}}
+@media (hover: hover){.e-chip[aria-pressed="false"]:hover,.e-toggle:hover{background:var(--e-chip-hover)!important;color:var(--e-chip-ink)!important}}
+/* v723 (Encre) : bascule en interrupteur (Chip toggle) */
+.e-sw{position:relative;flex:none;width:26px;height:15px;border-radius:8px;background:var(--e-sw-off);transition:background-color var(--e-dur-micro) ease}
+.e-sw::after{content:"";position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:var(--e-sw-knob);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform var(--e-dur-micro) ease}
+.e-toggle[aria-pressed="true"] .e-sw{background:var(--e-sw-on)}
+.e-toggle[aria-pressed="true"] .e-sw::after{transform:translateX(11px)}
+@media (prefers-reduced-motion: reduce){.e-sw,.e-sw::after{transition:none}}
 
 /* v312 : crayon « changer le départ » de la Liste — visible au survol de la ligne ou au clavier ; toujours visible sur tablette */
 @media (hover: hover){ tr .e-editbtn{opacity:0;transition:opacity var(--e-dur-micro) ease} tr:hover .e-editbtn, .e-editbtn:focus-visible{opacity:1} }
@@ -979,7 +994,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 
 /* v409 (retour bêta : « flèches trop loin, l'info au centre perdue dans le vide ») : flèches et n° de page à côté du titre, grandes flèches
    au bord de la page, pages sur toute la largeur (listes sur deux colonnes), rubriques de la fiche de lancement de fab et sections du RAI en cartes */
-.pb-navg { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 10px; background: var(--pp-alt); }
+.pb-navg { display: inline-flex; align-items: center; gap: 2px; padding: 0; border-radius: 0; background: none; } /* v723 (Encre) : pagineur sans boîte */
 .pb-navg .pb-pg { min-width: 56px; }
 .pb-edge { all: unset; position: absolute; top: 0; bottom: 0; z-index: 150; width: 64px; cursor: pointer; display: grid; place-items: center; }
 .pb-edge[data-side="l"] { left: 4px; } .pb-edge[data-side="r"] { right: 12px; }
@@ -1176,7 +1191,8 @@ textarea { field-sizing: content; min-height: 64px; max-height: 60vh; overflow-y
 .pb-combo { all: unset; position: relative; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 8px; border-radius: 12px; background: var(--pp-card); box-shadow: var(--pp-shadow); width: min(460px, 100%); min-width: 0; font-size: 14px; }
 .pb-combo:focus-visible { outline: 2px solid var(--pp-acc); outline-offset: 2px; }
 .pb-chips { flex: 1; min-width: 0; }
-.pb-chip { border: none; background: var(--pp-card); box-shadow: var(--pp-shadow); }
+.pb-chip { border: none; background: transparent; box-shadow: none; color: var(--pp-ink5); border-radius: 8px; } /* v723 (Encre) : filtres du Passeport en texte, fond au survol */
+@media (hover: hover) { .pb-chip:not(:disabled):not([aria-current="true"]):not([data-pri]):hover { background: var(--pp-alt); color: var(--pp-ink); } }
 .pb-frame { height: max(280px, calc(100dvh - 268px)); overflow: visible; } /* v615 : mini 280 px (écrans à 150 %) ; la hauteur exacte vient du calcul de PassportBook */
 .pb-page { inset: 2px 2px 6px 2px; border: none; border-radius: 20px; box-shadow: var(--pp-shadow); }
 .pb-pin { padding: 20px 76px 12px; grid-template-columns: minmax(200px, 240px) minmax(0, 1fr); gap: 28px; }

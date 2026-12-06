@@ -89,7 +89,7 @@ export function DropFilter({label,options,selected,onChange,getLabel,icon,sort})
       {/* Bouton resserré (demandé explicitement : "les filtres ... sont trop grandes ... plus
           discret") — mêmes proportions sur le Gantt et le Calendrier (et ici, partout où ce
           composant est utilisé). */}
-      <button type="button" ref={btnRef} onClick={openMenu} aria-label={icon?"Filtrer et trier : "+label:undefined} aria-haspopup="menu" style={icon?{padding:"2px 4px",borderRadius:8,border:"none",background:(!all||(sort&&sort.active))?T.teal100:"transparent",color:(!all||(sort&&sort.active))?T.teal600:T.ink300,fontSize:FZ.xs,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:3,verticalAlign:"middle",marginLeft:4}:{padding:"4px 8px",borderRadius:8,border:"1px solid "+(!all||open?T.teal500:T.line),background:!all?T.teal100:T.card,color:!all?T.teal600:T.ink700,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",display:"flex",alignItems:"center",gap:4,whiteSpace:"nowrap",fontFamily:T.font,transition:"border-color var(--e-dur-menu)"}}>
+      <button type="button" ref={btnRef} onClick={openMenu} aria-label={icon?"Filtrer et trier : "+label:undefined} aria-haspopup="menu" style={icon?{padding:"2px 4px",borderRadius:8,border:"none",background:(!all||(sort&&sort.active))?T.teal100:"transparent",color:(!all||(sort&&sort.active))?T.teal600:T.ink300,fontSize:FZ.xs,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:3,verticalAlign:"middle",marginLeft:4}:{padding:"4px 6px",minHeight:28,borderRadius:8,border:"none",background:open?T.surface:"transparent",color:!all?T.ink900:T.ink500,fontSize:FZ.xs,fontWeight:!all?600:500,cursor:"pointer",display:"flex",alignItems:"center",gap:4,whiteSpace:"nowrap",fontFamily:T.font,textDecoration:!all?"underline":"none",textDecorationColor:T.accentInk||T.ink900,textUnderlineOffset:4}} className="e-hov e-hov-ink" data-on={open?"1":undefined}>
         {icon?(<>{!all&&selected.size}{sort&&sort.active&&<span aria-hidden="true" style={{fontSize:FZ.xs,fontWeight:500,color:T.teal600,lineHeight:1}}>{sort.active==="desc"?"↓":"↑"}</span>}<NavIcon name="chevronDown" size={10}/></>):(<>{label}{!all?" ("+selected.size+")":""}<NavIcon name="chevronDown" size={11}/></>)}
       </button>
       {/* Popover affiné (demandé explicitement : "les filtres sur les colonnes sont grossiers quand
@@ -487,8 +487,11 @@ export function Pill({ tone = "neutral", bg, ink, size = "sm", children, style, 
   const [b, i] = PILL_TONES()[tone] || PILL_TONES().neutral;
   return <span className={"e-pill" + (className ? " " + className : "")} title={title} style={{ display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, fontFamily: T.fontLabel || T.font, fontSize: FZ.xs, fontWeight: 500, lineHeight: size === "md" ? "22px" : "18px", padding: size === "md" ? "0 10px" : "0 8px", borderRadius: 999, background: bg || b, color: ink || i, whiteSpace: "nowrap", ...style }}>{se ? <span aria-hidden="true">{se}</span> : null}{children}</span>;
 }
-export const chipStyle = on => ({ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 28, padding: "2px 10px", borderRadius: 999, border: "1px solid " + (on ? T.teal500 : T.line), background: on ? T.teal100 : T.card, color: on ? T.teal600 : T.ink700, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", "--e-chip-hover": T.contour || T.ink300 });
-export function Chip({ on, onClick, children, count, style, title, disabled }) {
+// v723 (Encre) : puce sans contour ni fond au repos (texte gris) ; choisie = fond gris doux, texte encre en 600 ; survol = fond très pâle.
+export const chipStyle = on => ({ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 28, padding: "2px 10px", borderRadius: 8, border: "1px solid transparent", background: on ? T.surfaceAlt : "transparent", color: on ? T.ink900 : T.ink500, fontFamily: T.font, fontSize: FZ.xs, fontWeight: on ? 600 : 500, cursor: "pointer", "--e-chip-hover": T.surface, "--e-chip-ink": T.ink900 });
+// v723 : toggle = bascule (Week-ends, Par projet…) dessinée en interrupteur devant le libellé ; le libellé ne change pas de forme.
+export function Chip({ on, onClick, children, count, style, title, disabled, toggle }) {
+  if (toggle) return <button type="button" className="e-chip e-toggle" aria-pressed={!!on} onClick={onClick} title={title} disabled={disabled} style={{ ...chipStyle(false), padding: "2px 8px 2px 6px", gap: 8, color: on ? T.ink900 : T.ink500, "--e-sw-on": T.ink900, "--e-sw-off": T.ink300, "--e-sw-knob": T.card, ...style }}><span aria-hidden="true" className="e-sw" />{children}</button>;
   return <button type="button" className="e-chip" aria-pressed={!!on} onClick={onClick} title={title} disabled={disabled} style={{ ...chipStyle(on), ...style }}>{children}{count != null && <span style={{ fontWeight: 600, opacity: 0.75, fontVariantNumeric: "tabular-nums" }}>{count}</span>}</button>;
 }
 // v313 (revue, point 4 — lot 2) : tableau et filtres communs.
@@ -514,11 +517,12 @@ export function SortTh({ label, col, sort, onSort, num, style, title }) {
     <button type="button" onClick={() => onSort(col)} title={title || "Trier"} className="e-hov-ink" style={{ border: "none", background: "transparent", padding: 0, font: "inherit", color: on ? T.ink900 : "inherit", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, "--e-hov-ink": T.ink900 }}>
       {label}<span aria-hidden="true" style={{ fontSize: 12, opacity: on ? 1 : 0.45 }}>{on ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}</span></button></th>;
 }
+// v723 (Encre) : plus de piste grise — des mots ; le choix est en encre (600) avec un point d'accent dessous (second signe que la couleur).
 export function Segmented({ options, value, onChange, label, bare, size = "sm" }) {
-  const items = options.map(([id, l]) => { const on = value === id; return <button key={id} type="button" aria-pressed={on} onClick={() => onChange(id)} className="e-hov-ink"
-    style={{ border: "none", borderRadius: 8, minHeight: size === "md" ? 32 : 28, padding: "0 12px", fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font, background: on ? T.card : "transparent", color: on ? T.ink900 : T.ink500, boxShadow: on ? "0 1px 2px rgba(0,0,0,.08)" : "none", "--e-hov-ink": T.ink900 }}>{l}</button>; });
+  const items = options.map(([id, l]) => { const on = value === id; return <button key={id} type="button" aria-pressed={on} onClick={() => onChange(id)} className="e-hov-ink e-seg"
+    style={{ position: "relative", border: "none", borderRadius: 8, minHeight: size === "md" ? 32 : 30, padding: "0 6px", fontSize: FZ.xs, fontWeight: on ? 600 : 500, cursor: "pointer", fontFamily: T.font, background: "transparent", color: on ? T.ink900 : T.ink500, "--e-hov-ink": T.ink900 }}>{l}{on && <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: 1, width: 5, height: 5, marginLeft: -2.5, borderRadius: 999, background: T.accentInk || T.ink900 }} />}</button>; });
   if (bare) return <>{items}</>;
-  return <div role="group" aria-label={label} style={{ display: "inline-flex", background: T.surfaceAlt, borderRadius: 8, padding: 2, gap: 2 }}>{items}</div>;
+  return <div role="group" aria-label={label} style={{ display: "inline-flex", gap: 6, marginRight: 4 }}>{items}</div>;
 }
 export function ChipGroup({ options, value, onChange, label, multi }) {
   const isOn = id => multi ? (value || []).includes(id) : value === id;
@@ -568,12 +572,13 @@ export function Tabs({ tabs, value, onChange, label, fill, style }) {
 //  · tileBtn : carte cliquable (tuile). soft = fond discret sans filet (citation, rappel)
 export const tileBtn = (o = {}) => ({ textAlign: "left", border: o.soft ? "none" : "1px solid " + T.line, borderRadius: 12, background: o.soft ? T.surface : T.card, padding: "10px 12px", cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, color: T.ink900, display: "flex", flexDirection: "column", gap: 4, minWidth: 0, width: o.full ? "100%" : undefined, boxSizing: "border-box" });
 //  · linkBtn : lien discret dans un texte (« Modifier », « Voir tout »)
-export const linkBtn = () => ({ border: "none", background: "transparent", color: T.accentInk, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0 });
+// v723 (Encre) : texte encre souligné d'un trait gris clair, plus de « › » ni de bleu
+export const linkBtn = () => ({ border: "none", background: "transparent", color: T.ink700, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, textDecorationThickness: 1 });
 //  · iconBtn(size, soft) : le style seul, pour un bouton d'icône déjà écrit (croix de suppression dans une ligne)
-export const iconBtn = (size = 34, soft) => ({ border: "none", background: soft ? T.surface : "transparent", color: T.ink700, borderRadius: 8, width: size, height: size, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: 0 });
+export const iconBtn = (size = 34, soft) => ({ border: "none", background: soft ? T.surface : "transparent", color: T.ink500, borderRadius: 8, width: size, height: size, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: 0 });
 //  · IconBtn : bouton d'une seule icône, toujours nommé (aria-label). size = côté en px (34 par défaut, 28 dans une ligne dense)
 export function IconBtn({ icon, label, title, onClick, size = 34, soft, style, ...rest }) {
-  return <button type="button" onClick={onClick} aria-label={label} title={title || label} className="e-hov" {...rest} style={{ ...iconBtn(size, soft), "--e-hov-bg": T.surfaceAlt, ...style }}><NavIcon name={icon} size={size >= 34 ? 14 : 13} /></button>;
+  return <button type="button" onClick={onClick} aria-label={label} title={title || label} className="e-hov e-hov-ink" {...rest} style={{ ...iconBtn(size, soft), "--e-hov-bg": T.surface, "--e-hov-ink": T.ink900, ...style }}><NavIcon name={icon} size={size >= 34 ? 14 : 13} /></button>;
 }
 //  · StepRibbon : ruban d'étapes (une barre par étape, la courante à la couleur donnée). steps = [{ id, label, flex? }] ; cur = rang de
 //    l'étape en cours ; allDone = tout est fait ; focus / onFocus = étape détaillée dessous (facultatif)
@@ -588,6 +593,7 @@ export function StepRibbon({ steps, cur, allDone, focus, onFocus, color, doneCol
   </ol>;
 }
 
-export function Btn({ v = "sec", size = "md", style, className, type = "button", ...rest }) {
-  return <button type={type} className={"e-btn e-btn-" + v + (className ? " " + className : "")} style={{ ...btn(v, size), ...style }} {...rest} />;
+// v723 : arrow = flèche dans une case à droite (action principale qui ouvre une autre vue), elle glisse de 2 px au survol
+export function Btn({ v = "sec", size = "md", style, className, type = "button", arrow, children, ...rest }) {
+  return <button type={type} className={"e-btn e-btn-" + v + (className ? " " + className : "")} style={{ ...btn(v, size), ...(arrow ? { paddingRight: 6, gap: 10 } : {}), ...style }} {...rest}>{children}{arrow && <span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={14} /></span>}</button>;
 }
