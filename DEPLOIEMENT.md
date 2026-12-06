@@ -6475,3 +6475,13 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - 6 Outils : `#enogia-bar-tools button` sans cadre, fond pâle au survol.
 - Clés `localStorage` : aucune nouvelle.
 - Fichiers : `src/components/SharedUI.js`, `src/components/ColFilter.js`, `src/components/EtatControls.js`, `src/components/MachinePassport.js`, `src/components/RowDetail.js`, `src/components/TableView.js`, `src/components/TestsTab.js`, `src/styles.css`.
+
+## V725 — Fenêtres et compteurs en Encre
+- Ce qui change (maquette `maquettes-design/v725-fenetres-compteurs.html`, points A à E validés par Gabriel) :
+  - A Liste (`DashboardSummary.js`) : compteurs sans pastilles (chiffre 20 px Funnel 400, mot gris), filets entre total, états et expédiées ; « Répartitions » en bouton discret. Les compteurs restent non cliquables (comme avant).
+  - B RAI (`RaiView.js`, styles.css `.lt-*`) : outils en `btn("ghost")` + icône (`tool()`, le choisi sur fond doux) ; « Aller aux signatures » avec `.e-btn-ar` ; `.lt-tile` sans ombre, `.lt-ico` sans carré teinté, `.lt-pill` en texte (point pour ok / warn, losange pour bad) — vaut aussi pour les tuiles de la fiche de lancement de fab.
+  - C Déclarer un retard (`ManagerParts.js`) : causes et durées en `chipStyle` (point de la couleur de la cause), « Plusieurs PJ » et « ＋ Nouvelle cause » (`NewDelayType`) en liens, croix sans fond, enregistrer = `btn("pri")`, simple contour tant qu'il manque quelque chose (`aria-describedby` vers « Il manque »).
+  - D `PlanSwitch` : plus de piste, point d'accent qui glisse sous la vue ; outils sans cadre. Retards : `Segmented` Par cause / Par PJ / Fil, filtre PJ en `selInk()`, « + » des colonnes sans boîte.
+  - E `ProdStagesUI`, `TutoVideo` : « Fermer » = `IconBtn` croix.
+- Clés `localStorage` : aucune nouvelle.
+- Fichiers : `src/components/DashboardSummary.js`, `src/components/RaiView.js`, `src/components/ManagerParts.js`, `src/components/SharedUI.js`, `src/components/PlanSwitch.js`, `src/components/ProdStagesUI.js`, `src/components/TutoVideo.js`, `src/styles.css`.

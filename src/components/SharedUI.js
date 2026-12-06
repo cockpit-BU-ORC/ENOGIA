@@ -348,10 +348,10 @@ export function NewDelayType({types,onCreate,onCreated,style}){
   if(!onCreate)return null;
   const go=async()=>{const n=v.trim();if(!n||busy)return;setBusy(true);try{if(!(types||[]).some(t=>String(t).toLowerCase()===n.toLowerCase()))await onCreate([...(types||[]),n]);onCreated&&onCreated(n);setV("");setOpen(false);}finally{setBusy(false);}};
   const base={fontFamily:T.font,fontSize:FZ.xs,fontWeight:500,cursor:"pointer"};
-  if(!open)return <button type="button" onClick={()=>setOpen(true)} style={{...base,padding:"5px 11px",borderRadius:999,border:"1.5px dashed "+T.teal500,background:"transparent",color:T.teal600,...style}}>＋ Nouvelle cause</button>;
+  if(!open)return <button type="button" onClick={()=>setOpen(true)} style={{...linkBtn(),minHeight:28,padding:"0 6px",...style}}>＋ Nouvelle cause</button>; /* v725 (Encre, point C) : lien */
   return <span style={{display:"inline-flex",gap:6,alignItems:"center",flexWrap:"wrap",...style}}>
     <input autoFocus={AF} type="text" value={v} maxLength={60} onChange={e=>setV(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();go();}if(e.key==="Escape")setOpen(false);}} placeholder="Nom de la cause" style={{padding:"5px 9px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontSize:FZ.sm,fontFamily:T.font,minWidth:150}}/>
-    <button type="button" onClick={go} disabled={!v.trim()||busy} style={{...base,padding:"5px 11px",borderRadius:8,border:"none",background:v.trim()?T.teal500:T.surfaceAlt,color:v.trim()?T.onFill:T.ink300}}>Créer</button>
+    <button type="button" onClick={go} disabled={!v.trim()||busy} className="e-btn e-btn-pri" style={btn("pri","sm")}>Créer</button>
     <button type="button" onClick={()=>{setOpen(false);setV("");}} style={{...base,padding:"5px 6px",border:"none",background:"transparent",color:T.ink500,fontWeight:600}}>Annuler</button>
   </span>;
 }

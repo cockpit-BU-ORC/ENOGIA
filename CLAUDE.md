@@ -205,12 +205,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V725** : **Fenêtres et compteurs en Encre** (maquette validée, A à E) : compteurs de la Liste en ligne de chiffres ; RAI (outils en mots, tuiles `.lt-*` sans ombre ni carré teinté) ; Déclarer un retard (choix en `chipStyle`, liens, pri en contour tant qu'il manque) ; `PlanSwitch` en mots avec point qui glisse ; croix seules (`IconBtn`).
 - **V724** : **Encre ailleurs** (maquette validée, points 1 à 6) : `selInk()` pour les listes de filtre, `Pill` de statut en point + mot (losange rouge pour bad), `EtatSelect pill` idem, actions au survol (`.e-act`), menus `DropFilter` en texte avec coche, outils de `BarTools` sans cadre, fiche de tests allégée.
 - **V723** : **Boutons « Encre »** (planche validée, famille 3) : `btn()` sans fond (sec = filet fin, ghost / dan = texte), pri seule pleine avec `Btn arrow` ; `Chip` sans contour, `Chip toggle` en interrupteur ; `Segmented` en mots avec un point ; `linkBtn` souligné ; pagineur et filtres du Passeport sans boîte.
 - **V722** : **Liste, Gantt et fiche d'un PJ plus clairs** (maquette validée) : dates « 27 déc » (`fmtMode`, `MOIS3`) et en gris, départ noir, colonne Commentaires retirée ; « Tâches / Retards » en tête des deux Gantt ; « À traiter » par urgence et Voyants sans pastilles vides dans la fiche d'un PJ.
 - **V721** : **Liste et Gantt plus lisibles** (maquette validée) : colonne « À surveiller » (RAI, achats) à la place d'Avancement, états entiers ; week-ends réduits en vue Jours du Gantt production (`enogia_gantt_we`) ; en-tête du Gantt détaillé dégagé.
 - **V720** : **Animations d'Onboarding RH étendues** (choix de Gabriel) : CoTech (tampon GO), SAV (tampon CLOS, « +1 »), Demandes et cloche (coche, « +1 », message quand tout est traité), Achats (ligne livrée en vert, fiche entièrement livrée entourée ; copie locale dans le kit).
-- **V719** : **Animations choisies** par Gabriel : `eHomePulse` et `ph-sev` retirées, 7 keyframes mortes supprimées, halo de la case (`eFxGlow`) à 300 ms ; le reste gardé tel quel.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

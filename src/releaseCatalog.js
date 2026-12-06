@@ -2257,4 +2257,9 @@ export const RELEASE_CATALOG = [
     ["Liste", "Filtres, outils et repères sans cadre"],
     ["Tests", "En-tête et pied de la fiche de tests allégés"],
   ] },
+  { v: "725", t: "Fenêtres et compteurs en Encre", items: [
+    ["Liste", "Compteurs en ligne de chiffres"],
+    ["Retards", "Vues, filtre et formulaire en Encre"],
+    ["RAI", "Outils et tuiles sans boîtes"],
+  ] },
 ];

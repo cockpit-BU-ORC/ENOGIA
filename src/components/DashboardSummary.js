@@ -84,12 +84,12 @@ export function DashboardSummary({data,allData,progress,changeLog,onOpenChanges}
         séparé du reste par un simple filet. L'en-tête reste fixe, avec le contrôle d'affichage ancré à droite. */}
     <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
       {/* v283 (audit apple-design, lot 2) : une ligne de chiffres, les 4 répartitions repliées par défaut derrière « Répartitions » */}
-      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",minWidth:0}}>
-        {[[total,"machine"+(total>1?"s":""),T.ink900],...topEtats.map(x=>[x.value,x.name.toLowerCase(),T.ink900]),[shippedYTD,"expédiée"+(shippedYTD>1?"s":"")+" depuis mai",T.emerald600]].map(([n,l,c],i)=>
-          <span key={i} style={{display:"inline-flex",alignItems:"center",gap:8,minWidth:0,height:36,padding:"0 14px",borderRadius:999,background:T.card,boxShadow:T.shadowCard}}><b style={{fontFamily:T.fontDisplay,fontSize:18,fontWeight:600,color:c,fontVariantNumeric:"tabular-nums"}}><AnimatedNumber count value={n}/></b><span style={{fontSize:FZ.sm,color:T.ink700}}>{l}</span></span>)}{/* v499 : chiffres en pastilles, comme l'en-tête de l'accueil */}
+      <div style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap",minWidth:0}}>
+        {[[total,"machine"+(total>1?"s":""),T.ink900],...topEtats.map(x=>[x.value,x.name.toLowerCase(),T.ink900]),[shippedYTD,"expédiée"+(shippedYTD>1?"s":"")+" depuis mai",T.emerald600]].map(([n,l,c],i,a)=>
+          <React.Fragment key={i}>{(i===1||i===a.length-1)&&<span aria-hidden="true" style={{width:1,height:18,background:T.line,margin:"0 6px"}}/>}<span style={{display:"inline-flex",alignItems:"baseline",gap:6,minWidth:0,minHeight:34,padding:"4px 8px"}}><b style={{fontFamily:T.fontDisplay,fontSize:20,fontWeight:400,color:c,fontVariantNumeric:"tabular-nums"}}><AnimatedNumber count value={n}/></b><span style={{fontSize:FZ.sm,color:T.ink500}}>{l}</span></span></React.Fragment>)}{/* v725 (Encre, point A) : ligne de chiffres sans pastilles, total | états | expédiées séparés d'un filet */}{/* v499 : chiffres en pastilles, comme l'en-tête de l'accueil */}
         {/* v292 (demandé) : plus de « + N départs passés pas encore Expédiée » sur la Liste */}
       </div>
-      <button className="e-btn e-btn-sec" onClick={toggleCollapsed} aria-expanded={!collapsed} style={{...btn("sec","md"),marginLeft:"auto",flexShrink:0}}>
+      <button className="e-btn e-btn-ghost" onClick={toggleCollapsed} aria-expanded={!collapsed} style={{...btn("ghost","md"),marginLeft:"auto",flexShrink:0}}>
         Répartitions
         <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{transform:collapsed?"rotate(180deg)":"rotate(0deg)",transition:"transform var(--e-dur-menu) ease"}}>
           <polyline points="18 15 12 9 6 15"/>

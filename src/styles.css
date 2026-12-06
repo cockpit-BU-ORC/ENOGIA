@@ -1833,6 +1833,13 @@ html, body { margin: 0; }
 .lt-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .lt-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--pp-surf); color: var(--pp-ink7); }
 .lt-pill.ok { background: var(--pp-okbg); color: var(--pp-ok); } .lt-pill.warn { background: var(--pp-warnbg); color: var(--pp-warn); } .lt-pill.bad { background: color-mix(in srgb, var(--pp-bad) 14%, transparent); color: var(--pp-bad); }
+/* v725 (Encre, point B) : tuiles de suivi (RAI, fiche de lancement de fab) sans ombre ni carré teinté ; repères « 22 à faire » en texte, point de couleur pour ok / warn / bad */
+.lt-tile { box-shadow: none; }
+.lt-tile[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c); }
+.lt-ico, .lt-ico.sm { width: auto; height: auto; border-radius: 0; background: none; color: var(--pp-ink5); }
+.lt-pill, .lt-pill.ok, .lt-pill.warn, .lt-pill.bad { background: none; padding: 0; height: auto; gap: 6px; color: var(--pp-ink5); }
+.lt-pill.ok::before, .lt-pill.warn::before, .lt-pill.bad::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.lt-pill.ok { color: var(--pp-ok); } .lt-pill.warn { color: var(--pp-warn); } .lt-pill.bad { color: var(--pp-bad); font-weight: 600; } .lt-pill.bad::before { border-radius: 1px; transform: rotate(45deg); }
 .lt-badge { position: absolute; top: 14px; right: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--pp-ok); display: grid; place-items: center; transform: scale(0); transition: transform var(--e-dur-long) cubic-bezier(.34, 1.56, .64, 1); }
 .lt-badge::after { content: ""; width: 10px; height: 5px; border: 2.5px solid var(--pp-on); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
 .lt-tile.done .lt-badge { transform: scale(1); }

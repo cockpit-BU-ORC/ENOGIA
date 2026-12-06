@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v725",
+    date: "2026-12-06",
+    title: "V725 : Fenêtres et compteurs en Encre",
+    items: [
+      { t: "Liste", d: "Les compteurs en tête deviennent une ligne de chiffres, sans pastilles ; « Répartitions » en texte." },
+      { t: "Retards", d: "Vues et filtre PJ en mots ; la fenêtre « Déclarer un retard » propose causes et durées en mots, le bouton d'enregistrement reste un simple contour tant qu'il manque quelque chose." },
+      { t: "RAI", d: "Outils en mots avec leur icône, tuiles sans ombre ni carré teinté ; « Aller aux signatures » porte sa flèche." },
+    ],
+  },
+  {
     id: "2026-12-v724",
     date: "2026-12-06",
     title: "V724 : Encre partout : filtres, pastilles, menus, fenêtres",

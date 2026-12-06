@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { glassPanel, T, FZ } from "../theme";
 import { ETAT_META } from "../pjMeta";
 import { STAGES, STEP_NOTE } from "../prodStages";
+import { IconBtn } from "./SharedUI";
 
 const barOf = id => (ETAT_META[id] || {}).bar || T.teal500;
 
@@ -28,7 +29,7 @@ export function StageTimelineDialog({ onClose }) {
           <h2 id="stg-title" style={{ margin: 0, fontSize: FZ.lg, fontWeight: 600 }}>Étapes de production chez ENOGIA</h2>
           <div style={{ fontSize: FZ.sm, color: T.ink500, marginTop: 4 }}>L'avancement se met à jour automatiquement selon l'état choisi pour la machine.</div>
         </div>
-        <button onClick={onClose} aria-label="Fermer" style={{ border: "1px solid " + T.line, background: T.card, color: T.ink700, borderRadius: 8, padding: "6px 12px", cursor: "pointer", fontSize: FZ.sm, fontWeight: 600, fontFamily: T.font, flexShrink: 0 }}>Fermer</button>
+        <IconBtn icon="close" label="Fermer" onClick={onClose} style={{ flexShrink: 0 }} />{/* v725 (Encre, point E) : croix seule */}
       </div>
       {/* frise proportionnelle 0 → 100 % */}
       <div style={{ display: "flex", height: 14, borderRadius: 8, overflow: "hidden", marginTop: 20, border: "1px solid " + T.line }}>

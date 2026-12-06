@@ -29,6 +29,8 @@ import { placeBySn, placeByName, searchPoints } from "../photoPlace"; // v672
 import { RAI_TILES, raiTileStats, raiTodo } from "../raiTiles"; // v684
 // v625 : lecture du S/N à la caméra (code-barres / QR en direct, sinon texte de la plaque par OCR local), comme dans Production ORC
 const SerialScan = lazyPage(() => import("../prodOrcSerial"));
+// v725 (Encre, point B) : outil de la RAI = bouton discret, le choisi sur fond doux
+const tool = on => ({ ...btn("ghost", "sm"), ...(on ? { background: T.surfaceAlt, color: T.ink900, fontWeight: 600 } : {}) });
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -227,14 +229,15 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
         <div><span className="lt-big"><span className="num">{TS.done}</span><small> / {TS.tot} contrôles</small></span>
           <div className="lt-hsub rai2-hsub"><Pill tone={tone}>{v.label}</Pill><span><b>{v.signed} / {v.signers}</b> signatures{v.blocking ? <> · <b style={{ color: T.red600 }}>{v.blocking} action{v.blocking > 1 ? "s" : ""} bloquante{v.blocking > 1 ? "s" : ""}</b></> : ""}{v.nok ? " · " + v.nok + " NOK" : ""}</span></div></div>
         <div className="lt-act">{v.signed === v.signers ? <span className="lt-launched" style={v.k === "reserve" ? { color: T.amber600 } : v.k === "no" ? { color: T.red600 } : undefined}>{v.k === "ok" ? "Acceptée" : v.k === "reserve" ? "Acceptée avec réserves" : "Non acceptée"}</span>
-          : <button type="button" style={btn("pri", "sm")} onClick={() => setRoom("valid")}>Aller aux signatures</button>}
+          : <button type="button" className="e-btn e-btn-pri" style={{ ...btn("pri", "sm"), paddingRight: 4, gap: 8 }} onClick={() => setRoom("valid")}>Aller aux signatures<span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={13} /></span></button>}
           <small>{v.blocking ? "Une action bloquante empêche l'acceptation pour départ" : "La RAI se signe à deux : Perf. industrielle et chef d'atelier"}</small></div>
       </div>
+      {/* v725 (Encre, point B) : outils en mots avec leur icône, le choisi sur fond doux */}
       <div className="rai2-tools e-tb"><span className="rai2-ref">{info.ref}</span><span style={{ flex: 1 }} />
-        <button type="button" onClick={() => setRoom("photos")} aria-pressed={kind === "photos"} style={btn(kind === "photos" ? "pri" : "sec", "sm")}>Photos du projet · {(photos || []).length}</button>
-        <button type="button" onClick={() => setRoom("info")} aria-pressed={kind === "info"} style={btn(kind === "info" ? "pri" : "sec", "sm")}>Informations de la machine</button>
-        <button type="button" onClick={() => xlRef.current && xlRef.current.click()} disabled={busy === "xl"} title="Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier" style={btn("sec", "sm")}>{busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)"}</button>
-        <button type="button" onClick={pdf} style={btn("sec", "sm")}>PDF de la RAI</button></div>
+        <button type="button" onClick={() => setRoom("photos")} aria-pressed={kind === "photos"} className="e-btn e-btn-ghost" style={tool(kind === "photos")}><NavIcon name="image" size={14} />Photos du projet · {(photos || []).length}</button>
+        <button type="button" onClick={() => setRoom("info")} aria-pressed={kind === "info"} className="e-btn e-btn-ghost" style={tool(kind === "info")}><NavIcon name="list" size={14} />Informations de la machine</button>
+        <button type="button" onClick={() => xlRef.current && xlRef.current.click()} disabled={busy === "xl"} title="Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier" className="e-btn e-btn-ghost" style={tool(false)}><NavIcon name="upload" size={14} />{busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)"}</button>
+        <button type="button" onClick={pdf} className="e-btn e-btn-ghost" style={tool(false)}><NavIcon name="printer" size={14} />PDF de la RAI</button></div>
       {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={closeImp} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)}
         points={points} ocr={ocr} onRead={readPlates} onStopRead={() => { stopOcr.current = true; }} onFiles={() => xlRef.current && xlRef.current.click()} onFolder={() => dirRef.current && dirRef.current.click()} />}
       {msg && <div role="status" className="rai2-msg">{msg}</div>}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { glassPanel, T, FZ } from "../theme";
-import { NavIcon } from "./SharedUI";
+import { NavIcon, IconBtn } from "./SharedUI";
 import { ROLES } from "../profiles";
 
 // v242 (demandé : « intégrer cette vidéo à l'ouverture des prochaines connexions et la laisser disponible pendant 1 semaine ») :
@@ -41,7 +41,7 @@ export function TutoVideoModal({ cfg, onClose }) {
           <div id="tuto-title" style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.lg }}>{(cfg && cfg.title) || "Le tour du Cockpit en vidéo"}</div>
           <div style={{ fontSize: FZ.xs, color: T.ink500 }}>À revoir jusqu'au {fmt(cfg.until)} depuis la cloche en haut à droite.</div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Fermer la vidéo" style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 8, height: 36, padding: "0 12px", cursor: "pointer", fontSize: FZ.sm, fontWeight: 600, fontFamily: T.font, flexShrink: 0 }}><NavIcon name="close" size={14} />Fermer</button>
+        <IconBtn icon="close" label="Fermer la vidéo" onClick={onClose} style={{ flexShrink: 0 }} />{/* v725 (Encre, point E) */}
       </div>
       <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", background: "#000" }}>
         {v.kind === "video"
