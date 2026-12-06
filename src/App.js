@@ -52,7 +52,7 @@ import { PjDialogCtx } from "./pjDialogCtx";
 import { listenPlan, savePlan, loadHistory, publishPlan, restorePublication, setDepartDate, clearPendingDeparts } from "./planner/store";
 
 import { ManagerPalette } from "./components/ManagerNav";
-import { LoginScreen } from "./components/LoginScreen";
+import { LoginScreen, AuthWait } from "./components/LoginScreen";
 import { SITE_NAME, SITE_SCOPE, SITE_SUB, SITE_TITLE } from "./siteName";
 
 import { normalizeEtat, buildProgress } from "./prodStages";
@@ -101,7 +101,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-06-v732-planificateur-encre";
+const APP_BUILD_VERSION = "2026-12-06-v733-connexion-fenetre";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -152,6 +152,7 @@ export default function App(){
   // résolution de onAuthStateChanged (restauration de session) d'un passage false→true ultérieur
   // (vraie connexion en cours de visite).
   const [justLoggedIn,setJustLoggedIn]=useState(false);
+  const endLogin=useCallback(()=>setJustLoggedIn(false),[]); // v733 : l'écran de connexion part quand le cadran s'est ouvert sur l'accueil
   const wasLoggedInRef=useRef(false);
   const initialAuthResolvedRef=useRef(false);
   useEffect(()=>{
@@ -162,7 +163,7 @@ export default function App(){
     if(loggedIn&&!wasLoggedIn&&!isInitialResolution){
       setJustLoggedIn(true);
       try{if(!readUrlState().pj)setView("home");}catch(e){} // v462
-      const t=setTimeout(()=>setJustLoggedIn(false),2200);
+      const t=setTimeout(()=>setJustLoggedIn(false),9000); // v733 : la durée suit le chargement (1,2 à 6 s, puis 0,9 s d'ouverture) ; filet de sécurité
       return ()=>clearTimeout(t);
     }
   },[loggedIn,authChecked]);
@@ -1225,13 +1226,16 @@ export default function App(){
   useEffect(()=>{const f=e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()==="k"&&view!=="manager"&&loggedIn){e.preventDefault();setNavPal(o=>!o);}};window.addEventListener("keydown",f);return()=>window.removeEventListener("keydown",f);},[view,loggedIn]);
   const palettePjs=useMemo(()=>dataWithOverrides.filter(r=>r&&r.pj).map(r=>({pj:r.pj,etat:r.etat,nomProjet:getPjMeta(r.pj,r).nomProjet||""})),[dataWithOverrides]);
   const navGroups=NAV_TREE.map(g=>({label:g.g||"Accueil",entries:g.items.flatMap(it=>[{id:it.id,label:it.l,icon:it.icon,hint:"",go:it.go},...(it.subs||[]).map(sb=>({id:it.id+"-"+sb.id,label:it.l+" › "+sb.l,icon:it.icon,hint:"",go:sb.go}))])}));
-  if(!authChecked)return null; // évite un flash de l'écran de connexion pendant la vérification initiale
-  if(!loggedIn) return <LoginScreen/>;
+  if(!authChecked)return <AuthWait/>; // évite un flash de l'écran de connexion pendant la vérification initiale ; v733 : fond quadrillé, logo après 400 ms
+  // v733 (maquette v735, T1 à T4) : l'écran de connexion est un calque au-dessus du site ; après la connexion il reste en place (le cycle
+  // ne repart pas de zéro) pendant que l'accueil se monte derrière, coche ce qui se charge, puis s'ouvre par le cadran sur l'accueil.
+  const loginLoads=justLoggedIn?[{l:"Session ouverte",ok:true},{l:"Planning",ok:!loading,v:dataWithOverrides.filter(r=>r&&r.pj&&r.etat!=="SLOT_LIBRE"&&r.etat!=="SHIPPED").length+" PJ en cours"},{l:"Tests et bancs",ok:testsLoaded||!canSeeTests},{l:"Votre accueil",ok:overridesLoaded}]:undefined;
+  const loginLayer=<div className="e-login-layer"><LoginScreen welcome={justLoggedIn?(authorName||" "):undefined} loads={loginLoads} onDone={justLoggedIn?endLogin:undefined}/></div>;
+  if(!loggedIn) return <>{loginLayer}</>;
   // Fond flouté réel (demandé explicitement : "un transparent flou ... la vision en flou derrière
   // de la première page") plutôt qu'un fond plat à formes décoratives : l'écran de connexion reste
   // monté en dessous, et LoginTransition n'est plus qu'un calque "verre dépoli" (backdrop-filter)
   // superposé par-dessus, qui laisse donc transparaître — flouté — ce qu'il y a vraiment derrière.
-  if(justLoggedIn) return <LoginScreen welcome={authorName||" "}/>; // v450 : même écran (le cycle ne repart pas de zéro), avec le mot de bienvenue
 
   // v518 (« quand je clique sur un bouton dans le passport, ça doit m'ouvrir la page en pop-up (page originelle) ») : les pages et le Manager
   // sont rendus par une fonction ; la même sert à la page affichée et à la fenêtre « page en pop-up » (popPage).
@@ -1312,7 +1316,7 @@ export default function App(){
     if(!popOk(v)){notify("Cette page ne vous est pas ouverte","info");return;}
     setPopPage({v,pj,n});};
   openPopRef.current=openPop; // v573
-  return(<MentionCtx.Provider value={mentionCtx}><ChangeMarksContext.Provider value={changeMarks}><div className="enogia-fade-in enogia-shell" style={{fontFamily:T.font,fontSize:FZ.md,...halosStyle(),minHeight:"100vh",color:T.ink900,display:"flex"}}>
+  return(<>{justLoggedIn&&loginLayer}<MentionCtx.Provider value={mentionCtx}><ChangeMarksContext.Provider value={changeMarks}><div className="enogia-fade-in enogia-shell" style={{fontFamily:T.font,fontSize:FZ.md,...halosStyle(),minHeight:"100vh",color:T.ink900,display:"flex"}}>
     <style>{"*{box-sizing:border-box;}"}</style>
     <Toaster/>
     {navBack&&navBack.at===view&&<button type="button" className="e-btn e-btn-sec" onClick={()=>{const b=navBack;setNavBack(null);if(b.before)b.before();if(b.mgrTab)setManagerTab(b.mgrTab);setView(b.view);}} aria-label={"Retour : "+navBack.label} style={{...btn("sec","sm"),position:"fixed",left:"50%",bottom:16,transform:"translateX(-50%)",zIndex:60,boxShadow:T.shadowLg,borderRadius:999,gap:6}}><NavIcon name="caretLeft" size={14}/>Retour au {navBack.label}</button>}{/* v671 */}
@@ -1448,5 +1452,5 @@ export default function App(){
       {currentUser&&<FeedbackBulb view={view} onSend={sendRetour}/>}
       </AdvanceCtx.Provider></ProdDocCtx.Provider></PjDialogCtx.Provider>
     </div>
-  </div></ChangeMarksContext.Provider></MentionCtx.Provider>);
+  </div></ChangeMarksContext.Provider></MentionCtx.Provider></>);
 }

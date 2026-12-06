@@ -7,6 +7,7 @@ import { setCashinDoc, getCashinDoc } from "../cashinLink";
 import { T } from "../theme";
 import { DEMO_ROWS, DEMO_COMMENTS, DEMO_PROGRESS, DEMO_TESTS, DEMO_CASHIN } from "./demoData";
 import { LoginScreen } from "../components/LoginScreen";
+import { Btn } from "../components/SharedUI";
 import { CodirDialog } from "../components/CodirReport";
 import { testReportHtml } from "../testReport";
 import { debugHtml } from "../debugPdf";
@@ -122,6 +123,13 @@ function Vues() { const f = useListFilters(), act = activeFilters(snapOf(f));
   return <div><ListViews filters={f} apply={f.applyAll} /><Cap>Le bouton « Vues » est dans la barre du haut. Filtres actifs : {act.length ? act.join(", ") : "aucun"}.</Cap>
     <div style={{ display: "flex", gap: 8 }}><button type="button" onClick={() => f.setOnlyDrift(!f.onlyDrift)} style={{ minHeight: 32 }}>Basculer « en dérive seulement »</button><button type="button" onClick={() => f.setSelPays(f.selPays ? null : new Set(["Italie"]))} style={{ minHeight: 32 }}>Basculer le filtre pays</button></div></div>; }
 
+// v733 : l'ouverture par le cadran, rejouable (le calque de connexion est au-dessus de la galerie, comme au-dessus du site)
+const LOADS_OK = [{ l: "Session ouverte", ok: true }, { l: "Planning", ok: true, v: "42 PJ en cours" }, { l: "Tests et bancs", ok: true }, { l: "Votre accueil", ok: true }];
+function LoginOpen() {
+  const [n, setN] = useState(1), [on, setOn] = useState(true);
+  return <div><p style={{ fontSize: 14, color: T.ink500 }}>L'écran de connexion s'ouvre sur cette page. <Btn onClick={() => { setN(n + 1); setOn(true); }}>Rejouer</Btn></p>
+    {on && <div key={n} className="e-login-layer"><LoginScreen welcome="Camille Durand" loads={LOADS_OK} onDone={() => setOn(false)} /></div>}</div>;
+}
 export const EXTRA_PAGES = [
   { id: "liste-vues", label: "Liste · vues", Render: Vues, expect: ["Filtres actifs"] }, // v459
   { id: "nouveautes-pop", label: "Nouveautés · fenêtre", Render: () => <ReleasePopup releases={RELEASES.slice(0, 4)} userName="Camille Durand" onClose={() => {}} onGo={() => {}} />, expect: ["quoi de neuf", "C'est compris"] }, // v453
@@ -129,8 +137,10 @@ export const EXTRA_PAGES = [
   { id: "kpi-qualite", label: "Manager · KPI qualité", Render: Qualite, expect: ["Tests réussis du premier coup", "Jalons tenus"] },
   { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },
-  { id: "login-wrong", label: "Connexion · compte refusé", Render: () => <LoginScreen demoWrong="prenom.nom@gmail.com" />, expect: ["Changer de compte"] }, // v709 (audit L6)
+  { id: "login-wrong", label: "Connexion · compte refusé", Render: () => <LoginScreen demoWrong="prenom.nom@gmail.com" />, expect: ["Choisir un autre compte"] }, // v709 (audit L6), v733
   { id: "login-run", label: "Connexion · cycle en marche", Render: () => <LoginScreen demoRun={1} />, expect: ["La source chaude arrive"] }, // v450
+  { id: "login-welcome", label: "Connexion · bienvenue et chargement", Render: () => <LoginScreen welcome="Camille Durand" loads={[{ l: "Session ouverte", ok: true }, { l: "Planning", ok: true, v: "42 PJ en cours" }, { l: "Tests et bancs", ok: true }, { l: "Votre accueil", ok: false }]} />, expect: ["Bonjour Camille", "Votre accueil"] }, // v733
+  { id: "login-open", label: "Connexion · ouverture sur l'accueil", Render: LoginOpen, expect: ["Rejouer"] }, // v733
   { id: "cash-full", label: "Finance · tableau complet", Render: CashFull, expect: ["Ce qui bloque", "Délais de paiement", "Cash par mois", "Payés dans le délai"] },
   { id: "rep-codir", label: "Rapport · CODIR", Render: Codir, expect: [] },
   { id: "cdp-lundi", label: "Mail · synthèse du lundi des chefs de projet", Render: CdpLundi, expect: [] },

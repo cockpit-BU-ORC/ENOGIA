@@ -3,7 +3,7 @@ import { T, FZ, stageSoft, stripeHues, alertSoft, inkOn } from "../theme";
 import { getPjMeta, chefsOf, ETAT_META, PresenceChip, presenceKind, presenceFirstDate, presenceDates, countShippedYTD, departedNotShipped } from "../pjMeta";
 import { NavIcon, AnimatedNumber, EmptyState, PjPlate, Hl, Pill as SPill, PageHead, chipStyle, linkBtn, notify } from "./SharedUI";
 import { openMentionsFor, chefAccount, nameFromEmail } from "../mentions";
-import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
+import { SITE_NAME, SITE_SCOPE, SITE_TAGLINE } from "../siteName";
 import { testerOfEmail, planOf, testersOf } from "../testPlan";
 import { HOME_DEFAULTS } from "../homeDefaults";
 import { lazyPage } from "../chunkReload";
@@ -251,7 +251,7 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
         <div style={{ flex: 1, minWidth: 260 }}>
           {/* v452 (demandé : « l'espace en haut doit être le même que sur les autres pages ») : le nom du site est le titre de la page, dans la
               barre du haut comme partout ; le sous-titre est sa description (plus de titre ni de ligne à part dans la page) */}
-          <PageHead plain title={<>{SITE_NAME} <Hl color={T.amber500} style={{ whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></>} sub={SITE_SUB} accent={T.amber500} />
+          <PageHead plain title={<>{SITE_NAME} <Hl color={T.amber500} style={{ whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></>} sub={SITE_TAGLINE} accent={T.amber500} />
           {(!role || role === "direction" || role === "moi") && <header className="enogia-view-in">
             <div style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink500 }}>{new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</div>
           </header>}

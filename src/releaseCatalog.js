@@ -2290,4 +2290,7 @@ export const RELEASE_CATALOG = [
   { v: "732", t: "Le planificateur en Encre", items: [
     ["Planificateur", "Planificateur en Encre"],
   ] },
+  { v: "733", t: "Écran de connexion revu et ouverture sur l'accueil", items: [
+    ["Connexion", "Écran de connexion revu (audit premium) et ouverture par le cadran"],
+  ] },
 ];

@@ -6553,3 +6553,13 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Écart à la maquette : les barres gardent leur vraie largeur (pas de largeur minimale, qui fausserait les dates).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/planner/Planner.js`, `PlannerGantt.js`, `PlannerLanes.js`, `PlannerLoad.js`, `engine.js`.
+
+## V733 — Écran de connexion revu et ouverture sur l'accueil
+- Ce qui change (audit premium de l'écran de connexion, maquette `maquettes-design/v735-connexion.html`, version A validée) :
+  - `LoginScreen.js` : colonne de connexion en un bloc centré (logo, titre, phrase, bouton, mention ; plus d'adresse) ; nouvelle phrase `SITE_TAGLINE` « Chaque ORC, de la commande au premier kilowatt » (`siteName.js`, aussi sous le titre de l'accueil ; le menu garde `SITE_SUB`) ; bouton plein en encre avec le G sur pastille blanche ; « Le cycle démarre avec votre connexion » sous le bouton ; compte refusé = trait rouge, titre rouge, le bouton principal devient « Choisir un autre compte » ; frise des étapes seulement au démarrage (place réservée) ; diagramme T-h du R1233zd(E) calculé (Peng-Robinson : 1→2, évaporation 120 °C / 15,8 bar, surchauffe +20 K → 3 à 140 °C, détente jusqu'à 77 °C, 4 = vapeur saturée à 30 °C) en haut à gauche, à la place de l'ancien T-s ; rotor plus pâle, entier dans la colonne du cycle.
+  - `LoginCycle.js` : tout gris au repos (refroidissement compris, flèches cachées) ; « À l'arrêt » / « Démarrage » / « Cycle stabilisé » ; plus d'effet de la souris ni de clic sur la turbine ; valeurs en Funnel Display ; 150 °C, 15,8 bar, 1,1 bar au repos ; « Turbine », « Pompe » en casse normale.
+  - Transition (`App.js`) : l'écran de connexion devient un calque (`.e-login-layer`) au-dessus du site ; après la connexion il reste en place (le cycle ne repart pas de zéro) pendant que l'accueil se monte derrière. « Bonjour Prénom », puis Session ouverte / Planning (N PJ en cours) / Tests et bancs / Votre accueil se cochent quand leur donnée arrive ; au moins 1,2 s, au plus 6 s (plus de 2,2 s fixes). Puis les textes s'effacent et le cadran s'ouvre en cercle jusqu'à remplir l'écran (760 ms), le cycle avance (× 1,5), l'accueil recule de 6 % à sa place, un trait turquoise borde l'ouverture. Moins de mouvement : fondu de 150 ms.
+  - Session déjà ouverte : `AuthWait` (fond quadrillé, logo après 400 ms) au lieu d'un écran vide.
+  - Galerie : `login-welcome` (chargement) et `login-open` (ouverture rejouable).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/LoginScreen.js`, `LoginCycle.js`, `HomeView.js`, `src/siteName.js`, `src/App.js`, `src/styles.css`, `src/demo/demoExtra.js`.

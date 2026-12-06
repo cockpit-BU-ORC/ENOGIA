@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v733",
+    date: "2026-12-06",
+    title: "V733 : Écran de connexion revu et ouverture sur l'accueil",
+    items: [
+      { t: "Connexion", d: "L'écran de connexion est plus clair : un seul bouton plein, tout reste gris tant que le cycle n'a pas démarré, et un diagramme T-h du R1233zd(E) en haut à gauche. Après la connexion, ce qui se charge se coche ligne par ligne, puis le cadran du cycle s'ouvre comme une fenêtre sur votre accueil." },
+    ],
+  },
+  {
     id: "2026-12-v732",
     date: "2026-12-06",
     title: "V732 : Le planificateur en Encre",

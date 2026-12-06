@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V727** : **Fenêtres et checklists en Encre** (maquette validée, B à F ; vue Présentation écartée) : état de la fiche PJ en point + mot ; fiche de tests (n° colorés, problèmes en ligne rouge) ; checklist de tests (cases remplies, trait rouge NOK, `IconBtn`) ; mentions et réactions en texte ; « Annuler » ghost dans `askConfirm`.
 - **V726** : **L'accueil en Encre** (maquette validée, A à G) : `Head` icône seule, `Pill` de l'accueil en point + mot, liens soulignés sans flèche, « Ouvrir » au survol ; La journée en colonnes à filets ; `Kpi` sans rond d'icône (libellé au-dessus) ; `LeadChip` sans carré teinté (partout) ; transports en ligne de chiffres et `Tag`.
 - **V725** : **Fenêtres et compteurs en Encre** (maquette validée, A à E) : compteurs de la Liste en ligne de chiffres ; RAI (outils en mots, tuiles `.lt-*` sans ombre ni carré teinté) ; Déclarer un retard (choix en `chipStyle`, liens, pri en contour tant qu'il manque) ; `PlanSwitch` en mots avec point qui glisse ; croix seules (`IconBtn`).
 - **V724** : **Encre ailleurs** (maquette validée, points 1 à 6) : `selInk()` pour les listes de filtre, `Pill` de statut en point + mot (losange rouge pour bad), `EtatSelect pill` idem, actions au survol (`.e-act`), menus `DropFilter` en texte avec coche, outils de `BarTools` sans cadre, fiche de tests allégée.

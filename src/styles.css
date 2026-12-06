@@ -239,8 +239,6 @@ body.enogia-present tbody td { font-size: 1.08em; }
 .enogia-btn-ind:hover { background: var(--e-ind-bg, #1B2A55) !important; color: var(--e-ind-ink, #FFFFFF) !important; }
 /* v178 : cartes du bloc Pilotage — le champ « Commentaire de synthèse » est calé en bas, pour que les cartes d'une même ligne s'alignent. */
 .enogia-pilot-card > :last-child { margin-top: auto; }
-/* v179 : écran de connexion — le bouton Google se remplit en marine au survol (texte blanc). */
-.enogia-login-btn:not(:disabled):hover { background: var(--e-ind-bg, #0D3B66) !important; color: var(--e-ind-ink, #FFFFFF) !important; }
 @media (max-width: 760px) { .enogia-login-side { padding: 28px 20px !important; gap: 18px !important; } }
 
 /* ── v181 : mouvement sobre et fonctionnel (ui-ux-pro-max) ───────────────────────────────────────────────────────
@@ -1123,6 +1121,24 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 @media (max-width: 900px) { .e-login { grid-template-columns: minmax(0, 1fr); min-height: 0; align-content: start; } .e-login > section:first-child { border-left: 0 !important; gap: 14px !important; order: 1 !important; } .e-login-cyc { order: 2; padding: 0 8px 24px !important; } }
 @media (prefers-reduced-motion: reduce) { .e-cyc-coil { animation: none; } }
 @media (max-width: 900px) { .e-login-ts { display: none; } } /* v469 : pas de diagramme T-s derrière le cycle sur petit écran */
+/* v733 (audit premium, maquette v735 A) : bouton plein en encre, cycle sous le diagramme T-h, rotor et diagramme cachés sur téléphone,
+   cycle sans étiquettes sur téléphone ; pendant l'ouverture sur l'accueil, textes et colonne de connexion s'effacent (120–220 ms) */
+.e-login-go { transition: opacity var(--e-dur-micro) ease, transform var(--e-dur-micro) ease; }
+.e-login-go:not(:disabled):hover { opacity: .92; } .e-login-go:not(:disabled):active { transform: scale(.98); }
+.e-login-go:focus-visible { outline: 2px solid var(--e-ink900, currentColor); outline-offset: 3px; }
+.e-login-cy { margin-top: 70px; }
+@media (min-width: 901px) and (max-width: 1240px) { .e-login-cy { margin-top: 170px; } } /* colonne du cycle étroite : le diagramme T-h passe au-dessus des étiquettes */
+@media (max-width: 900px) { .e-login-rotor { display: none; } .e-login-cy { margin-top: 0; } }
+@media (max-width: 600px) { .e-login-cy { max-width: 340px !important; } .e-login-cy .lc-svg text, .e-login-cy .lc-box { display: none; } }
+.e-login-side, .e-login-ts, .e-login-steps, .e-login-rotor { transition: opacity 220ms ease-in, transform 220ms ease-in; }
+.e-login .lc-svg text { transition: opacity 150ms ease-in; }
+.e-login.zoom .lc-svg text { opacity: 0; }
+.e-login.zoom .e-login-side { opacity: 0; transform: translateX(24px); }
+.e-login.zoom .e-login-ts, .e-login.zoom .e-login-steps, .e-login.zoom .e-login-rotor { opacity: 0; }
+.e-login-layer { position: fixed; inset: 0; z-index: 9000; overflow-y: auto; }
+.e-auth-logo { animation: eAuthLogo 200ms ease 400ms both; }
+@keyframes eAuthLogo { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .e-login-wait { animation: none !important; } }
 /* v470 (demandé : « j'aime bien la barre effet verre sur le côté, mais elle doit aussi disparaître ») : le menu non épinglé — celui qui
    se cache et revient quand la souris touche le bord gauche — devient un panneau flottant en verre dépoli, décollé des bords.
    Épinglé, il reste plein et collé à gauche. Sur téléphone, rien ne change (barre du bas). */

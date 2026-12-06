@@ -21,7 +21,10 @@ const seg = f => { for (let k = 1; k < KT.length; k++) if (f <= KT[k]) return [k
 const N = 64, NE = 4, STEPS = [300, 1600, 3000, 4400, 6000];
 const REVEAL = [.14, .48, 1, 1, 1]; // part du circuit en couleur à chaque étape (la couleur avance depuis la pompe)
 const ARC = 273.3, CIRC = 364.4;   // cadran : arc de 270° sur un cercle de rayon 58
-const STATE = ["à l'arrêt", "la source chaude arrive", "le liquide bout", "la turbine accélère", "la puissance monte", "cycle en marche"];
+// v733 (audit premium, constat 10) : un seul vocabulaire — « À l'arrêt », « Démarrage » (la frise dit l'étape), « Cycle stabilisé »
+const STATE = ["À l'arrêt", "Démarrage", "Démarrage", "Démarrage", "Démarrage", "Cycle stabilisé"];
+// v733 (constat 14) : valeurs accordées au diagramme T-h du R1233zd(E) — source chaude 150 °C, 15,8 bar en vapeur haute pression, 1,1 bar au repos
+const T_HOT = 150, P_HI = 15.8, P_REST = 1.1;
 const fmt = v => v.toFixed(1).replace(".", ",");
 const SPIN = { transformBox: "fill-box", transformOrigin: "center", animation: "enogiaSpin 1s linear infinite" };
 // v467 : boucle aux angles arrondis ; trois tronçons pour les dégradés (liquide qui chauffe, détente, vapeur qui refroidit)
@@ -33,7 +36,7 @@ export const CYCLE_STEPS = ["La source chaude arrive", "Le liquide bout, la pres
 
 export function LoginCycle({ run = 0, onStep }) {
   const C = cycleTokens(), svg = useRef(null), loop = useRef(null), dots = useRef([]), sparks = useRef([]), R = useRef({});
-  const st = useRef({ flow: 0, power: 0, press: 1, temp: 20, mouse: 1, boost: 0, S: -1, t0: 0, last: 0, f: null, v: null, p: 0, heat: 0, cool: 0, e: 0 });
+  const st = useRef({ flow: 0, power: 0, press: P_REST, temp: 20, S: -1, t0: 0, last: 0, f: null, v: null, p: 0, heat: 0, cool: 0, e: 0 });
   const runRef = useRef(0), stepCb = useRef(onStep); stepCb.current = onStep;
   const cR = useRef(C); cR.current = C; // v692 : couleurs lues dans la boucle sans la relancer
   // changement d'ordre : départ, fin accélérée (connexion faite) ou arrêt
@@ -47,11 +50,12 @@ export function LoginCycle({ run = 0, onStep }) {
     if (!s.f) { s.f = Array.from({ length: N }, (_, i) => i / N); s.v = Array.from({ length: N }, (_, i) => .82 + ((i * 37) % 17) / 17 * .36); }
     if (r.mask) r.mask.setAttribute("stroke-dasharray", LEN + " " + LEN);
     const rate = (node, k) => { const a = node && node.getAnimations ? node.getAnimations() : []; if (a[0]) a[0].playbackRate = Math.max(.001, k); };
-    const setStep = n => { if (s.S === n) return; s.S = n; ["hot", "elec", "coldc"].forEach((k, i) => { const g = r[k]; if (g) g.style.opacity = n >= [0, 3, 2][i] ? 1 : .18; });
+    const setStep = n => { if (s.S === n) return; s.S = n; ["hot", "elec", "coldc"].forEach((k, i) => { const g = r[k]; if (g) g.style.opacity = n >= [0, 3, 2][i] ? 1 : 0; }); // v733 (constat 3) : au repos, rien de coloré
       if (r.state) r.state.textContent = STATE[n + 1];
       // v692 (audit L1) : au repos, valeurs et cadres en gris ; le rouge (chaud) n'arrive qu'avec la source chaude (puis la pression, l'énergie)
-      [["srcB", 0, "stroke"], ["srcT1", 0, "fill"], ["srcT2", 0, "fill"], ["rT", 0, "fill"], ["rP", 1, "fill"], ["elB", 3, "stroke"], ["elT", 3, "fill"]].forEach(([k, at, a]) => {
-        if (r[k]) r[k].setAttribute(a, n >= at ? cR.current.hot : a === "stroke" ? cR.current.idle : cR.current.txt); });
+      // v733 : le refroidissement aussi (turquoise seulement quand le froid arrive)
+      [["srcB", 0, "stroke"], ["srcT1", 0, "fill"], ["srcT2", 0, "fill"], ["rT", 0, "fill"], ["rP", 1, "fill"], ["elB", 3, "stroke"], ["elT", 3, "fill"], ["coB", 2, "stroke", "cold"], ["coT", 2, "fill", "coldInk"]].forEach(([k, at, a, col]) => {
+        if (r[k]) r[k].setAttribute(a, n >= at ? cR.current[col || "hot"] : a === "stroke" ? cR.current.idle : cR.current.txt); });
       if (n === 4 && r.ring && r.ring.animate && !reduce) r.ring.animate([{ transform: "scale(1)", opacity: .75 }, { transform: "scale(2.7)", opacity: 0 }], { duration: 1200, easing: "cubic-bezier(.16,1,.3,1)" });
       if (stepCb.current) stepCb.current(n); };
     // fluide : des traits qui filent le long de la boucle, plus épais et plus pâles en vapeur
@@ -70,7 +74,7 @@ export function LoginCycle({ run = 0, onStep }) {
       for (let i = 0; i < NE; i++) { const c = sparks.current[i]; if (!c || !r.epath) continue; const k = (s.e + i / NE) % 1, p = r.epath.getPointAtLength(k * ELEN);
         c.setAttribute("cx", p.x.toFixed(1)); c.setAttribute("cy", p.y.toFixed(1)); c.setAttribute("opacity", (Math.min(1, s.power / 60) * Math.sin(Math.PI * k)).toFixed(2)); } };
     if (reduce) { // pas de mouvement : à l'arrêt, ou stabilisé dès que la connexion est demandée
-      const sync = () => { const on = runRef.current > 0; setStep(on ? 4 : -1); s.temp = on ? 112 : 20; s.press = on ? 11.4 : 1; s.power = on ? 100 : 0; s.p = s.heat = s.cool = s.flow = on ? 1 : 0; place(); paint(); };
+      const sync = () => { const on = runRef.current > 0; setStep(on ? 4 : -1); s.temp = on ? T_HOT : 20; s.press = on ? P_HI : P_REST; s.power = on ? 100 : 0; s.p = s.heat = s.cool = s.flow = on ? 1 : 0; place(); paint(); };
       try { el.pauseAnimations(); } catch (e) { /* rien */ } el.querySelectorAll("[data-spin],[data-coil]").forEach(n => { n.style.animation = "none"; });
       sync(); const id = setInterval(sync, 400); return () => clearInterval(id); }
     let raf = 0; s.last = performance.now();
@@ -78,10 +82,10 @@ export function LoginCycle({ run = 0, onStep }) {
     const frame = now => { const dt = Math.min(50, now - s.last) / 1000; s.last = now; const mode = runRef.current;
       if (mode === 0) setStep(-1); else { const e2 = mode === 2 ? (s.base || 0) + (now - (s.t2 || now)) * 4 : now - s.t0; for (let n = STEPS.length - 1; n >= 0; n--) if (e2 >= STEPS[n]) { if (s.S < n) setStep(n); break; } }
       const k = mode === 2 ? 3 : 1, target = s.S >= 2 ? 1 : 0;
-      s.flow = to(s.flow, target * s.mouse + s.boost, 1.6, dt); s.boost *= Math.pow(.25, dt);
+      s.flow = to(s.flow, target, 1.6, dt); // v733 (constat 10) : plus d'effet de la souris
       s.p = to(s.p, s.S >= 0 ? REVEAL[s.S] : 0, (s.S >= 0 ? 1.5 : 2.4) * k, dt);          // la couleur avance dans la tuyauterie (et se retire à l'arrêt)
       s.heat = to(s.heat, s.S >= 0 ? 1 : 0, .9 * k, dt); s.cool = to(s.cool, s.S >= 2 ? 1 : 0, .9 * k, dt);
-      s.temp = to(s.temp, s.S >= 0 ? 112 : 20, .9 * k, dt); s.press = to(s.press, s.S >= 1 ? 11.4 : 1, .8 * k, dt); s.power = to(s.power, s.S >= 3 ? 100 * Math.min(1.12, s.flow) : 0, 1.1 * k, dt);
+      s.temp = to(s.temp, s.S >= 0 ? T_HOT : 20, .9 * k, dt); s.press = to(s.press, s.S >= 1 ? P_HI : P_REST, .8 * k, dt); s.power = to(s.power, s.S >= 3 ? 100 * Math.min(1, s.flow) : 0, 1.1 * k, dt);
       s.e = (s.e + dt * (.35 + .5 * Math.min(1, s.power / 100))) % 1;
       rate(r.rotor, s.flow * 1.5); rate(r.imp, s.flow * .8);
       for (let i = 0; i < N; i++) s.f[i] = (s.f[i] + dt * s.flow * .075 * s.v[i]) % 1;
@@ -93,8 +97,7 @@ export function LoginCycle({ run = 0, onStep }) {
     return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); };
   }, []);
   const ref = k => n => { R.current[k] = n; };
-  const move = e => { const b = e.currentTarget.getBoundingClientRect(); st.current.mouse = .7 + .6 * Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); };
-  const fx = { opacity: .18, transition: "opacity .8s ease" }, box = { fill: C.pan, strokeWidth: 1.5 }, lab = { fontFamily: T.font, fontSize: 15, fontWeight: 500, fill: C.txt }, cap = { fontFamily: T.font, fontSize: 14, fontWeight: 600, fill: C.txt, letterSpacing: ".02em" }, bt = { fontFamily: T.font, fontSize: 15, fontWeight: 600 }, val = { fontFamily: T.fontMono, fontSize: 14, fontWeight: 600 };
+  const fx = { opacity: 0, transition: "opacity .8s ease" }, box = { fill: C.pan, strokeWidth: 1.5 }, lab = { fontFamily: T.font, fontSize: 15, fontWeight: 500, fill: C.txt }, cap = { fontFamily: T.font, fontSize: 15, fontWeight: 600, fill: C.txt }, bt = { fontFamily: T.font, fontSize: 15, fontWeight: 600 }, val = { fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, fontVariantNumeric: "tabular-nums" } /* v733 (constat 11) : chiffres en Funnel */;
   // tuyau en volume : contour, couleur, reflet au centre
   const tube = (d, stroke, w, key) => <g key={key} fill="none" strokeLinejoin="round"><path d={d} stroke={C.edge} strokeWidth={w + 3} /><path d={d} stroke={stroke} strokeWidth={w} /><path d={d} stroke={C.shine} strokeWidth={w * .24} /></g>;
   // circuit annexe (source chaude, refroidissement, électricité) : tube plein où file un trait clair
@@ -112,8 +115,7 @@ export function LoginCycle({ run = 0, onStep }) {
     <rect x={x} y="226" width="80" height="208" rx="10" fill={C.plate} />
     <g clipPath={"url(#" + clip + ")"} fill="none" stroke={C.plateLine} strokeWidth="1.6" strokeOpacity=".8">{Array.from({ length: 13 }, (_, i) => <path key={i} d={"M" + (x + 8) + " " + (286 + i * 10) + " l32 -14 l32 14"} />)}</g>
     <rect x={x + 4} y="230" width="72" height="200" rx="7" fill="none" stroke={C.plateLine} strokeWidth="1" strokeOpacity=".6" /></g>;
-  return <svg ref={svg} className="lc-svg" viewBox="0 0 760 650" role="img" aria-label="Cycle ORC : la pompe met le liquide sous pression, l'évaporateur le vaporise, la turbine le détend et produit l'électricité, le condenseur le ramène à l'état liquide"
-    onPointerMove={move} onPointerLeave={() => { st.current.mouse = 1; }} style={{ width: "100%", height: "auto", maxHeight: "min(600px, 70dvh)", display: "block" }}>
+  return <svg ref={svg} className="lc-svg" viewBox="0 0 760 650" role="img" aria-label="Cycle ORC : la pompe met le liquide sous pression, l'évaporateur le vaporise, la turbine le détend et produit l'électricité, le condenseur le ramène à l'état liquide" style={{ width: "100%", height: "auto", maxHeight: "min(600px, 70dvh)", display: "block" }}>
     <defs>
       <linearGradient id="lcL" gradientUnits="userSpaceOnUse" x1="0" y1="530" x2="0" y2="130"><stop offset="0" stopColor={C.cold} /><stop offset=".3" stopColor={C.cold} /><stop offset=".75" stopColor={C.hot} /><stop offset="1" stopColor={C.hot} /></linearGradient>
       <linearGradient id="lcT" gradientUnits="userSpaceOnUse" x1="435" y1="0" x2="535" y2="0"><stop offset="0" stopColor={C.hot} /><stop offset="1" stopColor={C.lp} /></linearGradient>
@@ -144,34 +146,34 @@ export function LoginCycle({ run = 0, onStep }) {
     <g fill={C.dot}>{Array.from({ length: NE }, (_, i) => <circle key={i} ref={n => { sparks.current[i] = n; }} r="4.5" opacity="0" />)}</g>
     <circle ref={ref("halo")} cx="392" cy="130" r="30" fill={C.hot} filter="url(#lcG)" style={{ opacity: 0 }} />
     <rect x="377" y="58" width="16" height="22" rx="3" fill={C.hx} stroke={C.hxs} strokeWidth="1.5" />
-    <path d="M345 103 L435 68 V192 L345 157 Z" fill={C.hx} stroke={C.hxs} strokeWidth="2" strokeLinejoin="round" onClick={() => { st.current.boost = 1.2; }} style={{ cursor: "pointer" }} />
+    <path d="M345 103 L435 68 V192 L345 157 Z" fill={C.hx} stroke={C.hxs} strokeWidth="2" strokeLinejoin="round" />
     {flangeV(341, 130)}{flangeV(439, 130)}
     <circle cx="392" cy="130" r="31" fill={C.pan} fillOpacity=".55" stroke={C.hxs} strokeOpacity=".55" strokeWidth="1.5" style={{ pointerEvents: "none" }} />
     <g ref={ref("rotor")} data-spin="1" style={{ ...SPIN, pointerEvents: "none" }}><circle cx="392" cy="130" r="26" fill="none" /><g fill={C.hxs}><path d="M392 130 L392 106 Q404 108 407 117 Z" /><path d="M392 130 L412.8 118 Q417 129 410 137 Z" /><path d="M392 130 L412.8 142 Q405 152 395 151 Z" /><path d="M392 130 L392 154 Q380 152 377 143 Z" /><path d="M392 130 L371.2 142 Q367 131 374 123 Z" /><path d="M392 130 L371.2 118 Q379 108 389 109 Z" /></g><circle cx="392" cy="130" r="5" fill={C.pan} stroke={C.hxs} strokeWidth="1.5" /></g>
     <rect ref={ref("elB")} className="lc-box" x="495" y="5" width="200" height="40" rx="8" {...box} stroke={C.idle} /><text ref={ref("elT")} x="595" y="31" textAnchor="middle" style={bt} fill={C.txt}>Énergie électrique</text>
-    <text x="390" y="220" textAnchor="middle" style={cap}>TURBINE</text>
+    <text x="390" y="220" textAnchor="middle" style={cap}>Turbine</text>
     {/* condenseur et refroidissement */}
     {exch(513, "lcE2")}
     <rect ref={ref("cool")} x="513" y="226" width="80" height="0" fill={C.cold} opacity=".22" clipPath="url(#lcE2)" />
     {port(535, 248, C.idle)}{port(535, 412, C.idle)}<g mask="url(#lcM)">{port(535, 248, C.lp)}{port(535, 412, C.cold)}</g>
     <g ref={ref("coldc")} style={fx}>{feed("M610 412 H580", C.cold)}{feed("M580 248 H604", C.warm)}{port(571, 248, C.warm)}{port(571, 412, C.cold)}<path d="M602 236 l20 12 l-20 12 Z" fill={C.warm} /></g>
-    <rect className="lc-box" x="610" y="385" width="140" height="48" rx="8" {...box} stroke={C.cold} /><text x="680" y="415" textAnchor="middle" style={bt} fill={C.coldInk}>Refroidissement</text>
+    <rect ref={ref("coB")} className="lc-box" x="610" y="385" width="140" height="48" rx="8" {...box} stroke={C.idle} /><text ref={ref("coT")} x="680" y="415" textAnchor="middle" style={bt} fill={C.txt}>Refroidissement</text>
     {/* cadran central : la puissance monte de 0 à 100 kW pendant le démarrage */}
     <circle ref={ref("ring")} cx="385" cy="330" r="58" fill="none" stroke={C.cold} strokeWidth="3" style={{ opacity: 0, transformBox: "fill-box", transformOrigin: "center" }} />
     <circle cx="385" cy="330" r="58" fill="none" stroke={C.idle} strokeWidth="9" strokeLinecap="round" strokeDasharray={ARC + " " + CIRC} transform="rotate(135 385 330)" />
     <circle ref={ref("dial")} cx="385" cy="330" r="58" fill="none" stroke="url(#lcD)" strokeWidth="9" strokeLinecap="round" strokeDasharray={"0 " + CIRC} transform="rotate(135 385 330)" style={{ opacity: 0 }} />
     <text ref={ref("kw")} className="lc-keep" x="385" y="341" textAnchor="middle" style={{ fontFamily: T.fontDisplay, fontSize: 40, fontWeight: 600, fill: C.txt, fontVariantNumeric: "tabular-nums" }}>0</text>
     <text className="lc-keep" x="385" y="362" textAnchor="middle" style={{ fontFamily: T.font, fontSize: 14, fontWeight: 500, fill: C.txt }}>kW</text>
-    <text ref={ref("state")} x="385" y="412" textAnchor="middle" style={{ fontFamily: T.font, fontSize: 14, fontWeight: 500, fill: C.txt }}>à l'arrêt</text>
+    <text ref={ref("state")} x="385" y="412" textAnchor="middle" style={{ fontFamily: T.font, fontSize: 14, fontWeight: 500, fill: C.txt }}>À l'arrêt</text>
     {/* pompe : socle, volute, brides, roue à aubes */}
     <path d="M366 562 h48 l10 14 h-68 Z" fill={C.hxs} fillOpacity=".55" />
     <circle cx="390" cy="530" r="36" fill={C.hx} stroke={C.hxs} strokeWidth="2" />
     <circle cx="390" cy="530" r="27" fill={C.pan} fillOpacity=".55" stroke={C.hxs} strokeOpacity=".55" strokeWidth="1.5" />
     {flangeV(350, 530)}{flangeV(430, 530)}
     <g ref={ref("imp")} data-spin="1" style={SPIN}><circle cx="390" cy="530" r="25" fill="none" /><g fill="none" stroke={C.hxs} strokeWidth="3.4" strokeLinecap="round">{[0, 60, 120, 180, 240, 300].map(a => <path key={a} d="M390 530 q11 -11 5 -24" transform={"rotate(" + a + " 390 530)"} />)}</g><circle cx="390" cy="530" r="5" fill={C.pan} stroke={C.hxs} strokeWidth="1.5" /></g>
-    <text x="390" y="482" textAnchor="middle" style={cap}>POMPE</text>
+    <text x="390" y="482" textAnchor="middle" style={cap}>Pompe</text>
     {/* les quatre états du fluide */}
-    <text ref={ref("rP")} x="232" y="60" textAnchor="middle" style={val} fill={C.txt}>1,0 bar</text>
+    <text ref={ref("rP")} x="232" y="60" textAnchor="middle" style={val} fill={C.txt}>1,1 bar</text>
     <text x="232" y="84" textAnchor="middle" style={lab}>Vapeur</text><text x="232" y="104" textAnchor="middle" style={lab}>haute pression</text>
     <text x="548" y="84" textAnchor="middle" style={lab}>Vapeur</text><text x="548" y="104" textAnchor="middle" style={lab}>basse pression</text>
     <text x="232" y="566" textAnchor="middle" style={lab}>Liquide</text><text x="232" y="586" textAnchor="middle" style={lab}>haute pression</text>

@@ -7,3 +7,5 @@ export const SITE_NAME = "Cockpit";
 export const SITE_SCOPE = "BU ORC"; // v236 (demandé : plus clair) : « Cockpit BU ORC », « BU ORC » au surligneur
 export const SITE_SUB = "Ordonnancement · Production · Tests · SAV / MES · Projets · Cash in"; // v471 : SAV / MES ajouté (demandé)
 export const SITE_TITLE = SITE_NAME + " " + SITE_SCOPE;
+// v733 (audit premium, choisi par Gabriel) : phrase d'accroche de l'écran de connexion et de l'accueil (le menu garde la liste SITE_SUB)
+export const SITE_TAGLINE = "Chaque ORC, de la commande au premier kilowatt";
