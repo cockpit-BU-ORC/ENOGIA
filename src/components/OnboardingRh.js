@@ -241,9 +241,10 @@ const pill = tone => ({ display: "inline-flex", alignItems: "center", gap: 4, bo
   background: tone === "bad" ? T.red100 : tone === "warn" ? T.amber100 : tone === "ok" ? T.emerald100 : T.surfaceAlt, color: tone === "bad" ? T.red600 : tone === "warn" ? T.amber600 : tone === "ok" ? T.emerald600 : T.ink700 });
 const tableTh = (o = {}) => ({ textAlign: o.num ? "right" : "left", fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap", verticalAlign: "bottom", background: T.card, ...(o.sticky ? { position: "sticky", top: 0, zIndex: 1 } : null) });
 const tdS = (o = {}) => ({ padding: "6px 8px", borderBottom: "1px solid " + T.line, fontSize: FZF.sm, color: T.ink900, height: 36, verticalAlign: "middle", textAlign: o.num ? "right" : "left", fontVariantNumeric: "tabular-nums" });
-const card = () => ({ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 14, minWidth: 0 });
-const bt = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.ink900 : kind === "ghost" ? "transparent" : T.card,
-  color: kind === "pri" ? T.card : kind === "danger" ? T.red600 : T.ink900, borderRadius: 8, padding: "6px 12px", minHeight: 32, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", fontFamily: T.font });
+const card = () => ({ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: 14, minWidth: 0, boxSizing: "border-box" }) // v718 (audit D2) : carte douce du site, sans contour (V504);
+// v718 (audit D2) : mêmes valeurs que le bouton commun du site (btn(variante) de theme.js : 34 px, rayon 8, graisse 600)
+const bt = (kind = "sec") => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", border: "1px solid " + (kind === "pri" ? T.ink900 : kind === "ghost" ? "transparent" : T.line), background: kind === "pri" ? T.ink900 : kind === "ghost" ? "transparent" : T.card,
+  color: kind === "pri" ? T.card : kind === "danger" ? T.red600 : kind === "ghost" ? T.ink700 : T.ink900, borderRadius: 8, padding: "0 14px", minHeight: 34, fontSize: FZF.sm, fontWeight: 600, cursor: "pointer", fontFamily: T.font });
 const inp = () => ({ border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, padding: "6px 8px", minHeight: 32, boxSizing: "border-box", width: "100%" });
 const dateInp = () => ({ ...inp(), fontFamily: T.fontMono, fontSize: FZF.xs });
 const lab = () => ({ display: "flex", flexDirection: "column", gap: 4, fontSize: FZF.xs, color: T.ink500, minWidth: 0 }); // v691 : lu au rendu (clair / sombre)

@@ -2230,4 +2230,7 @@ export const RELEASE_CATALOG = [
   { v: "717", t: "Dépendances des crochets revues (audit D3)", items: [
     ["Qualité", "Exceptions exhaustive-deps revues : 31 inutiles retirées, 19 précisées, aujourd'hui recalculé au changement de jour (audit D3)"],
   ] },
+  { v: "718", t: "Pages de kit, boutons alignés sur le site (audit D2)", items: [
+    ["Qualité", "Pages de kit (Production turbines, Achats, Onboarding RH) : boutons et graisses alignés sur les briques du site (audit D2)"],
+  ] },
 ];

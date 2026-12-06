@@ -203,12 +203,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V718** : **Pages de kit alignées** (audit D2) : boutons et graisses de Production turbines, Achats et Onboarding RH aux mesures du site, cartes douces d'Onboarding RH ; kits régénérés, à renvoyer.
 - **V717** : **Dépendances des crochets revues** (audit D3) : 31 `eslint-disable` inutiles retirés, 19 nus précisés en `react-hooks/exhaustive-deps`, « aujourd'hui » de l'accueil recalculé au changement de jour ; 126 → 93 exceptions.
 - **V716** : **Trois petits mouvements** (audit A4, maquette validée) : « % livré » du passeport qui se compte (`useCountUp`, src/countUp.js), trait qui glisse sous les onglets (`Tabs`), fondu de 150 ms entre les pages (`enogia-page-in`).
 - **V715** : Commentaires — **garde serveur** (audit S5) : `gardeCommentaires*` remet le texte d'un commentaire réécrit et un commentaire supprimé sans admin ; trace `planning/commentGuard`.
 - **V714** : **Mode atelier hors ligne** (audit §7 n° 5) : cache Firestore persistant, envoi au retour du réseau, cache vidé au changement de compte et à la déconnexion (`offline.js`).
 - **V713** : **Sauvegarde quotidienne** (audit §7 n° 6) : fonction `sauvegardeNuit` → `sauvegardes/cockpit-AAAA-MM-JJ.json.gz` (30 j + 12 mois), état `planning/backupStatus`, alerte e-mail, `scripts/sauvegarde-lire.js`.
-- **V712** : Fiche d'un PJ — **journal des modifications** (audit §7 n° 4) : passeport, RAI, fiche de lancement de fab, achats ; collection `pjlog` (création seule), onglet Journal.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

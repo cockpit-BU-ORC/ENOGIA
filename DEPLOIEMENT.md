@@ -6406,3 +6406,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Total des exceptions du dépôt : 126 → 93 (dont 18 dans les kits).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/HomeView.js`, `src/planner/Planner.js` et les fichiers où une exception est retirée ou précisée (App, Arrange, CashBoard, Feux, MachinePassport, ManagerFiche, ManagerPanel, PassportBook, PassportFull, PassportHome, RowDetail, SharedUI, PlannerGantt, prodOrcAtelier, useAppData…).
+
+## V718 — Pages de kit, boutons alignés sur le site (audit D2)
+- Ce qui change : dans les pages échangées par kit, les briques locales reprennent les mesures du site (les kits n'importent que React, theme, PageHead, NavIcon : pas de `btn()` partagé).
+  - Production turbines : `btn(kind)` local = bouton `sm` du site (inline-flex, gap 6, hauteur min 28, padding 0 10, `FZF.sm`, 600, texte secondaire `ink900`) ; 43 graisses 700 → 600.
+  - Achats : `btn(primary)` local = bouton `md` du site (hauteur min 34, padding 0 14, 600, `ink900`) ; `sbtn` garde 26 px ; 54 graisses 700 → 600.
+  - Onboarding RH : `bt(kind)` = bouton `md` (34 px, 600 ; fantôme à contour transparent, texte `ink700`) ; `card()` = carte douce V504 (`T.card`, `T.shadowCard`, rayon 20, sans contour).
+  - Restent volontairement à la main : filtres de colonnes du kit, cellules, segment de gamme, « Annuler » du message sur fond sombre.
+  - Kits régénérés (`kit:jeremie`, `kit:achats`, `kit:onboarding`) : à renvoyer à leurs détenteurs avant leur prochain retour.
+  - Animations d'Onboarding RH : en attente des choix de Gabriel (récapitulatif `maquettes-design/animations-a-choisir.html`).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/ProdTurbines.js`, `src/components/Achats.js`, `src/components/OnboardingRh.js`.

@@ -175,8 +175,8 @@ const fmtJ = n => (n > 0 ? "+" + n : n < 0 ? "−" + Math.abs(n) : "0") + " j";
 const avanceOf = st => (st && st.statut !== "apasser" && st.statut !== "nc" && st.prevue && st.cible && st.prevue < st.cible ? daysBetween(st.prevue, st.cible) : 0);
 // Écart affiché à côté du statut : retard en rouge, avance en vert
 function Ecart({ l }) { const r = l.st.retardJ, a = l.avJ;
-  return r > 0 ? <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.red600, fontWeight: 700, whiteSpace: "nowrap" }} title={l.st.statut === "apasser" ? "Commande en retard" : "Livraison après la date cible"}>+{r} j</span>
-    : a > 0 ? <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.emerald600, fontWeight: 700, whiteSpace: "nowrap" }} title="Livraison avant la date cible">−{a} j</span> : null; }
+  return r > 0 ? <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.red600, fontWeight: 600, whiteSpace: "nowrap" }} title={l.st.statut === "apasser" ? "Commande en retard" : "Livraison après la date cible"}>+{r} j</span>
+    : a > 0 ? <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.emerald600, fontWeight: 600, whiteSpace: "nowrap" }} title="Livraison avant la date cible">−{a} j</span> : null; }
 
 /* ---------- Dates et utilitaires ---------- */
 const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -291,7 +291,8 @@ const CARD = () => ({ background: T.card, boxShadow: T.shadowCard, borderRadius:
 // V498 : étiquette en tête de ligne (chiffre + unité), rouge si mauvais, orange si vigilance, gris sinon
 const leadTag = k => ({ width: 58, height: 40, flexShrink: 0, borderRadius: 10, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontFamily: T.fontDisplay, fontSize: 17, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums", background: k === "bad" ? T.red100 : k === "warn" ? T.amber100 : T.surfaceAlt, color: k === "bad" ? T.red600 : k === "warn" ? T.amber600 : T.ink700 });
 const BACKDROP = { position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 };
-const btn = primary => ({ minHeight: 30, padding: "0 12px", borderRadius: 8, border: "1px solid " + (primary ? T.ink900 : T.line), background: primary ? T.ink900 : T.card, color: primary ? T.card : T.ink700, fontFamily: T.font, fontSize: FZF.sm, fontWeight: 700, cursor: "pointer" });
+// v718 (audit D2) : mêmes valeurs que le bouton commun du site (btn(variante) de theme.js : 34 px, rayon 8, graisse 600)
+const btn = primary => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", minHeight: 34, padding: "0 14px", borderRadius: 8, border: "1px solid " + (primary ? T.ink900 : T.line), background: primary ? T.ink900 : T.card, color: primary ? T.card : T.ink900, fontFamily: T.font, fontSize: FZF.sm, fontWeight: 600, cursor: "pointer" });
 const sbtn = () => ({ ...btn(false), minHeight: 26, padding: "0 8px", fontSize: FZF.xs, maxWidth: "100%", whiteSpace: "normal" }); // v691 : passe à la ligne plutôt que déborder (téléphone)
 const field = () => ({ padding: "5px 8px", minHeight: 32, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, boxSizing: "border-box", width: "100%" });
 // Brique « en-tête de tableau » du site (même signature et mêmes valeurs que tableTh de SharedUI, recopiée ici car la page d'un kit
@@ -303,7 +304,7 @@ const td = () => ({ padding: "6px 10px", borderBottom: "1px solid " + T.line, fo
 const empty = () => ({ ...td(), color: T.ink500, textAlign: "center", padding: 18 });
 const SR = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
 const LBL = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 600, get color() { return T.ink700; } }; // V509 : accesseur (suit le clair / sombre)
-function Pill({ k, l }) { const t = TONE()[k] || TONE().todo; return <span style={{ display: "inline-block", padding: "1px 8px", borderRadius: 999, background: t.bg, color: t.ink, fontSize: FZF.xs, fontWeight: 700, whiteSpace: "nowrap" }}>{l}</span>; }
+function Pill({ k, l }) { const t = TONE()[k] || TONE().todo; return <span style={{ display: "inline-block", padding: "1px 8px", borderRadius: 999, background: t.bg, color: t.ink, fontSize: FZF.xs, fontWeight: 600, whiteSpace: "nowrap" }}>{l}</span>; }
 function useEscape(onClose) {
   const ref = useRef(onClose); ref.current = onClose;
   useEffect(() => { const k = e => { if (e.key === "Escape") ref.current(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
@@ -324,16 +325,16 @@ function ConfigDialog({ titre, sousTitre, plan, initial, brouillon, onDraft, onA
     <div role="dialog" aria-modal="true" aria-label={titre} style={{ ...CARD(), width: "min(720px,100%)", maxHeight: "90vh", overflow: "auto", boxShadow: T.shadowLg, padding: "16px 18px" }}>
       <div style={{ fontFamily: T.fontDisplay, fontSize: FZF.lg, fontWeight: 600, color: T.ink900 }}>{titre}</div>
       <div style={{ fontSize: FZF.sm, color: T.ink500 }}>{sousTitre}</div>
-      <div role="status" style={{ fontSize: FZF.sm, fontWeight: 700, color: P.manquants.length ? T.amber600 : T.emerald600, margin: "8px 0 10px", fontVariantNumeric: "tabular-nums" }}>
+      <div role="status" style={{ fontSize: FZF.sm, fontWeight: 600, color: P.manquants.length ? T.amber600 : T.emerald600, margin: "8px 0 10px", fontVariantNumeric: "tabular-nums" }}>
         {multi.length ? faits + " choix sur " + multi.length + " faits" : "Aucun choix obligatoire"}{P.manquants.length ? " · reste : " + P.manquants.map(g => g.nom + (g.parent ? " (" + g.parent.ref + ")" : "")).join(", ") : " · configuration complète"}</div>
       <div style={{ display: "grid", gap: 10 }}>
         {P.groups.map(g => { const miss = P.manquants.includes(g); return (
           <fieldset key={g.key} style={{ border: "1px solid " + (miss ? T.amber600 : T.line), borderRadius: 8, padding: "6px 12px 8px", margin: 0, background: miss ? T.amber100 : T.card }}>
-            <legend style={{ fontSize: FZF.sm, fontWeight: 700, color: T.ink900, padding: "0 4px" }}>{g.nom}{g.parent && <span style={{ fontWeight: 400, color: T.ink700 }}> · dans {g.parent.ref}</span>} <span style={{ fontWeight: 400, color: T.ink500, fontSize: FZF.xs }}>{g.multi ? "choisir 1 parmi " + g.items.length : "facultatif"}</span></legend>
+            <legend style={{ fontSize: FZF.sm, fontWeight: 600, color: T.ink900, padding: "0 4px" }}>{g.nom}{g.parent && <span style={{ fontWeight: 400, color: T.ink700 }}> · dans {g.parent.ref}</span>} <span style={{ fontWeight: 400, color: T.ink500, fontSize: FZF.xs }}>{g.multi ? "choisir 1 parmi " + g.items.length : "facultatif"}</span></legend>
             {g.items.map(i => { const on = low(g.val) === low(i.ref), dis = !i.art; return (
               <label key={i.ref} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 30, cursor: dis ? "default" : "pointer", fontSize: FZF.sm, color: dis ? T.ink500 : T.ink900 }}>
                 <input type={g.multi ? "radio" : "checkbox"} name={"opt-" + g.key} checked={on} disabled={dis} onChange={e => setC(o => ({ ...o, [g.key]: g.multi ? i.ref : (e.target.checked ? i.ref : "") }))} style={{ width: 16, height: 16, margin: 0 }} />
-                <span style={{ fontFamily: T.fontMono, fontWeight: 700 }}>{i.ref}</span>
+                <span style={{ fontFamily: T.fontMono, fontWeight: 600 }}>{i.ref}</span>
                 <span style={{ color: T.ink700, flex: 1, minWidth: 0 }}>{i.art ? i.art.designation : "absent des articles"}</span>
                 <span style={{ color: T.ink500, fontVariantNumeric: "tabular-nums" }}>× {i.qte}</span>
               </label>); })}
@@ -364,7 +365,7 @@ function ScopesEditor({ value, scopes, onChange }) {
   return (<div style={{ border: "1px solid " + T.line, borderRadius: 8, overflow: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
     <thead><tr><th style={th()}>Scope</th><th style={th()}>Créé par défaut</th><th style={th(true)}>Arrivée (j)</th></tr></thead>
     <tbody>{scopes.map(s => { const c = v[s] || { actif: false, decalJ: 0 }; return (<tr key={s} style={{ height: 36 }}>
-      <td style={{ ...td(), fontWeight: 700 }}>{s}</td>
+      <td style={{ ...td(), fontWeight: 600 }}>{s}</td>
       <td style={td()}><input type="checkbox" checked={!!c.actif} aria-label={"Scope " + s + " créé par défaut"} onChange={e => set(s, { actif: e.target.checked })} style={{ width: 16, height: 16 }} /></td>
       <td style={{ ...td(), textAlign: "right" }}><input type="number" step={1} value={c.decalJ == null ? "" : c.decalJ} aria-label={"Arrivée du scope " + s + ", en jours par rapport à l'arrivée machine"} onChange={e => set(s, { decalJ: e.target.value === "" ? "" : Number(e.target.value) })} style={{ ...field(), width: 80, textAlign: "right" }} /></td>
     </tr>); })}</tbody>
@@ -522,15 +523,15 @@ function PoPicker({ line, po, affects, fours, fourOfPo, onPick, onClear, onUnass
               const g = plein ? { color: T.ink500 } : null, tdx = x => ({ ...td(), ...x, ...g, borderBottom: a.lines.length ? "none" : td().borderBottom });
               return (<React.Fragment key={p.id}>
                 <tr onClick={plein ? undefined : () => onPick(p.id)} style={{ cursor: plein ? "default" : "pointer", height: 36, background: cur || plein ? T.surfaceAlt : "transparent" }}>
-                  <td style={tdx({ fontFamily: T.fontMono, fontWeight: 700 })}>{p.numero}</td><td style={tdx({ fontFamily: T.fontMono })}>{p.ligne}</td>
-                  <td style={tdx({ fontFamily: T.fontMono })}>{p.ref || "—"}{same && <span style={{ marginLeft: 6, fontFamily: T.font, fontSize: FZF.xs, fontWeight: 700, color: plein ? T.ink500 : T.emerald600 }}>même réf.</span>}</td>
-                  <td style={tdx()}>{p.designation || "—"}</td><td style={tdx({ color: plein ? T.ink500 : T.ink700 })}>{(() => { const fo = fourOfPo(p); return <>{fo.nom || "—"}{fo.src === "article" && <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.ink500 }}>(article)</span>}{!fo.relie && <span style={{ marginLeft: 6, fontSize: FZF.xs, fontWeight: 700, color: plein ? T.ink500 : T.amber600 }}>non relié</span>}</>; })()}</td><td style={tdx({ textAlign: "right" })}>{pq == null ? "—" : pq}</td>
-                  <td style={tdx({ textAlign: "right", whiteSpace: "nowrap", fontWeight: 700, color: plein ? T.ink500 : depasse ? T.amber600 : T.ink700 })}>{a.qte} / {pq == null ? "—" : pq}</td>
+                  <td style={tdx({ fontFamily: T.fontMono, fontWeight: 600 })}>{p.numero}</td><td style={tdx({ fontFamily: T.fontMono })}>{p.ligne}</td>
+                  <td style={tdx({ fontFamily: T.fontMono })}>{p.ref || "—"}{same && <span style={{ marginLeft: 6, fontFamily: T.font, fontSize: FZF.xs, fontWeight: 600, color: plein ? T.ink500 : T.emerald600 }}>même réf.</span>}</td>
+                  <td style={tdx()}>{p.designation || "—"}</td><td style={tdx({ color: plein ? T.ink500 : T.ink700 })}>{(() => { const fo = fourOfPo(p); return <>{fo.nom || "—"}{fo.src === "article" && <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.ink500 }}>(article)</span>}{!fo.relie && <span style={{ marginLeft: 6, fontSize: FZF.xs, fontWeight: 600, color: plein ? T.ink500 : T.amber600 }}>non relié</span>}</>; })()}</td><td style={tdx({ textAlign: "right" })}>{pq == null ? "—" : pq}</td>
+                  <td style={tdx({ textAlign: "right", whiteSpace: "nowrap", fontWeight: 600, color: plein ? T.ink500 : depasse ? T.amber600 : T.ink700 })}>{a.qte} / {pq == null ? "—" : pq}</td>
                   <td style={tdx({ whiteSpace: "nowrap" })}>{fd(p.dateLivraison)}</td><td style={tdx({ whiteSpace: "nowrap", color: T.ink700 })}>{ST_LABEL[p.statut] || "—"}</td>
                   <td style={tdx({ fontFamily: T.fontMono, color: T.ink700 })}>{projetsOfPo(p).join(", ") || "—"}</td>
-                  <td style={tdx({ whiteSpace: "nowrap", textAlign: "right" })}>{cur ? <span style={{ fontSize: FZF.xs, color: T.ink500, fontWeight: 700 }}>Affectée ici</span>
-                    : plein ? <span style={{ fontSize: FZF.xs, fontWeight: 700 }}>Complète</span>
-                      : <>{depasse && <span style={{ fontSize: FZF.xs, color: T.amber600, fontWeight: 700, marginRight: 6 }}>dépassera</span>}<button type="button" style={sbtn()} onClick={e => { e.stopPropagation(); onPick(p.id); }}>Choisir</button></>}</td>
+                  <td style={tdx({ whiteSpace: "nowrap", textAlign: "right" })}>{cur ? <span style={{ fontSize: FZF.xs, color: T.ink500, fontWeight: 600 }}>Affectée ici</span>
+                    : plein ? <span style={{ fontSize: FZF.xs, fontWeight: 600 }}>Complète</span>
+                      : <>{depasse && <span style={{ fontSize: FZF.xs, color: T.amber600, fontWeight: 600, marginRight: 6 }}>dépassera</span>}<button type="button" style={sbtn()} onClick={e => { e.stopPropagation(); onPick(p.id); }}>Choisir</button></>}</td>
                 </tr>
                 {a.lines.length > 0 && <tr style={{ background: cur || plein ? T.surfaceAlt : "transparent" }}><td colSpan={11} style={{ ...td(), paddingTop: 0, fontSize: FZF.xs, color: T.ink700 }}>
                   <span style={{ color: T.ink500, marginRight: 6 }}>Affectée à :</span>
@@ -633,10 +634,10 @@ function TransportCalendrier({ items, tIso, echelle, onOpen }) {
           <div style={{ width: LW, flex: "0 0 " + LW + "px", position: "sticky", left: 0, zIndex: 2, background: T.card, borderRight: "1px solid " + T.line, boxSizing: "border-box", display: "flex" }}>
             <Tag {...(onOpen ? { type: "button", onClick: () => onOpen(t), "aria-label": "Transport de " + (l.refEff || l.famEff) + ", machine " + t.machine } : {})}
               style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", padding: "0 8px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start", textAlign: "left", cursor: onOpen ? "pointer" : "default", fontFamily: T.font, color: T.ink900 }}>
-              <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FZF.xs, fontWeight: 700 }}><span style={{ fontFamily: T.fontMono }}>{l.refEff || l.famEff || "—"}</span> {l.desEff}</span>
+              <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FZF.xs, fontWeight: 600 }}><span style={{ fontFamily: T.fontMono }}>{l.refEff || l.famEff || "—"}</span> {l.desEff}</span>
               <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FZF.xs, color: T.ink500 }}>
                 <span style={{ fontFamily: T.fontMono }}>{t.machine}</span>{" · " + l.four.nom + (l.poNum ? " · PO " + l.poNum : " · sans PO")}</span>
-              <span style={{ fontSize: FZF.xs, fontWeight: 700, color: tone.ink, whiteSpace: "nowrap" }}>{t.info}</span>
+              <span style={{ fontSize: FZF.xs, fontWeight: 600, color: tone.ink, whiteSpace: "nowrap" }}>{t.info}</span>
             </Tag>
           </div>
           <div style={{ position: "relative", width: W, flex: "0 0 " + W + "px" }}>
@@ -1102,7 +1103,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
       fields: [{ k: "ref", l: "Réf Enogia", req: true, mono: true, ro: !isNew, warn: v => (isNew ? optionErr(splitRef(v.ref).ref) : ""),
           hint: isNew ? "E12345, ou E12345-01 pour une option (01 à 99), sans la version. Non modifiable ensuite." : "Non modifiable." },
         { k: "version", l: "Version", mono: true, ro: !isNew, warn: v => (isNew ? versionErr(up(v.version)) : ""), hint: isNew ? "A, B, C… ; vide s'il n'y a pas de version. Non modifiable ensuite : une nouvelle version est un nouvel article." : "Non modifiable : « Nouvelle version » crée l'article suivant." },
-        { k: "_cle", l: "Clé (réf + version)", type: "static", val: v => { const s = splitRef(v.ref), k = cleArt(s.ref, up(v.version) || s.version); return k ? <span style={{ fontFamily: T.fontMono, fontWeight: 700 }}>{k}</span> : "—"; } },
+        { k: "_cle", l: "Clé (réf + version)", type: "static", val: v => { const s = splitRef(v.ref), k = cleArt(s.ref, up(v.version) || s.version); return k ? <span style={{ fontFamily: T.fontMono, fontWeight: 600 }}>{k}</span> : "—"; } },
         { k: "type", l: "Type d'article", type: "select", opts: [["achat", "Achat"], ["orc", "Machine ORC"]], hint: v => (ORC(v) ? "Machine produite par Enogia : modèle des fiches machine." : "Composant acheté, placé dans un scope.") },
         { k: "familleOrc", l: "Famille ORC", mono: true, show: ORC, suggest: uniq(arts.filter(isOrc).map(a => up(a.familleOrc))).sort(cmpNat),
           hint: "Début de la gamme de l'ordo (180LT pour 180LTV3, 180MT…). À la création d'une fiche, seuls les modèles de la famille de la machine sont proposés." },
@@ -1362,7 +1363,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <tr key={l.id} onClick={canEdit ? () => openLine(l, fiche, l.parent) : undefined} style={{ cursor: canEdit ? "pointer" : "default", height: 36, background: n2 ? T.surface : "transparent" }}>
             <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: n2 ? 500 : 700, whiteSpace: "nowrap", paddingLeft: n2 ? 40 : 6 }}>
               {!n2 && fleche(l, k, ouv)}
-              {l.refEff || <span style={{ fontFamily: T.font, fontWeight: 700, color: T.red600 }}>À attribuer</span>}
+              {l.refEff || <span style={{ fontFamily: T.font, fontWeight: 600, color: T.red600 }}>À attribuer</span>}
               {!n2 && !ouv && k.length > 0 && <span style={{ marginLeft: 6, fontFamily: T.font, fontSize: FZF.xs, fontWeight: 600, color: kBad ? T.red600 : T.ink500 }}>{k.length} N2{kBad ? ", " + kBad + " en retard" : ""}</span>}</td>
             <td style={{ ...td(), color: n2 ? T.ink700 : T.ink900 }}>{l.desEff || "—"}</td>
             <td style={{ ...td(), color: l.four ? T.ink700 : T.red600, minWidth: 90, maxWidth: 150, lineHeight: 1.25, overflowWrap: "anywhere" }}>{l.four ? <>{l.four.nom}{l.fourScope && <span style={{ display: "block", fontSize: FZF.xs, color: T.ink500 }}>défaut du scope</span>}</> : "—"}</td>
@@ -1378,7 +1379,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <td style={{ ...td(), textAlign: "right", color: T.ink700 }}>{l.transportNonGere ? <span style={{ fontSize: FZF.xs, color: T.ink500 }} title="Transport non géré par Enogia sur ce composant (onglet Transport)">non géré</span> : s.ltT == null ? "—" : s.ltT + " j"}</td>
             {dateCell(s.cible)}
             {dateCell(s.auPlusTard, s.statut === "apasser" ? (s.k === "late" ? T.red600 : s.k === "soon" ? T.amber600 : null) : T.ink500)}
-            <td style={{ ...td(), fontFamily: T.fontMono, color: l.poAnnule ? T.red600 : T.ink700, whiteSpace: "nowrap" }}>{l.poNum || (l.regul ? <span style={{ fontFamily: T.font, fontSize: FZF.xs, fontWeight: 700 }}>Sans PO</span> : "—")}{l.poAnnule && <span style={{ fontFamily: T.font, fontSize: FZF.xs, fontWeight: 700, marginLeft: 6 }}>annulé</span>}</td>
+            <td style={{ ...td(), fontFamily: T.fontMono, color: l.poAnnule ? T.red600 : T.ink700, whiteSpace: "nowrap" }}>{l.poNum || (l.regul ? <span style={{ fontFamily: T.font, fontSize: FZF.xs, fontWeight: 600 }}>Sans PO</span> : "—")}{l.poAnnule && <span style={{ fontFamily: T.font, fontSize: FZF.xs, fontWeight: 600, marginLeft: 6 }}>annulé</span>}</td>
             <td style={{ ...td(), fontFamily: T.fontMono, color: T.ink700 }}>{l.poLig || "—"}</td>
             <td style={{ ...td(), whiteSpace: "nowrap" }}><Pill k={s.k} l={s.l} /><Ecart l={l} /></td>
             {dateCell(s.prevue, s.k === "late" && s.statut !== "apasser" ? T.red600 : null)}
@@ -1401,12 +1402,12 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           aria-label={canEdit ? "Modifier " + (l.famEff || "la ligne") + (l.desEff ? ", " + l.desEff : "") : undefined}
           style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 14, minHeight: 128, boxSizing: "border-box",
             border: "none", boxShadow: bad ? "inset 0 0 0 1.5px " + T.red600 : T.shadowCard, background: bad ? T.red100 : T.card, cursor: canEdit ? "pointer" : "default", fontFamily: T.font, color: T.ink900 }}>
-          <span style={{ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 700, lineHeight: 1.2 }}>{l.famEff || "Sans scope"}</span>
+          <span style={{ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 600, lineHeight: 1.2 }}>{l.famEff || "Sans scope"}</span>
           <span style={{ fontSize: FZF.xs, color: bad ? T.ink700 : T.ink500, lineHeight: 1.35 }}>{l.desEff || (l.refEff ? l.refEff : "Référence non attribuée")}</span>
           <span style={{ flex: 1 }} />
           <span style={{ fontSize: FZF.sm, color: T.ink700 }}>Livraison prévue <b style={{ fontVariantNumeric: "tabular-nums", color: s.k === "late" && s.statut !== "apasser" ? T.red600 : T.ink900 }}>{fd(s.prevue)}</b></span>
           <span><Pill k={s.k} l={s.l} /><Ecart l={l} /></span>
-          {bad && <span style={{ fontSize: FZF.xs, fontWeight: 700, color: T.red600 }}>À configurer : {l.manque.join(", ")}</span>}
+          {bad && <span style={{ fontSize: FZF.xs, fontWeight: 600, color: T.red600 }}>À configurer : {l.manque.join(", ")}</span>}
         </Tag>); })}
     </div>); };
 
@@ -1479,18 +1480,18 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
                   <div title={"Transport : " + (s.ltT || daysBetween(four, liv)) + " j ouvrés, du " + fd(four) + " au " + fd(liv) + (enRetard ? ", " + daysBetween(fin, liv) + " j après la cible" : "")} style={{ position: "absolute", top: 23, height: 12, left: x(four), width: Math.max(3, x(liv) - x(four)), boxSizing: "border-box", background: hatch, border: "1px solid " + reelCol, borderLeft: "2px solid " + T.card, borderRadius: "0 4px 4px 0" }} />
                   {lab({ right: W - x(cde) + 4 }, T.ink700, dm(cde))}
                   <span style={{ position: "absolute", top: 37, left: x(four), transform: "translateX(-50%)", fontSize: 12, lineHeight: "13px", color: T.ink700, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>PO {dm(four)} · +{s.ltT || daysBetween(four, liv)} j transport</span>
-                  {lab({ left: x(liv) + 4, fontWeight: 700 }, reelCol, dm(liv) + (enRetard && !done ? " +" + daysBetween(fin, liv) + " j" : l.avJ > 0 ? " −" + l.avJ + " j" : ""))}
+                  {lab({ left: x(liv) + 4, fontWeight: 600 }, reelCol, dm(liv) + (enRetard && !done ? " +" + daysBetween(fin, liv) + " j" : l.avJ > 0 ? " −" + l.avJ + " j" : ""))}
                 </> : cde && liv ? <>
                   <div title={"Réel : commandé le " + fd(cde) + ", livraison prévue " + fd(liv) + (enRetard ? ", " + daysBetween(fin, liv) + " j après la cible" : "")} style={{ position: "absolute", top: 23, height: 12, left: x(cde), width: Math.max(3, x(liv) - x(cde)), background: reelCol, borderRadius: 4 }} />
-                  {lab({ right: W - x(cde) + 4 }, T.ink700, dm(cde))}{lab({ left: x(liv) + 4, fontWeight: 700 }, reelCol, dm(liv) + (enRetard && !done ? " +" + daysBetween(fin, liv) + " j" : l.avJ > 0 ? " −" + l.avJ + " j" : ""))}
+                  {lab({ right: W - x(cde) + 4 }, T.ink700, dm(cde))}{lab({ left: x(liv) + 4, fontWeight: 600 }, reelCol, dm(liv) + (enRetard && !done ? " +" + daysBetween(fin, liv) + " j" : l.avJ > 0 ? " −" + l.avJ + " j" : ""))}
                 </> : liv ? <>
-                  {pt(x(liv), 25, reelCol, "Livraison prévue " + fd(liv) + " (date de commande inconnue)")}{lab({ left: x(liv) + 6, fontWeight: 700 }, reelCol, dm(liv) + (enRetard && !done ? " +" + daysBetween(fin, liv) + " j" : l.avJ > 0 ? " −" + l.avJ + " j" : ""))}
+                  {pt(x(liv), 25, reelCol, "Livraison prévue " + fd(liv) + " (date de commande inconnue)")}{lab({ left: x(liv) + 6, fontWeight: 600 }, reelCol, dm(liv) + (enRetard && !done ? " +" + daysBetween(fin, liv) + " j" : l.avJ > 0 ? " −" + l.avJ + " j" : ""))}
                 </> : l.regul ? lab({ left: th ? x(fin) + 8 : 8 }, T.ink500, "Livrée sans PO (régularisation)")
                   : th ? lab({ left: x(deb) + 2 }, cdeRetard ? T.red600 : T.ink500, cdeRetard ? "Non commandé, en retard" : "Non commandé") : null}
               </div>
             </div>); })}
           {arr && <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: LW + x(arr) - 1, width: 2, background: T.ink900, zIndex: 1 }}>
-            <span style={{ position: "absolute", top: 5, left: 5, fontSize: FZF.xs, fontWeight: 700, color: T.ink900, background: T.card, padding: "0 4px", borderRadius: 4, whiteSpace: "nowrap" }}>Arrivée {fd(arr)}</span></div>}
+            <span style={{ position: "absolute", top: 5, left: 5, fontSize: FZF.xs, fontWeight: 600, color: T.ink900, background: T.card, padding: "0 4px", borderRadius: 4, whiteSpace: "nowrap" }}>Arrivée {fd(arr)}</span></div>}
           <div aria-hidden="true" style={{ position: "absolute", top: 28, bottom: 0, left: LW + x(tIso), borderLeft: "1px dashed " + T.ink500, zIndex: 1 }} />
         </div>
       </div>
@@ -1527,15 +1528,15 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 14, minHeight: 128, boxSizing: "border-box",
               border: "none", boxShadow: on ? "inset 0 0 0 2px " + T.ink900 : bad ? "inset 0 0 0 1.5px " + T.red600 : T.shadowCard, background: on ? T.surfaceAlt : T.card, cursor: "pointer", fontFamily: T.font, color: T.ink900 }}>
             <span style={{ display: "flex", alignItems: "baseline", gap: 8, width: "100%" }}>
-              <span style={{ flex: 1, minWidth: 0, fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 700, lineHeight: 1.2 }}>{k}</span>
+              <span style={{ flex: 1, minWidth: 0, fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 600, lineHeight: 1.2 }}>{k}</span>
               <span style={{ fontSize: FZF.xs, fontWeight: 600, color: T.ink500 }}>{nivOf(k)}</span></span>
             <span style={{ fontSize: FZF.xs, color: T.ink500, lineHeight: 1.35 }}>{refs.length === 1 ? (refs[0].ref ? refs[0].ref + " - " + (refs[0].des || "—") : "Référence non attribuée") : refs.length + " références"} · {L.length} ligne(s)</span>
             <span style={{ flex: 1 }} />
             <span style={{ fontSize: FZF.sm, color: T.ink700 }}>Livraison au plus tard {dateTxt(r)}</span>
             <span style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}><Pill k={r.pire.st.k} l={r.pire.st.l} />
-              {r.retard > 0 && <span style={{ fontSize: FZF.xs, fontWeight: 700, color: T.red600 }}>{r.retard} en retard</span>}
+              {r.retard > 0 && <span style={{ fontSize: FZF.xs, fontWeight: 600, color: T.red600 }}>{r.retard} en retard</span>}
               <span style={{ fontSize: FZF.xs, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{r.livre}/{L.length} livrée(s)</span></span>
-            {r.vide > 0 && <span style={{ fontSize: FZF.xs, fontWeight: 700, color: T.red600 }}>{r.vide} ligne(s) à attribuer</span>}
+            {r.vide > 0 && <span style={{ fontSize: FZF.xs, fontWeight: 600, color: T.red600 }}>{r.vide} ligne(s) à attribuer</span>}
           </button>); })}
       </div>
       {!scopes.length && <div style={{ color: T.ink500, fontSize: FZF.sm, padding: 18, textAlign: "center" }}>Cette fiche n'a que des scopes N2 : cochez « Afficher les scopes N2 ».</div>}
@@ -1549,12 +1550,12 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <thead><tr><th style={th()}>Réf Enogia</th><th style={th()}>Désignation</th><th style={th(true)}>Lignes</th><th style={th(true)}>Qté</th><th style={th()}>Livraison au plus tard</th><th style={th()}>Statut</th></tr></thead>
           <tbody>{detail.map(x => { const ouv = !!scRefOuv[x.k], q = x.L.reduce((a, l) => a + (num(l.qte) || 0), 0); return (<React.Fragment key={x.k || "_vide"}>
             <tr onClick={() => setScRefOuv(o => ({ ...o, [x.k]: !ouv }))} style={{ cursor: "pointer", height: 36, background: ouv ? T.surfaceAlt : "transparent" }}>
-              <td style={{ ...td(), whiteSpace: "nowrap" }}>{flecheRef(x, ouv)}{x.ref ? <span style={{ fontFamily: T.fontMono, fontWeight: 700 }}>{x.ref}</span> : <span style={{ fontWeight: 700, color: T.red600 }}>À attribuer</span>}</td>
+              <td style={{ ...td(), whiteSpace: "nowrap" }}>{flecheRef(x, ouv)}{x.ref ? <span style={{ fontFamily: T.fontMono, fontWeight: 600 }}>{x.ref}</span> : <span style={{ fontWeight: 600, color: T.red600 }}>À attribuer</span>}</td>
               <td style={{ ...td(), color: T.ink700 }}>{x.des || "—"}</td>
               <td style={{ ...td(), textAlign: "right" }}>{x.L.length}</td>
               <td style={{ ...td(), textAlign: "right" }}>{q || "—"}</td>
               <td style={{ ...td(), whiteSpace: "nowrap" }}>{dateTxt(x.r)}</td>
-              <td style={{ ...td(), whiteSpace: "nowrap" }}><Pill k={x.r.pire.st.k} l={x.r.pire.st.l} />{x.r.retard > 0 && x.L.length > 1 && <span style={{ marginLeft: 6, fontSize: FZF.xs, fontWeight: 700, color: T.red600 }}>{x.r.retard} en retard</span>}</td>
+              <td style={{ ...td(), whiteSpace: "nowrap" }}><Pill k={x.r.pire.st.k} l={x.r.pire.st.l} />{x.r.retard > 0 && x.L.length > 1 && <span style={{ marginLeft: 6, fontSize: FZF.xs, fontWeight: 600, color: T.red600 }}>{x.r.retard} en retard</span>}</td>
             </tr>
             {ouv && <tr><td colSpan={6} style={{ ...td(), padding: "0 10px 10px 38px", background: T.surfaceAlt }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
@@ -1586,7 +1587,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
     {tab === "projets" && <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>{/* v691 : la liste passe au-dessus de la fiche sur téléphone */}
       <nav aria-label="Fiches machine" style={{ ...CARD(), flex: "1 1 210px", maxWidth: 260, padding: 10, maxHeight: "75vh", overflow: "auto" }}>
         <input type="search" placeholder="Rechercher" aria-label="Rechercher une machine ou un projet" value={qFiche} onChange={e => setQFiche(e.target.value)} style={{ ...field(), marginBottom: 6 }} />
-        {nDiff > 0 && <div role="note" style={{ background: T.amber100, color: T.amber600, borderRadius: 8, padding: "6px 8px", fontSize: FZF.xs, fontWeight: 700, marginBottom: 6, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+        {nDiff > 0 && <div role="note" style={{ background: T.amber100, color: T.amber600, borderRadius: 8, padding: "6px 8px", fontSize: FZF.xs, fontWeight: 600, marginBottom: 6, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <NavIcon name="warning" size={13} />{nDiff} fiche(s) avec une arrivée différente de l'ordo
           <button type="button" aria-pressed={seulDiff} style={{ ...sbtn(), minHeight: 24, marginLeft: "auto" }} onClick={() => setSeulDiff(x => !x)}>{seulDiff ? "Tout voir" : "Voir"}</button></div>}
         {fichesF.map(f => { const L = linesByFiche[f.id] || [], bad = L.filter(l => l.st.k === "late" || l.st.k === "nc").length, cfg = L.filter(l => !l.parentId && l.manque.length).length, on = cur && cur.id === f.id; return (
@@ -1594,11 +1595,11 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <span aria-hidden="true" style={leadTag(bad ? "bad" : cfg ? "warn" : "")}>{bad || cfg || L.length || "—"}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>{bad ? "retard" : cfg ? "à conf." : "lignes"}</span></span>
             <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontFamily: T.fontMono, fontSize: FZF.sm }}>{f.machine}</b>
               <span style={{ display: "block", fontSize: FZF.xs, color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[f.modeleEff, "arrivée " + fd(f.dateDebutEff), f.verrou && "verrouillée"].filter(Boolean).join(" · ")}</span>
-              {f.horsOrdo && <span style={{ display: "block", fontSize: FZF.xs, color: T.red600, fontWeight: 700 }}>N° machine absent de l'ordo</span>}
-              {f.config && f.config.statut !== "finalisee" && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 700 }}>Configuration en brouillon</span>}
+              {f.horsOrdo && <span style={{ display: "block", fontSize: FZF.xs, color: T.red600, fontWeight: 600 }}>N° machine absent de l'ordo</span>}
+              {f.config && f.config.statut !== "finalisee" && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 600 }}>Configuration en brouillon</span>}
               {(() => { const e = optEtats[f.id]; if (!e) return null; const m = e.manquants.length, r = nbARanger(f); // DEV #13 : statut des options
-                return <span style={{ display: "block", fontSize: FZF.xs, color: m || r ? T.amber600 : T.emerald600, fontWeight: 700 }}>{m ? "Options à préciser (" + m + ")" : r ? "Options à remettre en ordre" : "Options précisées"}</span>; })()}
-              {f.ecartOrdo !== 0 && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>≠ ordo ({(f.ecartOrdo > 0 ? "+" : "") + f.ecartOrdo} j)</span>}</span>
+                return <span style={{ display: "block", fontSize: FZF.xs, color: m || r ? T.amber600 : T.emerald600, fontWeight: 600 }}>{m ? "Options à préciser (" + m + ")" : r ? "Options à remettre en ordre" : "Options précisées"}</span>; })()}
+              {f.ecartOrdo !== 0 && <span style={{ display: "block", fontSize: FZF.xs, color: T.amber600, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>≠ ordo ({(f.ecartOrdo > 0 ? "+" : "") + f.ecartOrdo} j)</span>}</span>
             <span className="sr-only" style={SR}>{bad ? bad + " en retard" : cfg ? cfg + " à configurer" : L.length + " lignes"}</span>
           </button>); })}
         {!fiches.length && <div style={{ padding: 10, color: T.ink500, fontSize: FZF.sm }}>Aucune fiche. Créez une fiche par machine avec « ＋ Fiche machine ».</div>}
@@ -1631,11 +1632,11 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", fontSize: FZF.sm, color: T.ink700, marginBottom: 6, fontVariantNumeric: "tabular-nums" }}>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, flexWrap: "wrap", minWidth: 0 }}>Arrivée retenue (fiche)
               {canEdit ? <input type="date" key={"d" + cur.id + ":" + cur.dateDebutEff} defaultValue={cur.dateDebutEff} onBlur={e => { const v = e.target.value; if (v && v !== isoOf(cur.dateDebut)) saveFiche(cur, { dateDebut: v }); }}
-                onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ ...field(), width: 160, maxWidth: "100%", fontFamily: T.fontDisplay, fontWeight: 700 }} />
+                onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ ...field(), width: 160, maxWidth: "100%", fontFamily: T.fontDisplay, fontWeight: 600 }} />
                 : <b style={{ fontFamily: T.fontDisplay, color: T.ink900 }}>{fd(cur.dateDebutEff)}</b>}</label>
             <span>Arrivée ordo{cur.row ? " (" + cur.row.pj + ")" : ""} : <b style={{ fontFamily: T.fontDisplay, color: T.ink900 }}>{cur.row ? fd(cur.ordoDate) : "absente de l'ordo"}</b></span>
-            {cur.ecartOrdo !== 0 ? <span style={{ fontWeight: 700, color: T.amber600 }}>{(cur.ecartOrdo > 0 ? "+" : "") + cur.ecartOrdo} j par rapport à l'ordo</span>
-              : cur.fige && cur.row ? <span style={{ fontWeight: 700, color: T.emerald600 }}>Identique à l'ordo</span> : null}
+            {cur.ecartOrdo !== 0 ? <span style={{ fontWeight: 600, color: T.amber600 }}>{(cur.ecartOrdo > 0 ? "+" : "") + cur.ecartOrdo} j par rapport à l'ordo</span>
+              : cur.fige && cur.row ? <span style={{ fontWeight: 600, color: T.emerald600 }}>Identique à l'ordo</span> : null}
           </div>
           {Object.keys(cur.decal).some(s => cur.decal[s] && niveauOf(s) === "N1") && <div style={{ fontSize: FZF.sm, color: T.ink700, marginBottom: 6, fontVariantNumeric: "tabular-nums" }}>
             <span style={{ fontWeight: 600 }}>Arrivée par scope{cur.scopesDecal ? "" : " (modèle " + (cur.modele || "—") + ")"} : </span>
@@ -1703,7 +1704,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <thead><tr><th style={th()}>Scope</th><th style={th()}>Niveau</th><th style={th(true)}>Lignes</th><th style={th()}>À commander</th><th style={th()}>Prochaine cde au plus tard</th><th style={th()}>À livrer</th><th style={th(true)}>En avance</th><th style={th(true)}>Livrées</th></tr></thead>
             <tbody>{scopes.map(s => { const c = cnt(parScope[s]), on = synScope === s; return (
               <tr key={s} onClick={() => setSynScope(on ? "" : s)} aria-selected={on} style={{ cursor: "pointer", height: 36, background: on ? T.surfaceAlt : "transparent" }}>
-                <td style={{ ...td(), fontWeight: 700 }}>{s}{on && <span style={{ marginLeft: 8, fontSize: FZF.xs, fontWeight: 600, color: T.ink500 }}>affiché seul</span>}</td>
+                <td style={{ ...td(), fontWeight: 600 }}>{s}{on && <span style={{ marginLeft: 8, fontSize: FZF.xs, fontWeight: 600, color: T.ink500 }}>affiché seul</span>}</td>
                 <td style={{ ...td(), color: T.ink700 }}>{s === "SANS SCOPE" ? "—" : niveauOf(s)}</td>
                 <td style={{ ...td(), textAlign: "right" }}>{c.n}</td>
                 <td style={td()}>{nb(c.cmd, c.cmdR)}</td>
@@ -1724,8 +1725,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <thead><tr><FTh label="Machine" col="machine" fc={fc} style={th()} /><FTh label="Réf Enogia" col="ref" fc={fc} style={th()} nofilter /><th style={th()}>Désignation</th><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th(true)}>Qté</th><FTh label="Cde au plus tard" col="cde" fc={fc} style={th()} nofilter /><FTh label="Liv. cible" col="cible" fc={fc} style={th()} nofilter /><th style={th()}>PO</th><FTh label="Liv. prévue" col="prevue" fc={fc} style={th()} nofilter /><FTh label="Statut appro" col="statut" fc={fc} style={th()} /></tr></thead>
             <tbody>{fc.rows.map(l => { const s2 = l.st, go = canEdit ? () => { setFicheSel(l.fiche.id); setTab("projets"); openLine(l, l.fiche, l.parent); } : undefined; return (
               <tr key={l.id} onClick={go} style={{ cursor: go ? "pointer" : "default", height: 36 }}>
-                <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, whiteSpace: "nowrap" }}>{l.fiche.machine}</td>
-                <td style={{ ...td(), fontFamily: T.fontMono, whiteSpace: "nowrap" }}>{l.refEff || <span style={{ fontFamily: T.font, fontWeight: 700, color: T.red600 }}>À attribuer</span>}{l.parent && <span style={{ marginLeft: 6, fontFamily: T.font, fontSize: FZF.xs, color: T.ink500 }}>N2</span>}</td>
+                <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 600, whiteSpace: "nowrap" }}>{l.fiche.machine}</td>
+                <td style={{ ...td(), fontFamily: T.fontMono, whiteSpace: "nowrap" }}>{l.refEff || <span style={{ fontFamily: T.font, fontWeight: 600, color: T.red600 }}>À attribuer</span>}{l.parent && <span style={{ marginLeft: 6, fontFamily: T.font, fontSize: FZF.xs, color: T.ink500 }}>N2</span>}</td>
                 <td style={{ ...td(), color: T.ink700 }}>{l.desEff || "—"}</td>
                 <td style={{ ...td(), color: l.four ? T.ink700 : T.red600, minWidth: 90, maxWidth: 150, lineHeight: 1.25, overflowWrap: "anywhere" }}>{l.four ? <>{l.four.nom}{l.fourScope && <span style={{ display: "block", fontSize: FZF.xs, color: T.ink500 }}>défaut du scope</span>}</> : "—"}</td>
                 <td style={{ ...td(), textAlign: "right" }}>{l.qte === "" || l.qte == null ? "—" : l.qte}</td>
@@ -1788,8 +1789,8 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
               <FTh label="Arrivée au plus tôt" col="tot" fc={fc} style={th()} nofilter /><FTh label="Pick-up au plus tard" col="pu" fc={fc} style={th()} nofilter /><FTh label="Livraison attendue" col="att" fc={fc} style={th()} nofilter /><FTh label="Statut transport" col="statut" fc={fc} style={th()} /><th style={th()}>Livraison prévue</th><th style={th()}><span style={SR}>Actions</span></th></tr></thead>
             <tbody>{fc.rows.map(t => { const l = t.l, tone = TONE()[t.k] || TONE().todo, late = t.k === "late"; return (
               <tr key={t.id} style={{ height: 36 }}>
-                <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, whiteSpace: "nowrap" }}>{t.machine}</td>
-                <td style={{ ...td(), minWidth: 160 }}><span style={{ fontFamily: T.fontMono, fontWeight: 700 }}>{l.refEff || "—"}</span>{l.parentId ? <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.ink500 }}>N2</span> : null}
+                <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 600, whiteSpace: "nowrap" }}>{t.machine}</td>
+                <td style={{ ...td(), minWidth: 160 }}><span style={{ fontFamily: T.fontMono, fontWeight: 600 }}>{l.refEff || "—"}</span>{l.parentId ? <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.ink500 }}>N2</span> : null}
                   <span style={{ display: "block", fontSize: FZF.xs, color: T.ink700 }}>{l.desEff || l.famEff || "—"}</span></td>
                 <td style={{ ...td(), color: T.ink700 }}>{l.four.nom}</td>
                 <td style={{ ...td(), fontFamily: T.fontMono, whiteSpace: "nowrap", color: T.ink700 }}>{l.poNum ? l.poNum + (l.poLig ? " / " + l.poLig : "") : <span style={{ fontFamily: T.font, fontSize: FZF.xs, color: T.ink500 }}>sans PO</span>}</td>
@@ -1806,7 +1807,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
                   : canEdit ? <input type="date" key={t.id + ":" + t.prevue} defaultValue={t.prevue} aria-label={"Date de livraison du transport de " + (l.refEff || l.famEff)} onBlur={e => { const v = e.target.value; if (v && v !== isoOf(S.lignes[t.id] && S.lignes[t.id].transportDate)) saveTransport(t.id, { transportDate: v }); }}
                     onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ ...field(), width: 150, color: tone.ink === T.red600 ? T.red600 : T.ink900 }} />
                     : <span>{fd(t.prevue)}</span>}
-                  {t.ecart != null && t.statut !== "livre" && <span style={{ display: "block", fontSize: FZF.xs, fontWeight: 700, color: t.ecart > 0 ? T.red600 : t.prevue > t.cible ? T.amber600 : T.emerald600 }}>{t.ecart > 0 ? t.ecart + " j après l'attendue" : t.ecart === 0 ? "le jour attendu" : -t.ecart + " j avant l'attendue"}</span>}</td>
+                  {t.ecart != null && t.statut !== "livre" && <span style={{ display: "block", fontSize: FZF.xs, fontWeight: 600, color: t.ecart > 0 ? T.red600 : t.prevue > t.cible ? T.amber600 : T.emerald600 }}>{t.ecart > 0 ? t.ecart + " j après l'attendue" : t.ecart === 0 ? "le jour attendu" : -t.ecart + " j avant l'attendue"}</span>}</td>
                 <td style={{ ...td(), whiteSpace: "nowrap", textAlign: "right" }}>
                   {canEdit && !t.gere ? <button type="button" style={sbtn()} onClick={() => saveTransport(t.id, { transportNonGere: false })}>Gérer</button>
                     : <button type="button" style={sbtn()} onClick={() => openTransport(t)}>{canEdit ? "Modifier" : "Détail"}</button>}</td>
@@ -1836,10 +1837,10 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <tbody>{fc.rows.slice(0, poLimit).map(p => { const lateLiv = p.statut !== "livre" && p.dateLivraison && p.dateLivraison < tIso, a = affects[p.id], pq = num(p.qte), plein = poPlein(p);
             const c = (x, col) => ({ ...td(), ...x, color: plein ? T.ink500 : col || T.ink900 }); return (
             <tr key={p.id} onClick={canEdit ? () => openPo(p) : undefined} style={{ cursor: canEdit ? "pointer" : "default", height: 36, background: plein ? T.surfaceAlt : "transparent" }}>
-              <td style={c({ fontFamily: T.fontMono, fontWeight: 700, whiteSpace: "nowrap" })}>{p.numero}</td><td style={c({ fontFamily: T.fontMono })}>{p.ligne}</td>
+              <td style={c({ fontFamily: T.fontMono, fontWeight: 600, whiteSpace: "nowrap" })}>{p.numero}</td><td style={c({ fontFamily: T.fontMono })}>{p.ligne}</td>
               <td style={c({ fontFamily: T.fontMono }, T.ink700)}>{p.ref || "—"}</td><td style={c()}>{p.designation || "—"}</td>
               {(() => { const fo = fourOfPo(p); return <td style={c({ whiteSpace: "nowrap" }, T.ink700)} title={fo.src === "article" ? "Pas de fournisseur sur la ligne de PO : celui de l'article." : !fo.relie ? "Nom inconnu dans l'onglet Fournisseurs : ajoutez-le en « Nom dans Odoo »." : undefined}>
-                {fo.nom || "—"}{fo.src === "article" && <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.ink500 }}>(article)</span>}{!fo.relie && <span style={{ marginLeft: 6, fontSize: FZF.xs, fontWeight: 700, color: plein ? T.ink500 : T.amber600 }}>non relié</span>}</td>; })()}
+                {fo.nom || "—"}{fo.src === "article" && <span style={{ marginLeft: 6, fontSize: FZF.xs, color: T.ink500 }}>(article)</span>}{!fo.relie && <span style={{ marginLeft: 6, fontSize: FZF.xs, fontWeight: 600, color: plein ? T.ink500 : T.amber600 }}>non relié</span>}</td>; })()}
               <td style={c({ textAlign: "right" })}>{pq == null ? "—" : pq}</td>
               <td style={c({ whiteSpace: "nowrap" }, T.ink700)}>{fd(p.dateCommande)}</td><td style={c({ whiteSpace: "nowrap" }, lateLiv ? T.red600 : null)}>{fd(p.dateLivraison)}</td>
               <td style={c({ whiteSpace: "nowrap", fontWeight: p.annule ? 700 : 400 }, p.annule ? T.red600 : p.statut === "livre" ? T.ink500 : T.ink700)}>{p.annule ? "Annulée dans Odoo" : ST_LABEL[p.statut] || "—"}</td>
@@ -1871,7 +1872,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <thead><tr><th style={th()}>Nom du fournisseur</th><th style={th(true)}>LT fournisseur</th><th style={th(true)}>LT transport</th><th style={th(true)}>LT total</th><th style={th(true)}>Lignes en cours</th><th style={th()}><span style={SR}>Actions</span></th></tr></thead>
           <tbody>{list.map(f => { const a = num(f.ltJ), b = num(f.ltTransportJ); return (
             <tr key={f.id} style={{ height: 36 }}>
-              <td style={{ ...td(), fontWeight: 700 }}>{f.nom}{f.nomOdoo && <span style={{ display: "block", fontWeight: 400, fontSize: FZF.xs, color: T.ink500 }}>Odoo : {f.nomOdoo}</span>}</td>
+              <td style={{ ...td(), fontWeight: 600 }}>{f.nom}{f.nomOdoo && <span style={{ display: "block", fontWeight: 400, fontSize: FZF.xs, color: T.ink500 }}>Odoo : {f.nomOdoo}</span>}</td>
               <td style={{ ...td(), textAlign: "right" }}>{ltInput(f, "ltJ", "LT fournisseur")}</td>
               <td style={{ ...td(), textAlign: "right" }}>{ltInput(f, "ltTransportJ", "LT transport")}</td>
               <td style={{ ...td(), textAlign: "right", color: T.ink700 }}>{a == null ? "—" : (a + (b || 0)) + " j"}</td>
@@ -1902,7 +1903,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <thead><tr><FTh label="Réf Enogia" col="ref" fc={fc} style={th()} nofilter /><th style={th()}>Option</th><th style={th()}>Version</th><th style={th()}>Clé (réf + version)</th><FTh label="Désignation" col="des" fc={fc} style={th()} nofilter /><FTh label="Type" col="type" fc={fc} style={th()} /><FTh label="Famille ORC" col="fam" fc={fc} style={th()} /><FTh label="Scope" col="scope" fc={fc} style={th()} /><FTh label="Fournisseur" col="four" fc={fc} style={th()} /><th style={th(true)}>LT article</th><FTh label="Actif" col="actif" fc={fc} style={th()} /><th style={th(true)}>Nomenclature</th></tr></thead>
           <tbody>{fc.rows.slice(0, artLimit).map(c => { const off = !isActif(c), k = kidsOf(c).length; return (
             <tr key={c.id} onClick={canEdit ? () => openComp(c) : undefined} style={{ cursor: canEdit ? "pointer" : "default", height: 36 }}>
-              <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, whiteSpace: "nowrap", color: off ? T.ink500 : T.ink900 }}>{c.refArt || "—"}</td>
+              <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 600, whiteSpace: "nowrap", color: off ? T.ink500 : T.ink900 }}>{c.refArt || "—"}</td>
               <td style={{ ...td(), fontFamily: T.fontMono, color: T.ink700 }}>{optionOf(c.refArt) || "—"}</td>
               <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: c.version ? 700 : 400, color: c.version ? (off ? T.ink500 : T.ink900) : T.ink500 }}>{c.version || "—"}</td>
               <td style={{ ...td(), fontFamily: T.fontMono, whiteSpace: "nowrap", color: off ? T.ink500 : T.ink700 }}>{c.cle || "—"}</td><td style={{ ...td(), color: off ? T.ink500 : T.ink900 }}>{c.designation}</td>
@@ -1936,7 +1937,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <button key={a.id} type="button" onClick={() => { setNomSel(a.id); setNomErr(""); setNomDel(false); }} aria-current={on ? "true" : undefined} style={{ display: "flex", width: "100%", alignItems: "center", gap: 8, border: "none", borderRadius: 8, padding: "6px 8px", minHeight: 36, background: on ? T.surfaceAlt : "transparent", cursor: "pointer", textAlign: "left", fontFamily: T.font, color: T.ink900 }}>
               <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontFamily: T.fontMono, fontSize: FZF.sm, color: isActif(a) ? T.ink900 : T.ink500 }}>{a.ref}</b>
                 <span style={{ display: "block", fontSize: FZF.xs, color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(isOrc(a) ? "Machine ORC · " : "") + (a.designation || "")}</span></span>
-              <span style={{ fontSize: FZF.xs, color: T.ink500, fontWeight: 700, fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{kidsOf(a).length}{groupsOf(a).length ? <span style={{ display: "block", fontWeight: 400 }}>{groupsOf(a).length} opt.</span> : null}</span>
+              <span style={{ fontSize: FZF.xs, color: T.ink500, fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{kidsOf(a).length}{groupsOf(a).length ? <span style={{ display: "block", fontWeight: 400 }}>{groupsOf(a).length} opt.</span> : null}</span>
             </button>); })}
           {!list.length && <div style={{ padding: 10, color: T.ink500, fontSize: FZF.sm }}>{s ? "Aucune nomenclature ne correspond." : "Aucune nomenclature. Créez-en une avec « ＋ Nomenclature » ou importez-les depuis Excel."}</div>}
           {canEdit && <button type="button" style={{ ...btn(false), width: "100%", marginTop: 6 }} onClick={() => setImp("nomenclatures")}>Importer depuis Excel</button>}
@@ -1956,10 +1957,10 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
             <thead><tr><th style={th()}>Réf composant</th><th style={th()}>Désignation</th><th style={th()}>Scope</th><th style={th()}>Fournisseur</th><th style={th(true)}>Qté</th><th style={th()}>Option</th><th style={th()}><span style={SR}>Actions</span></th></tr></thead>
             <tbody>{[{ nom: "", items: K.filter(k => !k.option) }, ...groupes].map(g => (<React.Fragment key={"g:" + g.nom}>
-              {g.nom && <tr><td colSpan={7} style={{ ...td(), background: T.surfaceAlt, fontWeight: 700, fontSize: FZF.xs, color: T.ink900, padding: "5px 10px" }}>
+              {g.nom && <tr><td colSpan={7} style={{ ...td(), background: T.surfaceAlt, fontWeight: 600, fontSize: FZF.xs, color: T.ink900, padding: "5px 10px" }}>
                 Option {g.nom} <span style={{ fontWeight: 400, color: T.ink700 }}>· {g.multi ? "choisir 1 parmi " + g.items.length : "facultative (1 composant)"}</span></td></tr>}
               {g.items.map(k => (<tr key={k.ref} style={{ height: 36 }}>
-                <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 700, color: k.art ? T.ink900 : T.red600, paddingLeft: g.nom ? 22 : 10 }}>{k.ref}</td>
+                <td style={{ ...td(), fontFamily: T.fontMono, fontWeight: 600, color: k.art ? T.ink900 : T.red600, paddingLeft: g.nom ? 22 : 10 }}>{k.ref}</td>
                 <td style={{ ...td(), color: k.art ? T.ink900 : T.red600 }}>{k.art ? k.art.designation : "Absent des articles"}</td>
                 <td style={{ ...td(), color: T.ink700 }}>{(k.art && k.art.famille) || "—"}</td>
                 <td style={{ ...td(), color: T.ink700 }}>{(k.art && (S.fournisseurs[k.art.fournisseurId] || {}).nom) || "—"}</td>
@@ -2004,7 +2005,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <td style={{ ...td(), whiteSpace: "nowrap" }}>{canEdit ? <>
               <button type="button" aria-label={"Monter " + s} disabled={!i} style={{ ...sbtn(), width: 28, padding: 0, marginRight: 4 }} onClick={() => bouger(i, -1)}>↑</button>
               <button type="button" aria-label={"Descendre " + s} disabled={i === scopeList.length - 1} style={{ ...sbtn(), width: 28, padding: 0 }} onClick={() => bouger(i, 1)}>↓</button></> : i + 1}</td>
-            <td style={{ ...td(), fontWeight: 700 }}>{s}</td>
+            <td style={{ ...td(), fontWeight: 600 }}>{s}</td>
             <td style={td()}>{canEdit ? <select aria-label={"Niveau du scope " + s} value={niveauOf(s)} onChange={e => setScopes(scopeList, { [s]: e.target.value })} style={{ ...field(), width: 76, minHeight: 28, padding: "2px 6px" }}>
               <option value="N1">N1</option><option value="N2">N2</option></select> : niveauOf(s)}</td>
             <td style={td()}>{(() => { const fid = (S.params.scopeFournisseurs || {})[s] || "", f = S.fournisseurs[fid];

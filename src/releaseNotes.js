@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v718",
+    date: "2026-12-06",
+    title: "V718 : Pages de kit, boutons alignés sur le site (audit D2)",
+    items: [
+      { t: "Achats / Appro", d: "Les boutons ont la même taille et la même graisse que dans le reste du site." },
+      { t: "Turbines", d: "Production turbines : boutons et titres alignés sur le reste du site." },
+      { t: "Onboarding RH", d: "Boutons et cartes à la forme du reste du site (cartes douces sans contour)." },
+    ],
+  },
+  {
     id: "2026-12-v717",
     date: "2026-12-06",
     title: "V717 : Dépendances des crochets revues (audit D3)",
