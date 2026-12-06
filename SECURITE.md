@@ -27,9 +27,9 @@ Toute autre collection est refusée.
 
 ## Autres réglages rapides (console, par Gabriel)
 - **Authentication › Méthodes de connexion** : ne garder que Google.
-- **Google Cloud › API et services › Identifiants** : restreindre la clé API du site aux référents `https://cockpit-bu-orc.github.io/*` et `http://localhost:3000/*`.
+- **Google Cloud › API et services › Identifiants** : restreindre la clé API du site aux référents `https://cockpit-bu-orc.github.io/*`, `https://enogia-planning.firebaseapp.com/*` (page de connexion Google, sinon la connexion casse) et `http://localhost:3000/*` ; restrictions d’API : laisser les API Firebase cochées (Identity Toolkit, Token Service, Firestore, Storage, Installations).
 - **Double authentification** sur le compte Google propriétaire et sur GitHub.
-- **Firestore › Reprise après sinistre / sauvegardes planifiées** : une sauvegarde quotidienne, gardée 7 jours.
+- **Sauvegardes** : depuis la V713, la fonction `sauvegardeNuit` en fait une chaque nuit (30 j + 12 mois) une fois déployée ; la sauvegarde planifiée de la console (Firestore › Reprise après sinistre, quotidienne, 7 jours) reste un filet en plus, facultatif.
 - **Facturation › Budgets et alertes** : une alerte à un petit montant, pour repérer un abus.
 
 ## V568 — règles durcies (audit sécurité)
