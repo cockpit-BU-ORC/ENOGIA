@@ -51,7 +51,7 @@ export function MentionBell({ comments, me, data, onOpen, canSeePrivate, assignm
     if (!fresh || open) return undefined;
     setPeek(fresh); const t = setTimeout(() => setPeek(null), 6000); return () => clearTimeout(t);
   }, [unseen.map(x => x.pj + x.idx + x.c.date).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setOpen(false); }, [closeKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setOpen(false); }, [closeKey]);
   useEffect(() => { if (!open) return undefined; const k = e => { if (e.key === "Escape") setOpen(false); }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [open]);
   useEffect(() => { setFaviconBadge(me ? red : 0); }, [me, red]); // v525 : le nombre de la cloche sur l'icône de l'onglet
   if (!me) return null;

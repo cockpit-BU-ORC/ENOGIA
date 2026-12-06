@@ -245,11 +245,11 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const prodM = useProdModel(!!prodDoc);
   const safe = (fn, d, what) => { try { return fn() || d; } catch (e) { console.warn("Passeport : " + what + " ignoré(s)", e); return d; } };
   const turb = useMemo(() => safe(() => (prodDoc && prodM ? turbineOf(prodDoc, data || [r], pj, x => getPjMeta(x.pj, x), prodM.buildNeeds) : null), null, "turbines"), [prodDoc, prodM, data, r]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tests = useMemo(() => safe(() => testsLive(testsDoc, pj), {}, "tests"), [testsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sav = useMemo(() => safe(() => savLive(savDoc, pj), {}, "SAV"), [savDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
-  const scopes = useMemo(() => safe(() => achatScopes(achatsDoc, pj), {}, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
-  const achats = useMemo(() => safe(() => achatsOf(achatsDoc, pj), null, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ready = useMemo(() => safe(() => piecesArrived(achatsDoc, pj), null, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tests = useMemo(() => safe(() => testsLive(testsDoc, pj), {}, "tests"), [testsDoc, pj]);
+  const sav = useMemo(() => safe(() => savLive(savDoc, pj), {}, "SAV"), [savDoc, pj]);
+  const scopes = useMemo(() => safe(() => achatScopes(achatsDoc, pj), {}, "achats"), [achatsDoc, pj]);
+  const achats = useMemo(() => safe(() => achatsOf(achatsDoc, pj), null, "achats"), [achatsDoc, pj]);
+  const ready = useMemo(() => safe(() => piecesArrived(achatsDoc, pj), null, "achats"), [achatsDoc, pj]);
   const P0 = ((doc.pass || {})[pj]) || {}, liveReal = { ...safe(() => turbLive(turb), {}, "turbines"), ...tests, ...sav };
   const P = { ...P0, real: { ...liveReal, ...(P0.real || {}) } };
   const R = ((doc.rai || {})[pj]) || null, rv = raiVerdict(R, r.gamme), photos = ((doc.photos || {})[pj]) || [];

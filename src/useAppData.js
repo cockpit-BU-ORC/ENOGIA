@@ -87,7 +87,7 @@ export function useProdTurbines(currentUser, authorName) {
       setAlloc:async(id,alloc)=>{try{await updateDoc(PRODTURB_DOC_REF(),{["besoins."+id+".alloc"]:alloc,["besoins."+id+".allocAt"]:new Date().toISOString(),["besoins."+id+".allocBy"]:authorName||"",...stamp()});return true;}catch(e){return fail(e);}},
       setAccess:async list=>{try{return await setField("access",list);}catch(e){return fail(e);}},
     };
-  },[authorName,prodDoc]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[authorName,prodDoc]);
   return { prodDoc, prodApi };
 }
 
@@ -378,7 +378,7 @@ export function useCashinSync(canCash, currentUser) {
         .then(()=>{lastSharedRef.current=h;}).catch(e=>console.warn("Publication du Cash in pour les admins impossible :", e&&e.code));
     },2000);
     return ()=>clearTimeout(t);
-  },[canCash,cashStoreVer]); // eslint-disable-line
+  },[canCash,cashStoreVer]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{
     if(!canCash){ return; }
     const unsub = onSnapshot(CASHIN_DOC_REF(), (snap)=>{

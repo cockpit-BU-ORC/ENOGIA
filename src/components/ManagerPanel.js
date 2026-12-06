@@ -412,8 +412,8 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
   const activeEntry=navGroups.flatMap(g=>g.entries).find(e=>e.id===group)||navGroups[0].entries[0];
   // v196 : publie les entrées du Manager vers le menu du site (une seule barre de navigation) ; retirées en quittant le Manager.
   const navKey=activeEntry.id+"|"+navGroups.map(g=>g.label+":"+g.entries.map(e=>e.id).join(",")).join(";");
-  useEffect(()=>{if(onNav&&!phone)onNav({groups:navGroups,activeId:activeEntry.id});},[navKey,phone]); // eslint-disable-line
-  useEffect(()=>()=>{if(onNav)onNav(null);},[]); // eslint-disable-line
+  useEffect(()=>{if(onNav&&!phone)onNav({groups:navGroups,activeId:activeEntry.id});},[navKey,phone]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>()=>{if(onNav)onNav(null);},[]); // eslint-disable-line react-hooks/exhaustive-deps
   const palettePjs=useMemo(()=>(data||[]).filter(r=>r&&r.pj).map(r=>({pj:r.pj,etat:r.etat,nomProjet:getPjMeta(r.pj,r).nomProjet||""})),[data]);
   useEffect(()=>{const f=e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()==="k"){e.preventDefault();setPalOpen(o=>!o);}};window.addEventListener("keydown",f);return()=>window.removeEventListener("keydown",f);},[]);
   const showFilters=tab==="derives"||tab==="statut";

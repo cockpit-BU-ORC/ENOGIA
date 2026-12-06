@@ -235,7 +235,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
     const esc = e => { if (e.key === "Escape") setLk(null); };
     window.addEventListener("mousemove", move); window.addEventListener("mouseup", up); window.addEventListener("keydown", esc);
     return () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); window.removeEventListener("keydown", esc); };
-  }, [!!lk]); // eslint-disable-line
+  }, [!!lk]); // eslint-disable-line react-hooks/exhaustive-deps
   const startLink = (e, key, side, x, y) => { if (readOnly) return; e.preventDefault(); e.stopPropagation(); setLk({ from: key, side, x, y, fx: x, fy: y }); };
 
   // ── liens ──

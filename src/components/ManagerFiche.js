@@ -452,7 +452,7 @@ function PaiementsSection({meta,onSave,pj,onOpenCash,authorName}){
 function PaiementsManual({meta,onSave,extra}){
   const src=paiementsOf(meta);
   const [items,setItems]=useState(src);const key=JSON.stringify(src);
-  useEffect(()=>{setItems(src);},[key]); // eslint-disable-line
+  useEffect(()=>{setItems(src);},[key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [lab,setLab]=useState("");const [pc,setPc]=useState("");
   const save=next=>{setItems(next);onSave({paiements:next});};
   const mt=montantOf(meta);const pct=payPct({paiements:items});const tot=items.reduce((a,p)=>a+(Number(p.pct)||0),0);
@@ -652,11 +652,11 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
   const [folded,setFolded]=useState(()=>new Set()),[chefView,setChefView]=useState(null);
   const toggleFold=k=>setFolded(f=>{const n=new Set(f);if(n.has(k))n.delete(k);else n.add(k);return n;});
   const [selPj,setSelPj]=useState((data.find(x=>x.etat!=="SLOT_LIBRE"&&x.etat!=="SHIPPED")||data.find(x=>x.etat!=="SLOT_LIBRE")||data[0]||{}).pj||null);
-  useEffect(()=>{setChefEdit(false);},[selPj]); // eslint-disable-line
+  useEffect(()=>{setChefEdit(false);},[selPj]);
   const [multiOpen,setMultiOpen]=useState(false); // v146.18 : saisie sur plusieurs projets
   const [cdpOpen,setCdpOpen]=useState(false),[codirOpen,setCodirOpen]=useState(false); // v146.14 : rapports générés depuis la fiche projet (CODIR : super admin seulement)
   // v134 : ouverture d'un PJ demandée depuis le Point hebdo
-  useEffect(()=>{if(openPj)setSelPj(openPj);},[openPj,openNonce]); // eslint-disable-line
+  useEffect(()=>{if(openPj)setSelPj(openPj);},[openPj,openNonce]);
   const pendingNotes=useRef({});   // dernières notes envoyées (évite d'écraser une note par une autre si deux sauvegardes se suivent)
   const initialByPj=useMemo(()=>{const m={};(initialData||[]).forEach(x=>{m[x.pj]=x;});return m;},[initialData]);
   const pvOf=row=>progress&&progress[row.pj]!=null?progress[row.pj]:row.etat==="SHIPPED"?100:0;
@@ -676,7 +676,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
     if(groupBy!=="chef")return [{key:"all",head:null,rows:filteredList}];
     const m=new Map();filteredList.forEach(x=>{const cs=orcChefsOf(getPjMeta(x.pj,x));(cs.length?cs:["Sans chef de projet"]).forEach(c=>{if(!m.has(c))m.set(c,[]);m.get(c).push(x);});}); // v191 : un PJ figure chez chacun de ses chefs
     return [...m.entries()].sort((a,b)=>a[0]==="Sans chef de projet"?1:b[0]==="Sans chef de projet"?-1:a[0].localeCompare(b[0],"fr")).map(([c,rows])=>({key:"c:"+c,head:c,rows,late:rows.filter(x=>x.drift>0&&x.etat!=="SHIPPED").length}));
-  },[filteredList,groupBy,myPjs]); // eslint-disable-line
+  },[filteredList,groupBy,myPjs]);
   const pick=pj=>{setSelPj(pj);setChefView(null);setClusterView(null);};
   // v221 (demandé : « regrouper en synthèse certains PJ qui sont les mêmes (PJ461-1, -2…) ») : machines d'un même PJ regroupées dans la liste
   const [clusterOn,setClusterOn]=useState(()=>{try{return localStorage.getItem("enogia_mlist_cluster")!=="0";}catch(e){return true;}});
@@ -698,7 +698,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
       const a=el.getBoundingClientRect(),c=box.getBoundingClientRect();if(a.top>=c.top+40&&a.bottom<=c.bottom)return;
       box.scrollBy({top:a.top-c.top-Math.max(48,(c.height-a.height)/3),behavior:smooth()});},60);
     return()=>clearTimeout(t);
-  },[selPj,groupBy,clusterOn]); // eslint-disable-line
+  },[selPj,groupBy,clusterOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const meta=r?getPjMeta(r.pj,r):null;
   const ini=r?initialByPj[r.pj]:null;
   const pjDelays=useMemo(()=>{
@@ -708,7 +708,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
   const me=lc(currentUserEmail);
   // v150 : liste générale des composants (gérée par les admins) et PJ en cours dont la liste est à compléter
   const compList=getDefaultComposants();
-  const compTodo=useMemo(()=>{const act=data.filter(x=>x.etat!=="SHIPPED"&&x.etat!=="SLOT_LIBRE");const miss=act.filter(x=>{const l=composantsOf(getPjMeta(x.pj,x));return Array.isArray(getPjMeta(x.pj,x).composants)&&compList.some(c=>!l.some(y=>y.label.toLowerCase()===c.toLowerCase()));});return{total:act.length,missing:miss.length};},[data,compList]); // eslint-disable-line
+  const compTodo=useMemo(()=>{const act=data.filter(x=>x.etat!=="SHIPPED"&&x.etat!=="SLOT_LIBRE");const miss=act.filter(x=>{const l=composantsOf(getPjMeta(x.pj,x));return Array.isArray(getPjMeta(x.pj,x).composants)&&compList.some(c=>!l.some(y=>y.label.toLowerCase()===c.toLowerCase()));});return{total:act.length,missing:miss.length};},[data,compList]);
   const applyCompAll=async list=>{
     if(!savePjMetaMulti)return false;
     const patches={};

@@ -504,7 +504,7 @@ export function useSort(rows, getters, init) {
   const [sort, setSortS] = React.useState(init || { col: null, dir: null });
   const sorted = React.useMemo(() => { const g = sort.col && getters[sort.col]; if (!g || !sort.dir) return rows;
     const k = sort.dir === "desc" ? -1 : 1; return [...rows].sort((a, b) => { const x = g(a), y = g(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "fr", { numeric: true })) * k; });
-  }, [rows, sort, getters]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, sort, getters]);
   const setSort = col => setSortS(s => s.col !== col ? { col, dir: "asc" } : s.dir === "asc" ? { col, dir: "desc" } : { col: null, dir: null });
   return { sorted, sort, setSort };
 }

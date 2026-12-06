@@ -134,7 +134,7 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
     const nextMonth = ms.toLocaleDateString("fr-FR", { month: "long" });
     out.push({ id: "stats", title: "Les chiffres clés", sub: "Depuis le " + fmtD(since) + "/" + since.getFullYear() + " · et le mois prochain (" + nextMonth + ")", made: made.length, gammes, pays, months, nextMonth, toBuild: toBuild.length, toBuildG: count(toBuild, r => r.gamme), arrivals: real.filter(r => inM(r.arrivee)).length, departs: dep.length, departsP: count(dep, paysOf) });
     return out;
-  }, [live, today.getTime(), productionExclusions, closed, aGoals]); // eslint-disable-line
+  }, [live, today.getTime(), productionExclusions, closed, aGoals]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const n = slides.length, cur = slides[idx % n];
   useEffect(() => { if (paused) return; const t = setTimeout(() => setIdx(i => (i + 1) % n), SLIDE_MS); return () => clearTimeout(t); }, [idx, paused, n]);

@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v717",
+    date: "2026-12-06",
+    title: "V717 : Dépendances des crochets revues (audit D3)",
+    items: [
+      { t: "Accueil", d: "Un accueil resté ouvert la nuit met à jour ses prochains départs et ses tests au changement de jour." },
+    ],
+  },
+  {
     id: "2026-12-v716",
     date: "2026-12-06",
     title: "V716 : Trois petits mouvements : % livré, onglets, changement de page",

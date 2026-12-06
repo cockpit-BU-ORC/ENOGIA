@@ -37,7 +37,7 @@ function Donut({ parts }) {
 // machine à la une : image de la gamme et trois étiquettes de son état
 function Feature({ list, onOpen }) {
   const [i, setI] = useState(0), [out, setOut] = useState(false), n = list.length;
-  useEffect(() => { if (n < 2 || reduced()) return undefined; const t = setInterval(() => go(i + 1), 5600); return () => clearInterval(t); }); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (n < 2 || reduced()) return undefined; const t = setInterval(() => go(i + 1), 5600); return () => clearInterval(t); });
   const go = k => { if (!n) return; setOut(true); setTimeout(() => { setI(((k % n) + n) % n); setOut(false); }, reduced() ? 0 : 220); };
   if (!n) return <div className="ph-stage" />;
   const f = list[Math.min(i, n - 1)], src = img(f.r.gamme);

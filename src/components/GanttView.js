@@ -143,7 +143,6 @@ export function GanttView({onYear,onOps,data,progress,df,selEtats,setSelEtats,al
     };
     el.addEventListener("wheel",onWheel,{passive:false});
     return()=>el.removeEventListener("wheel",onWheel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   },[colW]);
 
   // synchronisation bidirectionnelle entre la barre de scroll du haut (factice) et le contenu réel

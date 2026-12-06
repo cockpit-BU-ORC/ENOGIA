@@ -253,17 +253,17 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const prodM = useProdModel(!!prodDoc);
   const safe = (fn, d, what) => { try { return fn() || d; } catch (e) { console.warn("Passeport : " + what + " ignoré(s)", e); return d; } };
   const turb = useMemo(() => safe(() => (prodDoc && prodM ? turbineOf(prodDoc, data || [r], pj, x => getPjMeta(x.pj, x), prodM.buildNeeds) : null), null, "turbines"), [prodDoc, prodM, data, r]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tests = useMemo(() => safe(() => testsLive(testsDoc, pj), {}, "tests"), [testsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sav = useMemo(() => safe(() => savLive(savDoc, pj), {}, "SAV"), [savDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
-  const scopes = useMemo(() => safe(() => achatScopes(achatsDoc, pj), {}, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
-  const achats = useMemo(() => safe(() => achatsOf(achatsDoc, pj), null, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
-  const orcAppros = useMemo(() => safe(() => approsByPj(achatsDoc), {}, "achats"), [achatsDoc]); // eslint-disable-line react-hooks/exhaustive-deps -- v678 : appros longs de la caisse atelier
-  const ready = useMemo(() => safe(() => piecesArrived(achatsDoc, pj), null, "achats"), [achatsDoc, pj]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tests = useMemo(() => safe(() => testsLive(testsDoc, pj), {}, "tests"), [testsDoc, pj]);
+  const sav = useMemo(() => safe(() => savLive(savDoc, pj), {}, "SAV"), [savDoc, pj]);
+  const scopes = useMemo(() => safe(() => achatScopes(achatsDoc, pj), {}, "achats"), [achatsDoc, pj]);
+  const achats = useMemo(() => safe(() => achatsOf(achatsDoc, pj), null, "achats"), [achatsDoc, pj]);
+  const orcAppros = useMemo(() => safe(() => approsByPj(achatsDoc), {}, "achats"), [achatsDoc]); // v678 : appros longs de la caisse atelier
+  const ready = useMemo(() => safe(() => piecesArrived(achatsDoc, pj), null, "achats"), [achatsDoc, pj]);
   // v688 : barre, gros composants (éléments achetés de la configuration machine, reconnus par leur nom ou leur valeur prévue), familles, commandes
-  const apB = useMemo(() => safe(() => approBoard(achatsDoc, pj, elementsOf(doc), el => rowOf(doc, pj, r.gamme, el).planned), null, "achats"), [achatsDoc, pj, doc, r.gamme]); // eslint-disable-line react-hooks/exhaustive-deps
+  const apB = useMemo(() => safe(() => approBoard(achatsDoc, pj, elementsOf(doc), el => rowOf(doc, pj, r.gamme, el).planned), null, "achats"), [achatsDoc, pj, doc, r.gamme]);
   const comps = activeComponents(doc);
   // v641 : configuration machine = aussi ce que le reste du passeport sait (Turbines, SAV, Achats), comme le tableau du parc
-  const liveCfg = useMemo(() => safe(() => liveOfPj({ turb, sav, scopes, doc }), {}, "configuration"), [turb, sav, scopes, doc]); // eslint-disable-line react-hooks/exhaustive-deps
+  const liveCfg = useMemo(() => safe(() => liveOfPj({ turb, sav, scopes, doc }), {}, "configuration"), [turb, sav, scopes, doc]);
   const supOn = hasArmoireSup(launchOf(doc, pj), !r.legacy && isEpc(meta)); // v643 : armoire supplémentaire (EPC)
   const mVals = machineColumns(doc).map(c => ({ c, x: c.get(launchOf(doc, pj) || {}, { gk: gammeKey(doc, r.gamme), std: stdOf(doc, r.gamme), doc, pj, live: liveCfg, sup: supOn }) })).filter(m => !(m.x.st && m.x.st.state === "na"));
   const cfgEls = new Set(mVals.map(m => m.c.el)); // v677 : éléments déjà dans la configuration machine (CEM, V2V…)

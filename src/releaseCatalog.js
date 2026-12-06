@@ -2227,4 +2227,7 @@ export const RELEASE_CATALOG = [
   { v: "716", t: "Trois petits mouvements : % livré, onglets, changement de page", items: [
     ["Interface", "« % livré » qui se compte (passeport), trait qui glisse sous les onglets, fondu de 150 ms entre les pages (audit A4)"],
   ] },
+  { v: "717", t: "Dépendances des crochets revues (audit D3)", items: [
+    ["Qualité", "Exceptions exhaustive-deps revues : 31 inutiles retirées, 19 précisées, aujourd'hui recalculé au changement de jour (audit D3)"],
+  ] },
 ];

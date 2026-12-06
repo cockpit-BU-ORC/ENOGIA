@@ -54,15 +54,15 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   // v640 : relevé des temps de Configurations (remis à zéro à chaque ouverture de la sous-page ; affiché pour le propriétaire)
   const lastSub = useRef(""); if (sub === "conf" && lastSub.current !== "conf") probeStart("Passeport ORC › Configurations du Parc Machines"); lastSub.current = sub;
   const kb = d => { if (!isOwner() || !d) return ""; try { return Math.round(JSON.stringify(d).length / 1024) + " ko"; } catch (e) { return ""; } };
-  useEffect(() => { if (sub === "conf" && machinesDoc) probe("Données reçues : passeport (machines)", null, kb(machinesDoc)); }, [machinesDoc, sub]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (sub === "conf" && savDoc) probe("Données reçues : SAV (parc)", null, kb(savDoc)); }, [savDoc, sub]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (sub === "conf" && prodDoc) probe("Données reçues : Production turbines", null, kb(prodDoc)); }, [prodDoc, sub]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sub === "conf" && machinesDoc) probe("Données reçues : passeport (machines)", null, kb(machinesDoc)); }, [machinesDoc, sub]);
+  useEffect(() => { if (sub === "conf" && savDoc) probe("Données reçues : SAV (parc)", null, kb(savDoc)); }, [savDoc, sub]);
+  useEffect(() => { if (sub === "conf" && prodDoc) probe("Données reçues : Production turbines", null, kb(prodDoc)); }, [prodDoc, sub]);
   useEffect(() => { if (sub === "conf" && data) probe("Données reçues : planning", null, data.length + " lignes"); }, [data, sub]);
   const confRows = useMemo(() => probeTime("Liste des machines (planning + parc SAV + passeport)", () => confAllRows(data, savDoc && savDoc.parc, machinesDoc), r => r.length + " machines"), [data, savDoc, machinesDoc]);
   // v635 (« ça bug sur les pages configurations, tout se fige ») : liste filtrée stable, sinon tout le tableau se recalcule à chaque rendu
   const confData = useMemo(() => confRows.filter(keep), [confRows, cdp, gam]); // eslint-disable-line react-hooks/exhaustive-deps
   const openConf = useCallback(pj => { setPick0(pj); setSub("pass"); }, []);
-  const homeOld = useMemo(() => (sub === "home" ? legacyRows(data, savDoc && savDoc.parc) : []), [sub, data, savDoc]); // eslint-disable-line react-hooks/exhaustive-deps
+  const homeOld = useMemo(() => (sub === "home" ? legacyRows(data, savDoc && savDoc.parc) : []), [sub, data, savDoc]);
   return <div>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
       <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["home", "Accueil"], ["pass", "Passeport"], ["conf", "Configurations du Parc Machines"], ["std", "Réglages du passeport"]]} />

@@ -240,7 +240,7 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
 
   const rows = useMemo(() => (doc ? doc.rows.map(r => ({ ...r, _k: statusOfK(r, today), _w: dueInfo(r, today).w })) : []), [doc, today]);
   const owners = useMemo(() => [...new Set(Object.values((doc && doc.owners) || {}).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), [doc]);
-  useEffect(() => { if (focus && focus.pj) { setTab("jalons"); setFlt("all"); setQ(focus.pj); } }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (focus && focus.pj) { setTab("jalons"); setFlt("all"); setQ(focus.pj); } }, [focus]);
 
   if (!doc) return <div style={{ ...card(), padding: 24, color: T.ink500, fontSize: FZ.sm }}>Chargement des jalons…</div>;
   const onEdit = (id, f, v) => { const { rows: nr, msg } = editRow(doc.rows, id, f, v, today); commit({ ...doc, rows: nr }, msg); };

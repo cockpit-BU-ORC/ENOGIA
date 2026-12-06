@@ -293,7 +293,7 @@ function LevelDialog({ plan, onClose, onGo }) {
 
 function HistoryDialog({ onClose, onLoad, onRestorePlan, onRestorePub }) {
   const [items, setItems] = useState(null); const [err, setErr] = useState(""); const [msg, setMsg] = useState("");
-  useEffect(() => { onLoad().then(setItems).catch(e => setErr(e.message)); }, []); // eslint-disable-line
+  useEffect(() => { onLoad().then(setItems).catch(e => setErr(e.message)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (<Modal title="Historique des publications" onClose={onClose}>
     {err && <div style={{ color: T.red500 }}>{err}</div>}{msg && <div style={{ color: T.emerald600, fontWeight: 600, margin: "6px 0" }}>{msg}</div>}
     {items === null && !err && <div style={{ color: T.ink500 }}>Chargement…</div>}
@@ -451,7 +451,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     const js = JSON.stringify(planDoc.plan);
     if (plan === null) { setPlanState(planDoc.plan); lastSaved.current = js; if (!baseRef.current) baseRef.current = planDoc.plan; return; }
     if (js !== lastSaved.current && JSON.stringify(plan) === lastSaved.current) { setPlanState(planDoc.plan); lastSaved.current = js; }
-  }, [planDoc]); // eslint-disable-line
+  }, [planDoc]); // eslint-disable-line react-hooks/exhaustive-deps
   // référence « Ouverture de la page » : le plan tel qu'il était au chargement (ou à sa création)
   useEffect(() => { if (plan && plan.v === 2 && !baseRef.current) baseRef.current = plan; }, [plan]);
   // enregistrement automatique (brouillon partagé)
@@ -460,7 +460,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     setSaveSt("Enregistrement…");
     const t = setTimeout(async () => { try { await onSavePlan(plan); lastSaved.current = js; setSaveSt("Brouillon enregistré ✓"); } catch (e) { console.error(e); setSaveSt("Échec de l'enregistrement"); } }, 900);
     return () => clearTimeout(t);
-  }, [plan]); // eslint-disable-line
+  }, [plan]); // eslint-disable-line react-hooks/exhaustive-deps
   // v312 : départs changés dans la Liste / la fiche d'un PJ par un admin → reportés dans le plan (date du départ, liens gardés), une fois
   const pendDone = useRef("");
   useEffect(() => {
@@ -493,7 +493,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
   const changes = useMemo(() => plan && plan.v === 2 ? diffRows(rows || [], pubRows) : [], [rows, pubRows, plan]);
 
   // onglet « Modifications » : écart entre le plan en cours et la référence choisie (planning actuel, initial, ouverture de la page, publication)
-  useEffect(() => { if (ui.view === "changes") onLoadHistory().then(h => setHist(h || [])).catch(() => setHist([])); }, [ui.view]); // eslint-disable-line
+  useEffect(() => { if (ui.view === "changes") onLoadHistory().then(h => setHist(h || [])).catch(() => setHist([])); }, [ui.view]); // eslint-disable-line react-hooks/exhaustive-deps
   const nTouched = useMemo(() => new Set(changes.map(c => c.pj)).size, [changes]);
   const chg = useMemo(() => {
     if (ui.view !== "changes" || !plan || plan.v !== 2) return null;
@@ -576,14 +576,14 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     (rows || []).forEach(r => { if (r && ST.has(r.etat)) s.add(r.pj); });
     Object.values(sched.nodes).forEach(n => { if (n.step === "production" && n.start && n.start <= todayIso) s.add(n.pj); });
     return s; }, [rows, sched, todayIso]);
-  const conflicts = useMemo(() => live && live.v === 2 ? benchConflicts(live, sched, { skip: benchSkip, since: todayIso }) : [], [live, sched, slotSet, shippedSet]); // eslint-disable-line react-hooks/exhaustive-deps
+  const conflicts = useMemo(() => live && live.v === 2 ? benchConflicts(live, sched, { skip: benchSkip, since: todayIso }) : [], [live, sched, slotSet, shippedSet, todayIso]); // eslint-disable-line react-hooks/exhaustive-deps
   const pjsShown = useMemo(() => { if (!live || live.v !== 2) return []; const s = q.trim().toLowerCase(); return live.pjs.filter(p => (ui.showArch || !isArch(p)) && !(hideSlots && slotSet.has(p.pj)) && (!s || p.pj.toLowerCase().includes(s) || (p.nomProjet || "").toLowerCase().includes(s))); }, [live, q, hideSlots, slotSet, shippedSet, ui.showArch]); // eslint-disable-line react-hooks/exhaustive-deps
   const lanesPlan = useMemo(() => live && live.v === 2 ? { ...live, pjs: live.pjs.filter(p => !slotSet.has(p.pj) && (ui.showArch || !isArch(p))) } : live, [live, slotSet, shippedSet, ui.showArch]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleExp = (pj, force) => setExp(s => { const n = new Set(s); (force === true || !n.has(pj)) ? n.add(pj) : n.delete(pj); return n; });
   // v230 : en changeant de vue, la charge reprend le défilement de la vue affichée (couloirs ou Gantt)
-  useEffect(() => { const el = (ui.view === "lanes" ? lref : gref).current; setScrollX(el ? el.scrollLeft : 0); }, [ui.view]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const el = (ui.view === "lanes" ? lref : gref).current; setScrollX(el ? el.scrollLeft : 0); }, [ui.view]);
   const goToday = () => { const el = (ui.view === "lanes" ? lref : gref).current; if (el) el.scrollLeft = Math.max(0, (tl.today - tl.lo) * tl.px - 160); };
-  useEffect(() => { if (plan && plan.v === 2) { const t = setTimeout(goToday, 60); return () => clearTimeout(t); } }, [plan === null, ui.zoom, ui.view]); // eslint-disable-line
+  useEffect(() => { if (plan && plan.v === 2) { const t = setTimeout(goToday, 60); return () => clearTimeout(t); } }, [plan === null, ui.zoom, ui.view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!planLoaded) return <div className="pg-root"><style>{pgCss()}</style><div style={{ color: T.ink500, padding: 20 }}>Chargement du plan…</div></div>;
   const empty = !plan || plan.v !== 2;

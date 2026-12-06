@@ -13,8 +13,8 @@ export default function Atelier3D({ state, onOpen, onPhotos, tv, onClose }) {
       if (d.type === "enogia-ready") send();
       else if (d.type === "enogia-open" && d.id != null) cb.current.onOpen(String(d.id));
       else if (d.type === "enogia-photos" && Array.isArray(d.ids)) cb.current.onPhotos(d.ids.slice(0, 20).map(String), String(d.title || "Photos").slice(0, 120)); };
-    window.addEventListener("message", on); return () => window.removeEventListener("message", on); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { send(); }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+    window.addEventListener("message", on); return () => window.removeEventListener("message", on); }, []);
+  useEffect(() => { send(); }, [state]);
   useEffect(() => { if (!tv) return undefined; const box = frame.current && frame.current.parentElement;
     try { if (box && box.requestFullscreen) box.requestFullscreen().catch(() => {}); } catch (e) { /* plein écran refusé */ }
     const k = e => { if (e.key === "Escape") onClose && onClose(); }; window.addEventListener("keydown", k);

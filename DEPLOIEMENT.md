@@ -6396,3 +6396,13 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Changement de page (App, `<div key={view}>`) : classe `enogia-page-in` = fondu d'opacité 150 ms (`--e-dur-micro`), au lieu de `enogia-float-in` (280 ms, montée de 6 px et agrandissement), gardée pour les autres fenêtres.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/countUp.js`, `src/countUp.test.js`, `src/components/ApproBoard.js`, `src/components/SharedUI.js`, `src/App.js`, `src/styles.css`.
+
+## V717 — Dépendances des crochets revues (audit D3)
+- Ce qui change : ESLint relancé sans les commentaires (`--no-inline-config`) sur tout `src` hors pages de kit (Production turbines, Achats, Production ORC, Onboarding RH, inchangées : elles reviennent par leur import) pour voir ce que chaque `eslint-disable` cachait vraiment.
+  - 31 exceptions ne cachaient plus rien : retirées (une raison écrite après `--` reste en commentaire).
+  - 19 `eslint-disable-line` nus (toutes les règles coupées) ne cachaient que `react-hooks/exhaustive-deps` : la règle est maintenant nommée, les autres règles s'appliquent de nouveau sur ces lignes.
+  - Valeurs périmées corrigées : accueil (`HomeView`) — « aujourd'hui » (`today0`) est mémorisé par jour (`dayKey`) et entre dans les dépendances des tests du jour et des prochains départs ; planificateur — `todayIso` dans les dépendances des conflits de banc.
+  - Les autres exceptions (75 hors kits) ont été relues : volontaires (signature `colSig`, compteur de version, effet au seul changement d'un PJ, fonctions recréées à chaque rendu qui ne lisent que les valeurs listées) ; `useCashinSync` se relance bien quand le planning change (`setOrdoPjs` fait monter la version).
+  - Total des exceptions du dépôt : 126 → 93 (dont 18 dans les kits).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/HomeView.js`, `src/planner/Planner.js` et les fichiers où une exception est retirée ou précisée (App, Arrange, CashBoard, Feux, MachinePassport, ManagerFiche, ManagerPanel, PassportBook, PassportFull, PassportHome, RowDetail, SharedUI, PlannerGantt, prodOrcAtelier, useAppData…).

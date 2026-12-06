@@ -100,7 +100,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-06-v716-mouvements-a4";
+const APP_BUILD_VERSION = "2026-12-06-v717-deps-hooks";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -357,7 +357,7 @@ export default function App(){
     if(authorName&&unseenChanges.every(e=>e.by&&e.by===authorName)){markChangesSeen();return;}
     if(dismissedAtRef.current===unseenChanges[0].at)return;
     setNoticeOpen(true);
-  },[loggedIn,justLoggedIn,view,unseenChanges,authorName]); // eslint-disable-line
+  },[loggedIn,justLoggedIn,view,unseenChanges,authorName]); // eslint-disable-line react-hooks/exhaustive-deps
   const closeNoticeLater=()=>{dismissedAtRef.current=unseenChanges[0]&&unseenChanges[0].at;setNoticeOpen(false);};
   // Onglet du navigateur : pastille tant que des modifications n'ont pas été lues
   useEffect(()=>{
@@ -365,7 +365,7 @@ export default function App(){
     const base=(IS_BETA?"[BÊTA] ":"")+SITE_TITLE; // v183 : nom du site ; v220 : « ENOGIA – BU ORC » (plus de « · ENOGIA » en double)
     document.title=(unseenChanges.length&&loggedIn?"● ("+unseenChanges.length+") ":"")+base;
   },[unseenChanges.length,loggedIn]);
-  useEffect(()=>{if(view==="changes"&&changeLog&&changeLog.length){markChangesSeen();setNoticeOpen(false);}},[view,changeLog]); // eslint-disable-line
+  useEffect(()=>{if(view==="changes"&&changeLog&&changeLog.length){markChangesSeen();setNoticeOpen(false);}},[view,changeLog]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Lecture temps réel du planning initial (figé, Manager uniquement)
   useEffect(()=>{

@@ -109,7 +109,7 @@ export function Arrange({ id, children, spans = {}, defaultSpan = 6, labels = {}
         void el.offsetWidth; el.style.transition = "transform 180ms cubic-bezier(.2,.8,.2,1)"; el.style.transform = "";
       } });
     rects.current = next;
-  }, [posKey]); // eslint-disable-line
+  }, [posKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const scroller = el => { for (let n = el && el.parentElement; n && n !== document.body; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n; } return null; };
   const track = (onMove, onEnd) => { let raf = 0, last = null;

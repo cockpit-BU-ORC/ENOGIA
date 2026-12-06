@@ -24,6 +24,7 @@ const RoleHome = props => <React.Suspense fallback={<div aria-busy="true" style=
 //   • prochains départs, dérives les plus fortes, et ce qui a bougé depuis ma dernière visite.
 // Toutes les lignes ouvrent la fiche du PJ ; rien n'est modifiable ici (lecture seule).
 const DAY = 86400000;
+const isoDay = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const fmtD = iso => { if (!iso) return "—"; const d = new Date(iso); return isNaN(d) ? "—" : d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }).replace(".", ""); };
 const inDays = iso => { if (!iso) return null; const d = new Date(iso); if (isNaN(d)) return null; return Math.round((d - startOfToday()) / DAY); };
@@ -48,7 +49,8 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
   // v392 (demandé : « les widgets doivent prendre en compte les PJ des chefs de projet ») : sur l'accueil d'un chef de projet, toutes les données
   // (chiffres clés, départs, parcours, widgets, Cash in) sont limitées à ses PJ — en cours et expédiés ; les autres accueils gardent tout le parc.
   const rowsAll = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE"), [data]);
-  const today0 = startOfToday();
+  // v717 (audit D3) : aujourd’hui ne change qu’au changement de jour, et les listes qui en dépendent se refont alors (page restée ouverte la nuit)
+  const dayKey = isoDay(new Date()), today0 = useMemo(() => new Date(dayKey + "T00:00:00"), [dayKey]);
   const openAll = useMemo(() => rowsAll.filter(r => r.etat !== "SHIPPED"), [rowsAll]);
   const mentions = useMemo(() => openMentionsFor(comments, myEmail), [comments, myEmail]);
 
@@ -68,7 +70,7 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
     const todayIso = today0.getFullYear() + "-" + String(today0.getMonth() + 1).padStart(2, "0") + "-" + String(today0.getDate()).padStart(2, "0");
     return openAll.filter(r => r.tests && String(r.testsFin || r.tests).slice(0, 10) >= todayIso && planOf(testsDoc, r.pj).assign.some(a => a.tid === myTester.id))
       .sort((a, b) => String(a.tests).localeCompare(String(b.tests)));
-  }, [openAll, myTester, testsDoc]); // eslint-disable-line
+  }, [openAll, myTester, testsDoc, today0]);
 
   // v188 : accueil selon le rôle (Manager › Réglages › Personnes et rôles, sinon déduit) ; les admins peuvent afficher chaque accueil.
   const profile = useMemo(() => profileOf(profiles, myEmail), [profiles, myEmail]);
@@ -111,8 +113,8 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
   const mine = useMemo(() => (fullName ? open.filter(isMine) : []), [open, fullName, myEmail]); // eslint-disable-line react-hooks/exhaustive-deps
   const shipped = useMemo(() => countShippedYTD(rows), [rows]);
   const notShipped = useMemo(() => departedNotShipped(rows), [rows]); // v243 : départ passé mais pas « Expédiée »
-  const shipped28 = useMemo(() => rows.filter(r => { if (!r.depart) return false; const n = inDays(r.depart); return n != null && n <= 0 && n >= -28; }).length, [rows]); // eslint-disable-line
-  const departs = useMemo(() => open.filter(r => r.depart && !isNaN(new Date(r.depart)) && new Date(r.depart) >= today0).sort((a, b) => new Date(a.depart) - new Date(b.depart)), [open]); // eslint-disable-line
+  const shipped28 = useMemo(() => rows.filter(r => { if (!r.depart) return false; const n = inDays(r.depart); return n != null && n <= 0 && n >= -28; }).length, [rows]);
+  const departs = useMemo(() => open.filter(r => r.depart && !isNaN(new Date(r.depart)) && new Date(r.depart) >= today0).sort((a, b) => new Date(a.depart) - new Date(b.depart)), [open, today0]);
   const next30 = departs.filter(r => inDays(r.depart) <= 30).length;
   const late = useMemo(() => open.filter(r => r.drift > 0).sort((a, b) => b.drift - a.drift), [open]);
   const STAGE_IDS = ["MONTAGE", "ELEC", "TESTS", "PACKAGING"];
