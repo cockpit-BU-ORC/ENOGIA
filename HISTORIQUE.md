@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V723** : **Boutons « Encre »** (planche validée, famille 3) : `btn()` sans fond (sec = filet fin, ghost / dan = texte), pri seule pleine avec `Btn arrow` ; `Chip` sans contour, `Chip toggle` en interrupteur ; `Segmented` en mots avec un point ; `linkBtn` souligné ; pagineur et filtres du Passeport sans boîte.
 - **V722** : **Liste, Gantt et fiche d'un PJ plus clairs** (maquette validée) : dates « 27 déc » (`fmtMode`, `MOIS3`) et en gris, départ noir, colonne Commentaires retirée ; « Tâches / Retards » en tête des deux Gantt ; « À traiter » par urgence et Voyants sans pastilles vides dans la fiche d'un PJ.
 - **V721** : **Liste et Gantt plus lisibles** (maquette validée) : colonne « À surveiller » (RAI, achats) à la place d'Avancement, états entiers ; week-ends réduits en vue Jours du Gantt production (`enogia_gantt_we`) ; en-tête du Gantt détaillé dégagé.
 - **V720** : **Animations d'Onboarding RH étendues** (choix de Gabriel) : CoTech (tampon GO), SAV (tampon CLOS, « +1 »), Demandes et cloche (coche, « +1 », message quand tout est traité), Achats (ligne livrée en vert, fiche entièrement livrée entourée ; copie locale dans le kit).

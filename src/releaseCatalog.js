@@ -2275,4 +2275,9 @@ export const RELEASE_CATALOG = [
     ["Fenêtres", "Fond plein, cartes sans ombre"],
     ["Tests", "Dernières pastilles en point + mot"],
   ] },
+  { v: "729", t: "Checklists de Tests en liste et livret en mode d'emploi", items: [
+    ["Tests", "Checklists en liste, détails sur un NOK"],
+    ["Tests", "Récapitulatif des checklists dans la fiche"],
+    ["Tests", "Livret en mode d'emploi"],
+  ] },
 ];

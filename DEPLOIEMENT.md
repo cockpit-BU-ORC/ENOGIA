@@ -6516,3 +6516,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - 5 `glassPanel()` = fond plein `T.card` + filet, sans `backdropFilter` (46 composants) ; le menu latéral (`navTokens`) garde son verre.
 - Clés `localStorage` : aucune nouvelle.
 - Fichiers : `src/theme.js`, `src/components/HomeView.js`, `ManagerNav.js`, `TestsTab.js`, `LivrablesProduit.js`, `WeeklyPoint.js`, `PassportConfigs.js`, `MentionPicker.js`, `PlanSwitch.js`.
+
+## V729 — Checklists de Tests en liste et livret en mode d'emploi
+- Ce qui change (maquette `maquettes-design/v730-checklists-livret.html` ; Gabriel valide 1A, 1C et 2D ; le point E de la maquette Gantt V729, boutons « Aujourd'hui » / « Tout replier » en texte, est aussi appliqué) :
+  - 1A `src/components/CheckList.js` (nouveau) : `CheckDialog`, fenêtre commune des checklists de debug et de tests — rubriques à gauche avec avancement, une ligne par contrôle (nom, consigne, OK / NOK, S.O. si optionnel), détails (`DEBUG_FIELDS`) seulement sur un NOK ou s'ils sont remplis, trait rouge en tête ; raccourcis O / N / S, ↓ ↑ ; « Aller au premier vide » ; fréquences et vibrations en fin de checklist de debug.
+  - 1C `CheckRecap` : l'étape de la fiche de tests montre Renseignés, À reprendre (NOK cités, « Voir les NOK » ouvre la fenêtre filtrée) et Signature (debug) ou Demandes du client (tests), avec un seul bouton « Continuer · rubrique ».
+  - 2D `BookReader` (TestFiche.js, exporté) : fenêtre en trois colonnes — sommaire numéroté (n.m) avec recherche et point d'état, étape au centre (instructions numérotées, tableau à en-tête gris, figures, encadré « Attention » pour les paragraphes qui commencent par Attention / Important…, Précédente / Suivante), « Pour cette machine » à droite en mode Contrôler (OK / Problème, commentaire, problèmes du PJ, exports) ; « Lire » sans contrôle ; Tests › Checklists › Livret : « Lire le livret » (sans PJ). Le contenu reste celui importé du Word (`planning/testbook`).
+  - Gantt : `GanttOps` et `GanttView`, « Aujourd'hui » et « Tout replier » en `btn("ghost")`.
+- Clés `localStorage` : aucune nouvelle.
+- Fichiers : `src/components/CheckList.js`, `DebugChecklist.js`, `TestFiche.js`, `ChecklistsView.js`, `GanttOps.js`, `GanttView.js`, `src/styles.css`.

@@ -10,6 +10,7 @@ import { parseDocxXml, parseChecklistText, docxDocumentXml, zipFiles } from "../
 import { parseManual, bookStepsOf, bookImages, slug } from "../manualImport";
 import { vibRows, vibSpeeds } from "../testFiche";
 import { askConfirm } from "../confirm";
+import { BookReader } from "./TestFiche";
 import { useUnsavedGuard } from "../unsavedGuard";
 
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -123,7 +124,7 @@ const shrink = (bytes, ext) => new Promise(res => {
 });
 const imgKey = src => slug(src).replace(/\//g, "-");
 function BookImportView({ book, bookApi }) {
-  const [prev, setPrev] = useState(null), [busy, setBusy] = useState(""), [err, setErr] = useState(""), [meta, setMeta] = useState({ title: "", ref: "" });
+  const [read, setRead] = useState(false), [prev, setPrev] = useState(null), [busy, setBusy] = useState(""), [err, setErr] = useState(""), [meta, setMeta] = useState({ title: "", ref: "" });
   const cur = bookStepsOf(book), pick = async e => {
     const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; setErr(""); setPrev(null); setBusy("Lecture du manuel…");
     try {
@@ -150,8 +151,10 @@ function BookImportView({ book, bookApi }) {
         <div style={{ fontSize: 16, fontWeight: 600 }}>Livret de configuration · {cur.length ? (book.title || "Livret") : "pas encore chargé"}</div>
         <div style={{ fontSize: 13, color: T.ink500 }}>{cur.length ? (book.ref ? book.ref + " · " : "") + book.chapters.length + " chapitres · " + cur.length + " étapes" + (book.at ? " · importé le " + new Date(book.at).toLocaleDateString("fr-FR") + (book.by ? " par " + book.by : "") : "") : "Importez le manuel Word : il est découpé en chapitres (titres 1) et en étapes (chaque titre qui porte du texte, un tableau ou une image)."}</div>
       </div>
+      {cur.length > 0 && <button type="button" onClick={() => setRead(true)} style={btn(true, true)}>Lire le livret</button>}{/* v729 (point 2D) : le livret se lit seul, comme un mode d'emploi */}
       <label style={{ ...btn(true), display: "inline-flex", alignItems: "center", cursor: busy ? "default" : "pointer" }}>Importer le manuel Word…<input type="file" accept=".docx" disabled={!!busy} onChange={pick} aria-label="Manuel Word (.docx)" style={{ display: "none" }} /></label>
     </section>
+    {read && <BookReader r={null} book={book} bookApi={bookApi} canMark={false} io={null} onClose={() => setRead(false)} />}
     {busy && <div role="status" style={{ fontSize: FZ.sm, color: T.ink700, fontWeight: 600 }}>{busy}</div>}
     {err && <div role="alert" style={{ fontSize: FZ.sm, color: T.red600, fontWeight: 600 }}>{err}</div>}
     {prev && <section style={{ background: T.card, border: "1.5px solid " + T.ink900, borderRadius: 12, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>

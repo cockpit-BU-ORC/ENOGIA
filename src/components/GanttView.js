@@ -212,7 +212,7 @@ export function GanttView({onYear,onOps,data,progress,df,selEtats,setSelEtats,al
         {allPJs&&<DropFilter label="PJ" options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}
         <Chip toggle on={grouped} onClick={()=>setGrouped(!grouped)} title="Regrouper les lignes par projet">Par projet</Chip>
         {onYear&&<button type="button" onClick={onYear} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Vue de l'année</button>}
-        <button onClick={scrollToToday} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Aujourd'hui</button>
+        <button onClick={scrollToToday} className="enogia-btn-ind" style={themeBtn("ghost","sm")}>Aujourd'hui</button>
       </div>
     </div>
 

@@ -2,15 +2,15 @@
 // fil des 6 étapes, livret de configuration en double page (D13), fréquences turbines et vibrations (D14), checklist de tests au format de la
 // checklist de debug avec les demandes spécifiques du client (D12), signature au doigt ou à la souris.
 import React, { useEffect, useRef, useState } from "react";
-import { glassPanel, T, FZF as FZ, btn as themeBtn } from "../theme";
-import { chipStyle, tableTh, IconBtn, linkBtn, NavIcon } from "./SharedUI";
+import { T, FZF as FZ, btn as themeBtn } from "../theme";
+import { tableTh, linkBtn, NavIcon, IconBtn, Segmented, PjPlate } from "./SharedUI";
 import { SECTIONS, statusOf } from "../testPlan";
-import { DEBUG_FIELDS } from "../debugChecklist";
 import { BOOK_DOC, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress, testRows, setTestMark, setTestDetail, addAsk, delAsk } from "../testFiche";
 import { bookStepsOf, manualProgress, filterSteps, setStep, stepStatus, STEP_STATUS, exportCsv, exportJson, parseExport, printHtml } from "../manualImport";
 import { askConfirm } from "../confirm";
 import { useFxOnChange, fxPlay } from "../validateFx"; // v653
 import { AF } from "../autoFocusOk";
+import { CheckDialog, CheckRecap } from "./CheckList";
 
 const B = (v = "sec", s = "sm") => ({ ...themeBtn(v, s), flexShrink: 0 });
 const field = () => ({ padding: "4px 6px", minHeight: 30, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.xs, fontFamily: T.font, boxSizing: "border-box", width: "100%" });
@@ -23,7 +23,6 @@ export function Ring({ v, max, bad, size = 64 }) {
     <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={bad ? T.red500 : T.emerald500} strokeWidth={7} strokeLinecap="round" strokeDasharray={(c * p) + " " + c} transform={"rotate(-90 " + size / 2 + " " + size / 2 + ")"} />
     <text x={size / 2} y={size / 2 + 5} textAnchor="middle" style={{ fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, fill: T.ink900, fontVariantNumeric: "tabular-nums" }}>{Math.round(p * 100)}%</text></svg>;
 }
-const Bars = ({ total, ok, bad }) => <div aria-hidden="true" style={{ display: "flex", gap: 2, marginTop: 8 }}>{Array.from({ length: Math.min(total, 60) }, (_, i) => <i key={i} style={{ flex: 1, height: 8, borderRadius: 4, background: i < ok ? T.emerald500 : i < ok + bad ? T.red500 : T.surfaceAlt }} />)}</div>;
 
 // ── fil des étapes (gauche de la fiche)
 export function StepRail({ steps, cur, onPick }) {
@@ -46,7 +45,6 @@ export const StepHead = ({ title, lead }) => <div style={{ marginBottom: 14 }}><
 // Par étape : case de validation, statut (À faire, OK, Problème), commentaire. Suivi : progression, filtres, synthèse des problèmes ;
 // exports CSV, JSON, PDF imprimable ; réimport d'un export (JSON ou CSV) pour reprendre une session. Réponses : plans[PJ].book.rows.
 const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
-const ST_TONE = { todo: () => [T.ink700, T.surfaceAlt], ok: () => [T.emerald600, T.emerald100], pb: () => [T.red600, T.red100] };
 function useBookIo({ r, plan, book, saveTests, who, meta }) {
   const rows = (plan.book && plan.book.rows) || {}, info = { title: book.title || BOOK_DOC.title, ref: book.ref || "", pj: r.pj, nom: meta && meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : "", at: new Date().toISOString() };
   const base = (book.ref ? book.ref + " - " : "") + "Livret " + r.pj;
@@ -121,104 +119,107 @@ function BookImg({ k, src, bookApi }) {
   if (none) return <div style={{ fontSize: 12, color: T.ink500, border: "1px dashed " + T.line, borderRadius: 8, padding: 8, margin: "6px 0" }}>Image non disponible ({src})</div>;
   return url ? <img src={url} alt="" style={{ display: "block", maxWidth: "100%", height: "auto", borderRadius: 4, margin: "8px 0", border: "1px solid " + T.line, background: "#FFFFFF" }} /> : <div aria-hidden="true" style={{ height: 120, borderRadius: 4, background: T.surfaceAlt, margin: "8px 0" }} />;
 }
-function Blocks({ blocks, book, bookApi, big }) {
-  return blocks.map((b, i) => b.t === "img" ? <BookImg key={i} src={b.src} k={(book.images || {})[b.src]} bookApi={bookApi} />
-    : b.t === "table" ? <div key={i} style={{ overflowX: "auto", margin: "8px 0" }}><table style={{ borderCollapse: "collapse", fontSize: big ? 14 : 12, width: "100%" }}><tbody>{b.rows.map((rw, j) => <tr key={j}>{(Array.isArray(rw) ? rw : rw.c || []).map((c, k) => <td key={k} style={{ border: "1px solid " + T.line, padding: "4px 6px", fontWeight: j === 0 ? 600 : 400, background: j === 0 ? T.surfaceAlt : "transparent", verticalAlign: "top" }}>{c}</td>)}</tr>)}</tbody></table></div>
-    : <p key={i} style={{ margin: big ? "0 0 10px" : "0 0 7px", fontSize: big ? 18 : FZ.sm, lineHeight: 1.5, maxWidth: big ? "62ch" : undefined, color: b.cap ? T.ink500 : T.ink900, fontStyle: "normal", paddingLeft: b.list ? 16 : 0, position: "relative", whiteSpace: "pre-line" }}>{b.list && <span aria-hidden="true" style={{ position: "absolute", left: 2 }}>•</span>}{b.text}</p>);
+// v729 (maquette maquettes-design/v730-checklists-livret.html, point 2D validé) : le livret se lit comme un mode d'emploi — sommaire numéroté
+// avec recherche à gauche, l'étape au centre (instructions numérotées, tableau de paramètres, figures, encadré « Attention »), et à droite
+// « Pour cette machine » (OK / Problème, commentaire) quand il est ouvert depuis un PJ en mode Contrôler. Ouvert sans PJ = lecture seule.
+const WARN = /^(attention|important|danger|avertissement|nota|remarque)\b/i;
+function Blocks({ blocks, book, bookApi }) {
+  const out = []; let list = null;
+  const flush = () => { if (list) { out.push(<ol key={"l" + out.length} style={{ listStyle: "none", margin: "0 0 14px", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>{list.map((t, j) => <li key={j} style={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", gap: 10, fontSize: 15, lineHeight: 1.55, color: T.ink700 }}>
+    <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: "50%", boxShadow: "inset 0 0 0 1.5px " + T.ink900, color: T.ink900, display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontSize: 13, fontWeight: 500 }}>{j + 1}</span><span style={{ whiteSpace: "pre-line" }}>{t}</span></li>)}</ol>); list = null; } };
+  blocks.forEach((b, i) => {
+    if (b.t === "p" && b.list) { (list = list || []).push(b.text); return; }
+    flush();
+    if (b.t === "img") out.push(<figure key={i} style={{ margin: "16px 0 6px", borderRadius: 12, border: "1px solid " + T.line, background: T.surface, padding: 14, display: "grid", placeItems: "center" }}><BookImg src={b.src} k={(book.images || {})[b.src]} bookApi={bookApi} /></figure>);
+    else if (b.t === "table") { const rows = b.rows.map(rw => (Array.isArray(rw) ? rw : rw.c || [])), [h, ...rest] = rows;
+      out.push(<div key={i} style={{ margin: "8px 0 16px", maxWidth: 680 }}><table style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>
+        <thead><tr>{h.map((c, k) => <th key={k} style={{ textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 10px", borderBottom: "1px solid " + T.ink300, overflowWrap: "anywhere" }}>{c}</th>)}</tr></thead>
+        <tbody>{rest.map((rw, j) => <tr key={j}>{rw.map((c, k) => <td key={k} style={{ padding: "8px 10px", borderBottom: "1px solid " + T.line, verticalAlign: "top", color: T.ink900, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere", ...(k === 0 && rw.length > 2 ? { fontFamily: T.fontMono, fontSize: 13, color: T.ink500 } : {}) }}>{c}</td>)}</tr>)}</tbody></table></div>); }
+    else if (b.cap) out.push(<p key={i} style={{ margin: "0 0 14px", fontSize: 12, color: T.ink500 }}>{b.text}</p>);
+    else if (WARN.test(b.text)) out.push(<p key={i} style={{ margin: "14px 0", padding: "10px 14px", borderLeft: "3px solid " + T.amber500, background: T.surface, borderRadius: "0 8px 8px 0", fontSize: 14, lineHeight: 1.5, color: T.ink700, whiteSpace: "pre-line", maxWidth: "70ch" }}>{b.text}</p>);
+    else out.push(<p key={i} style={{ margin: "0 0 12px", fontSize: 15, lineHeight: 1.6, maxWidth: "68ch", color: T.ink700, whiteSpace: "pre-line" }}>{b.text}</p>);
+  });
+  flush(); return out;
 }
-// v390 (maquette v389-livret-4-pistes.html, piste B « pas à pas » choisie) : une étape à la fois, en plein écran — code et consigne en grand,
-// image du manuel à droite, en bas OK / Problème (un seul geste : statut + validée ; OK passe à la suivante ; touches O / P, ← →) ;
-// bande des chapitres en haut ; « Sommaire » = volet (filtres, liste, problèmes, exports, reprise d'une session).
-function ChapBand({ book, rows, curChap, onPick }) {
-  return <div style={{ display: "flex", gap: 4, padding: "10px 20px 0" }}>
-    {book.chapters.map(c => { const on = c.id === curChap;
-      return <button key={c.id} type="button" onClick={() => onPick(c.id)} aria-current={on ? "step" : undefined} title={c.title} style={{ flex: Math.max(1, c.steps.length), minWidth: 0, border: "none", background: "transparent", padding: "4px 0", cursor: "pointer", textAlign: "left", fontFamily: T.font }}>
-        <span aria-hidden="true" style={{ display: "flex", gap: 1, height: 6 }}>{c.steps.map(s => { const st = stepStatus(rows[s.id]); return <i key={s.id} style={{ flex: 1, borderRadius: 2, background: st === "ok" ? T.emerald500 : st === "pb" ? T.red500 : T.line }} />; })}</span>
-        <span style={{ display: "block", fontSize: 12, marginTop: 3, color: on ? T.ink900 : T.ink500, fontWeight: on ? 600 : 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.title}</span>
-      </button>; })}
-  </div>;
-}
-function BookReader({ r, book, bookApi, canMark, io, focus, onClose }) {
-  const [flt, setFlt] = useState({ status: "all", chap: (focus && focus.chap) || "", q: "" }), [showPb, setShowPb] = useState(false), [sum, setSum] = useState(false), [msg, setMsg] = useState("");
-  const list = filterSteps(book, io.rows, flt), pr = manualProgress(book, io.rows), all = bookStepsOf(book);
-  const [cur, setCur] = useState(() => { if (focus && focus.id) return Math.max(0, all.findIndex(s => s.id === focus.id)); if (focus && focus.chap) return 0; const i = all.findIndex(s => stepStatus(io.rows[s.id]) === "todo"); return Math.max(0, i); });
-  const at = Math.min(cur, Math.max(0, list.length - 1)), s = list[at], row = s ? io.rows[s.id] || {} : {}, st = stepStatus(row);
-  const cmtRef = useRef(null);
-  const go = i => { setMsg(""); setCur(Math.max(0, Math.min(list.length - 1, i))); };
-  const needNote = () => st === "pb" && !((cmtRef.current && cmtRef.current.value.trim()) || row.c);
-  const next = () => { if (needNote()) { setMsg("Décrivez le problème avant de passer à la suivante."); if (cmtRef.current) cmtRef.current.focus(); return; } if (at < list.length - 1) go(at + 1); else setMsg("Dernière étape de la sélection."); };
-  const saveNote = () => { const t = cmtRef.current ? cmtRef.current.value.trim() : ""; if (s && t !== (row.c || "")) io.setRow(s.id, { c: t }); };
-  const mark = v => { if (!s || !canMark) return; saveNote(); io.setRow(s.id, { s: v, v: true }); setMsg("");
-    if (v === "ok") { if (at < list.length - 1) setCur(at + 1); else setMsg("Dernière étape de la sélection."); } else if (cmtRef.current) cmtRef.current.focus(); };
-  const live = useRef({}); live.current = { mark, next, go, at, sum };
+const dotOf = st => st === "ok" ? { background: T.ink900, borderRadius: "50%" } : st === "pb" ? { background: T.red600, transform: "rotate(45deg)", borderRadius: 1 } : { boxShadow: "inset 0 0 0 1.5px " + T.ink300, borderRadius: "50%" };
+export function BookReader({ r, book, bookApi, canMark, io, focus, onClose }) {
+  const all = bookStepsOf(book), rows = (io && io.rows) || {}, pr = manualProgress(book, rows);
+  const num = {}; book.chapters.forEach((c, i) => c.steps.forEach((x, j) => { num[x.id] = (i + 1) + "." + (j + 1); }));
+  const [mode, setMode] = useState(io ? "check" : "read"), check = mode === "check" && !!io;
+  const [q, setQ] = useState(""), [msg, setMsg] = useState("");
+  const [curId, setCurId] = useState(() => { if (focus && focus.id) return focus.id; if (focus && focus.chap) { const x = all.find(y => y.chap === focus.chap); if (x) return x.id; } const t = io && all.find(x => stepStatus(rows[x.id]) === "todo"); return (t || all[0] || {}).id; });
+  const list = filterSteps(book, rows, { q }), at = Math.max(0, all.findIndex(x => x.id === curId)), s = all[at], row = (s && rows[s.id]) || {}, st = stepStatus(row);
+  const cmtRef = useRef(null), artRef = useRef(null);
+  const go = id => { setMsg(""); setCurId(id); if (artRef.current) artRef.current.scrollTop = 0; };
+  const prev = all[at - 1], nxt = all[at + 1];
+  const saveNote = () => { const t = cmtRef.current ? cmtRef.current.value.trim() : ""; if (s && io && t !== (row.c || "")) io.setRow(s.id, { c: t }); };
+  const mark = v => { if (!s || !canMark || !check) return; saveNote(); io.setRow(s.id, { s: v, v: true }); setMsg("");
+    if (v === "ok") { if (nxt) go(nxt.id); else setMsg("Dernière étape du livret"); } else if (cmtRef.current) cmtRef.current.focus(); };
+  const next = () => { if (check && st === "pb" && !((cmtRef.current && cmtRef.current.value.trim()) || row.c)) { setMsg("Décrivez le problème avant de passer à la suivante"); if (cmtRef.current) cmtRef.current.focus(); return; } if (nxt) go(nxt.id); };
+  const live = useRef({}); live.current = { mark, next, prev, go };
   useEffect(() => { const k = e => { const tag = e.target && e.target.tagName, L = live.current;
-      if (e.key === "Escape") { if (L.sum) setSum(false); else onClose(); return; }
+      if (e.key === "Escape") { onClose(); return; }
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "ArrowRight") { e.preventDefault(); L.next(); } else if (e.key === "ArrowLeft") { e.preventDefault(); L.go(L.at - 1); }
-      else if (canMark && (e.key === "o" || e.key === "O")) { e.preventDefault(); L.mark("ok"); } else if (canMark && (e.key === "p" || e.key === "P")) { e.preventDefault(); L.mark("pb"); } };
-    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose, canMark]);
-  const setF = p => { setFlt(f => ({ ...f, ...p })); setCur(0); };
-  const goId = id => { const i = list.findIndex(x => x.id === id); if (i >= 0) go(i); else { setFlt({ status: "all", chap: "", q: "" }); setCur(Math.max(0, all.findIndex(x => x.id === id))); } setSum(false); };
-  const goChap = cid => { setFlt({ status: "all", chap: "", q: "" }); setCur(Math.max(0, all.findIndex(x => x.chap === cid))); setMsg(""); };
-  const imgs = s ? s.blocks.filter(b => b.t === "img") : [], txt = s ? s.blocks.filter(b => b.t !== "img") : [];
-  const chip = (v, l, n) => { const on = flt.status === v; return <button key={v} type="button" aria-pressed={on} onClick={() => setF({ status: v })} style={chipStyle(on)}>{l} <span style={{ opacity: 0.7 }}>{n}</span></button>; };
-  const stBtn = (v, label, key) => { const on = st === v, ok = v === "ok", c = ok ? T.emerald600 : T.red600, bg = ok ? T.emerald100 : T.red100;
-    return <button type="button" onClick={() => mark(v)} aria-pressed={on} style={{ minHeight: 48, padding: "0 18px", borderRadius: 8, border: "1.5px solid " + c, background: on ? c : bg, color: on ? T.onFill : c, fontFamily: T.font, fontSize: 15, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-      {label}<span aria-hidden="true" style={{ fontSize: 12, fontWeight: 500, border: "1px solid currentColor", borderRadius: 4, padding: "0 4px", opacity: 0.8 }}>{key}</span></button>; };
-  const crumb = s ? [s.chapTitle, ...s.path.slice(1, -1)].filter((x, i, a) => x && a.indexOf(x) === i).join(" › ") : "";
-  return <div role="dialog" aria-modal="true" aria-label={"Livret de configuration " + r.pj} className="enogia-book-reader" style={{ position: "fixed", inset: 0, zIndex: 10020, background: T.surface, display: "flex", flexDirection: "column", fontFamily: T.font }}>
-    <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 20px", borderBottom: "1px solid " + T.line, ...glassPanel(), border: "none", flexWrap: "wrap" }}>
-      <button type="button" onClick={() => setSum(v => !v)} aria-expanded={sum} style={B(sum ? "pri" : "sec", "md")}>Sommaire</button>
-      <div style={{ minWidth: 0 }}><div style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{book.title || BOOK_DOC.title} · {r.pj}</div>
-        <div style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{pr.valid} / {pr.total} validées · <span style={{ color: T.emerald600 }}>{pr.ok} OK</span> · <span style={{ color: pr.pb ? T.red600 : T.ink500, fontWeight: pr.pb ? 600 : 400 }}>{pr.pb} problème{pr.pb > 1 ? "s" : ""}</span></div></div>
-      <span style={{ flex: 1 }} />
-      <span style={{ fontSize: 13, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{list.length ? "Étape " + (at + 1) + " / " + list.length : "Aucune étape"}{list.length !== all.length ? " (filtre)" : ""}</span>
-      <button type="button" onClick={onClose} style={B("sec", "md")}>Quitter</button>
-    </header>
-    <ChapBand book={book} rows={io.rows} curChap={s && s.chap} onPick={goChap} />
-    <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex" }}>
-      {sum && <aside aria-label="Sommaire du livret" style={{ width: 320, maxWidth: "88vw", flexShrink: 0, borderRight: "1px solid " + T.line, background: T.card, padding: 14, overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-        <div role="group" aria-label="Filtrer par statut" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>{chip("all", "Toutes", pr.total)}{chip("todo", "À faire", pr.todo)}{chip("ok", "OK", pr.ok)}{chip("pb", "Problème", pr.pb)}</div>
-        <select value={flt.chap} onChange={e => setF({ chap: e.target.value })} aria-label="Filtrer par chapitre" style={{ ...field(), fontSize: FZ.sm, minHeight: 34 }}><option value="">Tous les chapitres</option>{book.chapters.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
-        <input type="search" value={flt.q} onChange={e => setF({ q: e.target.value })} placeholder="Rechercher dans le livret" aria-label="Rechercher dans le livret" style={{ ...field(), fontSize: FZ.sm, minHeight: 34 }} />
-        <ol style={{ listStyle: "none", margin: 0, padding: 0, borderTop: "1px solid " + T.line }}>
-          {list.map((x, i) => { const xs = stepStatus(io.rows[x.id]), on = i === at, head = i === 0 || list[i - 1].chap !== x.chap;
-            return <li key={x.id}>{head && <div style={{ fontSize: 12, fontWeight: 500, color: T.ink500, padding: "8px 4px 2px" }}>{x.chapTitle}</div>}
-              <button type="button" onClick={() => { go(i); setSum(false); }} aria-current={on ? "step" : undefined} style={{ width: "100%", display: "flex", gap: 8, alignItems: "center", padding: "5px 6px", minHeight: 36, border: "none", borderRadius: 8, background: on ? T.surfaceAlt : "transparent", cursor: "pointer", textAlign: "left", fontFamily: T.font, fontSize: 13, color: T.ink900 }}>
-                <span aria-label={Object.fromEntries(STEP_STATUS)[xs]} style={{ width: 18, height: 18, borderRadius: 4, flexShrink: 0, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 600, background: xs === "ok" ? T.emerald100 : xs === "pb" ? T.red100 : T.surfaceAlt, color: xs === "ok" ? T.emerald600 : xs === "pb" ? T.red600 : T.ink500 }}>{xs === "ok" ? "✓" : xs === "pb" ? "!" : "·"}</span>
-                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.title}</span></button></li>; })}
-        </ol>
-        <div style={{ borderTop: "1px solid " + T.line, paddingTop: 8 }}>
-          <button type="button" aria-expanded={showPb} onClick={() => setShowPb(v => !v)} style={{ border: "none", background: "transparent", padding: 0, fontWeight: 500, fontSize: 13, color: pr.pb ? T.red600 : T.ink700, cursor: "pointer", fontFamily: T.font, minHeight: 28 }}>Synthèse des problèmes ({pr.problems.length}) {showPb ? "▾" : "▸"}</button>
-          {showPb && (pr.problems.length ? pr.problems.map(p => <button key={p.id} type="button" onClick={() => goId(p.id)} style={{ display: "block", width: "100%", textAlign: "left", border: "none", borderLeft: "3px solid " + T.red500, background: T.red100, borderRadius: 4, padding: "6px 8px", marginTop: 6, cursor: "pointer", fontFamily: T.font }}>
-            <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: T.ink900 }}>{p.title}</span><span style={{ display: "block", fontSize: 12, color: T.ink700 }}>{p.chap}{p.c ? " · " + p.c : ""}</span></button>) : <div style={{ fontSize: 12, color: T.ink500, marginTop: 4 }}>Aucun problème signalé</div>)}
-        </div>
-        <IoButtons io={io} canMark={canMark} compact />
-      </aside>}
-      {!s ? <div style={{ padding: 40, color: T.ink500, fontSize: FZ.sm }}>Aucune étape avec ces filtres</div>
-        : <article key={s.id} aria-label={s.title} className="enogia-book-step enogia-cl-in" style={{ flex: 1, minWidth: 0, overflow: "auto", padding: "18px 24px 24px", display: "grid", gridTemplateColumns: imgs.length ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr)", gap: 28, alignContent: "start" }}>
-          <div style={{ minWidth: 0, maxWidth: 760 }}>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              {crumb && <span style={{ fontSize: 13, color: T.ink500 }}>{crumb}</span>}
-              <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 4, padding: "0 6px", lineHeight: "20px", color: ST_TONE[st]()[0], background: ST_TONE[st]()[1] }}>{Object.fromEntries(STEP_STATUS)[st]}</span>
-            </div>
-            <h2 style={{ margin: "8px 0 14px", fontFamily: T.fontDisplay, fontSize: 32, fontWeight: 600, letterSpacing: "-.02em", lineHeight: 1.15, color: T.ink900 }}>{s.title}</h2>
-            <Blocks blocks={txt} book={book} bookApi={bookApi} big />
-            {row.by && <div style={{ fontSize: 12, color: T.ink500, marginTop: 10 }}>{Object.fromEntries(STEP_STATUS)[st]} · {row.by}{row.at ? " · " + fdt(row.at) : ""}</div>}
+      if (e.key === "ArrowRight") { e.preventDefault(); L.next(); } else if (e.key === "ArrowLeft") { e.preventDefault(); if (L.prev) L.go(L.prev.id); }
+      else if (e.key === "o" || e.key === "O") { e.preventDefault(); L.mark("ok"); } else if (e.key === "p" || e.key === "P") { e.preventDefault(); L.mark("pb"); } };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  const seg = (on, bad) => ({ flex: 1, minHeight: 40, borderRadius: 8, border: "none", fontFamily: T.font, fontSize: 14, fontWeight: 600, cursor: canMark ? "pointer" : "default", background: on ? (bad ? T.red600 : T.ink900) : "transparent", color: on ? T.onFill : T.ink700, boxShadow: on ? "none" : "inset 0 0 0 1px " + T.line });
+  const pager = (x, right) => x ? <button type="button" onClick={() => (right ? next() : go(x.id))} className="e-hov" style={{ display: "flex", flexDirection: "column", alignItems: right ? "flex-end" : "flex-start", gap: 2, padding: "8px 10px", borderRadius: 8, border: "none", background: "transparent", "--e-hov-bg": T.surface, cursor: "pointer", fontFamily: T.font, color: T.ink900, fontSize: 14, fontWeight: 600, textAlign: right ? "right" : "left", minWidth: 0 }}>
+    <span style={{ fontSize: 12, fontWeight: 500, color: T.ink500 }}>{right ? "Suivante →" : "← Précédente"}</span>{num[x.id]} {x.title}</button> : <span />;
+  const ids = new Set(list.map(x => x.id));
+  return <div role="dialog" aria-modal="true" aria-label={"Livret de configuration" + (r ? " " + r.pj : "")} className="enogia-book-reader" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
+    style={{ position: "fixed", inset: 0, zIndex: 10020, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12, fontFamily: T.font }}>
+    <div style={{ width: "min(1600px,100%)", height: "96dvh", display: "flex", flexDirection: "column", background: T.card, borderRadius: 20, boxShadow: T.shadowLg, overflow: "hidden", color: T.ink900 }}>
+      <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 20px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
+        <span style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 500 }}>{book.title || BOOK_DOC.title}</span>
+        {book.ref && <span style={{ fontSize: 13, color: T.ink500, fontFamily: T.fontMono }}>{book.ref}</span>}
+        <span style={{ flex: 1 }} />
+        {io && <Segmented label="Mode du livret" size="md" value={mode} onChange={setMode} options={[["read", "Lire"], ["check", "Contrôler " + r.pj]]} />}
+        <IconBtn icon="close" label="Fermer le livret" onClick={onClose} />
+      </header>
+      <div className="enogia-book-cols" style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: check ? "280px minmax(0,1fr) 300px" : "280px minmax(0,1fr)" }}>
+        <nav aria-label="Sommaire du livret" style={{ borderRight: "1px solid " + T.line, background: T.surface, padding: "14px 12px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un paramètre, un repère…" aria-label="Chercher dans le livret" style={{ ...field(), fontSize: 13, minHeight: 34, marginBottom: 8 }} />
+          {book.chapters.map((c, i) => { const vis = c.steps.filter(x => ids.has(x.id)); if (!vis.length) return null; const cp = pr.byChap[i] || {};
+            return <div key={c.id}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, fontWeight: 600, color: T.ink500, padding: "12px 8px 4px" }}><span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{i + 1} · {c.title}</span>
+                {check && <span style={{ whiteSpace: "nowrap", color: cp.pb ? T.red600 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{cp.pb ? cp.pb + " problème" + (cp.pb > 1 ? "s" : "") : cp.valid + " / " + cp.total}</span>}</div>
+              {vis.map(x => { const on = s && x.id === s.id; return <button key={x.id} type="button" onClick={() => go(x.id)} aria-current={on ? "page" : undefined} className="e-hov"
+                style={{ width: "100%", display: "flex", gap: 8, alignItems: "center", padding: "6px 8px", minHeight: 32, border: "none", borderRadius: 6, background: on ? T.card : "transparent", "--e-hov-bg": T.card, boxShadow: on ? "0 0 0 1px " + T.line : "none", cursor: "pointer", textAlign: "left", fontFamily: T.font, fontSize: 13, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink700 }}>
+                <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink500, width: 30, flex: "none" }}>{num[x.id]}</span><span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{x.title}</span>
+                {check && <i aria-label={Object.fromEntries(STEP_STATUS)[stepStatus(rows[x.id])]} style={{ width: 8, height: 8, flex: "none", ...dotOf(stepStatus(rows[x.id])) }} />}</button>; })}
+            </div>; })}
+          {!list.length && <div style={{ fontSize: 13, color: T.ink500, padding: 8 }}>Rien ne correspond à « {q} »</div>}
+        </nav>
+        <article ref={artRef} aria-label={s ? s.title : "Livret"} style={{ overflowY: "auto", padding: "26px 40px 32px", minWidth: 0 }}>
+          {s ? <div key={s.id} className="enogia-cl-in" style={{ maxWidth: 820 }}>
+            <div style={{ fontSize: 12, color: T.ink500, marginBottom: 8 }}>{[s.chapTitle, ...s.path.slice(1)].filter((x, i, a) => x && a.indexOf(x) === i).join(" › ")}</div>
+            <h2 style={{ margin: "0 0 18px", fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, letterSpacing: "-.01em", lineHeight: 1.2, color: T.ink900 }}><span style={{ color: T.ink300, fontWeight: 400, marginRight: 10 }}>{num[s.id]}</span>{s.title}</h2>
+            <Blocks blocks={s.blocks} book={book} bookApi={bookApi} />
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 28, paddingTop: 14, borderTop: "1px solid " + T.line }}>{pager(prev)}{pager(nxt, true)}</div>
+          </div> : <div style={{ color: T.ink500, fontSize: FZ.sm }}>Le livret est vide</div>}
+        </article>
+        {check && s && <aside aria-label="Contrôle pour cette machine" style={{ borderLeft: "1px solid " + T.line, padding: "20px 18px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 12 }}>
+          <span style={{ fontSize: 12, color: T.ink500 }}>Pour cette machine</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={r.pj} />{r.gamme && <span style={{ fontSize: 13, color: T.ink500 }}>{r.gamme}</span>}</div>
+          {canMark ? <div role="group" aria-label={"Résultat de l'étape " + num[s.id]} style={{ display: "flex", gap: 6 }}>
+            <button type="button" aria-pressed={st === "pb"} onClick={() => mark("pb")} style={seg(st === "pb", true)}>Problème</button>
+            <button type="button" aria-pressed={st === "ok"} onClick={() => mark("ok")} style={seg(st === "ok")}>OK</button></div>
+            : <span style={{ fontSize: 14, fontWeight: 600, color: st === "pb" ? T.red600 : T.ink900 }}>{Object.fromEntries(STEP_STATUS)[st]}</span>}
+          <textarea ref={cmtRef} key={s.id + "|" + (row.c || "")} defaultValue={row.c || ""} disabled={!canMark} onBlur={saveNote} rows={3}
+            placeholder={st === "pb" ? "Décrivez le problème (obligatoire)" : "Commentaire (valeur lue, écart…)"} aria-label={"Commentaire : " + s.title}
+            style={{ ...field(), fontSize: 13, minHeight: 72, resize: "vertical", borderColor: st === "pb" && !row.c ? T.red600 : undefined }} />
+          {msg && <span role="status" style={{ fontSize: 13, fontWeight: 500, color: /avant/.test(msg) ? T.red600 : T.ink700 }}>{msg}</span>}
+          {row.by && <span style={{ fontSize: 12, color: T.ink500 }}>{Object.fromEntries(STEP_STATUS)[st]} · {row.by}{row.at ? " · " + fdt(row.at) : ""}</span>}
+          {canMark && <span style={{ fontSize: 12, color: T.ink500 }}>Raccourcis : O = OK, P = problème, ← → = étape précédente / suivante</span>}
+          <div style={{ borderTop: "1px solid " + T.line, paddingTop: 10, fontSize: 13, color: T.ink700, lineHeight: 1.6 }}>
+            <b style={{ fontWeight: 600, color: T.ink900 }}>Ce PJ</b><br />{pr.ok} OK · <span style={{ color: pr.pb ? T.red600 : T.ink700, fontWeight: pr.pb ? 600 : 500 }}>{pr.pb} problème{pr.pb > 1 ? "s" : ""}</span> · {pr.todo} à faire
+            {pr.problems.slice(0, 3).map(p => <button key={p.id} type="button" onClick={() => go(p.id)} style={{ ...linkBtn(), display: "block", textAlign: "left", color: T.red600, fontSize: 12, marginTop: 4 }}>{num[p.id]} {p.title}{p.c ? " : " + p.c : ""}</button>)}
           </div>
-          {imgs.length > 0 && <div style={{ minWidth: 0 }}><Blocks blocks={imgs} book={book} bookApi={bookApi} /></div>}
-        </article>}
+          <div style={{ marginTop: "auto", borderTop: "1px solid " + T.line, paddingTop: 10 }}><IoButtons io={io} canMark={canMark} compact /></div>
+        </aside>}
+      </div>
     </div>
-    {s && <footer className="enogia-book-act" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 20px", borderTop: "1px solid " + T.line, background: T.card, flexWrap: "wrap" }}>
-      <button type="button" onClick={() => go(at - 1)} disabled={at === 0} style={B("sec", "md")}>‹ Précédente</button>
-      <input ref={cmtRef} key={s.id + "|" + (row.c || "")} defaultValue={row.c || ""} disabled={!canMark} onBlur={saveNote} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); saveNote(); e.currentTarget.blur(); } }}
-        placeholder={st === "pb" ? "Décrivez le problème (obligatoire)" : "Commentaire (facultatif)"} aria-label={"Commentaire : " + s.title}
-        style={{ ...field(), flex: "1 1 240px", minHeight: 48, fontSize: 15, borderColor: st === "pb" && !row.c ? T.red600 : undefined }} />
-      {canMark && stBtn("pb", "Problème", "P")}
-      {canMark && stBtn("ok", at < list.length - 1 ? "OK, suivante" : "OK", "O")}
-      <button type="button" onClick={next} disabled={at >= list.length - 1} aria-label="Étape suivante" style={B("ghost", "md")}>Suivante ›</button>
-      {msg && <span role="status" style={{ flexBasis: "100%", fontSize: 13, fontWeight: 500, color: /avant/.test(msg) ? T.red600 : T.ink700 }}>{msg}</span>}
-    </footer>}
   </div>;
 }
 
@@ -274,78 +275,46 @@ function SpeedTable({ plan, rows, model, canMark, saveTests, who, canAdmin }) {
 
 // ── checklist de tests au format de la checklist de debug (+ D12 demandes du client)
 export function TestsChecklistStep({ r, plan, catalog, act, canMark, canAsk, saveTests, who, pr, extra }) {
-  const [open, setOpen] = useState(false);
-  const groups = testRows(plan, catalog, act), label = k => (SECTIONS.find(x => x[0] === k) || [])[1];
+  const [open, setOpen] = useState(false), [focusNok, setFocusNok] = useState(false);
+  const groups = testRows(plan, catalog, act), label = k => (SECTIONS.find(x => x[0] === k) || [])[1], tres = plan.tres || {};
+  const noks = groups.flatMap(g => [...g.rows, ...g.asks].filter(x => statusOf(plan, g.k, x.id) === "ko").map(x => ({ label: x.label, pb: ((tres[g.k] || {})[x.id] || {}).pb })));
+  const firstTodo = (groups.find(g => [...g.rows, ...g.asks].some(x => !["ok", "ko"].includes(statusOf(plan, g.k, x.id)))) || {}).k;
+  const nAsk = plan.asks.length, askDone = groups.flatMap(g => g.asks.map(x => statusOf(plan, g.k, x.id))).filter(v => v === "ok" || v === "ko").length;
+  // v729 (maquette V730, point 1C) : récapitulatif en trois colonnes, les NOK en clair, une seule action « Continuer »
   return <>
-    <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 16, alignItems: "center", border: "1px solid " + T.line, borderRadius: 12, padding: "14px 16px", background: T.card }}>
-      <Ring v={pr.done} max={pr.total || 1} bad={pr.ko > 0} />
-      <div style={{ minWidth: 0 }}><div style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, color: T.ink900 }}>{pr.done} test{pr.done > 1 ? "s" : ""} renseigné{pr.done > 1 ? "s" : ""} sur {pr.total}</div>
-        <div style={{ fontSize: 13, color: T.ink500 }}>{pr.ok} OK{pr.ko ? " · " + pr.ko + " NOK" : ""}{plan.asks.length ? " · " + plan.asks.length + " demande" + (plan.asks.length > 1 ? "s" : "") + " du client" : ""}</div>
-        <Bars total={pr.total} ok={pr.ok} bad={pr.ko} /></div>
-      <button type="button" onClick={() => setOpen(true)} style={B("ghost", "md")}>{canMark ? (pr.done ? "Continuer la checklist" : "Remplir la checklist de tests") : canAsk ? "Ouvrir · demandes du client" : "Voir la checklist"}</button>
+    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+      <button type="button" onClick={() => { setFocusNok(false); setOpen(true); }} style={B("sec", "md")}>{canMark ? (pr.done ? (firstTodo ? "Continuer · " + label(firstTodo) : "Relire la checklist") : "Remplir la checklist de tests") : canAsk ? "Ouvrir · demandes du client" : "Voir la checklist"}</button>
     </div>
-    <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 8 }}>
-      {groups.map(g => [["", g.rows], ...(g.k === "interne" ? [[" · Demandes du client", g.asks]] : [])].map(([suf, L]) => { const ok = L.filter(x => statusOf(plan, g.k, x.id) === "ok").length, ko = L.filter(x => statusOf(plan, g.k, x.id) === "ko").length;
-        return <div key={g.k + suf} style={{ borderBottom: "1px solid " + T.line, padding: "8px 2px", display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }}>{/* v727 : section en ligne, sans cadre ni fond rose */}
-          <span>{label(g.k)}{suf}</span><span style={{ fontVariantNumeric: "tabular-nums", color: ko ? T.red600 : T.ink500, fontWeight: ko ? 600 : 500 }}>{ko ? ko + " NOK · " : ""}{ok + ko} / {L.length}</span></div>; }))}
-    </div>
+    <CheckRecap done={pr.done} total={pr.total} noks={noks} onOpenNok={() => { setFocusNok(true); setOpen(true); }}
+      detail={groups.map(g => { const L = g.rows, d = L.filter(x => ["ok", "ko"].includes(statusOf(plan, g.k, x.id))).length; return label(g.k) + " " + d + " / " + L.length; }).join(", ")}
+      third={<><span style={{ fontSize: 12, color: T.ink500 }}>Demandes du client</span><span style={{ fontFamily: T.fontDisplay, fontSize: 30, fontWeight: 400, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{nAsk}</span>
+        <span style={{ fontSize: 13, color: T.ink500 }}>{nAsk ? askDone + " renseignée" + (askDone > 1 ? "s" : "") + " sur " + nAsk : canAsk ? "Le chef de projet les ajoute dans la checklist" : "Aucune demande"}</span></>} />
     {extra}
-    {open && <TestsChecklistDialog {...{ r, plan, catalog, act, canMark, canAsk, saveTests, who }} onClose={() => setOpen(false)} />}
+    {open && <TestsChecklistDialog {...{ r, plan, catalog, act, canMark, canAsk, saveTests, who, focusNok }} onClose={() => setOpen(false)} />}
   </>;
 }
-function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTests, who, onClose }) {
+function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTests, who, focusNok, onClose }) {
   const [ask, setAsk] = useState(null), groups = testRows(plan, catalog, act);
-  useEffect(() => { const k = e => { if (e.key === "Escape" && !ask) onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose, ask]);
   const tres = plan.tres || {}, label = k => (SECTIONS.find(x => x[0] === k) || [])[1];
   const all = groups.flatMap(g => [...g.rows, ...g.asks].map(x => ({ ...x, k: g.k }))), done = all.filter(x => ["ok", "ko"].includes(statusOf(plan, x.k, x.id))).length, ko = all.filter(x => statusOf(plan, x.k, x.id) === "ko").length;
-  const th = { ...tableTh({ sticky: true, bg: T.surfaceAlt }), whiteSpace: "normal", overflowWrap: "anywhere" }; // v457 : en-tête commun, collé en haut ; v675 : à la ligne
-  const td = { padding: "4px 6px", borderBottom: "1px solid " + T.line, verticalAlign: "top", fontSize: FZ.xs, color: T.ink900, overflowWrap: "anywhere" };
-  const Cell = ({ k, id, val, lab }) => { const st = statusOf(plan, k, id), on = (val === "ok" && st === "ok") || (val === "nok" && st === "ko");
-    return <button type="button" disabled={!canMark} aria-pressed={on} aria-label={lab} onClick={() => saveTests(setTestMark(plan, k, id, val, who))}
-      style={{ width: 30, minHeight: 30, borderRadius: 6, border: "1.5px solid " + (on ? (val === "ok" ? T.ink900 : T.red600) : T.line), background: on ? (val === "ok" ? T.ink900 : T.red600) : T.card, color: T.onFill, display: "grid", placeItems: "center", cursor: canMark ? "pointer" : "default", fontFamily: T.font }}>{on ? <NavIcon name={val === "ok" ? "check" : "close"} size={14} /> : ""}</button>; }; // v727 (Encre, point D) : case remplie d'encre (OK) ou de rouge (NOK)
-  const Row = ({ k, x }) => { const d = (tres[k] || {})[x.id] || {}, st = statusOf(plan, k, x.id);
-    return <tr>
-      <td style={{ ...td, fontWeight: 600, color: st === "ko" ? T.red600 : T.ink900, boxShadow: st === "ko" ? "inset 3px 0 0 " + T.red600 : "none" }}>{x.label}{x.ask && <span style={{ display: "block", fontWeight: 500, fontSize: 12, color: T.info600, marginTop: 2 }}>{x.fiche ? "fiche projet" : "demande du client"}{x.by ? " · " + x.by : ""}{x.at ? " · " + fdt(x.at) : ""}</span>}
-        {x.ask && canAsk && !x.fiche && <button type="button" onClick={async () => { if (await askConfirm({ title: "Retirer la demande « " + x.label + " » ?", message: "Elle disparaît de la checklist de tests de " + r.pj + ".", confirmLabel: "Retirer la demande", danger: true })) saveTests(delAsk(plan, x.id)); }} style={{ border: "none", background: "transparent", color: T.red600, fontSize: 12, fontWeight: 500, padding: 0, marginTop: 2, cursor: "pointer", fontFamily: T.font, minHeight: 24 }}>Retirer</button>}</td>
-      <td style={{ ...td, textAlign: "center" }}><Cell k={k} id={x.id} val="ok" lab={"OK : " + x.label} /></td>
-      <td style={{ ...td, textAlign: "center" }}><Cell k={k} id={x.id} val="nok" lab={"NOK : " + x.label} /></td>
-      {DEBUG_FIELDS.map(([f, l]) => <td key={f} style={td}><textarea rows={1} disabled={!canMark} key={f + x.id + (d[f] || "")} defaultValue={d[f] || ""} aria-label={l + " : " + x.label} onBlur={e => { const t = e.target.value.trim(); if (t !== (d[f] || "")) saveTests(setTestDetail(plan, k, x.id, { [f]: t })); }} style={{ ...field(), resize: "vertical" }} /></td>)}
-      <td style={{ ...td, color: T.ink700, whiteSpace: "pre-line", lineHeight: 1.4 }}>{x.hint}</td>
-    </tr>; };
-  return <div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-    <div role="dialog" aria-modal="true" aria-label={"Checklist de tests " + r.pj} style={{ width: "min(1680px,100%)", height: "96dvh", minHeight: 0, display: "flex", flexDirection: "column", ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "12px 16px", borderBottom: "1px solid " + T.line }}>
-        <div style={{ flex: "1 1 300px" }}><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>Checklist de tests · <span style={{ fontFamily: T.fontMono }}>{r.pj}</span></div>
-          <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Même format que la checklist de debug : OK ou NOK sur chaque test ; en cas de NOK, le problème, sa cause, le correctif et le temps passé. Enregistré à chaque saisie.</div></div>
-        <IconBtn icon="close" label="Fermer" onClick={onClose} />
-      </div>
-      <div style={{ overflowY: "auto", overflowX: "hidden", flex: 1 }}>{/* v675 : plus de défilement de côté — colonnes en proportions, textes à la ligne */}
-        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
-          <colgroup><col style={{ width: "18%" }} /><col style={{ width: 48 }} /><col style={{ width: 48 }} /><col style={{ width: "13%" }} /><col style={{ width: "13%" }} /><col style={{ width: "14%" }} /><col style={{ width: "8%" }} /><col /></colgroup>
-          <thead><tr><th style={th}>Test</th><th style={{ ...th, textAlign: "center" }}>OK</th><th style={{ ...th, textAlign: "center" }}>NOK</th>{DEBUG_FIELDS.map(([f, l]) => <th key={f} style={th}>{l}</th>)}<th style={th}>Objectifs du test</th></tr></thead>
-          {groups.map(g => <React.Fragment key={g.k}>
-            <tbody><tr><th colSpan={8} style={{ textAlign: "left", padding: "8px 8px", background: T.surface, fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, borderBottom: "1px solid " + T.line }}>{label(g.k)}</th></tr>
-              {g.rows.length === 0 && <tr><td colSpan={8} style={{ ...td, color: T.ink500 }}>Aucun test retenu</td></tr>}
-              {g.rows.map(x => <Row key={x.id} k={g.k} x={x} />)}</tbody>
-            {g.k === "interne" && <tbody><tr><th colSpan={8} style={{ textAlign: "left", padding: "14px 8px 6px", color: T.ink900, fontSize: 13, fontWeight: 600, borderBottom: "1px solid " + T.line }}>
-              {label(g.k)} · Demandes spécifiques du client
-              {canAsk && <button type="button" onClick={() => setAsk({ label: "", hint: "" })} style={{ ...linkBtn(), marginLeft: 12, fontWeight: 500 }}>Ajouter une demande</button>}</th></tr>
-              {ask && <tr><td colSpan={8} style={{ ...td, background: T.surface }}><div style={{ display: "grid", gridTemplateColumns: "minmax(200px,1fr) minmax(240px,2fr) auto auto", gap: 8, alignItems: "center", padding: 4 }}>
-                <input autoFocus={AF} value={ask.label} onChange={e => setAsk(a => ({ ...a, label: e.target.value }))} placeholder="Test demandé par le client" aria-label="Test demandé par le client" style={{ ...field(), fontSize: FZ.sm }} />
-                <input value={ask.hint} onChange={e => setAsk(a => ({ ...a, hint: e.target.value }))} placeholder="Objectif ou précision (facultatif)" aria-label="Objectif de la demande" style={{ ...field(), fontSize: FZ.sm }} />
-                <button type="button" disabled={!ask.label.trim()} onClick={async () => { if ((await saveTests(addAsk(plan, ask.label, ask.hint, who))) !== false) setAsk(null); }} style={B("pri", "sm")}>Ajouter</button>
-                <button type="button" onClick={() => setAsk(null)} style={B("ghost", "sm")}>Annuler</button></div></td></tr>}
-              {g.asks.length === 0 && !ask && <tr><td colSpan={8} style={{ ...td, color: T.ink500 }}>Aucune demande du client{canAsk ? " : le chef de projet les ajoute ici" : ""}</td></tr>}
-              {g.asks.map(x => <Row key={x.id} k={g.k} x={x} />)}</tbody>}
-          </React.Fragment>)}
-        </table>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "10px 16px", borderTop: "1px solid " + T.line }}>
-        <span style={{ fontSize: FZ.sm, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{done} / {all.length} renseignés{ko ? <span style={{ color: T.red600 }}> · {ko} NOK</span> : ""}</span>
-        <span style={{ flex: 1 }} /><span style={{ fontSize: 12, color: T.ink500 }}>La liste des tests se règle dans Tests › Catalogue ; « Choisir les tests » dans l'étape pour cette machine</span>
-      </div>
-    </div>
-  </div>;
+  const st = (k, id) => { const v = statusOf(plan, k, id); return v === "ok" ? "ok" : v === "ko" ? "nok" : ""; };
+  const item = (k, x) => ({ id: k + ":" + x.id, k, tid: x.id, label: x.label, hint: x.hint, st: st(k, x.id), det: (tres[k] || {})[x.id] || {},
+    sub: x.ask ? <span style={{ display: "block", fontSize: 12, color: T.info600, marginTop: 2 }}>{x.fiche ? "fiche projet" : "demande du client"}{x.by ? " · " + x.by : ""}{x.at ? " · " + fdt(x.at) : ""}
+      {canAsk && !x.fiche && <button type="button" onClick={async () => { if (await askConfirm({ title: "Retirer la demande « " + x.label + " » ?", message: "Elle disparaît de la checklist de tests de " + r.pj + ".", confirmLabel: "Retirer la demande", danger: true })) saveTests(delAsk(plan, x.id)); }} style={{ ...linkBtn(), color: T.red600, marginLeft: 10, fontSize: 12 }}>Retirer</button>}</span> : null });
+  const keep = L => L.filter(x => !focusNok || x.st === "nok");
+  const sections = groups.flatMap(g => [{ id: g.k, title: label(g.k), items: keep(g.rows.map(x => item(g.k, x))), empty: "Aucun test retenu" },
+    ...(g.k === "interne" ? [{ id: g.k + "-asks", title: label(g.k) + " · demandes du client", items: keep(g.asks.map(x => item(g.k, x))), empty: "Aucune demande du client" + (canAsk ? " : le chef de projet les ajoute ici" : ""),
+      right: canAsk && !focusNok ? <button type="button" onClick={() => setAsk({ label: "", hint: "" })} style={{ ...linkBtn(), fontWeight: 500 }}>Ajouter une demande</button> : null,
+      before: ask ? <div style={{ display: "grid", gridTemplateColumns: "minmax(200px,1fr) minmax(240px,2fr) auto auto", gap: 8, alignItems: "center", padding: "8px 0", borderBottom: "1px solid " + T.line }}>
+        <input autoFocus={AF} value={ask.label} onChange={e => setAsk(a => ({ ...a, label: e.target.value }))} placeholder="Test demandé par le client" aria-label="Test demandé par le client" style={{ ...field(), fontSize: FZ.sm }} />
+        <input value={ask.hint} onChange={e => setAsk(a => ({ ...a, hint: e.target.value }))} placeholder="Objectif ou précision (facultatif)" aria-label="Objectif de la demande" style={{ ...field(), fontSize: FZ.sm }} />
+        <button type="button" disabled={!ask.label.trim()} onClick={async () => { if ((await saveTests(addAsk(plan, ask.label, ask.hint, who))) !== false) setAsk(null); }} style={B("pri", "sm")}>Ajouter</button>
+        <button type="button" onClick={() => setAsk(null)} style={B("ghost", "sm")}>Annuler</button></div> : null }] : [])]).filter(s => !focusNok || s.items.length);
+  // v729 (maquette V730, point 1A) : même fenêtre que la checklist de debug (CheckDialog)
+  return <CheckDialog title={focusNok ? "Checklist de tests · NOK" : "Checklist de tests"} pj={r.pj} holdEsc={!!ask} canMark={canMark} done={done} total={all.length} nok={ko} onClose={onClose}
+    lead="Enregistré à chaque saisie" sections={sections}
+    onMark={(it, v) => saveTests(setTestMark(plan, it.k, it.tid, v, who))} onDetail={(it, f, v) => saveTests(setTestDetail(plan, it.k, it.tid, { [f]: v }))}
+    foot={<span style={{ fontSize: 12, color: T.ink500 }}>La liste des tests se règle dans Tests › Catalogue ; « Choisir les tests » dans l'étape pour cette machine</span>} />;
 }
 
 // ── signature au doigt ou à la souris (PNG réduit à 360 × 120, comme l'image déposée)

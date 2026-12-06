@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une checklist de Tests (debug, tests) s'ouvre dans `CheckDialog` (src/components/CheckList.js : une ligne par contrôle, OK / NOK, détails seulement sur un NOK) et se résume dans la fiche par `CheckRecap` ; le livret se lit dans `BookReader` (sommaire numéroté, contrôle du PJ à droite), jamais un tableau de champs vides. (V729)
 - une carte porte un filet, jamais une ombre (l'ombre est pour ce qui flotte) ; une fenêtre, un menu ou une bulle a un fond plein (`glassPanel()`), seul le menu latéral garde son verre ; les halos de « Prochain départ » sont un choix de Gabriel. (V728)
 - dans une fenêtre, « Annuler » / « Fermer » n'ont pas de cadre (ghost ou croix) ; une case cochée se remplit (encre = OK, rouge = NOK) ; une ligne en défaut = trait rouge en tête, jamais un fond rose ; une mention s'écrit « @Nom » en violet, sans pastille. (V727)
 - un repère en tête de ligne (`LeadChip`, `DateChip`) n'a pas de fond : le chiffre seul dans la couleur du jugement ; un chiffre clé de l'accueil n'a pas de rond d'icône (libellé gris au-dessus) ; un lien d'accueil est souligné, sans flèche. (V726)
@@ -208,12 +209,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V729** : **Checklists de Tests en liste et livret en mode d'emploi** (maquette V730 validée, 1A, 1C, 2D) : `CheckDialog` (une ligne par contrôle, détails sur un NOK) pour debug et tests, `CheckRecap` dans la fiche, `BookReader` en trois colonnes (sommaire numéroté, étape, contrôle du PJ) ; Gantt : « Aujourd'hui » / « Tout replier » en texte.
 - **V728** : **Retouche ciblée unslop** (maquette validée, 2 à 5 ; le 1 — halos de « Prochain départ » — est gardé) : dernières pastilles en point + mot ; `T.shadowCard` = filet seul ; chiffres clés de l'accueil en une bande ; `glassPanel()` en fond plein (le menu latéral garde son verre).
 - **V727** : **Fenêtres et checklists en Encre** (maquette validée, B à F ; vue Présentation écartée) : état de la fiche PJ en point + mot ; fiche de tests (n° colorés, problèmes en ligne rouge) ; checklist de tests (cases remplies, trait rouge NOK, `IconBtn`) ; mentions et réactions en texte ; « Annuler » ghost dans `askConfirm`.
 - **V726** : **L'accueil en Encre** (maquette validée, A à G) : `Head` icône seule, `Pill` de l'accueil en point + mot, liens soulignés sans flèche, « Ouvrir » au survol ; La journée en colonnes à filets ; `Kpi` sans rond d'icône (libellé au-dessus) ; `LeadChip` sans carré teinté (partout) ; transports en ligne de chiffres et `Tag`.
 - **V725** : **Fenêtres et compteurs en Encre** (maquette validée, A à E) : compteurs de la Liste en ligne de chiffres ; RAI (outils en mots, tuiles `.lt-*` sans ombre ni carré teinté) ; Déclarer un retard (choix en `chipStyle`, liens, pri en contour tant qu'il manque) ; `PlanSwitch` en mots avec point qui glisse ; croix seules (`IconBtn`).
 - **V724** : **Encre ailleurs** (maquette validée, points 1 à 6) : `selInk()` pour les listes de filtre, `Pill` de statut en point + mot (losange rouge pour bad), `EtatSelect pill` idem, actions au survol (`.e-act`), menus `DropFilter` en texte avec coche, outils de `BarTools` sans cadre, fiche de tests allégée.
-- **V723** : **Boutons « Encre »** (planche validée, famille 3) : `btn()` sans fond (sec = filet fin, ghost / dan = texte), pri seule pleine avec `Btn arrow` ; `Chip` sans contour, `Chip toggle` en interrupteur ; `Segmented` en mots avec un point ; `linkBtn` souligné ; pagineur et filtres du Passeport sans boîte.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

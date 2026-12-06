@@ -85,8 +85,8 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
     <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
       {onMode && <Segmented label="Gantt" size="md" value="ops" onChange={v => v === "detail" && onMode("detail")} options={[["ops", "Tâches"], ["detail", "Retards"]]} />}{/* v722 (maquette validée) : un seul en-tête pour les deux Gantt */}
       <Segmented label="Échelle du Gantt" size="md" value={zoom} onChange={setZoom} options={Object.entries(ZOOMS).map(([k, v]) => [k, v.l])} />
-      <button type="button" onClick={goToday} style={btn("sec", "sm")}>Aujourd'hui</button>
-      <button type="button" onClick={foldAll} aria-pressed={!anyOpen} style={btn("sec", "sm")}>{anyOpen ? "Tout replier" : "Tout déplier"}</button>
+      <button type="button" onClick={goToday} style={btn("ghost", "sm")}>Aujourd'hui</button>
+      <button type="button" onClick={foldAll} aria-pressed={!anyOpen} style={btn("ghost", "sm")}>{anyOpen ? "Tout replier" : "Tout déplier"}</button>
       {zoom === "J" && <Chip toggle on={showWE} onClick={() => setShowWE(!showWE)} title={showWE ? "Réduire les week-ends à une fine bande" : "Afficher les samedis et dimanches en entier"}>Week-ends</Chip>}
       <span style={{ flex: 1 }} />
       {setSelEtats && <DropFilter label="État" options={ALL_ETATS} selected={selEtats} onChange={setSelEtats} getLabel={o => ETAT_META[o]?.label || o} />}

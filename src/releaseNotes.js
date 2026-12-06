@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v729",
+    date: "2026-12-06",
+    title: "V729 : Checklists de Tests en liste et livret en mode d'emploi",
+    items: [
+      { t: "Tests", d: "Checklists de debug et de tests plus simples : une ligne par contrôle avec sa consigne et OK / NOK ; les champs Problème, Cause, Correctif et Temps n'apparaissent que sur un NOK. Raccourcis O, N et ↓." },
+      { t: "Tests", d: "Dans la fiche de tests, chaque checklist se résume en trois chiffres et cite ses NOK en clair." },
+      { t: "Tests", d: "Le livret de configuration se lit comme un mode d'emploi : sommaire numéroté avec recherche, étapes, paramètres et figures ; depuis un PJ, OK / Problème dans la colonne de droite." },
+    ],
+  },
+  {
     id: "2026-12-v728",
     date: "2026-12-06",
     title: "V728 : Retouche ciblée unslop",
