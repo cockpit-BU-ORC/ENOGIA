@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v724",
+    date: "2026-12-06",
+    title: "V724 : Encre partout : filtres, pastilles, menus, fenêtres",
+    items: [
+      { t: "Tout le site", d: "Les pastilles d'état deviennent un point de couleur et le mot ; un retard garde son rouge et un losange. Les menus de filtre sont des lignes de texte avec une coche." },
+      { t: "Liste", d: "Filtres, outils (Export, Colonnes, Affichage) et repères « À surveiller » sans cadre." },
+      { t: "Tests", d: "La fiche de tests perd ses boîtes d'en-tête ; « Étape suivante » porte sa flèche." },
+    ],
+  },
+  {
     id: "2026-12-v723",
     date: "2026-12-06",
     title: "V723 : Boutons « Encre » : moins de formes partout",

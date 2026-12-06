@@ -481,9 +481,9 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
         <PjPlate pj={r.pj} size="lg" />
         <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.lg, color: T.ink900, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""}</span>
-        {r.gamme && <span style={{ fontFamily: T.fontLabel, fontSize: FZ.sm, fontWeight: 600, color: T.ink700, border: "1px solid " + T.line, borderRadius: 8, padding: "1px 8px" }}>{r.gamme}</span>}
+        {r.gamme && <span style={{ fontFamily: T.fontLabel, fontSize: FZ.sm, fontWeight: 500, color: T.ink500 }}>{r.gamme}</span>}{/* v724 (Encre, point 4) : gamme en texte, sans boîte */}
         <span style={{ marginLeft: "auto", fontSize: FZ.sm, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>Tests {period(r)}</span>
-        <button type="button" onClick={onClose} aria-label="Fermer la fiche" style={{ border: "1px solid " + T.line, background: "transparent", color: T.ink700, borderRadius: 8, width: 36, height: 36, cursor: "pointer", display: "grid", placeItems: "center" }}><NavIcon name="close" size={14} /></button>
+        <button type="button" onClick={onClose} aria-label="Fermer la fiche" className="e-hov e-hov-ink" style={{ border: "none", background: "transparent", color: T.ink500, "--e-hov-bg": T.surface, "--e-hov-ink": T.ink900, borderRadius: 8, width: 36, height: 36, cursor: "pointer", display: "grid", placeItems: "center" }}><NavIcon name="close" size={14} /></button>
       </div>
       <div className="enogia-fiche-body" style={{ display: "grid", gridTemplateColumns: "268px minmax(0,1fr)", minHeight: 0 }}>
         <nav aria-label="Étapes de la fiche" style={{ borderRight: "1px solid " + T.line, background: T.surface, padding: "14px 10px", overflowY: "auto" }}>
@@ -509,7 +509,7 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
         <span style={{ fontSize: 12, color: T.ink500 }}>{nDone} étape{nDone > 1 ? "s" : ""} sur 6 terminée{nDone > 1 ? "s" : ""}</span>
         <span style={{ flex: 1 }} />
         {cur > 0 && <button type="button" onClick={() => setCur(cur - 1)} style={btn(true, "ghost")}>← {steps[cur - 1].t}</button>}
-        {cur < 5 && <button type="button" onClick={() => setCur(cur + 1)} style={{ ...themeBtn("pri", "md") }}>Étape suivante : {steps[cur + 1].t}</button>}
+        {cur < 5 && <button type="button" onClick={() => setCur(cur + 1)} className="e-btn e-btn-pri" style={{ ...themeBtn("pri", "md"), paddingRight: 6, gap: 10 }}>Étape suivante : {steps[cur + 1].t}<span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={14} /></span></button>}
       </div>
     </div>
   </div>);

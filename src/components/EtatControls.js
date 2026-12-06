@@ -10,7 +10,7 @@ export function EtatSelect({value,onChange,onCreate,compact,pill}){
   const m=ETAT_META[value]||ETAT_META["A_DEFINIR"];
   const options=ASSIGNABLE_ETATS.includes(value)?ASSIGNABLE_ETATS:[value,...ASSIGNABLE_ETATS];
   // v333 (audit tablette) : pastille compacte (point + libellé, entier depuis v721) ; la vraie liste est posée dessus, invisible : un toucher l ouvre
-  if(pill)return(<span title={m.label} style={{position:"relative",display:"inline-flex",alignItems:"center",gap:6,maxWidth:"100%",minHeight:28,padding:"3px 10px 3px 8px",borderRadius:14 /* v721 : libellé entier, à la ligne si besoin */,border:"1px solid "+m.text /* v349 : bord ≥ 3:1 (WCAG 1.4.11), encre de l'état */,background:m.bg,color:m.text,fontSize:FZ.xs,fontWeight:500,fontFamily:T.font,boxSizing:"border-box"}}>
+  if(pill)return(<span title={m.label} className="e-hov" style={{position:"relative",display:"inline-flex",alignItems:"center",gap:7,maxWidth:"100%",minHeight:28,padding:"3px 6px",borderRadius:8 /* v724 (Encre, point 2) : point de l'état puis le mot, fond pâle au survol ; v721 : libellé entier */,background:"transparent",color:T.ink700,fontSize:FZ.xs,fontWeight:500,fontFamily:T.font,boxSizing:"border-box","--e-hov-bg":T.surface}}>
     <i aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:m.bar||m.text,flexShrink:0}}/>
     <span style={{minWidth:0,lineHeight:1.2,overflowWrap:"break-word"}}>{m.label}</span>
     <select aria-label={"État : "+m.label} value={value} onChange={e=>{if(e.target.value===NEW_ETAT){if(onCreate)onCreate();return;}onChange(e);}} style={{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0,cursor:"pointer",fontSize:16,border:"none",margin:0}}>

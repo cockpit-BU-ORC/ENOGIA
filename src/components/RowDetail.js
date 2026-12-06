@@ -69,10 +69,10 @@ function RoleSec({ title, sub, children }) {
 }
 // v722 (maquette v722-restes validée) : « À traiter » sans étiquette ; point et texte rouges seulement pour ce qui est urgent
 function TodoLine({ urgent, t, s, act, onAct }) {
-  return <div style={{ display: "grid", gridTemplateColumns: "12px minmax(0,1fr) auto", gap: 10, alignItems: "center" }}>
+  return <div className="e-act-scope" style={{ display: "grid", gridTemplateColumns: "12px minmax(0,1fr) auto", gap: 10, alignItems: "center" }}>
     <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: urgent ? T.red600 : T.ink300 }} />
     <span style={{ minWidth: 0, fontSize: 13 }}>{urgent ? <b style={{ fontWeight: 600, color: T.red600 }}>{t}<span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}> (urgent)</span></b> : t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span>
-    {act ? <button type="button" onClick={onAct} style={{ ...themeBtn("sec", "sm") }}>{act}</button> : <span />}</div>;
+    {act ? <button type="button" onClick={onAct} className={"e-btn e-btn-sec" + (urgent ? "" : " e-act")} style={{ ...themeBtn("sec", "sm") }}>{act}</button> : <span />}</div>;
 }
 function RoleLine({ chip, tone, t, s, act, onAct }) {
   const bg = tone === "bad" ? T.red100 : tone === "warn" ? T.amber100 : tone === "ok" ? T.emerald100 : T.surface, fg = tone === "bad" ? T.red600 : tone === "warn" ? T.amber600 : tone === "ok" ? T.emerald600 : T.ink700;

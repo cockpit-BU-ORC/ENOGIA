@@ -61,7 +61,7 @@ export function FilterTh({ label, col, fc, num, style, children, sort: sort0, on
         {label}<span aria-hidden="true" style={{ fontSize: 12, opacity: sOn ? 1 : 0.45 }}>{sOn ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}</span></button>
       : label)}
       {!nofilter && <button ref={bRef} type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={"Filtrer la colonne " + label + (on ? " (" + sel.length + " choisi" + (sel.length > 1 ? "s" : "") + ")" : "")} title={"Filtrer : " + label}
-        className="e-hov-ink" style={{ border: "none", background: on ? T.accentSoft : "transparent", color: on ? T.accentInk : T.ink500, borderRadius: 6, minWidth: 24, minHeight: 24, padding: "0 4px", cursor: "pointer", font: "inherit", fontSize: 12, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, position: "relative" }}>
+        className="e-hov-ink" style={{ border: "none", background: on ? T.surfaceAlt : "transparent", color: on ? T.ink900 : T.ink500, fontWeight: on ? 600 : 400, borderRadius: 6, minWidth: 24, minHeight: 24, padding: "0 4px", cursor: "pointer", font: "inherit", fontSize: 12, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, position: "relative" }}>
         <span aria-hidden="true">⏷</span>{on ? <span style={{ fontVariantNumeric: "tabular-nums" }}>{sel.length}</span> : null}</button>}</span>
     {open && <Pop anchor={bRef.current} onClose={() => { setOpen(false); setQ(""); }} label={"Filtre " + label}>
       {opts.length > 6 && <input type="search" value={q} onChange={e => setQ(e.target.value)} aria-label={"Chercher une valeur de " + label} placeholder="Chercher"

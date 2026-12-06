@@ -8,7 +8,7 @@ import { MachinesDemoCtx } from "../machinesCtx";
 import { T, FZ, btn, glassPanel } from "../theme";
 import { AF } from "../autoFocusOk";
 import { getPjMeta, PjPlate, orcChefsOf } from "../pjMeta";
-import { Segmented, useSheetJS } from "./SharedUI";
+import { Segmented, useSheetJS, selInk } from "./SharedUI";
 import { PageGuard } from "./PageGuard";
 import { askConfirm } from "../confirm";
 import { useMachines, useProdTurbines, useAchats, useTestsDoc, useSav } from "../useAppData";
@@ -43,7 +43,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   const cdps = useMemo(() => sortOpts([...new Set(base.flatMap(r => orcChefsOf(getPjMeta(r.pj, r))))].filter(Boolean)), [base]);
   const gams = useMemo(() => sortOpts([...new Set(base.map(r => r.gamme).filter(Boolean))]), [base]);
   const keep = r => (cdp === "*" || cdpOf(r).includes(cdp)) && (gam === "*" || r.gamme === gam);
-  const selS = { minHeight: 32, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm, padding: "0 8px", maxWidth: 220 };
+  const selS = selInk(); // v724 (Encre, point 1)
   const labS = { display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500 };
   // Turbines, Achats / Appro, Tests et SAV sont lus (lecture seule) pour remplir le passeport
   const liveOn = (sub === "pass" || sub === "home") && !demo, prod = useProdTurbines((liveOn || sub === "conf") && !demo ? true : null, authorName), ach = useAchats(sub !== "liste" && !demo ? true : null, authorName);
@@ -67,8 +67,8 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
       <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["home", "Accueil"], ["pass", "Passeport"], ["conf", "Configurations du Parc Machines"], ["std", "Réglages du passeport"]]} />
       {(sub === "pass" || sub === "conf") && <>
-        <label style={labS}>CdP ORC<select value={cdp} onChange={e => setCdp(e.target.value)} style={selS}><option value="*">Tous</option>{cdps.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
-        <label style={labS}>Gamme<select value={gam} onChange={e => setGam(e.target.value)} style={selS}><option value="*">Toutes</option>{gams.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+        <label style={labS}>CdP ORC<select value={cdp} onChange={e => setCdp(e.target.value)} className="e-sel" style={selS}><option value="*">Tous</option>{cdps.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+        <label style={labS}>Gamme<select value={gam} onChange={e => setGam(e.target.value)} className="e-sel" style={selS}><option value="*">Toutes</option>{gams.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         {(cdp !== "*" || gam !== "*") && <button type="button" onClick={() => { setCdp("*"); setGam("*"); }} style={{ border: "none", background: "transparent", color: T.accentInk, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0, position: "relative" }}>Tout effacer</button>}</>}
       {sub === "pass" && machinesDoc && <span style={{ fontSize: 12, color: T.ink500 }}>Toute la vie de la machine, de l'arrivée dans l'outil au SAV</span>}
     </div>

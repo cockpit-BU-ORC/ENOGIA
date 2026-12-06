@@ -193,10 +193,11 @@ function RaiMark({r,col}){const ctx=React.useContext(PjDialogCtx),g=raiGate(r.pj
   if(col&&g.k==="ok")return null; // v721 : la colonne « À surveiller » ne montre que ce qui demande une action
   const c=g.k==="ok"?T.emerald600:g.k==="reserve"?T.amber600:T.red600;
   const lab=g.k==="ok"?"RAI ✓":g.k==="reserve"?(col?"RAI avec réserves":"RAI ~"):(col?"RAI à faire":"RAI !"),go=ctx&&ctx.testsOk&&ctx.openPage?(e=>{e.stopPropagation();ctx.openPage("rai",r.pj);}):null; // v514 : clic = la RAI du PJ dans la page Tests
-  const st={marginLeft:col?0:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px solid "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap",background:"transparent",fontFamily:"inherit",lineHeight:"inherit"};
+  const st={marginLeft:col?0:6,fontSize:FZ.xs,fontWeight:600,color:c,border:col?"none":"1px solid "+c,borderRadius:col?6:4,padding:col?"2px 4px":"0 4px",whiteSpace:"nowrap",background:"transparent",fontFamily:"inherit",lineHeight:"inherit",...(col?{display:"inline-flex",alignItems:"center",gap:6}:{})}; // v724 (Encre, point 2) : dans la colonne, losange ou point puis le mot
+  const mk=col?<i aria-hidden="true" style={{width:7,height:7,flexShrink:0,borderRadius:g.k==="reserve"?999:1,transform:g.k==="reserve"?"none":"rotate(45deg)",background:c}}/>:null;
   const tip=g.label+(g.alert?" — départ dans "+Math.max(0,g.left)+" j":"");
   const al=g.k!=="ok"&&g.k!=="reserve"?" e-rai-alert":""; // v545 (« le logo RAI! doit être animé pour le voir et revoir ») : halo qui revient
-  return go?<button type="button" onClick={go} title={tip+" · ouvrir la RAI"} aria-label={"Ouvrir la RAI de "+r.pj+" : "+g.label} className={"e-hov"+al} style={{...st,cursor:"pointer","--e-hov-bg":T.surfaceAlt}}>{lab}</button>:<span title={tip} className={al.trim()||undefined} style={st}>{lab}</span>;}
+  return go?<button type="button" onClick={go} title={tip+" · ouvrir la RAI"} aria-label={"Ouvrir la RAI de "+r.pj+" : "+g.label} className={"e-hov"+al} style={{...st,cursor:"pointer","--e-hov-bg":T.surfaceAlt}}>{mk}{lab}</button>:<span title={tip} className={al.trim()||undefined} style={st}>{mk}{lab}</span>;}
 // v711 (audit §7) : achats qui arriveront après le lancement de la production (ou en retard, ou pas commandés) — pastille « Achats ! », détail au survol
 function AchMark({r,col}){const adv=React.useContext(AdvanceCtx),k=adv&&adv.ach&&adv.ach[r.pj];if(!k)return null;
   const c=k.level==="bad"?T.red600:T.amber600,fd=d=>d?d.slice(8,10)+"/"+d.slice(5,7):"—",why={retard:"en retard",apres:"après le lancement",nonCmd:"pas commandée"};
@@ -205,7 +206,7 @@ function AchMark({r,col}){const adv=React.useContext(AdvanceCtx),k=adv&&adv.ach&
     {k.lines.map((x,i)=><span key={i} style={{display:"flex",gap:8,justifyContent:"space-between"}}><span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.label}</span><span style={{flexShrink:0,color:x.why==="retard"?T.red600:T.ink500}}>{why[x.why]}{x.due?" · "+fd(x.due):""}</span></span>)}
     {k.n>k.lines.length&&<span style={{color:T.ink500}}>et {k.n-k.lines.length} autre{k.n-k.lines.length>1?"s":""} dans Achats / Appro</span>}
     <span style={{color:T.ink500,borderTop:"1px solid "+T.line,paddingTop:6}}>{ACHATS_RISK_RULE}</span></div>}>
-    <span aria-label={"Achats à risque pour "+r.pj+" : "+achatsRiskText(k)} style={{marginLeft:col?0:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px "+(k.level==="bad"?"solid":"dashed")+" "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap"}}>{col?(k.level==="bad"?"Achats en retard":"Achats à surveiller"):"Achats !"}</span></HoverPop>;}
+    <span aria-label={"Achats à risque pour "+r.pj+" : "+achatsRiskText(k)} style={{marginLeft:col?0:6,fontSize:FZ.xs,fontWeight:600,color:c,border:col?"none":"1px "+(k.level==="bad"?"solid":"dashed")+" "+c,borderRadius:4,padding:col?"2px 4px":"0 4px",whiteSpace:"nowrap",...(col?{display:"inline-flex",alignItems:"center",gap:6}:{})}}>{col&&<i aria-hidden="true" style={{width:7,height:7,flexShrink:0,borderRadius:k.level==="bad"?1:999,transform:k.level==="bad"?"rotate(45deg)":"none",background:c}}/>}{col?(k.level==="bad"?"Achats en retard":"Achats à surveiller"):"Achats !"}</span></HoverPop>;}
 // v721 : tri de la colonne « À surveiller » — RAI à faire 3, achats en retard 2, réserves ou achats à surveiller 1
 function alertScore(r,ach){const g=raiGate(r.pj,r.depart,r.etat);let n=0;
   if(g&&r.etat!=="SHIPPED"){if(g.k==="reserve")n+=1;else if(g.k!=="ok"&&g.alert)n+=3;}

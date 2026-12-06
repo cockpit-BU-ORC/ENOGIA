@@ -97,33 +97,33 @@ export function DropFilter({label,options,selected,onChange,getLabel,icon,sort})
           ombre resserrés pour rester dans le même registre que le reste de l'appli. */}
       {open&&createPortal(<>
         <div onClick={()=>setOpen(false)} style={{position:"fixed",inset:0,zIndex:9998}}/>
-        <div style={{position:"fixed",top:pos.top,left:pos.left,background:T.card,borderRadius:12,boxShadow:T.shadowLg,border:"1px solid "+T.line,zIndex:9999,minWidth:190,maxHeight:300,display:"flex",flexDirection:"column",fontFamily:T.font}}>
-          {sort&&<div role="group" aria-label="Trier" style={{display:"flex",flexDirection:"column",borderBottom:"1px solid "+T.line,flexShrink:0,padding:"4px 0",background:T.card,borderRadius:"12px 12px 0 0"}}>
+        <div style={{position:"fixed",top:pos.top,left:pos.left,background:T.card,borderRadius:16,boxShadow:T.shadowLg,border:"none",zIndex:9999,minWidth:200,maxHeight:320,display:"flex",flexDirection:"column",fontFamily:T.font,padding:6}}>{/* v724 (point 5) : lignes de texte, fond pâle au survol, une coche pour le choix */}
+          {sort&&<div role="group" aria-label="Trier" style={{display:"flex",flexDirection:"column",borderBottom:"1px solid "+T.line,flexShrink:0,padding:"0 0 4px",marginBottom:4,background:T.card}}>
             {[{id:"asc",label:sort.asc||"Du plus petit au plus grand",arrow:"↑"},{id:"desc",label:sort.desc||"Du plus grand au plus petit",arrow:"↓"},...(sort.extra||[]).map(x=>({...x,arrow:"↓"}))].map(o=>{const on=sort.active===o.id;return(
               <div key={o.id} role="button" tabIndex={0} aria-pressed={on} onClick={()=>{sort.onChange(on?null:o.id);}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();sort.onChange(on?null:o.id);}}}
-                style={{display:"flex",alignItems:"center",gap:8,padding:"6px 12px",cursor:"pointer",background:on?T.teal100:"transparent"}}>
-                <span aria-hidden="true" style={{width:13,textAlign:"center",fontSize:FZ.xs,fontWeight:500,color:on?T.teal600:T.ink500}}>{o.arrow}</span>
-                <span style={{fontSize:FZ.xs,color:on?T.teal600:T.ink700,fontWeight:on?500:500}}>{o.label}</span>
+                className="e-hov" style={{display:"flex",alignItems:"center",gap:8,padding:"7px 10px",borderRadius:8,cursor:"pointer",background:"transparent","--e-hov-bg":T.surface}}>
+                <span aria-hidden="true" style={{width:13,textAlign:"center",fontSize:FZ.xs,fontWeight:500,color:on?T.ink900:T.ink500}}>{o.arrow}</span>
+                <span style={{flex:1,fontSize:FZ.xs,color:on?T.ink900:T.ink700,fontWeight:on?600:500}}>{o.label}</span>{on&&<span aria-hidden="true" style={{color:T.accentInk,fontWeight:600,fontSize:FZ.xs}}>✓</span>}
               </div>);})}
           </div>}
-          <div {...pressable(()=>onChange(all?new Set():new Set(options)),{role:"checkbox","aria-checked":all})} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",cursor:"pointer",borderBottom:"1px solid "+T.line,background:T.surface,flexShrink:0,borderRadius:"12px 12px 0 0"}}>
-            <div style={{width:13,height:13,borderRadius:4,border:"1.5px solid "+(all?T.teal500:T.ink100),background:all?T.teal500:T.card,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+          <div {...pressable(()=>onChange(all?new Set():new Set(options)),{role:"checkbox","aria-checked":all})} className="e-hov" style={{display:"flex",alignItems:"center",gap:8,padding:"7px 10px",borderRadius:8,cursor:"pointer",flexShrink:0,"--e-hov-bg":T.surface}}>
+            <div style={{width:13,height:13,borderRadius:4,border:"1.5px solid "+(all?T.ink900:T.ink300),background:all?T.ink900:"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
               {all&&<span style={{color:T.card,fontSize:FZ.xs,fontWeight:500}}>✓</span>}
-              {!all&&!none&&<span style={{color:T.teal600,fontSize:FZ.xs,fontWeight:500}}>—</span>}
+              {!all&&!none&&<span style={{color:T.ink900,fontSize:FZ.xs,fontWeight:500}}>—</span>}
             </div>
             <span style={{fontSize:FZ.xs,fontWeight:500,color:T.ink700}}>Tout sélectionner</span>
           </div>
           <div style={{overflowY:"auto",flex:1}}>
             {options.map(o=>{const a=selected.has(o);return(
-              <div key={o} {...pressable(()=>toggle(o),{role:"checkbox","aria-checked":a})} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 12px",cursor:"pointer",background:a?T.teal100:T.card,borderBottom:"1px solid "+T.surface}}>
-                <div style={{width:13,height:13,borderRadius:4,border:"1.5px solid "+(a?T.teal500:T.ink100),background:a?T.teal500:T.card,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{a&&<span style={{color:T.card,fontSize:FZ.xs,fontWeight:500}}>✓</span>}</div>
-                <span style={{fontSize:FZ.xs,color:T.ink700,fontWeight:a?500:400}}>{disp(o)}</span>
+              <div key={o} {...pressable(()=>toggle(o),{role:"checkbox","aria-checked":a})} className="e-hov" style={{display:"flex",alignItems:"center",gap:8,padding:"7px 10px",borderRadius:8,cursor:"pointer","--e-hov-bg":T.surface}}>
+                <div style={{width:13,height:13,borderRadius:4,border:"1.5px solid "+(a?T.ink900:T.ink300),background:a?T.ink900:"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{a&&<span style={{color:T.card,fontSize:FZ.xs,fontWeight:500}}>✓</span>}</div>
+                <span style={{fontSize:FZ.xs,color:a?T.ink900:T.ink700,fontWeight:a?600:500}}>{disp(o)}</span>
               </div>
             );})}
           </div>
-          <div style={{padding:"8px 12px",borderTop:"1px solid "+T.line,display:"flex",justifyContent:"space-between",alignItems:"center",background:T.surface,flexShrink:0,borderRadius:"0 0 12px 12px"}}>
+          <div style={{padding:"8px 6px 2px",marginTop:4,borderTop:"1px solid "+T.line,display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:0}}>
             <span style={{fontSize:FZ.xs,color:T.ink500,fontWeight:500}}>{selected.size}/{options.length}</span>
-            <button onClick={()=>setOpen(false)} style={{padding:"4px 12px",borderRadius:8,border:"none",background:T.ink900,color:T.card,fontSize:FZ.xs,fontWeight:500,cursor:"pointer"}}>OK</button>
+            <button type="button" onClick={()=>setOpen(false)} className="e-btn e-btn-pri" style={btn("pri","sm")}>OK</button>
           </div>
         </div>
       </>,document.body)}
@@ -482,12 +482,20 @@ export function PageHead({kicker,title,sub,right,style,accent,inline,plain}){ //
 export const hoverVars = (bg, ink) => ({ ...(bg ? { "--e-hov-bg": bg } : {}), ...(ink ? { "--e-hov-ink": ink } : {}) });
 export const PILL_TONES = () => ({ ok: [T.emerald100, T.emerald600], warn: [T.amber100, T.amber600], bad: [T.red100, T.red600], info: [T.info100, T.info600],
   accent: [T.accentSoft || T.teal100, T.accentInk || T.teal600], violet: [T.violet100, T.violet600], neutral: [T.surfaceAlt, T.ink700], muted: [T.surface, T.ink500] });
+// v724 (maquette v724-encre-ailleurs.html, point 2 validé) : une pastille de statut = un point de la couleur puis le mot (plus de pilule pleine) ;
+// « bad » garde son rouge en 600 et un losange (second signe) ; neutral / muted (étiquettes, compteurs) et une pastille au fond imposé (style.background) restent en pilule.
 export function Pill({ tone = "neutral", bg, ink, size = "sm", children, style, title, className, emo }) { // v592 : emo={false} = sans émoji de statut
   const se = emo === false ? "" : statusEmo(children);
   const [b, i] = PILL_TONES()[tone] || PILL_TONES().neutral;
+  if (!(tone === "neutral" || tone === "muted") && !(style && style.background)) { const bad = tone === "bad";
+    return <span className={"e-pill e-pill-dot" + (className ? " " + className : "")} title={title} style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, fontFamily: T.fontLabel || T.font, fontSize: FZ.xs, fontWeight: bad ? 600 : 500, lineHeight: size === "md" ? "22px" : "18px", color: bad ? (ink || i) : T.ink700, whiteSpace: "nowrap", ...style }}>{se ? <span aria-hidden="true">{se}</span> : <i aria-hidden="true" style={{ width: bad ? 7 : 8, height: bad ? 7 : 8, flexShrink: 0, borderRadius: bad ? 1 : 999, transform: bad ? "rotate(45deg)" : "none", background: ink || (bg && !ink ? bg : i) }} />}{children}</span>; }
   return <span className={"e-pill" + (className ? " " + className : "")} title={title} style={{ display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, fontFamily: T.fontLabel || T.font, fontSize: FZ.xs, fontWeight: 500, lineHeight: size === "md" ? "22px" : "18px", padding: size === "md" ? "0 10px" : "0 8px", borderRadius: 999, background: bg || b, color: ink || i, whiteSpace: "nowrap", ...style }}>{se ? <span aria-hidden="true">{se}</span> : null}{children}</span>;
 }
 // v723 (Encre) : puce sans contour ni fond au repos (texte gris) ; choisie = fond gris doux, texte encre en 600 ; survol = fond très pâle.
+// v724 (point 1) : liste de choix d'un filtre écrite comme du texte — sans cadre, valeur en encre 600, chevron gris ; fond pâle au survol (.e-sel)
+export const selInk = () => ({ appearance: "none", WebkitAppearance: "none", MozAppearance: "none", border: "none", borderRadius: 8, backgroundColor: "transparent",
+  backgroundImage: "url(\"data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='m6 9 6 6 6-6' fill='none' stroke='" + T.ink500 + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>") + "\")",
+  backgroundRepeat: "no-repeat", backgroundPosition: "right 4px center", backgroundSize: "12px", padding: "0 20px 0 6px", minHeight: 30, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 600, color: T.ink900, cursor: "pointer", maxWidth: 220, "--e-sel-hov": T.surface });
 export const chipStyle = on => ({ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 28, padding: "2px 10px", borderRadius: 8, border: "1px solid transparent", background: on ? T.surfaceAlt : "transparent", color: on ? T.ink900 : T.ink500, fontFamily: T.font, fontSize: FZ.xs, fontWeight: on ? 600 : 500, cursor: "pointer", "--e-chip-hover": T.surface, "--e-chip-ink": T.ink900 });
 // v723 : toggle = bascule (Week-ends, Par projet…) dessinée en interrupteur devant le libellé ; le libellé ne change pas de forme.
 export function Chip({ on, onClick, children, count, style, title, disabled, toggle }) {

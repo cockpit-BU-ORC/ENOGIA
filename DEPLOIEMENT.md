@@ -6464,3 +6464,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - `.enogia-btn-ind` : survol = fond pâle, texte encre (`--e-ind-bg`, App.js). Passeport : pagineur sans boîte (`.pb-navg`), filtres `.pb-chip` en texte.
 - Clés `localStorage` : aucune nouvelle.
 - Fichiers : `src/theme.js`, `src/components/SharedUI.js`, `src/styles.css`, `src/App.js`, `src/components/GanttView.js`, `src/components/GanttOps.js`, `src/components/RowDetail.js`.
+
+## V724 — Encre ailleurs (points 1 à 6)
+- Ce qui change (maquette `maquettes-design/v724-encre-ailleurs.html`, les six points validés par Gabriel) :
+  - 1 Filtres : `selInk()` (SharedUI) = liste de choix en texte (sans cadre, valeur en encre 600, chevron gris, fond pâle au survol `.e-sel`) — CdP ORC et Gamme du Passeport ; bouton de filtre de colonne actif en encre (ColFilter).
+  - 2 Pastilles : `Pill` des tons de statut = point puis mot (bad : rouge 600 et losange) ; neutral / muted et fond imposé restent en pilule ; `EtatSelect pill` = point + mot ; repères RAI / Achats de la colonne « À surveiller » en losange ou point + mot.
+  - 3 Actions au survol : `.e-act` dans `.e-act-scope` ou `.enogia-wcard` visible au survol, au clavier, toujours au doigt ; « À traiter » de la fiche d'un PJ : seule l'action d'une ligne urgente reste visible.
+  - 4 Fenêtres : fiche de tests — gamme en texte, croix sans cadre, « Étape suivante » avec flèche (`.e-btn-ar`).
+  - 5 Menus : `DropFilter` — rayon 16, sans filets ni fond turquoise, fond pâle au survol, cases en encre, coche sur le tri choisi, OK = `btn("pri")`.
+  - 6 Outils : `#enogia-bar-tools button` sans cadre, fond pâle au survol.
+- Clés `localStorage` : aucune nouvelle.
+- Fichiers : `src/components/SharedUI.js`, `src/components/ColFilter.js`, `src/components/EtatControls.js`, `src/components/MachinePassport.js`, `src/components/RowDetail.js`, `src/components/TableView.js`, `src/components/TestsTab.js`, `src/styles.css`.

@@ -2252,4 +2252,9 @@ export const RELEASE_CATALOG = [
     ["Tout le site", "Boutons, puces, choix, liens et filtres en style Encre"],
     ["Gantt", "Interrupteurs Week-ends et Par projet, échelle en mots"],
   ] },
+  { v: "724", t: "Encre partout : filtres, pastilles, menus, fenêtres", items: [
+    ["Tout le site", "Pastilles en point + mot, menus de filtre en texte"],
+    ["Liste", "Filtres, outils et repères sans cadre"],
+    ["Tests", "En-tête et pied de la fiche de tests allégés"],
+  ] },
 ];
