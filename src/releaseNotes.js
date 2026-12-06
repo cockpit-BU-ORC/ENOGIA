@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v719",
+    date: "2026-12-06",
+    title: "V719 : Animations, choix de Gabriel appliqués",
+    items: [
+      { t: "Accueil", d: "Le repère de l'étape en cours ne clignote plus." },
+      { t: "Passeport ORC", d: "Sur l'accueil du passeport, les repères rouges ne pulsent plus." },
+    ],
+  },
+  {
     id: "2026-12-v718",
     date: "2026-12-06",
     title: "V718 : Pages de kit, boutons alignés sur le site (audit D2)",

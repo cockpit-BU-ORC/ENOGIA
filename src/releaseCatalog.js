@@ -2233,4 +2233,7 @@ export const RELEASE_CATALOG = [
   { v: "718", t: "Pages de kit, boutons alignés sur le site (audit D2)", items: [
     ["Qualité", "Pages de kit (Production turbines, Achats, Onboarding RH) : boutons et graisses alignés sur les briques du site (audit D2)"],
   ] },
+  { v: "719", t: "Animations, choix de Gabriel appliqués", items: [
+    ["Qualité", "Animations : choix de Gabriel appliqués (2 boucles retirées, 7 définitions mortes supprimées, halo de la case raccourci)"],
+  ] },
 ];

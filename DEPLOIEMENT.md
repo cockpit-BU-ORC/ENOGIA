@@ -6417,3 +6417,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Animations d'Onboarding RH : en attente des choix de Gabriel (récapitulatif `maquettes-design/animations-a-choisir.html`).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/ProdTurbines.js`, `src/components/Achats.js`, `src/components/OnboardingRh.js`.
+
+## V719 — Animations, choix de Gabriel appliqués
+- Ce qui change : Gabriel a choisi animation par animation (récapitulatif `maquettes-design/animations-a-choisir.html`, 130 entrées) ; tout est gardé sauf :
+  - Retirées : `eHomePulse` (point qui clignote de l'étape en cours, accueil `RoleHome`, classe `e-home-pulse`) et `ph-sev` (repère rouge qui pulse, accueil du Passeport ORC : `.ph-sev` et `.ph-m b` restent rouges, immobiles).
+  - Supprimées car jamais jouées (écrasées par des règles plus loin dans `styles.css` ou inutilisées) : `enogiaBarGrow`, `enogiaRingDraw`, `enogiaModalPop`, `enogiaModalPopOut`, `enogiaBackdropFade`, `enogiaPulseRing`, `enogiaLogoPulse`, et leurs anciennes règles (`.enogia-modal-*`, `.enogia-pulse-urgent`, `.enogia-bar-fill`, `.enogia-ring`, `.enogia-badge-pop` de tête) ; rendu inchangé.
+  - Raccourci : `eFxGlow` (halo de la case cochée) 700 → 300 ms, 12 → 10 px.
+  - Les animations de plus de 300 ms que Gabriel garde (réussites, Onboarding RH, accueil du passeport…) restent telles quelles par son choix.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/styles.css`, `src/components/RoleHome.js`.

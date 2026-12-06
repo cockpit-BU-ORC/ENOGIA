@@ -4,19 +4,6 @@
   from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-@keyframes enogiaModalPop {
-  from { opacity: 0; transform: scale(.95) translateY(8px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
-}
-@keyframes enogiaBackdropFade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-@keyframes enogiaPulseRing {
-  0%   { box-shadow: 0 0 0 0 rgba(220,38,38,.45); }
-  70%  { box-shadow: 0 0 0 7px rgba(220,38,38,0); }
-  100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
-}
 @keyframes enogiaShimmer {
   0%   { background-position: -300px 0; }
   100% { background-position: 300px 0; }
@@ -35,18 +22,9 @@
 /* Écran de connexion : effets d'ouverture/fermeture entre l'accueil ("Entrer") et la carte de
    connexion Google (demandé explicitement : "effets d'ouverture et de fermeture sur les boutons
    d'action"). */
-@keyframes enogiaModalPopOut {
-  from { opacity: 1; transform: scale(1) translateY(0); }
-  to   { opacity: 0; transform: scale(.95) translateY(8px); }
-}
 @keyframes enogiaFadeOutDown {
   from { opacity: 1; transform: translateY(0) scale(1); }
   to   { opacity: 0; transform: translateY(6px) scale(.97); }
-}
-/* Popup de transition après connexion : logo qui pulse doucement pendant l'attente. */
-@keyframes enogiaLogoPulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50%      { transform: scale(1.045); opacity: .92; }
 }
 
 /* v139 : fill-mode « backwards » (et non « both ») : une fois l'animation finie, aucun transform ne reste sur l'élément, donc les fenêtres et panneaux en position:fixed qu'il contient se calent sur l'écran et non sur la page. */
@@ -55,12 +33,7 @@
 /* v716 (audit A4, maquette validée) : changement de page = simple fondu de 150 ms (opacité seule, ex-float-in 280 ms) */
 @keyframes enogiaPageIn { from { opacity: 0; } to { opacity: 1; } }
 .enogia-page-in { animation: enogiaPageIn var(--e-dur-micro, .15s) ease-out backwards; }
-.enogia-modal-backdrop { animation: enogiaBackdropFade .18s ease both; }
-.enogia-modal-pop { animation: enogiaModalPop .25s cubic-bezier(.2,.85,.3,1.15) both; }
-.enogia-panel-backdrop { animation: enogiaBackdropFade .18s ease both; }
 .enogia-panel-slide { animation: enogiaPanelSlideIn .22s cubic-bezier(.2,.85,.3,1.1) both; }
-.enogia-pulse-urgent { animation: enogiaPulseRing var(--e-dur-long) var(--e-ease) 1; } /* v263 : 3 pulsations à l'affichage, puis fixe (plus de mouvement permanent) */
-.enogia-modal-pop-out { animation: enogiaModalPopOut .18s cubic-bezier(.4,0,.6,1) both; }
 .enogia-fade-out { animation: enogiaFadeOutDown .18s cubic-bezier(.4,0,.6,1) both; }
 /* Léger retour tactile au clic (demandé : effets sur les boutons d'action), sans dépendre d'un
    gestionnaire JS par bouton. */
@@ -133,16 +106,11 @@ input[type="checkbox"] { transition: background-color var(--e-dur-menu) ease, bo
    casser les éléments collants ou fixes à l'intérieur. Tout est coupé par « réduire les animations » (voir plus haut). */
 :root { --e-ease: cubic-bezier(.16,1,.3,1); --e-ease-in: cubic-bezier(.7,0,.84,0); } /* v183 : courbes d'entrée / de sortie (skill animation-principles) */
 @keyframes enogiaViewIn   { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes enogiaBarGrow  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes enogiaRingDraw { from { stroke-dasharray: 0 1000; } }
 @keyframes enogiaBadgePop { 0% { transform: scale(0); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 /* changement d'onglet (espace Manager), de PJ (fiche), arrivée d'une carte */
 .enogia-view-in { animation: enogiaViewIn .26s var(--e-ease) backwards; }
 /* barres d'avancement : elles se remplissent depuis la gauche ; les anneaux se dessinent */
-.enogia-bar-fill { animation: enogiaBarGrow var(--e-dur-long) var(--e-ease) backwards; transition: background-color var(--e-dur-in) ease; } /* v282 : plus de largeur animée (mise en page recalculée à chaque image) */
-.enogia-ring     { animation: enogiaRingDraw var(--e-dur-long) var(--e-ease) backwards; transition: stroke-dasharray var(--e-dur-long) var(--e-ease), stroke var(--e-dur-in) ease; }
 /* pastille « nouveautés » : elle jaillit puis émet 3 ondes discrètes pour attirer l'œil, ensuite elle reste fixe */
-.enogia-badge-pop { animation: enogiaBadgePop var(--e-dur-in) var(--e-ease) both, enogiaPulseRing var(--e-dur-long) ease-out var(--e-dur-in) 1; }
 /* tuiles qui arrivent l'une après l'autre (40 ms d'écart) */
 .enogia-stagger > * { animation: enogiaViewIn var(--e-dur-in) var(--e-ease) backwards; }
 .enogia-stagger > *:nth-child(2) { animation-delay: .04s; }
@@ -1144,8 +1112,6 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
    transform et opacity seulement, 150 à 300 ms, rien si l'appareil demande moins de mouvement */
 /* v485 (« encore trop sage ») : entrée plus marquée (460 ms, 28 px, léger zoom, 70 ms d'écart) ; l'étape en cours du prochain départ bat doucement */
 @keyframes eHomeIn { from { opacity: 0; transform: translateY(28px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes eHomePulse { 50% { opacity: .45; } }
-.e-home-pulse { animation: eHomePulse 1.6s ease-in-out infinite !important; }
 .e-home .e-wg-cell { animation: eHomeIn .46s var(--e-ease) backwards; }
 .e-home .e-wg-cell:nth-child(2) { animation-delay: .07s; } .e-home .e-wg-cell:nth-child(3) { animation-delay: .14s; } .e-home .e-wg-cell:nth-child(4) { animation-delay: .21s; }
 .e-home .e-wg-cell:nth-child(5) { animation-delay: .28s; } .e-home .e-wg-cell:nth-child(6) { animation-delay: .35s; } .e-home .e-wg-cell:nth-child(n+7) { animation-delay: .42s; }
@@ -1154,7 +1120,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
   .e-home .e-wg-body > section:not([data-flat]):hover, .e-home .e-lift:hover { transform: translateY(-6px); box-shadow: 0 0 0 1px rgba(16, 24, 34, .06), 0 24px 44px -16px rgba(16, 24, 34, .34) !important; }
 }
 .e-wg-edit .e-wg-cell { animation: none; }
-@media (prefers-reduced-motion: reduce) { .e-home-pulse { animation: none !important; } .e-home .e-wg-cell { animation: none; } .e-home .e-wg-body > section, .e-home .e-lift { transition: none; transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { .e-home .e-wg-cell { animation: none; } .e-home .e-wg-body > section, .e-home .e-lift { transition: none; transform: none !important; } }
 /* v486 (accueil) : le camion du prochain départ roule jusqu à l étape en cours (transform seulement). v488 : les halos de coin sont
    désormais dans le fond du site (halosStyle, pageBackdrop.js), sans animation ; plus aucun reflet (v487) */
 .e-truck { transform: translateX(var(--tx)); animation: eTruck 1.5s var(--e-ease) .45s backwards; }
@@ -1625,8 +1591,8 @@ html, body { margin: 0; }
    1 case qui rebondit · 2 compteur qui bondit · 3 ligne qui s'éclaire · 4 carte terminée qui s'illumine · 5 « +1 » qui monte ·
    6 anneau qui pulse · 7 ondes et étincelles · 8 confettis · 9 tampon · 10 message de félicitations ; rien ne bouge si « réduire les animations » */
 @keyframes eFxBox { 0% { transform: scale(1); } 30% { transform: scale(.78); } 65% { transform: scale(1.22); } 100% { transform: scale(1); } }
-@keyframes eFxGlow { 0% { box-shadow: 0 0 0 0 var(--g, #548C2F); } 100% { box-shadow: 0 0 0 12px transparent; } }
-.e-fx-box { animation: eFxBox .45s ease-out, eFxGlow .7s ease-out; }
+@keyframes eFxGlow { 0% { box-shadow: 0 0 0 0 var(--g, #548C2F); } 100% { box-shadow: 0 0 0 10px transparent; } } /* v719 : halo raccourci (700 → 300 ms) */
+.e-fx-box { animation: eFxBox .45s ease-out, eFxGlow .3s ease-out; }
 @keyframes eFxBump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .e-fx-bump { display: inline-block; animation: eFxBump .45s ease-out; }
 @keyframes eFxFlash { 0%, 70% { background-color: var(--fl, #E6F0DF); } 100% { background-color: transparent; } }
@@ -1759,8 +1725,7 @@ html, body { margin: 0; }
 @keyframes ph-rowin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ph-row:hover, .ph-row:focus-visible { background: var(--ph-alt); transform: translateX(3px); }
 .ph-sev { width: 6px; height: 30px; border-radius: 3px; background: var(--ph-amb); }
-.ph-row[data-t="bad"] .ph-sev { background: var(--ph-red); animation: ph-sev 2.6s ease-in-out infinite; }
-@keyframes ph-sev { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.ph-row[data-t="bad"] .ph-sev { background: var(--ph-red); } /* v719 : plus de pulsation (choix de Gabriel) */
 .ph-what { font-size: 14px; min-width: 0; } .ph-what small { display: block; color: var(--ph-ink5); font-size: 12px; }
 .ph-go { color: var(--ph-ink5); opacity: 0; transform: translateX(-4px); transition: opacity var(--e-dur-mid, .2s), transform var(--e-dur-mid, .2s); }
 .ph-row:hover .ph-go, .ph-row:focus-visible .ph-go { opacity: 1; transform: none; }
@@ -1793,7 +1758,7 @@ html, body { margin: 0; }
 .ph-m { all: unset; box-sizing: border-box; position: relative; cursor: pointer; display: flex; align-items: center; gap: 6px; width: 100%; background: var(--ph-card); border-radius: 10px; padding: 6px 8px; margin-bottom: 6px; font-size: 12px; transition: transform var(--e-dur-mid, .2s) ease-out; }
 .ph-m:hover, .ph-m:focus-visible { transform: translateY(-2px) scale(1.02); }
 .ph-m > span:not(:first-child) { color: var(--ph-ink5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.ph-m b { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ph-red); animation: ph-sev 2.6s ease-in-out infinite; }
+.ph-m b { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ph-red); }
 .ph-more { font-size: 12px; color: var(--ph-ink5); padding: 2px 4px; }
 @container ph (max-width: 1100px) { .ph-hero { grid-template-columns: 1fr; } .ph-stage { min-height: 200px; } .ph-mid { grid-template-columns: 1fr; } .ph-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ph-rail { display: none; } }
 @container ph (max-width: 640px) { .ph-tags, .ph-floor { display: none; } .ph-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ph-kpi { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; } .ph-ring { width: 40px; height: 40px; } .ph-kv { font-size: 28px; } .ph-stage { min-height: 150px; } .ph-mach { width: min(70%, 260px); } .ph-hero { padding: 18px; } .ph-h { font-size: 40px; } .ph-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ph-row { grid-template-columns: 6px auto minmax(0, 1fr); } .ph-row .ph-pill, .ph-row .ph-go { display: none; } .ph-t2 { display: none; } }

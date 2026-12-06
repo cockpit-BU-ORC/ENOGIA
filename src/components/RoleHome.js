@@ -341,7 +341,7 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
           <div aria-hidden="true" style={{ overflow: "hidden", marginTop: "auto", paddingTop: 10, paddingLeft: 12, marginLeft: -12 }}>{/* v509 : la bande du camion glisse vers la droite, sans dépasser de la page */}<div className="e-truck" style={{ "--tx": ((cur + .5) / 5 * 100) + "%", height: 24 }}><span style={{ display: "inline-block", marginLeft: -12, color: T.amber500 }}><NavIcon name="truck" size={24} /></span></div></div>
           <div role="img" aria-label={"Étape en cours : " + STG[cur][0]} style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, paddingTop: 2 }}>
             {STG.map(([l], i) => <div key={l} style={{ minWidth: 0 }}>
-              <div className={"enogia-bar-fill" + (i === cur ? " e-home-pulse" : "")} style={{ height: 6, borderRadius: 3, background: i < cur ? on : i === cur ? T.amber500 : rule, transformOrigin: "left" }} />
+              <div className={"enogia-bar-fill"} style={{ height: 6, borderRadius: 3, background: i < cur ? on : i === cur ? T.amber500 : rule, transformOrigin: "left" }} />
               <div style={{ fontSize: 12, marginTop: 6, color: i === cur ? on : dim, fontWeight: i === cur ? 600 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l}</div></div>)}
           </div></>}
       </div>
