@@ -213,12 +213,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V735** : **Accueil : charge en gris et lignes lisibles sur téléphone** : charge de l'atelier en colonnes grises (plus de blocs blancs en sombre), ruban de « Prochain départ » sans mot coupé, lignes des cadrans à la ligne sous 600 px ; la disposition des cadrans reste à Gabriel (maquette v736 non codée).
 - **V734** : **Ouverture de l'accueil : le papier reste** (variante C de la maquette V735) : la connexion s'efface sur place (220 ms), même papier que les pages (`paperStyle`), puis menu, barre et cadrans visibles entrent un à un (45 ms d'écart) ; plus d'ouverture par le cadran.
 - **V733** : **Écran de connexion revu et ouverture sur l'accueil** (audit premium, maquette V735 A validée) : bouton en encre, tout gris au repos, diagramme T-h du R1233zd(E) calculé, phrase `SITE_TAGLINE` ; calque `.e-login-layer` au-dessus du site, chargement coché ligne par ligne (1,2 à 6 s) puis ouverture par le cadran ; `AuthWait` pendant la vérification de session.
 - **V732** : **Le planificateur en Encre** (maquette V734 validée, les 5 points) : barre du haut en `Segmented` + alertes rouges, jalons écrits et ligne de PJ en trait fin, charge atelier grise avec pic et capacité en pointillé, couloirs en Funnel, fenêtre d'une tâche avec lien en mots (`startReason`) et menu en lignes cochées.
 - **V731** : **Le livret de configuration se modifie dans le site** (maquette V733 validée, A « sur place ») : `BookEditor` (textes, instructions, Attention, tableaux, images, étapes et chapitres), opérations dans `bookEdit.js` (testé, identifiants d'étape gardés), `shrink` dans `bookImg.js`.
 - **V730** : **Jalons écrits sur le Gantt et vue CODIR** (maquette V732 validée, B et C) : jalons en trait de couleur + « FAT 18 déc » au-dessus des barres (`jalPins`) ; mode « CODIR » du Gantt (`GanttCodir` : une ligne par machine, fabrication → départ sur 12 mois, trimestres, clients masquables, plein écran, PDF).
-- **V729** : **Checklists de Tests en liste et livret en mode d'emploi** (maquette V730 validée, 1A, 1C, 2D) : `CheckDialog` (une ligne par contrôle, détails sur un NOK) pour debug et tests, `CheckRecap` dans la fiche, `BookReader` en trois colonnes (sommaire numéroté, étape, contrôle du PJ) ; Gantt : « Aujourd'hui » / « Tout replier » en texte.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

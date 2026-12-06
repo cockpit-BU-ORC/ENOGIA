@@ -6572,3 +6572,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie : `login-open` montre l'accueil de démonstration derrière (`LoginOpen({ Behind })`, branché dans `demoPages.js`).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/LoginScreen.js`, `src/pageBackdrop.js`, `src/styles.css`, `src/demo/demoExtra.js`, `src/demo/demoPages.js`.
+
+## V735 — Accueil : charge en gris et lignes lisibles sur téléphone
+- Ce qui change (audit de l'accueil ; Gabriel garde l'accueil et règle lui-même la disposition des cadrans, la maquette v736 n'est pas codée) :
+  - `RoleHome.js` › cadran « Charge de l'atelier » : plus de gouttière `surfaceAlt` ni de colonne à l'encre (blanche en sombre) ; colonnes de 56 px au plus, gris `color-mix(ink300 55 %, card)` (80 % pour la semaine en cours), rouge au-dessus de la capacité, filet de base, comme la charge du planificateur (V732).
+  - `RoleHome.js` › « Prochain départ » : les étapes du ruban gardent au moins la largeur de leur mot (`minmax(max-content, 1fr)`), « Production » n'est plus coupé.
+  - `HomeView.js` › lignes des cadrans (`Row`, classes `e-home-row` / `e-home-row-main`) + `styles.css` : sous 600 px, le texte passe sous le PJ (2 lignes au plus), la date reste à droite, « Ouvrir » est masqué (toute la ligne s'ouvre).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/RoleHome.js`, `src/components/HomeView.js`, `src/styles.css`.

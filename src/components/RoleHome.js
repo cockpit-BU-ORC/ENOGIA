@@ -341,10 +341,10 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
             <span style={{ fontFamily: T.fontDisplay, fontSize: days <= 0 ? 40 : 64, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{days <= 0 ? "Aujourd'hui" : <AnimatedNumber value={days} count />}</span>
             {days > 0 && <span style={{ fontSize: FZ.sm, color: dim }}>{days > 1 ? "jours" : "jour"} · le {fmtD(r.depart)}{r.gamme ? " · " + r.gamme : ""}</span>}</div>
           <div aria-hidden="true" style={{ overflow: "hidden", marginTop: "auto", paddingTop: 10, paddingLeft: 12, marginLeft: -12 }}>{/* v509 : la bande du camion glisse vers la droite, sans dépasser de la page */}<div className="e-truck" style={{ "--tx": ((cur + .5) / 5 * 100) + "%", height: 24 }}><span style={{ display: "inline-block", marginLeft: -12, color: T.amber500 }}><NavIcon name="truck" size={24} /></span></div></div>
-          <div role="img" aria-label={"Étape en cours : " + STG[cur][0]} style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, paddingTop: 2 }}>
+          <div role="img" aria-label={"Étape en cours : " + STG[cur][0]} style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(max-content, 1fr))", columnGap: 6, paddingTop: 2 }}>{/* v735 : chaque étape garde au moins la largeur de son mot (« Production » collait à « Tests » sur téléphone) */}
             {STG.map(([l], i) => <div key={l} style={{ minWidth: 0 }}>
               <div className={"enogia-bar-fill"} style={{ height: 6, borderRadius: 3, background: i < cur ? on : i === cur ? T.amber500 : rule, transformOrigin: "left" }} />
-              <div style={{ fontSize: 12, marginTop: 6, color: i === cur ? on : dim, fontWeight: i === cur ? 600 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l}</div></div>)}
+              <div style={{ fontSize: 12, marginTop: 6, color: i === cur ? on : dim, fontWeight: i === cur ? 600 : 400, whiteSpace: "nowrap" }}>{l}</div></div>)}
           </div></>}
       </div>
     </section>; } };
@@ -453,15 +453,15 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
         <div role="img" aria-label={"Charge de l'atelier par semaine : " + C8.map(w => "semaine " + isoWeek(w.a) + ", " + w.hours + " heures sur " + w.cap).join(" ; ")} style={{ display: "grid", gridTemplateColumns: "repeat(" + C8.length + ", minmax(0, 1fr))", gap: 12, alignItems: "end", marginTop: 12 }}>
           {C8.map((w, i) => { const ov = w.hours > w.cap, now = i === 0; return (<div key={w.a} title={"Semaine du " + fmtD(w.a) + " : " + w.hours + " h prévues, capacité " + w.cap + " h"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 0 }}>
             <span style={{ fontSize: FZ.xs, fontWeight: 500, color: ov ? T.red500 : T.ink700, fontVariantNumeric: "tabular-nums" }}>{w.hours ? w.hours + " h" : "—"}</span>
-            <div style={{ width: "100%", maxWidth: 84, height: HT, position: "relative", borderRadius: 10, background: T.surfaceAlt, overflow: "hidden" }}>
-              <div className="e-col" style={{ "--i": i, position: "absolute", left: 0, right: 0, bottom: 0, height: w.hours ? Math.max(4, Math.round(HT * w.hours / max)) : 0, background: ov ? T.red500 : T.ink900, borderRadius: 10 }} />
-              <div style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(HT * w.cap / max), borderTop: "2px dashed " + (w.hours >= w.cap ? T.card : T.ink500) }} />
+            <div style={{ width: "100%", maxWidth: 56, height: HT, position: "relative", borderBottom: "1px solid " + T.line }}>{/* v735 : colonnes grises sans gouttière, comme la charge du planificateur (V732) — plus de blocs blancs en sombre */}
+              <div className="e-col" style={{ "--i": i, position: "absolute", left: 0, right: 0, bottom: 0, height: w.hours ? Math.max(4, Math.round(HT * w.hours / max)) : 0, background: ov ? T.red500 : "color-mix(in srgb, " + T.ink300 + " " + (now ? 80 : 55) + "%, " + T.card + ")", borderRadius: "4px 4px 0 0" }} />
+              <div style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(HT * w.cap / max), borderTop: "2px dashed " + (w.hours >= w.cap ? T.card : T.ink700) }} />
             </div>
             <span style={{ fontSize: FZ.xs, fontWeight: now ? 600 : 400, color: now ? T.ink900 : T.ink500, display: "inline-flex", alignItems: "center", gap: 5 }}>{now && <i aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 99, background: T.amber500 }} />}S{isoWeek(w.a)}</span>
             <span style={{ fontSize: 12, color: ov ? T.red500 : T.ink500, fontVariantNumeric: "tabular-nums", minHeight: 16 }}>{!w.hours ? "" : ov ? "+" + (w.hours - w.cap) + " h" : Math.round(w.hours / (w.cap || 1) * 100) + " %"}</span>
           </div>); })}
         </div>
-        <div style={{ ...grey, marginTop: 8 }}>Heures d'atelier prévues chaque semaine (planificateur, sinon heures du planning) ; pointillé = capacité ; sous chaque semaine, le taux de charge ou les heures au-dessus de la capacité ; point or = semaine en cours</div></>}</>); } };
+        <div style={{ ...grey, marginTop: 8 }}>Heures d'atelier prévues chaque semaine (planificateur, sinon heures du planning) ; pointillé = capacité ; sous chaque semaine, le taux de charge ou les heures au-dessus de la capacité ; point or et colonne plus marquée = semaine en cours</div></>}</>); } };
   W.arrdep = { label: "Arrivées et départs", span: 5, render: () => sec("arrdep", "Arrivées et départs", S.depart.ring, <>
     <Head title="Arrivées et départs" sub="cette semaine" count={arrDep.length} />
     {arrDep.length === 0 ? empty("check", "Ni arrivée ni départ cette semaine", "") :

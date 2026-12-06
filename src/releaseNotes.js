@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v735",
+    date: "2026-12-06",
+    title: "V735 : Accueil : charge en gris et lignes lisibles sur téléphone",
+    items: [
+      { t: "Accueil", d: "La charge de l'atelier s'affiche en colonnes grises fines, sans blocs blancs en mode sombre. Sur téléphone, le texte d'une demande passe sous le PJ au lieu d'être coupé." },
+    ],
+  },
+  {
     id: "2026-12-v734",
     date: "2026-12-06",
     title: "V734 : Ouverture de l'accueil : le papier reste",

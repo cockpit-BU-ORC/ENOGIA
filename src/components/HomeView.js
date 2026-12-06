@@ -158,11 +158,11 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
   );
     const Pill = ({ tone, children }) => typeof tone === "string" ? <SPill tone={tone}>{children}</SPill> : <SPill tone="info" ink={tone && tone.ink}>{children}</SPill>; // v726 (Encre, point B) : point + mot
     const Row = ({ pj, pill, main, right, rightColor, presence, first }) => (
-    <button type="button" className="enogia-homeline e-act-scope" onClick={() => live.current.onOpenPj && live.current.onOpenPj(pj)}
+    <button type="button" className="enogia-homeline e-act-scope e-home-row" onClick={() => live.current.onOpenPj && live.current.onOpenPj(pj)}
       style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 44, border: "none", background: "transparent", padding: "6px 6px", borderRadius: 10, cursor: "pointer", textAlign: "left", fontFamily: T.font, color: T.ink900 }}> {/* v492 : ligne douce, sans filet */}
       {pill}
       <PjPlate pj={pj} style={{ minWidth: 58, textAlign: "center", boxShadow: "inset 3px 0 0 " + ((ETAT_META[live.current.etatOf.get(pj)] || {}).bar || T.ink300) }} />
-      <span style={{ fontSize: FZ.sm, color: T.ink700, minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{main}</span>
+      <span className="e-home-row-main" style={{ fontSize: FZ.sm, color: T.ink700, minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{main}</span>
       {presence}
       <span style={{ fontSize: FZ.xs, fontWeight: 500, color: rightColor || T.ink500, flexShrink: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{right}</span>
       <span className="e-act" aria-hidden="true" style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink700, flexShrink: 0 }}>Ouvrir</span>

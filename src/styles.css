@@ -1996,3 +1996,11 @@ html, body { margin: 0; }
 
 /* v692 (audit L2) : sur téléphone, le schéma de connexion garde ses formes et la puissance ; ses étiquettes (~8 px) sont retirées, la frise des étapes dit le reste */
 @media (max-width: 600px) { .lc-svg text:not(.lc-keep), .lc-svg .lc-box { display: none; } }
+
+/* v735 (audit de l'accueil, téléphone) : une ligne de l'accueil passe à la ligne au lieu de couper son texte en « Pl… » ; le texte prend toute la largeur sous le PJ (2 lignes au plus), « Ouvrir » disparaît (toute la ligne s'ouvre) */
+@media (max-width: 600px) {
+  .e-home-row { flex-wrap: wrap; row-gap: 4px !important; }
+  .e-home-row > .e-home-row-main { order: 9; flex: 1 1 100% !important; white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .e-home-row > .e-act { display: none; }
+  .e-home-row > :nth-last-child(2) { margin-left: auto; }
+}

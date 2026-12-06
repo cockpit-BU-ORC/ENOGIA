@@ -2296,4 +2296,7 @@ export const RELEASE_CATALOG = [
   { v: "734", t: "Ouverture de l'accueil : le papier reste", items: [
     ["Connexion", "Relève « le papier reste » à la place de l'ouverture par le cadran"],
   ] },
+  { v: "735", t: "Accueil : charge en gris et lignes lisibles sur téléphone", items: [
+    ["Accueil", "Charge atelier en gris, lignes et étapes lisibles sur téléphone"],
+  ] },
 ];
