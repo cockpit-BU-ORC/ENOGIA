@@ -53,6 +53,7 @@ import { PjDialog, PjDialogCtx } from "../components/RowDetail";
 import { MachinesDemoCtx } from "../machinesCtx";
 import { setRaiDoc } from "../raiStatus";
 import { AdvanceCtx } from "../advanceCtx";
+import { achatsRisk } from "../achatsRisk";
 import { orcAdvance } from "../orcAdvance";
 import { RAI_SIGNERS } from "../rai";
 import { EXTRA_PAGES } from "./demoExtra";
@@ -166,6 +167,8 @@ const DEMO_ACHATS_G = { fournisseurs: { fr1: { id: "fr1", nom: "Fournisseur A", 
   lignes: { l1: { projetId: "f1", famille: "ARMOIRE", ref: "MD500", designation: "Armoire électrique", fournisseurId: "fr1", poId: "o1" },
     l2: { projetId: "f1", famille: "POMPE DE LUB", ref: "A2V", designation: "Pompe A2V", fournisseurId: "fr1", poId: "o2" },
     l3: { projetId: "f1", famille: "CHOKE", designation: "Choke", fournisseurId: "fr1" } } };
+// v711 : achats à risque de la galerie (PJ902 : une livraison en retard, une après le lancement, une ligne pas commandée)
+DEMO_ADV.ach = Object.fromEntries(DEMO_ROWS.map(r => [r.pj, achatsRisk(DEMO_ACHATS_G, r)]).filter(x => x[1]));
 const AchatsDemo = () => <Achats doc={DEMO_ACHATS_G} api={demoApi} rows={DEMO_ROWS.map(r => ({ pj: r.pj, nomProjet: "", gamme: r.gamme || "", etat: r.etat, arrivee: r.arrivee || null, depart: r.depart || null }))} canEdit owner />;
 
 // v323 : accueil du responsable produit (responsable des testeurs) avec les jalons cash « Produit »
@@ -231,7 +234,7 @@ export function MachinesDemo({ children }) { const [d, setD] = useState(DEMO_MAC
     saveElements: async L => { setD(x => ({ ...x, elements: L })); return true; },
     saveLaunch: async (pj, L) => { setD(x => ({ ...x, launch: { ...(x.launch || {}), [pj]: L } })); return true; }, saveComponents: async L => { setD(x => ({ ...x, components: L })); return true; }, saveFamilies: async F => { setD(x => ({ ...x, machineFamilies: F })); return true; }, saveCfgLabels: async M => { setD(x => ({ ...x, cfgLabels: M })); return true; },
     saveDims: async D => { setD(x => ({ ...x, dims: D })); return true; }, saveElecLists: async E => { setD(x => ({ ...x, elecLists: E })); return true; }, saveImport: async (pass, standards) => { setD(x => ({ ...x, pass, standards })); return true; } }), []);
-  return <MachinesDemoCtx.Provider value={{ machinesDoc: d, machinesApi: api, prodDoc: DEMO_MACH_PROD, achatsDoc: DEMO_MACH_ACHATS, testsDoc: DEMO_TESTS, savDoc: DEMO_SAV }}>{children}</MachinesDemoCtx.Provider>; }
+  return <MachinesDemoCtx.Provider value={{ machinesDoc: d, machinesApi: api, prodDoc: DEMO_MACH_PROD, achatsDoc: DEMO_MACH_ACHATS, testsDoc: DEMO_TESTS, savDoc: DEMO_SAV }}><AdvanceCtx.Provider value={DEMO_ADV}>{children}</AdvanceCtx.Provider></MachinesDemoCtx.Provider>; } // v711 : avancement (et achats à risque) pour toutes les pages
 // v398 : RAI fictifs (PJ902 accepté, PJ901 en cours avec une action bloquante) — Liste, fiche d’un PJ, accueil
 setRaiDoc({ rai: { PJ902: { rows: { "c-evap": { ok: "OK" } }, signs: Object.fromEntries(RAI_SIGNERS.map(([sv]) => [sv, { by: "Sam Petit", at: "2026-11-10" }])) }, PJ901: { rows: { "v-ce": { ok: "NOK" } }, actions: [{ id: "a1", t: "Plaque CE absente", bloq: true, pole: "PROD", at: "2026-11-12", done: "" }], signs: {} } } });
 // v695 : retards fictifs (frise et journal de la fiche projet) ; départ initial de PJ901 avancé de 42 j

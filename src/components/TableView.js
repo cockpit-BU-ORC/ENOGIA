@@ -16,6 +16,8 @@ import { useZoomAdvice, zoomTip } from "./ZoomHint";
 import { AF } from "../autoFocusOk";
 import { smooth } from "../scrollMode";
 import { useRai, raiGate } from "../raiStatus";
+import { AdvanceCtx } from "../advanceCtx";
+import { achatsRiskText, ACHATS_RISK_RULE } from "../achatsRisk";
 import { useFitHeight } from "../fitHeight";
 const RowDialog = lazyPage(() => import("./RowDetail").then(m => ({ default: m.RowDialog }))); // v435 : fiche chargée au premier clic (préchargée par App)
 
@@ -195,6 +197,15 @@ function RaiMark({r}){const ctx=React.useContext(PjDialogCtx),g=raiGate(r.pj,r.d
   const tip=g.label+(g.alert?" — départ dans "+Math.max(0,g.left)+" j":"");
   const al=g.k!=="ok"&&g.k!=="reserve"?" e-rai-alert":""; // v545 (« le logo RAI! doit être animé pour le voir et revoir ») : halo qui revient
   return go?<button type="button" onClick={go} title={tip+" · ouvrir la RAI"} aria-label={"Ouvrir la RAI de "+r.pj+" : "+g.label} className={"e-hov"+al} style={{...st,cursor:"pointer","--e-hov-bg":T.surfaceAlt}}>{lab}</button>:<span title={tip} className={al.trim()||undefined} style={st}>{lab}</span>;}
+// v711 (audit §7) : achats qui arriveront après le lancement de la production (ou en retard, ou pas commandés) — pastille « Achats ! », détail au survol
+function AchMark({r}){const adv=React.useContext(AdvanceCtx),k=adv&&adv.ach&&adv.ach[r.pj];if(!k)return null;
+  const c=k.level==="bad"?T.red600:T.amber600,fd=d=>d?d.slice(8,10)+"/"+d.slice(5,7):"—",why={retard:"en retard",apres:"après le lancement",nonCmd:"pas commandée"};
+  return <HoverPop width={300} render={()=><div style={{display:"flex",flexDirection:"column",gap:6,fontFamily:T.font,fontSize:FZ.xs,color:T.ink700,whiteSpace:"normal"}}>
+    <b style={{fontSize:FZ.sm,color:T.ink900,fontWeight:600}}>Achats à risque · {r.pj}</b><span>{achatsRiskText(k)}</span>
+    {k.lines.map((x,i)=><span key={i} style={{display:"flex",gap:8,justifyContent:"space-between"}}><span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.label}</span><span style={{flexShrink:0,color:x.why==="retard"?T.red600:T.ink500}}>{why[x.why]}{x.due?" · "+fd(x.due):""}</span></span>)}
+    {k.n>k.lines.length&&<span style={{color:T.ink500}}>et {k.n-k.lines.length} autre{k.n-k.lines.length>1?"s":""} dans Achats / Appro</span>}
+    <span style={{color:T.ink500,borderTop:"1px solid "+T.line,paddingTop:6}}>{ACHATS_RISK_RULE}</span></div>}>
+    <span aria-label={"Achats à risque pour "+r.pj+" : "+achatsRiskText(k)} style={{marginLeft:6,fontSize:FZ.xs,fontWeight:600,color:c,border:"1px "+(k.level==="bad"?"solid":"dashed")+" "+c,borderRadius:4,padding:"0 4px",whiteSpace:"nowrap"}}>Achats !</span></HoverPop>;}
 function DepartEdit({r,onSet,children}){
   const [ed,setEd]=useState(false),[v,setV]=useState("");
   const iso=r.depart?String(r.depart).slice(0,10):"";
@@ -437,7 +448,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
           <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}><PjPlate pj={r.pj}/><b style={{fontWeight:600,fontSize:FZ.sm,color:T.ink900,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{meta.nomProjet&&meta.nomProjet!=="—"?meta.nomProjet:r.gamme||""}</b></span>
           <b style={{fontWeight:600,fontSize:FZ.sm,color:done?T.emerald600:T.ink900,textAlign:"right",whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}>{fmtMode(r.depart?new Date(r.depart):null,df)}</b>
           <span style={{fontSize:FZ.xs,color:T.ink500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{em.label||r.etat}{pv!=null?" · "+pv+" %":""}{r.gamme?" · "+r.gamme:""}</span>
-          <span style={{fontSize:FZ.xs,textAlign:"right",whiteSpace:"nowrap",fontWeight:500,color:r.drift>0?T.red600:r.drift<0?T.emerald600:T.ink500}}>{done?"expédiée":r.drift?((r.drift>0?"+":"")+r.drift+" j"):"à l'heure"}<RaiMark r={r}/></span>
+          <span style={{fontSize:FZ.xs,textAlign:"right",whiteSpace:"nowrap",fontWeight:500,color:r.drift>0?T.red600:r.drift<0?T.emerald600:T.ink500}}>{done?"expédiée":r.drift?((r.drift>0?"+":"")+r.drift+" j"):"à l'heure"}<RaiMark r={r}/><AchMark r={r}/></span>
         </button></li>);})}
     </ul>}
     <div ref={boxSet} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:fitH||"calc(100dvh - 170px)",minHeight:240,boxSizing:"border-box",padding:"4px 8px 8px",background:T.card,borderRadius:20,boxShadow:T.shadowCard,display:phone?"none":undefined}}>{/* v499 : carte douce de l'accueil */}
@@ -525,7 +536,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
             </div>
           </td>}
           {show("finprod")&&<td style={{padding:D.cellY+"px "+PX+"px",color:T.ink700,fontSize:FS,whiteSpace:"nowrap"}}>{fmtMode(r.finProd?new Date(r.finProd):null,df)}</td>}
-          {show("depart")&&<td style={{padding:D.cellY+"px "+PX+"px",fontWeight:600,color:done?T.emerald600:urgent?T.amber600:T.ink900,fontSize:FS,whiteSpace:"nowrap"}}><DepartEdit r={r} onSet={onSetDepart}>{r.drift!=null&&r.drift!==0?<HoverPop width={250} render={()=><DriftPopBody r={r} df={df}/>}><span>{fmtMode(r.depart?new Date(r.depart):null,df)}<span style={{marginLeft:6,fontSize:FZ.xs,fontWeight:500,color:r.drift>0?T.red500:T.emerald600}}>{r.drift>0?"+":""}{r.drift} j</span></span></HoverPop>:fmtMode(r.depart?new Date(r.depart):null,df)}<RaiMark r={r}/></DepartEdit></td>}
+          {show("depart")&&<td style={{padding:D.cellY+"px "+PX+"px",fontWeight:600,color:done?T.emerald600:urgent?T.amber600:T.ink900,fontSize:FS,whiteSpace:"nowrap"}}><DepartEdit r={r} onSet={onSetDepart}>{r.drift!=null&&r.drift!==0?<HoverPop width={250} render={()=><DriftPopBody r={r} df={df}/>}><span>{fmtMode(r.depart?new Date(r.depart):null,df)}<span style={{marginLeft:6,fontSize:FZ.xs,fontWeight:500,color:r.drift>0?T.red500:T.emerald600}}>{r.drift>0?"+":""}{r.drift} j</span></span></HoverPop>:fmtMode(r.depart?new Date(r.depart):null,df)}<RaiMark r={r}/><AchMark r={r}/></DepartEdit></td>}
           {show("avancement")&&<td style={{padding:D.cellY+"px "+PX+"px",whiteSpace:"nowrap",overflow:"hidden"}}>
             {/* Même gabarit sur chaque ligne (piste + valeur à largeur fixe), avec ou sans valeur saisie :
                 sinon les lignes sans avancement ("—") n'ont pas la même hauteur/alignement que les autres. */}

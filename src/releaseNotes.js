@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v711",
+    date: "2026-12-06",
+    title: "V711 : Liste, accueil et KPI, alerte des achats en retard sur le lancement",
+    items: [
+      { t: "Liste", d: "Une pastille « Achats ! » signale un PJ dont des achats arrivent après le début de production, sont en retard ou ne sont pas encore commandés à moins de 45 jours. Le détail s'affiche au survol ; le chef de projet le retrouve dans « À traiter » et la Synthèse des KPI le propose dans « À faire »." },
+    ],
+  },
+  {
     id: "2026-12-v710",
     date: "2026-12-05",
     title: "V710 : Audit d'écran, plus aucun texte sous 12 px",

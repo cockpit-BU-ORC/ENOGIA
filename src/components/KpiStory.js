@@ -10,6 +10,7 @@ import { judge, targetDef } from "../kpiTargets";
 import { PeriodPicker, TargetsDialog } from "./KpiHead";
 import { storySynthese, storyBilan, storySemaines, storyDerives, storyCharge, storyAvancement, explore, EXPLORE_MEASURES, EXPLORE_DIMS, fr } from "../kpiStory";
 import { CountryFlag, getPjMeta } from "../pjMeta";
+import { AdvanceCtx } from "../advanceCtx";
 
 const esc = s => String(s == null ? "" : s);
 // Infobulle commune : tout élément portant data-tip
@@ -137,12 +138,13 @@ function Actions({ items, onOpenPj }) {
 
 // ── Les 7 récits ──
 export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, sel, weeks6, weeks8, weeks12, notes, stepSummary, comparable, kpiStep, stepLabels, progress, onOpenPj, periodLabel, scopeLabel }) {
+  const adv = React.useContext(AdvanceCtx);
   const today = useMemo(() => new Date(), []);
   const [ex, setEx] = useState({ measure: "count", dim: "gamme", scope: "open" });
   const P = { targets, onSaveTargets: saveTargets };
   let body = null;
   if (tab === "synthese") {
-    const s = storySynthese({ rows, driftRows, targets, metrics, weeks: weeks6, today });
+    const s = storySynthese({ rows, driftRows, targets, metrics, weeks: weeks6, today, ach: adv && adv.ach });
     const w6 = weeks6.map(w => ({ lab: w.lab, hours: Math.round(w.hours), cap: Math.round(w.cap), pct: w.cap ? Math.round(w.hours / w.cap * 100) : null }));
     body = <>
       <Answer q="Livre-t-on à l'heure, et l'atelier tient-il ?" a={s.answer} ctx={["planning publié", "filtres du Manager", periodLabel ? "période : " + periodLabel : "période : tout"]} sel={sel} {...P} />

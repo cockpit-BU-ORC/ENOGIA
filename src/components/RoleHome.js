@@ -24,6 +24,7 @@ import { LivAtelierBody } from "./LivAtelierCard"; // v543 // v541 : objectifs d
 import { PjWorldMap } from "./PjWorldMap"; // v522 : carte des PJ (Leaflet chargé à la demande)
 import { useProdModel } from "../prodModel"; // v324 : makeModel chargé à la demande
 import { planWeeks, atelierCap, CAPA_DEFAUT } from "../loadWeeks"; // v289 : sans les graphiques du Manager
+import { achatsRiskText } from "../achatsRisk"; // v711 (audit §7) : achats après le lancement de la production
 import { HOME_DEFAULTS } from "../homeDefaults"; // v696 : cadrans par défaut dans un petit module (RoleHome se charge à la demande)
 export { HOME_DEFAULTS };
 
@@ -373,6 +374,7 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
         main={nomOf(x.r) || ""} right={<Pill tone={S.arrivee}>{x.l}{x.d ? "" : " · date à fixer"}</Pill>} />)}</>); } };
   W.todo = { label: "À traiter", span: 4, render: () => { const lateMine = mine.filter(r => r.drift > 0);
     const items = [...lateMine.slice(0, 4).map(r => ({ id: "l" + r.pj, pj: r.pj, lead: <LeadChip tone={r.drift > 10 ? "bad" : "warn"}>+{r.drift}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip>, main: "cause du retard à déclarer" })),
+      ...mine.map(r => adv && adv.ach && adv.ach[r.pj]).filter(Boolean).sort((a, b) => (b.level === "bad") - (a.level === "bad") || a.start.localeCompare(b.start)).slice(0, 3).map(k => ({ id: "a" + k.pj, pj: k.pj, lead: <IconChip icon="box" tone={k.level} />, main: "Achats : " + achatsRiskText(k) })),
       ...mentions.slice(0, 3).map(({ pj, idx, c }) => ({ id: "m" + pj + idx, pj, lead: <IconChip icon="at" />, main: (c.author || "Quelqu'un") + " vous a cité" }))];
     return sec("todo", "À traiter", A.orange.ring, <><Head title="À traiter" count={items.length} />
       {items.length === 0 ? empty("check", "Rien à traiter", "") : items.map(x => <LeadRow key={x.id} pj={x.pj} lead={x.lead} main={x.main} onClick={() => onOpenPj && onOpenPj(x.pj)} />)}

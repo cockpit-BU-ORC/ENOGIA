@@ -11,7 +11,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 ## Commandes
 - Développement : `npm start`
 - Build propre : `npm run build` (sous Windows cmd : `set CI=false&& npm run build`). Depuis la V260 : **0 avertissement ESLint** (« Compiled successfully »), à garder.
-- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (622 tests / 125 suites attendus).
+- Tests : `set CI=true&& npx react-scripts test --watchAll=false` (625 tests / 126 suites attendus).
 - Règles Firestore : `npm run test:rules` (émulateur Firestore, Java 11+ ; tests dans `rules-test/`, V696 ; 18 tests en V698).
 - Pages : `npm run check:pages` (galerie rendue en clair et en sombre) ; à l'écran : `npm start` puis http://localhost:3000/?demo (`&page=`, `&dark=1`, `&w=phone|tablet|desktop`) — **vérifier une page dans la galerie plutôt qu'avec les vraies données** (localhost lit et écrit la base de production).
 - Contraste : `npm run check:contrast` (doit afficher 0 échec ; le script lit les couleurs littérales de `theme.js` et `pjMeta.js`).
@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- les achats à risque d'un PJ se lisent par `achatsRisk` (src/achatsRisk.js, testé : livraison après le début de production, en retard, ou pas commandée à moins de 45 jours) via `AdvanceCtx.ach` ; jamais un autre calcul dans une vue. (V711)
 - aucun texte d'écran sous 12 px (`FZ.xs`), SVG compris ; une pastille trop petite pour son texte s'agrandit ou se déplace ; seuls les documents imprimés, PowerPoint et e-mails gardent leurs tailles ; `npm run check:audit` doit rester à 0 texte sous 12 px. (V710)
 - une capacité donnée à une personne en plus de son rôle (testeur, CoTech, correcteur des temps…) est une compétence de `SKILLS` (src/skills.js, testé), cochée dans Manager › Personnes et écrite dans sa source ; jamais une nouvelle liste d'adresses ailleurs. (V707)
 - un seul système d'accès : le niveau du rôle de chacun, page par page (`planning/access`, `accAt`, `canRead` / `canWrite` dans les règles) ; jamais de liste d'adresses qui donne des droits (`managerEmails`, `access` d'une page), sauf Onboarding RH (données personnelles) et les correcteurs de temps de Production ORC ; une nouvelle page s'ajoute à `ACCESS_PAGES` et ses niveaux s'enregistrent dans Personnes et accès avant de déployer ses règles. (V698)
@@ -198,12 +199,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V711** : Liste, accueil, KPI — **alerte achats → planning** (audit §7 n° 1) : `achatsRisk` (achats livrés après le lancement, en retard ou pas commandés à 45 j), pastille « Achats ! », « À traiter » du chef de projet, action de la Synthèse.
 - **V710** : Audit d'écran — **plus aucun texte sous 12 px** (580 → 0 ; 99 réglages au palier `FZ.xs`, VSM et jalons ajustés ; documents imprimés inchangés).
 - **V709** : Connexion — **compte refusé** (audit L6) : message dédié et bouton « Changer de compte ».
 - **V708** : Personnes et accès — **« Qui a quoi »** (audit R4) : tableau personnes × pages en lecture seule, brouillon compris (`peoplePages`).
 - **V707** : Personnes et accès — **compétences cochables** (audit R3) : testeur, CoTech propose / valide, correcteur des temps, chacune écrite dans sa source (`src/skills.js`).
 - **V706** : Audit d'écran — **dernières petites cibles** : cases à cocher dans un `label` (Livrables, Onboarding), menu d'état compact à 24 px, champs fichier de Production ORC, zone de clic des épingles de carte (`HIT_PX`).
-- **V705** : SAV — **carte du parc** : zoom en cours terminé avant de retirer la carte (erreur `_leaflet_pos` de l'audit d'écran).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

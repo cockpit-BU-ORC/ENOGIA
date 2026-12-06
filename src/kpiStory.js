@@ -22,7 +22,7 @@ export function topRisk(rows, driftRows, n = 6) {
 }
 
 // ── Synthèse ──
-export function storySynthese({ rows, driftRows, targets, metrics, weeks, today = new Date() }) {
+export function storySynthese({ rows, driftRows, targets, metrics, weeks, today = new Date(), ach }) {
   const t = targets, m = metrics, over = (weeks || []).filter(w => w.cap > 0 && w.hours > w.cap + 0.5);
   const okT = m.tenus != null && m.tenus >= t.tenus;
   const p1 = m.tenus == null ? "Pas de planning initial pour juger les dates" : okT ? "Oui pour les dates : " + m.tenus + " % des PJ tiennent leur départ" : (m.tenus < 50 ? "Non : moins d'un PJ sur deux tient sa date de départ (" + m.tenus + " %)" : "Non : seulement " + m.tenus + " % des PJ tiennent leur date de départ");
@@ -35,6 +35,10 @@ export function storySynthese({ rows, driftRows, targets, metrics, weeks, today 
   if (over.length) actions.push({ b: "Arbitrer la surcharge " + list(over.map(wl)), t: "(" + over.map(w => "+" + Math.round(w.hours - w.cap) + " h").join(", ") + ") : décaler un montage ou niveler la charge dans le planificateur." });
   if (big.length) actions.push({ b: "Statuer sur " + (big.length > 1 ? "les " + big.length + " PJ" : "le PJ") + " à plus de 3 mois de retard", t: "", pjs: big.slice(0, 4).map(r => r.pj) });
   if (dep30.length) actions.push({ b: "Confirmer les " + dep30.length + " départ" + (dep30.length > 1 ? "s" : "") + " des 30 prochains jours", t: dep30.filter(r => (by[r.pj] || 0) > 0).length ? "dont " + dep30.filter(r => (by[r.pj] || 0) > 0).length + " en retard sur l'initial." : "aucun en retard.", pjs: dep30.map(r => r.pj).slice(0, 6) });
+  // v711 : achats à risque (achatsRisk, via AdvanceCtx.ach) sur les PJ ouverts
+  const openPj = new Set(live(rows).filter(r => r.etat !== "SHIPPED").map(r => r.pj));
+  const achR = Object.values(ach || {}).filter(k => k && openPj.has(k.pj)).sort((a, b) => (b.level === "bad") - (a.level === "bad") || String(a.start).localeCompare(String(b.start)));
+  if (achR.length) actions.push({ b: "Sécuriser les achats de " + (achR.length > 1 ? achR.length + " PJ" : "1 PJ"), t: ": livraisons après le lancement de la production, en retard ou pas commandées (détail : pastille « Achats ! » de la Liste).", pjs: achR.slice(0, 4).map(k => k.pj) });
   if (!actions.length) actions.push({ b: "Rien d'urgent", t: "les dates tiennent et l'atelier a de la marge." });
   return { answer: p1 + p2, risk: risk.slice(0, 6), actions };
 }

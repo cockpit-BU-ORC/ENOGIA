@@ -15,6 +15,7 @@ import { MentionBell } from "./components/MentionBell";
 import { testerOfEmail, assignmentsSince, planOf, catalogOf, progressOf, activeSections } from "./testPlan";
 import { orcAdvance, mesDoneOf } from "./orcAdvance"; // v423 : avancement global pondéré
 import { AdvanceCtx } from "./advanceCtx";
+import { achatsRisk } from "./achatsRisk"; // v711 (audit §7) : achats livrés après le lancement de la production
 import { piecesArrived } from "./pjDossier";
 import { setDefaultComposants } from "./pjProgress";
 import { doc, setDoc, getDoc, onSnapshot, updateDoc, FieldPath, deleteField } from "firebase/firestore";
@@ -98,7 +99,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-05-v710-textes-12px";
+const APP_BUILD_VERSION = "2026-12-06-v711-alerte-achats";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1173,13 +1174,14 @@ export default function App(){
   // v312 (demandé : « changer les dates de départ directement sur Liste, Gantt ou Calendrier ; accès aux admins ») : admins du planning (pinOk)
   const onSetDepart=pinOk?(async(pj,iso)=>{try{await setDepartDate(pj,iso,authorName);notify("Départ de "+pj+" : "+iso.split("-").reverse().join("/")+". Il sera repris dans le planificateur.","ok");}catch(e){notify("Départ non enregistré : "+e.message);}}):null;
   // v423 : avancement global de chaque machine (KOM 5, Design 20, Achats 20, Fabrication 25, FAT 10, Livraison 15, MES 5)
-  const advance=useMemo(()=>{const cat=catalogOf(testsView||{}),map={},rows=[],t0=new Date().toISOString().slice(0,10);
+  const advance=useMemo(()=>{const cat=catalogOf(testsView||{}),map={},rows=[],ach={},t0=new Date().toISOString().slice(0,10);
     (dataWithOverrides||[]).forEach(r=>{if(!r||!r.pj||r.etat==="SLOT_LIBRE"||/X{2,}/i.test(r.pj))return;const m=getPjMeta(r.pj,r)||{};
       let testsPct=null;try{const q=progressOf(planOf(testsView||{},r.pj),cat,activeSections(presenceKind(r.clientPresence||null)));if(q.total)testsPct=q.done/q.total;}catch(e){}
       let achatsPct=null;try{const a=achatsDoc&&piecesArrived(achatsDoc,r.pj,t0);if(a&&a.t)achatsPct=a.pct;}catch(e){}
       const v=orcAdvance(r,m,{today:t0,testsPct,achatsPct,mesDone:mesDoneOf(savDoc,r.pj,t0)});map[r.pj]=v;
+      try{const k=achatsDoc&&achatsRisk(achatsDoc,r,t0);if(k)ach[r.pj]=k;}catch(e){}
       rows.push({pj:r.pj,nom:m.nomProjet&&m.nomProjet!=="—"?m.nomProjet:"",etat:(ETAT_META[r.etat]||{}).label||r.etat||"",...v});});
-    rows.sort((a,b)=>a.pj.localeCompare(b.pj,"fr",{numeric:true}));return {map,rows};},[dataWithOverrides,testsView,achatsDoc,savDoc]);
+    rows.sort((a,b)=>a.pj.localeCompare(b.pj,"fr",{numeric:true}));return {map,rows,ach};},[dataWithOverrides,testsView,achatsDoc,savDoc]);
   // v573 (revue) : openPop est déclaré après les retours anticipés (écran de bienvenue) — le contexte le lit par une référence, jamais une liaison non initialisée
   const openPopRef=useRef(null);
   const pjCtxTests=canSeeTests?testsView:null,pjCtx=useMemo(()=>({noProd:{list:pj=>(productionExclusions&&productionExclusions[pj])||[],set:(pj,d,on)=>setProductionExclusionDays({[pj]:[d]},on)},myRole:(profileOf(profiles,currentUser&&currentUser.email)||{}).role||"",isOwnerMe:!!isOwner,setDepart:onSetDepart,testsDoc:pjCtxTests,turbineDoc,prodDoc:canProdTurb&&subOk("turbines.orc")?prodDoc:null,achatsDoc:canAchats?achatsDoc:null,rows:dataWithOverrides,savDoc:canSav?savDoc:null,demDoc:canSav?demDoc:null,SavTab:canSav?SavPjTab:null,openSav,

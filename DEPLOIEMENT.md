@@ -6342,3 +6342,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Kits régénérés : Production turbines, Production ORC, Onboarding.
 - Clés `localStorage` : aucune.
 - Fichiers : voir le commit (30 fichiers `src/`).
+
+## V711 — Alerte achats → planning
+- Ce qui change (audit V690, §7 n° 1) : nouveau module testé `src/achatsRisk.js` (`achatsRisk(achatsDoc, row, today)`, `achatsRiskText`, `ACHATS_RISK_RULE`, `NOT_ORDERED_DAYS` = 45) qui lit les lignes d'achat d'un PJ par `approLines` (même statut que Achats / Appro) : une ligne non livrée compte si sa livraison attendue tombe après le début de production (sinon l'arrivée), si elle est en retard, ou si elle n'est pas commandée à moins de 45 jours du lancement ; niveau rouge si la production a commencé ou si une livraison est en retard, sinon orange.
+  - App calcule `ach` dans le mémo `advance` et le passe par `AdvanceCtx` (`adv.ach[PJ]`).
+  - Liste : pastille « Achats ! » (`AchMark`, trait plein rouge / pointillé orange) après « RAI ! », bulle avec les lignes et la règle.
+  - Accueil chef de projet : jusqu'à 3 lignes « Achats : … » dans « À traiter » (ses PJ).
+  - KPI › Synthèse : action « Sécuriser les achats de N PJ » dans « À faire » (`storySynthese({ ach })`).
+  - Bulles d'info (`HoverPop`) : `boxSizing: border-box`, elles ne débordent plus de 28 px à droite de l'écran.
+  - Galerie : achats à risque calculés sur les données fictives (PJ902).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/achatsRisk.js` (+ test), `src/App.js`, `src/components/TableView.js`, `src/components/RoleHome.js`, `src/components/KpiStory.js`, `src/kpiStory.js` (+ test), `src/components/SharedUI.js`, `src/demo/demoPages.js`.

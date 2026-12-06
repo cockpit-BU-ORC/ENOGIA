@@ -16,6 +16,13 @@ test("synthèse : réponse, PJ à risque, actions", () => {
   expect(topRisk(rows, drift).map(r => r.pj)).toEqual(["PJ1"]);
   expect(s.actions.map(a => a.b)).toEqual(["Arbitrer la surcharge S46", "Statuer sur le PJ à plus de 3 mois de retard", "Confirmer les 1 départ des 30 prochains jours"]);
 });
+test("synthèse : achats à risque des PJ ouverts (v711)", () => {
+  const ach = { PJ1: { pj: "PJ1", level: "warn", start: "2026-11-20" }, PJ3: { pj: "PJ3", level: "bad", start: "2026-12-01" }, PJ2: { pj: "PJ2", level: "bad", start: "2026-09-01" } };
+  const s = storySynthese({ rows, driftRows: drift, targets: { tenus: 80 }, metrics: { tenus: 90 }, weeks: [], today, ach });
+  const a = s.actions.find(x => /achats/.test(x.b));
+  expect(a.b).toBe("Sécuriser les achats de 2 PJ");
+  expect(a.pjs).toEqual(["PJ3", "PJ1"]);
+});
 test("bilan, semaines, charge, avancement, explorer", () => {
   const b = storyBilan({ rows, notes: {}, today });
   expect(b.months.map(m => [m.m, m.kind, m.d])).toEqual([["Septembre", "fait", 0], ["Octobre", "fait", 1], ["Novembre", "en cours", 1], ["Décembre", "prévu", 1]]);

@@ -2209,4 +2209,7 @@ export const RELEASE_CATALOG = [
   { v: "710", t: "Audit d'écran, plus aucun texte sous 12 px", items: [
     ["Accessibilité", "Plus aucun texte d'écran sous 12 px (audit d'écran : 580 → 0)"],
   ] },
+  { v: "711", t: "Liste, accueil et KPI, alerte des achats en retard sur le lancement", items: [
+    ["Achats", "PJ à risque quand ses achats arrivent après le lancement de la production (Liste, accueil, KPI)"],
+  ] },
 ];
