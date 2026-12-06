@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v731",
+    date: "2026-12-06",
+    title: "V731 : Le livret de configuration se modifie dans le site",
+    items: [
+      { t: "Tests", d: "Le livret de configuration se corrige directement dans le site : on écrit dans l'étape (titre, textes, instructions numérotées, encadrés Attention, tableaux, images), on ajoute, déplace ou supprime étapes et chapitres, puis « Enregistrer le livret ». Plus besoin de repasser par le Word ; les réponses déjà saisies sur les PJ restent attachées à leur étape." },
+    ],
+  },
+  {
     id: "2026-12-v730",
     date: "2026-12-06",
     title: "V730 : Jalons écrits sur le Gantt et vue CODIR",

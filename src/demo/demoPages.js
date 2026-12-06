@@ -15,6 +15,7 @@ import { GanttView } from "../components/GanttView";
 import { CalendarView } from "../components/CalendarView";
 import { GanttOps } from "../components/GanttOps";
 import { GanttCodir } from "../components/GanttCodir";
+import { BookEditor } from "../components/BookEditor";
 import { CommentsView } from "../components/CommentsView";
 import { InboxPage } from "../components/InboxPage";
 import { TestsTab, TestDialog } from "../components/TestsTab";
@@ -105,6 +106,7 @@ const ATraiter = ({ popup, bell, comments = DEMO_COMMENTS, resolveComment = yes 
   actions={DEMO_ACTS}
   pjChanges={[{ pj: "PJ901", at: BELL_AT, delta: 4, nom: "Papeterie du Nord" }]} onSeenPjChanges={no} onOpenChanges={no} />;
 const bookApi = { loadImg: async () => null, save: async () => true };
+function BookEdit() { const [b, setB] = useState(DEMO_BOOK); return <BookEditor book={b} bookApi={{ ...bookApi, save: async x => { setB(x); return true; } }} onRead={no} onClose={no} />; } // v731 : éditeur du livret (mémoire seule)
 // v357 : cadrans en widgets — disposition gardée en mémoire (comme ArrangeCtx d'App pour le propriétaire)
 function Tests() { const [sub, setSub] = useState("semaine"), [lays, setLays] = useState({}); return <ArrangeCtx.Provider value={{ layouts: lays, save: (id, v) => setLays(l => ({ ...l, [id]: v })) }}><TestsTab doc={DEMO_TESTS} save={yes} data={DEMO_ROWS} benches={{ "PJ903-1": 2, PJ901: 2 }} certifs={{}} canEdit lead sub={sub} onSub={setSub} me={DEMO_ME.email} signApi={null} book={DEMO_BOOK} bookApi={bookApi} askPjs={new Set(["PJ901"])} myName={DEMO_ME.name} /></ArrangeCtx.Provider>; }
 // v337 : la fiche de tests d'un PJ (6 étapes), ouverte directement
@@ -341,6 +343,7 @@ export const DEMO_PAGES = [
   { id: "comments", label: "Commentaires", Render: Commentaires, expect: ["Papeterie du Nord", "Répondre"] },
   { id: "tests", label: "Tests", Render: Tests, expect: [] },
   { id: "rai-pop", label: "RAI · fenêtre", Render: RaiDemo, expect: ["Identification des composants", "Plan d'action"] }, // v520 : la RAI n'est plus dans Tests, elle s'ouvre dans sa fenêtre // v443 : « Ouvrir la RAI » de la page Demandes
+  { id: "tests-livret-edit", label: "Tests · modifier le livret", Render: BookEdit, expect: ["Enregistrer le livret", "Ajouter un chapitre"] }, // v731
   { id: "tests-fiche", label: "Tests · fiche", Render: TestsFiche, expect: ["Qui teste ?", "Configuration ORC", "Checklist de tests", "Signature"] },
   { id: "turb-orc", label: "Turbines · besoins", Render: () => <Turbines tab0="orc" />, expect: ["Turbines prêtes · avec roue", "SAV-12"] },
   { id: "turb-prod", label: "Turbines · production", Render: () => <Turbines tab0="prod" />, expect: ["Turbines", "Charge de l'équipe"] },

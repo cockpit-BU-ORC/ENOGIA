@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V725** : **Fenêtres et compteurs en Encre** (maquette validée, A à E) : compteurs de la Liste en ligne de chiffres ; RAI (outils en mots, tuiles `.lt-*` sans ombre ni carré teinté) ; Déclarer un retard (choix en `chipStyle`, liens, pri en contour tant qu'il manque) ; `PlanSwitch` en mots avec point qui glisse ; croix seules (`IconBtn`).
 - **V724** : **Encre ailleurs** (maquette validée, points 1 à 6) : `selInk()` pour les listes de filtre, `Pill` de statut en point + mot (losange rouge pour bad), `EtatSelect pill` idem, actions au survol (`.e-act`), menus `DropFilter` en texte avec coche, outils de `BarTools` sans cadre, fiche de tests allégée.
 - **V723** : **Boutons « Encre »** (planche validée, famille 3) : `btn()` sans fond (sec = filet fin, ghost / dan = texte), pri seule pleine avec `Btn arrow` ; `Chip` sans contour, `Chip toggle` en interrupteur ; `Segmented` en mots avec un point ; `linkBtn` souligné ; pagineur et filtres du Passeport sans boîte.
 - **V722** : **Liste, Gantt et fiche d'un PJ plus clairs** (maquette validée) : dates « 27 déc » (`fmtMode`, `MOIS3`) et en gris, départ noir, colonne Commentaires retirée ; « Tâches / Retards » en tête des deux Gantt ; « À traiter » par urgence et Voyants sans pastilles vides dans la fiche d'un PJ.

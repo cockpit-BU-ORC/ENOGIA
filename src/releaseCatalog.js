@@ -2284,4 +2284,7 @@ export const RELEASE_CATALOG = [
     ["Gantt", "Jalons écrits avec leur date"],
     ["Gantt", "Vue CODIR de l'ordonnancement"],
   ] },
+  { v: "731", t: "Le livret de configuration se modifie dans le site", items: [
+    ["Tests", "Modifier le livret sur place"],
+  ] },
 ];

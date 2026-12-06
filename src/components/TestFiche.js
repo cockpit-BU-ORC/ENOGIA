@@ -113,7 +113,7 @@ export function BookStep({ r, plan, book, bookApi, canMark, saveTests, who, canA
     {open && <BookReader {...{ r, book, bookApi, canMark, io, focus }} onClose={() => setOpen(false)} />}
   </>;
 }
-function BookImg({ k, src, bookApi }) {
+export function BookImg({ k, src, bookApi }) {
   const [url, setUrl] = useState(null), [none, setNone] = useState(false);
   useEffect(() => { let on = true; if (!k || !bookApi) { setNone(true); return undefined; } bookApi.loadImg(k).then(d => { if (!on) return; if (d) setUrl(d); else setNone(true); }); return () => { on = false; }; }, [k, bookApi]);
   if (none) return <div style={{ fontSize: 12, color: T.ink500, border: "1px dashed " + T.line, borderRadius: 8, padding: 8, margin: "6px 0" }}>Image non disponible ({src})</div>;
@@ -136,13 +136,13 @@ function Blocks({ blocks, book, bookApi }) {
         <thead><tr>{h.map((c, k) => <th key={k} style={{ textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 10px", borderBottom: "1px solid " + T.ink300, overflowWrap: "anywhere" }}>{c}</th>)}</tr></thead>
         <tbody>{rest.map((rw, j) => <tr key={j}>{rw.map((c, k) => <td key={k} style={{ padding: "8px 10px", borderBottom: "1px solid " + T.line, verticalAlign: "top", color: T.ink900, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere", ...(k === 0 && rw.length > 2 ? { fontFamily: T.fontMono, fontSize: 13, color: T.ink500 } : {}) }}>{c}</td>)}</tr>)}</tbody></table></div>); }
     else if (b.cap) out.push(<p key={i} style={{ margin: "0 0 14px", fontSize: 12, color: T.ink500 }}>{b.text}</p>);
-    else if (WARN.test(b.text)) out.push(<p key={i} style={{ margin: "14px 0", padding: "10px 14px", borderLeft: "3px solid " + T.amber500, background: T.surface, borderRadius: "0 8px 8px 0", fontSize: 14, lineHeight: 1.5, color: T.ink700, whiteSpace: "pre-line", maxWidth: "70ch" }}>{b.text}</p>);
+    else if (b.warn || WARN.test(b.text)) out.push(<p key={i} style={{ margin: "14px 0", padding: "10px 14px", borderLeft: "3px solid " + T.amber500, background: T.surface, borderRadius: "0 8px 8px 0", fontSize: 14, lineHeight: 1.5, color: T.ink700, whiteSpace: "pre-line", maxWidth: "70ch" }}>{b.text}</p>);
     else out.push(<p key={i} style={{ margin: "0 0 12px", fontSize: 15, lineHeight: 1.6, maxWidth: "68ch", color: T.ink700, whiteSpace: "pre-line" }}>{b.text}</p>);
   });
   flush(); return out;
 }
 const dotOf = st => st === "ok" ? { background: T.ink900, borderRadius: "50%" } : st === "pb" ? { background: T.red600, transform: "rotate(45deg)", borderRadius: 1 } : { boxShadow: "inset 0 0 0 1.5px " + T.ink300, borderRadius: "50%" };
-export function BookReader({ r, book, bookApi, canMark, io, focus, onClose }) {
+export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEdit }) { // v731 : onEdit(id) = passer en « Modifier » (admins des tests)
   const all = bookStepsOf(book), rows = (io && io.rows) || {}, pr = manualProgress(book, rows);
   const num = {}; book.chapters.forEach((c, i) => c.steps.forEach((x, j) => { num[x.id] = (i + 1) + "." + (j + 1); }));
   const [mode, setMode] = useState(io ? "check" : "read"), check = mode === "check" && !!io;
@@ -175,6 +175,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose }) {
         {book.ref && <span style={{ fontSize: 13, color: T.ink500, fontFamily: T.fontMono }}>{book.ref}</span>}
         <span style={{ flex: 1 }} />
         {io && <Segmented label="Mode du livret" size="md" value={mode} onChange={setMode} options={[["read", "Lire"], ["check", "Contrôler " + r.pj]]} />}
+        {!io && onEdit && <Segmented label="Mode du livret" size="md" value="read" onChange={v => v === "edit" && onEdit(s && s.id)} options={[["read", "Lire"], ["edit", "Modifier"]]} />}
         <IconBtn icon="close" label="Fermer le livret" onClick={onClose} />
       </header>
       <div className="enogia-book-cols" style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: check ? "280px minmax(0,1fr) 300px" : "280px minmax(0,1fr)" }}>
