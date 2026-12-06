@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v726",
+    date: "2026-12-06",
+    title: "V726 : L'accueil en Encre",
+    items: [
+      { t: "Accueil", d: "Les cadrans perdent leurs carrés et ronds d'icônes : titres avec une icône simple, « En retard » en losange rouge + mot, écarts (+11 j) en chiffre coloré, liens soulignés." },
+      { t: "Accueil", d: "La journée en trois colonnes séparées par un filet, chiffres clés avec le libellé au-dessus, comptes des transports en ligne de chiffres." },
+    ],
+  },
+  {
     id: "2026-12-v725",
     date: "2026-12-06",
     title: "V725 : Fenêtres et compteurs en Encre",

@@ -138,7 +138,7 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
   const S = stageSoft(), H = stripeHues(), A = alertSoft();
   const cardS = color => ({ ...card, background: "linear-gradient(" + color + "," + color + ") 20px 0 / 36px 4px no-repeat, radial-gradient(280px 150px at 0 0, color-mix(in srgb, " + color + " 14%, transparent), transparent 72%), " + T.card, paddingTop: 22 }); // v418 : teinte pâle de l'étape (accueil plus vivant)
   const grey = { fontSize: FZ.xs, color: T.ink500 };
-  const link = { border: "none", background: "transparent", color: T.accentInk /* v285 : 3,2:1 → ≥ 4,5:1 */, fontWeight: 600, fontSize: FZ.sm, cursor: "pointer", padding: "4px 0", minHeight: 24, display: "inline-flex", alignItems: "center", gap: 6, fontFamily: T.font };
+  const link = { border: "none", background: "transparent", color: T.ink700 /* v726 (Encre) : lien souligné, sans flèche */, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, fontWeight: 500, fontSize: FZ.sm, cursor: "pointer", padding: "4px 0", minHeight: 24, display: "inline-flex", alignItems: "center", gap: 6, fontFamily: T.font };
   const etatOf = useMemo(() => { const m = new Map(); rows.forEach(r => m.set(r.pj, r.etat)); return m; }, [rows]);
 
 
@@ -150,27 +150,27 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
     // v491 : chaque chiffre clé est une tuile à part — icône ronde à sa couleur, chiffre compté, libellé, précision
     const Kpi = ({ label, value, tone, onClick, hint, sub, answer, color, icon }) => (
     <button type="button" onClick={onClick} disabled={!onClick} className="enogia-kpi e-lift" title={hint}
-      style={{ border: "none", borderRadius: 20, background: T.card, boxShadow: T.shadowCard, textAlign: "left", cursor: onClick ? "pointer" : "default", fontFamily: T.font, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "4px 12px", alignItems: "center", padding: "16px 18px", minWidth: 0, color: T.ink900 }}>
-      <span aria-hidden="true" style={{ gridRow: "1 / span 2", width: 40, height: 40, borderRadius: 999, display: "grid", placeItems: "center", background: "color-mix(in srgb, " + (color || T.ink500) + " 16%, transparent)", color: T.ink900 }}><NavIcon name={icon || "chart"} size={19} /></span>
-      <span style={{ fontSize: answer ? "clamp(32px,3vw,40px)" : "clamp(28px,2.6vw,34px)", fontWeight: 600, lineHeight: 1, letterSpacing: "-.02em", fontFamily: T.fontDisplay, color: tone || T.ink900, fontVariantNumeric: "tabular-nums" }}><AnimatedNumber value={value} count /></span>
-      <span style={{ fontSize: FZ.sm, fontWeight: 500, color: T.ink700 }}>{label}</span>
-      {sub && <span style={{ ...greyS(), gridColumn: "1 / -1", minHeight: 16, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
+      style={{ border: "none", borderRadius: 20, background: T.card, boxShadow: T.shadowCard, textAlign: "left", cursor: onClick ? "pointer" : "default", fontFamily: T.font, display: "flex", flexDirection: "column", gap: 4, alignItems: "stretch", /* v726 (Encre, point E) : libellé gris au-dessus, chiffre dessous, sans rond d'icône */ padding: "16px 18px", minWidth: 0, color: T.ink900 }}>
+      <span style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink500 }}>{label}</span>
+      <span style={{ fontSize: answer ? "clamp(32px,3vw,40px)" : "clamp(28px,2.6vw,34px)", fontWeight: 400, lineHeight: 1, letterSpacing: "-.02em", fontFamily: T.fontDisplay, color: tone || T.ink900, fontVariantNumeric: "tabular-nums" }}><AnimatedNumber value={value} count /></span>
+      {sub && <span style={{ ...greyS(), minHeight: 16, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
     </button>
   );
-    const Pill = ({ tone, children }) => <SPill bg={tone.bg} ink={tone.ink}>{children}</SPill>;
+    const Pill = ({ tone, children }) => typeof tone === "string" ? <SPill tone={tone}>{children}</SPill> : <SPill tone="info" ink={tone && tone.ink}>{children}</SPill>; // v726 (Encre, point B) : point + mot
     const Row = ({ pj, pill, main, right, rightColor, presence, first }) => (
-    <button type="button" className="enogia-homeline" onClick={() => live.current.onOpenPj && live.current.onOpenPj(pj)}
+    <button type="button" className="enogia-homeline e-act-scope" onClick={() => live.current.onOpenPj && live.current.onOpenPj(pj)}
       style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 44, border: "none", background: "transparent", padding: "6px 6px", borderRadius: 10, cursor: "pointer", textAlign: "left", fontFamily: T.font, color: T.ink900 }}> {/* v492 : ligne douce, sans filet */}
       {pill}
       <PjPlate pj={pj} style={{ minWidth: 58, textAlign: "center", boxShadow: "inset 3px 0 0 " + ((ETAT_META[live.current.etatOf.get(pj)] || {}).bar || T.ink300) }} />
       <span style={{ fontSize: FZ.sm, color: T.ink700, minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{main}</span>
       {presence}
       <span style={{ fontSize: FZ.xs, fontWeight: 500, color: rightColor || T.ink500, flexShrink: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{right}</span>
+      <span className="e-act" aria-hidden="true" style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink700, flexShrink: 0 }}>Ouvrir</span>
     </button>
   );
     const Head = ({ title, sub, count }) => { const ic = (HEAD_IC.find(([re]) => re.test(String(title))) || [])[1]; return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-      {ic && <span aria-hidden="true" style={{ width: 30, height: 30, borderRadius: 999, background: T.ink900, color: T.card, display: "inline-grid", placeItems: "center", flexShrink: 0 }}><NavIcon name={ic} size={16} /></span>}
+      {ic && <span aria-hidden="true" style={{ color: T.ink500, display: "inline-grid", placeItems: "center", flexShrink: 0 }}><NavIcon name={ic} size={16} /></span> /* v726 (Encre, point A) : icône seule, sans rond */}
       <h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900 }}>{title}</h2>
       {sub && <span style={greyS()}>{sub}</span>}
       {count > 0 && <span style={{ ...greyS(), marginLeft: "auto", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{count}</span>}

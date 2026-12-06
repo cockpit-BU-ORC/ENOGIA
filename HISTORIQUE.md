@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V720** : **Animations d'Onboarding RH étendues** (choix de Gabriel) : CoTech (tampon GO), SAV (tampon CLOS, « +1 »), Demandes et cloche (coche, « +1 », message quand tout est traité), Achats (ligne livrée en vert, fiche entièrement livrée entourée ; copie locale dans le kit).
 - **V719** : **Animations choisies** par Gabriel : `eHomePulse` et `ph-sev` retirées, 7 keyframes mortes supprimées, halo de la case (`eFxGlow`) à 300 ms ; le reste gardé tel quel.
 - **V718** : **Pages de kit alignées** (audit D2) : boutons et graisses de Production turbines, Achats et Onboarding RH aux mesures du site, cartes douces d'Onboarding RH ; kits régénérés, à renvoyer.
 - **V717** : **Dépendances des crochets revues** (audit D3) : 31 `eslint-disable` inutiles retirés, 19 nus précisés en `react-hooks/exhaustive-deps`, « aujourd'hui » de l'accueil recalculé au changement de jour ; 126 → 93 exceptions.

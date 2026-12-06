@@ -126,16 +126,17 @@ function TrackSteps({ x }) {
     <span aria-hidden="true" style={{ display: "flex", marginTop: 5 }}>{TRACK.map((l, i) => <small key={l} style={{ flex: 1, textAlign: i === 0 ? "left" : i === TRACK.length - 1 ? "right" : "center", fontSize: 12, lineHeight: 1.2, color: i === t.k ? (t.bad ? T.red600 : T.ink900) : i < t.k ? T.ink700 : T.ink500, fontWeight: i === t.k ? 600 : 400, whiteSpace: "nowrap" }}>{i < t.k ? "✓ " : ""}{l}</small>)}</span>
   </span>;
 }
-const TAG = (bg, ink) => ({ display: "inline-flex", alignItems: "center", gap: 4, height: 20, padding: "0 7px", borderRadius: 999, fontSize: 12, fontWeight: 500, background: bg, color: ink, whiteSpace: "nowrap" });
+// v726 (Encre, point G) : étiquette = point (losange si mauvais) + mot, sans pilule
+const Tag = ({ ink, bad, title, children }) => <span title={title} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: bad ? 600 : 500, color: bad ? ink : T.ink700, whiteSpace: "nowrap" }}><i aria-hidden="true" style={{ width: bad ? 7 : 6, height: bad ? 7 : 6, borderRadius: bad ? 1 : 99, transform: bad ? "rotate(45deg)" : "none", background: ink, flexShrink: 0 }} />{children}</span>;
 const TFMT = s => { if (!s) return "—"; const d = new Date(String(s).slice(0, 10) + "T12:00:00"); return isNaN(d) ? "—" : d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }).replace(".", ""); };
 function TransportTrack({ x, first, wide, when, gap, onOpenPj }) {
   const [open, setOpen] = React.useState(false), t = trackOf(x), meta = metaOf(x), v = vehicleOf(x);
   const who = <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
     <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>{x.pj ? <PjPlate pj={x.pj} /> : x.ref ? <span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600, color: T.ink900 }}>{x.ref}</span> : null}
       {x.urgent && <span style={{ fontSize: 12, fontWeight: 600, color: T.red600 }}>urgent</span>}
-      {t.bad && <span style={TAG(T.red100, T.red600)}>Infos demandées</span>}
-      {x.horsUE && <span style={TAG(T.info100, T.info600)}>hors UE</span>}
-      {x.dangereux && <span style={TAG(T.amber100, T.amber600)} title="Matière dangereuse"><NavIcon name="warning" size={12} />{(x.un || []).join(", ") || "matière dangereuse"}</span>}</span>
+      {t.bad && <Tag ink={T.red600} bad>Infos demandées</Tag>}
+      {x.horsUE && <Tag ink={T.info600}>hors UE</Tag>}
+      {x.dangereux && <Tag ink={T.amber600} title="Matière dangereuse">{(x.un || []).join(", ") || "matière dangereuse"}</Tag>}</span>
     <span style={{ fontSize: FZ.sm, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.from || x.to ? <><b style={{ fontWeight: 500, color: T.ink900 }}>{x.from || "?"}</b> → {x.to || "?"}</> : x.name || "Demande sans titre"}</span>
     {meta.length > 0 && <span style={{ display: "flex", gap: "2px 10px", flexWrap: "wrap", fontSize: 12, color: T.ink500 }}>{meta.map(m => <span key={m}>{m}</span>)}</span>}</span>;
   const date = <span style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right" }}>{when}
@@ -160,10 +161,11 @@ function TransportTrack({ x, first, wide, when, gap, onOpenPj }) {
 }
 const TransportCounts = ({ items }) => <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "2px 10px", alignItems: "baseline", marginTop: 4 }}>
   {items.map(([v, l, c]) => <React.Fragment key={l}><b style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: c, fontVariantNumeric: "tabular-nums" }}>{v}</b><span style={{ fontSize: 13, color: T.ink500 }}>{l}</span></React.Fragment>)}</div>;
-const TransportSummary = ({ s }) => <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "2px 0 6px" }}>
+// v726 (Encre, point G) : une ligne de chiffres, comme les compteurs de la Liste
+const TransportSummary = ({ s }) => <div style={{ display: "flex", gap: "2px 16px", flexWrap: "wrap", alignItems: "baseline", margin: "2px 0 6px" }}>
   {[[s.route, "en route", null, "truck"], [s.prog, "programmé" + (s.prog > 1 ? "s" : ""), null, "calendar"], [s.consult, "en consultation", null, "clock"], [s.infos, "infos demandées", "bad", "warning"], [s.horsUE, "hors UE", null, "flag"]].filter(([n, , k]) => k !== "bad" || n > 0).map(([n, l, k, ic]) =>
-    <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 28, padding: "0 10px 0 3px", borderRadius: 999, background: k === "bad" ? T.red100 : T.surfaceAlt, color: k === "bad" ? T.red600 : T.ink700, fontSize: 12, fontWeight: 500 }}>
-      {ic && <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 999, display: "inline-grid", placeItems: "center", background: k === "bad" ? T.red600 : T.card, color: k === "bad" ? T.card : T.ink700, boxShadow: k === "bad" ? "none" : T.shadowCard }}><NavIcon name={ic} size={13} fill={k !== "bad"} /></span>}<b style={{ fontFamily: T.fontDisplay, fontSize: 13, fontWeight: 600, color: k === "bad" ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b>{l}</span>)}</div>;
+    <span key={l} style={{ display: "inline-flex", alignItems: "baseline", gap: 6, minHeight: 28, color: k === "bad" ? T.red600 : T.ink500, fontSize: 13, fontWeight: k === "bad" ? 600 : 500 }}>
+      <b style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 400, color: k === "bad" ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b>{l}</span>)}</div>;
 // v418 (maquette v419-accueil-vivant.html, pistes A + C) : visages, jauge, fil en direct
 const Face = ({ name, size = 26 }) => <span title={name} style={{ display: "inline-flex", flexShrink: 0 }}><Avatar name={name || "?"} tint={T.surfaceAlt} size={size} /></span>;
 // anneau d'avancement (p de 0 à 1) avec un texte au centre
@@ -197,7 +199,7 @@ function LiveFeed({ events, onOpenPj, max, today }) {
       {head && <div style={{ fontSize: 12, fontWeight: 500, color: T.ink500, padding: "8px 6px 2px", textTransform: "capitalize" }}>{dayLab(day)}</div>}
       <button type="button" onClick={go} className={"enogia-homeline" + (fresh(e.id) ? " enogia-feed-new" : "")} title={e.url ? "Ouvrir dans ClickUp" : e.pj ? "Ouvrir la fiche du " + e.pj : undefined}
         style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: e.url || e.pj ? "pointer" : "default", display: "grid", gridTemplateColumns: "28px minmax(0, 1fr) auto", gap: 10, alignItems: "start", padding: "6px", borderRadius: 8, fontFamily: T.font }}>
-        <span aria-hidden="true" style={{ position: "relative", width: 28, height: 28, borderRadius: 999, background: T.surfaceAlt, color: flag ? ink : T.ink700, display: "grid", placeItems: "center" }}><NavIcon name={FEED_IC[e.kind] || "bell"} size={15} /></span>
+        <span aria-hidden="true" style={{ position: "relative", width: 28, height: 28, color: flag ? ink : T.ink500, display: "grid", placeItems: "center" }}>{/* v726 (Encre, point C) : icône sans rond */}<NavIcon name={FEED_IC[e.kind] || "bell"} size={15} /></span>
         <span style={{ fontSize: 13, lineHeight: 1.45, color: T.ink700, minWidth: 0, paddingTop: 3 }}>{e.pj && <span style={{ marginRight: 6 }}><PjPlate pj={e.pj} /></span>}{e.text}{e.by ? <span style={{ color: T.ink500 }}> · {e.by}</span> : null}</span>
         <time style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums", paddingTop: 5, whiteSpace: "nowrap" }}>{today ? hm(e.at) : whenTxt(e.at)}</time>
       </button></React.Fragment>; })}</div>;
@@ -238,7 +240,7 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
   const prog = r => progressOf(planOf(testsDoc || {}, r.pj), catalog, activeSections(presenceKind(r.clientPresence || null)));
   const tStart = r => dIso(r.tests), tEnd = r => dIso(r.testsFin) || dIso(r.tests);
   const inTest = (r, day) => !!r.tests && tStart(r) <= day && tEnd(r) >= day;
-  const more = (label, go) => <button type="button" onClick={go} className="enogia-homelink" style={{ ...link, marginTop: 2 }}>{label} <NavIcon name="arrow" size={15} /></button>;
+  const more = (label, go) => <button type="button" onClick={go} className="enogia-homelink" style={{ ...link, marginTop: 2, alignSelf: "flex-start" }}>{label}</button>; // v726 : lien souligné, sans flèche
   const progPill = q => <span style={{ fontVariantNumeric: "tabular-nums" }}>{q.done} / {q.total}{q.ko ? " · " + q.ko + " échec" + (q.ko > 1 ? "s" : "") : ""}</span>;
   const grid = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))", gap: 6, marginTop: 6 };
   // v284 (audit apple-design, lot 3) : une ligne de chiffres sans boîtes (le cadran Tests empilait 5 mini-boîtes)
@@ -658,10 +660,11 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
     const g = new Date(today + "T12:00:00").getDay(); if (g === 0 || g === 6) labs[1] = new Date(days[1] + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long" });
     // v489 : le jour en grand chiffre, aujourd'hui sur un fond plus soutenu, une icône par type d'événement
     return sec("journee", "La journée", S.production.ring, <><Head title="La journée" sub="bancs, arrivées, départs, visites et enlèvements" />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>{days.map((d, i) => { const L = dayItems(d), n = z === "xl" ? 6 : 4, dd = new Date(d + "T12:00:00");
-        return <div key={d} style={{ borderRadius: 14, padding: "10px 10px 12px", display: "flex", flexDirection: "column", gap: 8, minWidth: 0, background: i === 0 ? T.surfaceAlt : "transparent", boxShadow: i === 0 ? "none" : "inset 0 0 0 1px " + T.line }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>{days.map((d, i) => { const L = dayItems(d), n = z === "xl" ? 6 : 4, dd = new Date(d + "T12:00:00");
+        // v726 (Encre, point D) : trois colonnes séparées par un filet, aujourd'hui marqué d'un point sous le quantième
+        return <div key={d} style={{ padding: i === 0 ? "4px 12px 6px 0" : "4px 12px 6px", display: "flex", flexDirection: "column", gap: 8, minWidth: 0, borderLeft: i === 0 ? "none" : "1px solid " + T.line }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-            <span style={{ fontFamily: T.fontDisplay, fontSize: 28, lineHeight: 1, fontWeight: 600, letterSpacing: "-0.02em", color: i === 0 ? T.ink900 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{dd.getDate()}</span>
+            <span style={{ position: "relative", fontFamily: T.fontDisplay, fontSize: 28, lineHeight: 1, fontWeight: 400, letterSpacing: "-0.02em", color: i === 0 ? T.ink900 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{dd.getDate()}{i === 0 && <i aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: -7, width: 5, height: 5, marginLeft: -2.5, borderRadius: 99, background: T.accent }} />}</span>
             <span style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.2 }}><span style={{ fontSize: 12, fontWeight: 600, color: i === 0 ? T.ink900 : T.ink700, textTransform: "capitalize", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{labs[i]}</span>
               <span style={{ fontSize: 12, color: T.ink500 }}>{L.length ? L.length + " événement" + (L.length > 1 ? "s" : "") : "rien de prévu"}</span></span></div>
           {L.slice(0, n).map(x => <button key={x.k} type="button" onClick={() => onOpenPj && onOpenPj(x.pj)} aria-label={x.l + " " + x.pj} className="enogia-homeline"

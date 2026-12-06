@@ -6485,3 +6485,15 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - E `ProdStagesUI`, `TutoVideo` : « Fermer » = `IconBtn` croix.
 - Clés `localStorage` : aucune nouvelle.
 - Fichiers : `src/components/DashboardSummary.js`, `src/components/RaiView.js`, `src/components/ManagerParts.js`, `src/components/SharedUI.js`, `src/components/PlanSwitch.js`, `src/components/ProdStagesUI.js`, `src/components/TutoVideo.js`, `src/styles.css`.
+
+## V726 — L'accueil en Encre
+- Ce qui change (maquette `maquettes-design/v726-accueil-encre.html`, points A à G validés par Gabriel) :
+  - A `Head` (HomeView) : icône seule en gris, plus de rond encre.
+  - B `Pill` de l'accueil : point + mot (losange rouge pour « En retard », émoji de statut gardé) ; `link` de l'accueil souligné (ink700, sans flèche ; `more` sans flèche) ; « Ouvrir » apparaît au survol des lignes `Row` (`.e-act`).
+  - C `LiveFeed` : icône sans rond.
+  - D La journée : trois colonnes séparées par un filet, quantième en 400, point d'accent sous aujourd'hui.
+  - E `Kpi` (HomeView) : plus de rond d'icône, libellé gris au-dessus, chiffre 400 dessous.
+  - F `LeadChip` (leadChips.js) : plus de carré teinté, chiffre dans la couleur du jugement — vaut aussi pour Demandes, SAV, Commandes en retard.
+  - G Transports : `TransportSummary` en ligne de chiffres ; étiquettes `Tag` (point / losange + mot) à la place de `TAG`.
+- Clés `localStorage` : aucune nouvelle.
+- Fichiers : `src/components/HomeView.js`, `src/components/RoleHome.js`, `src/components/leadChips.js`.

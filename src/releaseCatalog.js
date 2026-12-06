@@ -2262,4 +2262,7 @@ export const RELEASE_CATALOG = [
     ["Retards", "Vues, filtre et formulaire en Encre"],
     ["RAI", "Outils et tuiles sans boîtes"],
   ] },
+  { v: "726", t: "L'accueil en Encre", items: [
+    ["Accueil", "Cadrans sans pastilles ni carrés d'icônes"],
+  ] },
 ];
