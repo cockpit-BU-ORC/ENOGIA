@@ -19,7 +19,7 @@ import { SECTIONS, DEFAULT_TEST_CATALOG, setTestPeople, catalogOf, testersOf, pl
 import { buildIcs, downloadIcs } from "../ics";
 import { usePointerDnD } from "../pointerDrag";
 import { DebugChecklistStep } from "./DebugChecklist";
-import { StepRail, StepHead, BookStep, TestsChecklistStep, SignPad } from "./TestFiche";
+import { StepRail, StepHead, BookStep, TestsChecklistStep, SignPad, usePjBook } from "./TestFiche";
 import { vibRows, vibProgress, speedProgress } from "../testFiche";
 import { manualProgress, bookStepsOf } from "../manualImport";
 import { debugSections, debugProgress } from "../debugChecklist";
@@ -457,14 +457,14 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
     const ov = document.body.style.overflow; document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", k); document.body.style.overflow = ov; if (prev && prev.focus) prev.focus(); };
   }, [onClose]);
-  const plan = planOf(doc, r.pj), kind = presenceKind(r.clientPresence || null), act = activeSections(kind), q = progressOf(plan, catalog, act), meta = getPjMeta(r.pj, r);
+  const plan = planOf(doc, r.pj), pjBook = usePjBook(book, plan.book && plan.book.v, bookApi), kind = presenceKind(r.clientPresence || null), act = activeSections(kind), q = progressOf(plan, catalog, act), meta = getPjMeta(r.pj, r);
   const pd = presenceDates(r.clientPresence || null), myCerts = (Array.isArray(meta.certifs) ? meta.certifs : []).map(id => (certifs || []).find(c => c.id === id)).filter(Boolean);
   const assigned = plan.assign.map(x => testers.find(t => t.id === x.tid)).filter(Boolean), signsDone = assigned.filter(t => (plan.signs || {})["t:" + t.id]).length;
   const mine = !!myTester && plan.assign.some(x => x.tid === myTester.id), canMark = canEdit || mine || !!lead;
   const canAsk = canEdit || !!lead || !!(askPjs && (askPjs.has(r.pj) || [...askPjs].some(p => String(p).replace(/-\d+[A-Z]*$/, "") === String(r.pj).replace(/-\d+[A-Z]*$/, ""))));
   const saveTests = p => commit({ plans: { ...(doc.plans || {}), [r.pj]: { ...p, asks: (p.asks || []).filter(a => !a.fiche) } } });
   const dsec = debugSections(doc.debugModel), dpr = debugProgress(plan.debug, dsec), vRows = vibRows(doc.vibModel), vpr = vibProgress(plan.debug, vRows), spr = speedProgress(plan.debug, doc.vibModel);
-  const bpr = manualProgress(book, plan.book && plan.book.rows), hasBook = bookStepsOf(book).length > 0;
+  const bpr = manualProgress(pjBook, plan.book && plan.book.rows), hasBook = bookStepsOf(pjBook).length > 0 || !!(pjBook && pjBook.loading);
   const steps = [
     { id: "who", t: "Qui teste ?", s: assigned.length ? assigned.map(t => t.name).join(", ") : "à affecter", st: assigned.length ? "done" : "todo" },
     { id: "pres", t: "Présence", s: kind === "both" ? "client et NOBO" : kind === "client" ? "client" + (pd.client ? " le " + fdm(dIso(pd.client)) : "") : kind === "nobo" ? "NOBO" + (pd.nobo ? " le " + fdm(dIso(pd.nobo)) : "") : "tests internes seuls", st: "done" },
@@ -499,7 +499,7 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
           <StepBigCtx.Provider value={true}>
             {(id === "who" || id === "pres" || id === "debug" || id === "sign") && <FatSheet panel bare only={id} r={r} {...{ doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi }} autoOpen={auto === id} onNext={() => goStep("tests")} open onToggle={() => {}} />}
             {id === "book" && <><StepHead title="Configuration de l'ORC" lead="Le livret de configuration de cette machine, une étape à la fois : OK ou Problème, avec un commentaire si besoin." />
-              <BookStep r={r} plan={plan} book={book || { chapters: [] }} bookApi={bookApi} canMark={canMark} saveTests={saveTests} who={who} canAdmin={canEdit} meta={meta} signApi={signApi} onDone={() => goStep("debug")} /></>}
+              <BookStep r={r} plan={plan} book={pjBook || { chapters: [] }} common={book} bookApi={bookApi} canMark={canMark} saveTests={saveTests} who={who} canAdmin={canEdit} meta={meta} signApi={signApi} onDone={() => goStep("debug")} /></>}
             {id === "tests" && <><StepHead title="Checklist de tests" lead="Les tests FAT de la machine, dans le même tableau que la checklist de debug : OK ou NOK, problème, causalité, correctif et temps passé. Le chef de projet ajoute les demandes spécifiques du client dans le FAT interne." />
               <TestsChecklistStep r={r} plan={plan} catalog={catalog} testers={testers} act={act} canMark={canMark} canAsk={canAsk} saveTests={saveTests} who={who} pr={q} autoOpen={auto === "tests"}
                 extra={canEdit ? <details style={{ marginTop: 14 }}><summary style={{ cursor: "pointer", fontSize: FZ.sm, fontWeight: 600, color: T.ink700, minHeight: 32 }}>Choisir les tests de cette machine</summary><div style={{ marginTop: 10 }}><Checklist {...{ r, plan, catalog, act, canEdit: true, canMark, saveTests, who }} startEdit /></div></details> : null} /></>}

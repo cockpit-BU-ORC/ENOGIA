@@ -22,6 +22,7 @@ export const TURBINES_DOC_REF=()=>doc(db,"planning",DOC_PFX+"turbines"); // v146
 export const PRODTURB_DOC_REF=()=>doc(db,"planning",DOC_PFX+"prodTurbines"); // v226 : Production turbines (directeur de production turbines + propriétaire)
 export const TESTS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"tests");
 export const TESTBOOK_DOC_REF=()=>doc(db,"planning",DOC_PFX+"testbook"); // v337 (D13) : livret de configuration (manuel Word découpé) — texte
+export const TESTBOOK_V_REF=v=>doc(db,"planning",DOC_PFX+"testbook_v"+v); // v752 : une version du livret par document (texte seulement)
 export const TESTBOOK_IMG_REF=k=>doc(db,"planning",DOC_PFX+"testbook_img_"+k); // v337 : une image du livret par document (compressée) // v154 : testeurs, affectations aux périodes de tests, catalogue FAT
 export const MANAGER_EMAILS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"managerEmails");
 export const ACHATS_DOC_REF=()=>doc(db,"planning",DOC_PFX+"achats");

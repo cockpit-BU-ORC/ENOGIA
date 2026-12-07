@@ -4,7 +4,7 @@ import { setPjEtats } from "../pjEtat";
 import { notify } from "../components/SharedUI"; // v515 : la galerie dit où mène un bouton
 import { DEMO_META } from "./demoData"; // v443 (audit, G4)
 import { demandesFor } from "../demandes";
-import React, { useState, useEffect, useMemo, useContext } from "react";
+import React, { useState, useEffect, useMemo, useContext, useRef } from "react";
 import { RaiView } from "../components/RaiView";
 import { getPjMeta } from "../pjMeta";
 import { DEMO_BOOK, DEMO_SAV, DEMO_SAV_DEM, DEMO_ROWS, DEMO_COMMENTS, DEMO_PROGRESS, DEMO_TESTS, DEMO_PROD, DEMO_ME, DEMO_PEOPLE, demoApi, DEMO_CASHIN, demoWeeklyCash } from "./demoData";
@@ -16,6 +16,8 @@ import { CalendarView } from "../components/CalendarView";
 import { GanttOps } from "../components/GanttOps";
 import { GanttCodir } from "../components/GanttCodir";
 import { BookEditor } from "../components/BookEditor";
+import { BookVersions } from "../components/BookVersions"; // v752
+import { saveSteps, snapOf, pinPlan } from "../bookVersions";
 import { CommentsView } from "../components/CommentsView";
 import { InboxPage } from "../components/InboxPage";
 import { TestsTab, TestDialog } from "../components/TestsTab";
@@ -106,7 +108,17 @@ const ATraiter = ({ popup, bell, comments = DEMO_COMMENTS, resolveComment = yes 
   actions={DEMO_ACTS}
   pjChanges={[{ pj: "PJ901", at: BELL_AT, delta: 4, nom: "Papeterie du Nord" }]} onSeenPjChanges={no} onOpenChanges={no} />;
 const bookApi = { loadImg: async () => null, save: async () => true };
-function BookEdit() { const [b, setB] = useState(DEMO_BOOK); return <BookEditor book={b} bookApi={{ ...bookApi, save: async x => { setB(x); return true; } }} onRead={no} onClose={no} />; } // v731 : éditeur du livret (mémoire seule)
+// v752 : livret versionné en mémoire (mêmes règles que useTestBook : saveSteps) — V3 commune, V4 propre à PJ903-2
+const DEMO_LOG = [{ v: 2, at: "2026-11-12T09:00:00Z", by: "Camille Durand", note: "2 étapes modifiées" }, { v: 3, at: "2026-11-26T14:00:00Z", by: "Responsable des tests", note: "1 étape ajoutée" }, { v: 4, at: "2026-12-03T10:30:00Z", by: "Camille Durand", note: "1 étape modifiée", pj: "PJ903-2" }];
+function useDemoBook() {
+  const [b, setB] = useState(() => ({ ...DEMO_BOOK, v: 3, top: 4, log: DEMO_LOG })), live = useRef(b); live.current = b;
+  const vers = useRef(null); if (!vers.current) { const base = snapOf(DEMO_BOOK); vers.current = { 1: { ...base, v: 1 }, 2: { ...base, v: 2 }, 3: { ...base, v: 3 }, 4: { ...base, v: 4, pj: "PJ903-2", title: base.title + " (PJ903-2)" } }; }
+  const api = useMemo(() => ({ loadImg: async () => null, loadVersion: async v => vers.current[v] || null,
+    save: async (x, imgs, st, o) => { const w = saveSteps(live.current, x, o, new Date().toISOString(), DEMO_ME.name); vers.current[w.v] = { ...w.snap, v: w.v }; setB(w.next); return { v: w.v, pj: w.pj }; } }), []);
+  return [b, api];
+}
+function BookEdit() { const [b, api] = useDemoBook(); return <BookEditor book={b} bookApi={api} pj="PJ903-1" onRead={no} onClose={no} />; } // v731 : éditeur du livret (mémoire seule) ; v752 : ouvert depuis un PJ
+function BookVers() { const [b, api] = useDemoBook(), [plans, setPlans] = useState({ "PJ903-2": { book: { v: 4 } } }); return <BookVersions book={b} bookApi={api} plans={plans} onUnpin={pj => setPlans(x => ({ ...x, [pj]: pinPlan(x[pj], null) }))} />; }
 // v357 : cadrans en widgets — disposition gardée en mémoire (comme ArrangeCtx d'App pour le propriétaire)
 function Tests() { const [sub, setSub] = useState("semaine"), [lays, setLays] = useState({}), [doc, setDoc] = useState(DEMO_TESTS); /* v740 : les réglages tiennent dans la galerie */ return <ArrangeCtx.Provider value={{ layouts: lays, save: (id, v) => setLays(l => ({ ...l, [id]: v })) }}><TestsTab doc={doc} save={async p => { setDoc(x => ({ ...x, ...p })); return true; }} data={DEMO_ROWS} benches={{ "PJ903-1": 2, PJ901: 2 }} certifs={{}} canEdit lead sub={sub} onSub={setSub} me={DEMO_ME.email} signApi={null} book={DEMO_BOOK} bookApi={bookApi} askPjs={new Set(["PJ901"])} myName={DEMO_ME.name} /></ArrangeCtx.Provider>; }
 // v337 : la fiche de tests d'un PJ (6 étapes), ouverte directement
@@ -114,7 +126,7 @@ function Tests() { const [sub, setSub] = useState("semaine"), [lays, setLays] = 
 const RaiDemo = () => { const m = useContext(MachinesDemoCtx) || {}, d = m.machinesDoc || {}, api = m.machinesApi || {}, r = DEMO_ROWS.find(x => x.pj === "PJ901") || { pj: "PJ901" }; // contenu de la fenêtre (le pop-up passe par un portail)
   return <div style={{ height: "80dvh" }}><RaiView api={api} r={r} meta={getPjMeta(r.pj, r)} doc={d} P={(d.pass || {}).PJ901 || {}} R={(d.rai || {}).PJ901 || null} photos={(d.photos || {}).PJ901 || []} saveRai={n => api.saveRai("PJ901", n)} savePass={n => api.savePass("PJ901", n)} canEdit who="Camille Durand" /></div>; };
 // v646 : la fiche garde ses changements en mémoire (choix des jours des testeurs, invitations), jamais en base
-const TestsFiche = ({ step0 }) => { const [d, setD] = useState(DEMO_TESTS); return <TestDialog step0={step0} r={DEMO_ROWS.find(x => x.pj === "PJ903-2")} onClose={no} doc={d} testers={testersOf(d)} catalog={catalogOf(d)} conflicts={[]} commit={async p => { setD(x => ({ ...x, ...p })); return true; }} certifs={[]} canEdit lead myTester={null} who={DEMO_ME.name} signApi={null} book={DEMO_BOOK} bookApi={bookApi} askPjs={new Set()} />; };
+const TestsFiche = ({ step0 }) => { const [d, setD] = useState(DEMO_TESTS), [b, api] = useDemoBook(); return <TestDialog step0={step0} r={DEMO_ROWS.find(x => x.pj === "PJ903-2")} onClose={no} doc={d} testers={testersOf(d)} catalog={catalogOf(d)} conflicts={[]} commit={async p => { setD(x => ({ ...x, ...p })); return true; }} certifs={[]} canEdit lead myTester={null} who={DEMO_ME.name} signApi={null} book={b} bookApi={api} askPjs={new Set()} />; };
 // v372 : document de la production en mémoire (attribuer, installer, rouvrir se voient ; jamais écrit en base)
 function Turbines({ tab0 = "orc" }) { const [tab, setTab] = useState(tab0), [doc, setDoc] = useState(DEMO_PROD);
   const api = useMemo(() => ({ ...demoApi, put: async (c, id, data) => { setDoc(d => ({ ...d, [c]: { ...(d[c] || {}), [id]: data } })); return true; }, del: async (c, id) => { setDoc(d => { const x = { ...(d[c] || {}) }; delete x[id]; return { ...d, [c]: x }; }); return true; } }), []);
@@ -343,7 +355,8 @@ export const DEMO_PAGES = [
   { id: "comments", label: "Commentaires", Render: Commentaires, expect: ["Papeterie du Nord", "Répondre"] },
   { id: "tests", label: "Tests", Render: Tests, expect: [] },
   { id: "rai-pop", label: "RAI · fenêtre", Render: RaiDemo, expect: ["Identification des composants", "Plan d'action"] }, // v520 : la RAI n'est plus dans Tests, elle s'ouvre dans sa fenêtre // v443 : « Ouvrir la RAI » de la page Demandes
-  { id: "tests-livret-edit", label: "Tests · modifier le livret", Render: BookEdit, expect: ["Enregistrer le livret", "Ajouter un chapitre"] }, // v731
+  { id: "tests-livret-edit", label: "Tests · modifier le livret", Render: BookEdit, expect: ["Enregistrer le livret", "Ajouter un chapitre", "Version commune V3"] }, // v731
+  { id: "tests-livret-versions", label: "Tests · versions du livret", Render: BookVers, expect: ["Versions du livret", "Seulement PJ903-2", "Remettre la version commune"] }, // v752
   { id: "tests-fiche", label: "Tests · fiche", Render: TestsFiche, expect: ["Qui teste ?", "Configuration ORC", "Checklist de tests", "Signature"] },
   { id: "turb-orc", label: "Turbines · besoins", Render: () => <Turbines tab0="orc" />, expect: ["Turbines prêtes · avec roue", "SAV-12"] },
   { id: "turb-prod", label: "Turbines · production", Render: () => <Turbines tab0="prod" />, expect: ["Turbines", "Charge de l'équipe"] },

@@ -9,6 +9,7 @@ import { checkOn, fxPlay, validated } from "../validateFx"; // v739 : animations
 import { IconBtn, PjPlate } from "./SharedUI";
 import { DEBUG_FIELDS } from "../debugChecklist";
 import { smooth } from "../scrollMode";
+import { REMIND_EMO as REMIND } from "../emoji"; // v752
 import { famColor, Frise, FlowRing, FamBars, FlowCrumb, FamDone, Kbd } from "./FlowParts";
 
 const segBtn = (on, bad) => ({ minWidth: 56, height: 36, padding: "0 12px", borderRadius: 8, border: "none", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, cursor: "pointer",
@@ -60,12 +61,15 @@ export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMar
   const pages = [...sections.map((s, i) => { const d = s.items.filter(itemDone).length, b = s.items.filter(x => x.st === "nok").length, f = s.items.filter(x => x.st).length;
       return { id: s.id, title: s.title, d, f, t: s.items.length, b, color: famColor(i), sec: s, full: d === s.items.length }; }),
     ...tail.map((t, i) => ({ id: t.id, title: t.title, d: t.done, f: t.done, t: t.total, b: t.bad || 0, color: famColor(sections.length + i), tail: t, full: true }))];
-  const strict = canMark && !/NOK/.test(title); // la vue « NOK » et la consultation ne verrouillent rien
-  const firstOpen = pages.findIndex(p => !p.tail && !p.full), reach = i => !strict || firstOpen < 0 || i <= firstOpen;
+  // v752 (demandé : « on peut passer à une étape suivante même si l'étape N n'est pas terminée, un émoji pour rappeler ») : rien n'est
+  // verrouillé ; une rubrique laissée incomplète derrière soi (avant la plus loin ouverte) porte 📝 ; la signature attend que tout soit rempli
+  const firstOpen = pages.findIndex(p => !p.tail && !p.full), reach = () => true;
   const [pi, setPi] = useState(() => Math.max(0, firstOpen)); // v741 : on reprend là où on s'était arrêté
+  const [far, setFar] = useState(() => Math.max(0, firstOpen)); useEffect(() => { setFar(f => Math.max(f, pi)); }, [pi]);
+  const skipped = i => i < far && !pages[i].tail && !pages[i].full;
   const [won, setWon] = useState(null);
   const P = pages[Math.min(pi, pages.length - 1)] || null;
-  const go = useCallback(i => { if (i < 0 || i >= pages.length || !reach(i)) return; setPi(i); if (main.current) main.current.scrollTo({ top: 0 }); }, [pages.length, firstOpen, strict]); // eslint-disable-line react-hooks/exhaustive-deps -- reach lit firstOpen et strict
+  const go = useCallback(i => { if (i < 0 || i >= pages.length || !reach(i)) return; setPi(i); if (main.current) main.current.scrollTo({ top: 0 }); }, [pages.length]);
   const items = P && P.sec ? P.sec.items : [], curIdx = items.findIndex(x => !itemDone(x)), curId = curIdx >= 0 ? items[curIdx].id : null;
   // le contrôle en cours prend le focus (après un OK, la ligne suivante)
   const lastCur = useRef(null);
@@ -120,7 +124,7 @@ export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMar
             style={{ display: "grid", gridTemplateColumns: "10px minmax(0,1fr) auto", gap: 8, alignItems: "center", textAlign: "left", padding: "9px 10px", borderRadius: 8, border: "none", background: on ? T.card : "transparent", boxShadow: on ? "0 0 0 1px " + T.line : "none", "--e-hov-bg": T.card, color: on ? T.ink900 : T.ink700, fontWeight: on ? 600 : 500, fontSize: 13, fontFamily: T.font, cursor: ok ? "pointer" : "not-allowed", opacity: ok ? 1 : 0.5, minHeight: 36 }}>
             <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: s.color }} />
             <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{s.title}</span>
-            <span style={{ fontSize: 12, fontWeight: s.b ? 600 : 500, color: s.b ? T.red600 : s.t && s.d === s.t ? T.emerald600 : T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{s.t && s.d === s.t && !s.b ? "✓ " : ""}{s.f} / {s.t}{s.b ? " · " + s.b + " NOK" : ""}</span></button>; })}
+            <span style={{ fontSize: 12, fontWeight: s.b ? 600 : 500, color: s.b ? T.red600 : s.t && s.d === s.t ? T.emerald600 : T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{skipped(i) ? <span role="img" aria-label="À reprendre" title="À reprendre" style={{ marginRight: 4 }}>{REMIND}</span> : null}{s.t && s.d === s.t && !s.b ? "✓ " : ""}{s.f} / {s.t}{s.b ? " · " + s.b + " NOK" : ""}</span></button>; })}
         </nav>
         <div ref={main} onKeyDown={moveFocus} style={{ overflowY: "auto", padding: "22px 32px 28px", minWidth: 0, position: "relative" }}>
           {P && <section key={P.id} aria-label={P.title} className="e-flow-page" style={{ maxWidth: 860 }}>
@@ -130,7 +134,7 @@ export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMar
               {P.sec.before}
               {P.sec.items.length === 0 && <div style={{ fontSize: 13, color: T.ink500, padding: "12px 0" }}>{P.sec.empty || "Aucun contrôle"}</div>}
               <div className="e-flow-in" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {P.sec.items.map((it, j) => <Item key={it.id} n={(pi + 1) + "." + (j + 1)} it={it} canMark={canMark} onMark={onMark} onDetail={onDetail} cur={canMark && it.id === curId} locked={strict && curIdx >= 0 && j > curIdx && !it.st} rowRef={el => { rows.current[it.id] = el; }} />)}
+                {P.sec.items.map((it, j) => <Item key={it.id} n={(pi + 1) + "." + (j + 1)} it={it} canMark={canMark} onMark={onMark} onDetail={onDetail} cur={canMark && it.id === curId} locked={false} rowRef={el => { rows.current[it.id] = el; }} />)}
               </div></> : P.tail.node}
             <div style={{ display: "flex", gap: 14, marginTop: 28 }}>{pagerBtn(pv)}{pagerBtn(nx, true)}</div>
             {nx && blocked && <div role="status" style={{ fontSize: 12, color: missPb ? T.red600 : T.ink500, textAlign: "right", marginTop: 6 }}>{missPb ? "Décrivez le problème du NOK « " + missPb.label + " » pour continuer" : "Renseignez tous les contrôles de la rubrique pour continuer"}</div>}

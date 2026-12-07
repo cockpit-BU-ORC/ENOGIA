@@ -3,6 +3,7 @@
 //   • un titre qui pose la question, la conséquence en clair, un bouton qui nomme l'action (« Retirer les pénalités », pas « OK ») ;
 //   • action destructive (danger) : bouton rouge, focus placé sur « Annuler » (Entrée ne détruit rien par mégarde) ;
 //   • Échap ou clic sur le fond = annuler ; fenêtre modale du site (aria-modal : animations et focus de motion.js).
+// askChoice({ title, message, choices }) → Promise<id | null> (v752).
 // showText({ title, text }) → Promise<void> : texte sélectionné à copier (remplace window.prompt de secours).
 import React, { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -44,6 +45,26 @@ export function askConfirm({ title, message, confirmLabel = "Confirmer", cancelL
       return (<Box title={title} onCancel={() => done(false)} actions={<>
         <button ref={cancelRef} type="button" className="e-btn e-btn-ghost" style={btn("ghost", "md")} onClick={() => done(false)}>{cancelLabel}</button>
         <button ref={okRef} type="button" className={"e-btn " + (danger ? "e-btn-dan" : "e-btn-pri")} style={danger ? { ...btn("pri", "md"), background: T.redFill || T.red600, borderColor: T.redFill || T.red600, color: T.onFill } : btn("pri", "md")} onClick={() => done(true)}>{confirmLabel}</button>
+      </>}>
+        {message && <div style={{ fontSize: 14, lineHeight: 1.5, color: T.ink700, whiteSpace: "pre-line" }}>{message}</div>}
+      </Box>);
+    }
+    return <C />;
+  });
+}
+
+// v752 : askChoice({ title, message, choices: [{ id, label }], cancelLabel }) → Promise<id | null> : plusieurs issues nommées
+// (la première = action pleine, les autres à filet) ; Échap, clic sur le fond ou « Annuler » = null.
+export function askChoice({ title, message, choices = [], cancelLabel = "Annuler", width = 480 }) {
+  if (typeof document === "undefined") return Promise.resolve(null);
+  return mount(done => {
+    function C() {
+      const okRef = useRef(null);
+      useEffect(() => { const t = setTimeout(() => okRef.current && okRef.current.focus({ preventScroll: true }), 30); return () => clearTimeout(t); }, []);
+      return (<Box title={title} width={width} onCancel={() => done(null)} actions={<>
+        <button type="button" className="e-btn e-btn-ghost" style={btn("ghost", "md")} onClick={() => done(null)}>{cancelLabel}</button>
+        {choices.slice().reverse().map((c, i) => { const first = i === choices.length - 1;
+          return <button key={c.id} ref={first ? okRef : undefined} type="button" className={"e-btn " + (first ? "e-btn-pri" : "e-btn-sec")} style={btn(first ? "pri" : "sec", "md")} onClick={() => done(c.id)}>{c.label}</button>; })}
       </>}>
         {message && <div style={{ fontSize: 14, lineHeight: 1.5, color: T.ink700, whiteSpace: "pre-line" }}>{message}</div>}
       </Box>);

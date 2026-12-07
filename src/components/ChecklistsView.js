@@ -12,6 +12,8 @@ import { vibRows, vibSpeeds } from "../testFiche";
 import { askConfirm } from "../confirm";
 import { BookReader } from "./TestFiche";
 import { BookEditor } from "./BookEditor";
+import { BookVersions } from "./BookVersions"; // v752
+import { pinPlan } from "../bookVersions";
 import { shrink } from "../bookImg";
 import { useUnsavedGuard } from "../unsavedGuard";
 
@@ -109,7 +111,7 @@ export function ChecklistsView({ doc, commit, book, bookApi }) {
       {tabs.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: "none", borderRadius: 8, minHeight: 32, padding: "0 14px", fontSize: FZ.sm, fontWeight: 600, cursor: "pointer", fontFamily: T.font, background: tab === id ? T.card : "transparent", color: tab === id ? T.ink900 : T.ink500 }}>{l}</button>)}
     </div>
     {tab === "debug" && <DebugModelView doc={doc} commit={commit} />}
-    {tab === "book" && <BookImportView book={book} bookApi={bookApi} />}
+    {tab === "book" && <BookImportView book={book} bookApi={bookApi} plans={doc && doc.plans} onUnpin={pj => commit({ plans: { ...(doc.plans || {}), [pj]: pinPlan(doc.plans[pj], null) } })} />}
     {tab === "vib" && <VibModelView doc={doc} commit={commit} />}
   </div>;
 }
@@ -117,7 +119,7 @@ export function ChecklistsView({ doc, commit, book, bookApi }) {
 // D13 : import du manuel Word → chapitres et étapes (manualImport.js) ; images réduites (1 100 px de large au plus, JPEG) dans des documents à part
 const imgKey = src => slug(src).replace(/\//g, "-");
 const EMPTY_BOOK = { title: "Livret de configuration", ref: "", chapters: [] }; // v750 : livret écrit sur place, sans Word
-function BookImportView({ book, bookApi }) {
+function BookImportView({ book, bookApi, plans, onUnpin }) {
   const [read, setRead] = useState(null), [prev, setPrev] = useState(null), [busy, setBusy] = useState(""), [err, setErr] = useState(""), [meta, setMeta] = useState({ title: "", ref: "" });
   const cur = bookStepsOf(book), pick = async e => {
     const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; setErr(""); setPrev(null); setBusy("Lecture du manuel…");
@@ -164,6 +166,7 @@ function BookImportView({ book, bookApi }) {
       <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: T.ink700, maxHeight: 260, overflow: "auto" }}>{prev.book.chapters.map(c => <li key={c.id} style={{ marginBottom: 4 }}><b style={{ color: T.ink900 }}>{c.title}</b> <span style={{ color: T.ink500 }}>({c.steps.length})</span> : {c.steps.slice(0, 6).map(s => s.title).join(", ")}{c.steps.length > 6 ? "…" : ""}</li>)}</ol>
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}><button type="button" style={btn(false, true)} onClick={() => setPrev(null)}>Annuler</button><button type="button" style={btn(true)} disabled={!!busy || !bookApi} onClick={save}>Enregistrer le livret</button></div>
     </section>}
+    {!prev && cur.length > 0 && <BookVersions book={book} bookApi={bookApi} plans={plans} onUnpin={onUnpin} />}
     {!prev && cur.length > 0 && <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "10px 14px" }}>
       <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: T.ink700 }}>{book.chapters.map(c => <li key={c.id} style={{ marginBottom: 4 }}><b style={{ color: T.ink900 }}>{c.title}</b> <span style={{ color: T.ink500 }}>({c.steps.length} étape{c.steps.length > 1 ? "s" : ""})</span></li>)}</ol>
     </section>}

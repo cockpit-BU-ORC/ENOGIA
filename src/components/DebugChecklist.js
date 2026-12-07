@@ -68,6 +68,8 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
   const changedAfter = debug.signed && debug.at && debug.at > debug.signed.at;
   // v729 (maquette V730, point 1A) : une ligne par contrôle, OK / NOK à droite, détails seulement sur un NOK
   const vr = vibRows(vibModel), vpr = vibProgress(debug, vr), spr = speedProgress(debug, vibModel);
+  // v752 (demandé : « impossible de valider le debug si tout n'est pas rempli ») : contrôles, vibrations et fréquences
+  const empty = (pr.total - pr.done) + Math.max(0, (vpr.total || 0) - (vpr.done || 0)) + Math.max(0, (spr.total || 0) - (spr.done || 0)), emptyWhy = empty ? "Encore " + empty + " ligne" + (empty > 1 ? "s" : "") + " à remplir avant de signer" : "";
   const secs = sections.map(s => ({ id: s.id, title: s.title, items: s.items.filter(it => !focusNok || (rows[it.id] && rows[it.id].r === "nok")).map(it => ({ id: it.id, label: it.label, hint: it.hint, opt: it.opt, st: (rows[it.id] && rows[it.id].r) || "", det: rows[it.id] || {} })) })).filter(s => !focusNok || s.items.length);
   return <CheckDialog title={focusNok ? "Checklist de debug · NOK" : "Checklist de debug"} pj={r.pj} holdEsc={sigOpen} canMark={canMark} done={pr.done} total={pr.total} nok={pr.nok} onClose={onClose} flow={{ at: 1, done: [!!(plan.book && plan.book.signed), !!debug.signed] }}
     lead={DEBUG_DOC.title + " · version " + DEBUG_DOC.version}
@@ -79,7 +81,8 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
       {debug.signed ? <span style={{ fontSize: 12, fontWeight: 500, color: changedAfter ? T.amber600 : T.emerald600 }}>Signée le {fd(debug.signed.at.slice(0, 10))} par {debug.signed.name}{changedAfter ? " · modifiée depuis, à signer de nouveau" : ""}</span> : null}
       {err && <span role="alert" style={{ fontSize: FZ.xs, color: T.red600, fontWeight: 500 }}>{err}</span>}
       <button type="button" onClick={onExport} style={btn(true, true)}>Exporter en PDF</button>
-      {canMark && !sigOpen && <button type="button" disabled={busy} onClick={() => setSigOpen(true)} style={btn(true, !!debug.signed && !changedAfter)}>{debug.signed ? "Signer de nouveau" : pr.done < pr.total ? "Signer · " + (pr.total - pr.done) + " ligne" + (pr.total - pr.done > 1 ? "s" : "") + " vide" + (pr.total - pr.done > 1 ? "s" : "") : "Signer la checklist"}</button>}
+      {canMark && !sigOpen && <button type="button" disabled={busy || !!empty} title={emptyWhy || undefined} onClick={() => setSigOpen(true)} style={btn(true, !!debug.signed && !changedAfter)}>{debug.signed ? "Signer de nouveau" : "Signer la checklist"}</button>}
+      {canMark && !sigOpen && empty > 0 && <span role="status" style={{ fontSize: 12, color: T.ink500 }}>{emptyWhy}</span>}
       {onNext && debug.signed && !changedAfter && !sigOpen && <button type="button" onClick={onNext} style={btn(true)}>Continuer : checklist de tests →</button>}
       {sigOpen && <div style={{ width: "100%" }}><SignForm init={{ name: debug.name || who, fn: (debug.signed && debug.signed.fn) || "" }} busy={busy} onCancel={() => setSigOpen(false)} onSave={sign} /></div>}
     </>} />;

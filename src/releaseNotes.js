@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v752",
+    date: "2026-12-07",
+    title: "V752 : Tests : livret versionné, étapes libres",
+    items: [
+      { t: "Tests", d: "Le livret de configuration est le même pour tous les PJ. Si vous le modifiez depuis un PJ, le site demande : appliquer à tous les PJ, ou seulement à ce PJ. Chaque enregistrement crée une version, consultable et rétablissable dans Tests › Checklists." },
+      { t: "Tests", d: "Livret et checklist de debug : on peut passer à l'étape suivante sans finir la courante ; 📝 rappelle les étapes à reprendre. La signature reste impossible tant que tout n'est pas rempli." },
+    ],
+  },
+  {
     id: "2026-12-v751",
     date: "2026-12-07",
     title: "V751 : Tests : invitations aux bonnes dates",

@@ -2,6 +2,8 @@
 // corrige dans le site — on écrit directement dans l'étape (titre, textes, instructions, encadrés Attention, tableaux, images), outils au
 // survol de chaque bloc (monter, descendre, type, supprimer), « Ajouter » en bas de l'étape ; sommaire : renommer, monter / descendre,
 // ajouter ou supprimer une étape ou un chapitre. Rien n'est écrit avant « Enregistrer le livret » (bookApi.save, comme l'import du Word).
+// v752 : ouvert depuis un PJ (pj), « Enregistrer » demande si le changement vaut pour tous les PJ (nouvelle version commune) ou
+// seulement pour ce PJ (version propre, plans[PJ].book.v, via onSaved) ; le pied dit quelle version on modifie.
 // Les identifiants d'étape sont gardés : les réponses des PJ restent attachées à leur étape. Réservé aux admins des tests (règle testbook).
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { T, FZF as FZ, btn } from "../theme";
@@ -10,7 +12,8 @@ import { BookImg } from "./TestFiche";
 import { BOOK_DOC } from "../testFiche";
 import { bookStepsOf } from "../manualImport";
 import { shrink } from "../bookImg";
-import { askConfirm } from "../confirm";
+import { askConfirm, askChoice } from "../confirm";
+import { bookDiff, diffWords, curVersion } from "../bookVersions"; // v752 : versions du livret
 import { useUnsavedGuard } from "../unsavedGuard";
 import { savedAt } from "../validateFx"; // v739
 import { ChartEdit, CheckEdit, SchemaEdit } from "./BookBlocks"; // v741 : graphique, validation, schéma
@@ -77,7 +80,7 @@ function EditBlock({ x, i, num, sel, fresh, onSel, set, move, del, img, onImg, l
   </div>;
 }
 
-export function BookEditor({ book, bookApi, startId, onRead, onClose }) {
+export function BookEditor({ book, bookApi, startId, onRead, onClose, pj, onSaved }) {
   const [draft, setDraft] = useState(book), [imgs, setImgs] = useState({}), [busy, setBusy] = useState(false);
   const all = bookStepsOf(draft), [curId, setCurId] = useState(() => (all.find(x => x.id === startId) || all[0] || {}).id), [sel, setSel] = useState(-1), [fresh, setFresh] = useState(-1);
   const s = all.find(x => x.id === curId) || all[0], dirty = !sameBook(draft, book) || Object.keys(imgs).length > 0;
@@ -89,7 +92,12 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose }) {
   const live = useRef(); live.current = () => leave(onClose);
   useEffect(() => { const k = e => { if (e.key === "Escape") live.current(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const upd = fn => setDraft(b => fn(b));
-  const save = async () => { if (!bookApi || busy) return; setBusy(true); const ok = await bookApi.save(cleanBook(draft), imgs); setBusy(false); if (ok) { setDraft(cleanBook(draft)); setImgs({}); savedAt(saveRef.current); } }; // v739 : coche sur « Enregistrer »
+  const save = async () => { if (!bookApi || busy) return; const clean = cleanBook(draft); let opt;
+    if (pj) { const c = await askChoice({ title: "Appliquer ce changement à tous les PJ ?", message: "Changement : " + diffWords(bookDiff(book, clean)) + ".\n\nTous les PJ : le livret commun passe à une nouvelle version, suivie par chaque PJ qui n'a pas sa propre version. Les réponses déjà saisies restent.\nSeulement " + pj + " : ce PJ garde sa propre version ; les autres restent sur la version commune.",
+      choices: [{ id: "all", label: "Appliquer à tous les PJ" }, { id: "pj", label: "Seulement " + pj }] });
+      if (!c) return; opt = c === "pj" ? { pj } : {}; }
+    setBusy(true); const res = await bookApi.save(clean, imgs, null, opt); setBusy(false);
+    if (res) { setDraft(clean); setImgs({}); savedAt(saveRef.current); if (onSaved) onSaved(res); } }; // v739 : coche sur « Enregistrer »
   const pickImg = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || !s) return;
     const d = await shrink(await f.arrayBuffer(), (f.name.split(".").pop() || "").toLowerCase()); if (!d) { notify("Image illisible ou trop lourde (PNG, JPEG, GIF, WebP)", "warn"); return; }
     const key = "ed-" + Date.now().toString(36), src = "ed/" + key, at = imgAt.current;
@@ -153,7 +161,8 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose }) {
         </article>
       </div>
       <footer style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", borderTop: "1px solid " + T.line, fontSize: 13, color: T.ink500, flexWrap: "wrap" }}>
-        <span role="status">{busy ? "Enregistrement…" : dirty ? "Modifié · non enregistré" : "Enregistré"}</span><span style={{ flex: 1 }} />
+        <span role="status">{busy ? "Enregistrement…" : dirty ? "Modifié · non enregistré" : "Enregistré"}</span>
+        <span style={{ fontVariantNumeric: "tabular-nums" }}>{book.pj ? "Version V" + book.v + ", propre à " + book.pj : "Version commune V" + curVersion(book)}</span><span style={{ flex: 1 }} />
         <button type="button" style={btn("ghost")} disabled={!dirty || busy} title={dirty ? undefined : "Aucune modification"} onClick={() => { setDraft(book); setImgs({}); setSel(-1); }}>Annuler les modifications</button>
         <button type="button" ref={saveRef} style={btn("pri")} disabled={!dirty || busy || !bookApi} title={dirty ? undefined : "Aucune modification à enregistrer"} onClick={save}>Enregistrer le livret</button>
       </footer>

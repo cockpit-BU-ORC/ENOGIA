@@ -179,3 +179,12 @@ test("garde des commentaires : sa trace se lit par le propriétaire seul (v715)"
   await assertFails(getDoc(P(as(ADMIN), "commentGuard")));
   await assertFails(setDoc(P(as(USER), "commentGuard"), { events: [] }));
 });
+
+test("versions du livret : écrites par le propriétaire ou un admin des tests, lues par tous (v752)", async () => {
+  await assertSucceeds(setDoc(P(as(OWNER), "testbook_v3"), { chapters: [] }));
+  await assertSucceeds(getDoc(P(as(USER), "testbook_v3")));
+  await assertFails(setDoc(P(as(USER), "testbook_v4"), { chapters: [] }));
+  await assertFails(setDoc(P(as(OWNER), "testbook_vx"), { chapters: [] }));
+  await seed({ access: { levels: { ...ACCESS.levels, tests: { cdp: "a" } } } });
+  await assertSucceeds(setDoc(P(as(USER), "testbook_v4"), { chapters: [] }));
+});

@@ -2351,4 +2351,8 @@ export const RELEASE_CATALOG = [
   { v: "751", t: "Tests : invitations aux bonnes dates", items: [
     ["Tests", "Agenda .ics d'un testeur : un événement par suite de jours (identifiant unique) ; jours écrits dans l'invitation Google"],
   ] },
+  { v: "752", t: "Tests : livret versionné, étapes libres", items: [
+    ["Tests", "Livret commun à tous les PJ, versions numérotées ; modifié depuis un PJ : « tous les PJ » ou « seulement ce PJ »"],
+    ["Tests", "Livret et debug : étapes libres avec rappel 📝 ; signature seulement quand tout est rempli"],
+  ] },
 ];

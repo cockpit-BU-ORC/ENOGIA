@@ -33,3 +33,6 @@ export const isSuccessMsg = (msg, kind) => kind === "ok" || (kind !== "error" &&
 
 // état vide : 🎉 quand c'est une bonne nouvelle (rien à traiter), 🔎 pour une recherche sans résultat, 📭 sinon
 export const emptyEmo = ({ tone, icon }) => (tone === "ok" ? "🎉" : icon === "search" ? "🔎" : "📭");
+
+// v752 (demandé par Gabriel) : rappel d'une étape laissée derrière soi dans le livret ou une checklist de Tests (« à reprendre »)
+export const REMIND_EMO = "📝";

@@ -191,7 +191,8 @@ service cloud.firestore {
         || base(id).matches('^backup_.*'));
 
       // v337 (D13) : livret de configuration des tests (manuel découpé) et ses images — importé par un administrateur
-      allow write: if (base(id) == 'testbook' || base(id).matches('^testbook_img_.*')) && (isOwner() || isOwner() || lvl(id, 'tests') == 'a');
+      // v752 : versions du livret (testbook_v<N>, texte seulement), mêmes droits
+      allow write: if (base(id) == 'testbook' || base(id).matches('^testbook_img_.*') || base(id).matches('^testbook_v[0-9]+$')) && (isOwner() || lvl(id, 'tests') == 'a');
       // Travail de tous les jours (commentaires, tests, signatures, retards, états, fiches PJ, comptes connus, livrables, retours, CoTech,
       // demandes SAV) : tout compte ENOGIA crée et modifie ; v568 : sans vider ni supprimer le document (propriétaire : tout)
       allow create: if signedIn() && shared(id);

@@ -15,6 +15,8 @@ import { CheckDialog, CheckRecap } from "./CheckList";
 import { famColor, Frise, FlowRing, FamBars, FlowCrumb, FamDone, Finale, Kbd } from "./FlowParts"; // v741
 import { ChartView, SchemaView, CheckView } from "./BookBlocks"; // v741
 import { checkOf } from "../bookEdit"; // v741
+import { curVersion, pinPlan } from "../bookVersions"; // v752
+import { REMIND_EMO as REMIND } from "../emoji"; // v752
 const BookEditor = lazyPage(() => import("./BookEditor").then(m => ({ default: m.BookEditor }))); // v739 : modifier le livret pendant un contrôle
 
 const B = (v = "sec", s = "sm") => ({ ...themeBtn(v, s), flexShrink: 0 });
@@ -85,11 +87,24 @@ function IoButtons({ io, canMark, compact }) {
     {msg && <span role="status" style={{ fontSize: 12, color: /impossible|bloqué/.test(msg) ? T.red600 : T.emerald600, fontWeight: 500, flexBasis: compact ? "100%" : "auto" }}>{msg}</span>}
   </div>;
 }
-export function BookStep({ r, plan, book, bookApi, canMark, saveTests, who, canAdmin, meta, signApi, onDone }) { // v741 : signApi (signature du livret), onDone (passage à la checklist de debug)
+// v752 : livret suivi par un PJ — le commun, ou sa propre version (plans[PJ].book.v) lue dans planning/testbook_v<N>
+export function usePjBook(book, v, bookApi) {
+  const own = !!v && !!book && v !== curVersion(book), [snap, setSnap] = useState(null);
+  useEffect(() => { if (!own || !bookApi || !bookApi.loadVersion) return undefined; let on = true; bookApi.loadVersion(v).then(x => { if (on) setSnap(x); }); return () => { on = false; }; }, [own, v, bookApi]);
+  if (!own) return book;
+  return snap && snap.v === v ? snap : { chapters: [], loading: true, v };
+}
+export function BookStep({ r, plan, book, common, bookApi, canMark, saveTests, who, canAdmin, meta, signApi, onDone }) { // v752 : common = livret commun (book peut être la version propre au PJ) // v741 : signApi (signature du livret), onDone (passage à la checklist de debug)
   const [open, setOpen] = useState(false), [focus, setFocus] = useState(null), [edit, setEdit] = useState(null);
   const steps = bookStepsOf(book);
   const io = useBookIo({ r, plan, book: book || {}, saveTests, who, meta, signApi }), pr = manualProgress(book, io.rows);
   const nx = steps.findIndex(x => !(io.rows[x.id] || {}).v), resumeAt = nx < 0 ? "" : " · " + (() => { let k = 0; for (const c of book.chapters) { const j = c.steps.findIndex(y => y.id === steps[nx].id); if (j >= 0) return (k + 1) + "." + (j + 1); k++; } return ""; })() + " " + steps[nx].title;
+  if (book && book.loading) return <div aria-label="Chargement du livret" className="enogia-skeleton" style={{ height: 160, borderRadius: 12 }} />;
+  const pinned = !!(plan.book && plan.book.v), cv = curVersion(common || book);
+  const backCommon = async () => { if (await askConfirm({ title: r.pj + " : revenir au livret commun ?", message: "Le PJ suivra la version commune V" + cv + ". Sa version propre (V" + plan.book.v + ") reste consultable dans Tests › Checklists ; les réponses déjà saisies restent.", confirmLabel: "Revenir à la version commune" })) saveTests(pinPlan(plan, null)); };
+  const verLine = <div style={{ fontSize: 13, color: T.ink500, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "baseline" }}>
+    <span>{pinned ? "Livret V" + plan.book.v + ", propre à ce PJ" : "Livret commun, version V" + cv}</span>
+    {pinned && canAdmin && <button type="button" onClick={backCommon} style={{ ...linkBtn(), fontSize: 13 }}>Revenir à la version commune (V{cv})</button>}</div>;
   if (!steps.length) return <div style={{ border: "1px dashed " + T.line, borderRadius: 12, padding: 16, color: T.ink700, fontSize: FZ.sm }}>Le livret de configuration n'est pas encore écrit.{canAdmin ? " Écrivez-le dans Tests › Checklists › Livret de configuration (« Écrire le livret ») : il se modifie ensuite à tout moment, sans fichier Word." : " Un administrateur l'écrit dans Tests › Checklists."}</div>;
   return <>
     <div style={{ display: "grid", gridTemplateColumns: "minmax(160px,200px) minmax(0,1fr)", gap: 24, alignItems: "start" }} className="enogia-book-cover">
@@ -115,6 +130,7 @@ export function BookStep({ r, plan, book, bookApi, canMark, saveTests, who, canA
         {pr.problems.length > 0 && <div style={{ fontSize: 13 }}><b style={{ color: T.red600, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}><i aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 1, transform: "rotate(45deg)", background: T.red600 }} />{pr.problems.length} problème{pr.problems.length > 1 ? "s" : ""} signalé{pr.problems.length > 1 ? "s" : ""}</b>{/* v727 : plus d'encadré rose */}
           {pr.problems.slice(0, 4).map(p => <div key={p.id} style={{ marginTop: 4, color: T.ink900 }}><button type="button" onClick={() => { setFocus({ id: p.id }); setOpen(true); }} style={{ border: "none", background: "transparent", padding: 0, color: T.ink900, fontWeight: 500, cursor: "pointer", textDecoration: "underline", fontFamily: T.font, fontSize: 13 }}>{p.title}</button>{p.c ? " : " + p.c : ""}</div>)}
           {pr.problems.length > 4 && <div style={{ color: T.ink700, marginTop: 4 }}>+ {pr.problems.length - 4} autre{pr.problems.length - 4 > 1 ? "s" : ""} dans le livret</div>}</div>}
+        {verLine}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <button type="button" onClick={() => { setFocus(null); setOpen(true); }} style={B("sec", "md")}>{canMark ? (pr.valid || pr.ok || pr.pb ? (pr.valid < pr.total ? "Reprendre le livret" + resumeAt : "Relire et signer") : "Ouvrir le livret") : "Consulter le livret"}</button>{/* v741 : on reprend là où on s'était arrêté */}
           <IoButtons io={io} canMark={canMark} />
@@ -122,7 +138,7 @@ export function BookStep({ r, plan, book, bookApi, canMark, saveTests, who, canA
       </div>
     </div>
     {open && <BookReader {...{ r, book, bookApi, canMark, io, focus, who }} onDone={onDone ? () => { setOpen(false); onDone(); } : undefined} onEdit={canAdmin && bookApi ? id => { setOpen(false); setEdit({ id }); } : null} onClose={() => setOpen(false)} />}
-    {edit && <Suspense fallback={null}><BookEditor book={book} bookApi={bookApi} startId={edit.id} onRead={id => { setEdit(null); setFocus({ id }); setOpen(true); }} onClose={() => setEdit(null)} /></Suspense>}
+    {edit && <Suspense fallback={null}><BookEditor book={book} bookApi={bookApi} startId={edit.id} pj={r.pj} onSaved={res => { if (res.pj) saveTests(pinPlan(plan, res.v)); else if (pinned) saveTests(pinPlan(plan, null)); }} onRead={id => { setEdit(null); setFocus({ id }); setOpen(true); }} onClose={() => setEdit(null)} /></Suspense>}
   </>;
 }
 export function BookImg({ k, src, bookApi }) {
@@ -170,9 +186,9 @@ function StepDot({ st }) {
 export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEdit, onDone, who }) { // v731 : onEdit(id) = passer en « Modifier » (admins des tests)
   const all = bookStepsOf(book), rows = (io && io.rows) || {}, pr = manualProgress(book, rows);
   const num = {}, fam = {}; book.chapters.forEach((c, i) => c.steps.forEach((x, j) => { num[x.id] = (i + 1) + "." + (j + 1); fam[x.id] = i; }));
-  const [mode, setMode] = useState(io ? "check" : "read"), check = mode === "check" && !!io, strict = check && canMark;
+  const [mode, setMode] = useState(io ? "check" : "read"), check = mode === "check" && !!io;
   const isDone = id => { const w = rows[id]; return !!(w && (w.v || w.s === "pb") && (w.s !== "pb" || String(w.c || "").trim())); }; // un problème décrit compte comme traité
-  const firstTodo = all.findIndex(x => !isDone(x.id)), reach = i => !strict || firstTodo < 0 || i <= firstTodo, allDone = firstTodo < 0 && all.length > 0;
+  const reach = () => true; // v752 : navigation libre, 📝 sur les étapes laissées derrière ; la signature attend que tout soit validé
   const [q, setQ] = useState(""), [msg, setMsg] = useState(""), [won, setWon] = useState(null), [fin, setFin] = useState(null);
   const [view, setView] = useState(() => (io && !(focus && (focus.id || focus.chap)) && all.length && all.every(x => isDone(x.id)) ? "recap" : "page"));
   const [curId, setCurId] = useState(() => { if (focus && focus.id) return focus.id; if (focus && focus.chap) { const x = all.find(y => y.chap === focus.chap); if (x) return x.id; } const t = io && all.find(x => !isDone(x.id)); return (t || all[0] || {}).id; });
@@ -180,8 +196,10 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
   const recap = check && view === "recap", color = s ? famColor(fam[s.id]) : T.ink700, ck = s ? checkOf(s) : null, chap = s ? book.chapters[fam[s.id]] : null;
   const cmtRef = useRef(null), artRef = useRef(null), okRef = useRef(null), valRef = useRef(null);
   const go = id => { const i = all.findIndex(x => x.id === id); if (i < 0 || !reach(i)) return; setMsg(""); setView("page"); setCurId(id); if (artRef.current) artRef.current.scrollTop = 0; };
-  const toRecap = () => { if (strict && !allDone) return; setMsg(""); setView("recap"); if (artRef.current) artRef.current.scrollTop = 0; };
+  const toRecap = () => { setMsg(""); setView("recap"); if (artRef.current) artRef.current.scrollTop = 0; };
   const prev = all[at - 1], nxt = all[at + 1];
+  const [far, setFar] = useState(at); useEffect(() => { setFar(f => Math.max(f, recap ? all.length : at)); }, [at, recap, all.length]);
+  const skipped = id => check && !isDone(id) && all.findIndex(x => x.id === id) < far;
   const saveNote = () => { const t = cmtRef.current ? cmtRef.current.value.trim() : ""; if (s && io && t !== (row.c || "")) io.setRow(s.id, { c: t }); return t; };
   const mark = v => { if (!s || !canMark || !check || recap) return; const t = saveNote(), val = valRef.current ? valRef.current.value.trim() : undefined;
     io.setRow(s.id, { s: v, v: true, ...(val !== undefined ? { val } : {}) }); setMsg("");
@@ -190,7 +208,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
     const lastOfFam = chap && chap.steps[chap.steps.length - 1].id === s.id, famOk = chap && chap.steps.every(x => x.id === s.id || isDone(x.id));
     if (lastOfFam && famOk && nxt) setWon({ text: chap.title, sub: "Famille terminée · " + chap.steps.length + " étape" + (chap.steps.length > 1 ? "s" : ""), color });
     if (nxt) { setView("page"); setCurId(nxt.id); if (artRef.current) artRef.current.scrollTop = 0; } else if (all.every(x => x.id === s.id || isDone(x.id))) { validated({ el: okRef.current, big: true }); setView("recap"); } };
-  const next = () => { if (strict && !isDone(s.id)) { setMsg(st === "pb" ? "Décrivez le problème pour continuer" : "Validez cette étape pour continuer"); if (st === "pb" && cmtRef.current) cmtRef.current.focus(); return; } if (nxt) go(nxt.id); else toRecap(); };
+  const next = () => { if (nxt) go(nxt.id); else toRecap(); };
   const live = useRef({}); live.current = { mark, next, prev, go, fin };
   useEffect(() => { const k = e => { const tag = e.target && e.target.tagName, L = live.current;
       if (e.key === "Escape") { if (!L.fin) onClose(); return; }
@@ -200,7 +218,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const seg = (on, bad) => ({ minWidth: 72, minHeight: 40, borderRadius: 8, border: "none", fontFamily: T.font, fontSize: 14, fontWeight: 600, cursor: canMark ? "pointer" : "default", background: on ? (bad ? T.red600 : T.ink900) : "transparent", color: on ? inkOn(bad ? T.red600 : T.ink900) : T.ink700, // v739 : OK lisible en sombre
     boxShadow: on ? "none" : "inset 0 0 0 1px " + T.line });
-  const blockedNext = strict && s && !isDone(s.id);
+  const blockedNext = false;
   const pager = (x, right) => { const last = right && !x && check; if (!x && !last) return <span style={{ flex: 1 }} />; const dis = right && blockedNext, ink = last && !dis;
     return <button type="button" disabled={dis} title={dis ? "Validez cette étape pour continuer" : undefined} onClick={() => (right ? next() : go(x.id))} className="e-hov"
       style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: right ? "flex-end" : "flex-start", gap: 2, padding: "10px 14px", borderRadius: 12, border: "none", background: ink ? T.ink900 : "transparent", "--e-hov-bg": ink ? T.ink900 : T.surface, boxShadow: ink ? "none" : "0 0 0 1px " + T.line, cursor: dis ? "not-allowed" : "pointer", opacity: dis ? 0.55 : 1, fontFamily: T.font, color: ink ? inkOn(T.ink900) : T.ink900, fontSize: 15, fontWeight: 600, textAlign: right ? "right" : "left", minWidth: 0 }}>
@@ -239,15 +257,15 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
               {vis.map(x => { const on = !recap && s && x.id === s.id, ok = reach(all.findIndex(y => y.id === x.id)); return <button key={x.id} type="button" disabled={!ok} title={ok ? undefined : "Validez les étapes précédentes d'abord"} onClick={() => go(x.id)} aria-current={on ? "page" : undefined} className="e-hov"
                 style={{ width: "100%", display: "flex", gap: 8, alignItems: "center", padding: "6px 8px 6px 14px", minHeight: 32, border: "none", borderRadius: 6, background: on ? T.card : "transparent", "--e-hov-bg": T.card, boxShadow: on ? "0 0 0 1px " + T.line + ", inset 3px 0 0 " + famColor(i) : "none", cursor: ok ? "pointer" : "not-allowed", opacity: ok ? 1 : 0.5, textAlign: "left", fontFamily: T.font, fontSize: 13, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink700 }}>
                 <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink500, width: 30, flex: "none" }}>{num[x.id]}</span><span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{x.title}</span>
-                {check && <StepDot st={(rows[x.id] || {}).v || stepStatus(rows[x.id]) === "pb" ? stepStatus(rows[x.id]) : "todo"} />}</button>; })}
+                {check && (skipped(x.id) && stepStatus(rows[x.id]) !== "pb" ? <span role="img" aria-label="À reprendre" title="À reprendre" style={{ flex: "none", fontSize: 13 }}>{REMIND}</span> : <StepDot st={(rows[x.id] || {}).v || stepStatus(rows[x.id]) === "pb" ? stepStatus(rows[x.id]) : "todo"} />)}</button>; })}
             </div>; })}
           {!list.length && <div style={{ fontSize: 13, color: T.ink500, padding: 8 }}>Rien ne correspond à « {q} »</div>}
-          {check && <button type="button" onClick={toRecap} disabled={strict && !allDone} title={strict && !allDone ? "Validez toutes les étapes d'abord" : undefined} aria-current={recap ? "page" : undefined} className="e-hov"
-            style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center", padding: "9px 10px", minHeight: 36, border: "none", borderRadius: 8, background: recap ? T.card : "transparent", "--e-hov-bg": T.card, boxShadow: recap ? "0 0 0 1px " + T.line : "inset 0 1px 0 " + T.line, cursor: strict && !allDone ? "not-allowed" : "pointer", opacity: strict && !allDone ? 0.5 : 1, fontFamily: T.font, fontSize: 13, fontWeight: 600, color: T.ink900, textAlign: "left" }}>
+          {check && <button type="button" onClick={toRecap} aria-current={recap ? "page" : undefined} className="e-hov"
+            style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center", padding: "9px 10px", minHeight: 36, border: "none", borderRadius: 8, background: recap ? T.card : "transparent", "--e-hov-bg": T.card, boxShadow: recap ? "0 0 0 1px " + T.line : "inset 0 1px 0 " + T.line, cursor: "pointer", fontFamily: T.font, fontSize: 13, fontWeight: 600, color: T.ink900, textAlign: "left" }}>
             <StepDot st={io.signed ? "ok" : "todo"} />Récapitulatif et signature</button>}
         </nav>
         <article ref={artRef} aria-label={recap ? "Récapitulatif et signature" : s ? s.title : "Livret"} style={{ overflowY: "auto", padding: "24px 40px 32px", minWidth: 0, position: "relative" }}>
-          {recap ? <BookRecap {...{ r, book, io, pr, famRows, canMark, who, onDone, num }} nDone={all.filter(x => isDone(x.id)).length} onGo={go} onFinal={f => setFin(f)} />
+          {recap ? <BookRecap {...{ r, book, io, pr, famRows, canMark, who, onDone, num }} nDone={all.filter(x => isDone(x.id)).length} left={all.filter(x => !isDone(x.id))} onGo={go} onFinal={f => setFin(f)} />
           : s ? <div key={s.id} className="e-flow-page" style={{ maxWidth: 820 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: T.ink500, marginBottom: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: color }} />{s.chapTitle}{chap ? " · étape " + (chap.steps.findIndex(x => x.id === s.id) + 1) + " sur " + chap.steps.length : ""}</div>
             <h2 style={{ margin: "0 0 18px", display: "flex", alignItems: "baseline", gap: 14, fontWeight: 400 }}><span style={{ fontFamily: T.fontDisplay, fontSize: FZ.hero, fontWeight: 300, color, lineHeight: 1, letterSpacing: "-.02em" }}>{num[s.id]}</span><span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xxl, fontWeight: 500, letterSpacing: "-.01em", lineHeight: 1.15, color: T.ink900 }}>{s.title}</span></h2>
@@ -288,7 +306,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
 }
 
 // v741 : récapitulatif du livret, signature et finalisation de la configuration
-function BookRecap({ r, book, io, pr, famRows, canMark, who, onDone, num, onGo, onFinal, nDone }) {
+function BookRecap({ r, book, io, pr, famRows, canMark, who, onDone, num, onGo, onFinal, nDone, left = [] }) {
   const [name, setName] = useState((io.signed && io.signed.name) || who || ""), [img, setImg] = useState(null), [ok, setOk] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const btnRef = useRef(null), signed = io.signed, changed = !!(signed && io.lastAt && io.lastAt > signed.at);
   const todo = pr.total - nDone, ready = !todo && !!img && ok && !!name.trim() && !busy;
@@ -305,6 +323,12 @@ function BookRecap({ r, book, io, pr, famRows, canMark, who, onDone, num, onGo, 
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}><span style={{ fontFamily: T.fontDisplay, fontSize: FZ.hero, fontWeight: 300, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{pr.valid}</span><span style={{ fontSize: FZ.lg, color: T.ink500 }}>/ {pr.total} étapes validées</span></div>
         <span style={{ fontSize: 13, color: pr.pb ? T.red600 : T.ink500, fontWeight: pr.pb ? 600 : 500 }}>{pr.pb} problème{pr.pb > 1 ? "s" : ""} · {todo} à faire</span>
         <FamBars rows={famRows} />
+        {left.length > 0 && <div style={{ borderTop: "1px solid " + T.line, paddingTop: 10 }}>{/* v752 : étapes laissées derrière, à reprendre avant de signer */}
+          <span style={{ fontSize: 12, color: T.ink500 }}>À reprendre avant de signer</span>
+          {left.slice(0, 12).map(p => <button key={p.id} type="button" onClick={() => onGo(p.id)} className="e-hov" style={{ display: "grid", gridTemplateColumns: "22px 40px minmax(0,1fr)", gap: 8, width: "100%", textAlign: "left", padding: "8px 4px", border: "none", borderBottom: "1px solid " + T.line, background: "transparent", "--e-hov-bg": T.surface, cursor: "pointer", fontFamily: T.font, fontSize: 13, color: T.ink900 }}>
+            <span role="img" aria-label="À reprendre">{REMIND}</span><span style={{ fontFamily: T.fontMono, color: T.ink500 }}>{num[p.id]}</span><span style={{ fontWeight: 500 }}>{p.title}</span></button>)}
+          {left.length > 12 && <span style={{ fontSize: 12, color: T.ink500 }}>et {left.length - 12} autre{left.length - 12 > 1 ? "s" : ""}</span>}
+        </div>}
         {pr.problems.length > 0 && <div style={{ borderTop: "1px solid " + T.line, paddingTop: 10 }}>
           <span style={{ fontSize: 12, color: T.ink500 }}>À suivre</span>
           {pr.problems.map(p => <button key={p.id} type="button" onClick={() => onGo(p.id)} className="e-hov" style={{ display: "grid", gridTemplateColumns: "40px minmax(0,1fr)", gap: 8, width: "100%", textAlign: "left", padding: "8px 4px", border: "none", borderBottom: "1px solid " + T.line, background: "transparent", "--e-hov-bg": T.surface, fontFamily: T.font, fontSize: 13, color: T.ink900, cursor: "pointer" }}>

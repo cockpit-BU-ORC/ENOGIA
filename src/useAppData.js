@@ -6,8 +6,9 @@ import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUni
 import { db } from "./firebase"; // v574 : collections orc_*
 import { ORC_LIVE, ORC_COLLS, orcCollName, safeOrc, okOrcId, encOrc, decOrc } from "./prodOrcSafe"; // v574
 import { weekKey, usageField, shouldLog } from "./usage";
-import { CAPACITE_DOC_REF, CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
+import { CAPACITE_DOC_REF, CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TESTBOOK_V_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
+import { saveSteps } from "./bookVersions"; // v752
 import { isChunkError } from "./chunkReload"; // v672
 import { addDoc, query, where, limit as fsLimit } from "firebase/firestore";
 import { makeLogBuffer, achatsPjOfLine, achatsPjsOfPo, pjBase, pjLogDemo } from "./pjLog"; // v712 : journal par PJ
@@ -214,17 +215,25 @@ export function useSav(currentUser, authorName) {
 // v323 : jalons « Produit » du Cash in (copie réduite) — lus par tout compte connecté, pour l'accueil du responsable produit
 // v337 (D13) : livret de configuration — planning/testbook = { title, ref, chapters, images: { "media/image3.png": clé }, at, by } ;
 // images dans planning/testbook_img_<clé> = { data: "data:image/jpeg;base64,…" } (lues à la demande, gardées en mémoire)
-const bookImgCache = {};
+const bookImgCache = {}, bookVerCache = {};
+// v752 : versions — save(b, imgs, onStep, { pj, note }) : sans pj = nouvelle version commune (testbook + testbook_v<N>) ;
+// avec pj = version propre à ce PJ (testbook_v<N> seulement, le PJ la note dans plans[PJ].book.v). Rend { v, pj } ou false.
 export function useTestBook(currentUser, authorName) {
-  const [book, setBook] = useState(null);
+  const [book, setBook] = useState(null), live = useRef(null); live.current = book;
   useEffect(() => { if (!currentUser) return undefined;
     return onSnapshot(TESTBOOK_DOC_REF(), s => setBook(s.exists() ? s.data() : { chapters: [] }), e => { console.warn("testbook (lecture) :", e && e.message); setBook({ chapters: [] }); }); }, [currentUser]);
   const api = useMemo(() => ({
     loadImg: async k => { if (!k) return null; if (bookImgCache[k] !== undefined) return bookImgCache[k]; try { const s = await getDoc(TESTBOOK_IMG_REF(k)); bookImgCache[k] = s.exists() ? s.data().data || null : null; } catch (e) { bookImgCache[k] = null; } return bookImgCache[k]; },
+    loadVersion: async v => { if (!v) return null; if (bookVerCache[v]) return bookVerCache[v]; try { const s = await getDoc(TESTBOOK_V_REF(v)); if (s.exists()) bookVerCache[v] = { ...s.data(), v }; } catch (e) { console.warn("testbook_v" + v + " (lecture) :", e && e.message); } return bookVerCache[v] || null; },
     // images d'abord (une par document), puis le texte : un livret à moitié importé ne s'affiche jamais
-    save: async (b, imgs, onStep) => {
-      try { let i = 0; for (const [k, data] of Object.entries(imgs || {})) { await setDoc(TESTBOOK_IMG_REF(k), { data, at: new Date().toISOString() }); bookImgCache[k] = data; i++; if (onStep) onStep(i); }
-        await setDoc(TESTBOOK_DOC_REF(), { ...b, at: new Date().toISOString(), by: authorName || "" }); notify("Livret enregistré", "ok"); return true; }
+    save: async (b, imgs, onStep, opt) => {
+      const at = new Date().toISOString(), w = saveSteps(live.current || {}, b, opt, at, authorName || "");
+      try { let i = 0; for (const [k, data] of Object.entries(imgs || {})) { await setDoc(TESTBOOK_IMG_REF(k), { data, at }); bookImgCache[k] = data; i++; if (onStep) onStep(i); }
+        if (w.origin) await setDoc(TESTBOOK_V_REF(1), w.origin); // la première version reste consultable
+        await setDoc(TESTBOOK_V_REF(w.v), w.snap); bookVerCache[w.v] = { ...w.snap, v: w.v };
+        if (w.pj) { await setDoc(TESTBOOK_DOC_REF(), w.patch, { merge: true }); notify("Livret enregistré pour " + w.pj + " seulement (V" + w.v + ")", "ok"); }
+        else { await setDoc(TESTBOOK_DOC_REF(), w.next); notify("Livret enregistré : version commune V" + w.v, "ok"); }
+        return { v: w.v, pj: w.pj }; }
       catch (e) { console.error(e); notify("Enregistrement du livret impossible : " + (e && e.message), "warn"); return false; } },
   }), [authorName]);
   return { book, bookApi: api };
