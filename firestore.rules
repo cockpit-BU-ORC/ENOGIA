@@ -148,8 +148,9 @@ service cloud.firestore {
       allow write: if base(id) == 'prodAtelier' && (isOwner() || (canWrite(id, 'prodorc') && resource != null && request.resource.data.get('access', []) == resource.data.get('access', []) && request.resource.data.get('correcteurs', []) == resource.data.get('correcteurs', [])));
       // v637 : Onboarding RH (données personnelles RH, kit du responsable RH) — lu et modifié par le propriétaire et les adresses de sa
       // liste « access » seulement ; la liste elle-même : propriétaire seul
-      allow read: if base(id) == 'onboarding' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email])));
-      allow write: if base(id) == 'onboarding' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]) && request.resource.data.get('access', []) == resource.data.get('access', [])));
+      // v755 : ou le niveau du rôle sur la page Onboarding RH (Accès par page) ; la liste « access » ne change que par le propriétaire
+      allow read: if base(id) == 'onboarding' && (isOwner() || (signedIn() && resource != null && resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email])) || canRead(id, 'onboarding'));
+      allow write: if base(id) == 'onboarding' && (isOwner() || (signedIn() && resource != null && (resource.data.get('access', []).toSet().hasAny([mail(), request.auth.token.email]) || canWrite(id, 'onboarding')) && request.resource.data.get('access', []) == resource.data.get('access', [])));
       // v562 : accueil personnel — chacun écrit seulement le sien
       allow write: if signedIn() && base(id) == 'homeMe_' + mail();
       // v557 : retours sur les pages (ampoule) — règle « documents partagés » plus bas (v568)

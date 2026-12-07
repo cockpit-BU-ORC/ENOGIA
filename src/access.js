@@ -44,12 +44,16 @@ export const ACCESS_PAGES = [
     subs: [["table", "Tableau complet"], ["enc", "Encaissements"], ["lundi", "Fiche du lundi"]] },
   { id: "pilotage", g: "Pilotage", l: "KPI", d: "Indicateurs, retards déclarés", adm: "", subs: [["kpi", "KPI"], ["retards", "Retards"]] },
   { id: "comments", g: "Opérations", l: "Commentaires", d: "fils par PJ et page Demandes", adm: "supprimer un commentaire" }, // v692 : la page Demandes suit cet accès
+  // v755 : Onboarding RH (données personnelles) — Admin = vue RH et direction (toutes les arrivées, réglages) ; Lecture / Modifier = ses
+  // arrivées (manager) ou son parcours ; la liste d'adresses de la page (Réglages) reste valable
+  { id: "onboarding", g: "Administration", l: "Onboarding RH", d: "arrivées et parcours d'intégration (données personnelles)", adm: "vue RH et direction : toutes les arrivées",
+    subs: [["arrivees", "Arrivées"], ["parcours", "Parcours"], ["orga", "Organigramme"], ["reglages", "Réglages"]] },
   { id: "calprod", g: "Administration", l: "Fermetures de l'atelier", d: "fermetures de l'atelier (Réglages) ; les jours sans production se règlent dans le Calendrier", adm: "" },
 ];
 export const ACCESS_IDS = ACCESS_PAGES.flatMap(p => [p.id, ...(p.subs || []).map(([s]) => p.id + "." + s)]);
 const pageOf = id => ACCESS_PAGES.find(p => p.id === String(id).split(".")[0]);
 // Sous-pages réservées par défaut aux admins de la page (comme avant : catalogue et checklists des tests)
-const ADMIN_SUBS = ["tests.catalog", "tests.checklists"];
+const ADMIN_SUBS = ["tests.catalog", "tests.checklists", "onboarding.reglages"]; // v755
 // v617 (demandé : « un utilisateur SAV/MES n’a pas l’onglet Compétences ») : sous-pages de l’équipe — par défaut, le rôle de l’équipe
 // (même en Lecture, il y voit sa propre fiche) et les niveaux Modifier / Admin ; les autres lecteurs (direction, chefs de projet) non.
 const TEAM_SUBS = { "sav.competences": "sav" };
@@ -74,6 +78,7 @@ export const DEFAULT_LEVELS = {
   cotech: D({}, "w"), // v616 : ouverte à tous comme avant
   comments: D({}, "w"),
   calprod: D({ direction: "w", atelier: "r" }),
+  onboarding: D({}), // v755 : données personnelles, masqué par défaut (la liste access de la page reste valable)
 };
 
 export const accessOn = () => true; // v698 : toujours appliqué

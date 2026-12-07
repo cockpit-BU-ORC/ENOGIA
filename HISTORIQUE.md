@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V749** : **SAV : restaurer depuis la copie bêta** : « Restaurer depuis la copie bêta » lit `planning/beta_sav` (copie production → bêta) et remet les tickets et interventions absents par `restorePlan`.
 - **V748** : **Fiche d'un PJ : départ écrit une fois, dates en mots, tuiles qui s'ouvrent** (maquette v746-fiche-pj validée) : court repère d'état, croix sans fond, dates en mots (`dmy`, `inDays`), départ dans sa tuile seulement, tuiles Tests / RAI en défaut cliquables et absentes d'« À traiter », tuiles à filet, commentaire daté à filet, pied en mots ; téléphone : croix sur la ligne du titre, ruban sur une ligne, chiffres en lignes (`e-fiche-*`, styles.css).
 - **V747** : **SAV : la reprise n'efface plus rien, restauration depuis la sauvegarde** : `cleanMerge` (jamais de carte vide dans un `setDoc` merge : elle remplaçait tout le champ, tickets perdus en V744) ; « Restaurer une sauvegarde » remet depuis le `.json.gz` de la nuit les tickets et interventions absents (`restorePlan`, testé).
 - **V746** : **Planificateur : colonne des PJ resserrée** (demandé : « supprimer les espaces ») : poignée ⋮⋮ dans la colonne N°, colonne de priorité seulement si un PJ en a une (« Passer ses tâches en premier » dans ⋯), nom du projet avant le S/N (12 px), jalons trop proches du bord droit joints à son étiquette.

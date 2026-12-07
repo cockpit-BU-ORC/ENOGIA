@@ -188,3 +188,15 @@ test("versions du livret : écrites par le propriétaire ou un admin des tests, 
   await seed({ access: { levels: { ...ACCESS.levels, tests: { cdp: "a" } } } });
   await assertSucceeds(setDoc(P(as(USER), "testbook_v4"), { chapters: [] }));
 });
+
+test("Onboarding RH : niveau du rôle (Accès par page) en plus de la liste de la page (v755)", async () => {
+  await seed({ onboarding: { access: [OTHER], arrivees: {} } });
+  await assertFails(getDoc(P(as(USER), "onboarding")));
+  await assertSucceeds(getDoc(P(as(OTHER), "onboarding")));
+  await seed({ access: { levels: { ...ACCESS.levels, onboarding: { cdp: "r" } } } });
+  await assertSucceeds(getDoc(P(as(USER), "onboarding")));
+  await assertFails(setDoc(P(as(USER), "onboarding"), { access: [OTHER], arrivees: { a: 1 } }));
+  await seed({ access: { levels: { ...ACCESS.levels, onboarding: { cdp: "w" } } } });
+  await assertSucceeds(setDoc(P(as(USER), "onboarding"), { access: [OTHER], arrivees: { a: 1 } }));
+  await assertFails(setDoc(P(as(USER), "onboarding"), { access: [OTHER, USER], arrivees: { a: 1 } }));
+});

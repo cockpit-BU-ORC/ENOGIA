@@ -6762,3 +6762,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - À vérifier après le déploiement : sur la tablette, recharger la page (vider le cache si la bande reste).
 - Fichier : `src/App.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V755 — Onboarding RH dans les accès par page ; Réglages en lecture
+- Ce qui change (signalé par Gabriel, compte d'un collègue : « quand il clique sur Onboarding il n'a aucune info à l'intérieur et quand il clique sur Réglages ça ouvre les fiches projets » ; « dans les accès par page je dois avoir toutes les sous-pages et pages, comme Onboarding RH ») :
+  - Onboarding vide : la personne était dans la liste `access` de la page mais pas dans sa gestion (`params.gestion`), elle ne voyait que ses propres arrivées (aucune). Onboarding RH entre dans `ACCESS_PAGES` (rubrique Administration, sous-pages Arrivées, Parcours, Organigramme, Réglages ; Réglages réservé au niveau Admin, `ADMIN_SUBS`) ; niveau par défaut Masqué pour tous les rôles. Lecture = voir la page, Modifier = saisir, Admin = vue RH complète (toutes les arrivées, comme la gestion). La liste `access` de la page reste valable (données personnelles, règle V698).
+  - Réglages → fiches projet : l'entrée Réglages du Manager s'affichait avec le seul niveau Lecture du Calendrier de production, alors que la page demande Modifier ; le Manager retombait sur Fiches projet. L'entrée n'apparaît plus qu'avec le niveau Modifier (ou pour le propriétaire).
+- Règles Firestore : `onboarding` lu aussi par `canRead(id,'onboarding')` et écrit par `canWrite(id,'onboarding')`, sans pouvoir changer la liste `access` (propriétaire seul) ; test ajouté (23 tests). **Déployer les règles avant le site** (`firebase deploy --only firestore:rules`, à faire par Gabriel), puis régler le niveau du rôle de la personne dans Personnes et accès › Accès par page › Onboarding RH.
+- Kit Onboarding RH régénéré (`npm run kit:onboarding`) : nouvelles props `gestion` et `tabs` de la page.
+- Fichiers : `src/access.js`, `src/App.js`, `src/components/OnboardingRh.js`, `firestore.rules`, `rules-test/firestore.rules.test.js`, `kit-onboarding/`.
+- Pas de nouvelle clé `localStorage`.

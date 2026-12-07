@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v755",
+    date: "2026-12-07",
+    title: "V755 : Onboarding RH dans les accès par page",
+    items: [
+      { t: "Personnes et accès", d: "Onboarding RH et ses sous-pages (Arrivées, Parcours, Organigramme, Réglages) se règlent rôle par rôle dans Accès par page ; le niveau Admin donne la vue RH complète." },
+      { t: "Manager", d: "Réglages ne s'affiche plus pour ceux qui ne peuvent pas le modifier : il ouvrait les fiches projet à la place." },
+    ],
+  },
+  {
     id: "2026-12-v754",
     date: "2026-12-07",
     title: "V754 : Tablette : plus de bande blanche à gauche",

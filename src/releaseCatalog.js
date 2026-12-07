@@ -2361,4 +2361,9 @@ export const RELEASE_CATALOG = [
   { v: "754", t: "Tablette : plus de bande blanche à gauche", items: [
     ["Site", "Lien « Aller au contenu » rangé hors de l'écran sur tablette (position écrite sur place)"],
   ] },
+  { v: "755", t: "Onboarding RH dans les accès par page ; Réglages en lecture", items: [
+    ["Personnes et accès", "Onboarding RH (Arrivées, Parcours, Organigramme, Réglages) dans ACCESS_PAGES, Masqué par défaut ; Admin = vue RH complète"],
+    ["Onboarding RH", "Lecture / écriture aussi par le niveau du rôle (règles Firestore) ; la liste access ne change que par le propriétaire"],
+    ["Manager", "Entrée Réglages réservée au niveau Modifier du Calendrier de production (sinon elle ouvrait les fiches projet)"],
+  ] },
 ];

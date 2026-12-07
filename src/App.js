@@ -101,7 +101,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-07-v754-tablette-bande";
+const APP_BUILD_VERSION = "2026-12-07-v755-onboarding-acces";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -732,7 +732,10 @@ export default function App(){
   // v544 : page « Production atelier » (kit) — propriétaire et adresses de sa liste d'accès
   const {prodAtDoc,prodAtApi}=useProdAtelier(currentUser,authorName);
   const {onbDoc,onbApi}=useOnboarding(currentUser,authorName); // v637 : Onboarding RH
-  const canOnb=!!(isOwner||(currentUser&&onbDoc&&Array.isArray(onbDoc.access)&&onbDoc.access.includes(String(currentUser.email||"").toLowerCase())));
+  // v755 (demandé : « dans les accès par page je dois avoir toutes les pages et sous-pages, comme Onboarding RH ») : Onboarding RH suit aussi
+  // le niveau du rôle (Accès par page) ; Admin = vue RH et direction (toutes les arrivées) ; la liste « access » de la page reste valable
+  const onbList=!!(currentUser&&onbDoc&&Array.isArray(onbDoc.access)&&onbDoc.access.includes(String(currentUser.email||"").toLowerCase()));
+  const canOnb=!!(isOwner||onbList||accAt("onboarding","r")),onbEdit=!!(isOwner||onbList||accAt("onboarding","w")),onbAdmin=!!(isOwner||accAt("onboarding","a"));
   const canProdAt=accAt("prodorc","r"),prodAtEdit=accAt("prodorc","w"); // v698 (audit R1) : niveau du rôle sur Production ORC (ex-liste « access »)
   const canOrcFix=!!(isOwner||(currentUser&&prodAtDoc&&Array.isArray(prodAtDoc.correcteurs)&&prodAtDoc.correcteurs.includes(String(currentUser.email||"").toLowerCase()))); // v574 : correcteur des temps
   const {orcData,orcApi}=useProdOrc(!!currentUser&&view==="prodatelier"&&canProdAt,authorName); // v574 : collections orc_* lues seulement page ouverte
@@ -1130,13 +1133,13 @@ export default function App(){
     {g:"Administration",items:[
       // v637 : Onboarding RH (page du kit du responsable RH) — propriétaire et liste « access »
       ...(canOnb?[{id:"onboarding",l:"Onboarding RH",icon:"users",on:view==="onboarding",go:()=>setView("onboarding"),
-        subs:[["arrivees","Arrivées"],["parcours","Parcours"],["orga","Organigramme"],["reglages","Réglages"]].map(([id,l])=>({id,l,on:view==="onboarding"&&onbSub===id,go:()=>{setOnbSub(id);setView("onboarding");}}))}]:[]),
+        subs:[["arrivees","Arrivées"],["parcours","Parcours"],["orga","Organigramme"],["reglages","Réglages"]].filter(([id])=>isOwner||onbList||accAt("onboarding."+id,"r")).map(([id,l])=>({id,l,on:view==="onboarding"&&onbSub===id,go:()=>{setOnbSub(id);setView("onboarding");}}))}]:[]),
       // v320 (demandé : « lier Accès et Personnes et site, Nouveautés seulement dans les réglages ») : Personnes et accès + Réglages du site
       ...(isOwner?[{id:"people",l:"Personnes et accès",icon:"navAcces",on:mgrOn(["personnes"])||view==="access",go:goMgr("personnes"),
         subs:[{id:"personnes",l:"Personnes",on:mgrOn(["personnes"]),go:goMgr("personnes")},{id:"roles",l:"Rôles",on:view==="access"&&accSub==="roles",go:()=>{setAccSub("roles");setView("access");}},{id:"acces",l:"Accès par page",on:view==="access"&&accSub==="acces",go:()=>{setAccSub("acces");setView("access");}},{id:"qui",l:"Qui a quoi",on:view==="access"&&accSub==="qui",go:()=>{setAccSub("qui");setView("access");}} /* v708 (audit R4) */]},
         ]:[]),
       // v339 : Réglages = Nouveautés, Fermetures de l'atelier (ex-Calendrier de production), Version ; les admins n'y voient que les fermetures
-      ...(isOwner||calOk?[{id:"site",l:"Réglages",icon:"navReglages",on:mgrOn(["nouveautes","acces","vacances","production"]),go:goMgr(isOwner?"nouveautes":"vacances"),
+      ...(isOwner||(accMe?accAt("calprod","w"):calOk)?[{id:"site",l:"Réglages",icon:"navReglages",on:mgrOn(["nouveautes","acces","vacances","production"]),go:goMgr(isOwner?"nouveautes":"vacances"),
         subs:[...(isOwner?[{id:"nouveautes",l:"Nouveautés",on:mgrOn(["nouveautes"]),go:goMgr("nouveautes")}]:[]),{id:"vacances",l:"Fermetures de l'atelier",on:mgrOn(["vacances","production"]),go:goMgr("vacances")},...(isOwner?[{id:"acces",l:"Version et usage",on:mgrOn(["acces"]),go:goMgr("acces")}]:[])]}]:[])]},
   ].filter(g=>g.items.length);
   const activeGrp=(NAV_TREE.find(g=>g.items.some(it=>it.on))||{}).g||"";
@@ -1299,7 +1302,7 @@ export default function App(){
             {view==="tests"&&canSeeTests&&<TestsTab doc={testsView} save={saveTests} data={dataWithOverrides} certifs={certifs} canEdit={testsAdmin} lead={isTestLead} sub={testsSub} onSub={setTestsSub} allowSubs={testsAllowed} focusPj={testsFocus} me={currentUser&&currentUser.email} signApi={signApi} book={testBook} bookApi={testBookApi} askPjs={myPjSet} myName={authorName} benches={testBenches}/>}
             {view==="changes"&&<ChangesView entries={changeLog} onOpenPj={jumpToPj}/>}
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
-            {view==="onboarding"&&canOnb&&<><PageGuard name="Onboarding RH"><OnboardingRh doc={onbDoc||{}} api={{put:onbApi.put,del:onbApi.del,setParams:onbApi.setParams}} canEdit={canOnb} owner={isOwner} me={authorName} tab={onbSub} onTab={setOnbSub}/></PageGuard>{isOwner&&onbSub==="reglages"&&<div style={{marginTop:14}}><OnboardingAccess list={(onbDoc&&onbDoc.access)||[]} onSet={onbApi.setAccess}/></div>}</>}
+            {view==="onboarding"&&canOnb&&<><PageGuard name="Onboarding RH"><OnboardingRh doc={onbDoc||{}} api={{put:onbApi.put,del:onbApi.del,setParams:onbApi.setParams}} canEdit={onbEdit} owner={isOwner} gestion={onbAdmin} tabs={isOwner||onbList?null:["arrivees","parcours","orga","reglages"].filter(t=>accAt("onboarding."+t,"r"))} me={authorName} tab={onbSub} onTab={setOnbSub}/></PageGuard>{isOwner&&onbSub==="reglages"&&<div style={{marginTop:14}}><OnboardingAccess list={(onbDoc&&onbDoc.access)||[]} onSet={onbApi.setAccess}/></div>}</>}
             {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage sub={prodSub} onSub={setProdSub} appros={orcAppros} onAchats={canAchats?()=>{setAchTab("projets");setView("achats");}:null} doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={prodAtEdit} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix} ui={ORC_UI} meMail={(currentUser&&currentUser.email)||""}/></PageGuard>{isOwner&&prodSub==="reglages"&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
             {view==="cotech"&&currentUser&&cotechOk&&<CotechPage readOnly={cotechRO} me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}

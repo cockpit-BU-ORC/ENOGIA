@@ -1091,9 +1091,10 @@ function PersonPop({ p, doc, annuaire, arr, onClose, onPerson, ficheProps, canCr
     </div>
   </div>;
 }
-export function OnboardingRh({ doc: doc0, api, canEdit, owner, me, tab: tabP, onTab }) {
+export function OnboardingRh({ doc: doc0, api, canEdit, owner, gestion, tabs: tabsOk, me, tab: tabP, onTab }) { // v755 : gestion = Admin de la page (Accès par page) ; tabs = sous-pages permises
   const doc = { ...EMPTY_ONB, ...(doc0 || {}) };
-  const [tabS, setTabS] = useState("arrivees"), tab = tabP && TABS.some(t => t[0] === tabP) ? tabP : tabS;
+  const TABS_OK = Array.isArray(tabsOk) ? TABS.filter(t => tabsOk.includes(t[0])) : TABS;
+  const [tabS, setTabS] = useState("arrivees"), tab0 = tabP && TABS_OK.some(t => t[0] === tabP) ? tabP : tabS, tab = TABS_OK.some(t => t[0] === tab0) ? tab0 : (TABS_OK[0] || [""])[0];
   const setTab = t => { setTabS(t); if (onTab) onTab(t); };
   const [openId, setOpenId] = useState(null), [commeMgr, setCommeMgr] = useState(null), [pers, setPers] = useState(null); // v652 : fenêtre d'une personne
   const taches = useMemo(() => tachesOf(doc), [doc.taches]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1101,7 +1102,7 @@ export function OnboardingRh({ doc: doc0, api, canEdit, owner, me, tab: tabP, on
   const ej0 = (doc.params || {}).etonnementJ, etonJ = ej0 != null && Number(ej0) >= 0 ? Number(ej0) : 30;
   const arr = Object.entries(doc.arrivees || {}).map(([id, a]) => ({ ...a, id }));
   // rôles : gestion (direction de BU, RH, propriétaire) > ressource (sa propre page) > manager (son équipe)
-  const gere = !!owner || estDans(me, gestionOf(doc));
+  const gere = !!owner || !!gestion || estDans(me, gestionOf(doc));
   const mine = !gere && norm(me) ? arr.find(a => norm(a.compte) && norm(a.compte) === norm(me)) : null;
   const estManager = !gere && !mine && norm(me) && arr.some(a => confirmee(a) && norm(a.manager) === norm(me));
   const tete = <><style>{FX_CSS}</style><Choix annuaire={annuaireOf(doc)} /></>;
@@ -1127,7 +1128,7 @@ export function OnboardingRh({ doc: doc0, api, canEdit, owner, me, tab: tabP, on
   return <div style={wrap}>{tete}
     <PageHead title="Onboarding RH" sub="Arrivées et parcours d'intégration" />
     <div role="tablist" aria-label="Onboarding RH" style={{ display: "flex", gap: 4, borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
-      {TABS.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setOpenId(null); }}
+      {TABS_OK.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setOpenId(null); }}
         style={{ border: "none", background: "transparent", padding: "8px 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: tab === id ? 600 : 500, color: tab === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (tab === id ? T.teal600 : "transparent"), cursor: "pointer", marginBottom: -1 }}>{l}</button>)}
     </div>
     {tab === "arrivees" && <Arrivees doc={doc} taches={taches} alerteJ={alerteJ} etonJ={etonJ} canEdit={canEdit} me={me} api={api} openId={openId} setOpenId={setOpenId} role="gestion" onVoirManager={m => { setOpenId(null); setCommeMgr(m); }} />}
