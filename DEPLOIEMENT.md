@@ -6732,3 +6732,10 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Livret de configuration : « Écrire le livret » est l'action principale de Tests › Checklists › Livret, même sans livret (`EMPTY_BOOK`) ; l'import Word devient secondaire (« Partir d'un manuel Word… » / « Remplacer par un manuel Word… ») ; la fiche de tests d'un PJ ne demande plus d'importer le Word.
 - Fichiers : `src/savFlow.js`, `src/savModel.js`, `src/savImport.js`, `src/components/SavPage.js`, `src/components/RoleHome.js`, `src/demo/demoData.js`, `src/components/ChecklistsView.js`, `src/components/TestFiche.js`, tests `src/savModel.test.js`, `src/savImport.test.js`.
 - Pas de nouvelle clé `localStorage` ; aucune donnée réécrite en base.
+
+## V751 — Tests : invitations aux bonnes dates
+- Ce qui change (signalé par Gabriel : « quand on sélectionne une personne et une durée pour les tests et qu'on envoie une invitation, ça ne respecte pas les dates choisies ») :
+  - Agenda d'un testeur (.ics, Tests › Par testeur) : chaque suite de jours d'un même PJ avait le même identifiant (`PJ-testeur`) ; l'agenda ne gardait que la dernière. L'identifiant porte maintenant la date de début (`PJ-testeur-AAAA-MM-JJ`).
+  - Invitation Google Agenda (fiche de tests d'un PJ) : les jours sont aussi écrits dans la description (« Jours : du 7 déc. au 9 déc. »), au cas où l'application Agenda ouvre l'événement sans ses dates (Android).
+- Fichier : `src/components/TestsTab.js`.
+- Pas de nouvelle clé `localStorage`. Un agenda .ics déjà importé : le réimporter (les anciens événements gardent l'ancien identifiant, à supprimer à la main s'ils restent).

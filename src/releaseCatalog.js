@@ -2348,4 +2348,7 @@ export const RELEASE_CATALOG = [
     ["SAV / MES", "Priorité des tickets de P1 à P5 (anciens : Haute = P1, Moyenne = P3, Basse = P5), « Priorité P1 ou P2 » dans les chiffres"],
     ["Tests", "« Écrire le livret » sans import Word, import Word en bouton secondaire"],
   ] },
+  { v: "751", t: "Tests : invitations aux bonnes dates", items: [
+    ["Tests", "Agenda .ics d'un testeur : un événement par suite de jours (identifiant unique) ; jours écrits dans l'invitation Google"],
+  ] },
 ];

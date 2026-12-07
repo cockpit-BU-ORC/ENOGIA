@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v751",
+    date: "2026-12-07",
+    title: "V751 : Tests : invitations aux bonnes dates",
+    items: [
+      { t: "Tests", d: "L'agenda d'un testeur (.ics) garde chaque suite de jours choisie : avant, quand on choisissait des jours séparés sur un même PJ, l'agenda n'en gardait qu'une. L'invitation Google écrit aussi les jours dans sa description." },
+    ],
+  },
+  {
     id: "2026-12-v750",
     date: "2026-12-07",
     title: "V750 : SAV / MES : priorités P1 à P5 ; livret écrit sans fichier Word",
