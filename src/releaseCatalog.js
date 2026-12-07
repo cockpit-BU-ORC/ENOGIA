@@ -2358,4 +2358,7 @@ export const RELEASE_CATALOG = [
   { v: "753", t: "Tests : le problème s'écrit sous le NOK", items: [
     ["Tests", "Livret : zone « Problème constaté » sous le NOK, plus de colonne de droite"],
   ] },
+  { v: "754", t: "Tablette : plus de bande blanche à gauche", items: [
+    ["Site", "Lien « Aller au contenu » rangé hors de l'écran sur tablette (position écrite sur place)"],
+  ] },
 ];

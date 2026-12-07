@@ -101,7 +101,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-07-v753-livret-nok";
+const APP_BUILD_VERSION = "2026-12-07-v754-tablette-bande";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1331,7 +1331,7 @@ export default function App(){
     {noticeOpen&&!screenOpen&&overridesLoaded&&!unseenReleases.length&&unseenChanges.length>0&&<ChangesPopup entries={unseenChanges} userName={authorName} onLater={closeNoticeLater} onRead={()=>{markChangesSeen();setNoticeOpen(false);}} onOpen={()=>{setNoticeOpen(false);setView("changes");}}/>}
 
     {/* ── Rail de navigation : icônes de vue + accès Manager + mode sombre ── */}
-    <a href="#enogia-main" className="enogia-skip" onClick={e=>{e.preventDefault();const m=document.getElementById("enogia-main");if(m){m.focus();m.scrollIntoView&&m.scrollIntoView({block:"start"});}}}>Aller au contenu</a>
+    {/* v754 : position écrite sur place — sur tablette (Chrome Android) le lien restait dans la page, bande blanche à liseré à gauche */}<a href="#enogia-main" className="enogia-skip" style={{position:"fixed",left:12,top:-48,zIndex:11000}} onClick={e=>{e.preventDefault();const m=document.getElementById("enogia-main");if(m){m.focus();m.scrollIntoView&&m.scrollIntoView({block:"start"});}}}>Aller au contenu</a>
     {!navPin&&<div aria-hidden="true" onMouseEnter={()=>{clearTimeout(navPeekT.current);navPeekT.current=setTimeout(()=>setNavPeek(true),150);}} onMouseLeave={()=>{if(!navPeek)clearTimeout(navPeekT.current);}} style={{position:"fixed",left:0,top:0,bottom:0,width:8,zIndex:29}}/>}
     {/* v333 (audit tablette) : au doigt, toucher à côté du menu ouvert le referme */}
     {coarse&&navPeek&&!navPin&&<div aria-hidden="true" onClick={()=>setNavPeek(false)} style={{position:"fixed",inset:0,zIndex:29}}/>}

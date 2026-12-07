@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v754",
+    date: "2026-12-07",
+    title: "V754 : Tablette : plus de bande blanche à gauche",
+    items: [
+      { t: "Accueil", d: "Sur tablette (Chrome, Google), une bande blanche bordée de bleu décalait le site vers la droite après la connexion : elle a disparu." },
+    ],
+  },
+  {
     id: "2026-12-v753",
     date: "2026-12-07",
     title: "V753 : Tests : le problème s'écrit sous le NOK",

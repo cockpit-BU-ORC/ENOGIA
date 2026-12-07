@@ -6756,3 +6756,9 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Colonne de droite retirée (PJ, anneau, avancement par famille, raccourcis clavier, exports) : elle était déjà masquée sous 1 200 px, ce qui cachait la zone du problème sur tablette. Les exports restent dans la fiche de tests du PJ ; l'avancement est dans la frise et le sommaire.
 - Fichier : `src/components/TestFiche.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V754 — Tablette : plus de bande blanche à gauche
+- Ce qui change (signalé par Gabriel, photo de la tablette : « la bande qui est là quand je me connecte, pas présente sur la page de connexion », sur Chrome et l'appli Google) : la bande était le lien d'accessibilité « Aller au contenu » (`.enogia-skip`, 129 px de large, filet `--e-accent` de 2 px). Sur cette tablette, sa règle `position: fixed` de styles.css ne s'appliquait pas : le lien devenait un élément de la rangée `.enogia-shell` (flex), étiré sur toute la hauteur, et poussait le menu et la page de 129 px vers la droite. Sa position (`fixed`, `left: 12`, `top: -48`, `z-index`) est maintenant écrite sur le lien lui-même (App.js) ; l'apparition au clavier (`:focus`, styles.css) ne change pas.
+- À vérifier après le déploiement : sur la tablette, recharger la page (vider le cache si la bande reste).
+- Fichier : `src/App.js`.
+- Pas de nouvelle clé `localStorage`.

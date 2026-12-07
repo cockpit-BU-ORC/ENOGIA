@@ -225,12 +225,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V754** : **Tablette : plus de bande blanche à gauche** : le lien « Aller au contenu » (`.enogia-skip`) restait dans la rangée flex du site sur la tablette (Chrome Android), 129 px de bande ; sa position fixe est écrite sur le lien (App.js).
 - **V753** : **Tests : le problème s'écrit sous le NOK** : zone « Problème constaté » dans le cadre Validation du livret, ouverte et focalisée par NOK ; colonne de droite du livret retirée (masquée sous 1 200 px, elle cachait la zone sur tablette).
 - **V752** : **Tests : livret versionné, étapes libres** : livret commun versionné (`testbook.v` / `top` / `log`, `testbook_v<N>`, `saveSteps`), « Appliquer à tous les PJ » / « Seulement PJxxx » (`askChoice`, `plans[PJ].book.v`, `usePjBook`), « Versions du livret » dans Tests › Checklists (Lire, Rétablir, Appliquer à tous, Remettre la version commune) ; livret et debug sans étape verrouillée, 📝 sur les étapes laissées derrière, signature du debug seulement quand tout est rempli.
 - **V751** : **Tests : invitations aux bonnes dates** : agenda .ics d'un testeur, un identifiant par suite de jours (`uid` = PJ-testeur-début) ; jours écrits dans la description de l'invitation Google.
 - **V750** : **SAV / MES : priorités P1 à P5 ; livret écrit sans fichier Word** : priorité de ticket P1–P5 (`prioOf`, `prioRank`, `isHighPrio` dans savFlow.js ; anciens h / m / b lus Haute = P1, Moyenne = P3, Basse = P5, sans réécriture) ; « Écrire le livret » même sans livret, import Word secondaire.
 - **V749** : **SAV : restaurer depuis la copie bêta** : « Restaurer depuis la copie bêta » lit `planning/beta_sav` (copie production → bêta) et remet les tickets et interventions absents par `restorePlan`.
-- **V748** : **Fiche d'un PJ : départ écrit une fois, dates en mots, tuiles qui s'ouvrent** (maquette v746-fiche-pj validée) : court repère d'état, croix sans fond, dates en mots (`dmy`, `inDays`), départ dans sa tuile seulement, tuiles Tests / RAI en défaut cliquables et absentes d'« À traiter », tuiles à filet, commentaire daté à filet, pied en mots ; téléphone : croix sur la ligne du titre, ruban sur une ligne, chiffres en lignes (`e-fiche-*`, styles.css).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
