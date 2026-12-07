@@ -713,6 +713,31 @@ b, strong { font-weight: 600; }
   .enogia-dlg-grabber { display: block; width: 40px; height: 5px; border-radius: 999px; background: var(--e-field-line, #8a909c); opacity: .6; margin: 8px auto 0; }
 }
 
+/* v748 (maquette v746-fiche-pj validée, point 9) : fiche d'un PJ au téléphone — gamme et pays sous le titre (la croix reste sur sa ligne),
+   ruban sur une ligne (barres seules + « étape 5 / 6 »), chiffres en lignes sans coupure, libellés courts, actions collées en bas */
+.e-fiche-ribm, .e-fiche-ft .e-sm { display: none; }
+@media (max-width: 640px) {
+  .e-fiche-hd { flex-wrap: wrap; }
+  .e-fiche-hd .e-fiche-sub { order: 9; flex-basis: 100%; margin-top: -6px; }
+  .e-fiche-rib li span + span { display: none !important; }
+  .e-fiche-rib ol { flex-wrap: nowrap !important; }
+  .e-fiche-rib ol > li { flex: 1 1 0 !important; }
+  .e-fiche-ribm { display: block; }
+  .e-fiche-tiles { grid-template-columns: 1fr !important; gap: 0 !important; }
+  .e-fiche-tile { display: flex !important; flex-direction: row !important; align-items: baseline !important; justify-content: space-between !important; gap: 12px; border: none !important; border-bottom: 1px solid var(--e-line, rgba(0,0,0,.08)) !important; border-radius: 0 !important; padding: 8px 0 !important; }
+  .e-fiche-tile:last-child { border-bottom: none !important; }
+  .e-fiche-tile .e-fiche-vs { text-align: right; }
+  .e-fiche-tile .e-fiche-v { font-size: 16px !important; margin: 0 !important; }
+  .e-fiche-ft { position: sticky; bottom: -22px; background: var(--e-card, Canvas); padding-bottom: 12px; z-index: 1; }
+  .e-fiche-ft { gap: 0 !important; }
+  .e-fiche-ft { flex-wrap: nowrap !important; }
+  .e-fiche-ft .e-btn-ghost { padding-left: 5px !important; padding-right: 5px !important; }
+  .e-fiche-ft .e-btn-pri { padding-right: 14px !important; }
+  .e-fiche-ft .e-btn-ar { display: none; }
+  .e-fiche-ft .e-lg { display: none; }
+  .e-fiche-ft .e-sm { display: inline; }
+}
+
 /* v356 (audit apple-design, lot 2) : retour dès l'appui pour tout ce qui se clique sans être un <button> —
    cartes, plaques, éléments role=button : léger enfoncement ; lignes de tableau et de liste : voile, sans déformer la ligne */
 [role="button"]:not(tr):not(td):not(li):not([aria-disabled="true"]):active,

@@ -29,7 +29,9 @@ import { PjLogPanel } from "./PjLogPanel"; // v712 : journal du PJ
 
 export { PjDialogCtx }; // v435 : défini dans ../pjDialogCtx (module léger)
 
-const dmy = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"); };
+// v748 (maquette v746-fiche-pj validée, point 2) : dates en mots (« 9 déc. », l'année si ce n'est pas celle en cours), comme le Calendrier et le Planificateur
+const dmy = iso => { if (!iso) return ""; const d = new Date(String(iso).length === 10 ? iso + "T12:00:00" : iso); if (isNaN(d)) return ""; return d.toLocaleDateString("fr-FR", d.getFullYear() === new Date().getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }); };
+const inDays = n => n == null ? "" : n > 1 ? "dans " + n + " jours" : n === 1 ? "demain" : n === 0 ? "aujourd'hui" : n === -1 ? "hier" : "il y a " + -n + " jours";
 const day0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 // Étapes du ruban : « Avant production » regroupe commande, désignation, fabrication FNR et stockage externe.
 const PRE = ["NOT ORDERED", "NON_DESIGNEE", "En fabrication", "STOCKAGE_EXT", "A_DEFINIR", "SLOT_LIBRE"];
@@ -134,17 +136,20 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   const view = role === "atelier" ? "atl" : (ctx && ctx.isOwnerMe) || isSuperAdmin() || role === "cdp" || role === "direction" || orcChefsOf(meta).some(c => String(c).trim().toLowerCase() === meName) ? "cdp" : "info";
   const t0iso = new Date().toLocaleDateString("sv-SE"), dIn = v => (v ? Math.round((new Date(String(v).slice(0, 10) + "T12:00:00") - new Date(t0iso + "T12:00:00")) / 864e5) : null);
   const nextMs = [["Début des tests", r.tests], ["Fin des tests", r.testsFin], ["Départ", r.depart]].find(([, d]) => d && String(d).slice(0, 10) >= t0iso);
+  // v748 (points 3 et 4) : le départ s'écrit dans sa tuile seulement (« 9 déc. », « dans 2 jours · conforme à l'initial ») ; une tuile en défaut s'ouvre d'un clic
+  // et n'est plus répétée dans « À traiter ». Tuile = { l, v, vt (ton de la valeur), sub, note (fin du sous-texte), nt (son ton), on }
+  const driftTxt = drift ? (drift > 0 ? "+" : "−") + Math.abs(drift) + " j sur l'initial" : "conforme à l'initial";
+  const depTile = { l: "Départ", v: shipped ? "Parti" : r.depart ? dmy(r.depart) : "Pas daté", sub: shipped ? "le " + dmy(r.depart) : inDays(daysLeft), note: shipped || !r.depart ? "" : driftTxt, nt: drift > 0 ? "bad" : drift < 0 || !drift ? "ok" : "" };
+  const testsOpen = () => (ctx.testsOk ? openPage("tests", r.pj) : (setShowAll(true), setTab("tests")));
   const big3 = view === "atl"
-    ? [[nextMs ? nextMs[0] : "Prochain jalon", nextMs ? dmy(nextMs[1]) : "—", nextMs ? (dIn(nextMs[1]) === 0 ? "aujourd'hui" : "dans " + dIn(nextMs[1]) + " j") : ""], ["Avancement", pct + " %", title], ["Départ", dmy(r.depart), drift ? (drift > 0 ? "+" : "−") + Math.abs(drift) + " j sur l'initial" : "", drift > 0 ? "bad" : ""]]
-    : [["Départ", shipped ? "parti" : dmy(r.depart), shipped ? dmy(r.depart) : drift ? (drift > 0 ? "+" : "−") + Math.abs(drift) + " j vs initial" : "conforme à l'initial", drift > 0 ? "bad" : "ok"],
-      ["Tests", !tq || !tq.total ? (r.tests ? "le " + dmy(r.tests) : "—") : tq.ko ? tq.ko + " échec" + (tq.ko > 1 ? "s" : "") : tq.done === tq.total ? "réussis" : "en cours", tq && tq.total ? tq.done + " / " + tq.total + " renseignés" : "pas encore planifiés", tq && tq.ko ? "bad" : tq && tq.total && tq.done === tq.total ? "ok" : ""],
-      ["RAI", rg ? rg.label : "—", rg ? (rg.k === "ok" ? "feu vert du départ" : rg.k === "reserve" ? "réserves à lever" : rg.verdict ? rg.verdict.signed + " / " + rg.verdict.signers + " signatures" : "") : "", rg ? (rg.k === "ok" ? "ok" : rg.alert ? "bad" : "") : ""]];
+    ? [{ l: nextMs ? nextMs[0] : "Prochain jalon", v: nextMs ? dmy(nextMs[1]) : "—", sub: nextMs ? inDays(dIn(nextMs[1])) : "" }, { l: "Avancement", v: pct + " %", sub: title }, { ...depTile, nt: drift > 0 ? "bad" : "", note: drift && !shipped ? driftTxt : "" }]
+    : [depTile,
+      { l: "Tests", v: !tq || !tq.total ? (r.tests ? dmy(r.tests) : "—") : tq.ko ? tq.ko + " échec" + (tq.ko > 1 ? "s" : "") : tq.done === tq.total ? "Réussis" : "En cours", vt: tq && tq.ko ? "bad" : tq && tq.total && tq.done === tq.total ? "ok" : "", sub: tq && tq.total ? tq.done + " / " + tq.total + " renseignés" : r.tests ? "début prévu" : "pas encore planifiés", on: tq && tq.ko ? testsOpen : null },
+      { l: "RAI", v: rg ? (t => t.charAt(0).toUpperCase() + t.slice(1))(String(rg.label).replace(/^RAI\s+/, "")) : "—", vt: rg ? (rg.k === "ok" ? "ok" : rg.alert ? "bad" : "") : "", sub: rg ? (rg.k === "ok" ? "feu vert du départ" : rg.k === "reserve" ? "réserves à lever" : rg.verdict ? "avant le départ · " + rg.verdict.signed + " / " + rg.verdict.signers + " signatures" : "avant le départ") : "", on: rg && rg.k !== "ok" && !shipped && ctx.openPage ? () => openPage("rai", r.pj) : null }];
   const todo = [];
   dem.slice(0, 2).forEach(x => { const late = !!(x.due && x.due < t0iso); todo.push({ u: late, t: x.text, s: (late ? "Demande en retard" : "Demande") + (x.who ? " · pour " + x.who : ""), a: "Voir", on: () => openPage("demandes", r.pj) }); });
-  if (rg && rg.k !== "ok" && !shipped && daysLeft != null && daysLeft <= 30) todo.push({ u: daysLeft <= 7, t: rg.label + (daysLeft <= 0 ? ", départ aujourd'hui" : ", départ dans " + daysLeft + " jour" + (daysLeft > 1 ? "s" : "")), s: "Feu vert du départ", a: "Ouvrir", on: () => openPage("rai", r.pj) });
   if (ach && ach.retards) todo.push({ u: true, t: ach.retards + " commande" + (ach.retards > 1 ? "s" : "") + " en retard", s: "Achats / Appro", a: "Voir", on: () => { setShowAll(true); setTab("achats"); } });
   if (turb && turb.issues.length) todo.push({ u: false, t: turb.issues[0], s: "Turbines", a: "Voir", on: () => { setShowAll(true); setTab("turbine"); } });
-  if (tq && tq.ko) todo.push({ u: false, t: tq.ko + " test" + (tq.ko > 1 ? "s" : "") + " en échec", s: "Fiche de tests", a: "Voir", on: () => { setShowAll(true); setTab("tests"); } });
   const whereIs = [
     { c: tq && tq.total && tq.done === tq.total && !tq.ko ? "fait" : tq && tq.total ? "en cours" : dmy(r.tests), tone: tq && tq.total && tq.done === tq.total && !tq.ko ? "ok" : tq && tq.ko ? "bad" : "", t: "Tests au banc", s: tq && tq.total ? tq.done + " test" + (tq.done > 1 ? "s" : "") + " sur " + tq.total + (tq.ko ? " · " + tq.ko + " échec(s)" : "") : r.tests ? "prévus le " + dmy(r.tests) : "pas encore planifiés" },
     ...(rg ? [{ c: rg.k === "ok" ? "fait" : "à faire", tone: rg.k === "ok" ? "ok" : "", t: "RAI", s: rg.label }] : []),
@@ -159,12 +164,11 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
     {/* Où en est la machine, en une ligne */}
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontFamily: T.fontLabel, fontSize: 13, fontWeight: 600, color: T.ink900 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 99, background: bar, flexShrink: 0 }} />{title}{shipped ? "" : <span style={{ fontWeight: 500, color: T.ink500 }}>{pct} %</span>}</span>{/* v727 (Encre, point B) : point de l'état + mot + pourcentage */}
-      <span style={{ fontSize: FZ.sm, color: T.ink700 }}>{shipped ? "Partie le " + dmy(r.depart) : daysLeft == null ? "Départ pas encore daté" : <>Départ le <b style={{ color: T.ink900 }}>{dmy(r.depart)}</b>{daysLeft > 0 ? " · dans " + daysLeft + " j" : daysLeft === 0 ? " · aujourd'hui" : ""}</>}</span>
-      {drift !== 0 && !shipped && pill((drift > 0 ? "+" : "−") + Math.abs(drift) + " j sur l'initial", drift > 0 ? T.red600 : T.emerald600, drift > 0 ? T.red100 : T.emerald100, "d")}
     </div>
     <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 6, lineHeight: 1.45 }}>{meaning}{next ? " Étape suivante : " + next + "." : ""}</div>
     {/* Parcours : une barre par étape ; v269 (demandé : « on ne voit plus les sous-étapes quand on clique dessus ») : clic = ses sous-étapes */}
-    <div style={{ marginTop: 12 }}><StepRibbon label="Parcours de la machine" steps={RIBBON.map(x => ({ id: x.id, label: x.label, flex: x.id === "PRE" ? 3 : x.id === "SHIPPED" || x.id === "PACKAGING" ? 1 : 2 }))} cur={cur} allDone={shipped} focus={focus} onFocus={setFocus} color={bar} doneColor={doneBg} /></div>
+    <div className="e-fiche-rib" style={{ marginTop: 12 }}><StepRibbon label="Parcours de la machine" steps={RIBBON.map(x => ({ id: x.id, label: x.label, flex: x.id === "PRE" ? 3 : x.id === "SHIPPED" || x.id === "PACKAGING" ? 1 : 2 }))} cur={cur} allDone={shipped} focus={focus} onFocus={setFocus} color={bar} doneColor={doneBg} />
+      <div className="e-fiche-ribm" style={{ fontSize: 12, color: T.ink500, marginTop: 4 }}><b style={{ fontWeight: 600, color: T.ink900 }}>{shipped ? "Partie" : RIBBON[cur].label}</b>{shipped ? "" : " · étape " + (cur + 1) + " / " + RIBBON.length + (next ? " · ensuite " + next : "")}</div></div>
     {(showSteps || view === "atl") && (() => { const fi = RIBBON.findIndex(x => x.id === focus), fs0 = RIBBON[fi], st = STAGES.find(x => x.id === focus), state = shipped || fi < cur ? "done" : fi === cur ? "cur" : "todo", col = (ETAT_META[fs0.color] || {}).bar || bar;
       return <div className="enogia-view-in" style={{ marginTop: 8, background: T.surface, borderRadius: 12, padding: "10px 12px", borderLeft: "3px solid " + col }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ fontSize: FZ.sm, color: T.ink900 }}>{st ? "Sous-étapes · " + fs0.label : fs0.label}</b><span style={{ fontSize: 12, color: T.ink500 }}>{state === "done" ? "étape terminée" : state === "cur" ? "étape en cours" : "à venir"}</span>
@@ -175,9 +179,14 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
         {st && st.steps.some(x => x.endsWith("*")) && <div style={{ fontSize: 12, color: T.ink500, marginTop: 4, lineHeight: 1.4 }}>{STEP_NOTE}</div>}
       </div>; })()}
     {/* v538 (maquette v535-fiche-pj-roles.html, « Toutes, reco incluse ») : 3 chiffres, puis le bloc propre au rôle ; le détail se déplie */}
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8, marginTop: 12 }}>{big3.map(([l, v, sub, tone], i) => <div key={i + l} style={{ background: T.surface, borderRadius: 12, padding: "9px 12px", minWidth: 0 }}>
-      <span style={{ display: "block", fontSize: 12, color: T.ink500 }}>{l}</span><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 19, fontWeight: 600, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v}</b>
-      <small style={{ display: "block", fontSize: 12, fontWeight: 600, color: tone === "bad" ? T.red600 : tone === "ok" ? T.emerald600 : T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub || " "}</small></div>)}</div>
+    {/* v748 (point 5) : tuiles à filet (V728), valeur en Funnel, sous-texte entier ; téléphone : une ligne par chiffre (styles.css, .e-fiche-tiles) */}
+    <div className="e-fiche-tiles" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 10, marginTop: 14 }}>{big3.map((x, i) => { const ink = t => (t === "bad" ? T.red600 : t === "ok" ? T.emerald600 : null);
+      const body = <><span className="e-fiche-k" style={{ display: "block", fontSize: 12, color: T.ink500 }}>{x.l}</span>
+        <span className="e-fiche-vs"><b className="e-fiche-v" style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 500, lineHeight: 1.3, margin: "2px 0", color: ink(x.vt) || T.ink900, fontVariantNumeric: "tabular-nums" }}>{x.v}</b>
+        <small style={{ display: "block", fontSize: 12, color: T.ink500, lineHeight: 1.4 }}>{x.sub}{x.sub && x.note ? " · " : ""}{x.note && <span style={{ color: ink(x.nt) || T.ink500, fontWeight: 500 }}>{x.note}</span>}{x.on && <>{x.sub || x.note ? " · " : ""}<span style={{ textDecoration: "underline", textUnderlineOffset: 3, color: T.ink700 }}>ouvrir</span></>}</small></span></>;
+      const st = { display: "flex", flexDirection: "column", justifyContent: "flex-start", border: "1px solid " + T.line, borderRadius: 12, padding: "10px 12px", minWidth: 0, background: "transparent", textAlign: "left", font: "inherit", color: "inherit" };
+      return x.on ? <button key={i + x.l} type="button" className="e-fiche-tile e-hov" onClick={x.on} aria-label={x.l + " : " + x.v + ", ouvrir"} style={{ ...st, cursor: "pointer", "--e-hov-bg": T.surface }}>{body}</button>
+        : <div key={i + x.l} className="e-fiche-tile" style={st}>{body}</div>; })}</div>
     {view === "cdp" && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
       {(() => { const nu = todo.filter(x => x.u).length, list = [...todo.filter(x => x.u), ...todo.filter(x => !x.u)]; return <RoleSec title="À traiter" sub={todo.length ? todo.length + (nu ? ", dont " + nu + " urgent" + (nu > 1 ? "s" : "") : "") : "rien en attente"}>{list.slice(0, 4).map((x, i) => <TodoLine key={i} urgent={x.u} t={x.t} s={x.s} act={x.a} onAct={x.on} />)}</RoleSec>; })()}
       {(() => { const fx = meta.feux || {}, set = FEUX.filter(([k]) => fx[k]), bad = set.filter(([k]) => fx[k] !== "green"), okN = set.length - bad.length; // v722 : rien d'écrit tant qu'aucun point ; ensuite, seulement les voyants qui ne sont pas au vert
@@ -185,7 +194,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
         return <RoleSec title="Voyants" sub={meta.pointAt ? "semaine du " + dmy(meta.pointAt) : ""}><div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>{bad.map(([k, l]) => { const v = fx[k]; return <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 26, padding: "0 10px", borderRadius: 999, fontSize: 12, fontWeight: 600, background: v === "red" ? T.red100 : T.amber100, color: v === "red" ? T.red600 : T.amber600 }}>
           <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 99, background: v === "red" ? T.red600 : T.amber500 }} />{l} · {LVL[v] || "—"}</span>; })}
           <span style={{ fontSize: 12, color: T.ink500 }}>{bad.length ? (okN ? (okN > 1 ? "les " + okN + " autres au vert" : "1 autre au vert") : "") : okN ? "tous au vert" : "pas encore renseignés"}</span></div></RoleSec>; })()}
-      {(meta.notes || {}).gen || last ? <RoleSec title={(meta.notes || {}).gen ? "Le mot de la semaine" : "Dernier commentaire"}><div style={{ background: T.surface, borderRadius: 12, padding: "9px 12px", fontSize: 13, lineHeight: 1.5 }}>{(meta.notes || {}).gen || String(last.text || "").replace(/\s+/g, " ").slice(0, 220)}{!(meta.notes || {}).gen && last && <span style={{ color: T.ink500 }}> — {last.author}</span>}</div></RoleSec> : null}
+      {(meta.notes || {}).gen || last ? <RoleSec title={(meta.notes || {}).gen ? "Le mot de la semaine" : "Dernier commentaire"}><div style={{ borderLeft: "2px solid " + T.line, padding: "2px 0 2px 12px", fontSize: 13, lineHeight: 1.45 }}>{(meta.notes || {}).gen || String(last.text || "").replace(/\s+/g, " ").slice(0, 220)}{!(meta.notes || {}).gen && last && <small style={{ display: "block", color: T.ink500, fontSize: 12, marginTop: 2 }}>{[last.author, relTime(last.date)].filter(Boolean).join(" · ")}</small>}</div></RoleSec> : null}
     </div>}
     {view === "info" && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
       <RoleSec title="Où en est la machine">{whereIs.map((x, i) => <RoleLine key={i} chip={x.c} tone={x.tone} t={x.t} s={x.s} />)}</RoleSec>
@@ -321,14 +330,15 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
     </div></>}
 
     {/* Actions */}
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 14, paddingTop: 12, borderTop: "1px solid " + T.line }}>
-      {dayAction && <button type="button" onClick={dayAction.onToggle} title={dayAction.hint} style={{ ...btn(false), color: dayAction.off ? T.emerald600 : T.red600 }}><NavIcon name="calendar" size={14} />{dayAction.label}</button>}
+    {/* v748 (point 8) : trois actions en mots, une seule pleine ; téléphone : libellés courts, pied collé en bas de la feuille */}
+    <div className="e-fiche-ft" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 14, paddingTop: 12, borderTop: "1px solid " + T.line }}>
+      {dayAction && <button type="button" onClick={dayAction.onToggle} title={dayAction.hint} style={{ ...btn(false), color: dayAction.off ? T.emerald600 : T.red600 }}>{dayAction.label}</button>}
       {view === "atl" && canNoProd && <button type="button" onClick={() => ctx.noProd.set(r.pj, t0iso, !noProd.includes(t0iso))} style={{ ...btn(false), background: noProd.includes(t0iso) ? T.emerald100 : T.red100, color: noProd.includes(t0iso) ? T.emerald600 : T.red600 }}>{noProd.includes(t0iso) ? "Rétablir la production aujourd'hui" : "Pas de production aujourd'hui"}</button>}
-      {view !== "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}><NavIcon name="comments" size={14} />{view === "atl" ? "Signaler un problème" : "Commenter"}</button>}
+      {view !== "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}>{view === "atl" ? "Signaler un problème" : "Commenter"}</button>}
       {view === "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} style={btn(false)}>Poser une question au CdP</button>}
-      {view === "cdp" && pinOk && delayTypes && <button type="button" onClick={() => toggle("delays")} aria-expanded={open === "delays"} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}><NavIcon name="clock" size={14} />Déclarer un retard</button>}
-      <button type="button" onClick={() => setColisOpen(true)} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}>Liste de colisage</button>
-      {view === "cdp" && pinOk && <button type="button" onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj: r.pj } })); } catch (e) {} onClose && onClose(); }} className="e-btn e-btn-pri" style={{ ...btn(true), marginLeft: "auto", paddingRight: 6, gap: 10 }}>Ouvrir la fiche projet<span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={14} /></span></button>}
+      {view === "cdp" && pinOk && delayTypes && <button type="button" onClick={() => toggle("delays")} aria-expanded={open === "delays"} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}><span className="e-lg">Déclarer un retard</span><span className="e-sm">Retard</span></button>}
+      <button type="button" onClick={() => setColisOpen(true)} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}><span className="e-lg">Liste de colisage</span><span className="e-sm">Colisage</span></button>
+      {view === "cdp" && pinOk && <button type="button" onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj: r.pj } })); } catch (e) {} onClose && onClose(); }} className="e-btn e-btn-pri" style={{ ...btn(true), marginLeft: "auto", paddingRight: 6, gap: 10 }}><span className="e-lg">Ouvrir la fiche projet</span><span className="e-sm">Fiche projet</span><span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={14} /></span></button>}
     </div>
     {colisOpen && <ColisageDialog r={r} meta={meta} canEdit={colisEdit} onSave={p => savePjMetaOverride(r.pj, p)} onClose={() => setColisOpen(false)} />}
     {open && <div className="enogia-view-in" style={{ marginTop: 12, padding: 12, background: T.surface, borderRadius: 12 }}>
@@ -365,15 +375,17 @@ export function RowDialog(props) {
   return (<div className={"enogia-dlg-backdrop" + (closing ? " closing" : "")} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}
     style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(8,12,28,.14)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={"Fiche " + r.pj} className="enogia-dlg" onPointerDown={onPullDown} onPointerMove={onPullMove} onPointerUp={onPullUp} onPointerCancel={onPullUp}
-      style={{ width: "min(720px, 100%)", maxHeight: "90dvh", overflowY: "auto", ...glassPanel(), border: "none", borderRadius: 22, boxShadow: "0 30px 80px rgba(8,12,28,.30), 0 0 0 1px " + T.line, outline: "none" }}>{/* v514 (« le pop-up doit être en verre ») : fenêtre en verre, voile léger flouté au lieu d’un fond assombri */}
-      <div aria-hidden="true" className="enogia-dlg-grab" style={{ height: 6, background: bar }} />
+      style={{ width: "min(720px, 100%)", maxHeight: "90dvh", overflowY: "auto", ...glassPanel(), border: "none", borderRadius: 20, position: "relative", boxShadow: "0 30px 80px rgba(8,12,28,.30), 0 0 0 1px " + T.line, outline: "none" }}>{/* v514 (« le pop-up doit être en verre ») : fenêtre en verre, voile léger flouté au lieu d’un fond assombri */}
+      {/* v748 (point 1) : court repère d'état en haut à gauche (même signe que les cartes, V508) au lieu du liseré sur toute la largeur */}
+      <div aria-hidden="true" className="enogia-dlg-grab" style={{ position: "absolute", left: 22, top: 0, width: 44, height: 4, borderRadius: "0 0 3px 3px", background: bar }} />
       <div aria-hidden="true" className="enogia-dlg-grab enogia-dlg-grabber" />
       <div style={{ padding: "16px 22px 22px" }}>
-        <div className="enogia-dlg-grab" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+        {/* v748 (points 6 et 9) : croix sans fond (V727), toujours sur la ligne du titre ; au téléphone, gamme et pays passent dessous */}
+        <div className="enogia-dlg-grab e-fiche-hd" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, minWidth: 0 }}>
           <PjPlate pj={r.pj} size="lg" />
-          <span style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: T.ink900, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""}</span>
-          {sub.length > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500 }}>{meta.pays && meta.pays !== "—" && <CountryFlag pays={meta.pays} size={12} />}{sub.join(" · ")}</span>}
-          <IconBtn icon="close" label="Fermer" title="Fermer (Échap)" onClick={close} soft style={{ marginLeft: "auto" }} />
+          <span style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 500, color: T.ink900, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""}</span>
+          {sub.length > 0 && <span className="e-fiche-sub" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500, whiteSpace: "nowrap" }}>{meta.pays && meta.pays !== "—" && <CountryFlag pays={meta.pays} size={12} />}{sub.join(" · ")}</span>}
+          <IconBtn icon="close" label="Fermer" title="Fermer (Échap)" onClick={close} style={{ marginLeft: "auto" }} />
         </div>
         <RowDetail {...props} onClose={close} />
       </div>
