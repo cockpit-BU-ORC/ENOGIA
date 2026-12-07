@@ -2328,4 +2328,8 @@ export const RELEASE_CATALOG = [
   { v: "744", t: "SAV : la reprise de l'historique ne remet que les lignes cochées", items: [
     ["SAV", "Reprise de l'historique au choix : tickets et interventions cochés un à un, projets du parc en option"],
   ] },
+  { v: "745", t: "Planificateur : aujourd'hui en encre, rien de coupé au bord, dates en mots", items: [
+    ["Planificateur", "Aujourd'hui en encre, jalons et barres écrits au bord de la vue (← / →), PJ écrit une fois, durée écrite une fois"],
+    ["Planificateur", "Tableau : rang du PJ, plaque, dates en mots, « Commence après » en mots ; planning sur toute la hauteur ; Couloirs : charge des semaines légendée ; téléphone : une ligne par PJ"],
+  ] },
 ];

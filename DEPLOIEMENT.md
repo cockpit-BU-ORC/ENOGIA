@@ -6675,3 +6675,18 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - `HistoryImport` (SavPage.js) : l'aperçu liste les tickets et interventions absents du Cockpit (n°, PJ, type, date, objectif), chacun avec sa case (tout coché par défaut, « Tout cocher » / « Tout décocher ») ; case « Reprendre aussi les projets du parc et l'équipe » ; le bouton dit combien de lignes reviennent. Seules les lignes cochées sont écrites (`api.merge`), rien de ce qui existe n'est écrasé (`historyPlan` inchangé).
   - Usage pour INT-053 / INT-054 : Google Sheets « [SAV] Tickets et interventions 2026 » › Fichier › Télécharger › Microsoft Excel, puis SAV › Reprendre l'historique (fichier SAV), « Tout décocher », cocher INT-053 et INT-054, décocher le parc, valider.
 - Fichier : `src/components/SavPage.js`.
+
+## V745 — Planificateur : aujourd'hui en encre, rien de coupé au bord, dates en mots
+- Ce qui change (maquette `maquettes-design/v745-planificateur.html` validée : « Go pour le code ») :
+  - Aujourd'hui en encre (règle V742) dans le Gantt et les Couloirs : trait fin, semaine en cours et jour soulignés (`TODAY_TXT`), plus de trait rouge ni de pastille.
+  - Rien de coupé au bord : la partie visible de la frise est suivie (`vp`, `visL` / `visR`) ; un jalon ou une barre commencés avant la vue s'écrivent collés au bord avec « ← », le premier jalon après la vue s'écrit au bord droit avec « → » (clic = défilement jusqu'à lui). Couloirs : même règle pour les jalons et les barres.
+  - Le n° de PJ n'est plus répété après le départ ; la durée n'est plus écrite dans la barre en plus de l'étiquette ; les jalons d'un PJ déplié portent leur date ; virgule décimale (`fmtDur`).
+  - Tableau : rang du PJ (1, 2, 3…) au lieu du n° de ligne, n° de ligne en gris sur les tâches (saisie des liens), `PjPlate`, dates en mots (`fmtDay` : année seulement hors année en cours), chiffres en Satoshi tabulaires, colonnes resserrées ; « Prédécesseurs » devient « Commence après », écrit en mots (`predWords`, predecessors.js), la saisie garde « 2 ; 7SS+3j ».
+  - Le Gantt et les Couloirs prennent la hauteur de l'écran (`useFitHeight`), la charge reste en bas.
+  - Couloirs : jauge de charge des semaines légendée (pied), trait plus épais au-dessus de la capacité, aide dans la bulle ⓘ.
+  - Fenêtre d'une tâche : dates en mots, heures arrondies, charge saisie avec une virgule, aide en une phrase sous le Début.
+  - Liste : « Échelle » et « Aujourd'hui » masqués (ils n'agissent pas) ; l'en-tête compte les PJ affichés et dit combien sont masqués (slots libres, archivés, expédiés, recherche).
+  - Téléphone (≤ 640 px) : lecture seule, une ligne par PJ (`PhoneList` : plaque, arrivée → départ, heures, jours ouvrés, état), puis la charge repliée.
+  - Lien et saisie rapide en mots (« Commence après la fin », plus de FS / SS).
+- Fichiers : `src/planner/PlannerGantt.js`, `src/planner/PlannerLanes.js`, `src/planner/Planner.js`, `src/planner/PlannerLoad.js`, `src/planner/predecessors.js`.
+- Pas de nouvelle clé `localStorage`.

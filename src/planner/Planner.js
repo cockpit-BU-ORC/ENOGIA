@@ -6,10 +6,10 @@ import {
   STEPS, splitKey, makeCalendar, schedule, planToRows, diffRows, initPlanFromRows,
   initBlankPlan, setStep, rulesOf, summarizeChanges, diffPlans, DEFAULT_CAP, releasePins, setCap, setRules, loadModel, levelPlan, fitDurations, hasLevel, clearLevel, sortPjsByStart, capWeek, fillMissingHours, refreshPlanFromRows, setCapWeek, addPhaseTask, splitBenches, stepKeysOf, stepLabel, PHASES,
 } from "./engine";
-import { PlannerGantt, fmtIso, makeTimeline, leftWidthWith, STEP_COLOR, ZOOM_PX, PX_MIN, PX_MAX } from "./PlannerGantt";
+import { PlannerGantt, fmtIso, fmtDay, makeTimeline, leftWidthWith, STEP_COLOR, ZOOM_PX, PX_MIN, PX_MAX } from "./PlannerGantt";
 import { LABEL_W as LANE_LABEL_W } from "./PlannerLanes";
 import { benchOrderByStart, setBench, benchMoveUp, benchConflicts, splitBenches as splitBenchesV, isEstimatePj, startAtKeepLinks, applyPendingDeparts, normalizePlan } from "./engine";
-import { getPjMeta } from "../pjMeta";
+import { getPjMeta, PjPlate } from "../pjMeta";
 import { contractLate } from "../penalties";
 import { getCashinDoc, anchoredBill, diffDays } from "../cashinLink";
 import { fmtEur } from "../pjProgress";
@@ -25,6 +25,33 @@ import { askConfirm } from "../confirm";
 import { tableTh, Segmented } from "../components/SharedUI"; // v461 : en-têtes communs ; v732 : Segmented (Encre)
 import { celebrate } from "../validateFx"; // v653
 import { AF } from "../autoFocusOk";
+import { dayNum, nodeKey } from "./engine";
+
+// v744 (maquette v745, point 10) : au téléphone, le planificateur se lit (une ligne par PJ, puis la charge) ; il se règle sur un ordinateur
+const PHONE_Q = "(max-width: 640px)";
+function usePhone() {
+  const [on, setOn] = useState(() => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(PHONE_Q).matches);
+  useEffect(() => { if (!window.matchMedia) return undefined; const m = window.matchMedia(PHONE_Q), f = () => setOn(m.matches); f(); if (m.addEventListener) m.addEventListener("change", f); return () => { if (m.removeEventListener) m.removeEventListener("change", f); }; }, []);
+  return on;
+}
+function PhoneList({ pjs, sched, cal, today }) {
+  return (<div style={{ ...CARD, overflow: "hidden", marginBottom: 12 }}>
+    {pjs.length === 0 && <div style={{ padding: 14, fontSize: 13, color: T.ink500 }}>Aucun PJ dans le plan.</div>}
+    {pjs.map(p => {
+      const ns = Object.keys(p.steps || {}).map(k => sched.nodes[nodeKey(p.pj, k)]).filter(n => n && n.s !== null);
+      if (!ns.length) return null;
+      const a = ns.reduce((m, n) => (n.start < m ? n.start : m), ns[0].start), b = ns.reduce((m, n) => (n.finish > m ? n.finish : m), ns[0].finish);
+      const arr = sched.nodes[nodeKey(p.pj, "arrivee")], dep = sched.nodes[nodeKey(p.pj, "depart")], from = arr && arr.s !== null ? arr.start : a, to = dep && dep.s !== null ? dep.start : b;
+      const st = dayNum(from) <= today && today <= dayNum(to) ? "en cours" : dayNum(from) > today ? "arrive le " + fmtDay(from) : "parti";
+      return (<div key={p.pj} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: "2px 10px", alignItems: "center", padding: "10px 12px", borderBottom: "1px solid " + T.line }}>
+        <PjPlate pj={p.pj} />
+        <span style={{ fontSize: 13, color: T.ink900, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fmtDay(from)} → <b style={{ fontWeight: 600 }}>{fmtDay(to)}</b></span>
+        <span style={{ fontSize: 13, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{Math.round(p.hAt || 0)} h</span>
+        <span style={{ gridColumn: "2 / -1", fontSize: 12, color: T.ink500 }}>{(p.nomProjet ? p.nomProjet + " · " : "") + cal.countBetween(from, to) + " j ouvrés · " + st}</span>
+      </div>);
+    })}
+  </div>);
+}
 
 // ── Module « Planification » (super admin) : remplace MS Project pour construire le planning d'ordonnancement ──
 // Un seul tableau Gantt modifiable en direct (dates, durées, travail, prédécesseurs, priorité) + la charge atelier sous le Gantt.
@@ -454,7 +481,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
   const [undo, setUndo] = useState([]); const [redo, setRedo] = useState([]);
   const [sel, setSel] = useState(null); const [exp, setExp] = useState(() => new Set());
   const [q, setQ] = useState(""); const [dlg, setDlg] = useState(null); const [saveSt, setSaveSt] = useState(""); const [notice, setNotice] = useState(null); const [taskPj, setTaskPj] = useState(null);
-  const [ui, setUiState] = useState(loadUi); const [scrollX, setScrollX] = useState(0);
+  const [ui, setUiState] = useState(loadUi); const [scrollX, setScrollX] = useState(0); const phone = usePhone();
   const [refId, setRefId] = useState("pub"); const [hist, setHist] = useState(null); const baseRef = useRef(null);
   const lastSaved = useRef(null); const gref = useRef(null); const lref = useRef(null); const expInit = useRef(false);
   const setUi = useCallback(patch => setUiState(u => { const n = { ...u, ...patch }; saveUi(n); return n; }), []);
@@ -630,7 +657,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
   const nOverlap = overlaps && !rules.prod && !rules.banc ? overlaps : 0, nAlerts = conflicts.length + nOverlap; // v732 : alertes écrites en mots
   return (<div className="pg-root">
     <style>{pgCss()}</style>
-    {typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 900px)").matches && <div role="note" style={{ margin: "0 0 8px", padding: "8px 12px", borderRadius: 8, background: T.amber100, color: T.ink900, fontSize: 13 }}>Le Planificateur se règle sur un ordinateur : sur cet écran, le Gantt et la liste des tâches sont coupés.</div>}{/* v437 (audit, F8) */}
+    {typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 900px)").matches && <div role="note" style={{ margin: "0 0 8px", padding: "8px 12px", borderRadius: 8, background: T.amber100, color: T.ink900, fontSize: 13 }}>{phone ? "Le Planificateur se règle sur un ordinateur : ici, lecture des dates et de la charge." : "Le Planificateur se règle sur un ordinateur : sur cet écran, le Gantt et la liste des tâches sont coupés."}</div>}{/* v437 (audit, F8) ; v744 : lecture au téléphone */}
     <datalist id="plan-add">{rowsNotInPlan.map(r => <option key={r.pj} value={r.pj} />)}</datalist>
     {/* v283 (audit apple-design, lot 2, maquette validée) : une ligne d'état (titre, statut, légende, Publier) et une seule ligne d'outils ;
         les réglages d'affichage et les outils rares passent dans deux menus ancrés « Affichage » et « Outils ». */}
@@ -638,22 +665,24 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     <div className="pg-bar1 pg-head">
       <h2 className="pg-title">Planificateur</h2>
       <button type="button" className="pg-draft" data-on={changes.length ? "1" : undefined} onClick={() => { setRefId("pub"); setUi({ view: "changes" }); }} title={changes.length ? "Voir les changements : ils n'apparaîtront dans le Gantt, le Calendrier et la Liste qu'après « Publier »" : "Voir les changements"}>{changes.length ? <>Brouillon · <span className="pg-n">{changes.length + " changement" + (changes.length > 1 ? "s" : "") + " non publié" + (changes.length > 1 ? "s" : "")}</span></> : "À jour avec le planning publié"}</button>
-      <span style={{ fontSize: 12, color: T.ink500 }}>{plan.pjs.length} PJ · {nLinks} lien{nLinks > 1 ? "s" : ""}{nEst + nNoH > 0 ? " · " + (nEst ? nEst + " aux heures estimées" : "") + (nEst && nNoH ? ", " : "") + (nNoH ? nNoH + " sans heures" : "") : ""}</span>
+      {/* v744 (maquette v745, point 9) : le nombre de PJ affichés, et ceux qui sont masqués (slots libres, archivés, expédiés, recherche) */}
+      {!phone && <span style={{ fontSize: 12, color: T.ink500 }} title={plan.pjs.length > pjsShown.length ? plan.pjs.length + " PJ dans le plan : les slots libres, les PJ archivés ou expédiés et ceux écartés par la recherche ne sont pas affichés (ils restent comptés dans la charge)" : undefined}>{pjsShown.length} PJ{plan.pjs.length > pjsShown.length ? " (" + (plan.pjs.length - pjsShown.length) + " masqué" + (plan.pjs.length - pjsShown.length > 1 ? "s" : "") + ")" : ""} · {nLinks} lien{nLinks > 1 ? "s" : ""}{nEst + nNoH > 0 ? " · " + (nEst ? nEst + " aux heures estimées" : "") + (nEst && nNoH ? ", " : "") + (nNoH ? nNoH + " sans heures" : "") : ""}</span>}
       <span style={{ fontSize: 12, color: T.ink500 }} aria-live="polite">{saveSt}</span>
       <span style={{ flex: 1 }} />
-      {!ui.lock && <>
+      {phone && nAlerts > 0 && <span className="pg-alert" style={{ cursor: "default" }}>{nAlerts} alerte{nAlerts > 1 ? "s" : ""}</span>}
+      {!ui.lock && !phone && <>
         <button className="pg-tb pg-ic" disabled={!undo.length} onClick={doUndo} aria-label="Annuler la dernière modification" title={undo.length ? "Annuler (Ctrl + Z)" : "Rien à annuler"}>↶</button>
         <button className="pg-tb pg-ic" disabled={!redo.length} onClick={doRedo} aria-label="Rétablir" title={redo.length ? "Rétablir (Ctrl + Y)" : "Rien à rétablir"}>↷</button>
         <button className="pg-tb" style={{ ...btn("pri", "sm") }} onClick={() => setDlg("publish")} title="Voir les impacts sur le planning actuel avant de publier">Voir et publier</button>
       </>}
       {ui.lock && <button className="pg-tb" aria-pressed onClick={() => setUi({ lock: false })} title="Quitter la lecture seule">Lecture seule · quitter</button>}
     </div>
-    <div className="pg-bar1 e-tb" role="toolbar" aria-label="Outils du planificateur" style={{ marginBottom: 10, flexWrap: "wrap", rowGap: 6, gap: 8 }}>
+    {!phone && <div className="pg-bar1 e-tb" role="toolbar" aria-label="Outils du planificateur" style={{ marginBottom: 10, flexWrap: "wrap", rowGap: 6, gap: 8 }}>
       <Segmented label="Vue" size="md" value={ui.view === "changes" ? "" : ui.view} onChange={k => setUi({ view: k })} options={[["both", "Gantt"], ["lanes", "Couloirs"], ["list", "Liste"]]} />
       {/* v700 (maquette v700-planificateur-capacite.html, piste A « Atelier calme », « Piste A ») : une seule barre — vues, échelle,
           Aujourd'hui, recherche ; Bancs d'essai, affichage, outils, règles et aide passent dans le menu « … » */}
-      <Segmented label="Échelle" size="md" value={noT ? "" : ["day", "week", "month"].find(k => (!ui.px && ui.zoom === k) || ui.px === ZOOM_PX[k]) || ""} onChange={k => { if (!noT) setUi({ zoom: k, px: null }); }} options={[["day", "Jour"], ["week", "Semaine"], ["month", "Mois"]]} />
-      <button className="pg-tb pg-ghost" disabled={noT} onClick={goToday}>Aujourd'hui</button>
+      {!noT && <Segmented label="Échelle" size="md" value={noT ? "" : ["day", "week", "month"].find(k => (!ui.px && ui.zoom === k) || ui.px === ZOOM_PX[k]) || ""} onChange={k => { if (!noT) setUi({ zoom: k, px: null }); }} options={[["day", "Jour"], ["week", "Semaine"], ["month", "Mois"]]} />}
+      {!noT && <button className="pg-tb pg-ghost" onClick={goToday}>Aujourd'hui</button>}{/* v744 (point 9) : masqués en Liste, où ils ne font rien */}
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un PJ" aria-label="Rechercher un PJ" className="pg-in pg-search" style={{ ...INP, width: 200, flexShrink: 0 }} />
       <span style={{ flex: 1 }} />
       {nAlerts > 0 && <button type="button" className="pg-alert" onClick={() => setDlg("bench")} title={(conflicts.length ? conflicts.length + " conflit(s) de banc" : "") + (conflicts.length && nOverlap ? " · " : "") + (nOverlap ? nOverlap + " chevauchement(s) de Production / Tests" : "") + " : ouvrir les bancs d'essai"}>{nAlerts} alerte{nAlerts > 1 ? "s" : ""}</button>}
@@ -697,12 +726,14 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
             <div style={{ fontSize: 12, color: overlaps ? T.amber600 : T.emerald600, borderTop: "1px solid " + T.line, paddingTop: 6 }}>{overlaps ? overlaps + " chevauchement" + (overlaps > 1 ? "s" : "") + " de Production / Tests dans le plan actuel." : "Aucun chevauchement de Production / Tests."}</div>
           </div></>}
           <div style={{ fontSize: 12, fontWeight: 600, color: T.ink500, padding: "8px 8px 2px" }}>Aide</div>
-          <p style={{ margin: "0 8px 6px", fontSize: 12, color: T.ink500, lineHeight: 1.5 }}>Ctrl + molette pour zoomer · tirez d'un rond à une autre tâche pour la lier · cliquez une date, une durée, un travail ou un prédécesseur pour la modifier (Entrée valide, Échap annule) · glissez une barre pour la déplacer, sa poignée pour changer la durée · glissez ⋮⋮ pour changer la priorité d'un PJ · prédécesseurs : numéros de ligne, <b>2 ; 7SS+3j</b> (FS par défaut, SS, FF, SF, décalage en jours ouvrés).</p>
+          <p style={{ margin: "0 8px 6px", fontSize: 12, color: T.ink500, lineHeight: 1.5 }}>Ctrl + molette pour zoomer · tirez d'un rond à une autre tâche pour la lier · cliquez une date, une durée, un travail ou « Commence après » pour le modifier (Entrée valide, Échap annule) · glissez une barre pour la déplacer, sa poignée pour changer la durée · glissez ⋮⋮ pour changer la priorité d'un PJ · « Commence après » se saisit par les n° de ligne en gris : <b>2</b> = après la fin de la ligne 2, <b>7SS+3j</b> = 3 jours ouvrés après le début de la ligne 7.</p>
         </div>)}
       </Pop>
       <span style={{ flex: 1 }} />
       {!ui.lock && <button className="pg-tb" style={{ ...btn("sec", "sm") }} disabled={!!proposal} title={proposal ? "Terminez d'abord l'aperçu en cours" : undefined} onClick={() => setDlg("newpj")}>＋ Nouveaux PJ</button>}
-    </div>
+    </div>}
+    {phone && <><PhoneList pjs={pjsShown} sched={sched} cal={cal} today={tl.today} />
+      {load && <div style={{ ...CARD, overflow: "hidden" }}><PlannerLoad folded today={tl.today} plan={live} load={load} cal={cal} tl={tl} scrollX={0} leftW={0} small mode={ui.loadMode} setMode={m => setUi({ loadMode: m })} cap={cap} onCap={() => {}} readOnly onPropose={() => {}} hasLevelNow={hasLevel(plan)} nTooDense={load.tooDense.length} /></div>}</>}
 
     {load && load.tooDense.length > 0 && !proposal && !ui.lock && <Banner tone="warn">
       {load.tooDense.length} phase{load.tooDense.length > 1 ? "s" : ""} atelier ne tien{load.tooDense.length > 1 ? "nent" : "t"} pas dans {load.tooDense.length > 1 ? "leur" : "sa"} durée à {Math.round(load.capWeek)} h / semaine : {load.tooDense.slice(0, 4).map(x => x.pj + " " + STEP_LABELS[x.step] + " (" + x.hours + " h en " + x.dur + " j, minimum " + x.min + " j)").join(" ; ")}{load.tooDense.length > 4 ? "…" : ""}
@@ -719,14 +750,14 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
     {/* v292 : le brouillon n'est vu que par vous ; le Gantt, le Calendrier et la Liste affichent le planning publié */}
 
     {/* v208 (demandé : « la charge atelier toujours visible en bas de l'écran ») : la charge colle au bas de l'écran ; en Couloirs elle suit les couloirs */}
-    {ui.view === "lanes" && <div style={{ ...CARD, overflow: "clip", marginBottom: 12 }}>
+    {!phone && ui.view === "lanes" && <div style={{ ...CARD, overflow: "clip", marginBottom: 12 }}>
       <PlannerLanes laneH={laneBH} plan={lanesPlan} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} load={load} tl={tl} sel={selPj} setSel={setSel} readOnly={ro} onPreview={setPreview} onCommit={onCommit} scrollRef={lref} onScrollX={setScrollX} />
       {loadEl}
     </div>}
-    {ui.view === "changes" && chg && <div style={{ ...CARD, overflow: "hidden" }}>
+    {!phone && ui.view === "changes" && chg && <div style={{ ...CARD, overflow: "hidden" }}>
       <PlannerChanges summary={chg.summary} planDiff={chg.planDiff || []} hasDetail={!!chg.planDiff} refs={chg.refs} refId={chg.id} setRefId={setRefId} refLabel={chg.label} loadingRefs={hist === null} q={q} onOpenPj={openPj} />
     </div>}
-    {ui.view !== "changes" && (ui.view !== "lanes" || ui.lanesTable) && <div style={{ display: "grid", gridTemplateColumns: selPj && ui.view !== "lanes" ? "minmax(0,1fr) 340px" : "minmax(0,1fr)", gap: 14, alignItems: "start" }}><div style={{ ...CARD, overflow: "clip", minWidth: 0 }}>
+    {!phone && ui.view !== "changes" && (ui.view !== "lanes" || ui.lanesTable) && <div style={{ display: "grid", gridTemplateColumns: selPj && ui.view !== "lanes" ? "minmax(0,1fr) 340px" : "minmax(0,1fr)", gap: 14, alignItems: "start" }}><div style={{ ...CARD, overflow: "clip", minWidth: 0 }}>
       <PlannerGantt listW={listW} onListW={w => setUi({ listW: w })} testers={testers} onInfo={t => setNotice({ tone: "ok", text: t })} rowH={ui.rowH || 32} onAddTask={pj => { setSel({ pj, step: null }); setTaskPj(pj); setDlg("task"); }} plan={live} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} tl={tl} pjs={pjsShown} sel={selPj} setSel={setSel} expanded={exp} toggleExp={toggleExp}
         showLinks={ui.links} view={ui.view} readOnly={ro} onPreview={setPreview} onCommit={onCommit} onError={onError} onReorder={reorder} scrollRef={gref} onScrollX={setScrollX} showPrio={!ui.hidePrio} showSn={!ui.hideSn} maxH={ui.loadHide ? 150 : ui.loadFold !== false ? 200 : ui.loadSmall ? 260 : 360} />
       {ui.view !== "lanes" && loadEl}

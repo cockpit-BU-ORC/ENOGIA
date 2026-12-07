@@ -1,11 +1,12 @@
-import React, { useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
+import React, { useMemo, useRef, useState, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { T, inkOn } from "../theme";
-import { iconBtn, IconBtn, Chip } from "../components/SharedUI"; // v461 ; v732 : croix seule, interrupteur
+import { iconBtn, IconBtn, Chip, HoverPop } from "../components/SharedUI"; // v461 ; v732 : croix seule, interrupteur
 import { PjPlate } from "../components/SharedUI";
 import { stepLabel, nodeKey, dayNum, isoOfDay, moveStepTo, setStep, orderOf, rulesOf, schedule, benchOf, stepWork, setWork, startAtKeepLinks, startReason } from "./engine";
 import { halfDur, fmtDur } from "./engine"; // v687 : demi-journées
-import { fmtIso, STEP_COLOR, headerCells } from "./PlannerGantt";
+import { fmtIso, fmtDay, fmtShort, STEP_COLOR, headerCells, TODAY_TXT } from "./PlannerGantt";
+import { useFitHeight } from "../fitHeight";
 import { landFrom } from "../pointerDrag";
 import { smooth } from "../scrollMode";
 
@@ -23,7 +24,8 @@ export const LABEL_W = 148;
 function StepDialog({ it, step, plan, cal, onApply, onClose }) {
   const C = pal(); const n = it.n; const ms = step === "arrivee" || step === "depart";
   const p = plan.pjs.find(x => x.pj === it.pj); const w0 = p ? stepWork(p, step) : null;
-  const [start, setStart] = useState(n.start), [dur, setDur] = useState(n.dur), [end, setEnd] = useState(n.finish), [work, setWorkV] = useState(w0 == null ? "" : String(w0));
+  const [start, setStart] = useState(n.start), [dur, setDur] = useState(n.dur), [end, setEnd] = useState(n.finish), [work, setWorkV] = useState(w0 == null ? "" : String(w0).replace(".", ",")); // v744 : virgule décimale
+  const workNum = () => Number(String(work).replace(",", "."));
   const [free, setFree] = useState(false), [err, setErr] = useState("");
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   // v687 : durées par 0,5 j ; « après-midi » = début à midi (la fin se calcule en demi-journées)
@@ -39,12 +41,12 @@ function StepDialog({ it, step, plan, cal, onApply, onClose }) {
     else if (start && start !== n.start) {
       // v258 : le début choisi est respecté en gardant les liens du PJ (avance sur le lien si besoin)
       const r = startAtKeepLinks(np, cal, it.pj, step, cal.dateOf(cal.idxOnOrAfter(start)));
-      if (r.blocked) { setErr("Impossible de commencer le " + fmtIso(start) + " : " + r.blocked); return; }
+      if (r.blocked) { setErr("Impossible de commencer le " + fmtDay(start) + " : " + r.blocked); return; }
       np = r.plan;
     }
     if (!ms && dur && dur !== n.dur) np = setStep(np, it.pj, step, { dur: Math.max(0.5, halfDur(dur)) });
     if (!ms && !free && pm !== !!n.pm) { const sched2 = cal.dateOf(cal.idxOnOrAfter(start || n.start)); np = setStep(np, it.pj, step, { snet: sched2, pm: pm || null }); }
-    if (w0 != null && work !== "" && Number(work) !== w0) np = setWork(np, it.pj, step, Number(work));
+    if (w0 != null && work !== "" && workNum() !== w0) { if (!(workNum() >= 0)) { setErr("Saisissez un nombre d'heures (ex. 306,5)."); return; } np = setWork(np, it.pj, step, workNum()); }
     onApply(np, { pj: it.pj, key: !free && start !== n.start ? it.key : null, want: !free && start !== n.start ? cal.dateOf(cal.idxOnOrAfter(start)) : null });
   };
   const fld = { padding: "6px 2px", minHeight: 32, border: "none", borderBottom: "1px solid " + C.line2, borderRadius: 0, background: "transparent", color: C.ink, fontFamily: FONT, fontSize: 13, boxSizing: "border-box", width: "100%" };
@@ -56,18 +58,18 @@ function StepDialog({ it, step, plan, cal, onApply, onClose }) {
     <div role="dialog" aria-modal="true" aria-label={"Modifier " + it.pj + " · " + stepLabel(((plan && plan.pjs) || []).find(x => x.pj === it.pj), step)} style={{ width: "min(420px,100%)", background: C.bg, color: C.ink, border: "none", borderRadius: 20, boxShadow: T.shadowLg, fontFamily: FONT }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid " + C.line }}>
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={it.pj} /><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: STEP_COLOR[step] }} />{stepLabel(((plan && plan.pjs) || []).find(x => x.pj === it.pj), step)}</span></div>
-          <div style={{ fontSize: 12, color: C.ink3 }}>Actuellement : {fmtIso(n.start)}{n.pm ? " après-midi" : ""}{ms ? "" : " → " + fmtIso(n.finish) + (n.am ? " midi" : "") + " · " + fmtDur(n.dur) + " j ouvrés"}{w0 != null ? " · " + w0 + " h" : ""}</div>
+          {/* v744 (maquette v745, point 8) : dates en mots, heures arrondies */}
+          <div style={{ fontSize: 12, color: C.ink3 }}>Actuellement <b style={{ fontWeight: 600, color: C.ink2 }}>{fmtDay(n.start)}{n.pm ? " après-midi" : ""}{ms ? "" : " → " + fmtDay(n.finish) + (n.am ? " midi" : "")}</b>{ms ? "" : " · " + fmtDur(n.dur) + " j ouvrés"}{w0 != null ? " · " + Math.round(w0) + " h" : ""}</div>
           <div style={{ fontSize: 12, color: n.snet ? C.ink : C.ink3, marginTop: 2 }}>{startReason(plan, n)}</div></div>
         <IconBtn icon="close" label="Fermer" onClick={onClose} />
       </div>
       <div style={{ padding: "14px 16px", display: "grid", gridTemplateColumns: ms ? "1fr" : "1fr 1fr", gap: 12 }}>
-        <label style={lab}>{ms ? "Date" : "Début"}<input type="date" value={start || ""} disabled={free} onChange={e => { onStart(e.target.value); setErr(""); }} style={fld} /></label>
+        <label style={lab}>{ms ? "Date" : "Début"}<input type="date" value={start || ""} disabled={free} onChange={e => { onStart(e.target.value); setErr(""); }} style={fld} />{!ms && <span style={{ fontWeight: 400 }}>Plus tard, il devient la date imposée ; plus tôt, le lien prend une avance</span>}</label>
         {!ms && <label style={lab}>Fin<input type="date" value={end || ""} min={start || undefined} onChange={e => onEnd(e.target.value)} style={fld} /></label>}
         {!ms && <label style={lab}>Durée (jours ouvrés, par 0,5)<input type="number" min={0.5} step={0.5} value={dur} onChange={e => onDur(e.target.value)} style={fld} /></label>}
         {!ms && <div style={{ display: "flex", alignItems: "flex-end" }}><Chip toggle on={pm} disabled={free} onClick={() => onPm(!pm)}>Commence l'après-midi</Chip></div>}
-        {w0 != null && <label style={lab}>Charge ({unit})<input type="number" min={0} step={0.5} value={work} onChange={e => setWorkV(e.target.value)} style={fld} /></label>}
-        {!ms && <div style={{ gridColumn: "1 / -1", fontSize: 12, color: C.ink3, lineHeight: 1.45 }}>Le début choisi est respecté et les liens du PJ sont gardés : plus tard, il devient la date imposée ; plus tôt, le lien qui la repousse prend une avance.</div>}
-        {n.snet && <label style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: C.ink2 }}><input type="checkbox" checked={free} onChange={e => setFree(e.target.checked)} />Libérer la date imposée du {fmtIso(n.snet)} (la tâche suit de nouveau ses liens)</label>}
+        {w0 != null && <label style={lab}>Charge ({unit})<input type="text" inputMode="decimal" value={work} onChange={e => setWorkV(e.target.value)} style={fld} /></label>}
+        {n.snet && <label style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: C.ink2 }}><input type="checkbox" checked={free} onChange={e => setFree(e.target.checked)} />Libérer la date imposée du {fmtDay(n.snet)} (la tâche suit de nouveau ses liens)</label>}
         {err && <div role="alert" style={{ gridColumn: "1 / -1", fontSize: 13, fontWeight: 500, color: T.red600 }}>{err}</div>}
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, padding: "10px 16px 14px", borderTop: "1px solid " + C.line }}>
@@ -90,6 +92,9 @@ const LANES = [
 
 export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load, tl, sel, setSel, readOnly, onPreview, onCommit, scrollRef, laneH, onScrollX }) {
   // v211 : hauteur réglable en continu (curseur) — laneH = hauteur de barre en px (ou s / m / l des versions précédentes)
+  // v744 (maquette v745, points 2 et 6) : partie visible (étiquettes jamais coupées au bord gauche) et hauteur de l'écran
+  const [fitRef, fitH] = useFitHeight({ min: 260 }); const [visL, setVisL] = useState(0);
+  const setScroller = useCallback(el => { if (scrollRef) scrollRef.current = el; fitRef(el); if (el) setVisL(el.scrollLeft); }, [scrollRef, fitRef]);
   const C = pal(); const bh = typeof laneH === "number" ? laneH : ({ s: 11, m: 17, l: 22 }[laneH] || 17);
   const [TR, BH, PAD, MINH, FS] = [bh + 4, bh, Math.max(3, Math.round(bh * 0.4)), Math.max(26, Math.round(bh * 2.6)), Math.max(9, Math.min(12, Math.round(bh * 0.62 * 2) / 2))];
   const { lo, px, W } = tl; const nodes = sched.nodes; const base = basePlan || plan;
@@ -111,7 +116,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
         if (l.banc && benchOf(p) !== l.banc) return;
         const key = nodeKey(p.pj, l.step), n = nodes[key]; if (!n || n.s === null) return;
         const a = dayNum(n.start), b = dayNum(n.finish);
-        if (l.ms) { const cx = (a - lo + 0.5) * px; arr.push({ pj: p.pj, key, n, cx, from: cx - 6, to: cx + 12 + p.pj.length * 6.4 }); }
+        if (l.ms) { const cx = (a - lo + 0.5) * px; arr.push({ pj: p.pj, key, n, cx, from: cx - 6, to: cx + 12 + (p.pj.length + fmtShort(n.start).length + 1) * 6.4 }); } // v744 : jalon daté
         else { const hL = n.pm ? px / 2 : 0, x = (a - lo) * px + hL, w = Math.max(px / 2, (b - a + 1) * px - hL - (n.am ? px / 2 : 0)), tw = p.pj.length * FS * 0.62 + 12, out = w < tw + 4; arr.push({ pj: p.pj, key, n, x, w, out, from: x, to: x + w + (out ? tw + 6 : 0) }); }
       });
       arr.sort((p, q) => p.from - q.from);
@@ -205,25 +210,25 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
   const aria = (it, l) => it.pj + ", " + stepLabel(((plan && plan.pjs) || []).find(x => x.pj === it.pj), l.step) + ", " + (l.ms ? "le " + fmtIso(it.n.start) : "du " + fmtIso(it.n.start) + " au " + fmtIso(it.n.finish));
 
   return (<div style={{ fontFamily: FONT, color: C.ink, background: C.bg }}>
-    <div ref={scrollRef} onScroll={e => onScrollX && onScrollX(e.currentTarget.scrollLeft)} onContextMenu={e => e.preventDefault()} onMouseDown={e => { if ((e.button !== 2 && e.button !== 1) || !scrollRef.current) return; e.preventDefault(); const el = scrollRef.current, x0 = e.clientX, y0 = e.clientY, sl = el.scrollLeft, st = el.scrollTop; const mv = ev => { el.scrollLeft = sl - (ev.clientX - x0); el.scrollTop = st - (ev.clientY - y0); }; const up = () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); }; window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up); }} style={{ overflow: "auto", maxHeight: "calc(100dvh - 430px)", minHeight: 260, position: "relative", cursor: panning ? "grabbing" : "default", userSelect: dragKey || panning ? "none" : "auto" }}>
+    <div ref={setScroller} onScroll={e => { setVisL(e.currentTarget.scrollLeft); if (onScrollX) onScrollX(e.currentTarget.scrollLeft); }} onContextMenu={e => e.preventDefault()} onMouseDown={e => { if ((e.button !== 2 && e.button !== 1) || !scrollRef.current) return; e.preventDefault(); const el = scrollRef.current, x0 = e.clientX, y0 = e.clientY, sl = el.scrollLeft, st = el.scrollTop; const mv = ev => { el.scrollLeft = sl - (ev.clientX - x0); el.scrollTop = st - (ev.clientY - y0); }; const up = () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); }; window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up); }} style={{ overflow: "auto", ...(fitH ? { height: fitH } : { maxHeight: "calc(100dvh - 430px)" }), minHeight: 260, position: "relative", cursor: panning ? "grabbing" : "default", userSelect: dragKey || panning ? "none" : "auto" }}>
       <div style={{ width: LABEL_W + W, position: "relative" }}>
         {/* en-tête */}
         <div style={{ display: "flex", position: "sticky", top: 0, zIndex: 8, height: HEAD, background: C.bg, borderBottom: "1px solid " + C.line }}>
           <div style={{ width: LABEL_W, flex: "none", position: "sticky", left: 0, zIndex: 9, background: C.bg, borderRight: "1px solid " + C.line, display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "0 8px 6px 12px", boxSizing: "border-box" }}>
-            <span style={{ fontSize: 12, fontWeight: 500, color: C.ink3 }}>Couloirs</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: C.ink3, display: "flex", flexDirection: "column", gap: 4 }}>Couloirs{showGauge && <span title="Charge atelier de chaque semaine (légende en bas)" style={{ fontWeight: 400 }}>Charge</span>}</span>
             <span style={{ display: "inline-flex", gap: 2 }}>
               {[["‹", -1, "Plus tôt"], ["›", 1, "Plus tard"]].map(([t, k, a]) => <button key={t} onClick={() => shift(k)} aria-label={a} title={a} type="button" style={{ ...iconBtn(24), height: 24, border: "none", background: "transparent", color: C.ink3, borderRadius: 6, fontSize: 15, lineHeight: 1 }}>{t}</button>)}
             </span>
           </div>
           <div style={{ position: "relative", width: W, flex: "none" }}>
             {head.top.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: 0, height: HEAD1, borderLeft: "1px solid " + C.line, padding: "4px 8px", fontSize: 12, fontWeight: 500, color: C.ink2, whiteSpace: "nowrap", overflow: "hidden", boxSizing: "border-box" }}>{m.w > 60 ? m.label : ""}</div>)}
-            {head.bottom.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: HEAD1, height: HEAD2, borderLeft: "1px solid " + C.line2, display: "flex", flexDirection: "column", alignItems: tl.zoom === "day" ? "center" : "flex-start", justifyContent: "center", paddingLeft: tl.zoom === "day" ? 0 : 6, fontSize: 12, color: m.we ? T.ink300 : C.ink3, fontWeight: m.cur || m.today ? 500 : 400, background: m.cur ? T.surface : "transparent", boxSizing: "border-box", overflow: "hidden", lineHeight: 1.15 }}>
-              {tl.zoom === "day" && <span style={{ fontSize: 12, color: C.ink3 }}>{m.sub}</span>}<span style={m.today ? { background: C.ink, color: C.bg, borderRadius: 8, padding: "0 5px" } : undefined}>{m.label}</span></div>)}
+            {head.bottom.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: HEAD1, height: HEAD2, borderLeft: "1px solid " + C.line2, display: "flex", flexDirection: "column", alignItems: tl.zoom === "day" ? "center" : "flex-start", justifyContent: "center", paddingLeft: tl.zoom === "day" ? 0 : 6, fontSize: 12, color: m.we ? T.ink300 : C.ink3, fontWeight: m.cur || m.today ? 600 : 400, ...(m.cur ? { color: C.ink } : {}), boxSizing: "border-box", overflow: "hidden", lineHeight: 1.15 }}>
+              {tl.zoom === "day" && <span style={{ fontSize: 12, color: C.ink3 }}>{m.sub}</span>}<span style={m.today || m.cur ? { ...TODAY_TXT, color: C.ink } : undefined}>{m.label}</span></div>)}
             {showGauge && Array.from({ length: Math.ceil((tl.hi - lo + 1) / 7) }, (_, i) => {
               const n = lo + i * 7, w = wmap.get(isoOfDay(n)); if (!w) return null; const r = w.cap > 0 ? w.hours / w.cap : (w.hours > 0 ? 9 : 0); const over = w.over;
-              return (<div key={"g" + i} title={Math.round(w.hours) + " h planifiées / " + Math.round(w.cap) + " h de capacité"} style={{ position: "absolute", left: i * 7 * px + 3, width: 7 * px - 6, top: HEAD1 + HEAD2 + 7, height: 4, borderRadius: 4, background: C.line2 }}>
+              return (<div key={"g" + i} title={"Charge de la semaine : " + Math.round(w.hours) + " h planifiées / " + Math.round(w.cap) + " h de capacité" + (over ? " (au-dessus)" : "")} style={{ position: "absolute", left: i * 7 * px + 3, width: 7 * px - 6, top: HEAD1 + HEAD2 + (over ? 5 : 7), height: over ? 7 : 4, borderRadius: 4, background: C.line2 }}>
                 <div style={{ width: Math.min(100, r * 100) + "%", height: "100%", borderRadius: 4, background: over ? C.bad : r > 0.85 ? C.warn : C.ok }} />
-                {px >= 10 && <span style={{ position: "absolute", left: 0, top: 5, fontSize: 12, fontFamily: MONO, color: over ? C.bad : C.ink3, whiteSpace: "nowrap" }}>{Math.round(w.hours)}</span>}
+                {px >= 10 && <span style={{ position: "absolute", left: 0, top: over ? 8 : 5, fontSize: 12, fontFamily: MONO, color: over ? C.bad : C.ink3, whiteSpace: "nowrap" }}>{Math.round(w.hours)}</span>}
               </div>);
             })}
           </div>
@@ -245,7 +250,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
             {px >= 8 && Array.from({ length: Math.ceil((tl.hi - lo + 1) / 7) }, (_, i) => <div key={"we" + i} data-bg="1" style={{ position: "absolute", left: (i * 7 + 5) * px, width: 2 * px, top: 0, bottom: 0, background: "rgba(127,127,127,.08)", cursor: "grab" }} />)}
             {closures.map((c, i) => <div key={i} title={c.label} style={{ position: "absolute", left: c.x, width: c.w, top: 0, bottom: 0, background: "rgba(180,83,9,.08)", pointerEvents: "none" }} />)}
             {head.bottom.map((m, i) => <div key={"v" + i} style={{ position: "absolute", left: m.x, top: 0, bottom: 0, width: 1, background: C.line2, pointerEvents: "none" }} />)}
-            <div title="Aujourd'hui" style={{ position: "absolute", left: todayX - 0.5, top: 0, bottom: 0, width: 1, background: C.bad, opacity: 0.7, zIndex: 3, pointerEvents: "none" }} />
+            <div title="Aujourd'hui" style={{ position: "absolute", left: todayX - 0.5, top: 0, bottom: 0, width: 1, background: C.ink, opacity: 0.55, zIndex: 3, pointerEvents: "none" }} />{/* v744 (règle V742) : encre, plus de rouge */}
             {/* liaison du PJ sélectionné d'un couloir à l'autre */}
             {sPos.length > 1 && <svg width={W} height={L.H} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", zIndex: 4 }} aria-hidden="true">
               {sPos.slice(1).map((b, i) => { const a = sPos[i]; const x1 = a.ms ? a.cx : a.x + a.w, x2 = b.ms ? b.cx : b.x; const mx = (x1 + x2) / 2; return <path key={i} d={"M" + x1 + "," + a.cy + " C" + mx + "," + a.cy + " " + mx + "," + b.cy + " " + x2 + "," + b.cy} fill="none" stroke={C.accent} strokeWidth={1.25} opacity={0.75} />; })}
@@ -254,18 +259,21 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
               const on = sel && sel.pj === it.pj && (!sel.step || sel.step === l.step); const dim = selPj && selPj !== it.pj; const ch = changed.has(it.key);
               const col = STEP_COLOR[l.step]; const n = it.n; const pinned = n.driver === "snet" && !l.ms;
               const rank = l.res && rules[l.res] ? ranks[l.res].indexOf(it.pj) + 1 : 0;
+              const cut = !l.ms && it.x < visL && it.x + it.w - visL > 60 ? visL - it.x : 0; // v744 : barre commencée avant la vue
               const common = { "data-lane-key": it.key, tabIndex: 0, role: "button", "aria-label": aria(it, l), "aria-pressed": !!on, onKeyDown: e => onKey(e, it, l.step, !!l.ms), title: it.pj + (names[it.pj] ? " · " + names[it.pj] : "") + "\n" + stepLabel(((plan && plan.pjs) || []).find(x => x.pj === it.pj), l.step) + " : " + fmtIso(n.start) + (l.ms ? "" : " → " + fmtIso(n.finish) + " (" + n.dur + " j)") + "\n" + startReason(base, n) + (readOnly ? "" : "\nClic : modifier · glisser : déplacer") };
               if (l.ms) {
-                const y = it.y; return (<div key={it.key} {...common} onPointerDown={e => startDrag(e, { kind: "move", pj: it.pj, step: l.step, key: it.key, node: n })} onClick={() => { setSel({ pj: it.pj, step: l.step }); if (!readOnly && Date.now() - dragged.current > 300) setEdit({ it, step: l.step }); }}
-                  style={{ position: "absolute", left: it.cx - 6, top: y, height: BH, display: "flex", alignItems: "center", gap: 6, opacity: dim ? 0.3 : 1, cursor: readOnly ? "default" : "grab", zIndex: on ? 5 : 2, whiteSpace: "nowrap" }}>
-                  <span style={{ width: 11, height: 11, background: col, transform: "rotate(45deg)", borderRadius: 4, outline: on ? "2px solid " + C.ink : ch ? "2px dashed #E08A00" : "none", outlineOffset: 2, flex: "none", marginLeft: 0 }} />
-                  <span style={{ fontSize: FS + 0.5, fontWeight: 600, color: on ? C.ink : C.ink2, fontFamily: T.fontDisplay }}>{it.pj}</span>
+                const y = it.y, cutM = it.cx - 6 < visL && it.to > visL; // v744 : jalon commencé avant la vue, écrit collé au bord (« ← PJ903-1 18 oct. »)
+                return (<div key={it.key} {...common} onPointerDown={e => startDrag(e, { kind: "move", pj: it.pj, step: l.step, key: it.key, node: n })} onClick={() => { setSel({ pj: it.pj, step: l.step }); if (!readOnly && Date.now() - dragged.current > 300) setEdit({ it, step: l.step }); }}
+                  style={{ position: "absolute", left: cutM ? visL + 4 : it.cx - 6, top: y, height: BH, ...(cutM ? { background: l.ms ? C.panel : C.bg, paddingRight: 4 } : {}), display: "flex", alignItems: "center", gap: 6, opacity: dim ? 0.3 : 1, cursor: readOnly ? "default" : "grab", zIndex: on ? 5 : 2, whiteSpace: "nowrap" }}>
+                  <span style={{ display: cutM ? "none" : undefined, width: 11, height: 11, background: col, transform: "rotate(45deg)", borderRadius: 4, outline: on ? "2px solid " + C.ink : ch ? "2px dashed #E08A00" : "none", outlineOffset: 2, flex: "none", marginLeft: 0 }} />
+                  <span style={{ fontSize: FS + 0.5, fontWeight: 600, color: on ? C.ink : C.ink2, fontFamily: T.fontDisplay }}>{cutM ? "← " : ""}{it.pj} <span style={{ fontFamily: FONT, fontWeight: 400, color: C.ink3 }}>{fmtShort(n.start)}</span></span>
                 </div>);
               }
               return (<div key={it.key} {...common} onPointerDown={e => startDrag(e, { kind: "move", pj: it.pj, step: l.step, key: it.key, node: n })} onClick={() => { setSel({ pj: it.pj, step: l.step }); if (!readOnly && Date.now() - dragged.current > 300) setEdit({ it, step: l.step }); }}
                 style={{ position: "absolute", left: it.x, top: it.y, width: it.w, height: BH, borderRadius: 4, background: col, opacity: dim ? 0.28 : 1, outline: on ? "2px solid " + C.ink : ch ? "2px dashed #E08A00" : "none", outlineOffset: 1, display: "flex", alignItems: "center", padding: "0 6px", gap: 5, color: inkOn(col), fontSize: FS, fontWeight: 500, overflow: "hidden", whiteSpace: "nowrap", cursor: readOnly ? "default" : "grab", zIndex: on ? 5 : 2, boxSizing: "border-box" }}>
-                {rank > 0 && it.w > 36 && <span style={{ fontSize: 12, opacity: 0.8, flex: "none" }}>{rank}</span>}
-                <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, pointerEvents: "none", overflow: "hidden", textOverflow: "ellipsis" }}>{it.out ? "" : label(it)}</span>
+                {rank > 0 && it.w > 36 && !cut && <span style={{ fontSize: 12, opacity: 0.8, flex: "none" }}>{rank}</span>}
+                {cut > 0 && <span style={{ width: cut, flex: "none" }} />}
+                <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, pointerEvents: "none", overflow: "hidden", textOverflow: "ellipsis" }}>{it.out ? "" : (cut > 0 ? "← " : "") + label(it)}</span>
                 {!it.out && it.w > 96 && <span style={{ opacity: 0.85, pointerEvents: "none", flex: "none" }}>· {fmtDur(n.dur)} j</span>}
                 {pinned && <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: "rgba(0,0,0,.35)" }} />}
                 {!readOnly && <span onPointerDown={e => startDrag(e, { kind: "resize", pj: it.pj, step: l.step, key: it.key, node: n })} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 6, cursor: "ew-resize", background: "rgba(0,0,0,.22)" }} />}
@@ -279,10 +287,18 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
     </div>
     {edit && <StepDialog it={edit.it} step={edit.step} plan={base} cal={cal} onClose={() => setEdit(null)} onApply={(np, info) => { setEdit(null); onCommit(np, info); }} />}
     {dragKey && tip && <div ref={tipRef} style={{ position: "fixed", left: 0, top: 0, zIndex: 10001, background: C.ink, color: C.bg, borderRadius: 4, padding: "3px 8px", fontSize: 12, fontWeight: 500, pointerEvents: "none" }}>{tip}</div>}
-    <div style={{ display: "flex", gap: 16, flexWrap: "wrap", padding: "6px 14px 8px", fontSize: 12, color: C.ink3, borderTop: "1px solid " + C.line }}>
-      <span>Clic sur une tâche : dates, durée et charge · glisser une barre : déplacer · bord droit : durée · glisser le fond ou clic droit maintenu : parcourir les dates · ← → au clavier</span>
+    <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", padding: "6px 14px 8px", fontSize: 12, color: C.ink3, borderTop: "1px solid " + C.line }}>
+      {/* v744 (maquette v745, point 7) : l'aide passe dans la bulle ⓘ ; la charge des semaines est légendée */}
+      <HoverPop width={320} render={() => <span>Clic sur une tâche : dates, durée et charge · glisser une barre : déplacer · bord droit : durée · glisser le fond ou clic droit maintenu : parcourir les dates · ← → au clavier (Maj : une semaine), [ ] : durée</span>}>
+        <button type="button" aria-label="Aide des Couloirs" style={{ ...iconBtn(24), border: "none", background: "transparent", color: C.ink3, fontSize: 16, lineHeight: 1 }}>ⓘ</button>
+      </HoverPop>
+      <span>Clic sur une tâche : la modifier · glisser : déplacer</span>
       {(rules.prod || rules.banc) && <span>Chiffre dans la barre = rang de passage</span>}
       <span>Trait sombre à gauche = date imposée</span>
+      {showGauge && <span style={{ display: "inline-flex", gap: 12, alignItems: "center" }}>Charge / semaine :
+        <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}><i aria-hidden="true" style={{ width: 18, height: 4, borderRadius: 4, background: C.ok }} />sous la capacité</span>
+        <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}><i aria-hidden="true" style={{ width: 18, height: 4, borderRadius: 4, background: C.warn }} />plus de 85 %</span>
+        <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}><i aria-hidden="true" style={{ width: 18, height: 7, borderRadius: 4, background: C.bad }} />au-dessus (trait épais)</span></span>}
     </div>
   </div>);
 }

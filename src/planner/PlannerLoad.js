@@ -71,7 +71,7 @@ export function PlannerLoad({ plan, load, cal, tl, scrollX, leftW, standalone, m
           {next.map(b => { const r = b.cap > 0 ? b.hours / b.cap : 0; return <span key={b.key} title={b.label + " · " + Math.round(b.hours) + " h / " + Math.round(b.cap) + " h (" + Math.round(r * 100) + " %)"} style={{ width: 14, height: Math.max(2, Math.min(1.3, r) / 1.3 * 34), borderRadius: "3px 3px 0 0", background: r > 1 ? T.red600 : T.ink300 }} />; })}
         </span>
         <span style={{ fontSize: 13, color: T.ink700, lineHeight: 1.5 }}>{over.length ? <b style={{ color: T.red600, fontWeight: 600 }}>{over.length + " " + (mode === "month" ? "mois" : "semaine" + (over.length > 1 ? "s" : "")) + " au-dessus de la capacité"}</b> : <span style={{ color: T.ink500 }}>Aucune période au-dessus de la capacité</span>} ({Math.round(capW)} h par semaine, trait pointillé)
-          <br />{pk ? "pic : " + pk.label.charAt(0).toLowerCase() + pk.label.slice(1) + " · " : ""}{!readOnly && <><button type="button" className="pg-btn" onClick={() => onPropose("level")} style={lk()}>Niveler…</button> · </>}<button type="button" className="pg-btn" onClick={() => setFolded(false)} aria-expanded="false" style={lk()}>Déplier</button></span>
+          <br />{pk ? "pic : " + pk.label.charAt(0).toLowerCase() + pk.label.slice(1) + " · " : ""}{!readOnly && <><button type="button" className="pg-btn" onClick={() => onPropose("level")} style={lk()}>Niveler…</button>{setFolded ? " · " : ""}</>}{setFolded && <button type="button" className="pg-btn" onClick={() => setFolded(false)} aria-expanded="false" style={lk()}>Déplier</button>}</span>
       </div>
     </section>);
   }

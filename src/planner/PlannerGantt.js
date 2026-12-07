@@ -1,20 +1,29 @@
-import React, { useMemo, useRef, useState, useEffect } from "react";
+import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { T, stageSoft, inkOn, btn } from "../theme";
+import { PjPlate } from "../pjMeta";
+import { useFitHeight } from "../fitHeight";
+import { smooth } from "../scrollMode";
 import { iconBtn, linkBtn } from "../components/SharedUI"; // v461 : boutons communs
 import { SerieTag } from "../pjMeta";
 import { halfDur, fmtDur, schedule } from "./engine"; // v687 : demi-journées
 import { STEP_KEYS, STEP_LABEL, STEP_IS_MS, STEP_KIND, stepKeysOf, stepLabel, isCustomKey, addCustomStep, addLink, removeLink, updateLink, nodeKey, splitKey, dayNum, isoOfDay, setStep, setWork, stepWork, shiftPj, moveStepTo, startAtKeepLinks, removeStep, removePj, allLinks, orderOf, rulesOf, schedule as scheduleOf, moveStepOrder, setStepMeta, benchOf, PHASES, setBench, setPrio, setArchived } from "./engine";
-import { numberRows, predText, applyPredText } from "./predecessors";
+import { numberRows, predText, applyPredText, predWords } from "./predecessors";
 import { Pop, MenuItem } from "./PlannerMenu";
 import { usePointerDnD } from "../pointerDrag";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
 // v700 : filet très pâle (piste A « Atelier calme ») — lu au rendu pour suivre le clair / sombre
+// v744 (règle V742) : aujourd'hui = date soulignée à l'encre, jamais une pastille de couleur
+export const TODAY_TXT = { fontWeight: 600, textDecoration: "underline", textDecorationThickness: 2, textUnderlineOffset: 4 };
 const LINE_SOFT = () => "color-mix(in srgb, " + T.line + " 45%, transparent)";
 
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-const fmtShort = iso => (iso ? +iso.slice(8, 10) + " " + MOIS[+iso.slice(5, 7) - 1] : ""); // v732 : « 27 déc. » sous un jalon
+export const fmtShort = iso => (iso ? +iso.slice(8, 10) + " " + MOIS[+iso.slice(5, 7) - 1] : ""); // v732 : « 27 déc. » sous un jalon
 export const fmtIso = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(2, 4) : "—";
+// v744 (maquette v745, point 5) : dates en mots (« 17 nov. »), l'année seulement si ce n'est pas l'année en cours
+const YEAR_NOW = new Date().getFullYear();
+export const fmtDay = iso => iso ? fmtShort(iso) + (+iso.slice(0, 4) !== YEAR_NOW ? " " + iso.slice(0, 4) : "") : "—";
+const NUM = { fontFamily: "inherit", fontVariantNumeric: "tabular-nums" }; // v744 : chiffres en Satoshi alignés, plus en machine à écrire
 export const STEP_COLOR_BASE = { arrivee: "#7A5A1C", production: "#17734F", tests: "#5A44A6", finProd: "#A4570B", depart: "#A8332F" };
 // v292 (demandé : « MAJ des couleurs de tâches ») : mêmes couleurs d'étape que le Gantt et le Calendrier (stageSoft du thème,
 // clair / sombre) ; STEP_COLOR_BASE reste l'ancienne palette (repli si le thème ne connaît pas l'étape).
@@ -26,9 +35,10 @@ const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "aoû
 const MONTHS_L = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 const dow = n => (((n + 3) % 7) + 7) % 7; // 0 = lundi
 export const ROW_H = 32, HEAD_H = 56;
-export const COLS_FULL = [["id", 40], ["name", 304], ["start", 132], ["end", 88], ["dur", 56], ["work", 66], ["pred", 110]];
-export const COLS_LIST = [["id", 44], ["name", 400], ["start", 144], ["end", 112], ["dur", 84], ["work", 92], ["pred", 260]];
-export const COLS_COMPACT = [["id", 40], ["name", 256], ["start", 136], ["dur", 60]];
+// v744 (maquette v745, points 5 et 9) : colonnes de dates resserrées (dates en mots), « Commence après » plus large (en mots)
+export const COLS_FULL = [["id", 40], ["name", 304], ["start", 96], ["end", 96], ["dur", 56], ["work", 66], ["pred", 150]];
+export const COLS_LIST = [["id", 44], ["name", 320], ["start", 112], ["end", 112], ["dur", 72], ["work", 80], ["pred", 340]];
+export const COLS_COMPACT = [["id", 40], ["name", 256], ["start", 104], ["dur", 60]];
 export const colsFor = view => view === "list" || view === "lanes" ? COLS_LIST : view === "gantt" ? COLS_COMPACT : COLS_FULL;
 export const leftWidth = view => colsFor(view).reduce((a, c) => a + c[1], 0);
 // v208 (demandé : « régler la largeur de la partie liste dans le mode Liste + Gantt ») : la colonne Tâche prend la place gagnée ;
@@ -44,7 +54,8 @@ export function colsWith(view, listW) {
   return cs;
 }
 export const leftWidthWith = (view, listW) => colsWith(view, listW).reduce((a, c) => a + c[1], 0);
-const HEAD_LABEL = { id: "N°", name: "Tâche (l'ordre des PJ = priorité)", start: "Début", end: "Fin", dur: "Durée", work: "Travail", pred: "Prédécesseurs" };
+const HEAD_LABEL = { id: "N°", name: "PJ et tâches", start: "Début", end: "Fin", dur: "Durée", work: "Travail", pred: "Commence après" };
+const HEAD_TIP = { id: "Rang de priorité du PJ ; en gris, n° de ligne des tâches (pour saisir un lien)", name: "L'ordre des PJ est leur priorité" };
 
 // Échelle de temps commune au Gantt et au graphique de charge
 // v224 (demandé : « pouvoir zoomer ») : zoom = "day" | "week" | "month" ou un nombre de pixels par jour (Ctrl + molette, − +) ;
@@ -98,7 +109,7 @@ function QuickEdit({ at, title, ms, vals, canWork, onStart, onDur, onWork, onPre
     <div style={{ fontWeight: 600, fontSize: 14, color: T.ink900, marginBottom: 8 }}>{title}</div>
     {F("Début", "start", "date", onStart)}
     {!ms && onPm && <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: T.ink500, margin: "0 0 6px 92px", minHeight: 24 }}><input type="checkbox" checked={!!pm} onChange={e => onPm(e.target.checked)} />Commence l'après-midi</label>}
-    {F("Durée (j)", "dur", "number", onDur, !ms)}{F("Travail (h)", "work", "number", onWork, canWork)}{F("Prédécesseurs", "pred", "text", onPred)}
+    {F("Durée (j)", "dur", "number", onDur, !ms)}{F("Travail (h)", "work", "number", onWork, canWork)}{F("Commence après", "pred", "text", onPred)}
     <div style={{ fontSize: 12, color: T.ink300 }}>Entrée ou clic ailleurs pour valider · Échap pour fermer</div>
   </div>);
 }
@@ -110,7 +121,7 @@ function LinkEdit({ at, link, from, to, onType, onLag, onDelete, onClose }) {
     const down = e => { if (box.current && !box.current.contains(e.target)) onClose(); }; const esc = e => { if (e.key === "Escape") onClose(); };
     document.addEventListener("mousedown", down); document.addEventListener("keydown", esc); return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", esc); };
   }, [onClose]);
-  const names = { FS: "Fin → Début (FS)", SS: "Début → Début (SS)", FF: "Fin → Fin (FF)", SF: "Début → Fin (SF)" };
+  const names = { FS: "Commence après la fin", SS: "Commence avec le début", FF: "Finit avec la fin", SF: "Finit après le début" }; // v744 : en mots (règle V732)
   return (<div ref={box} role="dialog" aria-label="Modifier le lien" style={{ position: "fixed", left: Math.min(at.x, window.innerWidth - 320), top: Math.min(at.y + 8, window.innerHeight - 220), width: 300, zIndex: 10003, background: T.card, border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 12 }}>
     <div style={{ fontWeight: 500, fontSize: 13, color: T.ink900 }}>Lien</div>
     <div style={{ fontSize: 12, color: T.ink500, margin: "2px 0 8px" }}>{from} → {to}</div>
@@ -122,11 +133,19 @@ function LinkEdit({ at, link, from, to, onType, onLag, onDelete, onClose }) {
   </div>);
 }
 
+const readVpOf = (set, el) => { if (el) set(v => (v.l === el.scrollLeft && v.w === el.clientWidth ? v : { l: el.scrollLeft, w: el.clientWidth })); };
 export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, pjs, sel, setSel, expanded, toggleExp, showLinks, view, readOnly, onPreview, onCommit, onError, onReorder, scrollRef, onScrollX, listW, onListW, testers, onInfo, rowH, onAddTask, maxH, showPrio = true, showSn = true }) {
   // v214 (demandé : « réduire la hauteur des lignes Arrivée, Production… ») : hauteur des lignes réglable (24 à 44 px)
   const ROW_H = Math.max(24, Math.min(44, Number(rowH) || 32)), BAR_H = Math.max(12, ROW_H - 10), BAR_T = (ROW_H - BAR_H) / 2, MID = ROW_H / 2;
   const cbRef = useRef({}); cbRef.current = { onInfo, onError };
   const { lo, px, W, X } = tl; const cols = colsWith(view, listW); const LEFT_W = cols.reduce((a, c) => a + c[1], 0);
+  // v744 (maquette v745, points 2, 3 et 6) : partie visible de la frise (étiquettes collées aux bords, jamais coupées) et hauteur de l'écran
+  const [fitRef, fitH] = useFitHeight({ min: 260 }); const [vp, setVp] = useState({ l: 0, w: 1600 });
+  const readVp = el => readVpOf(setVp, el);
+  const setScroller = useCallback(el => { if (scrollRef) scrollRef.current = el; fitRef(el); readVpOf(setVp, el); }, [scrollRef, fitRef]);
+  useEffect(() => { const el = scrollRef && scrollRef.current; if (!el || typeof ResizeObserver === "undefined") return undefined; const ro = new ResizeObserver(() => readVpOf(setVp, el)); ro.observe(el); return () => ro.disconnect(); }, [scrollRef]);
+  const visL = vp.l, visR = vp.l + vp.w - LEFT_W;
+  const toX = x => { const el = scrollRef && scrollRef.current; if (el) el.scrollTo({ left: Math.max(0, x - (vp.w - LEFT_W) / 2), behavior: smooth() }); };
   // v211 : lien en deux clics (« Lier » sur une tâche, puis clic sur la tâche qui suit) — plus fiable que le glisser
   const [linkFrom, setLinkFrom] = useState(null); const [linkDlg, setLinkDlg] = useState(null);
   useEffect(() => { if (!linkFrom) return undefined; const k = e => { if (e.key === "Escape") setLinkFrom(null); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [linkFrom]);
@@ -295,13 +314,13 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
       return (<div key={"p" + p.pj} className="pg-row" onClick={() => setSel({ pj: p.pj, step: null })} {...dnd.dropProps(p.pj, d => d.t === "pj" && d.pj !== p.pj, d => onReorder(d.pj, p.pj))}
         style={{ display: "flex", height: ROW_H, background: on ? T.surfaceAlt : T.surface, borderBottom: "1px solid " + LINE_SOFT(), boxShadow: dropOn === p.pj && dragPj !== p.pj ? "inset 0 2px 0 " + T.teal500 : "none", fontWeight: 600 }}>
         {cols.map(([c, w]) => {
-          if (c === "id") return cell(c, w, <span style={{ fontSize: 12, color: T.ink300, fontFamily: T.fontMono, width: "100%", textAlign: "center" }}>{nums.pjId[p.pj]}</span>);
+          if (c === "id") return cell(c, w, <span title={"Rang de priorité de " + p.pj} style={{ fontSize: 13, color: T.ink700, ...NUM, width: "100%", textAlign: "center" }}>{pjs.indexOf(p) + 1}</span>);
           if (c === "name") return cell(c, w, <>
             {!readOnly && <span role="button" tabIndex={0} className="pg-more" {...dnd.dragProps({ t: "pj", pj: p.pj }, { ghost: el => el.closest(".pg-row") })} onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; const q = plan.pjs[idx + (e.key === "ArrowDown" ? 1 : -1)]; if (q) { e.preventDefault(); onReorder(p.pj, q.pj); } }} aria-label={"Déplacer " + p.pj + " pour changer sa priorité (flèches haut / bas)"} title="Glisser pour changer la priorité (ou flèches haut / bas)" style={{ cursor: "grab", color: T.ink300, padding: "0 4px", fontSize: 13, letterSpacing: -2 }}>⋮⋮</span>}
             {/* v230 (demandé : « la priorité à gauche, et masquable comme le S/N ») */}
             {showPrio && <span className={p.prio != null ? undefined : "pg-more"} onClick={e => e.stopPropagation()} style={{ display: "inline-flex", width: 34, flex: "none" }}><EditCell disabled={readOnly} type="number" align="center" value={p.prio != null ? p.prio : ""} onCommit={v => go(setPrio(base, p.pj, v), { pj: p.pj, key: null, want: null })} display={p.prio != null ? "P" + p.prio : "P–"} title={"Priorité des tâches de " + p.pj + " : plus le numéro est grand, plus elles passent en premier (vide = sans priorité)"} style={{ fontSize: 12, fontWeight: 500, color: p.prio != null ? T.teal600 : T.ink300, width: "100%" }} /></span>}
             <button aria-label={open ? "Replier " + p.pj : "Déplier " + p.pj} aria-expanded={open} onClick={e => { e.stopPropagation(); toggleExp(p.pj); }} className="pg-btn" style={{ ...iconBtn(20), color: T.ink500, fontSize: 12 }}>{open ? "▾" : "▸"}</button>
-            <span style={{ fontFamily: T.fontMono, color: T.ink900, fontSize: 13 }}>{p.pj}</span>{showSn && <SerieTag pj={p.pj} size={9.5} />}
+            <PjPlate pj={p.pj} style={{ padding: "3px 6px" }} />{showSn && <SerieTag pj={p.pj} size={9.5} />}
             <span style={{ fontSize: 12, color: T.ink500, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, flex: 1 }}>{p.nomProjet || ""}</span>
             {!readOnly && <Pop width={230} align="right" trigger={(o, t) => <button className="pg-btn pg-more" aria-label={"Actions pour " + p.pj} onClick={e => { e.stopPropagation(); t(); }} style={{ ...iconBtn(24), color: T.ink500, fontSize: 16, lineHeight: 1 }}>⋯</button>}>
               {close => (<>
@@ -314,10 +333,10 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
               </>)}
             </Pop>}
           </>, { gap: 2 });
-          if (c === "start") return cell(c, w, <span className="pl-mono" style={{ fontFamily: T.fontMono, fontSize: 12, padding: "0 4px" }}>{a != null ? fmtIso(isoOfDay(a)) : "—"}</span>);
-          if (c === "end") return cell(c, w, <span style={{ fontFamily: T.fontMono, fontSize: 12, padding: "0 4px" }}>{b != null ? fmtIso(isoOfDay(b)) : "—"}</span>);
-          if (c === "dur") return cell(c, w, <span style={{ fontFamily: T.fontMono, fontSize: 12, padding: "0 4px", width: "100%", textAlign: "right" }}>{a != null ? cal.countBetween(isoOfDay(a), isoOfDay(b)) + " j" : ""}</span>);
-          if (c === "work") return cell(c, w, <span title={"Atelier " + Math.round(p.hAt || 0) + " h · Autom " + Math.round(p.hAu || 0) + " h"} style={{ fontFamily: T.fontMono, fontSize: 12, padding: "0 4px", width: "100%", textAlign: "right" }}>{Math.round(p.hAt || 0)} h</span>);
+          if (c === "start") return cell(c, w, <span style={{ ...NUM, fontSize: 12, padding: "0 4px", whiteSpace: "nowrap" }}>{a != null ? fmtDay(isoOfDay(a)) : "—"}</span>);
+          if (c === "end") return cell(c, w, <span style={{ ...NUM, fontSize: 12, padding: "0 4px", whiteSpace: "nowrap" }}>{b != null ? fmtDay(isoOfDay(b)) : "—"}</span>);
+          if (c === "dur") return cell(c, w, <span style={{ ...NUM, fontSize: 12, padding: "0 4px", width: "100%", textAlign: "right" }}>{a != null ? cal.countBetween(isoOfDay(a), isoOfDay(b)) + " j" : ""}</span>);
+          if (c === "work") return cell(c, w, <span title={"Atelier " + Math.round(p.hAt || 0) + " h · Autom " + Math.round(p.hAu || 0) + " h"} style={{ ...NUM, fontSize: 12, padding: "0 4px", width: "100%", textAlign: "right" }}>{Math.round(p.hAt || 0)} h</span>);
           return cell(c, w, null);
         })}
       </div>);
@@ -329,7 +348,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
     return (<div key={key} data-key={key} className="pg-row" onClick={() => pick(p.pj, k)} {...dnd.dropProps(key, d => d.t === "step" && d.pj === p.pj && d.k !== k, d => go(moveStepOrder(base, p.pj, d.k, k), { pj: p.pj, key: null, want: null }))}
       style={{ boxShadow: dropOn === key && dragStep && dragStep.k !== k ? "inset 0 2px 0 " + T.teal500 : linkFrom === key ? "inset 0 0 0 2px " + T.teal500 : "none", cursor: linkFrom ? "crosshair" : undefined, display: "flex", height: ROW_H, background: on ? T.surfaceAlt : T.card, borderBottom: "1px solid " + T.line, fontSize: 13 }}>
       {cols.map(([c, w]) => {
-        if (c === "id") return cell(c, w, <span style={{ fontSize: 12, color: T.ink300, fontFamily: T.fontMono, width: "100%", textAlign: "center" }}>{nums.idOf[key]}</span>);
+        if (c === "id") return cell(c, w, <span title="N° de ligne (pour saisir un lien dans « Commence après »)" style={{ fontSize: 12, color: T.ink300, ...NUM, width: "100%", textAlign: "center" }}>{nums.idOf[key]}</span>);
         if (c === "name") return cell(c, w, <>
           {!readOnly ? <span role="button" tabIndex={0} className="pg-more" {...dnd.dragProps({ t: "step", pj: p.pj, k }, { ghost: el => el.closest(".pg-row") })} onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; const ks = stepKeysOf(p), j = ks.indexOf(k) + (e.key === "ArrowDown" ? 1 : -1); if (ks[j]) { e.preventDefault(); go(moveStepOrder(base, p.pj, k, ks[j]), { pj: p.pj, key: null, want: null }); } }} aria-label={"Déplacer la tâche " + stepLabel(p, k) + " dans la liste (flèches haut / bas)"} title="Glisser pour changer l'ordre des tâches (ou flèches haut / bas)" style={{ width: 12, flex: "none", cursor: "grab", color: T.ink300, fontSize: 12, marginLeft: 14 }}>⋮⋮</span> : <span style={{ width: 12, flex: "none" }} />}
           <span style={{ width: 9, height: 9, borderRadius: ms ? 2 : 3, transform: ms ? "rotate(45deg)" : "none", background: stepColor(p, k), flexShrink: 0, margin: "0 6px 0 8px" }} />
@@ -351,26 +370,27 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
           {!readOnly && <button className="pg-btn pg-more" aria-label={"Lier " + stepLabel(p, k) + " de " + p.pj + " à une autre tâche"} title="Lier à une autre tâche : cliquez ensuite la tâche qui doit suivre" onClick={e => { e.stopPropagation(); setLinkDlg(key); }} style={{ ...linkBtn(), fontSize: 12, marginRight: 6 }}>Lier</button>}
           {!readOnly && <button className="pg-btn pg-more" aria-label={"Supprimer l'étape " + stepLabel(p, k) + " de " + p.pj} title="Supprimer cette étape" onClick={async e => { e.stopPropagation(); if (await askConfirm({ title: "Supprimer l'étape « " + stepLabel(p, k) + " » de " + p.pj + " ?", message: "Ses liens sont supprimés aussi. Annuler (Ctrl + Z) reste possible.", confirmLabel: "Supprimer l'étape", danger: true })) go(removeStep(base, p.pj, k), { pj: p.pj, key: null, want: null }); }} style={{ border: 0, background: "none", color: T.red500, cursor: "pointer", fontSize: 13, padding: "0 6px" }}>✕</button>}
         </>, { gap: 2 });
-        if (c === "start") return cell(c, w, <EditCell disabled={readOnly} type="date" value={n && n.s !== null ? n.start : ""} onCommit={v => editStart(p, k, v)} mono title={pinned ? "Date imposée : « pas avant ce jour »" : n && n.s !== null ? "Date calculée par un lien. Cliquez pour imposer une date." : "Pas de date : imposez-en une ou ajoutez un prédécesseur"}
-          display={<>{n && n.s !== null ? fmtIso(n.start) : "—"}{n && n.pm ? <span title="Commence l'après-midi" style={{ color: T.ink500, fontFamily: T.fontLabel, fontSize: 12 }}> ap.-m.</span> : null}{n && n.snetIgnored && !String(n.driver || "").startsWith("seq:") ? <span title="La date imposée est antérieure à ce que permettent les liens : elle n'a pas d'effet" style={{ color: T.amber600 }}> ⚠</span> : null}</>} style={{ fontSize: 12, fontWeight: pinned ? 500 : 400, color: ch ? T.amber600 : pinned ? T.ink900 : T.ink500, background: ch ? T.amber100 : "transparent", borderRadius: 8 }} />);
-        if (c === "end") return cell(c, w, ms ? <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink300, padding: "0 4px" }}>{n && n.s !== null ? fmtIso(n.start) : "—"}</span>
-          : <EditCell disabled={readOnly} type="date" value={n && n.s !== null ? n.finish : ""} onCommit={v => editEnd(p, k, n, v)} mono display={n && n.s !== null ? fmtIso(n.finish) : "—"} title="Cliquez pour changer la date de fin (modifie la durée)" style={{ fontSize: 12, color: ch ? T.amber600 : T.ink500, background: ch ? T.amber100 : "transparent", borderRadius: 8 }} />);
-        if (c === "dur") return cell(c, w, ms ? <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink300, width: "100%", textAlign: "right", padding: "0 4px" }}>0 j</span>
-          : <EditCell disabled={readOnly} type="number" align="right" placeholder="j" value={n && !n.noDur ? n.dur : ""} onCommit={v => editDur(p, k, v)} mono display={n && !n.noDur ? fmtDur(n.dur) + " j" : "—"} title="Durée en jours ouvrés, par demi-journée (0,5 ; 1 ; 1,5…)" style={{ fontSize: 12, width: "100%" }} />);
-        if (c === "work") return cell(c, w, work == null ? null : <EditCell disabled={readOnly} type="number" align="right" value={work} onCommit={v => editWork(p, k, v)} mono display={Math.round(work) + " h"} title={k === "tests" ? "Heures Autom du PJ (non limitées par la capacité atelier)" : "Heures atelier de cette tâche (comptées dans la charge)"} style={{ fontSize: 12, width: "100%", color: k === "tests" ? T.ink500 : T.ink900 }} />);
-        const txt = predText(plan, nums.idOf, key); const auto = allLinks(plan).filter(l => l.seq && l.to === key && nums.idOf[l.from] != null).map(l => nums.idOf[l.from]);
-        return cell(c, w, <EditCell disabled={readOnly} value={txt} placeholder="ex. 2 ; 7SS+3j" onCommit={v => editPred(p, k, v)} mono title={"Numéros de ligne, type FS (défaut) SS FF SF, décalage en jours ouvrés. Exemple : 2 ; 7SS+3j" + (auto.length ? "\nOrdre de passage automatique après la ligne " + auto.join(", ") : "")}
-          display={<>{txt || <span style={{ color: T.ink300 }}>—</span>}{auto.length ? <span style={{ color: T.teal600, fontSize: 12 }}> ↻{auto.join(",")}</span> : null}</>} style={{ fontSize: 12, width: "100%" }} />);
+        if (c === "start") return cell(c, w, <EditCell disabled={readOnly} type="date" value={n && n.s !== null ? n.start : ""} onCommit={v => editStart(p, k, v)} title={pinned ? "Date imposée : « pas avant ce jour »" : n && n.s !== null ? "Date calculée par un lien. Cliquez pour imposer une date." : "Pas de date : imposez-en une ou ajoutez un prédécesseur"}
+          display={<>{n && n.s !== null ? fmtDay(n.start) : "—"}{n && n.pm ? <span title="Commence l'après-midi" style={{ color: T.ink500, fontFamily: T.fontLabel, fontSize: 12 }}> ap.-m.</span> : null}{n && n.snetIgnored && !String(n.driver || "").startsWith("seq:") ? <span title="La date imposée est antérieure à ce que permettent les liens : elle n'a pas d'effet" style={{ color: T.amber600 }}> ⚠</span> : null}</>} style={{ ...NUM, fontSize: 12, whiteSpace: "nowrap", fontWeight: pinned ? 500 : 400, color: ch ? T.amber600 : pinned ? T.ink900 : T.ink500, background: ch ? T.amber100 : "transparent", borderRadius: 8 }} />);
+        if (c === "end") return cell(c, w, ms ? <span style={{ ...NUM, fontSize: 12, color: T.ink300, padding: "0 4px", whiteSpace: "nowrap" }}>{n && n.s !== null ? fmtDay(n.start) : "—"}</span>
+          : <EditCell disabled={readOnly} type="date" value={n && n.s !== null ? n.finish : ""} onCommit={v => editEnd(p, k, n, v)} display={n && n.s !== null ? fmtDay(n.finish) : "—"} title="Cliquez pour changer la date de fin (modifie la durée)" style={{ ...NUM, fontSize: 12, whiteSpace: "nowrap", color: ch ? T.amber600 : T.ink500, background: ch ? T.amber100 : "transparent", borderRadius: 8 }} />);
+        if (c === "dur") return cell(c, w, ms ? <span style={{ ...NUM, fontSize: 12, color: T.ink300, width: "100%", textAlign: "right", padding: "0 4px" }}>0 j</span>
+          : <EditCell disabled={readOnly} type="number" align="right" placeholder="j" value={n && !n.noDur ? n.dur : ""} onCommit={v => editDur(p, k, v)} display={n && !n.noDur ? fmtDur(n.dur) + " j" : "—"} title="Durée en jours ouvrés, par demi-journée (0,5 ; 1 ; 1,5…)" style={{ ...NUM, fontSize: 12, width: "100%" }} />);
+        if (c === "work") return cell(c, w, work == null ? null : <EditCell disabled={readOnly} type="number" align="right" value={work} onCommit={v => editWork(p, k, v)} display={Math.round(work) + " h"} title={k === "tests" ? "Heures Autom du PJ (non limitées par la capacité atelier)" : "Heures atelier de cette tâche (comptées dans la charge)"} style={{ ...NUM, fontSize: 12, width: "100%", color: k === "tests" ? T.ink500 : T.ink900 }} />);
+        // v744 (maquette v745, point 9) : « Commence après » en mots ; la saisie garde les numéros de ligne (« 2 ; 7SS+3j »)
+        const txt = predText(plan, nums.idOf, key), words = predWords(plan, key), auto = predWords(plan, key, true);
+        return cell(c, w, <EditCell disabled={readOnly} value={txt} placeholder="ex. 2 ; 7SS+3j" onCommit={v => editPred(p, k, v)} title={(words ? "Commence après : " + words + "\n" : "") + (auto ? "Ordre de passage automatique : après " + auto + "\n" : "") + "Cliquez pour saisir les n° de ligne (gris, à gauche) : « 2 » = après la fin de la ligne 2 ; « 7SS+3j » = 3 jours ouvrés après le début de la ligne 7"}
+          display={<span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>{words || (auto ? null : <span style={{ color: T.ink300 }}>—</span>)}{auto ? <span style={{ color: T.ink500 }}>{words ? " · " : ""}file : après {auto}</span> : null}</span>} style={{ fontSize: 12, width: "100%", minWidth: 0 }} />);
       })}
     </div>);
   };
 
-  return (<div ref={scrollRef} onScroll={e => onScrollX && onScrollX(e.currentTarget.scrollLeft)} onMouseDown={panStart} onContextMenu={e => e.preventDefault()} style={{ overflow: "auto", maxHeight: "calc(100dvh - " + (maxH || 430) + "px)", minHeight: 260, position: "relative", userSelect: dragging ? "none" : "auto", cursor: dragging ? "grabbing" : "default" }}>
+  return (<div ref={setScroller} onScroll={e => { readVp(e.currentTarget); if (onScrollX) onScrollX(e.currentTarget.scrollLeft); }} onMouseDown={panStart} onContextMenu={e => e.preventDefault()} style={{ overflow: "auto", ...(fitH ? { height: fitH } : { maxHeight: "calc(100dvh - " + (maxH || 430) + "px)" }), minHeight: 260, position: "relative", userSelect: dragging ? "none" : "auto", cursor: dragging ? "grabbing" : "default" }}>
     <div style={{ display: "flex", minWidth: "min-content" }}>
       {/* tableau */}
       <div style={{ width: listOnly ? "100%" : LEFT_W, minWidth: LEFT_W, flexShrink: 0, position: "sticky", left: 0, zIndex: 6, background: T.card, borderRight: "1px solid " + T.line }}>
         <div style={{ height: HEAD_H, position: "sticky", top: 0, zIndex: 7, background: T.surface, borderBottom: "1px solid " + T.line, display: "flex", alignItems: "flex-end" }}>
-          {cols.map(([c, w]) => <div key={c} style={{ width: w, flex: "none", padding: "0 8px 8px", fontSize: 12, fontWeight: 500, color: T.ink500, textAlign: c === "dur" || c === "work" ? "right" : "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", boxSizing: "border-box" }}>{HEAD_LABEL[c]}</div>)}
+          {cols.map(([c, w]) => <div key={c} title={HEAD_TIP[c]} style={{ width: w, flex: "none", padding: "0 8px 8px", fontSize: 12, fontWeight: 500, color: T.ink500, textAlign: c === "dur" || c === "work" ? "right" : "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", boxSizing: "border-box" }}>{HEAD_LABEL[c]}</div>)}
         </div>
         {rows.list.map(leftRow)}
         {view === "both" && onListW && <div role="separator" aria-orientation="vertical" aria-label="Largeur de la liste : glisser, ou flèches gauche / droite" aria-valuenow={LEFT_W} aria-valuemin={LIST_W_MIN} aria-valuemax={LIST_W_MAX} tabIndex={0} className="pg-split" title="Glisser pour élargir ou réduire la liste (double-clic : largeur normale)"
@@ -382,8 +402,8 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
       {!listOnly && <div style={{ width: W, flexShrink: 0, position: "relative" }}>
         <div style={{ height: HEAD_H, position: "sticky", top: 0, zIndex: 5, background: T.surface, borderBottom: "1px solid " + T.line }}>
           {head.top.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: 0, height: HEAD_H / 2, borderLeft: "1px solid " + LINE_SOFT(), padding: "6px 8px", fontSize: 12, fontWeight: 500, color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", boxSizing: "border-box" }}>{m.w > 70 ? m.label : ""}</div>)}
-          {head.bottom.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: HEAD_H / 2, height: HEAD_H / 2, borderLeft: tl.zoom === "day" ? "none" : "1px solid " + LINE_SOFT(), display: "flex", flexDirection: tl.zoom === "day" ? "column" : "row", alignItems: "center", justifyContent: tl.zoom === "day" ? "center" : "flex-start", paddingLeft: tl.zoom === "day" ? 0 : 6, fontSize: 12, color: m.we ? T.ink300 : T.ink500, fontWeight: m.cur || m.today ? 500 : 500, background: m.cur ? T.teal100 : "transparent", boxSizing: "border-box", overflow: "hidden", lineHeight: 1.1 }}>
-            {tl.zoom === "day" && <span style={{ fontSize: 12, color: T.ink300 }}>{m.sub}</span>}<span style={m.today ? { background: T.teal500, color: T.onFill, borderRadius: 999, padding: "0 5px" } : undefined}>{m.label}</span></div>)}
+          {head.bottom.map((m, i) => <div key={i} style={{ position: "absolute", left: m.x, width: m.w, top: HEAD_H / 2, height: HEAD_H / 2, borderLeft: tl.zoom === "day" ? "none" : "1px solid " + LINE_SOFT(), display: "flex", flexDirection: tl.zoom === "day" ? "column" : "row", alignItems: "center", justifyContent: tl.zoom === "day" ? "center" : "flex-start", paddingLeft: tl.zoom === "day" ? 0 : 6, fontSize: 12, color: m.we ? T.ink300 : T.ink500, fontWeight: m.cur || m.today ? 600 : 500, ...(m.cur ? { color: T.ink900 } : {}), boxSizing: "border-box", overflow: "hidden", lineHeight: 1.1 }}>
+            {tl.zoom === "day" && <span style={{ fontSize: 12, color: T.ink300 }}>{m.sub}</span>}<span style={m.today || m.cur ? { ...TODAY_TXT, color: T.ink900 } : undefined}>{m.label}</span></div>)}
         </div>
         <div ref={tlBody} onClick={e => { if (e.target === e.currentTarget) setSel(null); }} style={{ position: "relative", height: rows.height }}>
           {px >= 8 && head.bottom.length > 0 && Array.from({ length: Math.ceil((tl.hi - lo + 1) / 7) }, (_, i) => <div key={"we" + i} style={{ position: "absolute", left: (i * 7 + 5) * px, width: 2 * px, top: 0, bottom: 0, background: "rgba(120,120,120,.07)", pointerEvents: "none" }} />)}
@@ -392,7 +412,8 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
           {tl.zoom === "day" ? Array.from({ length: Math.ceil((tl.hi - lo + 1) / 7) + 1 }, (_, i) => <div key={"g" + i} style={{ position: "absolute", left: i * 7 * px, top: 0, bottom: 0, width: 1, background: LINE_SOFT(), pointerEvents: "none" }} />)
             : head.bottom.map((m, i) => <div key={"g" + i} style={{ position: "absolute", left: m.x, top: 0, bottom: 0, width: 1, background: LINE_SOFT(), pointerEvents: "none" }} />)}
           {tl.zoom === "day" && px >= 24 && head.bottom.map((m, i) => <div key={"h" + i} aria-hidden="true" style={{ position: "absolute", left: m.x + m.w / 2, top: 0, bottom: 0, width: 0, borderLeft: "1px dashed " + T.line, opacity: 0.3, pointerEvents: "none" }} />)}{/* v687 : midi */}
-          <div title="Aujourd'hui" style={{ position: "absolute", left: (tl.today - lo) * px + px / 2 - 1, top: 0, bottom: 0, width: 2, background: T.red500, opacity: 0.7, zIndex: 3, pointerEvents: "none" }} />
+          {/* v744 (règle V742) : aujourd'hui en encre, trait fin ; le rouge reste aux retards et aux alertes */}
+          <div title="Aujourd'hui" style={{ position: "absolute", left: (tl.today - lo) * px + px / 2 - 0.5, top: 0, bottom: 0, width: 1, background: T.ink900, opacity: 0.55, zIndex: 3, pointerEvents: "none" }} />
           {rows.list.map(r => {
             const rowStyle = { position: "absolute", left: 0, right: 0, top: r.y, height: ROW_H, borderBottom: "1px solid " + LINE_SOFT(), boxSizing: "border-box", background: sel && sel.pj === r.p.pj && (r.type === "pj" ? !sel.step : sel.step === r.k) ? "rgba(120,160,200,.12)" : "transparent" };
             if (r.type === "add") return <div key={"a" + r.p.pj} style={{ ...rowStyle, height: ADD_H }} />;
@@ -403,10 +424,16 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
               return (<div key={"p" + r.p.pj} style={rowStyle}>
                 <div title={r.p.pj + " : " + fmtIso(startIso) + " → " + fmtIso(isoOfDay(b)) + (readOnly ? "" : "\nGlisser pour décaler tout le PJ")} data-dnd-drag="1" onPointerDown={e => startDrag(e, { kind: "pj", pj: r.p.pj, startIso })} onClick={() => setSel({ pj: r.p.pj, step: null })}
                   style={{ position: "absolute", left: X(startIso), width: Math.max(px, (b - a + 1) * px), top: MID - 5, height: 10, cursor: readOnly ? "default" : "grab", background: "linear-gradient(" + (on ? T.ink900 : T.ink500) + "," + (on ? T.ink900 : T.ink500) + ") center / 100% 2px no-repeat", borderLeft: "2px solid " + (on ? T.ink900 : T.ink500), borderRight: "2px solid " + (on ? T.ink900 : T.ink500), boxSizing: "border-box" }} />
-                <span aria-hidden="true" style={{ position: "absolute", left: X(isoOfDay(b)) + px + 16 + (ns.some(n => n.ms && dayNum(n.start) === b) ? (stepLabel(r.p, "depart").length + 8) * 6.4 : 0), top: MID - 9, fontSize: 12, fontWeight: 500, color: T.ink900, whiteSpace: "nowrap", pointerEvents: "none" }}>{r.p.pj}{r.p.nomProjet ? <span style={{ fontWeight: 500, color: T.ink500 }}> · {r.p.nomProjet}</span> : null}</span>
-                {ns.filter(n => n.ms).map(n => { const dep = n.step === "depart", x = X(n.start) + px / 2, txt = stepLabel(r.p, n.step) + " " + fmtShort(n.start); // v732 : jalon écrit (maquette V734, point 2)
-                  return <React.Fragment key={n.step}><span aria-hidden="true" style={{ position: "absolute", left: x - 1, top: 1, height: MID + 4, borderLeft: (dep ? 2 : 1.5) + "px solid " + (dep ? T.ink900 : STEP_COLOR[n.step]), pointerEvents: "none" }} />
-                    <span style={{ position: "absolute", left: x + 4, top: 0, fontSize: 12, lineHeight: "13px", whiteSpace: "nowrap", fontWeight: dep ? 600 : 500, color: dep ? T.ink900 : T.ink700, background: T.surface, padding: "0 2px", borderRadius: 3, pointerEvents: "none", zIndex: 2 }}>{txt}</span></React.Fragment>; })}
+                {/* v744 (maquette v745, points 2 et 3) : le n° du PJ n'est plus répété après le départ (il est dans le tableau) ;
+                    un jalon avant la vue s'écrit collé au bord gauche (« ← Arrivée 17 nov. »), le premier après la vue au bord droit (« Départ 1 mars → », clic = y aller) */}
+                {(() => { const ms = ns.filter(n => n.ms).sort((p, q) => dayNum(p.start) - dayNum(q.start)), xOf = n => X(n.start) + px / 2;
+                  const left = ms.filter(n => xOf(n) < visL + 2).pop(), right = ms.find(n => xOf(n) > visR - 4), lab = n => stepLabel(r.p, n.step) + " " + fmtShort(n.start); // l'année est dans l'en-tête
+                  const edge = { position: "absolute", top: 0, fontSize: 12, lineHeight: "13px", whiteSpace: "nowrap", fontWeight: 500, color: T.ink700, background: T.surface, padding: "0 3px", borderRadius: 3, zIndex: 2 };
+                  return <>{ms.filter(n => n !== left && n !== right && xOf(n) >= visL + 2 && xOf(n) <= visR - 4).map(n => { const dep = n.step === "depart", x = xOf(n); // v732 : jalon écrit (maquette V734, point 2)
+                    return <React.Fragment key={n.step}><span aria-hidden="true" style={{ position: "absolute", left: x - 1, top: 1, height: MID + 4, borderLeft: (dep ? 2 : 1.5) + "px solid " + (dep ? T.ink900 : STEP_COLOR[n.step]), pointerEvents: "none" }} />
+                      <span style={{ position: "absolute", left: Math.min(x + 4, visR - (lab(n).length * 6.4 + 10)), top: 0, fontSize: 12, lineHeight: "13px", whiteSpace: "nowrap", fontWeight: dep ? 600 : 500, color: dep ? T.ink900 : T.ink700, background: T.surface, padding: "0 2px", borderRadius: 3, pointerEvents: "none", zIndex: 2 }}>{lab(n)}</span></React.Fragment>; })}
+                    {left && <span style={{ ...edge, left: visL + 4, pointerEvents: "none" }}>← {lab(left)}</span>}
+                    {right && <button type="button" onClick={e => { e.stopPropagation(); toX(xOf(right)); }} title={"Aller au " + lab(right)} style={{ ...edge, left: visR - 6, transform: "translateX(-100%)", border: "none", cursor: "pointer", fontFamily: T.font, color: right.step === "depart" ? T.ink900 : T.ink700, fontWeight: right.step === "depart" ? 600 : 500 }}>{lab(right)} →</button>}</>; })()}
               </div>);
             }
             const key = nodeKey(r.p.pj, r.k), n = sched.nodes[key]; const on = sel && sel.pj === r.p.pj && sel.step === r.k; const ch = changed.has(key);
@@ -415,6 +442,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
             // v687 : une barre commence au milieu du jour l'après-midi et s'arrête au milieu du jour si elle finit à midi
             const hL = n.pm ? px / 2 : 0, hR = n.am ? px / 2 : 0;
             const bw = Math.max(px / 2, (dayNum(n.finish) - dayNum(n.start) + 1) * px - hL - hR), lab = stepLabel(r.p, r.k) + (r.k === "tests" ? " · banc " + benchOf(r.p) : ""), fits = !n.ms && bw >= lab.length * 6.4 + 16;
+            const cutL = n.ms ? 0 : visL - (X(n.start) + hL); // v744 : partie de la barre cachée à gauche de la vue
             const tipTxt = r.p.pj + " · " + stepLabel(r.p, r.k) + "\n" + fmtIso(n.start) + (n.pm ? " après-midi" : "") + (n.ms ? "" : " → " + fmtIso(n.finish) + (n.am ? " midi" : "") + " (" + fmtDur(n.dur) + " j ouvrés)") + (pinned ? "\nDate imposée" : n.driver ? "\nCalée par un lien" : "") + (readOnly ? "" : "\nGlisser pour déplacer");
             return (<div key={key} style={rowStyle} className="pg-trow" data-key={key}>
               {n.ms
@@ -422,7 +450,8 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
                     style={{ position: "absolute", left: X(n.start) + px / 2 - 8, top: MID - Math.min(8, BAR_H / 2), width: Math.min(16, BAR_H), height: Math.min(16, BAR_H), transform: "rotate(45deg)", background: col, border: on ? "2px solid " + T.ink900 : "1px solid #fff", outline: ch ? "2px dashed #E08A00" : "none", outlineOffset: 2, boxSizing: "border-box", cursor: readOnly ? "default" : "grab", borderRadius: 4 }} />
                 : <div title={tipTxt} data-dnd-drag="1" onPointerDown={e => startDrag(e, { kind: "move", pj: r.p.pj, step: r.k, node: n })} onClick={() => pick(r.p.pj, r.k)} onDoubleClick={e => { if (!readOnly) setQe({ pj: r.p.pj, step: r.k, x: e.clientX, y: e.clientY }); }} data-key={key} className="pg-bar"
                     style={{ position: "absolute", left: X(n.start) + hL, width: bw, top: BAR_T, height: BAR_H, borderRadius: 6, background: col, outline: on ? "2px solid " + T.ink900 : ch ? "2px dashed #E08A00" : "none", outlineOffset: 1, cursor: readOnly ? "default" : "grab", display: "flex", alignItems: "center", justifyContent: "center", color: inkOn(col), fontSize: 12, fontWeight: 500, overflow: "hidden", boxSizing: "border-box" }}>
-                    {fits ? <span style={{ pointerEvents: "none", padding: "0 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lab}</span> : bw >= 40 ? <span style={{ pointerEvents: "none", fontFamily: T.fontMono }}>{n.noDur ? "?" : fmtDur(n.dur) + " j"}</span> : null}
+                    {/* v744 (maquette v745, points 2 et 4) : l'étiquette reste lisible quand la barre commence avant la vue (« ← … ») ; la durée n'est plus répétée dans la barre */}
+                    {fits && (cutL <= 0 || bw - cutL >= lab.length * 6.4 + 28) ? <span style={{ pointerEvents: "none", padding: "0 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...(cutL > 0 ? { position: "absolute", left: cutL } : {}) }}>{cutL > 0 ? "← " : ""}{lab}</span> : null}
                     {!readOnly && <div onPointerDown={e => startDrag(e, { kind: "resize", pj: r.p.pj, step: r.k, node: n })} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 7, cursor: "ew-resize", background: "rgba(0,0,0,.14)", borderRadius: "0 6px 6px 0" }} />}
                   </div>}
               {/* v420 : buffer de la gamme — pris en compte = les derniers jours de la barre hachurés ; sinon pointillé après la barre */}
@@ -432,8 +461,9 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
                   background: n.bufIn ? "repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 3px, transparent 3px 7px)" : "repeating-linear-gradient(135deg," + col + " 0 2px, transparent 2px 7px)", border: n.bufIn ? "none" : "1.5px dashed " + col, opacity: n.bufIn ? 1 : 0.75 }} />; })()}
               {!readOnly && (() => { const xs = n.ms ? X(n.start) + px / 2 - 20 : X(n.start) - 16, xe = n.ms ? X(n.start) + px / 2 + 12 : X(n.finish) + px + 4; const cy = r.y + ROW_H / 2;
                 const H = (x, side, label) => <span role="button" aria-label={label} title={label} className={"pg-h" + (lk || on || linkFrom ? " on" : "")} data-key={key} data-side={side} onMouseDown={e => startLink(e, key, side, x + 6, cy)} style={{ position: "absolute", left: x - 1, top: MID - 7, width: 14, height: 14, borderRadius: 8, border: "2px solid " + T.accentInk, background: T.card, cursor: "crosshair", boxSizing: "border-box" }} />;
-                return <>{H(xs, "start", "Tirer vers une autre tâche pour créer un lien depuis le début (SS / SF)")}{H(xe, "end", "Tirer vers une autre tâche pour créer un lien depuis la fin (FS / FF)")}</>; })()}
-              {!fits && <span aria-hidden="true" style={{ position: "absolute", left: n.ms ? X(n.start) + px / 2 + 26 : X(n.finish) + px + 22, top: MID - 8, fontSize: 12, fontWeight: 500, color: T.ink900, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 2 }}>{lab}{!n.ms && !n.noDur ? <span style={{ color: T.ink500, fontWeight: 400 }}> · {n.dur} j</span> : null}</span>}
+                return <>{H(xs, "start", "Tirer vers une autre tâche pour la lier au début de celle-ci")}{H(xe, "end", "Tirer vers une autre tâche pour qu'elle commence après la fin de celle-ci")}</>; })()}
+              {!fits && (() => { const x0 = n.ms ? X(n.start) + px / 2 + 26 : X(n.finish) + px + 22, cut = (n.ms ? X(n.start) + px / 2 < visL : x0 < visL + 4) && x0 + (lab.length + 10) * 6.4 > visL; // v744 : jalon daté, durée écrite une fois, virgule décimale
+                return <span aria-hidden="true" style={{ position: "absolute", left: cut ? visL + 4 : x0, top: MID - 8, fontSize: 12, fontWeight: 500, color: T.ink900, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 2, ...(cut ? { background: T.card, padding: "0 3px", borderRadius: 3 } : {}) }}>{cut ? "← " : ""}{lab}{n.ms ? <span style={{ color: T.ink500, fontWeight: 400 }}> {fmtShort(n.start)}</span> : !n.noDur ? <span style={{ color: T.ink500, fontWeight: 400 }}> · {fmtDur(n.dur)} j</span> : null}</span>; })()}
               {n.off && [...n.off].map(i => <span key={"off" + i} title={"Pas de production le " + fmtIso(cal.dateOf(i))} aria-hidden="true" style={{ position: "absolute", left: X(cal.dateOf(i)), width: Math.max(2, px), top: BAR_T, height: BAR_H, zIndex: 2, pointerEvents: "none", background: T.surface, backgroundImage: "repeating-linear-gradient(135deg," + T.line + " 0 2px,transparent 2px 5px)" }} />)}
               {pinned && !n.ms && <span title="Date imposée" aria-hidden="true" style={{ position: "absolute", left: X(n.start) - 10, top: MID - 3, width: 6, height: 6, borderRadius: 4, background: T.ink700, pointerEvents: "none" }} />}
             </div>);

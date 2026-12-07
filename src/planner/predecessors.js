@@ -1,4 +1,4 @@
-import { nodeKey, splitKey, stepKeysOf, addLink, schedule } from "./engine";
+import { nodeKey, splitKey, stepKeysOf, addLink, schedule, stepLabel, fmtDur } from "./engine";
 import { parsePredecessors } from "./importPlan";
 
 // Colonne « Prédécesseurs » façon MS Project : numéros de ligne, type (FS par défaut) et décalage en jours ouvrés.
@@ -30,4 +30,14 @@ export function applyPredText(plan, key, text, cal) {
   const s = schedule(np, cal);
   if (s.cycle) { const x = splitKey(s.cycle[0]); return { error: "Ce lien créerait une boucle (autour de " + x.pj + ")." }; }
   return { plan: np };
+}
+
+// v744 (maquette v745-planificateur.html, point 9) : colonne « Commence après » écrite en mots (règle V732 : jamais « FS / SS »).
+// La saisie garde les numéros de ligne (« 2 ; 7SS+3j ») ; l'affichage dit ce que fait le lien.
+const TYPE_WORDS = { FS: "", SS: "début de ", FF: "même fin que ", SF: "fin après le début de " };
+export function predWords(plan, key, seq = false) {
+  const me = splitKey(key).pj;
+  const lab = k => { const s = splitKey(k), p = (plan.pjs || []).find(x => x.pj === s.pj); const n = p ? stepLabel(p, s.step) : s.step; return s.pj === me ? n : s.pj + " · " + n; };
+  return (plan.links || []).filter(l => l.to === key && !!l.seq === seq)
+    .map(l => (TYPE_WORDS[l.type] || "") + lab(l.from) + (l.lag ? " " + (l.lag > 0 ? "+ " : "− ") + fmtDur(Math.abs(l.lag)) + " j" : "")).join(", ");
 }

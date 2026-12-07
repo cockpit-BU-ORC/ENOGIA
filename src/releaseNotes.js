@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v745",
+    date: "2026-12-07",
+    title: "V745 : Planificateur : aujourd'hui en encre, rien de coupé au bord, dates en mots",
+    items: [
+      { t: "Planificateur", d: "Aujourd'hui est un trait fin à l'encre et la semaine en cours est soulignée. Un jalon ou une barre qui commence avant la vue s'écrit au bord (« ← Arrivée 17 nov. ») et un départ plus loin s'annonce à droite (« Départ 1 mars → », un clic y mène)." },
+      { t: "Planificateur", d: "Le tableau donne le rang de chaque PJ, sa plaque et des dates en mots ; « Commence après » remplace « Prédécesseurs » et se lit en mots. Le planning prend toute la hauteur de l'écran, et au téléphone il se lit en une ligne par PJ." },
+    ],
+  },
+  {
     id: "2026-12-v744",
     date: "2026-12-07",
     title: "V744 : SAV : la reprise de l'historique ne remet que les lignes cochées",
