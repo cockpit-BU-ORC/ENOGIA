@@ -2344,4 +2344,8 @@ export const RELEASE_CATALOG = [
   { v: "749", t: "SAV : restaurer les tickets depuis la copie bêta", items: [
     ["SAV", "Restauration des tickets et interventions depuis la copie bêta (planning/beta_sav)"],
   ] },
+  { v: "750", t: "SAV / MES : priorités P1 à P5 ; livret écrit sans fichier Word", items: [
+    ["SAV / MES", "Priorité des tickets de P1 à P5 (anciens : Haute = P1, Moyenne = P3, Basse = P5), « Priorité P1 ou P2 » dans les chiffres"],
+    ["Tests", "« Écrire le livret » sans import Word, import Word en bouton secondaire"],
+  ] },
 ];

@@ -1,12 +1,11 @@
-import { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed } from "./savFlow";
+import { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed, PRIOS, DEFAULT_PRIO, prioOf, prioRank, isHighPrio } from "./savFlow";
 // v326 — SAV / MES (demandes D1 à D6, maquette v325-sav-mes.html validée : « Go tout faire »). Le Cockpit devient l'outil du SAV :
 // tickets, interventions, planning des équipes, parc ; pas d'import du fichier Google Sheets. Calculs purs (testés dans savModel.test.js).
 // Données : planning/sav = { tickets: { id: … }, inters: { id: … }, parc: { PJ: … }, techs: [noms] } (écrit par le SAV)
 //           planning/savDemandes = { items: { id: … } } (demandes des chefs de projet sur un jour libre, écrit par tout compte ENOGIA)
 
 // Types de demande et leurs étapes (reprises de l'onglet DB du fichier SAV)
-export { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed }; // v697 : types réglables // v435 : définis dans ./savFlow (module léger, lu par l'accueil)
-export const PRIOS = [["h", "Haute"], ["m", "Moyenne"], ["b", "Basse"]];
+export { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed, PRIOS, DEFAULT_PRIO, prioOf, prioRank, isHighPrio }; // v697 : types réglables // v435 : définis dans ./savFlow (module léger, lu par l'accueil)
 export const ORIGINS = ["Client", "BU ORC", "BU EPC", "BU TUI", "BU Support", "Pôle SAV", "Chef de projet"];
 export const INTER_TYPES = ["Mise en service", "Préliminaire à la MES", "Amélioration MES", "Maintenance préventive", "Maintenance curative", "Diagnostic sur site", "Visite de site", "Audit sur site", "Démantèlement", "Autre"];
 export const INTER_STATUS = ["À planifier", "Planifiée", "En cours", "Réalisée", "Validée", "Non validée", "Annulée"];
@@ -79,7 +78,7 @@ export function answerChange(d, inter, ok, by, note) {
 export function acceptDemande(dem, doc, today = new Date()) {
   const tickets = (doc && doc.tickets) || {}, inters = (doc && doc.inters) || {};
   const tid = nextTicketId(tickets, today), iid = nextInterId(inters), days = demandeDays(dem);
-  const ticket = { pj: dem.pj, type: dem.type || "cur", prio: "m", step: 3, resp: "", orig: "Chef de projet", date: isoD(today), det: dem.obj || "", inters: [iid], by: dem.by || "", demande: dem.id || "" };
+  const ticket = { pj: dem.pj, type: dem.type || "cur", prio: DEFAULT_PRIO, step: 3, resp: "", orig: "Chef de projet", date: isoD(today), det: dem.obj || "", inters: [iid], by: dem.by || "", demande: dem.id || "" };
   const inter = { tk: tid, pj: dem.pj, obj: dem.obj || "", type: dem.interType || "Maintenance curative", resp: "", who: [], a: days[0], b: days[days.length - 1], st: "À planifier", prep: [], clo: [], costs: {} }; // v335 : dates à confirmer avec le client
   return { tid, ticket, iid, inter };
 }
@@ -110,7 +109,7 @@ export function savKpis(doc, dem, today = new Date()) {
   const sat = T.map(t => Number(t.satisf)).filter(x => x > 0);
   const month = I.filter(i => i.a && String(i.a).slice(0, 7) === m0 && i.st !== "Annulée");
   return {
-    open: open.length, high: open.filter(t => t.prio === "h").length,
+    open: open.length, high: open.filter(isHighPrio).length,
     avgDays: ages.length ? Math.round(ages.reduce((a, b) => a + b, 0) / ages.length) : null,
     satisf: sat.length ? Math.round(sat.reduce((a, b) => a + b, 0) / sat.length * 10) / 10 : null,
     toPlan: I.filter(i => i.st !== "Annulée" && (!i.a || !i.b || i.st === "À planifier")).length,
@@ -154,7 +153,7 @@ export function savStats(doc, techs, today = new Date(), months = 12) {
   const ages = closed.map(t => ticketAge(t, today)).filter(x => x != null);
   const tByType = {}; opened.forEach(t => { const l = typeOf(t.type)[1]; tByType[l] = (tByType[l] || 0) + 1; });
   const sat = closed.map(t => Number(t.satisf)).filter(x => x > 0);
-  const tickets = { open: T.filter(t => !isClosed(t)).length, high: T.filter(t => !isClosed(t) && t.prio === "h").length, opened: opened.length, closed: closed.length,
+  const tickets = { open: T.filter(t => !isClosed(t)).length, high: T.filter(t => !isClosed(t) && isHighPrio(t)).length, opened: opened.length, closed: closed.length,
     avgDays: ages.length ? Math.round(ages.reduce((a, b) => a + b, 0) / ages.length) : null, over30: T.filter(t => !isClosed(t) && (ticketAge(t, today) || 0) > 30).length,
     satisf: sat.length ? Math.round(sat.reduce((a, b) => a + b, 0) / sat.length * 10) / 10 : null,
     byType: Object.entries(tByType).sort((a, b) => b[1] - a[1]),

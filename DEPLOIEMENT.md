@@ -6725,3 +6725,10 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ce qui change : à côté de « Restaurer une sauvegarde », « Restaurer depuis la copie bêta » (admins, production seulement) lit `planning/beta_sav` sur le serveur et passe par le même aperçu (`restorePlan` : seuls les tickets et interventions absents reviennent, rien n'est écrasé). La date de la copie est affichée.
 - Attention : ne pas relancer la copie production → bêta avant la restauration (elle écraserait la copie bêta par le SAV vide).
 - Fichier : `src/components/SavPage.js`.
+
+## V750 — SAV / MES : priorités P1 à P5 ; livret écrit sans fichier Word
+- Ce qui change (demandes de Gabriel : « mettre P1 à P5 » pour les tickets SAV / MES ; « on ne veut plus mettre le fichier Word dans le livret, le modifier en live ») :
+  - Tickets SAV / MES : priorité P1 (la plus urgente) à P5, comme les sujets CoTech (`PRIOS`, `prioOf`, `prioRank`, `isHighPrio` dans `src/savFlow.js`, testés). Les anciens tickets (`h` / `m` / `b`) se lisent sans réécriture : Haute = P1, Moyenne = P3, Basse = P5. Nouveau ticket : P3. « Haute priorité » devient « Priorité P1 ou P2 » (chiffres, KPI, cadran Tickets SAV ouverts de l'accueil). Import Excel : « P1 »…« P5 » reconnus, Haute / Basse repris.
+  - Livret de configuration : « Écrire le livret » est l'action principale de Tests › Checklists › Livret, même sans livret (`EMPTY_BOOK`) ; l'import Word devient secondaire (« Partir d'un manuel Word… » / « Remplacer par un manuel Word… ») ; la fiche de tests d'un PJ ne demande plus d'importer le Word.
+- Fichiers : `src/savFlow.js`, `src/savModel.js`, `src/savImport.js`, `src/components/SavPage.js`, `src/components/RoleHome.js`, `src/demo/demoData.js`, `src/components/ChecklistsView.js`, `src/components/TestFiche.js`, tests `src/savModel.test.js`, `src/savImport.test.js`.
+- Pas de nouvelle clé `localStorage` ; aucune donnée réécrite en base.

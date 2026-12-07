@@ -133,3 +133,11 @@ test("v425 : une même personne sur 2 interventions qui se chevauchent = conflit
   expect(techClashes(inters, "A", { ...inters.A, b: "2026-12-09" })).toEqual([]);
   expect([...clashSet(inters)].sort()).toEqual(["A|Arthur", "B|Arthur"]);
 });
+
+// v750 : priorité d'un ticket de P1 à P5 ; anciens tickets (h / m / b) lus sans réécriture
+test("priorité P1 à P5, anciennes valeurs reprises", () => {
+  const { prioOf, prioRank, isHighPrio } = require("./savModel");
+  expect(prioOf({ prio: "h" })).toBe("P1"); expect(prioOf({ prio: "m" })).toBe("P3"); expect(prioOf({ prio: "b" })).toBe("P5");
+  expect(prioOf({ prio: "P4" })).toBe("P4"); expect(prioOf({})).toBe("P3"); expect(prioRank({ prio: "P2" })).toBe(2);
+  expect(isHighPrio({ prio: "P2" })).toBe(true); expect(isHighPrio({ prio: "P3" })).toBe(false); expect(isHighPrio({ prio: "h" })).toBe(true);
+});

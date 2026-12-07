@@ -33,8 +33,8 @@ test("reprise de l'historique : tickets, interventions, parc, contrats", () => {
       ["", "", "", "", "En cours", "PJ231", "", "MP231-001", "Date", "Premium", "-", "7 200,00 €", "15/09/2022", "4", "15/08/2026", "14/09/2026", "13/09/2028"]],
   };
   const h = parseSavHistory(sheets);
-  expect(h.tickets["TC-26-04"]).toMatchObject({ pj: "PJ360", type: "cur", prio: "h", closedAt: "2026-01-21", satisf: 5, inters: ["INT-003"], step: 6 });
-  expect(h.tickets["TC-26-03"]).toMatchObject({ type: "dev", prio: "b", step: 4 });
+  expect(h.tickets["TC-26-04"]).toMatchObject({ pj: "PJ360", type: "cur", prio: "P1", closedAt: "2026-01-21", satisf: 5, inters: ["INT-003"], step: 6 });
+  expect(h.tickets["TC-26-03"]).toMatchObject({ type: "dev", prio: "P5", step: 4 });
   expect(h.tickets["TC-26-03"].closedAt).toBeUndefined();
   expect(h.inters["INT-003"]).toMatchObject({ tk: "TC-26-04", a: "2026-01-10", b: "2026-01-16", st: "Réalisée", resp: "Tech A", who: ["Tech C"], reussite: "Succès" });
   expect(h.inters["INT-003"].prep).toEqual(expect.arrayContaining(["Communication au client", "Ordre de mission", "Check-list PdR et matériels"]));

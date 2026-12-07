@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v750",
+    date: "2026-12-07",
+    title: "V750 : SAV / MES : priorités P1 à P5 ; livret écrit sans fichier Word",
+    items: [
+      { t: "SAV / MES", d: "La priorité d'un ticket va de P1 (la plus urgente) à P5, comme les sujets CoTech. Les anciens tickets se lisent Haute = P1, Moyenne = P3, Basse = P5." },
+      { t: "Tests", d: "Le livret de configuration s'écrit et se modifie directement dans Tests › Checklists, sans fichier Word ; l'import Word reste possible pour repartir d'un manuel." },
+    ],
+  },
+  {
     id: "2026-12-v749",
     date: "2026-12-07",
     title: "V749 : SAV : restaurer les tickets depuis la copie bêta",

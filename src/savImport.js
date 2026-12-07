@@ -57,7 +57,7 @@ export function rowsOf(aoa, key) {
 const g = (o, ...keys) => { for (const k of keys) { const v = o[norm(k)]; if (v != null && s(v) !== "") return v; } return ""; };
 const TYPE_MAP = [[/CURATIVE/, "cur"], [/PREVENTIVE/, "prev"], [/MISE EN SERVICE/, "mes"], [/DEVIS/, "dev"], [/QUESTION.*TECH/, "qtech"], [/QUESTION.*COMM/, "qcom"], [/AUDIT/, "audit"], [/DIAGNOSTIC/, "diag"]];
 const typeKey = v => { const k = norm(v); const m = TYPE_MAP.find(([re]) => re.test(k)); return m ? m[1] : "autre"; };
-const prioKey = v => { const k = norm(v); return k.startsWith("HAUT") ? "h" : k.startsWith("BAS") ? "b" : "m"; };
+const prioKey = v => { const k = norm(v), p = k.match(/^P ?([1-5])(?: |$)/); return p ? "P" + p[1] : k.startsWith("HAUT") ? "P1" : k.startsWith("BAS") ? "P5" : "P3"; }; // v750 : P1 à P5 (Haute = P1, Basse = P5)
 const pickItems = (v, ref) => { const R = ref.map(x => [norm(x).slice(0, 12), x]); return [...new Set(list(v).map(x => { const k = norm(x).slice(0, 12); const hit = R.find(([r]) => r === k) || R.find(([r]) => r.slice(0, 7) === k.slice(0, 7)); return hit ? hit[1] : null; }).filter(Boolean))]; };
 const INTER_ST = { "EN ATTENTE DE PLANIFICATION": "À planifier", CREE: "À planifier", PLANIFIEE: "Planifiée", "EN COURS": "En cours", REALISEE: "Réalisée", VALIDEE: "Validée", "NON VALIDEE": "Non validée", ANNULE: "Annulée", ANNULEE: "Annulée" };
 const cap = t => s(t).toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());

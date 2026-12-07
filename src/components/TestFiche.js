@@ -90,7 +90,7 @@ export function BookStep({ r, plan, book, bookApi, canMark, saveTests, who, canA
   const steps = bookStepsOf(book);
   const io = useBookIo({ r, plan, book: book || {}, saveTests, who, meta, signApi }), pr = manualProgress(book, io.rows);
   const nx = steps.findIndex(x => !(io.rows[x.id] || {}).v), resumeAt = nx < 0 ? "" : " · " + (() => { let k = 0; for (const c of book.chapters) { const j = c.steps.findIndex(y => y.id === steps[nx].id); if (j >= 0) return (k + 1) + "." + (j + 1); k++; } return ""; })() + " " + steps[nx].title;
-  if (!steps.length) return <div style={{ border: "1px dashed " + T.line, borderRadius: 12, padding: 16, color: T.ink700, fontSize: FZ.sm }}>Le livret de configuration n'est pas encore chargé.{canAdmin ? " Importez le manuel Word dans Tests › Checklists › Livret de configuration : il est découpé en chapitres et en étapes." : " Un administrateur l'importe dans Tests › Checklists."}</div>;
+  if (!steps.length) return <div style={{ border: "1px dashed " + T.line, borderRadius: 12, padding: 16, color: T.ink700, fontSize: FZ.sm }}>Le livret de configuration n'est pas encore écrit.{canAdmin ? " Écrivez-le dans Tests › Checklists › Livret de configuration (« Écrire le livret ») : il se modifie ensuite à tout moment, sans fichier Word." : " Un administrateur l'écrit dans Tests › Checklists."}</div>;
   return <>
     <div style={{ display: "grid", gridTemplateColumns: "minmax(160px,200px) minmax(0,1fr)", gap: 24, alignItems: "start" }} className="enogia-book-cover">
       <button type="button" onClick={() => { setFocus(null); setOpen(true); }} aria-label={"Ouvrir le livret de configuration de " + r.pj}

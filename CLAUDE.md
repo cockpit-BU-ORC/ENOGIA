@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- la priorité d'un ticket SAV / MES se lit par `prioOf` (P1 à P5, src/savFlow.js, testé), jamais `t.prio` directement ; « haute priorité » = `isHighPrio` (P1 ou P2) ; le livret de configuration s'écrit et se modifie dans le site (`BookEditor`), le Word n'est qu'un point de départ facultatif. (V750)
 - dans la fiche d'un PJ, une information s'écrit une seule fois : un chiffre en tuile n'est pas répété dans « À traiter » (la tuile en défaut s'ouvre d'un clic) ; une date s'y écrit en mots (`dmy`). (V748)
 - un `setDoc(…, { merge: true })` ne porte jamais une carte vide (`cleanMerge`, src/savRestore.js) : Firestore remplacerait tout le champ (tickets SAV perdus en V744) ; une restauration depuis la sauvegarde de la nuit ne remet que ce qui manque (`restorePlan`). (V747)
 - dans le planificateur, une étiquette de la frise n'est jamais coupée au bord de la vue : elle s'y colle avec « ← » (avant la vue) ou « → » (après, cliquable) ; une date de tableau s'écrit en mots (`fmtDay`), un lien en mots (`predWords`), la saisie gardant les n° de ligne ; une zone qui défile du planificateur prend sa hauteur de `useFitHeight`. (V745)
@@ -223,12 +224,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V750** : **SAV / MES : priorités P1 à P5 ; livret écrit sans fichier Word** : priorité de ticket P1–P5 (`prioOf`, `prioRank`, `isHighPrio` dans savFlow.js ; anciens h / m / b lus Haute = P1, Moyenne = P3, Basse = P5, sans réécriture) ; « Écrire le livret » même sans livret, import Word secondaire.
+- **V749** : **SAV : restaurer depuis la copie bêta** : « Restaurer depuis la copie bêta » lit `planning/beta_sav` (copie production → bêta) et remet les tickets et interventions absents par `restorePlan`.
 - **V748** : **Fiche d'un PJ : départ écrit une fois, dates en mots, tuiles qui s'ouvrent** (maquette v746-fiche-pj validée) : court repère d'état, croix sans fond, dates en mots (`dmy`, `inDays`), départ dans sa tuile seulement, tuiles Tests / RAI en défaut cliquables et absentes d'« À traiter », tuiles à filet, commentaire daté à filet, pied en mots ; téléphone : croix sur la ligne du titre, ruban sur une ligne, chiffres en lignes (`e-fiche-*`, styles.css).
 - **V747** : **SAV : la reprise n'efface plus rien, restauration depuis la sauvegarde** : `cleanMerge` (jamais de carte vide dans un `setDoc` merge : elle remplaçait tout le champ, tickets perdus en V744) ; « Restaurer une sauvegarde » remet depuis le `.json.gz` de la nuit les tickets et interventions absents (`restorePlan`, testé).
 - **V746** : **Planificateur : colonne des PJ resserrée** (demandé : « supprimer les espaces ») : poignée ⋮⋮ dans la colonne N°, colonne de priorité seulement si un PJ en a une (« Passer ses tâches en premier » dans ⋯), nom du projet avant le S/N (12 px), jalons trop proches du bord droit joints à son étiquette.
 - **V745** : **Planificateur : aujourd'hui en encre, rien de coupé au bord, dates en mots** (maquette v745 validée) : trait d'aujourd'hui à l'encre, semaine soulignée (`TODAY_TXT`) ; étiquettes collées au bord de la vue (« ← Arrivée 17 nov. », « Départ 1 mars → » cliquable) ; plus de n° de PJ après le départ ni de durée en double ; tableau : rang, `PjPlate`, `fmtDay`, chiffres en Satoshi, « Commence après » en mots (`predWords`) ; `useFitHeight` ; Couloirs : charge légendée, trait épais au-dessus de la capacité, aide en ⓘ ; fenêtre d'une tâche en mots, virgule ; téléphone : `PhoneList`.
-- **V744** : **SAV : reprise de l'historique au choix** : `HistoryImport` liste les tickets et interventions absents avec une case chacun (parc en option) ; seules les lignes cochées sont écrites — pour remettre une intervention supprimée sans faire revenir les autres.
-- **V743** : **Liste : « À surveiller » réservée aux achats, CdP ORC et admins** : `TableView canWatch` (propriétaire, `isSuperAdmin()`, rôle `achats` ou `cdp`) ; sans ce droit, ni colonne, ni choix dans « Colonnes », ni repères RAI / Achats sur les cartes de téléphone.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

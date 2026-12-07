@@ -116,6 +116,7 @@ export function ChecklistsView({ doc, commit, book, bookApi }) {
 
 // D13 : import du manuel Word → chapitres et étapes (manualImport.js) ; images réduites (1 100 px de large au plus, JPEG) dans des documents à part
 const imgKey = src => slug(src).replace(/\//g, "-");
+const EMPTY_BOOK = { title: "Livret de configuration", ref: "", chapters: [] }; // v750 : livret écrit sur place, sans Word
 function BookImportView({ book, bookApi }) {
   const [read, setRead] = useState(null), [prev, setPrev] = useState(null), [busy, setBusy] = useState(""), [err, setErr] = useState(""), [meta, setMeta] = useState({ title: "", ref: "" });
   const cur = bookStepsOf(book), pick = async e => {
@@ -141,15 +142,16 @@ function BookImportView({ book, bookApi }) {
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "12px 14px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
       <div style={{ flex: "1 1 320px" }}>
-        <div style={{ fontSize: 16, fontWeight: 600 }}>Livret de configuration · {cur.length ? (book.title || "Livret") : "pas encore chargé"}</div>
-        <div style={{ fontSize: 13, color: T.ink500 }}>{cur.length ? (book.ref ? book.ref + " · " : "") + book.chapters.length + " chapitres · " + cur.length + " étapes" + (book.at ? " · importé le " + new Date(book.at).toLocaleDateString("fr-FR") + (book.by ? " par " + book.by : "") : "") : "Importez le manuel Word : il est découpé en chapitres (titres 1) et en étapes (chaque titre qui porte du texte, un tableau ou une image)."}</div>
+        <div style={{ fontSize: 16, fontWeight: 600 }}>Livret de configuration · {cur.length ? (book.title || "Livret") : "pas encore écrit"}</div>
+        <div style={{ fontSize: 13, color: T.ink500 }}>{cur.length ? (book.ref ? book.ref + " · " : "") + book.chapters.length + " chapitres · " + cur.length + " étapes" + (book.at ? " · importé le " + new Date(book.at).toLocaleDateString("fr-FR") + (book.by ? " par " + book.by : "") : "") : "Écrivez-le ici, chapitre par chapitre : il se modifie ensuite à tout moment, sans fichier Word."}</div>
       </div>
       {cur.length > 0 && <button type="button" onClick={() => setRead({ mode: "read" })} style={btn(true, true)}>Lire le livret</button>}
-      {bookApi && book && <button type="button" onClick={() => setRead({ mode: "edit" })} style={btn(true, true)}>{cur.length ? "Modifier le livret" : "Écrire le livret"}</button>}{/* v731 (maquette V733, point A) : modifier sur place */}{/* v729 (point 2D) : le livret se lit seul, comme un mode d'emploi */}
-      <label style={{ ...btn(true), display: "inline-flex", alignItems: "center", cursor: busy ? "default" : "pointer" }}>Importer le manuel Word…<input type="file" accept=".docx" disabled={!!busy} onChange={pick} aria-label="Manuel Word (.docx)" style={{ display: "none" }} /></label>
+      {/* v750 (demandé : « on ne veut plus passer par le fichier Word, le modifier en live ») : « Écrire le livret » même quand aucun livret n'existe ; l'import Word devient secondaire */}
+      {bookApi && <button type="button" onClick={() => setRead({ mode: "edit" })} style={btn(true)}>{cur.length ? "Modifier le livret" : "Écrire le livret"}</button>}{/* v731 (maquette V733, point A) : modifier sur place */}{/* v729 (point 2D) : le livret se lit seul, comme un mode d'emploi */}
+      <label title="Remplace tout le livret par le contenu d'un manuel Word" style={{ ...btn(false), display: "inline-flex", alignItems: "center", cursor: busy ? "default" : "pointer" }}>{cur.length ? "Remplacer par un manuel Word…" : "Partir d'un manuel Word…"}<input type="file" accept=".docx" disabled={!!busy} onChange={pick} aria-label="Manuel Word (.docx)" style={{ display: "none" }} /></label>
     </section>
     {read && read.mode === "read" && <BookReader r={null} book={book} bookApi={bookApi} canMark={false} io={null} focus={read.id ? { id: read.id } : null} onEdit={id => setRead({ mode: "edit", id })} onClose={() => setRead(null)} />}
-    {read && read.mode === "edit" && <BookEditor book={book} bookApi={bookApi} startId={read.id} onRead={id => setRead({ mode: "read", id })} onClose={() => setRead(null)} />}
+    {read && read.mode === "edit" && <BookEditor book={book || EMPTY_BOOK} bookApi={bookApi} startId={read.id} onRead={id => setRead({ mode: "read", id })} onClose={() => setRead(null)} />}
     {busy && <div role="status" style={{ fontSize: FZ.sm, color: T.ink700, fontWeight: 600 }}>{busy}</div>}
     {err && <div role="alert" style={{ fontSize: FZ.sm, color: T.red600, fontWeight: 600 }}>{err}</div>}
     {prev && <section style={{ background: T.card, border: "1.5px solid " + T.ink900, borderRadius: 12, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>

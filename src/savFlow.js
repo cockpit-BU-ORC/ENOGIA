@@ -19,3 +19,11 @@ export function setTicketTypes(L) { TICKET_TYPES = validTypes(L) ? L : DEFAULT_T
 export const typeOf = k => TICKET_TYPES.find(t => t[0] === k) || DEFAULT_TICKET_TYPES.find(t => t[0] === k) || TICKET_TYPES.find(t => t[0] === "autre") || TICKET_TYPES[TICKET_TYPES.length - 1];
 export const flowOf = k => typeOf(k)[2];
 export const isClosed = t => !!t && (!!t.closedAt || (t.step || 0) >= flowOf(t.type).length - 1);
+
+// v750 (demandé : « mettre P1 à P5 » pour les tickets SAV / MES, comme les sujets CoTech) : priorité d'un ticket de P1 (la plus urgente) à P5.
+// Les anciens tickets (h / m / b) se lisent sans réécriture : Haute = P1, Moyenne = P3, Basse = P5. « Haute priorité » = P1 ou P2.
+export const PRIOS = [["P1", "P1 · la plus urgente"], ["P2", "P2"], ["P3", "P3"], ["P4", "P4"], ["P5", "P5 · la moins urgente"]];
+export const DEFAULT_PRIO = "P3";
+export const prioOf = t => { const p = String((t && t.prio) || "").trim().toUpperCase(); return /^P[1-5]$/.test(p) ? p : p === "H" ? "P1" : p === "B" ? "P5" : DEFAULT_PRIO; };
+export const prioRank = t => Number(prioOf(t).slice(1));
+export const isHighPrio = t => prioRank(t) <= 2;

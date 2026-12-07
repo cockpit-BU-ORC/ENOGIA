@@ -2,6 +2,8 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V744** : **SAV : reprise de l'historique au choix** : `HistoryImport` liste les tickets et interventions absents avec une case chacun (parc en option) ; seules les lignes cochées sont écrites — pour remettre une intervention supprimée sans faire revenir les autres.
+- **V743** : **Liste : « À surveiller » réservée aux achats, CdP ORC et admins** : `TableView canWatch` (propriétaire, `isSuperAdmin()`, rôle `achats` ou `cdp`) ; sans ce droit, ni colonne, ni choix dans « Colonnes », ni repères RAI / Achats sur les cartes de téléphone.
 - **V742** : **Calendrier : aujourd'hui en encre, jalons en mots, Semaines en bandes** (maquette v744 validée) : trois états de tâche légendés (fait gris ✓, en cours plein, à venir pâle), jalons en mots avec leur date, événement hors de la vue au bord, étape du jour en mots, Semaines en bandes continues, téléphone en deux lignes (`CalendarMachines.js`, aussi le Gantt des tâches).
 - **V741** : **Tests : livret, debug et tests en un seul parcours** (maquette v743 validée) : frise des familles, étape suivante verrouillée, reprise là où on s'est arrêté ; livret → récap + signature → checklist de debug ouverte seule → checklist de tests ; blocs graphique, validation et schéma annoté dans l'éditeur (`FlowParts.js`, `BookBlocks.js`, `bookEdit.js` testé).
 - **V740** : **Tests : un référent et un suppléant pour chaque test FAT** : Tests › Catalogue, `ref` / `sup` (id de testeur) par test (`setTestPeople`, `peopleOfTest`, testés) ; affichés sous le test dans la checklist de tests.

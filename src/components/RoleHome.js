@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { WidgetBoard, widgetsFromSpans } from "./WidgetBoard";
 import { T, FZ, btn } from "../theme";
 import { isPhone } from "../useIsPhone";
-import { isClosed as savClosed } from "../savFlow";
+import { isClosed as savClosed, isHighPrio, prioOf } from "../savFlow";
 import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, SHIPPED_SINCE, countShippedYTD, Avatar } from "../pjMeta";
 import { buildFeed, whenTxt } from "../liveFeed"; // v418 : fil « En direct »
 import { AdvanceCtx, exportAdvanceXlsx } from "../advanceCtx"; // v426 : export de l'avancement pour le DAF
@@ -741,9 +741,9 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
     right={c ? <span style={{ fontSize: 12, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: bad ? T.red600 : T.ink500, fontWeight: bad ? 600 : 400 }}>{c}</span> : null} />;
   const goSav = () => onGo && onGo("sav"), goAch = () => onGo && onGo("achats");
   const daysTo = d => Math.round((new Date(dIso(d) + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5);
-  W.savTickets = { label: "Tickets SAV ouverts", span: 6, only: () => !!savDoc, render: z => { const L = Object.entries((savDoc && savDoc.tickets) || {}).filter(([, t]) => t && !savClosed(t)).map(([id, t]) => ({ id, t, age: t.date ? -daysTo(t.date) : 0 })).sort((a, b) => (a.t.prio === "h" ? 0 : 1) - (b.t.prio === "h" ? 0 : 1) || b.age - a.age);
-    return sec("savTickets", "Tickets SAV ouverts", S.depart.ring, <><Head title="Tickets SAV ouverts" sub={L.filter(x => x.t.prio === "h").length + " en priorité haute"} count={L.length} />
-      {L.length === 0 ? empty("check", "Aucun ticket ouvert", "") : L.slice(0, z === "xl" ? 8 : 5).map(x => line(x.id, <LeadChip tone={x.age > 30 ? "bad" : x.t.prio === "h" ? "warn" : ""} col>{x.age}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>jours</span></LeadChip>, x.t.pj || "—", (x.t.prio === "h" ? "priorité haute · " : "") + (x.t.det || ""), "", false, goSav))}</>); } };
+  W.savTickets = { label: "Tickets SAV ouverts", span: 6, only: () => !!savDoc, render: z => { const L = Object.entries((savDoc && savDoc.tickets) || {}).filter(([, t]) => t && !savClosed(t)).map(([id, t]) => ({ id, t, age: t.date ? -daysTo(t.date) : 0 })).sort((a, b) => (isHighPrio(a.t) ? 0 : 1) - (isHighPrio(b.t) ? 0 : 1) || b.age - a.age);
+    return sec("savTickets", "Tickets SAV ouverts", S.depart.ring, <><Head title="Tickets SAV ouverts" sub={L.filter(x => isHighPrio(x.t)).length + " en P1 ou P2"} count={L.length} />
+      {L.length === 0 ? empty("check", "Aucun ticket ouvert", "") : L.slice(0, z === "xl" ? 8 : 5).map(x => line(x.id, <LeadChip tone={x.age > 30 ? "bad" : isHighPrio(x.t) ? "warn" : ""} col>{x.age}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>jours</span></LeadChip>, x.t.pj || "—", (isHighPrio(x.t) ? prioOf(x.t) + " · " : "") + (x.t.det || ""), "", false, goSav))}</>); } };
   W.savInters = { label: "Interventions à venir", span: 6, only: () => !!savDoc, render: z => { const I = Object.entries((savDoc && savDoc.inters) || {}).filter(([, x]) => x && x.st !== "Annulée"), next = I.filter(([, x]) => dIso(x.a) && dIso(x.b || x.a) >= today).sort((a, b) => dIso(a[1].a).localeCompare(dIso(b[1].a))), todo = I.filter(([, x]) => !dIso(x.a) || x.st === "À planifier").length;
     return sec("savInters", "Interventions à venir", S.tests.ring, <><Head title="Interventions à venir" sub={todo ? todo + " à planifier" : "sur site"} count={next.length} />
       {next.length === 0 ? empty("check", "Aucune intervention datée", todo ? todo + " à planifier" : "") : next.slice(0, z === "xl" ? 8 : 5).map(([id, x]) => line(id, <DateChip d={x.a} tone={dIso(x.a) <= today ? "ink" : ""} />, x.pj || "—", x.obj || "", x.resp ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{x.resp}<Face name={x.resp} size={24} /></span> : "", false, goSav))}</>); } };

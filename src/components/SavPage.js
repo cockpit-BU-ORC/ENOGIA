@@ -21,7 +21,7 @@ import { stageSoft } from "../theme";
 import { askConfirm } from "../confirm";
 import { smooth } from "../scrollMode";
 import { burstAt, stampOn, checkOn, savedAt } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
-import { TICKET_TYPES, typeOf, flowOf, PRIOS, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
+import { TICKET_TYPES, typeOf, flowOf, PRIOS, DEFAULT_PRIO, prioOf, prioRank, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
   nextTicketId, nextInterId, isClosed, ticketAge, interCost, interTeam, interDays, planBars, dayLoad, workDaysFrom, mondayOf,
   acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
 import { machinesOf } from "../turbineNeeds";
@@ -35,7 +35,7 @@ const fd = s => (s ? String(s).slice(8, 10) + "/" + String(s).slice(5, 7) : "—
 const fdd = s => { if (!s) return "—"; const d = new Date(s + "T12:00:00"); return d.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit" }); };
 const eur = v => (v ? Math.round(v).toLocaleString("fr-FR") + " €" : "—");
 const TYPE_TONE = { cur: "bad", prev: "ok", mes: "info", dev: "neutral", qtech: "violet", qcom: "violet", audit: "accent", diag: "warn", autre: "neutral" };
-const PRIO_TONE = { h: "bad", m: "warn", b: "muted" };
+const PRIO_TONE = { P1: "bad", P2: "warn", P3: "neutral", P4: "muted", P5: "muted" }; // v750 : P1 à P5
 const ST_TONE = { "À planifier": "warn", Planifiée: "info", "En cours": "accent", Réalisée: "ok", Validée: "ok", "Non validée": "bad", Annulée: "muted" };
 const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, get color() { return T.ink500; }, fontWeight: 600, minWidth: 0  }; // v346 : accesseurs (suivent le clair / sombre)
 const inp = () => ({ minHeight: 32, padding: "0 10px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, boxSizing: "border-box", width: "100%" });
@@ -45,15 +45,14 @@ const DESC = { dispo: "Qui compte dans les ressources, jours off et congés : le
   planning: "Qui est où, à la semaine ou au mois ; demandes d'intervention des chefs de projet", parc: "Machines en service, fournitures ENOGIA, contrats de maintenance et tickets ouverts", kpi: "Affectation de l'équipe, interventions, tickets et coûts sur 12 mois glissants" };
 
 // v332 (demandé : « filtrer par colonne en appuyant sur le nom de la colonne : un clic dans un sens, encore un clic dans l'autre ») : tri des tableaux
-const PRIO_N = { h: 0, m: 1, b: 2 };
-const T_SORT = { id: t => t.id, pj: t => t.pj || "", type: t => typeOf(t.type)[1], prio: t => PRIO_N[t.prio] ?? 1, step: t => (t.step || 0) / Math.max(1, flowOf(t.type).length - 1), resp: t => t.resp || null, age: t => ticketAge(t), upd: t => ticketUpdated(t) || null };
+const T_SORT = { id: t => t.id, pj: t => t.pj || "", type: t => typeOf(t.type)[1], prio: t => prioRank(t), step: t => (t.step || 0) / Math.max(1, flowOf(t.type).length - 1), resp: t => t.resp || null, age: t => ticketAge(t), upd: t => ticketUpdated(t) || null };
 const I_SORT = { id: i => i.id, pj: i => i.pj || "", obj: i => i.obj || null, type: i => i.type || null, team: i => i.resp || null, date: i => i.a || null, prep: i => (i.prep || []).length, clo: i => (i.clo || []).length, st: i => INTER_STATUS.indexOf(i.st), cost: i => interCost(i) };
 const P_SORT = { pj: p => p.pj, pays: p => p.info.ville || p.pays || null, orc: p => p.gammes.join(", ") || null, fourn: p => fournLabel(p.info.fourn) || null, mes: p => p.info.mes || p.depart || null, app: p => p.info.application || null, ctr: p => (p.info.contrat && p.info.contrat !== "Sans contrat" ? p.info.contrat : null), prev: p => p.info.preventive || null, open: p => p.ouverts };
 // v593 (demandé : « mets les filtres de colonne sur les autres tableaux ») : fc / filt = colonnes qui ont aussi un filtre (ColFilter)
 const SortHead = ({ cols, sort, onSort, fc, filt }) => <thead><tr>{cols.map(([c, l, n]) => (fc && filt && filt[c]
   ? <FilterTh key={c} col={c} label={l} num={n} fc={fc} sort={sort} onSort={onSort} />
   : <SortTh key={c} col={c} label={l} num={n} sort={sort} onSort={onSort} title={"Trier par « " + l + " » (encore un clic : l'autre sens)"} />))}</tr></thead>;
-const T_FILT = { pj: t => t.pj, type: t => typeOf(t.type)[1], prio: t => (PRIOS.find(p => p[0] === t.prio) || PRIOS[1])[1], step: t => flowOf(t.type)[t.step || 0], resp: t => t.resp };
+const T_FILT = { pj: t => t.pj, type: t => typeOf(t.type)[1], prio: t => prioOf(t), step: t => flowOf(t.type)[t.step || 0], resp: t => t.resp };
 const I_FILT = { pj: i => i.pj, obj: i => i.obj, type: i => i.type, team: i => i.resp, st: i => i.st };
 const P_FILT = { pays: p => p.pays, orc: p => p.gammes, fourn: p => (Array.isArray(p.info.fourn) ? p.info.fourn : []).map(f => f.type), app: p => p.info.application, ctr: p => p.info.contrat || "Sans contrat" };
 // v496 : tuile de l'accueil — icône ronde teintée quand le chiffre demande une action, chiffre, libellé
@@ -202,7 +201,7 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
       right={subs.length > 1 ? <PlanSwitch label="Sous-pages : SAV / MES" value={sub} onGo={go} tools={[]} views={subs.map(([id, l]) => ({ id, l, badge: id === "planning" && canEdit ? k.demandes : id === "inters" && canEdit ? k.toPlan : 0, badgeBad: id === "planning" }))} /> : undefined} />
     {/* v328 (demandé : « les demandes de ticket / intervention vers la gauche ») */}
     {canEdit && (sub === "tickets" || sub === "inters" || sub === "parc") && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      {sub === "tickets" && <Btn v="sec" size="sm" onClick={() => setTicketDlg({ id: null, t: { type: "cur", prio: "m", step: 0, orig: "Client", date: todayIso(), resp: myName || "" } })}>＋ Nouveau ticket</Btn>}
+      {sub === "tickets" && <Btn v="sec" size="sm" onClick={() => setTicketDlg({ id: null, t: { type: "cur", prio: DEFAULT_PRIO, step: 0, orig: "Client", date: todayIso(), resp: myName || "" } })}>＋ Nouveau ticket</Btn>}
       {sub === "inters" && <Btn v="sec" size="sm" onClick={() => setInterDlg({ id: null, i: { st: "À planifier", type: "Maintenance curative", resp: "", who: [], prep: [], clo: [], costs: {} } })}>＋ Intervention sur site</Btn>}
       {sub === "parc" && <Btn size="sm" onClick={() => setParcDlg({ pj: "", p: {}, isNew: true })}>＋ Projet du parc</Btn>}
       {isAdmin && api.merge && <HistoryImport doc={D} api={api} />}
@@ -210,7 +209,7 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
     </div>}
 
     {(sub === "tickets" || sub === "inters") && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}> {/* v417 : chiffres sur Tickets et Interventions seulement */}
-      <Kpi icon="inbox" l="Tickets ouverts" v={k.open} /><Kpi icon="warning" l="Haute priorité" v={k.high} tone={k.high ? "bad" : null} />
+      <Kpi icon="inbox" l="Tickets ouverts" v={k.open} /><Kpi icon="warning" l="Priorité P1 ou P2" v={k.high} tone={k.high ? "bad" : null} />
       <Kpi icon="calendar" l="Interventions à planifier" v={k.toPlan} tone={k.toPlan ? "warn" : null} />
       {canEdit ? <Kpi icon="comments" l="Demandes des chefs de projet" v={k.demandes} tone={k.demandes ? "warn" : null} /> : <Kpi icon="clock" l="Délai moyen de traitement" v={k.avgDays == null ? null : k.avgDays + " j"} />}
       {canCost ? <Kpi icon="euro" l="Coût des interventions (mois)" v={eur(k.monthCost)} /> : <Kpi icon="check" l="Satisfaction client" v={k.satisf == null ? null : String(k.satisf).replace(".", ",") + " / 5"} />}
@@ -279,7 +278,7 @@ function TicketsView({ tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit,
   const all = Object.entries(tickets).map(([id, t]) => ({ id, ...t }));
   const L = all.filter(t => (filt === "all" || (filt === "open" && !isClosed(t)) || (filt === "mine" && !isClosed(t) && t.resp && t.resp === myName)))
     .filter(t => !q || (t.id + " " + (t.pj || "") + " " + nomOf(t.pj) + " " + (t.det || "")).toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (isClosed(a) - isClosed(b)) || ({ h: 0, m: 1, b: 2 }[a.prio] - { h: 0, m: 1, b: 2 }[b.prio]) || String(b.date || "").localeCompare(String(a.date || "")));
+    .sort((a, b) => (isClosed(a) - isClosed(b)) || (prioRank(a) - prioRank(b)) || String(b.date || "").localeCompare(String(a.date || "")));
   const fc = useColFilters(L, T_FILT), { sorted, sort, setSort } = useSort(fc.rows, T_SORT);
   const cur = L.find(t => t.id === sel) || L[0] || null;
   return <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(300px, 400px)", gap: 12, alignItems: "start" }} className="enogia-sav-split">
@@ -293,7 +292,7 @@ function TicketsView({ tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit,
           <td style={tableTd()}><UpdCell t={t} /></td>
           <td style={tableTd()}><PjPlate pj={t.pj} /> <span style={{ color: T.ink700 }}>{nomOf(t.pj)}</span>{t.orig === "Chef de projet" && <div style={{ marginTop: 4 }}><Pill tone="warn">demande CdP</Pill></div>}</td>
           <td style={tableTd()}><Pill tone={TYPE_TONE[t.type] || "neutral"}>{typeOf(t.type)[1]}</Pill></td>
-          <td style={tableTd()}><Pill tone={PRIO_TONE[t.prio] || "muted"}>{(PRIOS.find(p => p[0] === t.prio) || PRIOS[1])[1]}</Pill></td>
+          <td style={tableTd()}><Pill tone={PRIO_TONE[prioOf(t)] || "muted"}>{prioOf(t)}</Pill></td>
           <td style={tableTd({ wrap: true })}><Steps t={t} /><div style={{ fontSize: 12, color: T.ink500 }}>{flowOf(t.type)[t.step || 0]}</div></td>
           <td style={tableTd()}>{t.resp ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Avatar name={t.resp} tint={T.surfaceAlt} size={22} />{t.resp}</span> : "—"}</td><td style={tableTd()}><span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600, color: T.ink500 }}>{t.id}</span></td></tr>)}</tbody></table></div>}
     </Panel>
@@ -356,7 +355,7 @@ function TicketDialog({ id, t: t0, pjList, nomOf, techs, canEdit, isAdmin, onClo
     <div style={grid2}>
       <Field l="PJ"><PjInput id="sav-pj-t" value={t.pj} onChange={v => set("pj", v)} pjList={pjList} nomOf={nomOf} disabled={!canEdit} /></Field>
       <Field l="Type de demande"><select value={t.type} onChange={e => setT(x => ({ ...x, type: e.target.value, step: Math.min(x.step || 0, flowOf(e.target.value).length - 1) }))} disabled={!canEdit} style={inp()}>{TICKET_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-      <Field l="Priorité"><select value={t.prio} onChange={e => set("prio", e.target.value)} disabled={!canEdit} style={inp()}>{PRIOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      <Field l="Priorité"><select value={prioOf(t)} onChange={e => set("prio", e.target.value)} disabled={!canEdit} style={inp()}>{PRIOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field l="Origine"><select value={t.orig || ""} onChange={e => set("orig", e.target.value)} disabled={!canEdit} style={inp()}>{ORIGINS.map(o => <option key={o}>{o}</option>)}</select></Field>
       <Field l="Détails de la demande (facultatif)" span><textarea value={t.det || ""} onChange={e => set("det", e.target.value)} disabled={!canEdit} rows={3} style={{ ...inp(), padding: 8, resize: "vertical" }} /></Field>
     </div>
@@ -850,7 +849,7 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
         <HBars items={I.byType} />
       </Panel>
       <Panel soft level={2} title="Tickets" right={<span style={{ fontSize: 12, color: T.ink500 }}>{period}</span>}>
-        <KRow><KTile l="Ouverts" v={Tk.open} sub={Tk.high + " en priorité haute"} /><KTile l="Ouverts depuis plus de 30 j" v={Tk.over30} tone={Tk.over30 ? "bad" : null} />
+        <KRow><KTile l="Ouverts" v={Tk.open} sub={Tk.high + " en P1 ou P2"} /><KTile l="Ouverts depuis plus de 30 j" v={Tk.over30} tone={Tk.over30 ? "bad" : null} />
           <KTile l="Reçus / clos" v={Tk.opened + " / " + Tk.closed} /><KTile l="Délai moyen de traitement" v={Tk.avgDays == null ? null : Tk.avgDays + " j"} /><KTile l="Satisfaction client" v={Tk.satisf == null ? null : String(Tk.satisf).replace(".", ",") + " / 5"} /></KRow>
         <MonthCols months={S.months} series={[{ l: "Reçus", c: T.dv1, get: m => (Tk.byMonth.find(x => x.m === m) || {}).opened || 0 }, { l: "Clos", c: T.dv2, get: m => (Tk.byMonth.find(x => x.m === m) || {}).closed || 0 }]} />
         <div style={{ fontSize: 12, fontWeight: 500, color: T.ink700 }}>Par type de demande</div>
@@ -991,7 +990,7 @@ function BackupRestore({ doc, api }) {
   const read = async f => { if (!f) return; setMsg("");
     try { const p = restorePlan(await readBackup(f), DOC_PFX + "sav", doc); if (!p) { setMsg("Pas de données SAV dans ce fichier"); return; } setPrev({ name: f.name, p }); }
     catch (e) { setMsg("Lecture impossible : " + (e && e.message)); } };
-  // v749 (« je n'ai pas de sauvegarde dans le storage ») : autre source, la copie production → bêta (planning/beta_sav, AppChrome)
+  // v750 (« je n'ai pas de sauvegarde dans le storage ») : autre source, la copie production → bêta (planning/beta_sav, AppChrome)
   const fromBeta = async () => { setMsg("");
     try { const sn = await getDocFromServer(fsDoc(db, "planning", "beta_sav")); if (!sn.exists()) { setMsg("Pas de copie bêta du SAV"); return; }
       const d = sn.data(), p = restorePlan({ meta: { day: String(d.updatedAt || "").slice(0, 10) }, collections: { planning: { sav: d } } }, "sav", doc);
