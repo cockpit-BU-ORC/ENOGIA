@@ -6669,3 +6669,9 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie : la Liste est montrée avec le droit (compte admin).
 - Fichiers : `src/components/TableView.js`, `src/App.js`, `src/demo/demoPages.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V744 — SAV : la reprise de l'historique ne remet que les lignes cochées
+- Ce qui change (demande de Gabriel : « remet les ticket INT-053 et INT-054, ils ont été supprimés dans le passé ») :
+  - `HistoryImport` (SavPage.js) : l'aperçu liste les tickets et interventions absents du Cockpit (n°, PJ, type, date, objectif), chacun avec sa case (tout coché par défaut, « Tout cocher » / « Tout décocher ») ; case « Reprendre aussi les projets du parc et l'équipe » ; le bouton dit combien de lignes reviennent. Seules les lignes cochées sont écrites (`api.merge`), rien de ce qui existe n'est écrasé (`historyPlan` inchangé).
+  - Usage pour INT-053 / INT-054 : Google Sheets « [SAV] Tickets et interventions 2026 » › Fichier › Télécharger › Microsoft Excel, puis SAV › Reprendre l'historique (fichier SAV), « Tout décocher », cocher INT-053 et INT-054, décocher le parc, valider.
+- Fichier : `src/components/SavPage.js`.

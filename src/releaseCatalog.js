@@ -2325,4 +2325,7 @@ export const RELEASE_CATALOG = [
   { v: "743", t: "Liste : colonne « À surveiller » réservée aux achats, CdP ORC et admins", items: [
     ["Liste", "Colonne « À surveiller » et repères RAI / Achats des cartes réservés aux achats, CdP ORC et admins"],
   ] },
+  { v: "744", t: "SAV : la reprise de l'historique ne remet que les lignes cochées", items: [
+    ["SAV", "Reprise de l'historique au choix : tickets et interventions cochés un à un, projets du parc en option"],
+  ] },
 ];

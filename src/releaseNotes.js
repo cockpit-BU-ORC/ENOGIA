@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v744",
+    date: "2026-12-07",
+    title: "V744 : SAV : la reprise de l'historique ne remet que les lignes cochées",
+    items: [
+      { t: "SAV", d: "Dans « Reprendre l'historique », chaque ticket et chaque intervention absents du Cockpit se cochent un à un : on peut remettre une intervention supprimée sans faire revenir les autres." },
+    ],
+  },
+  {
     id: "2026-12-v743",
     date: "2026-12-07",
     title: "V743 : Liste : colonne « À surveiller » réservée aux achats, CdP ORC et admins",

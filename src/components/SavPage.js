@@ -11,7 +11,7 @@ import { glassPanel, T, FZ, btn, buildPalette, getThemeId } from "../theme";
 import { getPjMeta, Avatar } from "../pjMeta";
 import { toneOf, LeadChip, DateChip, IconChip } from "./leadChips"; // v496
 import { PlanSwitch } from "./PlanSwitch";
-import { NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle } from "./SharedUI";
+import { NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle, linkBtn } from "./SharedUI";
 import { loadLeaflet } from "../leafletLoad";
 import { stageSoft } from "../theme";
 import { askConfirm } from "../confirm";
@@ -980,17 +980,22 @@ function WorldMap({ points, onPick }) {
 // Excel du fichier « [SAV] Tickets et interventions » (Fichier › Télécharger › Microsoft Excel). Ce qui existe déjà dans le Cockpit n'est pas écrasé.
 function HistoryImport({ doc, api }) {
   const ready = useSheetJS(), ref = useRef(null), [prev, setPrev] = useState(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
+  // v744 (« remet les ticket INT-053 et INT-054, ils ont été supprimés ») : on coche ce qui revient ; une ligne supprimée exprès ne revient pas d office
+  const [pick, setPick] = useState(null), [withParc, setWithParc] = useState(true);
   const read = async f => {
     if (!f || !window.XLSX) return;
     try { const wb = window.XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
       const sh = n => { const k = wb.SheetNames.find(x => x.trim().toLowerCase() === n.toLowerCase()); return k ? window.XLSX.utils.sheet_to_json(wb.Sheets[k], { header: 1, raw: true, defval: "" }) : []; };
       const hist = parseSavHistory({ Tickets_SAV: sh("Tickets_SAV"), Interventions: sh("Interventions"), Parc_Projets: sh("Parc_Projets"), Parc_ORC: sh("Parc_ORC"), Suivi_contrats: sh("Suivi_contrats") });
-      setPrev({ name: f.name, plan: historyPlan(doc, hist) });
+      const plan = historyPlan(doc, hist); setPrev({ name: f.name, plan }); setPick(new Set([...Object.keys(plan.tickets), ...Object.keys(plan.inters)])); setWithParc(true);
     } catch (e) { setMsg("Lecture impossible : " + (e && e.message)); }
   };
   const go = async () => { if (!prev) return; setBusy(true); const p = prev.plan;
-    const ok = await api.merge({ tickets: p.tickets, inters: p.inters, parc: p.parc, techs: p.techs }); setBusy(false);
-    if (ok) { setMsg("Historique repris : " + p.counts.tickets + " tickets, " + p.counts.inters + " interventions, " + p.counts.parc + " projets du parc."); setPrev(null); } };
+    const only = o => Object.fromEntries(Object.entries(o).filter(([k]) => pick && pick.has(k))), tk = only(p.tickets), it = only(p.inters);
+    const ok = await api.merge({ tickets: tk, inters: it, ...(withParc ? { parc: p.parc, techs: p.techs } : {}) }); setBusy(false);
+    if (ok) { setMsg("Historique repris : " + Object.keys(tk).length + " tickets, " + Object.keys(it).length + " interventions" + (withParc ? ", " + p.counts.parc + " projets du parc" : "")); setPrev(null); } };
+  const tog = k => setPick(o => { const n = new Set(o); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  const nTk = prev ? Object.keys(prev.plan.tickets).filter(k => pick && pick.has(k)).length : 0, nIt = prev ? Object.keys(prev.plan.inters).filter(k => pick && pick.has(k)).length : 0;
   return <>
     <Btn size="sm" disabled={!ready} onClick={() => ref.current && ref.current.click()} title="Une seule fois : export Excel du fichier Google Sheets du SAV">Reprendre l'historique (fichier SAV)</Btn>
     <input ref={ref} type="file" accept=".xlsx,.xls" aria-label="Fichier Excel du SAV" style={{ display: "none" }} onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; read(f); }} />
@@ -1002,8 +1007,15 @@ function HistoryImport({ doc, api }) {
         <li>{prev.plan.counts.inters} interventions{prev.plan.counts.dejaI ? " (" + prev.plan.counts.dejaI + " déjà présentes, gardées)" : ""}</li>
         <li>{prev.plan.counts.parc} projets du parc (contrats, S/N, mises en service ; ce qui a été saisi dans le Cockpit l'emporte)</li>
         <li>Équipe : {prev.plan.techs.join(", ") || "—"}</li></ul>
+      {[["Tickets absents du Cockpit", prev.plan.tickets, x => x.pj + (x.det ? " · " + x.det : "")], ["Interventions absentes du Cockpit", prev.plan.inters, x => x.pj + " · " + (x.type || "") + (x.a ? " · " + x.a.split("-").reverse().join("/") : "") + (x.obj ? " · " + x.obj : "")]].map(([t, o, sub]) => Object.keys(o).length ? <fieldset key={t} style={{ border: 0, margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+        <legend style={{ fontSize: 12, color: T.ink500, marginBottom: 4 }}>{t} : cochez ce qui revient</legend>
+        <div style={{ maxHeight: 180, overflowY: "auto", display: "flex", flexDirection: "column" }}>{Object.keys(o).sort().map(k => <label key={k} style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: FZ.sm, color: T.ink900, padding: "4px 0", cursor: "pointer" }}>
+          <input type="checkbox" checked={!!(pick && pick.has(k))} onChange={() => tog(k)} /><span style={{ fontFamily: T.fontMono }}>{k}</span><span style={{ color: T.ink500, overflowWrap: "anywhere" }}>{sub(o[k])}</span></label>)}</div>
+        <div style={{ display: "flex", gap: 8 }}><button type="button" onClick={() => setPick(p => new Set([...p, ...Object.keys(o)]))} style={linkBtn()}>Tout cocher</button><button type="button" onClick={() => setPick(p => new Set([...p].filter(k => !o[k])))} style={linkBtn()}>Tout décocher</button></div>
+      </fieldset> : null)}
+      <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: FZ.sm, color: T.ink900, cursor: "pointer" }}><input type="checkbox" checked={withParc} onChange={e => setWithParc(e.target.checked)} />Reprendre aussi les projets du parc et l'équipe</label>
       <div style={{ fontSize: 12, color: T.ink500 }}>Les coordonnées des clients (e-mail, téléphone) ne sont pas reprises.</div>
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><Btn size="sm" onClick={() => setPrev(null)}>Annuler</Btn><Btn v="pri" size="sm" disabled={busy} onClick={go}>Reprendre l'historique</Btn></div>
+      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><Btn v="ghost" size="sm" onClick={() => setPrev(null)}>Annuler</Btn><Btn v="pri" size="sm" disabled={busy || (!nTk && !nIt && !withParc)} title={!nTk && !nIt && !withParc ? "Cochez au moins une ligne" : undefined} onClick={go}>{"Reprendre " + nTk + " ticket" + (nTk > 1 ? "s" : "") + " et " + nIt + " intervention" + (nIt > 1 ? "s" : "")}</Btn></div>
     </Modal>}
   </>;
 }
