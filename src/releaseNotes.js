@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v740",
+    date: "2026-12-07",
+    title: "V740 : Tests : un référent et un suppléant pour chaque test FAT",
+    items: [
+      { t: "Tests", d: "Dans Tests › Catalogue, chaque test FAT (interne, client, NOBO) a maintenant un référent et un suppléant choisis parmi les testeurs. Ils s'affichent sous le test dans la checklist de tests de chaque machine." },
+    ],
+  },
+  {
     id: "2026-12-v739",
     date: "2026-12-07",
     title: "V739 : Checklists et livret : OK lisible en sombre, animations de validation, livret modifiable pendant un contrôle",

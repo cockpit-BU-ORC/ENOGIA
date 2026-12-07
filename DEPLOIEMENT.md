@@ -6629,3 +6629,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Livret pendant un contrôle (fiche de tests d'un PJ) : `Segmented` Lire / Contrôler PJ / **Modifier** pour les admins des tests (`canAdmin` et `bookApi`) ; `BookEditor` chargé à la demande (`lazyPage`) dans `BookStep` ; « Lire » revient au livret sur l'étape.
 - Bêta : l'éditeur du livret (V731, 6 déc.) n'y est pas encore — dernier `deploy:beta` le 4 déc. (≈ V679) ; les images du livret ne sont jamais copiées en bêta (`betaCopy.js`, SKIP `testbook_img_`).
 - Fichiers : `src/components/CheckList.js`, `src/components/TestFiche.js`, `src/components/BookEditor.js`.
+
+## V740 — Tests : un référent et un suppléant pour chaque test FAT
+- Ce qui change (demande de Gabriel : « un référent pour chaque FAT avec un suppléant, ex. Téva en référent sur la FAT 1 et Tristan en suppléant ») :
+  - Tests › Catalogue : colonne « Référent · suppléant » (deux listes `selInk` / `e-sel`, testeurs triés ; le suppléant ne peut pas être le référent) ; champs `ref` / `sup` (id du testeur) sur chaque test de `planning/tests.catalog`, via `setTestPeople` (testPlan.js).
+  - Checklist de tests d'une machine : « Référent X · suppléant Y » sous le nom du test (`peopleOfTest`, `testRows` rend `ref` / `sup`).
+  - Galerie : la page Tests garde ses réglages en mémoire.
+- Test : `src/testPeople.test.js`.
+- Fichiers : `src/testPlan.js`, `src/testFiche.js`, `src/components/TestsTab.js`, `src/components/TestFiche.js`, `src/demo/demoPages.js`.

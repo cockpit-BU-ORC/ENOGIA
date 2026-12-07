@@ -5,7 +5,7 @@ import React, { Suspense, useEffect, useRef, useState } from "react";
 import { T, FZF as FZ, btn as themeBtn, inkOn } from "../theme";
 import { lazyPage } from "../chunkReload";
 import { tableTh, linkBtn, NavIcon, IconBtn, Segmented, PjPlate } from "./SharedUI";
-import { SECTIONS, statusOf } from "../testPlan";
+import { SECTIONS, statusOf, peopleOfTest } from "../testPlan";
 import { BOOK_DOC, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress, testRows, setTestMark, setTestDetail, addAsk, delAsk } from "../testFiche";
 import { bookStepsOf, manualProgress, filterSteps, setStep, stepStatus, STEP_STATUS, exportCsv, exportJson, parseExport, printHtml } from "../manualImport";
 import { askConfirm } from "../confirm";
@@ -281,7 +281,7 @@ function SpeedTable({ plan, rows, model, canMark, saveTests, who, canAdmin }) {
 }
 
 // ── checklist de tests au format de la checklist de debug (+ D12 demandes du client)
-export function TestsChecklistStep({ r, plan, catalog, act, canMark, canAsk, saveTests, who, pr, extra }) {
+export function TestsChecklistStep({ r, plan, catalog, testers, act, canMark, canAsk, saveTests, who, pr, extra }) {
   const [open, setOpen] = useState(false), [focusNok, setFocusNok] = useState(false);
   const groups = testRows(plan, catalog, act), label = k => (SECTIONS.find(x => x[0] === k) || [])[1], tres = plan.tres || {};
   const noks = groups.flatMap(g => [...g.rows, ...g.asks].filter(x => statusOf(plan, g.k, x.id) === "ko").map(x => ({ label: x.label, pb: ((tres[g.k] || {})[x.id] || {}).pb })));
@@ -297,16 +297,16 @@ export function TestsChecklistStep({ r, plan, catalog, act, canMark, canAsk, sav
       third={<><span style={{ fontSize: 12, color: T.ink500 }}>Demandes du client</span><span style={{ fontFamily: T.fontDisplay, fontSize: 30, fontWeight: 400, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{nAsk}</span>
         <span style={{ fontSize: 13, color: T.ink500 }}>{nAsk ? askDone + " renseignée" + (askDone > 1 ? "s" : "") + " sur " + nAsk : canAsk ? "Le chef de projet les ajoute dans la checklist" : "Aucune demande"}</span></>} />
     {extra}
-    {open && <TestsChecklistDialog {...{ r, plan, catalog, act, canMark, canAsk, saveTests, who, focusNok }} onClose={() => setOpen(false)} />}
+    {open && <TestsChecklistDialog {...{ r, plan, catalog, testers, act, canMark, canAsk, saveTests, who, focusNok }} onClose={() => setOpen(false)} />}
   </>;
 }
-function TestsChecklistDialog({ r, plan, catalog, act, canMark, canAsk, saveTests, who, focusNok, onClose }) {
+function TestsChecklistDialog({ r, plan, catalog, testers, act, canMark, canAsk, saveTests, who, focusNok, onClose }) {
   const [ask, setAsk] = useState(null), groups = testRows(plan, catalog, act);
   const tres = plan.tres || {}, label = k => (SECTIONS.find(x => x[0] === k) || [])[1];
   const all = groups.flatMap(g => [...g.rows, ...g.asks].map(x => ({ ...x, k: g.k }))), done = all.filter(x => ["ok", "ko"].includes(statusOf(plan, x.k, x.id))).length, ko = all.filter(x => statusOf(plan, x.k, x.id) === "ko").length;
   const st = (k, id) => { const v = statusOf(plan, k, id); return v === "ok" ? "ok" : v === "ko" ? "nok" : ""; };
   const item = (k, x) => ({ id: k + ":" + x.id, k, tid: x.id, label: x.label, hint: x.hint, st: st(k, x.id), det: (tres[k] || {})[x.id] || {},
-    sub: x.ask ? <span style={{ display: "block", fontSize: 12, color: T.info600, marginTop: 2 }}>{x.fiche ? "fiche projet" : "demande du client"}{x.by ? " · " + x.by : ""}{x.at ? " · " + fdt(x.at) : ""}
+    sub: !x.ask && peopleOfTest(x, testers).text ? <span style={{ display: "block", fontSize: 12, color: T.ink500, marginTop: 2 }}>{peopleOfTest(x, testers).text}</span> : x.ask ? <span style={{ display: "block", fontSize: 12, color: T.info600, marginTop: 2 }}>{x.fiche ? "fiche projet" : "demande du client"}{x.by ? " · " + x.by : ""}{x.at ? " · " + fdt(x.at) : ""}
       {canAsk && !x.fiche && <button type="button" onClick={async () => { if (await askConfirm({ title: "Retirer la demande « " + x.label + " » ?", message: "Elle disparaît de la checklist de tests de " + r.pj + ".", confirmLabel: "Retirer la demande", danger: true })) saveTests(delAsk(plan, x.id)); }} style={{ ...linkBtn(), color: T.red600, marginLeft: 10, fontSize: 12 }}>Retirer</button>}</span> : null });
   const keep = L => L.filter(x => !focusNok || x.st === "nok");
   const sections = groups.flatMap(g => [{ id: g.k, title: label(g.k), items: keep(g.rows.map(x => item(g.k, x))), empty: "Aucun test retenu" },

@@ -39,6 +39,16 @@ export function catalogOf(doc) {
   return out;
 }
 export const testersOf = doc => (doc && Array.isArray(doc.testers) ? doc.testers : []);
+// v740 (demandé : « un référent pour chaque FAT avec un suppléant, ex. Téva en référent sur la FAT 1 et Tristan en suppléant ») :
+// chaque test du catalogue porte ref / sup = id d'un testeur ; peopleOfTest rend leurs noms (testeur retiré = ignoré, suppléant = référent ignoré)
+export function peopleOfTest(t, testers) {
+  const nm = id => { const x = id && (testers || []).find(p => p.id === id); return x ? x.name : ""; };
+  const ref = nm(t && t.ref), sup = t && t.sup !== t.ref ? nm(t && t.sup) : "";
+  return { ref, sup, text: ref ? "Référent " + ref + (sup ? " · suppléant " + sup : "") : sup ? "Suppléant " + sup : "" };
+}
+export function setTestPeople(catalog, k, id, patch) {
+  return { ...catalog, [k]: (catalog[k] || []).map(t => { if (t.id !== id) return t; const n = { ...t, ...patch }; ["ref", "sup"].forEach(f => { if (!n[f]) delete n[f]; }); return n; }) };
+}
 // v339 (D12, demandé : « la sous-section doit être disponible dans la fiche projet du PJ ; cochée et remplie, elle s'ajoute automatiquement
 // à la fiche de tests ») : meta.fatAsks = { on, items: [{ id, label, hint }] } (fiche projet) — fusionnées ici, marquées fiche: true ; elles
 // ne s'écrivent jamais dans planning/tests (les copies éventuelles y sont ignorées).

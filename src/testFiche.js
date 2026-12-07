@@ -63,7 +63,7 @@ export function delAsk(plan, id) { const st = { ...(plan.st || {}) }; if (st.int
 // ── checklist de tests au format de la checklist de debug : une ligne par test retenu (+ demandes du client dans le FAT interne)
 export function testRows(plan, catalog, sections) {
   return sections.map(k => {
-    const base = selectedIds(plan, catalog, k).map(id => { const t = (catalog[k] || []).find(x => x.id === id) || { id, name: id, obj: "" }; return { id, label: t.name, hint: t.obj || "" }; });
+    const base = selectedIds(plan, catalog, k).map(id => { const t = (catalog[k] || []).find(x => x.id === id) || { id, name: id, obj: "" }; return { id, label: t.name, hint: t.obj || "", ref: t.ref, sup: t.sup }; }); // v740 : référent / suppléant du test
     const asks = k === "interne" ? (plan.asks || []).map(a => ({ id: a.id, label: a.label, hint: a.hint, ask: true, by: a.by, at: a.at, fiche: !!a.fiche })) : [];
     return { k, rows: base, asks };
   });

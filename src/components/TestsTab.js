@@ -12,10 +12,10 @@ import { fmt, toLocalISO } from "../parsers";
 import { useMentions } from "../mentionContext";
 import { CARD, H_SUB } from "./ManagerParts";
 import { CertifChip } from "./FicheContrat";
-import { NavIcon, PjPlate, pressable, tableTh, Segmented } from "./SharedUI";
+import { NavIcon, PjPlate, pressable, tableTh, Segmented, selInk } from "./SharedUI";
 import { BENCHES, benchOf, nextByBench, packRows, byMonth } from "../benchModel";
 import { DateChip, IconChip } from "./leadChips"; // v497
-import { SECTIONS, DEFAULT_TEST_CATALOG, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, setAssignDays, effDays, runsOf, daysOf, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
+import { SECTIONS, DEFAULT_TEST_CATALOG, setTestPeople, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, setAssignDays, effDays, runsOf, daysOf, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
 import { buildIcs, downloadIcs } from "../ics";
 import { usePointerDnD } from "../pointerDrag";
 import { DebugChecklistStep } from "./DebugChecklist";
@@ -97,7 +97,7 @@ export function TestsTab({ doc, save, data, certifs, canEdit, lead, me, signApi,
     </div>}
     {sub === "semaine" && <WeekBoard {...{ doc, rows, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, focus, who, signApi, book, bookApi, askPjs, benches }} />}
     {sub === "testers" && <TesterTimeline {...{ doc, rows, testers, catalog, conflicts, commit, canEdit, myTester, openPj, who }} />}
-    {sub === "catalog" && canEdit && <CatalogView {...{ doc, catalog, commit }} />}
+    {sub === "catalog" && canEdit && <CatalogView {...{ doc, catalog, commit, testers }} />}
     {sub === "checklists" && canEdit && <ChecklistsView doc={doc} commit={commit} book={book} bookApi={bookApi} />}
   </div>);
 }
@@ -499,7 +499,7 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
             {id === "book" && <><StepHead title="Configuration de l'ORC" lead="Le livret de configuration de cette machine, une étape à la fois : OK ou Problème, avec un commentaire si besoin." />
               <BookStep r={r} plan={plan} book={book || { chapters: [] }} bookApi={bookApi} canMark={canMark} saveTests={saveTests} who={who} canAdmin={canEdit} meta={meta} /></>}
             {id === "tests" && <><StepHead title="Checklist de tests" lead="Les tests FAT de la machine, dans le même tableau que la checklist de debug : OK ou NOK, problème, causalité, correctif et temps passé. Le chef de projet ajoute les demandes spécifiques du client dans le FAT interne." />
-              <TestsChecklistStep r={r} plan={plan} catalog={catalog} act={act} canMark={canMark} canAsk={canAsk} saveTests={saveTests} who={who} pr={q}
+              <TestsChecklistStep r={r} plan={plan} catalog={catalog} testers={testers} act={act} canMark={canMark} canAsk={canAsk} saveTests={saveTests} who={who} pr={q}
                 extra={canEdit ? <details style={{ marginTop: 14 }}><summary style={{ cursor: "pointer", fontSize: FZ.sm, fontWeight: 600, color: T.ink700, minHeight: 32 }}>Choisir les tests de cette machine</summary><div style={{ marginTop: 10 }}><Checklist {...{ r, plan, catalog, act, canEdit: true, canMark, saveTests, who }} startEdit /></div></details> : null} /></>}
           </StepBigCtx.Provider>
         </main>
@@ -915,7 +915,7 @@ export function TesterTimeline({ doc, rows, testers, catalog, conflicts, commit,
 // ── Catalogue des tests (FAT interne / client / NOBO) ───────────────────────────────────────
 // v209 : un tableau par partie (N°, test, objectifs, actions) — en-têtes 12 px gris, lignes ≥ 36 px, champs sans cadre
 // qui en prennent un au survol / à la saisie.
-function CatalogView({ doc, catalog, commit }) {
+function CatalogView({ doc, catalog, commit, testers = [] }) {
   const [del, setDel] = useState(null), [reset, setReset] = useState(false);
   const setSec = (k, list) => commit({ catalog: { ...catalog, [k]: list } });
   const move = (k, i, d) => { const l = [...catalog[k]]; const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setSec(k, l); };
@@ -935,11 +935,17 @@ function CatalogView({ doc, catalog, commit }) {
       </div>
       <div style={{ overflowX: "auto" }}>
         <table className="enogia-cat" style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
-          <thead><tr><th style={{ ...TH, width: 44, textAlign: "right" }}>N°</th><th style={{ ...TH, width: "30%" }}>Test</th><th style={TH}>Objectifs</th><th style={{ ...TH, width: 190 }} aria-label="Actions" /></tr></thead>
+          <thead><tr><th style={{ ...TH, width: 44, textAlign: "right" }}>N°</th><th style={{ ...TH, width: "30%" }}>Test</th><th style={TH}>Objectifs</th><th style={{ ...TH, width: 200 }}>Référent · suppléant</th><th style={{ ...TH, width: 190 }} aria-label="Actions" /></tr></thead>
           <tbody>{catalog[k].map((t, i) => (<tr key={t.id}>
             <td style={{ ...TD, textAlign: "right", color: T.ink500, fontVariantNumeric: "tabular-nums", paddingTop: 11, fontSize: FZ.sm }}>{i + 1}</td>
             <td style={TD}><input className="enogia-cat-in" defaultValue={t.name} key={t.id + t.name} onBlur={e => { const v = e.target.value.trim(); if (v && v !== t.name) setSec(k, catalog[k].map(x => x.id === t.id ? { ...x, name: v } : x)); }} style={{ ...cell, fontWeight: 600 }} aria-label={"Nom du test " + (i + 1)} /></td>
             <td style={TD}><textarea className="enogia-cat-in" defaultValue={t.obj || ""} key={t.id + "o" + (t.obj || "")} rows={Math.max(1, Math.min(5, (t.obj || "").split("\n").length))} onBlur={e => { if (e.target.value !== (t.obj || "")) setSec(k, catalog[k].map(x => x.id === t.id ? { ...x, obj: e.target.value } : x)); }} placeholder="Objectifs du test" style={{ ...cell, resize: "vertical", lineHeight: 1.45, color: T.ink700 }} aria-label={"Objectifs du test " + (i + 1)} /></td>
+            <td style={TD}>{/* v740 : un référent et un suppléant par test, choisis parmi les testeurs */}
+              {[["ref", "Référent"], ["sup", "Suppléant"]].map(([f, l]) => <label key={f} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink500, minHeight: 30 }}><span style={{ width: 62 }}>{l}</span>
+                <select className="e-sel" value={t[f] || ""} aria-label={l + " du test " + t.name} onChange={e => setSec(k, setTestPeople(catalog, k, t.id, { [f]: e.target.value })[k])} style={{ ...selInk(), color: t[f] ? T.ink900 : T.ink500, fontWeight: t[f] ? 600 : 500 }}>
+                  <option value="">{testers.length ? "Personne" : "Aucun testeur"}</option>
+                  {[...testers].sort((a, b) => a.name.localeCompare(b.name, "fr")).filter(p => f === "ref" || p.id !== t.ref).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}
+            </td>
             <td style={{ ...TD, whiteSpace: "nowrap", textAlign: "right" }}>
               <button onClick={() => move(k, i, -1)} disabled={i === 0} style={{ ...btn(i > 0, "ghost"), minWidth: 30, minHeight: 30 }} aria-label={"Monter le test " + (i + 1)}>↑</button>{" "}
               <button onClick={() => move(k, i, 1)} disabled={i === catalog[k].length - 1} style={{ ...btn(i < catalog[k].length - 1, "ghost"), minWidth: 30, minHeight: 30 }} aria-label={"Descendre le test " + (i + 1)}>↓</button>{" "}

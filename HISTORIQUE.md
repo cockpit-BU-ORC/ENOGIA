@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V734** : **Ouverture de l'accueil : le papier reste** (variante C de la maquette V735) : la connexion s'efface sur place (220 ms), même papier que les pages (`paperStyle`), puis menu, barre et cadrans visibles entrent un à un (45 ms d'écart) ; plus d'ouverture par le cadran.
 - **V733** : **Écran de connexion revu et ouverture sur l'accueil** (audit premium, maquette V735 A validée) : bouton en encre, tout gris au repos, diagramme T-h du R1233zd(E) calculé, phrase `SITE_TAGLINE` ; calque `.e-login-layer` au-dessus du site, chargement coché ligne par ligne (1,2 à 6 s) puis ouverture par le cadran ; `AuthWait` pendant la vérification de session.
 - **V732** : **Le planificateur en Encre** (maquette V734 validée, les 5 points) : barre du haut en `Segmented` + alertes rouges, jalons écrits et ligne de PJ en trait fin, charge atelier grise avec pic et capacité en pointillé, couloirs en Funnel, fenêtre d'une tâche avec lien en mots (`startReason`) et menu en lignes cochées.
 - **V731** : **Le livret de configuration se modifie dans le site** (maquette V733 validée, A « sur place ») : `BookEditor` (textes, instructions, Attention, tableaux, images, étapes et chapitres), opérations dans `bookEdit.js` (testé, identifiants d'étape gardés), `shrink` dans `bookImg.js`.

@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- le référent et le suppléant d'un test FAT se règlent dans Tests › Catalogue (`setTestPeople`, id de testeur) et se lisent par `peopleOfTest` (src/testPlan.js, testé) ; jamais un nom écrit à la main. (V740)
 - un bouton choisi sur l'encre (OK, segment plein) écrit son texte en `inkOn(fond)`, jamais `T.onFill` (en sombre l'encre est claire) ; un OK de checklist ou de livret passe par `checkOn`, une rubrique complète par `fxPlay(…, "e-fx-glowcard")`, un tout-validé par `validated({ big: true })`. (V739)
 - un repère d'un en-tête de tableau qui n'agit pas (flèche de tri d'une colonne non triée `.e-sort-ic`, filtre d'une colonne de date ou d'identité `.e-th-more`) n'apparaît qu'au survol, au clavier ou au doigt ; un point de couleur de donnée porte en sombre un contour `T.ink500` (`dotRing`) ; une image de fond à plusieurs couches donne une taille, une répétition et une position par couche. (V737)
 - un nombre du menu (`it.badge`) s'écrit à droite de l'entrée, en gris, rouge seulement pour un retard (`it.late`), jamais dans le libellé ni en pastille ; une entrée ouvre toujours sa page, seul le chevron déplie ses sous-pages. (V736)
@@ -216,12 +217,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V740** : **Tests : un référent et un suppléant pour chaque test FAT** : Tests › Catalogue, `ref` / `sup` (id de testeur) par test (`setTestPeople`, `peopleOfTest`, testés) ; affichés sous le test dans la checklist de tests.
 - **V739** : **Checklists et livret : OK lisible en sombre, animations de validation, « Modifier » pendant un contrôle** : OK / NOK en `inkOn`, coche sur OK, rubrique complète illuminée, étincelles quand tout est validé, coche à l'enregistrement du livret ; le livret se modifie depuis la fiche de tests d'un PJ (admins des tests).
 - **V738** : **Gantt : légende complète, départ écrit une fois, téléphone en deux lignes** (maquette V739 validée) : hachures légendées, départ seulement au bout de la barre, étape dans la barre, flèche « mars → » vers un départ hors vue, aujourd'hui en encre, une seule barre de défilement ; téléphone : barre en deux lignes, filtres repliés, colonne plaque + écart.
 - **V737** : **Liste : points visibles en sombre, en-têtes allégés, cartes en mots** (maquette V738 validée) : contour clair des points en sombre, chef en texte, en-têtes sans flèche ni filtre de date au repos, Projet sur une ligne, « 17 → 21 déc », repères RAI / Achats en mots sur téléphone, « 1 en tests » ; correction de `paperStyle` (connexion marron).
 - **V736** : **Menu : nombres à droite, sous-page marquée, suite signalée** (maquette V737 validée sauf le point 5, rubriques inchangées) : plus de sous-titre, nombres à droite (rouge = retard), trait sur la sous-page ouverte, fondu et « Suite plus bas », l'entrée ouvre sa page et seul le chevron déplie, pied sans cadre, Accueil comme les autres entrées.
 - **V735** : **Accueil : charge en gris et lignes lisibles sur téléphone** : charge de l'atelier en colonnes grises (plus de blocs blancs en sombre), ruban de « Prochain départ » sans mot coupé, lignes des cadrans à la ligne sous 600 px ; la disposition des cadrans reste à Gabriel (maquette v736 non codée).
-- **V734** : **Ouverture de l'accueil : le papier reste** (variante C de la maquette V735) : la connexion s'efface sur place (220 ms), même papier que les pages (`paperStyle`), puis menu, barre et cadrans visibles entrent un à un (45 ms d'écart) ; plus d'ouverture par le cadran.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

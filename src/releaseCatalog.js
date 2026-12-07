@@ -2311,4 +2311,7 @@ export const RELEASE_CATALOG = [
   { v: "739", t: "Checklists et livret : OK lisible en sombre, animations de validation, livret modifiable pendant un contrôle", items: [
     ["Tests", "Checklists et livret : OK lisible en sombre, animations de validation, « Modifier » le livret pendant un contrôle"],
   ] },
+  { v: "740", t: "Tests : un référent et un suppléant pour chaque test FAT", items: [
+    ["Tests", "Référent et suppléant par test FAT (Catalogue, checklist de tests)"],
+  ] },
 ];
