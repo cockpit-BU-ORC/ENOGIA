@@ -6,6 +6,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { mapPoints, parseSavHistory, historyPlan } from "../savImport";
+import { restorePlan, cleanMerge } from "../savRestore";
+import { DOC_PFX } from "../appDocs";
 import { usePointerDnD } from "../pointerDrag";
 import { glassPanel, T, FZ, btn, buildPalette, getThemeId } from "../theme";
 import { getPjMeta, Avatar } from "../pjMeta";
@@ -202,6 +204,7 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
       {sub === "inters" && <Btn v="sec" size="sm" onClick={() => setInterDlg({ id: null, i: { st: "À planifier", type: "Maintenance curative", resp: "", who: [], prep: [], clo: [], costs: {} } })}>＋ Intervention sur site</Btn>}
       {sub === "parc" && <Btn size="sm" onClick={() => setParcDlg({ pj: "", p: {}, isNew: true })}>＋ Projet du parc</Btn>}
       {isAdmin && api.merge && <HistoryImport doc={D} api={api} />}
+      {isAdmin && api.merge && <BackupRestore doc={D} api={api} />}
     </div>}
 
     {(sub === "tickets" || sub === "inters") && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}> {/* v417 : chiffres sur Tickets et Interventions seulement */}
@@ -975,6 +978,33 @@ function WorldMap({ points, onPick }) {
   </Panel>;
 }
 
+/* ── Restauration depuis la sauvegarde quotidienne (v747) ── */
+// Fichier sauvegardes/cockpit-AAAA-MM-JJ.json.gz (console Firebase › Storage) : remet les tickets et interventions absents, sans rien écraser.
+async function readBackup(f) {
+  if (/\.gz$/i.test(f.name) && window.DecompressionStream) return JSON.parse(await new Response(f.stream().pipeThrough(new window.DecompressionStream("gzip"))).text());
+  return JSON.parse(await f.text());
+}
+function BackupRestore({ doc, api }) {
+  const ref = useRef(null), [prev, setPrev] = useState(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
+  const read = async f => { if (!f) return; setMsg("");
+    try { const p = restorePlan(await readBackup(f), DOC_PFX + "sav", doc); if (!p) { setMsg("Pas de données SAV dans ce fichier"); return; } setPrev({ name: f.name, p }); }
+    catch (e) { setMsg("Lecture impossible : " + (e && e.message)); } };
+  const nT = prev ? Object.keys(prev.p.tickets).length : 0, nI = prev ? Object.keys(prev.p.inters).length : 0;
+  const go = async () => { setBusy(true); const ok = await api.merge(cleanMerge({ tickets: prev.p.tickets, inters: prev.p.inters })); setBusy(false);
+    if (ok) { setMsg("Sauvegarde reprise : " + nT + " tickets et " + nI + " interventions remis"); setPrev(null); } };
+  return <>
+    <Btn size="sm" onClick={() => ref.current && ref.current.click()} title="Fichier cockpit-AAAA-MM-JJ.json.gz de la console Firebase (Storage › sauvegardes)">Restaurer une sauvegarde</Btn>
+    <input ref={ref} type="file" accept=".gz,.json" aria-label="Fichier de sauvegarde du Cockpit" style={{ display: "none" }} onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; read(f); }} />
+    {msg && <span role="status" style={{ fontSize: 12, color: T.ink700, alignSelf: "center" }}>{msg}</span>}
+    {prev && <Modal title="Restaurer les tickets et interventions" onClose={() => setPrev(null)} width={560}>
+      <div style={{ fontSize: FZ.sm, color: T.ink900 }}>Sauvegarde : <b>{prev.name}</b>{prev.p.day ? " (" + prev.p.day.split("-").reverse().join("/") + ")" : ""} · {prev.p.inBackup.tickets} tickets et {prev.p.inBackup.inters} interventions dedans</div>
+      <div style={{ fontSize: FZ.sm, color: T.ink700 }}>Reviennent seulement ceux qui manquent aujourd'hui ; ceux qui existent restent tels quels, une intervention mise à la corbeille depuis reste à la corbeille.</div>
+      {[["Tickets remis", prev.p.tickets], ["Interventions remises", prev.p.inters]].map(([t, o]) => <div key={t} style={{ fontSize: FZ.sm, color: T.ink900 }}><span style={{ color: T.ink500 }}>{t} ({Object.keys(o).length}) : </span><span style={{ fontFamily: T.fontMono, overflowWrap: "anywhere" }}>{Object.keys(o).sort().join(", ") || "aucun"}</span></div>)}
+      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><Btn v="ghost" size="sm" onClick={() => setPrev(null)}>Annuler</Btn><Btn v="pri" size="sm" disabled={busy || (!nT && !nI)} title={!nT && !nI ? "Rien ne manque : tout est déjà là" : undefined} onClick={go}>{"Remettre " + nT + " tickets et " + nI + " interventions"}</Btn></div>
+    </Modal>}
+  </>;
+}
+
 /* ── Reprise de l historique ── */
 // v330 (demandé : « d'après le fichier Google Sheet, rajoute le passé dans le Cockpit ») : reprise unique de l'historique, depuis l'export
 // Excel du fichier « [SAV] Tickets et interventions » (Fichier › Télécharger › Microsoft Excel). Ce qui existe déjà dans le Cockpit n'est pas écrasé.
@@ -992,7 +1022,7 @@ function HistoryImport({ doc, api }) {
   };
   const go = async () => { if (!prev) return; setBusy(true); const p = prev.plan;
     const only = o => Object.fromEntries(Object.entries(o).filter(([k]) => pick && pick.has(k))), tk = only(p.tickets), it = only(p.inters);
-    const ok = await api.merge({ tickets: tk, inters: it, ...(withParc ? { parc: p.parc, techs: p.techs } : {}) }); setBusy(false);
+    const ok = await api.merge(cleanMerge({ tickets: tk, inters: it, ...(withParc ? { parc: p.parc, techs: p.techs } : {}) })); setBusy(false);
     if (ok) { setMsg("Historique repris : " + Object.keys(tk).length + " tickets, " + Object.keys(it).length + " interventions" + (withParc ? ", " + p.counts.parc + " projets du parc" : "")); setPrev(null); } };
   const tog = k => setPick(o => { const n = new Set(o); n.has(k) ? n.delete(k) : n.add(k); return n; });
   const nTk = prev ? Object.keys(prev.plan.tickets).filter(k => pick && pick.has(k)).length : 0, nIt = prev ? Object.keys(prev.plan.inters).filter(k => pick && pick.has(k)).length : 0;

@@ -6699,3 +6699,23 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Un jalon visible dont l'étiquette toucherait celle du bord droit la rejoint (« Arrivée 6 janv. · Départ 1 mars → »).
 - Fichier : `src/planner/PlannerGantt.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V747 — SAV : la reprise n'efface plus rien, restauration depuis la sauvegarde
+- Incident (V744) : une reprise sans ticket coché envoyait `tickets: {}` en `setDoc(…, { merge: true })` : Firestore remplace alors le champ entier par une carte vide (même chose pour les interventions). Tous les tickets ont été effacés.
+- Correction : `cleanMerge` (src/savRestore.js, testé) retire toute carte vide avant une fusion ; appliqué dans `api.merge` du SAV (useAppData) et dans la reprise.
+- Nouveau : SAV › « Restaurer une sauvegarde » (admins) lit le fichier `sauvegardes/cockpit-AAAA-MM-JJ.json.gz` (console Firebase › Storage, sauvegarde de 3 h, V713) dans le navigateur, montre les tickets et interventions absents aujourd'hui et ne remet que ceux-là (`restorePlan` : rien n'est écrasé, une intervention à la corbeille y reste ; dates `$t` remises en dates).
+- Marche à suivre : 1) Restaurer une sauvegarde (fichier du jour) ; 2) Reprendre l'historique (export Excel du Google Sheet), Tout décocher, cocher les interventions voulues, décocher le parc.
+- Fichiers : `src/savRestore.js`, `src/savRestore.test.js`, `src/useAppData.js`, `src/components/SavPage.js`.
+
+## V748 — Fiche d'un PJ : départ écrit une fois, dates en mots, tuiles qui s'ouvrent
+- Ce qui change (audit premium, maquette `v746-fiche-pj.html` validée : « Go pour le code ») :
+  - Court repère d'état (44 × 4 px) en haut à gauche de la fenêtre au lieu du liseré sur toute la largeur (même signe que les cartes, V508) ; croix sans fond (V727).
+  - Dates en mots dans toute la fiche (« 9 déc. », l'année si ce n'est pas l'année en cours) ; délais en mots (« dans 2 jours », « demain »).
+  - Le départ ne s'écrit plus dans la ligne d'état (étape et avancement seulement) : la tuile Départ dit la date, le délai et l'écart à l'initial.
+  - Tuiles Tests et RAI en défaut cliquables (« ouvrir » : page Tests, RAI) ; leurs lignes ne sont plus répétées dans « À traiter ». La tuile RAI dit « À faire » (plus « RAI à faire » sous le titre RAI).
+  - Tuiles à filet, sans aplat (V728), valeur en Funnel 20 px, sous-texte entier (plus de « … »).
+  - Dernier commentaire : filet à gauche, auteur et date relative dessous.
+  - Pied : actions en mots, sans icône (Commenter, Déclarer un retard, Liste de colisage) ; seule « Ouvrir la fiche projet » reste pleine.
+  - Téléphone (≤ 640 px) : gamme et pays sous le titre, croix sur la ligne du titre ; ruban sur une ligne (barres + « Packaging · étape 5 / 6 · ensuite le départ ») ; chiffres en lignes (libellé à gauche, valeur à droite) ; libellés courts (Retard, Colisage, Fiche projet) et pied collé en bas de la feuille.
+- Fichiers : `src/components/RowDetail.js`, `src/styles.css` (classes `e-fiche-*`).
+- Pas de nouvelle clé `localStorage`.

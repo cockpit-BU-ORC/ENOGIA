@@ -7,6 +7,22 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v748",
+    date: "2026-12-07",
+    title: "V748 : Fiche d'un PJ : départ écrit une fois, dates en mots, tuiles qui s'ouvrent",
+    items: [
+      { t: "Fiche d'un PJ", d: "Le départ ne s'écrit plus que dans sa tuile (« 9 déc. · dans 2 jours ») et toutes les dates sont en mots. Une tuile Tests ou RAI en défaut s'ouvre d'un clic et n'est plus répétée dans « À traiter ». Au téléphone, la croix reste sur la ligne du titre et les chiffres se lisent en lignes." },
+    ],
+  },
+  {
+    id: "2026-12-v747",
+    date: "2026-12-07",
+    title: "V747 : SAV : la reprise n'efface plus rien, restauration depuis la sauvegarde",
+    items: [
+      { t: "SAV", d: "Correction : reprendre seulement des interventions (ou seulement des tickets) n'efface plus l'autre liste. Le bouton « Restaurer une sauvegarde » remet les tickets et interventions manquants depuis la sauvegarde de la nuit, sans toucher à ceux qui existent." },
+    ],
+  },
+  {
     id: "2026-12-v746",
     date: "2026-12-07",
     title: "V746 : Planificateur : colonne des PJ resserrée",

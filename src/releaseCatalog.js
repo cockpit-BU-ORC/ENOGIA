@@ -2335,4 +2335,10 @@ export const RELEASE_CATALOG = [
   { v: "746", t: "Planificateur : colonne des PJ resserrée", items: [
     ["Planificateur", "Poignée de priorité dans la colonne N°, priorité seulement si un PJ en a une, nom avant le S/N, jalons proches sur une seule étiquette"],
   ] },
+  { v: "747", t: "SAV : la reprise n'efface plus rien, restauration depuis la sauvegarde", items: [
+    ["SAV", "Reprise de l'historique : plus d'effacement d'une liste vide ; restauration des tickets et interventions depuis la sauvegarde quotidienne"],
+  ] },
+  { v: "748", t: "Fiche d'un PJ : départ écrit une fois, dates en mots, tuiles qui s'ouvrent", items: [
+    ["Fiche d'un PJ", "Court repère d'état, dates en mots, départ dans sa tuile seulement, tuiles en défaut cliquables et absentes d'« À traiter », tuiles à filet, commentaire daté, pied en mots, téléphone en lignes"],
+  ] },
 ];

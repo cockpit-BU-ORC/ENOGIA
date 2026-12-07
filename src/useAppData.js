@@ -1,6 +1,7 @@
 // v261 : sorti de App.js — lectures Firestore temps réel et enregistrements de quelques documents (turbines, tests, Production
 // turbines, retards, Cash in). Même code qu'avant, regroupé par document ; App.js n'appelle plus que ces crochets.
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { cleanMerge } from "./savRestore";
 import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUnion, arrayRemove, increment, collection as fsCollection, doc, getDocs, deleteDoc, writeBatch } from "firebase/firestore";
 import { db } from "./firebase"; // v574 : collections orc_*
 import { ORC_LIVE, ORC_COLLS, orcCollName, safeOrc, okOrcId, encOrc, decOrc } from "./prodOrcSafe"; // v574
@@ -202,7 +203,7 @@ export function useSav(currentUser, authorName) {
       // v589 : le champ est REMPLACÉ (updateDoc), pas fusionné : avec setDoc merge, un jour remis « disponible » (clé retirée de dispo.<nom>.days)
       // restait en base et le congé revenait — « le responsable SAV ne peut pas changer les congés ». Document absent → création (setDoc merge).
       setField: async (k, v) => { try { try { await updateDoc(R(), { [k]: v, ...stamp() }); } catch (e) { if (e && e.code === "not-found") await setDoc(R(), { [k]: v, ...stamp() }, { merge: true }); else throw e; } return true; } catch (e) { return fail(e); } },
-      merge: async obj => { try { await setDoc(R(), { ...obj, ...stamp() }, { merge: true }); return true; } catch (e) { return fail(e); } }, // v330 : reprise de l'historique SAV
+      merge: async obj => { try { await setDoc(R(), { ...cleanMerge(obj), ...stamp() }, { merge: true }); /* v747 : jamais de carte vide (elle remplaçait tout le champ) */ return true; } catch (e) { return fail(e); } }, // v330 : reprise de l'historique SAV
     };
   }, [authorName]);
   const savApi = useMemo(() => mk(SAV_DOC_REF, "SAV", savDoc), [mk, savDoc]);
