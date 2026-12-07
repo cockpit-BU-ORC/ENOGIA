@@ -15,3 +15,15 @@ test("setTestPeople ne touche que le test visé et efface le vide", () => {
   expect(n.interne[0]).toEqual({ id: "i1", name: "A", sup: "b" });
   expect(n.interne[1]).toBe(c.interne[1]);
 });
+
+test("v756 : référent et suppléant des tests d'une machine (plans[PJ].ref / sup)", () => {
+  const { peopleOfPlan, setPlanPeople, planOf } = require("./testPlan");
+  const TS = [{ id: "a", name: "Téva" }, { id: "b", name: "Tristan" }];
+  const doc = { plans: { PJ1: { ref: "a", sup: "b", assign: [] } } };
+  const p = planOf(doc, "PJ1");
+  expect(peopleOfPlan(p, TS).text).toBe("Référent Téva · suppléant Tristan");
+  expect(peopleOfPlan(planOf(doc, "PJ2"), TS).text).toBe("");
+  expect(setPlanPeople(p, { ref: "b" }).sup).toBeUndefined();
+  expect(setPlanPeople(p, { sup: "" })).not.toHaveProperty("sup");
+  expect(setPlanPeople(p, { ref: "" }).ref).toBeUndefined();
+});

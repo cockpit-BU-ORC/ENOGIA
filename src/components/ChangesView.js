@@ -1,77 +1,85 @@
 import React, { useState } from "react";
 import { T, FZ } from "../theme";
-import { ChangesTable } from "./ChangesTable";
+import { ChangesTable, fmtDelta, deltaInk } from "./ChangesTable";
+import { useIsPhone } from "../useIsPhone";
 
 // ── Onglet « Modifications » : synthèse de ce qui a bougé entre l'ancienne et la nouvelle version du planning ──
 // Chaque publication du Planificateur est enregistrée avec son écart (src/changeLog.js) ; v231 : plus d'import de fichier.
-// v255 (maquette A « Journal et détail » du canevas Claude Design, choisie par Gabriel) : le journal des publications à gauche
-// (une ligne par publication, la plus récente en haut), le détail à droite avec une phrase qui résume, puis le tableau habituel.
-const fmtAt = at => new Date(at).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const fmtDay = at => new Date(at).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + " · " + new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-const srcLabel = e => e.source === "publication" ? "Publication" : e.source === "restauration" ? "Restauration" : "Mise à jour";
+// v255 (maquette A « Journal et détail », choisie par Gabriel) : le journal des publications à gauche, le détail à droite.
+// v756 (audit premium, maquette v750 validée) : un seul en-tête (PageHead du site), blocs à filet, une ligne « Publiée le … par … »,
+// la phrase qui résume ne parle que des départs, publication choisie = trait d'encre + fond pâle ; au téléphone, une liste de choix.
+const MAX_KEPT = 20; // changeLog.js garde les 20 dernières publications
+const thisYear = () => new Date().getFullYear();
+const hm = d => d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0");
+const dayOf = (d, wd) => { const s = d.toLocaleDateString("fr-FR", { ...(wd ? { weekday: "short" } : {}), day: "numeric", month: "short", ...(d.getFullYear() === thisYear() ? {} : { year: "numeric" }) }); return wd ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+const fmtDay = at => { const d = new Date(at); return dayOf(d, true) + ", " + hm(d); }; // « Lun. 7 déc., 16 h 38 »
+const fmtAt = at => { const d = new Date(at); return dayOf(d) + " à " + hm(d); };      // « 7 déc. à 16 h 38 »
+const srcLabel = e => e.source === "restauration" ? "Restauration" : e.source === "publication" || e.source === "planificateur" ? "Planificateur" : "Mise à jour";
 const plural = (n, a, b) => n + " " + (n > 1 ? b : a);
+const card = () => ({ background: T.card, border: "1px solid " + T.line, borderRadius: 12 }); // V728 : une carte porte un filet
 
-// Phrase de synthèse : nombre de PJ, départs, puis les plus grands écarts (signés)
+// Phrase de synthèse : nombre de PJ et sens des départs, puis les départs qui bougent (signés), ajoutés, retirés, heures
 function sentenceOf(e) {
   const st = e.stats || {}, pjs = e.pjs || [];
-  const head = plural(st.nPj || 0, "PJ modifié", "PJ modifiés") + " · " + (st.late ? plural(st.late, "départ repoussé", "départs repoussés") + " (jusqu'à +" + st.maxLate + " j)" : st.early ? plural(st.early, "départ avancé", "départs avancés") + " (jusqu'à −" + st.maxEarly + " j)" : "aucun départ ne bouge");
-  const big = pjs.filter(p => !p.isNew).map(p => { let best = 0; Object.values(p.d || {}).forEach(x => { if (x && x.delta != null && Math.abs(x.delta) > Math.abs(best)) best = x.delta; }); return { pj: p.pj, best }; })
-    .filter(x => x.best).sort((a, b) => Math.abs(b.best) - Math.abs(a.best)).slice(0, 4);
+  const dirs = [st.late && plural(st.late, "départ repoussé", "départs repoussés"), st.early && plural(st.early, "avancé", "avancés")].filter(Boolean);
+  const head = plural(st.nPj || 0, "PJ modifié", "PJ modifiés") + " : " + (dirs.length ? dirs.join(", ") : "aucun départ ne bouge");
+  const deps = pjs.filter(p => !p.isNew && p.d && p.d.depart && p.d.depart.delta).map(p => ({ pj: p.pj, n: p.d.depart.delta }))
+    .sort((a, b) => Math.abs(b.n) - Math.abs(a.n) || b.n - a.n).slice(0, 5);
   const added = pjs.filter(p => p.isNew).map(p => p.pj), removed = (e.removed || []).map(p => p.pj);
-  const parts = [];
-  if (big.length) parts.push("Plus grands écarts : " + big.map(x => x.pj + " " + (x.best > 0 ? "+" : "−") + Math.abs(x.best) + " j").join(", ") + ".");
-  if (added.length) parts.push("Ajouté" + (added.length > 1 ? "s" : "") + " : " + added.join(", ") + ".");
-  if (removed.length) parts.push("Retiré" + (removed.length > 1 ? "s" : "") + " : " + removed.join(", ") + ".");
-  if (st.nHours) parts.push(plural(st.nHours, "PJ a ses heures modifiées", "PJ ont leurs heures modifiées") + ".");
-  return { head, sub: parts.join(" ") };
+  const more = [];
+  if (added.length) more.push("Ajouté" + (added.length > 1 ? "s" : "") + " : " + added.join(", "));
+  if (removed.length) more.push("Retiré" + (removed.length > 1 ? "s" : "") + " : " + removed.join(", "));
+  if (st.nHours) more.push(plural(st.nHours, "PJ a ses heures modifiées", "PJ ont leurs heures modifiées"));
+  return { head, deps, more };
 }
 
 export function ChangesView({ entries, onOpenPj }) {
-  const [id, setId] = useState(null); const [q, setQ] = useState("");
-  const card = { background: T.card, boxShadow: T.shadowCard, borderRadius: 20, overflow: "hidden" }; // v500 : carte douce de l'accueil
-  const title = <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
-    <span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500, color: T.accentInk }}>Journal des publications</span>
-    <span style={{ fontSize: FZ.sm, color: T.ink500 }}>Ce qui a bougé entre l'ancienne version et la nouvelle, à chaque publication du Planificateur</span>
+  const [id, setId] = useState(null); const phone = useIsPhone();
+  if (entries === null) return <div aria-label="Chargement" style={{ display: "flex", flexDirection: "column", gap: 8, padding: "6px 0" }}>{[100, 92, 96, 70].map((w, k) => <div key={k} className="enogia-skeleton" style={{ height: 38, width: w + "%" }} />)}</div>;
+  if (!entries.length) return <div style={{ ...card(), padding: "20px 24px", maxWidth: 720, color: T.ink700, fontSize: FZ.sm, lineHeight: 1.6 }}>
+    Aucune modification enregistrée pour l'instant. Dès la prochaine publication du Planificateur, l'écart avec la version précédente apparaîtra ici : PJ qui ont bougé, départs repoussés ou avancés, étapes décalées, heures modifiées, PJ ajoutés ou retirés.
   </div>;
-  if (entries === null) return <div>{title}<div aria-label="Chargement" style={{ display: "flex", flexDirection: "column", gap: 8, padding: "6px 0" }}>{[100, 92, 96, 70].map((w, k) => <div key={k} className="enogia-skeleton" style={{ height: 38, width: w + "%" }} />)}</div></div>;
-  if (!entries.length) return (<div>{title}<div style={{ ...card, padding: "24px 28px", maxWidth: 720, color: T.ink700, fontSize: FZ.sm, lineHeight: 1.65 }}>
-    Aucune modification enregistrée pour l'instant. <b>Dès la prochaine publication du Planificateur</b>, l'écart avec la version précédente apparaîtra ici : PJ qui ont bougé, départs en retard ou avancés, étapes décalées, heures modifiées, PJ ajoutés ou retirés.
-  </div></div>);
   const cur = entries.find(e => e.at === id) || entries[0]; const idx = entries.indexOf(cur);
-  const prev = cur.prevLabel ? "version du " + cur.prevLabel : "version précédente";
-  const nowL = (cur.label || fmtAt(cur.at));
-  const refLabel = srcLabel(cur) + " du " + fmtAt(cur.at) + " : nouvelle version " + nowL + " comparée à la " + prev + (cur.note ? " — " + cur.note : "");
+  const prev = cur.prevLabel ? "la version du " + cur.prevLabel : "la version précédente";
+  const pubLine = "Publiée le " + fmtAt(cur.at) + (cur.by ? " par " + cur.by : "") + ", comparée à " + prev + (cur.note ? " — " + cur.note : "");
+  const refLabel = srcLabel(cur) + " du " + fmtAt(cur.at) + (cur.by ? " par " + cur.by : "") + ", comparée à " + prev + (cur.note ? " — " + cur.note : "");
   const s = sentenceOf(cur);
-  return (<div>
-    {title}
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
-      <nav aria-label="Publications" style={{ flex: "1 1 260px", maxWidth: 320, background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: 8, position: "sticky", top: 8 }}>
-        {entries.map((e, i) => { const on = e === cur, n = e.stats ? e.stats.nPj : 0; return (
-          <button key={e.at} type="button" onClick={() => setId(e.at)} aria-current={on ? "true" : undefined}
-            style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", border: "none", borderRadius: 12, padding: "8px 10px", cursor: "pointer", fontFamily: T.font, color: T.ink900, textAlign: "left", background: on ? T.surfaceAlt : "transparent", minHeight: 48 }}>
-            <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: "50%", flex: "none", background: on ? T.ember500 : i < 3 ? T.ember100 : T.line, boxShadow: on || i < 3 ? "none" : "inset 0 0 0 1px " + T.ink300 }} />
-            <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-              <b style={{ fontSize: FZ.sm }}>{fmtDay(e.at)}</b>
-              <span style={{ fontSize: FZ.xs, color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{srcLabel(e)}{e.by ? " · " + e.by : ""}</span>
-            </span>
-            <span style={{ marginLeft: "auto", fontSize: FZ.xs, fontWeight: 500, color: T.ink700, whiteSpace: "nowrap" }}>{n} PJ</span>
-          </button>); })}
-        {idx === entries.length - 1 && <div style={{ fontSize: FZ.xs, color: T.ink500, padding: "6px 14px" }}>Plus ancienne comparaison conservée (20 dernières versions).</div>}
-      </nav>
-      <section aria-label="Détail de la publication" style={{ flex: "999 1 620px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "16px 20px" }}>
-          <div style={{ fontSize: FZ.xs, color: T.ink500, fontFamily: T.fontLabel }}>{srcLabel(cur)} du {fmtAt(cur.at)}{cur.by ? " · " + cur.by : ""} — nouvelle version {nowL}, comparée à la {prev}{cur.note ? " — " + cur.note : ""}</div>
-          <h2 style={{ margin: "4px 0 0", fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600, color: T.ink900 }}>{s.head}</h2>
-          {s.sub && <p style={{ margin: "4px 0 0", fontSize: FZ.sm, color: T.ink700 }}>{s.sub}</p>}
-        </div>
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ…" aria-label="Rechercher un PJ" style={{ padding: "6px 8px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, width: 200 }} />
-        </div>
-        <div style={card}>
-          <ChangesTable bare summary={{ pjs: cur.pjs || [], stats: cur.stats }} removed={cur.removed || []}
-            refs={null} refId={cur.at} setRefId={setId} refLabel={refLabel} q={q} onOpenPj={onOpenPj} />
-        </div>
-      </section>
-    </div>
+
+  const summary = <div style={{ ...card(), padding: "14px 18px", display: "flex", flexDirection: "column", gap: 4 }}>
+    <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{pubLine}</div>
+    <h2 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600, color: T.ink900 }}>{s.head}</h2>
+    {s.deps.length > 0 && <p style={{ margin: 0, fontSize: FZ.sm, color: T.ink700 }}>Départs : {s.deps.map((x, k) => <React.Fragment key={x.pj}>{k > 0 && ", "}<span style={{ whiteSpace: "nowrap" }}>{x.pj} <b style={{ fontWeight: 600, color: deltaInk(x.n), fontVariantNumeric: "tabular-nums" }}>{fmtDelta(x.n)}</b></span></React.Fragment>)}</p>}
+    {s.more.length > 0 && <p style={{ margin: 0, fontSize: FZ.sm, color: T.ink700 }}>{s.more.join(" · ")}</p>}
+  </div>;
+  const table = <div style={{ ...card(), padding: phone ? 12 : "12px 16px", minWidth: 0 }}>
+    <ChangesTable key={cur.at} phone={phone} summary={{ pjs: cur.pjs || [], stats: cur.stats }} removed={cur.removed || []} refLabel={refLabel} onOpenPj={onOpenPj} />
+  </div>;
+
+  if (phone) return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: FZ.xs, color: T.ink500 }}>Publication
+      <select value={cur.at} onChange={e => setId(e.target.value)} style={{ padding: "8px 10px", minHeight: 40, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font }}>
+        {entries.map(e => <option key={e.at} value={e.at}>{fmtDay(e.at)} · {e.stats ? e.stats.nPj : 0} PJ</option>)}
+      </select>
+    </label>
+    {summary}{table}
+  </div>;
+
+  return (<div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
+    <nav aria-label="Publications" style={{ ...card(), flex: "1 1 240px", maxWidth: 300, padding: 6, position: "sticky", top: 8 }}>
+      <div style={{ fontSize: FZ.xs, color: T.ink500, padding: "6px 10px 4px" }}>Publications</div>
+      {entries.map(e => { const on = e === cur, n = e.stats ? e.stats.nPj : 0; return (
+        <button key={e.at} type="button" onClick={() => setId(e.at)} aria-current={on ? "true" : undefined} className={on ? undefined : "e-hov"}
+          style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", border: "none", borderRadius: 8, padding: "8px 10px", cursor: "pointer", fontFamily: T.font, color: T.ink900, textAlign: "left", background: on ? T.surfaceAlt : "transparent", boxShadow: on ? "inset 2px 0 0 " + T.ink900 : "none", minHeight: 44 }}>
+          <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+            <span style={{ fontSize: FZ.sm, fontWeight: on ? 600 : 500 }}>{fmtDay(e.at)}</span>
+            <span style={{ fontSize: FZ.xs, color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{srcLabel(e)}{e.by ? " · " + e.by : ""}</span>
+          </span>
+          <span style={{ marginLeft: "auto", fontSize: FZ.xs, color: T.ink700, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{n} PJ</span>
+        </button>); })}
+      {entries.length >= MAX_KEPT && idx === entries.length - 1 && <div style={{ fontSize: FZ.xs, color: T.ink500, padding: "6px 10px" }}>Plus ancienne comparaison conservée ({MAX_KEPT} dernières publications)</div>}
+    </nav>
+    <section aria-label="Détail de la publication" style={{ flex: "999 1 620px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+      {summary}{table}
+    </section>
   </div>);
 }

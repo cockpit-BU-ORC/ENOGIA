@@ -6771,3 +6771,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Kit Onboarding RH régénéré (`npm run kit:onboarding`) : nouvelles props `gestion` et `tabs` de la page.
 - Fichiers : `src/access.js`, `src/App.js`, `src/components/OnboardingRh.js`, `firestore.rules`, `rules-test/firestore.rules.test.js`, `kit-onboarding/`.
 - Pas de nouvelle clé `localStorage`.
+
+## V756 — Modifications plus lisibles ; référent des tests par machine
+- Planning › Modifications (audit premium, maquette `maquettes-design/v750-modifications.html` validée, « go pour le code ») :
+  - un seul en-tête (le PageHead du site) ; journal, résumé et tableau en blocs à filet ; publication choisie = trait d'encre à gauche et fond pâle ; « Plus ancienne comparaison conservée » seulement quand les 20 publications sont atteintes ;
+  - résumé : « Publiée le 7 déc. à 16 h 38 par …, comparée à la version précédente », « 3 PJ modifiés : 2 départs repoussés, 1 avancé », puis « Départs : PJ901 +5 j, … » (départs seuls, chiffres dans la couleur du jugement) ;
+  - les cinq tuiles deviennent un filtre en mots (`Segmented` : Tous, Départ repoussé, Départ avancé, Heures, Ajoutés ou retirés, avec leur nombre en gris) ; filtre, recherche et « Copier la synthèse » sur une seule barre ;
+  - plaques de PJ (`PjPlate`) et nom du projet repris de la fiche quand la publication ne le porte pas ; écart = chiffre seul rouge / vert, dates en mots dessous ; cases sans changement vides ; « Voir › » remplacé par « Ouvrir » au survol (`e-act`) ; légende courte ;
+  - téléphone : publication choisie dans une liste, une carte par PJ (Départ puis les autres étapes), recherche et copie en bas ; plus de tableau qui défile de côté.
+- Tests (demandé par Gabriel : « pour savoir qui teste les machines, un référent des tests sur les tests de la machine et un suppléant au cas où ») : dans « Qui teste cette machine ? », deux listes « Référent des tests » et « Suppléant » (testeurs de la page ; le suppléant ne peut pas être le référent). Données `planning/tests.plans[PJ].ref` / `.sup` (id de testeur), lues par `peopleOfPlan`, écrites par `setPlanPeople` (src/testPlan.js, testé dans src/testPeople.test.js) ; affichés dans le sommaire de la fiche, l'en-tête du volet et la ligne repliée. Pas de changement de règles Firestore.
+- Fichiers : `src/components/ChangesView.js`, `src/components/ChangesTable.js`, `src/testPlan.js`, `src/testPeople.test.js`, `src/components/TestsTab.js`.
+- Pas de nouvelle clé `localStorage`.

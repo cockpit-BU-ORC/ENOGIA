@@ -2366,4 +2366,8 @@ export const RELEASE_CATALOG = [
     ["Onboarding RH", "Lecture / écriture aussi par le niveau du rôle (règles Firestore) ; la liste access ne change que par le propriétaire"],
     ["Manager", "Entrée Réglages réservée au niveau Modifier du Calendrier de production (sinon elle ouvrait les fiches projet)"],
   ] },
+  { v: "756", t: "Modifications plus lisibles ; référent des tests par machine", items: [
+    ["Modifications", "Maquette v750 : un seul en-tête, blocs à filet, une ligne « Publiée le … par … », départs seuls dans la phrase, filtre Segmented, barre d'outils unique, plaques, écarts en chiffre, dates en mots, Ouvrir au survol, cartes au téléphone"],
+    ["Tests", "Référent et suppléant des tests par machine (plans[PJ].ref / sup, peopleOfPlan, setPlanPeople)"],
+  ] },
 ];

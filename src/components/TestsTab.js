@@ -15,7 +15,7 @@ import { CertifChip } from "./FicheContrat";
 import { NavIcon, PjPlate, pressable, tableTh, Segmented, selInk } from "./SharedUI";
 import { BENCHES, benchOf, nextByBench, packRows, byMonth } from "../benchModel";
 import { DateChip, IconChip } from "./leadChips"; // v497
-import { SECTIONS, DEFAULT_TEST_CATALOG, setTestPeople, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, setAssignDays, effDays, runsOf, daysOf, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
+import { SECTIONS, DEFAULT_TEST_CATALOG, setTestPeople, peopleOfPlan, setPlanPeople, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, setAssignDays, effDays, runsOf, daysOf, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
 import { buildIcs, downloadIcs } from "../ics";
 import { usePointerDnD } from "../pointerDrag";
 import { DebugChecklistStep } from "./DebugChecklist";
@@ -466,7 +466,7 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
   const dsec = debugSections(doc.debugModel), dpr = debugProgress(plan.debug, dsec), vRows = vibRows(doc.vibModel), vpr = vibProgress(plan.debug, vRows), spr = speedProgress(plan.debug, doc.vibModel);
   const bpr = manualProgress(pjBook, plan.book && plan.book.rows), hasBook = bookStepsOf(pjBook).length > 0 || !!(pjBook && pjBook.loading);
   const steps = [
-    { id: "who", t: "Qui teste ?", s: assigned.length ? assigned.map(t => t.name).join(", ") : "à affecter", st: assigned.length ? "done" : "todo" },
+    { id: "who", t: "Qui teste ?", s: (assigned.length ? assigned.map(t => t.name).join(", ") : "à affecter") + (peopleOfPlan(plan, testers).ref ? " · référent " + peopleOfPlan(plan, testers).ref : ""), st: assigned.length ? "done" : "todo" },
     { id: "pres", t: "Présence", s: kind === "both" ? "client et NOBO" : kind === "client" ? "client" + (pd.client ? " le " + fdm(dIso(pd.client)) : "") : kind === "nobo" ? "NOBO" + (pd.nobo ? " le " + fdm(dIso(pd.nobo)) : "") : "tests internes seuls", st: "done" },
     { id: "book", t: "Configuration ORC", s: hasBook ? bpr.valid + " / " + bpr.total + " validées" + (bpr.pb ? " · " + bpr.pb + " problème" + (bpr.pb > 1 ? "s" : "") : "") : "livret à charger", st: bpr.pb ? "bad" : hasBook && bpr.valid === bpr.total ? "done" : "todo" },
     { id: "debug", t: "Checklist de debug", s: dpr.done + " / " + dpr.total + (dpr.nok ? " · " + dpr.nok + " NOK" : "") + (vpr.over ? " · vibrations hautes" : "") + (spr.out ? " · fréquences hors plage" : ""), st: dpr.nok || vpr.over || spr.out ? "bad" : dpr.signed ? "done" : "todo" },
@@ -531,6 +531,7 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
   const saveTests = p => commit({ plans: { ...(doc.plans || {}), [r.pj]: strip(p) } });
   const myConf = new Set(conflicts.filter(c => c.a.pj === r.pj || c.b.pj === r.pj).map(c => c.tid));
   const assigned = plan.assign.map(a => testers.find(t => t.id === a.tid)).filter(Boolean);
+  const people = peopleOfPlan(plan, testers); // v756 : référent et suppléant des tests de la machine
   const nTests = act.reduce((n, s) => n + selectedIds(plan, catalog, s).length, 0);
   const minD = dIso(r.tests), maxD = dIso(r.testsFin) || minD;
   // v646 : invitations Google = une par suite de jours, les testeurs qui ont exactement les mêmes jours ensemble
@@ -554,7 +555,7 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
     {panel && (!only || only === "who") && (!bare || (canEdit && (ended || forced))) && <div style={{ padding: bare ? "10px 18px 0" : "10px 14px", borderBottom: bare ? "none" : "1px solid " + T.line, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
       {!bare && <><PjPlate pj={r.pj} size="lg" /><span style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.lg, color: T.ink900 }}>{meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""}</span>
       {r.gamme && <span style={{ fontFamily: T.fontLabel, fontSize: FZ.sm, fontWeight: 600, color: T.ink700, border: "1px solid " + T.line, borderRadius: 8, padding: "1px 8px" }}>{r.gamme}</span>}
-      <span style={{ width: "100%", fontSize: FZ.xs, color: T.ink500 }}>Tests {period(r)}{mine ? " · vous êtes testeur" : ""}</span></>}
+      <span style={{ width: "100%", fontSize: FZ.xs, color: T.ink500 }}>Tests {period(r)}{people.text ? " · " + people.text : ""}{mine ? " · vous êtes testeur" : ""}</span></>}
       {canEdit && (ended || forced) && <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", background: forced ? T.emerald100 : T.surface, borderRadius: 8, padding: "6px 10px", marginTop: 2 }}>
         <span style={{ fontSize: FZ.xs, color: forced ? T.emerald600 : T.ink700, fontWeight: 500, flex: "1 1 180px" }}>{forced ? (plan.forced.auto ? "Tests faits : machine expédiée" : "Validée manuellement" + (plan.forced.by ? " par " + plan.forced.by : "")) + " le " + fd(dIso(plan.forced.at)) + "." : "Période terminée : vous pouvez valider ces tests sans testeur ni test coché (anciennes machines)."}</span>
         {!(forced && plan.forced.auto) && <button type="button" onClick={() => saveTests(setForced(plan, !forced, who))} className="enogia-btn-ind" style={{ ...themeBtn(forced ? "sec" : "pri", "sm"), ...(forced ? {} : { background: T.emerald600, borderColor: T.emerald600 }) }}>{forced ? "Annuler la validation" : "Forcer la validation"}</button>}
@@ -565,6 +566,7 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
       <div style={{ minWidth: 150, flex: "0 1 190px" }}>
         <div style={{ fontFamily: T.fontMono, fontWeight: 600, fontSize: FZ.sm, color: T.teal600 }}>{r.pj}{mine && <span style={{ marginLeft: 6, fontFamily: T.font, fontSize: 12, color: T.ink500, fontWeight: 500, padding: "1px 0" }}>Mon test</span>}</div>
         <div title={meta.nomProjet || ""} style={{ fontSize: FZ.xs, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{meta.nomProjet || ""} {r.gamme ? "· " + r.gamme : ""}</div>
+        {people.text && <div style={{ fontSize: FZ.xs, color: T.ink700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{people.text}</div>}
       </div>
       <div style={{ fontSize: FZ.sm, color: T.ink700, fontWeight: 600, minWidth: 170 }}>{period(r)}</div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", minWidth: 90 }}>{kind ? <PresenceChip kind={kind} date={presenceFirstDate(presence)} dates={pd} compact tiny fontSize={12} /> : <span style={{ fontSize: FZ.xs, color: T.ink300 }}>Interne seul</span>}</div>
@@ -592,6 +594,15 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
             {newName.trim() && <button onClick={addNew} style={btn(true)}>Ajouter</button>}
           </span>}
           {!canEdit && testers.length === 0 && <span style={{ fontSize: FZ.xs, color: T.ink300 }}>Aucun testeur dans la liste</span>}
+        </div>
+        {/* v756 (demandé : « un référent des tests sur les tests de la machine et un suppléant au cas où ») */}
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", marginTop: 10, fontSize: FZ.sm, color: T.ink700 }}>
+          {canEdit ? [["ref", "Référent des tests"], ["sup", "Suppléant"]].map(([k, l]) => <label key={k} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{l}
+            <select className="e-sel" value={plan[k] || ""} aria-label={l + " de " + r.pj} onChange={e => savePlan(setPlanPeople(plan, { [k]: e.target.value }))} style={{ ...selInk(), minHeight: 32 }}>
+              <option value="">À choisir</option>
+              {testers.filter(t => k === "ref" || t.id !== plan.ref).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select></label>)
+            : <span>{people.text || "Référent des tests pas encore choisi"}</span>}
         </div>
         {/* v188 : invitation Google Agenda préremplie (période de tests, testeurs invités) */}
         {/* v646 : une invitation par suite de jours choisis (7 → 9, puis 14), les testeurs qui ont les mêmes jours sont invités ensemble */}

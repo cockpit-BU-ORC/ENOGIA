@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v756",
+    date: "2026-12-07",
+    title: "V756 : Modifications plus lisibles ; référent des tests par machine",
+    items: [
+      { t: "Modifications", d: "Dates en mots, écart en chiffre rouge ou vert, filtre en mots au lieu des tuiles, plaques de PJ ; au téléphone, une carte par PJ." },
+      { t: "Tests", d: "Chaque machine a son référent des tests et un suppléant, choisis dans « Qui teste cette machine ? »." },
+    ],
+  },
+  {
     id: "2026-12-v755",
     date: "2026-12-07",
     title: "V755 : Onboarding RH dans les accès par page",

@@ -49,6 +49,10 @@ export function peopleOfTest(t, testers) {
 export function setTestPeople(catalog, k, id, patch) {
   return { ...catalog, [k]: (catalog[k] || []).map(t => { if (t.id !== id) return t; const n = { ...t, ...patch }; ["ref", "sup"].forEach(f => { if (!n[f]) delete n[f]; }); return n; }) };
 }
+// v756 (demandé : « pour savoir qui teste les machines, un référent des tests sur les tests de la machine et un suppléant au cas où ») :
+// plans[PJ].ref / .sup = id d'un testeur ; se lisent comme ceux d'un test du catalogue (peopleOfTest), s'écrivent par setPlanPeople.
+export const peopleOfPlan = (plan, testers) => peopleOfTest(plan || {}, testers);
+export function setPlanPeople(plan, patch) { const n = { ...plan, ...patch }; if (n.sup && n.sup === n.ref) delete n.sup; ["ref", "sup"].forEach(f => { if (!n[f]) delete n[f]; }); return n; }
 // v339 (D12, demandé : « la sous-section doit être disponible dans la fiche projet du PJ ; cochée et remplie, elle s'ajoute automatiquement
 // à la fiche de tests ») : meta.fatAsks = { on, items: [{ id, label, hint }] } (fiche projet) — fusionnées ici, marquées fiche: true ; elles
 // ne s'écrivent jamais dans planning/tests (les copies éventuelles y sont ignorées).
@@ -57,7 +61,7 @@ export const planOf = (doc, pj) => {
   const p = doc && doc.plans && doc.plans[pj];
   return { assign: Array.isArray(p && p.assign) ? p.assign : [], sel: (p && p.sel) || {}, extra: (p && p.extra) || {}, notes: (p && p.notes) || {}, done: (p && p.done) || {}, st: (p && p.st) || {}, stBy: (p && p.stBy) || {}, ...(p && p.ko1 ? { ko1: p.ko1 } : {}), /* v445 : premiers échecs gardés */ forced: (p && p.forced) || null, signs: (p && p.signs) || {}, debug: (p && p.debug) || null,
     // v337 : détail des tests au format de la checklist de debug (tres), demandes spécifiques du client (asks, D12), livret de configuration (book, D13)
-    tres: (p && p.tres) || {}, asks: [...ficheAsks(pj), ...(Array.isArray(p && p.asks) ? p.asks.filter(a => a && !a.fiche) : [])], book: (p && p.book) || null }; // v270 : debug (checklist de debug) gardé — sans lui, chaque case cochée écrasait la précédente
+    tres: (p && p.tres) || {}, asks: [...ficheAsks(pj), ...(Array.isArray(p && p.asks) ? p.asks.filter(a => a && !a.fiche) : [])], book: (p && p.book) || null, ...(p && p.ref ? { ref: p.ref } : {}), ...(p && p.sup ? { sup: p.sup } : {}) }; // v756 : référent / suppléant des tests // v270 : debug (checklist de debug) gardé — sans lui, chaque case cochée écrasait la précédente
 };
 
 // Parties présentes selon la présence aux tests (null | "client" | "nobo" | "both") : l'interne est toujours fait.
