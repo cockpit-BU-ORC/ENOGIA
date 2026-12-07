@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/ENOGIA/static/css/main.dcfe9471.css",
-    "main.js": "/ENOGIA/static/js/main.ab387505.js",
+    "main.js": "/ENOGIA/static/js/main.b851380f.js",
     "static/js/534.400c015d.chunk.js": "/ENOGIA/static/js/534.400c015d.chunk.js",
     "static/js/2362.2543cbeb.chunk.js": "/ENOGIA/static/js/2362.2543cbeb.chunk.js",
     "static/js/2338.f6280f8d.chunk.js": "/ENOGIA/static/js/2338.f6280f8d.chunk.js",
@@ -19,15 +19,15 @@
     "static/js/9780.dcae4d35.chunk.js": "/ENOGIA/static/js/9780.dcae4d35.chunk.js",
     "static/js/6843.e75af319.chunk.js": "/ENOGIA/static/js/6843.e75af319.chunk.js",
     "static/js/5422.fae07805.chunk.js": "/ENOGIA/static/js/5422.fae07805.chunk.js",
-    "static/js/497.6a52c70f.chunk.js": "/ENOGIA/static/js/497.6a52c70f.chunk.js",
+    "static/js/497.b5444ca7.chunk.js": "/ENOGIA/static/js/497.b5444ca7.chunk.js",
     "static/js/4784.a2fde944.chunk.js": "/ENOGIA/static/js/4784.a2fde944.chunk.js",
     "static/js/2715.5b3325a6.chunk.js": "/ENOGIA/static/js/2715.5b3325a6.chunk.js",
     "static/js/5839.5099ab22.chunk.js": "/ENOGIA/static/js/5839.5099ab22.chunk.js",
     "static/js/2269.6e6da15b.chunk.js": "/ENOGIA/static/js/2269.6e6da15b.chunk.js",
     "static/js/5557.61f134b2.chunk.js": "/ENOGIA/static/js/5557.61f134b2.chunk.js",
     "static/js/3113.f32f810e.chunk.js": "/ENOGIA/static/js/3113.f32f810e.chunk.js",
-    "static/js/6214.1f80754a.chunk.js": "/ENOGIA/static/js/6214.1f80754a.chunk.js",
-    "static/js/1151.add0ed7e.chunk.js": "/ENOGIA/static/js/1151.add0ed7e.chunk.js",
+    "static/js/6214.e316113d.chunk.js": "/ENOGIA/static/js/6214.e316113d.chunk.js",
+    "static/js/1151.af201a4e.chunk.js": "/ENOGIA/static/js/1151.af201a4e.chunk.js",
     "static/js/9772.ebe7b864.chunk.js": "/ENOGIA/static/js/9772.ebe7b864.chunk.js",
     "static/js/6058.00905941.chunk.js": "/ENOGIA/static/js/6058.00905941.chunk.js",
     "static/js/6397.66a83853.chunk.js": "/ENOGIA/static/js/6397.66a83853.chunk.js",
@@ -67,6 +67,6 @@
   },
   "entrypoints": [
     "static/css/main.dcfe9471.css",
-    "static/js/main.ab387505.js"
+    "static/js/main.b851380f.js"
   ]
 }
