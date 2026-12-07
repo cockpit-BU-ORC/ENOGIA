@@ -6749,3 +6749,10 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Règles Firestore : écriture de `testbook_v<N>` aux mêmes droits que `testbook` (propriétaire ou Admin de la page Tests) ; test ajouté (22 tests). **Déployer les règles avant le site** (`firebase deploy --only firestore:rules`, à faire par Gabriel).
 - Fichiers : `src/bookVersions.js` (+ test), `src/components/BookVersions.js`, `src/useAppData.js`, `src/appDocs.js`, `src/confirm.js`, `src/components/BookEditor.js`, `src/components/TestFiche.js`, `src/components/TestsTab.js`, `src/components/ChecklistsView.js`, `src/components/CheckList.js`, `src/components/DebugChecklist.js`, `src/emoji.js`, `src/demo/demoPages.js` (galerie `tests-livret-versions`), `firestore.rules`, `rules-test/firestore.rules.test.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V753 — Tests : le problème s'écrit sous le NOK
+- Ce qui change (demandé par Gabriel : « la zone commentaire du NOK sur le livret devrait être en dessous du NOK, elle devrait apparaître si on clique sur NOK et non sur le côté. La fiche à droite est inutile ») :
+  - Livret en mode « Contrôler » : la zone « Problème constaté » (obligatoire sur un NOK) s'ouvre dans le cadre Validation, sous OK / NOK, et prend le focus après le clic sur NOK ; un commentaire déjà écrit reste visible au même endroit ; l'auteur et la date de la validation sont dessous.
+  - Colonne de droite retirée (PJ, anneau, avancement par famille, raccourcis clavier, exports) : elle était déjà masquée sous 1 200 px, ce qui cachait la zone du problème sur tablette. Les exports restent dans la fiche de tests du PJ ; l'avancement est dans la frise et le sommaire.
+- Fichier : `src/components/TestFiche.js`.
+- Pas de nouvelle clé `localStorage`.

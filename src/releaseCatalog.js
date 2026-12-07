@@ -2355,4 +2355,7 @@ export const RELEASE_CATALOG = [
     ["Tests", "Livret commun à tous les PJ, versions numérotées ; modifié depuis un PJ : « tous les PJ » ou « seulement ce PJ »"],
     ["Tests", "Livret et debug : étapes libres avec rappel 📝 ; signature seulement quand tout est rempli"],
   ] },
+  { v: "753", t: "Tests : le problème s'écrit sous le NOK", items: [
+    ["Tests", "Livret : zone « Problème constaté » sous le NOK, plus de colonne de droite"],
+  ] },
 ];

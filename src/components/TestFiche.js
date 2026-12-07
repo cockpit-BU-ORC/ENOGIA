@@ -12,7 +12,7 @@ import { askConfirm } from "../confirm";
 import { useFxOnChange, fxPlay, checkOn, validated } from "../validateFx"; // v653 ; v739 : checkOn, validated
 import { AF } from "../autoFocusOk";
 import { CheckDialog, CheckRecap } from "./CheckList";
-import { famColor, Frise, FlowRing, FamBars, FlowCrumb, FamDone, Finale, Kbd } from "./FlowParts"; // v741
+import { famColor, Frise, FamBars, FlowCrumb, FamDone, Finale } from "./FlowParts"; // v741
 import { ChartView, SchemaView, CheckView } from "./BookBlocks"; // v741
 import { checkOf } from "../bookEdit"; // v741
 import { curVersion, pinPlan } from "../bookVersions"; // v752
@@ -203,7 +203,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
   const saveNote = () => { const t = cmtRef.current ? cmtRef.current.value.trim() : ""; if (s && io && t !== (row.c || "")) io.setRow(s.id, { c: t }); return t; };
   const mark = v => { if (!s || !canMark || !check || recap) return; const t = saveNote(), val = valRef.current ? valRef.current.value.trim() : undefined;
     io.setRow(s.id, { s: v, v: true, ...(val !== undefined ? { val } : {}) }); setMsg("");
-    if (v === "pb") { if (!t && cmtRef.current) { cmtRef.current.focus(); setMsg("Décrivez le problème pour continuer"); } return; }
+    if (v === "pb") { if (!t) setTimeout(() => { if (cmtRef.current) cmtRef.current.focus(); }, 60); return; } // v753 : la zone du problème s'ouvre sous le NOK
     if (st !== "ok") checkOn(okRef.current);
     const lastOfFam = chap && chap.steps[chap.steps.length - 1].id === s.id, famOk = chap && chap.steps.every(x => x.id === s.id || isDone(x.id));
     if (lastOfFam && famOk && nxt) setWon({ text: chap.title, sub: "Famille terminée · " + chap.steps.length + " étape" + (chap.steps.length > 1 ? "s" : ""), color });
@@ -246,7 +246,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
         <Frise label="Familles du livret" groups={book.chapters.map((c, i) => ({ id: c.id, title: c.title, color: famColor(i), cells: c.steps.map(x => ({ id: x.id, title: num[x.id] + " " + x.title, st: !check ? "" : stepStatus(rows[x.id]) === "pb" ? "bad" : (rows[x.id] || {}).v ? "ok" : "" })) }))}
           cur={recap ? "" : s && s.id} canGo={id => reach(all.findIndex(x => x.id === id))} onPick={go} />
       </div>
-      <div className="enogia-book-cols e-flow-body" style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: check ? "280px minmax(0,1fr) 290px" : "280px minmax(0,1fr)" }}>
+      <div className="enogia-book-cols e-flow-body" style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "280px minmax(0,1fr)" }}>
         <nav aria-label="Sommaire du livret" style={{ borderRight: "1px solid " + T.line, background: T.surface, padding: "14px 12px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
           <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un paramètre, un repère…" aria-label="Chercher dans le livret" style={{ ...field(), fontSize: 13, minHeight: 34, marginBottom: 8 }} />
           {book.chapters.map((c, i) => { const vis = c.steps.filter(x => ids.has(x.id)); if (!vis.length) return null; const cp = pr.byChap[i] || {};
@@ -281,24 +281,18 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
                   <button type="button" ref={okRef} aria-pressed={st === "ok"} onClick={() => mark("ok")} style={seg(st === "ok")}>OK</button></>
                   : <span style={{ fontSize: 14, fontWeight: 600, color: st === "pb" ? T.red600 : T.ink900 }}>{Object.fromEntries(STEP_STATUS)[st]}</span>}
               </div>
+              {/* v753 (demandé : « la zone commentaire du NOK sous le NOK, qui apparaît si on clique sur NOK ; la fiche à droite est inutile ») */}
+              {(st === "pb" || row.c) && <label style={{ gridColumn: "1 / -1", display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: st === "pb" && !row.c ? T.red600 : T.ink500 }}>{st === "pb" ? "Problème constaté" + (row.c ? "" : " (obligatoire)") : "Commentaire"}
+                <textarea ref={cmtRef} key={s.id + "|" + (row.c || "")} defaultValue={row.c || ""} disabled={!canMark} onBlur={saveNote} rows={3}
+                  placeholder={st === "pb" ? "Décrivez le problème : valeur lue, écart, ce qui a été fait" : ""} aria-label={(st === "pb" ? "Problème constaté : " : "Commentaire : ") + s.title}
+                  style={{ ...field(), fontSize: 14, minHeight: 80, resize: "vertical", borderColor: st === "pb" && !row.c ? T.red600 : undefined }} /></label>}
+              {row.by && <span style={{ gridColumn: "1 / -1", fontSize: 12, color: T.ink500 }}>{Object.fromEntries(STEP_STATUS)[st]} · {row.by}{row.at ? " · " + fdt(row.at) : ""}</span>}
             </div>}
             <div style={{ display: "flex", justifyContent: "space-between", gap: 14, marginTop: 24 }}>{pager(prev)}{pager(nxt, true)}</div>
             {check && (msg || blockedNext) && <div role="status" style={{ fontSize: 12, fontWeight: 500, color: /problème/.test(msg) ? T.red600 : T.ink500, textAlign: "right", marginTop: 6 }}>{msg || "Validez cette étape pour continuer"}</div>}
           </div> : <div style={{ color: T.ink500, fontSize: FZ.sm }}>Le livret est vide</div>}
           {won && <FamDone text={won.text} sub={won.sub} color={won.color} onEnd={() => setWon(null)} />}
         </article>
-        {check && <aside aria-label="Contrôle pour cette machine" className="e-flow-aside" style={{ borderLeft: "1px solid " + T.line, padding: "18px 18px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: T.ink500, flexWrap: "wrap" }}>Contrôle de <PjPlate pj={r.pj} />{r.gamme && <span>{r.gamme}</span>}</div>
-          <div style={{ display: "grid", placeItems: "center" }}><FlowRing v={pr.valid} max={pr.total} bad={pr.pb > 0} /></div>
-          <FamBars rows={famRows} />
-          {s && !recap && <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: st === "pb" && !row.c ? T.red600 : T.ink500 }}>{st === "pb" ? "Problème sur " + num[s.id] + (row.c ? "" : " (obligatoire)") : "Commentaire sur " + num[s.id]}
-            <textarea ref={cmtRef} key={s.id + "|" + (row.c || "")} defaultValue={row.c || ""} disabled={!canMark} onBlur={saveNote} rows={3}
-              placeholder={st === "pb" ? "Décrivez le problème" : "Valeur lue, écart…"} aria-label={"Commentaire : " + s.title}
-              style={{ ...field(), fontSize: 13, minHeight: 72, resize: "vertical", borderColor: st === "pb" && !row.c ? T.red600 : undefined }} /></label>}
-          {s && !recap && row.by && <span style={{ fontSize: 12, color: T.ink500 }}>{Object.fromEntries(STEP_STATUS)[st]} · {row.by}{row.at ? " · " + fdt(row.at) : ""}</span>}
-          {canMark && <span style={{ fontSize: 12, color: T.ink500, lineHeight: 2 }}><Kbd>O</Kbd> OK · <Kbd>N</Kbd> NOK · <Kbd>→</Kbd> suivante · <Kbd>←</Kbd> précédente</span>}
-          <div style={{ marginTop: "auto", borderTop: "1px solid " + T.line, paddingTop: 10 }}><IoButtons io={io} canMark={canMark} compact /></div>
-        </aside>}
       </div>
       {fin && <Finale title="Configuration finalisée" sub={"Signée par " + fin.name + " · " + r.pj} next={onDone ? "la checklist de debug" : null} onGo={() => { setFin(null); onDone(); }} onStay={() => setFin(null)} />}
     </div>
