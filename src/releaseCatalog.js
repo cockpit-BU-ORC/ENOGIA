@@ -2318,4 +2318,8 @@ export const RELEASE_CATALOG = [
     ["Tests", "Livret et checklists : frise, étape verrouillée, récap et signature du livret, passage automatique au debug puis aux tests"],
     ["Tests", "Livret : blocs graphique, validation et schéma annoté"],
   ] },
+  { v: "742", t: "Calendrier : aujourd'hui en encre, jalons en mots, Semaines en bandes", items: [
+    ["Calendrier", "Aujourd'hui en encre, trois états de tâche légendés, jalons en mots avec leur date, événement hors de la vue au bord, étape du jour en mots"],
+    ["Calendrier", "Semaines en bandes continues, période écrite dans la barre, téléphone en deux lignes avec filtres repliés"],
+  ] },
 ];

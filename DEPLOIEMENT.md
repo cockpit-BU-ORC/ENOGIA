@@ -6648,3 +6648,16 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie : le livret de démonstration a une famille « Mise en route » (schéma, graphique, validations).
 - Test : `src/bookBlocks.test.js`.
 - Fichiers : `src/components/FlowParts.js`, `src/components/BookBlocks.js`, `src/components/CheckList.js`, `src/components/TestFiche.js`, `src/components/BookEditor.js`, `src/components/DebugChecklist.js`, `src/components/TestsTab.js`, `src/bookEdit.js`, `src/styles.css`, `src/demo/demoData.js`.
+
+## V742 — Calendrier : aujourd'hui en encre, jalons en mots, Semaines en bandes
+- Ce qui change (maquette `maquettes-design/v744-calendrier.html` validée : « Go pour le code ») :
+  - Aujourd'hui en encre (date soulignée, trait fin) dans le Calendrier et le Gantt des tâches : le rouge reste aux retards.
+  - Trois états de tâche, les mêmes aux trois échelles et dans le Gantt des tâches : fait = gris et ✓, en cours = plein, à venir = pâle avec liseré (`opState`, `opLook`) ; légende `PhaseLegend states`.
+  - Jalons écrits en mots avec leur date (`JalMark` : losange pour le départ, trait de couleur pour les autres) ; deux jalons trop proches sur une seule étiquette (« FAT client 19 déc · NOBO 20 déc »). Plus de carrés ▲ C N ◆.
+  - Départ écrit une fois, dans le calendrier ; le premier événement après la partie visible est signalé au bord droit (« départ 28 déc → »), un clic y fait défiler.
+  - Colonne : plaque, nom et étape du jour en mots (`stepOf` : « En tests », « Prêt à partir », « Arrive le 9 déc », « Packing le 10 déc »), aussi dans le Gantt des tâches.
+  - Semaines : bandes continues sur les colonnes de semaines, une tâche écrite une fois avec ses dates. Mois : cases gardées (V660), mêmes états.
+  - Barre : période affichée écrite (« Novembre – décembre 2026 »), aide « Faites glisser » dans le pied.
+  - Téléphone : barre en deux lignes (échelle + Aujourd'hui, puis ‹ période › + Filtres), filtres repliés, colonne de 96 px (plaque + étape), Jours à l'ouverture.
+- Fichiers : `src/components/CalendarMachines.js`, `src/components/GanttOps.js`, `src/styles.css`.
+- Clé `localStorage` : `enogia_cal_scale` (inchangée ; ignorée à l'ouverture au téléphone).

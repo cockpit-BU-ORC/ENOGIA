@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v742",
+    date: "2026-12-07",
+    title: "V742 : Calendrier : aujourd'hui en encre, jalons en mots, Semaines en bandes",
+    items: [
+      { t: "Calendrier", d: "Les tâches faites sont en gris avec ✓, celles en cours en couleur pleine et celles à venir en pâle, aux trois échelles. Les jalons s'écrivent en mots avec leur date (« Départ 9 déc »), et un événement hors de la vue est signalé au bord droit : un clic y mène." },
+      { t: "Calendrier", d: "En Semaines, une tâche longue est une seule bande écrite une fois. La période affichée est écrite dans la barre, et au téléphone la barre tient en deux lignes, avec les filtres repliés." },
+    ],
+  },
+  {
     id: "2026-12-v741",
     date: "2026-12-07",
     title: "V741 : Tests : livret, checklist de debug et checklist de tests en un seul parcours",

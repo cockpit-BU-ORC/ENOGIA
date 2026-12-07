@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans une frise (Calendrier, Gantt), aujourd'hui s'écrit en encre (date soulignée, trait fin), jamais en rouge ; une tâche se dessine par `opLook` (fait = gris et ✓, en cours = plein, à venir = pâle avec liseré) aux trois échelles, et un jalon en mots avec sa date (`JalMark`), jamais un carré à lettre seul. (V742)
 - le livret et les checklists de Tests suivent un seul parcours (`FlowParts.js` : `Frise`, `FamDone`, `Finale`, `famColor` sans le rouge) : on rouvre sur l'étape à reprendre, l'étape suivante reste verrouillée tant que la courante n'est pas validée (un problème ou un NOK demande sa description), le livret se termine par « Récapitulatif et signature » puis ouvre la checklist de debug ; un nouveau bloc du livret passe par `bookEdit.js` (testé) et `BookBlocks.js`. (V741)
 - le référent et le suppléant d'un test FAT se règlent dans Tests › Catalogue (`setTestPeople`, id de testeur) et se lisent par `peopleOfTest` (src/testPlan.js, testé) ; jamais un nom écrit à la main. (V740)
 - un bouton choisi sur l'encre (OK, segment plein) écrit son texte en `inkOn(fond)`, jamais `T.onFill` (en sombre l'encre est claire) ; un OK de checklist ou de livret passe par `checkOn`, une rubrique complète par `fxPlay(…, "e-fx-glowcard")`, un tout-validé par `validated({ big: true })`. (V739)
@@ -218,12 +219,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V742** : **Calendrier : aujourd'hui en encre, jalons en mots, Semaines en bandes** (maquette v744 validée) : trois états de tâche légendés (fait gris ✓, en cours plein, à venir pâle), jalons en mots avec leur date, événement hors de la vue au bord, étape du jour en mots, Semaines en bandes continues, téléphone en deux lignes (`CalendarMachines.js`, aussi le Gantt des tâches).
 - **V741** : **Tests : livret, debug et tests en un seul parcours** (maquette v743 validée) : frise des familles, étape suivante verrouillée, reprise là où on s'est arrêté ; livret → récap + signature → checklist de debug ouverte seule → checklist de tests ; blocs graphique, validation et schéma annoté dans l'éditeur (`FlowParts.js`, `BookBlocks.js`, `bookEdit.js` testé).
 - **V740** : **Tests : un référent et un suppléant pour chaque test FAT** : Tests › Catalogue, `ref` / `sup` (id de testeur) par test (`setTestPeople`, `peopleOfTest`, testés) ; affichés sous le test dans la checklist de tests.
 - **V739** : **Checklists et livret : OK lisible en sombre, animations de validation, « Modifier » pendant un contrôle** : OK / NOK en `inkOn`, coche sur OK, rubrique complète illuminée, étincelles quand tout est validé, coche à l'enregistrement du livret ; le livret se modifie depuis la fiche de tests d'un PJ (admins des tests).
 - **V738** : **Gantt : légende complète, départ écrit une fois, téléphone en deux lignes** (maquette V739 validée) : hachures légendées, départ seulement au bout de la barre, étape dans la barre, flèche « mars → » vers un départ hors vue, aujourd'hui en encre, une seule barre de défilement ; téléphone : barre en deux lignes, filtres repliés, colonne plaque + écart.
 - **V737** : **Liste : points visibles en sombre, en-têtes allégés, cartes en mots** (maquette V738 validée) : contour clair des points en sombre, chef en texte, en-têtes sans flèche ni filtre de date au repos, Projet sur une ligne, « 17 → 21 déc », repères RAI / Achats en mots sur téléphone, « 1 en tests » ; correction de `paperStyle` (connexion marron).
-- **V736** : **Menu : nombres à droite, sous-page marquée, suite signalée** (maquette V737 validée sauf le point 5, rubriques inchangées) : plus de sous-titre, nombres à droite (rouge = retard), trait sur la sous-page ouverte, fondu et « Suite plus bas », l'entrée ouvre sa page et seul le chevron déplie, pied sans cadre, Accueil comme les autres entrées.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

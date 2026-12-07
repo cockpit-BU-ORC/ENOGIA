@@ -2061,3 +2061,19 @@ html, body { margin: 0; }
 .e-chart-bar { animation: eBarUp var(--e-dur-in) var(--e-ease) backwards; }
 @keyframes eBarUp { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { .e-chart-bar { animation: none; } }
+
+/* v742 (maquette v744) : Calendrier au téléphone — barre en deux lignes (échelle + Aujourd'hui, puis ‹ période › + Filtres),
+   filtres (État, ⓘ, PJ) repliés derrière « Filtres », légende réduite aux étapes et aux états. */
+.e-cal-fbtn, .e-cal-br { display: none !important; }
+@media (max-width: 700px) {
+  .e-cal-tb { gap: 8px !important; padding: 10px 12px !important; }
+  .e-cal-today { order: 1; margin-left: auto; }
+  .e-cal-br { display: block !important; order: 2; flex-basis: 100%; height: 0; }
+  .e-cal-prev { order: 3; }
+  .e-cal-per { order: 4; }
+  .e-cal-next { order: 5; }
+  .e-cal-fbtn { display: inline-flex !important; order: 6; margin-left: auto; }
+  .e-cal-flt { order: 7; width: 100%; margin-left: 0 !important; }
+  .e-cal-flt:not([data-open]) { display: none !important; }
+  .e-cal-lgj { display: none !important; }
+}

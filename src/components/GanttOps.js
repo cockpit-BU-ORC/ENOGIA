@@ -88,7 +88,7 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
     </React.Fragment>; }); };
   const toggle = pj => setFlip(s => { const n = new Set(s); if (n.has(pj)) n.delete(pj); else n.add(pj); return n; });
   const left = { position: "sticky", left: 0, zIndex: 5, width: LW, flex: "none", borderRight: "1px solid " + T.line, borderBottom: "1px solid " + T.ink100, boxSizing: "border-box", display: "flex", alignItems: "center", minWidth: 0 };
-  const today2 = <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: xToday, width: 2, background: T.red500, zIndex: 4, pointerEvents: "none" }} />;
+  const today2 = <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: xToday, width: 1.5, background: T.ink900, opacity: .35, zIndex: 4, pointerEvents: "none" }} />;
   const closed = closedDays.map(d => <div key={+d} aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: X(d), width: X(new Date(d.getTime() + DAY)) - X(d), backgroundImage: hatch, zIndex: 1, pointerEvents: "none" }} />);
 
   return <div className="enogia-view-in" style={{ background: T.surface, borderRadius: 20, overflow: "hidden", boxShadow: T.shadowCard, fontFamily: T.font }}>
@@ -102,7 +102,7 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
       {setSelEtats && <DropFilter label="État" options={ALL_ETATS} selected={selEtats} onChange={setSelEtats} getLabel={o => ETAT_META[o]?.label || o} />}
       {allPJs && <DropFilter label="PJ" options={allPJs} selected={selPJs || new Set(allPJs)} onChange={setSelPJs} />}
     </div>
-    <div style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line, background: T.card }}><PhaseLegend closed={zoom === "J"} pins /></div>
+    <div style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line, background: T.card }}><PhaseLegend closed={zoom === "J"} pins states /></div>
     <div ref={setScroll} style={{ overflow: "auto", maxHeight: fitH || "70dvh", background: T.card, isolation: "isolate" }}>
       <div style={{ width: LW + TW, position: "relative" }}>
         {weekBg && <div aria-hidden="true" style={{ position: "absolute", left: LW, top: 0, bottom: 0, width: TW, zIndex: 1, pointerEvents: "none" }}>{weekBg}</div>}
@@ -110,7 +110,7 @@ export function GanttOps({ data, onSelectPj, closurePeriods, onMode, selEtats, s
           <div style={{ ...left, zIndex: 7, background: T.card, borderBottom: "1px solid " + T.line, padding: "8px 12px", fontSize: FZF.xs, color: T.ink500, alignItems: "flex-end" }}>PJ · étape du jour · départ, puis ses tâches</div>
           <div style={{ width: TW, flex: "none" }}>
             <div style={{ position: "relative", height: 26, borderBottom: "1px solid " + T.ink100 }}>{scale[0].map(([a, b, l]) => { const c = cell(a, b); return c && <div key={+a} style={{ position: "absolute", ...c, top: 0, bottom: 0, borderLeft: "1px solid " + T.line, padding: "5px 6px", fontFamily: T.fontDisplay, fontSize: FZF.sm, fontWeight: 500, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textTransform: "capitalize", boxSizing: "border-box" }}>{l}</div>; })}</div>
-            <div style={{ position: "relative", height: 28, borderBottom: "1px solid " + T.line }}>{scale[1].map(([a, b, l, t, we, lg]) => { const c = cell(a, b); return c && <div key={+a} style={{ position: "absolute", ...c, top: 0, bottom: 0, borderLeft: "1px solid " + T.ink100, textAlign: "center", paddingTop: 6, fontSize: FZF.xs, color: t ? T.onFill : T.ink500, background: t ? T.redFill : we ? T.surfaceAlt : "transparent", whiteSpace: "nowrap", overflow: "hidden", boxSizing: "border-box" }}>{c.width >= 36 && lg ? lg : c.width >= 18 ? l : ""}</div>; })}</div>
+            <div style={{ position: "relative", height: 28, borderBottom: "1px solid " + T.line }}>{scale[1].map(([a, b, l, t, we, lg]) => { const c = cell(a, b); return c && <div key={+a} style={{ position: "absolute", ...c, top: 0, bottom: 0, borderLeft: "1px solid " + T.ink100, textAlign: "center", paddingTop: 6, fontSize: FZF.xs, color: t ? T.ink900 : T.ink500, fontWeight: t ? 600 : undefined, boxShadow: t ? "inset 0 -2px 0 " + T.ink900 : "none", background: we ? T.surfaceAlt : "transparent", whiteSpace: "nowrap", overflow: "hidden", boxSizing: "border-box" }}>{c.width >= 36 && lg ? lg : c.width >= 18 ? l : ""}</div>; })}</div>
           </div>
         </div>
         {!rows.length && <div style={{ padding: 28, textAlign: "center", color: T.ink500, fontSize: FZF.sm }}>Aucun PJ à afficher</div>}
