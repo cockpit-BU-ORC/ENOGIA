@@ -34,6 +34,9 @@ export function driftColor(d){
 export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelEtats,allPJs,selPJs,setSelPJs,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,authorName,savePjMetaOverride,canEditMeta,closurePeriods,productionExclusions}){
   const [sel,setSel]=useState(null);
   const [tip,setTip]=useState(null); // v142 : infobulle propre (PJ survolé + position)
+  const [fOpen,setFOpen]=useState(false); // v738 (audit Gantt, point 1) : au téléphone, filtres repliés derrière « Filtres »
+  const [vw,setVw]=useState({l:0,w:0}); // v738 (point 6) : partie visible de la frise, pour signaler un départ hors fenêtre
+  const vwRaf=useRef(0);
   const todayYear=today.getFullYear();
   // Plage dynamique : couvre toujours l'année en cours, étendue si des machines
   // ont des jalons avant/après (ex. départ en janvier de l'année suivante).
@@ -80,7 +83,7 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
       const l1=8+7+ms(r.pj,"700 "+FZF.sm+"px "+T.fontMono)+7+ms(r.gamme||"","700 "+FZF.xs+"px "+T.font)+12+60;
       const l2=15+17+ms(m.nomProjet||"","500 "+FZF.xs+"px "+T.font);
       w=Math.max(w,l1,l2);});
-    if(isPhone())return 124; // téléphone : PJ + pastille seulement, la frise garde la place
+    if(isPhone())return 96; // téléphone : plaque du PJ et écart dessous (v738), la frise garde la place
     return Math.min(400,Math.max(280,Math.ceil(w+16*2+70))); // v537 : + la pastille d'écart
   },[data]);
   const endPad=Math.round((typeof window!=="undefined"?window.innerWidth:1400)/2);
@@ -146,8 +149,9 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
   },[colW]);
 
   // synchronisation bidirectionnelle entre la barre de scroll du haut (factice) et le contenu réel
-  const syncFromTop=()=>{if(scrollRef.current&&topScrollRef.current)scrollRef.current.scrollLeft=topScrollRef.current.scrollLeft;};
-  const syncFromBottom=()=>{if(scrollRef.current&&topScrollRef.current)topScrollRef.current.scrollLeft=scrollRef.current.scrollLeft;};
+  const syncFromBottom=()=>{const el=scrollRef.current;if(!el)return;if(topScrollRef.current)topScrollRef.current.scrollLeft=el.scrollLeft;
+    if(vwRaf.current)return;vwRaf.current=requestAnimationFrame(()=>{vwRaf.current=0;const e=scrollRef.current;if(e)setVw(v=>v.l===e.scrollLeft&&v.w===e.clientWidth?v:{l:e.scrollLeft,w:e.clientWidth});});};
+  useEffect(()=>{const t=setTimeout(syncFromBottom,60);return()=>{clearTimeout(t);if(vwRaf.current)cancelAnimationFrame(vwRaf.current);};}); // eslint-disable-line react-hooks/exhaustive-deps -- relit la fenêtre visible après chaque rendu (zoom, filtres)
 
   const scrollToDay=dIdx=>{
     if(scrollRef.current){
@@ -199,37 +203,37 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
   const ganttH=HEADER_H+items.reduce((n,it)=>n+(it.g?GROUP_H:rowH),0);
 
   return(<div className="enogia-view-in" style={{background:T.surface,borderRadius:20,overflow:"hidden",boxShadow:T.shadowCard,fontFamily:T.font}}>{/* v501 : carte douce de l'accueil */}
-    <div className="e-tb" style={{display:"flex",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,alignItems:"center",flexWrap:"wrap",background:T.surface}}>
+    <div className="e-tb e-gantt-tb" style={{display:"flex",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,alignItems:"center",flexWrap:"wrap",background:T.surface}}>
       {onOps&&<Segmented label="Gantt" size="md" value="detail" onChange={v=>v==="ops"?onOps():v==="codir"&&onMode&&onMode("codir")} options={[["ops","Tâches"],["detail","Retards"],["codir","CODIR"]]}/>}{/* v722 : même en-tête que le Gantt des tâches */}
-      <span style={{fontSize:FZF.md,fontWeight:600,color:T.ink700,fontVariantNumeric:"tabular-nums"}}>{multiYear?yearStart.getFullYear()+" – "+yearEnd.getFullYear():yearStart.getFullYear()}</span>
       {/* Plus petite + italique (demandé explicitement) : une note d'usage secondaire, pas un titre. */}
-      <Segmented label="Période affichée" options={[["m","Mois"],["q","Trimestre"],["s","Semestre"],["y","Année"]]} value={per} onChange={k=>fitDays({m:35,q:91,s:182,y:365}[k])}/>
+      <span className="e-gantt-per"><Segmented label="Période affichée" options={[["m","Mois"],["q","Trimestre"],["s","Semestre"],["y","Année"]]} value={per} onChange={k=>fitDays({m:35,q:91,s:182,y:365}[k])}/></span>
+      <span className="e-gantt-yr" style={{fontSize:FZF.sm,fontWeight:500,color:T.ink500,fontVariantNumeric:"tabular-nums"}}>{multiYear?yearStart.getFullYear()+" – "+yearEnd.getFullYear():yearStart.getFullYear()}</span>{/* v738 (point 7) : l'année en gris à côté de la période, plus un titre entre deux sélecteurs */}
+      <button type="button" className="e-gantt-today enogia-btn-ind" onClick={scrollToToday} style={themeBtn("ghost","sm")}>Aujourd'hui</button>
+      <button type="button" className="e-gantt-fbtn" aria-expanded={fOpen} onClick={()=>setFOpen(!fOpen)} style={themeBtn("sec","sm")}>Filtres</button>
       {/* Filtres État + PJ (demandé explicitement : "système de filtre pour enlever certain PJ ou
           certain état") — même état que la liste (App.js), donc filtrer ici filtre aussi la liste. */}
-      <div style={{display:"flex",gap:8,marginLeft:"auto",alignItems:"center",flexWrap:"wrap"}}>
+      <div className="e-gantt-flt" data-open={fOpen?"1":undefined} style={{display:"flex",gap:8,marginLeft:"auto",alignItems:"center",flexWrap:"wrap"}}>
         {setSelEtats&&<DropFilter label="État" options={ALL_ETATS} selected={selEtats} onChange={setSelEtats} getLabel={o=>ETAT_META[o]?.label||o}/>}
         {setSelEtats&&<EtatInfoButton/>}
         {allPJs&&<DropFilter label="PJ" options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}
         <Chip toggle on={grouped} onClick={()=>setGrouped(!grouped)} title="Regrouper les lignes par projet">Par projet</Chip>
         {onYear&&<button type="button" onClick={onYear} className="enogia-btn-ind" style={themeBtn("sec","sm")}>Vue de l'année</button>}
-        <button onClick={scrollToToday} className="enogia-btn-ind" style={themeBtn("ghost","sm")}>Aujourd'hui</button>
       </div>
     </div>
 
     {/* v184 : légende de la maquette validée — v283 : remontée sous la barre d'outils (toujours visible) */}
     <div style={{padding:"6px 18px",borderBottom:"1px solid "+T.line,display:"flex",gap:"6px 18px",flexWrap:"wrap",alignItems:"center",background:T.surface,fontSize:FZF.sm,color:T.ink700}}>
       {[["Production",stageSoft().production.solid],["Tests",stageSoft().tests.solid],["Packaging",stageSoft().finProd.solid]].map(([l,c])=><span key={l} style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:10,borderRadius:4,background:c}}/>{l}</span>)}
+      <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:10,borderRadius:3,backgroundImage:"repeating-linear-gradient(135deg,"+T.ink300+" 0 1.5px,transparent 1.5px 5px)"}}/>Rien de prévu ou atelier fermé</span>{/* v738 (point 3) */}
       <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:0,borderTop:"3px dotted "+T.ink300}}/>Planning initial</span>
       <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:10,height:10,background:stageSoft().depart?stageSoft().depart.solid:stageSoft().finProd.solid,transform:"rotate(45deg)"}}/>Départ</span>
-      <span style={{marginLeft:"auto",color:T.ink500}}>Ctrl + molette pour zoomer · un clic ouvre la fiche</span>
+      <span className="e-gantt-hint" style={{marginLeft:"auto",color:T.ink500}}>Ctrl + molette pour zoomer · un clic ouvre la fiche</span>
     </div>
-    <div ref={topScrollRef} onScroll={syncFromTop} style={{overflowX:"auto",overflowY:"hidden",height:16}}>
-      <div style={{width:colW+totalDays*dayW+endPad,height:1}}/>
-    </div>
+    {/* v738 (audit Gantt, point 10) : plus de barre de défilement en haut — la molette, le glisser et la barre du bas suffisent */}
 
     <div ref={scrollSet} onScroll={syncFromBottom} style={{display:"flex",overflowX:"auto",overflowY:"auto",maxHeight:fitH||"calc(100dvh - 300px)",position:"relative"}}>
       <div style={{width:colW,height:ganttH,flexShrink:0,position:"sticky",left:0,zIndex:8,background:T.surface,borderRight:"1px solid "+T.line,boxShadow:"2px 0 6px rgba(15,40,60,.04)"}}>
-        <div className="enogia-lblcell" style={{height:HEADER_H,padding:"0 16px",display:"flex",alignItems:"center",fontFamily:T.font,fontSize:FZF.xs,fontWeight:500,color:T.ink500,borderBottom:"1px solid "+T.line,background:T.surface,position:"sticky",top:0,zIndex:9}}>Projet · départ · écart</div>
+        <div className="enogia-lblcell" style={{height:HEADER_H,padding:"0 16px",display:"flex",alignItems:"center",fontFamily:T.font,fontSize:FZF.xs,fontWeight:500,color:T.ink500,borderBottom:"1px solid "+T.line,background:T.surface,position:"sticky",top:0,zIndex:9}}>Projet</div>
         {items.map((it,ri)=>{
           if(it.g)return(<div key={"g"+ri} className="enogia-lblcell" style={{height:GROUP_H,boxSizing:"border-box",padding:"0 16px",display:"flex",alignItems:"center",gap:8,background:T.surfaceAlt,borderBottom:"1px solid "+T.line,fontSize:FZF.sm,fontWeight:500,color:T.ink700,overflow:"hidden"}}>
             <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{it.g}</span><span style={{fontWeight:600,color:T.ink500,flexShrink:0}}>{it.n}</span></div>);
@@ -238,7 +242,9 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
           const isSel=sel===r.pj;
           return(<div key={ri} className="enogia-lblcell e-hov" data-on={isSel?"1":"0"} {...pressable(()=>setSel(isSel?null:r.pj),{"aria-pressed":isSel})} title={meta.numSerie?"S/N "+meta.numSerie:undefined} style={{height:rowH,boxSizing:"border-box",padding:"3px 14px 3px 16px",display:"flex",flexDirection:"column",justifyContent:"center",gap:1,borderBottom:"1px solid "+T.surfaceAlt,borderLeft:"3px solid "+(isSel?T.teal500:"transparent"),background:isSel?T.surfaceAlt:"transparent",cursor:"pointer",transition:"background var(--e-dur-micro) ease, border-color var(--e-dur-micro) ease","--e-hov-bg":T.surfaceAlt}}>
             {(()=>{const dl=r.drift==null?null:r.drift>10?"late":r.drift>3?"warn":"ok",bg=dl==="late"?T.red100:dl==="warn"?T.amber100:dl==="ok"?T.emerald100:null,fg=dl==="late"?T.red600:dl==="warn"?T.amber600:T.emerald600;
-              return <span style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}><PjPlate pj={r.pj}/><span style={{minWidth:0,flex:1}}><b style={{display:"block",fontSize:FZF.sm,fontWeight:600,color:T.ink900,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{meta.nomProjet&&meta.nomProjet!=="—"?meta.nomProjet:r.gamme}</b><small style={{fontSize:FZF.xs,color:T.ink500,whiteSpace:"nowrap"}}>{r.depart?"départ "+fmt(new Date(r.depart)).slice(0,5):"sans date de départ"}</small></span>
+              const dTxt=bg&&r.drift!==0?(r.drift>0?"+":"−")+Math.abs(r.drift)+" j":"";
+              if(isPhone())return <span title={meta.nomProjet} style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:2}}><PjPlate pj={r.pj}/>{dTxt&&<span style={{fontSize:12,fontWeight:dl==="late"?600:500,color:dl==="late"?fg:T.ink500,fontVariantNumeric:"tabular-nums"}}>{dTxt}</span>}</span>; // v738 (point 2) : plaque et écart, le nom à l'ouverture de la fiche
+              return <span style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}><PjPlate pj={r.pj}/><span style={{minWidth:0,flex:1}}><b style={{display:"block",fontSize:FZF.sm,fontWeight:600,color:T.ink900,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{meta.nomProjet&&meta.nomProjet!=="—"?meta.nomProjet:r.gamme}</b>{!r.depart&&<small style={{fontSize:FZF.xs,color:T.ink500,whiteSpace:"nowrap"}}>sans date de départ</small>}</span>
                 {bg&&r.drift!==0&&<span title="Écart du départ sur le planning initial" style={{flexShrink:0,fontSize: 12,fontWeight:500,color:dl==="late"?fg:T.ink500,fontVariantNumeric:"tabular-nums"}}>{(r.drift>0?"+":"−")+Math.abs(r.drift)+" j"}</span>}</span>;})()} {/* v545 (« je ne veux pas en gros le retard par rapport à l'initial ») : petit texte, rouge au-delà de 10 j */}
           </div>);
         })}
@@ -305,7 +311,7 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
                 <div className="enogia-bar-fill" role="img" aria-label={r.pj+" : "+(prevision?"dates prévisionnelles":cuts.map(c=>c[3]).join(", "))+(txt?" ; écart "+txt:"")}
                   style={{position:"absolute",left:mb.left,width:mb.width,top:"50%",transform:"translateY(-50%)",marginTop:2,height:18,display:"flex",borderRadius:4,overflow:"hidden",zIndex:1,animationDelay:Math.min(ri,14)*30+"ms",
                     border:prevision?"1.5px dashed "+T.ink300:"none",background:prevision?"transparent":T.ink100,boxSizing:"border-box"}}>
-                  {!prevision&&cuts.map(([x,y,col,lab],k)=>{const wpx=(y-x)/total*mb.width,lbl=k===0&&ETAT_META[r.etat]&&!["TESTS","PACKAGING","SHIPPED"].includes(r.etat)?ETAT_META[r.etat].label:lab;
+                  {!prevision&&cuts.map(([x,y,col,lab],k)=>{const wpx=(y-x)/total*mb.width,lbl=/^montage/i.test(lab)?"Production":lab; // v738 (point 5) : l'étape (celle de la légende), plus l'état ni « montage méca / élec » (V661)
                     return <div key={k} title={lab} style={{flex:"0 0 "+((y-x)/total*100)+"%",background:col,display:"flex",alignItems:"center",overflow:"hidden"}}>{wpx>=74&&!/^repeating/.test(col)&&<span style={{position:"relative",zIndex:2,padding:"0 7px",fontSize: 12,fontWeight:600,color:inkOn(col),whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{lbl}</span>}</div>;})}
                   {/* v213 : jours non travaillés (fermeture de l'atelier, ou pas de production pour ce PJ) : la barre est coupée.
                       v545 (« c'est buggé sur les temps de non production ») : dessinés dans la barre, à sa hauteur, sous le texte, et
@@ -318,6 +324,12 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
                 {/* v537 : le planning initial en pointillé fin au-dessus de la barre (arrivée → départ initial) */}
                 {r.drift!=null&&dep&&arr&&(()=>{const iD=new Date(dep.getTime()-r.drift*864e5),x0=xOf(arr),x1=xOf(iD);return x1>x0?<div aria-hidden="true" title={"Départ initial le "+fmt(iD)} style={{position:"absolute",left:x0,width:x1-x0,top:9,height:0,borderTop:"3px dotted "+T.ink300}}/>:null;})()}
                 {dg(dep,S.depart?S.depart.solid:S.finProd.solid,"Départ le "+fmt(dep)+(early?" : avant la fin des tests / du packaging ("+fmt(end)+")":""),early)}
+                {(()=>{if(!dep||!vw.w)return null;const xd=xOf(dep),xa=mb.left,R=vw.l+vw.w-colW,mo=d=>d.toLocaleDateString("fr-FR",{month:"short"}).replace(".","");
+                  const go=e=>{e.stopPropagation();scrollToDay(dayOf(dep));};
+                  const st={position:"absolute",top:"50%",transform:"translateY(-50%)",zIndex:6,border:"none",background:T.surface,boxShadow:"0 0 0 1px "+T.line,borderRadius:6,padding:"2px 6px",minHeight:24,fontFamily:T.font,fontSize:12,fontWeight:500,color:T.ink700,cursor:"pointer",whiteSpace:"nowrap"};
+                  if(xd>R-12)return <button type="button" onClick={go} aria-label={r.pj+" : départ le "+fmt(dep)+", aller à la barre"} style={{...st,left:R-74}}>{mo(dep)} →</button>; // v738 (point 6)
+                  if(xd+40<vw.l&&xa<vw.l)return <button type="button" onClick={go} aria-label={r.pj+" : départ le "+fmt(dep)+", aller à la barre"} style={{...st,left:vw.l+6}}>← {mo(dep)}</button>;
+                  return null;})()}
                 {dep&&<span style={{position:"absolute",left:xOf(dep)+10,top:"50%",marginTop:-3,fontSize: 12,fontWeight:600,color:r.drift>3?T.red600:T.ink700,whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}>{fmt(dep).slice(0,5)}</span>}
                 {prevision&&<span style={{position:"absolute",left:mb.left+mb.width+8,top:"50%",transform:"translateY(-50%)",marginTop:-4,zIndex:4,whiteSpace:"nowrap",fontSize:FZF.xs,fontWeight:500,padding:"1px 8px",borderRadius:999,fontVariantNumeric:"tabular-nums",
                   background:prevision?"transparent":pill?pill.bg:"transparent",color:prevision?T.ink500:pill?pill.fg:T.ink500}}>{prevision?"dates prévisionnelles":txt}</span>} {/* v527 (« enlever les jours vs l'initial dans le Gantt ») : plus d'écart ni de losange de l'initial au bout des barres */}
@@ -327,11 +339,11 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
 
         {/* ligne "aujourd'hui" — hauteur explicite (ganttH-HEADER_H) plutôt que bottom:0, pour être
             sûr qu'elle descend exactement jusqu'à la dernière ligne quel que soit le nombre de PJ. */}
-        <div style={{position:"absolute",left:xOf(today)-1,top:HEADER_H,height:ganttH-HEADER_H,width:2,background:T.red500,opacity:.6,zIndex:3,pointerEvents:"none"}}/>
+        <div style={{position:"absolute",left:xOf(today)-1,top:HEADER_H,height:ganttH-HEADER_H,width:1.5,background:T.ink900,opacity:.35,zIndex:3,pointerEvents:"none"}}/>{/* v738 (point 8) : encre, le rouge reste aux retards */}
         {/* v142 : repère « aujourd'hui » net : trait plein + pastille datée. v721 (maquette validée) : la pastille passe au pied du trait
             (bas de la partie visible), elle ne cache plus le nom du mois ; plus de fond sur le mois en cours ; le nom du premier mois
             visible reste collé au bord gauche (sticky, overflow « clip » qui ne casse pas le sticky). */}
-        <div ref={todayMarkRef} style={{position:"absolute",left:xOf(today),top:Math.max(HEADER_H+4,Math.min(ganttH,fitH||ganttH)-24),transform:"translateX(-50%)",zIndex:9,pointerEvents:"none",background:T.redFill,color:T.onFill,fontSize:FZF.xs,fontWeight:600,padding:"1px 7px",borderRadius:6,whiteSpace:"nowrap",boxShadow:T.shadowFlat}}>Aujourd’hui {today.getDate()} {today.toLocaleDateString("fr-FR",{month:"short"}).replace(".","")}</div>
+        <div ref={todayMarkRef} style={{position:"absolute",left:xOf(today),top:Math.max(HEADER_H+4,Math.min(ganttH,fitH||ganttH)-24),transform:"translateX(-50%)",zIndex:9,pointerEvents:"none",background:T.card,color:T.ink900,fontSize:FZF.xs,fontWeight:600,padding:"1px 7px",borderRadius:6,whiteSpace:"nowrap",boxShadow:"0 0 0 1px "+T.line}}>Aujourd’hui {today.getDate()} {today.toLocaleDateString("fr-FR",{month:"short"}).replace(".","")}</div>
       </div>
       {/* Marge de fin : sans elle, « aujourd'hui » ne peut pas être centré quand il est proche de la fin de la plage. */}
       <div style={{width:endPad,height:1,flexShrink:0}}/>

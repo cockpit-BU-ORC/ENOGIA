@@ -6607,3 +6607,17 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Correction : `paperStyle` (pageBackdrop.js) donne une taille / répétition / position par couche ; avec deux valeurs pour cinq couches, deux halos dorés se répétaient en carrés de 160 px (écran de connexion marron et rayé depuis la V734).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/TableView.js`, `src/components/SharedUI.js`, `src/components/DashboardSummary.js`, `src/pageBackdrop.js`, `src/styles.css`.
+
+## V738 — Gantt : légende complète, départ écrit une fois, téléphone en deux lignes
+- Ce qui change (audit premium du Gantt, vue Retards — `GanttView.js` ; maquette `maquettes-design/v739-gantt.html` validée) :
+  - 1. Téléphone (≤ 700 px) : barre en deux lignes (vues + « Aujourd'hui », puis période + « Filtres ») ; État, ⓘ, PJ, Par projet repliés derrière « Filtres » (`fOpen`, `.e-gantt-flt[data-open]`) ; l'année est masquée ; « Ctrl + molette » masqué au doigt (`.e-gantt-hint`, `hover: none`).
+  - 2. Téléphone : colonne de 96 px (ex-124) = plaque du PJ et écart dessous ; le nom s'ouvre avec la fiche.
+  - 3. Légende : « Rien de prévu ou atelier fermé » (hachures).
+  - 4. Plus de « départ jj/mm » dans la colonne (le losange daté au bout de la barre suffit) ; en-tête « Projet » ; « sans date de départ » reste.
+  - 5. Libellé de barre = l'étape (« Production »), plus l'état ; une tâche « Montage … » s'écrit « Production » (V661).
+  - 6. Départ hors de la vue : bouton « mars → » au bord droit (ou « ← oct » à gauche) qui fait défiler jusqu'à la barre (`vw`, relu au défilement).
+  - 7. Année en gris après la période (plus entre les deux sélecteurs) ; « Aujourd'hui » à côté.
+  - 8. Aujourd'hui : trait d'encre fin (`T.ink900`, 35 %) et étiquette à filet sur fond de carte ; le rouge reste aux retards.
+  - 10. Plus de barre de défilement en haut.
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/GanttView.js`, `src/styles.css`.

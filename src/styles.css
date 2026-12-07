@@ -2023,3 +2023,16 @@ html, body { margin: 0; }
   .e-dash-row > button { margin-left: 0 !important; justify-self: start; }
   .e-dash-nums .e-dash-sep { display: none; }
 }
+/* v738 (audit Gantt, point 1) : au téléphone, la barre du Gantt tient en deux lignes — vues + Aujourd'hui, puis période + Filtres
+   (État, PJ, Par projet repliés derrière « Filtres ») ; plus d'aide « Ctrl + molette » au doigt. */
+.e-gantt-fbtn { display: none !important; }
+@media (hover: none) { .e-gantt-hint { display: none; } }
+@media (max-width: 700px) {
+  .e-gantt-tb { gap: 8px !important; padding: 10px 12px !important; }
+  .e-gantt-today { order: 1; margin-left: auto; }
+  .e-gantt-per { order: 2; }
+  .e-gantt-yr { display: none; }
+  .e-gantt-fbtn { display: inline-flex !important; order: 3; margin-left: auto; }
+  .e-gantt-flt { order: 4; width: 100%; margin-left: 0 !important; }
+  .e-gantt-flt:not([data-open]) { display: none !important; }
+}

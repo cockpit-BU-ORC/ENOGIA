@@ -2305,4 +2305,7 @@ export const RELEASE_CATALOG = [
   { v: "737", t: "Liste : points visibles en sombre, en-têtes allégés, cartes en mots", items: [
     ["Liste", "Audit de la Liste : points visibles en sombre, en-têtes allégés, Projet sur une ligne, cartes en mots ; écran de connexion de nouveau neutre"],
   ] },
+  { v: "738", t: "Gantt : légende complète, départ écrit une fois, téléphone en deux lignes", items: [
+    ["Gantt", "Audit du Gantt (vue Retards) : légende, départ unique, étape dans la barre, flèches hors fenêtre, aujourd'hui en encre, téléphone"],
+  ] },
 ];

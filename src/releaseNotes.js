@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v738",
+    date: "2026-12-07",
+    title: "V738 : Gantt : légende complète, départ écrit une fois, téléphone en deux lignes",
+    items: [
+      { t: "Gantt", d: "Le Gantt est plus clair : les hachures sont dans la légende, le départ n'est écrit qu'au bout de la barre, et une flèche « mars → » mène aux départs hors de la vue. Sur téléphone, la barre tient en deux lignes et les filtres sont derrière « Filtres »." },
+    ],
+  },
+  {
     id: "2026-12-v737",
     date: "2026-12-07",
     title: "V737 : Liste : points visibles en sombre, en-têtes allégés, cartes en mots",
