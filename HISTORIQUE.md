@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V740** : **Tests : un référent et un suppléant pour chaque test FAT** : Tests › Catalogue, `ref` / `sup` (id de testeur) par test (`setTestPeople`, `peopleOfTest`, testés) ; affichés sous le test dans la checklist de tests.
 - **V739** : **Checklists et livret : OK lisible en sombre, animations de validation, « Modifier » pendant un contrôle** : OK / NOK en `inkOn`, coche sur OK, rubrique complète illuminée, étincelles quand tout est validé, coche à l'enregistrement du livret ; le livret se modifie depuis la fiche de tests d'un PJ (admins des tests).
 - **V738** : **Gantt : légende complète, départ écrit une fois, téléphone en deux lignes** (maquette V739 validée) : hachures légendées, départ seulement au bout de la barre, étape dans la barre, flèche « mars → » vers un départ hors vue, aujourd'hui en encre, une seule barre de défilement ; téléphone : barre en deux lignes, filtres repliés, colonne plaque + écart.
 - **V737** : **Liste : points visibles en sombre, en-têtes allégés, cartes en mots** (maquette V738 validée) : contour clair des points en sombre, chef en texte, en-têtes sans flèche ni filtre de date au repos, Projet sur une ligne, « 17 → 21 déc », repères RAI / Achats en mots sur téléphone, « 1 en tests » ; correction de `paperStyle` (connexion marron).

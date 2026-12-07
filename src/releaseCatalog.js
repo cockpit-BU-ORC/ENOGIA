@@ -2332,4 +2332,7 @@ export const RELEASE_CATALOG = [
     ["Planificateur", "Aujourd'hui en encre, jalons et barres écrits au bord de la vue (← / →), PJ écrit une fois, durée écrite une fois"],
     ["Planificateur", "Tableau : rang du PJ, plaque, dates en mots, « Commence après » en mots ; planning sur toute la hauteur ; Couloirs : charge des semaines légendée ; téléphone : une ligne par PJ"],
   ] },
+  { v: "746", t: "Planificateur : colonne des PJ resserrée", items: [
+    ["Planificateur", "Poignée de priorité dans la colonne N°, priorité seulement si un PJ en a une, nom avant le S/N, jalons proches sur une seule étiquette"],
+  ] },
 ];

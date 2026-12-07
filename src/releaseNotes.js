@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v746",
+    date: "2026-12-07",
+    title: "V746 : Planificateur : colonne des PJ resserrée",
+    items: [
+      { t: "Planificateur", d: "La plaque du PJ suit directement la flèche : la poignée de priorité passe dans la colonne N° et la priorité ne prend de place que si un PJ en a une. Le nom du projet passe avant le S/N, et deux jalons trop proches s'écrivent sur une seule étiquette." },
+    ],
+  },
+  {
     id: "2026-12-v745",
     date: "2026-12-07",
     title: "V745 : Planificateur : aujourd'hui en encre, rien de coupé au bord, dates en mots",

@@ -6690,3 +6690,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Lien et saisie rapide en mots (« Commence après la fin », plus de FS / SS).
 - Fichiers : `src/planner/PlannerGantt.js`, `src/planner/PlannerLanes.js`, `src/planner/Planner.js`, `src/planner/PlannerLoad.js`, `src/planner/predecessors.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V746 — Planificateur : colonne des PJ resserrée
+- Ce qui change (demande de Gabriel : « améliore la vue en supprimant les espaces », capture de la colonne « PJ et tâches ») :
+  - La poignée ⋮⋮ (priorité par glisser) passe dans la colonne N°, visible au survol ; la plaque suit directement la flèche.
+  - La case de priorité (P n) n'occupe de place que si au moins un PJ affiché a une priorité ; sinon « Passer ses tâches en premier » dans le menu ⋯ du PJ.
+  - Le nom du projet passe avant le S/N, qui se raccourcit en premier ; S/N à 12 px (règle V710, il était à 9,5 px).
+  - Un jalon visible dont l'étiquette toucherait celle du bord droit la rejoint (« Arrivée 6 janv. · Départ 1 mars → »).
+- Fichier : `src/planner/PlannerGantt.js`.
+- Pas de nouvelle clé `localStorage`.
