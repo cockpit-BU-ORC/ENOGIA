@@ -8,6 +8,8 @@ import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { mapPoints, parseSavHistory, historyPlan } from "../savImport";
 import { restorePlan, cleanMerge } from "../savRestore";
 import { DOC_PFX } from "../appDocs";
+import { doc as fsDoc, getDocFromServer } from "firebase/firestore";
+import { db } from "../firebase";
 import { usePointerDnD } from "../pointerDrag";
 import { glassPanel, T, FZ, btn, buildPalette, getThemeId } from "../theme";
 import { getPjMeta, Avatar } from "../pjMeta";
@@ -989,15 +991,22 @@ function BackupRestore({ doc, api }) {
   const read = async f => { if (!f) return; setMsg("");
     try { const p = restorePlan(await readBackup(f), DOC_PFX + "sav", doc); if (!p) { setMsg("Pas de données SAV dans ce fichier"); return; } setPrev({ name: f.name, p }); }
     catch (e) { setMsg("Lecture impossible : " + (e && e.message)); } };
+  // v749 (« je n'ai pas de sauvegarde dans le storage ») : autre source, la copie production → bêta (planning/beta_sav, AppChrome)
+  const fromBeta = async () => { setMsg("");
+    try { const sn = await getDocFromServer(fsDoc(db, "planning", "beta_sav")); if (!sn.exists()) { setMsg("Pas de copie bêta du SAV"); return; }
+      const d = sn.data(), p = restorePlan({ meta: { day: String(d.updatedAt || "").slice(0, 10) }, collections: { planning: { sav: d } } }, "sav", doc);
+      setPrev({ name: "copie bêta du SAV" + (d.updatedAt ? ", modifiée le " + new Date(d.updatedAt).toLocaleString("fr-FR") : ""), p: { ...p, day: "" } }); }
+    catch (e) { setMsg("Lecture impossible : " + (e && e.message)); } };
   const nT = prev ? Object.keys(prev.p.tickets).length : 0, nI = prev ? Object.keys(prev.p.inters).length : 0;
   const go = async () => { setBusy(true); const ok = await api.merge(cleanMerge({ tickets: prev.p.tickets, inters: prev.p.inters })); setBusy(false);
     if (ok) { setMsg("Sauvegarde reprise : " + nT + " tickets et " + nI + " interventions remis"); setPrev(null); } };
   return <>
     <Btn size="sm" onClick={() => ref.current && ref.current.click()} title="Fichier cockpit-AAAA-MM-JJ.json.gz de la console Firebase (Storage › sauvegardes)">Restaurer une sauvegarde</Btn>
+    {!DOC_PFX && <Btn v="ghost" size="sm" onClick={fromBeta} title="Remet les tickets et interventions absents depuis la dernière copie production → bêta">Restaurer depuis la copie bêta</Btn>}
     <input ref={ref} type="file" accept=".gz,.json" aria-label="Fichier de sauvegarde du Cockpit" style={{ display: "none" }} onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; read(f); }} />
     {msg && <span role="status" style={{ fontSize: 12, color: T.ink700, alignSelf: "center" }}>{msg}</span>}
     {prev && <Modal title="Restaurer les tickets et interventions" onClose={() => setPrev(null)} width={560}>
-      <div style={{ fontSize: FZ.sm, color: T.ink900 }}>Sauvegarde : <b>{prev.name}</b>{prev.p.day ? " (" + prev.p.day.split("-").reverse().join("/") + ")" : ""} · {prev.p.inBackup.tickets} tickets et {prev.p.inBackup.inters} interventions dedans</div>
+      <div style={{ fontSize: FZ.sm, color: T.ink900 }}>Source : <b>{prev.name}</b>{prev.p.day ? " (" + prev.p.day.split("-").reverse().join("/") + ")" : ""} · {prev.p.inBackup.tickets} tickets et {prev.p.inBackup.inters} interventions dedans</div>
       <div style={{ fontSize: FZ.sm, color: T.ink700 }}>Reviennent seulement ceux qui manquent aujourd'hui ; ceux qui existent restent tels quels, une intervention mise à la corbeille depuis reste à la corbeille.</div>
       {[["Tickets remis", prev.p.tickets], ["Interventions remises", prev.p.inters]].map(([t, o]) => <div key={t} style={{ fontSize: FZ.sm, color: T.ink900 }}><span style={{ color: T.ink500 }}>{t} ({Object.keys(o).length}) : </span><span style={{ fontFamily: T.fontMono, overflowWrap: "anywhere" }}>{Object.keys(o).sort().join(", ") || "aucun"}</span></div>)}
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}><Btn v="ghost" size="sm" onClick={() => setPrev(null)}>Annuler</Btn><Btn v="pri" size="sm" disabled={busy || (!nT && !nI)} title={!nT && !nI ? "Rien ne manque : tout est déjà là" : undefined} onClick={go}>{"Remettre " + nT + " tickets et " + nI + " interventions"}</Btn></div>

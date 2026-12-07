@@ -2341,4 +2341,7 @@ export const RELEASE_CATALOG = [
   { v: "748", t: "Fiche d'un PJ : départ écrit une fois, dates en mots, tuiles qui s'ouvrent", items: [
     ["Fiche d'un PJ", "Court repère d'état, dates en mots, départ dans sa tuile seulement, tuiles en défaut cliquables et absentes d'« À traiter », tuiles à filet, commentaire daté, pied en mots, téléphone en lignes"],
   ] },
+  { v: "749", t: "SAV : restaurer les tickets depuis la copie bêta", items: [
+    ["SAV", "Restauration des tickets et interventions depuis la copie bêta (planning/beta_sav)"],
+  ] },
 ];

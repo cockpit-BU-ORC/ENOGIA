@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v749",
+    date: "2026-12-07",
+    title: "V749 : SAV : restaurer les tickets depuis la copie bêta",
+    items: [
+      { t: "SAV", d: "« Restaurer depuis la copie bêta » remet les tickets et interventions manquants depuis la dernière copie production → bêta, sans toucher à ceux qui existent." },
+    ],
+  },
+  {
     id: "2026-12-v748",
     date: "2026-12-07",
     title: "V748 : Fiche d'un PJ : départ écrit une fois, dates en mots, tuiles qui s'ouvrent",

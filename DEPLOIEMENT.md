@@ -6719,3 +6719,9 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Téléphone (≤ 640 px) : gamme et pays sous le titre, croix sur la ligne du titre ; ruban sur une ligne (barres + « Packaging · étape 5 / 6 · ensuite le départ ») ; chiffres en lignes (libellé à gauche, valeur à droite) ; libellés courts (Retard, Colisage, Fiche projet) et pied collé en bas de la feuille.
 - Fichiers : `src/components/RowDetail.js`, `src/styles.css` (classes `e-fiche-*`).
 - Pas de nouvelle clé `localStorage`.
+
+## V749 — SAV : restaurer les tickets depuis la copie bêta
+- Pourquoi : pas de sauvegarde de nuit dans le Storage (la fonction V713 n'est pas déployée) ; la copie production → bêta (AppChrome, `betaCopy.js`) recopie `planning/sav` dans `planning/beta_sav`.
+- Ce qui change : à côté de « Restaurer une sauvegarde », « Restaurer depuis la copie bêta » (admins, production seulement) lit `planning/beta_sav` sur le serveur et passe par le même aperçu (`restorePlan` : seuls les tickets et interventions absents reviennent, rien n'est écrasé). La date de la copie est affichée.
+- Attention : ne pas relancer la copie production → bêta avant la restauration (elle écraserait la copie bêta par le SAV vide).
+- Fichier : `src/components/SavPage.js`.
