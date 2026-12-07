@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V737** : **Liste : points visibles en sombre, en-têtes allégés, cartes en mots** (maquette V738 validée) : contour clair des points en sombre, chef en texte, en-têtes sans flèche ni filtre de date au repos, Projet sur une ligne, « 17 → 21 déc », repères RAI / Achats en mots sur téléphone, « 1 en tests » ; correction de `paperStyle` (connexion marron).
 - **V736** : **Menu : nombres à droite, sous-page marquée, suite signalée** (maquette V737 validée sauf le point 5, rubriques inchangées) : plus de sous-titre, nombres à droite (rouge = retard), trait sur la sous-page ouverte, fondu et « Suite plus bas », l'entrée ouvre sa page et seul le chevron déplie, pied sans cadre, Accueil comme les autres entrées.
 - **V735** : **Accueil : charge en gris et lignes lisibles sur téléphone** : charge de l'atelier en colonnes grises (plus de blocs blancs en sombre), ruban de « Prochain départ » sans mot coupé, lignes des cadrans à la ligne sous 600 px ; la disposition des cadrans reste à Gabriel (maquette v736 non codée).
 - **V734** : **Ouverture de l'accueil : le papier reste** (variante C de la maquette V735) : la connexion s'efface sur place (220 ms), même papier que les pages (`paperStyle`), puis menu, barre et cadrans visibles entrent un à un (45 ms d'écart) ; plus d'ouverture par le cadran.

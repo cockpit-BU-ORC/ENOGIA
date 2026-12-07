@@ -2322,4 +2322,7 @@ export const RELEASE_CATALOG = [
     ["Calendrier", "Aujourd'hui en encre, trois états de tâche légendés, jalons en mots avec leur date, événement hors de la vue au bord, étape du jour en mots"],
     ["Calendrier", "Semaines en bandes continues, période écrite dans la barre, téléphone en deux lignes avec filtres repliés"],
   ] },
+  { v: "743", t: "Liste : colonne « À surveiller » réservée aux achats, CdP ORC et admins", items: [
+    ["Liste", "Colonne « À surveiller » et repères RAI / Achats des cartes réservés aux achats, CdP ORC et admins"],
+  ] },
 ];

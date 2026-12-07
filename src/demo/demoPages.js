@@ -80,7 +80,7 @@ function Liste() {
   const rows = filterRows(DEMO_ROWS, f, {});
   return <>
     <DashboardSummary data={rows} allData={DEMO_ROWS} progress={DEMO_PROGRESS} changeLog={[]} onOpenChanges={no} />
-    <TableView data={rows} progress={DEMO_PROGRESS} df={df} setDf={setDf} onSetDepart={yes} setEtatFor={no} setClientPresenceFor={no} {...f} {...o} {...common}
+    <TableView canWatch data={rows} progress={DEMO_PROGRESS} df={df} setDf={setDf} onSetDepart={yes} setEtatFor={no} setClientPresenceFor={no} {...f} {...o} {...common}
       externalSel={sel} setExternalSel={setSel} onlyChanged={false} setOnlyChanged={no} />
   </>;
 }

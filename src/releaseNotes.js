@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v743",
+    date: "2026-12-07",
+    title: "V743 : Liste : colonne « À surveiller » réservée aux achats, CdP ORC et admins",
+    items: [
+      { t: "Liste", d: "La colonne « À surveiller » (RAI à faire, achats en retard) n'apparaît plus que pour les achats, les chefs de projet ORC et les admins." },
+    ],
+  },
+  {
     id: "2026-12-v742",
     date: "2026-12-07",
     title: "V742 : Calendrier : aujourd'hui en encre, jalons en mots, Semaines en bandes",

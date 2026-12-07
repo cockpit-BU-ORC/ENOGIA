@@ -37,7 +37,7 @@ export const TABLE_COLUMNS=[
 ];
 // v180 : vues prêtes — [libellé, colonnes masquées].
 const COLUMN_PRESETS=[["Atelier",["serie","pays","chef","gamme"]],["Direction",["serie","arrivee","debprod","tests","finprod"]],["Tout afficher",[]]];
-export function ColumnPicker({hidden,setHidden}){
+export function ColumnPicker({hidden,setHidden,cols=TABLE_COLUMNS}){
   const [open,setOpen]=useState(false);
   useCloseOnSignal(setOpen);
   const [pos,setPos]=useState({top:0,left:0});
@@ -48,7 +48,7 @@ export function ColumnPicker({hidden,setHidden}){
     setOpen(v=>!v);
   };
   return(<span style={{position:"relative",display:"inline-block"}}>
-    <button ref={btnRef} onClick={openMenu} style={{...themeBtn("sec","sm"),...(hidden.size>0?{background:T.teal100,color:T.teal600,borderColor:T.teal500}:{})}}><span style={{color:T.teal500,display:"flex"}}><NavIcon name="settings" size={12}/></span>Colonnes{hidden.size>0?" ("+(TABLE_COLUMNS.length-hidden.size)+"/"+TABLE_COLUMNS.length+")":""}</button>
+    <button ref={btnRef} onClick={openMenu} style={{...themeBtn("sec","sm"),...(hidden.size>0?{background:T.teal100,color:T.teal600,borderColor:T.teal500}:{})}}><span style={{color:T.teal500,display:"flex"}}><NavIcon name="settings" size={12}/></span>Colonnes{hidden.size>0?" ("+cols.filter(c=>!hidden.has(c.id)).length+"/"+cols.length+")":""}</button>
     {open&&<>
       <div onClick={()=>setOpen(false)} style={{position:"fixed",inset:0,zIndex:9998}}/>
       <div style={{position:"fixed",top:pos.top,left:pos.left,background:T.card,borderRadius:12,boxShadow:T.shadowLg,border:"1px solid "+T.line,zIndex:9999,minWidth:200,maxHeight:340,overflowY:"auto",fontFamily:T.font}}>
@@ -59,7 +59,7 @@ export function ColumnPicker({hidden,setHidden}){
             <button key={l} type="button" aria-pressed={on} onClick={()=>setHidden(new Set(hid))} style={chipStyle(on)}>{l}</button>);})}
         </div>
         <div style={{padding:"8px 12px",fontSize:12,fontWeight:500,color:T.accentInk,borderBottom:"1px solid "+T.line,background:T.surface}}>Colonnes visibles</div>
-        {TABLE_COLUMNS.map(c=>{const visible=!hidden.has(c.id);return(
+        {cols.map(c=>{const visible=!hidden.has(c.id);return(
           <div key={c.id} {...pressable(()=>toggle(c.id),{role:"checkbox","aria-checked":visible})} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",cursor:"pointer",borderBottom:"1px solid "+T.surface}}>
             <div style={{width:16,height:16,borderRadius:4,border:"1.5px solid "+(visible?T.teal500:T.ink100),background:visible?T.teal500:T.card,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{visible&&<span style={{color:T.onFill,fontSize:FZ.sm,fontWeight:600}}>✓</span>}</div>
             <span style={{fontSize:FZ.md,color:T.ink700,fontWeight:visible?600:400}}>{c.label}</span>
@@ -236,7 +236,7 @@ function TestPick({r,save}){const L=testSteps(r);if(L.length<2||!save)return nul
   return <span title="Test mis en avant dans la Liste" style={{position:"relative",display:"inline-flex",alignItems:"center",justifyContent:"center",width:24,height:24,borderRadius:6,color:T.ink500,flexShrink:0}}><NavIcon name="chevronDown" size={12}/>
     <select aria-label={"Test mis en avant pour "+r.pj} value={L.some(x=>x.k===cur)?cur:L[0].k} onClick={e=>e.stopPropagation()} onChange={e=>{e.stopPropagation();save(r.pj,{testVedette:e.target.value==="tests"?undefined:e.target.value});}}
       style={{position:"absolute",inset:0,opacity:0,cursor:"pointer",width:"100%",height:"100%"}}>{L.map(x=>{const d=v=>String(v).slice(8,10)+"/"+String(v).slice(5,7);return <option key={x.k} value={x.k}>{x.l+" · "+d(x.from)+(x.to&&x.to!==x.from?" → "+d(x.to):"")}</option>;})}</select></span>;}
-function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEtats,selGammes,setSelGammes,allPJs,selPJs,setSelPJs,allProjets,selProjets,setSelProjets,allPays,selPays,setSelPays,allChefs,selChefs,setSelChefs,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,externalSel,setExternalSel,authorName,savePjMetaOverride,canEditMeta,onlyDrift,setOnlyDrift,onlyChanged,setOnlyChanged,setEtatFor,setClientPresenceFor}){
+function TableViewIn({canWatch=false,data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEtats,selGammes,setSelGammes,allPJs,selPJs,setSelPJs,allProjets,selProjets,setSelProjets,allPays,selPays,setSelPays,allChefs,selChefs,setSelChefs,selMoisArrivee,setSelMoisArrivee,selMoisTests,setSelMoisTests,selMoisFinProd,setSelMoisFinProd,selMoisDepart,setSelMoisDepart,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,externalSel,setExternalSel,authorName,savePjMetaOverride,canEditMeta,onlyDrift,setOnlyDrift,onlyChanged,setOnlyChanged,setEtatFor,setClientPresenceFor}){
   const data=useMemo(()=>(data0||[]).map(withTestVedette),[data0]); // v648 : test mis en avant
   // v653 : une ligne dont les dates ou l'état changent s'éclaire (n° 3) — pas au premier affichage
   const sigPrev=useRef(null);const sigNow=useMemo(()=>{const m={};(data||[]).forEach(r=>{m[r.pj]=[r.arrivee,r.debutProd,r.tests,r.testsFin,r.finProd,r.depart,r.etat].join("|");});return m;},[data]);
@@ -363,7 +363,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
   const fitKey=listW+"|"+data.length+"|"+[...hiddenCols].sort().join(",")+"|"+df+"|"+(userSized?"u":"a")+"|"+fontsOk;
   const [fit,setFit]=useState({key:"",n:0});
   const nAuto=fit.key===fitKey?fit.n:0;
-  const autoCols=AUTO_ORDER.filter(id=>!hiddenCols.has(id));
+  const autoCols=AUTO_ORDER.filter(id=>!hiddenCols.has(id)&&(canWatch||id!=="alertes"));
   // v434 (audit, A2) : 1er cran = resserrer (au-dessus de 1 280 px), crans suivants = masquer une colonne
   const wideL=listW>=1280,squeezed=wideL&&nAuto>=1,nHide=wideL?Math.max(0,nAuto-1):nAuto,maxAuto=autoCols.length+(wideL?1:0);
   const PX=squeezed?10:listW>=1280?16:listW>=1100?10:listW>=900?7:4;
@@ -376,7 +376,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
     if(el.scrollWidth>el.clientWidth+1&&nAuto<maxAuto)setFit({key:fitKey,n:nAuto+1});
     else if(fit.key!==fitKey)setFit({key:fitKey,n:nAuto});
   });
-  const show=id=>!hiddenCols.has(id)&&!autoHide.has(id);
+  const show=id=>!hiddenCols.has(id)&&!autoHide.has(id)&&(canWatch||id!=="alertes"); // v743 : « À surveiller » réservée aux achats, CdP ORC et admins
   const tStart=r=>{const a=fmtMode(new Date(r.tests),df);if(r.testsFin&&df!=="semaine"&&df!=="mois"&&String(r.tests).slice(0,7)===String(r.testsFin).slice(0,7)){const m=a.match(/^(\d+) \D/);if(m)return m[1];} // v737 : même mois → « 17 → 21 déc »
   return r.testsFin&&df!=="semaine"&&df!=="mois"&&String(r.tests).slice(0,4)===String(r.testsFin).slice(0,4)?a.replace(/( \d\d|\/\d\d)$/,""):a;}; // v434 (audit, D3)
   const cw=id=>userSized?(colWidths[id]||DEFAULT_COL_WIDTHS_PCT[id])+"%":undefined;
@@ -442,7 +442,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
       {setDf&&<DateFormatPicker df={df} setDf={setDf}/>}
       <button onClick={exportToExcel} style={themeBtn("sec","sm")}
         onMouseDown={e=>e.currentTarget.style.boxShadow=T.insetSm} onMouseUp={e=>e.currentTarget.style.boxShadow=T.outline} onMouseLeave={e=>e.currentTarget.style.boxShadow=T.outline}><span style={{color:T.teal500,display:"flex"}}><NavIcon name="download" size={12}/></span><span className="enogia-hide-phone">Export Excel</span></button>
-      <ColumnPicker hidden={hiddenCols} setHidden={setHiddenCols}/>
+      <ColumnPicker hidden={hiddenCols} setHidden={setHiddenCols} cols={canWatch?TABLE_COLUMNS:TABLE_COLUMNS.filter(c=>c.id!=="alertes")}/>
     </BarTools>
     {setOnlyChanged&&marks.size>0&&<div className="e-tb" style={{padding:"4px 4px 8px",display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
         {setOnlyChanged&&marks.size>0&&<span style={{display:"inline-flex",alignItems:"center",gap:6}}>
@@ -463,7 +463,7 @@ function TableViewIn({data:data0,onSetDepart,progress,df,setDf,selEtats,setSelEt
           <b style={{fontWeight:600,fontSize:FZ.sm,color:done?T.emerald600:T.ink900,textAlign:"right",whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}>{fmtMode(r.depart?new Date(r.depart):null,df)}</b>
           <span style={{fontSize:FZ.xs,color:T.ink500,overflowWrap:"anywhere"}}>{em.label||r.etat}{pv!=null?" · "+pv+" %":""}{r.gamme?" · "+r.gamme:""}</span>
           <span style={{fontSize:FZ.xs,textAlign:"right",whiteSpace:"nowrap",fontWeight:500,color:r.drift>0?T.red600:r.drift<0?T.emerald600:T.ink500}}>{done?"expédiée":r.drift?((r.drift>0?"+":"")+r.drift+" j"):"à l'heure"}</span>
-          <CardMarks r={r}/>{/* v737 (audit Liste, point 2) : repères en mots, sur leur ligne */}
+          {canWatch&&<CardMarks r={r}/>}{/* v737 (audit Liste, point 2) : repères en mots, sur leur ligne */}
         </button></li>);})}
     </ul>}
     <div ref={boxSet} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:fitH||"calc(100dvh - 170px)",minHeight:240,boxSizing:"border-box",padding:"4px 8px 8px",background:T.card,borderRadius:20,boxShadow:T.shadowCard,display:phone?"none":undefined}}>{/* v499 : carte douce de l'accueil */}

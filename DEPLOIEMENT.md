@@ -6661,3 +6661,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Téléphone : barre en deux lignes (échelle + Aujourd'hui, puis ‹ période › + Filtres), filtres repliés, colonne de 96 px (plaque + étape), Jours à l'ouverture.
 - Fichiers : `src/components/CalendarMachines.js`, `src/components/GanttOps.js`, `src/styles.css`.
 - Clé `localStorage` : `enogia_cal_scale` (inchangée ; ignorée à l'ouverture au téléphone).
+
+## V743 — Liste : colonne « À surveiller » réservée aux achats, CdP ORC et admins
+- Ce qui change (demande de Gabriel : « La colonne à surveiller dans liste doit être disponible uniquement aux achats, cdp ORC et admin ») :
+  - `TableView` reçoit `canWatch` ; sans ce droit, la colonne `alertes` n'est ni affichée, ni proposée dans « Colonnes », ni comptée dans le repli automatique, et les cartes de téléphone n'ont plus les repères RAI / Achats (`CardMarks`).
+  - `canWatch` (App.js) = propriétaire, admin (`isSuperAdmin()`) ou rôle de profil `achats` / `cdp` (Manager › Personnes, rôles et accès).
+  - Galerie : la Liste est montrée avec le droit (compte admin).
+- Fichiers : `src/components/TableView.js`, `src/App.js`, `src/demo/demoPages.js`.
+- Pas de nouvelle clé `localStorage`.
