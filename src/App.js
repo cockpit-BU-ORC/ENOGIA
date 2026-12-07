@@ -53,11 +53,11 @@ import { listenPlan, savePlan, loadHistory, publishPlan, restorePublication, set
 
 import { ManagerPalette } from "./components/ManagerNav";
 import { LoginScreen, AuthWait } from "./components/LoginScreen";
-import { SITE_NAME, SITE_SCOPE, SITE_SUB, SITE_TITLE } from "./siteName";
+import { SITE_NAME, SITE_SCOPE, SITE_TITLE } from "./siteName";
 
 import { normalizeEtat, buildProgress } from "./prodStages";
 import { useUnseenReleases, mergeReleases } from "./releaseSeen"; // v324 : textes des Nouveautés chargés à la demande
-import { ChangesPopup, ChangesBadge, useUnseenChanges, useChangeMarks, ChangeMarksContext } from "./components/ChangesNotice";
+import { ChangesPopup, useUnseenChanges, useChangeMarks, ChangeMarksContext } from "./components/ChangesNotice";
 import { listenChangeLog } from "./changeLog";
 
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
@@ -101,7 +101,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-06-v735-accueil-retouches";
+const APP_BUILD_VERSION = "2026-12-07-v736-menu-encre";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1031,7 +1031,7 @@ export default function App(){
   const demNameOf=useCallback(e=>((peopleAll||[]).find(o=>o.email===e)||{}).name||e,[peopleAll]);
   const myPole=currentUser?profileOf(profiles,currentUser.email).pole:"";
   const demInbox=useMemo(()=>currentUser?demandesFor({comments,rai:machinesDoc&&machinesDoc.rai,me:currentUser.email,myName:authorName,pole:myPole}).inbox.filter(x=>!isClosedAsk(x)):[],[comments,machinesDoc,currentUser,authorName,myPole]);
-  const demN=demInbox.length;
+  const demN=demInbox.length,demLate=demInbox.filter(x=>x.due&&x.due<new Date().toLocaleDateString("sv-SE")).length; // v736 : une demande en retard met le nombre du menu en rouge
   const seeAllComments=pinOk||isOwner||(!!currentUser&&profileOf(profiles,currentUser.email).role==="direction");
   // v326 : SAV / MES — niveau sur la page (avant l'activation des accès : rôle « SAV / MES » = Modifier ; direction, admins et chefs de projet = Lecture)
   const myProfRole=currentUser?(profileOf(profiles,currentUser.email).role||""):"";
@@ -1117,14 +1117,14 @@ export default function App(){
         subs:[["projets","Projets"],["synthese","Synthèse Appro"],["po","PO"],["fournisseurs","Fournisseurs"],["articles","Articles"],["nomenclatures","Nomenclatures"],["configuration","Configuration"],["reglages","Réglages"]].filter(([id])=>id==="reglages"?(achEdit||isOwner):subOk("achats."+id)).map(([id,l])=>({id,l,on:view==="achats"&&achTab===id,go:()=>{setAchTab(id);setView("achats");}}))}]:[]),
       ...(canSav&&savAllowed.length?[{id:"sav",l:"SAV / MES",icon:"navSav",on:view==="sav",go:()=>openSav(savAllowed[0]),
         subs:[["tickets","Tickets"],["inters","Interventions"],["planning","Planning des équipes"],["dispo","Disponibilités"],["parc","Parc"],["kpi","KPI"],["competences","Compétences"]].filter(([id])=>savAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="sav"&&savSub===id,go:()=>openSav(id)}))}]:[]),
-      ...(comOk?[{id:"comments",l:"Commentaires",icon:"comments",on:view==="comments",go:()=>setView("comments")},{id:"demandes",l:"Demandes"+(demN?" · "+demN:""),icon:"navDemandes",on:view==="demandes",go:()=>setView("demandes")}]:[])]}, // v316 : Commentaires dans Opérations
+      ...(comOk?[{id:"comments",l:"Commentaires",icon:"comments",on:view==="comments",go:()=>setView("comments")},{id:"demandes",l:"Demandes",badge:demN,late:demLate>0,icon:"navDemandes",on:view==="demandes",go:()=>setView("demandes")}]:[])]}, // v316 : Commentaires dans Opérations
     {g:"Pilotage",items:[ // v476 : rubrique « Gestion » renommée « Pilotage »
       ...(projOk?[{id:"projets",l:"Projets",icon:"navProjets",on:mgrOn(["fiche","livrables","sn"]),go:goMgr("fiche"),
         subs:[["fiche","Fiches projet"],["livrables","Livrables produit"],["sn","S/N et états"]].filter(([id])=>!mgrHidden.includes(id==="sn"?"serie":id)).map(([id,l])=>({id,l,on:mgrOn([id]),go:goMgr(id)}))}]:[]), // v529 : Projets = fiches projet + livrables produit
       // v472 : « Passeport ORC » (ex-Machines ORC, sous-page de Projets) : entrée à part de la rubrique Gestion ; mêmes droits (sous-page « serie »)
       ...(projOk&&!mgrHidden.includes("serie")?[{id:"passport",l:"Passeport ORC",icon:"passport",on:mgrOn(["serie","orc"]),go:goMgr("serie")}]:[]),
       ...(canCash?[{id:"cashin",l:"Finance",icon:"euro",on:view==="cashin",go:()=>{setCashSub("table");setView("cashin");}}]:[]),
-      ...(cotechOk?[{id:"cotech",l:"CoTech"+(cotechN?" · "+cotechN:""),icon:"wrench",on:view==="cotech",go:()=>setView("cotech")}]:[]), // v542 ; v616 : selon Accès par page : CoTech (nombre = mes actions à mettre à jour + sujets à valider)
+      ...(cotechOk?[{id:"cotech",l:"CoTech",badge:cotechN,icon:"wrench",on:view==="cotech",go:()=>setView("cotech")}]:[]), // v542 ; v616 : selon Accès par page : CoTech (nombre = mes actions à mettre à jour + sujets à valider)
       ...(pilOk?[{id:"pilotage",l:"KPI",icon:"navPilotage",on:mgrOn(["derives","retards","retardsKpi"]),go:goMgr((isOwner||accMe)&&!mgrHidden.includes("derives")?"derives":"retards"),
         subs:[...(isOwner||accMe?[["derives","KPI"]]:[]),["retards","Retards"]].filter(([id])=>!mgrHidden.includes(id)).map(([id,l])=>({id,l,on:mgrOn(id==="retards"?["retards","retardsKpi"]:[id]),go:goMgr(id)}))}]:[])]},
     {g:"Administration",items:[
@@ -1221,7 +1221,11 @@ export default function App(){
   const [grpAnim,setGrpAnim]=useState({});
   const togGrp=g=>{setGrpAnim(a=>({...a,[g]:(a[g]||0)+1}));setGrpClosed(s0=>{const n=new Set(s0);if(n.has(g))n.delete(g);else n.add(g);return n;});};
   const navOverlay=!navPin;
-  const navCompact=false; // v516 (« supprime le menu seulement avec des logos ») : plus de mode icônes seules
+  const navCompact=false;
+  // v736 (audit du menu, point 3) : quand les rubriques continuent sous le bord, un fondu et « Suite plus bas » le disent
+  const navMidRef=useRef(null),[navMore,setNavMore]=useState(false);
+  const navMoreUp=useCallback(()=>{const el=navMidRef.current;setNavMore(!!el&&getComputedStyle(el).overflowY!=="visible"&&el.scrollHeight-el.scrollTop-el.clientHeight>4);},[]);
+  useEffect(()=>{const el=navMidRef.current;if(!el)return undefined;navMoreUp();if(typeof ResizeObserver==="undefined")return undefined;const ro=new ResizeObserver(navMoreUp);ro.observe(el);[...el.children].forEach(c=>ro.observe(c));return()=>ro.disconnect();},[navMoreUp,grpClosed,subsOpen,subsClosed,view,navOpen]); // v516 (« supprime le menu seulement avec des logos ») : plus de mode icônes seules
   const [navPal,setNavPal]=useState(false);
   useEffect(()=>{const f=e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()==="k"&&view!=="manager"&&loggedIn){e.preventDefault();setNavPal(o=>!o);}};window.addEventListener("keydown",f);return()=>window.removeEventListener("keydown",f);},[view,loggedIn]);
   const palettePjs=useMemo(()=>dataWithOverrides.filter(r=>r&&r.pj).map(r=>({pj:r.pj,etat:r.etat,nomProjet:getPjMeta(r.pj,r).nomProjet||""})),[dataWithOverrides]);
@@ -1338,39 +1342,39 @@ export default function App(){
       <button type="button" onClick={()=>setView("home")} aria-label={SITE_TITLE+" — accueil"} title="Accueil" style={{border:"none",background:"transparent",cursor:"pointer",padding:navCompact?"2px 0 10px":"2px 10px 12px",display:"flex",justifyContent:navCompact?"center":"flex-start",alignItems:"center",minHeight:44}}>
         <span style={{display:"flex",flexDirection:"column",alignItems:navCompact?"center":"flex-start",gap:6,minWidth:0}}>
         <img src={process.env.PUBLIC_URL+"/enogia-logo-color-crop.svg"} alt="" aria-hidden="true" width="105" height="42" style={{height:navCompact?24:34,width:"auto",maxWidth:navCompact?44:170,objectFit:"contain",objectPosition:"left center",filter:NAV.industrial||darkMode?"brightness(0) invert(1)":"none"}}/>
-        {!navCompact&&<span style={{textAlign:"left",lineHeight:1.25}}><span style={{display:"block",fontFamily:T.fontDisplay,fontWeight:600,fontSize:14,letterSpacing:".02em",color:NAV.industrial?T.onFill:T.ink900}}>{SITE_NAME} <Hl color={NAV.industrial?NAV.mark:T.amber500} style={{fontWeight:600,whiteSpace:"nowrap"}}>{SITE_SCOPE}</Hl></span><span style={{display:"block",fontSize:12,color:NAV.ink,marginTop:2,whiteSpace:"normal"}}>{SITE_SUB}</span></span>}
+        {!navCompact&&<span style={{textAlign:"left",lineHeight:1.25}}><span style={{display:"block",fontFamily:T.fontDisplay,fontWeight:600,fontSize:14,letterSpacing:".02em",color:NAV.industrial?T.onFill:T.ink900}}>{SITE_NAME} <Hl color={NAV.industrial?NAV.mark:T.amber500} style={{fontWeight:600,whiteSpace:"nowrap"}}>{SITE_SCOPE}</Hl></span></span>}
         </span>
       </button>
-      {[NAV_TREE.filter(x=>!x.g),NAV_TREE.filter(x=>x.g)].map((part,pi)=><div key={pi} className={pi?"enogia-nav-mid":"enogia-nav-top"}>{part.map(({g,items})=>{const closed=!!g&&grpClosed.has(g),badges=items.reduce((t,it)=>t+(it.badge||0),0);return <React.Fragment key={g}>
+      {[NAV_TREE.filter(x=>!x.g),NAV_TREE.filter(x=>x.g)].map((part,pi)=><div key={pi} ref={pi?navMidRef:undefined} onScroll={pi?navMoreUp:undefined} className={(pi?"enogia-nav-mid":"enogia-nav-top")+(pi&&navMore?" e-nav-more":"")}>{part.map(({g,items})=>{const closed=!!g&&grpClosed.has(g),badges=items.reduce((t,it)=>t+(it.badge||0),0),late=items.some(it=>it.late&&it.badge);return <React.Fragment key={g}>
         {!navCompact&&!!g&&<button type="button" className="enogia-nav-grp e-hov" onClick={()=>togGrp(g)} aria-expanded={!closed} aria-controls={"enogia-grp-"+g} title={(closed?"Déplier":"Replier")+" « "+g+" »"}
           style={{display:"flex",alignItems:"center",gap:8,width:"100%",minHeight:36,marginTop:8,padding:"0 10px",border:"none",borderRadius:8,background:"transparent",cursor:"pointer",fontFamily:T.font,fontSize:14,fontWeight:600,color:NAV.industrial?NAV.group:T.accentInk,textAlign:"left",whiteSpace:"nowrap","--e-hov-bg":NAV.hover}}>
-          <span style={{flex:1}}>{g}</span>{closed&&badges>0&&<span aria-label={badges+" nouveauté"+(badges>1?"s":"")} style={{minWidth:18,height:18,padding:"0 5px",borderRadius:999,background:T.red600,color:T.onFill,fontSize:12,fontWeight:600,lineHeight:"18px",textAlign:"center"}}>{badges}</span>}
+          <span style={{flex:1}}>{g}</span>{closed&&badges>0&&<span aria-label={badges+" à voir"+(late?", dont en retard":"")} style={{fontVariantNumeric:"tabular-nums",fontSize:13,fontWeight:late?600:500,color:late?T.red600:NAV.ink}}>{badges>99?"99+":badges}</span>}
           <span aria-hidden="true" style={{display:"inline-flex",opacity:.7,transform:closed?"rotate(-90deg)":"none",transition:"transform var(--e-dur-menu) var(--e-ease)"}}><NavIcon name="chevronDown" size={14}/></span></button>}
         {navCompact&&!!g&&<div className="enogia-nav-grp" style={{width:18,height:1,background:NAV.industrial?"rgba(255,255,255,.18)":T.line,margin:"4px 0"}}/>}
         <div id={"enogia-grp-"+g} key={g+"-"+(grpAnim[g]||0)} role="group" aria-label={g||"Accueil"} className={(closed?"enogia-grp-closed":"")+(grpAnim[g]?" enogia-cl-in":"")} style={{display:"flex",flexDirection:"column",gap:4,marginTop:g?0:12}}>
         {items.map(it=>{const on=it.on,hasSubs=it.subs&&it.subs.length>1,showSubs=(on?!subsClosed.has(it.id):subsOpen.has(it.id))&&hasSubs;return(<React.Fragment key={it.id}>
           <div style={{position:"relative"}}>
-          <button className="enogia-nav-btn e-hov e-hov-ink" data-on={on?"1":"0"} onClick={()=>{if(coarse&&!on&&hasSubs&&!subsOpen.has(it.id)){togSubs(it.id);return;}it.go();try{window.scrollTo({top:0});}catch(e){}if(!hasSubs)setNavPeek(false);}} /* v381 : une entrée à sous-pages garde le menu ouvert : ses sous-pages se déplient sous elle */ title={it.l} aria-label={it.badge?it.l+", "+it.badge+" nouvelle"+(it.badge>1?"s":"")+" mise"+(it.badge>1?"s":"")+" à jour":it.l} aria-current={on?"page":undefined}
-            style={{position:"relative",width:navCompact?40:"100%",height:40,borderRadius:navCompact?12:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:on?NAV.bgOn:"transparent",color:on?NAV.inkOn:NAV.ink,fontFamily:it.id==="home"?T.fontDisplay:T.font,fontSize:it.id==="home"?17:FZ.sm,fontWeight:on||it.id==="home"?600:500,whiteSpace:"nowrap",transition:"background var(--e-dur-menu) ease, color var(--e-dur-menu) ease","--nav-mark":NAV.mark,"--e-hov-bg":NAV.hover,"--e-hov-ink":NAV.hoverInk}}
+          <button className="enogia-nav-btn e-hov e-hov-ink" data-on={on?"1":"0"} onClick={()=>{it.go();try{window.scrollTo({top:0});}catch(e){}if(!hasSubs)setNavPeek(false);}} /* v381 : une entrée à sous-pages garde le menu ouvert : ses sous-pages se déplient sous elle */ title={it.l} aria-label={it.badge?it.l+", "+it.badge+(it.late?", dont en retard":""):it.l} aria-current={on?"page":undefined}
+            style={{position:"relative",width:navCompact?40:"100%",height:40,borderRadius:navCompact?12:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:on?NAV.bgOn:"transparent",color:on?NAV.inkOn:NAV.ink,fontFamily:T.font,fontSize:FZ.sm,fontWeight:on?600:500,whiteSpace:"nowrap",transition:"background var(--e-dur-menu) ease, color var(--e-dur-menu) ease","--nav-mark":NAV.mark,"--e-hov-bg":NAV.hover,"--e-hov-ink":NAV.hoverInk}}
             aria-expanded={hasSubs?!!showSubs:undefined}>
-            <NavIcon name={it.icon} size={19} fill={on}/>{!navCompact&&<span className="enogia-nav-lab" style={{flex:1,textAlign:"left"}}>{it.l}</span>}{hasSubs&&!navCompact&&<span aria-hidden="true" style={{width:28,flexShrink:0}}/>}{it.id==="planning"&&<ChangesBadge n={unseenChanges.length}/>}</button>
+            <NavIcon name={it.icon} size={19} fill={on}/>{!navCompact&&<span className="enogia-nav-lab" style={{flex:1,textAlign:"left"}}>{it.l}</span>}{!!it.badge&&!navCompact&&<span aria-hidden="true" className="enogia-nav-n" style={{minWidth:20,textAlign:"right",fontVariantNumeric:"tabular-nums",fontSize:13,fontWeight:it.late?600:500,color:it.late?T.red600:NAV.ink}}>{it.badge>99?"99+":it.badge}</span>}{hasSubs&&!navCompact&&<span aria-hidden="true" style={{width:28,flexShrink:0}}/>}</button>
           {hasSubs&&!navCompact&&<button type="button" onClick={e=>{e.stopPropagation();if(on)togSubsClosed(it.id);else togSubs(it.id);}} aria-label={(showSubs?"Replier":"Déplier")+" les pages de "+it.l} aria-expanded={!!showSubs} title={(showSubs?"Replier":"Déplier")+" les sous-pages"}
             style={{position:"absolute",right:4,top:6,width:28,height:28,borderRadius:8,border:"none",background:"transparent",color:on?NAV.inkOn:NAV.ink,display:"inline-grid",placeItems:"center",cursor:"pointer",opacity:.75}}>
             <span style={{display:"inline-flex",transform:showSubs?"rotate(0deg)":"rotate(-90deg)",transition:"transform var(--e-dur-menu) var(--e-ease)"}}><NavIcon name="chevronDown" size={13}/></span></button>}
           </div>
           {showSubs&&<div role="group" aria-label={"Pages de "+it.l} className="enogia-nav-subs enogia-cl-in" style={{display:"flex",flexDirection:"column",margin:"0 0 4px 30px",paddingLeft:8,borderLeft:"1px solid "+(NAV.industrial?"rgba(255,255,255,.16)":T.line)}}>
             {it.subs.map(sb=><button key={sb.id} type="button" className="enogia-nav-sub" onClick={()=>{sb.go();try{window.scrollTo({top:0});}catch(e){}setNavPeek(false);}} aria-current={sb.on?"page":undefined}
-              style={{border:"none",background:"transparent",textAlign:"left",cursor:"pointer",padding:"6px 8px",minHeight:30,borderRadius:8,fontFamily:T.font,fontSize:FZ.sm,fontWeight:sb.on?600:500,color:sb.on?NAV.inkOn:NAV.ink,whiteSpace:"nowrap"}}>{sb.l}</button>)}
+              style={{position:"relative",border:"none",background:"transparent",textAlign:"left",cursor:"pointer",padding:"6px 8px",minHeight:30,borderRadius:8,fontFamily:T.font,fontSize:FZ.sm,fontWeight:sb.on?600:500,color:sb.on?NAV.inkOn:NAV.ink,whiteSpace:"nowrap"}}>{sb.l}</button>)}
           </div>}
         </React.Fragment>);})}
         </div>
       </React.Fragment>;})}</div>)}
       {/* v540 maquette A (validée : « Menu : A ») : Écran atelier, clair / sombre, Apparence et épingle en une rangée d'icônes en pied de menu */}
-      <div role="group" aria-label="Affichage" style={{display:"flex",flexDirection:navCompact?"column":"row",alignItems:"center",gap:6,paddingTop:8,marginTop:6,borderTop:"1px solid "+(NAV.industrial?"rgba(255,255,255,.08)":T.line)}}>
-      <button type="button" className="e-hov" onClick={()=>setScreenOpen(true)} title="Écran atelier : diaporama plein écran pour un téléviseur" style={{width:36,height:36,borderRadius:10,border:"none",cursor:"pointer",display:"grid",placeItems:"center",padding:0,background:NAV.industrial?"rgba(255,255,255,.06)":"transparent",color:NAV.ink,"--e-hov-bg":NAV.hover}}><NavIcon name="screen" size={18}/><span className="enogia-sr">Écran atelier</span></button>
-      <button type="button" className="e-hov" onClick={()=>setDarkMode(darkMode?"light":"dark")} aria-pressed={!!darkMode} title={darkMode?"Passer en mode clair":"Passer en mode sombre"} style={{width:36,height:36,borderRadius:10,border:"none",cursor:"pointer",display:"grid",placeItems:"center",padding:0,background:NAV.industrial?"rgba(255,255,255,.06)":"transparent",color:NAV.ink,"--e-hov-bg":NAV.hover}}><NavIcon name={darkMode?"sunSm":"moon"} size={18}/><span className="enogia-sr">{darkMode?"Mode clair":"Mode sombre"}</span></button>
+      <div role="group" aria-label="Affichage" style={{position:"relative",display:"flex",flexDirection:navCompact?"column":"row",alignItems:"center",gap:6,paddingTop:8,marginTop:6,borderTop:"1px solid "+(NAV.industrial?"rgba(255,255,255,.08)":T.line)}}>
+      {navMore&&<span aria-hidden="true" className="e-nav-more-lab" style={{position:"absolute",left:0,right:0,top:-26,textAlign:"center",fontSize:12,color:NAV.ink,pointerEvents:"none"}}>Suite plus bas</span>}<button type="button" className="e-hov" onClick={()=>setScreenOpen(true)} title="Écran atelier : diaporama plein écran pour un téléviseur" style={{width:36,height:36,borderRadius:10,border:"none",cursor:"pointer",display:"grid",placeItems:"center",padding:0,background:"transparent",color:NAV.ink,"--e-hov-bg":NAV.hover}}><NavIcon name="screen" size={18}/><span className="enogia-sr">Écran atelier</span></button>
+      <button type="button" className="e-hov" onClick={()=>setDarkMode(darkMode?"light":"dark")} aria-pressed={!!darkMode} title={darkMode?"Passer en mode clair":"Passer en mode sombre"} style={{width:36,height:36,borderRadius:10,border:"none",cursor:"pointer",display:"grid",placeItems:"center",padding:0,background:"transparent",color:NAV.ink,"--e-hov-bg":NAV.hover}}><NavIcon name={darkMode?"sunSm":"moon"} size={18}/><span className="enogia-sr">{darkMode?"Mode clair":"Mode sombre"}</span></button>
       <ThemePicker withLabel={false} hoverBg={NAV.hover} ink={NAV.industrial?NAV.ink:undefined} darkMode={darkMode} darkPref={darkPref} onDarkMode={setDarkMode} themeId={themeId} onPick={setThemeId} density={density} onDensity={setDensityState} presentation={presentation} onPresentation={setPresentation}/>
-      <button type="button" className="enogia-nav-toggle" onClick={()=>{setNavPin(!navPin);setNavPeek(false);}} aria-pressed={navPin} title={navPin?"Détacher le menu (il se masque au bord gauche)":"Épingler le menu (le garder ouvert)"} style={{width:36,height:36,marginLeft:navCompact?0:"auto",border:"1px solid "+(navPin?NAV.mark==="currentColor"?T.accent:NAV.mark:(NAV.industrial?"rgba(255,255,255,.18)":T.line)),background:navPin?(NAV.industrial?"rgba(244,211,94,.14)":T.accentSoft):(NAV.industrial?"transparent":T.card),borderRadius:8,display:"flex",justifyContent:"center",alignItems:"center",gap:8,color:navPin?NAV.inkOn:NAV.ink,cursor:"pointer",fontFamily:T.font,fontSize:FZ.xs,fontWeight:500}}><NavIcon name="pin" size={16}/><span className="enogia-sr">{navPin?"Détacher le menu":"Épingler le menu"}</span></button>
+      <button type="button" className="enogia-nav-toggle e-hov" onClick={()=>{setNavPin(!navPin);setNavPeek(false);}} aria-pressed={navPin} title={navPin?"Détacher le menu (il se masque au bord gauche)":"Épingler le menu (le garder ouvert)"} style={{width:36,height:36,marginLeft:navCompact?0:"auto",border:"none",background:"transparent",borderRadius:10,display:"flex",justifyContent:"center",alignItems:"center",gap:8,color:navPin?NAV.inkOn:NAV.ink,cursor:"pointer",fontFamily:T.font,fontSize:FZ.xs,fontWeight:500,"--e-hov-bg":NAV.hover}}>{/* v736 : sans cadre, remplie quand le menu est épinglé */}<NavIcon name="pin" size={18} fill={navPin}/><span className="enogia-sr">{navPin?"Détacher le menu":"Épingler le menu"}</span></button>
       </div>
     </nav>
     </div>

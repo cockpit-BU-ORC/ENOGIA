@@ -2299,4 +2299,7 @@ export const RELEASE_CATALOG = [
   { v: "735", t: "Accueil : charge en gris et lignes lisibles sur téléphone", items: [
     ["Accueil", "Charge atelier en gris, lignes et étapes lisibles sur téléphone"],
   ] },
+  { v: "736", t: "Menu : nombres à droite, sous-page marquée, suite signalée", items: [
+    ["Menu", "Audit du menu : nombres à droite, sous-page marquée, suite signalée, pied sans cadre"],
+  ] },
 ];

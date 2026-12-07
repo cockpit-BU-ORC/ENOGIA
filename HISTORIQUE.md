@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V730** : **Jalons écrits sur le Gantt et vue CODIR** (maquette V732 validée, B et C) : jalons en trait de couleur + « FAT 18 déc » au-dessus des barres (`jalPins`) ; mode « CODIR » du Gantt (`GanttCodir` : une ligne par machine, fabrication → départ sur 12 mois, trimestres, clients masquables, plein écran, PDF).
 - **V729** : **Checklists de Tests en liste et livret en mode d'emploi** (maquette V730 validée, 1A, 1C, 2D) : `CheckDialog` (une ligne par contrôle, détails sur un NOK) pour debug et tests, `CheckRecap` dans la fiche, `BookReader` en trois colonnes (sommaire numéroté, étape, contrôle du PJ) ; Gantt : « Aujourd'hui » / « Tout replier » en texte.
 - **V728** : **Retouche ciblée unslop** (maquette validée, 2 à 5 ; le 1 — halos de « Prochain départ » — est gardé) : dernières pastilles en point + mot ; `T.shadowCard` = filet seul ; chiffres clés de l'accueil en une bande ; `glassPanel()` en fond plein (le menu latéral garde son verre).
 - **V727** : **Fenêtres et checklists en Encre** (maquette validée, B à F ; vue Présentation écartée) : état de la fiche PJ en point + mot ; fiche de tests (n° colorés, problèmes en ligne rouge) ; checklist de tests (cases remplies, trait rouge NOK, `IconBtn`) ; mentions et réactions en texte ; « Annuler » ghost dans `askConfirm`.

@@ -6580,3 +6580,16 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - `HomeView.js` › lignes des cadrans (`Row`, classes `e-home-row` / `e-home-row-main`) + `styles.css` : sous 600 px, le texte passe sous le PJ (2 lignes au plus), la date reste à droite, « Ouvrir » est masqué (toute la ligne s'ouvre).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/RoleHome.js`, `src/components/HomeView.js`, `src/styles.css`.
+
+## V736 — Menu : nombres à droite, sous-page marquée, suite signalée
+- Ce qui change (audit premium du menu, maquette `maquettes-design/v737-menu.html` validée sauf le point 5 : les rubriques gardent leur dessin) :
+  - 1. Plus de sous-titre `SITE_SUB` sous « Cockpit BU ORC » (il citait encore Cash in).
+  - 2. Un nombre = `it.badge` écrit à droite de l'entrée (`.enogia-nav-n`, gris, chiffres tabulaires, rouge `T.red600` si `it.late`) : Planning (modifications non vues ; plus de `ChangesBadge` sur l'icône), Demandes (`demN`, rouge s'il y a une demande échue, `demLate`), CoTech (`cotechN`) ; plus de « Demandes · 3 » dans le libellé ; une rubrique repliée montre la somme en texte (plus de pastille rouge).
+  - 3. Quand les rubriques continuent sous le bord (ordinateur), la zone `.enogia-nav-mid` s'efface vers le bas (`mask-image`, classe `e-nav-more`) et « Suite plus bas » s'écrit au-dessus du pied (`navMore`, `navMoreUp`, `ResizeObserver`).
+  - 4. Sous-page ouverte : trait de 2 px sur le filet (`.enogia-nav-sub[aria-current="page"]::before`).
+  - 6. Une entrée ouvre toujours sa page, au doigt aussi (plus de premier appui qui déplie) ; seul le chevron déplie.
+  - 7. Pied : boutons sans fond ni cadre ; l'épingle se remplit quand le menu est épinglé.
+  - 8. Accueil en Satoshi 14 px comme les autres entrées (ex-Funnel 17 px).
+  - Galerie `menu-verre` (`src/demo/MenuVerre.js`) alignée (titre seul, nombres, Gantt marqué).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/App.js`, `src/styles.css`, `src/demo/MenuVerre.js`.

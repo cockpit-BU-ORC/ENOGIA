@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v736",
+    date: "2026-12-07",
+    title: "V736 : Menu : nombres à droite, sous-page marquée, suite signalée",
+    items: [
+      { t: "Menu", d: "Le menu est plus net : les nombres (Demandes, CoTech, modifications du planning) sont à droite, en rouge seulement s'il y a un retard, et la sous-page ouverte est marquée d'un trait. Une entrée ouvre toujours sa page, la flèche déplie ses sous-pages, et « Suite plus bas » apparaît quand la liste continue." },
+    ],
+  },
+  {
     id: "2026-12-v735",
     date: "2026-12-06",
     title: "V735 : Accueil : charge en gris et lignes lisibles sur téléphone",

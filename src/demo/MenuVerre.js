@@ -4,11 +4,11 @@
 import React, { useRef, useState } from "react";
 import { T, FZ, navTokens } from "../theme";
 import { NavIcon, Segmented, Hl } from "../components/SharedUI";
-import { SITE_NAME, SITE_SCOPE, SITE_SUB } from "../siteName";
+import { SITE_NAME, SITE_SCOPE } from "../siteName";
 
 const TREE = [["", [["home", "Accueil"]]],
-  ["Opérations", [["navPlanning", "Planning", ["Liste", "Gantt", "Calendrier", "Modifications"]], ["navTests", "Tests"], ["navTurbines", "Turbines"], ["navSav", "SAV / MES", ["Tickets", "Interventions", "Planning des équipes", "Disponibilités", "Parc", "KPI", "Compétences"]], ["comments", "Commentaires"], ["navDemandes", "Demandes · 3"]]],
-  ["Pilotage", [["navProjets", "Projets"], ["passport", "Passeport ORC"], ["euro", "Finance"], ["navPilotage", "KPI"]]],
+  ["Opérations", [["navPlanning", "Planning", ["Liste", "Gantt", "Calendrier", "Modifications"]], ["navTests", "Tests"], ["navTurbines", "Turbines"], ["navSav", "SAV / MES", ["Tickets", "Interventions", "Planning des équipes", "Disponibilités", "Parc", "KPI", "Compétences"]], ["comments", "Commentaires"], ["navDemandes", "Demandes", null, 3]]],
+  ["Pilotage", [["navProjets", "Projets"], ["passport", "Passeport ORC"], ["euro", "Finance"], ["wrench", "CoTech", null, 2], ["navPilotage", "KPI"]]],
   ["Administration", [["navAcces", "Personnes et accès"], ["navReglages", "Réglages"]]]];
 
 export function MenuVerre() {
@@ -34,15 +34,14 @@ export function MenuVerre() {
       style={{ "--nav-glass": NAV.glass || NAV.bg, "--nav-glass-bd": NAV.glassBd || NAV.border, "--nav-solid": NAV.bg, width: 216, boxShadow: open ? "12px 0 40px rgba(0,0,0,.35)" : "none", transform: open ? "none" : "translateX(-100%)", visibility: open ? "visible" : "hidden",
         transition: "transform var(--e-dur-in) var(--e-ease), box-shadow var(--e-dur-in) ease, visibility var(--e-dur-micro) linear " + (open ? "0s" : ".22s"), background: NAV.bg, borderRight: "1px solid " + NAV.border, display: "flex", flexDirection: "column", alignItems: "stretch", padding: "16px 10px", gap: 4, position: "fixed", top: 0, left: 0, zIndex: 60, height: "100dvh", overflowY: "auto", overflowX: "hidden", scrollbarWidth: "none" }}>
       <div style={{ padding: "2px 10px 12px", lineHeight: 1.25 }}>
-        <span style={{ display: "block", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 14, letterSpacing: ".02em", color: NAV.industrial ? T.onFill : T.ink900 }}>{SITE_NAME} <Hl color={NAV.industrial ? NAV.mark : T.amber500} style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></span>
-        <span style={{ display: "block", fontSize: 12, color: NAV.ink, marginTop: 2 }}>{SITE_SUB}</span></div>
+        <span style={{ display: "block", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 14, letterSpacing: ".02em", color: NAV.industrial ? T.onFill : T.ink900 }}>{SITE_NAME} <Hl color={NAV.industrial ? NAV.mark : T.amber500} style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{SITE_SCOPE}</Hl></span></div>
       {TREE.map(([g, items]) => <React.Fragment key={g}>
         {g && <button type="button" className="e-hov" onClick={() => flip(setClosed, g)} aria-expanded={!closed.has(g)} title={(closed.has(g) ? "Déplier" : "Replier") + " « " + g + " »"} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 36, marginTop: 8, padding: "0 10px", border: "none", borderRadius: 8, background: "transparent", cursor: "pointer", fontFamily: T.font, fontSize: 14, fontWeight: 600, color: NAV.industrial ? NAV.group : T.accentInk, textAlign: "left", "--e-hov-bg": NAV.hover }}><span style={{ flex: 1 }}>{g}</span>{chev(!closed.has(g))}</button>}
         <div role="group" aria-label={g || "Accueil"} style={{ display: closed.has(g) ? "none" : "flex", flexDirection: "column", gap: 4, marginTop: g ? 0 : 12 }}>
-          {items.map(([icon, l, subs]) => { const on = icon === "home"; return <React.Fragment key={l}>
-            <button type="button" className="enogia-nav-btn e-hov e-hov-ink" aria-current={on ? "page" : undefined} style={item(on)}><NavIcon name={icon} size={19} fill={on} /><span style={{ flex: 1, textAlign: "left" }}>{l}</span>{subs && <span role="button" tabIndex={0} aria-label={(subsOpen.has(l) ? "Replier" : "Déplier") + " les pages de " + l} aria-expanded={subsOpen.has(l)} onClick={e => { e.stopPropagation(); flip(setSubsOpen, l); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(setSubsOpen, l); } }} style={{ display: "inline-grid", placeItems: "center", width: 28, height: 28, borderRadius: 8 }}>{chev(subsOpen.has(l))}</span>}</button>
+          {items.map(([icon, l, subs, n]) => { const on = icon === "home"; return <React.Fragment key={l}>
+            <button type="button" className="enogia-nav-btn e-hov e-hov-ink" aria-current={on ? "page" : undefined} style={item(on)}><NavIcon name={icon} size={19} fill={on} /><span style={{ flex: 1, textAlign: "left" }}>{l}</span>{!!n && <span aria-hidden="true" style={{ minWidth: 20, textAlign: "right", fontVariantNumeric: "tabular-nums", fontSize: 13, fontWeight: n === 3 ? 600 : 500, color: n === 3 ? T.red600 : NAV.ink }}>{n}</span>}{subs && <span role="button" tabIndex={0} aria-label={(subsOpen.has(l) ? "Replier" : "Déplier") + " les pages de " + l} aria-expanded={subsOpen.has(l)} onClick={e => { e.stopPropagation(); flip(setSubsOpen, l); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(setSubsOpen, l); } }} style={{ display: "inline-grid", placeItems: "center", width: 28, height: 28, borderRadius: 8 }}>{chev(subsOpen.has(l))}</span>}</button>
             {subs && subsOpen.has(l) && <div style={{ display: "flex", flexDirection: "column", margin: "0 0 4px 30px", paddingLeft: 8, borderLeft: "1px solid " + (NAV.industrial ? "rgba(255,255,255,.16)" : T.line) }}>
-              {subs.map(sb => <span key={sb} style={{ padding: "6px 8px", minHeight: 30, fontSize: FZ.sm, fontWeight: 500, color: NAV.ink, whiteSpace: "nowrap" }}>{sb}</span>)}</div>}
+              {subs.map(sb => <span key={sb} className="enogia-nav-sub" aria-current={sb === "Gantt" ? "page" : undefined} style={{ position: "relative", fontWeight: sb === "Gantt" ? 600 : 500, color: sb === "Gantt" ? NAV.inkOn : NAV.ink, padding: "6px 8px", minHeight: 30, fontSize: FZ.sm, whiteSpace: "nowrap" }}>{sb}</span>)}</div>}
           </React.Fragment>; })}</div>
       </React.Fragment>)}
     </nav>

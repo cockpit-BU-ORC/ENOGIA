@@ -2004,3 +2004,8 @@ html, body { margin: 0; }
   .e-home-row > .e-act { display: none; }
   .e-home-row > :nth-last-child(2) { margin-left: auto; }
 }
+
+/* v736 (audit du menu) : sous-page ouverte = trait d'encre sur le filet (point 4) ; rubriques qui continuent sous le bord = fondu (point 3) */
+.enogia-nav-sub[aria-current="page"]::before { content: ""; position: absolute; left: -9px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: currentColor; }
+@media (min-width: 701px) { .enogia-nav > .enogia-nav-mid.e-nav-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); } }
+@media (max-width: 700px) { .e-nav-more-lab { display: none; } }
