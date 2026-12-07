@@ -6,7 +6,7 @@ import { notify } from "./SharedUI";
 import { validated, riseAt } from "../validateFx"; // v524 : animations de validation
 import { PlanSwitch } from "./PlanSwitch";
 import React, { useMemo, useState, useEffect, useRef } from "react";
-import { glassPanel, T, FZF as FZ, stageSoft, inkOn, mixHex, btn as themeBtn } from "../theme";
+import { glassPanel, T, FZF as FZ, stageSoft, inkOn, btn as themeBtn } from "../theme";
 import { getPjMeta, PRESENCE_META, PresenceChip, presenceKind, presenceDates, presenceFirstDate, Avatar, personTint } from "../pjMeta";
 import { fmt, toLocalISO } from "../parsers";
 import { useMentions } from "../mentionContext";
@@ -29,6 +29,7 @@ import { gcalUrl } from "../gcal";
 import { openTestReport } from "../testReport";
 import { makeCalendar } from "../planner/engine";
 import { WidgetArrange } from "./WidgetBoard"; // v357 : cadrans en widgets
+import { useIsPhone } from "../useIsPhone";
 import { smooth } from "../scrollMode";
 
 const field = () => ({ padding: "5px 9px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, minWidth: 0 });
@@ -40,7 +41,8 @@ const SEC_BORDER = { interne: () => T.teal500, client: () => PRESENCE_META.clien
 const SEC_WHEN = { interne: "Toujours réalisé en atelier", client: "Quand le client est présent", nobo: "Quand NOBO est présent" };
 const dIso = x => { if (!x) return ""; const d = new Date(x); return isNaN(d) ? "" : toLocalISO(d); };
 const fd = iso => iso ? fmt(new Date(iso + "T12:00:00")) : "—";
-const fdm = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "";
+// v757 (audit Tests, maquette v757 validée) : dates en mots (« 9 déc. », avec l'année si ce n'est pas l'année en cours)
+const fdm = iso => { if (!iso) return ""; const d = new Date(iso.slice(0, 10) + "T12:00:00"); return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", d.getFullYear() === new Date().getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }); };
 const period = r => r.tests ? fd(dIso(r.tests)) + (r.testsFin ? " → " + fd(dIso(r.testsFin)) : "") : "Période non définie";
 const Cap = ({ children, style }) => <div style={{fontFamily:T.fontLabel,fontSize:12,fontWeight:500,color:T.ink500,...style}}>{children}</div>; // v188 : étiquettes en IBM Plex Sans
 
@@ -86,9 +88,8 @@ export function TestsTab({ doc, save, data, certifs, canEdit, lead, me, signApi,
   useEffect(() => { if (focusPj && focusPj.pj) setFocus(focusPj); }, [focusPj]);
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-      <div>
-        <div style={H_SUB}>{canEdit ? "Qui teste quelle machine, quand, et quels tests faire en interne, avec le client et avec NOBO." : lead ? "Les machines en test de tous les testeurs : suivez et renseignez l'avancement de chaque test." : "Vos machines en test : indiquez l'avancement et le résultat de chaque test."}</div>
-      </div>
+      {!canEdit && <div style={H_SUB}>{lead ? "Les machines en test de tous les testeurs : suivez et renseignez l'avancement de chaque test." : "Vos machines en test : indiquez l'avancement et le résultat de chaque test."}</div>}
+      <span style={{ flex: 1 }} />{/* v757 : la phrase des administrateurs répétait le titre de la page */}
       <PlanSwitch label="Vue des tests" value={sub} onGo={setSub} views={SUBS.map(([id, l]) => ({ id, l }))} tools={[]} />
     </div>
     {msg && <div role="alert" style={{ color: T.red500, fontSize: FZ.sm, fontWeight: 600 }}>{msg}</div>}
@@ -136,16 +137,16 @@ function WeekBoard({ doc, rows, testers, catalog, conflicts, commit, certifs, ca
   const later = withP.filter(r => startOf(r) >= weeks[3].b).length, noPeriod = rows.filter(r => !r.tests && r.etat !== "SHIPPED").length;
   const all = cols.flatMap(c => c.items.map(x => x.r));
   const cur = sel ? (all.find(r => r.pj === sel) || rows.find(r => r.pj === sel) || null) : null;
+  const hasRes = resultsOf(withP, doc, catalog).length > 0;
   return (<div className="enogia-tests-board">
     <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: FZ.xs, color: T.ink500 }}>
-        <span>S{isoWeek(weeks[0].a)} → S{isoWeek(weeks[3].a)} · {all.length} machine{all.length > 1 ? "s" : ""}{later ? " · " + later + " plus tard" : ""}{noPeriod ? " · " + noPeriod + " sans période de tests" : ""}</span>
-        {myTester && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, marginLeft: "auto", minHeight: 24, cursor: "pointer", color: T.ink700, fontWeight: 600 }}><input type="checkbox" checked={onlyMine} onChange={e => setOnlyMine(e.target.checked)} />Seulement mes tests</label>}
-      </div>
-      <WidgetArrange id="tests-semaine" label="Cadrans de Tests › Par semaine" spans={{ banc: 8, resultats: 4, grille: 12 }} labels={{ banc: "Au banc maintenant", resultats: "Derniers résultats", grille: "Planning des bancs" }}
+      {myTester && <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: FZ.xs, color: T.ink500 }}>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, marginLeft: "auto", minHeight: 24, cursor: "pointer", color: T.ink700, fontWeight: 600 }}><input type="checkbox" checked={onlyMine} onChange={e => setOnlyMine(e.target.checked)} />Seulement mes tests</label>
+      </div>}
+      <WidgetArrange inBar id="tests-semaine" label="Cadrans de Tests › Par semaine" spans={{ banc: 8, resultats: 4, grille: 12 }} labels={{ banc: "Au banc maintenant", resultats: "Derniers résultats", grille: "Planning des bancs" }}
         sizes={{ banc: ["xl", "m"], resultats: ["m", "s", "xl"], grille: ["xl"] }}>
-        <BenchStrip key="banc" rows={withP} {...{ doc, catalog, testers, benches }} on={cur && cur.pj} onPick={setSel} />
-        <ResultsFeed key="resultats" rows={withP} {...{ doc, catalog }} onPick={setSel} />
+        <BenchStrip key="banc" rows={withP} {...{ doc, catalog, testers, benches }} on={cur && cur.pj} onPick={setSel} noRes={!hasRes} more={[all.length + " machine" + (all.length > 1 ? "s" : "") + " d'ici la semaine " + isoWeek(weeks[3].a), later && later + " plus tard", noPeriod && noPeriod + " sans période de tests"].filter(Boolean).join(" · ")} />
+        {hasRes && <ResultsFeed key="resultats" rows={withP} {...{ doc, catalog }} onPick={setSel} />}
         <BenchGrid key="grille" rows={withP} allRows={rows} {...{ doc, catalog, testers, conflicts, benches }} on={cur && cur.pj} onPick={setSel} />
       </WidgetArrange>
     </div>
@@ -175,31 +176,30 @@ const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x;
 // v366 (maquette v366-bancs-turbines.html, piste A validée) : un cadre par banc — la machine en cours (ou « Libre »), puis les 4 suivantes
 // de ce banc dans l'ordre de passage (banc d'après le planificateur, benchModel.js).
 // v368 (demandé : « différencier les couleurs entre banc 1 et banc 2, garder le jaune mais nuancé ») : banc 1 = jaune des tests, banc 2 = jaune
-// tirant sur l'ambre (mélange avec T.amber500) ; texte posé dessus = inkOn
-const BENCH_C = b => (b === 2 ? mixHex(stageSoft().tests.solid, T.amber500, 0.75) : stageSoft().tests.solid);
-function BenchCard({ r, plan, act, q, lateD, n, m, testers, catalog, on, onPick }) {
+// tirant sur l'ambre (mélange avec T.amber500) ; texte posé dessus = inkOn — v757 : retiré, une seule couleur « en cours » (le banc est déjà la ligne)
+function BenchCard({ r, plan, act, q, lateD, n, m, testers, catalog, on, onPick, solo }) {
   const segs = segsOf(plan, catalog, act), cur = segs.find(s => s.v === "wip") || segs.find(s => s.v === "todo") || segs.find(s => s.v === "ko");
-  const names = plan.assign.map(x => testers.find(t => t.id === x.tid)).filter(Boolean).map(t => t.name.split(" ")[0]);
+  const names = plan.assign.map(x => testers.find(t => t.id === x.tid)).filter(Boolean).map(t => t.name.split(" ")[0]), people = peopleOfPlan(plan, testers);
   const meta = getPjMeta(r.pj, r), todo = q.total - q.done - q.wip;
   const sum = [q.ok && q.ok + " réussi" + (q.ok > 1 ? "s" : ""), q.wip && q.wip + " en cours", q.ko && q.ko + " échec" + (q.ko > 1 ? "s" : ""), todo > 0 && todo + " à faire"].filter(Boolean).join(" · ");
   return (<div {...pressable(() => onPick(r.pj), { "aria-pressed": on === r.pj, "aria-label": r.pj + " au banc — " + q.done + " tests faits sur " + q.total + (lateD ? " — en retard de " + lateD + " jours" : "") })}
-    className="enogia-bench-card" style={{ background: on === r.pj ? T.teal100 : T.surface, borderRadius: 14, boxShadow: lateD ? "inset 0 3px 0 " + T.red500 : "none", padding: "12px 14px", cursor: "pointer", minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+    className="enogia-bench-card e-hov" style={{ "--e-hov-bg": T.surface, background: on === r.pj ? T.surface : "transparent", borderTop: "1px solid " + T.line, borderBottom: "1px solid " + T.line, boxShadow: lateD ? "inset 3px 0 0 " + T.red500 : "none", padding: lateD ? "10px 0 12px 14px" : "10px 0 12px", cursor: "pointer", minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>{/* v757 : filets et trait rouge court à gauche (V727), plus de fond gris */}
+    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" }}>
       <PjPlate pj={r.pj} />
       {r.gamme && <span style={{ fontSize: 13, fontWeight: 600, color: T.ink900, whiteSpace: "nowrap" }}>{r.gamme}</span>}
-      <span title={meta.nomProjet || ""} style={{ flex: 1, minWidth: 0, fontSize: FZ.xs, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""}</span>
-      <span style={{ fontSize: 13, fontWeight: 600, color: lateD ? T.red600 : T.ink700, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{lateD ? "en retard de " + lateD + " j" : "jour " + n + " / " + m}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: FZ.xs, color: T.ink500 }}>{meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""}</span>
+      {!solo && <span style={{ fontSize: 13, fontWeight: 600, color: lateD ? T.red600 : T.ink700, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{lateD ? "en retard de " + lateD + " jours" : "jour " + n + " sur " + m}</span>}
     </div>
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{cur ? cur.name : q.total ? "Tous les tests sont faits" : "Aucun test retenu"}</div>
-      <div style={{ fontSize: 13, color: names.length ? T.ink500 : T.red600, marginTop: 1 }}>{cur ? ST_LABEL[cur.v].toLowerCase() : ""}{cur ? " · " : ""}{names.length ? names.join(", ") : "sans testeur"}</div>
+      <div style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, color: T.ink900 }}>{cur ? cur.name : q.total ? "Tous les tests sont faits" : "Aucun test retenu"}</div>
+      <div style={{ fontSize: 13, color: people.text || names.length ? T.ink700 : T.red600, marginTop: 1 }}>{people.ref ? <>Référent {people.ref}{people.sup && <span style={{ color: T.ink500 }}> · suppléant {people.sup}</span>}</> : people.sup ? "Suppléant " + people.sup : names.length ? "Testeurs : " + names.join(", ") : "sans testeur"}</div>{/* v757 : référent et suppléant de la machine (V756) */}
     </div>
     <SegBar segs={segs} />
     <div style={{ fontSize: FZ.xs, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{sum || "Aucun test retenu"}</div>
   </div>);
 }
-const inDays = (iso, today) => { const k = Math.round((new Date(iso + "T12:00:00") - today) / DAY); return k <= 0 ? "aujourd'hui" : k === 1 ? "demain" : k < 35 ? "dans " + k + " j" : "dans " + Math.round(k / 7) + " sem."; };
-function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches }) {
+const inDays = (iso, today) => { const k = Math.round((new Date(iso + "T12:00:00") - today) / DAY); return k <= 0 ? "aujourd'hui" : k === 1 ? "demain" : k < 35 ? "dans " + k + " jours" : "dans " + Math.round(k / 7) + " semaines"; };
+function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches, more, noRes }) {
   const today = dayStart(new Date());
   const startOf = r => dayStart(new Date(dIso(r.tests) + "T12:00:00")), endOf = r => dayStart(new Date((dIso(r.testsFin) || dIso(r.tests)) + "T12:00:00"));
   const items = [];
@@ -217,18 +217,19 @@ function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches }) {
   return (<section aria-label="Au banc maintenant" style={{ minWidth: 0 }}>
     <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 8 }}>
       <h2 style={{ margin: 0, fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>Au banc maintenant</h2>
-      <Cap>{total ? total + " machine" + (total > 1 ? "s" : "") + " en test" : "aucune machine aujourd'hui"}</Cap>
+      <Cap>{(total ? total + " machine" + (total > 1 ? "s" : "") + " en test" : "aucune machine aujourd'hui") + (more ? " · " + more : "")}</Cap>
     </div>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,340px),1fr))", gap: 12 }}>
       {BENCHES.map(b => { const cur = items.filter(x => x.bench === b), nx = queue[b] || [], late = cur.some(x => x.lateD);
-        const st = cur.length ? (late ? "occupé · en retard" : "occupé · fin des tests le " + fdm(cur.map(x => x.end).sort().pop())) : nx[0] ? "libre jusqu'au " + fdm(nx[0].a) : "libre";
-        return (<div key={b} style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "16px 18px", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}> {/* v497 : carte douce */}
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 999, background: BENCH_C(b), color: inkOn(BENCH_C(b)), display: "grid", placeItems: "center", flexShrink: 0 }}><NavIcon name="navTests" size={16} /></span>
+        const lateMax = Math.max(0, ...cur.map(x => x.lateD)), one = cur.length === 1 ? cur[0] : null;
+        // v757 : le retard s'écrit une fois, en tête du banc, avec le losange du retard (V724)
+        const st = cur.length ? (late ? "En retard de " + lateMax + " jour" + (lateMax > 1 ? "s" : "") : (one ? "Jour " + one.n + " sur " + one.m + " · " : "") + "fin des tests le " + fdm(cur.map(x => x.end).sort().pop())) : nx[0] ? "Libre jusqu'au " + fdm(nx[0].a) : "Libre";
+        return (<div key={b} style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "14px 16px 10px", minWidth: 0, display: "flex", flexDirection: "column", gap: 10, alignSelf: "start" }}>{/* v757 : filet (V728), sans icône */}
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
             <h3 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: T.ink900 }}>Banc {b}</h3>
-            <span style={{ marginLeft: "auto", fontSize: 12, color: late ? T.red600 : T.ink500, fontWeight: late ? 600 : 500, textAlign: "right" }}>{st}</span>
+            <span style={{ marginLeft: "auto", fontSize: 13, color: late ? T.red600 : T.ink500, fontWeight: late ? 600 : 500, textAlign: "right", display: "inline-flex", alignItems: "center", gap: 7 }}>{late && <i aria-hidden="true" style={{ width: 7, height: 7, background: T.red500, transform: "rotate(45deg)", flexShrink: 0 }} />}{st}</span>
           </div>
-          {cur.map(x => <BenchCard key={x.r.pj} {...x} testers={testers} catalog={catalog} on={on} onPick={onPick} />)}
+          {cur.map(x => <BenchCard key={x.r.pj} {...x} solo={cur.length === 1} testers={testers} catalog={catalog} on={on} onPick={onPick} />)}
           {!cur.length && <div style={{ border: "1.5px dashed " + T.line, borderRadius: 12, minHeight: 96, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 12, fontSize: 13, color: T.ink500 }}>
             {nx[0] ? <span>Libre jusqu'au {fdm(nx[0].a)} — prochaine : <b style={{ color: T.ink900, fontWeight: 600 }}>{nx[0].pj}</b></span> : "Libre, rien de prévu"}</div>}
           {nx.length > 0 && <div>
@@ -237,17 +238,19 @@ function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches }) {
               {nx.map((x, i) => { const meta = getPjMeta(x.pj, x.r), pd = presenceDates(x.r.clientPresence || null), vis = [pd.client && "client le " + fdm(dIso(pd.client)), pd.nobo && "NOBO le " + fdm(dIso(pd.nobo))].filter(Boolean).join(" · ");
                 return <li key={x.pj}>
                   <button type="button" onClick={() => onPick(x.pj)} aria-label={"Ouvrir la fiche de tests de " + x.pj + ", tests le " + fd(x.a)} style={{ all: "unset", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "grid", gridTemplateColumns: "auto auto minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "6px 6px", minHeight: 52, borderRadius: 12, "--e-hov-bg": T.surface }} className="e-hov">
-                    <DateChip d={x.a} tone={Math.round((new Date(x.a + "T12:00:00") - today) / DAY) <= 7 ? "warn" : ""} /><PjPlate pj={x.pj} />
-                    <span style={{ minWidth: 0, fontSize: 13, color: T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[x.r.gamme, meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""].filter(Boolean).join(" · ")}{vis ? <span style={{ color: T.ink500 }}> · {vis}</span> : null}</span>
+                    <DateChip d={x.a} /><PjPlate pj={x.pj} />
+                    <span style={{ minWidth: 0, fontSize: 13, color: T.ink900 }}>{[x.r.gamme, meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : ""].filter(Boolean).join(" · ")}{vis ? <span style={{ color: T.ink500 }}> · {vis}</span> : null}</span>
                     <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{inDays(x.a, today)}</span>
                   </button></li>; })}
             </ol></div>}
         </div>); })}
     </div>
+    {noRes && <div style={{ marginTop: 12 }}><NoResults /></div>}
   </section>);
 }
 const whenTxt = at => { const d = new Date(at); if (isNaN(d)) return ""; const t = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), k = Math.round((dayStart(new Date()) - dayStart(d)) / DAY); return (k === 0 ? "aujourd'hui" : k === 1 ? "hier" : fdm(toLocalISO(d))) + " " + t; };
-function ResultsFeed({ rows, doc, catalog, onPick }) {
+// v757 : résultats des 14 derniers jours (aussi lu par WeekBoard : sans résultat, le cadran laisse place à une ligne sous les bancs)
+function resultsOf(rows, doc, catalog) {
   const lim = Date.now() - 14 * DAY, ev = [];
   rows.forEach(r => {
     const plan = planOf(doc, r.pj);
@@ -258,11 +261,16 @@ function ResultsFeed({ rows, doc, catalog, onPick }) {
       ev.push({ pj: r.pj, v, name: t ? t.name : id, by: by.by, at: by.at });
     }));
   });
-  ev.sort((a, b) => new Date(b.at) - new Date(a.at));
-  return (<section aria-label="Derniers résultats" style={{ minWidth: 0, background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "16px 18px" }}> {/* v497 : carte douce */}
-    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}><span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 999, background: T.ink900, color: T.card, display: "grid", placeItems: "center", flexShrink: 0 }}><NavIcon name="check" size={16} /></span>
+  return ev.sort((a, b) => new Date(b.at) - new Date(a.at));
+}
+const NoResults = () => <div style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "10px 16px", display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+  <h2 style={{ margin: 0, fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>Derniers résultats</h2><span style={{ fontSize: 13, color: T.ink500 }}>aucun ces 14 derniers jours</span></div>;
+function ResultsFeed({ rows, doc, catalog, onPick }) {
+  const ev = resultsOf(rows, doc, catalog);
+  if (!ev.length) return <NoResults />; // v757 : filet, sans icône ; vide = une ligne
+  return (<section aria-label="Derniers résultats" style={{ minWidth: 0, background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "12px 16px" }}>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 6 }}>
       <h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900 }}>Derniers résultats</h2><span style={{ marginLeft: "auto", fontSize: 12, color: T.ink500 }}>14 derniers jours</span></div>
-    {ev.length === 0 && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>Aucun résultat ces 14 derniers jours. Ils apparaissent ici dès qu'un test est marqué réussi ou en échec.</div>}
     <ol className="enogia-stagger" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
       {ev.slice(0, 7).map(e => <li key={e.pj + e.name + e.at}>
         <button type="button" onClick={() => onPick(e.pj)} className="e-hov" style={{ all: "unset", position: "relative", boxSizing: "border-box", width: "100%", cursor: "pointer", padding: "6px", borderRadius: 12, display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", columnGap: 10, rowGap: 1, alignItems: "center", minHeight: 48, "--e-hov-bg": T.surface }}>
@@ -292,12 +300,12 @@ function machineState(r, doc, catalog, todayIso) {
   return { plan, act, q, a, b, full, st: full ? "done" : late ? "late" : a <= todayIso ? "wip" : "next", lateD: late ? dd(b, todayIso) : 0, n: dd(a, todayIso) + 1, m: dd(a, b) + 1 };
 }
 const toneOfSt = st => { const S = stageSoft(), c = st === "late" ? T.red500 : st === "done" ? S.finProd.solid : st === "wip" ? S.tests.solid : null; return c ? { bg: c, ink: inkOn(c), bd: "none" } : { bg: T.card, ink: T.ink900, bd: "1.5px solid " + T.ink500 }; };
-function GridLegend({ benches }) {
-  const S = stageSoft(), sw = (bg, bd) => <i aria-hidden="true" style={{ width: 12, height: 9, borderRadius: 4, background: bg, border: bd || "none", boxSizing: "border-box", display: "inline-block" }} />;
+// v757 : soft = barres du planning des bancs (fond pâle + liseré), une seule couleur « en cours » (le banc est déjà la ligne)
+function GridLegend({ soft }) {
+  const S = stageSoft(), sw = (bg, bd, sh) => <i aria-hidden="true" style={{ width: 14, height: 9, borderRadius: soft ? 2 : 4, background: bg, border: bd || "none", boxShadow: sh, boxSizing: "border-box", display: "inline-block" }} />;
   return (<span style={{ display: "inline-flex", gap: 12, flexWrap: "wrap", fontSize: FZ.xs, color: T.ink500, alignItems: "center" }}>
-    {benches ? <><span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>{sw(BENCH_C(1))}en cours · banc 1</span><span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>{sw(BENCH_C(2))}en cours · banc 2</span></>
-      : <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>{sw(S.tests.solid)}en cours</span>}
-    <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>{sw(T.red500)}en retard</span>
+    <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>{soft ? sw(S.tests.bg, null, "inset 3px 0 0 " + S.tests.solid) : sw(S.tests.solid)}en cours</span>
+    <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>{soft ? sw(T.red100, null, "inset 3px 0 0 " + T.red500) : sw(T.red500)}en retard</span>
     <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>{sw(S.finProd.solid)}terminé</span>
     <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}>{sw(T.card, "1.5px solid " + T.ink500)}prévu</span>
     <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: PRESENCE_META.client.color }} />client<i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: PRESENCE_META.nobo.color, marginLeft: 6 }} />NOBO</span>
@@ -333,6 +341,31 @@ function GridNav({ off, setOff, step = 1 }) {
 // « Tests validés » repliable (historique par mois : tous les tests faits ou validés à la main, expédiées comprises). Remplace la grille V338.
 const BG_WEEKS_BEFORE = 26, BG_DAYS = 210, // v423 : 6 mois de passé
   BG_ZOOM = { "2w": 56, "6w": 30, "3m": 16 }, BG_LW = "min(180px, 34vw)";
+// v757 (audit Tests, maquette v757 validée) : barres du planning des bancs en fond pâle avec un liseré, texte en encre (plus de texte
+// rouge sur hachures rouges) ; terminé reste plein, prévu = contour
+const softTone = st => { const S = stageSoft();
+  if (st === "late") return { bg: T.red100, ink: T.ink900, sh: "inset 3px 0 0 " + T.red500 };
+  if (st === "wip") return { bg: S.tests.bg, ink: inkOn(S.tests.bg), sh: "inset 3px 0 0 " + S.tests.solid };
+  if (st === "done") return { bg: S.finProd.solid, ink: inkOn(S.finProd.solid), sh: "" };
+  return { bg: T.card, ink: T.ink900, sh: "inset 0 0 0 1px " + T.ink300 }; };
+const DOWL = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven."];
+// v757 : au téléphone, le planning des bancs = les cinq jours de la semaine, les machines de chaque banc en pastilles (◀ ▶ par semaine)
+function PhoneWeek({ wkDays, lanes, todayIso, onPick }) {
+  return (<ol style={{ listStyle: "none", margin: 0, padding: 0, borderTop: "1px solid " + T.line }}>
+    {wkDays.map((d, i) => { const td = d === todayIso, items = [];
+      BENCHES.forEach(bk => (lanes[bk] || []).forEach(x => { if (x.a <= d && d <= x.b) items.push({ ...x, bk }); }));
+      return <li key={d} style={{ display: "grid", gridTemplateColumns: "64px minmax(0,1fr)", gap: 8, alignItems: "center", padding: "8px 12px", borderTop: i ? "1px solid " + T.line : "none", minHeight: 44 }}>
+        <span style={{ fontSize: 13, color: td ? T.ink900 : T.ink500, fontWeight: td ? 600 : 500, textDecoration: td ? "underline" : "none", textUnderlineOffset: 3, fontVariantNumeric: "tabular-nums" }}>{DOWL[i]} {Number(d.slice(8, 10))}</span>
+        <span style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {items.length ? items.map(x => { const tn = softTone(x.ms.st), k = Math.round((new Date(d + "T12:00:00") - new Date(x.a + "T12:00:00")) / DAY) + 1;
+            const info = x.ms.st === "late" ? "en retard" : x.ms.st === "done" ? "terminé" : x.ms.st === "next" ? "prévu" : "jour " + k;
+            return <button key={x.r.pj} type="button" onClick={() => onPick(x.r.pj)} aria-label={"Ouvrir la fiche de tests de " + x.r.pj + ", banc " + x.bk + ", " + info}
+              style={{ border: "none", borderRadius: 6, background: tn.bg, color: tn.ink, boxShadow: tn.sh || "none", padding: "4px 8px", minHeight: 30, fontFamily: T.font, fontSize: 12, cursor: "pointer", textAlign: "left" }}>
+              <b style={{ fontWeight: 600 }}>{x.r.pj}</b> banc {x.bk}{info ? <span style={{ color: x.ms.st === "late" ? T.red600 : undefined }}> · {info}</span> : null}</button>; })
+            : <span style={{ fontSize: 12, color: T.ink500 }}>Bancs libres</span>}
+        </span></li>; })}
+  </ol>);
+}
 function BenchGrid({ rows, allRows, doc, catalog, testers, conflicts, on, onPick, benches }) {
   const todayIso = toLocalISO(new Date());
   const [zoom, setZoomS] = useState(() => { try { const z = localStorage.getItem("enogia_bg_zoom"); return BG_ZOOM[z] ? z : "6w"; } catch (e) { return "6w"; } });
@@ -365,19 +398,32 @@ function BenchGrid({ rows, allRows, doc, catalog, testers, conflicts, on, onPick
   const lab = { width: BG_LW, minWidth: BG_LW, flexShrink: 0, position: "sticky", left: 0, zIndex: 3, background: T.card, boxSizing: "border-box", padding: "8px 14px", borderRight: "1px solid " + T.line };
   const weekStarts = days.map((d, i) => (i === 0 || (new Date(d + "T12:00:00").getDay() === 1) ? i : -1)).filter(i => i >= 0);
   const m0 = mondayOf(todayIso);
+  const phone = useIsPhone(), [wk, setWk] = useState(0), wkDays = workDaysFrom(addDaysIso(m0, 7 * wk), 5);
+  // v757 : au bord droit de la vue, la première machine qui commence au-delà (ou dans les deux dernières colonnes) s'écrit en mots avec « → »
+  const toBar = a0 => { const el = scRef.current; if (el) el.scrollTo({ left: Math.max(0, a0 * COL - (el.clientWidth - labW()) * 0.2), behavior: smooth() }); };
+  let topY = 47; const edgeOf = [];
+  BENCHES.forEach(bk => { const L = lanes[bk] || [], h = packRows(L) * ROW + 16, nx = L.filter(x => idx(x.a) >= vis[1] - 1).sort((p, q) => (p.a < q.a ? -1 : 1))[0];
+    if (vis[1] > 0 && nx) { const vr = (vis[1] + 1) * COL, occ = Math.max(vis[0] * COL, ...L.filter(x => x !== nx && x.row === nx.row && idx(x.a) < idx(nx.a)).map(x => Math.min(vr, (idx(x.b) + 1) * COL))), free = vr - occ - 6; // v757 : jamais par-dessus une autre barre
+      if (free >= 64) edgeOf.push({ bk, x: nx, a0: idx(nx.a), top: topY + 8 + nx.row * ROW, h: ROW - 8, free, long: free >= 150, cover: Math.min(free, Math.max(0, (vis[1] - idx(nx.a) + 1) * COL + 4)) }); }
+    topY += h + 1; });
   const wkLab = d => { const k = Math.round((new Date(mondayOf(d) + "T12:00:00") - new Date(m0 + "T12:00:00")) / (7 * DAY)); return "S" + isoWeek(new Date(d + "T12:00:00")) + (COL >= 30 && k === 0 ? " · cette semaine" : ""); };
 
-  return (<section aria-label="Planning des bancs" className="enogia-bga" style={{ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "hidden", minWidth: 0 }}>
+  return (<section aria-label="Planning des bancs" className="enogia-bga" style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden", minWidth: 0, minHeight: 0 }}>{/* v757 : filet (V728), la carte s'arrête à son contenu */}
     <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "12px 14px" }}>
       <h2 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: T.ink900 }}>Planning des bancs</h2>
-      <span style={{ fontSize: 13, color: T.ink500 }}>{days[vis[0]] ? "du " + fd(days[vis[0]]) + " au " + fd(days[vis[1]]) : ""}</span>
+      <span style={{ fontSize: 13, color: T.ink500 }}>{phone ? "S" + isoWeek(new Date(wkDays[0] + "T12:00:00")) + " · " + fdm(wkDays[0]) + " → " + fdm(wkDays[4]) : days[vis[0]] ? fdm(days[vis[0]]) + " → " + fdm(days[vis[1]]) : ""}</span>
       <span style={{ flex: 1 }} />
+      {phone ? <span style={{ display: "inline-flex", gap: 6 }}>
+        <button type="button" onClick={() => setWk(w => w - 1)} style={{ ...btn(true, "ghost"), minHeight: 36, minWidth: 36 }} aria-label="Semaine précédente">◀</button>
+        {wk !== 0 && <button type="button" onClick={() => setWk(0)} style={{ ...btn(true, "ghost"), minHeight: 36 }}>Aujourd'hui</button>}
+        <button type="button" onClick={() => setWk(w => w + 1)} style={{ ...btn(true, "ghost"), minHeight: 36, minWidth: 36 }} aria-label="Semaine suivante">▶</button></span> : <>
       <Segmented label="Zoom du planning" value={zoom} onChange={setZoom} options={[["2w", "2 sem."], ["6w", "6 sem."], ["3m", "3 mois"]]} />
       <span style={{ display: "inline-flex", gap: 6 }}>
         <button type="button" onClick={() => page(-1)} style={{ ...btn(true, "ghost"), minHeight: 32, minWidth: 32 }} aria-label="Période précédente">‹</button>
         <button type="button" onClick={goToday} style={{ ...btn(true, "ghost"), minHeight: 32 }}>Aujourd'hui</button>
-        <button type="button" onClick={() => page(1)} style={{ ...btn(true, "ghost"), minHeight: 32, minWidth: 32 }} aria-label="Période suivante">›</button></span>
+        <button type="button" onClick={() => page(1)} style={{ ...btn(true, "ghost"), minHeight: 32, minWidth: 32 }} aria-label="Période suivante">›</button></span></>}
     </div>
+    {phone ? <PhoneWeek wkDays={wkDays} lanes={lanes} todayIso={todayIso} onPick={onPick} /> : <div style={{ position: "relative" }}>
     <div ref={scRef} onScroll={onScroll} style={{ overflowX: "auto", overflowY: "hidden", borderTop: "1px solid " + T.line }}>
       <div style={{ width: "calc(" + BG_LW + " + " + wTot + "px)" }}>
         {/* en-tête : semaines puis jours (aujourd'hui en pastille) */}
@@ -386,43 +432,46 @@ function BenchGrid({ rows, allRows, doc, catalog, testers, conflicts, on, onPick
           <div style={{ position: "relative", width: wTot, height: 46 }}>
             {weekStarts.map(i => <span key={"w" + i} style={{ position: "absolute", left: i * COL, top: 0, height: 46, paddingLeft: 6, borderLeft: i ? "1px solid " + T.line : "none", fontSize: 12, fontWeight: 600, color: T.ink900, whiteSpace: "nowrap", lineHeight: "22px" }}>{wkLab(days[i])}</span>)}
             {days.map((d, i) => { const td = d === todayIso, off = !HOLI.isWork(d), show = COL >= 24 || td || i % 5 === 0;
-              return show ? <span key={d} title={off ? "Jour férié" : undefined} style={{ position: "absolute", left: i * COL + (COL - 22) / 2, top: 22, width: 22, height: 20, lineHeight: "20px", textAlign: "center", fontSize: 12, fontWeight: td ? 600 : 500, borderRadius: 999, background: td ? T.red500 : "transparent", color: td ? inkOn(T.red500) : off ? T.ink300 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{Number(d.slice(8, 10))}</span> : null; })}
+              return show ? <span key={d} title={off ? "Jour férié" : undefined} style={{ position: "absolute", left: i * COL + (COL - 22) / 2, top: 22, width: 22, height: 20, lineHeight: "20px", textAlign: "center", fontSize: 12, fontWeight: td ? 600 : 500, background: "transparent", color: td ? T.ink900 : off ? T.ink300 : T.ink500, textDecoration: td ? "underline" : "none", textDecorationThickness: 2, textUnderlineOffset: 4, fontVariantNumeric: "tabular-nums" }}>{Number(d.slice(8, 10))}</span> : null; })}
           </div>
         </div>
         {BENCHES.map(bk => { const L = lanes[bk] || [], nRow = packRows(L), late = L.some(x => x.ms.st === "late"), cur = L.filter(x => x.ms.st === "wip" || x.ms.st === "late"), nx = L.filter(x => x.ms.st === "next").sort((p, q) => (p.a < q.a ? -1 : 1))[0];
           const st = late ? "en retard" : cur.length ? "fin le " + fdm(cur.map(x => x.ms.b).sort().pop()) : nx ? "libre jusqu'au " + fdm(nx.a) : "libre";
           return (<div key={bk} style={{ display: "flex", borderBottom: "1px solid " + T.line }}>
             <div className="e-bga-lab" style={{ ...lab, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2 }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 600, color: T.ink900 }}><i aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: BENCH_C(bk) }} />Banc {bk}</span>
-              <span style={{ fontSize: 12, color: late ? T.red600 : T.ink500, paddingLeft: 18 }}>{st}</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: T.ink900 }}>Banc {bk}</span>
+              <span style={{ fontSize: 12, color: late ? T.red600 : T.ink500 }}>{st}</span>
             </div>
             <div style={{ position: "relative", width: wTot, height: nRow * ROW + 16 }}>
               <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
                 {weekStarts.map(i => i ? <span key={i} style={{ position: "absolute", left: i * COL, top: 0, bottom: 0, borderLeft: "1px solid " + T.line, opacity: 0.6 }} /> : null)}
                 {days.map((d, i) => !HOLI.isWork(d) ? <span key={d} style={{ position: "absolute", left: i * COL, width: COL, top: 0, bottom: 0, background: T.surfaceAlt }} /> : null)}
-                <span style={{ position: "absolute", left: tx - 1, top: 0, bottom: 0, width: 2, borderRadius: 2, background: T.red500, zIndex: 1 }} />
+                <span style={{ position: "absolute", left: tx, top: 0, bottom: 0, width: 1, background: T.ink900, opacity: 0.55, zIndex: 1 }} />{/* v757 : aujourd'hui en encre (V742) */}
               </div>
-              {L.map(x => { const { r, ms } = x, tn0 = toneOfSt(ms.st), tn = ms.st === "wip" ? { ...tn0, bg: BENCH_C(bk), ink: inkOn(BENCH_C(bk)) } : tn0, a0 = Math.max(0, idx(x.a)), z1 = Math.min(days.length - 1, idx(x.b) - (days.includes(x.b) ? 0 : 1)), w = Math.max(1, z1 - a0 + 1) * COL - 4, sel = on === r.pj;
+              {L.map(x => { const { r, ms } = x, tn = softTone(ms.st), a0 = Math.max(0, idx(x.a)), z1 = Math.min(days.length - 1, idx(x.b) - (days.includes(x.b) ? 0 : 1)), w = Math.max(1, z1 - a0 + 1) * COL - 4, sel = on === r.pj;
                 const pct = ms.q.total ? Math.round(ms.q.done / ms.q.total * 100) : 0;
-                const info = ms.st === "late" ? "en retard de " + ms.lateD + " j" : ms.st === "wip" ? "jour " + ms.n + " / " + ms.m : ms.st === "done" ? (isForced(ms.plan) ? "✓ validé" : "✓ terminé") : "prévu le " + fdm(ms.a);
+                const info = ms.st === "late" ? "en retard de " + ms.lateD + " jours" : ms.st === "wip" ? "jour " + ms.n + " sur " + ms.m : ms.st === "done" ? (isForced(ms.plan) ? "✓ validé" : "✓ terminé") : (w > 120 ? "prévu le " : "") + fdm(ms.a);
                 const aria = r.pj + (r.gamme ? ", " + r.gamme : "") + ", banc " + bk + ", tests du " + fd(ms.a) + " au " + fd(ms.b) + ", " + info + ", " + ms.q.done + " tests faits sur " + ms.q.total + (x.names.length ? ", " + x.names.join(" et ") : ", sans testeur") + (x.conf ? ", testeur en conflit" : "");
                 const dots = ["client", "nobo"].map(k => { const d = dIso(x.pd[k]); const i = d ? days.indexOf(d) : -1; return i >= 0 ? <span key={k} role="img" aria-label={(k === "client" ? "Client" : "NOBO") + " présent le " + fd(d)} title={(k === "client" ? "Client" : "NOBO") + " présent le " + fd(d)} style={{ position: "absolute", left: i * COL + COL / 2 - 4, top: 8 + x.row * ROW - 4, width: 8, height: 8, borderRadius: "50%", background: PRESENCE_META[k].color, boxShadow: "0 0 0 2px " + T.card, zIndex: 3 }} /> : null; });
                 return (<React.Fragment key={r.pj}>
                   <button type="button" className="enogia-bg-bar" onClick={() => onPick(r.pj)} aria-label={aria} title={r.pj + " · " + fd(ms.a) + " → " + fd(ms.b) + " · " + info + (x.conf ? " · testeur en conflit" : "")}
-                    style={{ position: "absolute", left: a0 * COL + 2, width: w, top: 8 + x.row * ROW, height: ROW - 8, zIndex: 2, border: "none", borderRadius: 8, background: tn.bg, backgroundImage: ms.st === "late" ? HATCH : undefined, color: tn.ink,
-                      boxShadow: (tn.bd !== "none" ? "inset 4px 0 0 " + BENCH_C(bk) + ", inset 0 0 0 1.5px " + T.ink300 : "") + (x.conf ? (tn.bd !== "none" ? ", " : "") + "0 0 0 2px " + T.amber600 : sel ? (tn.bd !== "none" ? ", " : "") + "0 0 0 2px " + T.ink900 : ""), cursor: "pointer", padding: "0 8px", textAlign: "left", fontFamily: T.font, overflow: "clip", whiteSpace: "nowrap", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start", lineHeight: 1.2 }}>
+                    style={{ position: "absolute", left: a0 * COL + 2, width: w, top: 8 + x.row * ROW, height: ROW - 8, zIndex: 2, border: "none", borderRadius: 6, background: tn.bg, color: tn.ink,
+                      boxShadow: [tn.sh, x.conf ? "0 0 0 2px " + T.amber600 : sel ? "0 0 0 2px " + T.ink900 : ""].filter(Boolean).join(", ") || "none", cursor: "pointer", padding: "0 8px", textAlign: "left", fontFamily: T.font, overflow: "clip", whiteSpace: "nowrap", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start", lineHeight: 1.2 }}>
                     <span style={{ position: "sticky", left: "calc(" + BG_LW + " + 8px)", display: "flex", flexDirection: "column", minWidth: 0, maxWidth: "100%" }}>
                     <b style={{ fontFamily: T.fontDisplay, fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{r.pj}{r.gamme && w > 120 ? " · " + r.gamme : ""}</b>
-                    {ROW >= 44 && w > 70 && <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", opacity: 0.9 }}>{info}{x.names.length ? " · " + x.names.join(", ") : ms.st !== "done" ? " · sans testeur" : ""}</span>}</span>
-                    {ms.st !== "next" && ms.st !== "done" && <span aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, height: 3, width: pct + "%", background: "rgba(0,0,0,.28)" }} />}
+                    {ROW >= 44 && w > 70 && <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", color: ms.st === "late" ? T.red600 : undefined, fontWeight: ms.st === "late" ? 600 : undefined }}>{info}{x.names.length ? " · " + x.names.join(", ") : ms.st !== "done" ? " · sans testeur" : ""}</span>}</span>
+                    {ms.st !== "next" && ms.st !== "done" && <span aria-hidden="true" style={{ position: "absolute", left: 3, bottom: 0, height: 2, width: "calc((100% - 3px) * " + pct / 100 + ")", background: T.ink500, opacity: 0.5 }} />}
                   </button>{dots}</React.Fragment>); })}
               {!L.length && <span style={{ position: "absolute", left: 12, top: 0, bottom: 0, display: "flex", alignItems: "center", fontSize: 13, color: T.ink500 }}>Aucune machine sur ce banc dans la période</span>}
             </div>
           </div>); })}
       </div>
     </div>
+    {edgeOf.map(e => <button key={e.bk} type="button" onClick={() => toBar(e.a0)} aria-label={"Aller à " + e.x.r.pj + ", tests le " + fd(e.x.a)} className="e-hov-ink"
+      style={{ position: "absolute", right: 0, top: e.top, height: e.h, minWidth: e.cover, maxWidth: e.free, overflow: "hidden", justifyContent: "flex-end", display: "flex", alignItems: "center", zIndex: 4, border: "none", background: T.card, padding: "0 12px 0 8px", cursor: "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink700, "--e-hov-ink": T.ink900, textDecoration: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap" }}>{e.long ? e.x.r.pj + ", " + fdm(e.x.a) + " →" : e.x.r.pj + " →"}</button>)}{/* v757 : au bord de la vue, la machine suivante s'y colle avec « → » (comme le Planificateur, V745) */}
+    </div>}
     <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", padding: "10px 14px", borderTop: "1px solid " + T.line }}>
-      <GridLegend benches />
+      <GridLegend soft />
       {noPer.length > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginLeft: "auto", fontSize: 12, color: T.ink500 }}>Sans période de tests :
         {noPer.slice(0, 8).map(r => <button key={r.pj} type="button" onClick={() => onPick(r.pj)} aria-label={"Ouvrir la fiche de tests de " + r.pj} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}><PjPlate pj={r.pj} /></button>)}
         {noPer.length > 8 ? "et " + (noPer.length - 8) + " autres" : null}</span>}

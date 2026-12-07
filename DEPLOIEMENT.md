@@ -6782,3 +6782,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Tests (demandé par Gabriel : « pour savoir qui teste les machines, un référent des tests sur les tests de la machine et un suppléant au cas où ») : dans « Qui teste cette machine ? », deux listes « Référent des tests » et « Suppléant » (testeurs de la page ; le suppléant ne peut pas être le référent). Données `planning/tests.plans[PJ].ref` / `.sup` (id de testeur), lues par `peopleOfPlan`, écrites par `setPlanPeople` (src/testPlan.js, testé dans src/testPeople.test.js) ; affichés dans le sommaire de la fiche, l'en-tête du volet et la ligne repliée. Pas de changement de règles Firestore.
 - Fichiers : `src/components/ChangesView.js`, `src/components/ChangesTable.js`, `src/testPlan.js`, `src/testPeople.test.js`, `src/components/TestsTab.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V757 — Tests : planning des bancs plus lisible
+- Tests › Par semaine (audit premium, maquette `maquettes-design/v757-tests.html` validée, « Go pour le code ») :
+  - « Modifier la page » passe dans la barre du haut (`BarTools`, prop `inBar` de `WidgetBoard` / `WidgetArrange`) ; la phrase d'explication ne reste que pour les non-administrateurs ; le compte des machines (« 2 machines en test · … ») suit le titre « Au banc maintenant » ;
+  - une carte à filet par banc, avec son état en tête : « En retard de N jours » (losange), « Jour n sur m · fin des tests le … » ou « Libre jusqu'au … » ; référent et suppléant de la machine (`peopleOfPlan`), sinon ses testeurs ; dates en mots ; « dans N jours / semaines » ; plus de textes coupés ;
+  - « Derniers résultats » : une ligne sous les bancs quand il n'y en a aucun ces 14 jours, sinon son cadran ;
+  - planning des bancs : carte à filet, barres pâles à liseré (`softTone` : en cours or pâle, retard rouge pâle avec trait rouge, terminé plein, prévu en contour), légende assortie, aujourd'hui en encre (V742), plage en mots, infos « en retard de N jours » / « jour n sur m » / « prévu le … » ; au bord droit, la machine suivante s'écrit « PJ, date → » (clic = la frise y va), jamais par-dessus une autre barre ;
+  - téléphone : ◀ / ▶ par semaine et la semaine jour par jour (`PhoneWeek`), une pastille par machine au banc.
+- Cadrans (`WidgetBoard fine`, utilisé par `WidgetArrange` : Tests › Par semaine et KPI › Synthèse) : la grille passe au pas de 7 px (au lieu de 49), une case suit son contenu à 21 px près ; plus de bande vide sous une case.
+- Fichiers : `src/components/TestsTab.js`, `src/components/WidgetBoard.js`, `src/styles.css`.
+- Pas de nouvelle clé `localStorage`.

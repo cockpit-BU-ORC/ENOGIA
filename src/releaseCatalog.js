@@ -2370,4 +2370,9 @@ export const RELEASE_CATALOG = [
     ["Modifications", "Maquette v750 : un seul en-tête, blocs à filet, une ligne « Publiée le … par … », départs seuls dans la phrase, filtre Segmented, barre d'outils unique, plaques, écarts en chiffre, dates en mots, Ouvrir au survol, cartes au téléphone"],
     ["Tests", "Référent et suppléant des tests par machine (plans[PJ].ref / sup, peopleOfPlan, setPlanPeople)"],
   ] },
+  { v: "757", t: "Tests : planning des bancs plus lisible", items: [
+    ["Tests", "Maquette v757 : « Modifier la page » dans la barre du haut, bancs en cartes à filet avec leur état en tête (retard, jour n sur m, libre jusqu'au), référent et suppléant, dates en mots, « Derniers résultats » en une ligne s'il n'y en a pas"],
+    ["Tests", "Planning des bancs : barres pâles à liseré (softTone), aujourd'hui en encre, machine suivante au bord droit (« PJ, date → »), téléphone = semaine jour par jour (PhoneWeek)"],
+    ["Cadrans", "Pages Tests et KPI : grille des cadrans au pas fin (WidgetBoard fine), plus de bande vide sous une case"],
+  ] },
 ];

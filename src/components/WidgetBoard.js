@@ -10,6 +10,7 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { T, FZ, btn } from "../theme";
 import { ArrangeCtx } from "./Arrange";
+import { BarTools } from "./SharedUI";
 import { askConfirm } from "../confirm";
 
 // v359 : la taille règle la largeur (1, 2 ou 4 colonnes) ; la hauteur suit le contenu, par crans. Les anciennes tailles (Grand, Grand bandeau,
@@ -18,11 +19,12 @@ export const WG_SIZES = { s: "Petit", m: "Moyen", xl: "Large" };
 const WIDE = { s: "s", m: "m", l: "m", xl: "xl", xxl: "xl", auto: "xl" };
 // v525 (« chaque widget peut être petit, moyen ou large ») : les trois tailles toujours proposées ; la taille préférée du widget reste la première
 const widths = sizes => { const L = [...new Set((sizes || ["m"]).map(z => WIDE[z] || "m"))]; ["s", "m", "xl"].forEach(z => { if (!L.includes(z)) L.push(z); }); return L; };
-const UNIT = 49, GAP = 14; // une ligne de grille et l'écart : une tuile occupe n lignes, n = ce qu'il faut à son contenu (2 au moins)
+const UNIT = 49, FINE = 7, GAP = 14; // v757 : FINE = pas fin des pages de cadrans (Tests, KPI), plus de bande vide sous une case
+ // une ligne de grille et l'écart : une tuile occupe n lignes, n = ce qu'il faut à son contenu (2 au moins)
 const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 const keyOf = it => (it.stack ? "p:" + it.stack[0] : "w:" + it.t); // stable : un widget n'est jamais deux fois sur l'accueil
 
-export function WidgetBoard({ items, widgets, onChange, onReset, canEdit, catalog = [], label = "Widgets de l'accueil", editLabel = "Modifier l'accueil" }) {
+export function WidgetBoard({ items, widgets, onChange, onReset, canEdit, catalog = [], label = "Widgets de l'accueil", editLabel = "Modifier l'accueil", inBar, fine }) { // v757 : inBar = « Modifier » dans la barre du haut (BarTools) hors édition
   // items : disposition ; widgets : { id: { label, sizes, render(size) } } ; catalog : [[groupe, [[id, description]…]]] ou une fonction
   // qui le construit (v358 : appelée seulement à l'ouverture de la galerie) ; onReset : revenir à la disposition d'origine.
   const [draft, setDraft] = useState(null); // ordre provisoire pendant un glisser : une seule écriture, au lâcher
@@ -48,7 +50,7 @@ export function WidgetBoard({ items, widgets, onChange, onReset, canEdit, catalo
   // v359 : hauteur de chaque tuile = celle de son contenu (le plus haut des widgets d'une pile), arrondie au cran supérieur
   const fitRows = () => { const g = grid.current; if (!g) return; g.querySelectorAll("[data-wg]").forEach(cell => { let h = 0;
     cell.querySelectorAll(".e-wg-body > *").forEach(el => { const keep = el.style.minHeight; el.style.minHeight = "0px"; h = Math.max(h, el.offsetHeight); el.style.minHeight = keep; });
-    const v = "span " + Math.max(2, Math.ceil((h + GAP) / (UNIT + GAP))); if (cell.style.gridRow !== v) cell.style.gridRow = v; }); };
+    const u = fine ? FINE : UNIT, v = "span " + Math.max(fine ? 6 : 2, Math.ceil((h + GAP) / (u + GAP))); if (cell.style.gridRow !== v) cell.style.gridRow = v; }); };
   useLayoutEffect(() => { fitRows(); const b = before.current; before.current = null; if (!b || calm() || !grid.current) return;
     grid.current.querySelectorAll("[data-wg]").forEach(el => { const k = el.dataset.wg; const from = landing.current && landing.current.k === k ? landing.current.r : b[k]; if (!from) return;
       const to = el.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top; if (!dx && !dy) return;
@@ -120,12 +122,13 @@ export function WidgetBoard({ items, widgets, onChange, onReset, canEdit, catalo
 
   const used = new Set(list.flatMap(it => it.stack || [it.t]));
   return (<div className="e-wg-root" style={{ "--wg-card": T.card, "--wg-surface": T.surface, "--wg-line": T.line, "--wg-dot": T.fieldLine || T.ink300, "--wg-ink": T.ink900, "--wg-accent": T.accentInk || T.ink900, "--wg-veil": "rgba(10,14,20,.45)", "--wg-shadow": T.shadowLg }}>
-    {canEdit && <div className="e-tb" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 10 }}>
+    {canEdit && inBar && !edit && <BarTools><button type="button" onClick={() => { setEdit(true); setHeld(null); }} aria-pressed={false} style={{ ...btn("sec", "sm") }}>{editLabel}</button></BarTools>}
+    {canEdit && (!inBar || edit) && <div className="e-tb" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 10 }}>
       {edit && onReset && <button type="button" onClick={reset} style={{ ...btn("ghost", "md") }}>Réinitialiser</button>}
       {edit && <button type="button" onClick={() => { let c = []; try { c = typeof catalog === "function" ? catalog() : catalog; } catch (e) { console.warn("catalogue des widgets :", e); } setGallery(c || []); }} style={{ ...btn("sec", "md") }}>＋ Ajouter des widgets</button>}
       <button type="button" onClick={() => { setEdit(v => !v); setHeld(null); }} aria-pressed={edit} style={{ ...btn(edit ? "pri" : "sec", "md") }}>{edit ? "Terminé" : editLabel}</button>
     </div>}
-    <div ref={grid} className={"e-wg" + (edit ? " e-wg-edit" : "")} role="list" aria-label={label} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+    <div ref={grid} className={"e-wg" + (fine ? " e-wg-fine" : "") + (edit ? " e-wg-edit" : "")} role="list" aria-label={label} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {list.map((it, i) => { const k = kOf(it), all = it.stack || [it.t], els = all.map(t => [t, widgets[t] ? widgets[t].render(it.z) : null]).filter(x => x[1] != null && x[1] !== false);
         if (!els.length) return null; // v358 : un widget sans contenu ne garde pas sa case (il reste dans la disposition et revient avec son contenu)
         const kids = els.map(x => x[0]), name = kids.map(t => widgets[t].label).join(", ");
@@ -218,12 +221,12 @@ export function widgetsFromSpans(ids, spanOf, sizesOf) {
 // Chaque enfant est un widget (identité = clé React, sinon aria-label) ; disposition = planning/profiles.pageLayouts[id].widgets
 // (ArrangeCtx, réglée par le propriétaire) ; sans elle, tailles déduites des largeurs d'avant (spans) ou de defaults.
 const idOfChild = c => { const k = c.key != null ? String(c.key).replace(/^\.\$/, "") : ""; return k && !/^\.\d+$/.test(k) ? k : (c.props && c.props["aria-label"]) || k; };
-export function WidgetArrange({ id, children, spans = {}, labels = {}, sizes = {}, defaults = {}, label = "Cadrans de la page" }) {
+export function WidgetArrange({ id, children, spans = {}, labels = {}, sizes = {}, defaults = {}, label = "Cadrans de la page", inBar }) {
   const ctx = useContext(ArrangeCtx), lay = (ctx && ctx.layouts && ctx.layouts[id]) || {}, save = ctx && ctx.save ? v => ctx.save(id, v) : null;
   const kids = React.Children.toArray(children).filter(c => c && c.props), widgets = {}, ids = [];
   kids.forEach(c => { const k = idOfChild(c), sp = spans[k] || 6; ids.push(k);
     widgets[k] = { label: labels[k] || c.props["aria-label"] || k, sizes: sizes[k] || (sp >= 9 ? ["xl", "m"] : ["m", "s", "xl"]), render: () => c }; });
   const items = Array.isArray(lay.widgets) ? lay.widgets : ids.map(t => ({ t, z: defaults[t] || widgets[t].sizes[0] }));
   return <WidgetBoard items={items} widgets={widgets} catalog={[["Cadrans de la page", ids.map(t => [t, ""])]]} canEdit={!!save} onChange={save ? w => save({ ...lay, widgets: w }) : undefined}
-    onReset={save && Array.isArray(lay.widgets) ? () => save({ ...lay, widgets: null }) : undefined} label={label} editLabel="Modifier la page" />;
+    onReset={save && Array.isArray(lay.widgets) ? () => save({ ...lay, widgets: null }) : undefined} label={label} editLabel="Modifier la page" inBar={inBar} fine />;
 }

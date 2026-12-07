@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v757",
+    date: "2026-12-07",
+    title: "V757 : Tests, planning des bancs plus lisible",
+    items: [
+      { t: "Tests", d: "Chaque banc dit en tête s'il est en retard, à quel jour de ses tests il en est ou jusqu'à quand il est libre ; le référent et le suppléant s'affichent sur la machine." },
+      { t: "Tests", d: "Planning des bancs : barres pâles, retard en rouge, dates en mots, la machine suivante écrite au bord droit ; au téléphone, la semaine jour par jour." },
+    ],
+  },
+  {
     id: "2026-12-v756",
     date: "2026-12-07",
     title: "V756 : Modifications plus lisibles ; référent des tests par machine",

@@ -227,12 +227,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V757** : **Tests : planning des bancs plus lisible** : maquette v757 codée (« Modifier la page » dans `BarTools` par `inBar`, bancs à filet avec leur état en tête, référent / suppléant, barres pâles `softTone`, machine suivante au bord droit, semaine jour par jour au téléphone `PhoneWeek`) ; cadrans de `WidgetArrange` au pas fin (`WidgetBoard fine`, 7 px).
 - **V756** : **Modifications plus lisibles ; référent des tests par machine** : maquette v750 codée (un en-tête, filets, filtre `Segmented`, plaques, écarts en chiffre, dates en mots, cartes au téléphone) ; référent et suppléant des tests par machine (`plans[PJ].ref` / `sup`, `peopleOfPlan`, `setPlanPeople`).
 - **V755** : **Onboarding RH dans les accès par page ; Réglages en lecture** : Onboarding RH dans `ACCESS_PAGES` (Arrivées, Parcours, Organigramme, Réglages ; Admin = vue RH complète, `gestion` de la page), règles `canRead` / `canWrite` sur `onboarding` (liste `access` au propriétaire seul) ; entrée Réglages du Manager seulement avec le niveau Modifier du Calendrier de production (sinon elle retombait sur Fiches projet).
 - **V754** : **Tablette : plus de bande blanche à gauche** : le lien « Aller au contenu » (`.enogia-skip`) restait dans la rangée flex du site sur la tablette (Chrome Android), 129 px de bande ; sa position fixe est écrite sur le lien (App.js).
 - **V753** : **Tests : le problème s'écrit sous le NOK** : zone « Problème constaté » dans le cadre Validation du livret, ouverte et focalisée par NOK ; colonne de droite du livret retirée (masquée sous 1 200 px, elle cachait la zone sur tablette).
 - **V752** : **Tests : livret versionné, étapes libres** : livret commun versionné (`testbook.v` / `top` / `log`, `testbook_v<N>`, `saveSteps`), « Appliquer à tous les PJ » / « Seulement PJxxx » (`askChoice`, `plans[PJ].book.v`, `usePjBook`), « Versions du livret » dans Tests › Checklists (Lire, Rétablir, Appliquer à tous, Remettre la version commune) ; livret et debug sans étape verrouillée, 📝 sur les étapes laissées derrière, signature du debug seulement quand tout est rempli.
-- **V751** : **Tests : invitations aux bonnes dates** : agenda .ics d'un testeur, un identifiant par suite de jours (`uid` = PJ-testeur-début) ; jours écrits dans la description de l'invitation Google.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
