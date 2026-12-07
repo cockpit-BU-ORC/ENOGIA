@@ -2308,4 +2308,7 @@ export const RELEASE_CATALOG = [
   { v: "738", t: "Gantt : légende complète, départ écrit une fois, téléphone en deux lignes", items: [
     ["Gantt", "Audit du Gantt (vue Retards) : légende, départ unique, étape dans la barre, flèches hors fenêtre, aujourd'hui en encre, téléphone"],
   ] },
+  { v: "739", t: "Checklists et livret : OK lisible en sombre, animations de validation, livret modifiable pendant un contrôle", items: [
+    ["Tests", "Checklists et livret : OK lisible en sombre, animations de validation, « Modifier » le livret pendant un contrôle"],
+  ] },
 ];

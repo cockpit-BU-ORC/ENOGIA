@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v739",
+    date: "2026-12-07",
+    title: "V739 : Checklists et livret : OK lisible en sombre, animations de validation, livret modifiable pendant un contrôle",
+    items: [
+      { t: "Tests", d: "Dans les checklists et le livret, le OK choisi se lit en mode sombre ; une coche se dessine à chaque OK, une rubrique complète s'illumine et une checklist ou un livret entièrement validé le signale. Le livret se modifie aussi depuis la fiche de tests d'un PJ (« Modifier »)." },
+    ],
+  },
+  {
     id: "2026-12-v738",
     date: "2026-12-07",
     title: "V738 : Gantt : légende complète, départ écrit une fois, téléphone en deux lignes",

@@ -6621,3 +6621,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - 10. Plus de barre de défilement en haut.
 - Clés `localStorage` : aucune.
 - Fichiers : `src/components/GanttView.js`, `src/styles.css`.
+
+## V739 — Checklists et livret : OK lisible en sombre, animations de validation, livret modifiable pendant un contrôle
+- Ce qui change (demande de Gabriel : « il manque les animations de validation et en mode sombre le OK est blanc », « le livret doit pouvoir être modifié en live ») :
+  - OK / NOK choisis : texte `inkOn(fond)` au lieu de `T.onFill` (en sombre l'encre `T.ink900` est claire : texte blanc sur fond clair) — `CheckList.js` (`segBtn`) et `TestFiche.js` (`BookReader`, `seg`).
+  - Animations (`validateFx.js`) : coche `checkOn` sur OK (clic ou touche O) ; rubrique devenue complète sans NOK = `e-fx-glowcard` sur sa ligne du sommaire ; checklist complète sans NOK = `validated({ big: true })` (étincelles + message) ; livret : coche sur OK, étincelles + message quand toutes les étapes sont validées sans problème ; éditeur : `savedAt` sur « Enregistrer le livret ». Jamais au premier affichage, rien si « réduire les animations ».
+  - Livret pendant un contrôle (fiche de tests d'un PJ) : `Segmented` Lire / Contrôler PJ / **Modifier** pour les admins des tests (`canAdmin` et `bookApi`) ; `BookEditor` chargé à la demande (`lazyPage`) dans `BookStep` ; « Lire » revient au livret sur l'étape.
+- Bêta : l'éditeur du livret (V731, 6 déc.) n'y est pas encore — dernier `deploy:beta` le 4 déc. (≈ V679) ; les images du livret ne sont jamais copiées en bêta (`betaCopy.js`, SKIP `testbook_img_`).
+- Fichiers : `src/components/CheckList.js`, `src/components/TestFiche.js`, `src/components/BookEditor.js`.

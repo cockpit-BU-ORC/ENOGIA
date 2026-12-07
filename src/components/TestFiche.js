@@ -1,16 +1,18 @@
 // v337 (maquette maquettes-design/v336-fiche-tests.html validée : « Go, code-la » ; évolutions D12, D13, D14) — briques de la fiche de tests :
 // fil des 6 étapes, livret de configuration en double page (D13), fréquences turbines et vibrations (D14), checklist de tests au format de la
 // checklist de debug avec les demandes spécifiques du client (D12), signature au doigt ou à la souris.
-import React, { useEffect, useRef, useState } from "react";
-import { T, FZF as FZ, btn as themeBtn } from "../theme";
+import React, { Suspense, useEffect, useRef, useState } from "react";
+import { T, FZF as FZ, btn as themeBtn, inkOn } from "../theme";
+import { lazyPage } from "../chunkReload";
 import { tableTh, linkBtn, NavIcon, IconBtn, Segmented, PjPlate } from "./SharedUI";
 import { SECTIONS, statusOf } from "../testPlan";
 import { BOOK_DOC, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress, testRows, setTestMark, setTestDetail, addAsk, delAsk } from "../testFiche";
 import { bookStepsOf, manualProgress, filterSteps, setStep, stepStatus, STEP_STATUS, exportCsv, exportJson, parseExport, printHtml } from "../manualImport";
 import { askConfirm } from "../confirm";
-import { useFxOnChange, fxPlay } from "../validateFx"; // v653
+import { useFxOnChange, fxPlay, checkOn, validated } from "../validateFx"; // v653 ; v739 : checkOn, validated
 import { AF } from "../autoFocusOk";
 import { CheckDialog, CheckRecap } from "./CheckList";
+const BookEditor = lazyPage(() => import("./BookEditor").then(m => ({ default: m.BookEditor }))); // v739 : modifier le livret pendant un contrôle
 
 const B = (v = "sec", s = "sm") => ({ ...themeBtn(v, s), flexShrink: 0 });
 const field = () => ({ padding: "4px 6px", minHeight: 30, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.xs, fontFamily: T.font, boxSizing: "border-box", width: "100%" });
@@ -76,7 +78,7 @@ function IoButtons({ io, canMark, compact }) {
   </div>;
 }
 export function BookStep({ r, plan, book, bookApi, canMark, saveTests, who, canAdmin, meta }) {
-  const [open, setOpen] = useState(false), [focus, setFocus] = useState(null);
+  const [open, setOpen] = useState(false), [focus, setFocus] = useState(null), [edit, setEdit] = useState(null);
   const steps = bookStepsOf(book);
   const io = useBookIo({ r, plan, book: book || {}, saveTests, who, meta }), pr = manualProgress(book, io.rows);
   if (!steps.length) return <div style={{ border: "1px dashed " + T.line, borderRadius: 12, padding: 16, color: T.ink700, fontSize: FZ.sm }}>Le livret de configuration n'est pas encore chargé.{canAdmin ? " Importez le manuel Word dans Tests › Checklists › Livret de configuration : il est découpé en chapitres et en étapes." : " Un administrateur l'importe dans Tests › Checklists."}</div>;
@@ -110,7 +112,8 @@ export function BookStep({ r, plan, book, bookApi, canMark, saveTests, who, canA
         </div>
       </div>
     </div>
-    {open && <BookReader {...{ r, book, bookApi, canMark, io, focus }} onClose={() => setOpen(false)} />}
+    {open && <BookReader {...{ r, book, bookApi, canMark, io, focus }} onEdit={canAdmin && bookApi ? id => { setOpen(false); setEdit({ id }); } : null} onClose={() => setOpen(false)} />}
+    {edit && <Suspense fallback={null}><BookEditor book={book} bookApi={bookApi} startId={edit.id} onRead={id => { setEdit(null); setFocus({ id }); setOpen(true); }} onClose={() => setEdit(null)} /></Suspense>}
   </>;
 }
 export function BookImg({ k, src, bookApi }) {
@@ -153,7 +156,9 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
   const go = id => { setMsg(""); setCurId(id); if (artRef.current) artRef.current.scrollTop = 0; };
   const prev = all[at - 1], nxt = all[at + 1];
   const saveNote = () => { const t = cmtRef.current ? cmtRef.current.value.trim() : ""; if (s && io && t !== (row.c || "")) io.setRow(s.id, { c: t }); };
-  const mark = v => { if (!s || !canMark || !check) return; saveNote(); io.setRow(s.id, { s: v, v: true }); setMsg("");
+  const okRef = useRef(null);
+  const mark = v => { if (!s || !canMark || !check) return; saveNote(); const was = pr.valid; io.setRow(s.id, { s: v, v: true }); setMsg("");
+    if (v === "ok" && st !== "ok") { checkOn(okRef.current); if (pr.total && was + (row.v ? 0 : 1) >= pr.total && pr.pb - (st === "pb" ? 1 : 0) === 0) validated({ el: okRef.current, big: true, text: "Livret contrôlé : toutes les étapes sont validées" }); } // v739
     if (v === "ok") { if (nxt) go(nxt.id); else setMsg("Dernière étape du livret"); } else if (cmtRef.current) cmtRef.current.focus(); };
   const next = () => { if (check && st === "pb" && !((cmtRef.current && cmtRef.current.value.trim()) || row.c)) { setMsg("Décrivez le problème avant de passer à la suivante"); if (cmtRef.current) cmtRef.current.focus(); return; } if (nxt) go(nxt.id); };
   const live = useRef({}); live.current = { mark, next, prev, go };
@@ -163,7 +168,8 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
       if (e.key === "ArrowRight") { e.preventDefault(); L.next(); } else if (e.key === "ArrowLeft") { e.preventDefault(); if (L.prev) L.go(L.prev.id); }
       else if (e.key === "o" || e.key === "O") { e.preventDefault(); L.mark("ok"); } else if (e.key === "p" || e.key === "P") { e.preventDefault(); L.mark("pb"); } };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
-  const seg = (on, bad) => ({ flex: 1, minHeight: 40, borderRadius: 8, border: "none", fontFamily: T.font, fontSize: 14, fontWeight: 600, cursor: canMark ? "pointer" : "default", background: on ? (bad ? T.red600 : T.ink900) : "transparent", color: on ? T.onFill : T.ink700, boxShadow: on ? "none" : "inset 0 0 0 1px " + T.line });
+  const seg = (on, bad) => ({ flex: 1, minHeight: 40, borderRadius: 8, border: "none", fontFamily: T.font, fontSize: 14, fontWeight: 600, cursor: canMark ? "pointer" : "default", background: on ? (bad ? T.red600 : T.ink900) : "transparent", color: on ? inkOn(bad ? T.red600 : T.ink900) : T.ink700, // v739 : OK lisible en sombre
+    boxShadow: on ? "none" : "inset 0 0 0 1px " + T.line });
   const pager = (x, right) => x ? <button type="button" onClick={() => (right ? next() : go(x.id))} className="e-hov" style={{ display: "flex", flexDirection: "column", alignItems: right ? "flex-end" : "flex-start", gap: 2, padding: "8px 10px", borderRadius: 8, border: "none", background: "transparent", "--e-hov-bg": T.surface, cursor: "pointer", fontFamily: T.font, color: T.ink900, fontSize: 14, fontWeight: 600, textAlign: right ? "right" : "left", minWidth: 0 }}>
     <span style={{ fontSize: 12, fontWeight: 500, color: T.ink500 }}>{right ? "Suivante →" : "← Précédente"}</span>{num[x.id]} {x.title}</button> : <span />;
   const ids = new Set(list.map(x => x.id));
@@ -174,7 +180,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
         <span style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 500 }}>{book.title || BOOK_DOC.title}</span>
         {book.ref && <span style={{ fontSize: 13, color: T.ink500, fontFamily: T.fontMono }}>{book.ref}</span>}
         <span style={{ flex: 1 }} />
-        {io && <Segmented label="Mode du livret" size="md" value={mode} onChange={setMode} options={[["read", "Lire"], ["check", "Contrôler " + r.pj]]} />}
+        {io && <Segmented label="Mode du livret" size="md" value={mode} onChange={v => (v === "edit" ? onEdit(s && s.id) : setMode(v))} options={[["read", "Lire"], ["check", "Contrôler " + r.pj], ...(onEdit ? [["edit", "Modifier"]] : [])]} />}
         {!io && onEdit && <Segmented label="Mode du livret" size="md" value="read" onChange={v => v === "edit" && onEdit(s && s.id)} options={[["read", "Lire"], ["edit", "Modifier"]]} />}
         <IconBtn icon="close" label="Fermer le livret" onClick={onClose} />
       </header>
@@ -205,7 +211,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={r.pj} />{r.gamme && <span style={{ fontSize: 13, color: T.ink500 }}>{r.gamme}</span>}</div>
           {canMark ? <div role="group" aria-label={"Résultat de l'étape " + num[s.id]} style={{ display: "flex", gap: 6 }}>
             <button type="button" aria-pressed={st === "pb"} onClick={() => mark("pb")} style={seg(st === "pb", true)}>Problème</button>
-            <button type="button" aria-pressed={st === "ok"} onClick={() => mark("ok")} style={seg(st === "ok")}>OK</button></div>
+            <button type="button" ref={okRef} aria-pressed={st === "ok"} onClick={() => mark("ok")} style={seg(st === "ok")}>OK</button></div>
             : <span style={{ fontSize: 14, fontWeight: 600, color: st === "pb" ? T.red600 : T.ink900 }}>{Object.fromEntries(STEP_STATUS)[st]}</span>}
           <textarea ref={cmtRef} key={s.id + "|" + (row.c || "")} defaultValue={row.c || ""} disabled={!canMark} onBlur={saveNote} rows={3}
             placeholder={st === "pb" ? "Décrivez le problème (obligatoire)" : "Commentaire (valeur lue, écart…)"} aria-label={"Commentaire : " + s.title}

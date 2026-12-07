@@ -2,22 +2,25 @@
 // rubriques à gauche avec leur avancement, une ligne par contrôle (nom, consigne en gris, OK / NOK à droite), les champs Problème, Cause,
 // Correctif et Temps seulement sur un NOK (trait rouge en tête). Raccourcis : O = OK, N = NOK, S = sans objet, ↓ / ↑ = ligne suivante / précédente.
 import React, { useEffect, useRef, useState } from "react";
-import { glassPanel, T, FZF as FZ } from "../theme";
+import { glassPanel, T, FZF as FZ, inkOn } from "../theme";
+import { checkOn, fxPlay, validated } from "../validateFx"; // v739 : animations de validation
 import { IconBtn, PjPlate } from "./SharedUI";
 import { DEBUG_FIELDS } from "../debugChecklist";
 import { smooth } from "../scrollMode";
 
 const segBtn = (on, bad) => ({ minWidth: 56, height: 34, padding: "0 12px", borderRadius: 8, border: "none", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, cursor: "pointer",
-  background: on ? (bad ? T.red600 : T.ink900) : "transparent", color: on ? T.onFill : T.ink500, boxShadow: on ? "none" : "inset 0 0 0 1px " + T.line });
+  background: on ? (bad ? T.red600 : T.ink900) : "transparent", color: on ? inkOn(bad ? T.red600 : T.ink900) : T.ink500, // v739 : en sombre l'encre est claire, le texte blanc disparaissait
+  boxShadow: on ? "none" : "inset 0 0 0 1px " + T.line });
 const fieldS = () => ({ padding: "7px 10px", minHeight: 34, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, boxSizing: "border-box", width: "100%", resize: "vertical" });
 
 // Une ligne : item = { id, label, hint, st: "ok" | "nok" | "na" | "", det: { pb, cause, fix, temps }, opt, sub, extra }
 function Item({ n, it, canMark, onMark, onDetail, rowRef }) {
+  const okRef = useRef(null), markOk = () => { if (it.st !== "ok") checkOn(okRef.current); onMark(it, "ok"); }; // v739 : la coche se dessine sur OK
   const bad = it.st === "nok", showDet = bad || DEBUG_FIELDS.some(([f]) => it.det && it.det[f]);
   const key = e => {
     if (!canMark || e.target !== e.currentTarget) return;
     const k = e.key.toLowerCase();
-    if (k === "o") { e.preventDefault(); onMark(it, "ok"); } else if (k === "n") { e.preventDefault(); onMark(it, "nok"); } else if (k === "s" && it.opt) { e.preventDefault(); onMark(it, "na"); }
+    if (k === "o") { e.preventDefault(); markOk(); } else if (k === "n") { e.preventDefault(); onMark(it, "nok"); } else if (k === "s" && it.opt) { e.preventDefault(); onMark(it, "na"); }
   };
   return <div ref={rowRef} tabIndex={0} onKeyDown={key} aria-label={it.label} data-ck-row="1"
     style={{ display: "grid", gridTemplateColumns: "24px minmax(0,1fr) auto", gap: "4px 12px", alignItems: "start", padding: "12px 4px 12px 0", borderBottom: "1px solid " + T.line, boxShadow: bad ? "inset 3px 0 0 " + T.red600 : "none", outlineOffset: -2 }}>
@@ -29,7 +32,7 @@ function Item({ n, it, canMark, onMark, onDetail, rowRef }) {
     </div>
     <div role="group" aria-label={"Résultat : " + it.label} style={{ display: "inline-flex", gap: 4 }}>
       {it.opt && <button type="button" disabled={!canMark} aria-pressed={it.st === "na"} onClick={() => onMark(it, "na")} title="Sans objet sur cette machine" style={{ ...segBtn(it.st === "na"), minWidth: 44, ...(it.st === "na" ? { background: T.surfaceAlt, color: T.ink900 } : {}) }}>S.O.</button>}
-      <button type="button" disabled={!canMark} aria-pressed={it.st === "ok"} onClick={() => onMark(it, "ok")} style={segBtn(it.st === "ok")}>OK</button>
+      <button type="button" disabled={!canMark} ref={okRef} aria-pressed={it.st === "ok"} onClick={markOk} style={segBtn(it.st === "ok")}>OK</button>
       <button type="button" disabled={!canMark} aria-pressed={bad} onClick={() => onMark(it, "nok")} style={segBtn(bad, true)}>NOK</button>
     </div>
     {showDet && <div style={{ gridColumn: "2 / 4", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginTop: 6 }}>
@@ -42,7 +45,7 @@ function Item({ n, it, canMark, onMark, onDetail, rowRef }) {
 
 // sections = [{ id, title, items, after, empty }] ; tail = [{ id, title, node, done, total, bad }] (ex. fréquences et vibrations)
 export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMark, onMark, onDetail, foot, onClose, done, total, nok, holdEsc }) {
-  const main = useRef(null), refs = useRef({}), rows = useRef([]);
+  const main = useRef(null), refs = useRef({}), rows = useRef([]), navRefs = useRef({}), barRef = useRef(null), was = useRef(null);
   const [cur, setCur] = useState((sections[0] && sections[0].id) || "");
   useEffect(() => { const k = e => { if (e.key === "Escape" && !holdEsc) onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose, holdEsc]);
   const go = id => { const el = refs.current[id]; setCur(id); if (el && main.current) main.current.scrollTo({ top: el.offsetTop - 8, behavior: smooth() }); };
@@ -58,6 +61,15 @@ export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMar
   const pct = total ? (done - nok) / total * 100 : 0, pk = total ? nok / total * 100 : 0;
   const nav = [...sections.map(s => { const d = s.items.filter(x => x.st).length, b = s.items.filter(x => x.st === "nok").length; return { id: s.id, title: s.title, d, t: s.items.length, b }; }),
     ...tail.map(t => ({ id: t.id, title: t.title, d: t.done, t: t.total, b: t.bad || 0 }))];
+  // v739 : une rubrique qui devient complète (tout renseigné, aucun NOK) s'illumine ; la checklist entière complète sans NOK = étincelles
+  // et message — jamais au premier affichage (was = état précédent)
+  const doneIds = nav.filter(s => s.t && s.d === s.t && !s.b).map(s => s.id).join("|"), allOk = !!total && done === total && !nok;
+  useEffect(() => {
+    const p = was.current; was.current = { ids: doneIds, all: allOk }; if (!p) return;
+    const before = new Set(p.ids ? p.ids.split("|") : []);
+    doneIds.split("|").filter(id => id && !before.has(id)).forEach(id => fxPlay(navRefs.current[id], "e-fx-glowcard"));
+    if (allOk && !p.all) validated({ el: barRef.current, big: true, text: title + " : tout est renseigné" });
+  }, [doneIds, allOk]); // eslint-disable-line react-hooks/exhaustive-deps -- title ne déclenche rien
   return <div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
     <div role="dialog" aria-modal="true" aria-label={title + " " + pj} style={{ width: "min(1440px,100%)", height: "96dvh", minHeight: 0, display: "flex", flexDirection: "column", ...glassPanel(), border: "none", color: T.ink900, borderRadius: 20, boxShadow: T.shadowLg, fontFamily: T.font, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 20px", borderBottom: "1px solid " + T.line }}>
@@ -66,14 +78,14 @@ export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMar
         <span style={{ flex: lead ? "0 0 auto" : 1 }} />
         {head}
         <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 13, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{done} / {total}
-          <span aria-hidden="true" style={{ width: 160, height: 4, borderRadius: 2, background: T.surfaceAlt, display: "flex", overflow: "hidden" }}><i style={{ width: pct + "%", background: T.ink900 }} /><i style={{ width: pk + "%", background: T.red600 }} /></span>
+          <span ref={barRef} aria-hidden="true" style={{ width: 160, height: 4, borderRadius: 2, background: T.surfaceAlt, display: "flex", overflow: "hidden" }}><i style={{ width: pct + "%", background: T.ink900 }} /><i style={{ width: pk + "%", background: T.red600 }} /></span>
           {nok ? <b style={{ color: T.red600, fontWeight: 600 }}>{nok} NOK</b> : null}</span>
         <IconBtn icon="close" label="Fermer" onClick={onClose} />
       </div>
       <div className="enogia-ck-body" style={{ display: "grid", gridTemplateColumns: "240px minmax(0,1fr)", flex: 1, minHeight: 0 }}>
         <nav aria-label="Rubriques" style={{ borderRight: "1px solid " + T.line, padding: "14px 10px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
           <div style={{ fontSize: 12, color: T.ink500, padding: "4px 10px 6px" }}>Rubriques</div>
-          {nav.map(s => { const on = s.id === cur; return <button key={s.id} type="button" aria-current={on ? "true" : undefined} onClick={() => go(s.id)} className="e-hov" style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline", textAlign: "left", padding: "8px 10px", borderRadius: 8, border: "none", background: on ? T.surface : "transparent", "--e-hov-bg": T.surface, color: on ? T.ink900 : T.ink700, fontWeight: on ? 600 : 500, fontSize: 13, fontFamily: T.font, cursor: "pointer", minHeight: 34 }}>
+          {nav.map(s => { const on = s.id === cur; return <button key={s.id} ref={el => { navRefs.current[s.id] = el; }} type="button" aria-current={on ? "true" : undefined} onClick={() => go(s.id)} className="e-hov" style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline", textAlign: "left", padding: "8px 10px", borderRadius: 8, border: "none", background: on ? T.surface : "transparent", "--e-hov-bg": T.surface, color: on ? T.ink900 : T.ink700, fontWeight: on ? 600 : 500, fontSize: 13, fontFamily: T.font, cursor: "pointer", minHeight: 34 }}>
             <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{s.title}</span>
             <span style={{ fontSize: 12, fontWeight: s.b ? 600 : 500, color: s.b ? T.red600 : s.t && s.d === s.t ? T.emerald600 : T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{s.d} / {s.t}{s.b ? " · " + s.b + " NOK" : ""}</span></button>; })}
         </nav>

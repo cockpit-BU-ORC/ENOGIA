@@ -12,6 +12,7 @@ import { bookStepsOf } from "../manualImport";
 import { shrink } from "../bookImg";
 import { askConfirm } from "../confirm";
 import { useUnsavedGuard } from "../unsavedGuard";
+import { savedAt } from "../validateFx"; // v739
 import { renameStep, renameChap, moveStep, moveChap, addStep, addChap, delStep, delChap, KINDS, kindOf, blockOf, setKind, setBlock, moveBlock, delBlock, insBlock,
   tableCell, tableAddRow, tableAddCol, tableDelRow, tableDelCol, cleanBook, sameBook } from "../bookEdit";
 
@@ -74,7 +75,7 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose }) {
   const [draft, setDraft] = useState(book), [imgs, setImgs] = useState({}), [busy, setBusy] = useState(false);
   const all = bookStepsOf(draft), [curId, setCurId] = useState(() => (all.find(x => x.id === startId) || all[0] || {}).id), [sel, setSel] = useState(-1), [fresh, setFresh] = useState(-1);
   const s = all.find(x => x.id === curId) || all[0], dirty = !sameBook(draft, book) || Object.keys(imgs).length > 0;
-  const fileRef = useRef(null), imgAt = useRef(null), artRef = useRef(null);
+  const fileRef = useRef(null), imgAt = useRef(null), artRef = useRef(null), saveRef = useRef(null);
   useUnsavedGuard(dirty);
   const num = {}; draft.chapters.forEach((c, i) => c.steps.forEach((x, j) => { num[x.id] = (i + 1) + "." + (j + 1); }));
   const go = id => { setCurId(id); setSel(-1); setFresh(-1); if (artRef.current) artRef.current.scrollTop = 0; };
@@ -82,7 +83,7 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose }) {
   const live = useRef(); live.current = () => leave(onClose);
   useEffect(() => { const k = e => { if (e.key === "Escape") live.current(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const upd = fn => setDraft(b => fn(b));
-  const save = async () => { if (!bookApi || busy) return; setBusy(true); const ok = await bookApi.save(cleanBook(draft), imgs); setBusy(false); if (ok) { setDraft(cleanBook(draft)); setImgs({}); } };
+  const save = async () => { if (!bookApi || busy) return; setBusy(true); const ok = await bookApi.save(cleanBook(draft), imgs); setBusy(false); if (ok) { setDraft(cleanBook(draft)); setImgs({}); savedAt(saveRef.current); } }; // v739 : coche sur « Enregistrer »
   const pickImg = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || !s) return;
     const d = await shrink(await f.arrayBuffer(), (f.name.split(".").pop() || "").toLowerCase()); if (!d) { notify("Image illisible ou trop lourde (PNG, JPEG, GIF, WebP)", "warn"); return; }
     const key = "ed-" + Date.now().toString(36), src = "ed/" + key, at = imgAt.current;
@@ -148,7 +149,7 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose }) {
       <footer style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 20px", borderTop: "1px solid " + T.line, fontSize: 13, color: T.ink500, flexWrap: "wrap" }}>
         <span role="status">{busy ? "Enregistrement…" : dirty ? "Modifié · non enregistré" : "Enregistré"}</span><span style={{ flex: 1 }} />
         <button type="button" style={btn("ghost")} disabled={!dirty || busy} title={dirty ? undefined : "Aucune modification"} onClick={() => { setDraft(book); setImgs({}); setSel(-1); }}>Annuler les modifications</button>
-        <button type="button" style={btn("pri")} disabled={!dirty || busy || !bookApi} title={dirty ? undefined : "Aucune modification à enregistrer"} onClick={save}>Enregistrer le livret</button>
+        <button type="button" ref={saveRef} style={btn("pri")} disabled={!dirty || busy || !bookApi} title={dirty ? undefined : "Aucune modification à enregistrer"} onClick={save}>Enregistrer le livret</button>
       </footer>
     </div>
   </div>;
