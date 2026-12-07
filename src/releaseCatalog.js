@@ -2314,4 +2314,8 @@ export const RELEASE_CATALOG = [
   { v: "740", t: "Tests : un référent et un suppléant pour chaque test FAT", items: [
     ["Tests", "Référent et suppléant par test FAT (Catalogue, checklist de tests)"],
   ] },
+  { v: "741", t: "Tests : livret, checklist de debug et checklist de tests en un seul parcours", items: [
+    ["Tests", "Livret et checklists : frise, étape verrouillée, récap et signature du livret, passage automatique au debug puis aux tests"],
+    ["Tests", "Livret : blocs graphique, validation et schéma annoté"],
+  ] },
 ];

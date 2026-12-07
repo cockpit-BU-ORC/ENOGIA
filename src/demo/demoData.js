@@ -76,8 +76,12 @@ export const DEMO_TESTS = { testers: [{ id: "t1", name: "Lou Martin" }, { id: "t
 export const DEMO_BOOK = { title: "Manuel de configuration ORC", ref: "DEMO-001", images: {}, chapters: [
   { id: "prerequis", title: "Prérequis", steps: [{ id: "prerequis", title: "Prérequis", path: [], level: 1, blocks: [{ t: "p", text: "Avoir le PC de mise en service et les fichiers de paramètres de la gamme." }] }] },
   { id: "configuration-hardware", title: "Configuration hardware", steps: [
-    { id: "configuration-hardware/afe/md050n", title: "MD050N", path: ["Configuration hardware", "AFE"], level: 3, blocks: [{ t: "p", text: "Régler la tension de travail." }, { t: "p", text: "Mettre 400 V.", list: true }] },
+    { id: "configuration-hardware/afe/md050n", title: "MD050N", path: ["Configuration hardware", "AFE"], level: 3, blocks: [{ t: "p", text: "Régler la tension de travail." }, { t: "p", text: "Mettre 400 V.", list: true }, { t: "check", label: "Tension d'alimentation", expect: "400 V ± 10 %" }] },
     { id: "configuration-hardware/afe/emotron", title: "Emotron", path: ["Configuration hardware", "AFE"], level: 3, blocks: [{ t: "table", rows: [{ c: ["Paramètre", "Valeur"] }, { c: ["P01", "50 Hz"] }] }] }] },
+  // v741 : schéma annoté, graphique et validation (fictifs)
+  { id: "mise-en-route", title: "Mise en route", steps: [
+    { id: "mise-en-route/cablage", title: "Câblage du cycle", path: ["Mise en route"], level: 2, blocks: [{ t: "p", text: "Repérer les organes sur le schéma avant le premier démarrage." }, { t: "sch", items: [{ id: "b1", k: "box", x: 180, y: 170, text: "Évaporateur" }, { id: "b2", k: "box", x: 500, y: 170, text: "Turbine" }, { id: "b3", k: "box", x: 820, y: 170, text: "Condenseur" }, { id: "t1", k: "tag", x: 500, y: 300, text: "1" }, { id: "x1", k: "txt", x: 500, y: 345, text: "Pompe cycle" }], links: [{ a: "b1", b: "b2" }, { a: "b2", b: "b3" }] }, { t: "check", label: "Organes repérés sur la machine" }] },
+    { id: "mise-en-route/demarrage", title: "Premier démarrage", path: ["Mise en route"], level: 2, blocks: [{ t: "p", text: "Démarrer la pompe cycle, puis monter par paliers." }, { t: "chart", title: "Température d'entrée évaporateur par palier", unit: "°C", pts: [{ l: "P1", v: "70" }, { l: "P2", v: "82" }, { l: "P3", v: "95" }, { l: "P4", v: "104" }] }, { t: "check", label: "100 % atteint et stable 15 min" }] }] },
 ] };
 export const DEMO_PROD = {
   turbines: { a: { num: "100N1", step: "ok", roue: "R1" }, b: { num: "100N2", step: "s1" }, c: { num: "100N3", step: "att" }, d: { num: "20N1", step: "ok", roue: "R7", gamme: "20" } },

@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v741",
+    date: "2026-12-07",
+    title: "V741 : Tests : livret, checklist de debug et checklist de tests en un seul parcours",
+    items: [
+      { t: "Tests", d: "Le livret de configuration et les checklists s'ouvrent là où vous vous êtes arrêté, avec une frise des familles. L'étape suivante reste fermée tant que l'étape en cours n'est pas validée. Après la dernière étape du livret, un récapitulatif permet de signer, puis la checklist de debug s'ouvre seule." },
+      { t: "Tests", d: "Le livret accepte maintenant des graphiques, des validations (avec la valeur attendue) et des schémas annotés, modifiables en direct." },
+    ],
+  },
+  {
     id: "2026-12-v740",
     date: "2026-12-07",
     title: "V740 : Tests : un référent et un suppléant pour chaque test FAT",

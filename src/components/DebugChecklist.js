@@ -18,8 +18,8 @@ const field = () => ({ padding: "4px 6px", minHeight: 28, borderRadius: 8, borde
 // Résumé dans la fiche de tests du PJ : avancement, NOK, signature, boutons
 // v338 (demandé : « mettre les fréquences turbines dans la checklist de debug ») : bloc « Fréquences turbines et vibrations » dans la fenêtre
 // de la checklist (après les contrôles) et dans le PDF ; vibModel = planning/tests.vibModel (Tests › Checklists).
-export function DebugChecklistStep({ r, plan, saveTests, canMark, who, signApi, SignForm, model, saveModel, vibModel }) {
-  const [open, setOpen] = useState(false), [busy] = useState(false), [err, setErr] = useState("");
+export function DebugChecklistStep({ r, plan, saveTests, canMark, who, signApi, SignForm, model, saveModel, vibModel, autoOpen, onNext }) {
+  const [open, setOpen] = useState(!!autoOpen), [busy] = useState(false), [err, setErr] = useState(""); // v741 : ouverte d'office après la signature du livret
   const debug = (plan && plan.debug) || {}, sections = debugSections(model), pr = debugProgress(debug, sections);
   const exportWord = () => {
     setErr("");
@@ -48,11 +48,11 @@ export function DebugChecklistStep({ r, plan, saveTests, canMark, who, signApi, 
       third={<><span style={{ fontSize: 12, color: T.ink500 }}>Signature</span>{pr.signed ? <><span style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 400, color: T.emerald600 }}>Signée</span><span style={{ fontSize: 13, color: T.ink700 }}>le {fd((debug.signed.at || "").slice(0, 10))} par {debug.signed.name}</span></>
         : <><span style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 400 }}>Pas encore signée</span><span style={{ fontSize: 13, color: T.ink500 }}>{pr.done < pr.total ? "Encore " + (pr.total - pr.done) + " contrôle" + (pr.total - pr.done > 1 ? "s" : "") + " à renseigner" : "Prête à signer"}</span></>}</>} />
     {err && <div role="alert" style={{ fontSize: FZ.xs, color: T.red600, fontWeight: 500 }}>{err}</div>}
-    {open && <DebugChecklistDialog {...{ r, plan, saveTests, canMark, who, signApi, SignForm, model, saveModel, vibModel, focusNok, onExport: exportWord, onClose: () => setOpen(false) }} />}
+    {open && <DebugChecklistDialog {...{ r, plan, saveTests, canMark, who, signApi, SignForm, model, saveModel, vibModel, focusNok, onExport: exportWord, onClose: () => setOpen(false), onNext: onNext ? () => { setOpen(false); onNext(); } : null }} />}
   </div>);
 }
 
-function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignForm, model, saveModel, vibModel, focusNok, onExport, onClose }) {
+function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignForm, model, saveModel, vibModel, focusNok, onExport, onClose, onNext }) {
   const debug = (plan && plan.debug) || {}, rows = debug.rows || {}, sections = debugSections(model), pr = debugProgress(debug, sections);
   const [sigOpen, setSigOpen] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const save = d => saveTests({ ...plan, debug: { date: debug.date || todayIso(), name: debug.name || who, ...d } });
@@ -69,7 +69,7 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
   // v729 (maquette V730, point 1A) : une ligne par contrôle, OK / NOK à droite, détails seulement sur un NOK
   const vr = vibRows(vibModel), vpr = vibProgress(debug, vr), spr = speedProgress(debug, vibModel);
   const secs = sections.map(s => ({ id: s.id, title: s.title, items: s.items.filter(it => !focusNok || (rows[it.id] && rows[it.id].r === "nok")).map(it => ({ id: it.id, label: it.label, hint: it.hint, opt: it.opt, st: (rows[it.id] && rows[it.id].r) || "", det: rows[it.id] || {} })) })).filter(s => !focusNok || s.items.length);
-  return <CheckDialog title={focusNok ? "Checklist de debug · NOK" : "Checklist de debug"} pj={r.pj} holdEsc={sigOpen} canMark={canMark} done={pr.done} total={pr.total} nok={pr.nok} onClose={onClose}
+  return <CheckDialog title={focusNok ? "Checklist de debug · NOK" : "Checklist de debug"} pj={r.pj} holdEsc={sigOpen} canMark={canMark} done={pr.done} total={pr.total} nok={pr.nok} onClose={onClose} flow={{ at: 1, done: [!!(plan.book && plan.book.signed), !!debug.signed] }}
     lead={DEBUG_DOC.title + " · version " + DEBUG_DOC.version}
     head={<><label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink500 }}>Date<input type="date" disabled={!canMark} value={debug.date || todayIso()} onChange={e => setHead({ date: e.target.value })} style={{ ...field(), width: 140, fontSize: 13 }} /></label>
       <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink500 }}>Testeur<input disabled={!canMark} key={"n" + (debug.name || who)} defaultValue={debug.name || who} onBlur={e => { const v = e.target.value.trim(); if (v !== (debug.name || who)) setHead({ name: v }); }} style={{ ...field(), width: 180, fontSize: 13 }} /></label></>}
@@ -80,6 +80,7 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
       {err && <span role="alert" style={{ fontSize: FZ.xs, color: T.red600, fontWeight: 500 }}>{err}</span>}
       <button type="button" onClick={onExport} style={btn(true, true)}>Exporter en PDF</button>
       {canMark && !sigOpen && <button type="button" disabled={busy} onClick={() => setSigOpen(true)} style={btn(true, !!debug.signed && !changedAfter)}>{debug.signed ? "Signer de nouveau" : pr.done < pr.total ? "Signer · " + (pr.total - pr.done) + " ligne" + (pr.total - pr.done > 1 ? "s" : "") + " vide" + (pr.total - pr.done > 1 ? "s" : "") : "Signer la checklist"}</button>}
+      {onNext && debug.signed && !changedAfter && !sigOpen && <button type="button" onClick={onNext} style={btn(true)}>Continuer : checklist de tests →</button>}
       {sigOpen && <div style={{ width: "100%" }}><SignForm init={{ name: debug.name || who, fn: (debug.signed && debug.signed.fn) || "" }} busy={busy} onCancel={() => setSigOpen(false)} onSave={sign} /></div>}
     </>} />;
 }

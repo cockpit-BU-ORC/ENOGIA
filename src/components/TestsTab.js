@@ -474,6 +474,8 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
     { id: "sign", t: "Signature", s: signsDone + " / " + assigned.length + " testeur" + (assigned.length > 1 ? "s" : ""), st: assigned.length && signsDone === assigned.length ? "done" : "todo" },
   ];
   const [cur, setCur] = useState(() => { const s0 = step0 ? steps.findIndex(x => x.id === step0) : -1; if (s0 >= 0) return s0; /* v442 : ouverture sur une étape (RAI depuis la page Demandes) */ const i = steps.findIndex((x, k) => k >= 2 && x.st !== "done"); return i < 0 ? 0 : i; });
+  // v741 : livret signé → checklist de debug ouverte ; debug signée → checklist de tests ouverte
+  const [auto, setAuto] = useState(null), goStep = k => { setAuto(k); setCur(steps.findIndex(x => x.id === k)); };
   const id = steps[cur].id, nDone = steps.filter(x => x.st === "done").length;
   const fact = (l, v) => <div style={{ fontSize: 12, color: T.ink500, minWidth: 0 }}>{l}<b style={{ display: "block", fontSize: 13, color: T.ink900, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v}</b></div>;
   return (<div className="enogia-test-overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(8,12,28,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "2dvh 12px", overflowY: "auto" }}>
@@ -495,11 +497,11 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
         </nav>
         <main style={{ overflowY: "auto", padding: "20px 24px 28px", minWidth: 0 }}>
           <StepBigCtx.Provider value={true}>
-            {(id === "who" || id === "pres" || id === "debug" || id === "sign") && <FatSheet panel bare only={id} r={r} {...{ doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi }} open onToggle={() => {}} />}
+            {(id === "who" || id === "pres" || id === "debug" || id === "sign") && <FatSheet panel bare only={id} r={r} {...{ doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi }} autoOpen={auto === id} onNext={() => goStep("tests")} open onToggle={() => {}} />}
             {id === "book" && <><StepHead title="Configuration de l'ORC" lead="Le livret de configuration de cette machine, une étape à la fois : OK ou Problème, avec un commentaire si besoin." />
-              <BookStep r={r} plan={plan} book={book || { chapters: [] }} bookApi={bookApi} canMark={canMark} saveTests={saveTests} who={who} canAdmin={canEdit} meta={meta} /></>}
+              <BookStep r={r} plan={plan} book={book || { chapters: [] }} bookApi={bookApi} canMark={canMark} saveTests={saveTests} who={who} canAdmin={canEdit} meta={meta} signApi={signApi} onDone={() => goStep("debug")} /></>}
             {id === "tests" && <><StepHead title="Checklist de tests" lead="Les tests FAT de la machine, dans le même tableau que la checklist de debug : OK ou NOK, problème, causalité, correctif et temps passé. Le chef de projet ajoute les demandes spécifiques du client dans le FAT interne." />
-              <TestsChecklistStep r={r} plan={plan} catalog={catalog} testers={testers} act={act} canMark={canMark} canAsk={canAsk} saveTests={saveTests} who={who} pr={q}
+              <TestsChecklistStep r={r} plan={plan} catalog={catalog} testers={testers} act={act} canMark={canMark} canAsk={canAsk} saveTests={saveTests} who={who} pr={q} autoOpen={auto === "tests"}
                 extra={canEdit ? <details style={{ marginTop: 14 }}><summary style={{ cursor: "pointer", fontSize: FZ.sm, fontWeight: 600, color: T.ink700, minHeight: 32 }}>Choisir les tests de cette machine</summary><div style={{ marginTop: 10 }}><Checklist {...{ r, plan, catalog, act, canEdit: true, canMark, saveTests, who }} startEdit /></div></details> : null} /></>}
           </StepBigCtx.Provider>
         </main>
@@ -516,7 +518,7 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
 }
 
 // Carte d'une machine dans une colonne : PJ, présence, dates, testeurs, avancement « faits / à réaliser ».
-function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, open, onToggle, myTester, panel, who, bare, signApi, only }) {
+function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, open, onToggle, myTester, panel, who, bare, signApi, only, autoOpen, onNext }) {
   const [newName, setNewName] = useState(""), [limit, setLimit] = useState({});
   const ctx = useMentions();
   const plan = planOf(doc, r.pj);
@@ -618,7 +620,7 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
       {/* ③ Tests : dans le volet, checklist « fait » (et choix des tests à réaliser via « Modifier la liste ») */}
       {/* v264 : checklist de debug, au début des tests (modèle Word PI105-047-XX0003) */}
       {panel && (!only || only === "debug") && <Step n="3" title="Checklist de debug (début des tests)" hint={canMark ? "À remplir au début des tests : une ligne par contrôle (OK / NOK), puis à signer ; le PDF reprend le modèle de la procédure." : "Consultation : seuls le testeur affecté et les administrateurs remplissent la checklist."}>
-        <DebugChecklistStep {...{ r, plan, saveTests, canMark, who, signApi, SignForm, model: doc.debugModel, vibModel: doc.vibModel, saveModel: canEdit ? (m => commit({ debugModel: m })) : null }} />
+        <DebugChecklistStep {...{ r, plan, saveTests, canMark, who, signApi, SignForm, autoOpen, onNext, model: doc.debugModel, vibModel: doc.vibModel, saveModel: canEdit ? (m => commit({ debugModel: m })) : null }} />
       </Step>}
       {panel && !only && <Step n="4" title="Tests" hint={canMark ? "Indiquez pour chaque test : en cours, réussi ou en échec." : "Consultation : seuls le testeur affecté et les administrateurs renseignent les tests."}>
         <Checklist {...{ r, plan, catalog, act, canEdit: canTest, canMark, saveTests, who }} />

@@ -6637,3 +6637,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie : la page Tests garde ses réglages en mémoire.
 - Test : `src/testPeople.test.js`.
 - Fichiers : `src/testPlan.js`, `src/testFiche.js`, `src/components/TestsTab.js`, `src/components/TestFiche.js`, `src/demo/demoPages.js`.
+
+## V741 — Tests : livret, checklist de debug et checklist de tests en un seul parcours
+- Ce qui change (maquette `maquettes-design/v743-livret-debug.html` validée : « Go pour le code ») :
+  - Pièces communes `src/components/FlowParts.js` : couleur de famille (`famColor`, palette catégorielle sans le rouge), `Frise` (un segment par étape ou contrôle, cliquable jusqu'à l'étape en cours), `FlowRing`, `FamBars`, `FlowCrumb` (Livret › Debug › Tests › Signature), `FamDone` (carte « famille / rubrique terminée »), `Finale` (sceau, barre de 3 s, « Y aller maintenant », « Rester ici »), `Kbd`.
+  - Checklists de debug et de tests (`CheckDialog`) : une page par rubrique, frise, contrôle en cours encadré, contrôles suivants grisés, rubrique suivante verrouillée tant que tout n'est pas renseigné (un NOK demande son problème, `itemDone`), carte « Rubrique terminée » puis rubrique suivante, ouverture sur la première rubrique à reprendre, anneau et avancement par rubrique à droite. Rien n'est verrouillé en consultation ni dans la vue « NOK ».
+  - Livret (`BookReader`) : frise et sommaire par famille, pastilles OK / problème, numéro dans la couleur de la famille, carte de validation (OK / NOK, valeur lue si une valeur est attendue, `rows[id].val`), étape suivante verrouillée, carte « Famille terminée », page « Récapitulatif et signature » (`BookRecap` : étapes, familles, problèmes à suivre, nom, signature, confirmation), puis « Configuration finalisée » et ouverture de la checklist de debug (`onDone`). Signature : image dans `planning/testsign_<PJ>` clé `book` (signApi), nom et date dans `plans[PJ].book.signed`.
+  - Fiche de tests (`TestDialog`) : livret signé → étape Checklist de debug ouverte d'office ; debug signée → « Continuer : checklist de tests → » (`autoOpen`, `onNext`). Bouton « Reprendre le livret · 2.1 MD050N ».
+  - Éditeur du livret : blocs Graphique (`chart`), Validation (`check`) et Schéma (`sch` : boîtes, repères, textes, flèches, photo de fond ; on glisse les éléments) — `src/components/BookBlocks.js`, opérations dans `bookEdit.js`.
+  - Galerie : le livret de démonstration a une famille « Mise en route » (schéma, graphique, validations).
+- Test : `src/bookBlocks.test.js`.
+- Fichiers : `src/components/FlowParts.js`, `src/components/BookBlocks.js`, `src/components/CheckList.js`, `src/components/TestFiche.js`, `src/components/BookEditor.js`, `src/components/DebugChecklist.js`, `src/components/TestsTab.js`, `src/bookEdit.js`, `src/styles.css`, `src/demo/demoData.js`.

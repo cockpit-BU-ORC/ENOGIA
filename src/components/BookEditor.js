@@ -13,6 +13,8 @@ import { shrink } from "../bookImg";
 import { askConfirm } from "../confirm";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { savedAt } from "../validateFx"; // v739
+import { ChartEdit, CheckEdit, SchemaEdit } from "./BookBlocks"; // v741 : graphique, validation, schéma
+import { famColor } from "./FlowParts";
 import { renameStep, renameChap, moveStep, moveChap, addStep, addChap, delStep, delChap, KINDS, kindOf, blockOf, setKind, setBlock, moveBlock, delBlock, insBlock,
   tableCell, tableAddRow, tableAddCol, tableDelRow, tableDelCol, cleanBook, sameBook } from "../bookEdit";
 
@@ -33,7 +35,7 @@ function Tools({ children }) {
   return <div className="e-act" role="toolbar" aria-label="Outils du bloc" style={{ position: "absolute", right: 6, top: -15, display: "flex", gap: 2, background: T.card, boxShadow: "inset 0 0 0 1px " + T.line, borderRadius: 8, padding: 2, color: T.ink700, zIndex: 2 }}>{children}</div>;
 }
 
-function EditBlock({ x, i, num, sel, fresh, onSel, set, move, del, img, onImg, last, bookApi, book }) {
+function EditBlock({ x, i, num, sel, fresh, onSel, set, move, del, img, onImg, last, bookApi, book, color, bgImg }) {
   const k = kindOf(x), on = sel === i;
   const box = { position: "relative", borderRadius: 8, padding: "6px 10px", margin: "0 -10px 8px", boxShadow: on ? "inset 0 0 0 1.5px " + T.ink900 : undefined };
   const common = <>
@@ -63,6 +65,10 @@ function EditBlock({ x, i, num, sel, fresh, onSel, set, move, del, img, onImg, l
       </tbody></table>
     </div>;
   }
+  // v741 : graphique, validation et schéma (modifiable en direct)
+  if (x.t === "chart") return <div className="e-act-scope" style={box} onMouseDown={onSel}><Tools>{common}{rm}</Tools><ChartEdit x={x} set={set} color={color} /></div>;
+  if (x.t === "check") return <div className="e-act-scope" style={box} onMouseDown={onSel}><Tools>{common}{rm}</Tools><CheckEdit x={x} set={set} /></div>;
+  if (x.t === "sch") return <div className="e-act-scope" style={box} onMouseDown={onSel}><Tools>{common}{rm}</Tools><SchemaEdit x={x} set={set} book={book} bookApi={bookApi} onBg={onImg} bgUrl={bgImg} /></div>;
   return <div className="e-act-scope" style={box} onMouseDown={onSel}>
     <Tools>{common}<button type="button" style={tool} onClick={onImg}>Remplacer l'image</button>{rm}</Tools>
     <figure style={{ margin: "6px 0", borderRadius: 12, border: "1px solid " + T.line, background: T.surface, padding: 14, display: "grid", placeItems: "center" }}>
@@ -88,8 +94,8 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose }) {
     const d = await shrink(await f.arrayBuffer(), (f.name.split(".").pop() || "").toLowerCase()); if (!d) { notify("Image illisible ou trop lourde (PNG, JPEG, GIF, WebP)", "warn"); return; }
     const key = "ed-" + Date.now().toString(36), src = "ed/" + key, at = imgAt.current;
     setImgs(m => ({ ...m, [key]: d }));
-    upd(b => { const b2 = { ...b, images: { ...(b.images || {}), [src]: key } }; return at && at.i != null ? setBlock(b2, s.id, at.i, { src }) : insBlock(b2, s.id, null, { t: "img", src }); }); };
-  const askImg = i => { imgAt.current = { i }; if (fileRef.current) fileRef.current.click(); };
+    upd(b => { const b2 = { ...b, images: { ...(b.images || {}), [src]: key } }; return at && at.i != null ? setBlock(b2, s.id, at.i, at.bg ? { bg: src } : { src }) : insBlock(b2, s.id, null, { t: "img", src }); }); }; // v741 : at.bg = photo de fond d'un schéma
+  const askImg = (i, bg) => { imgAt.current = { i, bg }; if (fileRef.current) fileRef.current.click(); };
   const rmStep = async x => { if (await askConfirm({ title: "Supprimer l'étape « " + x.title + " » ?", message: "Elle disparaît du livret à l'enregistrement ; les réponses déjà saisies sur les PJ pour cette étape ne s'affichent plus.", confirmLabel: "Supprimer l'étape", danger: true })) { const n = all.filter(y => y.id !== x.id); upd(b => delStep(b, x.id)); if (x.id === curId) go((n[0] || {}).id); } };
   const rmChap = async c => { if (await askConfirm({ title: "Supprimer le chapitre « " + c.title + " » ?", message: c.steps.length + " étape" + (c.steps.length > 1 ? "s" : "") + " supprimée" + (c.steps.length > 1 ? "s" : "") + " avec lui, à l'enregistrement.", confirmLabel: "Supprimer le chapitre", danger: true })) { upd(b => delChap(b, c.id)); if (c.steps.some(x => x.id === curId)) go((all.find(x => x.chap !== c.id) || {}).id); } };
   let run = 0;
@@ -135,11 +141,11 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose }) {
               <Grow value={s.title} onChange={v => upd(b => renameStep(b, s.id, v))} label="Titre de l'étape" placeholder="Titre de l'étape" style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, lineHeight: 1.2, letterSpacing: "-.01em" }} />
             </div>
             {s.blocks.map((x, i) => { run = x.t === "p" && x.list ? run + 1 : 0;
-              return <EditBlock key={i} x={x} i={i} num={run} sel={sel} fresh={fresh === i} onSel={() => setSel(i)} last={i === s.blocks.length - 1} book={draft} bookApi={bookApi} img={x.t === "img" ? imgs[(draft.images || {})[x.src]] : null}
-                set={p => upd(b => setBlock(b, s.id, i, p))} move={d => { upd(b => moveBlock(b, s.id, i, d)); setSel(i + d); }} del={() => { upd(b => delBlock(b, s.id, i)); setSel(-1); }} onImg={() => askImg(i)} />; })}
-            {!s.blocks.length && <div style={{ fontSize: FZ.sm, color: T.ink500, margin: "8px 0" }}>Étape vide : ajoutez un texte, des instructions, un tableau ou une image</div>}
+              return <EditBlock key={i} x={x} i={i} num={run} sel={sel} fresh={fresh === i} onSel={() => setSel(i)} last={i === s.blocks.length - 1} book={draft} bookApi={bookApi} img={x.t === "img" ? imgs[(draft.images || {})[x.src]] : null} color={famColor(Math.max(0, draft.chapters.findIndex(c => c.id === s.chap)))} bgImg={x.t === "sch" && x.bg ? imgs[(draft.images || {})[x.bg]] : null}
+                set={p => upd(b => setBlock(b, s.id, i, p))} move={d => { upd(b => moveBlock(b, s.id, i, d)); setSel(i + d); }} del={() => { upd(b => delBlock(b, s.id, i)); setSel(-1); }} onImg={() => askImg(i, x.t === "sch")} />; })}
+            {!s.blocks.length && <div style={{ fontSize: FZ.sm, color: T.ink500, margin: "8px 0" }}>Étape vide : ajoutez un texte, des instructions, un tableau, une image, un graphique, une validation ou un schéma</div>}
             <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", fontSize: FZ.sm, color: T.ink500, paddingTop: 12, marginTop: 16, borderTop: "1px dashed " + T.ink300 }}>Ajouter :
-              {[["text", "Texte"], ["list", "Instructions numérotées"], ["warn", "Attention"], ["table", "Tableau"]].map(([kk, l]) => <button key={kk} type="button" style={addLink()} onClick={() => { upd(b => insBlock(b, s.id, null, blockOf(kk))); setSel(s.blocks.length); setFresh(s.blocks.length); }}>{l}</button>)}
+              {[["text", "Texte"], ["list", "Instructions numérotées"], ["warn", "Attention"], ["table", "Tableau"], ["chart", "Graphique"], ["check", "Validation"], ["sch", "Schéma"]].map(([kk, l]) => <button key={kk} type="button" style={addLink()} onClick={() => { upd(b => insBlock(b, s.id, null, blockOf(kk))); setSel(s.blocks.length); setFresh(s.blocks.length); }}>{l}</button>)}
               <button type="button" style={addLink()} onClick={() => askImg(null)}>Image</button>
             </div>
           </div> : <div style={{ color: T.ink500, fontSize: FZ.sm }}>Le livret est vide : ajoutez un chapitre</div>}

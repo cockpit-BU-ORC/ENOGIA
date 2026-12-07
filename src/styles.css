@@ -2036,3 +2036,28 @@ html, body { margin: 0; }
   .e-gantt-flt { order: 4; width: 100%; margin-left: 0 !important; }
   .e-gantt-flt:not([data-open]) { display: none !important; }
 }
+
+/* v741 (maquette v743) : livret et checklists de Tests — frise, carte « famille terminée », écran de fin, contrôle en cours */
+.e-frise-cell { transition: height var(--e-dur-menu) var(--e-ease), background-color var(--e-dur-in) ease, box-shadow var(--e-dur-menu) ease; }
+.e-frise-cell:not(:disabled):hover { height: 10px !important; }
+.e-flow-bar { transform-origin: 0 50%; transition: width var(--e-dur-in) var(--e-ease); }
+.e-famdone { animation: eFamDone 1.4s var(--e-ease) both; }
+.e-famdone-tick { animation: enogiaBadgePop var(--e-dur-in) var(--e-ease) .1s backwards; }
+@keyframes eFamDone { 0% { opacity: 0; transform: translate(-50%,-44%) scale(.94); } 14% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-54%); } }
+.e-finale { animation: enogiaFade var(--e-dur-in) ease-out both; }
+.e-finale-seal { animation: enogiaBadgePop var(--e-dur-in) var(--e-ease) .08s backwards; }
+.e-finale-tick { stroke-dasharray: 30; stroke-dashoffset: 30; animation: eFinTick var(--e-dur-in) ease-out .25s forwards; }
+@keyframes eFinTick { to { stroke-dashoffset: 0; } }
+.e-finale-bar { transform-origin: 0 50%; animation: enogiaLoad 3s linear both; }
+.e-ctl { transition: box-shadow var(--e-dur-menu) ease, opacity var(--e-dur-menu) ease, transform var(--e-dur-menu) var(--e-ease); }
+.e-ctl.cur { transform: scale(1.005); }
+.e-flow-page { animation: enogiaViewIn var(--e-dur-in) var(--e-ease) both; }
+.e-flow-in > * { animation: enogiaRowIn var(--e-dur-in) var(--e-ease) backwards; }
+.e-flow-in > *:nth-child(2) { animation-delay: 30ms; } .e-flow-in > *:nth-child(3) { animation-delay: 60ms; } .e-flow-in > *:nth-child(4) { animation-delay: 90ms; } .e-flow-in > *:nth-child(n+5) { animation-delay: 120ms; }
+@media (max-width: 1360px) { .e-flow-crumb { display: none !important; } }
+@media (max-width: 1200px) { .e-flow-aside { display: none !important; } .e-flow-body { grid-template-columns: 260px minmax(0,1fr) !important; } }
+@media (max-width: 900px) { .e-flow-body { grid-template-columns: 1fr !important; grid-template-rows: auto minmax(0,1fr); } .e-flow-body > nav { max-height: 26dvh; border-right: none !important; border-bottom: 1px solid var(--enogia-line, rgba(0,0,0,.08)); } .e-flow-crumb, .e-flow-lead { display: none !important; } .e-nokf { grid-template-columns: 1fr 1fr !important; } }
+@media (prefers-reduced-motion: reduce) { .e-frise-cell, .e-flow-bar, .e-ctl { transition: none; } .e-famdone, .e-famdone-tick, .e-finale, .e-finale-seal, .e-flow-page, .e-flow-in > * { animation: none; } .e-finale-tick { animation: none; stroke-dashoffset: 0; } .e-finale-bar { animation: none; transform: scaleX(0); } .e-ctl.cur { transform: none; } }
+.e-chart-bar { animation: eBarUp var(--e-dur-in) var(--e-ease) backwards; }
+@keyframes eBarUp { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .e-chart-bar { animation: none; } }
