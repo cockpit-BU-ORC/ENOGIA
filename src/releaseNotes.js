@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v737",
+    date: "2026-12-07",
+    title: "V737 : Liste : points visibles en sombre, en-têtes allégés, cartes en mots",
+    items: [
+      { t: "Liste", d: "La Liste est plus calme : en-têtes sans flèches tant qu'on ne trie pas, nom du projet sur une ligne, dates de tests « 17 → 21 déc ». Sur téléphone, les repères RAI et Achats s'écrivent en mots sous la carte. Correction : l'écran de connexion n'est plus marron." },
+    ],
+  },
+  {
     id: "2026-12-v736",
     date: "2026-12-07",
     title: "V736 : Menu : nombres à droite, sous-page marquée, suite signalée",

@@ -2302,4 +2302,7 @@ export const RELEASE_CATALOG = [
   { v: "736", t: "Menu : nombres à droite, sous-page marquée, suite signalée", items: [
     ["Menu", "Audit du menu : nombres à droite, sous-page marquée, suite signalée, pied sans cadre"],
   ] },
+  { v: "737", t: "Liste : points visibles en sombre, en-têtes allégés, cartes en mots", items: [
+    ["Liste", "Audit de la Liste : points visibles en sombre, en-têtes allégés, Projet sur une ligne, cartes en mots ; écran de connexion de nouveau neutre"],
+  ] },
 ];

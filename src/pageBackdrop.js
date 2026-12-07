@@ -64,12 +64,14 @@ export function halosStyle() {
 // v734 (« C · le papier reste ») : le même papier que les pages (halos de la coquille + maille de <main>, sans motif), pour l'écran
 // de connexion — l'accueil se pose dessus sans changer de fond. ox / oy : coin haut gauche de <main>, pour que les mailles se recouvrent.
 export function paperStyle(ox = 0, oy = 0) {
-  const color = T.contour || T.line, h = halosStyle();
+  // v737 : une valeur de taille / répétition / position par couche (maille + 4 halos) — avec deux valeurs seulement, le navigateur
+  // les reprenait en boucle et répétait deux halos dorés en carrés de 160 px (écran de connexion marron en sombre).
+  const color = T.contour || T.line, h = halosStyle(), n = (h.backgroundImage.match(/radial-gradient\(/g) || []).length, rest = k => Array(n).fill(k);
   return {
     backgroundColor: h.backgroundColor,
     backgroundImage: [svg("grid" + color, grid(1), 160, 160, color), h.backgroundImage].join(", "),
-    backgroundRepeat: "repeat, no-repeat",
-    backgroundPosition: ox + "px " + oy + "px, 0 0",
-    backgroundSize: "160px 160px, auto",
+    backgroundRepeat: ["repeat", ...rest("no-repeat")].join(", "),
+    backgroundPosition: [ox + "px " + oy + "px", ...rest("0 0")].join(", "),
+    backgroundSize: ["160px 160px", ...rest("auto")].join(", "),
   };
 }

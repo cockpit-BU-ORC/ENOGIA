@@ -2009,3 +2009,17 @@ html, body { margin: 0; }
 .enogia-nav-sub[aria-current="page"]::before { content: ""; position: absolute; left: -9px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: currentColor; }
 @media (min-width: 701px) { .enogia-nav > .enogia-nav-mid.e-nav-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); } }
 @media (max-width: 700px) { .e-nav-more-lab { display: none; } }
+/* v737 (audit Liste, point 4) : en-têtes calmes — la flèche de tri d'une colonne non triée et le filtre d'une colonne de date ou
+   d'identité n'apparaissent qu'au survol de l'en-tête, au clavier ou quand ils agissent ; toujours visibles au doigt. */
+.enogia-table th .e-sort-ic, .enogia-table th .e-th-more:not([data-on]) { opacity: 0; transition: opacity var(--e-dur-micro) ease; }
+.enogia-table th:hover .e-sort-ic, .enogia-table th:focus-within .e-sort-ic,
+.enogia-table th:hover .e-th-more, .enogia-table th:focus-within .e-th-more { opacity: .75; }
+@media (hover: none) { .enogia-table th .e-sort-ic, .enogia-table th .e-th-more { opacity: .75; } }
+.enogia-table thead th { white-space: nowrap; }
+/* v737 (audit Liste, points 3 et 8) : au téléphone, chiffres deux par ligne sans filets, « Répartitions » dans la case libre de la grille */
+@media (max-width: 600px) {
+  .e-dash-row { display: grid !important; grid-template-columns: 1fr 1fr; align-items: center; gap: 0 8px !important; }
+  .e-dash-nums { display: contents !important; }
+  .e-dash-row > button { margin-left: 0 !important; justify-self: start; }
+  .e-dash-nums .e-dash-sep { display: none; }
+}

@@ -78,15 +78,17 @@ export function DashboardSummary({data,allData,progress,changeLog,onOpenChanges}
   const colorFor=(dimKey,name,i)=>dimKey==="gamme"&&GAMME_COLORS[name]?GAMME_COLORS[name]:dimKey==="etat"?etatColor(name):PALETTE[i%PALETTE.length];
   // v259 (demandé : « ne pas avoir la légende Autres mais bien tout indiquer ») : toutes les valeurs, légende sur 2 colonnes au-delà de 6.
   const topOf=list=>list;
+  // v737 (audit Liste, point 3) : « 1 en tests », « 2 en montage méca » — les états d'une étape en cours prennent « en »
+  const etatPhrase=name=>{const id=Object.keys(ETAT_META).find(k=>ETAT_META[k].label===name),l=String(name||"").toLowerCase();return ["MONTAGE","ELEC","TESTS","PACKAGING","En fabrication","STOCKAGE_EXT"].includes(id)?"en "+l:l;};
 
   return(<div style={{paddingBottom:folded?4:12,marginBottom:folded?8:12,fontFamily:T.font}}>
     {/* Pas de carte ici : le bandeau est posé directement sur le fond de page (direction "Piste A"),
         séparé du reste par un simple filet. L'en-tête reste fixe, avec le contrôle d'affichage ancré à droite. */}
-    <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+    <div className="e-dash-row" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
       {/* v283 (audit apple-design, lot 2) : une ligne de chiffres, les 4 répartitions repliées par défaut derrière « Répartitions » */}
-      <div style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap",minWidth:0}}>
-        {[[total,"machine"+(total>1?"s":""),T.ink900],...topEtats.map(x=>[x.value,x.name.toLowerCase(),T.ink900]),[shippedYTD,"expédiée"+(shippedYTD>1?"s":"")+" depuis mai",T.emerald600]].map(([n,l,c],i,a)=>
-          <React.Fragment key={i}>{(i===1||i===a.length-1)&&<span aria-hidden="true" style={{width:1,height:18,background:T.line,margin:"0 6px"}}/>}<span style={{display:"inline-flex",alignItems:"baseline",gap:6,minWidth:0,minHeight:34,padding:"4px 8px"}}><b style={{fontFamily:T.fontDisplay,fontSize:20,fontWeight:400,color:c,fontVariantNumeric:"tabular-nums"}}><AnimatedNumber count value={n}/></b><span style={{fontSize:FZ.sm,color:T.ink500}}>{l}</span></span></React.Fragment>)}{/* v725 (Encre, point A) : ligne de chiffres sans pastilles, total | états | expédiées séparés d'un filet */}{/* v499 : chiffres en pastilles, comme l'en-tête de l'accueil */}
+      <div className="e-dash-nums" style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap",minWidth:0}}>
+        {[[total,"machine"+(total>1?"s":""),T.ink900],...topEtats.map(x=>[x.value,etatPhrase(x.name),T.ink900]),[shippedYTD,"expédiée"+(shippedYTD>1?"s":"")+" depuis mai",T.emerald600]].map(([n,l,c],i,a)=>
+          <React.Fragment key={i}>{(i===1||i===a.length-1)&&<span aria-hidden="true" className="e-dash-sep" style={{width:1,height:18,background:T.line,margin:"0 6px"}}/>}<span style={{display:"inline-flex",alignItems:"baseline",gap:6,minWidth:0,minHeight:34,padding:"4px 8px"}}><b style={{fontFamily:T.fontDisplay,fontSize:20,fontWeight:400,color:c,fontVariantNumeric:"tabular-nums"}}><AnimatedNumber count value={n}/></b><span style={{fontSize:FZ.sm,color:T.ink500}}>{l}</span></span></React.Fragment>)}{/* v725 (Encre, point A) : ligne de chiffres sans pastilles, total | états | expédiées séparés d'un filet */}{/* v499 : chiffres en pastilles, comme l'en-tête de l'accueil */}
         {/* v292 (demandé) : plus de « + N départs passés pas encore Expédiée » sur la Liste */}
       </div>
       <button className="e-btn e-btn-ghost" onClick={toggleCollapsed} aria-expanded={!collapsed} style={{...btn("ghost","md"),marginLeft:"auto",flexShrink:0}}>

@@ -6593,3 +6593,17 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
   - Galerie `menu-verre` (`src/demo/MenuVerre.js`) alignée (titre seul, nombres, Gantt marqué).
 - Clés `localStorage` : aucune.
 - Fichiers : `src/App.js`, `src/styles.css`, `src/demo/MenuVerre.js`.
+
+## V737 — Liste : points visibles en sombre, en-têtes allégés, cartes en mots
+- Ce qui change (audit premium de Planning › Liste, maquette `maquettes-design/v738-liste.html` validée) :
+  - 1. En sombre, un contour `T.ink500` de 1,5 px autour du point de gamme (`dotRing`, TableView) et du point d'état (`Badge`, SharedUI) : 180LTV3 et Montage Méca se voient ; le chef s'écrit en initiales (texte), plus de pastille teintée (`personTint` n'est plus importé).
+  - 2. Téléphone : `CardMarks` écrit « RAI à faire / RAI avec réserves / Achats en retard » (point ou losange + mot) sur une ligne à part en bas de la carte ; nom du projet et ligne d'état à la ligne au lieu d'être coupés.
+  - 3. Bandeau : « 1 en tests », « 1 en montage méca » (`etatPhrase`, DashboardSummary) ; sous 600 px, grille de deux chiffres sans filets (`.e-dash-row`, `.e-dash-nums`).
+  - 4. En-têtes : la flèche ↕ d'une colonne non triée (`.e-sort-ic`) et le filtre des colonnes N° PJ, Projet, Arrivée, Tests, Fin prod, Départ (`More`, `.e-th-more`) n'apparaissent qu'au survol, au clavier ou quand ils agissent ; toujours visibles au doigt ; Pays, Chef, Gamme, État gardent leur filtre.
+  - 5. Projet sur une ligne (ellipse, nom entier au survol) ; largeur par défaut 15 % (Tests 12 %) ; état non modifiable sur une ligne.
+  - 6. Tests : même mois = « 17 → 21 déc » (`tStart`) ; sur une ligne quand il y a la place ; présence client / NOBO en pastilles de 24 px (plus `compact tiny`).
+  - 7. La règle de l'écart du départ est dans la bulle de l'en-tête Départ.
+  - 8. Téléphone : « Répartitions » prend la case libre de la grille des chiffres.
+  - Correction : `paperStyle` (pageBackdrop.js) donne une taille / répétition / position par couche ; avec deux valeurs pour cinq couches, deux halos dorés se répétaient en carrés de 160 px (écran de connexion marron et rayé depuis la V734).
+- Clés `localStorage` : aucune.
+- Fichiers : `src/components/TableView.js`, `src/components/SharedUI.js`, `src/components/DashboardSummary.js`, `src/pageBackdrop.js`, `src/styles.css`.

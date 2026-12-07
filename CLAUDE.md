@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- un repère d'un en-tête de tableau qui n'agit pas (flèche de tri d'une colonne non triée `.e-sort-ic`, filtre d'une colonne de date ou d'identité `.e-th-more`) n'apparaît qu'au survol, au clavier ou au doigt ; un point de couleur de donnée porte en sombre un contour `T.ink500` (`dotRing`) ; une image de fond à plusieurs couches donne une taille, une répétition et une position par couche. (V737)
 - un nombre du menu (`it.badge`) s'écrit à droite de l'entrée, en gris, rouge seulement pour un retard (`it.late`), jamais dans le libellé ni en pastille ; une entrée ouvre toujours sa page, seul le chevron déplie ses sous-pages. (V736)
 - l'écran de connexion est un calque (`.e-login-layer`) au-dessus du site : après la connexion il reste en place, coche ce qui se charge (`loads`, 1,2 à 6 s) puis s'efface sur place : même papier que les pages (`paperStyle`), l'accueil entre bloc après bloc (fondu de 150 ms si « réduire les animations ») ; jamais de durée fixe ; le diagramme du fluide (T-h du R1233zd(E)) vient d'un calcul, jamais d'un tracé à main levée. (V733, relève V734)
 - dans le planificateur, un lien entre tâches se dit en mots (`startReason` : « Le début suit la fin de … »), jamais « FS / SS » ; un jalon s'écrit avec sa date ; un réglage du menu est une ligne de texte cochée (`.pg-menu`), jamais une case. (V732)
@@ -214,12 +215,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V737** : **Liste : points visibles en sombre, en-têtes allégés, cartes en mots** (maquette V738 validée) : contour clair des points en sombre, chef en texte, en-têtes sans flèche ni filtre de date au repos, Projet sur une ligne, « 17 → 21 déc », repères RAI / Achats en mots sur téléphone, « 1 en tests » ; correction de `paperStyle` (connexion marron).
 - **V736** : **Menu : nombres à droite, sous-page marquée, suite signalée** (maquette V737 validée sauf le point 5, rubriques inchangées) : plus de sous-titre, nombres à droite (rouge = retard), trait sur la sous-page ouverte, fondu et « Suite plus bas », l'entrée ouvre sa page et seul le chevron déplie, pied sans cadre, Accueil comme les autres entrées.
 - **V735** : **Accueil : charge en gris et lignes lisibles sur téléphone** : charge de l'atelier en colonnes grises (plus de blocs blancs en sombre), ruban de « Prochain départ » sans mot coupé, lignes des cadrans à la ligne sous 600 px ; la disposition des cadrans reste à Gabriel (maquette v736 non codée).
 - **V734** : **Ouverture de l'accueil : le papier reste** (variante C de la maquette V735) : la connexion s'efface sur place (220 ms), même papier que les pages (`paperStyle`), puis menu, barre et cadrans visibles entrent un à un (45 ms d'écart) ; plus d'ouverture par le cadran.
 - **V733** : **Écran de connexion revu et ouverture sur l'accueil** (audit premium, maquette V735 A validée) : bouton en encre, tout gris au repos, diagramme T-h du R1233zd(E) calculé, phrase `SITE_TAGLINE` ; calque `.e-login-layer` au-dessus du site, chargement coché ligne par ligne (1,2 à 6 s) puis ouverture par le cadran ; `AuthWait` pendant la vérification de session.
 - **V732** : **Le planificateur en Encre** (maquette V734 validée, les 5 points) : barre du haut en `Segmented` + alertes rouges, jalons écrits et ligne de PJ en trait fin, charge atelier grise avec pic et capacité en pointillé, couloirs en Funnel, fenêtre d'une tâche avec lien en mots (`startReason`) et menu en lignes cochées.
-- **V731** : **Le livret de configuration se modifie dans le site** (maquette V733 validée, A « sur place ») : `BookEditor` (textes, instructions, Attention, tableaux, images, étapes et chapitres), opérations dans `bookEdit.js` (testé, identifiants d'étape gardés), `shrink` dans `bookImg.js`.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
