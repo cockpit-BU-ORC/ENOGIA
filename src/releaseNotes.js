@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v766",
+    date: "2026-12-08",
+    title: "V766 : Achats / Appro plus lisible",
+    items: [
+      { t: "Achats / Appro", d: "Le tableau d'une fiche tient dans l'écran avec son statut, la Synthèse Appro devient un seul tableau groupé par scope, les dates s'écrivent en mots et les actions rares passent dans le menu ⋯." },
+    ],
+  },
+  {
     id: "2026-12-v765",
     date: "2026-12-08",
     title: "V765 : Production ORC plus lisible",

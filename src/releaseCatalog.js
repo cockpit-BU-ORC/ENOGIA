@@ -2410,4 +2410,9 @@ export const RELEASE_CATALOG = [
   { v: "764", t: "Ressort en fin de défilement", items: [
     ["Liste", "installOverscroll (src/overscroll.js, rubber testé) : à la molette ou au pavé tactile, une zone qui défile arrivée en haut ou en bas étire son contenu (transform, 56 px au plus) puis revient (--e-dur-menu) ; pas sur Mac / iPhone (natif), pas au doigt, rien si « réduire les animations », ni quand un parent peut encore défiler ; data-no-spring pour refuser"],
   ] },
+  { v: "766", t: "Achats / Appro plus lisible", items: [
+    ["Achats / Appro", "Maquette v766 codée : cartes à filet, pastilles point + mot, notes sans fond à trait en tête, dates en mots (« 20 janv. », « 1 j de retard », « 33 j d'avance »), pluriels écrits ; onglets sur une ligne qui défile au téléphone"],
+    ["Achats / Appro", "Projets : tableau d'une fiche resserré (réf. et désignation, besoin et cible, délai « 30 + 5 j », PO / ligne, statut et livraison prévue), Affecter une PO et Sous-ligne dans ⋯, Modifier la fiche et Verrouiller dans ⋯, écart avec l'ordo dit une seule fois"],
+    ["Achats / Appro", "Synthèse Appro : un seul tableau groupé par scope avec les compteurs sur la ligne du groupe ; Transport : colonnes Pick-up et Arrivée en mots, règle de calcul repliée ; Configuration : Monter, Descendre, Renommer, Supprimer dans ⋯, scopes en casse normale ; Réglages : la liste d'adresses est retirée (Accès par page)"],
+  ] },
 ];
