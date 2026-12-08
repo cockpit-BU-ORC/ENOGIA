@@ -6832,3 +6832,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Téléphone : une liste par trimestre (nom, pays · gamme, « départ 10 déc. » ou « ✓ parti le … », barre d'avancement `codirDone`) ; Présenter et PDF réservés à l'ordinateur.
 - Fichiers : `src/components/GanttCodir.js` (+ `GanttCodir.test.js`).
 - Pas de nouvelle clé `localStorage` (`enogia_codir_hide` inchangée).
+
+## V761 — Gantt des tâches plus lisible
+- Audit de Planning › Gantt › Tâches (maquette `maquettes-design/v761-gantt-taches.html` validée, « Go pour le code »).
+- Barre de synthèse d'un PJ : même forme que ses tâches (fait gris, en cours plein, à venir pâle avec filet) ; plus de libellé en italique sous la barre d'un PJ déplié (un PJ replié garde ses libellés, droits, seulement s'ils tiennent).
+- Tâche finie : ✓ devant son nom, à gauche et sur la barre ; `opLook` ajoute un filet aux tâches faites (visible en sombre ; vaut aussi pour le Calendrier).
+- Dates en mots : « ✓ fini le 25 nov », « jusqu'au 10 déc » (en gras pour la tâche du jour), « 11 déc → 12 déc » pour la suite (`taskWhen`, testé).
+- Départ : losange daté au bout de la barre (« Départ 10 déc », « ✓ parti le … » en gris), pointillés entre la fin de la dernière tâche et le départ ; près du bord droit, l'étiquette passe à gauche du losange. Arrivée, FAT, NOBO : épingles sur deux rangées sans chevauchement.
+- Barre d'outils : modes à gauche ; à droite Week-ends (vue Jours), échelle en petit `Segmented`, « Aujourd'hui » en lien, filtres ; « Tout replier » en tête de la colonne « PJ et leurs tâches » ; phrase d'aide du pied retirée (bulles) ; carte à filet, rayon 12.
+- Téléphone : une carte par PJ (plaque, client, étape, ◆ départ), ses tâches en liste avec la barre d'avancement de la tâche du jour.
+- Fichiers : `src/components/GanttOps.js` (+ `GanttOps.test.js`), `src/components/CalendarMachines.js` (`opLook`).
+- Pas de nouvelle clé `localStorage`.

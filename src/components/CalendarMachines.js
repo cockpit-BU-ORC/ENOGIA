@@ -52,10 +52,10 @@ export function PhaseLegend({ closed = true, pins, states }) { // v730 : pins = 
     </span>
   </div>;
 }
-// v742 : tâche faite = gris (et ✓ devant son nom), en cours = plein, à venir = fond doux et liseré à gauche — les mêmes à chaque échelle
+// v761 : une tâche faite porte un filet (visible en sombre). v742 : tâche faite = gris (et ✓ devant son nom), en cours = plein, à venir = fond doux et liseré à gauche — les mêmes à chaque échelle
 export const opState = (o, today) => o.b < today ? "done" : o.a <= today ? "cur" : "next";
 export const opLook = (o, today) => { const p = phaseStyle(o.ph), s = opState(o, today);
-  return s === "done" ? { background: T.surfaceAlt, color: T.ink500 } : s === "cur" ? { background: p.solid, color: inkOn(p.solid) } : { background: p.bg, color: p.ink, boxShadow: "inset 4px 0 0 " + p.solid }; };
+  return s === "done" ? { background: T.surfaceAlt, color: T.ink500, boxShadow: "inset 0 0 0 1px " + T.line } : s === "cur" ? { background: p.solid, color: inkOn(p.solid) } : { background: p.bg, color: p.ink, boxShadow: "inset 4px 0 0 " + p.solid }; };
 // v742 : l’étape du jour en mots (« En tests », « Prêt à partir », « Arrive le 9 déc », « Packing le 10 déc »)
 export const stepOf = (ops, jal, today) => {
   const cur = opToday(ops, today), dep = (jal.find(j => j.k === "dep") || {}).d, arr = (jal.find(j => j.k === "arr") || {}).d;

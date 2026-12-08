@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v761",
+    date: "2026-12-08",
+    title: "V761 : Gantt des tâches plus lisible",
+    items: [
+      { t: "Gantt", d: "Une tâche finie porte ✓ et sa date de fin, la tâche du jour dit « jusqu'au … » ; la barre d'un PJ montre ce qui est fait, en cours et à venir, puis un losange daté pour le départ." },
+      { t: "Gantt", d: "Au téléphone, chaque PJ devient une carte avec ses tâches en liste." },
+    ],
+  },
+  {
     id: "2026-12-v760",
     date: "2026-12-08",
     title: "V760 : Gantt CODIR plus clair",

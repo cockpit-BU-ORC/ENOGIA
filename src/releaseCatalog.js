@@ -2389,4 +2389,8 @@ export const RELEASE_CATALOG = [
     ["Gantt", "Maquette v760 : vue CODIR, aujourd'hui en encre (trait fin, date soulignée, V742), machine partie en gris « ✓ parti le … », fabrication faite = plein, à venir = pâle avec liseré (lisible en sombre), légende dessinée, carte à filet rayon 12"],
     ["Gantt", "Frise jusqu'à un mois après le dernier départ (6 à 12 mois, codirSpan), chiffres « Départs à venir · jusqu'au … » et « et N déjà partie » (codirStats, testé), trimestres « · N machines », « Masquer les clients » en interrupteur, Présenter en action principale ; PDF aux mêmes repères ; téléphone : liste par trimestre avec barre d'avancement"],
   ] },
+  { v: "761", t: "Gantt des tâches plus lisible", items: [
+    ["Gantt", "Maquette v761 : barre de synthèse du PJ à la forme des tâches (fait gris, en cours plein, à venir pâle avec filet), ✓ sur ce qui est fini (filet visible en sombre, opLook), dates en mots (taskWhen, testé : « ✓ fini le … », « jusqu'au … »), départ en losange daté avec pointillés d'attente, épingles sur deux rangées sans chevauchement"],
+    ["Gantt", "Barre d'outils : modes à gauche, échelle, Aujourd'hui en lien et filtres à droite ; « Tout replier » en tête de la colonne des PJ ; pas de libellé sous la barre d'un PJ déplié ; carte à filet rayon 12 ; téléphone : une carte par PJ, tâches en liste avec avancement"],
+  ] },
 ];
