@@ -6861,3 +6861,10 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Achats / Appro (signalé : « l'onglet transport ne s'ouvre plus ») : `achats.transport` manquait dans `ACCESS_PAGES`, donc le garde d'App renvoyait vers le premier onglet permis ; ajouté (niveau de la page par défaut), et Transport ajouté au menu des Achats.
 - Fichiers : `src/components/ProdTurbines.js`, `src/components/TurbinesHub.js`, `src/components/RowDetail.js`, `src/access.js`, `src/App.js`, `kit-jeremie/`.
 - Pas de nouvelle clé `localStorage`.
+
+## V764 — Ressort en fin de défilement
+- Demandé : « quand on défile sur des listes, un système de ressort quand on arrive à la fin » ; « Oui, sur les listes ».
+- `src/overscroll.js` (`installOverscroll`, appelé dans `src/index.js`) : écoute la molette (passive) ; quand la zone qui défile sous le pointeur est au bout et qu'aucun parent ni la page ne peut plus défiler dans ce sens, son premier enfant glisse de `rubber(…)` (résistance croissante, 56 px au plus) puis revient en 240 ms (`--e-dur-menu`, `--e-ease`) 140 ms après le dernier cran.
+- Pas sur Mac / iPhone / iPad (le navigateur le fait déjà), pas au doigt, rien si « réduire les animations » ; un contenu déjà transformé par la page n'est pas touché ; `data-no-spring` sur une zone pour la refuser. La page elle-même n'est pas concernée.
+- Fichiers : `src/overscroll.js` (+ `overscroll.test.js`), `src/index.js`.
+- Pas de nouvelle clé `localStorage`.

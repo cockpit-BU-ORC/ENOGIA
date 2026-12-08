@@ -2403,4 +2403,7 @@ export const RELEASE_CATALOG = [
     ["Fiche d'un PJ", "Les dates de la Liste aussi dans la fiche complète (CdP, admin) ; la tuile Départ y est remplacée par la tuile du même nom des dates"],
     ["Achats / Appro", "Sous-page Transport ajoutée aux accès par page (achats.transport) et au menu : elle était renvoyée vers un autre onglet faute de niveau"],
   ] },
+  { v: "764", t: "Ressort en fin de défilement", items: [
+    ["Liste", "installOverscroll (src/overscroll.js, rubber testé) : à la molette ou au pavé tactile, une zone qui défile arrivée en haut ou en bas étire son contenu (transform, 56 px au plus) puis revient (--e-dur-menu) ; pas sur Mac / iPhone (natif), pas au doigt, rien si « réduire les animations », ni quand un parent peut encore défiler ; data-no-spring pour refuser"],
+  ] },
 ];

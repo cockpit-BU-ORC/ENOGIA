@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v764",
+    date: "2026-12-08",
+    title: "V764 : Ressort en fin de défilement",
+    items: [
+      { t: "Liste", d: "Arrivée au bout d'une liste ou d'un tableau, la molette étire légèrement le contenu, qui revient en place." },
+    ],
+  },
+  {
     id: "2026-12-v763",
     date: "2026-12-08",
     title: "V763 : Turbines plus lisibles ; Transport des Achats",
