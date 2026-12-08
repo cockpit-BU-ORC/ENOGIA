@@ -2375,4 +2375,9 @@ export const RELEASE_CATALOG = [
     ["Tests", "Planning des bancs : barres pâles à liseré (softTone), aujourd'hui en encre, machine suivante au bord droit (« PJ, date → »), téléphone = semaine jour par jour (PhoneWeek)"],
     ["Cadrans", "Pages Tests et KPI : grille des cadrans au pas fin (WidgetBoard fine), plus de bande vide sous une case"],
   ] },
+  { v: "758", t: "Tests : Par testeur, Catalogue et Checklists plus lisibles", items: [
+    ["Tests", "Par testeur (maquette v758) : machine en retard prolongée jusqu'à aujourd'hui sur la ligne de son testeur, barres softTone, nom seul, Agenda / Modifier au survol, « Sans testeur · N à affecter », aujourd'hui en encre, fériés hachurés, téléphone jour par jour"],
+    ["Tests", "Catalogue : lecture d'abord, ligne modifiable sur place (nom, objectifs, référent, suppléant), ↑ ↓ Retirer au survol avec « Annuler », « Rétablir le modèle » dans le menu ⋯ (MoreMenu), cartes au téléphone"],
+    ["Tests", "Checklists : sous-onglets Tabs, checklist de debug en liste avec une ligne modifiable, bascule « Contrôle optionnel », « Enregistré » en texte, Importer / Modèle d'origine dans ⋯ ; livret en un cadre ; fréquences aux colonnes étroites"],
+  ] },
 ];

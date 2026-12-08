@@ -12,7 +12,7 @@ import { fmt, toLocalISO } from "../parsers";
 import { useMentions } from "../mentionContext";
 import { CARD, H_SUB } from "./ManagerParts";
 import { CertifChip } from "./FicheContrat";
-import { NavIcon, PjPlate, pressable, tableTh, Segmented, selInk } from "./SharedUI";
+import { NavIcon, PjPlate, pressable, Segmented, selInk } from "./SharedUI";
 import { BENCHES, benchOf, nextByBench, packRows, byMonth } from "../benchModel";
 import { DateChip, IconChip } from "./leadChips"; // v497
 import { SECTIONS, DEFAULT_TEST_CATALOG, setTestPeople, peopleOfPlan, setPlanPeople, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, setAssignDays, effDays, runsOf, daysOf, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
@@ -31,6 +31,9 @@ import { makeCalendar } from "../planner/engine";
 import { WidgetArrange } from "./WidgetBoard"; // v357 : cadrans en widgets
 import { useIsPhone } from "../useIsPhone";
 import { smooth } from "../scrollMode";
+import { askConfirm } from "../confirm";
+import { AF } from "../autoFocusOk";
+import { MoreMenu } from "./MoreMenu"; // v758 : menu ⋯ des actions rares
 
 const field = () => ({ padding: "5px 9px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, minWidth: 0 });
 // v291 (lot H) : branché sur le bouton commun (theme.js) — principal encre, secondaire bordé, désactivé gris
@@ -299,7 +302,6 @@ function machineState(r, doc, catalog, todayIso) {
   const dd = (x, y) => Math.round((new Date(y + "T12:00:00") - new Date(x + "T12:00:00")) / DAY);
   return { plan, act, q, a, b, full, st: full ? "done" : late ? "late" : a <= todayIso ? "wip" : "next", lateD: late ? dd(b, todayIso) : 0, n: dd(a, todayIso) + 1, m: dd(a, b) + 1 };
 }
-const toneOfSt = st => { const S = stageSoft(), c = st === "late" ? T.red500 : st === "done" ? S.finProd.solid : st === "wip" ? S.tests.solid : null; return c ? { bg: c, ink: inkOn(c), bd: "none" } : { bg: T.card, ink: T.ink900, bd: "1.5px solid " + T.ink500 }; };
 // v757 : soft = barres du planning des bancs (fond pâle + liseré), une seule couleur « en cours » (le banc est déjà la ligne)
 function GridLegend({ soft }) {
   const S = stageSoft(), sw = (bg, bd, sh) => <i aria-hidden="true" style={{ width: 14, height: 9, borderRadius: soft ? 2 : 4, background: bg, border: bd || "none", boxShadow: sh, boxSizing: "border-box", display: "inline-block" }} />;
@@ -311,29 +313,27 @@ function GridLegend({ soft }) {
     <span style={{ display: "inline-flex", gap: 5, alignItems: "center" }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: PRESENCE_META.client.color }} />client<i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: PRESENCE_META.nobo.color, marginLeft: 6 }} />NOBO</span>
   </span>);
 }
+// ── v758 (audit Tests, maquette v758 validée) : en-tête et fond de la grille Par testeur — aujourd'hui en encre (date soulignée,
+// trait fin, V742), fériés hachurés pâles avec leur date (plus de « férié » à la place du jour)
 function GridHead({ days, todayIso, labelStyle, label }) {
-  const S = stageSoft(), m0 = mondayOf(todayIso);
+  const m0 = mondayOf(todayIso);
   const wk = d => { const k = Math.round((new Date(d + "T12:00:00") - new Date(m0 + "T12:00:00")) / (7 * DAY)); return "S" + isoWeek(new Date(d + "T12:00:00")) + (k === 0 ? " · cette semaine" : k === 1 ? " · semaine prochaine" : ""); };
-  return (<div style={{ display: "flex", background: T.surface, borderBottom: "1px solid " + T.line, position: "sticky", top: 0, zIndex: 3 }}>
-    <div style={{ ...labelStyle, fontFamily: T.fontLabel, fontSize: 12, fontWeight: 500, color: T.ink500, display: "flex", alignItems: "flex-end", paddingBottom: 6 }}>{label}</div>
+  return (<div style={{ display: "flex", background: T.card, borderBottom: "1px solid " + T.line, position: "sticky", top: 0, zIndex: 3 }}>
+    <div style={{ ...labelStyle, fontSize: 12, fontWeight: 500, color: T.ink500, display: "flex", alignItems: "flex-end", paddingBottom: 6 }}>{label}</div>
     <div style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(" + days.length + ",minmax(0,1fr))" }}>
-      {days.filter((d, i) => i % 5 === 0).map((d, i) => <div key={"w" + d} style={{ gridColumn: "span 5", padding: "7px 8px 2px", fontSize: 12, fontWeight: 500, color: T.ink900, borderLeft: i ? "2px solid " + T.line : "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{wk(d)}</div>)}
-      {days.map((d, i) => { const td = d === todayIso, off = !HOLI.isWork(d); return <div key={d} title={off ? "Jour férié" : td ? "Aujourd'hui" : undefined} style={{ padding: "3px 0 6px", textAlign: "center", fontSize: 12, fontWeight: td ? 500 : 500, color: td ? inkOn(S.tests.bg) : off ? T.ink300 : T.ink500, background: td ? S.tests.bg : "transparent", borderRadius: td ? "8px 8px 0 0" : 0, borderLeft: i % 5 === 0 && i ? "2px solid " + T.line : "none", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden" }}>{off ? "férié" : DOW1[i % 5] + " " + Number(d.slice(8, 10))}</div>; })}
+      {days.filter((d, i) => i % 5 === 0).map((d, i) => <div key={"w" + d} style={{ gridColumn: "span 5", padding: "7px 8px 2px", fontSize: 12, fontWeight: 600, color: T.ink900, borderLeft: i ? "1px solid " + T.line : "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{wk(d)}</div>)}
+      {days.map((d, i) => { const td = d === todayIso, off = !HOLI.isWork(d); return <div key={d} title={off ? "Jour férié" : td ? "Aujourd'hui" : undefined} style={{ padding: "3px 0 6px", textAlign: "center", fontSize: 12, fontWeight: td ? 600 : 500, color: td ? T.ink900 : off ? T.ink300 : T.ink500, textDecoration: td ? "underline" : "none", textDecorationThickness: 2, textUnderlineOffset: 4, borderLeft: i % 5 === 0 && i ? "1px solid " + T.line : "none", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden" }}>{DOW1[i % 5] + " " + Number(d.slice(8, 10))}</div>; })}
     </div>
   </div>);
 }
 function TrackBg({ days, todayIso }) {
-  const S = stageSoft();
-  return (<div aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "repeat(" + days.length + ",1fr)", pointerEvents: "none" }}>
-    {days.map((d, i) => <div key={d} style={{ borderLeft: i % 5 === 0 && i ? "2px solid " + T.line : i ? "1px solid " + T.surface : "none", background: d === todayIso ? S.tests.bg : !HOLI.isWork(d) ? T.surfaceAlt : "transparent", opacity: d === todayIso ? 0.4 : 1 }} />)}
+  const ti = days.indexOf(todayIso);
+  return (<div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+    <div style={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "repeat(" + days.length + ",1fr)" }}>
+      {days.map((d, i) => <div key={d} style={{ borderLeft: i % 5 === 0 && i ? "1px solid " + T.line : "none", background: !HOLI.isWork(d) ? "repeating-linear-gradient(135deg, " + T.surfaceAlt + " 0 4px, transparent 4px 8px)" : "transparent" }} />)}
+    </div>
+    {ti >= 0 && <div style={{ position: "absolute", top: 0, bottom: 0, left: "calc(" + ((ti + 0.5) / days.length * 100) + "% - 0.5px)", width: 1, background: T.ink900, opacity: 0.55 }} />}
   </div>);
-}
-function GridNav({ off, setOff, step = 1 }) {
-  return (<span className="e-tb" style={{ display: "inline-flex", gap: 6 }}>
-    <button type="button" onClick={() => setOff(o => o - step)} style={{ ...btn(true, "ghost"), minHeight: 30 }} aria-label="Une semaine plus tôt">◀</button>
-    <button type="button" onClick={() => setOff(0)} disabled={off === 0} style={{ ...btn(off !== 0, "ghost"), minHeight: 30 }}>Aujourd'hui</button>
-    <button type="button" onClick={() => setOff(o => o + step)} style={{ ...btn(true, "ghost"), minHeight: 30 }} aria-label="Une semaine plus tard">▶</button>
-  </span>);
 }
 // v366 (maquette v366-bancs-turbines.html, piste A validée : « Go, piste A ») : une ligne par banc — les machines s'y suivent comme des
 // créneaux (sous-lignes si deux périodes se chevauchent, contour orange = testeur en conflit), trait « aujourd'hui », zoom 2 sem. / 6 sem. /
@@ -869,7 +869,7 @@ function Step({ n, title, hint, children }) {
 // Deux semaines ouvrées, une ligne par testeur ; chaque barre = une machine (couleur : interne / client / NOBO),
 // avec le PJ, la gamme et l'avancement. Ligne « Sans testeur » en pointillés rouges. Les administrateurs glissent une
 // barre sur un testeur pour l'affecter (depuis un autre testeur : la machine passe de l'un à l'autre).
-const CAL_DAYS = GRID_DAYS, LANE_H = 36, LABEL_W = 220; // v209 : 3 semaines, lignes de 36 px (même grille que les bancs)
+const CAL_DAYS = GRID_DAYS, LABEL_W = 220; // v209 : 3 semaines, lignes de 36 px (même grille que les bancs)
 // v260 : agenda d'un testeur (.ics) — ses périodes de banc des 30 derniers jours et à venir
 function testerIcs(doc, t, rows) {
   const by = {}; rows.forEach(r => { by[r.pj] = r; }); const since = addDaysIso(toLocalISO(new Date()), -30);
@@ -877,148 +877,206 @@ function testerIcs(doc, t, rows) {
     return { uid: a.pj + "-" + t.id + "-" + a.from, from: a.from, /* v751 : un identifiant par suite de jours, sinon l'agenda n'en garde qu'une */ to: a.to, title: "Tests " + a.pj + (r.gamme ? " · " + r.gamme : "") + (nom && nom !== "—" ? " · " + nom : ""), details: "Tests au banc de la machine " + a.pj + ".\nCockpit BU ORC — mis à jour le " + new Date().toLocaleDateString("fr-FR") + "." }; });
   downloadIcs(buildIcs(ev, "Tests — " + t.name), "tests-" + t.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-") + ".ics");
 }
+// v758 (audit Tests, maquette v758 validée) : une ligne par testeur, mêmes barres que le planning des bancs (softTone, plaque, « jour n sur m »,
+// « en retard de N jours ») ; une machine en retard reste sur la ligne de son testeur jusqu'à aujourd'hui (comme Par semaine) ; nom seul
+// (plus de rond d'initiales), agenda et modification au survol (e-act) ; « Sans testeur » = machines à affecter ; « ＋ Ajouter un testeur » en
+// bas de la liste ; au téléphone, la semaine de chaque testeur jour par jour.
+const LANE_H2 = 48;
+const nextWork = d => workDaysFrom(addDaysIso(d, 1), 1)[0];
 export function TesterTimeline({ doc, rows, testers, catalog, conflicts, commit, canEdit, myTester, openPj, who }) {
-  const ctx = useMentions();
-  const [offset, setOffset] = useState(0), [edit, setEdit] = useState(null), [del, setDel] = useState(null), [newName, setNewName] = useState("");
+  const ctx = useMentions(), phone = useIsPhone();
+  const [offset, setOffset] = useState(0), [edit, setEdit] = useState(null), [newName, setNewName] = useState(""), [adding, setAdding] = useState(false);
   const dnd = usePointerDnD(), over = dnd.over; // v263 : glisser maison (la barre suit la souris)
   const todayIso = toLocalISO(new Date());
-  const start = addDaysIso(mondayOf(todayIso), offset * 7);
-  const days = []; for (let i = 0; days.length < CAL_DAYS; i++) { const d = addDaysIso(start, i); const wd = (new Date(d + "T12:00:00").getDay() + 6) % 7; if (wd < 5) days.push(d); }
+  const days = workDaysFrom(addDaysIso(mondayOf(todayIso), offset * 7), phone ? 5 : CAL_DAYS);
   const end = days[days.length - 1];
   const byPj = useMemo(() => { const m = {}; rows.forEach(r => { m[r.pj] = r; }); return m; }, [rows]);
   const idxFrom = d => { const i = days.findIndex(x => x >= d); return i < 0 ? -1 : i; };
   const idxTo = d => { let i = -1; days.forEach((x, k) => { if (x <= d) i = k; }); return i; };
   const place = it => { const a = Math.max(0, idxFrom(it.from)), b = idxTo(it.to); return b < a || a < 0 ? null : { a, b }; };
   const inWin = it => it.to >= days[0] && it.from <= end && !!place(it);
-  const trows = testers.map(t => { const items = packLanes(assignmentsOf(doc, t.id, rows).filter(inWin)); return { t, items, lanes: Math.max(1, ...items.map(i => i.lane + 1)), conflict: items.some(i => i.lane > 0) }; });
-  const freeItems = packLanes(rows.filter(r => r.tests && r.etat !== "SHIPPED" && !planOf(doc, r.pj).assign.length && !isForced(planOf(doc, r.pj))).map(r => ({ pj: r.pj, from: dIso(r.tests), to: dIso(r.testsFin) || dIso(r.tests) })).filter(inWin));
-  const addTester = async () => { const n = newName.trim(); if (!n || testers.some(t => t.name.toLowerCase() === n.toLowerCase())) return; const acct = ctx.options.find(o => o.name.toLowerCase() === n.toLowerCase()); const ok = await commit({ testers: [...testers, { id: newId("t"), name: n, email: acct ? acct.email : "" }] }); if (ok !== false) setNewName(""); };
+  // une machine en retard : son dernier morceau s'étire jusqu'à aujourd'hui
+  const stretch = list => { const last = {}; list.forEach(it => { if (!last[it.pj] || it.to > last[it.pj]) last[it.pj] = it.to; });
+    return list.map(it => { const ms = machineState(byPj[it.pj] || {}, doc, catalog, todayIso); return { ...it, ms, to: ms && ms.st === "late" && it.to === last[it.pj] && it.to < todayIso ? todayIso : it.to }; }); };
+  const trows = testers.map(t => { const all = stretch(assignmentsOf(doc, t.id, rows)), items = packLanes(all.filter(inWin));
+    const late = all.find(x => x.ms && x.ms.st === "late"), now = all.filter(x => x.from <= todayIso && x.to >= todayIso && !(x.ms && x.ms.full)).sort((p, q) => (p.to < q.to ? 1 : -1))[0], nx = all.filter(x => x.from > todayIso).sort((p, q) => (p.from < q.from ? -1 : 1))[0];
+    const nPj = new Set(all.filter(x => x.to >= todayIso && !(x.ms && x.ms.full)).map(x => x.pj)).size;
+    const sub = late ? late.pj + " en retard de " + late.ms.lateD + " jour" + (late.ms.lateD > 1 ? "s" : "") : now ? nPj + " machine" + (nPj > 1 ? "s" : "") + " · libre le " + fdm(nextWork(now.to)) : nx ? "libre jusqu'au " + fdm(nx.from) : "libre";
+    return { t, all, items, lanes: Math.max(1, ...items.map(i => i.lane + 1)), conflict: items.some(i => i.lane > 0), late: !!late, sub }; });
+  const freeAll = stretch(rows.filter(r => r.tests && r.etat !== "SHIPPED" && !planOf(doc, r.pj).assign.length && !isForced(planOf(doc, r.pj))).map(r => ({ pj: r.pj, from: dIso(r.tests), to: dIso(r.testsFin) || dIso(r.tests) })));
+  const freeItems = packLanes(freeAll.filter(inWin));
+  const addTester = async () => { const n = newName.trim(); if (!n || testers.some(t => t.name.toLowerCase() === n.toLowerCase())) return; const acct = ctx.options.find(o => o.name.toLowerCase() === n.toLowerCase()); const ok = await commit({ testers: [...testers, { id: newId("t"), name: n, email: acct ? acct.email : "" }] }); if (ok !== false) { setNewName(""); setAdding(false); } };
   const upd = (id, patch) => commit({ testers: testers.map(t => t.id === id ? { ...t, ...patch } : t) });
-  const toneOf = pj => { const r = byPj[pj] || {}, k = presenceKind(r.clientPresence || null), ms = machineState(r, doc, catalog, todayIso); return { ...toneOfSt(ms ? ms.st : "next"), k }; }; // v209 : couleur = état des tests (comme la grille des bancs)
+  const removeTester = async t => { if (!(await askConfirm({ title: "Retirer " + t.name + " de l'équipe de test ?", message: "Ses affectations aux machines sont retirées ; les machines repassent « sans testeur ».", confirmLabel: "Retirer", danger: true }))) return; setEdit(null); commit(dropTester(doc, t.id)); };
   const dropTo = (tid, d) => {
     if (!canEdit || !d || !d.pj || d.from === tid) return;
     let plan = planOf(doc, d.pj); if (d.from) plan = unassignTester(plan, d.from); plan = assignTester(plan, tid, who);
     commit({ plans: { ...(doc.plans || {}), [d.pj]: plan } });
   };
   const dropZone = tid => canEdit ? dnd.dropProps(tid, d => d.from !== tid, d => dropTo(tid, d)) : {};
-  const pct = i => (i / CAL_DAYS * 100) + "%";
+  const infoOf = (it, free) => { const ms = it.ms; if (free) return "à affecter"; if (!ms) return ""; if (ms.st === "late") return "en retard de " + ms.lateD + " jour" + (ms.lateD > 1 ? "s" : ""); if (ms.st === "done") return "terminé"; if (ms.st === "next") return "prévu le " + fdm(it.from); return "jour " + Math.min(ms.n, ms.m) + " sur " + ms.m; };
+  const pct = i => (i / days.length * 100) + "%";
   const Bar = ({ it, fromTid, free }) => {
     const pl = place(it); if (!pl) return null;
-    const r = byPj[it.pj] || {}, tn = toneOf(it.pj), q = progressOf(planOf(doc, it.pj), catalog, activeSections(tn.k)), warn = it.lane > 0;
+    const r = byPj[it.pj] || {}, ms = it.ms, tn = softTone(free ? "next" : ms ? ms.st : "next"), warn = it.lane > 0, cut = it.from < days[0], narrow = pl.b - pl.a < 2, info = narrow && ms && ms.st === "late" && !free ? "en retard" : infoOf(it, free); // barre de 1 ou 2 jours : texte court, le détail est dans la bulle
     return (<button type="button" className="enogia-cal-bar" {...(canEdit ? dnd.dragProps({ pj: it.pj, from: fromTid || "" }) : {})}
       onKeyDown={e => { if (!canEdit || !fromTid || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return; const i = testers.findIndex(t => t.id === fromTid), t2 = testers[i + (e.key === "ArrowDown" ? 1 : -1)]; if (t2) { e.preventDefault(); dropTo(t2.id, { pj: it.pj, from: fromTid }); } }}
-      onClick={() => openPj(it.pj)} title={it.pj + (r.gamme ? " · " + r.gamme : "") + " · " + (getPjMeta(it.pj, r).nomProjet || "") + " · " + fd(it.from) + " → " + fd(it.to) + " · " + q.done + "/" + q.total + " tests" + (warn ? " · chevauche un autre PJ" : "") + (canEdit ? " · glisser pour affecter (flèches haut / bas : testeur voisin)" : "")}
-      style={{ opacity: dnd.drag && dnd.drag.pj === it.pj && dnd.drag.from === (fromTid || "") ? 0.35 : 1, position: "absolute", left: "calc(" + pct(pl.a) + " + 3px)", width: "calc(" + pct(pl.b - pl.a + 1) + " - 6px)", top: it.lane * LANE_H + 8, height: LANE_H - 16, boxSizing: "border-box",
-        background: free ? "transparent" : tn.bg, color: free ? T.red600 : tn.ink, border: free ? "1.5px dashed " + T.red500 : tn.bd, boxShadow: warn ? "0 0 0 2px " + T.amber600 : "none", borderRadius: 4,
-        fontFamily: T.fontLabel, fontSize: 12, fontWeight: 500, cursor: canEdit ? "grab" : "pointer", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", padding: "0 6px", textAlign: "left", display: "flex", alignItems: "center", gap: 6 }}>
-      <b style={{ fontFamily: T.fontMono }}>{it.pj}</b>{r.gamme && <span>{r.gamme}</span>}{q.total > 0 && <span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums" }}>{q.done}/{q.total}</span>}
+      onClick={() => openPj(it.pj)} title={it.pj + (r.gamme ? " · " + r.gamme : "") + " · " + (getPjMeta(it.pj, r).nomProjet || "") + " · " + fdm(it.from) + " → " + fdm(it.to) + (infoOf(it, free) ? " · " + infoOf(it, free) : "") + (warn ? " · chevauche un autre PJ" : "") + (canEdit ? " · glisser pour affecter (flèches haut / bas : testeur voisin)" : "")}
+      style={{ opacity: dnd.drag && dnd.drag.pj === it.pj && dnd.drag.from === (fromTid || "") ? 0.35 : 1, position: "absolute", left: "calc(" + pct(pl.a) + " + 2px)", width: "calc(" + pct(pl.b - pl.a + 1) + " - 4px)", top: it.lane * LANE_H2 + 6, height: LANE_H2 - 12, boxSizing: "border-box",
+        background: tn.bg, color: tn.ink, border: "none", boxShadow: [tn.sh, warn ? "0 0 0 2px " + T.amber600 : ""].filter(Boolean).join(", ") || "none", borderRadius: 6,
+        fontFamily: T.font, fontSize: 12, cursor: canEdit ? "grab" : "pointer", overflow: "hidden", padding: "2px 8px", textAlign: "left", display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: 1.25 }}>
+      <b style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{cut ? "← " : ""}{it.pj}{r.gamme && !narrow ? " · " + r.gamme : ""}</b>
+      {info && <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: ms && ms.st === "late" && !free ? T.red600 : undefined, fontWeight: ms && ms.st === "late" && !free ? 600 : 400 }}>{info}</span>}
     </button>);
   };
-  const lanesBox = (items, lanes, tid, free) => (<div className="enogia-cal-drop" {...(free ? {} : dropZone(tid))} style={{ position: "relative", flex: 1, minWidth: 0, height: lanes * LANE_H, background: over === tid ? T.teal100 : "transparent" }}>
+  const lanesBox = (items, lanes, tid, free) => (<div className="enogia-cal-drop" {...(free ? {} : dropZone(tid))} style={{ position: "relative", flex: 1, minWidth: 0, minHeight: lanes * LANE_H2, background: over === tid ? T.teal100 : "transparent" }}>
     <TrackBg days={days} todayIso={todayIso} />
-    {items.length === 0 && <span style={{ position: "absolute", left: 10, top: 0, lineHeight: LANE_H + "px", fontSize: FZ.xs, color: T.ink500 }}>{free ? "Toutes les machines ont un testeur." : "libre"}</span>}
     {items.map(it => <Bar key={it.pj + it.from} it={it} fromTid={free ? "" : tid} free={free} />)}
   </div>);
-  const labelCell = { width: LABEL_W, flexShrink: 0, padding: "6px 10px", borderRight: "1px solid " + T.line, boxSizing: "border-box" };
-  const rowStyle = { display: "flex", borderBottom: "1px solid " + T.line, alignItems: "stretch", minHeight: LANE_H };
-  return (<div style={{ ...CARD, overflow: "hidden" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "10px 14px", flexWrap: "wrap" }}>
-      <div><h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900 }}>Testeurs</h2><div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 2 }}>Du {fd(days[0])} au {fd(end)} · une ligne par testeur : qui est pris, qui est libre{canEdit ? " · glissez une barre sur un testeur pour l'affecter" : ""}</div></div>
-      <div style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-        <GridLegend />
-        {myTester && <button className="e-btn e-btn-sec" type="button" onClick={() => testerIcs(doc, myTester, rows)} title="Télécharger mes périodes de banc pour Outlook / Google Agenda. Réimportez le fichier après une mise à jour du planning : les événements sont mis à jour, pas dupliqués." style={{...themeBtn("sec","sm")}}><NavIcon name="calendar" size={14} />Mon agenda (.ics)</button>}
-        <GridNav off={offset} setOff={setOffset} />
-      </div>
+  const labelCell = { width: LABEL_W, flexShrink: 0, padding: "8px 14px", borderRight: "1px solid " + T.line, boxSizing: "border-box" };
+  const rowStyle = { display: "flex", borderBottom: "1px solid " + T.line, alignItems: "stretch", minHeight: LANE_H2 };
+  const actBtn = { border: "none", background: "transparent", color: T.ink700, cursor: "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 500, padding: "2px 0", minHeight: 24, textDecoration: "underline", textUnderlineOffset: 3 };
+  const lateMark = <i aria-hidden="true" style={{ display: "inline-block", width: 7, height: 7, background: T.red500, transform: "rotate(45deg)", marginRight: 7, verticalAlign: 1 }} />;
+  const nameCell = (t, row) => edit === t.id
+    ? <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <input defaultValue={t.name} onBlur={e => { const v = e.target.value.trim(); if (v && v !== t.name) upd(t.id, { name: v }); }} style={field()} aria-label="Nom" />
+      <input defaultValue={t.email || ""} onBlur={e => { if (e.target.value.trim() !== (t.email || "")) upd(t.id, { email: e.target.value.trim() }); }} placeholder="E-mail (accès à l'onglet)" style={field()} aria-label="E-mail" />
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}><button type="button" onClick={() => setEdit(null)} style={btn(true)}>Terminé</button><button type="button" onClick={() => removeTester(t)} style={{ ...actBtn, color: T.red600 }}>Retirer</button></div>
     </div>
-    <div style={{ overflowX: "auto" }}>
+    : <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{t.name}{myTester && myTester.id === t.id ? <span style={{ fontWeight: 500, color: T.ink500 }}> · vous</span> : null}</div>
+      <div style={{ fontSize: 12, color: row.late ? T.red600 : row.conflict ? T.amber600 : T.ink500 }}>{row.conflict && !row.late ? "Chevauchement · " : ""}{row.sub}</div>
+      <div className="e-act" style={{ display: "flex", gap: 10 }}>
+        <button type="button" onClick={() => testerIcs(doc, t, rows)} style={actBtn} title={t.email ? "Périodes de banc de " + t.name + " pour Outlook / Google Agenda (.ics)" : "Fichier .ics à importer à la main : pas d'invitation, " + t.name + " n'a pas d'e-mail"} aria-label={"Agenda de " + t.name + " (.ics)"}>Agenda</button>
+        {canEdit && <button type="button" onClick={() => setEdit(t.id)} style={actBtn} aria-label={"Modifier " + t.name}>Modifier</button>}
+      </div>
+    </div>;
+  const freeSub = freeAll.filter(x => x.to >= todayIso).length;
+  const range = fdm(days[0]) + " → " + fdm(end);
+  const nav = <span style={{ display: "inline-flex", gap: 6 }}>
+    <button type="button" onClick={() => setOffset(o => o - 1)} style={{ ...btn(true, "ghost"), minHeight: phone ? 36 : 32, minWidth: phone ? 36 : 32 }} aria-label="Semaine précédente">‹</button>
+    {(!phone || offset !== 0) && <button type="button" onClick={() => setOffset(0)} disabled={offset === 0} style={{ ...btn(true, "ghost"), minHeight: phone ? 36 : 32 }}>Aujourd'hui</button>}
+    <button type="button" onClick={() => setOffset(o => o + 1)} style={{ ...btn(true, "ghost"), minHeight: phone ? 36 : 32, minWidth: phone ? 36 : 32 }} aria-label="Semaine suivante">›</button></span>;
+  const addRow = canEdit && (adding
+    ? <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "10px 14px", borderBottom: phone ? "none" : "1px solid " + T.line }}>
+      <input autoFocus={AF} list="tl-accounts" value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === "Enter") addTester(); if (e.key === "Escape") setAdding(false); }} placeholder="Nom ou compte connecté" aria-label="Nouveau testeur" style={{ ...field(), width: phone ? "100%" : 260, minHeight: 32 }} />
+      <datalist id="tl-accounts">{ctx.options.map(o => <option key={o.email} value={o.name}>{o.email}</option>)}</datalist>
+      <button type="button" onClick={addTester} disabled={!newName.trim()} title={newName.trim() ? undefined : "Écrivez d'abord un nom"} style={btn(!!newName.trim())}>Ajouter</button>
+      <button type="button" onClick={() => { setAdding(false); setNewName(""); }} style={{ ...actBtn, textDecoration: "none" }}>Annuler</button>
+      <span style={{ fontSize: 12, color: T.ink500 }}>Un testeur choisi parmi les comptes connectés reçoit l'accès à cet onglet.</span>
+    </div>
+    : <button type="button" onClick={() => setAdding(true)} className="e-hov" style={{ display: "block", width: "100%", textAlign: "left", border: "none", borderBottom: phone ? "none" : "1px solid " + T.line, background: "transparent", padding: "10px 14px", minHeight: 40, fontFamily: T.font, fontSize: 13, fontWeight: 500, color: T.ink700, cursor: "pointer" }}>＋ Ajouter un testeur</button>);
+  const head = <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", flexWrap: "wrap" }}>
+    <h2 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: phone ? 18 : 20, fontWeight: 600, color: T.ink900 }}>Testeurs</h2>
+    <span style={{ fontSize: 13, color: T.ink500 }}>{phone ? "S" + isoWeek(new Date(days[0] + "T12:00:00")) + " · " : ""}{range}</span>
+    <span style={{ flex: 1 }} />
+    {myTester && !phone && <button className="e-btn e-btn-sec" type="button" onClick={() => testerIcs(doc, myTester, rows)} title="Télécharger mes périodes de banc pour Outlook / Google Agenda. Réimportez le fichier après une mise à jour du planning : les événements sont mis à jour, pas dupliqués." style={{ ...themeBtn("sec", "sm") }}>Mon agenda (.ics)</button>}
+    {nav}
+  </div>;
+  const card = { background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" };
+  if (phone) { // la semaine de chaque testeur, jour par jour
+    const dayList = (all, free) => <ol style={{ listStyle: "none", margin: 0, padding: "0 0 6px" }}>{days.map(d => { const td = d === todayIso, on = all.filter(x => x.from <= d && d <= x.to);
+      return <li key={d} style={{ display: "grid", gridTemplateColumns: "64px minmax(0,1fr)", gap: 8, alignItems: "center", padding: "3px 12px", minHeight: 34 }}>
+        <span style={{ fontSize: 13, color: td ? T.ink900 : T.ink500, fontWeight: td ? 600 : 500, textDecoration: td ? "underline" : "none", textUnderlineOffset: 3, fontVariantNumeric: "tabular-nums" }}>{DOWL[(new Date(d + "T12:00:00").getDay() + 6) % 7]} {Number(d.slice(8, 10))}</span>
+        <span style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{on.length ? on.map(x => { const tn = softTone(free ? "next" : x.ms ? x.ms.st : "next"), info = free ? "à affecter" : x.ms && x.ms.st === "late" ? "en retard" : x.ms && x.ms.st === "next" ? "prévu" : x.ms && x.ms.st === "done" ? "terminé" : "jour " + (Math.round((new Date(d + "T12:00:00") - new Date(x.ms ? x.ms.a + "T12:00:00" : d + "T12:00:00")) / DAY) + 1);
+          return <button key={x.pj + x.from} type="button" onClick={() => openPj(x.pj)} aria-label={"Ouvrir la fiche de tests de " + x.pj + ", " + info} style={{ border: "none", borderRadius: 6, background: tn.bg, color: tn.ink, boxShadow: tn.sh || "none", padding: "4px 8px", minHeight: 30, fontFamily: T.font, fontSize: 12, cursor: "pointer" }}><b style={{ fontWeight: 600 }}>{x.pj}</b> · <span style={{ color: x.ms && x.ms.st === "late" && !free ? T.red600 : undefined }}>{info}</span></button>; })
+          : <span style={{ fontSize: 12, color: T.ink500 }}>libre</span>}</span></li>; })}</ol>;
+    return (<div style={card}>{head}
+      {trows.map(row => <div key={row.t.id} className="e-act-scope" style={{ borderTop: "1px solid " + T.line }}><div style={{ padding: "10px 12px 4px" }}>{nameCell(row.t, row)}</div>{dayList(row.all)}</div>)}
+      {freeAll.length > 0 && <div style={{ borderTop: "1px solid " + T.line }}><div style={{ padding: "10px 12px 4px", fontSize: FZ.sm, fontWeight: 600, color: T.red600 }}>{lateMark}Sans testeur <span style={{ fontSize: 12, fontWeight: 400, color: T.ink500 }}>{freeSub} machine{freeSub > 1 ? "s" : ""} à affecter</span></div>{dayList(freeAll, true)}</div>}
+      <div style={{ borderTop: "1px solid " + T.line }}>{addRow}</div>
+    </div>);
+  }
+  return (<div style={card}>
+    {head}
+    <div style={{ overflowX: "auto", borderTop: "1px solid " + T.line }}>
       <div style={{ minWidth: LABEL_W + GRID_DAYS * 36 }}>
         <GridHead days={days} todayIso={todayIso} labelStyle={labelCell} label="Testeur" />
-        {trows.length === 0 && <div style={{ padding: "14px", fontSize: FZ.sm, color: T.ink500, borderTop: "1px solid " + T.line }}>Aucun testeur pour l'instant{canEdit ? " : ajoutez-en un ci-dessous." : "."}</div>}
-        {trows.map(({ t, items, lanes, conflict }) => (
-          <div key={t.id} style={rowStyle}>
-            <div style={{ ...labelCell, display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}>
-              {edit === t.id
-                ? <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <input defaultValue={t.name} onBlur={e => { const v = e.target.value.trim(); if (v && v !== t.name) upd(t.id, { name: v }); }} style={field()} aria-label="Nom" />
-                  <input defaultValue={t.email || ""} onBlur={e => { if (e.target.value.trim() !== (t.email || "")) upd(t.id, { email: e.target.value.trim() }); }} placeholder="E-mail (accès à l'onglet)" style={field()} aria-label="E-mail" />
-                  <div style={{ display: "flex", gap: 6 }}>
-                    {del === t.id ? <><button onClick={() => { setDel(null); setEdit(null); commit(dropTester(doc, t.id)); }} style={{ ...btn(true), background: T.red500 }}>Confirmer</button><button onClick={() => setDel(null)} style={btn(true, "ghost")}>Non</button></>
-                      : <><button onClick={() => setEdit(null)} style={btn(true)}>OK</button><button onClick={() => setDel(t.id)} style={btn(true, "ghost")}>Retirer</button></>}
-                  </div>
-                </div>
-                : <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <Avatar name={t.name} tint={personTint(t.name)[0]} size={24} />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: FZ.sm, fontWeight: 600, color: myTester && myTester.id === t.id ? T.teal600 : T.ink900, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.name}</div>
-                    {conflict ? <div style={{ fontFamily: T.fontLabel, fontSize: 12, fontWeight: 500, color: T.amber600 }}>Chevauchement</div> : <div style={{ fontSize: 12, color: T.ink500 }}>{items.length ? items.length + " machine" + (items.length > 1 ? "s" : "") : "libre"}{!t.email ? " · sans e-mail" : ""}</div>}
-                  </div>
-                  <button onClick={() => testerIcs(doc, t, rows)} aria-label={"Agenda de " + t.name + " (.ics)"} title={"Agenda de " + t.name + " (.ics) pour Outlook / Google Agenda"} style={{ border: "none", background: "transparent", color: T.ink500, cursor: "pointer", minWidth: 24, minHeight: 24, padding: 2, lineHeight: 0 }}><NavIcon name="calendar" size={15} /></button>
-                  {canEdit && <button onClick={() => setEdit(t.id)} aria-label={"Modifier " + t.name} title="Modifier / retirer" style={{ border: "none", background: "transparent", color: T.ink500, cursor: "pointer", minWidth: 24, minHeight: 24, padding: 2, lineHeight: 0 }}><NavIcon name="edit" size={15} /></button>}
-                </div>}
-            </div>
-            {lanesBox(items, lanes, t.id, false)}
+        {trows.length === 0 && <div style={{ padding: "14px", fontSize: FZ.sm, color: T.ink500, borderBottom: "1px solid " + T.line }}>Aucun testeur pour l'instant{canEdit ? " : ajoutez-en un ci-dessous." : "."}</div>}
+        {trows.map(row => (
+          <div key={row.t.id} className="e-act-scope" style={rowStyle}>
+            <div style={{ ...labelCell, display: "flex", flexDirection: "column", justifyContent: "center" }}>{nameCell(row.t, row)}</div>
+            {lanesBox(row.items, row.lanes, row.t.id, false)}
           </div>))}
         <div style={rowStyle}>
-          <div style={{ ...labelCell, display: "flex", alignItems: "center", fontFamily: T.fontLabel, fontSize: FZ.sm, fontWeight: 600, color: T.red600 }}>Sans testeur <span style={{ marginLeft: 6, color: T.ink500, fontWeight: 500 }}>{freeItems.length}</span></div>
+          <div style={{ ...labelCell, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <div style={{ fontSize: FZ.sm, fontWeight: 600, color: freeSub ? T.red600 : T.ink900 }}>{freeSub ? lateMark : null}Sans testeur</div>
+            <div style={{ fontSize: 12, color: T.ink500 }}>{freeSub ? freeSub + " machine" + (freeSub > 1 ? "s" : "") + " à affecter" : "toutes les machines ont un testeur"}</div>
+          </div>
           {lanesBox(freeItems, Math.max(1, ...freeItems.map(i => i.lane + 1)), "__free", true)}
         </div>
+        {addRow}
       </div>
     </div>
-    {canEdit && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "10px 14px", borderTop: "1px solid " + T.line, background: T.surface }}>
-      <span style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink500 }}>Équipe de test :</span>
-      <input list="tl-accounts" value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === "Enter") addTester(); }} placeholder="＋ Ajouter un testeur (nom ou compte connecté)" style={{ ...field(), width: 300 }} />
-      <datalist id="tl-accounts">{ctx.options.map(o => <option key={o.email} value={o.name}>{o.email}</option>)}</datalist>
-      <button onClick={addTester} disabled={!newName.trim()} style={btn(!!newName.trim())}>Ajouter</button>
-      <span style={{ fontSize: FZ.xs, color: T.ink500 }}>Un testeur choisi parmi les comptes connectés reçoit l'accès à cet onglet.</span>
-    </div>}
+    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "8px 14px" }}><GridLegend soft />{canEdit && <span style={{ marginLeft: "auto", fontSize: 12, color: T.ink500 }}>Glissez une barre sur un testeur pour l'affecter</span>}</div>
   </div>);
 }
 
 // ── Catalogue des tests (FAT interne / client / NOBO) ───────────────────────────────────────
-// v209 : un tableau par partie (N°, test, objectifs, actions) — en-têtes 12 px gris, lignes ≥ 36 px, champs sans cadre
-// qui en prennent un au survol / à la saisie.
+// v758 (audit Tests, maquette v758 validée) : le catalogue se lit (nom, objectifs, « référent · suppléant » en mots) ; un clic sur une
+// ligne l'ouvre en modification sur place (nom, objectifs, référent, suppléant, « Terminé ») ; ↑ ↓ et « Retirer » au survol (e-act),
+// retirer propose « Annuler » ; « Rétablir le modèle du fichier » dans le menu ⋯ ; au téléphone, une carte par test.
 function CatalogView({ doc, catalog, commit, testers = [] }) {
-  const [del, setDel] = useState(null), [reset, setReset] = useState(false);
+  const phone = useIsPhone();
+  const [edit, setEdit] = useState(null), [draft, setDraft] = useState({ name: "", obj: "" });
   const setSec = (k, list) => commit({ catalog: { ...catalog, [k]: list } });
   const move = (k, i, d) => { const l = [...catalog[k]]; const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setSec(k, l); };
-  const TH = { ...tableTh({ sticky: true }), padding: "8px 10px" }; // v313 : tableau commun
-  const TD = { padding: "4px 6px", borderBottom: "1px solid " + T.line, verticalAlign: "top" };
-  const cell = { ...field(), width: "100%", boxSizing: "border-box", border: "1px solid transparent", background: "transparent", minHeight: 32 };
+  const open = t => { setEdit(t.id); setDraft({ name: t.name, obj: t.obj || "" }); };
+  const done = (k, t) => { const name = draft.name.trim() || t.name; if (name !== t.name || draft.obj !== (t.obj || "")) setSec(k, catalog[k].map(x => x.id === t.id ? { ...x, name, obj: draft.obj } : x)); setEdit(null); };
+  const remove = async (k, t) => { const prev = { catalog, plans: doc.plans || {} };
+    const ok = await commit({ ...dropTestFromPlans(doc, k, t.id), catalog: { ...catalog, [k]: catalog[k].filter(x => x.id !== t.id) } });
+    if (ok !== false) notify("Test « " + t.name + " » retiré du catalogue", "info", { label: "Annuler", onClick: () => commit(prev) }); };
+  const add = k => { const t = { id: newId(k[0]), name: "Nouveau test", obj: "" }; setSec(k, [...catalog[k], t]); open(t); };
+  const reset = async () => { if (await askConfirm({ title: "Rétablir le modèle du fichier ?", message: "Le catalogue revient au modèle OP022-DP001-A : les tests ajoutés ou modifiés ici sont perdus.", confirmLabel: "Rétablir le modèle", danger: true })) commit({ catalog: DEFAULT_TEST_CATALOG }); };
+  const nm = id => { const p = testers.find(x => x.id === id); return p ? p.name : ""; };
+  const people = t => { const r = nm(t.ref), s = nm(t.sup); return r || s ? <>{r || <span style={{ color: T.ink500 }}>à choisir</span>}<span style={{ color: T.ink500 }}> · {s || "à choisir"}</span></> : <span style={{ color: T.ink500 }}>à choisir</span>; };
+  const sorted = [...testers].sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  const pick = (k, t, f, l) => <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 12, color: T.ink500 }}>{l}
+    <select className="e-sel" value={t[f] || ""} aria-label={l + " du test " + t.name} onChange={e => setSec(k, setTestPeople(catalog, k, t.id, { [f]: e.target.value })[k])} style={{ ...selInk(), color: t[f] ? T.ink900 : T.ink500, fontWeight: t[f] ? 600 : 500 }}>
+      <option value="">{testers.length ? "à choisir" : "Aucun testeur"}</option>
+      {sorted.filter(p => f === "ref" || p.id !== t.ref).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>;
+  const act = { border: "none", background: "transparent", color: T.ink700, cursor: "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 500, minHeight: 28, minWidth: 24, padding: "0 2px", textDecoration: "underline", textUnderlineOffset: 3 };
+  const cols = phone ? "1fr" : "44px minmax(0,.8fr) minmax(0,1.6fr) 210px 130px";
+  const fieldS = { ...field(), width: "100%", boxSizing: "border-box", border: "1px solid " + T.ink300, minHeight: 34, lineHeight: 1.5 };
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    <div style={{ ...CARD, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-      <span style={{ fontSize: FZ.sm, color: T.ink500 }}>Tests proposés pour chaque PJ (modèle OP022-DP001-A). On coche ensuite ceux à réaliser dans la fiche de tests de chaque machine.</span>
-      {reset ? <span style={{ display: "inline-flex", gap: 6 }}><button onClick={() => { setReset(false); commit({ catalog: DEFAULT_TEST_CATALOG }); }} style={{ ...btn(true), background: T.red500 }}>Rétablir le modèle</button><button onClick={() => setReset(false)} style={btn(true, "ghost")}>Annuler</button></span>
-        : <button onClick={() => setReset(true)} style={btn(true, "ghost")}>Rétablir le modèle du fichier</button>}
+    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <span style={{ fontSize: FZ.sm, color: T.ink500, flex: 1 }}>Tests proposés pour chaque PJ (modèle OP022-DP001-A) ; on coche ensuite ceux à réaliser dans la fiche de tests de chaque machine.</span>
+      <MoreMenu label="Autres actions du catalogue" items={[{ label: "Rétablir le modèle du fichier", onClick: reset, danger: true }]} />
     </div>
-    {SECTIONS.map(([k, label, hint]) => (<section key={k} aria-label={label} style={{ ...CARD, padding: 0, overflow: "hidden", background: "linear-gradient(" + SEC_BORDER[k]() + "," + SEC_BORDER[k]() + ") 20px 0 / 36px 4px no-repeat, " + T.card }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "10px 14px", flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900 }}>{label}</h2>
-        <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{hint} · {catalog[k].length} test{catalog[k].length > 1 ? "s" : ""}</span>
+    {SECTIONS.map(([k, label, hint]) => (<section key={k} aria-label={label} style={{ background: "linear-gradient(" + SEC_BORDER[k]() + "," + SEC_BORDER[k]() + ") 16px 0 / 36px 3px no-repeat, " + T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "14px 16px 8px", flexWrap: "wrap" }}>
+        <h2 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 600, color: T.ink900 }}>{label}</h2>
+        <span style={{ fontSize: 13, color: T.ink500 }}>{phone ? "" : hint + " · "}{catalog[k].length} test{catalog[k].length > 1 ? "s" : ""}</span>
       </div>
-      <div style={{ overflowX: "auto" }}>
-        <table className="enogia-cat" style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
-          <thead><tr><th style={{ ...TH, width: 44, textAlign: "right" }}>N°</th><th style={{ ...TH, width: "30%" }}>Test</th><th style={TH}>Objectifs</th><th style={{ ...TH, width: 200 }}>Référent · suppléant</th><th style={{ ...TH, width: 190 }} aria-label="Actions" /></tr></thead>
-          <tbody>{catalog[k].map((t, i) => (<tr key={t.id}>
-            <td style={{ ...TD, textAlign: "right", color: T.ink500, fontVariantNumeric: "tabular-nums", paddingTop: 11, fontSize: FZ.sm }}>{i + 1}</td>
-            <td style={TD}><input className="enogia-cat-in" defaultValue={t.name} key={t.id + t.name} onBlur={e => { const v = e.target.value.trim(); if (v && v !== t.name) setSec(k, catalog[k].map(x => x.id === t.id ? { ...x, name: v } : x)); }} style={{ ...cell, fontWeight: 600 }} aria-label={"Nom du test " + (i + 1)} /></td>
-            <td style={TD}><textarea className="enogia-cat-in" defaultValue={t.obj || ""} key={t.id + "o" + (t.obj || "")} rows={Math.max(1, Math.min(5, (t.obj || "").split("\n").length))} onBlur={e => { if (e.target.value !== (t.obj || "")) setSec(k, catalog[k].map(x => x.id === t.id ? { ...x, obj: e.target.value } : x)); }} placeholder="Objectifs du test" style={{ ...cell, resize: "vertical", lineHeight: 1.45, color: T.ink700 }} aria-label={"Objectifs du test " + (i + 1)} /></td>
-            <td style={TD}>{/* v740 : un référent et un suppléant par test, choisis parmi les testeurs */}
-              {[["ref", "Référent"], ["sup", "Suppléant"]].map(([f, l]) => <label key={f} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink500, minHeight: 30 }}><span style={{ width: 62 }}>{l}</span>
-                <select className="e-sel" value={t[f] || ""} aria-label={l + " du test " + t.name} onChange={e => setSec(k, setTestPeople(catalog, k, t.id, { [f]: e.target.value })[k])} style={{ ...selInk(), color: t[f] ? T.ink900 : T.ink500, fontWeight: t[f] ? 600 : 500 }}>
-                  <option value="">{testers.length ? "Personne" : "Aucun testeur"}</option>
-                  {[...testers].sort((a, b) => a.name.localeCompare(b.name, "fr")).filter(p => f === "ref" || p.id !== t.ref).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>)}
-            </td>
-            <td style={{ ...TD, whiteSpace: "nowrap", textAlign: "right" }}>
-              <button onClick={() => move(k, i, -1)} disabled={i === 0} style={{ ...btn(i > 0, "ghost"), minWidth: 30, minHeight: 30 }} aria-label={"Monter le test " + (i + 1)}>↑</button>{" "}
-              <button onClick={() => move(k, i, 1)} disabled={i === catalog[k].length - 1} style={{ ...btn(i < catalog[k].length - 1, "ghost"), minWidth: 30, minHeight: 30 }} aria-label={"Descendre le test " + (i + 1)}>↓</button>{" "}
-              {del === t.id
-                ? <><button onClick={() => { setDel(null); commit({ ...dropTestFromPlans(doc, k, t.id), catalog: { ...catalog, [k]: catalog[k].filter(x => x.id !== t.id) } }); }} style={{ ...btn(true), background: T.red500, minHeight: 30 }}>Confirmer</button> <button onClick={() => setDel(null)} style={{ ...btn(true, "ghost"), minHeight: 30 }}>Non</button></>
-                : <button onClick={() => setDel(t.id)} style={{ ...btn(true, "ghost"), minHeight: 30 }}>Supprimer</button>}
-            </td>
-          </tr>))}</tbody>
-        </table>
-      </div>
-      <div style={{ padding: "8px 14px" }}><button onClick={() => setSec(k, [...catalog[k], { id: newId(k[0]), name: "Nouveau test", obj: "" }])} style={btn(true, "ghost")}>＋ Ajouter un test</button></div>
+      {!phone && <div style={{ display: "grid", gridTemplateColumns: cols, gap: 14, padding: "6px 16px", borderTop: "1px solid " + T.line, fontSize: 12, color: T.ink500 }}><span style={{ textAlign: "right" }}>N°</span><span>Test</span><span>Objectifs</span><span>Référent · suppléant</span><span /></div>}
+      {catalog[k].map((t, i) => { const ed = edit === t.id, last = i === catalog[k].length - 1;
+        if (ed) return (<div key={t.id} onKeyDown={e => { if (e.key === "Escape") setEdit(null); }} style={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "44px minmax(0,2.4fr) 210px 130px", gap: 14, padding: "12px 16px", borderTop: "1px solid " + T.line, background: T.surface, boxShadow: "inset 3px 0 0 " + T.ink900, alignItems: "start" }}>
+          {!phone && <span style={{ textAlign: "right", color: T.ink500, fontSize: 13, paddingTop: 22, fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>}
+          <div style={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "minmax(0,.8fr) minmax(0,1.6fr)", gap: 10 }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: T.ink500 }}>Test<input autoFocus={AF} value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} onKeyDown={e => { if (e.key === "Enter") done(k, t); }} style={{ ...fieldS, fontWeight: 600 }} /></label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: T.ink500 }}>Objectifs<textarea value={draft.obj} rows={Math.max(2, Math.min(6, draft.obj.split("\n").length))} onChange={e => setDraft(d => ({ ...d, obj: e.target.value }))} placeholder="Un objectif par ligne" style={{ ...fieldS, resize: "vertical" }} /></label>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{pick(k, t, "ref", "Référent")}{pick(k, t, "sup", "Suppléant")}</div>
+          <div style={{ display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "center" : "flex-end", gap: 10 }}>
+            <button type="button" onClick={() => done(k, t)} style={btn(true)}>Terminé</button>
+            <button type="button" onClick={() => setEdit(null)} style={{ ...act, textDecoration: "none" }}>Annuler</button>
+          </div>
+        </div>);
+        const actions = <span className="e-act" style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end", alignItems: "center" }}>
+          <button type="button" onClick={e => { e.stopPropagation(); move(k, i, -1); }} disabled={i === 0} style={{ ...act, textDecoration: "none", opacity: i === 0 ? 0.35 : 1 }} aria-label={"Monter le test " + t.name}>↑</button>
+          <button type="button" onClick={e => { e.stopPropagation(); move(k, i, 1); }} disabled={last} style={{ ...act, textDecoration: "none", opacity: last ? 0.35 : 1 }} aria-label={"Descendre le test " + t.name}>↓</button>
+          <button type="button" onClick={e => { e.stopPropagation(); remove(k, t); }} style={act} aria-label={"Retirer le test " + t.name}>Retirer</button></span>;
+        const objs = <span style={{ fontSize: 13, color: T.ink500, lineHeight: 1.5, whiteSpace: "pre-line" }}>{t.obj || <i style={{ fontStyle: "normal", color: T.ink300 }}>Pas d'objectif écrit</i>}</span>;
+        return (<div key={t.id} className="e-act-scope e-hov" onClick={() => open(t)} style={{ display: "grid", gridTemplateColumns: cols, gap: phone ? 4 : 14, padding: phone ? "10px 14px" : "10px 16px", borderTop: "1px solid " + T.line, alignItems: "start", cursor: "pointer" }}>
+          {phone ? <>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><span style={{ color: T.ink500, fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{i + 1}</span><button type="button" onClick={e => { e.stopPropagation(); open(t); }} style={{ border: "none", background: "transparent", padding: 0, textAlign: "left", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink900, cursor: "pointer" }}>{t.name}</button></div>
+            {objs}<span style={{ fontSize: 12 }}>{people(t)}</span>{actions}</>
+          : <>
+            <span style={{ textAlign: "right", color: T.ink500, fontSize: 13, fontVariantNumeric: "tabular-nums", paddingTop: 1 }}>{i + 1}</span>
+            <button type="button" onClick={e => { e.stopPropagation(); open(t); }} aria-label={"Modifier le test " + t.name} style={{ border: "none", background: "transparent", padding: 0, textAlign: "left", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink900, cursor: "pointer", alignSelf: "start" }}>{t.name}</button>
+            {objs}<span style={{ fontSize: 13, color: T.ink900 }}>{people(t)}</span>{actions}</>}
+        </div>); })}
+      <button type="button" onClick={() => add(k)} className="e-hov" style={{ display: "block", width: "100%", textAlign: "left", border: "none", borderTop: "1px solid " + T.line, background: "transparent", padding: "10px 16px", minHeight: 40, fontFamily: T.font, fontSize: 13, fontWeight: 500, color: T.ink700, cursor: "pointer" }}>＋ Ajouter un test</button>
     </section>))}
   </div>);
 }

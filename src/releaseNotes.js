@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v758",
+    date: "2026-12-08",
+    title: "V758 : Tests, Par testeur, Catalogue et Checklists plus lisibles",
+    items: [
+      { t: "Tests", d: "Par testeur : une machine en retard reste sur la ligne de son testeur jusqu'à aujourd'hui ; au téléphone, la semaine de chaque testeur jour par jour." },
+      { t: "Tests", d: "Catalogue et Checklists se lisent d'abord : un clic sur une ligne l'ouvre en modification, les actions apparaissent au survol." },
+    ],
+  },
+  {
     id: "2026-12-v757",
     date: "2026-12-07",
     title: "V757 : Tests, planning des bancs plus lisible",

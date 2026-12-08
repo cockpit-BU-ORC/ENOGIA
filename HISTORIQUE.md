@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V752** : **Tests : livret versionné, étapes libres** : livret commun versionné (`testbook.v` / `top` / `log`, `testbook_v<N>`, `saveSteps`), « Appliquer à tous les PJ » / « Seulement PJxxx » (`askChoice`, `plans[PJ].book.v`, `usePjBook`), « Versions du livret » dans Tests › Checklists (Lire, Rétablir, Appliquer à tous, Remettre la version commune) ; livret et debug sans étape verrouillée, 📝 sur les étapes laissées derrière, signature du debug seulement quand tout est rempli.
 - **V751** : **Tests : invitations aux bonnes dates** : agenda .ics d'un testeur, un identifiant par suite de jours (`uid` = PJ-testeur-début) ; jours écrits dans la description de l'invitation Google.
 - **V750** : **SAV / MES : priorités P1 à P5 ; livret écrit sans fichier Word** : priorité de ticket P1–P5 (`prioOf`, `prioRank`, `isHighPrio` dans savFlow.js ; anciens h / m / b lus Haute = P1, Moyenne = P3, Basse = P5, sans réécriture) ; « Écrire le livret » même sans livret, import Word secondaire.
 - **V749** : **SAV : restaurer depuis la copie bêta** : « Restaurer depuis la copie bêta » lit `planning/beta_sav` (copie production → bêta) et remet les tickets et interventions absents par `restorePlan`.

@@ -3,8 +3,8 @@
 // supprimer, déplacer ; contrôle, consigne, « Option » (S.O. possible). Import d'un Word au format du modèle ou d'un texte collé
 // depuis Excel, avec aperçu ; « Remplacer » ou « Ajouter à la suite ». Rien n'est écrit avant « Enregistrer ».
 // Données : planning/tests.debugModel.sections (lu par toutes les fiches de tests et par l'export PDF).
-import React, { useEffect, useMemo, useState } from "react";
-import { glassPanel, T, FZF as FZ } from "../theme";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { glassPanel, T, FZF as FZ, btn as themeBtn } from "../theme";
 import { DEBUG_DOC, debugSections } from "../debugChecklist";
 import { parseDocxXml, parseChecklistText, docxDocumentXml, zipFiles } from "../checklistImport";
 import { parseManual, bookStepsOf, bookImages, slug } from "../manualImport";
@@ -16,6 +16,10 @@ import { BookVersions } from "./BookVersions"; // v752
 import { pinPlan } from "../bookVersions";
 import { shrink } from "../bookImg";
 import { useUnsavedGuard } from "../unsavedGuard";
+import { useIsPhone } from "../useIsPhone";
+import { AF } from "../autoFocusOk";
+import { notify, Chip, Tabs } from "./SharedUI";
+import { MoreMenu } from "./MoreMenu"; // v758
 
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const btn = (primary, ghost) => ({ padding: "0 12px", minHeight: 32, borderRadius: 8, border: "1px solid " + (primary && !ghost ? T.ink900 : T.line), background: primary && !ghost ? T.ink900 : T.card, color: primary && !ghost ? T.card : T.ink700, fontSize: FZ.sm, fontWeight: 600, cursor: "pointer", fontFamily: T.font });
@@ -52,64 +56,90 @@ function ImportDialog({ onApply, onClose }) {
   </div>);
 }
 
+// v758 (audit Tests, maquette v758 validée) : la checklist se lit (contrôle en encre, consigne en gris dessous, « option, peut être sans
+// objet ») ; un clic ouvre une seule ligne en modification (contrôle, consigne, bascule « Contrôle optionnel », « Terminé ») ; ↑ ↓ et
+// « Retirer » au survol (e-act) ; titre de section renommé au clic ; « Enregistré » en texte, « Importer… » et « Modèle d'origine »
+// dans le menu ⋯. Rien n'est écrit avant « Enregistrer » (comme avant).
 function DebugModelView({ doc, commit }) {
+  const phone = useIsPhone();
   const saved = useMemo(() => debugSections(doc && doc.debugModel), [doc]);
   const [secs, setSecs] = useState(saved), [dirty, setDirty] = useState(false), [imp, setImp] = useState(false), [msg, setMsg] = useState(null), [busy, setBusy] = useState(false);
+  const [ed, setEd] = useState(null), [edS, setEdS] = useState(null);
   useEffect(() => { if (!dirty) setSecs(saved); }, [saved, dirty]);
   useUnsavedGuard(dirty); // v340
-  const upd = fn => { setSecs(s => fn(s.map(x => ({ ...x, items: x.items.map(i => ({ ...i })) })))); setDirty(true); };
+  const clone = s => s.map(x => ({ ...x, items: x.items.map(i => ({ ...i })) }));
+  const upd = fn => { setSecs(s => fn(clone(s))); setDirty(true); };
   const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return arr; const c = arr.slice(); [c[i], c[j]] = [c[j], c[i]]; return c; };
-  const save = async () => { setBusy(true); const ok = await commit({ debugModel: { sections: secs, at: new Date().toISOString() } }); setBusy(false); if (ok !== false) { setDirty(false); setMsg({ t: "Checklist enregistrée : elle s'applique à toutes les machines." }); } else setMsg({ t: "L'enregistrement a échoué.", bad: true }); };
+  const save = async () => { setBusy(true); const ok = await commit({ debugModel: { sections: secs, at: new Date().toISOString() } }); setBusy(false); if (ok !== false) { setDirty(false); setEd(null); setEdS(null); setMsg({ t: "Checklist enregistrée : elle s'applique à toutes les machines." }); } else setMsg({ t: "L'enregistrement a échoué.", bad: true }); };
   const reset = async () => { if (!(await askConfirm({ title: "Revenir au modèle Word d'origine ?", message: "Modèle " + DEBUG_DOC.ref + ". Les lignes ajoutées ou modifiées seront perdues pour toutes les machines.", confirmLabel: "Revenir au modèle d'origine", danger: true }))) return; setBusy(true); const ok = await commit({ debugModel: null }); setBusy(false); if (ok !== false) { setDirty(false); setMsg({ t: "Modèle d'origine rétabli." }); } };
+  const removeItem = (si, ii) => { const before = clone(secs), it = secs[si].items[ii]; upd(a => { a[si].items = a[si].items.filter((_, k) => k !== ii); return a; }); notify("« " + it.label + " » retiré (rien n'est enregistré avant « Enregistrer »)", "info", { label: "Annuler", onClick: () => setSecs(before) }); };
+  const removeSec = async si => { const s = secs[si]; if (await askConfirm({ title: "Retirer la section « " + s.title + " » ?", message: "Ses " + s.items.length + " contrôles seront retirés du modèle (rien n'est enregistré avant « Enregistrer »).", confirmLabel: "Retirer la section", danger: true })) upd(a => a.filter((_, k) => k !== si)); };
   const total = secs.reduce((a, s) => a + s.items.length, 0);
+  const act = { border: "none", background: "transparent", color: T.ink700, cursor: "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 500, minHeight: 28, minWidth: 24, padding: "0 2px", textDecoration: "underline", textUnderlineOffset: 3 };
+  const arrow = (on, lab, fn) => <button type="button" aria-label={lab} disabled={!on} onClick={e => { e.stopPropagation(); fn(); }} style={{ ...act, textDecoration: "none", opacity: on ? 1 : 0.35 }}>{lab.startsWith("Monter") ? "↑" : "↓"}</button>;
+  const fld = { ...field, border: "1px solid " + T.ink300, minHeight: 34, lineHeight: 1.5 };
+  const lbl = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: T.ink500 };
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "12px 14px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
       <div style={{ flex: "1 1 320px" }}>
-        <div style={{ fontSize: 16, fontWeight: 600 }}>Checklist de debug · modèle</div>
-        <div style={{ fontSize: 13, color: T.ink500 }}>{secs.length} sections · {total} contrôles · s'applique à toutes les machines (fiche de tests et export PDF). Elle ne se modifie qu'ici, pas depuis un PJ.</div>
+        <h2 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: T.ink900 }}>Checklist de debug · modèle</h2>
+        <div style={{ fontSize: 13, color: T.ink500 }}>{secs.length} sections · {total} contrôles{phone ? "" : " · s'applique à toutes les machines (fiche de tests et export PDF) ; elle ne se modifie qu'ici, pas depuis un PJ"}</div>
       </div>
-      <button type="button" style={btn(false, true)} onClick={() => setImp(true)}>Importer…</button>
-      <button type="button" style={btn(false, true)} onClick={reset} disabled={busy}>Modèle d'origine</button>
-      {dirty && <button type="button" style={btn(false, true)} onClick={() => { setSecs(saved); setDirty(false); }}>Annuler les modifications</button>}
-      <button type="button" style={btn(dirty)} disabled={!dirty || busy} onClick={save}>{busy ? "Enregistrement…" : dirty ? "Enregistrer" : "✓ Enregistré"}</button>
-    </section>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+        {dirty ? <><button type="button" onClick={() => { setSecs(saved); setDirty(false); setEd(null); setEdS(null); }} style={{ ...act, textDecoration: "none", fontSize: 13 }}>Annuler les modifications</button>
+          <button type="button" style={themeBtn("pri", "sm")} disabled={busy} onClick={save}>{busy ? "Enregistrement…" : "Enregistrer"}</button></>
+          : <span style={{ fontSize: 13, color: T.ink500 }}>Enregistré</span>}
+        <MoreMenu label="Autres actions de la checklist" items={[{ label: "Importer une checklist…", onClick: () => setImp(true) }, { label: "Revenir au modèle d'origine", onClick: reset, danger: true, disabled: busy }]} />
+      </span>
+    </div>
     {msg && <div role="status" style={{ fontSize: FZ.sm, fontWeight: 600, color: msg.bad ? T.red600 : T.emerald600 }}>{msg.t}</div>}
     {secs.map((s, si) => <section key={s.id} aria-label={"Section " + s.title} style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 10px", background: T.surfaceAlt }}>
-        <input value={s.title} onChange={e => upd(a => { a[si].title = e.target.value; return a; })} aria-label="Titre de la section" style={{ ...field, fontWeight: 600, maxWidth: 420, background: T.card }} />
-        <span style={{ fontSize: 12, color: T.ink500, marginRight: "auto" }}>{s.items.length} contrôle{s.items.length > 1 ? "s" : ""}</span>
-        <button type="button" aria-label="Monter la section" style={mini} disabled={si === 0} onClick={() => upd(a => move(a, si, -1))}>↑</button>
-        <button type="button" aria-label="Descendre la section" style={mini} disabled={si === secs.length - 1} onClick={() => upd(a => move(a, si, 1))}>↓</button>
-        <button type="button" aria-label="Supprimer la section" style={{ ...mini, color: T.red600 }} onClick={async () => { if (await askConfirm({ title: "Supprimer la section « " + s.title + " » ?", message: "Ses " + s.items.length + " contrôles seront retirés du modèle (rien n'est enregistré avant « Enregistrer »).", confirmLabel: "Supprimer la section", danger: true })) upd(a => a.filter((_, k) => k !== si)); }}>×</button>
+      <div className="e-act-scope" style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "12px 16px 8px", flexWrap: "wrap" }}>
+        {edS === s.id ? <input autoFocus={AF} value={s.title} onChange={e => upd(a => { a[si].title = e.target.value; return a; })} onBlur={() => setEdS(null)} onKeyDown={e => { if (e.key === "Enter" || e.key === "Escape") setEdS(null); }} aria-label="Titre de la section" style={{ ...fld, fontWeight: 600, maxWidth: 420 }} />
+          : <button type="button" onClick={() => setEdS(s.id)} title="Renommer la section" style={{ border: "none", background: "transparent", padding: 0, fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, color: T.ink900, cursor: "text", textAlign: "left" }}>{s.title || "Section sans titre"}</button>}
+        <span style={{ fontSize: 13, color: T.ink500 }}>{s.items.length} contrôle{s.items.length > 1 ? "s" : ""}</span>
+        <span className="e-act" style={{ marginLeft: "auto", display: "inline-flex", gap: 6, alignItems: "center" }}>
+          {arrow(si > 0, "Monter la section " + s.title, () => upd(a => move(a, si, -1)))}{arrow(si < secs.length - 1, "Descendre la section " + s.title, () => upd(a => move(a, si, 1)))}
+          <button type="button" onClick={() => removeSec(si)} style={act} aria-label={"Retirer la section " + s.title}>Retirer</button></span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(160px,1fr) minmax(220px,2fr) 82px 120px", gap: 0 }}>
-        {["Contrôle", "Consigne", "Option", ""].map(h => <div key={h} style={{ fontSize: 12, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</div>)}
-        {s.items.map((it, ii) => <React.Fragment key={it.id}>
-          <div style={{ padding: "4px 6px", borderBottom: "1px solid " + T.line }}><input value={it.label} onChange={e => upd(a => { a[si].items[ii].label = e.target.value; return a; })} aria-label="Contrôle" style={field} /></div>
-          <div style={{ padding: "4px 6px", borderBottom: "1px solid " + T.line }}><textarea value={it.hint} rows={Math.min(4, Math.max(1, String(it.hint).split("\n").length))} onChange={e => upd(a => { a[si].items[ii].hint = e.target.value; return a; })} aria-label={"Consigne : " + it.label} style={{ ...field, resize: "vertical", lineHeight: 1.4 }} /></div>
-          <label style={{ padding: "4px 8px", borderBottom: "1px solid " + T.line, display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: T.ink700 }}><input type="checkbox" checked={!!it.opt} onChange={e => upd(a => { a[si].items[ii].opt = e.target.checked; return a; })} />S.O.</label>
-          <div style={{ padding: "4px 6px", borderBottom: "1px solid " + T.line, display: "flex", gap: 4, alignItems: "center" }}>
-            <button type="button" aria-label={"Monter " + it.label} style={mini} disabled={ii === 0} onClick={() => upd(a => { a[si].items = move(a[si].items, ii, -1); return a; })}>↑</button>
-            <button type="button" aria-label={"Descendre " + it.label} style={mini} disabled={ii === s.items.length - 1} onClick={() => upd(a => { a[si].items = move(a[si].items, ii, 1); return a; })}>↓</button>
-            <button type="button" aria-label={"Supprimer " + it.label} style={{ ...mini, color: T.red600 }} onClick={() => upd(a => { a[si].items = a[si].items.filter((_, k) => k !== ii); return a; })}>×</button>
+      {s.items.map((it, ii) => { const last = ii === s.items.length - 1;
+        if (ed === it.id) return (<div key={it.id} onKeyDown={e => { if (e.key === "Escape") setEd(null); }} style={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "44px minmax(0,1fr) 190px", gap: 14, padding: "12px 16px", borderTop: "1px solid " + T.line, background: T.surface, boxShadow: "inset 3px 0 0 " + T.ink900, alignItems: "start" }}>
+          {!phone && <span style={{ textAlign: "right", color: T.ink500, fontSize: 13, paddingTop: 22, fontVariantNumeric: "tabular-nums" }}>{ii + 1}</span>}
+          <div style={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "minmax(0,.7fr) minmax(0,1.6fr)", gap: 10 }}>
+            <label style={lbl}>Contrôle<input autoFocus={AF} value={it.label} onChange={e => upd(a => { a[si].items[ii].label = e.target.value; return a; })} onKeyDown={e => { if (e.key === "Enter") setEd(null); }} style={{ ...fld, fontWeight: 600 }} /></label>
+            <label style={lbl}>Consigne<textarea value={it.hint} rows={Math.min(5, Math.max(2, String(it.hint).split("\n").length))} onChange={e => upd(a => { a[si].items[ii].hint = e.target.value; return a; })} style={{ ...fld, resize: "vertical" }} /></label>
           </div>
-        </React.Fragment>)}
-      </div>
-      <div style={{ padding: "6px 10px" }}><button type="button" onClick={() => upd(a => { a[si].items.push({ id: nid("x"), label: "Nouveau contrôle", hint: "", opt: false }); return a; })} style={{ border: "none", background: "transparent", color: T.ink700, fontWeight: 600, fontSize: FZ.sm, cursor: "pointer", fontFamily: T.font, minHeight: 28 }}>＋ Ajouter un contrôle</button></div>
+          <div style={{ display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "center" : "flex-end", gap: 10, flexWrap: "wrap" }}>
+            <Chip toggle on={!!it.opt} onClick={() => upd(a => { a[si].items[ii].opt = !a[si].items[ii].opt; return a; })} title="Un contrôle optionnel peut être marqué « sans objet » sur une machine">Contrôle optionnel</Chip>
+            <button type="button" onClick={() => setEd(null)} style={themeBtn("pri", "sm")}>Terminé</button>
+          </div>
+        </div>);
+        return (<div key={it.id} className="e-act-scope e-hov" onClick={() => { setEd(it.id); setEdS(null); }} style={{ display: "grid", gridTemplateColumns: phone ? "24px minmax(0,1fr)" : "44px minmax(0,1fr) 130px", gap: phone ? 8 : 14, padding: phone ? "9px 12px" : "9px 16px", borderTop: "1px solid " + T.line, alignItems: "start", cursor: "pointer" }}>
+          <span style={{ textAlign: "right", color: T.ink500, fontSize: 13, fontVariantNumeric: "tabular-nums", paddingTop: 1 }}>{ii + 1}</span>
+          <div style={{ minWidth: 0 }}>
+            <button type="button" onClick={e => { e.stopPropagation(); setEd(it.id); setEdS(null); }} aria-label={"Modifier le contrôle " + it.label} style={{ border: "none", background: "transparent", padding: 0, textAlign: "left", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, color: T.ink900, cursor: "pointer" }}>{it.label || "Contrôle sans nom"}</button>
+            {it.opt && <span style={{ fontSize: 12, color: T.ink500 }}> · option, peut être sans objet</span>}
+            {it.hint && <div style={{ fontSize: 13, color: T.ink500, lineHeight: 1.5, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{it.hint}</div>}
+            {phone && <span className="e-act" style={{ display: "inline-flex", gap: 6 }}>{arrow(ii > 0, "Monter " + it.label, () => upd(a => { a[si].items = move(a[si].items, ii, -1); return a; }))}{arrow(!last, "Descendre " + it.label, () => upd(a => { a[si].items = move(a[si].items, ii, 1); return a; }))}<button type="button" onClick={e => { e.stopPropagation(); removeItem(si, ii); }} style={act} aria-label={"Retirer " + it.label}>Retirer</button></span>}
+          </div>
+          {!phone && <span className="e-act" style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end", alignItems: "center" }}>
+            {arrow(ii > 0, "Monter " + it.label, () => upd(a => { a[si].items = move(a[si].items, ii, -1); return a; }))}{arrow(!last, "Descendre " + it.label, () => upd(a => { a[si].items = move(a[si].items, ii, 1); return a; }))}
+            <button type="button" onClick={e => { e.stopPropagation(); removeItem(si, ii); }} style={act} aria-label={"Retirer " + it.label}>Retirer</button></span>}
+        </div>); })}
+      <button type="button" className="e-hov" onClick={() => { const id = nid("x"); upd(a => { a[si].items.push({ id, label: "Nouveau contrôle", hint: "", opt: false }); return a; }); setEd(id); }} style={{ display: "block", width: "100%", textAlign: "left", border: "none", borderTop: "1px solid " + T.line, background: "transparent", padding: "10px 16px", minHeight: 40, fontFamily: T.font, fontSize: 13, fontWeight: 500, color: T.ink700, cursor: "pointer" }}>＋ Ajouter un contrôle</button>
     </section>)}
-    <div><button type="button" style={btn(false, true)} onClick={() => upd(a => [...a, { id: nid("s"), title: "Nouvelle section", items: [] }])}>＋ Ajouter une section</button></div>
+    <div><button type="button" className="e-hov" onClick={() => { const id = nid("s"); upd(a => [...a, { id, title: "Nouvelle section", items: [] }]); setEdS(id); }} style={{ border: "none", background: "transparent", padding: "8px 4px", minHeight: 36, fontFamily: T.font, fontSize: 13, fontWeight: 500, color: T.ink700, cursor: "pointer" }}>＋ Ajouter une section</button></div>
     {imp && <ImportDialog onClose={() => setImp(false)} onApply={(res, mode) => { upd(a => mode === "replace" ? res : [...a, ...res]); setImp(false); setMsg({ t: "Import prêt : vérifiez puis « Enregistrer »." }); }} />}
   </div>);
 }
 
 // ── v337 : Tests › Checklists en trois onglets — checklist de debug (ci-dessus), livret de configuration (D13), fréquences et vibrations (D14)
+// v758 : sous-onglets soulignés (Tabs, V458), comme les onglets de la page
 export function ChecklistsView({ doc, commit, book, bookApi }) {
-  const [tab, setTab] = useState("debug");
-  const tabs = [["debug", "Checklist de debug"], ["book", "Livret de configuration"], ["vib", "Fréquences et vibrations"]];
-  return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    <div role="tablist" aria-label="Modèles des fiches de tests" style={{ display: "inline-flex", alignSelf: "flex-start", background: T.surfaceAlt, borderRadius: 8, padding: 2, gap: 2 }}>
-      {tabs.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: "none", borderRadius: 8, minHeight: 32, padding: "0 14px", fontSize: FZ.sm, fontWeight: 600, cursor: "pointer", fontFamily: T.font, background: tab === id ? T.card : "transparent", color: tab === id ? T.ink900 : T.ink500 }}>{l}</button>)}
-    </div>
+  const [tab, setTab] = useState("debug"), phone = useIsPhone();
+  const tabs = [{ id: "debug", label: "Checklist de debug" }, { id: "book", label: phone ? "Livret" : "Livret de configuration" }, { id: "vib", label: phone ? "Fréquences" : "Fréquences et vibrations" }];
+  return <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <Tabs tabs={tabs} value={tab} onChange={setTab} label="Modèles des fiches de tests" />
     {tab === "debug" && <DebugModelView doc={doc} commit={commit} />}
     {tab === "book" && <BookImportView book={book} bookApi={bookApi} plans={doc && doc.plans} onUnpin={pj => commit({ plans: { ...(doc.plans || {}), [pj]: pinPlan(doc.plans[pj], null) } })} />}
     {tab === "vib" && <VibModelView doc={doc} commit={commit} />}
@@ -120,6 +150,7 @@ export function ChecklistsView({ doc, commit, book, bookApi }) {
 const imgKey = src => slug(src).replace(/\//g, "-");
 const EMPTY_BOOK = { title: "Livret de configuration", ref: "", chapters: [] }; // v750 : livret écrit sur place, sans Word
 function BookImportView({ book, bookApi, plans, onUnpin }) {
+  const fileRef = useRef(null);
   const [read, setRead] = useState(null), [prev, setPrev] = useState(null), [busy, setBusy] = useState(""), [err, setErr] = useState(""), [meta, setMeta] = useState({ title: "", ref: "" });
   const cur = bookStepsOf(book), pick = async e => {
     const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; setErr(""); setPrev(null); setBusy("Lecture du manuel…");
@@ -150,7 +181,9 @@ function BookImportView({ book, bookApi, plans, onUnpin }) {
       {cur.length > 0 && <button type="button" onClick={() => setRead({ mode: "read" })} style={btn(true, true)}>Lire le livret</button>}
       {/* v750 (demandé : « on ne veut plus passer par le fichier Word, le modifier en live ») : « Écrire le livret » même quand aucun livret n'existe ; l'import Word devient secondaire */}
       {bookApi && <button type="button" onClick={() => setRead({ mode: "edit" })} style={btn(true)}>{cur.length ? "Modifier le livret" : "Écrire le livret"}</button>}{/* v731 (maquette V733, point A) : modifier sur place */}{/* v729 (point 2D) : le livret se lit seul, comme un mode d'emploi */}
-      <label title="Remplace tout le livret par le contenu d'un manuel Word" style={{ ...btn(false), display: "inline-flex", alignItems: "center", cursor: busy ? "default" : "pointer" }}>{cur.length ? "Remplacer par un manuel Word…" : "Partir d'un manuel Word…"}<input type="file" accept=".docx" disabled={!!busy} onChange={pick} aria-label="Manuel Word (.docx)" style={{ display: "none" }} /></label>
+      <input ref={fileRef} type="file" accept=".docx" disabled={!!busy} onChange={pick} aria-label="Manuel Word (.docx)" style={{ display: "none" }} />
+      <MoreMenu label="Autres actions du livret" items={[{ label: cur.length ? "Remplacer par un manuel Word…" : "Partir d'un manuel Word…", hint: "Remplace tout le livret par le contenu d'un manuel Word", disabled: !!busy, onClick: () => fileRef.current && fileRef.current.click() }]} />{/* v758 : action rare, dans le menu ⋯ */}
+      {!prev && cur.length > 0 && <ol style={{ flexBasis: "100%", margin: "4px 0 0", paddingLeft: 20, fontSize: 13, color: T.ink700 }}>{book.chapters.map(c => <li key={c.id} style={{ marginBottom: 4 }}><b style={{ color: T.ink900 }}>{c.title}</b> <span style={{ color: T.ink500 }}>({c.steps.length} étape{c.steps.length > 1 ? "s" : ""})</span></li>)}</ol>}{/* v758 : le sommaire dans le même cadre */}
     </section>
     {read && read.mode === "read" && <BookReader r={null} book={book} bookApi={bookApi} canMark={false} io={null} focus={read.id ? { id: read.id } : null} onEdit={id => setRead({ mode: "edit", id })} onClose={() => setRead(null)} />}
     {read && read.mode === "edit" && <BookEditor book={book || EMPTY_BOOK} bookApi={bookApi} startId={read.id} onRead={id => setRead({ mode: "read", id })} onClose={() => setRead(null)} />}
@@ -167,9 +200,6 @@ function BookImportView({ book, bookApi, plans, onUnpin }) {
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}><button type="button" style={btn(false, true)} onClick={() => setPrev(null)}>Annuler</button><button type="button" style={btn(true)} disabled={!!busy || !bookApi} onClick={save}>Enregistrer le livret</button></div>
     </section>}
     {!prev && cur.length > 0 && <BookVersions book={book} bookApi={bookApi} plans={plans} onUnpin={onUnpin} />}
-    {!prev && cur.length > 0 && <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "10px 14px" }}>
-      <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: T.ink700 }}>{book.chapters.map(c => <li key={c.id} style={{ marginBottom: 4 }}><b style={{ color: T.ink900 }}>{c.title}</b> <span style={{ color: T.ink500 }}>({c.steps.length} étape{c.steps.length > 1 ? "s" : ""})</span></li>)}</ol>
-    </section>}
   </div>;
 }
 
@@ -188,15 +218,15 @@ function VibModelView({ doc, commit }) {
   return <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><div style={{ flex: "1 1 320px" }}><div style={{ fontSize: 16, fontWeight: 600 }}>Fréquences turbines et vibrations</div>
       <div style={{ fontSize: 13, color: T.ink500 }}>Étape de la checklist de debug : la fréquence est figée (affichée), le testeur saisit la vibration relevée ; au-dessus de la limite, la ligne passe en rouge.</div></div>
-      <button type="button" style={btn(dirty)} disabled={!dirty} onClick={save}>{dirty ? "Enregistrer" : "✓ Enregistré"}</button></div>
+      {dirty ? <button type="button" style={themeBtn("pri", "sm")} onClick={save}>Enregistrer</button> : <span style={{ fontSize: 13, color: T.ink500 }}>Enregistré</span>}</div>{/* v758 : « Enregistré » est un état, pas un bouton */}
     {msg && <div role="status" style={{ fontSize: FZ.sm, fontWeight: 600, color: /échoué/.test(msg) ? T.red600 : T.emerald600 }}>{msg}</div>}
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(90px,1.4fr) minmax(70px,1fr) minmax(70px,1fr) 40px", gap: 6, alignItems: "center" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(120px,320px) minmax(90px,150px) minmax(90px,150px) auto", justifyContent: "start", gap: 6, alignItems: "center" }}>
       {["Point de mesure", "Fréquence figée", "Limite de vibrations", ""].map(h => <div key={h} style={{ fontSize: 12, color: T.ink500 }}>{h}</div>)}
       {rows.map((r, i) => <React.Fragment key={r.id}>
         <input value={r.label} onChange={e => upd(i, { label: e.target.value })} aria-label="Point de mesure" style={field} />
         <input value={r.freq} onChange={e => upd(i, { freq: e.target.value })} placeholder="ex. 500 Hz" aria-label={"Fréquence figée : " + r.label} style={field} />
         <input value={r.limit} onChange={e => upd(i, { limit: e.target.value })} placeholder="ex. 4,5 mm/s" aria-label={"Limite de vibrations : " + r.label} style={field} />
-        <button type="button" aria-label={"Supprimer " + r.label} style={{ ...mini, color: T.red600 }} onClick={() => { setRows(L => L.filter((_, k) => k !== i)); setDirty(true); }}>×</button>
+        <button type="button" aria-label={"Retirer " + r.label} style={{ border: "none", background: "transparent", color: T.ink700, cursor: "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 500, minHeight: 28, textDecoration: "underline", textUnderlineOffset: 3, justifySelf: "start" }} onClick={() => { setRows(L => L.filter((_, k) => k !== i)); setDirty(true); }}>Retirer</button>
       </React.Fragment>)}
     </div>
     <div><button type="button" onClick={() => { setRows(L => [...L, { id: nid("v"), label: "Nouveau point", freq: "", limit: "" }]); setDirty(true); }} style={{ border: "none", background: "transparent", color: T.ink700, fontWeight: 600, fontSize: FZ.sm, cursor: "pointer", fontFamily: T.font, minHeight: 28 }}>＋ Ajouter un point de mesure</button></div>

@@ -6793,3 +6793,19 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Cadrans (`WidgetBoard fine`, utilisé par `WidgetArrange` : Tests › Par semaine et KPI › Synthèse) : la grille passe au pas de 7 px (au lieu de 49), une case suit son contenu à 21 px près ; plus de bande vide sous une case.
 - Fichiers : `src/components/TestsTab.js`, `src/components/WidgetBoard.js`, `src/styles.css`.
 - Pas de nouvelle clé `localStorage`.
+
+## V758 — Tests : Par testeur, Catalogue et Checklists plus lisibles
+- Suite de l'audit de la page Tests (maquette `maquettes-design/v758-tests-suite.html` validée, « Go pour le code »). Principe commun : on lit d'abord, on modifie sur place ; les actions d'une ligne apparaissent au survol, au clavier et toujours au doigt (`e-act`).
+- Par testeur (`TesterTimeline`) :
+  - corrigé : une machine en retard restait hors de la vue (période finie) et son testeur était dit « libre » ; son dernier morceau s'étire jusqu'à aujourd'hui (comme le planning des bancs) et la ligne dit « PJ903-2 en retard de 8 jours » ;
+  - barres du planning des bancs (`softTone`, PJ et gamme, « jour n sur m », « prévu le … », « en retard de N jours », texte court sur une barre de 1 ou 2 jours, détail dans la bulle) ; plus de police à chasse fixe ni de rond d'initiales ;
+  - sous le nom : « 1 machine · libre le 11 déc. » ou « libre jusqu'au … » ; Agenda et Modifier au survol ; « sans e-mail » seulement dans la bulle de l'agenda ; retirer un testeur passe par `askConfirm` ;
+  - « Sans testeur » avec le losange et « N machines à affecter », barres en contour « à affecter » ; « ＋ Ajouter un testeur » en bas de la liste (le champ s'ouvre sur place) ;
+  - en-tête : « Testeurs », dates en mots, ‹ Aujourd'hui › comme Par semaine ; aujourd'hui en encre (date soulignée, trait fin, V742), fériés hachurés avec leur date ; légende et « Glissez une barre… » en bas ;
+  - téléphone : la semaine de chaque testeur jour par jour (pastilles), ‹ › par semaine.
+- Catalogue (`CatalogView`) : tableau en lecture (nom, objectifs en texte, « référent · suppléant » en mots, « à choisir ») ; un clic ouvre la ligne en modification (nom, objectifs, référent, suppléant, « Terminé », Échap = annuler) ; ↑ ↓ et « Retirer » au survol, retirer propose « Annuler » ; « Rétablir le modèle du fichier » dans le menu ⋯ (`askConfirm`) ; « ＋ Ajouter un test » en ligne de texte ; téléphone : une carte par test.
+- Checklists (`ChecklistsView`) : sous-onglets `Tabs` ; checklist de debug en liste (contrôle, consigne en gris, « option, peut être sans objet »), une seule ligne modifiable à la fois (bascule `Chip toggle` « Contrôle optionnel ») ; titre de section renommé au clic ; ↑ ↓ et « Retirer » au survol (retirer un contrôle propose « Annuler ») ; « Enregistré » en texte, « Enregistrer » seulement quand il y a des modifications ; « Importer une checklist… » et « Revenir au modèle d'origine » dans ⋯ ; livret : sommaire dans le même cadre, « Remplacer par un manuel Word… » dans ⋯ ; fréquences : colonnes étroites, « Retirer » en texte, « Enregistré » en texte.
+- Nouveau : `src/components/MoreMenu.js` (menu ⋯ des actions rares : fond plein, rayon 16, Échap, clic dehors, focus rendu).
+- Pas encore fait : l'ordre par glisser (poignée ⋮⋮) du Catalogue et des Checklists ; l'ordre reste aux flèches ↑ ↓.
+- Fichiers : `src/components/TestsTab.js`, `src/components/ChecklistsView.js`, `src/components/MoreMenu.js`.
+- Pas de nouvelle clé `localStorage`.
