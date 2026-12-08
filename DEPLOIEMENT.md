@@ -6928,3 +6928,15 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 ## V770 — Ressort seulement en bas
 - Demandé : « pas d'effet ressort vers le haut, uniquement en bas ». `src/overscroll.js` : un geste vers le haut en haut d'une zone ne l'étire plus (un étirement en cours en bas revient en place).
 - Fichiers : `src/overscroll.js`. Pas de nouvelle clé `localStorage`.
+
+## V771 — SAV / MES plus lisible
+- Maquette `maquettes-design/v771-sav.html` validée (« Go, comme proposé » : A chiffres clés seulement sur Tickets, B frise sur la semaine en cours, C phrase si l'affectation est vide).
+- Tickets : `Kpi` sans rond d'icône, en bande (`.e-sav-kband`, filets) ; au téléphone deux chiffres + une ligne (`.e-sav-kline`) ; `PrioPill` / `TypePill` (point + mot, P1 losange rouge, P2 ambre, P3 à P5 gris, type en gris) ; avancement « 4 / 7 · étape » ; « ＋ Nouveau ticket », « ＋ Intervention sur site », « ＋ Projet du parc » dans l'en-tête de leur tableau, « Types de ticket » / « Types de fournitures » dans ⋯ (`MoreMenu`).
+- Fiche d'un ticket : étape en cours = trait d'encre (plus de fond ambre), étapes faites cochées à l'encre, « Commenter » au survol (`e-act`), nombre de commentaires seulement s'il y en a ; « Passer à : … ».
+- Dates en mots partout dans la page (`fd`, `fdd`, `fspan` : « du 9 au 11 déc. »), l'année seulement hors année en cours.
+- Planning des équipes : aujourd'hui en encre (date soulignée, deux traits) dans l'en-tête et les lignes ; ouverture sur le lundi de la semaine en cours ; « ＋ » de la ligne Demandes au survol (`.e-sav-add`) ; barres sur deux lignes (PJ / site) ; en sombre, barre plus claire et texte foncé ; légende courte + « Comment faire ? » (`HowTo`) ; Équipe et Disponibilités dans ⋯ et en lien ; demandes en attente = trait ambre, une seule action pleine (`firstAct`), « Refuser » sans cadre.
+- Disponibilités : interrupteurs (`Chip toggle`), état du jour en mots, « Non dispo ou congés » au survol, règle de réservation dans « Comment ça marche ? », aujourd'hui en encre.
+- KPI : « depuis le 1 janv. », phrase quand personne n'est allé sur site (avec les jours prévus), graphiques en encre (pas de bleu / orange), « par type » en une ligne quand chaque type vaut 1, mois vides du début retirés.
+- Parc : dates en mots, aide de la carte dans « Comment faire ? », plus de « ville non saisie ».
+- Pas fait : liste de la semaine au téléphone pour le planning (la frise reste, ouverte sur la semaine en cours), tickets en cartes au téléphone (le tableau défile).
+- Fichiers : `src/components/SavPage.js`, `src/styles.css`. Pas de nouvelle clé `localStorage`.

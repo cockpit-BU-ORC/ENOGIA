@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V765** : **Production ORC plus lisible** : maquette v765 codée (cartes à filet, une action pleine par écran, actions rares dans ⋯ `OrcMore`, Montage en deux colonnes, chiffres du tableau de bord en `KpiBand` et règles repliées, aujourd'hui en encre au Planning, dates en mots, phase écrite) ; nombres des onglets `PlanSwitch` en gris.
 - **V764** : **Ressort en fin de défilement** : `installOverscroll` (src/overscroll.js, `rubber` testé) — une zone qui défile arrivée au bout s'étire à la molette puis revient ; pas sur Mac ni au doigt, rien si « réduire les animations », `data-no-spring` pour refuser.
 - **V763** : **Turbines plus lisibles ; Transport des Achats** : maquette v763 codée (Production du kit de Jérémie : cartes à filet, flèches derrière « Modifier la page », frise en mots, aujourd'hui en encre ; Besoins : actions rares dans ⋯, trait rouge en tête, « N j de retard », logements gris) ; dates de la Liste aussi dans la fiche complète ; `achats.transport` ajouté aux accès.
 - **V762** : **Fiche d'un PJ, les infos de la Liste pour les autres** : `ficheAccess` (complète pour propriétaire, admins, rôle `cdp` avec bandeau « PJ de X », CdP ORC nommé ; atelier = Liste + jours de production + « Signaler un problème » ; autres = Liste), dates de la Liste en tuiles, « Poser une question à … » par `AskBox` sans montrer le fil.

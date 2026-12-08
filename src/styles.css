@@ -809,6 +809,11 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 
 /* v377 : SAV, vue chef de projet — un jour libre ou avec de la place se propose au survol / au focus */
 .e-sav-slot .e-sav-plus { opacity: .55; }
+/* v771 (audit SAV, point 10) : le « + » de la ligne Demandes n'apparaît qu'au survol de sa case (toujours au doigt) */
+@media (hover: hover) and (pointer: fine) { .e-sav-add { opacity: 0; transition: opacity var(--e-dur-micro) ease; } .e-sav-add:hover, .e-sav-add:focus-visible { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent) !important; } }
+.e-howto summary::-webkit-details-marker { display: none; }
+.e-sav-kline { display: none; }
+@media (max-width: 600px) { .e-sav-kband { grid-template-columns: 1fr 1fr !important; } .e-sav-kband > .e-sav-kpi:nth-child(n+3) { display: none; } .e-sav-kline { display: block; } .e-sav-kband > .e-sav-kpi > div:last-child:not(:nth-child(2)) { display: none; } }
 .e-sav-slot:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 @media (hover: hover) { .e-sav-slot:hover { background: color-mix(in srgb, currentColor 12%, transparent) !important; } .e-sav-slot:hover .e-sav-plus { opacity: 1; } }
 

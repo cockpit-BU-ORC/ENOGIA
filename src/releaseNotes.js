@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v771",
+    date: "2026-12-08",
+    title: "V771 : SAV / MES plus lisible",
+    items: [
+      { t: "SAV / MES", d: "Chiffres clés en une bande sur Tickets, dates en mots, priorité seule en couleur ; « ＋ Nouveau ticket » dans l'en-tête de la liste" },
+      { t: "SAV / MES", d: "Planning des équipes : s'ouvre sur la semaine en cours, aujourd'hui en encre, barres lisibles en sombre, une seule action pleine dans les demandes" },
+    ],
+  },
+  {
     id: "2026-12-v770",
     date: "2026-12-08",
     title: "V770 : Ressort seulement en bas",

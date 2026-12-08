@@ -2435,4 +2435,10 @@ export const RELEASE_CATALOG = [
   { v: "770", t: "Ressort seulement en bas", items: [
     ["Navigation", "Ressort en fin de défilement : plus d'étirement en haut d'une zone, seulement en bas (installOverscroll)"],
   ] },
+  { v: "771", t: "SAV / MES plus lisible", items: [
+    ["SAV / MES", "Tickets : chiffres clés en une bande sans rond d'icône (deux chiffres et une ligne au téléphone), dates en mots, type en gris et priorité seule en couleur (PrioPill / TypePill), avancement en mots, « ＋ Nouveau ticket » dans l'en-tête de la liste"],
+    ["SAV / MES", "Fiche d'un ticket : étape en cours marquée d'un trait, « Commenter » au survol, « Passer à : … »"],
+    ["SAV / MES", "Planning des équipes : ouverture sur la semaine en cours, aujourd'hui en encre, « ＋ » des demandes au survol, barres sur deux lignes et lisibles en sombre, légende courte et « Comment faire ? », une seule action pleine dans les demandes (trait ambre)"],
+    ["SAV / MES", "Disponibilités : interrupteurs, « Non dispo ou congés » au survol, règle de réservation repliée ; KPI : phrase si personne n'est encore allé sur site, graphiques à une couleur"],
+  ] },
 ];

@@ -11,11 +11,11 @@ import { DOC_PFX } from "../appDocs";
 import { doc as fsDoc, getDocFromServer } from "firebase/firestore";
 import { db } from "../firebase";
 import { usePointerDnD } from "../pointerDrag";
-import { glassPanel, T, FZ, btn, buildPalette, getThemeId } from "../theme";
+import { glassPanel, T, FZ, btn, buildPalette, getThemeId, inkOn, isDarkMode } from "../theme";
 import { getPjMeta, Avatar } from "../pjMeta";
-import { toneOf, LeadChip, DateChip, IconChip } from "./leadChips"; // v496
+import { LeadChip, DateChip, IconChip } from "./leadChips"; // v496
 import { PlanSwitch } from "./PlanSwitch";
-import { NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle, linkBtn } from "./SharedUI";
+import { Chip, NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle, linkBtn } from "./SharedUI";
 import { loadLeaflet } from "../leafletLoad";
 import { stageSoft } from "../theme";
 import { askConfirm } from "../confirm";
@@ -27,15 +27,25 @@ import { TICKET_TYPES, typeOf, flowOf, PRIOS, DEFAULT_PRIO, prioOf, prioRank, OR
 import { machinesOf } from "../turbineNeeds";
 import { elementsOf } from "../passport";
 import { lazyPage } from "../chunkReload";
+import { MoreMenu } from "./MoreMenu";
 import { SHEET_FIELDS, sheetHtml, sheetFilled } from "../savSheet"; // v697 : feuillet d'intervention
 
 const iso = d => { const x = new Date(d); return isNaN(x) ? "" : x.toISOString().slice(0, 10); };
 const todayIso = () => iso(new Date());
-const fd = s => (s ? String(s).slice(8, 10) + "/" + String(s).slice(5, 7) : "—");
-const fdd = s => { if (!s) return "—"; const d = new Date(s + "T12:00:00"); return d.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit" }); };
+// v771 (audit SAV, point 7) : dates en mots (« 9 déc. », « mar. 15 déc. »), l'année seulement si ce n'est pas l'année en cours
+const dOf = s => new Date(String(s).slice(0, 10) + "T12:00:00");
+const fd = s => { if (!s) return "—"; const d = dOf(s); if (isNaN(d)) return "—"; return d.toLocaleDateString("fr-FR", d.getFullYear() === new Date().getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }); };
+const fdd = s => { if (!s) return "—"; const d = dOf(s); if (isNaN(d)) return "—"; return d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }); };
+const fspan = (a, b) => { if (!a) return "à planifier"; if (!b || a === b) return "le " + fd(a); const A = dOf(a), B = dOf(b); return A.getMonth() === B.getMonth() && A.getFullYear() === B.getFullYear() ? "du " + A.getDate() + " au " + fd(b) : "du " + fd(a) + " au " + fd(b); };
+// v771 (audit SAV, points 12 et 15) : le mode d'emploi d'une vue se replie dans « Comment faire ? »
+function HowTo({ children, label = "Comment faire ?" }) {
+  return <details className="e-howto" style={{ fontSize: 12, color: T.ink500 }}><summary style={{ ...linkBtn(), fontSize: 12, cursor: "pointer", listStyle: "none", display: "inline-flex", minHeight: 24, alignItems: "center" }}>{label}</summary><div style={{ marginTop: 6, maxWidth: "80ch", lineHeight: 1.5 }}>{children}</div></details>;
+}
 const eur = v => (v ? Math.round(v).toLocaleString("fr-FR") + " €" : "—");
 const TYPE_TONE = { cur: "bad", prev: "ok", mes: "info", dev: "neutral", qtech: "violet", qcom: "violet", audit: "accent", diag: "warn", autre: "neutral" };
-const PRIO_TONE = { P1: "bad", P2: "warn", P3: "neutral", P4: "muted", P5: "muted" }; // v750 : P1 à P5
+// v771 (audit SAV, point 8) : une seule forme de pastille — point + mot ; la priorité porte seule la couleur (P1 losange rouge, P2 point ambre, P3 à P5 gris), le type s'écrit en gris
+const PrioPill = ({ p, children }) => <Pill tone={p === "P1" ? "bad" : "info"} ink={p === "P1" ? undefined : p === "P2" ? T.amber500 : T.ink300} emo={false}>{children || p}</Pill>;
+const TypePill = ({ type }) => <Pill tone="info" ink={T.ink300} emo={false}>{typeOf(type)[1]}</Pill>;
 const ST_TONE = { "À planifier": "warn", Planifiée: "info", "En cours": "accent", Réalisée: "ok", Validée: "ok", "Non validée": "bad", Annulée: "muted" };
 const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, get color() { return T.ink500; }, fontWeight: 600, minWidth: 0  }; // v346 : accesseurs (suivent le clair / sombre)
 const inp = () => ({ minHeight: 32, padding: "0 10px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, boxSizing: "border-box", width: "100%" });
@@ -55,12 +65,12 @@ const SortHead = ({ cols, sort, onSort, fc, filt }) => <thead><tr>{cols.map(([c,
 const T_FILT = { pj: t => t.pj, type: t => typeOf(t.type)[1], prio: t => prioOf(t), step: t => flowOf(t.type)[t.step || 0], resp: t => t.resp };
 const I_FILT = { pj: i => i.pj, obj: i => i.obj, type: i => i.type, team: i => i.resp, st: i => i.st };
 const P_FILT = { pays: p => p.pays, orc: p => p.gammes, fourn: p => (Array.isArray(p.info.fourn) ? p.info.fourn : []).map(f => f.type), app: p => p.info.application, ctr: p => p.info.contrat || "Sans contrat" };
-// v496 : tuile de l'accueil — icône ronde teintée quand le chiffre demande une action, chiffre, libellé
-function Kpi({ l, v, tone, icon }) { const [bg, ink] = v && tone ? toneOf(tone) : [T.surfaceAlt, T.ink700];
-  return <div style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "14px 16px", minWidth: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "2px 12px", alignItems: "center" }}>
-    <span aria-hidden="true" style={{ gridRow: "1 / span 2", width: 38, height: 38, borderRadius: 999, display: "grid", placeItems: "center", background: bg, color: ink }}><NavIcon name={icon || "chart"} size={18} /></span>
-    <div style={{ fontFamily: T.fontDisplay, fontSize: 26, lineHeight: 1.05, letterSpacing: "-0.02em", fontWeight: 600, fontVariantNumeric: "tabular-nums", color: tone === "bad" && v ? T.red600 : tone === "warn" && v ? T.amber600 : T.ink900 }}>{v == null ? "—" : v}</div>
+// v771 (audit SAV, point 2 ; règle V726) : chiffre clé sans rond d'icône — libellé gris au-dessus, chiffre, une ligne qui dit quoi faire ; rouge seulement pour « mauvais »
+function Kpi({ l, v, tone, sub }) {
+  return <div className="e-sav-kpi" style={{ padding: "12px 16px", minWidth: 0, background: T.card }}>
     <div style={{ fontSize: 12, color: T.ink500 }}>{l}</div>
+    <div style={{ fontFamily: T.fontDisplay, fontSize: 26, lineHeight: 1.15, letterSpacing: "-0.02em", fontWeight: 500, fontVariantNumeric: "tabular-nums", color: tone === "bad" && v ? T.red600 : T.ink900 }}>{v == null ? "—" : v}</div>
+    {sub && <div style={{ fontSize: 12, color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</div>}
   </div>;
 }
 // v328 (demandé : « la gestion des étapes n'est pas claire sur le ticket ») : frise des étapes toujours visible ; l'équipe SAV clique une étape
@@ -86,25 +96,26 @@ function StepFlow({ t, canEdit, onSet, onNotes, me, isAdmin }) {
   return <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
     <ol aria-label={"Étapes du ticket (" + typeOf(t.type)[1] + ")"} style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
       {F.map((x, i) => { const done = i < cur || (closed && i === cur), now = i === cur && !closed, nn = (SN[i] || []).length, op = openN.has(i);
-        return <li key={x}><div style={{ display: "flex", gap: 4, alignItems: "center" }}><button type="button" disabled={!canEdit || i === cur} onClick={() => onSet(i)} aria-current={now ? "step" : undefined} title={canEdit && i !== cur ? "Placer le ticket à cette étape" : undefined}
-          style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0, minHeight: 30, padding: "0 8px", borderRadius: 8, border: "1px solid " + (now ? T.amber500 : "transparent"), background: now ? T.amber100 : "transparent", color: now ? T.ink900 : done ? T.ink700 : T.ink500, fontSize: FZ.sm, fontWeight: now ? 600 : 500, textAlign: "left", cursor: canEdit && i !== cur ? "pointer" : "default", fontFamily: T.font }}>
-          <span aria-hidden="true" style={{ width: 20, height: 20, flexShrink: 0, borderRadius: "50%", display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 500, background: done ? T.emerald600 : now ? T.amber500 : T.surfaceAlt, color: done ? T.card : T.ink900 }}>{done ? "✓" : i + 1}</span>
-          <span style={{ flex: 1 }}>{x}</span>{now && <span style={{ fontSize: 12, fontWeight: 500, color: T.amber600 }}>en cours</span>}</button>
-          {(canEdit || nn > 0) && <button type="button" onClick={() => tog(i)} aria-expanded={op} aria-label={(nn ? nn + " commentaire" + (nn > 1 ? "s" : "") : "Commenter") + " · " + x} title={nn ? nn + " commentaire" + (nn > 1 ? "s" : "") : "Commenter cette étape"}
-            style={{ display: "inline-flex", alignItems: "center", gap: 3, minWidth: 40, minHeight: 28, justifyContent: "center", borderRadius: 8, border: "1px solid " + (op ? T.line : "transparent"), background: op ? T.surface : "transparent", color: nn ? T.ink900 : T.ink300, cursor: "pointer", fontSize: 12, fontWeight: 500, fontFamily: T.font }}>
-            <NavIcon name="comments" size={15} />{nn > 0 && <span style={{ fontVariantNumeric: "tabular-nums" }}>{nn}</span>}</button>}</div>
+        return <li key={x}><div className="e-act-scope" style={{ display: "flex", gap: 4, alignItems: "center" }}><button type="button" disabled={!canEdit || i === cur} onClick={() => onSet(i)} aria-current={now ? "step" : undefined} title={canEdit && i !== cur ? "Placer le ticket à cette étape" : undefined}
+          style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0, minHeight: 30, padding: "0 8px", borderRadius: 0, border: "none", boxShadow: now ? "inset 3px 0 0 " + T.ink900 : "none", background: "transparent", color: now ? T.ink900 : done ? T.ink500 : T.ink700, fontSize: FZ.sm, fontWeight: now ? 600 : 500, textAlign: "left", cursor: canEdit && i !== cur ? "pointer" : "default", fontFamily: T.font }}>
+          <span aria-hidden="true" style={{ width: 20, height: 20, flexShrink: 0, borderRadius: "50%", boxSizing: "border-box", display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 500, background: done ? T.ink900 : "transparent", border: done ? "none" : (now ? "2px solid " + T.ink900 : "1px solid " + T.ink300), color: done ? inkOn(T.ink900) : now ? T.ink900 : T.ink500 }}>{done ? "✓" : i + 1}</span>
+          <span style={{ flex: 1 }}>{x}</span>{now && <span style={{ fontSize: 12, fontWeight: 500, color: T.ink500 }}>en cours</span>}</button>
+          {/* v771 (point 9) : la bulle n'apparaît que s'il y a des commentaires (avec leur nombre) ; sinon « Commenter » au survol, au clavier, au doigt */}
+          {(canEdit || nn > 0) && <button type="button" className={nn || op ? undefined : "e-act"} onClick={() => tog(i)} aria-expanded={op} aria-label={(nn ? nn + " commentaire" + (nn > 1 ? "s" : "") : "Commenter") + " · " + x} title={nn ? nn + " commentaire" + (nn > 1 ? "s" : "") : "Commenter cette étape"}
+            style={{ display: "inline-flex", alignItems: "center", gap: 4, minHeight: 28, padding: "0 6px", justifyContent: "center", borderRadius: 8, border: "none", background: op ? T.surface : "transparent", color: nn ? T.ink700 : T.ink500, cursor: "pointer", fontSize: 12, fontWeight: 500, fontFamily: T.font, whiteSpace: "nowrap" }}>
+            {nn > 0 ? <><NavIcon name="comments" size={14} /><span style={{ fontVariantNumeric: "tabular-nums" }}>{nn}</span></> : "Commenter"}</button>}</div>
           {op && <StepNotes notes={SN[i] || []} canEdit={canEdit && !!onNotes} me={me} isAdmin={isAdmin} onAdd={txt => onNotes(addStepNote(t, i, txt, me))} onDel={k => onNotes(delStepNote(t, i, k))} />}</li>; })}
     </ol>
     {canEdit && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-      {!closed && <Btn v="pri" size="sm" style={{ whiteSpace: "normal", height: "auto", minHeight: 28, maxWidth: "100%", textAlign: "left", padding: "6px 12px" }} onClick={e => { const b = e.currentTarget; if (cur + 1 >= F.length - 1) { burstAt(b); stampOn(b.closest("[role=dialog]") || b, "CLOS"); } else checkOn(b); onSet(cur + 1); }}>{cur + 1 >= F.length - 1 ? "Clore le ticket" : <span style={{ display: "block" }}>Étape suivante<span style={{ display: "block", fontWeight: 400, fontSize: 12, opacity: .8 }}>{F[cur + 1]}</span></span>}</Btn>}
+      {!closed && <Btn v="pri" size="sm" style={{ whiteSpace: "normal", height: "auto", minHeight: 28, maxWidth: "100%", textAlign: "left", padding: "6px 12px" }} onClick={e => { const b = e.currentTarget; if (cur + 1 >= F.length - 1) { burstAt(b); stampOn(b.closest("[role=dialog]") || b, "CLOS"); } else checkOn(b); onSet(cur + 1); }}>{cur + 1 >= F.length - 1 ? "Clore le ticket" : "Passer à : " + F[cur + 1]}</Btn>}
       {cur > 0 && <Btn v="ghost" size="sm" onClick={() => onSet(cur - 1)}>← Revenir à l'étape {cur}</Btn>}
       {closed && <Btn size="sm" onClick={() => onSet(F.length - 2)}>Rouvrir le ticket</Btn>}</div>}
   </div>;
 }
 function Steps({ t }) {
   const F = flowOf(t.type), s = t.step || 0;
-  return <span aria-label={"Étape " + (s + 1) + " sur " + F.length + " : " + F[s]} style={{ display: "inline-flex", gap: 2, width: 110 }}>
-    {F.map((_, i) => <i key={i} style={{ flex: 1, height: 6, borderRadius: 4, background: i < s ? T.ink700 : i === s ? (isClosed(t) ? T.emerald600 : T.amber500) : T.surfaceAlt }} />)}</span>;
+  return <span aria-label={"Étape " + (s + 1) + " sur " + F.length + " : " + F[s]} style={{ display: "inline-flex", gap: 2, width: 110, marginTop: 4 }}>
+    {F.map((_, i) => <i key={i} style={{ flex: 1, height: 6, borderRadius: 4, background: i <= s ? T.ink700 : T.surfaceAlt }} />)}</span>;
 }
 function Modal({ title, onClose, children, width = 640 }) {
   return <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 10010, background: "rgba(10,14,22,.45)", display: "grid", placeItems: "center", padding: 16 }}>
@@ -200,25 +211,25 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
     <PageHead title="SAV / MES" sub={DESC[sub] + (!canEdit ? " · lecture seule" : "")} accent={stageSoft().depart.solid} style={{ marginBottom: 0 }}
       right={subs.length > 1 ? <PlanSwitch label="Sous-pages : SAV / MES" value={sub} onGo={go} tools={[]} views={subs.map(([id, l]) => ({ id, l, badge: id === "planning" && canEdit ? k.demandes : id === "inters" && canEdit ? k.toPlan : 0, badgeBad: id === "planning" }))} /> : undefined} />
     {/* v328 (demandé : « les demandes de ticket / intervention vers la gauche ») */}
-    {canEdit && (sub === "tickets" || sub === "inters" || sub === "parc") && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      {sub === "tickets" && <Btn v="sec" size="sm" onClick={() => setTicketDlg({ id: null, t: { type: "cur", prio: DEFAULT_PRIO, step: 0, orig: "Client", date: todayIso(), resp: myName || "" } })}>＋ Nouveau ticket</Btn>}
-      {sub === "inters" && <Btn v="sec" size="sm" onClick={() => setInterDlg({ id: null, i: { st: "À planifier", type: "Maintenance curative", resp: "", who: [], prep: [], clo: [], costs: {} } })}>＋ Intervention sur site</Btn>}
-      {sub === "parc" && <Btn size="sm" onClick={() => setParcDlg({ pj: "", p: {}, isNew: true })}>＋ Projet du parc</Btn>}
-      {isAdmin && api.merge && <HistoryImport doc={D} api={api} />}
-      {isAdmin && api.merge && <BackupRestore doc={D} api={api} />}
+    {/* v771 (audit SAV, point 14) : « ＋ Nouveau ticket », « ＋ Intervention sur site », « ＋ Projet du parc » vont dans l'en-tête de leur tableau ; ici, seulement les outils d'admin */}
+    {isAdmin && api.merge && (sub === "tickets" || sub === "inters" || sub === "parc") && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <HistoryImport doc={D} api={api} /><BackupRestore doc={D} api={api} />
     </div>}
 
-    {(sub === "tickets" || sub === "inters") && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}> {/* v417 : chiffres sur Tickets et Interventions seulement */}
-      <Kpi icon="inbox" l="Tickets ouverts" v={k.open} /><Kpi icon="warning" l="Priorité P1 ou P2" v={k.high} tone={k.high ? "bad" : null} />
-      <Kpi icon="calendar" l="Interventions à planifier" v={k.toPlan} tone={k.toPlan ? "warn" : null} />
-      {canEdit ? <Kpi icon="comments" l="Demandes des chefs de projet" v={k.demandes} tone={k.demandes ? "warn" : null} /> : <Kpi icon="clock" l="Délai moyen de traitement" v={k.avgDays == null ? null : k.avgDays + " j"} />}
-      {canCost ? <Kpi icon="euro" l="Coût des interventions (mois)" v={eur(k.monthCost)} /> : <Kpi icon="check" l="Satisfaction client" v={k.satisf == null ? null : String(k.satisf).replace(".", ",") + " / 5"} />}
+    {/* v771 (audit SAV, point 2, choix A) : chiffres clés seulement sur Tickets, en une bande (filets entre les chiffres) */}
+    {sub === "tickets" && <div className="e-sav-kband" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 1, background: T.line, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
+      <Kpi l="Tickets ouverts" v={k.open} sub={k.open ? "à suivre dans la liste" : "rien en cours"} /><Kpi l="Priorité P1 ou P2" v={k.high} tone={k.high ? "bad" : null} sub={k.high ? "à traiter d'abord" : "aucune urgence"} />
+      <Kpi l="Interventions à planifier" v={k.toPlan} sub={k.toPlan ? "dans Planning des équipes" : "tout est planifié"} />
+      {canEdit ? <Kpi l="Demandes des chefs de projet" v={k.demandes} sub={k.demandes ? "à accepter dans Planning" : "aucune en attente"} /> : <Kpi l="Délai moyen de traitement" v={k.avgDays == null ? null : k.avgDays + " j"} />}
+      {canCost ? <Kpi l="Coût des interventions" v={eur(k.monthCost)} sub={new Date().toLocaleDateString("fr-FR", { month: "long" })} /> : <Kpi l="Satisfaction client" v={k.satisf == null ? null : String(k.satisf).replace(".", ",") + " / 5"} />}
+      {/* v771 (point 2) : au téléphone, deux chiffres et une ligne pour le reste */}
+      <div className="e-sav-kline" style={{ gridColumn: "1 / -1", background: T.card, padding: "0 16px 10px", fontSize: 12, color: T.ink500 }}>{[k.toPlan + " intervention" + (k.toPlan > 1 ? "s" : "") + " à planifier", canEdit ? k.demandes + " demande" + (k.demandes > 1 ? "s" : "") + " de chef de projet" : null, canCost ? eur(k.monthCost) + " ce mois-ci" : null].filter(Boolean).join(" · ")}</div>
     </div>}
 
-    {sub === "tickets" && <TicketsView {...{ tickets, inters, canEdit, isAdmin, me, myName, nomOf, onOpenPj, focusPj }} trash={D.trash || {}} onRestore={canEdit ? restore : null} onTypes={isAdmin ? () => setTkTypesDlg(true) : null} onSaveT={(id, t) => api.put("tickets", id, stampT(t))} onEdit={(id, t) => setTicketDlg({ id, t })} onStep={(id, t, d) => api.put("tickets", id, { ...stampT(t), step: Math.max(0, Math.min(flowOf(t.type).length - 1, (t.step || 0) + d)), ...((t.step || 0) + d >= flowOf(t.type).length - 1 ? { closedAt: t.closedAt || todayIso() } : { closedAt: null }) })}
+    {sub === "tickets" && <TicketsView onNew={canEdit ? () => setTicketDlg({ id: null, t: { type: "cur", prio: DEFAULT_PRIO, step: 0, orig: "Client", date: todayIso(), resp: myName || "" } }) : null} {...{ tickets, inters, canEdit, isAdmin, me, myName, nomOf, onOpenPj, focusPj }} trash={D.trash || {}} onRestore={canEdit ? restore : null} onTypes={isAdmin ? () => setTkTypesDlg(true) : null} onSaveT={(id, t) => api.put("tickets", id, stampT(t))} onEdit={(id, t) => setTicketDlg({ id, t })} onStep={(id, t, d) => api.put("tickets", id, { ...stampT(t), step: Math.max(0, Math.min(flowOf(t.type).length - 1, (t.step || 0) + d)), ...((t.step || 0) + d >= flowOf(t.type).length - 1 ? { closedAt: t.closedAt || todayIso() } : { closedAt: null }) })}
       onNewInter={(id, t) => setInterDlg({ id: null, i: { tk: id, pj: t.pj, obj: t.det || "", st: "À planifier", type: t.type === "mes" ? "Mise en service" : t.type === "prev" ? "Maintenance préventive" : "Maintenance curative", resp: t.resp || "", who: [], prep: [], clo: [], costs: {} } })}
       onOpenInter={id => setInterDlg({ id, i: inters[id] })} />}
-    {sub === "inters" && <IntersView {...{ inters, canCost, nomOf }} trash={D.trash || {}} onRestore={canEdit ? restore : null} onOpen={id => setInterDlg({ id, i: inters[id] })} />}
+    {sub === "inters" && <IntersView onNew={canEdit ? () => setInterDlg({ id: null, i: { st: "À planifier", type: "Maintenance curative", resp: "", who: [], prep: [], clo: [], costs: {} } }) : null} {...{ inters, canCost, nomOf }} trash={D.trash || {}} onRestore={canEdit ? restore : null} onOpen={id => setInterDlg({ id, i: inters[id] })} />}
     {sub === "planning" && <PlanningView resa={resaOf(D)} {...{ inters, demandes, techs, canEdit, isAdmin, nomOf, me, myName, myPjs, pjList }} dispo={D.dispo || {}} onDispo={() => go("dispo")} onOpenInter={id => setInterDlg({ id, i: inters[id] })} onTeam={() => setTeamDlg(true)}
       onMove={async (id, patch) => { const next = { ...inters[id], ...patch }, cl = techClashes(inters, id, next); if (cl.length && !(await askConfirm({ title: "Déplacer quand même ?", message: clashMsg(cl) + ".", confirmLabel: "Déplacer quand même" }))) return; api.put("inters", id, next); }}
       onRequest={day => setDemDlg({ date: day, days: 1, pj: focusPj && pjList.includes(focusPj) ? focusPj : (myPjs || [])[0] || "", obj: "", type: "cur" })}
@@ -236,7 +247,7 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
         if (await demApi.put("items", d.id, dem)) notify(ok ? "Nouvelles dates appliquées à l'intervention " + (d.iid || "") + (r.inter && inters[d.iid] && inters[d.iid].st === "Planifiée" ? " (à revalider avec le client)" : "") : "Changement de date refusé", "ok"); }} />}
     {sub === "competences" && skills && <React.Suspense fallback={<div style={{ color: T.ink500, padding: 20 }}>Chargement des compétences…</div>}><SavSkills {...skills} /></React.Suspense>}
     {sub === "dispo" && canEdit && <DispoView techs={techs} dispo={D.dispo || {}} inters={inters} resa={resaOf(D)} onResa={r => api.setField("resa", r)} onSave={d => api.setField("dispo", d)} onTeam={() => setTeamDlg(true)} />}
-    {sub === "parc" && <ParcView {...{ rows, metaOf, parc: D.parc, tickets, canEdit, onOpenPj, onOpenPass }} fournTypes={fournTypesOf(D)} onTypes={() => setTypesDlg(true)} onEdit={(pj, p) => setParcDlg({ pj, p })} />}
+    {sub === "parc" && <ParcView onNew={canEdit ? () => setParcDlg({ pj: "", p: {}, isNew: true }) : null} {...{ rows, metaOf, parc: D.parc, tickets, canEdit, onOpenPj, onOpenPass }} fournTypes={fournTypesOf(D)} onTypes={() => setTypesDlg(true)} onEdit={(pj, p) => setParcDlg({ pj, p })} />}
     {sub === "kpi" && <SavKpiView doc={D} techs={techs} canCost={canCost} nomOf={nomOf} />}
     {typesDlg && <TypesDialog types={fournTypesOf(D)} onClose={() => setTypesDlg(false)} onSave={async L => { if (await api.setField("fournTypes", L)) setTypesDlg(false); }} />}
 
@@ -273,7 +284,7 @@ function DelInter({ id, x, onRestore }) {
     <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: T.ink500 }}>{x ? "supprimée le " + fd(String(x.delAt || "").slice(0, 10)) + (x.delBy ? " par " + x.delBy : "") : "supprimée avant la V697 (pas dans la corbeille)"}</span>
     {x && onRestore && <Btn size="sm" v="ghost" onClick={() => onRestore(id)}>Restaurer</Btn>}</div>;
 }
-function TicketsView({ tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit, onStep, onSaveT, onNewInter, onOpenInter, onOpenPj, focusPj, trash, onRestore, onTypes }) {
+function TicketsView({ onNew, tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit, onStep, onSaveT, onNewInter, onOpenInter, onOpenPj, focusPj, trash, onRestore, onTypes }) {
   const [filt, setFilt] = useState("open"), [q, setQ] = useState(focusPj || ""), [sel, setSel] = useState(null);
   const all = Object.entries(tickets).map(([id, t]) => ({ id, ...t }));
   const L = all.filter(t => (filt === "all" || (filt === "open" && !isClosed(t)) || (filt === "mine" && !isClosed(t) && t.resp && t.resp === myName)))
@@ -284,27 +295,27 @@ function TicketsView({ tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit,
   return <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(300px, 400px)", gap: 12, alignItems: "start" }} className="enogia-sav-split">
     <Panel soft icon="inbox" level={2} title="Tickets" pad={0} right={<div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "10px 12px 0 0" }}>
       <Segmented label="Filtrer les tickets" value={filt} onChange={setFilt} options={[["open", "Ouverts"], ["mine", "Les miens"], ["all", "Tous"]]} />
-      <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un ticket…" aria-label="Rechercher un ticket" style={{ ...inp(), width: 220 }} />{onTypes && <Btn size="sm" v="ghost" onClick={onTypes}>Types de ticket</Btn>}</div>}>
+      <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un ticket…" aria-label="Rechercher un ticket" style={{ ...inp(), width: 220 }} />{onTypes && <MoreMenu label="Autres actions : tickets" items={[{ label: "Types de ticket", onClick: onTypes }]} />}{onNew && <Btn v="pri" size="sm" onClick={onNew}>＋ Nouveau ticket</Btn>}</div>}>
       {L.length === 0 ? <EmptyState icon="inbox" compact title={all.length ? "Aucun ticket avec ce filtre" : "Aucun ticket pour l'instant"} hint={canEdit && !all.length ? "« ＋ Nouveau ticket » pour enregistrer la première demande." : ""} /> :
       <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pj: "PJ", type: "Type", prio: "Priorité", step: "Avancement", resp: "Responsable" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
         <SortHead fc={fc} filt={T_FILT} sort={sort} onSort={setSort} cols={[["upd", "Mis à jour"], ["pj", "PJ"], ["type", "Type"], ["prio", "Priorité"], ["step", "Avancement"], ["resp", "Responsable"], ["id", "Ticket"]]} />
         <tbody>{sorted.map(t => <tr key={t.id} onClick={() => setSel(t.id)} className="e-hov" data-on={cur && cur.id === t.id ? "1" : "0"} style={{ cursor: "pointer", background: cur && cur.id === t.id ? T.surfaceAlt : "transparent", "--e-hov-bg": T.surface }}>
           <td style={tableTd()}><UpdCell t={t} /></td>
-          <td style={tableTd()}><PjPlate pj={t.pj} /> <span style={{ color: T.ink700 }}>{nomOf(t.pj)}</span>{t.orig === "Chef de projet" && <div style={{ marginTop: 4 }}><Pill tone="warn">demande CdP</Pill></div>}</td>
-          <td style={tableTd()}><Pill tone={TYPE_TONE[t.type] || "neutral"}>{typeOf(t.type)[1]}</Pill></td>
-          <td style={tableTd()}><Pill tone={PRIO_TONE[prioOf(t)] || "muted"}>{prioOf(t)}</Pill></td>
-          <td style={tableTd({ wrap: true })}><Steps t={t} /><div style={{ fontSize: 12, color: T.ink500 }}>{flowOf(t.type)[t.step || 0]}</div></td>
+          <td style={tableTd()}><PjPlate pj={t.pj} /> <span style={{ color: T.ink700 }}>{nomOf(t.pj)}</span>{t.orig === "Chef de projet" && <div style={{ marginTop: 4, fontSize: 12, color: T.ink500 }}>demande d'un chef de projet</div>}</td>
+          <td style={tableTd()}><TypePill type={t.type} /></td>
+          <td style={tableTd()}><PrioPill p={prioOf(t)} /></td>
+          <td style={tableTd({ wrap: true })}><div style={{ fontSize: 13, color: T.ink700 }}><span style={{ fontVariantNumeric: "tabular-nums" }}>{(t.step || 0) + 1} / {flowOf(t.type).length}</span> · {flowOf(t.type)[t.step || 0]}</div><Steps t={t} /></td>
           <td style={tableTd()}>{t.resp ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Avatar name={t.resp} tint={T.surfaceAlt} size={22} />{t.resp}</span> : "—"}</td><td style={tableTd()}><span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600, color: T.ink500 }}>{t.id}</span></td></tr>)}</tbody></table></div>}
     </Panel>
-    {cur ? <Panel soft level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span style={{ fontFamily: T.fontMono, fontSize: 12 }}>{cur.id}</span><Pill tone={TYPE_TONE[cur.type] || "neutral"}>{typeOf(cur.type)[1]}</Pill><Pill tone={PRIO_TONE[cur.prio] || "muted"}>{(PRIOS.find(p => p[0] === cur.prio) || PRIOS[1])[1]}</Pill></span>}
-      right={canEdit && <Btn size="sm" onClick={() => onEdit(cur.id, tickets[cur.id])}>Modifier</Btn>}>
+    {cur ? <Panel soft level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span style={{ fontFamily: T.fontMono, fontSize: 12 }}>{cur.id}</span><TypePill type={cur.type} /><PrioPill p={prioOf(cur)}>{(PRIOS.find(p => p[0] === prioOf(cur)) || PRIOS[1])[1]}</PrioPill></span>}
+      right={canEdit && <Btn size="sm" v="ghost" onClick={() => onEdit(cur.id, tickets[cur.id])}>Modifier</Btn>}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}><button type="button" onClick={() => onOpenPj && onOpenPj(cur.pj)} aria-label={"Ouvrir la fiche de " + cur.pj} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}><PjPlate pj={cur.pj} /></button><b style={{ fontSize: FZ.md, color: T.ink900 }}>{nomOf(cur.pj)}</b></div>
       {cur.det && <p data-no-i18n="1" style={{ margin: 0, fontSize: FZ.sm, color: T.ink900, whiteSpace: "pre-wrap" }}>{cur.det}</p>}
       <StepFlow key={cur.id + ":" + (cur.step || 0)} t={cur} canEdit={canEdit} me={myName} isAdmin={isAdmin} onSet={n => onStep(cur.id, tickets[cur.id], n - (cur.step || 0))}
         onNotes={onSaveT ? nt => onSaveT(cur.id, { ...tickets[cur.id], stepNotes: nt.stepNotes }) : null} />
       <Fold title={"Interventions sur site"} info={ticketInters(cur.id, cur, inters).length} open={ticketInters(cur.id, cur, inters).length > 0}>
         {ticketInters(cur.id, cur, inters).length ? ticketInters(cur.id, cur, inters).map(i => !inters[i] ? <DelInter key={i} id={i} x={(trash || {})[i]} onRestore={onRestore} /> : <button key={i} type="button" onClick={() => onOpenInter(i)} disabled={!inters[i]} style={{ display: "flex", gap: 8, alignItems: "center", width: "100%", minHeight: 32, border: "1px solid " + T.line, borderRadius: 8, background: T.card, padding: "0 8px", cursor: "pointer", fontFamily: T.font, textAlign: "left" }}>
-          <span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600 }}>{i}</span><span style={{ flex: 1, minWidth: 0, fontSize: 12, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{inters[i] ? (inters[i].a ? fd(inters[i].a) + " → " + fd(inters[i].b) : "à planifier") : "supprimée"}</span>{inters[i] && <Pill tone={ST_TONE[inters[i].st] || "neutral"}>{inters[i].st}</Pill>}</button>)
+          <span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600 }}>{i}</span><span style={{ flex: 1, minWidth: 0, fontSize: 12, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{inters[i] ? fspan(inters[i].a, inters[i].b) : "supprimée"}</span>{inters[i] && <Pill tone={ST_TONE[inters[i].st] || "neutral"}>{inters[i].st}</Pill>}</button>)
           : <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucune : le ticket se traite à distance tant qu'on n'ajoute pas d'intervention.</div>}
         {canEdit && <Btn size="sm" onClick={() => onNewInter(cur.id, tickets[cur.id])}>＋ Intervention sur site</Btn>}
       </Fold>
@@ -378,12 +389,12 @@ function TicketDialog({ id, t: t0, pjList, nomOf, techs, canEdit, isAdmin, onClo
 }
 
 /* ── Interventions ── */
-function IntersView({ inters, canCost, nomOf, onOpen, trash, onRestore }) {
+function IntersView({ onNew, inters, canCost, nomOf, onOpen, trash, onRestore }) {
   const [filt, setFilt] = useState("open"), today = todayIso();
   const L = Object.entries(inters).map(([id, i]) => ({ id, ...i })).filter(i => filt === "all" || (filt === "open" ? !["Réalisée", "Validée", "Non validée", "Annulée"].includes(i.st) : ["Réalisée", "Validée", "Non validée"].includes(i.st)))
     .sort((a, b) => String(a.a || "9").localeCompare(String(b.a || "9")) || a.id.localeCompare(b.id));
   const fc = useColFilters(L, I_FILT), { sorted, sort, setSort } = useSort(fc.rows, I_SORT);
-  return <Panel soft icon="calendar" level={2} title="Interventions" pad={0} right={<div style={{ padding: "10px 12px 0 0" }}><Segmented label="Filtrer les interventions" value={filt} onChange={setFilt} options={[["open", "À venir"], ["done", "Réalisées"], ["all", "Toutes"], ...(Object.keys(trash || {}).length ? [["del", "Supprimées"]] : [])]} /></div>}>
+  return <Panel soft icon="calendar" level={2} title="Interventions" pad={0} right={<div style={{ padding: "10px 12px 0 0", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}><Segmented label="Filtrer les interventions" value={filt} onChange={setFilt} options={[["open", "À venir"], ["done", "Réalisées"], ["all", "Toutes"], ...(Object.keys(trash || {}).length ? [["del", "Supprimées"]] : [])]} />{onNew && <Btn v="pri" size="sm" onClick={onNew} style={{ marginLeft: 8 }}>＋ Intervention sur site</Btn>}</div>}>
     {filt === "del" ? <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 12 }}>{Object.entries(trash || {}).sort((a, b) => String(b[1].delAt || "").localeCompare(String(a[1].delAt || ""))).map(([id, x]) =>
       <div key={id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderBottom: "1px solid " + T.line, paddingBottom: 6 }}><span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600 }}>{id}</span><PjPlate pj={x.pj} />
         <span style={{ flex: 1, minWidth: 160, fontSize: FZ.sm, color: T.ink700 }}>{x.obj || "—"}{x.a ? " · " + fd(x.a) + " → " + fd(x.b) : ""}</span>
@@ -488,9 +499,10 @@ function DayHeader({ days, X, WD, labW, W, t0 }) {
       {band(runs(days, d => d.slice(0, 7)), it => <b style={{ fontSize: 13, fontWeight: 500, color: T.ink900, position: "sticky", left: labW + 6 }}>{monthName(it.d)}</b>, 26, true)}
       {band(runs(days, d => mondayOf(d)), (it, w) => <span style={{ fontSize: 12, fontWeight: 500, color: T.ink500 }}>S{isoWeek(it.d)}{w >= 120 ? " · du " + fd(mondayOf(it.d)) : ""}</span>, 22)}
       <div style={{ display: "flex", borderTop: "1px solid " + T.line }}>{days.map((d, i) => { const wd = new Date(d + "T12:00:00").getDay(), today = d === t0, we = wd === 0 || wd === 6;
-        return <div key={d} style={{ width: WD[i], flexShrink: 0, boxSizing: "border-box", borderLeft: (wd === 1 ? "2px solid " : "1px solid ") + T.line, textAlign: "center", padding: "3px 0", background: today ? T.amber100 : we ? T.surfaceAlt : undefined }}>
-          {WD[i] >= 30 && <div style={{ fontSize: 12, color: today ? T.amber600 : T.ink500, fontWeight: 500 }}>{DOW[wd]}</div>}
-          <div style={{ fontSize: WD[i] >= 28 ? 13 : 12, fontWeight: 600, color: today ? T.amber600 : we ? T.ink500 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{WD[i] >= 16 ? d.slice(8, 10) : ""}</div></div>; })}</div>
+        return <div key={d} style={{ width: WD[i], flexShrink: 0, boxSizing: "border-box", borderLeft: (wd === 1 ? "2px solid " : "1px solid ") + T.line, textAlign: "center", padding: "3px 0", background: we ? T.surfaceAlt : undefined, boxShadow: today ? "inset 1px 0 0 " + T.ink900 + ", inset -1px 0 0 " + T.ink900 : undefined }}>
+          {/* v771 (audit SAV, point 1 ; règle V742) : aujourd'hui en encre — date soulignée, deux traits fins, jamais un fond orange */}
+          {WD[i] >= 30 && <div style={{ fontSize: 12, color: today ? T.ink900 : T.ink500, fontWeight: 500 }}>{DOW[wd]}</div>}
+          <div style={{ fontSize: WD[i] >= 28 ? 13 : 12, fontWeight: 600, color: we ? T.ink500 : T.ink900, textDecoration: today ? "underline" : "none", textUnderlineOffset: 3, fontVariantNumeric: "tabular-nums" }}>{WD[i] >= 16 ? d.slice(8, 10) : ""}</div></div>; })}</div>
     </div></div>;
 }
 // ligne du planning : nom collé à gauche, piste à droite (hors du composant : pas de remontage pendant un glisser)
@@ -516,7 +528,7 @@ function ResaPanel({ resa, onResa, n }) {
       <label style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>Une équipe = <input type="number" min={1} max={6} value={r.team} onChange={e => num("team", e.target.value)} aria-label="Personnes par équipe" style={{ ...inp(), width: 56 }} /> personnes</label>
       <span style={{ color: until ? T.amber600 : T.ink500, fontWeight: 500 }}>{until ? "Les chefs de projet réservent à partir du " + fdd(until) : "Les chefs de projet réservent dès aujourd'hui"}</span>
     </div>
-    <div style={{ fontSize: 12, color: T.ink500, maxWidth: "80ch" }}>Pour un chef de projet, un jour est réservable si au moins une équipe ({r.team} personnes) est libre ; s'il ne reste qu'{r.team > 2 ? "une partie d'une équipe" : "une personne"}, la demande est « sous réserve » de votre acceptation ; si personne n'est libre, le jour est complet. {n} personne{n > 1 ? "s" : ""} compte{n > 1 ? "nt" : ""} dans les ressources ; un jour « non dispo » ou en congés ne compte pas.</div>
+    <HowTo label="Comment ça marche ?">Pour un chef de projet, un jour est réservable si au moins une équipe ({r.team} personnes) est libre ; s'il ne reste qu'{r.team > 2 ? "une partie d'une équipe" : "une personne"}, la demande est « sous réserve » de votre acceptation ; si personne n'est libre, le jour est complet. {n} personne{n > 1 ? "s" : ""} compte{n > 1 ? "nt" : ""} dans les ressources ; un jour « non dispo » ou en congés ne compte pas.</HowTo>
   </Panel>;
 }
 function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
@@ -531,12 +543,13 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
   const tone = { nondispo: [T.amber100, T.amber600, "ND"], off: [T.amber100, T.amber600, "ND"], conge: [T.violet100, T.violet600, "C"], formation: [T.teal100, T.teal600, "F"] };
   const cnt = d => availTechs(techs, dispo, d).length;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    <Panel soft level={2} title="Équipe et ressources" right={<Btn size="sm" onClick={onTeam}>Modifier la liste ({techs.length})</Btn>}>
+    <Panel soft level={2} title="Équipe et ressources" right={<MoreMenu label="Autres actions : équipe" items={[{ label: "Modifier la liste (" + techs.length + ")", onClick: onTeam }]} />}>
       {!techs.length ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun technicien : « Modifier la liste » pour ajouter l'équipe.</div>
-      : techs.map(n => { const p = P(n); return <div key={n} style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", padding: "6px 0", borderTop: "1px solid " + T.line }}>
-        <label style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 220, fontSize: FZ.sm, fontWeight: 600, color: p.exclu ? T.ink500 : T.ink900, cursor: "pointer" }}>
-          <input type="checkbox" checked={!p.exclu} onChange={e => setP(n, { exclu: !e.target.checked })} style={{ width: 18, height: 18 }} />{n}{p.exclu && <span style={{ fontWeight: 500, fontSize: 12 }}>· hors ressources</span>}</label>
-        <Btn size="sm" onClick={() => setForm({ name: n, from: t0, to: t0, kind: "conge" })}>＋ Non dispo ou congés</Btn>
+      : techs.map(n => { const p = P(n), why = unavailableWhy(dispo, n, t0); return <div key={n} className="e-act-scope" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", padding: "4px 0", borderTop: "1px solid " + T.line }}>
+        {/* v771 (audit SAV, point 6) : interrupteur (Chip toggle) au lieu de la case du navigateur ; l'action de ligne en lien, visible au survol */}
+        <Chip toggle on={!p.exclu} onClick={() => setP(n, { exclu: !p.exclu })} title={p.exclu ? "Hors ressources : cliquer pour le compter" : "Compte dans les ressources : cliquer pour le retirer"} style={{ minWidth: 200, fontSize: FZ.sm, fontWeight: 600 }}>{n}</Chip>
+        <span style={{ fontSize: 12, color: T.ink500, flex: 1, minWidth: 120 }}>{p.exclu ? "hors ressources" : why ? why.toLowerCase() + " aujourd'hui" : "disponible aujourd'hui"}</span>
+        <button type="button" className="e-act" onClick={() => setForm({ name: n, from: t0, to: t0, kind: "conge" })} style={{ ...linkBtn(), fontSize: 13 }}>Non dispo ou congés</button>
       </div>; })}
       {form && <form onSubmit={e => { e.preventDefault(); if (form.from && form.to >= form.from) { onSave(setAbsence(dispo, form.name, form.from, form.to, form.kind)); setForm(null); } }}
         style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", background: T.surfaceAlt, borderRadius: 8, padding: "8px 10px", fontSize: FZ.sm }}>
@@ -552,7 +565,7 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
       <div ref={dispoSc} style={{ overflowX: "auto" }}><div style={{ width: LW + days.length * CW }}>
         <div style={{ display: "flex", position: "sticky", top: 0, background: T.surface, borderBottom: "1px solid " + T.line }}>
           <div style={{ width: LW, flexShrink: 0, position: "sticky", left: 0, background: T.surface, zIndex: 2 }} />
-          {days.map(d => { const w = new Date(d + "T12:00:00").getDay(); return <div key={d} style={{ width: CW, flexShrink: 0, textAlign: "center", fontSize: 12, padding: "3px 0", borderLeft: (w === 1 ? "2px solid " : "1px solid ") + T.line, background: d === t0 ? T.amber100 : undefined }}>
+          {days.map(d => { const w = new Date(d + "T12:00:00").getDay(); return <div key={d} style={{ width: CW, flexShrink: 0, textAlign: "center", fontSize: 12, padding: "3px 0", borderLeft: (w === 1 ? "2px solid " : "1px solid ") + T.line, boxShadow: d === t0 ? "inset 1px 0 0 " + T.ink900 + ", inset -1px 0 0 " + T.ink900 : undefined, textDecoration: d === t0 ? "underline" : "none", textUnderlineOffset: 3 }}>
             {w === 1 && <div style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>S{isoWeek(d)}</div>}<div style={{ color: T.ink500 }}>{DOW[w].charAt(0).toUpperCase()}</div><b style={{ fontWeight: 600, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{d.slice(8, 10)}</b></div>; })}
         </div>
         {techs.map(n => { const p = P(n); return <div key={n} style={{ display: "flex", borderBottom: "1px solid " + T.line, opacity: p.exclu ? 0.5 : 1 }}>
@@ -596,7 +609,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
   const scRef = useRef(null), [vis, setVis] = useState([0, 0]), first = useRef(null);
   const onScroll = () => { const el = scRef.current; if (!el) return; const a = idxAt(el.scrollLeft), b = Math.max(a, idxAt(el.scrollLeft + el.clientWidth - labW - 1));
     first.current = days[a]; setVis(v => (v[0] === a && v[1] === b ? v : [a, b])); };
-  const goToday = () => { const el = scRef.current; if (!el) return; const i = idxOf[t0] ?? days.findIndex(d => d >= t0); el.scrollLeft = Math.max(0, X[Math.max(0, i - 7)]); onScroll(); };
+  const goToday = () => { const el = scRef.current; if (!el) return; const i = idxOf[t0] ?? days.findIndex(d => d >= t0); el.scrollLeft = Math.max(0, X[idxOf[mondayOf(t0)] ?? i] || 0); onScroll(); }; // v771 (choix B) : la frise s'ouvre sur le lundi de la semaine en cours
   const page = dir => { const el = scRef.current; if (el) el.scrollBy({ left: dir * Math.round((el.clientWidth - labW) * 0.85), behavior: smooth() }); };
   // à l'ouverture : la semaine passée à gauche ; au zoom : garder le premier jour visible
   useEffect(() => { const el = scRef.current; if (!el) return; if (first.current == null) goToday(); else { el.scrollLeft = X[idxOf[first.current] || 0]; onScroll(); } }, [colPx]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -606,6 +619,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
   const pend = dems.filter(d => d.st === "attente"), mine = dems.filter(isMine), chgs = dems.filter(changeOf); // v589 : changements de date demandés
   const toPlan = Object.entries(inters).filter(([, i]) => i && i.st !== "Annulée" && (!i.a || !i.b || !i.resp || i.st === "À planifier") && !["Réalisée", "Validée", "Non validée"].includes(i.st));
   const [notes, setNotes] = useState({});
+  const firstAct = chgs.length ? "c" + chgs[0].id : pend.length ? "d" + dems.find(d => d.st === "attente").id : null; // v771 (point 3) : une seule action pleine, la première demande
   const dnd = usePointerDnD();
   const pendBars = laneUp(pend.map(p => { const L = workDaysFrom(p.date, Math.max(1, +p.days || 1)); return { ...p, from: L[0], to: L[L.length - 1], n: L.length }; }).sort((a, b) => a.from.localeCompare(b.from)));
   const lanes = pendBars.reduce((m, b) => Math.max(m, b.lane + 1), 0), LANE = 24, demH = 8 + lanes * LANE + 30;
@@ -618,7 +632,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
     if (last && last.st === st && last.i1 === i - 1) { last.i1 = i; last.left = Math.min(last.left, x.left); } else segs.push({ st, i0: i, i1: i, left: x.left }); });
   // v335 : « Planifiée » = dates validées avec le client (barre pleine) ; « À planifier » avec dates = pas encore validée (barre en pointillés hachurée)
   const tentative = st => st === "À planifier";
-  const barColor = st => st === "Réalisée" || st === "Validée" ? [T.emerald100, T.emerald600] : st === "En cours" ? [T.accentSoft || T.teal100, T.accentInk || T.teal600] : [T.info100, T.info600];
+  const barColor = st => st === "Réalisée" || st === "Validée" ? [T.emerald100, T.emerald600] : st === "En cours" ? [T.accentSoft || T.teal100, T.accentInk || T.teal600] : isDarkMode() ? ["color-mix(in srgb, " + T.info500 + " 45%, " + T.card + ")", T.ink900] : [T.info100, T.info600]; // v771 (point 4) : en sombre, barre plus claire et texte foncé
   const moveTo = (p, tech, day) => {
     const i = inters[p.id]; if (!i || !i.a || !i.b) return;
     const len = workCount(i.a, i.b), a = shiftWork(firstWork(day), -(p.grab || 0)), b = workDaysFrom(firstWork(a), len)[len - 1], patch = { a: firstWork(a), b };
@@ -628,9 +642,9 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
   };
   const span = (from, to) => { if (to < days[0] || from > days[N - 1]) return null; const i0 = idxOf[from] ?? (from < days[0] ? 0 : null), i1 = idxOf[to] ?? (to > days[N - 1] ? N - 1 : null); return i0 == null || i1 == null || i1 < i0 ? null : [i0, i1]; };
   const pxOf = (i0, i1) => ({ left: X[i0] + 2, width: X[i1] + WD[i1] - X[i0] - 4 });
-  const cellLine = d => { const i = idxOf[d]; return { position: "absolute", top: 0, bottom: 0, left: X[i], width: WD[i], boxSizing: "border-box", borderLeft: (new Date(d + "T12:00:00").getDay() === 1 ? "2px solid " : "1px solid ") + T.line }; };
-  const todayBg = "color-mix(in srgb, " + T.amber100 + " 45%, transparent)";
-  const dayBg = d => (d === t0 ? todayBg : isWE(d) ? hatch("color-mix(in srgb, " + T.ink300 + " 18%, transparent)", "transparent") : undefined);
+  const todayLine = { boxShadow: "inset 1px 0 0 " + T.ink900 + ", inset -1px 0 0 " + T.ink900 };
+  const cellLine = d => { const i = idxOf[d]; return { ...(d === t0 ? todayLine : {}), position: "absolute", top: 0, bottom: 0, left: X[i], width: WD[i], boxSizing: "border-box", borderLeft: (new Date(d + "T12:00:00").getDay() === 1 ? "2px solid " : "1px solid ") + T.line }; };
+  const dayBg = d => (isWE(d) ? hatch("color-mix(in srgb, " + T.ink300 + " 18%, transparent)", "transparent") : undefined);
   const fmtT = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   const title = days[vis[0]] ? fmtT(days[vis[0]]) + " → " + fmtT(days[vis[1]]) + " " + days[vis[1]].slice(0, 4) : "";
   const navBtn = { minWidth: 32, minHeight: 32, borderRadius: 8, border: "1px solid " + T.line, background: "transparent", color: T.ink700, fontSize: FZ.md, fontWeight: 600, cursor: "pointer", fontFamily: T.font };
@@ -639,8 +653,8 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
     <div style={{ display: "flex", gap: 4 }}><button type="button" onClick={() => page(-1)} title="Période précédente" aria-label="Période précédente" style={navBtn}>‹</button><button type="button" onClick={() => page(1)} title="Période suivante" aria-label="Période suivante" style={navBtn}>›</button></div>
     <span style={{ flex: 1 }} />
     {canEdit && <Segmented label="Vue du planning" value={asCdp ? "cdp" : "team"} onChange={v => setAsCdp(v === "cdp")} options={[["team", "Équipe"], ["cdp", "Vue chef de projet"]]} />}
-    {canEdit && <Btn size="sm" onClick={onDispo} title="Qui compte dans les ressources, jours off et congés">Disponibilités · {availToday} aujourd'hui</Btn>}
-    {canEdit && <Btn size="sm" onClick={onTeam}>Équipe ({techs.length})</Btn>}
+    {canEdit && <button type="button" onClick={onDispo} title="Qui compte dans les ressources, jours off et congés" style={{ ...linkBtn(), fontSize: 13 }}>{availToday} disponible{availToday > 1 ? "s" : ""} aujourd'hui</button>}
+    {canEdit && <MoreMenu label="Autres actions : planning" items={[{ label: "Équipe (" + techs.length + ")", onClick: onTeam }, { label: "Disponibilités et congés", onClick: onDispo }]} />}
     <div style={{ display: "flex", gap: 4 }}><button type="button" onClick={() => setZ(z - 1)} disabled={z <= 0} aria-label="Dézoomer" title="Voir plus de jours" style={{ ...navBtn, color: z <= 0 ? T.ink300 : T.ink700, cursor: z <= 0 ? "default" : "pointer" }}>−</button>
       <button type="button" onClick={() => setZ(z + 1)} disabled={z >= ZOOMS.length - 1} aria-label="Zoomer" title="Agrandir les jours" style={{ ...navBtn, color: z >= ZOOMS.length - 1 ? T.ink300 : T.ink700, cursor: z >= ZOOMS.length - 1 ? "default" : "pointer" }}>+</button></div>
     <button type="button" onClick={goToday} style={{ ...btn("sec", "sm"), minHeight: 32 }}>Aujourd'hui</button>
@@ -648,16 +662,16 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
   const sw = (bg, extra) => <i aria-hidden="true" style={{ display: "inline-block", width: 22, height: 12, borderRadius: 4, background: bg, ...extra }} />;
   const legend = <div style={{ padding: "8px 14px", fontSize: 12, color: T.ink500, borderTop: "1px solid " + T.line, display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
     {!cdpMode ? <>
-      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(T.info100, { borderLeft: "3px solid " + T.info600 })}Planifiée (validée avec le client)</span>
-      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch(T.info100, T.card), { border: "1.5px dashed " + T.info600 })}À planifier (dates à confirmer)</span>
-      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch(T.amber100, T.card), { border: "1px dashed " + T.amber500 })}Demande d'un chef de projet en attente</span>
-      <span>Glisser une barre : autre jour = autres dates, autre ligne = autre technicien ; un clic l'ouvre</span></>
+      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(T.info100, { borderLeft: "3px solid " + T.info600 })}Planifiée avec le client</span>
+      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch(T.info100, T.card), { border: "1.5px dashed " + T.info600 })}Dates à confirmer</span>
+      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch(T.amber100, T.card), { border: "1px dashed " + T.amber500 })}Demande d'un chef de projet</span>
+      </>
     : <>
-      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(T.info100, { borderLeft: "3px solid " + T.info600 })}Complet : les équipes sont toutes prises</span>
-      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw("transparent", { border: "1.5px dashed " + T.info600 })}Possible sous réserve d'acceptation (moins d'une équipe libre)</span>
-      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw("transparent", { border: "1px solid " + T.line })}Libre : au moins une équipe, cliquez le jour pour proposer votre date</span>
+      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(T.info100, { borderLeft: "3px solid " + T.info600 })}Complet</span>
+      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw("transparent", { border: "1.5px dashed " + T.info600 })}Sous réserve d'acceptation</span>
+      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw("transparent", { border: "1px solid " + T.line })}Libre</span>
       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch(T.amber100, T.card), { border: "1.5px dashed " + T.amber500 })}Ma demande en attente</span>{lockTo && <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch("color-mix(in srgb, " + T.ink300 + " 30%, transparent)", T.surfaceAlt))}Réservation fermée jusqu'au {fdd(addDaysIso(lockTo, -1))}</span>}</>}
-    <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch("color-mix(in srgb, " + T.ink300 + " 18%, transparent)", T.card), { border: "1px solid " + T.line })}Samedi, dimanche</span>
+    <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch("color-mix(in srgb, " + T.ink300 + " 18%, transparent)", T.card), { border: "1px solid " + T.line })}Samedi, dimanche</span>{!cdpMode && <><span style={{ flex: 1 }} /><HowTo>Glisser une barre : un autre jour change les dates (même durée), une autre ligne change le technicien ; un clic l'ouvre. « ＋ » dans la ligne Demandes (au survol) : demander une intervention ce jour-là.</HowTo></>}
   </div>;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, overflow: "hidden" }}>
@@ -686,7 +700,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
             {days.map(d => { const L = loadOf[d] || { free: 1, team: 0 }, waits = pendOn(d).length, past = d < t0, we = isWE(d), full = L.team > 0 && L.free - waits <= 0;
               return <div key={d} style={{ ...cellLine(d), background: dayBg(d), padding: "0 2px 3px", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
                 {!past && !we && !full && <button type="button" onClick={() => onRequest(d)} title={"Demander une intervention le " + fdd(d)} aria-label={"Demander une intervention le " + fdd(d)}
-                  style={{ width: "100%", minHeight: 24, borderRadius: 4, border: "1px dashed " + T.emerald500, background: "transparent", color: T.emerald600, fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: T.font, padding: 0, lineHeight: 1 }}>+</button>}
+                  className="e-sav-add" style={{ width: "100%", minHeight: 24, borderRadius: 4, border: "none", background: "transparent", color: T.ink500, fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: T.font, padding: 0, lineHeight: 1 }}>+</button>}
                 {!past && !we && full && WD[idxOf[d]] >= 34 && <span style={{ fontSize: 12, color: T.ink500, textAlign: "center", lineHeight: "22px" }}>complet</span>}
               </div>; })}
             {pendBars.map(p => { const sp = span(p.from, p.to); if (!sp) return null; const named = canEdit || isMine(p), pos = pxOf(sp[0], sp[1]);
@@ -702,7 +716,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
               const bad = clash.has(b.id + "|" + tc), [bg, ink] = bad ? [T.red100, T.red600] : barColor(b.st), tent = tentative(b.st), payload = { id: b.id, tech: tc, lead: b.lead, grab: 0 }, dp = dnd.dragProps(payload);
               return <button key={b.id} type="button" {...dp} onPointerDown={e => { const r = e.currentTarget.getBoundingClientRect(), n = workCount(days[i0], days[i1]); payload.grab = Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) + (b.from < days[0] ? workCount(b.from, days[0]) - 1 : 0); dp.onPointerDown(e); }}
                 onClick={() => onOpenInter(b.id)} title={b.id + " · " + b.pj + " · " + (nomOf(b.pj) || "") + " · " + fd(b.from) + " → " + fd(b.to) + (b.lead ? "" : " (appui)") + (tent ? " · à planifier : dates à confirmer avec le client" : " · planifiée") + (bad ? " · CONFLIT : " + tc + " est aussi sur une autre intervention à ces dates" : "")}
-                style={{ ...base, border: tent ? "1.5px dashed " + ink : "none", borderLeft: tent ? "1.5px dashed " + ink : "3px solid " + ink, background: tent ? hatch(bg, T.card) : bg, color: ink, fontSize: 12, fontWeight: 500, textAlign: "left", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "grab", fontFamily: T.font, opacity: b.lead ? 1 : 0.8, pointerEvents: dnd.drag ? "none" : "auto" }}>{b.pj}{pos.width > 120 ? " · " + (nomOf(b.pj) || b.id) : ""}{tent && pos.width > 200 ? " · à confirmer" : ""}{b.lead ? "" : " (appui)"}</button>; })}
+                style={{ ...base, border: tent ? "1.5px dashed " + ink : "none", borderLeft: tent ? "1.5px dashed " + ink : "3px solid " + ink, background: tent ? hatch(bg, T.card) : bg, color: ink, fontSize: 12, fontWeight: 500, textAlign: "left", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "grab", fontFamily: T.font, opacity: b.lead ? 1 : 0.8, pointerEvents: dnd.drag ? "none" : "auto" }}>{/* v771 (point 11) : n° du PJ en première ligne, site en dessous (plus de « Sucrerie Ce… ») */}<span style={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2 }}>{b.pj}{b.lead ? "" : " (appui)"}</span>{pos.width >= 56 && <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2, opacity: .85 }}>{nomOf(b.pj) || b.id}{tent ? " · à confirmer" : ""}</span>}</button>; })}
           </SRow>).concat(canEdit ? [<UnassignedRow key="__na" {...{ inters, days, labW, W, span, pxOf, cellLine, dayBg, dnd, nomOf, onOpenInter, workCount }} />] : [])
           : <div style={{ padding: 12, position: "sticky", left: 0, width: "min(100%, 600px)" }}><EmptyState compact icon="manager" title="Aucun technicien enregistré" hint={canEdit ? "« Équipe » pour ajouter les techniciens SAV." : "Les demandes restent possibles : le responsable SAV répond."} /></div>}
           </>}
@@ -712,16 +726,16 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
     </div>
     {canEdit ? <>
       <Panel soft icon="comments" level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>Demandes des chefs de projet {pend.length + chgs.length > 0 && <Pill tone="warn">{pend.length + chgs.length}</Pill>}</span>}>
-        {chgs.map(d => { const c = changeOf(d), I = d.iid ? inters[d.iid] : null; return <div key={"c" + d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12, background: T.amber100 }}>
+        {chgs.map(d => { const c = changeOf(d), I = d.iid ? inters[d.iid] : null; return <div key={"c" + d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 0, boxShadow: "inset 3px 0 0 " + T.amber500, paddingLeft: 12 }}>
           <DateChip d={c.date} tone="warn" /><PjPlate pj={d.pj} /><span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm, color: T.ink900 }}><b style={{ fontWeight: 600 }}>Changement de date demandé</b> · {d.obj || "—"}
             <div style={{ fontSize: 12, color: T.ink700 }}>{d.iid ? d.iid + " · " : ""}{I && I.a ? "actuellement du " + fd(I.a) + " au " + fd(I.b) : "à partir du " + fdd(d.date)} → à partir du {fdd(c.date)} · {c.days} j · par {c.by || d.by || "—"}{c.note ? " · « " + c.note + " »" : ""}</div></span>
           <input value={notes["c" + d.id] || ""} onChange={e => setNotes(n => ({ ...n, ["c" + d.id]: e.target.value }))} placeholder="Réponse (facultative)" aria-label={"Réponse au changement de date " + d.pj} style={{ ...inp(), width: 200 }} />
-          <Btn size="sm" onClick={() => onAnswerChange(d, false, notes["c" + d.id])}>Refuser</Btn><Btn v="pri" size="sm" onClick={() => onAnswerChange(d, true, notes["c" + d.id])}>Accepter les nouvelles dates</Btn></div>; })}
-        {dems.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucune demande pour l'instant</div> : dems.slice(0, 12).map(d => <div key={d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12 }}>
+          <Btn v="ghost" size="sm" onClick={() => onAnswerChange(d, false, notes["c" + d.id])}>Refuser</Btn><Btn v={firstAct === "c" + d.id ? "pri" : "sec"} size="sm" onClick={() => onAnswerChange(d, true, notes["c" + d.id])}>Accepter les nouvelles dates</Btn></div>; })}
+        {dems.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucune demande pour l'instant</div> : dems.slice(0, 12).map(d => <div key={d.id} className="e-dem-row" style={{ ...(d.st === "attente" ? { boxShadow: "inset 3px 0 0 " + T.amber500, paddingLeft: 12 } : {}), display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12 }}>
           <DateChip d={d.date} tone={d.st === "attente" ? "warn" : ""} /><PjPlate pj={d.pj} />{d.newPj && <Pill tone="warn">nouveau PJ</Pill>}<span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm, color: T.ink900 }}>{d.obj || "—"}<div style={{ fontSize: 12, color: T.ink500 }}>{nomOf(d.pj)} · demandé par {d.by || "—"} · à partir du {fdd(d.date)} · {d.days || 1} j</div></span>
           {d.st === "attente" ? <>
             <input value={notes[d.id] || ""} onChange={e => setNotes(n => ({ ...n, [d.id]: e.target.value }))} placeholder="Réponse (facultative)" aria-label={"Réponse à la demande " + d.pj} style={{ ...inp(), width: 200 }} />
-            <Btn size="sm" onClick={() => onAnswer(d.id, d, false, notes[d.id])}>Refuser</Btn><Btn v="pri" size="sm" onClick={() => onAnswer(d.id, d, true, notes[d.id])}>Accepter</Btn></>
+            <Btn v="ghost" size="sm" onClick={() => onAnswer(d.id, d, false, notes[d.id])}>Refuser</Btn><Btn v={firstAct === "d" + d.id ? "pri" : "sec"} size="sm" onClick={() => onAnswer(d.id, d, true, notes[d.id])}>Accepter</Btn></>
             : <Pill tone={d.st === "ok" ? "ok" : "bad"}>{d.st === "ok" ? "Acceptée" + (d.iid ? " · " + d.iid : "") : "Refusée"}</Pill>}
           {isAdmin && <button type="button" onClick={() => onDelete(d.id, d)} aria-label={"Supprimer la demande " + d.pj} title="Supprimer la demande" style={{ ...btn("ghost", "sm"), color: T.red600, minWidth: 32, padding: 0 }}><NavIcon name="trash" size={15} /></button>}</div>)}
         {pend.length > 0 && <div style={{ fontSize: 12, color: T.ink500, maxWidth: "75ch" }}>Accepter crée le ticket et une intervention « à planifier » aux dates demandées ; cochez « Dates validées avec le client » dans l'intervention quand c'est confirmé</div>}
@@ -808,12 +822,14 @@ const KRow = ({ children }) => <div style={{ display: "grid", gridTemplateColumn
 function HBars({ items, fmt = v => v, color }) {
   const max = Math.max(1, ...items.map(x => x[1]));
   if (!items.length) return <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Rien sur la période</div>;
+  if (max <= 1) return <div style={{ fontSize: FZ.sm, color: T.ink700, lineHeight: 1.6 }}>{items.map(([l, v]) => l + " " + fmt(v)).join(" · ")}</div>; // v771 (point 13) : des barres pleines pour 1 ne disent rien
   return <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{items.map(([l, v]) => <div key={l} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 180px) 1fr auto", gap: 8, alignItems: "center", fontSize: FZ.sm }}>
     <span style={{ color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={l}>{l}</span>
     <span style={{ height: 10, background: T.surfaceAlt, borderRadius: 4, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: (v / max * 100) + "%", background: color || T.dv1 }} /></span>
     <span style={{ fontVariantNumeric: "tabular-nums", color: T.ink900, minWidth: 48, textAlign: "right" }}>{fmt(v)}</span></div>)}</div>;
 }
-function MonthCols({ months, series, fmt = v => v, h = 120 }) {
+function MonthCols({ months: M0, series, fmt = v => v, h = 120 }) {
+  const k0 = M0.findIndex(m => series.some(s => s.get(m))), months = k0 > 0 ? M0.slice(Math.min(k0, M0.length - 3)) : M0; // v771 (point 13) : à partir du premier mois où il se passe quelque chose
   const max = Math.max(1, ...months.flatMap(m => series.map(s => s.get(m))));
   return <div>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(" + months.length + ", 1fr)", gap: 6, alignItems: "end", height: h, borderBottom: "1px solid " + T.line }}>
@@ -827,10 +843,11 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
   const S = useMemo(() => savStats(doc, techs), [doc, techs]);
   const P = S.people, I = S.inters, Tk = S.tickets, F = S.finance, pct = v => (v == null ? null : v + " %");
   const occ = p => Math.round(p.past / S.workdays * 100);
-  const period = "depuis le " + fd(S.from) + "/" + S.from.slice(2, 4);
+  const period = "depuis le " + fd(S.from);
+  const noneYet = P.length > 0 && P.every(p => !p.past), nextList = P.filter(p => p.next > 0).sort((a, b) => b.next - a.next), nextSum = nextList.reduce((a, p) => a + p.next, 0);
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <Panel soft level={2} title="Affectation de l'équipe" right={<span style={{ fontSize: 12, color: T.ink500 }}>jours d'intervention (jours ouvrés, responsable ou en appui) {period} · à venir = 90 prochains jours</span>}>
-      {P.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun technicien ni intervention</div> :
+      {P.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun technicien ni intervention</div> : noneYet ? <div style={{ fontSize: FZ.sm, color: T.ink700, lineHeight: 1.5 }}>{/* v771 (choix C) : une phrase plutôt qu'un tableau de zéros */}Personne n'est encore allé sur site {period}.{nextSum ? <> <b style={{ fontWeight: 600, color: T.ink900 }}>{nextSum} jour{nextSum > 1 ? "s" : ""}</b> {nextSum > 1 ? "sont prévus" : "est prévu"} dans les 90 prochains jours : {nextList.map(p => p.name + " " + p.next + " j").join(", ")}.</> : " Rien n'est prévu dans les 90 prochains jours."}</div> :
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead><tr><th style={tableTh()}>Personne</th><th style={{ ...tableTh(), width: "34%" }}>Jours sur site (12 mois)</th><th style={tableTh({ num: true })}>Occupation</th><th style={tableTh({ num: true })}>À venir (90 j)</th><th style={tableTh({ num: true })}>Responsable</th><th style={tableTh({ num: true })}>En appui</th></tr></thead>
         <tbody>{P.map(p => { const maxD = Math.max(1, ...P.map(x => x.past)); return <tr key={p.name}>
@@ -839,7 +856,7 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
           <td style={tableTd({ num: true })}>{occ(p)} %</td>
           <td style={tableTd({ num: true, ink: p.next ? T.ink900 : T.ink500 })}>{p.next} j</td>
           <td style={tableTd({ num: true })}>{p.lead}</td><td style={tableTd({ num: true })}>{p.support}</td></tr>; })}</tbody></table></div>}
-      <div style={{ fontSize: 12, color: T.ink500 }}>Occupation = jours sur site ÷ {S.workdays} jours ouvrés de la période</div>
+      {!noneYet && <div style={{ fontSize: 12, color: T.ink500 }}>Occupation = jours sur site ÷ {S.workdays} jours ouvrés de la période</div>}
     </Panel>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))", gap: 12 }}>
       <Panel soft level={2} title="Interventions" right={<span style={{ fontSize: 12, color: T.ink500 }}>{period}</span>}>
@@ -847,23 +864,23 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
           <KTile l="Durée moyenne" v={I.avgDays == null ? null : String(I.avgDays).replace(".", ",") + " j"} /><KTile l="Réussite" v={pct(I.success)} sub="parmi les clôtures renseignées" />
           <KTile l="Préparation complète" v={pct(I.prepFull)} /><KTile l="Clôture complète" v={pct(I.cloFull)} tone={I.cloFull != null && I.cloFull < 80 ? "bad" : null} /></KRow>
         <div style={{ fontSize: 12, fontWeight: 500, color: T.ink700 }}>Par type</div>
-        <HBars items={I.byType} />
+        <HBars items={I.byType} color={T.ink700} />
       </Panel>
       <Panel soft level={2} title="Tickets" right={<span style={{ fontSize: 12, color: T.ink500 }}>{period}</span>}>
         <KRow><KTile l="Ouverts" v={Tk.open} sub={Tk.high + " en P1 ou P2"} /><KTile l="Ouverts depuis plus de 30 j" v={Tk.over30} tone={Tk.over30 ? "bad" : null} />
           <KTile l="Reçus / clos" v={Tk.opened + " / " + Tk.closed} /><KTile l="Délai moyen de traitement" v={Tk.avgDays == null ? null : Tk.avgDays + " j"} /><KTile l="Satisfaction client" v={Tk.satisf == null ? null : String(Tk.satisf).replace(".", ",") + " / 5"} /></KRow>
-        <MonthCols months={S.months} series={[{ l: "Reçus", c: T.dv1, get: m => (Tk.byMonth.find(x => x.m === m) || {}).opened || 0 }, { l: "Clos", c: T.dv2, get: m => (Tk.byMonth.find(x => x.m === m) || {}).closed || 0 }]} />
+        <MonthCols months={S.months} series={[{ l: "Reçus", c: T.ink700, get: m => (Tk.byMonth.find(x => x.m === m) || {}).opened || 0 }, { l: "Clos", c: T.ink300, get: m => (Tk.byMonth.find(x => x.m === m) || {}).closed || 0 }]} />
         <div style={{ fontSize: 12, fontWeight: 500, color: T.ink700 }}>Par type de demande</div>
-        <HBars items={Tk.byType} color={T.dv1} />
+        <HBars items={Tk.byType} color={T.ink700} />
       </Panel>
     </div>
     {canCost && <Panel soft level={2} title="Finance" right={<span style={{ fontSize: 12, color: T.ink500 }}>coûts saisis dans les interventions (mois d'arrivée sur site) {period}</span>}>
       <KRow><KTile l="Coût des interventions" v={eur(F.total)} /><KTile l="Coût moyen d'une intervention" v={eur(F.perInter)} sub="interventions avec des coûts saisis" />
         <KTile l="Contrats de maintenance en cours" v={F.contracts} /><KTile l="Forfaits annuels des contrats" v={eur(F.forfaits)} /></KRow>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
-        <div><div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, marginBottom: 6 }}>Coûts par mois</div><MonthCols months={S.months} fmt={eur} series={[{ l: "Coûts", c: T.dv1, get: m => (F.byMonth.find(x => x.m === m) || {}).v || 0 }]} /></div>
-        <div><div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, marginBottom: 6 }}>Par poste</div><HBars items={F.byField} fmt={eur} color={T.dv1} />
-          <div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, margin: "12px 0 6px" }}>Projets les plus coûteux</div><HBars items={F.byPj.map(([pj, v]) => [pj + (nomOf(pj) ? " · " + nomOf(pj) : ""), v])} fmt={eur} color={T.dv1} /></div>
+        <div><div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, marginBottom: 6 }}>Coûts par mois</div><MonthCols months={S.months} fmt={eur} series={[{ l: "Coûts", c: T.ink700, get: m => (F.byMonth.find(x => x.m === m) || {}).v || 0 }]} /></div>
+        <div><div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, marginBottom: 6 }}>Par poste</div><HBars items={F.byField} fmt={eur} color={T.ink700} />
+          <div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, margin: "12px 0 6px" }}>Projets les plus coûteux</div><HBars items={F.byPj.map(([pj, v]) => [pj + (nomOf(pj) ? " · " + nomOf(pj) : ""), v])} fmt={eur} color={T.ink700} /></div>
       </div>
     </Panel>}
   </div>;
@@ -872,7 +889,7 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
 /* ── Parc ── */
 // v767 (demandé : « quand je clique sur une machine du parc SAV, ça doit m'ouvrir son passeport ORC ») : clic sur la ligne = passeport
 // (onOpenPass, avec « ← Retour au Parc SAV ») ; la fiche du parc s'ouvre par « Modifier » (visible au survol, au clavier, au doigt)
-function ParcView({ rows, metaOf, parc, tickets, canEdit, onEdit, onOpenPj, onOpenPass, fournTypes, onTypes }) {
+function ParcView({ onNew, rows, metaOf, parc, tickets, canEdit, onEdit, onOpenPj, onOpenPass, fournTypes, onTypes }) {
   const [filt, setFilt] = useState("all"), [q, setQ] = useState("");
   const all = parcOf(rows, metaOf, parc, tickets);
   const L = all.filter(p => filt === "all" || (filt === "ctr" ? p.info.contrat && p.info.contrat !== "Sans contrat" : !p.info.contrat || p.info.contrat === "Sans contrat"))
@@ -882,7 +899,7 @@ function ParcView({ rows, metaOf, parc, tickets, canEdit, onEdit, onOpenPj, onOp
     <Panel soft level={2} title={"Parc ORC (" + all.length + " projets)"} pad={0} right={<div style={{ display: "flex", gap: 8, padding: "10px 12px 0 0", flexWrap: "wrap" }}>
     <Segmented label="Filtrer le parc" value={filt} onChange={setFilt} options={[["all", "Tous"], ["ctr", "Avec contrat"], ["no", "Sans contrat"]]} />
     <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un S/N, une fourniture…" aria-label="Rechercher dans le parc" style={{ ...inp(), width: 240 }} />
-    {canEdit && onTypes && <Btn size="sm" onClick={onTypes} title={"Types proposés : " + fournTypes.join(", ")}>Types de fournitures</Btn>}</div>}>
+    {canEdit && onTypes && <MoreMenu label="Autres actions : parc" items={[{ label: "Types de fournitures", onClick: onTypes, hint: "Types proposés : " + fournTypes.join(", ") }]} />}{onNew && <Btn v="pri" size="sm" onClick={onNew}>＋ Projet du parc</Btn>}</div>}>
     {L.length === 0 ? <EmptyState compact icon="gauge" title="Aucun projet" hint="Le parc se remplit avec les machines expédiées du planning ; « ＋ Projet du parc » pour les machines plus anciennes." /> :
     <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pays: "Lieu", orc: "ORC", fourn: "Fournitures", app: "Application", ctr: "Contrat" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
       <SortHead fc={fc} filt={P_FILT} sort={sort} onSort={setSort} cols={[["pj", "PJ"], ["pays", "Lieu"], ["orc", "ORC"], ["fourn", "Fournitures ENOGIA"], ["mes", "Mise en service"], ["app", "Application"], ["ctr", "Contrat"], ["prev", "Prochaine préventive"], ["open", "Tickets ouverts", true]]} />
@@ -893,10 +910,10 @@ function ParcView({ rows, metaOf, parc, tickets, canEdit, onEdit, onOpenPj, onOp
             {onOpenPass && canEdit && <button type="button" className="e-act" onClick={e => { e.stopPropagation(); edit(); }} aria-label={"Modifier la fiche du parc de " + p.pj} style={{ ...linkBtn(), marginLeft: 8 }}>Modifier</button>}</td>
           <td style={tableTd()}>{[p.info.ville, p.pays].filter(Boolean).join(", ") || "—"}</td><td style={tableTd()}>{p.gammes.join(", ") || "—"}</td>
           <td style={tableTd({ wrap: true })}>{fournLabel(p.info.fourn) || "—"}</td>
-          <td style={tableTd()}>{p.info.mes ? fd(p.info.mes) + "/" + String(p.info.mes).slice(2, 4) : p.depart ? "partie le " + fd(p.depart) : "—"}</td>
+          <td style={tableTd()}>{p.info.mes ? fd(p.info.mes) : p.depart ? "partie le " + fd(p.depart) : "—"}</td>
           <td style={tableTd()}>{p.info.application || "—"}</td>
           <td style={tableTd()}>{c && c !== "Sans contrat" ? <><Pill tone={p.info.contratStatut === "En cours" ? "ok" : "warn"}>{c}</Pill> <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink500 }}>{p.info.contratNo || ""}</span></> : <Pill tone="muted">Sans contrat</Pill>}</td>
-          <td style={tableTd()}>{p.info.preventive ? fd(p.info.preventive) + "/" + String(p.info.preventive).slice(2, 4) : "—"}</td>
+          <td style={tableTd()}>{p.info.preventive ? fd(p.info.preventive) : "—"}</td>
           <td style={tableTd({ num: true, ink: p.ouverts ? T.ink900 : T.ink500 })}>{p.ouverts}</td></tr>; })}</tbody></table></div>}
   </Panel></>;
 }
@@ -975,12 +992,12 @@ function WorldMap({ points, onPick }) {
                 style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", minHeight: 44, padding: "4px 12px", border: "none", borderLeft: "3px solid " + (on ? dotUi(p) : "transparent"), background: on ? T.surface : "transparent", cursor: "pointer", textAlign: "left", fontFamily: T.font }}>
                 <i aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "50%", background: dotUi(p), flexShrink: 0 }} />
                 <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", fontSize: FZ.sm, fontWeight: 600, color: T.ink900, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.pj}{p.nom ? " · " + p.nom : ""}</span>
-                  <span style={{ display: "block", fontSize: 12, color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(p.info && p.info.ville) || "ville non saisie"}{ctrOk(p) ? " · " + p.info.contrat : ""}{p.ouverts ? " · " + p.ouverts + " ticket" + (p.ouverts > 1 ? "s" : "") : ""}</span></span>
+                  <span style={{ display: "block", fontSize: 12, color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(p.info && p.info.ville) || p.pays || ""}{ctrOk(p) ? " · " + p.info.contrat : ""}{p.ouverts ? " · " + p.ouverts + " ticket" + (p.ouverts > 1 ? "s" : "") : ""}</span></span>
               </button></React.Fragment>; })}
         </div>
       </div>
     </div>
-    <div style={{ fontSize: 12, color: T.ink500 }}>Clic sur une bulle = zoomer sur le pays ; clic sur un site (carte ou liste) = le centrer et filtrer le tableau ; glisser = déplacer, Ctrl + molette ou + / − = zoom ; sans ville saisie, le site est au centre du pays</div>
+    <HowTo>Clic sur une bulle = zoomer sur le pays ; clic sur un site (carte ou liste) = le centrer et filtrer le tableau ; glisser = déplacer, Ctrl + molette ou + / − = zoom ; sans ville saisie, le site est au centre du pays.</HowTo>
   </Panel>;
 }
 
