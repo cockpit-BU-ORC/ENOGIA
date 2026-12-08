@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- tout onglet d'une page réglée dans Accès par page figure dans ses `subs` (`ACCESS_PAGES`), sinon le site le refuse et renvoie ailleurs ; dans une page, les flèches d'ordre des blocs n'apparaissent qu'avec « Modifier la page ». (V763)
 - ce que montre la fiche d'un PJ se lit par `ficheAccess` (src/ficheAccess.js, testé : `full` / `atl` / `liste`) ; une information ajoutée à la fiche complète n'apparaît pas dans la vue Liste sans l'accord de Gabriel ; une question d'un lecteur part en commentaire du PJ sans lui montrer le fil. (V762)
 - dans une frise, la barre de synthèse d'un PJ prend la forme de ses tâches (`opState` : fait gris, en cours plein, à venir pâle) et une tâche dit où elle en est en mots (`taskWhen` : « ✓ fini le … », « jusqu'au … ») ; le départ est un losange daté au bout de la barre, jamais un trait seul. (V761)
 - un chiffre de la vue CODIR se lit par `codirStats` (src/components/GanttCodir.js, testé) : une machine déjà partie se compte à part (« déjà partie »), jamais dans les départs à venir ; la frise couvre `codirSpan` (jusqu'à un mois après le dernier départ, 6 à 12 mois), jamais douze mois fixes. (V760)
@@ -232,12 +233,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V763** : **Turbines plus lisibles ; Transport des Achats** : maquette v763 codée (Production du kit de Jérémie : cartes à filet, flèches derrière « Modifier la page », frise en mots, aujourd'hui en encre ; Besoins : actions rares dans ⋯, trait rouge en tête, « N j de retard », logements gris) ; dates de la Liste aussi dans la fiche complète ; `achats.transport` ajouté aux accès.
 - **V762** : **Fiche d'un PJ, les infos de la Liste pour les autres** : `ficheAccess` (complète pour propriétaire, admins, rôle `cdp` avec bandeau « PJ de X », CdP ORC nommé ; atelier = Liste + jours de production + « Signaler un problème » ; autres = Liste), dates de la Liste en tuiles, « Poser une question à … » par `AskBox` sans montrer le fil.
 - **V761** : **Gantt des tâches plus lisible** : maquette v761 codée (synthèse du PJ à la forme des tâches, ✓ et filet sur ce qui est fini `opLook`, dates en mots `taskWhen`, départ en losange daté avec pointillés, épingles sans chevauchement, « Tout replier » en tête de colonne, carte par PJ au téléphone).
 - **V760** : **Gantt CODIR plus clair** : maquette v760 codée (aujourd'hui en encre, machine partie en gris « ✓ parti le … », fait = plein / à venir = pâle avec liseré, frise jusqu'à un mois après le dernier départ `codirSpan`, « Départs à venir » / « déjà partie » `codirStats`, interrupteur « Masquer les clients », légende dessinée, liste par trimestre au téléphone).
 - **V759** : **Commentaires plus lisibles** : maquette v759 codée (demande lisible sous le message `askLine`, liste « vous attend d'ici … » `waitWords`, dates en mots `whenWords`, sans ronds d'initiales, privé = trait ambré, actions `e-act`, « Aussi sur d'autres PJ… » `AlsoMenu`, aide de saisie corrigée).
 - **V758** : **Tests : Par testeur, Catalogue et Checklists plus lisibles** : maquette v758 codée (machine en retard prolongée jusqu'à aujourd'hui sur la ligne de son testeur, barres `softTone`, téléphone jour par jour ; Catalogue et checklist de debug en lecture avec une ligne modifiable sur place, actions `e-act`, « Annuler » ; menu ⋯ `MoreMenu` ; sous-onglets `Tabs`).
-- **V757** : **Tests : planning des bancs plus lisible** : maquette v757 codée (« Modifier la page » dans `BarTools` par `inBar`, bancs à filet avec leur état en tête, référent / suppléant, barres pâles `softTone`, machine suivante au bord droit, semaine jour par jour au téléphone `PhoneWeek`) ; cadrans de `WidgetArrange` au pas fin (`WidgetBoard fine`, 7 px).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -6852,3 +6852,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Téléphone : dates sur deux colonnes, départ sur toute la largeur.
 - Fichiers : `src/components/RowDetail.js`, `src/ficheAccess.js` (+ `ficheAccess.test.js`).
 - Pas de nouvelle clé `localStorage`.
+
+## V763 — Turbines plus lisibles ; Transport des Achats
+- Audit de Turbines (maquette `maquettes-design/v763-turbines.html` validée, « Go, les deux »).
+- Production (kit de Jérémie, `ProdTurbines.js`) : cartes à filet (rayon 12, plus d'ombre), chiffres de l'accueil libellé au-dessus et sur toute la largeur, injecteurs « MT11 vierge » / « MT11 · 3 bouchages sur 12 », « Modifier la page » / « Terminer » pour les flèches d'ordre (Accueil, Planning, Stock), gamme en Segmented, sous-onglets qui ne se chevauchent plus au téléphone, frise datée en mots (« aujourd'hui 8 déc. »), aujourd'hui en encre, attente d'arbre et arbre manquant hachurés gris, « ◆ Arbre manquant » ; charge : semaines en mots, plus de « 0 h », 100 kW / 20 kW aux couleurs du thème (sombre) ; planning : repères sans fond rose, Appro / CQ / NC sur une ligne quand tout est vide ; Stock : deux colonnes. Kit régénéré (`npm run kit:jeremie`).
+- Besoins Prod et SAV (`TurbinesHub.js`) : Export Excel, CR, Projets installés, Tableau des configurations, Attributions des mails, Besoins clos dans ⋯ (`MoreMenu`) ; légende en ligne sous la barre ; carte à filet, trait rouge en tête pour un retard ; date en mots (année seulement si autre que l'année en cours) ; « ◆ 55 j de retard » ; logements vides pointillé gris « Choisir » ; « aucune pièce posée sur 3 », barre d'avancement à partir de la première pièce.
+- Fiche d'un PJ (demandé : « rajouter cette partie dans la pop-up CdP et admin ») : les dates de la Liste s'affichent aussi dans la fiche complète ; la tuile Départ de la fiche complète est retirée (elle est dans les dates), restent Tests et RAI.
+- Achats / Appro (signalé : « l'onglet transport ne s'ouvre plus ») : `achats.transport` manquait dans `ACCESS_PAGES`, donc le garde d'App renvoyait vers le premier onglet permis ; ajouté (niveau de la page par défaut), et Transport ajouté au menu des Achats.
+- Fichiers : `src/components/ProdTurbines.js`, `src/components/TurbinesHub.js`, `src/components/RowDetail.js`, `src/access.js`, `src/App.js`, `kit-jeremie/`.
+- Pas de nouvelle clé `localStorage`.

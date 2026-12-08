@@ -2397,4 +2397,10 @@ export const RELEASE_CATALOG = [
     ["Fiche d'un PJ", "Accès par ficheAccess (testé) : fiche complète pour le propriétaire, les admins, le rôle cdp (bandeau « PJ de X » sur le PJ d'un collègue) et le CdP ORC nommé ; chef d'atelier = Liste + jours de production + « Signaler un problème » ; autres (direction comprise) = Liste seulement"],
     ["Fiche d'un PJ", "Vue Liste : étape, ruban, dates de la Liste en tuiles (arrivée, début de production, tests, fin de production, départ avec l'écart à l'initial), contact du chef de projet ; « Poser une question à … » ouvre une saisie (AskBox) qui envoie un commentaire sans montrer le fil"],
   ] },
+  { v: "763", t: "Turbines plus lisibles ; Transport des Achats", items: [
+    ["Turbines", "Maquette v763 : Production (kit de Jérémie) — cartes à filet rayon 12, chiffres libellé au-dessus sur toute la largeur, flèches d'ordre seulement avec « Modifier la page », gamme en Segmented, sous-onglets sans chevauchement au téléphone, frise datée en mots avec aujourd'hui en encre et attentes d'arbre en gris, charge sans « 0 h » et suivant le sombre, repères du planning sans fond rose, Appro / CQ / NC sur une ligne quand tout est vide, Stock sur deux colonnes"],
+    ["Turbines", "Besoins Prod et SAV : actions rares dans ⋯ (MoreMenu), légende sous la barre, carte à filet avec trait rouge en tête pour un retard, date en mots, « 55 j de retard », logements vides gris « Choisir », « aucune pièce posée sur 3 »"],
+    ["Fiche d'un PJ", "Les dates de la Liste aussi dans la fiche complète (CdP, admin) ; la tuile Départ y est remplacée par la tuile du même nom des dates"],
+    ["Achats / Appro", "Sous-page Transport ajoutée aux accès par page (achats.transport) et au menu : elle était renvoyée vers un autre onglet faute de niveau"],
+  ] },
 ];

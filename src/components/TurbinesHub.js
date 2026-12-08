@@ -10,6 +10,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { glassPanel, T, FZF as FZ, btn as themeBtn } from "../theme";
 import { ProdTurbines } from "./ProdTurbines";
 import { usePointerDnD } from "../pointerDrag";
+import { MoreMenu } from "./MoreMenu"; // v763
 import { NavIcon, PageHead, PageHeadOff, chipStyle, Segmented, tileBtn } from "./SharedUI";
 import { stageSoft } from "../theme";
 import { createPortal } from "react-dom";
@@ -137,6 +138,7 @@ function ChoicePop({ anchor, title, options, value, onPick, onClose, extra }) {
 // une affectation du stock (annulable). Anneau d'avancement par PJ, barre « % des pièces attribuées ». × = retour au stock.
 const SOON_D = 30; // v533 : un besoin à 30 jours ou moins, pas encore prêt = « bientôt » (orange)
 const fdS = s => (s ? String(s).slice(8, 10) + "/" + String(s).slice(5, 7) : "—");
+const fdW = s => (s ? new Date(String(s).slice(0, 10) + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—"); // v763 : « 14 oct. »
 // v662 (« un bouton pour voir les projets installés ; communication entre fiche projet et besoin turbine sur la configuration ») :
 // PJ expédiés, clos ou dont les turbines sont posées — configuration prévue (fiche projet) et pièces montées, cherchable
 const INST_ST = { shipped: "expédié", clos: "besoin clos", installe: "turbines posées" };
@@ -254,7 +256,7 @@ function Sock({ ctx, n, s, kind, label, want, tone, empty, hint, children }) {
     // v274 : turbine portant une autre roue, ou roue d'une autre référence = refusée (rouge) ; le dépôt donne le message d'erreur
     const refused = can0 && n.roue && ((kind === "turbine" && roueConflict({ roue: active.roue, sansRoue: !active.roue }, n)) || (kind === "roue" && U2(active.ref) !== U2(n.roue)));
     const can = can0 && !refused, over = dnd.over === key && can;
-    const bd = refused ? "1.5px solid " + T.red600 : over ? "2px solid " + T.emerald600 : can ? "1.5px solid " + T.ink700 : filled ? "1.5px solid " + tone.bd : "1.5px dashed " + (want || kind === "turbine" ? T.ink300 : T.amber600);
+    const bd = refused ? "1.5px solid " + T.red600 : over ? "2px solid " + T.emerald600 : can ? "1.5px solid " + T.ink700 : filled ? "1.5px solid " + tone.bd : "1px dashed " + T.ink300;
     return <div {...(canEdit ? dnd.dropProps(key, acc, d => drop(n, s.i, d)) : {})} className={"enogia-nd-sock" + (landed === key ? " enogia-nd-land" : "")}
       title={!filled && hint ? label + " : " + (want || "") + " (" + hint + ")" : undefined} role={!filled && !lock ? "button" : undefined} tabIndex={!filled && !lock ? 0 : undefined} aria-label={!filled ? label + " pour " + n.label + (lock ? ", verrouillé : turbine installée" : want ? ", prévu " + want : "") : undefined}
       onClick={!filled ? (e => { if (!canEdit || lock) return; if (picked) { if (acc(picked)) drop(n, s.i, picked); else setMsg({ t: "Cette pièce ne va pas dans ce logement.", warn: true }); } else if (kind !== "turbine") setPop({ n, kind: kind === "roue" ? "roue" : "inj", el: e.currentTarget }); }) : undefined}
@@ -265,7 +267,7 @@ function Sock({ ctx, n, s, kind, label, want, tone, empty, hint, children }) {
         {/* v388 (piste B) : logement de 52 px sur deux lignes — pièce prévue en 16 px, puis l'indication */}
         <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
           <span style={{ display: "inline-flex", color: refused ? T.red600 : T.ink500 }}>{lock ? IC.lock : IC.plus}</span>
-          <span style={{ minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: want && !refused ? (kind === "turbine" ? T.fontMono : T.fontDisplay) : T.font, fontSize: want && !refused ? 15 : 13, fontWeight: want ? 600 : 500, color: refused ? T.red600 : want ? T.ink500 : kind === "turbine" ? T.ink500 : T.amber600 }}>{refused ? "Refusé : roue " + n.roue : want || empty || (kind === "turbine" ? "à glisser" : "à choisir")}</span></span>
+          <span style={{ minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: want && !refused ? (kind === "turbine" ? T.fontMono : T.fontDisplay) : T.font, fontSize: want && !refused ? 15 : 13, fontWeight: want ? 600 : 500, color: refused ? T.red600 : T.ink500 }}>{refused ? "Refusé : roue " + n.roue : want || empty || (kind === "turbine" ? "à glisser" : "Choisir")}</span></span>
         {(hint || lock) && !refused && <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingLeft: 16 }}>{lock ? "verrouillé" : hint}</span>}
 </>}
     </div>;
@@ -417,7 +419,7 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
       if (!(await askConfirm({ title: "Marquer " + (x.t.num || "la turbine") + " installée ?", message: "Il manque " + miss.join(" et ") + " pour " + n.label + ". La turbine sera quand même marquée installée.", confirmLabel: "Marquer installée" }))) return; }
     run(installOps(doc, x.t, !x.installee)); };
   const pill = { display: "inline-flex", alignItems: "center", borderRadius: 999, padding: "1px 7px", fontSize: 12, fontWeight: 500, whiteSpace: "nowrap" };
-  const legend = [["à attribuer", { border: "1.5px dashed " + T.ink300 }], ["roue", { background: TN.roue.bg, border: "1.5px solid " + TN.roue.bd }], ["injecteur", { background: TN.inj.bg, border: "1.5px solid " + TN.inj.bd }],
+  const legend = [["à attribuer", { border: "1px dashed " + T.ink300 }], ["roue", { background: TN.roue.bg, border: "1.5px solid " + TN.roue.bd }], ["injecteur", { background: TN.inj.bg, border: "1.5px solid " + TN.inj.bd }],
     ["turbine allouée", { background: TN.turbine.bg, border: "1.5px solid " + TN.turbine.bd }], ["allouée en retard", { background: TN.late.bg, border: "1.5px solid " + TN.late.bd }], ["installée (roue et injecteur verrouillés)", { background: TN.inst.bg, border: "1.5px solid " + TN.inst.bd }], ["refusé", { background: TN.bad.bg, border: "1.5px solid " + TN.bad.bd }]];
   const card = n => {
     const P = n.parts, nP = (P.turb ? 1 : 0) + (P.roue ? 1 : 0) + (P.inj ? 1 : 0), T3 = n.want * nP, G3 = n.slots.filter(x => !x.extra).reduce((q, x) => q + (P.turb && !!x.t) + (P.roue && !!x.roueOk) + (P.inj && !!x.inj), 0), badI = n.issues.filter(i => i.bad && !/à attribuer$/.test(i.t) && !/après le besoin/.test(i.t));
@@ -426,7 +428,7 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
     // date du besoin : en gros, avec le nombre de jours ; marge = pire écart entre la disponibilité des turbines et le besoin
     const live = n.slots.filter(x => !x.extra && !x.installee && x.ecart != null), worst = live.length ? live.reduce((p, q) => (q.ecart < p.ecart ? q : p)) : null;
     const dd = n.date ? Math.round((new Date(n.date + "T12:00:00") - new Date(new Date().toISOString().slice(0, 10) + "T12:00:00")) / 864e5) : null;
-    const rel = dd == null ? "sans date" : dd < 0 ? "dépassé de " + -dd + " j" : dd === 0 ? "aujourd'hui" : "dans " + dd + " j";
+    const rel = dd == null ? "sans date" : dd < 0 ? -dd + " j de retard" : dd === 0 ? "aujourd'hui" : "dans " + dd + " j";
     const marg = done ? "installée" + (n.want > 1 ? "s" : "") : worst ? (worst.ecart < 0 ? "turbine : " + -worst.ecart + " j de retard" : worst.ecart === 0 ? "juste à temps" : "marge " + worst.ecart + " j") : "";
     // v533 (demandé : « rouge en retard, orange c'est pour bientôt, vert c'est bon ») : bientôt = besoin dans 30 j au plus, pas encore prêt
     const urg = done || n.allReady ? "ok" : n.late || (dd != null && dd < 0) ? "bad" : (dd != null && dd <= SOON_D) || (worst && worst.ecart < 5) ? "soon" : "ok";
@@ -440,7 +442,7 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
       style={{ width: 32, height: 32, border: "none", borderRadius: 8, background: "transparent", color: T.ink500, cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0, padding: 0 }}><NavIcon name="chevronDown" size={18} /></button>;
     return (
       <article {...(canEdit ? dnd.dropProps("need:" + n.key, p => !!p && p.kind === "need" && p.key !== n.key, p => placeNeed(needs.find(x => x.key === p.key), n)) : {})} className={"enogia-nd-need enogia-nd-row" + (dnd.drag && dnd.drag.kind === "need" && dnd.drag.key === n.key ? " is-lifted" : "")} aria-label={"Besoin n° " + rk + ", " + (n.kind === "sav" ? "SAV " : "ORC ") + n.label}
-        style={{ display: "grid", gridTemplateColumns: "minmax(230px, 280px) 150px minmax(0, 1fr)", borderRadius: 16, minWidth: 0, boxSizing: "border-box", background: T.card, border: "none", boxShadow: "inset 5px 0 0 " + kindC + ", " + (n.late || badI.length ? "inset 0 0 0 1.5px " + T.red600 : T.shadowCard), overflow: "hidden",
+        style={{ display: "grid", gridTemplateColumns: "minmax(230px, 280px) 150px minmax(0, 1fr)", borderRadius: 12, minWidth: 0, boxSizing: "border-box", background: T.card, border: "1px solid " + T.line, boxShadow: "inset 3px 0 0 " + (n.late || badI.length || urg === "bad" ? T.red500 : kindC), overflow: "hidden", // v763 (règles V727, V728) : filet, trait en tête rouge pour un retard
           outline: dnd.over === "need:" + n.key ? "2px solid " + T.accentInk : "none", outlineOffset: 2 }}>
         <div className="enogia-nd-id" style={{ display: "flex", flexDirection: "column", gap: 6, padding: isOpen ? "12px 10px 12px 18px" : "10px 10px 10px 18px", borderRight: "1px solid " + T.line, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
@@ -461,21 +463,21 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
             <span title="Gamme de turbine" style={{ fontSize: 13, fontWeight: 600, color: T.ink900, background: T.surfaceAlt, border: "1px solid " + T.line, borderRadius: 999, padding: "0 10px", lineHeight: "22px", whiteSpace: "nowrap" }}>{gam}</span>
             {n.kind === "sav" && (n.pj || n.ticket || n.inter) && <span style={{ fontSize: 12, color: T.ink500, fontFamily: T.fontMono, whiteSpace: "nowrap" }}>{[n.pj, n.ticket, n.inter].filter(Boolean).join(" · ")}</span>}
           </div>
-          <div aria-label={G3 + " pièces sur " + T3} title={G3 + " / " + T3 + " pièces posées"} style={{ display: "flex", gap: 3, marginTop: "auto", paddingTop: 2 }}>
+          {G3 > 0 && <div aria-label={G3 + " pièces sur " + T3} title={G3 + " / " + T3 + " pièces posées"} style={{ display: "flex", gap: 3, marginTop: "auto", paddingTop: 2 }}>
             {segs.map(([on, inst], i) => <i key={i} style={{ flex: 1, height: 6, borderRadius: 2, background: inst ? T.emerald600 : on ? T.info600 : T.line }} />)}
-          </div>
+          </div>}
         </div>
         <div className="enogia-nd-dt" style={{ padding: isOpen ? "12px 14px" : "10px 14px", borderRight: "1px solid " + T.line, lineHeight: 1.15, minWidth: 0 }}>
           {isOpen && <div style={{ fontSize: 12, color: T.ink500, marginBottom: 4 }}>Besoin le</div>}
-          <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-.02em", color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n.date ? fdS(n.date) : "—"}</div>
-          {n.date && isOpen && <div style={{ fontSize: 12, color: T.ink500 }}>{n.date.slice(0, 4)}</div>}
-          <div title={worst && worst.dispo ? (worst.t ? "Turbine disponible le " : "Prochaine turbine libre le ") + fdS(worst.dispo) + (worst.estimee ? " (estimée)" : "") : undefined} style={{ fontSize: 13, fontWeight: 600, color: relC, marginTop: isOpen ? 8 : 4 }}><span>{urgTxt}</span> · {done ? marg : n.allReady ? "prêt, à installer" + (dd != null && dd < 0 ? " · besoin dépassé de " + -dd + " j" : "") : rel}</div>
+          <div style={{ fontFamily: T.fontDisplay, fontSize: 24, fontWeight: 500, letterSpacing: "-.01em", color: T.ink900, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{n.date ? fdW(n.date) : "—"}</div>
+          {n.date && isOpen && n.date.slice(0, 4) !== String(new Date().getFullYear()) && <div style={{ fontSize: 12, color: T.ink500 }}>{n.date.slice(0, 4)}</div>}
+          <div title={worst && worst.dispo ? (worst.t ? "Turbine disponible le " : "Prochaine turbine libre le ") + fdS(worst.dispo) + (worst.estimee ? " (estimée)" : "") : undefined} style={{ fontSize: 13, fontWeight: 600, color: relC, marginTop: isOpen ? 8 : 4 }}>{urg === "bad" && !done && !n.allReady ? <span>◆ </span> : <><span>{urgTxt}</span> · </>}{done ? marg : n.allReady ? "prêt, à installer" + (dd != null && dd < 0 ? " · besoin dépassé de " + -dd + " j" : "") : rel}</div>
           {!done && !n.allReady && marg && !(dd != null && dd < 0 && worst && worst.ecart === dd) && <div style={{ fontSize: 12, marginTop: 2, color: worst && worst.ecart < 0 ? T.red600 : T.ink500 }}>{marg}</div>}
         </div>
         <div className="enogia-nd-pcs" style={{ padding: "10px 14px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: isOpen ? "flex-start" : "center" }}>
         {!isOpen ? <button type="button" onClick={() => togC(n.key)} aria-label={"Afficher les pièces de " + n.label}
             style={{ ...tileBtn(), borderStyle: "dashed", borderRadius: 8, background: "transparent", padding: "6px 12px", minHeight: 44, color: T.ink700, fontSize: 13, gap: 2 }}>
-            <span style={{ fontWeight: 600, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{G3} / {T3} pièce{T3 > 1 ? "s" : ""} posée{G3 > 1 ? "s" : ""}{n.installees ? " · " + n.installees + " installée" + (n.installees > 1 ? "s" : "") : ""}</span>
+            <span style={{ fontWeight: 600, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{G3 ? G3 + " pièce" + (G3 > 1 ? "s" : "") + " posée" + (G3 > 1 ? "s" : "") + " sur " + T3 : "aucune pièce posée sur " + T3}{n.installees ? " · " + n.installees + " installée" + (n.installees > 1 ? "s" : "") : ""}</span>
             {badI.length > 0 ? <span style={{ color: T.red600, fontWeight: 500 }}>{badI[0].t}{badI.length > 1 ? " (+" + (badI.length - 1) + ")" : ""}</span> : <span style={{ color: T.ink500 }}>Afficher les pièces</span>}
           </button>
         : <div className="enogia-cl-in" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -499,7 +501,7 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
                       style={{ width: 32, height: 32, borderRadius: 999, border: "1.5px solid " + (x.installee || full ? T.emerald600 : T.line), background: x.installee ? T.emerald600 : T.card, color: x.installee ? T.onFill : full ? T.emerald600 : T.ink500, display: "grid", placeItems: "center", cursor: "pointer", padding: 0 }}>{IC.ok}</button> : <span />}
                   </div>; })}
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", paddingTop: 4, fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>
-                <span>{G3} / {T3} pièce{T3 > 1 ? "s" : ""} posée{G3 > 1 ? "s" : ""}</span>
+                <span>{G3 ? G3 + " pièce" + (G3 > 1 ? "s" : "") + " posée" + (G3 > 1 ? "s" : "") + " sur " + T3 : "aucune pièce posée sur " + T3}</span>
                 <span style={{ flex: 1 }} />
                 {n.kind === "sav" && canEdit && <button type="button" onClick={() => setSav({ id: n.id, ...n.raw, injB: n.raw.injB == null ? "" : String(n.raw.injB) })} style={{ ...themeBtn("ghost", "sm"), minHeight: 26 }}>Modifier la demande</button>}
                 {canEdit && <button type="button" aria-label={"Configuration des turbines de " + n.label + " (" + n.cfg.l + ")"} title={"Configuration : " + n.cfg.l} onClick={e => setPop({ n, kind: "cfg", el: e.currentTarget })} style={{ ...themeBtn("ghost", "sm"), minHeight: 26 }}>Configuration</button>}
@@ -543,17 +545,18 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
         <div ref={barRef} className="enogia-nd-glass e-tb" style={{ position: "sticky", top: 0, zIndex: 3, display: "flex", alignItems: "center", gap: "6px 12px", flexWrap: "wrap", padding: "8px 12px", boxShadow: "0 1px 0 " + T.line }}>
           <Segmented label="Turbine" options={[["all", "Toutes"], ["100", "100 kW"], ["20", "20 kW"]]} value={needG} onChange={pickNeedG} />
           <Segmented label="Type de besoin" options={[["all", "Tout", needs.length], ["pj", "ORC", nOrc], ["sav", "SAV", nSav]].map(([k, l, c]) => [k, <>{l} <span style={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{c}</span></>])} value={kind} onChange={setKind} />
-          <span aria-label="Légende" style={{ display: "inline-flex", gap: 10, flexWrap: "wrap", fontSize: 12, color: T.ink500 }}>{legend.map(([l, st]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><i aria-hidden="true" style={{ width: 16, height: 12, borderRadius: 4, boxSizing: "border-box", display: "inline-block", ...st }} />{l}</span>)}</span>
           <span style={{ flex: 1 }} />
           {shownD.length > 0 && (() => { const anyOpen = shownD.some(n => !closedC[n.key]); return <button type="button" onClick={() => setAllC(shownD.map(n => n.key), anyOpen)} aria-label={anyOpen ? "Réduire tous les besoins" : "Déplier tous les besoins"} style={{ ...themeBtn("sec", "sm"), display: "inline-flex", alignItems: "center", gap: 6 }}><span className="enogia-nd-chev" data-open={anyOpen ? "1" : "0"} style={{ display: "inline-grid" }}><NavIcon name="chevronDown" size={14} /></span>{anyOpen ? "Tout réduire" : "Tout déplier"}</button>; })()}
           {canEdit && <button type="button" disabled={busy} onClick={auto} title="Propose une affectation du stock (par date de besoin, pièces prévues), annulable" style={{ ...themeBtn("sec", "sm") }}>Remplir automatiquement</button>}
-          <button type="button" onClick={async () => { try { const { exportTurbineNeedsXlsx } = await import("../exportExcel"); await exportTurbineNeedsXlsx(needsExport(needs)); setMsg({ t: "Extract des besoins téléchargé (" + needs.length + " ligne" + (needs.length > 1 ? "s" : "") + ")." }); } catch (e) { setMsg({ t: "Export impossible : " + (e && e.message), bad: true }); } }} title="Type de turbine, nombre, date, SAV ou Prod ORC, roue et injecteur de chaque besoin ouvert" style={{ ...themeBtn("sec", "sm") }}>Exporter les besoins (Excel)</button>
-          <button type="button" onClick={openCr} title="Compte rendu de la semaine (PDF) : changements depuis la semaine d'avant, retards, à venir, tendance" style={{ ...themeBtn("sec", "sm") }}>CR de la semaine</button>
-          <button type="button" onClick={() => setInstDlg(true)} title="PJ expédiés, clos ou dont les turbines sont posées : configuration prévue et pièces montées" style={{ ...themeBtn("sec", "sm") }}>Projets installés</button>
-          {owner && canEdit && <button type="button" onClick={() => setSheetDlg(true)} title="Roue, injecteur et bouchages des machines repris du Tableau configuration machines (CSV) : oui / non" style={{ ...themeBtn("sec", "sm") }}>Tableau des configurations</button>}
-          {owner && canEdit && <button type="button" onClick={() => setMailDlg(true)} title="Attributions des turbines relevées dans les rapports d'essai : oui / non" style={{ ...themeBtn("sec", "sm") }}>Attributions des mails</button>}
-          {closedL.length > 0 && <button type="button" onClick={() => setClosedDlg(true)} style={{ ...themeBtn("ghost", "sm") }}>Besoins clos ({closedL.length})</button>}
+          <MoreMenu label="Autres actions des besoins" items={[ /* v763 (règle V758) : les actions rares dans ⋯ */
+            { label: "Exporter les besoins (Excel)", hint: "Type de turbine, nombre, date, SAV ou Prod ORC, roue et injecteur de chaque besoin ouvert", onClick: async () => { try { const { exportTurbineNeedsXlsx } = await import("../exportExcel"); await exportTurbineNeedsXlsx(needsExport(needs)); setMsg({ t: "Extract des besoins téléchargé (" + needs.length + " ligne" + (needs.length > 1 ? "s" : "") + ")." }); } catch (e) { setMsg({ t: "Export impossible : " + (e && e.message), bad: true }); } } },
+            { label: "CR de la semaine", hint: "Compte rendu de la semaine (PDF) : changements, retards, à venir, tendance", onClick: openCr },
+            { label: "Projets installés", hint: "PJ expédiés, clos ou dont les turbines sont posées", onClick: () => setInstDlg(true) },
+            owner && canEdit && { label: "Tableau des configurations…", hint: "Roue, injecteur et bouchages repris du Tableau configuration machines (CSV)", onClick: () => setSheetDlg(true) },
+            owner && canEdit && { label: "Attributions des mails…", hint: "Attributions relevées dans les rapports d'essai", onClick: () => setMailDlg(true) },
+            closedL.length > 0 && { label: "Besoins clos (" + closedL.length + ")", onClick: () => setClosedDlg(true) }]} />
           {canEdit && <button type="button" onClick={() => setSav({})} style={{ ...themeBtn("pri", "sm") }}>＋ Demande de turbines SAV</button>}
+          <span aria-label="Légende" style={{ flexBasis: "100%", display: "flex", gap: "4px 16px", flexWrap: "wrap", fontSize: 12, color: T.ink500 }}>{legend.map(([l, st]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i aria-hidden="true" style={{ width: 12, height: 10, borderRadius: 3, boxSizing: "border-box", display: "inline-block", ...st }} />{l}</span>)}</span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10, padding: "8px 12px 16px", alignItems: "start" }}>
           {shownD.map(n => { const mo = monthOf(n.date), head = mo !== lastMo; lastMo = mo;

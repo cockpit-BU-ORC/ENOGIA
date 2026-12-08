@@ -163,6 +163,7 @@ const T0 = () => nextWork(today0());
 const offDate = x => x <= 0 ? T0() : addWD(T0(), Math.ceil(x - 1e-9) - 1);
 const fmtD = d => d ? d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) : "—";
 const fmtShort = d => d ? d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) : "—";
+const fmtDay = d => d ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—"; // v763 : « 8 déc. »
 const fmtJ = n => (Math.round(n * 10) / 10).toLocaleString("fr-FR") + " j";
 const elapsed = it => { const d = parseD(it.since); return d ? Math.max(0, wdBetween(d, today0())) : 0; };
 const sortNum = (a, b) => (a.num || "").localeCompare(b.num || "", "fr", { numeric: true });
@@ -395,7 +396,8 @@ const LIVR_CM = [["p100", "100 kW"], ["p20", "20 kW"], ["p10", "10 kW"]];
 const MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const MOIS_L = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 // V502 (forme de l'accueil) : carte douce — rayon 20, ombre légère, sans contour
-const card = () => ({ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: "16px 18px", minWidth: 0, boxSizing: "border-box" });
+// v763 (audit Turbines, règle V728) : une carte porte un filet, jamais une ombre ; rayon 12
+const card = () => ({ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "14px 16px", minWidth: 0, boxSizing: "border-box" });
 // v718 (audit D2) : mêmes valeurs que le bouton commun du site (btn(variante, "sm") de theme.js : 28 px, rayon 8, graisse 600)
 const btn = (kind) => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", border: "1px solid " + (kind === "primary" ? T.ink900 : T.line), background: kind === "primary" ? T.ink900 : T.card, color: kind === "primary" ? T.card : kind === "danger" ? T.red500 : T.ink900, borderRadius: 8, padding: "0 10px", minHeight: 28, fontSize: FZF.sm, fontWeight: 600, cursor: "pointer", fontFamily: T.font, whiteSpace: "nowrap" });
 const H2 = ({ children, sub, right }) => (<div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", margin: "4px 0 8px" }}>
@@ -1176,9 +1178,10 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   // Turbines livrées : année affichée pour le détail par mois, et brouillon de saisie (null hors modification).
   const [livrYear, setLivrYear] = useState(() => String(new Date().getFullYear())); const [livrDraft, setLivrDraft] = useState(null);
   const ORDER_DEF = { accueil: ["pretes", "sansroue", "roues", "injecteurs", "vision", "charge", "retards", "bilan", "livr"], planning: ["pieces", "turbines", "reco", "arbres", "roues"], stocks: ["roues", "injecteurs", "stock"] };
-  const BLOCK_L = { accueil: { pretes: "Turbines prêtes", sansroue: "Testées sans roue", roues: "Roues équilibrées par réf.", injecteurs: "Injecteurs par réf.", vision: "Dates prévisionnelles des prochaines turbines", charge: "Charge de l'équipe", retards: "Retards et blocages", bilan: "Reconditionnés et rebuts", livr: "Turbines livrées" }, planning: { pieces: "Appro, contrôle qualité et non-conformités", turbines: "Turbines", reco: "Turbines reconditionnées", arbres: "Arbres", roues: "Roues à équilibrer" },
+  const BLOCK_L = { accueil: { pretes: "Turbines prêtes", sansroue: "Testées sans roue", roues: "Roues équilibrées", injecteurs: "Injecteurs", vision: "Dates prévisionnelles des prochaines turbines", charge: "Charge de l'équipe", retards: "Retards et blocages", bilan: "Reconditionnés et rebuts", livr: "Turbines livrées" }, planning: { pieces: "Appro, contrôle qualité et non-conformités", turbines: "Turbines", reco: "Turbines reconditionnées", arbres: "Arbres", roues: "Roues à équilibrer" },
     stocks: { roues: "Roues équilibrées", injecteurs: "Injecteurs", stock: "Pièces en stock" } };
   const ORDER_KEY = "enogia_prodturb_order";
+  const [arrange, setArrange] = useState(false); // v763 : flèches d'ordre seulement avec « Modifier la page »
   const [blockOrder, setBlockOrder] = useState(() => { try { return JSON.parse(localStorage.getItem(ORDER_KEY) || "{}") || {}; } catch { return {}; } });
   const orderFrom = (o, tb) => { const def = ORDER_DEF[tb], cur = ((o || {})[tb] || []).filter(k => def.includes(k)); return [...cur, ...def.filter(k => !cur.includes(k))]; };
   const saveOrder = no => { try { localStorage.setItem(ORDER_KEY, JSON.stringify(no)); } catch {} return no; };
@@ -1187,12 +1190,12 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   const resetOrder = tb => setBlockOrder(o => { const no = { ...o }; delete no[tb]; return saveOrder(no); });
   const orderedBlocks = (tb, blocks, wrapStyle) => { const list = orderFrom(blockOrder, tb), custom = (blockOrder[tb] || []).length > 0;
     const arrow = { ...btn(""), minWidth: 28, minHeight: 28, padding: "0 8px", lineHeight: 1 };
-    return list.map((k, i) => (<div key={k} style={{ minWidth: 0, ...(wrapStyle ? wrapStyle(k) : {}) }}>
-      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 4, marginBottom: 4 }}>
+    return list.map((k, i) => (<div key={k} style={{ minWidth: 0, display: "flex", flexDirection: "column", ...(wrapStyle ? wrapStyle(k) : {}) }}>
+      {arrange && <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 4, marginBottom: 4 }}>
         {custom && i === 0 && <button type="button" style={{ ...btn(""), minHeight: 28, marginRight: "auto" }} onClick={() => resetOrder(tb)}>Ordre par défaut</button>}
         <button type="button" style={{ ...arrow, opacity: i === 0 ? 0.4 : 1 }} disabled={i === 0} aria-label={"Monter l'encart " + BLOCK_L[tb][k]} title="Monter" onClick={() => moveBlock(tb, k, -1)}>↑</button>
         <button type="button" style={{ ...arrow, opacity: i === list.length - 1 ? 0.4 : 1 }} disabled={i === list.length - 1} aria-label={"Descendre l'encart " + BLOCK_L[tb][k]} title="Descendre" onClick={() => moveBlock(tb, k, 1)}>↓</button>
-      </div>
+      </div>}
       {blocks[k]}
     </div>)); };
   // Tableaux du planning : hauteur limitée avec en-têtes figés (comme « Figer les volets »), ou toutes les lignes.
@@ -1246,9 +1249,9 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---- rendu ---- */
-  const kpi = (title, big, body) => (<section aria-label={title} style={{ ...card(), display: "flex", flexDirection: "column", gap: 6 }}>
-    <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><h2 style={{ margin: 0, fontSize: FZF.sm, fontWeight: 600, color: T.ink700, flex: 1 }}>{title}</h2>
-      <span style={{ fontFamily: T.fontDisplay, fontSize: 30, fontWeight: 300, lineHeight: 1, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{big}</span></div>
+  const kpi = (title, big, body) => (<section aria-label={title} style={{ ...card(), display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
+    <h2 style={{ margin: 0, fontSize: FZF.xs, fontWeight: 500, color: T.ink500 }}>{title}</h2>
+    <span style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, lineHeight: 1.1, color: T.ink900, fontVariantNumeric: "tabular-nums", marginBottom: 4 }}>{big}</span>
     {body}
   </section>);
   const li = { display: "flex", justifyContent: "space-between", gap: 8, minHeight: 28, alignItems: "center", borderTop: "1px solid " + T.line, fontSize: FZF.sm };
@@ -1260,15 +1263,15 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     const upcoming = turbs.filter(t => t.step !== "ok").map(t => ({ t, s: M.sch[t.id] || { segs: [], end: null } })).sort((p, q) => (p.s.end ?? 1e9) - (q.s.end ?? 1e9) || sortNum(p.t, q.t));
     const H = Math.min(120, Math.ceil(Math.max(10, ...upcoming.map(u => u.s.end ?? 0))) + 2);
     const pct = x => Math.max(0, Math.min(100, (x / H) * 100));
-    const ticks = []; for (let k = 0; k < H; k++) { const d = addWD(T0(), k); if (k === 0 || d.getDay() === 1) ticks.push({ k, l: fmtShort(d) }); }
+    const ticks = []; for (let k = 0; k < H; k++) { const d = addWD(T0(), k); if (k === 0 || d.getDay() === 1) ticks.push({ k, l: k === 0 ? "aujourd'hui " + fmtDay(d) : fmtDay(d) }); }
     const hatch = c => "repeating-linear-gradient(135deg," + c + " 0 3px,transparent 3px 7px)";
     const blocks = {
       pretes: (kpi("Turbines prêtes en stock", ready.length, ready.length ? ready.map(t => <div key={t.id} style={li}><b>{t.num}</b><span style={{ color: T.ink500, fontSize: FZF.xs }}>{t.roue ? "roue " + t.roue : "config. roue à renseigner"}</span></div>)
         : <Muted>Aucune turbine prête en stock.</Muted>)),
-      sansroue: (kpi("Testées sans roue", noWheel.length, noWheel.length ? noWheel.map(t => <div key={t.id} style={li}><b>{t.num}</b><span style={{ color: T.ink500, fontSize: FZF.xs }}>{t.roue ? "roue " + t.roue + " attribuée" : "en stock depuis le " + fmtShort(parseD(t.since))}</span></div>) : <Muted>Aucune turbine en stock sans roue.</Muted>)),
-      roues: (kpi("Roues équilibrées par réf.", sumR, roues.length ? roues.map(r => <div key={r.id} style={{ ...li, display: "block", padding: "4px 0" }}><div style={{ display: "flex", justifyContent: "space-between" }}><span>{r.ref}</span><b style={{ fontVariantNumeric: "tabular-nums" }}>{+r.qte || 0}</b></div>
+      sansroue: (kpi("Testées sans roue", noWheel.length, noWheel.length ? noWheel.map(t => <div key={t.id} style={li}><b>{t.num}</b><span style={{ color: T.ink500, fontSize: FZF.xs }}>{t.roue ? "roue " + t.roue + " attribuée" : (t.since ? "en stock depuis le " + fmtDay(parseD(t.since)) : "roue à attribuer")}</span></div>) : <Muted>Aucune turbine en stock sans roue.</Muted>)),
+      roues: (kpi("Roues équilibrées", sumR, roues.length ? roues.map(r => <div key={r.id} style={{ ...li, display: "block", padding: "4px 0" }}><div style={{ display: "flex", justifyContent: "space-between" }}><span>{r.ref}</span><b style={{ fontVariantNumeric: "tabular-nums" }}>{+r.qte || 0}</b></div>
           <div style={{ height: 4, background: T.surfaceAlt, borderRadius: 4, marginTop: 3 }}><div style={{ width: ((+r.qte || 0) / maxR * 100) + "%", height: 4, borderRadius: 4, background: P.arbre.c }} /></div></div>) : <Muted>Ajoutez les références dans l'onglet Stocks.</Muted>)),
-      injecteurs: (kpi("Injecteurs par réf.", sumI, injs.length ? injs.map(r => <div key={r.id} style={{ ...li, alignItems: "flex-start", padding: "4px 0" }}><span>{r.ref}<br /><span style={{ fontSize: FZF.xs, color: T.ink500 }}>{+r.qte || 0} à 0/{r.ouvertures || "?"} bouchage</span>{vars(r).map(v => <span key={v.bouches} style={{ display: "block", fontSize: FZF.xs, color: T.ink700 }}>{v.qte} à {v.bouches}/{r.ouvertures || "?"} bouchage{v.bouches > 1 ? "s" : ""}</span>)}</span><b style={{ fontVariantNumeric: "tabular-nums" }}>{injTotal(r)}</b></div>) : <Muted>Ajoutez les références dans l'onglet Stocks.</Muted>)),
+      injecteurs: (kpi("Injecteurs", sumI, injs.length ? injs.map(r => <React.Fragment key={r.id}><div style={li}><span>{r.ref} vierge</span><b style={{ fontVariantNumeric: "tabular-nums" }}>{+r.qte || 0}</b></div>{vars(r).map(v => <div key={v.bouches} style={li}><span>{r.ref} · {v.bouches} bouchage{v.bouches > 1 ? "s" : ""} sur {r.ouvertures || "?"}</span><b style={{ fontVariantNumeric: "tabular-nums" }}>{v.qte}</b></div>)}</React.Fragment>) : <Muted>Ajoutez les références dans l'onglet Stocks.</Muted>)),
       retards: (() => { const hr = v => Math.round(v).toLocaleString("fr-FR") + " h", R = retards, top = R.steps.slice(0, 8), mx = Math.max(1, ...top.map(p => p.h));
         const tdR = { padding: "6px 8px", borderTop: "1px solid " + T.line, fontSize: FZF.sm, verticalAlign: "top" };
         return (<section aria-label="Retards et blocages" style={card()}>
@@ -1413,19 +1416,19 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
           <div style={{ fontSize: FZF.xs, color: T.ink700, fontWeight: 600, marginBottom: 4 }}>Charge prévue des turbines par semaine, comparée à la capacité</div>
           <div role="img" aria-label={"Charge par semaine : " + w100.map((v, i) => "semaine du " + fmtShort(addWD(T0(), i * 5)) + " " + hr(v + w20[i])).join(", ") + ". Capacité " + cap + " h."}
             style={{ position: "relative", display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 6, alignItems: "end", height: 150, borderBottom: "1px solid " + T.line }}>
-            <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: (cap / mx) * 130, borderTop: "2px dashed " + T.ink500, pointerEvents: "none" }}>
+            <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: (cap / mx) * 130, borderTop: "1px dashed " + T.ink500, pointerEvents: "none" }}>
               <span style={{ position: "absolute", right: 0, top: -16, fontSize: FZF.xs, color: T.ink500, background: T.card, padding: "0 4px" }}>capacité {cap} h</span></div>
             {w100.map((v, i) => { const t = v + w20[i], over = t > cap + 1e-6;
               return (<div key={i} title={hr(v) + " en 100 kW, " + hr(w20[i]) + " en 20 kW"} style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", height: 130 }}>
-                <span style={{ fontSize: FZF.xs, textAlign: "center", fontVariantNumeric: "tabular-nums", color: over ? T.red600 : T.ink700, fontWeight: over ? 700 : 400 }}>{hr(t)}</span>
-                <div style={{ height: (w20[i] / mx) * 110, background: T.ink300, borderRadius: "4px 4px 0 0" }} />
-                <div style={{ height: (v / mx) * 110, background: over ? T.red500 : T.ink700 }} />
+                <span style={{ fontSize: FZF.xs, textAlign: "center", fontVariantNumeric: "tabular-nums", color: over ? T.red600 : T.ink700, fontWeight: over ? 600 : 400 }}>{t > 0 ? hr(t) : ""}</span>
+                <div style={{ height: (w20[i] / mx) * 110, background: P.arbre.c }} />
+                <div style={{ height: (v / mx) * 110, background: over ? T.red500 : P.carter.c }} />
               </div>); })}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 6, fontSize: FZF.xs, color: T.ink500, textAlign: "center", marginTop: 4 }}>{w100.map((v, i) => <span key={i}>{fmtShort(addWD(T0(), i * 5))}</span>)}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 6, fontSize: FZF.xs, color: T.ink500, textAlign: "center", marginTop: 4 }}>{w100.map((v, i) => <span key={i} style={i === 0 ? { color: T.ink900, fontWeight: 600 } : undefined}>{fmtDay(addWD(T0(), i * 5))}</span>)}</div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FZF.xs, color: T.ink500, marginTop: 8 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 14, height: 9, background: T.ink700, display: "inline-block", borderRadius: 4 }} />100 kW</span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 14, height: 9, background: T.ink300, display: "inline-block", borderRadius: 4 }} />20 kW</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 14, height: 9, background: P.carter.c, display: "inline-block", borderRadius: 2 }} />100 kW</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 14, height: 9, background: P.arbre.c, display: "inline-block", borderRadius: 2 }} />20 kW</span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 14, height: 9, background: T.red500, display: "inline-block", borderRadius: 4 }} />au-dessus de la capacité</span>
             <span>Semaines de 5 jours ouvrés. Le graphique compte les étapes de montage, d'assemblage et de tests des turbines ; les chiffres du haut comptent aussi les arbres, les roues et le reconditionnement. L'équilibrage sous-traité est exclu. Les turbines à lancer démarrent au fur et à mesure que la capacité le permet (lissage, dans l'ordre du planning) : les dates prévisionnelles en tiennent compte.</span>
           </div>
@@ -1433,18 +1436,18 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
       vision: (
       <section aria-label="Dates prévisionnelles des prochaines turbines" style={card()}>
         <H2 sub="jours ouvrés" right={<span style={{ display: "inline-flex", gap: 10, flexWrap: "wrap", fontSize: FZF.xs, color: T.ink500 }}>
-          {[["carter", "Montage carter"], ["assy", "Assemblage / finition"], ["tests", "Tests"], ["wait", "Attente arbre"], ["table", "Attente table"], ["banc", "Attente banc"]].map(([k, l]) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 14, height: 9, borderRadius: 4, background: k === "wait" ? hatch(P.wait.c) : k === "table" ? hatch(P.assy.c) : k === "banc" ? hatch(P.tests.c) : P[k].c, display: "inline-block" }} />{l}</span>)}
+          {[["carter", "Montage carter"], ["assy", "Assemblage / finition"], ["tests", "Tests"], ["wait", "Attente arbre"], ["table", "Attente table"], ["banc", "Attente banc"]].map(([k, l]) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 14, height: 9, borderRadius: 4, background: k === "wait" ? hatch(T.ink300) : k === "table" ? hatch(P.assy.c) : k === "banc" ? hatch(P.tests.c) : P[k].c, display: "inline-block" }} />{l}</span>)}
         </span>}>Dates prévisionnelles des prochaines turbines</H2>
         {upcoming.length === 0 ? <Muted>Aucune turbine en cours. Créez-en une depuis l'onglet Planning.</Muted> : (() => { const manyV = upcoming.length > 6, fullV = !!fullBoards.vision; return (<>
           <div role="region" tabIndex={0} aria-label={"Dates prévisionnelles" + (manyV && !fullV ? ", faire défiler pour voir toutes les turbines" : "")} style={{ overflow: "auto", maxHeight: manyV && !fullV ? "min(62vh, 540px)" : undefined }}>
           <div style={{ minWidth: 640 }}>
             <div style={{ display: "grid", gridTemplateColumns: "210px 1fr 150px", gap: 10, alignItems: "end", fontSize: 12, color: T.ink500, padding: "4px 0", position: "sticky", top: 0, zIndex: 2, background: T.card, borderBottom: "1px solid " + T.line }}>
               <span style={{ position: "sticky", left: 0, background: T.card, zIndex: 1 }}>Turbine et étape actuelle</span>
-              <div style={{ position: "relative", height: 16 }}>{ticks.map(t => <span key={t.k} style={{ position: "absolute", left: pct(t.k) + "%", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{t.l}</span>)}</div>
+              <div style={{ position: "relative", height: 16 }}>{ticks.map(t => <span key={t.k} style={{ position: "absolute", left: pct(t.k) + "%", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", ...(t.k === 0 ? { color: T.ink900, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 } : {}) }}>{t.l}</span>)}</div>
               <span style={{ textAlign: "right" }}>Prête le</span>
             </div>
             {upcoming.map(({ t, s }) => { const st = STEP[t.step] || T_STEPS[0], pc = P[st.ph] || P.att;
-              const end = s.missing ? <><b style={{ color: P.missing.ink }}>Arbre manquant</b><small>pas d'arbre en cours</small></>
+              const end = s.missing ? <><b style={{ color: T.red600 }}>◆ Arbre manquant</b><small>pas d'arbre en cours</small></>
                 : s.noRoue ? <><b style={{ color: P.wait.ink }}>Roue à attribuer</b><small>{t.step === "s1" ? "en stock, testée sans roue" : "testée sans roue le " + fmtD(offDate(s.end))}</small></>
                 : <><b>{fmtD(offDate(s.end))}</b><small>{s.wait || s.tableWait || s.benchWait ? "dont " + [s.wait ? fmtJ(s.wait) + " d'attente arbre" : "", s.tableWait ? fmtJ(s.tableWait) + " d'attente table" : "", s.benchWait ? fmtJ(s.benchWait) + " d'attente banc" : ""].filter(Boolean).join(", ") : t.affaire || " "}</small></>;
               return (<div key={t.id} style={{ display: "grid", gridTemplateColumns: "210px 1fr 150px", gap: 10, alignItems: "center", minHeight: 46, borderTop: "1px solid " + T.line }}>
@@ -1455,8 +1458,8 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
                 </button>
                 <div style={{ position: "relative", height: 16, background: T.surface, borderRadius: 4 }}>
                   {ticks.slice(1).map(k => <i key={k.k} style={{ position: "absolute", left: pct(k.k) + "%", top: -4, bottom: -4, width: 1, background: T.line }} />)}
-                  {s.segs.map((g, i) => <div key={i} title={g.ph === "wait" ? "Attente arbre" : g.ph === "table" ? "Attente de la table de montage" : g.ph === "banc" ? "Attente du banc d'essai" : g.ph === "missing" ? "Aucun arbre prévu" : PHASES[g.ph]} style={{ position: "absolute", top: 2, bottom: 2, left: pct(g.from) + "%", width: (g.to === null ? 100 - pct(g.from) : pct(g.to) - pct(g.from)) + "%", borderRadius: 4, background: g.ph === "wait" ? hatch(P.wait.c) : g.ph === "table" ? hatch(P.assy.c) : g.ph === "banc" ? hatch(P.tests.c) : g.ph === "missing" ? hatch(P.missing.c) : (P[g.ph] || P.att).c }} />)}
-                  <i title="Aujourd'hui" style={{ position: "absolute", left: 0, top: -6, bottom: -6, width: 2, background: T.red500 }} />
+                  {s.segs.map((g, i) => <div key={i} title={g.ph === "wait" ? "Attente arbre" : g.ph === "table" ? "Attente de la table de montage" : g.ph === "banc" ? "Attente du banc d'essai" : g.ph === "missing" ? "Aucun arbre prévu" : PHASES[g.ph]} style={{ position: "absolute", top: 2, bottom: 2, left: pct(g.from) + "%", width: (g.to === null ? 100 - pct(g.from) : pct(g.to) - pct(g.from)) + "%", borderRadius: 4, background: g.ph === "wait" ? hatch(T.ink300) : g.ph === "table" ? hatch(P.assy.c) : g.ph === "banc" ? hatch(P.tests.c) : g.ph === "missing" ? hatch(T.ink300) : (P[g.ph] || P.att).c }} />)}
+                  <i title="Aujourd'hui" style={{ position: "absolute", left: 0, top: -6, bottom: -6, width: 1, background: T.ink900 }} />
                 </div>
                 <div style={{ textAlign: "right", fontSize: FZF.sm, display: "flex", flexDirection: "column", lineHeight: 1.25 }}>{end}</div>
               </div>); })}
@@ -1469,7 +1472,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
         <div style={{ fontSize: FZF.xs, color: T.ink500, marginTop: 8 }}>Calcul en jours ouvrés à partir des durées de la gamme, du temps déjà passé à l'étape en cours et de la disponibilité des arbres équilibrés.</div>
       </section>),
     };
-    return (<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,230px),1fr))", gap: 12, alignItems: "start" }}>{orderedBlocks("accueil", blocks, k => k === "vision" || k === "charge" || k === "retards" || k === "bilan" || k === "livr" ? { gridColumn: "1 / -1" } : undefined)}</div>);
+    return (<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,280px),1fr))", gap: 12, alignItems: "stretch" }}>{orderedBlocks("accueil", blocks, k => k === "vision" || k === "charge" || k === "retards" || k === "bilan" || k === "livr" ? { gridColumn: "1 / -1" } : undefined)}</div>);
   };
 
   const board = (kind, steps, lockId, items, nameCell, cardText) => {
@@ -1539,9 +1542,14 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     const arbres = Object.values(S.arbres).filter(a => !M.used.has(a.id) && !a.livree).sort((a, b) => (AI[b.step] ?? 0) - (AI[a.step] ?? 0) || sortNum(a, b));
     const mounted = Object.values(S.arbres).filter(a => M.used.has(a.id));
     const nAvail = M.availableArbres().length;
-    const chip = (ok, txt, soft) => <span style={{ display: "inline-block", marginTop: 3, fontSize: 12, fontWeight: 600, borderRadius: 999, padding: "0 7px", background: ok ? P.dispo.bg : P.missing.bg, color: ok ? P.dispo.ink : P.missing.ink, opacity: soft ? 0.8 : 1 }}>{txt}</span>;
+    // v763 (règles V726, V727) : un repère = le mot dans la couleur du jugement, losange pour un blocage, sans fond
+    const chip = (ok, txt, soft) => <span style={{ display: "block", marginTop: 3, fontSize: 12, fontWeight: soft ? 500 : 600, color: ok ? P.dispo.ink : T.red600 }}>{ok ? "" : "◆ "}{txt}</span>;
     const blocks = {
-      pieces: (
+      pieces: !appro.length && !cq.length && !nc.length ? (
+      <section aria-label="Appro, contrôle qualité et non-conformités" style={{ ...card(), display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap", fontSize: FZF.sm, color: T.ink500 }}>
+        <span><b style={{ color: T.ink700, fontWeight: 600 }}>Appro</b> rien en attente</span><span><b style={{ color: T.ink700, fontWeight: 600 }}>Contrôle qualité</b> aucune pièce</span><span><b style={{ color: T.ink700, fontWeight: 600 }}>Non-conformités</b> aucune</span>
+        {!readOnly && <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6 }}><button type="button" style={btn("")} onClick={() => openPiece(null, "appro")}>Ajouter en appro</button><button type="button" style={btn("")} onClick={() => openPiece(null, "cq")}>Au contrôle</button><button type="button" style={btn("")} onClick={() => openPiece(null, "nc")}>Déclarer une NC</button></span>}
+      </section>) : (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: 12, alignItems: "start" }}>
         {panel("Appro", "Pièces pas encore livrées", "appro", appro.map(p => pItem(p, <>{p.ref ? p.ref + " — " : ""}{p.po || p.fournisseur ? [p.po, p.fournisseur].filter(Boolean).join(", ") + " — " : <span style={late}>PO et fournisseur à renseigner — </span>}livraison {p.dateLiv ? <span style={p.dateLiv < t0 ? late : undefined}>{fmtD(parseD(p.dateLiv))}</span> : "non datée"}</>,
           <button type="button" style={btn("")} title="Passer en contrôle qualité" onClick={() => pieceAction(p.id, "recue")}>Reçue</button>)), "Rien en attente de livraison.")}
@@ -1664,7 +1672,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
         </tbody></table></div>
       </section>),
     };
-    return (<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", gap: 12, alignItems: "start" }}>{orderedBlocks("stocks", blocks, k => k === "stock" ? { gridColumn: "1 / -1" } : undefined)}</div>);
+    return (<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,500px),1fr))", gap: 12, alignItems: "stretch" }}>{orderedBlocks("stocks", blocks, k => k === "stock" ? { gridColumn: "1 / -1" } : undefined)}</div>);
   };
 
   const [pd, setPd] = useState(null); const [mail, setMail] = useState("");
@@ -2062,17 +2070,20 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     <PageHead title="Production turbines" accent={P.carter.c} sub={new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · turbines " + gammeL(gamme) + (readOnly ? " · lecture seule" : "")} />
     <div role="group" aria-label="Gamme de turbines" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
       <span style={{ fontSize: FZF.sm, color: T.ink700, fontWeight: 600 }}>Gamme</span>
-      <div style={{ display: "inline-flex", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
+      <div style={{ display: "inline-flex", gap: 2, background: T.surfaceAlt, borderRadius: 8, padding: 2 }}>
         {GAMMES.map(([g, l]) => <button key={g} type="button" aria-pressed={gamme === g} onClick={() => { setGamme(g); setPd(null); }}
-          style={{ border: "none", padding: "6px 14px", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 600, background: gamme === g ? T.ink900 : T.card, color: gamme === g ? T.card : T.ink700 }}>Turbines {l}</button>)}
+          style={{ border: "none", padding: "4px 12px", minHeight: 30, borderRadius: 6, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: gamme === g ? 600 : 500, display: "inline-flex", alignItems: "center", gap: 6, background: gamme === g ? T.card : "transparent", color: gamme === g ? T.ink900 : T.ink500, boxShadow: gamme === g ? "0 0 0 1px " + T.line : "none" }}>{gamme === g && <i aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 3, background: T.ink900 }} />}Turbines {l}</button>)}
       </div>
       <span style={{ fontSize: FZF.xs, color: T.ink500 }}>Accueil, planning, stocks et gamme sont propres à chaque gamme.</span>
       {!readOnly && undoRef.current.stack.length > 0 && <button type="button" onClick={undoLast} title="Annuler la dernière opération (Ctrl+Z)"
         aria-label={"Annuler la dernière opération : " + undoLabel(undoRef.current.stack[undoRef.current.stack.length - 1])}
         style={{ ...btn(""), marginLeft: "auto", minHeight: 30, maxWidth: 420, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Annuler : {undoLabel(undoRef.current.stack[undoRef.current.stack.length - 1])}</button>}
     </div>
-    <div role="tablist" aria-label="Sous-pages Production turbines" style={{ display: "flex", gap: 18, borderBottom: "1px solid " + T.line, marginBottom: 12, overflowX: "auto" }}>
-      {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} style={{ border: "none", background: "transparent", padding: "8px 0", marginBottom: -1, borderBottom: "2px solid " + (tab === k ? T.ink900 : "transparent"), color: tab === k ? T.ink900 : T.ink500, fontWeight: tab === k ? 700 : 500, fontSize: FZF.sm, cursor: "pointer", fontFamily: T.font, whiteSpace: "nowrap", minHeight: 32 }}>{l}</button>)}
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 12, borderBottom: "1px solid " + T.line, marginBottom: 12 }}>
+    <div role="tablist" aria-label="Sous-pages Production turbines" style={{ display: "flex", gap: 18, overflowX: "auto", flex: 1, minWidth: 0, marginBottom: -1 }}>
+      {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} style={{ flexShrink: 0, border: "none", background: "transparent", padding: "8px 0", borderBottom: "2px solid " + (tab === k ? T.ink900 : "transparent"), color: tab === k ? T.ink900 : T.ink500, fontWeight: tab === k ? 600 : 500, fontSize: FZF.sm, cursor: "pointer", fontFamily: T.font, whiteSpace: "nowrap", minHeight: 32 }}>{l}</button>)}
+    </div>
+    {(tab === "accueil" || tab === "planning" || tab === "stocks") && <button type="button" aria-pressed={arrange} onClick={() => setArrange(a => !a)} style={{ flexShrink: 0, border: "none", background: "transparent", padding: "8px 0", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, color: T.ink700, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4 }}>{arrange ? "Terminer" : "Modifier la page"}</button>}
     </div>
     <div key={tab} className="enogia-view-in">
       {tab === "accueil" && renderHome()}

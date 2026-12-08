@@ -32,7 +32,7 @@ export const ACCESS_PAGES = [
   { id: "prodorc", g: "Opérations", l: "Production ORC", d: "suivi de montage, caisses, temps", adm: "",
     subs: ORC_SUBS.filter(([s]) => s !== "reglages") },
   { id: "achats", g: "Opérations", l: "Achats / Appro", d: "projets, PO, fournisseurs", adm: "réglages, synchronisation Odoo",
-    subs: [["projets", "Projets"], ["synthese", "Synthèse Appro"], ["po", "PO"], ["fournisseurs", "Fournisseurs"], ["articles", "Articles"], ["nomenclatures", "Nomenclatures"], ["configuration", "Configuration"]] },
+    subs: [["projets", "Projets"], ["synthese", "Synthèse Appro"], ["transport", "Transport"], ["po", "PO"], ["fournisseurs", "Fournisseurs"], ["articles", "Articles"], ["nomenclatures", "Nomenclatures"], ["configuration", "Configuration"]] },
   { id: "sav", g: "Opérations", l: "SAV / MES", d: "tickets, interventions, planning des équipes, parc ; en lecture : demander une intervention", adm: "techniciens de l'équipe, suppressions",
     subs: [["tickets", "Tickets"], ["inters", "Interventions"], ["planning", "Planning des équipes"], ["dispo", "Disponibilités"], ["parc", "Parc"], ["kpi", "KPI"], ["competences", "Compétences"]] }, // v617 : Compétences réglable
   { id: "projets", g: "Pilotage", l: "Projets", d: "fiches projet, point hebdo, machines", adm: "gérer les états, machines ORC",

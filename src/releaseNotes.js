@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v763",
+    date: "2026-12-08",
+    title: "V763 : Turbines plus lisibles ; Transport des Achats",
+    items: [
+      { t: "Turbines", d: "Besoins : deux actions visibles, les autres dans ⋯ ; dates en mots, « 55 j de retard », logements vides en pointillé gris. Production : dates en mots, aujourd'hui en encre, flèches d'ordre derrière « Modifier la page »." },
+      { t: "Fiche d'un PJ", d: "Les dates de la Liste (arrivée, production, tests, fin, départ) s'affichent aussi dans la fiche complète." },
+      { t: "Achats / Appro", d: "L'onglet Transport s'ouvre de nouveau et apparaît dans le menu." },
+    ],
+  },
+  {
     id: "2026-12-v762",
     date: "2026-12-08",
     title: "V762 : Fiche d'un PJ, les infos de la Liste pour les autres",
