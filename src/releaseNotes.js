@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v762",
+    date: "2026-12-08",
+    title: "V762 : Fiche d'un PJ, les infos de la Liste pour les autres",
+    items: [
+      { t: "Fiche d'un PJ", d: "La fiche complète est réservée aux chefs de projet ORC et aux admins ; les autres voient l'étape, les dates de la Liste et le chef de projet à contacter." },
+      { t: "Fiche d'un PJ", d: "« Poser une question » écrit directement au chef de projet du PJ ; le chef d'atelier garde les jours de production et peut signaler un problème." },
+    ],
+  },
+  {
     id: "2026-12-v761",
     date: "2026-12-08",
     title: "V761 : Gantt des tâches plus lisible",

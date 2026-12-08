@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V756** : **Modifications plus lisibles ; référent des tests par machine** : maquette v750 codée (un en-tête, filets, filtre `Segmented`, plaques, écarts en chiffre, dates en mots, cartes au téléphone) ; référent et suppléant des tests par machine (`plans[PJ].ref` / `sup`, `peopleOfPlan`, `setPlanPeople`).
 - **V755** : **Onboarding RH dans les accès par page ; Réglages en lecture** : Onboarding RH dans `ACCESS_PAGES` (Arrivées, Parcours, Organigramme, Réglages ; Admin = vue RH complète, `gestion` de la page), règles `canRead` / `canWrite` sur `onboarding` (liste `access` au propriétaire seul) ; entrée Réglages du Manager seulement avec le niveau Modifier du Calendrier de production (sinon elle retombait sur Fiches projet).
 - **V754** : **Tablette : plus de bande blanche à gauche** : le lien « Aller au contenu » (`.enogia-skip`) restait dans la rangée flex du site sur la tablette (Chrome Android), 129 px de bande ; sa position fixe est écrite sur le lien (App.js).
 - **V753** : **Tests : le problème s'écrit sous le NOK** : zone « Problème constaté » dans le cadre Validation du livret, ouverte et focalisée par NOK ; colonne de droite du livret retirée (masquée sous 1 200 px, elle cachait la zone sur tablette).

@@ -6843,3 +6843,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Téléphone : une carte par PJ (plaque, client, étape, ◆ départ), ses tâches en liste avec la barre d'avancement de la tâche du jour.
 - Fichiers : `src/components/GanttOps.js` (+ `GanttOps.test.js`), `src/components/CalendarMachines.js` (`opLook`).
 - Pas de nouvelle clé `localStorage`.
+
+## V762 — Fiche d'un PJ : les infos de la Liste pour les autres
+- Demande de Gabriel : dans la fiche d'un PJ (pop-up de la Liste, du Gantt, du Calendrier et de l'accueil), seuls les chefs de projet ORC et les admins voient tout ; maquettes `maquettes-design/v762-fiche-lecture.html`, `v762a`, `v762b`, `v762c` ; choix A1 / B3 / C1.
+- `src/ficheAccess.js` (+ test) : propriétaire, admin ou CdP ORC nommé sur le PJ = fiche complète ; rôle `cdp` = fiche complète avec le bandeau « PJ de X · vous le voyez en entier parce que vous êtes chef de projet » ; rôle `atelier` = vue Liste + « Jours de production » + « Signaler un problème » ; tous les autres (direction non admin comprise) = vue Liste.
+- Vue Liste : en-tête, étape et ruban inchangés ; dates de la Liste en tuiles à filet (arrivée, début de production, tests, fin de production « faite », départ avec « dans N jours » et l'écart à l'initial) ; contact du chef de projet ORC ; plus de tuiles tests / RAI, d'« À traiter », de voyants, de dernier commentaire ni d'onglets (sauf Commentaires quand une notification y mène).
+- « Poser une question à X » / « Signaler un problème » : saisie dans la fiche (`AskBox`), envoyée comme commentaire du PJ (le chef de projet est prévenu), sans montrer le fil. « Commenter », « Déclarer un retard » et « Liste de colisage » restent à la fiche complète.
+- Téléphone : dates sur deux colonnes, départ sur toute la largeur.
+- Fichiers : `src/components/RowDetail.js`, `src/ficheAccess.js` (+ `ficheAccess.test.js`).
+- Pas de nouvelle clé `localStorage`.

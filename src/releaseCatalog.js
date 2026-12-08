@@ -2393,4 +2393,8 @@ export const RELEASE_CATALOG = [
     ["Gantt", "Maquette v761 : barre de synthèse du PJ à la forme des tâches (fait gris, en cours plein, à venir pâle avec filet), ✓ sur ce qui est fini (filet visible en sombre, opLook), dates en mots (taskWhen, testé : « ✓ fini le … », « jusqu'au … »), départ en losange daté avec pointillés d'attente, épingles sur deux rangées sans chevauchement"],
     ["Gantt", "Barre d'outils : modes à gauche, échelle, Aujourd'hui en lien et filtres à droite ; « Tout replier » en tête de la colonne des PJ ; pas de libellé sous la barre d'un PJ déplié ; carte à filet rayon 12 ; téléphone : une carte par PJ, tâches en liste avec avancement"],
   ] },
+  { v: "762", t: "Fiche d'un PJ, les infos de la Liste pour les autres", items: [
+    ["Fiche d'un PJ", "Accès par ficheAccess (testé) : fiche complète pour le propriétaire, les admins, le rôle cdp (bandeau « PJ de X » sur le PJ d'un collègue) et le CdP ORC nommé ; chef d'atelier = Liste + jours de production + « Signaler un problème » ; autres (direction comprise) = Liste seulement"],
+    ["Fiche d'un PJ", "Vue Liste : étape, ruban, dates de la Liste en tuiles (arrivée, début de production, tests, fin de production, départ avec l'écart à l'initial), contact du chef de projet ; « Poser une question à … » ouvre une saisie (AskBox) qui envoie un commentaire sans montrer le fil"],
+  ] },
 ];

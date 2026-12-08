@@ -8,7 +8,8 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { glassPanel, T, FZF as FZ, mixHex, stageSoft, btn as themeBtn } from "../theme";
 import { plannedSnOf, ETAT_EDITS, getPjMeta, ETAT_META, chefsOf, orcChefsOf, EpcTag, PresenceChip, presenceKind, presenceFirstDate, presenceDates, CountryFlag, relTime, Avatar } from "../pjMeta";
-import { NavIcon, PjPlate, OpenIn, Pill, Tabs, tileBtn, linkBtn, IconBtn, StepRibbon } from "./SharedUI";
+import { NavIcon, PjPlate, OpenIn, Pill, Tabs, tileBtn, linkBtn, IconBtn, StepRibbon, notify } from "./SharedUI";
+import { ficheAccess } from "../ficheAccess";
 import { ProjectComments, DelayAllocations, EditMetaForm } from "./ProjectModal";
 import { STAGES, STEP_NOTE, autoPct } from "../prodStages";
 import { planOf, catalogOf, activeSections, progressOf, SECTIONS, selectedIds, statusOf } from "../testPlan";
@@ -65,6 +66,21 @@ const STATUS_TXT = { paid: "Payé", invoiced: "Facture émise", tobill: "À fact
 
 // v538 : blocs de la fiche selon le rôle
 const LVL = { green: "bon", yellow: "vigilance", red: "à risque" };
+// v762 : question au chef de projet (ou problème signalé par l'atelier) sans montrer le fil du PJ ; le CdP est prévenu d'office
+function AskBox({ kind, chef, onSend, onCancel }) {
+  const [txt, setTxt] = useState(""), [busy, setBusy] = useState(false);
+  const send = async () => { const v = txt.trim(); if (!v || busy) return; setBusy(true); const ok = await onSend(v); setBusy(false); if (ok !== false) setTxt(""); };
+  return <div className="enogia-view-in" style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+    <textarea autoFocus={AF} value={txt} onChange={e => setTxt(e.target.value)} rows={3} aria-label={kind === "pb" ? "Problème à signaler" : "Votre question"} placeholder={kind === "pb" ? "Décrivez le problème" : "Votre question"}
+      onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCancel(); } }}
+      style={{ width: "100%", boxSizing: "border-box", resize: "vertical", padding: "8px 10px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.sm }} />
+    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <span style={{ fontSize: FZ.xs, color: T.ink500, flex: 1, minWidth: 200 }}>{chef ? chef + " est prévenu" : "Le chef de projet est prévenu"} ; vous ne voyez pas les autres échanges du PJ</span>
+      <button type="button" onClick={onCancel} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}>Annuler</button>
+      <button type="button" onClick={send} disabled={!txt.trim() || busy} title={!txt.trim() ? "Écrivez d'abord votre message" : undefined} className="e-btn e-btn-pri" style={themeBtn("pri", "md")}>Envoyer</button>
+    </div>
+  </div>;
+}
 function RoleSec({ title, sub, children }) {
   return <section style={{ borderTop: "1px solid " + T.line, padding: "10px 0", display: "flex", flexDirection: "column", gap: 8 }}>
     <h4 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: T.ink700, display: "flex", gap: 8, alignItems: "baseline" }}>{title}{sub && <small style={{ fontWeight: 500, color: T.ink500 }}>{sub}</small>}</h4>{children}</section>;
@@ -75,13 +91,6 @@ function TodoLine({ urgent, t, s, act, onAct }) {
     <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: urgent ? T.red600 : T.ink300 }} />
     <span style={{ minWidth: 0, fontSize: 13 }}>{urgent ? <b style={{ fontWeight: 600, color: T.red600 }}>{t}<span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}> (urgent)</span></b> : t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span>
     {act ? <button type="button" onClick={onAct} className="e-btn e-btn-ghost e-act" style={{ ...themeBtn("ghost", "sm") }}>{act}</button> /* v727 (Encre, point B) : action sans cadre, au survol (toujours visible au doigt) */ : <span />}</div>;
-}
-function RoleLine({ chip, tone, t, s, act, onAct }) {
-  const bg = tone === "bad" ? T.red100 : tone === "warn" ? T.amber100 : tone === "ok" ? T.emerald100 : T.surface, fg = tone === "bad" ? T.red600 : tone === "warn" ? T.amber600 : tone === "ok" ? T.emerald600 : T.ink700;
-  return <div style={{ display: "grid", gridTemplateColumns: "60px minmax(0,1fr) auto", gap: 10, alignItems: "center" }}>
-    <span style={{ height: 26, borderRadius: 7, display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 12, background: bg, color: fg, whiteSpace: "nowrap", padding: "0 4px" }}>{chip}</span>
-    <span style={{ minWidth: 0, fontSize: 13 }}>{t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span>
-    {act ? <button type="button" onClick={onAct} style={{ ...themeBtn("sec", "sm") }}>{act}</button> : <span />}</div>;
 }
 export function RowDetail({ resolveComment, initialTab, r, onClose, comments, addComment, deleteComment, pinOk, delays, delayTypes, setDelayTypes, addDelayAllocation, deleteDelayAllocation, addDelayComment, deleteDelayComment, authorName, savePjMetaOverride, canEditMeta, dayAction }) {
   const ctx = useContext(PjDialogCtx);
@@ -100,7 +109,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   const dem = allDemandes({ comments: { [r.pj]: list }, rai: { [r.pj]: raiOf(r.pj) } }).filter(x => !isClosedAsk(x)), demLate = dem.filter(x => x.due && x.due < new Date().toLocaleDateString("sv-SE")).length; // v441
   // v447 : documents imprimables ; v535 : « Bilan de fin de PJ » retiré, la liste de colisage s'édite (ColisageDialog)
   // v535 : liste de colisage éditable par le chef de projet ORC (et le propriétaire), export au format de la checklist interne départ
-  const [colisOpen, setColisOpen] = useState(false);
+  const [colisOpen, setColisOpen] = useState(false), [askOpen, setAskOpen] = useState(null);
   const colisEdit = !!savePjMetaOverride && (isOwner() || orcChefsOf(meta).some(c => String(c).trim().toLowerCase() === String(authorName || "").trim().toLowerCase()));
   const kind = presenceKind(r.clientPresence);
   const drift = Number(r.drift) || 0, z = r.depart ? new Date(r.depart) : null, zInit = z && drift ? new Date(z.getTime() - drift * 864e5) : null;
@@ -133,7 +142,10 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   const tile = tileBtn(); // v458 : tuile commune
   // v538 : qui regarde ? CdP ORC (propriétaire, admins, chefs de projet, direction) · responsable atelier · les autres (EPC…) en lecture
   const meName = String(authorName || "").trim().toLowerCase(), role = (ctx && ctx.myRole) || "";
-  const view = role === "atelier" ? "atl" : (ctx && ctx.isOwnerMe) || isSuperAdmin() || role === "cdp" || role === "direction" || orcChefsOf(meta).some(c => String(c).trim().toLowerCase() === meName) ? "cdp" : "info";
+  // v762 (choix A1 · B3 · C1) : fiche complète pour les CdP ORC et les admins ; chef d'atelier = Liste + jours de production ; les autres = Liste seulement (ficheAccess, testé)
+  const acc = ficheAccess({ role, owner: !!(ctx && ctx.isOwnerMe) || isOwner(), admin: isSuperAdmin(), me: meName, orcChefs: orcChefsOf(meta) });
+  const view = acc.view === "full" ? "cdp" : acc.view, limited = view !== "cdp", chefName = orcChefsOf(meta).join(", ") || chefsOf(meta)[0] || "";
+  const sendAsk = async text => { if (!addComment) return false; const ok = await addComment(r.pj, authorName, (askOpen === "pb" ? "Problème signalé : " : "") + text, null, false, [], null); if (ok !== false) { setAskOpen(null); notify(askOpen === "pb" ? "Problème signalé à " + (chefName || "son chef de projet") : "Question envoyée à " + (chefName || "son chef de projet"), "success"); } return ok; };
   const t0iso = new Date().toLocaleDateString("sv-SE"), dIn = v => (v ? Math.round((new Date(String(v).slice(0, 10) + "T12:00:00") - new Date(t0iso + "T12:00:00")) / 864e5) : null);
   const nextMs = [["Début des tests", r.tests], ["Fin des tests", r.testsFin], ["Départ", r.depart]].find(([, d]) => d && String(d).slice(0, 10) >= t0iso);
   // v748 (points 3 et 4) : le départ s'écrit dans sa tuile seulement (« 9 déc. », « dans 2 jours · conforme à l'initial ») ; une tuile en défaut s'ouvre d'un clic
@@ -150,11 +162,6 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
   dem.slice(0, 2).forEach(x => { const late = !!(x.due && x.due < t0iso); todo.push({ u: late, t: x.text, s: (late ? "Demande en retard" : "Demande") + (x.who ? " · pour " + x.who : ""), a: "Voir", on: () => openPage("demandes", r.pj) }); });
   if (ach && ach.retards) todo.push({ u: true, t: ach.retards + " commande" + (ach.retards > 1 ? "s" : "") + " en retard", s: "Achats / Appro", a: "Voir", on: () => { setShowAll(true); setTab("achats"); } });
   if (turb && turb.issues.length) todo.push({ u: false, t: turb.issues[0], s: "Turbines", a: "Voir", on: () => { setShowAll(true); setTab("turbine"); } });
-  const whereIs = [
-    { c: tq && tq.total && tq.done === tq.total && !tq.ko ? "fait" : tq && tq.total ? "en cours" : dmy(r.tests), tone: tq && tq.total && tq.done === tq.total && !tq.ko ? "ok" : tq && tq.ko ? "bad" : "", t: "Tests au banc", s: tq && tq.total ? tq.done + " test" + (tq.done > 1 ? "s" : "") + " sur " + tq.total + (tq.ko ? " · " + tq.ko + " échec(s)" : "") : r.tests ? "prévus le " + dmy(r.tests) : "pas encore planifiés" },
-    ...(rg ? [{ c: rg.k === "ok" ? "fait" : "à faire", tone: rg.k === "ok" ? "ok" : "", t: "RAI", s: rg.label }] : []),
-    { c: shipped ? "fait" : "en cours", tone: shipped ? "ok" : "warn", t: title, s: meaning ? String(meaning).replace(/\.$/, "") : "" },
-    { c: shipped ? "parti" : dmy(r.depart), tone: shipped ? "ok" : "", t: "Départ de l'usine", s: livr ? "livraison sur site prévue le " + dmy(livr) : "" }];
   const canNoProd = !!(ctx && ctx.noProd) && (role === "atelier" || canEditMeta), noProd = canNoProd ? ctx.noProd.list(r.pj) : [];
   const nextDays = (() => { const out = []; const d = new Date(t0iso + "T12:00:00"); while (out.length < 5) { if (d.getDay() !== 0 && d.getDay() !== 6) out.push(d.toLocaleDateString("sv-SE")); d.setDate(d.getDate() + 1); } return out; })();
   const meter = (p, c) => <span aria-hidden="true" style={{ display: "block", height: 6, borderRadius: 4, background: T.surfaceAlt, overflow: "hidden", marginTop: "auto" }}><span style={{ display: "block", height: "100%", width: Math.max(0, Math.min(100, p)) + "%", background: c }} /></span>;
@@ -169,7 +176,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
     {/* Parcours : une barre par étape ; v269 (demandé : « on ne voit plus les sous-étapes quand on clique dessus ») : clic = ses sous-étapes */}
     <div className="e-fiche-rib" style={{ marginTop: 12 }}><StepRibbon label="Parcours de la machine" steps={RIBBON.map(x => ({ id: x.id, label: x.label, flex: x.id === "PRE" ? 3 : x.id === "SHIPPED" || x.id === "PACKAGING" ? 1 : 2 }))} cur={cur} allDone={shipped} focus={focus} onFocus={setFocus} color={bar} doneColor={doneBg} />
       <div className="e-fiche-ribm" style={{ fontSize: 12, color: T.ink500, marginTop: 4 }}><b style={{ fontWeight: 600, color: T.ink900 }}>{shipped ? "Partie" : RIBBON[cur].label}</b>{shipped ? "" : " · étape " + (cur + 1) + " / " + RIBBON.length + (next ? " · ensuite " + next : "")}</div></div>
-    {(showSteps || view === "atl") && (() => { const fi = RIBBON.findIndex(x => x.id === focus), fs0 = RIBBON[fi], st = STAGES.find(x => x.id === focus), state = shipped || fi < cur ? "done" : fi === cur ? "cur" : "todo", col = (ETAT_META[fs0.color] || {}).bar || bar;
+    {showSteps && (() => { const fi = RIBBON.findIndex(x => x.id === focus), fs0 = RIBBON[fi], st = STAGES.find(x => x.id === focus), state = shipped || fi < cur ? "done" : fi === cur ? "cur" : "todo", col = (ETAT_META[fs0.color] || {}).bar || bar;
       return <div className="enogia-view-in" style={{ marginTop: 8, background: T.surface, borderRadius: 12, padding: "10px 12px", borderLeft: "3px solid " + col }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ fontSize: FZ.sm, color: T.ink900 }}>{st ? "Sous-étapes · " + fs0.label : fs0.label}</b><span style={{ fontSize: 12, color: T.ink500 }}>{state === "done" ? "étape terminée" : state === "cur" ? "étape en cours" : "à venir"}</span>
           </div>
@@ -180,13 +187,23 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
       </div>; })()}
     {/* v538 (maquette v535-fiche-pj-roles.html, « Toutes, reco incluse ») : 3 chiffres, puis le bloc propre au rôle ; le détail se déplie */}
     {/* v748 (point 5) : tuiles à filet (V728), valeur en Funnel, sous-texte entier ; téléphone : une ligne par chiffre (styles.css, .e-fiche-tiles) */}
-    <div className="e-fiche-tiles" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 10, marginTop: 14 }}>{big3.map((x, i) => { const ink = t => (t === "bad" ? T.red600 : t === "ok" ? T.emerald600 : null);
+    {acc.other && <div style={{ marginTop: 12, padding: "8px 12px", borderLeft: "3px solid " + T.ink300, background: T.surface, borderRadius: "0 8px 8px 0", fontSize: FZ.xs, color: T.ink700 }}>PJ de <b style={{ fontWeight: 600 }}>{chefName || "son chef de projet"}</b> · vous le voyez en entier parce que vous êtes chef de projet</div>}
+    {/* v762 : vue « Liste seulement » — les dates de la Liste en tuiles, le départ avec son écart à l'initial */}
+    {limited && (() => { const past = d => d && String(d).slice(0, 10) < t0iso, sameM = (a, b) => a && b && String(a).slice(0, 7) === String(b).slice(0, 7);
+      const tt = r.tests ? (r.testsFin && r.testsFin !== r.tests ? (sameM(r.tests, r.testsFin) ? new Date(String(r.tests).slice(0, 10) + "T12:00:00").getDate() + "–" + dmy(r.testsFin) : dmy(r.tests) + " → " + dmy(r.testsFin)) : dmy(r.tests)) : "—";
+      const D = [["Arrivée", r.arrivee ? dmy(r.arrivee) : "—", ""], ["Début de production", r.debutProd ? dmy(r.debutProd) : "—", ""], ["Tests", tt, past(r.testsFin || r.tests) ? "faits" : ""], ["Fin de production", r.finProd ? dmy(r.finProd) : "—", past(r.finProd) ? "faite" : ""]];
+      return <><style>{"@media (max-width: 560px){.e-fiche-dates{grid-template-columns:1fr 1fr!important}.e-fiche-dep{grid-column:1/-1}}"}</style><div className="e-fiche-dates" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(118px, 1fr))", gap: 8, marginTop: 14 }}>
+        {D.map(([l, v, n]) => <div key={l} style={{ border: "1px solid " + T.line, borderRadius: 12, padding: "9px 11px", minWidth: 0 }}><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>{l}</span><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 500, margin: "2px 0", color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{v}</b>{n && <small style={{ fontSize: 12, color: T.ink500 }}>{n}</small>}</div>)}
+        <div className="e-fiche-dep" style={{ border: "1px solid " + T.ink300, borderRadius: 12, padding: "9px 11px", minWidth: 0 }}><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Départ</span><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 500, margin: "2px 0", color: T.ink900 }}>{shipped ? "Parti" : r.depart ? dmy(r.depart) : "Pas daté"}</b>
+          <small style={{ fontSize: 12, color: T.ink500, lineHeight: 1.35 }}>{shipped ? "le " + dmy(r.depart) : inDays(daysLeft)}{!shipped && r.depart && <> · <span style={{ color: drift > 0 ? T.red600 : T.emerald600, fontWeight: 500 }}>{driftTxt}</span></>}</small></div>
+      </div></>; })()}
+    {!limited && <div className="e-fiche-tiles" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 10, marginTop: 14 }}>{big3.map((x, i) => { const ink = t => (t === "bad" ? T.red600 : t === "ok" ? T.emerald600 : null);
       const body = <><span className="e-fiche-k" style={{ display: "block", fontSize: 12, color: T.ink500 }}>{x.l}</span>
         <span className="e-fiche-vs"><b className="e-fiche-v" style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 500, lineHeight: 1.3, margin: "2px 0", color: ink(x.vt) || T.ink900, fontVariantNumeric: "tabular-nums" }}>{x.v}</b>
         <small style={{ display: "block", fontSize: 12, color: T.ink500, lineHeight: 1.4 }}>{x.sub}{x.sub && x.note ? " · " : ""}{x.note && <span style={{ color: ink(x.nt) || T.ink500, fontWeight: 500 }}>{x.note}</span>}{x.on && <>{x.sub || x.note ? " · " : ""}<span style={{ textDecoration: "underline", textUnderlineOffset: 3, color: T.ink700 }}>ouvrir</span></>}</small></span></>;
       const st = { display: "flex", flexDirection: "column", justifyContent: "flex-start", border: "1px solid " + T.line, borderRadius: 12, padding: "10px 12px", minWidth: 0, background: "transparent", textAlign: "left", font: "inherit", color: "inherit" };
       return x.on ? <button key={i + x.l} type="button" className="e-fiche-tile e-hov" onClick={x.on} aria-label={x.l + " : " + x.v + ", ouvrir"} style={{ ...st, cursor: "pointer", "--e-hov-bg": T.surface }}>{body}</button>
-        : <div key={i + x.l} className="e-fiche-tile" style={st}>{body}</div>; })}</div>
+        : <div key={i + x.l} className="e-fiche-tile" style={st}>{body}</div>; })}</div>}
     {view === "cdp" && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
       {(() => { const nu = todo.filter(x => x.u).length, list = [...todo.filter(x => x.u), ...todo.filter(x => !x.u)]; return <RoleSec title="À traiter" sub={todo.length ? todo.length + (nu ? ", dont " + nu + " urgent" + (nu > 1 ? "s" : "") : "") : "rien en attente"}>{list.slice(0, 4).map((x, i) => <TodoLine key={i} urgent={x.u} t={x.t} s={x.s} act={x.a} onAct={x.on} />)}</RoleSec>; })()}
       {(() => { const fx = meta.feux || {}, set = FEUX.filter(([k]) => fx[k]), bad = set.filter(([k]) => fx[k] !== "green"), okN = set.length - bad.length; // v722 : rien d'écrit tant qu'aucun point ; ensuite, seulement les voyants qui ne sont pas au vert
@@ -196,8 +213,7 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
           <span style={{ fontSize: 12, color: T.ink500 }}>{bad.length ? (okN ? (okN > 1 ? "les " + okN + " autres au vert" : "1 autre au vert") : "") : okN ? "tous au vert" : "pas encore renseignés"}</span></div></RoleSec>; })()}
       {(meta.notes || {}).gen || last ? <RoleSec title={(meta.notes || {}).gen ? "Le mot de la semaine" : "Dernier commentaire"}><div style={{ borderLeft: "2px solid " + T.line, padding: "2px 0 2px 12px", fontSize: 13, lineHeight: 1.45 }}>{(meta.notes || {}).gen || String(last.text || "").replace(/\s+/g, " ").slice(0, 220)}{!(meta.notes || {}).gen && last && <small style={{ display: "block", color: T.ink500, fontSize: 12, marginTop: 2 }}>{[last.author, relTime(last.date)].filter(Boolean).join(" · ")}</small>}</div></RoleSec> : null}
     </div>}
-    {view === "info" && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
-      <RoleSec title="Où en est la machine">{whereIs.map((x, i) => <RoleLine key={i} chip={x.c} tone={x.tone} t={x.t} s={x.s} />)}</RoleSec>
+    {limited && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
       {chefsOf(meta).length > 0 && <RoleSec title="Contact"><span style={{ fontSize: 13 }}>Chef de projet ORC : <b>{orcChefsOf(meta).join(", ") || chefsOf(meta)[0]}</b> <span style={{ color: T.ink500 }}>· pour toute question sur la machine</span></span></RoleSec>}
     </div>}
     {view === "atl" && <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
@@ -205,9 +221,9 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{nextDays.map(d => { const off = noProd.includes(d); return <button key={d} type="button" aria-pressed={off} onClick={() => ctx.noProd.set(r.pj, d, !off)} title={off ? "Rétablir la production ce jour-là" : "Pas de production ce jour-là"}
           style={{ border: "none", borderRadius: 9, minHeight: 32, padding: "0 12px", cursor: "pointer", fontFamily: T.font, fontSize: 12.5, fontWeight: off ? 600 : 500, background: off ? T.red100 : T.surface, color: off ? T.red600 : T.ink700, textDecoration: off ? "line-through" : "none" }}>{new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}</button>; })}</div></RoleSec>}
     </div>}
-    {!showAll && <button type="button" onClick={() => setShowAll(true)} style={{ ...linkBtn(), marginTop: 10, alignSelf: "flex-start" }}>{view === "cdp" ? "Tout le détail : tests, turbine, cash, commentaires" : "Plus de détails"}</button>}
-    {showAll && <>{/* Onglets */}
-    <Tabs label={"Fiche de " + r.pj} value={tab} onChange={setTab} tabs={TABS.map(([id, label, badge, warn]) => ({ id, label, badge, warn }))} style={{ marginTop: 14 }} />
+    {!showAll && !limited && <button type="button" onClick={() => setShowAll(true)} style={{ ...linkBtn(), marginTop: 10, alignSelf: "flex-start" }}>{view === "cdp" ? "Tout le détail : tests, turbine, cash, commentaires" : "Plus de détails"}</button>}
+    {showAll && (!limited || tab === "comments") && <>{/* Onglets */}{/* v762 : une vue limitée n'ouvre que les commentaires où on l'a citée (notification) */}
+    <Tabs label={"Fiche de " + r.pj} value={tab} onChange={setTab} tabs={TABS.filter(t => !limited || t[0] === "comments").map(([id, label, badge, warn]) => ({ id, label, badge, warn }))} style={{ marginTop: 14 }} />
 
     <div role="tabpanel" style={{ paddingTop: 12, display: "flex", flexDirection: "column", gap: 12 }}>
       {tab === "resume" && <>
@@ -333,13 +349,14 @@ export function RowDetail({ resolveComment, initialTab, r, onClose, comments, ad
     {/* v748 (point 8) : trois actions en mots, une seule pleine ; téléphone : libellés courts, pied collé en bas de la feuille */}
     <div className="e-fiche-ft" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 14, paddingTop: 12, borderTop: "1px solid " + T.line }}>
       {dayAction && <button type="button" onClick={dayAction.onToggle} title={dayAction.hint} style={{ ...btn(false), color: dayAction.off ? T.emerald600 : T.red600 }}>{dayAction.label}</button>}
-      {view === "atl" && canNoProd && <button type="button" onClick={() => ctx.noProd.set(r.pj, t0iso, !noProd.includes(t0iso))} style={{ ...btn(false), background: noProd.includes(t0iso) ? T.emerald100 : T.red100, color: noProd.includes(t0iso) ? T.emerald600 : T.red600 }}>{noProd.includes(t0iso) ? "Rétablir la production aujourd'hui" : "Pas de production aujourd'hui"}</button>}
-      {view !== "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}>{view === "atl" ? "Signaler un problème" : "Commenter"}</button>}
-      {view === "info" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} style={btn(false)}>Poser une question au CdP</button>}
+      {view === "cdp" && <button type="button" onClick={() => { setShowAll(true); setTab("comments"); }} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}>Commenter</button>}
+      {view === "atl" && addComment && <button type="button" onClick={() => setAskOpen(askOpen === "pb" ? null : "pb")} aria-expanded={askOpen === "pb"} style={btn(false)}>Signaler un problème</button>}
+      {limited && addComment && <button type="button" onClick={() => setAskOpen(askOpen === "q" ? null : "q")} aria-expanded={askOpen === "q"} style={btn(false)}>{chefName ? "Poser une question à " + chefName : "Poser une question au chef de projet"}</button>}
       {view === "cdp" && pinOk && delayTypes && <button type="button" onClick={() => toggle("delays")} aria-expanded={open === "delays"} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}><span className="e-lg">Déclarer un retard</span><span className="e-sm">Retard</span></button>}
-      <button type="button" onClick={() => setColisOpen(true)} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}><span className="e-lg">Liste de colisage</span><span className="e-sm">Colisage</span></button>
+      {view === "cdp" && <button type="button" onClick={() => setColisOpen(true)} className="e-btn e-btn-ghost" style={themeBtn("ghost", "md")}><span className="e-lg">Liste de colisage</span><span className="e-sm">Colisage</span></button>}
       {view === "cdp" && pinOk && <button type="button" onClick={() => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj: r.pj } })); } catch (e) {} onClose && onClose(); }} className="e-btn e-btn-pri" style={{ ...btn(true), marginLeft: "auto", paddingRight: 6, gap: 10 }}><span className="e-lg">Ouvrir la fiche projet</span><span className="e-sm">Fiche projet</span><span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={14} /></span></button>}
     </div>
+    {askOpen && <AskBox key={askOpen} kind={askOpen} chef={chefName} onSend={sendAsk} onCancel={() => setAskOpen(null)} />}
     {colisOpen && <ColisageDialog r={r} meta={meta} canEdit={colisEdit} onSave={p => savePjMetaOverride(r.pj, p)} onClose={() => setColisOpen(false)} />}
     {open && <div className="enogia-view-in" style={{ marginTop: 12, padding: 12, background: T.surface, borderRadius: 12 }}>
       {open === "delays" && <DelayAllocations pj={r.pj} drift={r.drift} delays={(delays && delays[r.pj]) || []} delayTypes={delayTypes} setDelayTypes={setDelayTypes} addDelayAllocation={addDelayAllocation} deleteDelayAllocation={deleteDelayAllocation} addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName} />}
