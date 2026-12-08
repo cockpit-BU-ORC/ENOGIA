@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v760",
+    date: "2026-12-08",
+    title: "V760 : Gantt CODIR plus clair",
+    items: [
+      { t: "Gantt", d: "Vue CODIR : aujourd'hui en trait fin (plus en rouge), une machine déjà partie en gris « ✓ parti le … », la frise s'arrête un mois après le dernier départ." },
+      { t: "Gantt", d: "Au téléphone, la vue CODIR devient une liste par trimestre avec la date de départ et l'avancement de la fabrication." },
+    ],
+  },
+  {
     id: "2026-12-v759",
     date: "2026-12-08",
     title: "V759 : Commentaires plus lisibles",

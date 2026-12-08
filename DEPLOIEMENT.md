@@ -6821,3 +6821,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Téléphone : en-tête du fil sur une ligne (‹, plaque, client, « Fiche »), saisie et « Envoyer » sur une ligne, fil à la hauteur de l'écran (`useFitHeight`).
 - Fichiers : `src/components/CommentsView.js`, `src/commentThreads.js` (+ test), `src/components/MentionPicker.js`, `src/components/Reactions.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V760 — Gantt CODIR plus clair
+- Audit de la vue CODIR du Gantt (maquette `maquettes-design/v760-gantt-codir.html` validée, « Go pour le code »).
+- Aujourd'hui en encre : trait fin et date soulignée dans l'en-tête des mois (plus de trait rouge, à l'écran comme dans le PDF ; V742).
+- Machine déjà partie : barre et losange gris, « ✓ parti le 13 nov. » ; fabrication faite = plein, à venir = pâle avec liseré (lisible en sombre).
+- Frise : du mois précédent à un mois après le dernier départ, 6 mois au moins, 12 au plus (`codirSpan`) ; mois en trait très pâle, début de trimestre plus marqué ; « Départs du 4e trimestre 2026 · 5 machines ».
+- Chiffres : « Départs ce trimestre 4 · et 1 déjà partie », « Départs à venir 7 · jusqu'au 2 mars » (`codirStats`, testé ; une machine partie ne compte plus dans les départs à venir).
+- Barre d'outils : « Masquer les clients » en interrupteur (`Chip toggle`) à droite, « Exporter en PDF » en lien, « Présenter » en action principale ; carte à filet, rayon 12 (plus d'ombre) ; légende dessinée (le PDF reprend les mêmes repères).
+- Téléphone : une liste par trimestre (nom, pays · gamme, « départ 10 déc. » ou « ✓ parti le … », barre d'avancement `codirDone`) ; Présenter et PDF réservés à l'ordinateur.
+- Fichiers : `src/components/GanttCodir.js` (+ `GanttCodir.test.js`).
+- Pas de nouvelle clé `localStorage` (`enogia_codir_hide` inchangée).

@@ -2385,4 +2385,8 @@ export const RELEASE_CATALOG = [
     ["Commentaires", "Fil : pas de rond d'initiales, jours sur un filet, messages posés en bas, 72 caractères par ligne, privé = trait ambré, Réagir / Répondre / Supprimer en e-act ; cartes à filet ; Masquer les privés et Privé en interrupteurs"],
     ["Commentaires", "« Aussi sur d'autres PJ… » (AlsoMenu : machines du même projet en tête, sans « tout sélectionner ») ; aide de saisie corrigée (plus de « marquer traitée ») ; téléphone : saisie et Envoyer sur une ligne, en-tête sur une ligne"],
   ] },
+  { v: "760", t: "Gantt CODIR plus clair", items: [
+    ["Gantt", "Maquette v760 : vue CODIR, aujourd'hui en encre (trait fin, date soulignée, V742), machine partie en gris « ✓ parti le … », fabrication faite = plein, à venir = pâle avec liseré (lisible en sombre), légende dessinée, carte à filet rayon 12"],
+    ["Gantt", "Frise jusqu'à un mois après le dernier départ (6 à 12 mois, codirSpan), chiffres « Départs à venir · jusqu'au … » et « et N déjà partie » (codirStats, testé), trimestres « · N machines », « Masquer les clients » en interrupteur, Présenter en action principale ; PDF aux mêmes repères ; téléphone : liste par trimestre avec barre d'avancement"],
+  ] },
 ];

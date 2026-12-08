@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V754** : **Tablette : plus de bande blanche à gauche** : le lien « Aller au contenu » (`.enogia-skip`) restait dans la rangée flex du site sur la tablette (Chrome Android), 129 px de bande ; sa position fixe est écrite sur le lien (App.js).
 - **V753** : **Tests : le problème s'écrit sous le NOK** : zone « Problème constaté » dans le cadre Validation du livret, ouverte et focalisée par NOK ; colonne de droite du livret retirée (masquée sous 1 200 px, elle cachait la zone sur tablette).
 - **V752** : **Tests : livret versionné, étapes libres** : livret commun versionné (`testbook.v` / `top` / `log`, `testbook_v<N>`, `saveSteps`), « Appliquer à tous les PJ » / « Seulement PJxxx » (`askChoice`, `plans[PJ].book.v`, `usePjBook`), « Versions du livret » dans Tests › Checklists (Lire, Rétablir, Appliquer à tous, Remettre la version commune) ; livret et debug sans étape verrouillée, 📝 sur les étapes laissées derrière, signature du debug seulement quand tout est rempli.
 - **V751** : **Tests : invitations aux bonnes dates** : agenda .ics d'un testeur, un identifiant par suite de jours (`uid` = PJ-testeur-début) ; jours écrits dans la description de l'invitation Google.

@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- un chiffre de la vue CODIR se lit par `codirStats` (src/components/GanttCodir.js, testé) : une machine déjà partie se compte à part (« déjà partie »), jamais dans les départs à venir ; la frise couvre `codirSpan` (jusqu'à un mois après le dernier départ, 6 à 12 mois), jamais douze mois fixes. (V760)
 - le livret de configuration est commun à tous les PJ : tout enregistrement passe par `bookApi.save` (versions `saveSteps`, src/bookVersions.js, testé : `planning/testbook_v<N>`, journal `log`) ; modifié depuis un PJ, il demande « tous les PJ » ou « seulement ce PJ » (`plans[PJ].book.v`) ; une vue d'un PJ lit son livret par `usePjBook`, jamais `book` seul. (V752)
 - la priorité d'un ticket SAV / MES se lit par `prioOf` (P1 à P5, src/savFlow.js, testé), jamais `t.prio` directement ; « haute priorité » = `isHighPrio` (P1 ou P2) ; le livret de configuration s'écrit et se modifie dans le site (`BookEditor`), le Word n'est qu'un point de départ facultatif. (V750)
 - dans la fiche d'un PJ, une information s'écrit une seule fois : un chiffre en tuile n'est pas répété dans « À traiter » (la tuile en défaut s'ouvre d'un clic) ; une date s'y écrit en mots (`dmy`). (V748)
@@ -229,12 +230,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V760** : **Gantt CODIR plus clair** : maquette v760 codée (aujourd'hui en encre, machine partie en gris « ✓ parti le … », fait = plein / à venir = pâle avec liseré, frise jusqu'à un mois après le dernier départ `codirSpan`, « Départs à venir » / « déjà partie » `codirStats`, interrupteur « Masquer les clients », légende dessinée, liste par trimestre au téléphone).
 - **V759** : **Commentaires plus lisibles** : maquette v759 codée (demande lisible sous le message `askLine`, liste « vous attend d'ici … » `waitWords`, dates en mots `whenWords`, sans ronds d'initiales, privé = trait ambré, actions `e-act`, « Aussi sur d'autres PJ… » `AlsoMenu`, aide de saisie corrigée).
 - **V758** : **Tests : Par testeur, Catalogue et Checklists plus lisibles** : maquette v758 codée (machine en retard prolongée jusqu'à aujourd'hui sur la ligne de son testeur, barres `softTone`, téléphone jour par jour ; Catalogue et checklist de debug en lecture avec une ligne modifiable sur place, actions `e-act`, « Annuler » ; menu ⋯ `MoreMenu` ; sous-onglets `Tabs`).
 - **V757** : **Tests : planning des bancs plus lisible** : maquette v757 codée (« Modifier la page » dans `BarTools` par `inBar`, bancs à filet avec leur état en tête, référent / suppléant, barres pâles `softTone`, machine suivante au bord droit, semaine jour par jour au téléphone `PhoneWeek`) ; cadrans de `WidgetArrange` au pas fin (`WidgetBoard fine`, 7 px).
 - **V756** : **Modifications plus lisibles ; référent des tests par machine** : maquette v750 codée (un en-tête, filets, filtre `Segmented`, plaques, écarts en chiffre, dates en mots, cartes au téléphone) ; référent et suppléant des tests par machine (`plans[PJ].ref` / `sup`, `peopleOfPlan`, `setPlanPeople`).
 - **V755** : **Onboarding RH dans les accès par page ; Réglages en lecture** : Onboarding RH dans `ACCESS_PAGES` (Arrivées, Parcours, Organigramme, Réglages ; Admin = vue RH complète, `gestion` de la page), règles `canRead` / `canWrite` sur `onboarding` (liste `access` au propriétaire seul) ; entrée Réglages du Manager seulement avec le niveau Modifier du Calendrier de production (sinon elle retombait sur Fiches projet).
-- **V754** : **Tablette : plus de bande blanche à gauche** : le lien « Aller au contenu » (`.enogia-skip`) restait dans la rangée flex du site sur la tablette (Chrome Android), 129 px de bande ; sa position fixe est écrite sur le lien (App.js).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
