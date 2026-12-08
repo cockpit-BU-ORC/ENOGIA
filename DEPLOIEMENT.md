@@ -6924,3 +6924,7 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Ressort : `src/overscroll.js` — cible + ressort critique (`springStep`, `RESP_PULL` 0,11 s, `RESP_BACK` 0,42 s) animé par `requestAnimationFrame`, plafond 48 px.
 - Fichiers : `src/{raiModel,rai,raiTiles,useAppData,appDocs,overscroll}.js`, tests, `src/components/{RaiEditor,RaiView}.js`, `src/demo/demoPages.js`, `firestore.rules`, `firestore.indexes.json`, `rules-test/firestore.rules.test.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V770 — Ressort seulement en bas
+- Demandé : « pas d'effet ressort vers le haut, uniquement en bas ». `src/overscroll.js` : un geste vers le haut en haut d'une zone ne l'étire plus (un étirement en cours en bas revient en place).
+- Fichiers : `src/overscroll.js`. Pas de nouvelle clé `localStorage`.

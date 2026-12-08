@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v770",
+    date: "2026-12-08",
+    title: "V770 : Ressort seulement en bas",
+    items: [
+      { t: "Navigation", d: "L'effet ressort ne se fait plus en haut d'une liste, seulement en bas." },
+    ],
+  },
+  {
     id: "2026-12-v769",
     date: "2026-12-08",
     title: "V769 : Modifier la RAI ; ressort plus doux",

@@ -1,5 +1,5 @@
 // v764 (demandé : « quand on défile sur des listes, un système de ressort quand on arrive à la fin ») : à la molette ou au pavé
-// tactile, une zone qui défile (Liste, Gantt, Calendrier, tableaux…) arrivée en haut ou en bas s'étire un peu dans le sens du
+// tactile, une zone qui défile (Liste, Gantt, Calendrier, tableaux…) arrivée en bas (v770 : plus en haut) s'étire un peu dans le sens du
 // geste puis revient en place (ressort). Seulement le contenu de la zone bouge (transform), jamais son cadre.
 // Pas sur Mac / iPhone / iPad (le navigateur le fait déjà), pas au doigt (Chrome Android étire déjà la page), rien si « réduire
 // les animations ». La page elle-même n'est pas concernée, ni une zone dont un parent peut encore défiler dans ce sens (le
@@ -62,6 +62,7 @@ export function installOverscroll(win = typeof window !== "undefined" ? window :
     if (!sc) return;
     const s = st.get(sc) || {}; st.set(sc, s);
     if (canScroll(sc, dir)) { if (s.raw) release(sc); return; }
+    if (dir < 0) { if (s.raw) release(sc); return; } // v770 (« pas d'effet ressort vers le haut, uniquement en bas ») : seulement en bas de la zone
     // un parent (ou la page) peut encore défiler dans ce sens : on le laisse faire
     for (let n = sc.parentElement; n && n !== doc.body; n = n.parentElement) if (canScroll(n, dir)) return;
     if (canScroll(root, dir)) return;

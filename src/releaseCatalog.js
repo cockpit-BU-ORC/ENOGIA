@@ -2432,4 +2432,7 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Une RAI entièrement signée fige son modèle (R.model) ; un point retiré garde ses réponses ; un point qui demande N photos reste à faire sans elles (réservoir : 2 photos)"],
     ["Navigation", "Ressort en fin de défilement : ressort physique sans rebond suivi image par image (springStep), plus d'à-coups d'un cran de molette à l'autre"],
   ] },
+  { v: "770", t: "Ressort seulement en bas", items: [
+    ["Navigation", "Ressort en fin de défilement : plus d'étirement en haut d'une zone, seulement en bas (installOverscroll)"],
+  ] },
 ];
