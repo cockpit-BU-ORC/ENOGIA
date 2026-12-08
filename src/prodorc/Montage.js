@@ -8,8 +8,8 @@ import * as M from "./model";
 import { Step3D } from "./Step3D"; // v583 : vue 3D de l'étape
 
 // ── Styles (jetons du thème ; cibles ≥ 44 px pour la tablette d'atelier)
-const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px" });
-const btn = (kind = "sec", big) => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : kind === "ok" ? T.emerald600 : T.card,
+const card = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px" });
+const btn = (kind = "sec", big) => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : kind === "ok" ? T.emerald600 : "transparent",
   color: kind === "pri" || kind === "ok" ? T.onFill : T.ink900, borderRadius: 12, minHeight: big ? 48 : 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer",
   display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 10, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 40, padding: "0 10px", boxSizing: "border-box", width: "100%" });
@@ -21,6 +21,8 @@ const RW_TYPES = [["chassis", "Modification châssis"], ["serrage", "Reprise de 
 export const rwLabel = k => (RW_TYPES.find(x => x[0] === k) || ["", "Autre"])[1];
 
 // v624 : intertitre suivi d'un filet, comme les sections de l'origine
+// v765 (maquette v765) : une date en mots (« 8 déc. », l'année seulement si ce n'est pas l'année en cours)
+export const dayWords = v => { const d = v ? new Date(v) : null; if (!d || isNaN(d)) return ""; const o = { day: "numeric", month: "short" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric"; return d.toLocaleDateString("fr-FR", o); };
 function Sec({ children }) { return <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, fontWeight: 600, color: T.ink500 }}>{children}<span aria-hidden="true" style={{ flex: 1, height: 1, background: T.line }} /></div>; }
 // ═════ Accueil : gamme, nouveau montage, suivi
 export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOpen, onDelete, canDelete, ui, onCond, flowMap, onFlow, pick0, onPicked, onDash }) {
@@ -43,16 +45,16 @@ export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOp
   let order = Object.keys((ref0 && ref0.MODELS) || {}).filter(k => groups[k]); Object.keys(groups).forEach(k => { if (!order.includes(k)) order.push(k); });
   if (modelId && groups[modelId]) order = [modelId, ...order.filter(k => k !== modelId)];
   if (!ref0) return <div style={card()}><p style={{ margin: 0, ...muted }}>Données de référence absentes : le propriétaire importe « reference.json » dans les réglages de la page</p></div>;
-  return (<div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+  return (<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,440px),1fr))", gap: 14, alignItems: "start" }}>
     {pick ? <section aria-label="Sélectionner une gamme" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={card()}><div style={{ fontFamily: T.fontDisplay, fontSize: FZF.lg, fontWeight: 500 }}>Sélectionner une gamme</div><div style={muted}>Choisissez le modèle de machine à assembler</div></div>
       {models.map(m => m.available ? <button key={m.id} type="button" onClick={() => { setModelId(m.id); setPick(false); }} aria-pressed={m.id === modelId}
-        style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", ...card(), display: "flex", alignItems: "center", gap: 14, minHeight: 76, boxShadow: m.id === modelId ? "inset 0 0 0 2px " + T.navy900 + ", " + T.shadowCard : T.shadowCard }}>
+        style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", ...card(), display: "flex", alignItems: "center", gap: 14, minHeight: 76, boxShadow: m.id === modelId ? "inset 0 0 0 1px " + T.ink900 : "none" }}>
         <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, background: T.surface, display: "grid", placeItems: "center", color: T.ink700, flexShrink: 0 }}><NavIcon name="settings" size={20} /></span>
         <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500 }}>{m.name}</b><span style={{ display: "block", ...muted }}>{m.ref}</span><span style={{ display: "block", fontSize: FZF.sm, color: T.ink700 }}>{m.desc}</span></span>
-        <span style={{ textAlign: "right", flexShrink: 0 }}><b style={{ display: "inline-block", fontSize: 12, fontWeight: 600, background: T.surface, borderRadius: 999, padding: "2px 10px" }}>{m.power}</b><span style={{ display: "block", ...muted, marginTop: 4 }}>{M.stepsOf(ref0, m.id).length} étapes</span></span>
+        <span style={{ textAlign: "right", flexShrink: 0 }}><b style={{ display: "inline-block", fontSize: FZF.sm, fontWeight: 500 }}>{m.power}</b><span style={{ display: "block", ...muted, marginTop: 4 }}>{M.stepsOf(ref0, m.id).length} étapes</span></span>
         <NavIcon name="caretRight" size={16} /></button>
-        : <div key={m.id} style={{ ...card(), boxShadow: "none", border: "1px dashed " + T.line, color: T.ink500, fontSize: FZF.sm, display: "flex", alignItems: "center", gap: 14 }}><span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, background: T.surface, display: "grid", placeItems: "center", flexShrink: 0 }}><NavIcon name="wrench" size={20} /></span><span><b>{m.name}</b><span style={{ display: "block", fontSize: 12 }}>Prochainement disponible</span></span></div>)}
+        : null)}
       {onCond && <button type="button" onClick={onCond} style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", ...card(), display: "flex", alignItems: "center", gap: 14, minHeight: 72 }}>
         <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, background: T.surface, display: "grid", placeItems: "center", color: T.ink700, flexShrink: 0 }}><NavIcon name="box" size={20} /></span>
         <span style={{ flex: 1 }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500 }}>Ordre de conditionnement</b><span style={{ display: "block", ...muted }}>Fiche de préparation au départ machine ORC · identification, inventaire, emballage, transport, validation</span></span><NavIcon name="caretRight" size={16} /></button>}
@@ -84,23 +86,23 @@ export function MontageHome({ ref0, sessions, modelId, setModelId, onStart, onOp
       <button type="button" onClick={start} disabled={!answered} title={answered ? undefined : "Indiquez pour chaque composant s'il est disponible ou manquant"} style={{ ...btn("pri", true), width: "100%", opacity: answered ? 1 : .5, cursor: answered ? "pointer" : "not-allowed" }}><NavIcon name="play" size={16} />Démarrer le montage</button>
     </section>}
     <section aria-label="Suivi des montages" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}><div style={{ flex: 1 }}><Sec>Suivi des montages</Sec></div>{onDash && <button type="button" onClick={onDash} style={btn()}><NavIcon name="chart" size={15} />Tableau de bord</button>}</div>
-      <div role="tablist" aria-label="Suivi des montages" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        {[["encours", "Production en cours", enCours.length], ["histo", "Historique", finis.length]].map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(t => t === k ? null : k)} style={btn(tab === k ? "pri" : "sec", true)}>{l} <b style={{ fontVariantNumeric: "tabular-nums" }}>{n}</b></button>)}
+      <div role="tablist" aria-label="Suivi des montages" style={{ display: "flex", gap: 20, borderBottom: "1px solid " + T.line }}>
+        {[["encours", "En cours", enCours.length], ["histo", "Historique", finis.length]].map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} style={{ border: "none", background: "transparent", cursor: "pointer", padding: "8px 0", minHeight: 36, fontFamily: T.font, fontSize: FZF.sm, fontWeight: tab === k ? 600 : 500, color: tab === k ? T.ink900 : T.ink500, borderBottom: "2px solid " + (tab === k ? T.ink900 : "transparent"), marginBottom: -1 }}>{l} <span style={{ fontWeight: 400, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{n}</span></button>)}
       </div>
       {tab && (!list.length ? <div style={{ ...card(), ...muted }}>{tab === "histo" ? "Aucun montage finalisé à 100 %" : "Aucun montage en cours de fabrication"}</div>
         : order.map(k => { const gk = tab + ":" + k, m = (ref0.MODELS || {})[k] || {}; return <div key={k} style={card()}>
           <button type="button" aria-expanded={!closed[gk]} onClick={() => setClosed(c => ({ ...c, [gk]: !c[gk] }))} style={{ all: "unset", position: "relative", cursor: "pointer", display: "flex", gap: 8, alignItems: "center", width: "100%", minHeight: 36, fontWeight: 600, fontSize: FZF.sm }}>
             <NavIcon name={closed[gk] ? "caretRight" : "chevronDown"} size={14} />{m.name || k}{k === modelId && <span style={{ ...muted, fontWeight: 500 }}>· gamme sélectionnée</span>}<span style={{ marginLeft: "auto", ...muted }}>{groups[k].length} machine{groups[k].length > 1 ? "s" : ""}</span></button>
           {!closed[gk] && groups[k].map(s => { const p = M.calcProgress(s), hs = s.serie && s.serie !== "–", hp = s.projet && s.projet !== "–";
-            return <div key={s.id} style={{ display: "flex", gap: 10, alignItems: "center", borderTop: "1px solid " + T.line, padding: "10px 0", flexWrap: "wrap" }}>
+            return <div key={s.id} className="e-act-scope" style={{ display: "flex", gap: 10, alignItems: "center", borderTop: "1px solid " + T.line, padding: "10px 0", flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 600, fontSize: FZF.sm }}>{hs || hp ? (hs ? s.serie : "Sans n° série") + " — " + (hp ? s.projet : "Sans n° projet") : "Montage sans référence"}</div>
-                <div style={muted}>Démarré le {s.date}{tab === "histo" && s.completed ? " · terminé le " + new Date(s.completed).toLocaleDateString("fr-FR") : ""}{s.op ? " · OP : " + s.op : ""}{tab !== "histo" ? " · " + p.done + "/" + p.total + " points · " + p.pct + " %" : ""}</div>
-                {tab !== "histo" && <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: T.surface, marginTop: 6 }}><div style={{ width: p.pct + "%", height: "100%", borderRadius: 3, background: T.amber500 }} /></div>}</div>
+                <div style={muted}>Commencé le {dayWords(s.started) || s.date}{tab === "histo" && s.completed ? " · terminé le " + dayWords(s.completed) : ""}{s.op ? " par " + s.op : ""}{tab !== "histo" ? " · " + p.done + " point" + (p.done > 1 ? "s" : "") + " sur " + p.total : ""}</div>
+                {tab !== "histo" && <div aria-hidden="true" style={{ height: 4, borderRadius: 2, background: T.surface, marginTop: 6 }}><div style={{ width: p.pct + "%", height: "100%", borderRadius: 2, background: T.ink700 }} /></div>}</div>
+              {tab !== "histo" && <span style={{ fontFamily: T.fontDisplay, fontSize: FZF.lg, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{p.pct} %</span>}
               {tab === "histo" && onFlow && !(s.steps || []).some(st => st.id === "livr") && (() => { const f = ((flowMap || {})[String(s.id)] || {}).flow || "test", L = { test: "Banc d'essai", cond: "Conditionnement", shipped: "Expédiée" }, nx = { test: "cond", cond: "shipped" }[f];
-                return <><span style={{ fontSize: 12, fontWeight: 600, background: T.surface, borderRadius: 999, padding: "4px 10px" }}>{L[f]}</span>{nx && <button type="button" onClick={() => onFlow(s, nx)} style={btn()}>→ {L[nx]}</button>}</>; })()}
-              <button type="button" onClick={() => onOpen(s.id)} style={btn()}>{tab === "histo" ? "Consulter" : "Reprendre"}</button>
-              {canDelete && <button type="button" onClick={() => onDelete(s)} aria-label={"Supprimer le montage " + (s.serie || s.id)} title="Supprimer" style={{ ...btn(), color: T.red600 }}><NavIcon name="trash" size={15} /></button>}
+                return <><span style={{ fontSize: FZF.sm, color: T.ink700 }}>{L[f]}</span>{nx && <button type="button" onClick={() => onFlow(s, nx)} style={btn()}>→ {L[nx]}</button>}</>; })()}
+              <button type="button" onClick={() => onOpen(s.id)} style={btn(tab === "histo" || !pick ? "sec" : "pri")}>{tab === "histo" ? "Consulter" : "Reprendre"}</button>
+              {canDelete && <button type="button" className="e-act" onClick={() => onDelete(s)} aria-label={"Supprimer le montage " + (s.serie || s.id)} title="Supprimer" style={{ ...btn(), border: "none", color: T.red600, padding: "0 8px" }}><NavIcon name="trash" size={15} /></button>}
             </div>; })}
         </div>; }))}
     </section>
@@ -113,7 +115,7 @@ export function MachineQr({ session, modelName, ui, onClose }) {
   const [img, setImg] = useState(""), url = ui.link({ s: session.id });
   useEffect(() => { let on = true; ui.qrDataUrl(url, 240).then(d => { if (on) setImg(d); }, () => {}); return () => { on = false; }; }, [ui, url]);
   return <div role="dialog" aria-modal="true" aria-label="QR code machine" style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.35)", display: "grid", placeItems: "center", padding: 16 }}>
-    <div style={{ ...card(), width: "min(420px,100%)", textAlign: "center", display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
+    <div style={{ ...card(), borderRadius: 20, border: "none", boxShadow: T.shadowCard, width: "min(420px,100%)", textAlign: "center", display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
       <b style={{ fontSize: FZF.md }}>QR code machine</b><span style={muted}>{[modelName, session.serie, session.projet].filter(x => x && x !== "–").join(" · ")}</span>
       {img ? <img src={img} alt={"QR code vers la checklist " + (session.serie || "")} width="220" height="220" style={{ background: "#fff", padding: 8, borderRadius: 12 }} /> : <span style={muted}>Préparation du QR code…</span>}
       <p style={{ ...muted, margin: 0 }}>Collez l'étiquette sur le skid : en la scannant, la checklist de cette machine s'ouvre directement</p>
@@ -269,7 +271,7 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
       <span role="alert" style={{ background: T.card, color: T.ink900, borderRadius: 20, padding: "22px 28px", boxShadow: T.shadowCard, textAlign: "center", fontFamily: T.font }}><b style={{ display: "block", fontSize: FZF.lg }}>Petit rappel</b><span style={{ fontSize: FZF.md }}>N'oubliez pas de graisser</span></span></button>}
     {/* démarrer une reprise */}
     {rwForm && <div role="dialog" aria-modal="true" aria-label="Démarrer une reprise" style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.35)", display: "grid", placeItems: "center", padding: 16 }}>
-      <div style={{ ...card(), width: "min(560px,100%)", display: "flex", flexDirection: "column", gap: 10, maxHeight: "90dvh", overflow: "auto" }}>
+      <div style={{ ...card(), borderRadius: 20, border: "none", boxShadow: T.shadowCard, width: "min(560px,100%)", display: "flex", flexDirection: "column", gap: 10, maxHeight: "90dvh", overflow: "auto" }}>
         <b style={{ fontSize: FZF.md }}>Démarrer une reprise</b>
         <span style={muted}>Étape {cur + 1} — {step.name}{session.serie ? " · " + session.serie : ""} · le temps de reprise est compté en non-valeur ajoutée (NVA)</span>
         <div role="radiogroup" aria-label="Type de reprise" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(160px,1fr))", gap: 6 }}>{RW_TYPES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={rwForm.type === k} onClick={() => setRwForm(f => ({ ...f, type: k }))} style={btn(rwForm.type === k ? "pri" : "sec")}>{l}</button>)}</div>

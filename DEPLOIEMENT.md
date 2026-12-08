@@ -6868,3 +6868,18 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Pas sur Mac / iPhone / iPad (le navigateur le fait déjà), pas au doigt, rien si « réduire les animations » ; un contenu déjà transformé par la page n'est pas touché ; `data-no-spring` sur une zone pour la refuser. La page elle-même n'est pas concernée.
 - Fichiers : `src/overscroll.js` (+ `overscroll.test.js`), `src/index.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V765 — Production ORC plus lisible
+- Audit de Production ORC (maquette `maquettes-design/v765-production-orc.html` validée, « Go, comme proposé » : radars dans la bulle du nom, ordre des caisses par ⋯, carte « Prochainement » retirée).
+- Tous les écrans (`src/prodorc/*.js`) : cartes à filet (rayon 12, plus d'ombre), fenêtres pleines (rayon 20, ombre), boutons secondaires sans fond.
+- Nouveau `src/prodorc/OrcMore.js` : menu ⋯ des actions rares, sans `document` (voile transparent, Échap) — utilisé par Planning (Écran TV, Équipe, Compétences, Annuler la planification automatique), Caisses (monter, descendre, supprimer) et VSM (export SVG).
+- Montage : deux colonnes, plus de carte « Prochainement » ni de bouton « Tableau de bord », En cours / Historique soulignés, « Commencé le 8 déc. par … · 1 point sur 4 », pourcentage à droite, corbeille au survol (`e-act`).
+- Tableau de bord : `KpiBand` (8 chiffres, 4 colonnes à filets), `Rule` repliée (« Règle de calcul »), mois en onglets soulignés, « À traiter » en liens (« Voir le stock », « Voir le planning ») avec trait rouge en tête pour l'urgent.
+- Planning : « Planifier la semaine » seule action pleine, respect du jour coloré et règle dans ⓘ, aujourd'hui = date soulignée et filets d'encre, charge en encre, nom du technicien = bouton vers les compétences (bulle = niveaux).
+- Stock : filtres d'état en onglets soulignés avec leur nombre, familles en liste déroulante, vue Liste / À commander / Kanban en segmenté, Imprimer / Modifier au survol, « Scanner un bac » en dernier.
+- Caisses : `Chip` = point (losange si mauvais) + mot, `fdO` en mots, « N j de retard », trait rouge en tête des caisses en retard.
+- Requêtes et andon : chiffres Andons ouverts, Temps de réaction du jour, Composants manquants, Jours bloqués ; andon avec trait de sa couleur et losange ; date des manquants en mots, champ ouvert d'un clic ; « Marquer reçu ».
+- À l'atelier : colonne Phase (Production, Tests, Packing — `ETAT_LABEL`), dates en mots ; Arrivées en tableau avec en-têtes ; Tâches : saisie avec Entrée, « + PJ », croix au survol.
+- `PlanSwitch` (toutes les pages) : nombre d'un onglet en gris, rouge en gras pour `badgeBad`. Cloche de Production ORC sans cadre. Galerie : réglages de la page seulement sous l'onglet Réglages (comme le site).
+- Fichiers : `src/components/ProdOrc.js`, `src/prodorc/{Montage,Dashboard,Planning,Stock,Caisses,Terrain,Vsm,OrcMore,Atelier,Cond,Step3D,TimeCorr}.js`, `src/components/PlanSwitch.js`, `src/demo/demoPages.js`, `kit-orc/`.
+- Pas de nouvelle clé `localStorage`.

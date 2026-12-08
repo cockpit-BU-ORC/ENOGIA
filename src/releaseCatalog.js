@@ -2403,6 +2403,10 @@ export const RELEASE_CATALOG = [
     ["Fiche d'un PJ", "Les dates de la Liste aussi dans la fiche complète (CdP, admin) ; la tuile Départ y est remplacée par la tuile du même nom des dates"],
     ["Achats / Appro", "Sous-page Transport ajoutée aux accès par page (achats.transport) et au menu : elle était renvoyée vers un autre onglet faute de niveau"],
   ] },
+  { v: "765", t: "Production ORC plus lisible", items: [
+    ["Production ORC", "Maquette v765 codée : cartes à filet sans ombre, boutons sans fond au repos ; Montage en deux colonnes (plus de carte « Prochainement » ni de bouton « Tableau de bord »), En cours / Historique en onglets soulignés, corbeille au survol ; Tableau de bord : 8 chiffres sur un cadre à filets (KpiBand), règles de calcul repliées, « À traiter » en liens avec trait rouge en tête ; Planning : « Planifier la semaine » seule action pleine, Écran TV, Équipe, Compétences et l'annulation dans ⋯ (OrcMore), aujourd'hui en encre, compétences dans la bulle du nom ; Stock : filtres d'état en onglets, familles en liste, vue en segmenté, actions de ligne au survol ; Caisses : point + mot, dates en mots, ordre et suppression dans ⋯ ; Requêtes et andon : 4 chiffres utiles, date des manquants en mots modifiable d'un clic ; À l'atelier (phase), Arrivées (en-têtes), Tâches (saisie, + PJ)"],
+    ["Navigation", "PlanSwitch : le nombre d'un onglet s'écrit en gris (rouge pour un andon), plus de pastille encadrée"],
+  ] },
   { v: "764", t: "Ressort en fin de défilement", items: [
     ["Liste", "installOverscroll (src/overscroll.js, rubber testé) : à la molette ou au pavé tactile, une zone qui défile arrivée en haut ou en bas étire son contenu (transform, 56 px au plus) puis revient (--e-dur-menu) ; pas sur Mac / iPhone (natif), pas au doigt, rien si « réduire les animations », ni quand un parent peut encore défiler ; data-no-spring pour refuser"],
   ] },

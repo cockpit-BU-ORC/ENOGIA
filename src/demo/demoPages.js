@@ -308,9 +308,10 @@ function ProdAtelierDemo() {
   const orcRef = React.useRef(orc); orcRef.current = orc;
   const orcApi = { put: async (c, id, v) => { setOrc(o => ({ ...o, [c]: { ...(o[c] || {}), [id]: v } })); return true; }, del: async (c, id) => { setOrc(o => { const m = { ...(o[c] || {}) }; delete m[id]; return { ...o, [c]: m }; }); return true; },
     get: async (c, id) => (orcRef.current[c] || {})[id] || null, list: async c => orcRef.current[c] || {} };
+  const [sub, setSub] = useState("montages"); // v765 : comme le site, les réglages de la page ne s'affichent que sous l'onglet Réglages
   const mem = React.useRef({}), ui = { ...ORC_UI, print: () => notify("Impression (galerie)", "info"), lsGet: k => mem.current[k] || "", lsSet: (k, v) => { mem.current[k] = v; } };
-  return <div style={{ display: "flex", flexDirection: "column", gap: 14 }}><ProdOrc appros={ORC_DEMO_APPROS} onAchats={() => notify("Achats / Appro s'ouvre ici (galerie)", "info")} doc={doc} api={api} rows={frozenRows(DEMO_ROWS, r => getPjMeta(r.pj, r))} canEdit owner me={DEMO_ME.name} orc={orc} orcApi={orcApi} canFix ui={ui} meMail={DEMO_ME.email} />
-    <ProdOrcAdmin doc={{ access: [DEMO_ME.email], correcteurs: [DEMO_ME.email] }} setAccess={() => {}} setCorrecteurs={() => {}} orcApi={orcApi} /></div>;
+  return <div style={{ display: "flex", flexDirection: "column", gap: 14 }}><ProdOrc sub={sub} onSub={setSub} appros={ORC_DEMO_APPROS} onAchats={() => notify("Achats / Appro s'ouvre ici (galerie)", "info")} doc={doc} api={api} rows={frozenRows(DEMO_ROWS, r => getPjMeta(r.pj, r))} canEdit owner me={DEMO_ME.name} orc={orc} orcApi={orcApi} canFix ui={ui} meMail={DEMO_ME.email} />
+    {sub === "reglages" && <ProdOrcAdmin doc={{ access: [DEMO_ME.email], correcteurs: [DEMO_ME.email] }} setAccess={() => {}} setCorrecteurs={() => {}} orcApi={orcApi} />}</div>;
 }
 function CotechDemo() {
   const [doc, setDoc] = useState(COTECH_DEMO);

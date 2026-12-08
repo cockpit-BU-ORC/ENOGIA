@@ -6,9 +6,10 @@ import React, { useMemo, useRef, useState } from "react";
 import { T, FZF } from "../theme";
 import { NavIcon } from "../components/SharedUI";
 import * as V from "./vsmModel";
+import { OrcMore } from "./OrcMore"; // v765 : export dans ⋯
 
-const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px", minWidth: 0 });
-const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
+const card = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px", minWidth: 0 });
+const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : "transparent", color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 10, minHeight: 36, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 36, padding: "0 8px", boxSizing: "border-box", width: "100%" });
 const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
@@ -99,7 +100,7 @@ export function VsmTab({ ref0, orc, orcApi, ui, canEdit }) {
     <section aria-label="Cartographie" style={{ ...card(), flex: "3 1 560px", padding: 0, overflow: "hidden" }}>
       <div className="e-tb" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", padding: "8px 14px", borderBottom: "1px solid " + T.line, ...muted }}>
         {[["Valeur ajoutée", T.emerald600, 2], ["Sans valeur ajoutée", T.ink300, 2], ["Goulot", T.amber600, 0], ["Flux d'information", T.violet600, 8], ["Attente (frise)", T.red500, 2]].map(([l, c, r]) => <span key={l} style={{ display: "inline-flex", gap: 5, alignItems: "center" }}><span style={{ width: 12, height: 10, borderRadius: r, background: c }} />{l}</span>)}
-        <span style={{ flex: 1 }} /><span>Toucher une étape = la modifier · survol = détail</span><button type="button" onClick={exportSvg} style={btn()}><NavIcon name="download" size={14} />SVG</button></div>
+        <span style={{ flex: 1 }} /><span>Toucher une étape = la modifier · survol = détail</span><OrcMore items={[{ label: "Exporter le schéma (SVG)", icon: "download", onClick: exportSvg }]} /></div>
       <div style={{ overflow: "auto", minWidth: 0 }}><Drawing steps={view} par={par} iflows={iflows} k={kv} scores={sv} sel={sel} onSel={pick} svgRef={svgRef} /></div></section>
   </div>;
 }

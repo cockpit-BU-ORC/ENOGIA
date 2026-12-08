@@ -7,8 +7,8 @@ import { T, FZF } from "../theme";
 import { NavIcon } from "../components/SharedUI";
 import * as V from "./view3dModel";
 
-const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px" });
-const btn = () => ({ border: "1px solid " + T.line, background: T.card, color: T.ink900, borderRadius: 12, minHeight: 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, position: "relative" });
+const card = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px" });
+const btn = () => ({ border: "1px solid " + T.line, background: "transparent", color: T.ink900, borderRadius: 12, minHeight: 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, position: "relative" });
 const OPEN = "enogia_orc_3d";
 
 // v587 : open / onOpenChange fournis par la checklist (deux colonnes quand la vue 3D est ouverte), sinon état interne

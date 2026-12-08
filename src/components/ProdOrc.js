@@ -26,8 +26,11 @@ import { AtelierTab } from "../prodorc/Atelier"; // v584 : lot 5c (atelier 3D en
 
 // ===== DÉBUT PAGE (kit Production ORC) =====
 export const ATELIER_ETATS = ["MONTAGE", "ELEC", "TESTS", "PACKAGING"];
-export const ETAT_LABEL = { MONTAGE: "Montage méca", ELEC: "Montage élec", TESTS: "Tests", PACKAGING: "Packaging" };
-const fdP = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
+// v765 (maquette v765) : une étape s'écrit par sa phase (règle V655), une date en mots
+export const ETAT_LABEL = { MONTAGE: "Production", ELEC: "Production", TESTS: "Tests", PACKAGING: "Packing" };
+const PHASE_DOT = { get MONTAGE() { return T.navy900; }, get ELEC() { return T.navy900; }, get TESTS() { return T.amber500; }, get PACKAGING() { return T.emerald600; } };
+const fdP = iso => { if (!iso) return "—"; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); if (isNaN(d)) return "—"; const o = { day: "numeric", month: "short" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric"; return d.toLocaleDateString("fr-FR", o); };
+const Phase = ({ etat }) => <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 7, background: PHASE_DOT[etat] || T.ink300 }} />{ETAT_LABEL[etat] || etat}</span>;
 const daysP = (a, b) => Math.round((new Date(String(a).slice(0, 10) + "T12:00:00") - new Date(String(b).slice(0, 10) + "T12:00:00")) / 864e5);
 export function atelierRows(rows, today) {
   const L = rows || [];
@@ -36,10 +39,10 @@ export function atelierRows(rows, today) {
     coming: L.filter(r => !ATELIER_ETATS.includes(r.etat) && r.etat !== "SHIPPED" && r.arrivee && daysP(r.arrivee, today) <= 42).slice().sort((a, b) => String(a.arrivee).localeCompare(String(b.arrivee))),
   };
 }
-const cardP = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px" });
-const btnP = (pri) => ({ border: pri ? "none" : "1px solid " + T.line, background: pri ? T.navy900 : T.card, color: pri ? T.onFill : T.ink900, borderRadius: 10, minHeight: 32, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer" });
+const cardP = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px" });
+const btnP = (pri) => ({ border: pri ? "none" : "1px solid " + T.line, background: pri ? T.navy900 : "transparent", color: pri ? T.onFill : T.ink900, borderRadius: 10, minHeight: 32, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer" });
 const inpP = () => ({ border: "1px solid " + T.line, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 32, padding: "0 8px", boxSizing: "border-box" });
-const thP = { textAlign: "left", fontSize: 12, fontWeight: 600, get color() { return T.ink500; }, padding: "6px 8px", get borderBottom() { return "1px solid " + T.line; } }; // v624 : accesseurs (clair / sombre)
+const thP = { textAlign: "left", fontSize: 12, fontWeight: 500, get color() { return T.ink500; }, padding: "6px 8px", get borderBottom() { return "1px solid " + T.line; } }; // v624 : accesseurs (clair / sombre)
 const tdP = { padding: "8px", get borderBottom() { return "1px solid " + T.line; }, fontVariantNumeric: "tabular-nums" }; // v624 : accesseurs (clair / sombre)
 // modules de l'app d'origine en cours de portage (lots 4 et 5 ; montage v575, terrain v576, logistique v577-v578) : affichés pour que rien ne soit oublié
 const MODULES = [["Pilotage", "Classement des fournisseurs (avec la qualité fournisseur, plus tard)"],
@@ -94,7 +97,7 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
     {!Switch && <SubTabs value={tab} views={views} onGo={setTab} />}
     {/* v629 : sous-page Réglages = bloc du site (accès, correcteurs, import des données), affiché sous la page par le Cockpit */}
     {tab === "reglages" && <p style={{ margin: 0, fontSize: FZF.sm, color: T.ink500 }}>Réglages de la page : accès, correcteurs des temps et import des données (propriétaire)</p>}
-    {tab === "montages" && (orc ? <div style={{ width: "100%", maxWidth: narrow ? 1040 : undefined, margin: "0 auto" }}><MontageSection orc={orc} orcApi={orcApi} ui={ui} meMail={meMail} canFix={canFix} me={me} terrain={terrain} openReq={openReq} onActive={setActiveId} onDash={() => setTab("pilotage")} /></div>
+    {tab === "montages" && (orc ? <div style={{ width: "100%", maxWidth: narrow ? 1240 : undefined, margin: "0 auto" }}><MontageSection orc={orc} orcApi={orcApi} ui={ui} meMail={meMail} canFix={canFix} me={me} terrain={terrain} openReq={openReq} onActive={setActiveId} onDash={() => setTab("pilotage")} /></div>
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement des montages…</p></div>)}
     {tab === "terrain" && (orc ? <TerrainTab ref0={ref0} sessions={terrain.sessionsAll} terrain={terrain} stepsOf={terrain.stepsOf} modelNameOf={terrain.modelNameOf} canManage={terrain.canManage} canEditDates={canFix} onOpenSession={openSession} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
@@ -112,26 +115,29 @@ export function ProdOrc({ doc, api, rows, canEdit, owner, me, orc, orcApi, canFi
     {tab === "vsm" && (orc ? <VsmTab ref0={ref0} orc={orc} orcApi={orcApi} ui={ui} canEdit={canPlan || !!canFix} />
       : <div style={cardP()}><p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Chargement…</p></div>)}
     {tab === "atelier" && <div style={cardP()}>
-      {inShop.length ? <WithColF rows={inShop} sortBy={{ pj: r => r.pj, tests: r => r.tests, dep: r => r.depart }} getters={{ client: r => r.nomProjet, gamme: r => r.gamme, etape: r => ETAT_LABEL[r.etat] || r.etat }}>{fc => <><FBar fc={fc} labels={{ client: "Client", gamme: "Gamme", etape: "Étape" }} /><div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["PJ", "Client", "Gamme", "Étape", "Tests", "Départ"].map(h => ({ PJ: "pj", Tests: "tests", "Départ": "dep" }[h] ? <FTh key={h} label={h} col={{ PJ: "pj", Tests: "tests", "Départ": "dep" }[h]} fc={fc} style={thP} nofilter /> : { Client: "client", Gamme: "gamme", "Étape": "etape" }[h] ? <FTh key={h} label={h} col={{ Client: "client", Gamme: "gamme", "Étape": "etape" }[h]} fc={fc} style={thP} /> : <th key={h} style={thP}>{h}</th>))}</tr></thead>
-        <tbody>{fc.rows.map(r => <tr key={r.pj}>{[<b key="p" style={{ fontFamily: T.fontMono }}>{r.pj}</b>, r.nomProjet || "—", r.gamme || "—", ETAT_LABEL[r.etat] || r.etat, fdP(r.tests), fdP(r.depart)].map((v, i) => <td key={i} style={tdP}>{v}</td>)}</tr>)}</tbody></table></div></>}</WithColF>
+      <b style={{ display: "block", fontSize: FZF.md, fontWeight: 600, marginBottom: 6 }}>À l'atelier <span style={{ fontSize: FZF.sm, fontWeight: 400, color: T.ink500 }}>{inShop.length} machine{inShop.length > 1 ? "s" : ""}</span></b>
+      {inShop.length ? <WithColF rows={inShop} sortBy={{ pj: r => r.pj, tests: r => r.tests, dep: r => r.depart }} getters={{ client: r => r.nomProjet, gamme: r => r.gamme, etape: r => ETAT_LABEL[r.etat] || r.etat }}>{fc => <><FBar fc={fc} labels={{ client: "Client", gamme: "Gamme", etape: "Phase" }} /><div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["PJ", "Client", "Gamme", "Phase", "Tests", "Départ"].map(h => ({ PJ: "pj", Tests: "tests", "Départ": "dep" }[h] ? <FTh key={h} label={h} col={{ PJ: "pj", Tests: "tests", "Départ": "dep" }[h]} fc={fc} style={thP} nofilter /> : { Client: "client", Gamme: "gamme", "Phase": "etape" }[h] ? <FTh key={h} label={h} col={{ Client: "client", Gamme: "gamme", "Phase": "etape" }[h]} fc={fc} style={thP} /> : <th key={h} style={thP}>{h}</th>))}</tr></thead>
+        <tbody>{fc.rows.map(r => <tr key={r.pj}>{[<b key="p" style={{ fontFamily: T.fontMono, fontWeight: 500 }}>{r.pj}</b>, r.nomProjet || "—", r.gamme || "—", <Phase key="e" etat={r.etat} />, r.etat === "PACKAGING" && r.tests ? "✓ " + fdP(r.tests) : fdP(r.tests), fdP(r.depart)].map((v, i) => <td key={i} style={tdP}>{v}</td>)}</tr>)}</tbody></table></div></>}</WithColF>
         : <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Aucune machine à l'atelier</p>}
     </div>}
     {tab === "arrivees" && <div style={cardP()}>
-      {coming.length ? coming.map(r => { const d = daysP(r.arrivee, today); return <div key={r.pj} style={{ display: "flex", gap: 12, alignItems: "center", minHeight: 40, borderTop: "1px solid " + T.line, fontSize: FZF.sm, flexWrap: "wrap" }}>
-        <b style={{ fontFamily: T.fontMono, width: 80 }}>{r.pj}</b><span style={{ flex: 1, minWidth: 0 }}>{r.nomProjet || "—"} · {r.gamme || "—"}</span>
-        <span style={{ color: d < 0 ? T.red600 : T.ink700, fontWeight: d < 0 ? 600 : 400 }}>{fdP(r.arrivee)} · {d < 0 ? "dépassée de " + -d + " j" : d === 0 ? "aujourd'hui" : "dans " + d + " j"}</span></div>; })
+      <b style={{ display: "block", fontSize: FZF.md, fontWeight: 600, marginBottom: 6 }}>Arrivées <span style={{ fontSize: FZF.sm, fontWeight: 400, color: T.ink500 }}>dans les 6 prochaines semaines</span></b>
+      {coming.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr><th style={thP}>PJ</th><th style={thP}>Client</th><th style={thP}>Gamme</th><th style={{ ...thP, textAlign: "right" }}>Arrivée</th></tr></thead>
+        <tbody>{coming.map(r => { const d = daysP(r.arrivee, today); return <tr key={r.pj}><td style={{ ...tdP, boxShadow: d < 0 ? "inset 3px 0 0 " + T.red600 : "none" }}><b style={{ fontFamily: T.fontMono, fontWeight: 500 }}>{r.pj}</b></td><td style={tdP}>{r.nomProjet || "—"}</td><td style={tdP}>{r.gamme || "—"}</td>
+          <td style={{ ...tdP, textAlign: "right" }}>{fdP(r.arrivee)} <span style={{ color: d < 0 ? T.red600 : T.ink500 }}>· {d < 0 ? -d + " j de retard" : d === 0 ? "aujourd'hui" : "dans " + d + " j"}</span></td></tr>; })}</tbody></table></div>
         : <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Aucune arrivée dans les 6 prochaines semaines</p>}
     </div>}
-    {tab === "taches" && <div style={cardP()}>
-      {canEdit && <form onSubmit={e => { e.preventDefault(); add(); }} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        <input aria-label="Nouvelle tâche" value={t} onChange={e => setT(e.target.value)} placeholder="Nouvelle tâche" style={{ ...inpP(), flex: "1 1 240px" }} />
-        <select aria-label="PJ concerné" value={pj} onChange={e => setPj(e.target.value)} style={inpP()}><option value="">PJ (facultatif)</option>{(rows || []).map(r => <option key={r.pj} value={r.pj}>{r.pj}</option>)}</select>
-        <button type="submit" disabled={!t.trim()} title={t.trim() ? undefined : "Écrivez d'abord la tâche"} style={btnP(true)}>Ajouter</button></form>}
-      {taches.length ? taches.map(x => <div key={x.id} style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 38, borderTop: "1px solid " + T.line, fontSize: FZF.sm }}>
+    {tab === "taches" && <div style={{ ...cardP(), maxWidth: 760 }}>
+      <b style={{ display: "block", fontSize: FZF.md, fontWeight: 600, marginBottom: 8 }}>Tâches <span style={{ fontSize: FZF.sm, fontWeight: 400, color: T.ink500 }}>{counts.taches ? counts.taches + " à faire" : "rien à faire"}</span></b>
+      {canEdit && <form onSubmit={e => { e.preventDefault(); add(); }} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 6 }}>
+        <input aria-label="Nouvelle tâche" value={t} onChange={e => setT(e.target.value)} placeholder="Nouvelle tâche, puis Entrée" style={{ ...inpP(), flex: "1 1 240px" }} />
+        <select aria-label="PJ concerné (facultatif)" title="PJ concerné (facultatif)" value={pj} onChange={e => setPj(e.target.value)} style={{ ...inpP(), border: "none", background: "transparent", color: pj ? T.ink900 : T.ink700 }}><option value="">+ PJ</option>{(rows || []).map(r => <option key={r.pj} value={r.pj}>{r.pj}</option>)}</select>
+        {t.trim() && <button type="submit" style={btnP(true)}>Ajouter</button>}</form>}
+      {taches.length ? taches.map(x => <div key={x.id} className="e-act-scope" style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 38, borderTop: "1px solid " + T.line, fontSize: FZF.sm }}>
         <input type="checkbox" aria-label={"Fait : " + x.t} checked={!!x.done} disabled={!canEdit} onChange={() => api.put("taches", x.id, { ...x, id: undefined, done: !x.done })} />
         <span style={{ flex: 1, color: x.done ? T.ink500 : T.ink900, textDecoration: x.done ? "line-through" : "none" }}>{x.t}</span>
-        {x.pj && <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink700 }}>{x.pj}</span>}
-        {canEdit && <button type="button" onClick={() => { api.del("taches", x.id); setUndo(x); }} aria-label={"Retirer : " + x.t} title="Retirer" style={{ ...btnP(false), minHeight: 28, padding: "0 8px" }}><NavIcon name="close" size={14} /></button>}</div>)
+        {x.pj && <span style={{ fontFamily: T.fontMono, fontSize: FZF.xs || 12, color: T.ink500 }}>{x.pj}</span>}
+        {canEdit && <button type="button" onClick={() => { api.del("taches", x.id); setUndo(x); }} aria-label={"Retirer : " + x.t} title="Retirer" className="e-act" style={{ ...btnP(false), border: "none", color: T.ink700, minHeight: 28, padding: "0 8px" }}><NavIcon name="close" size={14} /></button>}</div>)
         : <p style={{ margin: 0, color: T.ink500, fontSize: FZF.sm }}>Aucune tâche</p>}
       {undo && <div role="status" style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 8, fontSize: FZF.sm, color: T.ink700 }}>Tâche retirée : {undo.t}
         <button type="button" onClick={() => { const { id, ...rest } = undo; api.put("taches", id, rest); setUndo(null); }} style={btnP(false)}>Annuler</button></div>}

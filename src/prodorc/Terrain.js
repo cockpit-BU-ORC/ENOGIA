@@ -7,20 +7,22 @@ import { T, FZF } from "../theme";
 import { NavIcon } from "../components/SharedUI";
 import * as X from "./terrainModel";
 
-const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px" });
-const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
+const card = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px" });
+const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : "transparent", color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 12, minHeight: 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 10, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 40, padding: "0 10px", boxSizing: "border-box", width: "100%" });
 const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 500, get color() { return T.ink700; } }; // v624 : accesseurs (clair / sombre)
 const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
-const dt = v => v ? new Date(v).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
+// v765 : date et heure en mots (« 4 déc. à 9 h », l'année seulement si ce n'est pas l'année en cours)
+const dt = v => { const d = v ? new Date(v) : null; if (!d || isNaN(d)) return "—"; const o = { day: "numeric", month: "short" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
+  return d.toLocaleDateString("fr-FR", o) + " à " + d.getHours() + " h" + (d.getMinutes() ? String(d.getMinutes()).padStart(2, "0") : ""); };
 const COL = { get red() { return T.red600; }, get orange() { return T.amber600; }, get blue() { return T.info600; }, get green() { return T.emerald600; }, get idle() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
 function Chips({ options, value, onPick, label }) {
   return <div role="radiogroup" aria-label={label} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{options.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onPick(k)} style={btn(value === k ? "pri" : "sec")}>{l}</button>)}</div>;
 }
 function Dialog({ title, sub, onClose, children }) {
   return <div role="dialog" aria-modal="true" aria-label={title} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.35)", display: "grid", placeItems: "center", padding: 16 }}>
-    <div style={{ ...card(), width: "min(580px,100%)", maxHeight: "90dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ ...card(), borderRadius: 20, border: "none", boxShadow: T.shadowCard, width: "min(580px,100%)", maxHeight: "90dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><b style={{ flex: 1, fontSize: FZF.md }}>{title}</b><button type="button" onClick={onClose} aria-label="Fermer" style={{ ...btn(), minHeight: 36, padding: "0 10px" }}><NavIcon name="close" size={14} /></button></div>
       {sub && <span style={muted}>{sub}</span>}{children}</div></div>;
 }
@@ -132,9 +134,9 @@ function ReplForm({ ref0, form, setForm, err, setErr, close, terrain, stepName }
 export function NotifBell({ list, me, onRead, onReadAll, onOpen }) {
   const [open, setOpen] = useState(false), unread = X.unreadFor(list, me);
   return (<div style={{ position: "relative" }}>
-    <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={"Notifications" + (unread.length ? " : " + unread.length + " non lue" + (unread.length > 1 ? "s" : "") : "")} style={{ ...btn(), position: "relative" }}>
-      <NavIcon name="bell" size={16} />Notifications{unread.length > 0 && <span style={{ minWidth: 20, height: 20, borderRadius: 999, background: T.redFill, color: T.onFill, fontSize: 12, fontWeight: 600, display: "inline-grid", placeItems: "center", padding: "0 6px" }}>{unread.length > 99 ? "99+" : unread.length}</span>}</button>
-    {open && <div role="dialog" aria-label="Notifications" style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 50, width: "min(420px,90vw)", maxHeight: "70dvh", overflow: "auto", ...card(), borderRadius: 16, padding: 8 }}>
+    <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={"Notifications" + (unread.length ? " : " + unread.length + " non lue" + (unread.length > 1 ? "s" : "") : "")} style={{ ...btn(), border: "none", color: T.ink700, position: "relative" }}>
+      <NavIcon name="bell" size={16} />Notifications{unread.length > 0 && <span style={{ color: T.red600, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{unread.length > 99 ? "99+" : unread.length}</span>}</button>
+    {open && <div role="dialog" aria-label="Notifications" style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 50, width: "min(420px,90vw)", maxHeight: "70dvh", overflow: "auto", ...card(), borderRadius: 16, border: "none", boxShadow: T.shadowCard, padding: 8 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 6px 8px" }}><b style={{ flex: 1 }}>Notifications</b>{unread.length > 0 && <button type="button" onClick={onReadAll} style={{ ...btn(), minHeight: 32 }}>Tout marquer lu</button>}</div>
       {list.length ? list.slice(0, 60).map(n => { const un = !(n.readBy || []).includes(String(me).toLowerCase());
         return <button key={n.id} type="button" onClick={() => { setOpen(false); onRead(n); onOpen(n); }} style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", display: "flex", gap: 8, width: "100%", padding: "8px 6px", borderTop: "1px solid " + T.line, background: un ? T.surface : "transparent", borderRadius: 8 }}>
@@ -149,36 +151,36 @@ export function NotifBell({ list, me, onRead, onReadAll, onOpen }) {
 // ═════ Onglet Terrain : alertes Andon de l'atelier (bandeau) et suivi des composants manquants
 export function TerrainTab({ ref0, sessions, terrain, stepsOf, modelNameOf, canManage, canEditDates, onOpenSession }) {
   const andon = useMemo(() => (terrain.andonList || []).filter(a => !a.resolvedAt).sort((a, b) => (a.color === "red" ? 0 : 1) - (b.color === "red" ? 0 : 1) || String(a.createdAt).localeCompare(String(b.createdAt))), [terrain.andonList]);
-  const enCours = sessions.filter(s => (s.steps || []).some(st => (st.items || []).some(it => !it.opDone)));
-  const alerts = (terrain.stockList || []).filter(a => ["rupture", "a_commander"].includes(X.stockStatus(a))).length, react = X.andonReactToday(terrain.andonList);
+  const react = X.andonReactToday(terrain.andonList); // v765 : machines en cours et articles à commander sont au tableau de bord et dans Stock
   const byId = useMemo(() => Object.fromEntries(sessions.map(s => [String(s.id), s])), [sessions]);
   const rows = (terrain.manqList || []).map(m => { const s = byId[String(m.sessionId)]; return { m, s, c: X.manqCalc(m, s, s ? stepsOf(s) : []) }; }).sort((a, b) => (a.c.open ? 0 : 1) - (b.c.open ? 0 : 1) || b.c.block - a.c.block);
   const open = rows.filter(r => r.c.open), blockTot = rows.reduce((a, r) => a + r.c.block, 0);
   const tile = (l, v, sub, tone) => <div style={{ ...card(), flex: "1 1 160px" }}><div style={muted}>{l}</div><div style={{ fontSize: 26, fontWeight: 600, color: tone || T.ink900, fontVariantNumeric: "tabular-nums" }}>{v}</div>{sub && <div style={muted}>{sub}</div>}</div>;
+  const [edAt, setEdAt] = useState(""); // v765 : date modifiée sur place (clic sur la date), plus de champ toujours ouvert
+  const dateCell = (m, k, lbl) => canEditDates && edAt === m.id + k ? <input type="datetime-local" ref={el => { if (el && !el.dataset.f) { el.dataset.f = "1"; el.focus(); } }} aria-label={lbl + " : " + m.comp} defaultValue={loc(m[k])} onBlur={e => { if (e.target.value) terrain.editManq(m.id, k, e.target.value); setEdAt(""); }} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setEdAt(""); }} style={{ ...inp(), width: 200 }} />
+    : canEditDates ? <button type="button" onClick={() => setEdAt(m.id + k)} title="Modifier la date" style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, color: T.ink900, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, minHeight: 28 }}>{dt(m[k])}</button> : dt(m[k]);
   const loc = v => v ? new Date(new Date(v).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
   return (<div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
     <section aria-label="Alertes de l'atelier" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{tile("Machines en cours", enCours.length)}{tile("Andon ouverts", andon.length, null, andon.length ? T.red600 : null)}{tile("Réaction moyenne du jour", react == null ? "—" : react + " min")}{tile("Articles à commander", alerts, null, alerts ? T.amber600 : null)}</div>
-      <div style={card()}>{andon.length ? andon.map(a => <div key={a.id} style={{ display: "flex", gap: 10, alignItems: "center", borderTop: "1px solid " + T.line, padding: "8px 0", flexWrap: "wrap" }}>
-        <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 99, background: COL[a.color] }} />
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{tile("Andons ouverts", andon.length, andon.length ? andon.filter(a => a.color === "red").length + " rouge" + (andon.filter(a => a.color === "red").length > 1 ? "s" : "") : "tout tourne", andon.length ? T.red600 : null)}{tile("Temps de réaction du jour", react == null ? "—" : react + " min", react == null ? "aucun andon pris aujourd'hui" : "moyenne")}{tile("Composants manquants", open.length, "en attente de réception", open.length ? T.amber600 : null)}{tile("Jours bloqués", X.fmtWd(blockTot), "machine arrêtée faute de pièce", blockTot ? T.red600 : null)}</div>
+      <div style={card()}><b style={{ fontSize: FZF.md, fontWeight: 600 }}>Andons ouverts</b>{andon.length ? andon.map(a => <div key={a.id} style={{ display: "flex", gap: 10, alignItems: "center", borderTop: "1px solid " + T.line, padding: "8px 0 8px 12px", marginTop: 6, flexWrap: "wrap", boxShadow: "inset 3px 0 0 " + COL[a.color] }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZF.sm, fontWeight: 500, color: COL[a.color] }}><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 1, transform: "rotate(45deg)", background: COL[a.color] }} />{a.color === "red" ? "Rouge" : a.color === "orange" ? "Orange" : "Andon"}</span>
         <div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: FZF.sm }}>{a.sn || ""}</b> · {a.stepName || ""}<div style={muted}>{a.color === "red" ? "Arrêt" : "Aide"} — {a.reason} · {X.fmtMin(X.minsSince(a.createdAt))}{a.ackAt ? " · pris en charge" : ""}{a.escalatedAt ? " · escaladé" : ""}</div></div>
-        {byId[String(a.sessionId)] && <button type="button" onClick={() => onOpenSession(a.sessionId, a.si)} style={btn()}>Ouvrir</button>}
+        {byId[String(a.sessionId)] && <button type="button" onClick={() => onOpenSession(a.sessionId, a.si)} style={{ ...btn(), border: "none", color: T.ink700 }}>Ouvrir</button>}
         {canManage && !a.ackAt && <button type="button" onClick={() => terrain.ackAndon(a.id)} style={btn()}>Je prends</button>}
         {canManage && <button type="button" onClick={() => terrain.resolveAndon(a.id)} style={btn("pri")}>Résolu</button>}</div>)
-        : <p style={{ margin: 0, ...muted }}>Aucune alerte Andon : tout tourne</p>}</div>
+        : <p style={{ margin: "6px 0 0", ...muted }}>Aucune alerte Andon : tout tourne</p>}</div>
     </section>
     <section aria-label="Composants manquants" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <b style={{ fontSize: FZF.md }}>Composants manquants — impact sur les délais</b>
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{tile("En attente", open.length, "composant" + (open.length > 1 ? "s" : "") + " non reçu" + (open.length > 1 ? "s" : ""), open.length ? T.amber600 : null)}{tile("Jours bloquants", X.fmtWd(blockTot), "machine arrêtée faute de pièce", blockTot ? T.red600 : null)}</div>
-      <div style={card()}>{rows.length ? <WithColF rows={rows} sortBy={{ depuis: x => x.m.declaredAt, att: x => x.c.wait, bloq: x => x.c.block }} getters={{ pj: x => x.m.pj, comp: x => x.m.comp, recu: x => (x.m.receivedAt ? "Reçu" : "En attente") }}>{fc => <><FBar fc={fc} labels={{ pj: "PJ", comp: "Composant", recu: "Reçu" }} /><div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
+      <div style={card()}><b style={{ display: "block", fontSize: FZF.md, fontWeight: 600, marginBottom: 6 }}>Composants manquants <span style={{ ...muted, fontWeight: 400, fontSize: FZF.sm }}>impact sur les délais</span></b>{rows.length ? <WithColF rows={rows} sortBy={{ depuis: x => x.m.declaredAt, att: x => x.c.wait, bloq: x => x.c.block }} getters={{ pj: x => x.m.pj, comp: x => x.m.comp, recu: x => (x.m.receivedAt ? "Reçu" : "En attente") }}>{fc => <><FBar fc={fc} labels={{ pj: "PJ", comp: "Composant", recu: "Reçu" }} /><div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
         <thead><tr>{["PJ", "Composant", "Manquant depuis", "Besoin réel", "Reçu", "Attente", "Bloquant", ""].map((h, i) => [0, 1, 2, 4, 5, 6].includes(i) ? <FTh key={i} label={h} col={["pj", "comp", "depuis", "", "recu", "att", "bloq"][i]} nofilter={[2, 5, 6].includes(i)} fc={fc} style={{ textAlign: "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }} /> : <th key={i} style={{ textAlign: i >= 5 && i <= 6 ? "right" : "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>
         <tbody>{fc.rows.map(({ m, c }) => <tr key={m.id}>
           <td style={{ padding: 8, fontFamily: T.fontMono }}>{m.pj || ""}</td><td style={{ padding: 8 }}>{m.comp}{m.note && <div style={muted}>{m.note}</div>}</td>
-          <td style={{ padding: 8 }}>{canEditDates ? <input type="datetime-local" aria-label={"Manquant depuis : " + m.comp} value={loc(m.declaredAt)} onChange={e => e.target.value && terrain.editManq(m.id, "declaredAt", e.target.value)} style={{ ...inp(), width: 200 }} /> : dt(m.declaredAt)}</td>
+          <td style={{ padding: 8 }}>{dateCell(m, "declaredAt", "Manquant depuis")}</td>
           <td style={{ padding: 8 }}>{c.need && c.need.at ? <>{dt(c.need.at)}<div style={muted}>{c.need.stepName}</div></> : <span style={muted}>{c.need ? "étape " + c.need.step + " pas encore atteinte" : "—"}</span>}</td>
-          <td style={{ padding: 8 }}>{m.receivedAt ? (canEditDates ? <input type="datetime-local" aria-label={"Reçu : " + m.comp} value={loc(m.receivedAt)} onChange={e => e.target.value && terrain.editManq(m.id, "receivedAt", e.target.value)} style={{ ...inp(), width: 200 }} /> : dt(m.receivedAt)) : <b style={{ color: T.amber600 }}>en attente</b>}</td>
+          <td style={{ padding: 8 }}>{m.receivedAt ? dateCell(m, "receivedAt", "Reçu") : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 7, background: T.amber500 }} />en attente</span>}</td>
           <td style={{ padding: 8, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{X.fmtWd(c.wait)}</td><td style={{ padding: 8, textAlign: "right", fontWeight: 600, color: c.block > 0 ? T.red600 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{X.fmtWd(c.block)}</td>
-          <td style={{ padding: 8 }}>{c.open && <button type="button" onClick={() => terrain.receiveManq(m.id)} style={btn()}>Reçu</button>}</td></tr>)}</tbody></table></div></>}</WithColF>
+          <td style={{ padding: 8 }}>{c.open && <button type="button" onClick={() => terrain.receiveManq(m.id)} style={{ ...btn(), border: "none", color: T.ink700, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, whiteSpace: "nowrap" }}>Marquer reçu</button>}</td></tr>)}</tbody></table></div></>}</WithColF>
         : <p style={{ margin: 0, ...muted }}>Aucun composant manquant suivi</p>}</div>
     </section>
   </div>);

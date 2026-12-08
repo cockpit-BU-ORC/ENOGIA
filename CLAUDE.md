@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans Production ORC, une action rare passe par `OrcMore` (src/prodorc/OrcMore.js), jamais un bouton à cadre toujours visible ; un fichier du kit n'utilise jamais `document` ni `window` (le contrôle de `import:orc` le refuse) ; le nombre d'un onglet (`PlanSwitch`) s'écrit en gris, rouge seulement pour `badgeBad`. (V765)
 - le ressort en fin de défilement est commun à tout le site (`installOverscroll`, src/overscroll.js) : jamais un autre écrit sur place ; une zone dont le premier enfant porte déjà un `transform` ou qui ne doit pas bouger porte `data-no-spring`. (V764)
 - tout onglet d'une page réglée dans Accès par page figure dans ses `subs` (`ACCESS_PAGES`), sinon le site le refuse et renvoie ailleurs ; dans une page, les flèches d'ordre des blocs n'apparaissent qu'avec « Modifier la page ». (V763)
 - ce que montre la fiche d'un PJ se lit par `ficheAccess` (src/ficheAccess.js, testé : `full` / `atl` / `liste`) ; une information ajoutée à la fiche complète n'apparaît pas dans la vue Liste sans l'accord de Gabriel ; une question d'un lecteur part en commentaire du PJ sans lui montrer le fil. (V762)
@@ -234,12 +235,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V765** : **Production ORC plus lisible** : maquette v765 codée (cartes à filet, une action pleine par écran, actions rares dans ⋯ `OrcMore`, Montage en deux colonnes, chiffres du tableau de bord en `KpiBand` et règles repliées, aujourd'hui en encre au Planning, dates en mots, phase écrite) ; nombres des onglets `PlanSwitch` en gris.
 - **V764** : **Ressort en fin de défilement** : `installOverscroll` (src/overscroll.js, `rubber` testé) — une zone qui défile arrivée au bout s'étire à la molette puis revient ; pas sur Mac ni au doigt, rien si « réduire les animations », `data-no-spring` pour refuser.
 - **V763** : **Turbines plus lisibles ; Transport des Achats** : maquette v763 codée (Production du kit de Jérémie : cartes à filet, flèches derrière « Modifier la page », frise en mots, aujourd'hui en encre ; Besoins : actions rares dans ⋯, trait rouge en tête, « N j de retard », logements gris) ; dates de la Liste aussi dans la fiche complète ; `achats.transport` ajouté aux accès.
 - **V762** : **Fiche d'un PJ, les infos de la Liste pour les autres** : `ficheAccess` (complète pour propriétaire, admins, rôle `cdp` avec bandeau « PJ de X », CdP ORC nommé ; atelier = Liste + jours de production + « Signaler un problème » ; autres = Liste), dates de la Liste en tuiles, « Poser une question à … » par `AskBox` sans montrer le fil.
 - **V761** : **Gantt des tâches plus lisible** : maquette v761 codée (synthèse du PJ à la forme des tâches, ✓ et filet sur ce qui est fini `opLook`, dates en mots `taskWhen`, départ en losange daté avec pointillés, épingles sans chevauchement, « Tout replier » en tête de colonne, carte par PJ au téléphone).
 - **V760** : **Gantt CODIR plus clair** : maquette v760 codée (aujourd'hui en encre, machine partie en gris « ✓ parti le … », fait = plein / à venir = pâle avec liseré, frise jusqu'à un mois après le dernier départ `codirSpan`, « Départs à venir » / « déjà partie » `codirStats`, interrupteur « Masquer les clients », légende dessinée, liste par trimestre au téléphone).
-- **V759** : **Commentaires plus lisibles** : maquette v759 codée (demande lisible sous le message `askLine`, liste « vous attend d'ici … » `waitWords`, dates en mots `whenWords`, sans ronds d'initiales, privé = trait ambré, actions `e-act`, « Aussi sur d'autres PJ… » `AlsoMenu`, aide de saisie corrigée).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

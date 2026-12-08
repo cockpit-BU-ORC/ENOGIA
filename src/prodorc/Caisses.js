@@ -6,9 +6,10 @@ import { T, FZF } from "../theme";
 import { NavIcon } from "../components/SharedUI";
 import * as C from "./caisseModel";
 import * as K from "./stockModel";
+import { OrcMore } from "./OrcMore"; // v765
 
-const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px" });
-const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
+const card = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px" });
+const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : "transparent", color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 12, minHeight: 40, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 10, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 40, padding: "0 10px", boxSizing: "border-box" });
 const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
@@ -22,7 +23,7 @@ const Tag = ({ how, score }) => { const [l, k] = LINK_LBL[how] || ["", ""]; if (
   return <span style={{ fontSize: 12, fontWeight: 500, borderRadius: 999, padding: "1px 8px", marginLeft: 6, whiteSpace: "nowrap", background: k === "ok" ? T.emerald100 : k === "warn" ? T.amber100 : k === "bad" ? T.red100 : T.surface, color: k === "ok" ? T.emerald600 : k === "warn" ? T.amber600 : k === "bad" ? T.red600 : T.ink700 }}>{l}{how === "name?" ? " " + Math.round(score * 100) + " %" : ""}</span>; };
 function Dialog({ title, onClose, children }) {
   return <div role="dialog" aria-modal="true" aria-label={title} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.35)", display: "grid", placeItems: "center", padding: 16 }}>
-    <div style={{ ...card(), width: "min(760px,100%)", maxHeight: "92dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ ...card(), borderRadius: 20, border: "none", boxShadow: T.shadowCard, width: "min(760px,100%)", maxHeight: "92dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><b style={{ flex: 1, fontSize: FZF.md }}>{title}</b><button type="button" onClick={onClose} aria-label="Fermer" style={{ ...btn(), minHeight: 36, padding: "0 10px" }}><NavIcon name="close" size={14} /></button></div>
       {children}</div></div>;
 }
@@ -208,9 +209,10 @@ export function CrateLogo({ pct = 0, ready, late, size = 56 }) {
   </svg>;
 }
 const ORDO_ST = { ready: ["Prête", "ok"], late: ["En retard", "bad"], prep: ["En préparation", "info"], todo: ["À commencer", ""] };
-const Chip = ({ k, children }) => <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: "2px 9px", whiteSpace: "nowrap", background: k === "ok" ? T.emerald100 : k === "bad" ? T.red100 : k === "warn" ? T.amber100 : k === "info" ? T.info100 || T.surface : T.surface, color: k === "ok" ? T.emerald600 : k === "bad" ? T.red600 : k === "warn" ? T.amber600 : k === "info" ? T.info600 : T.ink700 }}>{children}</span>;
-const fdO = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "—");
-const inDays = (iso, today, past) => { const n = Math.round((new Date(iso + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5); return n === 0 ? "aujourd'hui" : n > 0 ? (n < 14 ? "dans " + n + " j" : "dans " + Math.round(n / 7) + " sem.") : (past || "dépassée de ") + -n + " j"; };
+const Chip = ({ k, children }) => <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZF.sm, fontWeight: 500, whiteSpace: "nowrap", color: k === "bad" ? T.red600 : T.ink900 }}><span aria-hidden="true" style={{ width: 7, height: 7, flexShrink: 0, borderRadius: k === "bad" ? 1 : 7, transform: k === "bad" ? "rotate(45deg)" : "none", background: k === "ok" ? T.emerald600 : k === "bad" ? T.red600 : k === "warn" ? T.amber500 : k === "info" ? T.info600 : T.ink300 }} />{children}</span>;
+// v765 : date en mots (« 3 nov. », l'année seulement si ce n'est pas l'année en cours)
+const fdO = iso => { if (!iso) return "—"; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); if (isNaN(d)) return "—"; const o = { day: "numeric", month: "short" }; if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric"; return d.toLocaleDateString("fr-FR", o); };
+const inDays = (iso, today, past) => { const n = Math.round((new Date(iso + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5); return n === 0 ? "aujourd'hui" : n > 0 ? (n < 14 ? "dans " + n + " j" : "dans " + Math.round(n / 7) + " sem.") : past ? past + -n + " j" : -n + " j de retard"; };
 const PlateO = ({ pj }) => <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 13, border: "1.5px solid " + T.ink900, borderRadius: 6, padding: "1px 7px", whiteSpace: "nowrap" }}>{pj}</span>;
 
 export function CaissesTab(p) {
@@ -256,14 +258,13 @@ function OrdoView({ ref0, terrain, orc, orcApi, ui, me, rows, appros, canPrio, o
         <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12, color: T.ink700 }}>Appro long à partir de
           <select value={o.longWeeks} disabled={!canPrio} onChange={e => saveOrdo({ longWeeks: +e.target.value })} style={{ ...inp(), minHeight: 32 }}>{[4, 6, 8, 10, 12].map(w => <option key={w} value={w}>{w} semaines</option>)}</select></label>
       </div>
-      <p style={{ margin: "0 0 8px", ...muted }}>Ordre = date d'arrivée du skid dans le planning ; le stock est réservé caisse après caisse dans cet ordre.{canPrio ? " Les flèches changent la priorité." : ""} Une caisse doit être prête {C.READY_BEFORE} jours avant l'arrivée du skid</p>
+      <p style={{ margin: "0 0 8px", ...muted }}>Ordre = date d'arrivée du skid dans le planning ; le stock est réservé caisse après caisse dans cet ordre.{canPrio ? " Le menu ⋯ d'une ligne change sa priorité." : ""} Une caisse doit être prête {C.READY_BEFORE} jours avant l'arrivée du skid</p>
       {R.crates.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
-        <thead><tr>{["Priorité", "PJ", "Gamme", "Arrivée du skid", "Prête pour le", "Caisse", "Appros longs", ""].map((h, i) => <th key={i} style={th}>{h}</th>)}</tr></thead>
+        <thead><tr>{["#", "PJ", "Gamme", "Arrivée du skid", "Prête pour le", "Caisse", "Appros longs", ""].map((h, i) => <th key={i} style={th}>{h}</th>)}</tr></thead>
         <tbody>{R.crates.map((c, i) => { const [sl, sk] = ORDO_ST[c.state], L = longs[i].L, wait = L.filter(a => a.statut !== "livre"), lt = L.filter(a => a.late);
           return <tr key={c.pj} onClick={() => setOpenPj(c.pj)} style={{ cursor: "pointer" }}>
-            <td style={td}><span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><b style={{ fontFamily: T.fontDisplay, fontWeight: 500, fontSize: 16, minWidth: 22, textAlign: "right" }}>{c.prio}</b>
-              {canPrio && <><button type="button" onClick={e => { e.stopPropagation(); move(c.pj, -1); }} disabled={i === 0} aria-label={"Monter la caisse " + c.pj} title={i === 0 ? "Déjà en tête" : "Monter"} style={{ ...btn(), minHeight: 28, minWidth: 28, padding: 0, justifyContent: "center" }}>▲</button>
-                <button type="button" onClick={e => { e.stopPropagation(); move(c.pj, 1); }} disabled={i === R.crates.length - 1} aria-label={"Descendre la caisse " + c.pj} title={i === R.crates.length - 1 ? "Déjà en dernier" : "Descendre"} style={{ ...btn(), minHeight: 28, minWidth: 28, padding: 0, justifyContent: "center" }}>▼</button></>}</span>
+            <td style={{ ...td, boxShadow: c.state === "late" ? "inset 3px 0 0 " + T.red600 : "none" }}><span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}><b style={{ fontFamily: T.fontDisplay, fontWeight: 500, fontSize: 16, minWidth: 22, textAlign: "right" }}>{c.prio}</b>
+</span>
               {c.manual && <div style={{ fontSize: 12, fontWeight: 600, color: T.amber600 }}>déplacée à la main</div>}</td>
             <td style={td}><PlateO pj={c.pj} />{c.nom && <div style={muted}>{c.nom}</div>}</td>
             <td style={td}>{G_SHORT[c.g] || c.gamme}</td>
@@ -271,8 +272,8 @@ function OrdoView({ ref0, terrain, orc, orcApi, ui, me, rows, appros, canPrio, o
             <td style={td}><b style={{ fontVariantNumeric: "tabular-nums", color: c.state === "late" ? T.red600 : T.ink900 }}>{fdO(c.due)}</b><div style={{ ...muted, color: c.state === "late" ? T.red600 : T.ink500 }}>{inDays(c.due, today)}</div></td>
             <td style={td}><span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><CrateLogo pct={c.fillPct} ready={c.state === "ready"} late={c.state === "late"} size={36} /><span><Chip k={sk}>{sl}</Chip>
               <div style={muted}>{c.fillPct} % remplie{c.miss.length ? " · " + c.miss.length + " manquant" + (c.miss.length > 1 ? "s" : "") : c.state === "ready" ? "" : " · stock OK"}</div></span></span></td>
-            <td style={td}>{!appros ? <span style={muted}>Achats non lus</span> : !L.length ? <Chip k="">aucun</Chip> : lt.length ? <Chip k="bad">{lt.length} après la date</Chip> : wait.length ? <Chip k="warn">{wait.length} attendu{wait.length > 1 ? "s" : ""}</Chip> : <Chip k="ok">tout livré</Chip>}</td>
-            <td style={td}>{canPrio && <button type="button" onClick={e => { e.stopPropagation(); del(c); }} aria-label={"Supprimer la caisse " + c.pj} title="Supprimer la caisse" style={{ ...btn(), color: T.red600, minHeight: 32 }}><NavIcon name="trash" size={15} /></button>}</td>
+            <td style={td}>{!appros ? <span style={muted}>Achats non lus</span> : !L.length ? <Chip k="">aucun</Chip> : lt.length ? <Chip k="bad">{lt.length} livré{lt.length > 1 ? "s" : ""} après la date</Chip> : wait.length ? <Chip k="warn">{wait.length} attendu{wait.length > 1 ? "s" : ""}</Chip> : <Chip k="ok">tout livré</Chip>}</td>
+            <td style={{ ...td, textAlign: "right" }}>{canPrio && <OrcMore label={"Actions : caisse " + c.pj} items={[{ label: "Monter d'un rang", onClick: () => move(c.pj, -1), disabled: i === 0, hint: i === 0 ? "Déjà en tête" : undefined }, { label: "Descendre d'un rang", onClick: () => move(c.pj, 1), disabled: i === R.crates.length - 1, hint: i === R.crates.length - 1 ? "Déjà en dernier" : undefined }, { label: "Supprimer la caisse", icon: "trash", danger: true, onClick: () => del(c) }]} />}</td>
           </tr>; })}</tbody></table></div>
         : <p style={{ margin: 0, ...muted }}>Aucun PJ de l'ordo n'arrive dans les {C.ORDO_WEEKS} prochaines semaines avec une gamme dont la nomenclature est chargée</p>}
       {R.removed.length > 0 && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 10, fontSize: FZF.sm }}><span style={muted}>Sans caisse :</span>

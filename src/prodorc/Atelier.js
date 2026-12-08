@@ -10,8 +10,8 @@ import { machinesLive } from "./dashModel";
 import { stockStatus, minsSince } from "./terrainModel";
 import { stepsOf, modelIdOf, modelNameOf, calcProgress } from "./model";
 
-const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px" });
-const btn = (pri) => ({ border: pri ? "none" : "1px solid " + T.line, background: pri ? T.navy900 : T.card, color: pri ? T.onFill : T.ink900, borderRadius: 12, minHeight: 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
+const card = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px" });
+const btn = (pri) => ({ border: pri ? "none" : "1px solid " + T.line, background: pri ? T.navy900 : "transparent", color: pri ? T.onFill : T.ink900, borderRadius: 12, minHeight: 40, padding: "0 14px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 
 // état envoyé à la scène (même forme que i40State de l'origine, plus les noms d'étapes de la gamme de référence)
 export function atelierState(ctx) {
@@ -37,7 +37,7 @@ function Thumb({ id, get, onOpen }) { const [src, setSrc] = useState(String(id).
 export function MachinePhotos({ ref0, sessions, ids, title, orcApi, onClose }) {
   const ms = ids.map(id => sessions.find(s => String(s.id) === String(id))).filter(Boolean), [big, setBig] = useState(null), total = ms.reduce((a, s) => a + machinePhotoRefs(ref0, s).length, 0);
   return <div role="dialog" aria-modal="true" aria-label={title || "Photos"} style={{ position: "fixed", inset: 0, zIndex: 95, background: "rgba(0,0,0,.45)", display: "grid", placeItems: "center", padding: 16 }}>
-    <div style={{ ...card(), width: "min(900px,100%)", maxHeight: "90dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ ...card(), borderRadius: 20, border: "none", boxShadow: T.shadowCard, width: "min(900px,100%)", maxHeight: "90dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}><b style={{ flex: 1, fontSize: FZF.md }}>{title || "Photos"}</b><span style={{ fontSize: 12, color: T.ink500 }}>{total} photo{total > 1 ? "s" : ""}</span><button type="button" onClick={onClose} aria-label="Fermer" style={btn()}><NavIcon name="close" size={14} /></button></div>
       {ms.length ? ms.map(s => { const R = machinePhotoRefs(ref0, s), by = {}; R.forEach(r => { (by[r.step] = by[r.step] || []).push(r); });
         return <div key={s.id} style={{ borderTop: "1px solid " + T.line, paddingTop: 8 }}><b style={{ fontFamily: T.fontMono }}>{s.projet || s.serie}</b> <span style={{ fontSize: 12, color: T.ink500 }}>{modelNameOf(ref0, s)}{s.serie && s.serie !== s.projet ? " · S/N " + s.serie : ""} · {calcProgress(s).pct} %</span>

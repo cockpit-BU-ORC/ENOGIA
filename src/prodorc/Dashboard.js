@@ -11,8 +11,8 @@ import { ncTypesOf, stockCausesOf, stockStatus, fmtH, fmtWd, ATELIER_H } from ".
 import { TimeCorr } from "./TimeCorr";
 import * as PL from "./planModel"; // v580 : respect du planning de production
 
-const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px", minWidth: 0 });
-const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
+const card = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px", minWidth: 0 });
+const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : "transparent", color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 10, minHeight: 36, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 36, padding: "0 8px", boxSizing: "border-box" });
 const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
@@ -26,12 +26,16 @@ const pc = v => v == null ? "—" : v + " %";
 const dt = iso => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—";
 
 // chiffre clé : libellé gris au-dessus, chiffre, explication ; couleur seulement bon / à surveiller / mauvais, doublée d'un mot
-function Kpi({ label, value, sub, lvl }) { const col = LVL_COL()[lvl || "none"];
-  return <div style={{ ...card(), display: "flex", flexDirection: "column", gap: 2 }}><span style={muted}>{label}</span>
+// v765 (maquette v765) : bare = sans cadre, dans une grille à filets (KpiBand)
+function Kpi({ label, value, sub, lvl, bare }) { const col = LVL_COL()[lvl || "none"];
+  return <div style={{ ...(bare ? { padding: "10px 16px", borderLeft: "1px solid " + T.line, marginLeft: -1, borderTop: "1px solid " + T.line, marginTop: -1 } : card()), display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}><span style={muted}>{label}</span>
     <span style={{ fontFamily: T.fontDisplay, fontSize: 28, lineHeight: 1.15, color: lvl && lvl !== "none" ? col : T.ink900, fontVariantNumeric: "tabular-nums" }}>{value}</span>
     <span style={muted}>{sub}{lvl && LVL_TXT[lvl] ? " · " + LVL_TXT[lvl] : ""}</span></div>; }
 const Grid = ({ children, min = 170 }) => <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(" + min + "px,1fr))", gap: 10 }}>{children}</div>;
-const Rule = ({ children }) => <p style={{ margin: "8px 0 0", fontSize: 12, color: T.ink500 }}>{children}</p>;
+// v765 : la règle de calcul reste écrite sous son bloc (V445), repliée en une ligne
+const Rule = ({ children }) => <details style={{ margin: "8px 0 0", fontSize: 12, color: T.ink500 }}><summary style={{ cursor: "pointer", color: T.ink700, minHeight: 24 }}>Règle de calcul</summary><p style={{ margin: "4px 0 0", maxWidth: 900, lineHeight: 1.5 }}>{children}</p></details>;
+// v765 : chiffres clés sur un seul cadre, séparés par des filets (4 colonnes sur ordinateur)
+const KpiBand = ({ children, rule }) => <section style={{ ...card(), padding: "0 0 10px", overflow: "hidden" }}><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(max(190px,22%),1fr))" }}>{children}</div>{rule && <div style={{ padding: "0 16px" }}><Rule>{rule}</Rule></div>}</section>;
 function Block({ title, sub, rule, children, right }) {
   return <section style={card()} aria-label={title}><div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap", marginBottom: 8 }}><h2 style={{ margin: 0, fontSize: FZF.md, fontWeight: 600, flex: 1 }}>{title}{sub && <span style={{ ...muted, fontWeight: 400, marginLeft: 8 }}>{sub}</span>}</h2>{right}</div>
     {children}{rule && <Rule>{rule}</Rule>}</section>;
@@ -72,33 +76,32 @@ export function Dashboard({ ref0, orc, orcApi, terrain, ui, meMail, canFix, onOp
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div className="e-tb" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
       <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: FZF.sm }}>Année<select aria-label="Année" value={P.y || ""} onChange={e => setYm({ y: e.target.value, m: null })} style={inp()}>{P.years.map(y => <option key={y} value={y}>{y}</option>)}</select></label>
-      <div role="tablist" aria-label="Mois" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>{P.months.map(m => <button key={m} type="button" role="tab" aria-selected={m === P.m} onClick={() => setYm({ y: P.y, m })} style={{ ...btn(m === P.m ? "pri" : "sec"), minHeight: 32 }}>{D.MOIS[+m]} <span style={{ opacity: .75 }}>{by[P.y][m].length}</span></button>)}</div>
-      <span style={{ flex: 1 }} /><button type="button" onClick={() => ui.downloadCsv("enogia_kpi_" + D.MOIS[+P.m] + "_" + P.y + ".csv", D.exportRows(list, ref0))} style={btn()}><NavIcon name="download" size={14} />Exporter le mois (CSV)</button></div>
+      <div role="tablist" aria-label="Mois" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>{P.months.map(m => <button key={m} type="button" role="tab" aria-selected={m === P.m} onClick={() => setYm({ y: P.y, m })} style={{ border: "none", background: "transparent", cursor: "pointer", minHeight: 32, padding: "0 6px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: m === P.m ? 600 : 500, color: m === P.m ? T.ink900 : T.ink500, textDecoration: m === P.m ? "underline" : "none", textUnderlineOffset: 6, textDecorationThickness: 2 }}>{D.MOIS[+m]} <span style={{ fontWeight: 400, color: T.ink500 }}>{by[P.y][m].length}</span></button>)}</div>
+      <span style={{ flex: 1 }} /><button type="button" onClick={() => ui.downloadCsv("enogia_kpi_" + D.MOIS[+P.m] + "_" + P.y + ".csv", D.exportRows(list, ref0))} style={{ ...btn(), border: "none", color: T.ink700 }}><NavIcon name="download" size={14} />Exporter le mois (CSV)</button></div>
     <div role="tablist" aria-label="Tableau de bord" style={{ display: "flex", gap: 16, borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
       {SUBS.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={sub === id} onClick={() => setSub(id)} style={{ border: "none", background: "transparent", padding: "6px 0", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: sub === id ? 600 : 500, color: sub === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (sub === id ? T.ink900 : "transparent") }}>{l}{id === "syn" && todoAll.length ? " · " + todoAll.length : ""}</button>)}</div>
 
     {sub === "syn" && <>
-      <Grid>
-        <Kpi label="En cours" value={k.inProg} sub={k.done + " terminée" + (k.done > 1 ? "s" : "") + " · " + k.total + " en " + monthName} />
-        <Kpi label="Qualité 1er passage" value={pc(k.fpRate)} sub={k.fpPass + "/" + k.fpTotal + " sous-étapes"} lvl={lv(k.fpRate, 80, 60)} />
-        <Kpi label="Livrées à temps" value={pc(k.kpiRetard)} sub={k.onTime + "/" + k.nEnd + " avec date de fin"} lvl={lv(k.kpiRetard, 80, 60)} />
-        <Kpi label="Andon ouverts" value={terrain.andonList.filter(a => !a.resolvedAt).length} sub={terrain.andonList.some(a => !a.resolvedAt) ? terrain.andonList.filter(a => !a.resolvedAt && a.color === "red").length + " rouge(s)" : "tout tourne"} lvl={terrain.andonList.some(a => !a.resolvedAt) ? "bad" : "ok"} />
-        <Kpi label="À commander" value={T0.alerts.length} sub={T0.rupt.length ? T0.rupt.length + " en rupture" : "aucune rupture"} lvl={T0.alerts.length ? "warn" : "ok"} />
-        <Kpi label="Arrêts de production" value={arr.L.length ? fmtH(arr.tot) : "0"} sub={(arr.open.length ? arr.open.length + " en cours · " : "") + arr.L.length + " arrêt" + (arr.L.length > 1 ? "s" : "") + " ce mois"} lvl={arr.L.length ? "bad" : "ok"} />
-        <Kpi label="NVA reprises" value={nva.pct == null ? "—" : String(nva.pct).replace(".", ",") + " %"} sub={nva.n + " reprise" + (nva.n > 1 ? "s" : "") + " · " + hm(nva.nva)} lvl={D.levelLow(nva.pct, 5, 10)} />
-        <Kpi label="Respect du planning" value={pc(plan.r.pct)} sub={plan.r.ok + "/" + plan.r.plan + " tâches · 7 jours"} lvl={D.level(plan.r.pct, 90, 70)} /></Grid>
-      <Rule>Mois choisi = montages démarrés ce mois. 1er passage : sous-étapes validées VE du premier coup et sans NC déclarée (bon ≥ 80 %, à surveiller ≥ 60 %). Livrées à temps : montages terminés au plus tard le jour de fin prévu, parmi ceux qui ont une date de fin. NVA : temps de reprise / (montage chronométré + reprises), bon ≤ 5 %, à surveiller ≤ 10 %. Respect du planning : tâches prévues ces 7 derniers jours ouvrés réalisées au plus tard le jour prévu (bon ≥ 90 %, à surveiller ≥ 70 %).</Rule>
+      <KpiBand rule={"Mois choisi = montages démarrés ce mois. 1er passage : sous-étapes validées VE du premier coup et sans NC déclarée (bon ≥ 80 %, à surveiller ≥ 60 %). Livrées à temps : montages terminés au plus tard le jour de fin prévu, parmi ceux qui ont une date de fin. NVA : temps de reprise / (montage chronométré + reprises), bon ≤ 5 %, à surveiller ≤ 10 %. Respect du planning : tâches prévues ces 7 derniers jours ouvrés réalisées au plus tard le jour prévu (bon ≥ 90 %, à surveiller ≥ 70 %)."}>
+        <Kpi bare label="En cours" value={k.inProg} sub={k.done + " terminée" + (k.done > 1 ? "s" : "") + " · " + k.total + " en " + monthName} />
+        <Kpi bare label="Qualité 1er passage" value={pc(k.fpRate)} sub={k.fpPass + "/" + k.fpTotal + " sous-étapes"} lvl={lv(k.fpRate, 80, 60)} />
+        <Kpi bare label="Livrées à temps" value={pc(k.kpiRetard)} sub={k.onTime + "/" + k.nEnd + " avec date de fin"} lvl={lv(k.kpiRetard, 80, 60)} />
+        <Kpi bare label="Andon ouverts" value={terrain.andonList.filter(a => !a.resolvedAt).length} sub={terrain.andonList.some(a => !a.resolvedAt) ? terrain.andonList.filter(a => !a.resolvedAt && a.color === "red").length + " rouge(s)" : "tout tourne"} lvl={terrain.andonList.some(a => !a.resolvedAt) ? "bad" : "ok"} />
+        <Kpi bare label="À commander" value={T0.alerts.length} sub={T0.rupt.length ? T0.rupt.length + " en rupture" : "aucune rupture"} lvl={T0.alerts.length ? "warn" : "ok"} />
+        <Kpi bare label="Arrêts de production" value={arr.L.length ? fmtH(arr.tot) : "0"} sub={(arr.open.length ? arr.open.length + " en cours · " : "") + arr.L.length + " arrêt" + (arr.L.length > 1 ? "s" : "") + " ce mois"} lvl={arr.L.length ? "bad" : "ok"} />
+        <Kpi bare label="NVA reprises" value={nva.pct == null ? "—" : String(nva.pct).replace(".", ",") + " %"} sub={nva.n + " reprise" + (nva.n > 1 ? "s" : "") + " · " + hm(nva.nva)} lvl={D.levelLow(nva.pct, 5, 10)} />
+        <Kpi bare label="Respect du planning" value={pc(plan.r.pct)} sub={plan.r.ok + "/" + plan.r.plan + " tâches · 7 jours"} lvl={D.level(plan.r.pct, 90, 70)} /></KpiBand>
       <Block title="À traiter maintenant" sub={todoAll.length ? todoAll.length + " point(s)" : ""} rule="Toutes périodes : andons ouverts (rouges d'abord), NC ouvertes, reprises en cours, chronos restés en marche (plus de 10 h ou lancés un jour passé), composants manquants, ruptures et articles sous le seuil, sous-étapes laissées dans les étapes précédentes, sous-étapes à plus de 130 % du temps standard, dates de fin dépassées, tâches planifiées en retard">
-        {todoAll.length ? <div style={{ display: "flex", flexDirection: "column" }}>{todoAll.slice(0, 12).map((x, i) => <div key={i} style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44, borderTop: i ? "1px solid " + T.line : "none", fontSize: FZF.sm }}>
+        {todoAll.length ? <div style={{ display: "flex", flexDirection: "column" }}>{todoAll.slice(0, 12).map((x, i) => <div key={i} style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44, borderTop: i ? "1px solid " + T.line : "none", fontSize: FZF.sm, boxShadow: x.lvl === "r" ? "inset 3px 0 0 " + T.red600 : "none", paddingLeft: x.lvl === "r" ? 12 : 0 }}>
           <span aria-label={x.lvl === "r" ? "urgent" : "à suivre"} style={{ width: 8, height: 8, borderRadius: x.lvl === "r" ? 2 : 8, background: x.lvl === "r" ? T.red600 : T.amber500, flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>{x.txt}{x.meta && <div style={muted}>{x.meta}</div>}</div>
-          <button type="button" onClick={() => act(x.act)} style={btn()}>{x.act.k === "corr" ? "Corriger" : x.act.k === "stock" ? "Stock" : x.act.k === "planning" ? "Planning" : "Ouvrir"}</button></div>)}
+          <button type="button" onClick={() => act(x.act)} style={{ ...btn(), border: "none", color: T.ink700, textDecoration: "underline", textUnderlineOffset: 4, textDecorationColor: T.ink300 }}>{x.act.k === "corr" ? "Corriger" : x.act.k === "stock" ? "Voir le stock" : x.act.k === "planning" ? "Voir le planning" : "Ouvrir"}</button></div>)}
           {todoAll.length > 12 && <p style={{ ...muted, margin: "6px 0 0" }}>+ {todoAll.length - 12} autre(s)</p>}</div> : <Empty>Rien d'urgent : aucune alerte, aucune NC ouverte, aucun retard</Empty>}</Block>
       <Block title="Machines en cours" sub="touchez une ligne pour ouvrir la checklist" rule="Étape = la plus avancée où l'équipe a travaillé (validation OP ou chrono lancé) ; étapes 1 à 5 = montage méca, à partir de 6 = montage élec ; checklist terminée = banc d'essai puis conditionnement selon le flux">
         {T0.live.length ? <div style={{ display: "flex", flexDirection: "column" }}>{T0.live.map(m => <button key={m.id} type="button" onClick={() => onOpenSession(m.id)} style={{ all: "unset", position: "relative", cursor: "pointer", display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.6fr) minmax(36px,1fr) 44px", gap: 10, alignItems: "center", minHeight: 44, borderTop: "1px solid " + T.line, fontSize: FZF.sm }} className="e-hov">
           <span><b style={{ fontFamily: T.fontMono }}>{m.sn}</b><span style={{ ...muted, display: "block" }}>{m.model}</span></span>
           <span>{m.stepName}{m.behind ? " · " + m.behind + " non validée(s) avant" : ""}<span style={{ ...muted, display: "block" }}>{D.ZONE_LBL[m.zone]}{m.op ? " · " + m.op : ""} · {ANDON_LBL[m.andon]}{m.late ? " · en retard" : ""}</span></span>
-          <span style={{ height: 6, background: T.surface, borderRadius: 3 }}><span style={{ display: "block", height: "100%", width: m.pct + "%", background: T.info600, borderRadius: 3 }} /></span><span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{m.pct} %</span></button>)}</div>
+          <span style={{ height: 6, background: T.surface, borderRadius: 3 }}><span style={{ display: "block", height: "100%", width: m.pct + "%", background: T.ink700, borderRadius: 3 }} /></span><span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{m.pct} %</span></button>)}</div>
           : <Empty>Aucune machine en cours</Empty>}</Block></>}
 
     {sub === "mach" && <><Gantt list={list} ctx={ctx} />
@@ -281,7 +284,7 @@ function Costs({ list, ctx, canFix, saveCost, crewOpen, setCrewOpen, orcApi, ui,
 function StepCrew({ cfg, ref0, canFix, saveCost, onClose }) { const models = Object.entries((ref0 && ref0.MODELS) || {}).filter(([id]) => stepsOf(ref0, id).length);
   const [g, setG] = useState(models.some(([id]) => id === "eno180ltv3") ? "eno180ltv3" : (models[0] || [""])[0]), cur = (cfg.stepCrew || {})[g] || {}, def = cfg.crew || 2;
   return <div role="dialog" aria-modal="true" aria-label="Personnes mobilisées par étape" style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.35)", display: "grid", placeItems: "center", padding: 16 }}>
-    <div style={{ ...card(), width: "min(640px,100%)", maxHeight: "90dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ ...card(), borderRadius: 20, border: "none", boxShadow: T.shadowCard, width: "min(640px,100%)", maxHeight: "90dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", gap: 8 }}><b style={{ flex: 1, fontSize: FZF.md }}>Personnes mobilisées par étape</b><button type="button" onClick={onClose} aria-label="Fermer" style={btn()}><NavIcon name="close" size={14} /></button></div>
       <p style={{ margin: 0, ...muted }}>Laisser vide = l'équipe de la machine ({def} par défaut). Indiquer 3 sur les étapes où un technicien vient en renfort</p>
       <select aria-label="Gamme" value={g} onChange={e => setG(e.target.value)} style={inp()}>{models.map(([id, m]) => <option key={id} value={id}>{m.name || id}</option>)}</select>

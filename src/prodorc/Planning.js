@@ -9,19 +9,21 @@ import { NavIcon } from "../components/SharedUI";
 import * as P from "./planModel";
 import { hm, stepsOf } from "./model";
 import { ferieName, minsSince, fmtMin } from "./terrainModel";
+import { OrcMore } from "./OrcMore"; // v765
 
-const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "14px 16px", minWidth: 0 });
-const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : T.card, color: kind === "pri" ? T.onFill : T.ink900,
+const card = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px", minWidth: 0 });
+const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : "transparent", color: kind === "pri" ? T.onFill : T.ink900,
   borderRadius: 10, minHeight: 36, padding: "0 12px", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 });
 const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 8, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, minHeight: 36, padding: "0 8px", boxSizing: "border-box" });
 const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
 const LVL_COL = () => [T.ink300, T.amber500, T.info500, T.emerald500, T.emerald600];
+const RESPECT_RULE = "Respect du planning = tâches prévues jusqu'à aujourd'hui (jour ou 7 derniers jours ouvrés) réalisées au plus tard le jour prévu ; l'état d'une tâche est lu dans la checklist (validation OP, chrono). Durée d'une tâche = temps standard de la sous-étape (médiane), 30 min estimées sinon";
 const ST_COL = () => ({ done: T.emerald600, run: T.info600, pause: T.amber500, late: T.red600, partial: T.amber600, todo: T.ink300, gone: T.ink300 });
 const first = n => String(n).split(" ")[0];
 
 function Dialog({ title, onClose, children, wide }) {
   return <div role="dialog" aria-modal="true" aria-label={title} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,.35)", display: "grid", placeItems: "center", padding: 16 }}>
-    <div style={{ ...card(), width: wide ? "min(980px,100%)" : "min(560px,100%)", maxHeight: "92dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ ...card(), borderRadius: 20, border: "none", boxShadow: T.shadowCard, width: wide ? "min(980px,100%)" : "min(560px,100%)", maxHeight: "92dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><b style={{ flex: 1, fontSize: FZF.md }}>{title}</b><button type="button" onClick={onClose} aria-label="Fermer" style={btn()}><NavIcon name="close" size={14} /></button></div>
       {children}</div></div>;
 }
@@ -173,18 +175,16 @@ export function PlanningTab({ ref0, orc, orcApi, terrain, ui, meMail, canPlan, c
 
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div className="e-tb" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-      <button type="button" aria-label="Semaine précédente" onClick={() => setMonday(m => { const d = new Date(m); d.setDate(d.getDate() - 7); return d; })} style={btn()}><NavIcon name="caretLeft" size={14} /></button>
+      <button type="button" aria-label="Semaine précédente" onClick={() => setMonday(m => { const d = new Date(m); d.setDate(d.getDate() - 7); return d; })} style={{ ...btn(), border: "none" }}><NavIcon name="caretLeft" size={14} /></button>
       <b style={{ fontSize: FZF.sm, fontWeight: 600, minWidth: 150, textAlign: "center" }}>Semaine du {new Date(keys[0] + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</b>
-      <button type="button" aria-label="Semaine suivante" onClick={() => setMonday(m => { const d = new Date(m); d.setDate(d.getDate() + 7); return d; })} style={btn()}><NavIcon name="caretRight" size={14} /></button>
-      <button type="button" onClick={() => setMonday(P.mondayOf(new Date()))} style={btn()}>Aujourd'hui</button>
-      <span style={{ fontSize: FZF.sm, color: T.ink700 }}>Respect du jour <b>{rd.pct == null ? "—" : rd.pct + " %"}</b> <span style={muted}>{rd.ok}/{rd.plan}</span> · 7 jours <b>{rw.pct == null ? "—" : rw.pct + " %"}</b> <span style={muted}>{rw.ok}/{rw.plan}</span></span>
+      <button type="button" aria-label="Semaine suivante" onClick={() => setMonday(m => { const d = new Date(m); d.setDate(d.getDate() + 7); return d; })} style={{ ...btn(), border: "none" }}><NavIcon name="caretRight" size={14} /></button>
+      <button type="button" onClick={() => setMonday(P.mondayOf(new Date()))} style={{ ...btn(), border: "none", color: T.ink700, textDecoration: "underline", textUnderlineOffset: 4, textDecorationColor: T.ink300 }}>Aujourd'hui</button>
+      <span style={{ fontSize: FZF.sm, color: T.ink700 }}>Respect du jour <b style={{ color: rd.pct == null ? T.ink900 : rd.pct >= 90 ? T.emerald600 : rd.pct >= 70 ? T.amber600 : T.red600 }}>{rd.pct == null ? "—" : rd.pct + " %"}</b> <span style={muted}>{rd.ok} sur {rd.plan}</span> · 7 jours <b style={{ color: rw.pct == null ? T.ink900 : rw.pct >= 90 ? T.emerald600 : rw.pct >= 70 ? T.amber600 : T.red600 }}>{rw.pct == null ? "—" : rw.pct + " %"}</b> <span style={muted}>{rw.ok} sur {rw.plan}</span>
+        <span tabIndex={0} role="note" aria-label={RESPECT_RULE} title={RESPECT_RULE} style={{ marginLeft: 6, color: T.ink500, cursor: "help" }}>ⓘ</span></span>
       <span style={{ flex: 1 }} />
-      {canPlan && <button type="button" onClick={() => setDlg({ k: "team" })} style={btn()}><NavIcon name="users" size={14} />Équipe</button>}
-      <button type="button" onClick={() => setDlg({ k: "skills" })} style={btn()}>Compétences</button>
-      {canPlan && <button type="button" onClick={undoAuto} disabled={!undoIds.length} title={undoIds.length ? "Retirer les tâches non commencées de la dernière planification automatique" : "Aucune planification automatique à annuler"} style={btn()}><NavIcon name="undo" size={14} />Annuler la planif auto</button>}
-      {canPlan && <button type="button" onClick={autoR} style={btn("pri")}>Planif auto semaine</button>}
-      <button type="button" onClick={onTv} style={btn("pri")}>Écran TV</button></div>
-    <p style={{ ...muted, margin: 0 }}>Respect du planning = tâches prévues jusqu'à aujourd'hui (jour ou 7 derniers jours ouvrés) réalisées au plus tard le jour prévu ; l'état d'une tâche est lu dans la checklist (validation OP, chrono). Durée d'une tâche = temps standard de la sous-étape (médiane), 30 min estimées sinon</p>
+      {canPlan && <button type="button" onClick={autoR} style={btn("pri")}>Planifier la semaine</button>}
+      <OrcMore items={[{ label: "Écran TV", icon: "screen", onClick: onTv }, canPlan && { label: "Équipe", icon: "users", onClick: () => setDlg({ k: "team" }) }, { label: "Compétences", onClick: () => setDlg({ k: "skills" }) },
+        canPlan && { label: "Annuler la planification automatique", icon: "undo", onClick: undoAuto, disabled: !undoIds.length, hint: undoIds.length ? "Retirer les tâches non commencées de la dernière planification automatique" : "Aucune planification automatique à annuler" }]} /></div>
     <div style={{ display: "flex", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
       {canPlan && <aside aria-label="Tâches à planifier" style={{ ...card(), flex: "1 1 260px", maxWidth: 360, maxHeight: "75dvh", overflowY: "auto" }}>
         <b style={{ fontSize: FZF.md, fontWeight: 600 }}>Tâches à planifier</b>
@@ -200,13 +200,13 @@ export function PlanningTab({ ref0, orc, orcApi, terrain, ui, meMail, canPlan, c
           : <p style={muted}>{f ? "Aucun résultat" : "Tout est planifié"}</p>}</aside>}
       <div style={{ ...card(), flex: "3 1 560px", overflowX: "auto", padding: 8 }}>
         <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 760, fontSize: FZF.sm, tableLayout: "fixed" }}><thead><tr><th style={{ width: 130, textAlign: "left", ...muted, padding: 6 }}>Technicien</th>
-          {keys.map(k => { const fn = ferieName(new Date(k + "T12:00")); return <th key={k} style={{ textAlign: "left", padding: 6, fontSize: 12, fontWeight: 600, color: k === tk ? T.info600 : T.ink700, borderBottom: "2px solid " + (k === tk ? T.info600 : T.line) }}>{P.dayLbl(k)}{fn && <div style={{ ...muted, fontWeight: 400 }}>{fn}</div>}</th>; })}</tr></thead>
-          <tbody>{techs.length ? techs.map(tech => <tr key={tech}><th style={{ textAlign: "left", verticalAlign: "top", padding: 6, borderTop: "1px solid " + T.line, fontWeight: 600 }}>{tech}
-            <button type="button" onClick={() => setDlg({ k: "skills" })} aria-label={"Compétences de " + tech} style={{ display: "block", border: "none", background: "transparent", padding: 0, cursor: "pointer", marginTop: 4 }}><Radar team={team} tech={tech} skills={skills} size={56} compact /></button></th>
+          {keys.map(k => { const fn = ferieName(new Date(k + "T12:00")); return <th key={k} style={{ textAlign: "left", padding: 6, fontSize: 12, fontWeight: 600, color: k === tk ? T.ink900 : T.ink700, textDecoration: k === tk ? "underline" : "none", textUnderlineOffset: 4, borderBottom: "1px solid " + T.line }}>{P.dayLbl(k)}{fn && <div style={{ ...muted, fontWeight: 400 }}>{fn}</div>}</th>; })}</tr></thead>
+          <tbody>{techs.length ? techs.map(tech => <tr key={tech}><th style={{ textAlign: "left", verticalAlign: "top", padding: 6, borderTop: "1px solid " + T.line, fontWeight: 600 }}>
+            <button type="button" onClick={() => setDlg({ k: "skills" })} aria-label={"Compétences de " + tech} title={"Compétences de " + tech + " : " + skills.map(s => s[1] + " " + P.LVL[P.skillLvl(team, tech, s[0])].toLowerCase()).join(", ")} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 600, color: T.ink900, textAlign: "left" }}>{tech}</button></th>
             {keys.map(k => { const L = P.techLoad(tasks, tech, k), ts = tasks.filter(t => P.hasTech(t, tech) && t.date === k).sort((a, b) => (a.slot ?? 1e9) - (b.slot ?? 1e9)), fer = ferieName(new Date(k + "T12:00"));
-              return <td key={k} data-cell={JSON.stringify([tech, k])} onClick={e => { if (sel && canPlan && !e.target.closest("[role=button],button")) place(tech, k); }} style={{ verticalAlign: "top", padding: 6, borderTop: "1px solid " + T.line, borderLeft: "1px solid " + T.line, background: fer ? T.surface : k === tk ? T.info100 : "transparent", cursor: sel && canPlan ? "copy" : "default", outline: sel && canPlan ? "1px dashed " + T.info500 : "none", outlineOffset: -3 }}>
-                {fer ? <div style={muted}>Jour férié</div> : <><div style={{ height: 4, background: T.surface, borderRadius: 2 }}><div style={{ height: "100%", width: Math.min(100, L / cap * 100) + "%", background: L > cap ? T.red600 : T.info600, borderRadius: 2 }} /></div>
-                  <div style={{ ...muted, fontSize: 12, color: L > cap ? T.red600 : T.ink500 }}>{hm(L)} / {team.capH || 7} h{L > cap ? " · surcharge" : ""}</div></>}
+              return <td key={k} data-cell={JSON.stringify([tech, k])} onClick={e => { if (sel && canPlan && !e.target.closest("[role=button],button")) place(tech, k); }} style={{ verticalAlign: "top", padding: 6, borderTop: "1px solid " + T.line, borderLeft: "1px solid " + T.line, background: fer ? T.surface : "transparent", boxShadow: k === tk ? "inset 1px 0 0 " + T.ink900 + ", inset -1px 0 0 " + T.ink900 : "none", cursor: sel && canPlan ? "copy" : "default", outline: sel && canPlan ? "1px dashed " + T.info500 : "none", outlineOffset: -3 }}>
+                {fer ? <div style={muted}>Jour férié</div> : <><div style={{ height: 4, background: T.surface, borderRadius: 2 }}><div style={{ height: "100%", width: Math.min(100, L / cap * 100) + "%", background: L > cap ? T.red600 : T.ink700, borderRadius: 2 }} /></div>
+                  <div style={{ ...muted, fontSize: 12, color: L > cap ? T.red600 : T.ink500 }}>{hm(L)} sur {team.capH || 7} h{L > cap ? " · surcharge" : ""}</div></>}
                 {ts.map(t => chip(t, tech))}</td>; })}</tr>)
             : <tr><td colSpan={6} style={{ padding: 16, ...muted }}>{canPlan ? "Commencez par définir l'équipe avec le bouton « Équipe »" : "Aucun planning pour le moment"}</td></tr>}</tbody></table></div></div>
     {ghost && <div aria-hidden="true" style={{ position: "fixed", left: ghost.x + 10, top: ghost.y + 10, zIndex: 90, pointerEvents: "none", background: T.navy900, color: T.onFill, borderRadius: 8, padding: "4px 8px", fontSize: 12, boxShadow: T.shadowCard }}>{ghost.label}</div>}

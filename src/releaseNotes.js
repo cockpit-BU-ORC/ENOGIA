@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v765",
+    date: "2026-12-08",
+    title: "V765 : Production ORC plus lisible",
+    items: [
+      { t: "Production ORC", d: "Montage sur toute la largeur, chiffres du tableau de bord sur deux rangées, une seule action pleine par écran ; les actions rares passent dans le menu ⋯ et les dates s'écrivent en mots." },
+    ],
+  },
+  {
     id: "2026-12-v764",
     date: "2026-12-08",
     title: "V764 : Ressort en fin de défilement",
