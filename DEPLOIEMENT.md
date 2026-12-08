@@ -6893,3 +6893,11 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Configuration : # au lieu des flèches, Monter / Descendre / Renommer / Supprimer dans ⋯ (Supprimer séparé, en rouge, expliqué s'il est désactivé), explication repliée, scopes en casse normale. PO : recherche et liste sans police mono, livraison passée en « N j de retard ». Fournisseurs : « Modifier » sans cadre. Articles / Nomenclatures : import et actions rares dans ⋯. Réglages : plus de liste d'adresses ; l'accès se règle dans Personnes et accès › Accès par page (le champ `access` du document reste lu par App en repli).
 - Clé `localStorage` : `enogia_achats_synth` accepte aussi `livree`.
 - Fichiers : `src/components/Achats.js`, `kit-achats/`.
+
+## V767 — Photos en direct dans la RAI ; retour entre les pages
+- Demandé : « rajouter la possibilité de prendre des photos en live pour remplir la RAI » ; « quand je clique sur une machine du parc SAV, ça doit m'ouvrir son passeport ORC » ; « toujours mettre en place un retour en arrière quand il y a passage d'une page à une autre ».
+- RAI : bouton « Photos en direct » (outils de la RAI, si l'on peut modifier) → `RaiLiveCam` (nouveau, chargé à la demande) : `getUserMedia` caméra arrière, points = plaques (Identification, sans les composants retirés) puis constats (Inspection visuelle), départ sur le premier point sans photo de la pièce ouverte ; chaque photo passe par `shrinkImage` puis `api.uploadPhoto` (step « rai », shot, ref = id du point, note « Prise en direct ») ; « Passer ensuite au point sans photo » ; caméra refusée ou absente → message et « Choisir une photo » (appareil photo du téléphone ou fichier). Fond du viseur = `T.navy900`.
+- SAV › Parc : `onOpenPass` (App : `reopenPass(pj)`, Manager › serie, `setNavBack` « Parc SAV » qui rouvre l'onglet Parc) ; la fiche du parc s'ouvre par « Modifier » (`e-act`).
+- App : retour automatique — tout changement de `view` hors menu, palette, bouton Retour, Précédent du navigateur et redirections pose `navBack` { auto, label = nom de la page d'avant (`viewLabel`), mgrTab } ; un retour posé par la page est gardé ; rien entre deux vues du Planning.
+- Fichiers : `src/components/RaiLiveCam.js` (nouveau), `src/components/RaiView.js`, `src/components/SavPage.js`, `src/App.js`.
+- Pas de nouvelle clé `localStorage`.

@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v767",
+    date: "2026-12-08",
+    title: "V767 : Photos en direct dans la RAI ; retour entre les pages",
+    items: [
+      { t: "Passeport ORC", d: "« Photos en direct » dans la RAI : la caméra reste ouverte, chaque photo se range sur le point affiché puis on passe au suivant." },
+      { t: "SAV / MES", d: "Un clic sur une machine du Parc ouvre son passeport ORC, avec un bouton pour revenir au parc." },
+      { t: "Navigation", d: "Une page ouverte depuis une autre propose « Retour » vers la page d'où l'on vient." },
+    ],
+  },
+  {
     id: "2026-12-v766",
     date: "2026-12-08",
     title: "V766 : Achats / Appro plus lisible",

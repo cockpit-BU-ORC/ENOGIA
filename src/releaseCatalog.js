@@ -2415,4 +2415,9 @@ export const RELEASE_CATALOG = [
     ["Achats / Appro", "Projets : tableau d'une fiche resserré (réf. et désignation, besoin et cible, délai « 30 + 5 j », PO / ligne, statut et livraison prévue), Affecter une PO et Sous-ligne dans ⋯, Modifier la fiche et Verrouiller dans ⋯, écart avec l'ordo dit une seule fois"],
     ["Achats / Appro", "Synthèse Appro : un seul tableau groupé par scope avec les compteurs sur la ligne du groupe ; Transport : colonnes Pick-up et Arrivée en mots, règle de calcul repliée ; Configuration : Monter, Descendre, Renommer, Supprimer dans ⋯, scopes en casse normale ; Réglages : la liste d'adresses est retirée (Accès par page)"],
   ] },
+  { v: "767", t: "Photos en direct dans la RAI ; retour entre les pages", items: [
+    ["Passeport ORC", "RAI : « Photos en direct » (RaiLiveCam) — caméra ouverte, le point à photographier écrit en haut (plaques puis constats), chaque photo rangée sur ce point (step rai, ref = id du point), passage automatique au point suivant sans photo (réglable), ◀ ▶, Espace / Entrée, « Choisir une photo » sans caméra"],
+    ["SAV / MES", "Parc : un clic sur une machine ouvre son passeport ORC (« Retour au Parc SAV ») ; la fiche du parc s'ouvre par « Modifier » au survol"],
+    ["Navigation", "Une page ouverte depuis une autre (cadran, lien, pastille) montre « ← Retour : page d'avant » ; pas après un clic du menu, de la palette, du retour ou du bouton Précédent, ni entre deux vues du Planning"],
+  ] },
 ];

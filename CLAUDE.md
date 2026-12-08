@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une page ouverte depuis une autre a toujours son « ← Retour » : App le pose tout seul ; tout nouveau chemin de navigation du menu (ou une redirection automatique) met `menuNavRef.current = true` avant `setView`, sinon il pose un retour ; un retour qui doit rouvrir quelque chose (passeport, onglet) se pose par `setNavBack` avec `before`. Une photo de la RAI prise en direct passe par `RaiLiveCam` et le même `api.uploadPhoto` (ref = id du point). (V767)
 - dans Achats / Appro (page du kit), une action rare passe par `AchMore`, une date s'écrit par `fd` (en mots), une note de page par `NOTE` (sans fond, trait en tête), un nom de scope s'affiche par `scN` ; l'accès à la page ne se règle que dans Accès par page. (V766)
 - dans Production ORC, une action rare passe par `OrcMore` (src/prodorc/OrcMore.js), jamais un bouton à cadre toujours visible ; un fichier du kit n'utilise jamais `document` ni `window` (le contrôle de `import:orc` le refuse) ; le nombre d'un onglet (`PlanSwitch`) s'écrit en gris, rouge seulement pour `badgeBad`. (V765)
 - le ressort en fin de défilement est commun à tout le site (`installOverscroll`, src/overscroll.js) : jamais un autre écrit sur place ; une zone dont le premier enfant porte déjà un `transform` ou qui ne doit pas bouger porte `data-no-spring`. (V764)
@@ -236,12 +237,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V767** : **Photos en direct dans la RAI ; retour entre les pages** : `RaiLiveCam` (caméra ouverte, une photo rangée sur le point affiché puis point suivant sans photo) ; Parc SAV → passeport ORC (« Retour au Parc SAV ») ; « ← Retour : page d'avant » posé tout seul par App quand une page en ouvre une autre.
 - **V766** : **Achats / Appro plus lisible** : maquette v766 codée (cartes à filet, pastilles point + mot, notes sans fond `NOTE`, dates en mots `fd`, tableau d'une fiche resserré avec le statut toujours visible, Synthèse en un tableau groupé par scope, Transport en mots, actions rares dans ⋯ `AchMore`, scopes en casse normale `scN`, liste d'adresses des Réglages retirée).
 - **V765** : **Production ORC plus lisible** : maquette v765 codée (cartes à filet, une action pleine par écran, actions rares dans ⋯ `OrcMore`, Montage en deux colonnes, chiffres du tableau de bord en `KpiBand` et règles repliées, aujourd'hui en encre au Planning, dates en mots, phase écrite) ; nombres des onglets `PlanSwitch` en gris.
 - **V764** : **Ressort en fin de défilement** : `installOverscroll` (src/overscroll.js, `rubber` testé) — une zone qui défile arrivée au bout s'étire à la molette puis revient ; pas sur Mac ni au doigt, rien si « réduire les animations », `data-no-spring` pour refuser.
 - **V763** : **Turbines plus lisibles ; Transport des Achats** : maquette v763 codée (Production du kit de Jérémie : cartes à filet, flèches derrière « Modifier la page », frise en mots, aujourd'hui en encre ; Besoins : actions rares dans ⋯, trait rouge en tête, « N j de retard », logements gris) ; dates de la Liste aussi dans la fiche complète ; `achats.transport` ajouté aux accès.
 - **V762** : **Fiche d'un PJ, les infos de la Liste pour les autres** : `ficheAccess` (complète pour propriétaire, admins, rôle `cdp` avec bandeau « PJ de X », CdP ORC nommé ; atelier = Liste + jours de production + « Signaler un problème » ; autres = Liste), dates de la Liste en tuiles, « Poser une question à … » par `AskBox` sans montrer le fil.
-- **V761** : **Gantt des tâches plus lisible** : maquette v761 codée (synthèse du PJ à la forme des tâches, ✓ et filet sur ce qui est fini `opLook`, dates en mots `taskWhen`, départ en losange daté avec pointillés, épingles sans chevauchement, « Tout replier » en tête de colonne, carte par PJ au téléphone).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -27,7 +27,7 @@ import { T, setThemeMode, setDensity, D, mixHex, FZ, R, THEMES, DEFAULT_THEME, T
 import { ThemePicker } from "./components/ThemePicker";
 import { setSuperAdmin, isSuperAdmin, setOwner, CASH_FOR_ADMINS } from "./roles";
 import { setOrdoPjs } from "./cashinLink";
-import { useNavBack, setNavBack } from "./navBack"; // v671 : « ← Retour » vers la page d'où l'on vient
+import { useNavBack, setNavBack, reopenPass } from "./navBack"; // v671 : « ← Retour » vers la page d'où l'on vient
 import { setTurbMetaSaver } from "./turbCfg"; // v662 : configuration turbine recopiée de la fiche de lancement de fab vers la fiche projet
 import { presenceKind, getPjMeta, chefsOf, orcChefsOf, ALL_ETATS, ETAT_META, registerCustomEtats, registerEtatEdits, setSyncedPjMeta, setPjMetaOverrides, GAMME_OVERRIDE } from "./pjMeta";
 import { HomeView } from "./components/HomeView";
@@ -101,7 +101,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-08-v766-achats";
+const APP_BUILD_VERSION = "2026-12-08-v767-rai-photos-retour";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -162,7 +162,7 @@ export default function App(){
     if(authChecked)initialAuthResolvedRef.current=true;
     if(loggedIn&&!wasLoggedIn&&!isInitialResolution){
       setJustLoggedIn(true);
-      try{if(!readUrlState().pj)setView("home");}catch(e){} // v462
+      try{if(!readUrlState().pj){menuNavRef.current=true;setView("home");}}catch(e){} // v462 ; v767 : redirection, pas de retour
       const t=setTimeout(()=>setJustLoggedIn(false),9000); // v733 : la durée suit le chargement (1,2 à 6 s, puis 0,9 s d'ouverture) ; filet de sécurité
       return ()=>clearTimeout(t);
     }
@@ -1057,7 +1057,7 @@ export default function App(){
   const urlReady=useRef(false);
   useEffect(()=>{writeUrlState({p:view,s:curSub,pj:calSel||""},urlReady.current);urlReady.current=true;},[view,curSub,calSel]);
   const urlSubsRef=useRef(urlSubs);urlSubsRef.current=urlSubs;
-  useEffect(()=>{const h=()=>{const u=readUrlState();if(u.p&&URL_VIEWS.includes(u.p))setView(u.p);const sub=urlSubsRef.current[u.p];if(u.s&&sub)sub[1](u.s);setCalSel(u.pj||null);};window.addEventListener("popstate",h);return()=>window.removeEventListener("popstate",h);},[]);
+  useEffect(()=>{const h=()=>{menuNavRef.current=true;const u=readUrlState();if(u.p&&URL_VIEWS.includes(u.p))setView(u.p);const sub=urlSubsRef.current[u.p];if(u.s&&sub)sub[1](u.s);setCalSel(u.pj||null);};window.addEventListener("popstate",h);return()=>window.removeEventListener("popstate",h);},[]);
   // v444 : mesure de l'usage — poste et page (et sous-page), sans nom
   useEffect(()=>{if(currentUser&&view)logUsage(profileOf(profiles,currentUser.email).role,view+(curSub?"."+curSub:""));},[currentUser,profiles,view,curSub]);
   const [popPage,setPopPage]=useState(null),[raiPj,setRaiPj]=useState(null); // v520 : RAI ouverte en fenêtre
@@ -1160,7 +1160,7 @@ export default function App(){
   const testBenches=useMemo(()=>{const m={};((planDoc&&planDoc.pjs)||[]).forEach(p=>{if(p&&p.pj)m[p.pj]=p.steps&&p.steps.tests&&Number(p.steps.tests.banc)===2?2:1;});return m;},[planDoc]); // v338 (D10) : banc de chaque machine
   // v699 : une sous-page d'Achats ou de Production ORC fermée par Accès par page → la première permise (adresse ou choix mémorisé)
   useEffect(()=>{if(!accMe)return;const ach=["projets","synthese","transport","po","fournisseurs","articles","nomenclatures","configuration"];if(view==="achats"&&achTab!=="reglages"&&!subOk("achats."+achTab)){const t=ach.find(id=>subOk("achats."+id));if(t)setAchTab(t);}if(view==="prodatelier"&&prodSub!=="reglages"&&!subOk("prodorc."+prodSub)){const t=ORC_SUBS.map(x=>x[0]).find(id=>id!=="reglages"&&subOk("prodorc."+id));if(t)setProdSub(t);}},[view,achTab,prodSub,accMe]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(()=>{if(!currentUser)return;if(PLANNING_VIEWS.includes(view)&&planOk&&!planViewOk(view)){setView(firstPlanView());return;}if(view==="manager"&&mgrHidden.includes(managerTab)){const t=["fiche","livrables","serie","derives","retards"].find(x=>!mgrHidden.includes(x));if(t&&mgrOk){setManagerTab(t);return;}}if(view==="tests"&&testsAllowed.length&&!testsAllowed.includes(testsSub))setTestsSub(testsAllowed[0]);if(view==="turbines"&&turbAllowed.length&&!turbAllowed.includes(turbTab))setTurbTab(turbAllowed[0]);if((view==="access"&&!isOwner)||(PLANNING_VIEWS.includes(view)&&!planOk)||(view==="comments"&&!comOk)||(view==="manager"&&!mgrOk)||(view==="cashin"&&!canCash)||(view==="turbines"&&prodDoc!==null&&!canProdTurb)||(view==="achats"&&achatsDoc!==null&&!canAchats)||(view==="onboarding"&&onbDoc!==null&&!canOnb))setView("home");},[view,currentUser,canCash,isOwner,prodDoc,canProdTurb,achatsDoc,canAchats,planOk,comOk,mgrOk,onbDoc,canOnb]); // eslint-disable-line react-hooks/exhaustive-deps -- PLANNING_VIEWS est fixe
+  useEffect(()=>{if(!currentUser)return;if(PLANNING_VIEWS.includes(view)&&planOk&&!planViewOk(view)){menuNavRef.current=true;setView(firstPlanView());return;}if(view==="manager"&&mgrHidden.includes(managerTab)){const t=["fiche","livrables","serie","derives","retards"].find(x=>!mgrHidden.includes(x));if(t&&mgrOk){setManagerTab(t);return;}}if(view==="tests"&&testsAllowed.length&&!testsAllowed.includes(testsSub))setTestsSub(testsAllowed[0]);if(view==="turbines"&&turbAllowed.length&&!turbAllowed.includes(turbTab))setTurbTab(turbAllowed[0]);if((view==="access"&&!isOwner)||(PLANNING_VIEWS.includes(view)&&!planOk)||(view==="comments"&&!comOk)||(view==="manager"&&!mgrOk)||(view==="cashin"&&!canCash)||(view==="turbines"&&prodDoc!==null&&!canProdTurb)||(view==="achats"&&achatsDoc!==null&&!canAchats)||(view==="onboarding"&&onbDoc!==null&&!canOnb)){menuNavRef.current=true;setView("home");}},[view,currentUser,canCash,isOwner,prodDoc,canProdTurb,achatsDoc,canAchats,planOk,comOk,mgrOk,onbDoc,canOnb]); // eslint-disable-line react-hooks/exhaustive-deps -- PLANNING_VIEWS est fixe
   const [cashFocusApp,setCashFocusApp]=useState(null); // v217 : PJ à afficher dans la page Cash in (depuis une fiche projet)
   // v231 (demandé : « toute machine déjà expédiée a déjà effectué ses tests ») : à l'affichage, une machine expédiée a ses tests
   // validés (forced.auto, « Machine expédiée ») ; rien n'est écrit en base (retiré par saveTests).
@@ -1230,6 +1230,20 @@ export default function App(){
   const navMoreUp=useCallback(()=>{const el=navMidRef.current;setNavMore(!!el&&getComputedStyle(el).overflowY!=="visible"&&el.scrollHeight-el.scrollTop-el.clientHeight>4);},[]);
   useEffect(()=>{const el=navMidRef.current;if(!el)return undefined;navMoreUp();if(typeof ResizeObserver==="undefined")return undefined;const ro=new ResizeObserver(navMoreUp);ro.observe(el);[...el.children].forEach(c=>ro.observe(c));return()=>ro.disconnect();},[navMoreUp,grpClosed,subsOpen,subsClosed,view,navOpen]); // v516 (« supprime le menu seulement avec des logos ») : plus de mode icônes seules
   const [navPal,setNavPal]=useState(false);
+  // v767 (demandé : « toujours mettre en place un retour en arrière quand il y a passage d'une page à une autre au lieu de refaire tout le
+  // chemin avec plusieurs clics ») : une page ouverte depuis une autre (cadran, lien, pastille, fiche…) montre « ← Retour : page d'avant » ;
+  // un clic du menu, de la palette, du retour lui-même ou du bouton Précédent du navigateur n'en pose pas ; un retour posé par la page
+  // (navBack.at = la page ouverte, ex. Passeport → Turbines) est gardé ; passer d'une vue du Planning à une autre n'en pose pas.
+  const menuNavRef=useRef(false),prevViewRef=useRef(view),prevMgrRef=useRef(managerTab);
+  const MGR_LABEL={serie:"Passeport ORC",orc:"Passeport ORC",fiche:"Fiches projet",livrables:"Livrables produit",sn:"S/N et états",retards:"Retards"};
+  const viewLabel=(v,mt)=>{if(v==="manager")return MGR_LABEL[mt]||"Manager";for(const g of NAV_TREE)for(const it of g.items){if(it.id===v)return it.l;const sb=(it.subs||[]).find(x=>x.id===v);if(sb)return PLANNING_VIEWS.includes(v)?"Planning › "+sb.l:sb.l;}return "page précédente";};
+  useEffect(()=>{const pv=prevViewRef.current,pm=prevMgrRef.current;prevViewRef.current=view;if(pv===view)return;const fromMenu=menuNavRef.current;menuNavRef.current=false;
+    if(fromMenu){if(navBack&&navBack.at!==view)setNavBack(null);return;}
+    if(navBack&&navBack.at===view)return;
+    if(PLANNING_VIEWS.includes(pv)&&PLANNING_VIEWS.includes(view))return;
+    setNavBack({label:viewLabel(pv,pm),view:pv,mgrTab:pv==="manager"?pm:undefined,at:view,auto:true});
+  },[view]); // eslint-disable-line react-hooks/exhaustive-deps -- v767 : seul le changement de page compte ; navBack et le menu sont lus au moment du passage
+  useEffect(()=>{if(view==="manager")prevMgrRef.current=managerTab;},[view,managerTab]);
   useEffect(()=>{const f=e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()==="k"&&view!=="manager"&&loggedIn){e.preventDefault();setNavPal(o=>!o);}};window.addEventListener("keydown",f);return()=>window.removeEventListener("keydown",f);},[view,loggedIn]);
   const palettePjs=useMemo(()=>dataWithOverrides.filter(r=>r&&r.pj).map(r=>({pj:r.pj,etat:r.etat,nomProjet:getPjMeta(r.pj,r).nomProjet||""})),[dataWithOverrides]);
   const navGroups=NAV_TREE.map(g=>({label:g.g||"Accueil",entries:g.items.flatMap(it=>[{id:it.id,label:it.l,icon:it.icon,hint:"",go:it.go},...(it.subs||[]).map(sb=>({id:it.id+"-"+sb.id,label:it.l+" › "+sb.l,icon:it.icon,hint:"",go:sb.go}))])}));
@@ -1254,7 +1268,7 @@ export default function App(){
               comments={comments} delays={delays} delayTypes={delayTypes} setDelayTypes={setDelayTypesAndSave} addDelayAllocationMulti={addDelayAllocationMulti} deleteDelayAllocation={deleteDelayAllocation}
               turbineDoc={turbineDoc} saveTurbines={saveTurbines} onOpenHomeRoles={isOwner?(()=>{try{localStorage.setItem("enogia_home_manage","1");}catch(e){}setView("home");}):null} onOpenCashPage={canCash?(pj=>{setCashFocusApp({pj,n:Date.now()});setView("cashin");}):null} currentUserEmail={currentUser?.email} authorName={authorName} buildVersion={canEditMeta?APP_BUILD_VERSION:null} profiles={profiles} saveProfiles={saveProfiles} savePjMetaOverride={savePjMetaOverride} savePjMetaMulti={savePjMetaMulti} addCommentMulti={addCommentMulti} addComment={addComment} resolveComment={resolveComment} deleteComment={deleteComment}/>;
   const pagesFor=view=>(<>
-            {view==="inbox"&&<Navigate0 go={()=>setView("home")}/>}{/* v324 : plus de page « À traiter » (la cloche ouvre le pop-up) */}
+            {view==="inbox"&&<Navigate0 go={()=>{menuNavRef.current=true;setView("home");}}/>}{/* v324 : plus de page « À traiter » (la cloche ouvre le pop-up) */}
             {view==="home"&&<HomeView onCloseManage={isOwner?()=>{setManagerTab("accueils");setView("manager");}:undefined} accessRoles={rolesOf(accessDoc)} demandes={comOk?demInbox:null} savDoc={canSav?savDoc:null} savDem={canSav?demDoc:null} achatsDoc={canAchats?achatsDoc:null} achatsApi={canAchats&&achEdit?achatsApi:null} changeLog={changeLog} parcPjs={Object.keys((savDoc&&savDoc.parc)||{})} transports={transportsDoc} produit={produitDoc} pinOk={pinOk} testsDoc={canSeeTests?testsView:null} data={dataWithOverrides} comments={comments} myEmail={currentUser&&currentUser.email} myName={authorName} people={peopleAll} unseenChanges={unseenChanges} lastImport={lastImport} onOpenPj={setCalSel} onGo={setView} profiles={profiles} owner={isOwner} cash={canCash} turbineDoc={turbineDoc} onOpenCash={canCash?(s=>{if(s==="enc")setCashSub("enc");setView("cashin");}):null} prodDoc={prodDoc} canProdTurb={canProdTurb} productionExclusions={productionExclusions} plan={planDoc&&planDoc.plan} closurePeriods={closurePeriods} saveHomeLayout={isOwner?saveHomeLayout:null}/>}
             {/* v545 (demandé : « enlever » le bandeau de chiffres de la Liste) : DashboardSummary retiré de la Liste */}
             {view==="table"&&<TableView canWatch={isSuperAdmin()||isOwner||["achats","cdp"].includes((profileOf(profiles,currentUser&&currentUser.email)||{}).role)} data={filtered} progress={progressEff} df={df} setDf={setDf} onSetDepart={onSetDepart} setEtatFor={setEtatFor} setClientPresenceFor={setClientPresenceFor}
@@ -1293,7 +1307,7 @@ export default function App(){
                 « Publier » seul modifie le planning lu par tous. Liens entre PJ, dates imposées, une production / un banc à la fois, charge par semaine. */}
             {view==="access"&&isOwner&&<AccessPage sub={accSub} onSub={setAccSub} onPeople={goMgr("personnes")} profiles={profiles} saveProfiles={saveProfiles} accessDoc={accessDoc} saveAccess={saveAccess} people={peopleAll} ownerEmails={OWNER_EMAILS}/>}
             {view==="cashin"&&canCash&&<CashInTab authorName={authorName} focus={cashFocusApp} planRows={dataWithOverrides} sub={cashSubOk(cashSub)?cashSub:(["table","enc","lundi"].find(cashSubOk)||"table")} onSub={setCashSub} subOk={cashSubOk} canEdit={cashEdit} canWeekly={cashAdmin} me={{email:currentUser&&currentUser.email,name:authorName}}/>}
-            {view==="sav"&&canSav&&<PageGuard name="SAV / MES"><SavPage doc={savDoc} dem={demDoc} turbReqs={prodDoc&&prodDoc.besoins} onSetAlloc={savEdit?(id,alloc)=>prodApi.setAlloc(id,alloc):null} onOpenTurb={canProdTurb&&turbAllowed.includes("orc")?()=>{setTurbTab("orc");setView("turbines");}:null} api={savApi} demApi={demApi} rows={dataWithOverrides} level={savLvl} canCost={savCost} me={currentUser&&currentUser.email} myName={authorName} myPjs={myPjList} team={savTeam} skills={{me:currentUser&&currentUser.email,name:authorName,admin:savLvl==="a",owner:isOwner,people:skillPeople}} sub={savSub} onSub={setSavSub} allowSubs={savAllowed} onOpenPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} focusPj={savFocus}/></PageGuard>}
+            {view==="sav"&&canSav&&<PageGuard name="SAV / MES"><SavPage doc={savDoc} dem={demDoc} turbReqs={prodDoc&&prodDoc.besoins} onSetAlloc={savEdit?(id,alloc)=>prodApi.setAlloc(id,alloc):null} onOpenTurb={canProdTurb&&turbAllowed.includes("orc")?()=>{setTurbTab("orc");setView("turbines");}:null} api={savApi} demApi={demApi} rows={dataWithOverrides} level={savLvl} canCost={savCost} me={currentUser&&currentUser.email} myName={authorName} myPjs={myPjList} team={savTeam} skills={{me:currentUser&&currentUser.email,name:authorName,admin:savLvl==="a",owner:isOwner,people:skillPeople}} sub={savSub} onSub={setSavSub} allowSubs={savAllowed} onOpenPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}} onOpenPass={projOk&&!mgrHidden.includes("serie")?pj=>{setNavBack({label:"Parc SAV",view:"sav",at:"manager",before:()=>setSavSub("parc")});reopenPass(pj);setManagerTab("serie");setView("manager");}:null} focusPj={savFocus}/></PageGuard>}
             {view==="achats"&&canAchats&&<PageGuard name="Achats / Appro"><Achats doc={achatsDoc} api={achatsApi} rows={dataWithOverrides.map(r=>({pj:r.pj,nomProjet:getPjMeta(r.pj,r).nomProjet||"",gamme:r.gamme||"",etat:r.etat,arrivee:r.arrivee||null,depart:r.depart||null}))} canEdit={achEdit} owner={isOwner} admin={accMe?accAt("achats","a"):canAchatsL} tab={achTab} onTab={setAchTab}/></PageGuard>}
             {/* v267 (demandé : « un seul onglet Turbines ») : production (seule saisie) + besoins des ORC (calculés) ; l'ancien pool n'est plus affiché */}
             {view==="turbines"&&canProdTurb&&<PageGuard name="Turbines"><TurbinesHub doc={prodDoc} api={prodApi} authorName={authorName} savDoc={canSav?savDoc:null} rows={dataWithOverrides} canEdit={turbEdit} owner={isOwner} tab={turbTab} onTab={setTurbTab} allowTabs={turbAllowed} savePjMeta={savePjMetaOverride}/></PageGuard>}
@@ -1326,7 +1340,7 @@ export default function App(){
   return(<>{justLoggedIn&&loginLayer}<MentionCtx.Provider value={mentionCtx}><ChangeMarksContext.Provider value={changeMarks}><div className="enogia-fade-in enogia-shell" style={{fontFamily:T.font,fontSize:FZ.md,...halosStyle(),minHeight:"100vh",color:T.ink900,display:"flex"}}>
     <style>{"*{box-sizing:border-box;}"}</style>
     <Toaster/>
-    {navBack&&navBack.at===view&&<button type="button" className="e-btn e-btn-sec" onClick={()=>{const b=navBack;setNavBack(null);if(b.before)b.before();if(b.mgrTab)setManagerTab(b.mgrTab);setView(b.view);}} aria-label={"Retour : "+navBack.label} style={{...btn("sec","sm"),position:"fixed",left:"50%",bottom:16,transform:"translateX(-50%)",zIndex:60,boxShadow:T.shadowLg,borderRadius:999,gap:6}}><NavIcon name="caretLeft" size={14}/>Retour au {navBack.label}</button>}{/* v671 */}
+    {navBack&&navBack.at===view&&<button type="button" className="e-btn e-btn-sec" onClick={()=>{const b=navBack;menuNavRef.current=true;setNavBack(null);if(b.before)b.before();if(b.mgrTab)setManagerTab(b.mgrTab);setView(b.view);}} aria-label={"Retour : "+navBack.label} style={{...btn("sec","sm"),position:"fixed",left:"50%",bottom:16,transform:"translateX(-50%)",zIndex:60,boxShadow:T.shadowLg,borderRadius:999,gap:6}}><NavIcon name="caretLeft" size={14}/>{navBack.auto?"Retour : "+navBack.label:"Retour au "+navBack.label}</button>}{/* v671 ; v767 : retour posé tout seul */}
     {presentation&&<button onClick={()=>setPresentation(false)} title="Quitter le mode présentation (Échap)" className="enogia-btn-tap" style={{position:"fixed",right:16,bottom:16,zIndex:10010,border:"none",borderRadius:999,padding:"8px 16px",background:T.ink900,color:T.surface,fontFamily:T.font,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",boxShadow:T.shadowFloat}}>Mode présentation · Quitter (Échap)</button>}
     {screenOpen&&<React.Suspense fallback={null}><WorkshopScreen data={dataWithOverrides} productionExclusions={productionExclusions} closurePeriods={closurePeriods} changeLog={changeLog} darkMode={darkMode} onClose={()=>setScreenOpen(false)}/></React.Suspense>}
     {loggedIn&&!justLoggedIn&&!screenOpen&&overridesLoaded&&unseenReleases.length>0&&<React.Suspense fallback={null}><ReleasePopup releases={unseenReleases} userName={authorName} onClose={markReleasesSeen} onGo={v=>{setCalSel(null);setView(v);}} canGo={v=>v==="home"||v==="manager"?(v==="home"||mgrOk):VIEWS.some(x=>x.id===v)||(v==="sav"&&canSav)}/></React.Suspense>}
@@ -1357,7 +1371,7 @@ export default function App(){
         <div id={"enogia-grp-"+g} key={g+"-"+(grpAnim[g]||0)} role="group" aria-label={g||"Accueil"} className={(closed?"enogia-grp-closed":"")+(grpAnim[g]?" enogia-cl-in":"")} style={{display:"flex",flexDirection:"column",gap:4,marginTop:g?0:12}}>
         {items.map(it=>{const on=it.on,hasSubs=it.subs&&it.subs.length>1,showSubs=(on?!subsClosed.has(it.id):subsOpen.has(it.id))&&hasSubs;return(<React.Fragment key={it.id}>
           <div style={{position:"relative"}}>
-          <button className="enogia-nav-btn e-hov e-hov-ink" data-on={on?"1":"0"} onClick={()=>{it.go();try{window.scrollTo({top:0});}catch(e){}if(!hasSubs)setNavPeek(false);}} /* v381 : une entrée à sous-pages garde le menu ouvert : ses sous-pages se déplient sous elle */ title={it.l} aria-label={it.badge?it.l+", "+it.badge+(it.late?", dont en retard":""):it.l} aria-current={on?"page":undefined}
+          <button className="enogia-nav-btn e-hov e-hov-ink" data-on={on?"1":"0"} onClick={()=>{menuNavRef.current=true;it.go();try{window.scrollTo({top:0});}catch(e){}if(!hasSubs)setNavPeek(false);}} /* v381 : une entrée à sous-pages garde le menu ouvert : ses sous-pages se déplient sous elle */ title={it.l} aria-label={it.badge?it.l+", "+it.badge+(it.late?", dont en retard":""):it.l} aria-current={on?"page":undefined}
             style={{position:"relative",width:navCompact?40:"100%",height:40,borderRadius:navCompact?12:12,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:navCompact?"center":"flex-start",gap:12,padding:navCompact?0:"0 12px",background:on?NAV.bgOn:"transparent",color:on?NAV.inkOn:NAV.ink,fontFamily:T.font,fontSize:FZ.sm,fontWeight:on?600:500,whiteSpace:"nowrap",transition:"background var(--e-dur-menu) ease, color var(--e-dur-menu) ease","--nav-mark":NAV.mark,"--e-hov-bg":NAV.hover,"--e-hov-ink":NAV.hoverInk}}
             aria-expanded={hasSubs?!!showSubs:undefined}>
             <NavIcon name={it.icon} size={19} fill={on}/>{!navCompact&&<span className="enogia-nav-lab" style={{flex:1,textAlign:"left"}}>{it.l}</span>}{!!it.badge&&!navCompact&&<span aria-hidden="true" className="enogia-nav-n" style={{minWidth:20,textAlign:"right",fontVariantNumeric:"tabular-nums",fontSize:13,fontWeight:it.late?600:500,color:it.late?T.red600:NAV.ink}}>{it.badge>99?"99+":it.badge}</span>}{hasSubs&&!navCompact&&<span aria-hidden="true" style={{width:28,flexShrink:0}}/>}</button>
@@ -1366,7 +1380,7 @@ export default function App(){
             <span style={{display:"inline-flex",transform:showSubs?"rotate(0deg)":"rotate(-90deg)",transition:"transform var(--e-dur-menu) var(--e-ease)"}}><NavIcon name="chevronDown" size={13}/></span></button>}
           </div>
           {showSubs&&<div role="group" aria-label={"Pages de "+it.l} className="enogia-nav-subs enogia-cl-in" style={{display:"flex",flexDirection:"column",margin:"0 0 4px 30px",paddingLeft:8,borderLeft:"1px solid "+(NAV.industrial?"rgba(255,255,255,.16)":T.line)}}>
-            {it.subs.map(sb=><button key={sb.id} type="button" className="enogia-nav-sub" onClick={()=>{sb.go();try{window.scrollTo({top:0});}catch(e){}setNavPeek(false);}} aria-current={sb.on?"page":undefined}
+            {it.subs.map(sb=><button key={sb.id} type="button" className="enogia-nav-sub" onClick={()=>{menuNavRef.current=true;sb.go();try{window.scrollTo({top:0});}catch(e){}setNavPeek(false);}} aria-current={sb.on?"page":undefined}
               style={{position:"relative",border:"none",background:"transparent",textAlign:"left",cursor:"pointer",padding:"6px 8px",minHeight:30,borderRadius:8,fontFamily:T.font,fontSize:FZ.sm,fontWeight:sb.on?600:500,color:sb.on?NAV.inkOn:NAV.ink,whiteSpace:"nowrap"}}>{sb.l}</button>)}
           </div>}
         </React.Fragment>);})}
@@ -1381,7 +1395,7 @@ export default function App(){
       </div>
     </nav>
     </div>
-    {navPal&&<ManagerPalette groups={navGroups} data={palettePjs} activeKey={view+":"} storageKey="enogia_nav_recent" onGo={f=>f()} onOpenPj={pj=>setCalSel(pj)} onClose={()=>setNavPal(false)}/>}
+    {navPal&&<ManagerPalette groups={navGroups} data={palettePjs} activeKey={view+":"} storageKey="enogia_nav_recent" onGo={f=>{menuNavRef.current=true;f();}} onOpenPj={pj=>setCalSel(pj)} onClose={()=>setNavPal(false)}/>}
 
     {/* ── Colonne principale ── */}
     <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",minHeight:"100vh"}}>

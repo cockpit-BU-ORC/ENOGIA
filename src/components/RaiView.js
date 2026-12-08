@@ -29,6 +29,8 @@ import { placeBySn, placeByName, searchPoints } from "../photoPlace"; // v672
 import { RAI_TILES, raiTileStats, raiTodo } from "../raiTiles"; // v684
 // v625 : lecture du S/N à la caméra (code-barres / QR en direct, sinon texte de la plaque par OCR local), comme dans Production ORC
 const SerialScan = lazyPage(() => import("../prodOrcSerial"));
+// v767 : photos en direct (caméra ouverte, point par point), chargées à l'ouverture
+const RaiLiveCam = lazyPage(() => import("./RaiLiveCam"));
 // v725 (Encre, point B) : outil de la RAI = bouton discret, le choisi sur fond doux
 const tool = on => ({ ...btn("ghost", "sm"), ...(on ? { background: T.surfaceAlt, color: T.ink900, fontWeight: 600 } : {}) });
 
@@ -77,6 +79,15 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   // photos d'un point (plaque d'un composant, constat d'une inspection)
   const shotsOf = id => (photos || []).filter(p => p.ref === id);
   const takePhoto = (x, shot) => { if (!api || !api.uploadPhoto) { notify("Les photos s'ajoutent depuis le passeport de la machine", "info"); return; } target.current = { ref: x.id, shot }; if (fileRef.current) fileRef.current.click(); };
+  // v767 : photos en direct — les points à photographier (plaques puis constats), dans l'ordre de la RAI
+  const [cam, setCam] = useState(null);
+  const camPoints = () => SECS.filter(sc => sc.id === "comps" || sc.id === "visu").flatMap(sc => sc.groups.flatMap(([g, L]) => L.filter(x => !((R && R.compOff) || []).includes(x.id))
+    .map(x => ({ id: x.id, group: (sc.id === "comps" ? "Identification" : "Inspection visuelle") + (g ? " · " + g : ""), shot: (sc.id === "comps" ? "Plaque · " : "") + x.label, n: shotsOf(x.id).length }))));
+  const openCam = () => { if (!api || !api.uploadPhoto) { notify("Les photos s'ajoutent depuis le passeport de la machine", "info"); return; }
+    const L = camPoints(), [k0, g0] = String(room).split(":"), inRoom = L.filter(x => (k0 === "sn" || k0 === "visu") && x.group.endsWith(" · " + g0) && x.group.startsWith(k0 === "sn" ? "Identification" : "Inspection"));
+    const first = inRoom.find(x => !x.n) || inRoom[0] || L.find(x => !x.n) || L[0]; setCam({ points: L, start: first && first.id }); };
+  const camShot = async (x, blob) => { try { const full = await shrinkImage(blob, 1600, 0.82), thumb = await shrinkImage(blob, 360, 0.7);
+    return !!(await api.uploadPhoto(r.pj, full, thumb, { id: newPhotoId(), step: "rai", shot: x.shot, note: "Prise en direct", ref: x.id })); } catch (e) { return false; } };
   const onFile = async e => {
     const files = [...(e.target.files || [])]; e.target.value = ""; const tg = target.current; if (!files.length || !tg) return;
     setBusy(tg.ref); setMsg("");
@@ -221,6 +232,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const tsel = tileOf(selT), st = tsel ? TS.by[selT] : null;
   return <div className={"rai2" + (inline ? " rai2-inline" : "")} style={vars}>
     {scan && createPortal(<div style={{ position: "fixed", inset: 0, zIndex: 1200 }}><React.Suspense fallback={null}><SerialScan comp={scan.label} hist={[]} onClose={() => setScan(null)} onAccept={val => { writeSn(scan, val); setScan(null); notify("N° de série enregistré : " + val, "ok"); }} /></React.Suspense></div>, document.body)} {/* v625 : au-dessus de la fenêtre de la RAI */}
+    {cam && <React.Suspense fallback={null}><RaiLiveCam pj={r.pj} points={cam.points} start={cam.start} onShot={camShot} onClose={() => setCam(null)} /></React.Suspense>}
     <input ref={fileRef} type="file" accept="image/*" capture="environment" multiple aria-label="Photo à envoyer" style={{ display: "none" }} onChange={onFile} />
     <input ref={xlRef} type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*" aria-label="Fichier RAI Excel et photos à importer" style={{ display: "none" }} onChange={onXl} />
     <input ref={dirRef} type="file" multiple webkitdirectory="" directory="" aria-label="Dossier de photos du RAI à importer" style={{ display: "none" }} onChange={onXl} />
@@ -234,6 +246,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       </div>
       {/* v725 (Encre, point B) : outils en mots avec leur icône, le choisi sur fond doux */}
       <div className="rai2-tools e-tb"><span className="rai2-ref">{info.ref}</span><span style={{ flex: 1 }} />
+        {canEdit && api && api.uploadPhoto && <button type="button" onClick={openCam} className="e-btn e-btn-ghost" style={tool(false)} title="La caméra reste ouverte : chaque photo se range sur le point affiché, puis on passe au suivant"><NavIcon name="image" size={14} />Photos en direct</button>}
         <button type="button" onClick={() => setRoom("photos")} aria-pressed={kind === "photos"} className="e-btn e-btn-ghost" style={tool(kind === "photos")}><NavIcon name="image" size={14} />Photos du projet · {(photos || []).length}</button>
         <button type="button" onClick={() => setRoom("info")} aria-pressed={kind === "info"} className="e-btn e-btn-ghost" style={tool(kind === "info")}><NavIcon name="list" size={14} />Informations de la machine</button>
         <button type="button" onClick={() => xlRef.current && xlRef.current.click()} disabled={busy === "xl"} title="Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier" className="e-btn e-btn-ghost" style={tool(false)}><NavIcon name="upload" size={14} />{busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)"}</button>

@@ -158,7 +158,7 @@ function Checks({ items, value, onChange, disabled }) {
       style={{ ...chipStyle(v), cursor: disabled ? "default" : "pointer" }}>{v ? "✓ " : ""}{x}</button>; })}</div>;
 }
 
-export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demApi, rows, level = "r", canCost, me, myName, myPjs, team, sub: subP, onSub, allowSubs, onOpenPj, focusPj, skills }) {
+export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demApi, rows, level = "r", canCost, me, myName, myPjs, team, sub: subP, onSub, allowSubs, onOpenPj, onOpenPass, focusPj, skills }) {
   const canEdit = level === "w" || level === "a", isAdmin = level === "a";
   const D = doc || {}, tickets = D.tickets || {}, demandes = (dem && dem.items) || {};
   setTicketTypes(D.ticketTypes); // v697 : types de ticket réglés par le SAV (lien vivant de savFlow)
@@ -236,7 +236,7 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
         if (await demApi.put("items", d.id, dem)) notify(ok ? "Nouvelles dates appliquées à l'intervention " + (d.iid || "") + (r.inter && inters[d.iid] && inters[d.iid].st === "Planifiée" ? " (à revalider avec le client)" : "") : "Changement de date refusé", "ok"); }} />}
     {sub === "competences" && skills && <React.Suspense fallback={<div style={{ color: T.ink500, padding: 20 }}>Chargement des compétences…</div>}><SavSkills {...skills} /></React.Suspense>}
     {sub === "dispo" && canEdit && <DispoView techs={techs} dispo={D.dispo || {}} inters={inters} resa={resaOf(D)} onResa={r => api.setField("resa", r)} onSave={d => api.setField("dispo", d)} onTeam={() => setTeamDlg(true)} />}
-    {sub === "parc" && <ParcView {...{ rows, metaOf, parc: D.parc, tickets, canEdit, onOpenPj }} fournTypes={fournTypesOf(D)} onTypes={() => setTypesDlg(true)} onEdit={(pj, p) => setParcDlg({ pj, p })} />}
+    {sub === "parc" && <ParcView {...{ rows, metaOf, parc: D.parc, tickets, canEdit, onOpenPj, onOpenPass }} fournTypes={fournTypesOf(D)} onTypes={() => setTypesDlg(true)} onEdit={(pj, p) => setParcDlg({ pj, p })} />}
     {sub === "kpi" && <SavKpiView doc={D} techs={techs} canCost={canCost} nomOf={nomOf} />}
     {typesDlg && <TypesDialog types={fournTypesOf(D)} onClose={() => setTypesDlg(false)} onSave={async L => { if (await api.setField("fournTypes", L)) setTypesDlg(false); }} />}
 
@@ -869,7 +869,9 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
 }
 
 /* ── Parc ── */
-function ParcView({ rows, metaOf, parc, tickets, canEdit, onEdit, onOpenPj, fournTypes, onTypes }) {
+// v767 (demandé : « quand je clique sur une machine du parc SAV, ça doit m'ouvrir son passeport ORC ») : clic sur la ligne = passeport
+// (onOpenPass, avec « ← Retour au Parc SAV ») ; la fiche du parc s'ouvre par « Modifier » (visible au survol, au clavier, au doigt)
+function ParcView({ rows, metaOf, parc, tickets, canEdit, onEdit, onOpenPj, onOpenPass, fournTypes, onTypes }) {
   const [filt, setFilt] = useState("all"), [q, setQ] = useState("");
   const all = parcOf(rows, metaOf, parc, tickets);
   const L = all.filter(p => filt === "all" || (filt === "ctr" ? p.info.contrat && p.info.contrat !== "Sans contrat" : !p.info.contrat || p.info.contrat === "Sans contrat"))
@@ -884,8 +886,10 @@ function ParcView({ rows, metaOf, parc, tickets, canEdit, onEdit, onOpenPj, four
     <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pays: "Lieu", orc: "ORC", fourn: "Fournitures", app: "Application", ctr: "Contrat" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
       <SortHead fc={fc} filt={P_FILT} sort={sort} onSort={setSort} cols={[["pj", "PJ"], ["pays", "Lieu"], ["orc", "ORC"], ["fourn", "Fournitures ENOGIA"], ["mes", "Mise en service"], ["app", "Application"], ["ctr", "Contrat"], ["prev", "Prochaine préventive"], ["open", "Tickets ouverts", true]]} />
       <tbody>{sorted.map(p => { const c = p.info.contrat;
-        return <tr key={p.pj} onClick={() => (canEdit ? onEdit(p.pj, { ...p.info, pays: p.info.pays || p.pays }) : onOpenPj && onOpenPj(p.pj))} className="e-hov" style={{ cursor: "pointer", "--e-hov-bg": T.surface }}>
-          <td style={tableTd()}><PjPlate pj={p.pj} /> <span style={{ color: T.ink900 }}>{p.nom}</span>{p.manuel && <span style={{ marginLeft: 6 }}><Pill tone="muted">hors planning</Pill></span>}</td>
+        const edit = () => onEdit(p.pj, { ...p.info, pays: p.info.pays || p.pays });
+        return <tr key={p.pj} onClick={() => (onOpenPass ? onOpenPass(p.pj) : canEdit ? edit() : onOpenPj && onOpenPj(p.pj))} className="e-hov e-act-scope" title={onOpenPass ? "Ouvrir le passeport ORC de " + p.pj : undefined} style={{ cursor: "pointer", "--e-hov-bg": T.surface }}>
+          <td style={tableTd()}><PjPlate pj={p.pj} /> <span style={{ color: T.ink900 }}>{p.nom}</span>{p.manuel && <span style={{ marginLeft: 6 }}><Pill tone="muted">hors planning</Pill></span>}
+            {onOpenPass && canEdit && <button type="button" className="e-act" onClick={e => { e.stopPropagation(); edit(); }} aria-label={"Modifier la fiche du parc de " + p.pj} style={{ ...linkBtn(), marginLeft: 8 }}>Modifier</button>}</td>
           <td style={tableTd()}>{[p.info.ville, p.pays].filter(Boolean).join(", ") || "—"}</td><td style={tableTd()}>{p.gammes.join(", ") || "—"}</td>
           <td style={tableTd({ wrap: true })}>{fournLabel(p.info.fourn) || "—"}</td>
           <td style={tableTd()}>{p.info.mes ? fd(p.info.mes) + "/" + String(p.info.mes).slice(2, 4) : p.depart ? "partie le " + fd(p.depart) : "—"}</td>
