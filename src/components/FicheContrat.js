@@ -12,8 +12,9 @@ import { PEN_REFS, PEN_DEFAULT, penaltyCalc, ficheBase, siblingsOf, pjBase } fro
 import { askConfirm } from "../confirm";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { AF } from "../autoFocusOk";
+import { dateWords } from "../dateWords"; // v772
 
-const fd = iso => iso ? new Date(String(iso).slice(0, 10) + "T12:00:00").toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const fd = iso => dateWords(iso && String(iso).slice(0, 10)); // v772 : en mots
 const capLbl = () => ({ fontSize: FZ.xs, fontWeight: 500, color: T.ink500, letterSpacing: ".01em" });
 const inp = dirty => ({ padding: "4px 8px", borderRadius: 8, border: "1.5px solid " + (dirty ? T.teal500 : T.line), background: T.card, color: T.ink900, fontSize: FZ.sm, fontWeight: 600, fontFamily: T.font, minWidth: 0, width: "100%" });
 const btn = () => themeBtn("sec", "sm"); // v291 (lot H) : bouton commun

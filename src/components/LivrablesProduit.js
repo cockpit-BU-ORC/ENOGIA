@@ -8,7 +8,7 @@
 import React, { useMemo, useState } from "react";
 import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { createPortal } from "react-dom";
-import { T, btn, glassPanel } from "../theme";
+import { T, btn, glassPanel, inkOn } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
 import { tableTd, SortTh, useSort, Segmented, notify } from "./SharedUI";
 import { KpiRow, CAT_COLORS } from "./ManagerParts";
@@ -17,10 +17,11 @@ import { AF } from "../autoFocusOk";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { sortOpts } from "../launchFab";
 import { pjBase, livItems, histOf, annonceOf, reportsOf, deadlineGap, livEcart, livStats, isAsked } from "../livrables";
+import { dateWords } from "../dateWords"; // v772
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
-const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
-const fdy = iso => (iso ? fd(iso) + "/" + String(iso).slice(0, 4) : "—");
+const fd = iso => dateWords(iso && String(iso).slice(0, 10)); // v772 : en mots
+const fdy = fd;
 const uid = () => "l" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const inp = () => ({ borderRadius: 10, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, padding: "8px 10px", font: "inherit", fontSize: 14, boxSizing: "border-box", width: "100%", minHeight: 36 });
 const lab = () => ({ display: "flex", flexDirection: "column", gap: 5, fontSize: 12.5, fontWeight: 600, color: T.ink700 });
@@ -173,7 +174,7 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
       <span style={{ flex: 1 }} />
       {api && <button type="button" style={btn("pri", "sm")} onClick={() => setAsk(true)}>＋ Demander un livrable</button>}
     </div>
-    <KpiRow items={[[S.wait, "En attente", null, "demandés au Produit"], [S.late, "En retard sur la deadline", S.late ? T.red600 : null, "date annoncée après la deadline"],
+    <KpiRow band items={[[S.wait, "En attente", null, "demandés au Produit"], [S.late, "En retard sur la deadline", S.late ? T.red600 : null, "date annoncée après la deadline"],
       [S.moved, "Dates repoussées", null, "ces 7 derniers jours"], [S.doneM, "Livrés ce mois", null, S.doneM ? "dont " + S.onTime + " à l'heure" : "aucun pour l'instant"],
       [S.avg == null ? "—" : (S.avg > 0 ? "+" : "") + String(S.avg).replace(".", ",") + " j", "Écart moyen", S.avg > 0 ? T.red600 : S.avg != null ? T.emerald600 : null, "livré vs 1ʳᵉ date annoncée"]]} />
     <small style={{ fontSize: 12, color: T.ink500, marginTop: -6 }}>En retard = date annoncée (ou deadline dépassée) après la deadline · écart moyen sur les livrables livrés ayant une date annoncée</small>
@@ -188,7 +189,8 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
           <td style={td({ wrap: true, ink: T.ink900 })}><button type="button" onClick={() => setSelId(l.id)} style={{ all: "unset", position: "relative", cursor: "pointer", fontWeight: 600 }}>{l.nom}</button>{l.par && <small style={{ display: "block", color: T.ink500 }}>{l.par}</small>}</td>
           <td style={td()}>{isAsked(l) ? fd(l.demandeAt) : <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 500, color: T.ink700, whiteSpace: "nowrap" }}><i aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 99, background: T.amber500, flexShrink: 0 }} />à demander</span>}</td><td style={td({ ink: !l.livre && l.deadline && l.deadline < t0 ? T.red600 : T.ink700 })}>{fd(l.deadline)}</td>
           <td style={td({ wrap: true })}><Annonces l={l} /></td><td style={td({ num: true })}><Gap d={g} /></td>
-          <td style={td({ align: "center" })}><label style={{ display: "inline-flex", padding: 4, cursor: "pointer" }}><input type="checkbox" checked={!!l.livre} disabled={!api} title={!api ? "Lecture seule" : undefined} aria-label={"Livré : " + l.nom} onChange={() => toggle(l)} style={{ width: 18, height: 18, margin: 0, cursor: "pointer" }} /></label></td>
+          <td style={td({ align: "center" })}><button type="button" role="checkbox" aria-checked={!!l.livre} disabled={!api} title={!api ? "Lecture seule" : l.livre ? "Livré — cliquer pour annuler" : "Marquer comme livré"} aria-label={"Livré : " + l.nom} onClick={() => toggle(l)}
+            style={{ all: "unset", position: "relative", boxSizing: "border-box", width: 24, height: 24, borderRadius: 6, display: "inline-grid", placeItems: "center", cursor: api ? "pointer" : "default", background: l.livre ? T.ink900 : "transparent", boxShadow: l.livre ? "none" : "inset 0 0 0 1.5px " + T.ink300, color: l.livre ? inkOn(T.ink900) : "transparent", fontSize: 14, fontWeight: 600 }}>✓</button></td>
           <td style={td({ num: true })}>{l.livre ? <Ecart d={livEcart(l)} /> : <span style={{ color: T.ink500 }}>—</span>}</td></tr>; })}</tbody></table>
         : <p style={{ margin: 0, padding: "18px 10px", fontSize: 13, color: T.ink500 }}>{st === "todo" ? "Rien à demander : « Demander un livrable » puis « Pas encore demandé » pour noter un livrable avant le point" : all.length ? "Aucun livrable pour ces filtres" : "Aucun livrable demandé : « Demander un livrable » envoie la première demande au Produit"}</p>}
     </div>

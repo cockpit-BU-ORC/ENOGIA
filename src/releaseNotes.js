@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v772",
+    date: "2026-12-08",
+    title: "V772 : Projets plus lisible",
+    items: [
+      { t: "Projets", d: "Point de la semaine plus calme : voyants en liste légère, chiffres clés en bande, jalons avec l'écart en chiffre et dates en mots ; au téléphone, le projet se choisit en haut de la fiche" },
+      { t: "Projets", d: "S/N et états : tableau en lecture, un clic sur une ligne l'ouvre en modification, « Garder » le S/N prévu ; Fiche projet en quatre colonnes" },
+    ],
+  },
+  {
     id: "2026-12-v771",
     date: "2026-12-08",
     title: "V771 : SAV / MES plus lisible",

@@ -6,7 +6,7 @@ import { T, FZF as FZ, D, statusSoft, btn, inkOn } from "../theme";
 import { SerieTag, getPjMeta, PJ_META_OVERRIDES, CountryFlag, Avatar, GAMME_COLORS, ETAT_META, etatInk, PresenceChip, PRESENCE_META, presenceKind, presenceDates, presenceFirstDate, today, PjPlate, orcChefsOf, epcChefOf, EpcTag } from "../pjMeta";
 import { ChefsEpcEditor } from "./ChefsEpc";
 import { fmt, diffDays } from "../parsers";
-import { Badge, NavIcon, EmptyState, SuperOnly, pressable, Pill, tableTh, tableTd, chipStyle, iconBtn } from "./SharedUI";
+import { Chip, selInk, NavIcon, EmptyState, SuperOnly, pressable, Pill, tableTh, tableTd, chipStyle, iconBtn } from "./SharedUI";
 import { CARD, EmptyNote } from "./ManagerParts";
 import { cashSummary, STATUS_LABEL, getCashinDoc } from "../cashinLink";
 import { useCashin } from "../useCashin";
@@ -29,6 +29,7 @@ import { feuxOf, worstFeu, feuColor, feuText, feuLabel, NOTE_MAX } from "./Feux"
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
 import { DelayTrack } from "./DelayTrack"; // v695
+import { MoreMenu } from "./MoreMenu"; // v772
 
 // ── Fiche projet (Manager) ─────────────────────────────────────────────────────────────────────
 // Demandé : « la fiche projet manque cruellement de style, fais-nous une fiche plus dense en
@@ -579,18 +580,16 @@ function FicheRead({r,meta,proj,kind,certifs,editBlk,setEditBlk,onSolo,onPick}){
   const fdl=v=>v?fmt(new Date(v)):"—",kv=(l,v)=>[<span key={l+"l"} style={{color:T.ink500}}>{l}</span>,<b key={l+"v"} style={{fontWeight:500,color:T.ink900,minWidth:0}}>{v==null||v===""?"—":v}</b>];
   const box=(id,title,rows)=>editBlk===id?null:<section style={{background:T.card,borderRadius:20,boxShadow:T.shadowCard,padding:"14px 16px",display:"flex",flexDirection:"column",gap:10,minWidth:0}}>
     <h2 style={{margin:0,fontSize:14,fontWeight:600,display:"flex",alignItems:"baseline",gap:8}}>{title}<span style={{flex:1}}/>{setEditBlk&&<button type="button" aria-expanded={editBlk===id} onClick={()=>setEditBlk(editBlk===id?null:id)} style={{border:"none",background:"transparent",color:T.accentInk,fontWeight:600,fontSize:FZ.sm,cursor:"pointer",minHeight:24,fontFamily:T.font,padding:0}}>{editBlk===id?"Fermer":"Modifier"}</button>}</h2>
-    <div style={{display:"grid",gridTemplateColumns:"140px minmax(0,1fr)",gap:"6px 12px",fontSize:FZ.sm}}>{rows.flatMap(([l,v])=>kv(l,v))}</div></section>;
+    <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1.3fr)",gap:"6px 12px",fontSize:FZ.sm,overflowWrap:"anywhere"}}>{rows.flatMap(([l,v])=>kv(l,v))}</div></section>;
   return(<div style={{display:"flex",flexDirection:"column",gap:12}}>
-    <div className="enogia-g3" style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:12,alignItems:"stretch"}}>
+    <div className="enogia-g4" style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:12,alignItems:"stretch"}}>{/* v772 : quatre colonnes — Contrat, Équipe et client, Finance, Machine */}
       {box("contrat","Contrat",[["Début (T0)",fdl(meta.contratT0)],["MaD contractuelle",fdl(cd.mad)],["Livraison site",cd.transport?"avec transport · "+fdl(cd.livr):"sans transport"],["Montant",montantOf(meta)!=null?fmtEur(montantOf(meta)):null]])}
       {box("equipe","Équipe et client",[["Chef de projet",orcChefsOf(meta).join(", ")],["Chef EPC",epcChefOf(meta)],["Client",meta.nomProjet],["Pays",meta.pays&&meta.pays!=="—"?meta.pays:null],["Certification",cert.join(", ")||null],["Présence aux tests",kind?PRESENCE_META[kind].label:"aucune"]])}
       {/* v668 (« les pénalités sont dans Finance ») : elles se saisissent dans le bloc Finance, elles s'y lisent aussi */}
       {box("finance","Finance",[["Prix de la fiche",base!=null?fmtEur(base):null],["Pénalités",!pen?"non définies":pen.actif===false?"non activées par le client":pen.ratePct!=null&&pen.ratePct!==""?pen.ratePct+" % / sem."+(pen.cap!=null&&pen.cap!==""?", plafond "+pen.cap+(pen.capType==="eur"?" €":" %"):""):"taux à saisir"],["Paiements",pays.length?pays.length+" jalon"+(pays.length>1?"s":"")+(pays.some(p=>p.linked)?" · Cash in":""):"aucun"],["Cash reçu",payPct(meta,r.pj)!=null?payPct(meta,r.pj)+" %":null],["Composants","suivis dans Achats"]])}
-    </div>
-    <div className="enogia-g3" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,2fr)",gap:12,alignItems:"stretch"}}>
       {box("machine","Machine",[["Gamme",r.gamme],["N° de série",meta.numSerie],["Turbine",meta.turbCfg||null],["Roue · injecteur",[meta.turbRoue,meta.turbInj].filter(Boolean).join(" · ")||null],["Demandes FAT",meta.fatAsks&&meta.fatAsks.length?meta.fatAsks.length+" demande(s)":"aucune"]])}
-      {proj&&proj.all.length>1?<MachinesTable proj={proj} r={r} onPick={onPick} onSolo={onSolo}/>:<div/>}
     </div>
+    {proj&&proj.all.length>1&&<MachinesTable proj={proj} r={r} onPick={onPick} onSolo={onSolo}/>}
   </div>);
 }
 function FicheTabs({r,zones,zone,setZone,saved,worst,onUndo,label}){
@@ -598,7 +597,7 @@ function FicheTabs({r,zones,zone,setZone,saved,worst,onUndo,label}){
   // v347 (maquette v346) : un onglet = une vue ; on revient en haut de la fiche
   const go=id=>{setZone(id);const root=ref.current&&ref.current.closest(".enogia-mcard-in");if(root)root.scrollTop=0;};
   return(<div ref={ref} className="enogia-fiche-tabs" style={{position:"sticky",top:0,zIndex:9,margin:"0 -16px",padding:"0 16px",display:"flex",alignItems:"center",gap:16,boxShadow:"0 1px 0 "+T.line,"--fiche-bg":T.card}}>
-    <span style={{fontFamily:T.fontMono,fontWeight:600,fontSize:FZ.sm,color:T.ink900,whiteSpace:"nowrap"}}>{label||r.pj}</span>
+    {label&&<span style={{fontFamily:T.fontMono,fontWeight:600,fontSize:FZ.sm,color:T.ink900,whiteSpace:"nowrap"}}>{label}</span>}
     <div role="tablist" aria-label="Vues de la fiche" style={{display:"flex",gap:16,overflowX:"auto",minWidth:0}}>
       {zones.map(([id,l])=><button key={id} type="button" role="tab" aria-selected={zone===id} onClick={()=>go(id)} style={{border:"none",background:"transparent",padding:"10px 0",minHeight:40,cursor:"pointer",fontFamily:T.font,fontSize:FZ.sm,fontWeight:zone===id?600:500,color:zone===id?T.ink900:T.ink500,borderBottom:"2px solid "+(zone===id?T.ink900:"transparent"),whiteSpace:"nowrap",transition:"color var(--e-dur-micro), border-color var(--e-dur-micro)"}}>{l}</button>)}
     </div>
@@ -774,7 +773,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
           <button type="button" onClick={()=>setListMini(v=>!v)} aria-label={listMini?"Agrandir la liste":"Réduire la liste"} title={listMini?"Agrandir la liste":"Réduire la liste pour laisser plus de place à la fiche"} style={{...iconBtn(28),border:"1px solid "+T.line,color:T.ink500}}><span style={{display:"inline-flex",transform:"rotate("+(listMini?"-90deg":"90deg")+")"}}><NavIcon name="chevronDown" size={15}/></span></button>
         </div>
         {!listMini&&<input type="text" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Rechercher un projet" placeholder="Rechercher un PJ, projet, pays, chef, gamme…" style={{width:"100%",padding:"6px 8px",borderRadius:8,background:T.card,border:"1px solid "+T.line,fontSize:FZ.xs,fontFamily:T.font,color:T.ink700,boxSizing:"border-box"}}/>}
-        {!listMini&&<div style={{fontSize:FZ.xs,color:T.ink300,marginTop:4,display:"flex",alignItems:"center",justifyContent:"space-between",gap:6}}><span>{filteredList.length} PJ</span><span style={{display:"inline-flex",gap:10}}><label style={{display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer"}}><input type="checkbox" checked={showShipped} onChange={e=>setShowShipped(e.target.checked)}/>Expédiées</label><label style={{display:"inline-flex",alignItems:"center",gap:4,cursor:"pointer"}}><input type="checkbox" checked={showSlots} onChange={e=>setShowSlots(e.target.checked)}/>Slots libres</label></span></div>}
+        {!listMini&&<div style={{fontSize:FZ.xs,color:T.ink300,marginTop:4,display:"flex",alignItems:"center",justifyContent:"space-between",gap:6}}><span>{filteredList.length} PJ</span><span style={{display:"inline-flex",gap:4,flexWrap:"wrap"}}><Chip toggle on={showShipped} onClick={()=>setShowShipped(v=>!v)}>Expédiées</Chip><Chip toggle on={showSlots} onClick={()=>setShowSlots(v=>!v)}>Slots libres</Chip></span></div>}
         {!listMini&&<div role="tablist" aria-label="Regrouper la liste" style={{display:"flex",gap:2,marginTop:6,background:T.surface,borderRadius:8,padding:2}}>
           {[["chef","Par chef"],["all","Tous"],["mine","Mes PJ"]].map(([id,l])=><button key={id} type="button" role="tab" aria-selected={groupBy===id} onClick={()=>setGroupBy(id)} style={{flex:1,border:"none",borderRadius:8,minHeight:26,fontSize:FZ.xs,fontWeight:500,fontFamily:T.font,cursor:"pointer",background:groupBy===id?T.card:"transparent",color:groupBy===id?T.teal600:T.ink500,boxShadow:groupBy===id?T.shadowSm:"none"}}>{l}{id==="mine"&&myPjs.size?" "+myPjs.size:""}</button>)}
         </div>}
@@ -785,7 +784,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
           <div style={{display:"flex",alignItems:"center",gap:4,padding:"4px 6px",background:chefView===g.head?T.teal100:T.surface,borderBottom:"1px solid "+T.line,position:"sticky",top:0,zIndex:1}}>
             <button type="button" onClick={()=>toggleFold(g.key)} aria-expanded={!folded.has(g.key)} aria-label={(folded.has(g.key)?"Déplier ":"Replier ")+g.head} style={{border:"none",background:"transparent",cursor:"pointer",color:T.ink500,minWidth:24,minHeight:24,display:"inline-flex",alignItems:"center",justifyContent:"center",padding:0}}><span style={{display:"inline-flex",transform:folded.has(g.key)?"rotate(-90deg)":"none",transition:"transform var(--e-dur-menu) ease"}}><NavIcon name="chevronDown" size={13}/></span></button>
             <button type="button" onClick={()=>setChefView(g.head)} title={"Voir tous les projets de "+g.head} style={{flex:1,minWidth:0,border:"none",background:"transparent",cursor:"pointer",textAlign:"left",padding:"2px 0",fontFamily:T.font,fontSize:FZ.sm,fontWeight:600,color:T.ink900,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{g.head}</button>
-            {g.late>0&&<span title="En retard sur l'initial" style={{fontFamily:T.fontLabel,fontSize: 12,fontWeight:500,color:T.red600,background:T.red100,borderRadius:999,padding:"0 6px"}}>{g.late} en retard</span>}
+            {g.late>0&&<span title="En retard sur l'initial" style={{fontFamily:T.fontLabel,fontSize: 12,fontWeight:500,color:T.red600,whiteSpace:"nowrap"}}>{g.late} en retard</span>}
             <span style={{fontSize:FZ.xs,fontWeight:500,color:T.ink500,fontVariantNumeric:"tabular-nums"}}>{g.rows.length}</span>
           </div>)}
         {(!g.head||!folded.has(g.key))&&(()=>{const rowEl=(row,sub)=>{
@@ -804,9 +803,9 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
               <CountryFlag pays={m.pays} size={12}/>
               <span style={{marginLeft:"auto",fontSize:FZ.xs,color:T.ink300,display:"inline-flex",alignItems:"center",gap:8}}>
                 {pk&&<span title={"Présence aux tests : "+pk} style={{width:8,height:8,borderRadius:"50%",background:pk==="both"?"linear-gradient(90deg,"+PRESENCE_META.both.color+" 50%,"+PRESENCE_META.both.color2+" 50%)":PRESENCE_META[pk].color}}/>}
-                {me&&countOpenFor(comments?.[row.pj],me)>0&&<span title="Demandes qui vous citent, à traiter" style={{background:T.violet100,color:T.violet600,border:"1px solid "+T.violet500,borderRadius:999,padding:"0 6px",fontWeight:600}}>@ {countOpenFor(comments?.[row.pj],me)}</span>}
-                {nCom>0&&<span style={{display:"inline-flex",alignItems:"center",gap:2}}><NavIcon name="comments" size={11}/>{nCom}</span>}
-                {nDel>0&&<span style={{display:"inline-flex",alignItems:"center",gap:2,color:T.red500}}><NavIcon name="clock" size={11}/>{nDel}</span>}
+                {me&&countOpenFor(comments?.[row.pj],me)>0&&<span title="Demandes qui vous citent, à traiter" style={{color:T.violet600,fontWeight:600}}>@ {countOpenFor(comments?.[row.pj],me)}</span>}
+                {nCom>0&&<span title={nCom+" commentaire"+(nCom>1?"s":"")} aria-label={nCom+" commentaire"+(nCom>1?"s":"")} style={{display:"inline-flex",alignItems:"center",gap:2}}><NavIcon name="comments" size={11}/>{nCom}</span>}
+                {nDel>0&&<span title={nDel+" retard"+(nDel>1?"s":"")+" déclaré"+(nDel>1?"s":"")} aria-label={nDel+" retard"+(nDel>1?"s":"")+" déclaré"+(nDel>1?"s":"")} style={{display:"inline-flex",alignItems:"center",gap:2,color:T.red600}}><NavIcon name="clock" size={11}/>{nDel}</span>}
               </span>
             </div>
             <div style={{display:"flex",alignItems:"center",gap:6,marginTop:2,minWidth:0}}><SerieTag pj={row.pj} size={12}/><EpcTag meta={m} short/><span style={{fontSize:FZ.xs,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:0,flex:1}}>{m.nomProjet}</span></div>
@@ -834,7 +833,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
               {open&&cl.rows.map(row=>rowEl(row,true))}
             </React.Fragment>);
           });})()}</React.Fragment>))}
-        {!listMini&&<label style={{display:"flex",alignItems:"center",gap:6,padding:"8px 10px",fontSize:FZ.xs,color:T.ink700,fontWeight:500,cursor:"pointer",borderTop:"1px solid "+T.line}}><input type="checkbox" checked={clusterOn} onChange={e=>setClusterOn(e.target.checked)}/>Regrouper les machines d'un même PJ (PJ461-1, -2…)</label>}
+        {!listMini&&<div style={{padding:"8px 10px",borderTop:"1px solid "+T.line}}><Chip toggle on={clusterOn} onClick={()=>setClusterOn(v=>!v)} title="Les machines PJ461-1, -2… sous une seule ligne">Regrouper les machines d'un même PJ</Chip></div>}
         {filteredList.length===0&&<EmptyNote>Aucun résultat</EmptyNote>}
         {groupBy==="mine"&&filteredList.length>0&&groups[0].rows.length===0&&<EmptyNote>Aucun PJ à votre nom. Associez vos PJ dans Réglages › Personnes et rôles.</EmptyNote>}
       </div>
@@ -855,13 +854,18 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         {/* v272 (audit apple-design « fiche de 2 600 px sans repère ») : onglets collés en haut, translucides ; clic = défilement doux jusqu’à la zone, l’onglet suit le défilement */}
         {/* v532 (maquette v530) : un seul en-tête pour les 3 onglets — identité, étape, rapports, semaine, puis les 5 voyants et le départ */}
         <header style={{padding:"12px 0 4px",display:"flex",flexDirection:"column",gap:10}}>
+          {/* v772 (maquette v772, choix C) : sur téléphone, le projet se choisit ici — la liste de côté est masquée */}
+          <label className="enogia-pjpick" style={{display:"none",alignItems:"center",gap:6,fontSize:FZ.sm,color:T.ink500}}><span className="enogia-sr">Projet affiché</span>
+            <select className="e-sel" value={r.pj} onChange={e=>pick(e.target.value)} style={{...selInk(),fontFamily:T.fontDisplay,fontSize:FZ.lg,fontWeight:600,color:T.ink900,maxWidth:"100%"}}>
+              {(filteredList.some(x=>x.pj===r.pj)?filteredList:[r,...filteredList]).map(x=>{const mx=getPjMeta(x.pj,x);return <option key={x.pj} value={x.pj}>{x.pj+(mx.nomProjet?" · "+mx.nomProjet:"")}</option>;})}
+            </select></label>
           <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
             <PjPlate pj={proj&&proj.projet?proj.base:r.pj} size="lg"/>
             <b style={{fontFamily:T.fontDisplay,fontSize:FZ.xl,fontWeight:600,letterSpacing:"-.01em",lineHeight:1.1,color:T.ink900,minWidth:0}}>{meta.nomProjet||r.pj}</b>
-            <Badge etat={r.etat}/>
+            <Pill tone="info" ink={(ETAT_META[r.etat]||{}).bar} emo={false}>{(ETAT_META[r.etat]||{}).label||r.etat}</Pill>
             <span style={{display:"inline-flex",alignItems:"center",gap:12,flexWrap:"wrap",fontSize:FZ.sm,color:T.ink500}}>
               {r.gamme&&<span style={{display:"inline-flex",alignItems:"center",gap:6,color:T.ink900,fontWeight:500}}><span style={{width:8,height:8,borderRadius:"50%",background:gc}}/>{r.gamme}</span>}
-              <span style={{display:"inline-flex",alignItems:"center",gap:6}}>S/N <SerieTag pj={r.pj} size={12} style={{padding:"1px 8px",lineHeight:"18px",borderRadius:8}}/></span>
+              {(getPjMeta(r.pj)||{}).numSerie?<span style={{display:"inline-flex",alignItems:"center",gap:6}}>S/N <SerieTag pj={r.pj} size={12} style={{padding:"1px 8px",lineHeight:"18px",borderRadius:8}}/></span>:<span style={{color:T.ink500}}>S/N à saisir</span>}
               {orcChefsOf(meta).map(c=><span key={c} style={{display:"inline-flex",alignItems:"center",gap:6}}><Avatar name={c} size={16}/>{c}</span>)}
               {epcChefOf(meta)&&<span title="Projet EPC : chef de projet côté EPC">chef EPC : {epcChefOf(meta)}</span>}
               <EpcTag meta={meta}/>
@@ -871,8 +875,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
             <span style={{flex:1}}/>
             <span style={{display:"inline-flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
               <button className="e-btn e-btn-sec" onClick={()=>setCdpOpen(true)} title="Rapport PowerPoint du chef de projet" style={{...btn("sec","sm")}}><NavIcon name="chart" size={13}/>Rapport</button>
-              {isSuperAdmin()&&<button className="e-btn e-btn-sec" onClick={()=>setCodirOpen(true)} title="Synthèse CODIR (PDF)" style={{...btn("sec","sm")}}>CODIR</button>}
-              {savePjMetaMulti&&<button className="e-btn e-btn-sec" onClick={()=>setMultiOpen(true)} title="Ajouter une action, un plan de mitigation, un commentaire ou un voyant à plusieurs projets en une fois" style={{...btn("sec","sm")}}>Sur plusieurs projets…</button>}
+              {(isSuperAdmin()||savePjMetaMulti)&&<MoreMenu items={[isSuperAdmin()&&{label:"Synthèse CODIR (PDF)",onClick:()=>setCodirOpen(true)},savePjMetaMulti&&{label:"Sur plusieurs projets…",hint:"Une action, un risque, un commentaire ou un voyant pour plusieurs projets en une fois",onClick:()=>setMultiOpen(true)}].filter(Boolean)}/>}
             </span>
           </div>
           {chefEdit&&<ChefsEpcEditor meta={meta} onSave={f=>savePjMetaOverride(r.pj,f)} onCancel={()=>setChefEdit(false)}/>}
@@ -916,7 +919,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
         {zone==="suivi"&&<FicheHistory r={r} meta={meta} kpi={kpi} livrables={livDoc}/>}
         {/* v275 (demandé : « trop de zones sans information ; pour Planning, la frise à droite ») : à gauche le contrat, à droite la frise
             des jalons et la dernière mise à jour ; dessous, sur toute la largeur, les dates de fin et de livraison */}
-        {zone==="projet"&&savePjMetaOverride&&todo.length>0&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",fontSize:FZ.sm,color:T.amber600,background:T.amber100,borderRadius:12,padding:"8px 12px"}}><b style={{fontWeight:600}}>À compléter</b>{todo.map(([,t])=><span key={t}>· {t}</span>)}</div>}
+        {zone==="projet"&&savePjMetaOverride&&todo.length>0&&<div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",fontSize:FZ.sm,color:T.ink700,background:T.card,borderRadius:12,padding:"8px 12px",boxShadow:"inset 3px 0 0 "+T.amber500}}><b style={{fontWeight:600,color:T.ink900}}>À compléter</b>{todo.map(([,t])=><span key={t}>· {t}</span>)}</div>}
         {zone==="projet"&&editBlk==="contrat"&&<Frame id="planning" style={{boxShadow:"0 0 0 2px "+T.accentInk+", "+T.shadowCard}} right={<button type="button" onClick={()=>setEditBlk(null)} style={btn("sec","sm")}>Fermer</button>} title="Contrat et dates" sub="Contrat, dates de fin et de livraison, jalons">
         <div className="enogia-fiche-split" style={{display:"grid",gridTemplateColumns:"minmax(0,1.3fr) minmax(300px,1fr)",gap:16,alignItems:"start"}}>
           <div style={{minWidth:0}}>

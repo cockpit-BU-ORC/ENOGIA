@@ -10,7 +10,7 @@
 //   level, scope, done, doneAt, createdAt }], decision { t, due }, pointAt, pointBy, pointPrev (compatibilité V523), pointSolo.
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { T, btn, glassPanel, stageSoft, inkOn } from "../theme";
+import { T, btn, glassPanel, stageSoft } from "../theme";
 import { ETAT_META } from "../pjMeta";
 import { itemsOf, compPct, payPct, paiementsOf, fmtEur, mitParts } from "../pjProgress";
 import { FEUX, feuxOf, worstFeu } from "./Feux";
@@ -22,12 +22,14 @@ import { AF } from "../autoFocusOk";
 import { notify } from "./SharedUI";
 import { useUnsavedGuard } from "../unsavedGuard";
 import { celebrate } from "../validateFx"; // v653
+import { dateWords } from "../dateWords"; // v772
 import { livrablesOfPj, annonceOf, histOf } from "../livrables";
 // v573 (revue) : l'échéance d'une action s'écrit « due » ici, « deadline » dans l'ancienne liste et « Sur plusieurs projets… » — on lit les deux
 const dueOf = a => (a && (a.due || a.deadline)) || null;
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
-const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
+// v772 : une date s'écrit en mots (« 29 déc. », l'année seulement si ce n'est pas l'année en cours)
+const fd = iso => dateWords(iso && String(iso).slice(0, 10));
 // semaine ISO « AAAA-SS » (deux chiffres : les clés se trient)
 export const weekKey = iso => { if (!iso) return ""; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + "-" + String(Math.ceil(((t - y) / 864e5 + 1) / 7)).padStart(2, "0"); };
 const wkNum = k => "S" + Number(String(k).slice(5));
@@ -144,20 +146,27 @@ function milesOf(row, meta, ini, t0) {
 }
 function Rail({ rows, lead, metaOf, iniOf, t0, multi }) {
   const M = milesOf(lead, metaOf(lead), iniOf(lead), t0), n = M.length, last = M.reduce((x, m, i) => (m.done ? i : x), -1), nowI = Math.min(n - 1, last + 1); // le jalon en cours suit le dernier jalon passé
-  const chip = (txt, tone) => <span style={{ display: "inline-flex", alignItems: "center", height: 20, padding: "0 7px", borderRadius: 999, fontSize: 12, fontWeight: 600, background: tone === "bad" ? T.red100 : tone === "ok" ? T.emerald100 : T.surfaceAlt, color: tone === "bad" ? T.red600 : tone === "ok" ? T.emerald600 : T.ink700, whiteSpace: "nowrap" }}>{txt}</span>;
+  const chip = (txt, tone) => <span style={{ display: "inline-flex", alignItems: "center", height: 20, fontSize: 12.5, fontWeight: 600, color: tone === "bad" ? T.red600 : T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{txt}</span>; // v772 : l'écart est un chiffre, rouge seulement s'il est mauvais
+  const gapTxt = m => (m.marge != null ? (m.marge >= 0 ? "marge " + m.marge + " j" : "dépassée " + -m.marge + " j") : m.gap != null ? (m.gap ? sgn(m.gap) : "0 j") : "");
+  const gapBad = m => (m.marge != null ? m.marge < 0 : m.gap > 0);
   return <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
-    <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}><b style={{ fontSize: 14, fontWeight: 600 }}>Jalons{multi ? " · " + lead.pj : ""}</b><small style={{ fontSize: 12, color: T.ink500 }}>date prévue · initiale dessous · écart en couleur · le point orange = où en est le projet</small></div>
-    <div role="list" aria-label="Jalons du projet" style={{ position: "relative", overflowX: "auto" }}>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}><b style={{ fontSize: 14, fontWeight: 600 }}>Jalons{multi ? " · " + lead.pj : ""}</b><small style={{ fontSize: 12, color: T.ink500 }}>date prévue, initiale dessous ; le point cerclé = où en est le projet</small></div>
+    <ol aria-label="Jalons du projet" className="wp-rail-v" style={{ display: "none", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" }}>{M.map((m, i) => { const isNow = i === nowI && !m.done;
+      return <li key={m.k} style={{ display: "grid", gridTemplateColumns: "14px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "8px 0", borderTop: i ? "1px solid " + T.line : "none" }}>
+        <i aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 999, background: m.done ? T.navy700 : T.card, boxShadow: m.done ? "none" : isNow ? "inset 0 0 0 3px " + T.ink900 : "inset 0 0 0 2px " + T.ink300 }} />
+        <span style={{ minWidth: 0 }}><span style={{ display: "block", fontSize: 13 }}>{m.l}</span><small style={{ fontSize: 12, color: T.ink500 }}>{m.k === "mad" || m.k === "livr" ? "contractuelle" : m.i ? "initial " + fd(m.i) : ""}</small></span>
+        <span style={{ textAlign: "right" }}><b style={{ display: "block", fontWeight: 600, fontSize: 14, color: m.k === "depart" && m.gap > 0 ? T.red600 : T.ink900 }}>{fd(m.d)}</b>{gapTxt(m) && chip(gapTxt(m), gapBad(m) ? "bad" : "")}</span></li>; })}</ol>
+    <div role="list" aria-label="Jalons du projet" className="wp-rail-h" style={{ position: "relative", overflowX: "auto" }}>
       <div style={{ position: "relative", minWidth: 640 }}>
         <span aria-hidden="true" style={{ position: "absolute", left: (50 / n) + "%", right: (50 / n) + "%", top: 27, height: 4, borderRadius: 2, background: T.surfaceAlt }} />
         <span aria-hidden="true" style={{ position: "absolute", left: (50 / n) + "%", width: (nowI / n * 100) + "%", top: 27, height: 4, borderRadius: 2, background: T.navy700, transformOrigin: "left", animation: "enogiaRail var(--e-dur-slow, 300ms) ease-out both" }} />
         <div style={{ position: "relative", display: "grid", gridTemplateColumns: "repeat(" + n + ", minmax(0,1fr))" }}>{M.map((m, i) => { const isNow = i === nowI && !m.done;
           return <div role="listitem" key={m.k} aria-label={m.l + " : " + fd(m.d) + (m.gap ? ", " + sgn(m.gap) + " sur l'initial" : "")} style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 3, minWidth: 0 }}>
             <span style={{ fontSize: 12, color: T.ink500, height: 16, whiteSpace: "nowrap" }}>{m.l}</span>
-            <i aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 999, margin: "2px 0 6px", background: m.done ? T.navy700 : T.card, boxShadow: m.done ? "none" : isNow ? "inset 0 0 0 4px " + T.amber500 + ", 0 0 0 4px " + T.amber100 : "inset 0 0 0 3px " + T.surfaceAlt }} />
+            <i aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 999, margin: "2px 0 6px", background: m.done ? T.navy700 : T.card, boxShadow: m.done ? "none" : isNow ? "inset 0 0 0 4px " + T.ink900 : "inset 0 0 0 2px " + T.ink300 }} />
             <b style={{ fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 600, color: m.k === "depart" && m.gap > 0 ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{fd(m.d)}</b>
             <small style={{ fontSize: 12, color: T.ink500 }}>{m.k === "mad" ? "contractuelle" : m.k === "livr" ? "contractuelle" : m.i ? "initial " + fd(m.i) : " "}</small>
-            {m.marge != null ? chip(m.marge >= 0 ? "marge " + m.marge + " j" : "dépassée " + -m.marge + " j", m.marge >= 0 ? "" : "bad") : m.gap != null ? chip(m.gap ? sgn(m.gap) : "0 j", m.gap > 0 ? "bad" : "ok") : <span style={{ height: 20 }} />}
+            {gapTxt(m) ? chip(gapTxt(m), gapBad(m) ? "bad" : "") : <span style={{ height: 20 }} />}
           </div>; })}</div></div></div>
     {multi && <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 640 }}><thead><tr><th scope="col" style={th}>par machine</th>{MILES.map(([k, l]) => <th key={k} scope="col" style={{ ...th, textAlign: "center" }}>{l}</th>)}</tr></thead>
       <tbody>{rows.map(x => { const mm = milesOf(x, metaOf(x), iniOf(x), t0); return <tr key={x.pj}><th scope="row" style={{ ...td, textAlign: "left", fontWeight: 600 }}>{x.pj}</th>{mm.map(m => <td key={m.k} style={{ ...td, textAlign: "center", color: m.gap > 0 ? T.red600 : T.ink900, fontWeight: m.k === "depart" ? 600 : 400 }}>{fd(m.d)}</td>)}</tr>; })}</tbody></table></div>}
@@ -169,10 +178,10 @@ function WeekBar({ meta, onFill, canEdit, nMoved, group }) {
   const t0 = todayIso(), cur = weekKey(t0), w = weeksOf(meta)[cur], f = feuxOf(meta);
   const steps = [["Voyants", !!w && FEUX.every(([k]) => f[k])], ["Mot", !!w && !!String(w.gen || "").trim()], ["Actions", !!w], ["Risques", !!w], ["Décision", !!(meta.decision && meta.decision.t)]];
   // v535 (demandé : « le bouton remplir la semaine doit être plus visible ») : tant que la semaine n'est pas validée, la barre est teintée et le bouton grand
-  return <div style={{ ...card(), flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap", padding: w ? "10px 14px" : "14px 16px", borderRadius: 16, background: w ? T.card : T.amber100, boxShadow: w ? T.shadowCard : "inset 0 0 0 1.5px " + T.amber500 }}>
+  return <div style={{ ...card(), flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap", padding: w ? "10px 14px" : "14px 16px", borderRadius: 12, background: T.card, boxShadow: w ? "none" : "inset 3px 0 0 " + T.amber500 }}>
     <b style={{ fontFamily: T.fontDisplay, fontSize: w ? 16 : 20, fontWeight: 600 }}>Semaine {Number(cur.slice(5))}</b>
     <span style={{ fontSize: 12.5, color: T.ink500 }}>{w ? "validée le " + fd(w.at) + (w.by ? " par " + w.by : "") : "à remplir"}{group > 1 ? " · pour les " + group + " machines" : ""}</span>
-    <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{steps.map(([l, ok], i) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 5, height: 26, padding: "0 10px", borderRadius: 999, fontSize: 12, fontWeight: 500, background: ok ? T.emerald100 : i === 4 ? T.surface : T.amber100, color: ok ? T.emerald600 : i === 4 ? T.ink700 : T.amber600 }}>{ok ? "✓ " : ""}{l}{i === 4 && !ok ? " (facultatif)" : ""}</span>)}</span>
+    <span style={{ display: "flex", gap: 4, flexWrap: "wrap", fontSize: 12.5 }}>{steps.map(([l, ok], i) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: ok ? T.ink500 : T.ink900, fontWeight: ok ? 400 : 500 }}>{i ? <span aria-hidden="true" style={{ color: T.ink300 }}>·</span> : null}{ok ? <span aria-hidden="true">✓</span> : null}{l}{i === 4 && !ok ? " (facultatif)" : ""}<span className="enogia-sr">{ok ? " : fait" : " : à faire"}</span></span>)}</span>
     <span style={{ flex: 1 }} />{nMoved > 0 && <small style={{ fontSize: 12, color: T.ink500 }}>{nMoved} changement{nMoved > 1 ? "s" : ""} repéré{nMoved > 1 ? "s" : ""} sans saisie</small>}
     {canEdit && <button type="button" onClick={() => onFill()} style={{ ...btn(w ? "sec" : "pri", w ? "sm" : "md"), ...(w ? {} : { minHeight: 44, padding: "0 22px", fontSize: 15 }) }}>{w ? "Modifier la semaine " : "Remplir la semaine "}{Number(cur.slice(5))}</button>}
   </div>;
@@ -188,11 +197,10 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables, p
   const acts = itemsOf(meta, "actions").filter(a => !a.done && scopeOk(a)), mits = itemsOf(meta, "mitigations").filter(x => !x.done && scopeOk(x));
   const nIni = V.nxt.r.pj === r.pj ? ini : proj.iniOf(V.nxt.r), drift = nIni && nIni.depart && V.nxt.r.depart ? days(nIni.depart, V.nxt.r.depart) : null;
   const pdN = V.nxt.F.pd.depart, dS = pdN && V.nxt.r.depart ? days(pdN, V.nxt.r.depart) : null, pw = prev ? wkNum(prev.key) : "S-1";
-  const navy = T.navy900, onN = inkOn(navy);
-  const lateAch = V.pieces ? V.pieces.pos.filter(p => p.retard) : [], waitAch = V.pieces ? V.pieces.pos.filter(p => !p.retard && p.statut !== "livre") : [];
+    const lateAch = V.pieces ? V.pieces.pos.filter(p => p.retard) : [], waitAch = V.pieces ? V.pieces.pos.filter(p => !p.retard && p.statut !== "livre") : [];
   const nextPay = V.pays.find(p => !p.done), latePay = V.pays.filter(p => p.k === "late");
   const livWait = V.liv.filter(l => !l.livre), livLate = livWait.filter(l => l.deadline && (annonceOf(l) || t0) > l.deadline);
-  const kpiBox = (l, v, sub, subTone, pct, col) => <div style={{ borderRadius: 14, background: T.surface, padding: "10px 12px", minWidth: 0 }}>
+  const kpiBox = (l, v, sub, subTone, pct, col) => <div style={{ background: T.card, padding: "10px 12px", minWidth: 0 }}>
     <span style={{ display: "block", fontSize: 12, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l}</span>
     <b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 26, fontWeight: 600, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>{v}</b>
     <small style={{ fontSize: 12, fontWeight: 600, color: subTone === "bad" ? T.red600 : subTone === "ok" ? T.emerald600 : T.ink500, display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</small>
@@ -201,7 +209,7 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables, p
     {big != null && <b style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{big}<small style={{ fontFamily: T.font, fontSize: 13, fontWeight: 500, color: T.ink500, marginLeft: 6 }}>{unit}</small></b>}
     {bar && <span style={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", background: T.surfaceAlt, gap: 2 }}>{bar.filter(b => b[0] > 0).map((b, i) => <i key={i} style={{ display: "block", height: "100%", width: b[0] + "%", background: b[1] }} />)}</span>}
     <div style={{ display: "flex", flexDirection: "column" }}>{rows.length ? rows.map((x, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderTop: "1px solid " + T.line, fontSize: 12.5 }}>
-      <span style={{ minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={x[0]}>{x[0]}</span><b style={{ fontWeight: 600, whiteSpace: "nowrap", color: x[2] === "bad" ? T.red600 : x[2] === "ok" ? T.emerald600 : T.ink500 }}>{x[1]}</b></div>)
+      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{x[0]}</span><b style={{ fontWeight: 600, whiteSpace: "nowrap", color: x[2] === "bad" ? T.red600 : x[2] === "ok" ? T.emerald600 : T.ink500 }}>{x[1]}</b></div>)
       : <span style={{ fontSize: 12.5, color: T.ink500, borderTop: "1px solid " + T.line, paddingTop: 6 }}>Rien à signaler</span>}</div>
     <small style={{ marginTop: "auto", fontSize: 12, color: T.ink500 }}>{foot}</small></div>;
   const tagOf = x => (multi ? (x.scope ? x.scope : "projet") : null);
@@ -210,16 +218,16 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables, p
     <WeekBar meta={meta} onFill={onFill} canEdit={canEdit} nMoved={V.ch.length} group={proj.rows.length} />
     {/* le projet en un coup d'œil */}
     <div className="enogia-glance" style={{ ...card(), padding: 0, overflow: "hidden", display: "grid", gridTemplateColumns: "250px minmax(0,1fr)", gap: 0 }}>
-      <div style={{ background: navy, color: onN, padding: 16, display: "flex", flexDirection: "column", gap: 2 }}>
-        <b style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Voyants <small style={{ fontWeight: 500, opacity: .7, fontSize: 12 }}>{prev ? "depuis " + pw : "cette semaine"}</small></b>
+      <div className="wp-feux" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 2, boxShadow: "inset -1px 0 0 " + T.line }}>
+        <b style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Voyants <small style={{ fontWeight: 500, color: T.ink500, fontSize: 12 }}>{prev ? "depuis " + pw : "cette semaine"}</small></b>
         {FEUX.map(([k, l]) => { const v = feux[k], pv = pf[k], moved = prev && (v || null) !== (pv || null);
-          return <button key={k} type="button" onClick={canEdit ? () => onFill() : undefined} disabled={!canEdit} title={canEdit ? "Modifier dans la semaine" : "Lecture seule"} style={{ all: "unset", position: "relative", cursor: canEdit ? "pointer" : "default", display: "grid", gridTemplateColumns: "14px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid rgba(255,255,255,.1)" }}>
-            <Dot v={v} ring="rgba(255,255,255,.12)" /><span style={{ minWidth: 0 }}><b style={{ fontWeight: 600, fontSize: 13, display: "block" }}>{l}</b>
-              <small style={{ display: "block", fontSize: 12, opacity: .78, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{String(notes[k] || "").trim() || lvName(v)}</small></span>
-            {moved ? <small style={{ fontSize: 12, fontWeight: 600, color: "#FFD27A", whiteSpace: "nowrap" }}>{lvName(pv).toLowerCase()} → {lvName(v).toLowerCase()}</small> : <span />}</button>; })}
+          return <button key={k} type="button" onClick={canEdit ? () => onFill() : undefined} disabled={!canEdit} title={canEdit ? "Modifier dans la semaine" : "Lecture seule"} style={{ all: "unset", position: "relative", cursor: canEdit ? "pointer" : "default", display: "grid", gridTemplateColumns: "14px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid " + T.line }}>
+            <Dot v={v} /><span style={{ minWidth: 0 }}><b style={{ fontWeight: 600, fontSize: 13, display: "block" }}>{l}</b>
+              <small style={{ display: "block", fontSize: 12, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={String(notes[k] || "").trim() || undefined}>{String(notes[k] || "").trim() || (v ? lvName(v) : "à renseigner")}</small></span>
+            {moved ? <small style={{ fontSize: 12, fontWeight: 600, color: T.ink700, whiteSpace: "nowrap" }}>{lvName(pv).toLowerCase()} → {lvName(v).toLowerCase()}</small> : <span />}</button>; })}
       </div>
       <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
-        <div className="enogia-kpi4" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 10 }}>
+        <div className="enogia-kpi4" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 1, background: T.line, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
           {kpiBox(multi ? "Prochain départ · " + V.nxt.r.pj : "Départ", fd(V.nxt.r.depart), [drift != null ? (drift ? sgn(drift) + " vs initial" : "conforme à l'initial") : "pas d'initial", dS ? sgn(dS) + " vs " + pw : null].filter(Boolean).join(" · "), drift > 0 || dS > 0 ? "bad" : drift != null ? "ok" : "")}
           {kpiBox(multi ? "Production · moyenne" : "Production", V.prod != null ? V.prod + " %" : "—", V.prevProd != null && V.prod != null ? (V.prod === V.prevProd ? "= " + pw : sgn(V.prod - V.prevProd, " pts") + " vs " + pw) : "avancement", V.prevProd != null && V.prod > V.prevProd ? "ok" : "", V.prod, stageSoft().production.solid)}
           {kpiBox("Composants reçus", V.pieces ? V.pieces.n + " / " + V.pieces.t : compTxt(F.auto.comps), lateAch.length ? lateAch.length + " en retard" : V.pieces ? "aucun retard" : "Achats non lié", lateAch.length ? "bad" : V.pieces ? "ok" : "", V.pieces && V.pieces.t ? V.pieces.n / V.pieces.t * 100 : null, stageSoft().finProd.solid)}
@@ -245,14 +253,14 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables, p
     </div>
     {/* ce qui a bougé et les sources */}
     <div className="enogia-g4" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 12, alignItems: "stretch" }}>
-      {mini("Ce qui a bougé", prev ? "depuis " + pw + ", sans saisie" : "sans saisie", null, null, null, V.ch.slice(0, 5).map(c => [c[1], c[2], c[3]]), "ordo · production · Achats · Cash in · Produit")}
+      {mini("Ce qui a bougé", prev ? "depuis " + pw + ", sans saisie" : "sans saisie", null, null, null, V.ch.slice(0, 5).map(c => [c[1], c[2], c[3]]), <span title="Sources : ordo, production, Achats, Cash in, Produit" style={{ textDecoration: "underline dotted", cursor: "help" }}>D'où viennent ces lignes</span>)}
       {mini("Composants", "Achats", V.pieces ? V.pieces.n : null, V.pieces ? "/ " + V.pieces.t + " reçus" : "", V.pieces && V.pieces.t ? [[V.pieces.n / V.pieces.t * 100, stageSoft().finProd.solid], [lateAch.length / V.pieces.t * 100, T.red600]] : null,
         [...lateAch.map(p => ["PO " + p.numero + " · prévu " + fd(p.livraison), "+" + days(p.livraison, t0) + " j", "bad"]), ...waitAch.map(p => ["PO " + p.numero, fd(p.livraison), ""])].slice(0, 3),
         V.pieces ? lateAch.length + " en retard · " + waitAch.length + " attendue(s)" : "pas de commande liée dans Achats")}
       {mini("Paiements", "Cash in", V.cash != null ? V.cash + " %" : null, "reçu", V.cash != null ? [[V.cash, T.emerald600]] : null,
         V.pays.filter(p => !p.done).slice(0, 3).map(p => [p.label + (p.pct != null ? " · " + Math.round(p.pct) + " %" : ""), p.k === "late" ? "en retard" : fd(p.factPrevue || p.encPrevue), p.k === "late" ? "bad" : ""]),
         latePay.length ? latePay.length + " en retard" : V.pays.length ? "aucun retard de paiement" : "pas de jalon lié dans le Cash in")}
-      {mini("Livrables produit", "Produit", V.liv.length ? livWait.length : null, "en attente", V.liv.length ? [[(V.liv.length - livWait.length) / V.liv.length * 100, T.emerald600], [livLate.length / V.liv.length * 100, T.red600]] : null,
+      {mini("Livrables produit", "Produit", V.liv.length ? livWait.length : null, livLate.length ? "en attente, dont " + livLate.length + " en retard" : "en attente", null,
         livWait.slice(0, 3).map(l => { const g = l.deadline && annonceOf(l) ? days(l.deadline, annonceOf(l)) : null; return [l.nom, g == null ? (annonceOf(l) ? fd(annonceOf(l)) : "pas annoncé") : g > 0 ? "+" + g + " j" : "à l'heure", g > 0 ? "bad" : g != null ? "ok" : ""]; }),
         V.liv.length ? (V.liv.length - livWait.length) + " livré(s)" + (livWait[0] && livWait[0].deadline ? " · deadline la plus proche " + fd(livWait[0].deadline) : "") : "aucun livrable demandé au Produit")}
     </div>

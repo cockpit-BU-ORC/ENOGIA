@@ -2137,3 +2137,10 @@ html, body { margin: 0; }
 .lt-code { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; align-items: start; padding: 12px 14px; margin: 0 0 12px; border: 1px solid var(--pp-line); border-radius: 12px; }
 .lt-code > .lt-muted { padding-top: 4px; }
 @media (max-width: 760px) { .lt-code { grid-template-columns: 1fr; } }
+
+@media (max-width: 1100px){.enogia-g4{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+/* v772 (audit Projets) : point de la semaine sur téléphone — voyants et chiffres empilés, jalons en liste */
+@media (max-width: 760px){.enogia-glance{grid-template-columns:minmax(0,1fr) !important}.enogia-glance .wp-feux{box-shadow:inset 0 -1px 0 var(--wp-line) !important}.enogia-kpi4{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.enogia-g4{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.wp-rail-h{display:none !important}.wp-rail-v{display:flex !important}}
+@media (max-width: 480px){.enogia-g4{grid-template-columns:minmax(0,1fr) !important}}
+/* v772 (choix C) : sur téléphone, la fiche projet se choisit en haut, la liste de côté disparaît */
+@media (max-width: 600px){.enogia-mlist{display:none !important}.enogia-pjpick{display:flex !important}}

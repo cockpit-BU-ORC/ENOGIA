@@ -6940,3 +6940,13 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Parc : dates en mots, aide de la carte dans « Comment faire ? », plus de « ville non saisie ».
 - Pas fait : liste de la semaine au téléphone pour le planning (la frise reste, ouverte sur la semaine en cours), tickets en cartes au téléphone (le tableau défile).
 - Fichiers : `src/components/SavPage.js`, `src/styles.css`. Pas de nouvelle clé `localStorage`.
+
+## V772 — Projets plus lisible
+- Maquette `maquettes-design/v772-projets.html` validée (« Go, comme proposé » : A voyants en liste légère, B S/N et états en lecture avec ligne qui s'ouvre, C au téléphone le projet se choisit en haut de la fiche).
+- Point de la semaine (`WeeklyPoint.js`) : bandeau de la semaine sans fond, trait ambre tant qu'elle n'est pas validée, étapes en mots (✓ en gris) ; voyants en liste à filets (plus de bloc marine), « à renseigner » ; chiffres clés en bande (`.enogia-kpi4`, filets) ; jalons : écart en chiffre (gris, rouge s'il est mauvais), jalon en cours cerclé à l'encre, liste verticale au téléphone (`.wp-rail-v`) ; « Ce qui a bougé » passe à la ligne, sources au survol ; Livrables produit en chiffre + phrase.
+- Dates en mots : nouveau `src/dateWords.js` (testé) repris par `WeeklyPoint`, `DelayTrack`, `LivrablesProduit`, `FicheContrat`.
+- Fiche (`ManagerFiche.js`) : état en `Pill` point + mot, « S/N à saisir » en gris, « Rapport » seul + `MoreMenu` (CODIR, Sur plusieurs projets…), plus de pseudo-onglet du n° de PJ, « À compléter » en trait ambre, Fiche projet en 4 colonnes (`.enogia-g4` : 2 sous 1 100 px, 1 sous 480 px) ; liste : `Chip toggle` (Expédiées, Slots libres, Regrouper), « N en retard » en texte rouge, commentaires / retards expliqués au survol ; au téléphone (< 600 px) la liste disparaît et un choix du projet (`.enogia-pjpick`) s'affiche en haut de la fiche.
+- `ManagerPanel.js` : « Fiche plein écran » et « Aller à… » sans cadre (ghost).
+- S/N et états (`Series.js`) : `ReadRow` en lecture (clic = la ligne s'ouvre, une seule à la fois, « Fermer »), « Garder » en lien, compteur en gris, « Seulement les manquants » en interrupteur, « Attribuer les S/N (n) » action pleine, `MoreMenu` (Coller une liste, Gérer les états).
+- Historique (`DelayTrack.js`) : « Supprimer » en `e-act` (confirmation inchangée), étiquettes de la frise à filet gris, la couleur reste sur le point. `KpiRow` accepte `band` (Livrables produit) ; « Livré » = case pleine (`role="checkbox"`).
+- Fichiers : `src/components/{WeeklyPoint,ManagerFiche,ManagerPanel,ManagerParts,Series,DelayTrack,LivrablesProduit,FicheContrat}.js`, `src/dateWords.js` (+ test), `src/styles.css`. Pas de nouvelle clé `localStorage`.

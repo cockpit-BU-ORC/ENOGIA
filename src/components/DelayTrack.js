@@ -8,11 +8,12 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { smooth } from "../scrollMode";
 import { T, FZ, btn, inkOn } from "../theme";
 import { askConfirm } from "../confirm";
+import { dateWords } from "../dateWords";
 import { AF } from "../autoFocusOk";
 import { getDelayColors } from "./ManagerParts";
 import { delayModel, posIn, monthsIn, causeSide, SIDE_LABEL } from "../delayModel";
 
-const fd = s => (s ? String(s).slice(8, 10) + "/" + String(s).slice(5, 7) : "");
+const fd = s => dateWords(s && String(s).slice(0, 10), ""); // v772 : en mots
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const hatch = () => "repeating-linear-gradient(45deg," + T.red500 + " 0 3px,transparent 3px 7px)";
 const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard, padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14, minWidth: 0 });
@@ -39,8 +40,8 @@ function Track({ M, colorOf }) {
     {pc != null && <span style={{ position: "absolute", left: pc + "%", top: 98, transform: "translateX(-50%)", fontSize: 12, fontWeight: 600, padding: "1px 6px", borderRadius: 6, background: T.ink900, color: inkOn(T.ink900), whiteSpace: "nowrap" }}>départ {fd(M.cur)}</span>}
     {pins.map(({ d, x }, i) => { const c = colorOf(d.type), top = lv[i] * 28;
       return <span key={d.id} title={d.type + " · " + d.days + " j · " + fd(d.date) + (d.note ? " · " + d.note : "")} style={{ position: "absolute", left: x + "%", top, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-        <span style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 10, padding: "3px 8px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", borderTop: "3px solid " + c, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis" }}>{d.type} +{d.days} j</span>
-        <span style={{ width: 2, height: 82 - top, background: c }} /><span style={{ width: 10, height: 10, borderRadius: "50%", background: c, boxShadow: "0 0 0 3px " + T.card, marginTop: -6 }} /></span>; })}
+        <span title={d.type + " +" + d.days + " j"} style={{ background: T.card, boxShadow: "inset 0 0 0 1px " + T.line, borderRadius: 8, padding: "3px 8px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis" }}>{d.type} +{d.days} j</span>
+        <span style={{ width: 1, height: 82 - top, background: T.line }} /><span style={{ width: 10, height: 10, borderRadius: "50%", background: c, boxShadow: "0 0 0 3px " + T.card, marginTop: -6 }} /></span>; })}
   </div>;
 }
 // journal : déclarations et déplacements du départ
@@ -48,14 +49,14 @@ function Feed({ M, colorOf, pj, onDelete }) {
   if (!M.events.length) return <p style={{ margin: 0, color: T.ink500, fontSize: FZ.sm }}>Aucun retard déclaré ni déplacement du départ relevé</p>;
   return <ol aria-label="Journal des retards" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>{M.events.slice(0, 40).map((e, i, A) => {
     const last = i === A.length - 1, d = e.d, c = d ? colorOf(d.type) : T.panelDim, others = d && d.groupPjs ? d.groupPjs.filter(p => p !== pj) : [];
-    return <li key={e.id} style={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", gap: 12, paddingBottom: 12, position: "relative" }}>
+    return <li key={e.id} className="e-act-scope" style={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", gap: 12, paddingBottom: 12, position: "relative" }}>
       {!last && <span aria-hidden="true" style={{ position: "absolute", left: 13, top: 28, bottom: 0, width: 2, background: T.panelDim }} />}
       <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: "50%", display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontSize: 12, fontWeight: 600, background: c, color: d ? inkOn(c) : T.ink700 }}>{d ? d.days : "↦"}</span>
       <div style={{ background: T.surface, borderRadius: 12, padding: "8px 12px", minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "baseline" }}>
           <b style={{ fontWeight: 600, fontSize: FZ.sm }}>{d ? d.type + " · " + d.days + " j" : "Départ déplacé : " + fd(e.from) + " → " + fd(e.to)}</b>
           <span style={{ fontSize: FZ.xs, color: T.ink500, display: "inline-flex", gap: 6, alignItems: "center" }}>{fd(e.at)}{d ? (d.author ? " · " + d.author : "") : " · planning"}
-            {d && onDelete && <button type="button" onClick={() => onDelete(d)} aria-label={"Supprimer la déclaration " + d.type + ", " + d.days + " j"} style={{ ...btn("ghost", "sm"), minHeight: 24, padding: "0 6px", fontSize: FZ.xs }}>Supprimer</button>}</span></div>
+            {d && onDelete && <button type="button" className="e-act" onClick={() => onDelete(d)} aria-label={"Supprimer la déclaration " + d.type + ", " + d.days + " j"} style={{ ...btn("ghost", "sm"), minHeight: 24, padding: "0 6px", fontSize: FZ.xs }}>Supprimer</button>}</span></div>
         {d && d.note && <p style={{ margin: "4px 0 0", fontSize: 13, color: T.ink700 }}>{d.note}</p>}
         {!d && <p style={{ margin: "4px 0 0", fontSize: 13, color: e.delta > 0 ? T.red600 : T.emerald600 }}>{e.delta > 0 ? "+" : ""}{e.delta} j</p>}
         {others.length > 0 && <span style={{ display: "inline-block", marginTop: 4, fontSize: FZ.xs, color: T.violet600, background: T.violet100, borderRadius: 999, padding: "1px 8px" }}>aussi : {others.join(", ")}</span>}

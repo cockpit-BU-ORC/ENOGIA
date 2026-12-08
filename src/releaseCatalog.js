@@ -2441,4 +2441,11 @@ export const RELEASE_CATALOG = [
     ["SAV / MES", "Planning des équipes : ouverture sur la semaine en cours, aujourd'hui en encre, « ＋ » des demandes au survol, barres sur deux lignes et lisibles en sombre, légende courte et « Comment faire ? », une seule action pleine dans les demandes (trait ambre)"],
     ["SAV / MES", "Disponibilités : interrupteurs, « Non dispo ou congés » au survol, règle de réservation repliée ; KPI : phrase si personne n'est encore allé sur site, graphiques à une couleur"],
   ] },
+  { v: "772", t: "Projets plus lisible", items: [
+    ["Projets", "Point de la semaine : bandeau de la semaine en trait ambre, étapes en mots ; voyants en liste légère à filets (« à renseigner ») ; quatre chiffres clés en bande ; jalons : écart en chiffre (rouge seulement s'il est mauvais), point cerclé à l'encre ; cadrans qui passent à la ligne, Livrables en chiffre et phrase"],
+    ["Projets", "En-tête de la fiche : état en point + mot, « S/N à saisir », seul « Rapport » visible (CODIR et « Sur plusieurs projets… » dans ⋯) ; plus de pseudo-onglet du n° de PJ ; « Fiche plein écran » et « Aller à… » sans cadre"],
+    ["Projets", "Liste des projets : interrupteurs (Expédiées, Slots libres, Regrouper), « en retard » en texte rouge, repères expliqués au survol ; au téléphone, le projet se choisit en haut de la fiche"],
+    ["Projets", "S/N et états : tableau en lecture, une ligne s'ouvre en modification au clic, « Garder » le S/N prévu, « Attribuer les S/N » seule action pleine, « Coller une liste » et « Gérer les états » dans ⋯"],
+    ["Projets", "Historique : « Supprimer » au survol (avec confirmation), étiquettes de la frise à filet gris ; Fiche projet en quatre colonnes, « À compléter » en trait ; Livrables produit : chiffres en bande, « Livré » en case pleine ; dates en mots"],
+  ] },
 ];

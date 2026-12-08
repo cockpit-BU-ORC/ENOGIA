@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { T, FZ } from "../theme";
+import { T, FZ, btn } from "../theme";
 import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
-import { getPjMeta, CountryFlag, ETAT_META, orcChefsOf } from "../pjMeta";
+import { getPjMeta, CountryFlag, ETAT_META, orcChefsOf, PresenceChip, presenceKind } from "../pjMeta";
 import { CARD, EtatSelect, PresenceEditor } from "./ManagerParts";
 import { EtatsDialog } from "./EtatsDialog";
-import { EmptyState, Pill } from "./SharedUI";
+import { EmptyState, Pill, Chip, linkBtn, pressable } from "./SharedUI";
+import { MoreMenu } from "./MoreMenu"; // v772
 import { SERIE_SEED_TEXT } from "../serieSeed";
 import { planSerials, serialsDue } from "../serialNumbers";
 import { assignSerialsFlow } from "../assignSerials";
@@ -24,13 +25,32 @@ function MetaCell({pj,field,value,onSave,width,placeholder}){
   return(<td style={{padding:"4px 8px",whiteSpace:"nowrap"}}><input type="text" value={v} placeholder={placeholder} aria-label={placeholder+" de "+pj} onChange={e=>setV(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur();else if(e.key==="Escape"){setV(value||"");e.currentTarget.blur();}}}
     style={{width,padding:"4px 8px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontSize:FZ.xs,fontFamily:T.font}}/>{st&&<span style={{marginLeft:6,fontSize:FZ.xs,color:st==="échec"?T.red500:T.emerald600,fontWeight:500}}>{st}</span>}</td>);
 }
-function Row({r,meta,value,onSave,onPasteMany,saveMeta,etat,setEtat,presence,setPresence,planned}){
+function ReadRow({r,meta,value,etat,presence,setPresence,planned,onOpen,onSave,canEdit}){
+  const [st,setSt]=useState("");const em=ETAT_META[etat]||ETAT_META[r.etat]||{},pk=presenceKind(presence);
+  const keep=async e=>{e.stopPropagation();setSt("…");const ok=await onSave(r.pj,planned.sn);setSt(ok===false?"échec":"✓");setTimeout(()=>setSt(""),1400);};
+  const td={padding:"6px 12px",fontSize:FZ.xs,color:T.ink700,whiteSpace:"nowrap",height:40,boxSizing:"border-box"};
+  return(<tr className={canEdit?"e-hov":undefined} {...(canEdit?pressable(onOpen,{"aria-label":"Modifier "+r.pj}):{})} style={{borderBottom:"1px solid "+T.line,cursor:canEdit?"pointer":"default","--e-hov-bg":T.surface}}>
+    <td style={{...td,fontWeight:600,color:T.ink900,fontFamily:T.fontMono,fontSize:FZ.sm}}>{r.pj}</td>
+    <td style={{...td,fontSize:FZ.sm,color:T.ink900,fontWeight:500,whiteSpace:"normal"}}>{meta.nomProjet}</td>
+    <td style={{...td,color:T.ink500}}>{r.gamme}</td>
+    <td style={td}>{meta.chefProjet||<span style={{color:T.ink300}}>—</span>}</td>
+    <td style={td}><span style={{display:"inline-flex",alignItems:"center",gap:6}}><CountryFlag pays={meta.pays} size={12}/>{meta.pays||<span style={{color:T.ink300}}>—</span>}</span></td>
+    <td style={td}>{em.label?<Pill tone="info" ink={em.bar} emo={false}>{em.label}</Pill>:<span style={{color:T.ink300}}>—</span>}</td>
+    {setPresence&&<td style={td}>{pk?<PresenceChip kind={pk} compact/>:<span style={{color:T.ink300}}>—</span>}</td>}
+    <td style={td}>{value?<b style={{fontFamily:T.fontMono,fontWeight:600,fontSize:FZ.sm,color:T.ink900}}>{value}</b>
+      :planned&&!planned.missingCode?<span style={{display:"inline-flex",alignItems:"center",gap:10}}><span style={{fontFamily:T.fontMono,color:T.ink500}}>prévu {planned.sn}</span>
+        {canEdit&&<button type="button" onClick={keep} title={"Garder "+planned.sn+" comme S/N de "+r.pj} aria-label={"Garder "+planned.sn+" pour "+r.pj} style={linkBtn()}>Garder</button>}</span>
+      :<span style={{color:T.ink500}}>à saisir</span>}
+      {st&&<span style={{marginLeft:8,fontSize:FZ.xs,color:st==="échec"?T.red600:T.ink500,fontWeight:500}}>{st}</span>}</td>
+  </tr>);
+}
+function Row({r,meta,value,onSave,onPasteMany,saveMeta,etat,setEtat,presence,setPresence,planned,onClose}){
   const [v,setV]=useState(value||"");const [st,setSt]=useState("");
   useEffect(()=>{setV(value||"");},[value]);
   const dirty=v.trim()!==(value||"").trim();
   const commit=async()=>{if(!dirty)return;setSt("…");const ok=await onSave(r.pj,v.trim());setSt(ok===false?"échec":"✓");setTimeout(()=>setSt(""),1400);};
-  return(<tr style={{borderBottom:"1px solid "+T.line}}>
-    <td style={{padding:"6px 12px",fontWeight:600,color:T.teal600,fontFamily:T.fontMono,fontSize:FZ.sm,whiteSpace:"nowrap"}}>{r.pj}</td>
+  return(<tr style={{borderBottom:"1px solid "+T.line,background:T.surface,boxShadow:"inset 3px 0 0 "+T.ink900}}>
+    <td style={{padding:"6px 12px",fontWeight:600,color:T.ink900,fontFamily:T.fontMono,fontSize:FZ.sm,whiteSpace:"nowrap"}}>{r.pj}</td>
     <td style={{padding:"6px 12px",fontSize:FZ.sm,color:T.ink900,fontWeight:600}}>{meta.nomProjet}</td>
     <td style={{padding:"6px 12px",fontSize:FZ.xs,color:T.ink500,whiteSpace:"nowrap"}}>{r.gamme}</td>
     {saveMeta?<MetaCell pj={r.pj} field="chefProjet" value={meta.chefProjet} onSave={saveMeta} width={128} placeholder="Chef de projet"/>:<td style={{padding:"6px 12px",fontSize:FZ.xs}}>{meta.chefProjet}</td>}
@@ -44,8 +64,9 @@ function Row({r,meta,value,onSave,onPasteMany,saveMeta,etat,setEtat,presence,set
         style={{width:150,padding:"4px 8px",borderRadius:8,border:"1.5px solid "+(dirty?T.teal500:T.line),background:T.card,color:T.ink900,fontSize:FZ.sm,fontFamily:T.fontMono,fontWeight:600}}/>
       {/* v320 (demandé : « pouvoir cliquer sur oui si le S/N proposé me va ») : fixe le S/N prévu de cette machine */}
       {!v.trim()&&planned&&!planned.missingCode&&<button type="button" onClick={async()=>{setSt("…");const ok=await onSave(r.pj,planned.sn);setSt(ok===false?"échec":"✓");setTimeout(()=>setSt(""),1400);}} title={"Garder "+planned.sn+" comme S/N de "+r.pj} aria-label={"Oui, garder "+planned.sn+" pour "+r.pj}
-        style={{marginLeft:6,minHeight:26,padding:"0 10px",borderRadius:8,border:"1px solid "+T.emerald500,background:T.emerald100,color:T.emerald600,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",fontFamily:T.font}}>✓ Oui</button>}
-      <span style={{marginLeft:8,fontSize:FZ.xs,color:st==="échec"?T.red500:T.emerald600,fontWeight:500}}>{st}</span>
+        style={{...linkBtn(),marginLeft:8}}>Garder</button>}
+      <span style={{marginLeft:8,fontSize:FZ.xs,color:st==="échec"?T.red600:T.ink500,fontWeight:500}}>{st}</span>
+      {onClose&&<button type="button" onClick={onClose} style={{...btn("ghost","sm"),marginLeft:8}}>Fermer</button>}
     </td>
   </tr>);
 }
@@ -163,7 +184,7 @@ const SERIE_FILT={"Gamme":"gamme","Chef de projet":"chef","Pays":"pays","État":
 export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPresence,setClientPresenceFor,customEtats,setCustomEtats,etatEdits,setEtatEdits}){
   const [fitRef,fitH]=useFitHeight(); // v601
   const [etatsOpen,setEtatsOpen]=useState(false);
-  const [q,setQ]=useState("");const [onlyMissing,setOnlyMissing]=useState(false);const [msg,setMsg]=useState("");const [imp,setImp]=useState(false);
+  const [q,setQ]=useState("");const [onlyMissing,setOnlyMissing]=useState(false);const [msg,setMsg]=useState("");const [imp,setImp]=useState(false);const [editPj,setEditPj]=useState(null); // v772 : une seule ligne ouverte en modification
   const rows=data.map(r=>({r,meta:getPjMeta(r.pj,r)}));   // relu à chaque rendu : les N° saisis arrivent par les corrections de fiche (hors `data`)
   const filled=rows.filter(x=>x.meta.numSerie).length;
   const base=(()=>{const s=q.trim().toLowerCase();return rows.filter(({r,meta})=>(!onlyMissing||!meta.numSerie)&&(!s||r.pj.toLowerCase().includes(s)||(meta.nomProjet||"").toLowerCase().includes(s)||(meta.numSerie||"").toLowerCase().includes(s)||(meta.pays||"").toLowerCase().includes(s)||(r.gamme||"").toLowerCase().includes(s)));})();
@@ -184,25 +205,26 @@ export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPr
   return(<div style={{...CARD,padding:0,overflow:"hidden"}}>
     <div style={{padding:"12px 16px",display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",borderBottom:"1px solid "+T.line}}>
       <div style={{flex:"1 1 100%",minWidth:0}}>
-        <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900}}>Passeport ORC</div>
-        <div style={{fontSize:FZ.xs,color:T.ink300,marginTop:2}}>N° de série, chef de projet, pays, état et présence client / NOBO aux tests de chaque PJ, repris partout dans l'application. Collez une colonne Excel dans une case N° de série pour remplir les lignes suivantes.</div>
+        <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900}}>S/N et états</div>
+        <div style={{fontSize:FZ.xs,color:T.ink500,marginTop:2}}>N° de série, chef de projet, pays, état et présence client / NOBO aux tests de chaque PJ, repris partout dans le site. Un clic sur une ligne l'ouvre en modification</div>
       </div>
-      <span style={{fontSize:FZ.xs,fontWeight:500,color:filled===rows.length?T.emerald600:T.ink500,background:filled===rows.length?T.emerald100:T.surface,borderRadius:999,padding:"3px 12px"}}>{filled} / {rows.length} renseignés</span>
+      <span style={{fontSize:FZ.xs,fontWeight:500,color:T.ink500,fontVariantNumeric:"tabular-nums"}}>{filled} / {rows.length} renseignés</span>
       <input type="text" value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher un PJ, projet, N° de série…" style={{padding:"6px 8px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontSize:FZ.xs,fontFamily:T.font,width:230}}/>
-      {setCustomEtats&&<button onClick={()=>setEtatsOpen(true)} style={{padding:"6px 12px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink700,fontSize:FZ.xs,fontWeight:500,cursor:"pointer"}}>Gérer les états</button>}
+      <Chip toggle on={onlyMissing} onClick={()=>setOnlyMissing(v=>!v)}>Seulement les manquants ({rows.length-filled})</Chip>
+      <span style={{flex:1}}/>
       {etatsOpen&&setCustomEtats&&<EtatsDialog onClose={()=>setEtatsOpen(false)} customEtats={customEtats||[]} setCustomEtats={setCustomEtats} etatEdits={etatEdits||{}} setEtatEdits={setEtatEdits} data={data}/>}
-      {savePjMetaOverride&&due.length>0&&<button onClick={assignDue} title="Fixer les S/N prévus des machines déjà arrivées" style={{padding:"6px 12px",borderRadius:8,border:"1px solid "+T.ink900,background:T.ink900,color:T.card,fontSize:FZ.xs,fontWeight:500,cursor:"pointer"}}>Attribuer les S/N des machines arrivées ({due.length})</button>}
-      <button onClick={()=>setImp(v=>!v)} style={{padding:"6px 12px",borderRadius:8,border:"1px solid "+(imp?T.teal500:T.line),background:imp?T.teal100:T.card,color:imp?T.teal600:T.ink700,fontSize:FZ.xs,fontWeight:500,cursor:"pointer"}}>Coller une liste</button>
-      <label style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:FZ.xs,color:T.ink500,fontWeight:500,cursor:"pointer"}}><input type="checkbox" checked={onlyMissing} onChange={e=>setOnlyMissing(e.target.checked)}/>Seulement les manquants ({rows.length-filled})</label>
+      {savePjMetaOverride&&due.length>0&&<button onClick={assignDue} title="Fixer les S/N prévus des machines déjà arrivées" className="e-btn e-btn-pri" style={{...btn("pri","sm")}}>Attribuer les S/N ({due.length})</button>}
+      <MoreMenu items={[{label:imp?"Fermer « Coller une liste »":"Coller une liste de S/N",hint:"Depuis Excel : PJ, client, N° de série",onClick:()=>setImp(v=>!v)},setCustomEtats&&{label:"Gérer les états",onClick:()=>setEtatsOpen(true)}].filter(Boolean)}/>
     </div>
     {imp&&<ImportPanel rows={rows} save={save} onClose={()=>setImp(false)} onDone={(ok,fail)=>{setMsg(ok+" N° de série enregistré"+(ok>1?"s":"")+(fail?" · "+fail+" échec"+(fail>1?"s":""):"")+".");setTimeout(()=>setMsg(""),5000);}}/>}
-    {msg&&<div style={{padding:"6px 16px",fontSize:FZ.xs,fontWeight:500,color:T.teal600,background:T.teal100}}>{msg}</div>}
+    {msg&&<div role="status" style={{padding:"6px 16px",fontSize:FZ.xs,fontWeight:500,color:T.ink700,boxShadow:"inset 3px 0 0 "+T.ink900}}>{msg}</div>}
     {fc.active>0&&<div style={{padding:"8px 16px 0"}}><FilterChips fc={fc} labels={{gamme:"Gamme",chef:"CdP ORC",pays:"Pays",etat:"État",sn:"N° de série"}}/></div>}
     <div ref={fitRef} style={{overflow:"auto",maxHeight:fitH||"calc(100dvh - 290px)"}}>
       <table className="enogia-serie-table" style={{width:"100%",borderCollapse:"collapse"}}>
         <thead><tr>{["N° PJ","Projet","Gamme","Chef de projet","Pays","État",...(setClientPresenceFor?["Présence aux tests"]:[]),"N° de série"].map(h=>{const st={position:"sticky",top:0,zIndex:2,background:T.surface,boxShadow:"0 1px 0 "+T.line,textAlign:"left",padding:"8px 12px",fontSize:FZ.xs,fontWeight:500,color:T.ink500};const c=SERIE_FILT[h],so={"N° PJ":"pj","Projet":"projet"}[h];return so?<FilterTh key={h} label={h} col={so} fc={fc} style={st} nofilter/>:c?<FilterTh key={h} label={h} col={c} fc={fc} style={st}/>:<th key={h} style={st}>{h}</th>;})}</tr></thead>
         <tbody>
-          {shown.map(({r,meta})=><Row key={r.pj} r={r} meta={meta} planned={!meta.numSerie?snPlan.get(r.pj):null} value={meta.numSerie} onSave={save} onPasteMany={pasteMany} saveMeta={savePjMetaOverride} etat={etatChoice&&etatChoice[r.pj]} setEtat={setEtatFor} presence={clientPresence&&clientPresence[r.pj]} setPresence={setClientPresenceFor}/>)}
+          {shown.map(({r,meta})=>editPj===r.pj?<Row key={r.pj} r={r} meta={meta} planned={!meta.numSerie?snPlan.get(r.pj):null} value={meta.numSerie} onSave={save} onPasteMany={pasteMany} saveMeta={savePjMetaOverride} etat={etatChoice&&etatChoice[r.pj]} setEtat={setEtatFor} presence={clientPresence&&clientPresence[r.pj]} setPresence={setClientPresenceFor} onClose={()=>setEditPj(null)}/>
+            :<ReadRow key={r.pj} r={r} meta={meta} planned={!meta.numSerie?snPlan.get(r.pj):null} value={meta.numSerie} onSave={save} etat={etatChoice&&etatChoice[r.pj]} presence={clientPresence&&clientPresence[r.pj]} setPresence={setClientPresenceFor} canEdit={!!(savePjMetaOverride||setEtatFor||setClientPresenceFor)} onOpen={()=>setEditPj(r.pj)}/>)}
           {shown.length===0&&<tr><td colSpan={8}><EmptyState compact icon="search" title="Aucun PJ."/></td></tr>}
         </tbody>
       </table>
