@@ -33,3 +33,28 @@ test("réaction : ajout puis retrait", () => {
   expect(toggleReaction(l1, 0, "👍", "a@enogia.com")[0].reactions).toBeUndefined();
   expect(l1[1]).toBe(comments.PJ1[1]);
 });
+
+// v759 : dates en mots et ligne de la demande
+import { whenWords, dayWords, waitWords, askLine, myDueOf } from "./commentThreads";
+const NOW = new Date("2026-12-08T15:00:00").getTime(); // mardi
+test("dates en mots", () => {
+  expect(whenWords("2026-12-08T11:15:00", NOW)).toBe("11:15");
+  expect(whenWords("2026-12-07T09:00:00", NOW)).toBe("hier");
+  expect(whenWords("2026-12-05T09:00:00", NOW)).toBe("samedi");
+  expect(whenWords("2026-11-18T09:00:00", NOW)).toBe("18 nov.");
+  expect(dayWords("2026-12-07", NOW)).toBe("lundi 7 décembre");
+  expect(waitWords("2026-12-07", NOW)).toEqual({ text: "vous attend depuis hier", late: true });
+  expect(waitWords("2026-12-10", NOW).text).toBe("vous attend d'ici jeudi");
+  expect(waitWords("", NOW).text).toBe("vous attend");
+});
+test("ligne de la demande sous un message", () => {
+  const nameOf = () => "Camille Durand";
+  const c = { text: "@Camille ?", mentions: ["c@x.fr"], ask: { to: ["c@x.fr"], due: "2026-12-07", st: "" } };
+  expect(askLine(c, nameOf, NOW)).toEqual({ tone: "late", text: "Camille Durand devait répondre d'ici lundi 7 décembre · en retard d'un jour" });
+  expect(askLine({ ...c, ask: { ...c.ask, due: "2026-12-10" } }, nameOf, NOW).text).toBe("Camille Durand doit répondre d'ici jeudi 10 décembre");
+  expect(askLine({ ...c, reactions: { "👍": ["c@x.fr"] } }, nameOf, NOW)).toEqual({ tone: "done", text: "Bien reçu par Camille Durand" });
+  expect(askLine({ ...c, ask: { ...c.ask, st: "fait", by: "Camille" } }, nameOf, NOW).text).toBe("Faite par Camille");
+  expect(askLine({ text: "x", mentions: ["c@x.fr"] }, nameOf, NOW).text).toBe("En attente de Camille Durand");
+  expect(askLine({ text: "x" }, nameOf, NOW)).toBeNull();
+  expect(myDueOf([c, { ...c, ask: { ...c.ask, due: "2026-12-20" } }], "c@x.fr")).toBe("2026-12-07");
+});

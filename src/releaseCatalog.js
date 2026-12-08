@@ -2380,4 +2380,9 @@ export const RELEASE_CATALOG = [
     ["Tests", "Catalogue : lecture d'abord, ligne modifiable sur place (nom, objectifs, référent, suppléant), ↑ ↓ Retirer au survol avec « Annuler », « Rétablir le modèle » dans le menu ⋯ (MoreMenu), cartes au téléphone"],
     ["Tests", "Checklists : sous-onglets Tabs, checklist de debug en liste avec une ligne modifiable, bascule « Contrôle optionnel », « Enregistré » en texte, Importer / Modèle d'origine dans ⋯ ; livret en un cadre ; fréquences aux colonnes étroites"],
   ] },
+  { v: "759", t: "Commentaires plus lisibles", items: [
+    ["Commentaires", "Maquette v759 : demande lisible sous le message (askLine : échéance en mots, en retard en rouge avec losange, faite / refusée / bien reçu), liste « vous attend d'ici … » (waitWords), dates en mots (whenWords), machines sans commentaire sur une ligne"],
+    ["Commentaires", "Fil : pas de rond d'initiales, jours sur un filet, messages posés en bas, 72 caractères par ligne, privé = trait ambré, Réagir / Répondre / Supprimer en e-act ; cartes à filet ; Masquer les privés et Privé en interrupteurs"],
+    ["Commentaires", "« Aussi sur d'autres PJ… » (AlsoMenu : machines du même projet en tête, sans « tout sélectionner ») ; aide de saisie corrigée (plus de « marquer traitée ») ; téléphone : saisie et Envoyer sur une ligne, en-tête sur une ligne"],
+  ] },
 ];

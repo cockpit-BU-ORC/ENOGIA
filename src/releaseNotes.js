@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v759",
+    date: "2026-12-08",
+    title: "V759 : Commentaires plus lisibles",
+    items: [
+      { t: "Commentaires", d: "Une demande montre son échéance sous le message, en rouge quand elle est passée ; la liste dit « vous attend d'ici jeudi » ou « depuis hier »." },
+      { t: "Commentaires", d: "« Aussi sur d'autres PJ… » ouvre un petit menu (les machines du même projet en tête) ; Réagir, Répondre et Supprimer apparaissent au survol." },
+    ],
+  },
+  {
     id: "2026-12-v758",
     date: "2026-12-08",
     title: "V758 : Tests, Par testeur, Catalogue et Checklists plus lisibles",

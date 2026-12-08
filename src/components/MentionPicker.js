@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { T, FZ, btn } from "../theme";
+import { T, FZ } from "../theme";
 import { dueDefault } from "../demandes";
 import { typedMentions, mentionQueryAt, suggestMentions, insertMention, firstNameSpan } from "../mentions";
 import { personTint } from "../pjMeta";
@@ -88,21 +88,21 @@ export function MentionPicker({ text, options, pjs, due, onDue }) { // v440 : du
   const opts = options || ctx.options;
   const chefs = chefsFor(ctx, pjs);
   const tagged = typedMentions(text, opts || []);
-  return (<div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6 }}>
-    {tagged.length > 0 ? <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-      {tagged.map(o => <span key={o.email} title={o.email} style={{ color: T.violet600, fontSize: FZ.xs, fontWeight: 600 }}>@{o.name}</span>)}
-      <span style={{ fontSize: FZ.xs, color: T.violet600 }}>{tagged.length > 1 ? "verront" : "verra"} cette demande dans {tagged.length > 1 ? "leur" : "sa"} cloche et pourr{tagged.length > 1 ? "ont" : "a"} la marquer « traitée ».</span>
-    </div> : <div style={{ fontSize: FZ.xs, color: T.ink300 }}>Tapez @ pour taguer un collègue.</div>}
-    {tagged.length > 0 && onDue && <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "6px 10px", borderRadius: 8, background: T.accentSoft || T.surfaceAlt, fontSize: FZ.xs, color: T.ink900 }}>
-      {due ? <><label style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>Demande à faire pour le
-        <input type="date" value={due} onChange={e => onDue(e.target.value)} style={{ minHeight: 28, padding: "0 6px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.xs }} /></label>
-        <button type="button" onClick={() => onDue("")} style={{ ...btn("ghost", "sm"), minHeight: 28 }}>Simple mention, sans échéance</button></>
-        : <><span>Simple mention, sans échéance</span><button type="button" onClick={() => onDue(dueDefault())} style={{ ...btn("ghost", "sm"), minHeight: 28 }}>Donner une échéance</button></>}
+  // v759 : plus de « Tapez @… » (déjà dans le champ) ni de « marquer traitée » (une réaction ou une réponse ferme la demande, V319) ; tout en une ligne
+  const typing = !!String(text || "").trim();
+  if (!tagged.length && !typing) return null;
+  const many = tagged.length > 1, lk = { border: "none", background: "transparent", padding: 0, minHeight: 24, cursor: "pointer", fontFamily: T.font, fontSize: FZ.xs, color: T.ink500, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: T.ink300 };
+  return (<div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    {tagged.length > 0 && <div style={{ display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap", fontSize: FZ.xs, color: T.ink700 }}>
+      <span><span style={{ color: T.violet600, fontWeight: 600 }}>{tagged.map(o => o.name).join(", ")}</span> {many ? "la verront dans leur" : "la verra dans sa"} cloche{onDue ? (due ? ", à faire pour" : ", sans échéance") : ""}</span>
+      {onDue && (due ? <><input type="date" value={due} onChange={e => onDue(e.target.value)} aria-label="Échéance de la demande" style={{ minHeight: 28, padding: "0 6px", borderRadius: 6, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.xs }} />
+        <button type="button" onClick={() => onDue("")} style={lk}>Sans échéance</button></>
+        : <button type="button" onClick={() => onDue(dueDefault())} style={lk}>Donner une échéance</button>)}
     </div>}
-    {chefs.map(c => <div key={c.name} style={{ fontSize: FZ.xs, color: c.account ? T.teal600 : T.ink500 }}>
+    {chefs.map(c => <div key={c.name} style={{ fontSize: FZ.xs, color: T.ink500 }}>
       {c.account
-        ? (c.account.email === ctx.me ? "Vous êtes le chef de projet : pas de notification à vous envoyer." : "✓ Chef de projet " + c.name + " prévenu automatiquement.")
-        : "Chef de projet " + c.name + " : pas encore connecté au site, il ne pourra être prévenu qu'après sa première connexion."}
+        ? (c.account.email === ctx.me ? "Vous êtes le chef de projet : rien d'autre à prévenir" : "Le chef de projet " + c.name + " est prévenu")
+        : "Le chef de projet " + c.name + " n'est pas encore connecté au site : il sera prévenu après sa première connexion"}
     </div>)}
   </div>);
 }

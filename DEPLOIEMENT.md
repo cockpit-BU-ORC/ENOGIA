@@ -6809,3 +6809,15 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Pas encore fait : l'ordre par glisser (poignée ⋮⋮) du Catalogue et des Checklists ; l'ordre reste aux flèches ↑ ↓.
 - Fichiers : `src/components/TestsTab.js`, `src/components/ChecklistsView.js`, `src/components/MoreMenu.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V759 — Commentaires plus lisibles
+- Audit de la page Commentaires (maquette `maquettes-design/v759-commentaires.html` validée, « Go pour le code »).
+- Demande lisible dans le fil : sous un message qui cite quelqu'un, `askLine` (src/commentThreads.js, testé) écrit « Camille Durand doit répondre d'ici jeudi 10 décembre », en rouge avec un losange et « en retard d'un jour » une fois passée, « Prise en charge par … », « Faite par … », « Refusée … » ou « Bien reçu par … » (réaction). Remplace la marque « @Nom » (`CommentMarks`, gardé pour la fiche projet).
+- Liste : dates en mots (`whenWords` : heure aujourd'hui, « hier », jour de la semaine, « 18 nov. ») ; « vous attend d'ici jeudi » / « depuis hier » (`waitWords`, échéance la plus proche `myDueOf`) en violet ou en rouge, « N nouveaux » en encre, « privé » en ambre (plus de pastilles à point) ; les machines sans commentaire sur une seule ligne en bas ; fil choisi = fond pâle et trait d'encre à gauche.
+- Fil : plus de ronds d'initiales ; jours en mots sur un filet (majuscule) ; messages posés en bas, 72 caractères par ligne ; message privé = trait ambré et « privé » (plus de fond) ; Réagir, Répondre, Supprimer (en mot) en `e-act` ; cartes à filet, rayon 12 (plus d'ombre).
+- Saisie : « Masquer les privés » et « Privé » en interrupteurs (`Chip toggle`) ; « Envoyer à… » devient « Aussi sur d'autres PJ… » (`AlsoMenu` : menu au-dessus du lien, plaques, machines du même projet en tête, recherche au-delà de 8, Échap / clic dehors, sans « Tout sélectionner ») et les PJ choisis s'écrivent à côté avec × ; « Envoyer » désactivé explique pourquoi (bulle).
+- `MentionPicker` (aussi dans la fiche projet) : plus de « Tapez @… » ni de « marquer traitée » (supprimé en V319) ; une ligne « Sam Petit la verra dans sa cloche, à faire pour [date] · Sans échéance » ; « Le chef de projet … est prévenu » sans ✓, seulement quand on écrit.
+- `Reactions` : « Réagir » porte `e-act` (au survol dans un fil, toujours visible ailleurs).
+- Téléphone : en-tête du fil sur une ligne (‹, plaque, client, « Fiche »), saisie et « Envoyer » sur une ligne, fil à la hauteur de l'écran (`useFitHeight`).
+- Fichiers : `src/components/CommentsView.js`, `src/commentThreads.js` (+ test), `src/components/MentionPicker.js`, `src/components/Reactions.js`.
+- Pas de nouvelle clé `localStorage`.
