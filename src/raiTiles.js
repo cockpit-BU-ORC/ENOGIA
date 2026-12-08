@@ -12,9 +12,10 @@ export const RAI_TILES = [
   { id: "valid", l: "Signatures", sub: "Perf. industrielle, chef d'atelier", icon: "edit", unit: "signées" },
 ];
 // chiffres de chaque tuile : n (à faire en tout), ok (faits), bad (NOK / manquants / actions bloquantes ouvertes)
-export function raiTileStats(R, gamme) {
+// v769 : pics = nombre de photos par point (un point qui demande N photos reste à faire sans elles)
+export function raiTileStats(R, gamme, pics) {
   const by = {}, secs = raiSections(gamme, R);
-  secs.forEach(s => { const x = raiSection(R, s); by[s.id] = { n: x.total, ok: x.done, bad: x.nok, so: x.so }; }); // v768 : so = S.O. hors total
+  secs.forEach(s => { const x = raiSection(R, s, pics); by[s.id] = { n: x.total, ok: x.done, bad: x.nok, so: x.so }; }); // v768 : so = S.O. hors total
   const acts = (R && R.actions) || [], signs = (R && R.signs) || {};
   by.actions = { n: acts.length, ok: acts.filter(a => a.done).length, bad: acts.filter(a => a.bloq && !a.done).length };
   by.valid = { n: RAI_SIGNERS.length, ok: RAI_SIGNERS.filter(([s]) => signs[s] && signs[s].at).length, bad: 0 };

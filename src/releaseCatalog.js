@@ -2427,4 +2427,9 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Signatures de la RAI : « Absent ? » → motif et « Signer à sa place » (signature marquée « à la place, absent »)"],
     ["SAV / MES", "Le demandeur d'une MES reste sur l'intervention (« Demandée par ») et se lit sur le planning pour tous"],
   ] },
+  { v: "769", t: "Modifier la RAI ; ressort plus doux", items: [
+    ["Passeport ORC", "« Modifier la RAI » (RaiEditor, menu ⋯ de la RAI, propriétaire et admins) : titres des pages, familles, points (nom et précision, contrôlé / vérifié par, photos demandées), ordre, retirer / rétablir ; enregistrement pour toutes les gammes, certaines gammes (une gamme de base couvre ses versions) ou seulement ce PJ, avec versions et journal (planning/raiModel, raiModel.js)"],
+    ["Passeport ORC", "Une RAI entièrement signée fige son modèle (R.model) ; un point retiré garde ses réponses ; un point qui demande N photos reste à faire sans elles (réservoir : 2 photos)"],
+    ["Navigation", "Ressort en fin de défilement : ressort physique sans rebond suivi image par image (springStep), plus d'à-coups d'un cran de molette à l'autre"],
+  ] },
 ];

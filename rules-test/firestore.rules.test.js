@@ -189,6 +189,13 @@ test("versions du livret : écrites par le propriétaire ou un admin des tests, 
   await assertSucceeds(setDoc(P(as(USER), "testbook_v4"), { chapters: [] }));
 });
 
+test("modèle de la RAI : écrit par le propriétaire ou un admin, lu par tous (v769)", async () => {
+  await assertSucceeds(setDoc(P(as(OWNER), "raiModel"), { top: 1, log: [] }));
+  await assertSucceeds(setDoc(P(as(ADMIN), "raiModel"), { top: 2, log: [] }));
+  await assertSucceeds(getDoc(P(as(USER), "raiModel")));
+  await assertFails(setDoc(P(as(USER), "raiModel"), { top: 3, log: [] }));
+});
+
 test("Onboarding RH : niveau du rôle (Accès par page) en plus de la liste de la page (v755)", async () => {
   await seed({ onboarding: { access: [OTHER], arrivees: {} } });
   await assertFails(getDoc(P(as(USER), "onboarding")));

@@ -9,6 +9,8 @@ import { weekKey, usageField, shouldLog } from "./usage";
 import { CAPACITE_DOC_REF, CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TESTBOOK_V_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { saveSteps } from "./bookVersions"; // v752
+import { RAI_MODEL_DOC_REF } from "./appDocs";
+import { setRaiModelDoc } from "./raiModel"; // v769
 import { isChunkError } from "./chunkReload"; // v672
 import { addDoc, query, where, limit as fsLimit } from "firebase/firestore";
 import { makeLogBuffer, achatsPjOfLine, achatsPjsOfPo, pjBase, pjLogDemo } from "./pjLog"; // v712 : journal par PJ
@@ -134,8 +136,13 @@ export function usePjLog(pj, on = true) {
 }
 let MACH_CACHE = null;
 export const machinesCache = () => MACH_CACHE; // v768 : dernière lecture du passeport (code machine du PV de tests)
+let RM_CACHE = null;
 export function useMachines(on, authorName) {
   const [doc, setDocS] = useState(() => MACH_CACHE);
+  // v769 : modèle de la RAI (planning/raiModel), lu avec le passeport ; la RAI le lit par raiModelDoc()
+  const [rm, setRm] = useState(() => RM_CACHE);
+  useEffect(() => { if (!on) return undefined;
+    return onSnapshot(RAI_MODEL_DOC_REF(), s => { const d = s.exists() ? s.data() : null; RM_CACHE = d; setRaiModelDoc(d); setRm(d); }, e => console.warn("raiModel (lecture) :", e && e.message)); }, [on]);
   useEffect(() => { if (!on) return undefined;
     return onSnapshot(MACHINES_DOC_REF(), s => { const d = s.exists() ? s.data() : {}; MACH_CACHE = d; setDocS(d); }, e => { console.warn("machines (lecture) :", e && e.message); setDocS(x => x || {}); }); }, [on]);
   const api = useMemo(() => {
@@ -146,6 +153,8 @@ export function useMachines(on, authorName) {
     const write = async (pairs, mergeObj) => { try { const st = stamp(); const args = []; pairs.forEach(([p, v]) => args.push(p, v)); await updateDoc(MACHINES_DOC_REF(), ...args, "updatedAt", st.updatedAt, "updatedBy", st.updatedBy); return true; }
       catch (e) { if (e && e.code === "not-found") { try { await setDoc(MACHINES_DOC_REF(), { ...mergeObj, ...stamp() }, { merge: true }); return true; } catch (e2) { return fail(e2); } } return fail(e); } };
     return {
+      // v769 : modèle de la RAI — le document entier est réécrit (un réglage de gamme retiré disparaît vraiment)
+      saveRaiModel: async next => { try { await setDoc(RAI_MODEL_DOC_REF(), { ...next, ...stamp() }); return true; } catch (e) { return fail(e); } },
       savePass: (pj, P) => { jot("pass", "passeport", pj, P); return write([[new FieldPath("pass", pj), P]], { pass: { [pj]: P } }); },
       saveRai: (pj, R) => { jot("rai", "rai", pj, R); return write([[new FieldPath("rai", pj), R], ["lastPj", pj]], { rai: { [pj]: R }, lastPj: pj }); }, // v568 : lastPj = PJ modifié (règle des signatures) // v394 : RAI (tout compte ENOGIA, champ « rai » seulement)
       // v395 : photos — fichier et vignette dans Firebase Storage (chargé à la demande), puis ajout atomique à la liste du PJ
@@ -188,7 +197,7 @@ export function useMachines(on, authorName) {
       saveImport: (pass, standards) => write([["pass", pass], ["standards", standards]], { pass, standards }),
     };
   }, [authorName]);
-  return { machinesDoc: doc, machinesApi: api };
+  return { machinesDoc: doc, machinesApi: api, raiModel: rm };
 }
 export function useSav(currentUser, authorName) {
   const [savDoc, setSavDoc] = useState(null), [demDoc, setDemDoc] = useState(null);

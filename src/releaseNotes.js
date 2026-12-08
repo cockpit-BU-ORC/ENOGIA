@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v769",
+    date: "2026-12-08",
+    title: "V769 : Modifier la RAI ; ressort plus doux",
+    items: [
+      { t: "Passeport ORC", d: "« Modifier la RAI » (menu ⋯, admins) : pages, familles, points et photos demandées, pour toutes les gammes, certaines gammes ou un seul PJ. Les RAI signées ne changent pas." },
+      { t: "Navigation", d: "Le ressort en fin de défilement suit la molette sans à-coups et revient en douceur." },
+    ],
+  },
+  {
     id: "2026-12-v768",
     date: "2026-12-08",
     title: "V768 : RAI par famille ; code machine",

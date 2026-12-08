@@ -64,6 +64,7 @@ import { RAI_SIGNERS } from "../rai";
 import { EXTRA_PAGES, LoginOpen } from "./demoExtra";
 import { MenuIcones } from "./MenuIcones"; // v472 : propositions d'icônes du menu
 import { MenuVerre } from "./MenuVerre"; // v471 : le menu en verre au-dessus de l'accueil
+import { setRaiModelDoc } from "../raiModel"; // v769
 // v575 : gamme FICTIVE pour la galerie (les vraies étapes sont en base, jamais dans le dépôt)
 const no = () => {}, yes = async () => true;
 // v529 : livrables demandés au Produit (données fictives, dates relatives à aujourd'hui)
@@ -124,7 +125,7 @@ function Tests() { const [sub, setSub] = useState("semaine"), [lays, setLays] = 
 // v337 : la fiche de tests d'un PJ (6 étapes), ouverte directement
 // v520 : la RAI dans sa fenêtre (Liste, fiche d'un PJ, Demandes, passeport)
 const RaiDemo = () => { const m = useContext(MachinesDemoCtx) || {}, d = m.machinesDoc || {}, api = m.machinesApi || {}, r = DEMO_ROWS.find(x => x.pj === "PJ901") || { pj: "PJ901" }; // contenu de la fenêtre (le pop-up passe par un portail)
-  return <div style={{ height: "80dvh" }}><RaiView api={api} r={r} meta={getPjMeta(r.pj, r)} doc={d} P={(d.pass || {}).PJ901 || {}} R={(d.rai || {}).PJ901 || null} photos={(d.photos || {}).PJ901 || []} saveRai={n => api.saveRai("PJ901", n)} savePass={n => api.savePass("PJ901", n)} canEdit who="Camille Durand" /></div>; };
+  return <AsOwner><div style={{ height: "80dvh" }}><RaiView api={api} r={r} meta={getPjMeta(r.pj, r)} doc={d} P={(d.pass || {}).PJ901 || {}} R={(d.rai || {}).PJ901 || null} photos={(d.photos || {}).PJ901 || []} saveRai={n => api.saveRai("PJ901", n)} savePass={n => api.savePass("PJ901", n)} canEdit who="Camille Durand" /></div></AsOwner>; }; // v769 : en propriétaire (« Modifier la RAI »)
 // v646 : la fiche garde ses changements en mémoire (choix des jours des testeurs, invitations), jamais en base
 const TestsFiche = ({ step0 }) => { const [d, setD] = useState(DEMO_TESTS), [b, api] = useDemoBook(); return <TestDialog step0={step0} r={DEMO_ROWS.find(x => x.pj === "PJ903-2")} onClose={no} doc={d} testers={testersOf(d)} catalog={catalogOf(d)} conflicts={[]} commit={async p => { setD(x => ({ ...x, ...p })); return true; }} certifs={[]} canEdit lead myTester={null} who={DEMO_ME.name} signApi={null} book={b} bookApi={api} askPjs={new Set()} />; };
 // v372 : document de la production en mémoire (attribuer, installer, rouvrir se voient ; jamais écrit en base)
@@ -258,6 +259,7 @@ export function MachinesDemo({ children }) { const [d, setD] = useState(DEMO_MAC
     deletePhoto: async (pj, p) => { setD(x => ({ ...x, photos: { ...(x.photos || {}), [pj]: (((x.photos || {})[pj]) || []).filter(q => q.id !== p.id) } })); return true; }, saveStandards: async S => { setD(x => ({ ...x, standards: S })); return true; },
     saveElements: async L => { setD(x => ({ ...x, elements: L })); return true; },
     saveLaunch: async (pj, L) => { setD(x => ({ ...x, launch: { ...(x.launch || {}), [pj]: L } })); return true; }, saveComponents: async L => { setD(x => ({ ...x, components: L })); return true; }, saveFamilies: async F => { setD(x => ({ ...x, machineFamilies: F })); return true; }, saveCfgLabels: async M => { setD(x => ({ ...x, cfgLabels: M })); return true; },
+    saveRaiModel: async next => { setRaiModelDoc(next); setD(x => ({ ...x, raiModelV: next.top })); return true; }, // v769 : modèle de la RAI (en mémoire)
     saveDims: async D => { setD(x => ({ ...x, dims: D })); return true; }, saveElecLists: async E => { setD(x => ({ ...x, elecLists: E })); return true; }, saveImport: async (pass, standards) => { setD(x => ({ ...x, pass, standards })); return true; } }), []);
   return <MachinesDemoCtx.Provider value={{ machinesDoc: d, machinesApi: api, prodDoc: DEMO_MACH_PROD, achatsDoc: DEMO_MACH_ACHATS, testsDoc: DEMO_TESTS, savDoc: DEMO_SAV }}><AdvanceCtx.Provider value={DEMO_ADV}>{children}</AdvanceCtx.Provider></MachinesDemoCtx.Provider>; } // v711 : avancement (et achats à risque) pour toutes les pages
 // v398 : RAI fictifs (PJ902 accepté, PJ901 en cours avec une action bloquante) — Liste, fiche d’un PJ, accueil

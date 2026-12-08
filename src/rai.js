@@ -7,13 +7,14 @@
 
 import { safeImgUrl, STEP_LABEL } from "./photos";
 import { setAction } from "./raiAction";
+import { resolveModel, sectionsOf, modelOf, raiModelDoc, frozenModel } from "./raiModel"; // v769 : modèle modifiable de la RAI
 
 const it = (id, label, svc, verif, x) => ({ id, label, svc, verif, ...(x || {}) });
 export const RAI_SECTIONS = [
   { id: "comps", title: "Identification des composants", kind: "sn", groups: [
     ["Skid", [it("c-evap", "Évaporateur", "PROD / RPI", "RPI", { el: "evaporateur" }), it("c-cond", "Condenseur", "PROD / RPI", "RPI", { el: "condenseur" }), it("c-pcyc", "Pompe cycle", "PROD / RPI", "RPI", { el: "pompeCycle" }),
       it("c-pcool", "Pompe cooling", "PROD / RPI", "RPI", { el: "pompeCooling" }), it("c-flush", "Vanne « flush »", "PROD / RPI", "RPI", { el: "vanneFlush" }), it("c-plub", "Pompe lub", "PROD / RPI", "RPI", { el: "pompeLub" }),
-      it("c-turb", "Turbine", "PROD / RPI", "RPI", { el: "turbines" }), it("c-aero", "Aérotherme ORC", "PROD / RPI", "RPI", { el: "aerotherme" }), it("c-res", "Réservoir", "PROD / RPI", "RPI", { el: "reservoir" }), it("c-chassis", "Châssis", "PROD / RPI", "RPI", { el: "chassis" })]],
+      it("c-turb", "Turbine", "PROD / RPI", "RPI", { el: "turbines" }), it("c-aero", "Aérotherme ORC", "PROD / RPI", "RPI", { el: "aerotherme" }), it("c-res", "Réservoir", "PROD / RPI", "RPI", { el: "reservoir", photos: 2 }), it("c-chassis", "Châssis", "PROD / RPI", "RPI", { el: "chassis" })]],
     ["Bypass", [it("c-bpact", "Actionneurs de vanne bypass ORC", "PROD / RPI", "RPI", { el: "bypassAct" }), it("c-bpv", "Vannes bypass ORC", "PROD / RPI", "RPI", { el: "bypassVannes" })]],
     ["Électricité", [it("c-arm", "Armoire électrique", "PROD / RPI", "RPI", { el: "armoire" }), it("c-plc", "PLC (automate)", "PROD / RPI", "RPI", { el: "plc" }), it("c-sim", "Carte SIM", "PRODUIT", "RPI", { el: "sim" }),
       it("c-afe", "AFE", "PROD / RPI", "RPI", { el: "afe" }), it("c-dpc", "Drive pompe cycle", "PROD / RPI", "RPI"), it("c-dturb", "Drive turbine", "PROD / RPI", "RPI", { el: "drive" })]],
@@ -55,10 +56,10 @@ export function raiDoubles(gamme) {
 // v672 (demandé : « pouvoir rajouter des éléments ou en supprimer ») : composants ajoutés à la RAI d'un PJ (R.compAdd : { id, label, group })
 // et composants retirés (R.compOff : ids) ; R est facultatif (sans lui, la liste du modèle)
 export function raiSections(gamme, R) {
-  const base = raiSections0(gamme), add = (R && R.compAdd) || [], off = new Set((R && R.compOff) || []);
+  const base = raiSections0(gamme, R), add = (R && R.compAdd) || [], off = new Set((R && R.compOff) || []);
   if (!add.length && !off.size) return base;
-  return base.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L]) => [g, [...L.filter(x => !off.has(x.id)),
-    ...add.filter(a => a.group === g && !off.has(a.id)).map(a => it(a.id, a.label, "PROD / RPI", "RPI", { custom: true }))]]) }));
+  return base.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L, key]) => [g, [...L.filter(x => !off.has(x.id)),
+    ...add.filter(a => (a.group === g || (key && a.group === key)) && !off.has(a.id)).map(a => it(a.id, a.label, "PROD / RPI", "RPI", { custom: true }))]]) }));
 }
 export const newCompId = R => "cx-" + (((R && R.compAdd) || []).reduce((m, a) => Math.max(m, +String(a.id).slice(3) || 0), 0) + 1);
 // v672 (demandé : « bien différencier le nom du composant et son S/N ») : « Grundfos CR10 // S/N : 1234 » → { nm, sn }
@@ -71,17 +72,25 @@ export function splitNameSn(text) {
   const m = t.match(K); if (m && m.index > 0) return { nm: t.slice(0, m.index).replace(/[-–,;:\s]+$/, "").trim(), sn: t.slice(m.index + m[0].length).trim() };
   return { nm: "", sn: m ? t.slice(m[0].length).trim() : t };
 }
-function raiSections0(gamme) {
-  const dbl = raiDoubles(gamme); if (!dbl.length) return RAI_SECTIONS;
-  return RAI_SECTIONS.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L]) => [g, L.flatMap(x => (dbl.includes(x.id)
-    ? [{ ...x, label: x.label + " 1" }, { ...x, id: x.id + "-2", label: x.label + " 2", el: undefined, nameEl: x.el }] : [x]))]) })); // v694 : nameEl = même désignation que le 1er (pas le même S/N)
+// v769 : modèle suivi (RAI propre au PJ ou figée, gamme, toutes les gammes, sinon celui du code) — raiModel.js
+let ORIGIN = null;
+export const raiOrigin = () => (ORIGIN = ORIGIN || modelOf(RAI_SECTIONS));
+export const raiModelOf = (gamme, R, doc = raiModelDoc()) => resolveModel(doc, gamme, R, raiOrigin());
+function raiSections0(gamme, R) {
+  const res = raiModelOf(gamme, R), secs = res.src === "origine" ? RAI_SECTIONS.map(s => ({ ...s, groups: s.groups.map(([g, L]) => [g, L, g]) })) : sectionsOf(res.m);
+  const dbl = raiDoubles(gamme); if (!dbl.length) return secs;
+  return secs.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L, key]) => [g, L.flatMap(x => (dbl.includes(x.id)
+    ? [{ ...x, label: x.label + " 1" }, { ...x, id: x.id + "-2", label: x.label + " 2", el: undefined, nameEl: x.el }] : [x])), key]) })); // v694 : nameEl = même désignation que le 1er (pas le même S/N)
 }
 export const raiItems = (gamme) => raiSections(gamme).flatMap(s => s.groups.flatMap(([g, L]) => L.map(x => ({ ...x, sec: s.id, group: g }))));
 const has = v => v != null && String(v).trim() !== "";
 
 // avancement d'une section : éléments avec OK / NOK / S.O. ; NOK comptés à part
-export function raiSection(R, sec) {
-  const L = sec.groups.flatMap(([, x]) => x), rows = (R && R.rows) || {};
+// v769 : pics = nombre de photos par point (ref) — un point qui demande N photos reste à faire tant qu'il ne les a pas
+export function raiSection(R, sec, pics) {
+  const L = sec.groups.flatMap(([, x]) => x), rows0 = (R && R.rows) || {};
+  const rows = pics ? Object.fromEntries(Object.entries(rows0).map(([id, r]) => { const x = L.find(y => y.id === id);
+    return [id, x && x.photos > 0 && r && r.ok && r.ok !== "SO" && (pics[id] || 0) < x.photos ? { ...r, ok: "" } : r]; })) : rows0;
   // v768 (« quand c'est S.O., griser la tuile et qu'elle ne soit pas comptée dans le total ») : un S.O. sort du total et des faits
   const so = L.filter(x => rows[x.id] && rows[x.id].ok === "SO").length;
   const done = L.filter(x => rows[x.id] && rows[x.id].ok && rows[x.id].ok !== "SO").length, nok = L.filter(x => rows[x.id] && rows[x.id].ok === "NOK").length;
@@ -119,7 +128,12 @@ export const delAction = (R, id, at = new Date().toISOString()) => ({ ...(R || {
 export function sign(R, svc, by, rem, on = true, at = new Date().toISOString(), email = "", proxy = null) {
   const signs = { ...((R && R.signs) || {}) };
   if (on) signs[svc] = { by: by || "", at, rem: String(rem || "").trim(), ...(email ? { email } : {}), ...(proxy ? { proxy: { why: String(proxy.why || "").trim() } } : {}) }; else delete signs[svc];
-  return { ...(R || {}), signs, at };
+  const next = { ...(R || {}), signs, at };
+  // v769 : tout le monde a signé → la RAI garde le modèle qu'elle suivait ; une signature retirée la rend de nouveau modifiable
+  const all = RAI_SIGNERS.every(([s]) => signs[s] && signs[s].at);
+  if (all && !(R && R.model)) { const f = frozenModel(raiModelOf(R && R.gamme, R)); if (f) next.model = f; }
+  if (!all && R && R.model && R.model.frozen) delete next.model;
+  return next;
 }
 
 // v520 (« il faut vraiment bosser le rapport PDF qui n'est pas beau et trop ligne à ligne ») : PDF de la RAI comme un état des lieux.

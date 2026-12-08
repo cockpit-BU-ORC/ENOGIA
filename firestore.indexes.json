@@ -25,6 +25,21 @@
       "collectionGroup": "planning",
       "fieldPath": "fournisseurs",
       "indexes": []
+    },
+    {
+      "collectionGroup": "planning",
+      "fieldPath": "snaps",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "planning",
+      "fieldPath": "g",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "planning",
+      "fieldPath": "all",
+      "indexes": []
     }
   ]
 }

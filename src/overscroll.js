@@ -12,7 +12,16 @@ export function rubber(raw, dim, c = 0.55) {
   return Math.sign(raw) * v;
 }
 
-const MAX_RAW = 600, RELEASE_MS = 140, CAP = 56; // étirement visible plafonné à 56 px
+const MAX_RAW = 600, RELEASE_MS = 160, CAP = 48; // étirement visible plafonné à 48 px
+// v769 (demandé : « l'effet ressort doit être plus smooth ») : le contenu ne saute plus d'un cran de molette à l'autre — un ressort
+// sans rebond (amortissement critique) le mène vers sa cible à chaque image : vite pendant le geste, plus doucement au retour.
+export const RESP_PULL = 0.11, RESP_BACK = 0.42; // temps de réponse du ressort (s) : suivre le geste / revenir en place
+export function springStep(pos, vel, target, resp, dt) {
+  const k = Math.pow((2 * Math.PI) / resp, 2), c = 2 * Math.sqrt(k); // amortissement critique : pas de dépassement
+  let p = pos, v = vel; const T = Math.min(dt, 1 / 30), n = Math.ceil(T * 480), h = T / n; // petits pas : stable même pour un ressort raide
+  for (let i = 0; i < n; i++) { v += (k * (target - p) - c * v) * h; p += v * h; }
+  return { pos: p, vel: v };
+}
 
 const canScroll = (n, dir) => {
   if (!n || n.scrollHeight <= n.clientHeight + 1) return false;
@@ -30,14 +39,15 @@ export function installOverscroll(win = typeof window !== "undefined" ? window :
   const doc = win.document, root = doc.scrollingElement || doc.documentElement;
   const reduce = () => !!(win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const st = new WeakMap();
-  const release = sc => {
-    const s = st.get(sc); if (!s || !s.kid) return;
-    const kid = s.kid; s.raw = 0; clearTimeout(s.t);
-    kid.style.transition = "transform var(--e-dur-menu, 240ms) var(--e-ease, cubic-bezier(.16,1,.3,1))";
-    kid.style.transform = "";
-    const done = () => { if (!s.raw) { kid.style.transition = ""; kid.style.willChange = ""; } kid.removeEventListener("transitionend", done); };
-    kid.addEventListener("transitionend", done);
-  };
+  const raf = win.requestAnimationFrame ? win.requestAnimationFrame.bind(win) : fn => win.setTimeout(() => fn(Date.now()), 16);
+  const loop = (sc, s) => { if (s.run) return; s.run = true; let last = null;
+    const tick = t => { const dt = last == null ? 1 / 60 : Math.max(0.001, (t - last) / 1000); last = t;
+      const n = springStep(s.pos || 0, s.vel || 0, s.target || 0, s.target ? RESP_PULL : RESP_BACK, dt); s.pos = n.pos; s.vel = n.vel;
+      const kid = s.kid; if (!kid) { s.run = false; return; }
+      if (!s.target && Math.abs(s.pos) < 0.15 && Math.abs(s.vel) < 2) { s.pos = 0; s.vel = 0; s.run = false; kid.style.transform = ""; kid.style.willChange = ""; return; }
+      kid.style.transform = "translate3d(0," + s.pos.toFixed(2) + "px,0)"; raf(tick); };
+    raf(tick); };
+  const release = sc => { const s = st.get(sc); if (!s || !s.kid) return; s.raw = 0; s.target = 0; clearTimeout(s.t); loop(sc, s); };
   win.addEventListener("wheel", e => {
     if (e.ctrlKey || e.defaultPrevented || reduce()) return;
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
@@ -56,13 +66,12 @@ export function installOverscroll(win = typeof window !== "undefined" ? window :
     for (let n = sc.parentElement; n && n !== doc.body; n = n.parentElement) if (canScroll(n, dir)) return;
     if (canScroll(root, dir)) return;
     const kid = sc.firstElementChild;
-    if (!kid || (kid.style.transform && !s.raw)) return; // contenu déjà transformé par la page : on n'y touche pas
+    if (!kid || (kid.style.transform && !s.raw && !s.run)) return; // contenu déjà transformé par la page : on n'y touche pas
     s.kid = kid;
-    s.raw = Math.max(-MAX_RAW, Math.min(MAX_RAW, (s.raw || 0) - dy * 0.5)); // un cran de molette ≈ 25 px
+    s.raw = Math.max(-MAX_RAW, Math.min(MAX_RAW, (s.raw || 0) - dy * 0.4)); // un cran de molette ≈ 20 px
     if (Math.sign(s.raw) === dir) { release(sc); return; } // geste inversé
-    const off = Math.max(-CAP, Math.min(CAP, rubber(s.raw, sc.clientHeight)));
-    kid.style.transition = "none"; kid.style.willChange = "transform";
-    kid.style.transform = "translateY(" + off.toFixed(1) + "px)";
+    s.target = Math.max(-CAP, Math.min(CAP, rubber(s.raw, sc.clientHeight)));
+    kid.style.transition = "none"; kid.style.willChange = "transform"; loop(sc, s);
     clearTimeout(s.t); s.t = setTimeout(() => release(sc), RELEASE_MS);
   }, { passive: true });
 }

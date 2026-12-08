@@ -6913,3 +6913,14 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - Reste pour la V769 : « Modifier la RAI » par gamme (versions, à qui appliquer).
 - Fichiers : `src/rai.js`, `src/raiTiles.js`, `src/photos.js`, `src/components/{RaiView,RaiLiveCam,PhotosView,SavPage,MachineCodeBox,LaunchTiles,LaunchBoard,PassportBook,PassportFull,TestsTab}.js`, `src/{savModel,launchFab,passport,machineCode,machineCodeOf,testReport,useAppData}.js`, `src/styles.css`, `src/App.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V769 — Modifier la RAI ; ressort plus doux
+- Suite de la maquette v768b validée (« Go, comme proposé » : D une RAI commencée suit le changement, une RAI signée jamais ; E un point qui demande N photos reste à faire sans elles ; F propriétaire et admins).
+- Nouveau document `planning/raiModel` = { top, log, all: { v, m }, g: { [gamme]: { v, m } }, snaps: { [v]: m } } (`src/raiModel.js`, testé) ; règle Firestore : écriture propriétaire ou Admin sur Planning / Projets, lecture par tous (test dans `rules-test`) ; exemptions d'index `snaps`, `g`, `all` (`firestore.indexes.json`). **À déployer avant le site : `firebase deploy --only firestore:rules,firestore:indexes`.**
+- Lecture : `useMachines` s'abonne aussi à `raiModel` (`setRaiModelDoc`) ; `raiSections` suit le modèle résolu (`raiModelOf` : RAI propre au PJ ou figée → gamme précise → gamme de base → toutes → modèle du code) ; les groupes portent leur clé d'origine (les composants ajoutés à un PJ restent dans leur famille renommée).
+- `sign()` fige le modèle quand tout le monde a signé (`R.model = { v, m, frozen }`), le libère si une signature est retirée ; un modèle propre à un PJ = `R.model` (« Revenir au modèle commun »).
+- `raiSection(R, sec, pics)` / `raiTileStats(R, gamme, pics)` : un point qui demande N photos (`photos`) n'est compté fait qu'avec N photos (réservoir : 2).
+- `src/components/RaiEditor.js` (chargé à la demande) : pages et familles à gauche, points en lignes qui s'ouvrent une à une, « Enregistrer… » → toutes les gammes / ces gammes / seulement ce PJ, note de version, journal « Versions ».
+- Ressort : `src/overscroll.js` — cible + ressort critique (`springStep`, `RESP_PULL` 0,11 s, `RESP_BACK` 0,42 s) animé par `requestAnimationFrame`, plafond 48 px.
+- Fichiers : `src/{raiModel,rai,raiTiles,useAppData,appDocs,overscroll}.js`, tests, `src/components/{RaiEditor,RaiView}.js`, `src/demo/demoPages.js`, `firestore.rules`, `firestore.indexes.json`, `rules-test/firestore.rules.test.js`.
+- Pas de nouvelle clé `localStorage`.
