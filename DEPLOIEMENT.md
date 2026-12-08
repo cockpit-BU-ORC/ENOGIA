@@ -6901,3 +6901,15 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - App : retour automatique — tout changement de `view` hors menu, palette, bouton Retour, Précédent du navigateur et redirections pose `navBack` { auto, label = nom de la page d'avant (`viewLabel`), mgrTab } ; un retour posé par la page est gardé ; rien entre deux vues du Planning.
 - Fichiers : `src/components/RaiLiveCam.js` (nouveau), `src/components/RaiView.js`, `src/components/SavPage.js`, `src/App.js`.
 - Pas de nouvelle clé `localStorage`.
+
+## V768 — RAI par famille ; code machine
+- Maquettes `maquettes-design/v768-rai.html` et `v768b-rai-modele.html` validées (« Go, comme proposé ») ; la carte d'Identification ne change pas.
+- RAI : `raiSection` renvoie `so` et sort les S.O. du total (`raiTiles` : `by[id].so`) ; carte S.O. hachurée et grisée ; Inspection en tuiles de familles (`rai2-fnav`) + bandeau de la famille ouverte (`rai2-band`) ; Documentation et Qualité par famille (`rai2-dl`, préfixe avant « · ») ; « Relancer » seulement sur un manquant ; tournée, import et PDF dans `MoreMenu` ; « Aller aux signatures » plein seulement quand tout est contrôlé.
+- Photo d'un élément : toucher sa tuile ouvre `RaiLiveCam` sur ce seul point (`openOne`, sans ◀ ▶) ; repli sur la prise de photo du navigateur sans caméra.
+- Album photo par moment (`PHOTO_STEPS` : `when`, `old` pour montage méca / élec et SAV, `albumSteps`) : plus de photo de montage demandée hors de la RAI.
+- Signatures : `sign(…, proxy)` → `proxy: { why }`, « Absent ? » (qui peut modifier) → motif → « Signer à sa place » ; PDF : « (à la place, absent · motif) ».
+- SAV : `acceptDemande` garde `by` / `byAt` sur l'intervention ; « Demandée par » dans la fenêtre d'une intervention ; barre de demande en attente : « Demande de X » pour tous.
+- Code machine : `src/machineCode.js` (testé) + `src/machineCodeOf.js` (fiche d'abord, sinon configuration machine par `cfgFallback`) ; choix ajoutés à la fiche (`DESIGN_FIELDS` : fluide, normes, vannesBC, special) ; variateur (+ Yaskawa, KEB, Mavel, résistances de freinage) et PLC (5 modèles) dans la configuration machine ; code à la main = `L.code = { v, by, at }` ; `MachineCodeBox` en tête des tuiles de la fiche (`.lt-code`), dans la case « Quoi ? » du dossier, dans les Informations et le PDF de la RAI et dans le PV de tests (`machinesCache`).
+- Reste pour la V769 : « Modifier la RAI » par gamme (versions, à qui appliquer).
+- Fichiers : `src/rai.js`, `src/raiTiles.js`, `src/photos.js`, `src/components/{RaiView,RaiLiveCam,PhotosView,SavPage,MachineCodeBox,LaunchTiles,LaunchBoard,PassportBook,PassportFull,TestsTab}.js`, `src/{savModel,launchFab,passport,machineCode,machineCodeOf,testReport,useAppData}.js`, `src/styles.css`, `src/App.js`.
+- Pas de nouvelle clé `localStorage`.

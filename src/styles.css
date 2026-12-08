@@ -2103,3 +2103,32 @@ html, body { margin: 0; }
   .e-cal-flt:not([data-open]) { display: none !important; }
   .e-cal-lgj { display: none !important; }
 }
+
+/* v768 (maquette v768b) : RAI — familles en tuiles et bandeau, S.O. grisé hors total, documents en lignes, signature à la place d'un absent */
+.rai2-fnav { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 2px 0 10px; }
+.rai2-fn { all: unset; position: relative; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; min-height: 52px; border-radius: 12px; background: var(--r-card); border: 1px solid var(--r-line); box-shadow: inset 0 3px 0 var(--fc); }
+.rai2-fn b { font-size: 15px; font-weight: 600; } .rai2-fn span { font-size: 13px; color: var(--r-ink5); } .rai2-fn em { font-style: normal; color: var(--r-bad); }
+.rai2-fn[aria-pressed="true"] { border-color: var(--r-ink); }
+@media (hover: hover) { .rai2-fn[aria-pressed="false"]:hover { background: var(--r-surf); } }
+.rai2-fn:focus-visible { outline: 2px solid var(--r-acc); outline-offset: 2px; }
+.rai2-band { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 16px; margin: 0 0 10px; border-radius: 12px; background: var(--r-card); border: 1px solid var(--r-line); box-shadow: inset 5px 0 0 var(--fc); }
+.rai2-band h4 { margin: 0; font-family: "Funnel Display", Satoshi, sans-serif; font-size: 20px; font-weight: 500; }
+.rai2-bn { font-family: "Funnel Display", Satoshi, sans-serif; font-size: 18px; } .rai2-bn small { font-family: Satoshi, sans-serif; font-size: 13px; color: var(--r-ink5); }
+.rai2-bar2 { width: 160px; height: 6px; border-radius: 3px; background: var(--r-alt); overflow: hidden; } .rai2-bar2 i { display: block; height: 100%; background: var(--fc); transform-origin: left; transition: transform var(--e-dur-in, 240ms) var(--e-ease, ease-out); }
+.rai2-bs { font-size: 13px; color: var(--r-ink5); }
+.rai2-cd[data-k="SO"], .rai2-ic[data-k="SO"], .rai2-dr[data-k="SO"] { opacity: .55; background: repeating-linear-gradient(135deg, var(--r-card) 0 10px, var(--r-surf) 10px 20px); }
+.rai2-one { margin: 0; } .rai2-one figcaption { font-size: 12px; color: var(--r-ink5); margin-top: 4px; }
+.rai2-dl { display: flex; flex-direction: column; gap: 14px; }
+.rai2-dgrp { background: var(--r-card); border: 1px solid var(--r-line); border-radius: 16px; padding: 8px 12px 4px; }
+.rai2-dgrp .rai2-band { border: none; padding: 6px 4px 6px 14px; margin: 0 0 4px; }
+.rai2-dr { display: grid; grid-template-columns: minmax(180px, 1.4fr) minmax(220px, 1fr) minmax(180px, 1fr) auto; gap: 10px; align-items: center; padding: 8px 4px; border-top: 1px solid var(--r-line); border-radius: 0; }
+.rai2-dr[data-k="NOK"] { box-shadow: inset 3px 0 0 var(--r-bad); padding-left: 10px; }
+.rai2-dr .rai2-tri { margin-top: 0; }
+.rai2-drn { display: flex; flex-direction: column; min-width: 0; } .rai2-drn b { font-size: 14px; font-weight: 600; } .rai2-drn small { font-size: 12px; color: var(--r-ink5); }
+@media (max-width: 760px) { .rai2-dr { grid-template-columns: 1fr; } .rai2-band h4 { font-size: 18px; } .rai2-bar2 { width: 100px; } }
+.rai2-abs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+
+/* v768 : code machine en tête de la fiche de lancement de fab */
+.lt-code { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; align-items: start; padding: 12px 14px; margin: 0 0 12px; border: 1px solid var(--pp-line); border-radius: 12px; }
+.lt-code > .lt-muted { padding-top: 4px; }
+@media (max-width: 760px) { .lt-code { grid-template-columns: 1fr; } }

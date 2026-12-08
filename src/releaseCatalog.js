@@ -2420,4 +2420,11 @@ export const RELEASE_CATALOG = [
     ["SAV / MES", "Parc : un clic sur une machine ouvre son passeport ORC (« Retour au Parc SAV ») ; la fiche du parc s'ouvre par « Modifier » au survol"],
     ["Navigation", "Une page ouverte depuis une autre (cadran, lien, pastille) montre « ← Retour : page d'avant » ; pas après un clic du menu, de la palette, du retour ou du bouton Précédent, ni entre deux vues du Planning"],
   ] },
+  { v: "768", t: "RAI par famille ; code machine", items: [
+    ["Passeport ORC", "RAI : un point S.O. est grisé et sort du total (rai.js raiSection, raiTiles) ; Inspection en tuiles de familles avec bandeau ; Documentation et Qualité rangées par famille avec « Relancer » sur un manquant ; une photo se prend en touchant la tuile de l'élément (RaiLiveCam sur ce seul point) ; tournée, import et PDF dans ⋯"],
+    ["Passeport ORC", "Album photo par moment (À l'arrivée du skid, RAI, Au banc de test, Au départ, Sur le site du client) : les photos du montage se prennent dans la RAI, plus en double (albumSteps)"],
+    ["Passeport ORC", "Fiche de lancement de fab : code machine calculé (machineCode.js, table ENOGIA : gamme, variateur, fluide, PLC, normes, vannes boucle chaude, machine spéciale), « ? » pour un choix manquant, modifiable à la main avec écart signalé ; repris dans la RAI (Informations, PDF) et le PV de tests"],
+    ["Passeport ORC", "Signatures de la RAI : « Absent ? » → motif et « Signer à sa place » (signature marquée « à la place, absent »)"],
+    ["SAV / MES", "Le demandeur d'une MES reste sur l'intervention (« Demandée par ») et se lit sur le planning pour tous"],
+  ] },
 ];

@@ -133,6 +133,7 @@ export function usePjLog(pj, on = true) {
   return list;
 }
 let MACH_CACHE = null;
+export const machinesCache = () => MACH_CACHE; // v768 : dernière lecture du passeport (code machine du PV de tests)
 export function useMachines(on, authorName) {
   const [doc, setDocS] = useState(() => MACH_CACHE);
   useEffect(() => { if (!on) return undefined;

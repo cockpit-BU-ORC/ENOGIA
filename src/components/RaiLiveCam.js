@@ -50,6 +50,7 @@ export default function RaiLiveCam({ pj, points, start, onShot, onClose }) {
     else if (e.key === "ArrowRight") { e.preventDefault(); setI(k => Math.min(points.length - 1, k + 1)); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); setI(k => Math.max(0, k - 1)); }
   };
+  const one = points.length === 1; // v768 : ouverte depuis la photo d'un élément — on reste sur lui (« Encore une » ou « Terminé »)
   const nav = { ...btn("ghost", "sm"), color: T.onFill, minWidth: 44, minHeight: 44, justifyContent: "center" };
   const ink = T.navy900; // fond du viseur : le jeton sombre du menu, sombre en clair comme en sombre
 
@@ -57,13 +58,13 @@ export default function RaiLiveCam({ pj, points, start, onShot, onClose }) {
     style={{ position: "fixed", inset: 0, zIndex: 10050, background: ink, color: T.onFill, display: "flex", flexDirection: "column", fontFamily: T.font, outline: "none" }}>
     <style>{"@keyframes raiFlash{0%{opacity:.85}100%{opacity:0}}"}</style>
     <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", flexWrap: "wrap" }}>
-      <button type="button" onClick={() => setI(k => Math.max(0, k - 1))} disabled={i === 0} aria-label="Point précédent" style={nav}>◀</button>
+      {!one && <button type="button" onClick={() => setI(k => Math.max(0, k - 1))} disabled={i === 0} aria-label="Point précédent" style={nav}>◀</button>}
       <div style={{ flex: 1, minWidth: 0 }} aria-live="polite">
-        <div style={{ fontSize: FZF.xs, opacity: 0.75 }}>{p ? p.group + " · point " + (i + 1) + " sur " + points.length : ""}</div>
+        <div style={{ fontSize: FZF.xs, opacity: 0.75 }}>{p ? p.group + (one ? "" : " · point " + (i + 1) + " sur " + points.length) : ""}</div>
         <div style={{ fontSize: FZF.md, fontWeight: 600, lineHeight: 1.25 }}>{p ? p.shot : "Aucun point"}</div>
-        <div style={{ fontSize: FZF.xs, opacity: 0.75 }}>{p && nOf(p) ? "✓ " + nOf(p) + " photo" + (nOf(p) > 1 ? "s" : "") + " sur ce point" : "Pas encore de photo"}</div>
+        <div style={{ fontSize: FZF.xs, opacity: 0.75 }}>{p && nOf(p) ? "✓ " + nOf(p) + " photo" + (nOf(p) > 1 ? "s" : "") + (one ? " · encore une, ou Terminé" : " sur ce point") : "Pas encore de photo"}</div>
       </div>
-      <button type="button" onClick={() => setI(k => Math.min(points.length - 1, k + 1))} disabled={i >= points.length - 1} aria-label="Point suivant" style={nav}>▶</button>
+      {!one && <button type="button" onClick={() => setI(k => Math.min(points.length - 1, k + 1))} disabled={i >= points.length - 1} aria-label="Point suivant" style={nav}>▶</button>}
       <button type="button" onClick={onClose} aria-label="Fermer les photos en direct" style={{ ...nav, fontSize: FZF.lg }}>✕</button>
     </div>
     <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
@@ -78,10 +79,10 @@ export default function RaiLiveCam({ pj, points, start, onShot, onClose }) {
         style={{ width: 72, height: 72, borderRadius: "50%", border: "4px solid " + T.onFill, background: busy ? "transparent" : T.onFill, boxShadow: "inset 0 0 0 3px " + T.navy900, cursor: ready && !busy ? "pointer" : "default", flexShrink: 0, opacity: ready ? 1 : 0.4 }} />
     </div>
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px 12px", padding: "8px 16px calc(10px + env(safe-area-inset-bottom))", flexWrap: "wrap" }}>
-      <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: FZF.sm, minHeight: 44, cursor: "pointer" }}>
-        <input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} style={{ width: 18, height: 18 }} />Passer ensuite au point sans photo</label>
+      {one ? <span /> : <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: FZF.sm, minHeight: 44, cursor: "pointer" }}>
+        <input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} style={{ width: 18, height: 18 }} />Passer ensuite au point sans photo</label>}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
-        <span style={{ fontSize: FZF.sm, opacity: 0.8 }}>{done} / {points.length} points en photo</span>
+        {!one && <span style={{ fontSize: FZF.sm, opacity: 0.8 }}>{done} / {points.length} points en photo</span>}
         <button type="button" onClick={() => fileRef.current && fileRef.current.click()} style={{ ...nav, padding: "0 10px" }}><NavIcon name="image" size={14} />Choisir une photo</button>
         <button type="button" onClick={onClose} style={{ ...nav, padding: "0 14px", border: "1px solid " + T.onFill, borderRadius: 8, fontWeight: 600 }}>Terminé</button>
       </span>

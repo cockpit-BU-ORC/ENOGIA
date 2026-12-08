@@ -19,6 +19,7 @@ import { myMail } from "../myMail"; // v568
 import { LaunchSheet } from "./PassportFull";
 import { turbCfgOf, mountedOf } from "../turbCfg"; // v667
 import { cfgFallback, sibLaunchOf } from "../passportConfigs"; // v677
+import { machineCodeOf } from "../machineCodeOf"; // v768
 import { signRolesOf, launchState, signLaunch, offRef, refOf, ELEC_LABEL, DESIGN_FIELDS, prevLaunchOf, copyLaunch, READY_PCT, QUALITY } from "../launchFab";
 
 const has = v => v != null && String(v).trim() !== "";
@@ -64,7 +65,7 @@ export function LaunchBoard(p) {
   const [tab, setTab] = useState(() => (p.open && OPEN_OF[p.open] ? "dossier" : "lignes"));
   return <div className="lfb">
     <Tabs label="Fiche de lancement de fab" value={tab} onChange={setTab} style={{ flex: "none" }} tabs={[{ id: "lignes", label: "Lignes à valider" }, { id: "dossier", label: "Dossier et signatures" }]} />
-    {tab === "lignes" ? <LaunchTiles L={p.L} saveL={p.saveL} canL={p.canL} ro={p.ro} authorName={p.authorName} r={p.r} mVals={p.mVals} supOn={p.supOn} scopes={p.scopes} elements={p.elements} appros={p.appros} rows={p.rows} onOrc={p.onOrc} />
+    {tab === "lignes" ? <LaunchTiles L={p.L} saveL={p.saveL} canL={p.canL} ro={p.ro} authorName={p.authorName} r={p.r} mVals={p.mVals} supOn={p.supOn} scopes={p.scopes} elements={p.elements} appros={p.appros} rows={p.rows} onOrc={p.onOrc} mcode={p.doc && p.r ? machineCodeOf(p.doc, p.r.pj, p.r.gamme, p.L) : null} />
       : <LaunchDossier {...p} />}
   </div>;
 }
@@ -120,6 +121,7 @@ function LaunchDossier({ open, vars, L, saveL, canL, ro, gk, doc, info, ready, c
     if (s) return; const after = launchState(signLaunch(L, role, authorName, true)); checkOn(el);
     if (after.launched) validated({ el: el && el.closest(".lfb"), word: "LANCÉE", text: "Fabrication lancée · " + after.signed + " / " + after.total + " signatures" }); else notify("Signé · " + after.signed + " / " + after.total + " signatures", "ok"); };
   const list = (path, arr, item) => saveL(path, null, cur => { const n = JSON.parse(JSON.stringify(cur || {})); const keys = path.split("."); let o = n; keys.slice(0, -1).forEach(k => { o[k] = o[k] || {}; o = o[k]; }); o[keys[keys.length - 1]] = item(arr); n.at = new Date().toISOString(); n.by = authorName || ""; return n; });
+  const mcode = machineCodeOf(doc, info.pj, r.gamme, L); // v768 : code machine (remplace la configuration écrite à la main)
   const sheet = only => <LaunchSheet L={L} saveL={saveL} canL={canL} ro={ro} gk={gk} doc={doc} info={info} ready={ready} comps={comps} scopes={scopes} authorName={authorName} only={only} turb={turb} onTurb={onTurb} />;
   const go = k => setEd(k);
 
@@ -142,7 +144,7 @@ function LaunchDossier({ open, vars, L, saveL, canL, ro, gk, doc, info, ready, c
       </section>
 
       <Box k="quoi" v={valid.quoi} title="Quoi ?" q="la machine à construire" state={<Pill tone={L.cfgOk ? "ok" : "warn"}>{L.cfgOk ? "figée" : "à figer"}</Pill>} onEdit={() => go("quoi")}>
-        <div className="lfb-kv"><span>Configuration</span><b className="lfb-mono">{t.config || "—"}</b></div>
+        <div className="lfb-kv"><span>Code machine</span><b className="lfb-mono">{mcode.code}</b></div>{mcode.missing.length > 0 && !mcode.manual && <div className="lfb-kv"><span /><small style={{ color: T.red600 }}>à choisir : {mcode.missing.map(p => (p.label === "PLC" ? p.label : p.label.toLowerCase())).join(", ")}</small></div>}
         <div className="lfb-kv"><span>Électrique</span><b>{["neutre", "freq", "tension"].map(ev).filter(Boolean).join(" · ") || "—"}</b></div>
         {(design.armoireSup === "Oui" || L.elecSup) && <div className="lfb-kv"><span>Armoire supplémentaire</span><b>{["neutre", "freq", "tension"].map(k => (L.elecSup || {})[k]).filter(Boolean).join(" · ") || "à renseigner"}</b></div>} {/* v643 : infos électriques de l’armoire supplémentaire (EPC) */}
         <div className="lfb-kv"><span>Design</span><b>{DESIGN_FIELDS.filter(f => f.opts.length && has(dv(f.id))).map(f => f.label + " " + dv(f.id)).join(" · ") || "—"}</b></div>

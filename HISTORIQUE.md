@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V762** : **Fiche d'un PJ, les infos de la Liste pour les autres** : `ficheAccess` (complète pour propriétaire, admins, rôle `cdp` avec bandeau « PJ de X », CdP ORC nommé ; atelier = Liste + jours de production + « Signaler un problème » ; autres = Liste), dates de la Liste en tuiles, « Poser une question à … » par `AskBox` sans montrer le fil.
 - **V761** : **Gantt des tâches plus lisible** : maquette v761 codée (synthèse du PJ à la forme des tâches, ✓ et filet sur ce qui est fini `opLook`, dates en mots `taskWhen`, départ en losange daté avec pointillés, épingles sans chevauchement, « Tout replier » en tête de colonne, carte par PJ au téléphone).
 - **V760** : **Gantt CODIR plus clair** : maquette v760 codée (aujourd'hui en encre, machine partie en gris « ✓ parti le … », fait = plein / à venir = pâle avec liseré, frise jusqu'à un mois après le dernier départ `codirSpan`, « Départs à venir » / « déjà partie » `codirStats`, interrupteur « Masquer les clients », légende dessinée, liste par trimestre au téléphone).
 - **V759** : **Commentaires plus lisibles** : maquette v759 codée (demande lisible sous le message `askLine`, liste « vous attend d'ici … » `waitWords`, dates en mots `whenWords`, sans ronds d'initiales, privé = trait ambré, actions `e-act`, « Aussi sur d'autres PJ… » `AlsoMenu`, aide de saisie corrigée).

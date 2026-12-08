@@ -10,7 +10,8 @@
 // Données inchangées : planning/machines.rai[PJ] (rows, actions, signs) ; photos d'un point : photos[PJ] avec ref = id du point.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { T, btn } from "../theme";
+import { T, btn, CAT_PALETTE } from "../theme";
+import { MoreMenu } from "./MoreMenu"; // v768 : actions rares (tournée photo, import, PDF)
 import { Pill, notify, NavIcon } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { useMentions } from "../mentionContext";
@@ -27,6 +28,7 @@ import { lazyPage } from "../chunkReload";
 import { readRaiSheets, readRaiXlsx, applyRaiImport, refOfFile, samePj } from "../raiImport"; // v663
 import { placeBySn, placeByName, searchPoints } from "../photoPlace"; // v672
 import { RAI_TILES, raiTileStats, raiTodo } from "../raiTiles"; // v684
+import { machineCodeOf } from "../machineCodeOf"; // v768
 // v625 : lecture du S/N à la caméra (code-barres / QR en direct, sinon texte de la plaque par OCR local), comme dans Production ORC
 const SerialScan = lazyPage(() => import("../prodOrcSerial"));
 // v767 : photos en direct (caméra ouverte, point par point), chargées à l'ouverture
@@ -36,7 +38,10 @@ const tool = on => ({ ...btn("ghost", "sm"), ...(on ? { background: T.surfaceAlt
 
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(2, 4) : "");
+// v768 : une date en mots (« 4 déc. », l'année seulement si ce n'est pas celle-ci)
+const fd = iso => { if (!iso) return ""; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); if (isNaN(d)) return "";
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) }); };
+const famC = i => CAT_PALETTE[(i < 0 ? 0 : i) % CAT_PALETTE.length]; // couleur d'une famille (Skid, Bypass…), dans l'ordre de la RAI
 const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 const daysTo = iso => Math.round((new Date(String(iso).slice(0, 10) + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5);
 const LIV_GROUPS = ["Électricité", "Auxiliaires"]; // composants qui peuvent partir à part : « Livré avec la machine ? »
@@ -71,6 +76,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const SECS = raiSections(r.gamme, R), SEC = id => SECS.find(s => s.id === id), [scan, setScan] = useState(null); // v625 : S/N doublés selon la gamme
   const v = raiVerdict(R, r.gamme), rows = (R && R.rows) || {}, acts = (R && R.actions) || [];
   const info = { ref: (R && R.ref) || r.pj + "-741-RA001-A", date: (R && R.created) || "", pj: r.pj, client: meta.nomProjet && meta.nomProjet !== "—" ? meta.nomProjet : "", gamme: r.gamme || "",
+    code: doc ? machineCodeOf(doc, r.pj, r.gamme).code : "", // v768 : code machine de la fiche de lancement de fab
     config: (R && R.config) || "", sn: meta.numSerie || "", software: (((P || {}).real || {}).software || {}).v || "", chef: meta.chefProjet || "" };
   const put = next => saveRai({ ...next, created: (R && R.created) || today(), gamme: r.gamme || "" }); // v625 : gamme gardée (verdict hors de la RAI)
   const tone = v.k === "ok" ? "ok" : v.k === "reserve" ? "warn" : "bad";
@@ -86,6 +92,10 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const openCam = () => { if (!api || !api.uploadPhoto) { notify("Les photos s'ajoutent depuis le passeport de la machine", "info"); return; }
     const L = camPoints(), [k0, g0] = String(room).split(":"), inRoom = L.filter(x => (k0 === "sn" || k0 === "visu") && x.group.endsWith(" · " + g0) && x.group.startsWith(k0 === "sn" ? "Identification" : "Inspection"));
     const first = inRoom.find(x => !x.n) || inRoom[0] || L.find(x => !x.n) || L[0]; setCam({ points: L, start: first && first.id }); };
+  // v768 (« je clique sur la tuile évapo et je prends la photo ») : la photo d'un élément ouvre la caméra sur lui seul ; sans caméra, le fichier
+  const openOne = (x, shot, group) => { if (!api || !api.uploadPhoto) { notify("Les photos s'ajoutent depuis le passeport de la machine", "info"); return; }
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { takePhoto(x, shot); return; }
+    setCam({ points: [{ id: x.id, group, shot, n: shotsOf(x.id).length }], start: x.id }); };
   const camShot = async (x, blob) => { try { const full = await shrinkImage(blob, 1600, 0.82), thumb = await shrinkImage(blob, 360, 0.7);
     return !!(await api.uploadPhoto(r.pj, full, thumb, { id: newPhotoId(), step: "rai", shot: x.shot, note: "Prise en direct", ref: x.id })); } catch (e) { return false; } };
   const onFile = async e => {
@@ -161,13 +171,15 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   };
   // les pièces : identification et inspection par groupe, puis les dossiers, les photos, le plan d'action, la validation
   const grp = (sid, g) => (SEC(sid).groups.find(x => x[0] === g) || ["", []])[1];
-  const cnt = L => ({ d: L.filter(x => rows[x.id] && rows[x.id].ok).length, n: L.length, bad: L.filter(x => rows[x.id] && rows[x.id].ok === "NOK").length });
+  // v768 : un S.O. sort du total (n) et des faits (d) ; so = combien
+  const cnt = L => { const so = L.filter(x => rows[x.id] && rows[x.id].ok === "SO").length;
+    return { d: L.filter(x => rows[x.id] && rows[x.id].ok && rows[x.id].ok !== "SO").length, n: L.length - so, so, bad: L.filter(x => rows[x.id] && rows[x.id].ok === "NOK").length }; };
   const ROOMS = [
     ...SEC("comps").groups.map(([g, L]) => ({ id: "sn:" + g, h: "Identification (S/N)", l: g, ...cnt(L) })),
     ...SEC("visu").groups.map(([g, L]) => ({ id: "visu:" + g, h: "Inspection visuelle", l: g, ...cnt(L) })),
     { id: "docs", h: "Dossiers", l: "Documentation", ...cnt(grp("docs", "")) },
     { id: "qual", h: "Dossiers", l: "Dossier qualité", ...cnt(grp("qual", "")) },
-    { id: "photos", h: "Tout au long du projet", l: "Photos du projet", d: (photos || []).length, n: 0, note: (photos || []).length + " photo" + ((photos || []).length > 1 ? "s" : "") },
+    { id: "photos", h: "Tout au long du projet", l: "Album photo", d: (photos || []).length, n: 0, note: (photos || []).length + " photo" + ((photos || []).length > 1 ? "s" : "") },
     { id: "actions", h: "Tout au long du projet", l: "Plan d'action", d: acts.filter(a => a.done).length, n: acts.length, bad: v.blocking, note: v.openActs ? v.openActs + " ouverte" + (v.openActs > 1 ? "s" : "") + (v.blocking ? " · " + v.blocking + " bloquante" + (v.blocking > 1 ? "s" : "") : "") : acts.length ? "toutes faites" : "aucune" },
     { id: "valid", h: "Départ", l: "Validation", d: v.signed, n: v.signers },
     { id: "info", h: "Départ", l: "Informations", d: 0, n: 0, note: "repris du planning" },
@@ -187,8 +199,8 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const backComp = x => put({ ...(R || {}), compOff: ((R && R.compOff) || []).filter(id => id !== x.id) });
   let cards = null;
   if (kind === "sn") cards = <div className="rai2-grid">{grp("comps", g).map(x => { const row = rows[x.id] || {}, sn = compSn(R, P, x), ph = shotsOf(x.id), liv = LIV_GROUPS.includes(g);
-    return <article key={x.id} className="rai2-cd">
-      <PhotoTile list={ph} busy={busy === x.id} onAdd={() => takePhoto(x, "Plaque · " + x.label)} label={"Photo de la plaque : " + x.label} empty="photo de la plaque" />
+    return <article key={x.id} className="rai2-cd" data-k={row.ok || undefined}>
+      <PhotoTile list={ph} busy={busy === x.id} onAdd={() => openOne(x, "Plaque · " + x.label, "Identification · " + g)} label={"Photo de la plaque : " + x.label} empty="photo de la plaque" />
       <div className="rai2-body"><span className="rai2-cdh"><h4>{x.label}</h4>{canEdit && <button type="button" className="rai2-link" onClick={() => dropComp(x)} aria-label={"Retirer " + x.label + " de la RAI"}>Retirer</button>}</span>
         {(() => { const ne = x.el || x.nameEl, au = !row.nm && ne ? names[ne] : null; return <label className="rai2-fl"><span>Désignation (marque, modèle){au ? <em style={{ fontStyle: "normal", color: T.ink500, fontWeight: 400 }}> · repris : {au.src}</em> : null}</span><Blur value={row.nm || (au ? au.v : "")} onSave={val => put(setRow(R, x.id, { nm: val }, who))} label={"Désignation : " + x.label} placeholder={ne ? "à renseigner dans la configuration machine" : "ex. Grundfos CR 10-6"} /></label>; })()}
         <span className="rai2-fl"><span>N° de série (S/N)</span></span>
@@ -203,23 +215,26 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     {canEdit && <AddComp group={g} onAdd={addComp} off={offIn(g)} onBack={backComp} />}</div>;
   if (kind === "visu") cards = <div className="rai2-grid rai2-grid-wide">{grp("visu", g).map(x => { const row = rows[x.id] || {}, ph = shotsOf(x.id), [what, how] = String(x.label).split(" · ");
     return <article key={x.id} className="rai2-ic" data-k={row.ok || undefined}>
-      <div className="rai2-ih"><h4>{what}<small>{how || ""}</small></h4><Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Constat : " + x.label} words={["Conforme", "À reprendre", "S.O."]} /></div>
-      <div className="rai2-pair">
-        <figure><div className="rai2-attendu"><b>Attendu</b><span>{how ? what + " : " + how : what}</span>{x.hint && <span>{x.hint}</span>}<small>{x.svc} · vérifié par {x.verif}</small></div><figcaption>Le point à contrôler</figcaption></figure>
-        <figure><PhotoTile wide list={ph} busy={busy === x.id} onAdd={() => takePhoto(x, x.label)} label={"Photo du constat : " + x.label} empty="Prendre la photo du constat" />
-          <figcaption>{ph.length ? "Constaté le " + fd(ph[ph.length - 1].at) + " · " + (ph[ph.length - 1].by || "") : row.at ? "Contrôlé le " + fd(row.at) + " · " + (row.by || "") : "À faire"}</figcaption></figure>
-      </div>
+      <div className="rai2-ih"><h4>{what}<small>{how || ""}{x.hint ? " · " + x.hint : ""}</small></h4><Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Constat : " + x.label} words={["Conforme", "À reprendre", "S.O."]} /></div>
+      <figure className="rai2-one"><PhotoTile wide list={ph} busy={busy === x.id} onAdd={() => openOne(x, x.label, "Inspection visuelle · " + g)} label={"Photo du constat : " + x.label} empty="Toucher pour photographier" />
+        <figcaption>{row.ok === "SO" ? "S.O. · hors total" : ph.length ? "Constaté le " + fd(ph[ph.length - 1].at) + " · " + (ph[ph.length - 1].by || "") + (ph.length > 1 ? " · " + ph.length + " photos" : "") : row.at ? "Contrôlé le " + fd(row.at) + " · " + (row.by || "") : "À faire"} · {x.svc}, vérifié par {x.verif}</figcaption></figure>
       {row.ok === "NOK" && <NokBox x={x} row={row} R={R} put={put} who={who} />}
     </article>; })}</div>;
-  if (kind === "docs" || kind === "qual") cards = <div className="rai2-grid rai2-grid-docs">{grp(kind, "").map(x => { const row = rows[x.id] || {}, [cat, name] = String(x.label).split(" · ");
-    const st = row.ok === "OK" ? "ok" : row.ok === "NOK" ? "miss" : row.ok === "SO" ? "so" : "";
-    return <article key={x.id} className="rai2-dc" data-st={st || undefined}>
-      <div className="rai2-dch"><span className="rai2-doc" aria-hidden="true" /><span><h4>{name || cat}</h4><small>{name ? cat + " · " : ""}fourni par {x.svc}</small></span></div>
-      <Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Document : " + x.label} words={["Reçu", "Manquant", "S.O."]} />
-      <div className="rai2-loc"><Blur value={row.loc} onSave={val => put(setRow(R, x.id, { loc: val }, who))} label={"Lien ou emplacement : " + x.label} placeholder="Lien ou dossier réseau" />
-        {isUrl(row.loc) && <a href={String(row.loc).trim()} target="_blank" rel="noopener noreferrer" className="rai2-link">Ouvrir</a>}</div>
-      {row.ok !== "OK" && row.ok !== "SO" && <button type="button" className="rai2-link" onClick={() => { put(addAction(R, "Fournir : " + x.label, false, poleOf(x.svc), who)); notify("Action ajoutée au plan d'action pour " + poleOf(x.svc), "ok"); }}>Relancer {poleOf(x.svc)} ›</button>}
-    </article>; })}</div>;
+  // v768 (maquette v768b) : documentation et dossier qualité en lignes, rangées par famille (« Élec · Schéma » → famille Élec) ;
+  // « Relancer » seulement sur un document manquant ; un S.O. sort du total
+  if (kind === "docs" || kind === "qual") { const L0 = grp(kind, ""), famOf = x => { const p = String(x.label).split(" · "); return p.length > 1 ? p[0] : "Autres"; }, fams = [...new Set(L0.map(famOf))];
+    cards = <div className="rai2-dl">{fams.map((fm, fi) => { const LL = L0.filter(x => famOf(x) === fm), c = cnt(LL);
+      return <section key={fm} className="rai2-dgrp" aria-label={fm}>
+        <div className="rai2-band" style={{ "--fc": famC(fi) }}><h4>{fm}</h4><span className="rai2-bn num">{c.d} <small>sur {c.n}</small></span>{c.so ? <span className="rai2-bs">{c.so} S.O. hors total</span> : null}</div>
+        {LL.map(x => { const row = rows[x.id] || {}, p = String(x.label).split(" · "), name = p.length > 1 ? p.slice(1).join(" · ") : p[0];
+          return <div key={x.id} className="rai2-dr" data-k={row.ok || undefined}>
+            <span className="rai2-drn"><b>{name}</b><small>fourni par {x.svc}{row.at ? " · " + fd(row.at) : ""}</small></span>
+            <Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Document : " + x.label} words={["Reçu", "Manquant", "S.O."]} />
+            <span className="rai2-loc"><Blur value={row.loc} onSave={val => put(setRow(R, x.id, { loc: val }, who))} label={"Lien ou emplacement : " + x.label} placeholder="Lien ou dossier réseau" />
+              {isUrl(row.loc) && <a href={String(row.loc).trim()} target="_blank" rel="noopener noreferrer" className="rai2-link">Ouvrir</a>}</span>
+            {row.ok === "NOK" ? <button type="button" className="rai2-link" onClick={() => { put(addAction(R, "Fournir : " + x.label, false, poleOf(x.svc), who)); notify("Action ajoutée au plan d'action pour " + poleOf(x.svc), "ok"); }}>Relancer {poleOf(x.svc)}</button> : <span />}
+          </div>; })}
+      </section>; })}</div>; }
   // v684 (maquette v683-rai-tuiles.html : « Oui go RAI ») : la RAI en tuiles, comme la fiche de lancement de fab — en-tête (contrôles faits,
   // verdict, signatures), six tuiles avec leur anneau, puis le détail de la tuile ouverte (pièces d'origine : cartes, plan d'action, signatures)
   const TS = raiTileStats(R, r.gamme), selT = kind === "sn" ? "comps" : kind, tileOf = id => RAI_TILES.find(t => t.id === id);
@@ -241,16 +256,18 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
         <div><span className="lt-big"><span className="num">{TS.done}</span><small> / {TS.tot} contrôles</small></span>
           <div className="lt-hsub rai2-hsub"><Pill tone={tone}>{v.label}</Pill><span><b>{v.signed} / {v.signers}</b> signatures{v.blocking ? <> · <b style={{ color: T.red600 }}>{v.blocking} action{v.blocking > 1 ? "s" : ""} bloquante{v.blocking > 1 ? "s" : ""}</b></> : ""}{v.nok ? " · " + v.nok + " NOK" : ""}</span></div></div>
         <div className="lt-act">{v.signed === v.signers ? <span className="lt-launched" style={v.k === "reserve" ? { color: T.amber600 } : v.k === "no" ? { color: T.red600 } : undefined}>{v.k === "ok" ? "Acceptée" : v.k === "reserve" ? "Acceptée avec réserves" : "Non acceptée"}</span>
-          : <button type="button" className="e-btn e-btn-pri" style={{ ...btn("pri", "sm"), paddingRight: 4, gap: 8 }} onClick={() => setRoom("valid")}>Aller aux signatures<span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={13} /></span></button>}
+          : (TS.done >= TS.tot ? <button type="button" className="e-btn e-btn-pri" style={{ ...btn("pri", "sm"), paddingRight: 4, gap: 8 }} onClick={() => setRoom("valid")}>Aller aux signatures<span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={13} /></span></button>
+            : <button type="button" className="e-btn e-btn-ghost" style={btn("ghost", "sm")} onClick={() => setRoom("valid")}>Aller aux signatures</button>)}
           <small>{v.blocking ? "Une action bloquante empêche l'acceptation pour départ" : "La RAI se signe à deux : Perf. industrielle et chef d'atelier"}</small></div>
       </div>
       {/* v725 (Encre, point B) : outils en mots avec leur icône, le choisi sur fond doux */}
       <div className="rai2-tools e-tb"><span className="rai2-ref">{info.ref}</span><span style={{ flex: 1 }} />
-        {canEdit && api && api.uploadPhoto && <button type="button" onClick={openCam} className="e-btn e-btn-ghost" style={tool(false)} title="La caméra reste ouverte : chaque photo se range sur le point affiché, puis on passe au suivant"><NavIcon name="image" size={14} />Photos en direct</button>}
-        <button type="button" onClick={() => setRoom("photos")} aria-pressed={kind === "photos"} className="e-btn e-btn-ghost" style={tool(kind === "photos")}><NavIcon name="image" size={14} />Photos du projet · {(photos || []).length}</button>
+        <button type="button" onClick={() => setRoom("photos")} aria-pressed={kind === "photos"} className="e-btn e-btn-ghost" style={tool(kind === "photos")}><NavIcon name="image" size={14} />Album photo · {(photos || []).length}</button>
         <button type="button" onClick={() => setRoom("info")} aria-pressed={kind === "info"} className="e-btn e-btn-ghost" style={tool(kind === "info")}><NavIcon name="list" size={14} />Informations de la machine</button>
-        <button type="button" onClick={() => xlRef.current && xlRef.current.click()} disabled={busy === "xl"} title="Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier" className="e-btn e-btn-ghost" style={tool(false)}><NavIcon name="upload" size={14} />{busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)"}</button>
-        <button type="button" onClick={pdf} className="e-btn e-btn-ghost" style={tool(false)}><NavIcon name="printer" size={14} />PDF de la RAI</button></div>
+        <MoreMenu label="Autres actions de la RAI" items={[
+          canEdit && api && api.uploadPhoto && { label: "Tournée photo : tous les points sans photo", hint: "La caméra reste ouverte : chaque photo se range sur le point affiché, puis on passe au suivant", onClick: openCam },
+          { label: busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)", disabled: busy === "xl", hint: "Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier", onClick: () => xlRef.current && xlRef.current.click() },
+          { label: "PDF de la RAI", onClick: pdf }]} /></div>
       {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={closeImp} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)}
         points={points} ocr={ocr} onRead={readPlates} onStopRead={() => { stopOcr.current = true; }} onFiles={() => xlRef.current && xlRef.current.click()} onFolder={() => dirRef.current && dirRef.current.click()} />}
       {msg && <div role="status" className="rai2-msg">{msg}</div>}
@@ -260,7 +277,13 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
           {st && <span className="lt-muted num">{st.ok} / {st.n} {tsel.unit}</span>}<span style={{ flex: 1 }} />
           {tsel && tsel.words && canEdit && raiTodo(R, r.gamme, selT).length > 0 && <button type="button" style={btn("sec", "sm")} onClick={() => allOk(selT)}>Tout « {tsel.words} »</button>}</div>
         {HEAD_SUB[kind] && <p className="lt-muted" style={{ margin: "0 0 8px" }}>{HEAD_SUB[kind]}</p>}
-        {groupsOf && groupsOf.length > 1 && <div className="lt-chips rai2-chips" role="group" aria-label="Groupes">{groupsOf.map(([gg, L]) => { const c = cnt(L); return <button key={gg} type="button" className="lt-chip" aria-pressed={gg === g} onClick={() => setRoom(kind + ":" + gg)}>{gg} <span className="num">{c.d} / {c.n}</span>{c.bad ? <b style={{ color: T.red600 }}> · {c.bad}</b> : null}</button>; })}</div>}
+        {/* v768 (« les sous-étapes comme Skid, Bypass sont trop fines ») : une tuile par famille, puis le bandeau de la famille ouverte */}
+        {groupsOf && groupsOf.length > 1 && <div className="rai2-fnav" role="group" aria-label="Familles">{groupsOf.map(([gg, L], gi) => { const c = cnt(L); return <button key={gg} type="button" className="rai2-fn" aria-pressed={gg === g} style={{ "--fc": famC(gi) }} onClick={() => setRoom(kind + ":" + gg)}>
+          <b>{gg}</b><span className="num">{c.d} sur {c.n}{c.bad ? <em> · {c.bad} {kind === "sn" ? "NOK" : "à reprendre"}</em> : null}</span></button>; })}</div>}
+        {groupsOf && g && (() => { const gi = groupsOf.findIndex(x => x[0] === g); if (gi < 0) return null; const c = cnt(groupsOf[gi][1]);
+          return <div className="rai2-band" style={{ "--fc": famC(gi) }}><h4>{g}</h4><span className="rai2-bn num">{c.d} <small>sur {c.n}</small></span>
+            <span className="rai2-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + (c.n ? c.d / c.n : 0) + ")" }} /></span>
+            <span className="rai2-bs">{[c.bad ? c.bad + (kind === "sn" ? " NOK" : " à reprendre") : "", c.so ? c.so + " S.O. hors total" : ""].filter(Boolean).join(" · ")}</span></div>; })()}
         <div className="rai2-view">
           {cards}
           {kind === "photos" && (api && api.uploadPhoto ? <PhotosView pj={r.pj} list={photos || []} api={api} who={who} canEdit={canEdit} /> : <p className="rai2-sub">Les photos du projet se prennent depuis le passeport de la machine (Passeport ORC)</p>)}
@@ -288,6 +311,7 @@ function RaiTile({ t, s, i, on, ready, burst, onClick }) {
       <circle className="fg" cx="32" cy="32" r="27" strokeDasharray={R27} strokeDashoffset={ready ? R27 * (1 - p) : R27} /></svg>
       <span className="lt-rnum"><b>{s.ok} / {s.n}</b><span>{t.unit}</span></span></span>
     <span className="lt-pills">{s.bad > 0 && <span className="lt-pill bad">{s.bad} {t.bad}{s.bad > 1 && t.bad !== "NOK" && t.bad !== "à reprendre" ? "s" : ""}</span>}
+      {s.so > 0 && <span className="lt-pill n">{s.so} S.O. hors total</span>}
       {todo > 0 && <span className="lt-pill n">{todo} à {t.id === "valid" ? "signer" : t.id === "actions" ? "traiter" : "faire"}</span>}
       {s.full && <span className="lt-pill ok">{t.id === "valid" ? "tout est signé" : t.id === "actions" ? "tout est traité" : "tout est contrôlé"}</span>}
       {!s.n && <span className="lt-pill n">{t.id === "actions" ? "aucune action" : "aucun point"}</span>}</span>
@@ -371,11 +395,11 @@ function ImportPanel({ imp, rows, pj, acts, busy, onChange, onCancel, onImport, 
     <span className="rai2-sub">Les signatures et les noms du fichier ne sont pas repris : la RAI se signe dans le site.</span>
   </section>;
 }
-const HEAD_SUB = { sn: "Une carte par composant : la photo de la plaque à côté du S/N, déjà repris du passeport (Achats, Turbines, fiche de lancement de fab)",
-  visu: "Comme un état des lieux : le point attendu, la photo du constat, puis Conforme ou À reprendre",
-  docs: "Une pile de documents : reçu, manquant ou sans objet, avec le lien ; « Relancer » crée l'action pour le service",
-  qual: "Une pile de documents : reçu, manquant ou sans objet, avec le lien ; « Relancer » crée l'action pour le service",
-  photos: "Les photos attendues à chaque étape, du skid à l'arrivée jusqu'au camion : la trace de l'avancement",
+const HEAD_SUB = { sn: "Une carte par composant : touchez la photo pour prendre la plaque, le S/N est déjà repris du passeport ; un S.O. sort du total",
+  visu: "Touchez la photo pour prendre le constat (une ou plusieurs), puis Conforme ou À reprendre ; un S.O. sort du total",
+  docs: "Un document par ligne : reçu, manquant ou sans objet, avec son lien ; « Relancer » sur un document manquant crée l'action pour le service",
+  qual: "Une fiche par ligne : reçue, manquante ou sans objet, avec son lien ; « Relancer » sur une fiche manquante crée l'action pour le service",
+  photos: "L'album de la machine, par moment : chacun dit quand prendre ses photos ; celles de la RAI y sont reprises, rien n'est demandé deux fois",
   actions: "Taguez une personne : elle reçoit l'alerte et retrouve l'action dans Demandes, avec l'échéance",
   valid: "Le départ se valide à deux : Performance industrielle et chef d'atelier", info: "Repris du planning et du passeport : rien à ressaisir" };
 
@@ -399,7 +423,7 @@ function NokBox({ x, row, R, put, who }) {
 function InfoRoom({ info, R, put }) {
   const L = [["Date de la RAI", info.date ? fd(info.date) : "à la première saisie"], ["Projet", info.pj], ["Client", info.client || "—"], ["Gamme ORC", info.gamme || "—"], ["N° de série", info.sn || "pas encore attribué"], ["Version software", info.software || "à renseigner dans le passeport (tests)"], ["Responsable projet", info.chef || "—"]];
   return <div className="rai2-grid rai2-grid-docs">{L.map(([k, val]) => <div key={k} className="rai2-kv"><small>{k}</small><b>{val}</b></div>)}
-    <div className="rai2-kv"><small>Configuration du produit</small><Blur value={R && R.config} onSave={val => put({ ...(R || {}), config: val })} label="Configuration du produit" placeholder="ex. LT-20-3-I-S-C-E-O-X" /></div>
+    <div className="rai2-kv"><small>Configuration du produit</small><Blur value={R && R.config} onSave={val => put({ ...(R || {}), config: val })} label="Configuration du produit" placeholder={info.code || "ex. LT20-3-I-S-C-E-O-X"} />{!(R && R.config) && info.code && <span className="rai2-sub">code machine de la fiche de lancement de fab</span>}</div>
     <div className="rai2-kv"><small>Référence du document</small><Blur value={info.ref} onSave={val => put({ ...(R || {}), ref: val })} label="Référence du document" /></div></div>;
 }
 
@@ -437,17 +461,28 @@ function ActionsRoom({ R, put, who }) {
 }
 
 // validation à deux : chacun signe depuis son compte (nom + date), bloquée tant qu'une action bloquante est ouverte
+// v768 (« pouvoir dire qu'une personne n'est pas là, donc mettre un CdP à la place ») : « Absent ? » → on signe à sa place, avec le motif ;
+// la signature porte l'adresse de qui signe (V568) et dit pour qui. Une seule action pleine : le premier « Signer » en attente.
 function SignRoom({ R, put, who, canEdit, v }) {
-  const S = (R && R.signs) || {};
-  return <div className="rai2-signs">{RAI_SIGNERS.map(([s, f]) => { const g = S[s];
+  const S = (R && R.signs) || {}, [abs, setAbs] = useState(""), [why, setWhy] = useState("");
+  const firstOpen = (RAI_SIGNERS.find(([s]) => !S[s]) || [])[0];
+  const doSign = async (el, s, f, proxy) => {
+    const box = el.closest(".rai2");
+    if (!(await askConfirm({ title: proxy ? "Signer à la place du " + f.toLowerCase() + " ?" : "Signer en tant que " + f + " ?", message: "La signature porte votre nom (" + (who || "vous") + ") et la date" + (proxy ? ", et dit que vous signez à la place d'une personne absente" + (proxy.why ? " (" + proxy.why + ")" : "") : "") + ".", confirmLabel: "Signer" }))) return;
+    const next = sign(R, s, who, "", true, undefined, myMail(), proxy), v2 = raiVerdict(next); checkOn(el); put(next); setAbs(""); setWhy("");
+    if (v2.k === "ok") validated({ el: box, big: true, text: "RAI acceptée pour départ · " + v2.signed + " / " + v2.signers + " signatures" }); else if (v2.signed === v2.signers) validated({ el: box, word: "AVEC RÉSERVES", text: "RAI signée avec réserves" }); else notify("Signé · " + v2.signed + " / " + v2.signers + " signatures", "ok"); };
+  return <div className="rai2-signs">{RAI_SIGNERS.map(([s, f]) => { const g = S[s], blocked = v.blocking > 0;
     return <article key={s} className="rai2-sig" data-done={g ? "1" : undefined}>
       <span className="rai2-av" aria-hidden="true">{s === "PROD" ? "CA" : "PI"}</span>
-      <span style={{ flex: 1, minWidth: 0 }}><b>{f}</b><small>{g ? "Signé par " + g.by + " le " + fd(g.at) : v.blocking ? "En attente · " + v.blocking + " action" + (v.blocking > 1 ? "s" : "") + " bloquante" + (v.blocking > 1 ? "s" : "") + " ouverte" + (v.blocking > 1 ? "s" : "") : "En attente"}</small>
-        {g && <Blur value={g.rem} onSave={val => put(sign(R, s, g.by, val, true, g.at, g.email || ""))} label={"Remarque : " + f} placeholder="Remarque (réserves…)" />}</span>
-      {!g ? <button type="button" style={btn("pri", "sm")} disabled={v.blocking > 0} title={v.blocking ? "Une action bloquante est encore ouverte" : undefined}
-          onClick={async e => { const el = e.currentTarget, box = el.closest(".rai2"); if (await askConfirm({ title: "Signer en tant que " + f + " ?", message: "La signature porte votre nom (" + (who || "vous") + ") et la date.", confirmLabel: "Signer" })) { const next = sign(R, s, who, "", true, undefined, myMail()), v2 = raiVerdict(next); checkOn(el); put(next);
-            if (v2.k === "ok") validated({ el: box, big: true, text: "RAI acceptée pour départ · " + v2.signed + " / " + v2.signers + " signatures" }); else if (v2.signed === v2.signers) validated({ el: box, word: "AVEC RÉSERVES", text: "RAI signée avec réserves" }); else notify("Signé · " + v2.signed + " / " + v2.signers + " signatures", "ok"); } }}>Signer</button>
+      <span style={{ flex: 1, minWidth: 0 }}><b>{f}</b><small>{g ? "Signé par " + g.by + (g.proxy ? " à la place du " + f.toLowerCase() + " (absent" + (g.proxy.why ? " · " + g.proxy.why : "") + ")" : "") + " le " + fd(g.at) : blocked ? "En attente · " + v.blocking + " action" + (v.blocking > 1 ? "s" : "") + " bloquante" + (v.blocking > 1 ? "s" : "") + " ouverte" + (v.blocking > 1 ? "s" : "") : "En attente"}</small>
+        {g && <Blur value={g.rem} onSave={val => put(sign(R, s, g.by, val, true, g.at, g.email || "", g.proxy || null))} label={"Remarque : " + f} placeholder="Remarque (réserves…)" />}
+        {!g && abs === s && <span className="rai2-abs"><input className="rai2-in" value={why} onChange={e => setWhy(e.target.value)} placeholder="Motif (congés, déplacement…)" aria-label={"Motif de l'absence : " + f} style={{ flex: "1 1 180px" }} />
+          <button type="button" style={btn("sec", "sm")} disabled={blocked} title={blocked ? "Une action bloquante est encore ouverte" : undefined} onClick={e => doSign(e.currentTarget, s, f, { why })}>Signer à sa place</button>
+          <button type="button" className="rai2-link" onClick={() => { setAbs(""); setWhy(""); }}>Annuler</button></span>}</span>
+      {!g ? <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          {canEdit && abs !== s && <button type="button" className="rai2-link" onClick={() => { setAbs(s); setWhy(""); }} title="La personne n'est pas là : un CdP signe à sa place">Absent ?</button>}
+          <button type="button" style={btn(s === firstOpen ? "pri" : "sec", "sm")} disabled={blocked} title={blocked ? "Une action bloquante est encore ouverte" : undefined} onClick={e => doSign(e.currentTarget, s, f, null)}>Signer</button></span>
         : (g.by === who || canEdit) && <button type="button" className="rai2-link" onClick={async () => { if (await askConfirm({ title: "Retirer la signature ?", message: f + " · signée par " + g.by + " le " + fd(g.at), confirmLabel: "Retirer", danger: true })) put(sign(R, s, "", "", false)); }}>Retirer</button>}
     </article>; })}
-    <p className="rai2-sub">Le départ est accepté quand les deux ont signé et qu'aucune action bloquante n'est ouverte ; un point à reprendre ou une action ouverte donne « acceptée avec réserves ».</p></div>;
+    <p className="rai2-sub">Le départ est accepté quand les deux ont signé et qu'aucune action bloquante n'est ouverte ; un point à reprendre ou une action ouverte donne « acceptée avec réserves ». Une personne absente : « Absent ? », un CdP signe à sa place.</p></div>;
 }

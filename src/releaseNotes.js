@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v768",
+    date: "2026-12-08",
+    title: "V768 : RAI par famille ; code machine",
+    items: [
+      { t: "Passeport ORC", d: "RAI rangée par famille ; un point « S.O. » est grisé et sort du total ; une photo se prend en touchant la tuile de l'élément." },
+      { t: "Passeport ORC", d: "La fiche de lancement de fab calcule le code machine (ex. LT180-3-I-S-B-E-X-X) à partir des choix, modifiable à la main." },
+      { t: "SAV / MES", d: "Le demandeur d'une MES est visible par toute l'équipe ; à la signature de la RAI, un chef de projet peut signer à la place d'un absent." },
+    ],
+  },
+  {
     id: "2026-12-v767",
     date: "2026-12-08",
     title: "V767 : Photos en direct dans la RAI ; retour entre les pages",

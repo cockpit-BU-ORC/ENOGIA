@@ -56,3 +56,17 @@ test("v625 : S/N doublés selon la gamme (180 LT : turbines ; 180 MT : turbines,
   expect(raiVerdict(R, "180MTV3").todo).toBe(1);
   expect(raiVerdict({ ...R, gamme: "180MTV3" }).todo).toBe(1);
 });
+
+test("v768 : un S.O. sort du total et des faits ; signer à la place d'un absent", () => {
+  const { raiSection, sign, raiVerdict } = require("./rai"), { raiTileStats } = require("./raiTiles");
+  const sec = { id: "x", groups: [["G", [{ id: "a" }, { id: "b" }, { id: "c" }]]] };
+  const R = { rows: { a: { ok: "OK" }, b: { ok: "SO" } } };
+  expect(raiSection(R, sec)).toEqual({ total: 2, done: 1, nok: 0, so: 1 });
+  expect(raiSection({ rows: { a: { ok: "SO" }, b: { ok: "SO" }, c: { ok: "SO" } } }, sec)).toEqual({ total: 0, done: 0, nok: 0, so: 3 });
+  const T0 = raiTileStats({}, "20LT").by.comps, T1 = raiTileStats({ rows: { "c-evap": { ok: "SO" } } }, "20LT").by.comps;
+  expect(T1.n).toBe(T0.n - 1); expect(T1.so).toBe(1);
+  const S = sign({}, "PROD", "Camille", "", true, "2026-12-08T10:00:00Z", "c@x.fr", { why: "congés" });
+  expect(S.signs.PROD).toMatchObject({ by: "Camille", email: "c@x.fr", proxy: { why: "congés" } });
+  expect(raiVerdict(S).signed).toBe(1);
+  expect(sign({}, "PROD", "A", "").signs.PROD.proxy).toBeUndefined();
+});

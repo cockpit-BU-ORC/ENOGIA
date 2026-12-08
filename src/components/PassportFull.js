@@ -26,6 +26,8 @@ import { NR, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, 
   setLaunch, signLaunch, sortOpts, launchState, piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, launchHtml } from "../launchFab";
 import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
 import { cfgFallback, sibLaunchOf } from "../passportConfigs"; // v677
+import { machineCodeOf } from "../machineCodeOf"; // v768 : code machine
+import { MachineCodeBox } from "./MachineCodeBox";
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
 const fdt = iso => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " + new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
@@ -161,6 +163,7 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <LRow label="Responsable du lancement"><span className="pp2-v">{info.chef || "—"}</span> <Src k="fp">fiche projet</Src></LRow>
       </>}{show("desc") && <>{!only && sub("Description de la machine")}
       <LRow label="Numéro de série"><span className="pp2-v">{info.sn || "—"}</span></LRow>
+      <LRow label="Code machine" sub="calculé à partir des choix ci-dessous"><MachineCodeBox mc={machineCodeOf(doc, info.pj, info.gamme, L)} canEdit={canL && !ro} who={authorName} onSave={v => saveL("code", v)} onPick={(id, v) => saveL("design." + id, v || null)} /></LRow>
       <LRow label="Certification"><span className="pp2-v">{info.certif || "—"}</span> <Src k="fp">fiche projet</Src></LRow>
       <LRow label="Dimensions et poids" sub={"gamme " + (gk || "—")}>{dims ? <div className="pp2-dims">{[["Longueur", dims.L], ["Largeur", dims.l], ["Hauteur", dims.H], ["Poids", dims.P]].map(([k, v]) => <div key={k}><span className="pp2-k">{k}</span><b>{v || "—"}</b></div>)}</div>
         : <span className="pp2-sub">pas encore réglées pour cette gamme (Réglages du passeport)</span>}</LRow>

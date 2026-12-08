@@ -82,8 +82,10 @@ const has = v => v != null && String(v).trim() !== "";
 // avancement d'une section : éléments avec OK / NOK / S.O. ; NOK comptés à part
 export function raiSection(R, sec) {
   const L = sec.groups.flatMap(([, x]) => x), rows = (R && R.rows) || {};
-  const done = L.filter(x => rows[x.id] && rows[x.id].ok).length, nok = L.filter(x => rows[x.id] && rows[x.id].ok === "NOK").length;
-  return { total: L.length, done, nok };
+  // v768 (« quand c'est S.O., griser la tuile et qu'elle ne soit pas comptée dans le total ») : un S.O. sort du total et des faits
+  const so = L.filter(x => rows[x.id] && rows[x.id].ok === "SO").length;
+  const done = L.filter(x => rows[x.id] && rows[x.id].ok && rows[x.id].ok !== "SO").length, nok = L.filter(x => rows[x.id] && rows[x.id].ok === "NOK").length;
+  return { total: L.length - so, done, nok, so };
 }
 // Verdict : non acceptée tant qu'une action bloquante est ouverte ou qu'un service n'a pas signé ; acceptée avec réserves
 // si tout est signé mais qu'il reste un NOK, un contrôle non fait ou une action ouverte ; sinon acceptée.
@@ -113,9 +115,10 @@ export function addAction(R, t, bloq, pole, by, at = new Date().toISOString()) {
 export { setAction };
 export const delAction = (R, id, at = new Date().toISOString()) => ({ ...(R || {}), actions: ((R && R.actions) || []).filter(a => a.id !== id), at });
 // v568 : email = adresse du signataire (règle Firestore : seul l'auteur, ou un admin, change ou retire sa signature)
-export function sign(R, svc, by, rem, on = true, at = new Date().toISOString(), email = "") {
+// v768 (« pouvoir dire qu'une personne n'est pas là, donc mettre un CdP à la place ») : proxy = { why } quand on signe à la place d'un absent
+export function sign(R, svc, by, rem, on = true, at = new Date().toISOString(), email = "", proxy = null) {
   const signs = { ...((R && R.signs) || {}) };
-  if (on) signs[svc] = { by: by || "", at, rem: String(rem || "").trim(), ...(email ? { email } : {}) }; else delete signs[svc];
+  if (on) signs[svc] = { by: by || "", at, rem: String(rem || "").trim(), ...(email ? { email } : {}), ...(proxy ? { proxy: { why: String(proxy.why || "").trim() } } : {}) }; else delete signs[svc];
   return { ...(R || {}), signs, at };
 }
 
@@ -167,10 +170,10 @@ export function raiHtml({ R, pass, info, photos, names }) { // v694 : names = d�
     + '<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap" rel="stylesheet"><style>' + css + "</style></head><body>" + head + foot
     + "<h1>Rapport d'acceptation interne</h1><div class=\"ref\">" + x(info.ref) + (info.date ? " · ouvert le " + x(fd(info.date)) : "") + "</div>"
     + '<div class="verdict v-' + tone + '"><b>' + x(v.label) + "</b><span>" + v.signed + " / " + v.signers + " signatures · " + v.blocking + " action(s) bloquante(s) ouverte(s) · " + v.nok + " point(s) NOK · " + v.todo + " contrôle(s) à faire</span></div>"
-    + '<div class="id">' + [["Projet", info.pj], ["Client", info.client], ["Gamme ORC", info.gamme], ["N° de série", info.sn], ["Configuration", info.config], ["Version software", info.software], ["Responsable projet", info.chef], ["Date", fd(info.date)]].map(([k, val]) => "<div><small>" + x(k) + "</small><b>" + x(val || "—") + "</b></div>").join("") + "</div>"
+    + '<div class="id">' + [["Projet", info.pj], ["Client", info.client], ["Gamme ORC", info.gamme], ["N° de série", info.sn], ["Configuration", info.config || info.code], ["Version software", info.software], ["Responsable projet", info.chef], ["Date", fd(info.date)]].map(([k, val]) => "<div><small>" + x(k) + "</small><b>" + x(val || "—") + "</b></div>").join("") + "</div>"
     + "<h2>Où en est la RAI</h2><div class=\"progs\">" + SECS.map(bar).join("") + "</div>"
     + "<h2>Actions ouvertes</h2>" + (open.length ? open.map(a => '<div class="act"><span class="lc' + (a.bloq ? " b" : "") + '">' + (a.bloq ? "bloq." : "—") + "</span><span>" + x(a.t) + "<small>" + x([a.pole, a.who, a.due && "pour le " + fd(a.due)].filter(Boolean).join(" · ")) + "</small></span><span></span></div>").join("") : '<p class="none">Aucune action ouverte</p>')
-    + "<h2>Validation du départ</h2><div class=\"sigs\">" + RAI_SIGNERS.map(([s, f]) => { const g = signs[s]; return '<div class="sig' + (g ? " done" : "") + '"><small>' + x(f) + "</small><b>" + (g ? x(g.by) + " · " + x(fd(g.at)) : "à signer") + "</b>" + (g && g.rem ? "<small>" + x(g.rem) + "</small>" : "") + "</div>"; }).join("") + "</div>"
+    + "<h2>Validation du départ</h2><div class=\"sigs\">" + RAI_SIGNERS.map(([s, f]) => { const g = signs[s]; return '<div class="sig' + (g ? " done" : "") + '"><small>' + x(f) + "</small><b>" + (g ? x(g.by) + (g.proxy ? " (à la place, absent" + (g.proxy.why ? " · " + x(g.proxy.why) : "") + ")" : "") + " · " + x(fd(g.at)) : "à signer") + "</b>" + (g && g.rem ? "<small>" + x(g.rem) + "</small>" : "") + "</div>"; }).join("") + "</div>"
     + '<section class="brk"><h2>1 Identification des composants</h2>' + byGroup("comps", it2 => card(it2, ((rows[it2.id] || {}).nm || ((names || {})[it2.el || it2.nameEl] || {}).v ? ((rows[it2.id] || {}).nm || names[it2.el || it2.nameEl].v) + " · " : "") + "S/N " + (compSn(R, pass, it2).v || "non relevé"), ["OK", "NOK"])) + "</section>"
     + '<section class="brk"><h2>2 Inspection visuelle</h2>' + byGroup("visu", it2 => card(it2, it2.hint || "", ["Conforme", "À reprendre"])) + "</section>"
     + '<section class="brk"><h2>3 Documentation</h2>' + docs("docs") + "<h2>4 Dossier qualité</h2>" + docs("qual")

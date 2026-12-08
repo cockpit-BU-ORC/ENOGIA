@@ -27,6 +27,11 @@ export const DESIGN_FIELDS = [
   { id: "pid", label: "P&ID", opts: [] },
   // v643 (demandé : « si le projet est EPC ou dispose d'une armoire supplémentaire, indiquer dans cette armoire les infos électriques »)
   { id: "armoireSup", label: "Armoire supplémentaire", opts: ["Non", "Oui"] },
+  // v768 : choix du code machine (machineCode.js)
+  { id: "fluide", label: "Fluide", opts: ["TMC-1230", "Solstice R1233zd"] },
+  { id: "normes", label: "Normes", opts: ["CE (Europe)", "Japon", "US / Canada", "Marine"] },
+  { id: "vannesBC", label: "Vannes boucle chaude", opts: ["Skid standard", "By-pass boucle chaude"] },
+  { id: "special", label: "Machine spéciale", opts: ["Standard", "Géothermie", "Maritime"] },
 ];
 // v643 : l'armoire supplémentaire a ses propres infos électriques (L.elecSup) — à renseigner si le projet est EPC ou si armoireSup = Oui
 // v694 (demandé : « des lignes que je ne dois pas avoir sur certains projets, comme les lignes extra (armoire supplémentaire) ») :

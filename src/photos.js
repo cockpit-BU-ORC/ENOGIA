@@ -2,16 +2,22 @@
 // (machines/<préfixe><PJ>/<id>.jpg + vignette <id>_t.jpg) ; la liste est dans planning/machines.photos[PJ] (ajout / retrait atomiques).
 // photos[PJ] = [{ id, step, shot, note, url, turl, path, tpath, w, h, at, by }]
 
+// v768 (maquette v768b, « Go, comme proposé » : « Photos du projet sème la zizanie car pas clair de quand on doit prendre les photos et ça fait
+// doublons ») : l'album de la machine, rangé par moment, chacun avec son « quand » ; plus rien de ce que la RAI demande (plaque CE, schéma électrique,
+// flexible de lub, traits de serrage, câbles, verrine, plaque fluidique, propreté, levage…) : ces photos se prennent dans la RAI et s'y lisent
+// (moment « rai », repris tel quel). Les montages méca / élec n'ont plus de photos attendues ; leurs anciennes photos restent (photos libres).
 export const PHOTO_STEPS = [
-  { id: "recep", label: "Réception du skid", shots: ["Skid à l'arrivée", "Plaque du skid", "Points de levage"] },
-  { id: "meca", label: "Montage mécanique", shots: ["Vue d'ensemble", "Turbine montée", "Flexible de lub", "Traits de serrage"] },
-  { id: "elec", label: "Montage électrique", shots: ["Armoire ouverte", "Câbles de puissance", "Verrine et antenne 4G", "Plaque fluidique", "Schéma électrique rangé"] },
-  { id: "tests", label: "Tests", shots: ["Machine au banc", "Écran de supervision", "Mesures"] },
-  { id: "rai", label: "RAI", shots: ["Plaque CE", "Anneaux de levage", "Propreté du skid", "Vue d'ensemble finale"] },
-  { id: "pack", label: "Packaging et chargement", shots: ["Machine emballée", "Chargement", "Calage"] },
-  { id: "mes", label: "MES", shots: ["Machine installée sur site", "Raccordements"] },
-  { id: "sav", label: "SAV", shots: [] },
+  { id: "recep", label: "À l'arrivée du skid", when: "le jour où le skid arrive à l'atelier, avant de le déballer", shots: ["Skid à l'arrivée", "Plaque du skid"] },
+  { id: "meca", label: "Montage mécanique", when: "photos libres : les photos du montage sont celles de la RAI", shots: [], old: true },
+  { id: "elec", label: "Montage électrique", when: "photos libres : les photos du montage sont celles de la RAI", shots: [], old: true },
+  { id: "rai", label: "RAI", when: "reprises de l'Identification et de l'Inspection : elles se prennent dans la RAI", shots: [] },
+  { id: "tests", label: "Au banc de test", when: "pendant les tests FAT, machine en marche", shots: ["Machine au banc", "Écran de supervision", "Mesures"] },
+  { id: "pack", label: "Au départ", when: "machine emballée, au chargement du camion", shots: ["Machine emballée", "Calage", "Chargement"] },
+  { id: "mes", label: "Sur le site du client", when: "à la mise en service", shots: ["Machine installée sur site", "Raccordements"] },
+  { id: "sav", label: "SAV", when: "lors d'une intervention", shots: [], old: true },
 ];
+// moments montrés dans l'album : ceux qui attendent une photo, la RAI, et les anciens seulement s'ils ont des photos
+export const albumSteps = list => PHOTO_STEPS.filter(s => !s.old || (list || []).some(p => p.step === s.id));
 export const STEP_LABEL = Object.fromEntries(PHOTO_STEPS.map(s => [s.id, s.label]));
 
 // avancement d'une étape : photos attendues prises (une photo « libre » ne compte pas dans l'attendu)

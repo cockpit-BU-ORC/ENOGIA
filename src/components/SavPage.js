@@ -411,6 +411,7 @@ function InterDialog({ allInters, id, i: i0, pjList, nomOf, techs, canEdit, isAd
   const ok = i.pj && (i.obj || "").trim() && (!i.a || !i.b || i.a <= i.b); // v697 : une personne déjà prise se force (confirmation à l'enregistrement)
   return <Modal title={id ? "Intervention " + id : "Nouvelle intervention sur site"} onClose={onClose} width={620}>
     {id && <TurbLinks reqs={turbReqs} rows={rows} onSetAlloc={onSetAlloc} match={r => r.inter === id || (!r.inter && i.tk && r.ticket === i.tk)} onOpen={onOpenTurb} />}
+    {(i.by || (tickets[i.tk] || {}).by) && <div style={{ fontSize: FZ.sm, color: T.ink500, marginBottom: 10 }}>Demandée par <b style={{ color: T.ink900, fontWeight: 500 }}>{i.by || tickets[i.tk].by}</b></div>}
     <div style={grid2}>
       {!i0.tk && <Field l="PJ"><PjInput id="sav-pj-i" value={i.pj} onChange={v => set("pj", v)} pjList={pjList} nomOf={nomOf} disabled={!canEdit} /></Field>}
       <Field l="Objectif" span><input value={i.obj || ""} onChange={e => set("obj", e.target.value)} disabled={!canEdit} style={inp()} /></Field>
@@ -689,8 +690,8 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
                 {!past && !we && full && WD[idxOf[d]] >= 34 && <span style={{ fontSize: 12, color: T.ink500, textAlign: "center", lineHeight: "22px" }}>complet</span>}
               </div>; })}
             {pendBars.map(p => { const sp = span(p.from, p.to); if (!sp) return null; const named = canEdit || isMine(p), pos = pxOf(sp[0], sp[1]);
-              const txt = named ? p.pj + " · " + (p.obj || "") : "Demande en attente";
-              return <span key={p.id} title={(named ? "Demande en attente : " + p.pj + " · " + (p.obj || "") + (p.by ? " · " + p.by : "") : "Demande en attente d'un autre chef de projet") + " · " + fd(p.from) + " → " + fd(p.to) + " (" + p.n + " j)"}
+              const txt = named ? p.pj + " · " + (p.obj || "") : p.by ? "Demande de " + p.by : "Demande en attente"; // v768 : le demandeur se voit pour tous
+              return <span key={p.id} title={(named ? "Demande en attente : " + p.pj + " · " + (p.obj || "") + (p.by ? " · " + p.by : "") : "Demande en attente" + (p.by ? " de " + p.by : " d'un autre chef de projet")) + " · " + fd(p.from) + " → " + fd(p.to) + " (" + p.n + " j)"}
                 style={{ position: "absolute", top: 6 + p.lane * LANE, height: LANE - 4, ...pos, boxSizing: "border-box", borderRadius: 4, border: "1px dashed " + T.amber500, background: hatch(T.amber100, T.card), color: T.amber600, fontSize: 12, fontWeight: 500, lineHeight: (LANE - 6) + "px", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", pointerEvents: "auto" }}>{pos.width >= 60 ? txt : ""}</span>; })}
           </SRow>
           {techs.length ? techs.map(tc => <SRow labW={labW} width={W} key={tc} label={tc} ink={canEdit ? T.ink900 : T.ink500} grey={!canEdit} h={canEdit ? 40 : 32}>

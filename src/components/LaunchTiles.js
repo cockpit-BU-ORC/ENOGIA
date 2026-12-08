@@ -13,6 +13,7 @@ import { AF } from "../autoFocusOk";
 import { LT_GROUPS, LT_IDEAS, baseLines, launchLines, tileStats, famsOf, partText } from "../launchTiles";
 import { caisseReport, caisseSentence } from "../launchCaisse";
 import { useLaunchCaisse } from "../useLaunchCaisse";
+import { MachineCodeBox } from "./MachineCodeBox"; // v768
 
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
 const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
@@ -96,7 +97,7 @@ function CaisseDetail({ R, res, chk, onSeen, onOpen }) {
     </div></div>;
 }
 
-export function LaunchTiles({ L, saveL, canL, ro, authorName, r, mVals, supOn, scopes, elements, appros, rows, onOrc }) {
+export function LaunchTiles({ L, saveL, canL, ro, authorName, r, mVals, supOn, scopes, elements, appros, rows, onOrc, mcode }) {
   const [sel, setSel] = useState("elec"), [adding, setAdding] = useState(null), [ready, setReady] = useState(false), [burst, setBurst] = useState({}), [fresh, setFresh] = useState(null);
   const res = useLaunchCaisse(true);
   const R = useMemo(() => { if (!res || res.error) return null; try { return caisseReport({ orc: res.orc, rows: rows || [r], pj: r.pj, appros: res.appros || appros, today: new Date().toLocaleDateString("sv-SE") }); } catch (e) { console.warn("Caisses : état des lieux ignoré", e); return null; } }, [res, rows, r, appros]);
@@ -137,6 +138,7 @@ export function LaunchTiles({ L, saveL, canL, ro, authorName, r, mVals, supOn, s
         : <button type="button" className="lt-go" aria-disabled={!S.done || undefined} title={S.done ? undefined : "S'ouvre quand toutes les lignes et l'état des lieux des caisses sont validés"} onClick={e => launch(e.currentTarget)}>Lancer en production</button>}
         <small>{go ? "" : S.done ? "tout est validé" : "s'ouvre quand les 5 tuiles sont cochées"}</small></div>
     </div>
+    {mcode && <div className="lt-code"><span className="lt-muted">Code machine</span><MachineCodeBox mc={mcode} canEdit={canL} who={authorName} onSave={v => saveL("code", v)} onPick={(id, v) => saveL("design." + id, v || null)} /></div>}
     <div className="lt-tiles">{LT_GROUPS.map((x, i) => <Tile key={x.id} g={x} s={S.by[x.id]} on={sel === x.id} i={i} burst={!!burst[x.id]} ready={ready} R={x.id === "caisse" ? R : null} onClick={() => { setSel(x.id); setAdding(null); }} />)}</div>
     <div className="lt-detail" key={sel}>
       <div className="lt-dhead"><span className="lt-ico sm" aria-hidden="true" style={{ "--c": gColor(sel) }}><NavIcon name={g.icon} size={18} /></span><h3>{sel === "caisse" ? "Caisses atelier · état des lieux" : g.l}</h3>

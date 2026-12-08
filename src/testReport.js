@@ -13,7 +13,7 @@ export const sigToSvg = (paths, w = 180, h = 60) => {
   return d ? `<svg viewBox="0 0 300 100" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><path d="${esc(d)}" fill="none" stroke="#0B2440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "";
 };
 
-export function testReportHtml({ r, meta, plan, catalog, act, testers, signs, certs, base, kindLabel, presence }) {
+export function testReportHtml({ r, meta, plan, catalog, act, testers, signs, certs, base, kindLabel, presence, code }) {
   const label = st => (TEST_STATUS.find(x => x[0] === st) || [])[1] || "À faire";
   const tone = st => st === "ok" ? "#3B6620" : st === "ko" ? "#B8331A" : st === "wip" ? "#8A5700" : "#5F5E5A";
   const stamps = [];
@@ -107,6 +107,7 @@ ${head}
 <tr><td class="k">PJ</td><td>${esc(r.pj)}</td><td class="k">Gamme</td><td>${esc(r.gamme || "—")}</td></tr>
 <tr><td class="k">Projet</td><td>${esc(nom || "—")}</td><td class="k">N° de série</td><td>${esc(meta.numSerie || "—")}</td></tr>
 <tr><td class="k">Chef de projet</td><td>${esc(meta.chefProjet && meta.chefProjet !== "—" ? meta.chefProjet : "—")}</td><td class="k">Pays</td><td>${esc(meta.pays && meta.pays !== "—" ? meta.pays : "—")}</td></tr>
+${code ? `<tr><td class="k">Code machine</td><td colspan="3">${esc(code)}</td></tr>` : ""}
 <tr><td class="k">Certification</td><td colspan="3">${esc((certs || []).join(", ") || "N/A")}</td></tr>
 </table>
 <h3>Planning</h3>

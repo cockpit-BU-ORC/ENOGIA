@@ -101,7 +101,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-08-v767-rai-photos-retour";
+const APP_BUILD_VERSION = "2026-12-08-v768-rai-familles-code-machine";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1102,7 +1102,7 @@ export default function App(){
         const steps=[...(r.arrivee&&String(r.arrivee).slice(0,10)<=todayK?["recep"]:[]),...(STEP_OF[r.etat]?[STEP_OF[r.etat]]:[])];
         steps.forEach(st=>{const p=photoProgress(L,st);if(p.expected&&p.done<p.expected){const miss=lab[st].shots.filter(sh=>!L.some(x=>x.step===st&&x.shot===sh));
           items.push({pj:r.pj,text:lab[st].label+" : "+p.done+" / "+p.expected+" photos · manque "+miss.slice(0,2).join(", ")+(miss.length>2?"…":""),yes:{label:"Photos",title:"Prendre les photos de "+r.pj,onClick:()=>openRai(r.pj,"photos")}});}});});
-      if(items.length)out.push({id:"photos",n:items.length,tone:"warn",title:items.length+" étape"+(items.length>1?"s":"")+" sans toutes ses photos",detail:"À l'arrivée de la machine et à chaque passage d'étape (méca, élec, tests, packaging) : la trace de l'avancement, reprise dans la RAI.",items});}
+      if(items.length)out.push({id:"photos",n:items.length,tone:"warn",title:items.length+" étape"+(items.length>1?"s":"")+" sans toutes ses photos",detail:"À l'arrivée du skid, au banc de test et au départ : l'album de la machine (les photos du montage se prennent dans la RAI).",items});}
     return out;
   },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox,machinesDoc,myPjSet,profiles,cotechAl,retoursOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const NAV_TREE=[

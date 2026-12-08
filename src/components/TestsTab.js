@@ -27,6 +27,8 @@ import { ChecklistsView } from "./ChecklistsView";
 import { nameFromEmail } from "../mentions";
 import { gcalUrl } from "../gcal";
 import { openTestReport } from "../testReport";
+import { machinesCache } from "../useAppData"; // v768 : code machine dans le PV
+import { machineCodeOf } from "../machineCodeOf";
 import { makeCalendar } from "../planner/engine";
 import { WidgetArrange } from "./WidgetBoard"; // v357 : cadrans en widgets
 import { useIsPhone } from "../useIsPhone";
@@ -785,7 +787,7 @@ function Signatures({ r, plan, assigned, mine, myTester, canEdit, who, signApi, 
     // v337 (D12) : les demandes spécifiques du client figurent dans le FAT interne du PV
     const asks = plan.asks || [], catalogX = { ...catalog, interne: [...(catalog.interne || []), ...asks.map(x => ({ id: x.id, name: "Demande du client : " + x.label, obj: x.hint || "" }))] };
     const planX = asks.length ? { ...plan, sel: { ...plan.sel, interne: [...selectedIds(plan, catalog, "interne"), ...asks.map(x => x.id)] } } : plan;
-    const ok = openTestReport({ r, meta, plan: planX, catalog: catalogX, act, testers, signs: imgs, certs: myCerts.map(c => c.label || c.name || c.id), base: window.location.origin + (process.env.PUBLIC_URL || "") + "/report/", kindLabel, presence });
+    const ok = openTestReport({ r, meta, plan: planX, catalog: catalogX, act, testers, signs: imgs, certs: myCerts.map(c => c.label || c.name || c.id), base: window.location.origin + (process.env.PUBLIC_URL || "") + "/report/", kindLabel, presence, code: machinesCache() ? machineCodeOf(machinesCache(), r.pj, r.gamme).code : "" });
     if (!ok) setErr("Le navigateur a bloqué la nouvelle fenêtre : autorisez les fenêtres pour ce site.");
     setBusy(false);
   };

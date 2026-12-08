@@ -36,6 +36,7 @@ import { LaunchTiles } from "./LaunchTiles";
 import { ApproBoard } from "./ApproBoard"; // v688 : avancement des achats
 import { approBoard } from "../approBoard"; // v681 : les tuiles directement dans l'étape 06
 import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
+import { machineCodeOf } from "../machineCodeOf"; // v768
 import { NR, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef, setLaunch, launchState,
   piecesArrived, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
 import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
@@ -360,7 +361,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
         <span className="pp2-sub">{canL ? "vous pouvez la remplir" : "lecture seule"}</span></div>
         {ready && <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}><b className="pb-big">{ready.pct} %</b><span style={{ fontSize: 13 }}>des pièces arrivées{ready.waiting.length ? " · attendu : " + ready.waiting.slice(0, 3).map(w => w.numero).join(", ") : ""}</span><Src k="ach">Achats</Src></div>}
       </div>
-      {!legacy && <LaunchTiles L={L} saveL={saveL} canL={canL} ro={ro} authorName={authorName} r={r} mVals={mVals} supOn={supOn} scopes={scopes} elements={elementsOf(doc)} appros={orcAppros} rows={data || [r]} onOrc={onOrcCaisses} />}
+      {!legacy && <LaunchTiles L={L} saveL={saveL} canL={canL} ro={ro} authorName={authorName} r={r} mVals={mVals} supOn={supOn} scopes={scopes} elements={elementsOf(doc)} appros={orcAppros} rows={data || [r]} onOrc={onOrcCaisses} mcode={machineCodeOf(doc, r.pj, r.gamme, L)} />}
       <h4 className="pb-h4">Dossier et signatures</h4>
       <div className="pb-cards">{fabCards.map(c => <button key={c.k} type="button" className="pb-rub" onClick={() => { setFabTab(c.k); setIns("launch"); }} aria-label={c.l + " : " + c.d + " sur " + c.n + ". Ouvrir"}>
         <span className="pb-rub-h"><b>{c.l}</b><span className="pp2-sub">{c.d} / {c.n}</span></span>
