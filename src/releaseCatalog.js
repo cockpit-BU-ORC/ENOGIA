@@ -2523,4 +2523,7 @@ export const RELEASE_CATALOG = [
   { v: "791", t: "Onboarding RH plus lisible", items: [
     ["Onboarding RH", "Maquette v791 (A1, B1, C1), page du kit : liste en cinq colonnes (poste · service · contrat · manager sous le nom, prochaine échéance et rapport sous l'étape, filtres au-dessus), filtres en mots + point, statuts sans fond (pill, Dot), dates en mots (fd), cartes à filet, zéro à l'encre ; fiche : identité en lecture puis « Modifier », Repasser en préparation / Supprimer dans ⋯, mode d'emploi replié ; checklist : case Validé verte pleine, état en point + mot, « Qui » en texte (champ au survol), « Non concerné » au survol"],
   ] },
+  { v: "792", t: "Rapport CODIR plus lisible", items: [
+    ["Rapport CODIR", "Maquette v792 (A1, B1, C1), écran de préparation seulement (pages imprimées inchangées) : barre sur une ligne (« Rapport CODIR du 9 déc. », « changer la date », Chip toggle, un seul compte, Btn pri, IconBtn croix) ; raccourcis en liens « Choisir : tous · hors expédiés · à risque · à risque et vigilance · aucun » ; ligne sans fond, voyant le plus grave en point + mot (À risque / Vigilance), « expédiée » en gris ; textes ≥ 12 px ; téléphone (< 700 px) : Segmented Projets / Aperçu / Réglages, Exporter collé en bas"],
+  ] },
 ];

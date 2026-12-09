@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { T } from "../theme";
 import { getPjMeta, SerieTag, CountryFlag, ETAT_META, today } from "../pjMeta";
 import { diffDays } from "../parsers";
-import { NavIcon } from "./SharedUI";
+import { Chip, Btn, IconBtn, Segmented } from "./SharedUI";
+import { dateWords } from "../dateWords";
 import { payPct, montantOf, fmtEur, itemsOf, sortedItems } from "../pjProgress";
 import { FEUX, feuxOf, worstFeu } from "./Feux";
 import { penaltyCalc, pjBase } from "../penalties";
@@ -17,7 +18,6 @@ const RPT=f=>process.env.PUBLIC_URL+"/report/"+f;
 const F_DISPLAY="'Roboto',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
 const F_BODY=F_DISPLAY;
 const C={ink:"#1F2A30",ink2:"#404040",mute:"#5F6B73",faint:"#68757D",hair:"#CFE3E1",wash:"#F1F8F7",navy:"#004659",navy2:"#0B5C73",navy3:"#2F7A8C",brass:"#1E8F85",accent:"#27A99E",pale:"#E6F3F2",orange:"#F1963B",red:"#D64541",amber:"#E3A008",green:"#2A9D6F"};
-const FC={red:C.red,yellow:C.amber,green:C.green};
 // v290 : couleurs de TEXTE (les couleurs de la marque, en texte, tombaient sous 4,5:1 : vert 3,4, ambre 2,3, bleu-vert 4,0)
 const TX={red:"#B3322E",green:"#1D7350",amber:"#8A5A00",yellow:"#8A5A00",brass:"#146B63"};
 const MONTHS=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
@@ -270,45 +270,56 @@ export function CodirDialog({data,initialData,comments,delays,progress,initialPj
   const projects=useMemo(()=>projectsOf(chosen,infosAll),[chosen,infosAll]); // v550 : un projet = une page (multi-ORC compris)
   const chunks=[];if(projects.length){chunks.push(projects.slice(0,FIRST_ROWS));for(let k=FIRST_ROWS;k<projects.length;k+=NEXT_ROWS)chunks.push(projects.slice(k,k+NEXT_ROWS));}
   const nCov=withCover&&chosen.length?1:0;const nSum=withSummary?chunks.length:0;const total=nCov+nSum+projects.length+nCov;
-  const chip=(on)=>({border:"1px solid "+(on?T.teal500:T.line),background:on?T.teal100:"transparent",color:on?T.teal600:T.ink500,borderRadius:8,padding:"3px 9px",fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:T.font});
+  // v792 (maquette v792, A1 B1 C1) : barre sur une ligne (date en mots, interrupteurs, un seul compte, croix), raccourcis en liens,
+  // ligne sans fond avec le voyant le plus grave en point + mot ; téléphone : onglets Projets / Aperçu / Réglages. Les pages imprimées ne changent pas.
+  const [narrow,setNarrow]=useState(()=>typeof window!=="undefined"&&window.innerWidth<700);
+  const [tab,setTab]=useState("projets"),[editDate,setEditDate]=useState(false);
+  useEffect(()=>{const f=()=>setNarrow(window.innerWidth<700);window.addEventListener("resize",f);return()=>window.removeEventListener("resize",f);},[]);
+  const RISK={red:["À risque",T.red600,true],yellow:["Vigilance",T.amber600,false]};
+  const quick=[["tous",()=>setBy(()=>true)],["hors expédiés",()=>setBy(i=>i.r.etat!=="SHIPPED")],["à risque",()=>setBy(i=>i.worst==="red")],["à risque et vigilance",()=>setBy(i=>i.worst==="red"||i.worst==="yellow")],["aucun",()=>setSel(new Set())]];
+  const lnk={border:"none",background:"transparent",padding:"2px 0",minHeight:24,cursor:"pointer",fontFamily:T.font,fontSize:13,color:T.ink900,textDecoration:"underline",textUnderlineOffset:3,textDecorationColor:T.ink300};
+  const count=<span style={{fontSize:13,color:T.ink500,whiteSpace:"nowrap"}}>{projects.length} projet{projects.length>1?"s":""}{chosen.length!==projects.length?" · "+chosen.length+" machines":""} · {total} page{total>1?"s":""}</span>;
+  const exportBtn=<Btn v="pri" disabled={total===0} title={total?undefined:"Choisissez au moins un projet"} onClick={()=>window.print()}>Exporter en PDF</Btn>;
+  const dateCtl=editDate?<input type="date" autoFocus value={meeting} aria-label="Date du CODIR" onBlur={()=>setEditDate(false)} onChange={e=>e.target.value&&setMeeting(e.target.value)} style={{padding:"4px 8px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontFamily:T.font,fontSize:13,colorScheme:T.mode==="dark"?"dark":"light"}}/>
+    :<button type="button" onClick={()=>setEditDate(true)} style={lnk}>changer la date</button>;
+  const toggles=<><Chip toggle on={withCover} onClick={()=>setWithCover(v=>!v)}>Page de garde</Chip><Chip toggle on={withSummary} onClick={()=>setWithSummary(v=>!v)}>Page de synthèse</Chip></>;
+  const showList=!narrow||tab==="projets",showPrev=!narrow||tab==="apercu";
   return createPortal(
     <div id="codir-root" role="dialog" aria-modal="true" aria-label="Rapport CODIR" style={{position:"fixed",inset:0,zIndex:10050,background:T.surface,display:"flex",flexDirection:"column",fontFamily:T.font}}>
-      <div className="codir-noprint" style={{display:"flex",alignItems:"center",gap:14,padding:"10px 18px",background:T.card,borderBottom:"1px solid "+T.line,flexWrap:"wrap"}}>
-        <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:14,color:T.ink900,display:"flex",alignItems:"center",gap:9}}><NavIcon name="chart" size={18}/>Rapport CODIR</div>
-        <label style={{display:"inline-flex",alignItems:"center",gap:7,fontSize:11,color:T.ink500,fontWeight:600}}>Date du CODIR<input type="date" value={meeting} onChange={e=>e.target.value&&setMeeting(e.target.value)} style={{padding:"4px 8px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontFamily:T.font,fontSize:11,colorScheme:T.mode==="dark"?"dark":"light"}}/></label>
-        <label style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,color:T.ink500,fontWeight:600,cursor:"pointer"}}><input type="checkbox" checked={withCover} onChange={e=>setWithCover(e.target.checked)}/>Page de garde</label>
-        <label style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,color:T.ink500,fontWeight:600,cursor:"pointer"}}><input type="checkbox" checked={withSummary} onChange={e=>setWithSummary(e.target.checked)}/>Page de synthèse</label>
-        <span style={{marginLeft:"auto",fontSize:11,color:T.ink500}}>{projects.length} projet{projects.length>1?"s":""} ({chosen.length} machine{chosen.length>1?"s":""}) · {total} page{total>1?"s":""}</span>
-        <button disabled={total===0} onClick={()=>window.print()} style={{border:"none",borderRadius:8,padding:"8px 16px",fontWeight:600,fontSize:14,fontFamily:T.font,color:"#fff",cursor:total?"pointer":"default",background:total?T.navy700:T.ink100}}>Exporter en PDF</button>
-        <button onClick={onClose} style={{border:"1px solid "+T.line,borderRadius:8,padding:"7px 14px",fontWeight:600,fontSize:14,fontFamily:T.font,background:"transparent",color:T.ink700,cursor:"pointer"}}>Fermer</button>
+      <div className="codir-noprint" style={{display:"flex",alignItems:"center",gap:narrow?10:16,padding:"10px 16px",background:T.card,borderBottom:"1px solid "+T.line,flexWrap:narrow?"nowrap":"wrap"}}>
+        <div style={{fontFamily:T.fontDisplay,fontWeight:500,fontSize:narrow?16:18,color:T.ink900,whiteSpace:"nowrap"}}>{narrow?"CODIR":"Rapport CODIR"} du {dateWords(meeting)}</div>
+        {!narrow&&dateCtl}{!narrow&&toggles}
+        <span style={{flex:1}}/>
+        {!narrow&&count}{!narrow&&exportBtn}
+        <IconBtn icon="close" label="Fermer le rapport" onClick={onClose}/>
       </div>
+      {narrow&&<div className="codir-noprint" style={{display:"flex",gap:14,padding:"4px 12px",background:T.card,borderBottom:"1px solid "+T.line}}>
+        <Segmented label="Partie du rapport" value={tab} onChange={setTab} options={[["projets","Projets "+sel.size],["apercu","Aperçu "+total+" p."],["reglages","Réglages"]]}/></div>}
       <div style={{flex:1,minHeight:0,display:"flex"}}>
-        <div className="codir-noprint" style={{width:290,flexShrink:0,borderRight:"1px solid "+T.line,background:T.card,display:"flex",flexDirection:"column",minHeight:0}}>
-          <div style={{padding:10,borderBottom:"1px solid "+T.line}}>
-            <input type="text" value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher un PJ, projet, pays…" style={{width:"100%",boxSizing:"border-box",padding:"6px 10px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontSize:11,fontFamily:T.font}}/>
-            <div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:8}}>
-              <button style={chip(false)} onClick={()=>setBy(()=>true)}>Tous</button>
-              <button style={chip(false)} onClick={()=>setBy(i=>i.r.etat!=="SHIPPED")}>Hors expédiés</button>
-              <button style={chip(false)} onClick={()=>setBy(i=>i.worst==="red")}>Feu rouge</button>
-              <button style={chip(false)} onClick={()=>setBy(i=>i.worst==="red"||i.worst==="yellow")}>Rouge + jaune</button>
-              <button style={chip(false)} onClick={()=>setSel(new Set())}>Aucun</button>
-            </div>
-            <div style={{fontSize:11,color:T.ink300,marginTop:6}}>{sel.size} sélectionné{sel.size>1?"s":""} sur {infosAll.length}</div>
+        {showList&&<div className="codir-noprint" style={{width:narrow?"100%":300,flexShrink:0,borderRight:narrow?"none":"1px solid "+T.line,background:T.card,display:"flex",flexDirection:"column",minHeight:0}}>
+          <div style={{padding:12,borderBottom:"1px solid "+T.line,display:"flex",flexDirection:"column",gap:8}}>
+            <input type="text" value={q} onChange={e=>setQ(e.target.value)} aria-label="Rechercher un PJ, un projet, un pays" placeholder="Rechercher un PJ, un projet, un pays" style={{width:"100%",boxSizing:"border-box",padding:"7px 10px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontSize:13,fontFamily:T.font}}/>
+            <div style={{fontSize:13,color:T.ink500,lineHeight:1.7}}>Choisir : {quick.map(([l,f],k)=><React.Fragment key={l}>{k>0&&" · "}<button type="button" onClick={f} style={lnk}>{l}</button></React.Fragment>)}</div>
           </div>
           <div style={{overflowY:"auto",flex:1}}>
-            {listed.map(i=>{const on=sel.has(i.r.pj);return(
-              <label key={i.r.pj} style={{display:"flex",alignItems:"center",gap:9,padding:"6px 12px",borderBottom:"1px solid "+T.surface,cursor:"pointer",background:on?T.teal100:"transparent"}}>
-                <input type="checkbox" checked={on} onChange={()=>toggle(i.r.pj)}/>
-                <div style={{minWidth:0,flex:1}}>
-                  <div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontFamily:T.fontMono,fontWeight:600,fontSize:11,color:T.teal600,whiteSpace:"nowrap"}}>{i.r.pj}</span><SerieTag pj={i.r.pj} size={10}/><CountryFlag pays={i.meta.pays} size={11}/></div>
-                  <div style={{fontSize:11,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{i.meta.nomProjet}</div>
+            {listed.map(i=>{const on=sel.has(i.r.pj),rk=RISK[i.worst];return(
+              <label key={i.r.pj} style={{display:"grid",gridTemplateColumns:"22px minmax(0,1fr) auto",alignItems:"center",gap:10,padding:"7px 12px",minHeight:44,boxSizing:"border-box",borderBottom:"1px solid "+T.line,cursor:"pointer"}}>
+                <input type="checkbox" checked={on} onChange={()=>toggle(i.r.pj)} style={{width:18,height:18,accentColor:T.ink900,margin:0}}/>
+                <div style={{minWidth:0}}>
+                  <div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontFamily:T.fontMono,fontWeight:600,fontSize:13,color:T.ink900,whiteSpace:"nowrap"}}>{i.r.pj}</span><SerieTag pj={i.r.pj} size={12}/><CountryFlag pays={i.meta.pays} size={12}/></div>
+                  <div style={{fontSize:12,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}} title={i.meta.nomProjet||undefined}>{i.meta.nomProjet}</div>
                 </div>
-                <span style={{display:"inline-flex",gap:3}}>{FEUX.map(([k])=><span key={k} style={{width:7,height:7,borderRadius:"50%",background:i.feux[k]?FC[i.feux[k]]:T.ink100}}/>)}</span>
+                {i.r.etat==="SHIPPED"?<span style={{fontSize:12,color:T.ink500}}>expédiée</span>
+                  :rk?<span style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,fontWeight:500,color:rk[1],whiteSpace:"nowrap"}}><span aria-hidden="true" style={{width:7,height:7,background:rk[1],borderRadius:rk[2]?1:999,transform:rk[2]?"rotate(45deg)":"none"}}/>{rk[0]}</span>:<span/>}
               </label>);})}
+            {!listed.length&&<p style={{margin:0,padding:16,fontSize:13,color:T.ink500}}>Aucun projet ne correspond à la recherche</p>}
           </div>
-        </div>
-        <div ref={prevRef} className="codir-preview" tabIndex={0} aria-label="Aperçu du rapport (molette ou touches Page suivante / précédente)" style={{flex:1,minWidth:0,minHeight:0,outline:"none",overflow:"auto",padding:"20px 20px 40px",background:T.mode==="dark"?"#161C24":"#E9EBEF"}}>
-          {total===0?<div className="codir-noprint" style={{textAlign:"center",color:T.ink300,marginTop:80,fontSize:14}}>Sélectionnez au moins un projet à gauche.</div>:
+        </div>}
+        {narrow&&tab==="reglages"&&<div className="codir-noprint" style={{flex:1,background:T.card,padding:16,display:"flex",flexDirection:"column",gap:14,alignItems:"flex-start"}}>
+          <label style={{display:"flex",flexDirection:"column",gap:4,fontSize:12,color:T.ink500}}>Date du CODIR<input type="date" value={meeting} onChange={e=>e.target.value&&setMeeting(e.target.value)} style={{padding:"6px 8px",borderRadius:8,border:"1px solid "+T.line,background:T.card,color:T.ink900,fontFamily:T.font,fontSize:14,colorScheme:T.mode==="dark"?"dark":"light"}}/></label>
+          {toggles}</div>}
+        <div ref={prevRef} className="codir-preview" tabIndex={0} aria-label="Aperçu du rapport (molette ou touches Page suivante / précédente)" style={{flex:1,minWidth:0,minHeight:0,outline:"none",overflow:"auto",padding:narrow?"12px 8px 40px":"20px 20px 40px",background:T.mode==="dark"?"#161C24":"#E9EBEF",display:showPrev?"block":"none"}}>
+          {total===0?<div className="codir-noprint" style={{textAlign:"center",color:T.ink500,marginTop:80,fontSize:14}}>Choisissez au moins un projet{narrow?" dans Projets":" à gauche"}</div>:
           <div className="codir-pages" style={{zoom:scale,width:PAGE_W,margin:"0 auto"}}>
             {nCov>0&&<CoverPage label={label} all={chosen} page={1} total={total}/>}
             {withSummary&&chunks.map((ch,n)=><SummaryPage2 key={"s"+n} chunk={ch} first={n===0} projects={projects} label={label} page={nCov+n+1} total={total} decEdits={decEdits} onDecEdit={(k,t)=>setDecEdits(e=>({...e,[k]:t}))}/>)}
@@ -317,5 +328,6 @@ export function CodirDialog({data,initialData,comments,delays,progress,initialPj
           </div>}
         </div>
       </div>
+      {narrow&&<div className="codir-noprint" style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",background:T.card,borderTop:"1px solid "+T.line}}>{count}<span style={{flex:1}}/>{exportBtn}</div>}
     </div>,document.body);
 }

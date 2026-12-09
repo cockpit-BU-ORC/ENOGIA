@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v792",
+    date: "2026-12-09",
+    title: "V792 : Rapport CODIR plus lisible",
+    items: [
+      { t: "Rapport CODIR", d: "La barre tient sur une ligne : date en mots, page de garde et de synthèse en interrupteurs, un seul compte, une croix pour fermer" },
+      { t: "Rapport CODIR", d: "Chaque projet dit s'il est à risque ou en vigilance ; au téléphone, trois onglets Projets, Aperçu et Réglages" },
+    ],
+  },
+  {
     id: "2026-12-v791",
     date: "2026-12-09",
     title: "V791 : Onboarding RH plus lisible",

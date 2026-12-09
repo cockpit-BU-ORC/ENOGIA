@@ -7163,3 +7163,13 @@ Maquette v791 (maquettes-design/v791-onboarding.html) validée « GO A1 B1 C1 »
 - **Checklist (C1)** : case Validé verte pleine (V783) ; état en point + mot (`EtatSelect` sans fond) ; « Qui » en texte, champ visible au survol ou au clavier (`.onb-q`) ; « Non concerné » au survol de la ligne (`e-act`).
 - Aucune clé `localStorage` ; aucune donnée Firestore nouvelle.
 - Fichier : src/components/OnboardingRh.js.
+
+## V792 — Rapport CODIR plus lisible
+
+Maquette v792 (maquettes-design/v792-codir.html) validée « GO A1 B1 C1 ». Seul l'écran de préparation change (`CodirDialog`) ; les pages imprimées (garde, synthèse, projets, contact) sont inchangées.
+
+- **Barre (C1)** : une ligne — « Rapport CODIR du 9 déc. » (`dateWords`), « changer la date » ouvre le champ, Page de garde / Page de synthèse en `Chip toggle`, un seul compte (projets · machines si différent · pages), « Exporter en PDF » (`Btn pri`), croix (`IconBtn`) ; plus de « Fermer » à cadre ni de `#fff`.
+- **Raccourcis (A1)** : liens « Choisir : tous · hors expédiés · à risque · à risque et vigilance · aucun » (ils remplacent la sélection).
+- **Ligne d'un PJ (B1)** : sans fond, case à l'encre, voyant le plus grave en point + mot (losange rouge « À risque », point ocre « Vigilance »), « expédiée » en gris ; ligne ≥ 44 px ; textes ≥ 12 px.
+- **Téléphone (< 700 px)** : onglets `Segmented` Projets / Aperçu / Réglages, « Exporter en PDF » collé en bas ; l'aperçu reste monté (impression).
+- Aucune clé `localStorage` ; aucune donnée nouvelle. Fichier : src/components/CodirReport.js.
