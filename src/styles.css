@@ -1125,9 +1125,11 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { min-height: 40px !important; }
 }
 
-/* v440 : page Demandes — un volet sous l'autre et boutons sous le texte sur écran étroit */
-@media (max-width: 760px) {
+/* v440 / v778 : page Demandes — un volet sous l'autre sur zone étroite (requête de conteneur : la galerie téléphone est un conteneur) */
+.e-dem { container: edem / inline-size; }
+@container edem (max-width: 760px) {
   .e-dem-two { grid-template-columns: minmax(0, 1fr) !important; }
+  .e-dem-facts { margin-left: 0 !important; }
 }
 
 /* v449 (maquette v450, réponse 4c : « je ne remarque pas de changement ») : mouvement « net » — une page arrive en 260 ms avec 16 px de
@@ -1214,7 +1216,8 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 /* v495 : page Demandes — ligne douce au survol, actions secondaires discrètes, filet après l'intitulé de groupe */
 .e-dem-row { transition: background-color var(--e-dur-menu) ease; }
 .e-dem-row:hover, .e-dem-row:focus-within { background: var(--e-surface-alt, rgba(128,138,150,.10)); }
-.e-dem-sec { opacity: .75; transition: opacity var(--e-dur-menu) ease; }
+.e-dem-sec { transition: opacity var(--e-dur-menu) ease; }
+@media (hover: hover) and (pointer: fine) { .e-dem-sec { opacity: 0; } }
 .e-dem-row:hover .e-dem-sec, .e-dem-row:focus-within .e-dem-sec, .e-dem-sec:focus-visible { opacity: 1; }
 .e-dem-grp::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .14; }
 @media (hover: none) { .e-dem-sec { opacity: 1; } }

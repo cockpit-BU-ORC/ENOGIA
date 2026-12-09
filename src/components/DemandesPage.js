@@ -11,9 +11,12 @@ import { Pill, Segmented, EmptyState, NavIcon, IconBtn } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { notify } from "./SharedUI";
 import { checkOn, riseAt, celebrate } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
+import { dateWords } from "../dateWords";
 import { demandesFor, groupOpen, lateDays, isClosedAsk, openCount, ASK_LABEL } from "../demandes";
 
-const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "");
+// v778 (maquette v778-demandes.html, « go » A1 B1) : dates en mots, repère sans fond, aucun bouton plein, chiffres du haut en ligne de texte,
+// plus de rond d'icône, actions secondaires au survol, volets empilés par requête de conteneur (.e-dem).
+const fd = iso => dateWords(iso, "");
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
 const FIELD = { minHeight: 30, padding: "0 8px", borderRadius: 8, get border() { return "1px solid " + T.line; }, get background() { return T.card; }, get color() { return T.ink900; }, fontSize: FZ.xs, get fontFamily() { return T.font; }, minWidth: 0 };
 const addDay = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
@@ -21,13 +24,12 @@ const CARD = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowC
 
 // repère en tête de ligne : retard (rouge), date (encre aujourd'hui, orange demain, gris ensuite), état d'une demande close
 function DueChip({ x, today, closed, late }) {
-  const tone = closed ? (x.st === "fait" ? [T.emerald100, T.emerald600] : [T.amber100, T.amber600]) : late ? [T.red100, T.red600] : !x.due ? [T.surfaceAlt, T.ink500]
-    : x.due === today ? [T.ink900, T.card] : x.due === addDay(today, 1) ? [T.amber100, T.amber600] : [T.surfaceAlt, T.ink700];
+  const ink = closed ? (x.st === "fait" ? T.emerald600 : T.amber600) : late ? T.red600 : !x.due ? T.ink500 : x.due === addDay(today, 1) ? T.amber600 : T.ink900;
   const d = x.due ? new Date(String(x.due).slice(0, 10) + "T12:00:00") : null;
-  const small = { fontFamily: T.font, fontSize: 12, fontWeight: 500 };
-  return <span aria-hidden="true" style={{ width: 58, height: 42, flexShrink: 0, borderRadius: 10, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, background: tone[0], color: tone[1], fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 600, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+  const small = { fontFamily: T.font, fontSize: 12, fontWeight: 500, color: late ? T.red600 : T.ink500, marginTop: 2 };
+  return <span aria-hidden="true" style={{ width: 52, minHeight: 40, flexShrink: 0, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: ink, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 500, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
     {closed ? <NavIcon name={x.st === "fait" ? "check" : "close"} size={18} />
-      : late ? <>+{late}<span style={small}>jour{late > 1 ? "s" : ""}</span></>
+      : late ? <>+{late} j<span style={small}>retard</span></>
       : d && !isNaN(d) ? <>{d.getDate()}<span style={small}>{d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span></>
       : <NavIcon name="clock" size={18} />}</span>;
 }
@@ -38,8 +40,8 @@ function Row({ x, side, today, onAsk, onRai, openPj, openRai, lastOpen }) {
   const set = patch => (rai ? onRai(x.pj, x.aid, patch.st === "fait" ? { done: today } : { done: "" }) : onAsk(x.pj, x.idx, patch));
   const who = side === "in" ? x.from : rai ? (x.toLabel ? "à " + x.toLabel : "au pôle " + x.pole) : "à " + x.toLabel;
   const face = side === "in" ? x.from : x.toLabel;
-  const dueTxt = closed ? null : !x.due ? "sans échéance" : late ? "pour le " + fd(x.due) + ", " + late + " j de retard" : x.due === today ? "pour aujourd'hui" : "pour le " + fd(x.due);
-  return <div className="e-dem-row" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 12px", padding: "8px 6px", borderRadius: 12, minHeight: 56 }}>
+  const dueTxt = closed ? null : !x.due ? "sans échéance" : late ? "pour le " + fd(x.due) : x.due === today ? "pour aujourd'hui" : "pour le " + fd(x.due);
+  return <div className="e-dem-row e-act-scope" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 12px", padding: "8px 6px", borderRadius: 12, minHeight: 56 }}>
     <DueChip x={x} today={today} closed={closed} late={late} />
     <button type="button" onClick={() => openPj && openPj(x.pj)} aria-label={"Ouvrir la fiche de " + x.pj} style={{ all: "unset", cursor: "pointer", position: "relative", flexShrink: 0 }}><PjPlate pj={x.pj} /></button>
     <div style={{ flex: "1 1 200px", minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
@@ -49,7 +51,7 @@ function Row({ x, side, today, onAsk, onRai, openPj, openRai, lastOpen }) {
         {face && <Avatar name={face} tint={T.surfaceAlt} size={20} />}
         <span>{who}{side === "in" && rai ? (x.to.length ? " · pôle " + x.pole + ", pour vous" : " · pôle " + x.pole) : ""}</span>
         {closed ? <Pill tone={x.st === "fait" ? "ok" : "warn"}>{ASK_LABEL[x.st]}{x.doneAt ? " le " + fd(x.doneAt) : ""}</Pill>
-          : <span style={{ fontVariantNumeric: "tabular-nums", ...(late ? { color: T.red600, fontWeight: 500 } : {}) }}>{dueTxt}</span>}
+          : <span style={{ fontVariantNumeric: "tabular-nums" }}>{dueTxt}</span>}
         {!closed && x.st === "pris" && <Pill tone="ok">Prise</Pill>}
         {!closed && side === "out" && !rai && x.st === "" && <Pill tone={x.seen ? "ok" : "warn"}>{x.seen ? "Vue" : "Pas encore vue"}</Pill>}
         {closed && x.note && <span>« {x.note} »</span>}
@@ -65,22 +67,21 @@ function Row({ x, side, today, onAsk, onRai, openPj, openRai, lastOpen }) {
         : side === "in" ? <>
           {!rai && x.st === "" && <button type="button" className="e-dem-sec" onClick={() => set({ st: "pris" })} style={btn("ghost", "sm")}>Je m'en occupe</button>}
           {rai && openRai && <button type="button" className="e-dem-sec" onClick={() => openRai(x.pj)} style={btn("ghost", "sm")}>Ouvrir la RAI</button>}
-          <button type="button" onClick={e => { const b = e.currentTarget; checkOn(b); riseAt(b, "+1"); if (lastOpen) celebrate({ title: "Plus aucune demande à faire", sub: "Tout est traité" }); set({ st: "fait" }); notify("Demande faite : " + x.pj, "ok", { label: "Annuler", onClick: () => set({ st: x.st || "", note: "" }) }); }} style={{ ...btn("pri", "sm"), borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6 }}><NavIcon name="check" size={14} />Fait</button>
+          <button type="button" onClick={e => { const b = e.currentTarget; checkOn(b); riseAt(b, "+1"); if (lastOpen) celebrate({ title: "Plus aucune demande à faire", sub: "Tout est traité" }); set({ st: "fait" }); notify("Demande faite : " + x.pj, "ok", { label: "Annuler", onClick: () => set({ st: x.st || "", note: "" }) }); }} style={{ ...btn("sec", "sm"), display: "inline-flex", alignItems: "center", gap: 6 }}><NavIcon name="check" size={14} />Fait</button>
           {!rai && !refusing && <IconBtn icon="close" label={"Refuser la demande " + x.pj} size={32} onClick={() => setRefusing(true)} />}</>
         : !rai && onAsk ? <>{/* v442 : côté demandeur */}
-          <button type="button" onClick={async () => { if (await onAsk(x.pj, x.idx, { nudge: true }) !== false) notify("Relance envoyée : la demande revient dans la cloche de " + (x.toLabel || "la personne"), "ok"); }} style={{ ...btn(late ? "pri" : "ghost", "sm"), borderRadius: 999 }} className={late ? undefined : "e-dem-sec"}>Relancer</button>
+          <button type="button" onClick={async () => { if (await onAsk(x.pj, x.idx, { nudge: true }) !== false) notify("Relance envoyée : la demande revient dans la cloche de " + (x.toLabel || "la personne"), "ok"); }} style={btn(late ? "sec" : "ghost", "sm")} className={late ? undefined : "e-dem-sec"}>Relancer</button>
           <IconBtn icon="close" label={"Annuler la demande " + x.pj} size={32} onClick={async () => { if (await askConfirm({ title: "Annuler cette demande ?", message: "« " + x.text + " » restera un commentaire de " + x.pj + ", sans échéance.", confirmLabel: "Annuler la demande", danger: true })) onAsk(x.pj, x.idx, null); }} /></>
         : rai && openRai ? <button type="button" className="e-dem-sec" onClick={() => openRai(x.pj)} style={btn("ghost", "sm")}>Ouvrir la RAI</button> : null}
     </div>
   </div>;
 }
 
-function Volet({ title, icon, color, list, side, today, mode, ...acts }) {
+function Volet({ title, color, list, side, today, mode, ...acts }) {
   const groups = mode === "done" ? [["done", "Faites ou refusées", list.filter(isClosedAsk).sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt))).slice(0, 30)]].filter(g => g[2].length) : groupOpen(list, today);
   const n = groups.reduce((s, g) => s + g[2].length, 0);
   return <section aria-label={title} style={{ ...CARD(), background: "linear-gradient(" + color + "," + color + ") 20px 0 / 36px 4px no-repeat, " + T.card }}>
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-      <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 999, background: T.ink900, color: T.card, display: "grid", placeItems: "center", flexShrink: 0 }}><NavIcon name={icon} size={16} /></span>
       <h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900, fontFamily: T.font }}>{title}</h2>
       <span style={{ marginLeft: "auto", fontSize: FZ.sm, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{n}</span>
     </div>
@@ -92,29 +93,27 @@ function Volet({ title, icon, color, list, side, today, mode, ...acts }) {
   </section>;
 }
 
-const StatPill = ({ icon, n, label, bad }) => <span style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 36, padding: "0 14px 0 5px", borderRadius: 999, background: T.card, boxShadow: T.shadowCard, fontSize: FZ.sm, color: T.ink700 }}>
-  <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 999, display: "grid", placeItems: "center", background: bad && n ? T.red100 : T.surfaceAlt, color: bad && n ? T.red600 : T.ink700 }}><NavIcon name={icon} size={14} /></span>
-  <b style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 600, color: bad && n ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b>{label}</span>;
+const Fact = ({ n, label, bad }) => <span style={{ color: bad && n ? T.red600 : T.ink500 }}><b style={{ fontWeight: 600, color: bad && n ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b> {label}</span>;
+const segL = (l, n) => <>{l} <span style={{ color: T.ink500, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{n}</span></>;
+const DOT = () => <span aria-hidden="true">·</span>;
 
 export function DemandesPage({ comments, rai, me, myName, pole, nameOf, onAsk, onRai, openPj, openRai, today = todayIso() }) {
   const [mode, setMode] = useState("open");
   const d = useMemo(() => demandesFor({ comments, rai, me, myName, pole, nameOf }), [comments, rai, me, myName, pole, nameOf]);
   const acts = { onAsk, onRai, openPj, openRai, today }, nOpen = openCount(d.inbox) + openCount(d.sent), nDone = d.inbox.filter(isClosedAsk).length + d.sent.filter(isClosedAsk).length;
   const nLate = [...d.inbox, ...d.sent].filter(x => !isClosedAsk(x) && lateDays(x.due, today) > 0).length;
-  return <div>
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
-      <Segmented label="Demandes affichées" value={mode} onChange={setMode} options={[["open", "Ouvertes · " + nOpen], ["done", "Faites · " + nDone], ["team", "Toute l'équipe · " + openCount(d.team)]]} />
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <StatPill icon="inbox" n={openCount(d.inbox)} label="on me demande" />
-        <StatPill icon="warning" n={nLate} label="en retard" bad />
-        <StatPill icon="at" n={openCount(d.sent)} label="j'ai demandé" />
+  return <div className="e-dem">
+    <div style={{ display: "flex", gap: "8px 18px", flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
+      <Segmented label="Demandes affichées" value={mode} onChange={setMode} options={[["open", segL("Ouvertes", nOpen)], ["done", segL("Faites", nDone)], ["team", segL("Toute l'équipe", openCount(d.team))]]} />
+      <div className="e-dem-facts" style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap", fontSize: FZ.sm }}>
+        <Fact n={openCount(d.inbox)} label="on me demande" /><DOT /><Fact n={nLate} label="en retard" bad /><DOT /><Fact n={openCount(d.sent)} label="j'ai demandé" />
       </div>
     </div>
     {!pole && <div style={{ fontSize: FZ.xs, color: T.ink500, margin: "-6px 0 12px" }}>Aucun pôle n'est réglé pour votre compte : seules les actions de RAI qui vous nomment apparaissent</div>}
-    {mode === "team" ? <Volet title="Demandes ouvertes de l'équipe" icon="manager" color={T.accent} list={d.team} side="out" mode="open" {...acts} onAsk={null} />
+    {mode === "team" ? <Volet title="Demandes ouvertes de l'équipe" color={T.accent} list={d.team} side="out" mode="open" {...acts} onAsk={null} />
       : <div className="e-dem-two" style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 16, alignItems: "start" }}>
-        <Volet title="On me demande" icon="inbox" color={T.amber500} list={d.inbox} side="in" mode={mode} {...acts} />
-        <Volet title="J'ai demandé" icon="at" color={T.accent} list={d.sent} side="out" mode={mode} {...acts} />
+        <Volet title="On me demande" color={T.amber500} list={d.inbox} side="in" mode={mode} {...acts} />
+        <Volet title="J'ai demandé" color={T.accent} list={d.sent} side="out" mode={mode} {...acts} />
       </div>}
   </div>;
 }

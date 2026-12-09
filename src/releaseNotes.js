@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v778",
+    date: "2026-12-09",
+    title: "V778 : Demandes plus lisible",
+    items: [
+      { t: "Demandes", d: "Les échéances s'écrivent en mots et le retard ne se dit qu'une fois, en rouge ; « Fait » et « Relancer » sont des boutons sobres" },
+      { t: "Demandes", d: "Au téléphone, les deux volets passent l'un sous l'autre et rien n'est coupé" },
+    ],
+  },
+  {
     id: "2026-12-v777",
     date: "2026-12-09",
     title: "V777 : Passeport ORC plus lisible",

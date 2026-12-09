@@ -7004,3 +7004,17 @@ Maquette v777 (maquettes-design/v777-passeport.html) codée avec « GO », plus 
 - Téléphone : règles étroites du passeport en requête de conteneur (`container: pb`), ‹ machine › sur une ligne (`.pb-pick`).
 - Aucune clé `localStorage` nouvelle.
 - Fichiers : src/components/PassportBook.js, PassportHome.js, PassportSettings.js, MachinePassport.js, src/passportHome.js, src/styles.css.
+
+## V778 — Demandes plus lisible
+
+Maquette v778 (maquettes-design/v778-demandes.html) codée avec « Go, comme proposé » (A1, B1), en gardant la page (deux volets, groupes, lignes).
+
+- Repère en tête de ligne (`DueChip`) sans fond : « +3 j / retard » en rouge, sinon jour + mois en mots (orange demain), coche ou croix pour une demande close.
+- Dates en mots (`dateWords`) ; le retard ne se dit plus deux fois (« pour le 6 déc. » seul sous le texte).
+- Plus de bouton plein : « Fait » (coche, animation de réussite gardée) et « Relancer » en retard à filet (`btn("sec")`).
+- Chiffres du haut en ligne de texte (`Fact` : « 6 on me demande · 3 en retard · 3 j'ai demandé », retard en rouge) ; nombres des onglets en gris.
+- Plus de rond d'icône noir dans le titre des volets.
+- Actions secondaires (`e-dem-sec`) invisibles au repos sur pointeur fin, visibles au survol, au clavier, toujours au doigt.
+- Téléphone : `.e-dem { container: edem }`, volets empilés par `@container edem (max-width: 760px)` (plus de `@media`).
+- Aucune clé `localStorage` nouvelle.
+- Fichiers : src/components/DemandesPage.js, src/styles.css.

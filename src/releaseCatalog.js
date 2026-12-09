@@ -2473,4 +2473,9 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Accueil : À traiter en point + mot (losange rouge pour un délai), nombre gris, filtres en Segmented ; le parc étape par étape sans caisses grises, « ◆ à traiter » écrit ; dates en mots partout"],
     ["Passeport ORC", "Pages d'étape en liste à filets ; carte « à modifier » sans fond ; Réglages en lecture, une ligne s'ouvre au clic, actions rares dans ⋯ ; téléphone par requête de conteneur (‹ machine › sur une ligne)"],
   ] },
+  { v: "778", t: "Demandes plus lisible", items: [
+    ["Demandes", "Repère d'échéance sans fond (chiffre dans la couleur du jugement : rouge « +3 j retard », jour et mois en mots sinon), date en mots (dateWords), retard dit une seule fois"],
+    ["Demandes", "Plus de bouton plein : « Fait » et « Relancer » à filet ; chiffres du haut en ligne de texte (retard en rouge), nombres des onglets en gris ; plus de rond d'icône dans le titre des volets"],
+    ["Demandes", "« Je m'en occupe » / « Ouvrir la RAI » / « Relancer » au survol (toujours au doigt) ; téléphone : volets empilés par requête de conteneur (edem)"],
+  ] },
 ];
