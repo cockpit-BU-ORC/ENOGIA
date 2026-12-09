@@ -8,16 +8,21 @@ import { PjPlate } from "../pjMeta";
 import { KpiRow, RankBars } from "./ManagerParts";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { firstPass, planReliability, KO1_SINCE } from "../kpiQuality";
+import { Answer } from "./KpiStory";
+import { dateWords } from "../dateWords";
 
 const tone = (p, good, bad) => (p == null ? undefined : p >= good ? T.emerald600 : p < bad ? T.red500 : undefined);
-const fd = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
+const fd = iso => dateWords(iso.slice(0, 10));
 const how = t => <div style={{ fontSize: FZ.xs, color: T.ink500, maxWidth: "80ch" }}>{t}</div>;
 
 export function KpiQualite({ rows, initialByPJ, hasInitial, onOpenPj }) {
   const testsDoc = useContext(PjDialogCtx).testsDoc;
   const f = useMemo(() => firstPass(testsDoc, rows), [testsDoc, rows]);
   const r = useMemo(() => planReliability(rows, initialByPJ), [rows, initialByPJ]);
+  const jal = r.total ? "Jalons : " + r.kept + " sur " + r.total + " tenus (à " + r.tol + " jours près)" : hasInitial === false ? "Jalons : pas de planning initial pour comparer" : "Jalons : aucun jalon passé à comparer";
+  const tst = f.total ? "Tests : " + (f.pct == null ? "—" : f.pct + " %") + " réussis du premier coup (" + f.ok1 + " sur " + f.total + ")" : "Tests : aucun test terminé pour l'instant";
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div style={{ marginBottom: -12 }}><Answer q="Les tests passent-ils du premier coup, les jalons tiennent-ils ?" a={jal + ". " + tst + "."} ctx={["planning initial", "tests terminés", "à " + r.tol + " jours près"]} /></div>
     <KpiRow items={[
       [f.pct == null ? "—" : f.pct + " %", "Tests réussis du premier coup", tone(f.pct, 90, 75), f.total ? f.ok1 + " sur " + f.total + " tests terminés" : "aucun test terminé"],
       [f.fails, "Tests avec au moins un échec", f.fails ? T.red500 : undefined, f.byTest.length ? f.byTest.length + " test" + (f.byTest.length > 1 ? "s" : "") + " concerné" + (f.byTest.length > 1 ? "s" : "") : "aucun"],

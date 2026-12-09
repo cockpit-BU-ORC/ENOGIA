@@ -2463,4 +2463,9 @@ export const RELEASE_CATALOG = [
     ["Finance", "Jalons : champs de l'en-tête d'un PJ sans cadre jusqu'au survol, « ＋ Jalon » et ⋯ au survol, EPC et options en interrupteurs ; fiche d'un jalon : « Changer de PJ » et « Supprimer » dans ⋯ ; « Ancien tableau » dans ⋯"],
     ["Finance", "Encaissements : « 291 400 € · 4 factures », groupes en point + mot ; fiche du lundi : envoi automatique en interrupteur, envois datés en mots ; téléphone : deux chiffres clés par ligne"],
   ] },
+  { v: "776", t: "KPI plus lisible", items: [
+    ["KPI", "Maquette v776 codée en gardant la page : contexte de la réponse en ligne grise, statuts en point + mot (losange pour un écart), semaines avec leur date en mots (« cette sem. » soulignée), toutes les semaines creuses citées, retards en rouge partout, Bilan sans italique avec ses valeurs"],
+    ["KPI", "Semaines : cases pâles et chiffre en encre, surcharge sans fond en rouge avec ◆ ; consigne CODIR dans « Comment faire ? » ; Explorer : listes écrites en texte"],
+    ["KPI", "Qualité et fiabilité : question, chiffres et tableaux affichés d'emblée ; Capacité : question en tête, capacité en trait d'encre ; téléphone : période dans une liste"],
+  ] },
 ];

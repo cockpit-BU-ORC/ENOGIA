@@ -69,7 +69,7 @@ export function storySemaines({ rows, weeks }) {
     const banc = L.filter(r => { const s = dOf(r.tests), e = dOf(r.testsFin) || s; return s && s <= b && e >= a; }).map(r => r.pj);
     const late = L.filter(r => inW(r.depart) && dOf(r.finProd) && dOf(r.finProd) > dOf(r.depart)).map(r => r.pj);
     const decide = [w.cap > 0 && w.hours > w.cap + 0.5 ? "surcharge " + Math.round(w.hours / w.cap * 100) + " %" : "", banc.length > 2 ? banc.length + " machines au banc" : "", ...late.map(p => p + " : fin de prod. après le départ")].filter(Boolean);
-    return { lab: wl(w), hours: Math.round(w.hours), cap: w.cap, pct: w.cap ? Math.round(w.hours / w.cap * 100) : null, dep, banc, decide };
+    return { lab: wl(w), a: w.a, hours: Math.round(w.hours), cap: w.cap, pct: w.cap ? Math.round(w.hours / w.cap * 100) : null, dep, banc, decide };
   });
   const dec = cols.filter(c => c.decide.length);
   // phrase regroupée par type de décision : surcharges, bancs, fins de production après le départ
@@ -90,16 +90,15 @@ export function storyDerives({ stepSummary, comparable, kpiStep, labels }) {
   const worst = s.slice().sort((a, b) => a.pct - b.pct)[0];
   const actions = [];
   if (worst && worst.late) actions.push({ b: "« " + worst.l + " » : " + worst.pct + " % tenus", t: "regarder les causes dans Retards › Analyse.", pjs: (worst.worst || []).map(x => x.split(" ")[0]) });
-  actions.push({ b: "Pour le CODIR", t: "choisir la période (« Mois dernier ») dans la vue ci-dessous, puis faire la capture." });
   return { answer, dumb, stepLabel: (labels || {})[kpiStep] || "", actions };
 }
 
 // ── Charge (12 semaines) ──
 export function storyCharge({ weeks }) {
-  const w = (weeks || []).map(x => ({ lab: wl(x), hours: Math.round(x.hours), cap: Math.round(x.cap), pct: x.cap ? Math.round(x.hours / x.cap * 100) : null }));
+  const w = (weeks || []).map(x => ({ lab: wl(x), a: x.a, hours: Math.round(x.hours), cap: Math.round(x.cap), pct: x.cap ? Math.round(x.hours / x.cap * 100) : null }));
   const over = w.filter(x => x.cap && x.hours > x.cap), peak = w.slice().sort((a, b) => (b.pct || 0) - (a.pct || 0))[0];
   const marge = w.filter(x => x.cap && x.pct < 70).reduce((a, x) => a + Math.round(x.cap * 0.85 - x.hours), 0), low = w.filter(x => x.cap && x.pct < 70);
-  const answer = over.length ? "Pas en l'état : " + over.length + " semaine" + (over.length > 1 ? "s" : "") + " sur " + w.length + " dépasse" + (over.length > 1 ? "nt" : "") + " la capacité, avec un pic à " + peak.pct + " % en " + peak.lab + "." + (low.length ? " " + list(low.slice(0, 3).map(x => x.lab)) + " (sous 70 %) peu" + (low.length > 1 ? "vent" : "t") + " en accueillir une partie." : "") : "Oui : aucune semaine au-dessus de la capacité sur " + w.length + " semaines" + (peak ? " (au plus " + peak.pct + " % en " + peak.lab + ")." : ".");
+  const answer = over.length ? "Pas en l'état : " + over.length + " semaine" + (over.length > 1 ? "s" : "") + " sur " + w.length + " dépasse" + (over.length > 1 ? "nt" : "") + " la capacité, avec un pic à " + peak.pct + " % en " + peak.lab + "." + (low.length ? " " + list(low.map(x => x.lab)) + " (sous 70 %) peu" + (low.length > 1 ? "vent" : "t") + " en accueillir une partie." : "") : "Oui : aucune semaine au-dessus de la capacité sur " + w.length + " semaines" + (peak ? " (au plus " + peak.pct + " % en " + peak.lab + ")." : ".");
   const actions = over.length ? [{ b: "Lisser " + list(over.slice(0, 4).map(x => x.lab)), t: "« Niveler la charge » dans le planificateur." }, { b: "Si impossible", t: "renfort en " + peak.lab + " (≈ " + Math.round(peak.hours - peak.cap) + " h)." }] : [{ b: "Rien à faire", t: "la charge tient." }];
   return { answer, weeks: w, peak, marge: Math.max(0, marge), low, actions };
 }

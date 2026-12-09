@@ -4,8 +4,9 @@
 // bandeau de semaines), « Voir en tableau » sur chaque graphique, infobulle au survol, liste « À faire » (PJ cliquables).
 // Couleurs : jetons du thème (dv1–dv3 validés par le script dataviz ; vert = tenu, rouge = non tenu, toujours avec un mot).
 import React, { useEffect, useMemo, useState } from "react";
-import { tableTh, tableTd } from "./SharedUI";
-import { T, inkOn } from "../theme";
+import { tableTh, tableTd, selInk, HowTo } from "./SharedUI";
+import { dateWords } from "../dateWords";
+import { T } from "../theme";
 import { judge, targetDef } from "../kpiTargets";
 import { PeriodPicker, TargetsDialog } from "./KpiHead";
 import { storySynthese, storyBilan, storySemaines, storyDerives, storyCharge, storyAvancement, explore, EXPLORE_MEASURES, EXPLORE_DIMS, fr } from "../kpiStory";
@@ -25,7 +26,7 @@ const unitOf = k => { const u = (targetDef(k) || {}).unit; return u === "%" ? " 
 
 export function Answer({ q, a, ctx, sel, targets, onSaveTargets, plain }) {
   const [open, setOpen] = useState(false);
-  return (<section aria-label="Réponse" style={{ ...card, borderLeft: "4px solid " + (plain ? T.ink300 : (T.navy700 || T.ink900)), padding: "14px 16px", marginBottom: 12 }}>
+  return (<section aria-label="Réponse" className="e-kpi-ans" style={{ ...card, borderLeft: "4px solid " + (plain ? T.ink300 : (T.navy700 || T.ink900)), padding: "14px 16px", marginBottom: 12 }}>
     <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
       <div style={{ flex: "1 1 420px", minWidth: 0 }}>
         <div style={{ fontSize: 13, color: T.ink500, fontWeight: 500 }}>{q}</div>
@@ -33,7 +34,7 @@ export function Answer({ q, a, ctx, sel, targets, onSaveTargets, plain }) {
       </div>
       {onSaveTargets && <button type="button" onClick={() => setOpen(true)} style={{ minHeight: 30, padding: "0 12px", borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink700, fontWeight: 500, fontSize: 13, cursor: "pointer", fontFamily: T.font }}>Objectifs</button>}
     </div>
-    {ctx && ctx.length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>{ctx.map(c => <span key={c} style={{ fontSize: 12, color: T.ink500, border: "1px solid " + T.line, borderRadius: 999, padding: "1px 9px" }}>{c}</span>)}</div>}
+    {ctx && ctx.length > 0 && <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>{ctx.join(" · ")}</div>}{/* v776 : ligne grise, plus de pastilles */}
     {sel && <div style={{ marginTop: 8 }}><PeriodPicker sel={sel} /></div>}
     {open && <TargetsDialog targets={targets} onSave={onSaveTargets} onClose={() => setOpen(false)} />}
   </section>);
@@ -51,12 +52,12 @@ export function Bullet({ k, label, v, how, targets, max }) {
       <div style={{ position: "absolute", left: "calc(" + x(t) + "% - 1px)", top: 0, width: 2, height: 18, background: T.ink900 }} />
     </div>
     <div style={{ fontSize: 13, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>objectif {d.dir === "min" ? "≥" : "≤"} {fr(t)}{u}</div>
-    <span style={{ display: "inline-flex", marginTop: 4, fontSize: 12, fontWeight: 500, borderRadius: 999, padding: "0 8px", color: ok == null ? T.ink500 : ok ? T.emerald600 : T.red600, background: ok == null ? T.surface : ok ? T.emerald100 : T.red100 }}>{ok == null ? "pas de donnée" : ok ? "✓ tenu" : "✗ écart " + fr(Math.abs(j.gap)) + pts}</span>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 4, fontSize: 12, fontWeight: ok === false ? 600 : 500, color: ok == null ? T.ink500 : ok ? T.ink700 : T.red600 }}><i aria-hidden="true" style={{ width: ok === false ? 7 : 8, height: ok === false ? 7 : 8, borderRadius: ok === false ? 1 : 999, transform: ok === false ? "rotate(45deg)" : "none", background: ok == null ? T.ink300 : ok ? T.emerald500 : T.red500 }} />{ok == null ? "pas de donnée" : ok ? "tenu" : "écart " + fr(Math.abs(j.gap)) + pts}</span>
   </div>);
 }
 // Chiffre sans objectif (contexte)
 const Fact = ({ label, v, sub, bad }) => <div style={card}><div style={{ fontSize: 13, color: T.ink500, fontWeight: 500 }}>{label}</div><div style={{ fontFamily: T.fontDisplay, fontSize: 28, letterSpacing: "-0.02em", fontWeight: 600, fontVariantNumeric: "tabular-nums", marginTop: 2, color: bad ? T.red600 : T.ink900 }}>{v}</div>{sub && <div style={{ fontSize: 13, color: T.ink500 }}>{sub}</div>}</div>;
-const Grid = ({ min = 220, children, style }) => <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%," + min + "px),1fr))", gap: 12, ...style }}>{children}</div>;
+const Grid = ({ min = 150, children, style }) => <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%," + min + "px),1fr))", gap: 12, ...style }}>{children}</div>;
 function Card({ title, sub, table, children }) {
   const [tab, setTab] = useState(false);
   return (<section aria-label={title} style={card}>
@@ -83,6 +84,11 @@ function HBars({ rows, max, fmt, color, onOpenPj }) {
     </div>)}
   </div>;
 }
+// v776 : une semaine = son numéro et sa date en mots ; la semaine en cours soulignée à l'encre
+const wDay = a => { if (!a) return ""; const d = new Date(a); if (isNaN(d)) return ""; return dateWords(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")); };
+function WeekLab({ w, cur }) {
+  return <span style={{ flex: 1, minWidth: 0, textAlign: "center", fontSize: 12, lineHeight: 1.3, color: cur ? T.ink900 : T.ink500, fontWeight: cur ? 600 : 400 }}><span style={cur ? { textDecoration: "underline", textUnderlineOffset: 4 } : null}>{w.lab}</span><br />{cur ? "cette sem." : wDay(w.a)}</span>;
+}
 // Colonnes de charge avec la ligne de capacité
 function LoadCols({ weeks, H = 200 }) {
   const max = Math.max(1, ...weeks.map(w => Math.max(w.hours, w.cap))) * 1.15, y = v => v / max * H;
@@ -95,7 +101,7 @@ function LoadCols({ weeks, H = 200 }) {
         {over && <div style={{ position: "absolute", bottom: y(w.hours) + 4, fontSize: 12, fontWeight: 500, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{w.pct} %</div>}
       </div>; })}
     </div>
-    <div style={{ display: "flex", gap: 8, marginTop: 4 }}>{weeks.map(w => <span key={w.lab} style={{ flex: 1, minWidth: 0, textAlign: "center", fontSize: 12, color: T.ink500 }}>{w.lab}</span>)}</div>
+    <div style={{ display: "flex", gap: 8, marginTop: 4 }}>{weeks.map((w, i) => <WeekLab key={w.lab} w={w} cur={i === 0} />)}</div>
     <div style={{ fontSize: 12, color: T.ink500, marginTop: 4 }}>trait plein = capacité (≈ {cap} h / semaine) · rouge = au-dessus</div>
   </div>;
 }
@@ -107,7 +113,7 @@ function MonthCols({ months, H = 180 }) {
     <div role="img" aria-label={months.map(m => m.m + " : " + m.d + " départs, " + m.t + " tests terminés, " + m.a + " arrivées").join(" ; ")} style={{ display: "flex", alignItems: "flex-end", height: H, gap: 18, borderBottom: "1px solid " + T.line }}>
       {months.map(m => <div key={m.key} style={{ flex: 1, height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 3 }}>
         {ser.map(s => { const v = m[s[0]], plan = m.kind === "prévu"; return <div key={s[0]} data-tip={m.m + " · " + s[1] + " : " + v + (plan ? " (prévu)" : m.kind === "en cours" ? " (prévu ou fait, mois en cours)" : " (fait)")} style={{ width: 20, height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center" }}>
-          <span style={{ fontSize: 12, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{v}</span>
+          <span style={{ fontSize: 12, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{v || ""}</span>
           <span style={{ width: 20, height: Math.max(1, v / max * (H - 18)), background: plan ? "transparent" : s[2], border: plan ? "1.5px dashed " + s[2] : "none", boxSizing: "border-box", borderRadius: 0 }} />
         </div>; })}
       </div>)}
@@ -130,6 +136,8 @@ function Dumbbell({ rows, onOpenPj }) {
   </div>;
 }
 function Actions({ items, onOpenPj }) {
+  const none = !items.length || (items.length === 1 && /^Rien à/.test(items[0].b || "")); // v776 : rien à faire = une phrase, pas une liste
+  if (none) return <section aria-label="À faire" style={{ ...card, marginTop: 12, fontSize: 14, color: T.ink700 }}><b style={{ color: T.ink900, fontWeight: 600 }}>{items.length ? items[0].b : "Rien à faire"}</b>{items.length && items[0].t ? " : " + items[0].t.replace(/\.$/, "") : " : pas d'écart notable"}</section>;
   return <section aria-label="À faire" style={{ ...card, marginTop: 12 }}>
     <h2 style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 600, color: T.ink900 }}>À faire</h2>
     <ol style={{ margin: 0, paddingLeft: 20, color: T.ink700, fontSize: 14 }}>{items.map((a, i) => <li key={i} style={{ margin: "3px 0" }}><b style={{ color: T.ink900, fontWeight: 600 }}>{a.b}</b>{a.t ? " " + a.t : ""}{a.pjs && a.pjs.length > 0 && <span style={{ display: "inline-flex", gap: 8, marginLeft: 6, flexWrap: "wrap" }}>{a.pjs.map(p => <span key={p}>{pjCell(p, onOpenPj)}</span>)}</span>}</li>)}</ol>
@@ -145,7 +153,7 @@ export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, 
   let body = null;
   if (tab === "synthese") {
     const s = storySynthese({ rows, driftRows, targets, metrics, weeks: weeks6, today, ach: adv && adv.ach });
-    const w6 = weeks6.map(w => ({ lab: w.lab, hours: Math.round(w.hours), cap: Math.round(w.cap), pct: w.cap ? Math.round(w.hours / w.cap * 100) : null }));
+    const w6 = weeks6.map(w => ({ lab: w.lab, a: w.a, hours: Math.round(w.hours), cap: Math.round(w.cap), pct: w.cap ? Math.round(w.hours / w.cap * 100) : null }));
     body = <>
       <Answer q="Livre-t-on à l'heure, et l'atelier tient-il ?" a={s.answer} ctx={["planning publié", "filtres du Manager", periodLabel ? "période : " + periodLabel : "période : tout"]} sel={sel} {...P} />
       <Grid><Bullet k="tenus" v={metrics.tenus} targets={targets} max={100} label={periodLabel ? "Tenus à date · départs promis " + periodLabel : null} /><Bullet k="derive" v={metrics.derive} targets={targets} /><Bullet k="charge" v={metrics.charge} targets={targets} max={160} /><Bullet k="livraisons" v={metrics.livraisons} targets={targets} label={(metrics.months && metrics.months.length > 1 ? "Expédiées par mois · " : "Expédiées · ") + (periodLabel || "mois écoulé")} /></Grid>
@@ -165,7 +173,7 @@ export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, 
       <Grid min={460} style={{ marginTop: 12 }}>
         <Card title="Départs, tests terminés et arrivées par mois" sub="un groupe par mois · plein = fait · pointillé = prévu" table={{ head: ["Mois", "Départs", "Tests terminés", "Arrivées", "En retard"], rows: b.months.map(m => [m.m + " (" + m.kind + ")", m.d, m.t, m.a, m.late]), right: [1, 2, 3, 4] }}><MonthCols months={b.months} /></Card>
         <section aria-label="Le mois en une ligne" style={card}><h2 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Le mois en une ligne</h2><div style={{ fontSize: 13, color: T.ink500, margin: "1px 0 8px" }}>notes saisies plus bas, mois par mois</div>
-          {b.months.map(m => <div key={m.key} style={{ display: "grid", gridTemplateColumns: "92px 1fr", gap: 8, padding: "6px 0", borderTop: "1px solid " + T.line, fontSize: 13 }}><b>{m.m}</b><span style={{ color: (notes[m.key] || {}).text ? T.ink700 : T.ink500, fontStyle: (notes[m.key] || {}).text ? "normal" : "italic" }}>{(notes[m.key] || {}).text || "pas encore écrite"}</span></div>)}</section>
+          {b.months.map(m => <div key={m.key} style={{ display: "grid", gridTemplateColumns: "92px 1fr", gap: 8, padding: "6px 0", borderTop: "1px solid " + T.line, fontSize: 13 }}><b>{m.m}</b><span style={{ color: (notes[m.key] || {}).text ? T.ink700 : T.ink500, }}>{(notes[m.key] || {}).text || "pas encore écrite"}</span></div>)}</section>
       </Grid>
       <Actions items={b.actions} onOpenPj={onOpenPj} />
     </>;
@@ -177,13 +185,13 @@ export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, 
       <Answer q="Que faut-il décider dans les 8 prochaines semaines ?" a={s.answer} ctx={["8 semaines à partir d'aujourd'hui", "charge du planificateur (sinon du planning)"]} {...P} />
       <section aria-label="Les 8 prochaines semaines" style={{ ...card, overflowX: "auto" }}>
         <div role="table" style={{ display: "grid", gridTemplateColumns: "120px repeat(" + s.cols.length + ", minmax(92px,1fr))", minWidth: 120 + s.cols.length * 92 }}>
-          <div style={{ ...cell, color: T.ink500 }} />{s.cols.map((c, i) => <div key={c.lab} role="columnheader" style={{ ...cell, color: T.ink500, fontSize: 12, boxShadow: i === 0 ? "inset 0 2px 0 " + (T.navy700 || T.ink900) : "none" }}>{c.lab}{i === 0 ? " · cette sem." : ""}</div>)}
-          <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>Charge</div>{s.cols.map(c => { const p = (c.pct || 0) / 100, bg = p > 1 ? T.red500 : p > .85 ? T.dvSeq5 : p > .65 ? T.dvSeq4 : p > .45 ? T.dvSeq3 : p > 0 ? T.dvSeq2 : T.surfaceAlt; return <div key={c.lab} data-tip={c.lab + " : " + c.hours + " h / " + Math.round(c.cap) + " h"} style={{ ...cell, justifyContent: "center", background: bg, color: inkOn(bg), fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{c.pct == null ? "—" : c.pct + " %"}</div>; })}
+          <div style={{ ...cell, color: T.ink500 }} />{s.cols.map((c, i) => <div key={c.lab} role="columnheader" style={{ ...cell, fontSize: 12, lineHeight: 1.3, color: i === 0 ? T.ink900 : T.ink500, fontWeight: i === 0 ? 600 : 400 }}><span><span style={i === 0 ? { textDecoration: "underline", textUnderlineOffset: 4 } : null}>{c.lab}</span><br />{i === 0 ? "cette sem." : wDay(c.a)}</span></div>)}
+          <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>Charge</div>{s.cols.map(c => { const p = (c.pct || 0) / 100, over = p > 1, bg = over || !p ? "transparent" : "color-mix(in srgb," + T.dvSeq4 + " " + Math.round(8 + Math.min(1, p) * 30) + "%," + T.card + ")"; return <div key={c.lab} data-tip={c.lab + " : " + c.hours + " h / " + Math.round(c.cap) + " h"} style={{ ...cell, justifyContent: "center", background: bg, borderRadius: 6, color: over ? T.red600 : T.ink900, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{over && <span aria-hidden="true" style={{ fontSize: 9, marginRight: 4 }}>◆</span>}{c.pct == null ? "—" : c.pct + " %"}</div>; })}
           <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>Départs</div>{s.cols.map(c => <div key={c.lab} style={cell}>{pjs(c.dep)}</div>)}
           <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>Au banc</div>{s.cols.map(c => <div key={c.lab} style={{ ...cell, color: c.banc.length > 2 ? T.red600 : T.ink900 }}>{pjs(c.banc)}</div>)}
           <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>À décider</div>{s.cols.map(c => <div key={c.lab} style={{ ...cell, color: T.red600, fontWeight: 500, fontSize: 12 }}>{c.decide.join(" · ") || ""}</div>)}
         </div>
-        <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>charge en dégradé d'une teinte (plus foncé = plus chargé, rouge = au-dessus de la capacité) · « au banc » = période de tests du planning · plus de 2 machines au banc = conflit</div>
+        <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>teinte plus foncée = plus chargé · ◆ rouge = au-dessus de la capacité · « au banc » = période de tests du planning · plus de 2 machines au banc = conflit</div>
       </section>
       <Actions items={s.actions.length ? s.actions : [{ b: "Rien à décider", t: "sur ces semaines." }]} onOpenPj={onOpenPj} />
     </>;
@@ -195,19 +203,20 @@ export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, 
       <Grid>{(stepSummary || []).map(x => <Bullet key={x.k} k="tenus" v={x.pct} targets={targets} max={100} label={"Tenus à date · " + x.l.toLowerCase()} how={x.ok + " PJ sur " + x.n + " ont leur « " + x.l.toLowerCase() + " » actuel au plus tard à la date promise."} />)}</Grid>
       <Grid min={460} style={{ marginTop: 12 }}>
         <Card title="Retard moyen par étape" sub="jours de retard moyen des PJ en retard" table={{ head: ["Étape", "Tenus", "Comparés", "En retard", "Retard moyen"], rows: (stepSummary || []).map(x => [x.l, x.ok, x.n, x.late, x.late ? "+" + x.avg + " j" : "—"]), right: [1, 2, 3, 4] }}>
-          {late.length ? <HBars rows={late.map(x => ({ k: x.l, v: x.avg, tip: x.l + " : +" + x.avg + " j en moyenne sur " + x.late + " PJ en retard" }))} fmt={v => "+" + v + " j"} color={T.dv1} /> : <div style={{ fontSize: 13, color: T.ink500 }}>Aucun retard sur la période</div>}
+          {late.length ? <HBars rows={late.map(x => ({ k: x.l, v: x.avg, tip: x.l + " : +" + x.avg + " j en moyenne sur " + x.late + " PJ en retard" }))} fmt={v => "+" + v + " j"} color={T.red500} /> : <div style={{ fontSize: 13, color: T.ink500 }}>Aucun retard sur la période</div>}
         </Card>
-        <Card title={"« " + d.stepLabel + " » : de la date promise à la date actuelle"} sub="les 8 PJ les plus en retard (étape analysée dans la vue CODIR)" table={{ head: ["PJ", "Retard"], rows: d.dumb.map(r => [r.pj, "+" + r.v + " j"]), right: [1] }}>
+        <Card title={"« " + d.stepLabel + " » : de la date promise à la date actuelle"} sub={(d.dumb.length > 1 ? "les " + d.dumb.length + " PJ les plus en retard" : d.dumb.length ? "le PJ en retard" : "aucun PJ en retard") + " (étape analysée dans la vue CODIR)"} table={{ head: ["PJ", "Retard"], rows: d.dumb.map(r => [r.pj, "+" + r.v + " j"]), right: [1] }}>
           {d.dumb.length ? <Dumbbell rows={d.dumb} onOpenPj={onOpenPj} /> : <div style={{ fontSize: 13, color: T.ink500 }}>Aucun PJ en retard pour cette étape</div>}
         </Card>
       </Grid>
       <Actions items={d.actions} onOpenPj={onOpenPj} />
+      <div style={{ marginTop: 8 }}><HowTo>Pour le CODIR : choisir la période « Mois dernier » dans la vue du détail, puis faire la capture.</HowTo></div>
     </>;
   } else if (tab === "charge") {
     const c = storyCharge({ weeks: weeks12 });
     body = <>
       <Answer q="L'atelier peut-il absorber ce qui arrive ?" a={c.answer} ctx={[weeks12.length + " semaines", "heures planifiées ÷ capacité (jours fermés déduits)"]} {...P} />
-      <Grid><Bullet k="charge" v={metrics.charge} targets={targets} max={160} label="Charge des 4 prochaines semaines" /><Fact label="Semaine la plus chargée" v={c.peak ? c.peak.lab + " · " + c.peak.pct + " %" : "—"} sub={c.peak ? c.peak.hours + " h pour " + c.peak.cap + " h" : ""} bad={c.peak && c.peak.pct > 100} /><Fact label="Marge disponible" v={"+" + c.marge + " h"} sub={c.low.length ? "semaines sous 70 % (jusqu'à 85 %) : " + c.low.map(x => x.lab).join(", ") : "aucune semaine sous 70 %"} /></Grid>
+      <Grid><Bullet k="charge" v={metrics.charge} targets={targets} max={160} label="Charge des 4 prochaines semaines" /><Fact label="Semaine la plus chargée" v={c.peak ? c.peak.lab + " · " + c.peak.pct + " %" : "—"} sub={c.peak ? c.peak.hours + " h pour " + c.peak.cap + " h" : ""} bad={c.peak && c.peak.pct > 100} /><Fact label="Marge disponible" v={c.marge + " h"} sub={c.low.length ? "semaines sous 70 % : " + c.low.map(x => x.lab).join(", ") + " (remplies jusqu'à 85 %)" : "aucune semaine sous 70 %"} /></Grid>
       <div style={{ marginTop: 12 }}><Card title={"Charge par semaine (" + c.weeks.length + " semaines)"} sub="heures planifiées · rouge = au-dessus de la capacité (taux écrit)" table={{ head: ["Semaine", "Heures", "Capacité", "Taux"], rows: c.weeks.map(w => [w.lab, w.hours + " h", w.cap + " h", w.pct == null ? "—" : w.pct + " %"]), right: [1, 2, 3] }}><LoadCols weeks={c.weeks} H={220} /></Card></div>
       <Actions items={c.actions} onOpenPj={onOpenPj} />
     </>;
@@ -230,15 +239,15 @@ export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, 
     </>;
   } else if (tab === "explorer") {
     const data = explore({ rows, ...ex }), ml = (EXPLORE_MEASURES.find(m => m[0] === ex.measure) || [])[1], dl = (EXPLORE_DIMS.find(m => m[0] === ex.dim) || [])[1];
-    const sl = { minHeight: 32, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: 13, fontFamily: T.font, padding: "0 8px" };
+    const sl = selInk(); // v776 : liste écrite comme du texte
     body = <>
       <Answer plain q="Explorer" a="Pas de réponse imposée ici : choisissez une mesure, un découpage et les machines." />
       <div role="group" aria-label="Choix de l'exploration" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
-        <label style={{ fontSize: 13, color: T.ink500, display: "inline-flex", gap: 6, alignItems: "center" }}>Mesure<select value={ex.measure} onChange={e => setEx({ ...ex, measure: e.target.value })} style={sl}>{EXPLORE_MEASURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label style={{ fontSize: 13, color: T.ink500, display: "inline-flex", gap: 6, alignItems: "center" }}>par<select value={ex.dim} onChange={e => setEx({ ...ex, dim: e.target.value })} style={sl}>{EXPLORE_DIMS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label style={{ fontSize: 13, color: T.ink500, display: "inline-flex", gap: 6, alignItems: "center" }}>Machines<select value={ex.scope} onChange={e => setEx({ ...ex, scope: e.target.value })} style={sl}><option value="open">en cours</option><option value="shipped">expédiées</option><option value="all">toutes</option></select></label>
+        <label style={{ fontSize: 13, color: T.ink500, display: "inline-flex", gap: 6, alignItems: "center" }}>Mesure<select value={ex.measure} onChange={e => setEx({ ...ex, measure: e.target.value })} className="e-sel" style={sl}>{EXPLORE_MEASURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label style={{ fontSize: 13, color: T.ink500, display: "inline-flex", gap: 6, alignItems: "center" }}>par<select value={ex.dim} onChange={e => setEx({ ...ex, dim: e.target.value })} className="e-sel" style={sl}>{EXPLORE_DIMS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label style={{ fontSize: 13, color: T.ink500, display: "inline-flex", gap: 6, alignItems: "center" }}>Machines<select value={ex.scope} onChange={e => setEx({ ...ex, scope: e.target.value })} className="e-sel" style={sl}><option value="open">en cours</option><option value="shipped">expédiées</option><option value="all">toutes</option></select></label>
       </div>
-      <Card title={ml + " par " + dl} sub={ex.dim === "mois" ? "dans l'ordre des mois" : "barres triées (plus lisibles qu'un camembert pour comparer des tailles)"} table={{ head: [dl.charAt(0).toUpperCase() + dl.slice(1), ml], rows: data.map(d => [d.k, d.v]), right: [1] }}>
+      <Card title={ml + " par " + dl} sub={ex.dim === "mois" ? "dans l'ordre des mois" : "barres triées"} table={{ head: [dl.charAt(0).toUpperCase() + dl.slice(1), ml], rows: data.map(d => [d.k, d.v]), right: [1] }}>
         {data.length ? <HBars rows={data.map(d => ({ k: d.k, flag: ex.dim === "pays" ? d.raw : null, v: d.v }))} fmt={v => String(v)} color={T.dv1} /> : <div style={{ fontSize: 13, color: T.ink500 }}>Aucune donnée pour ce choix</div>}
       </Card>
     </>;

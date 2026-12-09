@@ -2149,3 +2149,7 @@ html, body { margin: 0; }
 
 /* v775 : en-tête d'un PJ de Finance › Jalons — champs sans cadre tant qu'on ne survole pas la ligne */
 .ci-quiet:hover .e-ci-in:not(:disabled),.ci-quiet .e-ci-in:focus{border-color:var(--ci-line)!important}
+/* v776 : KPI — au-dessous de 520 px de large, la période se choisit dans une seule liste */
+.e-kpi-ans{container-type:inline-size}
+.e-kpi-per-sel{display:none}
+@container (max-width:520px){.e-kpi-per-chips,.e-kpi-per-range{display:none!important}.e-kpi-per-sel{display:inline-block}}

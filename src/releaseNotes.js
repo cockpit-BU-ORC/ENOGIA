@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v776",
+    date: "2026-12-09",
+    title: "V776 : KPI plus lisible",
+    items: [
+      { t: "KPI", d: "Chaque onglet commence par sa question et sa réponse, Qualité et Capacité compris ; les semaines portent leur date en mots", admin: true },
+      { t: "KPI", d: "Semaines : cases pâles, chiffre en encre, surcharge en rouge avec ◆ ; au téléphone, la période se choisit dans une liste", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v775",
     date: "2026-12-09",
     title: "V775 : Finance plus lisible",

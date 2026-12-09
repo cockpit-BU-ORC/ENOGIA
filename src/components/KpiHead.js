@@ -2,7 +2,7 @@
 // la méthode (« ne pas cacher la méthode »), et les objectifs chiffrés concernés : objectif, valeur, écart, vert si tenu / rouge sinon.
 // « Objectifs » (propriétaire) : fenêtre de réglage, enregistrée dans planning/profiles.kpiTargets.
 import React, { useEffect, useState } from "react";
-import { Chip } from "./SharedUI";
+import { Chip, selInk } from "./SharedUI";
 import { glassPanel, T } from "../theme";
 import { KPI_TARGETS, judge, targetDef } from "../kpiTargets";
 
@@ -46,12 +46,15 @@ const mkey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "
 export function PeriodPicker({ sel }) {
   const t = new Date(), m = n => mkey(new Date(t.getFullYear(), t.getMonth() + n, 1));
   const presets = [["Mois dernier", m(-1), m(-1)], ["Mois en cours", m(0), m(0)], ["3 derniers mois", m(-3), m(-1)], ["Année " + t.getFullYear(), t.getFullYear() + "-01", t.getFullYear() + "-12"], ["Tout", "", ""]];
-  const sl = { minHeight: 28, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: 12, fontFamily: T.font };
+  const sl = selInk(); // v776 : listes écrites comme du texte
+  const cur = presets.findIndex(([, a, b]) => sel.from === a && sel.to === b);
   return <div role="group" aria-label="Période des objectifs" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", width: "100%" }}>
     <span style={{ fontSize: 12, fontWeight: 500, color: T.ink500 }}>Période :</span>
-    {presets.map(([l, a, b]) => <Chip key={l} on={sel.from === a && sel.to === b} onClick={() => sel.set(a, b)}>{l}</Chip>)}
-    <label style={{ fontSize: 12, color: T.ink500, display: "inline-flex", alignItems: "center", gap: 4 }}>du<select value={sel.from} onChange={e => sel.set(e.target.value, sel.to && sel.to < e.target.value ? e.target.value : sel.to)} style={sl}><option value="">début</option>{sel.months.map(k => <option key={k} value={k}>{monthLab(k)}</option>)}</select></label>
-    <label style={{ fontSize: 12, color: T.ink500, display: "inline-flex", alignItems: "center", gap: 4 }}>au<select value={sel.to} onChange={e => sel.set(sel.from && sel.from > e.target.value && e.target.value ? e.target.value : sel.from, e.target.value)} style={sl}><option value="">fin</option>{sel.months.map(k => <option key={k} value={k}>{monthLab(k)}</option>)}</select></label>
+    <span className="e-kpi-per-chips" style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>{presets.map(([l, a, b]) => <Chip key={l} on={sel.from === a && sel.to === b} onClick={() => sel.set(a, b)}>{l}</Chip>)}</span>
+    {/* v776 : sur un écran étroit, la période se choisit dans une seule liste */}
+    <select className="e-sel e-kpi-per-sel" aria-label="Période" value={cur < 0 ? "x" : String(cur)} onChange={e => { const p = presets[+e.target.value]; if (p) sel.set(p[1], p[2]); }} style={sl}>{presets.map(([l], i) => <option key={l} value={i}>{l}</option>)}{cur < 0 && <option value="x">Autre période</option>}</select>
+    <label className="e-kpi-per-range" style={{ fontSize: 12, color: T.ink500, display: "inline-flex", alignItems: "center", gap: 4 }}>du<select className="e-sel" value={sel.from} onChange={e => sel.set(e.target.value, sel.to && sel.to < e.target.value ? e.target.value : sel.to)} style={sl}><option value="">début</option>{sel.months.map(k => <option key={k} value={k}>{monthLab(k)}</option>)}</select></label>
+    <label className="e-kpi-per-range" style={{ fontSize: 12, color: T.ink500, display: "inline-flex", alignItems: "center", gap: 4 }}>au<select className="e-sel" value={sel.to} onChange={e => sel.set(sel.from && sel.from > e.target.value && e.target.value ? e.target.value : sel.from, e.target.value)} style={sl}><option value="">fin</option>{sel.months.map(k => <option key={k} value={k}>{monthLab(k)}</option>)}</select></label>
   </div>;
 }
 export function KpiHead({ question, period, how, items, targets, onSaveTargets, sel }) {

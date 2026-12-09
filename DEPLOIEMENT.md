@@ -6979,3 +6979,15 @@ Maquette v775 validée (« Go pour le code ») : on garde l'esprit de la page, o
 - Fiche d'un jalon : options en interrupteurs, `MoreMenu` (Changer de PJ…, Supprimer le jalon) à côté de ◀ ▶.
 - Encaissements : « 291 400 € · 4 factures », groupes En retard / Cette semaine / Plus tard en point + mot, dates en mots. Fiche du lundi : interrupteur d'envoi automatique, dates « mercredi 2 déc., 9 h 32 ». En-tête : « Ancien tableau » dans ⋯ (`CashInTab`).
 - Fichiers : `src/cashBoardUi.js`, `src/cashBoardModel.js` (+ test), `src/components/{CashBoard,CashBoardViews,CashBoardTabs,CashInEncaissements,CashInWeekly,CashInTab}.js`, `src/styles.css`. Pas de nouvelle clé `localStorage`.
+
+## V776 — KPI plus lisible
+
+Maquette v776 (maquettes-design/v776-kpi.html) codée avec « Go, comme proposé » (A1, B1), en gardant la page.
+
+- Réponse (`Answer`) : contexte en ligne grise ; statut d'une puce en point + mot (losange pour un écart).
+- Semaines : date en mots sous le numéro (`WeekLab`, « cette sem. » soulignée) ; cases pâles, chiffre en encre ; au-dessus de la capacité : sans fond, rouge avec ◆.
+- Charge : toutes les semaines sous 70 % citées ; marge en heures. Dérives : barres en rouge, sous-titre selon le nombre de PJ en retard, consigne CODIR dans `HowTo` (plus dans « À faire »). Bilan : valeurs au-dessus des barres, sans italique. Explorer : listes en `selInk` + `e-sel`.
+- Qualité et fiabilité : question en tête, chiffres et tableaux affichés d'emblée (plus de « Détail »). Capacité : question en tête, capacité en trait d'encre plein, bouton Hypothèses toujours sec.
+- Téléphone : période dans une liste (`.e-kpi-per-sel`, requête de conteneur).
+- Aucune clé `localStorage` nouvelle.
+- Fichiers : src/kpiStory.js, src/components/KpiStory.js, KpiHead.js, KpiQualite.js, KpiCapacite.js, ManagerPanel.js, src/styles.css.
