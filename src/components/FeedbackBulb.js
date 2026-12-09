@@ -4,15 +4,18 @@
 // l'heure et le type d'écran. Les retours se lisent dans Manager › Réglages › Retours (propriétaire) et dans la cloche.
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { T, FZ, btn, glassPanel, inkOn, BULB_GLASS, BULB_EDGE } from "../theme";
+import { T, FZ, btn, glassPanel, BULB_GLASS, BULB_EDGE } from "../theme";
 import { NavIcon, notify } from "./SharedUI";
 import { askConfirm } from "../confirm";
+import { pageL } from "../pageNames";
 import { AF } from "../autoFocusOk";
 import { useUnsavedGuard } from "../unsavedGuard";
 
 export const RETOUR_TYPES = [["ko", "Ça ne va pas", "warning"], ["bug", "Bug", "close"], ["idee", "Idée", "check"]];
 // v557 (« mettre des couleurs : rouge, jaune et vert ») : Bug rouge, Ça ne va pas jaune, Idée vert ; choisi = aplat plein
 const TONES = () => ({ ko: [T.amber100, T.amber600, T.amber500], bug: [T.red100, T.red600, T.redFill], idee: [T.emerald100, T.emerald600, T.emerald500] });
+// v788 : couleur d'un type (point de la liste des retours)
+export const retourInk = id => (TONES()[id] || [null, T.ink500])[1];
 const screenOf = () => { try { const w = window.innerWidth; return w < 640 ? "téléphone" : w < 1100 ? "tablette" : "ordinateur"; } catch (e) { return ""; } };
 const titleOf = () => { try { const h = document.querySelector("#enogia-main h1"); return (h && h.textContent.trim()) || ""; } catch (e) { return ""; } };
 
@@ -36,16 +39,16 @@ function RetourDialog({ page, onSend, onClose }) {
     <div role="dialog" aria-modal="true" aria-label="Un retour sur cette page" className="enogia-modal-pop" style={{ ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, width: "min(360px, 100%)", padding: 16, display: "flex", flexDirection: "column", gap: 12, fontFamily: T.font, color: T.ink900, transformOrigin: "bottom right" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}><BulbIcon size={20} /><h2 style={{ margin: 0, flex: 1, fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.md }}>Un retour sur cette page</h2>
         <button type="button" onClick={close} aria-label="Fermer" style={{ ...btn("ghost", "sm"), width: 34, padding: 0 }}><NavIcon name="close" size={16} /></button></div>
-      <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -8 }}>Page : {page.title || page.view}</div>
+      <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: -8 }}>Page : {page.title || pageL(page.view)}</div>
       <div role="group" aria-label="Type de retour" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
-        {RETOUR_TYPES.map(([id, l, ic]) => { const [bg, ink, fill] = TONES()[id], on = type === id; return <button key={id} type="button" aria-pressed={on} onClick={() => setType(id)} className="e-hov"
-          style={{ border: "2px solid " + (on ? ink : "transparent"), borderRadius: 12, cursor: "pointer", font: "inherit", fontSize: FZ.xs, fontWeight: 500, background: on ? fill : bg, color: on ? inkOn(fill) : ink, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", padding: "10px 6px", transition: "background var(--e-dur-in) var(--e-ease), color var(--e-dur-in) var(--e-ease)" }}><NavIcon name={ic} size={16} />{l}</button>; })}
+        {RETOUR_TYPES.map(([id, l, ic]) => { const [bg, ink] = TONES()[id], on = type === id; return <button key={id} type="button" aria-pressed={on} onClick={() => setType(id)} className="e-hov"
+          style={{ border: "2px solid " + (on ? ink : "transparent"), borderRadius: 10, cursor: "pointer", font: "inherit", fontSize: 13, fontWeight: on ? 600 : 500, background: bg, color: on ? T.ink900 : T.ink700, /* v788 : choix = liseré, plus d aplat plein */ display: "flex", flexDirection: "column", gap: 4, alignItems: "center", padding: "10px 6px", transition: "background var(--e-dur-in) var(--e-ease), color var(--e-dur-in) var(--e-ease)" }}><NavIcon name={ic} size={16} />{l}</button>; })}
       </div>
       <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: FZ.xs, color: T.ink500 }}>Qu'est-ce qui se passe ?
         <textarea autoFocus={AF} value={txt} onChange={e => setTxt(e.target.value)} placeholder="Une phrase suffit" rows={4}
           style={{ font: "inherit", fontSize: FZ.sm, color: T.ink900, background: T.card, border: "1px solid " + T.fieldLine, borderRadius: 12, padding: 10, resize: "vertical" }} /></label>
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-        <button type="button" onClick={close} style={btn("sec", "sm")}>Annuler</button>
+        <button type="button" onClick={close} style={btn("ghost", "sm")}>Annuler</button>
         <button type="button" onClick={send} disabled={!dirty || busy} title={dirty ? undefined : "Écrivez d'abord une phrase"} style={btn("pri", "sm")}>Envoyer</button></div>
     </div></div>, document.body);
 }

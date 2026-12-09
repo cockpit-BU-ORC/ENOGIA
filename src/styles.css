@@ -2236,3 +2236,10 @@ html, body { margin: 0; }
 
 /* v787 : onglet de la carte arrêté (visite en pause ou finie) : trait plein, sans animation */
 .e-map-prog.e-map-prog-full { animation: none; opacity: 1; }
+
+/* v788 : Retours au téléphone : le type au-dessus du texte */
+@container eret (max-width: 560px) {
+  .e-ret-row { grid-template-columns: minmax(0,1fr) auto !important; }
+  .e-ret-type, .e-ret-txt, .e-ret-meta { grid-column: 1 !important; }
+  .e-ret-act { grid-row: 1 / span 3 !important; grid-column: 2 !important; }
+}

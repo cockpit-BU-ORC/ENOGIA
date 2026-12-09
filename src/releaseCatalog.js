@@ -2511,4 +2511,7 @@ export const RELEASE_CATALOG = [
   { v: "787", t: "Carte des PJ plus lisible", items: [
     ["Accueil", "Maquette v787 (A1, B1, C1), style Graphite gardé : épingles, chiffres et noms en px d'écran (12 px, plus de texte de 4 px) ; étiquettes espacées de 8 px sur une hauteur plus juste, « machine(s) », dates en mots ; « et N autres » mène à la liste ; onglets en mots avec le nombre en gris et le trait de la visite ; liste par pays sous la carte (plaques cliquables + départ) à la place de la phrase, seule au téléphone"],
   ] },
+  { v: "788", t: "Retours plus lisibles", items: [
+    ["Retours", "Maquette v788 (A1, B1, C1), ampoule et couleurs de la V557 gardées : liste par date sans carte, type en point + mot dans sa couleur (retourInk), date en mots (whenWords), rôle en clair (roleLabel), page en lien (onOpenView) ; « ✓ Fait » / « Rouvrir » en action de ligne (e-act) avec « Annuler » ; mode d'emploi dans HowTo ; fenêtre : choix = liseré de sa couleur (plus d'aplat plein), « Annuler » sans cadre, page par son nom (pageL, src/pageNames.js) ; @container eret au téléphone"],
+  ] },
 ];

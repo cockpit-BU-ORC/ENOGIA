@@ -5,11 +5,9 @@ import { T, FZ } from "../theme";
 import { Panel, EmptyState, tableTh, tableTd } from "./SharedUI";
 import { usageTable } from "../usage";
 import { useUsage } from "../useAppData";
+import { pageL } from "../pageNames"; // v788 : noms des pages communs
 import { roleLabel } from "../profiles";
 
-const PAGE_L = { home: "Accueil", table: "Liste", gantt: "Gantt", calendar: "Calendrier", changes: "Modifications", comments: "Commentaires", demandes: "Demandes", tests: "Tests", planner: "Planificateur",
-  cashin: "Cash in", turbines: "Turbines", achats: "Achats / Appro", manager: "Manager", access: "Personnes et accès", sav: "SAV / MES" };
-const pageL = p => { const [v, s] = String(p).split("."); return (PAGE_L[v] || v) + (s ? " › " + s : ""); };
 
 export function UsagePanel() {
   const doc = useUsage(true), t = usageTable(doc, 8);

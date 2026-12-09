@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V782** : **Cloche plus lisible, couleurs du cash par mois** : maquette v782 codée (A1, B1 : icône grise sans rond, point non lu à l'encre, retard en ◆ rouge, dates en mots, PO une par ligne, ✓ ⏱ à droite, pastille rouge seulement si retard) ; Cash par mois avec une part par statut et par case ; glisser verrouillé sur son sens dans le Calendrier.
 - **V781** : **PJ337 et PJ446 à part dans Configurations** : tranches d'expédiées « PJ337 » et « PJ446 » à part (`SHIP_ALONE`), pour ne calculer que leurs machines.
 - **V780** : **Calendrier plus lisible** : maquette v780 codée en gardant la page (étiquettes du bord sur la bande des jalons `jalBand`, colonne des PJ selon la largeur du calendrier, `@container ecal`, légende repliée et une ligne d'outils au téléphone, cadre à filet, « Comment faire ? », menu d'un jour allégé).
 - **V779** : **Une ligne par ORC dans le passeport** : une machine du parc SAV à plusieurs ORC (PJ337 : 40) donne PJxxx-1 à PJxxx-N, chacune avec son S/N (`legacyRows`).

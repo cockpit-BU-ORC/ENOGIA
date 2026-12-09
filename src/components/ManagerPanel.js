@@ -55,7 +55,7 @@ function HomeRolesEntry({onOpen}){
     <div><button type="button" onClick={onOpen} disabled={!onOpen} title={onOpen?undefined:"Indisponible ici"} style={{...btn("pri","sm")}}>Gérer les accueils par rôle</button></div>
   </div>;
 }
-export function ManagerPanel({skillSrc,kpiTab0,onOpenHomeRoles,livDoc,livApi,myPjs,accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
+export function ManagerPanel({onOpenView,skillSrc,kpiTab0,onOpenHomeRoles,livDoc,livApi,myPjs,accessRoles,onAccess,hideTabs,kpiOk,calOk,planDoc,initialAddFromImport,onOpenCashPage,onNav,profiles,saveProfiles,jumpFiche,changeLog,data,progress,setProgress,releases,saveReleaseNotes,releaseSelection,saveReleaseSelection,publishRelease,isBeta,initialData,lastInitialImport,lastInitialAdd,onInitialImport,onInitialAdd,initialImporting,etatChoice,setEtatFor,saveProgress,savingProgress,progressSaved,tab,setTab,clientPresence,setClientPresenceFor,closurePeriods,setClosurePeriods,customEtats,setCustomEtats,etatEdits,setEtatEdits,productionExclusions,setProductionExclusionDays,comments,delays,delayTypes,setDelayTypes,addDelayAllocationMulti,deleteDelayAllocation,currentUserEmail,authorName,buildVersion,savePjMetaOverride,savePjMetaMulti,addCommentMulti,addComment,resolveComment,deleteComment,turbineDoc,saveTurbines,certifs,setCertifs,compCatalog,setCompCatalog}){
   const [fEtat,setFEtat]=useState(new Set(ALL_ETATS));
   const [kpiStep,setKpiStep]=useState("depart");
   // v275 (demandé : « la répartition par sévérité est-elle seulement sur les machines expédiées ? je dois pouvoir choisir ») : toutes / en cours / expédiées
@@ -890,7 +890,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
       </div>}
     </>}
     {me&&tab==="acces"&&<div style={{marginTop:12}}><DigestPanel/><CdpWeeklyPanel/><div style={{height:12}}/><UsagePanel/></div>}{/* v444 : usage du site */}
-    {me&&tab==="retours"&&<RetoursPanel/>}{/* v557 : retours envoyés par l'ampoule */}
+    {me&&tab==="retours"&&<RetoursPanel onOpenView={onOpenView}/>}{/* v557 : retours envoyés par l'ampoule */}
     {me&&tab==="accueils"&&<HomeRolesEntry onOpen={onOpenHomeRoles}/>}
     {me&&tab==="nouveautes"&&<><TutoVideoSettings profiles={profiles} saveProfiles={saveProfiles}/><ReleaseManager isBeta={!!isBeta} selection={releaseSelection} releases={releases||[]} onSaveSelection={saveReleaseSelection} onPublish={publishRelease} authorName={authorName}/></>}
     {/* v212 : l'onglet Imports est supprimé ; le repère « Planning initial » (ancrer de nouveaux PJ dans l'initial, base des dérives) est en tête des KPI › Synthèse */}

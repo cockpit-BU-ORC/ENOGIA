@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v788",
+    date: "2026-12-09",
+    title: "V788 : Retours plus lisibles",
+    items: [
+      { t: "Retours", d: "Dans la fenêtre de l'ampoule, le type choisi se marque d'un liseré de sa couleur et la page s'écrit par son nom" },
+      { t: "Retours", d: "Réglages › Retours : dates en mots, page en lien, « ✓ Fait » / « Rouvrir » sur la ligne", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v787",
     date: "2026-12-09",
     title: "V787 : Carte des PJ plus lisible",

@@ -7115,3 +7115,15 @@ Maquette v787 (maquettes-design/v787-carte.html) validée « GO A1 B1 C1 ». Le 
 - **Liste par pays sous la carte** (remplace la phrase) : drapeau, pays, toutes les plaques cliquables avec le départ en mots (8 au plus, « +N »), nombre ; 6 pays puis « Voir les N autres pays » ; « + N pays dans la liste » sur la carte (ex-« liste sous la carte » sans liste).
 - Aucune clé `localStorage`.
 - Fichiers : src/components/PjWorldMap.js, src/styles.css.
+
+## V788 — Retours plus lisibles
+
+Maquette v788 (maquettes-design/v788-retours.html) validée « GO A1 B1 C1 ». L'ampoule cachée dans le coin et les couleurs rouge / jaune / vert (V557) restent.
+
+- **Réglages › Retours** (`RetoursPanel.js`) : plus de `Panel` à ombre ; filtre `Segmented` « À traiter N / Faits N / Tous N » ; mode d'emploi dans `HowTo`. Une ligne = type en point + mot dans sa couleur (`retourInk`, losange pour un bug), texte, puis page (lien `onOpenView` → `setView`, retour posé par App), auteur et rôle en clair (`roleLabel`), écran, date en mots (`whenWords` + heure : « 24 nov. à 10 h 12 »). Action de ligne `e-act` « ✓ Fait » / « Rouvrir » (ex-bouton « Traité » toujours visible), message avec « Annuler ».
+- **Fenêtre de l'ampoule** (`FeedbackBulb.js`) : tuiles de couleur gardées, le choix = liseré de sa couleur et texte en encre (ex-aplat plein et texte blanc) ; « Annuler » sans cadre ; « Page : … » écrit le nom de la page (`pageL`) quand la page n'a pas de titre.
+- **`src/pageNames.js`** (nouveau) : `PAGE_L` / `pageL`, repris de `UsagePanel` et complété (Production ORC, Production turbines, CoTech, Passeport ORC, Onboarding RH, Retours).
+- `ManagerPanel` reçoit `onOpenView` (App : `v => setView(v)`).
+- Téléphone : `@container eret` (type au-dessus du texte).
+- Aucune clé `localStorage` ; aucune donnée Firestore nouvelle.
+- Fichiers : src/components/RetoursPanel.js, src/components/FeedbackBulb.js, src/components/UsagePanel.js, src/components/ManagerPanel.js, src/App.js, src/pageNames.js, src/styles.css.
