@@ -23,6 +23,7 @@ import { setOwner, setSuperAdmin } from "../roles";
 import { DemandesPage } from "../components/DemandesPage";
 import { KpiQualite } from "../components/KpiQualite";
 import { Briques } from "./Briques";
+import { Planche } from "./Planche"; // planche visuelle (09/12/2026)
 import { ListViews } from "../components/ListViews";
 import { useListFilters } from "../listFilters";
 import { activeFilters, snapOf } from "../listViews";
@@ -137,6 +138,7 @@ export const EXTRA_PAGES = [
   { id: "liste-vues", label: "Liste · vues", Render: Vues, expect: ["Filtres actifs"] }, // v459
   { id: "nouveautes-pop", label: "Nouveautés · fenêtre", Render: () => <ReleasePopup releases={RELEASES.slice(0, 4)} userName="Camille Durand" onClose={() => {}} onGo={() => {}} />, expect: ["quoi de neuf", "C'est compris"] }, // v453
   { id: "briques", label: "Planche des briques", Render: Briques, expect: ["Titre de page", "Boutons", "Filtres", "Tableau", "Carte", "État vide", "Fenêtre", "Message", "Onglets", "Ruban d'étapes"] }, // v451, v458
+  { id: "planche", label: "Planche visuelle", Render: Planche, expect: ["Planche visuelle du Cockpit", "Couleurs", "Boutons", "Choix et filtres", "Statuts et repères", "Animations"] },
   { id: "kpi-qualite", label: "Manager · KPI qualité", Render: Qualite, expect: ["Tests réussis du premier coup", "Jalons tenus"] },
   { id: "demandes", label: "Demandes", Render: Demandes, expect: ["On me demande", "Plaque CE absente"] },
   { id: "login", label: "Connexion", Render: LoginScreen, expect: [] },
