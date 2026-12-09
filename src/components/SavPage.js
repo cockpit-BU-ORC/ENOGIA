@@ -21,7 +21,7 @@ import { stageSoft } from "../theme";
 import { askConfirm } from "../confirm";
 import { smooth } from "../scrollMode";
 import { burstAt, stampOn, checkOn, savedAt } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
-import { TICKET_TYPES, typeOf, flowOf, PRIOS, DEFAULT_PRIO, prioOf, prioRank, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
+import { ticketChoices, TICKET_TYPES, typeOf, flowOf, PRIOS, DEFAULT_PRIO, prioOf, prioRank, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
   nextTicketId, nextInterId, isClosed, ticketAge, interCost, interTeam, interDays, planBars, dayLoad, workDaysFrom, mondayOf,
   acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
 import { machinesOf } from "../turbineNeeds";
@@ -414,7 +414,7 @@ function IntersView({ onNew, inters, canCost, nomOf, onOpen, trash, onRestore })
 }
 function InterDialog({ allInters, id, i: i0, pjList, nomOf, techs, canEdit, isAdmin, canCost, tickets, onClose, onSave, onDelete, turbReqs, onOpenTurb, rows, onSetAlloc }) {
   const [i, setI] = useState({ who: [], prep: [], clo: [], costs: {}, ...i0 }); const set = (k, v) => setI(x => ({ ...x, [k]: v }));
-  const tkList = Object.keys(tickets).filter(t => !i.pj || tickets[t].pj === i.pj);
+  const tkCh = ticketChoices(tickets, i.pj, i.tk); // v774 : même projet d'abord (PJ411 = PJ411-1 = SAV411), puis les autres
   const clashes = techClashes(allInters || {}, id, i); // v425 : personne déjà prise ailleurs à ces dates
   const ok = i.pj && (i.obj || "").trim() && (!i.a || !i.b || i.a <= i.b); // v697 : une personne déjà prise se force (confirmation à l'enregistrement)
   return <Modal title={id ? "Intervention " + id : "Nouvelle intervention sur site"} onClose={onClose} width={620}>
@@ -450,7 +450,7 @@ function InterDialog({ allInters, id, i: i0, pjList, nomOf, techs, canEdit, isAd
       <Fold title="Autres informations">
         <div style={grid2}>
           <Field l="Type d'intervention"><select value={i.type || ""} onChange={e => set("type", e.target.value)} disabled={!canEdit} style={inp()}>{INTER_TYPES.map(x => <option key={x}>{x}</option>)}</select></Field>
-          <Field l="Ticket lié"><select value={i.tk || ""} onChange={e => set("tk", e.target.value)} disabled={!canEdit} style={inp()}><option value="">—</option>{tkList.map(t => <option key={t} value={t}>{t}</option>)}</select></Field>
+          <Field l="Ticket lié"><select value={i.tk || ""} onChange={e => set("tk", e.target.value)} disabled={!canEdit} style={inp()}><option value="">— aucun</option>{tkCh.same.length > 0 && <optgroup label="Ce projet">{tkCh.same.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</optgroup>}{tkCh.other.length > 0 && <optgroup label={tkCh.same.length ? "Autres projets" : "Tous les tickets"}>{tkCh.other.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</optgroup>}</select></Field>
           <Field l="Notes" span><textarea value={i.notes || ""} onChange={e => set("notes", e.target.value)} disabled={!canEdit} rows={2} style={{ ...inp(), padding: 8, resize: "vertical" }} /></Field>
         </div></Fold>
     </>}

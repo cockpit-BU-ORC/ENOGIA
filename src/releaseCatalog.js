@@ -2454,4 +2454,8 @@ export const RELEASE_CATALOG = [
     ["CoTech", "Séances : une liste, la date s'ouvre d'un clic (aussi « Changer la date » dans ⋯), « Retirer la séance » dans ⋯ ; À valider : trait ambre, Valider seule action pleine ; Actions : chiffres en bande, retard en trait rouge"],
     ["Tout le site", "Nombre d'un onglet en gris, rouge seulement pour une alerte ; « Comment faire ? » commun (HowTo)"],
   ] },
+  { v: "774", t: "Mail à chaque demande ; ticket d'une intervention", items: [
+    ["Demandes", "Mail immédiat à chaque personne citée dans une nouvelle demande (commentaire avec échéance, action de RAI nommée), à chaque destinataire ajouté et à chaque relance ; adresses @enogia.com seulement"],
+    ["SAV / MES", "Ticket lié d'une intervention : la liste n'était vide que parce que le n° de PJ s'écrivait autrement (PJ411, PJ411-1, SAV411) ; elle propose les tickets du projet, puis tous les autres, avec leur objet"],
+  ] },
 ];

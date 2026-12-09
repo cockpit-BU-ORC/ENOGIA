@@ -27,3 +27,15 @@ export const DEFAULT_PRIO = "P3";
 export const prioOf = t => { const p = String((t && t.prio) || "").trim().toUpperCase(); return /^P[1-5]$/.test(p) ? p : p === "H" ? "P1" : p === "B" ? "P5" : DEFAULT_PRIO; };
 export const prioRank = t => Number(prioOf(t).slice(1));
 export const isHighPrio = t => prioRank(t) <= 2;
+// v774 (retour du SAV : « on ne peut pas changer le ticket dans les interventions » — la liste ne gardait que les tickets
+// au n° de PJ écrit à l'identique : PJ411 / PJ411-1 / SAV411 n'allaient pas ensemble, la liste restait vide) :
+// tickets proposés pour une intervention = ceux du même projet (même n° avant le premier tiret, SAV411 = PJ411) d'abord,
+// puis tous les autres ; le ticket déjà lié est toujours proposé, même absent.
+const projOf = pj => { const t = String(pj == null ? "" : pj).trim().toUpperCase().replace(/^SAV\s*/, "PJ"); return t.split("-")[0]; };
+export function ticketChoices(tickets, pj, cur) {
+  const T0 = tickets || {}, p = projOf(pj), lab = id => { const t = T0[id]; return t ? id + (t.pj ? " · " + t.pj : "") + (t.det ? " · " + String(t.det).slice(0, 60) : "") : id + " · ticket introuvable"; };
+  const ids = Object.keys(T0).sort((a, b) => String(b).localeCompare(String(a), "fr", { numeric: true }));
+  const same = p ? ids.filter(id => projOf(T0[id].pj) === p) : [], other = ids.filter(id => !same.includes(id));
+  if (cur && !T0[cur]) same.unshift(cur);
+  return { same: same.map(id => [id, lab(id)]), other: other.map(id => [id, lab(id)]) };
+}

@@ -6959,3 +6959,12 @@ Maquette v773 validée (« Go, comme proposé » : A cartes au téléphone, B d�
 - Séances : une carte, une ligne par séance (`.ct-ses`), date en bouton qui ouvre un champ (`dateEd`), `MoreMenu` (Changer la date, Retirer la séance). À valider : trait ambre, Valider seule action pleine. Actions : chiffres en bande `.ct-kband`, règle dans `HowTo`, retard = trait rouge.
 - `Tabs` (SharedUI) : nombre en gris, rouge seulement pour `warn`. `HowTo` passe de SavPage à SharedUI.
 - Fichiers : `src/components/{CotechPage,SharedUI,SavPage}.js`, `src/styles.css`. Pas de nouvelle clé `localStorage`.
+
+
+## V774 — Mail à chaque demande ; ticket d'une intervention
+- **Mail à chaque demande** (demandé : « quand il y a une demande pour une personne dans Cockpit, lui envoyer un mail pour qu'il l'ait dans sa boîte Gmail ENOGIA ») : fonctions serveur `mailDemandesCommentairesProd/Beta` (écriture de `planning/comments`) et `mailDemandesRaiProd/Beta` (écriture de `planning/machines`, actions de RAI). Calcul dans `src/askMail.js` (testé, copié dans `functions/shared/askMail.mjs` par `node scripts/sync-functions.js`) : nouvelle demande, destinataire ajouté ou relance → un mail par adresse @enogia.com ; rien pour une demande créée (ou attribuée) il y a plus de 3 jours, ni pour une demande faite ou refusée ; 20 mails au plus par écriture. Mêmes secrets que la fiche du lundi (`MAIL_USER`, `MAIL_PASS`).
+- Arrêt : `planning/digest.instant = false` (production). Bêta : seulement si `planning/beta_digest.instant = true` (la copie production → bêta n'écrit à personne).
+- Action de RAI : `setAction` note `whoAt` quand la personne change (`src/raiAction.js`), lu par `allDemandes`.
+- **À déployer** : `firebase deploy --only functions` (en plus du site).
+- **SAV / MES** : « Ticket lié » d'une intervention par `ticketChoices` (`src/savFlow.js`, testé) : tickets du même projet (n° avant le premier tiret, SAV411 = PJ411) dans « Ce projet », puis « Autres projets », libellé n° · PJ · objet ; le ticket lié reste proposé s'il a disparu. Avant, seuls les tickets au n° de PJ identique s'affichaient.
+- Fichiers : `src/askMail.js` (+ test), `src/demandes.js`, `src/raiAction.js`, `src/savFlow.js`, `src/savFlowChoices.test.js`, `src/savModel.js`, `src/components/SavPage.js`, `scripts/sync-functions.js`, `functions/index.js`, `functions/shared/*.mjs`. Pas de nouvelle clé `localStorage`.

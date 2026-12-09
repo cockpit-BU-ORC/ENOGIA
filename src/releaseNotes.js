@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v774",
+    date: "2026-12-09",
+    title: "V774 : Mail à chaque demande ; ticket d'une intervention",
+    items: [
+      { t: "Demandes", d: "Quand une demande vous cite (commentaire avec échéance ou action de RAI), un mail part tout de suite dans votre boîte ENOGIA, et à chaque relance" },
+      { t: "SAV / MES", d: "Le ticket d'une intervention se change de nouveau : la liste propose les tickets du projet, puis tous les autres" },
+    ],
+  },
+  {
     id: "2026-12-v773",
     date: "2026-12-09",
     title: "V773 : CoTech plus lisible",

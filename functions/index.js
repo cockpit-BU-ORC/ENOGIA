@@ -180,6 +180,38 @@ const digestOnDemand = pfx => onDocumentWritten({ document: "planning/" + pfx + 
 exports.resumeMatinDemandeProd = digestOnDemand("");
 exports.resumeMatinDemandeBeta = digestOnDemand("beta_");
 
+// ── v774 : mail à chaque demande ─────────────────────────────────────────────────────────────────────────────────
+// (demandé : « quand il y a une demande pour une personne dans Cockpit, lui envoyer un mail pour qu'il l'ait dans sa boîte Gmail ENOGIA »)
+// Une écriture des commentaires (demande = commentaire avec échéance) ou des machines (action de RAI nommée) envoie tout de suite un
+// mail à chaque adresse @enogia.com nouvellement citée, ou relancée. Calcul : functions/shared/askMail.mjs (copie de src/askMail.js).
+// Production : actif sauf si planning/digest.instant === false ; bêta : seulement si planning/beta_digest.instant === true (la copie
+// production → bêta ne doit pas écrire aux gens). Une demande créée il y a plus de 3 jours n'envoie rien (restauration, reprise).
+const askMailOf = (pfx, docId) => onDocumentWritten({ document: "planning/" + pfx + docId, secrets: [MAIL_USER, MAIL_PASS] }, async ev => {
+  const after = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null; if (!after) return;
+  const before = ev.data.before && ev.data.before.exists ? ev.data.before.data() : {};
+  const P = db.collection("planning"), set = await P.doc(pfx + "digest").get(), on = set.exists ? set.data().instant : undefined;
+  if (pfx ? on !== true : on === false) return;
+  const M = await import("./shared/askMail.mjs");
+  const pick = d => (docId === "comments" ? { comments: (d && d.byPj) || {} } : { rai: (d && d.rai) || {} });
+  const mails = M.newAskMails(pick(before), pick(after), { now: new Date().toISOString() });
+  if (!mails.length) return;
+  const user = MAIL_USER.value(), pass = MAIL_PASS.value();
+  if (!user || !pass) { logger.error("Mail des demandes : secrets MAIL_USER / MAIL_PASS absents", { pfx }); return; }
+  try {
+    const prof = await P.doc(pfx + "profiles").get(), D = await import("./shared/digest.mjs");
+    const names = new Map(D.digestPeople(prof.exists ? prof.data() : {}).map(p => [p.email, p.name]));
+    const tr = require("nodemailer").createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+    const today = parisToday(), appUrl = APP_URL + (pfx ? "/beta" : "");
+    for (const m of mails.slice(0, 20)) { const o = { name: names.get(m.to) || "", appUrl, today, beta: !!pfx };
+      await tr.sendMail({ from: { name: "Cockpit BU ORC", address: user }, to: m.to, subject: (pfx ? "[Bêta] " : "") + M.askSubject(m), html: M.askHtml(m, o), text: M.askText(m, o) }); }
+    logger.info("Mail des demandes", { pfx, docId, n: Math.min(mails.length, 20) });
+  } catch (e) { logger.error("Mail des demandes en erreur", { pfx, message: hideSecrets(e && e.message, pass) }); }
+});
+exports.mailDemandesCommentairesProd = askMailOf("", "comments");
+exports.mailDemandesCommentairesBeta = askMailOf("beta_", "comments");
+exports.mailDemandesRaiProd = askMailOf("", "machines");
+exports.mailDemandesRaiBeta = askMailOf("beta_", "machines");
+
 // ── v614 : synthèse du lundi des chefs de projet ─────────────────────────────────────────────────────────
 // Chaque lundi à 10 h (heure de Paris), sauf si planning/cdpWeekly.off : un mail au propriétaire (ou à planning/cdpWeekly.to) avec,
 // pour chaque chef de projet suivi (cdpWeekly.chefs, défaut Emmy et Clément), ce qui a changé sur ses projets depuis le lundi précédent :

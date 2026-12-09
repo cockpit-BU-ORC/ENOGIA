@@ -44,7 +44,7 @@ export function allDemandes({ comments, rai, nameOf = e => e }) {
   Object.entries(rai || {}).forEach(([pj, R]) => ((R && R.actions) || []).forEach(a => {
     if (!a || !a.t) return;
     out.push({ key: "r:" + pj + ":" + a.id, src: "rai", pj, aid: a.id, text: a.t, from: a.by || "", to: a.who ? [lc(a.who)] : [], toLabel: a.who ? nameOf(lc(a.who)) : "", pole: a.pole || "", bloq: !!a.bloq,
-      due: day(a.due), st: a.done ? "fait" : "", seen: false, at: a.at || "", doneAt: a.done || "", note: "", doneBy: "", priv: false });
+      due: day(a.due), st: a.done ? "fait" : "", seen: false, at: a.at || "", whoAt: a.whoAt || "", doneAt: a.done || "", note: "", doneBy: "", priv: false });
   }));
   return out;
 }
