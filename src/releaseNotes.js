@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v786",
+    date: "2026-12-09",
+    title: "V786 : Fermetures de l'atelier plus lisibles",
+    items: [
+      { t: "Réglages", d: "Fermetures de l'atelier : les fermetures à venir d'abord, avec leurs dates en mots et les jours ouvrés perdus ; un clic sur une ligne la modifie, et une suppression s'annule", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v785",
     date: "2026-12-09",
     title: "V785 : Personnes et accès plus lisibles",

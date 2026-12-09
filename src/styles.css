@@ -2224,3 +2224,12 @@ html, body { margin: 0; }
   .e-acc-menu { display: none !important; }
 }
 @container epeople (max-width: 640px) { .e-pp-hide { display: none; } }
+
+/* v786 : Fermetures de l'atelier en largeur étroite */
+@container eclo (max-width: 640px) {
+  .e-clo-form { grid-template-columns: 1fr 1fr !important; }
+  .e-clo-form > label:first-child { grid-column: 1 / -1; }
+  .e-clo-row { grid-template-columns: minmax(0,1fr) 36px !important; }
+  .e-clo-open { grid-column: 1 !important; grid-template-columns: minmax(0,1fr) !important; gap: 2px; }
+  .e-clo-wd { text-align: left !important; }
+}

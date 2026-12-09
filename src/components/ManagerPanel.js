@@ -10,6 +10,8 @@ import { T, FZ, stageSoft, btn } from "../theme";
 import { SerieTag, getPjMeta, initials, GAMME_COLORS, ETAT_META, ALL_ETATS, ALL_GAMMES, MONTHS, today, PjPlate } from "../pjMeta";
 import { fmt, toLocalISO, diffDays, weekStartOf } from "../parsers";
 import { workDaysBetween } from "../workDays";
+import { dateWords } from "../dateWords";
+import { MoreMenu } from "./MoreMenu";
 import { DropFilter, NavIcon, Select, notify, Segmented, PageHead, tableTh, chipStyle, linkBtn } from "./SharedUI";
 import RetoursPanel from "./RetoursPanel"; // v557
 import { CARD, KpiRow, PieBlock, topSlices, EmptyNote, StatutTab, KpiAvancement, DelayInsights, DelaysTab } from "./ManagerParts";
@@ -910,51 +912,49 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
 }
 
 
+// v786 (maquette v786, A1 B1 C1) : liste triée (à venir, passées repliées) avec dates en mots et jours ouvrés perdus ;
+// « Ajouter une fermeture » ouvre une ligne de saisie sur place ; un clic sur une ligne l'ouvre en modification ; Supprimer dans ⋯ avec « Annuler »
+const closureDays = p => workDaysBetween(p.start, p.end || p.start, []).length;
+const closureSpan = p => { const a = p.start, b = p.end || p.start; if (a === b) return dateWords(a); const ya = a.slice(0, 4) === b.slice(0, 4), ma = a.slice(0, 7) === b.slice(0, 7);
+  return (ma ? String(+a.slice(8, 10)) : ya ? dateWords(a).replace(/ \d{4}$/, "") : dateWords(a)) + " au " + dateWords(b); };
+const clField = () => ({ padding: "7px 10px", borderRadius: 8, border: "1px solid " + T.line, fontSize: FZ.sm, fontFamily: T.font, color: T.ink900, background: T.card, minHeight: 36, width: "100%", boxSizing: "border-box" });
+function ClosureForm({ init, onSave, onCancel, saveLabel }) {
+  const [f, setF] = useState(init);
+  const ok = f.start && f.end && f.end >= f.start, why = !f.start || !f.end ? "Choisissez les deux dates" : f.end < f.start ? "La date de fin doit être après la date de début" : "";
+  return <div className="e-clo-form" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.4fr) 160px 160px auto auto", gap: 10, alignItems: "end", padding: 12, background: T.surface, borderRadius: 8 }}>
+    <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: FZ.xs, color: T.ink500 }}>Libellé<input type="text" value={f.label} onChange={e => setF({ ...f, label: e.target.value })} placeholder="Fermeture" style={clField()} /></label>
+    <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: FZ.xs, color: T.ink500 }}>Du<input type="date" value={f.start} onChange={e => setF({ ...f, start: e.target.value, end: f.end && f.end >= e.target.value ? f.end : e.target.value })} style={clField()} /></label>
+    <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: FZ.xs, color: T.ink500 }}>Au<input type="date" value={f.end} min={f.start || undefined} onChange={e => setF({ ...f, end: e.target.value })} style={clField()} /></label>
+    <button className="e-btn e-btn-ghost" type="button" onClick={onCancel} style={btn("ghost", "md")}>Annuler</button>
+    <button className="e-btn e-btn-pri" type="button" disabled={!ok} title={why || undefined} onClick={() => onSave({ start: f.start, end: f.end, label: f.label.trim() || "Fermeture" })} style={btn("pri", "md")}>{saveLabel}</button>
+  </div>;
+}
 export function ClosurePeriodsManager({closurePeriods,setClosurePeriods}){
-  const [newStart,setNewStart]=useState("");
-  const [newEnd,setNewEnd]=useState("");
-  const [newLabel,setNewLabel]=useState("");
-  const addPeriod=()=>{
-    if(!newStart||!newEnd)return;
-    if(newEnd<newStart){notify("La date de fin doit être après la date de début.");return;}
-    const next=[...closurePeriods,{start:newStart,end:newEnd,label:newLabel.trim()||"Fermeture"}];
-    setClosurePeriods(next);
-    setNewStart("");setNewEnd("");setNewLabel("");
-  };
-  const removePeriod=i=>{
-    const next=closurePeriods.filter((_,idx)=>idx!==i);
-    setClosurePeriods(next);
-  };
-  return(<div style={{background:T.card,borderRadius:20,padding:20,boxShadow:T.shadowCard,marginTop:16}}>
-    <div style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:T.ink900,marginBottom:4,display:"flex",alignItems:"center",gap:8}}><NavIcon name="sun" size={17}/>Périodes de fermeture (vacances)</div>
-    <div style={{fontSize:FZ.sm,color:T.ink500,marginBottom:14}}>
-      Les semaines/jours concernés seront grisés dans le Calendrier pour tous les utilisateurs.
+  const [adding,setAdding]=useState(false), [edit,setEdit]=useState(-1);
+  const list=(closurePeriods||[]).map((p,i)=>({...p,i,end:p.end||p.start})), now=toLocalISO(new Date());
+  const next=list.filter(p=>p.end>=now).sort((x,y)=>x.start<y.start?-1:1), past=list.filter(p=>p.end<now).sort((x,y)=>x.start<y.start?1:-1);
+  const remove=p=>{const before=closurePeriods;setClosurePeriods(closurePeriods.filter((_,idx)=>idx!==p.i));setEdit(-1);notify("« "+p.label+" » supprimée",undefined,{label:"Annuler",onClick:()=>setClosurePeriods(before)});};
+  const save=(i,v)=>{setClosurePeriods(closurePeriods.map((p,idx)=>idx===i?{...p,...v}:p));setEdit(-1);};
+  const row=p=>edit===p.i?<div key={p.i} style={{padding:"8px 0",borderBottom:"1px solid "+T.line}}><ClosureForm init={{label:p.label||"",start:p.start,end:p.end}} saveLabel="Enregistrer" onCancel={()=>setEdit(-1)} onSave={v=>save(p.i,v)} /></div>
+    :<div key={p.i} className="e-clo-row" style={{display:"grid",gridTemplateColumns:"minmax(0,1.4fr) minmax(0,1.6fr) 110px 36px",gap:"4px 16px",alignItems:"center",borderBottom:"1px solid "+T.line}}>
+      <button className="e-hov e-clo-open" type="button" onClick={()=>{setEdit(p.i);setAdding(false);}} aria-label={"Modifier "+p.label} style={{"--e-hov-bg":T.surface,all:"unset",position:"relative",gridColumn:"1 / 4",display:"grid",gridTemplateColumns:"subgrid",alignItems:"center",cursor:"pointer",padding:"10px 0",minHeight:24,fontSize:FZ.sm,color:p.end<now?T.ink500:T.ink900}}>
+        <span style={{fontWeight:p.end<now?500:600,minWidth:0,overflowWrap:"anywhere"}}>{p.label||"Fermeture"}{p.start<=now&&now<=p.end&&<span style={{fontWeight:500}}> · en cours</span>}</span>
+        <span className="e-clo-dates" style={{color:p.end<now?T.ink500:T.ink700}}>{closureSpan(p)}</span>
+        <span className="e-clo-wd" style={{textAlign:"right",fontVariantNumeric:"tabular-nums",color:T.ink500}}>{(n=>n?n+" j ouvré"+(n>1?"s":""):"aucun jour ouvré")(closureDays(p))}</span>
+      </button>
+      <span className="e-clo-more"><MoreMenu items={[{label:"Modifier",onClick:()=>{setEdit(p.i);setAdding(false);}},{label:"Supprimer",danger:true,onClick:()=>remove(p)}]} /></span>
+    </div>;
+  return(<section aria-label="Fermetures de l'atelier" style={{marginTop:16,containerType:"inline-size",containerName:"eclo"}}>
+    <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:10}}>
+      <span style={{fontSize:FZ.sm,color:T.ink700,flex:"1 1 280px"}}>Ces jours sont grisés dans le Calendrier et le Gantt, et ne comptent ni pour la production ni pour la charge</span>
+      {!adding&&<button className="e-btn e-btn-sec" type="button" onClick={()=>{setAdding(true);setEdit(-1);}} style={btn("sec","md")}>Ajouter une fermeture</button>}
     </div>
-    {closurePeriods.length>0&&<div style={{marginBottom:14}}>
-      {closurePeriods.map((p,i)=>(
-        <div key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 0",borderBottom:"1px solid "+T.surface}}>
-          <span style={{fontSize:FZ.sm,fontWeight:600,color:T.ink900,minWidth:120}}>{p.label}</span>
-          <span style={{fontSize:FZ.sm,color:T.ink500}}>{fmt(new Date(p.start))} → {fmt(new Date(p.end))}</span>
-          <button onClick={()=>removePeriod(i)} style={{...btn("dan","sm"),marginLeft:"auto"}}><NavIcon name="close" size={11}/> Retirer</button>
-        </div>
-      ))}
-    </div>}
-    <div style={{display:"flex",gap:8,alignItems:"flex-end",flexWrap:"wrap",paddingTop:10,borderTop:closurePeriods.length>0?"1px solid "+T.line:"none"}}>
-      <div>
-        <label style={{fontSize:FZ.xs,color:T.ink500,fontWeight:500,display:"block",marginBottom:4}}>Libellé</label>
-        <input type="text" value={newLabel} onChange={e=>setNewLabel(e.target.value)} placeholder="Ex: Vacances été" style={{padding:"8px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,width:140}}/>
-      </div>
-      <div>
-        <label style={{fontSize:FZ.xs,color:T.ink500,fontWeight:500,display:"block",marginBottom:4}}>Du</label>
-        <input type="date" value={newStart} onChange={e=>setNewStart(e.target.value)} style={{padding:"8px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font}}/>
-      </div>
-      <div>
-        <label style={{fontSize:FZ.xs,color:T.ink500,fontWeight:500,display:"block",marginBottom:4}}>Au</label>
-        <input type="date" value={newEnd} onChange={e=>setNewEnd(e.target.value)} style={{padding:"8px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font}}/>
-      </div>
-      <button onClick={addPeriod} disabled={!newStart||!newEnd} style={{...btn("pri","md"),...(newStart&&newEnd?{}:{opacity:.45,cursor:"not-allowed"})}}>+ Ajouter</button>
-    </div>
-  </div>);
+    {adding&&<ClosureForm init={{label:"",start:"",end:""}} saveLabel="Ajouter" onCancel={()=>setAdding(false)} onSave={v=>{setClosurePeriods([...(closurePeriods||[]),v]);setAdding(false);notify("« "+v.label+" » ajoutée");}} />}
+    {!list.length&&!adding&&<p style={{fontSize:FZ.sm,color:T.ink500,margin:"8px 0"}}>Aucune fermeture prévue : tous les jours ouvrés comptent pour la production</p>}
+    {next.length>0&&<><div style={{fontSize:FZ.xs,color:T.ink500,marginTop:18}}>À venir</div><div style={{borderTop:"1px solid "+T.line}}>{next.map(row)}</div></>}
+    {next.length===0&&list.length>0&&<p style={{fontSize:FZ.sm,color:T.ink500,margin:"14px 0 0"}}>Aucune fermeture à venir</p>}
+    {past.length>0&&<details style={{marginTop:6}}><summary style={{cursor:"pointer",fontSize:FZ.sm,color:T.ink700,padding:"10px 0",minHeight:24}}>{past.length} fermeture{past.length>1?"s":""} passée{past.length>1?"s":""}</summary><div style={{borderTop:"1px solid "+T.line}}>{past.map(row)}</div></details>}
+  </section>);
 }
 
 // v219 : charge atelier des 12 prochaines semaines d'après le planificateur (heures planifiées et capacité de chaque semaine)

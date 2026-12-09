@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V780** : **Calendrier plus lisible** : maquette v780 codée en gardant la page (étiquettes du bord sur la bande des jalons `jalBand`, colonne des PJ selon la largeur du calendrier, `@container ecal`, légende repliée et une ligne d'outils au téléphone, cadre à filet, « Comment faire ? », menu d'un jour allégé).
 - **V779** : **Une ligne par ORC dans le passeport** : une machine du parc SAV à plusieurs ORC (PJ337 : 40) donne PJxxx-1 à PJxxx-N, chacune avec son S/N (`legacyRows`).
 - **V778** : **Demandes plus lisible** : maquette v778 codée en gardant la page (repère d'échéance sans fond, dates en mots, retard dit une fois, plus de bouton plein, chiffres du haut en ligne de texte, plus de rond d'icône, actions secondaires au survol, volets empilés par requête de conteneur au téléphone).
 - **V777** : **Passeport ORC plus lisible** : maquette v777 codée (ruban de la Synthèse = les étapes du passeport, RAI comprise ; Synthèse d'un bloc ; dates en mots ; À traiter en point + mot ; le parc sans caisses ; pages d'étape à filets ; Réglages en lecture puis ligne ; téléphone par requête de conteneur).

@@ -7091,3 +7091,16 @@ Maquette v785 (maquettes-design/v785-acces.html) validée « GO A1 B1 C1 ».
 - Largeur étroite : `@container eacc` (rôles en ligne qui défile, aperçu du menu masqué), à la place du `@media (max-width: 1000px)`.
 - Aucune clé `localStorage` nouvelle.
 - Fichiers : src/components/PeopleRoles.js, src/components/AccessPage.js, src/styles.css.
+
+## V786 — Fermetures de l'atelier plus lisibles
+
+Maquette v786 (maquettes-design/v786-fermetures.html) validée « GO A1 B1 C1 ».
+
+- **Réglages › Fermetures de l'atelier** (`ClosurePeriodsManager`, ManagerPanel.js) : plus de carte à ombre ni de titre qui répète l'onglet ; une phrase dit ce que fait une fermeture (Calendrier, Gantt, production, charge).
+- Liste triée : « À venir » (par date de début, « en cours » repéré), passées repliées dans un `details` ; dates en mots (`closureSpan` sur `dateWords` : « 6 au 24 août 2027 »), jours ouvrés perdus (`workDaysBetween`, « aucun jour ouvré » si 0) ; état vide en une phrase.
+- « Ajouter une fermeture » (btn sec) ouvre une ligne de saisie sur place (`ClosureForm` : libellé, du, au, « Annuler » sans cadre, « Ajouter » grisé avec la raison en bulle) ; la date de fin suit la date de début.
+- Un clic sur une ligne l'ouvre en modification (même `ClosureForm`, « Enregistrer ») ; ⋯ (`MoreMenu`) = Modifier / Supprimer, la suppression propose « Annuler » dans le message.
+- Téléphone : `@container eclo` (libellé sur toute la largeur, dates côte à côte, lignes en deux étages).
+- Galerie : fermetures fictives gardées en mémoire (`DEMO_CLOSURES`, demoPages.js).
+- Aucune clé `localStorage` nouvelle ; aucune donnée Firestore nouvelle (`closurePeriods` inchangé).
+- Fichiers : src/components/ManagerPanel.js, src/styles.css, src/demo/demoPages.js.

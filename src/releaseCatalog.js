@@ -2505,4 +2505,7 @@ export const RELEASE_CATALOG = [
     ["Personnes et accès", "Maquette v785 (A1, B1, C1) : Personnes en tableau à lire (nom, adresse, rôle, pôle, compétences, PJ), ligne ouverte au clic (rôle, pôle, compétences en Chip toggle, accueil et PJ, « Retirer » en texte rouge) ; explication dans HowTo, « Coller une liste » et « Personnes retirées » dans ⋯, filtre par rôle en liste, tri en Segmented"],
     ["Personnes et accès", "Accès par page : liste des rôles à gauche (roleNav, comme Rôles), niveaux en mots à l'encre (LevelPicker), pages non enregistrées sur une ligne à trait orange, barre d'enregistrement seulement avec un changement ; Rôles : nom en titre, Renommer / Supprimer dans ⋯ ; Qui a quoi en mots, propriétaire par son nom, clic sur un rôle ouvre bien ses accès ; largeur étroite par @container eacc / epeople"],
   ] },
+  { v: "786", t: "Fermetures de l'atelier plus lisibles", items: [
+    ["Réglages", "Maquette v786 (A1, B1, C1) : fermetures triées (à venir, passées repliées), dates en mots (closureSpan), jours ouvrés perdus ; « Ajouter une fermeture » ouvre une ligne de saisie sur place (ClosureForm, « Ajouter » dit pourquoi il est grisé) ; clic sur une ligne = modification ; Supprimer dans ⋯ avec « Annuler » ; plus de carte à ombre ; @container eclo au téléphone"],
+  ] },
 ];
