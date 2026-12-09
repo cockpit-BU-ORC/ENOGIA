@@ -136,7 +136,7 @@ export function Planche({ Fiche }) {
         <select value={sel} onChange={e => setSel(e.target.value)} aria-label="Gamme" className="e-sel" style={selInk()}><option value="all">Toutes les gammes</option><option value="20">20LT</option><option value="180">180LT</option></select></Row>
       <ChipGroup label="États" multi value={chips} onChange={setChips} options={[["meca", "Montage méca", 2], ["elec", "Montage élec", 1], ["tests", "Tests", 1], ["pack", "Packaging", 1]]} />
       <Row><span style={{ fontSize: 14, color: T.ink700 }}>Checklist :</span>
-        {["ok", "nok"].map(k => { const on = ok === k, c = k === "ok" ? T.emerald600 : T.red600; return <button key={k} type="button" aria-pressed={on} onClick={e => { setOk(on ? null : k); if (!on) checkOn(e.currentTarget); }}
+        {["ok", "nok"].map(k => { const on = ok === k, c = k === "ok" ? T.emerald600 : T.red600; return <button key={k} type="button" aria-pressed={on} onClick={e => { setOk(on ? null : k); if (!on && k === "ok") checkOn(e.currentTarget); }}
           style={{ minHeight: 32, padding: "0 14px", borderRadius: 8, border: "1px solid " + (on ? c : T.line), background: on ? c : "transparent", color: on ? inkOn(c) : T.ink900, fontFamily: T.font, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>{k === "ok" ? "OK" : "NOK"}</button>; })}
         <span style={{ fontSize: 12, color: T.ink500 }}>OK vert plein, NOK rouge plein</span></Row>
     </Sec>
