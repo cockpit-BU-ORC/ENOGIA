@@ -78,3 +78,5 @@ export function splitActions(actions, local = {}, now = new Date()) {
 }
 // ce qui compte dans la pastille rouge : les demandes ni vues, ni masquées, ni reportées
 export const actionsRed = (actions, local, now) => splitActions(actions, local, now).open.reduce((t, a) => t + (a.n || 1), 0);
+// v782 (maquette v782, A1) : la pastille de la cloche est à l'encre, rouge seulement si une demande ouverte est en retard (a.late)
+export const actionsLate = (actions, local, now) => splitActions(actions, local, now).open.some(a => a.late);

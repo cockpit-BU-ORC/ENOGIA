@@ -2489,4 +2489,9 @@ export const RELEASE_CATALOG = [
   { v: "781", t: "PJ337 et PJ446 à part dans Configurations", items: [
     ["Passeport ORC", "Configurations : tranches d'expédiées « PJ337 » et « PJ446 » à part (SHIP_ALONE), la centaine écrit « sauf PJ337 / PJ446 »"],
   ] },
+  { v: "782", t: "Cloche plus lisible, couleurs du cash par mois", items: [
+    ["Notifications", "Maquette v782 (A1, B1) : plus de rond d'icône teinté, point non lu à l'encre (◆ rouge = retard), dates en mots (spanWords, whenNotif), PO en retard une par ligne, ✓ ⏱ dans une colonne à droite, « Confirmer » à filet, plus de bouton plein dans le fil, @Nom en violet ; pastille de la cloche à l'encre, rouge seulement si retard (actionsLate, remplace V564) ; « Bien reçu » sans émoji"],
+    ["Finance", "Cash par mois : une part par statut dans chaque case (cells[m].parts), trait et fond pâle de la couleur de la légende, retard en rouge ◆ ; un clic sur une part liste ses seuls jalons"],
+    ["Calendrier", "Glisser (clic droit maintenu partout, clic gauche dans le Calendrier et le Gantt) verrouillé sur son sens dominant (axeOf)"],
+  ] },
 ];

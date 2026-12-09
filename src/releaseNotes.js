@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v782",
+    date: "2026-12-09",
+    title: "V782 : Cloche plus lisible, couleurs du cash par mois",
+    items: [
+      { t: "Notifications", d: "La cloche est plus lisible : dates en mots, commandes en retard une par ligne, ✓ et ⏱ à droite (toujours visibles au téléphone) ; la pastille n'est rouge que s'il y a un retard" },
+      { t: "Finance", d: "Dans Cash par mois, chaque case montre une part par statut (payé, facture émise, à facturer, en retard) : deux jalons du même mois ne se confondent plus" },
+      { t: "Calendrier", d: "Glisser avec le clic droit (ou gauche) suit le sens du geste : les lignes ne bougent plus de haut en bas quand on glisse de côté" },
+    ],
+  },
+  {
     id: "2026-12-v781",
     date: "2026-12-09",
     title: "V781 : PJ337 et PJ446 à part dans Configurations",

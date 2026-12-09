@@ -45,7 +45,8 @@ const CASH_ROWS = [...DEMO_CASHIN.rows,
   { id: "x1", pj: "PJ904", jalon: "À la commande", pct: 30, montant: 96000, delai: 30, statut: "future", factPrevue: day(40), factInit: day(20), encPrevue: day(70), encInit: day(50), encReelle: null },
   { id: "x2", pj: "PJ904", jalon: "FAT", pct: 40, montant: 128000, delai: 30, statut: "future", factPrevue: day(120), encPrevue: day(150), encReelle: null },
   { id: "x3", pj: "PJ907", jalon: "Livraison", pct: 50, montant: 87500, delai: 45, statut: "future", factPrevue: day(55), encPrevue: day(100), encReelle: null, epc: true },
-  { id: "x4", pj: "PJ902", jalon: "Mise en service", pct: 10, montant: 12000, delai: 30, statut: "future", factPrevue: day(75), encPrevue: day(105), encReelle: null, produit: true }];
+  { id: "x4", pj: "PJ902", jalon: "Mise en service", pct: 10, montant: 12000, delai: 30, statut: "future", factPrevue: day(75), encPrevue: day(105), encReelle: null, produit: true },
+  { id: "x5", pj: "PJ902", jalon: "Plans validés", pct: 10, montant: 15000, delai: 30, statut: "paid", factReelle: day(-50), encPrevue: day(-20), encReelle: day(-20) }]; // v782 : deux jalons le même mois, un payé et un en retard
 // v605 : tableau complet = page du site (CashBoard) ; enregistrement simulé dans la mémoire de la galerie
 function CashFull() {
   useState(() => { setCashinDoc({ labels: { ...DEMO_CASHIN.labels, PJ904: "Cimenterie Sud", PJ907: "Chimie Rhône" }, owners: { PJ902: "Responsable A", PJ905: "Responsable B", PJ904: "Responsable A" }, totals: {}, rows: JSON.parse(JSON.stringify(CASH_ROWS)) }); return 0; });

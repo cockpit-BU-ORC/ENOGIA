@@ -1,6 +1,8 @@
 // v661 (demandé : « je n'arrive pas à défiler vers la droite ou la gauche » dans le Calendrier) : faire glisser une zone qui défile
 // (Calendrier, Gantt) à la souris, collé au pointeur ; au-delà de 6 px ce n'est plus un clic (le clic qui suit est annulé).
 // Au doigt, le défilement natif suffit. Renvoie une fonction de nettoyage.
+import { axeOf } from "./pan";
+
 export function attachDragPan(el) {
   if (!el) return () => {};
   let st = null;
@@ -12,8 +14,8 @@ export function attachDragPan(el) {
   const move = e => {
     if (!st || e.pointerId !== st.id) return;
     const dx = e.clientX - st.x, dy = e.clientY - st.y;
-    if (!st.on) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; st.on = true; el.style.cursor = "grabbing"; try { el.setPointerCapture(st.id); } catch (err) { /* déjà relâché */ } }
-    el.scrollLeft = st.l - dx; el.scrollTop = st.t - dy;
+    if (!st.on) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; st.on = true; st.ax = axeOf(dx, dy); el.style.cursor = "grabbing"; try { el.setPointerCapture(st.id); } catch (err) { /* déjà relâché */ } }
+    if (st.ax !== "y") el.scrollLeft = st.l - dx; if (st.ax !== "x") el.scrollTop = st.t - dy; // v782 : sens verrouillé (axeOf)
   };
   const up = () => {
     if (!st) return;

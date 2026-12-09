@@ -71,6 +71,7 @@ import { setRaiDoc, raiGate } from "./raiStatus"; // v398 : RAI = feu vert du d�
 import { askConfirm as askConfirmRai } from "./confirm";
 import { ORC_UI } from "./prodOrcHost"; // v575 : services du navigateur pour la page Production ORC
 import { useListFilters, filterOptions, filterRows } from "./listFilters";
+import { dateWords } from "./dateWords"; // v782 : dates en mots dans la cloche
 // v289 (lot G « rapidité ») : les grandes pages ne sont chargées qu'à leur première ouverture (paquet de départ allégé) ;
 // en attendant, un squelette s'affiche dans la zone principale (Suspense).
 const TestsTab = lazyPage(() => import("./components/TestsTab").then(m => ({ default: m.TestsTab })));
@@ -101,7 +102,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-09-v781-configurations-pj337-pj446";
+const APP_BUILD_VERSION = "2026-12-09-v782-cloche-cash-par-mois";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -1075,8 +1076,8 @@ export default function App(){
   const cotechN=cotechAl?cotechAl.actions.length+cotechAl.toValidate.length:0;
   const inboxActions=useMemo(()=>{
     const out=[],todayK=new Date().toISOString().slice(0,10),fr=s=>s?String(s).slice(0,10).split("-").reverse().join("/"):"";
-    if(canEditMeta&&savePjMetaOverride){const due=serialsDue(snPlan);if(due.length)out.push({id:"sn",n:due.length,primary:true,title:due.length+" machine"+(due.length>1?"s arrivées":" arrivée")+" sans S/N",detail:"S/N prévus d'après l'ordo (année d'arrivée · n° dans l'année · gamme). Une fois attribués, ils ne bougent plus.",
-      items:due.map(x=>({pj:x.pj,text:x.missingCode?"gamme sans code : à saisir":x.sn,...(x.missingCode?{}:{yes:{label:"✓ Oui",title:"Garder "+x.sn+" comme S/N de "+x.pj,onClick:()=>savePjMetaOverride(x.pj,{numSerie:x.sn})}})})),cta:{label:"Attribuer les S/N",onClick:()=>assignSerialsFlow(due,savePjMetaOverride).then(n=>{if(n)notify(n+" S/N attribué"+(n>1?"s":"")+".","ok");})}});}
+    if(canEditMeta&&savePjMetaOverride){const due=serialsDue(snPlan);if(due.length)out.push({id:"sn",n:due.length,primary:true,title:due.length+" machine"+(due.length>1?"s arrivées":" arrivée")+" sans S/N",detail:"S/N prévus d'après l'ordo (année d'arrivée · n° dans l'année · gamme) ; une fois attribués, ils ne bougent plus",
+      items:due.map(x=>({pj:x.pj,text:x.missingCode?"gamme sans code : à saisir":x.sn,...(x.missingCode?{}:{label:"S/N prévu",mono:true,yes:{label:"Confirmer",title:"Garder "+x.sn+" comme S/N de "+x.pj,onClick:()=>savePjMetaOverride(x.pj,{numSerie:x.sn})}})})),cta:{label:"Attribuer les S/N",onClick:()=>assignSerialsFlow(due,savePjMetaOverride).then(n=>{if(n)notify(n+" S/N attribué"+(n>1?"s":"")+".","ok");})}});}
     const pend=Object.keys(pendingDeparts||{});
     if(isOwner&&pend.length)out.push({id:"dep",n:pend.length,tone:"warn",title:pend.length+" départ"+(pend.length>1?"s changés":" changé")+" hors planificateur",detail:"Ils seront repris dans le plan à l'ouverture du planificateur.",items:pend.map(pj=>({pj,text:fr(pendingDeparts[pj].date)+(pendingDeparts[pj].by?" · "+pendingDeparts[pj].by:"")})),cta:{label:"Ouvrir le planificateur",onClick:()=>setView("planner")}});
     // v326 : demandes d'intervention des chefs de projet (équipe SAV) ; réponses reçues ces 7 derniers jours (demandeur)
@@ -1086,14 +1087,15 @@ export default function App(){
       const ans=items.filter(([,d])=>d&&d.byEmail&&d.byEmail.toLowerCase()===me&&d.st!=="attente"&&String(d.answeredAt||"")>since);
       if(ans.length)out.push({id:"savrep",n:ans.length,tone:"warn",title:ans.length+" réponse"+(ans.length>1?"s":"")+" à vos demandes d'intervention SAV",detail:ans.map(([,d])=>d.pj+" : "+(d.st==="ok"?"acceptée":"refusée")+(d.note?" (« "+d.note+" »)":"")).join(" · "),cta:{label:"Voir mes demandes",onClick:()=>openSav("planning")}});}
     if(canAchats&&achatsDoc&&achatsDoc.po){const late=Object.values(achatsDoc.po).filter(p=>p&&!p.annule&&p.statut!=="livre"&&p.dateLivraison&&String(p.dateLivraison).slice(0,10)<todayK);
-      if(late.length)out.push({id:"po",n:late.length,tone:"warn",title:late.length+" commande"+(late.length>1?"s":"")+" (PO) en retard de livraison",detail:late.slice(0,6).map(p=>(p.numero||"PO")+" · prévue le "+fr(p.dateLivraison)).join(" · "),cta:{label:"Ouvrir Achats / Appro",onClick:()=>setView("achats")}});}
+      if(late.length){const ls=[...late].sort((a,b)=>String(a.dateLivraison).localeCompare(String(b.dateLivraison))); /* v782 : l'essentiel sur la ligne, une commande par ligne au dépliage, dates en mots */
+        out.push({id:"po",n:late.length,tone:"warn",late:true,title:late.length+" commande"+(late.length>1?"s":"")+" (PO) en retard de livraison",detail:(late.length>1?"la plus ancienne était prévue le ":"prévue le ")+dateWords(String(ls[0].dateLivraison).slice(0,10)),lines:ls.slice(0,12).map(p=>({k:p.numero||"PO",t:"prévue le "+dateWords(String(p.dateLivraison).slice(0,10))})),cta:{label:"Ouvrir Achats / Appro",onClick:()=>setView("achats")}});}}
     if(canProdTurb&&prodDoc&&subOk("turbines.orc")&&prodModel){try{const lateN=prodModel.buildNeeds(prodDoc,dataWithOverrides,x=>getPjMeta(x.pj,x)).needs.filter(n=>n.late&&n.statut!=="hypo"); /* v383 : pas d'alerte pour une demande SAV hypothétique */
       if(lateN.length)out.push({id:"turb",n:lateN.length,tone:"warn",title:lateN.length+" besoin"+(lateN.length>1?"s":"")+" turbine en retard",detail:"La turbine sera disponible après la date du besoin.",items:lateN.filter(n=>n.pj).map(n=>({pj:n.pj,text:"besoin le "+fr(n.date)})),cta:{label:"Ouvrir Turbines › Besoins",onClick:()=>{setTurbTab("orc");setView("turbines");}}});}catch(e){console.warn(e);}}
     // v441 : demandes dont l'échéance est dépassée (relance)
     if(cotechAl&&cotechAl.actions.length)out.push({id:"cotech",n:cotechAl.actions.length,tone:"warn",title:cotechAl.actions.length+" action"+(cotechAl.actions.length>1?"s":"")+" CoTech à mettre à jour",detail:cotechAl.beforeSession?"La séance N°"+cotechAl.beforeSession.n+" approche : mettez à jour statut, date et commentaire.":"En retard, sans date ou pas mise à jour depuis 10 jours.",items:cotechAl.actions.map(a=>({text:a.ref+" · "+a.t+(a.due?" · pour le "+fr(a.due):" · sans date")})),cta:{label:"Ouvrir la CoTech",onClick:()=>setView("cotech")}});
     if(isOwner&&retoursOpen.length)out.push({id:"retours",n:retoursOpen.length,tone:"warn",title:retoursOpen.length+" retour"+(retoursOpen.length>1?"s":"")+" sur les pages à lire",detail:"Envoyés avec l'ampoule en bas à droite des pages.",items:retoursOpen.slice(0,6).map(r=>({text:({ko:"Ça ne va pas",bug:"Bug",idee:"Idée"}[r.type]||"Retour")+" · "+(r.pageT||r.page||"")+" · "+r.t})),cta:{label:"Lire les retours",onClick:()=>{setManagerTab("retours");setView("manager");}}}); // v557
     if(cotechAl&&cotechAl.toValidate.length)out.push({id:"cotechval",n:cotechAl.toValidate.length,tone:"warn",title:cotechAl.toValidate.length+" sujet"+(cotechAl.toValidate.length>1?"s":"")+" CoTech à valider",detail:"Valider, prioriser et placer sur une séance.",items:cotechAl.toValidate.map(t=>({text:t.t+" · "+t.byName})),cta:{label:"Ouvrir la CoTech",onClick:()=>setView("cotech")}});
-    {const lateD=demInbox.filter(x=>x.due&&x.due<new Date().toLocaleDateString("sv-SE"));if(lateD.length)out.push({id:"demlate",n:lateD.length,tone:"warn",title:lateD.length+" demande"+(lateD.length>1?"s":"")+" en retard",detail:"L'échéance est dépassée : à faire, ou à refuser en donnant la raison.",items:lateD.map(x=>({pj:x.pj,text:x.text+" · pour le "+fr(x.due)})),cta:{label:"Ouvrir les demandes",onClick:()=>setView("demandes")}});}
+    {const lateD=demInbox.filter(x=>x.due&&x.due<new Date().toLocaleDateString("sv-SE"));if(lateD.length)out.push({id:"demlate",n:lateD.length,tone:"warn",late:true,title:lateD.length+" demande"+(lateD.length>1?"s":"")+" en retard",detail:"L'échéance est dépassée : à faire, ou à refuser en donnant la raison.",items:lateD.map(x=>({pj:x.pj,text:x.text+" · pour le "+fr(x.due)})),cta:{label:"Ouvrir les demandes",onClick:()=>setView("demandes")}});}
     // v520 (« je devrais avoir des notifications pour me rappeler de prendre des photos à certaines étapes : arrivée machine, montage méca ou élec ») :
     // machine arrivée ou à l'étape méca / élec / tests / packaging sans ses photos attendues — pour le propriétaire, les admins, le chef d'atelier et le CdP du PJ
     if(machinesDoc){const role=(profileOf(profiles,(currentUser&&currentUser.email)||"")||{}).role,all=isOwner||canEditMeta||role==="atelier",ph=machinesDoc.photos||{};

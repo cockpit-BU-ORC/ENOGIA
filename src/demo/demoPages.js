@@ -103,8 +103,8 @@ function Calendrier() { // v660 : Calendrier en jours, semaines, mois
 }
 const Commentaires = () => <CommentsView data={DEMO_ROWS} comments={DEMO_COMMENTS} addComment={yes} addCommentMulti={yes} deleteComment={yes} pinOk seeAll myPjs={["PJ901", "PJ902", "PJ905"]} openPj={no} authorName={DEMO_ME.name} resolveComment={yes} />;
 // v380 : demandes à valider de la galerie (Vu / Masquer / Plus tard en mémoire du poste)
-const DEMO_ACTS = [{ id: "sn", n: 1, primary: true, title: "1 machine arrivée sans S/N", detail: "S/N prévus d'après l'ordo.", items: [{ pj: "PJ902", text: "2026-041-180", yes: { label: "✓ Oui", title: "Garder", onClick: no } }], cta: { label: "Attribuer les S/N", onClick: no } },
-  { id: "po", n: 3, tone: "warn", title: "3 commandes (PO) en retard de livraison", detail: "2026-1179 · prévue le 26/10 · 2026-1130 · prévue le 14/10 · 2026-1002 · prévue le 30/09", cta: { label: "Ouvrir Achats / Appro", onClick: no } }];
+const DEMO_ACTS = [{ id: "sn", n: 1, primary: true, title: "1 machine arrivée sans S/N", detail: "S/N prévus d'après l'ordo", items: [{ pj: "PJ902", label: "S/N prévu", mono: true, text: "2026-041-180", yes: { label: "Confirmer", title: "Garder 2026-041-180 comme S/N de PJ902", onClick: no } }], cta: { label: "Attribuer les S/N", onClick: no } },
+  { id: "po", n: 3, tone: "warn", late: true, title: "3 commandes (PO) en retard de livraison", detail: "la plus ancienne était prévue le 30 sept.", lines: [{ k: "2026-1002", t: "prévue le 30 sept." }, { k: "2026-1130", t: "prévue le 14 oct." }, { k: "2026-1179", t: "prévue le 26 oct." }], cta: { label: "Ouvrir Achats / Appro", onClick: no } }];
 const ATraiter = ({ popup, bell, comments = DEMO_COMMENTS, resolveComment = yes }) => <InboxPage popup={popup} bell={bell} me={DEMO_ME.email} comments={comments} data={DEMO_ROWS} resolveComment={resolveComment} canSeePrivate onOpen={no} assignments={[{ pj: "PJ905", at: BELL_AT, by: "Responsable des tests", from: "2026-11-24", to: "2026-11-28" }]} onSeenAssign={no} onOpenTests={no}
   actions={DEMO_ACTS}
   pjChanges={[{ pj: "PJ901", at: BELL_AT, delta: 4, nom: "Papeterie du Nord" }]} onSeenPjChanges={no} onOpenChanges={no} />;

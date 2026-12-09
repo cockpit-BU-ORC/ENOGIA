@@ -7049,3 +7049,15 @@ Demandé : « Afin de limiter les temps de latence et de bug, faire un filtre qu
 - Un autre grand projet multi-ORC s'ajoute à `SHIP_ALONE`.
 - Aucune clé `localStorage` nouvelle. Rien n'est écrit en base.
 - Fichiers : src/components/PassportConfigs.js, src/passportConfigs.test.js.
+
+## V782 — Cloche plus lisible, couleurs du cash par mois
+
+Maquette v782 (maquettes-design/v782-cloche.html) validée par « GO » (A1, B1), plus deux demandes de Gabriel (Calendrier, Finance).
+
+- **Cloche / Notifications** (InboxPage.js) : icône seule en gris (plus de rond teinté, V726), initiales dans un rond à filet ; point non lu à l'encre, losange rouge pour une ligne en retard (`late`) ; heure puis ✓ ⏱ dans une colonne à droite (`.e-bell-side`), sans pastille à ombre ; panneau étroit (`@container ebell`, ≤ 420 px) : heure et actions sous le texte, cibles de 36 px, toujours visibles ; glisser gardé au doigt (B1). Dates en mots : `spanWords` (« 24 → 28 nov. ») et `whenNotif` (« il y a 1 h », puis `whenWords`). Demandes à valider : une ligne par élément (`items[].label`, `mono`), « Confirmer » à filet (ex-« ✓ Oui »), commande par ligne (`lines`), lien d'action à filet avec flèche (plus de bouton plein). « @Nom » en violet.
+- **App.js** : PO en retard → `late: true`, `detail` = la plus ancienne date en mots, `lines` = une commande par ligne ; demandes en retard → `late: true` ; S/N sans point final.
+- **Pastille de la cloche** (MentionBell.js) : à l'encre, rouge seulement si une demande ouverte est en retard (`actionsLate`, bellFeed.js) — remplace le choix V564 « toujours rouge » ; bulle d'arrivée « Bien reçu » sans émoji ni cadre.
+- **Finance › Cash par mois** (CashBoardViews.js, cashBoardModel.js) : `cashMonths` garde dans chaque case une part par statut (`parts` : payé, facture émise, à facturer, en retard) ; chaque part = un bouton avec trait et fond pâle de la couleur de la légende, retard en rouge ◆ ; un clic liste ses seuls jalons. Galerie : un 2e jalon payé de PJ902 le même mois que le jalon en retard.
+- **Glisser** (pan.js, dragPan.js) : un glisser (clic droit maintenu partout, clic gauche dans Calendrier / Gantt) se verrouille sur son sens dominant (`axeOf`, à plus de deux contre un) ; glisser de côté ne fait plus bouger les lignes de haut en bas.
+- Aucune clé `localStorage` nouvelle.
+- Fichiers : src/components/InboxPage.js, src/components/MentionBell.js, src/bellFeed.js, src/App.js, src/styles.css, src/components/CashBoardViews.js, src/cashBoardModel.js (+ test), src/pan.js, src/dragPan.js, src/pan.test.js, src/bellWords.test.js, src/demo/demoPages.js, src/demo/demoExtra.js.

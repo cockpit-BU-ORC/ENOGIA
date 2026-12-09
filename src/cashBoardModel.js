@@ -212,7 +212,10 @@ export function cashMonths(rows, mode = "enc", today = todayISO()) {
   const pjs = pjList(L).map(pj => {
     const cells = {}; let tot = 0;
     months.forEach(m => { const R = L.filter(r => r.pj === pj && keyOf(r).startsWith(m)); if (!R.length) return; const s = R.reduce((a, r) => a + got(r), 0), k2 = R.map(kind); tot += s;
-      cells[m] = { s, rows: R, k: k2.includes("late") ? "late" : k2.every(x => x === "paid") ? "paid" : k2.includes("inv") ? "inv" : "fc" }; });
+      // v782 (demandé : « une séparation plus claire quand il y a 2 jalons le même mois, 1 payé et l'autre en retard ») : la case garde
+      // une part par statut (payé, facture émise, à facturer, en retard), dans cet ordre
+      const parts = ["paid", "inv", "fc", "late"].map(k => { const P = R.filter((r, i) => k2[i] === k); return P.length ? { k, s: P.reduce((a, r) => a + got(r), 0), rows: P } : null; }).filter(Boolean);
+      cells[m] = { s, rows: R, parts, k: k2.includes("late") ? "late" : k2.every(x => x === "paid") ? "paid" : k2.includes("inv") ? "inv" : "fc" }; });
     return { pj, cells, tot };
   }).filter(x => x.tot);
   const noDate = L.filter(r => !keyOf(r)).reduce((a, r) => a + amt(r), 0);

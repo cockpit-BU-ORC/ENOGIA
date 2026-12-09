@@ -789,8 +789,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 /* v365 : cloche — actions de chaque ligne au survol ou au focus, toujours visibles au doigt ; rappel du glisser au doigt seulement */
 .e-bell-acts { opacity: 0; transition: opacity var(--e-dur-micro) ease; }
 .e-bell-row:hover .e-bell-acts, .e-bell-row:focus-within .e-bell-acts { opacity: 1; }
-.e-bell-row:hover .e-bell-when, .e-bell-row:focus-within .e-bell-when { visibility: hidden; } /* v477 : l'heure laisse la place aux actions */
-@media (hover: none) { .e-bell-when { display: none; } }
+/* v782 : l'heure reste visible, les actions passent dessous (colonne .e-bell-side) */
 @media (prefers-reduced-transparency: reduce) { .e-bell-pop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--e-card, Canvas) !important; } }
 .e-bell-swipe { display: none; }
 @media (hover: none) { .e-bell-acts { opacity: 1; } }
@@ -1112,7 +1111,6 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 @media (max-width: 700px) {
   /* B6 : cloche — « Vu · Traité · Plus tard » sous le message, le texte garde toute la largeur */
   .e-bell-head { padding-right: 0 !important; }
-  .e-bell-acts { position: static !important; grid-column: 2; justify-self: start; padding: 0 !important; margin-top: 4px; }
 }
 
 /* v437 (audit, B10) : au doigt, les boutons et champs standard montent à 40 px. On vise les hauteurs écrites par btn() et les champs
@@ -2199,3 +2197,12 @@ html, body { margin: 0; }
 @media (hover: hover) { .pb-row:not([data-ro]):hover { background: var(--pp-alt); } }
 .pb-src { margin-left: 8px; }
 .pp2-cfgrow { display: flex; align-items: center; gap: 4px; }
+
+/* v782 (maquette v782) : panneau de la cloche étroit (téléphone, galerie) — heure et ✓ ⏱ sous le texte, toujours visibles, cibles de 36 px */
+.e-bell-feed { container: ebell / inline-size; }
+@container ebell (max-width: 420px) {
+  .e-bell-row { grid-template-columns: 28px minmax(0,1fr) !important; }
+  .e-bell-side { grid-column: 2; flex-direction: row !important; justify-content: space-between; align-items: center !important; min-width: 0 !important; }
+  .e-bell-acts { opacity: 1 !important; gap: 6px !important; margin-left: auto; }
+  .e-bell-acts button { width: 36px !important; height: 36px !important; border: 1px solid var(--e-line, #DDE2EA) !important; border-radius: 8px !important; }
+}

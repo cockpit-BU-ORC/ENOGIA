@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V776** : **KPI plus lisible** : maquette v776 codée en gardant la page (question en tête de chaque onglet, Qualité et Capacité compris ; statuts point + mot ; semaines datées en mots `WeekLab` ; cases de Semaines pâles, surcharge rouge ◆ ; consigne CODIR dans `HowTo` ; capacité en trait d'encre ; période en liste au téléphone).
 - **V775** : **Finance plus lisible** : maquette v775 codée en gardant la page (statuts point + mot `stDot`, écarts sans fond, dates en mots `fdt` = `dateWords`, aujourd'hui en encre, un libellé de fin sur la courbe, champs d'en-tête de PJ sans cadre jusqu'au survol, interrupteurs, Supprimer / Changer de PJ / Ancien tableau dans ⋯, « 291 400 € · 4 factures », deux chiffres clés par ligne au téléphone).
 - **V774** : **Mail à chaque demande ; ticket d'une intervention** : mail immédiat à la personne citée dans une demande (`askMail.js`, fonctions `mailDemandes*`, arrêt `planning/digest.instant = false`) ; « Ticket lié » d'une intervention par `ticketChoices` (même projet, puis les autres).
 - **V773** : **CoTech plus lisible** : maquette v773 codée (décision d'un sujet en un seul `Segmented` de la fiche, la slide la montre ; `StPill` / `PrioPill` point + mot ; séances en liste, date au clic ; cartes par séance au téléphone ; nombres d'onglet en gris ; `HowTo` commun).

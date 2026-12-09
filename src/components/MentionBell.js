@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { T, FZ, glassPanel } from "../theme";
+import { T, FZ, glassPanel, inkOn } from "../theme";
 import { openMentionsFor, nameFromEmail, isSeenFor } from "../mentions";
 import { relTime, getPjMeta } from "../pjMeta";
 import { gcalUrl } from "../gcal";
 import { NavIcon } from "./SharedUI";
 import { Reactions } from "./Reactions";
 import { useMentions } from "../mentionContext";
-import { buildFeed, markLocal, actionsRed } from "../bellFeed";
+import { buildFeed, markLocal, actionsRed, actionsLate } from "../bellFeed";
 import { setFaviconBadge } from "../favicon"; // v525 : pastille de l'icône d'onglet
 
 // v152 — Cloche de l'en-tête : les demandes où l'on est cité (@) et qu'on n'a pas encore marquées « traitées », tous PJ confondus.
@@ -56,6 +56,8 @@ export function MentionBell({ comments, me, data, onOpen, canSeePrivate, assignm
   useEffect(() => { setFaviconBadge(me ? red : 0); }, [me, red]); // v525 : le nombre de la cloche sur l'icône de l'onglet
   if (!me) return null;
   const asg = asg0, chg = chg0, n = red;
+  // v782 (maquette v782, A1, remplace V564) : pastille à l'encre, rouge seulement si une ligne est en retard
+  const late = !!(actions && actionsLate(actions, local)), bdBg = late ? T.redFill : T.ink900, bdInk = late ? T.onFill : inkOn(T.ink900);
   const rowOf = pj => (data || []).find(x => x.pj === pj);
   const nameOf = pj => { const r = (data || []).find(x => x.pj === pj); return r ? getPjMeta(pj, r).nomProjet || "" : ""; };
   return (<div style={{ position: "relative", display: "flex", alignItems: "center", gap: 6 }}>
@@ -64,15 +66,15 @@ export function MentionBell({ comments, me, data, onOpen, canSeePrivate, assignm
       {/* v240 (demandé : « mettre la notification de la cloche en rouge ») ; v564 (« la pastille doit rester rouge, uniquement la pastille ») : cloche de la couleur du texte,
           pastille toujours en rouge plein (T.redFill, chiffre T.onFill), aussi pour les simples mises à jour et en mode sombre */}
       <NavIcon name="bell" size={20} />
-      {n > 0 && <span style={{ position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 999, background: T.redFill, color: T.onFill, fontSize:12, fontWeight: 500, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 4px", fontFamily: T.font }}>{n > 99 ? "99+" : n}</span>}
-      {n === 0 && info > 0 && <span style={{ position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 999, background: T.redFill, color: T.onFill, fontSize:12, fontWeight: 500, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 4px", fontFamily: T.font, boxSizing: "border-box" }}>{info > 99 ? "99+" : info}</span>}
+      {n > 0 && <span style={{ position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 999, background: bdBg, color: bdInk, fontSize:12, fontWeight: 500, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 4px", fontFamily: T.font }}>{n > 99 ? "99+" : n}</span>}
+      {n === 0 && info > 0 && <span style={{ position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 999, background: bdBg, color: bdInk, fontSize:12, fontWeight: 500, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 4px", fontFamily: T.font, boxSizing: "border-box" }}>{info > 99 ? "99+" : info}</span>}
     </button>
     {peek && !open && <div role="status" className="enogia-bell-peek" style={{ position: "absolute", right: 0, top: 40, width: 300, zIndex: 9997, background: T.card, border: "1px solid " + T.line, borderRadius: 12, boxShadow: T.shadowLg, padding: "10px 12px", transformOrigin: "top right" }}>
       <div style={{ fontSize: FZ.xs, color: T.ink500 }}><b style={{ color: T.ink900 }}>{peek.c.author || "Un collègue"}</b> vous cite · <span style={{ fontFamily: T.fontMono, fontWeight: 600, color: T.ink900 }}>{peek.pj}</span></div>
       <div data-no-i18n="1" style={{ fontSize: FZ.sm, color: T.ink700, margin: "4px 0 8px", lineHeight: 1.4 }}>« {String(peek.c.text || "").length > 140 ? String(peek.c.text).slice(0, 139) + "…" : peek.c.text} »</div>
       <div style={{ display: "flex", gap: 6 }}>
         <button type="button" onClick={() => { const p = peek; setPeek(null); onOpen(p.pj, "comments"); }} style={{ border: "1px solid " + T.ink900, background: T.ink900, color: T.card, borderRadius: 8, minHeight: 28, padding: "0 12px", fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>Ouvrir</button>
-        <button type="button" onClick={() => { const p = peek; setPeek(null); if (mctx.react) mctx.react(p.pj, p.idx, "👍"); }} style={{ border: "1px solid " + T.line, background: T.card, color: T.ink700, borderRadius: 8, minHeight: 28, padding: "0 12px", fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>👍 Bien reçu</button>
+        <button type="button" onClick={() => { const p = peek; setPeek(null); if (mctx.react) mctx.react(p.pj, p.idx, "👍"); }} style={{ border: "1px solid transparent", background: "transparent", color: T.ink700, borderRadius: 8, minHeight: 28, padding: "0 12px", fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>Bien reçu</button>
         <button type="button" aria-label="Fermer l'aperçu" onClick={() => setPeek(null)} style={{ marginLeft: "auto", border: "none", background: "transparent", color: T.ink500, cursor: "pointer", minWidth: 24, minHeight: 24 }}><NavIcon name="close" size={14} /></button>
       </div>
     </div>}

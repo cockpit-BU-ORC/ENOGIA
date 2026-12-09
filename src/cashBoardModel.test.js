@@ -85,6 +85,11 @@ test("cash par mois : colonnes continues, totaux et écart cumulé", () => {
   // initial : encaissement initial, à défaut prévu, à défaut reçu (comme l'export Excel)
   expect(c.init).toBe(600);
   expect(c.cols.find(x => x.m === "2026-10").init).toBe(100);
+  // v782 : chaque case garde une part par statut, payé d'abord, en retard en dernier
+  Object.values(c.pjs[0].cells).concat(Object.values(c.pjs[1].cells)).forEach(cell => {
+    expect(cell.parts.reduce((a, p) => a + p.s, 0)).toBe(cell.s);
+    expect(cell.parts.map(p => p.k)).toEqual(["paid", "inv", "fc", "late"].filter(k => cell.parts.some(p => p.k === k)));
+  });
 });
 test("menu de statut : facture émise, paiement reçu, relance", () => {
   const f = quickAction(rows, "c", "fact", "2026-11-27", T0);
