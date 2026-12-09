@@ -2486,4 +2486,7 @@ export const RELEASE_CATALOG = [
     ["Calendrier", "Colonne des PJ et mise en page étroite selon la largeur du calendrier (container ecal) ; une ligne d'outils et légende repliée au téléphone ; S49 collé au bord"],
     ["Calendrier", "Cadre à filet ; mode d'emploi dans « Comment faire ? » ; menu d'un jour : boutons communs, cases à l'encre, « pas de production » seulement si retiré"],
   ] },
+  { v: "781", t: "PJ337 et PJ446 à part dans Configurations", items: [
+    ["Passeport ORC", "Configurations : tranches d'expédiées « PJ337 » et « PJ446 » à part (SHIP_ALONE), la centaine écrit « sauf PJ337 / PJ446 »"],
+  ] },
 ];

@@ -89,6 +89,8 @@ test("v642 : lier les machines d'un projet (même configuration) et tranches des
   expect(linksOf(doc3, "PJ461-2").sort()).toEqual(["PJ461-1", "PJ461-3"]);
   const { shipBucket } = require("./components/PassportConfigs");
   expect([shipBucket("PJ061"), shipBucket("PJ214"), shipBucket("PJ461-Y34"), shipBucket("SAV12")]).toEqual(["s0", "s200", "s400", "s-"]);
+  // v781 : PJ337 et PJ446 ont leur propre tranche
+  expect([shipBucket("PJ337-1"), shipBucket("PJ337-40"), shipBucket("PJ446-12"), shipBucket("PJ338"), shipBucket("PJ447")]).toEqual(["s337", "s337", "s446", "s300", "s400"]);
 });
 
 test("v643 : la configuration écrit dans la fiche de lancement de fab ; armoire supplémentaire (EPC)", () => {

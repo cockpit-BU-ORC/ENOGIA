@@ -7040,3 +7040,12 @@ Maquette v780 (maquettes-design/v780-calendrier.html) codée avec « Go, comme p
 - Menu d'un jour : boutons `btn` (sec / ghost), cases à l'encre, « pas de production » en rouge seulement sur un PJ retiré, « Effet sur le planning » dans `HowTo`.
 - Aucune clé `localStorage` nouvelle.
 - Fichiers : src/components/CalendarMachines.js, src/components/CalendarView.js, src/styles.css.
+
+## V781 — PJ337 et PJ446 à part dans Configurations
+
+Demandé : « Afin de limiter les temps de latence et de bug, faire un filtre que des PJ337 et des PJ446 (1 à 12) au niveau des filtres Expédiées ».
+
+- `shipBucket` (src/components/PassportConfigs.js) : les PJ de `SHIP_ALONE` (337, 446) forment leur propre tranche (« Expédiées · PJ337 », « Expédiées · PJ446 ») ; la centaine qui les contenait s'écrit « Expédiées · PJ300–399 sauf PJ337 ».
+- Un autre grand projet multi-ORC s'ajoute à `SHIP_ALONE`.
+- Aucune clé `localStorage` nouvelle. Rien n'est écrit en base.
+- Fichiers : src/components/PassportConfigs.js, src/passportConfigs.test.js.

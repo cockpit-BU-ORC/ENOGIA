@@ -64,8 +64,12 @@ function CellPop({ at, title, sub, value, opts, refV, onPick, onClose }) {
 const LS_FOLD = "enogia_conf_fold";
 // v642 (demandé : « se mettre automatiquement sur les projets en cours et diviser les projets expédiés par 100 de PJ ») : tranche d'un PJ
 const pjNum = pj => { const m = String(pj || "").match(/^PJ\s*-?\s*0*(\d+)/i); return m ? +m[1] : null; };
-export const shipBucket = pj => { const n = pjNum(pj); return n == null ? "s-" : "s" + Math.floor(n / 100) * 100; };
-const bucketLabel = b => { if (b === "s-") return "Expédiées · autres"; const n = +b.slice(1); return "Expédiées · PJ" + (n || 1) + "–" + (n + 99); };
+// v781 (demandé : « afin de limiter les temps de latence et de bug, un filtre que des PJ337 et des PJ446 (1 à 12) ») : les grands projets
+// multi-ORC ont leur propre tranche (PJ337 : 40 machines, PJ446 : 12), sortie de leur centaine
+export const SHIP_ALONE = [337, 446];
+export const shipBucket = pj => { const n = pjNum(pj); return n == null ? "s-" : SHIP_ALONE.includes(n) ? "s" + n : "s" + Math.floor(n / 100) * 100; };
+const bucketLabel = b => { if (b === "s-") return "Expédiées · autres"; const n = +b.slice(1); if (SHIP_ALONE.includes(n)) return "Expédiées · PJ" + n;
+  const out = SHIP_ALONE.filter(x => x >= n && x < n + 100); return "Expédiées · PJ" + (n || 1) + "–" + (n + 99) + (out.length ? " sauf PJ" + out.join(", PJ") : ""); };
 const FAM_H = 40, HEAD_H = 124;
 const SHORTV = { "MD520-4T132(S)": "4T132(S)", "MD520-4T160(S)": "4T160(S)", "MD520-4T37BS": "4T37BS", "Phoenix Contact 3P": "Phoenix 3P" };
 const shortV = v => { const s = String(v || ""); return SHORTV[s] || (s.length > 11 ? s.slice(0, 10) + "…" : s); };

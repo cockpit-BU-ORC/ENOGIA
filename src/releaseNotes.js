@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v781",
+    date: "2026-12-09",
+    title: "V781 : PJ337 et PJ446 à part dans Configurations",
+    items: [
+      { t: "Passeport ORC", d: "Dans Configurations, les machines expédiées de PJ337 et de PJ446 ont leur propre filtre : la page ne calcule que ces machines" },
+    ],
+  },
+  {
     id: "2026-12-v780",
     date: "2026-12-09",
     title: "V780 : Calendrier plus lisible",
