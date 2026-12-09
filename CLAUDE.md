@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une étape a la même couleur partout (état d'un PJ et barre du Gantt / Calendrier : `ETAT_META` = `STAGE_HUES`, une seule couleur de production au Gantt) ; un retard se marque par `LateMark` (horloge), jamais un losange ; un autre défaut rouge = point rond ; deux polices seulement (Funnel Display, Satoshi : `T.fontMono` = Satoshi). Remplace le losange de V724 / V782 et JetBrains Mono. (V794)
 - dans SAV / MES, un chiffre de KPI absent ne prend pas de case (`KRow` le nomme dans une phrase) et une répartition vide ne s'affiche pas (`HBars title`) ; une case de calendrier dit ce qu'elle est en mots courts, jamais en code (ND, C) ; une demande en attente n'est pas orange. Compétences reste telle quelle (choix de Gabriel). (V793)
 - dans le Rapport CODIR, seul l'écran de préparation suit les règles d'écran (≥ 12 px, point + mot, croix, `Chip toggle`) ; les pages imprimées gardent leur gabarit ; un raccourci qui remplace une sélection s'écrit en lien (« Choisir : … »), jamais en pilule de filtre. (V792)
 - dans Onboarding RH (page du kit), un statut s'écrit par `pill` (sans fond) et `Dot`, une date par `fd` (en mots), une action rare dans ⋯ ; après toute modification de la page, `npm run kit:onboarding` avant de renvoyer le kit. (V791)
@@ -262,12 +263,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V794** : **Une couleur par étape, horloge pour les retards** : maquette v794 codée (A2 avec une seule couleur de production au Gantt, B1 horloge, C2 deux polices).
 - **V793** : **SAV / MES, sous-pages plus lisibles** : maquette v793 codée (B1, C1 ; Compétences inchangée : disponibilités en mots, Parc en cinq colonnes, KPI sans cases vides, demandes sans trait orange).
 - **V792** : **Rapport CODIR plus lisible** : maquette v792 codée (A1, B1, C1 : barre sur une ligne avec date en mots et croix, raccourcis en liens, risque en point + mot, onglets au téléphone ; pages imprimées inchangées).
 - **V791** : **Onboarding RH plus lisible** : maquette v791 codée (A1, B1, C1 : liste en cinq colonnes sans défilement de côté, fiche lue puis « Modifier », case Validé verte et état en mots, dates en mots ; kit régénéré).
 - **V790** : **Nouveautés plus simples à préparer** : maquette v790 codée (A1, B1, C1 : lignes tirées de la note de version, détail technique replié, case à l'encre, barre de publication collée en bas, vidéo choisie par rôle dans une liste).
 - **V789** : **Écran atelier plus lisible** : maquette v789 codée (A1, B1, C1 : semaine à deux étapes en deux étages, Packing, aujourd'hui en encre, dates en mots, chiffres clés resserrés, touches masquées après 5 s).
-- **V788** : **Retours plus lisibles** : maquette v788 codée (A1, B1, C1, ampoule et couleurs de la V557 gardées : liste par date avec page en lien et dates en mots, choix de l'ampoule en liseré, « ✓ Fait » / « Rouvrir » sur la ligne).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

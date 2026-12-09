@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v794",
+    date: "2026-12-09",
+    title: "V794 : une couleur par étape, horloge pour les retards",
+    items: [
+      { t: "Tout le site", d: "Une seule couleur par étape partout : la Liste, la fiche, le Gantt et le Calendrier montrent Tests, Packaging et Expédiée de la même couleur ; Montage élec devient un bleu proche du Montage méca" },
+      { t: "Tout le site", d: "Un retard se repère à une petite horloge rouge (plus de losange) ; les n° de PJ et S/N s'écrivent dans la police du texte" },
+    ],
+  },
+  {
     id: "2026-12-v793",
     date: "2026-12-09",
     title: "V793 : SAV / MES, sous-pages plus lisibles",

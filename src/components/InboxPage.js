@@ -43,7 +43,7 @@ function FeedRow({ item, seen, lead, when, children, acts, onSwipe, gone, late }
       style={{ position: "relative", display: "grid", gridTemplateColumns: "28px minmax(0,1fr) auto", gap: 10, padding: "9px 14px 9px 16px", touchAction: "pan-y", "--e-hov-bg": T.surface,
         transform: gone ? "translateX(32px)" : dx ? "translateX(" + dx + "px)" : "none", opacity: gone ? 0 : 1, transition: dx ? "none" : "transform var(--e-dur-in) var(--e-ease), opacity var(--e-dur-in) ease" }}>
       {/* v782 (maquette v782) : plus de rond teinté ; point « non lu » à l'encre, losange rouge seulement pour un retard (V736) */}
-      <span style={{ position: "relative", width: 28, height: 28, opacity: seen ? 0.6 : 1 }}>{lead}{!seen && <span aria-hidden="true" style={{ position: "absolute", left: -11, top: 11, width: 6, height: 6, borderRadius: late ? 1 : 999, transform: late ? "rotate(45deg)" : "none", background: late ? T.red600 : T.ink900 }} />}</span>
+      <span style={{ position: "relative", width: 28, height: 28, opacity: seen ? 0.6 : 1 }}>{lead}{!seen && (late ? <span aria-hidden="true" style={{ position: "absolute", left: -15, top: 8, display: "inline-flex", color: T.red600 }}><NavIcon name="clock" size={12} /></span> : <span aria-hidden="true" style={{ position: "absolute", left: -11, top: 11, width: 6, height: 6, borderRadius: 999, background: T.ink900 }} />)}</span>
       <div style={{ minWidth: 0, opacity: seen ? 0.6 : 1 }}>{children}</div>
       {/* v782 : heure puis ✓ ⏱ dans une colonne à droite, sans pastille à ombre posée sur le texte */}
       <div className="e-bell-side" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2, minWidth: acts ? 60 : 0 }}>

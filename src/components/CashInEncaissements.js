@@ -11,7 +11,7 @@ import { useCashin } from "../useCashin";
 import { getCashinDoc, todayISO } from "../cashinLink";
 import { toCollect, recentlyPaid, setEncReelle, groupInfo, paidAmount, paidGap, ensureIds } from "../cashinModel";
 import { CASHIN_DOC_REF, validateCashin } from "../cashinData";
-import { PjPlate } from "./SharedUI";
+import { PjPlate, LateMark } from "./SharedUI";
 import { dateWords } from "../dateWords";
 
 const eur = v => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(v || 0)) + " €";
@@ -72,7 +72,7 @@ export function CashInEncaissements({ authorName, canEdit, save = saveEncReelle 
       const tone = g === "late" ? { dot: T.red600, ink: T.red600 } : g === "week" ? { dot: T.amber500, ink: T.ink700 } : { dot: T.ink300, ink: T.ink700 }, bad = g === "late";
       return (<div key={g}>
         <h3 style={{ margin: "4px 0 6px 2px", display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 500, color: T.ink500 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: tone.ink, fontSize: 13, fontWeight: bad ? 600 : 500 }}><i aria-hidden="true" style={{ width: bad ? 7 : 8, height: bad ? 7 : 8, borderRadius: bad ? 1 : 999, transform: bad ? "rotate(45deg)" : "none", background: tone.dot }} />{title}</span>{sub}<span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums" }}>{nf(G.length, sum(G))}</span></h3>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: tone.ink, fontSize: 13, fontWeight: bad ? 600 : 500 }}>{bad ? <LateMark c={tone.dot} /> : <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: tone.dot }} />}{title}</span>{sub}<span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums" }}>{nf(G.length, sum(G))}</span></h3>
         <ol style={{ listStyle: "none", margin: 0, padding: 0, background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
           {G.map(({ r, due, days }, i) => { const d = dates[r.id] || today, other = d !== today, lab = labels[r.pj] || "";
             const op = !!openAmt[r.id], recu = op ? parseEur(amts[r.id]) : null, diff = recu != null && Math.round(recu * 100) !== Math.round(amountOf(r) * 100) ? recu : null, badAmt = op && amts[r.id] != null && String(amts[r.id]).trim() !== "" && recu == null;

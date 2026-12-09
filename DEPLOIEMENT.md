@@ -7183,3 +7183,13 @@ Maquette v793 (maquettes-design/v793-sav.html) validée « Go sauf compétence �
 - **KPI (C1)** : `KRow` n'affiche que les chiffres qui existent et nomme les autres (« Pas encore de valeur pour … ») ; `HBars` avec `title` disparaît quand elle est vide ; « Reçus » et « Clos » en deux chiffres ; « 1 janv.. » corrigé.
 - **Planning (C1)** : demandes des chefs de projet sans trait orange, date à l'encre (rouge une fois dépassée), nombre du titre en gris.
 - Aucune clé `localStorage` ; aucune donnée nouvelle. Fichier : src/components/SavPage.js.
+
+## V794 — Une couleur par étape, horloge pour les retards
+
+Maquette v794 (maquettes-design/v794-couleurs.html) validée « A2 mais pour le gantt garder une seule couleur de la production, B1, C2 ».
+
+- **Couleurs (A2)** : `STAGE_HUES` (theme.js) reprend les couleurs des états — arrivée #8ECAE6, production #1D3557 (une seule couleur au Gantt), tests #FFB703, packing #2A9D8F, départ #2D6A4F ; `ETAT_META.ELEC` #3A6494 (ex-#48CAE4) ; confettis (validateFx) aux mêmes couleurs. Une couleur d'état changée dans « Gérer les états » (Firestore) l'emporte toujours sur le code.
+- **Retard (B1)** : `LateMark` (SharedUI, icône « clock ») remplace le losange rouge ; `Pill tone="bad"` = horloge si le texte parle de retard (`isLateWord`), sinon point rond ; risque, problème, P1, bug, blocage = point rond ; surcharge des KPI « ! ». Les losanges de jalon (départ) et de vigilance (voyants) restent.
+- **Polices (C2)** : `T.fontMono` = Satoshi ; JetBrains Mono retirée de public/index.html et de styles.css (rapports imprimés inchangés).
+- Kits régénérés : `kit:onboarding`, `kit:achats`, `kit:jeremie`, `kit:orc`. Aucune clé `localStorage`.
+- Fichiers : theme.js, pjMeta.js, SharedUI.js, validateFx.js, styles.css, public/index.html, cashBoardUi.js, Achats, CashBoard, CashBoardViews, CashInEncaissements, CodirReport, CommentsView, InboxPage, KpiStory, OnboardingRh, ProdTurbines, RetoursPanel, RoleHome, TableView, TestFiche, TestsTab, TurbinesHub, Planner, prodorc/Caisses, prodorc/Terrain, demo/Planche.

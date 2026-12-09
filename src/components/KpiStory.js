@@ -52,7 +52,7 @@ export function Bullet({ k, label, v, how, targets, max }) {
       <div style={{ position: "absolute", left: "calc(" + x(t) + "% - 1px)", top: 0, width: 2, height: 18, background: T.ink900 }} />
     </div>
     <div style={{ fontSize: 13, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>objectif {d.dir === "min" ? "≥" : "≤"} {fr(t)}{u}</div>
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 4, fontSize: 12, fontWeight: ok === false ? 600 : 500, color: ok == null ? T.ink500 : ok ? T.ink700 : T.red600 }}><i aria-hidden="true" style={{ width: ok === false ? 7 : 8, height: ok === false ? 7 : 8, borderRadius: ok === false ? 1 : 999, transform: ok === false ? "rotate(45deg)" : "none", background: ok == null ? T.ink300 : ok ? T.emerald500 : T.red500 }} />{ok == null ? "pas de donnée" : ok ? "tenu" : "écart " + fr(Math.abs(j.gap)) + pts}</span>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 4, fontSize: 12, fontWeight: ok === false ? 600 : 500, color: ok == null ? T.ink500 : ok ? T.ink700 : T.red600 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: ok == null ? T.ink300 : ok ? T.emerald500 : T.red500 }} />{ok == null ? "pas de donnée" : ok ? "tenu" : "écart " + fr(Math.abs(j.gap)) + pts}</span>
   </div>);
 }
 // Chiffre sans objectif (contexte)
@@ -186,12 +186,12 @@ export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, 
       <section aria-label="Les 8 prochaines semaines" style={{ ...card, overflowX: "auto" }}>
         <div role="table" style={{ display: "grid", gridTemplateColumns: "120px repeat(" + s.cols.length + ", minmax(92px,1fr))", minWidth: 120 + s.cols.length * 92 }}>
           <div style={{ ...cell, color: T.ink500 }} />{s.cols.map((c, i) => <div key={c.lab} role="columnheader" style={{ ...cell, fontSize: 12, lineHeight: 1.3, color: i === 0 ? T.ink900 : T.ink500, fontWeight: i === 0 ? 600 : 400 }}><span><span style={i === 0 ? { textDecoration: "underline", textUnderlineOffset: 4 } : null}>{c.lab}</span><br />{i === 0 ? "cette sem." : wDay(c.a)}</span></div>)}
-          <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>Charge</div>{s.cols.map(c => { const p = (c.pct || 0) / 100, over = p > 1, bg = over || !p ? "transparent" : "color-mix(in srgb," + T.dvSeq4 + " " + Math.round(8 + Math.min(1, p) * 30) + "%," + T.card + ")"; return <div key={c.lab} data-tip={c.lab + " : " + c.hours + " h / " + Math.round(c.cap) + " h"} style={{ ...cell, justifyContent: "center", background: bg, borderRadius: 6, color: over ? T.red600 : T.ink900, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{over && <span aria-hidden="true" style={{ fontSize: 9, marginRight: 4 }}>◆</span>}{c.pct == null ? "—" : c.pct + " %"}</div>; })}
+          <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>Charge</div>{s.cols.map(c => { const p = (c.pct || 0) / 100, over = p > 1, bg = over || !p ? "transparent" : "color-mix(in srgb," + T.dvSeq4 + " " + Math.round(8 + Math.min(1, p) * 30) + "%," + T.card + ")"; return <div key={c.lab} data-tip={c.lab + " : " + c.hours + " h / " + Math.round(c.cap) + " h"} style={{ ...cell, justifyContent: "center", background: bg, borderRadius: 6, color: over ? T.red600 : T.ink900, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{over && <span aria-hidden="true" style={{ marginRight: 3 }}>!</span>}{c.pct == null ? "—" : c.pct + " %"}</div>; })}
           <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>Départs</div>{s.cols.map(c => <div key={c.lab} style={cell}>{pjs(c.dep)}</div>)}
           <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>Au banc</div>{s.cols.map(c => <div key={c.lab} style={{ ...cell, color: c.banc.length > 2 ? T.red600 : T.ink900 }}>{pjs(c.banc)}</div>)}
           <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>À décider</div>{s.cols.map(c => <div key={c.lab} style={{ ...cell, color: T.red600, fontWeight: 500, fontSize: 12 }}>{c.decide.join(" · ") || ""}</div>)}
         </div>
-        <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>teinte plus foncée = plus chargé · ◆ rouge = au-dessus de la capacité · « au banc » = période de tests du planning · plus de 2 machines au banc = conflit</div>
+        <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>teinte plus foncée = plus chargé · « ! » rouge = au-dessus de la capacité · « au banc » = période de tests du planning · plus de 2 machines au banc = conflit</div>
       </section>
       <Actions items={s.actions.length ? s.actions : [{ b: "Rien à décider", t: "sur ces semaines." }]} onOpenPj={onOpenPj} />
     </>;

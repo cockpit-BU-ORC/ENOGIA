@@ -6,7 +6,7 @@ import { isClosed as savClosed, isHighPrio, prioOf } from "../savFlow";
 import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, SHIPPED_SINCE, countShippedYTD, Avatar } from "../pjMeta";
 import { buildFeed, whenTxt } from "../liveFeed"; // v418 : fil « En direct »
 import { AdvanceCtx, exportAdvanceXlsx } from "../advanceCtx"; // v426 : export de l'avancement pour le DAF
-import { NavIcon, tableTh, tileBtn, AnimatedNumber } from "./SharedUI";
+import { NavIcon, tableTh, tileBtn, AnimatedNumber, LateMark, isLateWord } from "./SharedUI";
 import { toneOf, LeadChip, DateChip, IconChip } from "./leadChips"; // v496 : étiquettes communes
 import { planOf, catalogOf, activeSections, progressOf, effRange, isForced, testersOf, findConflicts } from "../testPlan";
 import { turbineStatus } from "../turbines";
@@ -127,7 +127,7 @@ function TrackSteps({ x }) {
   </span>;
 }
 // v726 (Encre, point G) : étiquette = point (losange si mauvais) + mot, sans pilule
-const Tag = ({ ink, bad, title, children }) => <span title={title} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: bad ? 600 : 500, color: bad ? ink : T.ink700, whiteSpace: "nowrap" }}><i aria-hidden="true" style={{ width: bad ? 7 : 6, height: bad ? 7 : 6, borderRadius: bad ? 1 : 99, transform: bad ? "rotate(45deg)" : "none", background: ink, flexShrink: 0 }} />{children}</span>;
+const Tag = ({ ink, bad, title, children }) => <span title={title} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: bad ? 600 : 500, color: bad ? ink : T.ink700, whiteSpace: "nowrap" }}>{bad && isLateWord(children) ? <LateMark c={ink} /> : <i aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 99, background: ink, flexShrink: 0 }} />}{children}</span>;
 const TFMT = s => { if (!s) return "—"; const d = new Date(String(s).slice(0, 10) + "T12:00:00"); return isNaN(d) ? "—" : d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }).replace(".", ""); };
 function TransportTrack({ x, first, wide, when, gap, onOpenPj }) {
   const [open, setOpen] = React.useState(false), t = trackOf(x), meta = metaOf(x), v = vehicleOf(x);

@@ -10,7 +10,7 @@ import { T, FZ, glassPanel } from "../theme";
 import { AF } from "../autoFocusOk";
 import { fmt } from "../parsers";
 import { getPjMeta, PjPlate } from "../pjMeta";
-import { Segmented, Btn, Chip, linkBtn } from "./SharedUI";
+import { Segmented, Btn, Chip, linkBtn, LateMark } from "./SharedUI";
 import { MentionPicker, MentionTextarea } from "./MentionPicker";
 import { useMentions } from "../mentionContext";
 import { typedMentions, firstNameOf, lc, nameFromEmail } from "../mentions";
@@ -126,7 +126,7 @@ export function CommentsView({ data, comments, addComment, addCommentMulti, dele
 function Count({ n, bad }) {
   return <span style={{ marginLeft: 4, fontVariantNumeric: "tabular-nums", color: bad && n ? T.red600 : T.ink500, fontWeight: bad && n ? 600 : undefined }}>{n}</span>;
 }
-function Losange() { return <span aria-hidden="true" style={{ display: "inline-block", width: 6, height: 6, background: "currentColor", transform: "rotate(45deg)", flex: "none" }} />; }
+function Losange() { return <LateMark />; } // v794 : retard = horloge (ex-losange)
 
 // « Aussi sur d'autres PJ… » : petit menu au-dessus du lien (mes PJ ; les machines du même projet en tête), sans « tout sélectionner »
 function AlsoMenu({ pj, rows, metaOf, value, onChange, onClose, anchor }) {

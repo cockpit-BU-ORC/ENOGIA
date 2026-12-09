@@ -249,7 +249,7 @@ export const ETAT_META={
   // v192 (palette A validée) : rouge / lilas / orange brûlé avant production, bleus pour le montage, or pour les tests, sarcelle puis vert foncé pour la fin.
   "SHIPPED":etatFromColor("#2D6A4F","Expédiée"),
   "MONTAGE":etatFromColor("#1D3557","Montage Méca"),
-  "ELEC":etatFromColor("#48CAE4","Montage Élec"),
+  "ELEC":etatFromColor("#3A6494","Montage Élec"), // v794 (A2) : bleu proche du Montage méca (ex-#48CAE4)
   "TESTS":etatFromColor("#FFB703","Tests"),
   "PACKAGING":etatFromColor("#2A9D8F","Packaging"),
   "En fabrication":etatFromColor("#E76F51","Fabrication/Montage Fournisseurs"), // v228 / v230 (demandé) : l’ORC (armoire et skid) est fabriqué / monté chez les fournisseurs

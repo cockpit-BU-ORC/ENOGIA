@@ -122,7 +122,7 @@ const pgCss = () => `
 .pg-root .pg-more-btn{box-shadow:none!important;background:transparent!important;letter-spacing:0;font-size:13px;color:${T.ink700}}
 .pg-root .pg-more-btn:hover{color:${T.ink900}!important;background:${T.surface}!important}
 .pg-root .pg-alert{border:none;background:transparent;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:${T.red600};display:inline-flex;align-items:center;gap:6px;padding:0 6px;min-height:32px;border-radius:8px}
-.pg-root .pg-alert::before{content:"";width:7px;height:7px;background:${T.red600};transform:rotate(45deg)}
+.pg-root .pg-alert::before{content:"";width:7px;height:7px;background:${T.red600};border-radius:50%}
 .pg-root .pg-alert:hover{background:${T.surface}}
 .pg-menu label:has(> input[type=checkbox]){position:relative;font-weight:500 !important;border-radius:6px;padding-right:28px !important}
 .pg-menu label:has(> input[type=checkbox]):hover{background:${T.surface}}

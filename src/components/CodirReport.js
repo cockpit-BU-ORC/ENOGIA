@@ -310,7 +310,7 @@ export function CodirDialog({data,initialData,comments,delays,progress,initialPj
                   <div style={{fontSize:12,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}} title={i.meta.nomProjet||undefined}>{i.meta.nomProjet}</div>
                 </div>
                 {i.r.etat==="SHIPPED"?<span style={{fontSize:12,color:T.ink500}}>expédiée</span>
-                  :rk?<span style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,fontWeight:500,color:rk[1],whiteSpace:"nowrap"}}><span aria-hidden="true" style={{width:7,height:7,background:rk[1],borderRadius:rk[2]?1:999,transform:rk[2]?"rotate(45deg)":"none"}}/>{rk[0]}</span>:<span/>}
+                  :rk?<span style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,fontWeight:500,color:rk[1],whiteSpace:"nowrap"}}><span aria-hidden="true" style={{width:7,height:7,background:rk[1],borderRadius:999}}/>{rk[0]}</span>:<span/>}
               </label>);})}
             {!listed.length&&<p style={{margin:0,padding:16,fontSize:13,color:T.ink500}}>Aucun projet ne correspond à la recherche</p>}
           </div>

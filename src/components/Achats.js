@@ -298,7 +298,7 @@ const CARD = () => ({ background: T.card, border: "1px solid " + T.line, borderR
 const NOTE = k => ({ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", boxShadow: "inset 2px 0 0 " + (k === "bad" ? T.red600 : k === "warn" ? T.amber600 : T.line), color: T.ink700, padding: "4px 0 4px 12px", fontSize: FZF.sm, margin: "6px 0" });
 const lnk = () => ({ border: "none", background: "transparent", padding: "4px 2px", minHeight: 28, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, color: T.ink700, textDecoration: "underline", textDecorationColor: T.ink500, textUnderlineOffset: 4 });
 const gbtn = () => ({ ...btn(false), border: "1px solid transparent", background: "transparent", color: T.ink700 });
-const Dm = ({ c }) => <span aria-hidden="true" style={{ color: c, fontSize: 10 }}>◆</span>;
+const Dm = ({ c }) => <span aria-hidden="true" style={{ display: "inline-flex", color: c }}><NavIcon name="clock" size={12} /></span>; // v794 : écart à l'ordo = horloge (ex-◆)
 // v766 (règle V758) : menu ⋯ des actions rares, sans document (un voile transparent le ferme au clic dehors, Échap au clavier)
 function AchMore({ items, label = "Autres actions" }) {
   const [open, setOpen] = useState(false), L = items.filter(Boolean), stop = e => e.stopPropagation();
@@ -332,7 +332,7 @@ const SR = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip
 const LBL = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 600, get color() { return T.ink700; } }; // V509 : accesseur (suit le clair / sombre)
 // v766 (règle V724) : pastille = point de couleur + mot, losange pour un retard ; jamais de fond
 function Pill({ k, l }) { const t = TONE()[k] || TONE().todo, bad = k === "late" || k === "nc";
-  return <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.ink900, fontSize: FZF.sm, whiteSpace: "nowrap" }}><span aria-hidden="true" style={{ width: 7, height: 7, flexShrink: 0, borderRadius: bad ? 1 : "50%", transform: bad ? "rotate(45deg)" : "none", background: k === "todo" || k === "done" ? T.ink500 : t.ink }} />{l}</span>; }
+  return <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.ink900, fontSize: FZF.sm, whiteSpace: "nowrap" }}>{bad ? <span aria-hidden="true" style={{ display: "inline-flex", color: T.red600, flexShrink: 0 }}><NavIcon name="clock" size={12} /></span> : null}<span aria-hidden="true" style={{ display: bad ? "none" : undefined, width: 7, height: 7, flexShrink: 0, borderRadius: "50%", background: k === "todo" || k === "done" ? T.ink500 : t.ink }} />{l}</span>; }
 function useEscape(onClose) {
   const ref = useRef(onClose); ref.current = onClose;
   useEffect(() => { const k = e => { if (e.key === "Escape") ref.current(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
@@ -1823,7 +1823,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
                 <td style={{ ...td(), lineHeight: 1.35, color: late && t.statut === "aplanifier" ? T.red600 : T.ink900 }}>{t.auPlusTot ? "au plus tôt le " + fd(t.auPlusTot) : "—"}
                   <span style={{ display: "block", fontSize: FZF.xs, color: T.ink500 }}>attendue le {fd(t.attendue)}</span></td>
                 <td style={{ ...td(), whiteSpace: "nowrap" }}>
-                  {canEdit && t.gere ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: late ? 1 : "50%", transform: late ? "rotate(45deg)" : "none", background: t.statut === "livre" ? T.ink500 : t.statut === "planifie" ? T.emerald600 : late ? T.red600 : t.k === "soon" ? T.amber600 : T.ink500 }} />
+                  {canEdit && t.gere ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{late ? <span aria-hidden="true" style={{ display: "inline-flex", color: T.red600, flexShrink: 0 }}><NavIcon name="clock" size={12} /></span> : null}<span aria-hidden="true" style={{ display: late ? "none" : undefined, width: 7, height: 7, borderRadius: "50%", background: t.statut === "livre" ? T.ink500 : t.statut === "planifie" ? T.emerald600 : late ? T.red600 : t.k === "soon" ? T.amber600 : T.ink500 }} />
                     <select value={t.statut} aria-label={"Statut du transport de " + (l.refEff || l.famEff) + ", " + t.machine} onChange={e => setTrStatut(t, e.target.value)} style={{ border: "none", background: "transparent", color: T.ink900, fontFamily: T.font, fontSize: FZF.sm, padding: "4px 0", minHeight: 28, cursor: "pointer" }}>{TR_ST.map(([v, lb]) => <option key={v} value={v}>{lb}</option>)}</select></span>
                     : <span style={{ color: T.ink700 }}>{TR_LABEL[t.statut]}</span>}
                   {t.info !== TR_LABEL[t.statut] && <span style={{ display: "block", fontSize: FZF.xs, color: late ? T.red600 : T.ink500 }}>{t.info}</span>}</td>

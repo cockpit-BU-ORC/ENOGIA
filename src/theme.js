@@ -123,7 +123,7 @@ const SHARED = {
   // v499 (demandé : « change la typo de tout le site vers Funnel Display ») : Funnel Display (Google Fonts) remplace Cabinet Grotesk pour les titres, chiffres et plaques.
   fontDisplay:"'Funnel Display','Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",
   font:"'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",
-  fontMono:"'JetBrains Mono','SF Mono',Consolas,monospace",
+  fontMono:"Satoshi,system-ui,-apple-system,'Segoe UI',sans-serif", // v794 (C2 validé) : deux polices — les identifiants passent en Satoshi (ex-JetBrains Mono)
   fontLabel:"'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif", // v286 (lot D, choix B) : étiquettes en Satoshi — IBM Plex Sans (V188) retirée, 3 familles
   // v162 : Montserrat abandonnée — une seule famille (Roboto) pour toute l'app ; le token reste pour compatibilité.
   fontMontserrat:"'Satoshi',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",
@@ -224,11 +224,12 @@ export function isDarkMode(){
 const STAGE_HUES = {
   // v162 : palette B « cinq teintes distinctes » (violet · bleu · cyan · émeraude · vert). Fond = 16 % de la couleur (clair), liseré = la couleur pleine ; en sombre, fond sombre teinté et liseré éclairci.
   // v177 : nouvelle palette — arrivée Light Blue #A8D5E2 · production Regal Navy #0D3B66 · tests Royal Gold #F4D35E · fin prod Forest Green #548C2F · départ Black Forest #104911.
-  arrivee   : { light: { bg: "#E3F2F6", ring: "#A8D5E2", ink: "#1E5263", solid: "#A8D5E2" }, dark: { bg: "#3D5F69", ring: "#A8D5E2", ink: "#F5F7FC", solid: "#A8D5E2" } },
-  production: { light: { bg: "#DCE6F0", ring: "#0D3B66", ink: "#0D3B66", solid: "#0D3B66" }, dark: { bg: "#34507A", ring: "#8FB0D6", ink: "#F5F7FC", solid: "#5A84B8" } },
-  tests     : { light: { bg: "#FCF0BE", ring: "#F4D35E", ink: "#5C4600", solid: "#F4D35E" }, dark: { bg: "#6B5A1E", ring: "#F4D35E", ink: "#F5F7FC", solid: "#F4D35E" } },
-  finProd   : { light: { bg: "#E2EEDA", ring: "#548C2F", ink: "#2E5418", solid: "#4A7D29" }, dark: { bg: "#3F6128", ring: "#8DC06A", ink: "#F5F7FC", solid: "#7FB55A" } },
-  depart    : { light: { bg: "#D8E6D3", ring: "#104911", ink: "#104911", solid: "#104911" }, dark: { bg: "#2C4F2A", ring: "#7FB77A", ink: "#F5F7FC", solid: "#3E7A3A" } },
+  // v794 (A2, validée) : mêmes couleurs que les états — arrivée #8ECAE6 · production = Montage méca #1D3557 (une seule couleur au Gantt) · tests #FFB703 · packing = Packaging #2A9D8F · départ = Expédiée #2D6A4F.
+  arrivee   : { light: { bg: "#E8F4FA", ring: "#8ECAE6", ink: "#1B4F66", solid: "#8ECAE6" }, dark: { bg: "#3A5C6B", ring: "#8ECAE6", ink: "#F5F7FC", solid: "#8ECAE6" } },
+  production: { light: { bg: "#D2D7DD", ring: "#1D3557", ink: "#1D3557", solid: "#1D3557" }, dark: { bg: "#34466A", ring: "#8FA8D0", ink: "#F5F7FC", solid: "#5677A8" } },
+  tests     : { light: { bg: "#FFF1CD", ring: "#FFB703", ink: "#5C4300", solid: "#FFB703" }, dark: { bg: "#6B5214", ring: "#FFB703", ink: "#F5F7FC", solid: "#FFB703" } },
+  finProd   : { light: { bg: "#D4EBE9", ring: "#2A9D8F", ink: "#155048", solid: "#2A9D8F" }, dark: { bg: "#1F5550", ring: "#6FC7BC", ink: "#F5F7FC", solid: "#3DB3A4" } },
+  depart    : { light: { bg: "#D5E1DC", ring: "#2D6A4F", ink: "#1F4A37", solid: "#2D6A4F" }, dark: { bg: "#2A4A3C", ring: "#7FC09F", ink: "#F5F7FC", solid: "#4E9A75" } },
 };
 // « Payé » (Cash in) garde son vert : ce n'est pas une étape du Calendrier.
 const PAID_HUE = { light: { bg: "#B4DDB9", ring: "#89BA91", ink: "#17321D" }, dark: { bg: "#376E4C", ring: "#6FB088", ink: "#FFFFFF" } };

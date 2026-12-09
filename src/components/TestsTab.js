@@ -12,7 +12,7 @@ import { fmt, toLocalISO } from "../parsers";
 import { useMentions } from "../mentionContext";
 import { CARD, H_SUB } from "./ManagerParts";
 import { CertifChip } from "./FicheContrat";
-import { NavIcon, PjPlate, pressable, Segmented, selInk } from "./SharedUI";
+import { NavIcon, PjPlate, pressable, Segmented, selInk, LateMark } from "./SharedUI";
 import { BENCHES, benchOf, nextByBench, packRows, byMonth } from "../benchModel";
 import { DateChip, IconChip } from "./leadChips"; // v497
 import { SECTIONS, DEFAULT_TEST_CATALOG, setTestPeople, peopleOfPlan, setPlanPeople, catalogOf, testersOf, planOf, activeSections, selectedIds, toggleTest, setExtra, setNote, assignTester, unassignTester, setAssignDates, setAssignDays, effDays, runsOf, daysOf, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, newId, packLanes, addDaysIso, mondayOf, testerOfEmail, doneIds, progressOf, TEST_STATUS, statusOf, statusByOf, setStatus, isForced, setForced } from "../testPlan";
@@ -232,7 +232,7 @@ function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches, more, no
         return (<div key={b} style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "14px 16px 10px", minWidth: 0, display: "flex", flexDirection: "column", gap: 10, alignSelf: "start" }}>{/* v757 : filet (V728), sans icône */}
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
             <h3 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: T.ink900 }}>Banc {b}</h3>
-            <span style={{ marginLeft: "auto", fontSize: 13, color: late ? T.red600 : T.ink500, fontWeight: late ? 600 : 500, textAlign: "right", display: "inline-flex", alignItems: "center", gap: 7 }}>{late && <i aria-hidden="true" style={{ width: 7, height: 7, background: T.red500, transform: "rotate(45deg)", flexShrink: 0 }} />}{st}</span>
+            <span style={{ marginLeft: "auto", fontSize: 13, color: late ? T.red600 : T.ink500, fontWeight: late ? 600 : 500, textAlign: "right", display: "inline-flex", alignItems: "center", gap: 7 }}>{late && <LateMark c={T.red600} />}{st}</span>
           </div>
           {cur.map(x => <BenchCard key={x.r.pj} {...x} solo={cur.length === 1} testers={testers} catalog={catalog} on={on} onPick={onPick} />)}
           {!cur.length && <div style={{ border: "1.5px dashed " + T.line, borderRadius: 12, minHeight: 96, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 12, fontSize: 13, color: T.ink500 }}>
@@ -938,7 +938,7 @@ export function TesterTimeline({ doc, rows, testers, catalog, conflicts, commit,
   const labelCell = { width: LABEL_W, flexShrink: 0, padding: "8px 14px", borderRight: "1px solid " + T.line, boxSizing: "border-box" };
   const rowStyle = { display: "flex", borderBottom: "1px solid " + T.line, alignItems: "stretch", minHeight: LANE_H2 };
   const actBtn = { border: "none", background: "transparent", color: T.ink700, cursor: "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 500, padding: "2px 0", minHeight: 24, textDecoration: "underline", textUnderlineOffset: 3 };
-  const lateMark = <i aria-hidden="true" style={{ display: "inline-block", width: 7, height: 7, background: T.red500, transform: "rotate(45deg)", marginRight: 7, verticalAlign: 1 }} />;
+  const lateMark = <span style={{ display: "inline-flex", verticalAlign: -2, marginRight: 6 }}><LateMark c={T.red600} /></span>; // v794 : horloge
   const nameCell = (t, row) => edit === t.id
     ? <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <input defaultValue={t.name} onBlur={e => { const v = e.target.value.trim(); if (v && v !== t.name) upd(t.id, { name: v }); }} style={field()} aria-label="Nom" />

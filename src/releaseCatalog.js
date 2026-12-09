@@ -2529,4 +2529,8 @@ export const RELEASE_CATALOG = [
   { v: "793", t: "SAV / MES, sous-pages plus lisibles", items: [
     ["SAV / MES", "Maquette v793 (B1, C1 ; Compétences inchangée à la demande) : Disponibilités — cases de 46 px, en-tête « lu 7 » (semaine au-dessus des lundis), cases en mots courts (n° du PJ, « pas d'int. », « congés », « form. »), « Disponibles » gris, rouge sous la taille d'une équipe ; Parc — cinq colonnes avec deuxième ligne grise (fournitures et tickets sous le PJ, application, mise en service, n° de contrat), zones de la carte en mots + point ; KPI — KRow nomme les valeurs absentes dans une phrase, HBars vide masquée, Reçus et Clos séparés, double point corrigé ; Planning — demandes sans trait orange, date rouge seulement une fois dépassée, nombre en gris"],
   ] },
+  { v: "794", t: "Une couleur par étape, horloge pour les retards", items: [
+    ["Tout le site", "Maquette v794 (A2, B1, C2) : étapes du Gantt / Calendrier = couleurs des états (STAGE_HUES : arrivée #8ECAE6, production #1D3557 seule couleur, tests #FFB703, packing #2A9D8F, départ #2D6A4F) ; Montage élec #3A6494 (ex-#48CAE4) ; confettis aux mêmes couleurs"],
+    ["Tout le site", "Retard = LateMark (horloge Phosphor, SharedUI) au lieu du losange ; Pill bad en point rond sauf texte de retard (isLateWord) ; autres défauts rouges (risque, problème, P1, bug) en point rond ; surcharge KPI « ! » ; T.fontMono = Satoshi (JetBrains Mono retirée) ; kits Onboarding, Achats, Production turbines et Production ORC régénérés"],
+  ] },
 ];

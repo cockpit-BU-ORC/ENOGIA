@@ -1447,7 +1447,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
               <span style={{ textAlign: "right" }}>Prête le</span>
             </div>
             {upcoming.map(({ t, s }) => { const st = STEP[t.step] || T_STEPS[0], pc = P[st.ph] || P.att;
-              const end = s.missing ? <><b style={{ color: T.red600 }}>◆ Arbre manquant</b><small>pas d'arbre en cours</small></>
+              const end = s.missing ? <><b style={{ color: T.red600 }}>Arbre manquant</b><small>pas d'arbre en cours</small></>
                 : s.noRoue ? <><b style={{ color: P.wait.ink }}>Roue à attribuer</b><small>{t.step === "s1" ? "en stock, testée sans roue" : "testée sans roue le " + fmtD(offDate(s.end))}</small></>
                 : <><b>{fmtD(offDate(s.end))}</b><small>{s.wait || s.tableWait || s.benchWait ? "dont " + [s.wait ? fmtJ(s.wait) + " d'attente arbre" : "", s.tableWait ? fmtJ(s.tableWait) + " d'attente table" : "", s.benchWait ? fmtJ(s.benchWait) + " d'attente banc" : ""].filter(Boolean).join(", ") : t.affaire || " "}</small></>;
               return (<div key={t.id} style={{ display: "grid", gridTemplateColumns: "210px 1fr 150px", gap: 10, alignItems: "center", minHeight: 46, borderTop: "1px solid " + T.line }}>
@@ -1543,7 +1543,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     const mounted = Object.values(S.arbres).filter(a => M.used.has(a.id));
     const nAvail = M.availableArbres().length;
     // v763 (règles V726, V727) : un repère = le mot dans la couleur du jugement, losange pour un blocage, sans fond
-    const chip = (ok, txt, soft) => <span style={{ display: "block", marginTop: 3, fontSize: 12, fontWeight: soft ? 500 : 600, color: ok ? P.dispo.ink : T.red600 }}>{ok ? "" : "◆ "}{txt}</span>;
+    const chip = (ok, txt, soft) => <span style={{ display: "block", marginTop: 3, fontSize: 12, fontWeight: soft ? 500 : 600, color: ok ? P.dispo.ink : T.red600 }}>{ok ? "" : "! "}{txt}</span>;
     const blocks = {
       pieces: !appro.length && !cq.length && !nc.length ? (
       <section aria-label="Appro, contrôle qualité et non-conformités" style={{ ...card(), display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap", fontSize: FZF.sm, color: T.ink500 }}>

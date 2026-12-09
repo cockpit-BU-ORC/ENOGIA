@@ -160,7 +160,7 @@ function Frise({ all, today }) {
   return <span role="img" aria-label={"Frise des encaissements : " + pts.map(p => (p.r.jalon || "jalon") + " " + fdt(p.d)).join(", ")} style={{ position: "relative", width: 180, height: 22, flex: "none" }}>
     <i style={{ position: "absolute", left: 0, right: 0, top: 10, height: 2, background: T.line }} />
     <i title={"Aujourd'hui"} style={{ position: "absolute", left: pos(today) + "%", top: 2, bottom: 2, width: 1, background: T.ink900 }} />
-    {pts.map(p => <i key={p.r.id} title={(p.r.jalon || "Jalon") + " · " + eur(p.r.montant) + " · " + fdt(p.d) + " · " + ST_LABEL[p.k]} style={{ position: "absolute", left: pos(p.d) + "%", top: 11, width: 11, height: 11, margin: "-5px 0 0 -5px", borderRadius: p.k === "late" ? 2 : "50%", transform: p.k === "late" ? "rotate(45deg) scale(.85)" : "none", border: "2px solid " + T.surface, background: col[p.k] || C.init }} />)}
+    {pts.map(p => <i key={p.r.id} title={(p.r.jalon || "Jalon") + " · " + eur(p.r.montant) + " · " + fdt(p.d) + " · " + ST_LABEL[p.k]} style={{ position: "absolute", left: pos(p.d) + "%", top: 11, width: 11, height: 11, margin: "-5px 0 0 -5px", borderRadius: "50%", border: "2px solid " + T.surface, background: col[p.k] || C.init }} />)}
   </span>;
 }
 function GroupHead({ pj, doc, today, canEdit, collapsed, onToggle, onRename, onMeta, onEpc, onAdd, hidden, owners }) {

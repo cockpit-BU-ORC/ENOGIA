@@ -20,7 +20,7 @@ export function stampOn(el, word = "VALIDÉ") { const r = rectOf(el); if (!r || 
   const d = layer("e-vfx-stamp", box, 160, 52, "<span>" + String(word).replace(/[<>&]/g, "") + "</span>"); setTimeout(() => d.remove(), 2700); }
 export function burstAt(el) { const r = rectOf(el) || { left: window.innerWidth / 2 - 20, top: window.innerHeight / 2 - 20, width: 40, height: 40 }; if (calm()) return;
   const d = layer("e-vfx-burst", r, 64, 64, '<i class="e-vfx-dot">' + CHECK + "</i>" + [0, 1, 2].map(i => '<span class="e-vfx-ring" style="--s:' + (2.2 + i) + ';animation:eFxRing ' + (0.7 + i * 0.25) + "s cubic-bezier(.2,.7,.3,1) " + (i * 0.08) + 's forwards"></span>').join("")); // v653 : ondes (n° 7)
-  const C = ["#A8D5E2", "#0D3B66", "#F4D35E", "#548C2F", "#104911", "#F9A620", "#A8D5E2", "#548C2F"];
+  const C = ["#8ECAE6", "#1D3557", "#FFB703", "#2A9D8F", "#2D6A4F", "#F9A620", "#8ECAE6", "#2A9D8F"]; // v794 : couleurs des étapes (A2)
   C.forEach((c, i) => { const a = i / 8 * Math.PI * 2, s = document.createElement("span"); s.className = "e-vfx-sp"; s.style.background = c; s.style.setProperty("--x", Math.round(Math.cos(a) * 70) + "px"); s.style.setProperty("--y", Math.round(Math.sin(a) * 56) + "px"); d.appendChild(s); });
   setTimeout(() => d.remove(), 1500); }
 // un document vient d'être validé : tampon (ou étincelles pour un grand moment) + le message qui dit ce qui reste
@@ -51,7 +51,7 @@ export function riseAt(el, text = "+1") {
 // 8 · confettis : moments rares (machine expédiée)
 export function confetti() {
   if (typeof document === "undefined" || calm()) return; const L = document.createElement("div"); L.className = "e-vfx-conf"; L.setAttribute("aria-hidden", "true");
-  const C = ["#A8D5E2", "#0D3B66", "#F4D35E", "#548C2F", "#F9A620", "#E15759"];
+  const C = ["#8ECAE6", "#1D3557", "#FFB703", "#2A9D8F", "#F9A620", "#E15759"]; // v794
   for (let i = 0; i < 48; i++) { const p = document.createElement("i"); p.style.left = Math.random() * 100 + "%"; p.style.width = 6 + Math.random() * 5 + "px"; p.style.height = 8 + Math.random() * 6 + "px"; p.style.background = C[i % C.length];
     p.style.setProperty("--sx", (Math.random() - 0.5) * 70 + "px"); p.style.setProperty("--r", Math.random() * 720 + "deg"); p.style.setProperty("--t", 1.6 + Math.random() * 1.3 + "s"); p.style.setProperty("--dl", Math.random() * 0.4 + "s"); L.appendChild(p); }
   document.body.appendChild(L); setTimeout(() => L.remove(), 3600);

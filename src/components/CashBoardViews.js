@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { T, FZ, btn, glassPanel, stageSoft } from "../theme";
 import { statusOf, diffDays } from "../cashinLink";
 import { ST_LABEL, financeKpis, yearCurve, weeksAhead, cashMonths, agedBalance, AGE_BUCKETS, clientDelay, pjList, alertItems } from "../cashBoardModel";
-import { PjPlate, Segmented } from "./SharedUI";
+import { PjPlate, Segmented, NavIcon } from "./SharedUI";
 import { eur, fdt, pillStyle, stDot } from "../cashBoardUi";
 
 const MO = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -195,7 +195,7 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
         {M.pjs.map(p => <tr key={p.pj}><td style={td(null, { ...first, whiteSpace: "nowrap" })}><PjPlate pj={p.pj} /> <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{(doc.labels || {})[p.pj] || ""}</span></td>
           {M.months.map(m => { const c = p.cells[m]; return <td key={m} style={td(m)}>{!c ? <span style={{ color: T.ink300 }}>·</span> :
             /* v782 (demandé : « un peu de couleur pour payé, facture émise, en retard » et « une séparation plus claire quand il y a 2 jalons le même mois ») : une part par statut, trait et fond pâle de la couleur de la légende, retard en rouge ◆ */ <span style={{ display: "inline-flex", flexDirection: "column", gap: 3, alignItems: "stretch", padding: "4px 0" }}>{c.parts.map(pt => <button key={pt.k} type="button" onClick={() => onList(p.pj + " · " + mShort(m) + " · " + KL[pt.k], pt.rows)} aria-label={p.pj + " " + mShort(m) + " : " + kE(pt.s) + ", " + KL[pt.k]} title={pt.rows.map(r => (r.jalon || "Jalon") + " · " + eur(r.montant) + " · " + ST_LABEL[statusOf(r, today).k]).join("\n")}
-              style={{ border: "none", cursor: "pointer", fontFamily: T.font, fontSize: FZ.xs, fontWeight: pt.k === "late" ? 600 : 500, color: pt.k === "late" ? T.red600 : T.ink900, minWidth: 64, minHeight: 24, padding: "2px 7px 2px 9px", borderRadius: 4, fontVariantNumeric: "tabular-nums", textAlign: "right", boxShadow: "inset 3px 0 0 " + C[pt.k], background: "color-mix(in srgb," + C[pt.k] + " " + (pt.k === "late" ? 12 : Math.round(16 + pt.s / maxCell * 22)) + "%," + T.card + ")" }}>{pt.k === "late" ? <span aria-hidden="true" style={{ fontSize: 9, marginRight: 4 }}>◆</span> : null}{kE(pt.s)}</button>)}</span>}</td>; })}
+              style={{ border: "none", cursor: "pointer", fontFamily: T.font, fontSize: FZ.xs, fontWeight: pt.k === "late" ? 600 : 500, color: pt.k === "late" ? T.red600 : T.ink900, minWidth: 64, minHeight: 24, padding: "2px 7px 2px 9px", borderRadius: 4, fontVariantNumeric: "tabular-nums", textAlign: "right", boxShadow: "inset 3px 0 0 " + C[pt.k], background: "color-mix(in srgb," + C[pt.k] + " " + (pt.k === "late" ? 12 : Math.round(16 + pt.s / maxCell * 22)) + "%," + T.card + ")" }}>{pt.k === "late" ? <span aria-hidden="true" style={{ display: "inline-flex", verticalAlign: -2, marginRight: 4 }}><NavIcon name="clock" size={12} /></span> : null}{kE(pt.s)}</button>)}</span>}</td>; })}
           <td style={td(null, { fontWeight: 600, fontSize: FZ.sm, borderLeft: "1px solid " + T.line })}>{kE(p.tot)}</td></tr>)}
       </tbody>
       <tfoot>

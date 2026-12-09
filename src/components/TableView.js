@@ -194,7 +194,7 @@ function RaiMark({r,col}){const ctx=React.useContext(PjDialogCtx),g=raiGate(r.pj
   const c=g.k==="ok"?T.emerald600:g.k==="reserve"?T.amber600:T.red600;
   const lab=g.k==="ok"?"RAI ✓":g.k==="reserve"?(col?"RAI avec réserves":"RAI ~"):(col?"RAI à faire":"RAI !"),go=ctx&&ctx.testsOk&&ctx.openPage?(e=>{e.stopPropagation();ctx.openPage("rai",r.pj);}):null; // v514 : clic = la RAI du PJ dans la page Tests
   const st={marginLeft:col?0:6,fontSize:FZ.xs,fontWeight:600,color:c,border:col?"none":"1px solid "+c,borderRadius:col?6:4,padding:col?"2px 4px":"0 4px",whiteSpace:"nowrap",background:"transparent",fontFamily:"inherit",lineHeight:"inherit",...(col?{display:"inline-flex",alignItems:"center",gap:6}:{})}; // v724 (Encre, point 2) : dans la colonne, losange ou point puis le mot
-  const mk=col?<i aria-hidden="true" style={{width:7,height:7,flexShrink:0,borderRadius:g.k==="reserve"?999:1,transform:g.k==="reserve"?"none":"rotate(45deg)",background:c}}/>:null;
+  const mk=col?<i aria-hidden="true" style={{width:7,height:7,flexShrink:0,borderRadius:999,background:c}}/>:null;
   const tip=g.label+(g.alert?" — départ dans "+Math.max(0,g.left)+" j":"");
   const al=g.k!=="ok"&&g.k!=="reserve"?" e-rai-alert":""; // v545 (« le logo RAI! doit être animé pour le voir et revoir ») : halo qui revient
   return go?<button type="button" onClick={go} title={tip+" · ouvrir la RAI"} aria-label={"Ouvrir la RAI de "+r.pj+" : "+g.label} className={"e-hov"+al} style={{...st,cursor:"pointer","--e-hov-bg":T.surfaceAlt}}>{mk}{lab}</button>:<span title={tip} className={al.trim()||undefined} style={st}>{mk}{lab}</span>;}

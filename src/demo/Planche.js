@@ -3,7 +3,7 @@
 // Rien n'est enregistré. La « Planche des briques » (V451) reste la référence de couverture de npm run check:briques.
 import React, { useRef, useState } from "react";
 import { T, FZ, CAT_PALETTE, stageSoft, inkOn, glassPanel, navTokens } from "../theme";
-import { NavIcon, Btn, IconBtn, Segmented, Chip, ChipGroup, Pill, Panel, Tabs, StepRibbon, EmptyState, HowTo, HoverPop, linkBtn, tileBtn, selInk, notify, Toaster, SortTh, useSort, tableTh, tableTd } from "../components/SharedUI";
+import { NavIcon, LateMark, Btn, IconBtn, Segmented, Chip, ChipGroup, Pill, Panel, Tabs, StepRibbon, EmptyState, HowTo, HoverPop, linkBtn, tileBtn, selInk, notify, Toaster, SortTh, useSort, tableTh, tableTd } from "../components/SharedUI";
 import { MoreMenu } from "../components/MoreMenu";
 import { LeadChip, DateChip } from "../components/leadChips";
 import { KpiRow } from "../components/ManagerParts";
@@ -22,7 +22,7 @@ const Cap = ({ children }) => <div style={{ fontSize: 12, color: T.ink500, margi
 const Swatch = ({ c, name, sub, ring }) => <div style={{ display: "flex", flexDirection: "column", gap: 4, width: 112 }}>
   <span style={{ height: 40, borderRadius: 8, background: c, border: "1px solid " + (ring ? T.line : "transparent") }} />
   <span style={{ fontSize: 12, color: T.ink900, fontWeight: 500 }}>{name}</span><span style={{ fontSize: 12, color: T.ink500, fontFamily: T.fontMono }}>{sub || c}</span></div>;
-const Dot = ({ c, late }) => <span aria-hidden="true" style={{ width: 7, height: 7, background: c, display: "inline-block", borderRadius: late ? 1 : 999, transform: late ? "rotate(45deg)" : "none" }} />;
+const Dot = ({ c, late }) => late ? <LateMark c={c} /> : <span aria-hidden="true" style={{ width: 8, height: 8, background: c, display: "inline-block", borderRadius: 999 }} />;
 // une animation : le bouton « Jouer » la lance sur la cible posée à côté
 function Fx({ name, rule, play, target }) {
   const ref = useRef(null);
@@ -95,11 +95,11 @@ export function Planche({ Fiche }) {
       <Row gap={6}>{CAT_PALETTE.map(c => <span key={c} title={c} style={{ width: 40, height: 24, borderRadius: 4, background: c }} />)}</Row>
     </Sec>
 
-    <Sec title="Textes" rule="Funnel Display pour les titres et les chiffres, Satoshi pour le texte, JetBrains Mono pour les identifiants. Une seule échelle ; rien sous 12 px ; graisses 400, 500, 600">
+    <Sec title="Textes" rule="Funnel Display pour les titres et les chiffres, Satoshi pour le texte et les identifiants (deux polices seulement). Une seule échelle ; rien sous 12 px ; graisses 400, 500, 600">
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {[["hero", 44], ["xxl", 36], ["xl", 28], ["lg", 20]].map(([k, s]) => <div key={k} style={{ fontFamily: T.fontDisplay, fontSize: s, fontWeight: 500, color: T.ink900, lineHeight: 1.15 }}>Titre {s} px <span style={{ fontSize: 12, color: T.ink500, fontFamily: T.font }}>FZ.{k}</span></div>)}
         {[["md", 16], ["sm", 14], ["xs", 12]].map(([k, s]) => <div key={k} style={{ fontSize: s, color: T.ink900 }}>Texte courant {s} px, la machine part le {dateWords("2026-12-30")} <span style={{ fontSize: 12, color: T.ink500 }}>FZ.{k}</span></div>)}
-        <div style={{ fontSize: 14, color: T.ink900 }}>Identifiant <span style={{ fontFamily: T.fontMono, fontWeight: 600 }}>PJ903-1 · INT-086</span> · chiffres tabulaires <span style={{ fontVariantNumeric: "tabular-nums" }}>1 234,50 €</span></div>
+        <div style={{ fontSize: 14, color: T.ink900 }}>Identifiant <span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>PJ903-1 · INT-086</span> · chiffres tabulaires <span style={{ fontVariantNumeric: "tabular-nums" }}>1 234,50 €</span></div>
         <div style={{ fontSize: 14, color: T.ink900 }}>Dates en mots : {dateWords("2026-12-09")} · {dateWords("2027-01-03")} · une mention s'écrit <span style={{ color: T.violet600, fontWeight: 500 }}>@Lou Martin</span></div>
       </div>
     </Sec>
@@ -141,7 +141,7 @@ export function Planche({ Fiche }) {
         <span style={{ fontSize: 12, color: T.ink500 }}>OK vert plein, NOK rouge plein</span></Row>
     </Sec>
 
-    <Sec title="Statuts et repères" rule="Un statut = point + mot, sans fond ; un retard = losange rouge ; un repère en tête de ligne n'a pas de fond (chiffre dans la couleur du jugement)">
+    <Sec title="Statuts et repères" rule="Un statut = point + mot, sans fond ; un retard = petite horloge rouge + mot ; un autre défaut = point rouge ; un repère en tête de ligne n'a pas de fond (chiffre dans la couleur du jugement)">
       <Row gap={16}><Pill tone="ok">Validé</Pill><Pill tone="warn">En attente</Pill><Pill tone="bad">En retard</Pill><Pill tone="neutral">Brouillon</Pill><Pill tone="muted">Archivé</Pill>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: T.red600, fontWeight: 600 }}><Dot c={T.red600} late />14 en retard</span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: T.ink900 }}><Dot c={T.emerald600} />Confirmée</span></Row>
