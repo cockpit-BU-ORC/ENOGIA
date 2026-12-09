@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v793",
+    date: "2026-12-09",
+    title: "V793 : SAV / MES, sous-pages plus lisibles",
+    items: [
+      { t: "SAV / MES", d: "Disponibilités : chaque case dit ce qu'elle est (n° du PJ, congés, pas d'intervention) et le nombre de disponibles ne passe en rouge que sous une équipe" },
+      { t: "SAV / MES", d: "Parc en cinq colonnes sans défilement de côté ; KPI sans cases vides ; demandes des chefs de projet sans trait orange" },
+    ],
+  },
+  {
     id: "2026-12-v792",
     date: "2026-12-09",
     title: "V792 : Rapport CODIR plus lisible",

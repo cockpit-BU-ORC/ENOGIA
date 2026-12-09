@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V787** : **Carte des PJ plus lisible** : maquette v787 codée (A1, B1, C1, style Graphite gardé : épingles et chiffres à 12 px, étiquettes espacées et dates en mots, onglets en mots, liste par pays sous la carte).
 - **V786** : **Fermetures de l'atelier plus lisibles** : maquette v786 codée (A1, B1, C1 : liste triée avec dates en mots et jours ouvrés perdus, ajout sur place, ligne ouverte en modification au clic, Supprimer dans ⋯ avec « Annuler »).
 - **V785** : **Personnes et accès plus lisibles** : maquette v785 codée (A1, B1, C1 : Personnes en tableau, ligne ouverte au clic ; rôles à gauche dans Accès par page ; niveaux en mots ; barre d'enregistrement seulement avec un changement).
 - **V784** : **Retards plus lisibles** : maquette v784 codée (A1, B1, C1 : bloc « À expliquer » avec « Déclarer N j », causes sans retard en une ligne, cartes à filet, dates en mots ; Analyse : déclaré + à expliquer par PJ).

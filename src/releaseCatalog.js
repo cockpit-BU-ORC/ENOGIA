@@ -2526,4 +2526,7 @@ export const RELEASE_CATALOG = [
   { v: "792", t: "Rapport CODIR plus lisible", items: [
     ["Rapport CODIR", "Maquette v792 (A1, B1, C1), écran de préparation seulement (pages imprimées inchangées) : barre sur une ligne (« Rapport CODIR du 9 déc. », « changer la date », Chip toggle, un seul compte, Btn pri, IconBtn croix) ; raccourcis en liens « Choisir : tous · hors expédiés · à risque · à risque et vigilance · aucun » ; ligne sans fond, voyant le plus grave en point + mot (À risque / Vigilance), « expédiée » en gris ; textes ≥ 12 px ; téléphone (< 700 px) : Segmented Projets / Aperçu / Réglages, Exporter collé en bas"],
   ] },
+  { v: "793", t: "SAV / MES, sous-pages plus lisibles", items: [
+    ["SAV / MES", "Maquette v793 (B1, C1 ; Compétences inchangée à la demande) : Disponibilités — cases de 46 px, en-tête « lu 7 » (semaine au-dessus des lundis), cases en mots courts (n° du PJ, « pas d'int. », « congés », « form. »), « Disponibles » gris, rouge sous la taille d'une équipe ; Parc — cinq colonnes avec deuxième ligne grise (fournitures et tickets sous le PJ, application, mise en service, n° de contrat), zones de la carte en mots + point ; KPI — KRow nomme les valeurs absentes dans une phrase, HBars vide masquée, Reçus et Clos séparés, double point corrigé ; Planning — demandes sans trait orange, date rouge seulement une fois dépassée, nombre en gris"],
+  ] },
 ];

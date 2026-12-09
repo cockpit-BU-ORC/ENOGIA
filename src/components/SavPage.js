@@ -530,15 +530,17 @@ function ResaPanel({ resa, onResa, n }) {
 }
 function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
   const t0 = todayIso(), days = useMemo(() => { const out = []; let d = addDaysIso(mondayOf(t0), -56); while (out.length < 100) { if (!isWE(d)) out.push(d); d = addDaysIso(d, 1); } return out; }, [t0]); // v423 : 8 semaines de passé
-  const dispoSc = useRef(null); useEffect(() => { const el = dispoSc.current; if (el) el.scrollLeft = 40 * 26; }, []); // ouverture sur la semaine en cours
+  const dispoSc = useRef(null); useEffect(() => { const el = dispoSc.current; if (el) el.scrollLeft = 40 * 46; }, []); // ouverture sur la semaine en cours (v793 : cases de 46 px)
   const [form, setForm] = useState(null); // { name, from, to, kind }
   const P = n => dispo[n] || {};
   const setP = (n, patch) => onSave({ ...dispo, [n]: { ...P(n), ...patch } });
   const cycle = (n, d) => { const cur = (P(n).days || {})[d], next = !cur ? "nondispo" : cur === "nondispo" || cur === "off" ? "conge" : cur === "conge" ? "formation" : ""; onSave(setAbsence(dispo, n, d, d, next)); }; // v422 : non dispo, puis congés, puis disponible
   const coarse = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches; // v443 (audit) : cases de 40 px au doigt
-  const CW = coarse ? 40 : 26, LW = coarse ? 150 : 210, busyOf = (n, d) => Object.values(inters || {}).some(i => i && i.a && i.b && i.st !== "Annulée" && i.a <= d && i.b >= d && [i.resp, ...(i.who || [])].includes(n));
-  const tone = { nondispo: [T.amber100, T.amber600, "ND"], off: [T.amber100, T.amber600, "ND"], conge: [T.violet100, T.violet600, "C"], formation: [T.teal100, T.teal600, "F"] };
-  const cnt = d => availTechs(techs, dispo, d).length;
+  // v793 (maquette v793, B1) : cases de 46 px, en-tête « lu 7 » sur une ligne (semaine au-dessus des lundis), une case dit ce qu'elle est en mots courts
+  // (n° du PJ en intervention, « pas d'int. », « congés », « form. ») ; « Disponibles » en gris, rouge seulement sous la taille d'une équipe
+  const CW = 46, LW = coarse ? 150 : 210, busyOf = (n, d) => Object.values(inters || {}).find(i => i && i.a && i.b && i.st !== "Annulée" && i.a <= d && i.b >= d && [i.resp, ...(i.who || [])].includes(n));
+  const tone = { nondispo: [T.amber600, "pas d'int."], off: [T.amber600, "pas d'int."], conge: [T.violet600, "congés"], formation: [T.teal600, "form."] };
+  const cnt = d => availTechs(techs, dispo, d).length, team = (resa && resa.team) || 2;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <Panel soft level={2} title="Équipe et ressources" right={<MoreMenu label="Autres actions : équipe" items={[{ label: "Modifier la liste (" + techs.length + ")", onClick: onTeam }]} />}>
       {!techs.length ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun technicien : « Modifier la liste » pour ajouter l'équipe.</div>
@@ -558,28 +560,27 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
         <span style={{ fontSize: 12, color: T.ink500 }}>Samedis et dimanches ignorés</span></form>}
     </Panel>
     <ResaPanel resa={resa} onResa={onResa} n={techs.filter(n => !P(n).exclu).length} />
-    <Panel soft level={2} title="Calendrier des disponibilités" pad={0} right={<span style={{ fontSize: 12, color: T.ink500, padding: "12px 14px 0 0" }}>Clic sur un jour : non dispo, puis congés, puis disponible</span>}>
+    <Panel soft level={2} title="Calendrier des disponibilités" pad={0} right={<span style={{ fontSize: 12, color: T.ink500, padding: "12px 14px 0 0" }}>Clic sur un jour : pas d'intervention, puis congés, puis formation, puis disponible</span>}>
       <div ref={dispoSc} style={{ overflowX: "auto" }}><div style={{ width: LW + days.length * CW }}>
         <div style={{ display: "flex", position: "sticky", top: 0, background: T.surface, borderBottom: "1px solid " + T.line }}>
           <div style={{ width: LW, flexShrink: 0, position: "sticky", left: 0, background: T.surface, zIndex: 2 }} />
           {days.map(d => { const w = new Date(d + "T12:00:00").getDay(); return <div key={d} style={{ width: CW, flexShrink: 0, textAlign: "center", fontSize: 12, padding: "3px 0", borderLeft: (w === 1 ? "2px solid " : "1px solid ") + T.line, boxShadow: d === t0 ? "inset 1px 0 0 " + T.ink900 + ", inset -1px 0 0 " + T.ink900 : undefined, textDecoration: d === t0 ? "underline" : "none", textUnderlineOffset: 3 }}>
-            {w === 1 && <div style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>S{isoWeek(d)}</div>}<div style={{ color: T.ink500 }}>{DOW[w].charAt(0).toUpperCase()}</div><b style={{ fontWeight: 600, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{d.slice(8, 10)}</b></div>; })}
+            <div style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", minHeight: 16 }}>{w === 1 ? "S" + isoWeek(d) : ""}</div><div style={{ whiteSpace: "nowrap", color: d === t0 ? T.ink900 : T.ink500, fontWeight: d === t0 ? 600 : 500, fontVariantNumeric: "tabular-nums" }}>{DOW[w]} {Number(d.slice(8, 10))}</div></div>; })}
         </div>
         {techs.map(n => { const p = P(n); return <div key={n} style={{ display: "flex", borderBottom: "1px solid " + T.line, opacity: p.exclu ? 0.5 : 1 }}>
           <div style={{ width: LW, flexShrink: 0, position: "sticky", left: 0, zIndex: 1, background: T.card, padding: "0 12px", display: "flex", alignItems: "center", fontSize: FZ.sm, fontWeight: 600, color: T.ink900, borderRight: "1px solid " + T.line, minHeight: 34 }}>{n}</div>
           {days.map(d => { const k = (p.days || {})[d], why = unavailableWhy(dispo, n, d), wk = !k && !p.exclu && why, busy = busyOf(n, d), tn = tone[k];
-            return <button key={d} type="button" disabled={!!p.exclu} onClick={() => cycle(n, d)} title={n + " · " + fdd(d) + " : " + (why || "disponible") + (busy ? " · en intervention" : "")} aria-label={n + ", " + fdd(d) + " : " + (why || "disponible")}
-              style={{ width: CW, flexShrink: 0, minHeight: coarse ? 40 : 34, border: "none", borderLeft: (new Date(d + "T12:00:00").getDay() === 1 ? "2px solid " : "1px solid ") + T.line, padding: 0, cursor: p.exclu ? "default" : "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 600,
-                background: tn ? tn[0] : wk ? hatch("color-mix(in srgb, " + T.ink300 + " 30%, transparent)", "transparent") : busy ? T.info100 : "transparent", color: tn ? tn[1] : T.info600 }}>{tn ? tn[2] : busy ? "•" : ""}</button>; })}
+            return <button key={d} type="button" disabled={!!p.exclu} onClick={() => cycle(n, d)} title={n + " · " + fdd(d) + " : " + (why || "disponible") + (busy ? " · en intervention" + (busy.pj ? " (" + busy.pj + ")" : "") : "")} aria-label={n + ", " + fdd(d) + " : " + (why || "disponible")}
+              style={{ width: CW, flexShrink: 0, minHeight: coarse ? 40 : 34, border: "none", borderLeft: (new Date(d + "T12:00:00").getDay() === 1 ? "2px solid " : "1px solid ") + T.line, padding: 0, cursor: p.exclu ? "default" : "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden",
+                background: tn ? "transparent" : wk ? hatch("color-mix(in srgb, " + T.ink300 + " 30%, transparent)", "transparent") : busy ? T.info100 : "transparent", color: tn ? tn[0] : T.info600 }}>{tn ? tn[1] : busy ? (busy.pj || "interv.") : ""}</button>; })}
         </div>; })}
         <div style={{ display: "flex", background: T.surface }}>
           <div style={{ width: LW, flexShrink: 0, position: "sticky", left: 0, background: T.surface, padding: "0 12px", display: "flex", alignItems: "center", fontSize: 12, fontWeight: 600, color: T.ink700, minHeight: 30, borderRight: "1px solid " + T.line }}>Disponibles</div>
-          {days.map(d => { const c = cnt(d); return <div key={d} style={{ width: CW, flexShrink: 0, textAlign: "center", fontSize: 12, fontWeight: 600, lineHeight: "30px", borderLeft: "1px solid " + T.line, color: c ? T.ink900 : T.red600, fontVariantNumeric: "tabular-nums" }}>{c}</div>; })}
+          {days.map(d => { const c = cnt(d), low = c < team; return <div key={d} title={low ? "Moins d'une équipe libre (" + team + " personnes)" : undefined} style={{ width: CW, flexShrink: 0, textAlign: "center", fontSize: 12, fontWeight: low ? 600 : 500, lineHeight: "30px", borderLeft: "1px solid " + T.line, color: low ? T.red600 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{c}</div>; })}
         </div>
       </div></div>
       <div style={{ padding: "8px 14px", fontSize: 12, color: T.ink500, display: "flex", gap: 14, flexWrap: "wrap", borderTop: "1px solid " + T.line }}>
-        <span><b style={{ color: T.amber600 }}>ND</b> non dispo : journée travaillée, pas d'intervention</span><span><b style={{ color: T.violet600 }}>C</b> congés</span><span><b style={{ color: T.info600 }}>•</b> en intervention</span>
-        <span>« Disponibles » = personnes qui comptent pour le planning des chefs de projet</span></div>
+        <span>« pas d'int. » = journée travaillée, pas d'intervention</span><span>« Disponibles » = personnes qui comptent pour le planning des chefs de projet, en rouge sous une équipe ({team})</span></div>
     </Panel>
   </div>;
 }
@@ -722,14 +723,15 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
       {legend}
     </div>
     {canEdit ? <>
-      <Panel soft icon="comments" level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>Demandes des chefs de projet {pend.length + chgs.length > 0 && <Pill tone="warn">{pend.length + chgs.length}</Pill>}</span>}>
-        {chgs.map(d => { const c = changeOf(d), I = d.iid ? inters[d.iid] : null; return <div key={"c" + d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 0, boxShadow: "inset 3px 0 0 " + T.amber500, paddingLeft: 12 }}>
-          <DateChip d={c.date} tone="warn" /><PjPlate pj={d.pj} /><span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm, color: T.ink900 }}><b style={{ fontWeight: 600 }}>Changement de date demandé</b> · {d.obj || "—"}
+      <Panel soft icon="comments" level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>Demandes des chefs de projet {pend.length + chgs.length > 0 && <span style={{ fontSize: 13, fontWeight: 500, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{pend.length + chgs.length}</span>}</span>}>
+        {/* v793 (maquette v793, C1) : une demande en attente n'est pas un retard : plus de trait orange ni de date orange ; la date passe en rouge seulement une fois dépassée */}
+        {chgs.map(d => { const c = changeOf(d), I = d.iid ? inters[d.iid] : null; return <div key={"c" + d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12 }}>
+          <DateChip d={c.date} tone={c.date && c.date < todayIso() ? "bad" : ""} /><PjPlate pj={d.pj} /><span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm, color: T.ink900 }}><b style={{ fontWeight: 600 }}>Changement de date demandé</b> · {d.obj || "—"}
             <div style={{ fontSize: 12, color: T.ink700 }}>{d.iid ? d.iid + " · " : ""}{I && I.a ? "actuellement du " + fd(I.a) + " au " + fd(I.b) : "à partir du " + fdd(d.date)} → à partir du {fdd(c.date)} · {c.days} j · par {c.by || d.by || "—"}{c.note ? " · « " + c.note + " »" : ""}</div></span>
           <input value={notes["c" + d.id] || ""} onChange={e => setNotes(n => ({ ...n, ["c" + d.id]: e.target.value }))} placeholder="Réponse (facultative)" aria-label={"Réponse au changement de date " + d.pj} style={{ ...inp(), width: 200 }} />
           <Btn v="ghost" size="sm" onClick={() => onAnswerChange(d, false, notes["c" + d.id])}>Refuser</Btn><Btn v={firstAct === "c" + d.id ? "pri" : "sec"} size="sm" onClick={() => onAnswerChange(d, true, notes["c" + d.id])}>Accepter les nouvelles dates</Btn></div>; })}
-        {dems.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucune demande pour l'instant</div> : dems.slice(0, 12).map(d => <div key={d.id} className="e-dem-row" style={{ ...(d.st === "attente" ? { boxShadow: "inset 3px 0 0 " + T.amber500, paddingLeft: 12 } : {}), display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12 }}>
-          <DateChip d={d.date} tone={d.st === "attente" ? "warn" : ""} /><PjPlate pj={d.pj} />{d.newPj && <Pill tone="warn">nouveau PJ</Pill>}<span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm, color: T.ink900 }}>{d.obj || "—"}<div style={{ fontSize: 12, color: T.ink500 }}>{nomOf(d.pj)} · demandé par {d.by || "—"} · à partir du {fdd(d.date)} · {d.days || 1} j</div></span>
+        {dems.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucune demande pour l'instant</div> : dems.slice(0, 12).map(d => <div key={d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12 }}>
+          <DateChip d={d.date} tone={d.st === "attente" && d.date && d.date < todayIso() ? "bad" : ""} /><PjPlate pj={d.pj} />{d.newPj && <Pill tone="warn">nouveau PJ</Pill>}<span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm, color: T.ink900 }}>{d.obj || "—"}<div style={{ fontSize: 12, color: T.ink500 }}>{nomOf(d.pj)} · demandé par {d.by || "—"} · à partir du {fdd(d.date)} · {d.days || 1} j</div></span>
           {d.st === "attente" ? <>
             <input value={notes[d.id] || ""} onChange={e => setNotes(n => ({ ...n, [d.id]: e.target.value }))} placeholder="Réponse (facultative)" aria-label={"Réponse à la demande " + d.pj} style={{ ...inp(), width: 200 }} />
             <Btn v="ghost" size="sm" onClick={() => onAnswer(d.id, d, false, notes[d.id])}>Refuser</Btn><Btn v={firstAct === "d" + d.id ? "pri" : "sec"} size="sm" onClick={() => onAnswer(d.id, d, true, notes[d.id])}>Accepter</Btn></>
@@ -815,10 +817,16 @@ function KTile({ l, v, sub, tone }) {
     <div style={{ fontFamily: T.fontDisplay, fontSize: 28, letterSpacing: "-0.02em", fontWeight: 500, lineHeight: 1.2, fontVariantNumeric: "tabular-nums", color: tone === "bad" ? T.red600 : tone === "ok" ? T.emerald600 : T.ink900 }}>{v == null ? "—" : v}</div>
     {sub && <div style={{ fontSize: 12, color: T.ink500 }}>{sub}</div>}</div>;
 }
-const KRow = ({ children }) => <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 14 }}>{children}</div>;
-function HBars({ items, fmt = v => v, color }) {
+// v793 (maquette v793, C1) : un chiffre qui n'existe pas encore ne prend pas de case (« — ») : il est nommé dans une phrase sous les chiffres ;
+// une répartition vide (HBars avec title) ne s'affiche pas du tout, plus de « Rien sur la période » répété
+const kEmpty = v => v == null || v === "—";
+const KRow = ({ children }) => { const L = React.Children.toArray(children).filter(Boolean), on = L.filter(c => !kEmpty(c.props.v)), off = L.filter(c => kEmpty(c.props.v)).map(c => c.props.l.charAt(0).toLowerCase() + c.props.l.slice(1));
+  return <>{on.length > 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 14 }}>{on}</div>}
+    {off.length > 0 && <div style={{ fontSize: 12, color: T.ink500, lineHeight: 1.5 }}>Pas encore de valeur pour {off.join(", ").replace(/, ([^,]*)$/, " ni $1")}</div>}</>; };
+function HBars({ items, fmt = v => v, color, title, mt = 0 }) {
   const max = Math.max(1, ...items.map(x => x[1]));
-  if (!items.length) return <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Rien sur la période</div>;
+  if (!items.length) return title ? null : <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Rien sur la période</div>;
+  if (title) return <div style={{ marginTop: mt }}><div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, marginBottom: 6 }}>{title}</div><HBars items={items} fmt={fmt} color={color} /></div>;
   if (max <= 1) return <div style={{ fontSize: FZ.sm, color: T.ink700, lineHeight: 1.6 }}>{items.map(([l, v]) => l + " " + fmt(v)).join(" · ")}</div>; // v771 (point 13) : des barres pleines pour 1 ne disent rien
   return <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{items.map(([l, v]) => <div key={l} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 180px) 1fr auto", gap: 8, alignItems: "center", fontSize: FZ.sm }}>
     <span style={{ color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={l}>{l}</span>
@@ -844,7 +852,7 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
   const noneYet = P.length > 0 && P.every(p => !p.past), nextList = P.filter(p => p.next > 0).sort((a, b) => b.next - a.next), nextSum = nextList.reduce((a, p) => a + p.next, 0);
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <Panel soft level={2} title="Affectation de l'équipe" right={<span style={{ fontSize: 12, color: T.ink500 }}>jours d'intervention (jours ouvrés, responsable ou en appui) {period} · à venir = 90 prochains jours</span>}>
-      {P.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun technicien ni intervention</div> : noneYet ? <div style={{ fontSize: FZ.sm, color: T.ink700, lineHeight: 1.5 }}>{/* v771 (choix C) : une phrase plutôt qu'un tableau de zéros */}Personne n'est encore allé sur site {period}.{nextSum ? <> <b style={{ fontWeight: 600, color: T.ink900 }}>{nextSum} jour{nextSum > 1 ? "s" : ""}</b> {nextSum > 1 ? "sont prévus" : "est prévu"} dans les 90 prochains jours : {nextList.map(p => p.name + " " + p.next + " j").join(", ")}.</> : " Rien n'est prévu dans les 90 prochains jours."}</div> :
+      {P.length === 0 ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun technicien ni intervention</div> : noneYet ? <div style={{ fontSize: FZ.sm, color: T.ink700, lineHeight: 1.5 }}>{/* v771 (choix C) : une phrase plutôt qu'un tableau de zéros */}Personne n'est encore allé sur site {period.replace(/[.]$/, "")}.{nextSum ? <> <b style={{ fontWeight: 600, color: T.ink900 }}>{nextSum} jour{nextSum > 1 ? "s" : ""}</b> {nextSum > 1 ? "sont prévus" : "est prévu"} dans les 90 prochains jours : {nextList.map(p => p.name + " " + p.next + " j").join(", ")}.</> : " Rien n'est prévu dans les 90 prochains jours."}</div> :
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead><tr><th style={tableTh()}>Personne</th><th style={{ ...tableTh(), width: "34%" }}>Jours sur site (12 mois)</th><th style={tableTh({ num: true })}>Occupation</th><th style={tableTh({ num: true })}>À venir (90 j)</th><th style={tableTh({ num: true })}>Responsable</th><th style={tableTh({ num: true })}>En appui</th></tr></thead>
         <tbody>{P.map(p => { const maxD = Math.max(1, ...P.map(x => x.past)); return <tr key={p.name}>
@@ -857,18 +865,16 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
     </Panel>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))", gap: 12 }}>
       <Panel soft level={2} title="Interventions" right={<span style={{ fontSize: 12, color: T.ink500 }}>{period}</span>}>
-        <KRow><KTile l="Sur la période" v={I.count} sub={I.done + " réalisées"} /><KTile l="À venir" v={I.upcoming} /><KTile l="À planifier" v={I.toPlan} tone={I.toPlan ? "bad" : null} sub="sans dates ou sans technicien" />
+        <KRow><KTile l="Sur la période" v={I.count} sub={I.count ? I.done + " réalisée" + (I.done > 1 ? "s" : "") : undefined} /><KTile l="À venir" v={I.upcoming} /><KTile l="À planifier" v={I.toPlan} tone={I.toPlan ? "bad" : null} sub="sans dates ou sans technicien" />
           <KTile l="Durée moyenne" v={I.avgDays == null ? null : String(I.avgDays).replace(".", ",") + " j"} /><KTile l="Réussite" v={pct(I.success)} sub="parmi les clôtures renseignées" />
           <KTile l="Préparation complète" v={pct(I.prepFull)} /><KTile l="Clôture complète" v={pct(I.cloFull)} tone={I.cloFull != null && I.cloFull < 80 ? "bad" : null} /></KRow>
-        <div style={{ fontSize: 12, fontWeight: 500, color: T.ink700 }}>Par type</div>
-        <HBars items={I.byType} color={T.ink700} />
+        <HBars title="Par type" items={I.byType} color={T.ink700} />
       </Panel>
       <Panel soft level={2} title="Tickets" right={<span style={{ fontSize: 12, color: T.ink500 }}>{period}</span>}>
         <KRow><KTile l="Ouverts" v={Tk.open} sub={Tk.high + " en P1 ou P2"} /><KTile l="Ouverts depuis plus de 30 j" v={Tk.over30} tone={Tk.over30 ? "bad" : null} />
-          <KTile l="Reçus / clos" v={Tk.opened + " / " + Tk.closed} /><KTile l="Délai moyen de traitement" v={Tk.avgDays == null ? null : Tk.avgDays + " j"} /><KTile l="Satisfaction client" v={Tk.satisf == null ? null : String(Tk.satisf).replace(".", ",") + " / 5"} /></KRow>
+          <KTile l="Reçus" v={Tk.opened} /><KTile l="Clos" v={Tk.closed} /><KTile l="Délai moyen de traitement" v={Tk.avgDays == null ? null : Tk.avgDays + " j"} /><KTile l="Satisfaction client" v={Tk.satisf == null ? null : String(Tk.satisf).replace(".", ",") + " / 5"} /></KRow>
         <MonthCols months={S.months} series={[{ l: "Reçus", c: T.ink700, get: m => (Tk.byMonth.find(x => x.m === m) || {}).opened || 0 }, { l: "Clos", c: T.ink300, get: m => (Tk.byMonth.find(x => x.m === m) || {}).closed || 0 }]} />
-        <div style={{ fontSize: 12, fontWeight: 500, color: T.ink700 }}>Par type de demande</div>
-        <HBars items={Tk.byType} color={T.ink700} />
+        <HBars title="Par type de demande" items={Tk.byType} color={T.ink700} />
       </Panel>
     </div>
     {canCost && <Panel soft level={2} title="Finance" right={<span style={{ fontSize: 12, color: T.ink500 }}>coûts saisis dans les interventions (mois d'arrivée sur site) {period}</span>}>
@@ -876,8 +882,8 @@ function SavKpiView({ doc, techs, canCost, nomOf }) {
         <KTile l="Contrats de maintenance en cours" v={F.contracts} /><KTile l="Forfaits annuels des contrats" v={eur(F.forfaits)} /></KRow>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
         <div><div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, marginBottom: 6 }}>Coûts par mois</div><MonthCols months={S.months} fmt={eur} series={[{ l: "Coûts", c: T.ink700, get: m => (F.byMonth.find(x => x.m === m) || {}).v || 0 }]} /></div>
-        <div><div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, marginBottom: 6 }}>Par poste</div><HBars items={F.byField} fmt={eur} color={T.ink700} />
-          <div style={{ fontSize: 12, fontWeight: 500, color: T.ink700, margin: "12px 0 6px" }}>Projets les plus coûteux</div><HBars items={F.byPj.map(([pj, v]) => [pj + (nomOf(pj) ? " · " + nomOf(pj) : ""), v])} fmt={eur} color={T.ink700} /></div>
+        <div><HBars title="Par poste" items={F.byField} fmt={eur} color={T.ink700} />
+          <HBars title="Projets les plus coûteux" mt={12} items={F.byPj.map(([pj, v]) => [pj + (nomOf(pj) ? " · " + nomOf(pj) : ""), v])} fmt={eur} color={T.ink700} /></div>
       </div>
     </Panel>}
   </div>;
@@ -898,20 +904,19 @@ function ParcView({ onNew, rows, metaOf, parc, tickets, canEdit, onEdit, onOpenP
     <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un S/N, une fourniture…" aria-label="Rechercher dans le parc" style={{ ...inp(), width: 240 }} />
     {canEdit && onTypes && <MoreMenu label="Autres actions : parc" items={[{ label: "Types de fournitures", onClick: onTypes, hint: "Types proposés : " + fournTypes.join(", ") }]} />}{onNew && <Btn v="pri" size="sm" onClick={onNew}>＋ Projet du parc</Btn>}</div>}>
     {L.length === 0 ? <EmptyState compact icon="gauge" title="Aucun projet" hint="Le parc se remplit avec les machines expédiées du planning ; « ＋ Projet du parc » pour les machines plus anciennes." /> :
-    <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pays: "Lieu", orc: "ORC", fourn: "Fournitures", app: "Application", ctr: "Contrat" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
-      <SortHead fc={fc} filt={P_FILT} sort={sort} onSort={setSort} cols={[["pj", "PJ"], ["pays", "Lieu"], ["orc", "ORC"], ["fourn", "Fournitures ENOGIA"], ["mes", "Mise en service"], ["app", "Application"], ["ctr", "Contrat"], ["prev", "Prochaine préventive"], ["open", "Tickets ouverts", true]]} />
+    <div><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pays: "Lieu", orc: "ORC", fourn: "Fournitures", app: "Application", ctr: "Contrat" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
+      {/* v793 (maquette v793, C1) : cinq colonnes, une deuxième ligne grise par case (fournitures et tickets sous le PJ, application sous le lieu, mise en service sous l'ORC, n° sous le contrat) ; plus de défilement de côté */}
+      <SortHead fc={fc} filt={P_FILT} sort={sort} onSort={setSort} cols={[["pj", "PJ"], ["pays", "Lieu · application"], ["orc", "ORC · mise en service"], ["ctr", "Contrat"], ["prev", "Prochaine préventive"]]} />
       <tbody>{sorted.map(p => { const c = p.info.contrat;
         const edit = () => onEdit(p.pj, { ...p.info, pays: p.info.pays || p.pays });
         return <tr key={p.pj} onClick={() => (onOpenPass ? onOpenPass(p.pj) : canEdit ? edit() : onOpenPj && onOpenPj(p.pj))} className="e-hov e-act-scope" title={onOpenPass ? "Ouvrir le passeport ORC de " + p.pj : undefined} style={{ cursor: "pointer", "--e-hov-bg": T.surface }}>
-          <td style={tableTd()}><PjPlate pj={p.pj} /> <span style={{ color: T.ink900 }}>{p.nom}</span>{p.manuel && <span style={{ marginLeft: 6 }}><Pill tone="muted">hors planning</Pill></span>}
-            {onOpenPass && canEdit && <button type="button" className="e-act" onClick={e => { e.stopPropagation(); edit(); }} aria-label={"Modifier la fiche du parc de " + p.pj} style={{ ...linkBtn(), marginLeft: 8 }}>Modifier</button>}</td>
-          <td style={tableTd()}>{[p.info.ville, p.pays].filter(Boolean).join(", ") || "—"}</td><td style={tableTd()}>{p.gammes.join(", ") || "—"}</td>
-          <td style={tableTd({ wrap: true })}>{fournLabel(p.info.fourn) || "—"}</td>
-          <td style={tableTd()}>{p.info.mes ? fd(p.info.mes) : p.depart ? "partie le " + fd(p.depart) : "—"}</td>
-          <td style={tableTd()}>{p.info.application || "—"}</td>
-          <td style={tableTd()}>{c && c !== "Sans contrat" ? <><Pill tone={p.info.contratStatut === "En cours" ? "ok" : "warn"}>{c}</Pill> <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink500 }}>{p.info.contratNo || ""}</span></> : <Pill tone="muted">Sans contrat</Pill>}</td>
-          <td style={tableTd()}>{p.info.preventive ? fd(p.info.preventive) : "—"}</td>
-          <td style={tableTd({ num: true, ink: p.ouverts ? T.ink900 : T.ink500 })}>{p.ouverts}</td></tr>; })}</tbody></table></div>}
+          <td style={{ ...tableTd({ wrap: true }), height: "auto", padding: "8px" }}><PjPlate pj={p.pj} /> <span style={{ color: T.ink900 }}>{p.nom}</span>
+            {onOpenPass && canEdit && <button type="button" className="e-act" onClick={e => { e.stopPropagation(); edit(); }} aria-label={"Modifier la fiche du parc de " + p.pj} style={{ ...linkBtn(), marginLeft: 8 }}>Modifier</button>}
+            {(p.manuel || fournLabel(p.info.fourn) || p.ouverts > 0) && <div style={{ fontSize: 12, color: T.ink500, marginTop: 2, whiteSpace: "normal" }}>{[p.manuel && "hors planning", fournLabel(p.info.fourn), p.ouverts > 0 && p.ouverts + " ticket" + (p.ouverts > 1 ? "s" : "") + " ouvert" + (p.ouverts > 1 ? "s" : "")].filter(Boolean).join(" · ")}</div>}</td>
+          <td style={{ ...tableTd({ wrap: true }), height: "auto", padding: "8px" }}>{[p.info.ville, p.pays].filter(Boolean).join(", ") || "—"}{p.info.application && <div style={{ fontSize: 12, color: T.ink500, marginTop: 2, whiteSpace: "normal" }}>{p.info.application}</div>}</td>
+          <td style={{ ...tableTd({ wrap: true }), height: "auto", padding: "8px" }}>{p.gammes.join(", ") || "—"}{(p.info.mes || p.depart) && <div style={{ fontSize: 12, color: T.ink500, marginTop: 2, whiteSpace: "normal" }}>{p.info.mes ? "en service le " + fd(p.info.mes) : "partie le " + fd(p.depart)}</div>}</td>
+          <td style={{ ...tableTd({ wrap: true }), height: "auto", padding: "8px" }}>{c && c !== "Sans contrat" ? <><Pill tone={p.info.contratStatut === "En cours" ? "ok" : "warn"}>{c}</Pill>{p.info.contratNo && <div style={{ fontSize: 12, color: T.ink500, marginTop: 2, whiteSpace: "normal" }}>{p.info.contratNo}</div>}</> : <span style={{ color: T.ink500 }}>sans contrat</span>}</td>
+          <td style={{ ...tableTd(), height: "auto", padding: "8px", color: p.info.preventive ? T.ink900 : T.ink500 }}>{p.info.preventive ? fd(p.info.preventive) : "—"}</td></tr>; })}</tbody></table></div>}
   </Panel></>;
 }
 // v336 (demandé : « la carte du parc ne doit pas suivre le choix clair / sombre : mettre une carte comme Google Maps ») : vraie carte routière
@@ -971,7 +976,7 @@ function WorldMap({ points, onPick }) {
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} role="group" aria-label="Régions">
       {MAP_REGIONS.map(([id, l, b]) => { const n = id === "monde" ? points.length : points.filter(p => inBox(p, b)).length, on = reg === id;
         return <button key={id} type="button" aria-pressed={on} onClick={() => goReg(id)} disabled={!n && id !== "monde"}
-          style={{ ...chipStyle(on), minHeight: 32, ...(on || n ? {} : { color: T.ink300 }), cursor: n || id === "monde" ? "pointer" : "default" }}>{l} <span style={{ opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{n}</span></button>; })}</div>
+          style={{ ...chipStyle(false), background: "transparent", minHeight: 32, fontSize: 13, fontWeight: on ? 600 : 500, color: on ? T.ink900 : n ? T.ink500 : T.ink300, cursor: n || id === "monde" ? "pointer" : "default" }}>{on && <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 9, background: T.ink900 }} />}{l} <span style={{ color: T.ink500, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{n}</span></button>; })}</div>
     <div className="enogia-map-split" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 280px", gap: 12, alignItems: "stretch" }}>
       {/* v338 : isolation = les couches de Leaflet (z-index 400 à 1000) restent sous le menu et les fenêtres du site */}
       <div style={{ position: "relative", zIndex: 0, isolation: "isolate", borderRadius: 12, overflow: "hidden", border: "1px solid " + T.line, background: LP.surfaceAlt }}>

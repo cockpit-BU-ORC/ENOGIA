@@ -7173,3 +7173,13 @@ Maquette v792 (maquettes-design/v792-codir.html) validée « GO A1 B1 C1 ». Seu
 - **Ligne d'un PJ (B1)** : sans fond, case à l'encre, voyant le plus grave en point + mot (losange rouge « À risque », point ocre « Vigilance »), « expédiée » en gris ; ligne ≥ 44 px ; textes ≥ 12 px.
 - **Téléphone (< 700 px)** : onglets `Segmented` Projets / Aperçu / Réglages, « Exporter en PDF » collé en bas ; l'aperçu reste monté (impression).
 - Aucune clé `localStorage` ; aucune donnée nouvelle. Fichier : src/components/CodirReport.js.
+
+## V793 — SAV / MES, sous-pages plus lisibles
+
+Maquette v793 (maquettes-design/v793-sav.html) validée « Go sauf compétence » : B1 et C1 codés, Compétences (A) laissée telle quelle.
+
+- **Disponibilités (B1)** : cases de 46 px, en-tête « lu 7 » sur une ligne (S50 au-dessus des lundis), case = n° du PJ en intervention (fond bleu pâle), « pas d'int. », « congés », « form. » en mots colorés sans fond ; ligne « Disponibles » grise, rouge seulement sous la taille d'une équipe (`resa.team`) ; légende des codes retirée.
+- **Parc (C1)** : cinq colonnes (PJ, Lieu · application, ORC · mise en service, Contrat, Prochaine préventive), deuxième ligne grise (hors planning, fournitures, tickets ouverts ; n° de contrat) ; « sans contrat » en mot gris ; plus de défilement de côté ; zones de la carte en mots + point.
+- **KPI (C1)** : `KRow` n'affiche que les chiffres qui existent et nomme les autres (« Pas encore de valeur pour … ») ; `HBars` avec `title` disparaît quand elle est vide ; « Reçus » et « Clos » en deux chiffres ; « 1 janv.. » corrigé.
+- **Planning (C1)** : demandes des chefs de projet sans trait orange, date à l'encre (rouge une fois dépassée), nombre du titre en gris.
+- Aucune clé `localStorage` ; aucune donnée nouvelle. Fichier : src/components/SavPage.js.
