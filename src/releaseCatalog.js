@@ -2458,4 +2458,9 @@ export const RELEASE_CATALOG = [
     ["Demandes", "Mail immédiat à chaque personne citée dans une nouvelle demande (commentaire avec échéance, action de RAI nommée), à chaque destinataire ajouté et à chaque relance ; adresses @enogia.com seulement"],
     ["SAV / MES", "Ticket lié d'une intervention : la liste n'était vide que parce que le n° de PJ s'écrivait autrement (PJ411, PJ411-1, SAV411) ; elle propose les tickets du projet, puis tous les autres, avec leur objet"],
   ] },
+  { v: "775", t: "Finance plus lisible", items: [
+    ["Finance", "Maquette v775 codée en gardant la page : statuts en point + mot sans fond (losange pour un retard), écarts et cases en retard en chiffre rouge sans fond, dates en mots, aujourd'hui en trait d'encre (courbe, frise, mois en cours souligné), un seul libellé de fin sur la courbe, « Encaissé » en encre"],
+    ["Finance", "Jalons : champs de l'en-tête d'un PJ sans cadre jusqu'au survol, « ＋ Jalon » et ⋯ au survol, EPC et options en interrupteurs ; fiche d'un jalon : « Changer de PJ » et « Supprimer » dans ⋯ ; « Ancien tableau » dans ⋯"],
+    ["Finance", "Encaissements : « 291 400 € · 4 factures », groupes en point + mot ; fiche du lundi : envoi automatique en interrupteur, envois datés en mots ; téléphone : deux chiffres clés par ligne"],
+  ] },
 ];

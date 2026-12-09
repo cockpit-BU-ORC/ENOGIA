@@ -89,11 +89,11 @@ test("cash par mois : colonnes continues, totaux et écart cumulé", () => {
 test("menu de statut : facture émise, paiement reçu, relance", () => {
   const f = quickAction(rows, "c", "fact", "2026-11-27", T0);
   expect(f.rows.find(r => r.id === "c").encPrevue).toBe("2026-12-27");
-  expect(f.msg).toMatch(/facture émise le 27\/11/);
+  expect(f.msg).toMatch(/facture émise le 27 nov\./);
   const p = quickAction(rows, "b", "pay", "2026-11-27", T0);
   expect(p.rows.find(r => r.id === "b").encReelle).toBe("2026-11-27");
   expect(p.msg).toMatch(/en 43 j/);
-  expect(quickAction(rows, "b", "relance", null, T0).rows.find(r => r.id === "b").note).toBe("Relance envoyée le 27/11");
+  expect(quickAction(rows, "b", "relance", null, T0).rows.find(r => r.id === "b").note).toMatch(/^Relance envoyée le 27 nov./);
 });
 
 // v609 : un jalon sans identifiant (ou en double) ne fait plus passer plusieurs jalons « payé » d'un coup

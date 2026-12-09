@@ -7,7 +7,7 @@ import { T, FZ, btn, glassPanel, stageSoft } from "../theme";
 import { statusOf, diffDays } from "../cashinLink";
 import { ST_LABEL, financeKpis, yearCurve, weeksAhead, cashMonths, agedBalance, AGE_BUCKETS, clientDelay, pjList, alertItems } from "../cashBoardModel";
 import { PjPlate, Segmented } from "./SharedUI";
-import { eur, fdt, pillStyle } from "../cashBoardUi";
+import { eur, fdt, pillStyle, stDot } from "../cashBoardUi";
 
 const MO = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const mShort = k => MO[+k.slice(5, 7) - 1] + " " + k.slice(2, 4);
@@ -22,21 +22,21 @@ export const toneInk = t => (t === "bad" ? T.red500 : t === "warn" ? T.amber600 
 export const gapTxt = n => (n == null ? "" : n > 0 ? "+" + n + " j" : n < 0 ? "−" + Math.abs(n) + " j" : "0 j");
 export function GapPill({ n }) {
   if (n == null) return null;
-  return <span style={{ fontSize: 12, fontWeight: 600, padding: "1px 6px", borderRadius: 999, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", background: n > 0 ? T.red100 : n < 0 ? T.emerald100 : "transparent", color: n > 0 ? T.red500 : n < 0 ? T.emerald600 : T.ink500 }}>{gapTxt(n)}</span>;
+  return <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: n > 0 ? T.red500 : n < 0 ? T.emerald600 : T.ink500 }}>{gapTxt(n)}</span>;
 }
 
 // ── les six chiffres du haut (un clic ouvre l'onglet qui les détaille) ─────────────────────────────
 export function Kpis6({ rows, today, onGo }) {
   const k = financeKpis(rows, today), late = k.lateN, enc = k.inv;
   const B = [
-    ["Encaissé en " + today.slice(0, 4), eur(k.paidY), T.emerald600, <>attendu fin déc. <b style={{ color: T.ink900, fontWeight: 600 }}>{kE(k.endY)}</b> · initial {kE(k.endI)}</>, "mois"],
+    ["Encaissé en " + today.slice(0, 4), eur(k.paidY), null, <>attendu fin déc. <b style={{ color: T.ink900, fontWeight: 600 }}>{kE(k.endY)}</b> · initial {kE(k.endI)}</>, "mois"],
     ["Paiements en retard", eur(k.late), k.late ? T.red500 : null, <><b style={{ color: T.ink900, fontWeight: 600 }}>{late}</b> facture{late > 1 ? "s" : ""} échue{late > 1 ? "s" : ""} non payée{late > 1 ? "s" : ""}</>, "delais"],
     ["Encours client", eur(enc), null, <>facturé, pas encore payé{enc ? <> · dont <b style={{ color: T.ink900, fontWeight: 600 }}>{Math.round(k.late / enc * 100)} %</b> échu</> : null}</>, "delais"],
     ["À facturer sous 30 jours", eur(k.bill30), null, <><b style={{ color: T.ink900, fontWeight: 600 }}>{k.bill30N}</b> jalon{k.bill30N > 1 ? "s" : ""}{k.billLate ? <> · <span style={{ color: T.red500 }}>{k.billLate} en retard</span></> : null}</>, "jalons"],
     ["Délai de paiement réel", k.avg == null ? "–" : k.avg + " j", k.avg != null && k.ctr != null ? (k.avg > k.ctr ? T.red500 : T.emerald600) : null, k.avg == null ? "aucun paiement mesuré" : <>moyenne des paiements reçus{k.ctr != null ? <> · contrat <b style={{ color: T.ink900, fontWeight: 600 }}>{k.ctr} j</b></> : null}</>, "delais"],
     ["Payés dans le délai", k.onTimeN ? Math.round(k.onTime / k.onTimeN * 100) + " %" : "–", k.onTimeN && k.onTime / k.onTimeN < 0.6 ? T.red500 : null, <><b style={{ color: T.ink900, fontWeight: 600 }}>{k.onTime}</b> sur {k.onTimeN} paiements</>, "delais"],
   ];
-  return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
+  return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12 }}>
     {B.map(([l, v, c, s, to]) => <button key={l} type="button" onClick={() => onGo(to)} className="e-hov" style={{ ...card(), border: "none", textAlign: "left", cursor: "pointer", padding: "14px 16px", minWidth: 0, fontFamily: T.font, color: T.ink900 }}>
       <div style={{ fontSize: FZ.xs, color: T.ink500, fontWeight: 500 }}>{l}</div>
       <div style={{ fontFamily: T.fontDisplay, fontSize: 26, fontWeight: 500, marginTop: 6, color: c || T.ink900, fontVariantNumeric: "tabular-nums" }}>{v}</div>
@@ -48,9 +48,9 @@ export function Kpis6({ rows, today, onGo }) {
 // ── pastille de statut : un clic ouvre le menu sur place ──────────────────────────────────────────
 export function StatusPill({ r, today, canEdit, onMenu }) {
   const k = statusOf(r, today).k, label = ST_LABEL[k] + (r.payeForce ? " (forcé)" : "");
-  if (!canEdit || k === "epc") return <span style={pillStyle(k)}>{label}</span>;
+  if (!canEdit || k === "epc") return <span style={pillStyle(k)}>{stDot(k)}{label}</span>;
   return <button type="button" aria-haspopup="dialog" aria-label={"Statut : " + label + ", changer"} onClick={e => { e.stopPropagation(); onMenu(r.id, e.currentTarget); }}
-    style={{ ...pillStyle(k), border: "none", cursor: "pointer", minHeight: 24, fontFamily: T.font }}>{label}<span aria-hidden="true" style={{ fontSize: 9, opacity: 0.7 }}>▾</span></button>;
+    style={{ ...pillStyle(k), border: "none", cursor: "pointer", minHeight: 24, fontFamily: T.font }}>{stDot(k)}{label}<span aria-hidden="true" style={{ fontSize: 9, opacity: 0.7, color: T.ink500 }}>▾</span></button>;
 }
 export function StatusMenu({ r, anchor, today, onAct, onOpen, onClose }) {
   const ref = useRef(null), k = statusOf(r, today).k;
@@ -104,11 +104,11 @@ function YearCurve({ rows, today }) {
     <path d={line(p => p.ca, 0, cur) + " L" + x(cur) + "," + (H - 24) + " L" + x(0) + "," + (H - 24) + " Z"} fill={C.paid} opacity=".1" />
     <path d={line(p => p.ca, 0, cur)} fill="none" stroke={C.paid} strokeWidth="2.5" />
     {cur < 11 && <path d={line(p => p.ca, cur, 11)} fill="none" stroke={C.inv} strokeWidth="2.5" strokeDasharray="2 4" strokeLinecap="round" />}
-    <line x1={x(cur)} x2={x(cur)} y1="10" y2={H - 24} stroke={T.red500} strokeWidth="1.5" />
+    <line x1={x(cur)} x2={x(cur)} y1="10" y2={H - 24} stroke={T.ink900} strokeWidth="1" />
     <circle cx={x(cur)} cy={yy(pts[cur].ca)} r="5" fill={C.paid} /><circle cx={x(cur)} cy={yy(pts[cur].ci)} r="4" fill={T.card} stroke={C.init} strokeWidth="2" />
-    <text x={x(cur) - 8} y={yy(pts[cur].ca) - 8} textAnchor="end" fontSize="12" fontWeight="600" fill={T.ink900} fontFamily={T.font}>{kE(pts[cur].ca)}</text>
-    <text x={x(cur) - 8} y={yy(pts[cur].ci) + 16} textAnchor="end" fontSize="12" fill={T.ink500} fontFamily={T.font}>initial {kE(pts[cur].ci)}</text>
-    <text x={x(11)} y={yy(pts[11].ca) - 8} textAnchor="end" fontSize="12" fontWeight="600" fill={C.inv} fontFamily={T.font}>{kE(pts[11].ca)} fin d'année</text>
+    {cur < 10 && <text x={x(cur) - 8} y={yy(pts[cur].ca) - 8} textAnchor="end" fontSize="12" fontWeight="600" fill={T.ink900} fontFamily={T.font}>{kE(pts[cur].ca)}</text>}
+    {/* v775 : un seul libellé de fin (attendu et initial), jamais deux textes qui se chevauchent */}
+    <text x={x(11)} y={Math.min(yy(pts[11].ca), yy(pts[11].ci)) - 10} textAnchor="end" fontSize="12" fill={T.ink500} fontFamily={T.font}><tspan fontWeight="600" fill={T.ink900}>{kE(pts[11].ca)} fin déc.</tspan> · initial {kE(pts[11].ci)}</text>
   </svg>;
 }
 export function VueEnsemble({ rows, doc, today, canEdit, onMenu, onOpen, onList, onPlanned }) {
@@ -118,7 +118,7 @@ export function VueEnsemble({ rows, doc, today, canEdit, onMenu, onOpen, onList,
   const bar = (key, label, inv, fc, list, red) => { const t = inv + fc; return <button key={key} type="button" onClick={() => list.length && onList(label, list)} title={label + " : " + eur(t) + " · " + list.length + " jalon" + (list.length > 1 ? "s" : "")} style={{ border: "none", background: "transparent", cursor: list.length ? "pointer" : "default", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 4, height: "100%", fontFamily: T.font, padding: 0 }}>
     <span style={{ fontSize: 12, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{t ? kE(t) : ""}</span>
     <span style={{ width: "64%", height: t / wmax * 110, borderRadius: "4px 4px 0 0", display: "flex", flexDirection: "column-reverse", overflow: "hidden" }}>{red ? <i style={{ flex: 1, background: C.late }} /> : <><i style={{ flex: inv, background: C.inv }} /><i style={{ flex: fc, background: C.fc }} /></>}</span>
-    <span style={{ fontSize: 12, color: red ? T.red500 : key === 0 ? T.ink900 : T.ink500, fontWeight: red || key === 0 ? 600 : 400 }}>{red ? "Échu" : key === 0 ? "Cette sem." : "sem. " + fdt(wk.weeks[key].s).slice(0, 5)}</span></button>; };
+    <span style={{ fontSize: 12, color: red ? T.red500 : key === 0 ? T.ink900 : T.ink500, fontWeight: red || key === 0 ? 600 : 400 }}>{red ? "Échu" : key === 0 ? "Cette sem." : fdt(wk.weeks[key].s)}</span></button>; };
   return <>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", gap: 12 }}>
       <section aria-label="Combien rentre" style={{ ...card(), padding: "18px 20px", minWidth: 0, gridColumn: "span 1" }}>
@@ -166,7 +166,7 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
   if (!M.months.length) return <section style={{ ...card(), padding: 24, fontSize: FZ.sm, color: T.ink500 }}>Pas encore de dates pour ce calcul</section>;
   const max = Math.max(1, ...M.cols.map(c => Math.max(c.tot, c.init))) * 1.05, maxCell = Math.max(1, ...M.pjs.flatMap(p => Object.values(p.cells).map(c => c.s)));
   const KEYS = isE ? [["paid", "Encaissé"], ["inv", "Prévu, facture émise"], ["fc", "Prévu, à facturer"], ["late", "En retard (encaissement prévu dépassé)"]] : [["paid", "Facture émise"], ["fc", "Facture à venir"], ["late", "Facture en retard"]];
-  const curBg = "color-mix(in srgb," + T.amber100 + " 60%," + T.card + ")", th = { position: "sticky", top: 0, background: T.card, fontSize: 12, fontWeight: 500, color: T.ink500, padding: "0 8px", height: 32, textAlign: "right", whiteSpace: "nowrap", borderBottom: "1px solid " + T.line, zIndex: 2 };
+  const curBg = undefined, curLine = "2px solid " + T.ink900, th = { position: "sticky", top: 0, background: T.card, fontSize: 12, fontWeight: 500, color: T.ink500, padding: "0 8px", height: 32, textAlign: "right", whiteSpace: "nowrap", borderBottom: "1px solid " + T.line, zIndex: 2 };
   const td = (m, x) => ({ padding: "0 8px", height: 38, textAlign: "right", borderBottom: "1px solid " + T.ink100, fontSize: FZ.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", background: m === cur ? curBg : undefined, ...x });
   const first = { position: "sticky", left: 0, background: T.card, zIndex: 1, textAlign: "left" };
   const ft = (label, f, st, tot) => <tr>{[<td key="l" style={td(null, { ...first, fontWeight: 600, color: st.color || T.ink900, borderTop: st.top })}>{label}</td>,
@@ -179,7 +179,7 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
       <Segmented label="Date retenue" value={mode} onChange={setMode} options={[["enc", "Encaissements"], ["fact", "Facturation"]]} />
     </div>
     <div ref={scroller} style={{ overflowX: "auto", minWidth: 0 }}><table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: 220 + M.months.length * 76, fontFamily: T.font }}>
-      <thead><tr><th style={{ ...th, ...first, zIndex: 3 }}>PJ</th>{M.months.map(m => <th key={m} data-cur={m === cur ? "1" : undefined} style={{ ...th, background: m === cur ? curBg : T.card, color: m === cur ? T.ink900 : T.ink500, fontWeight: m === cur ? 600 : 500 }}>{mShort(m)}</th>)}<th style={{ ...th, borderLeft: "1px solid " + T.line }}>Total</th></tr></thead>
+      <thead><tr><th style={{ ...th, ...first, zIndex: 3 }}>PJ</th>{M.months.map(m => <th key={m} data-cur={m === cur ? "1" : undefined} style={{ ...th, color: m === cur ? T.ink900 : T.ink500, fontWeight: m === cur ? 600 : 500 }}>{m === cur ? <span style={{ borderBottom: curLine, paddingBottom: 2 }}>{mShort(m)}</span> : mShort(m)}</th>)}<th style={{ ...th, borderLeft: "1px solid " + T.line }}>Total</th></tr></thead>
       <tbody>
         {chart && <tr><td style={{ ...first, verticalAlign: "bottom", padding: "8px 8px 6px", borderBottom: "1px solid " + T.line }}>
           <div style={{ fontSize: 12, color: T.ink500, lineHeight: 1.7 }}>{[...KEYS, ["init", "Initial"]].map(([k, l]) => <span key={k} style={{ display: "flex", alignItems: "center", gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 2, background: C[k] }} />{l}</span>)}</div></td>
@@ -193,7 +193,7 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
           <td style={{ borderBottom: "1px solid " + T.line, borderLeft: "1px solid " + T.line }} /></tr>}
         {M.pjs.map(p => <tr key={p.pj}><td style={td(null, { ...first, whiteSpace: "nowrap" })}><PjPlate pj={p.pj} /> <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{(doc.labels || {})[p.pj] || ""}</span></td>
           {M.months.map(m => { const c = p.cells[m]; return <td key={m} style={td(m)}>{!c ? <span style={{ color: T.ink300 }}>·</span> :
-            <button type="button" onClick={() => onList(p.pj + " · " + mShort(m), c.rows)} aria-label={p.pj + " " + mShort(m) + " : " + kE(c.s) + (c.k === "late" ? ", en retard" : "")} title={c.rows.map(r => (r.jalon || "Jalon") + " · " + eur(r.montant) + " · " + ST_LABEL[statusOf(r, today).k]).join("\n")} style={{ border: "none", cursor: "pointer", fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, color: T.ink900, minWidth: 58, padding: "3px 6px", borderRadius: 6, fontVariantNumeric: "tabular-nums", ...(c.k === "late" ? { background: T.red100, color: T.red500, fontWeight: 600, boxShadow: "inset 0 0 0 1px " + T.red500 } : { background: "color-mix(in srgb," + C[c.k] + " " + Math.round(14 + c.s / maxCell * 26) + "%," + T.card + ")" }) }}>{c.k === "late" ? <span aria-hidden="true">! </span> : null}{kE(c.s)}</button>}</td>; })}
+            <button type="button" onClick={() => onList(p.pj + " · " + mShort(m), c.rows)} aria-label={p.pj + " " + mShort(m) + " : " + kE(c.s) + (c.k === "late" ? ", en retard" : "")} title={c.rows.map(r => (r.jalon || "Jalon") + " · " + eur(r.montant) + " · " + ST_LABEL[statusOf(r, today).k]).join("\n")} style={{ border: "none", cursor: "pointer", fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, color: T.ink900, minWidth: 58, padding: "3px 6px", borderRadius: 6, fontVariantNumeric: "tabular-nums", ...(c.k === "late" ? { background: "transparent", color: T.red500, fontWeight: 600 } : { background: "color-mix(in srgb," + C[c.k] + " " + Math.round(14 + c.s / maxCell * 26) + "%," + T.card + ")" }) }}>{c.k === "late" ? <span aria-hidden="true" style={{ fontSize: 9, marginRight: 4 }}>◆</span> : null}{kE(c.s)}</button>}</td>; })}
           <td style={td(null, { fontWeight: 600, fontSize: FZ.sm, borderLeft: "1px solid " + T.line })}>{kE(p.tot)}</td></tr>)}
       </tbody>
       <tfoot>
@@ -203,7 +203,7 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
         {ft("Écart cumulé vs initial", c => c.gap, { sign: true }, M.tot - M.init)}
       </tfoot>
     </table></div>
-    <div style={{ padding: "10px 18px", fontSize: FZ.xs, color: T.ink500 }}>Mois retenu : {isE ? "paiement reçu, sinon encaissement prévu" : "facture émise, sinon facture prévue"} · initial : {isE ? "encaissement initial (facture initiale + délai)" : "facture initiale"}, à défaut la date prévue · rouge = en retard ({isE ? "pas payé, encaissement prévu dépassé" : "facture pas émise, date dépassée"}) · écart cumulé positif = le cash arrive plus tôt que prévu à l'origine · colonne surlignée = mois en cours · hors EPC et payés forcés{M.noDate ? " · sans date : " + eur(M.noDate) : ""}</div>
+    <div style={{ padding: "10px 18px", fontSize: FZ.xs, color: T.ink500 }}>Mois retenu : {isE ? "paiement reçu, sinon encaissement prévu" : "facture émise, sinon facture prévue"} · initial : {isE ? "encaissement initial (facture initiale + délai)" : "facture initiale"}, à défaut la date prévue · rouge = en retard ({isE ? "pas payé, encaissement prévu dépassé" : "facture pas émise, date dépassée"}) · écart cumulé positif = le cash arrive plus tôt que prévu à l'origine · mois en cours souligné · hors EPC et payés forcés{M.noDate ? " · sans date : " + eur(M.noDate) : ""}</div>
   </section>;
 }
 

@@ -19,6 +19,7 @@ import { eur, fdt } from "../cashBoardUi";
 import { CashProjets, CashEcarts, JalonList, Pop } from "./CashBoardTabs";
 import { Kpis6, StatusPill, StatusMenu, VueEnsemble, CashMoisGrid, Delais, GapPill, CC, toneInk, card } from "./CashBoardViews";
 import { AF } from "../autoFocusOk";
+import { MoreMenu } from "./MoreMenu";
 
 const parseEur = s => { const t = String(s == null ? "" : s).replace(/[\s  €]/g, "").replace(",", "."); if (!t) return null; const n = Number(t); return isNaN(n) ? null : n; };
 const ls = (k, v) => { try { if (v === undefined) { const x = localStorage.getItem("enogia_ci_" + k); return x == null ? null : JSON.parse(x); } localStorage.setItem("enogia_ci_" + k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } return null; };
@@ -54,7 +55,7 @@ function DateCell({ v, label, planned, canEdit, onSave, strong }) {
 
 // ── fiche d'un jalon, au centre : parcours, montant, dates, options, écarts, causes, commentaire ──────
 function JalonDialog({ r, doc, onEdit, onDelete, onClose, onNav, hasPrev, hasNext, today, canEdit, onMenu }) {
-  const [note, setNote] = useState(r.note || "");
+  const [note, setNote] = useState(r.note || ""), [moving, setMoving] = useState(false);
   const k = statusOfK(r, today), u = dueInfo(r, today), C = CC();
   const list = r.causes || [], late = lateToExplain(r, today), tot = list.reduce((s, x) => s + (Number(x.d) || 0), 0);
   const saveNote = () => { if ((note || "").trim() !== (r.note || "")) onEdit(r.id, "note", note); };
@@ -65,13 +66,14 @@ function JalonDialog({ r, doc, onEdit, onDelete, onClose, onNav, hasPrev, hasNex
   const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: FZ.xs, color: T.ink500, fontWeight: 500, minWidth: 0 };
   const h4 = { margin: "0 0 6px", fontSize: FZ.xs, fontWeight: 600, color: T.ink500 };
   const dIn = (f, l) => <label style={lab}>{l}<input type="date" value={r[f] || ""} disabled={!canEdit} onChange={e => onEdit(r.id, f, e.target.value || null)} style={fld} /></label>;
-  const chk = (f, l, t) => <label title={t} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FZ.sm, color: T.ink900, minHeight: 28, cursor: canEdit ? "pointer" : "default" }}><input type="checkbox" checked={!!r[f]} disabled={!canEdit} onChange={e => onEdit(r.id, f, e.target.checked)} />{l}</label>;
+  const chk = (f, l, t) => <div style={{ minHeight: 30 }}><Chip toggle on={!!r[f]} disabled={!canEdit} title={t} onClick={() => onEdit(r.id, f, !r[f])}>{l}</Chip></div>; // v775 : interrupteur
   const steps = [["Facture initiale", r.factInit, null, C.init], [r.factReelle ? "Facture émise" : "Facture prévue", r.factReelle || r.factPrevue, r.factInit && (r.factReelle || r.factPrevue) ? diffDays(r.factInit, r.factReelle || r.factPrevue) : null, C.inv],
     ["Échéance" + (r.delai != null ? " (+" + r.delai + " j)" : ""), r.encPrevue, r.encInit && r.encPrevue ? diffDays(r.encInit, r.encPrevue) : null, k === "late" ? T.redFill : C.fc],
     [r.encReelle ? "Payé" : "Paiement", r.encReelle, r.encReelle && r.encPrevue ? diffDays(r.encPrevue, r.encReelle) : null, r.encReelle ? C.paid : T.ink100]];
   const sum = (doc.rows || []).filter(x => x.pj === r.pj).length;
   return <Pop title={r.jalon || "Jalon sans nom"} sub={<><PjPlate pj={r.pj} /> {(doc.labels || {})[r.pj] || ""}{(doc.owners || {})[r.pj] ? " · " + doc.owners[r.pj] : ""} · {eur(r.montant)}</>} onClose={close} width={880}
-    actions={<><button type="button" onClick={() => nav(-1)} disabled={!hasPrev} title={hasPrev ? "Jalon précédent" : "Premier jalon de la liste"} aria-label="Jalon précédent" style={{ ...btn("ghost", "sm"), minWidth: 32 }}>◀</button><button type="button" onClick={() => nav(1)} disabled={!hasNext} title={hasNext ? "Jalon suivant" : "Dernier jalon de la liste"} aria-label="Jalon suivant" style={{ ...btn("ghost", "sm"), minWidth: 32 }}>▶</button></>}>
+    actions={<><button type="button" onClick={() => nav(-1)} disabled={!hasPrev} title={hasPrev ? "Jalon précédent" : "Premier jalon de la liste"} aria-label="Jalon précédent" style={{ ...btn("ghost", "sm"), minWidth: 32 }}>◀</button><button type="button" onClick={() => nav(1)} disabled={!hasNext} title={hasNext ? "Jalon suivant" : "Dernier jalon de la liste"} aria-label="Jalon suivant" style={{ ...btn("ghost", "sm"), minWidth: 32 }}>▶</button>
+      {canEdit && <MoreMenu label="Autres actions sur ce jalon" items={[{ label: "Changer de PJ…", hint: "Déplacer ce jalon vers un autre PJ", onClick: () => setMoving(true) }, { label: "Supprimer le jalon", danger: true, onClick: () => onDelete(r.id) }]} />}</>}>
     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}><StatusPill r={r} today={today} canEdit={canEdit} onMenu={onMenu} /><span style={{ fontSize: FZ.sm, fontWeight: 600, color: toneInk(u.tone) }}>{u.text}</span>{u.sub && <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{u.sub}</span>}</div>
     {k !== "epc" && <div style={{ display: "flex", gap: 6, alignItems: "stretch", marginBottom: 16, flexWrap: "wrap" }}>{steps.map((x, i) => <React.Fragment key={i}>
       <div style={{ flex: "1 1 150px", borderRadius: 12, background: T.surface, padding: "8px 10px", borderTop: "3px solid " + x[3], display: "flex", flexDirection: "column", gap: 2, fontSize: FZ.sm, minWidth: 0 }}>
@@ -108,8 +110,7 @@ function JalonDialog({ r, doc, onEdit, onDelete, onClose, onNav, hasPrev, hasNex
         <textarea value={note} disabled={!canEdit} onChange={e => setNote(e.target.value)} onBlur={saveNote} rows={3} placeholder="Pourquoi la date a bougé, ce qui est attendu du client…" style={{ ...fld, padding: 8, minHeight: 64, resize: "vertical", fontWeight: 400 }} /></label>
     </div>
     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 16, paddingTop: 12, borderTop: "1px solid " + T.ink100 }}>
-      {canEdit && <button type="button" onClick={() => onDelete(r.id)} style={{ ...btn("dan", "sm") }}>Supprimer le jalon</button>}
-      {canEdit && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500 }}>Changer de PJ
+      {canEdit && moving && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink500 }}>Changer de PJ
         <select aria-label="Déplacer le jalon vers un autre PJ" value={r.pj} onChange={e => onEdit(r.id, "pj", e.target.value)} style={{ ...fld, width: "auto", minHeight: 28 }}>{pjList(doc.rows).map(p => <option key={p} value={p}>{p}{doc.labels && doc.labels[p] ? " · " + doc.labels[p] : ""}</option>)}</select></label>}
       <span style={{ flex: 1 }} /><span style={{ fontSize: FZ.xs, color: T.ink500 }}>Enregistré au fil de la saisie</span>
       <button type="button" onClick={close} style={{ ...btn("pri", "sm") }}>Fermer</button>
@@ -128,11 +129,11 @@ function Row({ r, doc, today, canEdit, onEdit, onOpen, onMenu, hot }) {
   const gap = (a, b) => (a && b ? diffDays(a, b) : null), cm = (causesShort(r) ? "[" + causesShort(r) + "] " : "") + (r.note || "");
   const gapCell = n => (n == null ? <span style={{ color: T.ink300 }}>—</span> : n === 0 ? <span style={{ fontSize: 12, color: T.ink500 }}>0 j</span> : <GapPill n={n} />);
   const dot = k === "late" ? [T.redFill, "Paiement en retard"] : hot ? [T.amber500, "À traiter cette semaine"] : null;
-  return <tr id={"ci-row-" + r.id} className="enogia-kpi-row">
+  return <tr id={"ci-row-" + r.id} className="enogia-kpi-row e-act-scope">
     <td style={{ ...td, minWidth: 220, maxWidth: 320, whiteSpace: "normal" }}><span style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <i title={dot ? dot[1] : undefined} aria-label={dot ? dot[1] : undefined} style={{ width: 8, height: 8, borderRadius: "50%", background: dot ? dot[0] : "transparent", flex: "none" }} />
       <button type="button" onClick={() => onOpen(r.id)} title="Ouvrir la fiche du jalon" style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0, fontFamily: T.font, fontSize: FZ.sm, fontWeight: 500, color: "inherit", textAlign: "left" }}>{r.jalon || "Jalon sans nom"}</button>
-      {r.produit && <span title="Livrable du Produit" style={{ fontSize: 10, fontWeight: 600, color: T.ink500, border: "1px solid " + T.line, borderRadius: 4, padding: "0 4px" }}>Produit</span>}</span>
+      {r.produit && <span title="Livrable du Produit" style={{ fontSize: 12, fontWeight: 600, color: T.ink500, border: "1px solid " + T.line, borderRadius: 4, padding: "0 4px" }}>Produit</span>}</span>
       {cm ? <button type="button" onClick={() => onOpen(r.id)} title={cm} style={{ display: "block", border: "none", background: "transparent", cursor: "pointer", padding: "0 0 0 14px", fontFamily: T.font, fontSize: 12, color: T.ink500, maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>{cm}</button> : null}</td>
     <td style={{ ...td, textAlign: "right" }} title={pc == null ? undefined : pc.toLocaleString("fr-FR") + " % du PJ"}><TextIn money value={r.montant} label="Montant en euros" placeholder="0 €" inputMode="decimal" disabled={!canEdit} onSave={v => ed("montant", v)} style={{ width: 112, fontWeight: 500, color: "inherit" }} />
       {r.encReelle && r.montantRecu != null ? <span style={small()}>reçu {eur(r.montantRecu)}</span> : null}</td>
@@ -146,7 +147,7 @@ function Row({ r, doc, today, canEdit, onEdit, onOpen, onMenu, hot }) {
       <td style={{ ...td, textAlign: "right" }}>{gapCell(gap(r.encInit, r.encReelle || r.encPrevue))}</td>
       <td style={gs} title={u.sub || undefined}><span style={{ fontSize: FZ.xs, fontWeight: 600, color: toneInk(u.tone) }}>{u.text}</span></td></>}
     <td style={td}><StatusPill r={r} today={today} canEdit={canEdit} onMenu={onMenu} /></td>
-    <td style={{ ...td, textAlign: "right" }}><button type="button" onClick={() => onOpen(r.id)} aria-label={"Ouvrir la fiche de " + (r.jalon || "ce jalon")} title="Ouvrir la fiche du jalon" className="e-hov" style={{ border: "none", background: "transparent", color: T.ink500, cursor: "pointer", width: 28, height: 28, borderRadius: 6 }}>⋯</button></td>
+    <td style={{ ...td, textAlign: "right" }}><button type="button" onClick={() => onOpen(r.id)} aria-label={"Ouvrir la fiche de " + (r.jalon || "ce jalon")} title="Ouvrir la fiche du jalon" className="e-hov e-act" style={{ border: "none", background: "transparent", color: T.ink500, cursor: "pointer", width: 28, height: 28, borderRadius: 6 }}>⋯</button></td>
   </tr>;
 }
 
@@ -158,8 +159,8 @@ function Frise({ all, today }) {
   const col = { paid: C.paid, late: T.redFill, invoiced: C.inv, tobill: C.fc, future: C.init };
   return <span role="img" aria-label={"Frise des encaissements : " + pts.map(p => (p.r.jalon || "jalon") + " " + fdt(p.d)).join(", ")} style={{ position: "relative", width: 180, height: 22, flex: "none" }}>
     <i style={{ position: "absolute", left: 0, right: 0, top: 10, height: 2, background: T.line }} />
-    <i title={"Aujourd'hui"} style={{ position: "absolute", left: pos(today) + "%", top: 2, bottom: 2, width: 2, background: T.red500, opacity: 0.7 }} />
-    {pts.map(p => <i key={p.r.id} title={(p.r.jalon || "Jalon") + " · " + eur(p.r.montant) + " · " + fdt(p.d) + " · " + ST_LABEL[p.k]} style={{ position: "absolute", left: pos(p.d) + "%", top: 11, width: 11, height: 11, margin: "-5px 0 0 -5px", borderRadius: "50%", border: "2px solid " + T.surface, background: col[p.k] || C.init }} />)}
+    <i title={"Aujourd'hui"} style={{ position: "absolute", left: pos(today) + "%", top: 2, bottom: 2, width: 1, background: T.ink900 }} />
+    {pts.map(p => <i key={p.r.id} title={(p.r.jalon || "Jalon") + " · " + eur(p.r.montant) + " · " + fdt(p.d) + " · " + ST_LABEL[p.k]} style={{ position: "absolute", left: pos(p.d) + "%", top: 11, width: 11, height: 11, margin: "-5px 0 0 -5px", borderRadius: p.k === "late" ? 2 : "50%", transform: p.k === "late" ? "rotate(45deg) scale(.85)" : "none", border: "2px solid " + T.surface, background: col[p.k] || C.init }} />)}
   </span>;
 }
 function GroupHead({ pj, doc, today, canEdit, collapsed, onToggle, onRename, onMeta, onEpc, onAdd, hidden, owners }) {
@@ -167,7 +168,7 @@ function GroupHead({ pj, doc, today, canEdit, collapsed, onToggle, onRename, onM
   const pp = mine ? Math.round(g.paid / mine * 100) : 0, fp = mine ? Math.round(g.inv / mine * 100) : 0, tot = doc.totals && doc.totals[pj] > 0 ? doc.totals[pj] : null, gap = tot ? tot - g.total : 0;
   const allEpc = all.length > 0 && all.every(r => r.epc), cd = clientDelay(doc.rows, pj);
   const sm = { fontSize: FZ.xs, color: T.ink500 }, b = { color: T.ink900, fontWeight: 600 };
-  return <tr>
+  return <tr className="ci-quiet e-act-scope" style={{ "--ci-line": T.fieldLine }}>
     <td colSpan={12} style={{ background: T.surface, borderBottom: "1px solid " + T.line, padding: "8px 10px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-label={(collapsed ? "Déplier " : "Replier ") + pj} style={{ border: "none", background: "transparent", cursor: "pointer", color: T.ink500, width: 24, height: 24, borderRadius: 6 }}>{collapsed ? "▸" : "▾"}</button>
@@ -182,10 +183,10 @@ function GroupHead({ pj, doc, today, canEdit, collapsed, onToggle, onRename, onM
         <span title={hidden > 0 ? hidden + " jalon" + (hidden > 1 ? "s" : "") + " hors filtre" : undefined} style={{ ...sm, textAlign: "right" }}>Encaissé <b style={b}>{eur(g.paid)}</b> sur <b style={b}>{eur(mine)}</b> · {pp} %{g.epc ? " (+ " + eur(g.epc) + " EPC)" : ""}
           <span title={"Encaissé " + pp + " %, facturé " + fp + " %"} style={{ display: "flex", width: 150, height: 5, borderRadius: 3, background: T.ink100, overflow: "hidden", margin: "4px 0 0 auto" }}><i style={{ width: pp + "%", background: S.finProd.solid }} /><i style={{ width: fp + "%", background: S.production.solid }} /></span></span>
         <label title="Montant du projet (sinon somme des jalons)" style={{ ...sm, display: "inline-flex", alignItems: "center", gap: 4 }}><span style={{ width: 104 }}><TextIn money value={tot} label="Montant du projet en euros" placeholder={eur(g.total) || "0 €"} disabled={!canEdit} onSave={v => onMeta("totals", pj, v > 0 ? v : null)} /></span></label>
-        <label style={{ ...sm, display: "inline-flex", alignItems: "center", gap: 4 }} title="Tous les jalons de ce PJ sont gérés par la BU EPC"><input type="checkbox" checked={allEpc} disabled={!canEdit} onChange={e => onEpc(pj, e.target.checked)} />EPC</label>
+        <span className={allEpc ? undefined : "e-act"}><Chip toggle on={allEpc} disabled={!canEdit} title="Tous les jalons de ce PJ sont gérés par la BU EPC" onClick={() => onEpc(pj, !allEpc)}>EPC</Chip></span>
         {tot && Math.abs(gap) > 0.5 && <span style={{ ...sm, color: T.red500, fontWeight: 600 }}>{gap > 0 ? eur(gap) + " à répartir" : "dépasse de " + eur(-gap)}</span>}
         
-        {canEdit && <button type="button" onClick={() => onAdd(pj)} title={"Ajouter un jalon à " + pj} style={{ ...btn("ghost", "sm") }}>＋ Jalon</button>}
+        {canEdit && <button type="button" onClick={() => onAdd(pj)} title={"Ajouter un jalon à " + pj} className="e-act" style={{ ...btn("ghost", "sm") }}>＋ Jalon</button>}
       </div>
     </td>
   </tr>;
@@ -266,7 +267,6 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
     return <th key={k} scope="col" aria-sort={on ? (sort.dir > 0 ? "ascending" : "descending") : undefined} style={{ position: "sticky", top: 26, zIndex: 3, borderLeft: GROUP_START[k] ? "1px solid " + T.line : undefined, background: T.card, fontFamily: T.font, fontSize: 12, fontWeight: 500, color: T.ink500, textAlign: num ? "right" : "left", padding: "0 10px", height: 34, whiteSpace: "nowrap", borderBottom: "1px solid " + T.line }}>
       {can ? <button type="button" onClick={() => setSort(s => (s.col !== k ? { col: k, dir: 1 } : s.dir > 0 ? { col: k, dir: -1 } : { col: null, dir: 1 }))} style={{ border: "none", background: "transparent", cursor: "pointer", font: "inherit", color: on ? T.ink900 : "inherit", fontWeight: on ? 600 : 500, padding: 0 }}>{l} <span aria-hidden="true" style={{ opacity: on ? 1 : .5 }}>{on ? (sort.dir > 0 ? "↑" : "↓") : "↕"}</span></button> : l}</th>; };
   const sel = { border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, borderRadius: 8, minHeight: 30, padding: "0 8px", fontFamily: T.font, fontSize: FZ.xs };
-  const chk = { display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZ.xs, color: T.ink700, minHeight: 28, cursor: "pointer" };
   const pjs = pjList(rows), order = [];
   pjs.forEach(pj => { if (collapsed[pj]) return; let l = vis.filter(r => r.pj === pj); if (sorter) l = [...l].sort(sorter); order.push(...l.map(r => r.id)); });
   const openRow = open && doc.rows.find(r => r.id === open), oi = order.indexOf(open);
@@ -294,7 +294,7 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
         <span style={{ flex: 1 }} />
         <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{vis.length} jalon{vis.length > 1 ? "s" : ""} · <b style={{ color: T.ink900, fontWeight: 600 }}>{eur(sumVis)}</b></span>
         <select aria-label="Responsable" value={owner} onChange={e => setOwner(e.target.value)} style={sel}><option value="all">Tous les responsables</option>{owners.map(o => <option key={o} value={o}>{o}</option>)}<option value="none">Sans responsable</option></select>
-        <label style={chk}><input type="checkbox" checked={hideEpc} onChange={e => setHideEpc(e.target.checked)} />Masquer les PJ tout EPC</label>
+        <Chip toggle on={hideEpc} onClick={() => setHideEpc(!hideEpc)}>Masquer les PJ tout EPC</Chip>
       </div>
       <div style={{ overflowX: "auto", minWidth: 0 }}>{/* v606 : pas de hauteur imposée, toute la page défile */}
         {!vis.length ? <div style={{ padding: "36px 18px", textAlign: "center", color: T.ink500, fontSize: FZ.sm }}>{rows.length ? "Rien avec ce filtre : choisissez « Tous » ou modifiez la recherche" : "Aucun jalon pour l’instant : ajoutez un PJ, puis ses jalons"}</div> :

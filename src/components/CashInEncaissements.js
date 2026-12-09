@@ -12,11 +12,13 @@ import { getCashinDoc, todayISO } from "../cashinLink";
 import { toCollect, recentlyPaid, setEncReelle, groupInfo, paidAmount, paidGap, ensureIds } from "../cashinModel";
 import { CASHIN_DOC_REF, validateCashin } from "../cashinData";
 import { PjPlate } from "./SharedUI";
+import { dateWords } from "../dateWords";
 
 const eur = v => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(v || 0)) + " €";
 // « 95 000 », « 95000,50 », « 95 000 € » → 95000 / 95000.5 ; vide ou illisible → null
 const parseEur = s => { const t = String(s == null ? "" : s).replace(/[\s\u00A0\u202F€]/g, "").replace(",", "."); if (!t) return null; const n = Number(t); return isNaN(n) || n < 0 ? null : n; };
-const fdm = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
+const fdm = iso => (iso ? dateWords(String(iso).slice(0, 10), "—") : "—"); // v775 : date en mots
+const nf = (n, s) => eur(s) + " · " + n + " facture" + (n > 1 ? "s" : ""); // v775 : le montant d'abord, le nombre en mots
 
 // Écriture par défaut : transaction sur planning/cashin (seul encReelle du jalon change)
 // v375 : recu = montant reçu s'il diffère du montant prévu (facultatif)
@@ -60,17 +62,17 @@ export function CashInEncaissements({ authorName, canEdit, save = saveEncReelle 
   return (<section aria-label="Encaissements" style={{ display: "flex", flexDirection: "column", gap: 12, position: "relative" }}>
     <p style={{ margin: 0, fontSize: 13, color: T.ink500, maxWidth: "75ch" }}>Factures émises par les chefs de projet, pas encore payées. Saisissez la date à laquelle le paiement arrive.</p>
     <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
-      <Kpi l="À encaisser" v={L.length + " · " + eur(sum(L))} />
-      <Kpi l="En retard" v={late.length + " · " + eur(sum(late))} c={late.length ? T.red600 : undefined} />
-      <Kpi l="Reçus ce mois" v={monthPaid.length + " · " + eur(monthPaid.reduce((a, r) => a + (r.montantRecu != null ? paidAmount(r) : amountOf(r)), 0))} c={T.emerald600} />
+      <Kpi l="À encaisser" v={nf(L.length, sum(L))} />
+      <Kpi l="En retard" v={nf(late.length, sum(late))} c={late.length ? T.red600 : undefined} />
+      <Kpi l="Reçus ce mois" v={nf(monthPaid.length, monthPaid.reduce((a, r) => a + (r.montantRecu != null ? paidAmount(r) : amountOf(r)), 0))} c={T.emerald600} />
     </div>
     {err && <div role="alert" style={{ padding: "8px 12px", borderRadius: 8, background: T.red100, color: T.red600, fontSize: FZ.sm, fontWeight: 500 }}>{err}</div>}
     {!L.length && <div style={{ padding: "28px 16px", textAlign: "center", color: T.ink500, background: T.card, borderRadius: 12, border: "1px solid " + T.line }}>Aucune facture en attente de paiement.</div>}
     {GROUPS.map(([g, title, sub]) => { const G = L.filter(x => x.group === g); if (!G.length) return null;
-      const tone = g === "late" ? { bg: T.red100, ink: T.red600 } : g === "week" ? { bg: T.amber100, ink: T.amber600 } : { bg: T.surfaceAlt, ink: T.ink700 };
+      const tone = g === "late" ? { dot: T.red600, ink: T.red600 } : g === "week" ? { dot: T.amber500, ink: T.ink700 } : { dot: T.ink300, ink: T.ink700 }, bad = g === "late";
       return (<div key={g}>
         <h3 style={{ margin: "4px 0 6px 2px", display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 500, color: T.ink500 }}>
-          <span style={{ background: tone.bg, color: tone.ink, borderRadius: 999, padding: "1px 8px", fontSize: 12, fontWeight: 500 }}>{title}</span>{sub}<span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums" }}>{G.length} · {eur(sum(G))}</span></h3>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: tone.ink, fontSize: 13, fontWeight: bad ? 600 : 500 }}><i aria-hidden="true" style={{ width: bad ? 7 : 8, height: bad ? 7 : 8, borderRadius: bad ? 1 : 999, transform: bad ? "rotate(45deg)" : "none", background: tone.dot }} />{title}</span>{sub}<span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums" }}>{nf(G.length, sum(G))}</span></h3>
         <ol style={{ listStyle: "none", margin: 0, padding: 0, background: T.card, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
           {G.map(({ r, due, days }, i) => { const d = dates[r.id] || today, other = d !== today, lab = labels[r.pj] || "";
             const op = !!openAmt[r.id], recu = op ? parseEur(amts[r.id]) : null, diff = recu != null && Math.round(recu * 100) !== Math.round(amountOf(r) * 100) ? recu : null, badAmt = op && amts[r.id] != null && String(amts[r.id]).trim() !== "" && recu == null;

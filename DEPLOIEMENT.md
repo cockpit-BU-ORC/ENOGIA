@@ -6968,3 +6968,14 @@ Maquette v773 validée (« Go, comme proposé » : A cartes au téléphone, B d�
 - **À déployer** : `firebase deploy --only functions` (en plus du site).
 - **SAV / MES** : « Ticket lié » d'une intervention par `ticketChoices` (`src/savFlow.js`, testé) : tickets du même projet (n° avant le premier tiret, SAV411 = PJ411) dans « Ce projet », puis « Autres projets », libellé n° · PJ · objet ; le ticket lié reste proposé s'il a disparu. Avant, seuls les tickets au n° de PJ identique s'affichaient.
 - Fichiers : `src/askMail.js` (+ test), `src/demandes.js`, `src/raiAction.js`, `src/savFlow.js`, `src/savFlowChoices.test.js`, `src/savModel.js`, `src/components/SavPage.js`, `scripts/sync-functions.js`, `functions/index.js`, `functions/shared/*.mjs`. Pas de nouvelle clé `localStorage`.
+
+
+## V775 — Finance plus lisible
+Maquette v775 validée (« Go pour le code ») : on garde l'esprit de la page, onze corrections seulement.
+- Formats communs (`src/cashBoardUi.js`) : `fdt` = `dateWords` (« 23 oct. ») ; `pillStyle` sans fond + `stDot(k)` (point, losange rouge pour un retard) ; dates du modèle (`cashBoardModel.js` : « À traiter », échéance, messages du menu de statut) en mots.
+- Vue d'ensemble : « Encaissé » en encre, `GapPill` = chiffre coloré sans fond, trait d'aujourd'hui en encre, un seul libellé de fin sur la courbe (« 178 k€ fin déc. · initial 178 k€ »), semaines en mots ; chiffres clés `minmax(150px)` (deux par ligne au téléphone).
+- Cash par mois : mois en cours souligné à l'encre (plus de fond crème), cases en retard en rouge avec ◆, sans fond.
+- Jalons : frise avec aujourd'hui en encre et retard en losange ; en-tête d'un PJ `.ci-quiet` (cadre des champs au survol, styles.css), « ＋ Jalon » et ⋯ de ligne en `e-act`, EPC et « Masquer les PJ tout EPC » en `Chip toggle`.
+- Fiche d'un jalon : options en interrupteurs, `MoreMenu` (Changer de PJ…, Supprimer le jalon) à côté de ◀ ▶.
+- Encaissements : « 291 400 € · 4 factures », groupes En retard / Cette semaine / Plus tard en point + mot, dates en mots. Fiche du lundi : interrupteur d'envoi automatique, dates « mercredi 2 déc., 9 h 32 ». En-tête : « Ancien tableau » dans ⋯ (`CashInTab`).
+- Fichiers : `src/cashBoardUi.js`, `src/cashBoardModel.js` (+ test), `src/components/{CashBoard,CashBoardViews,CashBoardTabs,CashInEncaissements,CashInWeekly,CashInTab}.js`, `src/styles.css`. Pas de nouvelle clé `localStorage`.

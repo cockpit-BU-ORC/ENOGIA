@@ -2146,3 +2146,6 @@ html, body { margin: 0; }
 @media (max-width: 600px){.enogia-mlist{display:none !important}.enogia-pjpick{display:flex !important}}
 /* v773 (audit CoTech, choix A) : au téléphone, les sujets en cartes ; les séances en une colonne */
 @media (max-width: 600px){.ct-table{display:none !important}.ct-cards{display:flex !important}.ct-ses{grid-template-columns:48px minmax(0,1fr) auto !important}.ct-ses>ol,.ct-ses>span:nth-child(3){grid-column:1 / -1}}
+
+/* v775 : en-tête d'un PJ de Finance › Jalons — champs sans cadre tant qu'on ne survole pas la ligne */
+.ci-quiet:hover .e-ci-in:not(:disabled),.ci-quiet .e-ci-in:focus{border-color:var(--ci-line)!important}

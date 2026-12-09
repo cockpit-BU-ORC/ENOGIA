@@ -14,6 +14,7 @@ import { CashInWeekly } from "./CashInWeekly";
 import { CashBoard } from "./CashBoard";
 import { getCashinDoc } from "../cashinLink";
 import { Segmented, PageHead } from "./SharedUI";
+import { MoreMenu } from "./MoreMenu";
 import { useCashin } from "../useCashin";
 import { CASHIN_DOC_REF, CASHIN_PAGE_VERSION, CASHIN_MAX_BYTES, cashinTheme, validateCashin, CASHIN_PRODUIT_REF, produitItems } from "../cashinData";
 
@@ -48,7 +49,7 @@ function CashBoardHost({ authorName, focus, planRows, canEdit }) {
   const tools = <>
     <button type="button" style={btn(false)} onClick={() => setAncOpen(true)} disabled={!doc} title={doc ? "Faire suivre à un jalon une date du planning (départ, tests…)" : "Le Cash in n'est pas encore chargé"}>Jalons liés au planning</button>
     <button type="button" style={btn(false)} onClick={() => setLinksOpen(true)} disabled={!doc} title={doc ? "Choisir à quel(s) PJ de l'ordo chaque PJ du Cash in se rattache" : "Le Cash in n'est pas encore chargé"}>Liaisons avec l'ordo</button>
-    {switchBtn}</>;
+    <MoreMenu label="Autres actions du Cash in" items={[{ label: "Ancien tableau", hint: "Ouvrir l'ancien tableau (artefact) le temps de la transition", onClick: () => setLegacy(true) }]} /></>; // v775 : action rare dans ⋯
   return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
     {msg && <div role="alert" style={{ padding: "8px 12px", borderRadius: 8, background: T.red100, color: T.red600, fontSize: FZ.sm, fontWeight: 600 }}>{msg}</div>}
     {shifts.length > 0 && <div role="status" style={{ padding: "8px 12px", borderRadius: 8, background: T.amber100, color: T.ink900, fontSize: FZ.sm, fontWeight: 600 }}>{shifts.length} jalon{shifts.length > 1 ? "s" : ""} lié{shifts.length > 1 ? "s" : ""} au planning ne suive{shifts.length > 1 ? "nt" : ""} plus ses dates : {shifts.slice(0, 3).map(x => x.row.pj + " · " + (x.row.jalon || "jalon") + " " + (x.from ? x.from.slice(8, 10) + "/" + x.from.slice(5, 7) : "—") + " → " + x.to.slice(8, 10) + "/" + x.to.slice(5, 7)).join(" ; ")}{shifts.length > 3 ? "…" : ""} <button type="button" onClick={applyShifts} style={{ ...btn(true), marginLeft: 8, minHeight: 24 }}>Mettre à jour les dates</button></div>}

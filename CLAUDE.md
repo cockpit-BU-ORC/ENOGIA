@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans Finance, un statut s'écrit en point + mot (`pillStyle` sans fond + `stDot`), un écart ou une case en retard en chiffre coloré sans fond, une date par `fdt` (= `dateWords`) ; aujourd'hui en encre ; une action rare (Supprimer le jalon, Changer de PJ, Ancien tableau) dans ⋯ (`MoreMenu`). (V775)
 - un mail à une personne citée dans une demande se calcule par `newAskMails` (src/askMail.js, testé) et part de la fonction `mailDemandes*` ; toute modification de `askMail.js` ou `demandes.js` → `node scripts/sync-functions.js` et `firebase deploy --only functions` (Gabriel) ; un ticket proposé pour une intervention se lit par `ticketChoices` (même projet = même n° avant le premier tiret), jamais une comparaison de `pj` à l'identique. (V774)
 - dans CoTech, un statut s'écrit par `StPill` (point + mot) et une priorité par `PrioPill` ; la décision d'un sujet se prend en un seul endroit (`Segmented` de la fiche), la slide la montre ; un nombre d'onglet (`Tabs`) s'écrit en gris, rouge seulement pour `warn` ; un mode d'emploi passe par `HowTo` (SharedUI). (V773)
 - une date d'une page Projets (et de tout nouveau code) s'écrit par `dateWords` (src/dateWords.js, testé : « 29 déc. », l'année hors année en cours) ; un tableau de réglages se lit d'abord et une ligne s'ouvre en modification au clic (S/N et états : `ReadRow` / `Row`), jamais un mur de champs ; un écart de jalon s'écrit en chiffre, rouge seulement s'il est mauvais. (V772)
@@ -243,12 +244,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V775** : **Finance plus lisible** : maquette v775 codée en gardant la page (statuts point + mot `stDot`, écarts sans fond, dates en mots `fdt` = `dateWords`, aujourd'hui en encre, un libellé de fin sur la courbe, champs d'en-tête de PJ sans cadre jusqu'au survol, interrupteurs, Supprimer / Changer de PJ / Ancien tableau dans ⋯, « 291 400 € · 4 factures », deux chiffres clés par ligne au téléphone).
 - **V774** : **Mail à chaque demande ; ticket d'une intervention** : mail immédiat à la personne citée dans une demande (`askMail.js`, fonctions `mailDemandes*`, arrêt `planning/digest.instant = false`) ; « Ticket lié » d'une intervention par `ticketChoices` (même projet, puis les autres).
 - **V773** : **CoTech plus lisible** : maquette v773 codée (décision d'un sujet en un seul `Segmented` de la fiche, la slide la montre ; `StPill` / `PrioPill` point + mot ; séances en liste, date au clic ; cartes par séance au téléphone ; nombres d'onglet en gris ; `HowTo` commun).
 - **V772** : **Projets plus lisible** : maquette v772 codée (point de la semaine calme : voyants en liste à filets, chiffres en bande, écarts des jalons en chiffre, dates en mots `dateWords` ; en-tête « Rapport » + ⋯ ; liste à interrupteurs ; au téléphone le projet se choisit en haut de la fiche ; S/N et états en lecture, ligne qui s'ouvre au clic ; Fiche projet en 4 colonnes).
 - **V771** : **SAV / MES plus lisible** : maquette v771 codée (chiffres clés en bande sur Tickets seulement, dates en mots, `PrioPill` / `TypePill`, « ＋ » dans l'en-tête des tableaux, planning ouvert sur la semaine en cours avec aujourd'hui en encre, barres lisibles en sombre, une seule action pleine dans les demandes, interrupteurs dans Disponibilités, « Comment faire ? » `HowTo`).
 - **V770** : **Ressort seulement en bas** : plus d'étirement en haut d'une zone qui défile (`installOverscroll`).
-- **V769** : **Modifier la RAI ; ressort plus doux** : éditeur du modèle de la RAI (`RaiEditor`, `raiModel.js`, `planning/raiModel` : pages, familles, points, photos demandées ; toutes les gammes, certaines gammes ou un PJ ; versions et journal ; RAI signée figée `R.model`) ; ressort de fin de défilement en ressort physique (`springStep`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -6,13 +6,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onSnapshot, setDoc } from "firebase/firestore";
 import { T, FZF as FZ } from "../theme";
-import { Btn, Panel, Pill } from "./SharedUI";
+import { Btn, Panel, Pill, Chip } from "./SharedUI";
+import { dateWords } from "../dateWords";
 import { CASHIN_DOC_REF, CASHIN_WEEKLY_REF } from "../cashinData";
 import { todayISO } from "../cashinLink";
 import { weeklyReport, mailHtml, curveSvg, subject, cleanRecipients, nextMonday } from "../cashWeekly";
 
-const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "—");
-const fdt = iso => { if (!iso) return "—"; const d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit" }) + ", " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
+const fd = iso => (iso ? dateWords(String(iso).slice(0, 10), "—") : "—"); // v775 : dates en mots
+const fdt = iso => { if (!iso) return "—"; const d = new Date(iso); if (isNaN(d)) return String(iso); const p = n => String(n).padStart(2, "0"), day = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  return d.toLocaleDateString("fr-FR", { weekday: "long" }) + " " + dateWords(day) + ", " + d.getHours() + " h " + p(d.getMinutes()); }; // v775 : « mercredi 2 déc., 9 h 32 »
 const WAIT_MS = 10000, LATE_MS = 5 * 60 * 1000;
 
 // Écritures par défaut : fusion dans planning/cashinWeekly
@@ -77,10 +79,7 @@ function WeeklyView({ cashDoc, weekly, onPatch = defaultPatch, me = {}, canEdit,
         <div style={{ fontSize: 13, color: T.ink500 }}>Synthèse du Cash in envoyée par mail, avec un PDF de 3 pages : l'année, le mois en cours, le mois qui arrive</div>
         <div style={{ fontSize: 16, fontWeight: 600, color: T.ink900, marginTop: 2 }}>{w.on ? <>Prochain envoi : lundi {fd(nm)} à 7 h · {rec.length} destinataire{rec.length > 1 ? "s" : ""}</> : "Envoi automatique arrêté"}</div>
       </div>
-      <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 500, color: T.ink900, cursor: canEdit ? "pointer" : "default", minHeight: 34 }}>
-        <input type="checkbox" checked={!!w.on} disabled={!canEdit || busy} onChange={e => save({ on: e.target.checked }, e.target.checked ? "Envoi automatique activé : chaque lundi à 7 h" : "Envoi automatique arrêté")} style={{ width: 18, height: 18 }} />
-        Envoi automatique chaque lundi à 7 h
-      </label>
+      <Chip toggle on={!!w.on} disabled={!canEdit || busy} onClick={() => save({ on: !w.on }, !w.on ? "Envoi automatique activé : chaque lundi à 7 h" : "Envoi automatique arrêté")}>Envoi automatique chaque lundi à 7 h</Chip>
     </div>
 
     <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>

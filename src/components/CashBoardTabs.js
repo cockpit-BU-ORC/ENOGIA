@@ -7,7 +7,7 @@ import { groupStats, punctual, ECARTS, ecartOf, ecartGroups, ecartKpis } from ".
 import { statusOf } from "../cashinLink";
 import { pjList, pjTotal, ST_LABEL } from "../cashBoardModel";
 import { Segmented, PjPlate, tableTd } from "./SharedUI";
-import { eur, fdt, pillStyle } from "../cashBoardUi";
+import { eur, fdt, pillStyle, stDot } from "../cashBoardUi";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard });
@@ -39,7 +39,7 @@ export function JalonList({ list, doc, today, fn, onGo }) {
     <thead><tr><th style={th}>PJ</th><th style={th}>Jalon</th><th style={{ ...th, textAlign: "right" }}>Montant</th><th style={th}>Statut</th><th style={{ ...th, textAlign: "right" }}>Enc. initial</th><th style={{ ...th, textAlign: "right" }}>Enc. prévu</th><th style={{ ...th, textAlign: "right" }}>Paiement</th><th style={th}>Tenue</th>{fn && <th style={{ ...th, textAlign: "right" }}>Écart</th>}</tr></thead>
     <tbody>{list.map(r => { const k = statusOf(r, today).k, p = punctual(r, today), v = fn ? fn(r, today) : null; return <tr key={r.id} onClick={() => onGo(r.id)} className="e-hov" style={{ cursor: "pointer" }}>
       <td style={wrap}><PjPlate pj={r.pj} /> <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{(doc.labels || {})[r.pj] || ""}</span></td><td style={wrap}>{r.jalon || "Jalon sans nom"}</td><td style={{ ...td, textAlign: "right" }}>{eur(r.montant)}</td>
-      <td style={td}><span style={pillStyle(k)}>{ST_LABEL[k]}</span></td><td style={{ ...td, textAlign: "right" }}>{fdt(r.encInit) || "—"}</td><td style={{ ...td, textAlign: "right" }}>{fdt(r.encPrevue) || "—"}</td><td style={{ ...td, textAlign: "right" }}>{fdt(r.encReelle) || "—"}</td>
+      <td style={td}><span style={pillStyle(k)}>{stDot(k)}{ST_LABEL[k]}</span></td><td style={{ ...td, textAlign: "right" }}>{fdt(r.encInit) || "—"}</td><td style={{ ...td, textAlign: "right" }}>{fdt(r.encPrevue) || "—"}</td><td style={{ ...td, textAlign: "right" }}>{fdt(r.encReelle) || "—"}</td>
       <td style={td}>{!p ? "–" : p.k === "ontime" ? <span style={{ color: T.emerald600, fontWeight: 600 }}>À l’heure</span> : <span style={{ color: T.red500, fontWeight: 600 }}>+{p.d} j</span>}</td>
       {fn && <td style={{ ...td, textAlign: "right", color: v > 0 ? T.red500 : v < 0 ? T.emerald600 : T.ink500, fontWeight: 600 }}>{days(v)}</td>}</tr>; })}</tbody>
   </table></div>;

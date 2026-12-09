@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v775",
+    date: "2026-12-09",
+    title: "V775 : Finance plus lisible",
+    items: [
+      { t: "Finance", d: "Statuts en point et mot, dates en mots, aujourd'hui en trait d'encre ; les actions rares (supprimer un jalon, changer de PJ, ancien tableau) passent dans ⋯", admin: true },
+      { t: "Finance", d: "Encaissements : le montant d'abord (« 291 400 € · 4 factures ») ; au téléphone, deux chiffres clés par ligne", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v774",
     date: "2026-12-09",
     title: "V774 : Mail à chaque demande ; ticket d'une intervention",

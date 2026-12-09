@@ -3,6 +3,7 @@
 // restent celles de cashinModel.applyEdit. Fonctions pures, testées (cashBoardModel.test.js).
 import { addDays, diffDays, statusOf, billDue, todayISO } from "./cashinLink";
 import { applyEdit, newRow, paidAmount, punctual } from "./cashinModel";
+import { dateWords } from "./dateWords";
 
 export const STATUS_KEYS = ["future", "tobill", "invoiced", "late", "paid"];
 export const ST_LABEL = { epc: "EPC", future: "À venir", tobill: "À facturer", invoiced: "Facture émise", late: "En retard", paid: "Payé" };
@@ -34,7 +35,7 @@ export function alertItems(rows, horizon = 15, today = todayISO()) {
   let lim, lo = "";
   if (typeof horizon === "number") lim = addDays(today, horizon);
   else { let y = +today.slice(0, 4), m = +today.slice(5, 7) + (horizon === "m1" ? 1 : 0); if (m > 12) { m -= 12; y++; } const mm = String(m).padStart(2, "0"); lim = y + "-" + mm + "-" + String(new Date(y, m, 0).getDate()).padStart(2, "0"); if (horizon === "m1") lo = y + "-" + mm + "-01"; }
-  const fd = d => d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(2, 4);
+  const fd = d => dateWords(d.slice(0, 10)); // v775 : date en mots
   const when = d => { const n = diffDays(today, d); return n === 0 ? "aujourd’hui" : "dans " + n + " j (le " + fd(d) + ")"; };
   const items = [];
   (rows || []).forEach(r => {
@@ -118,7 +119,7 @@ const encIni = r => r.encInit || r.encPrevue || r.encReelle || "";
 const factIni = r => r.factInit || r.factPrevue || r.factReelle || "";
 // montant d'un jalon payé : montant reçu s'il est saisi
 const got = r => (r.encReelle ? paidAmount(r) : amt(r));
-const fdm = d => (d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "—");
+const fdm = d => (d ? dateWords(d.slice(0, 10)) : "—"); // v775 : date en mots
 // Délai réel d'un paiement : jours entre la facture émise et le paiement reçu
 export const payDelay = r => (r && r.factReelle && r.encReelle ? diffDays(r.factReelle, r.encReelle) : null);
 // Échéance d'un jalon, pour la colonne « Échéance » : { kind, days, text, sub, tone (bad / warn / ok / mut), w (tri : le plus urgent en haut) }
