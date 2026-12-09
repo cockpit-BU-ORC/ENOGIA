@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v787",
+    date: "2026-12-09",
+    title: "V787 : Carte des PJ plus lisible",
+    items: [
+      { t: "Accueil", d: "Carte des PJ : chiffres et noms lisibles, dates de départ en mots, et la liste de tous les PJ par pays sous la carte (aussi au téléphone)" },
+    ],
+  },
+  {
     id: "2026-12-v786",
     date: "2026-12-09",
     title: "V786 : Fermetures de l'atelier plus lisibles",

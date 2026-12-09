@@ -2508,4 +2508,7 @@ export const RELEASE_CATALOG = [
   { v: "786", t: "Fermetures de l'atelier plus lisibles", items: [
     ["Réglages", "Maquette v786 (A1, B1, C1) : fermetures triées (à venir, passées repliées), dates en mots (closureSpan), jours ouvrés perdus ; « Ajouter une fermeture » ouvre une ligne de saisie sur place (ClosureForm, « Ajouter » dit pourquoi il est grisé) ; clic sur une ligne = modification ; Supprimer dans ⋯ avec « Annuler » ; plus de carte à ombre ; @container eclo au téléphone"],
   ] },
+  { v: "787", t: "Carte des PJ plus lisible", items: [
+    ["Accueil", "Maquette v787 (A1, B1, C1), style Graphite gardé : épingles, chiffres et noms en px d'écran (12 px, plus de texte de 4 px) ; étiquettes espacées de 8 px sur une hauteur plus juste, « machine(s) », dates en mots ; « et N autres » mène à la liste ; onglets en mots avec le nombre en gris et le trait de la visite ; liste par pays sous la carte (plaques cliquables + départ) à la place de la phrase, seule au téléphone"],
+  ] },
 ];

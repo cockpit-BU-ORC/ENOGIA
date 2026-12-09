@@ -7104,3 +7104,14 @@ Maquette v786 (maquettes-design/v786-fermetures.html) validée « GO A1 B1 C1 »
 - Galerie : fermetures fictives gardées en mémoire (`DEMO_CLOSURES`, demoPages.js).
 - Aucune clé `localStorage` nouvelle ; aucune donnée Firestore nouvelle (`closurePeriods` inchangé).
 - Fichiers : src/components/ManagerPanel.js, src/styles.css, src/demo/demoPages.js.
+
+## V787 — Carte des PJ plus lisible
+
+Maquette v787 (maquettes-design/v787-carte.html) validée « GO A1 B1 C1 ». Le style Graphite (V559) reste.
+
+- **Épingles en px d'écran** (`PjWorldMap.js`, `put` : échelle = largeur du cadre / largeur de la carte à l'écran) : rayon 10, chiffre 12 px, noms de pays 12 px (vue Monde, masqués sous 520 px de large), siège 4 px ; zone de clic = `HIT_PX()` en px. Avant : 4 à 6 px à l'écran (règle V710).
+- **Étiquettes** : hauteur estimée plus juste et 8 px d'écart (plus de cartes collées), largeur 164 / 184 px, dates en mots sans l'année (`dateWords`), « 1 machine » (ex-« 1 PJ »), « et N autres » = lien vers la ligne du pays dans la liste (surlignée 1,6 s) ; sous 2 × largeur + 80 px (téléphone) aucune étiquette.
+- **Onglets** Monde / continents : mots, nombre en gris, trait sous l'onglet actif (`e-map-prog` qui se remplit pendant la visite, plein à l'arrêt, `e-map-prog-full`) ; « Reprendre la visite » à droite.
+- **Liste par pays sous la carte** (remplace la phrase) : drapeau, pays, toutes les plaques cliquables avec le départ en mots (8 au plus, « +N »), nombre ; 6 pays puis « Voir les N autres pays » ; « + N pays dans la liste » sur la carte (ex-« liste sous la carte » sans liste).
+- Aucune clé `localStorage`.
+- Fichiers : src/components/PjWorldMap.js, src/styles.css.

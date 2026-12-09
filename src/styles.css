@@ -1639,7 +1639,7 @@ textarea.lfb-in { min-height: 72px; }
 .e-map-halo { opacity: .35; transform-box: fill-box; transform-origin: center; animation: eMapHalo 2.4s ease-out infinite; }
 @keyframes eMapHalo { 0% { transform: scale(.8); opacity: .45; } 100% { transform: scale(1.9); opacity: 0; } }
 .e-map-lb { animation: enogiaPopIn var(--e-dur-in) var(--e-ease) both; }
-.e-map-prog { position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: currentColor; opacity: .6; transform-origin: left; animation: eMapProg 6s linear both; }
+.e-map-prog { position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: currentColor; opacity: 1; transform-origin: left; animation: eMapProg 6s linear both; }
 @keyframes eMapProg { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .e-map-routes, .e-map-halo, .e-map-lb, .e-map-prog { animation: none; } .e-map-lands path { transition: none; } }
 
@@ -2233,3 +2233,6 @@ html, body { margin: 0; }
   .e-clo-open { grid-column: 1 !important; grid-template-columns: minmax(0,1fr) !important; gap: 2px; }
   .e-clo-wd { text-align: left !important; }
 }
+
+/* v787 : onglet de la carte arrêté (visite en pause ou finie) : trait plein, sans animation */
+.e-map-prog.e-map-prog-full { animation: none; opacity: 1; }
