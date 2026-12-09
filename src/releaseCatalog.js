@@ -2481,4 +2481,9 @@ export const RELEASE_CATALOG = [
   { v: "779", t: "Une ligne par ORC dans le passeport", items: [
     ["Passeport ORC", "Machine du parc SAV à plusieurs ORC (nbOrc, sinon nombre de S/N) = une ligne par machine PJxxx-1 à PJxxx-N, S/N dans l'ordre (legacyRows)"],
   ] },
+  { v: "780", t: "Calendrier plus lisible", items: [
+    ["Calendrier", "Étiquettes du bord (« départ … → ») sur la bande des jalons, jamais sur une barre ; un jalon proche du bord visible devient l'étiquette du bord (jalBand)"],
+    ["Calendrier", "Colonne des PJ et mise en page étroite selon la largeur du calendrier (container ecal) ; une ligne d'outils et légende repliée au téléphone ; S49 collé au bord"],
+    ["Calendrier", "Cadre à filet ; mode d'emploi dans « Comment faire ? » ; menu d'un jour : boutons communs, cases à l'encre, « pas de production » seulement si retiré"],
+  ] },
 ];

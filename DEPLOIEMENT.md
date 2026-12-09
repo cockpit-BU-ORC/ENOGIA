@@ -7027,3 +7027,16 @@ Demandé : « Pour PJ337, il y a 40 ORC, donc faire 40 lignes pour le passeport 
 - Inchangé : un projet présent dans le planning (même n° avant le tiret), une entrée du parc déjà notée PJxxx-n. Un passeport déjà rempli sous « PJ337 » seul reste visible dans Configurations (ligne en plus).
 - Rien n'est écrit en base. Aucune clé `localStorage` nouvelle.
 - Fichiers : src/legacyMachines.js, src/legacyMachines.test.js.
+
+## V780 — Calendrier plus lisible
+
+Maquette v780 (maquettes-design/v780-calendrier.html) codée avec « Go, comme proposé » (A1, B1), en gardant la page (trois échelles, une ligne par PJ, tâches `opLook`, jalons en mots).
+
+- `jalBand` (CalendarMachines.js) remplace `jalLabels` + `offPill` : les jalons s'écrivent sur la bande du haut de la ligne ; un jalon qui sortirait de la partie visible ne s'écrit pas, le premier d'entre eux devient l'étiquette du bord (« départ 28 janv → », cliquable), sur la même bande, collée à droite — plus jamais sur une barre.
+- Largeur : `phone` = `useIsPhone()` ou calendrier de moins de 640 px (colonne des PJ 96 px) ; période courte (« 7 — 11 déc ») au téléphone à toutes les échelles.
+- `.e-cal { container: ecal }` : la barre d'outils étroite passe en `@container ecal (max-width: 700px)` (plus de `@media`) : ligne 1 échelle + Filtres, ligne 2 ‹ période › Aujourd'hui + « Légende ▾ » ; légende (et « Comment faire ? ») repliée.
+- En Jours, l'en-tête d'une semaine coupée à gauche garde « S49 » collé au bord.
+- Cadre à filet (plus d'ombre) ; phrase « Faites glisser… » dans « Comment faire ? » (`HowTo`).
+- Menu d'un jour : boutons `btn` (sec / ghost), cases à l'encre, « pas de production » en rouge seulement sur un PJ retiré, « Effet sur le planning » dans `HowTo`.
+- Aucune clé `localStorage` nouvelle.
+- Fichiers : src/components/CalendarMachines.js, src/components/CalendarView.js, src/styles.css.

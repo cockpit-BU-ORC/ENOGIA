@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v780",
+    date: "2026-12-09",
+    title: "V780 : Calendrier plus lisible",
+    items: [
+      { t: "Calendrier", d: "Les dates hors de la vue (« départ 28 janv → ») s'écrivent en haut de la ligne et ne cachent plus aucune tâche" },
+      { t: "Calendrier", d: "Au téléphone, une seule ligne d'outils, la légende repliée et une colonne des PJ étroite ; le mode d'emploi est dans « Comment faire ? »" },
+    ],
+  },
+  {
     id: "2026-12-v779",
     date: "2026-12-09",
     title: "V779 : Une ligne par ORC dans le passeport",

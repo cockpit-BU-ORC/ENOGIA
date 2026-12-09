@@ -15,7 +15,7 @@ import { getPjMeta, PRESENCE_META, PjPlate } from "../pjMeta";
 import { toLocalISO } from "../parsers";
 import { isClosedDay } from "../workDays";
 import { isoWeek } from "../loadWeeks";
-import { Segmented } from "./SharedUI";
+import { Segmented, HowTo, linkBtn } from "./SharedUI";
 import { useFitHeight } from "../fitHeight";
 import { useIsPhone } from "../useIsPhone";
 import { machineOps, machineMilestones, JALONS, opToday } from "../prodOps";
@@ -95,12 +95,13 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
   const [fitRef, fitH] = useFitHeight({ min: 320 }), scRef = useRef(null);
   const setScroll = useCallback(el => { scRef.current = el; fitRef(el); }, [fitRef]);
   useEffect(() => attachDragPan(scRef.current), []);
+  const [lgOpen, setLgOpen] = useState(false); // v780 (B1) : au téléphone, légende repliée derrière « Légende »
   const [fOpen, setFOpen] = useState(false); // v742 : au téléphone, filtres repliés derrière « Filtres »
   const [vp, setVp] = useState({ l: 0, w: 0 }); // v742 : partie visible de la bande (période écrite, événement hors de la vue)
   const raf = useRef(0);
   const readVp = useCallback(() => { const el = scRef.current; if (!el) return; cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(() => setVp(v => v.l === el.scrollLeft && v.w === el.clientWidth ? v : { l: el.scrollLeft, w: el.clientWidth })); }, []);
   useEffect(() => { window.addEventListener("resize", readVp); return () => window.removeEventListener("resize", readVp); }, [readVp]); // la mesure prévue n’est pas annulée : en double montage (StrictMode) elle se perdait
-  const phone = useIsPhone();
+  const phoneWin = useIsPhone(), phone = phoneWin || (vp.w > 0 && vp.w < 640); // v780 : la largeur du calendrier, pas seulement celle de la fenêtre
   const today = toLocalISO(new Date()), per = useMemo(() => periods(scale, start), [scale, start]), n = per.length;
   const first = per[0].a, last = per[n - 1].end || per[n - 1].b;
   const rows = useMemo(() => {
@@ -125,25 +126,24 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
   // colonnes visibles (index) et période écrite dans la barre
   const vis = vp.w > LEFT ? { i0: Math.min(n - 1, Math.max(0, Math.floor(vp.l / CW0))), i1: Math.max(0, Math.min(n - 1, Math.floor((vp.l + vp.w - LEFT) / CW0 - 0.5))) } : null;
   const visA = vis ? per[vis.i0].a : null, visB = vis ? per[Math.max(vis.i0, vis.i1)].b : null;
-  // v742 : le premier événement après la partie visible, signalé au bord droit ; un clic fait défiler jusqu’à lui
-  const offPill = (jal, ops, xOf, H) => {
-    if (!vis) return null; const edge = per[vis.i1].end || per[vis.i1].b;
-    const g = jalGroups(jal).filter(x => x.d > edge).sort((a, b) => a.d.localeCompare(b.d))[0]; if (!g) return null;
-    const reach = ops.some(o => o.b > edge && o.a <= edge);
-    const go = e => { e.stopPropagation(); const el = scRef.current; if (el) el.scrollTo({ left: Math.max(0, xOf(g.d) - (vp.w - LEFT) / 2), behavior: smooth() }); };
-    return <button type="button" onClick={go} aria-label={g.word + " le " + fd(g.d) + ", aller à la date"} title={g.word + " le " + fd(g.d, { weekday: "long", day: "numeric", month: "long" })}
-      style={{ position: "absolute", left: vp.l + vp.w - LEFT - 8, transform: "translateX(-100%)", top: reach ? 26 : Math.round(H / 2) - 11, zIndex: 5, border: "none", margin: 0, cursor: "pointer", background: T.card, color: T.ink700, boxShadow: "0 0 0 1px " + T.line, borderRadius: 6, padding: "2px 7px", fontFamily: T.font, fontSize: FZF.xs, fontWeight: 500, whiteSpace: "nowrap", lineHeight: "18px" }}>
-      {(g.word[0].toLowerCase() + g.word.slice(1)).replace(/^fAT/, "FAT")} {fd(g.d)} →</button>;
-  };
-  // Jalons d’une ligne, en mots avec leur date, sur la bande du haut (ancrés à droite près du bout de la bande)
-  // deux jalons trop proches (ex. FAT client vendredi, NOBO samedi) s’écrivent sur une seule étiquette : « FAT client 19 déc · NOBO 20 déc »
-  const jalLabels = (jal, xOf, maxX) => {
-    const items = []; jalGroups(jal).sort((a, b) => a.d.localeCompare(b.d)).forEach(g => { const x = xOf(g.d); if (x < 0 || x > maxX) return;
+  // v742 / v780 (maquette v780, A1) : jalons d’une ligne en mots avec leur date, sur la bande du haut ; deux jalons proches sur une seule étiquette
+  // (« FAT client 19 déc · NOBO 20 déc »). Un jalon qui sortirait de la partie visible (ou au-delà) ne s’écrit pas : le premier d’entre eux
+  // devient l’étiquette du bord (« départ 28 janv → »), sur la même bande, collée à droite — jamais sur une barre ni sur une autre étiquette.
+  const jalBand = (jal, xOf, maxX) => {
+    const items = []; jalGroups(jal).sort((a, b) => a.d.localeCompare(b.d)).forEach(g => { const x = xOf(g.d); if (x < 0) return;
+      if (x > maxX) { items.push({ x, g, gs: [g], off: true }); return; }
       const t = phone ? g.word.split(" ")[0] + " " + dOf(g.d).getDate() : g.word + " " + fd(g.d), prev = items[items.length - 1];
-      if (prev && x - prev.x < prev.t.length * 6.6 + 16) { prev.t += " · " + t; prev.dep = prev.dep || g.dep; prev.title += " · " + g.word + " " + fd(g.d); } else items.push({ x, t, dep: g.dep, k: g.dep ? "dep" : g.ks[0], title: g.word + " " + fd(g.d) }); });
-    return items.map(it => { const right = it.x > maxX - 150;
-      return <span key={it.x} title={it.title} style={{ position: "absolute", top: 3, ...(right ? { right: maxX - it.x - 4, flexDirection: "row-reverse" } : { left: it.x - 4 }), zIndex: 4, display: "inline-flex", alignItems: "center", gap: 5, fontSize: FZF.xs, lineHeight: "16px", whiteSpace: "nowrap", fontWeight: it.dep ? 600 : 500, color: it.dep ? T.ink900 : T.ink700, pointerEvents: "none" }}>
-        <JalMark k={it.k} />{it.t}</span>; });
+      if (prev && !prev.off && x - prev.x < prev.t.length * 6.6 + 16) { prev.t += " · " + t; prev.dep = prev.dep || g.dep; prev.title += " · " + g.word + " " + fd(g.d); prev.gs.push(g); }
+      else items.push({ x, t, g, gs: [g], dep: g.dep, k: g.dep ? "dep" : g.ks[0], title: g.word + " " + fd(g.d) }); });
+    const visR = vis ? vp.l + vp.w - LEFT : Infinity;
+    items.forEach(it => { if (it.off) return; const right = it.x > maxX - 150, end = right ? it.x + 4 : it.x - 4 + it.t.length * 6.6 + 16; it.right = right; if (end > visR - 130) it.off = true; });
+    const nx = vis ? items.filter(it => it.off).map(it => it.g)[0] : null;
+    const go = e => { e.stopPropagation(); const el = scRef.current; if (el && nx) el.scrollTo({ left: Math.max(0, Math.min(maxX, xOf(nx.d)) - (vp.w - LEFT) / 2), behavior: smooth() }); };
+    return <>{items.filter(it => !it.off).map(it => <span key={it.x} title={it.title} style={{ position: "absolute", top: 3, ...(it.right ? { right: maxX - it.x - 4, flexDirection: "row-reverse" } : { left: it.x - 4 }), zIndex: 4, display: "inline-flex", alignItems: "center", gap: 5, fontSize: FZF.xs, lineHeight: "16px", whiteSpace: "nowrap", fontWeight: it.dep ? 600 : 500, color: it.dep ? T.ink900 : T.ink700, pointerEvents: "none" }}>
+        <JalMark k={it.k} />{it.t}</span>)}
+      {nx && <button type="button" onClick={go} aria-label={nx.word + " le " + fd(nx.d) + ", aller à la date"} title={nx.word + " le " + fd(nx.d, { weekday: "long", day: "numeric", month: "long" })}
+        style={{ position: "absolute", left: visR - 8, transform: "translateX(-100%)", top: 1, zIndex: 5, border: "none", margin: 0, cursor: "pointer", background: T.card, color: T.ink700, boxShadow: "0 0 0 1px " + T.line, borderRadius: 6, padding: "0 7px", fontFamily: T.font, fontSize: FZF.xs, fontWeight: 500, whiteSpace: "nowrap", lineHeight: "19px" }}>
+        {(nx.word[0].toLowerCase() + nx.word.slice(1)).replace(/^fAT/, "FAT")} {fd(nx.d)} →</button>}</>;
   };
   const label = (r, jal, ops, H) => { const meta = getPjMeta(r.pj, r);
     return <button type="button" onClick={() => onSelectPj && onSelectPj(r.pj)} title={"Ouvrir la fiche de " + r.pj + (meta.nomProjet ? " · " + meta.nomProjet : "")}
@@ -167,8 +167,8 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
     const dayMenu = (e, iso, pj) => { if (!canEditDays || !onDay) return false; onDay({ iso, pj, x: e.clientX, y: e.clientY }); return true; };
     return <div style={{ display: "grid", gridTemplateColumns: LEFT + "px repeat(" + n + "," + CW + "px)", width: "max-content", minWidth: "100%" }}>
       {corner({ gridRow: "1 / span 2" })}
-      {wk.map(x => <div key={"w" + x.i} style={{ ...head, top: 0, height: 26, gridRow: 1, gridColumn: (2 + x.i) + " / span " + x.n, padding: "5px 8px", fontSize: FZF.xs, color: T.ink500, borderLeft: "1px solid " + T.line, borderBottom: "1px solid " + T.ink100, whiteSpace: "nowrap", overflow: "hidden" }}>
-        <b style={{ fontFamily: T.fontDisplay, fontWeight: 500, color: T.ink900, marginRight: 5 }}>S{x.w}</b>{fd(cols[x.i])}</div>)}
+      {wk.map(x => <div key={"w" + x.i} style={{ ...head, top: 0, height: 26, gridRow: 1, gridColumn: (2 + x.i) + " / span " + x.n, padding: "5px 8px", fontSize: FZF.xs, color: T.ink500, borderLeft: "1px solid " + T.line, borderBottom: "1px solid " + T.ink100, whiteSpace: "nowrap", overflow: "clip" }}>
+        <span style={{ position: "sticky", left: LEFT + 8 }}><b style={{ fontFamily: T.fontDisplay, fontWeight: 500, color: T.ink900, marginRight: 5 }}>S{x.w}</b>{fd(cols[x.i])}</span></div>)}
       {cols.map((c, i) => { const t = i === tCol, cl = closedCols.includes(i), d = dOf(c), edit = canEditDays && onDay;
         const style = { ...head, top: 26, height: 34, gridRow: 2, gridColumn: i + 2, textAlign: "center", fontSize: FZF.xs, color: T.ink500, background: cl ? T.surfaceAlt : T.card, borderTop: "none", borderRight: "none", borderLeft: "1px solid " + (i % 5 === 0 ? T.line : T.ink100), borderBottom: "1px solid " + T.line, padding: "3px 0 0", fontFamily: T.font, ...(t ? nowHead : null) };
         const inner = <>{DN[d.getDay()]}<span style={{ display: "block", fontFamily: T.fontDisplay, fontSize: FZF.sm, fontWeight: t ? 600 : 500, color: T.ink900 }}>{d.getDate()}</span></>;
@@ -188,8 +188,7 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
                 style={{ position: "absolute", left: sp.i * CW + 1, width: (sp.j - sp.i + 1) * CW - 2, top: sub ? 56 : 22, height: sub ? 24 : 30, zIndex: 2, border: "none", margin: 0, cursor: "pointer", borderRadius: 6,
                   ...opLook(o, today), padding: "0 7px", display: "flex", alignItems: "center", overflow: "clip", whiteSpace: "nowrap", fontFamily: T.font, fontSize: FZF.xs, fontWeight: 600, boxSizing: "border-box", textAlign: "left" }}>
                 <span style={{ position: "sticky", left: LEFT + 6, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{tdone(o)}{sp.cutL ? "← " : ""}{o.label}</span></button>; })}
-            {jalLabels(jal, xOf, n * CW)}
-            {offPill(jal, ops, d => xOf(d) > n * CW ? n * CW : xOf(d), H)}
+            {jalBand(jal, xOf, n * CW)}
             {tCol >= 0 && todayLine((tCol + .5) * CW)}
           </div>
         </React.Fragment>;
@@ -220,8 +219,7 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
                 <span style={{ position: "sticky", left: LEFT + 6, maxWidth: "100%", overflow: "hidden", display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
                   <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{tdone(o)}{cutL ? "← " : ""}{o.label}</span>
                   {w > 110 && <span style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" }}>{dates}{cutR ? " →" : ""}</span>}</span></button>; })}
-            {jalLabels(jal, xMid, n * CW)}
-            {offPill(jal, ops, d => Math.min(n * CW, xMid(d)), H)}
+            {jalBand(jal, xMid, n * CW)}
             {today >= per[0].a && today <= endAll && todayLine(xMid(today))}
           </div>
         </React.Fragment>; })}
@@ -252,23 +250,23 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
     </div>;
   };
 
-  return <div>
+  const how = <HowTo>Faites glisser pour avancer ou reculer{scale === "J" && canEditDays && onDay ? " · clic sur un jour : jour sans production ou atelier fermé" : ""} · clic sur une tâche : fiche du PJ</HowTo>;
+  return <div className="e-cal">
     <div className="e-tb e-cal-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderBottom: "1px solid " + T.line, flexWrap: "wrap" }}>
       <Segmented label="Échelle du calendrier" size="md" value={scale} onChange={setScale} options={SCALES} />
       <span className="e-cal-br" aria-hidden="true" />
       <button type="button" className="e-cal-prev" onClick={() => page(-1)} aria-label="Période précédente" title="Période précédente" style={btn("sec", "sm")}>‹</button>
-      <span className="e-cal-per" aria-live="polite" style={{ fontSize: FZF.sm, fontWeight: 600, color: T.ink900, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{periodText(visA, visB, phone && scale === "J")}</span>
+      <span className="e-cal-per" aria-live="polite" style={{ fontSize: FZF.sm, fontWeight: 600, color: T.ink900, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{periodText(visA, visB, phone)}</span>
       <button type="button" className="e-cal-next" onClick={() => page(1)} aria-label="Période suivante" title="Période suivante" style={btn("sec", "sm")}>›</button>
       <button type="button" className="e-cal-today" onClick={goToday} style={btn("ghost", "sm")}>Aujourd'hui</button>
+      <span className="e-cal-how">{how}</span>
+      <button type="button" className="e-cal-lgbtn" aria-expanded={lgOpen} onClick={() => setLgOpen(!lgOpen)} style={linkBtn()}>Légende {lgOpen ? "▴" : "▾"}</button>
       <button type="button" className="e-cal-fbtn" aria-expanded={fOpen} onClick={() => setFOpen(!fOpen)} style={btn("sec", "sm")}>Filtres</button>
       <div className="e-cal-flt" data-open={fOpen ? "1" : undefined} style={{ marginLeft: "auto", display: "flex", alignItems: "center" }}>{filters}</div>
     </div>
-    <div style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line }}><PhaseLegend closed={scale === "J"} states /></div>
+    <div className="e-cal-lg" data-open={lgOpen ? "1" : undefined} style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line }}><PhaseLegend closed={scale === "J"} states /><div className="e-cal-how2" style={{ marginTop: 6 }}>{how}</div></div>
     <div ref={setScroll} onScroll={readVp} style={{ overflow: "auto", maxHeight: fitH || "70dvh", isolation: "isolate", minWidth: 0 }}>
       {scale === "J" ? days() : scale === "S" ? weeks() : months()}
-    </div>
-    <div style={{ padding: "8px 18px", fontSize: FZF.xs, color: T.ink500, borderTop: "1px solid " + T.line }}>
-      Faites glisser pour avancer ou reculer{scale === "J" && canEditDays && onDay ? " · clic sur un jour : jour sans production ou atelier fermé" : ""} · clic sur une tâche : fiche du PJ
     </div>
   </div>;
 }

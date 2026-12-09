@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { EtatInfoButton } from "./ProdStagesUI";
-import { glassPanel, T, FZF, stagePalette } from "../theme";
+import { glassPanel, T, FZF, stagePalette, btn as btnOf } from "../theme";
 import { getPjMeta, ETAT_META, ALL_ETATS } from "../pjMeta";
-import { DropFilter } from "./SharedUI";
+import { DropFilter, HowTo } from "./SharedUI";
 import { toLocalISO } from "../parsers";
 import { toggleClosedDay, isClosedDay } from "../workDays";
 import { CalendarMachines } from "./CalendarMachines";
@@ -81,7 +81,7 @@ export function CalendarView({canEditDays,setClosurePeriods,setProductionExclusi
     {setSelEtats&&<EtatInfoButton/>}
     {allPJs&&<DropFilter label="PJ" options={allPJs} selected={selPJs||new Set(allPJs)} onChange={setSelPJs}/>}
   </div>;
-  return(<div className="enogia-view-in" style={{background:T.surface,borderRadius:20,overflow:"hidden",boxShadow:T.shadowCard,fontFamily:T.font}}>
+  return(<div className="enogia-view-in" style={{background:T.surface,borderRadius:20,overflow:"hidden",border:"1px solid "+T.line,fontFamily:T.font}}>
     <CalendarMachines data={data} onSelectPj={onSelectPj} closurePeriods={closurePeriods} productionExclusions={productionExclusions} canEditDays={canEditDays} onDay={setDayMenu} filters={filters}/>
     {dayMenu&&<DayProdMenu onOpenPj={onSelectPj} menu={dayMenu} data={data} closurePeriods={closurePeriods} productionExclusions={productionExclusions} setClosurePeriods={setClosurePeriods} setProductionExclusionDays={setProductionExclusionDays} onClose={()=>setDayMenu(null)}/>}
   </div>);
@@ -95,11 +95,12 @@ function DayProdMenu({menu,data,closurePeriods,productionExclusions,setClosurePe
   const nEx=inProd.filter(r=>ex(r.pj)).length;
   const setAll=on=>{const m={};inProd.forEach(r=>{m[r.pj]=[k];});setProductionExclusionDays&&setProductionExclusionDays(m,on);};
   const W=320,left=Math.max(8,Math.min(menu.x,window.innerWidth-W-8)),top=Math.min(menu.y+4,window.innerHeight-120);
-  const btn={border:"1px solid "+T.line,background:T.card,color:T.ink900,borderRadius:8,padding:"7px 10px",fontSize:FZF.sm,fontWeight:500,cursor:"pointer",fontFamily:T.font,minHeight:34,textAlign:"left"};
+  // v780 (maquette v780) : boutons communs (btn), une case remplie à l'encre dit « en production », le rouge seulement pour un jour retiré, l'effet dans « Comment faire ? »
+  const btn={...btnOf("sec","sm"),textAlign:"left"},ghost={...btnOf("ghost","sm")};
   return(<><div onClick={onClose} style={{position:"fixed",inset:0,zIndex:1300}}/>
     <div role="dialog" aria-label={"Production du "+d.toLocaleDateString("fr-FR")} style={{position:"fixed",left,top,width:W,maxHeight:"min(70vh,520px)",overflow:"auto",zIndex:1301,...glassPanel(), border: "none",color:T.ink900,borderRadius: 16,boxShadow:T.shadowFloat||T.shadowLg,padding:12,fontFamily:T.font}}>
       <div style={{fontWeight:600,fontSize:FZF.md,marginBottom:2}}>{d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})}</div>
-      <div style={{fontSize:FZF.xs,color:T.ink500,marginBottom:10}}>{closed?"Atelier fermé ce jour.":"Jour travaillé."} Le Gantt et la charge en tiennent compte.</div>
+      <div style={{fontSize:FZF.xs,color:T.ink500,marginBottom:10}}>{closed?"Atelier fermé ce jour":"Jour travaillé"}</div>
       {menu.pj&&!closed&&<div style={{border:"1px solid "+T.line,borderRadius:8,padding:10,marginBottom:10}}>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><b style={{fontFamily:T.fontMono||"monospace",fontSize:13}}>{menu.pj}</b><span style={{fontSize:12,color:ex(menu.pj)?T.red600:T.emerald600,fontWeight:500}}>{ex(menu.pj)?"pas de production ce jour":"en production ce jour"}</span></div>
         <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
@@ -110,16 +111,14 @@ function DayProdMenu({menu,data,closurePeriods,productionExclusions,setClosurePe
       <button type="button" style={{...btn,width:"100%",color:closed?T.emerald600:T.red600}} onClick={()=>{setClosurePeriods&&setClosurePeriods(toggleClosedDay(closurePeriods,k));onClose();}}>{closed?"Rouvrir ce jour pour tout l'atelier":"Jour non travaillé pour tout l'atelier"}</button>
       {!closed&&inProd.length>0&&<div style={{marginTop:12}}>
         <div style={{display:"flex",alignItems:"baseline",gap:8,marginBottom:4}}><b style={{fontSize:FZF.sm}}>Production ce jour</b><span style={{fontSize:FZF.xs,color:T.ink500}}>{inProd.length} PJ · {nEx} sans production</span></div>
-        <div style={{display:"flex",gap:6,marginBottom:6}}><button type="button" style={btn} onClick={()=>setAll(true)}>Aucune production</button><button type="button" style={btn} onClick={()=>setAll(false)}>Tout rétablir</button></div>
+        <div style={{display:"flex",gap:6,marginBottom:6}}><button type="button" style={ghost} onClick={()=>setAll(true)}>Aucune production</button><button type="button" style={ghost} onClick={()=>setAll(false)}>Tout rétablir</button></div>
         {inProd.map(r=><label key={r.pj} style={{display:"flex",alignItems:"center",gap:8,padding:"5px 2px",fontSize:FZF.sm,cursor:"pointer",minHeight:30}}>
-          <input type="checkbox" checked={!ex(r.pj)} onChange={e=>setProductionExclusionDays&&setProductionExclusionDays({[r.pj]:[k]},!e.target.checked)}/>
+          <input type="checkbox" style={{accentColor:T.ink900,width:16,height:16}} checked={!ex(r.pj)} onChange={e=>setProductionExclusionDays&&setProductionExclusionDays({[r.pj]:[k]},!e.target.checked)}/>
           <b style={{fontFamily:T.fontMono||"monospace",fontSize:12}}>{r.pj}</b><span style={{color:T.ink500,fontSize:12,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{getPjMeta(r.pj,r).nomProjet||""}</span>
-          <span style={{marginLeft:"auto",fontSize:12,color:ex(r.pj)?T.red600:T.emerald600,fontWeight:500}}>{ex(r.pj)?"pas de prod.":"en prod."}</span></label>)}
+          {ex(r.pj)&&<span style={{marginLeft:"auto",fontSize:12,color:T.red600,fontWeight:500,whiteSpace:"nowrap"}}>pas de production</span>}</label>)}
       </div>}
       {!closed&&inProd.length===0&&<div style={{marginTop:10,fontSize:FZF.xs,color:T.ink500}}>Aucun PJ en production ce jour</div>}
       {/* v292 (demandé : « warning sur le lien planificateur / calendrier / Gantt ») : ce qui change, et quand */}
-      <div role="note" style={{marginTop:12,padding:"8px 10px",borderRadius:8,background:T.surfaceAlt,fontSize:FZF.xs,color:T.ink700,lineHeight:1.45}}>
-        <b>Effet sur le planning.</b> Jour sans production : la date de fin ne bouge pas (le début peut reculer si c'est un premier jour de production), les heures se répartissent sur les autres jours de production (charge du Planificateur). Jour fermé pour l'atelier : le Planificateur décale les dates de son brouillon. Le Gantt, le Calendrier et la Liste ne changent qu'après « Publier » dans le Planificateur.
-      </div>
+      <div style={{marginTop:10}}><HowTo>Jour sans production : la date de fin ne bouge pas (le début peut reculer si c'est un premier jour de production), les heures se répartissent sur les autres jours de production (charge du Planificateur). Jour fermé pour l'atelier : le Planificateur décale les dates de son brouillon. Le Gantt, le Calendrier et la Liste ne changent qu'après « Publier » dans le Planificateur.</HowTo></div>
     </div></>);
 }
