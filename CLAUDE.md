@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- un OK choisi (checklist, livret, RAI, passeport) est vert (`T.emerald600`), un NOK rouge (`T.red600`), texte par `inkOn` ; jamais un OK à l'encre seule (remplace l'encre de V739 pour OK). (V783)
 - dans la cloche, une ligne commence par une icône grise ou des initiales à filet (jamais de rond teinté), le point non lu est à l'encre et seul un retard (`late`) met du rouge (losange, pastille de la cloche par `actionsLate`) ; une date s'y écrit par `spanWords` / `whenNotif` ; dans Cash par mois, une case garde une part par statut (`parts`) ; un glisser se verrouille sur son sens (`axeOf`). (V782)
 - dans Passeport ORC › Configurations, un grand projet multi-ORC expédié a sa propre tranche (`SHIP_ALONE` dans `shipBucket`), jamais mêlé à sa centaine. (V781)
 - dans le Calendrier, une étiquette du bord (« départ … → ») se pose sur la bande des jalons (`jalBand`), jamais sur une barre ; la colonne des PJ et la mise en page étroite suivent la largeur du calendrier (`@container ecal`), jamais la fenêtre seule ; un mode d'emploi va dans `HowTo`. (V780)
@@ -251,12 +252,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V783** : **OK en vert, NOK en rouge** : dans les checklists et le livret de Tests, un OK choisi est vert, un NOK rouge (comme la RAI).
 - **V782** : **Cloche plus lisible, couleurs du cash par mois** : maquette v782 codée (A1, B1 : icône grise sans rond, point non lu à l'encre, retard en ◆ rouge, dates en mots, PO une par ligne, ✓ ⏱ à droite, pastille rouge seulement si retard) ; Cash par mois avec une part par statut et par case ; glisser verrouillé sur son sens dans le Calendrier.
 - **V781** : **PJ337 et PJ446 à part dans Configurations** : tranches d'expédiées « PJ337 » et « PJ446 » à part (`SHIP_ALONE`), pour ne calculer que leurs machines.
 - **V780** : **Calendrier plus lisible** : maquette v780 codée en gardant la page (étiquettes du bord sur la bande des jalons `jalBand`, colonne des PJ selon la largeur du calendrier, `@container ecal`, légende repliée et une ligne d'outils au téléphone, cadre à filet, « Comment faire ? », menu d'un jour allégé).
 - **V779** : **Une ligne par ORC dans le passeport** : une machine du parc SAV à plusieurs ORC (PJ337 : 40) donne PJxxx-1 à PJxxx-N, chacune avec son S/N (`legacyRows`).
 - **V778** : **Demandes plus lisible** : maquette v778 codée en gardant la page (repère d'échéance sans fond, dates en mots, retard dit une fois, plus de bouton plein, chiffres du haut en ligne de texte, plus de rond d'icône, actions secondaires au survol, volets empilés par requête de conteneur au téléphone).
-- **V777** : **Passeport ORC plus lisible** : maquette v777 codée (ruban de la Synthèse = les étapes du passeport, RAI comprise ; Synthèse d'un bloc ; dates en mots ; À traiter en point + mot ; le parc sans caisses ; pages d'étape à filets ; Réglages en lecture puis ligne ; téléphone par requête de conteneur).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

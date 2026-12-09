@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v783",
+    date: "2026-12-09",
+    title: "V783 : OK en vert, NOK en rouge",
+    items: [
+      { t: "Tests", d: "Dans les checklists et le livret, un OK choisi est en vert et un NOK en rouge, comme dans la RAI" },
+    ],
+  },
+  {
     id: "2026-12-v782",
     date: "2026-12-09",
     title: "V782 : Cloche plus lisible, couleurs du cash par mois",

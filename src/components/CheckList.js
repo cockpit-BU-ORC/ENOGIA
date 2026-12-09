@@ -13,7 +13,9 @@ import { REMIND_EMO as REMIND } from "../emoji"; // v752
 import { famColor, Frise, FlowRing, FamBars, FlowCrumb, FamDone, Kbd } from "./FlowParts";
 
 const segBtn = (on, bad) => ({ minWidth: 56, height: 36, padding: "0 12px", borderRadius: 8, border: "none", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 600, cursor: "pointer",
-  background: on ? (bad ? T.red600 : T.ink900) : "transparent", color: on ? inkOn(bad ? T.red600 : T.ink900) : T.ink500, // v739 : en sombre l'encre est claire, le texte blanc disparaissait
+  // v783 (demandé : « l'effet encre est très bien mais il doit quand même avoir un peu de couleur sur les OK ou les NOK ») : OK choisi en vert
+  // forêt, NOK en rouge (comme la RAI) ; texte par inkOn (v739 : lisible en sombre)
+  background: on ? (bad ? T.red600 : T.emerald600) : "transparent", color: on ? inkOn(bad ? T.red600 : T.emerald600) : T.ink500,
   boxShadow: on ? "none" : "inset 0 0 0 1px " + T.line });
 const fieldS = () => ({ padding: "7px 10px", minHeight: 36, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, boxSizing: "border-box", width: "100%", minWidth: 0, resize: "vertical" });
 // une ligne est faite quand elle a un résultat et, pour un NOK, son problème

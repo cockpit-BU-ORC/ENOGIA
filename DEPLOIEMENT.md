@@ -7061,3 +7061,11 @@ Maquette v782 (maquettes-design/v782-cloche.html) validée par « GO » (A1, B1)
 - **Glisser** (pan.js, dragPan.js) : un glisser (clic droit maintenu partout, clic gauche dans Calendrier / Gantt) se verrouille sur son sens dominant (`axeOf`, à plus de deux contre un) ; glisser de côté ne fait plus bouger les lignes de haut en bas.
 - Aucune clé `localStorage` nouvelle.
 - Fichiers : src/components/InboxPage.js, src/components/MentionBell.js, src/bellFeed.js, src/App.js, src/styles.css, src/components/CashBoardViews.js, src/cashBoardModel.js (+ test), src/pan.js, src/dragPan.js, src/pan.test.js, src/bellWords.test.js, src/demo/demoPages.js, src/demo/demoExtra.js.
+
+## V783 — OK en vert, NOK en rouge
+
+Demandé : « l'effet encre est très bien mais il doit quand même avoir un peu de couleur sur les OK ou les NOK ».
+
+- Checklists de Tests (CheckList.js, `segBtn`) et livret (TestFiche.js, `seg`) : OK choisi sur `T.emerald600`, NOK sur `T.red600`, texte par `inkOn` (lisible en sombre) ; non choisi inchangé (filet). Même code que la RAI (`--r-ok`) et le passeport (`--pp-ok`).
+- Aucune clé `localStorage` nouvelle.
+- Fichiers : src/components/CheckList.js, src/components/TestFiche.js.

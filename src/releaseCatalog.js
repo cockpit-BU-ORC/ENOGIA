@@ -2494,4 +2494,7 @@ export const RELEASE_CATALOG = [
     ["Finance", "Cash par mois : une part par statut dans chaque case (cells[m].parts), trait et fond pâle de la couleur de la légende, retard en rouge ◆ ; un clic sur une part liste ses seuls jalons"],
     ["Calendrier", "Glisser (clic droit maintenu partout, clic gauche dans le Calendrier et le Gantt) verrouillé sur son sens dominant (axeOf)"],
   ] },
+  { v: "783", t: "OK en vert, NOK en rouge", items: [
+    ["Tests", "Checklists (CheckDialog) et livret (TestFiche) : OK choisi en vert forêt (T.emerald600), NOK en rouge, texte par inkOn ; même code couleur que la RAI et le passeport (demandé : un peu de couleur sur l'effet encre)"],
+  ] },
 ];

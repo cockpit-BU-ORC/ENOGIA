@@ -216,7 +216,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
       if (e.key === "ArrowRight") { e.preventDefault(); L.next(); } else if (e.key === "ArrowLeft") { e.preventDefault(); if (L.prev) L.go(L.prev.id); }
       else if (e.key === "o" || e.key === "O") { e.preventDefault(); L.mark("ok"); } else if (e.key === "n" || e.key === "N" || e.key === "p" || e.key === "P") { e.preventDefault(); L.mark("pb"); } };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
-  const seg = (on, bad) => ({ minWidth: 72, minHeight: 40, borderRadius: 8, border: "none", fontFamily: T.font, fontSize: 14, fontWeight: 600, cursor: canMark ? "pointer" : "default", background: on ? (bad ? T.red600 : T.ink900) : "transparent", color: on ? inkOn(bad ? T.red600 : T.ink900) : T.ink700, // v739 : OK lisible en sombre
+  const seg = (on, bad) => ({ minWidth: 72, minHeight: 40, borderRadius: 8, border: "none", fontFamily: T.font, fontSize: 14, fontWeight: 600, cursor: canMark ? "pointer" : "default", background: on ? (bad ? T.red600 : T.emerald600) : "transparent", color: on ? inkOn(bad ? T.red600 : T.emerald600) : T.ink700, // v739 : OK lisible en sombre ; v783 : OK en vert, NOK en rouge
     boxShadow: on ? "none" : "inset 0 0 0 1px " + T.line });
   const blockedNext = false;
   const pager = (x, right) => { const last = right && !x && check; if (!x && !last) return <span style={{ flex: 1 }} />; const dis = right && blockedNext, ink = last && !dis;
