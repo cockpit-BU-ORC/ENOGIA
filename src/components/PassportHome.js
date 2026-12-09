@@ -9,6 +9,7 @@ import { T, stageSoft } from "../theme";
 import { PjPlate } from "../pjMeta";
 import { homeModel, recentPass, gammeImg } from "../passportHome";
 import { AF } from "../autoFocusOk";
+import { Segmented } from "./SharedUI";
 
 const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 const ago = iso => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); if (!(m >= 0)) return ""; if (m < 2) return "à l'instant"; if (m < 60) return "il y a " + m + " min";
@@ -101,7 +102,7 @@ export function PassportHome({ data, old, doc, achatsDoc, onOpen, onConf }) {
       <section className="ph-card ph-rv" style={{ "--d": "280ms" }} aria-labelledby="ph-todo">
         <h3 id="ph-todo">À traiter <span className="ph-cnt">{M.todo.length}</span></h3>
         <p className="ph-sub">Ce qui bloque un passeport, du plus urgent au moins urgent · clic = le passeport de la machine</p>
-        {FILTERS.length > 2 && <div className="ph-seg" role="group" aria-label="Filtrer ce qui est à traiter">{FILTERS.map(([k, l]) => <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>{l}</button>)}</div>}
+        {FILTERS.length > 2 && <div style={{ margin: "12px 0 6px" }}><Segmented label="Filtrer ce qui est à traiter" value={f} onChange={setF} options={FILTERS} /></div>}
         <div className="ph-todo" key={f}>{todo.slice(0, 9).map((x, i) => <button key={x.key} type="button" className="ph-row" data-t={x.t} style={{ "--d": i * 40 + "ms" }} onClick={() => onOpen(x.pj)}>
           <i className="ph-sev" aria-hidden="true" /><PjPlate pj={x.pj} etat={x.etat} /><span className="ph-what">{x.what}<small>{x.sub}</small></span>
           <span className={"ph-pill ph-" + x.t}>{x.pill}</span><span className="ph-go" aria-hidden="true">›</span></button>)}
@@ -130,12 +131,12 @@ export function PassportHome({ data, old, doc, achatsDoc, onOpen, onConf }) {
     </div>
 
     <section className="ph-card ph-rv" style={{ "--d": "490ms" }} aria-labelledby="ph-flow">
-      <h3 id="ph-flow">Le parc, étape par étape</h3><p className="ph-sub">Chaque machine à sa place dans la vie du passeport · point rouge = quelque chose à traiter</p>
+      <h3 id="ph-flow">Le parc, étape par étape</h3><p className="ph-sub">Chaque machine à sa place dans la vie du passeport</p>
       <div className="ph-flow"><div className="ph-rail" aria-hidden="true"><i /></div>
         {COLS.map(([k, l, c]) => { const L = M.cols[k] || []; return <div key={k} className="ph-col" style={{ "--c": c }}>
           <h4><span className="ph-bul" aria-hidden="true" />{l}<em><Count n={L.length} /></em></h4>
           {L.slice(0, k === "ship" || k === "old" ? 2 : 4).map(x => <button key={x.pj} type="button" className="ph-m" onClick={() => onOpen(x.pj)}>
-            <PjPlate pj={x.pj} etat={x.legacy ? false : x.etat} /><span>{(M.info[x.pj] || {}).nom || ""}</span>{M.flag.has(x.pj) && <b aria-label="à traiter" />}</button>)}
+            <PjPlate pj={x.pj} etat={x.legacy ? false : x.etat} /><span>{(M.info[x.pj] || {}).nom || ""}</span>{M.flag.has(x.pj) && <b>à traiter</b>}</button>)}
           {L.length > (k === "ship" || k === "old" ? 2 : 4) && <span className="ph-more">+ {L.length - (k === "ship" || k === "old" ? 2 : 4)} autres</span>}
         </div>; })}
       </div>

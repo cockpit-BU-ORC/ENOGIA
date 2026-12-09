@@ -99,14 +99,15 @@ function MachinePick({ r, list, all, scope, setScope, hasOld, onPick, late }) {
   const pick = pj => { setOpen(false); onPick(pj); };
   const nom = nomOf(r);
   return <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0, flex: "1 1 640px" }}>
-    <button type="button" className="pb-nav" onClick={() => step(-1)} disabled={list.length < 2} aria-label="Machine précédente" title={list.length < 2 ? "Une seule machine dans ce filtre" : undefined}>‹</button>
+    <span className="pb-pick">{/* v777 : ‹ machine › toujours sur une ligne */}
+<button type="button" className="pb-nav" onClick={() => step(-1)} disabled={list.length < 2} aria-label="Machine précédente" title={list.length < 2 ? "Une seule machine dans ce filtre" : undefined}>‹</button>
     <button ref={btnRef} type="button" className="pb-combo" aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? setOpen(false) : show())} aria-label={"Machine : " + r.pj + (nom ? " " + nom : "") + ". Choisir une autre machine"}>
       <PjPlate pj={r.pj} etat={r.legacy ? false : r.etat} />
       <span style={{ fontWeight: 500, color: T.ink900, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nom || "—"}</span>
-      <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{r.legacy ? "parc SAV" : PH_LABEL[phaseOfEtat(r.etat)]}</span>
-      <span aria-hidden="true" style={{ marginLeft: "auto", color: T.ink500, fontSize: 12, whiteSpace: "nowrap" }}>▾ chercher</span>
+      <span className="pb-combo-ph" style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{r.legacy ? "parc SAV" : PH_LABEL[phaseOfEtat(r.etat)]}</span>
+      <span className="pb-combo-ph" aria-hidden="true" style={{ marginLeft: "auto", color: T.ink500, fontSize: 12, whiteSpace: "nowrap" }}>▾ chercher</span>
     </button>
-    <button type="button" className="pb-nav" onClick={() => step(1)} disabled={list.length < 2} aria-label="Machine suivante" title={list.length < 2 ? "Une seule machine dans ce filtre" : undefined}>›</button>
+    <button type="button" className="pb-nav" onClick={() => step(1)} disabled={list.length < 2} aria-label="Machine suivante" title={list.length < 2 ? "Une seule machine dans ce filtre" : undefined}>›</button></span>
     <Segmented label="Machines" value={scope} onChange={setScope} options={[["open", "En cours · " + all.filter(x => !x.legacy && x.etat !== "SHIPPED").length], ["ship", "Expédiées"], ...(hasOld ? [["old", "Avant l'ordo"]] : [])]} />
     {open && pos && createPortal(<div style={{ position: "fixed", inset: 0, zIndex: 900 }} onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}
       onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } }}>

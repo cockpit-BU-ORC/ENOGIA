@@ -11,9 +11,10 @@ import { approsByPj } from "../prodOrcAppros"; // v678 : appros longs de la cais
 import { setNavBack, reopenPass } from "../navBack"; // v671
 import { createPortal } from "react-dom";
 import { T } from "../theme";
+import { dateWords } from "../dateWords";
 import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META, CountryFlag, isEpc } from "../pjMeta";
 import { LeadChip } from "./leadChips";
-import { Pill, notify, NavIcon } from "./SharedUI";
+import { Pill, notify, NavIcon, Segmented } from "./SharedUI";
 import { btn, inkOn } from "../theme";
 import { AF } from "../autoFocusOk";
 import { contractDatesOf, livrPrevueOf } from "../penalties";
@@ -42,7 +43,7 @@ import { NR, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, l
 import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
 const BOOK_MIN = 280; // v615 : hauteur mini du livre (écran 1080p à 150 % : ~290 px sous l'en-tête)
 
-const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
+const fd = iso => dateWords(iso, ""); // v777 : dates en mots (« 30 déc. »)
 const has = v => v != null && String(v).trim() !== "";
 const addD = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); if (isNaN(d)) return null; d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }; // v541
 const FAB = "Fiche de lancement de fab";
@@ -85,7 +86,7 @@ function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone, onOff }) {
   // ex-« Réf. ») et « Monté » ; la référence de la gamme n'est rappelée que si le prévu en diffère
   const rowNeed = <><span style={lab}>Prévu</span><span style={val(T.ink900)}>{s.need || "—"}</span><span style={{ fontSize: 12, color: T.ink500 }}>{s.own ? "≠ réf." : s.need && s.ref ? "= réf." : ""}</span></>;
   const rowAct = <><span style={lab}>Monté</span><span style={val(s.wait ? T.ink500 : actCol)}>{k === "undef" ? "—" : s.wait ? "pas encore" : s.act}</span><span style={{ display: "inline-flex", color: actCol }}>{k === "ok" && !s.wait ? <NavIcon name="check" size={14} /> : null}</span></>;
-  return <div title={m.c.l + " · " + ttl} style={{ borderRadius: 14, padding: "8px 12px 8px 14px", background: k === "diff" ? T.amber100 : T.surface, boxShadow: "inset 3px 0 0 " + (k === "diff" ? T.amber500 : fc), display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+  return <div title={m.c.l + " · " + ttl} style={{ borderRadius: 14, padding: "8px 12px 8px 14px", background: T.surface, boxShadow: "inset 3px 0 0 " + (k === "diff" ? T.amber500 : fc) + (k === "diff" ? ", inset 0 0 0 1px " + T.amber500 : ""), display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
     <span style={{ display: "flex", gap: 6, alignItems: "baseline", marginBottom: 2, minWidth: 0 }}><span style={{ flex: 1, fontSize: 12, fontWeight: 500, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.c.l}</span>
       {k !== "ok" && <span style={{ fontSize: 12, fontWeight: 600, color: k === "diff" ? T.amber600 : T.ink500, whiteSpace: "nowrap" }}>{k === "diff" ? "à modifier" : "à définir"}</span>}
       {onOff && <button type="button" onClick={() => onOff(m)} aria-label={"Retirer " + m.c.l + " de cette machine"} title="Cet élément n'existe pas sur cette machine" style={{ all: "unset", position: "relative", cursor: "pointer", fontSize: 12, color: T.ink500, padding: "0 2px", minHeight: 24, display: "inline-flex", alignItems: "center" }}>Retirer</button>}</span>
@@ -121,7 +122,6 @@ function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, on
     if (P) ids.forEach(f => { if (now[f] && P[f] === false) fxPlay(famEl.current[f], "e-fx-glowcard"); }); }); // v632 : deux lignes par élément ; v633 : en tuiles (P2) ; v642 : machines liées
   const todo = counts.diff + counts.undef, [f, setF] = useState(todo ? "todo" : "all"), tot = mVals.length || 1;
   const show = m => f === "all" || (f === "todo" ? m.x.st.state !== "ok" : m.x.st.state === "ok");
-  const small = { all: "unset", position: "relative", cursor: "pointer", fontSize: 12, fontWeight: 600, color: T.accentInk || T.info600, padding: "4px 8px", borderRadius: 8, minHeight: 24 };
   const fams = []; mVals.forEach(m => { if (!fams.some(f => f[0] === m.c.fid)) fams.push([m.c.fid, m.c.fam, m.c.ficon, m.c.fcolor]); }); // v644 : icône et couleur de la catégorie // familles dans l'ordre des colonnes (avec Composants et Logiciel)
   const S = sibs || [], nL = S.filter(x => x.linked).length;
   return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -134,8 +134,7 @@ function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, on
     </div>}
     <div style={{ display: "flex", height: 10, borderRadius: 5, overflow: "hidden", background: T.surface }} role="img" aria-label={counts.ok + " conformes, " + counts.diff + " à modifier, " + counts.undef + " à définir"}>
       <i style={{ width: counts.ok / tot * 100 + "%", background: T.emerald600 }} /><i style={{ width: counts.diff / tot * 100 + "%", background: T.amber500 }} /><i style={{ width: counts.undef / tot * 100 + "%", background: T.panelDim }} /></div>
-    <div role="group" aria-label="Filtre" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{[["todo", "À faire · " + todo], ["ok", "Conformes · " + counts.ok], ["all", "Tout · " + mVals.length]].map(([k, l]) =>
-      <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)} style={{ ...small, color: f === k ? T.onFill : T.ink700, background: f === k ? T.navy900 : T.surface, padding: "5px 12px", borderRadius: 999 }}>{l}</button>)}</div>
+    <Segmented label="Filtre de la configuration" value={f} onChange={setF} options={[["todo", "À faire · " + todo], ["ok", "Conformes · " + counts.ok], ["all", "Tout · " + mVals.length]]} />{/* v777 : Segmented commun */}
     {f === "todo" && !todo && <p className="pp2-sub" style={{ margin: 0 }}>Rien à faire : la machine est conforme à sa configuration</p>}
     {fams.map(([fid, fam, fic, fcol]) => { const L = mVals.filter(m => m.c.fid === fid), V = L.filter(show); if (!V.length) return null; const nOk = L.filter(m => m.x.st.state === "ok").length, ic = fic || FAMILY_ICON[fid], fc = fcol || FAMILY_COLOR[fid] || T.ink500;
       return <div key={fid} ref={el => { famEl.current[fid] = el; }} className="enogia-fade-in" style={{ borderRadius: 14 }}><h4 className="pb-h4" style={{ display: "flex", gap: 10, alignItems: "center" }}>{ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, background: fc, color: inkOn(fc) }}><NavIcon name={ic} size={16} /></span>}{fam}<small className="pp2-sub" style={{ fontWeight: 400 }}>{nOk} / {L.length} conformes</small></h4>
@@ -438,17 +437,22 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   // faire, fiche de lancement de fab à J-14 avec les photos du skid, dates clés. Icônes au lieu d'émojis.
   const T0 = !legacy && has(meta.contratT0) ? meta.contratT0 : null, skidPh = photos.filter(p => p.step === "recep"); // photos « Réception du skid » (src/photos.js)
   const past = iso => !!iso && daysTo(iso) != null && daysTo(iso) < 0, shipped = r.etat === "SHIPPED";
-  const fdS = iso => (iso ? fd(iso).slice(0, 5) : "");
+  const fdS = fd;
+  // v777 (demandé : « la ligne reprend les infos et les étapes du passeport, il manque la RAI ») : une étape du ruban = une page du passeport
+  const prodDone = past(r.finProd || r.tests) || shipped, testsDone = past(r.testsFin || r.depart) || shipped;
+  const rng = (x, y) => (x ? fdS(x) + (y ? " → " + fdS(y) : "") : "");
   const MS = legacy ? [] : [
-    { k: "cmd", l: "Commande", ic: "edit", d: T0, sub: T0 ? fdS(T0) : "", done: past(T0), go: () => go("arr") },
-    { k: "fab", l: FAB, ic: "list", d: fabDue, sub: st.launched ? "lancée le " + fdS(st.at) : fabDue ? "J-14 · " + fdS(fabDue) : "", done: st.launched, late: !st.launched && dFab != null && dFab < 0, go: () => setIns("launch") },
-    { k: "arr", l: "Arrivée du skid", ic: "truck", d: r.arrivee, sub: r.arrivee ? fdS(r.arrivee) + (skidPh.length ? " · " + skidPh.length + " photo" + (skidPh.length > 1 ? "s" : "") : "") : "", done: past(r.arrivee) || shipped, go: () => go("arr") },
-    { k: "prod", l: "Production", ic: "wrench", d: r.debutProd, sub: r.debutProd ? fdS(r.debutProd) + (r.finProd ? " → " + fdS(r.finProd) : "") : "", done: past(r.finProd || r.tests) || shipped, go: () => go("fab") },
-    { k: "tests", l: "Tests au banc", ic: "gauge", d: r.tests, sub: r.tests ? fdS(r.tests) + (r.testsFin ? " → " + fdS(r.testsFin) : "") : "", done: past(r.testsFin || r.depart) || shipped, go: () => go("tests") },
-    { k: "dep", l: "Départ", ic: "boat", d: r.depart, sub: r.depart ? fdS(r.depart) + (r.drift > 0 ? " (+" + r.drift + " j)" : "") : "", done: shipped, late: r.drift > 3, go: () => go("depart") },
-    { k: "mes", l: "Mise en service", ic: "flag", d: null, sub: sav.mesDate ? sav.mesDate.v : "", done: !!sav.mesDate, go: () => go("sav") },
-  ];
-  const msLast = MS.reduce((m, x, i) => (x.done ? i : m), -1); MS.forEach((x, i) => { if (i < msLast && x.k !== "fab") x.done = true; }); // une étape passée sans date est faite
+    { k: "arr", l: "Arrivée dans l'outil", ic: "edit", sub: T0 ? "commande " + fdS(T0) : "", done: past(T0) },
+    { k: "config", l: "Configuration machine", ic: "settings", sub: cfgOff ? cfgOff + " à modifier" : mVals.length ? cfgOk + " / " + mVals.length + " conformes" : "", late: cfgOff > 0 },
+    { k: "appro", l: "Appro / Achats", ic: "box", sub: achats && achats.retards ? achats.retards + " en retard" : ready ? ready.n + " / " + ready.t + " livrées" : "", late: !!(achats && achats.retards) },
+    { k: "launch", l: FAB, ic: "list", sub: st.launched ? "lancée " + fdS(st.at) : fabDue ? (dFab != null && dFab < 0 ? "J+" + -dFab + " · " : "avant le ") + fdS(fabDue) : "", done: st.launched, late: !st.launched && dFab != null && dFab < 0 },
+    { k: "fab", l: "Fabrication et turbine", ic: "wrench", sub: r.arrivee && !past(r.arrivee) ? "skid " + fdS(r.arrivee) : rng(r.debutProd, r.finProd), done: prodDone },
+    { k: "tests", l: "Tests", ic: "gauge", sub: rng(r.tests, r.testsFin), done: testsDone },
+    { k: "rai", l: "RAI", ic: "checkCircle", sub: rv.k === "ok" ? "acceptée" : String(rv.label || "").toLowerCase(), done: rv.k === "ok", late: rv.k !== "ok" && dDep != null && dDep >= 0 && dDep <= 7 },
+    { k: "depart", l: "Départ", ic: "boat", sub: r.depart ? fdS(r.depart) + (r.drift > 0 ? " (+" + r.drift + " j)" : "") : "", done: shipped, late: r.drift > 3 },
+    { k: "sav", l: "MES et SAV", ic: "flag", sub: sav.mesDate ? "MES " + sav.mesDate.v : "", done: !!sav.mesDate },
+  ].map(m => ({ ...m, done: (m.done || stOf(m.k) === "done") && !(m.late && ["config", "appro"].includes(m.k)), go: () => go(m.k) }));
+  const msLast = MS.reduce((m, x, i) => (x.done ? i : m), -1); MS.forEach((x, i) => { if (i < msLast && !["launch", "config", "appro", "rai"].includes(x.k)) x.done = true; }); // une étape passée sans date est faite
   const msNow = MS.findIndex(m => !m.done), msPct = MS.length > 1 ? (msNow < 0 ? 1 : msNow / (MS.length - 1)) : 0;
   const gNum = Number((String(r.gamme || "").match(/\d+/) || [0])[0]), img = gNum >= 500 ? "1mw" : gNum >= 140 ? "180" : gNum >= 70 ? "100" : gNum >= 30 ? "40" : gNum > 0 ? "10" : "";
   const KEYD = legacy ? [] : [["gauge", "Début des tests", fd(r.tests)], ["check", "Fin des tests", fd(r.testsFin)], ["boat", "Départ", fd(r.depart)], ["truck", "Livraison sur site", fd(livr)], ["flag", "Mise en service", sav.mesDate && sav.mesDate.v]].filter(x => has(x[2]));
@@ -460,7 +464,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
           {has(r.gamme) && <span className="pb-hero-tag">Gamme {r.gamme}{sn ? " · S/N " + sn : ""}</span>}{legacy && <span className="pb-hero-tag">parc SAV · avant l'ordo</span>}</div>
         <h3 className="pb-hero-h">{has(pays) && <CountryFlag pays={pays} size={30} />}<span>{lieu || "Pays à renseigner"}</span></h3>
         <div className="pb-hero-sub">{[has(nom) && "Client : " + nom, has(info.chef) && "CdP : " + info.chef].filter(Boolean).join(" · ")}</div>
-        {em && <div className="pb-hero-st"><span className="pb-hero-etat" style={{ boxShadow: "inset 4px 0 0 " + em.bar }}>{em.label}</span>{msNow >= 0 && <span>prochaine étape : {MS[msNow].l.toLowerCase()}{MS[msNow].sub ? " · " + MS[msNow].sub : ""}</span>}</div>}
+        {em && <div className="pb-hero-st"><span className="pb-hero-etat" style={{ "--dot": em.bar }}>{em.label.toLowerCase()}</span>{msNow >= 0 && <span>prochaine étape : {MS[msNow].l.toLowerCase()}{MS[msNow].sub ? " · " + MS[msNow].sub : ""}</span>}</div>}
         <dl className="pb-hero-facts">
           {(legacy ? [["Mise en service", fd(r.mes)], ["Contrat SAV", r.contrat]] : [["Départ prévu", fd(r.depart)], ["Écart / initial", r.drift == null ? "" : (r.drift > 0 ? "+" : "") + r.drift + " j"], ["À traiter", String(todoD.length)], ["Jours avant départ", dDep != null && dDep >= 0 && !shipped ? String(dDep) : ""]]).map(([k, v]) =>
             <div key={k}><dt>{k}</dt><dd data-bad={k === "Écart / initial" && r.drift > 3 ? "1" : undefined}>{has(v) ? v : "—"}</dd></div>)}
@@ -468,12 +472,12 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
         {!legacy && <div className="pb-hero-acts">
           <button type="button" className="pb-hero-btn" data-pri={rv.blocking ? "1" : undefined} onClick={() => go("rai")}>RAI : {rv.label}</button>
           <button type="button" className="pb-hero-btn" onClick={() => setIns("launch")}>{FAB}</button>
-          <button type="button" className="pb-hero-btn" onClick={pop("fiche")}>Fiche projet ↗</button>
+          <button type="button" className="pb-hero-btn" onClick={pop("fiche")}>Fiche projet</button>
         </div>}
       </div>
       <div className="pb-hero-r">{img ? <img src={process.env.PUBLIC_URL + "/img/orc/orc-" + img + ".png"} alt={"Machine ORC de la gamme " + r.gamme} /> : null}</div>
     </div>
-    {MS.length > 0 && <section className="pb-frise" aria-label="La vie de la machine"><div className="pb-frise-rail" aria-hidden="true"><i style={{ transform: "scaleX(" + msPct + ")" }} /></div>
+    {MS.length > 0 && <section className="pb-frise" aria-label="Les étapes du passeport" style={{ "--n": MS.length }}><div className="pb-frise-rail" aria-hidden="true"><i style={{ transform: "scaleX(" + msPct + ")" }} /></div>
       {MS.map((m, i) => { const now = i === msNow; return <button key={m.k} type="button" className="pb-ms" data-st={m.done ? "done" : now ? "now" : undefined} data-late={m.late ? "1" : undefined} onClick={m.go} aria-label={m.l + (m.done ? ", fait" : now ? ", en cours" : "") + (m.late ? ", en retard" : "") + (m.sub ? ", " + m.sub : "") + ". Ouvrir"}>
         <span className="pb-ms-dot"><NavIcon name={m.done ? "check" : m.ic} size={18} /></span><b>{m.l}</b><small>{m.sub || "—"}</small></button>; })}</section>}
     <div className="pb-dos2-cols">
@@ -482,7 +486,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
           <span style={{ flex: 1, minWidth: 0 }}>{x.t}<small>{x.sub}</small></span><button type="button" className="pb-dos-go" onClick={x.on}>{x.a} ›</button></div>)
           : <p className="pp2-sub" style={{ margin: 0 }}>Rien à traiter pour cette machine</p>}</div></section>
       <div className="pb-dos2-side">
-        {!legacy && <section className="pb-fabcard" aria-label={FAB}>
+        {!legacy && <section className="pb-fabcard" aria-label={FAB} data-late={!st.launched && dFab != null && dFab < 0 ? "1" : undefined} data-ok={st.launched ? "1" : undefined}>
           <div className="pb-fab-cnt">{st.launched ? <NavIcon name="check" size={30} /> : dFab == null ? "J-14" : dFab >= 0 ? "J-" + dFab : "J+" + -dFab}<small>{st.launched ? "lancée" : dFab == null ? "avant l'arrivée" : dFab >= 0 ? "avant l'échéance" : "de retard"}</small></div>
           <div style={{ minWidth: 0 }}><b>{FAB}</b><div className="pb-fab-txt">{st.launched ? "Lancée le " + fd(st.at) + ". " : "À remplir 2 semaines avant l'arrivée de l'ORC" + (fabDue ? ", soit le " + fd(fabDue) : "") + ". "}Puis à compléter avec les photos à la livraison du skid</div>
             <div className="pb-fab-ph">{skidPh.slice(0, 3).map(p => { const u = safeImgUrl(p.turl || p.url); return u ? <img key={p.id} src={u} alt={p.shot || "photo du skid"} /> : null; })}
@@ -553,7 +557,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     <div className="pb-bar e-tb">
       {picker || <b className="pb-bt">{pj}</b>}
       {!canL && <Pill tone="neutral">Lecture seule</Pill>}<span style={{ flex: 1 }} />
-      <button type="button" onClick={pdfDossier} style={btn("pri", "sm")}>Dossier machine (PDF)</button>
+      <button type="button" onClick={pdfDossier} style={btn("sec", "sm")}>Dossier machine (PDF)</button>
     </div>
     <div className="pb-bar">
       <nav className="pb-chips" aria-label="Pages du passeport">{pages.map((p, i) => <button key={p.k} type="button" className="pb-chip" aria-current={cur === i ? "true" : undefined} onClick={() => goI(i, 0)}>

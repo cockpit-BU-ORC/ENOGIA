@@ -10,6 +10,7 @@ import { gammeKey, elementsOf } from "../passport";
 import { machineColumns, familiesOf, cfgCatalog, answersOf, FAM_PALETTE, YES_NO } from "../passportConfigs";
 import { componentsOf, elecListsOf, ELEC_LABEL, sortOpts } from "../launchFab";
 import { PumpCycleSettings } from "./PumpCycleSettings"; // v676
+import { MoreMenu } from "./MoreMenu"; // v777
 
 const KIND = { choix: ["Choisi par le CdP", "un bouton par choix ; référence par gamme possible"], achat: ["Suivi par Achats", "commande et livraison lues dans Achats / Appro ; pas de référence"], option: ["Optionnel", "comme « choisi », avec « Non requis »"] };
 const ro = () => notify("Lecture seule : les réglages du passeport se modifient par le propriétaire et les admins de la page", "info");
@@ -71,6 +72,7 @@ function ConfigSettings({ doc, api, canEdit }) {
   const F = F0.map(f => ({ ...f, ids: [...new Set([...f.ids.filter(id => cols.some(c => c.el === id && (c.fid === f.id || c.sup))), ...cols.filter(c => c.fid === f.id).map(c => c.el)])] }));
   const inFam = new Set(F.flatMap(f => f.ids)), free = cat.filter(x => !inFam.has(x.id));
   const [adding, setAdding] = useState({}), [newFam, setNewFam] = useState("");
+  const [open, setOpen] = useState(null), [famEdit, setFamEdit] = useState(null); // v777 : élément ouvert en modification, catégorie en cours de renommage
   const labelOf = id => labels[id] || (cols.find(c => c.el === id) || {}).l || (cat.find(x => x.id === id) || {}).label || id;
   const saveF = async (next, msg) => { const prev = doc.machineFamilies || []; const ok = await api.saveFamilies(next.map(f => ({ id: f.id, l: f.l, ids: f.ids, color: f.color, icon: f.icon })));
     if (ok !== false) notify(msg, "ok", { label: "Annuler", onClick: () => api.saveFamilies(prev) }); };
@@ -96,33 +98,48 @@ function ConfigSettings({ doc, api, canEdit }) {
   return <section className="pp2-box" aria-labelledby="pp2-s-cfg">
     <div className="pp2-sh"><h3 id="pp2-s-cfg">Configuration machine : catégories et réponses</h3><span className="pp2-sub">{F.length} catégories · {inFam.size} éléments · utilisées par la fiche du passeport et le tableau du parc</span></div>
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      {F.map((f, fi) => <div key={f.id} style={{ background: T.card, borderRadius: 14, boxShadow: "inset 4px 0 0 " + f.color, padding: "10px 14px 12px 18px", display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      {F.map((f, fi) => <div key={f.id} style={{ background: T.card, borderRadius: 14, boxShadow: "inset 4px 0 0 " + f.color, padding: "10px 14px 12px 18px", display: "flex", flexDirection: "column" }}>
+        {/* v777 (audit Passeport, maquette v777 validée) : une catégorie se lit d'abord ; un élément s'ouvre en modification au clic ; actions rares dans ⋯ */}
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minHeight: 36 }}>
           <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, background: f.color, color: inkOn(f.color) }}><NavIcon name={f.icon} size={15} /></span>
-          <div style={{ flex: "1 1 220px", maxWidth: 360 }}><TextIn value={f.l} label={"Nom de la catégorie " + f.l} canEdit={canEdit} onSave={l => saveF(setFam(f.id, { l }), "Catégorie renommée : " + l)} /></div>
+          {famEdit === f.id ? <div style={{ flex: "1 1 220px", maxWidth: 360 }}><TextIn value={f.l} label={"Nom de la catégorie " + f.l} canEdit={canEdit} onSave={l => { setFamEdit(null); saveF(setFam(f.id, { l }), "Catégorie renommée : " + l); }} /></div>
+            : <b style={{ fontWeight: 600, fontSize: 14, color: T.ink900 }}>{f.l}</b>}
           <span className="pp2-sub">{f.ids.length} élément{f.ids.length > 1 ? "s" : ""}</span><span style={{ flex: 1 }} />
-          {canEdit && <><button type="button" disabled={!fi} title={fi ? undefined : "Déjà en tête"} onClick={() => moveFam(fi, -1)} aria-label={"Monter " + f.l} style={btn("ghost", "sm")}>↑</button>
-            <button type="button" disabled={fi === F.length - 1} title={fi < F.length - 1 ? undefined : "Déjà en dernier"} onClick={() => moveFam(fi, 1)} aria-label={"Descendre " + f.l} style={btn("ghost", "sm")}>↓</button>
-            <button type="button" disabled={f.ids.length > 0} title={f.ids.length ? "Videz d'abord la catégorie (déplacez ou retirez ses éléments)" : undefined} onClick={async () => { if (await askConfirm({ title: "Retirer la catégorie « " + f.l + " » ?", message: "Elle est vide ; vous pourrez l'annuler.", confirmLabel: "Retirer", danger: true })) saveF(F.filter(x => x.id !== f.id), "Catégorie « " + f.l + " » retirée"); }} style={{ ...btn("ghost", "sm"), color: T.red600 }}>Retirer</button></>}
+          {canEdit && <><button type="button" onClick={() => setAdding(o => ({ ...o, [f.id]: { ...(o[f.id] || {}), show: !(o[f.id] || {}).show } }))} aria-expanded={!!(adding[f.id] || {}).show} style={btn("ghost", "sm")}>＋ Élément</button>
+            <MoreMenu label={"Autres actions sur " + f.l} items={[
+              { label: famEdit === f.id ? "Fermer le nom" : "Renommer", onClick: () => setFamEdit(x => (x === f.id ? null : f.id)) },
+              { label: "Monter", disabled: !fi, hint: fi ? undefined : "Déjà en tête", onClick: () => moveFam(fi, -1) },
+              { label: "Descendre", disabled: fi === F.length - 1, hint: fi < F.length - 1 ? undefined : "Déjà en dernier", onClick: () => moveFam(fi, 1) },
+              { label: "Retirer la catégorie", danger: true, disabled: f.ids.length > 0, hint: f.ids.length ? "Videz d'abord la catégorie (déplacez ou retirez ses éléments)" : undefined, onClick: async () => { if (await askConfirm({ title: "Retirer la catégorie « " + f.l + " » ?", message: "Elle est vide ; vous pourrez l'annuler.", confirmLabel: "Retirer", danger: true })) saveF(F.filter(x => x.id !== f.id), "Catégorie « " + f.l + " » retirée"); } }]} /></>}
         </div>
         {f.ids.map((id, i) => { const a = answersOf(doc, id), opts0 = a.kind === "elec" || a.kind === "comp" || a.kind === "elem" ? a.opts : [], opts = YES_NO.has(id) && !opts0.length ? ["Oui", "Non"] : opts0; // mitraillettes : on part de Oui / Non
-          return <div key={id} style={{ display: "grid", gridTemplateColumns: "minmax(150px, 220px) minmax(0, 1fr) auto", gap: 10, alignItems: "start", borderTop: "1px solid " + T.line, paddingTop: 8 }}>
+          const txt = a.kind === "turb" || a.kind === "fixed" ? KIND_NOTE[a.kind] : opts.length ? sortOpts(opts).join(" · ") : "aucune réponse";
+          if (open !== id) return <div key={id} className="pp2-cfgrow e-act-scope" style={{ borderTop: "1px solid " + T.line }}>
+            <button type="button" className="e-hov" onClick={canEdit ? () => setOpen(id) : ro} aria-label={labelOf(id) + " : " + txt + (canEdit ? ". Modifier" : "")}
+              style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", display: "grid", gridTemplateColumns: "minmax(150px, 220px) minmax(0, 1fr)", gap: 10, alignItems: "center", minHeight: 40, padding: "6px 6px", borderRadius: 8, flex: 1, minWidth: 0, "--e-hov-bg": T.surfaceAlt }}>
+              <span style={{ fontSize: 13, color: T.ink900 }}>{labelOf(id)}</span>
+              <span style={{ fontSize: 13, color: a.kind === "turb" || a.kind === "fixed" || !opts.length ? T.ink500 : T.ink700, minWidth: 0, overflowWrap: "anywhere" }}>{txt}</span>
+            </button>
+            {canEdit && <span className="e-act"><MoreMenu label={"Autres actions sur " + labelOf(id)} items={[
+              { label: "Monter", disabled: !i, hint: i ? undefined : "Déjà en tête de la catégorie", onClick: () => moveEl(f, i, -1) },
+              { label: "Descendre", disabled: i === f.ids.length - 1, hint: i < f.ids.length - 1 ? undefined : "Déjà en fin de catégorie", onClick: () => moveEl(f, i, 1) },
+              { label: "Retirer de la catégorie", danger: true, onClick: () => removeEl(f, id) }]} /></span>}
+          </div>;
+          return <div key={id} style={{ display: "grid", gridTemplateColumns: "minmax(150px, 220px) minmax(0, 1fr) auto", gap: 10, alignItems: "start", background: T.surfaceAlt, borderRadius: 10, padding: "8px 10px", margin: "4px 0" }}>
             <TextIn value={labelOf(id)} label={"Nom de l'élément " + labelOf(id)} canEdit={canEdit} onSave={l => rename(id, l)} />
             <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               {a.kind === "turb" || a.kind === "fixed" ? <span className="pp2-sub" style={{ paddingTop: 6 }}>{KIND_NOTE[a.kind]}</span>
                 : <><Tags list={opts} label={"Réponses de " + labelOf(id)} canEdit={canEdit} onChange={L => setAnswers(id, L)} /><span className="pp2-sub">{KIND_NOTE[a.kind]}{YES_NO.has(id) && !opts0.length ? " · Oui / Non par défaut" : ""}</span></>}
             </div>
-            {canEdit ? <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
               <select {...sel} value={f.id} aria-label={"Catégorie de " + labelOf(id)} onChange={e => toFam(id, f.id, e.target.value)}>{F.map(x => <option key={x.id} value={x.id}>{x.l}</option>)}</select>
-              <button type="button" disabled={!i} title={i ? undefined : "Déjà en tête de la catégorie"} onClick={() => moveEl(f, i, -1)} aria-label={"Monter " + labelOf(id)} style={btn("ghost", "sm")}>↑</button>
-              <button type="button" disabled={i === f.ids.length - 1} title={i < f.ids.length - 1 ? undefined : "Déjà en fin de catégorie"} onClick={() => moveEl(f, i, 1)} aria-label={"Descendre " + labelOf(id)} style={btn("ghost", "sm")}>↓</button>
-              <button type="button" onClick={() => removeEl(f, id)} aria-label={"Retirer " + labelOf(id) + " de la catégorie"} style={btn("ghost", "sm")}><NavIcon name="close" size={14} /></button></div> : <span />}
+              <button type="button" onClick={() => setOpen(null)} style={btn("ghost", "sm")}>Fermer</button></div>
           </div>; })}
-        {canEdit && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", borderTop: "1px solid " + T.line, paddingTop: 8 }}>
-          <select {...sel} style={{ width: 220 }} value={(adding[f.id] || {}).pick || ""} aria-label={"Ajouter un élément existant à " + f.l} onChange={e => setAdding(o => ({ ...o, [f.id]: { pick: e.target.value } }))}>
+        {canEdit && (adding[f.id] || {}).show && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", borderTop: "1px solid " + T.line, paddingTop: 8 }}>
+          <select {...sel} style={{ width: 220 }} value={(adding[f.id] || {}).pick || ""} aria-label={"Ajouter un élément existant à " + f.l} onChange={e => setAdding(o => ({ ...o, [f.id]: { show: true, pick: e.target.value } }))}>
             <option value="">Ajouter un élément existant…</option>{free.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
           <span className="pp2-sub">ou</span>
-          <input className="pp2-in" style={{ width: 220 }} value={(adding[f.id] || {}).name || ""} placeholder="Nouvel élément" aria-label={"Nouvel élément dans " + f.l} onChange={e => setAdding(o => ({ ...o, [f.id]: { name: e.target.value } }))} onKeyDown={e => { if (e.key === "Enter") addEl(f); }} />
+          <input className="pp2-in" style={{ width: 220 }} value={(adding[f.id] || {}).name || ""} placeholder="Nouvel élément" aria-label={"Nouvel élément dans " + f.l} onChange={e => setAdding(o => ({ ...o, [f.id]: { show: true, name: e.target.value } }))} onKeyDown={e => { if (e.key === "Enter") addEl(f); }} />
           <button type="button" disabled={!((adding[f.id] || {}).pick || String((adding[f.id] || {}).name || "").trim())} title={(adding[f.id] || {}).pick || String((adding[f.id] || {}).name || "").trim() ? undefined : "Choisissez un élément ou tapez un nom"} onClick={() => addEl(f)} style={btn("sec", "sm")}>Ajouter</button>
         </div>}
       </div>)}

@@ -2468,4 +2468,9 @@ export const RELEASE_CATALOG = [
     ["KPI", "Semaines : cases pâles et chiffre en encre, surcharge sans fond en rouge avec ◆ ; consigne CODIR dans « Comment faire ? » ; Explorer : listes écrites en texte"],
     ["KPI", "Qualité et fiabilité : question, chiffres et tableaux affichés d'emblée ; Capacité : question en tête, capacité en trait d'encre ; téléphone : période dans une liste"],
   ] },
+  { v: "777", t: "Passeport ORC plus lisible", items: [
+    ["Passeport ORC", "Synthèse : la ligne reprend les 9 étapes du passeport (Arrivée, Configuration, Appro, Fiche de lancement de fab, Fabrication, Tests, RAI, Départ, MES et SAV), chaque étape ouvre sa page ; la Synthèse défile d'un bloc ; retard de la fiche de lancement de fab sans fond ; état en point + mot, liens soulignés ; « Dossier machine (PDF) » en bouton sec"],
+    ["Passeport ORC", "Accueil : À traiter en point + mot (losange rouge pour un délai), nombre gris, filtres en Segmented ; le parc étape par étape sans caisses grises, « ◆ à traiter » écrit ; dates en mots partout"],
+    ["Passeport ORC", "Pages d'étape en liste à filets ; carte « à modifier » sans fond ; Réglages en lecture, une ligne s'ouvre au clic, actions rares dans ⋯ ; téléphone par requête de conteneur (‹ machine › sur une ligne)"],
+  ] },
 ];

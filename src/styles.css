@@ -952,7 +952,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 @media (max-width: 900px) { .pp2-wrap { grid-template-columns: 1fr; } .pp2-rail { position: static; flex-direction: row; overflow-x: auto; max-height: none; } .pp2-ra::after { display: none; } .pp2-ra small { display: none; } .pp2-lrow { grid-template-columns: 1fr; gap: 6px; } }
 
 /* v408 : passeport en livre (PassportBook.js) — pages tournées de gauche à droite ; couleurs lues dans les --pp-* posées par le composant */
-.pb { padding: 12px 14px 14px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pb { container: pb / inline-size; padding: 12px 14px 14px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .pb-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
 .pb-bt { font-family: "Funnel Display", Satoshi, sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
 .pb-pg { font-size: 12px; color: var(--pp-ink5); font-variant-numeric: tabular-nums; min-width: 120px; text-align: center; }
@@ -1028,7 +1028,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .pb-itab[aria-current="true"] { background: var(--pp-ink); color: var(--pp-card); }
 .pb-ibody { flex: 1; overflow: auto; padding: 14px 16px 30px; }
 @media (pointer: coarse) { .pb-row, .pb-opt { min-height: 52px; } .pb-chip, .pb-itab { height: 40px; } .pb-nav { width: 44px; height: 44px; } }
-@media (max-width: 700px) { .pb-title { font-size: 40px; } .pb-pin { padding: 12px 14px; } }
+@container pb (max-width: 700px) { .pb-title { font-size: 40px; } .pb-pin { padding: 12px 14px; } }
 
 /* v409 (retour bêta : « flèches trop loin, l'info au centre perdue dans le vide ») : flèches et n° de page à côté du titre, grandes flèches
    au bord de la page, pages sur toute la largeur (listes sur deux colonnes), rubriques de la fiche de lancement de fab et sections du RAI en cartes */
@@ -1049,7 +1049,7 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .pb-rub-v { font-size: 13px; color: var(--pp-ink7); overflow-wrap: anywhere; }
 .pb-bar2 { display: block; height: 4px; border-radius: 2px; background: var(--pp-alt); overflow: hidden; }
 .pb-bar2 i { display: block; height: 100%; background: var(--pp-ok); transform-origin: left; transition: transform var(--e-dur-in) ease; }
-@media (max-width: 1000px) { .pb-edge { display: none; } .pb-pin { padding: 14px 16px; } .pb-group { grid-template-columns: 1fr; } }
+@container pb (max-width: 1000px) { .pb-edge { display: none; } .pb-pin { padding: 14px 16px; } .pb-group { grid-template-columns: 1fr; } }
 
 /* v410 (demandé : « encore trop vide sur les côtés ; plus premium ; un doc doit s'ouvrir en pop-up sur sa première page ») */
 .pb-pin { max-width: none; padding: 28px 92px 18px; display: grid; grid-template-columns: minmax(230px, 290px) minmax(0, 1fr); gap: 44px; align-items: start; }
@@ -1081,7 +1081,8 @@ tr[data-kbd]:active > td, tr[role="button"]:active > td, li[data-kbd]:active, li
 .pb-ifoot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--pp-line); background: var(--pp-card); }
 .pb-chip[data-pri] { background: var(--pp-ink); color: var(--pp-card); border-color: var(--pp-ink); }
 .pb-chip:disabled { opacity: .35; cursor: default; }
-@media (max-width: 1000px) { .pb-pin, .pb-pin-cover { display: block; padding: 16px; } .pb-aside { position: static; margin-bottom: 14px; } .pb-num { display: none; } .pb-pin-cover .pb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pb-pop-bg { padding: 0; } .pb-pop { height: 100%; border-radius: 0; } }
+@container pb (max-width: 1000px) { .pb-pin, .pb-pin-cover { display: block; padding: 16px; } .pb-aside { position: static; margin-bottom: 14px; } .pb-num { display: none; } .pb-pin-cover .pb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .pb-pop-bg { padding: 0; } .pb-pop { height: 100%; border-radius: 0; } }
 
 /* v412 : SAV / MES › Compétences (page du site) */
 .sk-root { --sk-field: var(--e-field-line, #7E8796); }
@@ -1294,9 +1295,9 @@ textarea { field-sizing: content; min-height: 64px; max-height: 60vh; overflow-y
 .pb-dos-tl time { color: var(--pp-ink5); font-size: 12px; font-variant-numeric: tabular-nums; }
 .pb-dos-tl i { width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--pp-acc); }
 .pb-dos-tl b { font-weight: 600; }
-@media (max-width: 1300px) { .pb-pin, .pb-pin-dos { padding-left: 64px; padding-right: 64px; } }
-@media (max-width: 1000px) { .pb-pin, .pb-pin-dos { padding: 14px 16px; } .pb-dos-ph { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pb-dos { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .pb-dos-acts { justify-content: flex-start; } }
-@media (max-width: 700px) { .pb-group { grid-template-columns: minmax(0, 1fr); } .pb-dos-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pb-dos-pj { font-size: 36px; } }
+@container pb (max-width: 1300px) { .pb-pin, .pb-pin-dos { padding-left: 64px; padding-right: 64px; } }
+@container pb (max-width: 1000px) { .pb-pin, .pb-pin-dos { padding: 14px 16px; } .pb-dos-ph { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pb-dos { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .pb-dos-acts { justify-content: flex-start; } }
+@container pb (max-width: 700px) { .pb-group { grid-template-columns: minmax(0, 1fr); } .pb-dos-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pb-dos-pj { font-size: 36px; } }
 .pb-edge { width: 56px; } .pb-edge[data-side="l"] { left: 4px; } .pb-edge[data-side="r"] { right: 4px; }
 @media (max-height: 860px) and (min-width: 1001px) { .pb-pin-dos { padding-top: 14px; } .pb-dos { gap: 10px 24px; } .pb-dos-pj { font-size: 34px; } .pb-dos-meta { margin-top: 8px; gap: 6px 18px; } .pb-ph { padding: 8px 12px; } }
 
@@ -1538,7 +1539,7 @@ textarea.lfb-in { min-height: 72px; }
 @keyframes enogiaWIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.enogia-veh2,.enogia-wcard{animation:none!important}}
 /* v541 : page 1 du passeport = le résumé (maquette v540-passeport.html) */
-.pb-dos2 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.pb-dos2 { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-gutter: stable; }
 .pb-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); border-radius: 20px; overflow: hidden; background: var(--pp-navy); color: var(--pp-on); flex: none; }
 .pb-hero-l { padding: 12px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pb-hero-plate { font: 600 15px "JetBrains Mono", monospace; background: var(--pp-card); color: var(--pp-ink); padding: 2px 9px; border-radius: 6px; box-shadow: inset 0 0 0 2px var(--pp-amb); }
@@ -1561,8 +1562,8 @@ textarea.lfb-in { min-height: 72px; }
 .pb-hero-r { display: grid; place-items: center; padding: 10px; background: radial-gradient(circle at 55% 45%, color-mix(in srgb, var(--pp-on) 22%, var(--pp-navy)), var(--pp-navy) 70%); min-height: 0; }
 .pb-hero-r img { max-width: 100%; max-height: 180px; object-fit: contain; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .35)); animation: pbHeroIn var(--e-dur-slow, 300ms) ease-out both; }
 @keyframes pbHeroIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
-.pb-frise { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 4px 0 0; flex: none; }
-.pb-frise-rail { position: absolute; left: calc(100% / 14); right: calc(100% / 14); top: 19px; height: 4px; border-radius: 4px; background: var(--pp-alt); overflow: hidden; }
+.pb-frise { position: relative; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); padding: 4px 0 0; flex: none; }
+.pb-frise-rail { position: absolute; left: calc(100% / (2 * var(--n, 7))); right: calc(100% / (2 * var(--n, 7))); top: 19px; height: 4px; border-radius: 4px; background: var(--pp-alt); overflow: hidden; }
 .pb-frise-rail i { display: block; height: 100%; background: var(--pp-ok); transform-origin: left; transition: transform var(--e-dur-slow, 300ms) ease-out; }
 .pb-ms { all: unset; position: relative; cursor: pointer; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 0 4px 4px; border-radius: 12px; min-width: 0; }
 .pb-ms-dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--pp-card); color: var(--pp-ink5); box-shadow: 0 0 0 3px var(--pp-alt); position: relative; z-index: 1; margin-top: 4px; transition: transform var(--e-dur-micro) ease; }
@@ -1574,8 +1575,8 @@ textarea.lfb-in { min-height: 72px; }
 .pb-ms[data-late] small { color: var(--pp-bad); font-weight: 600; }
 .pb-ms:focus-visible { outline: 2px solid var(--pp-acc); outline-offset: 2px; }
 @media (hover: hover) { .pb-ms:hover .pb-ms-dot { transform: translateY(-2px); } }
-.pb-dos2-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; }
-.pb-dos2-side { min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+.pb-dos2-cols { flex: none; display: grid; align-items: start; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; }
+.pb-dos2-side { display: flex; flex-direction: column; gap: 10px; }
 .pb-soft { background: var(--pp-card); border-radius: 20px; box-shadow: var(--pp-shadow); padding: 14px 16px; }
 .pb-fabcard { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; border-radius: 20px; padding: 14px 16px; background: var(--pp-warnbg); color: var(--pp-ink); flex: none; }
 .pb-fab-cnt { font: 300 32px "Funnel Display", Satoshi, sans-serif; line-height: 1; color: var(--pp-warn); display: flex; flex-direction: column; align-items: center; min-width: 74px; }
@@ -1589,7 +1590,7 @@ textarea.lfb-in { min-height: 72px; }
 .pb-keyd b { font-variant-numeric: tabular-nums; font-weight: 600; }
 .pb-keyd em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--pp-bad); margin-left: 6px; }
 @media (prefers-reduced-motion: reduce) { .pb-ms[data-st="now"] .pb-ms-dot, .pb-hero-r img { animation: none; } }
-@media (max-width: 1000px) { .pb-hero, .pb-dos2-cols { grid-template-columns: minmax(0, 1fr); } .pb-hero-r img { max-height: 160px; } .pb-frise { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; } .pb-frise-rail { display: none; } .pb-hero-facts { grid-template-columns: repeat(2, minmax(0, auto)); } }
+@container pb (max-width: 1000px) { .pb-hero, .pb-dos2-cols { grid-template-columns: minmax(0, 1fr); } .pb-hero-r img { max-height: 160px; } .pb-frise { grid-template-columns: repeat(var(--n, 7), 112px); overflow-x: auto; scrollbar-width: none; } .pb-frise-rail { display: none; } .pb-hero-facts { grid-template-columns: repeat(2, minmax(0, auto)); } }
 @media (max-height: 860px) and (min-width: 1001px) { .pb-hero-l { padding: 12px 18px; } .pb-hero-h { font-size: 28px; } .pb-hero-r img { max-height: 140px; } .pb-hero-facts dd { font-size: 17px; } }
 
 /* v545 : « RAI ! » de la Liste — un halo à la couleur du repère qui revient toutes les 2,4 s (transform / opacity), immobile si « réduire les animations » */
@@ -2153,3 +2154,39 @@ html, body { margin: 0; }
 .e-kpi-ans{container-type:inline-size}
 .e-kpi-per-sel{display:none}
 @container (max-width:520px){.e-kpi-per-chips,.e-kpi-per-range{display:none!important}.e-kpi-per-sel{display:inline-block}}
+
+/* v777 (audit Passeport) : la Synthèse défile d'un bloc ; retard sans fond ; état en point + mot ; liens du héros */
+.pb-dos2 .pb-dos-list { overflow: visible; }
+.pb-fabcard { background: var(--pp-card); box-shadow: inset 0 0 0 1px var(--pp-line); border-top: 3px solid var(--pp-warn); border-radius: 12px; }
+.pb-fabcard[data-late] { border-top-color: var(--pp-bad); }
+.pb-fabcard[data-late] .pb-fab-cnt { color: var(--pp-bad); }
+.pb-fabcard[data-ok] { border-top-color: var(--pp-ok); }
+.pb-fabcard[data-ok] .pb-fab-cnt { color: var(--pp-ok); }
+.pb-hero-etat { all: unset; display: inline-flex; align-items: center; gap: 7px; font: 500 13px Satoshi, sans-serif; }
+.pb-hero-etat::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, currentColor); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pp-on) 40%, transparent); }
+.pb-hero-acts { gap: 4px 18px; }
+.pb-hero-btn { height: auto; min-height: 28px; padding: 0; border-radius: 4px; background: none; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--pp-on) 45%, transparent); text-underline-offset: 4px; }
+.pb-hero-btn[data-pri] { background: none; color: color-mix(in srgb, var(--pp-red) 40%, var(--pp-on)); text-decoration-color: currentColor; }
+@media (hover: hover) { .pb-hero-btn:not([data-pri]):hover { background: none; text-decoration-color: currentColor; } }
+.pb-pick { display: flex; align-items: center; gap: 6px; flex: 1 1 420px; min-width: 0; }
+.pb-pick .pb-combo { flex: 1; min-width: 0; }
+@container pb (max-width: 700px) { .pb-combo-ph { display: none; } .pb-ahint { display: none; } .pb-pin-dos .pb-foot { display: none; } }
+/* v777 (audit Passeport) : À traiter en point + mot, nombre gris, le parc sans caisses grises */
+.ph-cnt { background: none; padding: 0 0 0 2px; color: var(--ph-ink5); font-size: 14px; font-weight: 400; }
+.ph-pill { background: none !important; padding: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ph-ink7); }
+.ph-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ph-ink5); flex: none; }
+.ph-pill.ph-bad { color: var(--ph-red); } .ph-pill.ph-bad::before { background: var(--ph-red); border-radius: 1px; transform: rotate(45deg); }
+.ph-pill.ph-warn::before { background: var(--ph-amb); }
+.ph-col { background: none; border-radius: 0; min-height: 0; align-self: start; padding: 0 10px; border-left: 1px solid var(--ph-line); }
+.ph-col:first-of-type { border-left: 0; padding-left: 0; }
+.ph-flow { gap: 0; align-items: start; }
+.ph-m { background: none; border-radius: 6px; padding: 6px 4px; margin-bottom: 0; flex-wrap: wrap; }
+.ph-m:hover, .ph-m:focus-visible { transform: none; background: var(--ph-alt); }
+.ph-m b { width: auto; height: auto; background: none; color: var(--ph-red); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+.ph-m b::before { content: ""; width: 6px; height: 6px; background: var(--ph-red); transform: rotate(45deg); }
+/* v777 : une page d'étape se lit en liste à filets, plus en caisses grises */
+.pb-group { gap: 0 24px; }
+.pb-row { background: none; border-radius: 0; border-bottom: 1px solid var(--pp-line); min-height: 52px; }
+@media (hover: hover) { .pb-row:not([data-ro]):hover { background: var(--pp-alt); } }
+.pb-src { margin-left: 8px; }
+.pp2-cfgrow { display: flex; align-items: center; gap: 4px; }

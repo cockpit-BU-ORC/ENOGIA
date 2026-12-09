@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V771** : **SAV / MES plus lisible** : maquette v771 codée (chiffres clés en bande sur Tickets seulement, dates en mots, `PrioPill` / `TypePill`, « ＋ » dans l'en-tête des tableaux, planning ouvert sur la semaine en cours avec aujourd'hui en encre, barres lisibles en sombre, une seule action pleine dans les demandes, interrupteurs dans Disponibilités, « Comment faire ? » `HowTo`).
 - **V770** : **Ressort seulement en bas** : plus d'étirement en haut d'une zone qui défile (`installOverscroll`).
 - **V769** : **Modifier la RAI ; ressort plus doux** : éditeur du modèle de la RAI (`RaiEditor`, `raiModel.js`, `planning/raiModel` : pages, familles, points, photos demandées ; toutes les gammes, certaines gammes ou un PJ ; versions et journal ; RAI signée figée `R.model`) ; ressort de fin de défilement en ressort physique (`springStep`).
 - **V768** : **RAI par famille ; code machine** : maquettes v768 / v768b codées (S.O. grisé et hors total, Inspection en tuiles de familles avec bandeau, Documentation et Qualité par famille, photo prise en touchant la tuile de l'élément `openOne`, album photo par moment `albumSteps`, « Absent ? » → signer à la place `proxy`, demandeur d'une MES visible `inter.by`) ; code machine de la fiche de lancement de fab (`machineCode.js`, `MachineCodeBox`, modifiable à la main `L.code`).

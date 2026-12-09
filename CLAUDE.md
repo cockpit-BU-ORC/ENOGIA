@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- le ruban de la Synthèse d'un passeport suit les pages du passeport (`MS`, une étape = une page, état par `stOf`) : une page ajoutée au passeport s'y ajoute ; une page du passeport ne défile qu'en un bloc et se met en page étroite par `@container pb`, jamais par `@media`. (V777)
 - dans KPI, chaque onglet commence par sa question (`Answer`, aussi Qualité et Capacité) ; un statut s'écrit point + mot, une semaine avec sa date en mots (`WeekLab`), un retard en rouge partout, la capacité en trait d'encre ; une consigne va dans `HowTo`, jamais dans « À faire ». (V776)
 - dans Finance, un statut s'écrit en point + mot (`pillStyle` sans fond + `stDot`), un écart ou une case en retard en chiffre coloré sans fond, une date par `fdt` (= `dateWords`) ; aujourd'hui en encre ; une action rare (Supprimer le jalon, Changer de PJ, Ancien tableau) dans ⋯ (`MoreMenu`). (V775)
 - un mail à une personne citée dans une demande se calcule par `newAskMails` (src/askMail.js, testé) et part de la fonction `mailDemandes*` ; toute modification de `askMail.js` ou `demandes.js` → `node scripts/sync-functions.js` et `firebase deploy --only functions` (Gabriel) ; un ticket proposé pour une intervention se lit par `ticketChoices` (même projet = même n° avant le premier tiret), jamais une comparaison de `pj` à l'identique. (V774)
@@ -245,12 +246,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V777** : **Passeport ORC plus lisible** : maquette v777 codée (ruban de la Synthèse = les étapes du passeport, RAI comprise ; Synthèse d'un bloc ; dates en mots ; À traiter en point + mot ; le parc sans caisses ; pages d'étape à filets ; Réglages en lecture puis ligne ; téléphone par requête de conteneur).
 - **V776** : **KPI plus lisible** : maquette v776 codée en gardant la page (question en tête de chaque onglet, Qualité et Capacité compris ; statuts point + mot ; semaines datées en mots `WeekLab` ; cases de Semaines pâles, surcharge rouge ◆ ; consigne CODIR dans `HowTo` ; capacité en trait d'encre ; période en liste au téléphone).
 - **V775** : **Finance plus lisible** : maquette v775 codée en gardant la page (statuts point + mot `stDot`, écarts sans fond, dates en mots `fdt` = `dateWords`, aujourd'hui en encre, un libellé de fin sur la courbe, champs d'en-tête de PJ sans cadre jusqu'au survol, interrupteurs, Supprimer / Changer de PJ / Ancien tableau dans ⋯, « 291 400 € · 4 factures », deux chiffres clés par ligne au téléphone).
 - **V774** : **Mail à chaque demande ; ticket d'une intervention** : mail immédiat à la personne citée dans une demande (`askMail.js`, fonctions `mailDemandes*`, arrêt `planning/digest.instant = false`) ; « Ticket lié » d'une intervention par `ticketChoices` (même projet, puis les autres).
 - **V773** : **CoTech plus lisible** : maquette v773 codée (décision d'un sujet en un seul `Segmented` de la fiche, la slide la montre ; `StPill` / `PrioPill` point + mot ; séances en liste, date au clic ; cartes par séance au téléphone ; nombres d'onglet en gris ; `HowTo` commun).
 - **V772** : **Projets plus lisible** : maquette v772 codée (point de la semaine calme : voyants en liste à filets, chiffres en bande, écarts des jalons en chiffre, dates en mots `dateWords` ; en-tête « Rapport » + ⋯ ; liste à interrupteurs ; au téléphone le projet se choisit en haut de la fiche ; S/N et états en lecture, ligne qui s'ouvre au clic ; Fiche projet en 4 colonnes).
-- **V771** : **SAV / MES plus lisible** : maquette v771 codée (chiffres clés en bande sur Tickets seulement, dates en mots, `PrioPill` / `TypePill`, « ＋ » dans l'en-tête des tableaux, planning ouvert sur la semaine en cours avec aujourd'hui en encre, barres lisibles en sombre, une seule action pleine dans les demandes, interrupteurs dans Disponibilités, « Comment faire ? » `HowTo`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

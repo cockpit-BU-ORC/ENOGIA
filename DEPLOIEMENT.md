@@ -6991,3 +6991,16 @@ Maquette v776 (maquettes-design/v776-kpi.html) codée avec « Go, comme proposé
 - Téléphone : période dans une liste (`.e-kpi-per-sel`, requête de conteneur).
 - Aucune clé `localStorage` nouvelle.
 - Fichiers : src/kpiStory.js, src/components/KpiStory.js, KpiHead.js, KpiQualite.js, KpiCapacite.js, ManagerPanel.js, src/styles.css.
+
+## V777 — Passeport ORC plus lisible
+
+Maquette v777 (maquettes-design/v777-passeport.html) codée avec « GO », plus la demande : « la ligne de la synthèse reprend les infos et les étapes du passeport (il manque la RAI) ».
+
+- Synthèse : ruban = les 9 pages du passeport (`MS` dans PassportBook.js, état par `stOf` + dates ; Configuration et Appro en rouge s'il reste un écart ou un retard ; RAI « acceptée » ou son verdict) ; clic = la page de l'étape. La Synthèse défile d'un bloc (`.pb-dos2`), plus deux petites zones qui défilent. Encadré de la fiche de lancement de fab sans fond (trait en tête, rouge en retard). État du héros en point + mot ; RAI, fiche, fiche projet en liens. « Dossier machine (PDF) » en bouton sec.
+- Dates en mots (`dateWords`) dans PassportBook.js et passportHome.js.
+- Accueil : À traiter en point + mot (`.ph-pill` sans fond), nombre gris, filtres en `Segmented` ; le parc étape par étape sans caisses grises, « ◆ à traiter ».
+- Pages d'étape : lignes à filets (`.pb-row`) ; carte de configuration « à modifier » sans fond ; filtre de la configuration en `Segmented`.
+- Réglages du passeport : catégorie en lecture, élément ouvert au clic (nom, réponses, catégorie, Fermer) ; Renommer / Monter / Descendre / Retirer dans ⋯ (`MoreMenu`) ; « ＋ Élément » ouvre l'ajout.
+- Téléphone : règles étroites du passeport en requête de conteneur (`container: pb`), ‹ machine › sur une ligne (`.pb-pick`).
+- Aucune clé `localStorage` nouvelle.
+- Fichiers : src/components/PassportBook.js, PassportHome.js, PassportSettings.js, MachinePassport.js, src/passportHome.js, src/styles.css.

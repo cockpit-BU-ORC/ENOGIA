@@ -4,11 +4,12 @@ import { getPjMeta } from "./pjMeta";
 import { PASS_PHASES, phaseOfEtat, launchOf, launchState } from "./launchFab";
 import { configRows, configColumns } from "./passportConfigs";
 import { raiVerdict } from "./rai";
+import { dateWords } from "./dateWords";
 
 const PH = Object.fromEntries(PASS_PHASES);
 const today = () => new Date().toISOString().slice(0, 10);
 const days = iso => (iso ? Math.round((new Date(String(iso).slice(0, 10) + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5) : null);
-const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) : "");
+const fd = iso => dateWords(iso, ""); // v777 : dates en mots
 const nomOf = r => { const n = r.legacy ? r.nomProjet : getPjMeta(r.pj, r).nomProjet; return n && n !== "—" ? n : ""; };
 
 export const gammeImg = g => { const n = Number((String(g || "").match(/\d+/) || [0])[0]); return n >= 500 ? "1mw" : n >= 140 ? "180" : n >= 70 ? "100" : n >= 30 ? "40" : n > 0 ? "10" : ""; };
@@ -38,19 +39,19 @@ export function homeModel({ data, old, doc, achatsDoc }) {
   const diffM = new Set();
   cfg.forEach(x => Object.entries(x.cells).forEach(([k, c]) => { const s = c.st; if (!s) return; conf[s.state] = (conf[s.state] || 0) + 1;
     if (s.state === "diff") { diffM.add(x.r.pj); todo.push({ key: "cfg:" + x.r.pj + ":" + k, f: "cfg", t: "bad", pj: x.r.pj, etat: x.r.etat, d: -1,
-      what: (colL[k] || k) + " : " + s.act + " installé, " + s.need + " nécessaire", sub: "Configuration" + (s.actBy ? " · relevé par " + s.actBy + (s.actAt ? " le " + fd(s.actAt) : "") : ""), pill: "À modifier" }); } }));
+      what: (colL[k] || k) + " : " + s.act + " installé, " + s.need + " nécessaire", sub: "Configuration" + (s.actBy ? " · relevé par " + s.actBy + (s.actAt ? " le " + fd(s.actAt) : "") : ""), pill: "à modifier" }); } }));
   conf.all = conf.ok + conf.diff + conf.undef;
   open.forEach(r => {
     const P = pass[r.pj] || {}, closed = P.closed || {}, L = launchOf(doc, r.pj), ls = launchState(L), ph = phaseOfEtat(r.etat), dd = days(r.depart), da = days(r.arrivee);
     if ((ph === "tests" || ph === "depart") && dd != null && dd <= 30 && !closed.rai) { const v = raiVerdict(raiD[r.pj], r.gamme);
       if (v.k !== "ok") todo.push({ key: "rai:" + r.pj, f: "rai", t: dd <= 10 || v.blocking ? "bad" : "warn", pj: r.pj, etat: r.etat, d: dd,
         what: "RAI : " + v.signed + " / " + v.signers + " signatures" + (v.blocking ? " · " + v.blocking + " action" + (v.blocking > 1 ? "s" : "") + " bloquante" + (v.blocking > 1 ? "s" : "") : v.todo ? " · " + v.todo + " contrôle" + (v.todo > 1 ? "s" : "") + " à faire" : ""),
-        sub: "Départ le " + fd(r.depart) + (dd < 0 ? " · dépassé de " + -dd + " j" : " · J-" + dd), pill: dd < 0 ? "En retard" : "J-" + dd }); }
+        sub: "Départ le " + fd(r.depart) + (dd < 0 ? " · dépassé de " + -dd + " j" : ""), pill: dd < 0 ? "en retard" : "J-" + dd }); }
     if (!closed.appro) { let late = false; try { late = lateAchat(achatsDoc, r.pj); } catch (e) { late = false; }
-      if (late) todo.push({ key: "ach:" + r.pj, f: "ach", t: "warn", pj: r.pj, etat: r.etat, d: 50, what: "Achat en retard de livraison", sub: "Achats / Appro · l'étape Appro n'est pas clôturée", pill: "Achat" }); }
+      if (late) todo.push({ key: "ach:" + r.pj, f: "ach", t: "warn", pj: r.pj, etat: r.etat, d: 50, what: "Achat en retard de livraison", sub: "Achats / Appro · l'étape Appro n'est pas clôturée", pill: "achat" }); }
     if (!ls.launched && !closed.design && !closed.config && (ph === "design" || ph === "appro") && da != null && da <= 14)
       todo.push({ key: "fab:" + r.pj, f: "fab", t: da <= 3 ? "bad" : "warn", pj: r.pj, etat: r.etat, d: da,
-        what: "Fiche de lancement de fab : " + ls.signed + " / " + ls.total + " signatures", sub: "Arrivée le " + fd(r.arrivee) + (da < 0 ? " · passée" : " · J-" + da), pill: da < 0 ? "En retard" : "J-" + da });
+        what: "Fiche de lancement de fab : " + ls.signed + " / " + ls.total + " signatures", sub: "Arrivée le " + fd(r.arrivee) + (da < 0 ? " · passée" : ""), pill: da < 0 ? "en retard" : "J-" + da });
   });
   todo.sort((a, b) => (a.t === b.t ? 0 : a.t === "bad" ? -1 : 1) || a.d - b.d || String(a.pj).localeCompare(String(b.pj), "fr", { numeric: true }));
   // colonnes du parc (par départ le plus proche)

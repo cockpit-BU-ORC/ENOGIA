@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v777",
+    date: "2026-12-09",
+    title: "V777 : Passeport ORC plus lisible",
+    items: [
+      { t: "Passeport ORC", d: "La ligne de la Synthèse reprend les étapes du passeport, RAI comprise ; la Synthèse défile d'un bloc et les dates s'écrivent en mots" },
+      { t: "Passeport ORC", d: "Au téléphone, le passeport se lit sans rien de coupé ; les Réglages se lisent d'abord et une ligne s'ouvre au clic" },
+    ],
+  },
+  {
     id: "2026-12-v776",
     date: "2026-12-09",
     title: "V776 : KPI plus lisible",
