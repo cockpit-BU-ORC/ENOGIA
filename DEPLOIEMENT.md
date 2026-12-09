@@ -7127,3 +7127,17 @@ Maquette v788 (maquettes-design/v788-retours.html) validée « GO A1 B1 C1 ». L
 - Téléphone : `@container eret` (type au-dessus du texte).
 - Aucune clé `localStorage` ; aucune donnée Firestore nouvelle.
 - Fichiers : src/components/RetoursPanel.js, src/components/FeedbackBulb.js, src/components/UsagePanel.js, src/components/ManagerPanel.js, src/App.js, src/pageNames.js, src/styles.css.
+
+## V789 — Écran atelier plus lisible
+
+Maquette v789 (maquettes-design/v789-atelier.html) validée « GO A1 B1 C1 ». L'écran reste lu de loin : tailles inchangées.
+
+- **Aujourd'hui** en encre souligné (jours, semaines, case du calendrier à filet d'encre), plus de rouge (V742).
+- **Dates en mots** : `dW` (= `dateWords`) et `spanW` (« du 7 au 11 déc. ») dans les sous-titres et en-têtes ; « lun. 7 », « 7 déc. ».
+- **Packing** au lieu de « Fin prod » (`stageWord`, légende comprise).
+- **A1** : une case à deux étapes (« Tests + Fin prod ») = deux étages, chacun avec son mot dans sa couleur (`stageFill` par étape) ; la légende dit « Case en deux : deux étapes dans la semaine ».
+- Colonne PJ de « Cette semaine » élargie (3fr), client sur deux lignes au plus.
+- **B1** Chiffres clés : `Kpi` libellé gris au-dessus et chiffre à l'encre ; trois chiffres (machines expédiées depuis le 19 mai, pays livrés, départs prévus le mois prochain) ; expéditions par mois en barres à l'encre, aucun « 0 » écrit, mois en mots ; « Le mois prochain » en phrases (arrivées, départs avec pays, à fabriquer ; « Rien à fabriquer de neuf »). Plus de cadres « Par type », « À fabriquer par type », « Départs par pays ».
+- **C1** : touches de clavier dessinées (`Key`), masquées après 5 s (`KEYS_MS`), de retour au mouvement de la souris ou à une touche ; « En pause » reste visible.
+- Aucune clé `localStorage` ; aucune donnée Firestore nouvelle.
+- Fichier : src/components/WorkshopScreen.js.

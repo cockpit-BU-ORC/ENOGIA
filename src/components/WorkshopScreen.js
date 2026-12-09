@@ -3,17 +3,22 @@
 // Ouverture directe possible avec l'adresse …/?ecran=1 (après connexion).
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { T, stagePalette } from "../theme";
-import { getPjMeta, CountryFlag, GAMME_COLORS } from "../pjMeta";
+import { getPjMeta, GAMME_COLORS } from "../pjMeta";
 import { getDayStatus, getWeekStatus, stageFill } from "./CalendarView";
 import { isEstimatePj } from "../changeDiff";
 import { toLocalISO } from "../parsers";
 import { useAtelierGoals, goalsOf, weekKey, pjsOf } from "../atelierGoals"; // v541
+import { dateWords } from "../dateWords";
 
 const SLIDE_MS = 15000;
 const DAY = 864e5;
 const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
-const fmtD = d => d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
-const fmtDow = d => d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
+const fmtDow = d => d.toLocaleDateString("fr-FR", { weekday: "short" });
+// v789 (maquette v789) : dates en mots (« 7 déc. », « du 7 au 11 déc. ») ; « Fin prod » s'écrit Packing comme partout ailleurs
+const dW = d => dateWords(toLocalISO(d));
+const spanW = (a, b) => a.getMonth() === b.getMonth() ? "du " + a.getDate() + " au " + dW(b) : "du " + dW(a) + " au " + dW(b);
+const stageWord = k => k === "Fin prod" ? "Packing" : k;
+const KEYS_MS = 5000;
 const u = n => "calc(" + n + "px * var(--u))";
 
 const isoWeek = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / DAY + 1) / 7); };
@@ -51,15 +56,19 @@ const Col = ({ title, items }) => <div style={{ flex: 1, minWidth: 0, display: "
         </div>; })}
     </div>;
 // v350 (audit de performance) : défini hors du composant (sinon recréé et remonté à chaque rendu)
-const Kpi = ({ v, l }) => <div style={{ flex: 1, minWidth: 0, background: T.card, border: "1px solid " + T.line, borderRadius: u(18), padding: u(14) + " " + u(18), textAlign: "center" }}>
-      <div style={{ fontSize: u(70), letterSpacing: "-0.02em", fontWeight: 600, lineHeight: 1, color: T.teal600, fontVariantNumeric: "tabular-nums" }}>{v}</div>
-      <div style={{ fontSize: u(22), color: T.ink500, marginTop: u(6), fontWeight: 600 }}>{l}</div></div>;
+const Kpi = ({ v, l }) => <div style={{ flex: 1, minWidth: 0, background: T.card, border: "1px solid " + T.line, borderRadius: u(12), padding: u(16) + " " + u(22) }}>
+      <div style={{ fontSize: u(24), color: T.ink500, fontWeight: 500 }}>{l}</div>
+      <div style={{ fontSize: u(76), letterSpacing: "-0.02em", fontWeight: 500, lineHeight: 1.1, color: T.ink900, fontVariantNumeric: "tabular-nums", fontFamily: T.fontDisplay || T.font }}>{v}</div></div>;
+// v789 : touche de clavier dessinée (mode d'emploi du bas)
+const Key = ({ k }) => <kbd style={{ font: "500 " + u(17) + " " + (T.fontMono || "monospace"), color: T.ink900, background: T.card, border: "1px solid " + T.line, borderBottomWidth: u(3), borderRadius: u(6), padding: u(1) + " " + u(9) }}>{k}</kbd>;
 // v350 (audit de performance) : défini hors du composant (sinon recréé et remonté à chaque rendu)
-const Head = ({ t }) => <div style={{ fontSize: u(26), fontWeight: 600, color: T.ink900, letterSpacing: ".01em" }}>{t}</div>;
 export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, closurePeriods }) {
   const [now, setNow] = useState(() => new Date());
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [keysOn, setKeysOn] = useState(true), keysT = useRef(null);
+  const wake = () => { setKeysOn(true); clearTimeout(keysT.current); keysT.current = setTimeout(() => setKeysOn(false), KEYS_MS); };
+  useEffect(() => { keysT.current = setTimeout(() => setKeysOn(false), KEYS_MS); return () => clearTimeout(keysT.current); }, []);
   const [goalsDoc] = useAtelierGoals(true), aGoals = goalsOf(goalsDoc, weekKey(now)); // v541 : objectifs écrits par le chef d'atelier
   const [scale, setScale] = useState(() => Math.max(.7, Math.min(2, window.innerWidth / 1920)));
   const rootRef = useRef(null);
@@ -99,15 +108,15 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
       return { k, lab, list, done: list.filter(x => x.ok).length };
     });
     const m0 = new Date(today.getFullYear(), today.getMonth(), 1), m1 = new Date(today.getFullYear(), today.getMonth() + 1, 1), monthName = m0.toLocaleDateString("fr-FR", { month: "long" });
-    out.push({ id: "goals", title: "Objectifs de la semaine et du mois", sub: "S" + isoWeek(monday) + " · du " + fmtD(monday) + " au " + fmtD(addDays(monday, 4)) + " · et " + monthName + " " + m0.getFullYear(), week: goals(monday, addDays(monday, 7)), month: goals(m0, m1), wkLabel: "Cette semaine · S" + isoWeek(monday), moLabel: monthName.charAt(0).toUpperCase() + monthName.slice(1) });
+    out.push({ id: "goals", title: "Objectifs de la semaine et du mois", sub: "Semaine " + isoWeek(monday) + ", " + spanW(monday, addDays(monday, 4)) + " · et " + monthName, week: goals(monday, addDays(monday, 7)), month: goals(m0, m1), wkLabel: "Cette semaine · S" + isoWeek(monday), moLabel: monthName.charAt(0).toUpperCase() + monthName.slice(1) });
     // 1 · Cette semaine (jours)
     const days = [0, 1, 2, 3, 4].map(i => addDays(monday, i));
     const wk = live.map(r => ({ r, cells: days.map(d => (offDay(r.pj, d) ? null : getDayStatus(r, d, []))) })).filter(x => x.cells.some(Boolean)).sort(byDepart);
-    out.push({ id: "week", title: "Cette semaine", sub: "Semaine du " + fmtD(days[0]) + " au " + fmtD(days[4]), days, rows: wk });
+    out.push({ id: "week", title: "Cette semaine", sub: "Semaine " + isoWeek(days[0]) + ", " + spanW(days[0], days[4]), days, rows: wk });
     // 2 · Les 4 prochaines semaines, à partir de la semaine actuelle : TOUTES les lignes sur une seule page (même forme que la semaine)
     const weeks = [0, 1, 2, 3].map(i => addDays(monday, 7 * i));
     const mo = live.map(r => ({ r, cells: weeks.map(w => getWeekStatus(r, w, addDays(w, 7))) })).filter(x => x.cells.some(Boolean)).sort(byDepart);
-    out.push({ id: "month", kind: "month", title: "Les 4 prochaines semaines", sub: "S" + isoWeek(weeks[0]) + " → S" + isoWeek(weeks[3]) + " · du " + fmtD(weeks[0]) + " au " + fmtD(addDays(weeks[3], 4)) + " · " + mo.length + " machine" + (mo.length > 1 ? "s" : ""), weeks, monday, rows: mo });
+    out.push({ id: "month", kind: "month", title: "Les 4 prochaines semaines", sub: "Semaines " + isoWeek(weeks[0]) + " à " + isoWeek(weeks[3]) + ", " + spanW(weeks[0], addDays(weeks[3], 4)) + " · " + mo.length + " machine" + (mo.length > 1 ? "s" : ""), weeks, monday, rows: mo });
     // 3 · Arrivées, tests et départs : sous forme de calendrier (4 semaines × 7 jours)
     const key = d => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
     const byDay = {};
@@ -132,7 +141,8 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
     const toBuild = real.filter(r => { if (!isInProduction(r)) return false; const s0 = r.arrivee || r.tests || r.finProd || r.depart, e0 = r.finProd || r.depart || r.tests || r.arrivee; if (!s0 || !e0) return false; return startOfDay(s0) < me && startOfDay(e0) >= ms; });
     const dep = real.filter(r => r.etat !== "SHIPPED" && inM(r.depart));
     const nextMonth = ms.toLocaleDateString("fr-FR", { month: "long" });
-    out.push({ id: "stats", title: "Les chiffres clés", sub: "Depuis le " + fmtD(since) + "/" + since.getFullYear() + " · et le mois prochain (" + nextMonth + ")", made: made.length, gammes, pays, months, nextMonth, toBuild: toBuild.length, toBuildG: count(toBuild, r => r.gamme), arrivals: real.filter(r => inM(r.arrivee)).length, departs: dep.length, departsP: count(dep, paysOf) });
+    const arr = real.filter(r => inM(r.arrivee));
+    out.push({ id: "stats", title: "Les chiffres clés", sub: "Depuis le " + dW(since) + " · et le mois prochain (" + nextMonth + ")", since, made: made.length, gammes, pays, months, nextMonth, toBuild, arr, dep, departsP: count(dep, paysOf) });
     return out;
   }, [live, today.getTime(), productionExclusions, closed, aGoals]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -144,6 +154,7 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
       else if (e.key === "ArrowRight") setIdx(i => (i + 1) % n);
       else if (e.key === "ArrowLeft") setIdx(i => (i - 1 + n) % n);
       else if (e.key === " ") { e.preventDefault(); setPaused(p => !p); }
+      wake();
     };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [n]);
@@ -152,16 +163,16 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
   // Gamme de la machine, en grand (demandé) : pastille pleine à la couleur de la gamme, jamais tronquée.
   const Gamme = ({ r, size = 26 }) => r.gamme ? <span style={{ background: GAMME_COLORS[r.gamme] || T.ink500, color: T.onFill, borderRadius: u(12), padding: u(2) + " " + u(12), fontSize: u(size), fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0, letterSpacing: ".01em" }}>{r.gamme}</span> : null;
   // f = facteur de réduction quand il y a beaucoup de lignes (toutes tiennent sur la page)
-  const PjCell = ({ r, f = 1 }) => <Row style={{ minWidth: 0, padding: u(6 * f) + " " + u(18), height: "100%", boxSizing: "border-box" }}><b style={{ fontSize: u(28 * f), fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{r.pj}</b><Gamme r={r} size={26 * f} /><span style={{ fontSize: u(22 * f), color: T.ink500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{name(r)}</span></Row>;
-  // Plusieurs étapes dans la même case : coupée en diagonale, une bande par étape
+  const PjCell = ({ r, f = 1 }) => <Row style={{ minWidth: 0, padding: u(6 * f) + " " + u(18), height: "100%", boxSizing: "border-box" }}><b style={{ fontSize: u(28 * f), fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{r.pj}</b><Gamme r={r} size={26 * f} /><span style={{ fontSize: u(22 * f), color: T.ink500, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", lineHeight: 1.15, minWidth: 0 }}>{name(r)}</span></Row>;
+  // v789 (A1) : plusieurs étapes dans la même case = un étage par étape, chacun avec son mot dans sa couleur (fini la diagonale)
   const tile = (c, i, f = 1) => c
-    ? (() => { const fl = stageFill(c); return <div key={i} style={{ background: fl.background, color: fl.color, borderRadius: u(12), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: u((c.includes("+") ? 20 : 22) * f), fontWeight: 600, padding: u(4 * f), overflow: "hidden", overflowWrap: "anywhere", minWidth: 0 }}>{c.replace(/ \+ /g, " · ")}</div>; })()
+    ? <div key={i} style={{ borderRadius: u(12), overflow: "hidden", display: "grid", gridTemplateRows: "repeat(" + c.split(" + ").length + ",minmax(0,1fr))", minWidth: 0 }}>{c.split(" + ").map(k => { const fl = stageFill(k); return <div key={k} style={{ background: fl.background, color: fl.color, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: u((c.includes("+") ? 19 : 22) * f), fontWeight: 600, padding: u(2 * f), overflow: "hidden", minWidth: 0, minHeight: 0 }}>{stageWord(k)}</div>; })}</div>
     : <div key={i} style={{ borderRadius: u(12), border: "1px dashed " + T.line }} />;
 
   // Légende des couleurs (en bas de page) : une pastille par étape ; une case coupée en diagonale = plusieurs étapes la même semaine.
   const Legend = () => { const SPL = stagePalette(); return (<div style={{ display: "flex", gap: u(26), alignItems: "center", flexWrap: "wrap", fontSize: u(20), color: T.ink500, flexShrink: 0, paddingTop: u(4) }}>
-    {Object.entries(SPL).map(([k, pal]) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: u(8) }}><span style={{ background: pal.c, color: pal.t, border: "1px solid " + T.line, borderRadius: u(8), width: u(30), height: u(20), display: "inline-block" }} />{k}</span>)}
-    <span style={{ display: "inline-flex", alignItems: "center", gap: u(8) }}><span style={{ background: stageFill("Arrivée + Départ").background, borderRadius: u(8), width: u(30), height: u(20), display: "inline-block", border: "1px solid " + T.line }} />Plusieurs étapes dans la semaine</span>
+    {Object.entries(SPL).map(([k, pal]) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: u(8) }}><span style={{ background: pal.c, color: pal.t, border: "1px solid " + T.line, borderRadius: u(8), width: u(30), height: u(20), display: "inline-block" }} />{stageWord(k)}</span>)}
+    <span>Case en deux : deux étapes dans la semaine</span>
   </div>); };
 
   let body = null;
@@ -175,10 +186,10 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
   } else if (cur.id === "goals") {
     body = (<div style={{ display: "flex", gap: u(28), height: "100%" }}><Col title={cur.wkLabel} items={cur.week} /><div style={{ width: 1, background: T.line, flexShrink: 0 }} /><Col title={cur.moLabel} items={cur.month} /></div>);
   } else if (cur.id === "week") {
-    const rows = cur.rows, n = Math.max(1, rows.length), f = Math.min(1, Math.max(.42, 9.5 / n)), COLS = "minmax(0,2.4fr) repeat(5,minmax(0,1fr))";
+    const rows = cur.rows, n = Math.max(1, rows.length), f = Math.min(1, Math.max(.42, 9.5 / n)), COLS = "minmax(0,3fr) repeat(5,minmax(0,1fr))";
     body = (<div style={{ display: "flex", flexDirection: "column", gap: u(8), height: "100%" }}>
       <div style={{ display: "grid", gridTemplateColumns: COLS, gap: u(8), padding: "0 " + u(18), flexShrink: 0 }}>
-        <span />{cur.days.map((d, i) => { const isT = d.getTime() === today.getTime(); return <div key={i} style={{ textAlign: "center", fontSize: u(22), fontWeight: 600, color: isT ? T.red600 : T.ink500, letterSpacing: ".01em" }}>{fmtDow(d)} {fmtD(d)}</div>; })}
+        <span />{cur.days.map((d, i) => { const isT = d.getTime() === today.getTime(); return <div key={i} style={{ textAlign: "center", fontSize: u(22), fontWeight: 600, color: isT ? T.ink900 : T.ink500 }}><span style={isT ? { textDecoration: "underline", textDecorationThickness: u(3), textUnderlineOffset: u(7) } : null}>{fmtDow(d)} {d.getDate()}</span></div>; })}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateRows: "repeat(" + n + ",minmax(0," + u(n <= 8 ? 100 : 80) + "))", gap: u(6 * Math.max(.5, f)), alignContent: "start" }}>
         {rows.map(({ r, cells }) => (<div key={r.pj} style={{ display: "grid", gridTemplateColumns: COLS, gap: u(8), minHeight: 0 }}><PjCell r={r} f={f} />{cells.map((c, i) => tile(c, i, f))}</div>))}
@@ -191,7 +202,7 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
     const COLS = "minmax(0,2.4fr) repeat(" + cur.weeks.length + ",minmax(0,1fr))";
     body = (<div style={{ display: "flex", flexDirection: "column", gap: u(8), height: "100%" }}>
       <div style={{ display: "grid", gridTemplateColumns: COLS, gap: u(8), padding: "0 " + u(18), flexShrink: 0 }}>
-        <span />{cur.weeks.map((w, i) => { const isT = w.getTime() === cur.monday.getTime(); return <div key={i} style={{ textAlign: "center", fontSize: u(22), fontWeight: 600, color: isT ? T.red600 : T.ink500, letterSpacing: ".01em", lineHeight: 1.15 }}>S{isoWeek(w)}<div style={{ fontSize: u(18), fontWeight: 600, textTransform: "none", letterSpacing: 0 }}>{fmtD(w)}</div></div>; })}
+        <span />{cur.weeks.map((w, i) => { const isT = w.getTime() === cur.monday.getTime(); return <div key={i} style={{ textAlign: "center", fontSize: u(22), fontWeight: 600, color: isT ? T.ink900 : T.ink500, lineHeight: 1.2 }}><span style={isT ? { textDecoration: "underline", textDecorationThickness: u(3), textUnderlineOffset: u(6) } : null}>S{isoWeek(w)}</span><div style={{ fontSize: u(18), fontWeight: 500 }}>{dW(w)}</div></div>; })}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateRows: "repeat(" + n + ",minmax(0," + u(n <= 8 ? 100 : 80) + "))", gap: u(6 * Math.max(.5, f)), alignContent: "start" }}>
         {cur.rows.map(({ r, cells }) => (<div key={r.pj} style={{ display: "grid", gridTemplateColumns: COLS, gap: u(8), minHeight: 0 }}><PjCell r={r} f={f} />{cells.map((c, i) => tile(c, i, f))}</div>))}
@@ -211,12 +222,12 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateRows: wMax.map(m => "minmax(0," + (m + 1.1) + "fr)").join(" "), gap: u(8) }}>
         {cur.calWeeks.map((w, wi) => (<div key={wi} style={{ display: "grid", gridTemplateColumns: DCOLS, gap: u(8), minHeight: 0 }}>
           <div style={{ background: T.card, border: "1px solid " + T.line, borderRadius: u(12), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minWidth: 0 }}>
-            <b style={{ fontSize: u(30), color: wi === 0 ? T.red600 : T.ink900 }}>S{isoWeek(w.start)}</b>
-            <span style={{ fontSize: u(18), color: T.ink500 }}>{fmtD(w.start)}</span>
+            <b style={{ fontSize: u(30), color: T.ink900, fontWeight: 600, textDecoration: wi === 0 ? "underline" : "none", textDecorationThickness: u(3), textUnderlineOffset: u(6) }}>S{isoWeek(w.start)}</b>
+            <span style={{ fontSize: u(18), color: T.ink500 }}>{dW(w.start)}</span>
           </div>
           {w.days.map(({ d, ev }, di) => { const isT = d.getTime() === today.getTime(), we = di >= 5;
-            return (<div key={di} style={{ background: we ? T.surfaceAlt : T.card, border: "1px solid " + (isT ? T.red500 : T.line), boxShadow: isT ? "inset 0 0 0 " + u(2) + " " + T.red500 : "none", borderRadius: u(12), padding: u(6) + " " + u(8), display: "flex", flexDirection: "column", gap: u(4), minWidth: 0, minHeight: 0, overflow: "hidden" }}>
-              <div style={{ fontSize: u(18), fontWeight: 600, color: isT ? T.red600 : T.ink500 }}>{d.getDate()}{d.getDate() === 1 || (wi === 0 && di === 0) ? " " + d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "") : ""}</div>
+            return (<div key={di} style={{ background: we ? T.surfaceAlt : T.card, border: "1px solid " + (isT ? T.ink900 : T.line), boxShadow: isT ? "inset 0 0 0 " + u(2) + " " + T.ink900 : "none", borderRadius: u(12), padding: u(6) + " " + u(8), display: "flex", flexDirection: "column", gap: u(4), minWidth: 0, minHeight: 0, overflow: "hidden" }}>
+              <div style={{ fontSize: u(18), fontWeight: 600, color: isT ? T.ink900 : T.ink500, textDecoration: isT ? "underline" : "none", textUnderlineOffset: u(4) }}>{d.getDate()}{d.getDate() === 1 || (wi === 0 && di === 0) ? " " + d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "") : ""}</div>
               {ev.map((e, j) => { const pal = KIND[e.k][1]; return (<div key={j} style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: u(6), rowGap: 0, background: pal.c, color: pal.t, borderRadius: u(8), padding: u(2) + " " + u(7), fontSize: u(19 * cf), lineHeight: 1.18, fontWeight: 600, minWidth: 0, overflowWrap: "anywhere" }}>
                 <span style={{ fontWeight: 600 }}>{e.k}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{e.r.pj}</span><span style={{ opacity: .85, fontWeight: 600 }}>{e.r.gamme}</span>
               </div>); })}
@@ -228,51 +239,33 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
       </div>
     </div>);
   } else if (cur.id === "stats") {
-    const gc = k => GAMME_COLORS[k] || T.teal500;
-    const Bars = ({ title, items, flag, byGamme }) => { const max = Math.max(1, ...items.map(x => x[1])); return (<div style={{ flex: 1, minWidth: 0, minHeight: 0, background: T.card, border: "1px solid " + T.line, borderRadius: u(18), padding: u(14) + " " + u(18), display: "flex", flexDirection: "column", gap: u(12), overflow: "hidden" }}>
-      <div style={{ fontSize: u(22), fontWeight: 600, letterSpacing: ".01em", color: T.ink500 }}>{title}</div>
-      {items.slice(0, 6).map(([k, v]) => (<div key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0," + u(190) + ") 1fr " + u(40), alignItems: "center", gap: u(12) }}>
-        <span style={{ fontSize: u(25), fontWeight: 600, display: "flex", alignItems: "center", gap: u(8), minWidth: 0 }}>{flag && <CountryFlag pays={k} size={Math.round(22 * scale)} />}<span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{k}</span></span>
-        <span style={{ height: u(24), background: T.surfaceAlt, borderRadius: 999, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: Math.max(6, v / max * 100) + "%", background: byGamme ? gc(k) : T.teal500, borderRadius: 999 }} /></span>
-        <b style={{ fontSize: u(27), textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{v}</b>
-      </div>))}
-      {!items.length && <span style={{ color: T.ink300, fontSize: u(22) }}>—</span>}
-    </div>); };
-    const maxM = Math.max(1, ...cur.months.map(m => m.n));
-    body = (<div style={{ display: "flex", gap: u(26), height: "100%" }}>
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: u(14) }}>
-        <Head t={"Depuis le " + fmtD(new Date(today.getFullYear(), 4, 19)) + " · fabriqué et expédié"} />
-        <div style={{ display: "flex", gap: u(14) }}>
-          <Kpi v={cur.made} l={cur.made > 1 ? "machines expédiées" : "machine expédiée"} />
-          <Kpi v={cur.gammes.length} l={cur.gammes.length > 1 ? "types de machines" : "type de machine"} />
-          <Kpi v={cur.pays.length} l={cur.pays.length > 1 ? "pays livrés" : "pays livré"} />
-        </div>
-        <div style={{ display: "flex", gap: u(14), flex: 1, minHeight: 0 }}>
-          <Bars title="Par type de machine" items={cur.gammes} byGamme />
-          <div style={{ flex: 1, minWidth: 0, background: T.card, border: "1px solid " + T.line, borderRadius: u(18), padding: u(14) + " " + u(18), display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: u(22), fontWeight: 600, letterSpacing: ".01em", color: T.ink500 }}>Expéditions par mois</div>
-            <div style={{ flex: 1, display: "flex", alignItems: "flex-end", gap: u(10), paddingTop: u(8) }}>
-              {cur.months.map(m => (<div key={m.y + "-" + m.m} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%", gap: u(6) }}>
-                <b style={{ fontSize: u(22), fontVariantNumeric: "tabular-nums" }}>{m.n}</b>
-                <div style={{ width: "62%", height: Math.max(m.n ? 4 : 2, m.n / maxM * 66) + "%", background: m.n ? "transparent" : T.line, borderRadius: u(8) + " " + u(8) + " 0 0", overflow: "hidden", display: "flex", flexDirection: "column-reverse" }}>{Object.entries(m.g || {}).sort((a, b) => a[0].localeCompare(b[0])).map(([g, c]) => <div key={g} title={g} style={{ flex: c, background: gc(g), minHeight: 2 }} />)}</div>
-                <span style={{ fontSize: u(19), color: T.ink500, fontWeight: 600 }}>{new Date(m.y, m.m, 1).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span>
-              </div>))}
-            </div>
-            <div style={{ display: "flex", gap: u(16), flexWrap: "wrap", fontSize: u(19), color: T.ink500, paddingTop: u(6) }}>{cur.gammes.map(([g]) => <span key={g} style={{ display: "inline-flex", alignItems: "center", gap: u(6) }}><span style={{ width: u(14), height: u(14), borderRadius: 4, background: gc(g) }} />{g}</span>)}</div>
-          </div>
-        </div>
+    // v789 (B1) : trois chiffres qui parlent à l'atelier, barres à l'encre sans zéros écrits, mois lisibles ; un cadre vide devient une phrase
+    const maxM = Math.max(1, ...cur.months.map(m => m.n)), pjs = l => l.slice(0, 5).map(r => r.pj).join(", ") + (l.length > 5 ? " et " + (l.length - 5) + " autres" : "");
+    const pl = (n, one, many) => n + " " + (n > 1 ? many : one);
+    const box = { background: T.card, border: "1px solid " + T.line, borderRadius: u(12), padding: u(16) + " " + u(22), minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: u(10) };
+    const lab = { fontSize: u(24), color: T.ink500, fontWeight: 500 };
+    body = (<div style={{ display: "flex", flexDirection: "column", gap: u(16), height: "100%" }}>
+      <div style={{ display: "flex", gap: u(16) }}>
+        <Kpi v={cur.made} l={(cur.made > 1 ? "Machines expédiées" : "Machine expédiée") + " depuis le " + dW(cur.since)} />
+        <Kpi v={cur.pays.length} l={cur.pays.length > 1 ? "Pays livrés" : "Pays livré"} />
+        <Kpi v={cur.dep.length} l={(cur.dep.length > 1 ? "Départs prévus" : "Départ prévu") + " en " + cur.nextMonth} />
       </div>
-      <div style={{ width: 1, background: T.line, flexShrink: 0 }} />
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: u(14) }}>
-        <Head t={"Le mois prochain · " + cur.nextMonth} />
-        <div style={{ display: "flex", gap: u(14) }}>
-          <Kpi v={cur.toBuild} l={cur.toBuild > 1 ? "machines à fabriquer" : "machine à fabriquer"} />
-          <Kpi v={cur.arrivals} l={cur.arrivals > 1 ? "arrivées prévues" : "arrivée prévue"} />
-          <Kpi v={cur.departs} l={cur.departs > 1 ? "départs prévus" : "départ prévu"} />
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr)", gap: u(16), flex: 1, minHeight: 0 }}>
+        <div style={box}><div style={lab}>Expéditions par mois</div>
+          <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "flex-end", gap: u(14), borderBottom: "1px solid " + T.line }}>
+            {cur.months.map(m => (<div key={m.y + "-" + m.m} style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: u(6) }}>
+              {m.n > 0 && <b style={{ fontSize: u(26), fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{m.n}</b>}
+              {m.n > 0 && <div title={Object.entries(m.g || {}).map(([g, c]) => g + " : " + c).join(", ")} style={{ width: "70%", height: (m.n / maxM * 78) + "%", background: T.ink900 }} />}
+            </div>))}
+          </div>
+          <div style={{ display: "flex", gap: u(14) }}>{cur.months.map(m => <span key={m.y + "-" + m.m} style={{ flex: 1, minWidth: 0, textAlign: "center", fontSize: u(20), color: T.ink500 }}>{new Date(m.y, m.m, 1).toLocaleDateString("fr-FR", { month: "short" })}</span>)}</div>
         </div>
-        <div style={{ display: "flex", gap: u(14), flex: 1, minHeight: 0 }}>
-          <Bars title="À fabriquer par type" items={cur.toBuildG} byGamme />
-          <Bars title="Départs par pays" items={cur.departsP} flag />
+        <div style={box}><div style={lab}>Le mois prochain · {cur.nextMonth}</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: u(14), fontSize: u(28), lineHeight: 1.3 }}>
+            <div>{cur.arr.length ? <>{pl(cur.arr.length, "arrivée", "arrivées")} <span style={{ color: T.ink500 }}>· {pjs(cur.arr)}</span></> : <span style={{ color: T.ink500 }}>Aucune arrivée</span>}</div>
+            <div>{cur.dep.length ? <>{pl(cur.dep.length, "départ", "départs")} <span style={{ color: T.ink500 }}>· {pjs(cur.dep)}{cur.departsP.length ? " · " + cur.departsP.slice(0, 3).map(([p]) => p).join(", ") : ""}</span></> : <span style={{ color: T.ink500 }}>Aucun départ</span>}</div>
+            <div>{cur.toBuild.length ? <>{pl(cur.toBuild.length, "machine à fabriquer", "machines à fabriquer")} <span style={{ color: T.ink500 }}>· {pjs(cur.toBuild)}</span></> : <span style={{ color: T.ink500 }}>Rien à fabriquer de neuf</span>}</div>
+          </div>
         </div>
       </div>
     </div>);
@@ -280,7 +273,7 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
 
   const logo = (darkMode ? "/enogia-logo-white.svg" : "/enogia-logo-color-crop.svg");
   return (<div ref={rootRef} role="dialog" aria-modal="true" aria-label="Écran atelier" style={{ "--u": scale, position: "fixed", inset: 0, zIndex: 20000, background: T.surface, color: T.ink900, fontFamily: T.font, display: "flex", flexDirection: "column", padding: u(36) + " " + u(56), boxSizing: "border-box", cursor: "none" }}
-    onMouseMove={e => { e.currentTarget.style.cursor = "default"; clearTimeout(rootRef.current && rootRef.current._c); if (rootRef.current) rootRef.current._c = setTimeout(() => { if (rootRef.current) rootRef.current.style.cursor = "none"; }, 2500); }}>
+    onMouseMove={e => { wake(); e.currentTarget.style.cursor = "default"; clearTimeout(rootRef.current && rootRef.current._c); if (rootRef.current) rootRef.current._c = setTimeout(() => { if (rootRef.current) rootRef.current.style.cursor = "none"; }, 2500); }}>
     <div style={{ display: "flex", alignItems: "center", gap: u(28), marginBottom: u(22) }}>
       <img src={(process.env.PUBLIC_URL || "") + logo} alt="ENOGIA" style={{ height: u(64), width: "auto" }}/>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -296,7 +289,8 @@ export function WorkshopScreen({ data, onClose, darkMode, productionExclusions, 
     <div style={{ display: "flex", alignItems: "center", gap: u(14), marginTop: u(18) }}>
       {slides.map((s, i) => <span key={s.id} aria-hidden="true" style={{ width: i === idx % n ? u(46) : u(14), height: u(14), borderRadius: 999, background: i === idx % n ? T.accent : T.line }}/>)}
       <span style={{ flex: 1 }}/>
-      <span style={{ fontSize: u(18), color: T.ink500 }}>{paused ? "⏸ En pause · " : ""}Échap : quitter · ← → : changer de page · Espace : pause</span>
+      {paused && <span style={{ fontSize: u(20), color: T.ink900, fontWeight: 600 }}>En pause</span>}
+      <span aria-hidden={!keysOn} style={{ display: "inline-flex", alignItems: "center", gap: u(10), fontSize: u(18), color: T.ink500, opacity: keysOn ? 1 : 0, transition: "opacity var(--e-dur-base, 200ms) ease" }}><Key k="Échap" /> quitter <Key k="←" /><Key k="→" /> changer de page <Key k="Espace" /> pause</span>
     </div>
   </div>);
 }

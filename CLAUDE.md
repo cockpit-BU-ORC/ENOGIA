@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- sur l'Écran atelier, une semaine à plusieurs étapes se dessine en étages (un mot par couleur), jamais en diagonale ; l'étape s'écrit Packing (`stageWord`), aujourd'hui en encre ; le mode d'emploi du clavier s'efface après 5 s. (V789)
 - le nom d'une page à partir de son code de vue se lit par `pageL` (src/pageNames.js), jamais un code de vue à l'écran ; dans Retours, une ligne se range par « ✓ Fait » / « Rouvrir » (`e-act`), jamais « Traité ». (V788)
 - dans la Carte des PJ, une épingle, un chiffre ou un nom se dessine en px d'écran (12 px, `put`), jamais à l'échelle de la carte ; tout PJ caché par la carte (« + N pays », « et N autres », téléphone) se lit dans la liste par pays sous la carte. (V787)
 - dans Fermetures de l'atelier, une fermeture se lit en ligne (dates en mots par `closureSpan`, jours ouvrés perdus) et s'ouvre en modification au clic (`ClosureForm`, aussi pour l'ajout sur place) ; une suppression passe par ⋯ et propose « Annuler ». (V786)
@@ -257,12 +258,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V789** : **Écran atelier plus lisible** : maquette v789 codée (A1, B1, C1 : semaine à deux étapes en deux étages, Packing, aujourd'hui en encre, dates en mots, chiffres clés resserrés, touches masquées après 5 s).
 - **V788** : **Retours plus lisibles** : maquette v788 codée (A1, B1, C1, ampoule et couleurs de la V557 gardées : liste par date avec page en lien et dates en mots, choix de l'ampoule en liseré, « ✓ Fait » / « Rouvrir » sur la ligne).
 - **V787** : **Carte des PJ plus lisible** : maquette v787 codée (A1, B1, C1, style Graphite gardé : épingles et chiffres à 12 px, étiquettes espacées et dates en mots, onglets en mots, liste par pays sous la carte).
 - **V786** : **Fermetures de l'atelier plus lisibles** : maquette v786 codée (A1, B1, C1 : liste triée avec dates en mots et jours ouvrés perdus, ajout sur place, ligne ouverte en modification au clic, Supprimer dans ⋯ avec « Annuler »).
 - **V785** : **Personnes et accès plus lisibles** : maquette v785 codée (A1, B1, C1 : Personnes en tableau, ligne ouverte au clic ; rôles à gauche dans Accès par page ; niveaux en mots ; barre d'enregistrement seulement avec un changement).
 - **V784** : **Retards plus lisibles** : maquette v784 codée (A1, B1, C1 : bloc « À expliquer » avec « Déclarer N j », causes sans retard en une ligne, cartes à filet, dates en mots ; Analyse : déclaré + à expliquer par PJ).
-- **V783** : **OK en vert, NOK en rouge** : dans les checklists et le livret de Tests, un OK choisi est vert, un NOK rouge (comme la RAI).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

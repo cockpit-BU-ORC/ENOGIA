@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v789",
+    date: "2026-12-09",
+    title: "V789 : Écran atelier plus lisible",
+    items: [
+      { t: "Écran atelier", d: "Une semaine à deux étapes se lit en deux étages, chacun avec son mot ; « Fin prod » devient Packing et les dates s'écrivent en mots" },
+      { t: "Écran atelier", d: "Chiffres clés resserrés : trois chiffres, les expéditions par mois et ce qui arrive le mois prochain en clair" },
+    ],
+  },
+  {
     id: "2026-12-v788",
     date: "2026-12-09",
     title: "V788 : Retours plus lisibles",

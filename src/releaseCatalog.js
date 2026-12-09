@@ -2514,4 +2514,7 @@ export const RELEASE_CATALOG = [
   { v: "788", t: "Retours plus lisibles", items: [
     ["Retours", "Maquette v788 (A1, B1, C1), ampoule et couleurs de la V557 gardées : liste par date sans carte, type en point + mot dans sa couleur (retourInk), date en mots (whenWords), rôle en clair (roleLabel), page en lien (onOpenView) ; « ✓ Fait » / « Rouvrir » en action de ligne (e-act) avec « Annuler » ; mode d'emploi dans HowTo ; fenêtre : choix = liseré de sa couleur (plus d'aplat plein), « Annuler » sans cadre, page par son nom (pageL, src/pageNames.js) ; @container eret au téléphone"],
   ] },
+  { v: "789", t: "Écran atelier plus lisible", items: [
+    ["Écran atelier", "Maquette v789 (A1, B1, C1) : aujourd'hui en encre souligné (plus de rouge), dates en mots (dateWords, spanW), « Fin prod » → Packing (stageWord) ; case à deux étapes en deux étages (fini la diagonale) ; client sur deux lignes ; chiffres clés : trois chiffres (libellé au-dessus), barres à l'encre sans zéros, « Le mois prochain » en phrases ; touches de clavier masquées après 5 s, de retour à la souris ou au clavier"],
+  ] },
 ];
