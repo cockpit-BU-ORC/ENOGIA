@@ -2517,4 +2517,7 @@ export const RELEASE_CATALOG = [
   { v: "789", t: "Écran atelier plus lisible", items: [
     ["Écran atelier", "Maquette v789 (A1, B1, C1) : aujourd'hui en encre souligné (plus de rouge), dates en mots (dateWords, spanW), « Fin prod » → Packing (stageWord) ; case à deux étapes en deux étages (fini la diagonale) ; client sur deux lignes ; chiffres clés : trois chiffres (libellé au-dessus), barres à l'encre sans zéros, « Le mois prochain » en phrases ; touches de clavier masquées après 5 s, de retour à la souris ou au clavier"],
   ] },
+  { v: "790", t: "Nouveautés plus simples à préparer", items: [
+    ["Réglages", "Maquette v790 (A1, B1, C1) : une version qui a sa note (releaseNotes.js) propose les lignes de la note (catalogLines, clés « v#n0 »), le texte du catalogue se replie en « Détail technique » ; groupe = nom + date en mots ; ligne cochée = case à l'encre + trait à gauche ; « Tout décocher » dans ⋯ ; barre de publication collée en bas, bouton grisé expliqué ; vidéos : liste « Vidéo pour » (● = en ligne), mode d'emploi dans HowTo", "admin"],
+  ] },
 ];

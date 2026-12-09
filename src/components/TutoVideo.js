@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { glassPanel, T, FZ } from "../theme";
-import { NavIcon, IconBtn } from "./SharedUI";
+import { NavIcon, IconBtn, HowTo } from "./SharedUI";
+import { btn } from "../theme";
 import { ROLES } from "../profiles";
 
 // v242 (demandé : « intégrer cette vidéo à l'ouverture des prochaines connexions et la laisser disponible pendant 1 semaine ») :
@@ -74,22 +75,24 @@ export function TutoVideoSettings({ profiles, saveProfiles }) {
   };
   const stop = async () => { const next = put({ ...(profiles || {}) }, null); const ok = await saveProfiles(next); setMsg(ok === false ? "L'enregistrement a échoué." : "Vidéo retirée."); setUrl(""); };
   const on = tutoActive(cur);
+  // v790 (maquette v790, B1) : le rôle se choisit dans une liste « Vidéo pour » (● = vidéo en ligne) ; mode d'emploi dans HowTo ; bloc à filet
+  const opts = [["*", "Tout le monde"], ...ROLES_AZ].map(([id, l]) => { const v = id === "*" ? profiles && profiles.tutoVideo : byRole[id]; return [id, l, tutoActive(v) ? v : null]; });
   return (<div style={{ background: T.card, borderRadius: 12, padding: 16, border: "1px solid " + T.line, marginBottom: 12 }}>
-    <div style={{ fontFamily: T.fontDisplay, fontWeight: 600, fontSize: FZ.md, color: T.ink900, marginBottom: 4 }}>Vidéos de présentation</div>
-    <div role="group" aria-label="Vidéo pour" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-      {[["*", "Tout le monde"], ...ROLES_AZ].map(([id, l]) => { const v = id === "*" ? profiles && profiles.tutoVideo : byRole[id], live = tutoActive(v);
-        return <button key={id} type="button" aria-pressed={target === id} onClick={() => pick(id)} title={live ? "Vidéo en ligne jusqu'au " + fmt(v.until) : "Pas de vidéo"} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 30, padding: "0 10px", borderRadius: 999, border: "1px solid " + (target === id ? T.navy900 : T.line), background: target === id ? T.navy900 : T.card, color: target === id ? T.onFill : T.ink900, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", fontFamily: T.font }}>
-          {live && <NavIcon name="play" size={12} />}{l}</button>; })}
+    <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
+      <div style={{ fontWeight: 600, fontSize: FZ.md, color: T.ink900 }}>Vidéos de présentation</div>
+      <span style={{ marginLeft: "auto" }}><HowTo>Une vidéo par rôle (celui de Personnes et accès) ; sans vidéo pour son rôle, chacun voit celle de « Tout le monde ». Elle est proposée une seule fois à chacun à sa prochaine connexion, puis reste dans la cloche (sans compter comme une notification) jusqu'à la date de fin. Lien Google Drive (partagé avec ENOGIA), YouTube non répertorié ou fichier .mp4 : la vidéo contient de vraies données, elle ne doit pas être publique</HowTo></span>
     </div>
-    <div style={{ fontSize: FZ.sm, color: T.ink500, lineHeight: 1.5, marginBottom: 12 }}>Une vidéo par rôle (celui de Personnes et rôles) ; sans vidéo pour son rôle, chacun voit celle de « Tout le monde ». Proposée une seule fois à chaque personne à sa prochaine connexion, puis disponible dans la cloche (sans compter comme une notification) jusqu'à la date de fin. Lien Google Drive (partagé avec ENOGIA), YouTube non répertorié ou fichier .mp4 : la vidéo contient de vraies données, elle ne doit pas être publique.{on ? " En ce moment : en ligne jusqu'au " + fmt(cur.until) + "." : ""}</div>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
+      <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: FZ.xs, fontWeight: 500, color: T.ink500, flex: "1 1 200px" }}>Vidéo pour
+        <select value={target} onChange={e => pick(e.target.value)} style={{ ...field, cursor: "pointer" }}>{opts.map(([id, l, v]) => <option key={id} value={id}>{(v ? "● " : "") + l + (v ? " · en ligne jusqu'au " + fmt(v.until) : "")}</option>)}</select></label>
       <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: FZ.xs, fontWeight: 500, color: T.ink500, flex: "2 1 320px" }}>Lien de la vidéo<input value={url} onChange={e => { setUrl(e.target.value); setMsg(""); }} placeholder="https://drive.google.com/file/d/…/view" style={field} /></label>
       <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: FZ.xs, fontWeight: 500, color: T.ink500, flex: "1 1 200px" }}>Titre<input value={title} onChange={e => setTitle(e.target.value)} style={field} /></label>
       <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: FZ.xs, fontWeight: 500, color: T.ink500 }}>Disponible jusqu'au<input type="date" value={until} onChange={e => setUntil(e.target.value)} style={field} /></label>
-      <button type="button" onClick={() => save(true)} style={{ ...field, fontWeight: 600, cursor: "pointer" }}>Publier</button>
-      {cur.id && <button type="button" onClick={() => save(false)} style={{ ...field, cursor: "pointer", fontWeight: 600 }}>Enregistrer sans rouvrir</button>}
-      {cur.id && <button type="button" onClick={stop} style={{ ...field, cursor: "pointer", fontWeight: 600, color: T.red500 }}>Retirer</button>}
+      <button type="button" onClick={() => save(true)} style={btn("sec", "md")}>Publier</button>
+      {cur.id && <button type="button" onClick={() => save(false)} style={btn("ghost", "md")}>Enregistrer sans rouvrir</button>}
+      {cur.id && <button type="button" onClick={stop} style={btn("dan", "md")}>Retirer</button>}
     </div>
+    {on && !msg && <div style={{ marginTop: 8, fontSize: FZ.xs, color: T.ink500 }}>En ligne jusqu'au {fmt(cur.until)}</div>}
     {msg && <div role="status" style={{ marginTop: 8, fontSize: FZ.xs, fontWeight: 500, color: T.ink700 }}>{msg}</div>}
   </div>);
 }

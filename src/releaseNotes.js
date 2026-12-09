@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v790",
+    date: "2026-12-09",
+    title: "V790 : Nouveautés plus simples à préparer",
+    items: [
+      { t: "Réglages", d: "Nouveautés : chaque ligne proposée reprend la note de version, écrite pour vous ; la vidéo se choisit par rôle dans une liste", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v789",
     date: "2026-12-09",
     title: "V789 : Écran atelier plus lisible",

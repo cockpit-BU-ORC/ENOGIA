@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V784** : **Retards plus lisibles** : maquette v784 codée (A1, B1, C1 : bloc « À expliquer » avec « Déclarer N j », causes sans retard en une ligne, cartes à filet, dates en mots ; Analyse : déclaré + à expliquer par PJ).
 - **V783** : **OK en vert, NOK en rouge** : dans les checklists et le livret de Tests, un OK choisi est vert, un NOK rouge (comme la RAI).
 - **V782** : **Cloche plus lisible, couleurs du cash par mois** : maquette v782 codée (A1, B1 : icône grise sans rond, point non lu à l'encre, retard en ◆ rouge, dates en mots, PO une par ligne, ✓ ⏱ à droite, pastille rouge seulement si retard) ; Cash par mois avec une part par statut et par case ; glisser verrouillé sur son sens dans le Calendrier.
 - **V781** : **PJ337 et PJ446 à part dans Configurations** : tranches d'expédiées « PJ337 » et « PJ446 » à part (`SHIP_ALONE`), pour ne calculer que leurs machines.

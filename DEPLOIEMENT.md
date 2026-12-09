@@ -7141,3 +7141,14 @@ Maquette v789 (maquettes-design/v789-atelier.html) validée « GO A1 B1 C1 ». L
 - **C1** : touches de clavier dessinées (`Key`), masquées après 5 s (`KEYS_MS`), de retour au mouvement de la souris ou à une touche ; « En pause » reste visible.
 - Aucune clé `localStorage` ; aucune donnée Firestore nouvelle.
 - Fichier : src/components/WorkshopScreen.js.
+
+## V790 — Nouveautés plus simples à préparer
+
+Maquette v790 (maquettes-design/v790-nouveautes.html) validée « GO A1 B1 C1 ». Le pop-up « Nouveautés » lui-même ne change pas.
+
+- **A1** (`ReleaseNotes.js`, `catalogLines`) : une version du catalogue qui a sa note de version (`releaseNotes.js`, titre « VNNN : … ») propose les lignes de la note, écrites pour l'utilisateur (clés `v#n0`, `v#n1`…) ; le texte du catalogue (technique) se replie sous le groupe dans « Détail technique » et reste cherchable. Les versions sans note gardent leurs lignes (clés `v#i`). Une ancienne sélection sur une clé `v#i` d'une version à note n'est plus proposée.
+- Groupe = nom + date en mots (`dateWords`) ; ligne cochée = case à l'encre et trait à gauche (plus de fond bleu-vert) ; « réservé au propriétaire » en gris (plus de pastille) ; « Tout décocher » dans ⋯ (`MoreMenu`) ; mode d'emploi dans `HowTo`.
+- **C1** : barre « N lignes dans le pop-up · Aperçu · Enregistrer · Publier » collée en bas du bloc ; boutons grisés expliqués (« Cochez au moins une ligne »).
+- **B1** (`TutoVideo.js`) : rôle choisi dans une liste « Vidéo pour » (● = vidéo en ligne, avec sa date de fin) ; mode d'emploi dans `HowTo` ; boutons communs (Publier sec, Enregistrer sans rouvrir ghost, Retirer dan).
+- Aucune clé `localStorage` ; aucune donnée Firestore nouvelle.
+- Fichiers : src/components/ReleaseNotes.js, src/components/TutoVideo.js.

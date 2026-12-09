@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { glassPanel, T, FZ, btn, stageSoft, stripeHues } from "../theme";
-import { NavIcon, Hl } from "./SharedUI";
+import { NavIcon, Hl, HowTo } from "./SharedUI";
+import { MoreMenu } from "./MoreMenu";
+import { dateWords } from "../dateWords";
 import { RELEASES } from "../releaseNotes";
 import { RELEASE_CATALOG } from "../releaseCatalog";
 
@@ -116,6 +118,12 @@ export function ReleaseEditor({ releases, onSave, authorName }) {
 // Sur le site bêta : « Publier vers la production » écrit le pop-up dans le document de la production (planning/overrides).
 // Sur la production : « Publier ici ». La sélection en cours est mémorisée (overrides.releaseSelection) pour y revenir.
 const keyOf = (v, i) => v + "#" + i;
+// v790 (maquette v790, A1) : une version qui a sa note (releaseNotes.js, « V789 : … ») propose les lignes de la note, écrites pour
+// l'utilisateur (clés « v#n0 ») ; le texte du catalogue (technique) se replie sous le groupe (« Détail technique »)
+const NOTE_OF = (() => { const m = {}; RELEASES.forEach(r => { const x = /^V([0-9]+(?:[.][0-9]+)?) :/.exec(r.title || ""); if (x && !m[x[1]]) m[x[1]] = r; }); return m; })();
+export const catalogLines = g => { const n = NOTE_OF[g.v];
+  return n && (n.items || []).length ? { date: n.date, tech: g.items.map(it => it[1]), rows: n.items.map((x, i) => ({ k: keyOf(g.v, "n" + i), it: [x.t, x.d, x.admin ? "admin" : ""] })) }
+    : { date: "", tech: [], rows: g.items.map((it, i) => ({ k: keyOf(g.v, i), it })) }; };
 export function ReleaseCatalog({ isBeta, selection, onSaveSelection, onPublish, authorName }) {
   const [sel, setSel] = useState(() => new Set((selection && selection.keys) || []));
   const [title, setTitle] = useState((selection && selection.title) || "Ce qui change dans le planning");
@@ -214,11 +222,11 @@ export function ReleaseManager({ isBeta, selection, releases, onSaveSelection, o
   useEffect(() => { if (!loaded.current && selection) { loaded.current = true; setSel(new Set(selection.keys || [])); setEdits(selection.edits || {}); setExtra(selection.extra || []); if (selection.title) setTitle(selection.title); } }, [selection]);
   const touch = () => { setConfirm(false); setMsg(""); };
   const flip = k => { touch(); setSel(a => { const n = new Set(a); n.has(k) ? n.delete(k) : n.add(k); return n; }); };
-  const lineOf = (g, i) => { const it = g.items[i], e = edits[keyOf(g.v, i)] || {}; return { t: e.t != null ? e.t : it[0], d: e.d != null ? e.d : it[1], admin: it[2] === "admin" }; };
+  const lineOf = (k, it) => { const e = edits[k] || {}; return { t: e.t != null ? e.t : it[0], d: e.d != null ? e.d : it[1], admin: it[2] === "admin" }; };
   const setEdit = (k, patch) => { touch(); setEdits(x => ({ ...x, [k]: { ...(x[k] || {}), ...patch } })); };
   // lignes choisies, de la plus récente à la plus ancienne ; les lignes libres en tête
-  const chosen = useMemo(() => [...RELEASE_CATALOG].reverse().flatMap(g => g.items.map((_, i) => ({ g, i, k: keyOf(g.v, i) })).filter(x => sel.has(x.k))), [sel]);
-  const items = () => [...extra, ...chosen.map(x => lineOf(x.g, x.i))]
+  const chosen = useMemo(() => [...RELEASE_CATALOG].reverse().flatMap(g => catalogLines(g).rows.filter(x => sel.has(x.k))), [sel]);
+  const items = () => [...extra, ...chosen.map(x => lineOf(x.k, x.it))]
     .map(x => ({ t: String(x.t || "").trim(), d: String(x.d || "").trim(), ...(x.admin ? { admin: true } : {}) })).filter(x => x.t);
   const n = items().length;
   const top = (releases || []).find(r => r && r.replaceCode);
@@ -239,53 +247,58 @@ export function ReleaseManager({ isBeta, selection, releases, onSaveSelection, o
     try { await onSaveSelection(sel0()); await onPublish(build(false), sel0()); setConfirm(false); setMsg("✓ Publié : le pop-up s'affichera une fois à chacun, à sa prochaine connexion" + (isBeta ? " (site de production)" : "") + "."); }
     catch (e) { setConfirm(false); setMsg(err(e)); }
   };
-  const CB = { accentColor: T.teal600, width: 16, height: 16, marginTop: 3 };
+  const CB = { accentColor: T.ink900, width: 16, height: 16, marginTop: 3 };
   const ql = q.trim().toLowerCase();
-  const groups = [...RELEASE_CATALOG].reverse().map(g => ({ g, rows: g.items.map((it, i) => ({ it, i, k: keyOf(g.v, i) })).filter(x => !ql || (x.it[0] + " " + x.it[1] + " " + g.t).toLowerCase().includes(ql)) })).filter(x => x.rows.length);
+  const groups = [...RELEASE_CATALOG].reverse().map(g => { const c = catalogLines(g); return { g, date: c.date, tech: c.tech, rows: c.rows.filter(x => !ql || (x.it[0] + " " + x.it[1] + " " + g.t + " " + c.tech.join(" ")).toLowerCase().includes(ql)) }; }).filter(x => x.rows.length);
+  const noLine = "Cochez au moins une ligne";
   const setX = (j, patch) => { touch(); setExtra(a => a.map((y, m) => m === j ? { ...y, ...patch } : y)); };
-  return (<div style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 16, display: "flex", flexDirection: "column", gap: 12, fontFamily: T.font, marginBottom: 14 }}>
-    <div>
+  // v790 (maquette v790, A1 B1 C1) : bloc à filet ; mode d'emploi dans HowTo ; ligne cochée = case à l'encre + trait à gauche (sans fond) ;
+  // groupe = nom + date en mots ; « Tout décocher » dans ⋯ ; barre de publication collée en bas du bloc
+  return (<div style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "16px 16px 0", display: "flex", flexDirection: "column", gap: 12, fontFamily: T.font, marginBottom: 14 }}>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
       <div style={{ fontSize: FZ.md, fontWeight: 600, color: T.ink900 }}>Pop-up « Nouveautés »</div>
-      <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 2, lineHeight: 1.5 }}>Cochez ce que vous voulez annoncer ; chaque ligne cochée peut être reformulée. « Publier » l'affiche une fois à chacun, à sa prochaine connexion{isBeta ? " sur le site de production" : ""}. « Enregistrer » garde vos choix{isBeta ? "" : " et corrige le pop-up déjà publié sans le réafficher"}.</div>
+      <span style={{ marginLeft: "auto" }}><HowTo>Cochez ce que vous voulez annoncer ; chaque ligne cochée peut être reformulée. « Publier » l'affiche une fois à chacun, à sa prochaine connexion{isBeta ? " sur le site de production" : ""}. « Enregistrer » garde vos choix{isBeta ? "" : " et corrige le pop-up déjà publié sans le réafficher"}</HowTo></span>
     </div>
     <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: FZ.xs, fontWeight: 500, color: T.ink500 }}>Titre du pop-up
       <input value={title} onChange={e => { touch(); setTitle(e.target.value); }} style={{ ...INP, fontWeight: 600 }} /></label>
-    {extra.map((x, j) => (<div key={"x" + j} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8, border: "1px solid " + T.line, background: T.teal100, borderRadius: 12, padding: 8 }}>
+    {extra.map((x, j) => (<div key={"x" + j} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8, borderLeft: "2px solid " + T.ink900, paddingLeft: 10 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0 }}>
         <input value={x.t || ""} placeholder="Titre court" aria-label="Titre de la ligne" onChange={e => setX(j, { t: e.target.value })} style={{ ...INP, fontWeight: 600 }} />
         <textarea value={x.d || ""} placeholder="Une phrase pour expliquer" aria-label="Explication" rows={2} onChange={e => setX(j, { d: e.target.value })} style={{ ...INP, resize: "vertical" }} />
       </div>
-      <button onClick={() => { touch(); setExtra(a => a.filter((_, m) => m !== j)); }} title="Supprimer la ligne" aria-label="Supprimer la ligne" style={{ ...BTN(false), color: T.red500, alignSelf: "start", display: "inline-flex", alignItems: "center" }}><NavIcon name="close" size={13} /></button>
+      <button type="button" onClick={() => { touch(); setExtra(a => a.filter((_, m) => m !== j)); }} title="Supprimer la ligne" aria-label="Supprimer la ligne" style={{ ...btn("ghost", "sm"), alignSelf: "start", display: "inline-flex", alignItems: "center" }}><NavIcon name="close" size={13} /></button>
     </div>))}
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-      <button onClick={() => { touch(); setExtra(a => [...a, { t: "", d: "" }]); }} style={BTN(false)}>+ Ajouter une ligne</button>
+      <button type="button" onClick={() => { touch(); setExtra(a => [...a, { t: "", d: "" }]); }} style={BTN(false)}>＋ Ajouter une ligne</button>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher une nouveauté…" aria-label="Chercher une nouveauté" style={{ ...INP, flex: "1 1 220px", width: "auto" }} />
-      <button onClick={() => { touch(); setSel(new Set()); }} disabled={!sel.size} style={BTN(false)}>Tout décocher</button>
+      <MoreMenu items={[{ label: "Tout décocher", disabled: !sel.size, onClick: () => { touch(); setSel(new Set()); } }]} />
     </div>
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 520, overflowY: "auto", paddingRight: 4 }}>
-      {groups.map(({ g, rows }) => (<div key={g.v} style={{ border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden", flexShrink: 0 }}>
-        <div style={{ padding: "7px 12px", background: T.surface, borderBottom: "1px solid " + T.line, fontSize: FZ.xs, fontWeight: 500, color: T.ink700 }}>{g.t}</div>
-        {rows.map(({ it, i, k }) => { const on = sel.has(k), L = lineOf(g, i);
-          return (<div key={k} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: 10, padding: "8px 12px", borderTop: "1px solid " + T.line, background: on ? T.teal100 : "transparent", alignItems: "start" }}>
+    <div style={{ display: "flex", flexDirection: "column", maxHeight: 520, overflowY: "auto", paddingRight: 4 }}>
+      {groups.map(({ g, date, tech, rows }) => (<div key={g.v} style={{ borderTop: "1px solid " + T.line, flexShrink: 0, paddingBottom: 6 }}>
+        <div style={{ display: "flex", gap: 10, alignItems: "baseline", padding: "12px 0 4px", fontSize: FZ.xs, color: T.ink500 }}><b style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{g.t}</b>{date && <span>{dateWords(date)}</span>}</div>
+        {rows.map(({ it, k }) => { const on = sel.has(k), L = lineOf(k, it);
+          return (<div key={k} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: 10, padding: "6px 0 6px 10px", borderLeft: "2px solid " + (on ? T.ink900 : "transparent"), alignItems: "start" }}>
             <label style={{ display: "grid", placeItems: "center", minWidth: 40, minHeight: 40, margin: "-10px -8px", cursor: "pointer" }}><input type="checkbox" style={CB} checked={on} onChange={() => flip(k)} aria-label={"Annoncer : " + it[0]} /></label>{/* v437 (audit, B10) : zone de 40 px autour de la case */}
             {on ? <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0 }}>
               <input value={L.t} aria-label="Titre de la ligne" onChange={e => setEdit(k, { t: e.target.value })} style={{ ...INP, fontWeight: 600 }} />
               <textarea value={L.d} aria-label="Explication" rows={2} onChange={e => setEdit(k, { d: e.target.value })} style={{ ...INP, resize: "vertical" }} />
-              {edits[k] && <button onClick={() => { touch(); setEdits(x => { const y = { ...x }; delete y[k]; return y; }); }} style={{ alignSelf: "flex-start", border: "none", background: "transparent", color: T.teal600, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", padding: 0, minHeight: 24 }}>Revenir au texte d'origine</button>}
+              {edits[k] && <button type="button" onClick={() => { touch(); setEdits(x => { const y = { ...x }; delete y[k]; return y; }); }} style={{ alignSelf: "flex-start", border: "none", background: "transparent", color: T.ink700, textDecoration: "underline", textUnderlineOffset: 3, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", padding: 0, minHeight: 24, fontFamily: T.font }}>Revenir au texte d'origine</button>}
             </div> : <div onClick={() => flip(k)} style={{ minWidth: 0, cursor: "pointer" }}>
-              <span style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{it[0]}{it[2] === "admin" && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: T.ink500, border: "1px solid " + T.line, borderRadius: 999, padding: "0 6px" }}>Propriétaire</span>}</span>
+              <span style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{it[0]}{it[2] === "admin" && <span style={{ fontSize: FZ.xs, fontWeight: 400, color: T.ink500 }}> · réservé au propriétaire</span>}</span>
               <span style={{ display: "block", fontSize: FZ.xs, color: T.ink500, marginTop: 1 }}>{it[1]}</span>
             </div>}
           </div>); })}
+        {tech.length > 0 && <details style={{ margin: "2px 0 0 48px", fontSize: FZ.xs, color: T.ink500 }}><summary style={{ cursor: "pointer", minHeight: 24, textDecoration: "underline", textUnderlineOffset: 3 }}>Détail technique</summary>{tech.map((x, i) => <div key={i} style={{ marginTop: 4, lineHeight: 1.45 }}>{x}</div>)}</details>}
       </div>))}
     </div>
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+    <div style={{ position: "sticky", bottom: 0, background: T.card, borderTop: "1px solid " + T.line, padding: "12px 0", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", zIndex: 1 }}>
       <b style={{ fontSize: FZ.sm, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n} ligne{n > 1 ? "s" : ""} dans le pop-up</b>
-      <button onClick={() => setPreview(true)} disabled={!n} style={BTN(false)}>Aperçu</button>
-      <button onClick={save} style={BTN(false)}>Enregistrer</button>
-      <button onClick={publish} disabled={!n} style={BTN(true, !n)}>{confirm ? "Confirmer : publier (" + n + ")" : "Publier et afficher à tous"}</button>
-      {confirm && <button onClick={() => setConfirm(false)} style={BTN(false)}>Annuler</button>}
-      <span role="status" style={{ fontSize: FZ.xs, color: msg.startsWith("✓") ? T.emerald500 : T.ink500, fontWeight: 500 }}>{msg}</span>
+      <button type="button" onClick={() => setPreview(true)} disabled={!n} title={n ? undefined : noLine} style={{ ...btn("ghost", "md"), ...(n ? {} : { opacity: .45, cursor: "not-allowed" }) }}>Aperçu</button>
+      <button type="button" onClick={save} style={BTN(false)}>Enregistrer</button>
+      <button type="button" onClick={publish} disabled={!n} title={n ? undefined : noLine} style={BTN(true, !n)}>{confirm ? "Confirmer : publier (" + n + ")" : "Publier et afficher à tous"}</button>
+      {confirm && <button type="button" onClick={() => setConfirm(false)} style={btn("ghost", "md")}>Annuler</button>}
+      {!n && !msg && <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{noLine} pour publier</span>}
+      <span role="status" style={{ fontSize: FZ.xs, color: msg.startsWith("✓") ? T.emerald600 : T.ink500, fontWeight: 500 }}>{msg}</span>
     </div>
     {preview && <ReleasePopup releases={[build(false)]} userName={authorName} onClose={() => setPreview(false)} />}
   </div>);
