@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V767** : **Photos en direct dans la RAI ; retour entre les pages** : `RaiLiveCam` (caméra ouverte, une photo rangée sur le point affiché puis point suivant sans photo) ; Parc SAV → passeport ORC (« Retour au Parc SAV ») ; « ← Retour : page d'avant » posé tout seul par App quand une page en ouvre une autre.
 - **V766** : **Achats / Appro plus lisible** : maquette v766 codée (cartes à filet, pastilles point + mot, notes sans fond `NOTE`, dates en mots `fd`, tableau d'une fiche resserré avec le statut toujours visible, Synthèse en un tableau groupé par scope, Transport en mots, actions rares dans ⋯ `AchMore`, scopes en casse normale `scN`, liste d'adresses des Réglages retirée).
 - **V765** : **Production ORC plus lisible** : maquette v765 codée (cartes à filet, une action pleine par écran, actions rares dans ⋯ `OrcMore`, Montage en deux colonnes, chiffres du tableau de bord en `KpiBand` et règles repliées, aujourd'hui en encre au Planning, dates en mots, phase écrite) ; nombres des onglets `PlanSwitch` en gris.
 - **V764** : **Ressort en fin de défilement** : `installOverscroll` (src/overscroll.js, `rubber` testé) — une zone qui défile arrivée au bout s'étire à la molette puis revient ; pas sur Mac ni au doigt, rien si « réduire les animations », `data-no-spring` pour refuser.

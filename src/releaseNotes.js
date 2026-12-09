@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v773",
+    date: "2026-12-09",
+    title: "V773 : CoTech plus lisible",
+    items: [
+      { t: "CoTech", d: "Décision d'un sujet en un seul choix en haut de sa fiche (À présenter, GO, NO GO, Renvoyé), la slide la montre ; statuts et priorités en point + mot, dates en mots" },
+      { t: "CoTech", d: "Séances en liste : la date se change d'un clic, actions rares dans ⋯ ; au téléphone, les sujets s'affichent en cartes par séance" },
+    ],
+  },
+  {
     id: "2026-12-v772",
     date: "2026-12-08",
     title: "V772 : Projets plus lisible",

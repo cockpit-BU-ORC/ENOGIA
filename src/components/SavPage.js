@@ -15,7 +15,7 @@ import { glassPanel, T, FZ, btn, buildPalette, getThemeId, inkOn, isDarkMode } f
 import { getPjMeta, Avatar } from "../pjMeta";
 import { LeadChip, DateChip, IconChip } from "./leadChips"; // v496
 import { PlanSwitch } from "./PlanSwitch";
-import { Chip, NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle, linkBtn } from "./SharedUI";
+import { Chip, NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle, linkBtn, HowTo } from "./SharedUI";
 import { loadLeaflet } from "../leafletLoad";
 import { stageSoft } from "../theme";
 import { askConfirm } from "../confirm";
@@ -38,9 +38,6 @@ const fd = s => { if (!s) return "—"; const d = dOf(s); if (isNaN(d)) return "
 const fdd = s => { if (!s) return "—"; const d = dOf(s); if (isNaN(d)) return "—"; return d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }); };
 const fspan = (a, b) => { if (!a) return "à planifier"; if (!b || a === b) return "le " + fd(a); const A = dOf(a), B = dOf(b); return A.getMonth() === B.getMonth() && A.getFullYear() === B.getFullYear() ? "du " + A.getDate() + " au " + fd(b) : "du " + fd(a) + " au " + fd(b); };
 // v771 (audit SAV, points 12 et 15) : le mode d'emploi d'une vue se replie dans « Comment faire ? »
-function HowTo({ children, label = "Comment faire ?" }) {
-  return <details className="e-howto" style={{ fontSize: 12, color: T.ink500 }}><summary style={{ ...linkBtn(), fontSize: 12, cursor: "pointer", listStyle: "none", display: "inline-flex", minHeight: 24, alignItems: "center" }}>{label}</summary><div style={{ marginTop: 6, maxWidth: "80ch", lineHeight: 1.5 }}>{children}</div></details>;
-}
 const eur = v => (v ? Math.round(v).toLocaleString("fr-FR") + " €" : "—");
 const TYPE_TONE = { cur: "bad", prev: "ok", mes: "info", dev: "neutral", qtech: "violet", qcom: "violet", audit: "accent", diag: "warn", autre: "neutral" };
 // v771 (audit SAV, point 8) : une seule forme de pastille — point + mot ; la priorité porte seule la couleur (P1 losange rouge, P2 point ambre, P3 à P5 gris), le type s'écrit en gris

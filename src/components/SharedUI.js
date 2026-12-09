@@ -574,13 +574,17 @@ export function Tabs({ tabs, value, onChange, label, fill, style }) {
     {ind && <span aria-hidden="true" className="e-tab-ind" style={{ position: "absolute", left: 0, bottom: 0, width: 1, height: 2, background: T.ink900, transformOrigin: "left", pointerEvents: "none", transform: "translateX(" + ind.x + "px) scaleX(" + ind.w + ")", transition: moved.current ? "transform .2s var(--e-ease, ease-out)" : "none" }} />}
     {tabs.map(t => { const on = value === t.id; return <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.id)} className="e-hov-ink"
       style={{ border: "none", background: "transparent", padding: fill ? "8px 6px" : "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink500, borderBottom: "2px solid transparent", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, flex: fill ? 1 : "none", flexShrink: 0, whiteSpace: "nowrap", "--e-hov-ink": T.ink900 }}>
-      {t.icon && <NavIcon name={t.icon} size={14} />}{t.label}{t.badge != null && t.badge !== "" && t.badge !== 0 && <span style={{ fontSize: 12, fontWeight: 500, borderRadius: 999, padding: "0 7px", whiteSpace: "nowrap", background: t.warn ? T.red100 : T.surfaceAlt, color: t.warn ? T.red600 : T.ink700 }}>{t.badge}</span>}</button>; })}
+      {t.icon && <NavIcon name={t.icon} size={14} />}{t.label}{t.badge != null && t.badge !== "" && t.badge !== 0 && <span style={{ fontSize: 12, fontWeight: 500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: t.warn ? T.red600 : T.ink500 }}>{t.badge}</span>}</button>; })}
   </div>;
 }
 //  · tileBtn : carte cliquable (tuile). soft = fond discret sans filet (citation, rappel)
 export const tileBtn = (o = {}) => ({ textAlign: "left", border: o.soft ? "none" : "1px solid " + T.line, borderRadius: 12, background: o.soft ? T.surface : T.card, padding: "10px 12px", cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, color: T.ink900, display: "flex", flexDirection: "column", gap: 4, minWidth: 0, width: o.full ? "100%" : undefined, boxSizing: "border-box" });
 //  · linkBtn : lien discret dans un texte (« Modifier », « Voir tout »)
 // v723 (Encre) : texte encre souligné d'un trait gris clair, plus de « › » ni de bleu
+// v771 / v773 : un mode d'emploi se replie dans « Comment faire ? », jamais en phrase sous une vue
+export function HowTo({ children, label = "Comment faire ?" }) {
+  return <details className="e-howto" style={{ fontSize: 12, color: T.ink500 }}><summary style={{ ...linkBtn(), fontSize: 12, cursor: "pointer", listStyle: "none", display: "inline-flex", minHeight: 24, alignItems: "center" }}>{label}</summary><div style={{ marginTop: 6, maxWidth: "80ch", lineHeight: 1.5 }}>{children}</div></details>;
+}
 export const linkBtn = () => ({ border: "none", background: "transparent", color: T.ink700, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, textDecorationThickness: 1 });
 //  · iconBtn(size, soft) : le style seul, pour un bouton d'icône déjà écrit (croix de suppression dans une ligne)
 export const iconBtn = (size = 34, soft) => ({ border: "none", background: soft ? T.surface : "transparent", color: T.ink500, borderRadius: 8, width: size, height: size, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: 0 });

@@ -2448,4 +2448,10 @@ export const RELEASE_CATALOG = [
     ["Projets", "S/N et états : tableau en lecture, une ligne s'ouvre en modification au clic, « Garder » le S/N prévu, « Attribuer les S/N » seule action pleine, « Coller une liste » et « Gérer les états » dans ⋯"],
     ["Projets", "Historique : « Supprimer » au survol (avec confirmation), étiquettes de la frise à filet gris ; Fiche projet en quatre colonnes, « À compléter » en trait ; Livrables produit : chiffres en bande, « Livré » en case pleine ; dates en mots"],
   ] },
+  { v: "773", t: "CoTech plus lisible", items: [
+    ["CoTech", "Fiche d'un sujet : la décision se prend en un seul choix en haut (À présenter, GO, NO GO, Renvoyé), priorité et séance à côté, « Clore » dans ⋯ ; la slide montre la décision sans la modifier ; « ＋ Confier une action » en lien"],
+    ["CoTech", "Sujets : statut et priorité en point + mot, plus d'émojis dans les en-têtes de séance, « PowerPoint de la séance » au survol, mode d'emploi replié (« Comment faire ? ») ; au téléphone, cartes groupées par séance"],
+    ["CoTech", "Séances : une liste, la date s'ouvre d'un clic (aussi « Changer la date » dans ⋯), « Retirer la séance » dans ⋯ ; À valider : trait ambre, Valider seule action pleine ; Actions : chiffres en bande, retard en trait rouge"],
+    ["Tout le site", "Nombre d'un onglet en gris, rouge seulement pour une alerte ; « Comment faire ? » commun (HowTo)"],
+  ] },
 ];

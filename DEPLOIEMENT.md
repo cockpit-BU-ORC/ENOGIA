@@ -6950,3 +6950,12 @@ Demandé : « je veux pouvoir réduire les titres du panel à gauche ».
 - S/N et états (`Series.js`) : `ReadRow` en lecture (clic = la ligne s'ouvre, une seule à la fois, « Fermer »), « Garder » en lien, compteur en gris, « Seulement les manquants » en interrupteur, « Attribuer les S/N (n) » action pleine, `MoreMenu` (Coller une liste, Gérer les états).
 - Historique (`DelayTrack.js`) : « Supprimer » en `e-act` (confirmation inchangée), étiquettes de la frise à filet gris, la couleur reste sur le point. `KpiRow` accepte `band` (Livrables produit) ; « Livré » = case pleine (`role="checkbox"`).
 - Fichiers : `src/components/{WeeklyPoint,ManagerFiche,ManagerPanel,ManagerParts,Series,DelayTrack,LivrablesProduit,FicheContrat}.js`, `src/dateWords.js` (+ test), `src/styles.css`. Pas de nouvelle clé `localStorage`.
+
+
+## V773 — CoTech plus lisible
+Maquette v773 validée (« Go, comme proposé » : A cartes au téléphone, B décision en un seul choix, C date de séance au clic).
+- Fiche d'un sujet (`TopicDialog`) : `Segmented` « Décision » (À présenter · GO · NO GO · Renvoyé, tampon sur GO), Priorité et Séance en `selInk`, `MoreMenu` (Clore le sujet, Remettre « À valider ») ; la slide (`SlideCard`) montre la décision en lecture ; « ＋ Confier une action » ouvre le formulaire.
+- Sujets : `StPill` / `PrioPill` (point + mot, sans émoji), en-têtes de séance en mots (`fdw`), « PowerPoint de la séance » en `e-act`, aide repliée dans `HowTo` ; au téléphone (< 600 px) `.ct-table` cède la place à `.ct-cards` (cartes par séance).
+- Séances : une carte, une ligne par séance (`.ct-ses`), date en bouton qui ouvre un champ (`dateEd`), `MoreMenu` (Changer la date, Retirer la séance). À valider : trait ambre, Valider seule action pleine. Actions : chiffres en bande `.ct-kband`, règle dans `HowTo`, retard = trait rouge.
+- `Tabs` (SharedUI) : nombre en gris, rouge seulement pour `warn`. `HowTo` passe de SavPage à SharedUI.
+- Fichiers : `src/components/{CotechPage,SharedUI,SavPage}.js`, `src/styles.css`. Pas de nouvelle clé `localStorage`.

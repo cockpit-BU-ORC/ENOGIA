@@ -2144,3 +2144,5 @@ html, body { margin: 0; }
 @media (max-width: 480px){.enogia-g4{grid-template-columns:minmax(0,1fr) !important}}
 /* v772 (choix C) : sur téléphone, la fiche projet se choisit en haut, la liste de côté disparaît */
 @media (max-width: 600px){.enogia-mlist{display:none !important}.enogia-pjpick{display:flex !important}}
+/* v773 (audit CoTech, choix A) : au téléphone, les sujets en cartes ; les séances en une colonne */
+@media (max-width: 600px){.ct-table{display:none !important}.ct-cards{display:flex !important}.ct-ses{grid-template-columns:48px minmax(0,1fr) auto !important}.ct-ses>ol,.ct-ses>span:nth-child(3){grid-column:1 / -1}}
