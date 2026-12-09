@@ -2478,4 +2478,7 @@ export const RELEASE_CATALOG = [
     ["Demandes", "Plus de bouton plein : « Fait » et « Relancer » à filet ; chiffres du haut en ligne de texte (retard en rouge), nombres des onglets en gris ; plus de rond d'icône dans le titre des volets"],
     ["Demandes", "« Je m'en occupe » / « Ouvrir la RAI » / « Relancer » au survol (toujours au doigt) ; téléphone : volets empilés par requête de conteneur (edem)"],
   ] },
+  { v: "779", t: "Une ligne par ORC dans le passeport", items: [
+    ["Passeport ORC", "Machine du parc SAV à plusieurs ORC (nbOrc, sinon nombre de S/N) = une ligne par machine PJxxx-1 à PJxxx-N, S/N dans l'ordre (legacyRows)"],
+  ] },
 ];

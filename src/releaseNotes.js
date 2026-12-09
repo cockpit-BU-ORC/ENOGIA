@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v779",
+    date: "2026-12-09",
+    title: "V779 : Une ligne par ORC dans le passeport",
+    items: [
+      { t: "Passeport ORC", d: "Une machine du parc sortie avant l'ordo avec plusieurs ORC a une ligne par machine : PJ337-1 à PJ337-40, chacune avec son S/N" },
+    ],
+  },
+  {
     id: "2026-12-v778",
     date: "2026-12-09",
     title: "V778 : Demandes plus lisible",

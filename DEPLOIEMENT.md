@@ -7018,3 +7018,12 @@ Maquette v778 (maquettes-design/v778-demandes.html) codée avec « Go, comme pro
 - Téléphone : `.e-dem { container: edem }`, volets empilés par `@container edem (max-width: 760px)` (plus de `@media`).
 - Aucune clé `localStorage` nouvelle.
 - Fichiers : src/components/DemandesPage.js, src/styles.css.
+
+## V779 — Une ligne par ORC dans le passeport
+
+Demandé : « Pour PJ337, il y a 40 ORC, donc faire 40 lignes pour le passeport de PJ337-1 à PJ337-40 ».
+
+- `legacyRows` (src/legacyMachines.js) : une machine du parc SAV (`planning/sav.parc`, absente du planning) dont le nombre d'ORC dépasse 1 (`nbOrc` = « Nombre d'ORC » de l'import SAV, sinon le nombre de S/N) donne une ligne par machine, PJxxx-1 à PJxxx-N ; chaque ligne prend un S/N, dans l'ordre.
+- Inchangé : un projet présent dans le planning (même n° avant le tiret), une entrée du parc déjà notée PJxxx-n. Un passeport déjà rempli sous « PJ337 » seul reste visible dans Configurations (ligne en plus).
+- Rien n'est écrit en base. Aucune clé `localStorage` nouvelle.
+- Fichiers : src/legacyMachines.js, src/legacyMachines.test.js.

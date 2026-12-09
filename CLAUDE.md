@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une machine du parc SAV à plusieurs ORC se lit par `legacyRows` en une ligne par machine (PJxxx-1 à PJxxx-N, `nbOrc` sinon nombre de S/N, un S/N par ligne) ; jamais une seule ligne pour tout le projet. (V779)
 - dans Demandes, le repère d'échéance n'a pas de fond (chiffre dans la couleur du jugement, « +N j retard » en rouge), une date s'écrit par `dateWords` et le retard ne se dit qu'une fois ; aucun bouton plein (« Fait » / « Relancer » à filet) ; les volets s'empilent par `@container edem`, jamais par `@media`. (V778)
 - le ruban de la Synthèse d'un passeport suit les pages du passeport (`MS`, une étape = une page, état par `stOf`) : une page ajoutée au passeport s'y ajoute ; une page du passeport ne défile qu'en un bloc et se met en page étroite par `@container pb`, jamais par `@media`. (V777)
 - dans KPI, chaque onglet commence par sa question (`Answer`, aussi Qualité et Capacité) ; un statut s'écrit point + mot, une semaine avec sa date en mots (`WeekLab`), un retard en rouge partout, la capacité en trait d'encre ; une consigne va dans `HowTo`, jamais dans « À faire ». (V776)
@@ -247,12 +248,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V779** : **Une ligne par ORC dans le passeport** : une machine du parc SAV à plusieurs ORC (PJ337 : 40) donne PJxxx-1 à PJxxx-N, chacune avec son S/N (`legacyRows`).
 - **V778** : **Demandes plus lisible** : maquette v778 codée en gardant la page (repère d'échéance sans fond, dates en mots, retard dit une fois, plus de bouton plein, chiffres du haut en ligne de texte, plus de rond d'icône, actions secondaires au survol, volets empilés par requête de conteneur au téléphone).
 - **V777** : **Passeport ORC plus lisible** : maquette v777 codée (ruban de la Synthèse = les étapes du passeport, RAI comprise ; Synthèse d'un bloc ; dates en mots ; À traiter en point + mot ; le parc sans caisses ; pages d'étape à filets ; Réglages en lecture puis ligne ; téléphone par requête de conteneur).
 - **V776** : **KPI plus lisible** : maquette v776 codée en gardant la page (question en tête de chaque onglet, Qualité et Capacité compris ; statuts point + mot ; semaines datées en mots `WeekLab` ; cases de Semaines pâles, surcharge rouge ◆ ; consigne CODIR dans `HowTo` ; capacité en trait d'encre ; période en liste au téléphone).
 - **V775** : **Finance plus lisible** : maquette v775 codée en gardant la page (statuts point + mot `stDot`, écarts sans fond, dates en mots `fdt` = `dateWords`, aujourd'hui en encre, un libellé de fin sur la courbe, champs d'en-tête de PJ sans cadre jusqu'au survol, interrupteurs, Supprimer / Changer de PJ / Ancien tableau dans ⋯, « 291 400 € · 4 factures », deux chiffres clés par ligne au téléphone).
 - **V774** : **Mail à chaque demande ; ticket d'une intervention** : mail immédiat à la personne citée dans une demande (`askMail.js`, fonctions `mailDemandes*`, arrêt `planning/digest.instant = false`) ; « Ticket lié » d'une intervention par `ticketChoices` (même projet, puis les autres).
-- **V773** : **CoTech plus lisible** : maquette v773 codée (décision d'un sujet en un seul `Segmented` de la fiche, la slide la montre ; `StPill` / `PrioPill` point + mot ; séances en liste, date au clic ; cartes par séance au téléphone ; nombres d'onglet en gris ; `HowTo` commun).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
