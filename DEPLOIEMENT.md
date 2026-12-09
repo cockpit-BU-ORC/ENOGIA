@@ -7152,3 +7152,14 @@ Maquette v790 (maquettes-design/v790-nouveautes.html) validée « GO A1 B1 C1 »
 - **B1** (`TutoVideo.js`) : rôle choisi dans une liste « Vidéo pour » (● = vidéo en ligne, avec sa date de fin) ; mode d'emploi dans `HowTo` ; boutons communs (Publier sec, Enregistrer sans rouvrir ghost, Retirer dan).
 - Aucune clé `localStorage` ; aucune donnée Firestore nouvelle.
 - Fichiers : src/components/ReleaseNotes.js, src/components/TutoVideo.js.
+
+## V791 — Onboarding RH plus lisible
+
+Maquette v791 (maquettes-design/v791-onboarding.html) validée « GO A1 B1 C1 ». Page du kit RH (`OnboardingRh.js`, entre DÉBUT / FIN PAGE) : le kit a été régénéré (`npm run kit:onboarding`) ; le responsable RH repart de cette version.
+
+- **Arrivées (A1)** : cinq colonnes (Arrivée, Date, Avancement, En retard, Étape en cours) ; poste · service · contrat · manager en ligne grise sous le nom ; prochaine échéance et rapport d'étonnement (sauf « à remplir ») sous l'étape ; filtres de colonne (`FBtn`) au-dessus du tableau ; plus de défilement de côté. Filtres À confirmer / En cours / Terminées / Toutes en mots + point.
+- **Statuts** : `pill` sans fond (mot dans sa couleur), `Dot` (point, losange pour un retard) ; un zéro des chiffres clés reste à l'encre ; `card()` à filet (plus d'ombre) ; dates en mots (`fd`, `MOIS3`).
+- **Fiche (B1)** : identité en lecture (Poste, Service · contrat, Arrivée, Manager, Parrain, Compte Cockpit, Note) puis « Modifier » (champs actuels, « Fermer ») ; ouverte d'office pour une arrivée en préparation ; « Repasser en préparation » et « Supprimer l'arrivée » dans ⋯ ; mode d'emploi replié (« Comment faire ? »).
+- **Checklist (C1)** : case Validé verte pleine (V783) ; état en point + mot (`EtatSelect` sans fond) ; « Qui » en texte, champ visible au survol ou au clavier (`.onb-q`) ; « Non concerné » au survol de la ligne (`e-act`).
+- Aucune clé `localStorage` ; aucune donnée Firestore nouvelle.
+- Fichier : src/components/OnboardingRh.js.

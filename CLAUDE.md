@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans Onboarding RH (page du kit), un statut s'écrit par `pill` (sans fond) et `Dot`, une date par `fd` (en mots), une action rare dans ⋯ ; après toute modification de la page, `npm run kit:onboarding` avant de renvoyer le kit. (V791)
 - une ligne proposée pour le pop-up Nouveautés se lit par `catalogLines` (note de version d'abord, texte du catalogue en « Détail technique ») : toute version porte une note courte écrite pour l'utilisateur dans `releaseNotes.js`. (V790)
 - sur l'Écran atelier, une semaine à plusieurs étapes se dessine en étages (un mot par couleur), jamais en diagonale ; l'étape s'écrit Packing (`stageWord`), aujourd'hui en encre ; le mode d'emploi du clavier s'efface après 5 s. (V789)
 - le nom d'une page à partir de son code de vue se lit par `pageL` (src/pageNames.js), jamais un code de vue à l'écran ; dans Retours, une ligne se range par « ✓ Fait » / « Rouvrir » (`e-act`), jamais « Traité ». (V788)
@@ -259,12 +260,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V791** : **Onboarding RH plus lisible** : maquette v791 codée (A1, B1, C1 : liste en cinq colonnes sans défilement de côté, fiche lue puis « Modifier », case Validé verte et état en mots, dates en mots ; kit régénéré).
 - **V790** : **Nouveautés plus simples à préparer** : maquette v790 codée (A1, B1, C1 : lignes tirées de la note de version, détail technique replié, case à l'encre, barre de publication collée en bas, vidéo choisie par rôle dans une liste).
 - **V789** : **Écran atelier plus lisible** : maquette v789 codée (A1, B1, C1 : semaine à deux étapes en deux étages, Packing, aujourd'hui en encre, dates en mots, chiffres clés resserrés, touches masquées après 5 s).
 - **V788** : **Retours plus lisibles** : maquette v788 codée (A1, B1, C1, ampoule et couleurs de la V557 gardées : liste par date avec page en lien et dates en mots, choix de l'ampoule en liseré, « ✓ Fait » / « Rouvrir » sur la ligne).
 - **V787** : **Carte des PJ plus lisible** : maquette v787 codée (A1, B1, C1, style Graphite gardé : épingles et chiffres à 12 px, étiquettes espacées et dates en mots, onglets en mots, liste par pays sous la carte).
 - **V786** : **Fermetures de l'atelier plus lisibles** : maquette v786 codée (A1, B1, C1 : liste triée avec dates en mots et jours ouvrés perdus, ajout sur place, ligne ouverte en modification au clic, Supprimer dans ⋯ avec « Annuler »).
-- **V785** : **Personnes et accès plus lisibles** : maquette v785 codée (A1, B1, C1 : Personnes en tableau, ligne ouverte au clic ; rôles à gauche dans Accès par page ; niveaux en mots ; barre d'enregistrement seulement avec un changement).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

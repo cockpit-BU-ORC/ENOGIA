@@ -159,7 +159,9 @@ const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0
 const todayIso = () => iso(new Date());
 const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
 const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
-const fd = s => (s ? s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(2, 4) : "—");
+// v791 (maquette v791) : une date s'écrit en mots (« 12 nov. », l'année hors année en cours)
+const MOIS3 = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const fd = s => { if (!s || String(s).length < 10) return "—"; const y = +String(s).slice(0, 4), m = +String(s).slice(5, 7), d = +String(s).slice(8, 10); if (!y || !m || !d) return "—"; return d + " " + MOIS3[m - 1] + (y !== new Date().getFullYear() ? " " + y : ""); };
 const newId = () => "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
 const norm = s => String(s || "").trim().toLowerCase();
@@ -236,12 +238,13 @@ function arrOps(a, api, me) {
 }
 
 const TABS = [["arrivees", "Arrivées"], ["parcours", "Parcours"], ["orga", "Organigramme"], ["reglages", "Réglages"]]; // v646 : organigramme
-const ST_TONE = { fait: "ok", retard: "bad", bientot: "warn", afaire: "", sansdate: "", nc: "" };
-const pill = tone => ({ display: "inline-flex", alignItems: "center", gap: 4, borderRadius: 999, padding: "2px 8px", fontSize: FZF.xs, fontWeight: 500, whiteSpace: "nowrap",
-  background: tone === "bad" ? T.red100 : tone === "warn" ? T.amber100 : tone === "ok" ? T.emerald100 : T.surfaceAlt, color: tone === "bad" ? T.red600 : tone === "warn" ? T.amber600 : tone === "ok" ? T.emerald600 : T.ink700 });
+// v791 : un statut s'écrit en mot dans sa couleur (point ou coche devant), sans fond ; seul un retard est rouge
+const pill = tone => ({ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 0", fontSize: FZF.xs, fontWeight: 500, whiteSpace: "nowrap", background: "transparent",
+  color: tone === "bad" ? T.red600 : tone === "warn" ? T.amber600 : tone === "ok" ? T.emerald600 : T.ink700 });
+const Dot = ({ c, late }) => <span aria-hidden="true" style={{ width: 7, height: 7, flexShrink: 0, display: "inline-block", background: c, borderRadius: late ? 1 : 999, transform: late ? "rotate(45deg)" : "none" }} />;
 const tableTh = (o = {}) => ({ textAlign: o.num ? "right" : "left", fontFamily: T.font, fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line, whiteSpace: "nowrap", verticalAlign: "bottom", background: T.card, ...(o.sticky ? { position: "sticky", top: 0, zIndex: 1 } : null) });
 const tdS = (o = {}) => ({ padding: "6px 8px", borderBottom: "1px solid " + T.line, fontSize: FZF.sm, color: T.ink900, height: 36, verticalAlign: "middle", textAlign: o.num ? "right" : "left", fontVariantNumeric: "tabular-nums" });
-const card = () => ({ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, padding: 14, minWidth: 0, boxSizing: "border-box" }) // v718 (audit D2) : carte douce du site, sans contour (V504);
+const card = () => ({ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: 14, minWidth: 0, boxSizing: "border-box" }); // v791 : un bloc de page porte un filet, pas d'ombre (V728)
 // v718 (audit D2) : mêmes valeurs que le bouton commun du site (btn(variante) de theme.js : 34 px, rayon 8, graisse 600)
 const bt = (kind = "sec") => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box", border: "1px solid " + (kind === "pri" ? T.ink900 : kind === "ghost" ? "transparent" : T.line), background: kind === "pri" ? T.ink900 : kind === "ghost" ? "transparent" : T.card,
   color: kind === "pri" ? T.card : kind === "danger" ? T.red600 : kind === "ghost" ? T.ink700 : T.ink900, borderRadius: 8, padding: "0 14px", minHeight: 34, fontSize: FZF.sm, fontWeight: 600, cursor: "pointer", fontFamily: T.font });
@@ -251,7 +254,7 @@ const lab = () => ({ display: "flex", flexDirection: "column", gap: 4, fontSize:
 const srOnly = { position: "absolute", left: -9999 };
 const h2 = () => ({ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500, color: T.ink900 });
 const small = () => ({ margin: 0, fontSize: FZF.sm, color: T.ink700 });
-const mono = () => ({ fontFamily: T.fontMono, fontSize: FZF.xs });
+const mono = () => ({ fontSize: FZF.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }); // v791 : dates en mots (plus de police à chasse fixe)
 
 // animations (coupées si le poste demande moins de mouvement)
 const FX_CSS = "@keyframes onbPop{0%{transform:scale(0) rotate(-25deg)}55%{transform:scale(1.55) rotate(8deg)}75%{transform:scale(.9) rotate(-3deg)}100%{transform:scale(1) rotate(0)}}"
@@ -269,6 +272,7 @@ const FX_CSS = "@keyframes onbPop{0%{transform:scale(0) rotate(-25deg)}55%{trans
   + "@keyframes onbGlowCard{0%{box-shadow:0 0 0 0 var(--g)}25%{box-shadow:0 0 0 4px var(--g)}100%{box-shadow:0 0 0 0 transparent}}"
   + "@keyframes onbSweep{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}"
   + "@keyframes onbStamp{0%{transform:scale(2.6) rotate(-18deg);opacity:0}16%{transform:scale(.9) rotate(-5deg);opacity:1}24%{transform:scale(1.06) rotate(-7deg)}32%{transform:scale(1) rotate(-6deg)}82%{transform:scale(1) rotate(-6deg);opacity:1}100%{transform:scale(.96) rotate(-6deg);opacity:0}}"
+  + ":is(input,select).onb-q.onb-q.onb-q[style][style]{border-color:transparent!important;background:transparent!important}:is(input,select).onb-q.onb-q.onb-q[style][style]:is(:hover,:focus){border-color:rgba(128,128,128,.55)!important}"
   + "@media (prefers-reduced-motion: reduce){.onb-fx{display:none!important}.onb-anim{animation:none!important;transition:none!important}}";
 // effets de validation : onde, gerbe de confettis et message sur la case ; pluie de confettis et bandeau quand une étape se termine
 function Fx({ fx }) {
@@ -301,7 +305,7 @@ function Fx({ fx }) {
 // case « Validé » animée : la case se contracte puis rebondit, la coche tourne en grossissant, un halo s'étend
 function Check({ on, onClick, label, disabled, why }) {
   return <button type="button" role="checkbox" aria-checked={!!on} aria-label={label} disabled={disabled} title={disabled ? why : undefined} onClick={onClick} className="onb-anim"
-    style={{ width: 28, height: 28, minWidth: 28, borderRadius: 8, border: "2px solid " + (on ? T.emerald600 : T.ink500), background: on ? T.emerald100 : T.card, color: T.emerald600, display: "inline-flex",
+    style={{ width: 28, height: 28, minWidth: 28, borderRadius: 8, border: "2px solid " + (on ? T.emerald600 : T.ink500), background: on ? T.emerald600 : T.card, color: on ? inkOn(T.emerald600) : T.emerald600, display: "inline-flex",
       alignItems: "center", justifyContent: "center", cursor: disabled ? "not-allowed" : "pointer", padding: 0, opacity: disabled ? 0.5 : 1, transition: "background .2s, border-color .2s",
       "--g": T.emerald600, animation: on ? "onbBox .45s ease-out, onbGlow .7s ease-out" : "none" }}>
     {on && <span className="onb-anim" style={{ display: "inline-flex", animation: "onbPop .55s cubic-bezier(.2,.7,.3,1.4)" }}><NavIcon name="check" size={18} /></span>}</button>;
@@ -319,7 +323,7 @@ function Ring({ pct }) {
 }
 function Kpi({ l, v, tone, sub }) {
   return <div style={card()}><div style={{ fontSize: 12, color: T.ink500 }}>{l}</div>
-    <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, fontVariantNumeric: "tabular-nums", color: tone === "bad" ? T.red600 : tone === "ok" ? T.emerald600 : T.ink900 }}>{v}</div>
+    <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, fontVariantNumeric: "tabular-nums", color: tone === "bad" && v ? T.red600 : T.ink900 }}>{v}</div>
     {sub && <div style={{ fontSize: FZF.xs, color: T.ink500 }}>{sub}</div>}</div>;
 }
 // en-tête de catégorie repliable : chevron, titre, compteur
@@ -358,18 +362,19 @@ const quiDef = (a, t) => (t.resp === "manager" && a.manager) || (t.resp === "par
 // état d'avancement choisi : à faire, booké, en cours ; « fait » = case Validé cochée
 const ETATS = [["afaire", "À faire"], ["booke", "Booké"], ["encours", "En cours"], ["fait", "Fait"]];
 function EtatSelect({ v, onChange, disabled, why, label, title }) {
-  const ok = v === "fait", mid = v === "booke" || v === "encours";
-  return <select value={v} disabled={disabled} title={disabled ? why : title} aria-label={label} onChange={e => onChange(e.target.value, e)} className="onb-anim"
-    style={{ border: "1px solid " + (ok ? T.emerald600 : mid ? T.teal600 : T.line), background: ok ? T.emerald100 : mid ? T.teal100 : T.surfaceAlt, color: ok ? T.emerald600 : mid ? T.teal600 : T.ink700,
-      borderRadius: 999, padding: "3px 6px", minHeight: 28, fontFamily: T.font, fontSize: FZF.xs, fontWeight: 600, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.6 : 1, animation: ok ? "onbBump .45s ease-out" : "none" }}>
-    {ETATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
+  // v791 (maquette v791, C1) : l'état s'écrit en point + mot, sans fond ; le menu s'ouvre au clic ; « Fait » suit la case Validé
+  const ok = v === "fait", mid = v === "booke" || v === "encours", c = ok ? T.emerald600 : mid ? T.teal600 : T.ink500;
+  return <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Dot c={c} />
+    <select value={v} disabled={disabled} title={disabled ? why : title} aria-label={label} onChange={e => onChange(e.target.value, e)} className="onb-anim onb-q"
+    style={{ border: "1px solid transparent", background: "transparent", color: ok ? T.emerald600 : T.ink900, borderRadius: 6, padding: "3px 4px", minHeight: 28, fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.6 : 1, animation: ok ? "onbBump .45s ease-out" : "none" }}>
+    {ETATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>;
 }
 // échéance proche ou dépassée, affichée à côté de l'élément (rien si fait ou sans date)
 function dueOf(date, done, today, alerteJ) { if (done || !okDate(date)) return null; const k = daysBetween(today, date); return k < 0 ? { st: "retard", k } : k <= alerteJ ? { st: "bientot", k } : null; }
 function DueBadge({ due }) {
   if (!due) return null;
-  return <span className="onb-anim" style={{ ...pill(due.st === "retard" ? "bad" : "warn"), marginLeft: 6, verticalAlign: "middle", animation: "onbBump .5s ease-out" }}>
-    {due.st === "retard" ? (due.k === -1 ? "En retard d'un jour" : "En retard de " + -due.k + " jours") : due.k === 0 ? "Bientôt : aujourd'hui" : "Bientôt : dans " + due.k + " j"}</span>;
+  return <span className="onb-anim" style={{ ...pill(due.st === "retard" ? "bad" : "warn"), marginLeft: 8, verticalAlign: "middle", animation: "onbBump .5s ease-out" }}>
+    {due.st === "retard" && <Dot c={T.red600} late />}{due.st === "retard" ? (due.k === -1 ? "En retard d'un jour" : "En retard de " + -due.k + " jours") : due.k === 0 ? "Bientôt : aujourd'hui" : "Bientôt : dans " + due.k + " j"}</span>;
 }
 
 // listes de choix tirées de l'équipe BU ORC (annuaire) : noms (manager, parrain, rencontres) et services
@@ -458,16 +463,16 @@ function TaskSection({ k, title, L, a, ops, canEdit, manager, alerteJ, onCheck, 
         {manager && <th style={{ ...tableTh(), width: 120 }}><span style={srOnly}>Concerné</span></th>}</tr></thead>
       <tbody>{L.map(t => { const s = tacheState(a, t, today, alerteJ), nc = s.st === "nc", fait = s.st === "fait", auto = okDate(a.arrivee) ? addDays(a.arrivee, Number(t.j) || 0) : "";
         const com = (a.com || {})[t.id] || "", qui = (a.qui || {})[t.id] || "", qd = quiDef(a, t);
-        return <tr key={t.id} className="onb-anim" style={{ opacity: nc ? 0.55 : 1, ...flashRow(flash, t.id) }}>
+        return <tr key={t.id} className="onb-anim e-act-scope" style={{ opacity: nc ? 0.55 : 1, ...flashRow(flash, t.id) }}>
           <td style={tdS()}><Check on={fait} disabled={!canEdit || nc} why={nc ? "Non concerné" : "Lecture seule"} label={"Validé : " + t.l} onClick={ev => onCheck(t, ev)} /></td>
           <td style={{ ...tdS(), color: fait ? T.ink700 : T.ink900 }}>{t.l}{isEntretien(t) && <span style={{ ...pill(""), marginLeft: 6 }}>Entretien</span>}{!nc && <DueBadge due={dueOf(s.ech, fait, today, alerteJ)} />}</td>
-          <td style={tdS()}>{canEdit && !nc ? <input defaultValue={qui} key={qui} placeholder={qd} maxLength={80} aria-label={"Qui : " + t.l} onBlur={e => { const v = e.target.value.trim(); if (v !== qui) ops.setIn("qui", t.id, v); }} style={inp()} />
+          <td style={tdS()}>{canEdit && !nc ? <input defaultValue={qui} key={qui} placeholder={qd} maxLength={80} aria-label={"Qui : " + t.l} onBlur={e => { const v = e.target.value.trim(); if (v !== qui) ops.setIn("qui", t.id, v); }} className="onb-q" style={{ ...inp(), color: T.ink700 }} />
             : <span style={{ color: T.ink700 }}>{qui || qd || "—"}</span>}</td>
           <td style={tdS()}>{canEdit && !nc && !fait ? <input type="date" value={s.ech || ""} aria-label={"Quand : " + t.l} onChange={e => ops.setIn("quand", t.id, e.target.value && e.target.value !== auto ? e.target.value : null)} style={dateInp()} /> : <span style={mono()}>{fd(s.ech)}</span>}</td>
           <td style={tdS()}>{nc ? <span style={pill("")}>Non concerné</span> : <EtatSelect v={fait ? "fait" : (a.etat || {})[t.id] || "afaire"} disabled={!canEdit} why="Lecture seule" label={"État : " + t.l}
             title={fait && s.done && s.done.at ? "Fait le " + fd(s.done.at.slice(0, 10)) + (s.done.by ? " par " + s.done.by : "") : undefined} onChange={(v, ev) => onEtat(t, v, ev)} />}</td>
           <td style={tdS()}>{canEdit ? <input defaultValue={com} key={com} maxLength={300} aria-label={"Commentaire : " + t.l} onBlur={e => { const v = e.target.value.trim(); if (v !== com) ops.setIn("com", t.id, v); }} style={inp()} /> : <span style={{ color: T.ink700 }}>{com}</span>}</td>
-          {manager && <td style={{ ...tdS(), textAlign: "right" }}>{canEdit && <button type="button" onClick={() => ops.setIn("na", t.id, nc ? null : true)} style={{ ...bt("ghost"), fontSize: FZF.xs, minHeight: 24, padding: "2px 6px" }}>{nc ? "Concerné" : "Non concerné"}</button>}</td>}
+          {manager && <td style={{ ...tdS(), textAlign: "right" }}>{canEdit && <button type="button" className={nc ? undefined : "e-act"} onClick={() => ops.setIn("na", t.id, nc ? null : true)} style={{ ...bt("ghost"), fontSize: FZF.xs, minHeight: 24, padding: "2px 6px" }}>{nc ? "Concerné" : "Non concerné"}</button>}</td>}
         </tr>; })}</tbody></table></div>}</div>;
 }
 
@@ -683,6 +688,7 @@ function ArrivantView({ a, taches, alerteJ, etonJ, canEdit, me, api, preview, on
 function Fiche({ a, taches, alerteJ, etonJ, canEdit, me, api, onBack, annuaire = [], role = "gestion", mails = {} }) {
   const [f, setF] = useState(a), [sure, setSure] = useState(false), [apercu, setApercu] = useState(false), [conf, setConf] = useState(false), [fx, setFx] = useState(null);
   const gere = role === "gestion", canId = canEdit && gere;
+  const [edId, setEdId] = useState(() => !confirmee(a) || !String(a.nom || "").trim()), [more, setMore] = useState(false); // v791 (B1) : identité lue d'abord
   useEffect(() => { setF(a); }, [a]);
   const save = arrOps(a, api, me).save;
   if (apercu) return <ArrivantView a={a} taches={taches} alerteJ={alerteJ} etonJ={etonJ} canEdit={canEdit} me={me} api={api} preview onExit={() => setApercu(false)} />;
@@ -722,15 +728,18 @@ function Fiche({ a, taches, alerteJ, etonJ, canEdit, me, api, onBack, annuaire =
     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
       <button type="button" onClick={onBack} style={bt("ghost")}>← {gere ? "Toutes les arrivées" : "Mon équipe"}</button>
       <b style={{ fontFamily: T.fontDisplay, fontSize: FZF.lg, fontWeight: 500 }}>{a.nom || "Sans nom"}</b>
-      {prep ? <span style={pill("warn")}>En préparation</span> : <span style={pill("ok")} title={a.confirmeLe ? "Confirmée le " + fd(String(a.confirmeLe).slice(0, 10)) + (a.confirmePar ? " par " + a.confirmePar : "") : undefined}><NavIcon name="check" size={12} />Confirmée</span>}
-      <span style={pill(g.fini ? "ok" : e.retard ? "bad" : "")}>{g.pct} % validé{e.retard ? " · " + e.retard + " en retard" : ""}</span>
+      {prep ? <span style={pill("warn")}><Dot c={T.amber600} />En préparation</span> : <span style={pill("ok")} title={a.confirmeLe ? "Confirmée le " + fd(String(a.confirmeLe).slice(0, 10)) + (a.confirmePar ? " par " + a.confirmePar : "") : undefined}><NavIcon name="check" size={12} />Confirmée</span>}
+      <span style={pill(g.fini ? "ok" : "")}>{g.pct} % validé</span>
+      {e.retard > 0 && <span style={pill("bad")}><Dot c={T.red600} late />{e.retard} en retard</span>}
       <span style={{ flex: 1 }} />
       <button type="button" onClick={() => setApercu(true)} style={bt()}>Voir comme la ressource <NavIcon name="arrow" size={14} /></button>
-      {canId && !prep && <button type="button" onClick={() => save({ statut: "brouillon" })} title="Masque l'arrivée au manager et à la ressource" style={bt("ghost")}>Repasser en préparation</button>}
       {canId && (sure ? <><span style={{ fontSize: FZF.sm, color: T.red600 }}>Supprimer cette arrivée et son suivi ?</span>
         <button type="button" onClick={async () => { await api.del("arrivees", a.id); onBack(); }} style={bt("danger")}>Supprimer</button>
-        <button type="button" onClick={() => setSure(false)} style={bt()}>Garder</button></>
-        : <button type="button" onClick={() => setSure(true)} style={bt("danger")}>Supprimer l'arrivée</button>)}
+        <button type="button" onClick={() => setSure(false)} style={bt("ghost")}>Garder</button></>
+        : <span style={{ position: "relative" }}><button type="button" aria-label="Autres actions" aria-expanded={more} onClick={() => setMore(m => !m)} style={{ ...bt("ghost"), padding: "0 10px", fontSize: FZF.lg }}>⋯</button>
+          {more && <div role="menu" style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 5, background: T.card, borderRadius: 16, boxShadow: T.shadowFloat, padding: 6, display: "flex", flexDirection: "column", minWidth: 220 }}>
+            {!prep && <button type="button" role="menuitem" onClick={() => { setMore(false); save({ statut: "brouillon" }); }} title="Masque l'arrivée au manager et à la ressource" style={{ ...bt("ghost"), justifyContent: "flex-start", color: T.ink900, fontWeight: 500 }}>Repasser en préparation</button>}
+            <button type="button" role="menuitem" onClick={() => { setMore(false); setSure(true); }} style={{ ...bt("ghost"), justifyContent: "flex-start", color: T.red600, fontWeight: 500 }}>Supprimer l'arrivée</button></div>}</span>)}
     </div>
     {prep && gere && <div style={{ ...card(), background: T.amber100, borderColor: T.amber600, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
       <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 4 }}>
@@ -761,11 +770,19 @@ function Fiche({ a, taches, alerteJ, etonJ, canEdit, me, api, onBack, annuaire =
       <span style={pill(mesMails[0].statut === "envoye" ? "ok" : mesMails[0].statut === "erreur" ? "bad" : "")}>{mesMails[0].statut === "envoye" ? "Envoyé" + (mesMails[0].envoyeLe ? " le " + fd(String(mesMails[0].envoyeLe).slice(0, 10)) : "") : mesMails[0].statut === "erreur" ? "Échec de l'envoi" : "En attente d'envoi par le Cockpit"}</span>
       <span style={{ fontSize: FZF.xs, color: T.ink700 }}>À {(mesMails[0].a || []).join(", ")} · déposé le {fd(String(mesMails[0].creeLe || "").slice(0, 10))}</span>
     </div>}
-    <div style={{ ...card(), display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 10 }}>
+    {!edId ? <div style={{ ...card(), display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "10px 18px" }}>
+      {[["Poste", a.poste], ["Service · contrat", [a.service, CT_LABEL[a.contrat]].filter(Boolean).join(" · ")], ["Arrivée", okDate(a.arrivee) ? fd(a.arrivee) : ""], ["Manager", a.manager], ["Parrain ou marraine", a.parrain], ["Compte Cockpit", a.compte], ["Note", a.note]].map(([l, v]) =>
+        <div key={l} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}><span style={{ fontSize: FZF.xs, color: T.ink500 }}>{l}</span><span style={{ fontSize: FZF.sm, color: v ? T.ink900 : T.ink500, overflowWrap: "anywhere" }}>{v || (l === "Compte Cockpit" ? "pas encore" : "—")}</span></div>)}
+      {canId && <div style={{ alignSelf: "end" }}><button type="button" onClick={() => setEdId(true)} style={bt()}>Modifier</button></div>}
+    </div>
+    : <div style={{ ...card(), display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 10 }}>
       {field("nom", "Nom et prénom")}{field("poste", "Poste")}{selService}{field("contrat", "Contrat", "text", CONTRATS)}
       {field("arrivee", "Date d'arrivée", "date")}{selManager}{selParrain}{field("compte", "Compte Cockpit de l'arrivant")}{field("note", "Note")}
-      <p style={{ gridColumn: "1 / -1", margin: 0, fontSize: FZF.xs, color: T.ink500 }}>Service, manager et parrain ou marraine : listes tirées de l'équipe BU ORC (onglet Réglages). Choisir le manager remplit le service avec son équipe. Compte Cockpit : le nom de l'arrivant tel que le Cockpit l'affiche. Une fois renseigné, l'arrivant ne voit que son propre parcours, sans l'étape « Côté RH et manager »</p>
-    </div>
+      <div style={{ gridColumn: "1 / -1", display: "flex", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+        {!prep && <button type="button" onClick={() => setEdId(false)} style={bt("ghost")}>Fermer</button>}
+        <details style={{ fontSize: FZF.xs, color: T.ink500, flex: "1 1 300px" }}><summary style={{ cursor: "pointer", minHeight: 24, color: T.ink700, textDecoration: "underline", textUnderlineOffset: 3 }}>Comment faire ?</summary>
+          <p style={{ margin: "4px 0 0", lineHeight: 1.5 }}>Service, manager et parrain ou marraine : listes tirées de l'équipe BU ORC (onglet Réglages). Choisir le manager remplit le service avec son équipe. Compte Cockpit : le nom de l'arrivant tel que le Cockpit l'affiche. Une fois renseigné, l'arrivant ne voit que son propre parcours, sans l'étape « Côté RH et manager »</p></details></div>
+    </div>}
     <b style={{ ...h2(), fontSize: FZF.lg, marginTop: 4 }}>Parcours d'intégration de {a.nom || "la ressource"}</b>
     <Journey a={a} taches={taches} alerteJ={alerteJ} etonJ={etonJ} canEdit={canEdit} me={me} api={api} manager annuaire={annuaire} />
   </div>;
@@ -816,7 +833,8 @@ function Arrivees({ doc, taches, alerteJ, etonJ, canEdit, me, api, openId, setOp
   const nRetard = enCours.reduce((s, a) => s + etatArrivee(a, taches, today, alerteJ).retard, 0);
   const nRap = all.filter(a => etonnementState(a, today, etonJ, alerteJ).st === "retard").length;
   const add = async () => { const id = newId(); await api.put("arrivees", id, nouvelleArrivee(me)); setOpenId(id); };
-  const seg = (v, l) => <button type="button" key={v} onClick={() => setQuoi(v)} aria-pressed={quoi === v} style={{ ...bt(quoi === v ? "pri" : "sec"), minHeight: 28, padding: "3px 10px" }}>{l}</button>;
+  // v791 (maquette v791) : choix exclusif = mots + point (plus de pilules en aplat)
+  const seg = (v, l) => <button type="button" key={v} onClick={() => setQuoi(v)} aria-pressed={quoi === v} style={{ border: "none", background: "transparent", cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: quoi === v ? 600 : 500, color: quoi === v ? T.ink900 : T.ink500, padding: "4px 2px", minHeight: 28, display: "inline-flex", alignItems: "center", gap: 6 }}>{quoi === v && <Dot c={T.ink900} />}{l}</button>;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
       {gere && <Kpi l="Arrivées à confirmer" v={nPrep} tone={nPrep ? "" : "ok"} sub="en préparation, pas encore visibles" />}
@@ -826,7 +844,7 @@ function Arrivees({ doc, taches, alerteJ, etonJ, canEdit, me, api, openId, setOp
       <Kpi l="Rapports d'étonnement en retard" v={nRap} tone={nRap ? "bad" : "ok"} sub="pas remis à la date prévue" />
     </div>
     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-      {gere && seg("prep", "À confirmer" + (nPrep ? " (" + nPrep + ")" : ""))}{seg("encours", "En cours")}{seg("fini", "Terminées")}{seg("tous", "Toutes")}
+      <div role="group" aria-label="Arrivées à montrer" style={{ display: "inline-flex", gap: 14, flexWrap: "wrap" }}>{gere && seg("prep", "À confirmer" + (nPrep ? " " + nPrep : ""))}{seg("encours", "En cours")}{seg("fini", "Terminées")}{seg("tous", "Toutes")}</div>
       <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{fc.rows.length} arrivée{fc.rows.length > 1 ? "s" : ""}</span>
       <span style={{ flex: 1 }} />
       {gere && onVoirManager && <select value="" onChange={e => e.target.value && onVoirManager(e.target.value)} aria-label="Voir comme un manager" title="Voir le tableau de bord d'un manager" style={{ ...inp(), width: "auto", minHeight: 32 }}>
@@ -834,24 +852,22 @@ function Arrivees({ doc, taches, alerteJ, etonJ, canEdit, me, api, openId, setOp
       <button type="button" onClick={() => setVoir("type")} style={bt()}>Voir comme la ressource <NavIcon name="arrow" size={14} /></button>
       {gere && canEdit && <button type="button" onClick={add} style={bt("pri")}>＋ Nouvelle arrivée</button>}
     </div>
+    {/* v791 (maquette v791, A1) : cinq colonnes ; poste · service · contrat · manager en ligne grise sous le nom ; rapport et prochaine échéance sous l'étape ; filtres au-dessus */}
+    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: FZF.xs, color: T.ink500 }}>Filtrer :{(gere ? [["statut", "Statut"]] : []).concat([["service", "Service"], ["contrat", "Contrat"], ["manager", "Manager"], ["etape", "Étape"], ["rapport", "Rapport"]]).map(([c, l]) => <FBtn key={c} label={l} col={c} fc={fc} />)}</div>
     <FBar fc={fc} labels={{ statut: "Statut", service: "Service", contrat: "Contrat", manager: "Manager", etape: "Étape en cours", rapport: "Rapport d'étonnement" }} />
-    <div style={{ ...card(), padding: 0, overflowX: "auto" }}>
+    <div style={{ ...card(), padding: "0 6px" }}>
       {fc.rows.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}>
-        <thead><tr><FTh label="Nom" col="nom" fc={fc} style={tableTh()} nofilter />{gere && <FTh label="Statut" col="statut" fc={fc} style={tableTh()} />}<th style={tableTh()}>Poste</th><FTh label="Service" col="service" fc={fc} style={tableTh()} />
-          <FTh label="Contrat" col="contrat" fc={fc} style={tableTh()} /><FTh label="Arrivée" col="arrivee" fc={fc} style={tableTh()} nofilter /><FTh label="Manager" col="manager" fc={fc} style={tableTh()} />
-          <FTh label="Avancement" col="pct" fc={fc} style={tableTh()} nofilter /><FTh label="Étape en cours" col="etape" fc={fc} style={tableTh()} />
-          <FTh label="En retard" col="retard" fc={fc} style={tableTh({ num: true })} nofilter /><FTh label="Rapport" col="rapport" fc={fc} style={tableTh()} /><th style={tableTh()}>Prochaine échéance</th></tr></thead>
+        <thead><tr><FTh label="Arrivée" col="nom" fc={fc} style={tableTh()} nofilter /><FTh label="Date" col="arrivee" fc={fc} style={tableTh()} nofilter />
+          <FTh label="Avancement" col="pct" fc={fc} style={tableTh()} nofilter /><FTh label="En retard" col="retard" fc={fc} style={tableTh({ num: true })} nofilter /><th style={tableTh()}>Étape en cours</th></tr></thead>
         <tbody>{fc.rows.map(({ a, g, e, etape, r }) => <tr key={a.id}>
-          <td style={tdS()}><button type="button" onClick={() => setOpenId(a.id)} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 500, color: T.teal600, textAlign: "left", minHeight: 24 }}>{a.nom || "Sans nom"}</button></td>
-          {gere && <td style={tdS()}>{confirmee(a) ? <span style={pill("ok")}><NavIcon name="check" size={12} />Confirmée</span> : <span style={pill("warn")}>En préparation</span>}</td>}
-          <td style={{ ...tdS(), color: T.ink700 }}>{a.poste || "—"}</td><td style={{ ...tdS(), color: T.ink700 }}>{a.service || "—"}</td>
-          <td style={{ ...tdS(), color: T.ink700 }}>{CT_LABEL[a.contrat] || "—"}</td><td style={{ ...tdS(), ...mono() }}>{fd(a.arrivee)}</td>
-          <td style={{ ...tdS(), color: T.ink700 }}>{a.manager || "—"}</td>
-          <td style={tdS()}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Bar pct={g.pct} tone={g.fini ? "ok" : e.retard ? "bad" : ""} /><span style={{ fontSize: FZF.xs, color: T.ink700, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{g.pct} %</span></span></td>
-          <td style={{ ...tdS(), color: T.ink700 }}>{g.fini ? <span style={pill("ok")}><NavIcon name="check" size={12} />Terminé</span> : etape}</td>
-          <td style={{ ...tdS({ num: true }), color: e.retard ? T.red600 : T.ink500, fontWeight: e.retard ? 600 : 400 }}>{e.retard || "—"}</td>
-          <td style={tdS()}><span style={pill(r.tone)}>{RAP_TXT[r.st]}</span></td>
-          <td style={{ ...tdS(), color: T.ink700 }}>{e.next ? <span>{e.next.t.l} <span style={{ ...pill(ST_TONE[e.next.st]), marginLeft: 4 }}>{fd(e.next.ech)}</span></span> : "—"}</td>
+          <td style={{ ...tdS(), verticalAlign: "top", paddingTop: 9, paddingBottom: 9 }}><button type="button" onClick={() => setOpenId(a.id)} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: 600, color: T.ink900, textAlign: "left", minHeight: 24, textDecoration: "underline", textDecorationColor: T.line, textUnderlineOffset: 3 }}>{a.nom || "Sans nom"}</button>
+            {gere && !confirmee(a) && <span style={{ ...pill("warn"), marginLeft: 8 }}><Dot c={T.amber600} />En préparation</span>}
+            <div style={{ fontSize: FZF.xs, color: T.ink500, marginTop: 2 }}>{[a.poste, a.service, CT_LABEL[a.contrat], a.manager ? "manager : " + a.manager : ""].filter(Boolean).join(" · ") || "—"}</div></td>
+          <td style={{ ...tdS(), ...mono(), verticalAlign: "top", paddingTop: 11 }}>{fd(a.arrivee)}</td>
+          <td style={{ ...tdS(), verticalAlign: "top", paddingTop: 11 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Bar pct={g.pct} tone={g.fini ? "ok" : ""} /><span style={{ fontSize: FZF.xs, color: T.ink700, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{g.pct} %</span></span></td>
+          <td style={{ ...tdS({ num: true }), verticalAlign: "top", paddingTop: 11, color: e.retard ? T.red600 : T.ink500, fontWeight: e.retard ? 600 : 400 }}>{e.retard ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Dot c={T.red600} late />{e.retard}</span> : "—"}</td>
+          <td style={{ ...tdS(), verticalAlign: "top", paddingTop: 9, paddingBottom: 9 }}>{g.fini ? <span style={pill("ok")}><NavIcon name="check" size={12} />Terminé</span> : etape}
+            {(e.next || (r.st !== "afaire" && RAP_TXT[r.st])) && <div style={{ fontSize: FZF.xs, color: T.ink500, marginTop: 2 }}>{e.next ? "prochaine : " + e.next.t.l + ", " + fd(e.next.ech) : ""}{e.next && r.st !== "afaire" ? " · " : ""}{r.st !== "afaire" && RAP_TXT[r.st] ? <span style={{ color: r.tone === "bad" ? T.red600 : T.ink500 }}>rapport : {String(RAP_TXT[r.st]).toLowerCase()}</span> : null}</div>}</td>
         </tr>)}</tbody></table>
         : <p style={{ margin: 0, padding: 20, color: T.ink500, fontSize: FZF.sm }}>{all.length ? "Aucune arrivée dans ce filtre" : gere ? "Aucune arrivée pour l'instant : « Nouvelle arrivée » ouvre une fiche" : "Aucune arrivée confirmée dans votre équipe pour l'instant"}</p>}
     </div>

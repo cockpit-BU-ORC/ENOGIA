@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v791",
+    date: "2026-12-09",
+    title: "V791 : Onboarding RH plus lisible",
+    items: [
+      { t: "Onboarding RH", d: "La liste des arrivées tient sans défiler de côté : poste, service et manager sous le nom, prochaine échéance sous l'étape, dates en mots" },
+      { t: "Onboarding RH", d: "La fiche d'une arrivée se lit d'abord (« Modifier » ouvre les champs) ; dans le parcours, la case Validé passe au vert et l'état s'écrit en mots" },
+    ],
+  },
+  {
     id: "2026-12-v790",
     date: "2026-12-09",
     title: "V790 : Nouveautés plus simples à préparer",

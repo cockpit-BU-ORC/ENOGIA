@@ -2520,4 +2520,7 @@ export const RELEASE_CATALOG = [
   { v: "790", t: "Nouveautés plus simples à préparer", items: [
     ["Réglages", "Maquette v790 (A1, B1, C1) : une version qui a sa note (releaseNotes.js) propose les lignes de la note (catalogLines, clés « v#n0 »), le texte du catalogue se replie en « Détail technique » ; groupe = nom + date en mots ; ligne cochée = case à l'encre + trait à gauche ; « Tout décocher » dans ⋯ ; barre de publication collée en bas, bouton grisé expliqué ; vidéos : liste « Vidéo pour » (● = en ligne), mode d'emploi dans HowTo", "admin"],
   ] },
+  { v: "791", t: "Onboarding RH plus lisible", items: [
+    ["Onboarding RH", "Maquette v791 (A1, B1, C1), page du kit : liste en cinq colonnes (poste · service · contrat · manager sous le nom, prochaine échéance et rapport sous l'étape, filtres au-dessus), filtres en mots + point, statuts sans fond (pill, Dot), dates en mots (fd), cartes à filet, zéro à l'encre ; fiche : identité en lecture puis « Modifier », Repasser en préparation / Supprimer dans ⋯, mode d'emploi replié ; checklist : case Validé verte pleine, état en point + mot, « Qui » en texte (champ au survol), « Non concerné » au survol"],
+  ] },
 ];

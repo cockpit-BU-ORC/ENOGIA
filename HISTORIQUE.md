@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V785** : **Personnes et accès plus lisibles** : maquette v785 codée (A1, B1, C1 : Personnes en tableau, ligne ouverte au clic ; rôles à gauche dans Accès par page ; niveaux en mots ; barre d'enregistrement seulement avec un changement).
 - **V784** : **Retards plus lisibles** : maquette v784 codée (A1, B1, C1 : bloc « À expliquer » avec « Déclarer N j », causes sans retard en une ligne, cartes à filet, dates en mots ; Analyse : déclaré + à expliquer par PJ).
 - **V783** : **OK en vert, NOK en rouge** : dans les checklists et le livret de Tests, un OK choisi est vert, un NOK rouge (comme la RAI).
 - **V782** : **Cloche plus lisible, couleurs du cash par mois** : maquette v782 codée (A1, B1 : icône grise sans rond, point non lu à l'encre, retard en ◆ rouge, dates en mots, PO une par ligne, ✓ ⏱ à droite, pastille rouge seulement si retard) ; Cash par mois avec une part par statut et par case ; glisser verrouillé sur son sens dans le Calendrier.
