@@ -1,7 +1,7 @@
 // v321 (revue, point 7) : les pages de la galerie ?demo et du test des pages — chaque entrée rend une page avec les données d'exemple.
 // Ajouter ici toute nouvelle page (une ligne) : elle est alors vérifiée à chaque série de tests et visible dans la galerie.
 import { setPjEtats } from "../pjEtat";
-import { notify } from "../components/SharedUI"; // v515 : la galerie dit où mène un bouton
+import { notify, Btn } from "../components/SharedUI"; // v515 : la galerie dit où mène un bouton
 import { DEMO_META } from "./demoData"; // v443 (audit, G4)
 import { demandesFor } from "../demandes";
 import React, { useState, useEffect, useMemo, useContext, useRef } from "react";
@@ -175,8 +175,8 @@ function Acces() { const [sub, setSub] = useState("people"); return <AccessPage 
 // la fiche d'un PJ (pop-up commun à la Liste, au Gantt, au Calendrier et à l'accueil)
 // v538 : la galerie montre la fiche selon le rôle (paramètre ?role=cdp|autre|atelier)
 const DEMO_ROLE = (() => { try { return new URLSearchParams(window.location.search).get("role") || "cdp"; } catch (e) { return "cdp"; } })();
-function FichePj() { const [pj, setPj] = useState("PJ903-2"), [nop, setNop] = useState({}); return <PjDialogCtx.Provider value={{ myRole: DEMO_ROLE, isOwnerMe: DEMO_ROLE === "cdp", noProd: { list: p => nop[p] || [], set: (p, d, on) => setNop(o => ({ ...o, [p]: on ? [...(o[p] || []), d] : (o[p] || []).filter(x => x !== d) })) }, testsDoc: DEMO_TESTS, turbineDoc: null, prodDoc: DEMO_PROD, rows: DEMO_ROWS, setDepart: yes, savDoc: DEMO_SAV, demDoc: DEMO_SAV_DEM, openPage: (v, x) => notify("Galerie : dans le site, ce bouton ouvre « " + (v === "rai" ? "la RAI de " + x : v) + " »", "info"), /* v515 : la galerie dit où mène le bouton */ testsOk: true }}>
-  {pj ? <PjDialog pj={pj} data={DEMO_ROWS} df="date" onClose={() => setPj(null)} {...common} resolveComment={yes} /> : <button type="button" onClick={() => setPj("PJ903-2")}>Rouvrir la fiche</button>}</PjDialogCtx.Provider>; }
+function FichePj({ start = "PJ903-2", reopen = "Rouvrir la fiche" }) { const [pj, setPj] = useState(start), [nop, setNop] = useState({}); return <PjDialogCtx.Provider value={{ myRole: DEMO_ROLE, isOwnerMe: DEMO_ROLE === "cdp", noProd: { list: p => nop[p] || [], set: (p, d, on) => setNop(o => ({ ...o, [p]: on ? [...(o[p] || []), d] : (o[p] || []).filter(x => x !== d) })) }, testsDoc: DEMO_TESTS, turbineDoc: null, prodDoc: DEMO_PROD, rows: DEMO_ROWS, setDepart: yes, savDoc: DEMO_SAV, demDoc: DEMO_SAV_DEM, openPage: (v, x) => notify("Galerie : dans le site, ce bouton ouvre « " + (v === "rai" ? "la RAI de " + x : v) + " »", "info"), /* v515 : la galerie dit où mène le bouton */ testsOk: true }}>
+  {pj ? <PjDialog pj={pj} data={DEMO_ROWS} df="date" onClose={() => setPj(null)} {...common} resolveComment={yes} /> : <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{(start ? ["PJ903-2"] : ["PJ903-2", "PJ901", "PJ902"]).map(p => <Btn key={p} onClick={() => setPj(p)}>{start ? reopen : "Ouvrir la fiche de " + p}</Btn>)}</div>}</PjDialogCtx.Provider>; }
 // v419 : une fiche machine, un fournisseur à 5 j ouvrés de transport, une PO à temps et une en retard (vue Gantt : commande puis transport)
 const DEMO_ACHATS_G = { fournisseurs: { fr1: { id: "fr1", nom: "Fournisseur A", ltJ: 30, ltTransportJ: 5 } },
   projets: { f1: { id: "f1", projet: "PJ902", machine: "PJ902", marge: 7, dateDebut: "2027-01-20" } },
@@ -386,5 +386,5 @@ export const DEMO_PAGES = [
   { id: "planner", label: "Planificateur", Render: Planificateur, expect: [] },
   { id: "menu-verre", label: "Menu · verre flottant", Render: () => <><MenuVerre /><Accueil /></>, expect: ["Nouveau : verre flottant", "Personnes et accès"] }, // v471
   { id: "menu-icones", label: "Menu · icônes proposées", Render: MenuIcones, expect: ["camembert", "Finance"] }, // v472
-  ...EXTRA_PAGES.map(p => p.id === "login-open" ? { ...p, Render: () => <LoginOpen Behind={Accueil} /> } : p), // v433 : connexion, Cash in complet, rapports imprimés
+  ...EXTRA_PAGES.map(p => p.id === "login-open" ? { ...p, Render: () => <LoginOpen Behind={Accueil} /> } : p.id === "planche" ? { ...p, Render: () => <p.Render Fiche={() => <FichePj start={null} />} /> } : p), // planche visuelle : la vraie fiche d'un PJ // v433 : connexion, Cash in complet, rapports imprimés
 ];

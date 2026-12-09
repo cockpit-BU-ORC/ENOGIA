@@ -2,8 +2,8 @@
 // planche visuelle faite des composants réels du site (SharedUI, theme, validateFx, leadChips) ; chaque animation a son bouton « Jouer ».
 // Rien n'est enregistré. La « Planche des briques » (V451) reste la référence de couverture de npm run check:briques.
 import React, { useRef, useState } from "react";
-import { T, FZ, CAT_PALETTE, stageSoft, inkOn, glassPanel } from "../theme";
-import { Btn, IconBtn, Segmented, Chip, ChipGroup, Pill, Panel, Tabs, StepRibbon, EmptyState, HowTo, HoverPop, linkBtn, tileBtn, selInk, notify, Toaster, SortTh, useSort, tableTh, tableTd } from "../components/SharedUI";
+import { T, FZ, CAT_PALETTE, stageSoft, inkOn, glassPanel, navTokens } from "../theme";
+import { NavIcon, Btn, IconBtn, Segmented, Chip, ChipGroup, Pill, Panel, Tabs, StepRibbon, EmptyState, HowTo, HoverPop, linkBtn, tileBtn, selInk, notify, Toaster, SortTh, useSort, tableTh, tableTd } from "../components/SharedUI";
 import { MoreMenu } from "../components/MoreMenu";
 import { LeadChip, DateChip } from "../components/leadChips";
 import { KpiRow } from "../components/ManagerParts";
@@ -42,7 +42,39 @@ function PageInDemo() {
     <Btn size="sm" onClick={() => setK(x => x + 1)}>Jouer</Btn><span style={{ fontSize: 12, color: T.ink500 }}>Changement de page (fondu de 150 ms)</span></Row>;
 }
 
-export function Planche() {
+// le menu latéral : copie d'aspect du menu d'App.js (mêmes classes, mêmes jetons navTokens), le vrai ne vit que dans le site
+const MENU = [["", [["home", "Accueil"]]], ["Opérations", [["navPlanning", "Planning", 0, 0, ["Liste", "Gantt", "Calendrier", "Modifications"]], ["navTests", "Tests", 3], ["navSav", "SAV / MES", 2, true]]],
+  ["Pilotage", [["navProjets", "Projets"], ["euro", "Finance"], ["navPilotage", "KPI"]]]];
+function SideMenu() {
+  const NAV = navTokens(), [cur, setCur] = useState("Gantt"), [open, setOpen] = useState(true), [shut, setShut] = useState(() => new Set());
+  const sub = ["Liste", "Gantt", "Calendrier", "Modifications"].includes(cur);
+  return <nav aria-label="Menu (exemple)" style={{ width: 248, flexShrink: 0, background: NAV.bg, border: "1px solid " + NAV.border, borderRadius: 16, padding: "12px 8px", display: "flex", flexDirection: "column", gap: 4, fontFamily: T.font }}>
+    {MENU.map(([g, items]) => { const closed = shut.has(g); return <React.Fragment key={g || "top"}>
+      {g && <button type="button" className="e-hov" aria-expanded={!closed} onClick={() => setShut(o => { const n = new Set(o); if (n.has(g)) n.delete(g); else n.add(g); return n; })}
+        style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 36, marginTop: 8, padding: "0 10px", border: "none", borderRadius: 8, background: "transparent", cursor: "pointer", fontFamily: T.font, fontSize: 14, fontWeight: 600, color: NAV.industrial ? NAV.group : T.accentInk, "--e-hov-bg": NAV.hover }}>
+        <span style={{ flex: 1, textAlign: "left" }}>{g}</span><span aria-hidden="true" style={{ display: "inline-flex", opacity: .7, transform: closed ? "rotate(-90deg)" : "none", transition: "transform var(--e-dur-menu) var(--e-ease)" }}><NavIcon name="chevronDown" size={14} /></span></button>}
+      {!closed && items.map(([icon, l, n, late, subs]) => { const on = subs ? sub : cur === l; return <React.Fragment key={l}>
+        <div style={{ position: "relative" }}><button type="button" className="enogia-nav-btn e-hov e-hov-ink" aria-current={on ? "page" : undefined} onClick={() => setCur(subs ? "Gantt" : l)}
+          style={{ position: "relative", width: "100%", height: 40, borderRadius: 12, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, padding: "0 12px", background: on ? NAV.bgOn : "transparent", color: on ? NAV.inkOn : NAV.ink, fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 500, whiteSpace: "nowrap", "--nav-mark": NAV.mark, "--e-hov-bg": NAV.hover, "--e-hov-ink": NAV.hoverInk }}>
+          <NavIcon name={icon} size={19} fill={on} /><span style={{ flex: 1, textAlign: "left" }}>{l}</span>
+          {!!n && <span style={{ minWidth: 20, textAlign: "right", fontVariantNumeric: "tabular-nums", fontSize: 13, fontWeight: late ? 600 : 500, color: late ? T.red600 : NAV.ink }}>{n}</span>}{subs && <span aria-hidden="true" style={{ width: 28 }} />}</button>
+          {subs && <button type="button" aria-label={(open ? "Replier" : "Déplier") + " les pages de " + l} aria-expanded={open} onClick={() => setOpen(v => !v)} style={{ position: "absolute", right: 4, top: 6, width: 28, height: 28, borderRadius: 8, border: "none", background: "transparent", color: on ? NAV.inkOn : NAV.ink, display: "inline-grid", placeItems: "center", cursor: "pointer", opacity: .75 }}>
+            <span style={{ display: "inline-flex", transform: open ? "none" : "rotate(-90deg)", transition: "transform var(--e-dur-menu) var(--e-ease)" }}><NavIcon name="chevronDown" size={13} /></span></button>}</div>
+        {subs && open && <div className="enogia-cl-in" style={{ display: "flex", flexDirection: "column", margin: "0 0 4px 30px", paddingLeft: 8, borderLeft: "1px solid " + (NAV.industrial ? "rgba(255,255,255,.16)" : T.line) }}>
+          {subs.map(sb => <button key={sb} type="button" className="enogia-nav-sub" aria-current={cur === sb ? "page" : undefined} onClick={() => setCur(sb)} style={{ position: "relative", border: "none", background: "transparent", textAlign: "left", cursor: "pointer", padding: "6px 8px", minHeight: 30, borderRadius: 8, fontFamily: T.font, fontSize: FZ.sm, fontWeight: cur === sb ? 600 : 500, color: cur === sb ? NAV.inkOn : NAV.ink }}>{sb}</button>)}</div>}
+      </React.Fragment>; })}</React.Fragment>; })}
+  </nav>;
+}
+// un menu de choix : lignes de texte, fond pâle au survol, coche pour le choix (V724)
+function ChoiceMenu() {
+  const [open, setOpen] = useState(false), [v, setV] = useState("Tests"), OPTS = ["Montage méca", "Montage élec", "Tests", "Packaging", "Expédiée"];
+  return <div style={{ position: "relative" }} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}><button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(o => !o)} style={{ ...linkBtn(), fontSize: 14, color: T.ink900, display: "inline-flex", alignItems: "center", gap: 6 }}>État : {v}<NavIcon name="chevronDown" size={14} /></button>
+    {open && <div role="listbox" aria-label="État" className="enogia-cl-in" style={{ ...glassPanel(), position: "absolute", top: "100%", left: 0, marginTop: 6, borderRadius: 16, padding: 6, minWidth: 200, zIndex: 5, display: "flex", flexDirection: "column" }}>
+      {OPTS.map(o => <button key={o} type="button" role="option" aria-selected={o === v} className="e-hov" onClick={() => { setV(o); setOpen(false); }} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 34, padding: "0 10px", border: "none", borderRadius: 8, background: "transparent", cursor: "pointer", fontFamily: T.font, fontSize: 14, color: T.ink900, fontWeight: o === v ? 600 : 400, textAlign: "left", "--e-hov-bg": T.surface }}>
+        <span style={{ width: 14, display: "inline-flex" }}>{o === v && <NavIcon name="check" size={14} />}</span>{o}</button>)}</div>}</div>;
+}
+
+export function Planche({ Fiche }) {
   const S = stageSoft();
   const [seg, setSeg] = useState("open"), [tg, setTg] = useState(true), [tg2, setTg2] = useState(false), [chips, setChips] = useState(["tests"]), [tab, setTab] = useState("resume"), [step, setStep] = useState("tests"), [sel, setSel] = useState("all"), [ok, setOk] = useState(null);
   const rows = DEMO_ROWS.filter(r => r.etat !== "SLOT_LIBRE").slice(0, 4), { sorted, sort, setSort } = useSort(rows, { pj: r => r.pj, depart: r => String(r.depart || "") });
@@ -86,6 +118,16 @@ export function Planche() {
         <MoreMenu label="Autres actions (exemple)" items={[{ label: "Importer un fichier", onClick: () => notify("Importer (exemple)") }, { label: "Rétablir le modèle", onClick: () => notify("Rétablir (exemple)") }]} /><span style={{ fontSize: 12, color: T.ink500 }}>⋯ = actions rares</span></Row>
       <Row><button type="button" style={{ ...tileBtn(), minWidth: 220 }}><b style={{ fontWeight: 600 }}>Tuile</b><span style={{ fontSize: FZ.xs, color: T.ink700 }}>une carte cliquable en entier</span></button>
         <div className="e-act-scope" style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 12px", border: "1px solid " + T.line, borderRadius: 8, minWidth: 320 }}><span style={{ flex: 1, fontSize: 14 }}>Ligne d'une liste (survolez-la)</span><button type="button" className="e-act" style={linkBtn()}>✓ Fait</button></div></Row>
+    </Sec>
+
+    <Sec title="Menus" rule="Menu latéral : rubriques qui se replient, entrée active en gras avec repère, nombre à droite en gris (rouge seulement pour un retard), le chevron seul déplie les sous-pages. Menu de choix : lignes de texte, coche pour le choix ; menu ⋯ : les actions rares">
+      <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}><SideMenu />
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 8 }}><ChoiceMenu />
+          <Row><MoreMenu label="Autres actions (exemple)" items={[{ label: "Importer un fichier", onClick: () => notify("Importer (exemple)") }, { label: "Rétablir le modèle", onClick: () => notify("Rétablir (exemple)") }, { label: "Supprimer", onClick: () => notify("Supprimer (exemple)") }]} /><span style={{ fontSize: 12, color: T.ink500 }}>menu ⋯ (cliquez)</span></Row></div></div>
+    </Sec>
+
+    <Sec title="Fiche d'un PJ" rule="Une seule fenêtre pour la Liste, le Gantt, le Calendrier et l'accueil : anneau d'avancement, étape et sa signification, ruban des étapes, mini-frise, pastilles, dernier commentaire, actions. Au téléphone elle monte du bas">
+      {Fiche ? <Fiche /> : <span style={{ fontSize: 14, color: T.ink500 }}>La fiche s'ouvre depuis la galerie</span>}
     </Sec>
 
     <Sec title="Choix et filtres" rule="Choix exclusif = mots + point (Segmented) ; bascule = interrupteur (Chip toggle) ; filtres multiples = puces avec leur nombre ; liste de choix = texte avec chevron">
