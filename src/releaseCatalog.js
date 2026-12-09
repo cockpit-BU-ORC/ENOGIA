@@ -2497,4 +2497,8 @@ export const RELEASE_CATALOG = [
   { v: "783", t: "OK en vert, NOK en rouge", items: [
     ["Tests", "Checklists (CheckDialog) et livret (TestFiche) : OK choisi en vert forêt (T.emerald600), NOK en rouge, texte par inkOn ; même code couleur que la RAI et le passeport (demandé : un peu de couleur sur l'effet encre)"],
   ] },
+  { v: "784", t: "Retards plus lisibles", items: [
+    ["Retards", "Maquette v784 (A1, B1, C1) : phrase-réponse en tête, bloc « À expliquer » (delayGaps : décalage du départ − jours déclarés, « Déclarer N j » prérempli), causes sans retard en une ligne de liens, cartes à filet sans ombre, « +9 j » sans fond, dates en mots, suppression par askConfirm au survol, avertissement en gris, « Gérer les causes » dans ⋯ ; téléphone par @container edelay"],
+    ["Retards", "Analyse : question en tête, chiffres en bande, « À expliquer », Retard par PJ en classement déclaré + à expliquer (GapBar)"],
+  ] },
 ];

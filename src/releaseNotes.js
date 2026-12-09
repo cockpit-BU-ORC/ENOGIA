@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v784",
+    date: "2026-12-09",
+    title: "V784 : Retards plus lisibles",
+    items: [
+      { t: "Retards", d: "En tête de Déclarer, les PJ dont le départ a glissé sans cause, avec « Déclarer N j » déjà rempli ; les causes sans retard tiennent sur une ligne", admin: true },
+      { t: "Retards", d: "Analyse : chaque PJ décalé montre la part déclarée et la part à expliquer", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v783",
     date: "2026-12-09",
     title: "V783 : OK en vert, NOK en rouge",

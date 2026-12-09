@@ -1,12 +1,15 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { T, FZ, btn } from "../theme";
-import { SerieTag, getPjMeta, Avatar, relTime, PjPlate } from "../pjMeta";
+import { SerieTag, getPjMeta, Avatar, PjPlate } from "../pjMeta";
 import { fmt, toLocalISO } from "../parsers";
 import { EtatsDialog } from "./EtatsDialog";
 import { EtatSelect, PresenceEditor } from "./EtatControls";
-import { Select, NavIcon, PjChecklist, DelayScopeNote, EmptyState, SuperOnly, NewDelayType, chipStyle, linkBtn, Segmented, selInk } from "./SharedUI";
+import { Select, NavIcon, PjChecklist, EmptyState, SuperOnly, NewDelayType, chipStyle, linkBtn, Segmented, selInk } from "./SharedUI";
 import { chartAnim } from "../scrollMode";
+import { dateWords } from "../dateWords";
+import { askConfirm } from "../confirm";
+import { MoreMenu } from "./MoreMenu";
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Briques de la refonte de la page Manager (« un sacré coup de jeune ») : même langage visuel partout
@@ -173,7 +176,16 @@ export function KpiAvancement({rows,progress}){
 export const getDelayColors=()=>[T.red500,T.amber500,T.violet500,T.teal500,T.ember500,T.emerald500,T.navy600,T.ink500];
 
 // Vue d'analyse (onglet KPI › Retards) : répartition par cause + PJ qui concentrent le plus de retard
-export function DelayInsights({delays,delayTypes}){
+// v784 (maquette v784, C1) : PJ décalés — décalage du départ (r.drift, départ actuel − initial), jours déclarés, reste à expliquer
+export const delayGaps=(data,delays)=>(data||[]).map(r=>{const decl=((delays||{})[r.pj]||[]).reduce((x,d)=>x+(Number(d.days)||0),0);
+  return r&&r.drift!=null&&r.drift>0?{pj:r.pj,drift:r.drift,decl,rest:Math.max(0,r.drift-decl)}:null;}).filter(Boolean);
+// barre d'un PJ : gris = déclaré (borné au décalage), hachuré rouge = à expliquer ; largeur relative au plus grand décalage
+function GapBar({x,top}){
+  const w=v=>Math.max(0,v)/Math.max(1,top)*100,hatch="repeating-linear-gradient(135deg,"+T.red500+" 0 3px,transparent 3px 6px)";
+  return(<span role="img" aria-label={x.drift+" j de décalage : "+Math.min(x.decl,x.drift)+" j déclarés, "+x.rest+" j à expliquer"} style={{display:"flex",height:8,borderRadius:2,overflow:"hidden",background:T.surfaceAlt,minWidth:0}}>
+    <i style={{display:"block",width:w(Math.min(x.decl,x.drift))+"%",background:T.ink500}}/><i style={{display:"block",width:w(x.rest)+"%",background:hatch}}/></span>);
+}
+export function DelayInsights({data,delays,delayTypes}){
   const allEntries=useMemo(()=>{
     const out=[];
     Object.entries(delays||{}).forEach(([pj,list])=>(list||[]).forEach(d=>out.push({...d,pj})));
@@ -184,25 +196,38 @@ export function DelayInsights({delays,delayTypes}){
     allEntries.forEach(e=>{m[e.type]=(m[e.type]||0)+(e.days||0);});
     return Object.entries(m).map(([type,days])=>({type,days})).sort((a,b)=>b.days-a.days);
   },[allEntries]);
-  const byPj=useMemo(()=>{
-    const m={};
-    allEntries.forEach(e=>{m[e.pj]=(m[e.pj]||0)+(e.days||0);});
-    return Object.entries(m).map(([pj,days])=>({pj,days})).sort((a,b)=>b.days-a.days).slice(0,10);
-  },[allEntries]);
+  const gaps=useMemo(()=>{
+    const g=delayGaps(data,delays),seen=new Set(g.map(x=>x.pj));
+    // un PJ avec des retards déclarés mais sans décalage connu reste dans le classement (déclaré seul)
+    Object.entries(delays||{}).forEach(([pj,list])=>{const decl=(list||[]).reduce((x,d)=>x+(Number(d.days)||0),0);if(decl>0&&!seen.has(pj))g.push({pj,drift:decl,decl,rest:0});});
+    return g.sort((x,y)=>Math.max(y.drift,y.decl)-Math.max(x.drift,x.decl));
+  },[data,delays]);
   const totalDays=allEntries.reduce((a,e)=>a+(e.days||0),0);
   const pjCount=new Set(allEntries.map(e=>e.pj)).size;
-  return(<div style={{display:"flex",flexDirection:"column",gap:12}}>
-    <KpiRow items={[[totalDays+" j","Jours de retard alloués",totalDays?T.red500:null,"toutes causes"],[allEntries.length,"Retards enregistrés",null,"déclarations"],[pjCount,"PJ concernés",null,"au moins un retard"],[byType.length,"Causes utilisées",null,byType[0]?"1re : "+byType[0].type:"aucune"]]}/>
-    <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
-      <div style={{...CARD,padding:16,flex:"1 1 340px"}}>
+  const rest=gaps.reduce((a,x)=>a+x.rest,0),restPj=gaps.filter(x=>x.rest>0).length;
+  const top=Math.max(1,...gaps.map(x=>Math.max(x.drift,x.decl)));
+  const first=byType[0];
+  return(<div style={{display:"flex",flexDirection:"column",gap:16}}>
+    {/* v784 (V776) : la page commence par sa question */}
+    <p style={{margin:0,fontFamily:T.fontDisplay,fontSize:FZ.lg,color:T.ink900,lineHeight:1.35}}>D'où viennent les retards ? {first?<><b style={{fontWeight:600}}>{first.type}</b> : {first.days} j sur {totalDays} ({Math.round(first.days/Math.max(1,totalDays)*100)} %)</>:"Aucun retard déclaré pour l'instant"}</p>
+    <KpiRow band items={[[totalDays+" j","Jours déclarés",totalDays?T.red500:null,"toutes causes"],[allEntries.length,"Retards enregistrés",null,"déclarations"],[pjCount,"PJ concernés",null,"au moins un retard"],[rest+" j","À expliquer",rest?T.red500:null,restPj?"sur "+restPj+" PJ":"tout est expliqué"]]}/>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,340px),1fr))",gap:28}}>
+      <div>
         <div style={H_TITLE}>Répartition par cause</div>
-        <div style={{...H_SUB,marginBottom:12}}>Qu'est-ce qui génère le plus de retard sur le portefeuille ?</div>
+        <div style={{...H_SUB,color:T.ink500,marginBottom:12}}>Ce qui génère le plus de retard sur le portefeuille</div>
         {byType.length===0?<EmptyNote>Aucun retard enregistré pour l'instant</EmptyNote>:<PieBlock data={topSlices(byType.map(t=>({name:t.type,value:t.days})),6)} unit=" j"/>}
       </div>
-      <div style={{...CARD,padding:16,flex:"1 1 340px"}}>
-        <div style={H_TITLE}>Retard par PJ — jours cumulés</div>
-        <div style={{...H_SUB,marginBottom:12}}>Les projets qui concentrent le plus de retard, toutes causes confondues</div>
-        {byPj.length===0?<EmptyNote>Aucune donnée</EmptyNote>:<PieBlock data={topSlices(byPj.map(p=>({name:p.pj,value:p.days})),6)} unit=" j"/>}
+      <div>
+        <div style={H_TITLE}>Retard par PJ</div>
+        <div style={{...H_SUB,color:T.ink500,marginBottom:12}}>Décalage du départ de chaque PJ : la part déclarée et la part sans cause</div>
+        {gaps.length===0?<EmptyNote>Aucun PJ décalé</EmptyNote>:<div style={{display:"flex",flexDirection:"column",gap:6}}>
+          {gaps.slice(0,10).map(x=><div key={x.pj} style={{display:"grid",gridTemplateColumns:"auto minmax(0,1fr) auto",gap:10,alignItems:"center",minHeight:30}}>
+            <PjPlate pj={x.pj}/><GapBar x={x} top={top}/>
+            <span style={{fontSize:FZ.sm,color:T.ink500,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{Math.min(x.decl,x.drift)} j{x.rest>0&&<> + <b style={{color:T.red600,fontWeight:600}}>{x.rest} j</b></>}</span>
+          </div>)}
+          {gaps.length>10&&<div style={{fontSize:12,color:T.ink500}}>+ {gaps.length-10} autres PJ</div>}
+        </div>}
+        <div style={{fontSize:12,color:T.ink500,marginTop:10}}>Gris = jours déclarés ; hachuré rouge = à expliquer (décalage du départ − jours déclarés). Classé par décalage, du plus grand au plus petit</div>
       </div>
     </div>
   </div>);
@@ -222,7 +247,6 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
   const [ok,setOk]=useState(false);
   const [saving,setSaving]=useState(false);
   const [filterPj,setFilterPj]=useState("");
-  const [confirmId,setConfirmId]=useState(null);
   const [showTypes,setShowTypes]=useState(false);
   const [newType,setNewType]=useState("");
   const [drawerOpen,setDrawerOpen]=useState(false);
@@ -267,6 +291,8 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
     return out.filter(e=>!filterPj||e.pj===filterPj).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
   },[delays,filterPj]);
   const feedDays=feed.reduce((a,e)=>a+(e.days||0),0);
+  const gapList=useMemo(()=>delayGaps(data,delays).filter(x=>x.rest>0&&(!filterPj||x.pj===filterPj)).sort((x,y)=>y.rest-x.rest),[data,delays,filterPj]);
+  const gapRest=gapList.reduce((a,x)=>a+x.rest,0),gapTop=Math.max(1,...gapList.map(x=>x.drift));
 
   const addType=()=>{
     const v=newType.trim();
@@ -303,39 +329,49 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
     setDrawerOpen(true);
   };
   const card=(e,byPj)=>{
-    const c=colorOf(e.type);const ask=confirmId===e.id;const m=meta(e.pj);
-    return(<div key={e.pj+"-"+e.id} style={{background:T.card,border:"1px solid "+T.line,borderLeft:"3px solid "+c,borderRadius:12,padding:"8px 12px",boxShadow:T.shadowSm}}>
+    const c=colorOf(e.type);const m=meta(e.pj);
+    // v784 : carte à filet sans ombre ni liseré (V728), chiffre seul en rouge (V726), date en mots, croix au survol (e-act)
+    return(<div key={e.pj+"-"+e.id} className="e-act-scope" style={{background:T.card,border:"1px solid "+T.line,borderRadius:12,padding:"10px 12px"}}>
       <div style={{display:"flex",alignItems:"center",gap:8}}>
         {byPj
           ?<span style={{display:"inline-flex",alignItems:"center",gap:4,background:T.surface,borderRadius:999,padding:"1px 8px 1px 8px",fontSize:FZ.xs,fontWeight:500,color:T.ink700}}><span style={{width:7,height:7,borderRadius:"50%",background:c}}/>{e.type}</span>
           :<span style={{fontFamily:T.fontMono,fontWeight:600,fontSize:FZ.sm,color:T.teal600}}><PjPlate pj={e.pj}/></span>}
         {!byPj&&<SerieTag pj={e.pj}/>}
-        <span style={{fontSize:FZ.sm,fontWeight:600,color:T.red500,background:T.red100,borderRadius:8,padding:"0 8px"}}>+{e.days}j</span>
-        {e.groupPjs&&e.groupPjs.length>1&&<span title={e.groupPjs.join(", ")} style={{fontSize:FZ.xs,color:T.violet600,background:T.violet100,borderRadius:8,padding:"1px 6px",fontWeight:500}}>×{e.groupPjs.length}</span>}
+        <span style={{fontSize:FZ.sm,fontWeight:600,color:T.red600,fontVariantNumeric:"tabular-nums"}}>+{e.days} j</span>
+        {e.groupPjs&&e.groupPjs.length>1&&<span title={e.groupPjs.join(", ")} style={{fontSize:FZ.xs,color:T.ink500}}>· {e.groupPjs.length} PJ</span>}
         <span style={{marginLeft:"auto"}}>
-          {ask
-            ?<span style={{display:"inline-flex",gap:4,alignItems:"center"}}><button onClick={async()=>{await deleteDelayAllocation(e.pj,e.id);setConfirmId(null);}} style={{border:"none",background:T.redFill,color:T.onFill,borderRadius:8,fontSize:FZ.xs,fontWeight:500,padding:"1px 8px",cursor:"pointer"}}>Supprimer ?</button><button onClick={()=>setConfirmId(null)} style={{border:"none",background:"none",color:T.ink300,fontSize:FZ.xs,cursor:"pointer"}}>Non</button></span>
-            :<SuperOnly><button onClick={()=>setConfirmId(e.id)} title="Supprimer ce retard" style={{border:"none",background:"none",color:T.ink300,fontSize:FZ.xs,cursor:"pointer",padding:0}}><NavIcon name="close" size={11}/></button></SuperOnly>}
+          <SuperOnly><button type="button" className="e-act" onClick={async()=>{if(await askConfirm({title:"Supprimer ce retard ?",message:e.pj+" · "+e.type+" · +"+e.days+" j",confirmLabel:"Supprimer",danger:true}))await deleteDelayAllocation(e.pj,e.id);}} title="Supprimer ce retard" aria-label={"Supprimer le retard "+e.type+" de "+e.pj} style={{border:"none",background:"none",color:T.ink500,cursor:"pointer",padding:0,width:24,height:24,display:"inline-grid",placeItems:"center"}}><NavIcon name="close" size={12}/></button></SuperOnly>
         </span>
       </div>
       {!byPj&&m.nomProjet&&<div style={{fontSize:FZ.xs,color:T.ink500,marginTop:3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{m.nomProjet}</div>}
       {e.note&&<div style={{fontSize:FZ.xs,color:T.ink700,marginTop:6,lineHeight:1.4,whiteSpace:"pre-wrap",wordBreak:"break-word",display:"-webkit-box",WebkitLineClamp:4,WebkitBoxOrient:"vertical",overflow:"hidden"}} title={e.note}>{e.note}</div>}
-      <div style={{display:"flex",alignItems:"center",gap:6,marginTop:8,fontSize:FZ.xs,color:T.ink300}}><Avatar name={e.author||"?"} size={16}/><span style={{fontWeight:600,color:T.ink500}}>{e.author||"Anonyme"}</span><span>· {e.date?relTime(e.date):""}</span></div>
+      <div style={{marginTop:8,fontSize:FZ.xs,color:T.ink500}}>{e.author||"Anonyme"}{e.date?" · "+dateWords(e.date,""):""}</div>
     </div>);
   };
 
-  return(<div style={{display:"flex",flexDirection:"column",gap:12}}>
-    {/* ── Barre : titre, bascule de vue, filtre PJ, bouton « Déclarer » ── */}
-    <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-      <div>
-        <div style={H_TITLE}>Retards déclarés</div>
-        <div style={H_SUB}>{feed.length} retard{feed.length>1?"s":""} · <b style={{color:feedDays>0?T.red500:T.ink500}}>{feedDays} jour{feedDays>1?"s":""}</b> au total</div>
-      </div>
-      {/* v725 (Encre, point D) : vue en mots + point ; filtre PJ en texte */}
+  return(<div className="e-delays" style={{display:"flex",flexDirection:"column",gap:12,containerType:"inline-size",containerName:"edelay"}}>
+    {/* v784 (maquette v784) : la page commence par sa réponse (V776) ; « Gérer les causes » dans ⋯ (V758) */}
+    <div>
+      <p style={{margin:0,fontFamily:T.fontDisplay,fontSize:FZ.lg,color:T.ink900,lineHeight:1.35}}>{feed.length} retard{feed.length>1?"s":""} déclaré{feed.length>1?"s":""} pour <b style={{fontWeight:600}}>{feedDays} j</b>{gapRest>0?<> ; <b style={{fontWeight:600,color:T.red600}}>{gapList.length} PJ {gapList.length>1?"ont":"a"} {gapRest} j de décalage sans cause</b></>:" ; tout décalage est expliqué"}</p>
+      <div style={{fontSize:12,color:T.ink500,marginTop:2}}>Décalage = départ actuel − départ du planning initial ; à expliquer = décalage − jours déclarés</div>
+    </div>
+    <div className="e-tb" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
       <Segmented label="Vue des retards" size="md" options={[["cause","Par cause"],["pj","Par PJ"],["fil","Fil"]]} value={view} onChange={setView}/>
       <label style={{display:"inline-flex",alignItems:"center",gap:4,fontSize:FZ.xs,color:T.ink500}}>PJ<select className="e-sel" value={filterPj} onChange={e=>setFilterPj(e.target.value)} style={selInk()}><option value="">Tous</option>{data.map(d=><option key={d.pj} value={d.pj}>{d.pj}</option>)}</select></label>
-      <button className="e-btn e-btn-pri" onClick={()=>openForm(filterPj?{pj:filterPj}:{})} style={{...btn("pri","md"),marginLeft:"auto"}}>+ Déclarer un retard</button>
+      <button className="e-btn e-btn-pri e-delay-new" onClick={()=>openForm(filterPj?{pj:filterPj}:{})} style={{...btn("pri","md"),marginLeft:"auto"}}>+ Déclarer un retard</button>
+      <SuperOnly><MoreMenu items={[{label:"Gérer les causes proposées ("+delayTypes.length+")",onClick:()=>{setShowTypes(true);setDrawerOpen(true);}}]}/></SuperOnly>
     </div>
+
+    {/* v784 (B1) : PJ dont le départ a glissé sans cause déclarée, « Déclarer N j » prérempli */}
+    {gapList.length>0&&<div style={{borderTop:"1px solid "+T.line}}>
+      <div style={{fontSize:FZ.sm,fontWeight:600,color:T.ink900,margin:"12px 0 4px"}}>À expliquer</div>
+      {gapList.slice(0,6).map(x=><div key={x.pj} className="e-gap-row" style={{display:"grid",gridTemplateColumns:"88px minmax(0,1fr) auto auto",gap:12,alignItems:"center",minHeight:40,borderBottom:"1px solid "+T.line,fontSize:FZ.sm}}>
+        <PjPlate pj={x.pj}/><span className="e-gap-bar" style={{maxWidth:280}}><GapBar x={x} top={gapTop}/></span>
+        <span className="e-gap-txt" style={{color:T.ink500,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{x.drift} j décalé · <b style={{color:T.red600,fontWeight:600}}>{x.rest} j à expliquer</b></span>
+        <button type="button" className="e-btn e-btn-sec" onClick={()=>{openForm({pj:x.pj});setDays(String(x.rest));}} style={btn("sec","sm")}>Déclarer {x.rest} j</button>
+      </div>)}
+      {gapList.length>6&&<div style={{fontSize:12,color:T.ink500,marginTop:6}}>+ {gapList.length-6} autres PJ à expliquer (filtre PJ ou vue Par PJ)</div>}
+    </div>}
 
     {view==="fil"
       ?<div style={{...CARD,padding:16,maxWidth:760}}>
@@ -344,20 +380,14 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
           {feed.map(e=>card(e,false))}
         </div>
       </div>
-      :<div style={{display:"flex",gap:12,overflowX:"auto",alignItems:"flex-start",paddingBottom:8}}>
-        {cols.length===0&&<EmptyNote>Aucun retard déclaré{filterPj?" pour ce PJ":""}.</EmptyNote>}
+      :<><div className="e-delay-board" style={{display:"flex",gap:16,overflowX:"auto",alignItems:"flex-start",paddingBottom:8}}>
+        {cols.filter(c=>c.items.length).length===0&&<EmptyNote>Aucun retard déclaré{filterPj?" pour ce PJ":""}.</EmptyNote>}
         {cols.map(col=>{
           const c=view==="pj"?T.red500:colorOf(col.key);
           const mm=view==="pj"?meta(col.pj):null;
-          // v283 (audit apple-design, lot 2) : une cause sans retard devient une bande étroite (nom vertical, « + » pour en déclarer un)
-          if(view!=="pj"&&col.items.length===0)return(<button className="e-btn e-btn-sec" key={col.key} type="button" onClick={()=>openForm({type:col.key})} title={col.title+" — aucun retard. Cliquer pour en déclarer un."} aria-label={col.title+" : aucun retard. Déclarer un retard dans cette cause"}
-            style={{...btn("sec","md"),width:46,flexShrink:0,alignSelf:"stretch",flexDirection:"column"}}>
-            <span aria-hidden="true" style={{width:28,height:28,borderRadius:8,color:T.ink500,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:600,fontSize:FZ.md}}>+</span>
-            <span aria-hidden="true" style={{width:9,height:9,borderRadius:"50%",background:c,flexShrink:0}}/>
-            <span aria-hidden="true" style={{writingMode:"vertical-rl",transform:"rotate(180deg)",fontSize:FZ.sm,fontWeight:600,color:T.ink500,whiteSpace:"nowrap"}}>{col.title} · 0</span>
-          </button>);
-          return(<div key={col.key} style={{flex:"1 1 240px",minWidth:210,maxWidth:340,background:T.surfaceAlt,borderRadius:12,display:"flex",flexDirection:"column",maxHeight:"calc(100dvh - 290px)",minHeight:120}}>
-            <div style={{padding:"8px 12px 8px",borderBottom:"2px solid "+c,display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
+          if(view!=="pj"&&col.items.length===0)return null; // v784 (A1) : une cause sans retard va dans la ligne « Sans retard déclaré »
+          return(<div key={col.key} style={{flex:"1 1 240px",minWidth:210,maxWidth:380,display:"flex",flexDirection:"column",maxHeight:"calc(100dvh - 290px)",minHeight:120}}>
+            <div style={{padding:"0 0 6px",borderBottom:"1px solid "+T.line,display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
               <div style={{minWidth:0,flex:1}}>
                 <div style={{display:"flex",alignItems:"center",gap:6,minWidth:0}}>
                   {view==="pj"?<span style={{fontFamily:T.fontMono,fontWeight:600,fontSize:FZ.sm,color:T.teal600}}><PjPlate pj={col.pj}/><SerieTag pj={col.pj} style={{marginLeft:7}}/></span>
@@ -365,16 +395,19 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
                 </div>
                 <div style={{fontSize:FZ.xs,color:T.ink500,marginTop:2,overflowWrap:"anywhere"}}>{view==="pj"?(mm.nomProjet||""):col.items.length+" retard"+(col.items.length>1?"s":"")}{view==="pj"?" · "+col.items.length+" retard"+(col.items.length>1?"s":""):""}</div>
               </div>
-              <span style={{fontFamily:T.fontDisplay,fontWeight:600,fontSize:FZ.md,color:col.days>0?T.red500:T.ink300,flexShrink:0}}>{col.days}j</span>
+              <span style={{fontWeight:600,fontSize:FZ.sm,color:col.days>0?T.red600:T.ink500,flexShrink:0,fontVariantNumeric:"tabular-nums"}}>{col.days} j</span>
               <button onClick={()=>openForm(view==="pj"?{pj:col.pj}:{type:col.key})} title="Ajouter un retard ici" aria-label="Ajouter un retard ici" className="e-hov e-hov-ink" style={{"--e-hov-bg":T.card,"--e-hov-ink":T.ink900,width:28,height:28,borderRadius:8,border:"none",background:"transparent",color:T.ink500,fontSize:FZ.md,fontWeight:600,cursor:"pointer",flexShrink:0}}>+</button>
             </div>
-            <div style={{padding:8,display:"flex",flexDirection:"column",gap:8,overflowY:"auto",minHeight:0}}>
+            <div style={{padding:"8px 0",display:"flex",flexDirection:"column",gap:8,overflowY:"auto",minHeight:0}}>
               {col.items.length===0&&<div style={{color:T.ink300,fontSize:FZ.xs,textAlign:"center",padding:"12px 6px"}}>Aucun retard</div>}
               {col.items.map(e=>card(e,view==="pj"))}
             </div>
           </div>);
         })}
-      </div>}
+      </div>
+      {view==="cause"&&causeCols.some(c=>!c.items.length)&&<div style={{fontSize:FZ.sm,color:T.ink500,lineHeight:2}}>Sans retard déclaré :{" "}
+        {causeCols.filter(c=>!c.items.length).map(c=><button key={c.key} type="button" onClick={()=>openForm({type:c.key})} title={"Déclarer un retard : "+c.key} style={{...linkBtn(),display:"inline-flex",alignItems:"center",gap:5,marginRight:12,color:T.ink900,whiteSpace:"nowrap"}}><i aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:colorOf(c.key)}}/>{c.title}</button>)}
+      </div>}</>}
 
     {drawerOpen&&<>
       <div aria-hidden="true" onClick={()=>setDrawerOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.35)",zIndex:9998}}/>
@@ -382,7 +415,7 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
       <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
         <div style={{flex:1}}>
           <div id="enogia-delay-title" style={H_TITLE}>Déclarer un retard</div>
-          <div style={H_SUB}>Quel PJ, pourquoi, de combien de jours — et ce qu'il s'est passé.</div>
+          <div style={{...H_SUB,color:T.ink500}}>Quel PJ, pourquoi, de combien de jours, et ce qu'il s'est passé</div>
         </div>
         <button onClick={()=>setDrawerOpen(false)} title="Fermer" aria-label="Fermer" className="e-hov e-hov-ink" style={{"--e-hov-bg":T.surface,"--e-hov-ink":T.ink900,width:32,height:32,borderRadius:8,border:"none",background:"transparent",color:T.ink500,fontSize:FZ.md,cursor:"pointer"}}><NavIcon name="close" size={11}/></button>
       </div>
@@ -428,10 +461,10 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
         </div>
       </div>
 
-      <DelayScopeNote/>
+      <div style={{fontSize:12,color:T.ink500,lineHeight:1.45,marginTop:-8}}>Ce retard ne décale que les PJ planifiés après celui-ci, jamais ceux d'avant</div>{/* v784 : gris, le rouge est pour le retard */}
 
       <div>
-        <span style={label}>Commentaire <span style={{fontWeight:500,color:T.ink300}}>(optionnel)</span></span>
+        <span style={label}>Commentaire <span style={{fontWeight:500,color:T.ink500}}>(facultatif)</span></span>
         <textarea value={note} onChange={e=>setNote(e.target.value)} rows={3} maxLength={300} placeholder="Que s'est-il passé ? Ex. : échangeurs livrés avec 2 semaines de retard par le fournisseur…"
           style={{width:"100%",boxSizing:"border-box",padding:"8px 12px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,color:T.ink700,resize:"vertical",lineHeight:1.45}}/>
         <div style={{fontSize:FZ.xs,color:T.ink300,textAlign:"right",marginTop:2}}>{note.length}/300</div>
@@ -447,9 +480,9 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
       </div>
       {missing.length>0&&<div id="e-delay-missing" style={{fontSize:FZ.xs,color:T.ink500,marginTop:-8}}>Il manque : {missing.join(" · ")}</div>}
 
-      <div style={{borderTop:"1px solid "+T.line,paddingTop:12}}>
-        <button onClick={()=>setShowTypes(v=>!v)} style={{background:"none",border:"none",padding:0,fontSize:FZ.xs,fontWeight:500,color:T.ink500,cursor:"pointer",fontFamily:T.font}}>{showTypes?"▾":"▸"} Gérer les causes proposées ({delayTypes.length})</button>
-        {showTypes&&<div style={{marginTop:10}}>
+      {showTypes&&<div style={{borderTop:"1px solid "+T.line,paddingTop:12}}>{/* v784 : ouvert depuis ⋯ de la page (V758) */}
+        <div style={{display:"flex",alignItems:"center"}}><span style={{fontSize:FZ.sm,fontWeight:600,color:T.ink900}}>Causes proposées ({delayTypes.length})</span><button type="button" onClick={()=>setShowTypes(false)} style={{...linkBtn(),marginLeft:"auto"}}>Fermer</button></div>
+        <div style={{marginTop:10}}>
           <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:10}}>
             {delayTypes.map(t=>(
               <span key={t} style={{display:"inline-flex",alignItems:"center",gap:6,background:T.surface,borderRadius:999,padding:"4px 8px 4px 12px",fontSize:FZ.xs,color:T.ink700,fontWeight:500}}>
@@ -460,10 +493,10 @@ export function DelaysTab({data,delays,delayTypes,setDelayTypes,addDelayAllocati
           </div>
           <div style={{display:"flex",gap:6}}>
             <input type="text" value={newType} onChange={e=>setNewType(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addType();}} placeholder="Nouvelle cause…" maxLength={60} style={{flex:1,padding:"6px 8px",borderRadius:8,border:"1px solid "+T.line,fontSize:FZ.sm,fontFamily:T.font,color:T.ink700}}/>
-            <button onClick={addType} disabled={!newType.trim()} style={{padding:"6px 12px",borderRadius:8,border:"none",background:newType.trim()?T.teal500:T.surfaceAlt,color:newType.trim()?T.onFill:T.ink300,fontSize:FZ.xs,fontWeight:500,cursor:newType.trim()?"pointer":"default"}}>Ajouter</button>
+            <button type="button" className="e-btn e-btn-sec" onClick={addType} disabled={!newType.trim()} title={newType.trim()?undefined:"Écrivez d'abord le nom de la cause"} style={btn("sec","sm")}>Ajouter</button>
           </div>
-        </div>}
-      </div>
+        </div>
+      </div>}
     </div>
 
     </>}

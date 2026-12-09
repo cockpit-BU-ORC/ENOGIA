@@ -870,7 +870,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
 
     {kpi&&tab==="derives"&&kpiTab==="avancement"&&kpiDetail&&<KpiAvancement rows={fk} progress={progress}/>}
     {kpi&&tab==="derives"&&kpiTab==="qualite"&&<KpiQualite rows={fk} initialByPJ={initialByPJ} hasInitial={initialData.length>0} onOpenPj={pj=>{setFichePj({pj,n:Date.now()});setTab("fiche");}}/>}{/* v445 */}
-    {tab==="retardsKpi"&&<DelayInsights delays={delays} delayTypes={delayTypes}/>}
+    {tab==="retardsKpi"&&<DelayInsights data={data} delays={delays} delayTypes={delayTypes}/>}
 
     {tab==="sante"&&<SanteTab rows={fk} onSave={(pj,f)=>savePjMetaOverride&&savePjMetaOverride(pj,f)}/>}
     {tab==="statut"&&<StatutTab rows={fd} etatChoice={etatChoice} setEtatFor={setEtatFor} clientPresence={clientPresence} setClientPresenceFor={setClientPresenceFor} customEtats={customEtats||[]} setCustomEtats={superAdmin?setCustomEtats:null} etatEdits={etatEdits||{}} setEtatEdits={superAdmin?setEtatEdits:null} data={data}/>}

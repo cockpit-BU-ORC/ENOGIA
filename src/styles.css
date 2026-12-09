@@ -2206,3 +2206,13 @@ html, body { margin: 0; }
   .e-bell-acts { opacity: 1 !important; gap: 6px !important; margin-left: auto; }
   .e-bell-acts button { width: 36px !important; height: 36px !important; border: 1px solid var(--e-line, #DDE2EA) !important; border-radius: 8px !important; }
 }
+
+/* v784 : Manager › Retards au téléphone (requête de conteneur, jamais @media) — colonnes empilées, bouton pleine largeur */
+@container edelay (max-width: 640px) {
+  .e-delay-board { flex-direction: column; overflow-x: visible !important; }
+  .e-delay-board > div { max-width: none !important; width: 100%; max-height: none !important; flex: 0 0 auto !important; min-height: 0 !important; }
+  .e-gap-row { grid-template-columns: 76px minmax(0,1fr) auto !important; }
+  .e-gap-row .e-gap-bar { display: none; }
+  .e-gap-row .e-gap-txt { white-space: normal !important; }
+  .e-delay-new { margin-left: 0 !important; flex: 1 1 auto; }
+}

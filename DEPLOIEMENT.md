@@ -7069,3 +7069,13 @@ Demandé : « l'effet encre est très bien mais il doit quand même avoir un peu
 - Checklists de Tests (CheckList.js, `segBtn`) et livret (TestFiche.js, `seg`) : OK choisi sur `T.emerald600`, NOK sur `T.red600`, texte par `inkOn` (lisible en sombre) ; non choisi inchangé (filet). Même code que la RAI (`--r-ok`) et le passeport (`--pp-ok`).
 - Aucune clé `localStorage` nouvelle.
 - Fichiers : src/components/CheckList.js, src/components/TestFiche.js.
+
+## V784 — Retards plus lisibles
+
+Maquette v784 (maquettes-design/v784-retards.html) validée « GO A1 B1 C1 ».
+
+- **Déclarer** (ManagerParts.js, `DelaysTab`) : phrase-réponse (retards déclarés, jours, PJ décalés sans cause) ; bloc « À expliquer » (`delayGaps` : `r.drift` − jours déclarés, barre `GapBar` gris déclaré / hachuré rouge, « Déclarer N j » ouvre la fenêtre préremplie) ; causes sans retard en une ligne de liens (ex-bandes verticales) ; colonnes à filet ; cartes à filet sans ombre ni liseré, « +9 j » en rouge sans fond, « · 2 PJ » en gris, date par `dateWords`, croix au survol (`e-act`) et `askConfirm` (ex-bouton rouge plein) ; « Gérer les causes proposées » dans ⋯ (`MoreMenu`), « Ajouter » à filet ; avertissement de portée en gris dans la fenêtre (ex-`DelayScopeNote` rouge, toujours utilisé par la fiche projet).
+- **Analyse** (`DelayInsights`, reçoit `data`) : question en tête, `KpiRow band` avec « À expliquer », Retard par PJ en classement déclaré + à expliquer (ex-demi-camembert) ; camembert par cause gardé.
+- Téléphone : `@container edelay` (styles.css) — colonnes empilées, barre masquée, texte à la ligne.
+- Aucune clé `localStorage` nouvelle.
+- Fichiers : src/components/ManagerParts.js, src/components/ManagerPanel.js, src/styles.css.
