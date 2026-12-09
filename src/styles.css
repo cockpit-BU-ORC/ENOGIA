@@ -2216,3 +2216,11 @@ html, body { margin: 0; }
   .e-gap-row .e-gap-txt { white-space: normal !important; }
   .e-delay-new { margin-left: 0 !important; flex: 1 1 auto; }
 }
+
+/* v785 : Personnes et accès en largeur étroite (requêtes de conteneur, jamais @media) */
+@container eacc (max-width: 1000px) {
+  .enogia-access-grid { grid-template-columns: minmax(0,1fr) !important; }
+  .e-acc-roles { flex-direction: row !important; overflow-x: auto; padding-bottom: 4px; }
+  .e-acc-menu { display: none !important; }
+}
+@container epeople (max-width: 640px) { .e-pp-hide { display: none; } }

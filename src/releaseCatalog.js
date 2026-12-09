@@ -2501,4 +2501,8 @@ export const RELEASE_CATALOG = [
     ["Retards", "Maquette v784 (A1, B1, C1) : phrase-réponse en tête, bloc « À expliquer » (delayGaps : décalage du départ − jours déclarés, « Déclarer N j » prérempli), causes sans retard en une ligne de liens, cartes à filet sans ombre, « +9 j » sans fond, dates en mots, suppression par askConfirm au survol, avertissement en gris, « Gérer les causes » dans ⋯ ; téléphone par @container edelay"],
     ["Retards", "Analyse : question en tête, chiffres en bande, « À expliquer », Retard par PJ en classement déclaré + à expliquer (GapBar)"],
   ] },
+  { v: "785", t: "Personnes et accès plus lisibles", items: [
+    ["Personnes et accès", "Maquette v785 (A1, B1, C1) : Personnes en tableau à lire (nom, adresse, rôle, pôle, compétences, PJ), ligne ouverte au clic (rôle, pôle, compétences en Chip toggle, accueil et PJ, « Retirer » en texte rouge) ; explication dans HowTo, « Coller une liste » et « Personnes retirées » dans ⋯, filtre par rôle en liste, tri en Segmented"],
+    ["Personnes et accès", "Accès par page : liste des rôles à gauche (roleNav, comme Rôles), niveaux en mots à l'encre (LevelPicker), pages non enregistrées sur une ligne à trait orange, barre d'enregistrement seulement avec un changement ; Rôles : nom en titre, Renommer / Supprimer dans ⋯ ; Qui a quoi en mots, propriétaire par son nom, clic sur un rôle ouvre bien ses accès ; largeur étroite par @container eacc / epeople"],
+  ] },
 ];

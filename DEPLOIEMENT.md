@@ -7079,3 +7079,15 @@ Maquette v784 (maquettes-design/v784-retards.html) validée « GO A1 B1 C1 ».
 - Téléphone : `@container edelay` (styles.css) — colonnes empilées, barre masquée, texte à la ligne.
 - Aucune clé `localStorage` nouvelle.
 - Fichiers : src/components/ManagerParts.js, src/components/ManagerPanel.js, src/styles.css.
+
+## V785 — Personnes et accès plus lisibles
+
+Maquette v785 (maquettes-design/v785-acces.html) validée « GO A1 B1 C1 ».
+
+- **Personnes** (PeopleRoles.js) : tableau en lecture (`tableTh` / `tableTd`), une ligne s'ouvre au clic ou à Entrée : rôle, pôle, compétences en `Chip toggle`, blocs d'accueil, PJ d'un chef, PJ un par un, « Retirer … » (`btn dan`, `askConfirm`) et « Fermer » ; chaque changement s'enregistre tout de suite (comme avant). Explication dans `HowTo` ; « Coller une liste d'adresses » et « Voir les personnes retirées » dans `MoreMenu` ; filtre par rôle en liste (`selInk`), tri en `Segmented` ; plus de cartes à ombre. Téléphone : `@container epeople` masque adresse, pôle, compétences, PJ.
+- **Accès par page** (AccessPage.js) : liste des rôles à gauche (`roleNav`, partagée avec Rôles), niveaux en mots à l'encre avec point (`LevelPicker`, ex-cases colorées), « choisir un rôle » ; pages sans niveaux enregistrés sur une ligne à trait orange avec « Voir la liste » (ex-bandeau plein) ; barre d'enregistrement seulement avec un changement ou un message (ex-« Aucun changement en attente » toujours affiché), « Annuler » sans cadre.
+- **Rôles** : nom du rôle en titre, « Renommer le rôle » / « Supprimer le rôle » dans ⋯ ; une seule phrase (« Personne dans ce rôle… »).
+- **Qui a quoi** : niveaux écrits en mots (« lecture », « modifier », « admin », « — »), légende retirée, propriétaire par son nom (`nameFromEmail`) ; correction : un clic sur un rôle ouvre bien ses accès (`setPrevRole`).
+- Largeur étroite : `@container eacc` (rôles en ligne qui défile, aperçu du menu masqué), à la place du `@media (max-width: 1000px)`.
+- Aucune clé `localStorage` nouvelle.
+- Fichiers : src/components/PeopleRoles.js, src/components/AccessPage.js, src/styles.css.

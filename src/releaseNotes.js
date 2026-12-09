@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v785",
+    date: "2026-12-09",
+    title: "V785 : Personnes et accès plus lisibles",
+    items: [
+      { t: "Personnes et accès", d: "Personnes se lit en tableau ; un clic sur une ligne l'ouvre pour changer le rôle, le pôle ou les compétences (interrupteurs)", admin: true },
+      { t: "Personnes et accès", d: "Accès par page : les rôles à gauche, les niveaux en mots ; Qui a quoi écrit « lecture », « modifier », « admin » en clair", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v784",
     date: "2026-12-09",
     title: "V784 : Retards plus lisibles",

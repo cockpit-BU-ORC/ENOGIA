@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans Personnes et accès, une personne se lit en ligne de tableau et s'ouvre en modification au clic (compétences en `Chip toggle`) ; un niveau d'accès s'écrit en mots (`LevelPicker`, « lecture / modifier / admin »), jamais en lettre ou en case colorée ; la liste des rôles est la même à gauche dans Rôles et Accès par page (`roleNav`) ; la barre d'enregistrement n'apparaît qu'avec un changement. (V785)
 - dans Retards, ce qui reste à expliquer d'un PJ se lit par `delayGaps` (décalage du départ − jours déclarés) et se dessine par `GapBar` (gris déclaré, hachuré rouge à expliquer) ; une cause sans retard ne prend pas de colonne ; la page se met en page étroite par `@container edelay`. (V784)
 - un OK choisi (checklist, livret, RAI, passeport) est vert (`T.emerald600`), un NOK rouge (`T.red600`), texte par `inkOn` ; jamais un OK à l'encre seule (remplace l'encre de V739 pour OK). (V783)
 - dans la cloche, une ligne commence par une icône grise ou des initiales à filet (jamais de rond teinté), le point non lu est à l'encre et seul un retard (`late`) met du rouge (losange, pastille de la cloche par `actionsLate`) ; une date s'y écrit par `spanWords` / `whenNotif` ; dans Cash par mois, une case garde une part par statut (`parts`) ; un glisser se verrouille sur son sens (`axeOf`). (V782)
@@ -253,12 +254,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V785** : **Personnes et accès plus lisibles** : maquette v785 codée (A1, B1, C1 : Personnes en tableau, ligne ouverte au clic ; rôles à gauche dans Accès par page ; niveaux en mots ; barre d'enregistrement seulement avec un changement).
 - **V784** : **Retards plus lisibles** : maquette v784 codée (A1, B1, C1 : bloc « À expliquer » avec « Déclarer N j », causes sans retard en une ligne, cartes à filet, dates en mots ; Analyse : déclaré + à expliquer par PJ).
 - **V783** : **OK en vert, NOK en rouge** : dans les checklists et le livret de Tests, un OK choisi est vert, un NOK rouge (comme la RAI).
 - **V782** : **Cloche plus lisible, couleurs du cash par mois** : maquette v782 codée (A1, B1 : icône grise sans rond, point non lu à l'encre, retard en ◆ rouge, dates en mots, PO une par ligne, ✓ ⏱ à droite, pastille rouge seulement si retard) ; Cash par mois avec une part par statut et par case ; glisser verrouillé sur son sens dans le Calendrier.
 - **V781** : **PJ337 et PJ446 à part dans Configurations** : tranches d'expédiées « PJ337 » et « PJ446 » à part (`SHIP_ALONE`), pour ne calculer que leurs machines.
 - **V780** : **Calendrier plus lisible** : maquette v780 codée en gardant la page (étiquettes du bord sur la bande des jalons `jalBand`, colonne des PJ selon la largeur du calendrier, `@container ecal`, légende repliée et une ligne d'outils au téléphone, cadre à filet, « Comment faire ? », menu d'un jour allégé).
-- **V779** : **Une ligne par ORC dans le passeport** : une machine du parc SAV à plusieurs ORC (PJ337 : 40) donne PJxxx-1 à PJxxx-N, chacune avec son S/N (`legacyRows`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
