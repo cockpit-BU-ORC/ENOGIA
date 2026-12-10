@@ -7307,3 +7307,8 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 
 - Fiche projet › Fiche projet : la certification s'affiche dans « Équipe et client » mais ne se réglait que dans « Machine » depuis la V772 ; « Modifier » sur Équipe et client propose maintenant aussi la certification attendue (CertifTag, même enregistrement).
 - Aucune clé `localStorage`. Fichier : ManagerFiche.js.
+
+## V808 — Bulles de Configurations qui défilent
+
+- Passeport ORC › Configurations du Parc Machines : la bulle d'une case (prévu, monté, machines du même projet à cocher) grandissait avec son contenu et sortait de l'écran sans défiler (grands projets multi-ORC) ; elle est bornée à la hauteur de l'écran et défile.
+- Aucune clé `localStorage`. Fichier : PassportConfigs.js.

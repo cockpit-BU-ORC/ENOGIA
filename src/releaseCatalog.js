@@ -2577,4 +2577,7 @@ export const RELEASE_CATALOG = [
   { v: "807", t: "Certification dans Équipe et client", items: [
     ["Fiches projet", "Bloc Équipe et client en modification : CertifTag (même enregistrement que Machine) au-dessus de ChefsEpcEditor"],
   ] },
+  { v: "808", t: "Bulles de Configurations qui défilent", items: [
+    ["Passeport ORC", "PassportConfigs : popBox et CellPop bornés à la hauteur de l'écran (maxHeight, overflowY auto, overscroll contain, data-no-spring)"],
+  ] },
 ];

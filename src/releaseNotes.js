@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v808",
+    date: "2026-12-10",
+    title: "V808 : bulles de Configurations qui défilent",
+    items: [
+      { t: "Passeport ORC", d: "Dans Configurations du Parc Machines, la bulle d'une case ne dépasse plus de l'écran : elle défile, même avec beaucoup de machines du même projet à cocher" },
+    ],
+  },
+  {
     id: "2026-12-v807",
     date: "2026-12-10",
     title: "V807 : certification dans Équipe et client",

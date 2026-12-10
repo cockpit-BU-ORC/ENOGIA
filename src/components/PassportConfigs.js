@@ -45,7 +45,7 @@ function CellPop({ at, title, sub, value, opts, refV, onPick, onClose }) {
   const list = sortOpts([...new Set([...(opts || []), ...(refV ? [refV] : []), ...(has(value) ? [value] : [])])]);
   const W = 300, left = Math.max(8, Math.min(at.left, window.innerWidth - W - 8)), top = Math.max(8, Math.min(at.bottom + 6, window.innerHeight - 260));
   const chip = on => ({ ...btn(on ? "pri" : "sec", "sm"), minHeight: 28 });
-  return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label={title} style={{ position: "fixed", left, top, width: W, zIndex: 80, background: T.card, color: T.ink900, fontFamily: T.font, borderRadius: 16, boxShadow: T.shadowPop || T.shadowCard, padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
+  return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label={title} data-no-spring style={{ position: "fixed", left, top, maxHeight: Math.max(160, window.innerHeight - top - 8), overflowY: "auto", overscrollBehavior: "contain", width: W, zIndex: 80, background: T.card, color: T.ink900, fontFamily: T.font, borderRadius: 16, boxShadow: T.shadowPop || T.shadowCard, padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
     <div><b style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{title}</b>{sub && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{sub}</div>}</div>
     <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{list.length ? list.map(o => <button key={o} type="button" aria-pressed={value === o} onClick={() => onPick(o)} style={chip(value === o)}>{o}{o === refV ? " · réf." : ""}</button>)
       : <span style={{ fontSize: FZ.xs, color: T.ink500 }}>Aucun choix proposé : saisissez la valeur</span>}</div>
@@ -92,7 +92,9 @@ function usePopClose(box, onClose) {
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }, d = e => { if (box.current && !box.current.contains(e.target)) onClose(); };
     window.addEventListener("keydown", k); document.addEventListener("pointerdown", d); return () => { window.removeEventListener("keydown", k); document.removeEventListener("pointerdown", d); }; }, [box, onClose]);
 }
-const popBox = (W, pos) => ({ position: "fixed", ...pos, width: W, boxSizing: "border-box", zIndex: 80, background: T.card, color: T.ink900, fontFamily: T.font, borderRadius: 16, boxShadow: T.shadowPop || T.shadowCard, padding: 14, display: "flex", flexDirection: "column", gap: 12 });
+// v808 (signalé : « on ne peut pas scroller sur la page d'attribution des composants quand trop de modules en ont déjà un ») : une bulle ne
+// dépasse jamais l'écran ; plus haute que la place, elle défile dans sa hauteur (beaucoup de machines du même projet à cocher)
+const popBox = (W, pos) => ({ position: "fixed", ...pos, maxHeight: Math.max(160, window.innerHeight - (pos.top || 8) - 8), overflowY: "auto", overscrollBehavior: "contain", width: W, boxSizing: "border-box", zIndex: 80, background: T.card, color: T.ink900, fontFamily: T.font, borderRadius: 16, boxShadow: T.shadowPop || T.shadowCard, padding: 14, display: "flex", flexDirection: "column", gap: 12 });
 // bulle d'une case de machine : nécessaire (configuration voulue) et composant installé (bon par défaut, « Pas le bon composant » sinon) ;
 // en lecture seule, la bulle montre les deux valeurs en entier
 // v638 (demandé : « pouvoir matcher la configuration machine sur plusieurs machines du même projet (case à cocher), par exemple PJ461 ») :
@@ -112,7 +114,7 @@ function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNee
   const W = 340, pos = popPos(at, W, (ro ? 230 : 380) + (!ro && S.length ? 40 + 26 * Math.ceil(S.length / 3) : 0));
   const chip = on => ({ ...btn(on ? "pri" : "sec", "sm"), minHeight: 30 });
   const lab = { fontSize: FZ.xs, fontWeight: 600, color: T.ink500 };
-  return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label={x.r.pj + " · " + c.l} className="enogia-fade-in" style={popBox(W, pos)}>
+  return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label={x.r.pj + " · " + c.l} className="enogia-fade-in" data-no-spring style={popBox(W, pos)}>
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={x.r.pj} etat={x.r.etat} /><b style={{ fontSize: FZ.sm, fontWeight: 600 }}>{c.l}</b></div>
     {!ro && S.length > 0 && <div role="group" aria-label="Appliquer aussi aux autres machines du projet" style={{ display: "flex", flexDirection: "column", gap: 4, background: T.surface, borderRadius: 10, padding: "8px 10px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ fontSize: FZ.xs, fontWeight: 600, color: T.ink700, flex: 1 }}>Appliquer aussi à</span>
@@ -148,7 +150,7 @@ function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNee
 // bulle d'une case d'information (fiche de lancement de fab)
 function InfoPop({ at, x, c, v, onOpen, onClose }) {
   const box = useRef(null); usePopClose(box, onClose);
-  return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label={x.r.pj + " · " + c.l} className="enogia-fade-in" style={popBox(300, popPos(at, 300, 150))}>
+  return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label={x.r.pj + " · " + c.l} className="enogia-fade-in" data-no-spring style={popBox(300, popPos(at, 300, 150))}>
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={x.r.pj} etat={x.r.etat} /><b style={{ fontSize: FZ.sm, fontWeight: 600 }}>Fiche de lancement de fab</b></div>
     <span style={{ fontSize: FZ.md || 16, fontWeight: 600 }}>{v || "pas encore commencée"}</span>
     {onOpen && <button type="button" onClick={onOpen} style={{ ...btn("sec", "sm"), alignSelf: "flex-start" }}>Ouvrir le passeport du {x.r.pj}</button>}

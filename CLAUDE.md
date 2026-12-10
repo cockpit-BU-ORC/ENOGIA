@@ -153,7 +153,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - une ligne de la fiche de lancement de fab se lit par `baseLines` / `launchLines` (src/launchTiles.js : configuration machine par `machineState`, pièce par `partOf`) et se valide dans `L.checks[id] = { v }` (valeur changée = à revalider) ; retirer une ligne (`L.off`) ne touche jamais la configuration machine ; l'état des lieux des caisses se calcule par `caisseReport` (même `ordoCrates` que Production ORC), lu à la demande, jamais écrit depuis la fiche. (V678)
 - une valeur de la configuration machine se lit dans la fiche de lancement de fab par `cfgFallback` quand la fiche est vide, et l’autre machine du même projet par `sibLaunchOf` ; plus de page Design dans le passeport : ses champs sont dans la configuration machine. (V677)
 - un tableau de référence du BE (sélection de pompes, etc.) entre par les Réglages du passeport (aperçu, « Oui » du propriétaire) dans `machines` sans les prix ; les propositions se calculent par un module testé (`pumpCycle.js`) ; jamais le fichier dans le dépôt. (V676)
-- une fenêtre (pop-up) ne défile jamais de côté : on l'élargit (jusqu'à la largeur de l'écran) et on laisse passer à la ligne les libellés longs ; seul le défilement vertical est permis. (V674)
+- une fenêtre (pop-up) ne défile jamais de côté : on l'élargit (jusqu'à la largeur de l'écran) et on laisse passer à la ligne les libellés longs ; seul le défilement vertical est permis ; une bulle ou une fenêtre ne dépasse jamais la hauteur de l'écran (`maxHeight` + défilement). (V674, V808)
 - Passeport ORC s'ouvre sur son accueil (`PassportHome`, calculs dans `passportHome.js` avec un test) ; une animation continue de cet accueil (image qui flotte, point « à jour », rail du parc) reste immobile si « réduire les animations » ; une page posée dans un aperçu étroit se met en page par requête de conteneur, pas par `@media`. (V673)
 - une rubrique de la fiche de lancement de fab se valide (`L.valid[k]`, Fermer / Valider) et une étape du passeport se clôture (`P.closed`) sans devenir en lecture seule ; dans la RAI, désignation (`row.nm`) et S/N restent deux champs, la liste des composants d'un PJ se lit par `raiSections(gamme, R)` (`compAdd` / `compOff`) et une photo importée se range par `photoPlace.js` ; un champ enregistré se signale par `savedAt`. (V672)
 - roue, injecteur, bouchages se règlent aussi dans le passeport et Configurations : le choix passe par `needWrites` (prévu de Turbines par `saveTurbPrevu`, recopié dans la fiche de lancement de fab si elle existe) ; ce que Turbines a monté reste prioritaire ; une page qui en ouvre une autre pose un retour (`setNavBack`, src/navBack.js). (V671, assouplit V667)
@@ -274,12 +274,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V808** : **Bulles de Configurations qui défilent** : la bulle d'une case ne sort plus de l'écran.
 - **V807** : **Certification dans Équipe et client** : la certification attendue se règle depuis le bloc où elle se lit.
 - **V806** : **Vibrations par turbine, signature réparée, alerte de lien SAV** : un tableau par turbine, écran noir de Signature corrigé, PJ en tête de l'intervention, triangle au planning.
 - **V805** : **Ticket et intervention du même projet** : liste de tickets limitée au projet, lien incohérent signalé et bloqué.
 - **V804** : **Planning SAV, interventions en même temps et absences** : couloirs par personne (cause d'INT-089), absences en un bloc nommé.
 - **V803** : **Tests plus lisibles, recherche rapide SAV** : vibrations en tableau A | B, présence dans « Qui teste ? », n° de carte SIM obligatoire, avancement au banc en couleur ; recherche rapide SAV, outils de reprise en bêta seulement.
-- **V802** : **Toutes les interventions datées au planning SAV** : ligne « hors équipe », une seule date ou dates inversées acceptées, frise étendue.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
