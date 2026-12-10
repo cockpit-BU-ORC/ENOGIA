@@ -269,11 +269,27 @@ export function dedupeNames(list) {
 }
 // nom canonique d'une personne d'après l'équipe ; interventions recopiées avec les noms canoniques (responsable, appui sans doublon)
 export function canonOf(techs) { const m = new Map(dedupeNames(techs).map(n => [nameKey(n), n])); return n => (n ? m.get(nameKey(n)) || String(n).trim() : n); }
+// v802 (INT-089 absente du calendrier) : dates d'une intervention remises en forme pour toutes les vues — jour seul (« 2026-12-10T08:00 »
+// → « 2026-12-10 »), une seule date = intervention d'un jour, dates inversées remises dans l'ordre ; rien n'est écrit en base
+const dayOf = v => { const s = String(v || "").trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : ""; };
+export function interDates(i) {
+  let a = dayOf(i && i.a), b = dayOf(i && i.b);
+  if (!a && !b) return { a: "", b: "" };
+  if (!a) a = b; if (!b) b = a; if (b < a) [a, b] = [b, a];
+  return { a, b };
+}
 export function normInters(inters, canon) {
   const out = {};
-  Object.entries(inters || {}).forEach(([id, i]) => { if (!i) return; const resp = canon(i.resp), who = dedupeNames((Array.isArray(i.who) ? i.who : []).map(canon)).filter(n => nameKey(n) !== nameKey(resp));
-    out[id] = resp === i.resp && who.length === (i.who || []).length && who.every((n, k) => n === i.who[k]) ? i : { ...i, resp, who }; });
+  Object.entries(inters || {}).forEach(([id, i]) => { if (!i) return; const resp = canon(i.resp), who = dedupeNames((Array.isArray(i.who) ? i.who : []).map(canon)).filter(n => nameKey(n) !== nameKey(resp)), dt = interDates(i);
+    const same = resp === i.resp && who.length === (i.who || []).length && who.every((n, k) => n === i.who[k]) && (!dt.a || (dt.a === i.a && dt.b === i.b));
+    out[id] = same ? i : { ...i, resp, who, ...(dt.a ? { a: dt.a, b: dt.b } : {}) }; });
   return out;
+}
+// v802 : personnes qui ont une intervention datée mais ne sont pas (ou plus) dans l'équipe : le planning leur donne une ligne « hors équipe »
+export function offTeam(inters, techs) {
+  const k = new Set((techs || []).map(nameKey)), out = new Map();
+  Object.values(inters || {}).forEach(i => { if (!i || !i.a || !i.b || i.st === "Annulée") return; interTeam(i).forEach(n => { if (!k.has(nameKey(n)) && !out.has(nameKey(n))) out.set(nameKey(n), n); }); });
+  return [...out.values()].sort((x, y) => x.localeCompare(y, "fr"));
 }
 // dernière mise à jour d'un ticket : champ upd (posé à chaque enregistrement depuis la V697), sinon le plus récent de : demande, clôture, commentaires d'étape
 export function ticketUpdated(t) {
@@ -294,9 +310,13 @@ export function staleTicketLinks(tickets, iid, tk) {
   return Object.entries(tickets || {}).filter(([id, t]) => id !== tk && ((t && t.inters) || []).includes(iid)).map(([id, t]) => [id, { ...t, inters: t.inters.filter(x => x !== iid) }]);
 }
 // jours affichés par le planning des équipes : du lundi 6 mois avant aujourd'hui jusqu'au 31 décembre de l'année suivante
-export function planDays(today) {
-  const end = (Number(String(today).slice(0, 4)) + 1) + "-12-31", out = []; let d = mondayOf(isoD(new Date(new Date(today + "T12:00:00").getTime() - 182 * dayMs)));
-  while (d <= end && out.length < 1200) { out.push(d); const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoD(x); }
+export function planDays(today, inters) {
+  // v802 : la frise s'étend aussi jusqu'aux interventions plus anciennes (3 ans au plus) ou plus lointaines (fin de leur année)
+  const L = Object.values(inters || {}).filter(i => i && i.a && i.b && i.st !== "Annulée"), far = isoD(new Date(new Date(today + "T12:00:00").getTime() - 3 * 365 * dayMs));
+  let end = (Number(String(today).slice(0, 4)) + 1) + "-12-31"; L.forEach(i => { if (i.b > end) end = i.b.slice(0, 4) + "-12-31"; });
+  let start = isoD(new Date(new Date(today + "T12:00:00").getTime() - 182 * dayMs)); L.forEach(i => { if (i.a < start && i.a >= far) start = i.a; });
+  const out = []; let d = mondayOf(start);
+  while (d <= end && out.length < 2400) { out.push(d); const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + 1); d = isoD(x); }
   return out;
 }
 // interventions datées sans technicien (ligne « Non attribué » du planning)

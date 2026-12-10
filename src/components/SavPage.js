@@ -23,7 +23,7 @@ import { smooth } from "../scrollMode";
 import { burstAt, stampOn, checkOn, savedAt } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
 import { ticketChoices, TICKET_TYPES, typeOf, flowOf, PRIOS, DEFAULT_PRIO, prioOf, prioRank, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
   nextTicketId, nextInterId, isClosed, ticketAge, interCost, interTeam, interDays, planBars, dayLoad, workDaysFrom, mondayOf,
-  acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
+  acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, offTeam, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
 import { machinesOf } from "../turbineNeeds";
 import { elementsOf } from "../passport";
 import { lazyPage } from "../chunkReload";
@@ -600,7 +600,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
   const [z, setZ0] = useState(() => { try { const v = localStorage.getItem("enogia_sav_zoom"); return v != null && ZOOMS[+v] ? +v : 3; } catch (e) { return 3; } });
   const setZ = n => { const v = Math.max(0, Math.min(ZOOMS.length - 1, n)); setZ0(v); try { localStorage.setItem("enogia_sav_zoom", String(v)); } catch (e) { /* stockage indisponible */ } };
   const colPx = ZOOMS[z], labW = 170;
-  const days = useMemo(() => planDays(t0), [t0]); // v697 (retours du SAV : « date d'arrêt du planning à N+1 ») : 6 mois de passé → 31 décembre de l'année suivante
+  const days = useMemo(() => planDays(t0, inters), [t0, inters]); // v697 (retours du SAV : « date d'arrêt du planning à N+1 ») : 6 mois de passé → 31 décembre de l'année suivante
   const N = days.length;
   const { X, WD, idxOf, W } = useMemo(() => { const X = [], WD = [], idxOf = {}; let x = 0; days.forEach((d, i) => { const w = isWE(d) ? Math.round(colPx * 0.55) : colPx; X.push(x); WD.push(w); idxOf[d] = i; x += w; }); return { X, WD, idxOf, W: labW + x }; }, [days, colPx]);
   const idxAt = px => { let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (X[m] <= px) lo = m; else hi = m - 1; } return lo; };
@@ -611,6 +611,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
   const page = dir => { const el = scRef.current; if (el) el.scrollBy({ left: dir * Math.round((el.clientWidth - labW) * 0.85), behavior: smooth() }); };
   // à l'ouverture : la semaine passée à gauche ; au zoom : garder le premier jour visible
   useEffect(() => { const el = scRef.current; if (!el) return; if (first.current == null) goToday(); else { el.scrollLeft = X[idxOf[first.current] || 0]; onScroll(); } }, [colPx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const outs = offTeam(inters, techs); // v802 : une intervention d'une personne hors de l'équipe garde sa ligne
   const bars = planBars(inters, techs), clash = clashSet(inters), load = dayLoad(inters, techs, days), loadOf = {}; /* v425 : conflits de personnes */ load.forEach(x => { loadOf[x.d] = x; });
   const dems = Object.entries(demandes).map(([id, d]) => ({ id, ...d })).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const isMine = d => d.byEmail && me && d.byEmail.toLowerCase() === me.toLowerCase();
@@ -706,7 +707,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
               return <span key={p.id} title={(named ? "Demande en attente : " + p.pj + " · " + (p.obj || "") + (p.by ? " · " + p.by : "") : "Demande en attente" + (p.by ? " de " + p.by : " d'un autre chef de projet")) + " · " + fd(p.from) + " → " + fd(p.to) + " (" + p.n + " j)"}
                 style={{ position: "absolute", top: 6 + p.lane * LANE, height: LANE - 4, ...pos, boxSizing: "border-box", borderRadius: 4, border: "1px dashed " + T.amber500, background: hatch(T.amber100, T.card), color: T.amber600, fontSize: 12, fontWeight: 500, lineHeight: (LANE - 6) + "px", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", pointerEvents: "auto" }}>{pos.width >= 60 ? txt : ""}</span>; })}
           </SRow>
-          {techs.length ? techs.map(tc => <SRow labW={labW} width={W} key={tc} label={tc} ink={canEdit ? T.ink900 : T.ink500} grey={!canEdit} h={canEdit ? 40 : 32}>
+          {techs.length || outs.length ? [...techs, ...outs].map(tc => <SRow labW={labW} width={W} key={tc} label={tc} sub={outs.includes(tc) ? "hors équipe" : undefined} ink={canEdit ? T.ink900 : T.ink500} grey={!canEdit} h={canEdit ? 40 : 32}>
             {days.map(d => { const why = !isWE(d) && unavailableWhy(dispo, tc, d); return <div key={d} {...(canEdit ? dnd.dropProps(tc + "|" + d, p => !!p, p => moveTo(p, tc, d)) : {})} title={why ? tc + " · " + why : undefined} style={{ ...cellLine(d), background: dnd.over === tc + "|" + d ? T.amber100 : why === "Formation" ? hatch("color-mix(in srgb, " + T.teal600 + " 30%, transparent)", "transparent") : why ? hatch("color-mix(in srgb, " + T.violet600 + " 22%, transparent)", "transparent") : dayBg(d) }} />; })}
             {(bars[tc] || []).map(b => { const sp = span(b.from, b.to); if (!sp) return null; const [i0, i1] = sp, pos = pxOf(i0, i1);
               const base = { position: "absolute", top: canEdit ? 5 : 6, bottom: canEdit ? 5 : 6, ...pos, borderRadius: 4, boxSizing: "border-box" };

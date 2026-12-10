@@ -2556,4 +2556,7 @@ export const RELEASE_CATALOG = [
     ["Tests", "Étape Checklist de tests à la forme de la checklist de debug : avancement global, une ligne par famille (ouvre la fenêtre sur sa rubrique, CheckDialog start), signature des testeurs, « Reprendre la checklist »"],
     ["Tests", "BenchCard (Au banc maintenant) : Configuration, Debug et Tests (usePjBook, debugProgress, vibrations et vitesses comprises) et le total"],
   ] },
+  { v: "802", t: "Toutes les interventions datées au planning SAV", items: [
+    ["SAV / MES", "normInters remet les dates en forme (interDates : jour seul, une date = un jour, dates inversées) ; offTeam : ligne « hors équipe » pour une personne absente de l'équipe ; planDays(today, inters) s'étend aux interventions (3 ans en arrière au plus) ; test src/savV802.test.js"],
+  ] },
 ];

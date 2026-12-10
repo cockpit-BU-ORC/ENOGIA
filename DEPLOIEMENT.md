@@ -7258,3 +7258,12 @@ Maquette A « Classeur d'atelier » (maquettes-design/v801-documents.html) valid
 - `TestsChecklistStep` : porte-bloc + avancement global + une ligne par famille (demandes du client à part) qui ouvre la fenêtre sur sa rubrique (`start`) + signature des testeurs + « Reprendre la checklist ».
 - Page Tests › Par semaine, `BenchCard` : Configuration, Debug, Tests et total.
 - Aucune clé `localStorage`. Fichiers : DocCover.js, DebugChecklist.js, TestFiche.js, TestsTab.js.
+
+## V802 — Toutes les interventions datées au planning SAV
+
+Signalé : « INT-089 n'apparaît pas dans le calendrier ». Le planning ne dessinait une intervention que sur la ligne d'un technicien de l'équipe (ou « Non attribué » sans personne), avec deux dates dans l'ordre et dans la frise (6 mois en arrière → fin de l'année suivante).
+
+- `interDates` / `normInters` (savModel.js) : une seule date = un jour, dates inversées remises dans l'ordre, heure retirée ; rien n'est écrit en base.
+- `offTeam` : une personne affectée mais absente de l'équipe a sa ligne « hors équipe ».
+- `planDays(today, inters)` : frise étendue aux interventions plus anciennes (3 ans au plus) ou plus lointaines.
+- Une intervention « Annulée » reste hors du planning (voulu). Aucune clé `localStorage`. Fichiers : savModel.js, SavPage.js, savV802.test.js.

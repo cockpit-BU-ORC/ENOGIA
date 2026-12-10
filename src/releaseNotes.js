@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v802",
+    date: "2026-12-10",
+    title: "V802 : toutes les interventions datées au planning SAV",
+    items: [
+      { t: "SAV / MES", d: "Une intervention dont le technicien n'est plus dans l'équipe s'affiche sur une ligne « hors équipe » ; une intervention avec une seule date, des dates inversées ou lointaines apparaît aussi au planning" },
+    ],
+  },
+  {
     id: "2026-12-v801",
     date: "2026-12-10",
     title: "V801 : livret à la couleur de la gamme, checklists sur porte-bloc",

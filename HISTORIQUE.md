@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V796** : **Livret sans numéros devant les titres** : bascule « Numéros devant les titres » dans « Modifier le livret » (2.1, 4.5… et numéros de chapitre retirés partout où le livret se lit).
 - **V795** : **Montants au centime dans Finance** : jalons, contrat et encaissements acceptent deux décimales ; un montant rond reste sans centimes.
 - **V794** : **Une couleur par étape, horloge pour les retards** : maquette v794 codée (A2 avec une seule couleur de production au Gantt, B1 horloge, C2 deux polices).
 - **V793** : **SAV / MES, sous-pages plus lisibles** : maquette v793 codée (B1, C1 ; Compétences inchangée : disponibilités en mots, Parc en cinq colonnes, KPI sans cases vides, demandes sans trait orange).
