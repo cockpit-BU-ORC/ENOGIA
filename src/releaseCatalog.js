@@ -2601,4 +2601,7 @@ export const RELEASE_CATALOG = [
   { v: "815", t: "Site plus fluide", items: [
     ["Accueil", "useAppData : mises à jour des gros documents (machines, SAV, demandes SAV, achats, prodTurbines) en startTransition (later) ; App : livret de Tests lu sur Tests, transports et Cash in produit sur l'accueil, livrables dans le Manager ou la fiche projet en fenêtre (popPage déclaré plus haut)"],
   ] },
+  { v: "816", t: "Configurations plus fluide", items: [
+    ["Passeport ORC", "PassportConfigs : colSig mémorisé par document (plus de JSON.stringify des réglages à chaque image du défilement) ; signature d'une ligne sans P.hist ; fenêtre de lignes mise à jour en startTransition"],
+  ] },
 ];

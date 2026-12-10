@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v816",
+    date: "2026-12-10",
+    title: "V816 : Configurations plus fluide",
+    items: [
+      { t: "Passeport ORC", d: "Configurations du Parc Machines défile et se met à jour plus vite, sans changement de mise en page" },
+    ],
+  },
+  {
     id: "2026-12-v815",
     date: "2026-12-10",
     title: "V815 : site plus fluide",

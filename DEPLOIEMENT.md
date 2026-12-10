@@ -7358,3 +7358,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Lus seulement à l'écran qui s'en sert : livret de Tests (page Tests), transports et Cash in produit (accueil), livrables (Manager ou fiche projet en fenêtre). Passeport, SAV, Achats et Tests restent lus partout (menu, cloche, fiche d'un PJ).
 - À vérifier en bêta : accueil (transports, cadran produit), Tests › livret, fiche projet › livrables.
 - Aucune clé `localStorage`. Fichiers : useAppData.js, App.js.
+
+## V816 — Configurations plus fluide
+
+- Passeport ORC › Configurations du Parc Machines, même mise en page : la signature des réglages (composants, éléments, références…) n'est plus recalculée à chaque image du défilement ; l'historique d'un passeport (qui grossit à chaque modification) n'entre plus dans la comparaison des lignes ; les lignes qui entrent au défilement se dessinent sans bloquer le défilement (`startTransition`).
+- À mesurer en production avec « Relevé des temps » (propriétaire).
+- Aucune clé `localStorage`. Fichier : PassportConfigs.js.

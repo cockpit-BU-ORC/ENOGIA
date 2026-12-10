@@ -2,7 +2,7 @@
 // fiches de lancement de fab (src/passportConfigs.js). Bandeau : répartition des valeurs pour la vue filtrée ; table : une ligne par PJ,
 // colonnes groupées par famille, écart à la référence de la gamme surligné (second signe : « ≠ » et infobulle) ; filtres gamme, état,
 // écarts seulement ; export Excel. Clic sur une ligne = le passeport du PJ.
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, startTransition } from "react";
 import { createPortal } from "react-dom";
 import { T, FZ, btn, inkOn, isDarkMode } from "../theme";
 import { PjPlate, getPjMeta, isEpc } from "../pjMeta";
@@ -208,7 +208,8 @@ function PerfPanel({ onClose }) {
 export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc, achatsDoc, savDoc }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
   // v639 (piste 2 contre le gel : « ne recalculer que les machines modifiées ») : chaque mise à jour de la base donne un document neuf ;
   // les colonnes ne se refont que si leurs réglages changent (composants, éléments, listes électriques, références par gamme)
-  const colSig = JSON.stringify([doc.components, doc.elements, doc.elecLists, doc.standards, doc.machineFamilies, addedOf(doc)]); // v695 : éléments ajoutés sur des machines
+  // v816 (« le Parc de configuration machines est bien lent ») : signature calculée une fois par version du document, plus à chaque image du défilement
+  const colSig = useMemo(() => JSON.stringify([doc.components, doc.elements, doc.elecLists, doc.standards, doc.machineFamilies, addedOf(doc)]), [doc]); // v695 : éléments ajoutés sur des machines
   const allColsFull = useMemo(() => configColumns(doc), [colSig]); // eslint-disable-line react-hooks/exhaustive-deps
   // v642 (demandé : « toutes les colonnes dispo et visibles, pas de bouton supplémentaire ») : plus de choix de famille (V640) ;
   // la vitesse vient du choix des machines (en cours, ou expédiées par tranche de 100 PJ)
@@ -281,7 +282,9 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   // sinon la ligne d'avant est gardée telle quelle (même objet : sa rangée du tableau n'est pas redessinée)
   const all = useMemo(() => { const t0 = performance.now(); let nNew = 0; const C = rowCache.current, next = new Map(), L = (doc && doc.launch) || {}, P = (doc && doc.pass) || {};
     const out = dataSel.filter(r => !/X{2,}/i.test(r.pj)).map(r => {
-      const sig = JSON.stringify([r.pj, r.gamme, r.etat, r.legacy, r.nomProjet, L[r.pj], P[r.pj], liveMap.get(r.pj)]), old = C.get(r.pj);
+      // v816 : l'historique du passeport (hist, qui grossit à chaque modification) n'entre pas dans la signature : il ne change aucune case
+      const P1 = P[r.pj], Pn = P1 && P1.hist ? { ...P1, hist: undefined } : P1;
+      const sig = JSON.stringify([r.pj, r.gamme, r.etat, r.legacy, r.nomProjet, L[r.pj], Pn, liveMap.get(r.pj)]), old = C.get(r.pj);
       if (old && old.sig === sig && old.cols === allCols) { next.set(r.pj, old); return old.x; }
       nNew++; const x0 = configRows([r], doc, allCols, liveOf)[0]; if (!x0) return null;
       const x = { ...x0, nd: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.state === "diff").length, no: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.own).length };
@@ -309,7 +312,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   // plus une marge au-dessus et au-dessous ; deux rangées vides gardent la hauteur totale (barre de défilement juste)
   const boxEl = useRef(null), [win, setWin] = useState({ top: 0, h: 800 }), [rowH, setRowH] = useState(CELL_H + 6), raf = useRef(0);
   const setBox = React.useCallback(el => { boxEl.current = el; fitRef(el); if (el) setWin({ top: el.scrollTop, h: el.clientHeight }); }, [fitRef]);
-  const onScroll = () => { setPop(p => (p ? null : p)); cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(() => { const el = boxEl.current; if (el) setWin(w => (w.top === el.scrollTop && w.h === el.clientHeight ? w : { top: el.scrollTop, h: el.clientHeight })); }); };
+  const onScroll = () => { setPop(p => (p ? null : p)); cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(() => { const el = boxEl.current; if (el) { const top = el.scrollTop, h = el.clientHeight; startTransition(() => setWin(w => (w.top === top && w.h === h ? w : { top, h }))); } }); }; // v816 : les lignes qui entrent se dessinent sans bloquer le défilement
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   useEffect(() => { const el = boxEl.current; if (el) setWin(w => (w.h === el.clientHeight ? w : { ...w, h: el.clientHeight })); }, [fitH]);
   useEffect(() => { const el = boxEl.current, tr = el && el.querySelector("tbody tr[data-row]"); const h = tr && tr.getBoundingClientRect().height; if (h && Math.abs(h - rowH) > 0.5) setRowH(h); }, [rowH, list.length, fold]); // hauteur réelle d’une rangée (mesurée une fois affichée)

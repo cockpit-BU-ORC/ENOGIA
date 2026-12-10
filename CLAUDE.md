@@ -279,12 +279,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V816** : **Configurations plus fluide** : moins de calculs au défilement et aux mises à jour, même mise en page.
 - **V815** : **Site plus fluide** : gros documents mis à jour en arrière-plan, documents d'un seul écran lus à la demande.
 - **V814** : **Remettre une case à définir** : « Remettre à définir (?) » dans la bulle d'une case de Configurations.
 - **V813** : **Signer la checklist en grand** : grand bouton de signature dans la checklist de debug.
 - **V812** : **Signer et valider en grand** : barre d'action en bas (RAI, fiche de lancement de fab, étapes du passeport, signature des PV).
 - **V811** : **Rappel du point de la semaine** : bandeau sur l'accueil des chefs de projet tant qu'un projet n'a pas son point de la semaine.
-- **V810** : **Échéance des actions modifiable** : date de chaque action dans « Remplir la semaine », action cliquable dans le point.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
