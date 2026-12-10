@@ -2613,4 +2613,7 @@ export const RELEASE_CATALOG = [
   { v: "819", t: "Le test en cours sur l'accueil", items: [
     ["Accueil", "testPlan.currentTest (testé) : test « en cours », sinon le prochain à faire, dans l'ordre de progressOf ; cadran « Au banc aujourd'hui » : nom de la machine puis « en cours : … » / « à suivre : … », barre et compte empilés à droite"],
   ] },
+  { v: "820", t: "Derniers cadrans d'accueil triés", items: [
+    ["Accueil", "Cadrans « à voir » tranchés : retirés Ligne d'atelier (→ parcours), Mes demandes (→ focus), Avancement moyen (→ pjs) via HOME_ALIAS ; gardés La journée, Avancement des projets (Excel) ; Objectifs de la semaine dans l'accueil atelier, SKID ORC à faire livrer (livAtelier) dans l'accueil achats"],
+  ] },
 ];

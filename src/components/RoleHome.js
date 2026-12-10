@@ -233,7 +233,7 @@ const gapTone = v => (Math.abs(v) < 1000 ? T.ink500 : v < 0 ? T.red600 : T.emera
 function RepSwitch({ build }) { const [k, setK] = React.useState("chef");
   return build(k, <Segmented label="Répartir par" options={[["chef", "Chef de projet"], ["pays", "Pays"], ["gamme", "Gamme"]]} value={k} onChange={setK} />); }
 // v817 : cadrans fusionnés — une disposition enregistrée qui les nomme encore reçoit le cadran qui les remplace
-export const HOME_ALIAS = { depBoard: "departs", depMois: "depQuarter", parChef: "repartition", parPays: "repartition", parGamme: "repartition", alertes: "surveiller", todo: "focus", visites: "fat", cash: "encaisser" };
+export const HOME_ALIAS = { depBoard: "departs", depMois: "depQuarter", parChef: "repartition", parPays: "repartition", parGamme: "repartition", alertes: "surveiller", todo: "focus", visites: "fat", cash: "encaisser", ligne: "parcours", demandes: "focus", avance: "pjs" }; // v820 : « à voir » tranchés
 const aliasIds = L => (L || []).map(id => HOME_ALIAS[id] || id).filter((id, i, a) => a.indexOf(id) === i);
 export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsApi, myName, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
   const [allW, setAllW] = React.useState(false);
@@ -321,11 +321,6 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
         </button>); })}</>); } };
   W.parcours = { label: "Où en sont les machines", span: 6, render: () => parcoursEl };
   // v441 : « Mes demandes » — ce qu'on attend de moi (commentaires avec échéance, actions de RAI), par échéance ; masqué quand il n'y en a pas
-  W.demandes = { label: "Mes demandes", span: 6, sizes: ["m", "s", "xl"], only: () => !!(demandes && demandes.length), render: z => { const t = new Date().toLocaleDateString("sv-SE"), n = z === "s" ? 2 : z === "xl" ? 6 : 3;
-    const L = demandes.slice().sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")), nLate = L.filter(x => x.due && x.due < t).length;
-    return sec("demandes", "Mes demandes", H.note, <><Head title="Mes demandes" sub={nLate ? nLate + " en retard" : "ce qu'on attend de vous"} count={L.length} />
-      {L.slice(0, n).map((x, i) => <Row key={x.key} first={i === 0} pj={x.pj} pill={x.due && x.due < t ? <Pill tone="bad">En retard</Pill> : x.src === "rai" ? <Pill>RAI</Pill> : undefined} main={x.text} right={x.due ? fmtD(x.due) : ""} />)}
-      {more(L.length > n ? "Voir les " + L.length + " demandes" : "Ouvrir les demandes", () => onGo && onGo("demandes"))}</>); } };
   // v480 (« un bloc principal » en tête de l'accueil, skill Unslop : un seul élément fort par écran, le reste discret) : à gauche ce qu'on
   // attend de moi (les demandes, les plus en retard d'abord) ; à droite la prochaine échéance — la seule surface sombre de la page — avec
   // le compte de jours, la date et le chemin de la machine (Arrivée → Départ) rempli jusqu'à son étape.
@@ -393,14 +388,6 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
     return sec("fat", "FAT client / NOBO", S.arrivee.ring, <><Head title="FAT client / NOBO" sub={own ? "mes PJ" : "toutes les machines"} count={f.length} />
       {f.length === 0 ? empty("check", "Aucune FAT prévue", "") : f.slice(0, 6).map(x => <LeadRow key={x.r.pj + x.l} pj={x.r.pj} onClick={() => onOpenPj && onOpenPj(x.r.pj)} lead={x.d ? <DateChip d={x.d} /> : <IconChip icon="calendar" tone="warn" />}
         main={nomOf(x.r) || ""} right={<Pill tone={S.arrivee}>{x.l}{x.d ? "" : " · date à fixer"}</Pill>} />)}</>); } };
-  W.avance = { label: "Avancement moyen", span: 4, render: () => { const L = mine.length, early = mine.filter(r => r.drift < 0).length, lateN = mine.filter(r => r.drift > 0).length, onT = L - early - lateN;
-    const pv = L ? Math.round(mine.reduce((a, r) => a + (["MONTAGE", "ELEC", "TESTS", "PACKAGING"].indexOf(r.etat) + 1) / 5 * 100, 0) / L) : 0;
-    // v492 : anneau d'avancement, puis une barre à 100 % en avance / à l'heure / en retard
-    const parts = [[early, "en avance", T.emerald600], [onT, "à l'heure", T.ink300], [lateN, "en retard", T.red500]];
-    return sec("avance", "Avancement moyen", S.finProd.ring, <><Head title="Avancement" sub="de mes PJ" />
-      <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "2px 0 10px" }}><Ring p={pv / 100} color={S.finProd.solid} size={76} label={pv + " %"} /><span style={{ fontSize: 13, color: T.ink700 }}>avancement moyen de {L} PJ, de l'arrivée à l'expédition</span></div>
-      {L > 0 && <div role="img" aria-label={parts.map(([n, l]) => n + " " + l).join(", ")} style={{ display: "flex", gap: 2, height: 10, borderRadius: 5, overflow: "hidden" }}>{parts.filter(([n]) => n).map(([n, l, c]) => <i key={l} style={{ flex: n, background: c }} />)}</div>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", marginTop: 8 }}>{parts.map(([n, l, c]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink500 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: c }} /><b style={{ fontWeight: 600, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b>{l}</span>)}</div></>); } };
   // testeur
   W.today = { label: "Au banc aujourd'hui", span: 8, render: () => sec("today", "Au banc aujourd'hui", S.tests.ring, <>
     <Head title="Au banc aujourd'hui" sub={fmtDay(today)} count={todayT.length} />
@@ -771,32 +758,6 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
 
   // v352 (direction frontend-design, A) : la ligne d'atelier — les sept postes reliés, chaque machine posée sur son poste
   // (plaque à liseré de la couleur de l'état), retard sur l'initial écrit dessous ; expédiées des 30 derniers jours seulement.
-  W.ligne = { label: "Ligne d'atelier", span: 12, render: () => {
-    const since = addD(today, -30);
-    const L = rows.filter(r => r.etat !== "A_DEFINIR" && (r.etat !== "SHIPPED" || (dIso(r.depart) && dIso(r.depart) >= since)));
-    const by = LINE_STATIONS.map(() => []); L.forEach(r => by[stationOf(r.etat)].push(r));
-    by.forEach(l => l.sort((a, b) => (dIso(a.depart) || "9").localeCompare(dIso(b.depart) || "9")));
-    const MAX = 4;
-    return sec("ligne", "Ligne d'atelier", S.production.ring, <><Head title="Ligne d'atelier" sub="où sont les machines, de la commande à l'expédition" count={L.length} />
-      <div style={{ overflowX: "auto", marginTop: 6 }}>
-        <ol aria-label="Postes de l'atelier" style={{ listStyle: "none", margin: 0, padding: "0 0 4px", display: "grid", gridTemplateColumns: "repeat(7, minmax(104px, 1fr))", position: "relative", minWidth: 728 }}>
-          <span aria-hidden="true" style={{ position: "absolute", left: "7%", right: "7%", top: 31, height: 6, borderRadius: 999, background: T.line }} />
-          {LINE_STATIONS.map((st, i) => { const list = by[i], c = etatBar(st.etats[0]); return (
-            <li key={st.id} aria-label={st.label + " : " + list.length + " machine" + (list.length > 1 ? "s" : "")} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, minWidth: 0, padding: "0 4px" }}>
-              <span style={{ fontSize: 12, fontWeight: 500, color: T.ink500, minHeight: 18, textAlign: "center" }}>{st.label}</span>
-              <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: "50%", background: T.card, border: "4px solid " + c, position: "relative", zIndex: 1, boxSizing: "border-box" }} />
-              <b style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, lineHeight: 1, color: list.length ? T.ink900 : T.ink300 }}>{list.length}</b>
-              <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                {list.slice(0, MAX).map(r => <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} title={(nomOf(r) || r.pj) + (r.drift > 0 ? " · +" + r.drift + " j sur l'initial" : "")} aria-label={"Ouvrir " + r.pj + (r.drift > 0 ? ", " + r.drift + " jours de retard sur l'initial" : "")}
-                  style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                  <PjPlate pj={r.pj} style={{ boxShadow: "inset 3px 0 0 " + etatBar(r.etat) }} />
-                  {r.drift > 0 && <span style={{ fontSize: 12, fontWeight: 500, color: T.red600 }}>+{r.drift} j</span>}
-                </button>)}
-                {list.length > MAX && <button type="button" onClick={() => onGo && onGo("table")} style={{ border: "none", background: "transparent", color: T.accentInk, fontSize: 12, fontWeight: 500, cursor: "pointer", minHeight: 24 }}>+ {list.length - MAX} autre{list.length - MAX > 1 ? "s" : ""}</button>}
-              </span>
-            </li>); })}
-        </ol>
-      </div></>); } };
   // v352 (direction frontend-design, C) : la fiche suiveuse de chaque machine en cours — liseré de la couleur de l'état, les sept
   // postes en barrettes (fait / en cours / à venir), départ et retard sur l'initial ; triées par départ.
 
@@ -823,18 +784,17 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
   // v231 (demandé : « Ajouter un cadran n'est pas clair : des thèmes ou des liens avec les onglets ») : chaque cadran est rangé sous
   // la page du site d'où viennent ses données, avec une phrase qui dit ce qu'il montre.
   const THEMES = [
-    ["Vue d'ensemble — Liste et Gantt", { ligne: "les sept postes de l'atelier, chaque machine sur son poste", kpis: "les grands chiffres du portefeuille", raiDue: "départs des 3 semaines sans RAI accepté", depQuarter: "départs du trimestre : expédiés, prévus, initial ; en grand, les 6 prochains mois", onTime: "part des départs tenus sur 90 jours", departs: "les prochains départs ; en grand, les 60 prochains jours", parcours: "combien de machines à chaque étape", repartition: "machines en cours par chef de projet, pays ou gamme", shipped: "les dernières machines parties" }],
-    ["Projets — Fiches projet", { carte: "les machines en cours sur une carte du monde, un point par PJ", pjs: "les PJ d'un chef de projet, triés par départ", jalons: "arrivées, tests et départs des 3 semaines", fat: "FAT client et NOBO à venir : mes PJ (chef de projet) ou toutes les machines", avance: "avancement moyen et PJ en avance / en retard" }],
+    ["Vue d'ensemble — Liste et Gantt", { kpis: "les grands chiffres du portefeuille", raiDue: "départs des 3 semaines sans RAI accepté", depQuarter: "départs du trimestre : expédiés, prévus, initial ; en grand, les 6 prochains mois", onTime: "part des départs tenus sur 90 jours", departs: "les prochains départs ; en grand, les 60 prochains jours", parcours: "combien de machines à chaque étape", repartition: "machines en cours par chef de projet, pays ou gamme", shipped: "les dernières machines parties" }],
+    ["Projets — Fiches projet", { carte: "les machines en cours sur une carte du monde, un point par PJ", pjs: "les PJ d'un chef de projet, triés par départ", jalons: "arrivées, tests et départs des 3 semaines", fat: "FAT client et NOBO à venir : mes PJ (chef de projet) ou toutes les machines" }],
     ["Tests — page Tests", { today: "machines au banc aujourd'hui (jour N / M)", sign: "fiches de test à signer", week: "la semaine de tests d'un testeur", arrivees: "machines qui arrivent au banc" }],
     ["Atelier — Planificateur et Calendrier", { charge: "heures atelier sur 4 semaines face à la capacité", arrdep: "arrivées et départs de la semaine", montage: "machines en montage méca / élec", fermetures: "fermetures de l’atelier à venir" }],
     ["Production turbines", { ptReady: "turbines prêtes", ptNoWheel: "turbines testées sans roue", ptPieces: "pièces à suivre", ptDates: "dates prévisionnelles des turbines", ptRoues: "stock de roues équilibrées", ptInj: "stock d'injecteurs" }],
     ["Gestion — Turbines et Cash in", { turbines: "pool de turbines", cashCurve: "encaissements cumulés de l'année face à l'initial", cashMonth: "encaissements et factures du mois face à l'initial", cashLate: "factures et paiements en retard", encaisser: "factures émises en attente de paiement, encaissé depuis janvier et retards", produit: "jalons cash liés à un livrable du Produit" }],
     ["En direct — la journée", { direct: "ce qui vient de se passer : tests, commentaires, publications, transports", journee: "aujourd'hui, demain et après-demain : bancs, arrivées, départs, visites, enlèvements", equipe: "les testeurs avec leur machine au banc et leur semaine", surveiller: "retards sur l'initial et transports en attente, avec leur responsable" }],
-    ["Demandes", { demandes: "ce qu'on attend de vous : commentaires avec échéance et actions de RAI, par échéance" }],
+    ["Demandes", {  }],
     ["SAV / MES et Achats", { savTickets: "tickets SAV ouverts, les plus urgents d'abord", savInters: "interventions sur site datées et à planifier", savAsk: "demandes d'intervention des chefs de projet en attente", poLate: "commandes dont la livraison prévue est dépassée", poSoon: "livraisons attendues sous 14 jours" }],
     ["Finance — DAF", { avExport: "export Excel de l'avancement global des projets (PJ, nom, avancement)" }],
     ["Logistique — ClickUp", { transports: "demandes de transport ClickUp et leur avancement, un clic ouvre la demande" }],
-    ["Échanges — Commentaires", {  }],
   ];
   // v355 : widgets à tailles fixes (WidgetBoard). Tailles permises : chiffres = Petit / Moyen ; cadrans larges = Bandeau ; autres = Moyen, Grand, Bandeau.
   const sizesOf = id => (W[id] && W[id].sizes) || ((spans[id] || 4) >= 9 ? ["xl", "m"] : (spans[id] || 4) <= 3 ? ["s", "m", "xl"] : ["m", "s", "xl"]);

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V814** : **Remettre une case à définir** : « Remettre à définir (?) » dans la bulle d'une case de Configurations.
 - **V813** : **Signer la checklist en grand** : grand bouton de signature dans la checklist de debug.
 - **V812** : **Signer et valider en grand** : barre d'action en bas (RAI, fiche de lancement de fab, étapes du passeport, signature des PV).
 - **V811** : **Rappel du point de la semaine** : bandeau sur l'accueil des chefs de projet tant qu'un projet n'a pas son point de la semaine.

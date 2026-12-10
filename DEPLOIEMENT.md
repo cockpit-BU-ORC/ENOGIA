@@ -7387,3 +7387,10 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Cadran « Au banc aujourd'hui » : sous le nom de la machine, « en cours : <test> » (encre) ou « à suivre : <test> » (gris) ; barre des tests et compte « N / M » empilés à droite (le nom du test garde la place dans un cadran étroit).
 - `currentTest(plan, catalog, sections)` (src/testPlan.js, test ajouté) : premier test « wip », sinon premier à faire, demandes du client comprises.
 - Aucune clé `localStorage`. Fichiers : testPlan.js, testPlan.test.js, RoleHome.js.
+
+## V820 — Derniers cadrans d'accueil triés
+
+- Les 7 cadrans « à voir » de la V817 sont tranchés.
+- Retirés (doublons) : Ligne d'atelier (= Où en sont les machines), Mes demandes (= À faire et prochaine échéance), Avancement moyen (= Mes PJ) ; `HOME_ALIAS` renvoie les dispositions enregistrées vers ces cadrans.
+- Gardés : La journée, Avancement des projets (Excel), Objectifs de la semaine (ajouté à l'accueil Chef d'atelier), SKID ORC à faire livrer (ajouté à l'accueil Achats).
+- Aucune clé `localStorage`. Fichiers : RoleHome.js, homeDefaults.js, profiles.js, demo/demoPages.js.

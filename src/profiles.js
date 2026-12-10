@@ -23,9 +23,9 @@ export const ROLES = [
 export const ROLE_BLOCKS = {
   testeur: [["today", "Au banc aujourd'hui"], ["sign", "Fiches à signer"], ["week", "Ma semaine"], ["arrivees", "Prochaines arrivées au banc"]],
   resptest: [["today", "Au banc aujourd'hui"], ["sign", "Fiches à signer"], ["week", "La semaine"], ["arrivees", "Prochaines arrivées au banc"]],
-  cdp: [["pjs", "Mes PJ"], ["jalons", "Jalons des 3 semaines"], ["fat", "FAT client / NOBO"], ["avance", "Avancement"]], // v229 : accueils validés
+  cdp: [["pjs", "Mes PJ"], ["jalons", "Jalons des 3 semaines"], ["fat", "FAT client / NOBO"]], // v229 : accueils validés
   direction: [["kpis", "Grands chiffres"], ["turbines", "Turbines"], ["encaisser", "À encaisser"], ["surveiller", "À surveiller"], ["charge", "Charge atelier"], ["departs", "Départs à venir"], ["parcours", "Parcours des machines"]],
-  atelier: [["charge", "Charge atelier"], ["arrdep", "Arrivées et départs"], ["montage", "En montage"]],
+  atelier: [["objectifs", "Objectifs de la semaine"], ["charge", "Charge atelier"], ["arrdep", "Arrivées et départs"], ["montage", "En montage"]],
   turbines: [["ptReady", "Turbines prêtes"], ["ptNoWheel", "Testées sans roue"], ["ptPieces", "Pièces à suivre"], ["ptDates", "Dates prévisionnelles"], ["ptRoues", "Roues équilibrées"], ["ptInj", "Injecteurs"]],
   autre: [["kpis", "Chiffres clés"], ["departs", "Prochains départs"], ["parcours", "Où en sont les machines"]],
 };
