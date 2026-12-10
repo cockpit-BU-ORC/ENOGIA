@@ -2551,4 +2551,9 @@ export const RELEASE_CATALOG = [
   { v: "800", t: "Couverture du livret à la machine", items: [
     ["Tests", "DocCover (src/components/DocCover.js) commun au livret (BookStep) et à la checklist de debug : n° de PJ, nom du projet (getPjMeta), bandeau et marque-page à la couleur de la gamme (gammeColorOf sur GAMME_COLORS), puissance en kW (powerOf) en filigrane ; test src/docCover.test.js"],
   ] },
+  { v: "801", t: "Livret à la couleur de la gamme, checklists sur porte-bloc", items: [
+    ["Tests", "DocCover teinté par la gamme (coverTint : couleur de gamme mêlée au marine foncé) ; ClipCover (porte-bloc, premières lignes cochées) pour la checklist de debug et la checklist de tests"],
+    ["Tests", "Étape Checklist de tests à la forme de la checklist de debug : avancement global, une ligne par famille (ouvre la fenêtre sur sa rubrique, CheckDialog start), signature des testeurs, « Reprendre la checklist »"],
+    ["Tests", "BenchCard (Au banc maintenant) : Configuration, Debug et Tests (usePjBook, debugProgress, vibrations et vitesses comprises) et le total"],
+  ] },
 ];

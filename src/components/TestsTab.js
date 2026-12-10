@@ -150,7 +150,7 @@ function WeekBoard({ doc, rows, testers, catalog, conflicts, commit, certifs, ca
       </div>}
       <WidgetArrange inBar id="tests-semaine" label="Cadrans de Tests › Par semaine" spans={{ banc: 8, resultats: 4, grille: 12 }} labels={{ banc: "Au banc maintenant", resultats: "Derniers résultats", grille: "Planning des bancs" }}
         sizes={{ banc: ["xl", "m"], resultats: ["m", "s", "xl"], grille: ["xl"] }}>
-        <BenchStrip key="banc" rows={withP} {...{ doc, catalog, testers, benches }} on={cur && cur.pj} onPick={setSel} noRes={!hasRes} more={[all.length + " machine" + (all.length > 1 ? "s" : "") + " d'ici la semaine " + isoWeek(weeks[3].a), later && later + " plus tard", noPeriod && noPeriod + " sans période de tests"].filter(Boolean).join(" · ")} />
+        <BenchStrip key="banc" rows={withP} {...{ doc, catalog, testers, benches, book, bookApi }} on={cur && cur.pj} onPick={setSel} noRes={!hasRes} more={[all.length + " machine" + (all.length > 1 ? "s" : "") + " d'ici la semaine " + isoWeek(weeks[3].a), later && later + " plus tard", noPeriod && noPeriod + " sans période de tests"].filter(Boolean).join(" · ")} />
         {hasRes && <ResultsFeed key="resultats" rows={withP} {...{ doc, catalog }} onPick={setSel} />}
         <BenchGrid key="grille" rows={withP} allRows={rows} {...{ doc, catalog, testers, conflicts, benches }} on={cur && cur.pj} onPick={setSel} />
       </WidgetArrange>
@@ -182,7 +182,12 @@ const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x;
 // de ce banc dans l'ordre de passage (banc d'après le planificateur, benchModel.js).
 // v368 (demandé : « différencier les couleurs entre banc 1 et banc 2, garder le jaune mais nuancé ») : banc 1 = jaune des tests, banc 2 = jaune
 // tirant sur l'ambre (mélange avec T.amber500) ; texte posé dessus = inkOn — v757 : retiré, une seule couleur « en cours » (le banc est déjà la ligne)
-function BenchCard({ r, plan, act, q, lateD, n, m, testers, catalog, on, onPick, solo }) {
+function BenchCard({ r, plan, act, q, lateD, n, m, testers, catalog, on, onPick, solo, doc, book, bookApi }) {
+  // v801 (demandé : « l'avancement de tous les tests doit bien être visible sur la page Tests ») : livret, debug et tests, chacun et au total
+  const pjBook = usePjBook(book, plan.book && plan.book.v, bookApi), bpr = manualProgress(pjBook, plan.book && plan.book.rows);
+  const dpr = debugProgress(plan.debug, debugSections(doc && doc.debugModel)), vpr = vibProgress(plan.debug, vibRows(doc && doc.vibModel, r.gamme)), spr = speedProgress(plan.debug, doc && doc.vibModel, r.gamme);
+  const parts = [{ k: "Configuration", d: bpr.valid, t: bpr.total, bad: bpr.pb }, { k: "Debug", d: dpr.done + vpr.done + spr.done, t: dpr.total + vpr.total + spr.total, bad: dpr.nok + vpr.over + spr.out }, { k: "Tests", d: q.done, t: q.total, bad: q.ko }];
+  const gd = parts.reduce((a, x) => a + x.d, 0), gt = parts.reduce((a, x) => a + x.t, 0);
   const segs = segsOf(plan, catalog, act), cur = segs.find(s => s.v === "wip") || segs.find(s => s.v === "todo") || segs.find(s => s.v === "ko");
   const names = plan.assign.map(x => testers.find(t => t.id === x.tid)).filter(Boolean).map(t => t.name.split(" ")[0]), people = peopleOfPlan(plan, testers);
   const meta = getPjMeta(r.pj, r), todo = q.total - q.done - q.wip;
@@ -199,12 +204,18 @@ function BenchCard({ r, plan, act, q, lateD, n, m, testers, catalog, on, onPick,
       <div style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, color: T.ink900 }}>{cur ? cur.name : q.total ? "Tous les tests sont faits" : "Aucun test retenu"}</div>
       <div style={{ fontSize: 13, color: people.text || names.length ? T.ink700 : T.red600, marginTop: 1 }}>{people.ref ? <>Référent {people.ref}{people.sup && <span style={{ color: T.ink500 }}> · suppléant {people.sup}</span>}</> : people.sup ? "Suppléant " + people.sup : names.length ? "Testeurs : " + names.join(", ") : "sans testeur"}</div>{/* v757 : référent et suppléant de la machine (V756) */}
     </div>
-    <SegBar segs={segs} />
-    <div style={{ fontSize: FZ.xs, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{sum || "Aucun test retenu"}</div>
+    <div role="group" aria-label={"Avancement de " + r.pj} style={{ display: "grid", gridTemplateColumns: "auto minmax(40px,1fr) auto", gap: "6px 10px", alignItems: "center", fontSize: FZ.xs }}>
+      {parts.map(x => <React.Fragment key={x.k}>
+        <span style={{ color: T.ink700 }}>{x.k}</span>
+        {x.k === "Tests" ? <SegBar segs={segs} /> : <span aria-hidden="true" style={{ height: 6, borderRadius: 3, background: T.surfaceAlt, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: (x.t ? x.d / x.t * 100 : 0) + "%", background: x.bad ? T.red600 : x.t && x.d === x.t ? T.emerald600 : T.ink500 }} /></span>}
+        <span style={{ color: x.bad ? T.red600 : x.t && x.d === x.t ? T.emerald600 : T.ink500, fontWeight: x.bad ? 600 : 500, fontVariantNumeric: "tabular-nums", textAlign: "right", whiteSpace: "nowrap" }}>{x.bad ? x.bad + " NOK · " : ""}{x.t ? x.d + " / " + x.t : "—"}</span>
+      </React.Fragment>)}
+    </div>
+    <div style={{ fontSize: FZ.xs, color: T.ink500, fontVariantNumeric: "tabular-nums", display: "flex", gap: 8, flexWrap: "wrap" }}><b style={{ color: T.ink900, fontWeight: 600 }}>Au total {gd} / {gt}{gt ? " · " + Math.round(gd / gt * 100) + " %" : ""}</b><span>{sum ? "tests : " + sum : ""}</span></div>
   </div>);
 }
 const inDays = (iso, today) => { const k = Math.round((new Date(iso + "T12:00:00") - today) / DAY); return k <= 0 ? "aujourd'hui" : k === 1 ? "demain" : k < 35 ? "dans " + k + " jours" : "dans " + Math.round(k / 7) + " semaines"; };
-function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches, more, noRes }) {
+function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches, more, noRes, book, bookApi }) {
   const today = dayStart(new Date());
   const startOf = r => dayStart(new Date(dIso(r.tests) + "T12:00:00")), endOf = r => dayStart(new Date((dIso(r.testsFin) || dIso(r.tests)) + "T12:00:00"));
   const items = [];
@@ -234,7 +245,7 @@ function BenchStrip({ rows, doc, catalog, testers, on, onPick, benches, more, no
             <h3 style={{ margin: 0, fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: T.ink900 }}>Banc {b}</h3>
             <span style={{ marginLeft: "auto", fontSize: 13, color: late ? T.red600 : T.ink500, fontWeight: late ? 600 : 500, textAlign: "right", display: "inline-flex", alignItems: "center", gap: 7 }}>{late && <LateMark c={T.red600} />}{st}</span>
           </div>
-          {cur.map(x => <BenchCard key={x.r.pj} {...x} solo={cur.length === 1} testers={testers} catalog={catalog} on={on} onPick={onPick} />)}
+          {cur.map(x => <BenchCard key={x.r.pj} {...x} solo={cur.length === 1} testers={testers} catalog={catalog} on={on} onPick={onPick} doc={doc} book={book} bookApi={bookApi} />)}
           {!cur.length && <div style={{ border: "1.5px dashed " + T.line, borderRadius: 12, minHeight: 96, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 12, fontSize: 13, color: T.ink500 }}>
             {nx[0] ? <span>Libre jusqu'au {fdm(nx[0].a)} — prochaine : <b style={{ color: T.ink900, fontWeight: 600 }}>{nx[0].pj}</b></span> : "Libre, rien de prévu"}</div>}
           {nx.length > 0 && <div>

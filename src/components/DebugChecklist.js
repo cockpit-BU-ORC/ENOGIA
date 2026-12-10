@@ -9,7 +9,7 @@ import { openDebugPdf } from "../debugPdf"; // v272 : export PDF seulement (le W
 import { vibRows, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress } from "../testFiche";
 import { VibBlock } from "./TestFiche";
 import { CheckDialog } from "./CheckList";
-import { DocCover } from "./DocCover";
+import { ClipCover } from "./DocCover";
 
 const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "—");
@@ -44,10 +44,12 @@ export function DebugChecklistStep({ r, plan, saveTests, canMark, who, signApi, 
   const rubs = [...sections.map(sx => { const d = sx.items.filter(it => rows[it.id] && rows[it.id].r).length, k = sx.items.filter(it => rows[it.id] && rows[it.id].r === "nok").length; return { id: sx.id, title: sx.title, d, t: sx.items.length, bad: k, w: k ? k + " NOK" : "" }; }),
     ...(vibT ? [{ id: "tail-vibfreq", title: "Vitesses et vibrations", d: vibD, t: vibT, bad: vibBad, w: [vpr.over ? vpr.over + " vibration" + (vpr.over > 1 ? "s" : "") + " haute" + (vpr.over > 1 ? "s" : "") : "", spr.out ? spr.out + " hors plage" : ""].filter(Boolean).join(" · ") }] : [])];
   const next = rubs.find(x => x.d < x.t), changedAfter = debug.signed && debug.at && debug.at > debug.signed.at;
+  const allItems = sections.flatMap(sx => sx.items), firstTodo = Math.max(0, allItems.findIndex(it => !(rows[it.id] && rows[it.id].r)) - 2);
+  const clipRows = allItems.slice(firstTodo, firstTodo + 7).map(it => ({ id: it.id, label: it.label, st: (rows[it.id] || {}).r || "" }));
   const openAt = id => { setFocusNok(false); setStart(id || null); setOpen(true); };
   return (<div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
     <div style={{ display: "grid", gridTemplateColumns: "minmax(160px,200px) minmax(0,1fr)", gap: 24, alignItems: "start" }} className="enogia-book-cover">
-      <DocCover r={r} onClick={() => openAt(next && next.id)} label={"Ouvrir la checklist de debug de " + r.pj} top={DEBUG_DOC.title + " · version " + DEBUG_DOC.version} title="Checklist de debug" foot={pr.signed ? "Signée" : "À signer"} footR={dn + " / " + tot} mark={false} />{/* v800 */}
+      <ClipCover r={r} onClick={() => openAt(next && next.id)} label={"Ouvrir la checklist de debug de " + r.pj} top={DEBUG_DOC.title + " · " + DEBUG_DOC.version} title="Checklist de debug" rows={clipRows} foot={pr.signed ? "Signée" : "À signer"} footR={dn + " / " + tot} />{/* v801 : porte-bloc */}
       <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
         <div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FZ.sm }}><b style={{ color: T.ink900 }}>{dn} / {tot} renseignés</b><span style={{ color: bad ? T.red600 : T.ink500, fontWeight: 600 }}>{bad} NOK</span><span style={{ color: T.ink500 }}>{left} à faire</span></div>

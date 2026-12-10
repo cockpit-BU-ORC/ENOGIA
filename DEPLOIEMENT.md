@@ -7248,3 +7248,13 @@ Demandé : « que le livret bleu soit plus personnalisé en fonction de la machi
 - `DocCover` (src/components/DocCover.js) : couverture commune au livret de configuration et à la checklist de debug — n° de PJ en grand, nom du projet, titre du document, bandeau à la couleur de la gamme avec sa puissance (« 20LTV3 · 20 kW »), puissance en filigrane, marque-page à la couleur de la gamme (livret).
 - `gammeColorOf` (nom exact, préfixe, sinon même puissance) et `powerOf` ; test `src/docCover.test.js`.
 - Aucune clé `localStorage`. Fichiers : DocCover.js (nouveau), TestFiche.js, DebugChecklist.js.
+
+## V801 — Livret à la couleur de la gamme, checklists sur porte-bloc
+
+Maquette A « Classeur d'atelier » (maquettes-design/v801-documents.html) validée, avec la demande : garder à côté la liste des tests et leur avancement par famille et au total ; l'avancement de tous les tests visible sur la page Tests.
+
+- `DocCover` : couverture teintée par la gamme (`coverTint`), plus de bandeau ; marque-page or.
+- `ClipCover` (DocCover.js) : porte-bloc des checklists de debug et de tests, sept lignes à partir de la première à remplir.
+- `TestsChecklistStep` : porte-bloc + avancement global + une ligne par famille (demandes du client à part) qui ouvre la fenêtre sur sa rubrique (`start`) + signature des testeurs + « Reprendre la checklist ».
+- Page Tests › Par semaine, `BenchCard` : Configuration, Debug, Tests et total.
+- Aucune clé `localStorage`. Fichiers : DocCover.js, DebugChecklist.js, TestFiche.js, TestsTab.js.

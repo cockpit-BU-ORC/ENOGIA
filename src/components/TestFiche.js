@@ -11,8 +11,8 @@ import { bookStepsOf, manualProgress, filterSteps, setStep, stepStatus, STEP_STA
 import { askConfirm } from "../confirm";
 import { useFxOnChange, fxPlay, checkOn, validated } from "../validateFx"; // v653 ; v739 : checkOn, validated
 import { AF } from "../autoFocusOk";
-import { CheckDialog, CheckRecap } from "./CheckList";
-import { DocCover } from "./DocCover";
+import { CheckDialog } from "./CheckList";
+import { DocCover, ClipCover } from "./DocCover";
 import { famColor, Frise, FamBars, FlowCrumb, FamDone, Finale } from "./FlowParts"; // v741
 import { ChartView, SchemaView, CheckView } from "./BookBlocks"; // v741
 import { checkOf, stepNums, withNum } from "../bookEdit"; // v741, v796
@@ -396,22 +396,49 @@ export function TestsChecklistStep({ r, plan, catalog, testers, act, canMark, ca
   const [open, setOpen] = useState(!!autoOpen), [focusNok, setFocusNok] = useState(false); // v741 : ouverte d'office après la signature de la checklist de debug
   const groups = testRows(plan, catalog, act), label = k => (SECTIONS.find(x => x[0] === k) || [])[1], tres = plan.tres || {};
   const noks = groups.flatMap(g => [...g.rows, ...g.asks].filter(x => statusOf(plan, g.k, x.id) === "ko").map(x => ({ label: x.label, pb: ((tres[g.k] || {})[x.id] || {}).pb })));
-  const firstTodo = (groups.find(g => [...g.rows, ...g.asks].some(x => !["ok", "ko"].includes(statusOf(plan, g.k, x.id)))) || {}).k;
   const nAsk = plan.asks.length, askDone = groups.flatMap(g => g.asks.map(x => statusOf(plan, g.k, x.id))).filter(v => v === "ok" || v === "ko").length;
-  // v729 (maquette V730, point 1C) : récapitulatif en trois colonnes, les NOK en clair, une seule action « Continuer »
+  // v801 (demandé : « A, mais garder à côté du livret ou porte-bloc la liste des tests et son avancement par famille et au global ») :
+  // même forme que la checklist de debug — porte-bloc, avancement global, une ligne par famille (cliquable), signature, « Reprendre »
+  const [start, setStart] = useState(null), isDone = v => v === "ok" || v === "ko";
+  const fams = groups.flatMap(g => { const L = g.rows.map(x => statusOf(plan, g.k, x.id)), A = g.asks.map(x => statusOf(plan, g.k, x.id));
+    return [{ id: g.k, title: label(g.k), d: L.filter(isDone).length, t: L.length, bad: L.filter(v => v === "ko").length },
+      ...(g.asks.length ? [{ id: g.k + "-asks", title: label(g.k) + " · demandes du client", d: A.filter(isDone).length, t: A.length, bad: A.filter(v => v === "ko").length }] : [])]; });
+  const dn = fams.reduce((m, x) => m + x.d, 0), tot = fams.reduce((m, x) => m + x.t, 0), bad = fams.reduce((m, x) => m + x.bad, 0), left = tot - dn, next = fams.find(x => x.d < x.t);
+  const flat = groups.flatMap(g => [...g.rows, ...g.asks].map(x => ({ id: g.k + ":" + x.id, label: x.label, st: statusOf(plan, g.k, x.id) === "ok" ? "ok" : statusOf(plan, g.k, x.id) === "ko" ? "nok" : "" })));
+  const f0 = Math.max(0, flat.findIndex(x => !x.st) - 2), clipRows = flat.slice(f0, f0 + 7);
+  const assigned = (plan.assign || []).map(x => (testers || []).find(t => t.id === x.tid)).filter(Boolean), signsDone = assigned.filter(t => (plan.signs || {})["t:" + t.id]).length;
+  const openAt = id => { setFocusNok(false); setStart(id || null); setOpen(true); };
   return <>
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
-      <button type="button" onClick={() => { setFocusNok(false); setOpen(true); }} style={B("sec", "md")}>{canMark ? (pr.done ? (firstTodo ? "Continuer · " + label(firstTodo) : "Relire la checklist") : "Remplir la checklist de tests") : canAsk ? "Ouvrir · demandes du client" : "Voir la checklist"}</button>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(160px,200px) minmax(0,1fr)", gap: 24, alignItems: "start" }} className="enogia-book-cover">
+      <ClipCover r={r} onClick={() => openAt(next && next.id)} label={"Ouvrir la checklist de tests de " + r.pj} top={"FAT" + (r.gamme ? " · " + r.gamme : "")} title="Checklist de tests" rows={clipRows.length ? clipRows : [{ id: "none", label: "Aucun test retenu", st: "" }]} foot={assigned.length && signsDone === assigned.length ? "Signée" : "À signer"} footR={dn + " / " + tot} />
+      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div>
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FZ.sm }}><b style={{ color: T.ink900 }}>{dn} / {tot} tests faits</b><span style={{ color: bad ? T.red600 : T.ink500, fontWeight: 600 }}>{bad} NOK</span><span style={{ color: T.ink500 }}>{left} à faire</span></div>
+          <div role="progressbar" aria-label="Tests faits" aria-valuenow={tot ? Math.round(dn / tot * 100) : 0} aria-valuemin={0} aria-valuemax={100} style={{ height: 8, borderRadius: 4, background: T.surfaceAlt, overflow: "hidden", marginTop: 6 }}><i style={{ display: "block", height: "100%", width: (tot ? dn / tot * 100 : 0) + "%", background: bad ? T.red600 : T.emerald600 }} /></div>
+        </div>
+        <ol style={{ listStyle: "none", margin: 0, padding: 0, borderTop: "1px solid " + T.line }}>
+          {fams.map((x, i) => <li key={x.id}><button type="button" onClick={() => openAt(x.id)} style={{ width: "100%", display: "flex", gap: 12, padding: "9px 2px", minHeight: 40, border: "none", borderBottom: "1px solid " + T.line, background: "transparent", fontSize: FZ.sm, color: T.ink900, cursor: "pointer", textAlign: "left", fontFamily: T.font, alignItems: "baseline" }} className="e-hov">
+            <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, color: T.ink500, minWidth: 18 }}>{i + 1}</span><span style={{ flex: 1, minWidth: 0 }}>{x.title}</span>
+            <em style={{ fontStyle: "normal", color: x.bad ? T.red600 : x.t && x.d === x.t ? T.emerald600 : T.ink500, fontWeight: x.bad ? 600 : 500, fontVariantNumeric: "tabular-nums" }}>{x.bad ? x.bad + " NOK · " : ""}{x.t && x.d === x.t ? "✓ " : ""}{x.d} / {x.t}</em></button></li>)}
+          {!fams.length && <li style={{ padding: "9px 2px", fontSize: FZ.sm, color: T.ink500, borderBottom: "1px solid " + T.line }}>Aucun test retenu pour cette machine</li>}
+        </ol>
+        <div style={{ borderTop: "2px solid " + (assigned.length && signsDone === assigned.length ? T.emerald600 : T.ink900), paddingTop: 10, display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
+          <span style={{ fontSize: 12, color: T.ink500, minWidth: 70 }}>Signature</span>
+          {assigned.length && signsDone === assigned.length ? <span style={{ fontSize: FZ.sm, color: T.emerald600, fontWeight: 600 }}>✓ Signée par {assigned.length > 1 ? "les " + assigned.length + " testeurs" : assigned[0].name}</span>
+            : <span style={{ fontSize: FZ.sm, color: T.ink900 }}><b style={{ fontWeight: 600 }}>Obligatoire</b><span style={{ color: T.ink500 }}> · {left ? "encore " + left + " test" + (left > 1 ? "s" : "") + " à faire, puis " : "tout est fait : "}{assigned.length ? signsDone + " / " + assigned.length + " testeur" + (assigned.length > 1 ? "s" : "") + " à l'étape Signature" : "testeur à affecter"}</span></span>}
+        </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <button type="button" onClick={() => openAt(next && next.id)} style={B("sec", "md")}>{canMark ? (dn ? (next ? "Reprendre la checklist · " + next.title : "Relire la checklist") : "Remplir la checklist de tests") : canAsk ? "Ouvrir · demandes du client" : "Voir la checklist"}</button>
+          {noks.length > 0 && <button type="button" onClick={() => { setFocusNok(true); setStart(null); setOpen(true); }} style={{ ...linkBtn(), fontSize: 13, color: T.red600 }}>Voir les NOK ({noks.length})</button>}
+          {nAsk > 0 && <span style={{ fontSize: 13, color: T.ink500 }}>{askDone} / {nAsk} demande{nAsk > 1 ? "s" : ""} du client</span>}
+        </div>
+      </div>
     </div>
-    <CheckRecap done={pr.done} total={pr.total} noks={noks} onOpenNok={() => { setFocusNok(true); setOpen(true); }}
-      detail={groups.map(g => { const L = g.rows, d = L.filter(x => ["ok", "ko"].includes(statusOf(plan, g.k, x.id))).length; return label(g.k) + " " + d + " / " + L.length; }).join(", ")}
-      third={<><span style={{ fontSize: 12, color: T.ink500 }}>Demandes du client</span><span style={{ fontFamily: T.fontDisplay, fontSize: 30, fontWeight: 400, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{nAsk}</span>
-        <span style={{ fontSize: 13, color: T.ink500 }}>{nAsk ? askDone + " renseignée" + (askDone > 1 ? "s" : "") + " sur " + nAsk : canAsk ? "Le chef de projet les ajoute dans la checklist" : "Aucune demande"}</span></>} />
     {extra}
-    {open && <TestsChecklistDialog {...{ r, plan, catalog, testers, act, canMark, canAsk, saveTests, who, focusNok }} onClose={() => setOpen(false)} />}
+    {open && <TestsChecklistDialog {...{ r, plan, catalog, testers, act, canMark, canAsk, saveTests, who, focusNok, start }} onClose={() => setOpen(false)} />}
   </>;
 }
-function TestsChecklistDialog({ r, plan, catalog, testers, act, canMark, canAsk, saveTests, who, focusNok, onClose }) {
+function TestsChecklistDialog({ r, plan, catalog, testers, act, canMark, canAsk, saveTests, who, focusNok, start, onClose }) {
   const [ask, setAsk] = useState(null), groups = testRows(plan, catalog, act);
   const tres = plan.tres || {}, label = k => (SECTIONS.find(x => x[0] === k) || [])[1];
   const all = groups.flatMap(g => [...g.rows, ...g.asks].map(x => ({ ...x, k: g.k }))), done = all.filter(x => ["ok", "ko"].includes(statusOf(plan, x.k, x.id))).length, ko = all.filter(x => statusOf(plan, x.k, x.id) === "ko").length;
@@ -429,7 +456,7 @@ function TestsChecklistDialog({ r, plan, catalog, testers, act, canMark, canAsk,
         <button type="button" disabled={!ask.label.trim()} onClick={async () => { if ((await saveTests(addAsk(plan, ask.label, ask.hint, who))) !== false) setAsk(null); }} style={B("pri", "sm")}>Ajouter</button>
         <button type="button" onClick={() => setAsk(null)} style={B("ghost", "sm")}>Annuler</button></div> : null }] : [])]).filter(s => !focusNok || s.items.length);
   // v729 (maquette V730, point 1A) : même fenêtre que la checklist de debug (CheckDialog)
-  return <CheckDialog title={focusNok ? "Checklist de tests · NOK" : "Checklist de tests"} pj={r.pj} holdEsc={!!ask} canMark={canMark} done={done} total={all.length} nok={ko} onClose={onClose} flow={{ at: 2, done: [!!(plan.book && plan.book.signed), !!(plan.debug && plan.debug.signed), !!all.length && done === all.length] }}
+  return <CheckDialog start={start} title={focusNok ? "Checklist de tests · NOK" : "Checklist de tests"} pj={r.pj} holdEsc={!!ask} canMark={canMark} done={done} total={all.length} nok={ko} onClose={onClose} flow={{ at: 2, done: [!!(plan.book && plan.book.signed), !!(plan.debug && plan.debug.signed), !!all.length && done === all.length] }}
     lead="Enregistré à chaque saisie" sections={sections}
     onMark={(it, v) => saveTests(setTestMark(plan, it.k, it.tid, v, who))} onDetail={(it, f, v) => saveTests(setTestDetail(plan, it.k, it.tid, { [f]: v }))}
     foot={<span style={{ fontSize: 12, color: T.ink500 }}>La liste des tests se règle dans Tests › Catalogue ; « Choisir les tests » dans l'étape pour cette machine</span>} />;

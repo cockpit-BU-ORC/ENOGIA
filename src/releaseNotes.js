@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v801",
+    date: "2026-12-10",
+    title: "V801 : livret à la couleur de la gamme, checklists sur porte-bloc",
+    items: [
+      { t: "Tests", d: "Le livret de configuration prend la couleur de la gamme de la machine ; les checklists de debug et de tests se présentent en porte-bloc, avec à côté leur avancement par famille et au total" },
+      { t: "Tests", d: "Sur la page Tests, chaque machine au banc montre l'avancement du livret, du debug et des tests, et le total" },
+    ],
+  },
+  {
     id: "2026-12-v800",
     date: "2026-12-10",
     title: "V800 : couverture du livret à la machine",
