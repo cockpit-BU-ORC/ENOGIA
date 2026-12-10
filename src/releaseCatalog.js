@@ -2592,4 +2592,7 @@ export const RELEASE_CATALOG = [
   { v: "812", t: "Signer et valider en grand", items: [
     ["Passeport ORC", "ActionDock / NextStep / DockLink (src/components/ActionDock.js) : barre collée en bas, ce qui reste en mots, traits d'avancement, une action pleine 44 px ; RAI (SignRoom), signatures de la fiche de lancement de fab (PassportFull), clôture d'étape (PassportBook, retirée du panneau), Valider d'une rubrique (LaunchBoard), Valider la signature (TestsTab SignForm)"],
   ] },
+  { v: "813", t: "Signer la checklist en grand", items: [
+    ["Tests", "DebugChecklist : pied de la checklist — action principale BIG (44 px, 15 px), grisée si désactivée, consigne à gauche ; le livret avait déjà son bouton de 44 px et son pager"],
+  ] },
 ];

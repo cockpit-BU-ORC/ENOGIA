@@ -7339,3 +7339,8 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Passeport : « Clôturer « étape » » en bas de la page de chaque étape (retiré du panneau de gauche).
 - Tests : « Valider la signature » d'un PV en bas du formulaire, avec ce qui manque (nom, fonction, signature).
 - Aucune clé `localStorage`. Fichiers : ActionDock.js (nouveau), RaiView.js, PassportFull.js, PassportBook.js, LaunchBoard.js, TestsTab.js.
+
+## V813 — Signer la checklist en grand
+
+- Tests › checklist de debug : « Signer la checklist » / « Signer de nouveau » et « Continuer : checklist de tests » en grand bouton (44 px), grisé tant qu'il reste des lignes ; « Encore N lignes à remplir avant de signer » écrit juste avant. Le livret (signature 44 px, pager « Suivante / Récapitulatif et signature ») était déjà à ce format.
+- Aucune clé `localStorage`. Fichier : DebugChecklist.js.

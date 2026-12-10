@@ -10,6 +10,7 @@ import { vibRows, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speed
 import { VibBlock } from "./TestFiche";
 import { CheckDialog } from "./CheckList";
 import { ClipCover } from "./DocCover";
+const BIG = () => ({ ...themeBtn("pri", "md"), minHeight: 44, padding: "0 20px", fontSize: 15, fontWeight: 600 }); // v812
 
 const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "—");
@@ -106,9 +107,10 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
       {debug.signed ? <span style={{ fontSize: 12, fontWeight: 500, color: changedAfter ? T.amber600 : T.emerald600 }}>Signée le {fd(debug.signed.at.slice(0, 10))} par {debug.signed.name}{changedAfter ? " · modifiée depuis, à signer de nouveau" : ""}</span> : null}
       {err && <span role="alert" style={{ fontSize: FZ.xs, color: T.red600, fontWeight: 500 }}>{err}</span>}
       <button type="button" onClick={onExport} style={btn(true, true)}>Exporter en PDF</button>
-      {canMark && !sigOpen && <button type="button" disabled={busy || !!empty} title={emptyWhy || undefined} onClick={() => setSigOpen(true)} style={btn(true, !!debug.signed && !changedAfter)}>{debug.signed ? "Signer de nouveau" : "Signer la checklist"}</button>}
-      {canMark && !sigOpen && empty > 0 && <span role="status" style={{ fontSize: 12, color: T.ink500 }}>{emptyWhy}</span>}
-      {onNext && debug.signed && !changedAfter && !sigOpen && <button type="button" onClick={onNext} style={btn(true)}>Continuer : checklist de tests →</button>}
+      {/* v812 : l'action qui fait avancer la checklist en grand (44 px), ce qui manque écrit à côté */}
+      {canMark && !sigOpen && empty > 0 && <span role="status" style={{ fontSize: 13, color: T.ink700 }}>{emptyWhy}</span>}
+      {canMark && !sigOpen && <button type="button" disabled={busy || !!empty} title={emptyWhy || undefined} onClick={() => setSigOpen(true)} style={!debug.signed || changedAfter ? { ...BIG(), ...(busy || empty ? { opacity: 0.45, cursor: "not-allowed" } : {}) } : btn(true, true)}>{debug.signed ? "Signer de nouveau" : "Signer la checklist"}</button>}
+      {onNext && debug.signed && !changedAfter && !sigOpen && <button type="button" onClick={onNext} style={BIG()}>Continuer : checklist de tests →</button>}
       {sigOpen && <div style={{ width: "100%" }}><SignForm init={{ name: debug.name || who, fn: (debug.signed && debug.signed.fn) || "" }} busy={busy} onCancel={() => setSigOpen(false)} onSave={sign} /></div>}
     </>} />;
 }

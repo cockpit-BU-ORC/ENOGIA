@@ -277,12 +277,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V813** : **Signer la checklist en grand** : grand bouton de signature dans la checklist de debug.
 - **V812** : **Signer et valider en grand** : barre d'action en bas (RAI, fiche de lancement de fab, étapes du passeport, signature des PV).
 - **V811** : **Rappel du point de la semaine** : bandeau sur l'accueil des chefs de projet tant qu'un projet n'a pas son point de la semaine.
 - **V810** : **Échéance des actions modifiable** : date de chaque action dans « Remplir la semaine », action cliquable dans le point.
 - **V809** : **Lignes Design réglables** : section Design dans Réglages du passeport (nom, choix, ordre, retirer, ajouter).
 - **V808** : **Bulles de Configurations qui défilent** : la bulle d'une case ne sort plus de l'écran.
-- **V807** : **Certification dans Équipe et client** : la certification attendue se règle depuis le bloc où elle se lit.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

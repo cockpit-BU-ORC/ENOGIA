@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v813",
+    date: "2026-12-10",
+    title: "V813 : signer la checklist en grand",
+    items: [
+      { t: "Tests", d: "Checklist de debug : « Signer la checklist » et « Continuer » en grand bouton, grisé tant qu'il reste des lignes, avec le nombre de lignes à remplir à côté" },
+    ],
+  },
+  {
     id: "2026-12-v812",
     date: "2026-12-10",
     title: "V812 : signer et valider en grand",

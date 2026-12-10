@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V807** : **Certification dans Équipe et client** : la certification attendue se règle depuis le bloc où elle se lit.
 - **V806** : **Vibrations par turbine, signature réparée, alerte de lien SAV** : un tableau par turbine, écran noir de Signature corrigé, PJ en tête de l'intervention, triangle au planning.
 - **V805** : **Ticket et intervention du même projet** : liste de tickets limitée au projet, lien incohérent signalé et bloqué.
 - **V804** : **Planning SAV, interventions en même temps et absences** : couloirs par personne (cause d'INT-089), absences en un bloc nommé.
