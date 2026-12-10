@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v806",
+    date: "2026-12-10",
+    title: "V806 : vibrations par turbine, signature réparée, alerte de lien SAV",
+    items: [
+      { t: "Tests", d: "Vitesses et vibrations : un tableau par turbine (A puis B), toutes les colonnes visibles sans défiler ; l'étape Signature de la fiche de tests s'ouvre de nouveau (écran noir corrigé)" },
+      { t: "SAV / MES", d: "Le PJ de l'intervention est en haut de la fenêtre, à côté du ticket lié ; une intervention liée à un ticket d'un autre projet porte un triangle d'alerte au planning, sur sa barre et sur sa semaine" },
+    ],
+  },
+  {
     id: "2026-12-v805",
     date: "2026-12-10",
     title: "V805 : ticket et intervention du même projet",

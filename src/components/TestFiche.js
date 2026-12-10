@@ -341,41 +341,45 @@ function BookRecap({ r, book, io, pr, famRows, canMark, who, onDone, num, onGo, 
 }
 
 // ── D14 : fréquences turbines figées et vibrations (dans l'étape « Checklist de debug »)
-// v803 (demandé : « mettre sous forme de tableau avec turbine A à gauche et turbine B à droite ») : une colonne par turbine ; lignes =
-// vitesse figée, vibrations relevées, limite, résultat, puis une ligne par vitesse relevée (plage et ✓ / hors plage dans la case)
+// v806 (demandé : « un tableau en haut pour la turbine A et un tableau en dessous pour la turbine B ; voir toutes les colonnes sans défiler ») :
+// un tableau par turbine, quatre colonnes (mesure, relevé, plage ou limite, résultat) ; une ligne pour les vibrations, une par vitesse
 export function VibBlock({ plan, rows, canMark, saveTests, who, canAdmin, model, gamme }) {
   const debug = plan.debug || {}, v = debug.vib || {}, pr = vibProgress(debug, rows), sps = vibSpeeds(model), spd = debug.spd || {}, spr = speedProgress(debug, model, gamme), L = FREQ_LOOK();
   const stamp = p => saveTests({ ...plan, debug: { ...debug, name: debug.name || who, ...p, at: new Date().toISOString() } });
   const save = (id, val) => stamp({ vib: { ...v, [id]: val } }), saveSp = (tid, sid, val) => stamp({ spd: { ...spd, [tid]: { ...(spd[tid] || {}), [sid]: val } } });
-  const th = { ...tableTh(), padding: "8px 12px" }, cell = { padding: "6px 12px", borderBottom: "1px solid " + T.line, borderLeft: "1px solid " + T.line, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", color: T.ink900, verticalAlign: "top" };
-  const lab = { ...cell, borderLeft: "none", color: T.ink700 }, na = { ...cell, background: T.panelDim, color: T.ink500 };
-  const sub = t => <tr><td colSpan={rows.length + 1} style={{ padding: "10px 12px 4px", fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, color: T.ink900, borderBottom: "1px solid " + T.line }}>{t}</td></tr>;
-  return <section aria-label="Vitesses turbines et vibrations" style={{ marginTop: 16, border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
-    <header style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "10px 14px", background: T.surface, borderBottom: "1px solid " + T.line }}>
+  const th = { ...tableTh(), padding: "6px 10px" }, cell = { padding: "6px 10px", borderBottom: "1px solid " + T.line, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", color: T.ink900, verticalAlign: "middle", overflowWrap: "anywhere" };
+  const inp = (ok) => ({ ...field(), width: "100%", maxWidth: 120, boxSizing: "border-box", textAlign: "right", fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", ...(ok ? { borderColor: ok } : {}) });
+  const res = (txt, ink, bg) => <td style={{ ...cell, fontWeight: 600, color: ink, background: bg || "transparent" }}>{txt}</td>;
+  return <section aria-label="Vitesses turbines et vibrations" style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+    <header style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
       <b style={{ fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600 }}>Vitesses turbines et vibrations</b>
       <span style={{ fontSize: 12, color: pr.over || spr.out ? T.red600 : T.ink500, fontWeight: 500 }}>{pr.done + spr.done} / {pr.total + spr.total} relevé{pr.total + spr.total > 1 ? "s" : ""}{pr.over ? " · " + pr.over + " vibration" + (pr.over > 1 ? "s" : "") + " au-dessus de la limite" : ""}{spr.out ? " · " + spr.out + " hors plage" : ""}</span>
       <span style={{ flex: 1 }} />{canAdmin && <span style={{ fontSize: 12, color: T.ink500 }}>Réglage : Tests › Checklists</span>}</header>
-    <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 200 + rows.length * 180, tableLayout: "fixed" }}>
-      <colgroup><col style={{ width: 200 }} />{rows.map(rw => <col key={rw.id} />)}</colgroup>
-      <thead><tr><th style={th} aria-label="Mesure" />{rows.map(rw => <th key={rw.id} style={{ ...th, borderLeft: "1px solid " + T.line, color: rw.na ? T.ink500 : undefined }} title={rw.na ? "Une seule turbine sur cette gamme" : undefined}>{rw.label}{rw.na ? " · N/A" : ""}</th>)}</tr></thead>
-      <tbody>
-        <tr><td style={lab}>Vitesse figée (rpm)</td>{rows.map(rw => rw.na ? <td key={rw.id} style={na}>N/A</td> : <td key={rw.id} style={{ ...cell, fontWeight: 600 }}>{rw.freq || <span style={{ color: T.ink500, fontWeight: 500 }}>à régler</span>}</td>)}</tr>
-        <tr><td style={lab}>Vibrations relevées</td>{rows.map(rw => rw.na ? <td key={rw.id} style={na}>N/A</td> : <td key={rw.id} style={cell}>
-          <input disabled={!canMark} key={rw.id + (v[rw.id] || "")} defaultValue={v[rw.id] || ""} inputMode="decimal" placeholder="—" aria-label={"Vibrations relevées : " + rw.label}
-            onBlur={e => { const t = e.target.value.trim(); if (t !== (v[rw.id] || "")) save(rw.id, t); }} style={{ ...field(), width: 110, textAlign: "right", fontSize: FZ.sm }} /></td>)}</tr>
-        <tr><td style={lab}>Limite</td>{rows.map(rw => rw.na ? <td key={rw.id} style={na}>N/A</td> : <td key={rw.id} style={{ ...cell, color: T.ink500 }}>{rw.limit || "—"}</td>)}</tr>
-        <tr><td style={lab}>Résultat</td>{rows.map(rw => { if (rw.na) return <td key={rw.id} style={na}>N/A</td>; const over = vibOver(v[rw.id], rw.limit);
-          return <td key={rw.id} style={{ ...cell, fontWeight: 600, color: over == null ? T.ink500 : over ? T.red600 : T.emerald600 }}>{over == null ? (String(v[rw.id] || "").trim() ? "relevé" : "à saisir") : over ? "Au-dessus" : "OK"}</td>; })}</tr>
-        {sps.length > 0 && sub("Vitesses relevées (rpm)")}
-        {sps.map(sp => <tr key={sp.id}><td style={lab}>{sp.label}</td>{rows.map(rw => { if (rw.na) return <td key={rw.id} style={na}>N/A</td>;
-          const val = (spd[rw.id] && spd[rw.id][sp.id]) || "", rg = speedRange(model, rw.id, sp.id), st = freqStatus(val, rg), lk = L[st], plage = rg.min || rg.max ? (rg.min || "…") + " – " + (rg.max || "…") + " rpm" : "";
-          return <td key={rw.id} style={{ ...cell, background: lk.bg }}>
-            <input disabled={!canMark} key={rw.id + sp.id + val} defaultValue={val} inputMode="decimal" placeholder="—" aria-label={"Vitesse relevée " + rw.label + " à " + sp.label + (plage ? " (plage " + plage + ")" : "")}
-              onBlur={e => { const t = e.target.value.trim(); if (t !== val) saveSp(rw.id, sp.id, t); }} style={{ ...field(), width: 110, textAlign: "right", fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", borderColor: st === "in" ? T.emerald600 : st === "out" ? T.red600 : T.line }} />
-            <div style={{ fontSize: 12, marginTop: 2, color: lk.ink, fontWeight: st === "in" || st === "out" ? 600 : 500 }}>{lk.txt}{plage ? <span style={{ color: T.ink500, fontWeight: 500 }}>{lk.txt ? " · " : ""}{plage}</span> : null}</div></td>; })}</tr>)}
-        {!sps.length && canAdmin && <tr><td colSpan={rows.length + 1} style={{ padding: "10px 12px", fontSize: 13, color: T.ink500 }}>Aucune vitesse de turbine réglée (Tests › Checklists › Vitesses et vibrations)</td></tr>}
-      </tbody>
-    </table></div>
+    {rows.map(rw => rw.na ? <div key={rw.id} style={{ border: "1px solid " + T.line, borderRadius: 12, padding: "10px 14px", background: T.panelDim, color: T.ink500, fontSize: FZ.sm }}>
+        <b style={{ fontFamily: T.fontDisplay, fontWeight: 600, color: T.ink700 }}>{rw.label}</b> · N/A : une seule turbine sur cette gamme</div>
+      : <div key={rw.id} style={{ border: "1px solid " + T.line, borderRadius: 12, overflow: "hidden" }}>
+        <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap", padding: "8px 12px", background: T.surface, borderBottom: "1px solid " + T.line }}>
+          <b style={{ fontFamily: T.fontDisplay, fontSize: 15, fontWeight: 600, color: T.ink900 }}>{rw.label}</b>
+          <span style={{ fontSize: 12, color: T.ink500 }}>Vitesse figée : <b style={{ color: rw.freq ? T.ink900 : T.ink500, fontWeight: 600 }}>{rw.freq || "à régler"}</b></span></div>
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
+          <colgroup><col style={{ width: "30%" }} /><col style={{ width: "22%" }} /><col style={{ width: "26%" }} /><col style={{ width: "22%" }} /></colgroup>
+          <thead><tr><th style={th}>Mesure</th><th style={th}>Relevé</th><th style={th}>Plage ou limite</th><th style={th}>Résultat</th></tr></thead>
+          <tbody>
+            {(() => { const over = vibOver(v[rw.id], rw.limit); return <tr><td style={{ ...cell, color: T.ink700 }}>Vibrations</td>
+              <td style={cell}><input disabled={!canMark} key={rw.id + (v[rw.id] || "")} defaultValue={v[rw.id] || ""} inputMode="decimal" placeholder="—" aria-label={"Vibrations relevées : " + rw.label}
+                onBlur={e => { const t = e.target.value.trim(); if (t !== (v[rw.id] || "")) save(rw.id, t); }} style={inp(over == null ? null : over ? T.red600 : T.emerald600)} /></td>
+              <td style={{ ...cell, color: T.ink500 }}>{rw.limit ? "≤ " + rw.limit : "—"}</td>
+              {res(over == null ? (String(v[rw.id] || "").trim() ? "relevé" : "à saisir") : over ? "Au-dessus" : "OK", over == null ? T.ink500 : over ? T.red600 : T.emerald600, over == null ? null : over ? T.red100 : T.emerald100)}</tr>; })()}
+            {sps.map(sp => { const val = (spd[rw.id] && spd[rw.id][sp.id]) || "", rg = speedRange(model, rw.id, sp.id), st = freqStatus(val, rg), lk = L[st], plage = rg.min || rg.max ? (rg.min || "…") + " – " + (rg.max || "…") + " rpm" : "sans plage";
+              return <tr key={sp.id}><td style={{ ...cell, color: T.ink700 }}>Vitesse {sp.label}</td>
+                <td style={cell}><input disabled={!canMark} key={rw.id + sp.id + val} defaultValue={val} inputMode="decimal" placeholder="—" aria-label={"Vitesse relevée " + rw.label + " à " + sp.label + " (" + plage + ")"}
+                  onBlur={e => { const t = e.target.value.trim(); if (t !== val) saveSp(rw.id, sp.id, t); }} style={inp(st === "in" ? T.emerald600 : st === "out" ? T.red600 : null)} /></td>
+                <td style={{ ...cell, color: T.ink500 }}>{plage}</td>
+                {res(st === "in" ? "✓ dans la plage" : st === "out" ? "Hors plage" : val ? "relevé" : "à saisir", st === "in" || st === "out" ? lk.ink : T.ink500, st === "in" || st === "out" ? lk.bg : null)}</tr>; })}
+          </tbody>
+        </table>
+      </div>)}
+    {!sps.length && canAdmin && <span style={{ fontSize: 13, color: T.ink500 }}>Aucune vitesse de turbine réglée (Tests › Checklists › Vitesses et vibrations)</span>}
   </section>;
 }
 

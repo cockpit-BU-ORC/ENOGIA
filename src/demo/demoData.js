@@ -106,7 +106,7 @@ export const DEMO_SAV = {
   inters: {
     "INT-084": { tk: "TC-26-41", pj: "PJ906", obj: "Diagnostic vibrations et équilibrage turbine", type: "Maintenance curative", resp: "Lou Martin", who: ["Ezra Klein"], a: dd(1), b: dd(3), st: "Planifiée", prep: ["Planning d'intervention", "Ordre de mission"], clo: [], costs: { heberg: 300, repas: 180 } },
     "INT-086": { tk: "TC-26-44", pj: "PJ902", obj: "Mise en service avec le client", type: "Mise en service", resp: "Sam Petit", who: [], a: dd(10), b: dd(12), st: "Planifiée", prep: [], clo: [], costs: {} },
-    "INT-089": { tk: "TC-26-45", pj: "PJ901", obj: "Remplacement capteur de vibration", type: "Maintenance curative", resp: "Sam Petit", who: [], a: dd(11), b: dd(12), st: "Planifiée", prep: [], clo: [], costs: {} }, // v804 : chevauche INT-086 (même technicien)
+    "INT-089": { tk: "TC-26-41", pj: "PJ901", obj: "Remplacement capteur de vibration", type: "Maintenance curative", resp: "Sam Petit", who: [], a: dd(11), b: dd(12), st: "Planifiée", prep: [], clo: [], costs: {} }, // v804 : chevauche INT-086 (même technicien) ; v806 : liée à un ticket du PJ906 (triangle au planning)
     "INT-085": { tk: "TC-26-42", pj: "PJ903-2", obj: "Pré-commissioning et essais à froid", type: "Préliminaire à la MES", resp: "", who: [], st: "À planifier", prep: [], clo: [], costs: {} },
   },
   parc: { PJ214: { nom: "Ancien site biomasse", pays: "Allemagne", gamme: "20LTV2", contrat: "Premium", contratNo: "MP214-001", contratStatut: "En cours", mes: "2022-10-20", application: "Biomasse", preventive: dd(60) } },

@@ -2570,4 +2570,8 @@ export const RELEASE_CATALOG = [
   { v: "805", t: "Ticket et intervention du même projet", items: [
     ["SAV / MES", "sameProject / linkProblem (savFlow.js, testés) ; ticketChoices ne propose plus d'autres projets ; InterDialog : liste limitée, lien incohérent en rouge, Enregistrer bloqué, ticket retiré si le PJ change de projet ; saveInter refuse ; TicketDialog : PJ du ticket bloqué si une intervention liée est d'un autre projet"],
   ] },
+  { v: "806", t: "Vibrations par turbine, signature réparée, alerte de lien SAV", items: [
+    ["Tests", "VibBlock : un tableau par turbine (Mesure, Relevé, Plage ou limite, Résultat), turbine N/A en une ligne grisée ; TestDialog : « Étape suivante » bornée à steps.length (plantage à Signature depuis la fusion Présence de la V803)"],
+    ["SAV / MES", "InterDialog : PJ toujours visible en tête, « Ticket lié » à côté ; PlanningView : warnWeeks / badLinks (linkProblem) → icône warning dans l'en-tête de semaine et sur la barre ; démo : INT-089 liée à un ticket du PJ906"],
+  ] },
 ];

@@ -7294,3 +7294,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Ticket : son PJ ne peut pas passer à un autre projet tant qu'une intervention liée est d'un autre projet (message rouge).
 - Les liens incohérents déjà en base ne sont pas modifiés : ils apparaissent en rouge à l'ouverture de l'intervention.
 - Aucune clé `localStorage`. Fichiers : savFlow.js, savModel.js, SavPage.js, savFlowChoices.test.js.
+
+## V806 — Vibrations par turbine, signature réparée, alerte de lien SAV
+
+- Checklist de debug › Vitesses et vibrations : un tableau par turbine, l'un sous l'autre (Mesure, Relevé, Plage ou limite, Résultat), sans défilement horizontal ; turbine B N/A = une ligne grisée.
+- Fiche de tests : l'étape Signature plantait (écran noir) depuis la V803 — « Étape suivante » cherchait une 6e étape ; corrigé (`steps.length`).
+- SAV : PJ toujours affiché en tête de la fenêtre d'intervention (il était masqué dès qu'un ticket était lié, ce qui empêchait de corriger un lien hors projet), « Ticket lié » à côté.
+- SAV › Planning : triangle d'alerte sur la semaine (en-tête) et sur la barre d'une intervention liée à un ticket d'un autre projet ; bulle = le message.
+- Aucune clé `localStorage`. Fichiers : TestFiche.js, TestsTab.js, SavPage.js, demoData.js.

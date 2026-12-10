@@ -572,7 +572,7 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
         <span style={{ fontSize: 12, color: T.ink500 }}>{nDone} étape{nDone > 1 ? "s" : ""} sur {steps.length} terminée{nDone > 1 ? "s" : ""}</span>
         <span style={{ flex: 1 }} />
         {cur > 0 && <button type="button" onClick={() => setCur(cur - 1)} style={btn(true, "ghost")}>← {steps[cur - 1].t}</button>}
-        {cur < 5 && <button type="button" onClick={() => setCur(cur + 1)} className="e-btn e-btn-pri" style={{ ...themeBtn("pri", "md"), paddingRight: 6, gap: 10 }}>Étape suivante : {steps[cur + 1].t}<span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={14} /></span></button>}
+        {cur < steps.length - 1 && <button type="button" onClick={() => setCur(cur + 1)} className="e-btn e-btn-pri" style={{ ...themeBtn("pri", "md"), paddingRight: 6, gap: 10 }}>Étape suivante : {steps[cur + 1].t}<span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={14} /></span></button>}
       </div>
     </div>
   </div>);

@@ -59,7 +59,8 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
-- un ticket SAV et une intervention ne se lient que dans le même projet (`sameProject`, `linkProblem` de savFlow.js) : jamais une liste de tickets d'autres projets, jamais un enregistrement d'un lien incohérent. (V805)
+- un ticket SAV et une intervention ne se lient que dans le même projet (`sameProject`, `linkProblem` de savFlow.js) : jamais une liste de tickets d'autres projets, jamais un enregistrement d'un lien incohérent ; un lien incohérent déjà en base se signale au planning (triangle sur la semaine et la barre). Le PJ d'une intervention est toujours visible et modifiable. (V805, V806)
+- dans une fenêtre à étapes, une navigation se borne à `steps.length`, jamais à un nombre d'étapes écrit en dur. (V806)
 - une recherche d'une liste SAV passe par `savMatch` (tous les champs, sans casse ni accents) ; une valeur exigée par un contrôle OK passe par `okField` (CheckList), jamais un champ libre à part ; les outils de reprise et de restauration SAV ne s'affichent qu'en bêta. (V803)
 - une intervention SAV datée et non annulée apparaît toujours au planning : ses dates se lisent par `normInters` / `interDates`, une personne hors de l'équipe a sa ligne (`offTeam`), la frise couvre les interventions (`planDays(today, inters)`), deux interventions qui se chevauchent prennent chacune un couloir (`laneUp`), jamais l'une sur l'autre ; une absence de plusieurs jours se dessine en un bloc (`offRuns`). (V802, V804)
 - la couverture d'un document de tests d'une machine passe par `DocCover` (livret, teinté par sa gamme : `coverTint`) ou `ClipCover` (checklist, porte-bloc), jamais une couverture écrite sur place ; une étape de checklist montre à côté son avancement par famille et au total. (V800, V801)
@@ -272,12 +273,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V806** : **Vibrations par turbine, signature réparée, alerte de lien SAV** : un tableau par turbine, écran noir de Signature corrigé, PJ en tête de l'intervention, triangle au planning.
 - **V805** : **Ticket et intervention du même projet** : liste de tickets limitée au projet, lien incohérent signalé et bloqué.
 - **V804** : **Planning SAV, interventions en même temps et absences** : couloirs par personne (cause d'INT-089), absences en un bloc nommé.
 - **V803** : **Tests plus lisibles, recherche rapide SAV** : vibrations en tableau A | B, présence dans « Qui teste ? », n° de carte SIM obligatoire, avancement au banc en couleur ; recherche rapide SAV, outils de reprise en bêta seulement.
 - **V802** : **Toutes les interventions datées au planning SAV** : ligne « hors équipe », une seule date ou dates inversées acceptées, frise étendue.
 - **V801** : **Livret à la couleur de la gamme, checklists sur porte-bloc** : avancement par famille et au total à côté ; page Tests : configuration, debug, tests et total par machine au banc.
-- **V800** : **Couverture du livret à la machine** : n° de PJ, projet, gamme à sa couleur et puissance sur la couverture du livret et de la checklist de debug (`DocCover`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
