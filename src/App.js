@@ -102,7 +102,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-10-v814-case-a-definir";
+const APP_BUILD_VERSION = "2026-12-10-v815-fluide";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
@@ -678,7 +678,7 @@ export default function App(){
   const {turbineDoc,saveTurbines}=useTurbineDoc(pinOk,authorName); // v261 : useAppData.js
   // v154 : Manager › Tests (testeurs, affectations, tests FAT) — v261 : useAppData.js
   const {testsDoc,testsLoaded,saveTests}=useTestsDoc(currentUser,authorName);
-  const {book:testBook,bookApi:testBookApi}=useTestBook(currentUser,authorName); // v337 (D13) : livret de configuration des tests
+  const {book:testBook,bookApi:testBookApi}=useTestBook(view==="tests"?currentUser:null,authorName); // v815 : lu seulement sur la page Tests ; v337 (D13) : livret de configuration des tests
   // v188 : profils (rôle → accueil, PJ associés), lus par tous les comptes connectés, modifiés depuis le Manager
   useEffect(()=>{
     if(!currentUser)return undefined;
@@ -720,8 +720,9 @@ export default function App(){
   useEffect(()=>{if(view==="tests"&&testsLoaded&&!canSeeTests)setView("table");},[view,testsLoaded,canSeeTests]); // accès retiré ou ancien choix mémorisé
   // v226 : Production turbines — v261 : useAppData.js
   const {prodDoc,prodApi}=useProdTurbines(currentUser,authorName);
-  const produitDoc=useCashinProduit(currentUser);
-  const transportsDoc=useTransports(currentUser); // v413 : demandes de transport ClickUp
+  // v815 (lenteur) : documents d'un seul écran, lus seulement quand il est ouvert (accueil)
+  const produitDoc=useCashinProduit(view==="home"?currentUser:null);
+  const transportsDoc=useTransports(view==="home"?currentUser:null); // v413 : demandes de transport ClickUp
   const myMail=String((currentUser&&currentUser.email)||"").toLowerCase();
   const canProdTurbL=!!(isOwner||(prodDoc&&Array.isArray(prodDoc.access)&&prodDoc.access.map(x=>String(x).toLowerCase()).includes(myMail)));
   // v262 : Achats / Appro — propriétaire et adresses de sa liste « access » (Achats › Réglages)
@@ -742,7 +743,8 @@ export default function App(){
   const {orcData,orcApi}=useProdOrc(!!currentUser&&view==="prodatelier"&&canProdAt,authorName); // v574 : collections orc_* lues seulement page ouverte
   // v398 : RAI de chaque machine (planning/machines) — partagé par la Liste, la fiche d'un PJ, l'accueil et le passage à « Expédiée »
   const {machinesDoc,machinesApi}=useMachines(authUid?true:null,authorName);
-  const {livDoc,livApi}=useLivrables(authUid?currentUser:null,authorName); // v529 : livrables demandés au Produit
+  const [popPage,setPopPage]=useState(null); // v815 : déclaré avant les livrables (lus si la fiche projet est ouverte en fenêtre)
+  const {livDoc,livApi}=useLivrables(authUid&&(view==="manager"||!!popPage)?currentUser:null,authorName); // v815 : Manager ou fiche projet ouverte ; v529 : livrables demandés au Produit
   useEffect(()=>{if(machinesDoc)setRaiDoc(machinesDoc);},[machinesDoc]);
   const {savDoc,demDoc,savApi,demApi}=useSav(currentUser,authorName); // v326 : SAV / MES
   const canAchatsL=!!(isOwner||(achatsDoc&&Array.isArray(achatsDoc.access)&&achatsDoc.access.map(x=>String(x).toLowerCase()).includes(myMail)));
@@ -1061,7 +1063,7 @@ export default function App(){
   useEffect(()=>{const h=()=>{menuNavRef.current=true;const u=readUrlState();if(u.p&&URL_VIEWS.includes(u.p))setView(u.p);const sub=urlSubsRef.current[u.p];if(u.s&&sub)sub[1](u.s);setCalSel(u.pj||null);};window.addEventListener("popstate",h);return()=>window.removeEventListener("popstate",h);},[]);
   // v444 : mesure de l'usage — poste et page (et sous-page), sans nom
   useEffect(()=>{if(currentUser&&view)logUsage(profileOf(profiles,currentUser.email).role,view+(curSub?"."+curSub:""));},[currentUser,profiles,view,curSub]);
-  const [popPage,setPopPage]=useState(null),[raiPj,setRaiPj]=useState(null); // v520 : RAI ouverte en fenêtre
+  const [raiPj,setRaiPj]=useState(null); // v520 : RAI ouverte en fenêtre
   const openRai=(pj,room)=>{if(pj)setRaiPj({pj,room});}; // v518 : page ouverte en pop-up depuis le Passport
   const openSav=(sub,pj)=>{setSavSub(sub||"tickets");setSavFocus(pj||null);setCalSel(null);setView("sav");};
   // v542 : CoTech — mes actions qui clochent (en retard, sans date, pas à jour depuis 10 j ; toutes les ouvertes 3 jours avant la séance), sujets à valider

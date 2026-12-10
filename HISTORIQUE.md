@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V809** : **Lignes Design réglables** : section Design dans Réglages du passeport (nom, choix, ordre, retirer, ajouter).
 - **V808** : **Bulles de Configurations qui défilent** : la bulle d'une case ne sort plus de l'écran.
 - **V807** : **Certification dans Équipe et client** : la certification attendue se règle depuis le bloc où elle se lit.
 - **V806** : **Vibrations par turbine, signature réparée, alerte de lien SAV** : un tableau par turbine, écran noir de Signature corrigé, PJ en tête de l'intervention, triangle au planning.

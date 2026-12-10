@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v815",
+    date: "2026-12-10",
+    title: "V815 : site plus fluide",
+    items: [
+      { t: "Accueil", d: "Le site se fige moins quand un collègue modifie le passeport, le SAV, les Achats ou Production turbines, et lit moins de données hors des pages qui en ont besoin" },
+    ],
+  },
+  {
     id: "2026-12-v814",
     date: "2026-12-10",
     title: "V814 : remettre une case à définir",

@@ -1,6 +1,6 @@
 // v261 : sorti de App.js — lectures Firestore temps réel et enregistrements de quelques documents (turbines, tests, Production
 // turbines, retards, Cash in). Même code qu'avant, regroupé par document ; App.js n'appelle plus que ces crochets.
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, startTransition } from "react";
 import { cleanMerge } from "./savRestore";
 import { onSnapshot, setDoc, updateDoc, deleteField, getDoc, FieldPath, arrayUnion, arrayRemove, increment, collection as fsCollection, doc, getDocs, deleteDoc, writeBatch } from "firebase/firestore";
 import { db } from "./firebase"; // v574 : collections orc_*
@@ -19,6 +19,9 @@ import { setCashinDoc, setCashinLinks, getCashinDoc, getCashinLinks, getOrdoPjs,
 import { CASHIN_DOC_REF, CASHIN_LINKS_REF, CASHIN_SHARED_REF, CASHIN_PRODUIT_REF, buildSharedCashin } from "./cashinData";
 import { useCashin } from "./useCashin";
 import { setTicketTypes } from "./savFlow"; // v697
+// v815 (« le site est un peu lent à des moments ») : la mise à jour d'un gros document venue d'un collègue passe en arrière-plan
+// (startTransition) — React l'interrompt pour garder la saisie, les clics et le défilement fluides
+const later = f => v => startTransition(() => f(v));
 
 // v305 : accès par page (planning/access) — lu par tous les comptes connectés (le menu en dépend), écrit par le super admin seul
 export function useAccessDoc(currentUser, authorName) {
@@ -77,7 +80,7 @@ export function useProdTurbines(currentUser, authorName) {
   const [prodDoc,setProdDoc]=useState(null);
   useEffect(()=>{
     if(!currentUser)return undefined;
-    return onSnapshot(PRODTURB_DOC_REF(),snap=>setProdDoc(snap.exists()?snap.data():{}),err=>{console.warn("prodTurbines (lecture) :",err&&err.message);setProdDoc({});});
+    return onSnapshot(PRODTURB_DOC_REF(),snap=>later(setProdDoc)(snap.exists()?snap.data():{}),err=>{console.warn("prodTurbines (lecture) :",err&&err.message);setProdDoc({});});
   },[currentUser]);
   const prodApi=useMemo(()=>{
     const stamp=()=>({updatedAt:new Date().toISOString(),updatedBy:authorName||""});
@@ -144,7 +147,7 @@ export function useMachines(on, authorName) {
   useEffect(() => { if (!on) return undefined;
     return onSnapshot(RAI_MODEL_DOC_REF(), s => { const d = s.exists() ? s.data() : null; RM_CACHE = d; setRaiModelDoc(d); setRm(d); }, e => console.warn("raiModel (lecture) :", e && e.message)); }, [on]);
   useEffect(() => { if (!on) return undefined;
-    return onSnapshot(MACHINES_DOC_REF(), s => { const d = s.exists() ? s.data() : {}; MACH_CACHE = d; setDocS(d); }, e => { console.warn("machines (lecture) :", e && e.message); setDocS(x => x || {}); }); }, [on]);
+    return onSnapshot(MACHINES_DOC_REF(), s => { const d = s.exists() ? s.data() : {}; MACH_CACHE = d; later(setDocS)(d); }, e => { console.warn("machines (lecture) :", e && e.message); setDocS(x => x || {}); }); }, [on]);
   const api = useMemo(() => {
     const stamp = () => ({ updatedAt: new Date().toISOString(), updatedBy: authorName || "" });
     logWho(authorName);
@@ -203,8 +206,8 @@ export function useMachines(on, authorName) {
 export function useSav(currentUser, authorName) {
   const [savDoc, setSavDoc] = useState(null), [demDoc, setDemDoc] = useState(null);
   useEffect(() => { if (!currentUser) return undefined;
-    const u1 = onSnapshot(SAV_DOC_REF(), s => { const d = s.exists() ? s.data() : {}; setTicketTypes(d.ticketTypes); setSavDoc(d); }, /* v697 : types de ticket réglés par le SAV */ e => { console.warn("sav (lecture) :", e && e.message); setSavDoc({}); });
-    const u2 = onSnapshot(SAV_DEM_DOC_REF(), s => setDemDoc(s.exists() ? s.data() : {}), e => { console.warn("savDemandes (lecture) :", e && e.message); setDemDoc({}); });
+    const u1 = onSnapshot(SAV_DOC_REF(), s => { const d = s.exists() ? s.data() : {}; setTicketTypes(d.ticketTypes); later(setSavDoc)(d); }, /* v697 : types de ticket réglés par le SAV */ e => { console.warn("sav (lecture) :", e && e.message); setSavDoc({}); });
+    const u2 = onSnapshot(SAV_DEM_DOC_REF(), s => later(setDemDoc)(s.exists() ? s.data() : {}), e => { console.warn("savDemandes (lecture) :", e && e.message); setDemDoc({}); });
     return () => { u1(); u2(); }; }, [currentUser]);
   const mk = useCallback((R, label, docNow) => {
     const stamp = () => ({ updatedAt: new Date().toISOString(), updatedBy: authorName || "" });
@@ -424,7 +427,7 @@ export function useAchats(currentUser, authorName) {
   const [achatsDoc, setAchatsDoc] = useState(null);
   useEffect(() => {
     if (!currentUser) return undefined;
-    return onSnapshot(ACHATS_DOC_REF(), snap => setAchatsDoc(snap.exists() ? snap.data() : {}), err => { console.warn("achats (lecture) :", err && err.message); setAchatsDoc({}); });
+    return onSnapshot(ACHATS_DOC_REF(), snap => later(setAchatsDoc)(snap.exists() ? snap.data() : {}), err => { console.warn("achats (lecture) :", err && err.message); setAchatsDoc({}); });
   }, [currentUser]);
   const achatsApi = useMemo(() => {
     const R = ACHATS_DOC_REF, stamp = () => ({ updatedAt: new Date().toISOString(), updatedBy: authorName || "" });

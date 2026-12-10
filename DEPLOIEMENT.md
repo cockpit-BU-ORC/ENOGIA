@@ -7350,3 +7350,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Passeport ORC › Configurations du Parc Machines : dans la bulle d'une case (hors roue, injecteur, bouchages), « Remettre à définir (?) » — la case redevient « ? » hachuré : rien de prévu (même si la gamme a une référence ou la fiche une valeur) et le monté signalé est effacé ; s'applique aussi aux machines cochées du projet ; « Annuler » dans le message. Un nouveau choix dans la bulle remplace l'état.
 - Donnée : `pass[PJ].cfg[élément] = "__undef"` (`UNDEF`, passport.js), lue par `rowOf`, `setCfg`, `machineState`.
 - Aucune clé `localStorage`. Fichiers : passport.js, passportConfigs.js, PassportConfigs.js, passportUndef.test.js.
+
+## V815 — Site plus fluide
+
+- Diagnostic : le paquet de départ est surtout Firebase (indispensable) ; les à-coups viennent des gros documents suivis en continu (passeport, SAV, Achats, Tests…) : chaque modification d'un collègue redessinait tout le site d'un bloc.
+- Les mises à jour de `planning/machines`, `planning/sav`, `planning/savDemandes`, `planning/achats` et `planning/prodTurbines` passent en `startTransition` (useAppData, `later`) : React les interrompt pour garder clics, saisie et défilement.
+- Lus seulement à l'écran qui s'en sert : livret de Tests (page Tests), transports et Cash in produit (accueil), livrables (Manager ou fiche projet en fenêtre). Passeport, SAV, Achats et Tests restent lus partout (menu, cloche, fiche d'un PJ).
+- À vérifier en bêta : accueil (transports, cadran produit), Tests › livret, fiche projet › livrables.
+- Aucune clé `localStorage`. Fichiers : useAppData.js, App.js.

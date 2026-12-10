@@ -2598,4 +2598,7 @@ export const RELEASE_CATALOG = [
   { v: "814", t: "Remettre une case à définir", items: [
     ["Passeport ORC", "UNDEF (\"__undef\", passport.js) dans pass[PJ].cfg[el] : rowOf / setCfg / machineState → prévu vide, état undef (sauf monté signalé ensuite) ; MachinePop « Remettre à définir (?) » → pickUndef (machines cochées, monté effacé, Annuler) ; test passportUndef.test.js"],
   ] },
+  { v: "815", t: "Site plus fluide", items: [
+    ["Accueil", "useAppData : mises à jour des gros documents (machines, SAV, demandes SAV, achats, prodTurbines) en startTransition (later) ; App : livret de Tests lu sur Tests, transports et Cash in produit sur l'accueil, livrables dans le Manager ou la fiche projet en fenêtre (popPage déclaré plus haut)"],
+  ] },
 ];
