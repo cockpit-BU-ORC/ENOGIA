@@ -7193,3 +7193,12 @@ Maquette v794 (maquettes-design/v794-couleurs.html) validée « A2 mais pour le 
 - **Polices (C2)** : `T.fontMono` = Satoshi ; JetBrains Mono retirée de public/index.html et de styles.css (rapports imprimés inchangés).
 - Kits régénérés : `kit:onboarding`, `kit:achats`, `kit:jeremie`, `kit:orc`. Aucune clé `localStorage`.
 - Fichiers : theme.js, pjMeta.js, SharedUI.js, validateFx.js, styles.css, public/index.html, cashBoardUi.js, Achats, CashBoard, CashBoardViews, CashInEncaissements, CodirReport, CommentsView, InboxPage, KpiStory, OnboardingRh, ProdTurbines, RetoursPanel, RoleHome, TableView, TestFiche, TestsTab, TurbinesHub, Planner, prodorc/Caisses, prodorc/Terrain, demo/Planche.
+
+## V795 — Montants au centime dans Finance
+
+Demandé : « mettre 2 chiffres après la virgule pour les montants de contrat ou de facture ».
+
+- `eur` (src/cashBoardUi.js) : deux décimales quand le montant a des centimes, aucune sinon (`cents`, test `src/cashEur.test.js`) ; même règle dans CashInEncaissements.
+- `parseEur` (CashBoard, CashInEncaissements) arrondit au centime.
+- Corrige un défaut : le champ montant affichait l'arrondi à l'euro et le réenregistrait après un simple clic dans la case.
+- Aucune clé `localStorage`, aucune donnée nouvelle. L'« Ancien tableau » (public/cashin.html) n'est pas modifié.

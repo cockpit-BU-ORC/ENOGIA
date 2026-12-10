@@ -21,7 +21,7 @@ import { Kpis6, StatusPill, StatusMenu, VueEnsemble, CashMoisGrid, Delais, GapPi
 import { AF } from "../autoFocusOk";
 import { MoreMenu } from "./MoreMenu";
 
-const parseEur = s => { const t = String(s == null ? "" : s).replace(/[\s  €]/g, "").replace(",", "."); if (!t) return null; const n = Number(t); return isNaN(n) ? null : n; };
+const parseEur = s => { const t = String(s == null ? "" : s).replace(/[\s  €]/g, "").replace(",", "."); if (!t) return null; const n = Number(t); return isNaN(n) ? null : Math.round(n * 100) / 100; }; // v795 : au centime
 const ls = (k, v) => { try { if (v === undefined) { const x = localStorage.getItem("enogia_ci_" + k); return x == null ? null : JSON.parse(x); } localStorage.setItem("enogia_ci_" + k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } return null; };
 const inp = () => ({ border: "1px solid transparent", background: "transparent", borderRadius: 6, padding: "4px 6px", width: "100%", minWidth: 0, boxSizing: "border-box", fontFamily: T.font, fontSize: FZ.sm, color: T.ink900, fontVariantNumeric: "tabular-nums" });
 const small = () => ({ display: "block", fontSize: 12, color: T.ink500, marginTop: 1, whiteSpace: "nowrap" });

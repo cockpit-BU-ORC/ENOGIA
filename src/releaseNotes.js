@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v795",
+    date: "2026-12-10",
+    title: "V795 : montants au centime dans Finance",
+    items: [
+      { t: "Finance", d: "Les montants de jalon, de contrat et d'encaissement acceptent deux chiffres après la virgule (1 234,56 €) ; un montant rond s'affiche toujours sans centimes" },
+    ],
+  },
+  {
     id: "2026-12-v794",
     date: "2026-12-09",
     title: "V794 : une couleur par étape, horloge pour les retards",

@@ -2,7 +2,9 @@
 import { T, stageSoft } from "./theme";
 import { dateWords } from "./dateWords";
 import { LateMark } from "./components/SharedUI"; // v794 : retard = horloge
-export const eur = v => (v == null || v === "" || isNaN(Number(v)) ? "" : new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(Number(v))) + " €");
+// v795 (demandé : « 2 chiffres après la virgule pour les montants de contrat ou de facture ») : centimes affichés quand le montant en a
+export const cents = v => Math.round(Number(v) * 100) / 100;
+export const eur = v => { if (v == null || v === "" || isNaN(Number(v))) return ""; const n = cents(v), d = Number.isInteger(n) ? 0 : 2; return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }).format(n) + " €"; };
 // v775 : une date de Finance s'écrit en mots (« 23 oct. », l'année hors année en cours)
 export const fdt = iso => (iso ? dateWords(String(iso).slice(0, 10), "") : "");
 // v775 : un statut = point + mot, sans fond (losange pour un retard) ; le point se pose par stDot(k)

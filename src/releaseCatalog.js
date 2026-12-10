@@ -2533,4 +2533,7 @@ export const RELEASE_CATALOG = [
     ["Tout le site", "Maquette v794 (A2, B1, C2) : étapes du Gantt / Calendrier = couleurs des états (STAGE_HUES : arrivée #8ECAE6, production #1D3557 seule couleur, tests #FFB703, packing #2A9D8F, départ #2D6A4F) ; Montage élec #3A6494 (ex-#48CAE4) ; confettis aux mêmes couleurs"],
     ["Tout le site", "Retard = LateMark (horloge Phosphor, SharedUI) au lieu du losange ; Pill bad en point rond sauf texte de retard (isLateWord) ; autres défauts rouges (risque, problème, P1, bug) en point rond ; surcharge KPI « ! » ; T.fontMono = Satoshi (JetBrains Mono retirée) ; kits Onboarding, Achats, Production turbines et Production ORC régénérés"],
   ] },
+  { v: "795", t: "Montants au centime dans Finance", items: [
+    ["Finance", "eur (cashBoardUi) affiche les centimes quand le montant en a (cents, test src/cashEur.test.js) ; parseEur de CashBoard et CashInEncaissements arrondit au centime ; corrige le champ qui réenregistrait un montant arrondi à l'euro après un simple passage dans la case"],
+  ] },
 ];

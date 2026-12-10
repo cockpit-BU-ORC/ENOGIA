@@ -14,9 +14,9 @@ import { CASHIN_DOC_REF, validateCashin } from "../cashinData";
 import { PjPlate, LateMark } from "./SharedUI";
 import { dateWords } from "../dateWords";
 
-const eur = v => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(v || 0)) + " €";
+const eur = v => { const n = Math.round((Number(v) || 0) * 100) / 100, d = Number.isInteger(n) ? 0 : 2; return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }).format(n) + " €"; }; // v795 : centimes
 // « 95 000 », « 95000,50 », « 95 000 € » → 95000 / 95000.5 ; vide ou illisible → null
-const parseEur = s => { const t = String(s == null ? "" : s).replace(/[\s\u00A0\u202F€]/g, "").replace(",", "."); if (!t) return null; const n = Number(t); return isNaN(n) || n < 0 ? null : n; };
+const parseEur = s => { const t = String(s == null ? "" : s).replace(/[\s\u00A0\u202F€]/g, "").replace(",", "."); if (!t) return null; const n = Number(t); return isNaN(n) || n < 0 ? null : Math.round(n * 100) / 100; };
 const fdm = iso => (iso ? dateWords(String(iso).slice(0, 10), "—") : "—"); // v775 : date en mots
 const nf = (n, s) => eur(s) + " · " + n + " facture" + (n > 1 ? "s" : ""); // v775 : le montant d'abord, le nombre en mots
 
