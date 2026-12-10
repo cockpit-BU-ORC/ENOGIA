@@ -281,12 +281,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V821** : **Planificateur allégé** : plus de S/N, de « jalon » ni de rang « n° » à côté du banc.
 - **V820** : **Derniers cadrans d'accueil triés** : 3 doublons retirés (`HOME_ALIAS`), Objectifs (atelier) et SKID à livrer (achats) placés.
 - **V819** : **Le test en cours sur l'accueil** : « Au banc aujourd'hui » nomme le test en cours ou le prochain (`currentTest`).
 - **V818** : **Cadrans d'accueil plus lisibles** : hauteur au contenu, une date par ligne, rouge = retard, règle de calcul repliée (maquette validée).
 - **V817** : **Cadrans d'accueil triés** : 18 retirés, 9 fusionnés (tri de Gabriel), dispositions enregistrées reprises par `HOME_ALIAS`.
 - **V816** : **Configurations plus fluide** : moins de calculs au défilement et aux mises à jour, même mise en page.
-- **V815** : **Site plus fluide** : gros documents mis à jour en arrière-plan, documents d'un seul écran lus à la demande.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

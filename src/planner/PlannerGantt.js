@@ -4,9 +4,8 @@ import { PjPlate } from "../pjMeta";
 import { useFitHeight } from "../fitHeight";
 import { smooth } from "../scrollMode";
 import { iconBtn, linkBtn } from "../components/SharedUI"; // v461 : boutons communs
-import { SerieTag } from "../pjMeta";
 import { halfDur, fmtDur, schedule } from "./engine"; // v687 : demi-journées
-import { STEP_KEYS, STEP_LABEL, STEP_IS_MS, STEP_KIND, stepKeysOf, stepLabel, isCustomKey, addCustomStep, addLink, removeLink, updateLink, nodeKey, splitKey, dayNum, isoOfDay, setStep, setWork, stepWork, shiftPj, moveStepTo, startAtKeepLinks, removeStep, removePj, allLinks, orderOf, rulesOf, schedule as scheduleOf, moveStepOrder, setStepMeta, benchOf, PHASES, setBench, setPrio, setArchived } from "./engine";
+import { STEP_KEYS, STEP_LABEL, STEP_IS_MS, STEP_KIND, stepKeysOf, stepLabel, isCustomKey, addCustomStep, addLink, removeLink, updateLink, nodeKey, splitKey, dayNum, isoOfDay, setStep, setWork, stepWork, shiftPj, moveStepTo, startAtKeepLinks, removeStep, removePj, allLinks, schedule as scheduleOf, moveStepOrder, setStepMeta, benchOf, PHASES, setBench, setPrio, setArchived } from "./engine";
 import { numberRows, predText, applyPredText, predWords } from "./predecessors";
 import { Pop, MenuItem } from "./PlannerMenu";
 import { usePointerDnD } from "../pointerDrag";
@@ -134,7 +133,7 @@ function LinkEdit({ at, link, from, to, onType, onLag, onDelete, onClose }) {
 }
 
 const readVpOf = (set, el) => { if (el) set(v => (v.l === el.scrollLeft && v.w === el.clientWidth ? v : { l: el.scrollLeft, w: el.clientWidth })); };
-export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, pjs, sel, setSel, expanded, toggleExp, showLinks, view, readOnly, onPreview, onCommit, onError, onReorder, scrollRef, onScrollX, listW, onListW, testers, onInfo, rowH, onAddTask, maxH, showPrio = true, showSn = true }) {
+export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, pjs, sel, setSel, expanded, toggleExp, showLinks, view, readOnly, onPreview, onCommit, onError, onReorder, scrollRef, onScrollX, listW, onListW, testers, onInfo, rowH, onAddTask, maxH, showPrio = true }) {
   // v214 (demandé : « réduire la hauteur des lignes Arrivée, Production… ») : hauteur des lignes réglable (24 à 44 px)
   const ROW_H = Math.max(24, Math.min(44, Number(rowH) || 32)), BAR_H = Math.max(12, ROW_H - 10), BAR_T = (ROW_H - BAR_H) / 2, MID = ROW_H / 2;
   const cbRef = useRef({}); cbRef.current = { onInfo, onError };
@@ -171,7 +170,6 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
   const [qe, setQe] = useState(null); const [newKey, setNewKey] = useState(null); const [lk, setLk] = useState(null); const [le, setLe] = useState(null); const tlBody = useRef(null);
   const nums = useMemo(() => numberRows(plan), [plan]);
   const anyPrio = pjs.some(x => x.prio != null); // v746 : la colonne de priorité n'occupe de place que si un PJ en a une
-  const rules = rulesOf(plan);
   const rows = useMemo(() => {
     const out = []; let y = 0;
     pjs.forEach(p => { out.push({ type: "pj", p, y }); y += ROW_H; if (expanded.has(p.pj)) { stepKeysOf(p).forEach(k => { out.push({ type: "step", p, k, y }); y += ROW_H; }); out.push({ type: "add", p, y }); y += ADD_H; } }); // v420 : ligne d'ajout très fine
@@ -186,7 +184,6 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
   }, [basePlan, plan, sched, cal]);
 
   const head = useMemo(() => headerCells(tl), [tl]);
-  const posOf = useMemo(() => { const m = {}; ["prod", "banc"].forEach(res => { if (rules[res]) orderOf(plan, res).forEach((pj, i) => { m[res + ":" + pj] = i + 1; }); }); return m; }, [plan, rules.prod, rules.banc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── glisser-déposer des barres ──
   const drag = useRef(null); const [dragging, setDragging] = useState(false); const tipRef = useRef(null); const [tip, setTip] = useState(null);
@@ -323,7 +320,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
             <PjPlate pj={p.pj} style={{ padding: "3px 6px" }} />
             {/* v746 : le nom du projet avant le S/N (le S/N se raccourcit en premier), plus de texte sous 12 px */}
             <span title={p.nomProjet || undefined} style={{ fontSize: 12, color: T.ink500, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, flex: "0 1 auto", marginLeft: 4 }}>{p.nomProjet || ""}</span>
-            {showSn && <SerieTag pj={p.pj} size={12} style={{ flexShrink: 100, marginLeft: 4 }} />}
+            {/* v821 (demandé : « je ne veux pas voir les S/N ») */}
             <span style={{ flex: 1 }} />
             {!readOnly && <Pop width={230} align="right" trigger={(o, t) => <button className="pg-btn pg-more" aria-label={"Actions pour " + p.pj} onClick={e => { e.stopPropagation(); t(); }} style={{ ...iconBtn(24), color: T.ink500, fontSize: 16, lineHeight: 1 }}>⋯</button>}>
               {close => (<>
@@ -346,7 +343,6 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
       </div>);
     }
     const p = r.p, k = r.k, key = nodeKey(p.pj, k), n = sched.nodes[key], ms = STEP_IS_MS[k]; const on = sel && sel.pj === p.pj && sel.step === k; const ch = changed.has(key);
-    const rank = k === "production" ? posOf["prod:" + p.pj] : k === "tests" ? posOf["banc:" + p.pj] : null;
     const pinned = n && n.driver === "snet";
     const work = stepWork(p, k);
     return (<div key={key} data-key={key} className="pg-row" onClick={() => pick(p.pj, k)} {...dnd.dropProps(key, d => d.t === "step" && d.pj === p.pj && d.k !== k, d => go(moveStepOrder(base, p.pj, d.k, k), { pj: p.pj, key: null, want: null }))}
@@ -358,7 +354,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
           <span style={{ width: 9, height: 9, borderRadius: ms ? 2 : 3, transform: ms ? "rotate(45deg)" : "none", background: stepColor(p, k), flexShrink: 0, margin: "0 6px 0 8px" }} />
           {/* v683 : toutes les tâches se renomment (étape de base : nom vide = nom d'origine) */}
           <EditCell autoEdit={newKey === key} disabled={readOnly} value={stepLabel(p, k)} onCommit={v => { const t = v.trim(); if (t === stepLabel(p, k)) return; if (t || !isCustomKey(k)) go(setStep(base, p.pj, k, { name: t && t !== STEP_LABEL[k] ? t : null }), { pj: p.pj, key: null, want: null }); }} display={stepLabel(p, k)} title={isCustomKey(k) ? "Cliquez pour renommer cette tâche" : "Cliquez pour renommer cette étape (vide = « " + STEP_LABEL[k] + " »)"} style={{ color: T.ink900, fontWeight: 600, width: "auto", maxWidth: 190, minWidth: 64, flexShrink: 0 }} />
-          {STEP_KIND[k] === "jalon" ? <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>jalon</span>
+          {STEP_KIND[k] === "jalon" ? null /* v821 : plus de « jalon » écrit */
             : <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", display: "inline-flex", gap: 4, alignItems: "center" }}>
               {/* v292 : la phase d'une tâche ajoutée se lit à la couleur de sa pastille (plus de « Production · » qui écrasait le nom) */}
               {k === "tests" ? <button type="button" className="pg-btn" disabled={readOnly} title="Banc d'essai (cliquer pour changer)" onClick={e => { e.stopPropagation(); go(setBench(base, cal, p.pj, benchOf(p) === 2 ? 1 : 2), { pj: p.pj, key: null, want: null }); }} style={{ border: "none", background: "transparent", fontFamily: T.font, color: T.ink500, fontSize: 12, fontWeight: 500, padding: "0 2px", minHeight: 24, cursor: readOnly ? "default" : "pointer" }}>banc {benchOf(p)}</button> : null}
@@ -369,7 +365,6 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
                     {PHASES.map(([v, l]) => <MenuItem key={v} onClick={() => { close(); go(setStepMeta(base, p.pj, k, { phase: v, ...(v === "tests" && curRes === "atelier" ? { res: "testeur" } : {}) }), info); }}>{(st.phase === v ? "✓ " : "") + l}</MenuItem>)}</>); }}
               </Pop>}
             </span>}
-          {rank ? <span title={"Ordre de passage : " + rank} style={{ fontSize: 12, fontWeight: 500, color: T.ink500, padding: "0 2px" }}>n° {rank}</span> : null}
           <span style={{ flex: 1 }} />
           {!readOnly && <button className="pg-btn pg-more" aria-label={"Lier " + stepLabel(p, k) + " de " + p.pj + " à une autre tâche"} title="Lier à une autre tâche : cliquez ensuite la tâche qui doit suivre" onClick={e => { e.stopPropagation(); setLinkDlg(key); }} style={{ ...linkBtn(), fontSize: 12, marginRight: 6 }}>Lier</button>}
           {!readOnly && <button className="pg-btn pg-more" aria-label={"Supprimer l'étape " + stepLabel(p, k) + " de " + p.pj} title="Supprimer cette étape" onClick={async e => { e.stopPropagation(); if (await askConfirm({ title: "Supprimer l'étape « " + stepLabel(p, k) + " » de " + p.pj + " ?", message: "Ses liens sont supprimés aussi. Annuler (Ctrl + Z) reste possible.", confirmLabel: "Supprimer l'étape", danger: true })) go(removeStep(base, p.pj, k), { pj: p.pj, key: null, want: null }); }} style={{ border: 0, background: "none", color: T.red500, cursor: "pointer", fontSize: 13, padding: "0 6px" }}>✕</button>}

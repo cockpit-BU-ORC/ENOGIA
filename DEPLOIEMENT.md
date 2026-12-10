@@ -7394,3 +7394,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Retirés (doublons) : Ligne d'atelier (= Où en sont les machines), Mes demandes (= À faire et prochaine échéance), Avancement moyen (= Mes PJ) ; `HOME_ALIAS` renvoie les dispositions enregistrées vers ces cadrans.
 - Gardés : La journée, Avancement des projets (Excel), Objectifs de la semaine (ajouté à l'accueil Chef d'atelier), SKID ORC à faire livrer (ajouté à l'accueil Achats).
 - Aucune clé `localStorage`. Fichiers : RoleHome.js, homeDefaults.js, profiles.js, demo/demoPages.js.
+
+## V821 — Planificateur allégé
+
+- Demandé : « je ne veux pas voir les S/N, ni c'est un jalon ni le n°1 à côté du banc ».
+- Liste des tâches du planificateur : plus de n° de série à côté des PJ (case « N° de série » retirée du menu) ; plus de mot « jalon » sur Arrivée et Départ ; plus de rang « n° N » (ordre de passage) à côté de Production et du banc.
+- La clé `ui.hideSn` du planificateur n'est plus lue. Fichiers : src/planner/PlannerGantt.js, src/planner/Planner.js.

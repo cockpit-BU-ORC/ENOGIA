@@ -2616,4 +2616,7 @@ export const RELEASE_CATALOG = [
   { v: "820", t: "Derniers cadrans d'accueil triés", items: [
     ["Accueil", "Cadrans « à voir » tranchés : retirés Ligne d'atelier (→ parcours), Mes demandes (→ focus), Avancement moyen (→ pjs) via HOME_ALIAS ; gardés La journée, Avancement des projets (Excel) ; Objectifs de la semaine dans l'accueil atelier, SKID ORC à faire livrer (livAtelier) dans l'accueil achats"],
   ] },
+  { v: "821", t: "Planificateur allégé", items: [
+    ["Planificateur", "PlannerGantt : SerieTag retiré (et la case « N° de série » du menu, ui.hideSn ignoré), plus de « jalon » écrit sur l'arrivée et le départ, plus de rang « n° N » (ordre de passage) à côté de Production et du banc"],
+  ] },
 ];
