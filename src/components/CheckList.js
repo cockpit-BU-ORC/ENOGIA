@@ -19,7 +19,9 @@ const segBtn = (on, bad) => ({ minWidth: 56, height: 36, padding: "0 12px", bord
   boxShadow: on ? "none" : "inset 0 0 0 1px " + T.line });
 const fieldS = () => ({ padding: "7px 10px", minHeight: 36, borderRadius: 8, border: "1px solid " + T.line, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, boxSizing: "border-box", width: "100%", minWidth: 0, resize: "vertical" });
 // une ligne est faite quand elle a un résultat et, pour un NOK, son problème
-export const itemDone = it => !!it.st && (it.st !== "nok" || !!(it.det && String(it.det.pb || "").trim()));
+// v803 : okField = { f, label } — valeur obligatoire quand le contrôle est OK (n° de la carte SIM)
+export const okMissing = it => !!(it && it.st === "ok" && it.okField && !String((it.det && it.det[it.okField.f]) || "").trim());
+export const itemDone = it => !!it.st && (it.st !== "nok" || !!(it.det && String(it.det.pb || "").trim())) && !okMissing(it);
 
 // Une ligne : item = { id, label, hint, st: "ok" | "nok" | "na" | "", det: { pb, cause, fix, temps }, opt, sub, extra }
 function Item({ n, it, canMark, onMark, onDetail, rowRef, cur, locked }) {
@@ -50,6 +52,8 @@ function Item({ n, it, canMark, onMark, onDetail, rowRef, cur, locked }) {
       {DEBUG_FIELDS.map(([f, l]) => { const need = f === "pb" && bad && !(it.det && String(it.det.pb || "").trim()); return <label key={f} style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 12, color: need ? T.red600 : T.ink500, minWidth: 0 }}>{l}{need ? " (obligatoire)" : ""}
         <textarea rows={1} disabled={!canMark} aria-invalid={need || undefined} key={f + it.id + ((it.det && it.det[f]) || "")} defaultValue={(it.det && it.det[f]) || ""} onBlur={e => { const t = e.target.value.trim(); if (t !== ((it.det && it.det[f]) || "")) onDetail(it, f, t); }} style={{ ...fieldS(), ...(need ? { borderColor: T.red600 } : {}) }} /></label>; })}
     </div>}
+    {ok && it.okField && (() => { const f = it.okField.f, v = (it.det && it.det[f]) || "", need = !String(v).trim(); return <label className="enogia-cl-in" style={{ gridColumn: "1 / 3", display: "flex", flexDirection: "column", gap: 3, fontSize: 12, color: need ? T.red600 : T.ink500, maxWidth: 360 }}>{it.okField.label}{need ? " (obligatoire)" : ""}
+      <input disabled={!canMark} aria-invalid={need || undefined} key={f + it.id + v} defaultValue={v} onBlur={e => { const t = e.target.value.trim(); if (t !== v) onDetail(it, f, t); }} style={{ ...fieldS(), minHeight: 32, ...(need ? { borderColor: T.red600 } : {}) }} /></label>; })()}
     {it.extra && <div style={{ gridColumn: "1 / 3" }}>{it.extra}</div>}
   </div>;
 }
@@ -96,8 +100,8 @@ export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMar
   const pagesRef = useRef(pages); pagesRef.current = pages;
   const endWon = useCallback(() => { setWon(w => { const L = pagesRef.current; if (w && L[pi] && L[pi].id === w.id && pi + 1 < L.length) { setPi(pi + 1); if (main.current) main.current.scrollTo({ top: 0 }); } return null; }); }, [pi]);
   const nx = pages[pi + 1], pv = pages[pi - 1], blocked = nx && !reach(pi + 1);
-  const missPb = P && P.sec ? P.sec.items.find(x => x.st === "nok" && !itemDone(x)) : null;
-  const pagerBtn = (x, right) => x ? <button type="button" disabled={right && blocked} title={right && blocked ? (missPb ? "Décrivez le problème du NOK « " + missPb.label + " »" : "Renseignez tous les contrôles de la rubrique") : undefined} onClick={() => go(pi + (right ? 1 : -1))} className="e-hov"
+  const missPb = P && P.sec ? P.sec.items.find(x => x.st === "nok" && !itemDone(x)) : null, missOk = P && P.sec ? P.sec.items.find(okMissing) : null;
+  const pagerBtn = (x, right) => x ? <button type="button" disabled={right && blocked} title={right && blocked ? (missPb ? "Décrivez le problème du NOK « " + missPb.label + " »" : missOk ? "Saisissez « " + missOk.okField.label + " »" : "Renseignez tous les contrôles de la rubrique") : undefined} onClick={() => go(pi + (right ? 1 : -1))} className="e-hov"
     style={{ display: "flex", flexDirection: "column", alignItems: right ? "flex-end" : "flex-start", gap: 2, padding: "10px 14px", borderRadius: 12, border: "none", background: "transparent", "--e-hov-bg": T.surface, boxShadow: "0 0 0 1px " + T.line, cursor: right && blocked ? "not-allowed" : "pointer", opacity: right && blocked ? 0.55 : 1, fontFamily: T.font, color: T.ink900, fontSize: FZ.md, fontWeight: 600, textAlign: right ? "right" : "left", minWidth: 0, flex: 1 }}>
     <span style={{ fontSize: 12, fontWeight: 500, color: T.ink500 }}>{right ? "Suivante →" : "← Précédente"}</span>{(pages.indexOf(x) + 1) + " · " + x.title}</button> : <span style={{ flex: 1 }} />;
   const famRows = pages.map(p => ({ id: p.id, title: p.title, d: p.f, t: p.t, bad: p.b, color: p.color }));
@@ -139,7 +143,7 @@ export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMar
                 {P.sec.items.map((it, j) => <Item key={it.id} n={(pi + 1) + "." + (j + 1)} it={it} canMark={canMark} onMark={onMark} onDetail={onDetail} cur={canMark && it.id === curId} locked={false} rowRef={el => { rows.current[it.id] = el; }} />)}
               </div></> : P.tail.node}
             <div style={{ display: "flex", gap: 14, marginTop: 28 }}>{pagerBtn(pv)}{pagerBtn(nx, true)}</div>
-            {nx && blocked && <div role="status" style={{ fontSize: 12, color: missPb ? T.red600 : T.ink500, textAlign: "right", marginTop: 6 }}>{missPb ? "Décrivez le problème du NOK « " + missPb.label + " » pour continuer" : "Renseignez tous les contrôles de la rubrique pour continuer"}</div>}
+            {nx && blocked && <div role="status" style={{ fontSize: 12, color: missPb || missOk ? T.red600 : T.ink500, textAlign: "right", marginTop: 6 }}>{missPb ? "Décrivez le problème du NOK « " + missPb.label + " » pour continuer" : missOk ? "Saisissez « " + missOk.okField.label + " » pour continuer" : "Renseignez tous les contrôles de la rubrique pour continuer"}</div>}
           </section>}
           {won && <FamDone text={won.text} sub={won.sub} color={won.color} onEnd={endWon} />}
         </div>

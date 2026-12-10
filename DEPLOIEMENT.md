@@ -7267,3 +7267,13 @@ Signalé : « INT-089 n'apparaît pas dans le calendrier ». Le planning ne dess
 - `offTeam` : une personne affectée mais absente de l'équipe a sa ligne « hors équipe ».
 - `planDays(today, inters)` : frise étendue aux interventions plus anciennes (3 ans au plus) ou plus lointaines.
 - Une intervention « Annulée » reste hors du planning (voulu). Aucune clé `localStorage`. Fichiers : savModel.js, SavPage.js, savV802.test.js.
+
+## V803 — Tests plus lisibles, recherche rapide SAV
+
+- Checklist de debug › Vitesses et vibrations : un tableau, turbine A à gauche, turbine B à droite (N/A grisé pour les ORC à une turbine).
+- Fiche de tests : « Présence » fusionnée dans « Qui teste ? » (5 étapes).
+- Test « Carte SIM » marqué OK : champ « N° de la carte SIM » obligatoire (`okFieldOf`, `plans[PJ].tres[k][id].sim`) ; la rubrique ne se termine pas sans lui. Les compteurs hors de la fenêtre comptent le test comme fait dès l'OK.
+- Page Tests, machines au banc : barres en couleur (or en cours, vert fini, rouge NOK), chiffres en encre.
+- SAV : recherche rapide (`savMatch`) dans Interventions (nouveau champ) et Tickets (tous les champs) ; une recherche porte sur toutes les lignes, quel que soit le filtre (sauf « Les miens »).
+- SAV : « Reprendre l'historique », « Restaurer une sauvegarde », « Restaurer depuis la copie bêta » seulement en bêta. En cas de besoin en production, passer par la bêta ou redemander leur retour.
+- Aucune clé `localStorage`. Fichiers : TestFiche.js, CheckList.js, TestsTab.js, testFiche.js, SavPage.js, savModel.js, v803.test.js.

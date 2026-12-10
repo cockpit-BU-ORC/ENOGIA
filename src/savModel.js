@@ -285,6 +285,14 @@ export function normInters(inters, canon) {
     out[id] = same ? i : { ...i, resp, who, ...(dt.a ? { a: dt.a, b: dt.b } : {}) }; });
   return out;
 }
+// v803 (demandé : « dans intervention et ticket, un champ pour faire une recherche rapide ») : recherche sur tout le texte d'une ligne
+// (n°, PJ, nom du projet, objet, personnes, type, statut, dates…), sans casse ni accents ; plusieurs mots = tous présents
+const flat = v => (v == null ? "" : typeof v === "object" ? Object.values(v).map(flat).join(" ") : String(v));
+export function savMatch(row, q, extra) {
+  const words = nameKey(q).split(" ").filter(Boolean); if (!words.length) return true;
+  const txt = nameKey(flat(row) + " " + (extra || ""));
+  return words.every(w => txt.includes(w));
+}
 // v802 : personnes qui ont une intervention datée mais ne sont pas (ou plus) dans l'équipe : le planning leur donne une ligne « hors équipe »
 export function offTeam(inters, techs) {
   const k = new Set((techs || []).map(nameKey)), out = new Map();

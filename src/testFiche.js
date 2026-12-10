@@ -32,6 +32,8 @@ export function setBookRow(book, id, patch, at = new Date().toISOString()) {
 // ── D14 : fréquences turbines figées et vibrations
 export const VIB_DEFAULT = [{ id: "ta", label: "Turbine A", freq: "", limit: "" }, { id: "tb", label: "Turbine B (option)", freq: "", limit: "" }];
 // v798 (demandé : « mettre grisée et N/A la turbine B s'il n'y a qu'une seule turbine sur l'ORC (20 kW, 100 kW) ») : na = sans objet pour cette gamme
+// v803 (demandé : « dans installation de la carte SIM, si on met OK il faut mettre le n° ») : valeur à saisir quand un test est OK
+export const okFieldOf = label => (/carte\s*sim/i.test(String(label || "")) ? { f: "sim", label: "N° de la carte SIM" } : null);
 export const oneTurbine = gamme => { const n = parseInt(String(gamme || "").trim(), 10); return n === 20 || n === 100; };
 export const isTurbB = r => !!r && (r.id === "tb" || /turbine\s*b\b/i.test(String(r.label || "")));
 export const vibRows = (model, gamme) => (model && Array.isArray(model.rows) && model.rows.length ? model.rows : VIB_DEFAULT).map(r => ({ id: r.id, label: r.label || "Point de mesure", freq: r.freq || "", limit: r.limit || "", na: oneTurbine(gamme) && isTurbB(r) }));

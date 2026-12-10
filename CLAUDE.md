@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une recherche d'une liste SAV passe par `savMatch` (tous les champs, sans casse ni accents) ; une valeur exigée par un contrôle OK passe par `okField` (CheckList), jamais un champ libre à part ; les outils de reprise et de restauration SAV ne s'affichent qu'en bêta. (V803)
 - une intervention SAV datée et non annulée apparaît toujours au planning : ses dates se lisent par `normInters` / `interDates`, une personne hors de l'équipe a sa ligne (`offTeam`), la frise couvre les interventions (`planDays(today, inters)`). (V802)
 - la couverture d'un document de tests d'une machine passe par `DocCover` (livret, teinté par sa gamme : `coverTint`) ou `ClipCover` (checklist, porte-bloc), jamais une couverture écrite sur place ; une étape de checklist montre à côté son avancement par famille et au total. (V800, V801)
 - une checklist de Tests se présente dans sa fiche comme le livret (couverture, rubriques cliquables, « Reprendre · rubrique », signature obligatoire) et son total compte tout ce qui est à remplir (vitesses et vibrations comprises). (V799)
@@ -270,12 +271,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V803** : **Tests plus lisibles, recherche rapide SAV** : vibrations en tableau A | B, présence dans « Qui teste ? », n° de carte SIM obligatoire, avancement au banc en couleur ; recherche rapide SAV, outils de reprise en bêta seulement.
 - **V802** : **Toutes les interventions datées au planning SAV** : ligne « hors équipe », une seule date ou dates inversées acceptées, frise étendue.
 - **V801** : **Livret à la couleur de la gamme, checklists sur porte-bloc** : avancement par famille et au total à côté ; page Tests : configuration, debug, tests et total par machine au banc.
 - **V800** : **Couverture du livret à la machine** : n° de PJ, projet, gamme à sa couleur et puissance sur la couverture du livret et de la checklist de debug (`DocCover`).
 - **V799** : **Checklist de debug plus lisible** : étape à la forme du livret (document, rubriques à reprendre, signature obligatoire), total avec vitesses et vibrations.
 - **V798** : **Vitesses turbines en rpm, turbine B N/A** : checklist de debug en rpm ; turbine B grisée N/A sur les ORC à une turbine (20 kW, 100 kW).
-- **V797** : **Configuration machine, noms et N/A** : composant commandé écrit par son nom (CRN45-3) et non son code article ; « Non requis » → N/A partout, case N/A grisée.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

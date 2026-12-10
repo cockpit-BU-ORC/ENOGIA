@@ -2559,4 +2559,9 @@ export const RELEASE_CATALOG = [
   { v: "802", t: "Toutes les interventions datées au planning SAV", items: [
     ["SAV / MES", "normInters remet les dates en forme (interDates : jour seul, une date = un jour, dates inversées) ; offTeam : ligne « hors équipe » pour une personne absente de l'équipe ; planDays(today, inters) s'étend aux interventions (3 ans en arrière au plus) ; test src/savV802.test.js"],
   ] },
+  { v: "803", t: "Tests plus lisibles, recherche rapide SAV", items: [
+    ["Tests", "VibBlock : un seul tableau, une colonne par turbine (vitesse figée, vibrations, limite, résultat, vitesses relevées) ; SpeedTable retiré"],
+    ["Tests", "Étape « Présence » fusionnée dans « Qui teste ? » (fiche de tests à 5 étapes) ; okFieldOf / okField (CheckList) : n° de carte SIM obligatoire sur un test Carte SIM OK ; BenchCard en couleur"],
+    ["SAV / MES", "savMatch (recherche sans casse ni accents, tous les mots) dans Tickets et Interventions ; HistoryImport et BackupRestore seulement en bêta (DOC_PFX) ; test src/v803.test.js"],
+  ] },
 ];

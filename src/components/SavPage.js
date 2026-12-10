@@ -23,7 +23,7 @@ import { smooth } from "../scrollMode";
 import { burstAt, stampOn, checkOn, savedAt } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
 import { ticketChoices, TICKET_TYPES, typeOf, flowOf, PRIOS, DEFAULT_PRIO, prioOf, prioRank, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
   nextTicketId, nextInterId, isClosed, ticketAge, interCost, interTeam, interDays, planBars, dayLoad, workDaysFrom, mondayOf,
-  acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, offTeam, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
+  acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, offTeam, savMatch, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
 import { machinesOf } from "../turbineNeeds";
 import { elementsOf } from "../passport";
 import { lazyPage } from "../chunkReload";
@@ -209,7 +209,8 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
       right={subs.length > 1 ? <PlanSwitch label="Sous-pages : SAV / MES" value={sub} onGo={go} tools={[]} views={subs.map(([id, l]) => ({ id, l, badge: id === "planning" && canEdit ? k.demandes : id === "inters" && canEdit ? k.toPlan : 0, badgeBad: id === "planning" }))} /> : undefined} />
     {/* v328 (demandé : « les demandes de ticket / intervention vers la gauche ») */}
     {/* v771 (audit SAV, point 14) : « ＋ Nouveau ticket », « ＋ Intervention sur site », « ＋ Projet du parc » vont dans l'en-tête de leur tableau ; ici, seulement les outils d'admin */}
-    {isAdmin && api.merge && (sub === "tickets" || sub === "inters" || sub === "parc") && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+    {/* v803 (demandé : « supprimer et / ou masquer en prod les boutons » de reprise) : seulement en bêta */}
+    {!!DOC_PFX && isAdmin && api.merge && (sub === "tickets" || sub === "inters" || sub === "parc") && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
       <HistoryImport doc={D} api={api} /><BackupRestore doc={D} api={api} />
     </div>}
 
@@ -284,8 +285,9 @@ function DelInter({ id, x, onRestore }) {
 function TicketsView({ onNew, tickets, inters, canEdit, isAdmin, myName, nomOf, onEdit, onStep, onSaveT, onNewInter, onOpenInter, onOpenPj, focusPj, trash, onRestore, onTypes }) {
   const [filt, setFilt] = useState("open"), [q, setQ] = useState(focusPj || ""), [sel, setSel] = useState(null);
   const all = Object.entries(tickets).map(([id, t]) => ({ id, ...t }));
-  const L = all.filter(t => (filt === "all" || (filt === "open" && !isClosed(t)) || (filt === "mine" && !isClosed(t) && t.resp && t.resp === myName)))
-    .filter(t => !q || (t.id + " " + (t.pj || "") + " " + nomOf(t.pj) + " " + (t.det || "")).toLowerCase().includes(q.toLowerCase()))
+  // v803 : une recherche porte sur tous les champs et sur tous les tickets (ouverts ou non), sauf « Les miens »
+  const L = all.filter(t => (filt === "all" || (q.trim() && filt === "open") || (filt === "open" && !isClosed(t)) || (filt === "mine" && !isClosed(t) && t.resp && t.resp === myName)))
+    .filter(t => savMatch(t, q, nomOf(t.pj)))
     .sort((a, b) => (isClosed(a) - isClosed(b)) || (prioRank(a) - prioRank(b)) || String(b.date || "").localeCompare(String(a.date || "")));
   const fc = useColFilters(L, T_FILT), { sorted, sort, setSort } = useSort(fc.rows, T_SORT);
   const cur = L.find(t => t.id === sel) || L[0] || null;
@@ -387,11 +389,12 @@ function TicketDialog({ id, t: t0, pjList, nomOf, techs, canEdit, isAdmin, onClo
 
 /* ── Interventions ── */
 function IntersView({ onNew, inters, canCost, nomOf, onOpen, trash, onRestore }) {
-  const [filt, setFilt] = useState("open"), today = todayIso();
-  const L = Object.entries(inters).map(([id, i]) => ({ id, ...i })).filter(i => filt === "all" || (filt === "open" ? !["Réalisée", "Validée", "Non validée", "Annulée"].includes(i.st) : ["Réalisée", "Validée", "Non validée"].includes(i.st)))
+  const [filt, setFilt] = useState("open"), [q, setQ] = useState(""), today = todayIso();
+  // v803 : recherche rapide (tous les champs) ; une recherche porte sur toutes les interventions, quel que soit le filtre
+  const L = Object.entries(inters).map(([id, i]) => ({ id, ...i })).filter(i => savMatch(i, q, nomOf(i.pj))).filter(i => filt === "all" || q.trim() || (filt === "open" ? !["Réalisée", "Validée", "Non validée", "Annulée"].includes(i.st) : ["Réalisée", "Validée", "Non validée"].includes(i.st)))
     .sort((a, b) => String(a.a || "9").localeCompare(String(b.a || "9")) || a.id.localeCompare(b.id));
   const fc = useColFilters(L, I_FILT), { sorted, sort, setSort } = useSort(fc.rows, I_SORT);
-  return <Panel soft icon="calendar" level={2} title="Interventions" pad={0} right={<div style={{ padding: "10px 12px 0 0", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}><Segmented label="Filtrer les interventions" value={filt} onChange={setFilt} options={[["open", "À venir"], ["done", "Réalisées"], ["all", "Toutes"], ...(Object.keys(trash || {}).length ? [["del", "Supprimées"]] : [])]} />{onNew && <Btn v="pri" size="sm" onClick={onNew} style={{ marginLeft: 8 }}>＋ Intervention sur site</Btn>}</div>}>
+  return <Panel soft icon="calendar" level={2} title="Interventions" pad={0} right={<div style={{ padding: "10px 12px 0 0", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, une intervention…" aria-label="Rechercher une intervention" style={{ ...inp(), width: 240 }} /><Segmented label="Filtrer les interventions" value={filt} onChange={setFilt} options={[["open", "À venir"], ["done", "Réalisées"], ["all", "Toutes"], ...(Object.keys(trash || {}).length ? [["del", "Supprimées"]] : [])]} />{onNew && <Btn v="pri" size="sm" onClick={onNew} style={{ marginLeft: 8 }}>＋ Intervention sur site</Btn>}</div>}>
     {filt === "del" ? <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 12 }}>{Object.entries(trash || {}).sort((a, b) => String(b[1].delAt || "").localeCompare(String(a[1].delAt || ""))).map(([id, x]) =>
       <div key={id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderBottom: "1px solid " + T.line, paddingBottom: 6 }}><span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600 }}>{id}</span><PjPlate pj={x.pj} />
         <span style={{ flex: 1, minWidth: 160, fontSize: FZ.sm, color: T.ink700 }}>{x.obj || "—"}{x.a ? " · " + fd(x.a) + " → " + fd(x.b) : ""}</span>

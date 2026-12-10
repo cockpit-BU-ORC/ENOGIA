@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v803",
+    date: "2026-12-10",
+    title: "V803 : tests plus lisibles, recherche rapide SAV",
+    items: [
+      { t: "Tests", d: "Vitesses et vibrations en tableau, turbine A à gauche et turbine B à droite ; la présence client / NOBO est dans « Qui teste ? » ; un test Carte SIM OK demande le n° de la carte" },
+      { t: "Tests", d: "L'avancement des machines au banc est en couleur (or en cours, vert fini, rouge NOK)" },
+      { t: "SAV / MES", d: "Recherche rapide dans les interventions et les tickets, sur tous les champs ; les boutons de reprise et de restauration ne s'affichent plus en production" },
+    ],
+  },
+  {
     id: "2026-12-v802",
     date: "2026-12-10",
     title: "V802 : toutes les interventions datées au planning SAV",

@@ -206,9 +206,9 @@ function BenchCard({ r, plan, act, q, lateD, n, m, testers, catalog, on, onPick,
     </div>
     <div role="group" aria-label={"Avancement de " + r.pj} style={{ display: "grid", gridTemplateColumns: "auto minmax(40px,1fr) auto", gap: "6px 10px", alignItems: "center", fontSize: FZ.xs }}>
       {parts.map(x => <React.Fragment key={x.k}>
-        <span style={{ color: T.ink700 }}>{x.k}</span>
-        {x.k === "Tests" ? <SegBar segs={segs} /> : <span aria-hidden="true" style={{ height: 6, borderRadius: 3, background: T.surfaceAlt, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: (x.t ? x.d / x.t * 100 : 0) + "%", background: x.bad ? T.red600 : x.t && x.d === x.t ? T.emerald600 : T.ink500 }} /></span>}
-        <span style={{ color: x.bad ? T.red600 : x.t && x.d === x.t ? T.emerald600 : T.ink500, fontWeight: x.bad ? 600 : 500, fontVariantNumeric: "tabular-nums", textAlign: "right", whiteSpace: "nowrap" }}>{x.bad ? x.bad + " NOK · " : ""}{x.t ? x.d + " / " + x.t : "—"}</span>
+        <span style={{ color: T.ink900, fontWeight: 500 }}>{x.k}</span>
+        {x.k === "Tests" ? <SegBar segs={segs} /> : <span aria-hidden="true" style={{ height: 8, borderRadius: 4, background: T.surfaceAlt, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: (x.t ? x.d / x.t * 100 : 0) + "%", background: x.bad ? T.red600 : x.t && x.d === x.t ? T.emerald600 : T.amber500 }} /></span>}{/* v803 : « trop gris » : en cours = or (comme le planning des bancs) */}
+        <span style={{ color: x.bad ? T.red600 : x.t && x.d === x.t ? T.emerald600 : T.ink900, fontWeight: 600, fontVariantNumeric: "tabular-nums", textAlign: "right", whiteSpace: "nowrap" }}>{x.bad ? x.bad + " NOK · " : ""}{x.t ? x.d + " / " + x.t : "—"}</span>
       </React.Fragment>)}
     </div>
     <div style={{ fontSize: FZ.xs, color: T.ink500, fontVariantNumeric: "tabular-nums", display: "flex", gap: 8, flexWrap: "wrap" }}><b style={{ color: T.ink900, fontWeight: 600 }}>Au total {gd} / {gt}{gt ? " · " + Math.round(gd / gt * 100) + " %" : ""}</b><span>{sum ? "tests : " + sum : ""}</span></div>
@@ -528,14 +528,13 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
   const dsec = debugSections(doc.debugModel), dpr = debugProgress(plan.debug, dsec), vRows = vibRows(doc.vibModel, r.gamme), vpr = vibProgress(plan.debug, vRows), spr = speedProgress(plan.debug, doc.vibModel, r.gamme);
   const bpr = manualProgress(pjBook, plan.book && plan.book.rows), hasBook = bookStepsOf(pjBook).length > 0 || !!(pjBook && pjBook.loading);
   const steps = [
-    { id: "who", t: "Qui teste ?", s: (assigned.length ? assigned.map(t => t.name).join(", ") : "à affecter") + (peopleOfPlan(plan, testers).ref ? " · référent " + peopleOfPlan(plan, testers).ref : ""), st: assigned.length ? "done" : "todo" },
-    { id: "pres", t: "Présence", s: kind === "both" ? "client et NOBO" : kind === "client" ? "client" + (pd.client ? " le " + fdm(dIso(pd.client)) : "") : kind === "nobo" ? "NOBO" + (pd.nobo ? " le " + fdm(dIso(pd.nobo)) : "") : "tests internes seuls", st: "done" },
+    { id: "who", t: "Qui teste ?", s: (assigned.length ? assigned.map(t => t.name).join(", ") : "à affecter") + (peopleOfPlan(plan, testers).ref ? " · référent " + peopleOfPlan(plan, testers).ref : "") + " · " + (kind === "both" ? "client et NOBO" : kind === "client" ? "client" + (pd.client ? " le " + fdm(dIso(pd.client)) : "") : kind === "nobo" ? "NOBO" + (pd.nobo ? " le " + fdm(dIso(pd.nobo)) : "") : "tests internes seuls") /* v803 : présence fusionnée ici */, st: assigned.length ? "done" : "todo" },
     { id: "book", t: "Configuration ORC", s: hasBook ? bpr.valid + " / " + bpr.total + " validées" + (bpr.pb ? " · " + bpr.pb + " problème" + (bpr.pb > 1 ? "s" : "") : "") : "livret à charger", st: bpr.pb ? "bad" : hasBook && bpr.valid === bpr.total ? "done" : "todo" },
     { id: "debug", t: "Checklist de debug", s: (dpr.done + vpr.done + spr.done) + " / " + (dpr.total + vpr.total + spr.total) /* v799 : vitesses et vibrations comprises */ + (dpr.signed ? "" : " · à signer") + (dpr.nok ? " · " + dpr.nok + " NOK" : "") + (vpr.over ? " · vibrations hautes" : "") + (spr.out ? " · vitesses hors plage" : ""), st: dpr.nok || vpr.over || spr.out ? "bad" : dpr.signed ? "done" : "todo" },
     { id: "tests", t: "Checklist de tests", s: q.done + " / " + q.total + (q.ko ? " · " + q.ko + " NOK" : "") + (plan.asks.length ? " · " + plan.asks.length + " demande" + (plan.asks.length > 1 ? "s" : "") + " client" : ""), st: q.ko ? "bad" : q.total && q.done === q.total ? "done" : "todo" },
     { id: "sign", t: "Signature", s: signsDone + " / " + assigned.length + " testeur" + (assigned.length > 1 ? "s" : ""), st: assigned.length && signsDone === assigned.length ? "done" : "todo" },
   ];
-  const [cur, setCur] = useState(() => { const s0 = step0 ? steps.findIndex(x => x.id === step0) : -1; if (s0 >= 0) return s0; /* v442 : ouverture sur une étape (RAI depuis la page Demandes) */ const i = steps.findIndex((x, k) => k >= 2 && x.st !== "done"); return i < 0 ? 0 : i; });
+  const [cur, setCur] = useState(() => { const s0 = step0 ? steps.findIndex(x => x.id === step0) : -1; if (s0 >= 0) return s0; /* v442 : ouverture sur une étape (RAI depuis la page Demandes) */ const i = steps.findIndex((x, k) => k >= 1 && x.st !== "done"); return i < 0 ? 0 : i; });
   // v741 : livret signé → checklist de debug ouverte ; debug signée → checklist de tests ouverte
   const [auto, setAuto] = useState(null), goStep = k => { setAuto(k); setCur(steps.findIndex(x => x.id === k)); };
   const id = steps[cur].id, nDone = steps.filter(x => x.st === "done").length;
@@ -559,7 +558,7 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
         </nav>
         <main style={{ overflowY: "auto", padding: "20px 24px 28px", minWidth: 0 }}>
           <StepBigCtx.Provider value={true}>
-            {(id === "who" || id === "pres" || id === "debug" || id === "sign") && <FatSheet panel bare only={id} r={r} {...{ doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi }} autoOpen={auto === id} onNext={() => goStep("tests")} open onToggle={() => {}} />}
+            {(id === "who" || id === "debug" || id === "sign") && <FatSheet panel bare only={id} r={r} {...{ doc, testers, catalog, conflicts, commit, certifs, canEdit, lead, myTester, who, signApi }} autoOpen={auto === id} onNext={() => goStep("tests")} open onToggle={() => {}} />}
             {id === "book" && <><StepHead title="Configuration de l'ORC" lead="Le livret de configuration de cette machine, une étape à la fois : OK ou Problème, avec un commentaire si besoin." />
               <BookStep r={r} plan={plan} book={pjBook || { chapters: [] }} common={book} bookApi={bookApi} canMark={canMark} saveTests={saveTests} who={who} canAdmin={canEdit} meta={meta} signApi={signApi} onDone={() => goStep("debug")} /></>}
             {id === "tests" && <><StepHead title="Checklist de tests" lead="Les tests FAT de la machine, dans le même tableau que la checklist de debug : OK ou NOK, problème, causalité, correctif et temps passé. Le chef de projet ajoute les demandes spécifiques du client dans le FAT interne." />
@@ -570,7 +569,7 @@ export function TestDialog({ step0, r, onClose, doc, testers, catalog, conflicts
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", padding: "12px 18px", borderTop: "1px solid " + T.line, flexWrap: "wrap" }}>
         <div aria-hidden="true" style={{ display: "flex", gap: 4, flex: "1 1 200px", maxWidth: 420 }}>{steps.map((x, i) => <i key={x.id} style={{ flex: 1, height: 6, borderRadius: 4, background: x.st === "done" ? T.emerald500 : x.st === "bad" ? T.red500 : i === cur ? T.ink900 : T.surfaceAlt }} />)}</div>
-        <span style={{ fontSize: 12, color: T.ink500 }}>{nDone} étape{nDone > 1 ? "s" : ""} sur 6 terminée{nDone > 1 ? "s" : ""}</span>
+        <span style={{ fontSize: 12, color: T.ink500 }}>{nDone} étape{nDone > 1 ? "s" : ""} sur {steps.length} terminée{nDone > 1 ? "s" : ""}</span>
         <span style={{ flex: 1 }} />
         {cur > 0 && <button type="button" onClick={() => setCur(cur - 1)} style={btn(true, "ghost")}>← {steps[cur - 1].t}</button>}
         {cur < 5 && <button type="button" onClick={() => setCur(cur + 1)} className="e-btn e-btn-pri" style={{ ...themeBtn("pri", "md"), paddingRight: 6, gap: 10 }}>Étape suivante : {steps[cur + 1].t}<span aria-hidden="true" className="e-btn-ar"><NavIcon name="arrow" size={14} /></span></button>}
@@ -684,7 +683,7 @@ function FatSheet({ r, doc, testers, catalog, conflicts, commit, certifs, canEdi
         </div>}
       </Step>}
       {/* ② Présence (lecture seule : se règle dans la Liste) */}
-      {(!only || only === "pres") && <Step n="2" title="Présence aux tests" hint="Se règle dans la Liste (colonne Tests) : ici en lecture seule.">
+      {(!only || only === "pres" || only === "who") && <Step n="2" title="Présence aux tests" hint="Se règle dans la Liste (colonne Tests) : ici en lecture seule.">
         {kind
           ? <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><PresenceChip kind={kind} date={presenceFirstDate(presence)} dates={pd} tiny fontSize={12} />
             {pd.client && <span style={{ fontSize: FZ.xs, color: PRESENCE_META.client.ink, fontWeight: 500 }}>Client le {fd(pd.client)}</span>}{pd.nobo && <span style={{ fontSize: FZ.xs, color: PRESENCE_META.nobo.ink, fontWeight: 500 }}>NOBO le {fd(pd.nobo)}</span>}</div>
