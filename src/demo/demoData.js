@@ -96,6 +96,7 @@ export const demoApi = { put: async () => true, del: async () => true, setParams
 const dd = n => day(n);
 export const DEMO_SAV = {
   techs: ["Lou Martin", "Sam Petit", "Noa Roux", "Ezra Klein"],
+  dispo: { "Noa Roux": { days: Object.fromEntries([4, 5, 6, 7, 8, 9, 10, 11].map(n => [dd(n), "conge"])) }, "Ezra Klein": { days: { [dd(14)]: "formation", [dd(15)]: "formation" } } }, // v804 : absences d’exemple (blocs hachurés)
   tickets: {
     "TC-26-41": { pj: "PJ906", type: "cur", prio: "P1", step: 3, resp: "Lou Martin", orig: "Client", date: dd(-9), det: "Arrêts répétés sur alarme vibration turbine", inters: ["INT-084"] },
     "TC-26-42": { pj: "PJ903-2", type: "mes", prio: "P2", step: 2, resp: "Sam Petit", orig: "BU ORC", date: dd(-7), det: "Pré-commissioning avant la mise en service", inters: [] },
@@ -105,6 +106,7 @@ export const DEMO_SAV = {
   inters: {
     "INT-084": { tk: "TC-26-41", pj: "PJ906", obj: "Diagnostic vibrations et équilibrage turbine", type: "Maintenance curative", resp: "Lou Martin", who: ["Ezra Klein"], a: dd(1), b: dd(3), st: "Planifiée", prep: ["Planning d'intervention", "Ordre de mission"], clo: [], costs: { heberg: 300, repas: 180 } },
     "INT-086": { tk: "TC-26-44", pj: "PJ902", obj: "Mise en service avec le client", type: "Mise en service", resp: "Sam Petit", who: [], a: dd(10), b: dd(12), st: "Planifiée", prep: [], clo: [], costs: {} },
+    "INT-089": { tk: "TC-26-45", pj: "PJ901", obj: "Remplacement capteur de vibration", type: "Maintenance curative", resp: "Sam Petit", who: [], a: dd(11), b: dd(12), st: "Planifiée", prep: [], clo: [], costs: {} }, // v804 : chevauche INT-086 (même technicien)
     "INT-085": { tk: "TC-26-42", pj: "PJ903-2", obj: "Pré-commissioning et essais à froid", type: "Préliminaire à la MES", resp: "", who: [], st: "À planifier", prep: [], clo: [], costs: {} },
   },
   parc: { PJ214: { nom: "Ancien site biomasse", pays: "Allemagne", gamme: "20LTV2", contrat: "Premium", contratNo: "MP214-001", contratStatut: "En cours", mes: "2022-10-20", application: "Biomasse", preventive: dd(60) } },

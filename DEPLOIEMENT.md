@@ -7277,3 +7277,12 @@ Signalé : « INT-089 n'apparaît pas dans le calendrier ». Le planning ne dess
 - SAV : recherche rapide (`savMatch`) dans Interventions (nouveau champ) et Tickets (tous les champs) ; une recherche porte sur toutes les lignes, quel que soit le filtre (sauf « Les miens »).
 - SAV : « Reprendre l'historique », « Restaurer une sauvegarde », « Restaurer depuis la copie bêta » seulement en bêta. En cas de besoin en production, passer par la bêta ou redemander leur retour.
 - Aucune clé `localStorage`. Fichiers : TestFiche.js, CheckList.js, TestsTab.js, testFiche.js, SavPage.js, savModel.js, v803.test.js.
+
+## V804 — Planning SAV : interventions en même temps et absences
+
+Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déjà une intervention aux mêmes dates) : sur la ligne d'une personne, deux interventions qui se chevauchent se dessinaient exactement au même endroit, la seconde cachée sous la première.
+
+- Une ligne de personne a un couloir par intervention qui se chevauche (laneUp), sous-titre « N interventions en même temps » ; les barres restent rouges (conflit).
+- Absences (congés, formation, non dispo) : un bloc hachuré par période, nommé, week-end compris entre deux jours d'une même absence ; légende « Absence ».
+- Démo : INT-089 en conflit avec INT-086, congés de Noa Roux, formation d'Ezra Klein.
+- Aucune clé `localStorage`. Fichiers : SavPage.js, demoData.js, savV802.test.js.

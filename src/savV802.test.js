@@ -16,3 +16,7 @@ test("planDays couvre une intervention lointaine", () => {
   const D = planDays("2026-12-10", { x: { a: "2028-03-02", b: "2028-03-04" } });
   expect(D[D.length - 1]).toBe("2028-12-31");
 });
+test("v804 : deux interventions de la même personne aux mêmes dates restent deux barres", () => {
+  const techs = ["Sam Petit"], I = normInters({ "INT-086": { pj: "PJ902", a: "2026-12-21", b: "2026-12-23", resp: "Sam Petit" }, "INT-089": { pj: "PJ901", a: "2026-12-22", b: "2026-12-23", resp: "Sam Petit" } }, canonOf(techs));
+  expect(planBars(I, techs)["Sam Petit"].map(b => b.id).sort()).toEqual(["INT-086", "INT-089"]);
+});

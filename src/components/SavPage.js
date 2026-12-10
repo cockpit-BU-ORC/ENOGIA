@@ -614,7 +614,12 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
   const page = dir => { const el = scRef.current; if (el) el.scrollBy({ left: dir * Math.round((el.clientWidth - labW) * 0.85), behavior: smooth() }); };
   // à l'ouverture : la semaine passée à gauche ; au zoom : garder le premier jour visible
   useEffect(() => { const el = scRef.current; if (!el) return; if (first.current == null) goToday(); else { el.scrollLeft = X[idxOf[first.current] || 0]; onScroll(); } }, [colPx]); // eslint-disable-line react-hooks/exhaustive-deps
-  const outs = offTeam(inters, techs); // v802 : une intervention d'une personne hors de l'équipe garde sa ligne
+  const outs = offTeam(inters, techs);
+  // v804 : jours d'absence d'une personne regroupés en périodes (un week-end entre deux jours d'une même absence en fait partie)
+  const offRuns = tc => { const out = []; let cur = null, gap = [];
+    days.forEach((d, i) => { if (isWE(d)) { if (cur) gap.push(i); return; } const why = unavailableWhy(dispo, tc, d);
+      if (why && cur && cur.why === why) { cur.i1 = i; gap = []; } else { if (cur) out.push(cur); cur = why ? { why, i0: i, i1: i } : null; gap = []; } });
+    if (cur) out.push(cur); return out; }; // v802 : une intervention d'une personne hors de l'équipe garde sa ligne
   const bars = planBars(inters, techs), clash = clashSet(inters), load = dayLoad(inters, techs, days), loadOf = {}; /* v425 : conflits de personnes */ load.forEach(x => { loadOf[x.d] = x; });
   const dems = Object.entries(demandes).map(([id, d]) => ({ id, ...d })).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const isMine = d => d.byEmail && me && d.byEmail.toLowerCase() === me.toLowerCase();
@@ -667,6 +672,7 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(T.info100, { borderLeft: "3px solid " + T.info600 })}Planifiée avec le client</span>
       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch(T.info100, T.card), { border: "1.5px dashed " + T.info600 })}Dates à confirmer</span>
       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch(T.amber100, T.card), { border: "1px dashed " + T.amber500 })}Demande d'un chef de projet</span>
+      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch("color-mix(in srgb, " + T.violet600 + " 16%, transparent)", "transparent"), { border: "1px solid color-mix(in srgb, " + T.violet600 + " 35%, transparent)" })}Absence (congés, formation…)</span>
       </>
     : <>
       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(T.info100, { borderLeft: "3px solid " + T.info600 })}Complet</span>
@@ -710,16 +716,26 @@ function PlanningView({ resa, inters, demandes, techs, canEdit, isAdmin, nomOf, 
               return <span key={p.id} title={(named ? "Demande en attente : " + p.pj + " · " + (p.obj || "") + (p.by ? " · " + p.by : "") : "Demande en attente" + (p.by ? " de " + p.by : " d'un autre chef de projet")) + " · " + fd(p.from) + " → " + fd(p.to) + " (" + p.n + " j)"}
                 style={{ position: "absolute", top: 6 + p.lane * LANE, height: LANE - 4, ...pos, boxSizing: "border-box", borderRadius: 4, border: "1px dashed " + T.amber500, background: hatch(T.amber100, T.card), color: T.amber600, fontSize: 12, fontWeight: 500, lineHeight: (LANE - 6) + "px", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", pointerEvents: "auto" }}>{pos.width >= 60 ? txt : ""}</span>; })}
           </SRow>
-          {techs.length || outs.length ? [...techs, ...outs].map(tc => <SRow labW={labW} width={W} key={tc} label={tc} sub={outs.includes(tc) ? "hors équipe" : undefined} ink={canEdit ? T.ink900 : T.ink500} grey={!canEdit} h={canEdit ? 40 : 32}>
-            {days.map(d => { const why = !isWE(d) && unavailableWhy(dispo, tc, d); return <div key={d} {...(canEdit ? dnd.dropProps(tc + "|" + d, p => !!p, p => moveTo(p, tc, d)) : {})} title={why ? tc + " · " + why : undefined} style={{ ...cellLine(d), background: dnd.over === tc + "|" + d ? T.amber100 : why === "Formation" ? hatch("color-mix(in srgb, " + T.teal600 + " 30%, transparent)", "transparent") : why ? hatch("color-mix(in srgb, " + T.violet600 + " 22%, transparent)", "transparent") : dayBg(d) }} />; })}
-            {(bars[tc] || []).map(b => { const sp = span(b.from, b.to); if (!sp) return null; const [i0, i1] = sp, pos = pxOf(i0, i1);
-              const base = { position: "absolute", top: canEdit ? 5 : 6, bottom: canEdit ? 5 : 6, ...pos, borderRadius: 4, boxSizing: "border-box" };
+          {techs.length || outs.length ? [...techs, ...outs].map(tc => {
+            // v804 (INT-089 : « attribuée à une personne qui a déjà une intervention aux mêmes dates ») : deux interventions qui se chevauchent
+            // se dessinaient l'une sur l'autre ; elles prennent chacune leur couloir dans la ligne de la personne (toujours en rouge : conflit)
+            const lb = laneUp(bars[tc] || []), nL = Math.max(1, ...lb.map(b => b.lane + 1)), LH = canEdit ? 34 : 28, rh = Math.max(canEdit ? 40 : 32, 8 + nL * LH);
+            const blocks = offRuns(tc);
+            return <SRow labW={labW} width={W} key={tc} label={tc} sub={outs.includes(tc) ? "hors équipe" : nL > 1 ? nL + " interventions en même temps" : undefined} ink={canEdit ? T.ink900 : T.ink500} grey={!canEdit} h={rh}>
+            {days.map(d => { const why = !isWE(d) && unavailableWhy(dispo, tc, d); return <div key={d} {...(canEdit ? dnd.dropProps(tc + "|" + d, p => !!p, p => moveTo(p, tc, d)) : {})} title={why ? tc + " · " + why : undefined} style={{ ...cellLine(d), background: dnd.over === tc + "|" + d ? T.amber100 : dayBg(d) }} />; })}
+            {/* v804 (demandé : « rendre les jours bloqués hachurés plus jolis quand ils s'enchaînent ») : un seul bloc par période, nommé */}
+            {blocks.map(g => { const pos = pxOf(g.i0, g.i1), c = g.why === "Formation" ? T.teal600 : T.violet600;
+              return <span key={"off" + g.i0} aria-hidden="true" style={{ position: "absolute", top: 3, bottom: 3, left: pos.left, width: pos.width, boxSizing: "border-box", borderRadius: 6, pointerEvents: "none",
+                background: hatch("color-mix(in srgb, " + c + " 16%, transparent)", "color-mix(in srgb, " + c + " 5%, transparent)"), border: "1px solid color-mix(in srgb, " + c + " 35%, transparent)",
+                color: c, fontSize: 12, fontWeight: 500, display: "flex", alignItems: "flex-end", padding: "0 6px 3px", overflow: "hidden", whiteSpace: "nowrap" }}>{pos.width >= 64 && !(bars[tc] || []).some(b => b.from <= days[g.i1] && b.to >= days[g.i0]) ? g.why : ""}</span>; })}
+            {lb.map(b => { const sp = span(b.from, b.to); if (!sp) return null; const [i0, i1] = sp, pos = pxOf(i0, i1);
+              const base = nL > 1 ? { position: "absolute", top: 4 + b.lane * LH, height: LH - 4, ...pos, borderRadius: 4, boxSizing: "border-box" } : { position: "absolute", top: canEdit ? 5 : 6, bottom: canEdit ? 5 : 6, ...pos, borderRadius: 4, boxSizing: "border-box" };
               if (!canEdit) return <span key={b.id} title="Occupé" aria-label={"Occupé du " + fd(b.from) + " au " + fd(b.to)} style={{ ...base, background: hatch(T.ink300, T.surfaceAlt), opacity: tentative(b.st) ? 0.45 : 0.7 }} />;
               const bad = clash.has(b.id + "|" + tc), [bg, ink] = bad ? [T.red100, T.red600] : barColor(b.st), tent = tentative(b.st), payload = { id: b.id, tech: tc, lead: b.lead, grab: 0 }, dp = dnd.dragProps(payload);
               return <button key={b.id} type="button" {...dp} onPointerDown={e => { const r = e.currentTarget.getBoundingClientRect(), n = workCount(days[i0], days[i1]); payload.grab = Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) + (b.from < days[0] ? workCount(b.from, days[0]) - 1 : 0); dp.onPointerDown(e); }}
                 onClick={() => onOpenInter(b.id)} title={b.id + " · " + b.pj + " · " + (nomOf(b.pj) || "") + " · " + fd(b.from) + " → " + fd(b.to) + (b.lead ? "" : " (appui)") + (tent ? " · à planifier : dates à confirmer avec le client" : " · planifiée") + (bad ? " · CONFLIT : " + tc + " est aussi sur une autre intervention à ces dates" : "")}
                 style={{ ...base, border: tent ? "1.5px dashed " + ink : "none", borderLeft: tent ? "1.5px dashed " + ink : "3px solid " + ink, background: tent ? hatch(bg, T.card) : bg, color: ink, fontSize: 12, fontWeight: 500, textAlign: "left", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "grab", fontFamily: T.font, opacity: b.lead ? 1 : 0.8, pointerEvents: dnd.drag ? "none" : "auto" }}>{/* v771 (point 11) : n° du PJ en première ligne, site en dessous (plus de « Sucrerie Ce… ») */}<span style={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2 }}>{b.pj}{b.lead ? "" : " (appui)"}</span>{pos.width >= 56 && <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2, opacity: .85 }}>{nomOf(b.pj) || b.id}{tent ? " · à confirmer" : ""}</span>}</button>; })}
-          </SRow>).concat(canEdit ? [<UnassignedRow key="__na" {...{ inters, days, labW, W, span, pxOf, cellLine, dayBg, dnd, nomOf, onOpenInter, workCount }} />] : [])
+          </SRow>; }).concat(canEdit ? [<UnassignedRow key="__na" {...{ inters, days, labW, W, span, pxOf, cellLine, dayBg, dnd, nomOf, onOpenInter, workCount }} />] : [])
           : <div style={{ padding: 12, position: "sticky", left: 0, width: "min(100%, 600px)" }}><EmptyState compact icon="manager" title="Aucun technicien enregistré" hint={canEdit ? "« Équipe » pour ajouter les techniciens SAV." : "Les demandes restent possibles : le responsable SAV répond."} /></div>}
           </>}
         </div>

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V798** : **Vitesses turbines en rpm, turbine B N/A** : checklist de debug en rpm ; turbine B grisée N/A sur les ORC à une turbine (20 kW, 100 kW).
 - **V797** : **Configuration machine, noms et N/A** : composant commandé écrit par son nom (CRN45-3) et non son code article ; « Non requis » → N/A partout, case N/A grisée.
 - **V796** : **Livret sans numéros devant les titres** : bascule « Numéros devant les titres » dans « Modifier le livret » (2.1, 4.5… et numéros de chapitre retirés partout où le livret se lit).
 - **V795** : **Montants au centime dans Finance** : jalons, contrat et encaissements acceptent deux décimales ; un montant rond reste sans centimes.

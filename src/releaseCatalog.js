@@ -2564,4 +2564,7 @@ export const RELEASE_CATALOG = [
     ["Tests", "Étape « Présence » fusionnée dans « Qui teste ? » (fiche de tests à 5 étapes) ; okFieldOf / okField (CheckList) : n° de carte SIM obligatoire sur un test Carte SIM OK ; BenchCard en couleur"],
     ["SAV / MES", "savMatch (recherche sans casse ni accents, tous les mots) dans Tickets et Interventions ; HistoryImport et BackupRestore seulement en bêta (DOC_PFX) ; test src/v803.test.js"],
   ] },
+  { v: "804", t: "Planning SAV, interventions en même temps et absences", items: [
+    ["SAV / MES", "PlanningView : couloirs par personne (laneUp sur planBars, hauteur de ligne selon le nombre de couloirs) ; offRuns : absences regroupées en périodes (week-end compris entre deux jours d'une même absence), bloc hachuré nommé ; légende « Absence » ; démo : INT-089 en conflit, congés et formation"],
+  ] },
 ];
