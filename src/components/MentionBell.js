@@ -21,9 +21,9 @@ export function MentionBell({ comments, me, data, onOpen, canSeePrivate, assignm
   const lsKey = "enogia_bell_" + String(me || "").toLowerCase();
   const readLocal = () => { try { return JSON.parse(localStorage.getItem(lsKey) || "{}") || {}; } catch (e) { return {}; } };
   const [local, setLocal] = useState(readLocal);
-  useEffect(() => { setLocal(readLocal()); }, [lsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setLocal(readLocal()); }, [lsKey]); // eslint-disable-line react-hooks/exhaustive-deps -- lsKey suffit : readLocal ne lit que lui
   const markKey = (key, st) => setLocal(L => { const n = markLocal(L, key, st); try { localStorage.setItem(lsKey, JSON.stringify(n)); } catch (e) { /* stockage indisponible */ } return n; });
-  const feed = useMemo(() => buildFeed({ comments, me, canSeePrivate, assignments, pjChanges, video, local }), [comments, me, canSeePrivate, assignments, pjChanges, video, local, open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const feed = useMemo(() => buildFeed({ comments, me, canSeePrivate, assignments, pjChanges, video, local }), [comments, me, canSeePrivate, assignments, pjChanges, video, local, open]); // eslint-disable-line react-hooks/exhaustive-deps -- open force le recalcul à l'ouverture de la cloche
   const items = useMemo(() => openMentionsFor(comments, me).filter(x => canSeePrivate || !x.c.private), [comments, me, canSeePrivate]); // un compte sans accès Manager ne voit jamais un message privé
   useEffect(() => {
     if (!open) return;
@@ -50,7 +50,7 @@ export function MentionBell({ comments, me, data, onOpen, canSeePrivate, assignm
     unseen.forEach(x => shown.current.add(x.pj + "-" + x.idx + "-" + x.c.date));
     if (!fresh || open) return undefined;
     setPeek(fresh); const t = setTimeout(() => setPeek(null), 6000); return () => clearTimeout(t);
-  }, [unseen.map(x => x.pj + x.idx + x.c.date).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [unseen.map(x => x.pj + x.idx + x.c.date).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps -- la clé résume les non-lus ; un nouveau tableau identique ne relance rien
   useEffect(() => { setOpen(false); }, [closeKey]);
   useEffect(() => { if (!open) return undefined; const k = e => { if (e.key === "Escape") setOpen(false); }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [open]);
   useEffect(() => { setFaviconBadge(me ? red : 0); }, [me, red]); // v525 : le nombre de la cloche sur l'icône de l'onglet

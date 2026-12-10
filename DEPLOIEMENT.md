@@ -7400,3 +7400,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Demandé : « je ne veux pas voir les S/N, ni c'est un jalon ni le n°1 à côté du banc ».
 - Liste des tâches du planificateur : plus de n° de série à côté des PJ (case « N° de série » retirée du menu) ; plus de mot « jalon » sur Arrivée et Départ ; plus de rang « n° N » (ordre de passage) à côté de Production et du banc.
 - La clé `ui.hideSn` du planificateur n'est plus lue. Fichiers : src/planner/PlannerGantt.js, src/planner/Planner.js.
+
+## V822 — Fin de l'audit du code
+
+- Dernier point de l'audit V690 (D3) : les 72 exceptions `react-hooks/exhaustive-deps` qui ne disaient pas pourquoi (60 dans le site, 12 dans les pages de kit) portent leur raison après `--`. Aucun changement de comportement.
+- Kits régénérés : `kit:jeremie`, `kit:onboarding`, `kit:orc`, `kit:achats` (à renvoyer).
+- Aucune clé `localStorage`. Fichiers : 38 fichiers de `src/` (commentaires seulement).

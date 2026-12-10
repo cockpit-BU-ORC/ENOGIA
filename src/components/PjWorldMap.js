@@ -64,7 +64,7 @@ export function PjWorldMap({ rows, mine, onOpenPj, size = "m" }) {
     if (!from || reduced()) { put(to); if (done) done(to); return; } const t0 = performance.now(), D = 1300;
     const step = n => { const t = Math.min(1, (n - t0) / D), k = ease(t); put(from.map((a, j) => a + (to[j] - a) * k)); if (t < 1) anim.current = requestAnimationFrame(step); else if (done) done(to); };
     anim.current = requestAnimationFrame(step); };
-  useEffect(() => { if (!M || !box.w) return undefined; const to = frameOf(cr); if (!cur.current) put(to); fly(to, v => setLabels(cr ? layout(cr, v) : [])); return () => cancelAnimationFrame(anim.current); }, [M, reg, box.w, box.h, regs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!M || !box.w) return undefined; const to = frameOf(cr); if (!cur.current) put(to); fly(to, v => setLabels(cr ? layout(cr, v) : [])); return () => cancelAnimationFrame(anim.current); }, [M, reg, box.w, box.h, regs.length]); // eslint-disable-line react-hooks/exhaustive-deps -- fly, put et layout sont recréées à chaque rendu ; l'effet ne suit que la carte et la région
   // visite : Monde puis chaque continent, 6 s par arrêt
   useEffect(() => { if (!M || paused || reduced() || !regs.length) return undefined; const t = setTimeout(() => setReg(i => (i + 1 >= regs.length ? (regs.length > 1 ? 0 : i) : i + 1)), reg < 0 ? 1500 : 6000); return () => clearTimeout(t); }, [M, reg, paused, regs.length]);
   // v787 (maquette v787, C1) : la liste par pays porte tous les PJ (plaque cliquable + départ en mots) ; sous la carte elle remplace la phrase

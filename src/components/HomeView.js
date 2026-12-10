@@ -62,7 +62,7 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
   const mineAll = useMemo(() => {
     if (!fullName) return [];
     return openAll.filter(isMine).sort((a, b) => (a.depart ? new Date(a.depart) : 9e15) - (b.depart ? new Date(b.depart) : 9e15));
-  }, [openAll, fullName, myEmail]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [openAll, fullName, myEmail]); // eslint-disable-line react-hooks/exhaustive-deps -- isMine ne lit que fullName et myEmail (listés)
 
   const myTester = useMemo(() => (testsDoc ? testerOfEmail(testsDoc, myEmail) : null), [testsDoc, myEmail]);
   const myTests = useMemo(() => {
@@ -107,10 +107,10 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
   const scope = useMemo(() => {
     if (hrole !== "cdp") return null;
     return new Set(rowsAll.filter(r => (asChef ? chefsOf(getPjMeta(r.pj, r)).includes(asChef) : myPjs.includes(r.pj) || (!!fullName && isMine(r)))).map(r => r.pj));
-  }, [role, rowsAll, asChef, myPjs, fullName, myEmail]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [role, rowsAll, asChef, myPjs, fullName, myEmail]); // eslint-disable-line react-hooks/exhaustive-deps -- isMine ne lit que fullName et myEmail (listés)
   const rows = useMemo(() => (scope ? rowsAll.filter(r => scope.has(r.pj)) : rowsAll), [rowsAll, scope]);
   const open = useMemo(() => rows.filter(r => r.etat !== "SHIPPED"), [rows]);
-  const mine = useMemo(() => (fullName ? open.filter(isMine) : []), [open, fullName, myEmail]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mine = useMemo(() => (fullName ? open.filter(isMine) : []), [open, fullName, myEmail]); // eslint-disable-line react-hooks/exhaustive-deps -- isMine ne lit que fullName et myEmail (listés)
   const shipped = useMemo(() => countShippedYTD(rows), [rows]);
   const notShipped = useMemo(() => departedNotShipped(rows), [rows]); // v243 : départ passé mais pas « Expédiée »
   const shipped28 = useMemo(() => rows.filter(r => { if (!r.depart) return false; const n = inDays(r.depart); return n != null && n <= 0 && n >= -28; }).length, [rows]);

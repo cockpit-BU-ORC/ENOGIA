@@ -254,7 +254,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
     const esc = e => { if (e.key === "Escape") setLk(null); };
     window.addEventListener("mousemove", move); window.addEventListener("mouseup", up); window.addEventListener("keydown", esc);
     return () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); window.removeEventListener("keydown", esc); };
-  }, [!!lk]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [!!lk]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand le mode lien commence ou finit ; les rappels passent par cbRef
   const startLink = (e, key, side, x, y) => { if (readOnly) return; e.preventDefault(); e.stopPropagation(); setLk({ from: key, side, x, y, fx: x, fy: y }); };
 
   // ── liens ──
@@ -270,7 +270,7 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
       const hot = !!sel && (splitKey(l.from).pj === sel.pj || splitKey(l.to).pj === sel.pj);
       return { id: l.id, seq: !!l.seq, type: l.type, lag: l.lag, hot, x1, y1: ya, x2, y2: yb };
     }).filter(Boolean);
-  }, [plan, sched, sel, showLinks, yOf, px, lo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [plan, sched, sel, showLinks, yOf, px, lo]); // eslint-disable-line react-hooks/exhaustive-deps -- labOf et allLinks ne lisent que plan (listé)
   const closures = (closurePeriods || []).map(c => ({ x: X(c.start), w: (dayNum(c.end || c.start) - dayNum(c.start) + 1) * px, label: c.label })).filter(c => c.x + c.w > 0 && c.x < W);
 
   // ── modifications dans le tableau ──

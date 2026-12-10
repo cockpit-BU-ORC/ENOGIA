@@ -791,7 +791,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   const buildS = g => { const d = doc || {}, dp = d.params || {};
     const o = { ...EMPTY_PROD, ...d, gamme: g, params: g === "20" ? { d: {}, l: {}, ...(dp.r20 || {}) } : { d: {}, l: {}, ...dp } };
     ["turbines", "arbres", "pieces", "roues", "injecteurs"].forEach(c => { o[c] = Object.fromEntries(Object.entries(d[c] || {}).filter(([, v]) => gammeOf(v) === g).map(([k, v]) => [k, { ...v, id: k }])); }); return o; };
-  const S = useMemo(() => buildS(gamme), [doc, gamme]); // eslint-disable-line react-hooks/exhaustive-deps
+  const S = useMemo(() => buildS(gamme), [doc, gamme]); // eslint-disable-line react-hooks/exhaustive-deps -- buildS ne lit que doc (listé), recréée à chaque rendu
   // Charge de l'équipe (commune aux deux gammes) : capacité = personnes × heures par semaine.
   const equipe = { ...EQUIPE_DEF, ...(((doc && doc.params) || {}).equipe || {}) };
   // Planification des deux gammes : le banc d'essai est commun (les passages de l'autre gamme entrent dans la file),
@@ -800,7 +800,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     const Mo1 = makeModel(So), M1 = makeModel({ ...S, benchExt: Mo1.benchJobs }), Mo2 = makeModel({ ...So, benchExt: M1.benchJobs });
     const launch = levelLaunch([M1, Mo2], (equipe.n * equipe.h) / 5);
     const Mo3 = makeModel({ ...So, launch }), Mf = makeModel({ ...S, benchExt: Mo3.benchJobs, launch }), Mof = makeModel({ ...So, benchExt: Mf.benchJobs, launch });
-    return { og, So, M: Mf, Mo: Mof, launch }; }, [doc, gamme, S, equipe.n, equipe.h]); // eslint-disable-line react-hooks/exhaustive-deps
+    return { og, So, M: Mf, Mo: Mof, launch }; }, [doc, gamme, S, equipe.n, equipe.h]); // eslint-disable-line react-hooks/exhaustive-deps -- buildS et equipe ne lisent que doc (listé)
   const other = useMemo(() => ({ g: plan.og, waiting: plan.Mo.live.filter(t => t.step === "tw").length }), [plan]);
   const M = plan.M;
   // Retards : éléments restés à une étape plus longtemps que sa durée déclarée (étapes sans durée exclues),
@@ -1246,7 +1246,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     const esc = e => { if (e.key === "Escape" && dragRef.current) { dragRef.current = null; setDrag(null); } };
     window.addEventListener("pointermove", move, { passive: false }); window.addEventListener("pointerup", up); window.addEventListener("keydown", esc);
     return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("keydown", esc); };
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  }); // eslint-disable-line react-hooks/exhaustive-deps -- sans liste : les écouteurs se reposent à chaque rendu pour lire S et drag à jour
 
   /* ---- rendu ---- */
   const kpi = (title, big, body) => (<section aria-label={title} style={{ ...card(), display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
@@ -1744,7 +1744,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   // « Démarrer avec mon équipe » passe aux vraies données.
   const resaReal = Object.keys((doc && doc.equipe) || {}).length + Object.keys((doc && doc.resas) || {}).length > 0;
   const [exMode, setExMode] = useState(() => !resaReal);
-  useEffect(() => { if (resaReal && exMode) setExMode(false); }, [resaReal]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (resaReal && exMode) setExMode(false); }, [resaReal]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand de vraies données arrivent, pas quand on rouvre l'exemple
   const [ex, setEx] = useState(() => resaExample(today0()));
   exRef.current = { exMode, setEx };
   const RD = exMode ? { ...(doc || {}), equipe: ex.equipe, resas: ex.resas, params: { ...((doc && doc.params) || {}), resa: ex.resa } } : (doc || {});

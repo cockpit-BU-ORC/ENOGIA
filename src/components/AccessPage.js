@@ -91,7 +91,7 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
   const [cur, setCur] = useState("cdp"), [adding, setAdding] = useState(false), [pick, setPick] = useState({}), [q, setQ] = useState(""), [newRole, setNewRole] = useState(null), [prevRole, setPrevRole] = useState("cdp");
   const curRole = R.some(r => r[0] === cur) ? cur : R[0][0];
   const whoRows = useMemo(() => peoplePages({ people: [...owners.map(e => ({ email: e, name: profileOf(profiles, e).name || nameFromEmail(e) })), ...list], owners, roleOf: e => roleNow(e), levels: L })
-    .sort((a, b) => (b.owner - a.owner) || (a.name || a.email).localeCompare(b.name || b.email, "fr")), [owners, list, profiles, L, roleOf, R]); // eslint-disable-line react-hooks/exhaustive-deps
+    .sort((a, b) => (b.owner - a.owner) || (a.name || a.email).localeCompare(b.name || b.email, "fr")), [owners, list, profiles, L, roleOf, R]); // eslint-disable-line react-hooks/exhaustive-deps -- les fonctions de tri sont recréées à chaque rendu ; leurs données sont listées
   const peopleChanged = Object.keys(roleOf).filter(e => (roleOf[e] || "autre") !== savedRole(e));
   const levelChanges = levels ? Object.keys(L).reduce((n, id) => n + R.filter(([k]) => (L[id] || {})[k] !== (base.levels[id] || {})[k]).length, 0) : 0;
   const roleChanges = roles ? (R.length !== base.roles.length || R.some(([k, n], i) => !base.roles[i] || base.roles[i][0] !== k || base.roles[i][1] !== n) ? 1 : 0) : 0;

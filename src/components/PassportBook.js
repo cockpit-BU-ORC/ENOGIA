@@ -254,7 +254,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   };
   const prodM = useProdModel(!!prodDoc);
   const safe = (fn, d, what) => { try { return fn() || d; } catch (e) { console.warn("Passeport : " + what + " ignoré(s)", e); return d; } };
-  const turb = useMemo(() => safe(() => (prodDoc && prodM ? turbineOf(prodDoc, data || [r], pj, x => getPjMeta(x.pj, x), prodM.buildNeeds) : null), null, "turbines"), [prodDoc, prodM, data, r]); // eslint-disable-line react-hooks/exhaustive-deps
+  const turb = useMemo(() => safe(() => (prodDoc && prodM ? turbineOf(prodDoc, data || [r], pj, x => getPjMeta(x.pj, x), prodM.buildNeeds) : null), null, "turbines"), [prodDoc, prodM, data, r]); // eslint-disable-line react-hooks/exhaustive-deps -- getPjMeta et safe sont stables
   const tests = useMemo(() => safe(() => testsLive(testsDoc, pj, r.gamme), {}, "tests"), [testsDoc, pj, r.gamme]);
   const sav = useMemo(() => safe(() => savLive(savDoc, pj), {}, "SAV"), [savDoc, pj]);
   const scopes = useMemo(() => safe(() => achatScopes(achatsDoc, pj), {}, "achats"), [achatsDoc, pj]);
@@ -533,7 +533,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   useEffect(() => { const fit = () => { const el = frameRef.current; if (!el) return; const top = el.getBoundingClientRect().top + window.scrollY; const h = Math.max(BOOK_MIN, window.innerHeight - top - 16); el.style.height = h + "px";
     const over = document.documentElement.scrollHeight - window.innerHeight; if (over > 0 && h > BOOK_MIN) el.style.height = Math.max(BOOK_MIN, h - over) + "px"; }; // ce qui reste sous le livre (marges de la page) est retiré
     fit(); const t = setTimeout(fit, 300); window.addEventListener("resize", fit); return () => { clearTimeout(t); window.removeEventListener("resize", fit); }; }, []);
-  useEffect(() => { pos.current = 0; setCur(0); paint(); setIns(null); setSheet(null); }, [pj]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { pos.current = 0; setCur(0); paint(); setIns(null); setSheet(null); }, [pj]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand on change de PJ
   const W = () => (bookRef.current ? bookRef.current.clientWidth : 800);
   const onDown = e => { if (e.button !== 0 || ins || sheet) return; drag.current = { x0: e.clientX, y0: e.clientY, p0: pos.current, on: false, h: [[e.clientX, e.timeStamp]], id: e.pointerId }; };
   const onMove = e => { const d = drag.current; if (!d) return; const dx = e.clientX - d.x0, dy = e.clientY - d.y0;

@@ -19,7 +19,7 @@ const cell = (x, k) => { const w = x.want[k], c = x.cur[k], has = w != null && w
 export function TurbSheetDlg({ ctx, version, onApply, onClose }) {
   const [raw, setRaw] = useState(null), [name, setName] = useState(""), [no, setNo] = useState({}), [view, setView] = useState("doute"), [busy, setBusy] = useState(""), [err, setErr] = useState(""), [replace, setReplace] = useState(false);
   const fileRef = useRef(null);
-  const list = useMemo(() => (raw ? cfgSheetStates(raw, ctx, replace) : []), [raw, ctx, replace, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => (raw ? cfgSheetStates(raw, ctx, replace) : []), [raw, ctx, replace, version]); // eslint-disable-line react-hooks/exhaustive-deps -- version force le recalcul après un enregistrement
   const by = useMemo(() => { const o = {}; list.forEach(x => { const v = viewOf(x, no); (o[v] = o[v] || []).push(x); }); return o; }, [list, no]);
   const L = by[view] || [];
   const onFile = async e => { const f = (e.target.files || [])[0]; e.target.value = ""; if (!f) return; setErr("");

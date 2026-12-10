@@ -19,7 +19,7 @@ export function NewPjsDialog({ plan, rows, cal, onClose, onApply }) {
   const sched0 = useMemo(() => schedule(plan, cal), [plan, cal]);
   const prodEnd = pj => { const n = sched0.nodes[nodeKey(pj, "production")]; return n && n.finish; };
   const nextDay = iso => cal.dateOf(cal.idxOnOrAfter(isoOfDay(dayNum(iso) + 1)));
-  const lastPj = useMemo(() => { let best = null; plan.pjs.forEach(p => { const f = prodEnd(p.pj); if (f && (!best || f > best.f)) best = { pj: p.pj, f }; }); return best; }, [plan, sched0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastPj = useMemo(() => { let best = null; plan.pjs.forEach(p => { const f = prodEnd(p.pj); if (f && (!best || f > best.f)) best = { pj: p.pj, f }; }); return best; }, [plan, sched0]); // eslint-disable-line react-hooks/exhaustive-deps -- prodEnd ne lit que sched0 (listé)
   const base = code.trim().toUpperCase(), fromRow = machines.length === 1 && (rows || []).find(r => r && String(r.pj).toUpperCase() === base && !plan.pjs.some(p => p.pj === r.pj));
   const codes = machines.length === 1 ? [base] : machines.map((m, i) => base + "-" + (i + 1));
   const start0 = where === "date" ? date : where === "after" ? (afterPj && prodEnd(afterPj) ? nextDay(prodEnd(afterPj)) : "") : (lastPj ? nextDay(lastPj.f) : cal.dateOf(cal.idxOnOrAfter(new Date().toISOString().slice(0, 10))));
@@ -33,7 +33,7 @@ export function NewPjsDialog({ plan, rows, cal, onClose, onApply }) {
     s = schedule(np, cal);
     const moved = plan.pjs.filter(p => { const a = pjDates(sched0, p.pj).depart, b = pjDates(s, p.pj).depart; return a && b && a !== b; }).length;
     return { np, s, moved };
-  }, [plan, cal, base, fromRow, machines, nom, start0, together, where]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [plan, cal, base, fromRow, machines, nom, start0, together, where]); // eslint-disable-line react-hooks/exhaustive-deps -- tplOf et codes découlent de plan et machines (listés)
   const ok = () => { if (!base) { setErr("Saisissez le n° du projet"); return; }
     if (fromRow) { onApply(addPj(plan, fromRow.pj, fromRow, cal), fromRow.pj, [fromRow.pj]); onClose(); return; }
     if (!res || res.err) { setErr((res && res.err) || "Rien à ajouter"); return; }

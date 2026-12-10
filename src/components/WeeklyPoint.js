@@ -368,7 +368,7 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
     const t = setTimeout(async () => { const at = new Date().toISOString(), d = { week: cur, at, by: (who || "").trim() || meta.pointBy || "", gen, feux, why, fsc, dec, decDue }, patches = {};
       V.per.forEach(({ r: x }) => { patches[x.pj] = { weekDraft: d }; });
       if ((await onSaveMulti(patches)) !== false) { draftSaved.current = draftKey; setDraftAt(at); } }, 900);
-    return () => clearTimeout(t); }, [draftKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => clearTimeout(t); }, [draftKey]); // eslint-disable-line react-hooks/exhaustive-deps -- draftKey résume le brouillon
   const dirty = gen !== (g0 || "") || JSON.stringify(feux) !== JSON.stringify(f0) || JSON.stringify(why) !== JSON.stringify(w0) || JSON.stringify(acts) !== JSON.stringify(a0) || JSON.stringify(mits) !== JSON.stringify(m0) || dec !== ((meta.decision && meta.decision.t) || "");
   useUnsavedGuard(dirty && draftKey !== draftSaved.current); // v616 : le brouillon est enregistré au fil de la saisie
   const moved = k => (feux[k] || null) !== (f0[k] || null);

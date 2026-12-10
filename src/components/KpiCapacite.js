@@ -111,7 +111,7 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
     const hw = (saved.R && saved.R.hw) || 35, autoR = { start: plan ? Math.max(1, Math.round(atelierCap(plan) / hw)) : 5, wy: workWeeks(year, closurePeriods) };
     const E = effective(saved, auto, autoR), C = capCalc(E, machines);
     return { machines, auto, autoR, E, C, hasCash: (() => { const c = getCashinDoc(); return !!(c && c.rows && c.rows.length); })() };
-  }, [rows, year, plan, closurePeriods, saved, cashVer]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, year, plan, closurePeriods, saved, cashVer]); // eslint-disable-line react-hooks/exhaustive-deps -- cashVer force le recalcul quand le Cash in change
   const { machines, E, C, autoR, hasCash } = model, R = E.R;
   const caTot = C.caSig + C.caPipe, pot = caTot + C.caLibre;
   const pctM = C.capM.map((c, i) => ((C.loadS[i] + C.loadU[i]) / (c || 1)) * 100);

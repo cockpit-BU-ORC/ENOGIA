@@ -210,7 +210,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   // les colonnes ne se refont que si leurs réglages changent (composants, éléments, listes électriques, références par gamme)
   // v816 (« le Parc de configuration machines est bien lent ») : signature calculée une fois par version du document, plus à chaque image du défilement
   const colSig = useMemo(() => JSON.stringify([doc.components, doc.elements, doc.elecLists, doc.standards, doc.machineFamilies, addedOf(doc)]), [doc]); // v695 : éléments ajoutés sur des machines
-  const allColsFull = useMemo(() => configColumns(doc), [colSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allColsFull = useMemo(() => configColumns(doc), [colSig]); // eslint-disable-line react-hooks/exhaustive-deps -- colSig résume les colonnes de doc
   // v642 (demandé : « toutes les colonnes dispo et visibles, pas de bouton supplémentaire ») : plus de choix de famille (V640) ;
   // la vitesse vient du choix des machines (en cours, ou expédiées par tranche de 100 PJ)
   // (allCols plus bas : sans les colonnes de l'armoire supplémentaire quand aucune machine affichée n'en a, V694)
@@ -231,7 +231,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const liveMap = useMemo(() => probeTime("Infos des autres pages (Turbines, SAV, Achats)", () => {
     const rows = dataSel, m = new Map(), T = turbAll || {};
     rows.forEach(r => { try { m.set(r.pj, liveOfPj({ turb: T[r.pj], sav: savLive(savDoc, r.pj), scopes: achatScopes(achatsDoc, r.pj), doc })); } catch (e) { m.set(r.pj, {}); } });
-    return m; }, m => m.size + " machines"), [dataSel, turbAll, savDoc, achatsDoc, colSig]); // eslint-disable-line react-hooks/exhaustive-deps
+    return m; }, m => m.size + " machines"), [dataSel, turbAll, savDoc, achatsDoc, colSig]); // eslint-disable-line react-hooks/exhaustive-deps -- colSig résume les colonnes ; les fonctions lues sont stables
   const liveOf = React.useCallback(pj => liveMap.get(pj) || null, [liveMap]);
   const [fold, setFoldS] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem(LS_FOLD) || "[]")); } catch (e) { return new Set(); } });
   const [anim, setAnim] = useState("");
@@ -325,7 +325,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   const famCount = f => famN.get(f.l) || 0;
   const nCols = allCols.length + fams.length; let ci = 0; // empilement des en-têtes inclinés : chaque libellé passe au-dessus de la colonne suivante
   const sticky = (top, z) => ({ position: "sticky", top, zIndex: z, background: T.card });
-  const rowsEl = useMemo(() => list.slice(first, last).map(x => <ConfRow key={x.r.pj} x={x} fams={fams} fold={fold} anim={anim} onCell={onCell} onOpenR={onOpenR} />), [list, first, last, fams, fold, anim, onCell, T.card]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rowsEl = useMemo(() => list.slice(first, last).map(x => <ConfRow key={x.r.pj} x={x} fams={fams} fold={fold} anim={anim} onCell={onCell} onOpenR={onOpenR} />), [list, first, last, fams, fold, anim, onCell, T.card]); // eslint-disable-line react-hooks/exhaustive-deps -- T.card force le redessin au passage clair / sombre
   const padTop = first * rowH, padBot = Math.max(0, (list.length - last) * rowH);
   const shown = useRef(false);
   useLayoutEffect(() => { const ms = performance.now() - tR; if (ms >= 8) probe("Rendu du tableau", ms, (last - first) + " lignes dessinées sur " + list.length);

@@ -617,7 +617,7 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
   const goToday = () => { const el = scRef.current; if (!el) return; const i = idxOf[t0] ?? days.findIndex(d => d >= t0); el.scrollLeft = Math.max(0, X[idxOf[mondayOf(t0)] ?? i] || 0); onScroll(); }; // v771 (choix B) : la frise s'ouvre sur le lundi de la semaine en cours
   const page = dir => { const el = scRef.current; if (el) el.scrollBy({ left: dir * Math.round((el.clientWidth - labW) * 0.85), behavior: smooth() }); };
   // à l'ouverture : la semaine passée à gauche ; au zoom : garder le premier jour visible
-  useEffect(() => { const el = scRef.current; if (!el) return; if (first.current == null) goToday(); else { el.scrollLeft = X[idxOf[first.current] || 0]; onScroll(); } }, [colPx]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const el = scRef.current; if (!el) return; if (first.current == null) goToday(); else { el.scrollLeft = X[idxOf[first.current] || 0]; onScroll(); } }, [colPx]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement au changement d'échelle, pas à chaque défilement
   const outs = offTeam(inters, techs);
   // v804 : jours d'absence d'une personne regroupés en périodes (un week-end entre deux jours d'une même absence en fait partie)
   const offRuns = tc => { const out = []; let cur = null, gap = [];
@@ -995,7 +995,7 @@ function WorldMap({ points, onPick }) {
       const card = '<div style="' + font + 'min-width:200px"><b>' + escH(p.pj) + (p.nom ? " · " + escH(p.nom) : "") + '</b><div style="color:' + LP.ink500 + '">' + escH([p.info && p.info.ville, p.pays].filter(Boolean).join(", ") || "lieu inconnu") + (p.exact ? "" : " (centre du pays)") + "</div><div>" + (ctrOk(p) ? escH(p.info.contrat) : "Sans contrat") + (p.ouverts ? ' · <span style="color:' + LP.red600 + '">' + p.ouverts + " ticket" + (p.ouverts > 1 ? "s" : "") + "</span>" : "") + "</div>" + (fournLabel(p.info && p.info.fourn) ? '<div style="color:' + LP.ink700 + '">' + escH(fournLabel(p.info.fourn)) + "</div>" : "") + "</div>";
       mk.bindTooltip(card, { direction: "top", offset: [0, -10] });
       mk.on("click", () => pick(p)); mk.on("mouseover", () => setHover(p.pj)); mk.on("mouseout", () => setHover(null)); mk.addTo(lay); });
-  }, [ready, near, groups, points, selPj, hover, LP]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, near, groups, points, selPj, hover, LP]); // eslint-disable-line react-hooks/exhaustive-deps -- T et les fonctions de dessin sont lus au moment du dessin
   const goReg = id => { const R = MAP_REGIONS.find(x => x[0] === id); setReg(id); setSelPj(null); if (mapR.current) mapR.current.fitBounds(R[2]); };
   const listed = (bounds ? points.filter(p => inBox(p, bounds) || inBox({ ...p, lon: p.lon - 360 }, bounds) || inBox({ ...p, lon: p.lon + 360 }, bounds)) : points)
     .slice().sort((a, b) => (a.pays || "").localeCompare(b.pays || "") || a.pj.localeCompare(b.pj, "fr", { numeric: true }));

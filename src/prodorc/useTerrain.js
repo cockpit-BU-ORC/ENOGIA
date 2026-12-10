@@ -10,11 +10,11 @@ import { binEmptyPatch } from "./stockModel"; // v577
 export function useTerrain({ orc, orcApi, ui, meMail }) {
   const ref0 = orc && orc.config && orc.config.reference;
   const list = c => Object.entries((orc && orc[c]) || {}).map(([id, v]) => ({ id, ...v }));
-  const andonList = useMemo(() => list("andon"), [orc]); // eslint-disable-line react-hooks/exhaustive-deps
-  const manqList = useMemo(() => list("manquants"), [orc]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stockList = useMemo(() => list("stock"), [orc]); // eslint-disable-line react-hooks/exhaustive-deps
-  const replList = useMemo(() => list("replacements"), [orc]); // eslint-disable-line react-hooks/exhaustive-deps
-  const notifs = useMemo(() => list("notifications").filter(n => (n.to || []).map(x => String(x).toLowerCase()).includes(String(meMail || "").toLowerCase())).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), [orc, meMail]); // eslint-disable-line react-hooks/exhaustive-deps
+  const andonList = useMemo(() => list("andon"), [orc]); // eslint-disable-line react-hooks/exhaustive-deps -- list ne lit que orc (listé), recréée à chaque rendu
+  const manqList = useMemo(() => list("manquants"), [orc]); // eslint-disable-line react-hooks/exhaustive-deps -- list ne lit que orc (listé), recréée à chaque rendu
+  const stockList = useMemo(() => list("stock"), [orc]); // eslint-disable-line react-hooks/exhaustive-deps -- list ne lit que orc (listé), recréée à chaque rendu
+  const replList = useMemo(() => list("replacements"), [orc]); // eslint-disable-line react-hooks/exhaustive-deps -- list ne lit que orc (listé), recréée à chaque rendu
+  const notifs = useMemo(() => list("notifications").filter(n => (n.to || []).map(x => String(x).toLowerCase()).includes(String(meMail || "").toLowerCase())).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), [orc, meMail]); // eslint-disable-line react-hooks/exhaustive-deps -- list ne lit que orc (listé)
   const sessionsAll = useMemo(() => Object.values((orc && orc.sessions) || {}).filter(s => s && s.id != null && Array.isArray(s.steps)), [orc]);
   const cfg = X.andonCfg(ref0), who = String(meMail || "").split("@")[0];
   const modelNameOf = useCallback(s => M.modelNameOf(ref0, s), [ref0]);

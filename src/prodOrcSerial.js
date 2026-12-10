@@ -56,7 +56,7 @@ export default function SerialScan({ comp, hist = [], onAccept, onClose }) {
         const tick = async () => { if (!alive.current) return; try { const r = await det.detect(v); if (r.length && r[0].rawValue) { show([r[0].rawValue.trim()], "Code-barres lu"); return; } } catch (e) { /* image suivante */ } loop = setTimeout(tick, 350); }; tick(); } catch (e) { /* pas de détecteur */ } }
     } catch (e) { setCam(false); setMsg("Caméra indisponible : utilisez « Photo »"); } })();
     return () => { alive.current = false; clearTimeout(loop); try { stream.current && stream.current.getTracks().forEach(t => t.stop()); } catch (e) { /* déjà arrêtée */ } };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois : la caméra s'ouvre au montage et se ferme au démontage
   const show = (list, title) => { if (!alive.current) return; setRes({ list, title, sim: N.snSimilar(list, hist) }); setVal(list[0]); };
   const read = async (region, ft) => { setBusy(true); let text = "";
     try { const w = await getWorker(), passes = [{ inv: false, psm: ft === "line" ? "7" : "6" }, { inv: true, psm: ft === "line" ? "7" : "6" }, { inv: false, psm: "11" }];

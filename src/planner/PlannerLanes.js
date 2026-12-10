@@ -175,7 +175,7 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
     const esc = e => { if (e.key === "Escape") { const d = drag.current; drag.current = null; setDragKey(null); setTip(""); onPreview(null); if (d) settle(d.key); } };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("keydown", esc);
     return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("keydown", esc); };
-  }, [dragKey, px, cal, onPreview, onCommit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dragKey, px, cal, onPreview, onCommit]); // eslint-disable-line react-hooks/exhaustive-deps -- le reste est lu par des refs
 
   // clavier : ← → déplacent d'un jour ouvré (Maj : une semaine), [ ] changent la durée
   const onKey = (e, it, step, isMs) => {

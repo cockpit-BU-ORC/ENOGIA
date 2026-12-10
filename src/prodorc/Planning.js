@@ -133,7 +133,7 @@ export function PlanningTab({ ref0, orc, orcApi, terrain, ui, meMail, canPlan, c
   const tasks = useMemo(() => Object.entries((orc && orc.planning) || {}).map(([id, v]) => ({ ...v, id })), [orc]);
   const team = useMemo(() => P.teamOf(orc && orc.planConfig && orc.planConfig.team, ref0), [orc, ref0]);
   const saveTeam = t => orcApi.put("planConfig", "team", P.teamDoc(t));
-  const wrote = useRef(false); useEffect(() => { if (team.fresh && canPlan && !wrote.current && orc && orc.planConfig !== undefined) { wrote.current = true; saveTeam(team); } }); // eslint-disable-line react-hooks/exhaustive-deps
+  const wrote = useRef(false); useEffect(() => { if (team.fresh && canPlan && !wrote.current && orc && orc.planConfig !== undefined) { wrote.current = true; saveTeam(team); } }); // eslint-disable-line react-hooks/exhaustive-deps -- une seule écriture (wrote), au premier rendu où l'équipe est prête
   const [monday, setMonday] = useState(() => P.mondayOf(new Date())), [sel, setSel] = useState(null), [filter, setFilter] = useState(""), [open, setOpen] = useState(() => new Set());
   const [dlg, setDlg] = useState(null), [ghost, setGhost] = useState(null), drag = useRef(null);
   const keys = P.weekKeys(monday), tk = P.dKey(new Date()), cap = (team.capH || 7) * 3600, MIN = P.autoMinOf(ref0), skills = P.skillsOf(ref0);

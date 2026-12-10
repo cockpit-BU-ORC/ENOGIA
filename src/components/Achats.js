@@ -633,7 +633,7 @@ function TransportCalendrier({ items, tIso, echelle, onOpen }) {
   const jours = echelle === "jours", px = jours ? 30 : 9, W = nj * px, LW = 240, RH = 54, HH = 46, x = s => daysBetween(d0, s) * px, c = s => x(s) + px / 2;
   const liste = Array.from({ length: nj }, (_, i) => addDays(d0, i)), lundis = liste.filter((s, i) => i % 7 === 0);
   // à l'ouverture et au changement d'échelle : aujourd'hui en vue, une semaine avant à gauche
-  useEffect(() => { const el = box.current; if (el) el.scrollLeft = Math.max(0, x(tIso) - 7 * px); }, [echelle, d0]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const el = box.current; if (el) el.scrollLeft = Math.max(0, x(tIso) - 7 * px); }, [echelle, d0]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement à l'ouverture et au changement d'échelle, pas à chaque défilement
   const dm = s => (s ? s.slice(8, 10) + "/" + s.slice(5, 7) : "");
   const nomMois = s => new Date(s + "T12:00:00").toLocaleDateString("fr-FR", { month: "short" });
   const lab = (left, top, txt, color, avant, gras) => <span style={{ position: "absolute", left, top, transform: avant ? "translateX(-100%)" : "none", padding: "0 4px", fontSize: FZF.xs, lineHeight: "14px", color, fontWeight: gras ? 700 : 500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", pointerEvents: "none" }}>{txt}</span>;

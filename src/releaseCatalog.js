@@ -2619,4 +2619,7 @@ export const RELEASE_CATALOG = [
   { v: "821", t: "Planificateur allégé", items: [
     ["Planificateur", "PlannerGantt : SerieTag retiré (et la case « N° de série » du menu, ui.hideSn ignoré), plus de « jalon » écrit sur l'arrivée et le départ, plus de rang « n° N » (ordre de passage) à côté de Production et du banc"],
   ] },
+  { v: "822", t: "Fin de l'audit du code", items: [
+    ["Code", "Audit V690, point D3 fini : les 72 exceptions react-hooks/exhaustive-deps sans raison (60 du site, 12 des pages de kit : Production turbines, Onboarding RH, Production ORC, Achats) disent pourquoi après « -- » ; kits régénérés"],
+  ] },
 ];

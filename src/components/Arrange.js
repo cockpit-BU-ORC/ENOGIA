@@ -88,7 +88,7 @@ export function Arrange({ id, children, spans = {}, defaultSpan = 6, labels = {}
     const ro = new ResizeObserver(() => bump(t => t + 1));
     Object.values(els.current).forEach(el => { const c = el && el.querySelector(":scope > .enogia-arr-fit > *"); if (c) ro.observe(c); });
     return () => ro.disconnect();
-  }, [!!pos, ids.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [!!pos, ids.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand la liste des cadrans change, pas à chaque nouvel objet de positions
 
   // Position « naturelle » = rectangle à l'écran moins la translation en cours (animation ou cadran saisi).
   const natural = el => { const b = el.getBoundingClientRect(); let dx = 0, dy = 0; try { const m = new DOMMatrixReadOnly(getComputedStyle(el).transform); dx = m.m41; dy = m.m42; } catch (x) { /* pas de transform */ } return { left: b.left - dx, top: b.top - dy, width: b.width, height: b.height }; };
@@ -109,7 +109,7 @@ export function Arrange({ id, children, spans = {}, defaultSpan = 6, labels = {}
         void el.offsetWidth; el.style.transition = "transform 180ms cubic-bezier(.2,.8,.2,1)"; el.style.transform = "";
       } });
     rects.current = next;
-  }, [posKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [posKey]); // eslint-disable-line react-hooks/exhaustive-deps -- posKey résume les positions ; les refs ne changent pas
 
   const scroller = el => { for (let n = el && el.parentElement; n && n !== document.body; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n; } return null; };
   const track = (onMove, onEnd) => { let raf = 0, last = null;

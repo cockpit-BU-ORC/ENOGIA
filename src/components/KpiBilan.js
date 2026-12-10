@@ -25,7 +25,7 @@ function Note({ value, onSave, placeholder }) {
 export function KpiBilan({ rows, initialByPJ, profiles, saveProfiles, onOpenPj, today = new Date() }) {
   const cur = monthKey(today);
   const months = [addMonths(cur, -2), addMonths(cur, -1), cur, addMonths(cur, 1)];
-  const data = useMemo(() => months.map(k => monthReview(rows, initialByPJ, k, today)), [rows, initialByPJ, cur]); // eslint-disable-line react-hooks/exhaustive-deps
+  const data = useMemo(() => months.map(k => monthReview(rows, initialByPJ, k, today)), [rows, initialByPJ, cur]); // eslint-disable-line react-hooks/exhaustive-deps -- today change chaque seconde ; cur (le mois) suffit
   const notes = (profiles && profiles.monthNotes) || {};
   const saveNote = saveProfiles ? (k, text) => saveProfiles({ ...(profiles || {}), monthNotes: { ...notes, [k]: { text, at: new Date().toISOString() } } }) : null;
   const tone = c => ({ emerald: [T.emerald600, T.emerald100], red: [T.red600, T.red100], ink: [T.ink700, T.surface] }[c]);

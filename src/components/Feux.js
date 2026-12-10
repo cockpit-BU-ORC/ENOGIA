@@ -68,7 +68,7 @@ function RedGateDialog({pj,meta,axis,onCancel,onConfirm}){
   const needMit=axis==="planning"&&!open.length;
   const ok=!!comment.trim()&&(!needMit||(!!risk.trim()&&!!measure.trim()&&!!mdate));
   const ref=useRef(null);
-  useEffect(()=>{if(ref.current)ref.current.focus();const k=e=>{if(e.key==="Escape")onCancel();};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{if(ref.current)ref.current.focus();const k=e=>{if(e.key==="Escape")onCancel();};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[]); // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois à l'ouverture de la fenêtre
   const box={width:"100%",boxSizing:"border-box",fontFamily:T.font,fontSize:FZ.sm,lineHeight:1.4,color:T.ink900,background:T.surface,border:"1px solid "+T.line,borderRadius:8,padding:"7px 10px"};
   return createPortal(<div role="dialog" aria-modal="true" aria-label={"Statut à risque : "+lab} onClick={onCancel} style={{position:"fixed",inset:0,zIndex:20020,background:"rgba(10,16,28,.55)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
     <div onClick={e=>e.stopPropagation()} style={{...glassPanel(), border: "none",borderRadius: 20,boxShadow:T.shadowLg,width:"min(480px,100%)",maxHeight: "92dvh",overflowY:"auto",fontFamily:T.font}}>

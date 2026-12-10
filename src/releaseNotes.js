@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v822",
+    date: "2026-12-10",
+    title: "V822 : fin de l'audit du code",
+    items: [
+      { t: "Site", d: "Rien ne change à l'écran : chaque exception de règle du code dit maintenant pourquoi elle existe, pages des kits comprises" },
+    ],
+  },
+  {
     id: "2026-12-v821",
     date: "2026-12-10",
     title: "V821 : planificateur allégé",

@@ -35,7 +35,7 @@ export function fxPlay(el, cls, vars) {
 // Crochet : rejoue l'animation quand la valeur change (jamais au premier affichage) ; when(avant, après) filtre (ex. seulement en hausse)
 export function useFxOnChange(value, cls, when, vars) {
   const ref = useRef(null), prev = useRef(value);
-  useEffect(() => { const p = prev.current; prev.current = value; if (p !== value && (!when || when(p, value))) fxPlay(ref.current, cls, vars); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const p = prev.current; prev.current = value; if (p !== value && (!when || when(p, value))) fxPlay(ref.current, cls, vars); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand la valeur change
   return ref;
 }
 // 1 · case qui rebondit : toute case à cocher du site, quand on la coche (un seul écouteur pour tout le site)

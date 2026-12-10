@@ -288,7 +288,7 @@ function NeedsView({ doc, api, rows, canEdit, owner, savePjMeta, authorName, sav
   const sheetCtx = useMemo(() => ({ meta: pj => getPjMeta(pj) || {}, row: pj => (rows || []).find(r => r && String(r.pj).toUpperCase() === pj) || null, roues: refsOf(doc, "roues"), injs: refsOf(doc, "injecteurs"), holes: ref => { const h = holesInfo(doc, ref); return h.known ? h.holes : 0; } }), [doc, rows]);
   const [fitRef, fitH] = useFitHeight({ min: 360 }); // v669 : la zone descend jusqu’au bas de la fenêtre (ex-min(80vh, 940px))
   const [tick, setTick] = useState(0); // la fiche PJ (pjMetaOverrides) change sans changer rows : recalcul après une modification ici
-  const { needs, free } = useMemo(() => buildNeeds(doc, rows, r => getPjMeta(r.pj, r)), [doc, rows, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { needs, free } = useMemo(() => buildNeeds(doc, rows, r => getPjMeta(r.pj, r)), [doc, rows, tick]); // eslint-disable-line react-hooks/exhaustive-deps -- tick force le recalcul ; getPjMeta est stable
   // v534 (maquette v533-cr-turbines.html) : la première ouverture de la semaine par une personne qui peut modifier enregistre la photo de la page
   // (planning/prodTurbines.crSnaps["AAAA-SS"], 12 semaines) ; le CR de la semaine la compare à celle de la semaine d'avant
   const snapDone = useRef("");

@@ -402,7 +402,7 @@ export function useCashinSync(canCash, currentUser) {
         .then(()=>{lastSharedRef.current=h;}).catch(e=>console.warn("Publication du Cash in pour les admins impossible :", e&&e.code));
     },2000);
     return ()=>clearTimeout(t);
-  },[canCash,cashStoreVer]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[canCash,cashStoreVer]); // eslint-disable-line react-hooks/exhaustive-deps -- le contenu est lu par des refs ; seulement quand le droit ou la version changent
   useEffect(()=>{
     if(!canCash){ return; }
     const unsub = onSnapshot(CASHIN_DOC_REF(), (snap)=>{

@@ -60,7 +60,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
   useEffect(() => { if (sub === "conf" && data) probe("Données reçues : planning", null, data.length + " lignes"); }, [data, sub]);
   const confRows = useMemo(() => probeTime("Liste des machines (planning + parc SAV + passeport)", () => confAllRows(data, savDoc && savDoc.parc, machinesDoc), r => r.length + " machines"), [data, savDoc, machinesDoc]);
   // v635 (« ça bug sur les pages configurations, tout se fige ») : liste filtrée stable, sinon tout le tableau se recalcule à chaque rendu
-  const confData = useMemo(() => confRows.filter(keep), [confRows, cdp, gam]); // eslint-disable-line react-hooks/exhaustive-deps
+  const confData = useMemo(() => confRows.filter(keep), [confRows, cdp, gam]); // eslint-disable-line react-hooks/exhaustive-deps -- keep ne lit que cdp et gam (listés)
   const openConf = useCallback(pj => { setPick0(pj); setSub("pass"); }, []);
   const homeOld = useMemo(() => (sub === "home" ? legacyRows(data, savDoc && savDoc.parc) : []), [sub, data, savDoc]);
   return <div>
@@ -139,7 +139,7 @@ function PassportView({ pick0, keep, data, doc, api, canEdit, authorName, prodDo
   const list = rows.filter(r => inScope(r) && (!keep || keep(r))), allK = keep ? rows.filter(keep) : rows;
   const late = useMemo(() => { const m = new Set(); rows.forEach(r => { try { if (lateAchat(achatsDoc, r.pj)) m.add(r.pj); } catch (e) { /* donnée inattendue : ignorée */ } }); return m; }, [rows, achatsDoc]);
   const r = allK.find(x => x.pj === sel) || list[0] || allK[0] || null;
-  useEffect(() => { if (r && r.pj) pushRecentPass(r.pj); }, [r && r.pj]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (r && r.pj) pushRecentPass(r.pj); }, [r && r.pj]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand on change de PJ
   if (!r) return <div style={{ color: T.ink500 }}>{keep && rows.length ? "Aucune machine pour ce CdP ORC et cette gamme." : "Aucune machine dans le planning."}</div>;
   const picker = <MachinePick r={r} list={list} all={allK} scope={scope} setScope={v => { setScope(v); setSel(null); }} hasOld={old.length > 0} onPick={setSel} late={late} />;
   return <PageGuard key={r.pj} name={"Passeport " + r.pj}><PassportBook data={data} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} r={r} doc={doc} api={api} canEdit={canEdit} authorName={authorName} certifs={certifs} picker={picker} /></PageGuard>;

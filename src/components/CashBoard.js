@@ -224,7 +224,7 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
       if (dirty.current) timer.current = setTimeout(flush, 400);
     } catch (e) { setState("error"); notify("Enregistrement impossible : " + (e && e.code === "permission-denied" ? "il faut le niveau « Modifier » sur Finance" : (e && e.message) || e), "error"); }
   }, [saveDoc, authorName]);
-  useEffect(() => () => { clearTimeout(timer.current); if (dirty.current) flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { clearTimeout(timer.current); if (dirty.current) flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- au démontage seulement : envoie ce qui reste à enregistrer
   const commit = (next, msg, undo) => {
     setDocS(next); docRef.current = next; dirty.current = true; setState("dirty");
     clearTimeout(timer.current); timer.current = setTimeout(flush, 600);

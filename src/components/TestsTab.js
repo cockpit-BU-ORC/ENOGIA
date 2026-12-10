@@ -392,7 +392,7 @@ function BenchGrid({ rows, allRows, doc, catalog, testers, conflicts, on, onPick
   const onScroll = () => { const el = scRef.current; if (!el) return; const a = Math.max(0, Math.floor(el.scrollLeft / COL)), b = Math.min(days.length - 1, Math.floor((el.scrollLeft + el.clientWidth - labW()) / COL)); setVis(v => (v[0] === a && v[1] === b ? v : [a, b])); };
   const goToday = () => { const el = scRef.current; if (!el) return; const i = idx(todayIso); el.scrollLeft = Math.max(0, (i - Math.max(2, Math.round((el.clientWidth - labW()) / COL / 6))) * COL); onScroll(); };
   const page = dir => { const el = scRef.current; if (el) el.scrollBy({ left: dir * Math.round((el.clientWidth - labW()) * 0.8), behavior: smooth() }); };
-  useEffect(() => { goToday(); }, [zoom]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { goToday(); }, [zoom]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement au changement d'échelle
   // machines par banc, avec leur créneau (fin = aujourd'hui pour une machine en retard)
   const lanes = {}; BENCHES.forEach(b => { lanes[b] = []; });
   const noPer = [];

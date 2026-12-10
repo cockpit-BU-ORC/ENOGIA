@@ -453,7 +453,7 @@ function PaiementsSection({meta,onSave,pj,onOpenCash,authorName}){
 function PaiementsManual({meta,onSave,extra}){
   const src=paiementsOf(meta);
   const [items,setItems]=useState(src);const key=JSON.stringify(src);
-  useEffect(()=>{setItems(src);},[key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{setItems(src);},[key]); // eslint-disable-line react-hooks/exhaustive-deps -- key résume la source ; on ne recharge pas à chaque nouvel objet
   const [lab,setLab]=useState("");const [pc,setPc]=useState("");
   const save=next=>{setItems(next);onSave({paiements:next});};
   const mt=montantOf(meta);const pct=payPct({paiements:items});const tot=items.reduce((a,p)=>a+(Number(p.pct)||0),0);
@@ -625,7 +625,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
   const setZone=z=>setZone0({week:"suivi",planning:"projet",finance:"projet",machine:"projet"}[z]||z); // v532 : 3 onglets (Synthèse, Historique, Projet)
   const [weekOpen,setWeekOpen]=useState(false); // v532 : fenêtre de la semaine ; v534 : true ou la partie à ouvrir (« actions », « risques »)
   const [projView,setProjView]=useState(true); // v534 : multi-ORC, la fiche s'ouvre sur le projet entier
-  useEffect(()=>{if(!projView&&zone==="machines")setZone("point");},[projView]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{if(!projView&&zone==="machines")setZone("point");},[projView]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand la vue projet change
   const [editBlk,setEditBlk]=useState(null);
   // v695 : le formulaire de retard est dans DelayTrack // v534 : onglet Fiche projet en lecture, « Modifier » ouvre le bloc
   const [search,setSearch]=useState("");
@@ -697,7 +697,7 @@ export function ProjectFileManager({livDoc,profiles,focus,compCatalog,setCompCat
       const a=el.getBoundingClientRect(),c=box.getBoundingClientRect();if(a.top>=c.top+40&&a.bottom<=c.bottom)return;
       box.scrollBy({top:a.top-c.top-Math.max(48,(c.height-a.height)/3),behavior:smooth()});},60);
     return()=>clearTimeout(t);
-  },[selPj,groupBy,clusterOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[selPj,groupBy,clusterOn]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement au changement de PJ ou de regroupement, pas à chaque rendu de la liste
   const meta=r?getPjMeta(r.pj,r):null;
   const ini=r?initialByPj[r.pj]:null;
   const pjDelays=useMemo(()=>{

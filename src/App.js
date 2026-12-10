@@ -102,10 +102,10 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-10-v821-planificateur-allege";
+const APP_BUILD_VERSION = "2026-12-10-v822-fin-audit-code";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
-function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps
+function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois, au montage
 export default function App(){
   // Utilisateur connecté via Google, restreint aux comptes @enogia.com (null tant que non connecté).
   const [currentUser,setCurrentUser]=useState(null);
@@ -360,7 +360,7 @@ export default function App(){
     if(authorName&&unseenChanges.every(e=>e.by&&e.by===authorName)){markChangesSeen();return;}
     if(dismissedAtRef.current===unseenChanges[0].at)return;
     setNoticeOpen(true);
-  },[loggedIn,justLoggedIn,view,unseenChanges,authorName]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[loggedIn,justLoggedIn,view,unseenChanges,authorName]); // eslint-disable-line react-hooks/exhaustive-deps -- markChangesSeen est recréée à chaque rendu ; l'effet ne suit que l'état du message
   const closeNoticeLater=()=>{dismissedAtRef.current=unseenChanges[0]&&unseenChanges[0].at;setNoticeOpen(false);};
   // Onglet du navigateur : pastille tant que des modifications n'ont pas été lues
   useEffect(()=>{
@@ -368,7 +368,7 @@ export default function App(){
     const base=(IS_BETA?"[BÊTA] ":"")+SITE_TITLE; // v183 : nom du site ; v220 : « ENOGIA – BU ORC » (plus de « · ENOGIA » en double)
     document.title=(unseenChanges.length&&loggedIn?"● ("+unseenChanges.length+") ":"")+base;
   },[unseenChanges.length,loggedIn]);
-  useEffect(()=>{if(view==="changes"&&changeLog&&changeLog.length){markChangesSeen();setNoticeOpen(false);}},[view,changeLog]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{if(view==="changes"&&changeLog&&changeLog.length){markChangesSeen();setNoticeOpen(false);}},[view,changeLog]); // eslint-disable-line react-hooks/exhaustive-deps -- markChangesSeen est recréée à chaque rendu ; seulement à l'ouverture de la page
 
   // Lecture temps réel du planning initial (figé, Manager uniquement)
   useEffect(()=>{
@@ -1108,7 +1108,7 @@ export default function App(){
           items.push({pj:r.pj,text:lab[st].label+" : "+p.done+" / "+p.expected+" photos · manque "+miss.slice(0,2).join(", ")+(miss.length>2?"…":""),yes:{label:"Photos",title:"Prendre les photos de "+r.pj,onClick:()=>openRai(r.pj,"photos")}});}});});
       if(items.length)out.push({id:"photos",n:items.length,tone:"warn",title:items.length+" étape"+(items.length>1?"s":"")+" sans toutes ses photos",detail:"À l'arrivée du skid, au banc de test et au départ : l'album de la machine (les photos du montage se prennent dans la RAI).",items});}
     return out;
-  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox,machinesDoc,myPjSet,profiles,cotechAl,retoursOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[snPlan,canEditMeta,pendingDeparts,isOwner,canAchats,achatsDoc,canProdTurb,prodDoc,dataWithOverrides,accMe,prodModel,demDoc,savEdit,currentUser,demInbox,machinesDoc,myPjSet,profiles,cotechAl,retoursOpen]); // eslint-disable-line react-hooks/exhaustive-deps -- les autres valeurs lues découlent de celles listées
   const NAV_TREE=[
     {g:"",items:[{id:"home",l:"Accueil",icon:"home",on:view==="home",go:()=>setView("home")}]}, // v417 : l'accueil hors des rubriques
     {g:"Opérations",items:[
@@ -1147,7 +1147,7 @@ export default function App(){
         subs:[...(isOwner?[{id:"nouveautes",l:"Nouveautés",on:mgrOn(["nouveautes"]),go:goMgr("nouveautes")}]:[]),{id:"vacances",l:"Fermetures de l'atelier",on:mgrOn(["vacances","production"]),go:goMgr("vacances")},...(isOwner?[{id:"acces",l:"Version et usage",on:mgrOn(["acces"]),go:goMgr("acces")}]:[])]}]:[])]},
   ].filter(g=>g.items.length);
   const activeGrp=(NAV_TREE.find(g=>g.items.some(it=>it.on))||{}).g||"";
-  useEffect(()=>{if(activeGrp&&grpClosed.has(activeGrp)){setGrpAnim(a=>({...a,[activeGrp]:(a[activeGrp]||0)+1}));setGrpClosed(s0=>{const n=new Set(s0);n.delete(activeGrp);return n;});}},[activeGrp]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{if(activeGrp&&grpClosed.has(activeGrp)){setGrpAnim(a=>({...a,[activeGrp]:(a[activeGrp]||0)+1}));setGrpClosed(s0=>{const n=new Set(s0);n.delete(activeGrp);return n;});}},[activeGrp]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand la rubrique active change, pas à chaque ouverture ou fermeture
 
   // v159 : menu principal libellé (réductible, mémorisé) + recherche « Aller à… » (Ctrl K) sur toutes les pages
   // v191 (demandé : « l'onglet à gauche doit se masquer automatiquement ») : menu réduit par défaut, il s'ouvre par-dessus la page au survol
@@ -1163,7 +1163,7 @@ export default function App(){
   useEffect(()=>{if(view==="planner"&&currentUser&&!isOwner)setView("table");},[view,currentUser,isOwner]);
   const testBenches=useMemo(()=>{const m={};((planDoc&&planDoc.pjs)||[]).forEach(p=>{if(p&&p.pj)m[p.pj]=p.steps&&p.steps.tests&&Number(p.steps.tests.banc)===2?2:1;});return m;},[planDoc]); // v338 (D10) : banc de chaque machine
   // v699 : une sous-page d'Achats ou de Production ORC fermée par Accès par page → la première permise (adresse ou choix mémorisé)
-  useEffect(()=>{if(!accMe)return;const ach=["projets","synthese","transport","po","fournisseurs","articles","nomenclatures","configuration"];if(view==="achats"&&achTab!=="reglages"&&!subOk("achats."+achTab)){const t=ach.find(id=>subOk("achats."+id));if(t)setAchTab(t);}if(view==="prodatelier"&&prodSub!=="reglages"&&!subOk("prodorc."+prodSub)){const t=ORC_SUBS.map(x=>x[0]).find(id=>id!=="reglages"&&subOk("prodorc."+id));if(t)setProdSub(t);}},[view,achTab,prodSub,accMe]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{if(!accMe)return;const ach=["projets","synthese","transport","po","fournisseurs","articles","nomenclatures","configuration"];if(view==="achats"&&achTab!=="reglages"&&!subOk("achats."+achTab)){const t=ach.find(id=>subOk("achats."+id));if(t)setAchTab(t);}if(view==="prodatelier"&&prodSub!=="reglages"&&!subOk("prodorc."+prodSub)){const t=ORC_SUBS.map(x=>x[0]).find(id=>id!=="reglages"&&subOk("prodorc."+id));if(t)setProdSub(t);}},[view,achTab,prodSub,accMe]); // eslint-disable-line react-hooks/exhaustive-deps -- subOk et les listes d'onglets découlent de accMe (listé)
   useEffect(()=>{if(!currentUser)return;if(PLANNING_VIEWS.includes(view)&&planOk&&!planViewOk(view)){menuNavRef.current=true;setView(firstPlanView());return;}if(view==="manager"&&mgrHidden.includes(managerTab)){const t=["fiche","livrables","serie","derives","retards"].find(x=>!mgrHidden.includes(x));if(t&&mgrOk){setManagerTab(t);return;}}if(view==="tests"&&testsAllowed.length&&!testsAllowed.includes(testsSub))setTestsSub(testsAllowed[0]);if(view==="turbines"&&turbAllowed.length&&!turbAllowed.includes(turbTab))setTurbTab(turbAllowed[0]);if((view==="access"&&!isOwner)||(PLANNING_VIEWS.includes(view)&&!planOk)||(view==="comments"&&!comOk)||(view==="manager"&&!mgrOk)||(view==="cashin"&&!canCash)||(view==="turbines"&&prodDoc!==null&&!canProdTurb)||(view==="achats"&&achatsDoc!==null&&!canAchats)||(view==="onboarding"&&onbDoc!==null&&!canOnb)){menuNavRef.current=true;setView("home");}},[view,currentUser,canCash,isOwner,prodDoc,canProdTurb,achatsDoc,canAchats,planOk,comOk,mgrOk,onbDoc,canOnb]); // eslint-disable-line react-hooks/exhaustive-deps -- PLANNING_VIEWS est fixe
   const [cashFocusApp,setCashFocusApp]=useState(null); // v217 : PJ à afficher dans la page Cash in (depuis une fiche projet)
   // v231 (demandé : « toute machine déjà expédiée a déjà effectué ses tests ») : à l'affichage, une machine expédiée a ses tests

@@ -1113,7 +1113,7 @@ export function OnboardingRh({ doc: doc0, api, canEdit, owner, gestion, tabs: ta
   const [tabS, setTabS] = useState("arrivees"), tab0 = tabP && TABS_OK.some(t => t[0] === tabP) ? tabP : tabS, tab = TABS_OK.some(t => t[0] === tab0) ? tab0 : (TABS_OK[0] || [""])[0];
   const setTab = t => { setTabS(t); if (onTab) onTab(t); };
   const [openId, setOpenId] = useState(null), [commeMgr, setCommeMgr] = useState(null), [pers, setPers] = useState(null); // v652 : fenêtre d'une personne
-  const taches = useMemo(() => tachesOf(doc), [doc.taches]); // eslint-disable-line react-hooks/exhaustive-deps
+  const taches = useMemo(() => tachesOf(doc), [doc.taches]); // eslint-disable-line react-hooks/exhaustive-deps -- tachesOf ne lit que doc.taches
   const alerteJ = Number((doc.params || {}).alerteJ) >= 0 ? Number((doc.params || {}).alerteJ) : 7;
   const ej0 = (doc.params || {}).etonnementJ, etonJ = ej0 != null && Number(ej0) >= 0 ? Number(ej0) : 30;
   const arr = Object.entries(doc.arrivees || {}).map(([id, a]) => ({ ...a, id }));
