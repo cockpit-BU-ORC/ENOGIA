@@ -7364,3 +7364,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Passeport ORC › Configurations du Parc Machines, même mise en page : la signature des réglages (composants, éléments, références…) n'est plus recalculée à chaque image du défilement ; l'historique d'un passeport (qui grossit à chaque modification) n'entre plus dans la comparaison des lignes ; les lignes qui entrent au défilement se dessinent sans bloquer le défilement (`startTransition`).
 - À mesurer en production avec « Relevé des temps » (propriétaire).
 - Aucune clé `localStorage`. Fichier : PassportConfigs.js.
+
+## V817 — Cadrans d'accueil triés
+
+- Tri fait par Gabriel sur la page `maquettes-design/v817-tri-cadrans.html` (76 cadrans).
+- Retirés (18) : En production, Départs à 30 jours, En retard sur l'initial, Au banc (chiffre), Expédiées depuis mai, Prochain départ, Aujourd'hui, Machines par état, Fiches suiveuses, Écarts au planning initial, Mentions, Raccourcis, Derniers résultats, Postes de test, Tests (chiffres), Au banc cette semaine, Fins de production à venir, Prochaines arrivées.
+- Fusionnés (9) : Tableau des départs → Prochains départs (taille Grande = 60 jours) ; Départs par mois → Départs du trimestre (taille Grande = 6 mois) ; Machines par chef / pays / gamme → « Machines en cours » (`repartition`, choix chef / pays / gamme) ; Alertes → À surveiller ; À traiter → À faire et prochaine échéance ; Visites client / NOBO → FAT client / NOBO (mes PJ pour un chef de projet, toutes sinon) ; Cash in → À encaisser (chiffres de l'année en plus).
+- `HOME_ALIAS` (RoleHome.js) : une disposition enregistrée (`planning/profiles.homeLayouts`, `homeMe_*`, blocs cochés) qui nomme un cadran fusionné reçoit son remplaçant ; un cadran retiré disparaît sans erreur. Aucune écriture en base.
+- Restent « à voir » : Ligne d'atelier, La journée, Mes demandes, Objectifs de la semaine, Avancement moyen, Avancement des projets (Excel), SKID ORC à faire livrer.
+- Accueils par défaut (`homeDefaults.js`) et blocs des rôles (`profiles.js`) mis à jour. Fichiers : RoleHome.js, homeDefaults.js, profiles.js, demoPages.js.

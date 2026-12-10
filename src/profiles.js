@@ -21,11 +21,11 @@ export const ROLES = [
 ];
 // v191 : blocs de l'accueil de chaque rôle, cochés par le super admin pour chaque personne (profile.blocks ; absent = tous).
 export const ROLE_BLOCKS = {
-  testeur: [["today", "Au banc aujourd'hui"], ["sign", "Fiches à signer"], ["week", "Ma semaine"], ["arrivees", "Prochaines arrivées au banc"], ["results", "Derniers résultats"]],
-  resptest: [["today", "Au banc aujourd'hui"], ["sign", "Fiches à signer"], ["week", "La semaine"], ["arrivees", "Prochaines arrivées au banc"], ["results", "Derniers résultats"], ["postes", "Postes de test"]],
-  cdp: [["pjs", "Mes PJ"], ["jalons", "Jalons des 3 semaines"], ["todo", "À traiter"], ["fat", "FAT client / NOBO"], ["avance", "Avancement"]], // v229 : accueils validés
-  direction: [["kpis", "Grands chiffres"], ["tests", "Tests"], ["turbines", "Turbines"], ["cash", "Cash in"], ["alertes", "Alertes"], ["charge", "Charge atelier"], ["postes", "Postes de test"], ["departs", "Départs à venir"], ["parcours", "Parcours des machines"]],
-  atelier: [["charge", "Charge atelier"], ["arrdep", "Arrivées et départs"], ["montage", "En montage"], ["postes", "Postes de test"]],
+  testeur: [["today", "Au banc aujourd'hui"], ["sign", "Fiches à signer"], ["week", "Ma semaine"], ["arrivees", "Prochaines arrivées au banc"]],
+  resptest: [["today", "Au banc aujourd'hui"], ["sign", "Fiches à signer"], ["week", "La semaine"], ["arrivees", "Prochaines arrivées au banc"]],
+  cdp: [["pjs", "Mes PJ"], ["jalons", "Jalons des 3 semaines"], ["fat", "FAT client / NOBO"], ["avance", "Avancement"]], // v229 : accueils validés
+  direction: [["kpis", "Grands chiffres"], ["turbines", "Turbines"], ["encaisser", "À encaisser"], ["surveiller", "À surveiller"], ["charge", "Charge atelier"], ["departs", "Départs à venir"], ["parcours", "Parcours des machines"]],
+  atelier: [["charge", "Charge atelier"], ["arrdep", "Arrivées et départs"], ["montage", "En montage"]],
   turbines: [["ptReady", "Turbines prêtes"], ["ptNoWheel", "Testées sans roue"], ["ptPieces", "Pièces à suivre"], ["ptDates", "Dates prévisionnelles"], ["ptRoues", "Roues équilibrées"], ["ptInj", "Injecteurs"]],
   autre: [["kpis", "Chiffres clés"], ["departs", "Prochains départs"], ["parcours", "Où en sont les machines"]],
 };

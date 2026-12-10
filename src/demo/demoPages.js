@@ -148,15 +148,15 @@ function Accueil() { useState(() => { setCashinDoc(demoWeeklyCash()); return 0; 
   profiles={{ byEmail: {} }} owner cash turbineDoc={null} onOpenCash={no} prodDoc={DEMO_PROD} canProdTurb productionExclusions={{}} plan={null} closurePeriods={[]} saveHomeLayout={null} /></AdvanceCtx.Provider>; }
 // v352 : cadrans « Ligne d'atelier » et « Fiches suiveuses » (à ajouter dans la disposition d'un poste)
 const AccueilAtelier = () => <HomeView savDoc={DEMO_SAV} savDem={DEMO_SAV_DEM} achatsDoc={DEMO_MACH_ACHATS} pinOk testsDoc={DEMO_TESTS} data={DEMO_ROWS} comments={DEMO_COMMENTS} myEmail={DEMO_ME.email} myName={DEMO_ME.name} people={DEMO_PEOPLE} unseenChanges={[]} lastImport={null} onOpenPj={no} onGo={no}
-  profiles={{ byEmail: {}, homeLayouts: { moi: { extra: ["ligne", "suiveuses", "depBoard", "ecarts", "parChef", "parPays", "parGamme", "finProd", "arrivees30"] } } }} owner cash={false} turbineDoc={null} onOpenCash={null} prodDoc={DEMO_PROD} canProdTurb productionExclusions={{}} plan={null} closurePeriods={[]} saveHomeLayout={null} />;
+  profiles={{ byEmail: {}, homeLayouts: { moi: { extra: ["ligne", "repartition", "carte"] } } }} owner cash={false} turbineDoc={null} onOpenCash={null} prodDoc={DEMO_PROD} canProdTurb productionExclusions={{}} plan={null} closurePeriods={[]} saveHomeLayout={null} />;
 
 // v355 : accueil en widgets (tailles fixes, une pile, petits widgets) ; « Modifier l'accueil » marche ici (disposition gardée en mémoire)
-const WG_DEMO = { widgets: [{ t: "jour", z: "s" }, { t: "nextDep", z: "s" }, { t: "nLate", z: "m" }, { t: "kpis", z: "xl" }, { stack: ["nProd", "nDep30", "nShipped"], z: "m" }, { t: "nBanc", z: "s" }, { t: "ecarts", z: "s" }, { t: "depBoard", z: "l" }, { t: "transports", z: "xl" }, { t: "parcours", z: "l" }, { t: "ligne", z: "xl" }] };
+const WG_DEMO = { widgets: [{ t: "kpis", z: "xl" }, { t: "departs", z: "xl" }, { t: "repartition", z: "m" }, { t: "depQuarter", z: "xl" }, { t: "transports", z: "xl" }, { t: "parcours", z: "l" }, { t: "ligne", z: "xl" }] };
 function AccueilWidgets() { const [lay, setLay] = useState(WG_DEMO); return <HomeView savDoc={DEMO_SAV} savDem={DEMO_SAV_DEM} achatsDoc={DEMO_MACH_ACHATS} transports={DEMO_TRANSPORTS} pinOk testsDoc={DEMO_TESTS} data={DEMO_ROWS} comments={DEMO_COMMENTS} myEmail={DEMO_ME.email} myName={DEMO_ME.name} people={DEMO_PEOPLE} unseenChanges={[]} lastImport={null} onOpenPj={no} onGo={no}
   profiles={{ byEmail: {}, homeLayouts: { moi: lay } }} owner cash={false} turbineDoc={null} onOpenCash={null} prodDoc={DEMO_PROD} canProdTurb productionExclusions={{}} plan={null} closurePeriods={[]} saveHomeLayout={(r, l) => setLay(l)} />; }
 
 // v563 : accueil « vitrine » (vidéo des nouveautés) — prochain départ, carte, fiches suiveuses, transports ; personnalisable
-const WG_VITRINE = { widgets: [{ t: "nextDep", z: "m" }, { t: "carte", z: "xl" }, { t: "suiveuses", z: "xl" }, { t: "transports", z: "xl" }] };
+const WG_VITRINE = { widgets: [{ t: "focus", z: "xl" }, { t: "carte", z: "xl" }, { t: "transports", z: "xl" }] };
 function AccueilVitrine() { const [lay, setLay] = useState(WG_VITRINE); return <HomeView savDoc={DEMO_SAV} savDem={DEMO_SAV_DEM} achatsDoc={DEMO_MACH_ACHATS} transports={DEMO_TRANSPORTS} pinOk testsDoc={DEMO_TESTS} data={DEMO_ROWS} comments={DEMO_COMMENTS} myEmail={DEMO_ME.email} myName={DEMO_ME.name} people={DEMO_PEOPLE} unseenChanges={[]} lastImport={null} onOpenPj={no} onGo={no}
   profiles={{ byEmail: {}, homeLayouts: { moi: lay } }} owner cash={false} turbineDoc={null} onOpenCash={null} prodDoc={DEMO_PROD} canProdTurb productionExclusions={{}} plan={null} closurePeriods={[]} saveHomeLayout={(r, l) => setLay(l)} />; }
 
@@ -203,7 +203,7 @@ const DEMO_PRODUIT = { items: [
   { id: "p2", pj: "PJ905", nom: "Fonderie Est", jalon: "Plans d'implantation", montant: 9500, factInit: "2027-01-15", factPrevue: "2027-01-15" },
   { id: "p3", pj: "PJ902", nom: "Verrerie Alpes", jalon: "Note de calcul", montant: 6000, factInit: "2026-10-20", factPrevue: "2026-10-20", factReelle: "2026-10-22" } ] };
 function AccueilProduit() { const [mine, setMine] = useState({}); return <HomeView mineStore={[mine, async l => { setMine({ layout: l }); return true; }]} savDoc={DEMO_SAV} savDem={DEMO_SAV_DEM} achatsDoc={DEMO_MACH_ACHATS} produit={DEMO_PRODUIT} pinOk testsDoc={DEMO_TESTS} data={DEMO_ROWS} comments={DEMO_COMMENTS} myEmail={DEMO_ME.email} myName={DEMO_ME.name} people={DEMO_PEOPLE} unseenChanges={[]} lastImport={null} onOpenPj={no} onGo={no}
-  profiles={{ byEmail: { [userKey(DEMO_ME.email)]: { email: DEMO_ME.email, name: DEMO_ME.name, role: "resptest", pjs: [], chefs: [] } }, homeLayouts: { resptest: { widgets: [{ t: "nextDep", z: "s" }, { t: "produit", z: "xl" }, { t: "mentions", z: "m" }] } } }} owner={false} cash={false} turbineDoc={null} onOpenCash={null} prodDoc={null} canProdTurb={false} productionExclusions={{}} plan={null} closurePeriods={[]} saveHomeLayout={null} />; }
+  profiles={{ byEmail: { [userKey(DEMO_ME.email)]: { email: DEMO_ME.email, name: DEMO_ME.name, role: "resptest", pjs: [], chefs: [] } }, homeLayouts: { resptest: { widgets: [{ t: "produit", z: "xl" }, { t: "demandes", z: "m" }] } } }} owner={false} cash={false} turbineDoc={null} onOpenCash={null} prodDoc={null} canProdTurb={false} productionExclusions={{}} plan={null} closurePeriods={[]} saveHomeLayout={null} />; }
 
 // v324 : la cloche ouvre le pop-up « À traiter » (plus de page dédiée)
 // v369 : Cash in › Encaissements — Cash in fictif en mémoire (jamais écrit en base)
@@ -335,8 +335,8 @@ function RetoursDemo() {
 }
 export const DEMO_PAGES = [
   { id: "home", label: "Accueil", Render: Accueil, expect: [] },
-  { id: "home-widgets", label: "Accueil · widgets", Render: AccueilWidgets, expect: ["Modifier l'accueil", "Prochain départ", "En retard sur l'initial", "Ligne d'atelier", "Tableau des départs"] },
-  { id: "home-atelier", label: "Accueil · ligne d'atelier", Render: AccueilAtelier, expect: ["Ligne d'atelier", "Fiches suiveuses", "Montage méca", "Tableau des départs", "Écarts au planning initial", "Machines par gamme"] },
+  { id: "home-widgets", label: "Accueil · widgets", Render: AccueilWidgets, expect: ["Modifier l'accueil", "Prochains départs", "les 60 prochains jours", "Machines en cours", "6 prochains mois", "Ligne d'atelier"] },
+  { id: "home-atelier", label: "Accueil · ligne d'atelier", Render: AccueilAtelier, expect: ["Ligne d'atelier", "Montage méca", "Machines en cours", "Chef de projet"] },
   { id: "home-vitrine", label: "Accueil · vitrine", Render: AccueilVitrine, expect: ["Modifier l'accueil"] },
   { id: "home-roles", label: "Accueil · gestion par rôle", Render: AccueilRoles, expect: ["Accueils par rôle", "Copier depuis un autre rôle…", "Partir de zéro", "Rétablir l'accueil par défaut", "modifié"] },
   { id: "cash-lundi", label: "Cash in · fiche du lundi", Render: FicheLundi, expect: ["Destinataires", "Envoi automatique chaque lundi", "M'envoyer un test"] },

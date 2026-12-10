@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v817",
+    date: "2026-12-10",
+    title: "V817 : cadrans d'accueil triés",
+    items: [
+      { t: "Accueil", d: "Moins de cadrans en double : les chiffres seuls et les cadrans redondants sont retirés, et plusieurs cadrans proches sont réunis (départs, répartition des machines, FAT et visites, Cash in)" },
+    ],
+  },
+  {
     id: "2026-12-v816",
     date: "2026-12-10",
     title: "V816 : Configurations plus fluide",

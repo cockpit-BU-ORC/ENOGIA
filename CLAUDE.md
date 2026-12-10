@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- un cadran d'accueil fusionné dans un autre s'ajoute à `HOME_ALIAS` (RoleHome.js) pour que les dispositions enregistrées le retrouvent ; un nouveau cadran ne double pas un cadran existant (le tri de la V817 est celui de Gabriel). (V817)
 - un document Firestore qui ne sert qu'à un écran ne se lit que quand cet écran est ouvert (crochet de `useAppData` avec `currentUser` à `null` sinon) ; la mise à jour d'un gros document lu partout passe par `later` (`startTransition`). (V815)
 - un élément de la configuration machine remis « à définir » porte `UNDEF` dans `pass[PJ].cfg` : toute lecture du prévu passe par `rowOf` / `machineState`, jamais `P.cfg[el]` affiché tel quel. (V814)
 - une action qui fait avancer un document (signer, valider, clôturer) passe par `ActionDock` (barre en bas, ce qui reste en mots, une seule action pleine de 44 px qui dit ce qu'elle fait) ou `NextStep` (page vide) ; jamais un petit bouton à filet posé au fil de la page. (V812)
@@ -279,12 +280,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V817** : **Cadrans d'accueil triés** : 18 retirés, 9 fusionnés (tri de Gabriel), dispositions enregistrées reprises par `HOME_ALIAS`.
 - **V816** : **Configurations plus fluide** : moins de calculs au défilement et aux mises à jour, même mise en page.
 - **V815** : **Site plus fluide** : gros documents mis à jour en arrière-plan, documents d'un seul écran lus à la demande.
 - **V814** : **Remettre une case à définir** : « Remettre à définir (?) » dans la bulle d'une case de Configurations.
 - **V813** : **Signer la checklist en grand** : grand bouton de signature dans la checklist de debug.
 - **V812** : **Signer et valider en grand** : barre d'action en bas (RAI, fiche de lancement de fab, étapes du passeport, signature des PV).
-- **V811** : **Rappel du point de la semaine** : bandeau sur l'accueil des chefs de projet tant qu'un projet n'a pas son point de la semaine.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V811** : **Rappel du point de la semaine** : bandeau sur l'accueil des chefs de projet tant qu'un projet n'a pas son point de la semaine.
 - **V810** : **Échéance des actions modifiable** : date de chaque action dans « Remplir la semaine », action cliquable dans le point.
 - **V809** : **Lignes Design réglables** : section Design dans Réglages du passeport (nom, choix, ordre, retirer, ajouter).
 - **V808** : **Bulles de Configurations qui défilent** : la bulle d'une case ne sort plus de l'écran.

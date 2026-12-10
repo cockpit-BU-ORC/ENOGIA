@@ -2604,4 +2604,7 @@ export const RELEASE_CATALOG = [
   { v: "816", t: "Configurations plus fluide", items: [
     ["Passeport ORC", "PassportConfigs : colSig mémorisé par document (plus de JSON.stringify des réglages à chaque image du défilement) ; signature d'une ligne sans P.hist ; fenêtre de lignes mise à jour en startTransition"],
   ] },
+  { v: "817", t: "Cadrans d'accueil triés", items: [
+    ["Accueil", "Tri de Gabriel : 18 cadrans retirés (chiffres seuls, Machines par état, Fiches suiveuses, Écarts, Mentions, Raccourcis, Derniers résultats, Postes de test, Tests, Au banc cette semaine, Fins de production, Prochaines arrivées) ; fusions : Tableau des départs → Prochains départs (Grande), Départs par mois → Départs du trimestre (Grande), répartitions → « Machines en cours » (chef / pays / gamme), Alertes → À surveiller, À traiter → À faire, Visites → FAT client / NOBO, Cash in → À encaisser ; HOME_ALIAS reprend les dispositions enregistrées"],
+  ] },
 ];

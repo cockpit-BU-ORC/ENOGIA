@@ -3,12 +3,12 @@ import { WidgetBoard, widgetsFromSpans } from "./WidgetBoard";
 import { T, FZ, btn } from "../theme";
 import { isPhone } from "../useIsPhone";
 import { isClosed as savClosed, isHighPrio, prioOf } from "../savFlow";
-import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, SHIPPED_SINCE, countShippedYTD, Avatar } from "../pjMeta";
+import { presenceKind, presenceDates, ETAT_META, PjPlate, getPjMeta, chefsOf, CountryFlag, Avatar } from "../pjMeta";
 import { buildFeed, whenTxt } from "../liveFeed"; // v418 : fil « En direct »
 import { AdvanceCtx, exportAdvanceXlsx } from "../advanceCtx"; // v426 : export de l'avancement pour le DAF
-import { NavIcon, tableTh, tileBtn, AnimatedNumber, LateMark, isLateWord } from "./SharedUI";
-import { toneOf, LeadChip, DateChip, IconChip } from "./leadChips"; // v496 : étiquettes communes
-import { planOf, catalogOf, activeSections, progressOf, effRange, isForced, testersOf, findConflicts } from "../testPlan";
+import { NavIcon, tableTh, tileBtn, AnimatedNumber, LateMark, isLateWord, Segmented } from "./SharedUI";
+import { LeadChip, DateChip, IconChip } from "./leadChips"; // v496 : étiquettes communes
+import { planOf, catalogOf, activeSections, progressOf, effRange, testersOf } from "../testPlan";
 import { turbineStatus } from "../turbines";
 import { weekKey } from "../cdpWeekly"; // v811 : rappel du point de la semaine
 import { blockOn } from "../profiles";
@@ -229,6 +229,12 @@ function CashCurve({ r, h = 170 }) {
   </div>;
 }
 const gapTone = v => (Math.abs(v) < 1000 ? T.ink500 : v < 0 ? T.red600 : T.emerald600);
+// v817 (tri des cadrans : « fusionner » les trois répartitions) : un seul cadran, réparti par chef de projet, pays ou gamme
+function RepSwitch({ build }) { const [k, setK] = React.useState("chef");
+  return build(k, <Segmented label="Répartir par" options={[["chef", "Chef de projet"], ["pays", "Pays"], ["gamme", "Gamme"]]} value={k} onChange={setK} />); }
+// v817 : cadrans fusionnés — une disposition enregistrée qui les nomme encore reçoit le cadran qui les remplace
+export const HOME_ALIAS = { depBoard: "departs", depMois: "depQuarter", parChef: "repartition", parPays: "repartition", parGamme: "repartition", alertes: "surveiller", todo: "focus", visites: "fat", cash: "encaisser" };
+const aliasIds = L => (L || []).map(id => HOME_ALIAS[id] || id).filter((id, i, a) => a.indexOf(id) === i);
 export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsApi, myName, comments, changeLog, transports, produit, scope, role, profile, ui, kpiEl, depEl, parcoursEl, rows, open, late, mentions, myPjs, testsDoc, myTester, turbineDoc, prodDoc, plan, closurePeriods, productionExclusions, owner, cash, onOpenPj, onGo, onOpenCash, layout, onLayout, hello, renderLead }) {
   const [allW, setAllW] = React.useState(false);
   const { Row, Head, cardS, Pill, presenceOf, nomOf, empty, grey, link, S, H, A } = ui;
@@ -258,7 +264,6 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
   const unsigned = (r, p) => allT ? (p.assign.length > 0 && p.assign.some(a => !(p.signs || {})["t:" + a.tid])) : !(p.signs || {})["t:" + myTester.id];
   const toSign = tView ? mineT.filter(r => { const q = prog(r), p = planOf(testsDoc, r.pj); return unsigned(r, p) && (tEnd(r) < today || (q.total > 0 && q.done === q.total)); }) : [];
   const nextArr = (tView ? mineT : open).filter(r => r.tests && tStart(r) > today).sort((a, b) => tStart(a).localeCompare(tStart(b)));
-  const testers = testsDoc ? testersOf(testsDoc) : [];
   const nowTest = open.filter(r => inTest(r, today));
   const montage = open.filter(r => ["MONTAGE", "ELEC", "PACKAGING"].includes(r.etat));
   const arrDep = open.flatMap(r => [["arrivee", "Arrivée", S.arrivee], ["depart", "Départ", S.depart]].map(([k, l, tone]) => ({ r, l, tone, d: dIso(r[k]) })).filter(x => x.d && x.d >= today && x.d <= weekEnd)).sort((a, b) => a.d.localeCompare(b.d));
@@ -303,13 +308,17 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
     <CotechMine me={profile && profile.email} z={z} onOpen={() => onGo && onGo("cotech")} /></>) };
   W.objectifs = { label: "Objectifs de la semaine", span: 6, sizes: ["m", "s", "xl"], render: z => sec("objectifs", "Objectifs de la semaine", S.production.ring, <><Head title="Objectifs de la semaine" sub="l'atelier, affichés sur l'écran atelier" />
     <AtelierGoalsBody z={z} canEdit={!!owner || role === "atelier"} /></>) };
-  W.departs = { label: "Prochains départs", span: 6, render: () => depEl };
+  // v817 : « Tableau des départs » fusionné — en taille Grande, les départs des 60 prochains jours
+  W.departs = { label: "Prochains départs", span: 6, sizes: ["m", "s", "xl"], render: z => { if (z !== "xl") return depEl; const L = upcoming("depart", 60).slice(0, 8);
+    return sec("departs", "Prochains départs", S.depart.ring, <><Head title="Prochains départs" sub="les 60 prochains jours" count={L.length} />
+      {L.length === 0 ? empty("check", "Aucun départ dans les 60 jours", "") : L.map((r, i) => { const m = ETAT_META[r.etat] || {}; return (
+        <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} style={{ display: "grid", gridTemplateColumns: "92px auto minmax(0,1fr) auto", gap: 12, alignItems: "center", width: "100%", minHeight: 44, border: "none", borderTop: i ? "1px solid " + T.line : "none", background: "transparent", padding: "4px 0", cursor: "pointer", textAlign: "left", fontFamily: T.font, color: T.ink900 }}>
+          <b style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: r.drift > 0 ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{jIn(dIso(r.depart))}</b>
+          <PjPlate pj={r.pj} style={{ boxShadow: "inset 3px 0 0 " + (m.bar || T.ink300) }} />
+          <span style={{ fontSize: FZ.sm, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomOf(r) || r.gamme || ""} · {m.label || r.etat}</span>
+          <span style={{ fontSize: 13, fontWeight: 500, color: r.drift > 0 ? T.red600 : T.ink500, whiteSpace: "nowrap" }}>{r.drift > 0 ? "+" + r.drift + " j" : "à l'heure"}</span>
+        </button>); })}</>); } };
   W.parcours = { label: "Où en sont les machines", span: 6, render: () => parcoursEl };
-  W.mentions = { label: "Mentions", span: 4, render: () => sec("mentions", "Mentions", H.note, <>
-    <Head title="Mentions" sub="les @mentions qui vous attendent" count={mentions.length} />
-    {mentions.length === 0 ? empty("check", "Personne ne vous attend", "Les messages où l'on vous cite apparaîtront ici.") :
-      mentions.slice(0, 5).map(({ pj, idx, c }, i) => <Row key={pj + idx} first={i === 0} pj={pj} pill={<Pill tone={A.note}>Mention</Pill>} main={(c.author || "Quelqu'un") + " : « " + String(c.text || "").replace(/\s+/g, " ") + " »"} right={fmtD(c.date)} />)}
-    {more("Ouvrir les commentaires", () => onGo && onGo("comments"))}</>) };
   // v441 : « Mes demandes » — ce qu'on attend de moi (commentaires avec échéance, actions de RAI), par échéance ; masqué quand il n'y en a pas
   W.demandes = { label: "Mes demandes", span: 6, sizes: ["m", "s", "xl"], only: () => !!(demandes && demandes.length), render: z => { const t = new Date().toLocaleDateString("sv-SE"), n = z === "s" ? 2 : z === "xl" ? 6 : 3;
     const L = demandes.slice().sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")), nLate = L.filter(x => x.due && x.due < t).length;
@@ -320,17 +329,24 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
   // attend de moi (les demandes, les plus en retard d'abord) ; à droite la prochaine échéance — la seule surface sombre de la page — avec
   // le compte de jours, la date et le chemin de la machine (Arrivée → Départ) rempli jusqu'à son étape.
   W.focus = { label: "À faire et prochaine échéance", span: 12, render: () => { const t = new Date().toLocaleDateString("sv-SE");
-    const L = (demandes || []).slice().sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")), nLate = L.filter(x => x.due && x.due < t).length;
+    const L = (demandes || []).slice().sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")), nLate0 = L.filter(x => x.due && x.due < t).length;
+    // v817 : « À traiter » fusionné — retards à déclarer, achats à risque et mentions de mes PJ sous les demandes
+    const lateMine = mine.filter(r => r.drift > 0), tdo = [...lateMine.slice(0, 3).map(r => ({ id: "l" + r.pj, pj: r.pj, lead: <LeadChip tone={r.drift > 10 ? "bad" : "warn"}>+{r.drift}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip>, main: "cause du retard à déclarer" })),
+      ...mine.map(r => adv && adv.ach && adv.ach[r.pj]).filter(Boolean).sort((a, b) => (b.level === "bad") - (a.level === "bad") || a.start.localeCompare(b.start)).slice(0, 2).map(k => ({ id: "a" + k.pj, pj: k.pj, lead: <IconChip icon="box" tone={k.level} />, main: "Achats : " + achatsRiskText(k) })),
+      ...(mentions || []).slice(0, 2).map(({ pj, idx, c }) => ({ id: "m" + pj + idx, pj, lead: <IconChip icon="at" />, main: (c.author || "Quelqu'un") + " vous a cité" }))];
+    const nAll = L.length + tdo.length, nLate = nLate0 + lateMine.length;
     const r = upcoming("depart", 365)[0], days = r ? Math.round((new Date(dIso(r.depart) + "T12:00:00") - new Date(today + "T12:00:00")) / 86400000) : 0;
     const STG = [["Arrivée", "arrivee"], ["Production", null], ["Tests", "tests"], ["Packing", "finProd"], ["Départ", "depart"]];
     const cur = !r ? 0 : today < (dIso(r.arrivee) || "") ? 0 : today < (dIso(r.tests) || "9999") ? 1 : today < (dIso(r.finProd) || "9999") ? 2 : today < (dIso(r.depart) || "9999") ? 3 : 4;
     const on = T.card, dim = "color-mix(in srgb, " + T.card + " 62%, " + T.ink900 + ")", rule = "color-mix(in srgb, " + T.card + " 18%, " + T.ink900 + ")";
     return <section key="focus" data-flat="1" aria-label="À faire et prochaine échéance" style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "stretch" }}>
       <div className="e-lift" style={{ ...cardS(H.note), flex: "3 1 420px", minWidth: 0 }}>
-        <Head title={L.length ? L.length + (L.length > 1 ? " choses vous attendent" : " chose vous attend") : "Rien ne vous attend"} sub={nLate ? nLate + " en retard" : L.length ? "les plus urgentes d'abord" : undefined} />
-        {L.length === 0 ? empty("check", "Vous êtes à jour", "Les demandes, les fiches à signer et les actions de RAI qui vous concernent apparaîtront ici.")
+        <Head title={nAll ? nAll + (nAll > 1 ? " choses vous attendent" : " chose vous attend") : "Rien ne vous attend"} sub={nLate ? nLate + " en retard" : nAll ? "les plus urgentes d'abord" : undefined} />
+        {nAll === 0 ? empty("check", "Vous êtes à jour", "Les demandes, les fiches à signer et les actions de RAI qui vous concernent apparaîtront ici.")
           : L.slice(0, 4).map((x, i) => <Row key={x.key} first={i === 0} pj={x.pj} pill={x.due && x.due < t ? <Pill tone="bad">En retard</Pill> : x.src === "rai" ? <Pill>RAI</Pill> : undefined} main={x.text} right={x.due ? fmtD(x.due) : ""} />)}
+        {tdo.slice(0, Math.max(2, 6 - Math.min(4, L.length))).map(x => <LeadRow key={x.id} pj={x.pj} lead={x.lead} main={x.main} onClick={() => onOpenPj && onOpenPj(x.pj)} />)}
         {L.length > 0 && more(L.length > 4 ? "Voir les " + L.length + " demandes" : "Ouvrir les demandes", () => onGo && onGo("demandes"))}
+        {lateMine.length > 0 && more("Déclarer un retard", () => onGo && onGo("manager"))}
       </div>
       <div className="e-lift" style={{ flex: "2 1 320px", minWidth: 0, borderRadius: 20, padding: "20px 22px", background: "radial-gradient(300px 180px at 100% 0, color-mix(in srgb, " + T.amber500 + " 30%, transparent), transparent 70%), radial-gradient(260px 200px at 0 100%, color-mix(in srgb, " + T.accent + " 26%, transparent), transparent 70%), " + T.ink900, color: on, display: "flex", flexDirection: "column", gap: 8 }}>
         <span style={{ fontSize: FZ.xs, fontWeight: 500, color: dim }}>Prochain départ</span>
@@ -369,19 +385,13 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
     return sec("jalons", "Jalons des 3 semaines", S.tests.ring, <><Head title="Jalons des 3 semaines" count={j.length} />
       {j.length === 0 ? empty("check", "Aucun jalon d'ici 3 semaines", "") : j.slice(0, 8).map(x => <LeadRow key={x.r.pj + x.l} pj={x.r.pj} onClick={() => onOpenPj && onOpenPj(x.r.pj)} lead={<DateChip d={x.d} tone={x.d === today ? "ink" : ""} />}
         main={<span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><NavIcon name={JAL_IC[x.l] || "calendar"} size={14} />{x.l}</span>} right={<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{x.d === today ? "aujourd'hui" : fmtDay(x.d)}</span>} />)}</>); } };
-  W.fat = { label: "FAT client / NOBO", span: 4, render: () => { const f = [];
-    mine.forEach(r => { const pd = presenceDates(r.clientPresence); [["client", "client"], ["nobo", "NOBO"]].forEach(([k, l]) => { if (pd[k] === undefined) return; const d = dIso(pd[k]); if (!d || d >= today) f.push({ r, l, d }); }); });
+  // v817 : « Visites client / NOBO » fusionné — un chef de projet voit ses PJ (dates à fixer comprises), les autres toutes les machines
+  W.fat = { label: "FAT client / NOBO", span: 4, render: () => { const f = [], own = role === "cdp", src = own ? mine : open;
+    src.forEach(r => { const pd = presenceDates(r.clientPresence); [["client", "client"], ["nobo", "NOBO"]].forEach(([k, l]) => { if (pd[k] === undefined) return; const d = dIso(pd[k]); if ((own && !d) || (d && d >= today)) f.push({ r, l, d }); }); });
     f.sort((a, b) => (a.d || "9").localeCompare(b.d || "9"));
-    return sec("fat", "FAT client / NOBO", S.arrivee.ring, <><Head title="FAT client / NOBO" count={f.length} />
+    return sec("fat", "FAT client / NOBO", S.arrivee.ring, <><Head title="FAT client / NOBO" sub={own ? "mes PJ" : "toutes les machines"} count={f.length} />
       {f.length === 0 ? empty("check", "Aucune FAT prévue", "") : f.slice(0, 6).map(x => <LeadRow key={x.r.pj + x.l} pj={x.r.pj} onClick={() => onOpenPj && onOpenPj(x.r.pj)} lead={x.d ? <DateChip d={x.d} /> : <IconChip icon="calendar" tone="warn" />}
         main={nomOf(x.r) || ""} right={<Pill tone={S.arrivee}>{x.l}{x.d ? "" : " · date à fixer"}</Pill>} />)}</>); } };
-  W.todo = { label: "À traiter", span: 4, render: () => { const lateMine = mine.filter(r => r.drift > 0);
-    const items = [...lateMine.slice(0, 4).map(r => ({ id: "l" + r.pj, pj: r.pj, lead: <LeadChip tone={r.drift > 10 ? "bad" : "warn"}>+{r.drift}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip>, main: "cause du retard à déclarer" })),
-      ...mine.map(r => adv && adv.ach && adv.ach[r.pj]).filter(Boolean).sort((a, b) => (b.level === "bad") - (a.level === "bad") || a.start.localeCompare(b.start)).slice(0, 3).map(k => ({ id: "a" + k.pj, pj: k.pj, lead: <IconChip icon="box" tone={k.level} />, main: "Achats : " + achatsRiskText(k) })),
-      ...mentions.slice(0, 3).map(({ pj, idx, c }) => ({ id: "m" + pj + idx, pj, lead: <IconChip icon="at" />, main: (c.author || "Quelqu'un") + " vous a cité" }))];
-    return sec("todo", "À traiter", A.orange.ring, <><Head title="À traiter" count={items.length} />
-      {items.length === 0 ? empty("check", "Rien à traiter", "") : items.map(x => <LeadRow key={x.id} pj={x.pj} lead={x.lead} main={x.main} onClick={() => onOpenPj && onOpenPj(x.pj)} />)}
-      {lateMine.length > 0 && more("Déclarer un retard", () => onGo && onGo("manager"))}</>); } };
   W.avance = { label: "Avancement moyen", span: 4, render: () => { const L = mine.length, early = mine.filter(r => r.drift < 0).length, lateN = mine.filter(r => r.drift > 0).length, onT = L - early - lateN;
     const pv = L ? Math.round(mine.reduce((a, r) => a + (["MONTAGE", "ELEC", "TESTS", "PACKAGING"].indexOf(r.etat) + 1) / 5 * 100, 0) / L) : 0;
     // v492 : anneau d'avancement, puis une barre à 100 % en avance / à l'heure / en retard
@@ -435,10 +445,6 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
   W.arrivees = { label: "Prochaines arrivées au banc", span: 6, render: () => sec("arrivees", "Prochaines arrivées au banc", S.arrivee.ring, <>
     <Head title="Prochaines arrivées au banc" count={nextArr.length} />
     {nextArr.length === 0 ? empty("check", "Aucune arrivée prévue", "") : nextArr.slice(0, 5).map(r => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<DateChip d={tStart(r)} />} main={nomOf(r) || r.gamme || ""} right={<>{presenceOf(r)}<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{fmtDay(tStart(r))}</span></>} />)}</>) };
-  W.results = { label: "Derniers résultats", span: 6, render: () => { const L = (tView ? mineT : open).filter(r => r.tests && tStart(r) <= today).map(r => ({ r, q: prog(r) })).filter(x => x.q.done > 0).sort((a, b) => tEnd(b.r).localeCompare(tEnd(a.r))).slice(0, 5);
-    return sec("results", "Derniers résultats", A.red.ring, <><Head title="Derniers résultats" />
-      {L.length === 0 ? empty("inbox", "Aucun résultat pour l'instant", "") : L.map(({ r, q }) => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<IconChip icon={q.ko ? "close" : q.done === q.total ? "check" : "clock"} tone={q.ko ? "bad" : q.done === q.total ? "ok" : ""} />}
-        main={nomOf(r) || r.gamme || ""} right={<span style={{ fontSize: 12, whiteSpace: "nowrap", color: q.ko ? T.red600 : T.ink500 }}>{q.ko ? q.ko + " échec" + (q.ko > 1 ? "s" : "") + " · " : q.done === q.total ? "réussi · " : "en cours · "}{q.done} / {q.total}</span>} />)}</>); } };
   // chef d'atelier
   // v482 (direction Unslop : un graphique principal, soigné, une seule teinte) : la charge de l'atelier sur 8 semaines, en grand — le taux
   // de charge en chiffre, une colonne par semaine à l'encre, rouge seulement au-dessus de la capacité, pointillé = capacité de la semaine
@@ -476,29 +482,7 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
       montage.slice(0, 8).map(r => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<DateChip d={r.finProd} tone={r.drift > 10 ? "bad" : r.drift > 0 ? "warn" : ""} />}
         main={((ETAT_META[r.etat] || {}).label || "") + (nomOf(r) ? " · " + nomOf(r) : "")}
         right={<><StageMini etat={r.etat} /><span style={{ fontSize: 12, fontWeight: 500, minWidth: 40, textAlign: "right", color: r.drift > 10 ? T.red500 : r.drift > 0 ? T.amber600 : T.ink500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{r.drift > 0 ? "+" + r.drift + " j" : "à l'heure"}</span></>} />)}</>) };
-  W.postes = { label: "Postes de test", span: 5, render: () => sec("postes", "Postes de test", S.tests.ring, <>
-    <Head title="Postes de test" sub="machines au banc aujourd'hui" count={nowTest.length} />
-    {nowTest.length === 0 ? empty("check", "Aucun poste de test occupé", "") :
-      nowTest.map(r => { const names = testsDoc ? planOf(testsDoc, r.pj).assign.map(a => (testers.find(t => t.id === a.tid) || {}).name).filter(Boolean) : []; return (
-        <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={names.length ? <span style={{ width: 58, display: "inline-flex", justifyContent: "center", flexShrink: 0 }}><Face name={names[0]} size={34} /></span> : <IconChip icon="warning" tone="warn" />}
-          main={(names.length ? names.map(n => n.split(" ")[0]).join(", ") : "sans testeur") + (nomOf(r) ? " · " + nomOf(r) : "")} right={<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>jusqu'au {fmtD(r.testsFin || r.tests)}</span>} />); })}
-    {testsDoc && more("Ouvrir les tests", () => onGo && onGo("tests"))}</>) };
   // direction
-  W.tests = { label: "Tests (chiffres)", span: 4, render: () => { const w3 = addD(w0, 20);
-    const soon = testsDoc ? open.filter(r => r.tests && tEnd(r) >= w0 && tStart(r) <= w3) : [];
-    const noTester = soon.filter(r => planOf(testsDoc, r.pj).assign.length === 0);
-    const fails = testsDoc ? open.reduce((n, r) => n + (r.tests ? prog(r).ko : 0), 0) : 0;
-    const lateT = testsDoc ? open.filter(r => r.tests && tEnd(r) < w0 && !isForced(planOf(testsDoc, r.pj)) && (q => q.total > q.done)(prog(r))).length : 0;
-    const conflicts = testsDoc ? findConflicts(testsDoc, open).length : 0;
-    // v490 : cinq tuiles — chiffre en grand, icône, fond teinté seulement quand le chiffre demande une action
-    const tiles = [["au banc", soon.length, "navTests", "", true], ["sans testeur", noTester.length, "manager", "bad", true], ["échecs", fails, "close", "bad"], ["en retard", lateT, "clock", "warn"], ["conflits", conflicts, "warning", "warn"]];
-    return sec("tests", "Tests", S.tests.ring, <><Head title="Tests" sub="3 prochaines semaines" />
-      {testsDoc ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(64px, 1fr))", gap: 6, marginTop: 4 }}>{tiles.map(([l, n, ic, tone, go]) => { const [bg, ink] = n && tone ? toneOf(tone) : [T.surfaceAlt, T.ink900];
-        return <button key={l} type="button" onClick={go ? () => onGo("tests") : undefined} disabled={!go} aria-label={n + " " + l}
-          style={{ ...tileBtn({ soft: true }), display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "10px 8px", minWidth: 0, borderRadius: 12, border: "none", background: bg, color: ink, cursor: go ? "pointer" : "default", textAlign: "left" }}>
-          <span aria-hidden="true" style={{ opacity: .75, lineHeight: 0 }}><NavIcon name={ic} size={16} /></span>
-          <span style={{ fontFamily: T.fontDisplay, fontSize: 26, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}><AnimatedNumber value={n} count /></span>
-          <span style={{ fontSize: 12, color: n && tone ? ink : T.ink500 }}>{l}</span></button>; })}</div> : <div style={grey}>Page Tests non disponible.</div>}</>); } };
   // v267 : l'ancien pool (planning/turbines) n'est plus la référence : les turbines viennent de la production (cadrans « pt »)
   W.turbines = { label: "Turbines (pool)", span: 4, render: () => null, renderOld: () => { const turb = (turbineDoc && turbineDoc.turbines) || []; const tst = turb.map(t => turbineStatus(t, today));
     const nCrit = tst.filter(x => x === "Critique").length, nLateT = tst.filter(x => x === "En retard").length;
@@ -511,19 +495,15 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
   // séparent paiements et factures à émettre ; en attente = factures émises non payées (À encaisser). La règle est écrite sous chaque cadran.
   const cashRep = () => { const d = cashDoc(); if (!d) return null; try { return weeklyReport(d, cashToday()); } catch (e) { return null; } };
   const cashRule = txt => <div style={{ fontSize: 12, color: T.ink500, marginTop: 8, lineHeight: 1.4 }}>{txt}</div>;
-  W.cash = { label: "Cash in", span: 4, only: () => !!cash, render: () => { const d = cashDoc(), c = cashOverview(d, today), r = cashRep(), wait = d ? toCollect(d.rows, cashToday()).reduce((a, x) => a + (Number(x.r.montant) || 0), 0) : 0; return sec("cash", "Cash in", S.finProd.ring, <>
-    <Head title={"Cash in" + (r ? " " + r.year : "")} sub={c ? "hors EPC" : ""} />
-    {!c || !r ? <div style={{ ...grey, margin: "4px 0 6px" }}>Données du Cash in pas encore chargées : ouvrez une fois l'onglet Cash in, ou importez le fichier.</div> : <>
-      <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))" }}><Stat label="encaissé depuis janvier" value={fmtEur(r.ytd.paid)} /><Stat label="facturé, en attente" value={fmtEur(wait)} /><Stat label="paiements en retard" value={fmtEur(r.late.enc)} tone={r.late.enc ? T.red500 : undefined} /><Stat label="factures à émettre en retard" value={fmtEur(r.late.bill)} tone={r.late.bill ? T.amber600 : undefined} /><Stat label="attendu sous 30 j" value={fmtEur(c.next30)} /></div>
-      {cashRule("Encaissé : paiements reçus depuis le 1er janvier. En attente : factures émises non payées. En retard : échéance de paiement ou de facture dépassée. Hors EPC.")}
-    </>}
-    {onOpenCash && more("Ouvrir le Cash in", onOpenCash)}</>); } };
   // v369 (raccourci de la proposition B) : factures émises en attente de paiement ; un appui ouvre Cash in › Encaissements
   W.encaisser = { label: "À encaisser", span: 4, sizes: ["m", "s", "xl"], only: () => !!cash, render: z => { const d = cashDoc(); if (!d) return null;
     const L = toCollect(d.rows, cashToday()), amt = x => Number(x.r.montant) || 0, tot = L.reduce((a, x) => a + amt(x), 0), lateN = L.filter(x => x.group === "late").length;
     const go = () => onOpenCash && onOpenCash("enc");
     return sec("encaisser", "À encaisser", S.finProd.ring, <><Head title="À encaisser" sub={L.length ? L.length + " facture" + (L.length > 1 ? "s" : "") + " émise" + (L.length > 1 ? "s" : "") + (lateN ? " · " + lateN + " en retard" : "") : "rien en attente"} />
       <div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", color: lateN ? T.red600 : T.ink900, margin: "2px 0 4px" }}>{fmtEur(tot)}</div>
+      {z !== "s" && (() => { const c = cashOverview(d, today), r = cashRep(); return c && r ? <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", margin: "0 0 8px" }}>{/* v817 : « Cash in » fusionné */}
+        <Stat label="encaissé depuis janvier" value={fmtEur(r.ytd.paid)} /><Stat label="paiements en retard" value={fmtEur(r.late.enc)} tone={r.late.enc ? T.red500 : undefined} />
+        {z === "xl" && <><Stat label="factures à émettre en retard" value={fmtEur(r.late.bill)} tone={r.late.bill ? T.amber600 : undefined} /><Stat label="attendu sous 30 j" value={fmtEur(c.next30)} /></>}</div> : null; })()}
       {z !== "s" && L.slice(0, z === "xl" ? 6 : 3).map(x => <LeadRow key={x.r.id} onClick={go} label={"Saisir l'encaissement de " + x.r.pj} pj={x.r.pj}
         lead={x.group === "late" ? <LeadChip tone={-x.days > 30 ? "bad" : "warn"}>+{-x.days}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip> : x.due ? <DateChip d={x.due} tone={x.due === cashToday() ? "ink" : ""} /> : <IconChip icon="euro" />}
         main={x.group === "late" ? "paiement en retard" : x.due === cashToday() ? "paiement attendu aujourd'hui" : "paiement attendu"} right={<b style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtEur(amt(x))}</b>} />)}
@@ -582,7 +562,16 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
       {plan.length !== initN && <div style={{ fontSize: 12, marginTop: 6, color: plan.length < initN ? T.red600 : T.ink500 }}>{plan.length < initN ? initN - plan.length + " départ" + (initN - plan.length > 1 ? "s" : "") + " de l'initial glissé" + (initN - plan.length > 1 ? "s" : "") + " après le trimestre" : plan.length - initN + " de plus que l'initial"}</div>}
       {z !== "s" && <div style={{ marginTop: 6 }}>{[...lateL, ...comingL].slice(0, z === "xl" ? 5 : 3).map(r => { const lt = dIso(r.depart) < today, n = Math.round((new Date(dIso(r.depart) + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5);
         return <LeadRow key={r.pj} pj={r.pj} main={nomOf(r) || ""} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<LeadChip tone={lt ? "bad" : n <= 7 ? "warn" : ""}>{lt ? <span style={{ fontSize: 13 }}>passé</span> : <>J-{n}</>}</LeadChip>}
-          right={<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fmtD(r.depart)}</span>} />; })}</div>}</>); } };
+          right={<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fmtD(r.depart)}</span>} />; })}</div>}
+      {z === "xl" && (() => { const m0 = new Date(today + "T12:00:00"), months = Array.from({ length: 6 }, (_, i) => { const d = new Date(m0.getFullYear(), m0.getMonth() + i, 1); return { k: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), l: d.toLocaleDateString("fr-FR", { month: "short" }) }; });
+        months.forEach(m => { m.n = open.filter(r => dIso(r.depart).slice(0, 7) === m.k).length; }); const max = Math.max(1, ...months.map(m => m.n));
+        // v817 : « Départs par mois » fusionné — les 6 prochains mois sous le trimestre, en taille Grande
+        return <div role="img" aria-label={"Départs des 6 prochains mois : " + months.map(m => m.l + " " + m.n).join(", ")} style={{ borderTop: "1px solid " + T.line, marginTop: 10, paddingTop: 8 }}>
+          <span style={{ fontSize: 12, color: T.ink500 }}>6 prochains mois</span>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 90, marginTop: 4 }}>{months.map(m => <div key={m.k} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{m.n}</span>
+            <div className="enogia-bar-fill" style={{ width: "100%", maxWidth: 44, height: Math.max(2, Math.round(56 * m.n / max)), background: S.depart.solid }} />
+            <span style={grey}>{m.l}</span></div>)}</div></div>; })()}</>); } };
   W.onTime = { label: "Départs à l'heure", span: 6, sizes: ["m", "s", "xl"], render: z => {
     const since = iso(new Date(Date.now() - 90 * 864e5)), L = rows.filter(r => r.etat === "SHIPPED" && dIso(r.depart) && dIso(r.depart) <= today && dIso(r.depart) >= since);
     const ok = L.filter(r => (Number(r.drift) || 0) <= 0).length, pct = L.length ? Math.round(ok / L.length * 100) : null, avg = L.length ? Math.round(L.reduce((t, r) => t + Math.max(0, Number(r.drift) || 0), 0) / L.length) : 0;
@@ -706,9 +695,6 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}><Ring p={avg / 100} color={S.depart.solid} size={64} label={avg + " %"} /><span style={{ fontSize: 13, color: T.ink700 }}>moyenne de {n} machine{n > 1 ? "s" : ""}</span></div>
       <button type="button" onClick={() => exportAdvanceXlsx(adv.rows)} style={{ ...btn("pri", "md"), marginTop: "auto", alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8 }}><NavIcon name="download" size={16} />Exporter (Excel)</button>
     </div>); } };
-  W.alertes = { label: "Alertes", span: 8, render: () => { const bigLate = late.filter(r => r.drift > 10);
-    return sec("alertes", "Alertes", A.orange.ring, <><Head title="Alertes" sub="dérives de plus de 10 j" count={bigLate.length} />
-      {bigLate.length === 0 ? empty("check", "Aucune alerte", "Pas de grosse dérive.") : bigLate.slice(0, 6).map(r => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<LeadChip tone="bad">+{r.drift}<span style={{ fontSize: 12, fontWeight: 500 }}>j</span></LeadChip>} main={nomOf(r) || ""} right={<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>départ {fmtD(r.depart)}</span>} />)}</>); } };
   // directeur de production turbines
   const ptOnly = () => !!pt;
   const ptOpen = () => more("Ouvrir Production turbines", () => onGo && onGo("prodturb"));
@@ -764,42 +750,12 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
   W.shipped = { label: "Dernières expédiées", span: 6, render: () => { const L = rows.filter(r => r.etat === "SHIPPED" && dIso(r.depart) && dIso(r.depart) <= today).sort((a, b) => dIso(b.depart).localeCompare(dIso(a.depart))).slice(0, 6);
     return sec("shipped", "Dernières expédiées", S.depart.ring, <><Head title="Dernières expédiées" count={L.length} />
       {L.length === 0 ? empty("inbox", "Aucune machine expédiée", "") : L.map(r => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<DateChip d={r.depart} tone="ok" />} main={nomOf(r) || r.gamme || ""} right={<span style={{ fontSize: 12, color: (Number(r.drift) || 0) > 0 ? T.amber600 : T.emerald600, whiteSpace: "nowrap" }}>{(Number(r.drift) || 0) > 0 ? "+" + r.drift + " j" : "à l'heure"}</span>} />)}</>); } };
-  W.visites = { label: "Visites client / NOBO", span: 6, render: () => { const f = [];
-    open.forEach(r => { const pd = presenceDates(r.clientPresence); [["client", "Client"], ["nobo", "NOBO"]].forEach(([k, l]) => { if (pd[k] === undefined) return; const d = dIso(pd[k]); if (d && d >= today) f.push({ r, l, d }); }); });
-    f.sort((a, b) => a.d.localeCompare(b.d));
-    return sec("visites", "Visites client / NOBO", S.arrivee.ring, <><Head title="Visites client / NOBO" sub="à venir, toutes machines" count={f.length} />
-      {f.length === 0 ? empty("check", "Aucune visite prévue", "") : f.slice(0, 6).map(x => <LeadRow key={x.r.pj + x.l} pj={x.r.pj} onClick={() => onOpenPj && onOpenPj(x.r.pj)} lead={<DateChip d={x.d} tone={x.d === today ? "ink" : ""} />} main={nomOf(x.r) || ""} right={<Pill tone={S.arrivee}>{x.l}</Pill>} />)}</>); } };
-  W.benchWeek = { label: "Au banc cette semaine", span: 6, render: () => { const L = open.filter(r => r.tests && tEnd(r) >= w0 && tStart(r) <= weekEnd).sort((a, b) => tStart(a).localeCompare(tStart(b)));
-    return sec("benchWeek", "Au banc cette semaine", S.tests.ring, <><Head title="Au banc cette semaine" sub={"du " + fmtD(w0) + " au " + fmtD(addD(w0, 4))} count={L.length} />
-      {L.length === 0 ? empty("check", "Aucune machine au banc cette semaine", "") : L.slice(0, 6).map(r => <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<DateChip d={tStart(r)} tone={tStart(r) <= today && tEnd(r) >= today ? "ink" : ""} />} main={nomOf(r) || r.gamme || ""} right={<>{presenceOf(r)}<span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>jusqu'au {fmtDay(tEnd(r))}</span></>} />)}
-      {testsDoc && more("Ouvrir les tests", () => onGo && onGo("tests"))}</>); } };
-  W.etats = { label: "Machines par état", span: 6, render: () => { const n = {}; open.forEach(r => { n[r.etat] = (n[r.etat] || 0) + 1; });
-    const L = Object.entries(n).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...L.map(x => x[1]));
-    return sec("etats", "Machines par état", S.production.ring, <><Head title="Machines par état" sub="hors expédiées" count={open.length} />
-      {L.length === 0 ? empty("inbox", "Aucune machine", "") : L.slice(0, 8).map(([k, c]) => { const m = ETAT_META[k] || {}; return (
-        <div key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0,150px) 1fr 32px", gap: 8, alignItems: "center", minHeight: 26, fontSize: FZ.sm }}>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: T.ink700 }}>{m.label || k}</span>{bar(c / max * 100, m.bar || T.ink300)}
-          <b style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{c}</b></div>); })}</>); } };
-  W.depMois = { label: "Départs par mois", span: 6, render: () => { const m0 = new Date(today + "T12:00:00"); const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(m0.getFullYear(), m0.getMonth() + i, 1); return { k: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), l: d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "") }; });
-    months.forEach(m => { m.n = open.filter(r => dIso(r.depart).slice(0, 7) === m.k).length; }); const max = Math.max(1, ...months.map(m => m.n));
-    return sec("depMois", "Départs par mois", S.depart.ring, <><Head title="Départs par mois" sub="6 prochains mois" count={months.reduce((a, m) => a + m.n, 0)} />
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 110, marginTop: 8 }}>
-        {months.map(m => <div key={m.k} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}>
-          <span style={{ fontSize: FZ.xs, fontWeight: 500, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{m.n}</span>
-          <div className="enogia-bar-fill" style={{ width: "100%", maxWidth: 44, height: Math.max(2, Math.round(70 * m.n / max)), background: S.depart.solid }} />
-          <span style={grey}>{m.l}</span></div>)}
-      </div></>); } };
   W.fermetures = { label: "Fermetures à venir", span: 4, render: () => { const L = (closurePeriods || []).filter(p => p && p.start && dIso(p.end || p.start) >= today).sort((a, b) => dIso(a.start).localeCompare(dIso(b.start))).slice(0, 5);
     return sec("fermetures", "Fermetures à venir", T.ink500, <><Head title="Fermetures à venir" sub="jours sans atelier" count={L.length} />
       {L.length === 0 ? empty("check", "Aucune fermeture prévue", "") : L.map((p, i) => { const a = dIso(p.start), b = dIso(p.end || p.start); return (
         <div key={a + i} style={{ display: "flex", gap: 10, minHeight: 44, alignItems: "center", padding: 4, fontSize: FZ.sm }}><DateChip d={a} />
           <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.label || "Fermeture"}</span>
           <span style={{ ...grey, fontVariantNumeric: "tabular-nums" }}>{a === b ? fmtDay(a) : fmtD(a) + " → " + fmtD(b)}</span></div>); })}</>); } };
-  W.raccourcis = { label: "Raccourcis", span: 4, render: () => sec("raccourcis", "Raccourcis", H.brand, <><Head title="Raccourcis" sub="pages du site" />
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(120px,1fr))", gap: 6, marginTop: 6 }}>
-      {[["table", "Liste", "list"], ["gantt", "Gantt", "gantt"], ["calendar", "Calendrier", "calendar"], ["tests", "Tests", "check"], ["comments", "Commentaires", "comments"], ["changes", "Modifications", "changes"]].map(([v, l, ic]) =>
-        <button key={v} type="button" onClick={() => onGo && onGo(v)} style={{ ...btn("sec", "md"), justifyContent: "flex-start" }}><NavIcon name={ic} size={16} />{l}</button>)}
-    </div></>) };
 
   // v352 (direction frontend-design, A) : la ligne d'atelier — les sept postes reliés, chaque machine posée sur son poste
   // (plaque à liseré de la couleur de l'état), retard sur l'initial écrit dessous ; expédiées des 30 derniers jours seulement.
@@ -831,120 +787,52 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
       </div></>); } };
   // v352 (direction frontend-design, C) : la fiche suiveuse de chaque machine en cours — liseré de la couleur de l'état, les sept
   // postes en barrettes (fait / en cours / à venir), départ et retard sur l'initial ; triées par départ.
-  W.suiveuses = { label: "Fiches suiveuses", span: 12, render: () => {
-    const L = open.filter(r => r.etat !== "A_DEFINIR").slice().sort((a, b) => (dIso(a.depart) || "9").localeCompare(dIso(b.depart) || "9"));
-    const MAX = 9;
-    return sec("suiveuses", "Fiches suiveuses", S.production.ring, <><Head title="Fiches suiveuses" sub="les machines en cours, par date de départ" count={L.length} />
-      {L.length === 0 ? empty("check", "Aucune machine en cours", "") : <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 10, marginTop: 6 }}>
-        {L.slice(0, MAX).map(r => { const c = etatBar(r.etat), cur = stationOf(r.etat), m = ETAT_META[r.etat] || {}; return (
-          <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} aria-label={"Ouvrir " + r.pj + ", " + (m.label || r.etat) + ", départ " + fmtD(r.depart)}
-            style={{ textAlign: "left", cursor: "pointer", border: "1px solid " + T.line, borderRadius: "4px 12px 12px 4px", background: T.card, boxShadow: "inset 6px 0 0 " + c, padding: "10px 12px 10px 16px", fontFamily: T.font, color: T.ink900, display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}><PjPlate pj={r.pj} /><span style={{ marginLeft: "auto", fontSize: 12, color: T.ink500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.label || r.etat}</span></span>
-            <span style={{ fontSize: 13, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomOf(r) || r.gamme || ""}</span>
-            <span aria-hidden="true" style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 3 }}>
-              {LINE_STATIONS.map((st, i) => <i key={st.id} title={st.label} style={{ height: 8, borderRadius: 2, background: i <= cur ? c : T.surfaceAlt, boxShadow: i === cur ? "0 0 0 2px " + T.card + ", 0 0 0 3px " + c : "none" }} />)}
-            </span>
-            <span style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.ink500 }}><span>Départ</span><b style={{ fontWeight: 600, color: r.drift > 0 ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{fmtD(r.depart)}{r.drift > 0 ? " · +" + r.drift + " j" : ""}</b></span>
-          </button>); })}
-      </div>}
-      {L.length > MAX && more("Voir les " + L.length + " machines dans la Liste", () => onGo && onGo("table"))}</>); } };
 
   // v353 (demandé : « plus de modèles de cadrans ») : sept cadrans de plus, inactifs par défaut
   const countBy = (list, keyOf) => { const m = new Map(); list.forEach(r => { const ks = [].concat(keyOf(r) || []); (ks.length ? ks : ["—"]).forEach(k => m.set(k, (m.get(k) || 0) + 1)); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
-  const barList = (id, title, sub, color, L, labelEl) => { const max = Math.max(1, ...L.map(x => x[1])); return sec(id, title, color, <><Head title={title} sub={sub} count={L.reduce((a, x) => a + x[1], 0)} />
+  const barList = (id, title, sub, color, L, labelEl, extra) => { const max = Math.max(1, ...L.map(x => x[1])); return sec(id, title, color, <><Head title={title} sub={sub} count={L.reduce((a, x) => a + x[1], 0)} />{extra && <div style={{ margin: "0 0 8px" }}>{extra}</div>}
     {L.length === 0 ? empty("inbox", "Aucune machine", "") : L.slice(0, 8).map(([k, c]) => <div key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0,160px) 1fr 32px", gap: 8, alignItems: "center", minHeight: 28, fontSize: FZ.sm }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: T.ink700 }}>{labelEl ? labelEl(k) : k}</span>{bar(c / max * 100, color)}
       <b style={{ textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{c}</b></div>)}</>); };
+  // v817 : « Machines par chef de projet / par pays / par gamme » fusionnés en un cadran
+  W.repartition = { label: "Machines en cours (répartition)", span: 6, render: () => <RepSwitch key="repartition" build={(k, seg) => k === "pays" ? barList("repartition", "Machines en cours", "par pays", S.arrivee.ring, countBy(open, r => getPjMeta(r.pj, r).pays || "—"), p => <><CountryFlag pays={p} size={13} />{p}</>, seg)
+    : k === "gamme" ? barList("repartition", "Machines en cours", "par gamme", S.tests.ring, countBy(open, r => r.gamme || "—"), undefined, seg)
+    : barList("repartition", "Machines en cours", "par chef de projet", S.production.ring, countBy(open, r => chefsOf(getPjMeta(r.pj, r))), undefined, seg)} /> };
   const upcoming = (field, days) => { const end = addD(today, days); return open.filter(r => dIso(r[field]) && dIso(r[field]) >= today && dIso(r[field]) <= end).sort((a, b) => dIso(a[field]).localeCompare(dIso(b[field]))); };
   const jIn = d => { const n = Math.round((new Date(d + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5); return n <= 0 ? "aujourd'hui" : "J-" + n; };
-  // tableau des départs : compte à rebours en grand (direction B de la maquette v352)
-  W.depBoard = { label: "Tableau des départs", span: 8, render: () => { const L = upcoming("depart", 60).slice(0, 6);
-    return sec("depBoard", "Tableau des départs", S.depart.ring, <><Head title="Tableau des départs" sub="les 60 prochains jours" count={L.length} />
-      {L.length === 0 ? empty("check", "Aucun départ dans les 60 jours", "") : L.map((r, i) => { const m = ETAT_META[r.etat] || {}; return (
-        <button key={r.pj} type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} style={{ display: "grid", gridTemplateColumns: "92px auto minmax(0,1fr) auto", gap: 12, alignItems: "center", width: "100%", minHeight: 44, border: "none", borderTop: i ? "1px solid " + T.line : "none", background: "transparent", padding: "4px 0", cursor: "pointer", fontFamily: T.font, textAlign: "left", color: T.ink900 }}>
-          <b style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: r.drift > 0 ? T.red600 : T.ink900, fontVariantNumeric: "tabular-nums" }}>{jIn(dIso(r.depart))}</b>
-          <PjPlate pj={r.pj} style={{ boxShadow: "inset 3px 0 0 " + (m.bar || T.ink300) }} />
-          <span style={{ fontSize: FZ.sm, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomOf(r) || r.gamme || ""} · {m.label || r.etat}</span>
-          <span style={{ fontSize: 13, fontWeight: 500, color: r.drift > 0 ? T.red600 : T.ink500, whiteSpace: "nowrap" }}>{r.drift > 0 ? "+" + r.drift + " j" : "à l'heure"}</span>
-        </button>); })}</>); } };
-  // écart au planning initial : combien en avance, à l'heure, en retard
-  W.ecarts = { label: "Écarts au planning initial", span: 4, render: () => { const L = open.filter(r => r.drift != null);
-    const g = [["En avance", L.filter(r => r.drift < 0).length, T.emerald600], ["À l'heure", L.filter(r => r.drift === 0).length, T.ink500], ["1 à 10 j de retard", L.filter(r => r.drift > 0 && r.drift <= 10).length, T.amber600], ["Plus de 10 j", L.filter(r => r.drift > 10).length, T.red600]];
-    const max = Math.max(1, ...g.map(x => x[1]));
-    return sec("ecarts", "Écarts au planning initial", A.orange ? A.orange.ink || S.production.ring : S.production.ring, <><Head title="Écarts au planning initial" sub="départ, machines en cours" count={L.length} />
-      {g.map(([l, c, col]) => <div key={l} style={{ display: "grid", gridTemplateColumns: "minmax(0,140px) 1fr 32px", gap: 8, alignItems: "center", minHeight: 28, fontSize: FZ.sm }}>
-        <span style={{ color: T.ink700 }}>{l}</span>{bar(c / max * 100, col)}<b style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{c}</b></div>)}</>); } };
-  W.parChef = { label: "Machines par chef de projet", span: 4, render: () => barList("parChef", "Machines par chef de projet", "machines en cours", S.production.ring, countBy(open, r => chefsOf(getPjMeta(r.pj, r)))) };
-  W.parPays = { label: "Machines par pays", span: 4, render: () => barList("parPays", "Machines par pays", "machines en cours", S.arrivee.ring, countBy(open, r => getPjMeta(r.pj, r).pays || "—"), k => <><CountryFlag pays={k} size={13} />{k}</>) };
-  W.parGamme = { label: "Machines par gamme", span: 4, render: () => barList("parGamme", "Machines par gamme", "machines en cours", S.tests.ring, countBy(open, r => r.gamme || "—")) };
-  W.finProd = { label: "Fins de production à venir", span: 6, render: () => { const L = upcoming("finProd", 30);
-    return sec("finProd", "Fins de production à venir", S.finProd.ring, <><Head title="Fins de production à venir" sub="les 30 prochains jours" count={L.length} />
-      {L.length === 0 ? empty("check", "Aucune fin de production dans les 30 jours", "") : L.slice(0, 6).map((r, i) => <Row key={r.pj} first={i === 0} pj={r.pj} main={nomOf(r) || r.gamme || ""} right={fmtD(r.finProd)} />)}</>); } };
-  W.arrivees30 = { label: "Prochaines arrivées", span: 6, render: () => { const L = upcoming("arrivee", 45);
-    return sec("arrivees30", "Prochaines arrivées", S.arrivee.ring, <><Head title="Prochaines arrivées" sub="machines qui arrivent à l'atelier, 45 jours" count={L.length} />
-      {L.length === 0 ? empty("check", "Aucune arrivée prévue", "") : L.slice(0, 6).map((r, i) => <Row key={r.pj} first={i === 0} pj={r.pj} main={nomOf(r) || r.gamme || ""} right={fmtD(r.arrivee)} />)}</>); } };
-  // v355 (demandé : « plus de widgets », façon widgets Apple) : petits widgets d'un chiffre (Petit) ou d'un chiffre et de ses machines (Moyen)
-  const stat = (id, title, n, sub, color, L, open1) => z => sec(id, title, color, <div style={{ display: "flex", flexDirection: "column", height: "100%", gap: 4 }}>
-    <span style={{ fontSize: 13, fontWeight: 500, color: T.ink500 }}>{title}</span>
-    <b style={{ fontFamily: T.fontDisplay, fontSize: FZ.xxl, letterSpacing: "-0.02em", fontWeight: 600, lineHeight: 1.05, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n}</b>
-    {sub && <span style={{ fontSize: 13, color: T.ink700 }}>{sub}</span>}
-    {z !== "s" && L && L.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>{L.slice(0, 6).map(r => <button key={r.pj} type="button" onClick={() => (open1 || onOpenPj) && (open1 || onOpenPj)(r.pj)} aria-label={"Ouvrir " + r.pj} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}><PjPlate pj={r.pj} style={{ boxShadow: "inset 3px 0 0 " + etatBar(r.etat) }} /></button>)}</div>}
-  </div>);
-  const SMALL = ["s", "m"];
-  const prodL = open.filter(r => ["MONTAGE", "ELEC", "TESTS", "PACKAGING"].includes(r.etat)), dep30L = upcoming("depart", 30), lateL = open.filter(r => r.drift > 0).sort((a, b) => b.drift - a.drift);
-  W.nProd = { label: "En production", sizes: SMALL, render: z => stat("nProd", "En production", prodL.length, "montage, tests, packaging", S.production.ring, prodL)(z) };
-  W.nDep30 = { label: "Départs à 30 jours", sizes: SMALL, render: z => stat("nDep30", "Départs à 30 jours", dep30L.length, dep30L[0] ? "prochain le " + fmtD(dep30L[0].depart) : "aucun départ prévu", S.depart.ring, dep30L)(z) };
-  W.nLate = { label: "En retard sur l'initial", sizes: SMALL, render: z => stat("nLate", "En retard sur l'initial", lateL.length, lateL[0] ? "le plus fort : +" + lateL[0].drift + " j" : "aucune machine en retard", T.red600, lateL)(z) };
-  W.nBanc = { label: "Au banc (chiffre)", sizes: SMALL, render: z => stat("nBanc", "Au banc aujourd'hui", nowTest.length, nowTest.length ? "machines en tests" : "aucun banc occupé", S.tests.ring, nowTest)(z) };
-  W.nShipped = { label: "Expédiées depuis mai", sizes: SMALL, render: z => { const L = rows.filter(r => r.etat === "SHIPPED" && dIso(r.depart) >= SHIPPED_SINCE).sort((a, b) => dIso(b.depart).localeCompare(dIso(a.depart)));
-    return stat("nShipped", "Expédiées depuis mai", countShippedYTD(rows), L[0] ? "dernière le " + fmtD(L[0].depart) : "", T.emerald600, L)(z); } };
-  W.nextDep = { label: "Prochain départ", sizes: SMALL, render: z => { const r = upcoming("depart", 365)[0], m = r ? ETAT_META[r.etat] || {} : {};
-    return sec("nextDep", "Prochain départ", S.depart.ring, <div style={{ display: "flex", flexDirection: "column", height: "100%", gap: 6 }}>
-      <span style={{ fontSize: 13, fontWeight: 500, color: T.ink500 }}>Prochain départ</span>
-      {!r ? <span style={{ fontSize: 13, color: T.ink700 }}>Aucun départ prévu</span> : <>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}><Ring p={1 - Math.min(30, Math.max(0, Math.round((new Date(dIso(r.depart) + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5))) / 30} color={r.drift > 0 ? T.red600 : S.depart.ring} label={jIn(dIso(r.depart)).replace("aujourd'hui", "J0")} size={z === "s" ? 72 : 84} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}><button type="button" onClick={() => onOpenPj && onOpenPj(r.pj)} style={{ alignSelf: "flex-start", border: "none", background: "transparent", padding: 0, cursor: "pointer" }} aria-label={"Ouvrir " + r.pj}><PjPlate pj={r.pj} style={{ boxShadow: "inset 3px 0 0 " + etatBar(r.etat) }} /></button>
-        <span style={{ fontSize: 13, color: T.ink700 }}>{fmtDay(r.depart)}{z !== "s" ? " · " + (nomOf(r) || r.gamme || "") : ""}</span>{z !== "s" && <span style={{ fontSize: 12, color: T.ink500 }}>{m.label || r.etat}{r.drift > 0 ? " · +" + r.drift + " j sur l'initial" : ""}</span>}</div></div></>}
-    </div>); } };
-  W.jour = { label: "Aujourd'hui", sizes: SMALL, render: z => { const d = new Date(today + "T12:00:00"), th = new Date(d); th.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const y1 = new Date(th.getFullYear(), 0, 4);
-    const wk = 1 + Math.round(((th - y1) / 864e5 - 3 + ((y1.getDay() + 6) % 7)) / 7);
-    return sec("jour", "Aujourd'hui", H.brand, <div style={{ display: "flex", flexDirection: "column", height: "100%", gap: 2 }}>
-      <span style={{ fontSize: 13, fontWeight: 500, color: T.red600, textTransform: "capitalize" }}>{d.toLocaleDateString("fr-FR", { weekday: "long" })}</span>
-      <b style={{ fontFamily: T.fontDisplay, fontSize: FZ.hero, letterSpacing: "-0.02em", fontWeight: 600, lineHeight: 1, color: T.ink900 }}>{d.getDate()}</b>
-      <span style={{ fontSize: 13, color: T.ink700 }}>{d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })} · semaine {wk}</span>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: "auto" }}>{[[prodL.length, "en prod", T.ink900], [nowTest.length, "au banc", T.ink900], [lateL.length, "en retard", lateL.length ? T.red600 : T.ink900]].map(([n, l, c]) => <div key={l} style={{ background: T.card, borderRadius: 8, padding: "6px 4px", textAlign: "center" }}><b style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, color: c, fontVariantNumeric: "tabular-nums" }}>{n}</b><span style={{ fontSize: 12, color: T.ink500 }}>{l}</span></div>)}</div>
-    </div>); } };
 
   /* ── disposition du poste ── */
   const avail = id => W[id] && (!W[id].only || W[id].only());
-  const L = layout || {}, extra = Array.isArray(L.extra) ? L.extra : [], hidden = Array.isArray(L.hidden) ? L.hidden : [];
+  const L0 = layout || {}, L = Array.isArray(L0.widgets) ? { ...L0, widgets: L0.widgets.map(w => (w && w.t && HOME_ALIAS[w.t] ? { ...w, t: HOME_ALIAS[w.t] } : w)).filter((w, i, a) => !w || !w.t || a.findIndex(x => x && x.t === w.t) === i) } : L0;
+  const extra = aliasIds(Array.isArray(L.extra) ? L.extra : []), hidden = aliasIds(Array.isArray(L.hidden) ? L.hidden : []);
   const defs = HOME_DEFAULTS[role] || HOME_DEFAULTS.autre;
   const ids = [...defs.map(x => x[0]).filter(id => on(id)), ...extra].filter((id, i, a) => a.indexOf(id) === i && !hidden.includes(id) && avail(id));
   const spans = Object.fromEntries([...defs, ...Object.entries(W).map(([k, w]) => [k, w.span])].reverse().map(([k, s]) => [k, s]));
   // v231 (demandé : « Ajouter un cadran n'est pas clair : des thèmes ou des liens avec les onglets ») : chaque cadran est rangé sous
   // la page du site d'où viennent ses données, avec une phrase qui dit ce qu'il montre.
   const THEMES = [
-    ["Vue d'ensemble — Liste et Gantt", { ligne: "les sept postes de l'atelier, chaque machine sur son poste", suiveuses: "une fiche suiveuse par machine en cours, étapes et départ", depBoard: "compte à rebours des départs des 60 jours", ecarts: "machines en avance, à l'heure ou en retard sur l'initial", parChef: "machines en cours par chef de projet", parPays: "machines en cours par pays", parGamme: "machines en cours par gamme", finProd: "fins de production des 30 jours", arrivees30: "arrivées à l'atelier des 45 jours", kpis: "les grands chiffres du portefeuille", raiDue: "départs des 3 semaines sans RAI accepté", depQuarter: "départs du trimestre : expédiés, prévus, initial", onTime: "part des départs tenus sur 90 jours", departs: "les 5 prochains départs", parcours: "combien de machines à chaque étape", alertes: "les dérives fortes et les retards à déclarer", etats: "nombre de machines dans chaque état", depMois: "départs prévus sur les 6 prochains mois", shipped: "les dernières machines parties", raccourcis: "boutons vers les pages du site" }],
-    ["Projets — Fiches projet", { carte: "les machines en cours sur une carte du monde, un point par PJ", pjs: "les PJ d'un chef de projet, triés par départ", jalons: "arrivées, tests et départs des 3 semaines", todo: "retards à déclarer et mentions", fat: "FAT client et NOBO à venir (mes PJ)", visites: "visites client et NOBO à venir, toutes machines", avance: "avancement moyen et PJ en avance / en retard" }],
-    ["Tests — page Tests", { tests: "machines au banc et tests des 3 semaines", today: "machines au banc aujourd'hui (jour N / M)", sign: "fiches de test à signer", week: "la semaine de tests d'un testeur", arrivees: "machines qui arrivent au banc", results: "réussis et échecs des 14 derniers jours", postes: "occupation des postes de test", benchWeek: "toutes les machines au banc cette semaine" }],
+    ["Vue d'ensemble — Liste et Gantt", { ligne: "les sept postes de l'atelier, chaque machine sur son poste", kpis: "les grands chiffres du portefeuille", raiDue: "départs des 3 semaines sans RAI accepté", depQuarter: "départs du trimestre : expédiés, prévus, initial ; en grand, les 6 prochains mois", onTime: "part des départs tenus sur 90 jours", departs: "les prochains départs ; en grand, les 60 prochains jours", parcours: "combien de machines à chaque étape", repartition: "machines en cours par chef de projet, pays ou gamme", shipped: "les dernières machines parties" }],
+    ["Projets — Fiches projet", { carte: "les machines en cours sur une carte du monde, un point par PJ", pjs: "les PJ d'un chef de projet, triés par départ", jalons: "arrivées, tests et départs des 3 semaines", fat: "FAT client et NOBO à venir : mes PJ (chef de projet) ou toutes les machines", avance: "avancement moyen et PJ en avance / en retard" }],
+    ["Tests — page Tests", { today: "machines au banc aujourd'hui (jour N / M)", sign: "fiches de test à signer", week: "la semaine de tests d'un testeur", arrivees: "machines qui arrivent au banc" }],
     ["Atelier — Planificateur et Calendrier", { charge: "heures atelier sur 4 semaines face à la capacité", arrdep: "arrivées et départs de la semaine", montage: "machines en montage méca / élec", fermetures: "fermetures de l’atelier à venir" }],
     ["Production turbines", { ptReady: "turbines prêtes", ptNoWheel: "turbines testées sans roue", ptPieces: "pièces à suivre", ptDates: "dates prévisionnelles des turbines", ptRoues: "stock de roues équilibrées", ptInj: "stock d'injecteurs" }],
-    ["Gestion — Turbines et Cash in", { turbines: "pool de turbines", cash: "encaissements à venir", cashCurve: "encaissements cumulés de l'année face à l'initial", cashMonth: "encaissements et factures du mois face à l'initial", cashLate: "factures et paiements en retard", encaisser: "factures émises en attente de paiement, saisie par le DAF", produit: "jalons cash liés à un livrable du Produit" }],
+    ["Gestion — Turbines et Cash in", { turbines: "pool de turbines", cashCurve: "encaissements cumulés de l'année face à l'initial", cashMonth: "encaissements et factures du mois face à l'initial", cashLate: "factures et paiements en retard", encaisser: "factures émises en attente de paiement, encaissé depuis janvier et retards", produit: "jalons cash liés à un livrable du Produit" }],
     ["En direct — la journée", { direct: "ce qui vient de se passer : tests, commentaires, publications, transports", journee: "aujourd'hui, demain et après-demain : bancs, arrivées, départs, visites, enlèvements", equipe: "les testeurs avec leur machine au banc et leur semaine", surveiller: "retards sur l'initial et transports en attente, avec leur responsable" }],
     ["Demandes", { demandes: "ce qu'on attend de vous : commentaires avec échéance et actions de RAI, par échéance" }],
     ["SAV / MES et Achats", { savTickets: "tickets SAV ouverts, les plus urgents d'abord", savInters: "interventions sur site datées et à planifier", savAsk: "demandes d'intervention des chefs de projet en attente", poLate: "commandes dont la livraison prévue est dépassée", poSoon: "livraisons attendues sous 14 jours" }],
     ["Finance — DAF", { avExport: "export Excel de l'avancement global des projets (PJ, nom, avancement)" }],
     ["Logistique — ClickUp", { transports: "demandes de transport ClickUp et leur avancement, un clic ouvre la demande" }],
-    ["Échanges — Commentaires", { mentions: "les mentions qui vous attendent" }],
+    ["Échanges — Commentaires", {  }],
   ];
   // v355 : widgets à tailles fixes (WidgetBoard). Tailles permises : chiffres = Petit / Moyen ; cadrans larges = Bandeau ; autres = Moyen, Grand, Bandeau.
   const sizesOf = id => (W[id] && W[id].sizes) || ((spans[id] || 4) >= 9 ? ["xl", "m"] : (spans[id] || 4) <= 3 ? ["s", "m", "xl"] : ["m", "s", "xl"]);
-  const widgets = {}; Object.keys(W).forEach(id => { if (avail(id) && (!allowed || allowed.has(id) || (Array.isArray(L.widgets) && L.widgets.some(w => w.t === id)))) widgets[id] = { label: W[id].label, sizes: sizesOf(id), render: z => W[id].render(z) }; });
+  const allowedA = allowed ? new Set([...allowed].map(id => HOME_ALIAS[id] || id)) : null;
+  const widgets = {}; Object.keys(W).forEach(id => { if (avail(id) && (!allowedA || allowedA.has(id) || (Array.isArray(L.widgets) && L.widgets.some(w => w.t === id)))) widgets[id] = { label: W[id].label, sizes: sizesOf(id), render: z => W[id].render(z) }; });
   const items = Array.isArray(L.widgets) ? L.widgets : widgetsFromSpans(ids, id => spans[id] || 4, sizesOf);
-  const SMALL_DESC = { jour: "la date et le n° de semaine", nextDep: "compte à rebours du prochain départ", nProd: "machines en montage, tests ou packaging", nDep30: "départs des 30 prochains jours", nLate: "machines en retard sur le planning initial", nBanc: "machines au banc aujourd'hui", nShipped: "machines expédiées depuis mai" };
+  const SMALL_DESC = {}; // v817 : les chiffres seuls sont retirés (déjà dans « Chiffres clés »)
   // v358 : le catalogue dessine chaque widget pour savoir s'il a un contenu — il n'est construit qu'à l'ouverture de la galerie
   const hasBody = id => { try { return !!W[id].render("m"); } catch (e) { return false; } }; // v521 : un widget en erreur ne bloque plus la galerie
-  const gal = () => { const g = [["Chiffres et repères", Object.keys(SMALL_DESC).filter(id => widgets[id]).map(id => [id, SMALL_DESC[id]])]]; const placed = new Set(Object.keys(SMALL_DESC));
+  const gal = () => { const g0 = Object.keys(SMALL_DESC).filter(id => widgets[id]).map(id => [id, SMALL_DESC[id]]), g = g0.length ? [["Chiffres et repères", g0]] : []; const placed = new Set(Object.keys(SMALL_DESC));
     THEMES.forEach(([n, m]) => { const list = Object.keys(m).filter(id => widgets[id] && hasBody(id)).map(id => [id, m[id]]); list.forEach(([id]) => placed.add(id)); if (list.length) g.push([n, list]); });
     const rest = Object.keys(widgets).filter(id => !placed.has(id) && hasBody(id)); if (rest.length) g.push(["Autres", rest.map(id => [id, ""])]);
     return g; };
