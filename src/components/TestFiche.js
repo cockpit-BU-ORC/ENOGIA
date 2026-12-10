@@ -12,6 +12,7 @@ import { askConfirm } from "../confirm";
 import { useFxOnChange, fxPlay, checkOn, validated } from "../validateFx"; // v653 ; v739 : checkOn, validated
 import { AF } from "../autoFocusOk";
 import { CheckDialog, CheckRecap } from "./CheckList";
+import { DocCover } from "./DocCover";
 import { famColor, Frise, FamBars, FlowCrumb, FamDone, Finale } from "./FlowParts"; // v741
 import { ChartView, SchemaView, CheckView } from "./BookBlocks"; // v741
 import { checkOf, stepNums, withNum } from "../bookEdit"; // v741, v796
@@ -108,15 +109,7 @@ export function BookStep({ r, plan, book, common, bookApi, canMark, saveTests, w
   if (!steps.length) return <div style={{ border: "1px dashed " + T.line, borderRadius: 12, padding: 16, color: T.ink700, fontSize: FZ.sm }}>Le livret de configuration n'est pas encore écrit.{canAdmin ? " Écrivez-le dans Tests › Checklists › Livret de configuration (« Écrire le livret ») : il se modifie ensuite à tout moment, sans fichier Word." : " Un administrateur l'écrit dans Tests › Checklists."}</div>;
   return <>
     <div style={{ display: "grid", gridTemplateColumns: "minmax(160px,200px) minmax(0,1fr)", gap: 24, alignItems: "start" }} className="enogia-book-cover">
-      <button type="button" onClick={() => { setFocus(null); setOpen(true); }} aria-label={"Ouvrir le livret de configuration de " + r.pj}
-        style={{ position: "relative", aspectRatio: "210 / 297", borderRadius: "4px 12px 12px 4px", background: T.navy700 || T.teal500, color: T.onFill, padding: "20px 14px 14px 22px", boxShadow: T.shadowLg, border: "none", textAlign: "left", cursor: "pointer", fontFamily: T.font }}>
-        <span aria-hidden="true" style={{ position: "absolute", left: 9, top: 0, bottom: 0, width: 2, background: "color-mix(in srgb, " + T.card + " 22%, transparent)" }} />
-        <span aria-hidden="true" style={{ position: "absolute", right: 14, top: -4, width: 16, height: 40, background: T.amber500, clipPath: "polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)" }} />
-        <span style={{ display: "block", fontSize: 12, opacity: 0.8 }}>{book.ref || "ENOGIA"}</span>
-        <span style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, lineHeight: 1.12, margin: "10px 0 6px" }}>{book.title || BOOK_DOC.title}</span>
-        <span style={{ display: "block", fontSize: 12, opacity: 0.85 }}>{r.pj}{r.gamme ? " · " + r.gamme : ""}</span>
-        <span style={{ position: "absolute", left: 22, right: 14, bottom: 12, fontSize: 12, opacity: 0.85, display: "flex", justifyContent: "space-between" }}><span>{book.chapters.length} chapitres</span><span>{pr.valid} / {pr.total}</span></span>
-      </button>
+      <DocCover r={r} onClick={() => { setFocus(null); setOpen(true); }} label={"Ouvrir le livret de configuration de " + r.pj} top={book.ref || "ENOGIA"} title={book.title || BOOK_DOC.title} foot={book.chapters.length + " chapitres"} footR={pr.valid + " / " + pr.total} />{/* v800 */}
       <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
         <div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FZ.sm }}><b style={{ color: T.ink900 }}>{pr.valid} / {pr.total} étapes validées</b><span style={{ color: T.emerald600, fontWeight: 600 }}>{pr.ok} OK</span><span style={{ color: pr.pb ? T.red600 : T.ink500, fontWeight: 600 }}>{pr.pb} problème{pr.pb > 1 ? "s" : ""}</span><span style={{ color: T.ink500 }}>{pr.todo} à faire</span>{io.signed && <span style={{ color: io.lastAt > io.signed.at ? T.amber600 : T.emerald600, fontWeight: 500 }}>{io.lastAt > io.signed.at ? "Modifié depuis la signature" : "Signé le " + fdt(io.signed.at) + " par " + io.signed.name}</span>}</div>

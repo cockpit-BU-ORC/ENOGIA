@@ -2548,4 +2548,7 @@ export const RELEASE_CATALOG = [
   { v: "799", t: "Checklist de debug plus lisible", items: [
     ["Tests", "DebugChecklistStep à la forme de BookStep (couverture, rubriques cliquables, « Reprendre la checklist · rubrique », signature obligatoire) ; total = contrôles + vibrations + vitesses (étape, fenêtre, rail de la fiche) ; CheckDialog start = rubrique où ouvrir ; CheckRecap n'est plus utilisé par la checklist de debug"],
   ] },
+  { v: "800", t: "Couverture du livret à la machine", items: [
+    ["Tests", "DocCover (src/components/DocCover.js) commun au livret (BookStep) et à la checklist de debug : n° de PJ, nom du projet (getPjMeta), bandeau et marque-page à la couleur de la gamme (gammeColorOf sur GAMME_COLORS), puissance en kW (powerOf) en filigrane ; test src/docCover.test.js"],
+  ] },
 ];

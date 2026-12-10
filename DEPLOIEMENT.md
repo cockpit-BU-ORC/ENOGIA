@@ -7240,3 +7240,11 @@ Demandé : « le total ne prend pas en compte le bloc vibrations turbines (à ra
 - Total = contrôles + vibrations + vitesses relevées : dans l'étape, dans l'en-tête de la fenêtre et dans le rail de la fiche (« · à signer » tant qu'elle n'est pas signée).
 - `CheckDialog` accepte `start` (id de la rubrique où ouvrir).
 - Aucune clé `localStorage`. Fichiers : DebugChecklist.js, CheckList.js, TestsTab.js.
+
+## V800 — Couverture du livret à la machine
+
+Demandé : « que le livret bleu soit plus personnalisé en fonction de la machine (nom PJ) et de la gamme ».
+
+- `DocCover` (src/components/DocCover.js) : couverture commune au livret de configuration et à la checklist de debug — n° de PJ en grand, nom du projet, titre du document, bandeau à la couleur de la gamme avec sa puissance (« 20LTV3 · 20 kW »), puissance en filigrane, marque-page à la couleur de la gamme (livret).
+- `gammeColorOf` (nom exact, préfixe, sinon même puissance) et `powerOf` ; test `src/docCover.test.js`.
+- Aucune clé `localStorage`. Fichiers : DocCover.js (nouveau), TestFiche.js, DebugChecklist.js.

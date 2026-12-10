@@ -9,6 +9,7 @@ import { openDebugPdf } from "../debugPdf"; // v272 : export PDF seulement (le W
 import { vibRows, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress } from "../testFiche";
 import { VibBlock } from "./TestFiche";
 import { CheckDialog } from "./CheckList";
+import { DocCover } from "./DocCover";
 
 const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "—");
@@ -46,14 +47,7 @@ export function DebugChecklistStep({ r, plan, saveTests, canMark, who, signApi, 
   const openAt = id => { setFocusNok(false); setStart(id || null); setOpen(true); };
   return (<div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
     <div style={{ display: "grid", gridTemplateColumns: "minmax(160px,200px) minmax(0,1fr)", gap: 24, alignItems: "start" }} className="enogia-book-cover">
-      <button type="button" onClick={() => openAt(next && next.id)} aria-label={"Ouvrir la checklist de debug de " + r.pj}
-        style={{ position: "relative", aspectRatio: "210 / 297", borderRadius: "4px 12px 12px 4px", background: T.navy700 || T.teal500, color: T.onFill, padding: "20px 14px 14px 22px", boxShadow: T.shadowLg, border: "none", textAlign: "left", cursor: "pointer", fontFamily: T.font }}>
-        <span aria-hidden="true" style={{ position: "absolute", left: 9, top: 0, bottom: 0, width: 2, background: "color-mix(in srgb, " + T.card + " 22%, transparent)" }} />
-        <span style={{ display: "block", fontSize: 12, opacity: 0.8 }}>{DEBUG_DOC.title} · version {DEBUG_DOC.version}</span>
-        <span style={{ display: "block", fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 600, lineHeight: 1.12, margin: "10px 0 6px" }}>Checklist de debug</span>
-        <span style={{ display: "block", fontSize: 12, opacity: 0.85 }}>{r.pj}{r.gamme ? " · " + r.gamme : ""}</span>
-        <span style={{ position: "absolute", left: 22, right: 14, bottom: 12, fontSize: 12, opacity: 0.85, display: "flex", justifyContent: "space-between" }}><span>{pr.signed ? "Signée" : "À signer"}</span><span>{dn} / {tot}</span></span>
-      </button>
+      <DocCover r={r} onClick={() => openAt(next && next.id)} label={"Ouvrir la checklist de debug de " + r.pj} top={DEBUG_DOC.title + " · version " + DEBUG_DOC.version} title="Checklist de debug" foot={pr.signed ? "Signée" : "À signer"} footR={dn + " / " + tot} mark={false} />{/* v800 */}
       <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
         <div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FZ.sm }}><b style={{ color: T.ink900 }}>{dn} / {tot} renseignés</b><span style={{ color: bad ? T.red600 : T.ink500, fontWeight: 600 }}>{bad} NOK</span><span style={{ color: T.ink500 }}>{left} à faire</span></div>

@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v800",
+    date: "2026-12-10",
+    title: "V800 : couverture du livret à la machine",
+    items: [
+      { t: "Tests", d: "La couverture du livret de configuration et de la checklist de debug porte le n° du PJ en grand, le nom du projet, la gamme et sa puissance, à la couleur de la gamme" },
+    ],
+  },
+  {
     id: "2026-12-v799",
     date: "2026-12-10",
     title: "V799 : checklist de debug plus lisible",
