@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v812",
+    date: "2026-12-10",
+    title: "V812 : signer et valider en grand",
+    items: [
+      { t: "Passeport ORC", d: "Signer, valider et clôturer se font avec un grand bouton en bas de la page, qui dit ce qui reste à faire (RAI, fiche de lancement de fab, étapes du passeport, signature des PV)" },
+    ],
+  },
+  {
     id: "2026-12-v811",
     date: "2026-12-10",
     title: "V811 : rappel du point de la semaine",

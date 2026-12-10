@@ -47,8 +47,9 @@ function EditPop({ title, sub, onClose, children, vars, valid, onValid, onUnvali
       <div className="lfb-poph"><span><b>{title}</b>{sub && <small>{sub}</small>}</span><IconBtn icon="close" label="Fermer" onClick={onClose} autoFocus={AF} /></div>
       <div className="lfb-popb">{children}</div>
       <div className="lfb-popf">{valid ? <span className="lfb-valid" style={{ color: T.emerald600, fontWeight: 500 }}>✓ Validé{valid.by ? " par " + valid.by : ""}{valid.at ? " le " + fd(valid.at) : ""}{onUnvalid && <button type="button" className="lfb-link" style={{ marginLeft: 8 }} onClick={onUnvalid}>Retirer la validation</button>}</span> : <span>Enregistré à chaque modification</span>}
-        <span style={{ display: "inline-flex", gap: 8 }}><button type="button" style={btn("sec", "sm")} onClick={onClose}>Fermer</button>
-          {onValid && !valid && <button type="button" style={btn("pri", "sm")} onClick={e => onValid(e.currentTarget)}>Valider</button>}</span></div>
+        <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><button type="button" style={{ ...btn("ghost", "md"), minHeight: 44 }} onClick={onClose}>Fermer</button>
+          {/* v812 : la validation d'une rubrique en grand */}
+          {onValid && !valid && <button type="button" style={{ ...btn("pri", "md"), minHeight: 44, padding: "0 20px", fontSize: 15, fontWeight: 600 }} onClick={e => onValid(e.currentTarget)}>Valider « {title} »</button>}</span></div>
     </div></div>, document.body);
 }
 // une condition du go / no-go

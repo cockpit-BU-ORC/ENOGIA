@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une action qui fait avancer un document (signer, valider, clôturer) passe par `ActionDock` (barre en bas, ce qui reste en mots, une seule action pleine de 44 px qui dit ce qu'elle fait) ou `NextStep` (page vide) ; jamais un petit bouton à filet posé au fil de la page. (V812)
 - le point de la semaine d'un projet est fait quand `pointAt` (fiche projet) tombe dans la semaine en cours (`weekKey`) ; un projet multi-ORC compte une fois (n° avant le premier tiret). (V811)
 - la liste des lignes Design se lit par `designFieldsOf(doc)` (Réglages du passeport, `doc.designFields`), jamais `DESIGN_FIELDS` dans une vue ; l'identifiant d'une ligne ne change jamais, une ligne retirée est cachée (`off`). (V809)
 - dans la fiche projet, une information lue dans un bloc se modifie depuis le « Modifier » de ce même bloc. (V807)
@@ -276,12 +277,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V812** : **Signer et valider en grand** : barre d'action en bas (RAI, fiche de lancement de fab, étapes du passeport, signature des PV).
 - **V811** : **Rappel du point de la semaine** : bandeau sur l'accueil des chefs de projet tant qu'un projet n'a pas son point de la semaine.
 - **V810** : **Échéance des actions modifiable** : date de chaque action dans « Remplir la semaine », action cliquable dans le point.
 - **V809** : **Lignes Design réglables** : section Design dans Réglages du passeport (nom, choix, ordre, retirer, ajouter).
 - **V808** : **Bulles de Configurations qui défilent** : la bulle d'une case ne sort plus de l'écran.
 - **V807** : **Certification dans Équipe et client** : la certification attendue se règle depuis le bloc où elle se lit.
-- **V806** : **Vibrations par turbine, signature réparée, alerte de lien SAV** : un tableau par turbine, écran noir de Signature corrigé, PJ en tête de l'intervention, triangle au planning.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

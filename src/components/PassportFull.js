@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { T, btn } from "../theme";
 import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf } from "../pjMeta";
 import { Pill, NavIcon, notify } from "./SharedUI";
+import { ActionDock, DockLink } from "./ActionDock"; // v812
 import { AF } from "../autoFocusOk";
 import { myMail } from "../myMail"; // v568
 import { smooth } from "../scrollMode";
@@ -213,7 +214,12 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
       <div className="pp2-sigs">{signRolesOf(L).map(role => { const s = (L.signs || {})[role];
         return <div key={role} className="pp2-sig" data-done={s ? "1" : undefined}><b>{role}</b>
           {s ? <><span className="pp2-sub">{s.by} · {fd(s.at)}</span><button type="button" style={btn("ghost", "sm")} onClick={() => saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, false), true)}>Retirer</button></>
-            : <button type="button" style={btn("sec", "sm")} onClick={() => saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, true, undefined, myMail()), true)}>Signer</button>}</div>; })}</div>
+            : <span className="pp2-sub" style={{ color: T.amber600, fontWeight: 600 }}>à signer</span>}</div>; })}</div>
+      {(() => { const roles = signRolesOf(L), open = roles.filter(r => !(L.signs || {})[r]); if (!open.length) return null;
+        const go = role => saveL("signs." + role, null, cur => signLaunch(cur, role, authorName, true, undefined, myMail()), true);
+        // v812 : signer en grand, en bas ; les autres rôles en attente en texte à côté
+        return <ActionDock label="Signatures de la fiche de lancement de fab" title={"Il reste " + open.length + " signature" + (open.length > 1 ? "s" : "")} sub="Chaque rôle signe depuis son compte" done={roles.length - open.length} total={roles.length}
+          action={{ label: "Signer en tant que " + open[0], onClick: () => go(open[0]) }}>{open.slice(1).map(r => <DockLink key={r} onClick={() => go(r)}>Signer en tant que {r}</DockLink>)}</ActionDock>; })()}
       </>}
       <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center", flexWrap: "wrap" }}><span className="pp2-sub">Enregistré à chaque modification</span><span style={{ flex: 1 }} /><button type="button" onClick={pdf} style={btn("sec", "sm")}>Exporter la fiche (PDF)</button></div>
     </div>}

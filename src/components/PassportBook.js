@@ -15,6 +15,7 @@ import { dateWords } from "../dateWords";
 import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META, CountryFlag, isEpc } from "../pjMeta";
 import { LeadChip } from "./leadChips";
 import { Pill, notify, NavIcon, Segmented } from "./SharedUI";
+import { ActionDock } from "./ActionDock"; // v812
 import { btn, inkOn } from "../theme";
 import { AF } from "../autoFocusOk";
 import { contractDatesOf, livrPrevueOf } from "../penalties";
@@ -582,12 +583,15 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
                     <small className="pp2-sub">{[closed[p.k].by && "par " + closed[p.k].by, closed[p.k].at && "le " + fd(closed[p.k].at)].filter(Boolean).join(" ")} · reste modifiable</small>
                     {canL && <button type="button" className="pb-dos-go" onClick={() => closeStep(p.k, false)}>Rouvrir l'étape</button>}</span>
                   : stOf(p.k) && <Pill tone={stOf(p.k) === "done" ? "ok" : stOf(p.k) === "late" ? "bad" : "accent"}>{stOf(p.k) === "done" ? "terminée" : stOf(p.k) === "late" ? "commande en retard" : "en cours"}</Pill>}
-                {!closed[p.k] && canL && p.k !== "hist" && <button type="button" style={{ ...btn("sec", "sm"), alignSelf: "flex-start" }} onClick={e => closeStep(p.k, true, e.currentTarget)} title="L'étape est bonne : elle passe au vert, et ses données restent modifiables">Clôturer l'étape</button>}
                 {p.stat && p.stat.n > 0 && <div className="pb-astat"><b>{p.stat.d} / {p.stat.n}</b><span>{p.stat.l}</span><span className="pb-bar2" aria-hidden="true"><i style={{ transform: "scaleX(" + p.stat.d / p.stat.n + ")" }} /></span></div>}
                 {p.aside}
                 <div className="pb-ahint">{pj}{nom ? " · " + nom : ""} · page {i + 1} / {N}</div>
               </aside>
-              <div className="pb-main">{p.node}</div>
+              <div className="pb-main">{p.node}
+                {/* v812 : clôturer l'étape = une action en grand, en bas de la page de l'étape */}
+                {!closed[p.k] && canL && p.k !== "hist" && <ActionDock label={"Clôturer l'étape " + p.l} title={p.stat && p.stat.n > 0 && p.stat.d < p.stat.n ? p.stat.d + " / " + p.stat.n + " " + p.stat.l : "Étape prête à clôturer"}
+                  sub="L'étape passe au vert ; ses données restent modifiables" done={p.stat && p.stat.n > 0 && p.stat.n <= 12 ? p.stat.d : undefined} total={p.stat && p.stat.n > 0 && p.stat.n <= 12 ? p.stat.n : undefined}
+                  action={{ label: "Clôturer « " + p.l + " »", onClick: e => closeStep(p.k, true, e.currentTarget) }} />}</div>
             </div>}
         </article>)}
       </div>

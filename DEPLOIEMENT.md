@@ -7330,3 +7330,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 
 - Accueil des chefs de projet (rôle « Chef de projet ») : bandeau en haut « Point de la semaine N à remplir » avec la plaque de chaque projet (de leurs PJ en cours) dont le point de la semaine n'a pas été enregistré cette semaine (`pointAt`, « Enregistrer » ou « Rien n'a changé ») ; un projet multi-ORC compte une fois. Un clic ouvre sa fiche projet. Le bandeau disparaît quand tout est fait.
 - Aucune clé `localStorage`. Fichier : RoleHome.js.
+
+## V812 — Signer et valider en grand
+
+- Maquette `maquettes-design/v812-actions-lisibles.html` validée. Nouvelle brique `ActionDock` (barre collée en bas : ce qui reste à faire en mots, avancement, une seule action pleine de 44 px qui dit ce qu'elle fait ; actions rares en texte) et `NextStep` (prochaine étape au centre d'une page vide).
+- RAI : les signatures en attente se lisent « à signer » dans leur ligne ; « Signer en tant que … » en bas ; une action bloquante ouverte est dite en mots.
+- Fiche de lancement de fab (passeport) : même barre pour les signatures des rôles. Pop-up d'une rubrique : « Valider « rubrique » » en grand, « Fermer » sans cadre.
+- Passeport : « Clôturer « étape » » en bas de la page de chaque étape (retiré du panneau de gauche).
+- Tests : « Valider la signature » d'un PV en bas du formulaire, avec ce qui manque (nom, fonction, signature).
+- Aucune clé `localStorage`. Fichiers : ActionDock.js (nouveau), RaiView.js, PassportFull.js, PassportBook.js, LaunchBoard.js, TestsTab.js.

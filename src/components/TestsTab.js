@@ -3,6 +3,7 @@
 // Les dates de venue du client / de NOBO se règlent dans la Liste : ici elles sont en lecture seule.
 // Les données vivent dans planning/tests (un seul document).
 import { notify } from "./SharedUI";
+import { ActionDock, DockLink } from "./ActionDock"; // v812
 import { validated, riseAt } from "../validateFx"; // v524 : animations de validation
 import { PlanSwitch } from "./PlanSwitch";
 import React, { useMemo, useState, useEffect, useRef } from "react";
@@ -847,11 +848,12 @@ function SignForm({ init, onSave, onCancel, busy }) {
     </label>}
     {img && mode === "file" && <img src={img} alt="Aperçu de la signature" style={{ maxWidth: 240, maxHeight: 80, background: "#fff", border: "1px solid " + T.line, borderRadius: 8, padding: 4, alignSelf: "flex-start" }} />}
     {err && <div role="alert" style={{ fontSize: FZ.xs, color: T.red500, fontWeight: 500 }}>{err}</div>}
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      <button type="button" disabled={busy || !ok} onClick={() => onSave(name.trim(), fn.trim(), img)} style={btn(!!ok)}>Valider la signature</button>
-      <button type="button" onClick={onCancel} style={btn(true, "ghost")}>Annuler</button>
-      {!ok && <span style={{ fontSize: FZ.xs, color: T.ink500, alignSelf: "center" }}>Nom, fonction et signature sont nécessaires.</span>}
-    </div>
+    {/* v812 : la validation de la signature en grand, en bas */}
+    <ActionDock label="Valider la signature" title={ok ? "Signature prête" : "Il manque " + [!name.trim() && "le nom", !fn.trim() && "la fonction", !img && "la signature"].filter(Boolean).join(", ")}
+      sub="La signature porte le nom, la fonction et la date" done={[name.trim(), fn.trim(), img].filter(Boolean).length} total={3}
+      action={{ label: "Valider la signature", disabled: busy || !ok, hint: !ok ? "Nom, fonction et signature sont nécessaires" : undefined, onClick: () => onSave(name.trim(), fn.trim(), img) }}>
+      <DockLink onClick={onCancel}>Annuler</DockLink>
+    </ActionDock>
   </div>);
 }
 // v187 : sélecteur de statut d'un test (À faire / En cours / Réussi / Échec), cibles de 28 px.

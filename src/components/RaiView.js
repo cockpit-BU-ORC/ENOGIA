@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { T, btn, CAT_PALETTE } from "../theme";
 import { MoreMenu } from "./MoreMenu"; // v768 : actions rares (tournée photo, import, PDF)
 import { Pill, notify, NavIcon } from "./SharedUI";
+import { ActionDock, DockLink } from "./ActionDock"; // v812 : signer en grand, en bas
 import { askConfirm } from "../confirm";
 import { useMentions } from "../mentionContext";
 import { LeadChip, ChipUnit } from "./leadChips";
@@ -471,7 +472,6 @@ function ActionsRoom({ R, put, who }) {
 // la signature porte l'adresse de qui signe (V568) et dit pour qui. Une seule action pleine : le premier « Signer » en attente.
 function SignRoom({ R, put, who, canEdit, v }) {
   const S = (R && R.signs) || {}, [abs, setAbs] = useState(""), [why, setWhy] = useState("");
-  const firstOpen = (RAI_SIGNERS.find(([s]) => !S[s]) || [])[0];
   const doSign = async (el, s, f, proxy) => {
     const box = el.closest(".rai2");
     if (!(await askConfirm({ title: proxy ? "Signer à la place du " + f.toLowerCase() + " ?" : "Signer en tant que " + f + " ?", message: "La signature porte votre nom (" + (who || "vous") + ") et la date" + (proxy ? ", et dit que vous signez à la place d'une personne absente" + (proxy.why ? " (" + proxy.why + ")" : "") : "") + ".", confirmLabel: "Signer" }))) return;
@@ -487,8 +487,15 @@ function SignRoom({ R, put, who, canEdit, v }) {
           <button type="button" className="rai2-link" onClick={() => { setAbs(""); setWhy(""); }}>Annuler</button></span>}</span>
       {!g ? <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
           {canEdit && abs !== s && <button type="button" className="rai2-link" onClick={() => { setAbs(s); setWhy(""); }} title="La personne n'est pas là : un CdP signe à sa place">Absent ?</button>}
-          <button type="button" style={btn(s === firstOpen ? "pri" : "sec", "sm")} disabled={blocked} title={blocked ? "Une action bloquante est encore ouverte" : undefined} onClick={e => doSign(e.currentTarget, s, f, null)}>Signer</button></span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: T.amber600 }}>à signer</span></span>
         : (g.by === who || canEdit) && <button type="button" className="rai2-link" onClick={async () => { if (await askConfirm({ title: "Retirer la signature ?", message: f + " · signée par " + g.by + " le " + fd(g.at), confirmLabel: "Retirer", danger: true })) put(sign(R, s, "", "", false)); }}>Retirer</button>}
     </article>; })}
+    {(() => { const open = RAI_SIGNERS.filter(([s]) => !S[s]), nb = v.blocking > 0; if (!open.length) return null; const [s0, f0] = open[0], n = RAI_SIGNERS.length - open.length;
+      // v812 : une seule action pleine, en bas ; l'autre signature en attente et « absent » en texte à côté
+      return <ActionDock label="Signatures de la RAI" title={nb ? v.blocking + " action" + (v.blocking > 1 ? "s" : "") + " bloquante" + (v.blocking > 1 ? "s" : "") + " à fermer avant de signer" : "Il reste " + open.length + " signature" + (open.length > 1 ? "s" : "")}
+        sub={nb ? undefined : "Prochaine : " + f0} done={n} total={RAI_SIGNERS.length}
+        action={{ label: "Signer en tant que " + f0, disabled: nb, hint: nb ? "Fermez ou rendez non bloquantes les actions ouvertes" : undefined, onClick: e => doSign(e.currentTarget, s0, f0, null) }}>
+        {open.slice(1).map(([s1, f1]) => <DockLink key={s1} disabled={nb} onClick={e => doSign(e.currentTarget, s1, f1, null)}>Signer en tant que {f1}</DockLink>)}
+      </ActionDock>; })()}
     <p className="rai2-sub">Le départ est accepté quand les deux ont signé et qu'aucune action bloquante n'est ouverte ; un point à reprendre ou une action ouverte donne « acceptée avec réserves ». Une personne absente : « Absent ? », un CdP signe à sa place.</p></div>;
 }

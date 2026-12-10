@@ -2589,4 +2589,7 @@ export const RELEASE_CATALOG = [
   { v: "811", t: "Rappel du point de la semaine", items: [
     ["Accueil", "RoleHome (rôle cdp) : bandeau « Point de la semaine N à remplir » — projets de mes PJ en cours (un par projet multi-ORC) dont getPjMeta().pointAt n'est pas dans la semaine (weekKey de cdpWeekly) ; plaque cliquable → enogia:openSynthese"],
   ] },
+  { v: "812", t: "Signer et valider en grand", items: [
+    ["Passeport ORC", "ActionDock / NextStep / DockLink (src/components/ActionDock.js) : barre collée en bas, ce qui reste en mots, traits d'avancement, une action pleine 44 px ; RAI (SignRoom), signatures de la fiche de lancement de fab (PassportFull), clôture d'étape (PassportBook, retirée du panneau), Valider d'une rubrique (LaunchBoard), Valider la signature (TestsTab SignForm)"],
+  ] },
 ];
