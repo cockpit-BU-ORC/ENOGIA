@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v824",
+    date: "2026-12-10",
+    title: "V824 : Calendrier et Gantt plus fluides",
+    items: [
+      { t: "Calendrier", d: "Le Calendrier et le Gantt défilent sans à-coups ; les repères du bord se mettent à jour quand on s'arrête" },
+    ],
+  },
+  {
     id: "2026-12-v823",
     date: "2026-12-10",
     title: "V823 : planning SAV plus fluide",

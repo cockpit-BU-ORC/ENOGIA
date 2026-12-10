@@ -59,7 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
-- une valeur qui suit le défilement (titre de période, colonne visible) se tient dans un petit composant à part, jamais dans l'état d'une page entière : un défilement ne redessine pas un planning ; un conflit ne se signale que s'il n'est pas fini. (V823)
+- une valeur qui suit le défilement (titre de période, colonne visible) se tient dans un petit composant à part ou se relit à l'arrêt du défilement (120 ms), jamais à chaque image dans l'état d'une page entière : un défilement ne redessine pas un planning (V824) ; un conflit ne se signale que s'il n'est pas fini. (V823)
 - un cadran d'accueil a l'en-tête `Head` (titre, nombre à droite, phrase dessous), une seule date par ligne, du rouge seulement pour un retard et sa règle de calcul dans `HowTo` « Comment c'est calculé ? » ; sa hauteur suit son contenu (`WidgetBoard fine`). (V818)
 - un cadran d'accueil fusionné dans un autre s'ajoute à `HOME_ALIAS` (RoleHome.js) pour que les dispositions enregistrées le retrouvent ; un nouveau cadran ne double pas un cadran existant (le tri de la V817 est celui de Gabriel). (V817)
 - un document Firestore qui ne sert qu'à un écran ne se lit que quand cet écran est ouvert (crochet de `useAppData` avec `currentUser` à `null` sinon) ; la mise à jour d'un gros document lu partout passe par `later` (`startTransition`). (V815)
@@ -282,12 +282,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V824** : **Calendrier et Gantt plus fluides** : partie visible relue à l'arrêt du défilement (120 ms), plus à chaque image.
 - **V823** : **Planning SAV plus fluide** : le défilement ne redessine que le titre (`VisTitle`), chevauchements passés plus signalés.
 - **V822** : **Fin de l'audit du code** : chaque exception `exhaustive-deps` dit pourquoi (72, kits compris), kits régénérés.
 - **V821** : **Planificateur allégé** : plus de S/N, de « jalon » ni de rang « n° » à côté du banc.
 - **V820** : **Derniers cadrans d'accueil triés** : 3 doublons retirés (`HOME_ALIAS`), Objectifs (atelier) et SKID à livrer (achats) placés.
 - **V819** : **Le test en cours sur l'accueil** : « Au banc aujourd'hui » nomme le test en cours ou le prochain (`currentTest`).
-- **V818** : **Cadrans d'accueil plus lisibles** : hauteur au contenu, une date par ligne, rouge = retard, règle de calcul repliée (maquette validée).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -7413,3 +7413,10 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Le défilement ne redessine plus tout le planning : seul le titre de la période (`VisTitle`) suit ; calculs des barres, conflits et charge mémorisés. Mesure galerie : ~15 ms par pas, aucune tâche longue.
 - « N interventions en même temps » et la barre rouge de conflit ignorent les interventions finies (fin avant aujourd'hui).
 - Aucune clé `localStorage`. Fichier : src/components/SavPage.js.
+
+## V824 — Calendrier et Gantt plus fluides
+
+- Demandé : « travailler sur la lenteur du site ». Mesures dans la galerie (30 pas de défilement) : Calendrier 31 tâches longues (≈ 2 s) → 2 ; Gantt, Tests, planificateur déjà sans tâche longue.
+- Calendrier et Gantt relisaient la partie visible à chaque image et redessinaient toute la page ; elle n'est relue qu'à l'arrêt du défilement (120 ms). Les étiquettes du bord (« départ … → », « ← janv. ») se replacent à l'arrêt.
+- Paquet de départ : 337 ko compressé, dont l'essentiel est Firebase (indispensable à la connexion) ; rien à retirer sans perte.
+- Aucune clé `localStorage`. Fichiers : src/components/CalendarMachines.js, src/components/GanttView.js.

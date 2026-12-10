@@ -2625,4 +2625,8 @@ export const RELEASE_CATALOG = [
   { v: "823", t: "Planning SAV plus fluide", items: [
     ["SAV / MES", "PlanningView : la période vue est tenue par VisTitle (seul redessiné au défilement, plus de setVis sur tout le planning) ; planBars / clashSet / dayLoad mémorisés ; « N interventions en même temps » et la barre rouge de conflit ne comptent que les interventions qui ne sont pas finies (to ≥ aujourd'hui)"],
   ] },
+  { v: "824", t: "Calendrier et Gantt plus fluides", items: [
+    ["Calendrier", "CalendarMachines : la partie visible (vp) n'est relue qu'à l'arrêt du défilement (readVpLate, 120 ms) au lieu de chaque image ; galerie : 31 tâches longues (≈ 2 s) → 2 sur 30 pas de défilement"],
+    ["Gantt", "GanttView : syncFromBottom relit la fenêtre visible (vw) à l'arrêt du défilement (120 ms), plus à chaque image"],
+  ] },
 ];

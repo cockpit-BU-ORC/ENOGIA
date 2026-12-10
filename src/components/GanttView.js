@@ -150,8 +150,8 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
 
   // synchronisation bidirectionnelle entre la barre de scroll du haut (factice) et le contenu réel
   const syncFromBottom=()=>{const el=scrollRef.current;if(!el)return;if(topScrollRef.current)topScrollRef.current.scrollLeft=el.scrollLeft;
-    if(vwRaf.current)return;vwRaf.current=requestAnimationFrame(()=>{vwRaf.current=0;const e=scrollRef.current;if(e)setVw(v=>v.l===e.scrollLeft&&v.w===e.clientWidth?v:{l:e.scrollLeft,w:e.clientWidth});});};
-  useEffect(()=>{const t=setTimeout(syncFromBottom,60);return()=>{clearTimeout(t);if(vwRaf.current)cancelAnimationFrame(vwRaf.current);};}); // eslint-disable-line react-hooks/exhaustive-deps -- relit la fenêtre visible après chaque rendu (zoom, filtres)
+    clearTimeout(vwRaf.current);vwRaf.current=setTimeout(()=>{vwRaf.current=0;const e=scrollRef.current;if(e)setVw(v=>v.l===e.scrollLeft&&v.w===e.clientWidth?v:{l:e.scrollLeft,w:e.clientWidth});},120);}; // v823 : relu à l'arrêt du défilement (120 ms), plus à chaque image : tout le Gantt se redessinait
+  useEffect(()=>{const t=setTimeout(syncFromBottom,60);return()=>{clearTimeout(t);clearTimeout(vwRaf.current);};}); // eslint-disable-line react-hooks/exhaustive-deps -- relit la fenêtre visible après chaque rendu (zoom, filtres)
 
   const scrollToDay=dIdx=>{
     if(scrollRef.current){

@@ -100,6 +100,9 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
   const [vp, setVp] = useState({ l: 0, w: 0 }); // v742 : partie visible de la bande (période écrite, événement hors de la vue)
   const raf = useRef(0);
   const readVp = useCallback(() => { const el = scRef.current; if (!el) return; cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(() => setVp(v => v.l === el.scrollLeft && v.w === el.clientWidth ? v : { l: el.scrollLeft, w: el.clientWidth })); }, []);
+  // v823 : pendant le défilement, la partie visible ne se relit qu'à l'arrêt (120 ms) : relire à chaque image redessinait tout le calendrier
+  const settle = useRef(0), readVpLate = useCallback(() => { clearTimeout(settle.current); settle.current = setTimeout(readVp, 120); }, [readVp]);
+  useEffect(() => () => clearTimeout(settle.current), []);
   useEffect(() => { window.addEventListener("resize", readVp); return () => window.removeEventListener("resize", readVp); }, [readVp]); // la mesure prévue n’est pas annulée : en double montage (StrictMode) elle se perdait
   const phoneWin = useIsPhone(), phone = phoneWin || (vp.w > 0 && vp.w < 640); // v780 : la largeur du calendrier, pas seulement celle de la fenêtre
   const today = toLocalISO(new Date()), per = useMemo(() => periods(scale, start), [scale, start]), n = per.length;
@@ -265,7 +268,7 @@ export function CalendarMachines({ data, onSelectPj, closurePeriods, productionE
       <div className="e-cal-flt" data-open={fOpen ? "1" : undefined} style={{ marginLeft: "auto", display: "flex", alignItems: "center" }}>{filters}</div>
     </div>
     <div className="e-cal-lg" data-open={lgOpen ? "1" : undefined} style={{ padding: "8px 18px", borderBottom: "1px solid " + T.line }}><PhaseLegend closed={scale === "J"} states /><div className="e-cal-how2" style={{ marginTop: 6 }}>{how}</div></div>
-    <div ref={setScroll} onScroll={readVp} style={{ overflow: "auto", maxHeight: fitH || "70dvh", isolation: "isolate", minWidth: 0 }}>
+    <div ref={setScroll} onScroll={readVpLate} style={{ overflow: "auto", maxHeight: fitH || "70dvh", isolation: "isolate", minWidth: 0 }}>
       {scale === "J" ? days() : scale === "S" ? weeks() : months()}
     </div>
   </div>;
