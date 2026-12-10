@@ -8,7 +8,7 @@ import { isClosed } from "./savModel";
 
 const plural = (n, w) => n + " " + w + (n > 1 ? "s" : "");
 // Fiche de tests : livret de configuration, checklist de debug, fréquences, vibrations, tests FAT
-export function testsLive(testsDoc, pj) {
+export function testsLive(testsDoc, pj, gamme) {
   if (!testsDoc || !pj) return {};
   const p = planOf(testsDoc, pj), out = {}, src = "Fiche de tests";
   const rows = (p.book && p.book.rows) || {}, vals = Object.values(rows), ok = vals.filter(x => x && x.s === "ok").length, pb = vals.filter(x => x && x.s === "pb").length;
@@ -16,9 +16,9 @@ export function testsLive(testsDoc, pj) {
   if (p.debug) {
     const d = debugProgress(p.debug, debugSections(testsDoc.debugModel));
     if (d.done) out.debugCk = { v: d.done + " / " + d.total + (d.nok ? " · " + d.nok + " NOK" : "") + (d.signed ? " · signée" : ""), phase: "tests", src: src + " · checklist de debug", live: true, bad: d.nok > 0, badT: d.nok + " NOK au debug" };
-    const s = speedProgress(p.debug, testsDoc.vibModel);
-    if (s.done) out.freqs = { v: s.done + " / " + s.total + " relevées" + (s.out ? " · " + s.out + " hors plage" : " · dans la plage"), phase: "tests", src: src + " · fréquences par vitesse", live: true, bad: s.out > 0, badT: s.out + " fréquence" + (s.out > 1 ? "s" : "") + " hors plage" };
-    const vr = vibRows(testsDoc.vibModel), vp = vibProgress(p.debug, vr);
+    const s = speedProgress(p.debug, testsDoc.vibModel, gamme);
+    if (s.done) out.freqs = { v: s.done + " / " + s.total + " relevées" + (s.out ? " · " + s.out + " hors plage" : " · dans la plage"), phase: "tests", src: src + " · vitesses relevées (rpm)", live: true, bad: s.out > 0, badT: s.out + " vitesse" + (s.out > 1 ? "s" : "") + " hors plage" };
+    const vr = vibRows(testsDoc.vibModel, gamme), vp = vibProgress(p.debug, vr);
     if (vp.done) out.vibs = { v: vp.done + " / " + vp.total + " mesurées" + (vp.over ? " · " + vp.over + " au-dessus de la limite" : ""), phase: "tests", src: src + " · vibrations", live: true, bad: vp.over > 0, badT: "vibrations au-dessus de la limite" };
   }
   const q = progressOf(p, catalogOf(testsDoc), ["interne"]);

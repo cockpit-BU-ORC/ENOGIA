@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v798",
+    date: "2026-12-10",
+    title: "V798 : vitesses turbines en rpm, turbine B N/A",
+    items: [
+      { t: "Tests", d: "La checklist de debug parle de vitesses turbines en rpm (plus de fréquences en Hz) ; sur les ORC à une seule turbine (20 kW, 100 kW), la turbine B est grisée en N/A et ne compte plus dans ce qui reste à remplir" },
+    ],
+  },
+  {
     id: "2026-12-v797",
     date: "2026-12-10",
     title: "V797 : configuration machine, noms des composants et N/A",

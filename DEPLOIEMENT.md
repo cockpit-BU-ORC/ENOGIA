@@ -7221,3 +7221,13 @@ Demandé : « des numéros ENOGIA EXXXXX, il faut mettre le nom des composants c
 - `NA`, `isNa`, `naWord` (passportConfigs.js) : « Non requis » s'écrit N/A (Configurations, passeport, fiche de lancement de fab, Réglages) ; « N/A » ajouté aux choix des Normes ; N/A et Non requis sont la même valeur pour la comparaison prévu / monté.
 - Configurations : case N/A grisée (`tone` « na »), ajoutée à la légende.
 - Aucune clé `localStorage`. Fichiers : passport.js, passportConfigs.js (+ tests), launchFab.js, PassportConfigs.js, PassportBook.js, PassportFull.js, PassportSettings.js.
+
+## V798 — Vitesses turbines en rpm, turbine B N/A
+
+Demandé : « pour les vibrations turbines dans la checklist, ne pas parler en fréquences mais en rpm ; mettre grisée et N/A la turbine B s'il n'y a qu'une seule turbine sur l'ORC (20 kW, 100 kW) ».
+
+- Libellés : « Vitesses turbines et vibrations », « Vitesse turbine (rpm, figée) », « Vitesses relevées (rpm) », plages en rpm ; même chose dans Tests › Checklists (onglet « Vitesses et vibrations »), le PDF de la checklist de debug et le passeport (« Vitesses turbines »).
+- **À faire par Gabriel** : les valeurs figées et les plages déjà saisies en Hz dans Tests › Checklists › Vitesses et vibrations restent telles quelles (données Firestore) : les ressaisir en rpm.
+- `oneTurbine(gamme)` (gamme 20… ou 100…) et `isTurbB` (id `tb` ou libellé « Turbine B ») dans testFiche.js (testés) ; `vibRows(model, gamme)` marque la turbine B `na`, exclue de `vibProgress` et `speedProgress(debug, model, gamme)` (signature possible sans elle) ; grisée N/A dans la checklist et le PDF ; `testsLive(testsDoc, pj, gamme)`.
+- Galerie : données de démonstration en rpm. Aucune clé `localStorage`.
+- Fichiers : testFiche.js (+ test), TestFiche.js, DebugChecklist.js, ChecklistsView.js, TestsTab.js, debugPdf.js, passportLive.js, passport.js, PassportBook.js, PassportFull.js, demo/demoData.js.

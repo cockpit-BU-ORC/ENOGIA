@@ -2542,4 +2542,7 @@ export const RELEASE_CATALOG = [
   { v: "797", t: "Configuration machine : noms des composants et N/A", items: [
     ["Passeport ORC", "achatScopes garde la désignation (names) ; liveOfPj et raiPrefill écrivent le nom (compName : réponse connue contenue dans la désignation, sinon la désignation), jamais le code article ; NA / isNa / naWord (passportConfigs.js, testés) : « Non requis » s'écrit N/A, case grisée (tone na) dans Configurations"],
   ] },
+  { v: "798", t: "Vitesses turbines en rpm, turbine B N/A", items: [
+    ["Tests", "libellés vitesses / rpm (TestFiche VibBlock, SpeedTable, ChecklistsView, DebugChecklist, debugPdf, passeport) ; oneTurbine / isTurbB (testFiche.js, testés) : vibRows(model, gamme) marque na la turbine B des gammes 20 et 100, exclue de vibProgress / speedProgress(debug, model, gamme), N/A grisé à l'écran et dans le PDF"],
+  ] },
 ];

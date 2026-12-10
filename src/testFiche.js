@@ -31,11 +31,14 @@ export function setBookRow(book, id, patch, at = new Date().toISOString()) {
 
 // ── D14 : fréquences turbines figées et vibrations
 export const VIB_DEFAULT = [{ id: "ta", label: "Turbine A", freq: "", limit: "" }, { id: "tb", label: "Turbine B (option)", freq: "", limit: "" }];
-export const vibRows = model => (model && Array.isArray(model.rows) && model.rows.length ? model.rows : VIB_DEFAULT).map(r => ({ id: r.id, label: r.label || "Point de mesure", freq: r.freq || "", limit: r.limit || "" }));
+// v798 (demandé : « mettre grisée et N/A la turbine B s'il n'y a qu'une seule turbine sur l'ORC (20 kW, 100 kW) ») : na = sans objet pour cette gamme
+export const oneTurbine = gamme => { const n = parseInt(String(gamme || "").trim(), 10); return n === 20 || n === 100; };
+export const isTurbB = r => !!r && (r.id === "tb" || /turbine\s*b\b/i.test(String(r.label || "")));
+export const vibRows = (model, gamme) => (model && Array.isArray(model.rows) && model.rows.length ? model.rows : VIB_DEFAULT).map(r => ({ id: r.id, label: r.label || "Point de mesure", freq: r.freq || "", limit: r.limit || "", na: oneTurbine(gamme) && isTurbB(r) }));
 const num = v => { const n = parseFloat(String(v == null ? "" : v).replace(",", ".").replace(/[^0-9.-]/g, "")); return isFinite(n) ? n : null; };
 // vibration au-dessus de la limite (limite lue comme nombre, ex. « 4,5 mm/s ») → true ; inconnu → null
 export const vibOver = (val, limit) => { const a = num(val), b = num(limit); return a == null || b == null ? null : a > b; };
-export function vibProgress(debug, rows) { const v = (debug && debug.vib) || {}; const done = rows.filter(r => String(v[r.id] || "").trim()).length; return { done, total: rows.length, over: rows.filter(r => vibOver(v[r.id], r.limit)).length }; }
+export function vibProgress(debug, rows0) { const v = (debug && debug.vib) || {}, rows = (rows0 || []).filter(r => !r.na); const done = rows.filter(r => String(v[r.id] || "").trim()).length; return { done, total: rows.length, over: rows.filter(r => vibOver(v[r.id], r.limit)).length }; }
 
 // ── v362 : vitesses de turbine — tableau turbines (lignes = points de mesure du modèle) × vitesses (colonnes), case = fréquence relevée.
 // Réglage : vibModel.speeds = [{ id, label }], vibModel.ranges = { [id turbine]: { [id vitesse]: { min, max } } } (Hz).
@@ -49,8 +52,8 @@ export function freqStatus(val, range) {
   if (lo == null && hi == null) return "norange";
   return (lo == null || v >= lo) && (hi == null || v <= hi) ? "in" : "out";
 }
-export function speedProgress(debug, model) {
-  const rows = vibRows(model), sps = vibSpeeds(model), v = (debug && debug.spd) || {};
+export function speedProgress(debug, model, gamme) {
+  const rows = vibRows(model, gamme).filter(r => !r.na), sps = vibSpeeds(model), v = (debug && debug.spd) || {};
   let done = 0, out = 0;
   rows.forEach(r => sps.forEach(sp => { const st = freqStatus(v[r.id] && v[r.id][sp.id], speedRange(model, r.id, sp.id)); if (st !== "empty") done++; if (st === "out") out++; }));
   return { done, total: rows.length * sps.length, out };

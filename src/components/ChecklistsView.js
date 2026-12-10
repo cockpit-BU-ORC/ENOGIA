@@ -137,7 +137,7 @@ function DebugModelView({ doc, commit }) {
 // v758 : sous-onglets soulignés (Tabs, V458), comme les onglets de la page
 export function ChecklistsView({ doc, commit, book, bookApi }) {
   const [tab, setTab] = useState("debug"), phone = useIsPhone();
-  const tabs = [{ id: "debug", label: "Checklist de debug" }, { id: "book", label: phone ? "Livret" : "Livret de configuration" }, { id: "vib", label: phone ? "Fréquences" : "Fréquences et vibrations" }];
+  const tabs = [{ id: "debug", label: "Checklist de debug" }, { id: "book", label: phone ? "Livret" : "Livret de configuration" }, { id: "vib", label: phone ? "Vitesses" : "Vitesses et vibrations" }];
   return <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
     <Tabs tabs={tabs} value={tab} onChange={setTab} label="Modèles des fiches de tests" />
     {tab === "debug" && <DebugModelView doc={doc} commit={commit} />}
@@ -216,23 +216,23 @@ function VibModelView({ doc, commit }) {
   const upd = (i, p) => { setRows(L => L.map((x, k) => (k === i ? { ...x, ...p } : x))); setDirty(true); };
   const save = async () => { const ok = await commit({ vibModel: { rows: rows.filter(r => r.label.trim()), speeds: speeds.filter(sp => sp.label.trim()), ranges, at: new Date().toISOString() } }); if (ok !== false) { setDirty(false); setMsg("Enregistré : s'applique à toutes les fiches de tests."); } else setMsg("L'enregistrement a échoué."); };
   return <section style={{ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
-    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><div style={{ flex: "1 1 320px" }}><div style={{ fontSize: 16, fontWeight: 600 }}>Fréquences turbines et vibrations</div>
-      <div style={{ fontSize: 13, color: T.ink500 }}>Étape de la checklist de debug : la fréquence est figée (affichée), le testeur saisit la vibration relevée ; au-dessus de la limite, la ligne passe en rouge.</div></div>
+    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><div style={{ flex: "1 1 320px" }}><div style={{ fontSize: 16, fontWeight: 600 }}>Vitesses turbines (rpm) et vibrations</div>
+      <div style={{ fontSize: 13, color: T.ink500 }}>Étape de la checklist de debug : la vitesse en rpm est figée (affichée), le testeur saisit la vibration relevée ; au-dessus de la limite, la ligne passe en rouge.</div></div>
       {dirty ? <button type="button" style={themeBtn("pri", "sm")} onClick={save}>Enregistrer</button> : <span style={{ fontSize: 13, color: T.ink500 }}>Enregistré</span>}</div>{/* v758 : « Enregistré » est un état, pas un bouton */}
     {msg && <div role="status" style={{ fontSize: FZ.sm, fontWeight: 600, color: /échoué/.test(msg) ? T.red600 : T.emerald600 }}>{msg}</div>}
     <div style={{ display: "grid", gridTemplateColumns: "minmax(120px,320px) minmax(90px,150px) minmax(90px,150px) auto", justifyContent: "start", gap: 6, alignItems: "center" }}>
-      {["Point de mesure", "Fréquence figée", "Limite de vibrations", ""].map(h => <div key={h} style={{ fontSize: 12, color: T.ink500 }}>{h}</div>)}
+      {["Point de mesure", "Vitesse figée (rpm)", "Limite de vibrations", ""].map(h => <div key={h} style={{ fontSize: 12, color: T.ink500 }}>{h}</div>)}
       {rows.map((r, i) => <React.Fragment key={r.id}>
         <input value={r.label} onChange={e => upd(i, { label: e.target.value })} aria-label="Point de mesure" style={field} />
-        <input value={r.freq} onChange={e => upd(i, { freq: e.target.value })} placeholder="ex. 500 Hz" aria-label={"Fréquence figée : " + r.label} style={field} />
+        <input value={r.freq} onChange={e => upd(i, { freq: e.target.value })} placeholder="ex. 30 000 rpm" aria-label={"Vitesse figée (rpm) : " + r.label} style={field} />
         <input value={r.limit} onChange={e => upd(i, { limit: e.target.value })} placeholder="ex. 4,5 mm/s" aria-label={"Limite de vibrations : " + r.label} style={field} />
         <button type="button" aria-label={"Retirer " + r.label} style={{ border: "none", background: "transparent", color: T.ink700, cursor: "pointer", fontFamily: T.font, fontSize: 12, fontWeight: 500, minHeight: 28, textDecoration: "underline", textUnderlineOffset: 3, justifySelf: "start" }} onClick={() => { setRows(L => L.filter((_, k) => k !== i)); setDirty(true); }}>Retirer</button>
       </React.Fragment>)}
     </div>
     <div><button type="button" onClick={() => { setRows(L => [...L, { id: nid("v"), label: "Nouveau point", freq: "", limit: "" }]); setDirty(true); }} style={{ border: "none", background: "transparent", color: T.ink700, fontWeight: 600, fontSize: FZ.sm, cursor: "pointer", fontFamily: T.font, minHeight: 28 }}>＋ Ajouter un point de mesure</button></div>
     <div style={{ borderTop: "1px solid " + T.line, paddingTop: 10 }}>
-      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Vitesses de turbine et plages de fréquence</h3>
-      <div style={{ fontSize: 13, color: T.ink500, marginTop: 2 }}>Colonnes = vitesses, lignes = turbines ci-dessus. Le testeur saisit la fréquence ; dans la plage (bornes comprises) la case passe en vert, sinon en rouge.</div>
+      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Vitesses de turbine et plages en rpm</h3>
+      <div style={{ fontSize: 13, color: T.ink500, marginTop: 2 }}>Colonnes = vitesses, lignes = turbines ci-dessus. Le testeur saisit la vitesse relevée (rpm) ; dans la plage (bornes comprises) la case passe en vert, sinon en rouge.</div>
     </div>
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
       {speeds.map((sp, i) => <span key={sp.id} style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
@@ -241,12 +241,12 @@ function VibModelView({ doc, commit }) {
       <button type="button" onClick={() => { setSpeeds(L => [...L, { id: nid("s"), label: "Nouvelle vitesse" }]); setDirty(true); }} style={{ border: "none", background: "transparent", color: T.ink700, fontWeight: 600, fontSize: FZ.sm, cursor: "pointer", fontFamily: T.font, minHeight: 28 }}>＋ Ajouter une vitesse</button>
     </div>
     {speeds.length > 0 && <div style={{ overflowX: "auto" }}><table style={{ borderCollapse: "collapse", minWidth: 160 + speeds.length * 190 }}>
-      <thead><tr><th style={{ textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 8px" }}>Turbine</th>{speeds.map(sp => <th key={sp.id} style={{ textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 8px" }}>{sp.label} · min – max (Hz)</th>)}</tr></thead>
+      <thead><tr><th style={{ textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 8px" }}>Turbine</th>{speeds.map(sp => <th key={sp.id} style={{ textAlign: "left", fontSize: 12, fontWeight: 500, color: T.ink500, padding: "6px 8px" }}>{sp.label} · min – max (rpm)</th>)}</tr></thead>
       <tbody>{rows.filter(rw => rw.label.trim()).map(rw => <tr key={rw.id}><td style={{ padding: "4px 8px", fontSize: FZ.sm, borderTop: "1px solid " + T.line }}>{rw.label}</td>
         {speeds.map(sp => { const g = (ranges[rw.id] || {})[sp.id] || {}; return <td key={sp.id} style={{ padding: "4px 8px", borderTop: "1px solid " + T.line }}><span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
-          <input value={g.min || ""} onChange={e => setRg(rw.id, sp.id, "min", e.target.value)} inputMode="decimal" placeholder="min" aria-label={"Fréquence minimale " + rw.label + " à " + sp.label} style={{ ...field, width: 72, textAlign: "right" }} />
+          <input value={g.min || ""} onChange={e => setRg(rw.id, sp.id, "min", e.target.value)} inputMode="decimal" placeholder="min" aria-label={"Vitesse minimale " + rw.label + " à " + sp.label} style={{ ...field, width: 72, textAlign: "right" }} />
           <span aria-hidden="true" style={{ color: T.ink500 }}>–</span>
-          <input value={g.max || ""} onChange={e => setRg(rw.id, sp.id, "max", e.target.value)} inputMode="decimal" placeholder="max" aria-label={"Fréquence maximale " + rw.label + " à " + sp.label} style={{ ...field, width: 72, textAlign: "right" }} /></span></td>; })}</tr>)}</tbody>
+          <input value={g.max || ""} onChange={e => setRg(rw.id, sp.id, "max", e.target.value)} inputMode="decimal" placeholder="max" aria-label={"Vitesse maximale " + rw.label + " à " + sp.label} style={{ ...field, width: 72, textAlign: "right" }} /></span></td>; })}</tr>)}</tbody>
     </table></div>}
   </section>;
 }

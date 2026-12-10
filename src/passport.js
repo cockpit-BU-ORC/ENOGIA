@@ -65,7 +65,7 @@ export const DEFAULT_ELEMENTS = [
   // v401 : remplis par la fiche de tests et le SAV (passportLive.js) — rien de prévu, une saisie à la main reste possible
   E("Tests", "livret", "Livret de configuration", [], { phase: "tests", opt: true }),
   E("Tests", "debugCk", "Checklist de debug", [], { phase: "tests", opt: true }),
-  E("Tests", "freqs", "Fréquences turbines", [], { phase: "tests", opt: true }),
+  E("Tests", "freqs", "Vitesses turbines", [], { phase: "tests", opt: true }),
   E("Tests", "vibs", "Vibrations", [], { phase: "tests", opt: true }),
   E("Tests", "fat", "Tests FAT", [], { phase: "tests", opt: true }),
   E("MES et SAV", "mesDate", "Mise en service", [], { phase: "mes", opt: true }),

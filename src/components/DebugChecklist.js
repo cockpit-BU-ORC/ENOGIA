@@ -26,16 +26,16 @@ export function DebugChecklistStep({ r, plan, saveTests, canMark, who, signApi, 
     const ok = openDebugPdf(async () => {
       let sign = null;
       if (debug.signed && signApi) { const imgs = (await signApi.load(r.pj)) || {}; sign = imgs.debug ? { ...debug.signed, img: imgs.debug.img } : debug.signed; }
-      const vv = debug.vib || {}, vib = vibRows(vibModel).map(x => { const o = vibOver(vv[x.id], x.limit); return { ...x, val: vv[x.id] || "", res: o == null ? "" : o ? "NOK" : "OK" }; });
-      const sps = vibSpeeds(vibModel), sv = debug.spd || {}, spd = sps.length ? { speeds: sps.map(s => s.label), rows: vibRows(vibModel).map(x => ({ label: x.label, cells: sps.map(sp => { const val = (sv[x.id] && sv[x.id][sp.id]) || "", rg = speedRange(vibModel, x.id, sp.id); return { val, min: rg.min, max: rg.max, st: freqStatus(val, rg) }; }) })) } : null;
+      const vv = debug.vib || {}, vib = vibRows(vibModel, r.gamme).map(x => { const o = vibOver(vv[x.id], x.limit); return x.na ? { ...x, freq: "N/A", limit: "", val: "N/A", res: "N/A" } : { ...x, val: vv[x.id] || "", res: o == null ? "" : o ? "NOK" : "OK" }; });
+      const sps = vibSpeeds(vibModel), sv = debug.spd || {}, spd = sps.length ? { speeds: sps.map(s => s.label), rows: vibRows(vibModel, r.gamme).map(x => ({ label: x.label, cells: sps.map(sp => { const val = x.na ? "N/A" : (sv[x.id] && sv[x.id][sp.id]) || "", rg = x.na ? {} : speedRange(vibModel, x.id, sp.id); return { val, min: rg.min, max: rg.max, st: x.na ? "empty" : freqStatus(val, rg) }; }) })) } : null;
       return { pj: r.pj, date: debug.date || todayIso(), name: debug.name || who, debug, sign, sections, vib, spd };
     });
     if (!ok) setErr("Le navigateur a bloqué la fenêtre du PDF : autorisez les fenêtres pour ce site.");
   };
-  const vpr = vibProgress(debug, vibRows(vibModel)), spr = speedProgress(debug, vibModel), rows = debug.rows || {};
+  const vpr = vibProgress(debug, vibRows(vibModel, r.gamme)), spr = speedProgress(debug, vibModel, r.gamme), rows = debug.rows || {};
   const [focusNok, setFocusNok] = useState(false);
   const noks = sections.flatMap(sx => sx.items.filter(it => rows[it.id] && rows[it.id].r === "nok").map(it => ({ label: it.label, pb: rows[it.id].pb })));
-  const extra = [...vibRows(vibModel).filter(x => vibOver((debug.vib || {})[x.id], x.limit)).map(x => ({ label: "Vibrations " + x.label, pb: "au-dessus de la limite" })), ...(spr.out ? [{ label: "Fréquences turbines", pb: spr.out + " hors plage" }] : [])];
+  const extra = [...vibRows(vibModel, r.gamme).filter(x => vibOver((debug.vib || {})[x.id], x.limit)).map(x => ({ label: "Vibrations " + x.label, pb: "au-dessus de la limite" })), ...(spr.out ? [{ label: "Vitesses turbines", pb: spr.out + " hors plage" }] : [])];
   const firstTodo = (sections.find(sx => sx.items.some(it => !(rows[it.id] && rows[it.id].r))) || {}).title;
   // v729 (maquette V730, point 1C) : récapitulatif en trois colonnes, les NOK en clair, une seule action « Continuer »
   return (<div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -44,7 +44,7 @@ export function DebugChecklistStep({ r, plan, saveTests, canMark, who, signApi, 
       <button type="button" onClick={() => { setFocusNok(false); setOpen(true); }} style={{ ...btn(false), border: "1px solid " + T.line, color: T.ink900 }}>{canMark ? (pr.done ? (firstTodo ? "Continuer · " + firstTodo : "Relire la checklist") : "Remplir la checklist") : "Voir la checklist"}</button>
     </div>
     <CheckRecap done={pr.done} total={pr.total} noks={[...noks, ...extra]} onOpenNok={() => { setFocusNok(true); setOpen(true); }}
-      detail={<>{sections.filter(sx => sx.items.some(it => rows[it.id] && rows[it.id].r)).map(sx => sx.title + " " + sx.items.filter(it => rows[it.id] && rows[it.id].r).length + " / " + sx.items.length).join(", ") || "Rien de renseigné"}<span style={{ display: "block", color: vpr.over || spr.out ? T.red600 : T.ink500 }}>Vibrations {vpr.done} / {vpr.total}{spr.total ? " · fréquences " + spr.done + " / " + spr.total + (spr.out ? " (" + spr.out + " hors plage)" : "") : ""}</span></>}
+      detail={<>{sections.filter(sx => sx.items.some(it => rows[it.id] && rows[it.id].r)).map(sx => sx.title + " " + sx.items.filter(it => rows[it.id] && rows[it.id].r).length + " / " + sx.items.length).join(", ") || "Rien de renseigné"}<span style={{ display: "block", color: vpr.over || spr.out ? T.red600 : T.ink500 }}>Vibrations {vpr.done} / {vpr.total}{spr.total ? " · vitesses " + spr.done + " / " + spr.total + (spr.out ? " (" + spr.out + " hors plage)" : "") : ""}</span></>}
       third={<><span style={{ fontSize: 12, color: T.ink500 }}>Signature</span>{pr.signed ? <><span style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 400, color: T.emerald600 }}>Signée</span><span style={{ fontSize: 13, color: T.ink700 }}>le {fd((debug.signed.at || "").slice(0, 10))} par {debug.signed.name}</span></>
         : <><span style={{ fontFamily: T.fontDisplay, fontSize: 20, fontWeight: 400 }}>Pas encore signée</span><span style={{ fontSize: 13, color: T.ink500 }}>{pr.done < pr.total ? "Encore " + (pr.total - pr.done) + " contrôle" + (pr.total - pr.done > 1 ? "s" : "") + " à renseigner" : "Prête à signer"}</span></>}</>} />
     {err && <div role="alert" style={{ fontSize: FZ.xs, color: T.red600, fontWeight: 500 }}>{err}</div>}
@@ -67,7 +67,7 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
   };
   const changedAfter = debug.signed && debug.at && debug.at > debug.signed.at;
   // v729 (maquette V730, point 1A) : une ligne par contrôle, OK / NOK à droite, détails seulement sur un NOK
-  const vr = vibRows(vibModel), vpr = vibProgress(debug, vr), spr = speedProgress(debug, vibModel);
+  const vr = vibRows(vibModel, r.gamme), vpr = vibProgress(debug, vr), spr = speedProgress(debug, vibModel, r.gamme);
   // v752 (demandé : « impossible de valider le debug si tout n'est pas rempli ») : contrôles, vibrations et fréquences
   const empty = (pr.total - pr.done) + Math.max(0, (vpr.total || 0) - (vpr.done || 0)) + Math.max(0, (spr.total || 0) - (spr.done || 0)), emptyWhy = empty ? "Encore " + empty + " ligne" + (empty > 1 ? "s" : "") + " à remplir avant de signer" : "";
   const secs = sections.map(s => ({ id: s.id, title: s.title, items: s.items.filter(it => !focusNok || (rows[it.id] && rows[it.id].r === "nok")).map(it => ({ id: it.id, label: it.label, hint: it.hint, opt: it.opt, st: (rows[it.id] && rows[it.id].r) || "", det: rows[it.id] || {} })) })).filter(s => !focusNok || s.items.length);
@@ -76,7 +76,7 @@ function DebugChecklistDialog({ r, plan, saveTests, canMark, who, signApi, SignF
     head={<><label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink500 }}>Date<input type="date" disabled={!canMark} value={debug.date || todayIso()} onChange={e => setHead({ date: e.target.value })} style={{ ...field(), width: 140, fontSize: 13 }} /></label>
       <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.ink500 }}>Testeur<input disabled={!canMark} key={"n" + (debug.name || who)} defaultValue={debug.name || who} onBlur={e => { const v = e.target.value.trim(); if (v !== (debug.name || who)) setHead({ name: v }); }} style={{ ...field(), width: 180, fontSize: 13 }} /></label></>}
     sections={secs} onMark={(it, v) => setRow(it.id, { r: v })} onDetail={(it, f, v) => setRow(it.id, { [f]: v })}
-    tail={focusNok ? [] : [{ id: "tail-vibfreq", title: "Fréquences et vibrations", done: vpr.done + spr.done, total: vpr.total + spr.total, bad: vpr.over + spr.out, node: <VibBlock plan={plan} rows={vr} model={vibModel} canMark={canMark} saveTests={saveTests} who={who} canAdmin={!!saveModel} /> }]}
+    tail={focusNok ? [] : [{ id: "tail-vibfreq", title: "Vitesses et vibrations", done: vpr.done + spr.done, total: vpr.total + spr.total, bad: vpr.over + spr.out, node: <VibBlock plan={plan} gamme={r.gamme} rows={vr} model={vibModel} canMark={canMark} saveTests={saveTests} who={who} canAdmin={!!saveModel} /> }]}
     foot={<>
       {debug.signed ? <span style={{ fontSize: 12, fontWeight: 500, color: changedAfter ? T.amber600 : T.emerald600 }}>Signée le {fd(debug.signed.at.slice(0, 10))} par {debug.signed.name}{changedAfter ? " · modifiée depuis, à signer de nouveau" : ""}</span> : null}
       {err && <span role="alert" style={{ fontSize: FZ.xs, color: T.red600, fontWeight: 500 }}>{err}</span>}

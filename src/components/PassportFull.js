@@ -248,7 +248,7 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const prodM = useProdModel(!!prodDoc);
   const safe = (fn, d, what) => { try { return fn() || d; } catch (e) { console.warn("Passeport : " + what + " ignoré(s)", e); return d; } };
   const turb = useMemo(() => safe(() => (prodDoc && prodM ? turbineOf(prodDoc, data || [r], pj, x => getPjMeta(x.pj, x), prodM.buildNeeds) : null), null, "turbines"), [prodDoc, prodM, data, r]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tests = useMemo(() => safe(() => testsLive(testsDoc, pj), {}, "tests"), [testsDoc, pj]);
+  const tests = useMemo(() => safe(() => testsLive(testsDoc, pj, r.gamme), {}, "tests"), [testsDoc, pj, r.gamme]);
   const sav = useMemo(() => safe(() => savLive(savDoc, pj), {}, "SAV"), [savDoc, pj]);
   const scopes = useMemo(() => safe(() => achatScopes(achatsDoc, pj), {}, "achats"), [achatsDoc, pj]);
   const achats = useMemo(() => safe(() => achatsOf(achatsDoc, pj), null, "achats"), [achatsDoc, pj]);
@@ -346,7 +346,7 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
         <Section id="tests" title="Tests" sub={r.tests ? "du " + fd(r.tests) + (r.testsFin ? " au " + fd(r.testsFin) : "") : ""}>
           <Grid>
             <Cell k="Banc" v={r.banc ? "Banc " + r.banc : ""} src="planificateur" srcK="plan" />
-            {[["livret", "Livret de configuration"], ["debugCk", "Checklist de debug"], ["freqs", "Fréquences turbines"], ["vibs", "Vibrations"], ["fat", "Tests FAT"]].map(([k, l]) =>
+            {[["livret", "Livret de configuration"], ["debugCk", "Checklist de debug"], ["freqs", "Vitesses turbines"], ["vibs", "Vibrations"], ["fat", "Tests FAT"]].map(([k, l]) =>
               <Cell key={k} k={l} v={tests[k] ? tests[k].v : ""} bad={tests[k] && tests[k].bad} src="fiche de tests" srcK="ts" />)}
             <Cell k="Version software" v={design.software} edit={ed("design.software")} src={design.software ? "CdP" : ""} srcK="cdp" />
           </Grid>

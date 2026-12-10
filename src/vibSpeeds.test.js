@@ -30,3 +30,16 @@ describe("vitesses de turbine (v362)", () => {
     expect(speedProgress(null, { rows: [] })).toEqual({ done: 0, total: 0, out: 0 });
   });
 });
+
+// v798 : turbine B sans objet (N/A) sur les gammes à une seule turbine (20 kW, 100 kW)
+test("une seule turbine : turbine B N/A, hors des comptes", () => {
+  const { vibRows, oneTurbine, vibProgress, speedProgress } = require("./testFiche");
+  expect(oneTurbine("20LTV2")).toBe(true); expect(oneTurbine("100MT")).toBe(true); expect(oneTurbine("180LT")).toBe(false); expect(oneTurbine("")).toBe(false);
+  const rows = vibRows(null, "100MT");
+  expect(rows.map(r => r.na)).toEqual([false, true]);
+  expect(vibRows(null, "180LT").every(r => !r.na)).toBe(true);
+  expect(vibProgress({ vib: { ta: "2" } }, rows)).toMatchObject({ done: 1, total: 1 });
+  const model = { speeds: [{ id: "s1", label: "30 000 rpm" }] };
+  expect(speedProgress({ spd: { ta: { s1: "30000" } } }, model, "20LTV2")).toMatchObject({ done: 1, total: 1 });
+  expect(speedProgress({}, model, "180LT").total).toBe(2);
+});
