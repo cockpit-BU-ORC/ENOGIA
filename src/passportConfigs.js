@@ -30,7 +30,7 @@ export function fabOf(L, id, cid) {
   if (id === "bouchages") return X.inj && Array.isArray(X.inj.plugs) ? String(plugCount(X)) : "";
   if (id === "software") return (X.design || {}).software || "";
   if (DESIGN_IDS.has(id) && has((X.design || {})[id])) return X.design[id];
-  const v = (X.comps || {})[cid || id]; return v === NR ? "Non requis" : v || "";
+  const v = (X.comps || {})[cid || id]; return v === NR ? NA : v || "";
 }
 const uniq = L => [...new Set(L.filter(has).map(String))];
 // v643 (demandé : « si je mets à jour la configuration machine, ça doit se mettre à jour dans la fiche de lancement de fab — tout doit se
@@ -104,7 +104,7 @@ function machineCol(fam0, id, el, comp, doc) {
   const base = id === "tension" || id === "freq" || id === "neutre" ? lists[id] || [] : SUP_BASE[id] ? lists[SUP_BASE[id]] || [] : id === "bouchages" ? Array.from({ length: 13 }, (_, i) => String(i)) /* v665 : jusqu'à 12, selon l'injecteur */ : el.opts || [];
   // v641 : mitraillettes Oui / Non par défaut ; v644 : tant que leurs réponses n'ont pas été réglées
   const own = uniq([...base, ...((cc && cc.opts) || [])]), yesno = YES_NO.has(id) && !own.length;
-  const opts = yesno ? ["Oui", "Non"] : uniq([...own, ...(cc && cc.kind === "option" ? ["Non requis"] : [])]);
+  const opts = yesno ? ["Oui", "Non"] : uniq([...own, ...(cc && cc.kind === "option" ? [NA] : [])]);
   // référence : aucune pour la turbine (V415), dans les composants de la fiche pour un composant seul, sinon dans les références de la gamme
   const refKind = TURB_STD_OFF.has(id) ? "" : comp || id === "vprop" ? "comp" : "std";
   const fabPath = fabPathOf(doc, id, cid), sup = !!SUP_BASE[id];
@@ -140,7 +140,11 @@ export function machineColumns(doc) {
 //   installé = valeur réelle relevée (real) si quelqu'un a signalé autre chose, sinon le nécessaire (bon du premier coup) ;
 //   état : ok (conforme), diff (installé ≠ nécessaire : à modifier), undef (rien de défini) ; own = choix propre (nécessaire ≠ référence).
 // o.fab / o.ref : valeur de la fiche de lancement de fab et référence, si elles ne se lisent pas dans comps / standards
-const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+// v797 (demandé : « des fois j'ai non requis et N/A, mettre N/A partout ; une cellule N/A doit être grisée ») : un seul mot, N/A
+export const NA = "N/A";
+export const isNa = v => /^\s*(n\/a|non requis)\s*$/i.test(String(v == null ? "" : v));
+export const naWord = v => (isNa(v) ? NA : v);
+const same = (a, b) => String(naWord(a) || "").trim().toLowerCase() === String(naWord(b) || "").trim().toLowerCase();
 // v641 (demandé : « si j'ai l'info dans le reste du passeport comme les roues, injecteurs, tension, pompe cycle… elle doit être aussi dans
 // la configuration machine et dans le tableau ») : o.live = { act, fill } venus des autres pages —
 //   act  = ce qui est réellement monté (Turbines : roue, injecteur, bouchages ; SAV : pièce changée) → installé, s'il n'y a pas de relevé à la main ;
@@ -152,20 +156,30 @@ export function machineState(x, id, L, o) {
   const lv = (o && o.live) || {}, la = lv.act && has(lv.act.v) ? lv.act : null, lf = lv.fill && has(lv.fill.v) ? lv.fill : null, lx = la || lf;
   // v643 : pour un élément de la fiche de lancement de fab (o.fabFirst), la fiche fait foi ; la configuration voulue ne sert qu'aux autres
   const useOwn = has(own) && !(o && o.noOwn) && !(o && o.fabFirst && has(comp));
-  const need = useOwn ? String(own) : has(comp) ? String(comp) : ref ? ref : lx ? String(lx.v) : "", needSrc = useOwn ? "cfg" : has(comp) ? "fab" : ref ? "ref" : lx ? "live" : "";
-  const manual = !!(real && has(real.v)), actSet = manual || !!la, act = manual ? String(real.v) : la ? String(la.v) : need;
+  let need = useOwn ? String(own) : has(comp) ? String(comp) : ref ? ref : lx ? String(lx.v) : "", needSrc = useOwn ? "cfg" : has(comp) ? "fab" : ref ? "ref" : lx ? "live" : "";
+  const manual = !!(real && has(real.v)), actSet = manual || !!la, act = naWord(manual ? String(real.v) : la ? String(la.v) : need);
+  need = naWord(need);
   const state = !has(need) && !actSet ? "undef" : actSet && has(need) && !same(act, need) ? "diff" : "ok";
   return { need, needSrc, needLive: needSrc === "live" ? lx.src || "" : "", ref, act, actSet, actSrc: manual ? real.src || "" : la ? la.src || "" : "", actAt: manual ? real.at || "" : "", actBy: manual ? real.by || "" : "", state, own: has(need) && has(ref) && !same(need, ref),
     // v694 : roue, injecteur, bouchages (o.track) — le monté vient de la page Turbines ; tant qu'elle n'a rien monté : « pas encore monté »
     wait: !!(o && o.track) && !manual && !la && has(need) };
 }
 // valeurs venues des autres pages pour une machine : { [élément]: { act, fill } } (turb = turbineOf / turbinesByPj, sav = savLive, scopes = achatScopes)
+// v797 (demandé : « des numéros ENOGIA EXXXXX, il faut mettre le nom des composants comme CRN45-3 pour la pompe cycle ») :
+// nom d'un article commandé = la réponse connue de l'élément contenue dans sa désignation (la plus longue), sinon la désignation ; jamais le code article
+const squash = s => String(s || "").toLowerCase().replace(/[\s\-_.]/g, "");
+export function compName(names, opts) {
+  const list = (names || []).filter(has); if (!list.length) return "";
+  const known = (opts || []).filter(o => has(o) && !isNa(o) && squash(o).length >= 3).sort((a, b) => squash(b).length - squash(a).length);
+  for (const n of list) { const hit = known.find(o => squash(n).includes(squash(o))); if (hit) return String(hit); }
+  return String(list[0]).trim();
+}
 export function liveOfPj({ turb, sav, scopes, doc }) {
   const out = {}, put = (el, k, v, src) => { if (el && has(v)) { (out[el] = out[el] || {})[k] = { v: String(v), src }; } };
   const t = turbLive(turb); ["roue", "injecteur", "bouchages"].forEach(k => { if (t[k]) put(k, "act", t[k].v, "Turbines"); });
   Object.entries(sav || {}).forEach(([k, x]) => { if (x && x.sav && has(x.v)) put(k, "act", x.v, x.src || "SAV"); });
   const S = scopes || {};
-  elementsOf(doc).forEach(e => { if (!e.achat || !e.scope) return; const a = S[String(e.scope).toUpperCase()]; if (a && (a.refs || []).length) put(e.id, "fill", a.refs[0], "Achats" + ((a.pos || []).length ? " · " + a.pos[0] : "")); });
+  elementsOf(doc).forEach(e => { if (!e.achat || !e.scope) return; const a = S[String(e.scope).toUpperCase()]; const nm = a && compName(a.names, answersOf(doc, e.id).opts); if (nm) put(e.id, "fill", nm, "Achats" + ((a.pos || []).length ? " · " + a.pos[0] : "")); });
   return out;
 }
 export const MACHINE_STATE_LABEL = { ok: "Conforme", diff: "À modifier", undef: "À définir" };
@@ -225,7 +239,7 @@ export function needWrites(doc, pj, gamme, c, v, by, refV) {
     return { P, P0, L, L0, M: String(M0[key] == null ? "" : M0[key]) === String(mv == null ? "" : mv) ? null : { [key]: mv }, M0 };
   }
   if (!c.fabPath) return { P: setCfg(doc, pj, gamme, c.el, v, by), P0, L: null, L0 };
-  const val = has(v) ? v : refV || "", fv = val === "Non requis" ? NR : val;
+  const val = has(v) ? v : refV || "", fv = isNa(val) ? NR : val;
   return { P: setCfg(doc, pj, gamme, c.el, "", by), P0, L: String((c.fabPath.split(".").reduce((o, k) => (o || {})[k], L0)) || "") === String(fv) ? null : setLaunch(L0, c.fabPath, fv, by), L0 };
 }
 // v643 : enregistre une série de needWrites (machines liées comprises) : fiche de lancement de fab puis passeport ; « Annuler » remet tout

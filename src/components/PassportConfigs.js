@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { T, FZ, btn, inkOn, isDarkMode } from "../theme";
 import { PjPlate, getPjMeta, isEpc } from "../pjMeta";
 import { Segmented, ChipGroup, tableTh, tableTd, notify, NavIcon } from "./SharedUI";
-import { configColumns, configRows, liveOfPj, linksOf, needWrites, saveNeedWrites, addedOf, addElement, setOff } from "../passportConfigs";
+import { isNa, configColumns, configRows, liveOfPj, linksOf, needWrites, saveNeedWrites, addedOf, addElement, setOff } from "../passportConfigs";
 import { turbinesByPj } from "../pjDossier";
 import { savLive } from "../passportLive";
 import { useProdModel } from "../prodModel";
@@ -81,10 +81,10 @@ const rgba = (h, a) => { const n = parseInt(String(h).slice(1), 16); return "rgb
 const tintA = () => (isDarkMode() ? 0.22 : 0.13);
 const onCard = c => "linear-gradient(" + c + "," + c + ")," + T.card; // teinte posée sur la carte (fond opaque pour les en-têtes collés)
 const famC = c => c.fcolor || FAMILY_COLOR[c.fid] || T.ink500; // v644 : couleur portée par la catégorie
-const tone = st => (!st ? "info" : st.state === "diff" ? "diff" : st.state === "undef" ? "undef" : st.wait ? "wait" : st.own ? "own" : "ok"); // v694 : wait = prévu, pas encore monté (Turbines)
-const cellBg = (k, fc) => k === "wait" ? T.surface : fc && (k === "ok" || k === "own") ? rgba(fc, tintA() * 1.7) : k === "diff" ? T.amber500 : k === "own" ? T.info100 || T.surface : k === "ok" ? T.emerald100 : k === "undef" ? "repeating-linear-gradient(135deg," + T.surface + " 0 6px," + T.panelDim + " 6px 12px)" : T.surface;
-const cellInk = (k, fc) => k === "wait" ? T.ink500 : k === "diff" ? inkOn(T.amber500) : fc && (k === "ok" || k === "own") ? T.ink900 : k === "own" ? T.info600 : k === "ok" ? T.emerald600 : T.ink700;
-const barBg = (k, fc) => k === "diff" ? T.amber500 : k === "own" ? T.info500 : k === "ok" ? fc || T.emerald600 : T.panelDim;
+const tone = st => (!st ? "info" : isNa(st.state === "diff" ? st.need : st.act) ? "na" /* v797 : N/A grisé */ : st.state === "diff" ? "diff" : st.state === "undef" ? "undef" : st.wait ? "wait" : st.own ? "own" : "ok"); // v694 : wait = prévu, pas encore monté (Turbines)
+const cellBg = (k, fc) => k === "na" ? T.panelDim : k === "wait" ? T.surface : fc && (k === "ok" || k === "own") ? rgba(fc, tintA() * 1.7) : k === "diff" ? T.amber500 : k === "own" ? T.info100 || T.surface : k === "ok" ? T.emerald100 : k === "undef" ? "repeating-linear-gradient(135deg," + T.surface + " 0 6px," + T.panelDim + " 6px 12px)" : T.surface;
+const cellInk = (k, fc) => k === "na" ? T.ink500 : k === "wait" ? T.ink500 : k === "diff" ? inkOn(T.amber500) : fc && (k === "ok" || k === "own") ? T.ink900 : k === "own" ? T.info600 : k === "ok" ? T.emerald600 : T.ink700;
+const barBg = (k, fc) => k === "na" ? T.panelDim : k === "diff" ? T.amber500 : k === "own" ? T.info500 : k === "ok" ? fc || T.emerald600 : T.panelDim;
 const SRC_L = { cfg: "configuration voulue", fab: "fiche de lancement de fab", ref: "référence de la gamme", live: "repris d'une autre page" };
 // position d'une bulle : sous la case, au-dessus si elle sortirait de l'écran
 const popPos = (at, W, H) => ({ left: Math.max(8, Math.min(at.left, window.innerWidth - W - 8)), top: at.bottom + 6 + H > window.innerHeight - 8 ? Math.max(8, at.top - H - 6) : at.bottom + 6 });
@@ -307,7 +307,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   useEffect(() => { const el = boxEl.current, tr = el && el.querySelector("tbody tr[data-row]"); const h = tr && tr.getBoundingClientRect().height; if (h && Math.abs(h - rowH) > 0.5) setRowH(h); }, [rowH, list.length, fold]); // hauteur réelle d’une rangée (mesurée une fois affichée)
   const MARGE = 12, first = Math.max(0, Math.floor((win.top - FAM_H - HEAD_H) / rowH) - MARGE), last = Math.min(list.length, first + Math.ceil(win.h / rowH) + 2 * MARGE);
   // valeurs déjà utilisées dans une colonne (proposées dans la bulle quand l'élément n'a pas de liste de choix)
-  const seenOf = c => sortOpts(all.flatMap(x => { const s2 = x.cells[c.k].st; return s2 ? [s2.need, s2.actSet ? s2.act : ""] : []; }).filter(v => has(v) && v !== "Non requis"));
+  const seenOf = c => sortOpts(all.flatMap(x => { const s2 = x.cells[c.k].st; return s2 ? [s2.need, s2.actSet ? s2.act : ""] : []; }).filter(v => has(v) && !isNa(v)));
   const th = tableTh(), td = tableTd({ dense: true, h: CELL_H + 5 });
   const { totDiff, okM, nD, nO } = useMemo(() => ({ totDiff: base.reduce((a, x) => a + x.nd, 0), okM: base.filter(x => !x.nd).length, nD: base.filter(x => x.nd).length, nO: base.filter(x => x.no).length }), [base]);
   const famN = useMemo(() => new Map(fams.map(f => [f.l, base.reduce((a, x) => a + f.cols.filter(c => x.cells[c.k].st && x.cells[c.k].st.state === "diff").length, 0)])), [fams, base]); // v639 : une fois, pas à chaque défilement
@@ -358,7 +358,7 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
         : <p style={{ margin: 0, padding: 20, color: T.ink500, fontSize: FZ.sm }}>Aucun PJ dans ce filtre</p>}
     </div>
     <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", fontSize: FZ.xs, color: T.ink500 }}>
-      {[["diff", "à modifier (la case montre le prévu)"], ["own", "prévu différent de la référence (cerclé)"], ["undef", "à définir"], ["wait", "turbine : prévu, pas encore monté (pointillé)"]].map(([k, l]) => <span key={k} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><i aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 4, background: cellBg(k), boxShadow: k === "own" ? "inset 0 0 0 1.5px " + T.info600 : "inset 0 0 0 1px " + T.line, ...(k === "wait" ? { outline: "1px dashed " + T.ink500, outlineOffset: -2 } : null) }} />{l}</span>)}
+      {[["diff", "à modifier (la case montre le prévu)"], ["own", "prévu différent de la référence (cerclé)"], ["undef", "à définir"], ["na", "N/A (sans objet)"], ["wait", "turbine : prévu, pas encore monté (pointillé)"]].map(([k, l]) => <span key={k} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><i aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 4, background: cellBg(k), boxShadow: k === "own" ? "inset 0 0 0 1.5px " + T.info600 : "inset 0 0 0 1px " + T.line, ...(k === "wait" ? { outline: "1px dashed " + T.ink500, outlineOffset: -2 } : null) }} />{l}</span>)}
       <span>conforme : teinte de la famille</span>
       <span>Clic sur une famille : la replier ou la déplier · clic sur une case : {edit ? "prévu et monté" : "le détail (lecture seule)"}{gk ? " · ligne « Référence " + gk + " » : référence de la gamme" : " · choisissez une gamme pour régler sa référence"}</span></div>
     {pop && (pop.ref ? <CellPop at={pop.at} title={pop.c.l} sub={"Référence de la gamme " + gk} value={refVal(pop.c)} opts={pop.c.opts} onPick={v => pickRef(pop.c, v)} onClose={closePop} />

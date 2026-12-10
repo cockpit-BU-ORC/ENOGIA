@@ -12,7 +12,7 @@ import { componentsOf, elecListsOf, ELEC_LABEL, sortOpts } from "../launchFab";
 import { PumpCycleSettings } from "./PumpCycleSettings"; // v676
 import { MoreMenu } from "./MoreMenu"; // v777
 
-const KIND = { choix: ["Choisi par le CdP", "un bouton par choix ; référence par gamme possible"], achat: ["Suivi par Achats", "commande et livraison lues dans Achats / Appro ; pas de référence"], option: ["Optionnel", "comme « choisi », avec « Non requis »"] };
+const KIND = { choix: ["Choisi par le CdP", "un bouton par choix ; référence par gamme possible"], achat: ["Suivi par Achats", "commande et livraison lues dans Achats / Appro ; pas de référence"], option: ["Optionnel", "comme « choisi », avec « N/A »"] };
 const ro = () => notify("Lecture seule : les réglages du passeport se modifient par le propriétaire et les admins de la page", "info");
 
 // pastilles + champ « Entrée pour ajouter »

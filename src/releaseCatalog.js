@@ -2539,4 +2539,7 @@ export const RELEASE_CATALOG = [
   { v: "796", t: "Livret sans numéros devant les titres", items: [
     ["Tests", "réglage book.noNum du livret (bascule « Numéros devant les titres » de BookEditor, setNoNum) ; numéros lus par stepNums / withNum (bookEdit.js, testé) dans l'éditeur et BookReader ; noNum suit snapOf et les versions, bookDiff le signale (« numéros des titres retirés »)"],
   ] },
+  { v: "797", t: "Configuration machine : noms des composants et N/A", items: [
+    ["Passeport ORC", "achatScopes garde la désignation (names) ; liveOfPj et raiPrefill écrivent le nom (compName : réponse connue contenue dans la désignation, sinon la désignation), jamais le code article ; NA / isNa / naWord (passportConfigs.js, testés) : « Non requis » s'écrit N/A, case grisée (tone na) dans Configurations"],
+  ] },
 ];

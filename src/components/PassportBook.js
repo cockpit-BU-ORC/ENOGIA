@@ -173,7 +173,7 @@ function Sheet({ s, onClose, vars }) {
       {opts.length ? <div className="pb-opts" role="group" aria-label={s.title}>
         {opts.map((o, i) => <button key={o} type="button" className="pb-opt" aria-pressed={s.value === o} autoFocus={i === 0 && !P.length ? AF : undefined} onClick={() => pick(s.value === o ? "" : o)}>
           <span>{o}{o === s.refV && <small> référence de la gamme</small>}</span><span className="pb-ck" aria-hidden="true">✓</span></button>)}
-        {s.nr && <button type="button" className="pb-opt" aria-pressed={s.value === NR} onClick={() => pick(s.value === NR ? "" : NR)}><span>Non requis</span><span className="pb-ck" aria-hidden="true">✓</span></button>}
+        {s.nr && <button type="button" className="pb-opt" aria-pressed={s.value === NR} onClick={() => pick(s.value === NR ? "" : NR)}><span>N/A</span><span className="pb-ck" aria-hidden="true">✓</span></button>}
       </div> : null}
       {(s.free || !opts.length) && <div style={{ display: "flex", gap: 8, marginTop: opts.length ? 10 : 0 }}>
         <input className="pp2-in" style={{ flex: 1, minHeight: 44 }} autoFocus={opts.length ? undefined : AF} value={t} placeholder={opts.length ? "Autre valeur" : "Valeur"} aria-label={s.title} onChange={e => setT(e.target.value)} onKeyDown={e => { if (e.key === "Enter") pick(t.trim()); }} />

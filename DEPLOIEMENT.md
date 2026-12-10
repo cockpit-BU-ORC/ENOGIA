@@ -7211,3 +7211,13 @@ Demandé : « pouvoir aussi enlever les chiffres devant le titre (2.1, 4.5 etc) 
 - Numéros lus par `stepNums` / `withNum` (src/bookEdit.js, testé) : éditeur, BookReader (sommaire, titre, frise, récapitulatif, reprise), liste des chapitres de la fiche Tests ; numéro de chapitre masqué aussi.
 - `snapOf` garde `noNum` ; `sameBook` et `bookDiff` le voient (« numéros des titres retirés / remis ») ; « tous les PJ » / « seulement ce PJ » comme pour tout changement.
 - Aucune clé `localStorage`. Fichiers : bookEdit.js (+ test), bookVersions.js, BookEditor.js, TestFiche.js.
+
+## V797 — Configuration machine : noms des composants et N/A
+
+Demandé : « des numéros ENOGIA EXXXXX, il faut mettre le nom des composants comme CRN45-3 pour la pompe cycle » ; « des fois j'ai non requis et N/A, mettre N/A partout ; une cellule N/A doit être grisée ».
+
+- `achatScopes` (passport.js) garde la désignation des articles (`names`) à côté des codes (`refs`).
+- `liveOfPj` (valeur reprise d'Achats) et `raiPrefill` (RAI) écrivent le nom : `compName` cherche une réponse connue de l'élément dans la désignation (« POMPE … CRN 45-3 … » → CRN45-3), sinon la désignation entière ; le code article n'est plus montré. Valeurs recalculées à l'affichage : rien à migrer.
+- `NA`, `isNa`, `naWord` (passportConfigs.js) : « Non requis » s'écrit N/A (Configurations, passeport, fiche de lancement de fab, Réglages) ; « N/A » ajouté aux choix des Normes ; N/A et Non requis sont la même valeur pour la comparaison prévu / monté.
+- Configurations : case N/A grisée (`tone` « na »), ajoutée à la légende.
+- Aucune clé `localStorage`. Fichiers : passport.js, passportConfigs.js (+ tests), launchFab.js, PassportConfigs.js, PassportBook.js, PassportFull.js, PassportSettings.js.

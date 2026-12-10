@@ -184,3 +184,19 @@ test("v695 : composants ajoutés ou retirés par machine", () => {
   expect(setOff(doc, "PJ1", "pompeCycle", false).off).toEqual({});
   expect(setOff(doc, "PJ1", "x_pompe_de_relevage", true).add).toEqual({});
 });
+
+// v797 : nom du composant pris dans la désignation Achats (jamais le code article) ; N/A seul mot
+test("compName : réponse connue contenue dans la désignation, sinon la désignation", () => {
+  const { compName, isNa, naWord } = require("./passportConfigs");
+  expect(compName(["POMPE CYCLE GRUNDFOS CRN 45-3 A-F-A-E"], ["CRN45-2", "CRN45-3", "CRN45"])).toBe("CRN45-3");
+  expect(compName(["Variateur MD520"], [])).toBe("Variateur MD520");
+  expect(compName([], ["CRN45-3"])).toBe("");
+  expect(isNa("Non requis")).toBe(true); expect(isNa("n/a")).toBe(true); expect(isNa("Non")).toBe(false);
+  expect(naWord("Non requis")).toBe("N/A");
+});
+test("achatScopes garde la désignation de l'article", () => {
+  const { achatScopes } = require("./passport");
+  const doc = { projets: { f: { id: "f", machine: "PJ1" } }, composants: { a: { ref: "E01234", designation: "Pompe CRN45-3", famille: "POMPE" } }, lignes: { l: { projetId: "f", composantId: "a" } }, po: {} };
+  const s = achatScopes(doc, "PJ1", "2026-12-10");
+  expect(s.POMPE.refs).toEqual(["E01234"]); expect(s.POMPE.names).toEqual(["Pompe CRN45-3"]);
+});

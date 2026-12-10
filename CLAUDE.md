@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans la configuration machine, un composant s'écrit par son nom (`compName` sur la désignation d'Achats), jamais par son code article ENOGIA ; « sans objet » s'écrit N/A (`NA`, `isNa`), jamais « Non requis », et sa case est grisée. (V797)
 - un numéro d'étape du livret (« 2.1 ») se lit par `stepNums` / `withNum` (bookEdit.js), jamais calculé dans une vue : le livret peut être réglé sans numéros (`book.noNum`). (V796)
 - dans Finance, un montant se lit et s'écrit au centime (`eur` / `cents` de cashBoardUi : centimes seulement s'il en a), jamais arrondi à l'euro dans un champ de saisie. (V795)
 - une étape a la même couleur partout (état d'un PJ et barre du Gantt / Calendrier : `ETAT_META` = `STAGE_HUES`, une seule couleur de production au Gantt) ; un retard se marque par `LateMark` (horloge), jamais un losange ; un autre défaut rouge = point rond ; deux polices seulement (Funnel Display, Satoshi : `T.fontMono` = Satoshi). Remplace le losange de V724 / V782 et JetBrains Mono. (V794)
@@ -265,12 +266,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V797** : **Configuration machine, noms et N/A** : composant commandé écrit par son nom (CRN45-3) et non son code article ; « Non requis » → N/A partout, case N/A grisée.
 - **V796** : **Livret sans numéros devant les titres** : bascule « Numéros devant les titres » dans « Modifier le livret » (2.1, 4.5… et numéros de chapitre retirés partout où le livret se lit).
 - **V795** : **Montants au centime dans Finance** : jalons, contrat et encaissements acceptent deux décimales ; un montant rond reste sans centimes.
 - **V794** : **Une couleur par étape, horloge pour les retards** : maquette v794 codée (A2 avec une seule couleur de production au Gantt, B1 horloge, C2 deux polices).
 - **V793** : **SAV / MES, sous-pages plus lisibles** : maquette v793 codée (B1, C1 ; Compétences inchangée : disponibilités en mots, Parc en cinq colonnes, KPI sans cases vides, demandes sans trait orange).
 - **V792** : **Rapport CODIR plus lisible** : maquette v792 codée (A1, B1, C1 : barre sur une ligne avec date en mots et croix, raccourcis en liens, risque en point + mot, onglets au téléphone ; pages imprimées inchangées).
-- **V791** : **Onboarding RH plus lisible** : maquette v791 codée (A1, B1, C1 : liste en cinq colonnes sans défilement de côté, fiche lue puis « Modifier », case Validé verte et état en mots, dates en mots ; kit régénéré).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

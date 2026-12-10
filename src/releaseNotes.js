@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v797",
+    date: "2026-12-10",
+    title: "V797 : configuration machine, noms des composants et N/A",
+    items: [
+      { t: "Passeport ORC", d: "Un composant commandé dans Achats s'écrit par son nom (CRN45-3) et non plus par son code article ; « Non requis » devient « N/A » partout, et une case N/A est grisée" },
+    ],
+  },
+  {
     id: "2026-12-v796",
     date: "2026-12-10",
     title: "V796 : livret sans numéros devant les titres",

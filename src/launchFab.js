@@ -29,7 +29,7 @@ export const DESIGN_FIELDS = [
   { id: "armoireSup", label: "Armoire supplémentaire", opts: ["Non", "Oui"] },
   // v768 : choix du code machine (machineCode.js)
   { id: "fluide", label: "Fluide", opts: ["TMC-1230", "Solstice R1233zd"] },
-  { id: "normes", label: "Normes", opts: ["CE (Europe)", "Japon", "US / Canada", "Marine"] },
+  { id: "normes", label: "Normes", opts: ["CE (Europe)", "Japon", "US / Canada", "Marine", "N/A"] }, // v797 : N/A possible
   { id: "vannesBC", label: "Vannes boucle chaude", opts: ["Skid standard", "By-pass boucle chaude"] },
   { id: "special", label: "Machine spéciale", opts: ["Standard", "Géothermie", "Maritime"] },
 ];
@@ -144,7 +144,7 @@ export function launchHtml({ pj, gamme, info, L, comps, dims, ready }) {
 const COMP_EL = { pompe: "pompeCycle" };
 export function raiPrefill(L, comps, rows) {
   const out = {}, put = (el, v, src) => { if (el && has(v) && !out[el]) out[el] = { v: String(v), src, live: true }; };
-  (rows || []).forEach(x => { const a = x && x.achatSt; if (a && ((a.refs || []).length || (a.pos || []).length)) put(x.el.id, [(a.refs || [])[0], (a.pos || []).join(", ")].filter(Boolean).join(" · "), "Achats"); });
+  (rows || []).forEach(x => { const a = x && x.achatSt; if (a && ((a.refs || []).length || (a.pos || []).length)) put(x.el.id, [(a.names || [])[0] || (a.refs || [])[0] /* v797 : nom de l'article d'abord */, (a.pos || []).join(", ")].filter(Boolean).join(" · "), "Achats"); });
   const cv = (L && L.comps) || {};
   (comps || []).forEach(c => { const v = cv[c.id]; if (c.kind !== "achat" && has(v) && v !== NR) put(COMP_EL[c.id] || c.id, v, "Fiche de lancement de fab"); });
   const inj = (L && L.inj) || {}; put("roue", inj.roue, "Fiche de lancement de fab"); put("injecteur", inj.injecteur, "Fiche de lancement de fab");

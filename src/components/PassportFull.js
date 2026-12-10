@@ -80,7 +80,7 @@ function Choice({ label, value, opts, refV, onPick, canEdit, ro, nr, other, prop
       style={{ flexDirection: "column", alignItems: "flex-start", textAlign: "left", whiteSpace: "normal" }}><span>{p.v}{tags(p.v)}</span><small style={{ marginLeft: 0 }}>{p.d}</small></button>)}
     {list.map(o => <button key={o} type="button" className="pp2-opt" data-ref={o === refV ? "1" : undefined} data-cfg={fromCfg && o === cur ? "1" : undefined} aria-pressed={cur === o} onClick={() => go(o)}
       aria-label={o + (o === refV ? " (référence de la gamme)" : "") + (fromCfg && o === cur ? " (configuration machine)" : "") + (sib && o === sib.v ? " (comme " + sib.pj + ")" : "")}>{o}{tags(o)}</button>)}
-    {nr && <button type="button" className="pp2-opt" data-nr="1" aria-pressed={value === NR} onClick={() => go(NR)}>Non requis</button>}
+    {nr && <button type="button" className="pp2-opt" data-nr="1" aria-pressed={value === NR} onClick={() => go(NR)}>N/A</button>}
     {other !== false && (free ? <input className="pp2-in" style={{ width: 160 }} autoFocus={AF} value={t} placeholder="Autre valeur" aria-label={label + " : autre valeur"} onChange={e => setT(e.target.value)}
       onKeyDown={e => { if (e.key === "Enter" && t.trim()) { onPick(t.trim()); setFree(false); setT(""); } if (e.key === "Escape") setFree(false); }} onBlur={() => { if (t.trim()) onPick(t.trim()); setFree(false); setT(""); }} />
       : <button type="button" className="pp2-opt" data-ghost="1" onClick={() => { if (!canEdit) { ro(); return; } setFree(true); }}>{otherLabel || "Autre…"}</button>)}
@@ -140,7 +140,7 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
   const txt = (id, lab, area, ph) => <TextField label={lab} value={t[id]} area={area} placeholder={ph} canEdit={canL} ro={ro} onSave={v => saveL("txt." + id, v)} />;
   const sub = h => <h4 className="pp2-h4">{h}</h4>;
   const pdf = () => { const w = window.open("", "_blank"); if (!w) return; w.document.open(); w.document.write(launchHtml({ pj: info.pj, gamme: info.gamme, info, L: { ...L, inj: { ...(L.inj || {}), roue: tc.roue.v, injecteur: tc.injecteur.v, plugs } }, dims, ready, // v667 : turbine lue dans Turbines
-    comps: comps.map(c => ({ id: c.id, label: c.label, v: c.kind === "achat" ? (achatOfComp(c, scopes) || {}).st || "" : cv[c.id] === NR ? "Non requis" : cv[c.id] || "" })) })); w.document.close(); };
+    comps: comps.map(c => ({ id: c.id, label: c.label, v: c.kind === "achat" ? (achatOfComp(c, scopes) || {}).st || "" : cv[c.id] === NR ? "N/A" : cv[c.id] || "" })) })); w.document.close(); };
   return <div className="pp2-launch">
     {!only && <button type="button" className="pp2-lhead" aria-expanded={open} onClick={() => setOpen(o => !o)}>
       <b>{FAB}</b>
@@ -194,7 +194,7 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
             : <><span style={{ fontSize: 13 }}><b style={{ fontWeight: 600 }}>{a.pos.join(", ") || "—"}</b> · <span style={{ color: a.bad ? T.red600 : T.ink700 }}>{a.st}</span></span>
               <span className="pp2-bar" aria-hidden="true"><i style={{ transform: "scaleX(" + (a.lines ? a.livre / a.lines : 0) + ")" }} /></span><span className="pp2-sub">{a.livre} / {a.lines} lignes livrées · suivi par Achats, pas de référence</span></>}
           {/* v677 (demandé : « dans les achats, tout vient de la page Achats / Appro mais on peut le bypasser si besoin ») */}
-          {has(cv[c.id]) && <span className="pp2-sub">Saisi à la main : <b style={{ fontWeight: 600, color: T.ink900 }}>{cv[c.id] === NR ? "Non requis" : cv[c.id]}</b></span>}
+          {has(cv[c.id]) && <span className="pp2-sub">Saisi à la main : <b style={{ fontWeight: 600, color: T.ink900 }}>{cv[c.id] === NR ? "N/A" : cv[c.id]}</b></span>}
           <Choice label={c.label + " : saisie à la main"} value={cv[c.id]} opts={[]} canEdit={canL} ro={ro} otherLabel={has(cv[c.id]) ? "Changer la saisie" : "Saisir à la main"} onPick={x => saveL("comps." + c.id, x)} />
           {okN("c-" + c.id, c.label)}</div>;
         return <div key={c.id} className="pp2-card" data-set={has(v) ? "1" : undefined} data-nr={v === NR ? "1" : undefined}>
@@ -341,7 +341,7 @@ export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, 
           <h4 className="pp2-h4">Composants installés</h4>
           <Grid>{comps.map(c => { if (c.kind === "achat") { const a = achatOfComp(c, scopes); return <Cell key={c.id} k={c.label} v={a && !a.none ? a.pos.join(", ") || a.st : ""} bad={a && a.bad} src={"Achats" + (a && !a.none ? " · " + a.st : "")} srcK="ach" />; }
             const v = cv[c.id], ref = refOf(c, gk);
-            return <Cell key={c.id} k={c.label} v={v === NR ? "Non requis" : v} edit={ed("comps." + c.id, [...new Set([...(c.opts || []), ...(ref ? [ref] : [])])])} src={has(v) ? FAB : ""} srcK="fl" warn={offRef(v, ref) ? "≠ référence " + gk + " : " + ref : ""} />; })}</Grid>
+            return <Cell key={c.id} k={c.label} v={v === NR ? "N/A" : v} edit={ed("comps." + c.id, [...new Set([...(c.opts || []), ...(ref ? [ref] : [])])])} src={has(v) ? FAB : ""} srcK="fl" warn={offRef(v, ref) ? "≠ référence " + gk + " : " + ref : ""} />; })}</Grid>
         </Section>
         <Section id="tests" title="Tests" sub={r.tests ? "du " + fd(r.tests) + (r.testsFin ? " au " + fd(r.testsFin) : "") : ""}>
           <Grid>
