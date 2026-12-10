@@ -7381,3 +7381,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Cadrans : Prochaines arrivées au banc (gamme, testeur prévu ou « à affecter », lien vers le planning des bancs) ; Départs du trimestre (date en tête, étape ou retard à droite) ; À encaisser (total à l'encre ; en retard, encaissé depuis janvier, attendu sous 30 j) ; Départs à l'heure (moins de 3 départs : pas de taux) ; Charge (semaines au-dessus de la capacité dans la phrase) ; Jalons et RAI avant départ (une date ; statut point + mot) ; Fiches à signer (échec d'abord, en rouge) ; Ma semaine (aujourd'hui en filet d'encre, « libre ») ; Au banc et cette semaine (filet seulement).
 - Pas fait : nom du test en cours dans « Au banc aujourd'hui ».
 - Aucune clé `localStorage`. Fichiers : RoleHome.js, HomeView.js.
+
+## V819 — Le test en cours sur l'accueil
+
+- Cadran « Au banc aujourd'hui » : sous le nom de la machine, « en cours : <test> » (encre) ou « à suivre : <test> » (gris) ; barre des tests et compte « N / M » empilés à droite (le nom du test garde la place dans un cadran étroit).
+- `currentTest(plan, catalog, sections)` (src/testPlan.js, test ajouté) : premier test « wip », sinon premier à faire, demandes du client comprises.
+- Aucune clé `localStorage`. Fichiers : testPlan.js, testPlan.test.js, RoleHome.js.

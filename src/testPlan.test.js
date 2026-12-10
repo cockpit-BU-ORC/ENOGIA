@@ -1,4 +1,4 @@
-import { DEFAULT_TEST_CATALOG, catalogOf, planOf, activeSections, selectedIds, toggleTest, assignTester, unassignTester, setAssignDates, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, packLanes, dayDiffIso, addDaysIso, mondayOf, testerOfEmail, setNote } from "./testPlan";
+import { currentTest, DEFAULT_TEST_CATALOG, catalogOf, planOf, activeSections, selectedIds, toggleTest, assignTester, unassignTester, setAssignDates, effRange, findConflicts, assignmentsOf, dropTester, dropTestFromPlans, packLanes, dayDiffIso, addDaysIso, mondayOf, testerOfEmail, setNote } from "./testPlan";
 
 const rows = [{ pj: "PJ1", tests: "2026-11-02", testsFin: "2026-11-06" }, { pj: "PJ2", tests: "2026-11-05", testsFin: "2026-11-10" }, { pj: "PJ3", tests: "2026-12-01", testsFin: "2026-12-03" }];
 
@@ -140,4 +140,11 @@ test("v646 : jours choisis d'un testeur (7 → 9 puis 14), chevauchement au jour
   expect(findConflicts(doc, rows)).toHaveLength(0); // le 10-11 ne touche ni le 7-9 ni le 14
   expect(assignmentsOf(doc, "t1", rows).map(a => a.pj + ":" + a.from)).toEqual(["PJ1:2026-12-07", "PJ2:2026-12-10", "PJ1:2026-12-14"]);
   const back = setAssignDates(p1, "t1", "", ""); expect(back.assign[0].days).toBeUndefined();
+});
+test("v819 : test en cours, sinon le prochain à faire", () => {
+  const cat = { interne: [{ id: "a", name: "Config" }, { id: "b", name: "Debug" }, { id: "c", name: "Pompes" }] };
+  expect(currentTest({ st: { interne: { a: "ok", c: "wip" } } }, cat, ["interne"])).toEqual({ name: "Pompes", wip: true });
+  expect(currentTest({ st: { interne: { a: "ok" } } }, cat, ["interne"])).toEqual({ name: "Debug", wip: false });
+  expect(currentTest({ st: { interne: { a: "ok", b: "ko", c: "ok" } } }, cat, ["interne"])).toBeNull();
+  expect(currentTest({ sel: { interne: ["c"] }, asks: [{ id: "x", label: "Essai client" }] }, cat, ["interne"])).toEqual({ name: "Pompes", wip: false });
 });

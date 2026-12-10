@@ -104,6 +104,16 @@ export const doneIds = (plan, section) => {
 };
 export const toggleDone = (plan, section, id, by, at) => setStatus(plan, section, id, ["ok", "ko"].includes(statusOf(plan, section, id)) ? "todo" : "ok", by, at);
 // Avancement d'une machine sur les parties actives (interne, + client / NOBO si présents) : faits (réussis + échecs) / à réaliser.
+// v819 (« le nom du test en cours dans Au banc aujourd'hui ») : le test en cours d'une machine, sinon le prochain à faire ;
+// { name, wip } ou null quand tout est fait. Même ordre que progressOf (sections, catalogue, puis demandes du client).
+export function currentTest(plan, catalog, sections) {
+  let next = null;
+  for (const k of sections) {
+    const items = [...(catalog[k] || []).filter(t => selectedIds(plan, catalog, k).includes(t.id)).map(t => ({ id: t.id, name: t.name })), ...(k === "interne" ? (plan.asks || []).map(a => ({ id: a.id, name: a.label || a.name || "Demande du client" })) : [])];
+    for (const t of items) { const v = statusOf(plan, k, t.id); if (v === "wip") return { name: t.name, wip: true }; if (!next && v !== "ok" && v !== "ko") next = { name: t.name, wip: false }; }
+  }
+  return next;
+}
 export function progressOf(plan, catalog, sections) {
   let done = 0, total = 0, ok = 0, ko = 0, wip = 0;
   // v337 (D12) : les demandes spécifiques du client comptent dans le FAT interne

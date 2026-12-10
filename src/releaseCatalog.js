@@ -2610,4 +2610,7 @@ export const RELEASE_CATALOG = [
   { v: "818", t: "Cadrans d'accueil plus lisibles", items: [
     ["Accueil", "Maquette v818 validée : WidgetBoard fine sur l'accueil (hauteur au contenu) ; Head : titre + nombre, phrase dessous ; règles de calcul en HowTo ; Prochaines arrivées (gamme, testeur, lien bancs) ; Départs du trimestre (date, étape ou retard) ; À encaisser (total à l'encre, retard / encaissé / 30 j) ; Départs à l'heure (pas de taux sous 3 départs) ; Charge (semaines au-dessus en mots) ; Jalons, RAI avant départ (une date, point + mot) ; Fiches à signer (échec en rouge) ; Ma semaine et Au banc (filet, « libre »)"],
   ] },
+  { v: "819", t: "Le test en cours sur l'accueil", items: [
+    ["Accueil", "testPlan.currentTest (testé) : test « en cours », sinon le prochain à faire, dans l'ordre de progressOf ; cadran « Au banc aujourd'hui » : nom de la machine puis « en cours : … » / « à suivre : … », barre et compte empilés à droite"],
+  ] },
 ];

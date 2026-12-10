@@ -8,7 +8,7 @@ import { buildFeed, whenTxt } from "../liveFeed"; // v418 : fil « En direct »
 import { AdvanceCtx, exportAdvanceXlsx } from "../advanceCtx"; // v426 : export de l'avancement pour le DAF
 import { NavIcon, tableTh, tileBtn, AnimatedNumber, LateMark, isLateWord, Segmented, HowTo } from "./SharedUI";
 import { LeadChip, DateChip, IconChip } from "./leadChips"; // v496 : étiquettes communes
-import { planOf, catalogOf, activeSections, progressOf, effRange, testersOf } from "../testPlan";
+import { planOf, catalogOf, activeSections, progressOf, effRange, testersOf, currentTest } from "../testPlan";
 import { turbineStatus } from "../turbines";
 import { weekKey } from "../cdpWeekly"; // v811 : rappel du point de la semaine
 import { blockOn } from "../profiles";
@@ -407,7 +407,11 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
     {/* v492 : le jour de test en tête (« j 2 / 4 »), barre test par test, avancement à droite */}
     {!tView ? empty("check", "Vous n'êtes pas dans la liste des testeurs", "Un administrateur vous ajoute depuis la page Tests.") : todayT.length === 0 ? empty("check", "Pas de test aujourd'hui", "Vos prochaines machines sont dans « Ma semaine ».") :
       todayT.map(r => { const e = effOf(r), n = workDays(e.from, today), m = workDays(e.from, e.to), q = prog(r); return <LeadRow key={r.pj} pj={r.pj} onClick={() => onOpenPj && onOpenPj(r.pj)} lead={<LeadChip tone={n >= m ? "warn" : "ink"} col>{n}<span style={{ fontFamily: T.font, fontSize: 12, fontWeight: 500 }}>/ {m} j</span></LeadChip>}
-        main={nomOf(r) || r.gamme || "Tests"} right={<>{presenceOf(r)}<span aria-hidden="true" style={{ display: "flex", gap: 2, width: 90, flexShrink: 0 }}>{Array.from({ length: Math.max(1, q.total || 1) }, (_, k) => <i key={k} style={{ flex: 1, height: 8, borderRadius: 2, background: k < q.done - (q.ko || 0) ? T.emerald600 : k < q.done ? T.red500 : T.line }} />)}</span><span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap" }}>{progPill(q)}</span></>} />; })}
+        main={(() => { const c = currentTest(planOf(testsDoc || {}, r.pj), catalog, activeSections(presenceKind(r.clientPresence || null))); /* v819 : le test en cours (sinon le prochain) */
+          return <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomOf(r) || r.gamme || "Tests"}</span>
+            {c && <span style={{ fontSize: 12, color: c.wip ? T.ink900 : T.ink500, fontWeight: c.wip ? 500 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.wip ? "en cours : " : "à suivre : "}{c.name}</span>}</span>; })()} right={<>{presenceOf(r)}<span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }} title={q.done + " tests sur " + q.total + (q.ko ? ", " + q.ko + " échec" + (q.ko > 1 ? "s" : "") : "")}>{/* v819 : barre et compte empilés, la place va au nom du test */}
+          <span aria-hidden="true" style={{ display: "flex", gap: 2, width: 64 }}>{Array.from({ length: Math.max(1, q.total || 1) }, (_, k) => <i key={k} style={{ flex: 1, height: 8, borderRadius: 2, background: k < q.done - (q.ko || 0) ? T.emerald600 : k < q.done ? T.red500 : T.line }} />)}</span>
+          <span style={{ fontSize: 12, color: T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{q.ko ? <span style={{ color: T.red600, fontWeight: 500 }}>{q.ko} échec{q.ko > 1 ? "s" : ""} · </span> : null}{q.done} / {q.total}</span></span></>} />; })}
     {more("Renseigner mes tests", () => onGo && onGo("tests"))}</>) };
   // v323 (demandé : « les jalons cash flagués Produit par les CdP remontent sur l'accueil du responsable produit : PJ, nom, jalon, montant,
   // facture initiale et prévue ») — données planning/cashinProduit (copie des jalons cochés « Produit » dans le Cash in)
