@@ -2574,4 +2574,7 @@ export const RELEASE_CATALOG = [
     ["Tests", "VibBlock : un tableau par turbine (Mesure, Relevé, Plage ou limite, Résultat), turbine N/A en une ligne grisée ; TestDialog : « Étape suivante » bornée à steps.length (plantage à Signature depuis la fusion Présence de la V803)"],
     ["SAV / MES", "InterDialog : PJ toujours visible en tête, « Ticket lié » à côté ; PlanningView : warnWeeks / badLinks (linkProblem) → icône warning dans l'en-tête de semaine et sur la barre ; démo : INT-089 liée à un ticket du PJ906"],
   ] },
+  { v: "807", t: "Certification dans Équipe et client", items: [
+    ["Fiches projet", "Bloc Équipe et client en modification : CertifTag (même enregistrement que Machine) au-dessus de ChefsEpcEditor"],
+  ] },
 ];

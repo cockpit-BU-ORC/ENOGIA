@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V801** : **Livret à la couleur de la gamme, checklists sur porte-bloc** : avancement par famille et au total à côté ; page Tests : configuration, debug, tests et total par machine au banc.
 - **V800** : **Couverture du livret à la machine** : n° de PJ, projet, gamme à sa couleur et puissance sur la couverture du livret et de la checklist de debug (`DocCover`).
 - **V799** : **Checklist de debug plus lisible** : étape à la forme du livret (document, rubriques à reprendre, signature obligatoire), total avec vitesses et vibrations.
 - **V798** : **Vitesses turbines en rpm, turbine B N/A** : checklist de debug en rpm ; turbine B grisée N/A sur les ORC à une turbine (20 kW, 100 kW).

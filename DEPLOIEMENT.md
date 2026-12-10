@@ -7302,3 +7302,8 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - SAV : PJ toujours affiché en tête de la fenêtre d'intervention (il était masqué dès qu'un ticket était lié, ce qui empêchait de corriger un lien hors projet), « Ticket lié » à côté.
 - SAV › Planning : triangle d'alerte sur la semaine (en-tête) et sur la barre d'une intervention liée à un ticket d'un autre projet ; bulle = le message.
 - Aucune clé `localStorage`. Fichiers : TestFiche.js, TestsTab.js, SavPage.js, demoData.js.
+
+## V807 — Certification dans Équipe et client
+
+- Fiche projet › Fiche projet : la certification s'affiche dans « Équipe et client » mais ne se réglait que dans « Machine » depuis la V772 ; « Modifier » sur Équipe et client propose maintenant aussi la certification attendue (CertifTag, même enregistrement).
+- Aucune clé `localStorage`. Fichier : ManagerFiche.js.

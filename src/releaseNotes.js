@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v807",
+    date: "2026-12-10",
+    title: "V807 : certification dans Équipe et client",
+    items: [
+      { t: "Fiches projet", d: "La certification attendue se règle de nouveau depuis « Modifier » du bloc Équipe et client (elle reste aussi dans Machine)" },
+    ],
+  },
+  {
     id: "2026-12-v806",
     date: "2026-12-10",
     title: "V806 : vibrations par turbine, signature réparée, alerte de lien SAV",
