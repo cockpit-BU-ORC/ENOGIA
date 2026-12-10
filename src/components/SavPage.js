@@ -602,6 +602,13 @@ function UnassignedRow({ inters, days, labW, W, span, pxOf, cellLine, dayBg, dnd
         style={{ position: "absolute", top: 5, bottom: 5, ...pos, borderRadius: 4, boxSizing: "border-box", border: "1.5px dashed " + T.amber600, background: hatch(T.amber100, T.card), color: T.amber600, fontSize: 12, fontWeight: 500, textAlign: "left", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "grab", fontFamily: T.font, pointerEvents: dnd.drag ? "none" : "auto" }}>{b.pj}{pos.width > 120 ? " · " + (nomOf(b.pj) || b.id) : ""}</button>; })}
   </SRow>;
 }
+// v823 : titre de la période vue, seul redessiné au défilement
+function VisTitle({ reg, days }) {
+  const [v, setV] = useState([0, 0]);
+  useEffect(() => { reg.current = setV; return () => { reg.current = null; }; }, [reg]);
+  const f = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return days[v[0]] && days[v[1]] ? f(days[v[0]]) + " → " + f(days[v[1]]) + " " + days[v[1]].slice(0, 4) : "";
+}
 function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin, nomOf, me, myPjs, onOpenInter, onTeam, onRequest, onAnswer, onCancel, onDelete, onMove, dispo, onDispo, onChangeDates, onCancelChange, onAnswerChange }) {
   const t0 = todayIso();
   const [z, setZ0] = useState(() => { try { const v = localStorage.getItem("enogia_sav_zoom"); return v != null && ZOOMS[+v] ? +v : 3; } catch (e) { return 3; } });
@@ -611,9 +618,9 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
   const N = days.length;
   const { X, WD, idxOf, W } = useMemo(() => { const X = [], WD = [], idxOf = {}; let x = 0; days.forEach((d, i) => { const w = isWE(d) ? Math.round(colPx * 0.55) : colPx; X.push(x); WD.push(w); idxOf[d] = i; x += w; }); return { X, WD, idxOf, W: labW + x }; }, [days, colPx]);
   const idxAt = px => { let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (X[m] <= px) lo = m; else hi = m - 1; } return lo; };
-  const scRef = useRef(null), [vis, setVis] = useState([0, 0]), first = useRef(null);
+  const scRef = useRef(null), visSet = useRef(null), first = useRef(null); // v823 : la période vue ne redessine que le titre (VisTitle), plus tout le planning à chaque défilement
   const onScroll = () => { const el = scRef.current; if (!el) return; const a = idxAt(el.scrollLeft), b = Math.max(a, idxAt(el.scrollLeft + el.clientWidth - labW - 1));
-    first.current = days[a]; setVis(v => (v[0] === a && v[1] === b ? v : [a, b])); };
+    first.current = days[a]; if (visSet.current) visSet.current(v => (v[0] === a && v[1] === b ? v : [a, b])); };
   const goToday = () => { const el = scRef.current; if (!el) return; const i = idxOf[t0] ?? days.findIndex(d => d >= t0); el.scrollLeft = Math.max(0, X[idxOf[mondayOf(t0)] ?? i] || 0); onScroll(); }; // v771 (choix B) : la frise s'ouvre sur le lundi de la semaine en cours
   const page = dir => { const el = scRef.current; if (el) el.scrollBy({ left: dir * Math.round((el.clientWidth - labW) * 0.85), behavior: smooth() }); };
   // à l'ouverture : la semaine passée à gauche ; au zoom : garder le premier jour visible
@@ -628,7 +635,8 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
   // une intervention liée à un ticket d'un autre projet (linkProblem) marque ses semaines et sa barre
   const badLinks = {}, warnWeeks = {}; Object.entries(inters || {}).forEach(([id, i]) => { const m = linkProblem(tickets, i.pj, i.tk); if (!m) return; badLinks[id] = id + " · " + m; const { a, b } = interDates(i); if (!a) return;
     for (let d = mondayOf(a); d <= b; d = addDaysIso(d, 7)) (warnWeeks[d] = warnWeeks[d] || []).push(badLinks[id]); });
-  const bars = planBars(inters, techs), clash = clashSet(inters), load = dayLoad(inters, techs, days), loadOf = {}; /* v425 : conflits de personnes */ load.forEach(x => { loadOf[x.d] = x; });
+  const { bars, clash, load } = useMemo(() => ({ bars: planBars(inters, techs), clash: clashSet(inters), load: dayLoad(inters, techs, days) }), [inters, techs, days]), loadOf = {}; // v823 : pas recalculé à chaque rendu
+  /* v425 : conflits de personnes */ load.forEach(x => { loadOf[x.d] = x; });
   const dems = Object.entries(demandes).map(([id, d]) => ({ id, ...d })).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   const isMine = d => d.byEmail && me && d.byEmail.toLowerCase() === me.toLowerCase();
   const pend = dems.filter(d => d.st === "attente"), mine = dems.filter(isMine), chgs = dems.filter(changeOf); // v589 : changements de date demandés
@@ -660,11 +668,9 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
   const todayLine = { boxShadow: "inset 1px 0 0 " + T.ink900 + ", inset -1px 0 0 " + T.ink900 };
   const cellLine = d => { const i = idxOf[d]; return { ...(d === t0 ? todayLine : {}), position: "absolute", top: 0, bottom: 0, left: X[i], width: WD[i], boxSizing: "border-box", borderLeft: (new Date(d + "T12:00:00").getDay() === 1 ? "2px solid " : "1px solid ") + T.line }; };
   const dayBg = d => (isWE(d) ? hatch("color-mix(in srgb, " + T.ink300 + " 18%, transparent)", "transparent") : undefined);
-  const fmtT = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-  const title = days[vis[0]] ? fmtT(days[vis[0]]) + " → " + fmtT(days[vis[1]]) + " " + days[vis[1]].slice(0, 4) : "";
   const navBtn = { minWidth: 32, minHeight: 32, borderRadius: 8, border: "1px solid " + T.line, background: "transparent", color: T.ink700, fontSize: FZ.md, fontWeight: 600, cursor: "pointer", fontFamily: T.font };
   const tools = <div className="e-tb" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderBottom: "1px solid " + T.line, background: T.surface, flexWrap: "wrap" }}>
-    <span aria-live="polite" style={{ fontFamily: T.fontDisplay, fontWeight: 300, fontSize: 20, letterSpacing: "-.01em", color: T.ink900, minWidth: 230, fontVariantNumeric: "tabular-nums" }}>{title}</span>
+    <span aria-live="polite" style={{ fontFamily: T.fontDisplay, fontWeight: 300, fontSize: 20, letterSpacing: "-.01em", color: T.ink900, minWidth: 230, fontVariantNumeric: "tabular-nums" }}><VisTitle reg={visSet} days={days} /></span>
     <div style={{ display: "flex", gap: 4 }}><button type="button" onClick={() => page(-1)} title="Période précédente" aria-label="Période précédente" style={navBtn}>‹</button><button type="button" onClick={() => page(1)} title="Période suivante" aria-label="Période suivante" style={navBtn}>›</button></div>
     <span style={{ flex: 1 }} />
     {canEdit && <Segmented label="Vue du planning" value={asCdp ? "cdp" : "team"} onChange={v => setAsCdp(v === "cdp")} options={[["team", "Équipe"], ["cdp", "Vue chef de projet"]]} />}
@@ -727,9 +733,9 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
           {techs.length || outs.length ? [...techs, ...outs].map(tc => {
             // v804 (INT-089 : « attribuée à une personne qui a déjà une intervention aux mêmes dates ») : deux interventions qui se chevauchent
             // se dessinaient l'une sur l'autre ; elles prennent chacune leur couloir dans la ligne de la personne (toujours en rouge : conflit)
-            const lb = laneUp(bars[tc] || []), nL = Math.max(1, ...lb.map(b => b.lane + 1)), LH = canEdit ? 34 : 28, rh = Math.max(canEdit ? 40 : 32, 8 + nL * LH);
+            const lb = laneUp(bars[tc] || []), nL = Math.max(1, ...lb.map(b => b.lane + 1)), nNow = Math.max(0, ...laneUp((bars[tc] || []).filter(b => b.to >= t0)).map(b => b.lane + 1)), LH = canEdit ? 34 : 28, rh = Math.max(canEdit ? 40 : 32, 8 + nL * LH);
             const blocks = offRuns(tc);
-            return <SRow labW={labW} width={W} key={tc} label={tc} sub={outs.includes(tc) ? "hors équipe" : nL > 1 ? nL + " interventions en même temps" : undefined} ink={canEdit ? T.ink900 : T.ink500} grey={!canEdit} h={rh}>
+            return <SRow labW={labW} width={W} key={tc} label={tc} sub={outs.includes(tc) ? "hors équipe" : nNow > 1 ? nNow + " interventions en même temps" : undefined} ink={canEdit ? T.ink900 : T.ink500} grey={!canEdit} h={rh}>
             {days.map(d => { const why = !isWE(d) && unavailableWhy(dispo, tc, d); return <div key={d} {...(canEdit ? dnd.dropProps(tc + "|" + d, p => !!p, p => moveTo(p, tc, d)) : {})} title={why ? tc + " · " + why : undefined} style={{ ...cellLine(d), background: dnd.over === tc + "|" + d ? T.amber100 : dayBg(d) }} />; })}
             {/* v804 (demandé : « rendre les jours bloqués hachurés plus jolis quand ils s'enchaînent ») : un seul bloc par période, nommé */}
             {blocks.map(g => { const pos = pxOf(g.i0, g.i1), c = g.why === "Formation" ? T.teal600 : T.violet600;
@@ -739,7 +745,7 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
             {lb.map(b => { const sp = span(b.from, b.to); if (!sp) return null; const [i0, i1] = sp, pos = pxOf(i0, i1);
               const base = nL > 1 ? { position: "absolute", top: 4 + b.lane * LH, height: LH - 4, ...pos, borderRadius: 4, boxSizing: "border-box" } : { position: "absolute", top: canEdit ? 5 : 6, bottom: canEdit ? 5 : 6, ...pos, borderRadius: 4, boxSizing: "border-box" };
               if (!canEdit) return <span key={b.id} title="Occupé" aria-label={"Occupé du " + fd(b.from) + " au " + fd(b.to)} style={{ ...base, background: hatch(T.ink300, T.surfaceAlt), opacity: tentative(b.st) ? 0.45 : 0.7 }} />;
-              const bad = clash.has(b.id + "|" + tc), [bg, ink] = bad ? [T.red100, T.red600] : barColor(b.st), tent = tentative(b.st), payload = { id: b.id, tech: tc, lead: b.lead, grab: 0 }, dp = dnd.dragProps(payload);
+              const bad = clash.has(b.id + "|" + tc) && b.to >= t0, [bg, ink] = bad ? [T.red100, T.red600] : barColor(b.st), tent = tentative(b.st), payload = { id: b.id, tech: tc, lead: b.lead, grab: 0 }, dp = dnd.dragProps(payload);
               return <button key={b.id} type="button" {...dp} onPointerDown={e => { const r = e.currentTarget.getBoundingClientRect(), n = workCount(days[i0], days[i1]); payload.grab = Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) + (b.from < days[0] ? workCount(b.from, days[0]) - 1 : 0); dp.onPointerDown(e); }}
                 onClick={() => onOpenInter(b.id)} title={b.id + " · " + b.pj + " · " + (nomOf(b.pj) || "") + " · " + fd(b.from) + " → " + fd(b.to) + (b.lead ? "" : " (appui)") + (tent ? " · à planifier : dates à confirmer avec le client" : " · planifiée") + (bad ? " · CONFLIT : " + tc + " est aussi sur une autre intervention à ces dates" : "")}
                 style={{ ...base, border: tent ? "1.5px dashed " + ink : "none", borderLeft: tent ? "1.5px dashed " + ink : "3px solid " + ink, background: tent ? hatch(bg, T.card) : bg, color: ink, fontSize: 12, fontWeight: 500, textAlign: "left", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "grab", fontFamily: T.font, opacity: b.lead ? 1 : 0.8, pointerEvents: dnd.drag ? "none" : "auto" }}>{/* v771 (point 11) : n° du PJ en première ligne, site en dessous (plus de « Sucrerie Ce… ») */}<span style={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2 }}>{badLinks[b.id] && <span role="img" aria-label={badLinks[b.id]} title={badLinks[b.id]} style={{ display: "inline-flex", verticalAlign: "-2px", marginRight: 3, color: T.amber600 }}><NavIcon name="warning" size={13} /></span>}{b.pj}{b.lead ? "" : " (appui)"}</span>{pos.width >= 56 && <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2, opacity: .85 }}>{nomOf(b.pj) || b.id}{tent ? " · à confirmer" : ""}</span>}</button>; })}

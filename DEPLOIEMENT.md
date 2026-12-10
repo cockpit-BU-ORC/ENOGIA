@@ -7406,3 +7406,10 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Dernier point de l'audit V690 (D3) : les 72 exceptions `react-hooks/exhaustive-deps` qui ne disaient pas pourquoi (60 dans le site, 12 dans les pages de kit) portent leur raison après `--`. Aucun changement de comportement.
 - Kits régénérés : `kit:jeremie`, `kit:onboarding`, `kit:orc`, `kit:achats` (à renvoyer).
 - Aucune clé `localStorage`. Fichiers : 38 fichiers de `src/` (commentaires seulement).
+
+## V823 — Planning SAV plus fluide
+
+- Demandé : « si les interventions sont dans le passé et qu'il y en a plusieurs, ne pas dire que la personne a des interventions en même temps » et « le défilement du planning est très lent ».
+- Le défilement ne redessine plus tout le planning : seul le titre de la période (`VisTitle`) suit ; calculs des barres, conflits et charge mémorisés. Mesure galerie : ~15 ms par pas, aucune tâche longue.
+- « N interventions en même temps » et la barre rouge de conflit ignorent les interventions finies (fin avant aujourd'hui).
+- Aucune clé `localStorage`. Fichier : src/components/SavPage.js.

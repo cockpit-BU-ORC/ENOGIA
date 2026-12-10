@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V817** : **Cadrans d'accueil triés** : 18 retirés, 9 fusionnés (tri de Gabriel), dispositions enregistrées reprises par `HOME_ALIAS`.
 - **V816** : **Configurations plus fluide** : moins de calculs au défilement et aux mises à jour, même mise en page.
 - **V815** : **Site plus fluide** : gros documents mis à jour en arrière-plan, documents d'un seul écran lus à la demande.
 - **V814** : **Remettre une case à définir** : « Remettre à définir (?) » dans la bulle d'une case de Configurations.

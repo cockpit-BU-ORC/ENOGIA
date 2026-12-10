@@ -2622,4 +2622,7 @@ export const RELEASE_CATALOG = [
   { v: "822", t: "Fin de l'audit du code", items: [
     ["Code", "Audit V690, point D3 fini : les 72 exceptions react-hooks/exhaustive-deps sans raison (60 du site, 12 des pages de kit : Production turbines, Onboarding RH, Production ORC, Achats) disent pourquoi après « -- » ; kits régénérés"],
   ] },
+  { v: "823", t: "Planning SAV plus fluide", items: [
+    ["SAV / MES", "PlanningView : la période vue est tenue par VisTitle (seul redessiné au défilement, plus de setVis sur tout le planning) ; planBars / clashSet / dayLoad mémorisés ; « N interventions en même temps » et la barre rouge de conflit ne comptent que les interventions qui ne sont pas finies (to ≥ aujourd'hui)"],
+  ] },
 ];
