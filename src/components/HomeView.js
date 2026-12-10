@@ -169,11 +169,13 @@ export function HomeView({ onCloseManage, demandes, savDoc, savDem, achatsDoc, a
     </button>
   );
     const Head = ({ title, sub, count }) => { const ic = (HEAD_IC.find(([re]) => re.test(String(title))) || [])[1]; return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-      {ic && <span aria-hidden="true" style={{ color: T.ink500, display: "inline-grid", placeItems: "center", flexShrink: 0 }}><NavIcon name={ic} size={16} /></span> /* v726 (Encre, point A) : icône seule, sans rond */}
-      <h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900 }}>{title}</h2>
-      {sub && <span style={greyS()}>{sub}</span>}
-      {count > 0 && <span style={{ ...greyS(), marginLeft: "auto", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{count}</span>}
+    <div style={{ marginBottom: 8 }}>{/* v818 (maquette validée, règle 4) : titre et nombre sur une ligne, la phrase d'explication dessous */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {ic && <span aria-hidden="true" style={{ color: T.ink500, display: "inline-grid", placeItems: "center", flexShrink: 0 }}><NavIcon name={ic} size={16} /></span> /* v726 (Encre, point A) : icône seule, sans rond */}
+        <h2 style={{ margin: 0, fontSize: FZ.md, fontWeight: 600, color: T.ink900, minWidth: 0 }}>{title}</h2>
+        {(count > 0 || typeof count === "string") && <span style={{ ...greyS(), marginLeft: "auto", fontWeight: 500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{count}</span>}
+      </div>
+      {sub && <div style={{ ...greyS(), marginTop: 2 }}>{sub}</div>}
     </div>
   ); };
     return { Kpi, Pill, Row, Head };

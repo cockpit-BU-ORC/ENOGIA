@@ -2607,4 +2607,7 @@ export const RELEASE_CATALOG = [
   { v: "817", t: "Cadrans d'accueil triés", items: [
     ["Accueil", "Tri de Gabriel : 18 cadrans retirés (chiffres seuls, Machines par état, Fiches suiveuses, Écarts, Mentions, Raccourcis, Derniers résultats, Postes de test, Tests, Au banc cette semaine, Fins de production, Prochaines arrivées) ; fusions : Tableau des départs → Prochains départs (Grande), Départs par mois → Départs du trimestre (Grande), répartitions → « Machines en cours » (chef / pays / gamme), Alertes → À surveiller, À traiter → À faire, Visites → FAT client / NOBO, Cash in → À encaisser ; HOME_ALIAS reprend les dispositions enregistrées"],
   ] },
+  { v: "818", t: "Cadrans d'accueil plus lisibles", items: [
+    ["Accueil", "Maquette v818 validée : WidgetBoard fine sur l'accueil (hauteur au contenu) ; Head : titre + nombre, phrase dessous ; règles de calcul en HowTo ; Prochaines arrivées (gamme, testeur, lien bancs) ; Départs du trimestre (date, étape ou retard) ; À encaisser (total à l'encre, retard / encaissé / 30 j) ; Départs à l'heure (pas de taux sous 3 départs) ; Charge (semaines au-dessus en mots) ; Jalons, RAI avant départ (une date, point + mot) ; Fiches à signer (échec en rouge) ; Ma semaine et Au banc (filet, « libre »)"],
+  ] },
 ];

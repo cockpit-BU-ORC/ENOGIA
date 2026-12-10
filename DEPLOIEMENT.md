@@ -7373,3 +7373,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `HOME_ALIAS` (RoleHome.js) : une disposition enregistrée (`planning/profiles.homeLayouts`, `homeMe_*`, blocs cochés) qui nomme un cadran fusionné reçoit son remplaçant ; un cadran retiré disparaît sans erreur. Aucune écriture en base.
 - Restent « à voir » : Ligne d'atelier, La journée, Mes demandes, Objectifs de la semaine, Avancement moyen, Avancement des projets (Excel), SKID ORC à faire livrer.
 - Accueils par défaut (`homeDefaults.js`) et blocs des rôles (`profiles.js`) mis à jour. Fichiers : RoleHome.js, homeDefaults.js, profiles.js, demoPages.js.
+
+## V818 — Cadrans d'accueil plus lisibles
+
+- Maquette `maquettes-design/v818-cadrans-ameliores.html` validée (« Go »).
+- Règles communes : hauteur d'un cadran au contenu (`WidgetBoard fine` sur l'accueil) ; en-tête `Head` (HomeView) = titre + nombre à droite, phrase d'explication dessous ; règle de calcul repliée (`HowTo` « Comment c'est calculé ? ») ; une date par ligne ; rouge = retard seulement.
+- Cadrans : Prochaines arrivées au banc (gamme, testeur prévu ou « à affecter », lien vers le planning des bancs) ; Départs du trimestre (date en tête, étape ou retard à droite) ; À encaisser (total à l'encre ; en retard, encaissé depuis janvier, attendu sous 30 j) ; Départs à l'heure (moins de 3 départs : pas de taux) ; Charge (semaines au-dessus de la capacité dans la phrase) ; Jalons et RAI avant départ (une date ; statut point + mot) ; Fiches à signer (échec d'abord, en rouge) ; Ma semaine (aujourd'hui en filet d'encre, « libre ») ; Au banc et cette semaine (filet seulement).
+- Pas fait : nom du test en cours dans « Au banc aujourd'hui ».
+- Aucune clé `localStorage`. Fichiers : RoleHome.js, HomeView.js.
