@@ -90,4 +90,8 @@ export function cleanBook(book) {
     blocks: s.blocks.filter(x => x.t !== "p" || (x.text || "").trim()).map(x => (x.t === "p" ? { ...x, text: x.text.replace(/\s+$/, "") } : x)) })) }));
   return b;
 }
-export const sameBook = (a, b) => JSON.stringify((a && a.chapters) || []) === JSON.stringify((b && b.chapters) || []);
+export const sameBook = (a, b) => JSON.stringify((a && a.chapters) || []) === JSON.stringify((b && b.chapters) || []) && !!(a && a.noNum) === !!(b && b.noNum);
+// v796 : numéro d'une étape (« 2.1 ») ; vide pour toutes si le livret est réglé sans numéros (book.noNum)
+export function stepNums(book) { const m = {}; ((book && book.chapters) || []).forEach((c, i) => c.steps.forEach((x, j) => { m[x.id] = book.noNum ? "" : (i + 1) + "." + (j + 1); })); return m; }
+export const withNum = (n, t, sep = " ") => (n ? n + sep + t : t);
+export const setNoNum = (book, off) => { const { noNum, ...rest } = book || {}; return off ? { ...rest, noNum: true } : rest; };

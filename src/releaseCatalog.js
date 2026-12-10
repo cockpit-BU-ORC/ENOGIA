@@ -2536,4 +2536,7 @@ export const RELEASE_CATALOG = [
   { v: "795", t: "Montants au centime dans Finance", items: [
     ["Finance", "eur (cashBoardUi) affiche les centimes quand le montant en a (cents, test src/cashEur.test.js) ; parseEur de CashBoard et CashInEncaissements arrondit au centime ; corrige le champ qui réenregistrait un montant arrondi à l'euro après un simple passage dans la case"],
   ] },
+  { v: "796", t: "Livret sans numéros devant les titres", items: [
+    ["Tests", "réglage book.noNum du livret (bascule « Numéros devant les titres » de BookEditor, setNoNum) ; numéros lus par stepNums / withNum (bookEdit.js, testé) dans l'éditeur et BookReader ; noNum suit snapOf et les versions, bookDiff le signale (« numéros des titres retirés »)"],
+  ] },
 ];

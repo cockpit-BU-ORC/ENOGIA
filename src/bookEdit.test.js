@@ -45,3 +45,17 @@ test("nettoyage avant enregistrement et comparaison", () => {
   const c = cleanBook(b); expect(c.chapters[0].steps[1]).toMatchObject({ title: "Sans titre", blocks: [] });
   expect(sameBook(book(), book())).toBe(true); expect(sameBook(book(), c)).toBe(false);
 });
+
+// v796 : titres sans numéro
+import { stepNums, withNum, setNoNum, sameBook as same796 } from "./bookEdit";
+import { snapOf as snap796, bookDiff as diff796, diffWords as words796 } from "./bookVersions";
+test("numéros des étapes : affichés par défaut, retirés avec noNum", () => {
+  const b = { chapters: [{ id: "c1", steps: [{ id: "a" }, { id: "b" }] }, { id: "c2", steps: [{ id: "c" }] }] };
+  expect(stepNums(b)).toEqual({ a: "1.1", b: "1.2", c: "2.1" });
+  const off = setNoNum(b, true);
+  expect(stepNums(off)).toEqual({ a: "", b: "", c: "" });
+  expect(withNum("", "Titre")).toBe("Titre"); expect(withNum("2.1", "Titre", " · ")).toBe("2.1 · Titre");
+  expect(same796(b, off)).toBe(false); expect(setNoNum(off, false).noNum).toBeUndefined();
+  expect(snap796(off).noNum).toBe(true); expect("noNum" in snap796(b)).toBe(false);
+  expect(words796(diff796(b, off))).toBe("numéros des titres retirés");
+});

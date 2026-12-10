@@ -14,7 +14,7 @@ import { AF } from "../autoFocusOk";
 import { CheckDialog, CheckRecap } from "./CheckList";
 import { famColor, Frise, FamBars, FlowCrumb, FamDone, Finale } from "./FlowParts"; // v741
 import { ChartView, SchemaView, CheckView } from "./BookBlocks"; // v741
-import { checkOf } from "../bookEdit"; // v741
+import { checkOf, stepNums, withNum } from "../bookEdit"; // v741, v796
 import { curVersion, pinPlan } from "../bookVersions"; // v752
 import { REMIND_EMO as REMIND } from "../emoji"; // v752
 const BookEditor = lazyPage(() => import("./BookEditor").then(m => ({ default: m.BookEditor }))); // v739 : modifier le livret pendant un contrôle
@@ -98,7 +98,7 @@ export function BookStep({ r, plan, book, common, bookApi, canMark, saveTests, w
   const [open, setOpen] = useState(false), [focus, setFocus] = useState(null), [edit, setEdit] = useState(null);
   const steps = bookStepsOf(book);
   const io = useBookIo({ r, plan, book: book || {}, saveTests, who, meta, signApi }), pr = manualProgress(book, io.rows);
-  const nx = steps.findIndex(x => !(io.rows[x.id] || {}).v), resumeAt = nx < 0 ? "" : " · " + (() => { let k = 0; for (const c of book.chapters) { const j = c.steps.findIndex(y => y.id === steps[nx].id); if (j >= 0) return (k + 1) + "." + (j + 1); k++; } return ""; })() + " " + steps[nx].title;
+  const nx = steps.findIndex(x => !(io.rows[x.id] || {}).v), resumeAt = nx < 0 ? "" : " · " + withNum(stepNums(book)[steps[nx].id], steps[nx].title); // v796
   if (book && book.loading) return <div aria-label="Chargement du livret" className="enogia-skeleton" style={{ height: 160, borderRadius: 12 }} />;
   const pinned = !!(plan.book && plan.book.v), cv = curVersion(common || book);
   const backCommon = async () => { if (await askConfirm({ title: r.pj + " : revenir au livret commun ?", message: "Le PJ suivra la version commune V" + cv + ". Sa version propre (V" + plan.book.v + ") reste consultable dans Tests › Checklists ; les réponses déjà saisies restent.", confirmLabel: "Revenir à la version commune" })) saveTests(pinPlan(plan, null)); };
@@ -124,7 +124,7 @@ export function BookStep({ r, plan, book, common, bookApi, canMark, saveTests, w
         </div>
         <ol style={{ listStyle: "none", margin: 0, padding: 0, borderTop: "1px solid " + T.line }}>
           {pr.byChap.map((c, i) => <li key={c.id}><button type="button" onClick={() => { setFocus({ chap: c.id }); setOpen(true); }} style={{ width: "100%", display: "flex", gap: 12, padding: "9px 2px", minHeight: 40, border: "none", borderBottom: "1px solid " + T.line, background: "transparent", fontSize: FZ.sm, color: T.ink900, cursor: "pointer", textAlign: "left", fontFamily: T.font }}>
-            <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, color: T.ink500, minWidth: 18 }}>{i + 1}</span><span style={{ flex: 1, minWidth: 0 }}>{c.title}</span>
+            {!book.noNum && <span style={{ fontFamily: T.fontDisplay, fontWeight: 600, color: T.ink500, minWidth: 18 }}>{i + 1}</span>}<span style={{ flex: 1, minWidth: 0 }}>{c.title}</span>
             <em style={{ fontStyle: "normal", color: c.pb ? T.red600 : T.ink500, fontWeight: c.pb ? 600 : 500, fontVariantNumeric: "tabular-nums" }}>{c.pb ? c.pb + " problème" + (c.pb > 1 ? "s" : "") + " · " : ""}{c.valid} / {c.total}</em></button></li>)}
         </ol>
         {pr.problems.length > 0 && <div style={{ fontSize: 13 }}><b style={{ color: T.red600, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: T.red600 }} />{pr.problems.length} problème{pr.problems.length > 1 ? "s" : ""} signalé{pr.problems.length > 1 ? "s" : ""}</b>{/* v727 : plus d'encadré rose */}
@@ -185,7 +185,7 @@ function StepDot({ st }) {
 // on relit, on signe (signApi, clé « book »), puis « Configuration finalisée » et passage automatique à la checklist de debug (onDone).
 export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEdit, onDone, who }) { // v731 : onEdit(id) = passer en « Modifier » (admins des tests)
   const all = bookStepsOf(book), rows = (io && io.rows) || {}, pr = manualProgress(book, rows);
-  const num = {}, fam = {}; book.chapters.forEach((c, i) => c.steps.forEach((x, j) => { num[x.id] = (i + 1) + "." + (j + 1); fam[x.id] = i; }));
+  const num = stepNums(book), fam = {}; book.chapters.forEach((c, i) => c.steps.forEach(x => { fam[x.id] = i; }));
   const [mode, setMode] = useState(io ? "check" : "read"), check = mode === "check" && !!io;
   const isDone = id => { const w = rows[id]; return !!(w && (w.v || w.s === "pb") && (w.s !== "pb" || String(w.c || "").trim())); }; // un problème décrit compte comme traité
   const reach = () => true; // v752 : navigation libre, 📝 sur les étapes laissées derrière ; la signature attend que tout soit validé
@@ -240,10 +240,10 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
       </header>
       <div style={{ padding: "10px 20px 12px", borderBottom: "1px solid " + T.line, display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13, minWidth: 0 }}>
-          <b style={{ fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{recap ? "Récapitulatif et signature" : s ? num[s.id] + " · " + s.title : ""}</b>
+          <b style={{ fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{recap ? "Récapitulatif et signature" : s ? withNum(num[s.id], s.title, " · ") : ""}</b>
           {check && <span style={{ color: T.ink500, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{pr.valid} / {pr.total} étapes{pr.pb ? <b style={{ color: T.red600, fontWeight: 600 }}> · {pr.pb} problème{pr.pb > 1 ? "s" : ""}</b> : ""}</span>}
         </div>
-        <Frise label="Familles du livret" groups={book.chapters.map((c, i) => ({ id: c.id, title: c.title, color: famColor(i), cells: c.steps.map(x => ({ id: x.id, title: num[x.id] + " " + x.title, st: !check ? "" : stepStatus(rows[x.id]) === "pb" ? "bad" : (rows[x.id] || {}).v ? "ok" : "" })) }))}
+        <Frise label="Familles du livret" groups={book.chapters.map((c, i) => ({ id: c.id, title: c.title, color: famColor(i), cells: c.steps.map(x => ({ id: x.id, title: withNum(num[x.id], x.title), st: !check ? "" : stepStatus(rows[x.id]) === "pb" ? "bad" : (rows[x.id] || {}).v ? "ok" : "" })) }))}
           cur={recap ? "" : s && s.id} canGo={id => reach(all.findIndex(x => x.id === id))} onPick={go} />
       </div>
       <div className="enogia-book-cols e-flow-body" style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "280px minmax(0,1fr)" }}>
@@ -256,7 +256,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
                 {check && <span style={{ whiteSpace: "nowrap", fontSize: 12, fontWeight: 500, color: cp.pb ? T.red600 : cp.total && cp.valid === cp.total ? T.emerald600 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{cp.pb ? cp.pb + " pb · " : ""}{cp.valid} / {cp.total}</span>}</div>
               {vis.map(x => { const on = !recap && s && x.id === s.id, ok = reach(all.findIndex(y => y.id === x.id)); return <button key={x.id} type="button" disabled={!ok} title={ok ? undefined : "Validez les étapes précédentes d'abord"} onClick={() => go(x.id)} aria-current={on ? "page" : undefined} className="e-hov"
                 style={{ width: "100%", display: "flex", gap: 8, alignItems: "center", padding: "6px 8px 6px 14px", minHeight: 32, border: "none", borderRadius: 6, background: on ? T.card : "transparent", "--e-hov-bg": T.card, boxShadow: on ? "0 0 0 1px " + T.line + ", inset 3px 0 0 " + famColor(i) : "none", cursor: ok ? "pointer" : "not-allowed", opacity: ok ? 1 : 0.5, textAlign: "left", fontFamily: T.font, fontSize: 13, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink700 }}>
-                <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink500, width: 30, flex: "none" }}>{num[x.id]}</span><span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{x.title}</span>
+                {num[x.id] && <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink500, width: 30, flex: "none" }}>{num[x.id]}</span>}<span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{x.title}</span>
                 {check && (skipped(x.id) && stepStatus(rows[x.id]) !== "pb" ? <span role="img" aria-label="À reprendre" title="À reprendre" style={{ flex: "none", fontSize: 13 }}>{REMIND}</span> : <StepDot st={(rows[x.id] || {}).v || stepStatus(rows[x.id]) === "pb" ? stepStatus(rows[x.id]) : "todo"} />)}</button>; })}
             </div>; })}
           {!list.length && <div style={{ fontSize: 13, color: T.ink500, padding: 8 }}>Rien ne correspond à « {q} »</div>}
@@ -268,7 +268,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
           {recap ? <BookRecap {...{ r, book, io, pr, famRows, canMark, who, onDone, num }} nDone={all.filter(x => isDone(x.id)).length} left={all.filter(x => !isDone(x.id))} onGo={go} onFinal={f => setFin(f)} />
           : s ? <div key={s.id} className="e-flow-page" style={{ maxWidth: 820 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: T.ink500, marginBottom: 6 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: color }} />{s.chapTitle}{chap ? " · étape " + (chap.steps.findIndex(x => x.id === s.id) + 1) + " sur " + chap.steps.length : ""}</div>
-            <h2 style={{ margin: "0 0 18px", display: "flex", alignItems: "baseline", gap: 14, fontWeight: 400 }}><span style={{ fontFamily: T.fontDisplay, fontSize: FZ.hero, fontWeight: 300, color, lineHeight: 1, letterSpacing: "-.02em" }}>{num[s.id]}</span><span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xxl, fontWeight: 500, letterSpacing: "-.01em", lineHeight: 1.15, color: T.ink900 }}>{s.title}</span></h2>
+            <h2 style={{ margin: "0 0 18px", display: "flex", alignItems: "baseline", gap: 14, fontWeight: 400 }}>{num[s.id] && <span style={{ fontFamily: T.fontDisplay, fontSize: FZ.hero, fontWeight: 300, color, lineHeight: 1, letterSpacing: "-.02em" }}>{num[s.id]}</span>}<span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xxl, fontWeight: 500, letterSpacing: "-.01em", lineHeight: 1.15, color: T.ink900 }}>{s.title}</span></h2>
             <Blocks blocks={s.blocks} book={book} bookApi={bookApi} color={color} hideCheck={check} />
             {check && <div className="enogia-cl-in" style={{ marginTop: 18, padding: "14px 16px", borderRadius: 12, background: T.card, display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: "8px 14px", alignItems: "center",
               boxShadow: (canMark && !isDone(s.id) ? "0 0 0 2px " + T.ink900 : "0 0 0 1px " + T.line) + (st === "pb" ? ", inset 4px 0 0 " + T.red600 : row.v ? ", inset 4px 0 0 " + T.emerald500 : "") }}>
@@ -320,7 +320,7 @@ function BookRecap({ r, book, io, pr, famRows, canMark, who, onDone, num, onGo, 
         {left.length > 0 && <div style={{ borderTop: "1px solid " + T.line, paddingTop: 10 }}>{/* v752 : étapes laissées derrière, à reprendre avant de signer */}
           <span style={{ fontSize: 12, color: T.ink500 }}>À reprendre avant de signer</span>
           {left.slice(0, 12).map(p => <button key={p.id} type="button" onClick={() => onGo(p.id)} className="e-hov" style={{ display: "grid", gridTemplateColumns: "22px 40px minmax(0,1fr)", gap: 8, width: "100%", textAlign: "left", padding: "8px 4px", border: "none", borderBottom: "1px solid " + T.line, background: "transparent", "--e-hov-bg": T.surface, cursor: "pointer", fontFamily: T.font, fontSize: 13, color: T.ink900 }}>
-            <span role="img" aria-label="À reprendre">{REMIND}</span><span style={{ fontFamily: T.fontMono, color: T.ink500 }}>{num[p.id]}</span><span style={{ fontWeight: 500 }}>{p.title}</span></button>)}
+            <span role="img" aria-label="À reprendre">{REMIND}</span>{num[p.id] && <span style={{ fontFamily: T.fontMono, color: T.ink500 }}>{num[p.id]}</span>}<span style={{ fontWeight: 500 }}>{p.title}</span></button>)}
           {left.length > 12 && <span style={{ fontSize: 12, color: T.ink500 }}>et {left.length - 12} autre{left.length - 12 > 1 ? "s" : ""}</span>}
         </div>}
         {pr.problems.length > 0 && <div style={{ borderTop: "1px solid " + T.line, paddingTop: 10 }}>

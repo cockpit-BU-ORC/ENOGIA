@@ -7202,3 +7202,12 @@ Demandé : « mettre 2 chiffres après la virgule pour les montants de contrat o
 - `parseEur` (CashBoard, CashInEncaissements) arrondit au centime.
 - Corrige un défaut : le champ montant affichait l'arrondi à l'euro et le réenregistrait après un simple clic dans la case.
 - Aucune clé `localStorage`, aucune donnée nouvelle. L'« Ancien tableau » (public/cashin.html) n'est pas modifié.
+
+## V796 — Livret sans numéros devant les titres
+
+Demandé : « pouvoir aussi enlever les chiffres devant le titre (2.1, 4.5 etc) » dans le livret de configuration machine ORC.
+
+- Bascule « Numéros devant les titres » (`Chip toggle`) dans l'en-tête de « Modifier le livret » ; coupée, le livret porte `noNum: true` (planning/testbook et chaque version testbook_v<N>).
+- Numéros lus par `stepNums` / `withNum` (src/bookEdit.js, testé) : éditeur, BookReader (sommaire, titre, frise, récapitulatif, reprise), liste des chapitres de la fiche Tests ; numéro de chapitre masqué aussi.
+- `snapOf` garde `noNum` ; `sameBook` et `bookDiff` le voient (« numéros des titres retirés / remis ») ; « tous les PJ » / « seulement ce PJ » comme pour tout changement.
+- Aucune clé `localStorage`. Fichiers : bookEdit.js (+ test), bookVersions.js, BookEditor.js, TestFiche.js.

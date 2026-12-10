@@ -7,7 +7,7 @@ export const LOG_MAX = 80;
 export const curVersion = doc => (doc && doc.v) || 1;
 export const nextVersion = doc => Math.max((doc && doc.top) || 0, curVersion(doc)) + 1;
 // Ce qui part dans planning/testbook_v<N> : le texte du livret, sans son journal
-export const snapOf = b => ({ title: (b && b.title) || "", ref: (b && b.ref) || "", chapters: (b && b.chapters) || [], images: (b && b.images) || {} });
+export const snapOf = b => ({ title: (b && b.title) || "", ref: (b && b.ref) || "", chapters: (b && b.chapters) || [], images: (b && b.images) || {}, ...(b && b.noNum ? { noNum: true } : {}) }); // v796 : noNum = titres sans numéro
 export const pushLog = (log, e, max = LOG_MAX) => [...(Array.isArray(log) ? log : []), e].slice(-max);
 
 // Écart entre deux livrets, étape par étape (l'identifiant d'une étape ne change jamais)
@@ -17,12 +17,13 @@ export function bookDiff(a, b) {
   B.forEach((v, id) => { if (!A.has(id)) added++; else if (A.get(id) !== v) changed++; });
   A.forEach((v, id) => { if (!B.has(id)) removed++; });
   const order = (x => ((x && x.chapters) || []).map(c => c.id + ":" + c.title + ":" + c.steps.map(s => s.id).join(",")).join("|"));
-  return { added, removed, changed, moved: !added && !removed && order(a) !== order(b) };
+  const num = !!(a && a.noNum) === !!(b && b.noNum) ? "" : b && b.noNum ? "off" : "on";
+  return { added, removed, changed, moved: !added && !removed && order(a) !== order(b), num };
 }
 export function diffWords(d) {
   const p = (n, w) => n + " étape" + (n > 1 ? "s" : "") + " " + w + (n > 1 ? "s" : "");
   const parts = [d.changed && p(d.changed, "modifiée"), d.added && p(d.added, "ajoutée"), d.removed && p(d.removed, "supprimée")].filter(Boolean);
-  return parts.length ? parts.join(", ") : d.moved ? "ordre ou titres des chapitres changés" : "aucun changement de contenu";
+  return parts.length ? parts.join(", ") : d.moved ? "ordre ou titres des chapitres changés" : d.num ? "numéros des titres " + (d.num === "off" ? "retirés" : "remis") : "aucun changement de contenu";
 }
 
 // PJ qui ont leur propre version : [{ pj, v }], triés par PJ

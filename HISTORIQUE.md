@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V790** : **Nouveautés plus simples à préparer** : maquette v790 codée (A1, B1, C1 : lignes tirées de la note de version, détail technique replié, case à l'encre, barre de publication collée en bas, vidéo choisie par rôle dans une liste).
 - **V789** : **Écran atelier plus lisible** : maquette v789 codée (A1, B1, C1 : semaine à deux étapes en deux étages, Packing, aujourd'hui en encre, dates en mots, chiffres clés resserrés, touches masquées après 5 s).
 - **V788** : **Retours plus lisibles** : maquette v788 codée (A1, B1, C1, ampoule et couleurs de la V557 gardées : liste par date avec page en lien et dates en mots, choix de l'ampoule en liseré, « ✓ Fait » / « Rouvrir » sur la ligne).
 - **V787** : **Carte des PJ plus lisible** : maquette v787 codée (A1, B1, C1, style Graphite gardé : épingles et chiffres à 12 px, étiquettes espacées et dates en mots, onglets en mots, liste par pays sous la carte).

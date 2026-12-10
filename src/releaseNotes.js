@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v796",
+    date: "2026-12-10",
+    title: "V796 : livret sans numéros devant les titres",
+    items: [
+      { t: "Tests", d: "Dans « Modifier le livret », la bascule « Numéros devant les titres » retire 2.1, 4.5… devant les étapes et les chapitres, partout où le livret se lit" },
+    ],
+  },
+  {
     id: "2026-12-v795",
     date: "2026-12-10",
     title: "V795 : montants au centime dans Finance",

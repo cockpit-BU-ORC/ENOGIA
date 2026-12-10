@@ -7,7 +7,7 @@
 // Les identifiants d'étape sont gardés : les réponses des PJ restent attachées à leur étape. Réservé aux admins des tests (règle testbook).
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { T, FZF as FZ, btn } from "../theme";
-import { IconBtn, Segmented, notify } from "./SharedUI";
+import { IconBtn, Segmented, Chip, notify } from "./SharedUI";
 import { BookImg } from "./TestFiche";
 import { BOOK_DOC } from "../testFiche";
 import { bookStepsOf } from "../manualImport";
@@ -19,7 +19,7 @@ import { savedAt } from "../validateFx"; // v739
 import { ChartEdit, CheckEdit, SchemaEdit } from "./BookBlocks"; // v741 : graphique, validation, schéma
 import { famColor } from "./FlowParts";
 import { renameStep, renameChap, moveStep, moveChap, addStep, addChap, delStep, delChap, KINDS, kindOf, blockOf, setKind, setBlock, moveBlock, delBlock, insBlock,
-  tableCell, tableAddRow, tableAddCol, tableDelRow, tableDelCol, cleanBook, sameBook } from "../bookEdit";
+  tableCell, tableAddRow, tableAddCol, tableDelRow, tableDelCol, cleanBook, sameBook, stepNums, setNoNum } from "../bookEdit";
 
 const cellsOf = rw => (Array.isArray(rw) ? rw : (rw && rw.c) || []);
 const bare = extra => ({ display: "block", width: "100%", border: "none", outline: "none", background: "transparent", padding: 0, margin: 0, resize: "none", overflow: "hidden", minHeight: 0, lineHeight: 1.5, boxShadow: "none", fontFamily: T.font, color: T.ink900, boxSizing: "border-box", ...extra });
@@ -86,7 +86,7 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose, pj, onSave
   const s = all.find(x => x.id === curId) || all[0], dirty = !sameBook(draft, book) || Object.keys(imgs).length > 0;
   const fileRef = useRef(null), imgAt = useRef(null), artRef = useRef(null), saveRef = useRef(null);
   useUnsavedGuard(dirty);
-  const num = {}; draft.chapters.forEach((c, i) => c.steps.forEach((x, j) => { num[x.id] = (i + 1) + "." + (j + 1); }));
+  const num = stepNums(draft);
   const go = id => { setCurId(id); setSel(-1); setFresh(-1); if (artRef.current) artRef.current.scrollTop = 0; };
   const leave = async then => { if (!dirty || await askConfirm({ title: "Quitter sans enregistrer ?", message: "Les modifications du livret seront perdues.", confirmLabel: "Quitter sans enregistrer" })) then(); };
   const live = useRef(); live.current = () => leave(onClose);
@@ -114,6 +114,7 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose, pj, onSave
         <span style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 500 }}>{draft.title || BOOK_DOC.title}</span>
         {draft.ref && <span style={{ fontSize: 13, color: T.ink500, fontFamily: T.fontMono }}>{draft.ref}</span>}
         <span style={{ flex: 1 }} />
+        <Chip toggle on={!draft.noNum} onClick={() => upd(b => setNoNum(b, !b.noNum))} title="Afficher « 2.1 », « 4.5 »… devant le titre de chaque étape">Numéros devant les titres</Chip>
         <Segmented label="Mode du livret" size="md" value="edit" onChange={v => v === "read" && leave(() => onRead(s && s.id))} options={[["read", "Lire"], ["edit", "Modifier"]]} />
         <IconBtn icon="close" label="Fermer le livret" onClick={() => leave(onClose)} />
       </header>
@@ -121,7 +122,7 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose, pj, onSave
         <nav aria-label="Sommaire du livret" style={{ borderRight: "1px solid " + T.line, background: T.surface, padding: "10px 12px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
           {draft.chapters.map((c, i) => <div key={c.id}>
             <div className="e-act-scope" style={{ display: "flex", alignItems: "center", gap: 4, padding: "10px 0 4px 8px" }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: T.ink500 }}>{i + 1}</span>
+              {!draft.noNum && <span style={{ fontSize: 12, fontWeight: 600, color: T.ink500 }}>{i + 1}</span>}
               <input value={c.title} onChange={e => { const v = e.target.value; upd(b => renameChap(b, c.id, v)); }} aria-label={"Titre du chapitre " + (i + 1)} style={bare({ fontSize: 13, fontWeight: 600, flex: 1, minWidth: 0, padding: "2px 4px", borderRadius: 4 })} />
               <span className="e-act" style={{ display: "flex", color: T.ink500 }}>
                 <button type="button" style={tool} disabled={i === 0} onClick={() => upd(b => moveChap(b, c.id, -1))} aria-label={"Monter le chapitre " + c.title}>↑</button>
@@ -131,7 +132,7 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose, pj, onSave
             {c.steps.map(x => { const on = s && x.id === s.id;
               return <div key={x.id} className="e-act-scope" style={{ display: "flex", alignItems: "center", borderRadius: 6, background: on ? T.card : "transparent", boxShadow: on ? "0 0 0 1px " + T.line : "none" }}>
                 <button type="button" onClick={() => go(x.id)} aria-current={on ? "page" : undefined} style={{ flex: 1, minWidth: 0, display: "flex", gap: 8, alignItems: "center", padding: "6px 8px", minHeight: 32, border: "none", background: "transparent", cursor: "pointer", textAlign: "left", fontFamily: T.font, fontSize: 13, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink700 }}>
-                  <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink500, width: 30, flex: "none" }}>{num[x.id]}</span><span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{x.title || "Sans titre"}</span></button>
+                  {num[x.id] && <span style={{ fontFamily: T.fontMono, fontSize: 12, color: T.ink500, width: 30, flex: "none" }}>{num[x.id]}</span>}<span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{x.title || "Sans titre"}</span></button>
                 <span className="e-act" style={{ display: "flex", color: T.ink500, flex: "none" }}>
                   <button type="button" style={tool} onClick={() => upd(b => moveStep(b, x.id, -1))} aria-label={"Monter l'étape " + x.title}>↑</button>
                   <button type="button" style={tool} onClick={() => upd(b => moveStep(b, x.id, 1))} aria-label={"Descendre l'étape " + x.title}>↓</button>
@@ -143,9 +144,9 @@ export function BookEditor({ book, bookApi, startId, onRead, onClose, pj, onSave
         </nav>
         <article ref={artRef} aria-label={s ? "Modifier l'étape " + s.title : "Livret"} style={{ overflowY: "auto", padding: "26px 40px 32px", minWidth: 0 }}>
           {s ? <div key={s.id} style={{ maxWidth: 820 }}>
-            <div style={{ fontSize: 12, color: T.ink500, marginBottom: 8 }}>Étape {num[s.id]} · {s.chapTitle}</div>
+            <div style={{ fontSize: 12, color: T.ink500, marginBottom: 8 }}>{num[s.id] ? "Étape " + num[s.id] + " · " : ""}{s.chapTitle}</div>
             <div style={{ display: "flex", gap: 10, alignItems: "baseline", margin: "0 0 18px" }}>
-              <span style={{ fontFamily: T.fontDisplay, fontSize: 28, color: T.ink300 }}>{num[s.id]}</span>
+              {num[s.id] && <span style={{ fontFamily: T.fontDisplay, fontSize: 28, color: T.ink300 }}>{num[s.id]}</span>}
               <Grow value={s.title} onChange={v => upd(b => renameStep(b, s.id, v))} label="Titre de l'étape" placeholder="Titre de l'étape" style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, lineHeight: 1.2, letterSpacing: "-.01em" }} />
             </div>
             {s.blocks.map((x, i) => { run = x.t === "p" && x.list ? run + 1 : 0;
