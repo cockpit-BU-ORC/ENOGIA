@@ -7286,3 +7286,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Absences (congés, formation, non dispo) : un bloc hachuré par période, nommé, week-end compris entre deux jours d'une même absence ; légende « Absence ».
 - Démo : INT-089 en conflit avec INT-086, congés de Noa Roux, formation d'Ezra Klein.
 - Aucune clé `localStorage`. Fichiers : SavPage.js, demoData.js, savV802.test.js.
+
+## V805 — Ticket et intervention du même projet
+
+- « Ticket lié » d'une intervention : seulement les tickets du même projet (`sameProject` : PJ411 = PJ411-1 = SAV411), plus de groupe « Autres projets » ; sans PJ, rien à choisir.
+- Un lien existant vers un autre projet s'affiche en rouge (`linkProblem`) et bloque « Enregistrer » jusqu'à correction (autre ticket ou « aucun ») ; changer le PJ de l'intervention retire un ticket d'un autre projet ; `saveInter` refuse aussi.
+- Ticket : son PJ ne peut pas passer à un autre projet tant qu'une intervention liée est d'un autre projet (message rouge).
+- Les liens incohérents déjà en base ne sont pas modifiés : ils apparaissent en rouge à l'ouverture de l'intervention.
+- Aucune clé `localStorage`. Fichiers : savFlow.js, savModel.js, SavPage.js, savFlowChoices.test.js.

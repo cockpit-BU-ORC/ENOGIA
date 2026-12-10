@@ -32,10 +32,14 @@ export const isHighPrio = t => prioRank(t) <= 2;
 // tickets proposés pour une intervention = ceux du même projet (même n° avant le premier tiret, SAV411 = PJ411) d'abord,
 // puis tous les autres ; le ticket déjà lié est toujours proposé, même absent.
 const projOf = pj => { const t = String(pj == null ? "" : pj).trim().toUpperCase().replace(/^SAV\s*/, "PJ"); return t.split("-")[0]; };
+// v805 (demandé : « on peut lier des tickets à des interventions même si ce n'est pas le même PJ ou famille de PJ ») :
+// un ticket et une intervention ne se lient que dans le même projet (PJ411 = PJ411-1 = SAV411)
+export const sameProject = (a, b) => { const p = projOf(a); return !!p && p === projOf(b); };
+export function linkProblem(tickets, pj, tk) { const t = tk && (tickets || {})[tk]; return t && t.pj && !sameProject(pj, t.pj) ? "Le ticket " + tk + " est du " + t.pj + " : une intervention du " + (pj || "PJ vide") + " ne peut pas y être liée" : ""; }
 export function ticketChoices(tickets, pj, cur) {
   const T0 = tickets || {}, p = projOf(pj), lab = id => { const t = T0[id]; return t ? id + (t.pj ? " · " + t.pj : "") + (t.det ? " · " + String(t.det).slice(0, 60) : "") : id + " · ticket introuvable"; };
   const ids = Object.keys(T0).sort((a, b) => String(b).localeCompare(String(a), "fr", { numeric: true }));
-  const same = p ? ids.filter(id => projOf(T0[id].pj) === p) : [], other = ids.filter(id => !same.includes(id));
-  if (cur && !T0[cur]) same.unshift(cur);
-  return { same: same.map(id => [id, lab(id)]), other: other.map(id => [id, lab(id)]) };
+  const same = p ? ids.filter(id => projOf(T0[id].pj) === p) : [];
+  if (cur && !same.includes(cur)) same.unshift(cur); // le lien actuel reste lisible (introuvable ou à corriger), jamais un autre projet à choisir
+  return { same: same.map(id => [id, lab(id)]), other: [] };
 }

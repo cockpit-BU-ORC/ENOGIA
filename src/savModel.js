@@ -1,11 +1,11 @@
-import { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed, PRIOS, DEFAULT_PRIO, prioOf, prioRank, isHighPrio, ticketChoices } from "./savFlow";
+import { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed, PRIOS, DEFAULT_PRIO, prioOf, prioRank, isHighPrio, ticketChoices, sameProject, linkProblem } from "./savFlow";
 // v326 — SAV / MES (demandes D1 à D6, maquette v325-sav-mes.html validée : « Go tout faire »). Le Cockpit devient l'outil du SAV :
 // tickets, interventions, planning des équipes, parc ; pas d'import du fichier Google Sheets. Calculs purs (testés dans savModel.test.js).
 // Données : planning/sav = { tickets: { id: … }, inters: { id: … }, parc: { PJ: … }, techs: [noms] } (écrit par le SAV)
 //           planning/savDemandes = { items: { id: … } } (demandes des chefs de projet sur un jour libre, écrit par tout compte ENOGIA)
 
 // Types de demande et leurs étapes (reprises de l'onglet DB du fichier SAV)
-export { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed, PRIOS, DEFAULT_PRIO, prioOf, prioRank, isHighPrio, ticketChoices }; // v697 : types réglables // v435 : définis dans ./savFlow (module léger, lu par l'accueil)
+export { TICKET_TYPES, DEFAULT_TICKET_TYPES, setTicketTypes, validTypes, typeOf, flowOf, isClosed, PRIOS, DEFAULT_PRIO, prioOf, prioRank, isHighPrio, ticketChoices, sameProject, linkProblem }; // v697 : types réglables // v435 : définis dans ./savFlow (module léger, lu par l'accueil)
 export const ORIGINS = ["Client", "BU ORC", "BU EPC", "BU TUI", "BU Support", "Pôle SAV", "Chef de projet"];
 export const INTER_TYPES = ["Mise en service", "Préliminaire à la MES", "Amélioration MES", "Maintenance préventive", "Maintenance curative", "Diagnostic sur site", "Visite de site", "Audit sur site", "Démantèlement", "Autre"];
 export const INTER_STATUS = ["À planifier", "Planifiée", "En cours", "Réalisée", "Validée", "Non validée", "Annulée"];

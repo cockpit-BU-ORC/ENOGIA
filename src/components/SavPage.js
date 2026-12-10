@@ -21,7 +21,7 @@ import { stageSoft } from "../theme";
 import { askConfirm } from "../confirm";
 import { smooth } from "../scrollMode";
 import { burstAt, stampOn, checkOn, savedAt } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
-import { ticketChoices, TICKET_TYPES, typeOf, flowOf, PRIOS, DEFAULT_PRIO, prioOf, prioRank, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
+import { ticketChoices, linkProblem, sameProject, TICKET_TYPES, typeOf, flowOf, PRIOS, DEFAULT_PRIO, prioOf, prioRank, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
   nextTicketId, nextInterId, isClosed, ticketAge, interCost, interTeam, interDays, planBars, dayLoad, workDaysFrom, mondayOf,
   acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, offTeam, savMatch, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
 import { machinesOf } from "../turbineNeeds";
@@ -193,6 +193,7 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
   const saveInter = async (id, i) => {
     // v697 (retours du SAV : « override ressource déjà attribuée ») : une personne déjà prise ailleurs se force après confirmation
     const cl = techClashes(inters, id, i); if (cl.length && !(await askConfirm({ title: "Affecter quand même ?", message: clashMsg(cl) + ". L'intervention est enregistrée avec ce conflit (barre en rouge sur le planning).", confirmLabel: "Affecter quand même" }))) return;
+    const bad = linkProblem(tickets, i.pj, i.tk); if (bad) { notify(bad, "error"); return; } // v805 : garde-fou
     const nid = id || nextInterId(inters);
     if (!(await api.put("inters", nid, i))) return;
     for (const [tid, t] of staleTicketLinks(tickets, nid, i.tk)) await api.put("tickets", tid, t); // v697 : changement de ticket → retirée de l'ancien
@@ -356,14 +357,15 @@ function TurbLinks({ reqs, match, onOpen, rows, onSetAlloc }) {
     {onOpen && <div><Btn size="sm" onClick={onOpen}>Ouvrir dans Turbines › Besoins</Btn></div>}
   </div>;
 }
-function TicketDialog({ id, t: t0, pjList, nomOf, techs, canEdit, isAdmin, onClose, onSave, onDelete, turbReqs, onOpenTurb, rows, onSetAlloc }) {
+function TicketDialog({ id, t: t0, inters, pjList, nomOf, techs, canEdit, isAdmin, onClose, onSave, onDelete, turbReqs, onOpenTurb, rows, onSetAlloc }) {
   const [t, setT] = useState({ ...t0 }); const set = (k, v) => setT(x => ({ ...x, [k]: v }));
-  const F = flowOf(t.type), ok = !!t.pj; // v697 (retours du SAV) : le détail n'est plus obligatoire
+  const tInters = Object.entries(inters || {}).filter(([k, x]) => x && x.tk === id).map(([k, x]) => [k, x.pj]), offPj = id ? tInters.filter(([, p]) => p && !sameProject(p, t.pj)) : [];
+  const F = flowOf(t.type), ok = !!t.pj && !offPj.length; // v697 ; v805 : un ticket ne change pas de projet sous ses interventions (retours du SAV) : le détail n'est plus obligatoire
   return <Modal title={id ? "Ticket " + id : "Nouveau ticket"} onClose={onClose} width={560}>
     {id && <TurbLinks reqs={turbReqs} rows={rows} onSetAlloc={onSetAlloc} match={r => r.ticket === id} onOpen={onOpenTurb} />}
     {!id && <div style={{ fontSize: 12, color: T.ink500 }}>Le ticket décrit la demande. Les interventions sur site, leur préparation, leur clôture et leurs coûts s'ajoutent ensuite depuis le ticket.</div>}
     <div style={grid2}>
-      <Field l="PJ"><PjInput id="sav-pj-t" value={t.pj} onChange={v => set("pj", v)} pjList={pjList} nomOf={nomOf} disabled={!canEdit} /></Field>
+      <Field l="PJ"><PjInput id="sav-pj-t" value={t.pj} onChange={v => set("pj", v)} pjList={pjList} nomOf={nomOf} disabled={!canEdit} />{offPj.length > 0 && <span style={{ fontSize: 12, color: T.red600 }}>{offPj.map(([k, p]) => k + " (" + p + ")").join(", ")} : intervention{offPj.length > 1 ? "s" : ""} d'un autre projet liée{offPj.length > 1 ? "s" : ""} à ce ticket</span>}</Field>
       <Field l="Type de demande"><select value={t.type} onChange={e => setT(x => ({ ...x, type: e.target.value, step: Math.min(x.step || 0, flowOf(e.target.value).length - 1) }))} disabled={!canEdit} style={inp()}>{TICKET_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field l="Priorité"><select value={prioOf(t)} onChange={e => set("prio", e.target.value)} disabled={!canEdit} style={inp()}>{PRIOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field l="Origine"><select value={t.orig || ""} onChange={e => set("orig", e.target.value)} disabled={!canEdit} style={inp()}>{ORIGINS.map(o => <option key={o}>{o}</option>)}</select></Field>
@@ -419,12 +421,13 @@ function InterDialog({ allInters, id, i: i0, pjList, nomOf, techs, canEdit, isAd
   const [i, setI] = useState({ who: [], prep: [], clo: [], costs: {}, ...i0 }); const set = (k, v) => setI(x => ({ ...x, [k]: v }));
   const tkCh = ticketChoices(tickets, i.pj, i.tk); // v774 : même projet d'abord (PJ411 = PJ411-1 = SAV411), puis les autres
   const clashes = techClashes(allInters || {}, id, i); // v425 : personne déjà prise ailleurs à ces dates
-  const ok = i.pj && (i.obj || "").trim() && (!i.a || !i.b || i.a <= i.b); // v697 : une personne déjà prise se force (confirmation à l'enregistrement)
+  const badLink = linkProblem(tickets, i.pj, i.tk); // v805 : jamais un ticket d'un autre projet
+  const ok = i.pj && (i.obj || "").trim() && (!i.a || !i.b || i.a <= i.b) && !badLink; // v697 : une personne déjà prise se force (confirmation à l'enregistrement)
   return <Modal title={id ? "Intervention " + id : "Nouvelle intervention sur site"} onClose={onClose} width={620}>
     {id && <TurbLinks reqs={turbReqs} rows={rows} onSetAlloc={onSetAlloc} match={r => r.inter === id || (!r.inter && i.tk && r.ticket === i.tk)} onOpen={onOpenTurb} />}
     {(i.by || (tickets[i.tk] || {}).by) && <div style={{ fontSize: FZ.sm, color: T.ink500, marginBottom: 10 }}>Demandée par <b style={{ color: T.ink900, fontWeight: 500 }}>{i.by || tickets[i.tk].by}</b></div>}
     <div style={grid2}>
-      {!i0.tk && <Field l="PJ"><PjInput id="sav-pj-i" value={i.pj} onChange={v => set("pj", v)} pjList={pjList} nomOf={nomOf} disabled={!canEdit} /></Field>}
+      {!i0.tk && <Field l="PJ"><PjInput id="sav-pj-i" value={i.pj} onChange={v => setI(x => ({ ...x, pj: v, tk: x.tk && tickets[x.tk] && !sameProject(v, tickets[x.tk].pj) ? "" : x.tk }))} pjList={pjList} nomOf={nomOf} disabled={!canEdit} /></Field>}
       <Field l="Objectif" span><input value={i.obj || ""} onChange={e => set("obj", e.target.value)} disabled={!canEdit} style={inp()} /></Field>
       <Field l="Arrivée sur site"><input type="date" value={i.a || ""} onChange={e => set("a", e.target.value)} disabled={!canEdit} style={inp()} /></Field>
       <Field l="Départ du site"><input type="date" value={i.b || ""} min={i.a || undefined} onChange={e => set("b", e.target.value)} disabled={!canEdit} style={inp()} /></Field>
@@ -453,7 +456,7 @@ function InterDialog({ allInters, id, i: i0, pjList, nomOf, techs, canEdit, isAd
       <Fold title="Autres informations">
         <div style={grid2}>
           <Field l="Type d'intervention"><select value={i.type || ""} onChange={e => set("type", e.target.value)} disabled={!canEdit} style={inp()}>{INTER_TYPES.map(x => <option key={x}>{x}</option>)}</select></Field>
-          <Field l="Ticket lié"><select value={i.tk || ""} onChange={e => set("tk", e.target.value)} disabled={!canEdit} style={inp()}><option value="">— aucun</option>{tkCh.same.length > 0 && <optgroup label="Ce projet">{tkCh.same.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</optgroup>}{tkCh.other.length > 0 && <optgroup label={tkCh.same.length ? "Autres projets" : "Tous les tickets"}>{tkCh.other.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</optgroup>}</select></Field>
+          <Field l="Ticket lié"><select value={i.tk || ""} onChange={e => set("tk", e.target.value)} disabled={!canEdit || !i.pj} aria-describedby={badLink ? "sav-tk-bad" : undefined} style={{ ...inp(), ...(badLink ? { borderColor: T.red600 } : {}) }}><option value="">{i.pj ? "— aucun" : "— choisir d'abord le PJ"}</option>{tkCh.same.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</select>{badLink ? <span id="sav-tk-bad" style={{ fontSize: 12, color: T.red600 }}>{badLink} : choisir un ticket de ce projet ou « aucun »</span> : i.pj && !tkCh.same.length ? <span style={{ fontSize: 12, color: T.ink500 }}>Aucun ticket pour ce projet</span> : null}</Field>
           <Field l="Notes" span><textarea value={i.notes || ""} onChange={e => set("notes", e.target.value)} disabled={!canEdit} rows={2} style={{ ...inp(), padding: 8, resize: "vertical" }} /></Field>
         </div></Fold>
     </>}

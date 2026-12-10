@@ -2567,4 +2567,7 @@ export const RELEASE_CATALOG = [
   { v: "804", t: "Planning SAV, interventions en même temps et absences", items: [
     ["SAV / MES", "PlanningView : couloirs par personne (laneUp sur planBars, hauteur de ligne selon le nombre de couloirs) ; offRuns : absences regroupées en périodes (week-end compris entre deux jours d'une même absence), bloc hachuré nommé ; légende « Absence » ; démo : INT-089 en conflit, congés et formation"],
   ] },
+  { v: "805", t: "Ticket et intervention du même projet", items: [
+    ["SAV / MES", "sameProject / linkProblem (savFlow.js, testés) ; ticketChoices ne propose plus d'autres projets ; InterDialog : liste limitée, lien incohérent en rouge, Enregistrer bloqué, ticket retiré si le PJ change de projet ; saveInter refuse ; TicketDialog : PJ du ticket bloqué si une intervention liée est d'un autre projet"],
+  ] },
 ];

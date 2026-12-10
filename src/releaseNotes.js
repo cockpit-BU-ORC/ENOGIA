@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v805",
+    date: "2026-12-10",
+    title: "V805 : ticket et intervention du même projet",
+    items: [
+      { t: "SAV / MES", d: "Une intervention ne se lie plus qu'à un ticket de son projet (PJ411, PJ411-1 et SAV411 = même projet) ; un lien vers un autre projet est signalé en rouge et bloque l'enregistrement" },
+    ],
+  },
+  {
     id: "2026-12-v804",
     date: "2026-12-10",
     title: "V804 : planning SAV, interventions en même temps et absences",
