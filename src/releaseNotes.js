@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v810",
+    date: "2026-12-10",
+    title: "V810 : échéance des actions modifiable",
+    items: [
+      { t: "Fiches projet", d: "L'échéance d'une action se change dans « Remplir la semaine » ; un clic sur une action du point de la semaine ouvre cette fenêtre" },
+    ],
+  },
+  {
     id: "2026-12-v809",
     date: "2026-12-10",
     title: "V809 : lignes Design réglables",

@@ -121,9 +121,10 @@ function Ecart({ d }) {
   return <span style={{ color: d > 0 ? T.red600 : T.emerald600, fontWeight: 600 }}>{sgn(d)}</span>;
 }
 const CHIP = { bad: () => [T.red100, T.red600], warn: () => [T.amber100, T.amber600], ok: () => [T.emerald100, T.emerald600], "": () => [T.surface, T.ink700] };
-function Item({ chip, tone, t, s, tag }) {
+function Item({ chip, tone, t, s, tag, onOpen }) {
   const [bg, fg] = (CHIP[tone || ""] || CHIP[""])();
-  return <div style={{ display: "grid", gridTemplateColumns: "54px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid " + T.line }}>
+  // v810 : une action s'ouvre au clic (Remplir la semaine › Actions, échéance modifiable)
+  return <div {...(onOpen ? { role: "button", tabIndex: 0, onClick: onOpen, onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }, className: "e-hov", title: "Modifier l'action ou son échéance" } : {})} style={{ cursor: onOpen ? "pointer" : undefined, display: "grid", gridTemplateColumns: "54px minmax(0,1fr) auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid " + T.line }}>
     <span style={{ height: 28, borderRadius: 8, display: "grid", placeItems: "center", fontFamily: T.fontDisplay, fontWeight: 600, fontSize: 12, background: bg, color: fg, whiteSpace: "nowrap" }}>{chip}</span>
     <span style={{ minWidth: 0, fontSize: 13 }}>{t}{s && <small style={{ display: "block", color: T.ink500, fontSize: 12 }}>{s}</small>}</span>
     {tag ? <span style={{ fontSize: 12, fontWeight: 600, color: T.ink700, background: T.surfaceAlt, borderRadius: 999, padding: "1px 8px", whiteSpace: "nowrap" }}>{tag}</span> : <span />}</div>;
@@ -243,7 +244,7 @@ export function WeeklyPoint({ r, meta, ini, kpi, pjDelays, setZone, livrables, p
         {meta.decision && meta.decision.t && <div style={{ background: T.amber100, borderRadius: 12, padding: "9px 12px", fontSize: 13 }}><b style={{ display: "block", fontSize: 12, fontWeight: 600, color: T.amber600 }}>Décision demandée{meta.decision.due ? " · avant le " + fd(meta.decision.due) : ""}</b>{meta.decision.t}</div>}
         {prev && prev.gen && <small style={{ fontSize: 12, color: T.ink500, borderLeft: "3px solid " + T.surfaceAlt, paddingLeft: 9, marginTop: "auto" }}>{pw} : « {String(prev.gen).slice(0, 160)} »</small>}</div>
       <div style={card()}><H sub={acts.length + " ouverte" + (acts.length > 1 ? "s" : "") + (acts.some(a => dueOf(a) && dueOf(a) < t0) ? " · " + acts.filter(a => dueOf(a) && dueOf(a) < t0).length + " en retard" : "")} act={canEdit ? "＋ Action" : null} onAct={() => onFill("actions")}>Actions</H>
-        {acts.length ? [...acts].sort((a, b) => String(dueOf(a) || "9").localeCompare(String(dueOf(b) || "9"))).slice(0, 5).map(a => { const [c, tn] = dueChip(dueOf(a), t0); return <Item key={a.id} chip={c} tone={tn} t={a.text} s={a.who || (a.createdAt ? "depuis le " + fd(a.createdAt) : "")} tag={tagOf(a)} />; })
+        {acts.length ? [...acts].sort((a, b) => String(dueOf(a) || "9").localeCompare(String(dueOf(b) || "9"))).slice(0, 5).map(a => { const [c, tn] = dueChip(dueOf(a), t0); return <Item key={a.id} chip={c} tone={tn} t={a.text} s={a.who || (a.createdAt ? "depuis le " + fd(a.createdAt) : "")} tag={tagOf(a)} onOpen={canEdit ? () => onFill("actions") : null} />; })
           : <span style={{ fontSize: 13, color: T.ink500 }}>Aucune action ouverte</span>}
         {acts.length > 5 && <button type="button" onClick={() => setZone("suivi")} style={{ alignSelf: "flex-start", border: "none", background: "transparent", color: T.accentInk, fontWeight: 600, fontSize: 12.5, cursor: "pointer", padding: 0, minHeight: 24, font: "inherit" }}>{acts.length - 5} autre(s) dans Historique</button>}</div>
       <div style={card()}><H sub={mits.length + " ouvert" + (mits.length > 1 ? "s" : "")} act={canEdit ? "＋ Risque" : null} onAct={() => onFill("risques")}>Risques et mitigations</H>
@@ -427,11 +428,14 @@ function WeekPanel({ r, meta, proj, V, focus, drift, hasDelay, onSaveMulti, onCl
         <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
           <label style={box}>{h("2", "Mon mot", "2 à 3 lignes, lu en revue et dans le rapport")}
             <textarea autoFocus={AF && !focus} value={gen} onChange={e => setGen(e.target.value)} maxLength={400} style={{ ...inp, minHeight: 84, lineHeight: 1.5, ...(prev && gen.trim() !== String(p.gen || "").trim() ? { borderColor: T.amber500, boxShadow: "0 0 0 2px " + T.amber100 } : {}) }} placeholder="Où en est le projet, ce qui bloque, ce qui vient" /></label>
-          <div style={box}>{h("3", "Actions", "cocher ce qui est fait, ajouter")}
+          <div style={box}>{h("3", "Actions", "cocher ce qui est fait, changer une échéance, ajouter")}
             {rowsShown(acts, a => <div key={a.id} style={{ display: "grid", gridTemplateColumns: "22px minmax(0,1fr) auto auto", gap: 8, alignItems: "center", padding: "5px 0", borderTop: "1px solid " + T.line }}>
               <input type="checkbox" checked={!!a.done} aria-label={"Fait : " + a.text} onChange={e => setActs(L => L.map(x => (x.id === a.id ? { ...x, done: e.target.checked, doneAt: e.target.checked ? t0 : null, status: e.target.checked ? "done" : "todo" } : x)))} />
               <span style={{ textDecoration: a.done ? "line-through" : "none", color: a.done ? T.ink500 : T.ink900, minWidth: 0 }}>{a.text}</span>
-              <span style={{ fontSize: 12, color: dueOf(a) && dueOf(a) < t0 && !a.done ? T.red600 : T.ink500 }}>{dueOf(a) ? fd(dueOf(a)) : ""}</span>
+              {/* v810 (demandé : « pouvoir modifier les dates des actions dans les fiches projets ») : l'échéance se change sur place ; la première date reste dans due0 */}
+              <input type="date" value={dueOf(a) || ""} aria-label={"Échéance : " + a.text} title={a.due0 && a.due0 !== dueOf(a) ? "Date initiale : " + fd(a.due0) : undefined}
+                onChange={e => { const v = e.target.value || null; setActs(L => L.map(x => (x.id === a.id ? { ...x, due: v, deadline: null, ...(x.due0 === undefined && dueOf(x) && v !== dueOf(x) ? { due0: dueOf(x) } : {}) } : x))); }}
+                style={{ ...inp, width: 140, minHeight: 30, fontSize: 12.5, color: dueOf(a) && dueOf(a) < t0 && !a.done ? T.red600 : T.ink900, ...(dueOf(a) && dueOf(a) < t0 && !a.done ? { borderColor: T.red600 } : {}) }} />
               {rows.length > 1 ? <ScopeSel value={a.scope} onChange={v => setActs(L => L.map(x => (x.id === a.id ? { ...x, scope: v } : x)))} rows={rows} label={a.text} /> : <span />}</div>)}
             <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><input autoFocus={AF && focus === "actions"} value={nt} onChange={e => setNt(e.target.value)} placeholder="Nouvelle action" aria-label="Nouvelle action" style={{ ...inp, flex: "1 1 200px", width: "auto" }} onKeyDown={e => { if (e.key === "Enter") addAct(); }} />
               <input type="date" value={ndue} onChange={e => setNdue(e.target.value)} aria-label="Échéance de la nouvelle action" style={{ ...inp, width: 140 }} />

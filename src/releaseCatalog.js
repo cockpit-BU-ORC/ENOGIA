@@ -2583,4 +2583,7 @@ export const RELEASE_CATALOG = [
   { v: "809", t: "Lignes Design réglables", items: [
     ["Passeport ORC", "designFieldsOf / designFieldsAll (launchFab.js, testés) : doc.designFields { id, label, opts, off } sinon DESIGN_FIELDS ; DesignSettings dans Réglages du passeport (saveDesignFields) ; lu par PassportBook, PassportFull, LaunchBoard et le PDF de la fiche de lancement de fab"],
   ] },
+  { v: "810", t: "Échéance des actions modifiable", items: [
+    ["Fiches projet", "WeekFill › Actions : champ date par action (due, deadline effacé, première date gardée dans due0, bulle « Date initiale ») ; WeeklyPoint : Item cliquable (onOpen → onFill(\"actions\"))"],
+  ] },
 ];

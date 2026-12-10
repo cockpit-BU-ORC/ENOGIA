@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V804** : **Planning SAV, interventions en même temps et absences** : couloirs par personne (cause d'INT-089), absences en un bloc nommé.
 - **V803** : **Tests plus lisibles, recherche rapide SAV** : vibrations en tableau A | B, présence dans « Qui teste ? », n° de carte SIM obligatoire, avancement au banc en couleur ; recherche rapide SAV, outils de reprise en bêta seulement.
 - **V802** : **Toutes les interventions datées au planning SAV** : ligne « hors équipe », une seule date ou dates inversées acceptées, frise étendue.
 - **V801** : **Livret à la couleur de la gamme, checklists sur porte-bloc** : avancement par famille et au total à côté ; page Tests : configuration, debug, tests et total par machine au banc.

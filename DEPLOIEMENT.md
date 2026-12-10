@@ -7319,3 +7319,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Enregistré dans le document des machines, champ `designFields` (admins de la page, règle d'écriture existante) ; sans réglage, la liste d'origine. L'identifiant d'une ligne ne change jamais : les valeurs saisies restent attachées, une ligne retirée garde ses valeurs.
 - Lu par le passeport (bloc Design et Configuration machine), la fiche de lancement de fab (tuiles et PDF). Le code machine garde ses quatre lignes fixes (fluide, normes, vannes boucle chaude, machine spéciale).
 - Aucune clé `localStorage`. Fichiers : launchFab.js, PassportSettings.js, PassportBook.js, PassportFull.js, LaunchBoard.js, useAppData.js, demoPages.js, launchFab.test.js.
+
+## V810 — Échéance des actions modifiable
+
+- Fiche projet › Point : « Remplir la semaine » › Actions — chaque action a son champ date (échéance), en rouge si dépassée ; la première date est gardée (`due0`, visible au survol). Enregistré avec « Enregistrer » (pas avec « Rien n'a changé »).
+- Dans le point de la semaine, un clic sur une action ouvre « Remplir la semaine » sur les actions.
+- Aucune clé `localStorage`. Fichier : WeeklyPoint.js.

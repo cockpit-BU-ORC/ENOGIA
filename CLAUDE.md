@@ -275,12 +275,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V810** : **Échéance des actions modifiable** : date de chaque action dans « Remplir la semaine », action cliquable dans le point.
 - **V809** : **Lignes Design réglables** : section Design dans Réglages du passeport (nom, choix, ordre, retirer, ajouter).
 - **V808** : **Bulles de Configurations qui défilent** : la bulle d'une case ne sort plus de l'écran.
 - **V807** : **Certification dans Équipe et client** : la certification attendue se règle depuis le bloc où elle se lit.
 - **V806** : **Vibrations par turbine, signature réparée, alerte de lien SAV** : un tableau par turbine, écran noir de Signature corrigé, PJ en tête de l'intervention, triangle au planning.
 - **V805** : **Ticket et intervention du même projet** : liste de tickets limitée au projet, lien incohérent signalé et bloqué.
-- **V804** : **Planning SAV, interventions en même temps et absences** : couloirs par personne (cause d'INT-089), absences en un bloc nommé.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
