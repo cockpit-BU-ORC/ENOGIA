@@ -33,6 +33,14 @@ export const DESIGN_FIELDS = [
   { id: "vannesBC", label: "Vannes boucle chaude", opts: ["Skid standard", "By-pass boucle chaude"] },
   { id: "special", label: "Machine spéciale", opts: ["Standard", "Géothermie", "Maritime"] },
 ];
+// v809 (demandé : « où je peux redéfinir les infos que je veux voir en haut ? » → « réglable ») : la liste Design se règle dans
+// Réglages du passeport (doc.designFields = [{ id, label, opts, off }]) ; sans réglage, la liste d'origine. L'identifiant d'une ligne ne change
+// jamais (les valeurs des PJ sont rangées sous L.design[id]) ; une ligne retirée (off) est cachée, ses valeurs restent.
+export function designFieldsAll(doc) {
+  const saved = doc && Array.isArray(doc.designFields) && doc.designFields.length ? doc.designFields : null;
+  return (saved || DESIGN_FIELDS).filter(f => f && f.id).map(f => ({ id: f.id, label: String(f.label || f.id), opts: Array.isArray(f.opts) ? f.opts.filter(Boolean) : [], off: !!f.off }));
+}
+export const designFieldsOf = doc => designFieldsAll(doc).filter(f => !f.off);
 // v643 : l'armoire supplémentaire a ses propres infos électriques (L.elecSup) — à renseigner si le projet est EPC ou si armoireSup = Oui
 // v694 (demandé : « des lignes que je ne dois pas avoir sur certains projets, comme les lignes extra (armoire supplémentaire) ») :
 // un « Non » écrit dans la fiche de lancement de fab l'emporte sur le projet EPC
@@ -120,7 +128,7 @@ export function phaseOfEtat(etat) { return ETAT_PHASE[etat] || "design"; }
 
 // fiche de lancement de fab imprimable (PDF par le navigateur) — chaque valeur échappée
 const x = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export function launchHtml({ pj, gamme, info, L, comps, dims, ready }) {
+export function launchHtml({ pj, gamme, info, L, comps, dims, ready, fields }) {
   const ok = id => { const v = (L.ok || {})[id]; return v === "ok" ? "OK" : v === "nok" ? "NOK" : ""; };
   const row = (l, v, id) => "<tr><td>" + x(l) + "</td><td>" + x(v).replace(/\n/g, "<br>") + "</td><td class=c>" + (id ? ok(id) : "") + "</td></tr>";
   const sec = t => "<tr class=s><td colspan=3>" + x(t) + "</td></tr>";
@@ -129,7 +137,7 @@ export function launchHtml({ pj, gamme, info, L, comps, dims, ready }) {
   h += "<h1>Fiche de lancement de fab</h1><div class=m>" + x(pj) + " · " + x(gamme || "") + " · " + (st.launched ? "lancée le " + x(String(st.at).slice(0, 10)) : "brouillon, " + st.signed + " / " + st.total + " signatures") + "</div><br><table><tr class=s><td>Informations / documents</td><td>Commentaires / actions</td><td class=c>OK / NOK</td></tr>";
   h += sec("Informations générales") + row("Numéro de projet", pj) + row("Gamme", gamme) + row("Date du lancement", L.date || "") + row("Responsable du lancement", info.chef || "");
   h += sec("Description de la machine") + row("Numéro de série", info.sn || "") + row("Certification", info.certif || "") + row("Dimensions et poids", dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H + " · " + dims.P : "") + row("Spécifications techniques particulières", t.spec || "", "spec")
-    + row("Spécifications électriques", [e.neutre, e.freq, e.tension].filter(Boolean).join(", "), "elec") + DESIGN_FIELDS.map(f => row(f.label, d[f.id] || "")).join("") + row("Autre", t.descAutre || "");
+    + row("Spécifications électriques", [e.neutre, e.freq, e.tension].filter(Boolean).join(", "), "elec") + (fields || DESIGN_FIELDS).map(f => row(f.label, d[f.id] || "")).join("") + row("Autre", t.descAutre || "");
   h += sec("Données de fabrication") + row("Plan / nomenclature validée (BOM)", t.bom || "", "bom") + row("Autres modifications", t.mods || "", "mods") + row("Fichiers à imprimer", t.print || "", "print") + row("Délais de fabrication", info.delais || "");
   h += sec("Turbine") + row("Roue", inj.roue || "", "roue") + row("Injecteur", inj.injecteur || "", "injecteur") + row("Bouchages", n + " / " + ((inj.plugs || []).length || HOLES) + " · " + (((inj.plugs || []).length || HOLES) - n) + " ouvertures", "bouchages");
   h += sec("Composants installés" + (ready ? " · pièces arrivées " + ready.pct + " %" : "")) + comps.map(c => row(c.label, c.v, "c-" + c.id)).join("");

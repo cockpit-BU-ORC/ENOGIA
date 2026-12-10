@@ -47,3 +47,11 @@ test("v415 : choix rangés par grandeur puis alphabet ; pas de référence turbi
   const doc = { standards: { "100LTV3": { roue: "W0400", injecteur: "I0350", bouchages: "2", cuve: "C1" } } };
   expect(stdOf(doc, "100LTV3")).toEqual({ cuve: "C1" });
 });
+
+test("v809 : liste Design réglable, ligne retirée cachée, liste d'origine sans réglage", () => {
+  const { designFieldsOf, designFieldsAll, DESIGN_FIELDS } = require("./launchFab");
+  expect(designFieldsOf({}).map(f => f.id)).toEqual(DESIGN_FIELDS.map(f => f.id));
+  const doc = { designFields: [{ id: "fluide", label: "Fluide", opts: ["A"] }, { id: "normes", label: "Normes", opts: [], off: true }, { id: "d1", label: "Client final" }] };
+  expect(designFieldsOf(doc).map(f => f.id)).toEqual(["fluide", "d1"]);
+  expect(designFieldsAll(doc)[2].opts).toEqual([]);
+});

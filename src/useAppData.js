@@ -192,6 +192,7 @@ export function useMachines(on, authorName) {
       saveElecLists: E => write([["elecLists", E]], { elecLists: E }),
       saveElements: L => write([["elements", L]], { elements: L }),
       saveFamilies: F => write([["machineFamilies", F]], { machineFamilies: F }), // v644 : catégories de la configuration machine
+      saveDesignFields: L => write([["designFields", L]], { designFields: L }), // v809 : lignes du bloc Design (Réglages du passeport)
       saveCfgLabels: M => write([["cfgLabels", M]], { cfgLabels: M }),
       savePumpCycle: P => write([["pumpCycle", P]], { pumpCycle: P }), // v676 : récapitulatif BE des pompes cycle (sans prix)
       saveImport: (pass, standards) => write([["pass", pass], ["standards", standards]], { pass, standards }),

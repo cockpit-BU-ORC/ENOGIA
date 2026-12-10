@@ -2580,4 +2580,7 @@ export const RELEASE_CATALOG = [
   { v: "808", t: "Bulles de Configurations qui défilent", items: [
     ["Passeport ORC", "PassportConfigs : popBox et CellPop bornés à la hauteur de l'écran (maxHeight, overflowY auto, overscroll contain, data-no-spring)"],
   ] },
+  { v: "809", t: "Lignes Design réglables", items: [
+    ["Passeport ORC", "designFieldsOf / designFieldsAll (launchFab.js, testés) : doc.designFields { id, label, opts, off } sinon DESIGN_FIELDS ; DesignSettings dans Réglages du passeport (saveDesignFields) ; lu par PassportBook, PassportFull, LaunchBoard et le PDF de la fiche de lancement de fab"],
+  ] },
 ];

@@ -22,7 +22,7 @@ import { plugsFor, turbCfgOf, mountedOf, TURB_SRC_LABEL } from "../turbCfg"; // 
 import { PhotosView } from "./PhotosView";
 import { dossierHtml } from "../dossierMachine";
 import { checkOn, savedAt } from "../validateFx"; // v672 : coche sur OK, champ enregistré
-import { NR, signRolesOf, ELEC_LABEL, DESIGN_FIELDS, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef,
+import { NR, signRolesOf, ELEC_LABEL, designFieldsOf, QUALITY, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef,
   setLaunch, signLaunch, sortOpts, launchState, piecesArrived, achatOfComp, PASS_PHASES, phaseOfEtat, launchHtml } from "../launchFab";
 import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
 import { cfgFallback, sibLaunchOf } from "../passportConfigs"; // v677
@@ -123,6 +123,7 @@ function Section({ id, title, sub, right, children }) {
 // ── fiche de lancement de fab (dans la phase Fabrication, rubriques l'une sous l'autre) ──────────────────────────
 // v408 : only = une rubrique seule (feuillet ouvert du passeport en livre : gen, desc, fab, tur, comp, qual, log, val)
 export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, only, turb, onTurb }) {
+  const DESIGN_FIELDS = designFieldsOf(doc); // v809 : liste Design réglable
   const show = k => !only || only === k;
   const st = launchState(L), [open, setOpen] = useState(!st.launched);
   const lists = elecListsOf(doc), dims = dimsOf(doc, gk), std = stdOf(doc, info.gamme);
@@ -139,7 +140,7 @@ export function LaunchSheet({ L, saveL, canL, ro, gk, doc, info, ready, comps, s
   const okN = (id, lab) => <OkNok v={ok[id]} label={lab} canEdit={canL} ro={ro} onSet={x => saveL("ok." + id, x)} />;
   const txt = (id, lab, area, ph) => <TextField label={lab} value={t[id]} area={area} placeholder={ph} canEdit={canL} ro={ro} onSave={v => saveL("txt." + id, v)} />;
   const sub = h => <h4 className="pp2-h4">{h}</h4>;
-  const pdf = () => { const w = window.open("", "_blank"); if (!w) return; w.document.open(); w.document.write(launchHtml({ pj: info.pj, gamme: info.gamme, info, L: { ...L, inj: { ...(L.inj || {}), roue: tc.roue.v, injecteur: tc.injecteur.v, plugs } }, dims, ready, // v667 : turbine lue dans Turbines
+  const pdf = () => { const w = window.open("", "_blank"); if (!w) return; w.document.open(); w.document.write(launchHtml({ fields: DESIGN_FIELDS, pj: info.pj, gamme: info.gamme, info, L: { ...L, inj: { ...(L.inj || {}), roue: tc.roue.v, injecteur: tc.injecteur.v, plugs } }, dims, ready, // v667 : turbine lue dans Turbines
     comps: comps.map(c => ({ id: c.id, label: c.label, v: c.kind === "achat" ? (achatOfComp(c, scopes) || {}).st || "" : cv[c.id] === NR ? "N/A" : cv[c.id] || "" })) })); w.document.close(); };
   return <div className="pp2-launch">
     {!only && <button type="button" className="pp2-lhead" aria-expanded={open} onClick={() => setOpen(o => !o)}>
@@ -233,6 +234,7 @@ export function History({ P, doc, L }) {
 
 // ── le passeport ───────────────────────────────────────────────────────────────────────────────────
 export function PassportFull({ r, data, doc, api, canEdit, authorName, prodDoc, achatsDoc, testsDoc, savDoc, certifs }) {
+  const DESIGN_FIELDS = designFieldsOf(doc); // v809 : liste Design réglable
   const meta = getPjMeta(r.pj, r), gk = gammeKey(doc, r.gamme), pj = r.pj;
   const chefs = [...new Set([...chefsOf(meta), ...orcChefsOf(meta)])].filter(c => c && c !== "—");
   const me = String(authorName || "").trim().toLowerCase(), isCdp = !!me && chefs.some(c => String(c).trim().toLowerCase() === me);

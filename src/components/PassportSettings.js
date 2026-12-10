@@ -8,9 +8,35 @@ import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
 import { gammeKey, elementsOf } from "../passport";
 import { machineColumns, familiesOf, cfgCatalog, answersOf, FAM_PALETTE, YES_NO } from "../passportConfigs";
-import { componentsOf, elecListsOf, ELEC_LABEL, sortOpts } from "../launchFab";
+import { componentsOf, elecListsOf, ELEC_LABEL, sortOpts, designFieldsAll } from "../launchFab";
 import { PumpCycleSettings } from "./PumpCycleSettings"; // v676
 import { MoreMenu } from "./MoreMenu"; // v777
+
+// v809 (demandé : « où je peux redéfinir les infos que je veux voir en haut ? » → « réglable ») : les lignes du bloc Design du passeport et de la
+// fiche de lancement de fab — nom, choix proposés (vide = saisie libre), ordre, retirer / rétablir, ajouter. L'identifiant d'une ligne ne change
+// jamais : les valeurs déjà saisies restent rattachées ; une ligne retirée garde ses valeurs et se rétablit.
+function DesignSettings({ doc, api, canEdit }) {
+  const all = designFieldsAll(doc), live = all.filter(f => !f.off), off = all.filter(f => f.off), [fresh, setFresh] = useState("");
+  const save = async (next, msg, undo) => { if (!api.saveDesignFields) return; const prev = all; const ok = await api.saveDesignFields(next.map(f => ({ id: f.id, label: f.label, opts: f.opts, ...(f.off ? { off: true } : {}) })));
+    if (ok === false) return; if (msg) notify(msg, "ok", undo ? { label: "Annuler", onClick: () => api.saveDesignFields(prev) } : undefined); };
+  const patch = (id, p, msg, undo) => save(all.map(f => (f.id === id ? { ...f, ...p } : f)), msg, undo);
+  const move = (id, d) => { const L = [...live], i = L.findIndex(f => f.id === id), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; save([...L, ...off]); };
+  const add = () => { const id = "d" + Date.now().toString(36); setFresh(id); save([...live, { id, label: "Nouvelle ligne", opts: [] }, ...off], "Ligne ajoutée : renommez-la"); };
+  const arrow = (dis, lab, on, ic) => <button type="button" disabled={dis} aria-label={lab} title={dis ? "Déjà au bout de la liste" : lab} onClick={on} className="e-act" style={{ border: "none", background: "transparent", color: T.ink500, cursor: dis ? "default" : "pointer", minWidth: 28, minHeight: 28, opacity: dis ? 0.35 : 1 }}>{ic}</button>;
+  return <section className="pp2-box" aria-labelledby="pp2-s-design">
+    <div className="pp2-sh"><h3 id="pp2-s-design">Design (infos client)</h3><span className="pp2-sub">{live.length} lignes · en tête du passeport et dans la fiche de lancement de fab ; choix vides = saisie libre</span></div>
+    {live.map((f, i) => <div key={f.id} className={"pp2-lrow" + (fresh === f.id ? " enogia-cl-in" : "")} style={{ gridTemplateColumns: "minmax(140px,220px) minmax(0,1fr) auto", alignItems: "center" }}>
+      <TextIn value={f.label} label={"Nom de la ligne " + f.label} canEdit={canEdit} onSave={t => patch(f.id, { label: t }, "Ligne renommée : « " + t + " »")} />
+      <Tags list={f.opts} label={"Choix proposés pour " + f.label} canEdit={canEdit} onChange={L => patch(f.id, { opts: L })} />
+      {canEdit && <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>{arrow(i === 0, "Monter " + f.label, () => move(f.id, -1), "↑")}{arrow(i === live.length - 1, "Descendre " + f.label, () => move(f.id, 1), "↓")}
+        <MoreMenu label={"Plus d'actions pour " + f.label} items={[{ label: "Retirer cette ligne", danger: true, onClick: () => patch(f.id, { off: true }, "« " + f.label + " » retirée (les valeurs déjà saisies sont gardées)", true) }]} /></span>}
+    </div>)}
+    <div style={{ display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap", marginTop: 8 }}>
+      {canEdit && <button type="button" className="pp2-link" onClick={add}>＋ Ligne</button>}
+      {off.length > 0 && <span className="pp2-sub">Retirées : {off.map((f, i) => <span key={f.id}>{i ? ", " : ""}{f.label}{canEdit && <> (<button type="button" className="pp2-link" onClick={() => patch(f.id, { off: false }, "« " + f.label + " » rétablie")}>rétablir</button>)</>}</span>)}</span>}
+    </div>
+  </section>;
+}
 
 const KIND = { choix: ["Choisi par le CdP", "un bouton par choix ; référence par gamme possible"], achat: ["Suivi par Achats", "commande et livraison lues dans Achats / Appro ; pas de référence"], option: ["Optionnel", "comme « choisi », avec « N/A »"] };
 const ro = () => notify("Lecture seule : les réglages du passeport se modifient par le propriétaire et les admins de la page", "info");
@@ -177,6 +203,7 @@ export function PassportSettings({ data, doc, api, canEdit, achatsDoc, importer,
   return <div className="pp2" style={{ "--pp-ink": T.ink900, "--pp-ink7": T.ink700, "--pp-ink5": T.ink500, "--pp-line": T.line, "--pp-card": T.card, "--pp-alt": T.surfaceAlt, "--pp-surf": T.surface, "--pp-field": T.fieldLine, "--pp-acc": T.accentInk, "--pp-ok": T.emerald600, "--pp-okbg": T.emerald100, "--pp-bad": T.red600, "--pp-warn": T.amber600, "--pp-on": T.onFill, display: "flex", flexDirection: "column", gap: 16 }}>
     {!canEdit && <Pill tone="neutral">Lecture seule</Pill>}
     <ConfigSettings doc={doc} api={api} canEdit={canEdit} />
+    <DesignSettings doc={doc} api={api} canEdit={canEdit} />
     <section className="pp2-box" aria-labelledby="pp2-s-comp">
       <div className="pp2-sh"><h3 id="pp2-s-comp">Composants installés</h3><span className="pp2-sub">{live.length} composants · proposés dans chaque fiche de lancement de fab</span></div>
       <div className="pp2-catg">{live.map(c => <button key={c.id} type="button" className={"pp2-catc" + (fresh === c.id ? " enogia-cl-in" : "")} onClick={() => (canEdit ? setSheet(c) : ro())}>

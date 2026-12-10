@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v809",
+    date: "2026-12-10",
+    title: "V809 : lignes Design réglables",
+    items: [
+      { t: "Passeport ORC", d: "Les lignes du bloc Design (Application, Fluide, Normes…) se règlent dans Réglages du passeport : renommer, choix proposés, ordre, retirer ou rétablir, ajouter" },
+    ],
+  },
+  {
     id: "2026-12-v808",
     date: "2026-12-10",
     title: "V808 : bulles de Configurations qui défilent",

@@ -20,7 +20,7 @@ import { LaunchSheet } from "./PassportFull";
 import { turbCfgOf, mountedOf } from "../turbCfg"; // v667
 import { cfgFallback, sibLaunchOf } from "../passportConfigs"; // v677
 import { machineCodeOf } from "../machineCodeOf"; // v768
-import { signRolesOf, launchState, signLaunch, offRef, refOf, ELEC_LABEL, DESIGN_FIELDS, prevLaunchOf, copyLaunch, READY_PCT, QUALITY } from "../launchFab";
+import { signRolesOf, launchState, signLaunch, offRef, refOf, ELEC_LABEL, designFieldsOf, prevLaunchOf, copyLaunch, READY_PCT, QUALITY } from "../launchFab";
 
 const has = v => v != null && String(v).trim() !== "";
 const fd = iso => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
@@ -70,6 +70,7 @@ export function LaunchBoard(p) {
   </div>;
 }
 function LaunchDossier({ open, vars, L, saveL, canL, ro, gk, doc, info, ready, comps, scopes, authorName, r, meta, turb, rows, std, certifTxt, cd, pop, onTurb, closed }) {
+  const DESIGN_FIELDS = designFieldsOf(doc); // v809 : liste Design réglable
   const [ed, setEd] = useState(() => OPEN_OF[open] || null);
   const st = launchState(L), t = L.txt || {}, design = L.design || {}, elec = L.elec || {}, cv = L.comps || {}, tc = turbCfgOf(L, meta, mountedOf(turb)); // v667 : configuration turbine lue dans Turbines
   const docs = L.docs || {}, hours = L.hours || {}, holds = L.holds || [], diffs = L.diffs || [], valid = L.valid || {}, okL = L.ok || {};

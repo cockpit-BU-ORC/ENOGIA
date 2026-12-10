@@ -38,7 +38,7 @@ import { ApproBoard } from "./ApproBoard"; // v688 : avancement des achats
 import { approBoard } from "../approBoard"; // v681 : les tuiles directement dans l'étape 06
 import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
 import { machineCodeOf } from "../machineCodeOf"; // v768
-import { NR, ELEC_LABEL, DESIGN_FIELDS, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef, setLaunch, launchState,
+import { NR, ELEC_LABEL, designFieldsOf, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef, setLaunch, launchState,
   piecesArrived, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
 import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
 const BOOK_MIN = 280; // v615 : hauteur mini du livre (écran 1080p à 150 % : ~290 px sous l'en-tête)
@@ -208,6 +208,7 @@ function Insert({ title, badge, onClose, tabs, tab, setTab, children, vars }) {
 // Configuration machine (design compris, V677) remplace l'ancienne page Design pour les machines sorties avant l'ordo
 const LEGACY_PAGES = ["dossier", "arr", "config", "fab", "sav", "hist"];
 export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, achatsDoc, testsDoc, savDoc, certifs, picker }) {
+  const DESIGN_FIELDS = designFieldsOf(doc); // v809 : liste Design réglable (Réglages du passeport)
   const meta = getPjMeta(r.pj, r), gk = gammeKey(doc, r.gamme), pj = r.pj;
   const chefs = [...new Set([...chefsOf(meta), ...orcChefsOf(meta)])].filter(c => c && c !== "—");
   const me = String(authorName || "").trim().toLowerCase(), canL = !!(canEdit || (!!me && chefs.some(c => String(c).trim().toLowerCase() === me)));

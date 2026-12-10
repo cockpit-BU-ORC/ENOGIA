@@ -7312,3 +7312,10 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 
 - Passeport ORC › Configurations du Parc Machines : la bulle d'une case (prévu, monté, machines du même projet à cocher) grandissait avec son contenu et sortait de l'écran sans défiler (grands projets multi-ORC) ; elle est bornée à la hauteur de l'écran et défile.
 - Aucune clé `localStorage`. Fichier : PassportConfigs.js.
+
+## V809 — Lignes Design réglables
+
+- Passeport ORC › Réglages du passeport : nouvelle section « Design (infos client) » — nom de chaque ligne, choix proposés (vide = saisie libre), ordre (↑ ↓), retirer (⋯, avec « Annuler ») / rétablir, « ＋ Ligne ».
+- Enregistré dans le document des machines, champ `designFields` (admins de la page, règle d'écriture existante) ; sans réglage, la liste d'origine. L'identifiant d'une ligne ne change jamais : les valeurs saisies restent attachées, une ligne retirée garde ses valeurs.
+- Lu par le passeport (bloc Design et Configuration machine), la fiche de lancement de fab (tuiles et PDF). Le code machine garde ses quatre lignes fixes (fluide, normes, vannes boucle chaude, machine spéciale).
+- Aucune clé `localStorage`. Fichiers : launchFab.js, PassportSettings.js, PassportBook.js, PassportFull.js, LaunchBoard.js, useAppData.js, demoPages.js, launchFab.test.js.
