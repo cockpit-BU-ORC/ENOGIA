@@ -7231,3 +7231,12 @@ Demandé : « pour les vibrations turbines dans la checklist, ne pas parler en f
 - `oneTurbine(gamme)` (gamme 20… ou 100…) et `isTurbB` (id `tb` ou libellé « Turbine B ») dans testFiche.js (testés) ; `vibRows(model, gamme)` marque la turbine B `na`, exclue de `vibProgress` et `speedProgress(debug, model, gamme)` (signature possible sans elle) ; grisée N/A dans la checklist et le PDF ; `testsLive(testsDoc, pj, gamme)`.
 - Galerie : données de démonstration en rpm. Aucune clé `localStorage`.
 - Fichiers : testFiche.js (+ test), TestFiche.js, DebugChecklist.js, ChecklistsView.js, TestsTab.js, debugPdf.js, passportLive.js, passport.js, PassportBook.js, PassportFull.js, demo/demoData.js.
+
+## V799 — Checklist de debug plus lisible
+
+Demandé : « le total ne prend pas en compte le bloc vibrations turbines (à rajouter) et il manque un bouton plus clair pour revenir sur la checklist après qu'elle a commencé ; un peu comme les signatures sur les documents, plus lisible et une étape obligatoire ».
+
+- L'étape « Checklist de debug » de la fiche de tests reprend la forme du livret de configuration : couverture du document (ouvre la checklist là où on s'est arrêté), avancement et barre, une ligne par rubrique (dont « Vitesses et vibrations ») qui ouvre la fenêtre sur cette rubrique, ligne de signature « Obligatoire » (ou « Signée le … »), bouton « Reprendre la checklist · rubrique », « Voir les NOK », « Exporter en PDF ».
+- Total = contrôles + vibrations + vitesses relevées : dans l'étape, dans l'en-tête de la fenêtre et dans le rail de la fiche (« · à signer » tant qu'elle n'est pas signée).
+- `CheckDialog` accepte `start` (id de la rubrique où ouvrir).
+- Aucune clé `localStorage`. Fichiers : DebugChecklist.js, CheckList.js, TestsTab.js.

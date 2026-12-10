@@ -2545,4 +2545,7 @@ export const RELEASE_CATALOG = [
   { v: "798", t: "Vitesses turbines en rpm, turbine B N/A", items: [
     ["Tests", "libellés vitesses / rpm (TestFiche VibBlock, SpeedTable, ChecklistsView, DebugChecklist, debugPdf, passeport) ; oneTurbine / isTurbB (testFiche.js, testés) : vibRows(model, gamme) marque na la turbine B des gammes 20 et 100, exclue de vibProgress / speedProgress(debug, model, gamme), N/A grisé à l'écran et dans le PDF"],
   ] },
+  { v: "799", t: "Checklist de debug plus lisible", items: [
+    ["Tests", "DebugChecklistStep à la forme de BookStep (couverture, rubriques cliquables, « Reprendre la checklist · rubrique », signature obligatoire) ; total = contrôles + vibrations + vitesses (étape, fenêtre, rail de la fiche) ; CheckDialog start = rubrique où ouvrir ; CheckRecap n'est plus utilisé par la checklist de debug"],
+  ] },
 ];

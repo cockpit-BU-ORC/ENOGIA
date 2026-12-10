@@ -56,7 +56,7 @@ function Item({ n, it, canMark, onMark, onDetail, rowRef, cur, locked }) {
 
 // sections = [{ id, title, items, after, empty }] ; tail = [{ id, title, node, done, total, bad }] (ex. fréquences et vibrations)
 // flow = { at, done } : parcours Livret › Debug › Tests › Signature dans l'en-tête
-export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMark, onMark, onDetail, foot, onClose, done, total, nok, holdEsc, flow }) {
+export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMark, onMark, onDetail, foot, onClose, done, total, nok, holdEsc, flow, start }) { // v799 : start = id de la rubrique où ouvrir
   const main = useRef(null), rows = useRef({}), navRefs = useRef({}), barRef = useRef(null), was = useRef(null);
   useEffect(() => { const k = e => { if (e.key === "Escape" && !holdEsc) onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose, holdEsc]);
   // pages : les rubriques puis les blocs de fin (vibrations…)
@@ -66,7 +66,7 @@ export function CheckDialog({ title, pj, lead, head, sections, tail = [], canMar
   // v752 (demandé : « on peut passer à une étape suivante même si l'étape N n'est pas terminée, un émoji pour rappeler ») : rien n'est
   // verrouillé ; une rubrique laissée incomplète derrière soi (avant la plus loin ouverte) porte 📝 ; la signature attend que tout soit rempli
   const firstOpen = pages.findIndex(p => !p.tail && !p.full), reach = () => true;
-  const [pi, setPi] = useState(() => Math.max(0, firstOpen)); // v741 : on reprend là où on s'était arrêté
+  const [pi, setPi] = useState(() => { const at = start ? pages.findIndex(p => p.id === start) : -1; return at >= 0 ? at : Math.max(0, firstOpen); }); // v741 : on reprend là où on s'était arrêté
   const [far, setFar] = useState(() => Math.max(0, firstOpen)); useEffect(() => { setFar(f => Math.max(f, pi)); }, [pi]);
   const skipped = i => i < far && !pages[i].tail && !pages[i].full;
   const [won, setWon] = useState(null);

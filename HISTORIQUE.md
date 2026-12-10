@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V793** : **SAV / MES, sous-pages plus lisibles** : maquette v793 codée (B1, C1 ; Compétences inchangée : disponibilités en mots, Parc en cinq colonnes, KPI sans cases vides, demandes sans trait orange).
 - **V792** : **Rapport CODIR plus lisible** : maquette v792 codée (A1, B1, C1 : barre sur une ligne avec date en mots et croix, raccourcis en liens, risque en point + mot, onglets au téléphone ; pages imprimées inchangées).
 - **V791** : **Onboarding RH plus lisible** : maquette v791 codée (A1, B1, C1 : liste en cinq colonnes sans défilement de côté, fiche lue puis « Modifier », case Validé verte et état en mots, dates en mots ; kit régénéré).
 - **V790** : **Nouveautés plus simples à préparer** : maquette v790 codée (A1, B1, C1 : lignes tirées de la note de version, détail technique replié, case à l'encre, barre de publication collée en bas, vidéo choisie par rôle dans une liste).

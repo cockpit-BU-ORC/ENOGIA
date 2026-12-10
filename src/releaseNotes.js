@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v799",
+    date: "2026-12-10",
+    title: "V799 : checklist de debug plus lisible",
+    items: [
+      { t: "Tests", d: "L'étape Checklist de debug se présente comme le livret : le document à ouvrir, ses rubriques à reprendre d'un clic (vitesses et vibrations comprises dans le total) et la signature, obligatoire avant la checklist de tests" },
+    ],
+  },
+  {
     id: "2026-12-v798",
     date: "2026-12-10",
     title: "V798 : vitesses turbines en rpm, turbine B N/A",

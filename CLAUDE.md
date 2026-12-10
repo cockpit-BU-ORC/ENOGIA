@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- une checklist de Tests se présente dans sa fiche comme le livret (couverture, rubriques cliquables, « Reprendre · rubrique », signature obligatoire) et son total compte tout ce qui est à remplir (vitesses et vibrations comprises). (V799)
 - une vitesse de turbine s'écrit en rpm, jamais en fréquence (Hz) ; les lignes de vibrations se lisent par `vibRows(model, gamme)` : la turbine B d'un ORC à une turbine (`oneTurbine`, gammes 20 et 100) est N/A, grisée et hors des comptes. (V798)
 - dans la configuration machine, un composant s'écrit par son nom (`compName` sur la désignation d'Achats), jamais par son code article ENOGIA ; « sans objet » s'écrit N/A (`NA`, `isNa`), jamais « Non requis », et sa case est grisée. (V797)
 - un numéro d'étape du livret (« 2.1 ») se lit par `stepNums` / `withNum` (bookEdit.js), jamais calculé dans une vue : le livret peut être réglé sans numéros (`book.noNum`). (V796)
@@ -267,12 +268,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V799** : **Checklist de debug plus lisible** : étape à la forme du livret (document, rubriques à reprendre, signature obligatoire), total avec vitesses et vibrations.
 - **V798** : **Vitesses turbines en rpm, turbine B N/A** : checklist de debug en rpm ; turbine B grisée N/A sur les ORC à une turbine (20 kW, 100 kW).
 - **V797** : **Configuration machine, noms et N/A** : composant commandé écrit par son nom (CRN45-3) et non son code article ; « Non requis » → N/A partout, case N/A grisée.
 - **V796** : **Livret sans numéros devant les titres** : bascule « Numéros devant les titres » dans « Modifier le livret » (2.1, 4.5… et numéros de chapitre retirés partout où le livret se lit).
 - **V795** : **Montants au centime dans Finance** : jalons, contrat et encaissements acceptent deux décimales ; un montant rond reste sans centimes.
 - **V794** : **Une couleur par étape, horloge pour les retards** : maquette v794 codée (A2 avec une seule couleur de production au Gantt, B1 horloge, C2 deux polices).
-- **V793** : **SAV / MES, sous-pages plus lisibles** : maquette v793 codée (B1, C1 ; Compétences inchangée : disponibilités en mots, Parc en cinq colonnes, KPI sans cases vides, demandes sans trait orange).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
