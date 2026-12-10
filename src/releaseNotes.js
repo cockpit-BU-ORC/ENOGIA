@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v814",
+    date: "2026-12-10",
+    title: "V814 : remettre une case à définir",
+    items: [
+      { t: "Passeport ORC", d: "Configurations du Parc Machines : « Remettre à définir (?) » dans la bulle d'une case la vide (ni référence, ni monté) ; un nouveau choix la remplit" },
+    ],
+  },
+  {
     id: "2026-12-v813",
     date: "2026-12-10",
     title: "V813 : signer la checklist en grand",

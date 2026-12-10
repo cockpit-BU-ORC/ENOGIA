@@ -7344,3 +7344,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 
 - Tests › checklist de debug : « Signer la checklist » / « Signer de nouveau » et « Continuer : checklist de tests » en grand bouton (44 px), grisé tant qu'il reste des lignes ; « Encore N lignes à remplir avant de signer » écrit juste avant. Le livret (signature 44 px, pager « Suivante / Récapitulatif et signature ») était déjà à ce format.
 - Aucune clé `localStorage`. Fichier : DebugChecklist.js.
+
+## V814 — Remettre une case à définir
+
+- Passeport ORC › Configurations du Parc Machines : dans la bulle d'une case (hors roue, injecteur, bouchages), « Remettre à définir (?) » — la case redevient « ? » hachuré : rien de prévu (même si la gamme a une référence ou la fiche une valeur) et le monté signalé est effacé ; s'applique aussi aux machines cochées du projet ; « Annuler » dans le message. Un nouveau choix dans la bulle remplace l'état.
+- Donnée : `pass[PJ].cfg[élément] = "__undef"` (`UNDEF`, passport.js), lue par `rowOf`, `setCfg`, `machineState`.
+- Aucune clé `localStorage`. Fichiers : passport.js, passportConfigs.js, PassportConfigs.js, passportUndef.test.js.

@@ -2,7 +2,7 @@
 // fiches de lancement de fab (rien à ressaisir). Une ligne par PJ, colonnes groupées par famille ; une valeur différente de la référence
 // de la gamme est un écart (off). Répartition par élément pour la vue filtrée.
 import { ELEC_LABEL, NR, activeComponents, componentsOf, elecListsOf, launchOf, plugCount, refOf, offRef, launchState, setLaunch, hasArmoireSup, ELEC_SUP_LABEL } from "./launchFab";
-import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF, turbLive, setCfg, FAMILY_COLOR, FAMILY_ICON } from "./passport";
+import { gammeKey, stdOf, elementsOf, MACHINE_FAMILIES, DEFAULT_ELEMENTS, TURB_STD_OFF, turbLive, setCfg, FAMILY_COLOR, FAMILY_ICON, UNDEF } from "./passport";
 import { getPjMeta, isEpc } from "./pjMeta";
 import { TURB_META_KEY, TURB_HOLES, plugsFor, saveTurbPrevu } from "./turbCfg"; // v671
 const own0 = (P, id) => ((P && P.cfg) || {})[id];
@@ -152,6 +152,9 @@ const same = (a, b) => String(naWord(a) || "").trim().toLowerCase() === String(n
 //   Sans configuration voulue, fiche de lancement de fab ni référence, le nécessaire est pris de act, sinon de fill (needSrc « live »).
 export function machineState(x, id, L, o) {
   const P = ((x && x.doc && x.doc.pass) || {})[x && x.pj] || {}, real = (P.real || {})[id] || null, own = (P.cfg || {})[id];
+  // v814 : remis « à définir » → case « ? » (rien de prévu ni de monté), sauf un monté signalé après coup
+  if (own === UNDEF && !(o && o.noOwn)) { const manual = !!(real && has(real.v)), ref = (o && "ref" in o ? o.ref : x && x.std && x.std[id]) || "";
+    return { need: "", needSrc: "", needLive: "", ref, act: manual ? naWord(String(real.v)) : "", actSet: manual, actSrc: manual ? real.src || "" : "", actAt: manual ? real.at || "" : "", actBy: manual ? real.by || "" : "", state: manual ? "ok" : "undef", own: false, undef: true, wait: false }; }
   const c0 = o && "fab" in o ? o.fab : ((L && L.comps) || {})[id], comp = c0 !== NR ? c0 : "", ref = (o && "ref" in o ? o.ref : x && x.std && x.std[id]) || "";
   const lv = (o && o.live) || {}, la = lv.act && has(lv.act.v) ? lv.act : null, lf = lv.fill && has(lv.fill.v) ? lv.fill : null, lx = la || lf;
   // v643 : pour un élément de la fiche de lancement de fab (o.fabFirst), la fiche fait foi ; la configuration voulue ne sert qu'aux autres

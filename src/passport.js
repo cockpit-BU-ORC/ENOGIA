@@ -111,13 +111,16 @@ export const TURB_STD_OFF = new Set(DEFAULT_ELEMENTS.filter(e => e.turb).map(e =
 export const stdOf = (doc, gamme) => Object.fromEntries(Object.entries(((doc && doc.standards) || {})[gammeKey(doc, gamme)] || {}).filter(([k]) => !TURB_STD_OFF.has(k)));
 const pOf = (doc, pj) => ((doc && doc.pass) || {})[pj] || {};
 const has = v => v != null && String(v).trim() !== "";
+// v814 (demandé : « quand je clique une info, que ça rende la cellule comme rien installé avec le point d'interrogation ») : un élément
+// remis « à définir » sur une machine — ni référence de la gamme, ni fiche, ni valeur reprise d'une autre page ; un nouveau choix le remplace
+export const UNDEF = "__undef";
 
 // Une ligne du passeport : prévu (cfg sinon standard), écart au standard, réel (avec sa phase et sa source), écart réel ≠ prévu
 export function rowOf(doc, pj, gamme, el) {
   const P = pOf(doc, pj), std = stdOf(doc, gamme)[el.id], own = (P.cfg || {})[el.id];
-  const planned = has(own) ? own : has(std) ? std : "";
+  const planned = own === UNDEF ? "" : has(own) ? own : has(std) ? std : "";
   const real = (P.real || {})[el.id] || null;
-  return { el, std: has(std) ? std : "", planned, own: has(own), dev: has(own) && has(std) && String(own) !== String(std), real,
+  return { el, std: has(std) ? std : "", planned, own: has(own) && own !== UNDEF, dev: has(own) && has(std) && String(own) !== String(std), real,
     // un réel plus précis que le prévu (« Inovance MD500 » pour « Inovance ») n’est pas un écart
     gap: !!(real && has(real.v) && has(planned) && !String(real.v).trim().toLowerCase().startsWith(String(planned).trim().toLowerCase())) };
 }
@@ -208,8 +211,9 @@ const histOf = (P, e) => [e, ...(P.hist || [])].slice(0, 300);
 export function setCfg(doc, pj, gamme, elId, v, by, at = new Date().toISOString()) {
   const P = pOf(doc, pj), cfg = { ...(P.cfg || {}) }, before = rowOf(doc, pj, gamme, elementsOf(doc).find(e => e.id === elId) || { id: elId }).planned;
   const std = stdOf(doc, gamme)[elId];
-  if (!has(v) || (has(std) && String(v) === String(std))) delete cfg[elId]; else cfg[elId] = String(v).trim();
-  const after = has(cfg[elId]) ? cfg[elId] : has(std) ? std : "";
+  if (v === UNDEF) cfg[elId] = UNDEF; else if (!has(v) || (has(std) && String(v) === String(std))) delete cfg[elId]; else cfg[elId] = String(v).trim();
+  const after = cfg[elId] === UNDEF ? "" : has(cfg[elId]) ? cfg[elId] : has(std) ? std : "";
+  if (v === UNDEF && (P.cfg || {})[elId] !== UNDEF) return { ...P, cfg, hist: histOf(P, { at, by: by || "", phase: "design", el: elId, k: "prévu", from: before, to: "à définir" }) };
   if (String(before) === String(after)) return P;
   return { ...P, cfg, hist: histOf(P, { at, by: by || "", phase: "design", el: elId, k: "prévu", from: before, to: after }) };
 }

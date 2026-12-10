@@ -13,7 +13,7 @@ import { savLive } from "../passportLive";
 import { useProdModel } from "../prodModel";
 import { probeTime } from "../perfProbe";
 import { useTurbRefs } from "../turbRefs";
-import { gammeKey, setReal, FAMILY_ICON, FAMILY_COLOR, achatScopes } from "../passport";
+import { gammeKey, setReal, setCfg, UNDEF, FAMILY_ICON, FAMILY_COLOR, achatScopes } from "../passport";
 import { sortOpts, componentsOf, hasArmoireSup, launchOf } from "../launchFab";
 import { AF } from "../autoFocusOk";
 import { useFitHeight } from "../fitHeight";
@@ -99,10 +99,10 @@ const popBox = (W, pos) => ({ position: "fixed", ...pos, maxHeight: Math.max(160
 // en lecture seule, la bulle montre les deux valeurs en entier
 // v638 (demandé : « pouvoir matcher la configuration machine sur plusieurs machines du même projet (case à cocher), par exemple PJ461 ») :
 // sibs = les autres machines du projet ; les cases cochées reçoivent le même choix (nécessaire, composant installé, modification faite)
-function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNeed0, onAct: onAct0, onOpen, onOff, onClose }) {
+function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNeed0, onAct: onAct0, onUndef: onUndef0, onOpen, onOff, onClose }) {
   const [mode, setMode] = useState(st.state === "diff" ? "act" : ""), [t, setT] = useState(""), [tn, setTn] = useState(""), box = useRef(null);
   const S = sibs || [], [also, setAlso] = useState(() => new Set(S.filter(y => y.linked).map(y => y.pj))); // v642 : machines liées cochées d'office
-  const onNeed = v => onNeed0(v, [...also]), onAct = v => onAct0(v, [...also]);
+  const onNeed = v => onNeed0(v, [...also]), onAct = v => onAct0(v, [...also]), onUndef = onUndef0 ? () => onUndef0([...also]) : null;
   const flip = pj => setAlso(o => { const n = new Set(o); if (n.has(pj)) n.delete(pj); else n.add(pj); return n; });
   usePopClose(box, onClose);
   const keep = c.el === "roue" ? { roue: st.need } : c.el === "injecteur" ? { injecteur: st.need } : null;
@@ -144,6 +144,8 @@ function MachinePop({ at, x, c, st, seen, prop, prodDoc, ro, sibs, onNeed: onNee
       {!ro && st.state === "diff" && <button type="button" onClick={() => onAct(st.need)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start" }}>Modification faite : {st.need} monté</button>}
     </div>
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{onOpen && <button type="button" onClick={onOpen} style={btn("ghost", "sm")}>Ouvrir le passeport du {x.r.pj}</button>}
+      {/* v814 : la case redevient « ? » (rien de prévu ni de monté) ; « Annuler » dans le message */}
+      {!ro && onUndef && !st.undef && <button type="button" onClick={onUndef} title="Ni référence ni valeur reprise : la case affiche « ? » jusqu'à un nouveau choix" style={btn("ghost", "sm")}>Remettre à définir (?)</button>}
       {onOff && <button type="button" onClick={onOff} title="Cet élément n'existe pas sur cette machine : la case devient grise (clic dessus pour le remettre)" style={btn("ghost", "sm")}>Retirer de cette machine</button>}</div>
   </div>, document.body);
 }
@@ -253,6 +255,10 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   // v643 : le nécessaire s'écrit dans la fiche de lancement de fab quand l'élément y figure (needWrites), sinon dans la configuration voulue
   const pickNeed = async (x, c, v, others) => { setPop(null); const L = rowsOf(x, others);
     await saveNeedWrites(L.map(y => ({ pj: y.r.pj, ...needWrites(doc, y.r.pj, y.r.gamme, c, v, authorName, ((y.cells[c.k] || {}).st || {}).ref) })), who(L) + " · " + c.l + " prévu : " + (v || "référence de la gamme"), api, notify); };
+  // v814 : remettre « à définir » — prévu forcé à « ? » (UNDEF dans pass.cfg) et monté signalé effacé, sur la machine et celles cochées
+  const pickUndef = async (x, c, others) => { setPop(null); const L = rowsOf(x, others);
+    await saveMany(L.map(y => { const pj = y.r.pj, P0 = ((doc.pass || {})[pj]) || {}, P1 = setCfg(doc, pj, y.r.gamme, c.el, UNDEF, authorName);
+      return [pj, setReal({ ...doc, pass: { ...(doc.pass || {}), [pj]: P1 } }, pj, c.el, "", "fab", "Configurations", authorName), P0]; }), who(L) + " · " + c.l + " : à définir"); };
   // composant installé : « pas le bon » (autre valeur) ou « modification faite » (valeur nécessaire)
   // « Modification faite » sur plusieurs machines : chacune reçoit SA valeur nécessaire
   const pickAct = async (x, c, v, need, others) => { setPop(null); const L = rowsOf(x, others), fix = v === need;
@@ -366,6 +372,6 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
     {pop && (pop.ref ? <CellPop at={pop.at} title={pop.c.l} sub={"Référence de la gamme " + gk} value={refVal(pop.c)} opts={pop.c.opts} onPick={v => pickRef(pop.c, v)} onClose={closePop} />
       : pop.c.info ? <InfoPop at={pop.at} x={pop.x} c={pop.c} v={pop.x.cells[pop.c.k].v} onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null} onClose={closePop} />
       : <MachinePop key={pop.x.r.pj + pop.c.k} at={pop.at} x={pop.x} c={pop.c} st={pop.x.cells[pop.c.k].st} seen={seenOf(pop.c)} prop={PUMP_IDS.has(pop.c.el) || PUMP_IDS.has(pop.c.comp) ? pumpProposals(doc, pop.x.r.gamme).map(p => p.v) : null} sibs={sibsOf(pop.x, pop.c)} prodDoc={prodDoc} ro={!edit} onOff={edit && !pop.c.sup ? () => offRef.current(pop.x, pop.c) : null} /* v671 : roue, injecteur, bouchages réglables ici (prévu de Turbines) */ onOpen={onOpen ? () => { setPop(null); onOpen(pop.x.r.pj); } : null}
-        onNeed={(v, o) => pickNeed(pop.x, pop.c, v, o)} onAct={(v, o) => pickAct(pop.x, pop.c, v, pop.x.cells[pop.c.k].st.need, o)} onClose={closePop} />)}
+        onNeed={(v, o) => pickNeed(pop.x, pop.c, v, o)} onUndef={pop.c.turb ? null : o => pickUndef(pop.x, pop.c, o)} onAct={(v, o) => pickAct(pop.x, pop.c, v, pop.x.cells[pop.c.k].st.need, o)} onClose={closePop} />)}
   </div>;
 }

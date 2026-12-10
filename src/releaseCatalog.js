@@ -2595,4 +2595,7 @@ export const RELEASE_CATALOG = [
   { v: "813", t: "Signer la checklist en grand", items: [
     ["Tests", "DebugChecklist : pied de la checklist — action principale BIG (44 px, 15 px), grisée si désactivée, consigne à gauche ; le livret avait déjà son bouton de 44 px et son pager"],
   ] },
+  { v: "814", t: "Remettre une case à définir", items: [
+    ["Passeport ORC", "UNDEF (\"__undef\", passport.js) dans pass[PJ].cfg[el] : rowOf / setCfg / machineState → prévu vide, état undef (sauf monté signalé ensuite) ; MachinePop « Remettre à définir (?) » → pickUndef (machines cochées, monté effacé, Annuler) ; test passportUndef.test.js"],
+  ] },
 ];
