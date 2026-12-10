@@ -7325,3 +7325,8 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Fiche projet › Point : « Remplir la semaine » › Actions — chaque action a son champ date (échéance), en rouge si dépassée ; la première date est gardée (`due0`, visible au survol). Enregistré avec « Enregistrer » (pas avec « Rien n'a changé »).
 - Dans le point de la semaine, un clic sur une action ouvre « Remplir la semaine » sur les actions.
 - Aucune clé `localStorage`. Fichier : WeeklyPoint.js.
+
+## V811 — Rappel du point de la semaine
+
+- Accueil des chefs de projet (rôle « Chef de projet ») : bandeau en haut « Point de la semaine N à remplir » avec la plaque de chaque projet (de leurs PJ en cours) dont le point de la semaine n'a pas été enregistré cette semaine (`pointAt`, « Enregistrer » ou « Rien n'a changé ») ; un projet multi-ORC compte une fois. Un clic ouvre sa fiche projet. Le bandeau disparaît quand tout est fait.
+- Aucune clé `localStorage`. Fichier : RoleHome.js.

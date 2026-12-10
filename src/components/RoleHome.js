@@ -10,6 +10,7 @@ import { NavIcon, tableTh, tileBtn, AnimatedNumber, LateMark, isLateWord } from 
 import { toneOf, LeadChip, DateChip, IconChip } from "./leadChips"; // v496 : étiquettes communes
 import { planOf, catalogOf, activeSections, progressOf, effRange, isForced, testersOf, findConflicts } from "../testPlan";
 import { turbineStatus } from "../turbines";
+import { weekKey } from "../cdpWeekly"; // v811 : rappel du point de la semaine
 import { blockOn } from "../profiles";
 import { getCashinDoc, cashOverview, todayISO as cashToday } from "../cashinLink";
 import { toCollect } from "../cashinModel";
@@ -948,7 +949,18 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
     const rest = Object.keys(widgets).filter(id => !placed.has(id) && hasBody(id)); if (rest.length) g.push(["Autres", rest.map(id => [id, ""])]);
     return g; };
   const few = isPhone() && !onLayout && !allW && items.length > 4; // v437 (audit, B7)
-  return (<>{leadSegs && renderLead ? renderLead(leadSegs) : null}
+  // v811 (demandé : « un reminder sur la home page quand ils n'ont pas rempli leurs fiches projets de la semaine actuelle ») : chef de projet,
+  // un projet (multi-ORC = un seul point) dont le point de la semaine n'est pas enregistré cette semaine ; un clic ouvre sa fiche projet.
+  const wkNow = weekKey(today), todoPoint = role === "cdp" ? (() => { const seen = new Map();
+    mine.forEach(r => { const b = String(r.pj).split("-")[0]; if (!seen.has(b)) seen.set(b, r); });
+    return [...seen.values()].filter(r => weekKey(getPjMeta(r.pj, r).pointAt) !== wkNow); })() : [];
+  const openFiche = pj => { try { window.dispatchEvent(new CustomEvent("enogia:openSynthese", { detail: { pj } })); } catch (e) { /* hors navigateur */ } };
+  const reminder = todoPoint.length > 0 && <section aria-label="Point de la semaine à remplir" style={{ display: "flex", alignItems: "center", gap: "8px 14px", flexWrap: "wrap", background: T.card, border: "1px solid " + T.line, borderLeft: "3px solid " + T.amber500, borderRadius: 12, padding: "10px 14px", marginBottom: 12 }}>
+    <span style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>Point de la semaine {Number(wkNow.slice(5))} à remplir</span>
+    <span style={{ fontSize: FZ.sm, color: T.ink500 }}>{todoPoint.length} projet{todoPoint.length > 1 ? "s" : ""} sans point cette semaine</span>
+    <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>{todoPoint.map(r => <button key={r.pj} type="button" onClick={() => openFiche(r.pj)} aria-label={"Remplir le point de " + String(r.pj).split("-")[0]} title="Ouvrir la fiche projet" style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", minHeight: 28 }}><PjPlate pj={String(r.pj).split("-")[0]} /></button>)}</span>
+  </section>;
+  return (<>{leadSegs && renderLead ? renderLead(leadSegs) : null}{reminder}
     <WidgetBoard items={few ? items.slice(0, 4) : items} widgets={widgets} catalog={gal} canEdit={!!onLayout} onChange={onLayout ? w => onLayout({ ...L, widgets: w }) : undefined}
       onReset={onLayout && Array.isArray(L.widgets) ? () => onLayout({ ...L, widgets: null }) : undefined} label="Widgets de l'accueil" />
     {few && <button type="button" onClick={() => setAllW(true)} style={{ ...btn("sec", "md"), width: "100%", marginTop: 10, minHeight: 44 }}>Tout afficher ({items.length - 4} de plus)</button>}</>);

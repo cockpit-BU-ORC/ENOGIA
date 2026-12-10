@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v811",
+    date: "2026-12-10",
+    title: "V811 : rappel du point de la semaine",
+    items: [
+      { t: "Accueil", d: "Chefs de projet : un rappel en haut de l'accueil liste les projets dont le point de la semaine n'est pas encore rempli ; un clic ouvre la fiche projet" },
+    ],
+  },
+  {
     id: "2026-12-v810",
     date: "2026-12-10",
     title: "V810 : échéance des actions modifiable",

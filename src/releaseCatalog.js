@@ -2586,4 +2586,7 @@ export const RELEASE_CATALOG = [
   { v: "810", t: "Échéance des actions modifiable", items: [
     ["Fiches projet", "WeekFill › Actions : champ date par action (due, deadline effacé, première date gardée dans due0, bulle « Date initiale ») ; WeeklyPoint : Item cliquable (onOpen → onFill(\"actions\"))"],
   ] },
+  { v: "811", t: "Rappel du point de la semaine", items: [
+    ["Accueil", "RoleHome (rôle cdp) : bandeau « Point de la semaine N à remplir » — projets de mes PJ en cours (un par projet multi-ORC) dont getPjMeta().pointAt n'est pas dans la semaine (weekKey de cdpWeekly) ; plaque cliquable → enogia:openSynthese"],
+  ] },
 ];
