@@ -9,7 +9,7 @@ import { weekKey, usageField, shouldLog } from "./usage";
 import { CAPACITE_DOC_REF, CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TESTBOOK_V_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { saveSteps } from "./bookVersions"; // v752
-import { RAI_MODEL_DOC_REF, MCP_TOKENS_REF } from "./appDocs";
+import { RAI_MODEL_DOC_REF, MCP_TOKENS_REF, ASSISTANT_DOC_REF } from "./appDocs";
 import { setRaiModelDoc } from "./raiModel"; // v769
 import { isChunkError } from "./chunkReload"; // v672
 import { addDoc, query, where, limit as fsLimit } from "firebase/firestore";
@@ -371,6 +371,12 @@ export function useLivrables(currentUser, authorName) {
 // galerie (?demo, développement) = mémoire seulement, jamais la base
 const capDemo = () => { try { return process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).has("demo"); } catch (e) { return false; } };
 const deepMerge = (a, b) => { const o = { ...(a || {}) }; Object.keys(b || {}).forEach(k => { const v = b[k]; o[k] = v && typeof v === "object" && !Array.isArray(v) ? deepMerge(o[k], v) : v; }); return o; };
+// v832 : Demander au Cockpit — documents, questions sans réponse, signalements (lu par les admins de la page seulement ; écrit par la fonction serveur)
+export function useAssistantDoc(on) {
+  const [doc, setDoc0] = useState(null);
+  useEffect(() => { if (!on) { setDoc0(null); return undefined; } return onSnapshot(ASSISTANT_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("assistant (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
+  return doc;
+}
 export function useCapacite(on, authorName) {
   const [doc, setDoc0] = useState(null), demo = capDemo();
   useEffect(() => { if (!on) return undefined; if (demo) { setDoc0(d => d || {}); return undefined; }

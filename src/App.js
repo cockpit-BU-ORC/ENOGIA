@@ -63,12 +63,13 @@ import { listenChangeLog } from "./changeLog";
 // v260 : documents Firestore, bandeau bêta et identité du compte sortis de ce fichier (appDocs.js, components/AppChrome.js)
 import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS_DOC_REF, PJ_META_SYNC_DOC_REF, PJ_META_OVERRIDES_DOC_REF, DELAYS_DOC_REF, DELAY_TYPES_DOC_REF, PROFILES_DOC_REF, DEFAULT_DELAY_TYPES } from "./appDocs";
 import { BetaBanner, UserChip } from "./components/AppChrome";
-import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useOnboarding, useProdOrc, useRetours, logUsage } from "./useAppData";
+import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useAssistantDoc, useProdAtelier, useOnboarding, useProdOrc, useRetours, logUsage } from "./useAppData";
 import SpeedProbe, { speedOn } from "./components/SpeedProbe"; // v825 : mesure de vitesse (propriétaire, ?mesure=1)
 import { mcpAuthPending, mcpAuthDone } from "./mcpUrl"; // v827 : connexion du connecteur Claude (?mcpAuth=…)
 import FeedbackBulb from "./components/FeedbackBulb"; // v557 : ampoule de retour (jaune, dans le coin)
 import { frozenRows } from "./prodAtelierSafe"; // v544
 import { cotechAlerts } from "./cotech"; // v542
+import { assistantApi } from "./assistantApi"; // v832
 import { setRaiDoc, raiGate } from "./raiStatus"; // v398 : RAI = feu vert du départ
 import { askConfirm as askConfirmRai } from "./confirm";
 import { ORC_UI } from "./prodOrcHost"; // v575 : services du navigateur pour la page Production ORC
@@ -86,6 +87,7 @@ const InboxPage = lazyPage(() => import("./components/InboxPage").then(m => ({ d
 // v574 : Production ORC (ex-Production atelier v544 + Checklist Montage) — page du kit et réglages du propriétaire
 const ProdOrcPage = lazyPage(() => import("./components/ProdOrc").then(m => ({ default: m.ProdOrc })));
 const ProdOrcAdmin = lazyPage(() => import("./components/ProdOrc").then(m => ({ default: m.ProdOrcAdmin })));
+const AssistantPage = lazyPage(() => import("./components/AssistantPage").then(m => ({ default: m.AssistantPage }))); // v832 : Demander au Cockpit
 const CotechPage = lazyPage(() => import("./components/CotechPage").then(m => ({ default: m.CotechPage }))); // v542
 const DemandesPage = lazyPage(() => import("./components/DemandesPage").then(m => ({ default: m.DemandesPage }))); // v440
 const SavPage = lazyPage(() => import("./components/SavPage").then(m => ({ default: m.SavPage }))); // v326 : SAV / MES
@@ -105,7 +107,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-11-v831-configurations-sn";
+const APP_BUILD_VERSION = "2026-12-11-v832-demander-au-cockpit";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois, au montage
@@ -1074,6 +1076,9 @@ export default function App(){
   // v542 : CoTech — mes actions qui clochent (en retard, sans date, pas à jour depuis 10 j ; toutes les ouvertes 3 jours avant la séance), sujets à valider
   const cotechOk=accMe?accAt("cotech","r"):true, cotechRO=accMe?!isOwner&&!accAt("cotech","w"):false; // v616 : CoTech dans Accès par page
   const [cotechDoc]=useCotech(!!currentUser&&cotechOk);
+  const askOk=accMe?accAt("assistant","r"):false, askAdm=isOwner||(accMe?accAt("assistant","a"):false); // v832 : Demander au Cockpit (Accès par page)
+  const assistantDoc=useAssistantDoc(!!currentUser&&askAdm&&view==="assistant"); // v815 : lu seulement page ouverte
+
   // v557 : retours sur les pages (ampoule) ; le propriétaire lit la liste (cloche, Manager › Réglages › Retours)
   const [retoursDoc,saveRetour]=useRetours(!!currentUser&&isOwner);
   const retoursOpen=useMemo(()=>Object.values((retoursDoc&&retoursDoc.items)||{}).filter(r=>r&&r.id&&!r.done).sort((a,b)=>String(b.at).localeCompare(String(a.at))),[retoursDoc]);
@@ -1129,7 +1134,8 @@ export default function App(){
         subs:[["projets","Projets"],["synthese","Synthèse Appro"],["transport","Transport"],["po","PO"],["fournisseurs","Fournisseurs"],["articles","Articles"],["nomenclatures","Nomenclatures"],["configuration","Configuration"],["reglages","Réglages"]].filter(([id])=>id==="reglages"?(achEdit||isOwner):subOk("achats."+id)).map(([id,l])=>({id,l,on:view==="achats"&&achTab===id,go:()=>{setAchTab(id);setView("achats");}}))}]:[]),
       ...(canSav&&savAllowed.length?[{id:"sav",l:"SAV / MES",icon:"navSav",on:view==="sav",go:()=>openSav(savAllowed[0]),
         subs:[["tickets","Tickets"],["inters","Interventions"],["planning","Planning des équipes"],["dispo","Disponibilités"],["parc","Parc"],["kpi","KPI"],["competences","Compétences"]].filter(([id])=>savAllowed.includes(id)).map(([id,l])=>({id,l,on:view==="sav"&&savSub===id,go:()=>openSav(id)}))}]:[]),
-      ...(comOk?[{id:"comments",l:"Commentaires",icon:"comments",on:view==="comments",go:()=>setView("comments")},{id:"demandes",l:"Demandes",badge:demN,late:demLate>0,icon:"navDemandes",on:view==="demandes",go:()=>setView("demandes")}]:[])]}, // v316 : Commentaires dans Opérations
+      ...(comOk?[{id:"comments",l:"Commentaires",icon:"comments",on:view==="comments",go:()=>setView("comments")},{id:"demandes",l:"Demandes",badge:demN,late:demLate>0,icon:"navDemandes",on:view==="demandes",go:()=>setView("demandes")}]:[]),
+      ...(askOk?[{id:"assistant",l:"Demander au Cockpit",icon:"assistant",on:view==="assistant",go:()=>setView("assistant")}]:[])]}, // v832 // v316 : Commentaires dans Opérations
     {g:"Pilotage",items:[ // v476 : rubrique « Gestion » renommée « Pilotage »
       ...(projOk?[{id:"projets",l:"Projets",icon:"navProjets",on:mgrOn(["fiche","livrables","sn"]),go:goMgr("fiche"),
         subs:[["fiche","Fiches projet"],["livrables","Livrables produit"],["sn","S/N et états"]].filter(([id])=>!mgrHidden.includes(id==="sn"?"serie":id)).map(([id,l])=>({id,l,on:mgrOn([id]),go:goMgr(id)}))}]:[]), // v529 : Projets = fiches projet + livrables produit
@@ -1327,6 +1333,7 @@ export default function App(){
             {view==="table"&&<ListViews filters={listF} apply={listF.applyAll}/>}
             {view==="onboarding"&&canOnb&&<><PageGuard name="Onboarding RH"><OnboardingRh doc={onbDoc||{}} api={{put:onbApi.put,del:onbApi.del,setParams:onbApi.setParams}} canEdit={onbEdit} owner={isOwner} gestion={onbAdmin} tabs={isOwner||onbList?null:["arrivees","parcours","orga","reglages"].filter(t=>accAt("onboarding."+t,"r"))} me={authorName} tab={onbSub} onTab={setOnbSub}/></PageGuard>{isOwner&&onbSub==="reglages"&&<div style={{marginTop:14}}><OnboardingAccess list={(onbDoc&&onbDoc.access)||[]} onSet={onbApi.setAccess}/></div>}</>}
             {view==="prodatelier"&&canProdAt&&<><PageGuard name="Production ORC"><ProdOrcPage sub={prodSub} onSub={setProdSub} appros={orcAppros} onAchats={canAchats?()=>{setAchTab("projets");setView("achats");}:null} doc={prodAtDoc||{}} api={{put:prodAtApi.put,del:prodAtApi.del,setParams:prodAtApi.setParams}} rows={frozenRows(dataWithOverrides,r=>getPjMeta(r.pj,r))} canEdit={prodAtEdit} owner={isOwner} me={authorName} orc={orcData} orcApi={{put:orcApi.put,del:orcApi.del,get:orcApi.get,list:orcApi.list}} canFix={canOrcFix} ui={ORC_UI} meMail={(currentUser&&currentUser.email)||""}/></PageGuard>{isOwner&&prodSub==="reglages"&&<div style={{marginTop:14}}><ProdOrcAdmin doc={prodAtDoc} setAccess={prodAtApi.setAccess} setCorrecteurs={prodAtApi.setCorrecteurs} orcApi={orcApi}/></div>}</>}
+            {view==="assistant"&&currentUser&&askOk&&<AssistantPage api={assistantApi} doc={askAdm?assistantDoc:null} manage={askAdm} roles={rolesOf(accessDoc)}/>}
             {view==="cotech"&&currentUser&&cotechOk&&<CotechPage readOnly={cotechRO} me={currentUser.email} myName={authorName} myPole={myPole} profiles={profiles} isOwner={isOwner}/>}
             {view==="demandes"&&comOk&&<DemandesPage comments={comments} rai={machinesDoc&&machinesDoc.rai} me={currentUser&&currentUser.email} myName={authorName} pole={myPole} nameOf={demNameOf} onAsk={setAsk}
               onRai={(pj,aid,patch)=>machinesApi&&machinesApi.saveRai(pj,setRaiAction(((machinesDoc&&machinesDoc.rai)||{})[pj],aid,patch))} openPj={pj=>{setCalDay(null);setCalTab("resume");setCalSel(pj);}}

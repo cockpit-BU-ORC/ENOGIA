@@ -7487,3 +7487,19 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Lecture d'une liste collée (`src/serieList.js`, testée) : le S/N à tirets est trouvé même quand d'autres colonnes le suivent (avant : seule la dernière colonne était lue, le fichier « Suivi numéros de série » ne donnait aucun S/N). Sert aussi à Machines ORC › S/N et états.
 - Menu ⋯ (`MoreMenu`) : s'ouvre du côté où il a la place.
 - Aucune clé `localStorage`. Fichiers : src/components/PassportConfigs.js, MachinePassport.js, ManagerPanel.js, Series.js, MoreMenu.js, src/serieList.js (+ test), src/demo/demoData.js (S/N fictif).
+
+## V832 — Demander au Cockpit (assistant documentaire)
+
+- Demandé : « Go, on code l'assistant documentaire donc sans rajouter spécialement du texte de notre part à chaque doc » (maquette `maquettes-design/v832-assistant-documents.html`, sans la partie « Écrire une explication »).
+- Page **Demander au Cockpit** (menu Opérations) : une question → Claude Opus 5.5 lit les documents que la personne peut lire et répond en phrases courtes, chaque phrase avec ses numéros de source ; un clic montre le passage cité à droite, « Ouvrir le document » ouvre le PDF à la page. Rien dans les documents → l'assistant le dit, la question est notée pour les admins (rôle et date, jamais le nom). « Pas juste : le signaler », « Copier ».
+- Onglet **Documents** (Admin de la page) : déposer PDF, Word (.docx), Excel (.xlsx) ou texte, 20 Mo au plus ; « Qui peut le lire » (tout le monde ou des rôles) ; une ligne s'ouvre au clic (nom, lecteurs, ⋯ Ouvrir / Remplacer par une nouvelle révision / Retirer) ; questions sans réponse et réponses signalées (« ✓ Fait »). Aucun texte à écrire par document.
+- Accès par page : nouvelle page `assistant` (Lecture pour tous par défaut ; Admin = gérer les documents) — **à enregistrer dans Personnes et accès avant de déployer les règles**.
+- Serveur : `functions/assistant.js` (+ test), exports `assistantCockpit` / `assistantCockpitBeta` ; droits et mise en forme dans `src/assistantModel.js` (testé, recopié dans functions/shared). PDF lus en texte et en images (plans), citations, cache de la requête, repli serveur en cas de refus, 40 questions par personne et par heure, 550 pages au plus par question.
+- Données : `planning/assistant` (liste des documents, questions sans réponse, signalements, compteur d'usage du mois ; lu par le propriétaire et l'Admin de la page, écrit par la fonction seule) ; fichiers dans Cloud Storage `assistant/docs/` (bêta `assistant/beta_docs/`, écrits par la fonction, pas de règle Storage côté site) et chez Anthropic (Files API, `fileId`). Aucun document dans le dépôt.
+- **À faire par Gabriel** :
+  1. `cd functions` puis `npm install` (nouveau paquet `@anthropic-ai/sdk`).
+  2. Créer une clé sur console.anthropic.com, puis `firebase functions:secrets:set ANTHROPIC_API_KEY`.
+  3. Personnes et accès › Accès par page : régler « Demander au Cockpit » (qui est Admin), enregistrer.
+  4. `firebase deploy --only functions:assistantCockpit,functions:assistantCockpitBeta,firestore:rules`, puis `npm run deploy:beta` pour essayer.
+- Coût : chaque question relit les documents permis (environ 1 500 à 3 000 jetons par page de PDF) ; le cache divise le prix des questions suivantes dans les 5 minutes. Le compteur du mois est affiché dans l'onglet Documents.
+- Aucune clé `localStorage`. Fichiers : src/components/AssistantPage.js, src/assistantModel.js (+ test), src/assistantApi.js, src/assistantFiles.js, src/demo/assistantDemo.js, src/demo/demoPages.js, src/useAppData.js, src/appDocs.js, src/access.js, src/pageNames.js, src/pageBackdrop.js, src/App.js, src/styles.css, src/iconPaths.js, scripts/gen-icons.js, scripts/sync-functions.js, functions/assistant.js, functions/index.js, functions/package.json, functions/test/assistant.test.js, functions/shared/assistantModel.mjs, firestore.rules, rules-test/firestore.rules.test.js.

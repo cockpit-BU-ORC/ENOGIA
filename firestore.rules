@@ -123,12 +123,14 @@ service cloud.firestore {
       allow write: if base(id) == 'cashinProduit' && (isOwner() || canWrite(id, 'finance'));
 
       // Tout le reste se lit dès qu'on est connecté avec un compte ENOGIA
-      allow read: if signedIn() && !(base(id) in ['cashin', 'cashinLinks', 'cashinShared', 'cashinWeekly', 'cdpWeekly', 'savSkills', 'retours', 'prodAtelier', 'cashinProduit', 'onboarding', 'capacite', 'backupStatus', 'commentGuard', 'mcpTokens']) && !base(id).matches('^savSkillsMe_.*');
+      allow read: if signedIn() && !(base(id) in ['cashin', 'cashinLinks', 'cashinShared', 'cashinWeekly', 'cdpWeekly', 'savSkills', 'retours', 'prodAtelier', 'cashinProduit', 'onboarding', 'capacite', 'backupStatus', 'commentGuard', 'mcpTokens', 'assistant']) && !base(id).matches('^savSkillsMe_.*');
       // v568 (audit sécurité, point 2) : retours (ampoule) lus par le propriétaire seul ; Production atelier par le propriétaire et sa liste
       // « access » ; jalons Produit (montants) par les admins, la Finance et les postes Responsable des testeurs et Direction
       // v670 : KPI › Capacité (prix et CA) : propriétaire et admins
       allow read, write: if base(id) == 'capacite' && isOwner();
       allow read: if base(id) == 'retours' && isOwner();
+      // v832 : Demander au Cockpit (liste des documents, questions sans réponse) : propriétaire et Admin de la page ; écrit par la fonction serveur seule
+      allow read: if base(id) == 'assistant' && (isOwner() || lvl(id, 'assistant') == 'a');
       allow read: if base(id) in ['backupStatus', 'commentGuard'] && isOwner(); // v713 sauvegarde, v715 garde des commentaires (écrits par le serveur) // v713 : sauvegarde quotidienne (écrite par la fonction serveur)
       allow read: if base(id) == 'prodAtelier' && (isOwner() || canRead(id, 'prodorc')); // v698 : niveau du rôle sur Production ORC
       allow read: if base(id) == 'cashinProduit' && (isOwner() || canRead(id, 'finance') || (signedIn() && myRole(id) in ['resptest', 'direction']));

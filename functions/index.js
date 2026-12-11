@@ -333,3 +333,19 @@ const mcpOf = pfx => onRequest({ memory: "512MiB", timeoutSeconds: 60, cors: fal
     verifyIdToken: t => require("firebase-admin/auth").getAuth().verifyIdToken(t) })); // v827 : connexion Google (OAuth)
 exports.mcpCockpit = mcpOf("");
 exports.mcpCockpitBeta = mcpOf("beta_");
+
+// ── v832 : « Demander au Cockpit » — assistant documentaire (Claude lit les documents déposés par les admins et répond avec ses sources).
+// functions/assistant.js ; droits et mise en forme dans functions/shared/assistantModel.mjs (copie de src/assistantModel.js, testé).
+// Clé : secret ANTHROPIC_API_KEY (firebase functions:secrets:set ANTHROPIC_API_KEY), jamais dans la page ni le dépôt.
+const ANTHROPIC_KEY = defineSecret("ANTHROPIC_API_KEY");
+const { makeAssistant } = require("./assistant");
+let anthropic = null;
+const assistantOf = pfx => onRequest({ memory: "1GiB", timeoutSeconds: 300, cors: false, invoker: "public", secrets: [ANTHROPIC_KEY] }, // public : la porte est le jeton Firebase (assistant.js)
+  (req, res) => {
+    const A = require("@anthropic-ai/sdk");
+    return makeAssistant({ db, logger, pfx, bucket: require("firebase-admin/storage").getStorage().bucket(), loadShared, FieldValue, toFile: A.toFile,
+      getClient: () => (anthropic = anthropic || new A.default({ apiKey: ANTHROPIC_KEY.value(), maxRetries: 2, timeout: 280 * 1000 })),
+      verifyIdToken: t => require("firebase-admin/auth").getAuth().verifyIdToken(t) })(req, res);
+  });
+exports.assistantCockpit = assistantOf("");
+exports.assistantCockpitBeta = assistantOf("beta_");
