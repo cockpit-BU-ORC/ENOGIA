@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v825",
+    date: "2026-12-10",
+    title: "V825 : mesure de vitesse",
+    items: [
+      { t: "Site", d: "Mesure de vitesse de tout le site pour le propriétaire : chaque gel est noté avec sa page et l'action, à copier pour l'analyse", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v824",
     date: "2026-12-10",
     title: "V824 : Calendrier et Gantt plus fluides",

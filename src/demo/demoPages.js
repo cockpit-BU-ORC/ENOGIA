@@ -26,6 +26,7 @@ import { TurbinesHub } from "../components/TurbinesHub";
 import { HomeView } from "../components/HomeView";
 import { MentionBell } from "../components/MentionBell";
 import { SavPage } from "../components/SavPage";
+import SpeedProbe from "../components/SpeedProbe";
 import { WorkshopScreen } from "../components/WorkshopScreen";
 import { CotechPage } from "../components/CotechPage"; // v542
 import RetoursPanel from "../components/RetoursPanel";
@@ -343,6 +344,7 @@ export const DEMO_PAGES = [
   { id: "cash-enc", label: "Cash in · encaissements", Render: Encaissements, expect: ["À encaisser", "En retard", "Fonderie Est", "Encaissé aujourd'hui"] },
   { id: "home-produit", label: "Accueil · resp. produit", Render: AccueilProduit, expect: ["Livrables Produit", "P&ID validé", "Papeterie du Nord"] },
   { id: "sav", label: "SAV · équipe", Render: () => <SavDemo level="w" sub0="tickets" />, expect: ["SAV / MES", "TC-26-41", "Sucrerie Centre"] },
+  { id: "mesure", label: "Mesure de vitesse", Render: () => <div style={{ minHeight: 420 }}><SpeedProbe view="calendar" onStop={() => {}} open0 /></div>, expect: ["Mesure ·", "Copier le relevé"] },
   { id: "sav-plan", label: "SAV · planning", Render: () => <SavDemo level="w" sub0="planning" />, expect: ["Lou Martin", "Demandes des chefs de projet", "Aujourd'hui"] },
   { id: "sav-dispo", label: "SAV · disponibilités", Render: () => <SavDemo level="w" sub0="dispo" />, expect: ["Équipe et ressources", "Réservation par les chefs de projet", "Disponibles"] },
   { id: "sav-cdp", label: "SAV · chef de projet", Render: () => <SavDemo level="r" sub0="planning" />, expect: ["SAV / MES", "Mes demandes", "Complet"] },

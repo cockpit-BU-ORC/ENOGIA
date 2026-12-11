@@ -179,7 +179,7 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 - un grand tableau (Configurations : toutes les machines) reçoit une liste mémorisée (jamais `.filter()` écrit dans la prop) et mémorise ses lignes et son corps (`useMemo`) : ouvrir une bulle ne redessine pas le tableau ; il ne dessine que les lignes visibles et ne recalcule une ligne que si ses données changent (`rowCache`, V639). (V635)
 - la copie production → bêta ne reprend aucune photo (`betaCopy.js` : `SKIP`, `stripMedia`, `ORC_NO_COPY`) ; un nouveau document ou une nouvelle collection de photos s’y ajoute. (V636)
 - Onboarding RH (données personnelles) : lue et modifiée par le propriétaire et la liste `access` seulement (règle Firestore) ; la page du kit n’écrit jamais `access` ; un retour du responsable RH passe par `npm run import:onboarding` ; données d’exemple fictives seulement (`src/onboardingDemo.js`), aucun nom de collègue dans le dépôt. (V637)
-- une page lente se mesure avec le relevé des temps (`src/perfProbe.js` : `probeStart`, `probe`, `probeTime`, panneau du propriétaire, rien n’est envoyé) avant de la modifier ; une zone qui défile avec des cellules figées porte `isolation: isolate`. (V640)
+- une lenteur se mesure d'abord sur les vraies données avec la mesure de vitesse (`?mesure=1`, `SpeedProbe`, V825) ; une page lente se mesure avec le relevé des temps (`src/perfProbe.js` : `probeStart`, `probe`, `probeTime`, panneau du propriétaire, rien n’est envoyé) avant de la modifier ; une zone qui défile avec des cellules figées porte `isolation: isolate`. (V640)
 - la configuration machine (tableau du parc et fiche du passeport) reprend ce que les autres pages savent par `liveOfPj` (Turbines, SAV = monté ; Achats = commandé, seulement pour un nécessaire vide) ; les machines d’un même projet = même n° avant le premier tiret (`siblingsOf`). (V641)
 - Configurations du Parc Machines : toutes les colonnes ; les machines se choisissent avant le calcul (en cours par défaut, expédiées par tranches de 100 PJ, `shipBucket`) ; des machines liées (`pass[PJ].links`, `linkPlan`) reçoivent ensemble chaque choix de configuration. S/N et états est une sous-page de Projets (`sn`). (V642)
 - un élément de la configuration machine présent dans la fiche de lancement de fab s’écrit dans la fiche (`fabPathOf`, `needWrites`) et la fiche fait foi ; seuls les autres vont dans la configuration voulue (`pass.cfg`) ; projet EPC ou armoire supplémentaire = infos électriques dans `L.elecSup` (`hasArmoireSup`). (V643)
@@ -282,12 +282,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V825** : **Mesure de vitesse** : `?mesure=1` (propriétaire) note chaque gel par page et action (`SpeedProbe`, `speedLog`), relevé à copier.
 - **V824** : **Calendrier et Gantt plus fluides** : partie visible relue à l'arrêt du défilement (120 ms), plus à chaque image.
 - **V823** : **Planning SAV plus fluide** : le défilement ne redessine que le titre (`VisTitle`), chevauchements passés plus signalés.
 - **V822** : **Fin de l'audit du code** : chaque exception `exhaustive-deps` dit pourquoi (72, kits compris), kits régénérés.
 - **V821** : **Planificateur allégé** : plus de S/N, de « jalon » ni de rang « n° » à côté du banc.
 - **V820** : **Derniers cadrans d'accueil triés** : 3 doublons retirés (`HOME_ALIAS`), Objectifs (atelier) et SKID à livrer (achats) placés.
-- **V819** : **Le test en cours sur l'accueil** : « Au banc aujourd'hui » nomme le test en cours ou le prochain (`currentTest`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

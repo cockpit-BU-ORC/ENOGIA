@@ -2629,4 +2629,7 @@ export const RELEASE_CATALOG = [
     ["Calendrier", "CalendarMachines : la partie visible (vp) n'est relue qu'à l'arrêt du défilement (readVpLate, 120 ms) au lieu de chaque image ; galerie : 31 tâches longues (≈ 2 s) → 2 sur 30 pas de défilement"],
     ["Gantt", "GanttView : syncFromBottom relit la fenêtre visible (vw) à l'arrêt du défilement (120 ms), plus à chaque image"],
   ] },
+  { v: "825", t: "Mesure de vitesse", items: [
+    ["Site", "SpeedProbe (propriétaire, ?mesure=1 / « Arrêter la mesure ») : gels du navigateur (tâches longues > 50 ms) rangés par page (pageL) et par action (clic, défilement, clavier, ouverture de page, données reçues) ; calculs dans speedLog.js (testé) ; relevé dans localStorage, copié par « Copier le relevé », rien n'est envoyé"],
+  ] },
 ];

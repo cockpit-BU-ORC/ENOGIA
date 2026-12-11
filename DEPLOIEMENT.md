@@ -7420,3 +7420,10 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Calendrier et Gantt relisaient la partie visible à chaque image et redessinaient toute la page ; elle n'est relue qu'à l'arrêt du défilement (120 ms). Les étiquettes du bord (« départ … → », « ← janv. ») se replacent à l'arrêt.
 - Paquet de départ : 337 ko compressé, dont l'essentiel est Firebase (indispensable à la connexion) ; rien à retirer sans perte.
 - Aucune clé `localStorage`. Fichiers : src/components/CalendarMachines.js, src/components/GanttView.js.
+
+## V825 — Mesure de vitesse
+
+- Demandé : mesurer la lenteur sur les vraies données. Propriétaire seul : ouvrir le site avec `?mesure=1` (ex. https://cockpit-bu-orc.github.io/ENOGIA/?mesure=1) ; un bouton « Mesure · N gels » apparaît en bas à droite, à côté de l'ampoule.
+- Chaque gel (> 50 ms) est noté avec la page (`pageL`) et la dernière action (clic sur « … », défilement, clavier, ouverture de la page ; sinon « données reçues ou calcul »). « Copier le relevé » donne le texte à transmettre ; « Arrêter la mesure » ou `?mesure=0` coupe.
+- Clés `localStorage` : `enogia_mesure` (mesure active), `enogia_mesure_log` (relevé). Rien n'est envoyé.
+- Fichiers : src/speedLog.js (+ test), src/components/SpeedProbe.js, src/App.js, src/demo/demoPages.js (page « Mesure de vitesse »).
