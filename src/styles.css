@@ -1753,6 +1753,13 @@ html, body { margin: 0; }
 .ph-res button { all: unset; position: relative; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; font-size: 14px; min-height: 36px; }
 .ph-res button:hover, .ph-res button:focus-visible { background: var(--ph-alt); }
 .ph-res small { margin-left: auto; color: var(--ph-ink5); font-size: 12px; }
+/* v833 : composants trouvés (valeur, élément, PJ associés) */
+.ph-comp { gap: 2px; max-height: min(60dvh, 520px); overflow-y: auto; }
+.ph-cg { padding: 6px 10px 8px; border-top: 1px solid var(--ph-line); }
+.ph-cg:first-child { border-top: none; }
+.ph-cg-h { display: flex; align-items: baseline; gap: 10px; font-size: 14px; }
+.ph-cg-pj { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.ph-res .ph-cg-pj button { padding: 2px; min-height: 28px; border-radius: 8px; }
 .ph-none { padding: 8px 10px; font-size: 13px; color: var(--ph-ink5); }
 .ph-chips { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .ph-chip { all: unset; position: relative; cursor: pointer; font-size: 13px; color: var(--ph-on); border-radius: 999px; padding: 4px 11px; min-height: 24px; background: color-mix(in srgb, var(--ph-on) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ph-on) 18%, transparent); transition: transform var(--e-dur-mid, .2s) ease-out; }

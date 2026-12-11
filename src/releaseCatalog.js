@@ -2650,4 +2650,7 @@ export const RELEASE_CATALOG = [
   { v: "831", t: "Le S/N dans Configurations", items: [
     ["Passeport ORC", "Maquette v831-configurations-colonne-sn, forme B : S/N en 12 px gris sous le nom du projet dans la colonne Machine (snOf : numSerie de la fiche du PJ, sinon S/N du parc SAV), dans la signature de la ligne (rowCache). Menu ⋯ « Importer des S/N… » : même ImportPanel que Machines ORC › S/N et états, sur toutes les machines du parc (anciennes comprises), écrit numSerie par savePjMetaOverride. Lecture de la liste sortie dans src/serieList.js (testée) : le S/N à tirets est trouvé même suivi d'autres colonnes (année, gamme, « Y »). MoreMenu s'ouvre du côté où il a la place."],
   ] },
+  { v: "833", t: "Chercher un composant dans le Passeport ORC", items: [
+    ["Passeport ORC", "Accueil du passeport : la recherche lit aussi les composants de la configuration machine de tout le parc (compIndex : mêmes valeurs que Configurations, prévu et monté, sans Oui / Non ni N/A ; index calculé à la première recherche de 2 caractères). Résultats groupés par valeur (compMatches : sans casse, accents, espaces ni tirets ; plus de machines d'abord), avec l'élément, le nombre de machines et les plaques des PJ, un clic ouvre le passeport."],
+  ] },
 ];

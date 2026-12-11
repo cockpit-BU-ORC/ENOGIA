@@ -30,3 +30,15 @@ test("v673 : colonnes, images et achats en retard", () => {
   expect(lateAchat(a, "PJ901", "2026-02-01")).toBe(true);
   expect(lateAchat(a, "PJ902", "2026-02-01")).toBe(false);
 });
+
+test("v833 : la recherche trouve un composant et la liste de ses PJ", () => {
+  const { compIndex, compMatches, compKey } = require("./passportHome");
+  const d2 = { pass: { PJ901: { cfg: { pompeCycle: "CRN 20-12" } }, PJ903: { cfg: { pompeCycle: "CRN 20-12" } }, PJ902: { cfg: { pompeCycle: "CRN 15-3" } } } };
+  const idx = compIndex(data.filter(r => /^PJ90[123]$/.test(r.pj)), d2);
+  const g = compMatches(idx, "crn 20 12");
+  expect(g[0].val).toBe("CRN 20-12");
+  expect(g[0].pjs.map(x => x.pj)).toEqual(["PJ901", "PJ903"]);
+  expect(compMatches(idx, "CRN").map(x => x.val).sort()).toEqual(["CRN 15-3", "CRN 20-12"]);
+  expect(compMatches(idx, "c")).toEqual([]);
+  expect(compKey("Pompe CRN 20-12")).toBe("pompecrn2012");
+});

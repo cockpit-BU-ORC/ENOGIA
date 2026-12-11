@@ -2,7 +2,7 @@
 // passeports ouverts récemment (localStorage enogia_pass_recent, ce poste seulement).
 import { getPjMeta } from "./pjMeta";
 import { PASS_PHASES, phaseOfEtat, launchOf, launchState } from "./launchFab";
-import { configRows, configColumns } from "./passportConfigs";
+import { configRows, configColumns, isNa } from "./passportConfigs";
 import { raiVerdict } from "./rai";
 import { dateWords } from "./dateWords";
 
@@ -73,4 +73,29 @@ export function homeModel({ data, old, doc, achatsDoc }) {
     examples: [...open.slice(0, 2).map(r => r.pj), ...open.map(r => info[r.pj].nom).filter(Boolean).slice(0, 1)],
     k: { open: open.length, ship: rows.length - open.length, old: legacy.length, diff: conf.diff, diffM: diffM.size, closed: closedOpen, steps: open.length * nSteps,
       launched: open.filter(r => launchState(launchOf(doc, r.pj)).launched).length } };
+}
+
+// v833 (demandé : « dans la recherche, chercher aussi les composants et avoir la liste des PJ associés, comme la pompe CRN 20-12 ») :
+// index des composants de la configuration machine de tout le parc (en cours, expédiées, avant l'ordo), mêmes valeurs que Configurations
+// (prévu et monté, configRows). Calculé seulement quand on cherche. Une machine dont la configuration ne se lit pas est passée.
+export const compKey = s => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+export function compIndex(rows, doc) {
+  const cols = configColumns(doc).filter(c => !c.yesno), out = [];
+  (rows || []).forEach(r => { let x; try { x = configRows([r], doc, cols)[0]; } catch (e) { return; } if (!x) return;
+    cols.forEach(c => { const cell = x.cells[c.k]; if (!cell) return; const st = cell.st;
+      const vals = st ? [[st.need, "prévu"], [st.act, "monté"]] : [[cell.isRef ? "" : cell.v, "prévu"]];
+      const seen = new Set();
+      vals.forEach(([v, kind]) => { const s = String(v == null ? "" : v).trim(), k = compKey(s); if (!k || isNa(s) || /^(oui|non)$/i.test(s) || seen.has(k)) return; seen.add(k);
+        out.push({ pj: r.pj, etat: r.etat, legacy: !!r.legacy, col: c.l, val: s, key: k, kind }); }); }); });
+  return out;
+}
+// recherche dans l'index : groupes { col, val, pjs: [{ pj, etat, legacy, kind }] }, plus de machines d'abord ; au moins 2 caractères
+export function compMatches(index, q, max = 6) {
+  const k = compKey(q); if (k.length < 2) return [];
+  const g = new Map();
+  (index || []).forEach(e => { if (!e.key.includes(k)) return; const id = e.col + "|" + e.key; let x = g.get(id);
+    if (!x) { x = { col: e.col, val: e.val, pjs: [], seen: new Set() }; g.set(id, x); }
+    if (!x.seen.has(e.pj)) { x.seen.add(e.pj); x.pjs.push({ pj: e.pj, etat: e.etat, legacy: e.legacy, kind: e.kind }); } });
+  return [...g.values()].map(({ seen, ...x }) => ({ ...x, pjs: x.pjs.sort((a, b) => String(a.pj).localeCompare(String(b.pj), "fr", { numeric: true })) }))
+    .sort((a, b) => (a.key === k ? -1 : 0) || b.pjs.length - a.pjs.length || a.val.localeCompare(b.val, "fr", { numeric: true })).slice(0, max);
 }

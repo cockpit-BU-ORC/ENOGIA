@@ -7,7 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { T, stageSoft } from "../theme";
 import { PjPlate } from "../pjMeta";
-import { homeModel, recentPass, gammeImg } from "../passportHome";
+import { homeModel, recentPass, gammeImg, compIndex, compMatches } from "../passportHome";
 import { AF } from "../autoFocusOk";
 import { Segmented } from "./SharedUI";
 
@@ -65,6 +65,9 @@ export function PassportHome({ data, old, doc, achatsDoc, onOpen, onConf }) {
   useEffect(() => { const k = e => { if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === "k") { e.preventDefault(); qRef.current && qRef.current.focus(); } };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const found = useMemo(() => { const s = q.trim().toLowerCase(); return s ? M.search.filter(x => x.hay.includes(s)).slice(0, 6) : []; }, [q, M]);
+  // v833 : composants de la configuration machine (index calculé à la première recherche de 2 caractères)
+  const want = q.trim().length >= 2, idx = useMemo(() => (want ? compIndex(Object.values(M.byPj), doc) : null), [want, M, doc]);
+  const comps = useMemo(() => (idx ? compMatches(idx, q) : []), [idx, q]);
   const todo = M.todo.filter(x => f === "*" || x.f === f), st = stageSoft();
   const FILTERS = [["*", "Tout"], ["cfg", "Configuration"], ["rai", "RAI"], ["ach", "Achats"], ["fab", "Fiche de fab"]].filter(([k]) => k === "*" || M.todo.some(x => x.f === k));
   const vars = { "--ph-card": T.card, "--ph-alt": T.surfaceAlt, "--ph-ink": T.ink900, "--ph-ink7": T.ink700, "--ph-ink5": T.ink500, "--ph-line": T.line, "--ph-sh": T.shadowCard,
@@ -78,12 +81,15 @@ export function PassportHome({ data, old, doc, achatsDoc, onOpen, onConf }) {
         <h2 className="ph-h">Passeport <em>ORC</em></h2>
         <p>Toute la vie de chaque machine, de la commande au SAV : configuration, fiche de lancement de fab, tests, RAI, départ</p>
         <div className="ph-search"><svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.66 218.34l-50.07-50.06a88.11 88.11 0 1 0-11.31 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32ZM40 112a72 72 0 1 1 72 72a72.08 72.08 0 0 1-72-72Z" /></svg>
-          <input ref={qRef} value={q} style={{ background: "transparent", color: T.ink900 }} onChange={e => setQ(e.target.value)} autoFocus={AF} aria-label="Ouvrir le passeport d'une machine : PJ, nom, n° de série" placeholder={ph ? "Chercher « " + ph + " »" : "PJ, nom, n° de série"}
+          <input ref={qRef} value={q} style={{ background: "transparent", color: T.ink900 }} onChange={e => setQ(e.target.value)} autoFocus={AF} aria-label="Ouvrir le passeport d'une machine : PJ, nom, n° de série, composant" placeholder={ph ? "Chercher « " + ph + " »" : "PJ, nom, n° de série, composant"}
             onKeyDown={e => { if (e.key === "Enter" && found[0]) onOpen(found[0].pj); else if (e.key === "Escape") setQ(""); }} />
           <kbd>Ctrl K</kbd></div>
         {found.length > 0 && <div className="ph-res" role="listbox" aria-label="Machines trouvées">{found.map(x => <button key={x.pj} type="button" role="option" aria-selected="false" onClick={() => onOpen(x.pj)}>
           <PjPlate pj={x.pj} etat={x.legacy ? false : x.etat} /><span>{x.nom}</span><small>{x.phase}</small></button>)}</div>}
-        {q.trim() && !found.length && <div className="ph-res"><span className="ph-none">Aucune machine</span></div>}
+        {comps.length > 0 && <div className="ph-res ph-comp" role="group" aria-label="Composants trouvés">{comps.map(g => <div key={g.col + g.val} className="ph-cg">
+          <div className="ph-cg-h"><b>{g.val}</b><small>{g.col} · {g.pjs.length} machine{g.pjs.length > 1 ? "s" : ""}</small></div>
+          <div className="ph-cg-pj">{g.pjs.map(p => <button key={p.pj} type="button" onClick={() => onOpen(p.pj)} title={"Ouvrir le passeport de " + p.pj + (p.kind === "monté" ? " (monté)" : "")} aria-label={"Ouvrir le passeport de " + p.pj}><PjPlate pj={p.pj} etat={p.legacy ? false : p.etat} /></button>)}</div></div>)}</div>}
+        {q.trim() && !found.length && !comps.length && <div className="ph-res"><span className="ph-none">Aucune machine ni composant</span></div>}
         <div className="ph-chips">{M.chips.map(c => <button key={c.l} type="button" className="ph-chip" onClick={() => onOpen(c.pj)} title={"Ouvrir " + c.pj}>{c.l}</button>)}</div>
       </div>
       <Feature list={M.featured} onOpen={onOpen} />

@@ -7492,3 +7492,10 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 
 - Codé puis retiré le 11/12/2026 (« on met ça de côté et on l'enlève de la bêta ») : l'assistant documentaire passe par l'API de Claude, payée à l'usage par le titulaire de la clé. Le code reste dans l'historique (commits 9b5c4c68, c637b67c, 3dd075b0) pour une reprise si ENOGIA paie la clé.
 - Le numéro V832 est pris : la prochaine version est la V833.
+
+## V833 — Chercher un composant dans le Passeport ORC
+
+- Demandé : « Dans le passeport je veux que dans la recherche je puisse rechercher aussi les composants et que ça me donne la liste des PJ associés, comme la pompe CRN 20-12 ».
+- Accueil du Passeport ORC : la recherche (PJ, nom, n° de série) cherche aussi dans la configuration machine de tout le parc (en cours, expédiées, avant l'ordo). Les composants trouvés s'affichent sous les machines : valeur, élément (Pompe cycle…), nombre de machines, plaques des PJ ; un clic ouvre le passeport.
+- Mêmes valeurs que Configurations du Parc Machines (prévu et monté, `configRows`) ; sans Oui / Non ni N/A ; recherche sans casse, accents, espaces ni tirets (« crn2012 » = « CRN 20-12 ») ; au moins 2 caractères. L'index se calcule à la première recherche, pas à l'ouverture de la page.
+- Aucune clé `localStorage`. Fichiers : src/passportHome.js (`compIndex`, `compMatches`, `compKey`, + test), src/components/PassportHome.js, src/styles.css, src/demo/demoPages.js (pompes fictives).

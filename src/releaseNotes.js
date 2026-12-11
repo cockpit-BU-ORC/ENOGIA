@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v833",
+    date: "2026-12-11",
+    title: "V833 : chercher un composant dans le Passeport ORC",
+    items: [
+      { t: "Passeport ORC", d: "La recherche de l'accueil trouve aussi les composants de la configuration machine (ex. « CRN 20-12 ») et donne la liste des PJ qui l'ont, prévu ou monté. Un clic sur un PJ ouvre son passeport." },
+    ] },
+  {
     id: "2026-12-v831",
     date: "2026-12-11",
     title: "V831 : le S/N dans Configurations",
