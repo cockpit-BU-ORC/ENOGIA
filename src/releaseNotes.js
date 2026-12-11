@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v834",
+    date: "2026-12-11",
+    title: "V834 : la Liste ne laisse plus passer les lignes au-dessus des titres",
+    items: [
+      { t: "Liste", d: "En faisant défiler la Liste, les lignes ne se voient plus au-dessus de la ligne de titre des colonnes." },
+    ] },
+  {
     id: "2026-12-v833",
     date: "2026-12-11",
     title: "V833 : chercher un composant dans le Passeport ORC",

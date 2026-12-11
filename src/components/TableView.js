@@ -420,7 +420,7 @@ function TableViewIn({canWatch=false,data:data0,onSetDepart,progress,df,setDf,se
   const allColOrder=["pj","projet","pays","chef","gamme","etat","arrivee","debprod","tests","finprod","depart","alertes"].filter(id=>id==="pj"||show(id));
   const nextVisible=id=>{const i=visibleColOrder.indexOf(id);return i>=0&&i<visibleColOrder.length-1?visibleColOrder[i+1]:null;};
   // v162 : ni zébrage ni fond de survol global (liseré + teinte d état par ligne)
-  const thBase={...tableTh({sticky:true,bg:T.card}),padding:(D.cellY+2)+"px "+PX+"px",fontWeight:500,fontSize:FZ.xs,lineHeight:1.25,whiteSpace:"normal",zIndex:10,backgroundClip:"padding-box",overflow:"hidden",verticalAlign:"middle",boxShadow:"1px 0 0 0 "+T.surfaceAlt}; // v146.21 : l'ombre de 1 px recouvre le filet sombre qui apparaissait entre deux en-têtes (arrondis de largeur)
+  const thBase={...tableTh({sticky:true,bg:T.card}),padding:(D.cellY+2)+"px "+PX+"px",fontWeight:500,fontSize:FZ.xs,lineHeight:1.25,whiteSpace:"normal",zIndex:10,backgroundClip:"padding-box",overflow:"hidden",verticalAlign:"middle",boxShadow:"1px 0 0 0 "+T.surfaceAlt+", 0 -8px 0 0 "+T.card}; // v834 (demandé : « les tableaux passent derrière la ligne de titre ») : la bande au-dessus de l'en-tête figé est couverte // v146.21 : l'ombre de 1 px recouvre le filet sombre qui apparaissait entre deux en-têtes (arrondis de largeur)
   // Pas de cadre ni de carte ici (demandé explicitement : trop de bordures plus foncées que le
   // crème, ça faisait "bizarre") — aucun fond propre sur ce bloc, ni sur la barre d'outils, ni
   // sur l'en-tête du tableau, ni sur les lignes par défaut : tout reste au même crème que la
@@ -466,7 +466,7 @@ function TableViewIn({canWatch=false,data:data0,onSetDepart,progress,df,setDf,se
           {canWatch&&<CardMarks r={r}/>}{/* v737 (audit Liste, point 2) : repères en mots, sur leur ligne */}
         </button></li>);})}
     </ul>}
-    <div ref={boxSet} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:fitH||"calc(100dvh - 170px)",minHeight:240,boxSizing:"border-box",padding:"4px 8px 8px",background:T.card,borderRadius:20,boxShadow:T.shadowCard,display:phone?"none":undefined}}>{/* v499 : carte douce de l'accueil */}
+    <div ref={boxSet} onScroll={e=>{const v=e.currentTarget.scrollLeft>0;if(v!==scrolledX)setScrolledX(v);}} style={{overflow:"auto",maxHeight:fitH||"calc(100dvh - 170px)",minHeight:240,boxSizing:"border-box",padding:"0 8px 8px",background:T.card,borderRadius:20,boxShadow:T.shadowCard,display:phone?"none":undefined}}>{/* v499 : carte douce de l'accueil */}
     {/* tableLayout:"auto" (plus "fixed") : les largeurs de colonnes ci-dessous ne sont plus que des
         points de départ — le navigateur élargit automatiquement une colonne si son contenu ne
         rentre pas, au lieu de le tronquer avec "..." ("ajuster automatiquement les colonnes pour

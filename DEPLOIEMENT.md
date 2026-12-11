@@ -7499,3 +7499,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Accueil du Passeport ORC : la recherche (PJ, nom, n° de série) cherche aussi dans la configuration machine de tout le parc (en cours, expédiées, avant l'ordo). Les composants trouvés s'affichent sous les machines : valeur, élément (Pompe cycle…), nombre de machines, plaques des PJ ; un clic ouvre le passeport.
 - Mêmes valeurs que Configurations du Parc Machines (prévu et monté, `configRows`) ; sans Oui / Non ni N/A ; recherche sans casse, accents, espaces ni tirets (« crn2012 » = « CRN 20-12 ») ; au moins 2 caractères. L'index se calcule à la première recherche, pas à l'ouverture de la page.
 - Aucune clé `localStorage`. Fichiers : src/passportHome.js (`compIndex`, `compMatches`, `compKey`, + test), src/components/PassportHome.js, src/styles.css, src/demo/demoPages.js (pompes fictives).
+
+## V834 — La Liste ne laisse plus passer les lignes au-dessus des titres
+
+- Demandé : « Quand je défile sur la liste il y a les tableaux qui passent derrière la ligne de titre ».
+- Le tableau de la Liste n'a plus de marge au-dessus de son en-tête figé, et l'en-tête couvre la bande au-dessus de lui : plus de lignes visibles entre la barre d'outils et les titres des colonnes.
+- Aucune clé `localStorage`. Fichier : src/components/TableView.js.

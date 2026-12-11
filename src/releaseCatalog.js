@@ -2653,4 +2653,7 @@ export const RELEASE_CATALOG = [
   { v: "833", t: "Chercher un composant dans le Passeport ORC", items: [
     ["Passeport ORC", "Accueil du passeport : la recherche lit aussi les composants de la configuration machine de tout le parc (compIndex : mêmes valeurs que Configurations, prévu et monté, sans Oui / Non ni N/A ; index calculé à la première recherche de 2 caractères). Résultats groupés par valeur (compMatches : sans casse, accents, espaces ni tirets ; plus de machines d'abord), avec l'élément, le nombre de machines et les plaques des PJ, un clic ouvre le passeport."],
   ] },
+  { v: "834", t: "La Liste ne laisse plus passer les lignes au-dessus des titres", items: [
+    ["Liste", "Le tableau de la Liste n'a plus de marge au-dessus de son en-tête figé (padding haut à 0) et l'en-tête couvre la bande au-dessus de lui (ombre pleine de la couleur de la carte) : les lignes qui défilent ne se voient plus entre la barre d'outils et les titres des colonnes."],
+  ] },
 ];

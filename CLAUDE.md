@@ -287,12 +287,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V834** : **Liste** : l'en-tête figé du tableau couvre la bande au-dessus de lui, plus de lignes visibles au-dessus des titres.
 - **V833** : **Chercher un composant dans le Passeport ORC** : la recherche de l'accueil trouve un composant (ex. CRN 20-12) et la liste de ses PJ (`compIndex`, `compMatches`).
 - **V831** : **S/N dans Configurations** (sous le nom, `snOf`) et « Importer des S/N… » (⋯), lecture de liste testée (`serieList.js`).
 - **V830** : **KPI Capacité en trois onglets** (Chiffre d'affaires, Charge de l'atelier, Détails), Hypothèses en fenêtre.
 - **V829** : **KPI Capacité** : réponse en CA (planning → pipe → place libre), pipe par gamme (+ / −), charge visée sur place, modèles = gammes (`gammeModel`).
 - **V828** : **Le Cockpit s'ouvre sans réseau** : service worker (`src/service-worker.js`, tout le site gardé sur l'appareil), production et bêta séparées (`swMine`).
-- **V827** : **Connexion de Claude** : OAuth (compte ENOGIA, écran « Autoriser » du site, `McpConsent`), une seule adresse pour tous ; jetons gardés pour Claude Code.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

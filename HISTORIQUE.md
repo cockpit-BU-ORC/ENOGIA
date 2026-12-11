@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V827** : **Connexion de Claude** : OAuth (compte ENOGIA, écran « Autoriser » du site, `McpConsent`), une seule adresse pour tous ; jetons gardés pour Claude Code.
 - **V826** : **Connecteur Claude** : fonction `mcpCockpit` (MCP, lecture seule), jetons créés dans Manager › Accès, droits du site (`src/mcpCockpit.js`).
 - **V825** : **Mesure de vitesse** : `?mesure=1` (propriétaire) note chaque gel par page et action (`SpeedProbe`, `speedLog`), relevé à copier.
 - **V824** : **Calendrier et Gantt plus fluides** : partie visible relue à l'arrêt du défilement (120 ms), plus à chaque image.
