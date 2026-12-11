@@ -41,6 +41,8 @@ import { hasArmoireSup, ELEC_SUP_LABEL } from "../launchFab";
 import { machineCodeOf } from "../machineCodeOf"; // v768
 import { NR, ELEC_LABEL, designFieldsOf, activeComponents, elecListsOf, dimsOf, launchOf, refOf, offRef, setLaunch, launchState,
   piecesArrived, PASS_PHASES, phaseOfEtat, sortOpts, raiPrefill } from "../launchFab";
+import { SizerPanel } from "./SizerPanel"; // v835
+import { sizerOf, sizerRecs, sizerGaps, sizerCmp } from "../sizer"; // v835
 import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
 const BOOK_MIN = 280; // v615 : hauteur mini du livre (écran 1080p à 150 % : ~290 px sous l'en-tête)
 
@@ -77,7 +79,7 @@ const CK_SRC = { cfg: "configuration voulue", fab: "fiche de lancement de fab", 
 // le composant de réf qui doit être installé ») : une tuile par élément, deux lignes cliquables — « Réf. » (le composant qui doit être
 // installé) et « Installé » (ce qui est monté) ; coche quand c'est conforme, « Modification faite » sur une tuile à modifier.
 const NEED_ONLY = new Set(["elec", "soft"]); // électrique et logiciel : la valeur choisie suffit, rien à marquer comme installé
-function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone, onOff }) {
+function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone, onOff, sz }) {
   const s = m.x.st, only = NEED_ONLY.has(m.c.fid), k = only && s.state === "diff" ? "ok" : s.state, ttl = s.actSet && k === "diff" ? "signalé" + (s.actBy ? " par " + s.actBy : "") + (s.actAt ? " le " + new Date(s.actAt).toLocaleDateString("fr-FR") : "") : s.needSrc ? CK_SRC[s.needSrc] : "pas encore défini";
   const line = { all: "unset", position: "relative", boxSizing: "border-box", display: "grid", gridTemplateColumns: "48px minmax(0,1fr) auto", alignItems: "center", gap: 6, minHeight: 26, padding: "2px 6px", margin: "0 -6px", borderRadius: 8, cursor: canEdit ? "pointer" : "default" };
   const val = col => ({ fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600, color: col, lineHeight: 1.2, overflowWrap: "anywhere" }); // valeur écrite en entier (deux lignes au besoin)
@@ -93,6 +95,7 @@ function ConfigTile({ m, fc, canEdit, onWrong, onNeed, onDone, onOff }) {
       {onOff && <button type="button" onClick={() => onOff(m)} aria-label={"Retirer " + m.c.l + " de cette machine"} title="Cet élément n'existe pas sur cette machine" style={{ all: "unset", position: "relative", cursor: "pointer", fontSize: 12, color: T.ink500, padding: "0 2px", minHeight: 24, display: "inline-flex", alignItems: "center" }}>Retirer</button>}</span>
     {canEdit ? <button type="button" className="e-hov" onClick={onNeed(m)} aria-label={m.c.l + " · prévu : " + (s.need || "à définir") + " · changer"} title={"Prévu : ce qui doit être monté sur cette machine" + (s.ref ? " (référence de la gamme : " + s.ref + ")" : "") + " · changer"} style={line}>{rowNeed}</button> : <div style={line}>{rowNeed}</div>}
     {only ? null : canEdit ? <button type="button" className="e-hov" onClick={onWrong(m)} aria-label={m.c.l + " · monté : " + (k === "undef" ? "à définir" : s.act) + " · signaler un autre composant"} title={s.actSet ? "Monté : signalé " + (s.actSrc ? "par " + s.actSrc : "") : "Monté = le prévu tant que personne ne signale autre chose · signaler le composant réellement monté"} style={line}>{rowAct}</button> : <div style={line}>{rowAct}</div>}
+    {sz && sz.rec && (() => { const c = sizerCmp(sz.rec, s.need); return <div style={line} title={"Recommandé par le sizer, indice " + (sz.idx || "?") + " (Design)"}><span style={lab}>Sizer{sz.idx ? " " + sz.idx : ""}</span><span style={val(T.ink700)}>{sz.rec}</span><span style={{ fontSize: 12, color: c === "diff" ? T.red600 : T.ink500, whiteSpace: "nowrap" }}>{c === "diff" ? "≠ prévu" : c === "same" ? "= prévu" : ""}</span></div>; })()}{/* v835 : ce que recommande le sizer, sans rien changer au prévu */}
     {canEdit && k === "diff" && <button type="button" onClick={() => onDone(m)} style={{ ...btn("pri", "sm"), alignSelf: "flex-start", marginTop: 4 }}>Modification faite</button>}
   </div>;
 }
@@ -116,7 +119,7 @@ function AddElement({ extra, canEdit }) {
       <span className="pp2-sub">Le composant devient une colonne de Configurations du Parc Machines, grisée pour les machines qui ne l'ont pas</span></div>}
   </div>;
 }
-function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, onLink, extra }) {
+function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, onLink, extra, sz }) {
   // v653 : une famille qui devient entièrement conforme s'illumine (n° 4)
   const famEl = useRef({}), famPrev = useRef(null);
   useEffect(() => { const ids = [...new Set(mVals.map(m => m.c.fid))], now = Object.fromEntries(ids.map(f => [f, mVals.filter(m => m.c.fid === f).every(m => m.x.st.state === "ok")])), P = famPrev.current; famPrev.current = now;
@@ -139,7 +142,7 @@ function ConfigCheck({ mVals, canEdit, onWrong, onNeed, onDone, counts, sibs, on
     {f === "todo" && !todo && <p className="pp2-sub" style={{ margin: 0 }}>Rien à faire : la machine est conforme à sa configuration</p>}
     {fams.map(([fid, fam, fic, fcol]) => { const L = mVals.filter(m => m.c.fid === fid), V = L.filter(show); if (!V.length) return null; const nOk = L.filter(m => m.x.st.state === "ok").length, ic = fic || FAMILY_ICON[fid], fc = fcol || FAMILY_COLOR[fid] || T.ink500;
       return <div key={fid} ref={el => { famEl.current[fid] = el; }} className="enogia-fade-in" style={{ borderRadius: 14 }}><h4 className="pb-h4" style={{ display: "flex", gap: 10, alignItems: "center" }}>{ic && <span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, background: fc, color: inkOn(fc) }}><NavIcon name={ic} size={16} /></span>}{fam}<small className="pp2-sub" style={{ fontWeight: 400 }}>{nOk} / {L.length} conformes</small></h4>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 8, marginTop: 6 }}>{V.map(m => <ConfigTile key={m.c.k} m={m} fc={fc} canEdit={canEdit} onWrong={onWrong} onNeed={onNeed} onDone={onDone} onOff={canEdit && extra && !m.c.sup ? extra.onOff : null} />)}</div></div>; })}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 8, marginTop: 6 }}>{V.map(m => <ConfigTile key={m.c.k} m={m} fc={fc} canEdit={canEdit} onWrong={onWrong} onNeed={onNeed} onDone={onDone} onOff={canEdit && extra && !m.c.sup ? extra.onOff : null} sz={sz && sz.recs[m.c.el] ? { rec: sz.recs[m.c.el], idx: sz.idx } : null} />)}</div></div>; })}
     {extra && <AddElement extra={extra} canEdit={canEdit} />}
     <p className="pp2-sub" style={{ margin: "4px 0 0" }}>Prévu = ce qui doit être monté sur cette machine (configuration voulue, fiche de lancement de fab, sinon référence de la gamme) · Monté = ce qui y est réellement, égal au prévu tant que personne ne signale autre chose · Référence de chaque gamme : Passeport ORC › Configurations</p>
   </div>;
@@ -270,6 +273,9 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const mVals = machineColumns(doc).map(c => ({ c, x: c.get(launchOf(doc, pj) || {}, { gk: gammeKey(doc, r.gamme), std: stdOf(doc, r.gamme), doc, pj, live: liveCfg, sup: supOn }) })).filter(m => !(m.x.st && m.x.st.state === "na"));
   const cfgEls = new Set(mVals.map(m => m.c.el)); // v677 : éléments déjà dans la configuration machine (CEM, V2V…)
   const cfgOk = mVals.filter(m => m.x.st && m.x.st.state === "ok").length, cfgOff = mVals.filter(m => m.x.st && m.x.st.state === "diff").length, cfgUndef = mVals.length - cfgOk - cfgOff;
+  // v835 : sizer du PJ (Design) et ses écarts avec le prévu
+  const szS = sizerOf(doc, pj), szV = szS ? szS.cur.v : null, szNeed = el => { const m = mVals.find(x => x.c.el === el); return m && m.x.st ? m.x.st.need : ""; };
+  const szGaps = szV ? sizerGaps(szV, szNeed) : [], szCk = szV ? { recs: sizerRecs(szV), idx: szS.cur.idx } : null;
   const P0 = ((doc.pass || {})[pj]) || {}, liveReal = { ...safe(() => turbLive(turb), {}, "turbines"), ...tests, ...sav };
   const rows = liveRows(passportRows(doc, pj, r.gamme), { real: liveReal, scopes });
   // RAI pré-rempli : Achats (référence · PO), fiche de lancement de fab du CdP, puis Turbines / tests / SAV, puis ce qui a été saisi à la main
@@ -351,10 +357,11 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       {supOn && ["neutre", "freq", "tension"].map(k => <Row key={"sup" + k} k={ELEC_SUP_LABEL[k]} v={(L.elecSup || {})[k]} src={FAB + (isEpc(meta) ? " · projet EPC" : " · armoire supplémentaire")} srcK="fl" onEdit={edit(ELEC_SUP_LABEL[k], "elecSup." + k, lists[k], { free: k !== "neutre" })} />)} {/* v622 : « Autre » pour une tranche de fréquence ou de tension (ex. 50–60 Hz, 380–415 V) */}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group> },
     // v623 : configuration machine du PJ par familles ; v633 (P1) : fiche de contrôle — installé → nécessaire, état, action utile
-    { k: "config", l: "Configuration machine", sub: "design et configuration · " + cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <>{<><h4 className="pb-h4">Design</h4><Group>
+    { k: "config", l: "Configuration machine", sub: "design et configuration · " + cfgOk + " conformes" + (cfgOff ? " · " + cfgOff + " à modifier" : "") + (cfgUndef ? " · " + cfgUndef + " à définir" : "") + (gk ? " · référence " + gk : ""), node: <>{<><h4 className="pb-h4">Design</h4>
+      <SizerPanel pj={pj} S={szS} gaps={szGaps.length} canEdit={canL} onRo={ro} authorName={authorName} P0={P0} onSave={next => api.savePass(pj, next)} /><Group>
       {DESIGN_FIELDS.filter(f => !cfgEls.has(f.id)).map(f => <Row key={f.id} k={f.label} v={design[f.id]} src={design[f.id] ? "CdP" : ""} srcK="cdp" onEdit={edit(f.label, "design." + f.id, f.opts, { sub: "Design · CdP", free: !f.opts.length })} />)}
       <Row k="Dimensions" v={dims ? "L " + dims.L + " × l " + dims.l + " × H " + dims.H : ""} src={"gamme " + (gk || "—")} srcK="plan" /><Row k="Poids" v={dims ? dims.P : ""} src={"gamme " + (gk || "—")} srcK="plan" /></Group>
-      <h4 className="pb-h4">Configuration</h4></>}<ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} extra={cfgExtra} /></> },
+      <h4 className="pb-h4">Configuration</h4></>}<ConfigCheck mVals={mVals} canEdit={canL} onWrong={cfgWrong} onNeed={cfgNeed} onDone={m => cfgAct(m, m.x.st.need)} counts={{ ok: cfgOk, diff: cfgOff, undef: cfgUndef }} sibs={sibsCfg} onLink={onLink} extra={cfgExtra} sz={szCk} /></> },
     { k: "appro", l: "Appro / Achats", sub: ready ? ready.n + " / " + ready.t + " lignes livrées · " + ready.pct + " %" : "aucune fiche machine dans Achats / Appro", node: <ApproBoard B={apB} launch={legacy ? null : { done: !!st.launched, at: st.at }} /> }, // v688 (maquette v687 : barre, gros composants, familles, PO repliés)
     { k: "launch", l: FAB, sub: "remplie par le CdP au lancement de la fabrication", node: <>
       <div className="pb-card"><div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -427,6 +434,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   Object.values(tests).forEach(x => { if (x && x.bad) todoD.push({ tone: "bad", c: "test", t: x.badT, sub: "Fiche de tests", a: "Voir", on: () => go("tests") }); });
   if (!legacy && rv.k !== "ok" && dDep != null && dDep >= 0 && dDep <= 30) todoD.push({ tone: dDep <= 7 ? "bad" : "warn", c: "J-" + dDep, t: "Départ le " + fd(r.depart) + ", RAI : " + rv.label.toLowerCase(), sub: "Feu vert du départ", a: "RAI", on: () => go("rai") });
   else if (rv.blocking && !legacy) todoD.push({ tone: "bad", c: "RAI", t: "RAI : " + rv.label, sub: "Rapport d'acceptation interne", a: "Ouvrir", on: () => go("rai") });
+  if (szGaps.length) { const SZL = { roue: "roue", injecteur: "injecteur", bouchages: "bouchages", pompeCycle: "pompe cycle" }, w = szGaps.map(g => SZL[g.el] || g.el);
+    todoD.push({ tone: "warn", c: szGaps.length, t: "Sizer " + (szS.cur.idx || "") + " : " + w.join(", ") + " différent" + (w.length > 1 ? "s" : "") + " du prévu", sub: "Configuration machine · Design", a: "Voir", on: () => go("config") }); } // v835
   if (sav.ticketsOpen) todoD.push({ tone: "bad", c: "SAV", t: sav.ticketsOpen.badT || "Tickets SAV ouverts", sub: "SAV / MES", a: "Voir", on: () => go("sav") });
   // v535 : documents de MES / pré-MES à envoyer au client ou attendus signés (à partir des tests)
   if (!legacy && ["tests", "rai", "depart", "sav"].includes(curPh)) MES_DOCS.forEach(([k, l]) => { const s0 = mesDocState((P0.mesDocs || {})[k]); if (s0 < 2) todoD.push({ tone: s0 === 1 ? "warn" : "", c: s0 === 1 ? "client" : "MES", t: l + (s0 === 1 ? " : attendu signé du client" : " : à envoyer au client"), sub: "Passeport · MES et SAV", a: "Voir", on: () => go("sav") }); });

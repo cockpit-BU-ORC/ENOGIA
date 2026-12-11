@@ -2656,4 +2656,7 @@ export const RELEASE_CATALOG = [
   { v: "834", t: "La Liste ne laisse plus passer les lignes au-dessus des titres", items: [
     ["Liste", "Le tableau de la Liste n'a plus de marge au-dessus de son en-tête figé (padding haut à 0) et l'en-tête couvre la bande au-dessus de lui (ombre pleine de la couleur de la carte) : les lignes qui défilent ne se voient plus entre la barre d'outils et les titres des colonnes."],
   ] },
+  { v: "835", t: "Le sizer de chaque PJ dans le Passeport ORC", items: [
+    ["Passeport ORC", "Configuration machine › Design : tuile Sizer (référence + indice lu dans le nom du fichier) qui se déplie (chiffres clés, boucles, échangeurs, turbine, pompe, indices précédents et ce qui a changé). Import du .xlsm dans le navigateur (readSizer : feuille « Output Projet » et pompe recommandée de « Main Inlet », jamais les prix), aperçu puis « Enregistrer », dans pass[PJ].sizer par savePass, avec « Annuler ». Ligne « Sizer B » sous Prévu / Monté pour roue, injecteur, bouchages et pompe cycle (= prévu / ≠ prévu, rien n'est recopié) ; écarts dans « Ce qu'il reste à faire » ; recherche par composant des recommandations du sizer."],
+  ] },
 ];

@@ -86,7 +86,11 @@ export function compIndex(rows, doc) {
       const vals = st ? [[st.need, "prévu"], [st.act, "monté"]] : [[cell.isRef ? "" : cell.v, "prévu"]];
       const seen = new Set();
       vals.forEach(([v, kind]) => { const s = String(v == null ? "" : v).trim(), k = compKey(s); if (!k || isNa(s) || /^(oui|non)$/i.test(s) || seen.has(k)) return; seen.add(k);
-        out.push({ pj: r.pj, etat: r.etat, legacy: !!r.legacy, col: c.l, val: s, key: k, kind }); }); }); });
+        out.push({ pj: r.pj, etat: r.etat, legacy: !!r.legacy, col: c.l, val: s, key: k, kind }); }); });
+    // v835 : ce que recommande le sizer du PJ (pompe, roue, injecteur) se trouve aussi
+    const sv = ((((((doc && doc.pass) || {})[r.pj] || {}).sizer || {}).cur) || {}).v;
+    if (sv) [[sv.pump, "Pompe cycle"], [sv.wheel, "Roue"], [sv.injector, "Injecteur"]].forEach(([v, col]) => { const s = String(v || "").trim(), k = compKey(s); if (k) out.push({ pj: r.pj, etat: r.etat, legacy: !!r.legacy, col: col + " (sizer)", val: s, key: k, kind: "sizer" }); });
+  });
   return out;
 }
 // recherche dans l'index : groupes { col, val, pjs: [{ pj, etat, legacy, kind }] }, plus de machines d'abord ; au moins 2 caractères

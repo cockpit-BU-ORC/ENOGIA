@@ -7505,3 +7505,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Demandé : « Quand je défile sur la liste il y a les tableaux qui passent derrière la ligne de titre ».
 - Le tableau de la Liste n'a plus de marge au-dessus de son en-tête figé, et l'en-tête couvre la bande au-dessus de lui : plus de lignes visibles entre la barre d'outils et les titres des colonnes.
 - Aucune clé `localStorage`. Fichier : src/components/TableView.js.
+
+## V835 — Le sizer de chaque PJ dans le Passeport ORC
+
+- Demandé : « rajouter le sizer à chaque PJ, les infos dans une page de design avec l'indice du sizer » ; maquette `maquettes-design/v835-passeport-sizer.html` validée (« Go, code-la »). Excel retenu plutôt que le PDF (chiffres du PDF mal rangés).
+- Passeport ORC › Configuration machine › Design : tuile **Sizer** (référence du document + indice, lu dans le nom du fichier `PJxxx-041-DCnnn-B-…`), qui se déplie : puissance nette / brute, chaleur entrante, rendement, boucles chaude et froide, évaporateur et condenseur, turbine (rapport de pression, section, injecteurs ouverts, injecteur et roue recommandés), pompe (recommandée, ΔP, puissance), indices précédents avec ce qui a changé.
+- Import : le .xlsm est lu dans le navigateur (ExcelJS déjà servi par le site) ; seule la feuille « Output Projet » est lue, plus la pompe recommandée de « Main Inlet » ; jamais les feuilles de prix. Aperçu (avertit si le sizer est d'un autre PJ), puis « Enregistrer l'indice B » ; « Annuler » dans le message. Le fichier n'est pas gardé.
+- Les tuiles de la configuration (roue, injecteur, bouchages = injecteurs max − ouverts, pompe cycle) montrent une ligne « Sizer B » sous Prévu / Monté (= prévu / ≠ prévu) ; rien n'est recopié dans le prévu. Les écarts remontent dans la Synthèse (« Ce qu'il reste à faire ») ; la recherche par composant de l'accueil trouve aussi les recommandations du sizer.
+- Données : `pass[PJ].sizer = { cur: { idx, ref, file, at, by, v }, hist: [...] }` dans le document du passeport (écrit par `savePass`, journal du PJ). Aucune clé `localStorage`, aucune règle Firestore nouvelle.
+- Fichiers : src/sizer.js (+ test), src/components/SizerPanel.js, src/components/PassportBook.js, src/passportHome.js (+ test), src/demo/demoPages.js (sizer fictif de PJ901).
+- Pas encore fait (proposé par la maquette) : remplir Fluide et Multi-ORC depuis le sizer.

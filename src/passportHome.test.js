@@ -42,3 +42,11 @@ test("v833 : la recherche trouve un composant et la liste de ses PJ", () => {
   expect(compMatches(idx, "c")).toEqual([]);
   expect(compKey("Pompe CRN 20-12")).toBe("pompecrn2012");
 });
+
+test("v835 : la recherche trouve aussi ce que recommande le sizer", () => {
+  const { compIndex, compMatches } = require("./passportHome");
+  const d3 = { pass: { PJ901: { sizer: { cur: { idx: "B", v: { pump: "CRN 20-5", wheel: "ROUE100LT" } } } } } };
+  const g = compMatches(compIndex(data.filter(r => r.pj === "PJ901"), d3), "crn 20-5");
+  expect(g[0]).toMatchObject({ val: "CRN 20-5", col: "Pompe cycle (sizer)" });
+  expect(g[0].pjs[0]).toMatchObject({ pj: "PJ901", kind: "sizer" });
+});

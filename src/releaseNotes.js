@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v835",
+    date: "2026-12-11",
+    title: "V835 : le sizer de chaque PJ dans le Passeport ORC",
+    items: [
+      { t: "Passeport ORC", d: "Dans Configuration machine › Design, importez le sizer (.xlsm du dossier 041-Sizer) : indice, puissances, boucles, turbine et pompe. Le sizer est comparé au prévu (roue, injecteur, bouchages, pompe) et les écarts remontent dans « Ce qu'il reste à faire »." },
+    ] },
+  {
     id: "2026-12-v834",
     date: "2026-12-11",
     title: "V834 : la Liste ne laisse plus passer les lignes au-dessus des titres",
