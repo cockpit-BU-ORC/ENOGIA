@@ -2641,4 +2641,7 @@ export const RELEASE_CATALOG = [
   { v: "828", t: "Le Cockpit s'ouvre sans réseau", items: [
     ["Accueil", "Service worker (src/service-worker.js, InjectManifest de react-scripts) : tout le site (index.html, CSS, JS de toutes les pages, logos et icônes de public/) gardé sur l'appareil à la première visite et mis à jour à chaque déploiement ; une page du site sans réseau = index.html gardé ; bibliothèques de public/vendor, images et polices gardées après la première utilisation. Production et bêta séparées (swMine, src/swScope.js, testé). Enregistré par src/swRegister.js, jamais en développement ni sur localhost. Les données restent celles du cache Firestore persistant (V714)."],
   ] },
+  { v: "829", t: "KPI Capacité : le CA possible l'an prochain", items: [
+    ["KPI", "Maquette v828-capacite-ca-possible : la page s'ouvre sur l'année suivante et répond en CA (au planning → pipe à signer → place libre jusqu'à la charge visée) ; barre du CA possible, 4 chiffres (CA au planning, CA si le pipe signe, charge avec le pipe, CA encore possible) ; le pipe se règle par gamme avec + et − ; charge visée 85 / 90 / 100 % sur place ; place libre remplie plus grosses machines d'abord (capFill) et tableau « un seul modèle » (oneModel) ; charge mois par mois avec la place libre ; leviers en tableau. Modèles = gammes du planning (gammeModel : 10LT à 180MT) au lieu des configurations turbine : les anciens réglages par configuration ne sont plus lus."],
+  ] },
 ];

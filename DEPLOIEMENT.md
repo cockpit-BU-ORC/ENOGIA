@@ -7457,3 +7457,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Limites : la première connexion du jour demande le réseau (Google) ; une donnée jamais lue sur l'appareil, les photos et tout ce qui passe par le serveur (mails, Claude) attendent le réseau.
 - Vérifié : version construite servie sous /ENOGIA sur un serveur local, 78 fichiers gardés, serveur arrêté → le site se rouvre (logo et polices compris), /beta/ non pris par la production.
 - Aucune clé `localStorage`. Fichiers : src/service-worker.js, src/swScope.js (+ test), src/swRegister.js, src/index.js.
+
+## V829 — KPI Capacité : le CA possible l'an prochain
+
+- Demandé : « L'onglet Capacité n'est pas du tout conforme au travail sur l'artefact qu'on avait fait à l'origine. Cet outil ne m'aide pas à connaître le CA que je pourrais faire l'année prochaine en fonction des machines qui sont déjà dans le pipe et combien de machines je pourrais mettre. » Maquette `maquettes-design/v828-capacite-ca-possible.html`, « Go pour coder la maquette Capacité ».
+- Ouverture sur l'année suivante. En tête : la réponse en CA, puis la barre « CA possible » (au planning · pipe à signer · place libre hachurée) et 4 chiffres : CA déjà au planning, CA si le pipe signe, charge avec le pipe, CA encore possible.
+- « Le pipe N, par gamme » : au planning (repris du site), à signer réglé avec + / − (`planning/capacite.years[N].pipe`), heures et prix par machine, CA.
+- « Combien de machines je peux encore mettre » : charge visée 85 / 90 / 100 % sur place (`R.tgt`), mélange conseillé (plus grosses machines d'abord, `capFill`), tableau « si je ne prends que des… » (`oneModel`).
+- Charge mois par mois avec la place libre, leviers en tableau ; le reste (CA cumulé, machines par mois, ressources, coût d'un arrêt, temps et charge par gamme, détail mensuel, machines reprises) dans « Détails ».
+- Modèles = **gammes** du planning (`gammeModel` : 10LT, 20LT, 40LT, 100LT, 100MT, 180LT, 180MT ; valeurs de départ `CAP_FALLBACK` reprises de l'artefact), plus les configurations turbine. Les réglages déjà enregistrés par configuration (pipe, heures ou prix fixés) ne sont plus lus : à ressaisir par gamme.
+- Aucune clé `localStorage`. Fichiers : src/capacite.js (+ test), src/components/KpiCapacite.js.

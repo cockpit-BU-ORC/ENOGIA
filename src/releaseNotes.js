@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v829",
+    date: "2026-12-11",
+    title: "V829 : KPI Capacité, le CA possible l'an prochain",
+    items: [
+      { t: "KPI", d: "Capacité répond à « quel CA l'an prochain ? » : machines au planning, pipe à signer réglé par gamme avec + et −, puis combien de machines on peut encore mettre et ce qu'elles rapportent", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v828",
     date: "2026-12-11",
     title: "V828 : le Cockpit s'ouvre sans réseau",
