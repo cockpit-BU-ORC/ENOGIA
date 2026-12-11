@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v828",
+    date: "2026-12-11",
+    title: "V828 : le Cockpit s'ouvre sans réseau",
+    items: [
+      { t: "Accueil", d: "Le Cockpit s'ouvre maintenant même sans réseau, sur un appareil où il a déjà été ouvert : vous voyez les dernières données reçues et vos modifications partent au retour du réseau" },
+    ],
+  },
+  {
     id: "2026-12-v827",
     date: "2026-12-11",
     title: "V827 : connexion de Claude avec le compte ENOGIA",

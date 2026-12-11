@@ -2638,4 +2638,7 @@ export const RELEASE_CATALOG = [
   { v: "827", t: "Connexion de Claude avec le compte ENOGIA", items: [
     ["Personnes et accès", "OAuth 2.1 dans functions/mcp.js : découverte (oauth-protected-resource, oauth-authorization-server, openid-configuration ; en-tête WWW-Authenticate resource_metadata), enregistrement dynamique (/register, retours https ou localhost), /authorize → site ?mcpAuth=…, écran McpConsent (jeton Firebase vérifié par /consent : compte @enogia.com connu du Cockpit), code à usage unique + PKCE S256, /token (accès 1 h, renouvellement tournant 30 j) ; collection mcpAuth (empreintes, fermée aux règles) ; adresse modifiable dans le panneau (planning/mcpTokens.url)"],
   ] },
+  { v: "828", t: "Le Cockpit s'ouvre sans réseau", items: [
+    ["Accueil", "Service worker (src/service-worker.js, InjectManifest de react-scripts) : tout le site (index.html, CSS, JS de toutes les pages, logos et icônes de public/) gardé sur l'appareil à la première visite et mis à jour à chaque déploiement ; une page du site sans réseau = index.html gardé ; bibliothèques de public/vendor, images et polices gardées après la première utilisation. Production et bêta séparées (swMine, src/swScope.js, testé). Enregistré par src/swRegister.js, jamais en développement ni sur localhost. Les données restent celles du cache Firestore persistant (V714)."],
+  ] },
 ];

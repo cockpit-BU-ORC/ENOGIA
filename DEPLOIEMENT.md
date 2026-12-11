@@ -7447,3 +7447,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - À déployer par Gabriel : `npm run test:rules`, puis `firebase deploy --only firestore:rules,functions:mcpCockpit,functions:mcpCockpitBeta`, puis le site (l'écran d'autorisation est dans le site : `npm run deploy:beta` pour essayer avec mcpCockpitBeta, `npm run deploy` pour la production).
 - Les jetons personnels (V826) restent pour Claude Code sans navigateur.
 - Clé `sessionStorage` : `enogia_mcp_auth`. Fichiers : functions/mcp.js (+ test : parcours complet), functions/index.js, src/mcpUrl.js, src/components/McpConsent.js, src/components/McpTokensPanel.js, src/useAppData.js, src/App.js, firestore.rules (commentaire), rules-test/firestore.rules.test.js, src/demo/demoPages.js (« Connecteur Claude (autoriser) »).
+
+## V828 — Le Cockpit s'ouvre sans réseau
+
+- Demandé : « est-ce que le mode hors ligne fonctionne ? » puis « Oui, ajoute-la » (l'ouverture du site sans réseau). Jusqu'ici (V714), les données restaient sur l'appareil mais le site ne s'ouvrait pas sans réseau si l'onglet était fermé.
+- Service worker `src/service-worker.js` (construit par react-scripts, InjectManifest) : à la première visite, tout le site est gardé sur l'appareil — index.html, CSS, JS de **toutes** les pages (même jamais ouvertes), logos et icônes de public/ (`PUBLIC_FILES`, révision `PUBLIC_REV` à changer si l'un d'eux change). Une page du site ouverte sans réseau reçoit index.html gardé ; bibliothèques de `public/vendor`, images et polices sont gardées après leur première utilisation. Chaque déploiement remplace la version gardée (`skipWaiting` ; une page ouverte avant garde son code, `chunkReload` la recharge si besoin).
+- Production (/ENOGIA/) et bêta (/ENOGIA/beta/) sont sur le même domaine : chacune ne s'occupe que de ses pages (`swMine`, src/swScope.js, testé).
+- Enregistré par `src/swRegister.js` (index.js) seulement dans le site publié, jamais en développement ni sur localhost.
+- Limites : la première connexion du jour demande le réseau (Google) ; une donnée jamais lue sur l'appareil, les photos et tout ce qui passe par le serveur (mails, Claude) attendent le réseau.
+- Vérifié : version construite servie sous /ENOGIA sur un serveur local, 78 fichiers gardés, serveur arrêté → le site se rouvre (logo et polices compris), /beta/ non pris par la production.
+- Aucune clé `localStorage`. Fichiers : src/service-worker.js, src/swScope.js (+ test), src/swRegister.js, src/index.js.

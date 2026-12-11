@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V822** : **Fin de l'audit du code** : chaque exception `exhaustive-deps` dit pourquoi (72, kits compris), kits régénérés.
 - **V821** : **Planificateur allégé** : plus de S/N, de « jalon » ni de rang « n° » à côté du banc.
 - **V820** : **Derniers cadrans d'accueil triés** : 3 doublons retirés (`HOME_ALIAS`), Objectifs (atelier) et SKID à livrer (achats) placés.
 - **V819** : **Le test en cours sur l'accueil** : « Au banc aujourd'hui » nomme le test en cours ou le prochain (`currentTest`).
