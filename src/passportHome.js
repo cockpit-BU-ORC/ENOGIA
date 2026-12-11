@@ -94,12 +94,16 @@ export function compIndex(rows, doc) {
   return out;
 }
 // recherche dans l'index : groupes { col, val, pjs: [{ pj, etat, legacy, kind }] }, plus de machines d'abord ; au moins 2 caractères
+// v836 (demandé : « "filtre" doit trouver le filtre Schaffner ») : le nom de l'élément (col) compte aussi ; un groupe trouvé par sa valeur passe avant
+// un groupe trouvé seulement par le nom de l'élément ; `all` = nombre de groupes avant la coupe (la vue dit « et N autres »)
 export function compMatches(index, q, max = 6) {
   const k = compKey(q); if (k.length < 2) return [];
-  const g = new Map();
-  (index || []).forEach(e => { if (!e.key.includes(k)) return; const id = e.col + "|" + e.key; let x = g.get(id);
-    if (!x) { x = { col: e.col, val: e.val, pjs: [], seen: new Set() }; g.set(id, x); }
+  const g = new Map(), colKey = new Map();
+  (index || []).forEach(e => { let ck = colKey.get(e.col); if (ck == null) { ck = compKey(e.col); colKey.set(e.col, ck); }
+    const byVal = e.key.includes(k); if (!byVal && !ck.includes(k)) return; const id = e.col + "|" + e.key; let x = g.get(id);
+    if (!x) { x = { col: e.col, val: e.val, key: e.key, byVal, pjs: [], seen: new Set() }; g.set(id, x); }
     if (!x.seen.has(e.pj)) { x.seen.add(e.pj); x.pjs.push({ pj: e.pj, etat: e.etat, legacy: e.legacy, kind: e.kind }); } });
-  return [...g.values()].map(({ seen, ...x }) => ({ ...x, pjs: x.pjs.sort((a, b) => String(a.pj).localeCompare(String(b.pj), "fr", { numeric: true })) }))
-    .sort((a, b) => (a.key === k ? -1 : 0) || b.pjs.length - a.pjs.length || a.val.localeCompare(b.val, "fr", { numeric: true })).slice(0, max);
+  const all = [...g.values()].map(({ seen, ...x }) => ({ ...x, pjs: x.pjs.sort((a, b) => String(a.pj).localeCompare(String(b.pj), "fr", { numeric: true })) }))
+    .sort((a, b) => (b.byVal - a.byVal) || ((b.key === k) - (a.key === k)) || b.pjs.length - a.pjs.length || a.val.localeCompare(b.val, "fr", { numeric: true }));
+  const out = all.slice(0, max); out.all = all.length; return out;
 }

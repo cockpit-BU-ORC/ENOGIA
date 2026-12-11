@@ -50,3 +50,16 @@ test("v835 : la recherche trouve aussi ce que recommande le sizer", () => {
   expect(g[0]).toMatchObject({ val: "CRN 20-5", col: "Pompe cycle (sizer)" });
   expect(g[0].pjs[0]).toMatchObject({ pj: "PJ901", kind: "sizer" });
 });
+
+test("v836 : le nom de l'élément trouve ses composants (« filtre » → Filtre Schaffner)", () => {
+  const { compIndex, compMatches } = require("./passportHome");
+  const d4 = { pass: { PJ901: { cfg: { schaffner: "HV", pompeCycle: "CRN 20-12" } }, PJ902: { cfg: { schaffner: "HV" } } } };
+  const g = compMatches(compIndex(data.filter(r => /^PJ90[12]$/.test(r.pj)), d4), "filtre");
+  const f = g.find(x => x.col === "Filtre Schaffner");
+  expect(f).toMatchObject({ val: "HV", byVal: false });
+  expect(f.pjs.map(x => x.pj)).toEqual(["PJ901", "PJ902"]);
+  expect(g.all).toBeGreaterThanOrEqual(g.length);
+  // une valeur trouvée passe avant un nom d'élément
+  const h = compMatches(compIndex(data.filter(r => r.pj === "PJ901"), { pass: { PJ901: { cfg: { pompeCycle: "Pompe X" } } } }), "pompe");
+  expect(h[0]).toMatchObject({ val: "Pompe X", byVal: true });
+});

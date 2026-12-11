@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v836",
+    date: "2026-12-11",
+    title: "V836 : le sizer en PDF, la recherche par élément",
+    items: [
+      { t: "Passeport ORC", d: "Le sizer s'importe maintenant depuis son PDF (le .xlsm reste accepté). La recherche de l'accueil trouve aussi un élément par son nom : « filtre » donne le Filtre Schaffner de chaque machine." },
+    ] },
+  {
     id: "2026-12-v835",
     date: "2026-12-11",
     title: "V835 : le sizer de chaque PJ dans le Passeport ORC",

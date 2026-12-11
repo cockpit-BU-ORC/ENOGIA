@@ -7515,3 +7515,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Données : `pass[PJ].sizer = { cur: { idx, ref, file, at, by, v }, hist: [...] }` dans le document du passeport (écrit par `savePass`, journal du PJ). Aucune clé `localStorage`, aucune règle Firestore nouvelle.
 - Fichiers : src/sizer.js (+ test), src/components/SizerPanel.js, src/components/PassportBook.js, src/passportHome.js (+ test), src/demo/demoPages.js (sizer fictif de PJ901).
 - Pas encore fait (proposé par la maquette) : remplir Fluide et Multi-ORC depuis le sizer.
+
+## V836 — Le sizer en PDF, la recherche par élément
+
+- Demandé : « Le sizer, mettre l'import sous format pdf » et « la recherche dans le passeport doit prendre en compte les éléments comme "filtre" pour trouver filtre Schaffner ».
+- Sizer : la tuile Sizer (Configuration machine › Design) accepte le PDF du sizer (dossier 041-Sizer), le .xlsm reste accepté. Le PDF est lu dans le navigateur par pdf.js (`src/sizerPdf.js`), copie du paquet officiel `pdfjs-dist` 6.5.438 servie par le site (`public/vendor/pdfjs-6.5.438/` : pdf.min.mjs, pdf.worker.min.mjs, LICENSE Apache-2.0), chargé seulement au moment de l'import, sans évaluation de code venu du fichier (`isEvalSupported: false`). Seule la première page (« Output Projet ») est lue, ligne par ligne (`readSizerText` de src/sizer.js) ; l'indice vient du nom du fichier, sinon du titre du PDF. La pompe recommandée n'est pas dans le PDF (seulement dans le .xlsm). Vérifié sur deux sizers réels (PJ460 deux ORC, PJ424 un ORC) hors du dépôt.
+- Recherche de l'accueil du Passeport : un mot trouve aussi le nom d'un élément de la configuration (« filtre » → Filtre Schaffner, chaque valeur avec ses machines) ; une valeur trouvée passe avant un nom d'élément ; jusqu'à 8 groupes, puis « et N autres ».
+- Maquette du téléphone (`maquettes-design/v836-telephone.html`) mise à jour : le menu du bas = Accueil + 3 entrées choisies par chacun + Plus (pas Demandes d'office). Rien du téléphone n'est encore codé.
+- Aucune clé `localStorage`, aucune règle Firestore nouvelle.
+- Fichiers : src/sizer.js (+ test), src/sizerPdf.js, src/components/SizerPanel.js, src/passportHome.js (+ test), src/components/PassportHome.js, src/demo/demoPages.js, public/vendor/pdfjs-6.5.438/.

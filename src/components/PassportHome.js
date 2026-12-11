@@ -67,7 +67,7 @@ export function PassportHome({ data, old, doc, achatsDoc, onOpen, onConf }) {
   const found = useMemo(() => { const s = q.trim().toLowerCase(); return s ? M.search.filter(x => x.hay.includes(s)).slice(0, 6) : []; }, [q, M]);
   // v833 : composants de la configuration machine (index calculé à la première recherche de 2 caractères)
   const want = q.trim().length >= 2, idx = useMemo(() => (want ? compIndex(Object.values(M.byPj), doc) : null), [want, M, doc]);
-  const comps = useMemo(() => (idx ? compMatches(idx, q) : []), [idx, q]);
+  const comps = useMemo(() => (idx ? compMatches(idx, q, 8) : []), [idx, q]); // v836 : 8 groupes (une recherche par élément, « filtre », en donne plusieurs)
   const todo = M.todo.filter(x => f === "*" || x.f === f), st = stageSoft();
   const FILTERS = [["*", "Tout"], ["cfg", "Configuration"], ["rai", "RAI"], ["ach", "Achats"], ["fab", "Fiche de fab"]].filter(([k]) => k === "*" || M.todo.some(x => x.f === k));
   const vars = { "--ph-card": T.card, "--ph-alt": T.surfaceAlt, "--ph-ink": T.ink900, "--ph-ink7": T.ink700, "--ph-ink5": T.ink500, "--ph-line": T.line, "--ph-sh": T.shadowCard,
@@ -89,6 +89,7 @@ export function PassportHome({ data, old, doc, achatsDoc, onOpen, onConf }) {
         {comps.length > 0 && <div className="ph-res ph-comp" role="group" aria-label="Composants trouvés">{comps.map(g => <div key={g.col + g.val} className="ph-cg">
           <div className="ph-cg-h"><b>{g.val}</b><small>{g.col} · {g.pjs.length} machine{g.pjs.length > 1 ? "s" : ""}</small></div>
           <div className="ph-cg-pj">{g.pjs.map(p => <button key={p.pj} type="button" onClick={() => onOpen(p.pj)} title={"Ouvrir le passeport de " + p.pj + (p.kind === "monté" ? " (monté)" : "")} aria-label={"Ouvrir le passeport de " + p.pj}><PjPlate pj={p.pj} etat={p.legacy ? false : p.etat} /></button>)}</div></div>)}</div>}
+        {comps.all > comps.length && <div className="ph-res"><span className="ph-none">et {comps.all - comps.length} autre{comps.all - comps.length > 1 ? "s" : ""} : précisez la recherche (ex. le modèle)</span></div>}
         {q.trim() && !found.length && !comps.length && <div className="ph-res"><span className="ph-none">Aucune machine ni composant</span></div>}
         <div className="ph-chips">{M.chips.map(c => <button key={c.l} type="button" className="ph-chip" onClick={() => onOpen(c.pj)} title={"Ouvrir " + c.pj}>{c.l}</button>)}</div>
       </div>

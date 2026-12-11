@@ -1,11 +1,11 @@
 // v835 (maquette v835-passeport-sizer validée : « Go, code-la ») : le sizer du PJ dans le bloc Design de « Configuration machine » —
 // une tuile (référence + indice, comme le PMD) qui se déplie : chiffres clés, boucles et échangeurs, turbine et pompe, indices.
-// Import : le .xlsm du dossier 041-Sizer, lu dans le navigateur (feuille « Output Projet » seulement), aperçu puis « Enregistrer ».
+// Import : le PDF du sizer (v836, pdf.js) ou le .xlsm du dossier 041-Sizer, lu dans le navigateur (« Output Projet » seulement), aperçu puis « Enregistrer ».
 import React, { useRef, useState } from "react";
 import { T, btn } from "../theme";
 import { notify } from "./SharedUI";
 import { dateWords } from "../dateWords";
-import { readSizer, putSizer, sizerChanges, fmtN } from "../sizer";
+import { readSizer, readSizerText, putSizer, sizerChanges, fmtN } from "../sizer";
 
 const samePj = (ref, pj) => !ref || !pj || String(ref).split("-")[0].toUpperCase() === String(pj).split("-")[0].toUpperCase();
 const lab = () => ({ fontSize: 12, color: T.ink500 }); // accesseurs : suivent le clair / sombre (V346)
@@ -49,8 +49,9 @@ export function SizerPanel({ pj, S, gaps, canEdit, onSave, authorName, P0, onRo 
   const cur = S && S.cur, v = cur && cur.v;
   const pickFile = () => { if (!canEdit) { onRo && onRo(); return; } fileRef.current && fileRef.current.click(); };
   const onFile = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; setBusy(true);
-    try { const [{ loadExcel }, { readRaiXlsx }] = await Promise.all([import("../exportExcel"), import("../raiImport")]);
-      const { sheets } = await readRaiXlsx(f, loadExcel), r = readSizer(sheets, f.name);
+    try { let r; // v836 : le PDF du sizer d'abord (pdf.js servi par le site), le .xlsm reste accepté
+      if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") { const { readPdfLines } = await import("../sizerPdf"); r = readSizerText(await readPdfLines(f), f.name); }
+      else { const [{ loadExcel }, { readRaiXlsx }] = await Promise.all([import("../exportExcel"), import("../raiImport")]); const { sheets } = await readRaiXlsx(f, loadExcel); r = readSizer(sheets, f.name); }
       if (r.error) notify(r.error, "error"); else { setPrev(r); setOpen(true); }
     } catch (err) { notify("Le fichier n'a pas pu être lu : " + (err && err.message ? err.message : "format inconnu"), "error"); }
     setBusy(false); };
@@ -60,9 +61,9 @@ export function SizerPanel({ pj, S, gaps, canEdit, onSave, authorName, P0, onRo 
       <span style={{ display: "flex", justifyContent: "space-between", gap: 8, ...lab() }}><span>Sizer</span><span>{[cur.by, cur.at && dateWords(cur.at)].filter(Boolean).join(" · ")}</span></span>
       <b style={{ fontFamily: T.fontDisplay, fontWeight: 500, fontSize: 15, color: T.ink900, overflowWrap: "anywhere" }}>{cur.ref || cur.file || "Sizer"}{cur.idx && <span aria-label={"indice " + cur.idx} style={{ display: "inline-block", fontSize: 12, fontWeight: 600, border: "1px solid currentColor", borderRadius: 5, padding: "0 5px", marginLeft: 6, verticalAlign: 1 }}>{cur.idx}</span>}</b>
       <span style={{ ...lab(), display: "block" }}>{[v.net != null && fmtN(v.net) + " kWe net", v.product && (v.units > 1 ? v.units + " × " : "") + v.product, gaps ? gaps + " écart" + (gaps > 1 ? "s" : "") + " avec la configuration" : "conforme à la configuration"].filter(Boolean).join(" · ")}</span></>
-    : <><span style={lab()}>Sizer</span><b style={{ fontSize: 14, fontWeight: 500, color: T.ink700 }}>Pas encore de sizer</b><span style={{ ...lab(), display: "block" }}>{canEdit ? "Importez le .xlsm du dossier 041-Sizer" : "le chef de projet l'importe"}</span></>;
+    : <><span style={lab()}>Sizer</span><b style={{ fontSize: 14, fontWeight: 500, color: T.ink700 }}>Pas encore de sizer</b><span style={{ ...lab(), display: "block" }}>{canEdit ? "Importez le PDF du sizer (dossier 041-Sizer)" : "le chef de projet l'importe"}</span></>;
   return <div style={{ marginBottom: 10 }}>
-    <input ref={fileRef} type="file" accept=".xlsm,.xlsx" onChange={onFile} style={{ display: "none" }} aria-label="Fichier du sizer (.xlsm)" />
+    <input ref={fileRef} type="file" accept=".pdf,application/pdf,.xlsm,.xlsx" onChange={onFile} style={{ display: "none" }} aria-label="Fichier du sizer (PDF ou .xlsm)" />
     <button type="button" className="e-hov" onClick={cur ? () => setOpen(!open) : pickFile} aria-expanded={cur ? open : undefined}
       style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", display: "block", width: "100%", padding: "8px 12px", borderRadius: 12, background: T.surface, boxShadow: "inset 0 0 0 1px " + (gaps ? T.amber500 : T.line) }}>
       {busy ? <span style={lab()}>Lecture du sizer…</span> : head}</button>
@@ -74,7 +75,7 @@ export function SizerPanel({ pj, S, gaps, canEdit, onSave, authorName, P0, onRo 
       <Figures v={prev.v} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}><button type="button" onClick={save} style={btn("pri", "sm")}>Enregistrer l'indice {prev.idx || ""}</button>
         <button type="button" onClick={() => setPrev(null)} style={btn("ghost", "sm")}>Annuler</button></div>
-      <p style={{ ...lab(), margin: "8px 0 0" }}>Seule la feuille « Output Projet » est lue (et la pompe recommandée) ; les feuilles de prix ne le sont jamais. Le fichier n'est pas gardé.</p>
+      <p style={{ ...lab(), margin: "8px 0 0" }}>Seule la page « Output Projet » est lue (PDF, ou feuille du .xlsm avec la pompe recommandée) ; les prix ne le sont jamais. Le fichier n'est pas gardé.</p>
     </div>}
     {cur && open && !prev && <section aria-label={"Sizer indice " + (cur.idx || "")} style={{ marginTop: 8, padding: "12px 14px", borderRadius: 12, background: T.card, boxShadow: "inset 0 0 0 1px " + T.line }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "flex-start" }}>

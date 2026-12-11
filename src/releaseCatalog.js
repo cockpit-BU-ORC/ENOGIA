@@ -2659,4 +2659,7 @@ export const RELEASE_CATALOG = [
   { v: "835", t: "Le sizer de chaque PJ dans le Passeport ORC", items: [
     ["Passeport ORC", "Configuration machine › Design : tuile Sizer (référence + indice lu dans le nom du fichier) qui se déplie (chiffres clés, boucles, échangeurs, turbine, pompe, indices précédents et ce qui a changé). Import du .xlsm dans le navigateur (readSizer : feuille « Output Projet » et pompe recommandée de « Main Inlet », jamais les prix), aperçu puis « Enregistrer », dans pass[PJ].sizer par savePass, avec « Annuler ». Ligne « Sizer B » sous Prévu / Monté pour roue, injecteur, bouchages et pompe cycle (= prévu / ≠ prévu, rien n'est recopié) ; écarts dans « Ce qu'il reste à faire » ; recherche par composant des recommandations du sizer."],
   ] },
+  { v: "836", t: "Le sizer en PDF, la recherche par élément", items: [
+    ["Passeport ORC", "Import du sizer depuis le PDF : pdf.js servi par le site (public/vendor/pdfjs-6.5.438, chargé seulement à l'import), texte de la première page lu ligne par ligne (readSizerText), indice lu dans le titre ; .xlsm toujours accepté. Recherche de l'accueil : le nom de l'élément de la configuration compte aussi (compMatches), un composant trouvé par sa valeur passe d'abord, « et N autres » quand la liste est coupée."],
+  ] },
 ];

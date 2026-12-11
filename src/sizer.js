@@ -94,3 +94,40 @@ export function sizerGaps(v, needOf) {
   const R = sizerRecs(v);
   return Object.entries(R).map(([el, rec]) => ({ el, rec, need: needOf(el) || "", st: sizerCmp(rec, needOf(el)) })).filter(x => x.st === "diff");
 }
+
+// v836 (demandé : « le sizer, mettre l'import sous format pdf ») : le PDF du sizer, lu en lignes de texte (pdf.js, sizerPdf.js) :
+// chaque ligne = libellé puis ses valeurs, dans l'ordre de la feuille « Output Projet » (vérifié sur les sizers de PJ460 et PJ424)
+const numsOf = s => String(s || "").replace(/m3\/h|mm2|mm²|kg\/s|\(°c\)|\(kw\)|\(kwth\)|\(bar\)/gi, " ").split(/\s+/)
+  .filter(t => /^-?\d+(?:[.,]\d+)?%?$/.test(t)).map(t => { const n = Number(t.replace("%", "").replace(",", ".")); return /%$/.test(t) ? { pct: n } : n; });
+export function readSizerText(lines, fileName = "") {
+  const L = (lines || []).map(l => String(l || "").trim()).filter(Boolean), N = L.map(nrm);
+  const idx = label => { const k = nrm(label); return N.findIndex(n => n.startsWith(k)); };
+  const after = (label, i) => { const k = nrm(label), raw = L[i]; let cut = 0, acc = ""; // texte de la ligne après le libellé
+    for (const w of raw.split(/\s+/)) { if (nrm(acc).length >= k.length) break; acc += (acc ? " " : "") + w; cut += w.length + 1; } return raw.slice(cut); };
+  const vals = label => { const i = idx(label); return i < 0 ? [] : numsOf(after(label, i)); };
+  const plain = l => l.filter(x => typeof x === "number");
+  const next1 = label => { const i = idx(label); if (i < 0 || i + 1 >= L.length) return null; const n = plain(numsOf(L[i + 1])); return n.length ? n[0] : null; };
+  const word = (label, stop) => { const i = idx(label); if (i < 0) return ""; let s = after(label, i); if (stop) { const j = nrm(s).indexOf(nrm(stop)); if (j >= 0) s = s.split(new RegExp(stop.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"))[0]; } s = s.trim(); return s === "0" ? "" : s; };
+  if (idx("Product type") < 0 || idx("Puissance de sortie net") < 0) return { error: "Ce PDF n'est pas un sizer ENOGIA (pas de « Product type » ni de « Puissance de sortie net »)" };
+  let name = sizerName(fileName); if (!name.ref) { const m = L.map(l => l.match(/PJ\w*-\d{3}-[A-Z]{2}\d{3}-[A-Z]{1,2}\b/i)).find(Boolean); if (m) name = { ...sizerName(m[0]), file: fileName }; } // le titre du PDF porte le nom du sizer
+  const lp = label => { const v = plain(vals(label)); return v.length ? { tin: v[0] ?? null, tout: v[1] ?? null, q: v[2] ?? null, p: v[3] ?? null } : null; };
+  const hx = label => { const v = plain(vals(label)); return [v[0] ?? null, v[1] ?? null]; };
+  const tin = hx("Inlet temperature"), tout = hx("Outlet temperature"), pr = hx("Pressure (Bar)"), fl = hx("Flowrate (kg/s)"), pw = hx("Power (kWth)");
+  const unitsM = (L[idx("Product type")] || "").match(/ORC units\s*:\s*(\d+)/i), units = unitsM ? +unitsM[1] : null;
+  const sec = plain(vals("Recommended section")), maxInj = plain(vals("Max amount of injectors"))[0] ?? null, openInj = plain(vals("Number of open injectors"))[0] ?? null;
+  const gV = vals("Sortie réel turbine"), nV = vals("Puissance de sortie net"), pctOf = a => { const p = a.find(x => x && typeof x === "object"); return p ? p.pct : null; };
+  const one = units === 1, gross = plain(gV)[0] ?? null, net = plain(nV)[0] ?? null;
+  const v = {
+    product: word("Product type", "ORC units"), units, fluid: word("Working fluid", "Regen eff"), docId: "",
+    hot: lp("Hot Loop"), cold: lp("Cold Loop"),
+    evap: { tin: tin[0], tout: tout[0], p: pr[0], flow: fl[0], pw: pw[0] }, cond: { tin: tin[1], tout: tout[1], p: pr[1], flow: fl[1], pw: pw[1] },
+    pumpDp: plain(vals("Pump Delta P"))[0] ?? null, pumpKw: plain(vals("Pump electrical power"))[0] ?? null, pumpKwOrc: one ? plain(vals("Pump electrical power"))[0] ?? null : next1("Pump electrical power"),
+    pumpFlow: plain(vals("Pump flowrate"))[0] ?? null, pump: "",
+    pratio: plain(vals("Pratio"))[0] ?? null, section: sec[0] ?? null, sectionOrc: sec[1] ?? sec[0] ?? null,
+    maxInj, openInj, plugs: maxInj != null && openInj != null ? Math.max(0, maxInj - openInj) : null,
+    injector: word("Recommended Injector"), wheel: word("Recommended wheel"),
+    gross, grossPct: pctOf(gV), internal: plain(vals("Consommation interne"))[0] ?? null,
+    net, netPct: pctOf(nV), netOrc: one ? net : next1("Puissance de sortie net"),
+  };
+  return { ...name, v };
+}
