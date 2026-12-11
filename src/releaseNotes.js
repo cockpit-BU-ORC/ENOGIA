@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v831",
+    date: "2026-12-11",
+    title: "V831 : le S/N dans Configurations",
+    items: [
+      { t: "Passeport ORC", d: "Configurations du Parc Machines montre le S/N de chaque machine sous son nom ; « Importer des S/N… » (menu ⋯) reprend une liste collée depuis Excel, anciennes machines comprises", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v830",
     date: "2026-12-11",
     title: "V830 : KPI Capacité en trois onglets",

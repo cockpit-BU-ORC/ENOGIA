@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { T, FZF as FZ, glassPanel } from "../theme";
 
 export function MoreMenu({ items, label = "Autres actions", align = "right" }) {
-  const [open, setOpen] = useState(false), box = useRef(null), btnRef = useRef(null);
+  const [open, setOpen] = useState(false), box = useRef(null), btnRef = useRef(null), [flip, setFlip] = useState(false);
   useEffect(() => {
     if (!open) return undefined;
     const down = e => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
@@ -17,9 +17,9 @@ export function MoreMenu({ items, label = "Autres actions", align = "right" }) {
   const list = (items || []).filter(Boolean);
   if (!list.length) return null;
   return (<span ref={box} style={{ position: "relative", display: "inline-flex" }}>
-    <button ref={btnRef} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(o => !o)} className="e-hov"
+    <button ref={btnRef} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => { const r = btnRef.current && btnRef.current.getBoundingClientRect(); setFlip(!!r && (align === "left" ? r.left + 240 > window.innerWidth : r.right < 240)); setOpen(o => !o); }} className="e-hov"
       style={{ border: "none", background: "transparent", color: T.ink700, borderRadius: 8, minWidth: 32, minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: 18, lineHeight: 1, padding: "0 6px" }}>⋯</button>
-    {open && <div role="menu" aria-label={label} style={{ position: "absolute", top: "calc(100% + 4px)", [align === "left" ? "left" : "right"]: 0, zIndex: 60, minWidth: 220, maxWidth: "min(320px, 90vw)", ...glassPanel(), border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 6, display: "flex", flexDirection: "column" }}>
+    {open && <div role="menu" aria-label={label} style={{ position: "absolute", top: "calc(100% + 4px)", [(align === "left") !== flip ? "left" : "right"]: 0 /* v831 : le menu s'ouvre du côté où il a la place (bouton passé à gauche quand la barre va à la ligne) */, zIndex: 60, minWidth: 220, maxWidth: "min(320px, 90vw)", ...glassPanel(), border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 6, display: "flex", flexDirection: "column" }}>
       {list.map((it, i) => <button key={i} type="button" role="menuitem" disabled={it.disabled} title={it.hint} className="e-hov"
         onClick={() => { setOpen(false); if (btnRef.current) btnRef.current.focus(); it.onClick(); }}
         style={{ border: "none", background: "transparent", textAlign: "left", borderRadius: 10, padding: "8px 10px", minHeight: 36, cursor: it.disabled ? "default" : "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: 500, color: it.disabled ? T.ink300 : it.danger ? T.red600 : T.ink900 }}>{it.label}</button>)}

@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- le S/N d'une machine se lit dans la fiche du PJ (`numSerie`), sinon dans le parc SAV ; une liste de S/N entre par l'import collé (`ImportPanel`, `parseSerieList` de src/serieList.js), jamais par un script ni un fichier dans le dépôt. (V831)
 - KPI › Capacité raisonne par gamme du planning (`gammeModel`, src/capacite.js) et répond d'abord en CA : au planning, pipe à signer, place libre remplie plus grosses machines d'abord (`capFill`) ; tout nouveau calcul va dans capacite.js avec un test. (V829)
 - le site s'ouvre sans réseau par le service worker (`src/service-worker.js`) : un fichier de `public/` affiché dès l'ouverture s'ajoute à `PUBLIC_FILES` (et `PUBLIC_REV` change si l'un d'eux change) ; la production ne prend jamais les pages de /beta (`swMine`). (V828)
 - le connecteur Claude (MCP) ne fait que lire : un outil exige le niveau Lecture de sa page (`mcpUser` / `toolsFor`, src/mcpCockpit.js, testé), la fiche suit `ficheAccess`, un montant seulement avec `canCash` ; jamais d'outil qui écrit ni Onboarding RH ; un jeton ne se garde qu'en empreinte (`planning/mcpTokens`, collection `mcpAuth` fermée à tous) ; une connexion passe par l'accord de la personne dans le site (`McpConsent`) et son compte ENOGIA connu du Cockpit. (V826, V827)
@@ -285,12 +286,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V831** : **S/N dans Configurations** (sous le nom, `snOf`) et « Importer des S/N… » (⋯), lecture de liste testée (`serieList.js`).
 - **V830** : **KPI Capacité en trois onglets** (Chiffre d'affaires, Charge de l'atelier, Détails), Hypothèses en fenêtre.
 - **V829** : **KPI Capacité** : réponse en CA (planning → pipe → place libre), pipe par gamme (+ / −), charge visée sur place, modèles = gammes (`gammeModel`).
 - **V828** : **Le Cockpit s'ouvre sans réseau** : service worker (`src/service-worker.js`, tout le site gardé sur l'appareil), production et bêta séparées (`swMine`).
 - **V827** : **Connexion de Claude** : OAuth (compte ENOGIA, écran « Autoriser » du site, `McpConsent`), une seule adresse pour tous ; jetons gardés pour Claude Code.
 - **V826** : **Connecteur Claude** : fonction `mcpCockpit` (MCP, lecture seule), jetons créés dans Manager › Accès, droits du site (`src/mcpCockpit.js`).
-- **V825** : **Mesure de vitesse** : `?mesure=1` (propriétaire) note chaque gel par page et action (`SpeedProbe`, `speedLog`), relevé à copier.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

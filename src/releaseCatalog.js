@@ -2647,4 +2647,7 @@ export const RELEASE_CATALOG = [
   { v: "830", t: "KPI Capacité en trois onglets", items: [
     ["KPI", "Sous-onglets (Tabs) sous la réponse : Chiffre d'affaires (barre du CA possible, 3 chiffres, pipe par gamme, CA cumulé), Charge de l'atelier (charge, heures libres, mois le plus chargé, combien de machines, charge mois par mois, leviers, machines fabricables), Détails (ressources, coût d'un arrêt, temps et charge par gamme, détail mensuel, machines reprises). Hypothèses dans une fenêtre (portail, aria-modal, Échap, en-tête et boutons fixes, contenu qui défile) ; « Régler » d'un bloc l'ouvre sur son étape."],
   ] },
+  { v: "831", t: "Le S/N dans Configurations", items: [
+    ["Passeport ORC", "Maquette v831-configurations-colonne-sn, forme B : S/N en 12 px gris sous le nom du projet dans la colonne Machine (snOf : numSerie de la fiche du PJ, sinon S/N du parc SAV), dans la signature de la ligne (rowCache). Menu ⋯ « Importer des S/N… » : même ImportPanel que Machines ORC › S/N et états, sur toutes les machines du parc (anciennes comprises), écrit numSerie par savePjMetaOverride. Lecture de la liste sortie dans src/serieList.js (testée) : le S/N à tirets est trouvé même suivi d'autres colonnes (année, gamme, « Y »). MoreMenu s'ouvre du côté où il a la place."],
+  ] },
 ];

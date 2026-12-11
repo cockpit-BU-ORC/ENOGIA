@@ -9,7 +9,9 @@ import { MoreMenu } from "./MoreMenu"; // v772
 import { SERIE_SEED_TEXT } from "../serieSeed";
 import { planSerials, serialsDue } from "../serialNumbers";
 import { assignSerialsFlow } from "../assignSerials";
+import { parseSerieList } from "../serieList";
 import { useFitHeight } from "../fitHeight";
+export { parseSerieList };
 export { assignSerialsFlow };
 
 // ── N° de série des machines (Manager › Réglages) ─────────────────────────────────────────────────────
@@ -81,22 +83,7 @@ function MetaInline({pj,value,onSave}){
 // Colle un tableau Excel (colonnes séparées par des tabulations) ou des lignes « PJ | client | N° de série » :
 // le code PJ est lu en début de ligne, le N° de série est le dernier champ qui ressemble à un numéro (chiffres + tirets).
 const normPj=s=>String(s||"").trim().toUpperCase().replace(/\s+/g,"");
-const looksSerie=s=>/\d/.test(s)&&/^[A-Z0-9]+(-[A-Z0-9]+)+$/i.test(s);
-export function parseSerieList(text){
-  const out=[];
-  String(text||"").replace(/\r/g,"").split("\n").forEach((raw,i)=>{
-    const line=raw.trim();if(!line)return;
-    const delim=/[\t|;]/.test(line);
-    let cols=delim?line.split(/[\t|;]/).map(x=>x.trim()):line.split(/\s+/);
-    const code=cols[0];
-    if(!/^(PJ|SAV)\s*\d/i.test(code))return;   // en-tête ou ligne sans code PJ
-    let sn="";
-    if(delim&&cols.length>=3){const l=cols[cols.length-1];if(l&&/\d/.test(l)&&!/\s/.test(l))sn=l;}   // colonne de droite d'un tableau : N° tel quel (ex. 24017)
-    else for(let k=cols.length-1;k>=1;k--){if(looksSerie(cols[k])){sn=cols[k];break;}}
-    out.push({line:i+1,code:code.trim(),client:cols.length>2?cols.slice(1,-1).filter(Boolean).join(" "):(cols[1]||""),sn});
-  });
-  return out;
-}
+// v831 : lecture de la liste dans src/serieList.js (testée)
 function resolvePj(code,byNorm,all){
   const k=normPj(code);if(byNorm.has(k))return {pj:byNorm.get(k),kind:"exact"};
   const [base,...rest]=k.split("-");const suf=rest.join("-");
@@ -105,7 +92,7 @@ function resolvePj(code,byNorm,all){
   if(cands.length===1)return {pj:cands[0],kind:"approx"};
   return {pj:null,kind:"absent"};
 }
-function ImportPanel({rows,save,onClose,onDone}){
+export function ImportPanel({rows,save,onClose,onDone}){
   const [text,setText]=useState("");const [sel,setSel]=useState({});const [withAbsent,setWithAbsent]=useState(false);
   const [run,setRun]=useState(null);   // {done,total,fail}
   const byNorm=new Map(rows.map(x=>[normPj(x.r.pj),x.r.pj]));const allPj=rows.map(x=>x.r.pj);

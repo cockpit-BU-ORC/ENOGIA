@@ -30,7 +30,7 @@ const PH_LABEL = Object.fromEntries(PASS_PHASES);
 
 // galerie ?demo : passeport en mémoire, jamais lu ni écrit dans Firestore (contexte dans machinesCtx.js)
 export { MachinesDemoCtx };
-export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
+export function MachinesHub({ data, canEdit, authorName, serie, certifs, savePjMetaOverride }) {
   const [sub, setSubS] = useState(() => (peekPassPj() ? "pass" : "home")); // v673 (« quand on arrive sur Passeport ORC, propose-moi une page d'accueil ») : on arrive toujours sur l'accueil
   const setSub = v => { setSubS(v); try { localStorage.setItem(LS, v); } catch (e) { /* stockage indisponible */ } };
   const demo = useContext(MachinesDemoCtx), live = useMachines(sub !== "liste" && !demo, authorName);
@@ -74,7 +74,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs }) {
     </div>
     {sub === "liste" ? serie : !machinesDoc ? <div style={{ color: T.ink500, fontSize: FZ.sm, padding: 20 }}>Chargement du passeport…</div>
       : sub === "home" ? <PassportHome data={data} old={homeOld} doc={machinesDoc} achatsDoc={achatsDoc} onOpen={openConf} onConf={() => setSub("conf")} />
-      : sub === "conf" ? <PassportConfigs data={confData} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} achatsDoc={achatsDoc} savDoc={savDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={openConf} />
+      : sub === "conf" ? <PassportConfigs data={confData} gLabel={gam === "*" ? "" : gam} prodDoc={prodDoc} achatsDoc={achatsDoc} savDoc={savDoc} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} onOpen={openConf} saveSn={savePjMetaOverride} />
       : sub === "pass" ? <PassportView key={(pick0 || "-") + "|" + cdp + "|" + gam} pick0={pick0} keep={keep} prodDoc={prodDoc} achatsDoc={achatsDoc} testsDoc={testsDoc} savDoc={savDoc} data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} authorName={authorName} certifs={certifs} />
       : <PassportSettings data={data} doc={machinesDoc} api={machinesApi} canEdit={canEdit} achatsDoc={achatsDoc} authorName={authorName} importer={<ConfigImport doc={machinesDoc} api={machinesApi} authorName={authorName} />} />}
   </div>;

@@ -7477,3 +7477,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
   - **Détails** : ressources, coût d'un arrêt, temps et charge par gamme, détail mensuel, machines reprises du planning.
 - « Hypothèses » s'ouvre dans une fenêtre (en-tête et boutons fixes, seul le contenu défile ; Échap ou clic à côté pour fermer) ; « Régler » d'un bloc l'ouvre sur son étape.
 - Aucune clé `localStorage` (le sous-onglet revient sur Chiffre d'affaires). Fichier : src/components/KpiCapacite.js.
+
+## V831 — Le S/N dans Configurations
+
+- Demandé : « Je souhaite ajouter dans le parc configuration machine la colonne S/N (en petit pour pas que ça soit trop lourd à l'affichage). Voici la liste pour les anciennes machines » ; maquette `maquettes-design/v831-configurations-colonne-sn.html`, « GO forme B ».
+- Passeport ORC › Configurations du Parc Machines : le S/N s'écrit en 12 px gris sous le nom du projet, dans la colonne Machine (pas de colonne en plus). Source : le S/N de la fiche du PJ (`numSerie`, Machines ORC › S/N et états), sinon celui du parc SAV pour une machine sortie avant l'ordo.
+- Menu ⋯ › « Importer des S/N… » (propriétaire et admins) : on colle les lignes du fichier Excel (PJ, client, S/N, année, gamme…), aperçu (nouveau / identique / remplace / absent), seuls les nouveaux sont cochés ; enregistrement dans la fiche du PJ. Le fichier reste hors du site et du dépôt.
+- Lecture d'une liste collée (`src/serieList.js`, testée) : le S/N à tirets est trouvé même quand d'autres colonnes le suivent (avant : seule la dernière colonne était lue, le fichier « Suivi numéros de série » ne donnait aucun S/N). Sert aussi à Machines ORC › S/N et états.
+- Menu ⋯ (`MoreMenu`) : s'ouvre du côté où il a la place.
+- Aucune clé `localStorage`. Fichiers : src/components/PassportConfigs.js, MachinePassport.js, ManagerPanel.js, Series.js, MoreMenu.js, src/serieList.js (+ test), src/demo/demoData.js (S/N fictif).

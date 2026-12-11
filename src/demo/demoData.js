@@ -109,7 +109,7 @@ export const DEMO_SAV = {
     "INT-089": { tk: "TC-26-41", pj: "PJ901", obj: "Remplacement capteur de vibration", type: "Maintenance curative", resp: "Sam Petit", who: [], a: dd(11), b: dd(12), st: "Planifiée", prep: [], clo: [], costs: {} }, // v804 : chevauche INT-086 (même technicien) ; v806 : liée à un ticket du PJ906 (triangle au planning)
     "INT-085": { tk: "TC-26-42", pj: "PJ903-2", obj: "Pré-commissioning et essais à froid", type: "Préliminaire à la MES", resp: "", who: [], st: "À planifier", prep: [], clo: [], costs: {} },
   },
-  parc: { PJ214: { nom: "Ancien site biomasse", pays: "Allemagne", gamme: "20LTV2", contrat: "Premium", contratNo: "MP214-001", contratStatut: "En cours", mes: "2022-10-20", application: "Biomasse", preventive: dd(60) } },
+  parc: { PJ214: { nom: "Ancien site biomasse", pays: "Allemagne", gamme: "20LTV2", contrat: "Premium", contratNo: "MP214-001", contratStatut: "En cours", mes: "2022-10-20", application: "Biomasse", sn: "2022-007-20", preventive: dd(60) } }, // v831 : S/N fictif (Configurations)
 };
 export const DEMO_SAV_DEM = { items: { d1: { pj: "PJ901", obj: "Réglage de la régulation avec le client", date: dd(7), days: 2, by: "Camille Durand", byEmail: "camille.durand@exemple.fr", at: new Date().toISOString(), st: "attente" },
   // v589 : demande acceptée (intervention INT-086 planifiée) pour essayer « Demander une autre date »

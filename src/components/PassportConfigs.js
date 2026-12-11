@@ -21,8 +21,13 @@ import { probe, probeSnapshot, probeText, probeStart } from "../perfProbe";
 import { useFxOnChange } from "../validateFx";
 import { isOwner } from "../roles";
 import { PUMP_IDS, pumpProposals } from "../pumpCycle"; // v676
+import { MoreMenu } from "./MoreMenu";
+import { ImportPanel } from "./Series"; // v831 : même import de S/N que Machines ORC › S/N et états
 
 const has = v => v != null && String(v).trim() !== "";
+// v831 (demandé : « ajouter dans le parc configuration machine la colonne S/N, en petit » ; maquette forme B validée) : S/N de la fiche du PJ
+// (numSerie, Machines ORC › S/N et états), sinon celui du parc SAV pour une machine sortie avant l'ordo
+const snOf = r => { const m = getPjMeta(r.pj, r) || {}; return String(m.numSerie || (Array.isArray(r.sn) ? r.sn[0] : r.sn) || "").trim(); };
 const nomOf = r => { const n = r.legacy ? r.nomProjet : getPjMeta(r.pj, r).nomProjet; return n && n !== "—" ? n : ""; }; // v550 : nom du projet à côté du PJ
 export async function exportConfigsXlsx(cols, list) {
   const [{ loadExcel }, { xlPrint }] = await Promise.all([import("../exportExcel"), import("../xlPrint")]);
@@ -167,7 +172,9 @@ const ConfRow = React.memo(function ConfRow({ x, fams, fold, anim, onCell, onOpe
   return <tr ref={flash} className="e-hov" data-row="">
           <td style={{ ...td, padding: "2px 8px", position: "sticky", left: 0, background: T.card, zIndex: 1, whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <button type="button" onClick={() => onOpenR.current && onOpenR.current(x.r.pj)} aria-label={"Ouvrir le passeport du " + x.r.pj} title="Ouvrir le passeport" style={{ all: "unset", position: "relative", cursor: "pointer" }}><PjPlate pj={x.r.pj} etat={x.r.legacy ? false : x.r.etat} /></button>
-            {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}
+            {(nomOf(x.r) || x.sn) && <span style={{ display: "inline-flex", flexDirection: "column", lineHeight: 1.15, minWidth: 0 }}>
+              {nomOf(x.r) && <span title={nomOf(x.r)} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: FZ.xs, color: T.ink700 }}>{nomOf(x.r)}</span>}
+              {x.sn && <span title={"S/N " + x.sn} style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{x.sn}</span>}</span>}
             {nd > 0 && <span title={nd + " modification(s) à faire"} style={{ minWidth: 20, height: 20, display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 600, color: T.amber600 }}>{nd}</span>}</span></td>
           {fams.map(f => fold.has(f.l)
             ? <td key={f.l} className={anim === f.l ? "e-cfg-in" : undefined} style={{ ...td, padding: "2px 8px", borderLeft: "2px solid " + ((f.color || FAMILY_COLOR[f.fid]) || T.line) }}><span style={{ display: "flex", gap: 3, justifyContent: "center" }} aria-label={f.l + " : " + f.cols.filter(c => (x.cells[c.k].st || {}).state === "diff").length + " à modifier"}>
@@ -205,7 +212,7 @@ function PerfPanel({ onClose }) {
     <p style={{ margin: 0, fontSize: FZ.xs, color: T.ink500 }}>Faites ce qui est lent (ouvrir, défiler, cliquer une case), puis « Copier le relevé » et collez-le dans la conversation. Rien n’est envoyé automatiquement.</p>
   </section>;
 }
-export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc, achatsDoc, savDoc }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
+export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, authorName, prodDoc, achatsDoc, savDoc, saveSn }) { // v597 : CdP ORC et gamme filtrés au-dessus (MachinePassport)
   // v639 (piste 2 contre le gel : « ne recalculer que les machines modifiées ») : chaque mise à jour de la base donne un document neuf ;
   // les colonnes ne se refont que si leurs réglages changent (composants, éléments, listes électriques, références par gamme)
   // v816 (« le Parc de configuration machines est bien lent ») : signature calculée une fois par version du document, plus à chaque image du défilement
@@ -284,10 +291,10 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
     const out = dataSel.filter(r => !/X{2,}/i.test(r.pj)).map(r => {
       // v816 : l'historique du passeport (hist, qui grossit à chaque modification) n'entre pas dans la signature : il ne change aucune case
       const P1 = P[r.pj], Pn = P1 && P1.hist ? { ...P1, hist: undefined } : P1;
-      const sig = JSON.stringify([r.pj, r.gamme, r.etat, r.legacy, r.nomProjet, L[r.pj], Pn, liveMap.get(r.pj)]), old = C.get(r.pj);
+      const sn = snOf(r), sig = JSON.stringify([r.pj, r.gamme, r.etat, r.legacy, r.nomProjet, sn, L[r.pj], Pn, liveMap.get(r.pj)]), old = C.get(r.pj);
       if (old && old.sig === sig && old.cols === allCols) { next.set(r.pj, old); return old.x; }
       nNew++; const x0 = configRows([r], doc, allCols, liveOf)[0]; if (!x0) return null;
-      const x = { ...x0, nd: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.state === "diff").length, no: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.own).length };
+      const x = { ...x0, sn, nd: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.state === "diff").length, no: allCols.filter(c => x0.cells[c.k].st && x0.cells[c.k].st.own).length };
       next.set(r.pj, { sig, cols: allCols, x }); return x; }).filter(Boolean);
     rowCache.current = next; probe("Calcul des lignes", performance.now() - t0, nNew + " recalculées sur " + out.length + ", " + allCols.length + " colonnes");
     return out.sort((a, b) => String(a.r.pj).localeCompare(String(b.r.pj), "fr", { numeric: true })); }, [dataSel, doc, allCols, liveMap, liveOf]);
@@ -331,6 +338,10 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
   useLayoutEffect(() => { const ms = performance.now() - tR; if (ms >= 8) probe("Rendu du tableau", ms, (last - first) + " lignes dessinées sur " + list.length);
     if (!shown.current && list.length) { shown.current = true; requestAnimationFrame(() => probe("Tableau affiché à l'écran")); } });
   const [perfOpen, setPerfOpen] = useState(false), owner = isOwner();
+  // v831 : import des S/N (liste collée depuis Excel), sur toutes les machines du parc, anciennes comprises ; écrit dans la fiche du PJ
+  const [snImp, setSnImp] = useState(false);
+  const snRows = useMemo(() => (snImp ? (data || []).filter(r => r && r.pj).map(r => ({ r, meta: { numSerie: snOf(r) } })) : []), [snImp, data]);
+  const saveOneSn = async (pj, v) => (saveSn ? saveSn(pj, { numSerie: v }) : false);
   const excelAll = async () => { try { await exportConfigsXlsx(allColsFull, configRows(list.map(x => x.r), doc, allColsFull, liveOf)); } catch (e) { console.error(e); notify("L'export Excel a échoué : " + e.message); } };
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -341,7 +352,9 @@ export function PassportConfigs({ data, doc, onOpen, gLabel, api, canEdit, autho
       <span style={{ flex: 1 }} />
       {base.length > 0 && <span style={{ fontSize: FZ.sm, color: totDiff ? T.amber600 : T.emerald600, fontWeight: 600 }}>{totDiff ? totDiff + " modification" + (totDiff > 1 ? "s" : "") + " à faire · " : ""}{okM} machine{okM > 1 ? "s" : ""} conforme{okM > 1 ? "s" : ""} sur {base.length}</span>}
       <button type="button" onClick={excelAll} disabled={!list.length} title={list.length ? undefined : "Aucun PJ dans ce filtre"} style={btn("sec", "sm")}>Exporter en Excel</button>
+      {edit && saveSn && <MoreMenu items={[{ label: "Importer des S/N…", hint: "Coller la liste PJ · S/N d'un fichier Excel", onClick: () => setSnImp(true) }]} />}
     </div>
+    {snImp && <ImportPanel rows={snRows} save={saveOneSn} onClose={() => setSnImp(false)} onDone={(ok, fail) => notify(ok + " S/N enregistré" + (ok > 1 ? "s" : "") + (fail ? " · " + fail + " échec" + (fail > 1 ? "s" : "") : ""))} />}
     <ChipGroup label="Machines affichées" value={stOn} onChange={setSt} options={[["open", "En cours", nOpen], ...shipB.map(([b, n]) => [b, bucketLabel(b), n])]} />
     {owner && perfOpen && <PerfPanel onClose={() => setPerfOpen(false)} />}
     <div ref={setBox} onScroll={onScroll} style={{ isolation: "isolate", background: T.card, borderRadius: 20, boxShadow: T.shadowCard, overflow: "auto", minHeight: 120, maxHeight: fitH || "75dvh", overflowAnchor: "none" }}>
