@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V834** : **Liste** : l'en-tête figé du tableau couvre la bande au-dessus de lui, plus de lignes visibles au-dessus des titres.
 - **V833** : **Chercher un composant dans le Passeport ORC** : la recherche de l'accueil trouve un composant (ex. CRN 20-12) et la liste de ses PJ (`compIndex`, `compMatches`).
 - **V831** : **S/N dans Configurations** (sous le nom, `snOf`) et « Importer des S/N… » (⋯), lecture de liste testée (`serieList.js`).
 - **V830** : **KPI Capacité en trois onglets** (Chiffre d'affaires, Charge de l'atelier, Détails), Hypothèses en fenêtre.

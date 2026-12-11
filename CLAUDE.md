@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- au téléphone (≤ 700 px), une grille personnes × jours se lit jour par jour (cartes, absences en une ligne) et un tableau de suivi en cartes ; une fenêtre de travail (checklist, livret) passe en plein écran, sa navigation de côté devient une liste (`.e-flow-psel`). (V840)
 - au téléphone (≤ 700 px), une barre d'onglets passe par `Tabs` ou `PlanSwitch` (fondu au bord, onglet ouvert au milieu : `trackTabs`), jamais une rangée de boutons coupée au bord ; une liste de cartes a sa recherche et ses filtres en tête, les filtres complets dans une feuille du bas. (V839)
 - au téléphone (≤ 700 px), une page se lit d'un seul défilement, celui de l'écran : jamais une zone de hauteur fixe qui défile à l'intérieur (le livre du Passeport passe en flux, `.pb-page[aria-hidden]` caché) ; une barre d'onglets ou de pages trop longue devient une liste (`select`). (V838)
 - au téléphone (≤ 700 px), la navigation passe par `PhoneNav` (Accueil + 3 entrées choisies par chacun + « Plus ») : une nouvelle entrée du menu (`NAV_TREE`) y apparaît d'elle-même ; un élément fixé en bas de l'écran se pose au-dessus de `var(--e-bottom-safe)`, jamais à `bottom: 16` seul. (V837)
@@ -291,12 +292,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V840** : **SAV et Tests au téléphone** : planning SAV jour par jour (`weekDays`), tickets en cartes, checklist et livret en plein écran (`.e-flow-psel`).
 - **V839** : **Liste et accueil au téléphone** : recherche et filtres de la Liste (`ListPhone.js`), chiffres clés en 2 × 2, onglets qui glissent (`trackTabs`).
 - **V838** : **Passeport ORC au téléphone** : pages en flux (plus de livre ni de cadre intérieur), liste des pages, Filtres, PDF dans ⋯.
 - **V837** : **Menu du téléphone** (`PhoneNav` : Accueil + 3 choisies + Plus, `enogia_phone_nav_<adresse>`), barre du haut d'une ligne, zone sûre `--e-bottom-safe`.
 - **V836** : **Sizer en PDF** (`readSizerText`, `sizerPdf.js`, pdf.js dans `public/vendor`) et **recherche par nom d'élément** dans le Passeport ORC (`compMatches`).
 - **V835** : **Sizer dans le Passeport ORC** : tuile Design de Configuration machine, import du .xlsm (`readSizer`, src/sizer.js), comparaison au prévu (`sizerGaps`).
-- **V834** : **Liste** : l'en-tête figé du tableau couvre la bande au-dessus de lui, plus de lignes visibles au-dessus des titres.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

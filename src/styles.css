@@ -2355,3 +2355,22 @@ html, body { margin: 0; }
   .e-dep-row > :nth-child(3) { grid-column: 2; grid-row: 2; white-space: normal !important; }
   .e-dep-row > :nth-child(4) { grid-column: 3; grid-row: 1 / 3; }
 }
+
+/* ── v840 (lot 4 du téléphone, maquette v840-telephone-lot4 validée) ──────────────────────────────────────
+   Checklists de Tests et livret : plein écran sous 700 px, rubriques / sommaire dans une liste (.e-flow-psel), une seule zone qui
+   défile (la page), OK / NOK en deux boutons de 44 px sur toute la largeur. */
+.e-flow-psel { display: none; }
+@media (max-width: 700px) {
+  .e-ckdlg-wrap { padding: 0 !important; }
+  .e-ckdlg { width: 100% !important; height: 100dvh !important; border-radius: 0 !important; }
+  .e-ckdlg > header, .e-ckdlg > div:first-child { padding: 8px 12px !important; }
+  .e-ckdlg .e-flow-psel { display: block; width: 100%; min-height: 44px; font-size: 16px; }
+  .e-flow-body { display: flex !important; flex-direction: column; }
+  .e-flow-body > nav, .e-flow-body > aside { display: none !important; }
+  .e-flow-body > div, .e-flow-body > article { flex: 1 1 auto; min-height: 0; padding: 14px 14px 24px !important; }
+  .e-flow-page > h3 { margin: 4px 0 14px !important; gap: 10px !important; }
+  .e-flow-page > h3 > span { font-size: 24px !important; }
+  .e-ctl { grid-template-columns: minmax(0,1fr) !important; padding: 12px !important; }
+  .e-ctl > [role=group] { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .e-ctl > [role=group] > button { min-height: 44px !important; }
+}

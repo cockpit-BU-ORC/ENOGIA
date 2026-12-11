@@ -23,11 +23,12 @@ import { smooth } from "../scrollMode";
 import { burstAt, stampOn, checkOn, savedAt } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
 import { ticketChoices, linkProblem, sameProject, TICKET_TYPES, typeOf, flowOf, PRIOS, DEFAULT_PRIO, prioOf, prioRank, ORIGINS, INTER_TYPES, INTER_STATUS, PREP_ITEMS, CLO_ITEMS, COST_FIELDS, CONTRACTS, DEM_STATUS,
   nextTicketId, nextInterId, isClosed, ticketAge, interCost, interTeam, interDays, planBars, dayLoad, workDaysFrom, mondayOf,
-  acceptDemande, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, offTeam, savMatch, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, interDates, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
+  acceptDemande, weekDays, slotDays, availTechs, unavailableWhy, setAbsence, resaOf, lockUntil, demandeCheck, techClashes, clashSet, offTeam, savMatch, parcOf, savKpis, savStats, fournTypesOf, fournLabel, addStepNote, delStepNote, changeOf, askChange, answerChange, canonOf, dedupeNames, normInters, interDates, ticketUpdated, ticketInters, staleTicketLinks, planDays, unassigned, setTicketTypes, validTypes, DEFAULT_TICKET_TYPES } from "../savModel";
 import { machinesOf } from "../turbineNeeds";
 import { elementsOf } from "../passport";
 import { lazyPage } from "../chunkReload";
 import { MoreMenu } from "./MoreMenu";
+import { useIsPhone } from "../useIsPhone"; // v840 : planning en liste et tickets en cartes au téléphone
 import { SHEET_FIELDS, sheetHtml, sheetFilled } from "../savSheet"; // v697 : feuillet d'intervention
 
 const iso = d => { const x = new Date(d); return isNaN(x) ? "" : x.toISOString().slice(0, 10); };
@@ -292,12 +293,22 @@ function TicketsView({ onNew, tickets, inters, canEdit, isAdmin, myName, nomOf, 
     .sort((a, b) => (isClosed(a) - isClosed(b)) || (prioRank(a) - prioRank(b)) || String(b.date || "").localeCompare(String(a.date || "")));
   const fc = useColFilters(L, T_FILT), { sorted, sort, setSort } = useSort(fc.rows, T_SORT);
   const cur = L.find(t => t.id === sel) || L[0] || null;
+  // v840 (lot 4 du téléphone) : une carte par ticket (plaque, client, priorité, type et responsable, mise à jour), la fiche du ticket dessous ;
+  // « Nouveau ticket » fixé en bas, au-dessus du menu du téléphone
+  const phone = useIsPhone(), detRef = useRef(null);
+  const pick = id => { setSel(id); if (phone) requestAnimationFrame(() => { const el = detRef.current; if (el) el.scrollIntoView({ behavior: smooth(), block: "start" }); }); };
+  const cards = <ul aria-label="Tickets" style={{ listStyle: "none", margin: 0, padding: "8px 12px 12px", display: "grid", gap: 8 }}>{sorted.map(t => { const on = cur && cur.id === t.id;
+    return <li key={t.id}><button type="button" onClick={() => pick(t.id)} aria-current={on ? "true" : undefined} aria-label={"Ouvrir le ticket " + t.id + " · " + t.pj}
+      style={{ width: "100%", boxSizing: "border-box", border: "none", borderRadius: 14, background: on ? T.surfaceAlt : T.card, boxShadow: on ? "inset 0 0 0 1px " + T.ink300 : "inset 0 0 0 1px " + T.line, padding: "10px 12px", cursor: "pointer", textAlign: "left", fontFamily: T.font, color: T.ink900, display: "grid", gap: 4, minHeight: 56 }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}><PjPlate pj={t.pj} /><b style={{ flex: 1, minWidth: 0, fontSize: FZ.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomOf(t.pj) || t.id}</b><PrioPill p={prioOf(t)} /></span>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FZ.xs, color: T.ink500, minWidth: 0 }}><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[typeOf(t.type)[1], flowOf(t.type)[t.step || 0], t.resp || "non attribué"].filter(Boolean).join(" · ")}</span><UpdCell t={t} /></span>
+    </button></li>; })}</ul>;
   return <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(300px, 400px)", gap: 12, alignItems: "start" }} className="enogia-sav-split">
     <Panel soft icon="inbox" level={2} title="Tickets" pad={0} right={<div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "10px 12px 0 0" }}>
       <Segmented label="Filtrer les tickets" value={filt} onChange={setFilt} options={[["open", "Ouverts"], ["mine", "Les miens"], ["all", "Tous"]]} />
-      <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un ticket…" aria-label="Rechercher un ticket" style={{ ...inp(), width: 220 }} />{onTypes && <MoreMenu label="Autres actions : tickets" items={[{ label: "Types de ticket", onClick: onTypes }]} />}{onNew && <Btn v="pri" size="sm" onClick={onNew}>＋ Nouveau ticket</Btn>}</div>}>
+      <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un ticket…" aria-label="Rechercher un ticket" style={{ ...inp(), width: phone ? "100%" : 220, minHeight: phone ? 44 : undefined, fontSize: phone ? 16 : undefined }} />{onTypes && <MoreMenu label="Autres actions : tickets" items={[{ label: "Types de ticket", onClick: onTypes }]} />}{onNew && !phone && <Btn v="pri" size="sm" onClick={onNew}>＋ Nouveau ticket</Btn>}</div>}>
       {L.length === 0 ? <EmptyState icon="inbox" compact title={all.length ? "Aucun ticket avec ce filtre" : "Aucun ticket pour l'instant"} hint={canEdit && !all.length ? "« ＋ Nouveau ticket » pour enregistrer la première demande." : ""} /> :
-      <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pj: "PJ", type: "Type", prio: "Priorité", step: "Avancement", resp: "Responsable" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
+      phone ? cards : <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pj: "PJ", type: "Type", prio: "Priorité", step: "Avancement", resp: "Responsable" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
         <SortHead fc={fc} filt={T_FILT} sort={sort} onSort={setSort} cols={[["upd", "Mis à jour"], ["pj", "PJ"], ["type", "Type"], ["prio", "Priorité"], ["step", "Avancement"], ["resp", "Responsable"], ["id", "Ticket"]]} />
         <tbody>{sorted.map(t => <tr key={t.id} onClick={() => setSel(t.id)} className="e-hov" data-on={cur && cur.id === t.id ? "1" : "0"} style={{ cursor: "pointer", background: cur && cur.id === t.id ? T.surfaceAlt : "transparent", "--e-hov-bg": T.surface }}>
           <td style={tableTd()}><UpdCell t={t} /></td>
@@ -307,7 +318,8 @@ function TicketsView({ onNew, tickets, inters, canEdit, isAdmin, myName, nomOf, 
           <td style={tableTd({ wrap: true })}><div style={{ fontSize: 13, color: T.ink700 }}><span style={{ fontVariantNumeric: "tabular-nums" }}>{(t.step || 0) + 1} / {flowOf(t.type).length}</span> · {flowOf(t.type)[t.step || 0]}</div><Steps t={t} /></td>
           <td style={tableTd()}>{t.resp ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Avatar name={t.resp} tint={T.surfaceAlt} size={22} />{t.resp}</span> : "—"}</td><td style={tableTd()}><span style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 600, color: T.ink500 }}>{t.id}</span></td></tr>)}</tbody></table></div>}
     </Panel>
-    {cur ? <Panel soft level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span style={{ fontFamily: T.fontMono, fontSize: 12 }}>{cur.id}</span><TypePill type={cur.type} /><PrioPill p={prioOf(cur)}>{(PRIOS.find(p => p[0] === prioOf(cur)) || PRIOS[1])[1]}</PrioPill></span>}
+    {phone && onNew && <button type="button" className="e-sav-new" onClick={onNew} style={{ ...btn("pri", "md"), position: "fixed", left: 14, right: 14, bottom: "calc(12px + var(--e-bottom-safe, 0px))", zIndex: 30, minHeight: 48, justifyContent: "center" }}>＋ Nouveau ticket</button>}
+    {cur ? <div ref={detRef} style={{ scrollMarginTop: 64, minWidth: 0, paddingBottom: phone && onNew ? 64 : 0 }}><Panel soft level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span style={{ fontFamily: T.fontMono, fontSize: 12 }}>{cur.id}</span><TypePill type={cur.type} /><PrioPill p={prioOf(cur)}>{(PRIOS.find(p => p[0] === prioOf(cur)) || PRIOS[1])[1]}</PrioPill></span>}
       right={canEdit && <Btn size="sm" v="ghost" onClick={() => onEdit(cur.id, tickets[cur.id])}>Modifier</Btn>}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}><button type="button" onClick={() => onOpenPj && onOpenPj(cur.pj)} aria-label={"Ouvrir la fiche de " + cur.pj} style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}><PjPlate pj={cur.pj} /></button><b style={{ fontSize: FZ.md, color: T.ink900 }}>{nomOf(cur.pj)}</b></div>
       {cur.det && <p data-no-i18n="1" style={{ margin: 0, fontSize: FZ.sm, color: T.ink900, whiteSpace: "pre-wrap" }}>{cur.det}</p>}
@@ -328,7 +340,7 @@ function TicketsView({ onNew, tickets, inters, canEdit, isAdmin, myName, nomOf, 
           {cur.notes && <><dt style={{ color: T.ink500 }}>Suivi</dt><dd data-no-i18n="1" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{cur.notes}</dd></>}
         </dl>
       </Fold>
-          </Panel> : <span />}
+          </Panel></div> : <span />}
   </div>;
 }
 // v383 : demandes de turbines (Turbines › Besoins) liées à ce ticket ou à cette intervention — lecture ; la liaison des turbines aux ORC
@@ -609,8 +621,50 @@ function VisTitle({ reg, days }) {
   const f = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   return days[v[0]] && days[v[1]] ? f(days[v[0]]) + " → " + f(days[v[1]]) + " " + days[v[1]].slice(0, 4) : "";
 }
-function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin, nomOf, me, myPjs, onOpenInter, onTeam, onRequest, onAnswer, onCancel, onDelete, onMove, dispo, onDispo, onChangeDates, onCancelChange, onAnswerChange }) {
-  const t0 = todayIso();
+// v840 (lot 4 du téléphone, maquette v840-telephone-lot4 validée : « Go, lot 4 ») : au téléphone, la grille personnes × jours devient la
+// semaine lue jour par jour (weekDays) : qui, quel PJ, quoi, jusqu'à quand ; les absences en une ligne. Vue chef de projet : l'état du
+// jour (complet, sous réserve, libre) et « Proposer ce jour », sans les noms (comme la grille). Mêmes données que la grille.
+function SavPhonePlan({ inters, techs, dispo, nomOf, onOpenInter, cdpMode, slotOf, onRequest, myName, pendN, onDemandes, colorOf }) {
+  const t0 = todayIso(), [mon, setMon] = useState(() => mondayOf(t0)), [who, setWho] = useState("all");
+  const W = useMemo(() => weekDays(inters, techs, dispo, mon), [inters, techs, dispo, mon]);
+  const last = W[W.length - 1].d, mine = it => !myName || it.people.some(p => p.toLowerCase() === String(myName).toLowerCase());
+  const until = (it, d) => (it.to === it.from ? "" : it.to === d ? "dernier jour" : "jusqu'au " + fd(it.to));
+  const card = { background: T.card, borderRadius: 14, padding: "10px 12px", boxShadow: T.shadowCard, boxSizing: "border-box" };
+  return <section aria-label="Planning de la semaine" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <button type="button" onClick={() => setMon(addDaysIso(mon, -7))} aria-label="Semaine précédente" style={{ ...btn("ghost", "sm"), minWidth: 44, minHeight: 44 }}>‹</button>
+      <b style={{ flex: 1, textAlign: "center", fontFamily: T.fontDisplay, fontWeight: 500, fontSize: FZ.lg, color: T.ink900 }}>{fd(mon)} → {fd(last)}</b>
+      <button type="button" onClick={() => setMon(addDaysIso(mon, 7))} aria-label="Semaine suivante" style={{ ...btn("ghost", "sm"), minWidth: 44, minHeight: 44 }}>›</button>
+    </div>
+    <div role="group" aria-label="Filtres du planning" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none" }}>
+      {!cdpMode && <><Chip on={who === "all"} onClick={() => setWho("all")} style={{ flex: "none", minHeight: 36 }}>Toute l'équipe</Chip>
+        {myName && techs.some(t => t.toLowerCase() === String(myName).toLowerCase()) && <Chip on={who === "me"} onClick={() => setWho("me")} style={{ flex: "none", minHeight: 36 }}>Moi</Chip>}</>}
+      {mon !== mondayOf(t0) && <Chip on={false} onClick={() => setMon(mondayOf(t0))} style={{ flex: "none", minHeight: 36 }}>Cette semaine</Chip>}
+      {!cdpMode && pendN > 0 && <Chip on={false} onClick={onDemandes} count={pendN} style={{ flex: "none", minHeight: 36 }}>Demandes</Chip>}
+    </div>
+    {(() => { const seen = new Set(); return W.map(day => { const L = cdpMode ? [] : day.items.filter(it => who === "all" || mine(it)), past = day.d < t0, isT = day.d === t0, sl = slotOf(day.d);
+      return <div key={day.d}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "10px 2px 6px", fontSize: FZ.md, fontWeight: 600, color: past ? T.ink500 : T.ink900 }}>
+          <span style={isT ? { textDecoration: "underline", textUnderlineOffset: 4 } : undefined}>{isT ? "Aujourd'hui, " : ""}{fdd(day.d)}</span>
+          {!cdpMode && <span style={{ fontSize: FZ.xs, fontWeight: 400, color: T.ink500 }}>{L.length ? L.length + " intervention" + (L.length > 1 ? "s" : "") : "aucune intervention"}</span>}
+        </div>
+        {cdpMode ? <div style={{ ...card, display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ flex: 1, fontSize: FZ.sm, color: T.ink700 }}>{past ? "passé" : !sl ? "—" : sl.state === "full" ? "Complet" : sl.state === "lock" ? "Réservations fermées" : sl.state === "some" ? "Possible sous réserve d'acceptation" : "Libre"}</span>
+            {!past && sl && (sl.state === "free" || sl.state === "some") && <Btn size="sm" onClick={() => onRequest(day.d)}>Proposer ce jour</Btn>}
+          </div>
+        : L.map(it => <button key={it.id} type="button" onClick={() => onOpenInter(it.id)} aria-label={"Ouvrir l'intervention " + it.id}
+            style={{ ...card, display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", gap: 10, width: "100%", border: "none", textAlign: "left", cursor: "pointer", fontFamily: T.font, color: T.ink900, marginBottom: 6, minHeight: 56 }}>
+            <span style={{ fontSize: FZ.sm, fontWeight: 500, color: T.ink700, overflowWrap: "anywhere" }}>{it.people.join(", ")}</span>
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}><PjPlate pj={it.pj} /><span style={{ fontSize: FZ.sm, fontWeight: 500, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.type || it.st || "Intervention"}</span></span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, fontSize: FZ.xs, color: T.ink500 }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", flex: "none", background: colorOf(it.st) }} />{[it.st === "À planifier" ? "dates à confirmer" : it.st, until(it, day.d), nomOf(it.pj)].filter(Boolean).join(" · ")}</span>
+            </span></button>)}
+        {!cdpMode && day.off.filter(o => (who === "all" || o.name.toLowerCase() === String(myName || "").toLowerCase()) && !seen.has(o.name + o.to) && seen.add(o.name + o.to)).map(o => <div key={o.name} style={{ fontSize: FZ.xs, color: T.ink500, padding: "8px 12px", border: "1px dashed " + T.line, borderRadius: 12, marginBottom: 6 }}>{o.name} : {o.why.toLowerCase()}{o.to !== day.d ? " jusqu'au " + fd(o.to) : ""}</div>)}
+      </div>; }); })()}
+  </section>;
+}
+function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin, nomOf, me, myName, myPjs, onOpenInter, onTeam, onRequest, onAnswer, onCancel, onDelete, onMove, dispo, onDispo, onChangeDates, onCancelChange, onAnswerChange }) {
+  const t0 = todayIso(), phone = useIsPhone();
   const [z, setZ0] = useState(() => { try { const v = localStorage.getItem("enogia_sav_zoom"); return v != null && ZOOMS[+v] ? +v : 3; } catch (e) { return 3; } });
   const setZ = n => { const v = Math.max(0, Math.min(ZOOMS.length - 1, n)); setZ0(v); try { localStorage.setItem("enogia_sav_zoom", String(v)); } catch (e) { /* stockage indisponible */ } };
   const colPx = ZOOMS[z], labW = 170;
@@ -695,7 +749,10 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch(T.amber100, T.card), { border: "1.5px dashed " + T.amber500 })}Ma demande en attente</span>{lockTo && <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch("color-mix(in srgb, " + T.ink300 + " 30%, transparent)", T.surfaceAlt))}Réservation fermée jusqu'au {fdd(addDaysIso(lockTo, -1))}</span>}</>}
     <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{sw(hatch("color-mix(in srgb, " + T.ink300 + " 18%, transparent)", T.card), { border: "1px solid " + T.line })}Samedi, dimanche</span>{!cdpMode && <><span style={{ flex: 1 }} /><HowTo>Glisser une barre : un autre jour change les dates (même durée), une autre ligne change le technicien ; un clic l'ouvre. « ＋ » dans la ligne Demandes (au survol) : demander une intervention ce jour-là.</HowTo></>}
   </div>;
+  const slotMap = {}; slots.forEach(x => { slotMap[x.d] = x; });
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    {phone ? <SavPhonePlan {...{ inters, techs, dispo, nomOf, onOpenInter, cdpMode, onRequest, myName }} slotOf={d => slotMap[d]} pendN={pend.length + chgs.length}
+      onDemandes={() => { const el = document.getElementById("e-sav-dem"); if (el) el.scrollIntoView({ behavior: smooth(), block: "start" }); }} colorOf={st => barColor(st)[1]} /> :
     <div style={{ background: T.card, boxShadow: T.shadowCard, borderRadius: 20, overflow: "hidden" }}>
       {tools}
       <div ref={scRef} onScroll={onScroll} style={{ overflowX: "auto", overflowY: "hidden" }}>
@@ -755,9 +812,9 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
         </div>
       </div>
       {legend}
-    </div>
+    </div>}
     {canEdit ? <>
-      <Panel soft icon="comments" level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>Demandes des chefs de projet {pend.length + chgs.length > 0 && <span style={{ fontSize: 13, fontWeight: 500, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{pend.length + chgs.length}</span>}</span>}>
+      <div id="e-sav-dem" style={{ scrollMarginTop: 72 }} /><Panel soft icon="comments" level={2} title={<span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>Demandes des chefs de projet {pend.length + chgs.length > 0 && <span style={{ fontSize: 13, fontWeight: 500, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{pend.length + chgs.length}</span>}</span>}>
         {/* v793 (maquette v793, C1) : une demande en attente n'est pas un retard : plus de trait orange ni de date orange ; la date passe en rouge seulement une fois dépassée */}
         {chgs.map(d => { const c = changeOf(d), I = d.iid ? inters[d.iid] : null; return <div key={"c" + d.id} className="e-dem-row" style={{ display: "flex", gap: "8px 12px", alignItems: "center", flexWrap: "wrap", padding: "8px 6px", borderRadius: 12 }}>
           <DateChip d={c.date} tone={c.date && c.date < todayIso() ? "bad" : ""} /><PjPlate pj={d.pj} /><span style={{ flex: "1 1 260px", minWidth: 0, fontSize: FZ.sm, color: T.ink900 }}><b style={{ fontWeight: 600 }}>Changement de date demandé</b> · {d.obj || "—"}

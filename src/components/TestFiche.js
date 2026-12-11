@@ -218,9 +218,9 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
       <span style={{ fontSize: 12, fontWeight: 500, color: ink ? inkOn(T.ink900) : T.ink500 }}>{last ? "Dernière étape" : right ? "Suivante →" : "← Précédente"}</span>{last ? "Récapitulatif et signature →" : num[x.id] + " " + x.title}</button>; };
   const ids = new Set(list.map(x => x.id));
   const famRows = pr.byChap.map((c, i) => ({ id: c.id, title: c.title, d: c.valid, t: c.total, bad: c.pb, badWord: " problème" + (c.pb > 1 ? "s" : ""), color: famColor(i) }));
-  return <div role="dialog" aria-modal="true" aria-label={"Livret de configuration" + (r ? " " + r.pj : "")} className="enogia-book-reader" onMouseDown={e => { if (e.target === e.currentTarget && !fin) onClose(); }}
+  return <div role="dialog" aria-modal="true" aria-label={"Livret de configuration" + (r ? " " + r.pj : "")} className="enogia-book-reader e-ckdlg-wrap" onMouseDown={e => { if (e.target === e.currentTarget && !fin) onClose(); }}
     style={{ position: "fixed", inset: 0, zIndex: 10020, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12, fontFamily: T.font }}>
-    <div style={{ width: "min(1600px,100%)", height: "96dvh", display: "flex", flexDirection: "column", background: T.card, borderRadius: 20, boxShadow: T.shadowLg, overflow: "hidden", color: T.ink900, position: "relative" }}>
+    <div className="e-ckdlg" style={{ width: "min(1600px,100%)", height: "96dvh", display: "flex", flexDirection: "column", background: T.card, borderRadius: 20, boxShadow: T.shadowLg, overflow: "hidden", color: T.ink900, position: "relative" }}>
       <header style={{ display: "flex", alignItems: "center", gap: "8px 12px", padding: "12px 20px", borderBottom: "1px solid " + T.line, minWidth: 0, flexWrap: "wrap" }}>
         <span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xl, fontWeight: 500, whiteSpace: "nowrap" }}>{book.title || BOOK_DOC.title}</span>
         {book.ref && <span className="e-flow-lead" style={{ fontSize: 13, color: T.ink500, fontFamily: T.fontMono, whiteSpace: "nowrap" }}>{book.ref}</span>}
@@ -238,6 +238,10 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
         </div>
         <Frise label="Familles du livret" groups={book.chapters.map((c, i) => ({ id: c.id, title: c.title, color: famColor(i), cells: c.steps.map(x => ({ id: x.id, title: withNum(num[x.id], x.title), st: !check ? "" : stepStatus(rows[x.id]) === "pb" ? "bad" : (rows[x.id] || {}).v ? "ok" : "" })) }))}
           cur={recap ? "" : s && s.id} canGo={id => reach(all.findIndex(x => x.id === id))} onPick={go} />
+        {/* v840 (lot 4 du téléphone) : sous 700 px, le sommaire numéroté devient une liste (la colonne de gauche est cachée) */}
+        <select className="e-flow-psel e-sel" aria-label="Étape du livret" value={recap ? "__recap" : s ? s.id : ""} onChange={e => (e.target.value === "__recap" ? toRecap() : go(e.target.value))}>
+          {book.chapters.map(c => <optgroup key={c.id} label={c.title}>{c.steps.map(x => <option key={x.id} value={x.id} disabled={!reach(all.findIndex(y => y.id === x.id))}>{withNum(num[x.id], x.title, " · ")}</option>)}</optgroup>)}
+          {check && <option value="__recap">Récapitulatif et signature</option>}</select>
       </div>
       <div className="enogia-book-cols e-flow-body" style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "280px minmax(0,1fr)" }}>
         <nav aria-label="Sommaire du livret" style={{ borderRight: "1px solid " + T.line, background: T.surface, padding: "14px 12px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 2 }}>

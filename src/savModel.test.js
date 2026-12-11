@@ -141,3 +141,25 @@ test("priorité P1 à P5, anciennes valeurs reprises", () => {
   expect(prioOf({ prio: "P4" })).toBe("P4"); expect(prioOf({})).toBe("P3"); expect(prioRank({ prio: "P2" })).toBe(2);
   expect(isHighPrio({ prio: "P2" })).toBe(true); expect(isHighPrio({ prio: "P3" })).toBe(false); expect(isHighPrio({ prio: "h" })).toBe(true);
 });
+
+describe("v840 : la semaine du planning SAV, jour par jour (téléphone)", () => {
+  const { weekDays } = require("./savModel");
+  const inters = {
+    "INT-1": { pj: "PJ906", a: "2026-12-07", b: "2026-12-09", resp: "Sam", who: ["Lou"], st: "Planifiée", type: "Maintenance" },
+    "INT-2": { pj: "PJ907", a: "2026-12-10", b: "2026-12-10", resp: "Lou", st: "À planifier" },
+    "INT-3": { pj: "PJ908", a: "2026-12-08", b: "2026-12-08", resp: "Noa", st: "Annulée" },
+  };
+  const dispo = { Noa: { days: { "2026-12-10": "conge", "2026-12-11": "conge", "2026-12-14": "conge" } }, Eve: { exclu: true } };
+  const W = weekDays(inters, ["Sam", "Lou", "Noa", "Eve"], dispo, "2026-12-07");
+  test("5 jours ouvrés, une intervention une seule fois, responsable d'abord", () => {
+    expect(W.map(x => x.d)).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]);
+    expect(W[0].items).toHaveLength(1);
+    expect(W[0].items[0].people).toEqual(["Sam", "Lou"]);
+    expect(W[1].items.map(i => i.id)).toEqual(["INT-1"]); // annulée absente
+    expect(W[3].items.map(i => i.id)).toEqual(["INT-2"]);
+  });
+  test("une absence dit son dernier jour, week-end compris ; hors ressources n'est pas une absence", () => {
+    expect(W[3].off).toEqual([{ name: "Noa", why: "Congés", to: "2026-12-14" }]);
+    expect(W[0].off).toEqual([]);
+  });
+});

@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v840",
+    date: "2026-12-11",
+    title: "V840 : SAV et Tests au téléphone",
+    items: [
+      { t: "SAV / MES", d: "Au téléphone, le planning se lit jour par jour (qui, quel PJ, jusqu'à quand, les absences) et les tickets en cartes, « Nouveau ticket » toujours en bas." },
+      { t: "Tests", d: "Au téléphone, la checklist de debug et le livret s'ouvrent en plein écran : rubrique ou étape choisie dans une liste, OK et NOK en grands boutons." },
+    ] },
+  {
     id: "2026-12-v839",
     date: "2026-12-11",
     title: "V839 : la Liste et l'accueil au téléphone",

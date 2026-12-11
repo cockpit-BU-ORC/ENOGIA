@@ -329,3 +329,20 @@ export function planDays(today, inters) {
 }
 // interventions datées sans technicien (ligne « Non attribué » du planning)
 export const unassigned = inters => Object.entries(inters || {}).filter(([, i]) => i && i.a && i.b && i.st !== "Annulée" && !interTeam(i).length).map(([id, i]) => ({ id, from: i.a, to: i.b, pj: i.pj, type: i.type, st: i.st })).sort((a, b) => a.from.localeCompare(b.from));
+
+// v839+1 (lot 4 du téléphone, maquette v840 validée) : la semaine du planning SAV lue jour par jour (5 jours ouvrés depuis le lundi) —
+// pour chaque jour, ses interventions (une seule fois, l'équipe dedans, le responsable d'abord) et les absences de l'équipe avec leur
+// dernier jour ; mêmes règles que la grille (planBars : datée et non annulée ; unavailableWhy ; « hors ressources » n'est pas une absence)
+export function weekDays(inters, techs, dispo, monday) {
+  const days = workDaysFrom(monday, 5), bars = planBars(inters, techs);
+  const nextWork = d => { let x = addD(d, 1); while ([0, 6].includes(new Date(x + "T12:00:00").getDay())) x = addD(x, 1); return x; };
+  return days.map(d => {
+    const by = {};
+    Object.entries(bars).forEach(([t, L]) => L.forEach(b => { if (b.from > d || b.to < d) return;
+      const it = by[b.id] = by[b.id] || { id: b.id, pj: b.pj, type: b.type, st: b.st, from: b.from, to: b.to, people: [] };
+      if (b.lead) it.people.unshift(t); else it.people.push(t); }));
+    const off = (techs || []).map(t => { const why = unavailableWhy(dispo, t, d); if (!why || why === "hors ressources") return null;
+      let to = d; for (let n = nextWork(d); unavailableWhy(dispo, t, n) === why; n = nextWork(n)) to = n; return { name: t, why, to }; }).filter(Boolean);
+    return { d, items: Object.values(by).sort((a, b) => (a.people[0] || "").localeCompare(b.people[0] || "", "fr") || a.from.localeCompare(b.from)), off };
+  });
+}

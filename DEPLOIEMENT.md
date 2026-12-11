@@ -7555,3 +7555,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Rien ne change au-dessus de 700 px, sauf le fondu d'une barre d'onglets qui déborde (vérifié dans la galerie).
 - Aucune clé `localStorage`, aucune règle Firestore nouvelle.
 - Fichiers : src/components/ListPhone.js (+ test), src/components/TableView.js, src/components/SharedUI.js, src/components/PlanSwitch.js, src/components/RoleHome.js, src/styles.css, scripts/gen-icons.js, src/iconPaths.js.
+
+## V840 — SAV et Tests au téléphone (lot 4)
+
+- Demandé : « Go, lot 4 » sur la maquette `maquettes-design/v840-telephone-lot4.html`.
+- SAV › Planning, sous 700 px : la grille personnes × jours devient la semaine lue jour par jour (`SavPhonePlan`, calcul `weekDays` de src/savModel.js, testé) : cartes d'intervention (équipe, plaque, type, état, « jusqu'au … », client) qui ouvrent l'intervention ; absences en une ligne, une seule fois dans la semaine ; ‹ › par semaine, Toute l'équipe / Moi / Cette semaine / Demandes (descend aux demandes). Vue chef de projet : l'état de chaque jour et « Proposer ce jour », sans les noms.
+- SAV › Tickets, sous 700 px : cartes (plaque, client, priorité, type · étape · responsable, mise à jour) au lieu du tableau ; toucher une carte ouvre sa fiche dessous ; « ＋ Nouveau ticket » fixé au-dessus du menu du téléphone.
+- Tests : checklist (`CheckDialog`) et livret (`BookReader`) en plein écran sous 700 px ; colonne des rubriques / sommaire et colonne d'avancement cachées, remplacées par une liste (`.e-flow-psel`) ; une seule zone qui défile ; OK / NOK en deux boutons de 44 px.
+- Rien ne change au-dessus de 700 px (vérifié dans la galerie).
+- Aucune clé `localStorage`, aucune règle Firestore nouvelle.
+- Fichiers : src/savModel.js (+ test), src/components/SavPage.js, src/components/CheckList.js, src/components/TestFiche.js, src/styles.css.

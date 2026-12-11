@@ -2673,4 +2673,8 @@ export const RELEASE_CATALOG = [
     ["Accueil", "Sous 700 px : chiffres clés en 2 × 2, Prochains départs (grand) en J-x / plaque puis client / écart, liens d'un cadran séparés à 44 px."],
     ["Onglets", "Tabs et PlanSwitch : une barre plus large que l'écran se fond au bord qui continue et ramène l'onglet ouvert au milieu (trackTabs), onglets de 44 px au téléphone."],
   ] },
+  { v: "840", t: "SAV et Tests au téléphone", items: [
+    ["SAV / MES", "Sous 700 px : le planning devient la semaine lue jour par jour (weekDays de savModel, testé : interventions datées et non annulées, l'équipe avec le responsable d'abord, absences avec leur dernier jour, une fois par semaine), filtres Toute l'équipe / Moi / Demandes, ‹ › par semaine ; vue chef de projet : l'état du jour et « Proposer ce jour ». Tickets en cartes (plaque, client, priorité, type · étape · responsable, mise à jour), la fiche dessous, « ＋ Nouveau ticket » fixé au-dessus du menu."],
+    ["Tests", "Sous 700 px : checklist (CheckDialog) et livret (BookReader) en plein écran, rubriques / sommaire dans une liste (.e-flow-psel), une seule zone qui défile, OK / NOK en deux boutons de 44 px sur toute la largeur."],
+  ] },
 ];
