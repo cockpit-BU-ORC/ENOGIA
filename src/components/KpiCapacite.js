@@ -13,7 +13,7 @@ import { askConfirm } from "../confirm";
 import { ComposedChart, BarChart, LineChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine, LabelList } from "recharts";
 import { createPortal } from "react-dom";
 import { T, FZF as FZ, btn, inkOn, glassPanel } from "../theme";
-import { Segmented, NavIcon, tableTh, Tabs } from "./SharedUI";
+import { Segmented, NavIcon, tableTh, Tabs, linkBtn } from "./SharedUI";
 import { Answer } from "./KpiStory";
 import { PjPlate, GAMME_COLORS } from "../pjMeta";
 import { chartAnim } from "../scrollMode";
@@ -141,7 +141,7 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
       <span style={{ flex: 1 }} />
       <button type="button" aria-haspopup="dialog" onClick={() => setHyp(1)} style={{ ...btn("sec", "sm"), gap: 6 }}><NavIcon name="settings" size={14} />Hypothèses{nFix ? " · " + nFix + " fixée" + (nFix > 1 ? "s" : "") : ""}</button>
     </div>
-    <Tabs label="Capacité" value={tab} onChange={setTab} style={{ marginBottom: 12 }} tabs={[{ id: "ca", label: "Chiffre d'affaires" }, { id: "charge", label: "Charge de l'atelier" }, { id: "det", label: "Détails" }]} />
+    <Tabs label="Capacité" value={tab} onChange={setTab} style={{ marginBottom: 12 }} tabs={[{ id: "ca", label: "Chiffre d'affaires", badge: fCA(pot) }, { id: "charge", label: "Charge de l'atelier", badge: nf(C.pct) + " %", warn: C.pct > 100 + R.tol }, { id: "det", label: "Détails" }]} />
     {tab === "ca" ? <div role="tabpanel" aria-label="Chiffre d'affaires" className="enogia-page-in" style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <section style={card()} aria-label={"CA possible en " + year}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}><h2 style={h3()}>CA possible en {year}</h2><span style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{fCA(pot)}</span></div>
@@ -152,7 +152,7 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
     <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,210px),1fr))" }}>
       <Kpi l="CA déjà au planning" v={fCA(C.caSig)} s={pl(C.nCa) + " qui partent en " + year} />
       <Kpi l="CA si le pipe signe" v={fCA(caTot)} s={"+ " + pl(C.nU) + " à signer"} />
-      <Kpi l="CA encore possible" v={"+ " + fCA(C.caLibre)} s={"en remplissant l'atelier à " + R.tgt + " %"} />
+      <Kpi l="CA encore possible" v={"+ " + fCA(C.caLibre)} s={<>en remplissant l'atelier à {R.tgt} % · <button type="button" onClick={() => setTab("charge")} style={linkBtn()}>voir la charge</button></>} />
     </div>
     <div style={{ display: "grid", gap: 12, alignItems: "start", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,560px),1fr))" }}>
       <section style={card()} aria-label={"Le pipe " + year + " par gamme"}><h2 style={h3()}>Le pipe {year}, par gamme</h2>

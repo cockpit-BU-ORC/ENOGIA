@@ -7475,6 +7475,7 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
   - **Chiffre d'affaires** : CA possible, CA au planning / si le pipe signe / encore possible, pipe par gamme (+ / −), CA cumulé.
   - **Charge de l'atelier** : charge avec le pipe, heures libres jusqu'à la cible, mois le plus chargé ; combien de machines je peux encore mettre, charge mois par mois, leviers, machines fabricables par mois.
   - **Détails** : ressources, coût d'un arrêt, temps et charge par gamme, détail mensuel, machines reprises du planning.
+- Maquette `maquettes-design/v830-capacite-onglets.html` (« Go, ajoute les chiffres ») : chaque onglet porte son chiffre clé (CA possible ; charge en %, rouge au-delà de la tolérance) ; « voir la charge » sous « CA encore possible » ouvre l'onglet Charge.
 - « Hypothèses » s'ouvre dans une fenêtre (en-tête et boutons fixes, seul le contenu défile ; Échap ou clic à côté pour fermer) ; « Régler » d'un bloc l'ouvre sur son étape.
 - Aucune clé `localStorage` (le sous-onglet revient sur Chiffre d'affaires). Fichier : src/components/KpiCapacite.js.
 
