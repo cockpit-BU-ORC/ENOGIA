@@ -1,6 +1,7 @@
 // v321 (revue, point 7) : les pages de la galerie ?demo et du test des pages — chaque entrée rend une page avec les données d'exemple.
 // Ajouter ici toute nouvelle page (une ligne) : elle est alors vérifiée à chaque série de tests et visible dans la galerie.
 import { setPjEtats } from "../pjEtat";
+import { PhoneNav } from "../components/PhoneNav";
 import { notify, Btn } from "../components/SharedUI"; // v515 : la galerie dit où mène un bouton
 import { DEMO_META } from "./demoData"; // v443 (audit, G4)
 import { demandesFor } from "../demandes";
@@ -224,6 +225,15 @@ function Cloche() { const [cm, setCm] = useState(DEMO_COMMENTS);
   return <div style={{ display: "flex", justifyContent: "flex-end", minHeight: 520 }}><MentionBell me={DEMO_ME.email} comments={cm} data={DEMO_ROWS} onOpen={no} canSeePrivate assignments={asg} pjChanges={chg} actions={DEMO_ACTS}
     panel={<ATraiter popup comments={cm} resolveComment={resolve} />} closeKey="x" /></div>; }
 
+// v836 : menu du téléphone (PhoneNav) — visible seulement sous 700 px (galerie « Téléphone »)
+function PhoneNavDemo() { const [v, setV] = useState("home"), [open, setOpen] = useState(false);
+  const it = (id, l, icon, extra) => ({ id, l, icon, on: v === id, go: () => setV(id), ...extra });
+  const tree = [{ g: "", items: [it("home", "Accueil", "home")] },
+    { g: "Opérations", items: [it("planning", "Planning", "navPlanning", { subs: [{ l: "Liste" }, { l: "Gantt" }, { l: "Calendrier" }] }), it("tests", "Tests", "navTests"), it("prodatelier", "Production ORC", "factory"), it("achats", "Achats / Appro", "navAchats"), it("sav", "SAV / MES", "navSav", { badge: 2, late: true }), it("demandes", "Demandes", "navDemandes", { badge: 3 })] },
+    { g: "Pilotage", items: [it("projets", "Projets", "navProjets"), it("passport", "Passeport ORC", "passport"), it("pilotage", "KPI", "navPilotage")] }];
+  return <div style={{ minHeight: 520 }}><p style={{ fontSize: 14 }}>Page ouverte : <b>{v}</b> (le menu n'apparaît que sous 700 px)</p>
+    <PhoneNav tree={tree} email="demo@exemple.fr" role="cdp" open={open} setOpen={setOpen} /></div>; }
+
 // v326 : SAV / MES — équipe SAV (tout) et chef de projet (lecture, planning sur une ligne, demandes)
 // window.__savLast : dernier enregistrement simulé (pour vérifier le glisser à l'écran)
 const savApi = { put: async (c, id, d) => { if (typeof window !== "undefined") window.__savLast = { c, id, d }; return true; }, del: async () => true, setField: async () => true };
@@ -360,6 +370,7 @@ export const DEMO_PAGES = [
   { id: "sav-kpi", label: "SAV · KPI", Render: () => <SavDemo level="w" sub0="kpi" />, expect: ["Affectation de l'équipe", "Interventions", "Finance"] },
   { id: "sav-parc", label: "SAV · parc", Render: () => <SavDemo level="w" sub0="parc" />, expect: ["PJ214", "Premium"] },
   { id: "bell", label: "Cloche", Render: Cloche, expect: [] },
+  { id: "phone-nav", label: "Menu du téléphone", Render: PhoneNavDemo, expect: [] },
   { id: "workshop", label: "Écran atelier", Render: () => <WorkshopScreen data={DEMO_ROWS} productionExclusions={{}} closurePeriods={[]} changeLog={[]} darkMode={false} onClose={no} />, expect: ["Cette semaine"] },
   { id: "inbox", label: "Notifications", Render: ATraiter, expect: ["À valider", "PJ901"] },
   { id: "table", label: "Liste", Render: Liste, expect: ["PJ901", "Papeterie du Nord"] },

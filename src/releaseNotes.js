@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v837",
+    date: "2026-12-11",
+    title: "V837 : un vrai menu au téléphone",
+    items: [
+      { t: "Téléphone", d: "En bas : Accueil, trois pages que vous choisissez et « Plus », qui ouvre tout le menu avec une recherche ; « ＋ » met une page dans le menu du bas. La barre du haut tient sur une ligne et se cache quand on descend." },
+    ] },
+  {
     id: "2026-12-v836",
     date: "2026-12-11",
     title: "V836 : le sizer en PDF, la recherche par élément",

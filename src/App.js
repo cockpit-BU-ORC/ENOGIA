@@ -44,6 +44,7 @@ import { ArrangeCtx } from "./components/Arrange"; // v235 : cadrans partagés, 
 import { backdropStyle, halosStyle } from "./pageBackdrop"; // v225 : un fond léger par page
 import { useA11yFallback } from "./a11yFallback";
 import { readUrlState, urlSub, writeUrlState, URL_VIEWS } from "./urlState";
+import { PhoneNav } from "./components/PhoneNav"; // v836 : menu du bas et feuille « Plus » du téléphone
 import { ManagerAccessNotice, NavIcon, Hl, EmptyState, LoadingSkeleton, PageHead, notify, Toaster } from "./components/SharedUI";
 import { PagePop } from "./components/PagePop";
 import { burstAt, confetti, installCheckboxFx } from "./validateFx"; // v524 : machine expédiée
@@ -105,7 +106,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-11-v836-sizer-pdf";
+const APP_BUILD_VERSION = "2026-12-11-v837-telephone-menu";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois, au montage
@@ -1160,6 +1161,8 @@ export default function App(){
   // v195 (demandé : « garder la mini-barre en auto ; la flèche du bas ouvre la barre en entier ») : plus d'ouverture au survol.
   // La flèche ouvre le menu complet par-dessus la page ; il se replie seul quand on choisit une page ou quand la souris le quitte.
   const [navPeek,setNavPeek]=useState(false),navPeekT=useRef(0);
+  const [phoneMenu,setPhoneMenu]=useState(false); // v836 : feuille « Plus » du téléphone (aussi ouverte par ☰)
+  const isPhoneW=()=>{try{return window.matchMedia("(max-width: 700px)").matches;}catch(e){return false;}};
   // v204 : plan de l'onglet Planificateur (planning/plan, préfixe beta_ en bêta), lu seulement quand l'onglet est ouvert par le propriétaire
   const [planDoc,setPlanDoc]=useState(null),[planLoaded,setPlanLoaded]=useState(false);
   // v219 : le plan est aussi lu dans le Manager (charge des KPI d'après le planificateur)
@@ -1349,7 +1352,7 @@ export default function App(){
   return(<>{justLoggedIn&&loginLayer}<MentionCtx.Provider value={mentionCtx}><ChangeMarksContext.Provider value={changeMarks}><div className="enogia-fade-in enogia-shell" style={{fontFamily:T.font,fontSize:FZ.md,...halosStyle(),minHeight:"100vh",color:T.ink900,display:"flex"}}>
     <style>{"*{box-sizing:border-box;}"}</style>
     <Toaster/>
-    {navBack&&navBack.at===view&&<button type="button" className="e-btn e-btn-sec" onClick={()=>{const b=navBack;menuNavRef.current=true;setNavBack(null);if(b.before)b.before();if(b.mgrTab)setManagerTab(b.mgrTab);setView(b.view);}} aria-label={"Retour : "+navBack.label} style={{...btn("sec","sm"),position:"fixed",left:"50%",bottom:16,transform:"translateX(-50%)",zIndex:60,boxShadow:T.shadowLg,borderRadius:999,gap:6}}><NavIcon name="caretLeft" size={14}/>{navBack.auto?"Retour : "+navBack.label:"Retour au "+navBack.label}</button>}{/* v671 ; v767 : retour posé tout seul */}
+    {navBack&&navBack.at===view&&<button type="button" className="e-btn e-btn-sec" onClick={()=>{const b=navBack;menuNavRef.current=true;setNavBack(null);if(b.before)b.before();if(b.mgrTab)setManagerTab(b.mgrTab);setView(b.view);}} aria-label={"Retour : "+navBack.label} style={{...btn("sec","sm"),position:"fixed",left:"50%",bottom:"calc(16px + var(--e-bottom-safe, 0px))",transform:"translateX(-50%)",zIndex:60, /* v836 : au-dessus du menu du bas */boxShadow:T.shadowLg,borderRadius:999,gap:6}}><NavIcon name="caretLeft" size={14}/>{navBack.auto?"Retour : "+navBack.label:"Retour au "+navBack.label}</button>}{/* v671 ; v767 : retour posé tout seul */}
     {presentation&&<button onClick={()=>setPresentation(false)} title="Quitter le mode présentation (Échap)" className="enogia-btn-tap" style={{position:"fixed",right:16,bottom:16,zIndex:10010,border:"none",borderRadius:999,padding:"8px 16px",background:T.ink900,color:T.surface,fontFamily:T.font,fontSize:FZ.xs,fontWeight:500,cursor:"pointer",boxShadow:T.shadowFloat}}>Mode présentation · Quitter (Échap)</button>}
     {screenOpen&&<React.Suspense fallback={null}><WorkshopScreen data={dataWithOverrides} productionExclusions={productionExclusions} closurePeriods={closurePeriods} changeLog={changeLog} darkMode={darkMode} onClose={()=>setScreenOpen(false)}/></React.Suspense>}
     {loggedIn&&!justLoggedIn&&!screenOpen&&overridesLoaded&&unseenReleases.length>0&&<React.Suspense fallback={null}><ReleasePopup releases={unseenReleases} userName={authorName} onClose={markReleasesSeen} onGo={v=>{setCalSel(null);setView(v);}} canGo={v=>v==="home"||v==="manager"?(v==="home"||mgrOk):VIEWS.some(x=>x.id===v)||(v==="sav"&&canSav)}/></React.Suspense>}
@@ -1358,10 +1361,11 @@ export default function App(){
 
     {/* ── Rail de navigation : icônes de vue + accès Manager + mode sombre ── */}
     {/* v754 : position écrite sur place — sur tablette (Chrome Android) le lien restait dans la page, bande blanche à liseré à gauche */}<a href="#enogia-main" className="enogia-skip" style={{position:"fixed",left:12,top:-48,zIndex:11000}} onClick={e=>{e.preventDefault();const m=document.getElementById("enogia-main");if(m){m.focus();m.scrollIntoView&&m.scrollIntoView({block:"start"});}}}>Aller au contenu</a>
-    {!navPin&&<div aria-hidden="true" onMouseEnter={()=>{clearTimeout(navPeekT.current);navPeekT.current=setTimeout(()=>setNavPeek(true),150);}} onMouseLeave={()=>{if(!navPeek)clearTimeout(navPeekT.current);}} style={{position:"fixed",left:0,top:0,bottom:0,width:8,zIndex:29}}/>}
+    {!navPin&&<div aria-hidden="true" className="e-nav-peek-edge" onMouseEnter={()=>{clearTimeout(navPeekT.current);navPeekT.current=setTimeout(()=>setNavPeek(true),150);}} onMouseLeave={()=>{if(!navPeek)clearTimeout(navPeekT.current);}} style={{position:"fixed",left:0,top:0,bottom:0,width:8,zIndex:29}}/>}
     {/* v333 (audit tablette) : au doigt, toucher à côté du menu ouvert le referme */}
     {coarse&&navPeek&&!navPin&&<div aria-hidden="true" onClick={()=>setNavPeek(false)} style={{position:"fixed",inset:0,zIndex:29}}/>}
-    {!navPin&&!navPeek&&<span aria-hidden="true" style={{position:"fixed",left:0,top:"50%",transform:"translateY(-50%)",width:4,height:56,borderRadius:"0 4px 4px 0",background:NAV.mark==="currentColor"?T.accent:NAV.mark,opacity:.55,zIndex:29,pointerEvents:"none"}}/>}
+    {!navPin&&!navPeek&&<span aria-hidden="true" className="e-nav-peek-handle" style={{position:"fixed",left:0,top:"50%",transform:"translateY(-50%)",width:4,height:56,borderRadius:"0 4px 4px 0",background:NAV.mark==="currentColor"?T.accent:NAV.mark,opacity:.55,zIndex:29,pointerEvents:"none"}}/>}
+    {currentUser&&<PhoneNav tree={NAV_TREE} email={currentUser.email} role={(profileOf(profiles,currentUser.email)||{}).role} open={phoneMenu} setOpen={setPhoneMenu}/>}
     <div className="e-nav-col" style={{width:navPin?240:0,flexShrink:0,position:"relative",zIndex:30,transition:"width var(--e-dur-in) var(--e-ease)"}}>{/* v514 : menu épinglé en verre, à 12 px du bord */}
     <nav className={"enogia-nav e-nav-float"+(NAV.industrial?" enogia-nav-ind":"")+(navPin?" e-nav-pinned":"")} data-open={navOpen?"1":"0"} aria-label="Pages" onMouseEnter={()=>clearTimeout(navPeekT.current)} onMouseLeave={()=>{clearTimeout(navHoverT.current);if(navPeek)closePeek(700);}} onKeyDown={e=>{if(e.key==="Escape"&&navPeek)setNavPeek(false);}} style={{"--nav-glass":NAV.glass||NAV.bg,"--nav-glass-bd":NAV.glassBd||NAV.border,"--nav-solid":NAV.bg,"--nav-glass-pin":T.mode==="dark"?"rgba(16,18,22,.42)":"rgba(255,255,255,.34)",width:navCompact?72:216,boxShadow:navOverlay&&navPeek?"12px 0 40px rgba(0,0,0,.35)":"none",transform:navOpen?"none":"translateX(-100%)",visibility:navOpen?"visible":"hidden",transition:"transform var(--e-dur-in) var(--e-ease), box-shadow var(--e-dur-in) ease, visibility var(--e-dur-micro) linear "+(navOpen?"0s":".22s"),flexShrink:0,background:NAV.bg,borderRight:"1px solid "+NAV.border,display:"flex",flexDirection:"column",alignItems:navCompact?"center":"stretch",padding:navCompact?"16px 0":"16px 10px",gap:4,position:navPin?"sticky":"fixed",top:0,left:0,zIndex:30,height:"100dvh",overflowY:"auto",overflowX:"hidden",scrollbarWidth:"none"}}>
       {/* v179 (demandé : « le logo en haut à gauche pour avoir le début de la page au même niveau ») : le logo ouvre le menu, en blanc sur le marine. */}
@@ -1413,7 +1417,7 @@ export default function App(){
       {/* Barre de marque — fine, claire, sans dégradé : l'identité tient au logo + à la typo, pas à un bloc de couleur */}
       {/* v179 : le logo passe en haut du menu (même ligne de départ que la page) ; la barre ne garde que les outils, sans fond ni filet. */}
       <div role="banner" id="enogia-bar" className={"enogia-bar"+(hdrHidden?" is-hidden":"")} style={{flexShrink:0,minHeight:56,display:"flex",alignItems:"center",gap:12,padding:"8px 28px",background:T.mode==="dark"?"rgba(18,20,24,.62)":"rgba(243,245,248,.62)",backdropFilter:"blur(18px) saturate(160%)",WebkitBackdropFilter:"blur(18px) saturate(160%)",borderBottom:"3px solid var(--page-accent, transparent)",flexWrap:"wrap",position:"sticky",top:0,zIndex:25}} /* v515 : barre du haut en verre */>
-        {!navPin&&<button type="button" onClick={()=>{clearTimeout(navPeekT.current);setNavPeek(v=>!v);}} aria-label="Menu (Ctrl + B)" title="Menu (Ctrl + B)" aria-expanded={navPeek} style={{border:"none",background:"transparent",width:34,height:34,borderRadius:8,display:"inline-grid",placeItems:"center",color:T.ink700,cursor:"pointer",marginLeft:-10}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>}
+        {!navPin&&<button type="button" onClick={()=>{if(isPhoneW()){setPhoneMenu(v=>!v);return;}clearTimeout(navPeekT.current);setNavPeek(v=>!v);}} aria-label="Menu (Ctrl + B)" title="Menu (Ctrl + B)" aria-expanded={navPeek||phoneMenu} style={{border:"none",background:"transparent",width:34,height:34,borderRadius:8,display:"inline-grid",placeItems:"center",color:T.ink700,cursor:"pointer",marginLeft:-10}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>}
         <div id="enogia-bar-title" style={{display:"flex",alignItems:"center",gap:"6px 12px",flexWrap:"wrap",minWidth:0,flex:"1 1 auto"}}/>{/* v382 : titre de la page (PageHead) */}
         <div id="enogia-bar-tools" style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}/>{/* v385 : outils de la page (BarTools) */}
         <div className="enogia-bar-right" aria-hidden={hdrHidden?"true":undefined} style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",opacity:hdrHidden?0:1,transform:hdrHidden?"translateY(-6px)":"none",visibility:hdrHidden?"hidden":"visible",transition:"opacity var(--e-dur-in) ease, transform var(--e-dur-in) var(--e-ease), visibility var(--e-dur-micro) linear "+(hdrHidden?".25s":"0s")}}>

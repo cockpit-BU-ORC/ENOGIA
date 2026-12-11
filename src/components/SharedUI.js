@@ -55,7 +55,7 @@ export function Toaster(){
     window.addEventListener("enogia:toast",on);return()=>{window.removeEventListener("enogia:toast",on);timers.forEach(clearTimeout);};
   },[]);
   if(!list.length)return null;
-  return(<div aria-live="polite" style={{position:"fixed",right:16,bottom:16,zIndex:10060,display:"flex",flexDirection:"column",gap:8,maxWidth:"min(420px,calc(100vw - 32px))",fontFamily:T.font}}>
+  return(<div aria-live="polite" style={{position:"fixed",right:16,bottom:"calc(16px + var(--e-bottom-safe, 0px))",zIndex:10060, /* v836 : au-dessus du menu du bas du téléphone */display:"flex",flexDirection:"column",gap:8,maxWidth:"min(420px,calc(100vw - 32px))",fontFamily:T.font}}>
     {list.map(t=>{const err=t.kind==="error",ok=t.kind==="ok";return(
       <div key={t.id} role={err?"alert":"status"} className={"enogia-toast"+(t.leaving?" is-leaving":"")} style={{display:"flex",alignItems:"flex-start",gap:10,background:T.card,color:T.ink900,border:"1px solid "+T.line,borderLeft:"4px solid "+(err?T.red500:ok?T.emerald500:T.teal500),borderRadius:12,padding:"10px 12px",boxShadow:T.shadowFloat,fontSize:FZ.sm,lineHeight:1.45}}>
         {startsWithEmo(t.message)?null:!err&&isSuccessMsg(t.message,t.kind)?<span aria-hidden="true" style={{display:"inline-flex",marginTop:1,fontSize:16,lineHeight:1.2}}>✅</span>:<span aria-hidden="true" style={{color:err?T.red600:ok?T.emerald600:T.teal600,display:"inline-flex",marginTop:1}}><NavIcon name={err?"warning":ok?"check":"inbox"} size={17}/></span>}

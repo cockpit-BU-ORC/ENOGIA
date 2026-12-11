@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- au téléphone (≤ 700 px), la navigation passe par `PhoneNav` (Accueil + 3 entrées choisies par chacun + « Plus ») : une nouvelle entrée du menu (`NAV_TREE`) y apparaît d'elle-même ; un élément fixé en bas de l'écran se pose au-dessus de `var(--e-bottom-safe)`, jamais à `bottom: 16` seul. (V837)
 - le sizer d'un PJ entre par l'import de son PDF (`readSizerText` + `readPdfLines` de src/sizerPdf.js, première page seulement, V836) ou du .xlsm dans le passeport (`readSizer`, src/sizer.js, testé : feuille « Output Projet » et pompe recommandée seulement, jamais les prix) et vit dans `pass[PJ].sizer` (`putSizer`, indices gardés) ; il se compare au prévu (`sizerGaps`) sans jamais l'écrire ; aucun sizer réel dans le dépôt. (V835)
 - la recherche d'un composant dans le parc passe par `compIndex` / `compMatches` (src/passportHome.js, testé), qui lisent la configuration par `configRows` (prévu et monté) ; jamais `pass[PJ].cfg` lu à part. (V833)
 - le S/N d'une machine se lit dans la fiche du PJ (`numSerie`), sinon dans le parc SAV ; une liste de S/N entre par l'import collé (`ImportPanel`, `parseSerieList` de src/serieList.js), jamais par un script ni un fichier dans le dépôt. (V831)
@@ -288,12 +289,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V837** : **Menu du téléphone** (`PhoneNav` : Accueil + 3 choisies + Plus, `enogia_phone_nav_<adresse>`), barre du haut d'une ligne, zone sûre `--e-bottom-safe`.
 - **V836** : **Sizer en PDF** (`readSizerText`, `sizerPdf.js`, pdf.js dans `public/vendor`) et **recherche par nom d'élément** dans le Passeport ORC (`compMatches`).
 - **V835** : **Sizer dans le Passeport ORC** : tuile Design de Configuration machine, import du .xlsm (`readSizer`, src/sizer.js), comparaison au prévu (`sizerGaps`).
 - **V834** : **Liste** : l'en-tête figé du tableau couvre la bande au-dessus de lui, plus de lignes visibles au-dessus des titres.
 - **V833** : **Chercher un composant dans le Passeport ORC** : la recherche de l'accueil trouve un composant (ex. CRN 20-12) et la liste de ses PJ (`compIndex`, `compMatches`).
 - **V831** : **S/N dans Configurations** (sous le nom, `snOf`) et « Importer des S/N… » (⋯), lecture de liste testée (`serieList.js`).
-- **V830** : **KPI Capacité en trois onglets** (Chiffre d'affaires, Charge de l'atelier, Détails), Hypothèses en fenêtre.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -7524,3 +7524,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Maquette du téléphone (`maquettes-design/v836-telephone.html`) mise à jour : le menu du bas = Accueil + 3 entrées choisies par chacun + Plus (pas Demandes d'office). Rien du téléphone n'est encore codé.
 - Aucune clé `localStorage`, aucune règle Firestore nouvelle.
 - Fichiers : src/sizer.js (+ test), src/sizerPdf.js, src/components/SizerPanel.js, src/passportHome.js (+ test), src/components/PassportHome.js, src/demo/demoPages.js, public/vendor/pdfjs-6.5.438/.
+
+## V837 — Un vrai menu au téléphone (lot 1)
+
+- Demandé : « Go, lot 1 » sur la maquette `maquettes-design/v836-telephone.html` (menu du bas configurable, pas Demandes d'office).
+- Sous 700 px : le menu latéral (barre d'icônes sans nom qui défilait de côté) est caché ; `PhoneNav` (src/components/PhoneNav.js) pose en bas Accueil, 3 entrées choisies et « Plus ». « Plus » et le ☰ de la barre du haut ouvrent une feuille qui monte du bas : toutes les entrées par rubrique (sous-pages écrites dessous), une recherche, et « ＋ » / « Dans le menu » pour choisir les 3 entrées (la 4e remplace la plus ancienne). Le nombre d'une entrée est en gris, en rouge seulement pour un retard.
+- Choix gardé sur l'appareil, par personne : clé `localStorage` **`enogia_phone_nav_<adresse>`** (liste d'id). Au départ selon le poste (`phoneDefaults`) : testeur Tests, SAV SAV / MES, chef de projet Planning / Passeport / Projets, atelier Production ORC, sinon Planning / Passeport / Tests, complété dans l'ordre du menu.
+- Barre du haut sur une ligne (titre, outils qui glissent de côté, recherche, cloche, compte), cibles de 44 px, qui se cache en descendant et revient en remontant (`hdrHidden`). Plus de bande ni de poignée du menu à gauche.
+- Zone sûre du bas `--e-bottom-safe` (64 px + zone de l'iPhone sous 700 px, 0 ailleurs) : « ← Retour », les messages (Toaster) et la barre d'action `ActionDock` (hors fenêtre) se posent au-dessus du menu du bas.
+- Galerie : page « Menu du téléphone » (`?demo&page=phone-nav`, fenêtre de 375 px). La coque réelle (barre du haut avec de vraies pages) n'est pas dans la galerie : à vérifier sur un téléphone en bêta.
+- Fichiers : src/components/PhoneNav.js, src/App.js, src/styles.css, src/components/SharedUI.js (Toaster), src/demo/demoPages.js.

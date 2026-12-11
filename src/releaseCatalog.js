@@ -2662,4 +2662,7 @@ export const RELEASE_CATALOG = [
   { v: "836", t: "Le sizer en PDF, la recherche par élément", items: [
     ["Passeport ORC", "Import du sizer depuis le PDF : pdf.js servi par le site (public/vendor/pdfjs-6.5.438, chargé seulement à l'import), texte de la première page lu ligne par ligne (readSizerText), indice lu dans le titre ; .xlsm toujours accepté. Recherche de l'accueil : le nom de l'élément de la configuration compte aussi (compMatches), un composant trouvé par sa valeur passe d'abord, « et N autres » quand la liste est coupée."],
   ] },
+  { v: "837", t: "Un vrai menu au téléphone", items: [
+    ["Téléphone", "Sous 700 px, le menu latéral laisse la place à PhoneNav : Accueil + 3 entrées choisies (localStorage enogia_phone_nav_<adresse>, au départ selon le poste) + « Plus » (feuille qui monte du bas : rubriques, recherche, ＋ / Dans le menu). Le ☰ ouvre la même feuille. Barre du haut sur une ligne qui se cache en descendant ; « ← Retour », messages et barre d'action (ActionDock) posés au-dessus du menu du bas (--e-bottom-safe)."],
+  ] },
 ];

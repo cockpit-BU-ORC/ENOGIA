@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V830** : **KPI Capacité en trois onglets** (Chiffre d'affaires, Charge de l'atelier, Détails), Hypothèses en fenêtre.
 - **V829** : **KPI Capacité** : réponse en CA (planning → pipe → place libre), pipe par gamme (+ / −), charge visée sur place, modèles = gammes (`gammeModel`).
 - **V828** : **Le Cockpit s'ouvre sans réseau** : service worker (`src/service-worker.js`, tout le site gardé sur l'appareil), production et bêta séparées (`swMine`).
 - **V827** : **Connexion de Claude** : OAuth (compte ENOGIA, écran « Autoriser » du site, `McpConsent`), une seule adresse pour tous ; jetons gardés pour Claude Code.
