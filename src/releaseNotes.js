@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v826",
+    date: "2026-12-11",
+    title: "V826 : connecteur Claude",
+    items: [
+      { t: "Personnes et accès", d: "Connecteur Claude : un jeton personnel permet d'interroger le Cockpit depuis Claude (PJ, départs, retards), en lecture seule et avec les mêmes droits que sur le site", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v825",
     date: "2026-12-10",
     title: "V825 : mesure de vitesse",

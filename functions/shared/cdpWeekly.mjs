@@ -38,6 +38,11 @@ const nomOf = (pj, ctx, row) => String(((ctx.over || {})[pj] || {}).nomProjet ||
 const de = n => (/^[aeiouyéèêàâîôûh]/i.test(String(n || "")) ? "d’" : "de ") + n; // « d'Emmy », « de Clément »
 const etatOf = (pj, ctx, row) => (ctx.etat || {})[pj] || (row && row.etat) || "A_DEFINIR";
 const etatLabel = (id, ctx) => { const e = (ctx.etatEdits || {})[id], c = (ctx.customEtats || []).find(z => z && z.id === id); return (e && e.label) || (c && c.label) || ETATS[id] || id; };
+// v826 : partagés avec le connecteur MCP (src/mcpCockpit.js)
+export const etatNameOf = (pj, ctx, row) => etatLabel(etatOf(pj, ctx, row), ctx);
+export const etatIdOf = (pj, ctx, row) => etatOf(pj, ctx, row);
+export const nomProjetOf = (pj, ctx, row) => nomOf(pj, ctx, row);
+export const metaOf = (pj, ctx) => ({ ...baseOf(pj, ctx), ...((ctx.sync || {})[pj] || {}), ...((ctx.over || {})[pj] || {}) });
 
 // photo de la semaine : dates et état de chaque PJ (enregistrée après chaque envoi automatique)
 export function snapshotOf(ctx) {

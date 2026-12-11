@@ -2632,4 +2632,7 @@ export const RELEASE_CATALOG = [
   { v: "825", t: "Mesure de vitesse", items: [
     ["Site", "SpeedProbe (propriétaire, ?mesure=1 / « Arrêter la mesure ») : gels du navigateur (tâches longues > 50 ms) rangés par page (pageL) et par action (clic, défilement, clavier, ouverture de page, données reçues) ; calculs dans speedLog.js (testé) ; relevé dans localStorage, copié par « Copier le relevé », rien n'est envoyé"],
   ] },
+  { v: "826", t: "Connecteur Claude (MCP)", items: [
+    ["Personnes et accès", "Fonctions mcpCockpit / mcpCockpitBeta (functions/mcp.js, MCP Streamable HTTP sans état, lecture seule) ; outils chercher_pj, fiche_pj, departs, retards dans src/mcpCockpit.js (testé, copié par sync-functions) : niveau Lecture de la page Planning, fiche selon ficheAccess, Onboarding jamais exposé ; jetons personnels (empreinte SHA-256 dans planning/mcpTokens, propriétaire seul) créés et révoqués dans Manager › Accès (McpTokensPanel)"],
+  ] },
 ];

@@ -9,7 +9,7 @@ import { weekKey, usageField, shouldLog } from "./usage";
 import { CAPACITE_DOC_REF, CDP_WEEKLY_DOC_REF, TESTBOOK_DOC_REF, TESTBOOK_IMG_REF, TESTBOOK_V_REF, TURBINES_DOC_REF, TESTS_DOC_REF, PRODTURB_DOC_REF, DELAYS_DOC_REF, ACHATS_DOC_REF, ACCESS_DOC_REF, SAV_DOC_REF, SAV_DEM_DOC_REF, MACHINES_DOC_REF, LIVRABLES_DOC_REF, TRANSPORTS_DOC_REF, USAGE_DOC_REF, DIGEST_DOC_REF, COTECH_DOC_REF, RETOURS_DOC_REF, HOME_ME_REF, PRODAT_DOC_REF, ONB_DOC_REF, DOC_PFX } from "./appDocs";
 import { notify } from "./components/SharedUI";
 import { saveSteps } from "./bookVersions"; // v752
-import { RAI_MODEL_DOC_REF } from "./appDocs";
+import { RAI_MODEL_DOC_REF, MCP_TOKENS_REF } from "./appDocs";
 import { setRaiModelDoc } from "./raiModel"; // v769
 import { isChunkError } from "./chunkReload"; // v672
 import { addDoc, query, where, limit as fsLimit } from "firebase/firestore";
@@ -259,6 +259,14 @@ export function useDigest(on) {
   useEffect(() => { if (!on) return undefined; return onSnapshot(DIGEST_DOC_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("digest (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
   const save = useCallback(async patch => { try { await setDoc(DIGEST_DOC_REF(), patch, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement du résumé du matin : " + e.message); return false; } }, []);
   return [doc, save];
+}
+// v826 : jetons du connecteur MCP (planning/mcpTokens.byHash[empreinte] = { email, name, at, by, revoked }) — propriétaire seul ;
+// le jeton lui-même n'est jamais écrit (montré une fois à sa création)
+export function useMcpTokens(on) {
+  const [doc, setDoc0] = useState(undefined);
+  useEffect(() => { if (!on) return undefined; return onSnapshot(MCP_TOKENS_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("mcpTokens (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
+  const put = useCallback(async (hash, v) => { try { await setDoc(MCP_TOKENS_REF(), { byHash: { [hash]: v } }, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement du jeton : " + e.message); return false; } }, []);
+  return [doc, put];
 }
 // v614 : synthèse du lundi des chefs de projet (planning/cdpWeekly) — { off, to, chefs, ask: { at }, sent: { at, ok, message }, last: { at, snap } } ;
 // lu et écrit par le propriétaire, envoyé par la fonction serveur syntheseCdpLundi

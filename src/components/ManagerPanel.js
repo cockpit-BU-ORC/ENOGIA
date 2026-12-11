@@ -4,6 +4,7 @@ import { WithColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { UsagePanel } from "./UsagePanel";
 import { DigestPanel } from "./DigestPanel";
 import { CdpWeeklyPanel } from "./CdpWeeklyPanel"; // v614 : synthèse du lundi des chefs de projet
+import { McpTokensPanel } from "./McpTokensPanel"; // v826 : connecteur Claude (MCP)
 import React, { useState, useMemo, useEffect } from "react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 import { T, FZ, stageSoft, btn } from "../theme";
@@ -889,7 +890,7 @@ const PAGE_DESC={derives:"Synthèse, semaines à venir, dérives, charge et avan
         <span style={{fontFamily:"monospace",fontSize:FZ.xs,fontWeight:500,color:T.ink700,background:T.ink100,borderRadius:8,padding:"3px 8px"}}>build {buildVersion}</span>
       </div>}
     </>}
-    {me&&tab==="acces"&&<div style={{marginTop:12}}><DigestPanel/><CdpWeeklyPanel/><div style={{height:12}}/><UsagePanel/></div>}{/* v444 : usage du site */}
+    {me&&tab==="acces"&&<div style={{marginTop:12}}><DigestPanel/><CdpWeeklyPanel/><div style={{height:12}}/><McpTokensPanel profiles={profiles} me={currentUserEmail}/><div style={{height:12}}/><UsagePanel/></div>}{/* v444 : usage du site */}
     {me&&tab==="retours"&&<RetoursPanel onOpenView={onOpenView}/>}{/* v557 : retours envoyés par l'ampoule */}
     {me&&tab==="accueils"&&<HomeRolesEntry onOpen={onOpenHomeRoles}/>}
     {me&&tab==="nouveautes"&&<><TutoVideoSettings profiles={profiles} saveProfiles={saveProfiles}/><ReleaseManager isBeta={!!isBeta} selection={releaseSelection} releases={releases||[]} onSaveSelection={saveReleaseSelection} onPublish={publishRelease} authorName={authorName}/></>}

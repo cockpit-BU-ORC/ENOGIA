@@ -322,3 +322,13 @@ const guardOf = pfx => onDocumentWrittenWithAuthContext({ document: "planning/" 
 });
 exports.gardeCommentairesProd = guardOf("");
 exports.gardeCommentairesBeta = guardOf("beta_");
+
+// ── v826 : connecteur MCP du Cockpit (lecture seule, jeton personnel) : functions/mcp.js, outils et droits dans functions/shared/mcpCockpit.mjs.
+// Adresse : https://europe-west1-<projet>.cloudfunctions.net/mcpCockpit (bêta : mcpCockpitBeta, données planning/beta_*).
+const { onRequest } = require("firebase-functions/v2/https");
+const { makeMcp } = require("./mcp");
+const loadShared = name => import("./shared/" + name + ".mjs");
+const mcpOf = pfx => onRequest({ memory: "512MiB", timeoutSeconds: 60, cors: false, invoker: "public" }, // public : la porte est le jeton (mcp.js)
+  makeMcp({ db, logger, pfx, appUrl: APP_URL + (pfx ? "/beta" : ""), today: parisToday, loadShared }));
+exports.mcpCockpit = mcpOf("");
+exports.mcpCockpitBeta = mcpOf("beta_");

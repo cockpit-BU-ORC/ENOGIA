@@ -7,7 +7,7 @@
 // fiche du lundi (ses destinataires recevraient aussi les mails de la bêta).
 // v636 (demandé : « lors de la copie de la production vers la bêta, ne pas copier les éléments comme les photos ») : images du livret
 // (testbook_img_<clé>) jamais copiées ; voir aussi stripMedia (photos des étapes des machines) et ORC_NO_COPY (photos de Production ORC).
-const SKIP = id => id === "knownUsers" || id === "transports" || id === "usage" || id === "digest" || id === "cashinWeekly" || /^backup_/.test(id) || /^testbook_img_/.test(id);
+const SKIP = id => id === "knownUsers" || id === "transports" || id === "usage" || id === "digest" || id === "cashinWeekly" || id === "mcpTokens" || /^backup_/.test(id) || /^testbook_img_/.test(id);
 
 export function betaCopyPlan(ids) {
   const all = (ids || []).map(String);

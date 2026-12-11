@@ -180,6 +180,15 @@ test("garde des commentaires : sa trace se lit par le propriétaire seul (v715)"
   await assertFails(setDoc(P(as(USER), "commentGuard"), { events: [] }));
 });
 
+test("jetons du connecteur MCP : propriétaire seul (v826)", async () => {
+  await seed({ mcpTokens: { byHash: { abc: { email: "a@enogia.com" } } } });
+  await assertSucceeds(getDoc(P(as(OWNER), "mcpTokens")));
+  await assertSucceeds(setDoc(P(as(OWNER), "mcpTokens"), { byHash: {} }));
+  await assertFails(getDoc(P(as(ADMIN), "mcpTokens")));
+  await assertFails(getDoc(P(as(USER), "mcpTokens")));
+  await assertFails(setDoc(P(as(ADMIN), "mcpTokens"), { byHash: {} }));
+});
+
 test("versions du livret : écrites par le propriétaire ou un admin des tests, lues par tous (v752)", async () => {
   await assertSucceeds(setDoc(P(as(OWNER), "testbook_v3"), { chapters: [] }));
   await assertSucceeds(getDoc(P(as(USER), "testbook_v3")));
