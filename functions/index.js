@@ -344,7 +344,7 @@ const assistantOf = pfx => onRequest({ memory: "1GiB", timeoutSeconds: 300, cors
   (req, res) => {
     const A = require("@anthropic-ai/sdk");
     return makeAssistant({ db, logger, pfx, bucket: require("firebase-admin/storage").getStorage().bucket(), loadShared, FieldValue, toFile: A.toFile,
-      getClient: () => (anthropic = anthropic || new A.default({ apiKey: ANTHROPIC_KEY.value(), maxRetries: 2, timeout: 280 * 1000 })),
+      getClient: () => (anthropic = anthropic || new A.default({ apiKey: String(ANTHROPIC_KEY.value() || "").trim(), authToken: null, maxRetries: 2, timeout: 280 * 1000 })),
       verifyIdToken: t => require("firebase-admin/auth").getAuth().verifyIdToken(t) })(req, res);
   });
 exports.assistantCockpit = assistantOf("");
