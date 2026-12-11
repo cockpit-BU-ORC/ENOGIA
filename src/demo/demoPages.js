@@ -68,7 +68,6 @@ import { EXTRA_PAGES, LoginOpen } from "./demoExtra";
 import { MenuIcones } from "./MenuIcones"; // v472 : propositions d'icônes du menu
 import { MenuVerre } from "./MenuVerre"; // v471 : le menu en verre au-dessus de l'accueil
 import { setRaiModelDoc } from "../raiModel"; // v769
-import { AssistantDemo } from "./assistantDemo"; // v832
 // v575 : gamme FICTIVE pour la galerie (les vraies étapes sont en base, jamais dans le dépôt)
 const no = () => {}, yes = async () => true;
 // v529 : livrables demandés au Produit (données fictives, dates relatives à aujourd'hui)
@@ -382,8 +381,6 @@ export const DEMO_PAGES = [
   { id: "prodatelier", label: "Production ORC", Render: () => <ProdAtelierDemo />, expect: ["Production ORC", "Montage", "PJ901-1"] },
   { id: "carte", label: "Carte des PJ", Render: () => <div style={{ display: "grid", gap: 24, padding: 16 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="xl" /><div style={{ maxWidth: 560 }}><PjWorldMap rows={DEMO_ROWS} onOpenPj={no} size="m" /></div></div>, expect: ["Monde", "France"] },
   { id: "retours", label: "Retours (ampoule)", Render: () => <RetoursDemo />, expect: ["À traiter 2", "Trop de colonnes", "Lou Martin, Testeur"] },
-  { id: "assistant", label: "Demander au Cockpit", Render: () => <AssistantDemo />, expect: ["Demander au Cockpit", "Poser une question", "Documents"] }, // v832
-  { id: "assistant-docs", label: "Demander au Cockpit · lecteur", Render: () => <AssistantDemo manage={false} />, expect: ["Demander au Cockpit", "Exemples"] },
   { id: "cotech", label: "CoTech", Render: () => <CotechDemo />, expect: ["CoTech", "Sujets", "Support du variateur", "renvoyé du N°2"] },
   { id: "serie", label: "Passeport ORC", Render: () => <MachinesDemo><Manager tab0="serie" /></MachinesDemo>, expect: [] },
   { id: "fermetures", label: "Réglages · fermetures", Render: () => <Manager tab0="vacances" />, expect: [] },

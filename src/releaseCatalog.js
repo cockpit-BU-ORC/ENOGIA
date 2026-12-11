@@ -2650,7 +2650,4 @@ export const RELEASE_CATALOG = [
   { v: "831", t: "Le S/N dans Configurations", items: [
     ["Passeport ORC", "Maquette v831-configurations-colonne-sn, forme B : S/N en 12 px gris sous le nom du projet dans la colonne Machine (snOf : numSerie de la fiche du PJ, sinon S/N du parc SAV), dans la signature de la ligne (rowCache). Menu ⋯ « Importer des S/N… » : même ImportPanel que Machines ORC › S/N et états, sur toutes les machines du parc (anciennes comprises), écrit numSerie par savePjMetaOverride. Lecture de la liste sortie dans src/serieList.js (testée) : le S/N à tirets est trouvé même suivi d'autres colonnes (année, gamme, « Y »). MoreMenu s'ouvre du côté où il a la place."],
   ] },
-  { v: "832", t: "Demander au Cockpit", items: [
-    ["Demander au Cockpit", "Maquette v832-assistant-documents (sans « Écrire une explication » : rien à écrire par document). Page « Demander au Cockpit » (menu Opérations, Accès par page « assistant » : Lecture = questions, Admin = Documents). Fonction serveur assistantCockpit / assistantCockpitBeta (functions/assistant.js) : jeton Firebase vérifié, documents que le rôle peut lire envoyés à Claude Opus 5.5 (Files API, citations, cache), réponse avec sources numérotées et passages cités, « introuvable » gardé pour les admins (sans nom). Documents dans Cloud Storage (assistant/docs) et planning/assistant (écrit par le serveur seul). Word et Excel lus en texte dans le navigateur (SheetJS). Clé : secret ANTHROPIC_API_KEY."],
-  ] },
 ];

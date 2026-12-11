@@ -2243,10 +2243,3 @@ html, body { margin: 0; }
   .e-ret-type, .e-ret-txt, .e-ret-meta { grid-column: 1 !important; }
   .e-ret-act { grid-row: 1 / span 3 !important; grid-column: 2 !important; }
 }
-
-/* v832 : Demander au Cockpit — la source passe sous la réponse sur zone étroite (requête de conteneur) */
-.e-assist-wrap { container: eassist / inline-size; }
-@container eassist (max-width: 760px) {
-  .e-assist { grid-template-columns: minmax(0, 1fr) !important; }
-  .e-assist > aside { position: static !important; max-height: none !important; }
-}

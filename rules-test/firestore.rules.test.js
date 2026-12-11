@@ -16,7 +16,7 @@ const key = m => m.replace(/[.#$[\]/]/g, "_");
 
 // v698 (audit R1) : un seul système d'accès, le niveau du rôle (planning/access, toujours appliqué)
 const PROFILES = { byEmail: { [key(VAL)]: { role: "cdp", cotech: "v" }, [key(USER)]: { role: "cdp" }, [key(ADMIN)]: { role: "direction" } } };
-const ACCESS = { levels: { planning: { direction: "a", cdp: "r" }, projets: { direction: "a" }, finance: { direction: "w" }, assistant: { direction: "a", cdp: "r" }, achats: { cdp: "w" }, prodorc: { cdp: "w" }, turbines: { direction: "r" } } };
+const ACCESS = { levels: { planning: { direction: "a", cdp: "r" }, projets: { direction: "a" }, finance: { direction: "w" }, achats: { cdp: "w" }, prodorc: { cdp: "w" }, turbines: { direction: "r" } } };
 let env;
 before(async () => {
   env = await initializeTestEnvironment({ projectId: "demo-cockpit", firestore: { rules: fs.readFileSync(path.join(__dirname, "..", "firestore.rules"), "utf8") } });
@@ -27,7 +27,7 @@ beforeEach(async () => {
   await seed({
     managerEmails: { emails: [OTHER] }, // ancienne liste des admins : ne compte plus (v698)
     access: ACCESS, beta_access: ACCESS, profiles: PROFILES, beta_profiles: PROFILES,
-    current: { rows: [] }, cashin: { x: 1 }, retours: { items: {} }, capacite: { years: {} }, assistant: { docs: {}, unanswered: {} },
+    current: { rows: [] }, cashin: { x: 1 }, retours: { items: {} }, capacite: { years: {} },
     comments: { byPj: { PJ901: [{ t: "ok" }] }, meta: 1 },
     machines: { pass: { PJ901: { cfg: {} } }, rai: { PJ901: { signs: { PROD: { by: "Lou", email: OTHER } } } }, photos: { PJ901: [{ id: "p1", email: OTHER }, { id: "p2", email: USER }] } },
     achats: { access: [OTHER], params: { odoo: { domaine: "odoo.exemple", base: "b", login: "l", protocole: "jsonrpc" } }, po: {} },
@@ -65,13 +65,6 @@ test("toute autre collection : refusée", async () => {
 });
 
 // documents réservés
-test("Demander au Cockpit : documents lus par l'Admin de la page, écrits par le serveur seul", async () => {
-  await assertFails(getDoc(P(as(USER), "assistant"))); // Lecture : pose des questions, ne voit pas la liste
-  await assertSucceeds(getDoc(P(as(ADMIN), "assistant")));
-  await assertSucceeds(getDoc(P(as(OWNER), "assistant")));
-  await assertFails(setDoc(P(as(ADMIN), "assistant"), { docs: {} }));
-  await assertFails(setDoc(P(as(OWNER), "assistant"), { docs: {} }));
-});
 test("Cash in : niveau sur Finance ; Capacité : propriétaire", async () => {
   await assertFails(getDoc(P(as(USER), "cashin")));
   await assertSucceeds(getDoc(P(as(ADMIN), "cashin")));

@@ -7,14 +7,6 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
-    id: "2026-12-v832",
-    date: "2026-12-11",
-    title: "V832 : Demander au Cockpit",
-    items: [
-      { t: "Demander au Cockpit", d: "Posez une question sur une machine, un repère ou une procédure : la réponse vient des documents déposés (P&ID, schémas, manuels, checklists), chaque phrase avec sa source. Si l'information n'y est pas, l'assistant le dit." },
-      { t: "Demander au Cockpit", d: "Admins de la page : onglet Documents pour déposer un PDF, Word ou Excel et choisir qui peut le lire, et voir les questions restées sans réponse.", admin: true },
-    ] },
-  {
     id: "2026-12-v831",
     date: "2026-12-11",
     title: "V831 : le S/N dans Configurations",

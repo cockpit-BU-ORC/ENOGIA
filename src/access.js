@@ -48,9 +48,6 @@ export const ACCESS_PAGES = [
   // arrivées (manager) ou son parcours ; la liste d'adresses de la page (Réglages) reste valable
   { id: "onboarding", g: "Administration", l: "Onboarding RH", d: "arrivées et parcours d'intégration (données personnelles)", adm: "vue RH et direction : toutes les arrivées",
     subs: [["arrivees", "Arrivées"], ["parcours", "Parcours"], ["orga", "Organigramme"], ["reglages", "Réglages"]] },
-  // v832 : Demander au Cockpit — Lecture = poser des questions (réponses tirées des documents que le rôle peut lire) ; Admin = déposer,
-  // retirer les documents et voir les questions sans réponse
-  { id: "assistant", g: "Opérations", l: "Demander au Cockpit", d: "questions aux documents (P&ID, schémas, manuels, checklists)", adm: "déposer et retirer les documents, questions sans réponse" },
   { id: "calprod", g: "Administration", l: "Fermetures de l'atelier", d: "fermetures de l'atelier (Réglages) ; les jours sans production se règlent dans le Calendrier", adm: "" },
 ];
 export const ACCESS_IDS = ACCESS_PAGES.flatMap(p => [p.id, ...(p.subs || []).map(([s]) => p.id + "." + s)]);
@@ -81,7 +78,6 @@ export const DEFAULT_LEVELS = {
   cotech: D({}, "w"), // v616 : ouverte à tous comme avant
   comments: D({}, "w"),
   calprod: D({ direction: "w", atelier: "r" }),
-  assistant: D({}, "r"), // v832 : ouverte à tous en lecture ; les admins de la page se choisissent dans Accès par page
   onboarding: D({}), // v755 : données personnelles, masqué par défaut (la liste access de la page reste valable)
 };
 
