@@ -2644,4 +2644,7 @@ export const RELEASE_CATALOG = [
   { v: "829", t: "KPI Capacité : le CA possible l'an prochain", items: [
     ["KPI", "Maquette v828-capacite-ca-possible : la page s'ouvre sur l'année suivante et répond en CA (au planning → pipe à signer → place libre jusqu'à la charge visée) ; barre du CA possible, 4 chiffres (CA au planning, CA si le pipe signe, charge avec le pipe, CA encore possible) ; le pipe se règle par gamme avec + et − ; charge visée 85 / 90 / 100 % sur place ; place libre remplie plus grosses machines d'abord (capFill) et tableau « un seul modèle » (oneModel) ; charge mois par mois avec la place libre ; leviers en tableau. Modèles = gammes du planning (gammeModel : 10LT à 180MT) au lieu des configurations turbine : les anciens réglages par configuration ne sont plus lus."],
   ] },
+  { v: "830", t: "KPI Capacité en trois onglets", items: [
+    ["KPI", "Sous-onglets (Tabs) sous la réponse : Chiffre d'affaires (barre du CA possible, 3 chiffres, pipe par gamme, CA cumulé), Charge de l'atelier (charge, heures libres, mois le plus chargé, combien de machines, charge mois par mois, leviers, machines fabricables), Détails (ressources, coût d'un arrêt, temps et charge par gamme, détail mensuel, machines reprises). Hypothèses dans une fenêtre (portail, aria-modal, Échap, en-tête et boutons fixes, contenu qui défile) ; « Régler » d'un bloc l'ouvre sur son étape."],
+  ] },
 ];

@@ -285,12 +285,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V830** : **KPI Capacité en trois onglets** (Chiffre d'affaires, Charge de l'atelier, Détails), Hypothèses en fenêtre.
 - **V829** : **KPI Capacité** : réponse en CA (planning → pipe → place libre), pipe par gamme (+ / −), charge visée sur place, modèles = gammes (`gammeModel`).
 - **V828** : **Le Cockpit s'ouvre sans réseau** : service worker (`src/service-worker.js`, tout le site gardé sur l'appareil), production et bêta séparées (`swMine`).
 - **V827** : **Connexion de Claude** : OAuth (compte ENOGIA, écran « Autoriser » du site, `McpConsent`), une seule adresse pour tous ; jetons gardés pour Claude Code.
 - **V826** : **Connecteur Claude** : fonction `mcpCockpit` (MCP, lecture seule), jetons créés dans Manager › Accès, droits du site (`src/mcpCockpit.js`).
 - **V825** : **Mesure de vitesse** : `?mesure=1` (propriétaire) note chaque gel par page et action (`SpeedProbe`, `speedLog`), relevé à copier.
-- **V824** : **Calendrier et Gantt plus fluides** : partie visible relue à l'arrêt du défilement (120 ms), plus à chaque image.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

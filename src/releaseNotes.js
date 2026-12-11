@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v830",
+    date: "2026-12-11",
+    title: "V830 : KPI Capacité en trois onglets",
+    items: [
+      { t: "KPI", d: "Capacité se range en trois onglets, Chiffre d'affaires, Charge de l'atelier et Détails, et les hypothèses s'ouvrent dans une fenêtre : plus besoin de descendre", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v829",
     date: "2026-12-11",
     title: "V829 : KPI Capacité, le CA possible l'an prochain",

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V824** : **Calendrier et Gantt plus fluides** : partie visible relue à l'arrêt du défilement (120 ms), plus à chaque image.
 - **V823** : **Planning SAV plus fluide** : le défilement ne redessine que le titre (`VisTitle`), chevauchements passés plus signalés.
 - **V822** : **Fin de l'audit du code** : chaque exception `exhaustive-deps` dit pourquoi (72, kits compris), kits régénérés.
 - **V821** : **Planificateur allégé** : plus de S/N, de « jalon » ni de rang « n° » à côté du banc.

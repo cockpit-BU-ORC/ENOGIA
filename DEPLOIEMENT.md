@@ -7467,3 +7467,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Charge mois par mois avec la place libre, leviers en tableau ; le reste (CA cumulé, machines par mois, ressources, coût d'un arrêt, temps et charge par gamme, détail mensuel, machines reprises) dans « Détails ».
 - Modèles = **gammes** du planning (`gammeModel` : 10LT, 20LT, 40LT, 100LT, 100MT, 180LT, 180MT ; valeurs de départ `CAP_FALLBACK` reprises de l'artefact), plus les configurations turbine. Les réglages déjà enregistrés par configuration (pipe, heures ou prix fixés) ne sont plus lus : à ressaisir par gamme.
 - Aucune clé `localStorage`. Fichiers : src/capacite.js (+ test), src/components/KpiCapacite.js.
+
+## V830 — KPI Capacité en trois onglets
+
+- Demandé : « Les hypothèses c'est possible de les avoir avec un pop-up afin d'éviter de scroller vers le bas ? Bien définir les zones, une zone liée au CA, une à la charge. Je verrais bien l'onglet Capacité avoir des sous-onglets pour ne pas avoir à scroller pour voir les détails. »
+- Sous la réponse, l'année et « Hypothèses » : trois sous-onglets.
+  - **Chiffre d'affaires** : CA possible, CA au planning / si le pipe signe / encore possible, pipe par gamme (+ / −), CA cumulé.
+  - **Charge de l'atelier** : charge avec le pipe, heures libres jusqu'à la cible, mois le plus chargé ; combien de machines je peux encore mettre, charge mois par mois, leviers, machines fabricables par mois.
+  - **Détails** : ressources, coût d'un arrêt, temps et charge par gamme, détail mensuel, machines reprises du planning.
+- « Hypothèses » s'ouvre dans une fenêtre (en-tête et boutons fixes, seul le contenu défile ; Échap ou clic à côté pour fermer) ; « Régler » d'un bloc l'ouvre sur son étape.
+- Aucune clé `localStorage` (le sous-onglet revient sur Chiffre d'affaires). Fichier : src/components/KpiCapacite.js.
