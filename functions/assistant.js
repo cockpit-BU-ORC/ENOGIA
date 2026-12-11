@@ -19,6 +19,8 @@ const MAX_LIST = 60; // questions sans réponse / signalements gardés
 const bearerOf = req => { const m = String((req.headers && (req.headers.authorization || req.headers.Authorization)) || "").match(/^Bearer\s+(\S+)$/i); return m ? m[1] : ""; };
 const rid = () => Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
 const str = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, n);
+// v832 : détail d'une erreur (sans jamais une clé) pour le journal et l'écran
+const why = e => String((e && e.status ? e.status + " " : "") + ((e && e.message) || e)).replace(/sk-ant-[A-Za-z0-9_-]+/g, "sk-ant-…").replace(/\s+/g, " ").slice(0, 300);
 const idOk = id => typeof id === "string" && /^[a-z0-9]{6,40}$/.test(id);
 // nombre de pages d'un PDF (objets /Type /Page), sinon 1
 const pdfPages = buf => { const s = buf.toString("latin1"); const n = (s.match(/\/Type\s*\/Page(?![a-zA-Z])/g) || []).length; return Math.max(1, n); };
@@ -52,10 +54,10 @@ function makeAssistant({ db, logger, pfx = "", bucket, getClient, toFile, loadSh
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }).finalMessage();
     } catch (e) {
       const m = String((e && e.message) || e);
-      logger.error("Assistant : appel à Claude en erreur", { status: e && e.status, message: m.slice(0, 300) });
+      logger.error("Assistant : appel à Claude en erreur : " + why(e));
       if (e && e.status === 400 && /too long|too many|pages|exceed/i.test(m)) throw new Fail(413, "Les documents dépassent ce que l'assistant peut lire d'un coup : un admin doit en retirer ou réserver certains à un rôle");
       if (e && e.status === 404 && /file/i.test(m)) throw new Fail(502, "Un document n'est plus disponible chez Anthropic : un admin doit le déposer à nouveau");
-      throw new Fail(502, "L'assistant ne répond pas pour le moment : réessayez dans un instant");
+      throw new Fail(502, "L'assistant ne répond pas (" + why(e) + ")");
     }
     const answer = msg.stop_reason === "refusal"
       ? { parts: [{ text: "Cette question n'a pas pu être traitée. Reformulez-la ou demandez à un admin.", cites: [] }], sources: [], found: false }
@@ -79,9 +81,12 @@ function makeAssistant({ db, logger, pfx = "", bucket, getClient, toFile, loadSh
     const old = body.id && (doc.docs || {})[body.id], id = old ? body.id : rid();
     if (body.id && !old) throw new Fail(404, "Document introuvable");
     const readers = Array.isArray(body.readers) ? body.readers.map(r => str(r, 40)).filter(Boolean).slice(0, 20) : old ? old.readers || [] : [];
-    await bucket.file(path(id, ext)).save(buf, { contentType: type, resumable: false, metadata: { metadata: { email: user.email } } });
+    try { await bucket.file(path(id, ext)).save(buf, { contentType: type, resumable: false, metadata: { metadata: { email: user.email } } }); }
+    catch (e) { logger.error("Assistant : stockage impossible : " + why(e)); throw new Fail(502, "Stockage du fichier impossible (" + why(e) + ")"); }
     if (text) await bucket.file(path(id, "txt")).save(Buffer.from(text, "utf8"), { contentType: "text/plain; charset=utf-8", resumable: false });
-    const up = await getClient().files.upload({ file: await toFile(ext === "pdf" ? buf : Buffer.from(text, "utf8"), ext === "pdf" ? name : name.replace(/\.[^.]+$/, "") + ".txt", { type: ext === "pdf" ? type : "text/plain" }) });
+    let up;
+    try { up = await getClient().files.upload({ file: await toFile(ext === "pdf" ? buf : Buffer.from(text, "utf8"), ext === "pdf" ? name : name.replace(/\.[^.]+$/, "") + ".txt", { type: ext === "pdf" ? type : "text/plain" }) }); }
+    catch (e) { logger.error("Assistant : dépôt refusé par Claude : " + why(e)); throw new Fail(502, "Claude refuse le document (" + why(e) + ")"); }
     const meta = { name, ext, size: buf.length, pages: ext === "pdf" ? pdfPages(buf) : M.textPages(text), readers, at: now().toISOString(), by: user.name || user.email, state: "ok", fileId: up.id };
     await ref.set({ docs: { [id]: meta } }, { merge: true });
     if (old) {
@@ -143,8 +148,8 @@ function makeAssistant({ db, logger, pfx = "", bucket, getClient, toFile, loadSh
       return send(200, await act(action, M, user, doc, body));
     } catch (e) {
       if (e instanceof Fail) return send(e.code, { error: e.message });
-      logger.error("Assistant : erreur", { message: String((e && e.message) || e).slice(0, 300) });
-      return send(500, { error: "Erreur du serveur : réessayez dans un instant" });
+      logger.error("Assistant : erreur : " + why(e));
+      return send(500, { error: "Erreur du serveur : " + why(e) });
     }
   };
 }
