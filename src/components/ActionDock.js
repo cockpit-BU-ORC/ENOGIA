@@ -27,8 +27,8 @@ export function ActionDock({ title, sub, done, total, action, children, label = 
     padding: "12px 16px", margin: "14px 0 0", background: T.card, border: "1px solid " + T.line, borderRadius: 12 }}>
     <div style={{ flex: "1 1 240px", minWidth: 0 }}>
       <b style={{ display: "block", fontSize: 15, fontWeight: 600, color: T.ink900 }}>{title}</b>
-      {sub && <span style={{ fontSize: FZ.sm, color: T.ink500 }}>{sub}</span>}
-      <StepTicks done={done} total={total} />
+      {sub && <span className="e-dock-sub" style={{ fontSize: FZ.sm, color: T.ink500 }}>{sub}</span>}
+      <span className="e-dock-ticks"><StepTicks done={done} total={total} /></span>
       {action && action.disabled && action.hint && <span style={{ display: "block", fontSize: FZ.sm, color: T.ink700, marginTop: 4 }}>{action.hint}</span>}
     </div>
     {children && <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>{children}</span>}

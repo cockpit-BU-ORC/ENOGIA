@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v838",
+    date: "2026-12-11",
+    title: "V838 : le Passeport ORC au téléphone",
+    items: [
+      { t: "Passeport ORC", d: "Au téléphone, chaque page du passeport (fiche de lancement de fab, RAI…) se lit en entier en faisant défiler l'écran, sans petit cadre. Les pages se choisissent dans une liste, les filtres CdP ORC et gamme sont derrière « Filtres », le PDF dans ⋯." },
+    ] },
+  {
     id: "2026-12-v837",
     date: "2026-12-11",
     title: "V837 : un vrai menu au téléphone",

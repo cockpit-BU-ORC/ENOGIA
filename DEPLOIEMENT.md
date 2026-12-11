@@ -7534,3 +7534,14 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Zone sûre du bas `--e-bottom-safe` (64 px + zone de l'iPhone sous 700 px, 0 ailleurs) : « ← Retour », les messages (Toaster) et la barre d'action `ActionDock` (hors fenêtre) se posent au-dessus du menu du bas.
 - Galerie : page « Menu du téléphone » (`?demo&page=phone-nav`, fenêtre de 375 px). La coque réelle (barre du haut avec de vraies pages) n'est pas dans la galerie : à vérifier sur un téléphone en bêta.
 - Fichiers : src/components/PhoneNav.js, src/App.js, src/styles.css, src/components/SharedUI.js (Toaster), src/demo/demoPages.js.
+
+## V838 — Le Passeport ORC au téléphone (lot 2)
+
+- Demandé : « Go, lot 2 » (maquette `maquettes-design/v836-telephone.html`, écran 3).
+- Sous 700 px, le livre du Passeport (pages absolues qui défilaient chacune dans un cadre de 250 à 400 px) se lit en flux : seule la page en cours est affichée et toute la page de l'écran défile ; en changeant de page, on revient en haut du livre. Mesuré dans la galerie à 375 px : les 11 pages sans cadre intérieur ni défilement de côté (fiche de lancement de fab 5 245 px lisibles d'un seul défilement).
+- En-tête : onglets courts (« Configurations », « Réglages ») ; CdP ORC et gamme derrière « Filtres » ; machine et ‹ › sur une ligne avec ⋯ (Dossier machine PDF) ; les 11 pages dans une liste (« 3 / 11 · Configuration machine ») avec ‹ › ; « En cours / Expédiées / Avant l'ordo » caché au téléphone (la recherche de la machine couvre toutes les machines).
+- RAI : plus de cadre intérieur au téléphone (`.rai2-lt`).
+- Barre d'action `ActionDock` au téléphone : titre et action seulement (précision et traits d'avancement cachés), bouton pleine largeur.
+- Rien ne change au-dessus de 700 px (vérifié dans la galerie).
+- Aucune clé `localStorage`, aucune règle Firestore nouvelle.
+- Fichiers : src/components/PassportBook.js, src/components/MachinePassport.js, src/components/ActionDock.js, src/styles.css.

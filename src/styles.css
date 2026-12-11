@@ -2302,3 +2302,34 @@ html, body { margin: 0; }
   .e-dock { bottom: var(--e-bottom-safe) !important; }
   [role="dialog"] .e-dock { bottom: 0 !important; }
 }
+
+/* ── v838 (lot 2 du téléphone, maquette v836) : Passeport ORC, RAI et fiche de lancement de fab se lisent en flux sous 700 px —
+   plus de « livre » à pages absolues ni de cadre intérieur qui défile : la page entière défile ; pages dans une liste ; PDF dans ⋯ */
+.pb-psel, .pb-more { display: none; }
+@media (max-width: 700px) {
+  .pb-psel { display: block; flex: 1 1 0; width: 0; min-width: 0; min-height: 44px; font-size: 15px; }
+  .pb-pickw { flex: 1 1 0 !important; flex-wrap: nowrap !important; }
+  .pb-pickw .pb-pick { flex: 1 1 0; min-width: 0; display: flex; }
+  .pb-pickw .pb-combo { flex: 1 1 0; min-width: 0; }
+  .pb-pickw ~ span:not([class]) { display: none; }
+  .pb-bar { flex-wrap: nowrap !important; }
+  .pb-pg { display: none; }
+  .pb-chips, .pb-pdf, .pb-scope { display: none !important; }
+  .pb-more { display: inline-flex; }
+  .pb-more button { min-width: 44px; min-height: 44px; }
+  .pb-nav { min-width: 44px; min-height: 44px; }
+  .pb-frame { height: auto !important; overflow: visible !important; border-radius: 0; }
+  .pb-book { position: static !important; overflow: visible !important; perspective: none; }
+  .pb-page { position: static !important; inset: auto !important; transform: none !important; overflow: visible !important; border-radius: 12px; box-shadow: none; }
+  .pb-page[aria-hidden="true"] { display: none !important; }
+  .pb-dos2 { overflow: visible !important; flex: none; }
+  .pb-pin, .pb-pin-dos { padding: 12px !important; }
+  .pb-aside { position: static !important; }
+  .pb-main table { max-width: 100%; }
+  .pb-main td, .pb-main th { overflow-wrap: anywhere; }
+  .rai2-lt { height: auto !important; max-height: none !important; overflow: visible !important; }
+  .e-dock { flex-direction: column; align-items: stretch !important; gap: 8px !important; padding: 10px 12px !important; }
+  .e-dock > * { flex: none !important; }
+  .e-dock .e-dock-sub, .e-dock .e-dock-ticks { display: none; } /* v838 : au téléphone, le titre et l'action seulement */
+  .e-dock > :last-child { width: 100%; }
+}

@@ -23,6 +23,7 @@ import { PassportConfigs } from "./PassportConfigs"; // v547
 import { peekPassPj, takePassPj } from "../navBack"; // v671 : retour depuis Turbines
 import { PassportHome } from "./PassportHome"; // v673 : accueil de Passeport ORC
 import { pushRecentPass } from "../passportHome";
+import { useIsPhone } from "../useIsPhone"; // v838 : Passeport au téléphone
 
 const field = () => ({ padding: "4px 8px", minHeight: 32, borderRadius: 8, border: "1px solid " + T.fieldLine, background: T.card, color: T.ink900, fontSize: FZ.sm, fontFamily: T.font, boxSizing: "border-box" });
 const LS = "enogia_mach_sub";
@@ -52,6 +53,7 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs, savePjM
   // v634 (demandé : « tous les projets, même ceux du parc SAV, du début à la fin ») : Configurations = planning + parc SAV (avant l'ordo)
   // + machines connues seulement du passeport (reprises du tableau de configuration)
   // v640 : relevé des temps de Configurations (remis à zéro à chaque ouverture de la sous-page ; affiché pour le propriétaire)
+  const phone = useIsPhone(), [fOpen, setFOpen] = useState(false);
   const lastSub = useRef(""); if (sub === "conf" && lastSub.current !== "conf") probeStart("Passeport ORC › Configurations du Parc Machines"); lastSub.current = sub;
   const kb = d => { if (!isOwner() || !d) return ""; try { return Math.round(JSON.stringify(d).length / 1024) + " ko"; } catch (e) { return ""; } };
   useEffect(() => { if (sub === "conf" && machinesDoc) probe("Données reçues : passeport (machines)", null, kb(machinesDoc)); }, [machinesDoc, sub]);
@@ -65,12 +67,14 @@ export function MachinesHub({ data, canEdit, authorName, serie, certifs, savePjM
   const homeOld = useMemo(() => (sub === "home" ? legacyRows(data, savDoc && savDoc.parc) : []), [sub, data, savDoc]);
   return <div>
     <div className="e-tb" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-      <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["home", "Accueil"], ["pass", "Passeport"], ["conf", "Configurations du Parc Machines"], ["std", "Réglages du passeport"]]} />
-      {(sub === "pass" || sub === "conf") && <>
+      {/* v838 (lot 2 du téléphone) : libellés courts, CdP ORC et gamme derrière « Filtres » au téléphone */}
+      <Segmented label="Vue" size="md" value={sub} onChange={setSub} options={[["home", "Accueil"], ["pass", "Passeport"], ["conf", phone ? "Configurations" : "Configurations du Parc Machines"], ["std", phone ? "Réglages" : "Réglages du passeport"]]} />
+      {phone && (sub === "pass" || sub === "conf") && <button type="button" onClick={() => setFOpen(v => !v)} aria-expanded={fOpen} style={{ ...btn("ghost", "sm"), minHeight: 44 }}>Filtres{cdp !== "*" || gam !== "*" ? " · " + [cdp, gam].filter(x => x !== "*").join(", ") : ""}</button>}
+      {(sub === "pass" || sub === "conf") && (!phone || fOpen) && <>
         <label style={labS}>CdP ORC<select value={cdp} onChange={e => setCdp(e.target.value)} className="e-sel" style={selS}><option value="*">Tous</option>{cdps.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         <label style={labS}>Gamme<select value={gam} onChange={e => setGam(e.target.value)} className="e-sel" style={selS}><option value="*">Toutes</option>{gams.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
         {(cdp !== "*" || gam !== "*") && <button type="button" onClick={() => { setCdp("*"); setGam("*"); }} style={{ border: "none", background: "transparent", color: T.accentInk, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0, position: "relative" }}>Tout effacer</button>}</>}
-      {sub === "pass" && machinesDoc && <span style={{ fontSize: 12, color: T.ink500 }}>Toute la vie de la machine, de l'arrivée dans l'outil au SAV</span>}
+      {sub === "pass" && machinesDoc && !phone && <span style={{ fontSize: 12, color: T.ink500 }}>Toute la vie de la machine, de l'arrivée dans l'outil au SAV</span>}
     </div>
     {sub === "liste" ? serie : !machinesDoc ? <div style={{ color: T.ink500, fontSize: FZ.sm, padding: 20 }}>Chargement du passeport…</div>
       : sub === "home" ? <PassportHome data={data} old={homeOld} doc={machinesDoc} achatsDoc={achatsDoc} onOpen={openConf} onConf={() => setSub("conf")} />
@@ -98,7 +102,7 @@ function MachinePick({ r, list, all, scope, setScope, hasOld, onPick, late }) {
   const show = () => { const b = btnRef.current && btnRef.current.getBoundingClientRect(); setPos(b ? { left: b.left, top: b.bottom + 6, width: Math.max(380, b.width) } : null); setQ(""); setOpen(true); };
   const pick = pj => { setOpen(false); onPick(pj); };
   const nom = nomOf(r);
-  return <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0, flex: "1 1 640px" }}>
+  return <div className="pb-pickw" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0, flex: "1 1 640px" }}>
     <span className="pb-pick">{/* v777 : ‹ machine › toujours sur une ligne */}
 <button type="button" className="pb-nav" onClick={() => step(-1)} disabled={list.length < 2} aria-label="Machine précédente" title={list.length < 2 ? "Une seule machine dans ce filtre" : undefined}>‹</button>
     <button ref={btnRef} type="button" className="pb-combo" aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? setOpen(false) : show())} aria-label={"Machine : " + r.pj + (nom ? " " + nom : "") + ". Choisir une autre machine"}>
@@ -108,7 +112,7 @@ function MachinePick({ r, list, all, scope, setScope, hasOld, onPick, late }) {
       <span className="pb-combo-ph" aria-hidden="true" style={{ marginLeft: "auto", color: T.ink500, fontSize: 12, whiteSpace: "nowrap" }}>▾ chercher</span>
     </button>
     <button type="button" className="pb-nav" onClick={() => step(1)} disabled={list.length < 2} aria-label="Machine suivante" title={list.length < 2 ? "Une seule machine dans ce filtre" : undefined}>›</button></span>
-    <Segmented label="Machines" value={scope} onChange={setScope} options={[["open", "En cours · " + all.filter(x => !x.legacy && x.etat !== "SHIPPED").length], ["ship", "Expédiées"], ...(hasOld ? [["old", "Avant l'ordo"]] : [])]} />
+    <span className="pb-scope"><Segmented label="Machines" value={scope} onChange={setScope} options={[["open", "En cours · " + all.filter(x => !x.legacy && x.etat !== "SHIPPED").length], ["ship", "Expédiées"], ...(hasOld ? [["old", "Avant l'ordo"]] : [])]} /></span>
     {open && pos && createPortal(<div style={{ position: "fixed", inset: 0, zIndex: 900 }} onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}
       onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } }}>
       <div role="dialog" aria-modal="true" aria-label="Choisir une machine" style={{ position: "fixed", left: Math.max(8, Math.min(pos.left, window.innerWidth - pos.width - 8)), top: pos.top, width: Math.min(pos.width, window.innerWidth - 16), maxHeight: "min(60dvh, 520px)", display: "flex", flexDirection: "column", ...glassPanel(), border: "none", borderRadius: 16, padding: 8, boxSizing: "border-box", fontFamily: T.font, color: T.ink900 }}>

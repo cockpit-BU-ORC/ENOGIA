@@ -2665,4 +2665,7 @@ export const RELEASE_CATALOG = [
   { v: "837", t: "Un vrai menu au téléphone", items: [
     ["Téléphone", "Sous 700 px, le menu latéral laisse la place à PhoneNav : Accueil + 3 entrées choisies (localStorage enogia_phone_nav_<adresse>, au départ selon le poste) + « Plus » (feuille qui monte du bas : rubriques, recherche, ＋ / Dans le menu). Le ☰ ouvre la même feuille. Barre du haut sur une ligne qui se cache en descendant ; « ← Retour », messages et barre d'action (ActionDock) posés au-dessus du menu du bas (--e-bottom-safe)."],
   ] },
+  { v: "838", t: "Le Passeport ORC au téléphone", items: [
+    ["Passeport ORC", "Sous 700 px : plus de livre à pages absolues (pb-book / pb-page en flux, seule la page en cours est affichée, retour en haut au changement de page), liste des 11 pages (pb-psel) avec ‹ ›, machine et ⋯ sur une ligne (Dossier machine PDF dans MoreMenu), En cours / Expédiées cachés (la recherche couvre toutes les machines), CdP ORC et gamme derrière « Filtres », onglets courts (Configurations, Réglages). RAI sans cadre intérieur. ActionDock au téléphone : titre et action seulement, bouton pleine largeur."],
+  ] },
 ];

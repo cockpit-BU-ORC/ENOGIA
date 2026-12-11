@@ -16,6 +16,8 @@ import { getPjMeta, chefsOf, orcChefsOf, plannedSnOf, ETAT_META, CountryFlag, is
 import { LeadChip } from "./leadChips";
 import { Pill, notify, NavIcon, Segmented } from "./SharedUI";
 import { ActionDock } from "./ActionDock"; // v812
+import { MoreMenu } from "./MoreMenu"; // v838 : PDF dans ⋯ au téléphone
+import { isPhone } from "../useIsPhone";
 import { btn, inkOn } from "../theme";
 import { AF } from "../autoFocusOk";
 import { contractDatesOf, livrPrevueOf } from "../penalties";
@@ -534,6 +536,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const keys = pages.map(p => p.k).join(",");
   const go = k => { const i = keys.split(",").indexOf(k); if (i >= 0) goI(i, 0); };
   useEffect(() => { paint(); }, [paint, keys]);
+  // v838 : au téléphone la page se lit en flux ; en changeant de page on revient en haut du livre
+  useEffect(() => { if (!isPhone() || !frameRef.current) return; const top = frameRef.current.getBoundingClientRect().top; if (top < 0) window.scrollTo(0, window.scrollY + top - 60); }, [cur]);
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
   // v517 (« les pages doivent prendre toute la largeur et la hauteur, sans défilement ») : le livre va jusqu'au bas de la fenêtre
   const frameRef = useRef(null);
@@ -568,9 +572,12 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     <div className="pb-bar e-tb">
       {picker || <b className="pb-bt">{pj}</b>}
       {!canL && <Pill tone="neutral">Lecture seule</Pill>}<span style={{ flex: 1 }} />
-      <button type="button" onClick={pdfDossier} style={btn("sec", "sm")}>Dossier machine (PDF)</button>
+      <span className="pb-pdf"><button type="button" onClick={pdfDossier} style={btn("sec", "sm")}>Dossier machine (PDF)</button></span>
+      <span className="pb-more"><MoreMenu label="Autres actions du passeport" items={[{ label: "Dossier machine (PDF)", onClick: pdfDossier }]} /></span>
     </div>
     <div className="pb-bar">
+      {/* v838 : au téléphone, les pages dans une liste (nom complet) au lieu des pastilles */}
+      <select className="pb-psel e-sel" value={cur} onChange={e => goI(+e.target.value, 0)} aria-label="Page du passeport">{pages.map((p, i) => <option key={p.k} value={i}>{i + 1} / {N} · {p.l}</option>)}</select>
       <nav className="pb-chips" aria-label="Pages du passeport">{pages.map((p, i) => <button key={p.k} type="button" className="pb-chip" aria-current={cur === i ? "true" : undefined} onClick={() => goI(i, 0)}>
         {i > 0 && <span className="pb-dot" data-st={stOf(p.k)} aria-hidden="true" />}{p.l}</button>)}</nav>
       <span className="pb-navg"><button type="button" className="pb-nav" onClick={() => goI(cur - 1, 0)} disabled={cur === 0} aria-label="Page précédente" title={cur === 0 ? "Première page" : undefined}>‹</button>
