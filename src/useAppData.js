@@ -266,7 +266,8 @@ export function useMcpTokens(on) {
   const [doc, setDoc0] = useState(undefined);
   useEffect(() => { if (!on) return undefined; return onSnapshot(MCP_TOKENS_REF(), s => setDoc0(s.exists() ? s.data() : {}), e => { console.warn("mcpTokens (lecture) :", e && e.message); setDoc0({}); }); }, [on]);
   const put = useCallback(async (hash, v) => { try { await setDoc(MCP_TOKENS_REF(), { byHash: { [hash]: v } }, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement du jeton : " + e.message); return false; } }, []);
-  return [doc, put];
+  const save = useCallback(async patch => { try { await setDoc(MCP_TOKENS_REF(), patch, { merge: true }); return true; } catch (e) { console.error(e); notify("Erreur lors de l'enregistrement : " + e.message); return false; } }, []); // v827 : adresse du connecteur (url)
+  return [doc, put, save];
 }
 // v614 : synthèse du lundi des chefs de projet (planning/cdpWeekly) — { off, to, chefs, ask: { at }, sent: { at, ok, message }, last: { at, snap } } ;
 // lu et écrit par le propriétaire, envoyé par la fonction serveur syntheseCdpLundi

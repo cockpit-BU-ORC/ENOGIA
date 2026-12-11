@@ -230,6 +230,8 @@ service cloud.firestore {
       allow create: if c.matches('^(beta_)?pjlog$') && signedIn() && logOk(request.resource.data);
       allow delete: if c.matches('^(beta_)?pjlog$') && isOwner();
     }
+    // v827 : mcpAuth (connexion du connecteur Claude : clients, demandes, codes, jetons) n'est lue et écrite que par la fonction
+    // serveur mcpCockpit (compte de service) : elle tombe dans le refus ci-dessous, propriétaire compris
     // Toute autre collection : refusée
     match /{document=**} {
       allow read, write: if false;

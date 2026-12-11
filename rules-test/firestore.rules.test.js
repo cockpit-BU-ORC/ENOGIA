@@ -189,6 +189,13 @@ test("jetons du connecteur MCP : propriétaire seul (v826)", async () => {
   await assertFails(setDoc(P(as(ADMIN), "mcpTokens"), { byHash: {} }));
 });
 
+test("connexion du connecteur MCP : collection mcpAuth fermée à tous, propriétaire compris (v827)", async () => {
+  await assertFails(getDoc(doc(as(OWNER), "mcpAuth", "tok_abc")));
+  await assertFails(getDoc(doc(as(USER), "mcpAuth", "client_x")));
+  await assertFails(setDoc(doc(as(OWNER), "mcpAuth", "tok_abc"), { email: "a@enogia.com" }));
+  await assertFails(setDoc(doc(as(USER), "mcpAuth", "code_x"), { email: "a@enogia.com" }));
+});
+
 test("versions du livret : écrites par le propriétaire ou un admin des tests, lues par tous (v752)", async () => {
   await assertSucceeds(setDoc(P(as(OWNER), "testbook_v3"), { chapters: [] }));
   await assertSucceeds(getDoc(P(as(USER), "testbook_v3")));

@@ -59,7 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
-- le connecteur Claude (MCP) ne fait que lire : un outil exige le niveau Lecture de sa page (`mcpUser` / `toolsFor`, src/mcpCockpit.js, testé), la fiche suit `ficheAccess`, un montant seulement avec `canCash` ; jamais d'outil qui écrit ni Onboarding RH ; un jeton ne se garde qu'en empreinte (`planning/mcpTokens`). (V826)
+- le connecteur Claude (MCP) ne fait que lire : un outil exige le niveau Lecture de sa page (`mcpUser` / `toolsFor`, src/mcpCockpit.js, testé), la fiche suit `ficheAccess`, un montant seulement avec `canCash` ; jamais d'outil qui écrit ni Onboarding RH ; un jeton ne se garde qu'en empreinte (`planning/mcpTokens`, collection `mcpAuth` fermée à tous) ; une connexion passe par l'accord de la personne dans le site (`McpConsent`) et son compte ENOGIA connu du Cockpit. (V826, V827)
 - une valeur qui suit le défilement (titre de période, colonne visible) se tient dans un petit composant à part ou se relit à l'arrêt du défilement (120 ms), jamais à chaque image dans l'état d'une page entière : un défilement ne redessine pas un planning (V824) ; un conflit ne se signale que s'il n'est pas fini. (V823)
 - un cadran d'accueil a l'en-tête `Head` (titre, nombre à droite, phrase dessous), une seule date par ligne, du rouge seulement pour un retard et sa règle de calcul dans `HowTo` « Comment c'est calculé ? » ; sa hauteur suit son contenu (`WidgetBoard fine`). (V818)
 - un cadran d'accueil fusionné dans un autre s'ajoute à `HOME_ALIAS` (RoleHome.js) pour que les dispositions enregistrées le retrouvent ; un nouveau cadran ne double pas un cadran existant (le tri de la V817 est celui de Gabriel). (V817)
@@ -283,12 +283,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V827** : **Connexion de Claude** : OAuth (compte ENOGIA, écran « Autoriser » du site, `McpConsent`), une seule adresse pour tous ; jetons gardés pour Claude Code.
 - **V826** : **Connecteur Claude** : fonction `mcpCockpit` (MCP, lecture seule), jetons créés dans Manager › Accès, droits du site (`src/mcpCockpit.js`).
 - **V825** : **Mesure de vitesse** : `?mesure=1` (propriétaire) note chaque gel par page et action (`SpeedProbe`, `speedLog`), relevé à copier.
 - **V824** : **Calendrier et Gantt plus fluides** : partie visible relue à l'arrêt du défilement (120 ms), plus à chaque image.
 - **V823** : **Planning SAV plus fluide** : le défilement ne redessine que le titre (`VisTitle`), chevauchements passés plus signalés.
 - **V822** : **Fin de l'audit du code** : chaque exception `exhaustive-deps` dit pourquoi (72, kits compris), kits régénérés.
-- **V821** : **Planificateur allégé** : plus de S/N, de « jalon » ni de rang « n° » à côté du banc.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

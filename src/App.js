@@ -65,6 +65,7 @@ import { IS_BETA, DOC_PFX, DOC_REF, INITIAL_DOC_REF, OVERRIDES_DOC_REF, COMMENTS
 import { BetaBanner, UserChip } from "./components/AppChrome";
 import { useTestBook, useAccessDoc, useTurbineDoc, useTestsDoc, useProdTurbines, useCashinProduit, useTransports, useSav, useDelays, useCashinSync, useAchats, useMachines, useLivrables, useCotech, useProdAtelier, useOnboarding, useProdOrc, useRetours, logUsage } from "./useAppData";
 import SpeedProbe, { speedOn } from "./components/SpeedProbe"; // v825 : mesure de vitesse (propriétaire, ?mesure=1)
+import { mcpAuthPending, mcpAuthDone } from "./mcpUrl"; // v827 : connexion du connecteur Claude (?mcpAuth=…)
 import FeedbackBulb from "./components/FeedbackBulb"; // v557 : ampoule de retour (jaune, dans le coin)
 import { frozenRows } from "./prodAtelierSafe"; // v544
 import { cotechAlerts } from "./cotech"; // v542
@@ -77,6 +78,7 @@ import { dateWords } from "./dateWords"; // v782 : dates en mots dans la cloche
 // en attendant, un squelette s'affiche dans la zone principale (Suspense).
 const TestsTab = lazyPage(() => import("./components/TestsTab").then(m => ({ default: m.TestsTab })));
 const TurbinesHub = lazyPage(() => import("./components/TurbinesHub").then(m => ({ default: m.TurbinesHub })));
+const McpConsent = lazyPage(() => import("./components/McpConsent").then(m => ({ default: m.McpConsent }))); // v827
 const PjDialog = lazyPage(() => import("./components/RowDetail").then(m => ({ default: m.PjDialog }))); // v435 (audit, lot 5) : fiche d'un PJ et cloche hors du paquet de départ
 const RaiPop = lazyPage(() => import("./components/RaiPop").then(m => ({ default: m.RaiPop }))); // v520 : la RAI dans sa fenêtre (plus dans Tests)
 const TableView = lazyPage(() => import("./components/TableView").then(m => ({ default: m.TableView }))); // v696 (audit D1) : la Liste hors du paquet de départ
@@ -103,7 +105,7 @@ const ChangesView = lazyPage(() => import("./components/ChangesView").then(m => 
 const AccessPage = lazyPage(() => import("./components/AccessPage")); // v305 : Régler › Accès
 const WorkshopScreen = lazyPage(() => import("./components/WorkshopScreen").then(m => ({ default: m.WorkshopScreen })));
 
-const APP_BUILD_VERSION = "2026-12-11-v826-connecteur-claude";
+const APP_BUILD_VERSION = "2026-12-11-v827-connexion-claude";
 
 const ReleasePopup = lazyPage(() => import("./components/ReleaseNotes").then(m => ({ default: m.ReleasePopup })));
 function Navigate0({ go }) { useEffect(() => { go(); }, []); return null; } // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois, au montage
@@ -349,7 +351,8 @@ export default function App(){
   useEffect(()=>{let on=true;import("./releaseNotes").then(m=>{if(on)setCodeReleases(m.RELEASES);}).catch(()=>{});return()=>{on=false;};},[]);
   const releasesAll=useMemo(()=>codeReleases?mergeReleases(releaseNotes,codeReleases):[],[releaseNotes,codeReleases]);
   const {unseen:unseenReleases,markSeen:markReleasesSeen}=useUnseenReleases(currentUser&&currentUser.email,!!isOwner,releasesAll); // lignes « réservées » = Cash in → propriétaire
-  const [speed,setSpeed]=useState(speedOn); // v825
+  const [speed,setSpeed]=useState(speedOn);
+  const [mcpAuth,setMcpAuth]=useState(mcpAuthPending); // v827 : demande de connexion de Claude en attente // v825
   const [screenOpen,setScreenOpen]=useState(false); // v146.8 : écran atelier (diaporama plein écran)
   useEffect(()=>{try{if(loggedIn&&!justLoggedIn&&new URLSearchParams(window.location.search).get("ecran")==="1")setScreenOpen(true);}catch(e){}},[loggedIn,justLoggedIn]);
   // v146.7 : le message revient à CHAQUE chargement de la page tant qu'il n'est pas lu (Ctrl+R ne le fait plus disparaître) et s'affiche
@@ -1477,6 +1480,7 @@ export default function App(){
       addDelayComment={addDelayComment} deleteDelayComment={deleteDelayComment} authorName={authorName} savePjMetaOverride={savePjMetaOverride} canEditMeta={canEditMeta}/></React.Suspense>}
       </React.Suspense></ArrangeCtx.Provider></main>
       {currentUser&&<FeedbackBulb view={view} onSend={sendRetour}/>}
+      {loggedIn&&mcpAuth&&<React.Suspense fallback={null}><McpConsent id={mcpAuth} onDone={()=>{mcpAuthDone();setMcpAuth(null);}}/></React.Suspense>}{/* v827 : autoriser Claude */}
       {currentUser&&isOwner&&speed&&<SpeedProbe view={view} onStop={()=>{try{localStorage.removeItem("enogia_mesure");}catch(e){}setSpeed(false);}}/>}
       </AdvanceCtx.Provider></ProdDocCtx.Provider></PjDialogCtx.Provider>
     </div>

@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v827",
+    date: "2026-12-11",
+    title: "V827 : connexion de Claude avec le compte ENOGIA",
+    items: [
+      { t: "Personnes et accès", d: "Le connecteur Claude s'ajoute avec une seule adresse dans claude.ai, Claude Desktop ou Claude Code : chacun se connecte avec son compte ENOGIA et accepte dans le Cockpit, sans jeton à transmettre", admin: true },
+    ],
+  },
+  {
     id: "2026-12-v826",
     date: "2026-12-11",
     title: "V826 : connecteur Claude",

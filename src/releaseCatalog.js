@@ -2635,4 +2635,7 @@ export const RELEASE_CATALOG = [
   { v: "826", t: "Connecteur Claude (MCP)", items: [
     ["Personnes et accès", "Fonctions mcpCockpit / mcpCockpitBeta (functions/mcp.js, MCP Streamable HTTP sans état, lecture seule) ; outils chercher_pj, fiche_pj, departs, retards dans src/mcpCockpit.js (testé, copié par sync-functions) : niveau Lecture de la page Planning, fiche selon ficheAccess, Onboarding jamais exposé ; jetons personnels (empreinte SHA-256 dans planning/mcpTokens, propriétaire seul) créés et révoqués dans Manager › Accès (McpTokensPanel)"],
   ] },
+  { v: "827", t: "Connexion de Claude avec le compte ENOGIA", items: [
+    ["Personnes et accès", "OAuth 2.1 dans functions/mcp.js : découverte (oauth-protected-resource, oauth-authorization-server, openid-configuration ; en-tête WWW-Authenticate resource_metadata), enregistrement dynamique (/register, retours https ou localhost), /authorize → site ?mcpAuth=…, écran McpConsent (jeton Firebase vérifié par /consent : compte @enogia.com connu du Cockpit), code à usage unique + PKCE S256, /token (accès 1 h, renouvellement tournant 30 j) ; collection mcpAuth (empreintes, fermée aux règles) ; adresse modifiable dans le panneau (planning/mcpTokens.url)"],
+  ] },
 ];

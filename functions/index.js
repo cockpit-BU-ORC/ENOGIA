@@ -323,12 +323,13 @@ const guardOf = pfx => onDocumentWrittenWithAuthContext({ document: "planning/" 
 exports.gardeCommentairesProd = guardOf("");
 exports.gardeCommentairesBeta = guardOf("beta_");
 
-// ── v826 : connecteur MCP du Cockpit (lecture seule, jeton personnel) : functions/mcp.js, outils et droits dans functions/shared/mcpCockpit.mjs.
+// ── v826 / v827 : connecteur MCP du Cockpit (lecture seule ; connexion Google ou jeton personnel) : functions/mcp.js, outils et droits dans functions/shared/mcpCockpit.mjs.
 // Adresse : https://europe-west1-<projet>.cloudfunctions.net/mcpCockpit (bêta : mcpCockpitBeta, données planning/beta_*).
 const { onRequest } = require("firebase-functions/v2/https");
 const { makeMcp } = require("./mcp");
 const loadShared = name => import("./shared/" + name + ".mjs");
 const mcpOf = pfx => onRequest({ memory: "512MiB", timeoutSeconds: 60, cors: false, invoker: "public" }, // public : la porte est le jeton (mcp.js)
-  makeMcp({ db, logger, pfx, appUrl: APP_URL + (pfx ? "/beta" : ""), today: parisToday, loadShared }));
+  makeMcp({ db, logger, pfx, fn: pfx ? "mcpCockpitBeta" : "mcpCockpit", appUrl: APP_URL + (pfx ? "/beta" : ""), today: parisToday, loadShared,
+    verifyIdToken: t => require("firebase-admin/auth").getAuth().verifyIdToken(t) })); // v827 : connexion Google (OAuth)
 exports.mcpCockpit = mcpOf("");
 exports.mcpCockpitBeta = mcpOf("beta_");
