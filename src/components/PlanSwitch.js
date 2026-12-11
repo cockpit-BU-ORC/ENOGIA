@@ -2,7 +2,7 @@
 // pastille qui glisse sous la vue active, flèches gauche / droite au clavier ; les outils (Planificateur, Modifications) à part, à droite.
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { T, FZF as FZ, inkOn } from "../theme"; // v572 : texte de la pastille selon son fond (sombre : 1,9:1 avant)
-import { NavIcon } from "./SharedUI";
+import { NavIcon, trackTabs } from "./SharedUI";
 
 export function PlanSwitch({ views, tools, value, onGo, label }) {
   const box = useRef(null), [thumb, setThumb] = useState(null);
@@ -10,10 +10,10 @@ export function PlanSwitch({ views, tools, value, onGo, label }) {
     const el = box.current; if (!el) return undefined;
     const place = () => { const b = el.querySelector('[aria-selected="true"]'); setThumb(b ? { x: b.offsetLeft, w: b.offsetWidth } : null); };
     place();
-    // v358 : piste plus large que l'écran (téléphone) — l'onglet actif est amené dans la partie visible
-    const on = el.querySelector('[aria-selected="true"]'); if (on && el.scrollWidth > el.clientWidth + 2) el.scrollLeft = Math.max(0, on.offsetLeft - 24);
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const ro = new ResizeObserver(place); ro.observe(el); return () => ro.disconnect();
+    // v358 / v839 : piste plus large que l'écran (téléphone) — l'onglet actif est amené au milieu, fondu au bord qui continue
+    const off = trackTabs(el, true);
+    if (typeof ResizeObserver === "undefined") return off;
+    const ro = new ResizeObserver(place); ro.observe(el); return () => { ro.disconnect(); off(); };
   }, [value, views.length]);
   const onKey = e => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -23,7 +23,7 @@ export function PlanSwitch({ views, tools, value, onGo, label }) {
     requestAnimationFrame(() => { const b = box.current && box.current.querySelectorAll('[role="tab"]')[j]; if (b) b.focus(); });
   };
   return (<div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
-    <div ref={box} role="tablist" aria-label={label} onKeyDown={onKey} className="enogia-seg" style={{ position: "relative", display: "inline-flex", gap: 4, padding: "0 0 4px", borderRadius: 0, background: "transparent", minWidth: 0, maxWidth: "100%", overflowX: "auto", scrollbarWidth: "none" }}>
+    <div ref={box} role="tablist" aria-label={label} onKeyDown={onKey} className="enogia-seg e-tabs" style={{ position: "relative", display: "inline-flex", gap: 4, padding: "0 0 4px", borderRadius: 0, background: "transparent", minWidth: 0, maxWidth: "100%", overflowX: "auto", scrollbarWidth: "none" }}>
       {/* v725 (Encre, point D) : plus de piste — des mots, un point d'accent qui glisse sous la vue active */}
       {thumb && <span aria-hidden="true" className="enogia-seg-thumb" style={{ position: "absolute", bottom: 0, left: 0, width: 5, height: 5, transform: "translateX(" + (thumb.x + thumb.w / 2 - 2.5) + "px)", borderRadius: 999, background: T.accentInk || T.ink900 }} />}
       {views.map(v => { const on = v.id === value; return <button key={v.id} type="button" role="tab" aria-selected={on} tabIndex={on || (!views.some(x => x.id === value) && v === views[0]) ? 0 : -1} onClick={() => onGo(v.id)} title={v.key ? v.l + " (touche " + v.key + ")" : v.l}

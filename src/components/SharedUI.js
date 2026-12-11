@@ -562,6 +562,20 @@ export function OpenIn({ label, onClick, style }) {
 //  · Tabs : onglets soulignés (role tablist). tabs = [{ id, label, badge?, warn?, icon? }] ; fill = onglets de largeur égale
 // v716 (audit A4, maquette v716 validée) : un seul trait sous l'onglet choisi, qui glisse d'un onglet à l'autre (200 ms, transform seul,
 // immobile si « réduire les animations ») ; au premier affichage il est posé sans mouvement.
+// v839 (lot 3 du téléphone, maquette validée) : une barre d'onglets plus large que l'écran se fond au bord qui continue
+// (data-ov, styles .e-tabs) et ramène l'onglet ouvert au milieu ; commun à Tabs et PlanSwitch. Renvoie de quoi se détacher.
+export function trackTabs(el, animate) {
+  const edges = () => { const s = el.scrollWidth - el.clientWidth; el.dataset.ov = s <= 1 ? "" : (el.scrollLeft > 2 ? "l" : "") + (el.scrollLeft < s - 2 ? "r" : ""); };
+  const b = el.querySelector("[role=tab][aria-selected=true]");
+  if (b && el.scrollWidth > el.clientWidth + 1) {
+    const x = Math.max(0, b.offsetLeft - (el.clientWidth - b.offsetWidth) / 2);
+    const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (Math.abs(el.scrollLeft - x) > 4) { if (el.scrollTo) el.scrollTo({ left: x, behavior: animate && !calm ? "smooth" : "auto" }); else el.scrollLeft = x; }
+  }
+  edges(); el.addEventListener("scroll", edges, { passive: true });
+  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(edges); if (ro) ro.observe(el);
+  return () => { el.removeEventListener("scroll", edges); if (ro) ro.disconnect(); };
+}
 export function Tabs({ tabs, value, onChange, label, fill, style }) {
   const box = React.useRef(null), [ind, setInd] = useState(null), moved = React.useRef(false);
   React.useLayoutEffect(() => {
@@ -569,11 +583,12 @@ export function Tabs({ tabs, value, onChange, label, fill, style }) {
     const place = () => { const b = el.querySelector("[role=tab][aria-selected=true]");
       setInd(p => { const n = b ? { x: b.offsetLeft, w: b.offsetWidth } : null; if (p && n && p.x === n.x && p.w === n.w) return p; if (p) moved.current = true; return n; }); };
     place();
-    if (typeof ResizeObserver === "undefined") return undefined;
+    const off = trackTabs(el, moved.current); // v839 : fondu au bord, onglet ouvert au milieu
+    if (typeof ResizeObserver === "undefined") return off;
     const ro = new ResizeObserver(place); ro.observe(el); Array.from(el.children).forEach(c => ro.observe(c));
-    return () => ro.disconnect();
+    return () => { ro.disconnect(); off(); };
   }, [value, tabs.length]);
-  return <div ref={box} role="tablist" aria-label={label} style={{ position: "relative", display: "flex", gap: fill ? 0 : 18, borderBottom: "1px solid " + T.line, overflowX: "auto", overflowY: "hidden", ...style }}>
+  return <div ref={box} role="tablist" aria-label={label} className="e-tabs" style={{ position: "relative", display: "flex", gap: fill ? 0 : 18, borderBottom: "1px solid " + T.line, overflowX: "auto", overflowY: "hidden", ...style }}>
     {ind && <span aria-hidden="true" className="e-tab-ind" style={{ position: "absolute", left: 0, bottom: 0, width: 1, height: 2, background: T.ink900, transformOrigin: "left", pointerEvents: "none", transform: "translateX(" + ind.x + "px) scaleX(" + ind.w + ")", transition: moved.current ? "transform .2s var(--e-ease, ease-out)" : "none" }} />}
     {tabs.map(t => { const on = value === t.id; return <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.id)} className="e-hov-ink"
       style={{ border: "none", background: "transparent", padding: fill ? "8px 6px" : "8px 0", minHeight: 36, cursor: "pointer", fontFamily: T.font, fontSize: FZ.sm, fontWeight: on ? 600 : 500, color: on ? T.ink900 : T.ink500, borderBottom: "2px solid transparent", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, flex: fill ? 1 : "none", flexShrink: 0, whiteSpace: "nowrap", "--e-hov-ink": T.ink900 }}>

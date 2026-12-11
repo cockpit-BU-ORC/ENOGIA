@@ -2668,4 +2668,9 @@ export const RELEASE_CATALOG = [
   { v: "838", t: "Le Passeport ORC au téléphone", items: [
     ["Passeport ORC", "Sous 700 px : plus de livre à pages absolues (pb-book / pb-page en flux, seule la page en cours est affichée, retour en haut au changement de page), liste des 11 pages (pb-psel) avec ‹ ›, machine et ⋯ sur une ligne (Dossier machine PDF dans MoreMenu), En cours / Expédiées cachés (la recherche couvre toutes les machines), CdP ORC et gamme derrière « Filtres », onglets courts (Configurations, Réglages). RAI sans cadre intérieur. ActionDock au téléphone : titre et action seulement, bouton pleine largeur."],
   ] },
+  { v: "839", t: "La Liste et l'accueil au téléphone", items: [
+    ["Liste", "Sous 700 px : recherche (PJ, client, pays, S/N, chef, gamme), filtres rapides Tous / En retard / Départ 30 j avec leur nombre, « Filtres » en feuille (état, chef de projet, gamme = mêmes filtres que l'ordinateur ; tri Planning / Départ / Écart / N° de PJ), carte à état sur une ligne (point + mot), Affichage et Colonnes cachés (src/components/ListPhone.js)."],
+    ["Accueil", "Sous 700 px : chiffres clés en 2 × 2, Prochains départs (grand) en J-x / plaque puis client / écart, liens d'un cadran séparés à 44 px."],
+    ["Onglets", "Tabs et PlanSwitch : une barre plus large que l'écran se fond au bord qui continue et ramène l'onglet ouvert au milieu (trackTabs), onglets de 44 px au téléphone."],
+  ] },
 ];

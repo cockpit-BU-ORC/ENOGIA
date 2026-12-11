@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- au téléphone (≤ 700 px), une barre d'onglets passe par `Tabs` ou `PlanSwitch` (fondu au bord, onglet ouvert au milieu : `trackTabs`), jamais une rangée de boutons coupée au bord ; une liste de cartes a sa recherche et ses filtres en tête, les filtres complets dans une feuille du bas. (V839)
 - au téléphone (≤ 700 px), une page se lit d'un seul défilement, celui de l'écran : jamais une zone de hauteur fixe qui défile à l'intérieur (le livre du Passeport passe en flux, `.pb-page[aria-hidden]` caché) ; une barre d'onglets ou de pages trop longue devient une liste (`select`). (V838)
 - au téléphone (≤ 700 px), la navigation passe par `PhoneNav` (Accueil + 3 entrées choisies par chacun + « Plus ») : une nouvelle entrée du menu (`NAV_TREE`) y apparaît d'elle-même ; un élément fixé en bas de l'écran se pose au-dessus de `var(--e-bottom-safe)`, jamais à `bottom: 16` seul. (V837)
 - le sizer d'un PJ entre par l'import de son PDF (`readSizerText` + `readPdfLines` de src/sizerPdf.js, première page seulement, V836) ou du .xlsm dans le passeport (`readSizer`, src/sizer.js, testé : feuille « Output Projet » et pompe recommandée seulement, jamais les prix) et vit dans `pass[PJ].sizer` (`putSizer`, indices gardés) ; il se compare au prévu (`sizerGaps`) sans jamais l'écrire ; aucun sizer réel dans le dépôt. (V835)
@@ -290,12 +291,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V839** : **Liste et accueil au téléphone** : recherche et filtres de la Liste (`ListPhone.js`), chiffres clés en 2 × 2, onglets qui glissent (`trackTabs`).
 - **V838** : **Passeport ORC au téléphone** : pages en flux (plus de livre ni de cadre intérieur), liste des pages, Filtres, PDF dans ⋯.
 - **V837** : **Menu du téléphone** (`PhoneNav` : Accueil + 3 choisies + Plus, `enogia_phone_nav_<adresse>`), barre du haut d'une ligne, zone sûre `--e-bottom-safe`.
 - **V836** : **Sizer en PDF** (`readSizerText`, `sizerPdf.js`, pdf.js dans `public/vendor`) et **recherche par nom d'élément** dans le Passeport ORC (`compMatches`).
 - **V835** : **Sizer dans le Passeport ORC** : tuile Design de Configuration machine, import du .xlsm (`readSizer`, src/sizer.js), comparaison au prévu (`sizerGaps`).
 - **V834** : **Liste** : l'en-tête figé du tableau couvre la bande au-dessus de lui, plus de lignes visibles au-dessus des titres.
-- **V833** : **Chercher un composant dans le Passeport ORC** : la recherche de l'accueil trouve un composant (ex. CRN 20-12) et la liste de ses PJ (`compIndex`, `compMatches`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

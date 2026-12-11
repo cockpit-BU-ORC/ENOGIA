@@ -12,6 +12,7 @@ import { EtatPopBody, DriftPopBody } from "./RowPops";
 import { EtatSelect, PresenceEditor } from "./EtatControls"; // v289 : sans les graphiques du Manager
 import { exportPlanningXlsx } from "../exportExcel";
 import { useIsPhone } from "../useIsPhone";
+import { usePhoneList, PhoneListBar, PhoneFilterSheet } from "./ListPhone"; // v839 : recherche et filtres de la Liste au téléphone
 import { useZoomAdvice, zoomTip } from "./ZoomHint";
 import { AF } from "../autoFocusOk";
 import { smooth } from "../scrollMode";
@@ -348,6 +349,10 @@ function TableViewIn({canWatch=false,data:data0,onSetDepart,progress,df,setDf,se
     setSelMoisArrivee&&setSelMoisArrivee(S(st.mArr,b.mArr));setSelMoisTests&&setSelMoisTests(S(st.mTests,b.mTests));setSelMoisFinProd&&setSelMoisFinProd(S(st.mFin,b.mFin));setSelMoisDepart&&setSelMoisDepart(S(st.mDep,b.mDep));
     setOnlyDrift&&setOnlyDrift(false);setSort({col:null,dir:null});
   };
+  // v839 : au téléphone, recherche, filtres rapides et feuille « Filtres » au-dessus des cartes
+  const pl=usePhoneList(rows);
+  const etatsAll=ALL_ETATS.filter(e=>e!=="SLOT_LIBRE");
+  const nPhoneF=(selEtats&&etatsAll.some(e=>!selEtats.has(e))?1:0)+(selChefs&&selChefs.size?1:0)+(selGammes&&ALL_GAMMES.some(g=>!selGammes.has(g))?1:0);
   const zoomA=useZoomAdvice(); // v245 : mise à l'échelle Windows (150 %…) → conseil de zoom du navigateur
   const FS=listW<900?FZ.xs:FZ.sm; // police des cellules : un cran plus petite quand la liste est très étroite
   useSheetJS();
@@ -439,11 +444,13 @@ function TableViewIn({canWatch=false,data:data0,onSetDepart,progress,df,setDf,se
   <div ref={listRef} style={{flex:"3 1 640px",minWidth:0}}>
     {/* v385 (demandé : « cet espace est de trop ») : Affichage, Export Excel et Colonnes montent dans la barre du haut */}
     <BarTools>
-      {setDf&&<DateFormatPicker df={df} setDf={setDf}/>}
+      {setDf&&!phone&&<DateFormatPicker df={df} setDf={setDf}/>}{/* v839 : Affichage et Colonnes ne servent pas aux cartes du téléphone */}
       <button onClick={exportToExcel} style={themeBtn("sec","sm")}
         onMouseDown={e=>e.currentTarget.style.boxShadow=T.insetSm} onMouseUp={e=>e.currentTarget.style.boxShadow=T.outline} onMouseLeave={e=>e.currentTarget.style.boxShadow=T.outline}><span style={{color:T.teal500,display:"flex"}}><NavIcon name="download" size={12}/></span><span className="enogia-hide-phone">Export Excel</span></button>
-      <ColumnPicker hidden={hiddenCols} setHidden={setHiddenCols} cols={canWatch?TABLE_COLUMNS:TABLE_COLUMNS.filter(c=>c.id!=="alertes")}/>
+      {!phone&&<ColumnPicker hidden={hiddenCols} setHidden={setHiddenCols} cols={canWatch?TABLE_COLUMNS:TABLE_COLUMNS.filter(c=>c.id!=="alertes")}/>}
     </BarTools>
+    {phone&&<PhoneListBar st={pl} nFilters={nPhoneF}/>}
+    {phone&&<PhoneFilterSheet st={pl} f={{selEtats,setSelEtats,selChefs,setSelChefs,allChefs,selGammes,setSelGammes,reset:()=>applyView(baseView())}}/>}
     {setOnlyChanged&&marks.size>0&&<div className="e-tb" style={{padding:"4px 4px 8px",display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
         {setOnlyChanged&&marks.size>0&&<span style={{display:"inline-flex",alignItems:"center",gap:6}}>
           <button onClick={()=>setOnlyChanged(!onlyChanged)} aria-pressed={!!onlyChanged} title="N'afficher que les PJ touchés par les derniers imports (depuis votre dernière lecture)"
@@ -456,12 +463,12 @@ function TableViewIn({canWatch=false,data:data0,onSetDepart,progress,df,setDf,se
     </div>}
     {rows.length===0&&<EmptyState compact icon="search" title={onlyDrift?"Aucun PJ en dérive avec les filtres actuels.":"Aucun PJ ne correspond aux filtres actuels."} action="Tout afficher" onAction={()=>applyView(baseView())}/>}
     {phone&&<ul aria-label="Machines" style={{listStyle:"none",margin:0,padding:"0 4px",display:"grid",gap:8}}>{/* v436 (audit, B5) : une carte par machine au téléphone */}
-      {rows.length===0&&<li><EmptyState compact icon="inbox" title="Aucune machine" hint="Aucune machine ne correspond aux filtres."/></li>}
-      {rows.map(r=>{const meta=getPjMeta(r.pj,r),em=ETAT_META[r.etat]||ETAT_META["NOT ORDERED"],pv=progress[r.pj],done=r.etat==="SHIPPED";
+      {pl.list.length===0&&<li><EmptyState compact icon="inbox" title="Aucune machine" hint="Aucune machine ne correspond à la recherche ou aux filtres."/></li>}
+      {pl.list.map(r=>{const meta=getPjMeta(r.pj,r),em=ETAT_META[r.etat]||ETAT_META["NOT ORDERED"],pv=progress[r.pj],done=r.etat==="SHIPPED";
         return(<li key={r.pj}><button type="button" onClick={()=>setSel(r.pj)} aria-label={"Ouvrir la fiche de "+r.pj} style={{all:"unset",position:"relative",boxSizing:"border-box",width:"100%",cursor:"pointer",display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:"2px 10px",padding:"12px 14px",minHeight:64,borderRadius:16,background:T.card,boxShadow:T.shadowCard,fontFamily:T.font}}>
           <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}><PjPlate pj={r.pj}/><b style={{fontWeight:600,fontSize:FZ.sm,color:T.ink900,overflowWrap:"anywhere"}}>{meta.nomProjet&&meta.nomProjet!=="—"?meta.nomProjet:r.gamme||""}</b></span>
           <b style={{fontWeight:600,fontSize:FZ.sm,color:done?T.emerald600:T.ink900,textAlign:"right",whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}>{fmtMode(r.depart?new Date(r.depart):null,df)}</b>
-          <span style={{fontSize:FZ.xs,color:T.ink500,overflowWrap:"anywhere"}}>{em.label||r.etat}{pv!=null?" · "+pv+" %":""}{r.gamme?" · "+r.gamme:""}</span>
+          <span style={{fontSize:FZ.xs,color:T.ink500,display:"flex",alignItems:"center",gap:6,minWidth:0}}><span aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",flex:"none",background:em.bar||em.border}}/><span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{em.label||r.etat}{pv!=null?" · "+pv+" %":""}{r.gamme?" · "+r.gamme:""}</span></span>{/* v839 : état sur une ligne, point de couleur + mot */}
           <span style={{fontSize:FZ.xs,textAlign:"right",whiteSpace:"nowrap",fontWeight:500,color:r.drift>0?T.red600:r.drift<0?T.emerald600:T.ink500}}>{done?"expédiée":r.drift?((r.drift>0?"+":"")+r.drift+" j"):"à l'heure"}</span>
           {canWatch&&<CardMarks r={r}/>}{/* v737 (audit Liste, point 2) : repères en mots, sur leur ligne */}
         </button></li>);})}

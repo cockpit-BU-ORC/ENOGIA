@@ -7545,3 +7545,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Rien ne change au-dessus de 700 px (vérifié dans la galerie).
 - Aucune clé `localStorage`, aucune règle Firestore nouvelle.
 - Fichiers : src/components/PassportBook.js, src/components/MachinePassport.js, src/components/ActionDock.js, src/styles.css.
+
+## V839 — La Liste et l'accueil au téléphone (lot 3)
+
+- Demandé : « Go, lot 3 » sur la maquette `maquettes-design/v839-telephone-lot3.html`.
+- Liste, sous 700 px : recherche (PJ, client, pays, S/N), filtres rapides Tous / En retard / Départ 30 j (avec leur nombre) et « Filtres » : une feuille qui monte du bas (état, chef de projet, gamme, tri). État, chef et gamme écrivent les mêmes filtres que l'ordinateur ; recherche, filtre rapide et tri ne valent que pour l'écran du téléphone (rien de mémorisé). Carte : état sur une ligne (point + mot). Affichage et Colonnes cachés au téléphone. Nouveau fichier `src/components/ListPhone.js` (`usePhoneList`, `PhoneListBar`, `PhoneFilterSheet`, testé) ; icône `filter` ajoutée (gen-icons).
+- Accueil, sous 700 px : chiffres clés en 2 × 2 ; Prochains départs (grand) : J-x à gauche, plaque puis client et état dessous, écart à droite (`.e-dep-row`) ; liens d'un cadran séparés, 44 px.
+- Onglets (Tabs et PlanSwitch, donc toutes les pages) : une barre plus large que l'écran se fond au bord qui continue (`data-ov`, `.e-tabs`) et ramène l'onglet ouvert au milieu (`trackTabs`, SharedUI) ; 44 px au téléphone.
+- Rien ne change au-dessus de 700 px, sauf le fondu d'une barre d'onglets qui déborde (vérifié dans la galerie).
+- Aucune clé `localStorage`, aucune règle Firestore nouvelle.
+- Fichiers : src/components/ListPhone.js (+ test), src/components/TableView.js, src/components/SharedUI.js, src/components/PlanSwitch.js, src/components/RoleHome.js, src/styles.css, scripts/gen-icons.js, src/iconPaths.js.

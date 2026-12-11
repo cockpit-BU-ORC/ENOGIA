@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v839",
+    date: "2026-12-11",
+    title: "V839 : la Liste et l'accueil au téléphone",
+    items: [
+      { t: "Liste", d: "Au téléphone, une recherche (PJ, client, pays, S/N) et des filtres rapides (En retard, Départ 30 j) en tête des cartes ; « Filtres » ouvre l'état, le chef de projet, la gamme et le tri." },
+      { t: "Accueil", d: "Au téléphone, les chiffres clés tiennent en 2 × 2, le client des prochains départs se lit en entier et les onglets glissent au doigt, l'onglet ouvert au milieu." },
+    ] },
+  {
     id: "2026-12-v838",
     date: "2026-12-11",
     title: "V838 : le Passeport ORC au téléphone",
