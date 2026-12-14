@@ -10,6 +10,7 @@ import { PjDialog } from "./RowDetail";
 import { gapRanges } from "../workDays";
 import { smooth } from "../scrollMode";
 import { useFitHeight } from "../fitHeight";
+import { GanttLatePhone } from "./GanttLatePhone";
 
 // Couleurs lues à chaque rendu (accesseurs) : un tableau figé à l'import garderait le thème clair.
 export { PHASES } from "../ganttPhases";
@@ -34,6 +35,8 @@ export function driftColor(d){
 export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelEtats,allPJs,selPJs,setSelPJs,comments,addComment,deleteComment,pinOk,delays,delayTypes,setDelayTypes,addDelayAllocation,deleteDelayAllocation,addDelayComment,deleteDelayComment,authorName,savePjMetaOverride,canEditMeta,closurePeriods,productionExclusions}){
   const [sel,setSel]=useState(null);
   const [tip,setTip]=useState(null); // v142 : infobulle propre (PJ survolé + position)
+  // v841 (lot 5 du téléphone) : au téléphone, Retards en cartes (GanttLatePhone) ; « Voir la frise » ramène la frise
+  const [frise,setFrise]=useState(false),cards=isPhone()&&!frise;
   const [fOpen,setFOpen]=useState(false); // v738 (audit Gantt, point 1) : au téléphone, filtres repliés derrière « Filtres »
   const [vw,setVw]=useState({l:0,w:0}); // v738 (point 6) : partie visible de la frise, pour signaler un départ hors fenêtre
   const vwRaf=useRef(0);
@@ -167,6 +170,7 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
     const r=m.getBoundingClientRect(),b=el.getBoundingClientRect(),target=Math.max(0,el.scrollLeft+(r.left+r.width/2)-(b.left+colW+(el.clientWidth-colW)/2));
     el.scrollTo({left:target,behavior:"auto"});if(topScrollRef.current)topScrollRef.current.scrollTo({left:target,behavior:"auto"});};
   const scrollTodayRef=useRef(null);scrollTodayRef.current=scrollToToday;
+  useEffect(()=>{if(!frise)return undefined;const t=requestAnimationFrame(()=>scrollTodayRef.current&&scrollTodayRef.current());return()=>cancelAnimationFrame(t);},[frise]); // v841 : la frise cachée par les cartes se centre sur aujourd'hui quand on l'ouvre
   useEffect(()=>{const h=()=>scrollTodayRef.current&&scrollTodayRef.current();window.addEventListener("enogia:today",h);return()=>window.removeEventListener("enogia:today",h);},[]);
 
   // graduations : un repère par début de semaine (lundi)
@@ -206,9 +210,10 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
     <div className="e-tb e-gantt-tb" style={{display:"flex",gap:10,padding:"14px 18px",borderBottom:"1px solid "+T.line,alignItems:"center",flexWrap:"wrap",background:T.surface}}>
       {onOps&&<Segmented label="Gantt" size="md" value="detail" onChange={v=>v==="ops"?onOps():v==="codir"&&onMode&&onMode("codir")} options={[["ops","Tâches"],["detail","Retards"],["codir","CODIR"]]}/>}{/* v722 : même en-tête que le Gantt des tâches */}
       {/* Plus petite + italique (demandé explicitement) : une note d'usage secondaire, pas un titre. */}
-      <span className="e-gantt-per"><Segmented label="Période affichée" options={[["m","Mois"],["q","Trimestre"],["s","Semestre"],["y","Année"]]} value={per} onChange={k=>fitDays({m:35,q:91,s:182,y:365}[k])}/></span>
-      <span className="e-gantt-yr" style={{fontSize:FZF.sm,fontWeight:500,color:T.ink500,fontVariantNumeric:"tabular-nums"}}>{multiYear?yearStart.getFullYear()+" – "+yearEnd.getFullYear():yearStart.getFullYear()}</span>{/* v738 (point 7) : l'année en gris à côté de la période, plus un titre entre deux sélecteurs */}
-      <button type="button" className="e-gantt-today enogia-btn-ind" onClick={scrollToToday} style={themeBtn("ghost","sm")}>Aujourd'hui</button>
+      {isPhone()&&frise&&<button type="button" onClick={()=>setFrise(false)} style={themeBtn("sec","sm")}>Cartes</button>}
+      <span className="e-gantt-per" hidden={cards}><Segmented label="Période affichée" options={[["m","Mois"],["q","Trimestre"],["s","Semestre"],["y","Année"]]} value={per} onChange={k=>fitDays({m:35,q:91,s:182,y:365}[k])}/></span>
+      <span className="e-gantt-yr" hidden={cards} style={{fontSize:FZF.sm,fontWeight:500,color:T.ink500,fontVariantNumeric:"tabular-nums"}}>{multiYear?yearStart.getFullYear()+" – "+yearEnd.getFullYear():yearStart.getFullYear()}</span>{/* v738 (point 7) : l'année en gris à côté de la période, plus un titre entre deux sélecteurs */}
+      <button type="button" hidden={cards} className="e-gantt-today enogia-btn-ind" onClick={scrollToToday} style={themeBtn("ghost","sm")}>Aujourd'hui</button>
       <button type="button" className="e-gantt-fbtn" aria-expanded={fOpen} onClick={()=>setFOpen(!fOpen)} style={themeBtn("sec","sm")}>Filtres</button>
       {/* Filtres État + PJ (demandé explicitement : "système de filtre pour enlever certain PJ ou
           certain état") — même état que la liste (App.js), donc filtrer ici filtre aussi la liste. */}
@@ -222,7 +227,8 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
     </div>
 
     {/* v184 : légende de la maquette validée — v283 : remontée sous la barre d'outils (toujours visible) */}
-    <div style={{padding:"6px 18px",borderBottom:"1px solid "+T.line,display:"flex",gap:"6px 18px",flexWrap:"wrap",alignItems:"center",background:T.surface,fontSize:FZF.sm,color:T.ink700}}>
+    {cards&&<GanttLatePhone data={data} delays={delays} onOpen={setSel} onFrise={()=>setFrise(true)}/>}
+    <div hidden={cards} style={{padding:"6px 18px",borderBottom:"1px solid "+T.line,display:cards?"none":"flex",gap:"6px 18px",flexWrap:"wrap",alignItems:"center",background:T.surface,fontSize:FZF.sm,color:T.ink700}}>
       {[["Production",stageSoft().production.solid],["Tests",stageSoft().tests.solid],["Packaging",stageSoft().finProd.solid]].map(([l,c])=><span key={l} style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:10,borderRadius:4,background:c}}/>{l}</span>)}
       <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:10,borderRadius:3,backgroundImage:"repeating-linear-gradient(135deg,"+T.ink300+" 0 1.5px,transparent 1.5px 5px)"}}/>Rien de prévu ou atelier fermé</span>{/* v738 (point 3) */}
       <span style={{display:"inline-flex",alignItems:"center",gap:6}}><span aria-hidden="true" style={{width:18,height:0,borderTop:"3px dotted "+T.ink300}}/>Planning initial</span>
@@ -231,7 +237,7 @@ export function GanttView({onYear,onOps,onMode,data,progress,df,selEtats,setSelE
     </div>
     {/* v738 (audit Gantt, point 10) : plus de barre de défilement en haut — la molette, le glisser et la barre du bas suffisent */}
 
-    <div ref={scrollSet} onScroll={syncFromBottom} style={{display:"flex",overflowX:"auto",overflowY:"auto",maxHeight:fitH||"calc(100dvh - 300px)",position:"relative"}}>
+    <div ref={scrollSet} onScroll={syncFromBottom} style={{display:cards?"none":"flex",overflowX:"auto",overflowY:"auto",maxHeight:fitH||"calc(100dvh - 300px)",position:"relative"}}>
       <div style={{width:colW,height:ganttH,flexShrink:0,position:"sticky",left:0,zIndex:8,background:T.surface,borderRight:"1px solid "+T.line,boxShadow:"2px 0 6px rgba(15,40,60,.04)"}}>
         <div className="enogia-lblcell" style={{height:HEADER_H,padding:"0 16px",display:"flex",alignItems:"center",fontFamily:T.font,fontSize:FZF.xs,fontWeight:500,color:T.ink500,borderBottom:"1px solid "+T.line,background:T.surface,position:"sticky",top:0,zIndex:9}}>Projet</div>
         {items.map((it,ri)=>{

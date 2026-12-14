@@ -2677,4 +2677,8 @@ export const RELEASE_CATALOG = [
     ["SAV / MES", "Sous 700 px : le planning devient la semaine lue jour par jour (weekDays de savModel, testé : interventions datées et non annulées, l'équipe avec le responsable d'abord, absences avec leur dernier jour, une fois par semaine), filtres Toute l'équipe / Moi / Demandes, ‹ › par semaine ; vue chef de projet : l'état du jour et « Proposer ce jour ». Tickets en cartes (plaque, client, priorité, type · étape · responsable, mise à jour), la fiche dessous, « ＋ Nouveau ticket » fixé au-dessus du menu."],
     ["Tests", "Sous 700 px : checklist (CheckDialog) et livret (BookReader) en plein écran, rubriques / sommaire dans une liste (.e-flow-psel), une seule zone qui défile, OK / NOK en deux boutons de 44 px sur toute la largeur."],
   ] },
+  { v: "841", t: "Calendrier et Gantt au téléphone", items: [
+    ["Calendrier", "Sous 700 px (CalendarPhone) : Jours = un jour à la fois (bande des 5 jours ouvrés, ‹ › par semaine, point = il se passe quelque chose), « En cours » PJ par PJ (phase, jour N / M en jours ouvrés, fin en mots, barre d'avancement), jalons du jour ou prochain jalon, jour fermé et PJ sans production en une ligne, « Production de ce jour… » pour les administrateurs ; Semaines (10) et Mois (6) = agenda des jalons avec filtres Départs / Arrivées / Visites. Calculs dans src/calPhone.js (testé)."],
+    ["Gantt", "Retards sous 700 px (GanttLatePhone) : une carte par PJ non expédié avec un écart connu, le plus en retard d'abord, filtres En retard / À expliquer / Tous ; mini-frise du PJ (initial pointillé, tâches, départ), déclaré / à expliquer ; « Voir la frise » ramène la frise centrée sur aujourd'hui, « Cartes » y revient."],
+  ] },
 ];

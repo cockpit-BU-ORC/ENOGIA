@@ -7565,3 +7565,14 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Rien ne change au-dessus de 700 px (vérifié dans la galerie).
 - Aucune clé `localStorage`, aucune règle Firestore nouvelle.
 - Fichiers : src/savModel.js (+ test), src/components/SavPage.js, src/components/CheckList.js, src/components/TestFiche.js, src/styles.css.
+
+## V841 — Calendrier et Gantt au téléphone (lot 5)
+
+- Demandé : « Go, lot 5 » sur la maquette `maquettes-design/v841-telephone-lot5.html`.
+- Calendrier, sous 700 px (`CalendarPhone`, branché dans `CalendarMachines`) : Jours = un jour à la fois (bande des 5 jours ouvrés, ‹ › par semaine, « Aujourd'hui ») ; « En cours » PJ par PJ (phase ou nom de la tâche, jour N / M en jours ouvrés, fin en mots, barre d'avancement, tâches en parallèle en une ligne) ; jalons du jour, sinon le prochain jalon ; jour fermé et PJ sans production en une ligne ; « Production de ce jour… » (administrateurs) ouvre le même menu que l'ordinateur. Semaines (10 semaines) et Mois (6 mois) = agenda des jalons (départ, arrivée, FAT client, NOBO) avec filtres rapides et l'écart d'un départ en retard.
+- Gantt › Retards, sous 700 px (`GanttLatePhone`) : une carte par PJ non expédié dont l'écart au planning initial est connu, triée par écart ; filtres En retard / À expliquer / Tous ; mini-frise du PJ et part déclarée / à expliquer (jours déclarés dans Retards) ; toucher ouvre la fiche ; « Voir la frise » ramène la frise (centrée sur aujourd'hui), « Cartes » y revient.
+- Calculs : src/calPhone.js (`dayItems`, `nextJalon`, `agenda`, `countKinds`, `lateCards`), test src/calPhone.test.js.
+- Pas fait (maquette) : légende et période de la frise dans ⋯ au téléphone ; elles restent au-dessus de la frise.
+- Rien ne change au-dessus de 700 px (vérifié dans la galerie).
+- Aucune clé `localStorage`, aucune règle Firestore nouvelle.
+- Fichiers : src/calPhone.js (+ test), src/components/CalendarPhone.js, src/components/CalendarMachines.js, src/components/GanttLatePhone.js, src/components/GanttView.js, src/styles.css.

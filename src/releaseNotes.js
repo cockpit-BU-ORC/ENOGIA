@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v841",
+    date: "2026-12-14",
+    title: "V841 : Calendrier et Gantt au téléphone",
+    items: [
+      { t: "Calendrier", d: "Au téléphone, un jour à la fois : ce qui est en cours PJ par PJ (jour N / M, fin en mots) et les jalons du jour. Semaines et Mois deviennent l'agenda des départs, arrivées et visites." },
+      { t: "Gantt", d: "Au téléphone, Retards se lit en cartes, le plus en retard d'abord : écart du départ, petite frise du PJ et ce qui reste à expliquer. « Voir la frise » ramène la frise." },
+    ] },
+  {
     id: "2026-12-v840",
     date: "2026-12-11",
     title: "V840 : SAV et Tests au téléphone",

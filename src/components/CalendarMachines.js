@@ -21,6 +21,7 @@ import { useIsPhone } from "../useIsPhone";
 import { machineOps, machineMilestones, JALONS, opToday } from "../prodOps";
 import { attachDragPan } from "../dragPan";
 import { smooth } from "../scrollMode";
+import { CalendarPhone } from "./CalendarPhone";
 
 const dOf = s => new Date(s + "T12:00:00");
 const addIso = (s, n) => { const d = dOf(s); d.setDate(d.getDate() + n); return toLocalISO(d); };
@@ -87,7 +88,12 @@ const periodText = (a, b, short) => {
   return A.getFullYear() === B.getFullYear() ? cap(A.toLocaleDateString("fr-FR", { month: "long" })) + " – " + my(B) : cap(my(A)) + " – " + my(B);
 };
 
-export function CalendarMachines({ data, onSelectPj, closurePeriods, productionExclusions, canEditDays, onDay, filters }) {
+// v841 (lot 5 du téléphone) : sous 700 px, le Calendrier se lit jour par jour et les jalons en agenda (CalendarPhone) ; la grille reste à l'ordinateur
+export function CalendarMachines(props) {
+  const phone = useIsPhone(), [scale, setScale] = useState("J");
+  return phone ? <CalendarPhone {...props} scale={scale} setScale={setScale} /> : <CalendarGrid {...props} />;
+}
+function CalendarGrid({ data, onSelectPj, closurePeriods, productionExclusions, canEditDays, onDay, filters }) {
   // v742 : au téléphone, Jours à l’ouverture (une semaine entière tient à l’écran)
   const [scale, setScaleRaw] = useState(() => { if (narrow()) return "J"; try { const s = localStorage.getItem("enogia_cal_scale"); return ["J", "S", "M"].includes(s) ? s : "J"; } catch (e) { return "J"; } });
   const start = useMemo(() => startOf(scale), [scale]);

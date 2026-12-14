@@ -2374,3 +2374,6 @@ html, body { margin: 0; }
   .e-ctl > [role=group] { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .e-ctl > [role=group] > button { min-height: 44px !important; }
 }
+
+/* v841 (lot 5 du téléphone) : Calendrier jour par jour (CalendarPhone), Gantt › Retards en cartes (GanttLatePhone) ; un outil du Gantt caché par les cartes reste caché malgré son style */
+.e-gantt-tb [hidden] { display: none !important; }
