@@ -300,12 +300,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V852** : **Téléphone, lot 11** : fil des étapes de la fiche de tests en liste, versions du livret et livrables Produit en lignes, passeports récents en grille ; plus aucune page ne défile de côté à 375 px.
 - **V851** : **Téléphone, lot 10** : nomenclature d'Achats en cartes, transports en agenda (`TransportAgenda`), salves des caisses de Production ORC en lignes.
 - **V850** : **Téléphone, lot 9** : Personnes et accès, KPI › Capacité, Finance (Délais, Projets), Achats, Production ORC (`ui.isPhone`), Onboarding RH en cartes ; plus aucun onglet ne défile de côté à 375 px.
 - **V849** : **SAV / MES** : l'équipe (rôle `sav` ou nom dans l'équipe, `teamView`) voit le Planning des équipes en Lecture ; le glisser reste à Modifier / Admin.
 - **V848** : **Téléphone, lot 8** : SAV (interventions et parc en cartes, disponibilités un jour à la fois), KPI › Semaines par ligne, S/N et états (`.e-sn-ph`) et actions CoTech en cartes.
 - **V847** : **Finance, Demandes au téléphone** : filtres des jalons dans une feuille (`JalonFilterSheet`), actions rares d'une demande dans ⋯.
-- **V846** : **PLC** dans la configuration machine (catégorie Contrôle-commande, `LATE_IDS`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

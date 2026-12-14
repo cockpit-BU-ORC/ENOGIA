@@ -9,11 +9,12 @@ import { tableTh, tableTd, linkBtn, notify } from "./SharedUI";
 import { askConfirm } from "../confirm";
 import { curVersion, snapOf, pinnedOf } from "../bookVersions";
 import { BookReader } from "./TestFiche";
+import { useIsPhone } from "../useIsPhone";
 
 const dmy = iso => { if (!iso) return "—"; const d = new Date(iso); if (isNaN(d)) return "—"; return d.toLocaleDateString("fr-FR", d.getFullYear() === new Date().getFullYear() ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" }); };
 
 export function BookVersions({ book, bookApi, plans, onUnpin }) {
-  const [all, setAll] = useState(false), [read, setRead] = useState(null), [busy, setBusy] = useState(0);
+  const [all, setAll] = useState(false), [read, setRead] = useState(null), [busy, setBusy] = useState(0), phone = useIsPhone();
   const cv = curVersion(book), log = ((book && book.log) || []).slice().reverse();
   if (log.length && !log.some(e => e.v === 1)) log.push({ v: 1, note: "Version d'origine", at: null });
   const rows = all ? log : log.slice(0, 6), pins = pinnedOf(plans);
@@ -27,7 +28,18 @@ export function BookVersions({ book, bookApi, plans, onUnpin }) {
       <span style={{ fontSize: 16, fontWeight: 600, color: T.ink900 }}>Versions du livret</span>
       <span style={{ fontSize: 13, color: T.ink500 }}>Version commune V{cv}, suivie par tous les PJ{pins.length ? " sauf " + pins.length : ""}. Chaque enregistrement crée une version, gardée ici.</span>
     </div>
-    {log.length > 0 && <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+    {log.length > 0 && phone ? <ul aria-label="Versions" style={{ listStyle: "none", margin: 0, padding: 0 }}>{/* v852 (lot 11 téléphone) : une ligne par version */}
+      {rows.map(e => { const cur = !e.pj && e.v === cv;
+        return <li key={e.v} style={{ borderTop: "1px solid " + T.line, padding: "8px 0" }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: FZ.sm, color: T.ink900 }}><b style={{ fontWeight: 600 }}>V{e.v}</b>{cur && <span style={{ color: T.ink500 }}>en cours</span>}
+            <span style={{ flex: 1 }} /><span style={{ color: e.pj ? T.ink900 : T.ink700 }}>{e.pj ? "Seulement " + e.pj : "Tous les PJ"}</span></div>
+          <div style={{ fontSize: FZ.sm, color: T.ink700, marginTop: 2 }}>{e.note || "—"}</div>
+          <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 2 }}>{dmy(e.at)}{e.by ? " · " + e.by : ""}</div>
+          <div style={{ display: "flex", gap: 16, marginTop: 4 }}>
+            <button type="button" disabled={!!busy} onClick={async () => { const s = await load(e.v); if (s) setRead(s); }} style={{ ...linkBtn(), color: T.ink700, fontSize: FZ.sm, minHeight: 44 }} aria-label={"Lire la version V" + e.v}>{busy === e.v ? "Lecture…" : "Lire"}</button>
+            {!cur && bookApi && <button type="button" disabled={!!busy} onClick={() => makeCommon(e, e.pj ? "Appliquer" : "Rétablir")} style={{ ...linkBtn(), fontSize: FZ.sm, minHeight: 44 }}>{e.pj ? "Appliquer à tous" : "Rétablir"}</button>}</div>
+        </li>; })}</ul>
+    : log.length > 0 && <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
       <thead><tr><th style={tableTh()}>Version</th><th style={tableTh()}>Date</th><th style={tableTh()}>Par</th><th style={tableTh()}>Pour</th><th style={tableTh()}>Changement</th><th style={tableTh()} aria-label="Actions" /></tr></thead>
       <tbody>{rows.map(e => { const cur = !e.pj && e.v === cv;
         return <tr key={e.v} className="e-act-scope">

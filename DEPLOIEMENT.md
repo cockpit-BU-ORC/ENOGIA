@@ -7671,3 +7671,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Galerie : `DEMO_ACHATS_G.composants` (nomenclature fictive).
 - Kits régénérés : `npm run kit:achats`, `npm run kit:orc`.
 - Vérifié à 375 px : plus aucun tableau ni frise qui défile de côté dans ces écrans ; ordinateur inchangé.
+
+## V852 — Téléphone, lot 11 (derniers débordements)
+
+- Demandé : « Lot suivant ». Relevé à 375 px de toutes les pages de la galerie et de leurs onglets : quatre débordements restaient.
+- `TestFiche.js` : `StepRail` = liste au téléphone (`useIsPhone`) ; la bande horizontale de la V358 ne sert plus qu'entre 701 et 720 px.
+- `BookVersions.js` : versions en lignes au téléphone.
+- `RoleHome.js` : cadran `produit` en lignes au téléphone (`isPhone()`).
+- `styles.css` : `.ph-recent` en grille de deux (`@container ph`, 640 px).
+- Ordinateur inchangé (vérifié). Aucune clé `localStorage`, aucune règle Firestore.
+- Reste non relevé : fenêtres et menus ouverts depuis une page (le relevé ne parcourt que les pages et leurs onglets).

@@ -9,6 +9,7 @@ import { SECTIONS, statusOf, peopleOfTest } from "../testPlan";
 import { BOOK_DOC, vibOver, vibProgress, vibSpeeds, speedRange, freqStatus, speedProgress, testRows, setTestMark, setTestDetail, addAsk, delAsk, okFieldOf } from "../testFiche";
 import { bookStepsOf, manualProgress, filterSteps, setStep, stepStatus, STEP_STATUS, exportCsv, exportJson, parseExport, printHtml } from "../manualImport";
 import { askConfirm } from "../confirm";
+import { useIsPhone } from "../useIsPhone";
 import { useFxOnChange, fxPlay, checkOn, validated } from "../validateFx"; // v653 ; v739 : checkOn, validated
 import { AF } from "../autoFocusOk";
 import { CheckDialog } from "./CheckList";
@@ -35,9 +36,14 @@ export function Ring({ v, max, bad, size = 64 }) {
 // ── fil des étapes (gauche de la fiche)
 export function StepRail({ steps, cur, onPick }) {
   // v653 : une étape qui vient d'être terminée s'illumine (n° 4)
-  const els = useRef({}), prev = useRef(null);
+  const els = useRef({}), prev = useRef(null), phone = useIsPhone();
   useEffect(() => { const P = prev.current; prev.current = Object.fromEntries(steps.map(s => [s.id, s.st])); if (!P) return;
     steps.forEach(s => { if (s.st === "done" && P[s.id] !== "done") fxPlay(els.current[s.id], "e-fx-glowcard"); }); });
+  // v852 (lot 11 téléphone, règle V838) : au téléphone, le fil des étapes devient une liste (plus de bande qui défile de côté)
+  if (phone) return <label style={{ display: "block", fontSize: FZ.xs, color: T.ink500 }}>Étape {cur + 1} sur {steps.length}
+    <select className="e-sel" aria-label="Étape de la fiche" value={cur} onChange={e => onPick(+e.target.value)} style={{ display: "block", width: "100%", minHeight: 44, marginTop: 4, fontSize: 16, fontFamily: T.font, color: T.ink900, background: T.card, border: "1px solid " + T.line, borderRadius: 8, padding: "0 10px" }}>
+      {steps.map((s, i) => <option key={s.id} value={i}>{(s.st === "done" ? "✓ " : s.st === "bad" ? "! " : "") + (i + 1) + ". " + s.t + (s.s ? " · " + s.s : "")}</option>)}
+    </select></label>;
   return <ol aria-label="Étapes de la fiche" className="enogia-step-rail" style={{ listStyle: "none", margin: 0, padding: 0, position: "relative" }}>
     {steps.map((s, i) => { const on = i === cur, done = s.st === "done", bad = s.st === "bad";
       return <li key={s.id} ref={el => { els.current[s.id] = el; }} style={{ position: "relative", borderRadius: 8 }}><button type="button" onClick={() => onPick(i)} aria-current={on ? "step" : undefined}

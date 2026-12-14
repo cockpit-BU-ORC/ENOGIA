@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v852",
+    date: "2026-12-14",
+    title: "V852 : plus rien ne défile de côté au téléphone",
+    items: [
+      { t: "Tests", d: "Au téléphone, les étapes de la fiche de tests se choisissent dans une liste et les versions du livret se lisent ligne par ligne." },
+      { t: "Accueil", d: "Au téléphone, les livrables Produit se lisent ligne par ligne, et les passeports récents du Passeport ORC passent en grille de deux." },
+    ] },
+  {
     id: "2026-12-v851",
     date: "2026-12-14",
     title: "V851 : les derniers écrans d'Achats et des caisses au téléphone",

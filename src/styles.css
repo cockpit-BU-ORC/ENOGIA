@@ -1842,6 +1842,8 @@ html, body { margin: 0; }
 .ph-m b { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ph-red); }
 .ph-more { font-size: 12px; color: var(--ph-ink5); padding: 2px 4px; }
 @container ph (max-width: 1100px) { .ph-hero { grid-template-columns: 1fr; } .ph-stage { min-height: 200px; } .ph-mid { grid-template-columns: 1fr; } .ph-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ph-rail { display: none; } }
+/* v852 (lot 11 téléphone) : passeports récents en grille de deux, plus de bande qui défile de côté */
+@container ph (max-width: 640px) { .ph-recent { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; } .ph-rc { min-width: 0; } }
 @container ph (max-width: 640px) { .ph-tags, .ph-floor { display: none; } .ph-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ph-kpi { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; } .ph-ring { width: 40px; height: 40px; } .ph-kv { font-size: 28px; } .ph-stage { min-height: 150px; } .ph-mach { width: min(70%, 260px); } .ph-hero { padding: 18px; } .ph-h { font-size: 40px; } .ph-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ph-row { grid-template-columns: 6px auto minmax(0, 1fr); } .ph-row .ph-pill, .ph-row .ph-go { display: none; } .ph-t2 { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ph *, .ph *::before, .ph *::after { animation: none !important; transition: none !important; } .ph-rv { opacity: 1; transform: none; } }
 

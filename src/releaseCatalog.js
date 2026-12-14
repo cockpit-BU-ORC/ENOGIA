@@ -2730,4 +2730,10 @@ export const RELEASE_CATALOG = [
     ["Production ORC", "Caisses › Salves par gamme, sous 700 px (ui.isPhone) : « À commander » et « Nomenclature et liens stock » en lignes, Confirmer / Relier en 44 px. Le détail d'une caisse tenait déjà à 375 px."],
     ["Galerie", "Achats : une nomenclature fictive (ORC-DEMO-40) pour voir l'onglet Nomenclatures."],
   ] },
+  { v: "852", t: "Plus rien ne défile de côté au téléphone", items: [
+    ["Tests", "Sous 700 px : le fil des étapes de la fiche (StepRail) devient une liste « Étape N sur M » (règle V838) ; versions du livret (BookVersions) en lignes avec Lire / Rétablir en 44 px."],
+    ["Accueil", "Cadran Livrables Produit (resp. produit) : une ligne par jalon au téléphone (PJ, projet, montant, jalon, factures initiale et prévue)."],
+    ["Passeport ORC", "Accueil : passeports récents (.ph-recent) en grille de deux sous 640 px de conteneur."],
+    ["Galerie", "Relevé à 375 px de toutes les pages et de leurs onglets : plus aucun débordement de côté (hors planches internes Briques et Planche)."],
+  ] },
 ];

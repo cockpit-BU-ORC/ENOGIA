@@ -408,7 +408,16 @@ export function RoleHome({ allowed, demandes, savDoc, savDem, achatsDoc, achatsA
     const td = (num, ink) => ({ padding: "6px 8px", height: 36, borderBottom: "1px solid " + T.line, fontSize: FZ.sm, color: ink || T.ink900, textAlign: num ? "right" : "left", fontVariantNumeric: num ? "tabular-nums" : undefined, whiteSpace: num ? "nowrap" : undefined });
     return sec("produit", "Livrables Produit (jalons cash)", S.tests.ring, <>
       <Head title="Livrables Produit" sub={"jalons cash flagués par les chefs de projet" + (done ? " · " + done + " déjà facturé" + (done > 1 ? "s" : "") : "")} count={todo.length} />
-      {L.length === 0 ? empty("check", "Aucun jalon Produit", "Les chefs de projet cochent « Produit » sur un jalon du Cash in lié à un livrable (ex. P&ID) : il apparaît ici.") :
+      {L.length === 0 ? empty("check", "Aucun jalon Produit", "Les chefs de projet cochent « Produit » sur un jalon du Cash in lié à un livrable (ex. P&ID) : il apparaît ici.") : isPhone() ?
+        <ul aria-label="Livrables Produit" style={{ listStyle: "none", margin: "4px 0 0", padding: 0 }}>{/* v852 (lot 11 téléphone) : une ligne par jalon au lieu du tableau */}
+          {[...todo, ...L.filter(x => x.factReelle)].map(x => { const has = rows.some(r => r.pj === x.pj);
+            return <li key={x.id || x.pj + x.jalon} style={{ borderTop: "1px solid " + T.line, padding: "8px 0", opacity: x.factReelle ? 0.6 : 1 }}>
+              <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>{has ? <button type="button" onClick={() => onOpenPj && onOpenPj(x.pj)} style={{ border: "none", background: "transparent", padding: 0, minHeight: 32, cursor: "pointer", fontFamily: T.fontMono, fontWeight: 600, fontSize: FZ.sm, color: T.ink900 }}>{x.pj}</button> : <span style={{ fontFamily: T.fontMono, fontWeight: 600, fontSize: FZ.sm }}>{x.pj}</span>}
+                <span style={{ flex: 1, minWidth: 0, fontSize: FZ.sm, color: T.ink700, overflowWrap: "anywhere" }}>{x.nom || nomOf(rows.find(r => r.pj === x.pj) || { pj: x.pj }) || ""}</span>
+                <span style={{ fontSize: FZ.sm, color: T.ink900, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtEur(x.montant)}</span></div>
+              <div style={{ fontSize: FZ.sm, color: T.ink900 }}>{x.jalon || "—"}{x.factReelle ? <span style={{ marginLeft: 6 }}><Pill tone={{ bg: T.emerald100, ink: T.emerald600 }}>facturé</Pill></span> : null}</div>
+              <div style={{ fontSize: FZ.xs, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{"facture initiale " + (x.factInit ? fmtD(x.factInit) : "—") + " · prévue "}<span style={{ color: late(x) ? T.red600 : shift(x) ? T.amber600 : T.ink700 }}>{x.factPrevue ? fmtD(x.factPrevue) : "—"}{late(x) ? " · en retard" : ""}</span></div>
+            </li>; })}</ul> :
         <div style={{ overflowX: "auto", marginTop: 4 }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead><tr><th style={th}>PJ</th><th style={th}>Projet</th><th style={th}>Jalon</th><th style={{ ...th, textAlign: "right" }}>Montant</th><th style={{ ...th, textAlign: "right" }}>Facture initiale</th><th style={{ ...th, textAlign: "right" }}>Facture prévue</th></tr></thead>
           <tbody>{[...todo, ...L.filter(x => x.factReelle)].map(x => <tr key={x.id || x.pj + x.jalon} style={{ opacity: x.factReelle ? 0.6 : 1 }}>
