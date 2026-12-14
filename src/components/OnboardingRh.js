@@ -307,7 +307,7 @@ function Fx({ fx }) {
       {rain.map((p, i) => <span key={fx.k + "p" + i} style={{ position: "absolute", left: p.x + "%", top: 0, width: p.w, height: p.h, borderRadius: p.round ? 999 : 2, background: p.c, opacity: 0,
         "--sx": p.sx + "px", "--r": p.r + "deg", animation: "onbFall " + p.t + "s linear " + p.dl + "s forwards" }} />)}
     </div>}
-    {fx.msg && <div role="status" className="onb-anim" style={{ position: "fixed", left: "50%", bottom: 32, transform: "translateX(-50%)", zIndex: 51, background: T.ink900, color: T.card, borderRadius: 12, padding: "14px 20px",
+    {fx.msg && <div role="status" className="onb-anim" style={{ position: "fixed", left: "50%", bottom: "calc(var(--e-bottom-safe, 0px) + 32px)", transform: "translateX(-50%)", zIndex: 51, background: T.ink900, color: T.card, borderRadius: 12, padding: "14px 20px",
       display: "flex", gap: 14, alignItems: "center", fontFamily: T.font, fontSize: FZF.lg, boxShadow: T.shadowFloat, animation: "onbToast " + (fx.big ? 4.2 : 3) + "s cubic-bezier(.2,.7,.3,1) forwards", maxWidth: "calc(100vw - 32px)", pointerEvents: "none" }}>
       <span className="onb-anim" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: 999, background: T.emerald100, color: T.emerald600, flexShrink: 0, animation: "onbPop .7s ease-out .15s both" }}><NavIcon name="check" size={22} /></span>
       <span><b style={{ fontWeight: 600 }}>{fx.msg[0]}</b>{fx.msg[1] ? <span style={{ display: "block", fontSize: FZF.sm, opacity: 0.85 }}>{fx.msg[1]}</span> : null}</span></div>}

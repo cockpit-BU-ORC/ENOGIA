@@ -238,7 +238,7 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
       <button className="e-btn e-btn-sec" type="button" disabled={busy} onClick={save} style={{ ...btn("sec", "sm") }}>Enregistrer les niveaux</button>
     </div>}
     {sub === "roles" ? rolesView : sub === "qui" ? <WhoHasWhat rows={whoRows} roleName={roleName} onRole={k => { setCur(k); setPrevRole(k); setSub("acces"); }} /> : accesView}
-    {(nChanges > 0 || msg) && <div style={{ position: "sticky", bottom: 8, zIndex: 5, ...card, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", boxShadow: "0 -1px 0 " + T.line + ", " + T.shadowFloat }}>
+    {(nChanges > 0 || msg) && <div style={{ position: "sticky", bottom: "calc(var(--e-bottom-safe, 0px) + 8px)", zIndex: 5, ...card, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", boxShadow: "0 -1px 0 " + T.line + ", " + T.shadowFloat }}>
       <p role="status" style={{ margin: 0, flex: "1 1 300px", fontSize: 13, color: T.ink700 }}>{nChanges ? <><b>{nChanges} changement{nChanges > 1 ? "s" : ""}</b> pas encore enregistré{nChanges > 1 ? "s" : ""}</> : msg}</p>
       {nChanges > 0 && <><button className="e-btn e-btn-ghost" type="button" disabled={busy} onClick={cancel} style={{ ...btn("ghost", "md") }}>Annuler</button>
       <button className="e-btn e-btn-pri" type="button" disabled={busy} onClick={save} style={{ ...btn("pri", "md") }}>{busy ? "Enregistrement…" : "Enregistrer"}</button></>}

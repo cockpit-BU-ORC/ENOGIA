@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v855",
+    date: "2026-12-14",
+    title: "V855 : rien ne se cache plus sous le menu du bas du téléphone",
+    items: [
+      { t: "Téléphone", d: "L'ampoule « Faire un retour », les messages de confirmation et les barres d'enregistrement (Nouveautés, Accès, Cash in, Montage) se posent au-dessus du menu du bas ; le stock de Turbines aussi." },
+    ] },
+  {
     id: "2026-12-v854",
     date: "2026-12-14",
     title: "V854 : des cibles plus faciles à toucher au téléphone",

@@ -2168,7 +2168,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
         onApply={async c => { const r = await appliquerConfig(f, c); if (typeof r === "string") return r; if (r) setCfg(null); }} />; })()}
     {imp && <ImportDialog {...IMPORTS[imp]} onClose={() => setImp(null)} />}
     {pick && calc[pick] && <PoPicker line={calc[pick]} po={poList.filter(p => !p.annule)} affects={affects} fours={Object.values(S.fournisseurs).sort((a, b) => cmpNat(a.nom, b.nom))} fourOfPo={fourOfPo} onUnassign={unassign} canEdit={canEdit} owner={regulOk} onRegul={on => setRegul(pick, on)} onPick={id => assignPo(pick, id)} onClear={() => assignPo(pick, "")} onClose={() => setPick(null)} />}
-    {toast && <div role="status" style={{ position: "fixed", bottom: 18, left: "50%", transform: "translateX(-50%)", zIndex: 10020, background: toast.err ? T.red600 : T.ink900, color: T.card, padding: "8px 14px", borderRadius: 8, fontSize: FZF.sm, fontWeight: 600, display: "flex", gap: 6, alignItems: "center" }}><NavIcon name={toast.err ? "warning" : "check"} size={15} />{toast.msg}</div>}
+    {toast && <div role="status" style={{ position: "fixed", bottom: "calc(var(--e-bottom-safe, 0px) + 18px)", left: "50%", transform: "translateX(-50%)", zIndex: 10020, background: toast.err ? T.red600 : T.ink900, color: T.card, padding: "8px 14px", borderRadius: 8, fontSize: FZF.sm, fontWeight: 600, display: "flex", gap: 6, alignItems: "center" }}><NavIcon name={toast.err ? "warning" : "check"} size={15} />{toast.msg}</div>}
   </div>);
 }
 // ===== FIN PAGE =====

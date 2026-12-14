@@ -60,7 +60,7 @@ export function PlannerLoad({ plan, load, cal, tl, scrollX, leftW, standalone, m
   if (folded) {
     const next = buckets.filter(b => today == null || b.end > today).slice(0, 12);
     const pk = over.length ? over.reduce((m, b) => (b.cap > 0 && b.hours / b.cap > m.hours / (m.cap || 1) ? b : m), over[0]) : null;
-    return (<section aria-label="Charge atelier (repliée)" className="pg-load" style={{ borderTop: "1px solid " + T.line, background: T.card, position: "sticky", bottom: 0, zIndex: 9 }}>
+    return (<section aria-label="Charge atelier (repliée)" className="pg-load" style={{ borderTop: "1px solid " + T.line, background: T.card, position: "sticky", bottom: "var(--e-bottom-safe, 0px)", zIndex: 9 }}>
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "8px 14px" }}>
         {/* v732 (maquette v734-planificateur-encre.html, point 3) : un chiffre (le pic), barres grises, rouges au-dessus de la capacité (trait pointillé), phrase et liens */}
         <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 130 }}><span style={{ fontSize: 12, color: T.ink500 }}>Charge atelier, {next.length} {mode === "month" ? "mois" : "semaines"}</span>
@@ -75,7 +75,7 @@ export function PlannerLoad({ plan, load, cal, tl, scrollX, leftW, standalone, m
       </div>
     </section>);
   }
-  return (<section aria-label="Charge atelier et capacité" className="pg-load" style={{ borderTop: "2px solid " + T.line, background: T.card, position: "sticky", bottom: 0, zIndex: 9, boxShadow: "0 -8px 18px rgba(0,0,0,.10)" }}>
+  return (<section aria-label="Charge atelier et capacité" className="pg-load" style={{ borderTop: "2px solid " + T.line, background: T.card, position: "sticky", bottom: "var(--e-bottom-safe, 0px)", zIndex: 9, boxShadow: "0 -8px 18px rgba(0,0,0,.10)" }}>
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "10px 14px" }}>
       <b style={{ color: T.ink900, fontSize: 14 }}>Charge atelier</b>
       {setFolded && <button className="pg-btn" onClick={() => setFolded(true)} aria-expanded="true" style={{...btn("ghost","sm")}}>Replier</button>}

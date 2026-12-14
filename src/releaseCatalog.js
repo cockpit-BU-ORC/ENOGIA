@@ -2752,4 +2752,9 @@ export const RELEASE_CATALOG = [
     ["Briques", "linkBtn : largeur de 24 px au moins ; cases à cocher au doigt 24 px (ex-22)."],
     ["Pages", "Recherche de la Liste et de Finance sur toute la hauteur de leur cadre ; lignes de Finance, PJ des KPI, problèmes de la fiche de tests, versions du livret et liens de Capacité à 24 px."],
   ] },
+  { v: "855", t: "Rien ne se cache plus sous le menu du bas du téléphone", items: [
+    ["Téléphone", "Relevé à 375 px des éléments fixes ou collants au bas de l'écran sur les 64 pages de la galerie, puis recherche dans le code des messages et barres qui n'apparaissent qu'après une action."],
+    ["Zone sûre", "Ampoule (.e-fb-btn), messages (.e-wg-toast, .e-vfx-toast, Achats, Cash in, Onboarding RH, Production turbines, Turbines), mesure de vitesse, barre de Nouveautés, d'Accès par page, des encaissements, de Montage (Production ORC), charge du planificateur et stock de Turbines : bas = var(--e-bottom-safe) (0 sur ordinateur)."],
+    ["Kits", "Kits Achats, Production ORC, Onboarding RH et Production turbines régénérés."],
+  ] },
 ];

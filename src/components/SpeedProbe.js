@@ -42,7 +42,7 @@ export default function SpeedProbe({ view, onStop, open0 = false }) {
   const copy = async () => { try { await navigator.clipboard.writeText(speedText(log.current, Date.now(), navigator.userAgent)); notify("Relevé copié : collez-le dans la conversation avec Claude"); } catch (e) { notify("Copie impossible : sélectionnez le texte à la main"); } };
   const reset = () => { log.current = emptySpeedLog(); try { localStorage.removeItem(SPEED_LOG_KEY); } catch (e) { /* rien */ } setTick(k => k + 1); };
   void tick;
-  return <div style={{ position: "fixed", right: 64, bottom: 12, zIndex: 900, fontFamily: T.font, color: T.ink900 }}>
+  return <div style={{ position: "fixed", right: 64, bottom: "calc(var(--e-bottom-safe, 0px) + 12px)", zIndex: 900, fontFamily: T.font, color: T.ink900 }}>
     {open && <div role="dialog" aria-label="Mesure de vitesse" style={{ ...glassPanel(), position: "absolute", right: 0, bottom: 44, width: 340, maxWidth: "calc(100vw - 80px)", maxHeight: "70dvh", overflowY: "auto", borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ fontSize: FZ.md, fontWeight: 600 }}>Mesure de vitesse</div>
       <div style={{ fontSize: FZ.sm, color: T.ink700 }}>Utilisez le site normalement. Chaque gel de plus de 50 ms est noté avec la page et l'action. Rien n'est envoyé.</div>

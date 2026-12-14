@@ -7698,3 +7698,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Corrigé : `SharedUI.js` (PhoneBarHead, StepRibbon, linkBtn), `ListPhone.js`, `CashBoard.js`, `BookVersions.js`, `TestFiche.js`, `KpiStory.js`, `KpiCapacite.js`, `styles.css` (cases à cocher au doigt 24 px).
 - Déjà couvert au doigt par la règle `pointer: coarse` (V314) : champs (40 px) et boutons `.e-btn` / puces (44 px).
 - Ordinateur : rien ne change de taille, sauf la largeur minimale de 24 px des liens `linkBtn`.
+
+## V855 — Téléphone, rien sous le menu du bas
+
+- Demandé : « Lot suivant » (suite des lots téléphone).
+- Relevé : sur les 64 pages de la galerie à 375 px, tout élément fixe ou collant dont le bas entre dans les 64 px du menu du bas ; puis recherche dans le code des `position: fixed / sticky` posés à `bottom: N` sans la zone sûre.
+- Corrigé (bas = `var(--e-bottom-safe, 0px)` + N, inchangé sur ordinateur) : `styles.css` (ampoule, messages des cadrans et des validations), `SpeedProbe.js`, `ReleaseNotes.js`, `TurbinesHub.js`, `Achats.js`, `CashInWeekly.js`, `OnboardingRh.js`, `ProdTurbines.js`, `AccessPage.js`, `CashInEncaissements.js`, `prodorc/Montage.js`, `planner/PlannerLoad.js`.
+- Kits régénérés : `npm run kit:achats`, `kit:orc`, `kit:onboarding`, `kit:jeremie`.
+- Non touché : le bouton « Quitter le mode présentation » (App.js, mode réservé à l'ordinateur).

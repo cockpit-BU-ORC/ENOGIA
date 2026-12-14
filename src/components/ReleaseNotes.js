@@ -291,7 +291,7 @@ export function ReleaseManager({ isBeta, selection, releases, onSaveSelection, o
         {tech.length > 0 && <details style={{ margin: "2px 0 0 48px", fontSize: FZ.xs, color: T.ink500 }}><summary style={{ cursor: "pointer", minHeight: 24, textDecoration: "underline", textUnderlineOffset: 3 }}>Détail technique</summary>{tech.map((x, i) => <div key={i} style={{ marginTop: 4, lineHeight: 1.45 }}>{x}</div>)}</details>}
       </div>))}
     </div>
-    <div style={{ position: "sticky", bottom: 0, background: T.card, borderTop: "1px solid " + T.line, padding: "12px 0", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", zIndex: 1 }}>
+    <div style={{ position: "sticky", bottom: "var(--e-bottom-safe, 0px)", background: T.card, borderTop: "1px solid " + T.line, padding: "12px 0", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", zIndex: 1 }}>
       <b style={{ fontSize: FZ.sm, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{n} ligne{n > 1 ? "s" : ""} dans le pop-up</b>
       <button type="button" onClick={() => setPreview(true)} disabled={!n} title={n ? undefined : noLine} style={{ ...btn("ghost", "md"), ...(n ? {} : { opacity: .45, cursor: "not-allowed" }) }}>Aperçu</button>
       <button type="button" onClick={save} style={BTN(false)}>Enregistrer</button>

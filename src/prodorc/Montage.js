@@ -262,7 +262,7 @@ export function Checklist({ ref0, session, onChange, onReport, onHome, ui, exemp
           <td style={{ padding: 8 }}><input aria-label={"VE : " + comp} value={sd[k + "_ve"] || ""} onChange={e => up(M.setSn(session, cur, k + "_ve", e.target.value))} placeholder="VE" style={{ ...inp(), width: 80 }} /></td></tr>; })}</tbody></table></div>
     </section>}
     <label style={{ ...lab, ...card() }}>Commentaire étape<textarea value={ss.comment || ""} onChange={e => up(M.setStepField(session, cur, "comment", e.target.value))} placeholder="Observations, anomalies…" rows={3} style={{ ...inp(), minHeight: 72, padding: 8, resize: "vertical" }} /></label>
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", position: "sticky", bottom: 8, zIndex: 5 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", position: "sticky", bottom: "calc(var(--e-bottom-safe, 0px) + 8px)", zIndex: 5 }}>
       {cur > 0 ? <button type="button" onClick={() => go(cur - 1)} style={btn("sec", true)}><NavIcon name="caretLeft" size={16} />Précédent</button> : <button type="button" onClick={onHome} style={btn("sec", true)}>Accueil</button>}
       <button type="button" onClick={() => go(cur + 1)} style={btn("pri", true)}>{cur === steps.length - 1 ? "Rapport final" : "Suivant"}<NavIcon name="caretRight" size={16} /></button>
     </div>

@@ -124,7 +124,7 @@ function WeeklyView({ cashDoc, weekly, onPatch = defaultPatch, me = {}, canEdit,
         </Panel>
       </div>
     </div>
-    {toast && <div role="status" style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 1001, display: "flex", alignItems: "center", gap: 12, background: toast.bad ? T.red600 : T.ink900, color: T.card, padding: "10px 14px", borderRadius: 8, fontSize: 14, boxShadow: T.shadowLg, maxWidth: "calc(100vw - 32px)" }}>
+    {toast && <div role="status" style={{ position: "fixed", left: "50%", bottom: "calc(var(--e-bottom-safe, 0px) + 24px)", transform: "translateX(-50%)", zIndex: 1001, display: "flex", alignItems: "center", gap: 12, background: toast.bad ? T.red600 : T.ink900, color: T.card, padding: "10px 14px", borderRadius: 8, fontSize: 14, boxShadow: T.shadowLg, maxWidth: "calc(100vw - 32px)" }}>
       <span>{toast.text}</span>
       {toast.undo && <button type="button" onClick={() => { toast.undo(); setToast({ text: "Annulé" }); }} style={{ background: "none", border: "none", color: T.card, textDecoration: "underline", fontWeight: 600, cursor: "pointer", fontSize: 14, minHeight: 28 }}>Annuler</button>}
     </div>}

@@ -105,7 +105,7 @@ export function CashInEncaissements({ authorName, canEdit, save = saveEncReelle 
         {canEdit ? <button type="button" disabled={busy === r.id} onClick={() => run(r, null, true)} style={{ ...btn("ghost", "sm") }}>Remettre à encaisser</button> : <span />}
       </div>)}
     </details>}
-    <div role="status" aria-live="polite" style={{ position: "sticky", bottom: 12, display: "flex", justifyContent: "center", pointerEvents: "none", minHeight: 0 }}>
+    <div role="status" aria-live="polite" style={{ position: "sticky", bottom: "calc(var(--e-bottom-safe, 0px) + 12px)", display: "flex", justifyContent: "center", pointerEvents: "none", minHeight: 0 }}>
       {toast && <div className="enogia-enc-toast" style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 14, background: T.ink900, color: T.card, borderRadius: 12, padding: "10px 14px", fontSize: 13, boxShadow: T.shadowLg }}>
         {toast.text}<button type="button" onClick={() => run(toast.r, null, true)} style={{ border: "none", background: "none", color: T.amber500, fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: T.font, minHeight: 28 }}>Annuler</button></div>}
     </div>
