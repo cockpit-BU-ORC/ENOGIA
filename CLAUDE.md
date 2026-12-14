@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans SAV / MES, ce que voit une personne dans le Planning des équipes suit `see` (Modifier, Admin ou membre de l'équipe : `teamView`) et ce qu'elle peut y changer suit `canEdit` ; jamais l'un pour l'autre. (V849)
 - un nouvel élément de la configuration machine s'ajoute à une catégorie de `MACHINE_FAMILIES` et à `LATE_IDS` (passportConfigs.js), sinon il n'apparaît pas là où les catégories sont déjà enregistrées. (V846)
 - au téléphone (≤ 700 px), une grille de mois ou de semaines se lit en une ligne par période (barre couchée, date en mots, valeur à droite), jamais en colonnes serrées ; une page à deux volets en montre un à la fois (`Segmented`, choix gardé). (V845)
 - une page qui ouvre le passeport d'un PJ sur une page précise passe par `openPage("passport", { pj, page })` (`reopenPass(pj, page)`, `takePassPage`), jamais par un état écrit à la main. (V844)
@@ -298,12 +299,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V849** : **SAV / MES** : l'équipe (rôle `sav` ou nom dans l'équipe, `teamView`) voit le Planning des équipes en Lecture ; le glisser reste à Modifier / Admin.
 - **V848** : **Téléphone, lot 8** : SAV (interventions et parc en cartes, disponibilités un jour à la fois), KPI › Semaines par ligne, S/N et états (`.e-sn-ph`) et actions CoTech en cartes.
 - **V847** : **Finance, Demandes au téléphone** : filtres des jalons dans une feuille (`JalonFilterSheet`), actions rares d'une demande dans ⋯.
 - **V846** : **PLC** dans la configuration machine (catégorie Contrôle-commande, `LATE_IDS`).
 - **V845** : **Finance, Demandes, KPI au téléphone** : jalons en cartes (`JalonCards`), cash par mois en lignes, Demandes un côté à la fois (`enogia_dem_side`), charge en barres couchées.
 - **V844** : **RAI** : « Ranger les S/N » de l'ancienne RAI (`snToRai`), « Album photo » depuis la RAI en fenêtre (`openPage("passport", { pj, page })`).
-- **V843** : **RAI** : nom des composants modifiable (`setCompLabel`), cartes par nom, S/N seulement dans la RAI ; **Album photo** = page du passeport.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

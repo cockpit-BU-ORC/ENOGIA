@@ -2714,4 +2714,7 @@ export const RELEASE_CATALOG = [
     ["Projets", "S/N et états, sous 700 px : une carte par PJ ; toucher = la ligne de modification posée en colonne avec ses libellés (.e-sn-ph)."],
     ["CoTech", "Actions, sous 700 px : une carte par action (quoi, échéance, sujet, qui, statut, repères, dernier mot, séance)."],
   ] },
+  { v: "849", t: "L'équipe SAV / MES voit son planning", items: [
+    ["SAV / MES", "Planning des équipes : un membre de l'équipe (rôle SAV / MES ou nom dans l'équipe, `teamView`) voit la vue Équipe en Lecture — noms, interventions, absences, demandes ; le glisser reste à Modifier / Admin. Les autres lecteurs (chefs de projet, direction) gardent la vue chef de projet. Galerie : « SAV · technicien (lecture) »."],
+  ] },
 ];

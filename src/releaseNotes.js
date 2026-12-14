@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v849",
+    date: "2026-12-14",
+    title: "V849 : l'équipe SAV / MES voit son planning",
+    items: [
+      { t: "SAV / MES", d: "Les techniciens de l'équipe voient le Planning des équipes en entier (noms et interventions), même avec un accès en lecture. Seuls Modifier et Admin déplacent les interventions." },
+    ] },
+  {
     id: "2026-12-v848",
     date: "2026-12-14",
     title: "V848 : SAV, KPI Semaines, S/N et CoTech au téléphone",

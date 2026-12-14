@@ -7645,3 +7645,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Rien ne change au-dessus de 700 px (vérifié dans la galerie). Aucune clé `localStorage`, aucune règle Firestore.
 - Reste pour un lot 9 : Achats / Appro, Production ORC, Onboarding RH (pages des kits), Personnes et accès, KPI › Capacité (détails), Finance › Délais de paiement et Projets.
 - Fichiers : src/components/SavPage.js, KpiStory.js, Series.js, CotechPage.js, src/styles.css.
+
+## V849 — L'équipe SAV / MES voit son planning
+
+- Demandé : « Les équipes SAV/MES doivent avoir accès au planning des équipes dans onglet SAV/MES ».
+- Avant : avec un accès Lecture, le Planning des équipes s'ouvrait en vue chef de projet (créneaux, « Occupé »), sans noms ni interventions.
+- `SavPage` reçoit `isTeam` (App : rôle `sav`) ; `teamView` = `isTeam` ou nom de la personne dans l'équipe (`techs`). `PlanningView` : `see = canEdit || teamView` pour l'affichage, `canEdit` reste seul pour le glisser, l'équipe, les disponibilités.
+- Galerie : `sav-tech` (Lecture + équipe). Aucune règle Firestore, aucune clé `localStorage`.
+- Fichiers : src/components/SavPage.js, src/App.js, src/demo/demoPages.js.

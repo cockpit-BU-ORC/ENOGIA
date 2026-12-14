@@ -167,13 +167,16 @@ function Checks({ items, value, onChange, disabled }) {
       style={{ ...chipStyle(v), cursor: disabled ? "default" : "pointer" }}>{v ? "✓ " : ""}{x}</button>; })}</div>;
 }
 
-export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demApi, rows, level = "r", canCost, me, myName, myPjs, team, sub: subP, onSub, allowSubs, onOpenPj, onOpenPass, focusPj, skills }) {
+export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demApi, rows, level = "r", canCost, me, myName, myPjs, team, isTeam, sub: subP, onSub, allowSubs, onOpenPj, onOpenPass, focusPj, skills }) {
   const canEdit = level === "w" || level === "a", isAdmin = level === "a";
   const D = doc || {}, tickets = D.tickets || {}, demandes = (dem && dem.items) || {};
   setTicketTypes(D.ticketTypes); // v697 : types de ticket réglés par le SAV (lien vivant de savFlow)
   // v697 (retours du SAV : « éviter les doublons de nom, ex. Mrakic et MRAKIC ») : équipe dédoublonnée, interventions lues avec les noms de l'équipe
   const techs = useMemo(() => dedupeNames((Array.isArray(D.techs) && D.techs.length ? D.techs : team) || []), [D.techs, team]);
   const inters = useMemo(() => normInters(D.inters || {}, canonOf(techs)), [D.inters, techs]);
+  // v849 (demandé : « les équipes SAV/MES doivent avoir accès au planning des équipes ») : un membre de l'équipe (rôle SAV / MES ou nom dans
+  // l'équipe) voit le planning de l'équipe même en Lecture ; seuls Modifier et Admin déplacent les interventions
+  const teamView = !!isTeam || techs.some(n => String(n).toLowerCase() === String(myName || "").toLowerCase());
   const subs = SUBS.filter(([id]) => (!allowSubs || allowSubs.includes(id)) && (id !== "dispo" || canEdit));
   const [sub0, setSub0] = useState(subs[0] ? subs[0][0] : "tickets");
   const sub = subs.some(([id]) => id === subP) ? subP : subs.some(([id]) => id === sub0) ? sub0 : (subs[0] || ["tickets"])[0];
@@ -230,7 +233,7 @@ export function SavPage({ turbReqs, onOpenTurb, onSetAlloc, doc, dem, api, demAp
       onNewInter={(id, t) => setInterDlg({ id: null, i: { tk: id, pj: t.pj, obj: t.det || "", st: "À planifier", type: t.type === "mes" ? "Mise en service" : t.type === "prev" ? "Maintenance préventive" : "Maintenance curative", resp: t.resp || "", who: [], prep: [], clo: [], costs: {} } })}
       onOpenInter={id => setInterDlg({ id, i: inters[id] })} />}
     {sub === "inters" && <IntersView onNew={canEdit ? () => setInterDlg({ id: null, i: { st: "À planifier", type: "Maintenance curative", resp: "", who: [], prep: [], clo: [], costs: {} } }) : null} {...{ inters, canCost, nomOf }} trash={D.trash || {}} onRestore={canEdit ? restore : null} onOpen={id => setInterDlg({ id, i: inters[id] })} />}
-    {sub === "planning" && <PlanningView tickets={tickets} resa={resaOf(D)} {...{ inters, demandes, techs, canEdit, isAdmin, nomOf, me, myName, myPjs, pjList }} dispo={D.dispo || {}} onDispo={() => go("dispo")} onOpenInter={id => setInterDlg({ id, i: inters[id] })} onTeam={() => setTeamDlg(true)}
+    {sub === "planning" && <PlanningView tickets={tickets} resa={resaOf(D)} teamView={teamView} {...{ inters, demandes, techs, canEdit, isAdmin, nomOf, me, myName, myPjs, pjList }} dispo={D.dispo || {}} onDispo={() => go("dispo")} onOpenInter={id => setInterDlg({ id, i: inters[id] })} onTeam={() => setTeamDlg(true)}
       onMove={async (id, patch) => { const next = { ...inters[id], ...patch }, cl = techClashes(inters, id, next); if (cl.length && !(await askConfirm({ title: "Déplacer quand même ?", message: clashMsg(cl) + ".", confirmLabel: "Déplacer quand même" }))) return; api.put("inters", id, next); }}
       onRequest={day => setDemDlg({ date: day, days: 1, pj: focusPj && pjList.includes(focusPj) ? focusPj : (myPjs || [])[0] || "", obj: "", type: "cur" })}
       onAnswer={async (id, d, ok, note) => {
@@ -697,7 +700,7 @@ function SavPhonePlan({ inters, techs, dispo, nomOf, onOpenInter, cdpMode, slotO
       </div>; }); })()}
   </section>;
 }
-function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin, nomOf, me, myName, myPjs, onOpenInter, onTeam, onRequest, onAnswer, onCancel, onDelete, onMove, dispo, onDispo, onChangeDates, onCancelChange, onAnswerChange }) {
+function PlanningView({ teamView, tickets, resa, inters, demandes, techs, canEdit, isAdmin, nomOf, me, myName, myPjs, onOpenInter, onTeam, onRequest, onAnswer, onCancel, onDelete, onMove, dispo, onDispo, onChangeDates, onCancelChange, onAnswerChange }) {
   const t0 = todayIso(), phone = useIsPhone();
   const [z, setZ0] = useState(() => { try { const v = localStorage.getItem("enogia_sav_zoom"); return v != null && ZOOMS[+v] ? +v : 3; } catch (e) { return 3; } });
   const setZ = n => { const v = Math.max(0, Math.min(ZOOMS.length - 1, n)); setZ0(v); try { localStorage.setItem("enogia_sav_zoom", String(v)); } catch (e) { /* stockage indisponible */ } };
@@ -736,7 +739,7 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
   const lanes = pendBars.reduce((m, b) => Math.max(m, b.lane + 1), 0), LANE = 24, demH = 8 + lanes * LANE + 30;
   const pendOn = d => pendBars.filter(p => p.from <= d && p.to >= d);
   // v377 : vue chef de projet = une seule ligne « SAV / MES » ; le responsable SAV peut la voir (« Vue chef de projet ») et régler la règle
-  const [asCdp, setAsCdp] = useState(false), cdpMode = !canEdit || asCdp;
+  const see = canEdit || !!teamView, [asCdp, setAsCdp] = useState(false), cdpMode = !see || asCdp; // v849 : see = voir le planning de l'équipe (noms, interventions)
   const team = (resa && resa.team) || 2, lockTo = lockUntil(resa, t0); // v422 : taille d'équipe, réservations fermées jusqu'à lockTo (exclu)
   const slots = slotDays(inters, techs, pend, days, dispo, team).map(x => (lockTo && x.d >= t0 && x.d < lockTo && !isWE(x.d) ? { ...x, state: "lock" } : x)), availToday = availTechs(techs, dispo, t0).length;
   const segs = []; slots.forEach((x, i) => { const st = isWE(x.d) ? "we" : x.state, last = segs[segs.length - 1];
@@ -761,7 +764,7 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
     <span aria-live="polite" style={{ fontFamily: T.fontDisplay, fontWeight: 300, fontSize: 20, letterSpacing: "-.01em", color: T.ink900, minWidth: 230, fontVariantNumeric: "tabular-nums" }}><VisTitle reg={visSet} days={days} /></span>
     <div style={{ display: "flex", gap: 4 }}><button type="button" onClick={() => page(-1)} title="Période précédente" aria-label="Période précédente" style={navBtn}>‹</button><button type="button" onClick={() => page(1)} title="Période suivante" aria-label="Période suivante" style={navBtn}>›</button></div>
     <span style={{ flex: 1 }} />
-    {canEdit && <Segmented label="Vue du planning" value={asCdp ? "cdp" : "team"} onChange={v => setAsCdp(v === "cdp")} options={[["team", "Équipe"], ["cdp", "Vue chef de projet"]]} />}
+    {see && <Segmented label="Vue du planning" value={asCdp ? "cdp" : "team"} onChange={v => setAsCdp(v === "cdp")} options={[["team", "Équipe"], ["cdp", "Vue chef de projet"]]} />}
     {canEdit && <button type="button" onClick={onDispo} title="Qui compte dans les ressources, jours off et congés" style={{ ...linkBtn(), fontSize: 13 }}>{availToday} disponible{availToday > 1 ? "s" : ""} aujourd'hui</button>}
     {canEdit && <MoreMenu label="Autres actions : planning" items={[{ label: "Équipe (" + techs.length + ")", onClick: onTeam }, { label: "Disponibilités et congés", onClick: onDispo }]} />}
     <div style={{ display: "flex", gap: 4 }}><button type="button" onClick={() => setZ(z - 1)} disabled={z <= 0} aria-label="Dézoomer" title="Voir plus de jours" style={{ ...navBtn, color: z <= 0 ? T.ink300 : T.ink700, cursor: z <= 0 ? "default" : "pointer" }}>−</button>
@@ -816,7 +819,7 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
                   className="e-sav-add" style={{ width: "100%", minHeight: 24, borderRadius: 4, border: "none", background: "transparent", color: T.ink500, fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: T.font, padding: 0, lineHeight: 1 }}>+</button>}
                 {!past && !we && full && WD[idxOf[d]] >= 34 && <span style={{ fontSize: 12, color: T.ink500, textAlign: "center", lineHeight: "22px" }}>complet</span>}
               </div>; })}
-            {pendBars.map(p => { const sp = span(p.from, p.to); if (!sp) return null; const named = canEdit || isMine(p), pos = pxOf(sp[0], sp[1]);
+            {pendBars.map(p => { const sp = span(p.from, p.to); if (!sp) return null; const named = see || isMine(p), pos = pxOf(sp[0], sp[1]);
               const txt = named ? p.pj + " · " + (p.obj || "") : p.by ? "Demande de " + p.by : "Demande en attente"; // v768 : le demandeur se voit pour tous
               return <span key={p.id} title={(named ? "Demande en attente : " + p.pj + " · " + (p.obj || "") + (p.by ? " · " + p.by : "") : "Demande en attente" + (p.by ? " de " + p.by : " d'un autre chef de projet")) + " · " + fd(p.from) + " → " + fd(p.to) + " (" + p.n + " j)"}
                 style={{ position: "absolute", top: 6 + p.lane * LANE, height: LANE - 4, ...pos, boxSizing: "border-box", borderRadius: 4, border: "1px dashed " + T.amber500, background: hatch(T.amber100, T.card), color: T.amber600, fontSize: 12, fontWeight: 500, lineHeight: (LANE - 6) + "px", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", pointerEvents: "auto" }}>{pos.width >= 60 ? txt : ""}</span>; })}
@@ -824,9 +827,9 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
           {techs.length || outs.length ? [...techs, ...outs].map(tc => {
             // v804 (INT-089 : « attribuée à une personne qui a déjà une intervention aux mêmes dates ») : deux interventions qui se chevauchent
             // se dessinaient l'une sur l'autre ; elles prennent chacune leur couloir dans la ligne de la personne (toujours en rouge : conflit)
-            const lb = laneUp(bars[tc] || []), nL = Math.max(1, ...lb.map(b => b.lane + 1)), nNow = Math.max(0, ...laneUp((bars[tc] || []).filter(b => b.to >= t0)).map(b => b.lane + 1)), LH = canEdit ? 34 : 28, rh = Math.max(canEdit ? 40 : 32, 8 + nL * LH);
+            const lb = laneUp(bars[tc] || []), nL = Math.max(1, ...lb.map(b => b.lane + 1)), nNow = Math.max(0, ...laneUp((bars[tc] || []).filter(b => b.to >= t0)).map(b => b.lane + 1)), LH = see ? 34 : 28, rh = Math.max(see ? 40 : 32, 8 + nL * LH);
             const blocks = offRuns(tc);
-            return <SRow labW={labW} width={W} key={tc} label={tc} sub={outs.includes(tc) ? "hors équipe" : nNow > 1 ? nNow + " interventions en même temps" : undefined} ink={canEdit ? T.ink900 : T.ink500} grey={!canEdit} h={rh}>
+            return <SRow labW={labW} width={W} key={tc} label={tc} sub={outs.includes(tc) ? "hors équipe" : nNow > 1 ? nNow + " interventions en même temps" : undefined} ink={see ? T.ink900 : T.ink500} grey={!see} h={rh}>
             {days.map(d => { const why = !isWE(d) && unavailableWhy(dispo, tc, d); return <div key={d} {...(canEdit ? dnd.dropProps(tc + "|" + d, p => !!p, p => moveTo(p, tc, d)) : {})} title={why ? tc + " · " + why : undefined} style={{ ...cellLine(d), background: dnd.over === tc + "|" + d ? T.amber100 : dayBg(d) }} />; })}
             {/* v804 (demandé : « rendre les jours bloqués hachurés plus jolis quand ils s'enchaînent ») : un seul bloc par période, nommé */}
             {blocks.map(g => { const pos = pxOf(g.i0, g.i1), c = g.why === "Formation" ? T.teal600 : T.violet600;
@@ -834,12 +837,12 @@ function PlanningView({ tickets, resa, inters, demandes, techs, canEdit, isAdmin
                 background: hatch("color-mix(in srgb, " + c + " 16%, transparent)", "color-mix(in srgb, " + c + " 5%, transparent)"), border: "1px solid color-mix(in srgb, " + c + " 35%, transparent)",
                 color: c, fontSize: 12, fontWeight: 500, display: "flex", alignItems: "flex-end", padding: "0 6px 3px", overflow: "hidden", whiteSpace: "nowrap" }}>{pos.width >= 64 && !(bars[tc] || []).some(b => b.from <= days[g.i1] && b.to >= days[g.i0]) ? g.why : ""}</span>; })}
             {lb.map(b => { const sp = span(b.from, b.to); if (!sp) return null; const [i0, i1] = sp, pos = pxOf(i0, i1);
-              const base = nL > 1 ? { position: "absolute", top: 4 + b.lane * LH, height: LH - 4, ...pos, borderRadius: 4, boxSizing: "border-box" } : { position: "absolute", top: canEdit ? 5 : 6, bottom: canEdit ? 5 : 6, ...pos, borderRadius: 4, boxSizing: "border-box" };
-              if (!canEdit) return <span key={b.id} title="Occupé" aria-label={"Occupé du " + fd(b.from) + " au " + fd(b.to)} style={{ ...base, background: hatch(T.ink300, T.surfaceAlt), opacity: tentative(b.st) ? 0.45 : 0.7 }} />;
-              const bad = clash.has(b.id + "|" + tc) && b.to >= t0, [bg, ink] = bad ? [T.red100, T.red600] : barColor(b.st), tent = tentative(b.st), payload = { id: b.id, tech: tc, lead: b.lead, grab: 0 }, dp = dnd.dragProps(payload);
+              const base = nL > 1 ? { position: "absolute", top: 4 + b.lane * LH, height: LH - 4, ...pos, borderRadius: 4, boxSizing: "border-box" } : { position: "absolute", top: see ? 5 : 6, bottom: see ? 5 : 6, ...pos, borderRadius: 4, boxSizing: "border-box" };
+              if (!see) return <span key={b.id} title="Occupé" aria-label={"Occupé du " + fd(b.from) + " au " + fd(b.to)} style={{ ...base, background: hatch(T.ink300, T.surfaceAlt), opacity: tentative(b.st) ? 0.45 : 0.7 }} />;
+              const bad = clash.has(b.id + "|" + tc) && b.to >= t0, [bg, ink] = bad ? [T.red100, T.red600] : barColor(b.st), tent = tentative(b.st), payload = { id: b.id, tech: tc, lead: b.lead, grab: 0 }, dp = canEdit ? dnd.dragProps(payload) : { onPointerDown: () => {} };
               return <button key={b.id} type="button" {...dp} onPointerDown={e => { const r = e.currentTarget.getBoundingClientRect(), n = workCount(days[i0], days[i1]); payload.grab = Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * n))) + (b.from < days[0] ? workCount(b.from, days[0]) - 1 : 0); dp.onPointerDown(e); }}
                 onClick={() => onOpenInter(b.id)} title={b.id + " · " + b.pj + " · " + (nomOf(b.pj) || "") + " · " + fd(b.from) + " → " + fd(b.to) + (b.lead ? "" : " (appui)") + (tent ? " · à planifier : dates à confirmer avec le client" : " · planifiée") + (bad ? " · CONFLIT : " + tc + " est aussi sur une autre intervention à ces dates" : "")}
-                style={{ ...base, border: tent ? "1.5px dashed " + ink : "none", borderLeft: tent ? "1.5px dashed " + ink : "3px solid " + ink, background: tent ? hatch(bg, T.card) : bg, color: ink, fontSize: 12, fontWeight: 500, textAlign: "left", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "grab", fontFamily: T.font, opacity: b.lead ? 1 : 0.8, pointerEvents: dnd.drag ? "none" : "auto" }}>{/* v771 (point 11) : n° du PJ en première ligne, site en dessous (plus de « Sucrerie Ce… ») */}<span style={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2 }}>{badLinks[b.id] && <span role="img" aria-label={badLinks[b.id]} title={badLinks[b.id]} style={{ display: "inline-flex", verticalAlign: "-2px", marginRight: 3, color: T.amber600 }}><NavIcon name="warning" size={13} /></span>}{b.pj}{b.lead ? "" : " (appui)"}</span>{pos.width >= 56 && <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2, opacity: .85 }}>{nomOf(b.pj) || b.id}{tent ? " · à confirmer" : ""}</span>}</button>; })}
+                style={{ ...base, border: tent ? "1.5px dashed " + ink : "none", borderLeft: tent ? "1.5px dashed " + ink : "3px solid " + ink, background: tent ? hatch(bg, T.card) : bg, color: ink, fontSize: 12, fontWeight: 500, textAlign: "left", padding: "0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: canEdit ? "grab" : "pointer", fontFamily: T.font, opacity: b.lead ? 1 : 0.8, pointerEvents: dnd.drag ? "none" : "auto" }}>{/* v771 (point 11) : n° du PJ en première ligne, site en dessous (plus de « Sucrerie Ce… ») */}<span style={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2 }}>{badLinks[b.id] && <span role="img" aria-label={badLinks[b.id]} title={badLinks[b.id]} style={{ display: "inline-flex", verticalAlign: "-2px", marginRight: 3, color: T.amber600 }}><NavIcon name="warning" size={13} /></span>}{b.pj}{b.lead ? "" : " (appui)"}</span>{pos.width >= 56 && <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2, opacity: .85 }}>{nomOf(b.pj) || b.id}{tent ? " · à confirmer" : ""}</span>}</button>; })}
           </SRow>; }).concat(canEdit ? [<UnassignedRow key="__na" {...{ inters, days, labW, W, span, pxOf, cellLine, dayBg, dnd, nomOf, onOpenInter, workCount }} />] : [])
           : <div style={{ padding: 12, position: "sticky", left: 0, width: "min(100%, 600px)" }}><EmptyState compact icon="manager" title="Aucun technicien enregistré" hint={canEdit ? "« Équipe » pour ajouter les techniciens SAV." : "Les demandes restent possibles : le responsable SAV répond."} /></div>}
           </>}
