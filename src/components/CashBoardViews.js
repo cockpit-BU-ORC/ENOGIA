@@ -56,9 +56,9 @@ export function StatusPill({ r, today, canEdit, onMenu }) {
 export function StatusMenu({ r, anchor, today, onAct, onOpen, onClose }) {
   const ref = useRef(null), k = statusOf(r, today).k;
   const [d1, setD1] = useState(today), [d2, setD2] = useState((k === "invoiced" || k === "late" ? r.encPrevue : r.factPrevue) || today);
-  const [pos, setPos] = useState({ left: 0, top: 0 });
+  const [pos, setPos] = useState({ left: 0, top: 0 }), phone = useIsPhone();
   useLayoutEffect(() => {
-    const a = anchor.getBoundingClientRect(), h = ref.current ? ref.current.offsetHeight : 300, w = 400;
+    const a = anchor.getBoundingClientRect(), h = ref.current ? ref.current.offsetHeight : 300, w = Math.min(400, window.innerWidth - 16);
     const left = Math.max(8, Math.min(a.left, window.innerWidth - w - 8)), below = a.bottom + 6 + h < window.innerHeight;
     setPos({ left, top: below ? a.bottom + 6 : Math.max(8, a.top - h - 6) });
   }, [anchor]);
@@ -72,10 +72,11 @@ export function StatusMenu({ r, anchor, today, onAct, onOpen, onClose }) {
   }, [anchor, onClose]);
   const step = ["future", "tobill", "invoiced", "paid"].indexOf(k === "late" ? "invoiced" : k);
   const dIn = (v, set, label) => <input type="date" value={v || ""} onChange={e => set(e.target.value)} aria-label={label} style={{ border: "1px solid " + T.fieldLine, borderRadius: 6, minHeight: 28, padding: "0 4px", background: T.card, color: T.ink900, fontFamily: T.font, fontSize: FZ.xs, width: 128 }} />;
-  const line = (lb, sub, input, btnL, act, date, pri) => <div style={{ display: "grid", gridTemplateColumns: input ? "minmax(0,1fr) auto auto" : "minmax(0,1fr) auto", gap: 6, alignItems: "center", padding: 6, borderRadius: 10 }}>
-    <span style={{ fontSize: FZ.sm, fontWeight: 500, whiteSpace: "nowrap" }}>{lb}{sub && <small style={{ display: "block", fontSize: 12, color: T.ink500, fontWeight: 400, whiteSpace: "normal" }}>{sub}</small>}</span>
+  // v853 (téléphone) : la date passe sous le libellé, le menu ne dépasse plus de l'écran (379 px)
+  const line = (lb, sub, input, btnL, act, date, pri) => <div style={{ display: "grid", gridTemplateColumns: input && !phone ? "minmax(0,1fr) auto auto" : "minmax(0,1fr) auto", gap: 6, alignItems: "center", padding: 6, borderRadius: 10 }}>
+    <span style={{ fontSize: FZ.sm, fontWeight: 500, whiteSpace: phone ? "normal" : "nowrap", gridRow: input && phone ? "span 2" : undefined }}>{lb}{sub && <small style={{ display: "block", fontSize: 12, color: T.ink500, fontWeight: 400, whiteSpace: "normal" }}>{sub}</small>}</span>
     {input}<button type="button" disabled={input && !date} title={input && !date ? "Choisissez une date" : undefined} onClick={() => onAct(act, date)} style={{ ...btn(pri ? "pri" : "sec", "sm") }}>{btnL}</button></div>;
-  return createPortal(<div ref={ref} role="dialog" aria-label={"Statut de " + r.pj + " · " + (r.jalon || "jalon")} style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 3100, width: 400, maxWidth: "calc(100vw - 16px)", ...glassPanel(), border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 10, color: T.ink900, fontFamily: T.font }}>
+  return createPortal(<div ref={ref} role="dialog" aria-label={"Statut de " + r.pj + " · " + (r.jalon || "jalon")} style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 3100, width: 400, maxWidth: "calc(100vw - 16px)", boxSizing: "border-box", ...glassPanel(), border: "none", borderRadius: 16, boxShadow: T.shadowLg, padding: 10, color: T.ink900, fontFamily: T.font }}>
     <div style={{ fontSize: FZ.xs, color: T.ink500, padding: "2px 6px 8px", borderBottom: "1px solid " + T.ink100, marginBottom: 6 }}>{r.pj} · <b style={{ color: T.ink900, fontWeight: 600 }}>{r.jalon || "Jalon sans nom"}</b> · {eur(r.montant)}</div>
     <div title="À venir → À facturer → Facture émise → Payé" style={{ display: "flex", gap: 4, padding: "4px 6px 10px" }}>{[0, 1, 2, 3].map(i => <i key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i > step ? T.ink100 : k === "late" && i === 2 ? T.redFill : CC().paid }} />)}</div>
     {r.payeForce ? line("Payé (forcé)", "sans montant ni date, hors suivis", null, "Retirer", "unforce") : <>

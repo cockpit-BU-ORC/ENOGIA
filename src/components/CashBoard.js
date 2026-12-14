@@ -85,7 +85,7 @@ function JalonDialog({ r, doc, onEdit, onDelete, onClose, onNav, hasPrev, hasNex
       {i < 3 && <span aria-hidden="true" style={{ alignSelf: "center", color: T.ink500 }}>→</span>}</React.Fragment>)}</div>}
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: "16px 24px" }}>
       <div><h4 style={h4}>Jalon</h4>
-        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,110px),1fr))", gap: 10 }}>{/* v853 : se replie sur un téléphone (fenêtre de 391 px) */}
           <label style={lab}>Nom<TextIn value={r.jalon} label="Nom du jalon" disabled={!canEdit} onSave={v => onEdit(r.id, "jalon", v)} style={fld} /></label>
           <label style={lab}>Montant<TextIn money value={r.montant} label="Montant en euros" disabled={!canEdit} inputMode="decimal" onSave={v => onEdit(r.id, "montant", v)} style={fld} /></label>
           <label style={lab}>Délai (j)<TextIn value={r.delai} label="Délai de paiement en jours" disabled={!canEdit} inputMode="numeric" onSave={v => onEdit(r.id, "delai", v === "" ? null : v)} style={{ ...fld, textAlign: "right" }} /></label>
@@ -95,8 +95,8 @@ function JalonDialog({ r, doc, onEdit, onDelete, onClose, onNav, hasPrev, hasNex
         {chk("epc", "Géré par la BU EPC", "Hors suivi des factures et encaissements")}
         {chk("produit", "Livrable du Produit", "Remonte sur l'accueil du responsable produit (ex. P&ID)")}
         {chk("payeForce", "Payé (forcé), sans montant ni date", "Le jalon sort des suivis (ex. projet EPC)")}</div>
-      <div><h4 style={h4}>Facture</h4><div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 10 }}>{dIn("factInit", "Initiale")}{dIn("factPrevue", "Prévue")}{dIn("factReelle", "Émise")}</div></div>
-      <div><h4 style={h4}>Encaissement</h4><div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 10 }}>
+      <div><h4 style={h4}>Facture</h4><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,130px),1fr))", gap: 10 }}>{dIn("factInit", "Initiale")}{dIn("factPrevue", "Prévue")}{dIn("factReelle", "Émise")}</div></div>
+      <div><h4 style={h4}>Encaissement</h4><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,130px),1fr))", gap: 10 }}>
         <label style={lab}>Initial<input value={fdt(r.encInit) || "—"} readOnly title="Facture initiale + délai" aria-label="Encaissement initial (calculé)" style={{ ...fld, color: T.ink500, background: T.surface }} /></label>{dIn("encPrevue", "Prévu")}{dIn("encReelle", "Reçu")}</div></div>
       <div><h4 style={h4}>Écarts</h4><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: "4px 16px", fontSize: FZ.sm }}>
         {ECARTS.map(e => { const v = e.fn(r, today); return <div key={e.k} style={{ display: "flex", justifyContent: "space-between", gap: 8, color: T.ink700 }}>{e.short}<b style={{ fontWeight: 600, color: v > 0 ? T.red500 : v < 0 ? T.emerald600 : T.ink500 }}>{fmt(v)}</b></div>; })}</div></div>

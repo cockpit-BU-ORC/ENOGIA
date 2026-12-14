@@ -20,8 +20,8 @@ const days = n => (n == null ? "–" : n > 0 ? "+" + Math.round(n) + " j" : n < 
 export function Pop({ title, sub, onClose, children, width = 720, actions }) {
   useEffect(() => { const k = e => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   return createPortal(<div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(8,12,28,.45)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "16px 12px", overflowY: "auto" }}>{/* v607 : fenêtre au centre (margin auto), défile si trop haute */}
-    <div role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} style={{ margin: "auto", width: "min(" + width + "px,100%)", ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, color: T.ink900, fontFamily: T.font, padding: "18px 20px" }}>
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
+    <div role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} style={{ margin: "auto", width: "min(" + width + "px,100%)", minWidth: 0, ...glassPanel(), border: "none", borderRadius: 20, boxShadow: T.shadowLg, color: T.ink900, fontFamily: T.font, padding: "18px clamp(14px, 4vw, 20px)" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 600 }}>{title}</div>{sub && <div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 4 }}>{sub}</div>}</div>
         {actions}<button type="button" onClick={onClose} aria-label="Fermer" style={{ ...btn("ghost", "sm"), minWidth: 32 }}>✕</button>
       </div>

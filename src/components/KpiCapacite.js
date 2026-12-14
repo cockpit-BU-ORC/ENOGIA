@@ -139,9 +139,13 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
   const nFix = E.mod.filter(m => m.hs === "fix").length + E.mod.filter(m => m.ps === "fix").length + (R.startS === "fix") + (R.wyS === "fix");
   const resetAuto = async () => { if (!(await askConfirm({ title: "Tout remettre en auto ?", message: "Heures et prix par gamme, effectif et semaines travaillées de " + year + " reprennent les valeurs du site. Le pipe, les machines non comptées et les autres réglages sont gardés.", confirmLabel: "Remettre en auto" }))) return;
     setY({ R: { startS: "auto", wyS: "auto" }, mod: Object.fromEntries(E.mod.map(m => [m.id, { hs: "auto", ps: "auto" }])) }); };
-  const rowR = (l, k, unit, src, from) => <tr key={k}><td style={td()}>{l}{from && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{from}</div>}</td>
+  const srcOf = (l, k, src) => (src ? <Toggle label={l + " : source"} value={src} onChange={v => setY({ R: { [k + "S"]: v, ...(v === "fix" ? { [k]: R[k] } : {}) } })} /> : <Src s="fix" />);
+  // v853 (téléphone) : une hypothèse sur deux lignes — libellé, puis valeur et source (le tableau à trois colonnes faisait 425 px)
+  const rowR = (l, k, unit, src, from) => phone ? <tr key={k}><td colSpan={3} style={td()}>{l}{from && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{from}</div>}
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}><Num label={l} value={R[k]} unit={unit} ro={src === "auto"} onCommit={v => setR(k, v)} />{srcOf(l, k, src)}</div></td></tr>
+    : <tr key={k}><td style={td()}>{l}{from && <div style={{ fontSize: FZ.xs, color: T.ink500 }}>{from}</div>}</td>
     <td style={td(true)}><Num label={l} value={R[k]} unit={unit} ro={src === "auto"} onCommit={v => setR(k, v)} /></td>
-    <td style={td()}>{src ? <Toggle label={l + " : source"} value={src} onChange={v => setY({ R: { [k + "S"]: v, ...(v === "fix" ? { [k]: R[k] } : {}) } })} /> : <Src s="fix" />}</td></tr>;
+    <td style={td()}>{srcOf(l, k, src)}</td></tr>;
   const ax = { tick: axis(), axisLine: false, tickLine: false };
 
   // v829 : la réponse en CA (au planning → pipe → place libre), puis le pipe par gamme et la place libre, réglés sur place
@@ -278,9 +282,9 @@ export function KpiCapacite({ rows, plan, closurePeriods, authorName, onOpenPj }
         </tbody></table></Step>
         <Step n={2} on={hyp === 2} t="Temps et prix par gamme">
           {E.mod.map((m, k) => <div key={m.id} style={{ padding: "10px 0", borderBottom: "1px solid " + T.line }}><Plate m={m} i={k} />
-            <div style={{ display: "grid", gridTemplateColumns: "auto auto auto", gap: "6px 10px", alignItems: "center", justifyContent: "start", marginTop: 6 }}>
-              <span style={{ fontSize: FZ.sm, minWidth: 54 }}>Heures</span><Num label={"Heures " + m.n} value={m.h} unit="h" ro={m.hs === "auto"} onCommit={v => setMod(m.id, { hs: "fix", h: v })} /><Toggle label={"Heures " + m.n + " : source"} value={m.hs} onChange={v => setMod(m.id, { hs: v, h: m.h })} />
-              <span style={{ fontSize: FZ.sm }}>Prix</span><Num label={"Prix " + m.n} value={m.p} unit="k€" ro={m.ps === "auto"} onCommit={v => setMod(m.id, { ps: "fix", p: v })} /><Toggle label={"Prix " + m.n + " : source"} value={m.ps} onChange={v => setMod(m.id, { ps: v, p: m.p })} />
+            <div style={{ display: "grid", gridTemplateColumns: phone ? "auto minmax(0,1fr)" : "auto auto auto", gap: "6px 10px", alignItems: "center", justifyContent: "start", marginTop: 6 }}>{/* v853 : au téléphone, la source passe sous la valeur */}
+              <span style={{ fontSize: FZ.sm, minWidth: 54 }}>Heures</span><Num label={"Heures " + m.n} value={m.h} unit="h" ro={m.hs === "auto"} onCommit={v => setMod(m.id, { hs: "fix", h: v })} /><span style={{ gridColumn: phone ? 2 : undefined }}><Toggle label={"Heures " + m.n + " : source"} value={m.hs} onChange={v => setMod(m.id, { hs: v, h: m.h })} /></span>
+              <span style={{ fontSize: FZ.sm }}>Prix</span><Num label={"Prix " + m.n} value={m.p} unit="k€" ro={m.ps === "auto"} onCommit={v => setMod(m.id, { ps: "fix", p: v })} /><span style={{ gridColumn: phone ? 2 : undefined }}><Toggle label={"Prix " + m.n + " : source"} value={m.ps} onChange={v => setMod(m.id, { ps: v, p: m.p })} /></span>
             </div><div style={{ fontSize: 12, color: T.ink500, marginTop: 4 }}>auto : {nf(m.ha)} h ({m.hn} PJ) · {fCA(m.pa)} ({m.pn} PJ)</div></div>)}
           <How>Auto : heures = moyenne des heures atelier du planning des PJ de cette gamme ; prix = part des jalons de Finance qui revient à chaque machine, hors EPC (sinon valeur de départ).</How></Step>
         <Step n={3} on={hyp === 3} t="Machines de l'année">

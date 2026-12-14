@@ -24,10 +24,10 @@ export function McpConsent({ id, onDone, demo }) {
     } catch (e) { setErr("Le connecteur ne répond pas : réessayez depuis Claude."); }
     setBusy(false);
   };
-  return <div style={{ position: "fixed", inset: 0, zIndex: 1200, display: "grid", placeItems: "center", padding: 16, background: "rgba(16,24,40,.35)" }}>
-    <div role="dialog" aria-modal="true" aria-labelledby="mcp-consent-t" style={{ ...glassPanel(), border: "none", borderRadius: 20, width: "min(480px,100%)", maxHeight: "90dvh", overflow: "auto", padding: 24, boxShadow: T.shadowLg, fontFamily: T.font, color: T.ink900 }}>
+  return <div style={{ position: "fixed", inset: 0, zIndex: 1200, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", placeItems: "center", padding: 16, background: "rgba(16,24,40,.35)" }}>
+    <div role="dialog" aria-modal="true" aria-labelledby="mcp-consent-t" style={{ ...glassPanel(), border: "none", borderRadius: 20, width: "min(528px,100%)", boxSizing: "border-box", maxHeight: "90dvh", overflow: "auto", padding: 24, boxShadow: T.shadowLg, fontFamily: T.font, color: T.ink900 }}>
       <h2 id="mcp-consent-t" style={{ margin: "0 0 10px", fontFamily: T.fontDisplay, fontSize: FZ.lg, fontWeight: 500 }}>Autoriser Claude à lire le Cockpit ?</h2>
-      {info && <p style={{ margin: "0 0 10px", fontSize: FZ.sm, lineHeight: 1.5 }}>« {info.client} »{info.host ? " (" + info.host + ")" : ""} demande à lire le Cockpit en votre nom : PJ, départs, retards.</p>}
+      {info && <p style={{ margin: "0 0 10px", fontSize: FZ.sm, lineHeight: 1.5, overflowWrap: "anywhere" }}>« {info.client} »{info.host ? " (" + info.host + ")" : ""} demande à lire le Cockpit en votre nom : PJ, départs, retards.</p>}
       <p style={{ margin: "0 0 16px", fontSize: FZ.sm, lineHeight: 1.5, color: T.ink700 }}>Claude ne verra que ce que vous voyez sur le site et ne pourra rien modifier. L'accès dure 30 jours sans usage ; il se renouvelle tant que vous vous en servez.</p>
       {err && <p role="alert" style={{ margin: "0 0 12px", fontSize: FZ.sm, color: T.red600 }}>{err}</p>}
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>

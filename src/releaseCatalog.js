@@ -2736,4 +2736,13 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Accueil : passeports récents (.ph-recent) en grille de deux sous 640 px de conteneur."],
     ["Galerie", "Relevé à 375 px de toutes les pages et de leurs onglets : plus aucun débordement de côté (hors planches internes Briques et Planche)."],
   ] },
+  { v: "853", t: "Les fenêtres tiennent dans l'écran du téléphone", items: [
+    ["Téléphone", "Relevé à 375 px des fenêtres ouvertes depuis chaque page de la galerie (jusqu'à 18 boutons par page) : 8 fenêtres dépassaient."],
+    ["SAV / MES", "Modal : marges comprises dans la largeur (box-sizing, largeur + 32 px pour garder l'ordinateur) et colonne de grille minmax(0, 1fr) : 592 px → 343 px au téléphone."],
+    ["Connecteur Claude", "McpConsent : même correction (391 px → 343 px), nom du client coupé au besoin."],
+    ["Finance", "Fiche d'un jalon (Pop : minWidth 0, champs en auto-fit) et StatusMenu (box-sizing, date sous le libellé au téléphone)."],
+    ["KPI", "Capacité › Hypothèses : une hypothèse sur deux lignes au téléphone (libellé, puis valeur et source)."],
+    ["Tests", "Lecteur du livret : le titre passe à la ligne."],
+    ["Liste", "Panneau des Vues (.e-views-pop) : posé en bas de l'écran sous 700 px (il sortait de 78 px à gauche)."],
+  ] },
 ];

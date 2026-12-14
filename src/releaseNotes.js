@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v853",
+    date: "2026-12-14",
+    title: "V853 : les fenêtres tiennent dans l'écran du téléphone",
+    items: [
+      { t: "SAV / MES", d: "Au téléphone, la création et la fiche d'un ticket ne dépassent plus de l'écran." },
+      { t: "Finance", d: "Au téléphone, la fiche d'un jalon et le menu de son statut tiennent dans l'écran ; les champs passent les uns sous les autres." },
+      { t: "Liste", d: "Au téléphone, le panneau des Vues s'ouvre en bas de l'écran ; les hypothèses de KPI › Capacité et le livret de Tests se lisent sans défiler de côté." },
+    ] },
+  {
     id: "2026-12-v852",
     date: "2026-12-14",
     title: "V852 : plus rien ne défile de côté au téléphone",

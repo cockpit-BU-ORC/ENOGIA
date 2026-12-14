@@ -7681,3 +7681,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `styles.css` : `.ph-recent` en grille de deux (`@container ph`, 640 px).
 - Ordinateur inchangé (vérifié). Aucune clé `localStorage`, aucune règle Firestore.
 - Reste non relevé : fenêtres et menus ouverts depuis une page (le relevé ne parcourt que les pages et leurs onglets).
+
+## V853 — Téléphone, les fenêtres
+
+- Demandé : « Oui, les fenêtres » (relevé des fenêtres et menus au téléphone, suite de la V852).
+- Relevé : dans chaque page de la galerie à 375 px, jusqu'à 18 boutons ouverts un à un (sans les actions qui suppriment, signent, envoient ou exportent), fenêtre mesurée (bords, débordement intérieur).
+- Corrigé : `SavPage.js` (Modal), `McpConsent.js`, `CashBoardTabs.js` (Pop), `CashBoard.js` (fiche d'un jalon), `CashBoardViews.js` (StatusMenu), `KpiCapacite.js` (Hypothèses), `TestFiche.js` (titre du lecteur du livret), `ListViews.js` + `styles.css` (`.e-views-pop`).
+- Cause la plus fréquente : une largeur en `min(Npx, 100%)` avec des marges intérieures hors de la largeur (`box-sizing` par défaut), ou un élément de grille / flex qui s'élargit à son contenu.
+- Ordinateur : mêmes largeurs qu'avant (SAV et connecteur : largeur + marges).
+- Non relevé : fenêtres ouvertes en deux clics ou plus.

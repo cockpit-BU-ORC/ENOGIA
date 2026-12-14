@@ -228,7 +228,7 @@ export function BookReader({ r, book, bookApi, canMark, io, focus, onClose, onEd
     style={{ position: "fixed", inset: 0, zIndex: 10020, background: "rgba(10,20,30,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12, fontFamily: T.font }}>
     <div className="e-ckdlg" style={{ width: "min(1600px,100%)", height: "96dvh", display: "flex", flexDirection: "column", background: T.card, borderRadius: 20, boxShadow: T.shadowLg, overflow: "hidden", color: T.ink900, position: "relative" }}>
       <header style={{ display: "flex", alignItems: "center", gap: "8px 12px", padding: "12px 20px", borderBottom: "1px solid " + T.line, minWidth: 0, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xl, fontWeight: 500, whiteSpace: "nowrap" }}>{book.title || BOOK_DOC.title}</span>
+        <span style={{ fontFamily: T.fontDisplay, fontSize: FZ.xl, fontWeight: 500, minWidth: 0, overflowWrap: "anywhere" }}>{book.title || BOOK_DOC.title}</span>{/* v853 : le titre passe à la ligne au téléphone (384 px sur 375) */}
         {book.ref && <span className="e-flow-lead" style={{ fontSize: 13, color: T.ink500, fontFamily: T.fontMono, whiteSpace: "nowrap" }}>{book.ref}</span>}
         {r && <PjPlate pj={r.pj} />}
         {io && <FlowCrumb at={0} done={[!!io.signed]} />}
