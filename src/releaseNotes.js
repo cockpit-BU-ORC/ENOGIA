@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v845",
+    date: "2026-12-14",
+    title: "V845 : Finance, Demandes et KPI au téléphone",
+    items: [
+      { t: "Finance", d: "Au téléphone, les jalons se lisent en cartes rangées par PJ, et le cash par mois en une ligne par mois." },
+      { t: "Demandes", d: "Au téléphone, un côté à la fois : « On me demande » ou « J'ai demandé »." },
+      { t: "KPI", d: "Au téléphone, la charge des semaines se lit en barres couchées, une semaine par ligne." },
+    ] },
+  {
     id: "2026-12-v844",
     date: "2026-12-14",
     title: "V844 : RAI, ranger les anciens S/N et album depuis la fenêtre",

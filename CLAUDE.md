@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- au téléphone (≤ 700 px), une grille de mois ou de semaines se lit en une ligne par période (barre couchée, date en mots, valeur à droite), jamais en colonnes serrées ; une page à deux volets en montre un à la fois (`Segmented`, choix gardé). (V845)
 - une page qui ouvre le passeport d'un PJ sur une page précise passe par `openPage("passport", { pj, page })` (`reopenPass(pj, page)`, `takePassPage`), jamais par un état écrit à la main. (V844)
 - dans la RAI, le S/N d'un composant s'écrit dans la RAI (`rows[id].sn`), jamais dans la valeur montée du passeport (qui est une désignation) ; le nom d'un composant changé sur place vit dans `R.labels` et se lit par `raiSections` ; l'album photo est une page du passeport, pas une pièce de la RAI. (V843)
 - au téléphone (≤ 700 px), la barre du haut porte la sous-page ouverte en titre et la page en petit (`PageHead`, `activeSub`) : des sous-pages passent par un PlanSwitch, Tabs ou Segmented avec `value` dans `right` ; un tableau large (une ligne = un objet) devient une carte par ligne, jamais un tableau qui défile de côté. (V842)
@@ -296,12 +297,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V845** : **Finance, Demandes, KPI au téléphone** : jalons en cartes (`JalonCards`), cash par mois en lignes, Demandes un côté à la fois (`enogia_dem_side`), charge en barres couchées.
 - **V844** : **RAI** : « Ranger les S/N » de l'ancienne RAI (`snToRai`), « Album photo » depuis la RAI en fenêtre (`openPage("passport", { pj, page })`).
 - **V843** : **RAI** : nom des composants modifiable (`setCompLabel`), cartes par nom, S/N seulement dans la RAI ; **Album photo** = page du passeport.
 - **V842** : **En-têtes, Livrables, Achats, Turbines au téléphone** : sous-page en titre de la barre (`activeSub`), cartes de livrables (`LivCard`), Achats en Cartes, planning des turbines en cartes.
 - **V841** : **Calendrier et Gantt au téléphone** : un jour à la fois et agenda des jalons (`CalendarPhone`, `calPhone.js`), Retards en cartes (`GanttLatePhone`).
 - **V840** : **SAV et Tests au téléphone** : planning SAV jour par jour (`weekDays`), tickets en cartes, checklist et livret en plein écran (`.e-flow-psel`).
-- **V839** : **Liste et accueil au téléphone** : recherche et filtres de la Liste (`ListPhone.js`), chiffres clés en 2 × 2, onglets qui glissent (`trackTabs`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

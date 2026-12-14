@@ -12,6 +12,7 @@ import { askConfirm } from "../confirm";
 import { notify } from "./SharedUI";
 import { checkOn, riseAt, celebrate } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
 import { dateWords } from "../dateWords";
+import { useIsPhone } from "../useIsPhone";
 import { demandesFor, groupOpen, lateDays, isClosedAsk, openCount, ASK_LABEL } from "../demandes";
 
 // v778 (maquette v778-demandes.html, « go » A1 B1) : dates en mots, repère sans fond, aucun bouton plein, chiffres du haut en ligne de texte,
@@ -98,19 +99,25 @@ const segL = (l, n) => <>{l} <span style={{ color: T.ink500, fontWeight: 500, fo
 const DOT = () => <span aria-hidden="true">·</span>;
 
 export function DemandesPage({ comments, rai, me, myName, pole, nameOf, onAsk, onRai, openPj, openRai, today = todayIso() }) {
-  const [mode, setMode] = useState("open");
+  const [mode, setMode] = useState("open"), phone = useIsPhone();
+  // v845 (maquette v845-telephone-lot7, « Go, lot 7 ») : au téléphone, un côté à la fois (choix gardé sur ce poste)
+  const [side, setSideS] = useState(() => { try { return localStorage.getItem("enogia_dem_side") === "out" ? "out" : "in"; } catch (e) { return "in"; } });
+  const setSide = v => { setSideS(v); try { localStorage.setItem("enogia_dem_side", v); } catch (e) { /* stockage indisponible */ } };
   const d = useMemo(() => demandesFor({ comments, rai, me, myName, pole, nameOf }), [comments, rai, me, myName, pole, nameOf]);
   const acts = { onAsk, onRai, openPj, openRai, today }, nOpen = openCount(d.inbox) + openCount(d.sent), nDone = d.inbox.filter(isClosedAsk).length + d.sent.filter(isClosedAsk).length;
   const nLate = [...d.inbox, ...d.sent].filter(x => !isClosedAsk(x) && lateDays(x.due, today) > 0).length;
   return <div className="e-dem">
     <div style={{ display: "flex", gap: "8px 18px", flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
       <Segmented label="Demandes affichées" value={mode} onChange={setMode} options={[["open", segL("Ouvertes", nOpen)], ["done", segL("Faites", nDone)], ["team", segL("Toute l'équipe", openCount(d.team))]]} />
-      <div className="e-dem-facts" style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap", fontSize: FZ.sm }}>
+      {!phone && <div className="e-dem-facts" style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap", fontSize: FZ.sm }}>
         <Fact n={openCount(d.inbox)} label="on me demande" /><DOT /><Fact n={nLate} label="en retard" bad /><DOT /><Fact n={openCount(d.sent)} label="j'ai demandé" />
-      </div>
+      </div>}
     </div>
     {!pole && <div style={{ fontSize: FZ.xs, color: T.ink500, margin: "-6px 0 12px" }}>Aucun pôle n'est réglé pour votre compte : seules les actions de RAI qui vous nomment apparaissent</div>}
+    {phone && mode !== "team" && <div style={{ marginBottom: 10 }}><Segmented label="Côté des demandes" value={side} onChange={setSide} options={[["in", segL("On me demande", mode === "done" ? d.inbox.filter(isClosedAsk).length : openCount(d.inbox))], ["out", segL("J'ai demandé", mode === "done" ? d.sent.filter(isClosedAsk).length : openCount(d.sent))]]} />
+      {(() => { const m = (side === "in" ? d.sent : d.inbox).filter(x => !isClosedAsk(x) && lateDays(x.due, today) > 0).length; return mode !== "done" && m > 0 ? <div style={{ fontSize: 13, color: T.red600, margin: "6px 2px 0" }}>{m} en retard de l’autre côté</div> : null; })()}</div>}
     {mode === "team" ? <Volet title="Demandes ouvertes de l'équipe" color={T.accent} list={d.team} side="out" mode="open" {...acts} onAsk={null} />
+      : phone ? (side === "in" ? <Volet title="On me demande" color={T.amber500} list={d.inbox} side="in" mode={mode} {...acts} /> : <Volet title="J'ai demandé" color={T.accent} list={d.sent} side="out" mode={mode} {...acts} />)
       : <div className="e-dem-two" style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 16, alignItems: "start" }}>
         <Volet title="On me demande" color={T.amber500} list={d.inbox} side="in" mode={mode} {...acts} />
         <Volet title="J'ai demandé" color={T.accent} list={d.sent} side="out" mode={mode} {...acts} />

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V839** : **Liste et accueil au téléphone** : recherche et filtres de la Liste (`ListPhone.js`), chiffres clés en 2 × 2, onglets qui glissent (`trackTabs`).
 - **V838** : **Passeport ORC au téléphone** : pages en flux (plus de livre ni de cadre intérieur), liste des pages, Filtres, PDF dans ⋯.
 - **V837** : **Menu du téléphone** (`PhoneNav` : Accueil + 3 choisies + Plus, `enogia_phone_nav_<adresse>`), barre du haut d'une ligne, zone sûre `--e-bottom-safe`.
 - **V836** : **Sizer en PDF** (`readSizerText`, `sizerPdf.js`, pdf.js dans `public/vendor`) et **recherche par nom d'élément** dans le Passeport ORC (`compMatches`).

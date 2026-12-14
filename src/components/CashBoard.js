@@ -20,6 +20,7 @@ import { CashProjets, CashEcarts, JalonList, Pop } from "./CashBoardTabs";
 import { Kpis6, StatusPill, StatusMenu, VueEnsemble, CashMoisGrid, Delais, GapPill, CC, toneInk, card } from "./CashBoardViews";
 import { AF } from "../autoFocusOk";
 import { MoreMenu } from "./MoreMenu";
+import { useIsPhone } from "../useIsPhone";
 
 const parseEur = s => { const t = String(s == null ? "" : s).replace(/[\s  €]/g, "").replace(",", "."); if (!t) return null; const n = Number(t); return isNaN(n) ? null : Math.round(n * 100) / 100; }; // v795 : au centime
 const ls = (k, v) => { try { if (v === undefined) { const x = localStorage.getItem("enogia_ci_" + k); return x == null ? null : JSON.parse(x); } localStorage.setItem("enogia_ci_" + k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } return null; };
@@ -152,6 +153,30 @@ function Row({ r, doc, today, canEdit, onEdit, onOpen, onMenu, hot }) {
 }
 
 // ── en-tête d'un PJ : numéro, projet, responsable, montant, EPC, frise des jalons, délai du client, avancement ────
+// v845 (maquette v845-telephone-lot7, « Go, lot 7 ») : au téléphone, un jalon = une carte rangée sous son PJ (encaissé sur total) ;
+// toucher la carte ouvre la fiche du jalon, le statut garde son menu
+function JalonCards({ pjs, vis, rows, doc, today, canEdit, onOpen, onMenu, hot }) {
+  const lab = { display: "block", fontSize: 12, color: T.ink500 };
+  return <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "10px 12px 4px" }}>{pjs.map(pj => { const l = vis.filter(r => r.pj === pj); if (!l.length) return null;
+    const all = rows.filter(r => r.pj === pj && !r.epc), tot = all.reduce((a, r) => a + (Number(r.montant) || 0), 0), got = all.filter(r => r._k === "paid").reduce((a, r) => a + (Number(r.montantRecu != null ? r.montantRecu : r.montant) || 0), 0);
+    return <section key={pj} aria-label={pj} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", margin: "6px 2px 0" }}><PjPlate pj={pj} /><b style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900 }}>{(doc.labels || {})[pj] || ""}</b>
+        <span style={{ width: "100%", fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{eur(got)} encaissé sur {eur(tot)}{tot ? " · " + Math.round(got / tot * 100) + " %" : ""}</span></div>
+      {l.map(r => { const u = dueInfo(r, today), dot = r._k === "late" ? T.redFill : hot(r) ? T.amber500 : null;
+        return <div key={r.id} style={{ background: T.surfaceAlt, borderRadius: 12, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
+          <button type="button" onClick={() => onOpen(r.id)} aria-label={"Ouvrir la fiche de " + (r.jalon || "ce jalon")} style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "baseline", gap: 8 }}>
+            {dot && <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: dot, flex: "none" }} />}
+            <b style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: r._k === "paid" ? T.ink500 : T.ink900 }}>{r.jalon || "Jalon sans nom"}</b>
+            <span style={{ fontFamily: T.fontDisplay, fontSize: 17, fontWeight: 500, fontVariantNumeric: "tabular-nums", color: T.ink900 }}>{eur(r.montant)}</span></button>
+          {r._k === "epc" ? <span style={{ fontSize: 12, color: T.ink500 }}>Jalon géré par la BU EPC</span> : <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontSize: 13, color: T.ink900 }}>
+            <span><span style={lab}>Facture</span>{r.factReelle ? fdt(r.factReelle) : r.factPrevue ? fdt(r.factPrevue) + " prévue" : "—"}</span>
+            <span><span style={lab}>Encaissement</span>{r.encReelle ? fdt(r.encReelle) + " reçu" : r.encPrevue ? fdt(r.encPrevue) + " prévu" : "—"}</span></div>}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><StatusPill r={r} today={today} canEdit={canEdit} onMenu={onMenu} />
+            {u.text ? <span style={{ fontSize: 12, fontWeight: 600, color: toneInk(u.tone) }}>{u.text}</span> : null}</div>
+        </div>; })}
+    </section>; })}</div>;
+}
+
 function Frise({ all, today }) {
   const C = CC(), pts = all.filter(r => r.encReelle || r.encPrevue).map(r => ({ r, d: r.encReelle || r.encPrevue, k: statusOfK(r, today) }));
   if (!pts.length) return <span style={{ width: 180 }} />;
@@ -239,6 +264,7 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
   const closeMenu = useCallback(() => setMenu(null), []);
   const onMenu = useCallback((id, el) => setMenu(m => (m && m.id === id ? null : { id, el })), []);
 
+  const phone = useIsPhone();
   const rows = useMemo(() => (doc ? doc.rows.map(r => ({ ...r, _k: statusOfK(r, today), _w: dueInfo(r, today).w })) : []), [doc, today]);
   const owners = useMemo(() => [...new Set(Object.values((doc && doc.owners) || {}).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), [doc]);
   useEffect(() => { if (focus && focus.pj) { setTab("jalons"); setFlt("all"); setQ(focus.pj); } }, [focus]);
@@ -296,6 +322,8 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
         <select aria-label="Responsable" value={owner} onChange={e => setOwner(e.target.value)} style={sel}><option value="all">Tous les responsables</option>{owners.map(o => <option key={o} value={o}>{o}</option>)}<option value="none">Sans responsable</option></select>
         <Chip toggle on={hideEpc} onClick={() => setHideEpc(!hideEpc)}>Masquer les PJ tout EPC</Chip>
       </div>
+      {phone ? (vis.length ? <JalonCards pjs={pjs} vis={vis} rows={rows} doc={doc} today={today} canEdit={canEdit} onOpen={onOpen} onMenu={onMenu} hot={hot} />
+        : <div style={{ padding: "36px 18px", textAlign: "center", color: T.ink500, fontSize: FZ.sm }}>{rows.length ? "Rien avec ce filtre : choisissez « Tous » ou modifiez la recherche" : "Aucun jalon pour l’instant : ajoutez un PJ, puis ses jalons"}</div>) :
       <div style={{ overflowX: "auto", minWidth: 0 }}>{/* v606 : pas de hauteur imposée, toute la page défile */}
         {!vis.length ? <div style={{ padding: "36px 18px", textAlign: "center", color: T.ink500, fontSize: FZ.sm }}>{rows.length ? "Rien avec ce filtre : choisissez « Tous » ou modifiez la recherche" : "Aucun jalon pour l’instant : ajoutez un PJ, puis ses jalons"}</div> :
         <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: 1240, fontFamily: T.font }}>
@@ -313,14 +341,14 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
             })}
           </tbody>
         </table>}
-      </div>
-      <div style={{ padding: "10px 16px", fontSize: FZ.xs, color: T.ink500, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
+      </div>}
+      {!phone && <div style={{ padding: "10px 16px", fontSize: FZ.xs, color: T.ink500, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 8, height: 8, borderRadius: "50%", background: T.redFill }} />Paiement en retard</span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 8, height: 8, borderRadius: "50%", background: T.amber500 }} />À traiter cette semaine</span>
         <span>Un clic sur une date, le délai ou le montant pour le modifier · un clic sur le statut pour le changer · commentaire sous le nom du jalon</span>
         <span>Écart = date réelle ou prévue − date initiale ; initial = facture initiale + délai</span>
         <span>En-tête du PJ : délai moyen entre facture émise et paiement reçu</span>
-      </div>
+      </div>}
     </section>}
     {tab === "mois" && <CashMoisGrid rows={doc.rows} doc={doc} today={today} mode={mmode} setMode={setMmode} onList={list} />}
     {tab === "delais" && <Delais rows={doc.rows} doc={doc} today={today} canEdit={canEdit} onMenu={onMenu} onOpen={onOpen} />}

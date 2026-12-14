@@ -2696,4 +2696,9 @@ export const RELEASE_CATALOG = [
     ["RAI", "Identification : « Ranger les S/N » (admins, ligne au-dessus des cartes et menu ⋯) remet dans la RAI les S/N que la RAI d'avant la V843 avait écrits comme valeur montée du passeport (source « RAI ») et les retire du passeport (oldSns / snToRai, src/rai.js, testés), avec « Annuler » ; un S/N déjà saisi dans la RAI garde la main."],
     ["RAI", "RAI en fenêtre : bouton « Album photo » → passeport du PJ ouvert sur la page Album (openPage(\"passport\", { pj, page }), reopenPass(pj, page) / takePassPage)."],
   ] },
+  { v: "845", t: "Finance, Demandes et KPI au téléphone", items: [
+    ["Finance", "Sous 700 px : Jalons en cartes rangées par PJ (encaissé sur total, facture, encaissement, statut avec son menu, toucher = fiche du jalon) au lieu du tableau de 1 240 px ; Cash par mois en une ligne par mois (barre encaissé / prévu / en retard, mois en cours marqué, mois passés repliés, toucher = jalons du mois)."],
+    ["Demandes", "Sous 700 px : sélecteur « On me demande » / « J'ai demandé » (choix gardé : enogia_dem_side), un seul volet ; retards de l'autre côté signalés en une ligne."],
+    ["KPI", "Synthèse et Charge, sous 700 px : charge des semaines en barres couchées (une semaine par ligne, date en mots, trait de capacité, heures à droite)."],
+  ] },
 ];

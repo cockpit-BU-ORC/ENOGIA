@@ -7606,3 +7606,14 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Galerie : PJ901 a un ancien S/N d'évaporateur pour montrer la ligne.
 - Aucune clé `localStorage`, aucune règle Firestore nouvelle.
 - Fichiers : src/rai.js (+ test), src/navBack.js, src/App.js, src/components/RaiView.js, RaiPop.js, PassportBook.js, src/demo/demoPages.js.
+
+## V845 — Finance, Demandes et KPI au téléphone (lot 7)
+
+- Demandé : « Go, lot 7 » sur la maquette `maquettes-design/v845-telephone-lot7.html`.
+- Finance › Tableau complet (`CashBoard`) : sous 700 px, l'onglet Jalons montre des cartes (`JalonCards`) rangées sous leur PJ (encaissé sur total), avec facture, encaissement, statut (`StatusPill` et son menu) et échéance ; toucher une carte ouvre la fiche du jalon. Légende masquée.
+- Finance › Cash par mois (`CashMoisGrid`) : sous 700 px, un mois par ligne (barre aux couleurs de la légende, mois en cours marqué, « N mois passés » replié), toucher = jalons du mois.
+- Demandes (`DemandesPage`) : sous 700 px, `Segmented` « On me demande » / « J'ai demandé » (clé `localStorage` `enogia_dem_side`), un seul volet ; les retards de l'autre côté sont signalés.
+- KPI (`KpiStory`, `LoadCols`) : sous 700 px, la charge en barres couchées.
+- Pas fait (maquette) : « Refuser » / « Bien reçu » dans ⋯ (la croix reste) ; filtres de la Finance dans une feuille (ils passent à la ligne).
+- Rien ne change au-dessus de 700 px (vérifié dans la galerie). Aucune règle Firestore nouvelle.
+- Fichiers : src/components/CashBoard.js, CashBoardViews.js, DemandesPage.js, KpiStory.js.

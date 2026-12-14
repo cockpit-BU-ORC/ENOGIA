@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { tableTh, tableTd, selInk, HowTo } from "./SharedUI";
 import { dateWords } from "../dateWords";
+import { useIsPhone } from "../useIsPhone";
 import { T } from "../theme";
 import { judge, targetDef } from "../kpiTargets";
 import { PeriodPicker, TargetsDialog } from "./KpiHead";
@@ -92,7 +93,17 @@ function WeekLab({ w, cur }) {
 // Colonnes de charge avec la ligne de capacité
 function LoadCols({ weeks, H = 200 }) {
   const max = Math.max(1, ...weeks.map(w => Math.max(w.hours, w.cap))) * 1.15, y = v => v / max * H;
-  const cap = weeks.length ? Math.round(weeks.reduce((a, w) => a + w.cap, 0) / weeks.length) : 0;
+  const cap = weeks.length ? Math.round(weeks.reduce((a, w) => a + w.cap, 0) / weeks.length) : 0, phone = useIsPhone();
+  // v845 (maquette v845-telephone-lot7, « Go, lot 7 ») : au téléphone, une semaine par ligne en barre couchée, date en mots, heures à droite
+  if (phone) return <div role="img" aria-label={weeks.map(w => w.lab + " " + w.hours + " h sur " + w.cap).join(", ")}>
+    {weeks.map((w, i) => { const over = w.cap && w.hours > w.cap; return <div key={w.lab} style={{ display: "grid", gridTemplateColumns: "96px 1fr 48px", alignItems: "center", gap: 8, minHeight: 36, fontSize: 13 }}>
+      <span style={{ minWidth: 0 }}><b style={{ fontWeight: 600, color: T.ink900, textDecoration: i === 0 ? "underline" : "none", textUnderlineOffset: 3, marginRight: 4 }}>{w.lab}</b><span style={{ fontSize: 12, color: T.ink500 }}>{i === 0 ? "cette sem." : wDay(w.a)}</span></span>
+      <span style={{ position: "relative", height: 10, background: T.surfaceAlt }}>
+        <i style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.min(100, w.hours / max * 100) + "%", background: over ? T.red500 : T.dvSeq4 }} />
+        {w.cap ? <i style={{ position: "absolute", top: -4, bottom: -4, width: 2, left: Math.min(100, w.cap / max * 100) + "%", background: T.ink900 }} /> : null}</span>
+      <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums", color: over ? T.red600 : T.ink900 }}>{w.hours} h</span></div>; })}
+    <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>trait = capacité (≈ {cap} h / semaine) · rouge = au-dessus</div>
+  </div>;
   return <div role="img" aria-label={weeks.map(w => w.lab + " " + w.hours + " h sur " + w.cap).join(", ")}>
     <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: H, borderBottom: "1px solid " + T.line, position: "relative" }}>
       {weeks.map(w => { const over = w.cap && w.hours > w.cap; return <div key={w.lab} data-tip={w.lab + " : " + w.hours + " h pour " + w.cap + " h (" + (w.pct == null ? "—" : w.pct + " %") + ")"} style={{ flex: 1, minWidth: 0, height: "100%", position: "relative", display: "flex", justifyContent: "center" }}>

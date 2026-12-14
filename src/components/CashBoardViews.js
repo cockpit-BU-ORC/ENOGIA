@@ -7,6 +7,7 @@ import { T, FZ, btn, glassPanel, stageSoft } from "../theme";
 import { statusOf, diffDays } from "../cashinLink";
 import { ST_LABEL, financeKpis, yearCurve, weeksAhead, cashMonths, agedBalance, AGE_BUCKETS, clientDelay, pjList, alertItems } from "../cashBoardModel";
 import { PjPlate, Segmented, NavIcon } from "./SharedUI";
+import { useIsPhone } from "../useIsPhone";
 import { eur, fdt, pillStyle, stDot } from "../cashBoardUi";
 
 const MO = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -156,7 +157,7 @@ export function VueEnsemble({ rows, doc, today, canEdit, onMenu, onOpen, onList,
 
 // ── Cash par mois : graphique et tableau PJ × mois sur les mêmes colonnes ───────────────────────────
 export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
-  const C = CC(), M = cashMonths(rows, mode, today), cur = today.slice(0, 7), isE = mode === "enc";
+  const C = CC(), M = cashMonths(rows, mode, today), cur = today.slice(0, 7), isE = mode === "enc", phone = useIsPhone(), [past, setPast] = useState(false);
   // v609 (demandé : « se mettre directement sur le mois en cours ») : la table s'ouvre sur le mois en cours
   const scroller = useRef(null), nM = M.months.length;
   // v610 (demandé : « pouvoir réduire le graphique au-dessus du tableau ») : graphique repliable, choix gardé sur ce poste
@@ -164,6 +165,21 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
   const setChart = v => { setChartS(v); try { localStorage.setItem("enogia_ci_mchart", v ? "1" : "0"); } catch (e) { /* stockage indisponible */ } };
   useLayoutEffect(() => { const el = scroller.current; if (!el) return; const th = el.querySelector("th[data-cur]"), first = el.querySelector("th"); if (th && first) el.scrollLeft = Math.max(0, th.offsetLeft - first.offsetWidth); }, [mode, nM]);
   if (!M.months.length) return <section style={{ ...card(), padding: 24, fontSize: FZ.sm, color: T.ink500 }}>Pas encore de dates pour ce calcul</section>;
+  // v845 (maquette v845-telephone-lot7, « Go, lot 7 ») : au téléphone, un mois par ligne (barre encaissé / prévu / en retard), mois en
+  // cours marqué, mois passés repliés ; toucher un mois = ses jalons
+  if (phone) { const before = M.cols.filter(c => c.m < cur).length, shown = past ? M.cols : M.cols.filter((c, i) => c.m >= cur || i >= before - 1), mx = Math.max(1, ...M.cols.map(c => c.tot));
+    const KL2 = isE ? [["paid", "encaissé"], ["inv", "prévu, facture émise"], ["fc", "prévu, à facturer"], ["late", "en retard"]] : [["paid", "émise"], ["fc", "à venir"], ["late", "en retard"]];
+    return <section aria-label="Cash par mois" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+      <Segmented label="Date retenue" value={mode} onChange={setMode} options={[["enc", "Encaissements"], ["fact", "Facturation"]]} />
+      <div style={{ display: "flex", gap: "4px 12px", flexWrap: "wrap", fontSize: 12, color: T.ink700, margin: "2px 2px 2px" }}>{KL2.map(([k, l]) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><i style={{ width: 10, height: 10, borderRadius: 2, background: C[k] }} />{l}</span>)}</div>
+      {!past && before > 1 && <button type="button" onClick={() => setPast(true)} style={{ ...btn("ghost", "sm"), alignSelf: "flex-start" }}>{before - 1} mois passés</button>}
+      {shown.map(c => { const now = c.m === cur, parts = KL2.filter(([k]) => c[k]).map(([k, l]) => eur(c[k]) + " " + l);
+        return <button key={c.m} type="button" onClick={() => c.rows.length && onList(mShort(c.m) + (isE ? " · encaissements" : " · facturation"), c.rows)} aria-label={mShort(c.m) + " : " + eur(c.tot) + (parts.length ? ", " + parts.join(", ") : "")}
+          style={{ all: "unset", boxSizing: "border-box", cursor: c.rows.length ? "pointer" : "default", background: T.card, borderRadius: 12, padding: "9px 12px", boxShadow: now ? "inset 3px 0 0 " + T.ink900 : "none", display: "block" }}>
+          <span style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 14 }}><b style={{ fontWeight: 600, color: T.ink900 }}>{mShort(c.m)}{now ? " · ce mois" : ""}</b><span style={{ fontVariantNumeric: "tabular-nums", color: T.ink900 }}>{c.tot ? eur(c.tot) : "—"}</span></span>
+          <span style={{ display: "flex", height: 8, background: T.surfaceAlt, overflow: "hidden", margin: "6px 0 4px", borderRadius: 2 }}>{["paid", "inv", "fc", "late"].map(k => c[k] ? <i key={k} style={{ width: (c[k] / mx * 100) + "%", background: C[k] }} /> : null)}</span>
+          <span style={{ display: "block", fontSize: 12, color: c.late ? T.red600 : T.ink500 }}>{parts.length ? parts.join(" · ") : "rien de prévu"}{c.rows.length ? " · " + c.rows.length + " jalon" + (c.rows.length > 1 ? "s" : "") : ""}</span></button>; })}
+    </section>; }
   const max = Math.max(1, ...M.cols.map(c => Math.max(c.tot, c.init))) * 1.05, maxCell = Math.max(1, ...M.pjs.flatMap(p => Object.values(p.cells).map(c => c.s)));
   const KL = isE ? { paid: "encaissé", inv: "prévu, facture émise", fc: "prévu, à facturer", late: "en retard" } : { paid: "facture émise", inv: "facture émise", fc: "facture à venir", late: "facture en retard" };
   const KEYS = isE ? [["paid", "Encaissé"], ["inv", "Prévu, facture émise"], ["fc", "Prévu, à facturer"], ["late", "En retard (encaissement prévu dépassé)"]] : [["paid", "Facture émise"], ["fc", "Facture à venir"], ["late", "Facture en retard"]];
