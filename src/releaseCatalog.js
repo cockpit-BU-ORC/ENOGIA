@@ -2704,4 +2704,8 @@ export const RELEASE_CATALOG = [
   { v: "846", t: "Le PLC dans la configuration machine", items: [
     ["Passeport ORC", "Le PLC (élément plc, V768) n'était dans aucune catégorie : il est maintenant dans « Contrôle-commande et capteurs », aussi quand les catégories ont été enregistrées dans les Réglages du passeport (LATE_IDS dans familiesOf, tant qu'il n'est rangé nulle part)."],
   ] },
+  { v: "847", t: "Finance et Demandes, fin du lot téléphone", items: [
+    ["Finance", "Jalons sous 700 px : pastilles Non payés, Paiements en retard, À facturer, Tous (et le filtre choisi), bouton « Filtres » (nombre de filtres actifs) qui ouvre une feuille du bas (JalonFilterSheet : tous les filtres, responsable, masquer les PJ tout EPC, « Tout effacer », « Voir N jalons »)."],
+    ["Demandes", "Sous 700 px : « Je m'en occupe » et « Refuser » (côté « On me demande »), « Annuler la demande » (côté « J'ai demandé ») passent dans un menu ⋯ (MoreMenu) ; « Fait » et « Relancer » restent visibles."],
+  ] },
 ];

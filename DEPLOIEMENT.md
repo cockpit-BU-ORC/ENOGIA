@@ -7625,3 +7625,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Correction : `plc` en tête de « Contrôle-commande et capteurs » (`ctl`). Si les catégories ont été enregistrées dans les Réglages du passeport, `familiesOf` l'y ajoute tant qu'il n'est rangé dans aucune catégorie (`LATE_IDS`) ; rangé ailleurs, il y reste.
 - Aucune clé `localStorage`, aucune règle Firestore, aucune écriture en base.
 - Fichiers : src/passport.js, src/passportConfigs.js (+ test).
+
+## V847 — Finance et Demandes, fin du lot téléphone
+
+- Les deux points de la maquette `v845-telephone-lot7.html` laissés en V845.
+- Finance › Jalons (`CashBoard`) : sous 700 px, quatre pastilles de filtre et « Filtres » qui ouvre `JalonFilterSheet` (feuille du bas, mêmes classes `e-pn-*` que la Liste). Au-dessus de 700 px, rien ne change.
+- Demandes (`DemandesPage`, `Row`) : sous 700 px, « Je m'en occupe », « Refuser » et « Annuler la demande » dans `MoreMenu` ; la croix reste sur ordinateur.
+- Relevé de la galerie à 375 px (77 pages, onglet par défaut) : aucune page ne défile de côté.
+- Aucune clé `localStorage`, aucune règle Firestore.
+- Fichiers : src/components/CashBoard.js, DemandesPage.js.

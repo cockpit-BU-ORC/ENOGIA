@@ -13,6 +13,7 @@ import { notify } from "./SharedUI";
 import { checkOn, riseAt, celebrate } from "../validateFx"; // v720 : animations reprises d’Onboarding RH
 import { dateWords } from "../dateWords";
 import { useIsPhone } from "../useIsPhone";
+import { MoreMenu } from "./MoreMenu";
 import { demandesFor, groupOpen, lateDays, isClosedAsk, openCount, ASK_LABEL } from "../demandes";
 
 // v778 (maquette v778-demandes.html, « go » A1 B1) : dates en mots, repère sans fond, aucun bouton plein, chiffres du haut en ligne de texte,
@@ -36,6 +37,7 @@ function DueChip({ x, today, closed, late }) {
 }
 
 function Row({ x, side, today, onAsk, onRai, openPj, openRai, lastOpen }) {
+  const phone = useIsPhone(); // v847 (maquette v845-telephone-lot7) : au téléphone, « Je m'en occupe », « Refuser » et « Annuler la demande » passent dans ⋯
   const [refusing, setRefusing] = useState(false), [why, setWhy] = useState("");
   const late = isClosedAsk(x) ? 0 : lateDays(x.due, today), closed = isClosedAsk(x), rai = x.src === "rai";
   const set = patch => (rai ? onRai(x.pj, x.aid, patch.st === "fait" ? { done: today } : { done: "" }) : onAsk(x.pj, x.idx, patch));
@@ -66,13 +68,16 @@ function Row({ x, side, today, onAsk, onRai, openPj, openRai, lastOpen }) {
     <div className="e-dem-acts" style={{ display: "flex", gap: 6, alignItems: "center", marginLeft: "auto", flexShrink: 0 }}>
       {closed ? <button type="button" onClick={() => set({ st: "", note: "" })} style={btn("ghost", "sm")}>Rouvrir</button>
         : side === "in" ? <>
-          {!rai && x.st === "" && <button type="button" className="e-dem-sec" onClick={() => set({ st: "pris" })} style={btn("ghost", "sm")}>Je m'en occupe</button>}
+          {!rai && x.st === "" && !phone && <button type="button" className="e-dem-sec" onClick={() => set({ st: "pris" })} style={btn("ghost", "sm")}>Je m'en occupe</button>}
           {rai && openRai && <button type="button" className="e-dem-sec" onClick={() => openRai(x.pj)} style={btn("ghost", "sm")}>Ouvrir la RAI</button>}
           <button type="button" onClick={e => { const b = e.currentTarget; checkOn(b); riseAt(b, "+1"); if (lastOpen) celebrate({ title: "Plus aucune demande à faire", sub: "Tout est traité" }); set({ st: "fait" }); notify("Demande faite : " + x.pj, "ok", { label: "Annuler", onClick: () => set({ st: x.st || "", note: "" }) }); }} style={{ ...btn("sec", "sm"), display: "inline-flex", alignItems: "center", gap: 6 }}><NavIcon name="check" size={14} />Fait</button>
-          {!rai && !refusing && <IconBtn icon="close" label={"Refuser la demande " + x.pj} size={32} onClick={() => setRefusing(true)} />}</>
+          {!rai && !refusing && (phone ? <MoreMenu label={"Autres actions sur la demande " + x.pj} items={[x.st === "" && { label: "Je m'en occupe", onClick: () => set({ st: "pris" }) }, { label: "Refuser", danger: true, onClick: () => setRefusing(true) }]} />
+            : <IconBtn icon="close" label={"Refuser la demande " + x.pj} size={32} onClick={() => setRefusing(true)} />)}</>
         : !rai && onAsk ? <>{/* v442 : côté demandeur */}
           <button type="button" onClick={async () => { if (await onAsk(x.pj, x.idx, { nudge: true }) !== false) notify("Relance envoyée : la demande revient dans la cloche de " + (x.toLabel || "la personne"), "ok"); }} style={btn(late ? "sec" : "ghost", "sm")} className={late ? undefined : "e-dem-sec"}>Relancer</button>
-          <IconBtn icon="close" label={"Annuler la demande " + x.pj} size={32} onClick={async () => { if (await askConfirm({ title: "Annuler cette demande ?", message: "« " + x.text + " » restera un commentaire de " + x.pj + ", sans échéance.", confirmLabel: "Annuler la demande", danger: true })) onAsk(x.pj, x.idx, null); }} /></>
+          {(() => { const cancel = async () => { if (await askConfirm({ title: "Annuler cette demande ?", message: "« " + x.text + " » restera un commentaire de " + x.pj + ", sans échéance.", confirmLabel: "Annuler la demande", danger: true })) onAsk(x.pj, x.idx, null); };
+            return phone ? <MoreMenu label={"Autres actions sur la demande " + x.pj} items={[{ label: "Annuler la demande", danger: true, onClick: cancel }]} /> : null; })()}
+          {!phone && <IconBtn icon="close" label={"Annuler la demande " + x.pj} size={32} onClick={async () => { if (await askConfirm({ title: "Annuler cette demande ?", message: "« " + x.text + " » restera un commentaire de " + x.pj + ", sans échéance.", confirmLabel: "Annuler la demande", danger: true })) onAsk(x.pj, x.idx, null); }} />}</>
         : rai && openRai ? <button type="button" className="e-dem-sec" onClick={() => openRai(x.pj)} style={btn("ghost", "sm")}>Ouvrir la RAI</button> : null}
     </div>
   </div>;

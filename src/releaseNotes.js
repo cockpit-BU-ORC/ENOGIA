@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v847",
+    date: "2026-12-14",
+    title: "V847 : Finance et Demandes, fin du lot téléphone",
+    items: [
+      { t: "Finance", d: "Au téléphone, les filtres des jalons (responsable, PJ tout EPC, autres choix) s'ouvrent dans une feuille depuis « Filtres »." },
+      { t: "Demandes", d: "Au téléphone, « Je m'en occupe », « Refuser » et « Annuler la demande » sont dans le menu ⋯ de chaque demande." },
+    ] },
+  {
     id: "2026-12-v846",
     date: "2026-12-14",
     title: "V846 : le PLC dans la configuration machine",

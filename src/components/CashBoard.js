@@ -7,6 +7,7 @@
 // paiement, Écarts, Projets ; tableau des jalons en lecture, modifiable sur place (dates, délai, montant d'un clic), statut changé par
 // un petit menu (StatusMenu), colonne « Échéance », délai de paiement du client dans l'en-tête de chaque PJ, fiche du jalon au centre.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { setDoc } from "firebase/firestore";
 import { T, FZ, btn, stageSoft } from "../theme";
 import { useCashin } from "../useCashin";
@@ -177,6 +178,38 @@ function JalonCards({ pjs, vis, rows, doc, today, canEdit, onOpen, onMenu, hot }
     </section>; })}</div>;
 }
 
+// v847 (maquette v845-telephone-lot7) : au téléphone, les filtres des jalons dans une feuille qui monte du bas (comme la Liste, V839)
+function JalonFilterSheet({ open, onClose, flt, setFlt, count, owner, setOwner, owners, hideEpc, setHideEpc, n, onReset }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const key = e => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", key); const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", key); document.body.style.overflow = prev; };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- onClose change à chaque rendu
+  if (!open) return null;
+  const lab = { fontSize: FZ.xs, color: T.ink500, margin: "14px 0 6px", display: "block" }, sel = { width: "100%", minHeight: 44, fontSize: 16, borderRadius: 10, border: "1px solid " + T.line, background: T.card, color: T.ink900, padding: "0 10px", fontFamily: T.font };
+  return createPortal(<div className="e-pn-layer">
+    <div className="e-pn-dim" aria-hidden="true" onClick={onClose} />
+    <div className="e-pn-sheet" role="dialog" aria-modal="true" aria-label="Filtres des jalons" style={{ background: T.card, color: T.ink900, fontFamily: T.font }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <b style={{ fontSize: 16, fontWeight: 600 }}>Filtres</b>
+        <button type="button" className="e-pn-close" onClick={onClose} aria-label="Fermer les filtres" style={{ color: T.ink700 }}><NavIcon name="close" size={20} /></button>
+      </div>
+      <div className="e-pn-list">
+        <span style={lab}>Jalons</span>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{FILTERS.map(([k, l]) => <Chip key={k} on={flt === k} onClick={() => setFlt(k)} count={count(k)} style={{ minHeight: 36 }}>{l}</Chip>)}</div>
+        <label style={lab} htmlFor="e-cb-owner">Responsable</label>
+        <select id="e-cb-owner" className="e-sel" value={owner} onChange={e => setOwner(e.target.value)} style={sel}><option value="all">Tous les responsables</option>{owners.map(o => <option key={o} value={o}>{o}</option>)}<option value="none">Sans responsable</option></select>
+        <div style={{ marginTop: 14 }}><Chip toggle on={hideEpc} onClick={() => setHideEpc(!hideEpc)}>Masquer les PJ tout EPC</Chip></div>
+      </div>
+      <div style={{ display: "flex", gap: 10, marginTop: 14, alignItems: "center" }}>
+        <button type="button" onClick={onReset} style={{ ...btn("ghost", "sm"), minHeight: 44 }}>Tout effacer</button>
+        <button type="button" onClick={onClose} style={{ ...btn("pri", "md"), flex: 1, minHeight: 48, justifyContent: "center" }}>Voir {n} jalon{n > 1 ? "s" : ""}</button>
+      </div>
+    </div>
+  </div>, document.body);
+}
+
 function Frise({ all, today }) {
   const C = CC(), pts = all.filter(r => r.encReelle || r.encPrevue).map(r => ({ r, d: r.encReelle || r.encPrevue, k: statusOfK(r, today) }));
   if (!pts.length) return <span style={{ width: 180 }} />;
@@ -264,7 +297,7 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
   const closeMenu = useCallback(() => setMenu(null), []);
   const onMenu = useCallback((id, el) => setMenu(m => (m && m.id === id ? null : { id, el })), []);
 
-  const phone = useIsPhone();
+  const phone = useIsPhone(), [sheet, setSheet] = useState(false);
   const rows = useMemo(() => (doc ? doc.rows.map(r => ({ ...r, _k: statusOfK(r, today), _w: dueInfo(r, today).w })) : []), [doc, today]);
   const owners = useMemo(() => [...new Set(Object.values((doc && doc.owners) || {}).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), [doc]);
   useEffect(() => { if (focus && focus.pj) { setTab("jalons"); setFlt("all"); setQ(focus.pj); } }, [focus]);
@@ -316,11 +349,14 @@ export function CashBoard({ authorName, focus, canEdit = true, saveDoc, toolbar,
     {tab === "jalons" && <section aria-label="Jalons" style={{ ...card(), minWidth: 0 }}>
       <div className="e-tb" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "12px 16px", borderBottom: "1px solid " + T.line }}>
         <label style={{ display: "flex", alignItems: "center", gap: 6, border: "1px solid " + T.fieldLine, borderRadius: 8, padding: "0 10px", minHeight: 30, background: T.card, minWidth: 220 }}><NavIcon name="search" size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="PJ, projet, jalon, commentaire" aria-label="Rechercher" style={{ border: "none", outline: "none", background: "transparent", width: "100%", fontFamily: T.font, fontSize: FZ.sm, color: T.ink900 }} /></label>
-        {FILTERS.map(([k, l]) => <Chip key={k} on={flt === k} onClick={() => setFlt(k)} count={rows.filter(r => base(r) && FT[k](r)).length}>{l}</Chip>)}
+        {phone ? <>{["open", "late", "tobill", "all"].concat(["open", "late", "tobill", "all"].includes(flt) ? [] : [flt]).map(k => <Chip key={k} on={flt === k} onClick={() => setFlt(k)} count={rows.filter(r => base(r) && FT[k](r)).length}>{(FILTERS.find(f => f[0] === k) || [])[1]}</Chip>)}
+          <button type="button" onClick={() => setSheet(true)} style={{ ...btn("sec", "sm"), minHeight: 36 }}>Filtres{(owner !== "all") + !!hideEpc ? " · " + ((owner !== "all") + !!hideEpc) : ""}</button>
+          <JalonFilterSheet open={sheet} onClose={() => setSheet(false)} flt={flt} setFlt={setFlt} count={k => rows.filter(r => base(r) && FT[k](r)).length} owner={owner} setOwner={setOwner} owners={owners} hideEpc={hideEpc} setHideEpc={setHideEpc} n={vis.length} onReset={() => { setFlt("open"); setOwner("all"); setHideEpc(false); setQ(""); }} /></>
+        : FILTERS.map(([k, l]) => <Chip key={k} on={flt === k} onClick={() => setFlt(k)} count={rows.filter(r => base(r) && FT[k](r)).length}>{l}</Chip>)}
         <span style={{ flex: 1 }} />
         <span style={{ fontSize: FZ.xs, color: T.ink500 }}>{vis.length} jalon{vis.length > 1 ? "s" : ""} · <b style={{ color: T.ink900, fontWeight: 600 }}>{eur(sumVis)}</b></span>
-        <select aria-label="Responsable" value={owner} onChange={e => setOwner(e.target.value)} style={sel}><option value="all">Tous les responsables</option>{owners.map(o => <option key={o} value={o}>{o}</option>)}<option value="none">Sans responsable</option></select>
-        <Chip toggle on={hideEpc} onClick={() => setHideEpc(!hideEpc)}>Masquer les PJ tout EPC</Chip>
+        {!phone && <select aria-label="Responsable" value={owner} onChange={e => setOwner(e.target.value)} style={sel}><option value="all">Tous les responsables</option>{owners.map(o => <option key={o} value={o}>{o}</option>)}<option value="none">Sans responsable</option></select>}
+        {!phone && <Chip toggle on={hideEpc} onClick={() => setHideEpc(!hideEpc)}>Masquer les PJ tout EPC</Chip>}
       </div>
       {phone ? (vis.length ? <JalonCards pjs={pjs} vis={vis} rows={rows} doc={doc} today={today} canEdit={canEdit} onOpen={onOpen} onMenu={onMenu} hot={hot} />
         : <div style={{ padding: "36px 18px", textAlign: "center", color: T.ink500, fontSize: FZ.sm }}>{rows.length ? "Rien avec ce filtre : choisissez « Tous » ou modifiez la recherche" : "Aucun jalon pour l’instant : ajoutez un PJ, puis ses jalons"}</div>) :

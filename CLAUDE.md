@@ -298,12 +298,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V847** : **Finance, Demandes au téléphone** : filtres des jalons dans une feuille (`JalonFilterSheet`), actions rares d'une demande dans ⋯.
 - **V846** : **PLC** dans la configuration machine (catégorie Contrôle-commande, `LATE_IDS`).
 - **V845** : **Finance, Demandes, KPI au téléphone** : jalons en cartes (`JalonCards`), cash par mois en lignes, Demandes un côté à la fois (`enogia_dem_side`), charge en barres couchées.
 - **V844** : **RAI** : « Ranger les S/N » de l'ancienne RAI (`snToRai`), « Album photo » depuis la RAI en fenêtre (`openPage("passport", { pj, page })`).
 - **V843** : **RAI** : nom des composants modifiable (`setCompLabel`), cartes par nom, S/N seulement dans la RAI ; **Album photo** = page du passeport.
 - **V842** : **En-têtes, Livrables, Achats, Turbines au téléphone** : sous-page en titre de la barre (`activeSub`), cartes de livrables (`LivCard`), Achats en Cartes, planning des turbines en cartes.
-- **V841** : **Calendrier et Gantt au téléphone** : un jour à la fois et agenda des jalons (`CalendarPhone`, `calPhone.js`), Retards en cartes (`GanttLatePhone`).
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

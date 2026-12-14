@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V841** : **Calendrier et Gantt au téléphone** : un jour à la fois et agenda des jalons (`CalendarPhone`, `calPhone.js`), Retards en cartes (`GanttLatePhone`).
 - **V840** : **SAV et Tests au téléphone** : planning SAV jour par jour (`weekDays`), tickets en cartes, checklist et livret en plein écran (`.e-flow-psel`).
 - **V839** : **Liste et accueil au téléphone** : recherche et filtres de la Liste (`ListPhone.js`), chiffres clés en 2 × 2, onglets qui glissent (`trackTabs`).
 - **V838** : **Passeport ORC au téléphone** : pages en flux (plus de livre ni de cadre intérieur), liste des pages, Filtres, PDF dans ⋯.
