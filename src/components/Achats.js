@@ -641,6 +641,20 @@ function OdooReglages({ odoo, sync, texte, demandeEnCours, onSave, onSync, canCo
 //   barre = transport, de la date de pick-up possible (livraison de la PO chez le fournisseur) à l'arrivée au plus tôt (+ LT transport, jours ouvrés) ;
 //   trait ambre = pick-up au plus tard pour tenir la livraison attendue ; trait foncé = livraison attendue (date de besoin de la fiche) ;
 //   rond vert = livraison prévue saisie (transport planifié ou livré) ; sans PO : cadre pointillé du pick-up au plus tard à la livraison attendue.
+// v851 (lot 10 téléphone, règle V841) : au téléphone, la frise se lit en agenda — une carte par transport, rangée par pick-up au plus tard
+// (sinon arrivée au plus tôt) ; la frise reste accessible par « Voir la frise »
+function TransportAgenda({ items, tIso, onOpen, onFrise }) {
+  const key = t => t.puMax || t.dispo || t.attendue || t.prevue || "9999";
+  const L = [...items].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+  return <div style={{ display: "grid", gap: 8 }}>
+    <button type="button" onClick={onFrise} style={{ ...lnk(), justifySelf: "start", minHeight: 44 }}>Voir la frise</button>
+    <PhList label="Transports, par date">{L.map(t => { const l = t.l, tone = TONE()[t.k] || TONE().todo, late = !!(t.puMax && t.puMax < tIso && t.statut === "aplanifier");
+      return <PhCard key={t.id} title={l.desEff || l.refEff || l.famEff || "—"} right={t.machine} bad={late} onOpen={onOpen ? () => onOpen(t) : null} openLabel={"Transport de " + (l.refEff || l.famEff) + ", machine " + t.machine}
+        sub={[l.refEff, l.four && l.four.nom, l.poNum ? "PO " + l.poNum : "sans PO"].filter(Boolean).join(" · ")}
+        cells={[t.puMax && ["Pick-up au plus tard", <span style={{ color: late ? T.red600 : T.amber600, fontWeight: 600 }}>{fd(t.puMax)}</span>], t.dispo && ["Pick-up possible", fd(t.dispo)],
+          t.auPlusTot && ["Arrivée au plus tôt", fd(t.auPlusTot)], t.attendue && ["Livraison attendue", fd(t.attendue)], t.prevue && [t.statut === "livre" ? "Livré le" : "Livraison prévue", fd(t.prevue)],
+          ["Où en est-il", <span style={{ color: tone.ink, fontWeight: 600 }}>{t.info}</span>]]} />; })}</PhList></div>;
+}
 function TransportCalendrier({ items, tIso, echelle, onOpen }) {
   const box = useRef(null);
   const dates = [tIso, ...items.flatMap(t => [t.dispo, t.auPlusTot, t.puMax, t.attendue, t.prevue])].filter(Boolean).sort();
@@ -771,6 +785,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   const [seulDiff, setSeulDiff] = useState(false), [deverr, setDeverr] = useState(false);
   const [ficheSel, setFicheSel] = useState(null), [qFiche, setQFiche] = useState(""), [qFour, setQFour] = useState(""), [qPo, setQPo] = useState(""), [poLimit, setPoLimit] = useState(PAGE), [poProj, setPoProj] = useState("");
   // DEV #13 : onglet Transport — vue (liste, calendrier), échelle du calendrier, filtre de statut, recherche, composants sans PO, transports non gérés
+  const [trFrise, setTrFrise] = useState(false); // v851 : frise des transports ouverte au téléphone
   const [trVue, setTrVue] = useState(() => pref("enogia_achats_trvue", ["liste", "calendrier"], "liste")), [trEch, setTrEch] = useState(() => pref("enogia_achats_trech", ["jours", "semaines"], "jours"));
   const [trF, setTrF] = useState("encours"), [trQ, setTrQ] = useState(""), [trSansPo, setTrSansPo] = useState(false), [trNonGere, setTrNonGere] = useState(false);
   useEffect(() => { try { localStorage.setItem("enogia_achats_trvue", trVue); localStorage.setItem("enogia_achats_trech", trEch); } catch (e) { /* stockage indisponible */ } }, [trVue, trEch]);
@@ -1816,7 +1831,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <button type="button" aria-pressed={trVue === "liste"} style={segBtn(trVue === "liste")} onClick={() => setTrVue("liste")}>Liste</button>
             <button type="button" aria-pressed={trVue === "calendrier"} style={{ ...segBtn(trVue === "calendrier"), borderLeft: "1px solid " + T.line }} onClick={() => setTrVue("calendrier")}>Calendrier</button>
           </div>
-          {trVue === "calendrier" && <div role="group" aria-label="Échelle du calendrier" style={{ display: "inline-flex", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
+          {trVue === "calendrier" && !(phone && !trFrise) && <div role="group" aria-label="Échelle du calendrier" style={{ display: "inline-flex", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
             <button type="button" aria-pressed={trEch === "jours"} style={segBtn(trEch === "jours")} onClick={() => setTrEch("jours")}>Jours</button>
             <button type="button" aria-pressed={trEch === "semaines"} style={{ ...segBtn(trEch === "semaines"), borderLeft: "1px solid " + T.line }} onClick={() => setTrEch("semaines")}>Semaines</button>
           </div>}
@@ -1828,14 +1843,14 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
         {trNonGere && <div role="note" style={NOTE()}>Composants pour lesquels Enogia ne gère pas le transport sur cette fiche : le LT transport ne s'y applique pas. « Gérer » les remet dans le suivi.<button type="button" style={lnk()} onClick={() => setTrNonGere(false)}>Revenir aux transports gérés</button></div>}
         {!list.length ? <div style={{ color: T.ink500, fontSize: FZF.sm, padding: 18, textAlign: "center" }}>{!transports.length ? "Aucun transport à suivre : renseignez le LT transport des fournisseurs dont Enogia organise le transport (onglet Fournisseurs)." : trNonGere ? "Aucun transport non géré." : "Aucun transport avec ces filtres." + (sansPo && !trSansPo ? " Cochez « Composants sans PO » pour voir ceux dont la PO n'est pas encore passée." : "")}</div>
           : trVue === "calendrier" ? <>
-            <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FZF.xs, color: T.ink700, marginBottom: 8, alignItems: "center" }}>
+            {!(phone && !trFrise) && <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FZF.xs, color: T.ink700, marginBottom: 8, alignItems: "center" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 22, height: 10, borderRadius: 4, background: T.surfaceAlt, border: "1px solid " + T.ink700 }} />Transport : pick-up possible → arrivée au plus tôt</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 2, height: 12, background: T.amber600 }} />Pick-up au plus tard</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 2, height: 12, background: T.ink900 }} />Livraison attendue (fiche)</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 999, background: T.emerald600 }} />Livraison prévue (planifié)</span>
               <span>Couleur de la barre : rouge = arrivée après la date attendue, ambre = à organiser sous 7 j, vert = planifié, gris = à venir ou livré.</span>
-            </div>
-            <TransportCalendrier items={list} tIso={tIso} echelle={trEch} onOpen={openTransport} /></>
+            </div>}
+            {phone && !trFrise ? <TransportAgenda items={list} tIso={tIso} onOpen={openTransport} onFrise={() => setTrFrise(true)} /> : <TransportCalendrier items={list} tIso={tIso} echelle={trEch} onOpen={openTransport} />}</>
           : <WithColF rows={list} sortBy={{ dispo: t => t.dispo, tot: t => t.auPlusTot, pu: t => t.puMax, att: t => t.attendue }} getters={{ machine: t => t.machine, four: t => t.l.four.nom, statut: t => TR_LABEL[t.statut] }}>{fc => <><FBar fc={fc} labels={{machine: "Machine", four: "Fournisseur", statut: "Statut transport"}} />{phone ? <PhList label="Transports">
             {fc.rows.map(t => { const l = t.l, late = t.k === "late", tone = TONE()[t.k] || TONE().todo;
               return <PhCard key={t.id} title={l.desEff || l.refEff || scN(l.famEff) || "—"} right={t.machine} bad={late} sub={[l.refEff, l.four.nom, l.poNum ? "PO " + l.poNum + (l.poLig ? " / " + l.poLig : "") : "sans PO"].filter(Boolean).join(" · ")}
@@ -2029,7 +2044,21 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <div style={{ fontSize: FZF.sm, color: T.ink500, margin: "2px 0 10px" }}>{isOrc(nc) ? "Copiée dans chaque nouvelle fiche machine de ce modèle : ses composants deviennent les lignes N1." : "Ajoutée en niveau 2 quand l'article est mis en N1 dans une fiche."} Une modification ne change pas les fiches déjà créées.
             {" "}Option : les composants qui portent le même nom d'option sont des alternatives, un seul est retenu à la configuration de la machine ; une option d'un seul composant est facultative.</div>
           <datalist id="dl-nomopt">{nomsOpt.map(o => <option key={o} value={o} />)}</datalist>
-          <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+          {phone ? <div style={{ display: "grid", gap: 8 }}>{/* v851 (lot 10 téléphone) : composants de la nomenclature en cartes, quantité et option modifiables sur place */}
+            {!K.length && <div style={empty()}>Nomenclature vide. Ajoutez un composant ci-dessous.</div>}
+            {[{ nom: "", items: K.filter(k => !k.option) }, ...groupes].map(g => g.items.length ? <div key={"g:" + g.nom}>
+              {g.nom && <div style={{ fontSize: FZF.sm, fontWeight: 600, color: T.ink900, margin: "6px 2px" }}>Option {g.nom} <span style={{ fontWeight: 400, color: T.ink700 }}>· {g.multi ? "choisir 1 parmi " + g.items.length : "facultative (1 composant)"}</span></div>}
+              <PhList label={g.nom ? "Option " + g.nom : "Composants standard"}>{g.items.map(k => <PhCard key={k.ref} title={k.art ? k.art.designation : "Absent des articles"} right={k.ref} bad={!k.art}
+                sub={[(k.art && k.art.famille) || "", (k.art && (S.fournisseurs[k.art.fournisseurId] || {}).nom) || ""].filter(Boolean).join(" · ")}
+                cells={[["Quantité", canEdit ? <input key={k.ref + ":" + k.qte} type="number" min={0} step="any" defaultValue={k.qte} aria-label={"Quantité de " + k.ref}
+                  onBlur={e => { const q = num(e.target.value); if (q > 0 && q !== k.qte) majKid(k.ref, { qte: q }); else e.target.value = k.qte; }}
+                  onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ ...field(), width: "100%", minHeight: 44, textAlign: "right" }} /> : k.qte],
+                  ["Option", canEdit ? <input key={k.ref + ":o:" + k.option} list="dl-nomopt" defaultValue={k.option} placeholder="Standard" aria-label={"Option de " + k.ref}
+                  onBlur={e => { const o = up(e.target.value); if (o !== k.option) majKid(k.ref, { option: o }); }}
+                  onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ ...field(), width: "100%", minHeight: 44 }} /> : k.option || "Standard"]]}
+                actions={canEdit ? <AchMore label={"Autres actions sur " + k.ref} items={[{ label: "Retirer de la nomenclature", danger: true, onClick: () => retirerKid(k.ref) }]} /> : null} />)}</PhList></div> : null)}
+          </div>
+          : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
             <thead><tr><th style={th()}>Réf composant</th><th style={th()}>Désignation</th><th style={th()}>Scope</th><th style={th()}>Fournisseur</th><th style={th(true)}>Qté</th><th style={th()}>Option</th><th style={th()}><span style={SR}>Actions</span></th></tr></thead>
             <tbody>{[{ nom: "", items: K.filter(k => !k.option) }, ...groupes].map(g => (<React.Fragment key={"g:" + g.nom}>
               {g.nom && <tr><td colSpan={7} style={{ ...td(), background: T.surfaceAlt, fontWeight: 600, fontSize: FZF.xs, color: T.ink900, padding: "5px 10px" }}>
@@ -2049,7 +2078,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
               </tr>))}
             </React.Fragment>))}
               {!K.length && <tr><td colSpan={7} style={empty()}>Nomenclature vide. Ajoutez un composant ci-dessous.</td></tr>}</tbody>
-          </table></div>
+          </table></div>}
           {canEdit && <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginTop: 10 }}>
             <label style={{ ...LBL, flex: "1 1 220px" }}>Ajouter un composant
               <input list="dl-nomadd" value={nomAdd.ref} onChange={e => setNomAdd(o => ({ ...o, ref: e.target.value }))} onKeyDown={e => { if (e.key === "Enter") ajouter(); }} placeholder="Réf Enogia" style={{ ...field(), fontFamily: T.fontMono }} />

@@ -2725,4 +2725,9 @@ export const RELEASE_CATALOG = [
     ["Production ORC", "Page du kit : service ui.isPhone (prodOrcHost, kit) ; Planning un jour à la fois, Stock, Caisses, Requêtes et andon, À l'atelier en cartes ; VSM derrière « Voir la frise »."],
     ["Onboarding RH", "Page du kit : Arrivées, Parcours, Réglages en cartes, Organigramme en liste emboîtée."],
   ] },
+  { v: "851", t: "Les derniers écrans d'Achats et des caisses au téléphone", items: [
+    ["Achats / Appro", "Sous 700 px : composants d'une nomenclature en cartes (PhCard, quantité et option sur place, « Retirer » dans ⋯) ; calendrier des transports en agenda (TransportAgenda, trié par pick-up au plus tard), frise et légende derrière « Voir la frise »."],
+    ["Production ORC", "Caisses › Salves par gamme, sous 700 px (ui.isPhone) : « À commander » et « Nomenclature et liens stock » en lignes, Confirmer / Relier en 44 px. Le détail d'une caisse tenait déjà à 375 px."],
+    ["Galerie", "Achats : une nomenclature fictive (ORC-DEMO-40) pour voir l'onglet Nomenclatures."],
+  ] },
 ];

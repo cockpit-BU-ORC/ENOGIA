@@ -188,7 +188,11 @@ const DEMO_ACHATS_G = { fournisseurs: { fr1: { id: "fr1", nom: "Fournisseur A", 
     o2: { numero: "PO2640", ligne: "1", ref: "A2V", designation: "Pompe de lubrification", qte: 1, dateCommande: "2026-11-16", dateLivraison: "2027-01-08", statut: "attente" } },
   lignes: { l1: { projetId: "f1", famille: "ARMOIRE", ref: "MD500", designation: "Armoire électrique", fournisseurId: "fr1", poId: "o1" },
     l2: { projetId: "f1", famille: "POMPE DE LUB", ref: "A2V", designation: "Pompe A2V", fournisseurId: "fr1", poId: "o2" },
-    l3: { projetId: "f1", famille: "CHOKE", designation: "Choke", fournisseurId: "fr1" } } };
+    l3: { projetId: "f1", famille: "CHOKE", designation: "Choke", fournisseurId: "fr1" } },
+  // v851 : une nomenclature fictive (machine ORC de démo, deux composants standard et une option à deux choix)
+  composants: { c0: { id: "c0", ref: "ORC-DEMO-40", designation: "Machine ORC de démo", type: "orc", enfants: [{ ref: "MD500", qte: 1 }, { ref: "A2V", qte: 2 }, { ref: "CH-10", qte: 1, option: "CHOKE" }, { ref: "CH-12", qte: 1, option: "CHOKE" }] },
+    c1: { id: "c1", ref: "MD500", designation: "Armoire électrique", famille: "ARMOIRE", fournisseurId: "fr1" }, c2: { id: "c2", ref: "A2V", designation: "Pompe A2V", famille: "POMPE DE LUB", fournisseurId: "fr1" },
+    c3: { id: "c3", ref: "CH-10", designation: "Choke 10 mm", famille: "CHOKE", fournisseurId: "fr1" }, c4: { id: "c4", ref: "CH-12", designation: "Choke 12 mm", famille: "CHOKE", fournisseurId: "fr1" } } };
 // v711 : achats à risque de la galerie (PJ902 : une livraison en retard, une après le lancement, une ligne pas commandée)
 // v712 : journal fictif d'un PJ (jamais Firestore dans la galerie)
 { const at = (d, h) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, 12, 0, 0); return x.toISOString(); };

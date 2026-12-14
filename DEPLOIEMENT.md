@@ -7662,3 +7662,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Kits : `Achats.js` (`PhList`, `PhCell`, `PhCard`), Production ORC (`ORC_UI.isPhone` dans prodOrcHost et le `ui` du kit, scripts/orc-kit.js ; Planning, Stock, Caisses, Terrain, Vsm, ProdOrc), `OnboardingRh.js` (`usePhone`, `OrgLigne`, `OrgBranche`). Kits régénérés : `npm run kit:achats`, `kit:orc`, `kit:onboarding` — à renvoyer à leurs responsables.
 - Restent au bureau : le tableau des composants d'une nomenclature (une colonne), la vue calendrier de Transport, le détail d'une caisse.
 - Aucune clé `localStorage`, aucune règle Firestore.
+
+## V851 — Téléphone, lot 10 (derniers écrans au format bureau)
+
+- Demandé : « Fais aussi les écrans restés au format bureau » (fin de la V850).
+- Achats (`Achats.js`, page du kit) : composants d'une nomenclature en cartes ; `TransportAgenda` remplace la frise des transports au téléphone (`trFrise` ouvre la frise, sans clé `localStorage`).
+- Production ORC (`prodorc/Caisses.js`) : `SalvesView` (commande) et `BomTab` en lignes au téléphone par `ui.isPhone()`. Le détail d'une caisse (`PjCaisseDetail`) tenait déjà à 375 px : inchangé.
+- Galerie : `DEMO_ACHATS_G.composants` (nomenclature fictive).
+- Kits régénérés : `npm run kit:achats`, `npm run kit:orc`.
+- Vérifié à 375 px : plus aucun tableau ni frise qui défile de côté dans ces écrans ; ordinateur inchangé.
