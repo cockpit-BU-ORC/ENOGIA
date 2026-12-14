@@ -2708,4 +2708,10 @@ export const RELEASE_CATALOG = [
     ["Finance", "Jalons sous 700 px : pastilles Non payés, Paiements en retard, À facturer, Tous (et le filtre choisi), bouton « Filtres » (nombre de filtres actifs) qui ouvre une feuille du bas (JalonFilterSheet : tous les filtres, responsable, masquer les PJ tout EPC, « Tout effacer », « Voir N jalons »)."],
     ["Demandes", "Sous 700 px : « Je m'en occupe » et « Refuser » (côté « On me demande »), « Annuler la demande » (côté « J'ai demandé ») passent dans un menu ⋯ (MoreMenu) ; « Fait » et « Relancer » restent visibles."],
   ] },
+  { v: "848", t: "SAV, KPI Semaines, S/N et CoTech au téléphone", items: [
+    ["SAV / MES", "Sous 700 px : Interventions en cartes (PJ, dates, objectif, équipe, préparation ou clôture, statut, n°) ; Parc en cartes (lieu, mise en service ou départ, contrat, préventive en rouge si dépassée, tickets) : la page ne s'élargit plus à 705 px ; Disponibilités = « Disponibilités du jour » (◀ ▶, une ligne par personne, état en mots, toucher = état suivant) au lieu du calendrier de 100 jours."],
+    ["KPI", "Semaines, sous 700 px : une carte par semaine (charge en barre couchée avec trait de capacité, départs, au banc, « À décider »)."],
+    ["Projets", "S/N et états, sous 700 px : une carte par PJ ; toucher = la ligne de modification posée en colonne avec ses libellés (.e-sn-ph)."],
+    ["CoTech", "Actions, sous 700 px : une carte par action (quoi, échéance, sujet, qui, statut, repères, dernier mot, séance)."],
+  ] },
 ];

@@ -11,6 +11,7 @@ import { planSerials, serialsDue } from "../serialNumbers";
 import { assignSerialsFlow } from "../assignSerials";
 import { parseSerieList } from "../serieList";
 import { useFitHeight } from "../fitHeight";
+import { useIsPhone } from "../useIsPhone";
 export { parseSerieList };
 export { assignSerialsFlow };
 
@@ -168,8 +169,23 @@ export function ImportPanel({rows,save,onClose,onDone}){
 }
 
 const SERIE_FILT={"Gamme":"gamme","Chef de projet":"chef","Pays":"pays","État":"etat","N° de série":"sn"};
+// v848 (maquette v848-telephone-lot8) : au téléphone, une carte par PJ ; toucher = la même ligne de modification, posée en colonne (.e-sn-ph)
+function PhoneCard({r,meta,value,etat,presence,setPresence,planned,onOpen,canEdit}){
+  const em=ETAT_META[etat]||ETAT_META[r.etat]||{},pk=presenceKind(presence),lab={display:"block",fontSize:12,color:T.ink500};
+  const Tag=canEdit?"button":"div";
+  return(<Tag {...(canEdit?{type:"button",onClick:onOpen,"aria-label":"Modifier "+r.pj}:{})} style={{all:"unset",boxSizing:"border-box",display:"block",width:"100%",cursor:canEdit?"pointer":"default",background:T.surfaceAlt,borderRadius:12,padding:"10px 12px"}}>
+    <span style={{display:"flex",alignItems:"center",gap:8}}><b style={{fontFamily:T.fontMono,fontWeight:600,fontSize:FZ.sm,color:T.ink900}}>{r.pj}</b><span style={{flex:1,minWidth:0,fontSize:15,fontWeight:600,color:T.ink900,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{meta.nomProjet}</span><span style={{fontSize:13,color:T.ink700}}>{r.gamme}</span></span>
+    <span style={{display:"flex",alignItems:"center",gap:6,fontSize:13,color:T.ink700,marginTop:3}}>{meta.chefProjet||"chef de projet à saisir"} · <CountryFlag pays={meta.pays} size={12}/>{meta.pays||"pays à saisir"}</span>
+    <span style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginTop:8,fontSize:13,color:T.ink900}}>
+      <span><span style={lab}>État</span>{em.label?<Pill tone="info" ink={em.bar} emo={false}>{em.label}</Pill>:"—"}</span>
+      <span><span style={lab}>N° de série</span>{value?<b style={{fontFamily:T.fontMono,fontWeight:600}}>{value}</b>:planned&&!planned.missingCode?<span style={{color:T.ink500}}>prévu {planned.sn}</span>:<span style={{color:T.ink500}}>à saisir</span>}</span>
+      {setPresence&&pk?<span><span style={lab}>Présence aux tests</span><PresenceChip kind={pk} compact/></span>:null}
+    </span>
+  </Tag>);
+}
 export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPresence,setClientPresenceFor,customEtats,setCustomEtats,etatEdits,setEtatEdits}){
   const [fitRef,fitH]=useFitHeight(); // v601
+  const phone=useIsPhone();
   const [etatsOpen,setEtatsOpen]=useState(false);
   const [q,setQ]=useState("");const [onlyMissing,setOnlyMissing]=useState(false);const [msg,setMsg]=useState("");const [imp,setImp]=useState(false);const [editPj,setEditPj]=useState(null); // v772 : une seule ligne ouverte en modification
   const rows=data.map(r=>({r,meta:getPjMeta(r.pj,r)}));   // relu à chaque rendu : les N° saisis arrivent par les corrections de fiche (hors `data`)
@@ -206,6 +222,12 @@ export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPr
     {imp&&<ImportPanel rows={rows} save={save} onClose={()=>setImp(false)} onDone={(ok,fail)=>{setMsg(ok+" N° de série enregistré"+(ok>1?"s":"")+(fail?" · "+fail+" échec"+(fail>1?"s":""):"")+".");setTimeout(()=>setMsg(""),5000);}}/>}
     {msg&&<div role="status" style={{padding:"6px 16px",fontSize:FZ.xs,fontWeight:500,color:T.ink700,boxShadow:"inset 3px 0 0 "+T.ink900}}>{msg}</div>}
     {fc.active>0&&<div style={{padding:"8px 16px 0"}}><FilterChips fc={fc} labels={{gamme:"Gamme",chef:"CdP ORC",pays:"Pays",etat:"État",sn:"N° de série"}}/></div>}
+    {phone?<ul aria-label="S/N et états" style={{listStyle:"none",margin:0,padding:"10px 12px 12px",display:"grid",gap:8}}>
+      {shown.map(({r,meta})=><li key={r.pj}>{editPj===r.pj
+        ?<table className="e-sn-ph" style={{width:"100%",borderCollapse:"collapse"}}><tbody><Row r={r} meta={meta} planned={!meta.numSerie?snPlan.get(r.pj):null} value={meta.numSerie} onSave={save} onPasteMany={pasteMany} saveMeta={savePjMetaOverride} etat={etatChoice&&etatChoice[r.pj]} setEtat={setEtatFor} presence={clientPresence&&clientPresence[r.pj]} setPresence={setClientPresenceFor} onClose={()=>setEditPj(null)}/></tbody></table>
+        :<PhoneCard r={r} meta={meta} planned={!meta.numSerie?snPlan.get(r.pj):null} value={meta.numSerie} etat={etatChoice&&etatChoice[r.pj]} presence={clientPresence&&clientPresence[r.pj]} setPresence={setClientPresenceFor} canEdit={!!(savePjMetaOverride||setEtatFor||setClientPresenceFor)} onOpen={()=>setEditPj(r.pj)}/>}</li>)}
+      {shown.length===0&&<li><EmptyState compact icon="search" title="Aucun PJ."/></li>}
+    </ul>:
     <div ref={fitRef} style={{overflow:"auto",maxHeight:fitH||"calc(100dvh - 290px)"}}>
       <table className="enogia-serie-table" style={{width:"100%",borderCollapse:"collapse"}}>
         <thead><tr>{["N° PJ","Projet","Gamme","Chef de projet","Pays","État",...(setClientPresenceFor?["Présence aux tests"]:[]),"N° de série"].map(h=>{const st={position:"sticky",top:0,zIndex:2,background:T.surface,boxShadow:"0 1px 0 "+T.line,textAlign:"left",padding:"8px 12px",fontSize:FZ.xs,fontWeight:500,color:T.ink500};const c=SERIE_FILT[h],so={"N° PJ":"pj","Projet":"projet"}[h];return so?<FilterTh key={h} label={h} col={so} fc={fc} style={st} nofilter/>:c?<FilterTh key={h} label={h} col={c} fc={fc} style={st}/>:<th key={h} style={st}>{h}</th>;})}</tr></thead>
@@ -215,6 +237,6 @@ export function SerieTab({data,savePjMetaOverride,etatChoice,setEtatFor,clientPr
           {shown.length===0&&<tr><td colSpan={8}><EmptyState compact icon="search" title="Aucun PJ."/></td></tr>}
         </tbody>
       </table>
-    </div>
+    </div>}
   </div>);
 }

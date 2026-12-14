@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { T, FZ, btn, glassPanel, stageSoft } from "../theme";
 import { PageHead, Tabs, Pill, Segmented, NavIcon, notify, tableTh, tableTd, linkBtn, HowTo, selInk } from "./SharedUI";
 import { MoreMenu } from "./MoreMenu"; // v773
+import { useIsPhone } from "../useIsPhone";
 import { dateWords } from "../dateWords"; // v773
 import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { askConfirm } from "../confirm";
@@ -229,7 +230,7 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store, readO
   // v555 : porteurs choisis parmi les managers du CoTech (proposent « m » ou valident « v » dans Personnes et rôles) ; tout le monde si aucun n'est réglé
   const managers = useMemo(() => { const m = people.filter(p => p.cotech === "m" || p.cotech === "v"); return m.length ? m : people; }, [people]);
   const [tab, setTab] = useState("sujets"), [who, setWho] = useState("me"), [dlg, setDlg] = useState(null), [q, setQ] = useState(""), [openT, setOpenT] = useState({}), [exp, setExp] = useState({}), [kf, setKf] = useState(""), [busy, setBusy] = useState(""), [view, setView] = useState("seance");
-  const dnd = usePointerDnD(), fileRef = useRef(null), [dateEd, setDateEd] = useState(""); // v773 : import par ⋯ ; date de séance ouverte au toucher
+  const dnd = usePointerDnD(), fileRef = useRef(null), [dateEd, setDateEd] = useState(""), phone = useIsPhone(); // v773 : import par ⋯ ; date de séance ouverte au toucher
   const t0 = today(), D = doc || {};
   const topics = topicsOf(D), acts = actionsOf(D), sess = sessionsOf(D), nx = nextSession(D, t0), sessOf = id => sess.find(x => x.id === id);
   const listed = topics.filter(t => t.status !== "avalider" && (!q || (t.t + " " + (t.ref || "") + " " + (t.question || "") + " " + (t.desc || "")).toLowerCase().includes(q.toLowerCase())));
@@ -391,7 +392,18 @@ export function CotechPage({ me, myName, myPole, profiles, isOwner, store, readO
         <Kpi l="Faites ce mois-ci" v={kp.doneMonth} on={kf === "done"} onClick={() => setKf(kf === "done" ? "" : "done")} /></div>
       <HowTo label="Comment sont comptés ces chiffres ?">En retard = ouverte et échéance passée ; pas à jour = ouverte, sans commentaire ni changement depuis 10 jours ; faites ce mois-ci = passées à « Fait » ce mois. Un clic sur un chiffre filtre le tableau.</HowTo>
       <FilterChips fc={fcA} labels={{ qui: "Qui", statut: "Statut", flag: "À surveiller", sujet: "Sujet", seance: "Séance" }} />
-      {fcA.rows.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>
+      {fcA.rows.length && phone ? <ul aria-label="Actions" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+        {/* v848 (maquette v848-telephone-lot8) : au téléphone, une carte par action (quoi, échéance, sujet, qui, statut, dernier mot, séance) */}
+        {fcA.rows.map(a => { const t = topics.find(x => x.id === a.topic), fl = actionFlags(a, t0), last = (a.hist || [])[(a.hist || []).length - 1], late = fl.includes("en retard");
+          return <li key={a.id}><button type="button" onClick={() => setDlg({ k: "act", id: a.id })} aria-label={"Ouvrir l'action " + (a.ref || "") + " : " + a.t}
+            style={{ all: "unset", boxSizing: "border-box", display: "block", width: "100%", cursor: "pointer", background: T.card, borderRadius: 12, padding: "10px 12px", boxShadow: late ? "inset 3px 0 0 " + T.red600 : "none" }}>
+            <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: T.ink900 }}>{a.t}</b>
+              <span style={{ fontSize: 13, whiteSpace: "nowrap", color: late ? T.red600 : T.ink700, fontWeight: late ? 600 : 400 }}>{a.due ? fd(a.due) : "sans date"}</span></span>
+            {t && <span style={{ display: "block", fontSize: 13, color: T.ink700, marginTop: 3 }}>Sujet : {(t.ref ? t.ref + " · " : "") + t.t}</span>}
+            <span style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 8, fontSize: 13, color: T.ink900 }}><span>{a.whoName || <span style={{ color: T.ink500 }}>personne à choisir</span>}</span><StPill st={a.status} map={ACT_ST} />{fl.length ? <Flags fl={fl} /> : null}</span>
+            {(last && last.t) || a.session ? <span style={{ display: "block", fontSize: 12, color: T.ink500, marginTop: 6 }}>{[last && last.t ? "« " + last.t + " »" : "", a.session ? sLab(sessOf(a.session)) : "", a.ref].filter(Boolean).join(" · ")}</span> : null}
+          </button></li>; })}</ul>
+      : fcA.rows.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>
         <FilterTh label="ID" col="id" fc={fcA} nofilter /><FilterTh label="Quoi" col="quoi" fc={fcA} nofilter /><FilterTh label="Sujet" col="sujet" fc={fcA} /><FilterTh label="Qui" col="qui" fc={fcA} /><FilterTh label="Échéance" col="due" fc={fcA} nofilter />
         <FilterTh label="Statut" col="statut" fc={fcA} /><FilterTh label="À surveiller" col="flag" fc={fcA} /><FilterTh label="Séance" col="seance" fc={fcA} /><FilterTh label="Dernier mot" col="last" fc={fcA} nofilter /></tr></thead>
         <tbody>{fcA.rows.map(a => { const t = topics.find(x => x.id === a.topic), fl = actionFlags(a, t0), last = (a.hist || [])[(a.hist || []).length - 1];

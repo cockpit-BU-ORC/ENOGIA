@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v848",
+    date: "2026-12-14",
+    title: "V848 : SAV, KPI Semaines, S/N et CoTech au téléphone",
+    items: [
+      { t: "SAV / MES", d: "Au téléphone, les interventions et le parc se lisent en cartes, et les disponibilités un jour à la fois : toucher une personne change son état." },
+      { t: "KPI", d: "Au téléphone, l'onglet Semaines montre une semaine par ligne : charge, départs, machines au banc, décisions." },
+      { t: "Projets", d: "Au téléphone, S/N et états et les actions du CoTech se lisent en cartes." },
+    ] },
+  {
     id: "2026-12-v847",
     date: "2026-12-14",
     title: "V847 : Finance et Demandes, fin du lot téléphone",

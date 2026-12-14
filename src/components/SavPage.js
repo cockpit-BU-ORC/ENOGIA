@@ -15,7 +15,7 @@ import { glassPanel, T, FZ, btn, buildPalette, getThemeId, inkOn, isDarkMode } f
 import { getPjMeta, Avatar } from "../pjMeta";
 import { LeadChip, DateChip, IconChip } from "./leadChips"; // v496
 import { PlanSwitch } from "./PlanSwitch";
-import { Chip, NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle, linkBtn, HowTo } from "./SharedUI";
+import { Chip, NavIcon, Panel, Pill, Btn, Segmented, PjPlate, tableTh, tableTd, EmptyState, PageHead, useSheetJS, SortTh, useSort, notify, chipStyle, linkBtn, HowTo, IconBtn } from "./SharedUI";
 import { loadLeaflet } from "../leafletLoad";
 import { stageSoft } from "../theme";
 import { askConfirm } from "../confirm";
@@ -402,7 +402,12 @@ function TicketDialog({ id, t: t0, inters, pjList, nomOf, techs, canEdit, isAdmi
 }
 
 /* ── Interventions ── */
+// v848 (maquette v848-telephone-lot8, « Go, lot 8 ») : au téléphone, une carte par ligne au lieu d'un tableau large
+const phCard = () => ({ all: "unset", boxSizing: "border-box", cursor: "pointer", display: "block", width: "100%", background: T.surfaceAlt, borderRadius: 12, padding: "10px 12px" });
+const phLab = { display: "block", fontSize: 12, color: T.ink500 };
+function PhoneCell({ l, children }) { return <span style={{ minWidth: 0 }}><span style={phLab}>{l}</span>{children}</span>; }
 function IntersView({ onNew, inters, canCost, nomOf, onOpen, trash, onRestore }) {
+  const phone = useIsPhone();
   const [filt, setFilt] = useState("open"), [q, setQ] = useState(""), today = todayIso();
   // v803 : recherche rapide (tous les champs) ; une recherche porte sur toutes les interventions, quel que soit le filtre
   const L = Object.entries(inters).map(([id, i]) => ({ id, ...i })).filter(i => savMatch(i, q, nomOf(i.pj))).filter(i => filt === "all" || q.trim() || (filt === "open" ? !["Réalisée", "Validée", "Non validée", "Annulée"].includes(i.st) : ["Réalisée", "Validée", "Non validée"].includes(i.st)))
@@ -414,6 +419,17 @@ function IntersView({ onNew, inters, canCost, nomOf, onOpen, trash, onRestore })
         <span style={{ flex: 1, minWidth: 160, fontSize: FZ.sm, color: T.ink700 }}>{x.obj || "—"}{x.a ? " · " + fd(x.a) + " → " + fd(x.b) : ""}</span>
         <span style={{ fontSize: 12, color: T.ink500 }}>supprimée le {fd(String(x.delAt || "").slice(0, 10))}{x.delBy ? " par " + x.delBy : ""}</span>{onRestore && <Btn size="sm" onClick={() => onRestore(id)}>Restaurer</Btn>}</div>)}</div>
     : L.length === 0 ? <EmptyState icon="calendar" compact title="Aucune intervention avec ce filtre" /> :
+    phone ? <ul aria-label="Interventions" style={{ listStyle: "none", margin: 0, padding: "8px 12px 12px", display: "grid", gap: 8 }}>{sorted.map(i => { const done = ["Réalisée", "Validée", "Non validée"].includes(i.st), np = (i.prep || []).length;
+      return <li key={i.id}><button type="button" onClick={() => onOpen(i.id)} aria-label={"Ouvrir l'intervention " + i.id + " " + i.pj} style={phCard()}>
+        <span style={{ display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={i.pj} /><b style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: T.ink900, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomOf(i.pj)}</b>
+          <span style={{ fontSize: 13, color: i.a ? T.ink700 : T.ink500, whiteSpace: "nowrap" }}>{i.a ? fd(i.a) + (i.b && i.b !== i.a ? " → " + fd(i.b) : "") : "à planifier"}</span></span>
+        <span style={{ display: "block", fontSize: 14, color: T.ink900, marginTop: 4 }}>{i.obj || "—"}</span>
+        <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 8, fontSize: 13, color: T.ink900 }}>
+          <PhoneCell l="Équipe">{i.resp || "sans technicien"}{(i.who || []).length ? " + " + i.who.join(", ") : ""}</PhoneCell>
+          {done ? <PhoneCell l="Clôture">{(i.clo || []).length} sur {CLO_ITEMS.length}</PhoneCell> : <PhoneCell l="Préparation">{np} sur {PREP_ITEMS.length}</PhoneCell>}</span>
+        <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 8 }}><Pill tone={ST_TONE[i.st] || "neutral"}>{i.st || "—"}</Pill>
+          <span style={{ fontSize: 12, color: T.ink500 }}>{[i.id, i.type, canCost && interCost(i) ? eur(interCost(i)) : ""].filter(Boolean).join(" · ")}</span></span>
+      </button></li>; })}</ul> :
     <div style={{ overflowX: "auto" }}><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pj: "PJ", obj: "Objectif", type: "Type", team: "Équipe", st: "Statut" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
       <SortHead fc={fc} filt={I_FILT} sort={sort} onSort={setSort} cols={[["date", "Dates"], ["pj", "PJ"], ["obj", "Objectif"], ["type", "Type"], ["team", "Équipe"], ["prep", "Préparation"], ["clo", "Clôture"], ["st", "Statut"], ["id", "N°"], ...(canCost ? [["cost", "Coût", true]] : [])]} />
       <tbody>{sorted.map(i => { const done = ["Réalisée", "Validée", "Non validée"].includes(i.st);
@@ -560,6 +576,24 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
   const CW = 46, LW = coarse ? 150 : 210, busyOf = (n, d) => Object.values(inters || {}).find(i => i && i.a && i.b && i.st !== "Annulée" && i.a <= d && i.b >= d && [i.resp, ...(i.who || [])].includes(n));
   const tone = { nondispo: [T.amber600, "pas d'int."], off: [T.amber600, "pas d'int."], conge: [T.violet600, "congés"], formation: [T.teal600, "form."] };
   const cnt = d => availTechs(techs, dispo, d).length, team = (resa && resa.team) || 2;
+  // v848 (maquette v848-telephone-lot8) : au téléphone, un jour à la fois (◀ ▶), une ligne par personne avec son état en mots ; toucher = état suivant
+  const phone = useIsPhone(), [di, setDi] = useState(null), i0 = Math.max(0, days.findIndex(d => d >= t0)), dI = di == null ? i0 : di, dSel = days[dI];
+  const WORD = { nondispo: "Pas d'intervention", off: "Pas d'intervention", conge: "Congés", formation: "Formation" };
+  const phoneDay = <Panel soft level={2} title="Disponibilités du jour">
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+      <IconBtn icon="caretLeft" label="Jour précédent" size={44} disabled={dI <= 0} onClick={() => setDi(Math.max(0, dI - 1))} />
+      <div style={{ textAlign: "center" }}><b style={{ fontFamily: T.fontDisplay, fontSize: 18, fontWeight: 500, color: T.ink900 }}>{fdd(dSel)}</b>
+        <div style={{ fontSize: 12, color: T.ink500 }}>{dSel === t0 ? "aujourd'hui · " : ""}S{isoWeek(dSel)} · {cnt(dSel)} disponible{cnt(dSel) > 1 ? "s" : ""}{cnt(dSel) < team ? ", moins d'une équipe" : ""}</div></div>
+      <IconBtn icon="caretRight" label="Jour suivant" size={44} disabled={dI >= days.length - 1} onClick={() => setDi(Math.min(days.length - 1, dI + 1))} />
+    </div>
+    {techs.map(n => { const p = P(n), k = (p.days || {})[dSel], why = unavailableWhy(dispo, n, dSel), busy = busyOf(n, dSel), tn = tone[k];
+      return <button key={n} type="button" disabled={!!p.exclu} onClick={() => cycle(n, dSel)} aria-label={n + " le " + fdd(dSel) + " : " + (p.exclu ? "hors ressources" : WORD[k] || why || "disponible") + ". Toucher pour changer"}
+        style={{ all: "unset", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: 10, minHeight: 48, borderTop: "1px solid " + T.line, cursor: p.exclu ? "default" : "pointer", opacity: p.exclu ? 0.5 : 1, fontSize: 14, color: T.ink900 }}>
+        <span style={{ flex: 1, minWidth: 0, fontWeight: 600 }}>{n}{busy ? <span style={{ display: "block", fontSize: 12, fontWeight: 400, color: T.ink500 }}>en intervention{busy.pj ? " · " + busy.pj : ""}</span> : null}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: tn ? tn[0] : why ? T.ink500 : T.ink700 }}><i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: tn ? tn[0] : why ? T.ink300 : T.emerald600 }} />{p.exclu ? "hors ressources" : WORD[k] || (why ? why : "Disponible")}</span>
+      </button>; })}
+    <div style={{ fontSize: 12, color: T.ink500, marginTop: 8 }}>Toucher une ligne : pas d'intervention, puis congés, puis formation, puis disponible</div>
+  </Panel>;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <Panel soft level={2} title="Équipe et ressources" right={<MoreMenu label="Autres actions : équipe" items={[{ label: "Modifier la liste (" + techs.length + ")", onClick: onTeam }]} />}>
       {!techs.length ? <div style={{ fontSize: FZ.sm, color: T.ink500 }}>Aucun technicien : « Modifier la liste » pour ajouter l'équipe.</div>
@@ -579,7 +613,7 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
         <span style={{ fontSize: 12, color: T.ink500 }}>Samedis et dimanches ignorés</span></form>}
     </Panel>
     <ResaPanel resa={resa} onResa={onResa} n={techs.filter(n => !P(n).exclu).length} />
-    <Panel soft level={2} title="Calendrier des disponibilités" pad={0} right={<span style={{ fontSize: 12, color: T.ink500, padding: "12px 14px 0 0" }}>Clic sur un jour : pas d'intervention, puis congés, puis formation, puis disponible</span>}>
+    {phone ? phoneDay : <Panel soft level={2} title="Calendrier des disponibilités" pad={0} right={<span style={{ fontSize: 12, color: T.ink500, padding: "12px 14px 0 0" }}>Clic sur un jour : pas d'intervention, puis congés, puis formation, puis disponible</span>}>
       <div ref={dispoSc} style={{ overflowX: "auto" }}><div style={{ width: LW + days.length * CW }}>
         <div style={{ display: "flex", position: "sticky", top: 0, background: T.surface, borderBottom: "1px solid " + T.line }}>
           <div style={{ width: LW, flexShrink: 0, position: "sticky", left: 0, background: T.surface, zIndex: 2 }} />
@@ -600,7 +634,7 @@ function DispoView({ techs, dispo, inters, onSave, onTeam, resa, onResa }) {
       </div></div>
       <div style={{ padding: "8px 14px", fontSize: 12, color: T.ink500, display: "flex", gap: 14, flexWrap: "wrap", borderTop: "1px solid " + T.line }}>
         <span>« pas d'int. » = journée travaillée, pas d'intervention</span><span>« Disponibles » = personnes qui comptent pour le planning des chefs de projet, en rouge sous une équipe ({team})</span></div>
-    </Panel>
+    </Panel>}
   </div>;
 }
 // v697 (retours du SAV : « planning des équipes → ajouter non attribué ») : interventions datées sans technicien ; glisser une barre sur la ligne
@@ -988,13 +1022,24 @@ function ParcView({ onNew, rows, metaOf, parc, tickets, canEdit, onEdit, onOpenP
   const all = parcOf(rows, metaOf, parc, tickets);
   const L = all.filter(p => filt === "all" || (filt === "ctr" ? p.info.contrat && p.info.contrat !== "Sans contrat" : !p.info.contrat || p.info.contrat === "Sans contrat"))
     .filter(p => !q || (p.pj + " " + p.nom + " " + p.pays + " " + (p.info.ville || "") + " " + p.sn.join(" ") + " " + fournLabel(p.info.fourn)).toLowerCase().includes(q.toLowerCase()));
-  const fc = useColFilters(L, P_FILT), { sorted, sort, setSort } = useSort(fc.rows, P_SORT);
+  const fc = useColFilters(L, P_FILT), { sorted, sort, setSort } = useSort(fc.rows, P_SORT), phone = useIsPhone(), today = todayIso();
   return <><WorldMap points={mapPoints(all)} onPick={pj => setQ(pj)} />
     <Panel soft level={2} title={"Parc ORC (" + all.length + " projets)"} pad={0} right={<div style={{ display: "flex", gap: 8, padding: "10px 12px 0 0", flexWrap: "wrap" }}>
     <Segmented label="Filtrer le parc" value={filt} onChange={setFilt} options={[["all", "Tous"], ["ctr", "Avec contrat"], ["no", "Sans contrat"]]} />
     <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un PJ, un S/N, une fourniture…" aria-label="Rechercher dans le parc" style={{ ...inp(), width: 240 }} />
     {canEdit && onTypes && <MoreMenu label="Autres actions : parc" items={[{ label: "Types de fournitures", onClick: onTypes, hint: "Types proposés : " + fournTypes.join(", ") }]} />}{onNew && <Btn v="pri" size="sm" onClick={onNew}>＋ Projet du parc</Btn>}</div>}>
     {L.length === 0 ? <EmptyState compact icon="gauge" title="Aucun projet" hint="Le parc se remplit avec les machines expédiées du planning ; « ＋ Projet du parc » pour les machines plus anciennes." /> :
+    phone ? <ul aria-label="Parc ORC" style={{ listStyle: "none", margin: 0, padding: "8px 12px 12px", display: "grid", gap: 8 }}>{sorted.map(p => { const c = p.info.contrat, prev = p.info.preventive, past = prev && prev < today;
+      const edit = () => onEdit(p.pj, { ...p.info, pays: p.info.pays || p.pays });
+      return <li key={p.pj}><button type="button" onClick={() => (onOpenPass ? onOpenPass(p.pj) : canEdit ? edit() : onOpenPj && onOpenPj(p.pj))} aria-label={(onOpenPass ? "Ouvrir le passeport ORC de " : "Ouvrir ") + p.pj} style={phCard()}>
+        <span style={{ display: "flex", alignItems: "center", gap: 8 }}><PjPlate pj={p.pj} /><b style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: T.ink900, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.nom}</b><span style={{ fontSize: 13, color: T.ink700 }}>{p.gammes.join(", ")}</span></span>
+        <span style={{ display: "block", fontSize: 13, color: T.ink700, marginTop: 3 }}>{[[p.info.ville, p.pays].filter(Boolean).join(", "), p.info.application].filter(Boolean).join(" · ") || "—"}</span>
+        <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 8, fontSize: 13, color: T.ink900 }}>
+          <PhoneCell l={p.info.mes ? "Mise en service" : "Départ"}>{p.info.mes ? fd(p.info.mes) : p.depart ? fd(p.depart) : "—"}</PhoneCell>
+          <PhoneCell l="Contrat">{c && c !== "Sans contrat" ? c : "sans contrat"}</PhoneCell>
+          <PhoneCell l="Prochaine préventive"><span style={{ color: past ? T.red600 : prev ? T.ink900 : T.ink500 }}>{prev ? fd(prev) + (past ? ", dépassée" : "") : "—"}</span></PhoneCell>
+          {p.ouverts > 0 ? <PhoneCell l="Tickets">{p.ouverts} ouvert{p.ouverts > 1 ? "s" : ""}</PhoneCell> : <span />}</span>
+      </button>{onOpenPass && canEdit && <button type="button" onClick={edit} style={{ ...linkBtn(), marginTop: 4, minHeight: 32 }}>Modifier la fiche du parc de {p.pj}</button>}</li>; })}</ul> :
     <div><div style={{ padding: fc.active ? "8px 12px 0" : 0 }}><FilterChips fc={fc} labels={{ pays: "Lieu", orc: "ORC", fourn: "Fournitures", app: "Application", ctr: "Contrat" }} /></div><table style={{ width: "100%", borderCollapse: "collapse" }}>
       {/* v793 (maquette v793, C1) : cinq colonnes, une deuxième ligne grise par case (fournitures et tickets sous le PJ, application sous le lieu, mise en service sous l'ORC, n° sous le contrat) ; plus de défilement de côté */}
       <SortHead fc={fc} filt={P_FILT} sort={sort} onSort={setSort} cols={[["pj", "PJ"], ["pays", "Lieu · application"], ["orc", "ORC · mise en service"], ["ctr", "Contrat"], ["prev", "Prochaine préventive"]]} />

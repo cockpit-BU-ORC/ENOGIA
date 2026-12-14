@@ -158,7 +158,7 @@ function Actions({ items, onOpenPj }) {
 // ── Les 7 récits ──
 export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, sel, weeks6, weeks8, weeks12, notes, stepSummary, comparable, kpiStep, stepLabels, progress, onOpenPj, periodLabel, scopeLabel }) {
   const adv = React.useContext(AdvanceCtx);
-  const today = useMemo(() => new Date(), []);
+  const today = useMemo(() => new Date(), []), phone = useIsPhone();
   const [ex, setEx] = useState({ measure: "count", dim: "gamme", scope: "open" });
   const P = { targets, onSaveTargets: saveTargets };
   let body = null;
@@ -194,6 +194,23 @@ export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, 
     const pjs = l => l.length ? <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{l.map(p => <span key={p}>{pjCell(p, onOpenPj)}</span>)}</span> : <span style={{ color: T.ink500 }}>—</span>;
     body = <>
       <Answer q="Que faut-il décider dans les 8 prochaines semaines ?" a={s.answer} ctx={["8 semaines à partir d'aujourd'hui", "charge du planificateur (sinon du planning)"]} {...P} />
+      {phone ? <section aria-label="Les 8 prochaines semaines" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {/* v848 (maquette v848-telephone-lot8) : au téléphone, une semaine par ligne (charge en barre couchée, départs, au banc, à décider) */}
+        {s.cols.map((c, i) => { const p = (c.pct || 0) / 100, over = p > 1, mx = Math.max(1.3, ...s.cols.map(x => (x.pct || 0) / 100));
+          return <div key={c.lab} style={{ ...card, padding: "10px 12px", boxShadow: i === 0 ? "inset 3px 0 0 " + T.ink900 : undefined }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ fontSize: 15, fontWeight: 600, color: T.ink900, textDecoration: i === 0 ? "underline" : "none", textUnderlineOffset: 4 }}>{c.lab}</b>
+              <span style={{ flex: 1, fontSize: 12, color: T.ink500 }}>{i === 0 ? "cette sem." : wDay(c.a)}</span>
+              <span style={{ fontFamily: T.fontDisplay, fontSize: 17, fontVariantNumeric: "tabular-nums", color: over ? T.red600 : T.ink900 }}>{c.pct == null ? "—" : c.pct + " %"}</span></div>
+            {c.pct != null && <div role="img" aria-label={c.lab + " : " + c.hours + " h sur " + Math.round(c.cap) + " h"} style={{ position: "relative", height: 8, background: T.surfaceAlt, borderRadius: 2, margin: "6px 0" }}>
+              <i style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.min(100, p / mx * 100) + "%", background: over ? T.red500 : T.dvSeq4, borderRadius: 2 }} />
+              <i style={{ position: "absolute", top: -3, bottom: -3, width: 2, left: (1 / mx * 100) + "%", background: T.ink900 }} /></div>}
+            {(c.dep.length > 0 || c.banc.length > 0) && <div style={{ display: "flex", gap: "4px 12px", flexWrap: "wrap", fontSize: 13, color: T.ink700, marginTop: 4 }}>
+              {c.dep.length > 0 && <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><span style={{ color: T.ink500 }}>départ</span>{pjs(c.dep)}</span>}
+              {c.banc.length > 0 && <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap", color: c.banc.length > 2 ? T.red600 : undefined }}><span style={{ color: T.ink500 }}>au banc</span>{pjs(c.banc)}</span>}</div>}
+            {c.decide.length > 0 && <div style={{ fontSize: 13, fontWeight: 600, color: T.red600, marginTop: 4 }}>À décider : {c.decide.join(" · ")}</div>}
+          </div>; })}
+        <div style={{ fontSize: 12, color: T.ink500 }}>trait = capacité · rouge = au-dessus · plus de 2 machines au banc = conflit</div>
+      </section> :
       <section aria-label="Les 8 prochaines semaines" style={{ ...card, overflowX: "auto" }}>
         <div role="table" style={{ display: "grid", gridTemplateColumns: "120px repeat(" + s.cols.length + ", minmax(92px,1fr))", minWidth: 120 + s.cols.length * 92 }}>
           <div style={{ ...cell, color: T.ink500 }} />{s.cols.map((c, i) => <div key={c.lab} role="columnheader" style={{ ...cell, fontSize: 12, lineHeight: 1.3, color: i === 0 ? T.ink900 : T.ink500, fontWeight: i === 0 ? 600 : 400 }}><span><span style={i === 0 ? { textDecoration: "underline", textUnderlineOffset: 4 } : null}>{c.lab}</span><br />{i === 0 ? "cette sem." : wDay(c.a)}</span></div>)}
@@ -203,7 +220,7 @@ export function KpiStory({ tab, rows, driftRows, targets, metrics, saveTargets, 
           <div style={{ ...cell, fontWeight: 600, color: T.ink700 }}>À décider</div>{s.cols.map(c => <div key={c.lab} style={{ ...cell, color: T.red600, fontWeight: 500, fontSize: 12 }}>{c.decide.join(" · ") || ""}</div>)}
         </div>
         <div style={{ fontSize: 12, color: T.ink500, marginTop: 6 }}>teinte plus foncée = plus chargé · « ! » rouge = au-dessus de la capacité · « au banc » = période de tests du planning · plus de 2 machines au banc = conflit</div>
-      </section>
+      </section>}
       <Actions items={s.actions.length ? s.actions : [{ b: "Rien à décider", t: "sur ces semaines." }]} onOpenPj={onOpenPj} />
     </>;
   } else if (tab === "derives") {

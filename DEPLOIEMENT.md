@@ -7634,3 +7634,14 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Relevé de la galerie à 375 px (77 pages, onglet par défaut) : aucune page ne défile de côté.
 - Aucune clé `localStorage`, aucune règle Firestore.
 - Fichiers : src/components/CashBoard.js, DemandesPage.js.
+
+## V848 — Téléphone, lot 8 (SAV, KPI Semaines, S/N et états, CoTech)
+
+- Demandé : « Go, lot 8 » sur la maquette `maquettes-design/v848-telephone-lot8.html`, après le relevé de tous les onglets à 375 px.
+- SAV (`SavPage`) : `IntersView` et `ParcView` en cartes sous 700 px (`phCard`, `PhoneCell`) ; `DispoView` : « Disponibilités du jour » (`phoneDay`, ◀ ▶ sur les jours ouvrés, toucher = `cycle`) au lieu du calendrier.
+- KPI (`KpiStory`, onglet Semaines) : une carte par semaine sous 700 px.
+- S/N et états (`Series.js`) : `PhoneCard` ; la ligne de modification `Row` est posée en colonne par la classe `.e-sn-ph` (styles.css, libellés par `::before`).
+- CoTech (`CotechPage`, Actions) : une carte par action.
+- Rien ne change au-dessus de 700 px (vérifié dans la galerie). Aucune clé `localStorage`, aucune règle Firestore.
+- Reste pour un lot 9 : Achats / Appro, Production ORC, Onboarding RH (pages des kits), Personnes et accès, KPI › Capacité (détails), Finance › Délais de paiement et Projets.
+- Fichiers : src/components/SavPage.js, KpiStory.js, Series.js, CotechPage.js, src/styles.css.

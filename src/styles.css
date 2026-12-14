@@ -2377,3 +2377,15 @@ html, body { margin: 0; }
 
 /* v841 (lot 5 du téléphone) : Calendrier jour par jour (CalendarPhone), Gantt › Retards en cartes (GanttLatePhone) ; un outil du Gantt caché par les cartes reste caché malgré son style */
 .e-gantt-tb [hidden] { display: none !important; }
+/* v848 : S/N et états au téléphone, la ligne en modification posée en colonne */
+.e-sn-ph, .e-sn-ph tbody, .e-sn-ph tr, .e-sn-ph td { display: block; width: 100%; box-sizing: border-box; }
+.e-sn-ph tr { border-radius: 12px; padding: 8px 4px; }
+.e-sn-ph td { padding: 4px 8px !important; white-space: normal !important; height: auto !important; }
+.e-sn-ph td:nth-child(-n+3) { display: inline-block; width: auto; }
+.e-sn-ph input[type="text"] { width: 100% !important; max-width: 100%; min-height: 44px; box-sizing: border-box; }
+.e-sn-ph td:nth-child(4)::before { content: "Chef de projet"; }
+.e-sn-ph td:nth-child(5)::before { content: "Pays"; }
+.e-sn-ph td:nth-child(6)::before { content: "État"; }
+.e-sn-ph td:nth-child(7):not(:last-child)::before { content: "Présence aux tests"; }
+.e-sn-ph td:last-child::before { content: "N° de série"; }
+.e-sn-ph td::before { display: block; font-size: 12px; color: var(--e-ink700); margin-bottom: 4px; }
