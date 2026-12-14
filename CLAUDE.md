@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- au téléphone, une cible fait au moins 24 × 24 px : un bouton en texte porte `minHeight: 24` (`linkBtn` le fait), un lien dans une phrase un `padding: "4px 0"`, un bouton de la barre du haut s'agrandit par une marge négative sans changer la hauteur de la barre. (V854)
 - une fenêtre ou un menu qui a une largeur fixe ou `min(Npx, 100%)` porte `boxSizing: "border-box"` ; sa grille ou son flex parent ne s'élargit pas à son contenu (`gridTemplateColumns: "minmax(0, 1fr)"`, `minWidth: 0`) ; au téléphone, un menu accroché à un bouton se pose en bas de l'écran. (V853)
 - une page de Production ORC sait qu'elle est au téléphone par `ui.isPhone()` (ORC_UI et `ui` du kit), jamais par `window` ; après un changement d'une page de kit, régénérer son kit avant de le renvoyer. (V850)
 - dans SAV / MES, ce que voit une personne dans le Planning des équipes suit `see` (Modifier, Admin ou membre de l'équipe : `teamView`) et ce qu'elle peut y changer suit `canEdit` ; jamais l'un pour l'autre. (V849)
@@ -301,12 +302,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V854** : **Téléphone, les cibles** : retour de la barre du haut, ruban de la fiche, liens, recherches et cases à cocher à 24 px au moins.
 - **V853** : **Téléphone, les fenêtres** : SAV, connecteur Claude, Finance (jalon, statut), Hypothèses de Capacité, livret et Vues de la Liste tiennent dans 375 px.
 - **V852** : **Téléphone, lot 11** : fil des étapes de la fiche de tests en liste, versions du livret et livrables Produit en lignes, passeports récents en grille ; plus aucune page ne défile de côté à 375 px.
 - **V851** : **Téléphone, lot 10** : nomenclature d'Achats en cartes, transports en agenda (`TransportAgenda`), salves des caisses de Production ORC en lignes.
 - **V850** : **Téléphone, lot 9** : Personnes et accès, KPI › Capacité, Finance (Délais, Projets), Achats, Production ORC (`ui.isPhone`), Onboarding RH en cartes ; plus aucun onglet ne défile de côté à 375 px.
 - **V849** : **SAV / MES** : l'équipe (rôle `sav` ou nom dans l'équipe, `teamView`) voit le Planning des équipes en Lecture ; le glisser reste à Modifier / Admin.
-- **V848** : **Téléphone, lot 8** : SAV (interventions et parc en cartes, disponibilités un jour à la fois), KPI › Semaines par ligne, S/N et états (`.e-sn-ph`) et actions CoTech en cartes.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).

@@ -50,7 +50,7 @@ export function BookVersions({ book, bookApi, plans, onUnpin }) {
           <td style={tableTd()}>{e.note || "—"}</td>
           <td style={{ ...tableTd(), textAlign: "right", whiteSpace: "nowrap" }}>
             <span className="e-act" style={{ display: "inline-flex", gap: 14 }}>
-              <button type="button" disabled={!!busy} onClick={async () => { const s = await load(e.v); if (s) setRead(s); }} style={{ ...linkBtn(), color: T.ink700, fontSize: FZ.sm }} aria-label={"Lire la version V" + e.v}>{busy === e.v ? "Lecture…" : "Lire"}</button>
+              <button type="button" disabled={!!busy} onClick={async () => { const s = await load(e.v); if (s) setRead(s); }} style={{ ...linkBtn(), color: T.ink700, fontSize: FZ.sm, minHeight: 44, minWidth: 44 }} aria-label={"Lire la version V" + e.v}>{busy === e.v ? "Lecture…" : "Lire"}</button>
               {!cur && bookApi && <button type="button" disabled={!!busy} onClick={() => makeCommon(e, e.pj ? "Appliquer" : "Rétablir")} style={{ ...linkBtn(), fontSize: FZ.sm }}>{e.pj ? "Appliquer à tous" : "Rétablir"}</button>}
             </span></td>
         </tr>; })}</tbody>

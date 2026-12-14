@@ -7690,3 +7690,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Cause la plus fréquente : une largeur en `min(Npx, 100%)` avec des marges intérieures hors de la largeur (`box-sizing` par défaut), ou un élément de grille / flex qui s'élargit à son contenu.
 - Ordinateur : mêmes largeurs qu'avant (SAV et connecteur : largeur + marges).
 - Non relevé : fenêtres ouvertes en deux clics ou plus.
+
+## V854 — Téléphone, les cibles
+
+- Demandé : « Lot suivant » (suite des lots téléphone).
+- Relevé : sur les 64 pages de la galerie à 375 px, tout bouton, lien, champ, liste ou onglet de moins de 24 px de haut ou de large.
+- Corrigé : `SharedUI.js` (PhoneBarHead, StepRibbon, linkBtn), `ListPhone.js`, `CashBoard.js`, `BookVersions.js`, `TestFiche.js`, `KpiStory.js`, `KpiCapacite.js`, `styles.css` (cases à cocher au doigt 24 px).
+- Déjà couvert au doigt par la règle `pointer: coarse` (V314) : champs (40 px) et boutons `.e-btn` / puces (44 px).
+- Ordinateur : rien ne change de taille, sauf la largeur minimale de 24 px des liens `linkBtn`.

@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v854",
+    date: "2026-12-14",
+    title: "V854 : des cibles plus faciles à toucher au téléphone",
+    items: [
+      { t: "Téléphone", d: "Le retour vers la page dans la barre du haut, le ruban de la fiche d'un PJ, les liens et les cases à cocher font au moins 24 px : plus de toucher à côté." },
+    ] },
+  {
     id: "2026-12-v853",
     date: "2026-12-14",
     title: "V853 : les fenêtres tiennent dans l'écran du téléphone",

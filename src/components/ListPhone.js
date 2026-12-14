@@ -43,7 +43,7 @@ export function PhoneListBar({ st, nFilters }) {
     <label style={{ display: "flex", alignItems: "center", gap: 8, height: 44, borderRadius: 12, background: T.card, padding: "0 12px", color: T.ink500, boxShadow: "inset 0 0 0 1px " + T.line }}>
       <NavIcon name="search" size={18} />
       <input type="search" value={st.q} onChange={e => st.setQ(e.target.value)} placeholder="PJ, client, pays, S/N" aria-label="Chercher un PJ"
-        style={{ all: "unset", flex: 1, minWidth: 0, fontSize: 16, color: T.ink900, fontFamily: T.font }} />
+        style={{ all: "unset", flex: 1, minWidth: 0, alignSelf: "stretch", fontSize: 16, color: T.ink900, fontFamily: T.font }} />
     </label>
     <div className="e-pl-chips" role="group" aria-label="Filtres rapides" style={{ display: "flex", gap: 8, marginTop: 10, overflowX: "auto", scrollbarWidth: "none" }}>
       {QUICK.map(([id, l]) => <Chip key={id || "all"} on={st.quick === id} onClick={() => st.setQuick(id)} count={st.counts[id]} style={{ flex: "none", minHeight: 36 }}>{l}</Chip>)}

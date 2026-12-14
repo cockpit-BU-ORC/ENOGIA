@@ -2745,4 +2745,11 @@ export const RELEASE_CATALOG = [
     ["Tests", "Lecteur du livret : le titre passe à la ligne."],
     ["Liste", "Panneau des Vues (.e-views-pop) : posé en bas de l'écran sous 700 px (il sortait de 78 px à gauche)."],
   ] },
+  { v: "854", t: "Des cibles plus faciles à toucher au téléphone", items: [
+    ["Téléphone", "Relevé à 375 px sur toutes les pages de la galerie des boutons, liens, champs et onglets de moins de 24 px."],
+    ["Navigation", "Retour vers la page dans la barre du haut (PhoneBarHead) : 24 px sans changer la hauteur de la barre."],
+    ["Fiche d'un PJ", "Ruban des étapes (StepRibbon) : 24 px même quand son libellé est caché."],
+    ["Briques", "linkBtn : largeur de 24 px au moins ; cases à cocher au doigt 24 px (ex-22)."],
+    ["Pages", "Recherche de la Liste et de Finance sur toute la hauteur de leur cadre ; lignes de Finance, PJ des KPI, problèmes de la fiche de tests, versions du livret et liens de Capacité à 24 px."],
+  ] },
 ];

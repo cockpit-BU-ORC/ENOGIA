@@ -610,7 +610,7 @@ button, input, select, textarea { font-family: inherit; }
   .e-btn, .e-chip, .enogia-nav-btn, .enogia-nav-sub, [role="tab"], button[aria-pressed]{min-height:44px!important}
   .e-chip{padding-left:14px!important;padding-right:14px!important}
   input:not([type="checkbox"]):not([type="radio"]), select, textarea{font-size:16px!important;min-height:40px}
-  input[type="checkbox"], input[type="radio"]{width:22px;height:22px}
+  input[type="checkbox"], input[type="radio"]{width:24px;height:24px} /* v854 : 24 px, le plancher d'une cible au doigt */
   .e-editbtn, .enogia-rowact{opacity:1!important}
   /* v333 (audit tablette, responsive-craft) : boutons, listes et champs des barres d outils à 44 px ; éléments à glisser sans défilement au doigt */
   .e-tb button, .e-tb select, .e-tb [role="button"]{min-height:44px!important;min-width:44px}

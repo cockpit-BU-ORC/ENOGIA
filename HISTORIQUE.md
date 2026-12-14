@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V848** : **Téléphone, lot 8** : SAV (interventions et parc en cartes, disponibilités un jour à la fois), KPI › Semaines par ligne, S/N et états (`.e-sn-ph`) et actions CoTech en cartes.
 - **V847** : **Finance, Demandes au téléphone** : filtres des jalons dans une feuille (`JalonFilterSheet`), actions rares d'une demande dans ⋯.
 - **V846** : **PLC** dans la configuration machine (catégorie Contrôle-commande, `LATE_IDS`).
 - **V845** : **Finance, Demandes, KPI au téléphone** : jalons en cartes (`JalonCards`), cash par mois en lignes, Demandes un côté à la fois (`enogia_dem_side`), charge en barres couchées.

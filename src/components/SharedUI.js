@@ -446,7 +446,7 @@ export function activeSub(node){ let hit=null;
 function PhoneBarHead({title,cur}){
   const back=cur.go&&cur.first!=null;
   return <div style={{display:"flex",flexDirection:"column",justifyContent:"center",minWidth:0,lineHeight:1.15}}>
-    {back?<button type="button" onClick={()=>cur.go(cur.first)} style={{all:"unset",position:"relative",cursor:"pointer",fontFamily:T.font,fontSize:12,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minHeight:18}}>{title}</button>
+    {back?<button type="button" onClick={()=>cur.go(cur.first)} style={{all:"unset",position:"relative",cursor:"pointer",fontFamily:T.font,fontSize:12,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minHeight:24,margin:"-3px 0",display:"flex",alignItems:"center"}}>{title}</button>
       :<span style={{fontFamily:T.font,fontSize:12,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{title}</span>}
     <h1 style={{margin:0,fontFamily:T.fontDisplay,fontSize:19,fontWeight:500,letterSpacing:"-.01em",color:T.ink900,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{cur.label}</h1>
   </div>;
@@ -624,7 +624,7 @@ export const tileBtn = (o = {}) => ({ textAlign: "left", border: o.soft ? "none"
 export function HowTo({ children, label = "Comment faire ?" }) {
   return <details className="e-howto" style={{ fontSize: 12, color: T.ink500 }}><summary style={{ ...linkBtn(), fontSize: 12, cursor: "pointer", listStyle: "none", display: "inline-flex", minHeight: 24, alignItems: "center" }}>{label}</summary><div style={{ marginTop: 6, maxWidth: "80ch", lineHeight: 1.5 }}>{children}</div></details>;
 }
-export const linkBtn = () => ({ border: "none", background: "transparent", color: T.ink700, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, padding: 0, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, textDecorationThickness: 1 });
+export const linkBtn = () => ({ border: "none", background: "transparent", color: T.ink700, fontFamily: T.font, fontSize: FZ.xs, fontWeight: 500, cursor: "pointer", minHeight: 24, minWidth: 24, padding: 0, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, textDecorationThickness: 1 });
 //  · iconBtn(size, soft) : le style seul, pour un bouton d'icône déjà écrit (croix de suppression dans une ligne)
 export const iconBtn = (size = 34, soft) => ({ border: "none", background: soft ? T.surface : "transparent", color: T.ink500, borderRadius: 8, width: size, height: size, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: 0 });
 //  · IconBtn : bouton d'une seule icône, toujours nommé (aria-label). size = côté en px (34 par défaut, 28 dans une ligne dense)
@@ -639,7 +639,7 @@ export function StepRibbon({ steps, cur, allDone, focus, onFocus, color, doneCol
       const body = <><span aria-hidden="true" style={{ display: "block", height: 10, borderRadius: 4, background: isCur ? color : done ? (doneColor || T.emerald100) : T.surfaceAlt, boxShadow: on ? "0 0 0 2px " + T.ink900 : "none" }} />
         <span style={{ display: "block", marginTop: 3, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: isCur || on ? 500 : 400, color: isCur || on ? T.ink900 : T.ink500 }}>{done ? "✓ " : ""}{s.label}</span></>;
       return <li key={s.id} style={{ flex: s.flex || 2, minWidth: 0 }}>{onFocus
-        ? <button type="button" onClick={() => onFocus(s.id)} aria-pressed={on} aria-current={isCur ? "step" : undefined} title={"Voir les sous-étapes · " + s.label} style={{ width: "100%", border: "none", background: "transparent", padding: "0 0 2px", cursor: "pointer", textAlign: "left", fontFamily: T.font, minWidth: 0 }}>{body}</button>
+        ? <button type="button" onClick={() => onFocus(s.id)} aria-pressed={on} aria-current={isCur ? "step" : undefined} title={"Voir les sous-étapes · " + s.label} style={{ width: "100%", border: "none", background: "transparent", padding: "0 0 2px", cursor: "pointer", textAlign: "left", fontFamily: T.font, minWidth: 0, minHeight: 24, verticalAlign: "top" }}>{body}</button>
         : <div aria-current={isCur ? "step" : undefined}>{body}</div>}</li>; })}
   </ol>;
 }

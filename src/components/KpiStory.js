@@ -73,7 +73,7 @@ function Table({ head, rows, right }) {
   return <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}><thead><tr>{head.map((h, i) => <th key={i} style={{ ...th, textAlign: (right || []).includes(i) ? "right" : "left" }}>{h}</th>)}</tr></thead>
     <tbody>{rows.map((r, k) => <tr key={k}>{r.map((c, i) => <td key={i} style={{ ...td, textAlign: (right || []).includes(i) ? "right" : "left" }}>{c}</td>)}</tr>)}</tbody></table></div>;
 }
-const pjCell = (pj, onOpenPj) => <button type="button" onClick={() => onOpenPj && onOpenPj(pj)} style={{ border: "none", background: "transparent", padding: 0, cursor: onOpenPj ? "pointer" : "default", fontFamily: T.fontMono, fontWeight: 600, fontSize: 13, color: T.ink900, textDecoration: onOpenPj ? "underline" : "none", textUnderlineOffset: 2 }}>{pj}</button>;
+const pjCell = (pj, onOpenPj) => <button type="button" onClick={() => onOpenPj && onOpenPj(pj)} style={{ border: "none", background: "transparent", padding: 0, minHeight: 24, cursor: onOpenPj ? "pointer" : "default", fontFamily: T.fontMono, fontWeight: 600, fontSize: 13, color: T.ink900, textDecoration: onOpenPj ? "underline" : "none", textUnderlineOffset: 2 }}>{pj}</button>;
 // Barres horizontales triées (une couleur)
 function HBars({ rows, max, fmt, color, onOpenPj }) {
   const M = max || Math.max(1, ...rows.map(r => r.v));
