@@ -742,7 +742,9 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   const pref = (k, ok, def) => { try { const v = localStorage.getItem(k); return ok.includes(v) ? v : def; } catch (e) { return def; } };
   const [tabS, setTabS] = useState(() => pref("enogia_achats_tab", TABS.map(t => t[0]), "projets"));
   const tab = TABS.some(t => t[0] === tabP) ? tabP : tabS, setTab = v => { setTabS(v); if (onTab) onTab(v); };
-  const [vue, setVue] = useState(() => pref("enogia_achats_vue", ["tableau", "cartes", "scopes", "gantt"], "tableau"));
+  // v842 (lot 6 du téléphone) : au téléphone (≤ 700 px), la nomenclature s'ouvre en Cartes ; Tableau et Gantt restent à l'ordinateur
+  const phone = (() => { try { return !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches); } catch (e) { return false; } })();
+  const [vue, setVue] = useState(() => (phone ? "cartes" : pref("enogia_achats_vue", ["tableau", "cartes", "scopes", "gantt"], "tableau")));
   // Vue tableau : sous-lignes N2 affichées par défaut (réglage global) ; chaque N1 peut être replié ou déplié (n2Ouv, non enregistré)
   const [n2Vis, setN2Vis] = useState(() => pref("enogia_achats_n2", ["oui", "non"], "oui") === "oui"), [n2Ouv, setN2Ouv] = useState({});
   // Vue par scope : scopes N2 affichés (réglage enregistré) ; scope ouvert et références dépliées (non enregistrés)
@@ -1436,16 +1438,17 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   // Vue cartes : niveau 1 seulement ; carte rouge si la configuration est incomplète
   const renderCartes = (fiche, list) => { const n1 = list.filter(l => l.niv === 1);
     if (!n1.length) return <div style={{ color: T.ink500, fontSize: FZF.sm, padding: 18, textAlign: "center" }}>Nomenclature vide. Ajoutez les lignes de niveau 1 avec « ＋ Ligne ».</div>;
-    return (<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))", gap: 10 }}>
+    return (<div style={{ display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr)" : "repeat(auto-fill,minmax(210px,1fr))", gap: phone ? 8 : 10 }}>
       {n1.map(l => { const s = l.st, bad = l.manque.length > 0, Tag = canEdit ? "button" : "div";
         return (<Tag key={l.id} {...(canEdit ? { type: "button", onClick: () => openLine(l, fiche, null) } : {})}
           aria-label={canEdit ? "Modifier " + (l.famEff || "la ligne") + (l.desEff ? ", " + l.desEff : "") : undefined}
-          style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 14, minHeight: 128, boxSizing: "border-box",
+          style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: phone ? 4 : 6, padding: phone ? "10px 12px" : "12px 14px", borderRadius: 14, minHeight: phone ? 0 : 128, boxSizing: "border-box",
             border: "none", boxShadow: bad ? "inset 0 0 0 1.5px " + T.red600 : T.shadowCard, background: bad ? T.red100 : T.card, cursor: canEdit ? "pointer" : "default", fontFamily: T.font, color: T.ink900 }}>
           <span style={{ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 600, lineHeight: 1.2 }}>{l.famEff || "Sans scope"}</span>
           <span style={{ fontSize: FZF.xs, color: bad ? T.ink700 : T.ink500, lineHeight: 1.35 }}>{l.desEff || (l.refEff ? l.refEff : "Référence non attribuée")}</span>
           <span style={{ flex: 1 }} />
-          <span style={{ fontSize: FZF.sm, color: T.ink700 }}>Livraison prévue <b style={{ fontVariantNumeric: "tabular-nums", color: s.k === "late" && s.statut !== "apasser" ? T.red600 : T.ink900 }}>{fd(s.prevue)}</b></span>
+          {phone && (l.refEff || l.four) && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{[l.refEff, l.four && l.four.nom].filter(Boolean).join(" · ")}</span>}
+          <span style={{ fontSize: FZF.sm, color: T.ink700 }}>{phone && s.cible ? <>Besoin le {fd(s.cible)} · </> : null}Livraison prévue <b style={{ fontVariantNumeric: "tabular-nums", color: s.k === "late" && s.statut !== "apasser" ? T.red600 : T.ink900 }}>{fd(s.prevue)}</b></span>
           <span><Pill k={s.k} l={s.l} /><Ecart l={l} /></span>
           {bad && <span style={{ fontSize: FZF.xs, fontWeight: 600, color: T.red600 }}>À configurer : {l.manque.join(", ")}</span>}
         </Tag>); })}
@@ -1620,7 +1623,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
 
   return (<div style={{ fontFamily: T.font, color: T.ink900 }}>
     <PageHead title="Achats / Appro" sub="Nomenclatures par machine et rétro-planning des approvisionnements" right={addBtn ? <button type="button" style={btn(true)} onClick={addBtn[1]}>{addBtn[0]}</button> : null} />
-    <style>{".ach-tabs{scrollbar-width:none}.ach-tabs::-webkit-scrollbar{display:none}.ach-nav{flex:0 0 260px}@media (max-width:700px){.ach-nav{flex:1 1 100%;max-width:none!important}}"}</style>
+    <style>{".ach-tabs{scrollbar-width:none}.ach-tabs::-webkit-scrollbar{display:none}.ach-nav{flex:0 0 260px}@media (max-width:700px){.ach-nav{flex:1 1 100%;max-width:none!important}.ach-tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}}"}</style>
     <div role="tablist" aria-label="Sous-pages" className="ach-tabs" style={{ display: "flex", gap: 18, borderBottom: "1px solid " + T.line, marginBottom: 14, flexWrap: "nowrap", overflowX: "auto", whiteSpace: "nowrap" }}>
       {visibleTabs.map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: "none", background: "transparent", padding: "8px 0", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: tab === id ? 600 : 500, color: tab === id ? T.ink900 : T.ink500, flexShrink: 0, borderBottom: "2px solid " + (tab === id ? T.ink900 : "transparent"), marginBottom: -1 }}>{l}</button>)}
     </div>
@@ -1657,23 +1660,24 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             <span style={{ color: T.ink500, fontSize: FZF.sm, fontVariantNumeric: "tabular-nums" }}>{[cur.projet && "projet " + cur.projet, cur.modeleEff, "arrivée le " + fd(cur.dateDebutEff) + (cur.fige ? " (fiche)" : cur.row ? " (ordo)" : ""), "marge " + cur.margeEff + " j"].filter(Boolean).join(" · ")}</span>
             <span style={{ flex: 1 }} />
             <div role="group" aria-label="Affichage de la nomenclature" style={{ display: "inline-flex", flexWrap: "wrap", maxWidth: "100%", border: "1px solid " + T.line, borderRadius: 8, overflow: "hidden" }}>
-              <button type="button" aria-pressed={vue === "tableau"} style={segBtn(vue === "tableau")} onClick={() => setVue("tableau")}>Tableau</button>
-              <button type="button" aria-pressed={vue === "cartes"} style={{ ...segBtn(vue === "cartes"), borderLeft: "1px solid " + T.line }} onClick={() => setVue("cartes")}>Cartes</button>
+              {!phone && <button type="button" aria-pressed={vue === "tableau"} style={segBtn(vue === "tableau")} onClick={() => setVue("tableau")}>Tableau</button>}
+              <button type="button" aria-pressed={vue === "cartes"} style={{ ...segBtn(vue === "cartes"), borderLeft: phone ? "none" : "1px solid " + T.line }} onClick={() => setVue("cartes")}>Cartes</button>
               <button type="button" aria-pressed={vue === "scopes"} style={{ ...segBtn(vue === "scopes"), borderLeft: "1px solid " + T.line }} onClick={() => setVue("scopes")}>Par scope</button>
-              <button type="button" aria-pressed={vue === "gantt"} style={{ ...segBtn(vue === "gantt"), borderLeft: "1px solid " + T.line }} onClick={() => setVue("gantt")}>Gantt</button>
+              {!phone && <button type="button" aria-pressed={vue === "gantt"} style={{ ...segBtn(vue === "gantt"), borderLeft: "1px solid " + T.line }} onClick={() => setVue("gantt")}>Gantt</button>}
             </div>
             {canEdit && !cur.verrou && <button type="button" style={gbtn()} onClick={() => openLine(null, cur, null)}>＋ Ligne</button>}
             {canEdit && <AchMore label={"Autres actions sur " + cur.machine} items={[{ label: "Modifier la fiche", onClick: () => openFiche(cur) },
               !cur.verrou && !brouillon && hasOptions(artByRef[low(cur.modele)]) && { label: "Options machine", onClick: () => setCfg(cur.id) },
               !cur.verrou && { label: "Verrouiller la configuration", onClick: () => verrouiller(cur, true) }]} />}
           </div>
-          {canEdit ? <textarea key={"n" + cur.id + ":" + (cur.note || "")} rows={1} defaultValue={cur.note || ""} placeholder="Commentaire libre" aria-label={"Commentaire de la fiche " + cur.machine}
+          {canEdit && !phone ? <textarea key={"n" + cur.id + ":" + (cur.note || "")} rows={1} defaultValue={cur.note || ""} placeholder="Commentaire libre" aria-label={"Commentaire de la fiche " + cur.machine}
               onBlur={e => { if (e.target.value !== (cur.note || "")) saveFiche(cur, { note: e.target.value }); }} style={{ ...field(), resize: "vertical", margin: "4px 0 8px", color: T.ink700 }} />
             : cur.note ? <div style={{ fontSize: FZF.sm, color: T.ink700, margin: "2px 0 8px", whiteSpace: "pre-wrap" }}>{cur.note}</div> : null}
           {cur.horsOrdo && <div role="alert" style={NOTE("bad")}>
             N° machine {cur.machine} absent de l'ordo : la machine a été supprimée ou renommée dans le planning. La fiche et ses lignes sont conservées, les calculs utilisent la date d'arrivée de la fiche.
             {canEdit && <button type="button" style={lnk()} onClick={() => openFiche(cur)}>Choisir la machine de l'ordo</button>}</div>}
-          <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", fontSize: FZF.sm, color: T.ink700, marginBottom: 6, fontVariantNumeric: "tabular-nums" }}>
+          {phone ? <div style={{ fontSize: FZF.sm, color: T.ink700, marginBottom: 6 }}>{cur.ecartOrdo !== 0 ? <><Dm c={T.amber600} /> {Math.abs(cur.ecartOrdo)} j {cur.ecartOrdo > 0 ? "de plus" : "de moins"} que l'ordo ({cur.row ? fd(cur.ordoDate) : "absente"}) : la date se change par ⋯ › Modifier la fiche</> : cur.fige && cur.row ? <span style={{ color: T.emerald600 }}>✓ arrivée identique à l'ordo</span> : null}</div>
+          : <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", fontSize: FZF.sm, color: T.ink700, marginBottom: 6, fontVariantNumeric: "tabular-nums" }}>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, flexWrap: "wrap", minWidth: 0 }}>Arrivée retenue (fiche)
               {canEdit ? <input type="date" key={"d" + cur.id + ":" + cur.dateDebutEff} defaultValue={cur.dateDebutEff} onBlur={e => { const v = e.target.value; if (v && v !== isoOf(cur.dateDebut)) saveFiche(cur, { dateDebut: v }); }}
                 onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} style={{ ...field(), width: 160, maxWidth: "100%", fontFamily: T.fontDisplay, fontWeight: 600 }} />
@@ -1682,7 +1686,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
             {cur.ecartOrdo !== 0 ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}><Dm c={T.amber600} />{Math.abs(cur.ecartOrdo)} j {cur.ecartOrdo > 0 ? "de plus" : "de moins"} que l'ordo ; les calculs suivent la fiche
               {canEdit && cur.ordoDate && <button type="button" style={lnk()} onClick={() => saveFiche(cur, { dateDebut: cur.ordoDate })}>Reprendre la date de l'ordo</button>}</span>
               : cur.fige && cur.row ? <span style={{ color: T.emerald600 }}>✓ identique à l'ordo</span> : null}
-          </div>
+          </div>}
           {Object.keys(cur.decal).some(s => cur.decal[s] && niveauOf(s) === "N1") && <div style={{ fontSize: FZF.sm, color: T.ink700, marginBottom: 6, fontVariantNumeric: "tabular-nums" }}>
             <span style={{ fontWeight: 600 }}>Arrivée par scope{cur.scopesDecal ? "" : " (modèle " + (cur.modele || "—") + ")"} : </span>
             {scopesN1.filter(s => cur.decal[s]).concat(Object.keys(cur.decal).filter(s => cur.decal[s] && !scopeList.includes(s))).map(s => scN(s) + " " + fmtJ(cur.decal[s])).join(" · ")}</div>}

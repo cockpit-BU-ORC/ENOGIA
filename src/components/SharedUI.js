@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ICON_PATHS, ICON_FILL } from "../iconPaths"; // v350 : icônes Phosphor (graisse regular) extraites par scripts/gen-icons.js
 import { createPortal } from "react-dom";
+import { useIsPhone } from "../useIsPhone";
 import { T, FZ, R, btn, contrastOf } from "../theme";
 import { isSuperAdmin } from "../roles";
 import { ETAT_META, getPjMeta, SerieTag } from "../pjMeta";
@@ -433,6 +434,23 @@ export function Hl({children,color,style}){
 // v382 (maquette v381-haut-de-page.html, option B « le titre monte dans la barre » choisie) : sur le site, le titre de la page, sa phrase
 // (bulle « i ») et ses sous-pages (right) s'affichent dans la barre du haut (#enogia-bar-title, trait de la couleur de la page dessous) ;
 // sans barre (galerie, tests, impression), l'en-tête reste sur place comme avant.
+// v842 (lot 6 du téléphone, maquette v842-telephone-lot6.html) : au téléphone, la barre porte une ligne — la sous-page en titre, la page au-dessus
+// en petit (toucher = revenir à la première sous-page) ; les onglets et le résumé (right) passent sous la barre, dans la page.
+export function activeSub(node){ let hit=null;
+  const walk=n=>{ if(hit||!n||typeof n!=="object")return; if(Array.isArray(n)){n.forEach(walk);return;}
+    const p=n.props||{}, list=p.views||p.tabs||p.options;
+    if(Array.isArray(list)&&p.value!=null){ const o=list.find(v=>v&&(v.id??v.value??v.v)===p.value); const l=o&&(o.l??o.label);
+      if(typeof l==="string"){ hit={ label:l, first:list[0]&&(list[0].id??list[0].value??list[0].v), go:p.onGo||p.onChange }; return; } }
+    walk(p.children); };
+  walk(node); return hit; }
+function PhoneBarHead({title,cur}){
+  const back=cur.go&&cur.first!=null;
+  return <div style={{display:"flex",flexDirection:"column",justifyContent:"center",minWidth:0,lineHeight:1.15}}>
+    {back?<button type="button" onClick={()=>cur.go(cur.first)} style={{all:"unset",position:"relative",cursor:"pointer",fontFamily:T.font,fontSize:12,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minHeight:18}}>{title}</button>
+      :<span style={{fontFamily:T.font,fontSize:12,color:T.ink500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{title}</span>}
+    <h1 style={{margin:0,fontFamily:T.fontDisplay,fontSize:19,fontWeight:500,letterSpacing:"-.01em",color:T.ink900,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{cur.label}</h1>
+  </div>;
+}
 function BarHead({title,sub,right,accent,plain}){ // v452 : plain = titre déjà mis en forme (accueil : « Cockpit » + « BU ORC » au surligneur)
   return <>
     <h1 title={typeof sub==="string"?sub:undefined} style={{margin:0,fontFamily:T.fontDisplay,fontSize:"clamp(22px,2vw,28px)",fontWeight:600,letterSpacing:"-.02em",color:T.ink900,lineHeight:1.15,whiteSpace:"nowrap"}}>{!plain&&pageEmo(title)?<span aria-hidden="true" style={{marginRight:".3em"}}>{pageEmo(title)}</span>:null}{plain?title:<Hl color={accent}>{title}</Hl>}</h1>
@@ -452,7 +470,7 @@ export function BarTools({children}){
 // v385 : dans une page qui porte déjà le titre (Turbines › Production), le titre de la sous-page ne s'affiche pas en double
 export const PageHeadOff=React.createContext(false);
 export function PageHead({kicker,title,sub,right,style,accent,inline,plain}){ // v185 : accent = couleur du trait sous le titre (une par page)
-  const off=React.useContext(PageHeadOff);
+  const off=React.useContext(PageHeadOff), phone=useIsPhone();
   const [slot,setSlot]=React.useState(null);
   React.useLayoutEffect(()=>{
     if(off)return undefined;
@@ -461,6 +479,9 @@ export function PageHead({kicker,title,sub,right,style,accent,inline,plain}){ //
     return undefined;
   },[accent,inline,off]);
   if(off||slot===null)return null;
+  if(slot&&phone&&right){ const cur=activeSub(right);
+    return <>{createPortal(cur?<PhoneBarHead title={title} cur={cur}/>:<BarHead title={title} sub={sub} accent={accent} plain={plain}/>,slot)}
+      <div className="e-ph-subs" style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:4,minWidth:0,margin:"0 0 10px"}}>{right}</div></>; }
   if(slot)return createPortal(<BarHead title={title} sub={sub} right={right} accent={accent} plain={plain}/>,slot);
   // v178 : en-tête plus bas (demandé : « trop de hauteur à chaque fois ») — sur-titre, titre et sous-titre sur une même ligne de base.
   return(<div className="enogia-view-in" style={{display:"flex",alignItems:"flex-end",gap:12,flexWrap:"wrap",marginBottom:12,paddingBottom:6,borderBottom:"3px solid "+T.teal500,...style}}>

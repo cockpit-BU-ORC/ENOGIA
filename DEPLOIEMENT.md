@@ -7576,3 +7576,14 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Rien ne change au-dessus de 700 px (vérifié dans la galerie).
 - Aucune clé `localStorage`, aucune règle Firestore nouvelle.
 - Fichiers : src/calPhone.js (+ test), src/components/CalendarPhone.js, src/components/CalendarMachines.js, src/components/GanttLatePhone.js, src/components/GanttView.js, src/styles.css.
+
+## V842 — En-têtes, Livrables, Achats et Turbines au téléphone (lot 6)
+
+- Demandé : « Go, lot 6 » sur la maquette `maquettes-design/v842-telephone-lot6.html`.
+- En-tête (`PageHead`, SharedUI) : sous 700 px, quand la page a des sous-pages (`right` contient un PlanSwitch, Tabs ou Segmented avec `value`), la barre écrit la sous-page ouverte en titre et la page au-dessus en petit (toucher = première sous-page, `activeSub`) ; `right` passe dans la page sous la barre (`.e-ph-subs`). Sans sous-page reconnue, en-tête d'avant. « Aller à… » retiré de Projets au téléphone (la recherche est dans le menu du bas).
+- Livrables produit : chiffres en 3 (En attente, En retard, Écart moyen), règle dans « Comment c'est calculé ? », une carte par livrable triée par deadline (`LivCard`), « Demander un livrable » fixé en bas au-dessus de `--e-bottom-safe`.
+- Achats / Appro (page du kit) : au téléphone, vue Cartes d'office (Tableau et Gantt masqués), cartes en une colonne (référence · fournisseur, besoin, livraison prévue) ; commentaire en lecture et arrivée retenue en une ligne (modifiables par ⋯ › Modifier la fiche) ; onglets fondus au bord. Kit régénéré (`npm run kit:achats`).
+- Production turbines (page du kit de Jérémie) : au téléphone, `board` dessine une carte par ligne (nom, étape en cours, texte de l'étape, étapes en traits) au lieu du tableau d'étapes ; boutons « Ajouter en appro… » qui passent à la ligne. Kit régénéré (`npm run kit:jeremie`).
+- Pas fait (maquette) : filtres « À suivre / En retard » des achats (la vue Par scope reste) ; liste « Prêtes » en une ligne des turbines.
+- Rien ne change au-dessus de 700 px (vérifié dans la galerie). Aucune clé `localStorage`, aucune règle Firestore nouvelle.
+- Fichiers : src/components/SharedUI.js, ManagerPanel.js, LivrablesProduit.js, Achats.js, ProdTurbines.js ; kit-achats/, kit-jeremie/.

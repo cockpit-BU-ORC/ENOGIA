@@ -1476,6 +1476,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
   };
 
   const board = (kind, steps, lockId, items, nameCell, cardText) => {
+    const phone = (() => { try { return !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches); } catch (e) { return false; } })();
     const groups = []; steps.forEach(s => { const g = groups[groups.length - 1]; if (g && g.ph === s.ph) g.n++; else groups.push({ ph: s.ph, n: 1, first: s.id }); });
     const HEAD1 = 50, full = !!fullBoards[kind], many = items.length > 5;
     const th = { ...tableTh({ sticky: true }), padding: "4px 6px" }; // v458 : en-tête commun du site (marge serrée de la grille)
@@ -1485,6 +1486,15 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
     return (<WithColF rows={items} getters={G}>{fc => { const items = fc.rows; return (<div>
       <div role="group" aria-label={"Filtres du tableau " + KLABEL[kind].toLowerCase()} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 4, fontSize: FZF.xs, color: T.ink500 }}>Filtrer {Object.keys(G).map(c => <FBtn key={c} label={GL[c]} col={c} fc={fc} />)}</div>
       <FBar fc={fc} labels={GL} />
+      {phone ? <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{/* v842 (lot 6 du téléphone) : une carte par ligne ; le glisser d'une étape à l'autre reste à l'ordinateur */}
+        {items.length === 0 && <div style={{ padding: 10, color: T.ink500, fontSize: FZF.sm }}>{EMPTY_TXT[kind]}</div>}
+        {items.map(x => { const idx = KI[kind][x.step] ?? 0, c = steps[idx] || steps[0], pc = P[c.ph] || P.att;
+          return (<div key={x.id} style={{ background: T.card, borderRadius: 14, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}><div style={{ flex: 1, minWidth: 0 }}>{nameCell(x)}</div>
+              <span style={{ flexShrink: 0, textAlign: "right", fontSize: 12, color: T.ink700 }}><b style={{ display: "block", fontWeight: 600, color: T.ink900 }}>{M.lbl(c.id)}</b>{cardText(x, c)}</span></div>
+            <div aria-label={"Étape " + (idx + 1) + " sur " + steps.length} role="img" style={{ display: "flex", gap: 2 }}>{steps.map((st, j) => <i key={st.id} style={{ flex: 1, height: 6, borderRadius: 2, background: j < idx ? T.ink500 : j === idx ? pc.c : T.line }} />)}</div>
+          </div>); })}
+      </div> : <>
       <div role="region" tabIndex={0} aria-label={"Tableau " + KLABEL[kind].toLowerCase() + (many && !full ? ", faire défiler pour voir toutes les lignes" : "")}
         style={{ overflow: "auto", maxHeight: many && !full ? "min(62vh, 540px)" : undefined, border: "1px solid " + T.line, borderRadius: 12, background: T.card }}>
       <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "max-content", minWidth: "100%", fontFamily: T.font }}>
@@ -1517,7 +1527,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
       {many && <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10, marginTop: 6, flexWrap: "wrap" }}>
         {!full && <span style={{ fontSize: FZF.xs, color: T.ink500 }}>Faites défiler le tableau : les en-têtes et la première colonne restent visibles.</span>}
         <button type="button" style={btn("")} aria-expanded={full} onClick={() => setFullBoards(o => ({ ...o, [kind]: !o[kind] }))}>{full ? "Réduire l'affichage" : "Afficher les " + items.length + " lignes"}</button>
-      </div>}
+      </div>}</>}
     </div>); }}</WithColF>);
   };
 
@@ -1548,7 +1558,7 @@ export function ProdTurbines({ doc, api, canEdit, owner, pjs }) {
       pieces: !appro.length && !cq.length && !nc.length ? (
       <section aria-label="Appro, contrôle qualité et non-conformités" style={{ ...card(), display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap", fontSize: FZF.sm, color: T.ink500 }}>
         <span><b style={{ color: T.ink700, fontWeight: 600 }}>Appro</b> rien en attente</span><span><b style={{ color: T.ink700, fontWeight: 600 }}>Contrôle qualité</b> aucune pièce</span><span><b style={{ color: T.ink700, fontWeight: 600 }}>Non-conformités</b> aucune</span>
-        {!readOnly && <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6 }}><button type="button" style={btn("")} onClick={() => openPiece(null, "appro")}>Ajouter en appro</button><button type="button" style={btn("")} onClick={() => openPiece(null, "cq")}>Au contrôle</button><button type="button" style={btn("")} onClick={() => openPiece(null, "nc")}>Déclarer une NC</button></span>}
+        {!readOnly && <span style={{ marginLeft: "auto", display: "inline-flex", flexWrap: "wrap", gap: 6 }}><button type="button" style={btn("")} onClick={() => openPiece(null, "appro")}>Ajouter en appro</button><button type="button" style={btn("")} onClick={() => openPiece(null, "cq")}>Au contrôle</button><button type="button" style={btn("")} onClick={() => openPiece(null, "nc")}>Déclarer une NC</button></span>}
       </section>) : (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: 12, alignItems: "start" }}>
         {panel("Appro", "Pièces pas encore livrées", "appro", appro.map(p => pItem(p, <>{p.ref ? p.ref + " — " : ""}{p.po || p.fournisseur ? [p.po, p.fournisseur].filter(Boolean).join(", ") + " — " : <span style={late}>PO et fournisseur à renseigner — </span>}livraison {p.dateLiv ? <span style={p.dateLiv < t0 ? late : undefined}>{fmtD(parseD(p.dateLiv))}</span> : "non datée"}</>,

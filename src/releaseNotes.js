@@ -7,6 +7,16 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v842",
+    date: "2026-12-14",
+    title: "V842 : en-têtes, Livrables, Achats et Turbines au téléphone",
+    items: [
+      { t: "Menu", d: "Au téléphone, la barre du haut écrit la sous-page ouverte en titre, la page au-dessus en petit ; les onglets passent sous la barre." },
+      { t: "Livrables produit", d: "Au téléphone, une carte par livrable : deadline, date annoncée et écart." },
+      { t: "Achats / Appro", d: "Au téléphone, la nomenclature s'ouvre en cartes, avec le besoin et la livraison prévue." },
+      { t: "Turbines", d: "Au téléphone, le planning se lit en cartes : étape en cours et avancement dans la gamme." },
+    ] },
+  {
     id: "2026-12-v841",
     date: "2026-12-14",
     title: "V841 : Calendrier et Gantt au téléphone",

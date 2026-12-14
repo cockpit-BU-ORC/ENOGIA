@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V836** : **Sizer en PDF** (`readSizerText`, `sizerPdf.js`, pdf.js dans `public/vendor`) et **recherche par nom d'élément** dans le Passeport ORC (`compMatches`).
 - **V835** : **Sizer dans le Passeport ORC** : tuile Design de Configuration machine, import du .xlsm (`readSizer`, src/sizer.js), comparaison au prévu (`sizerGaps`).
 - **V834** : **Liste** : l'en-tête figé du tableau couvre la bande au-dessus de lui, plus de lignes visibles au-dessus des titres.
 - **V833** : **Chercher un composant dans le Passeport ORC** : la recherche de l'accueil trouve un composant (ex. CRN 20-12) et la liste de ses PJ (`compIndex`, `compMatches`).

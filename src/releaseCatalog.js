@@ -2681,4 +2681,10 @@ export const RELEASE_CATALOG = [
     ["Calendrier", "Sous 700 px (CalendarPhone) : Jours = un jour à la fois (bande des 5 jours ouvrés, ‹ › par semaine, point = il se passe quelque chose), « En cours » PJ par PJ (phase, jour N / M en jours ouvrés, fin en mots, barre d'avancement), jalons du jour ou prochain jalon, jour fermé et PJ sans production en une ligne, « Production de ce jour… » pour les administrateurs ; Semaines (10) et Mois (6) = agenda des jalons avec filtres Départs / Arrivées / Visites. Calculs dans src/calPhone.js (testé)."],
     ["Gantt", "Retards sous 700 px (GanttLatePhone) : une carte par PJ non expédié avec un écart connu, le plus en retard d'abord, filtres En retard / À expliquer / Tous ; mini-frise du PJ (initial pointillé, tâches, départ), déclaré / à expliquer ; « Voir la frise » ramène la frise centrée sur aujourd'hui, « Cartes » y revient."],
   ] },
+  { v: "842", t: "En-têtes, Livrables, Achats et Turbines au téléphone", items: [
+    ["Menu", "Sous 700 px, PageHead met dans la barre la sous-page ouverte en titre (activeSub : views / tabs / options + value) et la page au-dessus en petit (toucher = première sous-page) ; les onglets et le résumé (right) passent dans la page (.e-ph-subs). « Aller à… » n'est plus dans Projets au téléphone."],
+    ["Livrables produit", "Sous 700 px : chiffres clés en 3, règle dans « Comment c'est calculé ? », une carte par livrable (deadline, annoncé, écart), « Demander un livrable » en bas."],
+    ["Achats / Appro", "Sous 700 px : vue Cartes d'office (Tableau et Gantt à l'ordinateur), cartes en une colonne avec référence, fournisseur, besoin et livraison ; arrivée retenue et commentaire se changent par ⋯ › Modifier la fiche ; onglets fondus au bord."],
+    ["Turbines", "Production turbines, sous 700 px : chaque tableau d'étapes (turbines, arbres, roues, reconditionnement) devient une carte par ligne avec l'étape en cours et les étapes de la gamme en traits ; le glisser reste à l'ordinateur."],
+  ] },
 ];

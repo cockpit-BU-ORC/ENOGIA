@@ -10,7 +10,8 @@ import { useColFilters, FilterTh, FilterChips } from "./ColFilter";
 import { createPortal } from "react-dom";
 import { T, btn, glassPanel, inkOn } from "../theme";
 import { PjPlate, getPjMeta } from "../pjMeta";
-import { tableTd, SortTh, useSort, Segmented, notify } from "./SharedUI";
+import { tableTd, SortTh, useSort, Segmented, notify, HowTo } from "./SharedUI";
+import { useIsPhone } from "../useIsPhone";
 import { KpiRow, CAT_COLORS } from "./ManagerParts";
 import { askConfirm } from "../confirm";
 import { AF } from "../autoFocusOk";
@@ -148,6 +149,20 @@ function DetailPanel({ l, rows, me, onSave, onDelete, onClose }) {
   </Veil>;
 }
 
+// v842 (lot 6 du téléphone) : au téléphone, une carte par livrable — plaque, livrable, projet et demandeur ; puis deadline, date annoncée, écart
+function LivCard({ l, rows, onOpen }) {
+  const g = deadlineGap(l), h = histOf(l), n = pjNameOf(rows, l.pj), last = annonceOf(l), r = reportsOf(l);
+  const cell = (k, v) => <span style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}><span style={{ fontSize: 12, color: T.ink500 }}>{k}</span><b style={{ fontSize: 14, fontWeight: 500, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{v}</b></span>;
+  return <button type="button" onClick={() => onOpen(l.id)} style={{ all: "unset", position: "relative", boxSizing: "border-box", display: "block", width: "100%", cursor: "pointer", background: T.card, borderRadius: 14, padding: "10px 12px" }}>
+    <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}><PjPlate pj={l.pj} /><b style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: T.ink900, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.nom}</b>{l.livre && <span style={{ fontSize: 12, color: T.ink500 }}>✓ livré</span>}</span>
+    <span style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 4, fontSize: 13, color: T.ink500 }}><span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[n, l.par].filter(Boolean).join(" · ")}</span>
+      <span style={{ flexShrink: 0 }}>{!isAsked(l) ? "à demander" : r ? r + " report" + (r > 1 ? "s" : "") : h.length ? "demandé le " + fd(l.demandeAt) : "pas encore annoncé"}</span></span>
+    <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginTop: 8, paddingTop: 8, borderTop: "1px solid " + T.line }}>
+      {cell("Deadline", l.deadline ? fd(l.deadline) : "—")}{cell(l.livre ? "Livré le" : "Annoncé", l.livre ? fd(l.livreAt) : last ? fd(last) : "—")}
+      {cell("Écart", l.livre ? <Ecart d={livEcart(l)} /> : g == null ? "—" : g > 0 ? <span style={{ color: T.red600, fontWeight: 600 }}>+{g} j</span> : g === 0 ? "0 j" : "−" + Math.abs(g) + " j")}</span>
+  </button>;
+}
+
 // ── la page ─────────────────────────────────────────────────────────────────────────────────────
 export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
   const t0 = todayIso(), all = useMemo(() => livItems(doc), [doc]);
@@ -165,7 +180,21 @@ export function LivrablesProduit({ doc, api, rows, me, myPjs }) {
   const del = async l => { if (!(await askConfirm({ title: "Supprimer la demande", message: "« " + l.nom + " » (" + l.pj + ") sera retirée de la liste.", confirmLabel: "Supprimer", danger: true }))) return;
     setSelId(null); if (await api.remove(l.id)) notify("Demande supprimée", "ok", { label: "Annuler", onClick: () => api.save(l) }); };
   const toggle = l => save({ ...l, livre: !l.livre, livreAt: !l.livre ? t0 : null, livreBy: !l.livre ? me || "" : null });
-  const td = o => tableTd(o);
+  const td = o => tableTd(o), phone = useIsPhone();
+  const RULE = "En retard = date annoncée (ou deadline dépassée) après la deadline · écart moyen sur les livrables livrés ayant une date annoncée";
+  if (phone) return <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0, paddingBottom: api ? 64 : 0 }}>
+    <Segmented label="État" options={[["todo", "À demander" + (S.todo ? " · " + S.todo : "")], ["wait", "En attente"], ["done", "Livrés"], ["all", "Tous"]]} value={st} onChange={setSt} />
+    {myPjs && myPjs.size > 0 && <Segmented label="Périmètre" options={[["mine", "Mes PJ"], ["all", "Tous les PJ"]]} value={scope} onChange={setScope} />}
+    <KpiRow band min={90} items={[[S.wait, "En attente", null, null], [S.late, "En retard", S.late ? T.red600 : null, null],
+      [S.avg == null ? "—" : (S.avg > 0 ? "+" : "") + String(S.avg).replace(".", ",") + " j", "Écart moyen", S.avg > 0 ? T.red600 : S.avg != null ? T.emerald600 : null, null]]} />
+    <HowTo label="Comment c'est calculé ?">{RULE}</HowTo>
+    <input value={q} onChange={e => setQ(e.target.value)} placeholder="PJ, projet, livrable" aria-label="Rechercher un livrable" style={{ ...inp(), minHeight: 40 }} />
+    {L.length ? [...L].sort((a, b) => String(a.deadline || "9").localeCompare(String(b.deadline || "9"))).map(l => <LivCard key={l.id} l={l} rows={rows} onOpen={setSelId} />)
+      : <p style={{ margin: 0, padding: "12px 4px", fontSize: 13, color: T.ink500 }}>{st === "todo" ? "Rien à demander" : all.length ? "Aucun livrable pour ces filtres" : "Aucun livrable demandé"}</p>}
+    {api && <button type="button" style={{ ...btn("pri", "md"), position: "fixed", left: 12, right: 12, bottom: "calc(var(--e-bottom-safe) + 10px)", zIndex: 30, minHeight: 44, justifyContent: "center" }} onClick={() => setAsk(true)}>＋ Demander un livrable</button>}
+    {ask && <AskDialog rows={rows || []} me={me} onSave={save} onClose={() => setAsk(false)} />}
+    {sel && <DetailPanel key={sel.id} l={sel} rows={rows} me={me} onSave={save} onDelete={del} onClose={() => setSelId(null)} />}
+  </div>;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }} className="e-tb">
       <Segmented label="État" options={[["todo", "À demander" + (S.todo ? " · " + S.todo : "")], ["wait", "En attente"], ["done", "Livrés"], ["all", "Tous"]]} value={st} onChange={setSt} />
