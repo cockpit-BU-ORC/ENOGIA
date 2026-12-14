@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v850",
+    date: "2026-12-14",
+    title: "V850 : les dernières pages lisibles au téléphone",
+    items: [
+      { t: "Personnes et accès", d: "Au téléphone, le rôle se choisit dans une liste et « Qui a quoi » montre une carte par personne." },
+      { t: "Finance", d: "Au téléphone, Délais de paiement et Projets se lisent en cartes ; KPI › Capacité passe en lignes." },
+      { t: "Achats / Appro", d: "Au téléphone, Synthèse Appro, Transport, PO, Fournisseurs, Articles et Configuration se lisent en cartes. Production ORC (planning un jour à la fois, stock, caisses, andon) et Onboarding RH suivent." },
+    ] },
+  {
     id: "2026-12-v849",
     date: "2026-12-14",
     title: "V849 : l'équipe SAV / MES voit son planning",

@@ -136,6 +136,8 @@ export function PlanningTab({ ref0, orc, orcApi, terrain, ui, meMail, canPlan, c
   const wrote = useRef(false); useEffect(() => { if (team.fresh && canPlan && !wrote.current && orc && orc.planConfig !== undefined) { wrote.current = true; saveTeam(team); } }); // eslint-disable-line react-hooks/exhaustive-deps -- une seule écriture (wrote), au premier rendu où l'équipe est prête
   const [monday, setMonday] = useState(() => P.mondayOf(new Date())), [sel, setSel] = useState(null), [filter, setFilter] = useState(""), [open, setOpen] = useState(() => new Set());
   const [dlg, setDlg] = useState(null), [ghost, setGhost] = useState(null), drag = useRef(null);
+  // v850 (lot 9 téléphone) : au téléphone, un jour à la fois (◀ ▶ passe d'une semaine à l'autre), une carte par technicien
+  const phone = ui && ui.isPhone ? ui.isPhone() : false, [di, setDi] = useState(() => Math.max(0, P.weekKeys(P.mondayOf(new Date())).indexOf(P.dKey(new Date()))));
   const keys = P.weekKeys(monday), tk = P.dKey(new Date()), cap = (team.capH || 7) * 3600, MIN = P.autoMinOf(ref0), skills = P.skillsOf(ref0);
   const techs = team.techs.length ? team.techs : [...new Set(tasks.flatMap(P.techsOf))];
   const backlog = useMemo(() => P.planBacklog({ ref: ref0, sessions, tasks, corr }), [ref0, sessions, tasks, corr]);
@@ -161,6 +163,8 @@ export function PlanningTab({ ref0, orc, orcApi, terrain, ui, meMail, canPlan, c
   const undoIds = P.undoAutoIds(tasks, team, byId, corr);
   const undoAuto = async () => { if (!(await ui.confirm({ title: "Annuler la dernière planification automatique ?", message: "Les " + undoIds.length + " tâche(s) pas encore commencées sont retirées du planning", confirmLabel: "Retirer", danger: true }))) return;
     for (const id of undoIds) await orcApi.del("planning", id); await saveTeam({ ...team, lastAutoBatch: null }); ui.notify(undoIds.length + " tâche(s) retirée(s)", "ok"); };
+  const stepDay = n => { const i = di + n; if (i >= 0 && i < keys.length) { setDi(i); return; } setMonday(m => { const d = new Date(m); d.setDate(d.getDate() + (n > 0 ? 7 : -7)); return d; }); setDi(n > 0 ? 0 : keys.length - 1); };
+  const dayK = keys[Math.min(di, keys.length - 1)];
   const stepNames = useMemo(() => [...new Set(Object.keys((ref0 && ref0.MODELS) || {}).flatMap(id => stepsOf(ref0, id).map(s => s.name)))], [ref0]);
 
   const chip = (t, tech) => { const s = P.taskStatus(t, byId, corr), others = P.techsOf(t).filter(x => x !== tech), d = { kind: "task", id: t.id, fromTech: tech }, ax = P.skillOfStep(team, t.stepName), lv = P.skillLvl(team, tech, ax);
@@ -198,7 +202,23 @@ export function PlanningTab({ ref0, orc, orcApi, terrain, ui, meMail, canPlan, c
                 <div {...dragOf(dS, g.pj + " · " + b.stepName)} aria-label={"Étape entière " + b.stepName} style={{ ...(dragOf(dS).style || {}), fontSize: 12, fontWeight: 600, borderRadius: 8, padding: "6px 8px", border: "1px solid " + (isSel(dS) ? T.navy900 : T.line), display: "flex", justifyContent: "space-between" }}>Étape entière<span>{hm(P.backlogStd(b))}</span></div>
                 {b.items.map(i => { const d = { kind: "backlog", sid: b.sid, si: b.si, itemId: i.itemId }; return <div key={i.itemId} {...dragOf(d, g.pj + " · " + i.label)} aria-label={i.label} style={{ ...(dragOf(d).style || {}), fontSize: 12, borderRadius: 8, padding: "6px 8px", border: "1px solid " + (isSel(d) ? T.navy900 : T.line), display: "flex", justifyContent: "space-between", gap: 6 }}>{i.label}<span style={muted}>{i.std ? hm(i.std) : "≈ 30 min"}</span></div>; })}</div>}</div>; })}</div>)
           : <p style={muted}>{f ? "Aucun résultat" : "Tout est planifié"}</p>}</aside>}
-      <div style={{ ...card(), flex: "3 1 560px", overflowX: "auto", padding: 8 }}>
+      {phone ? <section aria-label="Planning du jour" style={{ flex: "1 1 100%", minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+          <button type="button" aria-label="Jour précédent" onClick={() => stepDay(-1)} style={{ ...btn(), border: "none", minWidth: 44, minHeight: 44, justifyContent: "center" }}><NavIcon name="caretLeft" size={18} /></button>
+          <div style={{ textAlign: "center" }}><b style={{ fontFamily: T.fontDisplay, fontWeight: 500, fontSize: 18, textDecoration: dayK === tk ? "underline" : "none", textUnderlineOffset: 4 }}>{P.dayLbl(dayK)}</b>
+            <div style={muted}>{[dayK === tk ? "aujourd'hui" : "", ferieName(new Date(dayK + "T12:00")) || ""].filter(Boolean).join(" · ") || "\u00a0"}</div></div>
+          <button type="button" aria-label="Jour suivant" onClick={() => stepDay(1)} style={{ ...btn(), border: "none", minWidth: 44, minHeight: 44, justifyContent: "center" }}><NavIcon name="caretRight" size={18} /></button></div>
+        {techs.length ? techs.map(tech => { const L = P.techLoad(tasks, tech, dayK), ts = tasks.filter(t => P.hasTech(t, tech) && t.date === dayK).sort((a, b) => (a.slot ?? 1e9) - (b.slot ?? 1e9)), fer = ferieName(new Date(dayK + "T12:00"));
+          return <div key={tech} data-cell={JSON.stringify([tech, dayK])} onClick={e => { if (sel && canPlan && !e.target.closest("[role=button],button")) place(tech, dayK); }}
+            style={{ ...card(), padding: "10px 12px", marginBottom: 8, outline: sel && canPlan ? "1px dashed " + T.info500 : "none", outlineOffset: -3, cursor: sel && canPlan ? "copy" : "default" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{tech}</b>
+              <span style={{ fontSize: 13, color: L > cap ? T.red600 : T.ink700 }}>{fer ? "férié" : ts.length ? hm(L) + " sur " + (team.capH || 7) + " h" + (L > cap ? " · surcharge" : "") : "libre"}</span></div>
+            {!fer && ts.length > 0 && <div style={{ height: 4, background: T.surface, borderRadius: 2, marginTop: 6 }}><div style={{ height: "100%", width: Math.min(100, L / cap * 100) + "%", background: L > cap ? T.red600 : T.ink700, borderRadius: 2 }} /></div>}
+            {ts.map(t => chip(t, tech))}
+            {sel && canPlan && <div style={{ ...muted, marginTop: 6, color: T.info600 }}>Toucher la carte pour placer la tâche ici</div>}</div>; })
+          : <p style={muted}>{canPlan ? "Commencez par définir l'équipe (⋯ › Équipe)" : "Aucun planning pour le moment"}</p>}
+      </section>
+      : <div style={{ ...card(), flex: "3 1 560px", overflowX: "auto", padding: 8 }}>
         <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 760, fontSize: FZF.sm, tableLayout: "fixed" }}><thead><tr><th style={{ width: 130, textAlign: "left", ...muted, padding: 6 }}>Technicien</th>
           {keys.map(k => { const fn = ferieName(new Date(k + "T12:00")); return <th key={k} style={{ textAlign: "left", padding: 6, fontSize: 12, fontWeight: 600, color: k === tk ? T.ink900 : T.ink700, textDecoration: k === tk ? "underline" : "none", textUnderlineOffset: 4, borderBottom: "1px solid " + T.line }}>{P.dayLbl(k)}{fn && <div style={{ ...muted, fontWeight: 400 }}>{fn}</div>}</th>; })}</tr></thead>
           <tbody>{techs.length ? techs.map(tech => <tr key={tech}><th style={{ textAlign: "left", verticalAlign: "top", padding: 6, borderTop: "1px solid " + T.line, fontWeight: 600 }}>
@@ -208,7 +228,7 @@ export function PlanningTab({ ref0, orc, orcApi, terrain, ui, meMail, canPlan, c
                 {fer ? <div style={muted}>Jour férié</div> : <><div style={{ height: 4, background: T.surface, borderRadius: 2 }}><div style={{ height: "100%", width: Math.min(100, L / cap * 100) + "%", background: L > cap ? T.red600 : T.ink700, borderRadius: 2 }} /></div>
                   <div style={{ ...muted, fontSize: 12, color: L > cap ? T.red600 : T.ink500 }}>{hm(L)} sur {team.capH || 7} h{L > cap ? " · surcharge" : ""}</div></>}
                 {ts.map(t => chip(t, tech))}</td>; })}</tr>)
-            : <tr><td colSpan={6} style={{ padding: 16, ...muted }}>{canPlan ? "Commencez par définir l'équipe avec le bouton « Équipe »" : "Aucun planning pour le moment"}</td></tr>}</tbody></table></div></div>
+            : <tr><td colSpan={6} style={{ padding: 16, ...muted }}>{canPlan ? "Commencez par définir l'équipe avec le bouton « Équipe »" : "Aucun planning pour le moment"}</td></tr>}</tbody></table></div>}</div>
     {ghost && <div aria-hidden="true" style={{ position: "fixed", left: ghost.x + 10, top: ghost.y + 10, zIndex: 90, pointerEvents: "none", background: T.navy900, color: T.onFill, borderRadius: 8, padding: "4px 8px", fontSize: 12, boxShadow: T.shadowCard }}>{ghost.label}</div>}
     {dlg && dlg.k === "team" && <TeamDialog team={team} sessions={sessions} onClose={() => setDlg(null)} onSave={async t => { await saveTeam(t); setDlg(null); ui.notify("Équipe enregistrée", "ok"); }} />}
     {dlg && dlg.k === "skills" && <Skills team={team} steps={stepNames} ref0={ref0} canPlan={canPlan} onSave={saveTeam} onClose={() => setDlg(null)} />}

@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V844** : **RAI** : « Ranger les S/N » de l'ancienne RAI (`snToRai`), « Album photo » depuis la RAI en fenêtre (`openPage("passport", { pj, page })`).
 - **V843** : **RAI** : nom des composants modifiable (`setCompLabel`), cartes par nom, S/N seulement dans la RAI ; **Album photo** = page du passeport.
 - **V842** : **En-têtes, Livrables, Achats, Turbines au téléphone** : sous-page en titre de la barre (`activeSub`), cartes de livrables (`LivCard`), Achats en Cartes, planning des turbines en cartes.
 - **V841** : **Calendrier et Gantt au téléphone** : un jour à la fois et agenda des jalons (`CalendarPhone`, `calPhone.js`), Retards en cartes (`GanttLatePhone`).

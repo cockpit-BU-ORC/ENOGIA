@@ -8,6 +8,7 @@ import { statusOf } from "../cashinLink";
 import { pjList, pjTotal, ST_LABEL } from "../cashBoardModel";
 import { Segmented, PjPlate, tableTd } from "./SharedUI";
 import { eur, fdt, pillStyle, stDot } from "../cashBoardUi";
+import { useIsPhone } from "../useIsPhone";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const card = () => ({ background: T.card, borderRadius: 20, boxShadow: T.shadowCard });
@@ -49,7 +50,7 @@ export function JalonList({ list, doc, today, fn, onGo }) {
 
 // ── Projets : une ligne par PJ (montant, encaissé, facturé, reste à facturer, prochain encaissement, avancement) ──────
 export function CashProjets({ doc, today, onPj }) {
-  const [sort, setSort] = useState({ col: "pj", dir: 1 });
+  const [sort, setSort] = useState({ col: "pj", dir: 1 }), phone = useIsPhone();
   const L = pjList(doc.rows).map(pj => { const g = groupStats(doc.rows.filter(r => r.pj === pj), today), tot = pjTotal(doc, pj), tm = Math.max(0, tot - g.epc); return { pj, g, tot, tm, owner: (doc.owners || {})[pj] || "", label: (doc.labels || {})[pj] || "", pp: tm ? g.paid / tm : 0 }; });
   const K = { pj: x => x.pj, owner: x => x.owner, n: x => x.g.paidN, tot: x => x.tot, paid: x => x.g.paid, inv: x => x.g.inv, toBill: x => x.g.toBill, next: x => x.g.next || "9", pp: x => x.pp };
   const rows = [...L].sort((a, b) => { const x = K[sort.col](a), y = K[sort.col](b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir; });
@@ -57,6 +58,19 @@ export function CashProjets({ doc, today, onPj }) {
   const td = { padding: "0 10px", height: 44, borderBottom: "1px solid " + T.ink100, fontSize: FZ.sm, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, S = stageSoft();
   const th = (k, l, num) => { const on = sort.col === k; return <th key={k} scope="col" aria-sort={on ? (sort.dir > 0 ? "ascending" : "descending") : undefined} style={{ position: "sticky", top: 0, background: T.card, fontSize: 12, fontWeight: 500, color: T.ink500, textAlign: num ? "right" : "left", padding: "0 10px", height: 34, borderBottom: "1px solid " + T.line, whiteSpace: "nowrap" }}>
     <button type="button" onClick={() => setSort(s => (s.col === k ? { col: k, dir: -s.dir } : { col: k, dir: 1 }))} style={{ border: "none", background: "transparent", cursor: "pointer", font: "inherit", color: on ? T.ink900 : "inherit", fontWeight: on ? 600 : 500, padding: 0 }}>{l} <span aria-hidden="true" style={{ opacity: on ? 1 : .5 }}>{on ? (sort.dir > 0 ? "↑" : "↓") : "↕"}</span></button></th>; };
+  // v850 (lot 9 téléphone, maquette v850-telephone-lot9) : au téléphone, une carte par PJ — encaissé / facturé en barre, reste à facturer, prochain encaissement
+  if (phone) return <section aria-label="Projets" style={{ minWidth: 0 }}>
+    <ul aria-label="Projets" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>{rows.map(x => <li key={x.pj}><button type="button" onClick={() => onPj(x.pj)} aria-label={"Ouvrir les jalons de " + x.pj}
+      style={{ all: "unset", boxSizing: "border-box", display: "block", width: "100%", cursor: "pointer", background: T.card, borderRadius: 12, padding: "10px 12px" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 28 }}><PjPlate pj={x.pj} /><span style={{ flex: 1, minWidth: 0, fontSize: FZ.sm, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.label}</span><b style={{ fontSize: FZ.sm, fontWeight: 600, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>{eur(x.tot)}</b></span>
+      <span aria-hidden="true" style={{ display: "flex", height: 8, borderRadius: 4, background: T.ink100, overflow: "hidden", marginTop: 8 }}><i style={{ width: (x.tm ? x.g.paid / x.tm * 100 : 0) + "%", background: S.finProd.solid }} /><i style={{ width: (x.tm ? x.g.inv / x.tm * 100 : 0) + "%", background: S.production.solid }} /></span>
+      <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 12px", marginTop: 8, fontSize: FZ.sm, color: T.ink900, fontVariantNumeric: "tabular-nums" }}>
+        <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Encaissé · {Math.round(x.pp * 100)} %</span>{eur(x.g.paid)}</span><span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Reste à facturer</span>{eur(x.g.toBill)}</span>
+        {x.g.inv ? <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Facturé, en attente</span>{eur(x.g.inv)}</span> : null}<span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Prochain encaissement</span>{x.g.next ? fdt(x.g.next) : "—"}</span></span>
+      <span style={{ display: "block", fontSize: 12, color: T.ink500, marginTop: 6 }}>{[x.owner, x.g.paidN + " / " + x.g.n + " jalons payés", x.g.epc ? "dont EPC " + eur(x.g.epc) : ""].filter(Boolean).join(" · ")}</span>
+    </button></li>)}</ul>
+    <div style={{ padding: "10px 2px", fontSize: FZ.xs, color: T.ink500 }}>Total : {eur(T0.t)} · encaissé {eur(T0.p)} · facturé en attente {eur(T0.i)} · reste à facturer {eur(T0.b)} (hors EPC)</div>
+  </section>;
   return <section aria-label="Projets" style={{ ...card(), minWidth: 0 }}>
     <div style={{ overflow: "auto", minWidth: 0 }}><table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", fontFamily: T.font }}>
       <thead><tr>{th("pj", "PJ")}{th("owner", "Responsable")}{th("n", "Jalons")}{th("tot", "Montant du projet", 1)}{th("paid", "Encaissé", 1)}{th("inv", "Facturé, en attente", 1)}{th("toBill", "Reste à facturer", 1)}{th("next", "Prochain encaissement")}{th("pp", "Avancement")}</tr></thead>

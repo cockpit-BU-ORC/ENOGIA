@@ -243,6 +243,9 @@ function OrdoView({ ref0, terrain, orc, orcApi, ui, me, rows, appros, canPrio, o
   };
   const tile = (l, v, sub, col) => <div style={{ ...card(), flex: "1 1 160px" }}><div style={muted}>{l}</div><div style={{ fontFamily: T.fontDisplay, fontSize: 28, fontWeight: 500, color: col || T.ink900, fontVariantNumeric: "tabular-nums" }}>{v}</div>{sub && <div style={muted}>{sub}</div>}</div>;
   const late = R.crates.filter(c => c.state === "late").length, cur = openPj && R.crates.find(c => c.pj === openPj);
+  const phone = ui && ui.isPhone ? ui.isPhone() : false; // v850 (lot 9 téléphone) : une carte par caisse
+  const apChip = L => { const wait = L.filter(a => a.statut !== "livre"), lt = L.filter(a => a.late); return !appros ? <span style={muted}>Achats non lus</span> : !L.length ? <Chip k="">aucun</Chip> : lt.length ? <Chip k="bad">{lt.length} livré{lt.length > 1 ? "s" : ""} après la date</Chip> : wait.length ? <Chip k="warn">{wait.length} attendu{wait.length > 1 ? "s" : ""}</Chip> : <Chip k="ok">tout livré</Chip>; };
+  const prioMenu = (c, i) => canPrio && <OrcMore label={"Actions : caisse " + c.pj} items={[{ label: "Monter d'un rang", onClick: () => move(c.pj, -1), disabled: i === 0, hint: i === 0 ? "Déjà en tête" : undefined }, { label: "Descendre d'un rang", onClick: () => move(c.pj, 1), disabled: i === R.crates.length - 1, hint: i === R.crates.length - 1 ? "Déjà en dernier" : undefined }, { label: "Supprimer la caisse", icon: "trash", danger: true, onClick: () => del(c) }]} />;
   return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
       {tile("Caisses à préparer", R.crates.length, "PJ arrivant dans les " + C.ORDO_WEEKS + " semaines")}
@@ -259,7 +262,19 @@ function OrdoView({ ref0, terrain, orc, orcApi, ui, me, rows, appros, canPrio, o
           <select value={o.longWeeks} disabled={!canPrio} onChange={e => saveOrdo({ longWeeks: +e.target.value })} style={{ ...inp(), minHeight: 32 }}>{[4, 6, 8, 10, 12].map(w => <option key={w} value={w}>{w} semaines</option>)}</select></label>
       </div>
       <p style={{ margin: "0 0 8px", ...muted }}>Ordre = date d'arrivée du skid dans le planning ; le stock est réservé caisse après caisse dans cet ordre.{canPrio ? " Le menu ⋯ d'une ligne change sa priorité." : ""} Une caisse doit être prête {C.READY_BEFORE} jours avant l'arrivée du skid</p>
-      {R.crates.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
+      {R.crates.length && phone ? <ul aria-label="Caisses" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>{R.crates.map((c, i) => { const [sl, sk] = ORDO_ST[c.state];
+        return <li key={c.pj} style={{ borderRadius: 12, background: T.surface, padding: "10px 12px", boxShadow: c.state === "late" ? "inset 3px 0 0 " + T.red600 : "none" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}><button type="button" onClick={() => setOpenPj(c.pj)} aria-label={"Ouvrir la caisse " + c.pj} style={{ all: "unset", position: "relative", flex: 1, minWidth: 0, cursor: "pointer", minHeight: 44, display: "flex", gap: 10, alignItems: "center" }}>
+            <CrateLogo pct={c.fillPct} ready={c.state === "ready"} late={c.state === "late"} size={36} />
+            <span style={{ minWidth: 0 }}><span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><b style={{ fontFamily: T.fontDisplay, fontWeight: 500, fontSize: 15 }}>{c.prio}</b><PlateO pj={c.pj} /><span style={{ fontSize: 13, color: T.ink700 }}>{G_SHORT[c.g] || c.gamme}</span></span>
+              {c.nom && <span style={{ display: "block", fontSize: 13, color: T.ink500 }}>{c.nom}</span>}</span></button>{prioMenu(c, i)}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8, fontSize: 14 }}>
+            <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Arrivée du skid</span>{fdO(c.arrivee)}</span>
+            <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Prête pour le</span><span style={{ color: c.state === "late" ? T.red600 : T.ink900, fontWeight: c.state === "late" ? 600 : 400 }}>{fdO(c.due)} · {inDays(c.due, today)}</span></span>
+            <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Caisse</span><Chip k={sk}>{sl}</Chip> <span style={{ fontSize: 12, color: T.ink500 }}>{c.fillPct} %</span></span>
+            <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Appros longs</span>{apChip(longs[i].L)}</span></div>
+          {c.manual && <div style={{ fontSize: 12, fontWeight: 600, color: T.amber600, marginTop: 6 }}>déplacée à la main</div>}</li>; })}</ul>
+      : R.crates.length ? <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
         <thead><tr>{["#", "PJ", "Gamme", "Arrivée du skid", "Prête pour le", "Caisse", "Appros longs", ""].map((h, i) => <th key={i} style={th}>{h}</th>)}</tr></thead>
         <tbody>{R.crates.map((c, i) => { const [sl, sk] = ORDO_ST[c.state], L = longs[i].L, wait = L.filter(a => a.statut !== "livre"), lt = L.filter(a => a.late);
           return <tr key={c.pj} onClick={() => setOpenPj(c.pj)} style={{ cursor: "pointer" }}>

@@ -7,6 +7,7 @@ import { NavIcon } from "../components/SharedUI";
 import * as K from "./stockModel";
 import { stockStatus } from "./terrainModel";
 import { useColF, FBtn, FBar } from "./colFilter"; // v594
+import { OrcMore } from "./OrcMore"; // v850
 
 const card = () => ({ background: T.card, borderRadius: 12, border: "1px solid " + T.line, padding: "14px 16px" });
 const btn = (kind = "sec") => ({ border: kind === "pri" ? "none" : "1px solid " + T.line, background: kind === "pri" ? T.navy900 : "transparent", color: kind === "pri" ? T.onFill : T.ink900,
@@ -15,6 +16,20 @@ const inp = () => ({ border: "1px solid " + T.fieldLine, borderRadius: 10, backg
 const lab = { display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 500, get color() { return T.ink700; } }; // v624 : accesseurs (clair / sombre)
 const muted = { fontSize: 12, get color() { return T.ink500; } }; // v624 : accesseurs (clair / sombre)
 const th = { textAlign: "left", fontSize: 12, fontWeight: 600, get color() { return T.ink500; }, padding: "6px 8px", get borderBottom() { return "1px solid " + T.line; }, whiteSpace: "nowrap" }; // v624 : accesseurs (clair / sombre)
+// v850 (lot 9 téléphone) : au téléphone, un article = une carte (toucher = le bac ; étiquette et modification dans ⋯)
+const PhCell = ({ l, children, right }) => <span style={{ minWidth: 0, textAlign: right ? "right" : "left" }}><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>{l}</span>{children}</span>;
+function StockCard({ a, onBin, onLabel, onEdit }) { const s = stockStatus(a), al = K.needsOrder(a);
+  return <li style={{ ...card(), padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}><button type="button" onClick={onBin} aria-label={"Ouvrir le bac : " + a.designation} style={{ all: "unset", position: "relative", flex: 1, minWidth: 0, cursor: "pointer", minHeight: 44 }}>
+      <b style={{ display: "block", fontSize: 15, fontWeight: 600, color: T.ink900 }}>{a.designation}</b>
+      <span style={{ display: "block", fontSize: 13, color: T.ink700 }}>{[a.ref, a.emplacement, K.catOf(a)].filter(Boolean).join(" · ")}</span></button>
+      <OrcMore label={"Autres actions : " + a.designation} items={[{ label: "Étiquette QR", icon: "printer", onClick: onLabel }, { label: "Modifier l'article", icon: "edit", onClick: onEdit }]} /></div>
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, fontSize: 14, fontVariantNumeric: "tabular-nums" }}>
+      <PhCell l="État"><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Dot s={s} />{K.ST_LBL[s]}</span></PhCell>
+      <PhCell l="Stock" right><b>{a.qty == null ? "?" : a.qty}</b> <span style={{ color: T.ink500 }}>/ {a.seuil || 0}{a.seuilMax ? "–" + a.seuilMax : ""}</span></PhCell>
+      <PhCell l="À commander" right>{al ? <b>{K.toOrder(a)}</b> : "—"}</PhCell></div>
+    {(a.fournisseur || a.manque) && <div style={{ fontSize: 13, color: T.ink700 }}>{a.fournisseur || ""}{a.refFournisseur ? " · réf. " + a.refFournisseur : ""}{a.manque && <b style={{ color: T.red600, fontWeight: 600 }}>{a.fournisseur ? " · " : ""}manque signalé</b>}</div>}
+  </li>; }
 const td = { padding: "8px", get borderBottom() { return "1px solid " + T.line; }, fontVariantNumeric: "tabular-nums" }; // v624 : accesseurs (clair / sombre)
 const DOT = () => ({ rupture: T.red600, a_commander: T.amber500, commande: T.info600, ok: T.emerald600, inv: T.ink500 });
 const Dot = ({ s }) => <span title={K.ST_LBL[s]} aria-label={K.ST_LBL[s]} style={{ display: "inline-block", width: 10, height: 10, borderRadius: 99, background: DOT()[s], flexShrink: 0 }} />;
@@ -36,7 +51,7 @@ export function StockTab({ terrain, orcApi, ui, ref0, machines, bin, setBin }) {
   const scan = async () => { const t = await ui.scanQR(); if (!t) return; const m = String(t).match(/[?&]stk=([^&]+)/); if (m) setBin({ id: decodeURIComponent(m[1]) }); else ui.notify("Ce QR code n'est pas une étiquette de bac", "warn"); };
   const sortTh = (k, l, right) => <th style={{ ...th, textAlign: right ? "right" : "left" }} aria-sort={sort.k === k ? (sort.dir > 0 ? "ascending" : "descending") : "none"}>
     <button type="button" onClick={() => setSort(s => s.k === k ? { k, dir: -s.dir } : { k, dir: 1 })} style={{ all: "unset", position: "relative", cursor: "pointer" }}>{l}{sort.k === k ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button>{(k === "empl" || k === "four") && <> <FBtn label={l} col={k} fc={fc} bare /></>}</th>;
-  const og = view === "order" ? K.orderGroups(list, { q, cat }) : null;
+  const og = view === "order" ? K.orderGroups(list, { q, cat }) : null, phone = ui && ui.isPhone ? ui.isPhone() : false; // v850
   return (<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
       <span style={{ flex: 1, minWidth: 200, ...muted }}>{list.length} article{list.length > 1 ? "s" : ""} · relié aux manques pièces et aux andons</span>
@@ -58,13 +73,14 @@ export function StockTab({ terrain, orcApi, ui, ref0, machines, bin, setBin }) {
     : view === "list" ? <div style={card()}>
       <div style={{ ...muted, marginBottom: 8 }}>{L.length} article{L.length > 1 ? "s" : ""}{q || cat || stat ? " (filtrés)" : ""} · touchez une ligne pour faire une sortie, une entrée ou un inventaire</div>
       <FBar fc={fc} labels={{ empl: "Empl.", four: "Fournisseur" }} />
-      <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{sortTh("stat", "État")}{sortTh("ref", "Réf. ENOGIA")}{sortTh("des", "Désignation")}{sortTh("empl", "Empl.")}{sortTh("qty", "Qté", true)}<th style={{ ...th, textAlign: "right" }}>Min / Max</th><th style={{ ...th, textAlign: "right" }}>À commander</th>{sortTh("four", "Fournisseur")}<th style={th}><span className="enogia-sr">Actions</span></th></tr></thead>
+      {phone ? <ul aria-label="Articles" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>{fc.rows.slice(0, limit).map(a => <StockCard key={a.id} a={a} onBin={() => setBin({ id: a.id })} onLabel={() => labels([a])} onEdit={() => setEdit({ a })} />)}</ul>
+      : <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{sortTh("stat", "État")}{sortTh("ref", "Réf. ENOGIA")}{sortTh("des", "Désignation")}{sortTh("empl", "Empl.")}{sortTh("qty", "Qté", true)}<th style={{ ...th, textAlign: "right" }}>Min / Max</th><th style={{ ...th, textAlign: "right" }}>À commander</th>{sortTh("four", "Fournisseur")}<th style={th}><span className="enogia-sr">Actions</span></th></tr></thead>
         <tbody>{fc.rows.slice(0, limit).map(a => { const s = stockStatus(a), al = K.needsOrder(a);
           return <tr key={a.id} className="e-act-scope"><td style={td}><Dot s={s} /></td><td style={{ ...td, fontFamily: T.fontMono }}><button type="button" onClick={() => setBin({ id: a.id })} style={{ all: "unset", position: "relative", cursor: "pointer", textDecoration: "underline" }} aria-label={"Ouvrir le bac : " + a.designation}>{a.ref || "—"}</button></td>
             <td style={td}>{a.designation}<div style={muted}>{K.catOf(a)}{a.manque && <b style={{ color: T.red600 }}> · manque signalé</b>}{a.forceOrder ? " · bac vide" : ""}</div></td><td style={td}>{a.emplacement || "—"}</td>
             <td style={{ ...td, textAlign: "right", fontWeight: 600 }}>{a.qty == null ? "?" : a.qty}</td><td style={{ ...td, textAlign: "right" }}>{a.seuil || 0}{a.seuilMax ? " / " + a.seuilMax : ""}</td><td style={{ ...td, textAlign: "right" }}>{al && <b>{K.toOrder(a)}</b>}</td>
             <td style={td}>{a.fournisseur || ""}<div style={muted}>{a.refFournisseur || ""}</div></td>
-            <td style={{ ...td, whiteSpace: "nowrap", textAlign: "right" }}><button type="button" className="e-act" onClick={() => labels([a])} aria-label={"Étiquette QR : " + a.designation} title="Étiquette QR" style={{ ...btn(), border: "none", color: T.ink700, minHeight: 32, padding: "0 6px" }}><NavIcon name="printer" size={14} /></button><button type="button" className="e-act" onClick={() => setEdit({ a })} aria-label={"Modifier : " + a.designation} title="Modifier" style={{ ...btn(), border: "none", color: T.ink700, minHeight: 32, padding: "0 6px" }}><NavIcon name="edit" size={14} /></button></td></tr>; })}</tbody></table></div>
+            <td style={{ ...td, whiteSpace: "nowrap", textAlign: "right" }}><button type="button" className="e-act" onClick={() => labels([a])} aria-label={"Étiquette QR : " + a.designation} title="Étiquette QR" style={{ ...btn(), border: "none", color: T.ink700, minHeight: 32, padding: "0 6px" }}><NavIcon name="printer" size={14} /></button><button type="button" className="e-act" onClick={() => setEdit({ a })} aria-label={"Modifier : " + a.designation} title="Modifier" style={{ ...btn(), border: "none", color: T.ink700, minHeight: 32, padding: "0 6px" }}><NavIcon name="edit" size={14} /></button></td></tr>; })}</tbody></table></div>}
       {L.length > limit && <button type="button" onClick={() => setLimit(n => n + 200)} style={{ ...btn(), marginTop: 10 }}>Afficher {Math.min(200, L.length - limit)} articles de plus ({L.length - limit} restants)</button>}
     </div>
     : view === "order" ? <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -73,8 +89,11 @@ export function StockTab({ terrain, orcApi, ui, ref0, machines, bin, setBin }) {
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}><b style={{ flex: 1 }}>{f}</b><span style={muted}>{og.groups[f].length} réf.</span>
           <button type="button" onClick={async () => { const ok = await ui.copy(K.orderText(list, f)); ui.notify(ok ? "Commande " + f + " copiée (" + K.orderLines(list, f).length + " lignes)" : "Copie impossible", ok ? "ok" : "warn"); }} style={btn()}>Copier la commande</button>
           <button type="button" onClick={async () => { const Lf = K.orderLines(list, f); if (!Lf.length || !(await ui.confirm({ title: "Marquer " + Lf.length + " article(s) " + f + " comme commandés ?", confirmLabel: "Marquer commandé" }))) return; for (const a of Lf) await put(K.orderedPatch(a)); ui.notify(Lf.length + " article(s) passés en « Commandé »", "ok"); }} style={btn("pri")}>Marquer commandé</button></div>
-        <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["", "Réf. ENOGIA", "Désignation", "Réf. fournisseur", "Stock", "Min / Max", "MOQ", "À commander"].map((h, i) => <th key={i} style={{ ...th, textAlign: i >= 4 ? "right" : "left" }}>{h}</th>)}</tr></thead>
-          <tbody>{og.groups[f].map(a => <tr key={a.id}><td style={td}><Dot s={stockStatus(a)} /></td><td style={{ ...td, fontFamily: T.fontMono }}>{a.ref}</td><td style={td}>{a.designation}</td><td style={td}>{a.refFournisseur || "—"}</td><td style={{ ...td, textAlign: "right" }}>{a.qty == null ? "?" : a.qty}</td><td style={{ ...td, textAlign: "right" }}>{a.seuil || 0}{a.seuilMax ? " / " + a.seuilMax : ""}</td><td style={{ ...td, textAlign: "right" }}>{a.moq || "—"}</td><td style={{ ...td, textAlign: "right", fontWeight: 600 }}>{K.toOrder(a)}</td></tr>)}</tbody></table></div>
+        {phone ? og.groups[f].map(a => <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 10, borderTop: "1px solid " + T.line, padding: "8px 0", fontSize: 14 }}><Dot s={stockStatus(a)} />
+          <span style={{ flex: 1, minWidth: 0 }}>{a.designation}<span style={{ display: "block", fontSize: 12, color: T.ink500 }}>{[a.ref, a.refFournisseur && "réf. " + a.refFournisseur, "stock " + (a.qty == null ? "?" : a.qty), a.moq && "MOQ " + a.moq].filter(Boolean).join(" · ")}</span></span>
+          <b style={{ fontVariantNumeric: "tabular-nums" }}>{K.toOrder(a)}</b></div>)
+        : <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}><thead><tr>{["", "Réf. ENOGIA", "Désignation", "Réf. fournisseur", "Stock", "Min / Max", "MOQ", "À commander"].map((h, i) => <th key={i} style={{ ...th, textAlign: i >= 4 ? "right" : "left" }}>{h}</th>)}</tr></thead>
+          <tbody>{og.groups[f].map(a => <tr key={a.id}><td style={td}><Dot s={stockStatus(a)} /></td><td style={{ ...td, fontFamily: T.fontMono }}>{a.ref}</td><td style={td}>{a.designation}</td><td style={td}>{a.refFournisseur || "—"}</td><td style={{ ...td, textAlign: "right" }}>{a.qty == null ? "?" : a.qty}</td><td style={{ ...td, textAlign: "right" }}>{a.seuil || 0}{a.seuilMax ? " / " + a.seuilMax : ""}</td><td style={{ ...td, textAlign: "right" }}>{a.moq || "—"}</td><td style={{ ...td, textAlign: "right", fontWeight: 600 }}>{K.toOrder(a)}</td></tr>)}</tbody></table></div>}
       </section>) : <div style={{ ...card(), color: T.emerald600, fontSize: FZF.sm }}>Rien à commander : tous les articles sont au-dessus de leur seuil</div>}
       {og.onOrder.length > 0 && <section aria-label="En commande" style={card()}><b>En commande · {og.onOrder.length} réf.</b>
         {og.onOrder.map(a => <div key={a.id} style={{ display: "flex", gap: 10, alignItems: "center", borderTop: "1px solid " + T.line, padding: "8px 0", flexWrap: "wrap" }}><span style={{ fontFamily: T.fontMono }}>{a.ref}</span><span style={{ flex: 1 }}>{a.designation}</span><span style={muted}>{a.fournisseur || ""}</span><span style={muted}>stock {a.qty ?? "?"}</span>

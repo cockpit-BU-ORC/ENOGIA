@@ -81,4 +81,6 @@ const Atelier3D = lazyPage(() => import("./prodOrcAtelier"));
 // v585 : export SVG d un dessin du kit (la page du kit ne lit pas le HTML elle-même)
 const SVG_HEAD = '<?xml version="1.0" encoding="UTF-8"?>' + String.fromCharCode(10);
 const downloadSvg = (el, name) => { if (el && el.outerHTML) download(name, SVG_HEAD + el.outerHTML, "image/svg+xml"); };
-export const ORC_UI = { PlanSwitch, confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv, cellAt, fullscreen, download, downloadSvg, printMachineLabel, SerialScan, Viewer3D, Atelier3D };
+// v850 (lot 9 téléphone) : la page du kit ne lit pas la fenêtre ; elle demande au site si l'écran est un téléphone (≤ 700 px)
+const isPhone = () => { try { return !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches); } catch (e) { return false; } };
+export const ORC_UI = { isPhone, PlanSwitch, confirm: askConfirm, notify, print: () => window.print(), lsGet, lsSet, compressImage, qrDataUrl, printBinLabels, scanQR, copy, link: orcLink, takeParam, downloadCsv, cellAt, fullscreen, download, downloadSvg, printMachineLabel, SerialScan, Viewer3D, Atelier3D };

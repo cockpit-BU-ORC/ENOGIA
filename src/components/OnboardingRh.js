@@ -252,6 +252,17 @@ const inp = () => ({ border: "1px solid " + T.line, borderRadius: 8, background:
 const dateInp = () => ({ ...inp(), fontFamily: T.fontMono, fontSize: FZF.xs });
 const lab = () => ({ display: "flex", flexDirection: "column", gap: 4, fontSize: FZF.xs, color: T.ink500, minWidth: 0 }); // v691 : lu au rendu (clair / sombre)
 const srOnly = { position: "absolute", left: -9999 };
+// v850 (lot 9 téléphone) : au téléphone (≤ 700 px), les tableaux de la page passent en cartes (garde typeof window, comme plus bas)
+const PHONE_Q = "(max-width: 700px)";
+const phoneNow = () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(PHONE_Q).matches : false);
+function usePhone() {
+  const [p, setP] = useState(phoneNow);
+  useEffect(() => { if (typeof window === "undefined" || !window.matchMedia) return undefined; const m = window.matchMedia(PHONE_Q), on = () => setP(m.matches);
+    if (m.addEventListener) m.addEventListener("change", on); else m.addListener(on);
+    return () => { if (m.removeEventListener) m.removeEventListener("change", on); else m.removeListener(on); }; }, []);
+  return p;
+}
+const phCardS = () => ({ background: T.card, border: "1px solid " + T.line, borderRadius: 12, padding: "10px 12px", boxSizing: "border-box", width: "100%" });
 const h2 = () => ({ fontFamily: T.fontDisplay, fontSize: FZF.md, fontWeight: 500, color: T.ink900 });
 const small = () => ({ margin: 0, fontSize: FZF.sm, color: T.ink700 });
 const mono = () => ({ fontSize: FZF.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }); // v791 : dates en mots (plus de police à chasse fixe)
@@ -814,7 +825,7 @@ function VoirCommeRessource({ all, voir, setVoir, taches, alerteJ, etonJ, canEdi
 // liste des arrivées
 function Arrivees({ doc, taches, alerteJ, etonJ, canEdit, me, api, openId, setOpenId, role = "gestion", moi, onVoirManager }) {
   const gere = role === "gestion";
-  const [quoi, setQuoi] = useState("encours"), [voir, setVoir] = useState(null);
+  const [quoi, setQuoi] = useState("encours"), [voir, setVoir] = useState(null), phone = usePhone();
   // vue manager : seulement les arrivées confirmées dont il est le manager
   const all = useMemo(() => Object.entries(doc.arrivees || {}).map(([id, a]) => ({ ...a, id })).filter(a => gere || (confirmee(a) && norm(a.manager) === norm(moi))), [doc.arrivees, gere, moi]);
   const today = todayIso();
@@ -855,7 +866,19 @@ function Arrivees({ doc, taches, alerteJ, etonJ, canEdit, me, api, openId, setOp
     {/* v791 (maquette v791, A1) : cinq colonnes ; poste · service · contrat · manager en ligne grise sous le nom ; rapport et prochaine échéance sous l'étape ; filtres au-dessus */}
     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: FZF.xs, color: T.ink500 }}>Filtrer :{(gere ? [["statut", "Statut"]] : []).concat([["service", "Service"], ["contrat", "Contrat"], ["manager", "Manager"], ["etape", "Étape"], ["rapport", "Rapport"]]).map(([c, l]) => <FBtn key={c} label={l} col={c} fc={fc} />)}</div>
     <FBar fc={fc} labels={{ statut: "Statut", service: "Service", contrat: "Contrat", manager: "Manager", etape: "Étape en cours", rapport: "Rapport d'étonnement" }} />
-    <div style={{ ...card(), padding: "0 6px" }}>
+    {phone && fc.rows.length ? <ul aria-label="Arrivées" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+      {/* v850 (lot 9 téléphone) : une carte par arrivée (nom, date, poste · manager, avancement en barre, étape et prochaine échéance) */}
+      {fc.rows.map(({ a, g, e, etape, r }) => {
+        return <li key={a.id}><button type="button" onClick={() => setOpenId(a.id)} aria-label={"Ouvrir la fiche de " + (a.nom || "Sans nom")} style={{ ...phCardS(), display: "block", textAlign: "left", cursor: "pointer", fontFamily: T.font, color: T.ink900, minHeight: 44 }}>
+          <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ flex: 1, minWidth: 0, fontSize: FZF.md, fontWeight: 600 }}>{a.nom || "Sans nom"}</b>
+            <span style={{ fontSize: FZF.sm, color: T.ink700, whiteSpace: "nowrap" }}>{okDate(a.arrivee) ? (a.arrivee >= today ? "arrive le " : "arrivée le ") + fd(a.arrivee) : "date à fixer"}</span></span>
+          <span style={{ display: "block", fontSize: FZF.sm, color: T.ink700, marginTop: 2 }}>{[a.poste, a.manager ? "manager : " + a.manager : ""].filter(Boolean).join(" · ") || "—"}</span>
+          {gere && !confirmee(a) && <span style={{ ...pill("warn"), marginTop: 4 }}><Dot c={T.amber600} />En préparation</span>}
+          <span style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}><Bar pct={g.pct} tone={g.fini ? "ok" : ""} /><span style={{ fontSize: FZF.xs, color: T.ink700, fontVariantNumeric: "tabular-nums" }}>{g.pct} %</span>
+            {e.retard ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FZF.xs, color: T.red600, fontWeight: 600 }}><Dot c={T.red600} late />{e.retard} en retard</span> : null}</span>
+          <span style={{ display: "block", fontSize: FZF.xs, color: T.ink500, marginTop: 4 }}>{g.fini ? "parcours fini" : [etape, g.total ? g.done + " éléments sur " + g.total : "", e.next ? "prochaine : " + e.next.t.l + ", " + fd(e.next.ech) : ""].filter(Boolean).join(" · ")}{r.st !== "afaire" && RAP_TXT[r.st] ? <span style={{ color: r.tone === "bad" ? T.red600 : T.ink500 }}> · rapport : {String(RAP_TXT[r.st]).toLowerCase()}</span> : null}</span>
+        </button></li>; })}</ul>
+    : <div style={{ ...card(), padding: "0 6px" }}>
       {fc.rows.length ? <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead><tr><FTh label="Arrivée" col="nom" fc={fc} style={tableTh()} nofilter /><FTh label="Date" col="arrivee" fc={fc} style={tableTh()} nofilter />
           <FTh label="Avancement" col="pct" fc={fc} style={tableTh()} nofilter /><FTh label="En retard" col="retard" fc={fc} style={tableTh({ num: true })} nofilter /><th style={tableTh()}>Étape en cours</th></tr></thead>
@@ -870,13 +893,13 @@ function Arrivees({ doc, taches, alerteJ, etonJ, canEdit, me, api, openId, setOp
             {(e.next || (r.st !== "afaire" && RAP_TXT[r.st])) && <div style={{ fontSize: FZF.xs, color: T.ink500, marginTop: 2 }}>{e.next ? "prochaine : " + e.next.t.l + ", " + fd(e.next.ech) : ""}{e.next && r.st !== "afaire" ? " · " : ""}{r.st !== "afaire" && RAP_TXT[r.st] ? <span style={{ color: r.tone === "bad" ? T.red600 : T.ink500 }}>rapport : {String(RAP_TXT[r.st]).toLowerCase()}</span> : null}</div>}</td>
         </tr>)}</tbody></table>
         : <p style={{ margin: 0, padding: 20, color: T.ink500, fontSize: FZF.sm }}>{all.length ? "Aucune arrivée dans ce filtre" : gere ? "Aucune arrivée pour l'instant : « Nouvelle arrivée » ouvre une fiche" : "Aucune arrivée confirmée dans votre équipe pour l'instant"}</p>}
-    </div>
+    </div>}
   </div>;
 }
 
 // parcours type : tâches par étape et catégorie, type, responsable, échéance par rapport à l'arrivée
 function Parcours({ doc, taches, canEdit, api }) {
-  const saved = Object.keys(doc.taches || {}).length > 0, [sure, setSure] = useState(null);
+  const saved = Object.keys(doc.taches || {}).length > 0, [sure, setSure] = useState(null), phone = usePhone();
   const strip = t => { const { id, ...v } = t; return v; };
   // le parcours de départ s'enregistre en entier au premier changement
   const ensure = async () => { if (saved) return; for (const t of PARCOURS_DEPART) await api.put("taches", t.id, strip(t)); };
@@ -894,7 +917,22 @@ function Parcours({ doc, taches, canEdit, api }) {
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}><b style={h2()}>{c[2]}</b>
             <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{L.length} élément{L.length > 1 ? "s" : ""}</span><span style={{ flex: 1 }} />
             {canEdit && <button type="button" onClick={() => add(c)} style={bt()}>＋ Élément</button>}</div>
-          {L.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 780 }}>
+          {L.length && phone ? <ul aria-label={"Éléments : " + c[2]} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+            {/* v850 (lot 9 téléphone) : une carte par élément (libellé, type, responsable, jours / arrivée, ordre et retrait) */}
+            {L.map((t, i) => <li key={t.id} style={{ ...phCardS(), background: T.surfaceAlt || T.card }}>
+              {canEdit ? <input defaultValue={t.l} key={t.l} aria-label="Libellé" onBlur={ev => { const v = ev.target.value.trim(); if (v && v !== t.l) put(t, { l: v }); }} style={{ ...inp(), minHeight: 44, fontWeight: 600 }} /> : <b style={{ fontSize: FZF.md, fontWeight: 600 }}>{t.l}</b>}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+                <label style={lab()}>Type{canEdit ? <select value={t.type || "tache"} onChange={ev => put(t, { type: ev.target.value })} style={{ ...inp(), minHeight: 44 }}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> : <span style={{ fontSize: FZF.sm, color: T.ink900 }}>{TYPE_LABEL[t.type || "tache"]}</span>}</label>
+                <label style={lab()}>Jours / arrivée{canEdit ? <input type="number" defaultValue={t.j} key={String(t.j)} onBlur={ev => { const v = Number(ev.target.value); if (!isNaN(v) && v !== Number(t.j)) put(t, { j: v }); }} style={{ ...inp(), minHeight: 44, textAlign: "right" }} /> : <span style={{ fontSize: FZF.sm, color: T.ink900 }}>{t.j}</span>}</label>
+                <label style={{ ...lab(), gridColumn: "1 / -1" }}>Responsable{canEdit ? <select value={t.resp || ""} onChange={ev => put(t, { resp: ev.target.value })} style={{ ...inp(), minHeight: 44 }}>{RESPONSABLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> : <span style={{ fontSize: FZF.sm, color: T.ink900 }}>{RESP_LABEL[t.resp] || "—"}</span>}</label>
+              </div>
+              {canEdit && <div style={{ display: "flex", gap: 4, justifyContent: "flex-end", marginTop: 6 }}>{sure === t.id
+                ? <><button type="button" onClick={() => { setSure(null); del(t); }} style={{ ...bt("danger"), minHeight: 44 }}>Retirer</button><button type="button" onClick={() => setSure(null)} style={{ ...bt("ghost"), minHeight: 44 }}>Garder</button></>
+                : <><button type="button" disabled={!i} title={i ? undefined : "Déjà en tête"} onClick={() => move(t, -1, L)} aria-label={"Monter « " + t.l + " »"} style={{ ...bt("ghost"), minWidth: 44, minHeight: 44 }}>↑</button>
+                  <button type="button" disabled={i === L.length - 1} title={i < L.length - 1 ? undefined : "Déjà en dernier"} onClick={() => move(t, 1, L)} aria-label={"Descendre « " + t.l + " »"} style={{ ...bt("ghost"), minWidth: 44, minHeight: 44 }}>↓</button>
+                  <button type="button" onClick={() => setSure(t.id)} aria-label={"Retirer « " + t.l + " »"} title="Retirer" style={{ ...bt("ghost"), color: T.red600, minWidth: 44, minHeight: 44 }}><NavIcon name="close" size={16} /></button></>}</div>}
+            </li>)}</ul>
+          : L.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 780 }}>
             <thead><tr><th style={tableTh()}>Élément</th><th style={tableTh()}>Type</th><th style={tableTh()}>Responsable</th><th style={tableTh({ num: true })}>Jours / arrivée</th><th style={tableTh()}><span style={srOnly}>Actions</span></th></tr></thead>
             <tbody>{L.map((t, i) => <tr key={t.id}>
               <td style={tdS()}>{canEdit ? <input defaultValue={t.l} key={t.l} aria-label="Libellé" onBlur={ev => { const v = ev.target.value.trim(); if (v && v !== t.l) put(t, { l: v }); }} style={inp()} /> : t.l}</td>
@@ -917,7 +955,7 @@ function Parcours({ doc, taches, canEdit, api }) {
 // équipe BU ORC : liste de choix. Collage depuis Excel (Collaborateur, Poste, Équipe, Manager) : les noms et postes en capitales
 // sont remis en casse normale et le service de chacun se déduit de la chaîne des managers (pôle du responsable rattaché à la direction)
 function Annuaire({ annuaire, saved, canEdit, api }) {
-  const [paste, setPaste] = useState(""), [msg, setMsg] = useState("");
+  const [paste, setPaste] = useState(""), [msg, setMsg] = useState(""), phone = usePhone();
   const ensure = async () => { if (saved) return; for (const x of annuaire) { const { id, ...o } = x; await api.put("annuaire", id, o); } };
   const importer = async () => {
     await ensure();
@@ -957,7 +995,19 @@ function Annuaire({ annuaire, saved, canEdit, api }) {
         <button type="button" onClick={() => setSelA(new Set())} style={bt("ghost")}>Tout désélectionner</button></>}
       {undo && !selA.size && <><span style={{ fontSize: FZF.sm, color: T.ink700 }}>{undo.txt}</span><button type="button" onClick={annuler} style={bt()}>Annuler</button></>}
     </div>}
-    {annuaire.length > 0 && <div style={{ overflowX: "auto", maxHeight: 560, overflowY: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980 }}>
+    {annuaire.length > 0 && phone ? <ul aria-label="Équipe BU ORC" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+      {/* v850 (lot 9 téléphone) : une carte par personne ; les champs en colonne avec leur libellé ; sélection et retrait en tête de carte */}
+      {annuaire.map(x => <li key={x.id} style={{ ...phCardS(), background: selA.has(x.id) ? T.red100 : T.surfaceAlt || T.card }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          {canEdit && <label style={{ display: "inline-grid", placeItems: "center", width: 44, height: 44, cursor: "pointer", flex: "none" }}><input type="checkbox" aria-label={"Sélectionner " + (x.nom || "")} checked={selA.has(x.id)} onChange={() => flipSel(x.id)} style={{ width: 18, height: 18, margin: 0 }} /></label>}
+          <b style={{ flex: 1, minWidth: 0, fontSize: FZF.md, fontWeight: 600, overflowWrap: "anywhere" }}>{x.nom || "Sans nom"}</b>
+          {canEdit && <button type="button" disabled={busy} onClick={() => retirer([x], (x.nom || "Ligne") + " retiré")} aria-label={"Retirer : " + (x.nom || "")} title="Retirer (Annuler possible)" style={{ ...bt("ghost"), color: T.red600, minWidth: 44, minHeight: 44 }}><NavIcon name="close" size={16} /></button>}
+        </div>
+        <div style={{ display: "grid", gap: 8, marginTop: 4 }}>{COLS.map(([k, l]) => <label key={k} style={lab()}>{l}{canEdit
+          ? <input defaultValue={x[k] || ""} key={x[k] || ""} maxLength={120} placeholder={k === "email" ? emailSuppose(x.nom) : undefined} list={k === "manager" ? "onb-dl-noms" : k === "service" ? "onb-dl-services" : undefined} onBlur={e => put(x, k, e.target.value.trim())} style={{ ...inp(), minHeight: 44 }} />
+          : <span style={{ fontSize: FZF.sm, color: T.ink900, overflowWrap: "anywhere" }}>{x[k] || "—"}</span>}</label>)}</div>
+      </li>)}</ul>
+    : annuaire.length > 0 && <div style={{ overflowX: "auto", maxHeight: 560, overflowY: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980 }}>
       <thead><tr>{canEdit && <th style={{ ...tableTh({ sticky: true }), width: 36 }}><label style={{ display: "inline-flex", padding: 4, cursor: "pointer" }}><input type="checkbox" aria-label="Tout sélectionner" checked={selA.size > 0 && selA.size === annuaire.length} onChange={e => setSelA(e.target.checked ? new Set(annuaire.map(x => x.id)) : new Set())} style={{ width: 16, height: 16, margin: 0 }} /></label></th>}
         {COLS.map(([k, l]) => <th key={k} style={tableTh({ sticky: true })}>{l}</th>)}{canEdit && <th style={{ ...tableTh({ sticky: true }), width: 48 }}><span style={srOnly}>Retirer</span></th>}</tr></thead>
       <tbody>{annuaire.map(x => <tr key={x.id} style={{ background: selA.has(x.id) ? T.red100 : "transparent" }}>{canEdit && <td style={tdS()}><label style={{ display: "inline-flex", padding: 4, cursor: "pointer" }}><input type="checkbox" aria-label={"Sélectionner " + (x.nom || "")} checked={selA.has(x.id)} onChange={() => flipSel(x.id)} style={{ width: 16, height: 16, margin: 0 }} /></label></td>}{COLS.map(([k, l]) => <td key={k} style={tdS()}>{canEdit
@@ -1050,13 +1100,30 @@ function OrgPole({ c, k, team, kids, onPerson }) {
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 14px 10px", borderTop: "1px solid " + T.line }}><OrgTag bu={c.bu} /><span style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums" }}>{team.length + 1} pers.</span></div>
   </div></div>;
 }
+// v850 (lot 9 téléphone) : au téléphone, l'organigramme se lit en liste emboîtée (responsable, poste, nombre de personnes ; trait à gauche par niveau)
+function OrgLigne({ p, n, onPerson, col, lead }) {
+  return <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "4px 0" }}><OrgAv nom={p.nom} size={lead ? 32 : 26} col={col} />
+    <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: lead ? FZF.md : FZF.sm, fontWeight: lead ? 600 : 500, color: T.ink900 }}>{nomBtn(p, onPerson, { minHeight: 24 })}</div>
+      <div style={{ fontSize: 12, color: T.ink500 }}>{[p.pole && lead ? p.pole : "", p.poste].filter(Boolean).join(" · ")}</div></div>
+    {n > 1 && <span style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{n} pers.</span>}</div>;
+}
+function OrgBranche({ p, d, kids, all, onPerson, col }) {
+  const K = kids(p).sort((x, y) => all(y).length - all(x).length || String(x.nom).localeCompare(String(y.nom), "fr"));
+  return <li style={{ listStyle: "none" }}><OrgLigne p={p} n={all(p).length + 1} onPerson={onPerson} col={col} lead={d < 2} />
+    {K.length > 0 && d < 10 && <ul style={{ margin: "0 0 0 12px", padding: "0 0 0 12px", borderLeft: "2px solid " + T.line }}>{K.map(c => <OrgBranche key={c.id} p={c} d={d + 1} kids={kids} all={all} onPerson={onPerson} col={col} />)}</ul>}</li>;
+}
 function Organigramme({ annuaire, onPerson, avecParcours }) {
-  const A = annuaire || [], byNom = new Map(A.map(x => [norm(x.nom), x]));
+  const A = annuaire || [], byNom = new Map(A.map(x => [norm(x.nom), x])), phone = usePhone();
   const kids = p => A.filter(x => norm(x.manager) === norm(p.nom) && norm(x.nom) !== norm(p.nom));
   const all = (p, d = 0) => (d > 10 ? [] : kids(p).sort((x, y) => all(y, d + 1).length - all(x, d + 1).length || String(x.nom).localeCompare(String(y.nom), "fr")).flatMap(c => [c, ...all(c, d + 1)]));
   const roots = A.filter(x => !String(x.manager || "").trim() || !byNom.has(norm(x.manager))).sort((x, y) => all(y).length - all(x).length);
   if (!A.length) return <div style={{ ...card(), color: T.ink500, fontSize: FZF.sm }}>L'organigramme se construit à partir de l'annuaire : collez l'équipe dans Réglages › Annuaire (nom, poste, BU, manager).</div>;
   let k = 0;
+  if (phone) return <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{A.length} personne{A.length > 1 ? "s" : ""} · touchez un nom pour ouvrir sa page{avecParcours ? " (" + avecParcours + " avec un parcours d'intégration)" : ""}</span>
+    {roots.map(r => <ul key={r.id} aria-label={"Organigramme : " + r.nom} style={{ ...card(), margin: 0, padding: "6px 12px" }}>
+      {kids(r).length ? <OrgBranche p={r} d={0} kids={kids} all={all} onPerson={onPerson} col={T.teal500} /> : <li style={{ listStyle: "none" }}><OrgLigne p={r} n={1} onPerson={onPerson} col={T.teal500} lead /></li>}</ul>)}
+  </div>;
   return <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
     <style>{ORG_CSS}</style>
     <span style={{ fontSize: FZF.xs, color: T.ink500 }}>{A.length} personne{A.length > 1 ? "s" : ""} · cliquez sur un nom pour ouvrir sa page{avecParcours ? " (" + avecParcours + " avec un parcours d'intégration)" : ""} · nom d'un pôle : colonne « Pôle » de Réglages › Annuaire</span>

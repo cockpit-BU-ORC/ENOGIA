@@ -19,6 +19,7 @@ import { useFitHeight } from "../fitHeight";
 import { AF } from "../autoFocusOk";
 import { MoreMenu } from "./MoreMenu";
 import { nameFromEmail } from "../mentions";
+import { useIsPhone } from "../useIsPhone";
 
 const card = { get background() { return T.card; }, borderRadius: 12, padding: "14px 16px", minWidth: 0  }; // v346 : accesseurs (suivent le clair / sombre)
 const h3 = { margin: "0 0 4px", fontFamily: T.fontDisplay, fontSize: 16, fontWeight: 600, get color() { return T.ink900; } }; // v433 (audit, C1) : accesseur, sinon le titre garde l'encre du clair en sombre
@@ -46,7 +47,21 @@ function WhoHasWhat({ rows, roleName, onRole }) {
   const sortBy = { admin: r => r.admin, ...Object.fromEntries(ACCESS_PAGES.map(p => [p.id, r => LV_RANK[r.lv[p.id]]])) };
   const fc = useColFilters(rows, { ...get, ...sortBy }, { sortBy });
   const [fitRef, fitH] = useFitHeight({ min: 320 });
-  const nAdm = rows.filter(r => !r.owner && r.admin > 0).length;
+  const nAdm = rows.filter(r => !r.owner && r.admin > 0).length, phone = useIsPhone();
+  // v850 (lot 9 téléphone, maquette v850-telephone-lot9) : au téléphone, une carte par personne — rôle, puis ses pages groupées par niveau
+  const byLv = r => ["a", "w", "r"].map(l => [l, ACCESS_PAGES.filter(p => r.lv[p.id] === l).map(p => p.l)]).filter(([, a]) => a.length);
+  if (phone) return <section style={{ display: "flex", flexDirection: "column", gap: 8 }} aria-labelledby="qui-h">
+    <h2 id="qui-h" style={h3}>Qui a quoi</h2>
+    <p style={{ ...hint, margin: 0 }}>Le niveau de chaque personne sur chaque page, tiré de son rôle (brouillon compris). Toucher un rôle ouvre ses accès</p>
+    <FilterChips fc={fc} labels={{ role: "Rôle" }} />
+    <ul aria-label="Qui a quoi" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+      {fc.rows.map(r => <li key={r.email} style={{ background: T.card, borderRadius: 12, padding: "10px 12px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 32 }}><b style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, color: T.ink900, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name || r.email}</b>
+          {r.owner ? <span style={{ fontSize: 13, color: T.ink700 }}>Propriétaire</span> : <button type="button" onClick={() => onRole(r.role)} style={{ all: "unset", position: "relative", cursor: "pointer", fontSize: 13, color: T.ink700, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 3, minHeight: 44, display: "inline-flex", alignItems: "center" }}>{roleName(r.role)}</button>}</div>
+        {r.owner ? <div style={{ fontSize: 13, color: T.ink700 }}>Admin partout</div> : byLv(r).map(([l, a]) => <div key={l} style={{ fontSize: 13, color: T.ink700, marginTop: 2 }}><span style={{ color: T.ink900, fontWeight: l === "a" ? 600 : 500 }}>{LEVEL_LABEL[l]}</span> : {a.join(", ")}</div>)}
+        {!r.owner && !byLv(r).length && <div style={{ fontSize: 13, color: T.ink500 }}>Aucune page</div>}
+      </li>)}</ul>
+  </section>;
   return <section style={{ ...card, display: "flex", flexDirection: "column", gap: 10 }} aria-labelledby="qui-h">
     <h2 id="qui-h" style={h3}>Qui a quoi</h2>
     <p style={{ ...hint, margin: 0 }}>Le niveau de chaque personne sur chaque page, tiré de son rôle (brouillon compris). {nAdm ? nAdm + (nAdm > 1 ? " personnes sont Admin" : " personne est Admin") + " sur au moins une page, en plus du propriétaire" : "Personne n'est Admin en dehors du propriétaire"}. Un clic sur un rôle ouvre ses accès</p>
@@ -121,13 +136,16 @@ export default function AccessPage({ profiles, saveProfiles, accessDoc, saveAcce
   const save = async () => { if (await persist()) { cancel(); setMsg("✓ Enregistré : chacun voit son nouveau menu à sa prochaine ouverture"); } };
 
   // v785 (B1) : même liste des rôles à gauche dans Rôles et Accès par page
-  const roleNav = (sel, pick, extra) => <nav aria-label="Rôles" className="e-acc-roles" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+  // v850 (lot 9 téléphone) : au téléphone, la rangée des rôles devient une liste à choisir
+  const roleNav = (sel, pick, extra) => phone ? <div style={{ display: "flex", flexDirection: "column", gap: 6 }}><label style={{ fontSize: 12, color: T.ink500 }}>Rôle
+      <select value={sel} onChange={e => pick(e.target.value)} style={{ ...field, display: "block", width: "100%", minHeight: 44, fontSize: 15, marginTop: 4 }}>{R.map(([k, l]) => <option key={k} value={k}>{l + " · " + members(k).length}</option>)}</select></label>{extra}</div>
+    : <nav aria-label="Rôles" className="e-acc-roles" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
     {R.map(([k, l]) => { const on = k === sel, n = members(k).length; return <button className="e-hov" data-on={on ? "1" : "0"} key={k} type="button" onClick={() => pick(k)} aria-current={on ? "true" : undefined}
       style={{ "--e-hov-bg": T.surfaceAlt, display: "flex", alignItems: "center", gap: 8, border: "none", borderRadius: 8, minHeight: 36, padding: "0 10px", cursor: "pointer", textAlign: "left", fontFamily: T.font, fontSize: 13, background: on ? T.surfaceAlt : "transparent", color: T.ink900, fontWeight: on ? 600 : 500, flexShrink: 0 }}>
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l}</span><span style={{ fontSize: 12, color: T.ink500, fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{n}</span></button>; })}
     {extra}
   </nav>;
-  const [renaming, setRenaming] = useState(false);
+  const [renaming, setRenaming] = useState(false), phone = useIsPhone();
   // ---------- Rôles ----------
   const rolesView = <div style={{ display: "grid", gridTemplateColumns: "minmax(200px,240px) minmax(0,1fr)", gap: 20, alignItems: "start" }} className="enogia-access-grid">
     {roleNav(curRole, k => { setCur(k); setAdding(false); setPick({}); setRenaming(false); }, <>

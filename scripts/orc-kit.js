@@ -73,7 +73,8 @@ export default function KitPreview() {
     compressImage: f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }),
     qrDataUrl: async () => "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><rect width="220" height="220" fill="#eee"/><text x="110" y="115" font-size="16" text-anchor="middle">QR (site)</text></svg>'),
     printBinLabels: async () => notify("Étiquettes (aperçu du kit)"), printMachineLabel: async () => notify("Étiquette machine (aperçu du kit)"), scanQR: async () => null,
-    cellAt: (x, y) => { const el = document.elementFromPoint(x, y), c = el && el.closest("[data-cell]"); return c ? c.getAttribute("data-cell") : null; }, fullscreen: () => {} };
+    cellAt: (x, y) => { const el = document.elementFromPoint(x, y), c = el && el.closest("[data-cell]"); return c ? c.getAttribute("data-cell") : null; }, fullscreen: () => {},
+    isPhone: () => !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches) }; // v850 (lot 9 téléphone)
   // non fournis dans l'aperçu (fournis par le site) : SerialScan (caméra, lecture du n° de série), Viewer3D (vue 3D), Atelier3D (atelier 3D)
   const tb = { border: "1px solid " + T.line, background: T.card, color: T.ink700, borderRadius: 8, padding: "3px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: T.font };
   return (<div style={{ minHeight: "100vh", background: T.surface, color: T.ink900, fontFamily: T.font, padding: 16, boxSizing: "border-box" }}>

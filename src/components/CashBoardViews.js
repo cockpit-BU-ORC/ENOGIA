@@ -227,7 +227,8 @@ export function CashMoisGrid({ rows, doc, today, mode, setMode, onList }) {
 
 // ── Délais de paiement : balance âgée et comportement de chaque client ─────────────────────────────
 export function Delais({ rows, doc, today, canEdit, onMenu, onOpen }) {
-  const C = CC(), A = agedBalance(rows, today), BC = { notdue: C.inv, d30: T.amber500, d60: T.redFill, d60p: T.red600 };
+  const C = CC(), A = agedBalance(rows, today), BC = { notdue: C.inv, d30: T.amber500, d60: T.redFill, d60p: T.red600 }, phone = useIsPhone();
+  const lab = { display: "block", fontSize: 12, color: T.ink500 }, ph = { background: T.card, borderRadius: 12, padding: "10px 12px" }; // v850 (lot 9 téléphone)
   const box = (l, v, s, c, dot) => <div style={{ ...card(), padding: "14px 16px", minWidth: 0 }}><div style={{ fontSize: FZ.xs, color: T.ink500, fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>{dot && <i style={{ width: 10, height: 10, borderRadius: 2, background: dot }} />}{l}</div><div style={{ fontFamily: T.fontDisplay, fontSize: 26, fontWeight: 500, marginTop: 6, color: c || T.ink900, fontVariantNumeric: "tabular-nums" }}>{v}</div><div style={{ fontSize: FZ.xs, color: T.ink500, marginTop: 4 }}>{s}</div></div>;
   const th = { fontSize: 12, fontWeight: 500, color: T.ink500, textAlign: "left", padding: "0 10px", height: 34, borderBottom: "1px solid " + T.line, whiteSpace: "nowrap" };
   const td = x => ({ padding: "6px 10px", borderBottom: "1px solid " + T.ink100, fontSize: FZ.sm, fontVariantNumeric: "tabular-nums", verticalAlign: "middle", ...x });
@@ -246,7 +247,15 @@ export function Delais({ rows, doc, today, canEdit, onMenu, onOpen }) {
       <h2 style={h2s()}>Balance âgée des factures</h2>
       <div style={hint()}>Factures émises non payées, classées par retard sur l'échéance · le statut se change sur la ligne</div>
       {A.tot > 0 && <div style={{ display: "flex", height: 14, borderRadius: 7, overflow: "hidden", margin: "12px 0 6px", background: T.ink100 }}>{AGE_BUCKETS.map(([k, l]) => A.buckets[k].s ? <i key={k} title={l + " : " + eur(A.buckets[k].s)} style={{ width: A.buckets[k].s / A.tot * 100 + "%", background: BC[k] }} /> : null)}</div>}
-      {!A.items.length ? <div style={{ fontSize: FZ.sm, color: T.ink500, marginTop: 12 }}>Aucune facture en attente de paiement</div> :
+      {!A.items.length ? <div style={{ fontSize: FZ.sm, color: T.ink500, marginTop: 12 }}>Aucune facture en attente de paiement</div> : phone ?
+        // v850 (lot 9 téléphone) : une carte par facture — PJ et jalon, montant, échéance et retard en mots, statut
+        <ul aria-label="Factures en attente" style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "grid", gap: 8 }}>{A.items.map(x => <li key={x.r.id} style={{ ...ph, background: T.surfaceAlt, boxShadow: x.o > 0 ? "inset 3px 0 0 " + T.red600 : "none" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 28 }}><PjPlate pj={x.r.pj} /><button type="button" onClick={() => onOpen(x.r.id)} style={{ all: "unset", position: "relative", flex: 1, minWidth: 0, cursor: "pointer", fontSize: FZ.sm, fontWeight: 500, color: T.ink900, minHeight: 44, display: "flex", alignItems: "center" }}>{x.r.jalon || "Jalon sans nom"}</button><b style={{ fontSize: FZ.sm, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{eur(x.r.montant)}</b></div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 12px", fontSize: FZ.sm, color: T.ink900 }}>
+            <span><span style={lab}>Facture émise</span>{fdt(x.r.factReelle)}{x.r.delai != null ? " · " + x.r.delai + " j" : ""}</span>
+            <span><span style={lab}>Échéance</span>{fdt(x.r.encPrevue) || "—"} <span style={{ fontWeight: 600, color: x.o > 0 ? T.red600 : T.ink500 }}>{x.o > 0 ? "+" + x.o + " j retard" : "dans " + -x.o + " j"}</span></span></div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 6, fontSize: 12, color: T.ink500 }}><StatusPill r={x.r} today={today} canEdit={canEdit} onMenu={onMenu} /><span>{(doc.owners || {})[x.r.pj] || ""}</span>{x.r.note ? <span>« {x.r.note} »</span> : null}</div>
+        </li>)}</ul> :
         <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", fontFamily: T.font, marginTop: 8 }}>
           <thead><tr><th style={th}>PJ</th><th style={th}>Jalon</th><th style={{ ...th, textAlign: "right" }}>Montant</th><th style={th}>Facture émise</th><th style={{ ...th, textAlign: "right" }}>Délai</th><th style={th}>Échéance</th><th style={{ ...th, textAlign: "right" }}>Retard</th><th style={th}>Responsable</th><th style={th}>Commentaire</th><th style={th}>Statut</th></tr></thead>
           <tbody>{A.items.map(x => <tr key={x.r.id}>
@@ -266,7 +275,11 @@ export function Delais({ rows, doc, today, canEdit, onMenu, onOpen }) {
     <section aria-label="Comportement de paiement par client" style={{ ...card(), padding: "18px 20px", minWidth: 0 }}>
       <h2 style={h2s()}>Comportement de paiement par client</h2>
       <div style={hint()}>Un point par paiement reçu, à son délai réel (jours entre facture et paiement) · trait = délai du contrat · point creux = facture en attente, à son âge actuel</div>
-      {!cl.length ? <div style={{ fontSize: FZ.sm, color: T.ink500, marginTop: 12 }}>Pas encore de paiement mesuré</div> :
+      {!cl.length ? <div style={{ fontSize: FZ.sm, color: T.ink500, marginTop: 12 }}>Pas encore de paiement mesuré</div> : phone ?
+        // v850 : une ligne par client — délai réel moyen, écart au contrat, en attente
+        <ul aria-label="Comportement de paiement par client" style={{ listStyle: "none", margin: "8px 0 0", padding: 0 }}>{cl.map(({ pj, c, open }) => { const ctr = c && c.ctr != null ? c.ctr : open[0] && open[0].r.delai != null ? open[0].r.delai : null, g = c && ctr != null ? c.avg - ctr : null;
+          return <li key={pj} style={{ borderBottom: "1px solid " + T.line, padding: "8px 0" }}><div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 32 }}><PjPlate pj={pj} /><span style={{ flex: 1, minWidth: 0, fontSize: FZ.sm, color: T.ink700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(doc.labels || {})[pj] || ""}</span><b style={{ fontSize: FZ.sm, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{c ? c.avg + " j" : "—"}</b><GapPill n={g} /></div>
+            <div style={{ fontSize: 12, color: T.ink500 }}>{[ctr != null ? "contrat " + ctr + " j" : "", c ? c.list.length + " paiement" + (c.list.length > 1 ? "s" : "") + " mesuré" + (c.list.length > 1 ? "s" : "") : "", open.length ? "en attente " + eur(open.reduce((s, o) => s + (Number(o.r.montant) || 0), 0)) : ""].filter(Boolean).join(" · ")}</div></li>; })}</ul> :
         <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", fontFamily: T.font, marginTop: 8 }}>
           <thead><tr><th style={th}>PJ</th><th style={th}>Projet</th><th style={{ ...th, textAlign: "right" }}>Contrat</th><th style={{ ...th, textAlign: "right" }}>Délai réel moyen</th><th style={{ ...th, textAlign: "right" }}>Écart</th><th style={{ ...th, minWidth: 260 }}>Paiements (0 à {mx} j)</th><th style={{ ...th, textAlign: "right" }}>En attente</th></tr></thead>
           <tbody>{cl.map(({ pj, c, open }) => { const ctr = c && c.ctr != null ? c.ctr : open[0] && open[0].r.delai != null ? open[0].r.delai : null, g = c && ctr != null ? c.avg - ctr : null;

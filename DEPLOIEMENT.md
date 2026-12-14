@@ -7653,3 +7653,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `SavPage` reçoit `isTeam` (App : rôle `sav`) ; `teamView` = `isTeam` ou nom de la personne dans l'équipe (`techs`). `PlanningView` : `see = canEdit || teamView` pour l'affichage, `canEdit` reste seul pour le glisser, l'équipe, les disponibilités.
 - Galerie : `sav-tech` (Lecture + équipe). Aucune règle Firestore, aucune clé `localStorage`.
 - Fichiers : src/components/SavPage.js, src/App.js, src/demo/demoPages.js.
+
+## V850 — Téléphone, lot 9 (Accès, Capacité, Finance, Achats, Production ORC, Onboarding)
+
+- Demandé : « Tout le lot 9 », sur la maquette `maquettes-design/v850-telephone-lot9.html`.
+- Relevé à 375 px avant : 22 onglets défilaient de côté ; après : aucun (galerie, tous les onglets de ces pages). L'ordinateur ne change pas (vérifié).
+- Site : `AccessPage` (sélecteur de rôle, `WhoHasWhat` en cartes), `KpiCapacite` (`PhRow`), `CashBoardViews` (`Delais`), `CashBoardTabs` (`CashProjets`).
+- Kits : `Achats.js` (`PhList`, `PhCell`, `PhCard`), Production ORC (`ORC_UI.isPhone` dans prodOrcHost et le `ui` du kit, scripts/orc-kit.js ; Planning, Stock, Caisses, Terrain, Vsm, ProdOrc), `OnboardingRh.js` (`usePhone`, `OrgLigne`, `OrgBranche`). Kits régénérés : `npm run kit:achats`, `kit:orc`, `kit:onboarding` — à renvoyer à leurs responsables.
+- Restent au bureau : le tableau des composants d'une nomenclature (une colonne), la vue calendrier de Transport, le détail d'une caisse.
+- Aucune clé `localStorage`, aucune règle Firestore.

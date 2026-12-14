@@ -65,6 +65,8 @@ export function VsmTab({ ref0, orc, orcApi, ui, canEdit }) {
   const saved = orc && orc.planConfig && orc.planConfig.vsm, steps = useMemo(() => V.vsmSteps(ref0, saved), [ref0, saved]), par = V.parOf(ref0), iflows = V.iflowsOf(ref0);
   const k = useMemo(() => V.vsmKpis(steps, par), [steps, par]), scores = useMemo(() => V.vsmScores(steps), [steps]);
   const [tab, setTab] = useState("data"), [sel, setSel] = useState(null), svgRef = useRef(null), timer = useRef(null), [draft, setDraft] = useState(null);
+  // v850 (lot 9 téléphone) : au téléphone, la frise (près de 1 900 px) ne s'ouvre qu'à la demande ; le panneau Données / Indicateurs / Analyse la résume
+  const phone = ui && ui.isPhone ? ui.isPhone() : false, [showMap, setShowMap] = useState(false);
   const cur = draft || saved || { steps: {} }, view = draft ? V.vsmSteps(ref0, draft) : steps, kv = draft ? V.vsmKpis(view, par) : k, sv = draft ? V.vsmScores(view) : scores;
   const upd = (id, key, val) => { const next = V.setStepPatch(cur, id, key, val); setDraft(next); clearTimeout(timer.current); timer.current = setTimeout(async () => { await orcApi.put("planConfig", "vsm", next); setDraft(null); }, 500); };
   const reset = async () => { if (!(await ui.confirm({ title: "Revenir aux valeurs de départ ?", message: "Les temps, effectifs et qualités saisis sont remplacés par ceux de la cartographie d'origine", confirmLabel: "Revenir" }))) return; const old = cur; await orcApi.put("planConfig", "vsm", { steps: {} });
@@ -73,7 +75,7 @@ export function VsmTab({ ref0, orc, orcApi, ui, canEdit }) {
   if (!view.length) return <div style={card()}><p style={{ margin: 0, ...muted }}>La cartographie arrive avec l'import des données de référence (étapes du flux)</p></div>;
   const pick = id => { setSel(s => s === id ? null : id); setTab("data"); };
   return <div style={{ display: "flex", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
-    <aside aria-label="Cartographie : données" style={{ ...card(), flex: "1 1 280px", maxWidth: 360, padding: 10, maxHeight: "80dvh", overflowY: "auto" }}>
+    <aside aria-label="Cartographie : données" style={{ ...card(), flex: "1 1 280px", maxWidth: phone ? "none" : 360, padding: 10, maxHeight: phone ? "none" : "80dvh", overflowY: phone ? "visible" : "auto" }}>
       <div role="tablist" aria-label="Panneau" style={{ display: "flex", gap: 14, borderBottom: "1px solid " + T.line, marginBottom: 8 }}>{[["data", "Données"], ["kpi", "Indicateurs"], ["ana", "Analyse"]].map(([id, l]) =>
         <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: "none", background: "transparent", padding: "6px 0", minHeight: 32, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, fontWeight: tab === id ? 600 : 500, color: tab === id ? T.ink900 : T.ink500, borderBottom: "2px solid " + (tab === id ? T.ink900 : "transparent") }}>{l}</button>)}</div>
       {tab === "data" && <>{view.filter(s => s.id !== V.LAST).map(s => { const o = sel === s.id, ext = s.type === "ext";
@@ -100,7 +102,9 @@ export function VsmTab({ ref0, orc, orcApi, ui, canEdit }) {
     <section aria-label="Cartographie" style={{ ...card(), flex: "3 1 560px", padding: 0, overflow: "hidden" }}>
       <div className="e-tb" style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", padding: "8px 14px", borderBottom: "1px solid " + T.line, ...muted }}>
         {[["Valeur ajoutée", T.emerald600, 2], ["Sans valeur ajoutée", T.ink300, 2], ["Goulot", T.amber600, 0], ["Flux d'information", T.violet600, 8], ["Attente (frise)", T.red500, 2]].map(([l, c, r]) => <span key={l} style={{ display: "inline-flex", gap: 5, alignItems: "center" }}><span style={{ width: 12, height: 10, borderRadius: r, background: c }} />{l}</span>)}
-        <span style={{ flex: 1 }} /><span>Toucher une étape = la modifier · survol = détail</span><OrcMore items={[{ label: "Exporter le schéma (SVG)", icon: "download", onClick: exportSvg }]} /></div>
-      <div style={{ overflow: "auto", minWidth: 0 }}><Drawing steps={view} par={par} iflows={iflows} k={kv} scores={sv} sel={sel} onSel={pick} svgRef={svgRef} /></div></section>
+        <span style={{ flex: 1 }} /><span>Toucher une étape = la modifier · survol = détail</span><OrcMore items={[{ label: "Exporter le schéma (SVG)", icon: "download", onClick: exportSvg, disabled: phone && !showMap, hint: phone && !showMap ? "Ouvrez d'abord la frise" : undefined }]} /></div>
+      {phone && <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><span style={{ flex: 1, minWidth: 0, fontSize: 13, color: T.ink700 }}>{view.length} étapes · lead time {V.vsmFmt(kv.lt)} · ratio VA {kv.ratio} %</span>
+        <button type="button" aria-expanded={showMap} onClick={() => setShowMap(v => !v)} style={{ ...btn(), minHeight: 44 }}>{showMap ? "Masquer la frise" : "Voir la frise"}</button></div>}
+      {(!phone || showMap) && <div style={{ overflow: "auto", minWidth: 0 }}><Drawing steps={view} par={par} iflows={iflows} k={kv} scores={sv} sel={sel} onSel={pick} svgRef={svgRef} /></div>}</section>
   </div>;
 }

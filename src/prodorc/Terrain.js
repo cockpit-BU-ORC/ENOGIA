@@ -149,7 +149,7 @@ export function NotifBell({ list, me, onRead, onReadAll, onOpen }) {
 }
 
 // ═════ Onglet Terrain : alertes Andon de l'atelier (bandeau) et suivi des composants manquants
-export function TerrainTab({ ref0, sessions, terrain, stepsOf, modelNameOf, canManage, canEditDates, onOpenSession }) {
+export function TerrainTab({ ui, ref0, sessions, terrain, stepsOf, modelNameOf, canManage, canEditDates, onOpenSession }) {
   const andon = useMemo(() => (terrain.andonList || []).filter(a => !a.resolvedAt).sort((a, b) => (a.color === "red" ? 0 : 1) - (b.color === "red" ? 0 : 1) || String(a.createdAt).localeCompare(String(b.createdAt))), [terrain.andonList]);
   const react = X.andonReactToday(terrain.andonList); // v765 : machines en cours et articles à commander sont au tableau de bord et dans Stock
   const byId = useMemo(() => Object.fromEntries(sessions.map(s => [String(s.id), s])), [sessions]);
@@ -159,6 +159,8 @@ export function TerrainTab({ ref0, sessions, terrain, stepsOf, modelNameOf, canM
   const [edAt, setEdAt] = useState(""); // v765 : date modifiée sur place (clic sur la date), plus de champ toujours ouvert
   const dateCell = (m, k, lbl) => canEditDates && edAt === m.id + k ? <input type="datetime-local" ref={el => { if (el && !el.dataset.f) { el.dataset.f = "1"; el.focus(); } }} aria-label={lbl + " : " + m.comp} defaultValue={loc(m[k])} onBlur={e => { if (e.target.value) terrain.editManq(m.id, k, e.target.value); setEdAt(""); }} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setEdAt(""); }} style={{ ...inp(), width: 200 }} />
     : canEditDates ? <button type="button" onClick={() => setEdAt(m.id + k)} title="Modifier la date" style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", fontFamily: T.font, fontSize: FZF.sm, color: T.ink900, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, minHeight: 28 }}>{dt(m[k])}</button> : dt(m[k]);
+  const phone = ui && ui.isPhone ? ui.isPhone() : false; // v850 (lot 9 téléphone) : un composant manquant = une carte
+  const recuCell = m => m.receivedAt ? dateCell(m, "receivedAt", "Reçu") : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 7, background: T.amber500 }} />en attente</span>;
   const loc = v => v ? new Date(new Date(v).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
   return (<div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
     <section aria-label="Alertes de l'atelier" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -172,7 +174,16 @@ export function TerrainTab({ ref0, sessions, terrain, stepsOf, modelNameOf, canM
         : <p style={{ margin: "6px 0 0", ...muted }}>Aucune alerte Andon : tout tourne</p>}</div>
     </section>
     <section aria-label="Composants manquants" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={card()}><b style={{ display: "block", fontSize: FZF.md, fontWeight: 600, marginBottom: 6 }}>Composants manquants <span style={{ ...muted, fontWeight: 400, fontSize: FZF.sm }}>impact sur les délais</span></b>{rows.length ? <WithColF rows={rows} sortBy={{ depuis: x => x.m.declaredAt, att: x => x.c.wait, bloq: x => x.c.block }} getters={{ pj: x => x.m.pj, comp: x => x.m.comp, recu: x => (x.m.receivedAt ? "Reçu" : "En attente") }}>{fc => <><FBar fc={fc} labels={{ pj: "PJ", comp: "Composant", recu: "Reçu" }} /><div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
+      <div style={card()}><b style={{ display: "block", fontSize: FZF.md, fontWeight: 600, marginBottom: 6 }}>Composants manquants <span style={{ ...muted, fontWeight: 400, fontSize: FZF.sm }}>impact sur les délais</span></b>{rows.length ? <WithColF rows={rows} sortBy={{ depuis: x => x.m.declaredAt, att: x => x.c.wait, bloq: x => x.c.block }} getters={{ pj: x => x.m.pj, comp: x => x.m.comp, recu: x => (x.m.receivedAt ? "Reçu" : "En attente") }}>{fc => <><FBar fc={fc} labels={{ pj: "PJ", comp: "Composant", recu: "Reçu" }} />{phone ? <ul aria-label="Composants manquants" style={{ listStyle: "none", margin: 0, padding: 0 }}>{fc.rows.map(({ m, c }) => <li key={m.id} style={{ borderTop: "1px solid " + T.line, padding: "10px 0", boxShadow: c.block > 0 ? "inset 3px 0 0 " + T.red600 : "none", paddingLeft: c.block > 0 ? 10 : 0 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><b style={{ fontFamily: T.fontMono, fontSize: 14 }}>{m.pj || ""}</b><span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 500 }}>{m.comp}</span>{c.block > 0 && <span style={{ fontSize: 13, fontWeight: 600, color: T.red600, whiteSpace: "nowrap" }}>{X.fmtWd(c.block)} bloqué</span>}</div>
+          {m.note && <div style={muted}>{m.note}</div>}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 6, fontSize: 14 }}>
+            <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Manquant depuis</span>{dateCell(m, "declaredAt", "Manquant depuis")}</span>
+            <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Besoin réel</span>{c.need && c.need.at ? dt(c.need.at) : <span style={{ color: T.ink500 }}>{c.need ? "étape " + c.need.step + " pas atteinte" : "—"}</span>}</span>
+            <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Reçu</span>{recuCell(m)}</span>
+            <span><span style={{ display: "block", fontSize: 12, color: T.ink500 }}>Attente</span>{X.fmtWd(c.wait)}</span></div>
+          {c.open && <button type="button" onClick={() => terrain.receiveManq(m.id)} style={{ ...btn(), marginTop: 8, minHeight: 44 }}>Marquer reçu</button>}</li>)}</ul>
+        : <div style={{ overflowX: "auto", minWidth: 0 }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: FZF.sm }}>
         <thead><tr>{["PJ", "Composant", "Manquant depuis", "Besoin réel", "Reçu", "Attente", "Bloquant", ""].map((h, i) => [0, 1, 2, 4, 5, 6].includes(i) ? <FTh key={i} label={h} col={["pj", "comp", "depuis", "", "recu", "att", "bloq"][i]} nofilter={[2, 5, 6].includes(i)} fc={fc} style={{ textAlign: "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }} /> : <th key={i} style={{ textAlign: i >= 5 && i <= 6 ? "right" : "left", fontSize: 12, fontWeight: 600, color: T.ink500, padding: "6px 8px", borderBottom: "1px solid " + T.line }}>{h}</th>)}</tr></thead>
         <tbody>{fc.rows.map(({ m, c }) => <tr key={m.id}>
           <td style={{ padding: 8, fontFamily: T.fontMono }}>{m.pj || ""}</td><td style={{ padding: 8 }}>{m.comp}{m.note && <div style={muted}>{m.note}</div>}</td>
@@ -180,7 +191,7 @@ export function TerrainTab({ ref0, sessions, terrain, stepsOf, modelNameOf, canM
           <td style={{ padding: 8 }}>{c.need && c.need.at ? <>{dt(c.need.at)}<div style={muted}>{c.need.stepName}</div></> : <span style={muted}>{c.need ? "étape " + c.need.step + " pas encore atteinte" : "—"}</span>}</td>
           <td style={{ padding: 8 }}>{m.receivedAt ? dateCell(m, "receivedAt", "Reçu") : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 7, background: T.amber500 }} />en attente</span>}</td>
           <td style={{ padding: 8, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{X.fmtWd(c.wait)}</td><td style={{ padding: 8, textAlign: "right", fontWeight: 600, color: c.block > 0 ? T.red600 : T.ink500, fontVariantNumeric: "tabular-nums" }}>{X.fmtWd(c.block)}</td>
-          <td style={{ padding: 8 }}>{c.open && <button type="button" onClick={() => terrain.receiveManq(m.id)} style={{ ...btn(), border: "none", color: T.ink700, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, whiteSpace: "nowrap" }}>Marquer reçu</button>}</td></tr>)}</tbody></table></div></>}</WithColF>
+          <td style={{ padding: 8 }}>{c.open && <button type="button" onClick={() => terrain.receiveManq(m.id)} style={{ ...btn(), border: "none", color: T.ink700, textDecoration: "underline", textDecorationColor: T.ink300, textUnderlineOffset: 4, whiteSpace: "nowrap" }}>Marquer reçu</button>}</td></tr>)}</tbody></table></div>}</>}</WithColF>
         : <p style={{ margin: 0, ...muted }}>Aucun composant manquant suivi</p>}</div>
     </section>
   </div>);

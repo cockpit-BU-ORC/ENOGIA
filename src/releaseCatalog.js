@@ -2717,4 +2717,12 @@ export const RELEASE_CATALOG = [
   { v: "849", t: "L'équipe SAV / MES voit son planning", items: [
     ["SAV / MES", "Planning des équipes : un membre de l'équipe (rôle SAV / MES ou nom dans l'équipe, `teamView`) voit la vue Équipe en Lecture — noms, interventions, absences, demandes ; le glisser reste à Modifier / Admin. Les autres lecteurs (chefs de projet, direction) gardent la vue chef de projet. Galerie : « SAV · technicien (lecture) »."],
   ] },
+  { v: "850", t: "Les dernières pages lisibles au téléphone", items: [
+    ["Personnes et accès", "Sous 700 px : la liste des rôles (Rôles, Accès par page) devient un sélecteur ; « Qui a quoi » une carte par personne (rôle, pages groupées par niveau)."],
+    ["KPI", "Capacité, sous 700 px : pipe par gamme, « Si je ne prends que des… », coût d'un arrêt, détail mois par mois et machines reprises du planning en lignes (PhRow)."],
+    ["Finance", "Délais de paiement : une carte par facture (échéance, retard en rouge, statut) et une ligne par client ; Projets : une carte par PJ (encaissé en barre, reste à facturer, prochain encaissement)."],
+    ["Achats / Appro", "Page du kit : Synthèse Appro, Transport, PO, Fournisseurs, Articles, Configuration en cartes (PhCard) ; Nomenclatures n'élargit plus la page."],
+    ["Production ORC", "Page du kit : service ui.isPhone (prodOrcHost, kit) ; Planning un jour à la fois, Stock, Caisses, Requêtes et andon, À l'atelier en cartes ; VSM derrière « Voir la frise »."],
+    ["Onboarding RH", "Page du kit : Arrivées, Parcours, Réglages en cartes, Organigramme en liste emboîtée."],
+  ] },
 ];
