@@ -8,7 +8,7 @@ import { DESIGN_FIELDS } from "../launchFab";
 const PICK = Object.fromEntries(DESIGN_FIELDS.filter(f => ["fluide", "normes", "vannesBC", "special"].includes(f.id)).map(f => [f.id, f.opts]));
 
 const dw = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); };
-const link = { all: "unset", cursor: "pointer", color: T.ink700, textDecoration: "underline", textUnderlineOffset: 3, fontSize: FZ.sm, padding: "4px 0" };
+const link = { all: "unset", cursor: "pointer", get color() { return T.ink700; }, /* v857 : accesseur */ textDecoration: "underline", textUnderlineOffset: 3, fontSize: FZ.sm, padding: "4px 0" };
 
 // onPick(id, valeur) : les choix propres au code (fluide, normes, vannes, machine spéciale) se font dans la table
 export function MachineCodeBox({ mc, canEdit, onSave, onPick, who }) {

@@ -407,7 +407,7 @@ function TicketDialog({ id, t: t0, inters, pjList, nomOf, techs, canEdit, isAdmi
 /* ── Interventions ── */
 // v848 (maquette v848-telephone-lot8, « Go, lot 8 ») : au téléphone, une carte par ligne au lieu d'un tableau large
 const phCard = () => ({ all: "unset", boxSizing: "border-box", cursor: "pointer", display: "block", width: "100%", background: T.surfaceAlt, borderRadius: 12, padding: "10px 12px" });
-const phLab = { display: "block", fontSize: 12, color: T.ink500 };
+const phLab = { display: "block", fontSize: 12, get color() { return T.ink500; } }; // v857 : accesseur (suit le clair / sombre)
 function PhoneCell({ l, children }) { return <span style={{ minWidth: 0 }}><span style={phLab}>{l}</span>{children}</span>; }
 function IntersView({ onNew, inters, canCost, nomOf, onOpen, trash, onRestore }) {
   const phone = useIsPhone();

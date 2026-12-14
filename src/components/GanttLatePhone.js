@@ -12,7 +12,7 @@ import { lateCards, LATE_FILTERS, pctIn } from "../calPhone";
 import { phaseStyle } from "./CalendarMachines";
 
 const fd = s => new Date(s + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-const small = { fontSize: FZF.xs, color: T.ink500 };
+const small = { fontSize: FZF.xs, get color() { return T.ink500; } }; // v857 : accesseur (suit le clair / sombre)
 
 export function GanttLatePhone({ data, delays, onOpen, onFrise }) {
   const today = toLocalISO(new Date());

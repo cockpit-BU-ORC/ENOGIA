@@ -21,8 +21,8 @@ const JW = { arr: "arrivée", fat: "FAT client", nobo: "visite NOBO", dep: "dép
 const SCALES = [["J", "Jours"], ["S", "Semaines"], ["M", "Mois"]];
 const card = () => ({ background: T.card, borderRadius: 14, padding: "10px 12px", boxShadow: T.shadowCard, boxSizing: "border-box" });
 const cardBtn = () => ({ ...card(), display: "block", width: "100%", border: "none", textAlign: "left", cursor: "pointer", fontFamily: T.font, color: T.ink900, marginBottom: 6 });
-const sec = { display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "14px 2px 6px", fontSize: FZF.sm, fontWeight: 600, color: T.ink900 };
-const small = { fontSize: FZF.xs, fontWeight: 400, color: T.ink500 };
+const sec = { display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "14px 2px 6px", fontSize: FZF.sm, fontWeight: 600, get color() { return T.ink900; } }; // v857 : accesseurs (suivent le clair / sombre)
+const small = { fontSize: FZF.xs, fontWeight: 400, get color() { return T.ink500; } };
 const ell = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 
 export function CalendarPhone({ data, onSelectPj, closurePeriods, productionExclusions, canEditDays, onDay, filters, scale, setScale }) {

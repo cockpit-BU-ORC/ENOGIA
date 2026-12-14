@@ -6,7 +6,7 @@ const { spawn } = require("child_process"), fs = require("fs"), path = require("
 const OUT = path.join(process.cwd(), "audit-out"), SHOTS = path.join(OUT, "captures"); fs.mkdirSync(SHOTS, { recursive: true });
 const CHROME = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PAGES = process.argv[2].split(","), ONLY = process.argv[3] ? process.argv[3].split(",") : null;
-const CFG = { dl: { w: 1440, h: 900, q: "", dark: 0 }, dd: { w: 1440, h: 900, q: "", dark: 1 }, tl: { w: 768, h: 1024, q: "&w=tablet", dark: 0, touch: 1 }, pl: { w: 390, h: 844, q: "&w=phone", dark: 0, touch: 1 }, pd: { w: 390, h: 844, q: "&w=phone", dark: 1, touch: 1 } };
+const CFG = { dl: { w: 1440, h: 900, q: "", dark: 0 }, dd: { w: 1440, h: 900, q: "", dark: 1 }, tl: { w: 768, h: 1024, q: "&w=tablet", dark: 0, touch: 1 }, pl: { w: 390, h: 844, q: "&w=phone", dark: 0, touch: 1 }, pd: { w: 390, h: 844, q: "&w=phone", dark: 1, touch: 1 }, ll: { w: 812, h: 375, q: "&w=desktop", dark: 0, touch: 1 } }; // v857 : ll = téléphone couché
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const MEASURE = `(() => {
@@ -40,6 +40,8 @@ const MEASURE = `(() => {
   const vw = document.documentElement.clientWidth; out.docW = document.documentElement.scrollWidth; out.vw = vw;
   if (out.docW > vw + 1) root.querySelectorAll('*').forEach(el => { if (inTb(el) || !vis(el)) return; const r = el.getBoundingClientRect(); if (r.right > vw + 2 && r.width < vw * 3) { let p = el.parentElement, sc = false; while (p && p !== root) { const ox = getComputedStyle(p).overflowX; if (ox === 'auto' || ox === 'scroll' || ox === 'hidden' || ox === 'clip') { sc = true; break; } p = p.parentElement; } if (!sc) { out.ovf++; if (out.ovfS.length < 4) out.ovfS.push(Math.round(r.right - vw) + 'px ' + el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 30) + ' « ' + txt(el).slice(0, 30) + ' »'); } } });
   let last = 0; root.querySelectorAll('h1,h2,h3,h4,h5').forEach(h => { if (inTb(h) || (!vis(h) && !h.classList.contains('enogia-sr'))) return; /* v703 : un titre réservé aux lecteurs d'écran compte */ const l = +h.tagName[1]; if (l === 1) out.h1++; if (last && l > last + 1) out.heads.push('h' + last + '→h' + l + ' « ' + txt(h) + ' »'); last = l; });
+  /* v857 : hauteur — éléments fixes ou collants qui prennent plus d’un tiers de l’écran, fenêtres plus hautes que l’écran */
+  const vh = innerHeight; out.tall = []; root.querySelectorAll("*").forEach(el => { if (inTb(el) || !vis(el)) return; const s = getComputedStyle(el); const r = el.getBoundingClientRect(); if ((s.position === "fixed" || s.position === "sticky") && r.height > vh / 3 && r.height < vh * 4 && !el.closest("[aria-modal=true]")) out.tall.push(s.position + " " + Math.round(r.height) + "px " + (el.className && el.className.baseVal === undefined ? String(el.className).slice(0, 40) : el.tagName)); }); document.querySelectorAll("[aria-modal=true],[role=dialog]").forEach(d => { const r = d.getBoundingClientRect(); if (r.height > vh + 1 || r.top < -1) out.tall.push("fenêtre " + Math.round(r.height) + "px haut " + Math.round(r.top)); }); out.tall = out.tall.slice(0, 6);
   out.h = document.documentElement.scrollHeight; out.dlg = document.querySelectorAll('[aria-modal=true]').length;
   out.words = (root.innerText || '').length; return out; })()`;
 

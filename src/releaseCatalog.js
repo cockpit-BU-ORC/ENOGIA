@@ -2760,4 +2760,9 @@ export const RELEASE_CATALOG = [
   { v: "856", t: "La galerie des pages ne bloque plus le cache", items: [
     ["Galerie", "firebase.js : avec ?demo, cache Firestore en mémoire (memoryLocalCache) au lieu du cache persistant partagé entre onglets ; des dizaines de cadres de la galerie (relevés) faisaient échouer Firestore 10.14 (INTERNAL ASSERTION FAILED: Unexpected state). Le site réel garde son cache hors ligne."],
   ] },
+  { v: "857", t: "Téléphone couché et mode sombre", items: [
+    ["Relevé", "check:audit gagne la configuration ll (téléphone couché, 812 × 375, tactile) et signale les éléments fixes ou collants de plus d’un tiers de l’écran et les fenêtres plus hautes que l’écran."],
+    ["Couché", "useFitHeight : sous 500 px de haut, une zone qui défile prend la hauteur de l’écran moins la barre du haut (au lieu de la place restante, une ligne) ; styles.css : barre du haut d’une ligne qui se cache en descendant (701 px et plus, 500 px de haut au plus)."],
+    ["Sombre", "Styles déclarés hors composant figés sur le clair passés en accesseurs : CalendarPhone (sec, small), GanttLatePhone (small), SavPage (phLab), MachineCodeBox (link)."],
+  ] },
 ];

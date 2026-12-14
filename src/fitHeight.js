@@ -41,7 +41,10 @@ export function useFitHeight({ min = 240, slack = 4 } = {}) {
         const top = el.getBoundingClientRect().top + window.scrollY;
         // v662 (« supprimer au max les défilements inutiles, comme sur Configurations du parc machines ») : sur une fenêtre basse, le minimum
         // ne dépasse pas 40 % de la hauteur, sinon la page défile en plus de la zone (deux barres)
-        const lo = Math.min(min, Math.round(window.innerHeight * 0.4));
+        // v857 (téléphone couché, ≤ 500 px de haut) : la place restante sous l’en-tête n’y laisse qu’une ligne ; la zone prend alors toute
+        // la hauteur sous la barre du haut, et un défilement de la page l’amène en plein écran
+        const bar = document.getElementById("enogia-bar"), barH = bar && getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0;
+        const lo = window.innerHeight <= 500 ? Math.max(160, window.innerHeight - barH - 16) : Math.min(min, Math.round(window.innerHeight * 0.4));
         const v = Math.max(lo, Math.floor(window.innerHeight - top - spaceBelow(el, main) - slack));
         setH(o => (o === v ? o : v));
       });

@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v857",
+    date: "2026-12-14",
+    title: "V857 : téléphone couché et mode sombre",
+    items: [
+      { t: "Téléphone", d: "Téléphone couché : la barre du haut tient en une ligne et se cache en descendant, et le Gantt, la Liste ou le Calendrier prennent toute la hauteur de l’écran au lieu d’une seule ligne." },
+      { t: "Téléphone", d: "En sombre, les libellés du SAV, du Calendrier et des retards du Gantt sont de nouveau lisibles." },
+    ] },
+  {
     id: "2026-12-v856",
     date: "2026-12-14",
     title: "V856 : la galerie des pages ne bloque plus le cache",

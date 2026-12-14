@@ -2,6 +2,7 @@
 
 Notes de version sorties de `CLAUDE.md` (V435), mot pour mot, de la plus récente à la plus ancienne. Les règles encore en vigueur sont reprises dans `CLAUDE.md` › « Règles en vigueur ».
 
+- **V851** : **Téléphone, lot 10** : nomenclature d'Achats en cartes, transports en agenda (`TransportAgenda`), salves des caisses de Production ORC en lignes.
 - **V850** : **Téléphone, lot 9** : Personnes et accès, KPI › Capacité, Finance (Délais, Projets), Achats, Production ORC (`ui.isPhone`), Onboarding RH en cartes ; plus aucun onglet ne défile de côté à 375 px.
 - **V849** : **SAV / MES** : l'équipe (rôle `sav` ou nom dans l'équipe, `teamView`) voit le Planning des équipes en Lecture ; le glisser reste à Modifier / Admin.
 - **V848** : **Téléphone, lot 8** : SAV (interventions et parc en cartes, disponibilités un jour à la fois), KPI › Semaines par ligne, S/N et états (`.e-sn-ph`) et actions CoTech en cartes.

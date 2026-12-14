@@ -7712,3 +7712,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Constaté : erreurs en boucle « FIRESTORE (10.14.1) INTERNAL ASSERTION FAILED: Unexpected state » (`WebStorageSharedClientState`) après les relevés qui ouvrent des dizaines de cadres de la galerie.
 - Corrigé : `src/firebase.js` — avec `?demo`, `memoryLocalCache()` au lieu de `persistentLocalCache` + `persistentMultipleTabManager` ; la galerie ne lit ni n’écrit la base.
 - Inchangé : le site réel garde son cache persistant hors ligne (V714). Aucune clé `localStorage`.
+
+## V857 — Téléphone couché et mode sombre
+
+- Demandé : « Les 2 lots en même temps » (téléphone couché, mode sombre au téléphone).
+- Relevé : `scripts/audit/crawl.js` + `run.js` — nouvelle configuration `ll` (812 × 375, tactile) et repère « hauteur » (fixe ou collant de plus d’un tiers de l’écran, fenêtre plus haute que l’écran) ; `node scripts/audit/run.js ll,pd` sur les 65 pages.
+- Couché : `src/fitHeight.js` (sous 500 px de haut, la zone qui défile prend l’écran moins la barre du haut) ; `src/styles.css` (barre du haut d’une ligne qui se cache en descendant, `@media (min-width: 701px) and (max-height: 500px)`).
+- Sombre : `CalendarPhone.js`, `GanttLatePhone.js`, `SavPage.js`, `MachineCodeBox.js` — couleurs lues par accesseurs (règle V346).
+- Faux positifs laissés : coches transparentes des cases non cochées (Livrables), couverture de la fiche de tests, colonne des PJ du Gantt (collante de côté).
+- Aucune clé `localStorage`.
