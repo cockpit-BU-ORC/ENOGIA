@@ -8,7 +8,7 @@ import { MesDocs, MES_DOCS, mesDocState } from "./MesDocs"; // v535
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { approsByPj } from "../prodOrcAppros"; // v678 : appros longs de la caisse (fiche de lancement de fab en tuiles)
-import { setNavBack, reopenPass } from "../navBack"; // v671
+import { setNavBack, reopenPass, takePassPage } from "../navBack"; // v671 ; v844 : page demandée à l'ouverture
 import { createPortal } from "react-dom";
 import { T } from "../theme";
 import { dateWords } from "../dateWords";
@@ -539,6 +539,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   }, [N, paint]);
   const keys = pages.map(p => p.k).join(",");
   const go = k => { const i = keys.split(",").indexOf(k); if (i >= 0) goI(i, 0); };
+  useEffect(() => { const k = takePassPage(); if (k) go(k); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- v844 : une seule fois, à l'ouverture (album depuis la RAI en fenêtre)
   useEffect(() => { paint(); }, [paint, keys]);
   // v838 : au téléphone la page se lit en flux ; en changeant de page on revient en haut du livre
   useEffect(() => { if (!isPhone() || !frameRef.current) return; const top = frameRef.current.getBoundingClientRect().top; if (top < 0) window.scrollTo(0, window.scrollY + top - 60); }, [cur]);

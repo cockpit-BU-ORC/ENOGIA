@@ -7597,3 +7597,12 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Documentation de la RAI : plus de « fourni par » ; ligne Photos ORC = « Sur le Cockpit · N photos » (lien vers l'album dans le passeport). « Plaque CE » → « Plaque signalétique », aussi dans un modèle de RAI enregistré (`raiSections`).
 - Aucune clé `localStorage`, aucune règle Firestore nouvelle (`rai[PJ].labels` est dans le document déjà couvert).
 - Fichiers : src/rai.js (+ test), src/passportConfigs.js, src/components/RaiView.js, src/components/PassportBook.js.
+
+## V844 — RAI : ranger les anciens S/N, album depuis la fenêtre
+
+- Demandé : « Go, V844 » (suite de la V843).
+- RAI › Identification : si la RAI d'avant la V843 a écrit des S/N comme valeur montée du passeport (`pass[PJ].real[el].src === "RAI"`), une ligne « N S/N saisis dans l'ancienne RAI… · Ranger les S/N » apparaît au-dessus des cartes (admins qui peuvent modifier), aussi dans ⋯. Le clic les remet dans `rai[PJ].rows[id].sn` et vide la valeur montée du passeport (journal du passeport), avec « Annuler ». Rien ne s'écrit sans ce clic. Calcul : `oldSns` / `snToRai` (src/rai.js, testés).
+- RAI en fenêtre (`RaiPop`) : bouton « Album photo » qui ferme la fenêtre et ouvre le passeport du PJ sur sa page Album : `openPage("passport", { pj, page })` dans App, `reopenPass(pj, page)` / `takePassPage` (navBack.js) lus par `PassportBook`.
+- Galerie : PJ901 a un ancien S/N d'évaporateur pour montrer la ligne.
+- Aucune clé `localStorage`, aucune règle Firestore nouvelle.
+- Fichiers : src/rai.js (+ test), src/navBack.js, src/App.js, src/components/RaiView.js, RaiPop.js, PassportBook.js, src/demo/demoPages.js.

@@ -18,7 +18,7 @@ import { askConfirm } from "../confirm";
 import { useMentions } from "../mentionContext";
 import { LeadChip, ChipUnit } from "./leadChips";
 import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
-import { raiSections, setCompLabel, newCompId, RAI_SIGNERS, RAI_POLES, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
+import { raiSections, setCompLabel, newCompId, RAI_SIGNERS, RAI_POLES, raiVerdict, compSn, oldSns, snToRai, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
 import { raiNamesOf } from "../passportConfigs"; // v694
 import { checkOn, validated, savedAt } from "../validateFx"; // v524
@@ -200,9 +200,17 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const addComp = (gg, label) => { const id = newCompId(R); put({ ...(R || {}), compAdd: [...((R && R.compAdd) || []), { id, label, group: gg }] }); notify(label + " ajouté à la RAI", "ok", { label: "Annuler", onClick: () => saveRai(R || {}) }); };
   const dropComp = x => { const prev = R || {}; put({ ...prev, compOff: [...(prev.compOff || []).filter(id => id !== x.id), x.id] }); notify(x.label + " retiré de la RAI", "ok", { label: "Annuler", onClick: () => saveRai(prev) }); };
   const backComp = x => put({ ...(R || {}), compOff: ((R && R.compOff) || []).filter(id => id !== x.id) });
+  // v844 : S/N de la RAI d'avant la V843 restés dans la valeur montée du passeport → remis dans la RAI (admins, avec « Annuler »)
+  const compItems = SEC("comps").groups.flatMap(([, L]) => L), olds = oldSns(R, P, compItems), canTidy = canEdit && isSuperAdmin() && olds.length > 0;
+  const tidySn = () => { const prevR = R || {}, prevP = P || {}, res = snToRai(R, P, compItems, who);
+    const P2 = res.els.reduce((p, el) => setReal({ ...doc, pass: { ...((doc && doc.pass) || {}), [r.pj]: p } }, r.pj, el, "", "fab", "RAI", who), prevP);
+    put(res.R); savePass(P2);
+    notify(res.els.length + " S/N rangé" + (res.els.length > 1 ? "s" : "") + " dans la RAI", "ok", { label: "Annuler", onClick: () => { saveRai(prevR); savePass(prevP); } }); };
   let cards = null;
   const byName = L => [...L].sort((a, b) => String(a.label).localeCompare(String(b.label), "fr", { numeric: true, sensitivity: "base" })); // v843 : rangées par nom
-  if (kind === "sn") cards = <div className="rai2-grid">{byName(grp("comps", g)).map(x => { const row = rows[x.id] || {}, sn = compSn(R, P, x), ph = shotsOf(x.id), liv = LIV_GROUPS.includes(g);
+  if (kind === "sn") cards = <>{canTidy && <p className="rai2-sub" role="status" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "baseline", margin: "0 0 10px" }}>
+      {olds.length} S/N saisi{olds.length > 1 ? "s" : ""} dans l'ancienne RAI {olds.length > 1 ? "sont" : "est"} encore rangé{olds.length > 1 ? "s" : ""} comme composant monté dans le passeport
+      <button type="button" className="rai2-link" onClick={tidySn}>Ranger les S/N</button></p>}<div className="rai2-grid">{byName(grp("comps", g)).map(x => { const row = rows[x.id] || {}, sn = compSn(R, P, x), ph = shotsOf(x.id), liv = LIV_GROUPS.includes(g);
     return <article key={x.id} className="rai2-cd" data-k={row.ok || undefined}>
       <PhotoTile list={ph} busy={busy === x.id} onAdd={() => openOne(x, "Plaque · " + x.label, "Identification · " + g)} label={"Photo de la plaque : " + x.label} empty="photo de la plaque" />
       <div className="rai2-body"><span className="rai2-cdh"><h4>{canEdit ? <Blur value={x.label} onSave={val => put(setCompLabel(R, x.id, val, x.label0 || x.label))} label={"Nom du composant : " + x.label} placeholder={x.label0 || "Nom du composant"} style={{ border: "none", background: "transparent", padding: 0, minHeight: 28, font: "inherit", fontWeight: 600, width: "100%" }} /> : x.label}</h4>{canEdit && <button type="button" className="rai2-link" onClick={() => dropComp(x)} aria-label={"Retirer " + x.label + " de la RAI"}>Retirer</button>}</span>
@@ -217,7 +225,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
         {x.photos > 1 && row.ok !== "SO" && <small style={{ color: ph.length < x.photos ? T.amber600 : T.ink500 }}>{ph.length < x.photos ? ph.length + " / " + x.photos + " photos : encore " + (x.photos - ph.length) + " à prendre" : x.photos + " photos prises"}</small>}
         {row.ok === "NOK" && <NokBox x={x} row={row} R={R} put={put} who={who} />}
       </div></article>; })}
-    {canEdit && <AddComp group={g} onAdd={addComp} off={offIn(g)} onBack={backComp} />}</div>;
+    {canEdit && <AddComp group={g} onAdd={addComp} off={offIn(g)} onBack={backComp} />}</div></>;
   if (kind === "visu") cards = <div className="rai2-grid rai2-grid-wide">{grp("visu", g).map(x => { const row = rows[x.id] || {}, ph = shotsOf(x.id), [what, how] = String(x.label).split(" · ");
     return <article key={x.id} className="rai2-ic" data-k={row.ok || undefined}>
       <div className="rai2-ih"><h4>{what}<small>{how || ""}{x.hint ? " · " + x.hint : ""}</small></h4><Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Constat : " + x.label} words={["Conforme", "À reprendre", "S.O."]} /></div>
@@ -275,6 +283,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
           canEdit && api && api.uploadPhoto && { label: "Tournée photo : tous les points sans photo", hint: "La caméra reste ouverte : chaque photo se range sur le point affiché, puis on passe au suivant", onClick: openCam },
           { label: busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)", disabled: busy === "xl", hint: "Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier", onClick: () => xlRef.current && xlRef.current.click() },
           { label: "PDF de la RAI", onClick: pdf },
+          canTidy && { label: "Ranger les S/N (" + olds.length + ")", hint: "Remettre dans la RAI les S/N saisis dans l'ancienne RAI, encore rangés comme composant monté dans le passeport", onClick: tidySn },
           isSuperAdmin() && api && api.saveRaiModel && { label: "Modifier la RAI", hint: "Pages, familles, points, photos demandées : pour toutes les gammes, certaines gammes ou seulement ce PJ", onClick: () => setEdModel(true) }]} /></div>
       {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={closeImp} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)}
         points={points} ocr={ocr} onRead={readPlates} onStopRead={() => { stopOcr.current = true; }} onFiles={() => xlRef.current && xlRef.current.click()} onFolder={() => dirRef.current && dirRef.current.click()} />}

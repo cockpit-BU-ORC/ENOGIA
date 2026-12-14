@@ -2692,4 +2692,8 @@ export const RELEASE_CATALOG = [
     ["Passeport ORC", "Album photo : page du passeport juste après la Synthèse (PhotosView), aussi pour le parc SAV ; la RAI n'a plus de pièce Album photo, son bouton ouvre la page."],
     ["RAI", "Documentation sans « fourni par » ; la ligne Photos ORC dit « Sur le Cockpit · N photos » ; « Plaque CE » devient « Plaque signalétique », aussi dans un modèle de RAI enregistré."],
   ] },
+  { v: "844", t: "RAI : ranger les anciens S/N, album depuis la fenêtre", items: [
+    ["RAI", "Identification : « Ranger les S/N » (admins, ligne au-dessus des cartes et menu ⋯) remet dans la RAI les S/N que la RAI d'avant la V843 avait écrits comme valeur montée du passeport (source « RAI ») et les retire du passeport (oldSns / snToRai, src/rai.js, testés), avec « Annuler » ; un S/N déjà saisi dans la RAI garde la main."],
+    ["RAI", "RAI en fenêtre : bouton « Album photo » → passeport du PJ ouvert sur la page Album (openPage(\"passport\", { pj, page }), reopenPass(pj, page) / takePassPage)."],
+  ] },
 ];

@@ -122,6 +122,16 @@ export function compSn(R, pass, x) {
   if (x.el) { const r = ((pass && pass.real) || {})[x.el]; if (r && has(r.v) && r.src === "RAI") return { v: r.v, from: "passport", src: r.src || "" }; }
   return { v: "", from: "" };
 }
+// v844 : S/N écrits par la RAI d'avant la V843 dans la valeur montée du passeport (source « RAI ») → remis dans la RAI ;
+// rend la RAI mise à jour et les éléments du passeport à vider (un S/N déjà saisi dans la RAI garde la main)
+export function oldSns(R, pass, items) {
+  const real = (pass && pass.real) || {}, rows = (R && R.rows) || {};
+  return (items || []).filter(x => x.el && real[x.el] && real[x.el].src === "RAI" && has(real[x.el].v)).map(x => ({ x, v: String(real[x.el].v), keep: has((rows[x.id] || {}).sn) }));
+}
+export function snToRai(R, pass, items, by) {
+  const L = oldSns(R, pass, items);
+  return { R: L.filter(o => !o.keep).reduce((m, o) => setRow(m, o.x.id, { sn: o.v }, by), R || {}), els: L.map(o => o.x.el) };
+}
 export function setRow(R, id, patch, by, at = new Date().toISOString()) {
   const rows = { ...((R && R.rows) || {}) }, cur = { ...(rows[id] || {}) };
   Object.entries(patch).forEach(([k, v]) => { if (v == null || v === "") delete cur[k]; else cur[k] = v; });

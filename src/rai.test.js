@@ -1,4 +1,4 @@
-import { RAI_SECTIONS, RAI_SIGNERS, raiItems, raiSection, raiVerdict, compSn, setRow, addAction, setAction, sign, raiHtml, setCompLabel, raiSections } from "./rai";
+import { RAI_SECTIONS, RAI_SIGNERS, raiItems, raiSection, raiVerdict, compSn, setRow, addAction, setAction, sign, raiHtml, setCompLabel, raiSections, oldSns, snToRai } from "./rai";
 
 test("v394 : modèle du RAI repris du fichier Excel (4 sections cochées, 2 signataires depuis la V519 : Perf. industrielle et chef d'atelier, identifiants uniques)", () => {
   expect(RAI_SECTIONS.map(s => s.id)).toEqual(["comps", "docs", "qual", "visu"]);
@@ -79,4 +79,16 @@ test("v843 : nom d'un composant changé dans la RAI d'un PJ (R.labels)", () => {
   expect(ev).toMatchObject({ label: "Évaporateur à plaques", label0: "Évaporateur" });
   expect(setCompLabel(R, "c-evap", "Évaporateur", "Évaporateur").labels).toEqual({});
   expect(setCompLabel(R, "c-evap", "  ", "Évaporateur").labels).toEqual({});
+});
+
+test("v844 : S/N de la RAI d'avant restés dans le passeport, remis dans la RAI", () => {
+  const items = raiItems().filter(x => ["c-evap", "c-cond", "c-pcyc"].includes(x.id));
+  const pass = { real: { evaporateur: { v: "EV-9", src: "RAI" }, condenseur: { v: "Alfa T5", src: "PO 3" }, pompeCycle: { v: "PC-1", src: "RAI" } } };
+  const R = setRow({}, "c-pcyc", { sn: "PC-2" }, "Quelqu'un");
+  expect(oldSns(R, pass, items).map(o => [o.x.id, o.keep])).toEqual([["c-evap", false], ["c-pcyc", true]]);
+  const out = snToRai(R, pass, items, "Quelqu'un");
+  expect(out.els).toEqual(["evaporateur", "pompeCycle"]);
+  expect(out.R.rows["c-evap"].sn).toBe("EV-9");
+  expect(out.R.rows["c-pcyc"].sn).toBe("PC-2");
+  expect(oldSns(out.R, {}, items)).toEqual([]);
 });

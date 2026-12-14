@@ -9,6 +9,8 @@ export const setNavBack = b => { back = b || null; subs.forEach(f => f()); };
 export const useNavBack = () => useSyncExternalStore(cb => { subs.add(cb); return () => subs.delete(cb); }, () => back);
 
 let passPj = null;
-export const reopenPass = pj => { passPj = pj || null; };
+let passPage = null; // v844 : page du passeport à ouvrir (ex. « album » depuis la RAI en fenêtre)
+export const reopenPass = (pj, page) => { passPj = pj || null; passPage = page || null; };
+export const takePassPage = () => { const p = passPage; passPage = null; return p; };
 export const peekPassPj = () => passPj;
 export const takePassPj = () => { const p = passPj; passPj = null; return p; };

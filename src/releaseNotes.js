@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v844",
+    date: "2026-12-14",
+    title: "V844 : RAI, ranger les anciens S/N et album depuis la fenêtre",
+    items: [
+      { t: "RAI", d: "Les S/N saisis dans l'ancienne RAI, encore rangés comme composant monté dans le passeport, se remettent dans la RAI d'un clic (« Ranger les S/N », admins, avec « Annuler »)." },
+      { t: "RAI", d: "Dans la RAI ouverte en fenêtre, « Album photo » ouvre le passeport de la machine sur sa page Album." },
+    ] },
+  {
     id: "2026-12-v843",
     date: "2026-12-14",
     title: "V843 : RAI, noms des composants, S/N et album photo",
