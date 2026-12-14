@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v846",
+    date: "2026-12-14",
+    title: "V846 : le PLC dans la configuration machine",
+    items: [
+      { t: "Passeport ORC", d: "Le PLC (automate) se choisit dans la configuration machine, catégorie « Contrôle-commande et capteurs »." },
+    ] },
+  {
     id: "2026-12-v845",
     date: "2026-12-14",
     title: "V845 : Finance, Demandes et KPI au téléphone",

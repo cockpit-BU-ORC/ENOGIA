@@ -2701,4 +2701,7 @@ export const RELEASE_CATALOG = [
     ["Demandes", "Sous 700 px : sélecteur « On me demande » / « J'ai demandé » (choix gardé : enogia_dem_side), un seul volet ; retards de l'autre côté signalés en une ligne."],
     ["KPI", "Synthèse et Charge, sous 700 px : charge des semaines en barres couchées (une semaine par ligne, date en mots, trait de capacité, heures à droite)."],
   ] },
+  { v: "846", t: "Le PLC dans la configuration machine", items: [
+    ["Passeport ORC", "Le PLC (élément plc, V768) n'était dans aucune catégorie : il est maintenant dans « Contrôle-commande et capteurs », aussi quand les catégories ont été enregistrées dans les Réglages du passeport (LATE_IDS dans familiesOf, tant qu'il n'est rangé nulle part)."],
+  ] },
 ];

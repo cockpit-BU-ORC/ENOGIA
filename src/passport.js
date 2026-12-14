@@ -88,7 +88,7 @@ export const MACHINE_FAMILIES = [
   ["elec", "Électrique", ["tension", "freq", "neutre", "tensionSup", "freqSup", "neutreSup"]], // v643 : armoire supplémentaire (EPC)
   ["turb", "Turbine et volute", ["roue", "injecteur", "bouchages", "volute", "jacket"]],
   ["pow", "Électronique de puissance", ["elecPuissance", "drive", "choke", "schaffner", "cem"]],
-  ["ctl", "Contrôle-commande et capteurs", ["connecteurs", "capteursVib", "tt03", "v2v"]],
+  ["ctl", "Contrôle-commande et capteurs", ["plc", "connecteurs", "capteursVib", "tt03", "v2v"]], // v846 : le PLC (V768) n'était dans aucune catégorie
   ["hyd", "Pompes et vannes", ["pompeCycle", "pompeCooling", "pompeBF", "vprop", "vanneFlush", "bypassVannes", "bypassAct"]],
   ["lub", "Lubrification", ["pompeLub", "flexibleLub", "coolingLub"]],
   ["cool", "Refroidissement et fluides", ["aerotherme", "mitrFluide", "mitrEau"]],

@@ -7617,3 +7617,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Pas fait (maquette) : « Refuser » / « Bien reçu » dans ⋯ (la croix reste) ; filtres de la Finance dans une feuille (ils passent à la ligne).
 - Rien ne change au-dessus de 700 px (vérifié dans la galerie). Aucune règle Firestore nouvelle.
 - Fichiers : src/components/CashBoard.js, CashBoardViews.js, DemandesPage.js, KpiStory.js.
+
+## V846 — Le PLC dans la configuration machine
+
+- Signalé : « je ne sais pas où choisir le PLC dans configuration machine ».
+- Cause : l'élément `plc` (V768, table du code machine) n'était dans aucune catégorie de `MACHINE_FAMILIES`, donc absent du tableau Configurations et de la fiche du passeport.
+- Correction : `plc` en tête de « Contrôle-commande et capteurs » (`ctl`). Si les catégories ont été enregistrées dans les Réglages du passeport, `familiesOf` l'y ajoute tant qu'il n'est rangé dans aucune catégorie (`LATE_IDS`) ; rangé ailleurs, il y reste.
+- Aucune clé `localStorage`, aucune règle Firestore, aucune écriture en base.
+- Fichiers : src/passport.js, src/passportConfigs.js (+ test).

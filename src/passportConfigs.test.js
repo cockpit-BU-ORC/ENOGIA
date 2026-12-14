@@ -200,3 +200,13 @@ test("achatScopes garde la désignation de l'article", () => {
   const s = achatScopes(doc, "PJ1", "2026-12-10");
   expect(s.POMPE.refs).toEqual(["E01234"]); expect(s.POMPE.names).toEqual(["Pompe CRN45-3"]);
 });
+
+test("v846 : le PLC se range dans Contrôle-commande, aussi avec des catégories déjà enregistrées", () => {
+  const { familiesOf, machineColumns } = require("./passportConfigs");
+  expect(familiesOf({}).find(f => f.id === "ctl").ids).toContain("plc");
+  const saved = { machineFamilies: [{ id: "ctl", l: "Contrôle", ids: ["connecteurs"] }, { id: "elec", l: "Électrique", ids: ["tension"] }] };
+  expect(familiesOf(saved).find(f => f.id === "ctl").ids).toEqual(["plc", "connecteurs"]);
+  expect(machineColumns(saved).some(c => c.el === "plc")).toBe(true);
+  const moved = { machineFamilies: [{ id: "ctl", l: "Contrôle", ids: ["connecteurs"] }, { id: "elec", l: "Électrique", ids: ["plc"] }] };
+  expect(familiesOf(moved).find(f => f.id === "ctl").ids).toEqual(["connecteurs"]);
+});

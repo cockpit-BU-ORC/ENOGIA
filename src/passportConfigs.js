@@ -72,10 +72,16 @@ export function setOff(doc, pj, id, on) { const P = passOf(doc, pj), off = { ...
 // catégories = doc.machineFamilies [{ id, l, ids, color, icon }] (sinon MACHINE_FAMILIES, puis « Composants » et « Logiciel et fiche ») ;
 // libellés renommés = doc.cfgLabels { [élément]: libellé }. Un composant de la fiche de lancement de fab absent des catégories va dans « Composants ».
 export const FAM_PALETTE = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1", "#FF9DA7", "#9C755F"];
+const LATE_IDS = { plc: "ctl" }; // v846 : éléments arrivés après des catégories déjà enregistrées → catégorie d'origine
 const AUTO_FAMS = [{ id: "comp", l: "Composants", ids: [] }, { id: "soft", l: "Logiciel et fiche", ids: ["software"] }];
 export function familiesOf(doc) {
   const saved = doc && Array.isArray(doc.machineFamilies) && doc.machineFamilies.length ? doc.machineFamilies : null;
-  const F = saved || [...MACHINE_FAMILIES.map(([id, l, ids]) => ({ id, l, ids })), ...AUTO_FAMS];
+  let F = saved || [...MACHINE_FAMILIES.map(([id, l, ids]) => ({ id, l, ids })), ...AUTO_FAMS];
+  // v846 (signalé : « je ne sais pas où choisir le PLC dans configuration machine ») : un élément ajouté au modèle après l'enregistrement
+  // des catégories (Réglages du passeport) se range dans sa catégorie d'origine tant qu'il n'est dans aucune
+  if (saved) { const placed = new Set(saved.flatMap(f => (Array.isArray(f.ids) ? f.ids : []).map(String)));
+    const late = Object.entries(LATE_IDS).filter(([id, fid]) => !placed.has(id) && saved.some(f => f && f.id === fid));
+    if (late.length) F = saved.map(f => { const add = late.filter(([, fid]) => f && f.id === fid).map(([id]) => id); return add.length ? { ...f, ids: [...add, ...(f.ids || [])] } : f; }); }
   return F.filter(f => f && f.id).map((f, i) => ({ id: String(f.id), l: String(f.l || "Catégorie"), ids: Array.isArray(f.ids) ? f.ids.map(String) : [], color: f.color || FAMILY_COLOR[f.id] || FAM_PALETTE[i % FAM_PALETTE.length], icon: f.icon || FAMILY_ICON[f.id] || "wrench" }));
 }
 // catalogue des éléments qu'on peut ranger dans une catégorie : éléments du passeport, champs de la fiche, composants choisis par le CdP
