@@ -2757,4 +2757,7 @@ export const RELEASE_CATALOG = [
     ["Zone sûre", "Ampoule (.e-fb-btn), messages (.e-wg-toast, .e-vfx-toast, Achats, Cash in, Onboarding RH, Production turbines, Turbines), mesure de vitesse, barre de Nouveautés, d'Accès par page, des encaissements, de Montage (Production ORC), charge du planificateur et stock de Turbines : bas = var(--e-bottom-safe) (0 sur ordinateur)."],
     ["Kits", "Kits Achats, Production ORC, Onboarding RH et Production turbines régénérés."],
   ] },
+  { v: "856", t: "La galerie des pages ne bloque plus le cache", items: [
+    ["Galerie", "firebase.js : avec ?demo, cache Firestore en mémoire (memoryLocalCache) au lieu du cache persistant partagé entre onglets ; des dizaines de cadres de la galerie (relevés) faisaient échouer Firestore 10.14 (INTERNAL ASSERTION FAILED: Unexpected state). Le site réel garde son cache hors ligne."],
+  ] },
 ];

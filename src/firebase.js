@@ -17,7 +17,10 @@ export const app = initializeApp(firebaseConfig); // v395 : exporté pour Fireba
 // v714 (audit V690, §7 n° 5 « mode atelier hors ligne ») : cache local persistant (IndexedDB, plusieurs onglets) — sans réseau, la
 // tablette garde le planning, la fiche de lancement de fab et le reste déjà lus, et les modifications attendent sur l'appareil pour
 // partir au retour du réseau (même après un rechargement). Navigateur sans IndexedDB (navigation privée, tests) : cache en mémoire.
-const canPersist = typeof window !== "undefined" && typeof indexedDB !== "undefined";
+// v856 : la galerie (?demo) reste en mémoire — ouverte par dizaines dans des cadres (relevés), elle faisait échouer le cache partagé
+// entre onglets de Firestore 10.14 (« INTERNAL ASSERTION FAILED: Unexpected state ») ; elle ne lit ni n’écrit la base.
+const isGallery = typeof window !== "undefined" && /[?&]demo(?:[=&]|$)/.test(window.location.search);
+const canPersist = typeof window !== "undefined" && typeof indexedDB !== "undefined" && !isGallery;
 export const PERSISTENT_CACHE = canPersist;
 export const db = initializeFirestore(app, { ignoreUndefinedProperties: true, localCache: canPersist ? persistentLocalCache({ tabManager: persistentMultipleTabManager() }) : memoryLocalCache() });
 

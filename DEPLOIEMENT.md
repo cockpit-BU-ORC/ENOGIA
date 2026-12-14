@@ -7706,3 +7706,9 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Corrigé (bas = `var(--e-bottom-safe, 0px)` + N, inchangé sur ordinateur) : `styles.css` (ampoule, messages des cadrans et des validations), `SpeedProbe.js`, `ReleaseNotes.js`, `TurbinesHub.js`, `Achats.js`, `CashInWeekly.js`, `OnboardingRh.js`, `ProdTurbines.js`, `AccessPage.js`, `CashInEncaissements.js`, `prodorc/Montage.js`, `planner/PlannerLoad.js`.
 - Kits régénérés : `npm run kit:achats`, `kit:orc`, `kit:onboarding`, `kit:jeremie`.
 - Non touché : le bouton « Quitter le mode présentation » (App.js, mode réservé à l'ordinateur).
+
+## V856 — Galerie, cache Firestore en mémoire
+
+- Constaté : erreurs en boucle « FIRESTORE (10.14.1) INTERNAL ASSERTION FAILED: Unexpected state » (`WebStorageSharedClientState`) après les relevés qui ouvrent des dizaines de cadres de la galerie.
+- Corrigé : `src/firebase.js` — avec `?demo`, `memoryLocalCache()` au lieu de `persistentLocalCache` + `persistentMultipleTabManager` ; la galerie ne lit ni n’écrit la base.
+- Inchangé : le site réel garde son cache persistant hors ligne (V714). Aucune clé `localStorage`.

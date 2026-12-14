@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v856",
+    date: "2026-12-14",
+    title: "V856 : la galerie des pages ne bloque plus le cache",
+    items: [
+      { t: "Galerie", d: "La galerie des pages (?demo) garde ses données en mémoire : ouverte dans plusieurs onglets ou cadres, elle ne déclenche plus l’erreur « INTERNAL ASSERTION FAILED » de Firestore." },
+    ] },
+  {
     id: "2026-12-v855",
     date: "2026-12-14",
     title: "V855 : rien ne se cache plus sous le menu du bas du téléphone",

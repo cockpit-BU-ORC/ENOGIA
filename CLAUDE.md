@@ -302,12 +302,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V856** : **Galerie** : avec `?demo`, cache Firestore en mémoire ; plus d’erreur « INTERNAL ASSERTION FAILED » quand la galerie est ouverte dans plusieurs cadres.
 - **V855** : **Téléphone, le menu du bas** : ampoule, messages, barres d'enregistrement et stock de Turbines se posent au-dessus du menu du bas.
 - **V854** : **Téléphone, les cibles** : retour de la barre du haut, ruban de la fiche, liens, recherches et cases à cocher à 24 px au moins.
 - **V853** : **Téléphone, les fenêtres** : SAV, connecteur Claude, Finance (jalon, statut), Hypothèses de Capacité, livret et Vues de la Liste tiennent dans 375 px.
 - **V852** : **Téléphone, lot 11** : fil des étapes de la fiche de tests en liste, versions du livret et livrables Produit en lignes, passeports récents en grille ; plus aucune page ne défile de côté à 375 px.
 - **V851** : **Téléphone, lot 10** : nomenclature d'Achats en cartes, transports en agenda (`TransportAgenda`), salves des caisses de Production ORC en lignes.
-- **V850** : **Téléphone, lot 9** : Personnes et accès, KPI › Capacité, Finance (Délais, Projets), Achats, Production ORC (`ui.isPhone`), Onboarding RH en cartes ; plus aucun onglet ne défile de côté à 375 px.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
