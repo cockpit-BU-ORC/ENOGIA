@@ -277,14 +277,15 @@ export function raiNamesOf(doc, pj, gamme, live, sup) {
   const out = {}, L = launchOf(doc, pj) || {}, std = stdOf(doc, gamme), ctx = { gk: gammeKey(doc, gamme), std, doc, pj, live: live || null, sup: !!sup };
   const ok = v => has(v) && !SKIP_NAME.has(String(v).trim().toLowerCase());
   machineColumns(doc).forEach(c => { let st; try { st = c.get(L, ctx).st; } catch (e) { return; } if (!st || st.state === "na" || st.state === "undef") return;
-    const v = st.act || st.need; if (!ok(v)) return;
-    const src = st.actSet ? "monté" + (st.actSrc ? " · " + st.actSrc : "") : st.needSrc === "live" ? st.needLive || "Achats" : "configuration machine";
+    const act = st.actSrc === "RAI" ? "" : st.act; // v843 : un S/N écrit par la RAI n'est pas une désignation
+    const v = act || st.need; if (!ok(v)) return;
+    const src = act && st.actSet ? "monté" + (st.actSrc ? " · " + st.actSrc : "") : st.needSrc === "live" ? st.needLive || "Achats" : "configuration machine";
     [c.el, c.comp].forEach(k => { if (k && !out[k]) out[k] = { v: String(v), src }; }); });
   // la turbine : sa roue et son injecteur (page Turbines), pas les n° de turbine (ce sont des S/N)
   if (out.roue || out.injecteur) out.turbines = { v: [out.roue && "roue " + out.roue.v, out.injecteur && "injecteur " + out.injecteur.v].filter(Boolean).join(" · "), src: (out.roue || out.injecteur).src };
   const P = ((doc && doc.pass) || {})[pj] || {};
   elementsOf(doc).concat(DEFAULT_ELEMENTS).forEach(e => { if (!e || out[e.id]) return; const r = (P.real || {})[e.id], o = (P.cfg || {})[e.id], f = live && live[e.id] && live[e.id].fill;
-    if (r && ok(r.v)) out[e.id] = { v: String(r.v), src: "monté" + (r.src ? " · " + r.src : "") };
+    if (r && ok(r.v) && r.src !== "RAI") out[e.id] = { v: String(r.v), src: "monté" + (r.src ? " · " + r.src : "") };
     else if (ok(o)) out[e.id] = { v: String(o), src: "configuration machine" };
     else if (ok(std[e.id])) out[e.id] = { v: String(std[e.id]), src: "référence de la gamme" };
     else if (f && ok(f.v)) out[e.id] = { v: String(f.v), src: f.src || "Achats" }; });

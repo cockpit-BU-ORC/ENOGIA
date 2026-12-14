@@ -30,7 +30,7 @@ export const RAI_SECTIONS = [
     it("q-tuyau", "Fournisseur · Test et essai tuyauterie", "RPI", "CdP / RPI"), it("q-conformite", "Fournisseur · Certificat de conformité", "RPI", "CdP / RPI"), it("q-reception", "Contrôle réception · Rapport contrôle conformité", "RPI", "CdP / RPI")]]] },
   { id: "visu", title: "Inspection visuelle", kind: "visu", groups: [
     ["Skid", [it("v-multi", "Multicouche · droit et positionnement", "PROD / RPI", "CdP / RPI"), it("v-flexlub", "Flexible lub · positionnement", "PROD / RPI", "CdP / RPI"), it("v-propre", "Propreté · poussières, traces", "PROD / RPI", "CdP / RPI"),
-      it("v-purge", "Vannes de purge · bouchons", "PROD / RPI", "CdP / RPI"), it("v-fluide", "Fluide · présence du fluide", "PROD / RPI", "CdP / RPI"), it("v-ce", "Plaque CE · positionnement", "PROD / RPI", "CdP / RPI"),
+      it("v-purge", "Vannes de purge · bouchons", "PROD / RPI", "CdP / RPI"), it("v-fluide", "Fluide · présence du fluide", "PROD / RPI", "CdP / RPI"), it("v-ce", "Plaque signalétique · positionnement", "PROD / RPI", "CdP / RPI"),
       it("v-levage", "Anneaux de levage · positionnement", "PROD / RPI", "CdP / RPI"), it("v-ailettes", "Aérotherme / ailettes · positionnement", "PROD / RPI", "CdP / RPI")]],
     ["Tuyauterie", [it("v-tpropre", "Propreté · poussières, corps étrangers", "PROD / RPI", "CdP / RPI", { hint: "à contrôler lors de la réception du skid" }), it("v-serrage", "Traits de serrage cycle ORC · présence", "PROD / RPI", "CdP / RPI"), it("v-obtu", "Tuyauterie · obturateurs", "PROD / RPI", "CdP / RPI")]],
     ["Bypass", [it("v-bpropre", "Propreté · poussières, traces", "PROD / RPI", "CdP / RPI"), it("v-bobtu", "Tuyauterie · obturateurs", "PROD / RPI", "CdP / RPI")]],
@@ -55,7 +55,15 @@ export function raiDoubles(gamme) {
 }
 // v672 (demandé : « pouvoir rajouter des éléments ou en supprimer ») : composants ajoutés à la RAI d'un PJ (R.compAdd : { id, label, group })
 // et composants retirés (R.compOff : ids) ; R est facultatif (sans lui, la liste du modèle)
+// v843 (demandé : « pouvoir modifier directement le nom des tuiles ») : nom d'un composant changé dans la RAI d'un PJ (R.labels : { [id]: nom })
 export function raiSections(gamme, R) {
+  const L = (R && R.labels) || {}, named = Object.keys(L).length ? secs => secs.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, X, key]) => [g, X.map(x => (L[x.id] ? { ...x, label: L[x.id], label0: x.label } : x)), key]) })) : secs => secs;
+  // v843 (demandé : « ce n'est pas plaque CE mais plaque signalétique ») : aussi dans un modèle de RAI déjà enregistré
+  const ce = secs => secs.map(s => ({ ...s, groups: s.groups.map(([g, X, key]) => [g, X.map(x => (/^Plaque CE\b/.test(x.label) ? { ...x, label: x.label.replace(/^Plaque CE/, "Plaque signalétique") } : x)), key]) }));
+  return named(ce(raiSections1(gamme, R)));
+}
+export const setCompLabel = (R, id, name, origin) => { const L = { ...((R && R.labels) || {}) }; const v = String(name || "").trim(); if (!v || v === origin) delete L[id]; else L[id] = v; return { ...(R || {}), labels: L, at: new Date().toISOString() }; };
+function raiSections1(gamme, R) {
   const base = raiSections0(gamme, R), add = (R && R.compAdd) || [], off = new Set((R && R.compOff) || []);
   if (!add.length && !off.size) return base;
   return base.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L, key]) => [g, [...L.filter(x => !off.has(x.id)),
@@ -107,9 +115,12 @@ export function raiVerdict(R, gamme = R && R.gamme) {
   return { k, label: k === "ok" ? "Acceptée pour départ" : k === "reserve" ? "Acceptée avec réserves" : "Non acceptée pour départ", blocking, openActs, signed, signers: RAI_SIGNERS.length, nok, todo };
 }
 // S/N d'un composant : celui du passeport (réel) s'il est relié à un élément, sinon celui saisi dans le RAI
+// v843 (demandé : « quand je scanne un S/N, le scan va aussi sur la désignation ») : le S/N vit dans la RAI (rows[id].sn) ; la valeur montée
+// du passeport est une désignation, lue comme S/N seulement si la RAI d'avant l'y avait écrite (source « RAI »)
 export function compSn(R, pass, x) {
-  if (x.el) { const r = ((pass && pass.real) || {})[x.el]; if (r && has(r.v)) return { v: r.v, from: "passport", src: r.src || "" }; }
-  const own = ((R && R.rows) || {})[x.id]; return own && has(own.sn) ? { v: own.sn, from: "rai" } : { v: "", from: "" };
+  const own = ((R && R.rows) || {})[x.id]; if (own && has(own.sn)) return { v: own.sn, from: "rai" };
+  if (x.el) { const r = ((pass && pass.real) || {})[x.el]; if (r && has(r.v) && r.src === "RAI") return { v: r.v, from: "passport", src: r.src || "" }; }
+  return { v: "", from: "" };
 }
 export function setRow(R, id, patch, by, at = new Date().toISOString()) {
   const rows = { ...((R && R.rows) || {}) }, cur = { ...(rows[id] || {}) };

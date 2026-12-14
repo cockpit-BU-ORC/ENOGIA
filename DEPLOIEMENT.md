@@ -7587,3 +7587,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Pas fait (maquette) : filtres « À suivre / En retard » des achats (la vue Par scope reste) ; liste « Prêtes » en une ligne des turbines.
 - Rien ne change au-dessus de 700 px (vérifié dans la galerie). Aucune clé `localStorage`, aucune règle Firestore nouvelle.
 - Fichiers : src/components/SharedUI.js, ManagerPanel.js, LivrablesProduit.js, Achats.js, ProdTurbines.js ; kit-achats/, kit-jeremie/.
+
+## V843 — RAI : noms des composants, S/N et album photo
+
+- Demandé : nom des tuiles d'Identification modifiable, tuiles rangées par nom, scan du S/N qui n'aille plus dans la désignation ; album photo hors de la RAI et plus visible ; Documentation sans « fourni par », photos sur le Cockpit, « plaque signalétique » au lieu de « plaque CE ».
+- RAI › Identification : le nom d'une carte est un champ (propriétaires de la RAI) ; il s'enregistre dans `rai[PJ].labels[id]` (`setCompLabel`, src/rai.js) et `raiSections` le reprend (`label0` = nom d'origine). Cartes triées par nom dans chaque famille.
+- S/N : `writeSn` écrit seulement `rows[id].sn` (avant : `pass.real[el]`, la valeur « monté » du passeport, relue comme désignation). `compSn` lit la RAI d'abord, puis un ancien S/N du passeport seulement s'il vient de la RAI (`src: "RAI"`) ; `raiNamesOf` ignore ces valeurs. Un nouvel enregistrement retire l'ancien S/N du passeport. Les anciennes valeurs restent visibles dans Configurations tant qu'elles ne sont pas réenregistrées.
+- Passeport ORC : page « Album photo » juste après la Synthèse (aussi pour le parc SAV), sans « Clôturer l'étape » ; la RAI n'a plus la pièce Album photo, son bouton ouvre la page (`onAlbum`).
+- Documentation de la RAI : plus de « fourni par » ; ligne Photos ORC = « Sur le Cockpit · N photos » (lien vers l'album dans le passeport). « Plaque CE » → « Plaque signalétique », aussi dans un modèle de RAI enregistré (`raiSections`).
+- Aucune clé `localStorage`, aucune règle Firestore nouvelle (`rai[PJ].labels` est dans le document déjà couvert).
+- Fichiers : src/rai.js (+ test), src/passportConfigs.js, src/components/RaiView.js, src/components/PassportBook.js.

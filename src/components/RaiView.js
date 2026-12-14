@@ -17,9 +17,8 @@ import { ActionDock, DockLink } from "./ActionDock"; // v812 : signer en grand, 
 import { askConfirm } from "../confirm";
 import { useMentions } from "../mentionContext";
 import { LeadChip, ChipUnit } from "./leadChips";
-import { PhotosView } from "./PhotosView";
 import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
-import { raiSections, newCompId, RAI_SIGNERS, RAI_POLES, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
+import { raiSections, setCompLabel, newCompId, RAI_SIGNERS, RAI_POLES, raiVerdict, compSn, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
 import { raiNamesOf } from "../passportConfigs"; // v694
 import { checkOn, validated, savedAt } from "../validateFx"; // v524
@@ -66,7 +65,7 @@ function Tri({ value, onPick, label, words }) {
 }
 // anneau d'avancement d'une pièce
 
-export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0, inline, live }) {
+export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0, inline, live, onAlbum }) { // v843 : onAlbum = ouvrir l'album photo du passeport
   // v694 : désignation d'un composant reprise de la configuration machine (monté, sinon prévu) ou d'Achats, tant qu'on ne l'écrit pas
   const names = useMemo(() => { try { return raiNamesOf(doc, r.pj, r.gamme, live); } catch (e) { return {}; } }, [doc, r.pj, r.gamme, live]);
   const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
@@ -85,7 +84,8 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const put = next => saveRai({ ...next, created: (R && R.created) || today(), gamme: r.gamme || "" }); // v625 : gamme gardée (verdict hors de la RAI)
   const tone = v.k === "ok" ? "ok" : v.k === "reserve" ? "warn" : "bad";
   const pdf = () => { const w = window.open("", "_blank"); if (!w) { setMsg("Le navigateur a bloqué la fenêtre : autorisez les fenêtres pour ce site"); return; } w.document.open(); w.document.write(raiHtml({ R: R || {}, pass: P || {}, names, info: { ...info, base: window.location.origin + (process.env.PUBLIC_URL || "") + "/" }, photos: photos || [] })); w.document.close(); };
-  const writeSn = (x, val) => (x.el && canEdit ? savePass(setReal(doc, r.pj, x.el, val, "fab", "RAI", who)) : put(setRow(R, x.id, { sn: val }, who)));
+  // v843 : le S/N reste dans la RAI ; un ancien S/N écrit par la RAI dans le passeport (source « RAI ») en est retiré
+  const writeSn = (x, val) => { put(setRow(R, x.id, { sn: val }, who)); const old = x.el && ((P && P.real) || {})[x.el]; if (canEdit && old && old.src === "RAI") savePass(setReal(doc, r.pj, x.el, "", "fab", "RAI", who)); };
   // photos d'un point (plaque d'un composant, constat d'une inspection)
   const shotsOf = id => (photos || []).filter(p => p.ref === id);
   const takePhoto = (x, shot) => { if (!api || !api.uploadPhoto) { notify("Les photos s'ajoutent depuis le passeport de la machine", "info"); return; } target.current = { ref: x.id, shot }; if (fileRef.current) fileRef.current.click(); };
@@ -183,7 +183,6 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     ...SEC("visu").groups.map(([g, L]) => ({ id: "visu:" + g, h: "Inspection visuelle", l: g, ...cnt(L) })),
     { id: "docs", h: "Dossiers", l: "Documentation", ...cnt(grp("docs", "")) },
     { id: "qual", h: "Dossiers", l: "Dossier qualité", ...cnt(grp("qual", "")) },
-    { id: "photos", h: "Tout au long du projet", l: "Album photo", d: (photos || []).length, n: 0, note: (photos || []).length + " photo" + ((photos || []).length > 1 ? "s" : "") },
     { id: "actions", h: "Tout au long du projet", l: "Plan d'action", d: acts.filter(a => a.done).length, n: acts.length, bad: v.blocking, note: v.openActs ? v.openActs + " ouverte" + (v.openActs > 1 ? "s" : "") + (v.blocking ? " · " + v.blocking + " bloquante" + (v.blocking > 1 ? "s" : "") : "") : acts.length ? "toutes faites" : "aucune" },
     { id: "valid", h: "Départ", l: "Validation", d: v.signed, n: v.signers },
     { id: "info", h: "Départ", l: "Informations", d: 0, n: 0, note: "repris du planning" },
@@ -202,10 +201,11 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const dropComp = x => { const prev = R || {}; put({ ...prev, compOff: [...(prev.compOff || []).filter(id => id !== x.id), x.id] }); notify(x.label + " retiré de la RAI", "ok", { label: "Annuler", onClick: () => saveRai(prev) }); };
   const backComp = x => put({ ...(R || {}), compOff: ((R && R.compOff) || []).filter(id => id !== x.id) });
   let cards = null;
-  if (kind === "sn") cards = <div className="rai2-grid">{grp("comps", g).map(x => { const row = rows[x.id] || {}, sn = compSn(R, P, x), ph = shotsOf(x.id), liv = LIV_GROUPS.includes(g);
+  const byName = L => [...L].sort((a, b) => String(a.label).localeCompare(String(b.label), "fr", { numeric: true, sensitivity: "base" })); // v843 : rangées par nom
+  if (kind === "sn") cards = <div className="rai2-grid">{byName(grp("comps", g)).map(x => { const row = rows[x.id] || {}, sn = compSn(R, P, x), ph = shotsOf(x.id), liv = LIV_GROUPS.includes(g);
     return <article key={x.id} className="rai2-cd" data-k={row.ok || undefined}>
       <PhotoTile list={ph} busy={busy === x.id} onAdd={() => openOne(x, "Plaque · " + x.label, "Identification · " + g)} label={"Photo de la plaque : " + x.label} empty="photo de la plaque" />
-      <div className="rai2-body"><span className="rai2-cdh"><h4>{x.label}</h4>{canEdit && <button type="button" className="rai2-link" onClick={() => dropComp(x)} aria-label={"Retirer " + x.label + " de la RAI"}>Retirer</button>}</span>
+      <div className="rai2-body"><span className="rai2-cdh"><h4>{canEdit ? <Blur value={x.label} onSave={val => put(setCompLabel(R, x.id, val, x.label0 || x.label))} label={"Nom du composant : " + x.label} placeholder={x.label0 || "Nom du composant"} style={{ border: "none", background: "transparent", padding: 0, minHeight: 28, font: "inherit", fontWeight: 600, width: "100%" }} /> : x.label}</h4>{canEdit && <button type="button" className="rai2-link" onClick={() => dropComp(x)} aria-label={"Retirer " + x.label + " de la RAI"}>Retirer</button>}</span>
         {(() => { const ne = x.el || x.nameEl, au = !row.nm && ne ? names[ne] : null; return <label className="rai2-fl"><span>Désignation (marque, modèle){au ? <em style={{ fontStyle: "normal", color: T.ink500, fontWeight: 400 }}> · repris : {au.src}</em> : null}</span><Blur value={row.nm || (au ? au.v : "")} onSave={val => put(setRow(R, x.id, { nm: val }, who))} label={"Désignation : " + x.label} placeholder={ne ? "à renseigner dans la configuration machine" : "ex. Grundfos CR 10-6"} /></label>; })()}
         <span className="rai2-fl"><span>N° de série (S/N)</span></span>
         <span style={{ display: "flex", gap: 6, alignItems: "center" }}><Blur big value={sn.v} onSave={val => writeSn(x, val)} label={"N° de série : " + x.label} placeholder="S/N à relever" style={{ flex: 1, minWidth: 0 }} />
@@ -233,10 +233,11 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
         <div className="rai2-band" style={{ "--fc": famC(fi) }}><h4>{fm}</h4><span className="rai2-bn num">{c.d} <small>sur {c.n}</small></span>{c.so ? <span className="rai2-bs">{c.so} S.O. hors total</span> : null}</div>
         {LL.map(x => { const row = rows[x.id] || {}, p = String(x.label).split(" · "), name = p.length > 1 ? p.slice(1).join(" · ") : p[0];
           return <div key={x.id} className="rai2-dr" data-k={row.ok || undefined}>
-            <span className="rai2-drn"><b>{name}</b><small>fourni par {x.svc}{row.at ? " · " + fd(row.at) : ""}</small></span>
+            <span className="rai2-drn"><b>{name}</b>{row.at ? <small>{fd(row.at)}</small> : null}</span>
             <Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Document : " + x.label} words={["Reçu", "Manquant", "S.O."]} />
+            {x.id === "d-photos" ? <span className="rai2-loc" style={{ fontSize: 13, color: T.ink700 }}>Sur le Cockpit · {(photos || []).length} photo{(photos || []).length > 1 ? "s" : ""}{onAlbum ? <> · <button type="button" className="rai2-link" onClick={onAlbum}>Ouvrir l'album</button></> : null}</span> :
             <span className="rai2-loc"><Blur value={row.loc} onSave={val => put(setRow(R, x.id, { loc: val }, who))} label={"Lien ou emplacement : " + x.label} placeholder="Lien ou dossier réseau" />
-              {isUrl(row.loc) && <a href={String(row.loc).trim()} target="_blank" rel="noopener noreferrer" className="rai2-link">Ouvrir</a>}</span>
+              {isUrl(row.loc) && <a href={String(row.loc).trim()} target="_blank" rel="noopener noreferrer" className="rai2-link">Ouvrir</a>}</span>}
             {row.ok === "NOK" ? <button type="button" className="rai2-link" onClick={() => { put(addAction(R, "Fournir : " + x.label, false, poleOf(x.svc), who)); notify("Action ajoutée au plan d'action pour " + poleOf(x.svc), "ok"); }}>Relancer {poleOf(x.svc)}</button> : <span />}
           </div>; })}
       </section>; })}</div>; }
@@ -268,7 +269,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       </div>
       {/* v725 (Encre, point B) : outils en mots avec leur icône, le choisi sur fond doux */}
       <div className="rai2-tools e-tb"><span className="rai2-ref">{info.ref}</span><span style={{ flex: 1 }} />
-        <button type="button" onClick={() => setRoom("photos")} aria-pressed={kind === "photos"} className="e-btn e-btn-ghost" style={tool(kind === "photos")}><NavIcon name="image" size={14} />Album photo · {(photos || []).length}</button>
+        {onAlbum && <button type="button" onClick={onAlbum} className="e-btn e-btn-ghost" style={tool(false)}><NavIcon name="image" size={14} />Album photo · {(photos || []).length}</button>}{/* v843 : l'album est une page du passeport, hors de la RAI */}
         <button type="button" onClick={() => setRoom("info")} aria-pressed={kind === "info"} className="e-btn e-btn-ghost" style={tool(kind === "info")}><NavIcon name="list" size={14} />Informations de la machine</button>
         <MoreMenu label="Autres actions de la RAI" items={[
           canEdit && api && api.uploadPhoto && { label: "Tournée photo : tous les points sans photo", hint: "La caméra reste ouverte : chaque photo se range sur le point affiché, puis on passe au suivant", onClick: openCam },
@@ -293,7 +294,6 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
             <span className="rai2-bs">{[c.bad ? c.bad + (kind === "sn" ? " NOK" : " à reprendre") : "", c.so ? c.so + " S.O. hors total" : ""].filter(Boolean).join(" · ")}</span></div>; })()}
         <div className="rai2-view">
           {cards}
-          {kind === "photos" && (api && api.uploadPhoto ? <PhotosView pj={r.pj} list={photos || []} api={api} who={who} canEdit={canEdit} /> : <p className="rai2-sub">Les photos du projet se prennent depuis le passeport de la machine (Passeport ORC)</p>)}
           {kind === "actions" && <ActionsRoom R={R} put={put} who={who} />}
           {kind === "valid" && <SignRoom R={R} put={put} who={who} canEdit={canEdit} v={v} />}
           {kind === "info" && <InfoRoom info={info} R={R} put={put} />}
@@ -402,7 +402,7 @@ function ImportPanel({ imp, rows, pj, acts, busy, onChange, onCancel, onImport, 
     <span className="rai2-sub">Les signatures et les noms du fichier ne sont pas repris : la RAI se signe dans le site.</span>
   </section>;
 }
-const HEAD_SUB = { sn: "Une carte par composant : touchez la photo pour prendre la plaque, le S/N est déjà repris du passeport ; un S.O. sort du total",
+const HEAD_SUB = { sn: "Une carte par composant : touchez la photo pour prendre la plaque, le nom pour le changer ; un S.O. sort du total",
   visu: "Touchez la photo pour prendre le constat (une ou plusieurs), puis Conforme ou À reprendre ; un S.O. sort du total",
   docs: "Un document par ligne : reçu, manquant ou sans objet, avec son lien ; « Relancer » sur un document manquant crée l'action pour le service",
   qual: "Une fiche par ligne : reçue, manquante ou sans objet, avec son lien ; « Relancer » sur une fiche manquante crée l'action pour le service",

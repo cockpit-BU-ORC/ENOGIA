@@ -31,6 +31,7 @@ import { siblingsOf } from "../penalties";
 import { raiVerdict, raiSections, raiSection } from "../rai";
 import { safeImgUrl } from "../photos";
 import { RaiView } from "./RaiView";
+import { PhotosView } from "./PhotosView"; // v843 : l'album photo, page du passeport (sorti de la RAI)
 import { dossierHtml } from "../dossierMachine";
 import { Src, History } from "./PassportFull";
 import { useTurbRefs, useInjHoles } from "../turbRefs";
@@ -212,7 +213,7 @@ function Insert({ title, badge, onClose, tabs, tab, setTab, children, vars }) {
 // v413 : pages d'une machine sortie avant l'ordo (pas d'achats, de fiche de lancement de fab, de tests, de RAI ni de départ)
 // v704 (demandé : « dans les passeports il manque la configuration machine pour les anciens projets du parc SAV ») : la page
 // Configuration machine (design compris, V677) remplace l'ancienne page Design pour les machines sorties avant l'ordo
-const LEGACY_PAGES = ["dossier", "arr", "config", "fab", "sav", "hist"];
+const LEGACY_PAGES = ["dossier", "album", "arr", "config", "fab", "sav", "hist"];
 export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, achatsDoc, testsDoc, savDoc, certifs, picker }) {
   const DESIGN_FIELDS = designFieldsOf(doc); // v809 : liste Design réglable (Réglages du passeport)
   const meta = getPjMeta(r.pj, r), gk = gammeKey(doc, r.gamme), pj = r.pj;
@@ -343,7 +344,10 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   const stOf = k => { if (closed[k] || (k === "launch" && st.launched)) return "done"; if (k === "appro" && achats && achats.retards) return "late"; const i = PASS_PHASES.findIndex(p => p[0] === (k === "config" ? "design" : k)); return i < 0 ? "" : i < curPhI ? "done" : i === curPhI ? "now" : ""; };
   // ── les pages
   const pages = [
-    { k: "dossier", l: "Synthèse", node: null }, // v545 (« ne plus mettre Dossier mais un nom plus conforme à l'utilisation »)
+    { k: "dossier", l: "Synthèse", node: null },
+    // v843 (demandé : « l'album photo de la machine n'est pas assez visible, il doit être en dehors de la RAI ») : une page à lui, juste après la Synthèse
+    { k: "album", l: "Album photo", sub: photos.length ? photos.length + " photo" + (photos.length > 1 ? "s" : "") + " · tout au long du projet" : "tout au long du projet", node: api && api.uploadPhoto
+      ? <PhotosView pj={pj} list={photos} api={api} who={authorName} canEdit={canEdit} /> : <p style={{ color: T.ink700, fontSize: 14 }}>Les photos se prennent depuis le passeport de la machine</p> }, // v545 (« ne plus mettre Dossier mais un nom plus conforme à l'utilisation »)
     legacy ? { k: "arr", l: "Identité de la machine", sub: "parc SAV · avant l'ordo", node: <Group>
       <Row k="Projet" v={nom} src="SAV · parc" srcK="sav" /><Row k="Pays" v={pays} src="SAV · parc" srcK="sav" /><Row k="Ville du site" v={r.ville} src="SAV · parc" srcK="sav" />
       <Row k="Gamme" v={r.gamme} src="SAV · parc" srcK="sav" /><Row k="S/N" v={sn} src="SAV · parc" srcK="sav" /><Row k="Application" v={r.application} src="SAV · parc" srcK="sav" />
@@ -396,7 +400,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}><button type="button" className="pb-open" onClick={openTest("debug")}>Revenir sur la checklist de debug <span aria-hidden="true">↗</span></button>
         <button type="button" className="pb-open" onClick={openTest("sign")}>Ouvrir le PV de FAT <span aria-hidden="true">↗</span></button></div></> },
     // v685 (demandé : « je dois ouvrir un lien pour la RAI, je veux que ce soit direct comme la fiche de lancement ») : la RAI en tuiles dans l'étape
-    { k: "rai", l: "RAI", sub: "rapport d'acceptation interne · feu vert du départ", node: <RaiView inline live={liveCfg} api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} /> },
+    { k: "rai", l: "RAI", sub: "rapport d'acceptation interne · feu vert du départ", node: <RaiView inline onAlbum={() => go("album")} live={liveCfg} api={api} photos={photos} r={r} meta={meta} doc={doc} P={P} R={R} saveRai={next => api.saveRai(pj, next)} savePass={next => api.savePass(pj, next)} canEdit={canEdit} who={authorName} /> },
     { k: "depart", l: "Départ", sub: r.depart ? "prévu le " + fd(r.depart) : "", node: <Group>
       <Row k="Départ prévu" v={fd(r.depart)} src="planning" srcK="plan" /><Row k="Feu vert du départ (RAI)" v={rv.label} bad={rv.blocking} src="RAI" srcK="ts" onGo={() => go("rai")} />
       <Row k="Livraison sur site" v={fd(livr)} src={"fiche projet" + (meta.transportJ ? " · transport " + meta.transportJ + " j" : "")} srcK="fp" /></Group> },
@@ -605,7 +609,7 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
               </aside>
               <div className="pb-main">{p.node}
                 {/* v812 : clôturer l'étape = une action en grand, en bas de la page de l'étape */}
-                {!closed[p.k] && canL && p.k !== "hist" && <ActionDock label={"Clôturer l'étape " + p.l} title={p.stat && p.stat.n > 0 && p.stat.d < p.stat.n ? p.stat.d + " / " + p.stat.n + " " + p.stat.l : "Étape prête à clôturer"}
+                {!closed[p.k] && canL && p.k !== "hist" && p.k !== "album" && <ActionDock label={"Clôturer l'étape " + p.l} title={p.stat && p.stat.n > 0 && p.stat.d < p.stat.n ? p.stat.d + " / " + p.stat.n + " " + p.stat.l : "Étape prête à clôturer"}
                   sub="L'étape passe au vert ; ses données restent modifiables" done={p.stat && p.stat.n > 0 && p.stat.n <= 12 ? p.stat.d : undefined} total={p.stat && p.stat.n > 0 && p.stat.n <= 12 ? p.stat.n : undefined}
                   action={{ label: "Clôturer « " + p.l + " »", onClick: e => closeStep(p.k, true, e.currentTarget) }} />}</div>
             </div>}

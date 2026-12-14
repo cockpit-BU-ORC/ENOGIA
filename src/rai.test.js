@@ -1,4 +1,4 @@
-import { RAI_SECTIONS, RAI_SIGNERS, raiItems, raiSection, raiVerdict, compSn, setRow, addAction, setAction, sign, raiHtml } from "./rai";
+import { RAI_SECTIONS, RAI_SIGNERS, raiItems, raiSection, raiVerdict, compSn, setRow, addAction, setAction, sign, raiHtml, setCompLabel, raiSections } from "./rai";
 
 test("v394 : modèle du RAI repris du fichier Excel (4 sections cochées, 2 signataires depuis la V519 : Perf. industrielle et chef d'atelier, identifiants uniques)", () => {
   expect(RAI_SECTIONS.map(s => s.id)).toEqual(["comps", "docs", "qual", "visu"]);
@@ -26,8 +26,10 @@ test("v394 : verdict — non acceptée (bloquant, signatures), avec réserves, a
 
 test("v394 : S/N d'un composant — passeport d'abord, sinon saisi dans le RAI", () => {
   const ev = raiItems().find(x => x.id === "c-evap"), turb = raiItems().find(x => x.id === "c-turb");
-  const pass = { real: { evaporateur: { v: "EV-1", src: "PO 12" } } };
+  // v843 : la valeur montée du passeport est une désignation ; seul un S/N écrit par la RAI d'avant (source « RAI ») se relit
+  const pass = { real: { evaporateur: { v: "EV-1", src: "RAI" } } };
   expect(compSn({}, pass, ev)).toMatchObject({ v: "EV-1", from: "passport" });
+  expect(compSn({}, { real: { evaporateur: { v: "Alfa Laval T5", src: "PO 12" } } }, ev)).toMatchObject({ v: "", from: "" });
   const R = setRow({}, "c-turb", { sn: "T-0141" }, "Quelqu'un");
   expect(compSn(R, pass, turb)).toMatchObject({ v: "T-0141", from: "rai" });
   expect(setRow(R, "c-turb", { sn: "" }, "Quelqu'un").rows["c-turb"]).toBeUndefined();
@@ -69,4 +71,12 @@ test("v768 : un S.O. sort du total et des faits ; signer à la place d'un absent
   expect(S.signs.PROD).toMatchObject({ by: "Camille", email: "c@x.fr", proxy: { why: "congés" } });
   expect(raiVerdict(S).signed).toBe(1);
   expect(sign({}, "PROD", "A", "").signs.PROD.proxy).toBeUndefined();
+});
+
+test("v843 : nom d'un composant changé dans la RAI d'un PJ (R.labels)", () => {
+  const R = setCompLabel({}, "c-evap", "Évaporateur à plaques", "Évaporateur");
+  const ev = raiSections("", R).find(s => s.id === "comps").groups.flatMap(([, L]) => L).find(x => x.id === "c-evap");
+  expect(ev).toMatchObject({ label: "Évaporateur à plaques", label0: "Évaporateur" });
+  expect(setCompLabel(R, "c-evap", "Évaporateur", "Évaporateur").labels).toEqual({});
+  expect(setCompLabel(R, "c-evap", "  ", "Évaporateur").labels).toEqual({});
 });

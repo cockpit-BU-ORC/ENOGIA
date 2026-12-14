@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v843",
+    date: "2026-12-14",
+    title: "V843 : RAI, noms des composants, S/N et album photo",
+    items: [
+      { t: "RAI", d: "Identification : le nom d'un composant se change sur sa carte, et les cartes sont rangées par nom. Un S/N lu ou saisi ne remplit plus la désignation." },
+      { t: "Passeport ORC", d: "L'album photo de la machine a sa propre page, juste après la Synthèse ; il n'est plus dans la RAI." },
+      { t: "RAI", d: "Documentation : plus de « fourni par », les photos ORC sont sur le Cockpit ; « Plaque signalétique » au lieu de « Plaque CE »." },
+    ] },
+  {
     id: "2026-12-v842",
     date: "2026-12-14",
     title: "V842 : en-têtes, Livrables, Achats et Turbines au téléphone",

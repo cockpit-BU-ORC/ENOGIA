@@ -2687,4 +2687,9 @@ export const RELEASE_CATALOG = [
     ["Achats / Appro", "Sous 700 px : vue Cartes d'office (Tableau et Gantt à l'ordinateur), cartes en une colonne avec référence, fournisseur, besoin et livraison ; arrivée retenue et commentaire se changent par ⋯ › Modifier la fiche ; onglets fondus au bord."],
     ["Turbines", "Production turbines, sous 700 px : chaque tableau d'étapes (turbines, arbres, roues, reconditionnement) devient une carte par ligne avec l'étape en cours et les étapes de la gamme en traits ; le glisser reste à l'ordinateur."],
   ] },
+  { v: "843", t: "RAI : noms des composants, S/N et album photo", items: [
+    ["RAI", "Identification : nom d'un composant modifiable sur sa carte (R.labels, setCompLabel ; vide ou nom d'origine = retour au modèle), cartes rangées par nom ; le S/N vit dans la RAI (rows[id].sn) et n'écrit plus la valeur montée du passeport, qui sert de désignation (un ancien S/N écrit par la RAI, source « RAI », est relu puis retiré du passeport au prochain enregistrement)."],
+    ["Passeport ORC", "Album photo : page du passeport juste après la Synthèse (PhotosView), aussi pour le parc SAV ; la RAI n'a plus de pièce Album photo, son bouton ouvre la page."],
+    ["RAI", "Documentation sans « fourni par » ; la ligne Photos ORC dit « Sur le Cockpit · N photos » ; « Plaque CE » devient « Plaque signalétique », aussi dans un modèle de RAI enregistré."],
+  ] },
 ];

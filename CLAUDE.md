@@ -59,6 +59,7 @@ Tableau de bord interne (React 18 + Create React App 5 + Firebase/Firestore) qui
 
 ## Règles en vigueur (tirées des versions)
 Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.md`.
+- dans la RAI, le S/N d'un composant s'écrit dans la RAI (`rows[id].sn`), jamais dans la valeur montée du passeport (qui est une désignation) ; le nom d'un composant changé sur place vit dans `R.labels` et se lit par `raiSections` ; l'album photo est une page du passeport, pas une pièce de la RAI. (V843)
 - au téléphone (≤ 700 px), la barre du haut porte la sous-page ouverte en titre et la page en petit (`PageHead`, `activeSub`) : des sous-pages passent par un PlanSwitch, Tabs ou Segmented avec `value` dans `right` ; un tableau large (une ligne = un objet) devient une carte par ligne, jamais un tableau qui défile de côté. (V842)
 - au téléphone (≤ 700 px), une frise (Calendrier, Gantt) se remplace par une lecture en liste — un jour à la fois, agenda des jalons, cartes par PJ — calculée dans src/calPhone.js (testé) ; la frise reste accessible d'un bouton. (V841)
 - au téléphone (≤ 700 px), une grille personnes × jours se lit jour par jour (cartes, absences en une ligne) et un tableau de suivi en cartes ; une fenêtre de travail (checklist, livret) passe en plein écran, sa navigation de côté devient une liste (`.e-flow-psel`). (V840)
@@ -294,12 +295,12 @@ Chaque règle porte la version qui l'a posée ; le détail est dans `HISTORIQUE.
 
 ## Dernières versions
 Les six dernières notes de version ; les plus anciennes sont dans **`HISTORIQUE.md`** (à lire avant de toucher une page : chercher son nom ou « Vnnn »).
+- **V843** : **RAI** : nom des composants modifiable (`setCompLabel`), cartes par nom, S/N seulement dans la RAI ; **Album photo** = page du passeport.
 - **V842** : **En-têtes, Livrables, Achats, Turbines au téléphone** : sous-page en titre de la barre (`activeSub`), cartes de livrables (`LivCard`), Achats en Cartes, planning des turbines en cartes.
 - **V841** : **Calendrier et Gantt au téléphone** : un jour à la fois et agenda des jalons (`CalendarPhone`, `calPhone.js`), Retards en cartes (`GanttLatePhone`).
 - **V840** : **SAV et Tests au téléphone** : planning SAV jour par jour (`weekDays`), tickets en cartes, checklist et livret en plein écran (`.e-flow-psel`).
 - **V839** : **Liste et accueil au téléphone** : recherche et filtres de la Liste (`ListPhone.js`), chiffres clés en 2 × 2, onglets qui glissent (`trackTabs`).
 - **V838** : **Passeport ORC au téléphone** : pages en flux (plus de livre ni de cadre intérieur), liste des pages, Filtres, PDF dans ⋯.
-- **V837** : **Menu du téléphone** (`PhoneNav` : Accueil + 3 choisies + Plus, `enogia_phone_nav_<adresse>`), barre du haut d'une ligne, zone sûre `--e-bottom-safe`.
 
 ## Données et rôles
 - Firestore, préfixe `beta_` en bêta ; `planning/knownUsers`, mentions (`mentions.js`), rôles (`roles.js`, `pinOk`, `canEditMeta`, `OWNER_EMAILS`).
