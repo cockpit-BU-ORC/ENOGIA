@@ -7721,3 +7721,13 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Sombre : `CalendarPhone.js`, `GanttLatePhone.js`, `SavPage.js`, `MachineCodeBox.js` — couleurs lues par accesseurs (règle V346).
 - Faux positifs laissés : coches transparentes des cases non cochées (Livrables), couverture de la fiche de tests, colonne des PJ du Gantt (collante de côté).
 - Aucune clé `localStorage`.
+
+## V858 — La RAI au téléphone, modifications et photos d’ensemble
+
+- Demandé : zone commentaire des modifications avec photos, espace de photos globales, copie des ajouts de PJ461-2 vers PJ461-3, -4, -5, propositions de noms d’après les RAI remplies, RAI simple au téléphone (plus de changement de page), lecteur de S/N qui ne tourne pas, photos ajoutées depuis la galerie ; puis : modifier, retirer et ajouter des étapes de l’inspection visuelle.
+- `src/rai.js` (+ test) : `EDITABLE`, `newCompId(R, sec)`, `nameHints`, `addHints`, `copyAdds`, `addMod` / `setMod` / `delMod`, `GEN_REF`, section Modifications du PDF.
+- `src/components/RaiView.js` : espaces Modifications et Photos d’ensemble (barre d’outils), étapes de l’inspection modifiables, propositions « Déjà vu », bouton galerie sur chaque photo, ⋯ › « Copier les ajouts vers … », page de la RAI gardée.
+- `src/components/PassportBook.js`, `MachinePassport.js`, `src/navBack.js` : pas de page tournée en glissant au téléphone ; machine et page rouvertes après un rechargement (30 min).
+- `src/prodOrcSerial.js`, `src/portraitLock.js` (+ test) : lecteur de S/N en portrait (Android : plein écran et verrouillage ; iPhone : vue tournée, non essayé sur un appareil), « Galerie », image gardée comme photo de la plaque. `RaiLiveCam.js` : « Depuis la galerie » (plusieurs photos).
+- La copie PJ461-2 → PJ461-3, -4, -5 n’est pas faite par script : après déploiement, RAI de PJ461-2 › ⋯ › « Copier les ajouts vers … » (avec « Annuler »).
+- Clés `sessionStorage` : `enogia_pass_open`, `enogia_pb_page_<PJ>`, `enogia_rai_room_<PJ>`.

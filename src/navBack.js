@@ -14,3 +14,9 @@ export const reopenPass = (pj, page) => { passPj = pj || null; passPage = page |
 export const takePassPage = () => { const p = passPage; passPage = null; return p; };
 export const peekPassPj = () => passPj;
 export const takePassPj = () => { const p = passPj; passPj = null; return p; };
+// v858 (demandé : « au téléphone, la RAI change de page des fois ») : passeport ouvert gardé pour l'onglet ; si le téléphone recharge le site
+// (souvent après l'appareil photo), Passeport ORC rouvre la même machine (30 min au plus)
+const OPEN_K = "enogia_pass_open";
+export const keepPassPj = pj => { try { sessionStorage.setItem(OPEN_K, JSON.stringify({ pj, t: Date.now() })); } catch (e) { /* rien */ } };
+export const forgetPassPj = () => { try { sessionStorage.removeItem(OPEN_K); } catch (e) { /* rien */ } };
+export const openPassPj = () => { try { const o = JSON.parse(sessionStorage.getItem(OPEN_K) || "null"); return o && o.pj && Date.now() - o.t < 30 * 60e3 ? o.pj : null; } catch (e) { return null; } };

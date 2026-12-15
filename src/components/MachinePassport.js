@@ -20,7 +20,7 @@ import { probeStart, probe, probeTime } from "../perfProbe";
 import { isOwner } from "../roles";
 import { PassportSettings } from "./PassportSettings";
 import { PassportConfigs } from "./PassportConfigs"; // v547
-import { peekPassPj, takePassPj } from "../navBack"; // v671 : retour depuis Turbines
+import { peekPassPj, takePassPj, openPassPj, forgetPassPj } from "../navBack"; // v671 : retour depuis Turbines
 import { PassportHome } from "./PassportHome"; // v673 : accueil de Passeport ORC
 import { pushRecentPass } from "../passportHome";
 import { useIsPhone } from "../useIsPhone"; // v838 : Passeport au téléphone
@@ -32,11 +32,11 @@ const PH_LABEL = Object.fromEntries(PASS_PHASES);
 // galerie ?demo : passeport en mémoire, jamais lu ni écrit dans Firestore (contexte dans machinesCtx.js)
 export { MachinesDemoCtx };
 export function MachinesHub({ data, canEdit, authorName, serie, certifs, savePjMetaOverride }) {
-  const [sub, setSubS] = useState(() => (peekPassPj() ? "pass" : "home")); // v673 (« quand on arrive sur Passeport ORC, propose-moi une page d'accueil ») : on arrive toujours sur l'accueil
-  const setSub = v => { setSubS(v); try { localStorage.setItem(LS, v); } catch (e) { /* stockage indisponible */ } };
+  const [sub, setSubS] = useState(() => (peekPassPj() || openPassPj() ? "pass" : "home")); // v673 (« quand on arrive sur Passeport ORC, propose-moi une page d'accueil ») : on arrive toujours sur l'accueil
+  const setSub = v => { setSubS(v); if (v !== "pass") forgetPassPj(); try { localStorage.setItem(LS, v); } catch (e) { /* stockage indisponible */ } };
   const demo = useContext(MachinesDemoCtx), live = useMachines(sub !== "liste" && !demo, authorName);
   const { machinesDoc, machinesApi } = demo || live;
-  const [pick0, setPick0] = useState(() => takePassPj()); // v547 : PJ ouvert depuis Configurations ; v671 : ou rouvert au retour de Turbines
+  const [pick0, setPick0] = useState(() => takePassPj() || openPassPj()); // v547 : PJ ouvert depuis Configurations ; v671 : ou rouvert au retour de Turbines
   // v597 (demandé : « Passeport ORC : pouvoir filtrer par CdP ORC, par gamme ») : filtres communs au Passeport et aux Configurations
   const [cdp, setCdp] = useState("*"), [gam, setGam] = useState("*");
   const base = useMemo(() => (data || []).filter(r => r && r.pj && r.etat !== "SLOT_LIBRE" && !/X{2,}/i.test(r.pj)), [data]);

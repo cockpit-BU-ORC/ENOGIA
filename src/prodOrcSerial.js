@@ -4,6 +4,7 @@
 // reflets, 3 passes : normal, inversé, épars), ou photo de la galerie. Candidats corrigés d'après les numéros déjà saisis
 // (src/prodorc/serialModel.js). La lecture renforcée Google de l'origine passait par la feuille Google Sheets, abandonnée : non reprise.
 import React, { useEffect, useRef, useState } from "react";
+import { holdPortrait, turnOf } from "./portraitLock"; // v858
 import { T, FZF } from "./theme";
 import { NavIcon } from "./components/SharedUI";
 import { AF } from "./autoFocusOk";
@@ -44,7 +45,13 @@ export async function readSnFromFile(file, hist = []) {
   return N.snCandidates(text, hist);
 }
 
-export default function SerialScan({ comp, hist = [], onAccept, onClose }) {
+// v858 : onPhoto(blob) = garder aussi l'image lue comme photo de la plaque (RAI) ; la vue reste en portrait au téléphone (portraitLock)
+export default function SerialScan({ comp, hist = [], onAccept, onClose, onPhoto }) {
+  const [turn, setTurn] = useState(0), [keepPh, setKeepPh] = useState(true);
+  useEffect(() => { const h = holdPortrait(); let lk = false; h.locked.then(v => { lk = v; if (!v) setTurn(turnOf()); });
+    const on = () => { if (!lk) setTurn(turnOf()); }; window.addEventListener("orientationchange", on); window.addEventListener("resize", on);
+    return () => { window.removeEventListener("orientationchange", on); window.removeEventListener("resize", on); h.release(); }; }, []);
+  const accept = async v => { if (onPhoto && frozen && keepPh) { try { const b = await (await fetch(frozen)).blob(); onPhoto(b); } catch (e) { /* la photo n'est qu'un plus */ } } onAccept(v); };
   const vid = useRef(null), stream = useRef(null), track = useRef(null), alive = useRef(true);
   const [frame, setFrame] = useState("line"), [msg, setMsg] = useState("Préparation…"), [cam, setCam] = useState(true), [zoom, setZoom] = useState(null), [res, setRes] = useState(null), [val, setVal] = useState(""), [busy, setBusy] = useState(false), [frozen, setFrozen] = useState(null);
   useEffect(() => { alive.current = true; getWorker().then(() => alive.current && setMsg(m => m === "Préparation…" ? "Prêt : cadrez le numéro puis « Lire le numéro »" : m), () => {}); let loop = 0;
@@ -73,8 +80,9 @@ export default function SerialScan({ comp, hist = [], onAccept, onClose }) {
     img.src = url; };
   const retry = () => { setRes(null); setFrozen(null); setMsg("Cadrez puis « Lire le numéro »"); };
   const F = FRAMES[frame];
-  return <div role="dialog" aria-modal="true" aria-label={"Lire le n° de série : " + comp} style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.6)", display: "grid", placeItems: "center", padding: 12 }}>
-    <div style={{ background: T.card, color: T.ink900, borderRadius: 20, padding: 14, width: "min(620px,100%)", maxHeight: "94dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10, fontFamily: T.font }}>
+  const rot = turn ? { inset: "auto", top: "50%", left: "50%", width: "100vh", height: "100vw", transform: "translate(-50%, -50%) rotate(" + turn + "deg)" } : null;
+  return <div role="dialog" aria-modal="true" aria-label={"Lire le n° de série : " + comp} style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.6)", display: "grid", placeItems: "center", padding: 12, boxSizing: "border-box", ...rot }}>
+    <div style={{ background: T.card, color: T.ink900, borderRadius: 20, padding: 14, width: "min(620px,100%)", boxSizing: "border-box", maxHeight: turn ? "100%" : "94dvh", overflow: "auto", display: "flex", flexDirection: "column", gap: 10, fontFamily: T.font }}>
       <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><b style={{ flex: 1, fontSize: FZF.md }}>N° de série · {comp}<span style={{ display: "block", fontSize: 12, fontWeight: 400, color: T.ink500 }}>Lecture sur la tablette ; code-barres et QR lus directement</span></b>
         <button type="button" onClick={onClose} aria-label="Fermer" style={btn()}><NavIcon name="close" size={16} /></button></div>
       {cam && <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", background: "#000", aspectRatio: "16 / 10" }}>
@@ -90,12 +98,14 @@ export default function SerialScan({ comp, hist = [], onAccept, onClose }) {
         <input autoFocus={AF} aria-label="Numéro de série" value={val} onChange={e => setVal(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} style={{ border: "1px solid " + T.fieldLine, borderRadius: 10, minHeight: 48, padding: "0 12px", fontFamily: T.fontMono, fontSize: 20, background: T.card, color: T.ink900 }} />
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{res.list.map(x => <span key={x} style={{ display: "inline-flex" }}><button type="button" onClick={() => setVal(x)} style={{ ...btn(), fontFamily: T.fontMono, borderRadius: "12px 0 0 12px" }}>{x}</button>
           <button type="button" aria-label={"Ajouter " + x + " à la suite"} onClick={() => setVal(v => (v + " " + x).trim())} style={{ ...btn(), borderRadius: "0 12px 12px 0", borderLeft: "none" }}><NavIcon name="plus" size={14} /></button></span>)}</div>
+        {onPhoto && frozen && <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: FZF.sm, minHeight: 32, cursor: "pointer" }}><input type="checkbox" checked={keepPh} onChange={e => setKeepPh(e.target.checked)} style={{ width: 18, height: 18 }} />Garder aussi cette image comme photo de la plaque</label>}
         {res.sim.length > 0 && <div style={{ fontSize: 12, color: T.ink500 }}>Déjà vu sur d'autres machines : {res.sim.map(x => <button key={x} type="button" onClick={() => setVal(x)} style={{ ...btn(), minHeight: 36, margin: 2, fontFamily: T.fontMono }}>{x}</button>)}</div>}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}><button type="button" onClick={retry} style={btn()}><NavIcon name="undo" size={14} />Reprendre</button>
-          <button type="button" disabled={!N.snClean(val)} title={N.snClean(val) ? undefined : "Le numéro est vide"} onClick={() => onAccept(N.snClean(val))} style={btn("pri")}><NavIcon name="check" size={14} />Enregistrer ce numéro</button></div></div>
+          <button type="button" disabled={!N.snClean(val)} title={N.snClean(val) ? undefined : "Le numéro est vide"} onClick={() => accept(N.snClean(val))} style={btn("pri")}><NavIcon name="check" size={14} />Enregistrer ce numéro</button></div></div>
         : <><p role="status" style={{ margin: 0, fontSize: FZF.sm, color: T.ink700 }}>{msg}</p>
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}><button type="button" onClick={onClose} style={btn()}>Annuler</button>
-            <label style={{ ...btn(), cursor: "pointer" }}><NavIcon name="image" size={14} />Photo<input type="file" accept="image/*" capture="environment" onChange={e => fromFile(e.target.files && e.target.files[0])} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} /></label>
+            <label style={{ ...btn(), cursor: "pointer", position: "relative" }}><NavIcon name="image" size={14} />Photo<input type="file" accept="image/*" capture="environment" onChange={e => fromFile(e.target.files && e.target.files[0])} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} /></label>
+            <label style={{ ...btn(), cursor: "pointer", position: "relative" }}>Galerie<input type="file" accept="image/*" aria-label="Lire le numéro sur une photo de la galerie" onChange={e => fromFile(e.target.files && e.target.files[0])} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} /></label>
             {cam && <button type="button" onClick={capture} disabled={busy} title={busy ? "Lecture en cours" : undefined} style={btn("pri")}><NavIcon name="image" size={14} />{busy ? "Lecture…" : "Lire le numéro"}</button>}</div></>}
     </div></div>;
 }

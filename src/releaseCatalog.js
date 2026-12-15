@@ -2765,4 +2765,11 @@ export const RELEASE_CATALOG = [
     ["Couché", "useFitHeight : sous 500 px de haut, une zone qui défile prend la hauteur de l’écran moins la barre du haut (au lieu de la place restante, une ligne) ; styles.css : barre du haut d’une ligne qui se cache en descendant (701 px et plus, 500 px de haut au plus)."],
     ["Sombre", "Styles déclarés hors composant figés sur le clair passés en accesseurs : CalendarPhone (sec, small), GanttLatePhone (small), SavPage (phLab), MachineCodeBox (link)."],
   ] },
+  { v: "858", t: "La RAI au téléphone, modifications et photos d’ensemble", items: [
+    ["Inspection visuelle", "compAdd porte sec (« visu », ids vx-N), compOff et labels valent aussi pour l’inspection (EDITABLE) ; carte « Ajouter une étape », nom modifiable, « Retirer »."],
+    ["Modifications", "R.mods = [{ id: mod-N, t, by, at }] (addMod / setMod / delMod) ; photos step « rai », ref = id ; section 6 du PDF. Photos d’ensemble : ref rai-gen (GEN_REF)."],
+    ["Propositions", "nameHints (désignations des autres RAI, même gamme d’abord) et addHints (points ajoutés ailleurs dans le même groupe), testés."],
+    ["Copie", "copyAdds(src, dst) : ajouts, retraits, noms recopiés sans rien remplacer ; ⋯ › « Copier les ajouts vers … » (machines du même projet, pjBase), avec « Annuler »."],
+    ["Téléphone", "Passeport sans changement de page au glisser (isPhone) ; page du livre et machine ouverte gardées 30 min en sessionStorage (enogia_pb_page_<PJ>, enogia_pass_open, enogia_rai_room_<PJ>) ; galerie (input sans capture) pour les points, la caméra en direct et le lecteur de S/N ; lecteur de S/N en portrait (portraitLock : plein écran + orientation.lock, sinon vue tournée) et image gardée comme photo de la plaque."],
+  ] },
 ];

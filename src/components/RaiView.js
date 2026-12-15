@@ -18,6 +18,8 @@ import { askConfirm } from "../confirm";
 import { useMentions } from "../mentionContext";
 import { LeadChip, ChipUnit } from "./leadChips";
 import { newPhotoId, shrinkImage, safeImgUrl } from "../photos";
+import { nameHints, addHints, copyAdds, addMod, setMod, delMod, GEN_REF } from "../rai"; // v858
+import { pjBase } from "../penalties"; // v858 : machines du même projet
 import { raiSections, setCompLabel, newCompId, RAI_SIGNERS, RAI_POLES, raiVerdict, compSn, oldSns, snToRai, setRow, addAction, setAction, delAction, sign, raiHtml } from "../rai";
 import { setReal } from "../passport";
 import { raiNamesOf } from "../passportConfigs"; // v694
@@ -68,7 +70,10 @@ function Tri({ value, onPick, label, words }) {
 export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, photos, api, room0, inline, live, onAlbum }) { // v843 : onAlbum = ouvrir l'album photo du passeport
   // v694 : désignation d'un composant reprise de la configuration machine (monté, sinon prévu) ou d'Achats, tant qu'on ne l'écrit pas
   const names = useMemo(() => { try { return raiNamesOf(doc, r.pj, r.gamme, live); } catch (e) { return {}; } }, [doc, r.pj, r.gamme, live]);
-  const [room, setRoom] = useState(room0 || "sn:Skid"), [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
+  const roomKey = "enogia_rai_room_" + r.pj; // v858 : la page de la RAI revient après un rechargement (appareil photo du téléphone)
+  const [room, setRoom0] = useState(() => { if (room0) return room0; try { const o = JSON.parse(sessionStorage.getItem(roomKey) || "null"); if (o && Date.now() - o.t < 30 * 60e3) return o.r; } catch (e) { /* rien */ } return "sn:Skid"; });
+  const setRoom = k => { setRoom0(k); try { sessionStorage.setItem(roomKey, JSON.stringify({ r: k, t: Date.now() })); } catch (e) { /* rien */ } };
+  const [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
   const lastG = useRef({}), [ready, setReady] = useState(false), [burst, setBurst] = useState({}), prevDone = useRef(null); // v684 : tuiles
   useEffect(() => { const q = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true))); return () => cancelAnimationFrame(q); }, []);
   const pics = {}; (photos || []).forEach(p => { if (p.ref) pics[p.ref] = (pics[p.ref] || 0) + 1; }); // v769 : photos par point
@@ -88,6 +93,8 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const writeSn = (x, val) => { put(setRow(R, x.id, { sn: val }, who)); const old = x.el && ((P && P.real) || {})[x.el]; if (canEdit && old && old.src === "RAI") savePass(setReal(doc, r.pj, x.el, "", "fab", "RAI", who)); };
   // photos d'un point (plaque d'un composant, constat d'une inspection)
   const shotsOf = id => (photos || []).filter(p => p.ref === id);
+  // v858 (demandé : « rajouter la possibilité de rajouter des photos ») : photos déjà prises, depuis la galerie du téléphone ou un fichier
+  const galRef = useRef(null), fromGallery = (x, shot) => { if (!api || !api.uploadPhoto) { notify("Les photos s'ajoutent depuis le passeport de la machine", "info"); return; } target.current = { ref: x.id, shot }; if (galRef.current) galRef.current.click(); };
   const takePhoto = (x, shot) => { if (!api || !api.uploadPhoto) { notify("Les photos s'ajoutent depuis le passeport de la machine", "info"); return; } target.current = { ref: x.id, shot }; if (fileRef.current) fileRef.current.click(); };
   // v767 : photos en direct — les points à photographier (plaques puis constats), dans l'ordre de la RAI
   const [cam, setCam] = useState(null), [edModel, setEdModel] = useState(false); // v769 : éditeur du modèle
@@ -186,6 +193,7 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     { id: "actions", h: "Tout au long du projet", l: "Plan d'action", d: acts.filter(a => a.done).length, n: acts.length, bad: v.blocking, note: v.openActs ? v.openActs + " ouverte" + (v.openActs > 1 ? "s" : "") + (v.blocking ? " · " + v.blocking + " bloquante" + (v.blocking > 1 ? "s" : "") : "") : acts.length ? "toutes faites" : "aucune" },
     { id: "valid", h: "Départ", l: "Validation", d: v.signed, n: v.signers },
     { id: "info", h: "Départ", l: "Informations", d: 0, n: 0, note: "repris du planning" },
+    { id: "mods", h: "Machine", l: "Modifications", d: 0, n: 0 }, { id: "gen", h: "Machine", l: "Photos d'ensemble", d: 0, n: 0 }, // v858
   ];
   const cur = ROOMS.find(x => x.id === room) || ROOMS[0];
   const [kind, g] = cur.id.split(":");
@@ -195,9 +203,21 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
     "--pp-ink": T.ink900, "--pp-ink7": T.ink700, "--pp-ink5": T.ink500, "--pp-line": T.line, "--pp-card": T.card, "--pp-surf": T.surface, "--pp-acc": T.accentInk, "--pp-ok": T.emerald600, "--pp-okbg": T.emerald100,
     "--pp-bad": T.red600, "--pp-warn": T.amber600, "--pp-warnbg": T.amber100, "--pp-on": T.onFill, "--pp-shadow": T.shadowCard, "--pp-fd": T.fontDisplay, "--pp-navy": T.navy900 };
   // v672 : composants ajoutés / retirés dans la RAI de ce PJ (R.compAdd, R.compOff), avec « Annuler »
-  const allComps = raiSections(r.gamme).find(s => s.id === "comps").groups.flatMap(([gg, L]) => L.map(x => ({ ...x, group: gg }))).concat(((R && R.compAdd) || []));
-  const offIn = gg => ((R && R.compOff) || []).map(id => allComps.find(x => x.id === id)).filter(x => x && x.group === gg);
-  const addComp = (gg, label) => { const id = newCompId(R); put({ ...(R || {}), compAdd: [...((R && R.compAdd) || []), { id, label, group: gg }] }); notify(label + " ajouté à la RAI", "ok", { label: "Annuler", onClick: () => saveRai(R || {}) }); };
+  const allIn = sec => raiSections(r.gamme).find(s => s.id === sec).groups.flatMap(([gg, L]) => L.map(x => ({ ...x, group: gg }))).concat(((R && R.compAdd) || []).filter(a => (a.sec || "comps") === sec));
+  const offIn = (gg, sec = "comps") => ((R && R.compOff) || []).map(id => allIn(sec).find(x => x.id === id)).filter(x => x && x.group === gg);
+  const addComp = (gg, label, sec = "comps") => { const id = newCompId(R, sec); put({ ...(R || {}), compAdd: [...((R && R.compAdd) || []), { id, label, group: gg, ...(sec !== "comps" ? { sec } : {}) }] }); notify(label + " ajouté à la RAI", "ok", { label: "Annuler", onClick: () => saveRai(R || {}) }); };
+  // v858 : propositions tirées des autres RAI (désignations, points ajoutés ailleurs)
+  const raiAll = (doc && doc.rai) || {}, hintsAdd = (sec, gg) => addHints(raiAll, sec, gg, grp(sec, gg).map(x => x.label).concat(offIn(gg, sec).map(x => x.label)), r.pj);
+  // v858 (demandé : « copier les ajouts de PJ461-2 de la RAI dans les autres PJ461 ») : vers les machines du même projet
+  const sibs = [...new Set([...Object.keys((doc && doc.pass) || {}), ...Object.keys(raiAll)])].filter(p => p !== r.pj && pjBase(p) === pjBase(r.pj) && p.includes("-") === r.pj.includes("-")).sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+  const hasAdds = !!(R && (((R.compAdd || []).length) || ((R.compOff || []).length) || Object.keys(R.labels || {}).length));
+  const copyToSibs = async () => {
+    const plan = sibs.map(p => ({ p, prev: raiAll[p] || null, ...copyAdds(R, raiAll[p] || {}) })).filter(o => o.n.add || o.n.off || o.n.ren);
+    if (!plan.length) { notify("Les machines " + sibs.join(", ") + " ont déjà ces ajouts", "info"); return; }
+    const words = n => [n.add && n.add + " ajout" + (n.add > 1 ? "s" : ""), n.off && n.off + " retrait" + (n.off > 1 ? "s" : ""), n.ren && n.ren + " nom" + (n.ren > 1 ? "s" : "")].filter(Boolean).join(", ");
+    if (!(await askConfirm({ title: "Copier les ajouts de la RAI de " + r.pj + " ?", message: plan.map(o => o.p + " : " + words(o.n)).join(" ; ") + ". Ce qui est déjà ajouté ou renommé sur ces machines reste tel quel", confirmLabel: "Copier" }))) return;
+    for (const o of plan) await api.saveRai(o.p, { ...o.next, created: o.next.created || today() });
+    notify("Ajouts copiés vers " + plan.map(o => o.p).join(", "), "ok", { label: "Annuler", onClick: () => plan.forEach(o => api.saveRai(o.p, o.prev || {})) }); };
   const dropComp = x => { const prev = R || {}; put({ ...prev, compOff: [...(prev.compOff || []).filter(id => id !== x.id), x.id] }); notify(x.label + " retiré de la RAI", "ok", { label: "Annuler", onClick: () => saveRai(prev) }); };
   const backComp = x => put({ ...(R || {}), compOff: ((R && R.compOff) || []).filter(id => id !== x.id) });
   // v844 : S/N de la RAI d'avant la V843 restés dans la valeur montée du passeport → remis dans la RAI (admins, avec « Annuler »)
@@ -212,9 +232,10 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       {olds.length} S/N saisi{olds.length > 1 ? "s" : ""} dans l'ancienne RAI {olds.length > 1 ? "sont" : "est"} encore rangé{olds.length > 1 ? "s" : ""} comme composant monté dans le passeport
       <button type="button" className="rai2-link" onClick={tidySn}>Ranger les S/N</button></p>}<div className="rai2-grid">{byName(grp("comps", g)).map(x => { const row = rows[x.id] || {}, sn = compSn(R, P, x), ph = shotsOf(x.id), liv = LIV_GROUPS.includes(g);
     return <article key={x.id} className="rai2-cd" data-k={row.ok || undefined}>
-      <PhotoTile list={ph} busy={busy === x.id} onAdd={() => openOne(x, "Plaque · " + x.label, "Identification · " + g)} label={"Photo de la plaque : " + x.label} empty="photo de la plaque" />
+      <PhotoTile list={ph} busy={busy === x.id} onGal={canEdit ? () => fromGallery(x, "Plaque · " + x.label) : null} onAdd={() => openOne(x, "Plaque · " + x.label, "Identification · " + g)} label={"Photo de la plaque : " + x.label} empty="photo de la plaque" />
       <div className="rai2-body"><span className="rai2-cdh"><h4>{canEdit ? <Blur value={x.label} onSave={val => put(setCompLabel(R, x.id, val, x.label0 || x.label))} label={"Nom du composant : " + x.label} placeholder={x.label0 || "Nom du composant"} style={{ border: "none", background: "transparent", padding: 0, minHeight: 28, font: "inherit", fontWeight: 600, width: "100%" }} /> : x.label}</h4>{canEdit && <button type="button" className="rai2-link" onClick={() => dropComp(x)} aria-label={"Retirer " + x.label + " de la RAI"}>Retirer</button>}</span>
-        {(() => { const ne = x.el || x.nameEl, au = !row.nm && ne ? names[ne] : null; return <label className="rai2-fl"><span>Désignation (marque, modèle){au ? <em style={{ fontStyle: "normal", color: T.ink500, fontWeight: 400 }}> · repris : {au.src}</em> : null}</span><Blur value={row.nm || (au ? au.v : "")} onSave={val => put(setRow(R, x.id, { nm: val }, who))} label={"Désignation : " + x.label} placeholder={ne ? "à renseigner dans la configuration machine" : "ex. Grundfos CR 10-6"} /></label>; })()}
+        {(() => { const ne = x.el || x.nameEl, au = !row.nm && ne ? names[ne] : null; return <label className="rai2-fl"><span>Désignation (marque, modèle){au ? <em style={{ fontStyle: "normal", color: T.ink500, fontWeight: 400 }}> · repris : {au.src}</em> : null}</span><Blur value={row.nm || (au ? au.v : "")} onSave={val => put(setRow(R, x.id, { nm: val }, who))} label={"Désignation : " + x.label} placeholder={ne ? "à renseigner dans la configuration machine" : "ex. Grundfos CR 10-6"} />
+          {canEdit && !row.nm && !au && (() => { const H = nameHints(raiAll, x, r.pj, r.gamme); return H.length ? <span className="rai2-hints"><small>Déjà vu :</small>{H.map(h => <button key={h.v} type="button" className="rai2-hint" onClick={() => put(setRow(R, x.id, { nm: h.v }, who))} title={"Écrit dans " + h.n + " autre" + (h.n > 1 ? "s" : "") + " RAI"}>{h.v}</button>)}</span> : null; })()}</label>; })()}
         <span className="rai2-fl"><span>N° de série (S/N)</span></span>
         <span style={{ display: "flex", gap: 6, alignItems: "center" }}><Blur big value={sn.v} onSave={val => writeSn(x, val)} label={"N° de série : " + x.label} placeholder="S/N à relever" style={{ flex: 1, minWidth: 0 }} />
           {canEdit && <button type="button" className="rai2-cam" onClick={() => setScan(x)} aria-label={"Lire le S/N de " + x.label + " à la caméra"} title="Lire le S/N à la caméra (code-barres ou texte de la plaque)" style={{ flexShrink: 0, minWidth: 44, minHeight: 44, borderRadius: 12, border: "1px solid " + T.line, background: T.card, color: T.ink900, cursor: "pointer", display: "grid", placeItems: "center" }}><NavIcon name="image" size={18} /></button>}</span>
@@ -225,14 +246,22 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
         {x.photos > 1 && row.ok !== "SO" && <small style={{ color: ph.length < x.photos ? T.amber600 : T.ink500 }}>{ph.length < x.photos ? ph.length + " / " + x.photos + " photos : encore " + (x.photos - ph.length) + " à prendre" : x.photos + " photos prises"}</small>}
         {row.ok === "NOK" && <NokBox x={x} row={row} R={R} put={put} who={who} />}
       </div></article>; })}
-    {canEdit && <AddComp group={g} onAdd={addComp} off={offIn(g)} onBack={backComp} />}</div></>;
+    {canEdit && <AddComp group={g} onAdd={addComp} off={offIn(g)} onBack={backComp} hints={hintsAdd("comps", g)} />}</div></>;
   if (kind === "visu") cards = <div className="rai2-grid rai2-grid-wide">{grp("visu", g).map(x => { const row = rows[x.id] || {}, ph = shotsOf(x.id), [what, how] = String(x.label).split(" · ");
     return <article key={x.id} className="rai2-ic" data-k={row.ok || undefined}>
-      <div className="rai2-ih"><h4>{what}<small>{how || ""}{x.hint ? " · " + x.hint : ""}</small></h4><Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Constat : " + x.label} words={["Conforme", "À reprendre", "S.O."]} /></div>
-      <figure className="rai2-one"><PhotoTile wide list={ph} busy={busy === x.id} onAdd={() => openOne(x, x.label, "Inspection visuelle · " + g)} label={"Photo du constat : " + x.label} empty="Toucher pour photographier" />
+      <div className="rai2-ih"><h4>{canEdit ? <span className="rai2-cdh"><Blur value={x.label} onSave={val => put(setCompLabel(R, x.id, val, x.label0 || x.label))} label={"Nom de l'étape : " + x.label} placeholder={x.label0 || "Nom de l'étape"} style={{ border: "none", background: "transparent", padding: 0, minHeight: 28, font: "inherit", fontWeight: 600, width: "100%" }} />
+        <button type="button" className="rai2-link" onClick={() => dropComp(x)} aria-label={"Retirer l'étape " + x.label + " de la RAI"}>Retirer</button></span> : what}<small>{canEdit ? "" : how || ""}{x.hint ? (canEdit ? "" : " · ") + x.hint : ""}</small></h4><Tri value={row.ok} onPick={k => put(setRow(R, x.id, { ok: k }, who))} label={"Constat : " + x.label} words={["Conforme", "À reprendre", "S.O."]} /></div>
+      <figure className="rai2-one"><PhotoTile wide list={ph} busy={busy === x.id} onGal={canEdit ? () => fromGallery(x, x.label) : null} onAdd={() => openOne(x, x.label, "Inspection visuelle · " + g)} label={"Photo du constat : " + x.label} empty="Toucher pour photographier" />
         <figcaption>{row.ok === "SO" ? "S.O. · hors total" : ph.length ? "Constaté le " + fd(ph[ph.length - 1].at) + " · " + (ph[ph.length - 1].by || "") + (ph.length > 1 ? " · " + ph.length + " photos" : "") : row.at ? "Contrôlé le " + fd(row.at) + " · " + (row.by || "") : "À faire"} · {x.svc}, vérifié par {x.verif}</figcaption></figure>
       {row.ok === "NOK" && <NokBox x={x} row={row} R={R} put={put} who={who} />}
-    </article>; })}</div>;
+    </article>; })}
+    {canEdit && <AddComp sec="visu" group={g} onAdd={addComp} off={offIn(g, "visu")} onBack={backComp} hints={hintsAdd("visu", g)} />}</div>;
+  // v858 : modifications faites sur la machine (texte + photos) et photos d'ensemble
+  if (kind === "mods") cards = <ModsRoom R={R} put={put} who={who} canEdit={canEdit} shotsOf={shotsOf} busy={busy} onCam={(m) => openOne({ id: m.id }, "Modification · " + String(m.t).slice(0, 60), "Modifications")} onGal={m => fromGallery({ id: m.id }, "Modification · " + String(m.t).slice(0, 60))} />;
+  if (kind === "gen") { const L = shotsOf(GEN_REF);
+    cards = <div className="rai2-gen"><div className="rai2-gen-act">{canEdit && <><button type="button" className="e-btn e-btn-pri" style={btn("pri")} onClick={() => openOne({ id: GEN_REF }, "Vue d'ensemble", "Photos d'ensemble")}><NavIcon name="image" size={16} />Prendre des photos</button>
+      <button type="button" className="e-btn" style={btn("sec")} onClick={() => fromGallery({ id: GEN_REF }, "Vue d'ensemble")}>Depuis la galerie</button></>}{busy === GEN_REF && <span role="status" className="rai2-sub">Envoi…</span>}</div>
+      <Strip list={L} empty="Aucune photo d'ensemble : faites le tour de la machine (faces, dessus, armoire ouverte…)" /></div>; }
   // v768 (maquette v768b) : documentation et dossier qualité en lignes, rangées par famille (« Élec · Schéma » → famille Élec) ;
   // « Relancer » seulement sur un document manquant ; un S.O. sort du total
   if (kind === "docs" || kind === "qual") { const L0 = grp(kind, ""), famOf = x => { const p = String(x.label).split(" · "); return p.length > 1 ? p[0] : "Autres"; }, fams = [...new Set(L0.map(famOf))];
@@ -260,10 +289,11 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
   const groupsOf = kind === "sn" ? SEC("comps").groups : kind === "visu" ? SEC("visu").groups : null;
   const tsel = tileOf(selT), st = tsel ? TS.by[selT] : null;
   return <div className={"rai2" + (inline ? " rai2-inline" : "")} style={vars}>
-    {scan && createPortal(<div style={{ position: "fixed", inset: 0, zIndex: 1200 }}><React.Suspense fallback={null}><SerialScan comp={scan.label} hist={[]} onClose={() => setScan(null)} onAccept={val => { writeSn(scan, val); setScan(null); notify("N° de série enregistré : " + val, "ok"); }} /></React.Suspense></div>, document.body)} {/* v625 : au-dessus de la fenêtre de la RAI */}
+    {scan && createPortal(<div style={{ position: "fixed", inset: 0, zIndex: 1200 }}><React.Suspense fallback={null}><SerialScan comp={scan.label} hist={[]} onPhoto={api && api.uploadPhoto ? b => camShot({ id: scan.id, shot: "Plaque · " + scan.label }, b) : null} onClose={() => setScan(null)} onAccept={val => { writeSn(scan, val); setScan(null); notify("N° de série enregistré : " + val, "ok"); }} /></React.Suspense></div>, document.body)} {/* v625 : au-dessus de la fenêtre de la RAI */}
     {edModel && <React.Suspense fallback={null}><RaiEditor r={r} R={R} api={api} put={put} who={who} onClose={() => setEdModel(false)} /></React.Suspense>}
     {cam && <React.Suspense fallback={null}><RaiLiveCam pj={r.pj} points={cam.points} start={cam.start} onShot={camShot} onClose={() => setCam(null)} /></React.Suspense>}
     <input ref={fileRef} type="file" accept="image/*" capture="environment" multiple aria-label="Photo à envoyer" style={{ display: "none" }} onChange={onFile} />
+    <input ref={galRef} type="file" accept="image/*" multiple aria-label="Photos à ajouter depuis la galerie" style={{ display: "none" }} onChange={onFile} />
     <input ref={xlRef} type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/*" aria-label="Fichier RAI Excel et photos à importer" style={{ display: "none" }} onChange={onXl} />
     <input ref={dirRef} type="file" multiple webkitdirectory="" directory="" aria-label="Dossier de photos du RAI à importer" style={{ display: "none" }} onChange={onXl} />
     <div className="lt rai2-lt">
@@ -278,11 +308,14 @@ export function RaiView({ r, meta, doc, P, R, saveRai, savePass, canEdit, who, p
       {/* v725 (Encre, point B) : outils en mots avec leur icône, le choisi sur fond doux */}
       <div className="rai2-tools e-tb"><span className="rai2-ref">{info.ref}</span><span style={{ flex: 1 }} />
         {onAlbum && <button type="button" onClick={onAlbum} className="e-btn e-btn-ghost" style={tool(false)}><NavIcon name="image" size={14} />Album photo · {(photos || []).length}</button>}{/* v843 : l'album est une page du passeport, hors de la RAI */}
+        <button type="button" onClick={() => setRoom("gen")} aria-pressed={kind === "gen"} className="e-btn e-btn-ghost" style={tool(kind === "gen")}><NavIcon name="image" size={14} />Photos d'ensemble · {shotsOf(GEN_REF).length}</button>
+        <button type="button" onClick={() => setRoom("mods")} aria-pressed={kind === "mods"} className="e-btn e-btn-ghost" style={tool(kind === "mods")}><NavIcon name="edit" size={14} />Modifications · {((R && R.mods) || []).length}</button>
         <button type="button" onClick={() => setRoom("info")} aria-pressed={kind === "info"} className="e-btn e-btn-ghost" style={tool(kind === "info")}><NavIcon name="list" size={14} />Informations de la machine</button>
         <MoreMenu label="Autres actions de la RAI" items={[
           canEdit && api && api.uploadPhoto && { label: "Tournée photo : tous les points sans photo", hint: "La caméra reste ouverte : chaque photo se range sur le point affiché, puis on passe au suivant", onClick: openCam },
           { label: busy === "xl" ? "Lecture…" : "Importer un RAI (Excel, photos)", disabled: busy === "xl", hint: "Reprendre un rapport d'acceptation interne au format Excel (modèle PJxxx-741-RA001), avec ou sans les photos de son dossier", onClick: () => xlRef.current && xlRef.current.click() },
           { label: "PDF de la RAI", onClick: pdf },
+          canEdit && api && api.saveRai && hasAdds && sibs.length > 0 && { label: "Copier les ajouts vers " + sibs.join(", "), hint: "Composants et étapes ajoutés, retirés ou renommés ici, recopiés dans la RAI des autres machines du projet", onClick: copyToSibs },
           canTidy && { label: "Ranger les S/N (" + olds.length + ")", hint: "Remettre dans la RAI les S/N saisis dans l'ancienne RAI, encore rangés comme composant monté dans le passeport", onClick: tidySn },
           isSuperAdmin() && api && api.saveRaiModel && { label: "Modifier la RAI", hint: "Pages, familles, points, photos demandées : pour toutes les gammes, certaines gammes ou seulement ce PJ", onClick: () => setEdModel(true) }]} /></div>
       {imp && <ImportPanel imp={imp} rows={rows} pj={r.pj} acts={acts} busy={busy === "xl"} onChange={p => setImp(o => ({ ...o, ...p }))} onCancel={closeImp} onImport={doImport} canPhoto={!!(api && api.uploadPhoto)}
@@ -336,12 +369,14 @@ function RaiTile({ t, s, i, on, ready, burst, onClick }) {
 // v663 : aperçu de l'import d'un RAI Excel, dans la page
 const SEC_L = { comps: "Identification", docs: "Documentation", qual: "Dossier qualité", visu: "Inspection visuelle" };
 // v672 : ajouter un composant à un groupe de l'identification ; les composants retirés se remettent d'un clic
-function AddComp({ group, onAdd, off, onBack }) {
-  const [t, setT] = useState(""), go = () => { if (t.trim()) { onAdd(group, t.trim()); setT(""); } };
-  return <article className="rai2-cd rai2-cd-add">
-    <div className="rai2-body"><h4>Ajouter un composant</h4>
-      <label className="rai2-fl"><span>Nom du composant ({group})</span><input className="rai2-in" value={t} onChange={e => setT(e.target.value)} onKeyDown={e => { if (e.key === "Enter") go(); }} placeholder="ex. Pompe de relevage" /></label>
-      <button type="button" onClick={go} disabled={!t.trim()} title={!t.trim() ? "Écrivez d'abord le nom du composant" : undefined} style={btn("sec", "sm")}>Ajouter</button>
+// v858 : aussi une étape de l'inspection visuelle (sec « visu ») ; hints = noms ajoutés dans les autres RAI pour ce groupe
+function AddComp({ group, onAdd, off, onBack, sec = "comps", hints = [] }) {
+  const [t, setT] = useState(""), go = v => { const w = String(v == null ? t : v).trim(); if (w) { onAdd(group, w, sec); setT(""); } }, vi = sec === "visu";
+  return <article className={"rai2-cd rai2-cd-add" + (vi ? " rai2-ic" : "")}>
+    <div className="rai2-body"><h4>{vi ? "Ajouter une étape" : "Ajouter un composant"}</h4>
+      <label className="rai2-fl"><span>{vi ? "Ce qu'on contrôle" : "Nom du composant"} ({group})</span><input className="rai2-in" value={t} onChange={e => setT(e.target.value)} onKeyDown={e => { if (e.key === "Enter") go(); }} placeholder={vi ? "ex. Capot · fixations présentes" : "ex. Pompe de relevage"} /></label>
+      {hints.length > 0 && <span className="rai2-hints"><small>Ajouté dans d'autres RAI :</small>{hints.slice(0, 4).map(h => <button key={h} type="button" className="rai2-hint" onClick={() => go(h)}>{h}</button>)}</span>}
+      <button type="button" onClick={() => go()} disabled={!t.trim()} title={!t.trim() ? "Écrivez d'abord le nom du composant" : undefined} style={btn("sec", "sm")}>Ajouter</button>
       {off.length > 0 && <small>Retirés : {off.map((x, i) => <React.Fragment key={x.id}>{i ? ", " : ""}{x.label} <button type="button" className="rai2-link" onClick={() => onBack(x)}>Remettre</button></React.Fragment>)}</small>}
     </div></article>;
 }
@@ -417,17 +452,53 @@ const HEAD_SUB = { sn: "Une carte par composant : touchez la photo pour prendre 
   qual: "Une fiche par ligne : reçue, manquante ou sans objet, avec son lien ; « Relancer » sur une fiche manquante crée l'action pour le service",
   photos: "L'album de la machine, par moment : chacun dit quand prendre ses photos ; celles de la RAI y sont reprises, rien n'est demandé deux fois",
   actions: "Taguez une personne : elle reçoit l'alerte et retrouve l'action dans Demandes, avec l'échéance",
+  mods: "Notez chaque modification faite sur la machine (ce qui change, où, pourquoi) et joignez ses photos : elles partent dans le PDF de la RAI",
+  gen: "Le tour de la machine en photos : faces, dessus, armoire ouverte… La caméra reste ouverte, une photo après l'autre",
   valid: "Le départ se valide à deux : Performance industrielle et chef d'atelier", info: "Repris du planning et du passeport : rien à ressaisir" };
 
 // vignette d'un point : la dernière photo (clic = original), « ＋ » pour en ajouter ; vide = case en pointillés
-function PhotoTile({ list, busy, onAdd, label, empty, wide }) {
+// v858 : onGal = ajouter depuis la galerie (photos déjà prises)
+function PhotoTile({ list, busy, onAdd, onGal, label, empty, wide }) {
   const last = list[list.length - 1], src = last && (safeImgUrl(last.turl || last.url) || "");
-  if (!last) return <button type="button" className={"rai2-ph rai2-ph-empty" + (wide ? " rai2-ph-wide" : "")} onClick={onAdd} disabled={busy} aria-label={label}>{busy ? "Envoi…" : <><span aria-hidden="true">＋</span>{empty}</>}</button>;
+  const gal = onGal && <button type="button" className="rai2-ph-gal" onClick={onGal} disabled={busy} aria-label={"Depuis la galerie : " + label} title="Ajouter des photos déjà prises"><NavIcon name="image" size={16} /></button>;
+  if (!last) return <span className={"rai2-ph-w" + (wide ? " rai2-ph-wide" : "")}><button type="button" className={"rai2-ph rai2-ph-empty" + (wide ? " rai2-ph-wide" : "")} onClick={onAdd} disabled={busy} aria-label={label}>{busy ? "Envoi…" : <><span aria-hidden="true">＋</span>{empty}</>}</button>{gal}</span>;
   return <span className={"rai2-ph" + (wide ? " rai2-ph-wide" : "")}>
     <a href={safeImgUrl(last.url) || src} target="_blank" rel="noopener noreferrer" aria-label={label + " (ouvrir l'original)"}><img src={src} alt={last.shot || "Photo"} loading="lazy" /></a>
     {list.length > 1 && <span className="rai2-ph-n">{list.length}</span>}
     <button type="button" className="rai2-ph-add" onClick={onAdd} disabled={busy} aria-label={"Ajouter une photo : " + label}>{busy ? "…" : "＋"}</button>
+    {gal}
   </span>;
+}
+// v858 : toutes les photos d'un point, en vignettes (clic = original)
+function Strip({ list, empty }) {
+  if (!list.length) return <p className="rai2-sub" style={{ margin: 0 }}>{empty}</p>;
+  return <div className="rai2-strip">{list.map(p => { const u = safeImgUrl(p.turl || p.url); return u ? <a key={p.id || u} href={safeImgUrl(p.url) || u} target="_blank" rel="noopener noreferrer" aria-label={(p.shot || "Photo") + " (ouvrir l'original)"}><img src={u} alt={p.shot || "Photo"} loading="lazy" /></a> : null; })}</div>;
+}
+// v858 (demandé : « une zone commentaire pour les modifications avec photos ») : une modification = un texte + ses photos
+function ModsRoom({ R, put, who, canEdit, shotsOf, busy, onCam, onGal }) {
+  const L = (R && R.mods) || [], [t, setT] = useState("");
+  const add = () => { if (!t.trim()) return; const n = addMod(R, t, who); put(n); setT(""); notify("Modification ajoutée : ajoutez ses photos", "ok"); };
+  return <div className="rai2-mods">
+    {canEdit && <div className="rai2-mod rai2-mod-new"><label className="rai2-fl"><span>Nouvelle modification</span>
+      <textarea className="rai2-in rai2-ta" rows={3} value={t} onChange={e => setT(e.target.value)} placeholder="Ce qui a été modifié sur la machine, où et pourquoi" /></label>
+      <button type="button" className="e-btn e-btn-pri" style={{ ...btn("pri", "sm"), alignSelf: "flex-start" }} onClick={add} disabled={!t.trim()} title={!t.trim() ? "Écrivez d'abord la modification" : undefined}>Ajouter la modification</button></div>}
+    {!L.length && <p className="rai2-sub" style={{ margin: 0 }}>Aucune modification notée</p>}
+    {[...L].reverse().map(m => { const ph = shotsOf(m.id);
+      return <article key={m.id} className="rai2-mod">
+        {canEdit ? <TextBlur value={m.t} onSave={val => put(setMod(R, m.id, val))} label={"Modification du " + fd(m.at)} /> : <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{m.t}</p>}
+        <small className="rai2-sub">{[m.by, fd(m.at)].filter(Boolean).join(" · ")}{ph.length ? " · " + ph.length + " photo" + (ph.length > 1 ? "s" : "") : ""}</small>
+        <Strip list={ph} empty="Pas encore de photo" />
+        {canEdit && <span className="rai2-mod-act"><button type="button" className="e-btn" style={btn("sec", "sm")} onClick={() => onCam(m)} disabled={busy === m.id}><NavIcon name="image" size={14} />{busy === m.id ? "Envoi…" : "Photo"}</button>
+          <button type="button" className="e-btn e-btn-ghost" style={btn("ghost", "sm")} onClick={() => onGal(m)} disabled={busy === m.id}>Depuis la galerie</button><span style={{ flex: 1 }} />
+          <button type="button" className="rai2-link" onClick={async () => { if (await askConfirm({ title: "Supprimer cette modification ?", message: m.t + (ph.length ? " (ses photos restent dans l'album)" : ""), confirmLabel: "Supprimer", danger: true })) { const prev = R; put(delMod(R, m.id)); notify("Modification supprimée", "ok", { label: "Annuler", onClick: () => put(prev) }); } }}>Supprimer</button></span>}
+      </article>; })}
+  </div>;
+}
+// texte sur plusieurs lignes qui s'enregistre en sortant
+function TextBlur({ value, onSave, label }) {
+  const [v, setV] = useState(value || ""), [last, setLast] = useState(value || "");
+  if ((value || "") !== last) { setLast(value || ""); setV(value || ""); }
+  return <textarea className="rai2-in rai2-ta" rows={2} value={v} aria-label={label} onChange={e => setV(e.target.value)} onBlur={e => { if (v.trim() && v.trim() !== (value || "").trim()) { onSave(v.trim()); savedAt(e.currentTarget); } }} />;
 }
 // un point « à reprendre » : la remarque, puis l'action (une seule fois)
 function NokBox({ x, row, R, put, who }) {

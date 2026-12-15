@@ -57,19 +57,64 @@ export function raiDoubles(gamme) {
 // et composants retirés (R.compOff : ids) ; R est facultatif (sans lui, la liste du modèle)
 // v843 (demandé : « pouvoir modifier directement le nom des tuiles ») : nom d'un composant changé dans la RAI d'un PJ (R.labels : { [id]: nom })
 export function raiSections(gamme, R) {
-  const L = (R && R.labels) || {}, named = Object.keys(L).length ? secs => secs.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, X, key]) => [g, X.map(x => (L[x.id] ? { ...x, label: L[x.id], label0: x.label } : x)), key]) })) : secs => secs;
+  const L = (R && R.labels) || {}, named = Object.keys(L).length ? secs => secs.map(s => (!EDITABLE.includes(s.id) ? s : { ...s, groups: s.groups.map(([g, X, key]) => [g, X.map(x => (L[x.id] ? { ...x, label: L[x.id], label0: x.label } : x)), key]) })) : secs => secs;
   // v843 (demandé : « ce n'est pas plaque CE mais plaque signalétique ») : aussi dans un modèle de RAI déjà enregistré
   const ce = secs => secs.map(s => ({ ...s, groups: s.groups.map(([g, X, key]) => [g, X.map(x => (/^Plaque CE\b/.test(x.label) ? { ...x, label: x.label.replace(/^Plaque CE/, "Plaque signalétique") } : x)), key]) }));
   return named(ce(raiSections1(gamme, R)));
 }
 export const setCompLabel = (R, id, name, origin) => { const L = { ...((R && R.labels) || {}) }; const v = String(name || "").trim(); if (!v || v === origin) delete L[id]; else L[id] = v; return { ...(R || {}), labels: L, at: new Date().toISOString() }; };
+// v858 (demandé : « dans inspection visuelle, je veux pouvoir modifier, retirer et ajouter des étapes ») : mêmes ajouts / retraits / noms
+// pour l'inspection visuelle ; un ajout porte sec (« visu ») — sans sec, c'est un composant (données d'avant la V858)
+export const EDITABLE = ["comps", "visu"];
+const secOf = a => (a && a.sec) || "comps";
 function raiSections1(gamme, R) {
   const base = raiSections0(gamme, R), add = (R && R.compAdd) || [], off = new Set((R && R.compOff) || []);
   if (!add.length && !off.size) return base;
-  return base.map(s => (s.id !== "comps" ? s : { ...s, groups: s.groups.map(([g, L, key]) => [g, [...L.filter(x => !off.has(x.id)),
-    ...add.filter(a => (a.group === g || (key && a.group === key)) && !off.has(a.id)).map(a => it(a.id, a.label, "PROD / RPI", "RPI", { custom: true }))]]) }));
+  return base.map(s => (!EDITABLE.includes(s.id) ? s : { ...s, groups: s.groups.map(([g, L, key]) => [g, [...L.filter(x => !off.has(x.id)),
+    ...add.filter(a => secOf(a) === s.id && (a.group === g || (key && a.group === key)) && !off.has(a.id)).map(a => it(a.id, a.label, "PROD / RPI", s.id === "visu" ? "CdP / RPI" : "RPI", { custom: true }))]]) }));
 }
-export const newCompId = R => "cx-" + (((R && R.compAdd) || []).reduce((m, a) => Math.max(m, +String(a.id).slice(3) || 0), 0) + 1);
+export const newCompId = (R, sec = "comps") => (sec === "visu" ? "vx-" : "cx-") + (((R && R.compAdd) || []).reduce((m, a) => Math.max(m, +String(a.id).slice(3) || 0), 0) + 1);
+const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+// v858 (demandé : « me proposer des noms / modèles lors de la RAI en fonction des RAI déjà remplies ») : désignations écrites pour ce
+// point dans les autres RAI (même id, ou même nom pour un point ajouté), la même gamme d'abord ; [{ v, n }]
+export function nameHints(all, x, self, gamme, max = 3) {
+  const c = new Map(), key = norm(x && (x.label0 || x.label)), G = String(gamme || "").toUpperCase();
+  Object.entries(all || {}).forEach(([pj, R]) => { if (pj === self || !R) return; const rows = R.rows || {};
+    const ids = [x.id, ...((R.compAdd || []).filter(a => x.custom && norm(a.label) === key).map(a => a.id))];
+    ids.forEach(id => { const v = String(((rows[id] || {}).nm) || "").trim(); if (!v) return; const k = norm(v), o = c.get(k) || { v, n: 0, w: 0 };
+      o.n++; o.w += String(R.gamme || "").toUpperCase() === G && G ? 3 : 1; c.set(k, o); }); });
+  return [...c.values()].sort((a, b) => b.w - a.w || b.n - a.n || a.v.localeCompare(b.v, "fr")).slice(0, max).map(({ v, n }) => ({ v, n }));
+}
+// noms de points ajoutés dans les autres RAI pour ce groupe, absents d'ici (proposés à l'ajout)
+export function addHints(all, sec, group, have, self) {
+  const H = new Set((have || []).map(norm)), c = new Map();
+  Object.entries(all || {}).forEach(([pj, R]) => { if (pj === self || !R) return; (R.compAdd || []).forEach(a => { if (secOf(a) !== sec || a.group !== group || H.has(norm(a.label))) return;
+    const k = norm(a.label), o = c.get(k) || { v: a.label, n: 0 }; o.n++; c.set(k, o); }); });
+  return [...c.values()].sort((a, b) => b.n - a.n || a.v.localeCompare(b.v, "fr")).map(o => o.v);
+}
+// v858 (demandé : « copier les ajouts de PJ461-2 de la RAI dans les autres PJ461 ») : points ajoutés, retirés et renommés d'une RAI
+// recopiés dans une autre (rien n'est remplacé : un point de même nom déjà ajouté, un nom déjà changé restent) ; { next, n }
+export function copyAdds(src, dst, at = new Date().toISOString()) {
+  const S = src || {}, D = dst || {}, have = new Set((D.compAdd || []).map(a => secOf(a) + "|" + a.group + "|" + norm(a.label)));
+  let next = { ...D, compAdd: [...(D.compAdd || [])], compOff: [...(D.compOff || [])], labels: { ...(D.labels || {}) } }, add = 0, off = 0, ren = 0; const idMap = {};
+  (S.compAdd || []).forEach(a => { const k = secOf(a) + "|" + a.group + "|" + norm(a.label); if (have.has(k)) { idMap[a.id] = (next.compAdd.find(b => secOf(b) + "|" + b.group + "|" + norm(b.label) === k) || {}).id; return; }
+    const id = newCompId(next, secOf(a)); next.compAdd.push({ ...a, id }); idMap[a.id] = id; have.add(k); add++; });
+  (S.compOff || []).forEach(id => { const to = idMap[id] || id; if (/^[cv]x-/.test(id) && !idMap[id]) return; if (!next.compOff.includes(to)) { next.compOff.push(to); off++; } });
+  Object.entries(S.labels || {}).forEach(([id, v]) => { const to = /^[cv]x-/.test(id) ? idMap[id] : id; if (to && !next.labels[to]) { next.labels[to] = v; ren++; } });
+  if (!add && !off && !ren) return { next: D, n: { add, off, ren } };
+  return { next: { ...next, at }, n: { add, off, ren } };
+}
+// v858 (demandé : « une zone commentaire pour les modifications avec photos ») : modifications faites sur la machine, R.mods = [{ id, t, by, at }] ;
+// leurs photos : step « rai », ref = id de la modification
+export const MOD_PREFIX = "mod-";
+export function addMod(R, t, by, at = new Date().toISOString()) {
+  const L = (R && R.mods) || [], id = MOD_PREFIX + (L.reduce((m, a) => Math.max(m, +String(a.id).slice(MOD_PREFIX.length) || 0), 0) + 1);
+  return { ...(R || {}), mods: [...L, { id, t: String(t || "").trim(), by: by || "", at }], at };
+}
+export const setMod = (R, id, t, at = new Date().toISOString()) => ({ ...(R || {}), mods: ((R && R.mods) || []).map(m => (m.id === id ? { ...m, t: String(t || "").trim(), ed: at } : m)), at });
+export const delMod = (R, id, at = new Date().toISOString()) => ({ ...(R || {}), mods: ((R && R.mods) || []).filter(m => m.id !== id), at });
+// v858 : photos d'ensemble de la machine (step « rai », ref = GEN_REF)
+export const GEN_REF = "rai-gen";
 // v672 (demandé : « bien différencier le nom du composant et son S/N ») : « Grundfos CR10 // S/N : 1234 » → { nm, sn }
 export function splitNameSn(text) {
   const t = String(text || "").trim(); if (!t) return { nm: "", sn: "" };
@@ -213,6 +258,8 @@ export function raiHtml({ R, pass, info, photos, names }) { // v694 : names = d�
     + '<section class="brk"><h2>2 Inspection visuelle</h2>' + byGroup("visu", it2 => card(it2, it2.hint || "", ["Conforme", "À reprendre"])) + "</section>"
     + '<section class="brk"><h2>3 Documentation</h2>' + docs("docs") + "<h2>4 Dossier qualité</h2>" + docs("qual")
     + "<h2>5 Plan d'action</h2>" + (acts.length ? acts.map(a => '<div class="act"><span class="lc' + (a.done ? " d" : a.bloq ? " b" : "") + '">' + (a.done ? "fait" : a.bloq ? "bloq." : "ouv.") + "</span><span>" + x(a.t) + "<small>" + x([a.pole, a.who, a.due && "pour le " + fd(a.due), a.done && "faite le " + fd(a.done), a.nc && "NC " + a.nc].filter(Boolean).join(" · ")) + "</small></span><span>" + x(fd(a.at)) + "</span></div>").join("") : '<p class="none">Aucune action</p>') + "</section>"
+    + (((R && R.mods) || []).length ? "<h2>6 Modifications</h2>" + R.mods.map(m => '<div class="act"><span class="lc">mod.</span><span>' + x(m.t) + "<small>" + x([m.by, fd(m.at)].filter(Boolean).join(" · ")) + "</small>"
+      + (P.some(p => p.ref === m.id) ? '<div class="phs">' + P.filter(p => p.ref === m.id).map(p => '<figure><img src="' + x(safeImgUrl(p.turl || p.url)) + '" alt=""></figure>').join("") + "</div>" : "") + "</span><span></span></div>").join("") : "") // v858
     + photoBlock(photos)
     + "<script>window.onload=function(){setTimeout(function(){window.print()},400)}" + ["</", "script>"].join("") + "</body></html>";
 }

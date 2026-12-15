@@ -38,6 +38,8 @@ export default function RaiLiveCam({ pj, points, start, onShot, onClose }) {
     setErr(""); setTaken(o => ({ ...o, [p.id]: (o[p.id] || 0) + 1 })); setLast(URL.createObjectURL(blob));
     if (auto && i < points.length - 1) setI(k => { for (let j = k + 1; j < points.length; j++) if (!nOf(points[j]) && points[j].id !== p.id) return j; return k; });
   };
+  const keepOne = async blob => { if (!p || !blob) return; setBusy(true); const ok = await onShot(p, blob); setBusy(false);
+    if (!ok) { setErr("La photo n'a pas été enregistrée : réessayez"); return; } setErr(""); setTaken(o => ({ ...o, [p.id]: (o[p.id] || 0) + 1 })); };
   const shoot = () => {
     const v = vid.current; if (busy || !v || !ready || !v.videoWidth) return;
     const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
@@ -83,10 +85,11 @@ export default function RaiLiveCam({ pj, points, start, onShot, onClose }) {
         <input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} style={{ width: 18, height: 18 }} />Passer ensuite au point sans photo</label>}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
         {!one && <span style={{ fontSize: FZF.sm, opacity: 0.8 }}>{done} / {points.length} points en photo</span>}
-        <button type="button" onClick={() => fileRef.current && fileRef.current.click()} style={{ ...nav, padding: "0 10px" }}><NavIcon name="image" size={14} />Choisir une photo</button>
+        <button type="button" onClick={() => fileRef.current && fileRef.current.click()} style={{ ...nav, padding: "0 10px" }}><NavIcon name="image" size={14} />Depuis la galerie</button>
         <button type="button" onClick={onClose} style={{ ...nav, padding: "0 14px", border: "1px solid " + T.onFill, borderRadius: 8, fontWeight: 600 }}>Terminé</button>
       </span>
     </div>
-    <input ref={fileRef} type="file" accept="image/*" capture="environment" aria-label="Photo à envoyer" style={{ display: "none" }} onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) keep(f); }} />
+    {/* v858 : photos déjà prises (galerie), plusieurs à la fois, rangées sur le point affiché */}
+    <input ref={fileRef} type="file" accept="image/*" multiple aria-label="Photos à ajouter depuis la galerie" style={{ display: "none" }} onChange={async e => { const L = [...(e.target.files || [])]; e.target.value = ""; for (const f of L) await keepOne(f); }} />
   </div>, document.body);
 }

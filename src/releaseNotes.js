@@ -7,6 +7,15 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v858",
+    date: "2026-12-15",
+    title: "V858 : la RAI au téléphone, modifications et photos d’ensemble",
+    items: [
+      { t: "RAI", d: "Nouveaux espaces « Modifications » (un texte et ses photos, repris dans le PDF) et « Photos d’ensemble ». L’inspection visuelle se modifie comme les composants : renommer, retirer ou ajouter une étape." },
+      { t: "RAI", d: "Les désignations déjà écrites dans les autres RAI sont proposées d’un appui, et ⋯ › « Copier les ajouts » recopie les points ajoutés, retirés ou renommés vers les autres machines du projet." },
+      { t: "RAI", d: "Au téléphone : la page ne change plus en glissant, le passeport rouvre la RAI après l’appareil photo, les photos se prennent aussi depuis la galerie et le lecteur de S/N reste droit et garde la photo de la plaque." },
+    ] },
+  {
     id: "2026-12-v857",
     date: "2026-12-14",
     title: "V857 : téléphone couché et mode sombre",

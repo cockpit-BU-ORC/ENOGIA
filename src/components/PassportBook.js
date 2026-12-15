@@ -8,7 +8,7 @@ import { MesDocs, MES_DOCS, mesDocState } from "./MesDocs"; // v535
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PjDialogCtx } from "../pjDialogCtx";
 import { approsByPj } from "../prodOrcAppros"; // v678 : appros longs de la caisse (fiche de lancement de fab en tuiles)
-import { setNavBack, reopenPass, takePassPage } from "../navBack"; // v671 ; v844 : page demandée à l'ouverture
+import { setNavBack, reopenPass, takePassPage, keepPassPj, forgetPassPj } from "../navBack"; // v671 ; v844 : page demandée à l'ouverture
 import { createPortal } from "react-dom";
 import { T } from "../theme";
 import { dateWords } from "../dateWords";
@@ -539,10 +539,15 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
   }, [N, paint]);
   const keys = pages.map(p => p.k).join(",");
   const go = k => { const i = keys.split(",").indexOf(k); if (i >= 0) goI(i, 0); };
-  useEffect(() => { const k = takePassPage(); if (k) go(k); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- v844 : une seule fois, à l'ouverture (album depuis la RAI en fenêtre)
+  // v858 (demandé : « au téléphone, la RAI change de page des fois ») : la page ouverte est gardée ; si le téléphone recharge le site
+  // (souvent après l'appareil photo), le passeport rouvre sur elle (30 min au plus)
+  const pageKey = "enogia_pb_page_" + pj;
+  useEffect(() => { keepPassPj(pj); return () => forgetPassPj(); }, [pj]);
+  useEffect(() => { const k = takePassPage(); if (k) { go(k); return; } try { const o = JSON.parse(sessionStorage.getItem(pageKey) || "null"); if (o && Date.now() - o.t < 30 * 60e3) go(o.k); } catch (e) { /* rien */ } }, []); // eslint-disable-line react-hooks/exhaustive-deps -- v844 : une seule fois, à l'ouverture (album depuis la RAI en fenêtre)
   useEffect(() => { paint(); }, [paint, keys]);
   // v838 : au téléphone la page se lit en flux ; en changeant de page on revient en haut du livre
   useEffect(() => { if (!isPhone() || !frameRef.current) return; const top = frameRef.current.getBoundingClientRect().top; if (top < 0) window.scrollTo(0, window.scrollY + top - 60); }, [cur]);
+  useEffect(() => { const p = pages[cur]; if (!p) return; try { if (cur) sessionStorage.setItem(pageKey, JSON.stringify({ k: p.k, t: Date.now() })); else sessionStorage.removeItem(pageKey); } catch (e) { /* rien */ } }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps -- v858 : seulement quand la page change
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
   // v517 (« les pages doivent prendre toute la largeur et la hauteur, sans défilement ») : le livre va jusqu'au bas de la fenêtre
   const frameRef = useRef(null);
@@ -553,7 +558,8 @@ export function PassportBook({ r, data, doc, api, canEdit, authorName, prodDoc, 
     fit(); const t = setTimeout(fit, 300); window.addEventListener("resize", fit); return () => { clearTimeout(t); window.removeEventListener("resize", fit); }; }, []);
   useEffect(() => { pos.current = 0; setCur(0); paint(); setIns(null); setSheet(null); }, [pj]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand on change de PJ
   const W = () => (bookRef.current ? bookRef.current.clientWidth : 800);
-  const onDown = e => { if (e.button !== 0 || ins || sheet) return; drag.current = { x0: e.clientX, y0: e.clientY, p0: pos.current, on: false, h: [[e.clientX, e.timeStamp]], id: e.pointerId }; };
+  // v858 : au téléphone, on ne tourne plus les pages en glissant (un geste de côté en remplissant la RAI changeait de page) : la liste des pages suffit
+  const onDown = e => { if (e.button !== 0 || ins || sheet || isPhone()) return; drag.current = { x0: e.clientX, y0: e.clientY, p0: pos.current, on: false, h: [[e.clientX, e.timeStamp]], id: e.pointerId }; };
   const onMove = e => { const d = drag.current; if (!d) return; const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
     if (!d.on) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { d.on = true; cancelAnimationFrame(anim.current); try { bookRef.current.setPointerCapture(d.id); } catch (x) { /* rien */ } bookRef.current.classList.add("pb-dragging"); }
       else if (Math.abs(dy) > 8) { drag.current = null; return; } else return; }

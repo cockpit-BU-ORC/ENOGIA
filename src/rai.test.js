@@ -92,3 +92,37 @@ test("v844 : S/N de la RAI d'avant restés dans le passeport, remis dans la RAI"
   expect(out.R.rows["c-pcyc"].sn).toBe("PC-2");
   expect(oldSns(out.R, {}, items)).toEqual([]);
 });
+
+// v858 : étapes de l'inspection visuelle ajoutées / retirées / renommées, propositions, copie entre machines, modifications
+import { newCompId, nameHints, addHints, copyAdds, addMod, setMod, delMod } from "./rai";
+test("inspection visuelle : ajout, retrait et nom propres au PJ", () => {
+  const id = newCompId({}, "visu"); expect(id).toBe("vx-1");
+  const R = { compAdd: [{ id, label: "Fixation capot · présence", group: "Skid", sec: "visu" }, { id: "cx-2", label: "Pompe de relevage", group: "Skid" }], compOff: ["v-multi"], labels: { "v-propre": "Propreté du skid" } };
+  const S = raiSections("", R), visu = S.find(s => s.id === "visu").groups.find(g => g[0] === "Skid")[1], comps = S.find(s => s.id === "comps").groups.find(g => g[0] === "Skid")[1];
+  expect(visu.some(x => x.id === "vx-1")).toBe(true); expect(visu.some(x => x.id === "v-multi")).toBe(false);
+  expect(visu.find(x => x.id === "v-propre").label).toBe("Propreté du skid");
+  expect(comps.some(x => x.id === "vx-1")).toBe(false); expect(comps.some(x => x.id === "cx-2")).toBe(true);
+  expect(newCompId(R, "comps")).toBe("cx-3");
+});
+test("nameHints : désignations des autres RAI, même gamme d'abord", () => {
+  const all = { PJ1: { gamme: "LT20", rows: { "c-pcyc": { nm: "Grundfos CR10" } } }, PJ2: { gamme: "LT40", rows: { "c-pcyc": { nm: "KSB Etanorm" } } },
+    PJ3: { gamme: "LT40", rows: { "c-pcyc": { nm: "KSB  etanorm" } } }, PJ9: { rows: { "c-pcyc": { nm: "Moi" } } } };
+  expect(nameHints(all, { id: "c-pcyc", label: "Pompe cycle" }, "PJ9", "LT20")).toEqual([{ v: "Grundfos CR10", n: 1 }, { v: "KSB Etanorm", n: 2 }]);
+  expect(addHints({ PJ1: { compAdd: [{ id: "vx-1", label: "Capot", group: "Skid", sec: "visu" }] } }, "visu", "Skid", ["capot"], "PJ9")).toEqual([]);
+  expect(addHints({ PJ1: { compAdd: [{ id: "vx-1", label: "Capot", group: "Skid", sec: "visu" }] } }, "visu", "Skid", [], "PJ9")).toEqual(["Capot"]);
+});
+test("copyAdds : recopie sans remplacer", () => {
+  const src = { compAdd: [{ id: "cx-1", label: "Pompe de relevage", group: "Skid" }, { id: "vx-2", label: "Capot", group: "Skid", sec: "visu" }], compOff: ["c-flush", "vx-2"], labels: { "c-evap": "Évapo 2", "cx-1": "Pompe relevage" } };
+  const dst = { compAdd: [{ id: "cx-1", label: "Autre", group: "Bypass" }], labels: { "c-evap": "Mien" }, rows: { a: 1 } };
+  const { next, n } = copyAdds(src, dst, "T");
+  expect(n).toEqual({ add: 2, off: 2, ren: 1 });
+  expect(next.compAdd.map(a => a.id)).toEqual(["cx-1", "cx-2", "vx-3"]);
+  expect(next.compOff).toEqual(["c-flush", "vx-3"]); expect(next.labels).toEqual({ "c-evap": "Mien", "cx-2": "Pompe relevage" }); expect(next.rows).toEqual({ a: 1 });
+  expect(copyAdds(src, next).n).toEqual({ add: 0, off: 0, ren: 0 });
+});
+test("modifications : ajouter, changer, retirer", () => {
+  let R = addMod({}, "  Vanne déplacée ", "Léa", "A"); R = addMod(R, "Câble", "Léa", "B");
+  expect(R.mods.map(m => m.id)).toEqual(["mod-1", "mod-2"]); expect(R.mods[0].t).toBe("Vanne déplacée");
+  R = setMod(R, "mod-1", "Vanne déplacée à gauche", "C"); expect(R.mods[0].t).toBe("Vanne déplacée à gauche");
+  expect(delMod(R, "mod-1").mods.map(m => m.id)).toEqual(["mod-2"]);
+});
