@@ -785,6 +785,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   const [seulDiff, setSeulDiff] = useState(false), [deverr, setDeverr] = useState(false);
   const [ficheSel, setFicheSel] = useState(null), [qFiche, setQFiche] = useState(""), [qFour, setQFour] = useState(""), [qPo, setQPo] = useState(""), [poLimit, setPoLimit] = useState(PAGE), [poProj, setPoProj] = useState("");
   // DEV #13 : onglet Transport — vue (liste, calendrier), échelle du calendrier, filtre de statut, recherche, composants sans PO, transports non gérés
+  const [phF, setPhF] = useState("suivre"); // v866 (reste de la V842) : au téléphone, filtre des cartes — à suivre, en retard, toutes
   const [trFrise, setTrFrise] = useState(false); // v851 : frise des transports ouverte au téléphone
   const [trVue, setTrVue] = useState(() => pref("enogia_achats_trvue", ["liste", "calendrier"], "liste")), [trEch, setTrEch] = useState(() => pref("enogia_achats_trech", ["jours", "semaines"], "jours"));
   const [trF, setTrF] = useState("encours"), [trQ, setTrQ] = useState(""), [trSansPo, setTrSansPo] = useState(false), [trNonGere, setTrNonGere] = useState(false);
@@ -1466,9 +1467,13 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
   </div></div>); };
 
   // Vue cartes : niveau 1 seulement ; carte rouge si la configuration est incomplète
-  const renderCartes = (fiche, list) => { const n1 = list.filter(l => l.niv === 1);
+  const PH_F = { suivre: l => l.st.k !== "done", late: l => l.st.k === "late", all: () => true };
+  const renderCartes = (fiche, list) => { const n0 = list.filter(l => l.niv === 1), n1 = phone ? n0.filter(PH_F[phF] || PH_F.all) : n0;
+    const phBar = phone && n0.length ? <div role="group" aria-label="Lignes affichées" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+      {[["suivre", "À suivre"], ["late", "En retard"], ["all", "Toutes"]].map(([k, lb]) => <button key={k} type="button" aria-pressed={phF === k} onClick={() => setPhF(k)} style={{ ...segBtn(phF === k), border: "1px solid " + T.line, borderRadius: 999, minHeight: 32 }}>{lb} · {n0.filter(PH_F[k]).length}</button>)}</div> : null;
+    if (n0.length && !n1.length) return <>{phBar}<div style={{ color: T.ink500, fontSize: FZF.sm, padding: 18, textAlign: "center" }}>{phF === "late" ? "Aucune ligne en retard" : "Tout est livré"}</div></>;
     if (!n1.length) return <div style={{ color: T.ink500, fontSize: FZF.sm, padding: 18, textAlign: "center" }}>Nomenclature vide. Ajoutez les lignes de niveau 1 avec « ＋ Ligne ».</div>;
-    return (<div style={{ display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr)" : "repeat(auto-fill,minmax(210px,1fr))", gap: phone ? 8 : 10 }}>
+    return (<>{phBar}<div style={{ display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr)" : "repeat(auto-fill,minmax(210px,1fr))", gap: phone ? 8 : 10 }}>
       {n1.map(l => { const s = l.st, bad = l.manque.length > 0, Tag = canEdit ? "button" : "div";
         return (<Tag key={l.id} {...(canEdit ? { type: "button", onClick: () => openLine(l, fiche, null) } : {})}
           aria-label={canEdit ? "Modifier " + (l.famEff || "la ligne") + (l.desEff ? ", " + l.desEff : "") : undefined}
@@ -1482,7 +1487,7 @@ export function Achats({ doc, api, rows, canEdit, owner, admin, tab: tabP, onTab
           <span><Pill k={s.k} l={s.l} /><Ecart l={l} /></span>
           {bad && <span style={{ fontSize: FZF.xs, fontWeight: 600, color: T.red600 }}>À configurer : {l.manque.join(", ")}</span>}
         </Tag>); })}
-    </div>); };
+    </div></>); };
 
   // Vue Gantt, deux pistes par ligne (N1 et N2) :
   //   théorique (en haut, pastel) : commande au plus tard → production (LT fournisseur, info) → transport (violet) → livraison cible ;

@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v866",
+    date: "2026-12-15",
+    title: "V866 : Achats / Appro, filtres au téléphone",
+    items: [
+      { t: "Achats / Appro", d: "Au téléphone, les lignes d’une fiche se filtrent : à suivre (par défaut), en retard ou toutes, avec leur nombre." },
+    ] },
+  {
     id: "2026-12-v865",
     date: "2026-12-15",
     title: "V865 : derniers réglages du téléphone (Gantt, Production turbines, menus ⋯)",

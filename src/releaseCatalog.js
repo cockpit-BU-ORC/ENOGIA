@@ -2797,4 +2797,7 @@ export const RELEASE_CATALOG = [
     ["Production turbines", "ProdTurbines (kit Jérémie, régénéré) : cadran « Turbines prêtes en stock » en une ligne au téléphone à partir de deux turbines, « voir le détail » (isPhoneW) ; reste de la V842."],
     ["Menus ⋯", "MoreMenu : au téléphone, le menu se pose en bas de l’écran par un portail (règle V853) ; il n’est plus coupé par une carte à bords arrondis."],
   ] },
+  { v: "866", t: "Achats / Appro : filtres des cartes au téléphone", items: [
+    ["Filtres", "Achats.js (page du kit Achats, régénéré) : vue Cartes au téléphone, choix « À suivre · N » (pas livrées, par défaut) / « En retard · N » (st.k = late) / « Toutes · N » (phF, PH_F) ; message si rien ne reste. Dernier reste de la V842."],
+  ] },
 ];

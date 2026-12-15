@@ -7785,3 +7785,10 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `src/components/MoreMenu.js` : au téléphone, menu posé en bas de l’écran par `createPortal` (il était coupé par la carte du Gantt).
 - Pas fait : filtres « À suivre / En retard » des achats (page du kit Achats, la vue Par scope reste). Vu en passant : dans la galerie, la frise du Gantt au téléphone n’a qu’une ligne de haut (non corrigé).
 - Aucune clé `localStorage`.
+
+## V866 — Achats / Appro : filtres des cartes au téléphone
+
+- Demandé : « Lot suivant » (dernier reste de la V842 : filtres « À suivre / En retard » des achats).
+- `src/components/Achats.js` (page du kit Achats) : `phF`, `PH_F`, barre « Lignes affichées » au-dessus des cartes au téléphone (à suivre par défaut) ; « Par scope » reste dans la bascule Cartes / Par scope. Kit régénéré (`npm run kit:achats`).
+- Aussi vérifié : la frise du Gantt au téléphone n’a pas de défaut (un filtre d’états resté dans le navigateur de la galerie n’affichait qu’un PJ).
+- Aucune clé `localStorage`.
