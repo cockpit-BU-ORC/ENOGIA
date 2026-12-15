@@ -2800,4 +2800,9 @@ export const RELEASE_CATALOG = [
   { v: "866", t: "Achats / Appro : filtres des cartes au téléphone", items: [
     ["Filtres", "Achats.js (page du kit Achats, régénéré) : vue Cartes au téléphone, choix « À suivre · N » (pas livrées, par défaut) / « En retard · N » (st.k = late) / « Toutes · N » (phF, PH_F) ; message si rien ne reste. Dernier reste de la V842."],
   ] },
+  { v: "867", t: "Relevé des menus et fenêtres ; deux menus hors de l’écran corrigés", items: [
+    ["Relevé", "scripts/audit/crawl.js : avec AUDIT_POPUPS=1, chaque page ouvre aussi ses boutons à menu (aria-haspopup, aria-expanded=false), mesure le menu ou la fenêtre ouverte (portail compris : contraste, tailles, cibles, boîte hors de l’écran, défilement de côté) ; run.js le signale (« fenêtre · … »). 83 menus relevés (téléphone, ordinateur)."],
+    ["Filtre de colonne", "ColFilter : boxSizing border-box (280 px réels pour 260 prévus, sortait de 4 à 12 px à droite)."],
+    ["Production ORC", "NotifBell (kit, régénéré) : ouverte vers la droite, largeur bornée à l’écran ; au téléphone posée en bas (ui.isPhone)."],
+  ] },
 ];

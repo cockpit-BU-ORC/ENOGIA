@@ -9,8 +9,11 @@ const PAGES = process.argv[2].split(","), ONLY = process.argv[3] ? process.argv[
 const CFG = { dl: { w: 1440, h: 900, q: "", dark: 0 }, dd: { w: 1440, h: 900, q: "", dark: 1 }, tl: { w: 768, h: 1024, q: "&w=tablet", dark: 0, touch: 1 }, pl: { w: 390, h: 844, q: "&w=phone", dark: 0, touch: 1 }, pd: { w: 390, h: 844, q: "&w=phone", dark: 1, touch: 1 }, ll: { w: 812, h: 375, q: "&w=desktop", dark: 0, touch: 1 } }; // v857 : ll = téléphone couché
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const MEASURE = `(() => {
-  const root = document.querySelector('[data-demo-page]'); if (!root) return { none: true };
+// v867 : ROOT_PAGE = la page ; ROOT_POP = la dernière fenêtre ou le dernier menu ouvert (portail compris), mesuré à part avec sa boîte
+const ROOT_PAGE = "document.querySelector('[data-demo-page]')";
+const ROOT_POP = "[...document.querySelectorAll('[role=menu],[role=dialog],[aria-modal=true],[role=listbox]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && !e.closest('[data-demo-page] [role=toolbar]'); }).pop()";
+const measure = (ROOT) => `(() => {
+  const root = ${ROOT}; if (!root) return { none: true };
   const tb = root.querySelector('[role=toolbar]'); const inTb = el => tb && tb.contains(el);
   const vis = el => { const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
   const rgb = c => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[, /]+/).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] === undefined || isNaN(p[3]) ? 1 : p[3] }; };
@@ -43,8 +46,14 @@ const MEASURE = `(() => {
   /* v857 : hauteur — éléments fixes ou collants qui prennent plus d’un tiers de l’écran, fenêtres plus hautes que l’écran */
   const vh = innerHeight; out.tall = []; root.querySelectorAll("*").forEach(el => { if (inTb(el) || !vis(el)) return; const s = getComputedStyle(el); const r = el.getBoundingClientRect(); if (s.position === "fixed" && r.top <= 1 && r.height >= vh - 1 && r.width >= innerWidth - 1) return; if (s.position === "sticky" && s.top === "auto" && s.bottom === "auto") return; /* v859 : fond de fenêtre, collant de côté seulement */ if ((s.position === "fixed" || s.position === "sticky") && r.height > vh / 3 && r.height < vh * 4 && !el.closest("[aria-modal=true]")) out.tall.push(s.position + " " + Math.round(r.height) + "px " + (el.className && el.className.baseVal === undefined ? String(el.className).slice(0, 40) : el.tagName)); }); document.querySelectorAll("[aria-modal=true],[role=dialog]").forEach(d => { const r = d.getBoundingClientRect(); if (r.height > vh + 1 || r.top < -1) out.tall.push("fenêtre " + Math.round(r.height) + "px haut " + Math.round(r.top)); }); out.tall = out.tall.slice(0, 6);
   out.h = document.documentElement.scrollHeight; out.dlg = document.querySelectorAll('[aria-modal=true]').length;
-  out.words = (root.innerText || '').length; return out; })()`;
+  out.words = (root.innerText || '').length;
+  if (root.matches('[role=menu],[role=dialog],[aria-modal=true],[role=listbox]')) { const b = root.getBoundingClientRect(); const vw2 = document.documentElement.clientWidth; out.box = { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height), vw: vw2, vh: innerHeight, out: b.left < -1 || b.right > vw2 + 1 || b.top < -1 || b.bottom > innerHeight + 1, hscroll: root.scrollWidth > root.clientWidth + 2 }; }
+  return out; })()`;
+const MEASURE = measure(ROOT_PAGE), MEASURE_POP = measure(ROOT_POP);
 
+// v867 : boutons de la page qui ouvrent un menu ou une fenêtre (aria-haspopup), hors barre de la galerie
+const POPS = `(() => { const root = document.querySelector('[data-demo-page]'); if (!root) return []; const tb = root.querySelector('[role=toolbar]'); return [...root.querySelectorAll('[aria-haspopup]:not([aria-haspopup=false]),button[aria-expanded=false]')].filter(b => !(tb && tb.contains(b)) && b.getBoundingClientRect().width > 0).map(b => (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40)); })()`;
+const clickPop = i => `(() => { const root = document.querySelector('[data-demo-page]'); const tb = root.querySelector('[role=toolbar]'); const l = [...root.querySelectorAll('[aria-haspopup]:not([aria-haspopup=false]),button[aria-expanded=false]')].filter(b => !(tb && tb.contains(b)) && b.getBoundingClientRect().width > 0); const b = l[${i}]; if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`;
 const TABS = `(() => { const root = document.querySelector('[data-demo-page]'); if (!root) return []; const tb = root.querySelector('[role=toolbar]'); return [...root.querySelectorAll('[role=tab]')].filter(b => !(tb && tb.contains(b)) && b.getBoundingClientRect().width > 0 && !b.disabled).map(b => (b.textContent || b.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim()); })()`;
 const clickTab = l => `(() => { const root = document.querySelector('[data-demo-page]'); const tb = root.querySelector('[role=toolbar]'); const b = [...root.querySelectorAll('[role=tab]')].find(b => !(tb && tb.contains(b)) && (b.textContent || b.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim() === ${JSON.stringify(l)}); if (!b) return false; b.click(); return true; })()`;
 
@@ -73,6 +82,12 @@ const clickTab = l => `(() => { const root = document.querySelector('[data-demo-
       for (const t of tabs0.slice(0, 9)) { if (!(await ev(clickTab(t)))) continue; await state(cfg, page, t, n++);
         if (cfg === "dl" || cfg === "pl") { const t2 = ((await ev(TABS)) || []).filter(x => !done.has(x)); for (const u of t2.slice(0, 8)) { done.add(u); if (await ev(clickTab(u))) await state(cfg, page, t + " › " + u, n++); } }
         if (n > 26) break; }
+      if (process.env.AUDIT_POPUPS === "1") { const url = "http://localhost:3000/?demo&page=" + page + c.q + (c.dark ? "&dark=1" : "");
+        await send("Page.navigate", { url }); await sleep(1500); await ev("(() => { const t = document.querySelector('[data-demo-page] [role=toolbar]'); if (t) t.style.display = 'none'; })()");
+        const pops = (await ev(POPS)) || [];
+        for (let i = 0; i < Math.min(pops.length, 8); i++) { if (i) { await send("Page.navigate", { url }); await sleep(1500); await ev("(() => { const t = document.querySelector('[data-demo-page] [role=toolbar]'); if (t) t.style.display = 'none'; })()"); }
+          if (!(await ev(clickPop(i)))) continue; await sleep(500); const m = await ev(MEASURE_POP); if (!m || m.none) continue;
+          const name = cfg + "__" + page + "__pop" + i; await shot(name); res.push({ cfg, page, tab: "⋯ " + pops[i], pop: 1, shot: name, m, errs: errs.splice(0) }); n++; } }
       process.stdout.write(cfg + " " + page + " " + n + "\n");
     } catch (e) { res.push({ cfg, page, err: String(e) }); } }
   }

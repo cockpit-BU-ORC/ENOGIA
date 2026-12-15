@@ -43,7 +43,7 @@ function Pop({ anchor, onClose, children, label }) {
     document.addEventListener("pointerdown", down, true); document.addEventListener("keydown", key, true);
     return () => { document.removeEventListener("pointerdown", down, true); document.removeEventListener("keydown", key, true); }; }, [anchor, onClose]);
   if (!pos) return null;
-  return createPortal(<div ref={ref} role="dialog" aria-label={label} className="enogia-modal-pop" style={{ background: T.card, border: "none", position: "fixed", left: pos.left, top: pos.top, width: pos.w, zIndex: 10040, borderRadius: 16, boxShadow: T.shadowLg, padding: 10, display: "flex", flexDirection: "column", gap: 8, fontFamily: T.font, color: T.ink900, maxHeight: "min(380px, 70dvh)" }}>{children}</div>, document.body);
+  return createPortal(<div ref={ref} role="dialog" aria-label={label} className="enogia-modal-pop" style={{ background: T.card, border: "none", position: "fixed", left: pos.left, top: pos.top, width: pos.w, boxSizing: "border-box", zIndex: 10040, borderRadius: 16, boxShadow: T.shadowLg, padding: 10, display: "flex", flexDirection: "column", gap: 8, fontFamily: T.font, color: T.ink900, maxHeight: "min(380px, 70dvh)" }}>{children}</div>, document.body);
 }
 
 // sort / onSort / sortCol (facultatifs) : le libellé trie aussi la colonne, comme SortTh (useSort)

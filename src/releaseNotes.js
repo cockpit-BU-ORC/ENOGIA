@@ -7,6 +7,14 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v867",
+    date: "2026-12-15",
+    title: "V867 : menus qui ne sortent plus de l’écran",
+    items: [
+      { t: "Tableaux", d: "Le menu de filtre d’une colonne tient dans l’écran, même pour la dernière colonne." },
+      { t: "Production ORC", d: "La liste des notifications s’ouvre dans l’écran ; au téléphone, elle se pose en bas." },
+    ] },
+  {
     id: "2026-12-v866",
     date: "2026-12-15",
     title: "V866 : Achats / Appro, filtres au téléphone",

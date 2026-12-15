@@ -7792,3 +7792,11 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - `src/components/Achats.js` (page du kit Achats) : `phF`, `PH_F`, barre « Lignes affichées » au-dessus des cartes au téléphone (à suivre par défaut) ; « Par scope » reste dans la bascule Cartes / Par scope. Kit régénéré (`npm run kit:achats`).
 - Aussi vérifié : la frise du Gantt au téléphone n’a pas de défaut (un filtre d’états resté dans le navigateur de la galerie n’affichait qu’un PJ).
 - Aucune clé `localStorage`.
+
+## V867 — Relevé des menus et fenêtres ; deux menus hors de l’écran corrigés
+
+- Demandé : « Lot suivant » (reste de la V852 : le relevé ne parcourait pas les fenêtres et menus ouverts depuis une page).
+- `scripts/audit/crawl.js` : `measure(racine)`, `ROOT_POP`, `POPS` / `clickPop` ; lancé par `AUDIT_POPUPS=1 node scripts/audit/run.js pl,dl` (jusqu’à 8 menus par page, page rechargée avant chacun). `scripts/audit/run.js` : ligne « fenêtre · page › menu · sort de l’écran / défile de côté ».
+- Résultat : 32 menus au téléphone, 51 sur ordinateur ; corrigés : filtre de colonne (`src/components/ColFilter.js`, Livrables, CoTech, Modifications) et cloche de Production ORC (`src/prodorc/Terrain.js`, `src/components/ProdOrc.js`, kit régénéré par `npm run kit:orc`). Contrastes signalés : faux positifs déjà notés en V859 (« DEMO-001 », coches des Livrables).
+- Limite : seuls les boutons qui déclarent `aria-haspopup` ou `aria-expanded` sont ouverts ; une fenêtre ouverte par un clic sur une ligne n’est pas relevée.
+- Aucune clé `localStorage`.

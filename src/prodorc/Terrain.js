@@ -131,12 +131,13 @@ function ReplForm({ ref0, form, setForm, err, setErr, close, terrain, stepName }
 }
 
 // ═════ Cloche des notifications (destinataires des requêtes et des andons)
-export function NotifBell({ list, me, onRead, onReadAll, onOpen }) {
+export function NotifBell({ ui, list, me, onRead, onReadAll, onOpen }) {
   const [open, setOpen] = useState(false), unread = X.unreadFor(list, me);
+  const phone = ui && ui.isPhone ? ui.isPhone() : false; // v867 : la liste s'ouvrait hors de l'écran à gauche ; au téléphone, posée en bas de l'écran (règle V853)
   return (<div style={{ position: "relative" }}>
     <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={"Notifications" + (unread.length ? " : " + unread.length + " non lue" + (unread.length > 1 ? "s" : "") : "")} style={{ ...btn(), border: "none", color: T.ink700, position: "relative" }}>
       <NavIcon name="bell" size={16} />Notifications{unread.length > 0 && <span style={{ color: T.red600, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{unread.length > 99 ? "99+" : unread.length}</span>}</button>
-    {open && <div role="dialog" aria-label="Notifications" style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 50, width: "min(420px,90vw)", maxHeight: "70dvh", overflow: "auto", ...card(), borderRadius: 16, border: "none", boxShadow: T.shadowCard, padding: 8 }}>
+    {open && <div role="dialog" aria-label="Notifications" style={{ ...(phone ? { position: "fixed", left: 8, right: 8, bottom: "calc(var(--e-bottom-safe, 0px) + 8px)", zIndex: 3100 } : { position: "absolute", left: 0, top: "calc(100% + 6px)", zIndex: 50, width: "min(420px, calc(100vw - 16px))" }), boxSizing: "border-box", maxHeight: "70dvh", overflow: "auto", ...card(), borderRadius: 16, border: "none", boxShadow: T.shadowCard, padding: 8 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 6px 8px" }}><b style={{ flex: 1 }}>Notifications</b>{unread.length > 0 && <button type="button" onClick={onReadAll} style={{ ...btn(), minHeight: 32 }}>Tout marquer lu</button>}</div>
       {list.length ? list.slice(0, 60).map(n => { const un = !(n.readBy || []).includes(String(me).toLowerCase());
         return <button key={n.id} type="button" onClick={() => { setOpen(false); onRead(n); onOpen(n); }} style={{ all: "unset", position: "relative", boxSizing: "border-box", cursor: "pointer", display: "flex", gap: 8, width: "100%", padding: "8px 6px", borderTop: "1px solid " + T.line, background: un ? T.surface : "transparent", borderRadius: 8 }}>
