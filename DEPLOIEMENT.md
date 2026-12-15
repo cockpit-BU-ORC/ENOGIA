@@ -7756,3 +7756,10 @@ Cause d'INT-089 (confirmée par Gabriel : attribuée à une personne qui a déj�
 - Demandé : « Lot suivant » : la V860 colorait l’écart du départ dans le Gantt et la Liste, pas dans les Couloirs.
 - `src/planner/PlannerLanes.js` (prop `moves`), `src/planner/Planner.js` (passe `moves`).
 - Aucune clé `localStorage`.
+
+## V862 — Planificateur : la place d’avant en pointillé
+
+- Demandé : « lot 2 » (suite de la V860) : voir où était une tâche avant la modification.
+- `src/planner/Planner.js` (`ghost`), `src/planner/PlannerGantt.js` et `src/planner/PlannerLanes.js` (prop `ghost`, contour pointillé `T.ink500`, `pointerEvents: none`).
+- « Effacer » de la ligne « Dernière modification » retire aussi les pointillés.
+- Aucune clé `localStorage`.

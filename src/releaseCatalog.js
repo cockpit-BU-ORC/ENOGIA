@@ -2783,4 +2783,7 @@ export const RELEASE_CATALOG = [
   { v: "861", t: "Planificateur : écart du départ dans les Couloirs", items: [
     ["Couloirs", "PlannerLanes reçoit moves (pjMoves) : « +N j » / « −N j » après la date du jalon de départ, rouge = plus tard, vert = plus tôt ; la place de l’étiquette en tient compte."],
   ] },
+  { v: "862", t: "Planificateur : la place d’avant en pointillé", items: [
+    ["Place d’avant", "Planner.js calcule ghost = schedule du plan de référence (aperçu : le plan ; sinon le plan d’avant la dernière modification) ; PlannerGantt (tâches, jalons, ligne de synthèse du PJ) et PlannerLanes dessinent un contour pointillé gris à l’ancienne place d’une tâche qui a bougé, sous la barre, sans clic."],
+  ] },
 ];

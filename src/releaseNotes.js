@@ -7,6 +7,13 @@
 //   • items   : [{ t: "titre court", d: "une phrase", admin?: true }]  — admin:true = réservé au super admin (ex. Cash in)
 export const RELEASES = [
   {
+    id: "2026-12-v862",
+    date: "2026-12-15",
+    title: "V862 : planificateur, la place d’avant en pointillé",
+    items: [
+      { t: "Planificateur", d: "Pendant un glisser et après une modification, chaque tâche qui a bougé garde sa place d’avant en pointillé gris, dans le Gantt et les Couloirs." },
+    ] },
+  {
     id: "2026-12-v861",
     date: "2026-12-15",
     title: "V861 : planificateur, écart du départ dans les Couloirs",

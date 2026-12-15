@@ -545,6 +545,7 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
   const live = useMemo(() => live0 && live0.v === 2 && live0 !== plan ? normalizePlan(live0, cal, plan) : live0, [live0, plan, cal]); // v860 : plan = avant la modification (bancs)
   // v860 : écarts de départ (jours calendaires) et changements de banc — pendant l'aperçu par rapport au plan, sinon par rapport au plan d'avant la dernière modification
   const [lastRef, setLastRef] = useState(null);
+  const ghost = useMemo(() => { const ref = live !== plan ? plan : lastRef; return ref && ref.v === 2 && live && live.v === 2 ? schedule(ref, cal) : null; }, [live, plan, lastRef, cal]); // v862 : place d'avant
   const moves = useMemo(() => { const ref = live !== plan ? plan : lastRef; return ref && live && live.v === 2 && ref.v === 2 ? pjMoves(ref, live, cal) : null; }, [live, plan, lastRef, cal]);
   const sched = useMemo(() => live && live.v === 2 ? schedule(live, cal) : { nodes: {}, cycle: null }, [live, cal]);
   const load = useMemo(() => live && live.v === 2 ? loadModel(live, sched, cal) : null, [live, sched, cal]);
@@ -774,14 +775,14 @@ export function PlannerView({ planLoaded, planDoc, rows, closurePeriods, product
 
     {/* v208 (demandé : « la charge atelier toujours visible en bas de l'écran ») : la charge colle au bas de l'écran ; en Couloirs elle suit les couloirs */}
     {!phone && ui.view === "lanes" && <div style={{ ...CARD, overflow: "clip", marginBottom: 12 }}>
-      <PlannerLanes moves={moves} laneH={laneBH} plan={lanesPlan} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} load={load} tl={tl} sel={selPj} setSel={setSel} readOnly={ro} onPreview={setPreview} onCommit={onCommit} scrollRef={lref} onScrollX={setScrollX} />
+      <PlannerLanes moves={moves} ghost={ghost} laneH={laneBH} plan={lanesPlan} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} load={load} tl={tl} sel={selPj} setSel={setSel} readOnly={ro} onPreview={setPreview} onCommit={onCommit} scrollRef={lref} onScrollX={setScrollX} />
       {loadEl}
     </div>}
     {!phone && ui.view === "changes" && chg && <div style={{ ...CARD, overflow: "hidden" }}>
       <PlannerChanges summary={chg.summary} planDiff={chg.planDiff || []} hasDetail={!!chg.planDiff} refs={chg.refs} refId={chg.id} setRefId={setRefId} refLabel={chg.label} loadingRefs={hist === null} q={q} onOpenPj={openPj} />
     </div>}
     {!phone && ui.view !== "changes" && (ui.view !== "lanes" || ui.lanesTable) && <div style={{ display: "grid", gridTemplateColumns: selPj && ui.view !== "lanes" ? "minmax(0,1fr) 340px" : "minmax(0,1fr)", gap: 14, alignItems: "start" }}><div style={{ ...CARD, overflow: "clip", minWidth: 0 }}>
-      <PlannerGantt moves={moves} listW={listW} onListW={w => setUi({ listW: w })} testers={testers} onInfo={t => setNotice({ tone: "ok", text: t })} rowH={ui.rowH || 32} onAddTask={pj => { setSel({ pj, step: null }); setTaskPj(pj); setDlg("task"); }} plan={live} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} tl={tl} pjs={pjsShown} sel={selPj} setSel={setSel} expanded={exp} toggleExp={toggleExp}
+      <PlannerGantt moves={moves} ghost={ghost} listW={listW} onListW={w => setUi({ listW: w })} testers={testers} onInfo={t => setNotice({ tone: "ok", text: t })} rowH={ui.rowH || 32} onAddTask={pj => { setSel({ pj, step: null }); setTaskPj(pj); setDlg("task"); }} plan={live} basePlan={plan} sched={sched} cal={cal} closurePeriods={closurePeriods} tl={tl} pjs={pjsShown} sel={selPj} setSel={setSel} expanded={exp} toggleExp={toggleExp}
         showLinks={ui.links} view={ui.view} readOnly={ro} onPreview={setPreview} onCommit={onCommit} onError={onError} onReorder={reorder} scrollRef={gref} onScrollX={setScrollX} showPrio={!ui.hidePrio} maxH={ui.loadHide ? 150 : ui.loadFold !== false ? 200 : ui.loadSmall ? 260 : 360} />
       {ui.view !== "lanes" && loadEl}
     </div>{selPj && ui.view !== "lanes" && <PlannerInspector plan={plan} sched={sched} sel={selPj} readOnly={ro} apply={apply} onClose={() => setSel(null)} onAddTask={pj => { setTaskPj(pj); setDlg("task"); }} />}</div>}

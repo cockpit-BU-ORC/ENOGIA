@@ -90,7 +90,7 @@ const LANES = [
   { id: "dep", step: "depart", title: "Départs", ms: true },
 ];
 
-export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load, tl, sel, setSel, readOnly, onPreview, onCommit, scrollRef, laneH, onScrollX, moves = null }) {
+export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load, tl, sel, setSel, readOnly, onPreview, onCommit, scrollRef, laneH, onScrollX, moves = null, ghost = null }) {
   // v211 : hauteur réglable en continu (curseur) — laneH = hauteur de barre en px (ou s / m / l des versions précédentes)
   // v744 (maquette v745, points 2 et 6) : partie visible (étiquettes jamais coupées au bord gauche) et hauteur de l'écran
   const [fitRef, fitH] = useFitHeight({ min: 260 }); const [visL, setVisL] = useState(0);
@@ -258,6 +258,11 @@ export function PlannerLanes({ plan, basePlan, sched, cal, closurePeriods, load,
             {sPos.length > 1 && <svg width={W} height={L.H} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", zIndex: 4 }} aria-hidden="true">
               {sPos.slice(1).map((b, i) => { const a = sPos[i]; const x1 = a.ms ? a.cx : a.x + a.w, x2 = b.ms ? b.cx : b.x; const mx = (x1 + x2) / 2; return <path key={i} d={"M" + x1 + "," + a.cy + " C" + mx + "," + a.cy + " " + mx + "," + b.cy + " " + x2 + "," + b.cy} fill="none" stroke={C.accent} strokeWidth={1.25} opacity={0.75} />; })}
             </svg>}
+            {/* v862 : place d'avant d'une tâche qui a bougé (aperçu ou dernière modification), contour pointillé gris, sur la même piste */}
+            {ghost && L.lanes.map(l => l.items.map(it => { const o = ghost.nodes[it.key], n = it.n; if (!o || o.s === null || (o.start === n.start && o.finish === n.finish)) return null;
+              const a = dayNum(o.start), b = dayNum(o.finish), bd = "1.5px dashed " + T.ink500;
+              if (l.ms) return <span key={"g" + it.key} aria-hidden="true" style={{ position: "absolute", left: (a - lo + 0.5) * px - 6, top: it.y + (BH - 11) / 2, width: 11, height: 11, transform: "rotate(45deg)", border: bd, borderRadius: 4, boxSizing: "border-box", pointerEvents: "none", zIndex: 1 }} />;
+              const hL = o.pm ? px / 2 : 0; return <span key={"g" + it.key} aria-hidden="true" style={{ position: "absolute", left: (a - lo) * px + hL, top: it.y, width: Math.max(px / 2, (b - a + 1) * px - hL - (o.am ? px / 2 : 0)), height: BH, border: bd, borderRadius: 4, boxSizing: "border-box", pointerEvents: "none", zIndex: 1 }} />; }))}
             {L.lanes.map(l => l.items.map(it => {
               const on = sel && sel.pj === it.pj && (!sel.step || sel.step === l.step); const dim = selPj && selPj !== it.pj; const ch = changed.has(it.key);
               const col = STEP_COLOR[l.step]; const n = it.n; const pinned = n.driver === "snet" && !l.ms;

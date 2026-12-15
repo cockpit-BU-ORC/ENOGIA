@@ -133,7 +133,7 @@ function LinkEdit({ at, link, from, to, onType, onLag, onDelete, onClose }) {
 }
 
 const readVpOf = (set, el) => { if (el) set(v => (v.l === el.scrollLeft && v.w === el.clientWidth ? v : { l: el.scrollLeft, w: el.clientWidth })); };
-export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, pjs, sel, setSel, expanded, toggleExp, showLinks, view, readOnly, onPreview, onCommit, onError, onReorder, scrollRef, onScrollX, listW, onListW, testers, onInfo, rowH, onAddTask, maxH, showPrio = true, moves = null }) {
+export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, pjs, sel, setSel, expanded, toggleExp, showLinks, view, readOnly, onPreview, onCommit, onError, onReorder, scrollRef, onScrollX, listW, onListW, testers, onInfo, rowH, onAddTask, maxH, showPrio = true, moves = null, ghost = null }) {
   // v214 (demandé : « réduire la hauteur des lignes Arrivée, Production… ») : hauteur des lignes réglable (24 à 44 px)
   const ROW_H = Math.max(24, Math.min(44, Number(rowH) || 32)), BAR_H = Math.max(12, ROW_H - 10), BAR_T = (ROW_H - BAR_H) / 2, MID = ROW_H / 2;
   const cbRef = useRef({}); cbRef.current = { onInfo, onError };
@@ -168,6 +168,9 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
   const startSplit = e => { e.preventDefault(); const x0 = e.clientX, w0 = LEFT_W; const mv = ev => onListW(clampW(w0 + ev.clientX - x0)); const up = () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); }; window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up); }; const listOnly = view === "list" || view === "lanes";
   const base = basePlan || plan;
   const mvOf = pj => (moves && moves.get(pj)) || null; // v860
+  // v862 (lot 2 de la V860) : place d'avant une tâche qui a bougé (aperçu ou dernière modification), contour pointillé gris
+  const ghOf = k => { const o = ghost && ghost.nodes[k], n = sched.nodes[k]; return o && n && o.s !== null && n.s !== null && (o.start !== n.start || o.finish !== n.finish) ? o : null; };
+  const GH = () => "1.5px dashed " + T.ink500;
   const mvInk = m => (m.d > 0 ? T.red600 : m.d < 0 ? T.emerald600 : T.ink500);
   const [qe, setQe] = useState(null); const [newKey, setNewKey] = useState(null); const [lk, setLk] = useState(null); const [le, setLe] = useState(null); const tlBody = useRef(null);
   const nums = useMemo(() => numberRows(plan), [plan]);
@@ -424,7 +427,10 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
               const ns = stepKeysOf(r.p).map(k => sched.nodes[nodeKey(r.p.pj, k)]).filter(n => n && n.s !== null);
               if (!ns.length) return <div key={"p" + r.p.pj} style={rowStyle} />;
               const a = Math.min(...ns.map(n => dayNum(n.start))), b = Math.max(...ns.map(n => dayNum(n.finish))); const startIso = isoOfDay(a); const on = sel && sel.pj === r.p.pj;
+              const g0 = ghost ? stepKeysOf(r.p).map(k => ghost.nodes[nodeKey(r.p.pj, k)]).filter(n => n && n.s !== null) : [];
+              const ga = g0.length ? Math.min(...g0.map(n => dayNum(n.start))) : null, gb = g0.length ? Math.max(...g0.map(n => dayNum(n.finish))) : null;
               return (<div key={"p" + r.p.pj} style={rowStyle}>
+                {ga !== null && (ga !== a || gb !== b) && <span aria-hidden="true" title="Place d'avant la modification" style={{ position: "absolute", left: X(isoOfDay(ga)), width: Math.max(px, (gb - ga + 1) * px), top: MID - 6, height: 12, border: GH(), borderRadius: 3, boxSizing: "border-box", pointerEvents: "none", opacity: 0.8 }} />}
                 <div title={r.p.pj + " : " + fmtIso(startIso) + " → " + fmtIso(isoOfDay(b)) + (readOnly ? "" : "\nGlisser pour décaler tout le PJ")} data-dnd-drag="1" onPointerDown={e => startDrag(e, { kind: "pj", pj: r.p.pj, startIso })} onClick={() => setSel({ pj: r.p.pj, step: null })}
                   style={{ position: "absolute", left: X(startIso), width: Math.max(px, (b - a + 1) * px), top: MID - 5, height: 10, cursor: readOnly ? "default" : "grab", background: "linear-gradient(" + (on ? T.ink900 : T.ink500) + "," + (on ? T.ink900 : T.ink500) + ") center / 100% 2px no-repeat", borderLeft: "2px solid " + (on ? T.ink900 : T.ink500), borderRight: "2px solid " + (on ? T.ink900 : T.ink500), boxSizing: "border-box" }} />
                 {/* v744 (maquette v745, points 2 et 3) : le n° du PJ n'est plus répété après le départ (il est dans le tableau) ;
@@ -451,7 +457,11 @@ export function PlannerGantt({ plan, basePlan, sched, cal, closurePeriods, tl, p
             const bw = Math.max(px / 2, (dayNum(n.finish) - dayNum(n.start) + 1) * px - hL - hR), lab = stepLabel(r.p, r.k) + (r.k === "tests" ? " · banc " + benchOf(r.p) : ""), fits = !n.ms && bw >= lab.length * 6.4 + 16;
             const cutL = n.ms ? 0 : visL - (X(n.start) + hL); // v744 : partie de la barre cachée à gauche de la vue
             const tipTxt = r.p.pj + " · " + stepLabel(r.p, r.k) + "\n" + fmtIso(n.start) + (n.pm ? " après-midi" : "") + (n.ms ? "" : " → " + fmtIso(n.finish) + (n.am ? " midi" : "") + " (" + fmtDur(n.dur) + " j ouvrés)") + (pinned ? "\nDate imposée" : n.driver ? "\nCalée par un lien" : "") + (readOnly ? "" : "\nGlisser pour déplacer");
+            const go = ghOf(key);
             return (<div key={key} style={rowStyle} className="pg-trow" data-key={key}>
+              {go && (go.ms
+                ? <span aria-hidden="true" style={{ position: "absolute", left: X(go.start) + px / 2 - 8, top: MID - Math.min(8, BAR_H / 2), width: Math.min(16, BAR_H), height: Math.min(16, BAR_H), transform: "rotate(45deg)", border: GH(), borderRadius: 4, boxSizing: "border-box", pointerEvents: "none" }} />
+                : <span aria-hidden="true" style={{ position: "absolute", left: X(go.start) + (go.pm ? px / 2 : 0), width: Math.max(px / 2, (dayNum(go.finish) - dayNum(go.start) + 1) * px - (go.pm ? px / 2 : 0) - (go.am ? px / 2 : 0)), top: BAR_T, height: BAR_H, border: GH(), borderRadius: 6, boxSizing: "border-box", pointerEvents: "none" }} />)}
               {n.ms
                 ? <div title={tipTxt} data-dnd-drag="1" onPointerDown={e => startDrag(e, { kind: "move", pj: r.p.pj, step: r.k, node: n })} onClick={() => pick(r.p.pj, r.k)} onDoubleClick={e => { if (!readOnly) setQe({ pj: r.p.pj, step: r.k, x: e.clientX, y: e.clientY }); }} data-key={key} className="pg-bar"
                     style={{ position: "absolute", left: X(n.start) + px / 2 - 8, top: MID - Math.min(8, BAR_H / 2), width: Math.min(16, BAR_H), height: Math.min(16, BAR_H), transform: "rotate(45deg)", background: col, border: on ? "2px solid " + T.ink900 : "1px solid #fff", outline: ch ? "2px dashed #E08A00" : "none", outlineOffset: 2, boxSizing: "border-box", cursor: readOnly ? "default" : "grab", borderRadius: 4 }} />
